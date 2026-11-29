@@ -12,7 +12,7 @@ import { track } from "@/lib/search-beacon";
 export function StarLink({ stars }: { stars: number | null }) {
   return (
     <a
-      href={`${SITE.github}/stargazers`}
+      href={SITE.github}
       target="_blank"
       rel="noopener noreferrer"
       onClick={() => track("star_clicked")}

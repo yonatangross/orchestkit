@@ -16,6 +16,9 @@ export const metadata: Metadata = {
 		canonical: `${SITE.domain}/pricing`,
 		types: { "text/markdown": `${SITE.domain}/pricing.md` },
 	},
+	openGraph: {
+		url: `${SITE.domain}/pricing`,
+	},
 };
 
 export default function PricingPage() {

@@ -66,6 +66,8 @@
   font-family: var(--font-geist-mono, "Geist Mono", ui-monospace, monospace);
   color: var(--lib-ink-gold);
   font-weight: 500;
+  background: transparent;
+  padding: 0;
 }
 #library .lib-sub {
   margin-top: 12px;

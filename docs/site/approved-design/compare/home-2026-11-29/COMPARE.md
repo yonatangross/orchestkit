@@ -9,8 +9,10 @@ mockup frame heights. Measured facts per capture: `live-facts.json`.
 
 Round 1 captures used `next dev --webpack` on `c457/site-home-plum-gold`. Those
 PNGs show the Next.js dev error badge ("N 1 Issue", bottom left). Production
-serves (`next start`) do not show that badge and logged 0 browser console
-errors on the homepage in the c458 capture pass. The dev badge was not
+serves (`next start`) do not show that badge and logged 4 browser console
+errors per homepage load on the c458 capture pass (404 and MIME refusal for
+`/_vercel/insights/script.js` and `/_vercel/speed-insights/script.js`, local
+`next start` only). The dev badge was not
 re-investigated on `main`; treat it as a dev-only overlay on stale captures, not
 a production defect.
 
@@ -18,8 +20,8 @@ a production defect.
 
 | Capture | html class | body background | library background | h1 | page height |
 |---|---|---|---|---|---|
-| 1280 dark system | dark | #221b22 | oklch(0.22 0.03 330) | 59.52 px | 6,892 px |
-| 1280 light system | light | oklch(0.99 0.005 70) | oklch(0.96 0.01 70) | 59.52 px | 6,892 px |
+| 1280 dark system | dark | #221b22 | oklch(0.22 0.03 330) | 59.52 px | 7,410 px |
+| 1280 light system | light | oklch(0.99 0.005 70) | oklch(0.96 0.01 70) | 59.52 px | 7,410 px |
 | 390 dark system | dark | #221b22 | oklch(0.22 0.03 330) | 36 px | 12,331 px |
 | 390 light system | light | oklch(0.99 0.005 70) | oklch(0.96 0.01 70) | 36 px | 12,331 px |
 

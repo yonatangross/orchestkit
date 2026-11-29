@@ -62,4 +62,11 @@ describe("design tokens: one source, light and dark parity", () => {
 		const lib = read("components/library-section.css").replace(/\/\*[\s\S]*?\*\//g, "");
 		expect(lib.match(/#[0-9a-f]{3,8}\b|oklch\(|rgba?\(/gi) ?? []).toEqual([]);
 	});
+
+	it("library headline skill token has no tinted chip behind it", () => {
+		const lib = read("components/library-section.css").replace(/\/\*[\s\S]*?\*\//g, "");
+		const block = lib.match(/#library \.lib-h2 code\s*\{([^}]+)\}/)?.[1] ?? "";
+		expect(block).toMatch(/background:\s*transparent/);
+		expect(block).toMatch(/padding:\s*0/);
+	});
 });

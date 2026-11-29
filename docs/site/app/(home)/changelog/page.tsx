@@ -18,6 +18,9 @@ export const metadata: Metadata = {
     canonical: `${SITE.domain}/changelog`,
     types: { "application/rss+xml": `${SITE.domain}/rss.xml` },
   },
+  openGraph: {
+    url: `${SITE.domain}/changelog`,
+  },
 };
 
 export default function ChangelogPage() {

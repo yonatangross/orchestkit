@@ -249,7 +249,7 @@ describe("landing page content", () => {
     const starLink = screen.getByText("stars").closest("a");
     expect(starLink).toBeTruthy();
     expect(starLink?.getAttribute("href")).toBe(
-      "https://github.com/yonatangross/orchestkit/stargazers",
+      "https://github.com/yonatangross/orchestkit",
     );
     expect(starLink?.getAttribute("rel")).toContain("noopener");
   });
@@ -261,7 +261,7 @@ describe("landing page content", () => {
 
     const stargazersLink = screen.getByText("stars").closest("a");
     expect(stargazersLink?.getAttribute("href")).toBe(
-      "https://github.com/yonatangross/orchestkit/stargazers",
+      "https://github.com/yonatangross/orchestkit",
     );
   });
 

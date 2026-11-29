@@ -203,7 +203,7 @@ test.describe('Landing hero', () => {
   test('proof strip shows GitHub stars (real number or fallback)', async ({ page }) => {
     await page.goto('/');
 
-    const proof = page.locator('a[href*="stargazers"]');
+    const proof = page.locator('a[href="https://github.com/yonatangross/orchestkit"]');
     await expect(proof).toBeVisible();
     const text = (await proof.innerText()).trim();
     expect(
