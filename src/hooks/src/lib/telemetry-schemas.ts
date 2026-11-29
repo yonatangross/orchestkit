@@ -180,8 +180,9 @@ export function isValidDecisionLogEntry(raw: unknown): raw is DecisionLogEntry {
 
 // ---------------------------------------------------------------------------
 // SubagentSpawnEntry — .claude/logs/subagent-spawns.jsonl (M121 #1490)
-// Written by subagent-start hooks; read by pre-compact-guard, watchdog,
-// pre-compact-task-done-prompt (quiescence signal).
+// Written by spawn-intent-logger, subagent-validator and lineage-recorder; read
+// by context-gate, pre-compact-guard, watchdog and pre-compact-task-done-prompt
+// (quiescence signal). Those four skip `lineage` rows (lib/spawn-log.ts).
 // ---------------------------------------------------------------------------
 
 export interface SubagentSpawnEntry {
@@ -193,11 +194,15 @@ export interface SubagentSpawnEntry {
    * subagent-validator at SubagentStart (carries agent_id; CC 2.1.173 sends
    * no description there — live-verified). Entries before 2026-06-11 have
    * neither tag. CC provides no field to correlate the two.
+   * 'lineage' = lineage-recorder at SubagentStop (#5466): one per agent_id,
+   * with tool_use_id, parent_agent_id (absent for a main-thread spawn) and
+   * spawn_depth from CC's meta.json. Join it to the start row on agent_id. Its
+   * timestamp is the stop time, so it is NOT a spawn event.
    */
-  source?: 'pretool' | 'start';
+  source?: 'pretool' | 'start' | 'lineage';
   /** Agent identifier (UUID or name) */
   agent_id?: string;
-  /** PreToolUse tool_use_id (CC 2.1.69) — present on source:'pretool' entries */
+  /** The Agent call's tool_use_id: on source:'pretool' and 'lineage' entries */
   tool_use_id?: string;
   /** Agent type (e.g., 'Explore', 'workflow-architect') */
   subagent_type?: string;
@@ -236,7 +241,7 @@ export function isValidSubagentSpawnEntry(raw: unknown): raw is SubagentSpawnEnt
   if (entry.agent_id !== undefined && typeof entry.agent_id !== 'string') return false;
   if (entry.subagent_type !== undefined && typeof entry.subagent_type !== 'string') return false;
   if (entry.description !== undefined && typeof entry.description !== 'string') return false;
-  if (entry.source !== undefined && entry.source !== 'pretool' && entry.source !== 'start') return false;
+  if (entry.source !== undefined && !['pretool', 'start', 'lineage'].includes(entry.source as string)) return false;
   if (entry.tool_use_id !== undefined && typeof entry.tool_use_id !== 'string') return false;
   if (entry.parent_agent_id !== undefined && typeof entry.parent_agent_id !== 'string') return false;
   if (

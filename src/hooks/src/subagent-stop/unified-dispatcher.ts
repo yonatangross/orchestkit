@@ -32,6 +32,7 @@ import { getSubagentResult } from '../lib/subagent-result.js';
 // - context-publisher (local context file rarely read)
 // - agent-memory-store (HQ stores in cc_sessions.agents JSONB)
 import { feedbackLoop } from './feedback-loop.js';
+import { lineageRecorder } from './lineage-recorder.js';
 import { NOOP_CTX } from '../lib/context.js';
 
 // -----------------------------------------------------------------------------
@@ -54,6 +55,8 @@ interface HookConfig {
  */
 const HOOKS: HookConfig[] = [
   { name: 'feedback-loop', fn: feedbackLoop },
+  // #5466: parent and depth from CC's meta.json, present only by stop time.
+  { name: 'lineage-recorder', fn: lineageRecorder },
 ];
 
 /** Exposed for registry wiring tests */

@@ -154,14 +154,15 @@ describe('unified-subagent-stop-dispatcher', () => {
   // ---------------------------------------------------------------------------
 
   describe('hook registry', () => {
-    test('registers all 1 consolidated hook', () => {
+    test('registers all 2 consolidated hooks', () => {
       // Act
       const hookNames = registeredHookNames();
 
       // Assert — #897 slimming left 2; #3354 removed handoff-preparer
-      // (0-reader handoff writes), leaving 1.
-      expect(hookNames).toHaveLength(1);
+      // (0-reader handoff writes), leaving 1; #5466 added lineage-recorder.
+      expect(hookNames).toHaveLength(2);
       expect(hookNames).toContain('feedback-loop');
+      expect(hookNames).toContain('lineage-recorder');
     });
 
     test('hook names are in expected order', () => {
