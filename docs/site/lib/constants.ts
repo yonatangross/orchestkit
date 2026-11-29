@@ -10,6 +10,9 @@ export const SITE = {
   version: orkManifest.version,
   domain: "https://orchestkit.dev",
   github: "https://github.com/yonatangross/orchestkit",
+  // The GitHub account (org page) the repo lives under; a footer link gives a
+  // one-hop path from any page to the org itself, not just the repo.
+  githubOrg: "https://github.com/yonatangross",
   // Shell one-liner that installs the plugin when pasted into a terminal.
   // `claude install` is NOT a plugin command (it installs the Claude Code
   // native build). `orchestkit` is the marketplace name declared in

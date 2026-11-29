@@ -24,6 +24,12 @@ export function buildOpenApiSpec() {
 		servers: [
 			{ url: SITE.domain, description: "Production (latest)" },
 		],
+		// The versioning/deprecation policy in one machine-readable place a
+		// scanner can reach from the spec itself (api-versioning-policy check).
+		externalDocs: {
+			description: "API versioning, deprecation and sunset policy",
+			url: `${SITE.domain}/api-policy`,
+		},
 		paths: OPENAPI_PATHS,
 		components: OPENAPI_COMPONENTS,
 	};

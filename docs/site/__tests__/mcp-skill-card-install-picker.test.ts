@@ -31,26 +31,35 @@ const SKILL_URI = "ui://orchestkit/skill-card";
 const PICKER_URI = "ui://orchestkit/install-picker";
 
 describe("tools and resources list", () => {
-	it("lists the two new tools bound to their ui:// URIs under both _meta keys", async () => {
+	it("advertises three tools: search, get and the skill card bound to its ui:// URI", async () => {
 		const { tools } = await rpc("tools/list");
 		const byName = Object.fromEntries(tools.map((t: { name: string }) => [t.name, t]));
-		for (const [name, uri] of [
-			["orchestkit_skill_get", SKILL_URI],
-			["orchestkit_install", PICKER_URI],
-		] as const) {
-			const t = byName[name];
-			expect(t, name).toBeDefined();
-			expect(t._meta.ui.resourceUri, name).toBe(uri);
-			expect(t._meta["openai/outputTemplate"], name).toBe(uri);
-			expect(t.annotations.readOnlyHint, name).toBe(true);
-			expect(t.annotations.destructiveHint, name).toBe(false);
-			expect(t.outputSchema?.type, name).toBe("object");
-		}
-		// The two tools that were already there are still there, still bound.
+		expect(tools.map((t: { name: string }) => t.name).sort()).toEqual([
+			"orchestkit_docs_get",
+			"orchestkit_docs_search",
+			"orchestkit_skill_get",
+		]);
+		const t = byName.orchestkit_skill_get;
+		expect(t._meta.ui.resourceUri).toBe(SKILL_URI);
+		expect(t._meta["openai/outputTemplate"]).toBe(SKILL_URI);
+		expect(t.annotations.readOnlyHint).toBe(true);
+		expect(t.annotations.destructiveHint).toBe(false);
+		expect(t.outputSchema?.type).toBe("object");
 		expect(byName.orchestkit_docs_search._meta.ui.resourceUri).toBe(
 			"ui://orchestkit/search-results",
 		);
 		expect(byName.orchestkit_docs_get).toBeDefined();
+	});
+
+	it("keeps the deprecated aliases callable without advertising them", async () => {
+		const { tools } = await rpc("tools/list");
+		const names = tools.map((t: { name: string }) => t.name);
+		for (const alias of ["orchestkit_install", "orchestkit_host_support"]) {
+			expect(names, alias).not.toContain(alias);
+			const call = await rpc("tools/call", { name: alias, arguments: {} });
+			expect(call.isError, alias).not.toBe(true);
+			expect(call.content[0].text.length, alias).toBeGreaterThan(0);
+		}
 	});
 
 	it("lists both resources as text/html;profile=mcp-app and serves them", async () => {
@@ -84,16 +93,23 @@ describe("tools and resources list", () => {
 		}
 	});
 
-	it("server instructions and the server card describe the new tools", async () => {
+	it("server instructions and the server card describe the listed tools", async () => {
 		const init = await rpc("initialize", { protocolVersion: "2025-06-18" });
 		expect(init.instructions).toContain("orchestkit_skill_get");
-		expect(init.instructions).toContain("orchestkit_install");
+		expect(init.instructions).toContain("orchestkit_docs_search");
+		expect(init.instructions).toContain("orchestkit_docs_get");
 		const { GET } = await import("@/app/api/well-known/mcp-server-card/route");
 		const card = await (await GET()).json();
 		const names = card.tools.map((t: { name: string }) => t.name);
 		expect(names).toEqual(
-			expect.arrayContaining(["orchestkit_skill_get", "orchestkit_install"]),
+			expect.arrayContaining([
+				"orchestkit_docs_search",
+				"orchestkit_docs_get",
+				"orchestkit_skill_get",
+			]),
 		);
+		expect(names).not.toContain("orchestkit_install");
+		expect(names).not.toContain("orchestkit_host_support");
 		for (const t of card.tools) expect(t.annotations.readOnlyHint, t.name).toBe(true);
 	});
 

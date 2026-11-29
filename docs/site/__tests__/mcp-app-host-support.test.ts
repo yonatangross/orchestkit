@@ -42,16 +42,17 @@ const call = (args: Record<string, unknown> = {}) => rpc("tools/call", { name: T
 const view = async () => (await rpc("resources/read", { uri: URI })).contents[0];
 
 describe("orchestkit_host_support", () => {
-	it("is listed read-only and bound to its view", async () => {
+	// Deprecated alias: callable on tools/call but not advertised in tools/list
+	// (the listing is kept to three tools; see app/api/mcp/route.ts).
+	it("stays callable as a deprecated alias, still bound to its view", async () => {
 		const { tools } = await rpc("tools/list");
-		const tool = tools.find((t: { name: string }) => t.name === TOOL);
-		expect(tool).toBeDefined();
-		expect(tool._meta.ui.resourceUri).toBe(URI);
-		expect(tool._meta["openai/outputTemplate"]).toBe(URI);
-		expect(tool.annotations.readOnlyHint).toBe(true);
-		expect(tool.outputSchema.type).toBe("object");
+		expect(tools.find((t: { name: string }) => t.name === TOOL)).toBeUndefined();
+		const r = await call();
+		expect(r.isError).toBeUndefined();
+		expect(r._meta.ui.resourceUri).toBe(URI);
 		const init = await rpc("initialize", { protocolVersion: "2025-06-18" });
 		expect(init.instructions).toContain(TOOL);
+		expect(init.instructions).toContain("deprecated alias");
 	});
 
 	it("returns all hosts with the site's own words and commands, Claude Code first", async () => {
