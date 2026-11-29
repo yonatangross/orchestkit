@@ -46,7 +46,7 @@
 
   <section>
     <h2>ORK_MEMORY_NOW_OVERRIDE</h2>
-    <p class="muted">Simulation of the two real code paths (parent 66806feb vs this branch), not a live run. The dated-entity case uses one observation at 2026-04-20T00:00:00Z so the naive crash actually fires.</p>
+    <p class="muted">Simulation of the two real code paths (parent 66806feb vs this branch), not a live run. The dated-entity case uses one observation at 2026-04-20T00:00:00Z so the naive crash actually fires. Simulated forms: <code>YYYY-MM-DD</code> or <code>YYYYMMDD</code>, with an optional time and a whole-second offset. Anything the page does not model, or that differs between Python versions, shows as <strong>not simulated</strong>.</p>
     <div class="row">
       <input id="val" type="text" value="2026-05-21T02:30:00+03:00" aria-label="override value">
       <button id="go">Compare</button>
@@ -58,6 +58,9 @@
       <button class="preset" data-v="2026-05-21T02:30:00+0300">compact offset +HHMM</button>
       <button class="preset" data-v="">empty (unset)</button>
       <button class="preset" data-v="2026-05-20">date only</button>
+      <button class="preset" data-v="20260520">basic date</button>
+      <button class="preset" data-v="2026-05-20T23:59:59.999999Z">last microsecond</button>
+      <button class="preset" data-v="2026-W21">ISO week (not simulated)</button>
       <button class="preset" data-v="not-a-date">malformed</button>
       <button class="preset" data-v="2026-02-30T00:00:00Z">impossible date</button>
     </div>
@@ -75,7 +78,7 @@
 
   <section>
     <h2>Self-check vs real runs</h2>
-    <p class="muted">Each row is one recorded run of this branch's <code>staleness_cron.py</code> (empty-KG shim, 2026-11-26). The "sim says" column is the same simulator as above run on that input; a row is PASS only when the simulated exit and report filename match the real run.</p>
+    <p class="muted">Each row is one recorded run of this branch's <code>staleness_cron.py</code> (empty-KG shim, 2026-11-26; the basic date and last microsecond rows 2026-11-29, Python 3.13). The "sim says" column is the same simulator as above run on that input; a row is PASS only when the simulated exit and report filename match the real run.</p>
     <table id="truth">
       <thead><tr><th>input</th><th>real run</th><th>sim says</th><th>verdict</th></tr></thead>
       <tbody></tbody>
@@ -98,34 +101,44 @@ function daysInMonth(y, m) {
 }
 
 function parse(raw) {
-  // Mirrors the script exactly: os.environ truthy check (empty -> unset,
-  // real clock), raw.replace("Z","+00:00") on EVERY Z, then
-  // datetime.fromisoformat's grammar: any single char separator, hour-only
-  // or HH:MM[:SS[.,frac]] time (compact HHMMSS accepted, fraction only on
-  // seconds), offset Z / +HH / +HHMM / +HH:MM / +HHMMSS / +HH:MM:SS
-  // capped below 24h, hour 24 rolls to the next day.
+  // Mirrors the script: os.environ truthy check (empty -> unset, real clock),
+  // raw.replace("Z","+00:00") on EVERY Z, then datetime.fromisoformat.
+  // Simulated: YYYY-MM-DD or YYYYMMDD, any single char separator, HH[:MM[:SS]]
+  // or HHMM[SS] time, a fraction on seconds, offset Z / +HH / +HHMM / +HH:MM /
+  // +HHMMSS / +HH:MM:SS below 24h. Anything else that Python might accept is
+  // returned as unsupported, never guessed.
+  const unsupported = (why) => ({ kind: 'unsupported', why });
   if (raw === '') return { kind: 'unset' };
   const s = raw.replace(/Z/g, '+00:00');
+  // fromisoformat needs a four digit year first and a digit last.
+  if (!/^\d{4}.*\d$/s.test(s)) return { kind: 'invalid' };
   const m = s.match(
-    /^(\d{4})-(\d{2})-(\d{2})(?:.(\d{2})(?::(\d{2})(?::(\d{2})([.,]\d+)?)?|(?:(\d{2})(\d{2})([.,]\d+)|(\d{2})(\d{2})|(\d{2})))?(?:([+-])(\d{2})(?::(\d{2})(?::(\d{2}))?|(\d{2})(\d{2})?)?)?)?$/
+    /^(\d{4})(-?)(\d{2})\2(\d{2})(?:.(\d{2})(?::(\d{2})(?::(\d{2})([.,]\d+)?)?|(?:(\d{2})(\d{2})([.,]\d+)|(\d{2})(\d{2})|(\d{2})))?(?:([+-])(\d{2})(?::(\d{2})(?::(\d{2}))?|(\d{2})(\d{2})?)?)?)?$/su
   );
-  if (!m) return { kind: 'invalid' };
-  const [, Y, M, D, h, mc, sc, frac, ccMm1, ccSs1, ccFr1, ccMm2, ccSs2, ccMm3,
+  if (!m) return unsupported('this form is outside the simulated ones (for example ISO week dates or a fractional offset)');
+  const [, Y, , M, D, h, mc, sc, frac, ccMm1, ccSs1, ccFr1, ccMm2, ccSs2, ccMm3,
              sign, oh, om, os, omc, osc] = m;
   const y = +Y, mo = +M, d = +D;
   const hh = h === undefined ? 0 : +h;
   const mi = +(mc || ccMm1 || ccMm2 || ccMm3 || 0);
   const ss = +(sc || ccSs1 || ccSs2 || 0);
-  const frStr = frac || ccFr1;
-  const fr = frStr ? parseFloat(frStr.replace(',', '.')) : 0;
-  if (mo < 1 || mo > 12 || d < 1 || d > daysInMonth(y, mo)) return { kind: 'invalid' };
-  if (hh > 24 || mi > 59 || ss > 59) return { kind: 'invalid' };
-  if (hh === 24 && (mi !== 0 || ss !== 0 || fr !== 0)) return { kind: 'invalid' };
-  const wallMs = Date.UTC(y, mo - 1, d, hh, mi, ss) + Math.round(fr * 1000);
-  if (sign === undefined) return { kind: 'naive', wallMs };
+  // Truncate, never round: Python keeps microseconds, so 23:59:59.999999 stays
+  // on its own day. Offsets here are whole seconds, so dropping the digits past
+  // milliseconds cannot move the instant into another second.
+  const ms = +(frac || ccFr1 || '.').slice(1, 4).padEnd(3, '0');
+  if (y < 1 || mo < 1 || mo > 12 || d < 1 || d > daysInMonth(y, mo)) return { kind: 'invalid' };
+  if (hh > 24 || mi > 59 || ss > 59 || (hh === 24 && (mi !== 0 || ss !== 0))) return { kind: 'invalid' };
   const omins = +(om || omc || 0), osecs = +(os || osc || 0);
-  if (+oh > 23 || omins > 59 || osecs > 59) return { kind: 'invalid' };
-  const offMs = (sign === '+' ? 1 : -1) * (+oh * 3600 + omins * 60 + osecs) * 1000;
+  const offSecs = sign === undefined ? 0 : +oh * 3600 + omins * 60 + osecs;
+  if (offSecs >= 86400) return { kind: 'invalid' };
+  if (hh === 24) return unsupported('hour 24 is accepted by Python 3.14 and later and rejected before');
+  if (omins > 59 || osecs > 59) return unsupported('offset minutes or seconds above 59 differ between Python versions');
+  if (y < 1000) return unsupported('years below 1000 are formatted differently between platforms');
+  const wallMs = Date.UTC(y, mo - 1, d, hh, mi, ss) + ms;
+  if (sign === undefined) return { kind: 'naive', wallMs };
+  const offMs = (sign === '+' ? 1 : -1) * offSecs * 1000;
+  const utcYear = new Date(wallMs - offMs).getUTCFullYear();
+  if (utcYear < 1000 || utcYear > 9999) return unsupported('the UTC instant falls outside the years 1000 to 9999');
   return { kind: 'aware', wallMs, utcMs: wallMs - offMs, offMs };
 }
 
@@ -140,6 +153,7 @@ function fmtWall(ms) {
 // naive crashes in is_stale() on the dated entity, aware prints its own
 // offset wall clock with a Z. Fixed: naive attaches UTC, aware astimezone(UTC).
 function sim(p, isFixed) {
+  if (p.kind === 'unsupported') return { unsupported: true, why: p.why };
   if (p.kind === 'unset') return { exit: 0, realClock: true };
   if (p.kind === 'invalid') return { exit: 1, err: 'ORK_MEMORY_NOW_OVERRIDE is not ISO 8601' };
   if (!isFixed && p.kind === 'naive') {
@@ -155,6 +169,7 @@ function sim(p, isFixed) {
 }
 
 function render(o, isFixed) {
+  if (o.unsupported) return `<div class="verdict warn">not simulated</div><div class="kv"><div><span class="k">reason</span> ${o.why}</div><div><span class="k">to check</span> run the script with this value</div></div>`;
   if (o.realClock) return `<div class="verdict ok">exit 0</div><div class="kv"><div><span class="k">override</span> unset / empty: ignored</div><div><span class="k">clock</span> real wall clock (datetime.now(UTC))</div></div>`;
   if (o.err) return `<div class="verdict warn">exit 1</div><div class="kv"><div><span class="k">stderr</span> staleness_cron: ${o.err}</div></div>`;
   if (o.crash) return `<div class="verdict crash">exit 1 - TypeError</div>
@@ -200,6 +215,8 @@ const REAL_RUNS = [
   { in: '2026-05-20 12:00:00',       exit: 0, file: 'memory-staleness-2026-05-20.md' },
   { in: '2026-05-21T02:30:00-05:30', exit: 0, file: 'memory-staleness-2026-05-21.md' },
   { in: '2026-05-20T00:00:00.123456Z', exit: 0, file: 'memory-staleness-2026-05-20.md' },
+  { in: '20260520',                  exit: 0, file: 'memory-staleness-2026-05-20.md' },
+  { in: '2026-05-20T23:59:59.999999Z', exit: 0, file: 'memory-staleness-2026-05-20.md' },
 ];
 
 const tbody = document.querySelector('#truth tbody');
