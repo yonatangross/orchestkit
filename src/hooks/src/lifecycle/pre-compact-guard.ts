@@ -31,7 +31,8 @@
  * ---------------------
  * `subagent-spawns.jsonl` is a spawn-INTENT log: entries are written by
  * subagent-validator (source 'start') and spawn-intent-logger (source
- * 'pretool'), and NOTHING ever writes a completion record. Treating "spawned
+ * 'pretool'), and this hook reads no completion record (the stop-time
+ * `lineage` rows of #5466 are skipped, not used as one). Treating "spawned
  * < 5 min ago" as "still running" therefore blocks on agents that finished
  * seconds later. When CC ships `background_tasks` (2.1.145+) that list is
  * authoritative and we use it alone. The spawn-log path survives only as a
@@ -43,6 +44,7 @@ import { existsSync, readFileSync, writeFileSync, mkdirSync, unlinkSync } from '
 import type { HookInput, HookResult, HookContext } from '../types.js';
 import { outputSilentSuccess, getProjectDir } from '../lib/common.js';
 import { NOOP_CTX } from '../lib/context.js';
+import { dropLineageLines } from '../lib/spawn-log.js';
 
 const HOOK_NAME = 'pre-compact-guard';
 const ACTIVE_WINDOW_MS = 5 * 60 * 1000; // 5 minutes
@@ -58,7 +60,8 @@ function getActiveSpawns(): SpawnEntry[] {
   const logPath = `${getProjectDir()}/.claude/logs/subagent-spawns.jsonl`;
   if (!existsSync(logPath)) return [];
   try {
-    const lines = readFileSync(logPath, 'utf8').trim().split('\n').filter(Boolean).slice(-20);
+    const all = readFileSync(logPath, 'utf8').trim().split('\n').filter(Boolean);
+    const lines = dropLineageLines(all).slice(-20);
     const entries: SpawnEntry[] = [];
     for (const line of lines) {
       try {

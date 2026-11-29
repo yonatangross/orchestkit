@@ -244,7 +244,10 @@ function collect(options) {
   const catalog = new Set(catalogNames);
   const telemetryRoots = uniqueInputPaths(options.telemetryRoots);
   const stopFeedPaths = uniqueInputPaths(options.stopFeeds);
-  const spawnFeeds = telemetryRoots.map((root) => readJsonl(path.join(root, '.claude', 'logs', 'subagent-spawns.jsonl')));
+  // `lineage` rows are written when an agent stops (#5466): not a spawn event.
+  const spawnFeeds = telemetryRoots
+    .map((root) => readJsonl(path.join(root, '.claude', 'logs', 'subagent-spawns.jsonl')))
+    .map((feed) => ({ ...feed, rows: feed.rows.filter((row) => row?.source !== 'lineage') }));
   const stopFeeds = stopFeedPaths.map(readJsonl);
   const spawnWindow = windowRows(spawnFeeds, start, end);
   const stopWindow = windowRows(stopFeeds, start, end);

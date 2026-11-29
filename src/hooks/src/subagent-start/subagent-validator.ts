@@ -15,13 +15,12 @@ import {
   mkdirSync,
   renameSync,
   statSync,
-  openSync,
-  closeSync,
   rmSync,
   readdirSync,
 } from 'node:fs';
 import { bufferWrite } from '../lib/analytics-buffer.js';
 import { join, dirname } from 'node:path';
+import { claimSpawnRow, claimsDir, spawnLogPath } from '../lib/spawn-log.js';
 import type { HookInput, HookResult , HookContext} from '../types.js';
 import { outputSilentSuccess, outputWithContext, getProjectDir } from '../lib/common.js';
 import { NOOP_CTX } from '../lib/context.js';
@@ -39,10 +38,6 @@ import { explainSpawnTarget } from '../lib/agent-registry.js';
 // -----------------------------------------------------------------------------
 // Path Helpers (cross-platform using path.join)
 // -----------------------------------------------------------------------------
-
-function getTrackingLog(): string {
-  return join(getProjectDir(), '.claude', 'logs', 'subagent-spawns.jsonl');
-}
 
 function getAgentsDir(): string {
   return join(getProjectDir(), 'agents');
@@ -285,11 +280,6 @@ function computeSpawnDepth(rows: SpawnLogRow[], parentAgentId: string | undefine
   return 2;
 }
 
-/** Directory of per-agent start claims, next to the spawn log. */
-function claimsDir(trackingLog: string): string {
-  return join(dirname(trackingLog), 'spawn-claims');
-}
-
 /** A claim older than this belongs to a start long finished; rotation prunes it. */
 const CLAIM_MAX_AGE_MS = 24 * 3600 * 1000;
 
@@ -311,26 +301,6 @@ function pruneOldClaims(trackingLog: string): void {
 }
 
 /**
- * Claim the one start row an agent_id may have (#5171, #5464 review).
- *
- * A background parent that wakes fires SubagentStart again for the same
- * agent_id, and two such hooks can overlap. The claim is a file created with
- * 'wx', which fails when the file exists: an atomic unique key on the child id,
- * with no lock to wait on, time out or take over. Returns false only when the
- * claim already exists; any other error fails open (the row is written).
- */
-function claimAgentStart(trackingLog: string, sessionId: string, agentId: string): boolean {
-  const safe = (s: string) => s.replace(/[^A-Za-z0-9_-]/g, '_');
-  try {
-    mkdirSync(claimsDir(trackingLog), { recursive: true });
-    closeSync(openSync(join(claimsDir(trackingLog), `${safe(sessionId)}.agent.${safe(agentId)}`), 'wx'));
-    return true;
-  } catch (err) {
-    return !(err && typeof err === 'object' && (err as { code?: string }).code === 'EEXIST');
-  }
-}
-
-/**
  * Returns the computed spawn depth when lineage is resolvable, else null.
  *
  * HONESTY NOTE (#2371 finding 3, re-measured on CC 2.1.332 for #5171): CC
@@ -339,7 +309,8 @@ function claimAgentStart(trackingLog: string, sessionId: string, agentId: string
  * OMITTED rather than guessed. The lineage path lights up automatically if CC
  * ships parent context (anthropics/claude-code#16424). CC's own
  * subagents/agent-<id>.meta.json carries parentAgentId and spawnDepth, but it
- * is written after SubagentStart (present at SubagentStop).
+ * is written after SubagentStart, so subagent-stop/lineage-recorder reads it at
+ * SubagentStop and appends a separate `source: "lineage"` row (#5466).
  */
 function logSpawn(
   subagentType: string,
@@ -354,7 +325,7 @@ function logSpawn(
   // spawn log: five effectively-dead agents read as healthy 13-14 spawns.
   if (process.env.ORK_TELEMETRY_DISABLE === '1') return null;
 
-  const trackingLog = getTrackingLog();
+  const trackingLog = spawnLogPath(getProjectDir());
   const dir = dirname(trackingLog);
 
   try {
@@ -383,7 +354,7 @@ function logSpawn(
   // SubagentStart again. The atomic claim covers overlapping hooks; the log
   // check covers rows written before claims existed.
   if (agentId) {
-    if (!claimAgentStart(trackingLog, sessionId, agentId)) return null;
+    if (!claimSpawnRow(trackingLog, sessionId, agentId, 'agent')) return null;
     if (readSpawnLog(trackingLog).some((r) => r.source === 'start' && r.session_id === sessionId && r.agent_id === agentId)) {
       return null;
     }
@@ -446,8 +417,8 @@ export function subagentValidator(input: HookInput, ctx: HookContext = NOOP_CTX)
   ctx.log('subagent-validator', `Task invocation: ${subagentType} - ${description}`);
 
   // Log spawn to tracking file. CC sends no parent_agent_id at SubagentStart
-  // (re-measured on 2.1.332), so logSpawn pairs this start with its pretool
-  // row for parent and depth (#5171); the depth warning below reads that.
+  // (re-measured on 2.1.332), so the start row carries no lineage and the depth
+  // warning below stays dormant. Lineage is recorded at SubagentStop (#5466).
   const spawnDepth = logSpawn(subagentType, description, sessionId, input.agent_id, input.parent_agent_id);
   if (spawnDepth !== null && spawnDepth >= 4) {
     ctx.log('subagent-validator', `WARNING: spawn depth ${spawnDepth} approaching CC's 5-level nesting limit`);

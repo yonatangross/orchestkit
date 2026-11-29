@@ -20,6 +20,7 @@ describe('Dispatcher Registry Wiring', () => {
       // After #897 slimming: 2 hooks (removed context-publisher, agent-memory-store)
       expect(subagentStopHooks()).toEqual([
         'feedback-loop',
+        'lineage-recorder',
       ]);
     });
   });
@@ -36,8 +37,8 @@ describe('Dispatcher Registry Wiring', () => {
     it('total consolidated hook count matches expected', () => {
       const total = subagentStopHooks().length + setupHooks().length;
 
-      // subagent-stop: 2, setup: 1
-      expect(total).toBe(2);
+      // subagent-stop: 2 (#5466 added lineage-recorder), setup: 1
+      expect(total).toBe(3);
     });
   });
 });

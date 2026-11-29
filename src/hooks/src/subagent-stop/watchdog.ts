@@ -16,6 +16,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import type { HookInput, HookResult, HookContext } from '../types.js';
 import { outputSilentSuccess, getProjectDir } from '../lib/common.js';
 import { NOOP_CTX } from '../lib/context.js';
+import { dropLineageLines } from '../lib/spawn-log.js';
 
 const HOOK_NAME = 'agent-watchdog';
 const WARNING_MS = 5 * 60 * 1000;   // 5 minutes
@@ -46,7 +47,7 @@ function getActiveSpawns(): SpawnEntry[] {
 
   try {
     const content = readFileSync(logPath, 'utf8');
-    const lines = content.trim().split('\n').filter(Boolean);
+    const lines = dropLineageLines(content.trim().split('\n').filter(Boolean));
     // Only check last 20 entries for performance
     const recentLines = lines.slice(-20);
     const entries: SpawnEntry[] = [];

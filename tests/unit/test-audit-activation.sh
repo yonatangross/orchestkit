@@ -89,6 +89,15 @@ EOF
 json="$($PACKAGE_RUN --json --telemetry-root "$CONSUMER_REUSE" --days 30 --end "$END")"
 assert_json 'reused same-session custom names keep ordered evidence and mark later conflict ambiguous' "$json" 'r.totals.started===2 && r.resolved_named_starts===1 && r.ambiguous_named_starts===1 && r.agents.find(a=>a.name==="alpha-agent").started===1 && r.agents.find(a=>a.name==="beta-agent").started===0'
 
+CONSUMER_LINEAGE="$SBX/consumer-lineage"
+mkdir -p "$CONSUMER_LINEAGE/.claude/logs"
+cat > "$CONSUMER_LINEAGE/.claude/logs/subagent-spawns.jsonl" <<'EOF'
+{"timestamp":"2026-08-25T00:00:00Z","session_id":"lineage","source":"start","subagent_type":"ork:alpha-agent","agent_id":"a1"}
+{"timestamp":"2026-08-25T00:05:00Z","session_id":"lineage","source":"lineage","agent_id":"a1","tool_use_id":"toolu_1","spawn_depth":1}
+EOF
+json="$($PACKAGE_RUN --json --telemetry-root "$CONSUMER_LINEAGE" --days 30 --end "$END")"
+assert_json 'stop-time lineage rows are not counted as spawn events' "$json" 'r.totals.started===1 && r.totals.attempted===0 && r.totals.unattributed===0 && r.coverage.spawn.in_window_rows===1'
+
 CONSUMER_NAMESPACE="$SBX/consumer-namespace"
 mkdir -p "$CONSUMER_NAMESPACE/.claude/logs"
 printf '%s\n' '{"timestamp":"2026-08-23T00:00:00Z","session_id":"hq","source":"start","subagent_type":"hq-ext:alpha-agent"}' > "$CONSUMER_NAMESPACE/.claude/logs/subagent-spawns.jsonl"

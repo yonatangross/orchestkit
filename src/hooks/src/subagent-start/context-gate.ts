@@ -20,6 +20,7 @@ import type { HookInput, HookResult , HookContext} from '../types.js';
 import { outputSilentSuccess, outputWarning, getProjectDir } from '../lib/common.js';
 import { atomicWriteSync } from '../lib/atomic-write.js';
 import { NOOP_CTX } from '../lib/context.js';
+import { dropLineageLines } from '../lib/spawn-log.js';
 
 // -----------------------------------------------------------------------------
 // Configuration
@@ -103,7 +104,7 @@ function countActiveBackground(): number {
 
   try {
     const content = readFileSync(spawnLog, 'utf8');
-    const lines = content.trim().split('\n').filter(Boolean);
+    const lines = dropLineageLines(content.trim().split('\n').filter(Boolean));
     const recentLines = lines.slice(-20);
 
     // Count agents spawned in last 5 minutes
@@ -135,7 +136,7 @@ function countCurrentResponseAgents(): number {
 
   try {
     const content = readFileSync(spawnLog, 'utf8');
-    const lines = content.trim().split('\n').filter(Boolean);
+    const lines = dropLineageLines(content.trim().split('\n').filter(Boolean));
     const recentLines = lines.slice(-20);
 
     // Count agents spawned in last 2 seconds (same response)
