@@ -5,6 +5,13 @@ All notable changes to the OrchestKit Claude Code Plugin will be documented in t
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [10.20.4](https://github.com/yonatangross/orchestkit/compare/v10.20.3...v10.20.4) (2026-11-29)
+
+
+### Bug Fixes
+
+* **docs:** improve agent readiness surfaces ([#5483](https://github.com/yonatangross/orchestkit/issues/5483)) ([9a6a20d](https://github.com/yonatangross/orchestkit/commit/9a6a20da6ffcc02e5964e627e1af7bab35628ff6))
+
 ## [10.20.3](https://github.com/yonatangross/orchestkit/compare/v10.20.2...v10.20.3) (2026-11-28)
 
 
