@@ -1,42 +1,42 @@
 {
   "1280-dark": {
-    "htmlClass": "dark",
+    "htmlClass": "__variable_8eaea4 __variable_8c25df has-kinetic-grid dark",
     "bodyBg": "rgb(34, 27, 34)",
     "libBg": "oklch(0.22 0.03 330)",
     "h1Size": "59.52px",
     "primaryBtnBg": "rgb(200, 150, 47)",
-    "docH": 6892,
-    "libH": 1556,
-    "overflowX": false
-  },
-  "390-dark": {
-    "htmlClass": "dark",
-    "bodyBg": "rgb(34, 27, 34)",
-    "libBg": "oklch(0.22 0.03 330)",
-    "h1Size": "36px",
-    "primaryBtnBg": "rgb(200, 150, 47)",
-    "docH": 12381,
-    "libH": 3403,
+    "docH": 7410,
+    "libH": 2074,
     "overflowX": false
   },
   "1280-light": {
-    "htmlClass": "light",
+    "htmlClass": "__variable_8eaea4 __variable_8c25df has-kinetic-grid light",
     "bodyBg": "oklch(0.99 0.005 70)",
     "libBg": "oklch(0.96 0.01 70)",
     "h1Size": "59.52px",
     "primaryBtnBg": "rgb(138, 100, 21)",
-    "docH": 6892,
-    "libH": 1556,
+    "docH": 7410,
+    "libH": 2074,
+    "overflowX": false
+  },
+  "390-dark": {
+    "htmlClass": "__variable_8eaea4 __variable_8c25df has-kinetic-grid dark",
+    "bodyBg": "rgb(34, 27, 34)",
+    "libBg": "oklch(0.22 0.03 330)",
+    "h1Size": "36px",
+    "primaryBtnBg": "rgb(200, 150, 47)",
+    "docH": 12331,
+    "libH": 3353,
     "overflowX": false
   },
   "390-light": {
-    "htmlClass": "light",
+    "htmlClass": "__variable_8eaea4 __variable_8c25df has-kinetic-grid light",
     "bodyBg": "oklch(0.99 0.005 70)",
     "libBg": "oklch(0.96 0.01 70)",
     "h1Size": "36px",
     "primaryBtnBg": "rgb(138, 100, 21)",
-    "docH": 12381,
-    "libH": 3403,
+    "docH": 12331,
+    "libH": 3353,
     "overflowX": false
   }
 }
