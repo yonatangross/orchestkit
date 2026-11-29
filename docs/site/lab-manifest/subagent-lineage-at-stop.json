@@ -1,0 +1,8 @@
+{
+  "slug": "subagent-lineage-at-stop",
+  "source": "docs/fix--5171-subagent-lineage/lineage-at-stop.html",
+  "title": "Subagent lineage, recorded at stop",
+  "description": "Pick what Claude Code's subagent meta file holds and see the one lineage row ork writes at SubagentStop, or why it writes nothing.",
+  "tags": ["hooks", "telemetry", "subagents"],
+  "date": "2026-11-29"
+}
