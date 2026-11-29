@@ -6,11 +6,12 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { MCP_UI_DARK_TOKENS, MCP_UI_LIGHT_TOKENS } from "@/lib/generated/mcp-ui-tokens";
-import { parseTokens, renderTokensModule } from "../scripts/generate-mcp-ui-tokens.mjs";
+import { TOKENS_FILE, parseTokens, renderTokensModule } from "../scripts/generate-mcp-ui-tokens.mjs";
 
 const SITE_DIR = resolve(__dirname, "..");
 const read = (rel: string) => readFileSync(resolve(SITE_DIR, rel), "utf8");
 const css = read("app/global.css");
+const pkg = read(TOKENS_FILE);
 
 const light: Record<string, string> = { ...MCP_UI_LIGHT_TOKENS };
 const dark: Record<string, string> = { ...MCP_UI_LIGHT_TOKENS, ...MCP_UI_DARK_TOKENS };
@@ -58,13 +59,19 @@ function contrast(a: Rgb, b: Rgb): number {
 
 describe("token generator", () => {
 	it("the committed module is what the generator makes from global.css today", () => {
-		expect(read("lib/generated/mcp-ui-tokens.ts")).toBe(renderTokensModule(css));
+		expect(read("lib/generated/mcp-ui-tokens.ts")).toBe(renderTokensModule(css, pkg));
 	});
 
 	it("reads both schemes and keeps only the tokens a view can use", () => {
-		const { light: l, dark: d } = parseTokens(css);
-		expect(l["--color-fd-primary"]).toBe("oklch(0.488 0.217 264)");
-		expect(d["--color-fd-primary"]).toBe("oklch(0.62 0.2 264)");
+		const { light: l, dark: d } = parseTokens(css, pkg);
+		// Package gold: #8a6415 in light, #c8962f in dark, resolved to oklch.
+		expect(l["--color-fd-primary"]).toBe("oklch(0.5292 0.1018 80.21)");
+		expect(d["--color-fd-primary"]).toBe("oklch(0.7034 0.129 81.2)");
+		// No colour token reaches a view as an unresolved package reference.
+		for (const tokens of [l, d]) {
+			const loose = Object.entries(tokens).filter(([k, v]) => k.startsWith("--color-fd-") && v.includes("var("));
+			expect(loose).toEqual([]);
+		}
 		expect(l["--radius-card"]).toBeDefined();
 		expect(l["--gradient-trace"]).toContain("linear-gradient");
 		expect(Object.keys(l).filter((k) => /^--(text-fluid|section)-/.test(k))).toEqual([]);

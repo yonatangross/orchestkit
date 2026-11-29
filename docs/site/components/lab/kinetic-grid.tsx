@@ -17,10 +17,42 @@ const INFLUENCE_RADIUS = 260;
 const MAX_WARP = 24;
 const LERP_SPEED = 0.08;
 const QUIET_EDGE = 40;
-const LINE_BASE = { r: 180, g: 184, b: 220, a: 0.28 };
 const NODE_BASE_RADIUS = 1.8;
 const NODE_ACTIVE_RADIUS = 3.8;
-const ACTIVE = { r: 99, g: 102, b: 241 };
+
+type Rgb = { r: number; g: number; b: number };
+type Palette = { active: Rgb; base: Rgb };
+
+// Used only until the first token read, or where a canvas cannot read one:
+// the dark package values (gold-l700 #c8962f, plum-l700 muted text).
+const FALLBACK: Palette = { active: { r: 200, g: 150, b: 47 }, base: { r: 183, g: 160, b: 179 } };
+
+/**
+ * A token's colour as rgb. The grid draws on a canvas and blends numbers, so
+ * the CSS value (hex or oklch, from the design-token package) is painted on a
+ * 1px canvas and read back. A custom property's computed value already has
+ * its var() references resolved for the current theme.
+ */
+function tokenRgb(name: string, fallback: Rgb): Rgb {
+  const raw = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  if (!raw) return fallback;
+  const probe = document.createElement("canvas");
+  probe.width = 1;
+  probe.height = 1;
+  const pctx = probe.getContext("2d", { willReadFrequently: true });
+  if (!pctx) return fallback;
+  pctx.fillStyle = raw;
+  pctx.fillRect(0, 0, 1, 1);
+  const [r, g, b] = pctx.getImageData(0, 0, 1, 1).data;
+  return { r, g, b };
+}
+
+function readPalette(): Palette {
+  return {
+    active: tokenRgb("--primary", FALLBACK.active),
+    base: tokenRgb("--muted-foreground", FALLBACK.base),
+  };
+}
 
 function lerpN(a: number, b: number, t: number) {
   return a + (b - a) * t;
@@ -46,6 +78,7 @@ export function KineticGrid({ className }: { className?: string }) {
   const rafRef = useRef(0);
   const sizeRef = useRef({ w: 0, h: 0 });
   const runningRef = useRef(false);
+  const paletteRef = useRef<Palette>(FALLBACK);
 
   const getWarpedPoint = useCallback(
     (
@@ -166,6 +199,9 @@ export function KineticGrid({ className }: { className?: string }) {
         }
       }
 
+      const { active: ACTIVE, base } = paletteRef.current;
+      const LINE_BASE = { ...base, a: 0.22 };
+      const NODE_BASE = { ...base, a: 0.3 };
       const lineActive = { ...ACTIVE, a: 0.85 };
       const nodeActive = { ...ACTIVE, a: 1 };
 
@@ -212,7 +248,7 @@ export function KineticGrid({ className }: { className?: string }) {
 
           ctx.beginPath();
           ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
-          ctx.fillStyle = lerpColor({ r: 255, g: 255, b: 255, a: 0.18 }, nodeActive, t);
+          ctx.fillStyle = lerpColor(NODE_BASE, nodeActive, t);
           ctx.fill();
         }
       }
@@ -233,6 +269,15 @@ export function KineticGrid({ className }: { className?: string }) {
     if (!canvas) return;
 
     const prefersReduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    // Colours follow the theme: read them now and again whenever the html
+    // class changes (the theme switch toggles .dark there).
+    paletteRef.current = readPalette();
+    const themeWatch = new MutationObserver(() => {
+      paletteRef.current = readPalette();
+      if (!runningRef.current) draw(performance.now(), false);
+    });
+    themeWatch.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
 
     const setSize = () => {
       const w = window.innerWidth;
@@ -276,7 +321,10 @@ export function KineticGrid({ className }: { className?: string }) {
     };
     if (prefersReduced) {
       window.addEventListener("resize", onResizeStatic);
-      return () => window.removeEventListener("resize", onResizeStatic);
+      return () => {
+        themeWatch.disconnect();
+        window.removeEventListener("resize", onResizeStatic);
+      };
     }
 
     const onMouseMove = (e: MouseEvent) => {
@@ -312,6 +360,7 @@ export function KineticGrid({ className }: { className?: string }) {
     return () => {
       stop();
       io.disconnect();
+      themeWatch.disconnect();
       window.removeEventListener("resize", setSize);
       window.removeEventListener("mousemove", onMouseMove);
       window.removeEventListener("click", onClick);

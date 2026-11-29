@@ -1,202 +1,155 @@
 @import "tailwindcss";
 @import "fumadocs-ui/css/preset.css";
+/* One source of truth for colour: @yonatan-hq/design-tokens 1.0.0, copied
+   byte for byte from core typescript/design-tokens/src/tokens.css (origin/dev
+   a6dcc878, 2026-11-26; decision 01a217bd of 2026-11-26). Light is :root, dark
+   is .dark, so every mapping below follows the theme without a second value.
+   Update by copying the new package file over it; never edit it here. */
+@import "./tokens/design-tokens-1.0.0.css";
 
 /*
- * Indigo Ledger — OrchestKit docs theme (yonyon brand)
- * Indigo-primary dual-mode theme with heterochromia undertones and two
- * "george" accents used only at icon/border/marker scale:
- *   --yy-george-warm (amber): warnings, deprecations, active/current states,
- *     focus ring, sidebar-active left rule.
- *   --yy-george-cool (ice-blue): info callouts, inline-code tint, TOC active
- *     marker, secondary metadata.
- * Light mode: warm undertones (hue 85, chroma <= 0.012 on large surfaces).
- * Dark mode: cool undertones (hue 220-270).
- * Danger stays red — never amber. Body text stays near-neutral.
+ * Plum and gold: OrchestKit docs theme on the shared token package.
+ * Dark: plum ground #221b22, gold primary #c8962f. Light: cream paper,
+ * bronze primary #8a6415. Approved homepage mockup:
+ * approved-design/mockup.html (operator, 2026-11-29).
+ *
+ * Every --color-fd-* below is a var() onto a package token, never a colour
+ * literal. The block is written twice, once in @theme (light, and what
+ * Tailwind generates utilities from) and once in .dark, because the
+ * fumadocs preset sets literal greys in its own .dark block and only a later
+ * .dark rule outranks it. __tests__/design-tokens-parity.test.ts fails when
+ * the two blocks differ.
  */
 
-/* ============================================================
-   FUMADOCS COLOR TOKENS — Light mode (default)
-   @theme generates utility classes: bg-fd-background, text-fd-primary, etc.
-   ============================================================ */
-
 @theme {
-  /* Fluid typography — clamp(min, vw + rem, max)
-     rem component respects user font-size preferences (accessibility)
-     vw component drives smooth viewport scaling */
-  --text-fluid-h1: clamp(2.5rem, 4vw + 1.5rem, 6rem);   /* yonyon-scale display */
+  /* Fluid typography: clamp(min, vw + rem, max). The rem part respects the
+     reader's font-size setting. */
+  --text-fluid-h1: clamp(2.5rem, 4vw + 1.5rem, 6rem);
   --text-fluid-h2: clamp(1.25rem, 1.5vw + 0.75rem, 2.25rem);
 
-  /* Light mode palette — warm-undertone neutrals (hue 85, chroma <= 0.012
-     on large surfaces) + indigo primary. Text stays near-neutral. */
-  --color-fd-background: oklch(0.99 0.005 270);        /* yonyon cool near-white (matches portfolio --background) */
-  --color-fd-foreground: oklch(0.15 0.02 270);         /* yonyon ink */
-  --color-fd-muted: oklch(0.96 0.01 270);
-  --color-fd-muted-foreground: oklch(0.45 0.02 270);
-  --color-fd-popover: oklch(0.99 0.005 270);
-  --color-fd-popover-foreground: oklch(0.20 0.02 270);
-  --color-fd-card: oklch(0.985 0.006 270);
-  --color-fd-card-foreground: oklch(0.15 0.02 270);
-  --color-fd-border: oklch(0.91 0.02 270);             /* yonyon --border */
-  --color-fd-primary: oklch(0.488 0.217 264);          /* yonyon --primary (exact) */
-  --color-fd-primary-foreground: oklch(1.0 0 0);       /* #ffffff */
-  --color-fd-secondary: oklch(0.96 0.01 270);
-  --color-fd-secondary-foreground: oklch(0.15 0.02 270);
-  --color-fd-accent: oklch(0.95 0.03 270);             /* yonyon --sidebar-accent, indigo-tinted hover */
-  --color-fd-accent-foreground: oklch(0.15 0.02 270);
-  --color-fd-ring: oklch(0.488 0.217 264);             /* yonyon --ring = primary indigo (not amber) */
-  --color-fd-overlay: oklch(0 0 0 / 0.2);
-
-  /* 5-surface hierarchy (Vercel/Stripe pattern) */
-  --color-fd-surface-sunken: oklch(0.965 0.008 270);   /* below background */
-  --color-fd-surface-raised: oklch(0.998 0.003 270);   /* above card */
-
-  /* 5-stop indigo ramp — for pills, badges, hover states, soft backgrounds */
-  --color-fd-primary-5: oklch(0.62 0.2 264 / 0.05);
-  --color-fd-primary-10: oklch(0.62 0.2 264 / 0.10);
-  --color-fd-primary-20: oklch(0.62 0.2 264 / 0.20);
-  --color-fd-primary-30: oklch(0.62 0.2 264 / 0.30);
-  --color-fd-primary-50: oklch(0.62 0.2 264 / 0.50);
-
-  /* Glow token — transparent indigo for hover effects, focus rings */
-  --color-fd-glow: oklch(0.62 0.2 264 / 0.25);
-
-  /* Gradient terminus — the "powered trace" endpoint. Decorative ONLY
-     (gradients, borders); never text, never interactive. The yonyon brand
-     gradient end: indigo → violet. */
-  --color-fd-terminus: oklch(0.6 0.2 290);
+  --color-fd-background: var(--background);
+  --color-fd-foreground: var(--foreground);
+  --color-fd-muted: var(--muted);
+  --color-fd-muted-foreground: var(--muted-foreground);
+  --color-fd-popover: var(--popover);
+  --color-fd-popover-foreground: var(--popover-foreground);
+  --color-fd-card: var(--card);
+  --color-fd-card-foreground: var(--card-foreground);
+  --color-fd-border: var(--border);
+  --color-fd-primary: var(--primary);
+  --color-fd-primary-foreground: var(--primary-foreground);
+  --color-fd-secondary: var(--secondary);
+  --color-fd-secondary-foreground: var(--secondary-foreground);
+  --color-fd-accent: var(--accent);
+  --color-fd-accent-foreground: var(--accent-foreground);
+  --color-fd-ring: var(--ring);
+  --color-fd-overlay: color-mix(in oklch, var(--foreground) 20%, transparent);
+  --color-fd-surface-sunken: var(--muted);
+  --color-fd-surface-raised: var(--card);
+  --color-fd-primary-5: color-mix(in oklch, var(--primary) 5%, transparent);
+  --color-fd-primary-10: color-mix(in oklch, var(--primary) 10%, transparent);
+  --color-fd-primary-20: color-mix(in oklch, var(--primary) 20%, transparent);
+  --color-fd-primary-30: color-mix(in oklch, var(--primary) 30%, transparent);
+  --color-fd-primary-50: color-mix(in oklch, var(--primary) 50%, transparent);
+  --color-fd-glow: color-mix(in oklch, var(--primary) 25%, transparent);
+  /* Gradient end of the brand trace. Decorative only, never text. */
+  --color-fd-terminus: var(--brand-end);
+  /* Primary as a fill under a label, and primary used as text. */
+  --color-fd-primary-solid: var(--primary);
+  --color-fd-primary-text: var(--eyebrow-fg);
+  --color-fd-info: var(--info);
+  --color-fd-warning: var(--warning);
+  --color-fd-error: var(--destructive);
+  --color-fd-success: var(--success);
+  --color-fd-idea: var(--ink-gold);
 }
-
-/* ============================================================
-   FUMADOCS COLOR TOKENS — Dark mode override
-   Activated by fumadocs-ui when <html class="dark">
-   ============================================================ */
 
 .dark {
-  --color-fd-background: oklch(0.13 0.02 270);         /* yonyon dark indigo-slate */
-  --color-fd-foreground: oklch(0.93 0.012 270);
-  --color-fd-muted: oklch(0.22 0.025 270);
-  --color-fd-muted-foreground: oklch(0.77 0.02 270);   /* lifted for WCAG AA contrast on small labels */
-  --color-fd-popover: oklch(0.17 0.022 270);
-  --color-fd-popover-foreground: oklch(0.93 0.012 270);
-  --color-fd-card: oklch(0.17 0.022 270);
-  --color-fd-card-foreground: oklch(0.93 0.012 270);
-  --color-fd-border: oklch(0.26 0.028 270);
-  --color-fd-primary: oklch(0.62 0.2 264);             /* yonyon indigo */
-  --color-fd-primary-foreground: oklch(0.985 0.005 270);
-  --color-fd-secondary: oklch(0.20 0.024 270);
-  --color-fd-secondary-foreground: oklch(0.93 0.012 270);
-  --color-fd-accent: oklch(0.25 0.045 270);            /* indigo-tinted hover surface */
-  --color-fd-accent-foreground: oklch(0.93 0.012 270);
-  --color-fd-ring: oklch(0.62 0.2 264);                /* yonyon --ring = primary indigo */
-  --color-fd-overlay: oklch(0 0 0 / 0.4);
-
-  /* 5-surface hierarchy — dark mode */
-  --color-fd-surface-sunken: oklch(0.11 0.018 270);    /* deeper than background */
-  --color-fd-surface-raised: oklch(0.20 0.024 270);    /* above card */
-
-  /* 5-stop indigo ramp — dark mode */
-  --color-fd-primary-5: oklch(0.62 0.2 264 / 0.05);
-  --color-fd-primary-10: oklch(0.62 0.2 264 / 0.10);
-  --color-fd-primary-20: oklch(0.62 0.2 264 / 0.20);
-  --color-fd-primary-30: oklch(0.62 0.2 264 / 0.30);
-  --color-fd-primary-50: oklch(0.62 0.2 264 / 0.50);
-
-  /* Glow — brighter in dark mode */
-  --color-fd-glow: oklch(0.62 0.2 264 / 0.30);
-
-  /* Terminus — lifted violet for dark surfaces, still decorative-only */
-  --color-fd-terminus: oklch(0.68 0.17 290);
+  --color-fd-background: var(--background);
+  --color-fd-foreground: var(--foreground);
+  --color-fd-muted: var(--muted);
+  --color-fd-muted-foreground: var(--muted-foreground);
+  --color-fd-popover: var(--popover);
+  --color-fd-popover-foreground: var(--popover-foreground);
+  --color-fd-card: var(--card);
+  --color-fd-card-foreground: var(--card-foreground);
+  --color-fd-border: var(--border);
+  --color-fd-primary: var(--primary);
+  --color-fd-primary-foreground: var(--primary-foreground);
+  --color-fd-secondary: var(--secondary);
+  --color-fd-secondary-foreground: var(--secondary-foreground);
+  --color-fd-accent: var(--accent);
+  --color-fd-accent-foreground: var(--accent-foreground);
+  --color-fd-ring: var(--ring);
+  --color-fd-overlay: color-mix(in oklch, var(--foreground) 20%, transparent);
+  --color-fd-surface-sunken: var(--muted);
+  --color-fd-surface-raised: var(--card);
+  --color-fd-primary-5: color-mix(in oklch, var(--primary) 5%, transparent);
+  --color-fd-primary-10: color-mix(in oklch, var(--primary) 10%, transparent);
+  --color-fd-primary-20: color-mix(in oklch, var(--primary) 20%, transparent);
+  --color-fd-primary-30: color-mix(in oklch, var(--primary) 30%, transparent);
+  --color-fd-primary-50: color-mix(in oklch, var(--primary) 50%, transparent);
+  --color-fd-glow: color-mix(in oklch, var(--primary) 25%, transparent);
+  --color-fd-terminus: var(--brand-end);
+  --color-fd-primary-solid: var(--primary);
+  --color-fd-primary-text: var(--eyebrow-fg);
+  --color-fd-info: var(--info);
+  --color-fd-warning: var(--warning);
+  --color-fd-error: var(--destructive);
+  --color-fd-success: var(--success);
+  --color-fd-idea: var(--ink-gold);
 }
 
-/* Semantic colors required by Fumadocs preset.
-   warn/caution = george-warm amber, info = george-cool ice,
-   success = desaturated indigo, danger stays red (never amber).
-   Light-mode values are darkened for icon/border legibility on warm
-   near-white; .dark overrides restore the exact brand accent values. */
+/* Code diff tints stay fixed: red and green carry meaning in both themes. */
 @theme static {
-  --color-fd-info: oklch(0.55 0.09 220);               /* ice, darkened for light bg */
-  --color-fd-warning: oklch(0.65 0.13 85);             /* amber, darkened for light bg */
-  --color-fd-error: oklch(63.7% 0.237 25.331);         /* danger stays red */
-  --color-fd-success: oklch(0.62 0.1 264);             /* desaturated indigo */
-  --color-fd-idea: oklch(0.65 0.13 85);                /* amber family */
   --color-fd-diff-remove: rgba(200, 10, 100, 0.12);
   --color-fd-diff-remove-symbol: rgb(230, 10, 100);
   --color-fd-diff-add: rgba(14, 180, 100, 0.1);
   --color-fd-diff-add-symbol: rgb(10, 200, 100);
-  /* Two steps of primary for text contrast (WCAG 1.4.3). `solid` is the fill
-     under a label, `text` is primary used as text. Light needs neither, so
-     both equal primary here; .dark below moves them apart. */
-  --color-fd-primary-solid: oklch(0.488 0.217 264);    /* white label 6.70:1 */
-  --color-fd-primary-text: oklch(0.488 0.217 264);
-}
-
-.dark {
-  --color-fd-primary-solid: oklch(0.5 0.19 264);       /* label 6.00:1; plain primary is 3.61:1 */
-  --color-fd-primary-text: oklch(0.76 0.13 264);       /* at least 7.4:1 on surfaces and tints */
-  --color-fd-info: oklch(0.76 0.06 220);               /* --yy-george-cool */
-  --color-fd-warning: oklch(0.78 0.13 85);             /* --yy-george-warm */
-  --color-fd-idea: oklch(0.78 0.13 85);
 }
 
 :root {
-  /* yonyon brand accents — downstream component tokens.
-     Icon/border/marker scale ONLY; never fills behind text blocks. */
-  --yy-george-warm: oklch(0.78 0.13 85);   /* amber: warnings, active states, focus */
-  --yy-george-cool: oklch(0.76 0.06 220);  /* ice: info, code tint, TOC marker, metadata */
-  --yy-brand-end: oklch(0.6 0.2 290);      /* violet gradient terminus */
+  /* George accents, from the package. Icon, border and marker scale only;
+     the -text pair is the only one allowed as text (WCAG AA in both themes). */
+  --yy-george-warm: var(--accent-george-warm);
+  --yy-george-cool: var(--accent-george-cool);
+  --yy-brand-end: var(--brand-end);
+  --yy-george-warm-text: var(--ink-george-amber);
+  --yy-george-cool-text: var(--ink-george-ice);
 
-  /* Text-scale accent variants — the ONLY george tokens allowed as text
-     color on theme-following surfaces. Darkened in light mode for WCAG AA
-     (>= 4.5:1 on background/card); .dark restores the accent values. */
-  --yy-george-warm-text: oklch(0.50 0.11 85);
-  --yy-george-cool-text: oklch(0.50 0.09 220);
-
-  --color-success: oklch(0.62 0.1 264); /* desaturated indigo (ledger semantics) */
+  --color-success: var(--success);
   --duration-fast: 150ms;
   --duration-base: 200ms;
   --duration-normal: 300ms;
   --duration-slow: 400ms;
   --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
-  color-scheme: light;
 
-  /* Radius ramp — semantic slots off one base (portfolio grammar) */
+  /* Radius ramp: semantic slots off one base */
   --radius-base: 0.625rem;
   --radius-card: calc(var(--radius-base) + 4px);    /* 14px */
   --radius-control: calc(var(--radius-base) - 2px); /* 8px  */
   --radius-pill: 9999px;
 
-  /* Elevation — 2-layer subtle card shadow + overlay; glow derives from
-     primary via color-mix so it stays hue-portable */
+  /* Elevation: 2-layer card shadow + overlay; glow derives from primary */
   --shadow-card: 0 1px 2px 0 oklch(0 0 0 / 0.04), 0 2px 6px -1px oklch(0 0 0 / 0.08);
   --shadow-overlay: 0 16px 48px -8px oklch(0 0 0 / 0.24);
   --shadow-glow: 0 0 20px color-mix(in oklch, var(--color-fd-primary) 25%, transparent);
 
-  /* Fluid spacing — section rhythm scales with viewport */
+  /* Fluid spacing: section rhythm scales with viewport */
   --section-y: clamp(2.5rem, 1.5rem + 3vw, 4.5rem);
   --section-x: clamp(1rem, 0.5rem + 2vw, 2rem);
 
-  /* The signature: the yonyon ledger trace, indigo → violet */
-  --gradient-trace: linear-gradient(to right, var(--color-fd-primary) 0%, var(--color-fd-terminus) 100%);  /* yonyon "runs itself." emphasis */
+  /* The brand trace, primary to brand end (gold in both themes) */
+  --gradient-trace: linear-gradient(135deg, var(--color-fd-primary) 0%, var(--color-fd-terminus) 100%);
 }
-
-/* ============================================================
-   HETEROCHROMIA SELECTION — warm in light, cool in dark
-   ============================================================ */
 
 ::selection {
-  background-color: oklch(0.78 0.13 85 / 0.3);         /* george-warm */
-}
-
-.dark ::selection {
-  background-color: oklch(0.76 0.06 220 / 0.35);       /* george-cool */
+  background-color: color-mix(in oklch, var(--primary) 30%, transparent);
 }
 
 .dark {
-  color-scheme: dark;
   --shadow-card: 0 1px 2px 0 oklch(0 0 0 / 0.20), 0 2px 6px -1px oklch(0 0 0 / 0.28);
   --shadow-overlay: 0 16px 48px -8px oklch(0 0 0 / 0.55);
-  --yy-george-warm-text: oklch(0.78 0.13 85);
-  --yy-george-cool-text: oklch(0.76 0.06 220);
 }
 
 /* ============================================================
@@ -217,52 +170,214 @@
    under prefers-reduced-motion.
    ============================================================ */
 
-/* Row 1: copy beside the art, both vertically centred on each other.
-   Row 2 (.home-hero-more): picker, search, links and proof across both
-   columns. The art is a grid item in column 2, never absolute: out of flow
-   it left column 2 empty and the long copy column (picker, search, proof)
-   ran ~600px past it, the "broken on a laptop" report of 2026-09-25. */
+/* Hero layout, approved-design/mockup.html (operator, 2026-11-29).
+   Row 1: copy beside the art, centred on each other. Row 2 (.home-install):
+   label, host chips and proof on the left, the install card on the right.
+   Row 3 (.home-hero-more): the quiet links row. The art is a grid item in
+   column 2, never absolute: out of flow it left column 2 empty (the "broken
+   on a laptop" report of 2026-09-25). Every colour is a package token. */
+.home-hero {
+  /* 60px at 1280, 36px on a phone: the mockup's two display sizes. */
+  --text-fluid-h1: clamp(2.25rem, 3.4vw + 1rem, 3.75rem);
+  --hero-glow: color-mix(in oklch, var(--ink-gold) 22%, transparent);
+  background: radial-gradient(60% 70% at 78% 30%, var(--hero-glow), transparent 70%);
+}
+.dark .home-hero {
+  --hero-glow: color-mix(in oklch, var(--ink-gold) 10%, transparent);
+}
+
 .home-hero-inner {
   /* Single source for the container: page.tsx sets max-width and padding
      from these. */
-  --hero-max: 1180px;
-  --hero-pad: 28px;
+  --hero-max: 1280px;
+  --hero-pad: 48px;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
-  column-gap: 24px;
-  row-gap: 48px;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+  column-gap: 32px;
+  row-gap: 32px;
   align-items: center;
+  padding-top: 48px;
+  padding-bottom: 64px;
 }
+.home-hero-copy { grid-column: 1; grid-row: 1; }
+.home-hero-copy-actions { grid-column: 1 / -1; grid-row: 2; min-width: 0; }
+.home-hero-more { grid-column: 1 / -1; grid-row: 3; }
 
-.home-hero-copy {
-  grid-column: 1;
-  grid-row: 1;
+.home-hero-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 12px 4px 4px;
+  border: 1px solid var(--input);
+  border-radius: 9999px;
+  background: var(--card);
+  font: 12px var(--font-geist-mono), ui-monospace, monospace;
+  color: var(--muted-foreground);
+  transition: border-color var(--duration-fast);
 }
+.home-hero-pill:hover { border-color: var(--primary); color: var(--foreground); }
+.home-hero-pill-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 10px;
+  border-radius: 9999px;
+  background: color-mix(in oklch, var(--primary) 16%, transparent);
+  color: var(--eyebrow-fg);
+  font-weight: 500;
+}
+.home-hero-h1 {
+  margin: 20px 0 0;
+  font-size: var(--text-fluid-h1);
+  line-height: 1.02;
+  letter-spacing: -0.03em;
+  font-weight: 620;
+  color: var(--foreground);
+  text-wrap: balance;
+}
+.home-hero-em {
+  font-style: normal;
+  background: linear-gradient(135deg, var(--primary), var(--brand-end));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.home-hero-summary { margin: 20px 0 0; }
+.home-hero-stats {
+  display: block;
+  font: 500 18px/1.4 var(--font-geist-mono), ui-monospace, monospace;
+  letter-spacing: -0.01em;
+  color: var(--foreground);
+}
+.home-hero-dot { margin: 0 10px; color: var(--muted-foreground); }
+.home-hero-sub {
+  display: block;
+  margin-top: 8px;
+  max-width: 34ch;
+  font-size: 18px;
+  line-height: 1.5;
+  color: var(--muted-foreground);
+}
+.home-hero-cta { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 24px; }
+.home-hero-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 12px 24px;
+  border: 1px solid var(--input);
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.25;
+  cursor: pointer;
+  transition: border-color var(--duration-fast), filter var(--duration-fast);
+}
+.home-hero-btn:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+.home-hero-btn-primary {
+  border-color: var(--primary);
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+.home-hero-btn-primary:hover { filter: brightness(1.08); }
+.home-hero-btn-secondary { background: var(--card); color: var(--foreground); }
+.home-hero-btn-secondary:hover { border-color: var(--primary); }
+.home-hero-link { color: var(--eyebrow-fg); text-underline-offset: 2px; }
+.home-hero-link:hover { text-decoration: underline; }
 
-.home-hero-more {
-  grid-column: 1 / -1;
-  grid-row: 2;
-  width: 100%;
-  /* Wide enough for the quick-links row on one line from 1024 up (at 760px
-     "OrchestKit SDK packages" wrapped alone). Search stays 440px, centred. */
-  max-width: 1000px;
-  justify-self: center;
+/* Row 2: the install picker in its split layout (components/host-install.tsx). */
+.home-install {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+  column-gap: 32px;
+  row-gap: 16px;
+  align-items: start;
 }
-
-/* Hero-only display cap (mockup A). Keep global --text-fluid-h1 at 6rem
-   for factory-ride and other surfaces. */
-.home-hero {
-  --text-fluid-h1: clamp(2.5rem, 4vw + 1.5rem, 4.25rem);
+.home-install-label,
+.home-install-hosts,
+.home-install-aside { grid-column: 1; }
+.home-install-panel { grid-column: 2; grid-row: 1 / span 3; min-width: 0; }
+.home-install-label {
+  margin: 0;
+  font: 500 12px var(--font-geist-mono), ui-monospace, monospace;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--eyebrow-fg);
 }
-
-/* 901 to 1279px: the copy column is ~440 to 560px, and at the fluid size
-   "Stop explaining" did not fit, leaving "Stop" alone on line one at 1024.
-   Scale the headline to the column in that band only. */
-@media (min-width: 901px) and (max-width: 1279px) {
-  .home-hero {
-    --text-fluid-h1: clamp(2.5rem, 2.6vw + 1.2rem, 3.4rem);
-  }
+.home-install-chip {
+  min-height: 36px;
+  padding: 6px 14px;
+  border-color: var(--input);
+  background: var(--card);
+  color: var(--foreground);
+  font-size: 14px;
+  font-weight: 500;
 }
+.home-install-chip:hover { border-color: var(--primary); }
+.home-install-chip[aria-current="true"] {
+  border-color: var(--primary);
+  background: color-mix(in oklch, var(--primary) 14%, var(--card));
+  color: var(--eyebrow-fg);
+}
+.home-install-chip svg { width: 16px; height: 16px; }
+.home-install-card {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--input);
+  border-radius: 14px;
+  background: var(--card);
+  box-shadow: var(--shadow-card);
+}
+.home-install-card::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 3px;
+  background: linear-gradient(135deg, var(--primary), var(--brand-end));
+}
+.home-install-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 16px 12px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.home-install-copy {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 6px 12px;
+  border: 1px solid var(--input);
+  border-radius: 8px;
+  color: var(--eyebrow-fg);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.home-install-copy:hover { border-color: var(--primary); }
+.home-install-copy:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+.home-install-cmd {
+  min-width: 0;
+  padding: 12px 16px;
+  border-block: 1px solid var(--border);
+  background: var(--muted);
+  font: 14px/1.7 var(--font-geist-mono), ui-monospace, monospace;
+  color: var(--foreground);
+}
+.home-install-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  padding: 12px 16px;
+  font-size: 14px;
+  color: var(--muted-foreground);
+}
+.home-install-aside { margin-top: 8px; }
 
 /* Art box keeps the art's ratio (both layers are cropped to 1.16:1). Never
    stretch it to the copy column height: object-fit:cover then cropped the
@@ -360,62 +475,48 @@
 }
 
 @media (max-width: 900px) {
-  /* Stretch, not the desktop grid's align-items:center: centred at
-     fit-content, the pill and headline started at x=48 at 768 while the
-     picker and command box started at x=28 (QA, 2026-09-25). One left edge. */
+  /* One column in the mockup's phone order: copy, art, install, links. */
   .home-hero-inner {
+    --hero-pad: 16px;
     display: flex;
     flex-direction: column;
     align-items: stretch;
-    gap: 8px;
-    min-height: 0;
-    padding-top: 48px;
-    padding-bottom: 56px;
+    gap: 24px;
+    padding-top: 32px;
+    padding-bottom: 48px;
   }
+  .home-hero-copy { order: 1; }
+  .home-hero-stats,
+  .home-hero-sub { font-size: 16px; }
+  .home-hero-sub { max-width: none; }
+  .home-hero-cta .home-hero-btn { flex: 1 1 100%; justify-content: center; }
 
-  /* Contents of .home-hero-copy become flex siblings of the art so the
-     host picker and command sit under the headline, before the 16:9 band. */
-  .home-hero-copy {
-    display: contents;
-  }
-
-  .home-hero-copy-top {
-    order: 1;
-  }
-
-  /* 4:3, not 16:9: the art is cropped to its subject (1.16:1), and a 16:9 band
-     cut the outer players off at 768. Same radial fade as desktop. Full
-     column width: the old 640px cap left the band narrower than the install
-     block above it from 697 to 900px (64..704 against 28..740 at 768). */
   .home-hero-art {
-    order: 3;
-    width: 100%;
-    align-self: stretch;
-    aspect-ratio: 4 / 3;
-    margin-top: 8px;
-  }
-
-  .home-hero-art img {
-    object-position: center 45%;
-  }
-
-  /* Install before the art on phones: 35% of home sessions are mobile and
-     the median home scroll is 10%, so the command must be on screen one. */
-  .home-hero-copy-actions {
     order: 2;
-    /* The desktop grid's align-items:center survives into this flex column.
-       Centred at fit-content, the unwrapped command lines made the block wider
-       than the phone and it spilled past both edges. Stretch it and let it
-       shrink so the lines scroll inside the command box instead. */
-    align-self: stretch;
-    min-width: 0;
+    width: 100%;
+    max-width: 300px;
+    margin: 0 auto;
+    align-self: center;
   }
 
-  .home-hero-more {
-    order: 4;
-    max-width: none;
-    margin-top: 8px;
+  .home-hero-copy-actions { order: 3; align-self: stretch; min-width: 0; }
+  .home-hero-more { order: 4; }
+
+  .home-install { grid-template-columns: minmax(0, 1fr); }
+  .home-install-panel { grid-column: 1; grid-row: auto; order: 3; }
+  .home-install-aside { order: 4; }
+  /* Chips in one row that scrolls sideways, faded at the end so the row
+     reads as more to the right (the mockup cut the row; this keeps every
+     host reachable). 44px tap targets. */
+  .home-install-hosts {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-mask-image: linear-gradient(to right, #000 82%, transparent);
+    mask-image: linear-gradient(to right, #000 82%, transparent);
   }
+  .home-install-chip { min-height: 44px; flex: none; white-space: nowrap; }
+}
 }
 
 /* ============================================================
@@ -512,7 +613,7 @@
    Dark-mode only; light mode stays clean per the portfolio.
    ============================================================ */
 .dark body {
-  background-color: oklch(0.1 0.018 265);   /* solid base under the cosmic layers */
+  background-color: var(--background);   /* the plum ground, no fourth value */
 }
 .dark body::before {
   content: "";
@@ -520,11 +621,11 @@
   inset: 0;
   z-index: -1;
   pointer-events: none;
+  /* A faint gold glow behind the hero art and a deeper plum vignette at the
+     edges, all from package tokens (mockup: approved-design/mockup.html). */
   background:
-    radial-gradient(700px at 50% 22%, oklch(0.62 0.2 264 / 0.18), transparent 70%),
-    radial-gradient(120% 85% at 85% -5%, oklch(0.34 0.13 286 / 0.8), transparent 58%),
-    radial-gradient(100% 75% at 5% 105%, oklch(0.3 0.12 278 / 0.72), transparent 58%),
-    radial-gradient(130% 105% at 50% 42%, transparent 28%, oklch(0.075 0.014 265 / 0.88) 100%);
+    radial-gradient(60% 70% at 78% 18%, color-mix(in oklch, var(--ink-gold) 10%, transparent), transparent 70%),
+    radial-gradient(130% 105% at 50% 42%, transparent 40%, color-mix(in oklch, var(--background) 70%, black) 100%);
 }
 .dark body::after {
   content: "";
@@ -533,7 +634,7 @@
   z-index: -1;
   pointer-events: none;
   opacity: 0.6;
-  background-image: radial-gradient(circle, oklch(0.62 0.2 264 / 0.18) 1px, transparent 1px);
+  background-image: radial-gradient(circle, var(--border) 1px, transparent 1px);
   background-size: 24px 24px;
   mask-image: radial-gradient(130% 100% at 50% 30%, black 30%, transparent 75%);
   -webkit-mask-image: radial-gradient(130% 100% at 50% 30%, black 30%, transparent 75%);

@@ -1,18 +1,22 @@
-/* The home page library section. Tokens are scoped to #library (yonyon.ai
-   TOKENS.md), never the global theme. Everything below starts with #library. */
+/* The home page library section. Its names are local, its values are the
+   design-token package (app/tokens), so the section follows the theme switch
+   like the rest of the page (approved-design/mockup.html, 2026-11-29). It held
+   16 fixed dark values before, which stayed dark in light. Everything below
+   starts with #library. */
 #library {
-  --lib-bg: #221b22;
-  --lib-card: #2b222b;
-  --lib-quiet: #271a26;
-  --lib-fg: #fef8fd;
-  --lib-muted: #ad96aa;
-  --lib-border: rgb(255 255 255 / 0.08);
-  --lib-input: rgb(255 255 255 / 0.12);
-  --lib-gold: #c8962f;
-  --lib-eyebrow: #d9a948;
-  --lib-ink-gold: #e8c365;
-  --lib-glass: rgb(255 255 255 / 0.03);
-  --lib-glow: 0 0 20px color-mix(in oklch, #c8962f 30%, transparent);
+  --lib-bg: var(--muted);
+  --lib-card: var(--card);
+  --lib-quiet: var(--background);
+  --lib-fg: var(--foreground);
+  --lib-muted: var(--muted-foreground);
+  --lib-border: var(--border);
+  --lib-input: var(--input);
+  --lib-gold: var(--primary);
+  --lib-eyebrow: var(--eyebrow-fg);
+  --lib-ink-gold: var(--ink-gold);
+  --lib-glass: var(--card);
+  --lib-tint: color-mix(in oklch, var(--primary) 14%, var(--card));
+  --lib-glow: var(--component-shadow-glow);
   position: relative;
   background: var(--lib-bg);
   color: var(--lib-fg);
@@ -123,6 +127,8 @@
 #library [aria-pressed="true"],
 #library [aria-current="true"] {
   border-color: var(--lib-gold);
+  background: var(--lib-tint);
+  color: var(--lib-eyebrow);
   box-shadow: var(--lib-glow);
 }
 #library .lib-ico { width: 16px; height: 16px; flex: none; }
@@ -242,7 +248,7 @@
   background: var(--lib-card);
   color: var(--lib-fg);
 }
-#library .lib-drawer::backdrop { background: rgb(0 0 0 / 0.5); }
+#library .lib-drawer::backdrop { background: var(--color-fd-overlay); }
 @media (min-width: 720px) {
   #library .lib-drawer {
     inset: 0 0 0 auto;
@@ -312,7 +318,7 @@
   color: var(--lib-muted);
 }
 #library .term-dots { display: inline-flex; gap: 6px; }
-#library .term-dots i { width: 10px; height: 10px; border-radius: 50%; background: rgb(255 255 255 / 0.18); }
+#library .term-dots i { width: 10px; height: 10px; border-radius: 50%; background: color-mix(in oklch, var(--foreground) 18%, transparent); }
 #library .term-title { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #library .term-ctl { display: none; gap: 8px; flex-wrap: wrap; }
 .lib-js#library .term-ctl { display: inline-flex; }
@@ -422,7 +428,7 @@ html:not(.term-anim) #library .term-caret { animation: none; }
 #library .lib-h2 code {
   padding: 0 6px;
   border-radius: 6px;
-  background: rgb(200 150 47 / 0.12);
+  background: color-mix(in oklch, var(--primary) 12%, transparent);
 }
 
 /* Round 2 look review. */
@@ -446,10 +452,42 @@ html:not(.term-anim) #library .term-caret { animation: none; }
 #library .lib-drawer-call code {
   padding: 0 6px;
   border-radius: 6px;
-  background: rgb(200 150 47 / 0.12);
+  background: color-mix(in oklch, var(--primary) 12%, transparent);
 }
 /* 6 and 7: matcher on the name line, "has hooks" mark, and the hooks count line. */
 #library .lib-m,
 #library .lib-has { color: var(--lib-muted); font-size: 12px; }
 #library .lib-has { margin-left: 4px; padding: 0 6px; border: 1px solid var(--lib-border); border-radius: 6px; }
 #library .lib-hooks-note { margin: 8px 0 0; font-size: 12px; line-height: 18px; color: var(--lib-muted); }
+
+/* Homepage rebuild 2026-11-29 (approved-design/mockup.html). */
+/* "Show all" closes the panel, as in the mockup. */
+#library .lib-all {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  margin-top: 12px;
+  padding: 10px 20px;
+  border: 1px solid var(--lib-input);
+  border-radius: 8px;
+  background: var(--lib-card);
+  color: var(--lib-fg);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+}
+#library .lib-all:hover { border-color: var(--lib-gold); }
+/* Phones: the whole catalogue printed as 322 rows made the page 40,835 px
+   tall (audit 2026-11-29, 78 % of it this list). The list scrolls inside a
+   box of about six rows instead; search and the station chips still filter
+   it, and every row stays in the HTML for readers and crawlers. */
+@media (max-width: 719px) {
+  #library .lib-list {
+    max-height: 440px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border-block: 1px solid var(--lib-border);
+  }
+}

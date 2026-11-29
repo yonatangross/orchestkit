@@ -110,120 +110,97 @@ export default async function HomePage() {
         />
       </a>
 
-      {/* Hero A: left copy + right conductor bleed (approved-design/hero-a-2026-09-22.html).
-          Row 1 is the mockup (copy beside the art); the host picker, search and
-          links sit in a full-width row 2 so the art never faces an empty column. */}
+      {/* Hero, approved-design/mockup.html (operator, 2026-11-29). Row 1: copy
+          beside the conductor art. Row 2: host chips and proof on the left, the
+          picked host's install card on the right (one column on phones). Row 3:
+          the quiet links row. All colour comes from the design-token package. */}
       <section
         aria-labelledby="hero-heading"
         className="home-hero relative overflow-x-hidden border-b border-fd-border"
       >
-        <div className="home-hero-inner relative mx-auto w-full max-w-[var(--hero-max)] px-[var(--hero-pad)] pt-12 pb-10 sm:pt-[72px] sm:pb-12">
-          <div className="home-hero-copy relative z-[2] max-w-[520px] text-left max-[900px]:max-w-none">
-            <div className="home-hero-copy-top" data-grid-quiet>
+        <div className="home-hero-inner relative mx-auto w-full max-w-[var(--hero-max)] px-[var(--hero-pad)]">
+          <div className="home-hero-copy relative z-[2] text-left" data-grid-quiet>
+            <div className="home-hero-copy-top">
               {latest ? (
-                <Link
-                  href="/changelog"
-                  className="inline-flex items-center gap-2 rounded-full border border-fd-border bg-[var(--color-fd-surface-raised)] p-1 pr-3 text-sm text-fd-muted-foreground transition-colors hover:border-fd-primary/40 hover:text-fd-foreground"
-                >
-                  <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--color-fd-primary-20)] bg-[var(--color-fd-primary-10)] px-2.5 py-0.5 font-mono text-[11px] font-medium text-fd-primary">
+                <Link href="/changelog" className="home-hero-pill">
+                  <span className="home-hero-pill-tag">
                     <GeorgeMark />
                     What&apos;s new
                   </span>
-                  <span className="font-mono text-[12px]">{latest.version}</span>
+                  <span>{latest.version}</span>
                   <ArrowRight className="h-3 w-3" aria-hidden="true" />
                 </Link>
               ) : (
-                <span className="inline-flex items-center gap-2 rounded-full border border-fd-border px-2.5 py-1.5 font-mono text-[12px] font-medium text-fd-muted-foreground">
+                <span className="home-hero-pill">
                   <GeorgeMark />
                   The complete AI development toolkit for Claude Code
                 </span>
               )}
 
-              <h1
-                id="hero-heading"
-                data-speakable-headline
-                className="mt-5 text-fluid-h1 font-semibold leading-[1.02] tracking-[-0.025em] text-fd-foreground [text-wrap:balance]"
-              >
+              <h1 id="hero-heading" data-speakable-headline className="home-hero-h1">
                 <span className="sr-only">OrchestKit, the skill and agent library for coding agents. </span>
                 Stop explaining your stack.
                 <br />
-                Start shipping.
+                <em className="home-hero-em">Start shipping.</em>
               </h1>
 
-              <p
-                data-speakable-summary
-                className="mt-4 max-w-[520px] text-[clamp(0.95rem,0.3vw+0.9rem,1.125rem)] leading-[1.55] text-fd-muted-foreground [text-wrap:balance]"
-              >
-                <span className="whitespace-nowrap font-mono text-[0.92em] font-medium text-fd-foreground">
-                  {COUNTS.skills} skills
+              <p data-speakable-summary className="home-hero-summary">
+                <span className="home-hero-stats">
+                  <span className="whitespace-nowrap">{COUNTS.skills} skills</span>
+                  <span aria-hidden="true" className="home-hero-dot">·</span>
+                  <span className="whitespace-nowrap">{COUNTS.agents} agents</span>
+                  <span aria-hidden="true" className="home-hero-dot">·</span>
+                  <span className="whitespace-nowrap">{COUNTS.hooks} hooks</span>
                 </span>
-                <span className="mx-1.5 opacity-40">·</span>
-                <span className="whitespace-nowrap font-mono text-[0.92em] font-medium text-fd-foreground">
-                  {COUNTS.agents} agents
-                </span>
-                <span className="mx-1.5 opacity-40">·</span>
-                <span className="whitespace-nowrap font-mono text-[0.92em] font-medium text-fd-foreground">
-                  {COUNTS.hooks} hooks
-                </span>
-                <span className="mt-1 block text-[0.9em]">
+                <span className="home-hero-sub">
                   Skills and agents for Claude Code, Cursor, Codex and more. Search it, install it, ship.
                 </span>
               </p>
             </div>
 
-            <div className="home-hero-copy-actions" data-grid-quiet>
-              {/* Host first, then that host's one command (operator, 2026-09-25):
-                  76% of host picks were not Claude Code, but the hero printed the
-                  Claude Code command before the picker. */}
-              <HostInstallPicker />
+            <div className="home-hero-cta">
+              <Link
+                href="/docs/getting-started/first-10-minutes"
+                className="home-hero-btn home-hero-btn-primary"
+              >
+                Get started
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </Link>
+              <HomeSearchTrigger variant="button" />
             </div>
           </div>
+
           <HomeHeroArt />
 
+          <div className="home-hero-copy-actions" data-grid-quiet>
+            {/* Host first, then that host's one command (operator, 2026-09-25):
+                76% of host picks were not Claude Code. */}
+            <HostInstallPicker layout="split" aside={<HeroStrip stars={stars} />} />
+          </div>
+
           <div className="home-hero-more" data-grid-quiet>
-            <HomeSearchTrigger />
             <WebMcpSearchForm />
-            <div className="mt-4 flex flex-wrap items-center justify-start gap-x-5 gap-y-2 text-[13px] text-fd-muted-foreground min-[901px]:justify-center">
+            <div className="flex flex-wrap items-center justify-start gap-x-5 gap-y-1 text-[14px] text-fd-muted-foreground">
               <WhatsAppCommunityLink />
-              <Link
-                href="/docs/cookbook/implement-feature"
-                className="text-fd-primary underline-offset-2 hover:underline"
-              >
+              <Link href="/docs/cookbook/implement-feature" className="home-hero-link">
                 See the cookbook
               </Link>
-              <Link
-                href="/docs/getting-started/configuration"
-                className="text-fd-primary underline-offset-2 hover:underline"
-              >
+              <Link href="/docs/getting-started/configuration" className="home-hero-link">
                 Configure your project
               </Link>
-              <Link
-                href="/openapi"
-                className="text-fd-primary underline-offset-2 hover:underline"
-              >
+              <Link href="/openapi" className="home-hero-link">
                 OrchestKit OpenAPI specification
               </Link>
-              <Link
-                href="/docs/mcp"
-                className="text-fd-primary underline-offset-2 hover:underline"
-              >
+              <Link href="/docs/mcp" className="home-hero-link">
                 OrchestKit MCP server
               </Link>
-              <Link
-                href="/docs/sdk"
-                className="text-fd-primary underline-offset-2 hover:underline"
-              >
+              <Link href="/docs/sdk" className="home-hero-link">
                 OrchestKit SDK packages
               </Link>
-              <Link
-                href="/cli"
-                className="text-fd-primary underline-offset-2 hover:underline"
-              >
+              <Link href="/cli" className="home-hero-link">
                 OrchestKit CLI
               </Link>
             </div>
-
-            <HeroStrip stars={stars} />
           </div>
         </div>
       </section>
