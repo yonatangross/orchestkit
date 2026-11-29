@@ -18,6 +18,20 @@ export interface ChangelogEntry {
 
 export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
   {
+    "version": "10.20.4",
+    "date": "2026-11-29",
+    "compareUrl": "https://github.com/yonatangross/orchestkit/compare/v10.20.3...v10.20.4",
+    "sections": [
+      {
+        "type": "fixed",
+        "heading": "Bug Fixes",
+        "items": [
+          "**docs:** improve agent readiness surfaces ([#5483](https://github.com/yonatangross/orchestkit/issues/5483)) ([9a6a20d](https://github.com/yonatangross/orchestkit/commit/9a6a20da6ffcc02e5964e627e1af7bab35628ff6))"
+        ]
+      }
+    ]
+  },
+  {
     "version": "10.20.3",
     "date": "2026-11-28",
     "compareUrl": "https://github.com/yonatangross/orchestkit/compare/v10.20.2...v10.20.3",

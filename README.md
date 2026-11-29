@@ -684,6 +684,10 @@ See [CONTRIBUTING.md](./CONTRIBUTING.md) for details.
 <!-- AUTO-GENERATED from CHANGELOG.md by scripts/stamp-whats-new.mjs — do not hand-edit between the ork:whats-new markers. -->
 <!-- Regenerated on `npm run build`; CI (`--check`) fails if this is stale. Full history: [CHANGELOG.md](CHANGELOG.md). -->
 
+**[v10.20.4](https://github.com/yonatangross/orchestkit/compare/v10.20.3...v10.20.4)** · 2026-11-29
+
+- **docs:** improve agent readiness surfaces (#5483)
+
 **[v10.20.3](https://github.com/yonatangross/orchestkit/compare/v10.20.2...v10.20.3)** · 2026-11-28
 
 - **ci:** scope token permissions on rp-diff-gate and prune-playgrounds (#5485)
@@ -731,15 +735,6 @@ See [CONTRIBUTING.md](./CONTRIBUTING.md) for details.
 - **docs:** retain indexed URLs in the budgeted dump (#5402)
 - **hooks:** limit task-tracking nudges to one per session (#5349)
 - …and 6 more (see [CHANGELOG.md](CHANGELOG.md))
-
-**[v10.17.0](https://github.com/yonatangross/orchestkit/compare/v10.16.0...v10.17.0)** · 2026-11-23
-
-- **cc:** adopt Claude Code 2.1.323 through 2.1.330 (#5350)
-- **ci:** update fn-hooks canary for the 2.1.330 engine.create form (#5348)
-- **cli:** strip #fragment before adding .md in readDoc (#5351)
-- **docs:** preserve the full page index for Markdown clients (#5359)
-- **hooks:** catch assistant-format edits in scope-audit (#5361)
-- …and 18 more (see [CHANGELOG.md](CHANGELOG.md))
 
 _See [CHANGELOG.md](CHANGELOG.md) for the full release history._
 <!--/ork-->
