@@ -200,8 +200,9 @@ export function KineticGrid({ className }: { className?: string }) {
       }
 
       const { active: ACTIVE, base } = paletteRef.current;
-      const LINE_BASE = { ...base, a: 0.22 };
-      const NODE_BASE = { ...base, a: 0.3 };
+      // Faint at rest, like the mockup's dot grid; the cursor lights it gold.
+      const LINE_BASE = { ...base, a: 0.1 };
+      const NODE_BASE = { ...base, a: 0.22 };
       const lineActive = { ...ACTIVE, a: 0.85 };
       const nodeActive = { ...ACTIVE, a: 1 };
 

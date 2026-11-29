@@ -233,7 +233,6 @@
   letter-spacing: -0.03em;
   font-weight: 620;
   color: var(--foreground);
-  text-wrap: balance;
 }
 .home-hero-em {
   font-style: normal;
@@ -407,6 +406,13 @@
   object-fit: cover;
   object-position: center center;
 }
+/* Blend each art into the page as the mockup does: the light art's cream
+   backdrop multiplies away over the gold glow, the dark art's plum backdrop
+   screens away, so neither shows a rectangle. On the box, not the images:
+   its mask makes it an isolated group, so a blend inside it would only meet
+   transparency. */
+:root:not(.dark) .home-hero-art { mix-blend-mode: multiply; }
+.dark .home-hero-art { mix-blend-mode: screen; }
 
 /* One layer per theme. The incoming layer settles in with a keyframe, not a
    transition: fumadocs sets next-themes disableTransitionOnChange, which
@@ -516,7 +522,6 @@
     mask-image: linear-gradient(to right, #000 82%, transparent);
   }
   .home-install-chip { min-height: 44px; flex: none; white-space: nowrap; }
-}
 }
 
 /* ============================================================

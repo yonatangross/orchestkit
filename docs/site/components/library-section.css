@@ -50,11 +50,11 @@
 }
 #library .lib-h2 {
   margin-top: 8px;
-  font-size: 30px;
-  line-height: 36px;
+  font-size: 24px;
+  line-height: 30px;
   letter-spacing: -0.025em;
-  font-weight: 600;
-  max-width: 28ch;
+  font-weight: 620;
+  max-width: 26ch;
 }
 #library .lib-h2 code {
   font-family: var(--font-geist-mono, "Geist Mono", ui-monospace, monospace);
@@ -82,7 +82,7 @@
   font-size: 14px;
 }
 @media (min-width: 720px) {
-  #library .lib-h2 { font-size: 40px; line-height: 48px; max-width: 36ch; }
+  #library .lib-h2 { font-size: 36px; line-height: 41px; max-width: 26ch; }
   #library .lib-sub { font-size: 18px; line-height: 28px; }
   #library .lib-skips { display: none; }
 }

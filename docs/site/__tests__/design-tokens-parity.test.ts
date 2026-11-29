@@ -26,6 +26,15 @@ describe("design tokens: one source, light and dark parity", () => {
 	const light = fdBlock("@theme");
 	const dark = fdBlock(".dark");
 
+	it("global.css has balanced braces (a stray } fails the CSS build, not these tests)", () => {
+		let depth = 0;
+		for (const [i, line] of css.split("\n").entries()) {
+			depth += (line.match(/\{/g) ?? []).length - (line.match(/\}/g) ?? []).length;
+			expect(depth, `line ${i + 1} of global.css without comments`).toBeGreaterThanOrEqual(0);
+		}
+		expect(depth).toBe(0);
+	});
+
 	it("global.css imports the vendored package before any rule", () => {
 		const firstRule = css.search(/^[^@\s]/m);
 		expect(css.indexOf('@import "./tokens/design-tokens-1.0.0.css";')).toBeLessThan(firstRule);
