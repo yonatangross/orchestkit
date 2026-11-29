@@ -36,6 +36,11 @@ export function claimSpawnRow(
   const safe = (s: string) => s.replace(/[^A-Za-z0-9_-]/g, '_');
   try {
     mkdirSync(claimsDir(trackingLog), { recursive: true });
+  } catch {
+    // mkdir throws EEXIST too (a file sits at the path): not a taken claim.
+    return true;
+  }
+  try {
     closeSync(openSync(join(claimsDir(trackingLog), `${safe(sessionId)}.${kind}.${safe(agentId)}`), 'wx'));
     return true;
   } catch (err) {
