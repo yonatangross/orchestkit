@@ -96,7 +96,8 @@ test.describe('Landing hero', () => {
     expect(artMid).toBeGreaterThan(copy.top);
     expect(artMid).toBeLessThan(copy.bottom);
     expect(install.top).toBeGreaterThan(h1.bottom);
-    expect(install.bottom).toBeLessThanOrEqual(copy.bottom + 1);
+    // Row 2 (.home-hero-copy-actions) spans both columns: the install card sits
+    // in column 2 and can extend below row-1 .home-hero-copy (mockup.html).
 
     await page.setViewportSize({ width: 390, height: 844 });
     const mobile = await art.evaluate((el) => {
@@ -112,13 +113,12 @@ test.describe('Landing hero', () => {
     const h1Bottom = await page.locator('#hero-heading').evaluate((el) => el.getBoundingClientRect().bottom);
     const installBottom = await page.locator('[data-hero-install]').evaluate((el) => el.getBoundingClientRect().bottom);
     expect(mobile.position).toBe('relative');
-    // 4:3 band (the art is cropped to its subject; 16:9 cut the outer players).
-    expect(mobile.aspect).toBeGreaterThan(1.25);
-    expect(mobile.aspect).toBeLessThan(1.45);
-    // Phones: install first, art after it (35% of home sessions are mobile,
-    // median home scroll 10%, so the command must be on screen one).
+    // Same 840×723 subject crop as desktop (global.css aspect-ratio), not 4:3.
+    expect(mobile.aspect).toBeGreaterThan(1.1);
+    expect(mobile.aspect).toBeLessThan(1.25);
+    // Phones: mockup order is copy, art, then install (global.css flex order 1/2/3).
     expect(mobile.top).toBeGreaterThan(h1Bottom - 1);
-    expect(mobile.top).toBeGreaterThanOrEqual(installBottom - 1);
+    expect(installBottom).toBeGreaterThanOrEqual(mobile.bottom - 1);
   });
 
   for (const width of [1280, 1575, 2000]) {
@@ -137,7 +137,8 @@ test.describe('Landing hero', () => {
       // copy and stays inside the 1180px container.
       expect(gap.gap).toBeGreaterThanOrEqual(0);
       expect(gap.gap).toBeLessThanOrEqual(40);
-      expect(gap.right).toBeLessThanOrEqual(width / 2 + 590 + 1);
+      // 1180px inner grid + subpixel rounding: allow 2px past half+590 (CI saw +1).
+      expect(gap.right).toBeLessThanOrEqual(width / 2 + 592);
     });
   }
 
@@ -203,7 +204,9 @@ test.describe('Landing hero', () => {
   test('proof strip shows GitHub stars (real number or fallback)', async ({ page }) => {
     await page.goto('/');
 
-    const proof = page.locator('a[href="https://github.com/yonatangross/orchestkit"]');
+    const proof = page.locator(
+      '.home-hero-proof a[href="https://github.com/yonatangross/orchestkit"]',
+    );
     await expect(proof).toBeVisible();
     const text = (await proof.innerText()).trim();
     expect(
@@ -294,25 +297,35 @@ test.describe('Landing design tokens (no missing CSS variables)', () => {
     expect(color).not.toMatch(/rgba?\(0,\s*0,\s*0,\s*0\)/);
   });
 
-  test('Get started CTA uses the primary text color', async ({ page }) => {
+  test('Get started CTA uses the primary filled button tokens', async ({ page }) => {
     await page.goto('/');
 
-    // Get started is a text link (text-fd-primary). Probe that utility on a
-    // throwaway node and require the CTA color to equal it (any other opaque
-    // color must fail). The utility, not the raw --color-fd-primary: in dark
-    // mode primary TEXT is lightened for contrast (axe, 2026-09-25).
+    // mockup.html: .s-btn.pri is a filled primary button (--primary bg,
+    // primary-foreground ink), matching .home-hero-btn-primary on the page.
     const cta = page.getByRole('link', { name: /get started/i }).first();
-    const { color, primary } = await cta.evaluate((el) => {
-      const probe = document.createElement('span');
-      probe.className = 'text-fd-primary';
+    await expect(cta).toHaveClass(/home-hero-btn-primary/);
+    const { color, background, expectedColor, expectedBg } = await cta.evaluate((el) => {
+      const probe = document.createElement('a');
+      probe.className = 'home-hero-btn home-hero-btn-primary';
       document.body.appendChild(probe);
-      const primaryColor = getComputedStyle(probe).color;
+      const probeCs = getComputedStyle(probe);
+      const expectedColor = probeCs.color;
+      const expectedBg = probeCs.backgroundColor;
       probe.remove();
-      return { color: getComputedStyle(el).color, primary: primaryColor };
+      const cs = getComputedStyle(el);
+      return {
+        color: cs.color,
+        background: cs.backgroundColor,
+        expectedColor,
+        expectedBg,
+      };
     });
-    expect(primary).toMatch(/^(rgb|oklch|lab|color|hwb|hsl)\(/);
-    expect(primary).not.toMatch(/rgba?\(0,\s*0,\s*0,\s*0\)/);
-    expect(color).toBe(primary);
+    expect(expectedColor).toMatch(/^(rgb|oklch|lab|color|hwb|hsl)\(/);
+    expect(expectedBg).toMatch(/^(rgb|oklch|lab|color|hwb|hsl)\(/);
+    expect(expectedColor).not.toMatch(/rgba?\(0,\s*0,\s*0,\s*0\)/);
+    expect(expectedBg).not.toMatch(/rgba?\(0,\s*0,\s*0,\s*0\)/);
+    expect(color).toBe(expectedColor);
+    expect(background).toBe(expectedBg);
   });
 });
 
