@@ -3,7 +3,8 @@ import Image from "next/image";
 import { ArrowRight } from "lucide-react";
 import type { Metadata } from "next";
 import { HeroStrip } from "@/components/hero-strip";
-import { COUNTS, HOME_TITLE, PAGE_SUMMARY, SITE, SITE_TITLE } from "@/lib/constants";
+import { COUNTS, HOME_TITLE, PAGE_SUMMARY, SITE } from "@/lib/constants";
+import { siteOpenGraph } from "@/lib/site-open-graph";
 import { AgentReadinessSection } from "@/components/agent-readiness-section";
 import { HomepageStructuredData } from "@/components/structured-data";
 import { GeorgeMark } from "@/components/world/george";
@@ -28,20 +29,10 @@ export const metadata: Metadata = {
 		absolute: HOME_TITLE,
 	},
 	description: PAGE_SUMMARY.site,
-	openGraph: {
+	openGraph: siteOpenGraph(SITE.domain, {
 		title: HOME_TITLE,
 		description: PAGE_SUMMARY.site,
-		url: SITE.domain,
-		type: "website",
-		images: [
-			{
-				url: "/opengraph-image",
-				width: 1200,
-				height: 630,
-				alt: SITE_TITLE,
-			},
-		],
-	},
+	}),
 	twitter: {
 		title: HOME_TITLE,
 		description: PAGE_SUMMARY.site,
