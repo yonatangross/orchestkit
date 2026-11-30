@@ -96,8 +96,8 @@ test.describe('Landing hero', () => {
     expect(artMid).toBeGreaterThan(copy.top);
     expect(artMid).toBeLessThan(copy.bottom);
     expect(install.top).toBeGreaterThan(h1.bottom);
-    // Row 2 (.home-hero-copy-actions) spans both columns: the install card sits
-    // in column 2 and can extend below row-1 .home-hero-copy (mockup.html).
+    // Row 2 (.home-hero-copy-actions) spans both columns: install sits under row 1.
+    expect(install.top).toBeGreaterThanOrEqual(copy.bottom - 1);
 
     await page.setViewportSize({ width: 390, height: 844 });
     const mobile = await art.evaluate((el) => {
@@ -111,14 +111,14 @@ test.describe('Landing hero', () => {
       };
     });
     const h1Bottom = await page.locator('#hero-heading').evaluate((el) => el.getBoundingClientRect().bottom);
-    const installBottom = await page.locator('[data-hero-install]').evaluate((el) => el.getBoundingClientRect().bottom);
+    const installTop = await page.locator('[data-hero-install]').evaluate((el) => el.getBoundingClientRect().top);
     expect(mobile.position).toBe('relative');
     // Same 840×723 subject crop as desktop (global.css aspect-ratio), not 4:3.
     expect(mobile.aspect).toBeGreaterThan(1.1);
     expect(mobile.aspect).toBeLessThan(1.25);
     // Phones: mockup order is copy, art, then install (global.css flex order 1/2/3).
     expect(mobile.top).toBeGreaterThan(h1Bottom - 1);
-    expect(installBottom).toBeGreaterThanOrEqual(mobile.bottom - 1);
+    expect(installTop).toBeGreaterThanOrEqual(mobile.bottom - 1);
   });
 
   for (const width of [1280, 1575, 2000]) {

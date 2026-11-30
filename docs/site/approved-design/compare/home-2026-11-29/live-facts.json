@@ -25,7 +25,7 @@
     "libBg": "oklch(0.22 0.03 330)",
     "h1Size": "36px",
     "primaryBtnBg": "rgb(200, 150, 47)",
-    "docH": 12331,
+    "docH": 12355,
     "libH": 3353,
     "overflowX": false
   },
@@ -35,7 +35,7 @@
     "libBg": "oklch(0.96 0.01 70)",
     "h1Size": "36px",
     "primaryBtnBg": "rgb(138, 100, 21)",
-    "docH": 12331,
+    "docH": 12355,
     "libH": 3353,
     "overflowX": false
   }

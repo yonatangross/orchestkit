@@ -3,7 +3,7 @@
 Reference: `../../mockup.html` (operator approved 2026-11-29 15:14Z), rendered
 unscaled as `../../mockup-{1280,390}-{dark,light}.png`.
 Live: `live-{1280,390}-{dark,light}.png`, a first visit (nothing stored) to a
-local `next start` production build of branch `c458/site-home-fix`, headless
+local `next start` production build of branch `c461/ork-home-ship`, headless
 Chromium with `prefers-color-scheme` set, reduced motion on, cropped to the
 mockup frame heights. Measured facts per capture: `live-facts.json`.
 
@@ -22,16 +22,15 @@ a production defect.
 |---|---|---|---|---|---|
 | 1280 dark system | dark | #221b22 | oklch(0.22 0.03 330) | 59.52 px | 7,410 px |
 | 1280 light system | light | oklch(0.99 0.005 70) | oklch(0.96 0.01 70) | 59.52 px | 7,410 px |
-| 390 dark system | dark | #221b22 | oklch(0.22 0.03 330) | 36 px | 12,331 px |
-| 390 light system | light | oklch(0.99 0.005 70) | oklch(0.96 0.01 70) | 36 px | 12,331 px |
+| 390 dark system | dark | #221b22 | oklch(0.22 0.03 330) | 36 px | 12,355 px |
+| 390 light system | light | oklch(0.99 0.005 70) | oklch(0.96 0.01 70) | 36 px | 12,355 px |
 
-Heights and colours above match `live-facts.json` from the c458 `next start` capture
-(branch `c458/site-home-fix`). Older round 1 numbers (6,906 / 12,435 px) were from
+Heights and colours above match `live-facts.json` from the c461 `next start` capture
+(branch `c461/ork-home-ship`). Older round 1 numbers (6,906 / 12,435 px) were from
 `next dev` and are obsolete.
 
-Before (audit KB 01a22774, live site): a light system loaded `dark`; the
-library stayed dark in light; the phone page was 40,835 px. No capture has
-horizontal overflow.
+Before (pre-ship live site): a light system loaded `dark`; the library stayed
+dark in light; the phone page was 40,835 px. No capture has horizontal overflow.
 
 ## Differences found and fixed (round 1 to round 2)
 
