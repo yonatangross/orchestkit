@@ -5,6 +5,13 @@ All notable changes to the OrchestKit Claude Code Plugin will be documented in t
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [10.20.6](https://github.com/yonatangross/orchestkit/compare/v10.20.5...v10.20.6) (2026-11-30)
+
+
+### Bug Fixes
+
+* **site:** plum and gold home, ship prep ([#5499](https://github.com/yonatangross/orchestkit/issues/5499)) [deploy] ([80caf4b](https://github.com/yonatangross/orchestkit/commit/80caf4b69859f4abefaca2b7e099b6e2a6674672))
+
 ## [10.20.5](https://github.com/yonatangross/orchestkit/compare/v10.20.4...v10.20.5) (2026-11-30)
 
 

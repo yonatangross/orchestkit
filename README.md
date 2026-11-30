@@ -684,6 +684,10 @@ See [CONTRIBUTING.md](./CONTRIBUTING.md) for details.
 <!-- AUTO-GENERATED from CHANGELOG.md by scripts/stamp-whats-new.mjs — do not hand-edit between the ork:whats-new markers. -->
 <!-- Regenerated on `npm run build`; CI (`--check`) fails if this is stale. Full history: [CHANGELOG.md](CHANGELOG.md). -->
 
+**[v10.20.6](https://github.com/yonatangross/orchestkit/compare/v10.20.5...v10.20.6)** · 2026-11-30
+
+- **site:** plum and gold home, ship prep (#5499) [deploy]
+
 **[v10.20.5](https://github.com/yonatangross/orchestkit/compare/v10.20.4...v10.20.5)** · 2026-11-30
 
 - **hooks:** record subagent lineage at SubagentStop ([#5466](https://github.com/yonatangross/orchestkit/issues/5466), [#5171](https://github.com/yonatangross/orchestkit/issues/5171)) (#5495)
@@ -728,10 +732,6 @@ See [CONTRIBUTING.md](./CONTRIBUTING.md) for details.
 - **bug:** add rate-limit headers to bare API discovery (#5438)
 - **bug:** honor Markdown rejection in docs Accept headers (#5422)
 - …and 33 more (see [CHANGELOG.md](CHANGELOG.md))
-
-**[v10.18.1](https://github.com/yonatangross/orchestkit/compare/v10.18.0...v10.18.1)** · 2026-11-24
-
-- **mcp:** clarify Docs MCP tools by transport (#5404)
 
 _See [CHANGELOG.md](CHANGELOG.md) for the full release history._
 <!--/ork-->
