@@ -26,6 +26,8 @@ export const DEVELOPER_ALIASES = [
 	["/docs/installation", "/docs/getting-started/installation"],
 	// MCP server (the transport itself stays at /mcp and /api/mcp).
 	["/docs/mcp-server", "/docs/mcp"],
+	// CLI documentation: /cli is the canonical product page.
+	["/docs/cli", "/cli"],
 	// Reference indexes.
 	["/docs/skills-reference", "/docs/reference/skills"],
 	["/docs/agents-reference", "/docs/reference/agents"],

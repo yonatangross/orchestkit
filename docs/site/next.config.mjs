@@ -220,6 +220,7 @@ const config = {
 					// MCP client on the 2025-06-18 to 2025-11-25 transport must read back.
 					key: "Access-Control-Expose-Headers",
 					value: [
+						"API-Version",
 						"RateLimit-Policy",
 						"RateLimit-Limit",
 						"RateLimit-Remaining",
@@ -294,6 +295,14 @@ const config = {
 					].join("; "),
 				},
 			],
+		},
+		{
+			// API version signal on every API response: the versioning strategy is
+			// URL-path (/api/v1/* aliases /api/*, see rewrites above), and this
+			// header makes the served version observable on a live response, not
+			// just in the /api-policy prose. Exposed to cross-origin readers below.
+			source: "/api/:path*",
+			headers: [{ key: "API-Version", value: "v1" }],
 		},
 		{
 			// Lab playgrounds (public/lab/*.html): self-contained working artifacts.

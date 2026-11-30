@@ -142,7 +142,7 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
   },
   {
     "url": "/docs/foundations/overview",
-    "title": "What is OrchestKit?",
+    "title": "OrchestKit docs and API",
     "description": "OrchestKit is one Claude Code plugin. Hooks run on every action, agents start from your prompt, and skills load the right patterns. Stop explaining your stack."
   },
   {

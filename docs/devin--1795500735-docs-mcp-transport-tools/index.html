@@ -36,12 +36,11 @@
     <input type="radio" name="transport" id="hosted" checked><label for="hosted">Hosted HTTP</label>
     <input type="radio" name="transport" id="stdio"><label for="stdio">Local stdio</label>
     <section id="hosted-result" aria-labelledby="hosted-title">
-      <h2 id="hosted-title">4 tools</h2>
-      <p>JSON-RPC POST to <code>https://orchestkit.dev/api/mcp</code>. Hosts that support MCP Apps can render search results, skill cards and the install picker inline.</p>
+      <h2 id="hosted-title">3 tools</h2>
+      <p>JSON-RPC POST to <code>https://orchestkit.dev/api/mcp</code>. Hosts that support MCP Apps can render search results and skill cards inline. <code>orchestkit_install</code> and <code>orchestkit_host_support</code> remain callable as deprecated aliases but are not advertised.</p>
       <pre>orchestkit_docs_search
 orchestkit_docs_get
-orchestkit_skill_get
-orchestkit_install</pre>
+orchestkit_skill_get</pre>
     </section>
     <section id="stdio-result" aria-labelledby="stdio-title">
       <h2 id="stdio-title">2 tools</h2>

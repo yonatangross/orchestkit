@@ -64,21 +64,10 @@ export function GET() {
 					"Show one OrchestKit skill as a card: what it does, which plugin ships it, and the install line. Renders inline in hosts that support MCP Apps.",
 				annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
 			},
-			{
-				name: "orchestkit_install",
-				transports: ["streamable-http"],
-				description:
-					"Show an install picker for Claude Code, Cursor and Codex with the exact command for the picked host. Renders inline in hosts that support MCP Apps.",
-				annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
-			},
-			{
-				name: "orchestkit_host_support",
-				transports: ["streamable-http"],
-				description:
-					"Show what OrchestKit gives on each agent host, whether hooks run there, and the install command. Renders inline in hosts that support MCP Apps.",
-				annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
-			},
 		],
+		// tools[] mirrors tools/list on the live server: three advertised tools.
+		// orchestkit_install and orchestkit_host_support remain callable as
+		// deprecated aliases but are not advertised (app/api/mcp/route.ts).
 	};
 
 	return new Response(JSON.stringify(card, null, 2), {

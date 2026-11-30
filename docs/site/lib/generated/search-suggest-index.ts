@@ -449,7 +449,7 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
   },
   {
     "url": "/docs/foundations/overview",
-    "title": "What is OrchestKit?",
+    "title": "OrchestKit docs and API",
     "headings": [
       "Before vs After",
       "How It Works",
