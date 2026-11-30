@@ -232,6 +232,12 @@ export function LibraryCatalog({
                 );
               })}
             </ul>
+            {/* The mockup's closing button (approved-design/mockup.html): the full
+                reference, for a reader who wants more than the panel shows. */}
+            <a href="/docs/reference" className="lib-all">
+              Show all {LIBRARY_COUNTS.items}
+              <span aria-hidden="true"> &rarr;</span>
+            </a>
           </div>
         </div>
       </div>

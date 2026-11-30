@@ -83,7 +83,7 @@ describe("agents block, look 05 scoreboard", () => {
 		const after = h.slice(h.indexOf("</ol>"));
 		for (const href of [
 			'href="/docs/sdk"',
-			'href="https://smithery.ai/servers/yonaigross/orchestkit"',
+			'href="https://registry.modelcontextprotocol.io/v0/servers?search=io.github.yonatangross/orchestkit"',
 			'href="https://mcp.so/server/orchestkit/yonaigross"',
 			'href="/auth.md"',
 			'href="/docs/guides/ask-fallback"',

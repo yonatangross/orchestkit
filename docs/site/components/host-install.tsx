@@ -7,6 +7,7 @@ import {
 	useState,
 	type KeyboardEvent,
 	type MouseEvent,
+	type ReactNode,
 } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -135,9 +136,21 @@ type HostSource = "default" | "deeplink" | "click";
  */
 export function HostInstallPicker({
 	hosts = HOST_IDS,
+	layout = "stack",
+	aside,
 }: {
 	hosts?: readonly HostId[];
+	/**
+	 * `stack`: label, chips, then the command box under them. `split` (the
+	 * homepage, approved-design/mockup.html 2026-11-29): label, chips and
+	 * `aside` in the left column, the command card in the right one; one column
+	 * on phones. Styled by .home-install in app/global.css.
+	 */
+	layout?: "stack" | "split";
+	/** Shown under the chips in the split layout (the hero proof strip). */
+	aside?: ReactNode;
 }) {
+	const split = layout === "split";
 	const router = useRouter();
 	const reduceMotion = useReducedMotion();
 	const list = hosts.map((id) => HOST_INSTALL_BY_ID[id]);
@@ -219,11 +232,22 @@ export function HostInstallPicker({
 	};
 
 	return (
-		<nav aria-label="Install by host" className="mt-6 w-full min-w-0 max-w-[560px] text-left max-[900px]:max-w-none">
+		<nav
+			aria-label="Install by host"
+			className={
+				split
+					? "home-install w-full min-w-0 text-left"
+					: "mt-6 w-full min-w-0 max-w-[560px] text-left max-[900px]:max-w-none"
+			}
+		>
 			<SearchParamsSync onChange={syncFromUrl} />
 			<p
 				id="install-for-label"
-				className="mb-2 font-mono text-[11.5px] font-medium uppercase tracking-[0.06em] text-fd-muted-foreground"
+				className={
+					split
+						? "home-install-label"
+						: "mb-2 font-mono text-[11.5px] font-medium uppercase tracking-[0.06em] text-fd-muted-foreground"
+				}
 			>
 				Install for
 			</p>
@@ -233,7 +257,11 @@ export function HostInstallPicker({
 				aria-label="Hosts"
 				// Four columns from 640 to 900px: free wrapping there put seven chips
 				// on row one and "Antigravity" alone on row two at 768 (QA).
-				className="flex flex-wrap gap-1.5 sm:max-[900px]:grid sm:max-[900px]:grid-cols-4"
+				className={
+					split
+						? "home-install-hosts flex flex-wrap gap-2"
+						: "flex flex-wrap gap-1.5 sm:max-[900px]:grid sm:max-[900px]:grid-cols-4"
+				}
 				onKeyDown={onGridKeyDown}
 			>
 				{list.map((item, index) => {
@@ -252,8 +280,12 @@ export function HostInstallPicker({
 							whileHover={reduceMotion ? undefined : { y: -1 }}
 							whileTap={reduceMotion ? undefined : { scale: 0.97 }}
 							className={cn(
-								"relative inline-flex h-8 items-center justify-center gap-1.5 rounded-full border px-3 text-[13px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fd-ring",
-								selected
+								split
+									? "home-install-chip relative inline-flex items-center justify-center gap-2 rounded-full border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fd-ring"
+									: "relative inline-flex h-8 items-center justify-center gap-1.5 rounded-full border px-3 text-[13px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fd-ring",
+								split
+									? undefined
+									: selected
 									? "border-fd-primary/60 bg-[var(--color-fd-primary-10)] font-semibold text-fd-primary"
 									: "border-fd-border bg-[var(--color-fd-surface-raised)] font-medium text-fd-foreground hover:border-fd-primary/40",
 							)}
@@ -276,7 +308,8 @@ export function HostInstallPicker({
 					);
 				})}
 			</div>
-			<HostCommandPanel spec={spec} source={source} />
+			{split && aside ? <div className="home-install-aside">{aside}</div> : null}
+			<HostCommandPanel spec={spec} source={source} split={split} />
 		</nav>
 	);
 }
@@ -310,7 +343,15 @@ function FollowUpChip({ spec }: { spec: HostInstallSpec }) {
 	);
 }
 
-function HostCommandPanel({ spec, source }: { spec: HostInstallSpec; source: HostSource }) {
+function HostCommandPanel({
+	spec,
+	source,
+	split = false,
+}: {
+	spec: HostInstallSpec;
+	source: HostSource;
+	split?: boolean;
+}) {
 	// Terminal commands copy as one line joined with && (as Claude Code does),
 	// so a paste never runs line 1 alone or trips a multi-line paste warning.
 	const payload = spec.copy ?? spec.commands.join(spec.prompt ? " && " : "\n");
@@ -346,6 +387,64 @@ function HostCommandPanel({ spec, source }: { spec: HostInstallSpec; source: Hos
 
 	const getStarted =
 		spec.id === "claude" ? "/docs/getting-started/first-10-minutes" : spec.href;
+
+	if (split) {
+		// The mockup's install card: a gold rule on top, host and instruction with
+		// a bordered Copy button, the commands on a muted band, then the follow-up
+		// step and the host's docs inside the card (approved-design/mockup.html).
+		return (
+			<div className="home-install-panel">
+				<SameRouteFade childKey={spec.id} name="host-command">
+					<div ref={boxRef} data-hero-install className="home-install-card">
+						<div className="home-install-head">
+							<span className="min-w-0">
+								<span className="block font-semibold text-fd-foreground">{spec.name}</span>
+								<span className="block text-fd-muted-foreground">{spec.where}</span>
+							</span>
+							<button
+								type="button"
+								onClick={copy}
+								aria-label={copied ? `Copied ${payload}` : `Copy ${payload} to clipboard`}
+								className="home-install-copy"
+							>
+								{copied ? (
+									<Check className="h-4 w-4" aria-hidden="true" />
+								) : (
+									<Copy className="h-4 w-4" aria-hidden="true" />
+								)}
+								<span aria-live="polite">{copied ? "Copied" : "Copy"}</span>
+							</button>
+						</div>
+						<div
+							role="group"
+							aria-label={`${spec.name} install command`}
+							className="home-install-cmd"
+						>
+							{spec.commands.map((line) => (
+								<div key={line} className="flex gap-2.5">
+									{spec.prompt ? (
+										<span aria-hidden="true" className="shrink-0 text-fd-muted-foreground">
+											$
+										</span>
+									) : null}
+									<CommandText line={line} />
+								</div>
+							))}
+						</div>
+						<div className="home-install-foot">
+							<FollowUpChip spec={spec} />
+							<Link
+								href={spec.href}
+								className="ms-auto font-medium text-fd-primary-text underline-offset-2 hover:underline"
+							>
+								{spec.name} docs
+							</Link>
+						</div>
+					</div>
+				</SameRouteFade>
+			</div>
+		);
+	}
 
 	return (
 		<SameRouteFade childKey={spec.id} name="host-command">

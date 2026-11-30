@@ -42,8 +42,10 @@ vi.mock("../components/library-catalog", () => ({
 }));
 
 vi.mock("../components/home-search-trigger", () => ({
-  HomeSearchTrigger: () => (
-    <button type="button">Search skills, agents, hooks, docs…</button>
+  HomeSearchTrigger: ({ variant }: { variant?: "bar" | "button" }) => (
+    <button type="button">
+      {variant === "button" ? "Search the library" : "Search skills, agents, hooks, docs…"}
+    </button>
   ),
 }));
 
@@ -247,7 +249,7 @@ describe("landing page content", () => {
     const starLink = screen.getByText("stars").closest("a");
     expect(starLink).toBeTruthy();
     expect(starLink?.getAttribute("href")).toBe(
-      "https://github.com/yonatangross/orchestkit/stargazers",
+      "https://github.com/yonatangross/orchestkit",
     );
     expect(starLink?.getAttribute("rel")).toContain("noopener");
   });
@@ -259,7 +261,7 @@ describe("landing page content", () => {
 
     const stargazersLink = screen.getByText("stars").closest("a");
     expect(stargazersLink?.getAttribute("href")).toBe(
-      "https://github.com/yonatangross/orchestkit/stargazers",
+      "https://github.com/yonatangross/orchestkit",
     );
   });
 
@@ -342,9 +344,11 @@ describe("landing page content", () => {
     const { container } = render(result);
 
     // Host first (operator + PostHog 2026-09-25: 76% of host picks were not
-    // Claude Code), then that host's command, all inside the hero copy column.
+    // Claude Code), then that host's command, in the hero's install row
+    // (approved-design/mockup.html, 2026-11-29).
     const copyCol = container.querySelector(".home-hero-copy") as HTMLElement;
-    const nav = within(copyCol).getByRole("navigation", { name: /install by host/i });
+    const installRow = container.querySelector(".home-hero-copy-actions") as HTMLElement;
+    const nav = within(installRow).getByRole("navigation", { name: /install by host/i });
     const box = nav.querySelector("[data-hero-install]") as HTMLElement;
     expect(box).toBeTruthy();
     const hosts = within(nav).getByRole("group", { name: "Hosts" });
@@ -375,30 +379,34 @@ describe("landing page content", () => {
     expect(container.querySelector(".home-hero-copy")).toBeTruthy();
     expect(container.querySelector(".home-hero-art")).toBeTruthy();
 
-    // One art per theme, both cropped to the subject (2026-09-25). The dark
-    // layer is the default theme's LCP image, so it carries priority.
+    // One art per theme, redrawn in plum and gold (operator pick 2026-11-29).
+    // The dark layer is the no-JS default's LCP image, so it carries priority.
     const dark = container.querySelector(".home-hero-art img.home-hero-art-dark");
-    expect(dark?.getAttribute("src")).toBe("/brand/hero-conductor-dark.png");
+    expect(dark?.getAttribute("src")).toBe("/brand/hero-conductor-plum-dark.png");
     expect(dark?.getAttribute("data-priority")).toBe("true");
     const light = container.querySelector(".home-hero-art img.home-hero-art-light");
-    expect(light?.getAttribute("src")).toBe("/brand/hero-conductor-light.jpg");
+    expect(light?.getAttribute("src")).toBe("/brand/hero-conductor-plum-light.jpg");
     expect(container.querySelectorAll(".home-hero-art img")).toHaveLength(2);
 
-    // Install + Get started stay in the copy column.
+    // Get started and Search the library are the copy column's two actions.
     const copyCol = container.querySelector(".home-hero-copy");
-    expect(copyCol?.querySelector("[data-hero-install]")).toBeTruthy();
     expect(
       within(copyCol as HTMLElement).getByRole("link", { name: /get started/i }),
     ).toBeTruthy();
+    expect(
+      within(copyCol as HTMLElement).getByRole("button", { name: /search the library/i }),
+    ).toBeTruthy();
 
-    // The compact host picker sits in the copy column; the band under the hero
-    // keeps search, links and proof. The old 8-card picker made the copy
-    // column ~600px taller than the art (operator report 2026-09-25).
+    // The host picker is row 2 of the hero, apart from the links band. The
+    // copy column stays short, so it centres on the art (mockup 2026-11-29).
+    const installRow = container.querySelector(".home-hero-copy-actions");
     const more = container.querySelector(".home-hero-more");
     expect(more).toBeTruthy();
     const nav = screen.getByRole("navigation", { name: /install by host/i });
-    expect(copyCol?.contains(nav)).toBe(true);
+    expect(installRow?.contains(nav)).toBe(true);
+    expect(copyCol?.contains(nav)).toBe(false);
     expect(more?.contains(nav)).toBe(false);
+    expect(nav.querySelector("[data-hero-install]")).toBeTruthy();
     // The art is a sibling of the copy column in the hero grid.
     const artBox = container.querySelector(".home-hero-art");
     expect(artBox?.parentElement).toBe(copyCol?.parentElement);

@@ -14,11 +14,20 @@ describe("homepage social meta", () => {
 	);
 
 	it("declares og:type website on the homepage openGraph object", () => {
-		expect(src).toMatch(/openGraph:\s*\{[\s\S]*?type:\s*"website"/);
+		expect(src).toMatch(/openGraph:\s*siteOpenGraph\s*\(/);
+		const helper = readFileSync(
+			resolve(__dirname, "../lib/site-open-graph.ts"),
+			"utf8",
+		);
+		expect(helper).toMatch(/type:\s*"website"/);
 	});
 
 	it("declares og:image via openGraph.images pointing at /opengraph-image", () => {
-		expect(src).toMatch(/images:\s*\[[\s\S]*?url:\s*"\/opengraph-image"/);
+		const helper = readFileSync(
+			resolve(__dirname, "../lib/site-open-graph.ts"),
+			"utf8",
+		);
+		expect(helper).toMatch(/url:\s*"\/opengraph-image"/);
 		expect(src).toMatch(/twitter:\s*\{[\s\S]*?images:\s*\["\/opengraph-image"\]/);
 	});
 

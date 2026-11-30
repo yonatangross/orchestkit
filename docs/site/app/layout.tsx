@@ -86,10 +86,12 @@ export default function Layout({ children }: { children: ReactNode }) {
 		<html
 			lang="en"
 			suppressHydrationWarning
-			// "dark" is the site's default theme (RootProvider defaultTheme below). The
-			// theme script only runs with JS, so without it the page drew light under a
-			// dark section. next-themes swaps this class before paint when the visitor
-			// chose another theme.
+			// First visit follows the visitor's system setting (RootProvider below,
+			// operator pick 2026-11-29). "dark" here is the answer when that setting is
+			// unknown: the theme script only runs with JS, so without it the page stays
+			// dark. With JS, next-themes swaps this class before paint to the system
+			// value, or to the theme the visitor picked with the switch (remembered in
+			// localStorage, and it always wins).
 			className={`dark ${geist.variable} ${geistMono.variable}`}
 		>
 			<body className="flex min-h-screen flex-col font-[family-name:var(--font-geist)]">
@@ -117,7 +119,7 @@ export default function Layout({ children }: { children: ReactNode }) {
 				</Banner>
 				<BannerOffset bannerId={BANNER_ID} />
 				<RootProvider
-					theme={{ defaultTheme: "dark" }}
+					theme={{ defaultTheme: "system", enableSystem: true }}
 					search={{ SearchDialog: CustomSearchDialog }}
 				>
 					<div id="main-content">{children}</div>

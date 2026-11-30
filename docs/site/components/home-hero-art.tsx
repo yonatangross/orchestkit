@@ -1,25 +1,26 @@
 import Image from "next/image";
 
 /**
- * Conductor art for hero option A, one image per theme, stacked.
- * Dark: design/og-card/art/A-1.png. Light: a GPT Image 2 restyle of it
- * (operator pick v1, 2026-09-25). Both are cropped to the subject: the
- * source's left 44% was pure black, which pushed the conductor ~490px away
- * from the headline on wide screens.
+ * Conductor art, one image per theme, stacked.
+ * Both are the earlier conductor pair redrawn in plum and gold by
+ * scripts/recolor-hero-art.sh (operator pick 2026-11-29, approved-design/
+ * mockup.html): a gradient map onto design-token package colours, gold
+ * players on the plum ground in dark, a plum conductor and bronze players on
+ * cream paper in light. Free, no image credits.
  * Desktop: an in-flow grid item in column 2, never absolute (see
  * .home-hero-art in global.css), feathered at the edges in both themes.
  * The theme switch crossfades the two layers (.home-hero-art-layer).
- * Mobile ≤900px: 4:3 band under the install block.
+ * Phone: a centred band under the hero copy, as in the mockup.
  */
 export function HomeHeroArt() {
   return (
     <div
       className="home-hero-art"
       role="img"
-      aria-label="Conductor and holographic orchestra art"
+      aria-label="A conductor leading an orchestra of agents, drawn in gold"
     >
       <Image
-        src="/brand/hero-conductor-dark.png"
+        src="/brand/hero-conductor-plum-dark.png"
         alt=""
         fill
         priority
@@ -27,7 +28,7 @@ export function HomeHeroArt() {
         className="home-hero-art-layer home-hero-art-dark object-cover"
       />
       <Image
-        src="/brand/hero-conductor-light.jpg"
+        src="/brand/hero-conductor-plum-light.jpg"
         alt=""
         fill
         loading="eager"
