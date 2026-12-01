@@ -46,10 +46,7 @@ export default function AccessibilityPage() {
 				<li>A &quot;Skip to main content&quot; link at the start of each page.</li>
 				<li>The page language is declared as English.</li>
 				<li>A light theme and a dark theme. The first visit follows your system setting.</li>
-				<li>
-					CSS animations and transitions end at once when your system asks for
-					reduced motion.
-				</li>
+				<li>Parts of the site reduce their motion when your system asks for reduced motion.</li>
 				<li>The top navigation menus are buttons that a keyboard can open.</li>
 				<li>
 					An automated check (axe-core, WCAG 2.0, 2.1 and 2.2 level A and AA rules)

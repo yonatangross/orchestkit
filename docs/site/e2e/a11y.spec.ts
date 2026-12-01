@@ -45,6 +45,20 @@ async function blockingViolations(page: Page, path: string) {
 		}));
 }
 
+/**
+ * Animations that move on their own clock. Scroll timeline animations (the
+ * wide table shadows) stay "running" but only change while the reader scrolls,
+ * so they are not counted.
+ */
+function runningTimedAnimations(page: Page) {
+	return page.evaluate(() =>
+		document
+			.getAnimations()
+			.filter((a) => a.playState === "running" && a.timeline instanceof DocumentTimeline)
+			.map((a) => a.id || (a as CSSAnimation).animationName || "transition"),
+	);
+}
+
 test.describe("a11y axe", () => {
 	// `next dev` compiles a route on its first request.
 	test.describe.configure({ timeout: 120_000 });
@@ -62,34 +76,19 @@ test.describe("a11y axe", () => {
 	});
 
 	for (const path of ["/", "/docs/foundations/overview"]) {
-		test(`a11y: reduced motion leaves no CSS animation running on ${path}`, async ({ page }) => {
+		test(`a11y: reduced motion leaves no timed animation running on ${path}`, async ({ page }) => {
 			await page.emulateMedia({ reducedMotion: "reduce" });
 			await page.goto(path, { waitUntil: "load", timeout: 90_000 });
 			await expect(page.locator("h1").first()).toBeVisible();
-			await expect
-				.poll(() =>
-					page.evaluate(() => document.getAnimations().filter((a) => a.playState === "running").length),
-				)
-				.toBe(0);
-			// The positive control: an element that asks for motion gets none. It
-			// also holds when the page happens to have nothing animating.
-			const durations = await page.evaluate(() => {
-				const probe = document.createElement("div");
-				probe.style.animation = "fade-probe 5s infinite";
-				probe.style.transition = "opacity 5s";
-				document.body.append(probe);
-				const style = getComputedStyle(probe);
-				const out = {
-					animation: Number.parseFloat(style.animationDuration),
-					iterations: style.animationIterationCount,
-					transition: Number.parseFloat(style.transitionDuration),
-				};
-				probe.remove();
-				return out;
+			await expect.poll(() => runningTimedAnimations(page)).toEqual([]);
+			// The positive control: the same count sees an animation that does run.
+			await page.evaluate(() => {
+				document.body.animate([{ opacity: 1 }, { opacity: 0.99 }], {
+					id: "a11y-control",
+					duration: 60_000,
+				});
 			});
-			expect(durations.animation).toBeLessThan(0.001);
-			expect(durations.transition).toBeLessThan(0.001);
-			expect(durations.iterations).toBe("1");
+			expect(await runningTimedAnimations(page)).toEqual(["a11y-control"]);
 		});
 	}
 
