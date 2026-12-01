@@ -1466,3 +1466,29 @@ article blockquote {
 .scroll-fade td:first-child {
   background-color: var(--color-fd-card);
 }
+
+/* Reduced motion, site wide: every CSS animation and transition ends at once,
+   including the ones fumadocs and Tailwind utilities add. A near-zero duration,
+   not `animation: none`, so fill states and animationend handlers still apply.
+   Canvas drawing is not CSS and is not covered here. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-delay: 0s !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-delay: 0s !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  /* The wide table shadows run on a scroll timeline, which a duration does not
+     stop. Turn them off and keep a still edge on the pinned column. */
+  .scroll-fade,
+  .scroll-fade :is(td, th):first-child {
+    animation: none !important;
+  }
+  .scroll-fade :is(td, th):first-child {
+    box-shadow: 1px 0 0 var(--color-fd-border);
+  }
+}

@@ -2,8 +2,8 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
 /**
- * Accessibility gate: axe-core in a real browser, WCAG 2.0 and 2.1 A and AA
- * rules, color contrast included. A serious or critical violation fails the
+ * Accessibility gate: axe-core in a real browser, WCAG 2.0, 2.1 and 2.2 A and
+ * AA rules, color contrast included. A serious or critical violation fails the
  * run. Moderate and minor findings are not gated here.
  *
  * A pass here is not a conformance claim: axe finds only part of WCAG. The
@@ -31,7 +31,7 @@ async function blockingViolations(page: Page, path: string) {
 	if (path === "/") await expect(page.locator("#library.lib-js")).toHaveCount(1);
 
 	const { violations } = await new AxeBuilder({ page })
-		.withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+		.withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
 		// The Next.js dev overlay is not part of the site.
 		.exclude("nextjs-portal")
 		.analyze();
@@ -60,6 +60,38 @@ test.describe("a11y axe", () => {
 		await page.setViewportSize({ width: 390, height: 844 });
 		expect(await blockingViolations(page, "/docs/foundations/overview")).toEqual([]);
 	});
+
+	for (const path of ["/", "/docs/foundations/overview"]) {
+		test(`a11y: reduced motion leaves no CSS animation running on ${path}`, async ({ page }) => {
+			await page.emulateMedia({ reducedMotion: "reduce" });
+			await page.goto(path, { waitUntil: "load", timeout: 90_000 });
+			await expect(page.locator("h1").first()).toBeVisible();
+			await expect
+				.poll(() =>
+					page.evaluate(() => document.getAnimations().filter((a) => a.playState === "running").length),
+				)
+				.toBe(0);
+			// The positive control: an element that asks for motion gets none. It
+			// also holds when the page happens to have nothing animating.
+			const durations = await page.evaluate(() => {
+				const probe = document.createElement("div");
+				probe.style.animation = "fade-probe 5s infinite";
+				probe.style.transition = "opacity 5s";
+				document.body.append(probe);
+				const style = getComputedStyle(probe);
+				const out = {
+					animation: Number.parseFloat(style.animationDuration),
+					iterations: style.animationIterationCount,
+					transition: Number.parseFloat(style.transitionDuration),
+				};
+				probe.remove();
+				return out;
+			});
+			expect(durations.animation).toBeLessThan(0.001);
+			expect(durations.transition).toBeLessThan(0.001);
+			expect(durations.iterations).toBe("1");
+		});
+	}
 
 	test("a11y: the footer links the statement and a nav menu opens by keyboard", async ({ page }) => {
 		await page.goto("/about", { waitUntil: "load", timeout: 90_000 });
