@@ -230,12 +230,15 @@ test.describe("Site QA", () => {
 		});
 
 		test("reduced motion swaps the view with no dissolve", async ({ page }) => {
+			const errors = watchErrors(page);
 			await page.emulateMedia({ reducedMotion: "reduce" });
 			await page.goto("/");
 			await page.waitForLoadState("networkidle");
 			await page.getByRole("radiogroup").getByText("Agents").click();
 			await expect(page.locator("html")).toHaveAttribute("data-audience", "agents");
 			await expect(page.locator("canvas.ork-dissolve")).toHaveCount(0);
+			// Includes hydration mismatches, which show up only under this setting.
+			expect(errors).toEqual([]);
 		});
 
 		test("a desktop gets the deep link and the page ground runs through", async ({ page }) => {

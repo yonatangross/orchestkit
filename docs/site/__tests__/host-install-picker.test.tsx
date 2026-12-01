@@ -315,6 +315,17 @@ describe("HostInstallPicker", () => {
 		}
 	});
 
+	it("writes tabindex on every chip under reduced motion, as the server does", () => {
+		// motion adds tabindex="0" only while whileTap is set. The server cannot
+		// know the preference, so it rendered the attribute and a reduced-motion
+		// browser did not: a hydration mismatch on all 8 chips.
+		render(<HostInstallPicker />);
+		const group = screen.getByRole("group", { name: "Hosts" });
+		for (const chip of within(group).getAllByRole("link")) {
+			expect(chip.getAttribute("tabindex")).toBe("0");
+		}
+	});
+
 	it("never prerenders cards at opacity 0 under reduced motion", () => {
 		vi.spyOn(window, "matchMedia").mockImplementation(
 			(query: string) =>
