@@ -70,7 +70,7 @@
     "yauzl": "^3.2.1",
     "ws": "^8.21.0",
     "zod": "$zod",
-    "minimatch": "^11.0.1",
+    "minimatch": "^11.0.5",
     "cross-spawn": "^7.1.0"
   },
   "private": true
