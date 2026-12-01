@@ -1,0 +1,514 @@
+/* The home page's Humans | Agents toggle, its two panels, the "take it to your
+   agent" widget and the agents view. Approved design: round 2 mockup (operator,
+   2026-12-01). Colours come from the design-token package, so both themes
+   follow the theme switch. Class names start with ork-. */
+
+:root {
+  --ork-cream: var(--foreground);
+  --ork-panel: var(--card);
+  --ork-track: var(--muted);
+  --ork-thumb: var(--foreground);
+  --ork-on-thumb: var(--background);
+}
+.dark {
+  --ork-cream: color-mix(in oklch, var(--ink-gold) 28%, white);
+  --ork-panel: color-mix(in oklch, var(--background) 62%, black);
+  --ork-track: var(--ork-panel);
+  --ork-thumb: color-mix(in oklch, var(--ink-gold) 28%, white);
+  --ork-on-thumb: var(--background);
+}
+
+/* THE TWO VIEWS */
+
+/* <main data-audience-page> holds both: the agents panel, and everything else,
+   which is the humans view. */
+[data-audience-panel="agents"] { display: none; }
+html[data-audience="agents"] [data-audience-page] > :not([data-audience-panel="agents"]) {
+  display: none;
+}
+html[data-audience="agents"] [data-audience-page] > [data-audience-panel="agents"] {
+  display: block;
+}
+
+/* One ground from the hero to the footer (operator, 2026-12-01: the background
+   flow from the conductor picture into the rest of the page was lost). The home
+   sections drop their own fills and dividers, so the page glow and grid run
+   through. Cards inside the sections keep their surfaces. */
+[data-audience-page] > section,
+[data-audience-page] > #library {
+  background-color: transparent;
+  border-color: transparent;
+}
+
+/* THE TOGGLE */
+
+.ork-aud {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  padding: 4px;
+  border: 1px solid var(--input);
+  border-radius: 9999px;
+  background: var(--ork-track);
+  isolation: isolate;
+}
+.ork-aud-thumb {
+  position: absolute;
+  inset-block: 4px;
+  inset-inline-start: 4px;
+  z-index: -1;
+  width: calc(50% - 4px);
+  border-radius: 9999px;
+  background: var(--ork-thumb);
+  box-shadow: var(--shadow-card);
+  transition: inset-inline-start 460ms cubic-bezier(0.34, 1.5, 0.5, 1);
+}
+html[data-audience-pick="agents"] .ork-aud-thumb { inset-inline-start: 50%; }
+.ork-aud-option { position: relative; display: grid; }
+.ork-aud input,
+.ork-take-option input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+.ork-aud label {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 38px;
+  padding: 6px 16px;
+  border-radius: 9999px;
+  color: var(--muted-foreground);
+  font-size: 15px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color 250ms;
+}
+html:not([data-audience-pick="agents"]) #ork-audience-humans + label,
+html[data-audience-pick="agents"] #ork-audience-agents + label {
+  color: var(--ork-on-thumb);
+}
+.ork-aud input:focus-visible + label,
+.ork-take-option input:focus-visible + label {
+  outline: 3px solid var(--ink-george-ice);
+  outline-offset: 2px;
+}
+
+/* Header: a second, centred row below 1100 px; inline before the search
+   button from there up, where the six nav links leave room for it. */
+#nd-nav:has(.ork-aud) { height: auto; }
+#nd-nav:has(.ork-aud) nav { height: auto; flex-wrap: wrap; }
+#nd-nav:has(.ork-aud) nav > a:first-of-type { min-height: 3.5rem; }
+#nd-nav .ork-aud {
+  order: 3;
+  width: 100%;
+  max-width: 26rem;
+  margin: 0 auto 10px;
+}
+@media (min-width: 640px) {
+  #nd-nav .ork-aud { flex: 0 0 100%; }
+}
+@media (min-width: 1100px) {
+  #nd-nav:has(.ork-aud) { height: 3.5rem; }
+  #nd-nav:has(.ork-aud) nav { height: 3.5rem; flex-wrap: nowrap; }
+  #nd-nav .ork-aud {
+    order: 1;
+    flex: none;
+    width: auto;
+    max-width: none;
+    margin: 0;
+    margin-inline-start: auto;
+  }
+  #nd-nav .ork-aud ~ div {
+    order: 2;
+    flex: none;
+    margin-inline-start: 12px;
+  }
+}
+/* The taller header must not cover an anchor target. */
+@media (max-width: 1099px) {
+  [data-audience-page] :target,
+  [data-audience-page] #library .lib-target {
+    scroll-margin-top: 136px;
+  }
+}
+
+.ork-dissolve {
+  position: fixed;
+  inset-inline: 0;
+  z-index: 39;
+  width: 100%;
+  pointer-events: none;
+}
+
+/* TAKE IT TO YOUR AGENT */
+
+.ork-take-inner {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 16px 48px 48px;
+}
+.ork-take-title {
+  margin: 0 0 14px;
+  color: var(--foreground);
+  font-size: 26px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+}
+.ork-take-pick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+  margin: 0 0 20px;
+  padding: 0;
+  border: 0;
+}
+.ork-take-option { position: relative; display: flex; }
+.ork-take-option label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 8px 14px;
+  border: 1px solid var(--input);
+  border-radius: 9999px;
+  background: var(--background);
+  color: var(--muted-foreground);
+  font-size: 15px;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color 200ms, border-color 200ms, background-color 200ms;
+}
+.ork-take-option label:hover { color: var(--foreground); }
+.ork-take-option input:checked + label {
+  border-color: var(--ork-cream);
+  background: color-mix(in oklch, var(--foreground) 8%, var(--background));
+  color: var(--foreground);
+}
+.ork-mark { flex: none; }
+
+.ork-take-body {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  align-items: stretch;
+  gap: 16px;
+}
+.ork-take-lead {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 10px;
+  padding: 26px;
+  border: 1px solid color-mix(in oklch, var(--primary) 40%, transparent);
+  border-radius: 18px;
+  background: var(--card);
+}
+.ork-take-tile {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 11px;
+  background: color-mix(in oklch, var(--foreground) 7%, transparent);
+  color: var(--ork-cream);
+}
+.ork-take-lead .ork-take-tile {
+  width: 56px;
+  height: 56px;
+  margin-bottom: 6px;
+  border-radius: 15px;
+  background: color-mix(in oklch, var(--primary) 16%, transparent);
+  color: var(--eyebrow-fg);
+}
+.ork-take-lead h3 {
+  margin: 0;
+  color: var(--foreground);
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.ork-take-lead p {
+  margin: 0 0 18px;
+  color: var(--muted-foreground);
+  font-size: 18px;
+  line-height: 1.5;
+}
+.ork-take-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 14px 16px;
+  border-radius: 13px;
+  background: var(--primary);
+  color: var(--primary-foreground);
+  font-size: 18px;
+  font-weight: 800;
+  text-decoration: none;
+  cursor: pointer;
+  box-shadow: 0 6px 22px color-mix(in oklch, var(--primary) 25%, transparent);
+  transition: transform 150ms, filter 200ms;
+}
+.ork-take-btn:hover { filter: brightness(1.08); transform: translateY(-1px); }
+.ork-take-alt {
+  align-self: center;
+  min-height: 32px;
+  padding: 6px;
+  color: var(--muted-foreground);
+  font-size: 14px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.ork-take-alt:hover { color: var(--foreground); }
+
+.ork-take-list {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ork-take-row {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+  padding: 11px 14px;
+  border: 1px solid var(--input);
+  border-radius: 14px;
+  background: color-mix(in oklch, var(--card) 75%, var(--background));
+  transition: border-color 200ms;
+}
+.ork-take-row:hover { border-color: color-mix(in oklch, var(--foreground) 28%, transparent); }
+.ork-take-text h3 {
+  margin: 0;
+  color: var(--foreground);
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+.ork-take-text p {
+  margin: 0;
+  color: var(--muted-foreground);
+  font-size: 14.5px;
+  line-height: 1.35;
+}
+.ork-take-go,
+.ork-mcp-copy {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 40px;
+  padding: 8px 13px;
+  border: 1px solid color-mix(in oklch, var(--foreground) 22%, transparent);
+  border-radius: 10px;
+  color: var(--foreground);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: border-color 200ms, background-color 200ms;
+}
+.ork-take-go:hover,
+.ork-mcp-copy:hover {
+  border-color: var(--ork-cream);
+  background: color-mix(in oklch, var(--foreground) 5%, transparent);
+}
+.ork-take .ork-take-done {
+  border-color: var(--success);
+  background: var(--success);
+  color: var(--success-foreground);
+  box-shadow: none;
+}
+
+/* A deep link only on a desktop (wide, fine pointer); elsewhere every button
+   copies. */
+.ork-take .ork-take-link,
+.ork-take .ork-take-alt { display: none; }
+@media (min-width: 620px) and (pointer: fine) {
+  .ork-take .ork-take-btn.ork-take-link { display: flex; }
+  .ork-take .ork-take-go.ork-take-link { display: inline-flex; }
+  .ork-take .ork-take-alt { display: block; }
+  .ork-take .ork-take-has-link { display: none; }
+}
+
+.ork-toast {
+  position: fixed;
+  inset-block-end: 20px;
+  inset-inline-start: 20px;
+  z-index: 50;
+  max-width: calc(100% - 40px);
+  margin: 0;
+  padding: 12px 18px;
+  border-radius: 12px;
+  background: var(--foreground);
+  color: var(--background);
+  font-size: 15px;
+  font-weight: 700;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(10px);
+  transition: opacity 250ms, transform 250ms;
+}
+.ork-toast-on { opacity: 1; transform: none; }
+
+/* AGENTS VIEW */
+
+.ork-agents {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 26px 48px 64px;
+}
+.ork-agents-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.9fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 16px;
+}
+.ork-doc,
+.ork-mcp {
+  min-width: 0;
+  border: 1px solid var(--input);
+  border-radius: 16px;
+  background: var(--ork-panel);
+}
+.ork-doc-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--input);
+  color: var(--muted-foreground);
+  font: 14px var(--font-geist-mono), ui-monospace, monospace;
+}
+.ork-doc-name { color: var(--foreground); }
+.ork-doc-copy {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  margin-inline-start: auto;
+  padding: 8px 16px;
+  border-radius: 10px;
+  background: var(--primary);
+  color: var(--primary-foreground);
+  font: 800 15px var(--font-geist), ui-sans-serif, system-ui, sans-serif;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.ork-doc-copy:hover { filter: brightness(1.08); }
+.ork-doc-body {
+  max-height: 300px;
+  overflow: hidden;
+  padding: 16px 18px 0;
+  color: var(--ork-cream);
+  font: 14px/1.7 var(--font-geist-mono), ui-monospace, monospace;
+  -webkit-mask-image: linear-gradient(to bottom, black calc(100% - 90px), transparent);
+  mask-image: linear-gradient(to bottom, black calc(100% - 90px), transparent);
+}
+.ork-doc-open .ork-doc-body {
+  max-height: none;
+  padding-bottom: 8px;
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+.ork-doc-body div {
+  min-height: 1.7em;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.ork-doc-body div[data-kind="heading"] { color: var(--eyebrow-fg); font-weight: 700; }
+.ork-doc-body div[data-kind="code"] { color: var(--ink-george-ice); }
+.ork-doc-more {
+  display: block;
+  min-height: 40px;
+  margin: 0 auto;
+  padding: 8px 14px 12px;
+  color: var(--muted-foreground);
+  font-size: 14px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.ork-doc-more:hover { color: var(--foreground); }
+.ork-mcp { display: grid; gap: 12px; padding: 16px; }
+.ork-mcp h3 {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 0;
+  color: var(--foreground);
+  font-size: 17px;
+  font-weight: 700;
+}
+.ork-mcp small {
+  margin-inline-start: auto;
+  color: var(--muted-foreground);
+  font-size: 13px;
+  font-weight: 400;
+}
+/* Two classes: outranks the site's inline-code tint. */
+.ork-agents .ork-mcp code {
+  display: block;
+  padding: 10px 12px;
+  border: 1px solid var(--input);
+  border-radius: 10px;
+  background: var(--background);
+  color: var(--ork-cream);
+  font: 13px/1.6 var(--font-geist-mono), ui-monospace, monospace;
+  overflow-wrap: anywhere;
+}
+.ork-mcp-copy { justify-self: start; }
+
+@media (max-width: 900px) {
+  .ork-take-inner { padding: 8px 16px 40px; }
+  .ork-take-body,
+  .ork-agents-grid { grid-template-columns: minmax(0, 1fr); }
+  .ork-agents { padding: 16px 16px 48px; }
+}
+@media (max-width: 619px) {
+  .ork-take-title { font-size: 23px; }
+  /* Icons only; the picked agent shows its name. The others keep theirs for
+     screen readers. */
+  .ork-take-option label { justify-content: center; min-width: 40px; padding: 9px; }
+  .ork-take-option input:checked + label { padding: 9px 13px; }
+  .ork-take-option input:not(:checked) + label .ork-take-name,
+  .ork-take-text p {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .ork-take-option input:not(:checked) + label { gap: 0; }
+  .ork-take-lead { padding: 18px; }
+  .ork-take-lead h3 { font-size: 23px; }
+  .ork-take-lead .ork-take-tile { width: 46px; height: 46px; }
+  .ork-take-row { grid-template-columns: 36px minmax(0, 1fr) auto; gap: 10px; padding: 10px; }
+  .ork-take-row .ork-take-tile { width: 36px; height: 36px; }
+  .ork-take-go { min-height: 44px; }
+  .ork-doc-size { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ork-aud-thumb,
+  .ork-aud label,
+  .ork-take-option label,
+  .ork-take-btn,
+  .ork-take-go,
+  .ork-take-row,
+  .ork-mcp-copy,
+  .ork-toast {
+    transition: none;
+  }
+  .ork-take-btn:hover { transform: none; }
+}

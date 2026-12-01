@@ -165,6 +165,114 @@ test.describe("Site QA", () => {
 		}
 	});
 
+	// The Humans | Agents toggle (approved round 2, 2026-12-01).
+	test.describe("audience toggle", () => {
+		/** Script errors and console errors; a blocked network request is not one. */
+		function watchErrors(page: import("@playwright/test").Page): string[] {
+			const errors: string[] = [];
+			page.on("pageerror", (error) => errors.push(String(error)));
+			page.on("console", (message) => {
+				if (message.type() === "error" && !message.text().startsWith("Failed to load resource")) {
+					errors.push(message.text());
+				}
+			});
+			return errors;
+		}
+
+		test("arrow keys switch the view, and the choice survives a reload", async ({ page }) => {
+			const errors = watchErrors(page);
+			await page.goto("/");
+			const group = page.getByRole("radiogroup", { name: "Who is reading this page" });
+			const humans = group.getByRole("radio", { name: "Humans" });
+			const agents = group.getByRole("radio", { name: "Agents" });
+			const doc = page.locator("#agents-view-markdown");
+			const take = page.getByRole("heading", { name: "Take it to your agent" });
+			await expect(humans).toBeChecked();
+			await expect(take).toBeVisible();
+			await expect(doc).toBeHidden();
+			// Past hydration, so the key press reaches React.
+			await page.waitForLoadState("networkidle");
+
+			await humans.focus();
+			await page.keyboard.press("ArrowRight");
+			await expect(agents).toBeChecked();
+			await expect(doc).toBeVisible();
+			await expect(take).toBeHidden();
+			await expect(page.locator("#hero-heading")).toBeHidden();
+			await expect(page).toHaveURL(/\?view=agents$/);
+
+			await page.goto("/");
+			await expect(doc).toBeVisible();
+			await expect(agents).toBeChecked();
+
+			await page.waitForLoadState("networkidle");
+			await agents.focus();
+			await page.keyboard.press("ArrowLeft");
+			await expect(humans).toBeChecked();
+			await expect(take).toBeVisible();
+			await expect(doc).toBeHidden();
+			await expect(page).toHaveURL(/\/$/);
+			expect(errors).toEqual([]);
+		});
+
+		test("?view=agents is set on <html> before the client starts", async ({ page }) => {
+			await page.goto("/?view=agents", { waitUntil: "commit" });
+			await expect(page.locator("html")).toHaveAttribute("data-audience", "agents");
+			await expect(page.locator("#agents-view-markdown")).toBeVisible();
+		});
+
+		test("reduced motion swaps the view with no dissolve", async ({ page }) => {
+			await page.emulateMedia({ reducedMotion: "reduce" });
+			await page.goto("/");
+			await page.waitForLoadState("networkidle");
+			await page.getByRole("radiogroup").getByText("Agents").click();
+			await expect(page.locator("html")).toHaveAttribute("data-audience", "agents");
+			await expect(page.locator("canvas.ork-dissolve")).toHaveCount(0);
+		});
+
+		test("a desktop gets the deep link and the page ground runs through", async ({ page }) => {
+			await page.goto("/");
+			const lead = page.getByRole("article").filter({ hasText: "review-pr" });
+			await expect(lead.getByRole("link", { name: "Open in Claude" })).toHaveAttribute(
+				"href",
+				/^claude-cli:\/\/open\?q=/,
+			);
+			await expect(lead.getByRole("button", { name: "Copy for Claude" })).toBeHidden();
+			for (const id of ["#library", "#take"]) {
+				await expect(page.locator(id)).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+			}
+		});
+
+		for (const width of [390, 800, 1100]) {
+			test(`neither view overflows sideways at ${width}px`, async ({ page }) => {
+				await page.setViewportSize({ width, height: 844 });
+				for (const path of ["/", "/?view=agents"]) {
+					await page.goto(path);
+					await expect(page.getByRole("radiogroup")).toBeVisible();
+					const past = await page.evaluate(() => {
+						const header = document.querySelector("#nd-nav")!.getBoundingClientRect();
+						const toggle = document.querySelector(".ork-aud")!.getBoundingClientRect();
+						return {
+							page: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+							toggleRight: toggle.right - window.innerWidth,
+							toggleBelow: toggle.bottom - header.bottom,
+						};
+					});
+					expect(past.page, `${path} page`).toBeLessThanOrEqual(1);
+					expect(past.toggleRight, `${path} toggle past the right edge`).toBeLessThanOrEqual(0);
+					expect(past.toggleBelow, `${path} toggle below the header`).toBeLessThanOrEqual(0.5);
+				}
+			});
+		}
+
+		test("a phone gets copy buttons only", async ({ page }) => {
+			await page.setViewportSize({ width: 390, height: 844 });
+			await page.goto("/");
+			await expect(page.getByRole("button", { name: "Copy for Claude: verify" })).toBeVisible();
+			await expect(page.getByRole("link", { name: "Open in Claude: verify" })).toBeHidden();
+		});
+	});
+
 	test.describe("phone", () => {
 		test.use({ viewport: { width: 390, height: 844 } });
 

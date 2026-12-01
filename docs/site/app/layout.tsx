@@ -14,6 +14,7 @@ import { ThemeRevealOrigin } from "@/components/theme-reveal-origin";
 import { WebMcpInlineScript } from "@/components/webmcp-inline-script";
 import { WebMcpProvider } from "@/components/webmcp-provider";
 import { WebVitalsReporter } from "@/components/web-vitals-reporter";
+import { audienceScript } from "@/lib/audience";
 import { BANNER_TEXT, HOME_TITLE, PAGE_SUMMARY, SITE } from "@/lib/constants";
 
 const geist = Geist({ subsets: ["latin"], variable: "--font-geist" });
@@ -101,6 +102,13 @@ export default function Layout({ children }: { children: ReactNode }) {
 				>
 					Skip to main content
 				</a>
+				{/* Home page only: picks the humans or agents view before paint
+				    (lib/audience.ts). Here, not on the page, so a client-side
+				    navigation never renders a script tag. Build-time constant. */}
+				<script
+					id="ork-audience"
+					dangerouslySetInnerHTML={{ __html: audienceScript() }}
+				/>
 				{/* Own row, not sticky (operator, 2026-09-25). Fumadocs pins the banner
 				    sticky top-0 while the nav also sticks at top 0, so after any scroll
 				    the banner text showed through the nav (48px overlap). It now scrolls

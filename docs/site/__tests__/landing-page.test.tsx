@@ -30,6 +30,13 @@ vi.mock("lucide-react", () => ({
   Copy: () => <span data-testid="copy" />,
   Search: () => <span data-testid="search" />,
   X: () => <span data-testid="x" />,
+  // The take-it-to-your-agent cards.
+  Bug: () => <span data-testid="bug" />,
+  GitCommitHorizontal: () => <span data-testid="git-commit" />,
+  GitPullRequest: () => <span data-testid="git-pull-request" />,
+  Lightbulb: () => <span data-testid="lightbulb" />,
+  ShieldCheck: () => <span data-testid="shield-check" />,
+  TestTube: () => <span data-testid="test-tube" />,
 }));
 
 // Mock internal components
