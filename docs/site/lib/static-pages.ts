@@ -9,6 +9,7 @@
 // pages from #2403 served 200 but were absent from the sitemap).
 export const STATIC_PAGES = [
   "/about",
+  "/accessibility",
   "/alternatives",
   "/api-policy",
   "/best-claude-code-plugins",

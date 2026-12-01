@@ -142,15 +142,15 @@ export default async function Page(props: {
         enabled: true,
         className: "flex-wrap gap-y-1 [&>a]:whitespace-normal [&>span]:whitespace-normal",
       }}
-      // The popover trigger's name was built from its content, so screen
-      // readers heard the progress ring value first ("0.0294118 Security
-      // Gates..."; QA #20). Name the control for what it is.
+      // The popover trigger's name starts with the text it shows (WCAG 2.5.3),
+      // and `title` says what the control is. TocPopoverRole hides the progress
+      // ring, whose value screen readers heard first (QA #20).
       // Its <header> also sat outside any landmark, so below xl every docs page
       // had two banners (axe landmark-no-duplicate-banner). Inside a
       // navigation landmark a <header> is not a banner.
       tableOfContentPopover={{
         container: { role: "navigation", "aria-label": "On this page" },
-        trigger: { "aria-label": "Table of contents" },
+        trigger: { title: "Table of contents" },
       }}
       // The desktop TOC was a plain div, so axe counted every entry as content
       // outside any landmark (region). Make it the page's own navigation.

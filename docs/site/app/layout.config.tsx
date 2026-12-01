@@ -34,9 +34,9 @@ export const baseOptions: BaseLayoutProps = {
   links: [
     {
       type: "menu",
+      // No url on a "menu" item: fumadocs renders the url as a link inside the
+      // trigger button (axe nested-interactive). Each menu lists its index page.
       text: "Docs",
-      url: "/docs/foundations/overview",
-      active: "nested-url",
       items: [
         { text: "Get started", url: "/docs/getting-started", description: "Install OrchestKit in Claude Code or another agent." },
         { text: "First 10 minutes", url: "/docs/getting-started/first-10-minutes", description: "A guided first session." },
@@ -53,9 +53,6 @@ export const baseOptions: BaseLayoutProps = {
     {
       type: "menu",
       text: "Cookbook",
-      // The index lists every recipe; nested-url then marks every recipe active.
-      url: "/docs/cookbook",
-      active: "nested-url",
       items: [
         { text: "All recipes", url: "/docs/cookbook", description: "Every recipe on one page." },
         { text: "Implement a feature", url: "/docs/cookbook/implement-feature" },
@@ -71,8 +68,6 @@ export const baseOptions: BaseLayoutProps = {
     {
       type: "menu",
       text: "Reference",
-      url: "/docs/reference",
-      active: "nested-url",
       items: [
         { text: "All reference", url: "/docs/reference", description: "Every skill, agent and hook." },
         { text: "Skills", url: "/docs/reference/skills" },

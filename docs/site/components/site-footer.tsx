@@ -57,6 +57,9 @@ export function SiteFooter() {
           <Link href="/terms" className="hover:text-fd-foreground">
             Terms
           </Link>
+          <Link href="/accessibility" className="hover:text-fd-foreground">
+            Accessibility
+          </Link>
         </nav>
       </div>
     </footer>

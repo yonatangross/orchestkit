@@ -1,0 +1,8 @@
+{
+  "slug": "a11y-orchestkit-site-axe",
+  "source": "docs/fix--a11y-orchestkit-site-1201/index.html",
+  "title": "Accessibility fixes: axe before and after",
+  "description": "What axe flagged on orchestkit.dev, what caused each finding, and the result after the fix on the checked pages.",
+  "tags": ["accessibility", "docs-site", "axe"],
+  "date": "2026-12-01"
+}

@@ -31,7 +31,8 @@ const TONE_NODE: Record<ChronoTone, string> = {
 };
 
 const TONE_PILL: Record<ChronoTone, string> = {
-  live: "bg-[var(--color-fd-primary-20)] text-fd-primary",
+  // 10% tint: on the 20% tint the 10px label reads 4.08:1 in light theme.
+  live: "bg-[var(--color-fd-primary-10)] text-fd-primary",
   added: "bg-[var(--color-fd-primary-10)] text-fd-primary",
   fixed: "bg-fd-muted text-[var(--yy-george-cool-text)]",
   changed: "bg-fd-muted text-fd-foreground",

@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Accessibility fixes on orchestkit.dev: axe before and after</title>
+<style>
+  :root { color-scheme: light dark; --bg:#fffbf7; --fg:#171412; --mut:#55504a; --line:#d8d0c4; --bad:#a8261d; --ok:#1d6b34; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#121110; --fg:#f2eee8; --mut:#bdb5aa; --line:#3a352f; --bad:#ff9a90; --ok:#7fd898; } }
+  body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.6 system-ui, sans-serif; }
+  main { max-width:44rem; margin:0 auto; padding:2.5rem 1.25rem; }
+  h1 { font-size:1.6rem; line-height:1.25; }
+  p, li { color:var(--mut); }
+  fieldset { border:1px solid var(--line); border-radius:.5rem; margin:1.5rem 0; padding:.5rem 1rem; }
+  label { margin-inline-end:1.5rem; cursor:pointer; }
+  table { width:100%; border-collapse:collapse; }
+  th, td { text-align:left; padding:.45rem .3rem; border-bottom:1px solid var(--line); }
+  td.n { font-variant-numeric:tabular-nums; }
+  .bad { color:var(--bad); } .ok { color:var(--ok); }
+  .after { display:none; }
+  body:has(#after:checked) .after { display:table-row-group; }
+  body:has(#after:checked) .before { display:none; }
+</style>
+</head>
+<body>
+<main>
+  <h1>orchestkit.dev: serious and critical axe findings went to zero on the checked pages</h1>
+  <p>axe-core 4.14.1 in Chromium against a local production build, 1 December 2026. WCAG 2.0 and 2.1 A and AA rules. 8 routes at 2 widths in 2 themes. Before: 28 page checks on existing routes (the statement page did not exist), 16 failing, 116 flagged elements. After: 32 page checks, 0 failing. This is not a conformance claim.</p>
+
+  <fieldset>
+    <legend>Show</legend>
+    <label><input type="radio" name="state" id="before" checked> Before</label>
+    <label><input type="radio" name="state" id="after"> After</label>
+  </fieldset>
+
+  <table>
+    <caption>Flagged elements by rule, summed over all page checks</caption>
+    <thead><tr><th scope="col">Rule</th><th scope="col">Cause</th><th scope="col">Elements</th></tr></thead>
+    <tbody class="before">
+      <tr><th scope="row">aria-allowed-attr (critical)</th><td>Home library links carried aria-pressed</td><td class="n bad">76</td></tr>
+      <tr><th scope="row">nested-interactive (serious)</th><td>Three nav menus rendered a link inside a button</td><td class="n bad">36</td></tr>
+      <tr><th scope="row">color-contrast (serious)</th><td>10px "live" badge at 4.08:1 in light theme</td><td class="n bad">2</td></tr>
+      <tr><th scope="row">label-content-name-mismatch (serious)</th><td>Docs table of contents toggle on phones</td><td class="n bad">2</td></tr>
+    </tbody>
+    <tbody class="after">
+      <tr><th scope="row">aria-allowed-attr</th><td>Links use aria-current</td><td class="n ok">0</td></tr>
+      <tr><th scope="row">nested-interactive</th><td>Menu triggers are plain buttons</td><td class="n ok">0</td></tr>
+      <tr><th scope="row">color-contrast</th><td>Badge uses the lighter tint</td><td class="n ok">0</td></tr>
+      <tr><th scope="row">label-content-name-mismatch</th><td>Name comes from the visible text</td><td class="n ok">0</td></tr>
+    </tbody>
+  </table>
+
+  <h2>Also in this change</h2>
+  <ul>
+    <li>A new page at /accessibility, linked in the site footer. It states partial conformance and lists the known gaps.</li>
+    <li>An axe spec in the Docs Site workflow that fails on serious or critical findings.</li>
+  </ul>
+  <h2>Not checked</h2>
+  <ul>
+    <li>Keyboard only and screen reader testing by a person.</li>
+    <li>Most documentation, reference and lab pages.</li>
+  </ul>
+</main>
+</body>
+</html>

@@ -12,6 +12,9 @@ import { useEffect } from "react";
 export function TocPopoverRole() {
 	useEffect(() => {
 		document.querySelector("[data-toc-popover] > header")?.setAttribute("role", "none");
+		// The ring is decoration inside the toggle; its value is not part of the
+		// button's name.
+		document.querySelector('[data-toc-popover-trigger] [role="progressbar"]')?.setAttribute("aria-hidden", "true");
 	}, []);
 	return null;
 }
