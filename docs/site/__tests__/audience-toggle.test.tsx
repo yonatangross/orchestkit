@@ -5,6 +5,8 @@ import { AUDIENCE_ATTR, AUDIENCE_PICK_ATTR, AUDIENCE_STORAGE_KEY } from "@/lib/a
 
 const nav = vi.hoisted(() => ({ pathname: "/", query: "" }));
 const track = vi.hoisted(() => vi.fn());
+const dissolve = vi.hoisted(() => vi.fn((swap: () => void) => swap()));
+vi.mock("@/lib/audience-dissolve", () => ({ dissolve }));
 
 vi.mock("next/navigation", () => ({
 	usePathname: () => nav.pathname,
@@ -29,6 +31,7 @@ afterEach(() => {
 	html().removeAttribute(AUDIENCE_ATTR);
 	html().removeAttribute(AUDIENCE_PICK_ATTR);
 	track.mockClear();
+	dissolve.mockClear();
 });
 
 describe("AudienceToggle", () => {
@@ -44,6 +47,27 @@ describe("AudienceToggle", () => {
 		expect(html().getAttribute(AUDIENCE_ATTR)).toBe("humans");
 	});
 
+	it("passes its reading direction to the curtain, left to right by default", async () => {
+		render(<AudienceToggle />);
+		await flush();
+		expect(screen.getByRole("radiogroup").getAttribute("dir")).toBe("ltr");
+		fireEvent.click(radio(/Agents/));
+		expect(dissolve).toHaveBeenLastCalledWith(expect.any(Function), { dir: "ltr", to: "agents" });
+	});
+
+	it("mirrors and sends the curtain the other way for a right-to-left site", async () => {
+		render(<AudienceToggle dir="rtl" />);
+		await flush();
+		expect(screen.getByRole("radiogroup").getAttribute("dir")).toBe("rtl");
+		fireEvent.click(radio(/Agents/));
+		await flush();
+		fireEvent.click(radio(/Humans/));
+		expect(dissolve.mock.calls.map((call) => (call as unknown[])[1])).toEqual([
+			{ dir: "rtl", to: "agents" },
+			{ dir: "rtl", to: "humans" },
+		]);
+	});
+
 	it("renders nothing away from the home page", () => {
 		nav.pathname = "/about";
 		const { container } = render(<AudienceToggle />);
@@ -57,7 +81,7 @@ describe("AudienceToggle", () => {
 		await flush();
 		expect(radio(/Agents/).checked).toBe(true);
 		expect(html().getAttribute(AUDIENCE_PICK_ATTR)).toBe("agents");
-		// happy-dom has no 2d canvas, so the dissolve swaps at once.
+		// The curtain is stubbed to swap at once; its own test covers it.
 		expect(html().getAttribute(AUDIENCE_ATTR)).toBe("agents");
 		expect(localStorage.getItem(AUDIENCE_STORAGE_KEY)).toBe("agents");
 		expect(window.location.search).toBe("?view=agents");

@@ -16,7 +16,7 @@ import {
 	storeAudience,
 	subscribeAudience,
 } from "@/lib/audience";
-import { dissolve } from "@/lib/audience-dissolve";
+import { type ReadingDirection, dissolve } from "@/lib/audience-dissolve";
 import { track } from "@/lib/search-beacon";
 import "./audience.css";
 
@@ -30,7 +30,7 @@ function apply(view: Audience) {
 	showAudience(view);
 }
 
-function Control() {
+function Control({ dir }: { dir: ReadingDirection }) {
 	const picked = useSyncExternalStore(subscribeAudience, pickedAudience, (): Audience => "humans");
 
 	// A full load already ran audienceScript() in the root layout; this covers a
@@ -53,14 +53,17 @@ function Control() {
 		storeAudience(view);
 		window.history.replaceState(null, "", audienceUrl(window.location.href, view));
 		track("agent_view_toggled", { site: "orchestkit", view, source: "toggle" });
-		dissolve(() => {
-			showAudience(pickedAudience());
-			if (window.scrollY > 0) window.scrollTo({ top: 0, behavior: "instant" });
-		});
+		dissolve(
+			() => {
+				showAudience(pickedAudience());
+				if (window.scrollY > 0) window.scrollTo({ top: 0, behavior: "instant" });
+			},
+			{ dir, to: view },
+		);
 	};
 
 	return (
-		<div className="ork-aud" role="radiogroup" aria-label="Who is reading this page">
+		<div className="ork-aud" role="radiogroup" aria-label="Who is reading this page" dir={dir}>
 			<SearchParamsSync onChange={syncFromUrl} />
 			<span className="ork-aud-thumb" aria-hidden="true" />
 			{OPTIONS.map(({ value, label, Icon }) => (
@@ -83,7 +86,11 @@ function Control() {
 	);
 }
 
-/** Humans | Agents, in the header of the home page only. */
-export function AudienceToggle() {
-	return usePathname() === "/" ? <Control /> : null;
+/**
+ * Humans | Agents, in the header of the home page only. `dir` is the page's
+ * reading direction: it mirrors the control and sets which way the curtain
+ * travels. A right-to-left site passes "rtl".
+ */
+export function AudienceToggle({ dir = "ltr" }: { dir?: ReadingDirection }) {
+	return usePathname() === "/" ? <Control dir={dir} /> : null;
 }

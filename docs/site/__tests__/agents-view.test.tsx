@@ -5,13 +5,15 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { HARNESS_MARKS } from "@/components/audience/agent-mark-data";
 import { AgentsView } from "@/components/audience/agents-view";
 import { POST } from "@/app/api/mcp/route";
 import { TAKE_SKILLS } from "@/lib/agent-take";
 import { AGENTS_VIEW_MAX_BYTES, DOCS_MCP, buildAgentsViewMarkdown } from "@/lib/agents-view";
 import { COUNTS, SITE } from "@/lib/constants";
+import { resetHarness } from "@/lib/harness";
 import { HOME_RECIPES } from "@/lib/home-recipes";
-import { HOST_INSTALLS } from "@/lib/host-installs";
+import { HOST_INSTALLS, HOST_INSTALL_BY_ID } from "@/lib/host-installs";
 
 const track = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/search-beacon", () => ({ track }));
@@ -27,6 +29,9 @@ beforeEach(() => {
 
 afterEach(() => {
 	cleanup();
+	localStorage.clear();
+	resetHarness();
+	window.history.replaceState(null, "", "/");
 	track.mockClear();
 	writeText.mockClear();
 });
@@ -46,6 +51,17 @@ describe("agents view document", () => {
 		for (const host of HOST_INSTALLS.slice(1)) expect(markdown).toContain(`- ${host.name}: `);
 		for (const skill of TAKE_SKILLS) expect(markdown).toContain(`- ${skill.id}: ${skill.what}`);
 		for (const recipe of HOME_RECIPES) expect(markdown).toContain(`${SITE.domain}${recipe.href}`);
+	});
+
+	it("gives each harness its own install, within the same size", () => {
+		for (const host of HOST_INSTALLS) {
+			const own = buildAgentsViewMarkdown(host.id);
+			expect(own).toContain(`## Install (${host.name})`);
+			expect(own).toContain(host.copy ?? host.commands.join("\n"));
+			expect(own).not.toContain(`- ${host.name}: `);
+			expect(new TextEncoder().encode(own).length).toBeLessThanOrEqual(AGENTS_VIEW_MAX_BYTES);
+		}
+		expect(buildAgentsViewMarkdown("claude")).toBe(markdown);
 	});
 
 	it("is Markdown with frontmatter, closed fences and no relative links", () => {
@@ -70,7 +86,8 @@ describe("agents view document", () => {
 
 describe("AgentsView", () => {
 	const view = () =>
-		render(<AgentsView markdown={markdown} mcpCommand={DOCS_MCP.command} mcpToolCount={DOCS_MCP.toolCount} />);
+		render(<AgentsView mcpCommand={DOCS_MCP.command} mcpToolCount={DOCS_MCP.toolCount} />);
+	const markOf = (name: string) => screen.getByRole("button", { name }).querySelector("svg")?.getAttribute("data-mark");
 
 	it("renders every line of the document and no card widget", () => {
 		const { container } = view();
@@ -91,15 +108,31 @@ describe("AgentsView", () => {
 
 	it("copies the page and the MCP command, and tracks each copy", async () => {
 		view();
-		fireEvent.click(screen.getByRole("button", { name: "Copy page" }));
+		fireEvent.click(screen.getByRole("button", { name: "Copy page · Claude Code" }));
 		await act(async () => {});
 		fireEvent.click(screen.getByRole("button", { name: "Copy the MCP command" }));
 		await act(async () => {});
 		expect(writeText.mock.calls).toEqual([[markdown], [DOCS_MCP.command]]);
 		expect(track.mock.calls).toEqual([
-			["agent_view_copied", { site: "orchestkit", item: "page" }],
+			["agent_view_copied", { site: "orchestkit", item: "page", agent: "claude" }],
 			["agent_view_copied", { site: "orchestkit", item: "mcp" }],
 		]);
+	});
+
+	it("copies the picked harness's page under its logo; the MCP command keeps Claude's", async () => {
+		const { container } = view();
+		fireEvent.click(screen.getByRole("radio", { name: "Cursor" }));
+		expect(markOf("Copy page · Cursor")).toBe(HARNESS_MARKS.cursor);
+		expect(markOf("Copy the MCP command")).toBe(HARNESS_MARKS.claude);
+		expect(container.querySelector("#agents-view-markdown")?.textContent).toContain(
+			`## Install (${HOST_INSTALL_BY_ID.cursor.name})`,
+		);
+		fireEvent.click(screen.getByRole("button", { name: "Copy page · Cursor" }));
+		await act(async () => {});
+		expect(writeText).toHaveBeenCalledWith(buildAgentsViewMarkdown("cursor"));
+		// Another harness has not been copied yet.
+		fireEvent.click(screen.getByRole("radio", { name: "Pi" }));
+		expect(screen.getByRole("button", { name: "Copy page · Pi" })).toBeTruthy();
 	});
 });
 

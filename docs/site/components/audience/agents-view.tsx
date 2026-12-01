@@ -1,10 +1,12 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Check, Copy } from "lucide-react";
+import { TAKE_AGENTS } from "@/lib/agent-take";
+import { buildAgentsViewMarkdown } from "@/lib/agents-view";
 import { copyText } from "@/lib/copy-text";
 import { track } from "@/lib/search-beacon";
-import { Mark } from "./agent-icon";
+import { HarnessMark, Mark } from "./agent-icon";
+import { HarnessPicker, useSyncedHarness } from "./harness-picker";
 import "./audience.css";
 
 type LineKind = "heading" | "code" | "url" | "text";
@@ -21,8 +23,11 @@ function markdownLines(markdown: string): { text: string; kind: LineKind }[] {
 	});
 }
 
-function useCopyState(text: string, item: "page" | "mcp") {
-	const [state, setState] = useState<"idle" | "copied" | "blocked">("idle");
+type CopyState = "idle" | "copied" | "blocked";
+
+function useCopyState(text: string, event: Record<string, string>) {
+	// The result belongs to the text it copied: another harness starts idle.
+	const [result, setResult] = useState<{ text: string; state: CopyState } | null>(null);
 	const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 	useEffect(
 		() => () => {
@@ -31,43 +36,37 @@ function useCopyState(text: string, item: "page" | "mcp") {
 		[],
 	);
 	const copy = () => {
-		track("agent_view_copied", { site: "orchestkit", item });
+		track("agent_view_copied", { site: "orchestkit", ...event });
 		void copyText(text).then((ok) => {
-			setState(ok ? "copied" : "blocked");
+			setResult({ text, state: ok ? "copied" : "blocked" });
 			if (timer.current) clearTimeout(timer.current);
-			timer.current = setTimeout(() => setState("idle"), 2000);
+			timer.current = setTimeout(() => setResult(null), 2000);
 		});
 	};
+	const state: CopyState = result?.text === text ? result.state : "idle";
 	return { state, copy };
 }
 
-function CopyLabel({ state, idle }: { state: "idle" | "copied" | "blocked"; idle: string }) {
+function CopyLabel({ state, idle }: { state: CopyState; idle: string }) {
 	return (
-		<>
-			{state === "copied" ? <Check size={16} aria-hidden="true" /> : <Copy size={16} aria-hidden="true" />}
-			<span aria-live="polite">
-				{state === "copied" ? "Copied" : state === "blocked" ? "Copy was blocked" : idle}
-			</span>
-		</>
+		<span aria-live="polite">
+			{state === "copied" ? "Copied" : state === "blocked" ? "Copy was blocked" : idle}
+		</span>
 	);
 }
 
 /**
- * The agents view: the page as a short Markdown document, and the docs MCP
- * command. No card widget here (approved design, round 2, 2026-12-01).
+ * The agents view: the harness picker, the page as a short Markdown document
+ * for that harness, and the docs MCP command. No card widget here (approved
+ * design, round 2, 2026-12-01; picker added by round 3, option B).
  */
-export function AgentsView({
-	markdown,
-	mcpCommand,
-	mcpToolCount,
-}: {
-	markdown: string;
-	mcpCommand: string;
-	mcpToolCount: number;
-}) {
+export function AgentsView({ mcpCommand, mcpToolCount }: { mcpCommand: string; mcpToolCount: number }) {
 	const [open, setOpen] = useState(false);
-	const page = useCopyState(markdown, "page");
-	const mcp = useCopyState(mcpCommand, "mcp");
+	const { id: picked } = useSyncedHarness();
+	const agent = TAKE_AGENTS.find((item) => item.id === picked) ?? TAKE_AGENTS[0];
+	const markdown = buildAgentsViewMarkdown(agent.id);
+	const page = useCopyState(markdown, { item: "page", agent: agent.id });
+	const mcp = useCopyState(mcpCommand, { item: "mcp" });
 	const size = (new TextEncoder().encode(markdown).length / 1024).toFixed(1);
 
 	return (
@@ -75,6 +74,7 @@ export function AgentsView({
 			<h2 id="agents-view-heading" className="sr-only">
 				This page for agents, in Markdown
 			</h2>
+			<HarnessPicker name="ork-harness-agents" />
 			<div className="ork-agents-grid">
 				<div className={`ork-doc${open ? " ork-doc-open" : ""}`}>
 					<div className="ork-doc-head">
@@ -82,7 +82,8 @@ export function AgentsView({
 						<span className="ork-doc-name">page.md</span>
 						<span className="ork-doc-size">· {size} KB</span>
 						<button type="button" className="ork-doc-copy" onClick={page.copy}>
-							<CopyLabel state={page.state} idle="Copy page" />
+							<HarnessMark host={agent.id} size={20} />
+							<CopyLabel state={page.state} idle={`Copy page · ${agent.name}`} />
 						</button>
 					</div>
 					<div id="agents-view-markdown" className="ork-doc-body" data-grid-quiet>
@@ -111,6 +112,8 @@ export function AgentsView({
 					</h3>
 					<code>{mcpCommand}</code>
 					<button type="button" className="ork-mcp-copy" onClick={mcp.copy} aria-label={mcp.state === "idle" ? "Copy the MCP command" : undefined}>
+						{/* A Claude Code command, so it carries that logo under every pick. */}
+						<HarnessMark host="claude" size={16} />
 						<CopyLabel state={mcp.state} idle="Copy" />
 					</button>
 				</aside>

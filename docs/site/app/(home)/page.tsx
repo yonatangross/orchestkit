@@ -20,7 +20,7 @@ import { HomeFaq } from "@/components/home-faq";
 import { HostAnswer } from "@/components/host-answer";
 import { AgentsView } from "@/components/audience/agents-view";
 import { TakeItWidget } from "@/components/audience/take-it-widget";
-import { DOCS_MCP, buildAgentsViewMarkdown } from "@/lib/agents-view";
+import { DOCS_MCP } from "@/lib/agents-view";
 import { HOME_RECIPES } from "@/lib/home-recipes";
 
 // Homepage-only social fields. Kept off the root layout so marketing pages that
@@ -296,11 +296,7 @@ export default async function HomePage() {
       </section>
 
       <div data-audience-panel="agents" data-nosnippet="">
-        <AgentsView
-          markdown={buildAgentsViewMarkdown()}
-          mcpCommand={DOCS_MCP.command}
-          mcpToolCount={DOCS_MCP.toolCount}
-        />
+        <AgentsView mcpCommand={DOCS_MCP.command} mcpToolCount={DOCS_MCP.toolCount} />
       </div>
     </main>
   );

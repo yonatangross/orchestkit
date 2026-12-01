@@ -11,7 +11,7 @@ export default function Layout({ children }: { children: ReactNode }) {
     <HomeLayout
       {...baseOptions}
       // Humans | Agents: the toggle renders on "/" only (approved round 2).
-      nav={{ ...baseOptions.nav, children: <AudienceToggle /> }}
+      nav={{ ...baseOptions.nav, children: <AudienceToggle dir="ltr" /> }}
       slots={{ container: HomeContainer }}
     >
       <HomeShell>

@@ -1,14 +1,17 @@
-// The home page's agents view: one short Markdown document, rendered into the
-// same HTML as the humans view and copied as is. Every fact comes from the data
+// The home page's agents view: one short Markdown document per harness (the
+// prerendered one is Claude Code's), rendered into the same HTML as the humans
+// view and copied as is. Every fact comes from the data
 // the humans view renders from (counts, host installs, recipes, skills), so the
 // two cannot drift. Kept under AGENTS_VIEW_MAX_BYTES by a unit test.
 //
 // This is not the User-Agent Markdown at "/" (middleware.ts, /index.md), which
 // is the long twin and is unchanged.
 
+import type { HostId } from "@/components/host-marks";
 import { TAKE_SKILLS, skillSourceUrl } from "@/lib/agent-take";
 import { COUNTS, SITE } from "@/lib/constants";
 import { HOME_RECIPES } from "@/lib/home-recipes";
+import { HOST_INSTALL_BY_ID } from "@/lib/host-installs";
 import { HOOKS_LIMIT, HOST_SUPPORT, hostSummary } from "@/lib/host-support";
 
 export const AGENTS_VIEW_MAX_BYTES = 8 * 1024;
@@ -19,7 +22,8 @@ export const DOCS_MCP = {
 	toolCount: 5,
 } as const;
 
-export function buildAgentsViewMarkdown(): string {
+export function buildAgentsViewMarkdown(host: HostId = "claude"): string {
+	const picked = HOST_INSTALL_BY_ID[host];
 	return [
 		"---",
 		`title: "${SITE.name}"`,
@@ -30,9 +34,11 @@ export function buildAgentsViewMarkdown(): string {
 		`# ${SITE.name}`,
 		`Free, open-source skill and agent library for ${hostSummary()}: ${COUNTS.skills} skills, ${COUNTS.agents} agents, ${COUNTS.hooks} hooks. MIT, no account.`,
 		"",
-		"## Install (Claude Code)",
+		`## Install (${picked.name})`,
+		// Claude Code's command speaks for itself; the others need the place.
+		...(host === "claude" ? [] : [picked.where]),
 		"```",
-		SITE.installCommand,
+		picked.copy ?? picked.commands.join("\n"),
 		"```",
 		"",
 		"## Connect the docs MCP (read only)",
@@ -41,8 +47,8 @@ export function buildAgentsViewMarkdown(): string {
 		"```",
 		"",
 		"## Other hosts",
-		...HOST_SUPPORT.filter((host) => host.id !== "claude").map(
-			(host) => `- ${host.name}: ${host.gets}. ${SITE.domain}/?host=${host.id}&view=humans`,
+		...HOST_SUPPORT.filter((other) => other.id !== host).map(
+			(other) => `- ${other.name}: ${other.gets}. ${SITE.domain}/?host=${other.id}&view=humans`,
 		),
 		"",
 		"## Skills to try",

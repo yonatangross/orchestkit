@@ -1,6 +1,6 @@
 /* The home page's Humans | Agents toggle, its two panels, the "take it to your
-   agent" widget and the agents view. Approved design: round 2 mockup (operator,
-   2026-12-01). Colours come from the design-token package, so both themes
+   agent" widget and the agents view. Approved design: round 2 mockup with the
+   round 3 option B picker (operator, 2026-12-01). Colours come from the design-token package, so both themes
    follow the theme switch. Class names start with ork-. */
 
 :root {
@@ -191,6 +191,8 @@ html[data-audience-pick="agents"] #ork-audience-agents + label {
   color: var(--foreground);
 }
 .ork-mark { flex: none; }
+/* The harness picker above the agents view. */
+.ork-agents .ork-take-pick { margin-bottom: 26px; }
 
 .ork-take-body {
   display: grid;
@@ -382,6 +384,7 @@ html[data-audience-pick="agents"] #ork-audience-agents + label {
 }
 .ork-doc-head {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 10px;
   padding: 12px 16px;
