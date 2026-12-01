@@ -135,7 +135,7 @@ export const RELATED_GRAPH: RelatedGraphData = {
     },
     "/docs/getting-started/agy": {
       "title": "Antigravity",
-      "inbound": 3
+      "inbound": 4
     },
     "/docs/getting-started/claude-code": {
       "title": "Claude Code",
@@ -143,7 +143,7 @@ export const RELATED_GRAPH: RelatedGraphData = {
     },
     "/docs/getting-started/codex": {
       "title": "Codex",
-      "inbound": 2
+      "inbound": 3
     },
     "/docs/getting-started/configuration": {
       "title": "Configuration",
@@ -151,11 +151,11 @@ export const RELATED_GRAPH: RelatedGraphData = {
     },
     "/docs/getting-started/cursor": {
       "title": "Cursor",
-      "inbound": 2
+      "inbound": 3
     },
     "/docs/getting-started/devin": {
       "title": "Devin",
-      "inbound": 1
+      "inbound": 2
     },
     "/docs/getting-started/first-10-minutes": {
       "title": "Your First 10 Minutes",
@@ -171,7 +171,7 @@ export const RELATED_GRAPH: RelatedGraphData = {
     },
     "/docs/getting-started/muse": {
       "title": "Muse Code",
-      "inbound": 2
+      "inbound": 3
     },
     "/docs/getting-started/navigating": {
       "title": "Find What You Need",
@@ -187,7 +187,7 @@ export const RELATED_GRAPH: RelatedGraphData = {
     },
     "/docs/getting-started/skills-sh": {
       "title": "OpenCode and other skills.sh clients, plus Pi",
-      "inbound": 6
+      "inbound": 7
     },
     "/docs/getting-started/superpowers": {
       "title": "OrchestKit vs Superpowers",
@@ -223,7 +223,7 @@ export const RELATED_GRAPH: RelatedGraphData = {
     },
     "/docs/guides/output-modes": {
       "title": "Output modes: try them",
-      "inbound": 3
+      "inbound": 4
     },
     "/docs/hooks": {
       "title": "Hooks",
@@ -947,7 +947,7 @@ export const RELATED_GRAPH: RelatedGraphData = {
     },
     "/docs/reference/skills/glyph": {
       "title": "Glyph",
-      "inbound": 3
+      "inbound": 4
     },
     "/docs/reference/skills/golden-dataset": {
       "title": "Golden Dataset",
@@ -1301,9 +1301,13 @@ export const RELATED_GRAPH: RelatedGraphData = {
       "title": "/ork:commit",
       "inbound": 4
     },
+    "/docs/skills/spotlights/glyph": {
+      "title": "Glyph by OrchestKit",
+      "inbound": 1
+    },
     "/docs/skills/spotlights/implement": {
       "title": "/ork:implement",
-      "inbound": 3
+      "inbound": 4
     },
     "/docs/skills/spotlights/memory": {
       "title": "/ork:memory",
@@ -1315,7 +1319,7 @@ export const RELATED_GRAPH: RelatedGraphData = {
     },
     "/docs/skills/spotlights/verify": {
       "title": "/ork:verify",
-      "inbound": 4
+      "inbound": 5
     },
     "/docs/skills/writing-skills": {
       "title": "Create Your Own SKILL.md",
@@ -2301,7 +2305,8 @@ export const RELATED_GRAPH: RelatedGraphData = {
     "/docs/reference/skills/freeze": [],
     "/docs/reference/skills/github-operations": [],
     "/docs/reference/skills/glyph": [
-      "/docs/guides/output-modes"
+      "/docs/guides/output-modes",
+      "/docs/skills/spotlights/glyph"
     ],
     "/docs/reference/skills/golden-dataset": [],
     "/docs/reference/skills/help": [],
@@ -2696,6 +2701,18 @@ export const RELATED_GRAPH: RelatedGraphData = {
     "/docs/skills/spotlights/commit": [
       "/docs/skills/command-skills",
       "/docs/skills/spotlights/review-pr",
+      "/docs/skills/spotlights/verify"
+    ],
+    "/docs/skills/spotlights/glyph": [
+      "/docs/getting-started/agy",
+      "/docs/getting-started/codex",
+      "/docs/getting-started/cursor",
+      "/docs/getting-started/devin",
+      "/docs/getting-started/muse",
+      "/docs/getting-started/skills-sh",
+      "/docs/guides/output-modes",
+      "/docs/reference/skills/glyph",
+      "/docs/skills/spotlights/implement",
       "/docs/skills/spotlights/verify"
     ],
     "/docs/skills/spotlights/implement": [
