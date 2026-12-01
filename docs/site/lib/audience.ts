@@ -28,18 +28,14 @@ export function resolveAudience(search: string, stored: string | null): Audience
 /**
  * Inline script for the root layout: sets the attributes before the home page
  * paints, so a returning agent-view reader sees no flash of the humans view.
- * It repeats resolveAudience() in plain JavaScript; __tests__/audience.test.ts
- * runs both on the same inputs.
+ *
+ * A plain literal on purpose: no script text is built from values (CodeQL
+ * js/bad-code-sanitization). It repeats the constants above and the rule in
+ * resolveAudience(); __tests__/audience.test.ts runs both on the same inputs
+ * and reads the names back.
  */
-export function audienceScript(): string {
-	const [key, param, attr, pick] = [
-		AUDIENCE_STORAGE_KEY,
-		AUDIENCE_PARAM,
-		AUDIENCE_ATTR,
-		AUDIENCE_PICK_ATTR,
-	].map((value) => JSON.stringify(value));
-	return `(function(){if(location.pathname!=="/")return;function ok(v){return v==="humans"||v==="agents"?v:null}var s=null;try{s=localStorage.getItem(${key})}catch(e){}var v=ok(new URLSearchParams(location.search).get(${param}))||ok(s)||"humans";var d=document.documentElement;d.setAttribute(${attr},v);d.setAttribute(${pick},v)})()`;
-}
+export const AUDIENCE_SCRIPT =
+	'(function(){if(location.pathname!=="/")return;function ok(v){return v==="humans"||v==="agents"?v:null}var s=null;try{s=localStorage.getItem("ork:audience")}catch(e){}var v=ok(new URLSearchParams(location.search).get("view"))||ok(s)||"humans";var d=document.documentElement;d.setAttribute("data-audience",v);d.setAttribute("data-audience-pick",v)})()';
 
 export function readStoredAudience(): string | null {
 	try {

@@ -5,9 +5,10 @@
 import { afterEach, describe, expect, it } from "vitest";
 import {
 	AUDIENCE_ATTR,
+	AUDIENCE_PARAM,
 	AUDIENCE_PICK_ATTR,
+	AUDIENCE_SCRIPT,
 	AUDIENCE_STORAGE_KEY,
-	audienceScript,
 	audienceUrl,
 	resolveAudience,
 } from "@/lib/audience";
@@ -26,7 +27,7 @@ const CASES: [search: string, stored: string | null, view: string][] = [
 
 function runScript(path: string) {
 	window.history.replaceState(null, "", path);
-	new Function(audienceScript())();
+	new Function(AUDIENCE_SCRIPT)();
 }
 
 afterEach(() => {
@@ -42,7 +43,13 @@ describe("resolveAudience", () => {
 	});
 });
 
-describe("audienceScript (the pre-paint copy of the rule)", () => {
+describe("AUDIENCE_SCRIPT (the pre-paint copy of the rule)", () => {
+	it("names the same storage key, parameter and attributes as the module", () => {
+		for (const name of [AUDIENCE_STORAGE_KEY, AUDIENCE_PARAM, AUDIENCE_ATTR, AUDIENCE_PICK_ATTR]) {
+			expect(AUDIENCE_SCRIPT).toContain(`"${name}"`);
+		}
+	});
+
 	it.each(CASES)("search %j, stored %j sets %s on <html>", (search, stored, view) => {
 		if (stored) localStorage.setItem(AUDIENCE_STORAGE_KEY, stored);
 		runScript(`/${search}`);
@@ -62,7 +69,7 @@ describe("audienceScript (the pre-paint copy of the rule)", () => {
 	});
 
 	it("is safe to inline in a script tag", () => {
-		expect(audienceScript()).not.toContain("</");
+		expect(AUDIENCE_SCRIPT).not.toContain("</");
 	});
 });
 

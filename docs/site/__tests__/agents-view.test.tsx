@@ -153,6 +153,6 @@ describe("home page wiring", () => {
 	});
 
 	it("sets the view before paint from the root layout", () => {
-		expect(read("app/layout.tsx")).toContain("audienceScript()");
+		expect(read("app/layout.tsx")).toContain("__html: AUDIENCE_SCRIPT");
 	});
 });

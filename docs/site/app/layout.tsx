@@ -14,7 +14,7 @@ import { ThemeRevealOrigin } from "@/components/theme-reveal-origin";
 import { WebMcpInlineScript } from "@/components/webmcp-inline-script";
 import { WebMcpProvider } from "@/components/webmcp-provider";
 import { WebVitalsReporter } from "@/components/web-vitals-reporter";
-import { audienceScript } from "@/lib/audience";
+import { AUDIENCE_SCRIPT } from "@/lib/audience";
 import { BANNER_TEXT, HOME_TITLE, PAGE_SUMMARY, SITE } from "@/lib/constants";
 
 const geist = Geist({ subsets: ["latin"], variable: "--font-geist" });
@@ -107,7 +107,7 @@ export default function Layout({ children }: { children: ReactNode }) {
 				    navigation never renders a script tag. Build-time constant. */}
 				<script
 					id="ork-audience"
-					dangerouslySetInnerHTML={{ __html: audienceScript() }}
+					dangerouslySetInnerHTML={{ __html: AUDIENCE_SCRIPT }}
 				/>
 				{/* Own row, not sticky (operator, 2026-09-25). Fumadocs pins the banner
 				    sticky top-0 while the nav also sticks at top 0, so after any scroll

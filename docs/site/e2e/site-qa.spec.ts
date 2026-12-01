@@ -167,13 +167,21 @@ test.describe("Site QA", () => {
 
 	// The Humans | Agents toggle (approved round 2, 2026-12-01).
 	test.describe("audience toggle", () => {
-		/** Script errors and console errors; a blocked network request is not one. */
+		/**
+		 * Console lines that are not this page's errors: a blocked network
+		 * request, and instrumentation-client.ts's dev-only notice that CI runs
+		 * `next dev` with no PostHog key.
+		 */
+		const EXPECTED_CONSOLE = ["Failed to load resource", "NEXT_PUBLIC_POSTHOG_KEY variable required by PostHog"];
+
+		/** Script errors and console errors. */
 		function watchErrors(page: import("@playwright/test").Page): string[] {
 			const errors: string[] = [];
 			page.on("pageerror", (error) => errors.push(String(error)));
 			page.on("console", (message) => {
-				if (message.type() === "error" && !message.text().startsWith("Failed to load resource")) {
-					errors.push(message.text());
+				const text = message.text();
+				if (message.type() === "error" && !EXPECTED_CONSOLE.some((start) => text.startsWith(start))) {
+					errors.push(text);
 				}
 			});
 			return errors;
