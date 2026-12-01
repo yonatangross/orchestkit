@@ -124,6 +124,10 @@ export function LibraryCatalog({
           Watch which skills load, which agents start and which hooks fire. Click
           a line to open that item, or a station to list it.
         </p>
+        <p className="lib-spot">
+          <a href="/docs/skills/spotlights/glyph">Glyph by OrchestKit</a>
+          <span>the skill that draws an answer instead of describing it.</span>
+        </p>
         <p className="lib-skips">
           <a href="#library-list">Skip to all {LIBRARY_COUNTS.items} &rarr;</a>
           <a href="#after-library">Skip past the library &rarr;</a>
