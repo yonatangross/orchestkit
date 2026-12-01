@@ -26,11 +26,11 @@ const flush = () => act(async () => {});
 const links = (container: HTMLElement) => [...container.querySelectorAll<HTMLAnchorElement>("a")];
 
 describe("take it to your agent: data", () => {
-	it("links only the three agents whose vendor documents the format", () => {
-		expect(TAKE_AGENTS.filter((a) => a.link).map((a) => [a.id, a.link])).toEqual([
-			["claude", "claude-cli://open?q="],
-			["chatgpt", "codex://new?prompt="],
-			["cursor", "cursor://anysphere.cursor-deeplink/prompt?text="],
+	it("links only the three agents whose vendor documents the format, under the app that opens", () => {
+		expect(TAKE_AGENTS.filter((a) => a.link).map((a) => [a.id, a.name, a.link])).toEqual([
+			["claude", "Claude Code", "claude-cli://open?q="],
+			["chatgpt", "Codex", "codex://new?prompt="],
+			["cursor", "Cursor", "cursor://anysphere.cursor-deeplink/prompt?text="],
 		]);
 	});
 
@@ -79,13 +79,13 @@ describe("TakeItWidget", () => {
 		expect(links(container)).toHaveLength(TAKE_SKILLS.length);
 		expect(links(container).every((a) => a.href.startsWith("claude-cli://open?q="))).toBe(true);
 		expect(container.querySelectorAll("button.ork-take-has-link")).toHaveLength(TAKE_SKILLS.length);
-		expect(screen.getByRole("link", { name: "Open in Claude: verify" })).toBeTruthy();
-		expect(screen.getByRole("button", { name: "Copy for Claude: verify" })).toBeTruthy();
+		expect(screen.getByRole("link", { name: "Open in Claude Code: verify" })).toBeTruthy();
+		expect(screen.getByRole("button", { name: "Copy for Claude Code: verify" })).toBeTruthy();
 	});
 
 	it("copies the card's prompt and tracks a copy", async () => {
 		render(<TakeItWidget />);
-		fireEvent.click(screen.getByRole("button", { name: "Copy for Claude: verify" }));
+		fireEvent.click(screen.getByRole("button", { name: "Copy for Claude Code: verify" }));
 		await flush();
 		expect(writeText).toHaveBeenCalledWith(takePrompt("verify"));
 		expect(track).toHaveBeenCalledWith("agent_card_copied", {
@@ -94,13 +94,13 @@ describe("TakeItWidget", () => {
 			agent: "claude",
 			action: "copy",
 		});
-		expect(screen.getByRole("status").textContent).toBe("Copied. Paste it into Claude");
+		expect(screen.getByRole("status").textContent).toBe("Copied. Paste it into Claude Code");
 		expect(screen.getByRole("button", { name: "Copied: verify" })).toBeTruthy();
 	});
 
 	it("copies on a deep link click too, and tracks it as a deeplink", async () => {
 		render(<TakeItWidget />);
-		const link = screen.getByRole("link", { name: "Open in Claude: cover" });
+		const link = screen.getByRole("link", { name: "Open in Claude Code: cover" });
 		link.addEventListener("click", (event) => event.preventDefault());
 		fireEvent.click(link);
 		await flush();
@@ -116,7 +116,7 @@ describe("TakeItWidget", () => {
 	it("says so when the clipboard refuses", async () => {
 		writeText.mockImplementationOnce(() => Promise.reject(new Error("denied")));
 		render(<TakeItWidget />);
-		fireEvent.click(screen.getByRole("button", { name: "Copy for Claude: commit" }));
+		fireEvent.click(screen.getByRole("button", { name: "Copy for Claude Code: commit" }));
 		await flush();
 		expect(screen.getByRole("status").textContent).toBe("Copy was blocked");
 		expect(screen.queryByRole("button", { name: "Copied: commit" })).toBeNull();

@@ -26,15 +26,15 @@ export type TakeAgent = {
 	 * link was clicked on a device):
 	 *   claude   Claude Code, https://code.claude.com/docs/en/deep-links
 	 *   chatgpt  Codex app, https://learn.chatgpt.com/docs/reference/commands
-	 *   cursor   https://cursor.com/docs/reference/deeplinks.md
+	 *   cursor   https://docs.grok.com/build/agents-window/reference/deeplinks.md
 	 * null means copy only.
 	 */
 	link: string | null;
 };
 
 export const TAKE_AGENTS: readonly TakeAgent[] = [
-	{ id: "claude", name: "Claude", mark: "claude", link: "claude-cli://open?q=" },
-	{ id: "chatgpt", name: "ChatGPT", mark: "openai", link: "codex://new?prompt=" },
+	{ id: "claude", name: "Claude Code", mark: "claude", link: "claude-cli://open?q=" },
+	{ id: "chatgpt", name: "Codex", mark: "openai", link: "codex://new?prompt=" },
 	{ id: "cursor", name: "Cursor", mark: "cursor", link: "cursor://anysphere.cursor-deeplink/prompt?text=" },
 	{ id: "gemini", name: "Gemini", mark: "googlegemini", link: null },
 	{ id: "copilot", name: "Copilot", mark: "githubcopilot", link: null },

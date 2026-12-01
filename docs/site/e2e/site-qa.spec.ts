@@ -244,11 +244,11 @@ test.describe("Site QA", () => {
 		test("a desktop gets the deep link and the page ground runs through", async ({ page }) => {
 			await page.goto("/");
 			const lead = page.getByRole("article").filter({ hasText: "review-pr" });
-			await expect(lead.getByRole("link", { name: "Open in Claude" })).toHaveAttribute(
+			await expect(lead.getByRole("link", { name: "Open in Claude Code" })).toHaveAttribute(
 				"href",
 				/^claude-cli:\/\/open\?q=/,
 			);
-			await expect(lead.getByRole("button", { name: "Copy for Claude" })).toBeHidden();
+			await expect(lead.getByRole("button", { name: "Copy for Claude Code" })).toBeHidden();
 			for (const id of ["#library", "#take"]) {
 				await expect(page.locator(id)).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
 			}
@@ -279,8 +279,8 @@ test.describe("Site QA", () => {
 		test("a phone gets copy buttons only", async ({ page }) => {
 			await page.setViewportSize({ width: 390, height: 844 });
 			await page.goto("/");
-			await expect(page.getByRole("button", { name: "Copy for Claude: verify" })).toBeVisible();
-			await expect(page.getByRole("link", { name: "Open in Claude: verify" })).toBeHidden();
+			await expect(page.getByRole("button", { name: "Copy for Claude Code: verify" })).toBeVisible();
+			await expect(page.getByRole("link", { name: "Open in Claude Code: verify" })).toBeHidden();
 		});
 	});
 
