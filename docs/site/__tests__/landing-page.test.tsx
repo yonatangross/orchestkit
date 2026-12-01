@@ -389,10 +389,10 @@ describe("landing page content", () => {
     // One art per theme, redrawn in plum and gold (operator pick 2026-11-29).
     // The dark layer is the no-JS default's LCP image, so it carries priority.
     const dark = container.querySelector(".home-hero-art img.home-hero-art-dark");
-    expect(dark?.getAttribute("src")).toBe("/brand/hero-conductor-plum-dark.png");
+    expect(dark?.getAttribute("src")).toBe("/brand/hero-conductor-plum-dark.webp");
     expect(dark?.getAttribute("data-priority")).toBe("true");
     const light = container.querySelector(".home-hero-art img.home-hero-art-light");
-    expect(light?.getAttribute("src")).toBe("/brand/hero-conductor-plum-light.jpg");
+    expect(light?.getAttribute("src")).toBe("/brand/hero-conductor-plum-light.webp");
     expect(container.querySelectorAll(".home-hero-art img")).toHaveLength(2);
 
     // Get started and Search the library are the copy column's two actions.
