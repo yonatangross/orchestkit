@@ -53,6 +53,12 @@ describe('shipped plugins/ork/hooks/hooks.json', () => {
     expect(shipped.hooks.PostToolUse).toHaveLength(1);
   });
 
+  it('sets onFailure: "block" on the deny-carrying PreToolUse dispatcher only', () => {
+    expect(shipped.hooks.PreToolUse[0].hooks[0].onFailure).toBe('block');
+    expect(shipped.hooks.PostToolUse[0].hooks[0].onFailure).toBeUndefined();
+    expect(JSON.stringify(src.hooks.PreToolUse)).not.toContain('onFailure');
+  });
+
   it('does not ship PostToolBatch, while the registry keeps the observer', () => {
     expect(shipped.hooks.PostToolBatch).toBeUndefined();
     expect(JSON.stringify(src.hooks.PostToolBatch)).toContain('posttool/tool-batch-observer');
