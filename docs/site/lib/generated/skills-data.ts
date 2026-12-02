@@ -897,7 +897,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "chain-patterns",
     "description": "Multi-phase pipeline patterns: MCP detection, handoff files, checkpoint-resume, worktree agents, cron monitoring. Use when building or debugging a pipeline skill.",
     "version": "1.0.0",
-    "sha256": "4d56a0231f6896683ee03b0e00fbb61b6f39f9d718f32bf2d9c3949bf4ab2ffb",
+    "sha256": "bd7b21cdb50e4751dadc134aae1e14fa894a91d571648d756fe9b783286ee24d",
     "author": "OrchestKit",
     "tags": [
       "pipeline",

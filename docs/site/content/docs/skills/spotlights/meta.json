@@ -1,6 +1,7 @@
 {
   "title": "Spotlights",
   "pages": [
+    "glyph",
     "commit",
     "implement",
     "verify",

@@ -6,6 +6,7 @@ import {
 	softwareApplicationNode,
 } from "@/components/structured-data";
 import { COUNTS, PAGE_SUMMARY, SITE } from "@/lib/constants";
+import { siteOpenGraph } from "@/lib/site-open-graph";
 
 export const metadata: Metadata = {
 	title: "Pricing",
@@ -16,6 +17,7 @@ export const metadata: Metadata = {
 		canonical: `${SITE.domain}/pricing`,
 		types: { "text/markdown": `${SITE.domain}/pricing.md` },
 	},
+	openGraph: siteOpenGraph(`${SITE.domain}/pricing`),
 };
 
 export default function PricingPage() {

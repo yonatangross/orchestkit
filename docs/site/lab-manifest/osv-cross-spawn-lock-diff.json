@@ -1,0 +1,11 @@
+{
+  "slug": "osv-cross-spawn-lock-diff",
+  "source": "docs/fix--osv-cross-spawn-1201/lock-diff.html",
+  "title": "cross-spawn 7.0.6 to 7.1.2: does each consumer accept the fix?",
+  "description": "Type a cross-spawn version and see whether it falls in the GHSA-ghv9-86vm-4v8m range and whether each consumer in the three OrchestKit lockfiles accepts it.",
+  "tags": [
+    "dependencies",
+    "security"
+  ],
+  "date": "2026-12-01"
+}

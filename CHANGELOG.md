@@ -5,6 +5,26 @@ All notable changes to the OrchestKit Claude Code Plugin will be documented in t
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [10.20.6](https://github.com/yonatangross/orchestkit/compare/v10.20.5...v10.20.6) (2026-11-30)
+
+
+### Bug Fixes
+
+* **site:** plum and gold home, ship prep ([#5499](https://github.com/yonatangross/orchestkit/issues/5499)) [deploy] ([80caf4b](https://github.com/yonatangross/orchestkit/commit/80caf4b69859f4abefaca2b7e099b6e2a6674672))
+
+## [10.20.5](https://github.com/yonatangross/orchestkit/compare/v10.20.4...v10.20.5) (2026-11-30)
+
+
+### Bug Fixes
+
+* **hooks:** record subagent lineage at SubagentStop ([#5466](https://github.com/yonatangross/orchestkit/issues/5466), [#5171](https://github.com/yonatangross/orchestkit/issues/5171)) ([#5495](https://github.com/yonatangross/orchestkit/issues/5495)) ([55e34b7](https://github.com/yonatangross/orchestkit/commit/55e34b75379c249203576e70d334290c28550048))
+* **memory:** match Python date handling in the staleness playground ([#5498](https://github.com/yonatangross/orchestkit/issues/5498)) ([1a688a5](https://github.com/yonatangross/orchestkit/commit/1a688a5782c9071f8b91a6abf93456dc28fa34e7))
+
+
+### Documentation
+
+* stabilize scanning gate references ([#5493](https://github.com/yonatangross/orchestkit/issues/5493)) ([0f63499](https://github.com/yonatangross/orchestkit/commit/0f63499c6684f089d6917b63b536cb0e32aa0a10))
+
 ## [10.20.4](https://github.com/yonatangross/orchestkit/compare/v10.20.3...v10.20.4) (2026-11-29)
 
 

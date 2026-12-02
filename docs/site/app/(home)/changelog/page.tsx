@@ -8,6 +8,7 @@ import { ChronoBoard } from "@/components/ui/chrono-board";
 import { CHANGELOG_ENTRIES } from "@/lib/generated/changelog-data";
 import { buildVersionChronoCards } from "@/lib/chrono-board-release";
 import { SITE } from "@/lib/constants";
+import { siteOpenGraph } from "@/lib/site-open-graph";
 
 export const metadata: Metadata = {
   // Same copy as the seoTitle and description of the docs twin
@@ -18,6 +19,7 @@ export const metadata: Metadata = {
     canonical: `${SITE.domain}/changelog`,
     types: { "application/rss+xml": `${SITE.domain}/rss.xml` },
   },
+  openGraph: siteOpenGraph(`${SITE.domain}/changelog`),
 };
 
 export default function ChangelogPage() {

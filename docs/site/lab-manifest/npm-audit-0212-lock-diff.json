@@ -1,0 +1,11 @@
+{
+  "slug": "npm-audit-0212-lock-diff",
+  "source": "docs/fix--npm-audit-0212/lock-diff.html",
+  "title": "npm audit gate: ws, minimatch and terser across 11 lockfiles",
+  "description": "Inspect each npm audit advisory across the 11 OrchestKit lockfiles, compare before and after resolutions, and see which updates are direct lockfile bumps versus transitive overrides.",
+  "tags": [
+    "dependencies",
+    "security"
+  ],
+  "date": "2026-12-02"
+}

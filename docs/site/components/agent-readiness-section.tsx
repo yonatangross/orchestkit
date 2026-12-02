@@ -179,9 +179,12 @@ export function AgentReadinessSection() {
 				<p className="mt-3 text-[13px] leading-6 text-fd-muted-foreground">
 					Also for agents:{" "}
 					<a href="/docs/sdk" className="text-fd-primary underline underline-offset-2">SDK packages</a>
-					{" · listed on "}
-					<a href="https://smithery.ai/servers/yonaigross/orchestkit" className="text-fd-primary underline underline-offset-2">
-						Smithery
+					{" · listed on the "}
+					<a
+						href="https://registry.modelcontextprotocol.io/v0/servers?search=io.github.yonatangross/orchestkit"
+						className="text-fd-primary underline underline-offset-2"
+					>
+						MCP registry
 					</a>
 					{" and "}
 					<a href="https://mcp.so/server/orchestkit/yonaigross" className="text-fd-primary underline underline-offset-2">

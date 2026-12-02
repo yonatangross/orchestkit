@@ -1,6 +1,6 @@
 {
   "name": "orchestkit",
-  "version": "10.20.4",
+  "version": "10.20.6",
   "private": true,
   "description": "OrchestKit Claude Plugin - AI-assisted development toolkit",
   "workspaces": [
@@ -75,6 +75,6 @@
     "typescript": "^7.0.2"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "1.6.0"
+    "@anthropic-ai/sdk": "1.8.0"
   }
 }

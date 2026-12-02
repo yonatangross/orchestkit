@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Subagent lineage, recorded at stop (orchestkit#5466)</title>
+<meta name="description" content="Pick what Claude Code's subagent meta file holds and see the one lineage row ork writes at SubagentStop, or why it writes nothing.">
+<style>
+body{margin:0;background:#f4f5f7;color:#14161a;font:15px/1.55 -apple-system,Segoe UI,Inter,sans-serif}
+.wrap{display:flex;gap:28px;max-width:1040px;margin:0 auto;padding:32px 20px}
+nav{position:sticky;top:20px;align-self:flex-start;width:170px;flex:none;font-size:13px}
+nav a{display:block;padding:5px 9px;border-radius:6px;color:#4a5160;text-decoration:none}
+nav a.on{background:#14161a;color:#fff}
+nav button{display:none}
+main{flex:1;min-width:0}
+section{scroll-margin-top:20px;margin-bottom:34px}
+.card{background:#fff;border:1px solid #e2e5ea;border-radius:12px;padding:16px 18px;margin:12px 0}
+.term{background:#161b26;color:#e8ecf1;border-radius:10px;padding:12px 14px;font:12.5px/1.6 ui-monospace,Menlo,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+.verdict{font-weight:600;margin:10px 0 6px}
+.yes{color:#14733a}.no{color:#a33a12}
+code{font:12.5px ui-monospace,Menlo,monospace;background:#eef0f4;padding:1px 5px;border-radius:4px}
+label{display:block;margin:8px 0}
+select,button{font:inherit;padding:4px 8px;border-radius:7px;border:1px solid #c9ced8;background:#fff;color:inherit}
+button{cursor:pointer}
+table{border-collapse:collapse;width:100%;background:#fff;font-size:14px}
+td,th{border:1px solid #e2e5ea;padding:8px 10px;text-align:left;vertical-align:top}
+@media (max-width:1000px){
+  .wrap{display:block}
+  nav{width:auto;background:#f4f5f7;padding:6px 0;top:0;z-index:2}
+  nav button{display:inline-block}
+  nav .links{display:none}
+  nav.open .links{display:block}
+}
+</style>
+<!-- ork-lab-head:start --><meta property="og:type" content="website"><meta property="og:site_name" content="OrchestKit"><meta property="og:title" content="Subagent lineage, recorded at stop"><meta property="og:description" content="Pick what Claude Code's subagent meta file holds and see the one lineage row ork writes at SubagentStop, or why it writes nothing."><meta property="og:url" content="https://orchestkit.dev/lab/subagent-lineage-at-stop.html"><meta property="og:image" content="https://orchestkit.dev/opengraph-image"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Subagent lineage, recorded at stop"><meta name="twitter:description" content="Pick what Claude Code's subagent meta file holds and see the one lineage row ork writes at SubagentStop, or why it writes nothing."><meta name="twitter:image" content="https://orchestkit.dev/opengraph-image"><!-- ork-lab-head:end --></head>
+<body>
+<div class="wrap">
+<nav id="rail">
+  <button type="button" id="toggle">Sections</button>
+  <div class="links">
+    <a href="#what">What changed</a>
+    <a href="#try">Try a meta file</a>
+    <a href="#readers">Log readers</a>
+    <a href="#limits">Measured limits</a>
+  </div>
+</nav>
+<main>
+<section id="what">
+<h1>Subagent lineage, recorded at stop</h1>
+<p><code>SubagentStart</code> names no parent, so ork's spawn log never held <code>parent_agent_id</code> or <code>spawn_depth</code>. Claude Code writes both to <code>subagents/agent-&lt;id&gt;.meta.json</code>, a file that is missing at start and present at stop. A new <code>SubagentStop</code> handler reads it and appends one <code>source: "lineage"</code> row per agent. The file is undocumented, so anything unexpected writes nothing.</p>
+</section>
+
+<section id="try">
+<h2>Try a meta file</h2>
+<div class="card">
+<label>meta file <select id="file"><option value="ok">present</option><option value="missing">missing</option><option value="broken">unparseable JSON</option></select></label>
+<label>toolUseId <select id="tool"><option value="str">"toolu_abc"</option><option value="absent">absent</option><option value="empty">""</option><option value="num">7</option></select></label>
+<label>spawnDepth <select id="depth"><option>2</option><option>1</option><option>3</option><option>0</option><option value="str">"2" (a string)</option><option value="absent">absent</option></select></label>
+<label>parentAgentId <select id="parent"><option value="str">"a2222"</option><option value="absent">absent</option><option value="null">null</option><option value="num">42</option></select></label>
+<label>times the agent stops <select id="stops"><option>1</option><option>3</option></select></label>
+<div class="verdict" id="verdict"></div>
+<div class="term" id="out"></div>
+<p><button type="button" id="copy">Copy as JSON</button> <span id="copied"></span></p>
+</div>
+</section>
+
+<section id="readers">
+<h2>Readers that skip the new row</h2>
+<p>The row carries the stop time. A reader that treats every row as a spawn would count a finished agent as new or running.</p>
+<table>
+<tr><th>Reader</th><th>If it counted the row</th></tr>
+<tr><td><code>subagent-start/context-gate</code></td><td>false "too many agents" warnings</td></tr>
+<tr><td><code>subagent-stop/watchdog</code></td><td>a stopped agent reported as hung</td></tr>
+<tr><td><code>lifecycle/pre-compact-guard</code></td><td>a manual <code>/compact</code> blocked for agents that finished</td></tr>
+<tr><td><code>lifecycle/pre-compact-task-done-prompt</code></td><td>the session read as busy</td></tr>
+<tr><td><code>ork-extras:audit-activation</code></td><td>extra "unattributed" events</td></tr>
+</table>
+</section>
+
+<section id="limits">
+<h2>Measured limits</h2>
+<ul>
+<li>On files from Claude Code 2.1.332, 37 of 768 depth 1 agents had no <code>toolUseId</code>. They get no row.</li>
+<li>In-process teammates carry <code>spawnDepth: 0</code> and get no row.</li>
+<li>A spawn by the main thread has no <code>parentAgentId</code> key (or null). The row then omits <code>parent_agent_id</code>.</li>
+<li>The depth warning at <code>SubagentStart</code> stays dormant: depth is known only at stop.</li>
+</ul>
+</section>
+</main>
+</div>
+<script>
+const $ = (id) => document.getElementById(id);
+function buildMeta() {
+  if ($('file').value === 'missing') return undefined;
+  if ($('file').value === 'broken') return '{"toolUseId": ';
+  const meta = { agentType: 'Explore' };
+  const tool = { str: 'toolu_abc', empty: '', num: 7 }[$('tool').value];
+  if (tool !== undefined) meta.toolUseId = tool;
+  const d = $('depth').value;
+  if (d !== 'absent') meta.spawnDepth = d === 'str' ? '2' : Number(d);
+  const p = $('parent').value;
+  if (p !== 'absent') meta.parentAgentId = { str: 'a2222', null: null, num: 42 }[p];
+  return JSON.stringify(meta);
+}
+// Mirrors parseLineage in subagent-stop/lineage-recorder.ts.
+function decide(text) {
+  if (text === undefined) return { why: 'no meta file' };
+  let m;
+  try { m = JSON.parse(text); } catch { return { why: 'unparseable JSON' }; }
+  if (typeof m.toolUseId !== 'string' || !m.toolUseId) return { why: 'toolUseId missing or not a non-empty string' };
+  if (!Number.isInteger(m.spawnDepth) || m.spawnDepth < 1) return { why: 'spawnDepth missing, not an integer, or below 1' };
+  const p = m.parentAgentId;
+  const row = { timestamp: '<stop time>', source: 'lineage', agent_id: 'a1111', session_id: '<session>', tool_use_id: m.toolUseId };
+  if (p === undefined || p === null) {
+    if (m.spawnDepth > 1) return { why: 'a nested depth with no parent is an incomplete record' };
+  } else if (typeof p !== 'string' || !p) {
+    return { why: 'parentAgentId is not a non-empty string' };
+  } else {
+    row.parent_agent_id = p;
+  }
+  row.spawn_depth = m.spawnDepth;
+  return { row };
+}
+function render() {
+  const text = buildMeta();
+  const result = decide(text);
+  const stops = Number($('stops').value);
+  $('verdict').className = 'verdict ' + (result.row ? 'yes' : 'no');
+  $('verdict').textContent = result.row
+    ? 'One row written' + (stops > 1 ? ', however many of the ' + stops + ' stops run' : '')
+    : 'Nothing written: ' + result.why;
+  $('out').textContent = 'agent-a1111.meta.json\n' + (text === undefined ? '(missing)' : text) +
+    '\n\nsubagent-spawns.jsonl\n' + (result.row ? JSON.stringify(result.row) : '(no new row)');
+}
+document.querySelectorAll('select').forEach((s) => s.addEventListener('change', render));
+$('copy').addEventListener('click', () => {
+  const text = buildMeta();
+  const payload = JSON.stringify({ meta: text === undefined ? null : text, result: decide(text) }, null, 2);
+  navigator.clipboard.writeText(payload).then(
+    () => { $('copied').textContent = 'copied'; },
+    () => { $('copied').textContent = 'copy failed'; },
+  );
+});
+$('toggle').addEventListener('click', () => $('rail').classList.toggle('open'));
+const links = [...document.querySelectorAll('nav a')];
+links.forEach((a) => a.addEventListener('click', () => $('rail').classList.remove('open')));
+const mark = () => {
+  let current = links[0];
+  for (const a of links) {
+    if (document.querySelector(a.getAttribute('href')).getBoundingClientRect().top < 140) current = a;
+  }
+  if (window.innerHeight + window.scrollY >= document.body.scrollHeight - 2) current = links[links.length - 1];
+  links.forEach((a) => a.classList.toggle('on', a === current));
+};
+addEventListener('scroll', mark, { passive: true });
+render();
+mark();
+</script>
+<!-- ork-lab-chrome:start --><footer id="ork-lab-chrome" style="position:relative;z-index:2147483000;clear:both;box-sizing:border-box;width:100%;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 24px;margin:48px 0 0;padding:16px 24px;border:0;border-top:1px solid rgba(148,163,184,.25);background:#0d1017;color:#cbd5e1;font:14px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;text-align:left"><a href="/" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0;color:#f8fafc;font-weight:700">OrchestKit</a><nav aria-label="OrchestKit site" style="display:flex;flex-wrap:wrap;gap:8px 20px;margin:0;padding:0"><a href="/docs" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">Read the docs</a><a href="/docs/getting-started/installation" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">Install</a><a href="/docs/showcase/lab" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">More playgrounds</a><a href="https://github.com/yonatangross/orchestkit" rel="noopener" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">GitHub</a></nav></footer><script>(function(){var f=document.getElementById("ork-lab-chrome"),framed;try{framed=window.self!==window.top}catch(e){framed=true}if(framed){if(f)f.remove();return}var h=location.hostname;if(h==="localhost"||h==="127.0.0.1")return;try{var b=JSON.stringify({project_id:"orchestkit",events:[{name:"page_view",path:location.pathname,referrer:document.referrer||"",timestamp:new Date().toISOString()}]});if(navigator.sendBeacon){navigator.sendBeacon("/api/analytics",new Blob([b],{type:"application/json"}))}else{fetch("/api/analytics",{method:"POST",headers:{"Content-Type":"application/json"},body:b,keepalive:true}).catch(function(){return null})}}catch(e){return null}})();</script><!-- ork-lab-chrome:end --></body>
+</html>

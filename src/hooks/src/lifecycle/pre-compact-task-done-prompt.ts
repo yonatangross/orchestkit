@@ -51,6 +51,7 @@ import { isInImminentZone, imminentThreshold } from '../lib/session-token-accum.
 import { readMeasuredContextTokens } from '../lib/transcript-context.js';
 import { matchesBreakpoint } from '../lib/breakpoint-keywords.js';
 import { writeMarker } from '../lib/nudge-outcome-state.js';
+import { dropLineageLines } from '../lib/spawn-log.js';
 
 const HOOK_NAME = 'pre-compact-task-done-prompt';
 const COOLDOWN_MS = 30 * 60 * 1000;
@@ -72,12 +73,12 @@ interface TelemetryEntry {
   nudgeShown?: boolean;
 }
 
-function readLastLines(path: string, n: number): string[] {
+function readLastLines(path: string, n: number, keep = (lines: string[]) => lines): string[] {
   if (!existsSync(path)) return [];
   try {
     const content = readFileSync(path, 'utf8').trim();
     if (!content) return [];
-    return content.split('\n').filter(Boolean).slice(-n);
+    return keep(content.split('\n').filter(Boolean)).slice(-n);
   } catch {
     return [];
   }
@@ -102,7 +103,7 @@ function gitQuiet(projectDir: string): boolean {
 function isQuiescent(projectDir: string): boolean {
   const path = join(projectDir, '.claude', 'logs', 'subagent-spawns.jsonl');
   if (!existsSync(path)) return false;
-  const lines = readLastLines(path, 10);
+  const lines = readLastLines(path, 10, dropLineageLines);
   if (lines.length === 0) return false;
   const cutoff = Date.now() - QUIESCENT_WINDOW_MS;
   for (const line of lines) {

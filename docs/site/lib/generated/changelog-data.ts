@@ -18,6 +18,42 @@ export interface ChangelogEntry {
 
 export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
   {
+    "version": "10.20.6",
+    "date": "2026-11-30",
+    "compareUrl": "https://github.com/yonatangross/orchestkit/compare/v10.20.5...v10.20.6",
+    "sections": [
+      {
+        "type": "fixed",
+        "heading": "Bug Fixes",
+        "items": [
+          "**site:** plum and gold home, ship prep ([#5499](https://github.com/yonatangross/orchestkit/issues/5499)) [deploy] ([80caf4b](https://github.com/yonatangross/orchestkit/commit/80caf4b69859f4abefaca2b7e099b6e2a6674672))"
+        ]
+      }
+    ]
+  },
+  {
+    "version": "10.20.5",
+    "date": "2026-11-30",
+    "compareUrl": "https://github.com/yonatangross/orchestkit/compare/v10.20.4...v10.20.5",
+    "sections": [
+      {
+        "type": "fixed",
+        "heading": "Bug Fixes",
+        "items": [
+          "**hooks:** record subagent lineage at SubagentStop ([#5466](https://github.com/yonatangross/orchestkit/issues/5466), [#5171](https://github.com/yonatangross/orchestkit/issues/5171)) ([#5495](https://github.com/yonatangross/orchestkit/issues/5495)) ([55e34b7](https://github.com/yonatangross/orchestkit/commit/55e34b75379c249203576e70d334290c28550048))",
+          "**memory:** match Python date handling in the staleness playground ([#5498](https://github.com/yonatangross/orchestkit/issues/5498)) ([1a688a5](https://github.com/yonatangross/orchestkit/commit/1a688a5782c9071f8b91a6abf93456dc28fa34e7))"
+        ]
+      },
+      {
+        "type": "changed",
+        "heading": "Documentation",
+        "items": [
+          "stabilize scanning gate references ([#5493](https://github.com/yonatangross/orchestkit/issues/5493)) ([0f63499](https://github.com/yonatangross/orchestkit/commit/0f63499c6684f089d6917b63b536cb0e32aa0a10))"
+        ]
+      }
+    ]
+  },
+  {
     "version": "10.20.4",
     "date": "2026-11-29",
     "compareUrl": "https://github.com/yonatangross/orchestkit/compare/v10.20.3...v10.20.4",
