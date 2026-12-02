@@ -20,9 +20,12 @@ describe("HostInstallGrid in agent-served Markdown", () => {
 			for (const name of ["Claude Code", "Cursor", "Codex"]) {
 				expect(body).toContain(`### ${name}`);
 			}
-			// The Claude Code marketplace add line is the install path the agent
-			// needs to hand back; a bare tag would leave it out entirely.
-			expect(body).toContain("plugin marketplace add");
+			// The Claude Code block is the exact clipboard payload: one chained
+			// command, no visual `$` prompt to break a paste.
+			expect(body).toContain(
+				"```\nclaude plugin marketplace add yonatangross/orchestkit && claude plugin install ork@orchestkit\n```",
+			);
+			expect(body).not.toContain("$ claude plugin");
 		},
 	);
 });

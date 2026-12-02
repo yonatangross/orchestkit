@@ -250,14 +250,17 @@ export function stackHintCopy(host: HostId, stack: StackHint | null): string | n
  */
 export function hostInstallGridMarkdown(): string {
 	return HOST_INSTALLS.map((spec) => {
-		const block = (commands: string[], prompt: boolean) =>
-			["```", ...commands.map((c) => (prompt ? `$ ${c}` : c)), "```"].join("\n");
+		// The fenced block is the copyable text: render the same clipboard
+		// payload InstallSnippet produces (no visual `$` prompt; terminal
+		// commands chain with && so a failed first step stops the second).
+		const block = (commands: string[], prompt: boolean, copy?: string) =>
+			["```", copy ?? commands.join(prompt ? " && " : "\n"), "```"].join("\n");
 		return [
 			`### ${spec.name}`,
 			"",
 			`${spec.what} ${spec.where}`,
 			"",
-			block(spec.commands, spec.prompt),
+			block(spec.commands, spec.prompt, spec.copy),
 			...(spec.then
 				? ["", `${spec.then.label}:`, "", block(spec.then.commands, spec.then.prompt)]
 				: []),
