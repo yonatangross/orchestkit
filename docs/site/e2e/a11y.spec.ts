@@ -73,6 +73,29 @@ test.describe("a11y axe", () => {
 		// The table of contents toggle only renders below xl.
 		await page.setViewportSize({ width: 390, height: 844 });
 		expect(await blockingViolations(page, "/docs/foundations/overview")).toEqual([]);
+
+		const trigger = page.locator("[data-toc-popover-trigger]");
+		const labels = trigger.locator(":scope > span > span");
+		const pageLabel = labels.nth(0);
+		const headingLabel = labels.nth(1);
+
+		// Scroll to a heading so the active heading replaces the page title in the toggle.
+		const targetHeading = page.locator("article h2[id]").first();
+		await targetHeading.scrollIntoViewIfNeeded();
+		await expect(pageLabel).toHaveAttribute("aria-hidden", "true");
+		await expect(headingLabel).not.toHaveAttribute("aria-hidden", "true");
+		const activeHeadingText = (await headingLabel.textContent())?.trim() ?? "";
+		expect(activeHeadingText.length).toBeGreaterThan(0);
+		await expect(trigger).toHaveAccessibleName(activeHeadingText);
+
+		// Opening the toggle restores the page title and hides the heading label.
+		await trigger.click();
+		await expect(trigger).toHaveAttribute("aria-expanded", "true");
+		await expect(pageLabel).not.toHaveAttribute("aria-hidden", "true");
+		await expect(headingLabel).toHaveAttribute("aria-hidden", "true");
+		const pageTitleText = (await pageLabel.textContent())?.trim() ?? "";
+		expect(pageTitleText.length).toBeGreaterThan(0);
+		await expect(trigger).toHaveAccessibleName(pageTitleText);
 	});
 
 	for (const path of ["/", "/docs/foundations/overview"]) {
