@@ -148,6 +148,13 @@ function pathRedirects(skillSlugs = []) {
 			destination: "/docs/showcase/lab",
 			permanent: false,
 		},
+		// Short skill URL for the spotlight (it was a 404). Temporary for the same
+		// reason as /lab: a cached 308 would outlive a real page at that path.
+		...["/skills/glyph", "/skills/glyph/"].map((source) => ({
+			source,
+			destination: "/docs/skills/spotlights/glyph",
+			permanent: false,
+		})),
 		...RETIRED_SKILL_PAGES.map(([from, to]) => ({
 			source: `/docs/reference/skills/${from}`,
 			destination: `/docs/reference/skills/${to}`,

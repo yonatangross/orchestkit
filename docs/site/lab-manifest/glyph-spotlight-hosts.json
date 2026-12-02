@@ -1,0 +1,8 @@
+{
+  "slug": "glyph-spotlight-hosts",
+  "source": "docs/feat--glyph-spotlight-1201/glyph-spotlight.html",
+  "title": "Glyph: pick an agent, get the install lines",
+  "description": "Pick one of 8 coding agents, copy the lines that install Glyph, and compare a paragraph answer with the Glyph board.",
+  "tags": ["docs-site", "glyph", "install"],
+  "date": "2026-12-01"
+}

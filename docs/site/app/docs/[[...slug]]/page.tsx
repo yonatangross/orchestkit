@@ -13,9 +13,11 @@ import defaultMdxComponents from "fumadocs-ui/mdx";
 import { ContentH1 } from "@/components/content-h1";
 import { SITE } from "@/lib/constants";
 import { docsHtmlCanonical } from "@/lib/docs-canonical";
+import { DOCS_PAGE_FAQS } from "@/lib/docs-page-faqs";
 import { docsSearchDescription, docsSearchTitle } from "@/lib/search-copy";
 import {
   breadcrumbNode,
+  faqPageNode,
   organizationNode,
   personNode,
   techArticleNode,
@@ -99,6 +101,9 @@ export default async function Page(props: {
     title: page.data.title,
   });
 
+  // Only pages whose body shows the same questions get a FAQPage node.
+  const faqs = DOCS_PAGE_FAQS[page.slugs.join("/")];
+
   // A single self-contained @graph per page rather than techArticleNode's
   // bare {"@id": ...} references to Organization/Person nodes emitted only on
   // /about, /compare and the homepage: real-world structured-data consumers
@@ -113,6 +118,7 @@ export default async function Page(props: {
     "@graph": [
       organizationNode(),
       personNode(),
+      ...(faqs ? [faqPageNode(faqs)] : []),
       techArticleNode({
         headline: page.data.title,
         description: page.data.description ?? page.data.title,
