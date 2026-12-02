@@ -18,6 +18,20 @@ export interface ChangelogEntry {
 
 export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
   {
+    "version": "10.21.1",
+    "date": "2026-12-02",
+    "compareUrl": "https://github.com/yonatangross/orchestkit/compare/v10.21.0...v10.21.1",
+    "sections": [
+      {
+        "type": "changed",
+        "heading": "Miscellaneous",
+        "items": [
+          "**deps:** bump the npm-minor-patch group across 1 directory with 6 updates ([#5504](https://github.com/yonatangross/orchestkit/issues/5504)) ([3c9702a](https://github.com/yonatangross/orchestkit/commit/3c9702a9c21550fef860290127e1770e1e7925d7))"
+        ]
+      }
+    ]
+  },
+  {
     "version": "10.21.0",
     "date": "2026-12-02",
     "compareUrl": "https://github.com/yonatangross/orchestkit/compare/v10.20.6...v10.21.0",
