@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>npm audit gate: ws, minimatch and terser across 11 lockfiles</title>
+<meta name="description" content="Inspect each npm audit advisory across the 11 OrchestKit lockfiles, compare before and after resolutions, and see which updates are direct lockfile bumps versus transitive overrides.">
+<style>
+  :root { color-scheme: light; --paper:#f6f4ee; --ink:#182c30; --muted:#4f6468; --line:#ccd5d1; --good:#17624c; --bad:#a53232; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--paper); color:var(--ink); font:16px/1.6 system-ui,sans-serif; }
+  main { max-width:960px; margin:auto; padding:48px 24px 72px; }
+  .eyebrow { font-size:.8rem; font-weight:700; letter-spacing:.12em; text-transform:uppercase; color:var(--good); }
+  h1 { font-size:clamp(1.6rem,4vw,2.4rem); line-height:1.15; margin:14px 0 20px; }
+  h2 { font-size:1.2rem; margin:32px 0 10px; padding-top:24px; border-top:1px solid var(--line); }
+  p { max-width:780px; }
+  .muted { color:var(--muted); }
+  button { font:14px system-ui,sans-serif; padding:8px 12px; border:1px solid var(--line); border-radius:6px; background:#fff; cursor:pointer; }
+  button[aria-pressed="true"] { background:var(--ink); color:#fff; }
+  .row { display:flex; flex-wrap:wrap; gap:10px; align-items:center; }
+  .verdict { font-weight:700; margin-top:12px; }
+  .good { color:var(--good); } .bad { color:var(--bad); }
+  .scroll { overflow-x:auto; }
+  table { border-collapse:collapse; width:100%; margin-top:12px; font-size:.92rem; background:#fff; }
+  th, td { border:1px solid var(--line); padding:7px 10px; text-align:left; }
+  code { font-family:ui-monospace,monospace; }
+  footer { margin-top:36px; color:var(--muted); font-size:.9rem; }
+  :focus-visible { outline:3px solid #bf7100; outline-offset:3px; }
+</style>
+<!-- ork-lab-head:start --><meta property="og:type" content="website"><meta property="og:site_name" content="OrchestKit"><meta property="og:title" content="npm audit gate: ws, minimatch and terser across 11 lockfiles"><meta property="og:description" content="Inspect each npm audit advisory across the 11 OrchestKit lockfiles, compare before and after resolutions, and see which updates are direct lockfile bumps versus transitive overrides."><meta property="og:url" content="https://orchestkit.dev/lab/npm-audit-0212-lock-diff.html"><meta property="og:image" content="https://orchestkit.dev/opengraph-image"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="npm audit gate: ws, minimatch and terser across 11 lockfiles"><meta name="twitter:description" content="Inspect each npm audit advisory across the 11 OrchestKit lockfiles, compare before and after resolutions, and see which updates are direct lockfile bumps versus transitive overrides."><meta name="twitter:image" content="https://orchestkit.dev/opengraph-image"><!-- ork-lab-head:end --></head>
+<body>
+<main>
+  <div class="eyebrow">Dependency playground: fix/npm-audit-0212</div>
+  <h1>Clearing npm audit across 11 lockfiles: direct lockfile updates vs transitive overrides</h1>
+  <p>Two of the 11 OrchestKit lockfiles carried five advisories (seven total findings) blocking the pre-push and CI security gate. In <code>docs/site</code>, both <code>ws</code> and <code>terser</code> satisfy existing consumer ranges and update in the lockfile with zero overrides. In <code>orchestkit-demos</code>, <code>terser</code> updates directly in the lockfile, while <code>ws</code> (pinned exact <code>8.21.0</code> by <code>@remotion/renderer</code>) and <code>minimatch</code> (requested as <code>^10.2.x</code> by eslint packages) require transitive overrides.</p>
+
+  <h2>Compare before and after</h2>
+  <div class="row" id="state-controls">
+    <button type="button" data-state="before" aria-pressed="false">Before (origin/main)</button>
+    <button type="button" data-state="after" aria-pressed="true">After (fix/npm-audit-0212)</button>
+  </div>
+  <div class="verdict" id="verdict" aria-live="polite"></div>
+
+  <h2>Findings by lockfile and package</h2>
+  <p class="muted">Filter by lockfile directory or package name. The other 9 lockfiles had 0 findings before and after.</p>
+  <div class="row" id="filters"></div>
+  <div class="scroll">
+    <table>
+      <thead><tr><th>Lockfile</th><th>Package</th><th>Advisory</th><th>Severity</th><th>Resolution</th><th>Mechanism</th><th>Status</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+  </div>
+
+  <footer>Source of truth: docs/site/package-lock.json, orchestkit-demos/package.json and orchestkit-demos/package-lock.json on fix/npm-audit-0212.</footer>
+</main>
+<script>
+const FINDINGS = [
+  ["docs/site", "ws", "GHSA-37g9-w4hg-h9qr (1251030)", "high", "8.21.3", "8.23.1", "direct lockfile update (happy-dom ^8.21.0)"],
+  ["docs/site", "terser", "GHSA-6jpm-p5cq-9q44 (1251040)", "moderate", "5.51.2", "5.51.4", "direct lockfile update (minimizer-webpack-plugin ^5.51.0)"],
+  ["orchestkit-demos", "ws", "GHSA-37g9-w4hg-h9qr (1251030)", "high", "8.22.0", "8.23.1", "transitive override ^8.23.0 (@remotion/renderer pins 8.21.0)"],
+  ["orchestkit-demos", "minimatch", "GHSA-cf2h-pxjq-68xw (1251016)", "high", "11.0.3", "11.0.10", "transitive override ^11.0.8 (eslint ecosystem ^10.2.x)"],
+  ["orchestkit-demos", "minimatch", "GHSA-c859-jr93-m5j4 (1251034)", "moderate", "11.0.3", "11.0.10", "transitive override ^11.0.8 (eslint ecosystem ^10.2.x)"],
+  ["orchestkit-demos", "minimatch", "GHSA-hqmv-qgp3-jx75 (1251035)", "moderate", "11.0.3", "11.0.10", "transitive override ^11.0.8 (eslint ecosystem ^10.2.x)"],
+  ["orchestkit-demos", "terser", "GHSA-6jpm-p5cq-9q44 (1251040)", "moderate", "5.51.2", "5.51.4", "direct lockfile update (minimizer-webpack-plugin ^5.51.0)"]
+];
+let mode = "after";
+let filter = "all";
+function cell(tr, text, cls) {
+  const td = document.createElement("td");
+  td.textContent = text;
+  if (cls) td.className = cls;
+  tr.appendChild(td);
+}
+function render() {
+  const verdict = document.getElementById("verdict");
+  if (mode === "before") {
+    verdict.textContent = "Before: 7 findings (3 high, 4 moderate) across 2 lockfiles; npm run test:security fails.";
+    verdict.className = "verdict bad";
+  } else {
+    verdict.textContent = "After: 0 findings across all 11 lockfiles; npm run test:security passes 24 of 24.";
+    verdict.className = "verdict good";
+  }
+  const body = document.getElementById("rows");
+  body.textContent = "";
+  for (const [dir, pkg, adv, sev, beforeVer, afterVer, mech] of FINDINGS) {
+    if (filter !== "all" && dir !== filter && pkg !== filter) continue;
+    const tr = document.createElement("tr");
+    cell(tr, dir);
+    cell(tr, pkg);
+    cell(tr, adv);
+    cell(tr, sev);
+    cell(tr, mode === "before" ? beforeVer : afterVer);
+    cell(tr, mech);
+    cell(tr, mode === "before" ? "vulnerable" : "cleared", mode === "before" ? "bad" : "good");
+    body.appendChild(tr);
+  }
+}
+for (const name of ["all", "docs/site", "orchestkit-demos", "ws", "minimatch", "terser"]) {
+  const b = document.createElement("button");
+  b.type = "button";
+  b.textContent = name;
+  b.setAttribute("aria-pressed", String(name === filter));
+  b.addEventListener("click", () => {
+    filter = name;
+    for (const other of document.querySelectorAll("#filters button")) {
+      other.setAttribute("aria-pressed", String(other.textContent === filter));
+    }
+    render();
+  });
+  document.getElementById("filters").appendChild(b);
+}
+for (const b of document.querySelectorAll("#state-controls button")) {
+  b.addEventListener("click", () => {
+    mode = b.dataset.state;
+    for (const other of document.querySelectorAll("#state-controls button")) {
+      other.setAttribute("aria-pressed", String(other.dataset.state === mode));
+    }
+    render();
+  });
+}
+render();
+</script>
+<!-- ork-lab-chrome:start --><footer id="ork-lab-chrome" style="position:relative;z-index:2147483000;clear:both;box-sizing:border-box;width:100%;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 24px;margin:48px 0 0;padding:16px 24px;border:0;border-top:1px solid rgba(148,163,184,.25);background:#0d1017;color:#cbd5e1;font:14px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;text-align:left"><a href="/" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0;color:#f8fafc;font-weight:700">OrchestKit</a><nav aria-label="OrchestKit site" style="display:flex;flex-wrap:wrap;gap:8px 20px;margin:0;padding:0"><a href="/docs" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">Read the docs</a><a href="/docs/getting-started/installation" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">Install</a><a href="/docs/showcase/lab" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">More playgrounds</a><a href="https://github.com/yonatangross/orchestkit" rel="noopener" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">GitHub</a></nav></footer><script>(function(){var f=document.getElementById("ork-lab-chrome"),framed;try{framed=window.self!==window.top}catch(e){framed=true}if(framed){if(f)f.remove();return}var h=location.hostname;if(h==="localhost"||h==="127.0.0.1")return;try{var b=JSON.stringify({project_id:"orchestkit",events:[{name:"page_view",path:location.pathname,referrer:document.referrer||"",timestamp:new Date().toISOString()}]});if(navigator.sendBeacon){navigator.sendBeacon("/api/analytics",new Blob([b],{type:"application/json"}))}else{fetch("/api/analytics",{method:"POST",headers:{"Content-Type":"application/json"},body:b,keepalive:true}).catch(function(){return null})}}catch(e){return null}})();</script><!-- ork-lab-chrome:end --></body>
+</html>
