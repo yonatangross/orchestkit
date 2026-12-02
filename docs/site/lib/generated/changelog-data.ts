@@ -18,6 +18,46 @@ export interface ChangelogEntry {
 
 export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
   {
+    "version": "10.21.0",
+    "date": "2026-12-02",
+    "compareUrl": "https://github.com/yonatangross/orchestkit/compare/v10.20.6...v10.21.0",
+    "sections": [
+      {
+        "type": "added",
+        "heading": "Features",
+        "items": [
+          "**docs:** add a Glyph spotlight page and the /skills/glyph short URL ([#5518](https://github.com/yonatangross/orchestkit/issues/5518)) ([3dec2e0](https://github.com/yonatangross/orchestkit/commit/3dec2e0b502c7b75c6a530fee388c5199742e516))"
+        ]
+      },
+      {
+        "type": "fixed",
+        "heading": "Bug Fixes",
+        "items": [
+          "**deps:** clear ws, minimatch and terser audit findings ([#5521](https://github.com/yonatangross/orchestkit/issues/5521)) ([2338e9e](https://github.com/yonatangross/orchestkit/commit/2338e9ec81fe90739927d584702ee328ca22d560))",
+          "**deps:** raise cross-spawn to 7.1.0 (osv HIGH) ([#5517](https://github.com/yonatangross/orchestkit/issues/5517)) ([5c61605](https://github.com/yonatangross/orchestkit/commit/5c61605d085e514934749762494f713c746d6d5a))"
+        ]
+      },
+      {
+        "type": "changed",
+        "heading": "Miscellaneous",
+        "items": [
+          "**deps-dev:** bump @biomejs/biome ([#5501](https://github.com/yonatangross/orchestkit/issues/5501)) ([d8584a4](https://github.com/yonatangross/orchestkit/commit/d8584a47943dcf4a26307b26a96a72c41a3843dc))",
+          "**deps:** bump @anthropic-ai/sdk ([#5500](https://github.com/yonatangross/orchestkit/issues/5500)) ([470f3a6](https://github.com/yonatangross/orchestkit/commit/470f3a6bba0401bb6e1e4cb74417c4ae3ba7e44c))",
+          "**deps:** bump the npm-minor-patch group ([#5502](https://github.com/yonatangross/orchestkit/issues/5502)) ([317c3b1](https://github.com/yonatangross/orchestkit/commit/317c3b1436e8951cb0416e488c77bd0a0215a5dc))",
+          "**deps:** bump the remotion group ([#5503](https://github.com/yonatangross/orchestkit/issues/5503)) ([240144c](https://github.com/yonatangross/orchestkit/commit/240144c34f4af2a0953551e8834080c321113cce))",
+          "**traffic:** snapshot week of 2026-11-23 ([#5506](https://github.com/yonatangross/orchestkit/issues/5506)) ([56a1a12](https://github.com/yonatangross/orchestkit/commit/56a1a12ad6e049647718c998c3a682660a8dbc6c))"
+        ]
+      },
+      {
+        "type": "changed",
+        "heading": "CI/CD",
+        "items": [
+          "bump the github-actions group with 2 updates ([#5505](https://github.com/yonatangross/orchestkit/issues/5505)) ([65ce0c3](https://github.com/yonatangross/orchestkit/commit/65ce0c337ee6cfb09d8511169fc37b0522756f5c))"
+        ]
+      }
+    ]
+  },
+  {
     "version": "10.20.6",
     "date": "2026-11-30",
     "compareUrl": "https://github.com/yonatangross/orchestkit/compare/v10.20.5...v10.20.6",
