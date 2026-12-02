@@ -1621,6 +1621,11 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
     "description": "Conventional commits with branch safety, validation, and co-authorship in one command."
   },
   {
+    "url": "/docs/skills/spotlights/glyph",
+    "title": "Glyph by OrchestKit",
+    "description": "Glyph, the free OrchestKit skill that draws coding agent answers as ASCII art: verdict first, 76 cells wide. Install it in Claude Code, Codex and more."
+  },
+  {
     "url": "/docs/skills/spotlights/implement",
     "title": "/ork:implement",
     "description": "Full-power feature implementation with parallel agents, scope control, and post-implementation reflection."

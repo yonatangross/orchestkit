@@ -1,0 +1,186 @@
+---
+title: "Glyph by OrchestKit"
+seoTitle: "Glyph by OrchestKit: ASCII answers for coding agents"
+description: "Glyph, the free OrchestKit skill that draws coding agent answers as ASCII art: verdict first, 76 cells wide. Install it in Claude Code, Codex and more."
+---
+
+import { Callout } from 'fumadocs-ui/components/callout';
+
+Glyph is the OrchestKit skill that draws an answer instead of describing it. Ask where a task stands, what is using your disk or how two designs compare, and the reply comes back as a status board, an inventory, a comparison or a flow, in box drawing characters inside the chat. In Claude Code the command is `/ork:glyph`.
+
+## Before and after
+
+The same five facts, twice.
+
+### Before: a paragraph
+
+We wrote this paragraph from the board below, to show the contrast.
+
+```text
+Five items were open. The probe is measured and its transcript is on #3877,
+which is closed. Lane 5 landed as #3949 (merge c326ca5fe), and my #3948 was
+closed as its duplicate. Beta.1 still needs attention: #3950 (alpha.86) is
+open and beta.1 needs a Release-As footer. The worktrees are done. The
+stashes are done too.
+```
+
+### After: the Glyph render
+
+A real `/ork:glyph` status board from a working session on 2026-09-06.
+
+```text
+✅ 1 probe      measured, transcript on #3877 (CLOSED)
+✅ 2 lane 5     #3949 merged c326ca5fe (my #3948 closed as its duplicate)
+🔥 3 beta.1     #3950 alpha.86 is open; beta.1 needs a Release-As footer
+✅ 4 worktrees  done
+✅ 5 stashes    done
+```
+
+The one item that still needs work is now visible without reading the other four.
+
+## What Glyph does
+
+| Rule | What you get |
+|:-|:-|
+| Verdict first | One line states the point before the render |
+| One render | About 50 lines at most, 76 cells wide |
+| Shape follows the data | Inventory, status board, comparison, flow, tree or ranked bars |
+| Closed icon set | A status icon always comes with a word |
+| No invented numbers | An unknown value is printed as `?` |
+
+When the honest drawing needs more room than a chat reply, Glyph makes a page instead. The [full reference](/docs/reference/skills/glyph) shows a longer inventory render, the audience and surface picks, and every flag.
+
+## Install Glyph
+
+Glyph is part of OrchestKit. Pick your agent.
+
+### Claude Code
+
+Paste in a terminal. The `ork` plugin includes Glyph, and needs Claude Code 2.1.328 or later.
+
+```bash
+claude plugin marketplace add yonatangross/orchestkit
+claude plugin install ork@orchestkit
+```
+
+Then run `/ork:glyph`.
+
+### Cursor
+
+Open Settings, then Plugins. Paste the repository, enable `ork` and open a new chat.
+
+```text
+yonatangross/orchestkit
+```
+
+Then run `/ork:glyph`. [Cursor setup](/docs/getting-started/cursor).
+
+### Codex
+
+Paste in a terminal, then restart Codex.
+
+```bash
+codex plugin marketplace add yonatangross/orchestkit --ref main --sparse .agents/plugins --sparse plugins/ork-codex
+codex plugin add ork-codex@orchestkit-codex
+```
+
+Then invoke `$ork-glyph`. [Codex setup](/docs/getting-started/codex).
+
+### Devin
+
+Paste in a terminal with the Devin CLI signed in.
+
+```bash
+devin plugins install https://github.com/yonatangross/orchestkit#plugins/ork
+```
+
+Check the result with `devin plugins info ork`, then ask for the glyph skill by name. [Devin setup](/docs/getting-started/devin).
+
+### OpenCode
+
+Paste in your repository. This installs Glyph alone.
+
+```bash
+npx skills add yonatangross/orchestkit -s glyph
+```
+
+Then ask for the glyph skill by name. [skills.sh setup](/docs/getting-started/skills-sh#opencode).
+
+### Muse Code
+
+Paste in your repository. Muse Code reads `.agents/skills`.
+
+```bash
+npx skills add yonatangross/orchestkit -s glyph
+```
+
+Confirm with `muse skills list`, then invoke the skill by its slash name, `/glyph`. [Muse Code setup](/docs/getting-started/muse).
+
+### Pi
+
+Paste in a terminal. Add `-l` to pin it to the project.
+
+```bash
+pi install git:github.com/yonatangross/orchestkit
+```
+
+Then ask for the glyph skill by name. [Pi setup](/docs/getting-started/skills-sh#pi).
+
+### Antigravity
+
+Paste in your repository. Antigravity reads the workspace `.agents/skills`.
+
+```bash
+npx skills add yonatangross/orchestkit -s glyph
+```
+
+Confirm with `agy -p "/skills" --add-dir "$PWD"`, then run `/glyph`. [Antigravity setup](/docs/getting-started/agy).
+
+## Ways to ask
+
+These are the Claude Code spellings.
+
+```bash
+/ork:glyph                  # draw where the conversation is right now
+/ork:glyph <topic>          # one thing: an inventory, a comparison, a state
+/ork:glyph --eli5 <topic>   # plain words for a newcomer
+/ork:glyph --ask <topic>    # one question with 2 to 4 options first
+/ork:glyph --page <topic>   # a served page
+```
+
+<Callout type="info">
+Glyph is the quick inline path. For a multi section plan playground use `visualize-plan`.
+</Callout>
+
+## Questions about Glyph
+
+### What is Glyph?
+
+Glyph is a skill in OrchestKit that makes a coding agent draw its answer as ASCII art with a small set of emojis, with the verdict first and one render per reply.
+
+### Is Glyph free?
+
+Yes. Glyph is part of OrchestKit, which is open source under the MIT license. No account is needed.
+
+### Which coding agents can use Glyph?
+
+OrchestKit documents an install path for Claude Code, Cursor, Codex, Devin, OpenCode, Muse Code, Pi and Antigravity.
+
+### Can I install Glyph without the rest of OrchestKit?
+
+Yes, through skills.sh: npx skills add yonatangross/orchestkit -s glyph. The Claude Code, Cursor, Codex, Devin and Pi installs bring Glyph inside a larger OrchestKit package.
+
+### Does Glyph create files?
+
+A normal Glyph answer stays in the chat reply. It makes a page when you ask for one, when the drawing is too large for a reply, or when you ask it to triage open issues.
+
+### Where is the official Glyph source?
+
+In the OrchestKit repository on GitHub, at github.com/yonatangross/orchestkit in the folder src/skills/glyph.
+
+## Related
+
+- [Glyph reference](/docs/reference/skills/glyph): the full skill, with every rule and template
+- [Output modes](/docs/guides/output-modes): chat, ask and page side by side
+- [/ork:verify](/docs/skills/spotlights/verify): grade work before it merges
+- [/ork:implement](/docs/skills/spotlights/implement): build a feature with parallel agents

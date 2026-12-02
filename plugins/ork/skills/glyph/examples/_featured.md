@@ -10,6 +10,9 @@ right now, with no setup questions. One render per reply, up to about 50 lines, 
 wide, verdict first. If the honest drawing needs more than that, it is not a chat answer
 any more and glyph hands off to a page instead.
 
+New here? [Glyph by OrchestKit](/docs/skills/spotlights/glyph) shows a before and after,
+the install steps for each coding agent and common questions.
+
 ### The two picks it makes for you
 
 | Pick | Options | Default | It escalates when |

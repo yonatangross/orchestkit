@@ -64,13 +64,17 @@
     "typescript": "^6.0.3",
     "vitest": "^5.0.0"
   },
+  "_overridesNotes": {
+    "ws": "GHSA-37g9-w4hg-h9qr (npm 1251030, high): @remotion/renderer pins ws 8.21.0 exact",
+    "minimatch": "GHSA-cf2h-pxjq-68xw (1251016, high), GHSA-c859-jr93-m5j4 (1251034, moderate), GHSA-hqmv-qgp3-jx75 (1251035, moderate): transitive via eslint and @typescript-eslint/typescript-estree"
+  },
   "overrides": {
     "webpack": "^5.104.1",
     "ajv": "^8.17.1",
     "yauzl": "^3.2.1",
-    "ws": "^8.21.0",
+    "ws": "^8.23.0",
     "zod": "$zod",
-    "minimatch": "^11.0.1",
+    "minimatch": "^11.0.8",
     "cross-spawn": "^7.1.0"
   },
   "private": true
