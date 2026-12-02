@@ -5,6 +5,13 @@ All notable changes to the OrchestKit Claude Code Plugin will be documented in t
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [10.21.1](https://github.com/yonatangross/orchestkit/compare/v10.21.0...v10.21.1) (2026-12-02)
+
+
+### Miscellaneous
+
+* **deps:** bump the npm-minor-patch group across 1 directory with 6 updates ([#5504](https://github.com/yonatangross/orchestkit/issues/5504)) ([3c9702a](https://github.com/yonatangross/orchestkit/commit/3c9702a9c21550fef860290127e1770e1e7925d7))
+
 ## [10.21.0](https://github.com/yonatangross/orchestkit/compare/v10.20.6...v10.21.0) (2026-12-02)
 
 
