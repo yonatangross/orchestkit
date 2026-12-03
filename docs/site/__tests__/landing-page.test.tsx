@@ -30,6 +30,13 @@ vi.mock("lucide-react", () => ({
   Copy: () => <span data-testid="copy" />,
   Search: () => <span data-testid="search" />,
   X: () => <span data-testid="x" />,
+  // The take-it-to-your-agent cards.
+  Bug: () => <span data-testid="bug" />,
+  GitCommitHorizontal: () => <span data-testid="git-commit" />,
+  GitPullRequest: () => <span data-testid="git-pull-request" />,
+  Lightbulb: () => <span data-testid="lightbulb" />,
+  ShieldCheck: () => <span data-testid="shield-check" />,
+  TestTube: () => <span data-testid="test-tube" />,
 }));
 
 // Mock internal components
@@ -382,10 +389,10 @@ describe("landing page content", () => {
     // One art per theme, redrawn in plum and gold (operator pick 2026-11-29).
     // The dark layer is the no-JS default's LCP image, so it carries priority.
     const dark = container.querySelector(".home-hero-art img.home-hero-art-dark");
-    expect(dark?.getAttribute("src")).toBe("/brand/hero-conductor-plum-dark.png");
+    expect(dark?.getAttribute("src")).toBe("/brand/hero-conductor-plum-dark.webp");
     expect(dark?.getAttribute("data-priority")).toBe("true");
     const light = container.querySelector(".home-hero-art img.home-hero-art-light");
-    expect(light?.getAttribute("src")).toBe("/brand/hero-conductor-plum-light.jpg");
+    expect(light?.getAttribute("src")).toBe("/brand/hero-conductor-plum-light.webp");
     expect(container.querySelectorAll(".home-hero-art img")).toHaveLength(2);
 
     // Get started and Search the library are the copy column's two actions.

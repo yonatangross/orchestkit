@@ -18,6 +18,10 @@ import { CHANGELOG_ENTRIES } from "@/lib/generated/changelog-data";
 import { HomeHeroArt } from "@/components/home-hero-art";
 import { HomeFaq } from "@/components/home-faq";
 import { HostAnswer } from "@/components/host-answer";
+import { AgentsView } from "@/components/audience/agents-view";
+import { TakeItWidget } from "@/components/audience/take-it-widget";
+import { DOCS_MCP } from "@/lib/agents-view";
+import { HOME_RECIPES } from "@/lib/home-recipes";
 
 // Homepage-only social fields. Kept off the root layout so marketing pages that
 // only set `title` do not inherit this og/twitter title and description.
@@ -54,25 +58,6 @@ async function getStarCount(): Promise<number | null> {
   }
 }
 
-type Recipe = {
-  title: string;
-  tag: string;
-  cmd: string;
-  href: string;
-  badge?: string;
-};
-
-const RECIPES: Recipe[] = [
-  { title: "Implement a feature", tag: "From idea to merged PR with parallel AI agents.", cmd: "/ork:implement", href: "/docs/cookbook/implement-feature" },
-  { title: "Claude Design → PR", tag: "Handoff URL in, reviewable PR out.", cmd: "/ork:design-ship", href: "/docs/cookbook/claude-design-handoff", badge: "NEW" },
-  { title: "Review a PR", tag: "Parallel specialized reviewers, synthesized comment.", cmd: "/ork:review-pr", href: "/docs/cookbook/review-pr" },
-  { title: "Fix a GitHub issue", tag: "Root-cause analysis, regression detection, linked PR.", cmd: "/ork:fix-issue", href: "/docs/cookbook/fix-github-issue" },
-  { title: "Task management", tag: "Multi-agent TaskCreate / TaskList / dependency chains.", cmd: "TaskCreate", href: "/docs/cookbook/task-management" },
-  { title: "Set up memory", tag: "3-tier knowledge graph that persists across sessions.", cmd: "/ork:memory", href: "/docs/cookbook/setup-memory" },
-  { title: "Create a demo video", tag: "VHS + Remotion pipeline, auto-generated voiceover.", cmd: "/ork:demo-producer", href: "/docs/cookbook/create-demo-video" },
-  { title: "Security audit", tag: "Parallel scan across auth, secrets, OWASP, dependencies.", cmd: "/ork-extras:audit-full", href: "/docs/cookbook/security-audit" },
-];
-
 // No `searchParams` prop on purpose: reading it renders `/` per request
 // (private, no-store). The host picker and the library catalog read `?host=` and
 // `?lib=` on the client instead (components/search-params-sync.tsx), so this
@@ -82,7 +67,10 @@ export default async function HomePage() {
   const latest = CHANGELOG_ENTRIES[0];
 
   return (
-    <main>
+    // Two views of one page, both in the prerendered HTML at the same URL
+    // (lib/audience.ts). The agents panel is the last child; every other
+    // child is the humans view, the default and what a crawler indexes.
+    <main data-audience-page="">
       <HomepageStructuredData starCount={stars} />
       {/* Shown from 1320px only: the page sections are 1200px wide with 28px
           padding, so below ~1290 the fixed badge sat on the third library
@@ -107,7 +95,7 @@ export default async function HomePage() {
           the quiet links row. All colour comes from the design-token package. */}
       <section
         aria-labelledby="hero-heading"
-        className="home-hero relative overflow-x-hidden border-b border-fd-border"
+        className="home-hero relative overflow-x-hidden"
       >
         <div className="home-hero-inner relative mx-auto w-full max-w-[var(--hero-max)] px-[var(--hero-pad)]">
           <div className="home-hero-copy relative z-[2] text-left" data-grid-quiet>
@@ -196,6 +184,7 @@ export default async function HomePage() {
         </div>
       </section>
 
+      <TakeItWidget />
       <LibraryCatalog />
       <WhatsNewStrip />
 
@@ -205,7 +194,7 @@ export default async function HomePage() {
             <div>
               <span className="inline-flex items-center gap-2.5 font-mono text-[11.5px] font-medium uppercase tracking-[0.06em] text-fd-muted-foreground">
                 <span aria-hidden="true" className="h-px w-2.5 bg-fd-muted-foreground opacity-50" />
-                Recipes / {String(RECIPES.length).padStart(2, "0")}
+                Recipes / {String(HOME_RECIPES.length).padStart(2, "0")}
               </span>
               <h2
                 id="cookbook-heading"
@@ -223,7 +212,7 @@ export default async function HomePage() {
           </div>
 
           <div className="grid grid-cols-1 gap-[14px] sm:grid-cols-2 lg:grid-cols-4">
-            {RECIPES.map((r, idx) => (
+            {HOME_RECIPES.map((r, idx) => (
               <Link
                 key={r.href}
                 href={r.href}
@@ -231,7 +220,7 @@ export default async function HomePage() {
               >
                 <div className="mb-3 flex h-5 items-center justify-between font-mono text-[11px] tracking-[0.05em] text-fd-muted-foreground">
                   <span className="tabular-nums">
-                    {String(idx + 1).padStart(2, "0")} / {String(RECIPES.length).padStart(2, "0")}
+                    {String(idx + 1).padStart(2, "0")} / {String(HOME_RECIPES.length).padStart(2, "0")}
                   </span>
                   {r.badge ? (
                     <span className="rounded border border-[var(--color-fd-primary-20)] bg-[var(--color-fd-primary-10)] px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-[0.06em] text-fd-primary">
@@ -306,6 +295,9 @@ export default async function HomePage() {
         </div>
       </section>
 
+      <div data-audience-panel="agents" data-nosnippet="">
+        <AgentsView mcpCommand={DOCS_MCP.command} mcpToolCount={DOCS_MCP.toolCount} />
+      </div>
     </main>
   );
 }
