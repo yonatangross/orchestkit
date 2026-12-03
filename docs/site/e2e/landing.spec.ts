@@ -233,7 +233,7 @@ test.describe('Landing library catalog', () => {
     await expect(page.locator('#library.lib-js')).toHaveCount(1);
     const agents = page.getByRole('group', { name: 'Kind' }).getByRole('link', { name: /Agents/ });
     await agents.click();
-    await expect(agents).toHaveAttribute('aria-pressed', 'true');
+    await expect(agents).toHaveAttribute('aria-current', 'true');
     await expect(page.locator('#library .lib-row:visible')).toHaveCount(LIBRARY_COUNTS.agents);
     await expect(page.locator('#library [data-lib-count]')).toHaveText(`${LIBRARY_COUNTS.agents} of ${LIBRARY_COUNTS.items}`);
   });
