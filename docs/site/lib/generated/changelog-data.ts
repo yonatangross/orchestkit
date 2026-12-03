@@ -18,6 +18,20 @@ export interface ChangelogEntry {
 
 export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
   {
+    "version": "10.22.0",
+    "date": "2026-12-03",
+    "compareUrl": "https://github.com/yonatangross/orchestkit/compare/v10.21.2...v10.22.0",
+    "sections": [
+      {
+        "type": "added",
+        "heading": "Features",
+        "items": [
+          "**site:** one harness picker, marked copy buttons, directional curtain ([#5515](https://github.com/yonatangross/orchestkit/issues/5515)) ([e5ddfe3](https://github.com/yonatangross/orchestkit/commit/e5ddfe3d3df9367800c606d1e565fcaefd567e0b))"
+        ]
+      }
+    ]
+  },
+  {
     "version": "10.21.2",
     "date": "2026-12-03",
     "compareUrl": "https://github.com/yonatangross/orchestkit/compare/v10.21.1...v10.21.2",
