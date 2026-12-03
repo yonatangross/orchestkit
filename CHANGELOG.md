@@ -5,6 +5,13 @@ All notable changes to the OrchestKit Claude Code Plugin will be documented in t
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [10.22.0](https://github.com/yonatangross/orchestkit/compare/v10.21.2...v10.22.0) (2026-12-03)
+
+
+### Features
+
+* **site:** one harness picker, marked copy buttons, directional curtain ([#5515](https://github.com/yonatangross/orchestkit/issues/5515)) ([e5ddfe3](https://github.com/yonatangross/orchestkit/commit/e5ddfe3d3df9367800c606d1e565fcaefd567e0b))
+
 ## [10.21.2](https://github.com/yonatangross/orchestkit/compare/v10.21.1...v10.21.2) (2026-12-03)
 
 
