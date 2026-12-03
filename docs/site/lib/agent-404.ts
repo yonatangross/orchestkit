@@ -22,6 +22,7 @@ import { INDEXNOW_KEY_PATH } from "./indexnow";
 export const SERVED_EXACT: ReadonlySet<string> = new Set([
 	"/",
 	"/about",
+	"/accessibility",
 	"/alternatives",
 	"/best-claude-code-plugins",
 	"/changelog",

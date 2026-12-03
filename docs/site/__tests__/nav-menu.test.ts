@@ -32,6 +32,11 @@ describe("top nav", () => {
 		expect(menu?.items?.length ?? 0).toBeGreaterThan(1);
 	});
 
+	it("no submenu trigger carries a url (it would put a link inside a button)", () => {
+		const withUrl = links.filter((l) => l.type === "menu" && l.url).map((l) => l.text);
+		expect(withUrl).toEqual([]);
+	});
+
 	it("every submenu item points at an existing docs page", () => {
 		const urls = links
 			.filter((l) => l.type === "menu")

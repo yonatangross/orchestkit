@@ -40,7 +40,7 @@
     "@remotion/three": "4.0.543",
     "@remotion/transitions": "4.0.543",
     "@remotion/zod-types": "4.0.543",
-    "@rive-app/react-canvas": "^4.38.1",
+    "@rive-app/react-canvas": "^4.39.0",
     "dotenv": "^18.0.10",
     "react": "19.2.9",
     "react-dom": "19.2.9",
@@ -50,16 +50,16 @@
   },
   "devDependencies": {
     "@remotion/eslint-config-flat": "4.0.543",
-    "@sanity/client": "^8.15.0",
+    "@sanity/client": "^8.16.0",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/react": "^16.3.3",
     "@types/node": "^26.6.6",
     "@types/react": "19.3.0",
-    "@types/web": "0.0.362",
+    "@types/web": "0.0.367",
     "@vitest/coverage-v8": "^5.1.0",
-    "eslint": "^10.14.0",
-    "jsdom": "^31.0.0",
-    "prettier": "3.9.10",
+    "eslint": "^10.15.0",
+    "jsdom": "^31.0.1",
+    "prettier": "3.10.1",
     "tsx": "^4.23.15",
     "typescript": "^6.0.3",
     "vitest": "^5.0.0"
@@ -75,7 +75,8 @@
     "ws": "^8.23.0",
     "zod": "$zod",
     "minimatch": "^11.0.8",
-    "cross-spawn": "^7.1.0"
+    "cross-spawn": "^7.1.0",
+    "terser": "^5.51.3"
   },
   "private": true
 }

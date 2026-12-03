@@ -101,6 +101,14 @@ const UI_RESOURCES = [
 
 // Tool descriptions are prompts: each says when to use it, what to pass, and what
 // comes back. Names are prefix-namespaced so an agent can select the right one.
+//
+// `listed: false` = deprecated alias: the tool stays callable on tools/call so
+// existing clients keep working, but it is left out of tools/list. The listing
+// is deliberately kept to three tools (search, fetch, one more): agent-readiness
+// checkers (ora.ai mcp-tool-listing) and new clients should see a small surface.
+// orchestkit_install and orchestkit_host_support are covered by the docs pages
+// orchestkit_docs_get can fetch (/docs/getting-started/installation and
+// /docs/getting-started/hosts), so no capability is lost.
 const TOOLS = [
 	{
 		name: "orchestkit_docs_search",
@@ -281,6 +289,7 @@ const TOOLS = [
 			required: ["selected", "hosts"],
 		},
 		uiResource: UI_INSTALL_PICKER,
+		listed: false,
 		run: (args: Record<string, unknown>): ToolResult => {
 			const picker = buildInstallPicker(args.host);
 			return {
@@ -338,6 +347,7 @@ const TOOLS = [
 			required: ["selected", "hosts", "hooksLimit"],
 		},
 		uiResource: UI_HOST_SUPPORT,
+		listed: false,
 		run: (args: Record<string, unknown>): ToolResult => {
 			const support = buildHostSupport(args.host);
 			return {
@@ -357,7 +367,21 @@ function rpcResult(id: RpcRequest["id"], result: unknown) {
 	return { jsonrpc: "2.0" as const, id, result };
 }
 
-async function dispatch(req: RpcRequest): Promise<object | null> {
+// Pre-deprecation initialize instructions, kept for the pinned /api/v1/mcp
+// surface where the install aliases are still advertised in tools/list.
+const INSTRUCTIONS_V1 =
+	"Read-only access to the OrchestKit documentation. Call orchestkit_docs_search with a question to get ranked page URLs, then orchestkit_docs_get with one page path to read that page as Markdown. Call orchestkit_skill_get for a skill card, or orchestkit_install for an install picker (Claude Code, Cursor, Codex). Call orchestkit_host_support for what each agent host gets and its install command. No tool changes anything.";
+
+const INSTRUCTIONS =
+	"Read-only access to the OrchestKit documentation. Call orchestkit_docs_search with a question to get ranked page URLs, then orchestkit_docs_get with one page path to read that page as Markdown. Call orchestkit_skill_get with a skill name for a skill card with its install line; install and per-host details are docs pages orchestkit_docs_get can fetch (/docs/getting-started/installation, /docs/getting-started/hosts). orchestkit_install and orchestkit_host_support remain callable as deprecated aliases; they are no longer advertised in tools/list. No tool changes anything.";
+
+// advertiseDeprecatedAliases is true only on the pinned /api/v1/mcp route
+// (app/api/v1/mcp): the API policy freezes v1 behavior, so that surface still
+// lists the install picker and host support tools the current catalog hides.
+async function dispatch(
+	req: RpcRequest,
+	advertiseDeprecatedAliases: boolean,
+): Promise<object | null> {
 	const params = Array.isArray(req.params) ? undefined : req.params;
 	switch (req.method) {
 		case "initialize":
@@ -369,14 +393,18 @@ async function dispatch(req: RpcRequest): Promise<object | null> {
 					resources: { listChanged: false },
 				},
 				serverInfo: { name: `${SITE.name} Docs MCP`, version: SITE.version },
-				instructions:
-					"Read-only access to the OrchestKit documentation. Call orchestkit_docs_search with a question to get ranked page URLs, then orchestkit_docs_get with one page path to read that page as Markdown. Call orchestkit_skill_get with a skill name for a skill card, or orchestkit_install for an install picker (Claude Code, Cursor, Codex). Call orchestkit_host_support for what each agent host gets and its install command. No tool changes anything.",
+				instructions: advertiseDeprecatedAliases ? INSTRUCTIONS_V1 : INSTRUCTIONS,
 			});
 		case "ping":
 			return rpcResult(req.id, {});
 		case "tools/list":
 			return rpcResult(req.id, {
-				tools: TOOLS.map((t) => {
+				// Only listed tools are advertised; deprecated aliases (listed:
+				// false) stay callable on tools/call below. The pinned v1 route
+				// advertises them still, per the API stability policy.
+				tools: TOOLS.filter(
+					(t) => advertiseDeprecatedAliases || !("listed" in t && t.listed === false),
+				).map((t) => {
 					const ui = "uiResource" in t ? t.uiResource : undefined;
 					return {
 						name: t.name,
@@ -437,20 +465,31 @@ async function dispatch(req: RpcRequest): Promise<object | null> {
 	}
 }
 
-export async function POST(request: Request) {
-	// Fire-and-forget: `reportServerEvents` hands the send to Next's `after()`,
-	// so this adds nothing to the response path. The whole batch goes in ONE
-	// ingest POST rather than one per JSON-RPC request.
-	return handleMcpPost(request, dispatch, (pairs) =>
-		reportServerEvents(
-			request.headers,
-			mcpTelemetryEvents(pairs, {
-				ua_family: uaFamily(request.headers.get("user-agent")),
-				accept_family: acceptFamily(request.headers.get("accept") ?? ""),
-			}),
-		),
-	);
+function makePost(advertiseDeprecatedAliases: boolean) {
+	return function POST(request: Request) {
+		// Fire-and-forget: `reportServerEvents` hands the send to Next's `after()`,
+		// so this adds nothing to the response path. The whole batch goes in ONE
+		// ingest POST rather than one per JSON-RPC request.
+		return handleMcpPost(
+			request,
+			(req) => dispatch(req, advertiseDeprecatedAliases),
+			(pairs) =>
+				reportServerEvents(
+					request.headers,
+					mcpTelemetryEvents(pairs, {
+						ua_family: uaFamily(request.headers.get("user-agent")),
+						accept_family: acceptFamily(request.headers.get("accept") ?? ""),
+					}),
+				),
+		);
+	};
 }
+
+export const POST = makePost(false);
+
+// Pinned /api/v1/mcp (app/api/v1/mcp/route.ts) freezes the pre-deprecation
+// catalog: the install picker and host support aliases stay advertised there.
+export const POST_PINNED_V1 = makePost(true);
 
 // This stateless server initiates no server→client messages, so it does not open
 // an SSE stream on GET (allowed by the Streamable HTTP spec).

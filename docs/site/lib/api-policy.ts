@@ -38,6 +38,7 @@ export function apiPolicySections(): readonly PolicySection[] {
 			heading: "Versioning",
 			bullets: [
 				`The current API is **v1**, reachable both unversioned (\`${d}/api/*\`) and under the path-versioned alias (\`${d}/api/v1/*\`).`,
+				"Every response from an `/api/*` endpoint carries an `API-Version: v1` header, so the served version is observable without parsing the policy.",
 				"The unversioned path always tracks the latest version; pin `/api/v1/*` if you want path stability.",
 				"**Breaking changes never ship in place.** They ship under a new `/api/vN` prefix; existing prefixes keep their behavior.",
 				"Additive changes (new endpoints, new optional fields) ship continuously without a version bump.",

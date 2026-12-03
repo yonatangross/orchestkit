@@ -27,6 +27,9 @@ export function SiteFooter() {
           <a href={SITE.github} target="_blank" rel="noopener noreferrer" className="hover:text-fd-foreground">
             GitHub
           </a>
+          <a href={SITE.githubOrg} target="_blank" rel="noopener noreferrer" className="hover:text-fd-foreground">
+            GitHub org
+          </a>
           <Link href="/docs/getting-started/installation" className="hover:text-fd-foreground">
             Docs
           </Link>
@@ -56,6 +59,9 @@ export function SiteFooter() {
           </Link>
           <Link href="/terms" className="hover:text-fd-foreground">
             Terms
+          </Link>
+          <Link href="/accessibility" className="hover:text-fd-foreground">
+            Accessibility
           </Link>
         </nav>
       </div>

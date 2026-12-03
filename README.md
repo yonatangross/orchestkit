@@ -684,6 +684,19 @@ See [CONTRIBUTING.md](./CONTRIBUTING.md) for details.
 <!-- AUTO-GENERATED from CHANGELOG.md by scripts/stamp-whats-new.mjs — do not hand-edit between the ork:whats-new markers. -->
 <!-- Regenerated on `npm run build`; CI (`--check`) fails if this is stale. Full history: [CHANGELOG.md](CHANGELOG.md). -->
 
+**[v10.21.1](https://github.com/yonatangross/orchestkit/compare/v10.21.0...v10.21.1)** · 2026-12-02
+
+- **deps:** bump the npm-minor-patch group across 1 directory with 6 updates (#5504)
+
+**[v10.21.0](https://github.com/yonatangross/orchestkit/compare/v10.20.6...v10.21.0)** · 2026-12-02
+
+- **docs:** add a Glyph spotlight page and the /skills/glyph short URL (#5518)
+- **deps:** clear ws, minimatch and terser audit findings (#5521)
+- **deps:** raise cross-spawn to 7.1.0 (osv HIGH) (#5517)
+- **deps-dev:** bump @biomejs/biome (#5501)
+- **deps:** bump @anthropic-ai/sdk (#5500)
+- …and 4 more (see [CHANGELOG.md](CHANGELOG.md))
+
 **[v10.20.6](https://github.com/yonatangross/orchestkit/compare/v10.20.5...v10.20.6)** · 2026-11-30
 
 - **site:** plum and gold home, ship prep (#5499) [deploy]
@@ -719,19 +732,6 @@ See [CONTRIBUTING.md](./CONTRIBUTING.md) for details.
 - **hooks:** drift gate nudges via additionalContext (#4684) (#5461)
 - **hooks:** record the spawner, one start row per agent (#5171) (#5464)
 - …and 3 more (see [CHANGELOG.md](CHANGELOG.md))
-
-**[v10.20.0](https://github.com/yonatangross/orchestkit/compare/v10.19.0...v10.20.0)** · 2026-11-26
-
-- **site:** host support MCP app on the docs MCP (#5452)
-
-**[v10.19.0](https://github.com/yonatangross/orchestkit/compare/v10.18.1...v10.19.0)** · 2026-11-25
-
-- **site:** shared MCP view element, search results on it (#5448)
-- **site:** skill card and install picker on the shared view element (#5449)
-- **bug:** accept search result URLs in hosted docs MCP read (#5429)
-- **bug:** add rate-limit headers to bare API discovery (#5438)
-- **bug:** honor Markdown rejection in docs Accept headers (#5422)
-- …and 33 more (see [CHANGELOG.md](CHANGELOG.md))
 
 _See [CHANGELOG.md](CHANGELOG.md) for the full release history._
 <!--/ork-->

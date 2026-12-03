@@ -1,0 +1,11 @@
+{
+  "slug": "claude-md-headroom",
+  "source": "docs/chore--claude-md-headroom/claude-md-headroom.html",
+  "title": "CLAUDE.md byte headroom",
+  "description": "Toggle two phrase trims and see how many bytes they free under the 4,800 byte cap on CLAUDE.md.",
+  "tags": [
+    "docs",
+    "token-budget"
+  ],
+  "date": "2026-11-29"
+}

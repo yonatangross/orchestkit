@@ -9,6 +9,12 @@ import {
   type LibraryFilter,
 } from "@/lib/library-view";
 
+/** The chips are links, so the active one is `aria-current`; `aria-pressed` is not allowed on a link. */
+function setCurrent(el: Element, on: boolean) {
+  if (on) el.setAttribute("aria-current", "true");
+  else el.removeAttribute("aria-current");
+}
+
 /**
  * The client layer of the library section. It renders nothing: the 303 links
  * come from the server and stay in the DOM before, during and after a search.
@@ -57,14 +63,13 @@ export function LibraryEnhancer() {
       if (empty) empty.hidden = shown !== 0;
       for (const el of root.querySelectorAll<HTMLElement>("[data-lib-station]")) {
         const on = el.dataset.libStation === filter.station;
-        el.setAttribute("aria-pressed", String(on));
+        setCurrent(el, on);
       }
-      root
-        .querySelector("[data-lib-station-all]")
-        ?.setAttribute("aria-pressed", String(filter.station === null));
+      const allStations = root.querySelector("[data-lib-station-all]");
+      if (allStations) setCurrent(allStations, filter.station === null);
       for (const el of root.querySelectorAll<HTMLElement>("[data-lib-kind]")) {
         const on = el.dataset.libKind === filter.kind;
-        el.setAttribute("aria-pressed", String(on));
+        setCurrent(el, on);
       }
     };
 

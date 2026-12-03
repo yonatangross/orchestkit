@@ -7,6 +7,7 @@
 
 import { promises as fs } from "node:fs";
 import path from "node:path";
+import { hostInstallGridMarkdown } from "@/lib/host-installs";
 import { source } from "@/lib/source";
 
 export function stripFrontmatter(raw: string): string {
@@ -27,12 +28,18 @@ export async function readDocBody(slugs: string[]): Promise<string | null> {
 	];
 	for (const file of candidates) {
 		try {
-			return stripFrontmatter(await fs.readFile(file, "utf-8")).trim();
+			return expandMdxForMarkdown(stripFrontmatter(await fs.readFile(file, "utf-8")).trim());
 		} catch {
 			// try next candidate
 		}
 	}
 	return null;
+}
+
+// MDX component tags are useless to a Markdown reader: substitute each one the
+// body can carry with a plain-Markdown rendering of the same data.
+function expandMdxForMarkdown(body: string): string {
+	return body.replace(/<HostInstallGrid\s*\/>/g, () => hostInstallGridMarkdown());
 }
 
 // Top-level section priority for agent-facing concatenation: narrative docs

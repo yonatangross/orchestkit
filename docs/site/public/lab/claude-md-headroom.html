@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CLAUDE.md byte headroom</title>
+<style>
+  :root { color-scheme: light dark; --cap: 4800; }
+  body { font: 16px/1.5 system-ui, sans-serif; max-width: 640px; margin: 2rem auto; padding: 0 1rem; }
+  h1 { font-size: 1.4rem; }
+  .bar { height: 18px; border-radius: 9px; background: #8883; overflow: hidden; }
+  .bar > span { display: block; height: 100%; background: #3b82f6; }
+  label { display: block; margin: .5rem 0; }
+  code { font-size: .9em; }
+</style>
+<!-- ork-lab-head:start --><meta property="og:type" content="website"><meta property="og:site_name" content="OrchestKit"><meta property="og:title" content="CLAUDE.md byte headroom"><meta property="og:description" content="Toggle two phrase trims and see how many bytes they free under the 4,800 byte cap on CLAUDE.md."><meta property="og:url" content="https://orchestkit.dev/lab/claude-md-headroom.html"><meta property="og:image" content="https://orchestkit.dev/opengraph-image"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="CLAUDE.md byte headroom"><meta name="twitter:description" content="Toggle two phrase trims and see how many bytes they free under the 4,800 byte cap on CLAUDE.md."><meta name="twitter:image" content="https://orchestkit.dev/opengraph-image"><!-- ork-lab-head:end --></head>
+<body>
+<h1>CLAUDE.md byte headroom</h1>
+<p>The test <code>tests/performance/test-token-overhead.sh</code> caps <code>CLAUDE.md</code> at 4,800 bytes.
+Two phrases were trimmed. Toggle each trim to see what it frees.</p>
+
+<label><input type="checkbox" id="a" checked> Opening line: drop "when working" (13 bytes)</label>
+<label><input type="checkbox" id="b" checked> Component counts line: drop "live " (5 bytes)</label>
+
+<div class="bar" aria-hidden="true"><span id="fill"></span></div>
+<p id="out" role="status"></p>
+
+<script>
+  var CAP = 4800, BEFORE = 4784;
+  var trims = [["a", 13], ["b", 5]];
+  function draw() {
+    var size = trims.reduce(function (n, t) {
+      return document.getElementById(t[0]).checked ? n - t[1] : n;
+    }, BEFORE);
+    document.getElementById("fill").style.width = (size / CAP * 100) + "%";
+    document.getElementById("out").textContent =
+      size + " of " + CAP + " bytes used, " + (CAP - size) + " free.";
+  }
+  trims.forEach(function (t) { document.getElementById(t[0]).addEventListener("change", draw); });
+  draw();
+</script>
+<!-- ork-lab-chrome:start --><footer id="ork-lab-chrome" style="position:relative;z-index:2147483000;clear:both;box-sizing:border-box;width:100%;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 24px;margin:48px 0 0;padding:16px 24px;border:0;border-top:1px solid rgba(148,163,184,.25);background:#0d1017;color:#cbd5e1;font:14px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;text-align:left"><a href="/" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0;color:#f8fafc;font-weight:700">OrchestKit</a><nav aria-label="OrchestKit site" style="display:flex;flex-wrap:wrap;gap:8px 20px;margin:0;padding:0"><a href="/docs" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">Read the docs</a><a href="/docs/getting-started/installation" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">Install</a><a href="/docs/showcase/lab" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">More playgrounds</a><a href="https://github.com/yonatangross/orchestkit" rel="noopener" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">GitHub</a></nav></footer><script>(function(){var f=document.getElementById("ork-lab-chrome"),framed;try{framed=window.self!==window.top}catch(e){framed=true}if(framed){if(f)f.remove();return}var h=location.hostname;if(h==="localhost"||h==="127.0.0.1")return;try{var b=JSON.stringify({project_id:"orchestkit",events:[{name:"page_view",path:location.pathname,referrer:document.referrer||"",timestamp:new Date().toISOString()}]});if(navigator.sendBeacon){navigator.sendBeacon("/api/analytics",new Blob([b],{type:"application/json"}))}else{fetch("/api/analytics",{method:"POST",headers:{"Content-Type":"application/json"},body:b,keepalive:true}).catch(function(){return null})}}catch(e){return null}})();</script><!-- ork-lab-chrome:end --></body>
+</html>
