@@ -19,7 +19,7 @@ export const AGENTS_VIEW_MAX_BYTES = 8 * 1024;
 export const DOCS_MCP = {
 	command: `claude mcp add --transport http orchestkit-docs ${SITE.domain}/api/mcp`,
 	/** Pinned to the server's tools/list answer by __tests__/agents-view.test.ts. */
-	toolCount: 5,
+	toolCount: 3,
 } as const;
 
 export function buildAgentsViewMarkdown(host: HostId = "claude"): string {
