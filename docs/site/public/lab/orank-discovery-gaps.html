@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What agents see on orchestkit.dev, before and after</title>
+<meta name="description" content="Compare the MCP tool list and the API signals before and after the discovery fixes.">
+<style>
+  :root { color-scheme: light dark; --line: #8884; --on: #7b3f8c; }
+  body { font: 16px/1.5 system-ui, sans-serif; max-width: 720px; margin: 0 auto; padding: 24px; }
+  button { font: inherit; padding: 6px 14px; border: 1px solid var(--line); border-radius: 6px; background: none; color: inherit; cursor: pointer; }
+  button[aria-pressed="true"] { background: var(--on); border-color: var(--on); color: #fff; }
+  section { border: 1px solid var(--line); border-radius: 8px; padding: 4px 16px; margin-top: 16px; }
+  code { font-family: ui-monospace, monospace; }
+</style>
+<!-- ork-lab-head:start --><meta property="og:type" content="website"><meta property="og:site_name" content="OrchestKit"><meta property="og:title" content="What agents see, before and after"><meta property="og:description" content="Compare the MCP tool list and the API signals before and after the discovery fixes."><meta property="og:url" content="https://orchestkit.dev/lab/orank-discovery-gaps.html"><meta property="og:image" content="https://orchestkit.dev/opengraph-image"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="What agents see, before and after"><meta name="twitter:description" content="Compare the MCP tool list and the API signals before and after the discovery fixes."><meta name="twitter:image" content="https://orchestkit.dev/opengraph-image"><!-- ork-lab-head:end --></head>
+<body>
+<h1>What agents see, before and after</h1>
+<p>Pick a state. The lists below come from the source changes in this pull request.</p>
+<div role="group" aria-label="State">
+  <button type="button" data-state="before" aria-pressed="false">Before</button>
+  <button type="button" data-state="after" aria-pressed="true">After</button>
+</div>
+<section aria-live="polite">
+  <h2><code>tools/list</code> on <code>/api/mcp</code></h2>
+  <ul id="tools"></ul>
+  <p id="aliases"></p>
+</section>
+<section aria-live="polite">
+  <h2>API and docs signals</h2>
+  <ul id="signals"></ul>
+</section>
+<script>
+  const base = ["orchestkit_docs_search", "orchestkit_docs_get", "orchestkit_skill_get"];
+  const old = ["orchestkit_install", "orchestkit_host_support"];
+  const states = {
+    before: {
+      tools: base.concat(old),
+      aliases: "No deprecated aliases.",
+      signals: ["No API-Version header on /api/* responses", "OpenAPI spec has no externalDocs link", "/docs/cli has no alias"],
+    },
+    after: {
+      tools: base,
+      aliases: "Still callable, not listed: " + old.join(", "),
+      signals: ["API-Version: v1 on /api/* responses", "OpenAPI externalDocs points to /api-policy", "/docs/cli aliases to /cli"],
+    },
+  };
+  function fill(id, items) {
+    const list = document.getElementById(id);
+    list.replaceChildren(...items.map((text) => Object.assign(document.createElement("li"), { textContent: text })));
+  }
+  function show(name) {
+    const state = states[name];
+    fill("tools", state.tools);
+    fill("signals", state.signals);
+    document.getElementById("aliases").textContent = state.aliases;
+    for (const button of document.querySelectorAll("button[data-state]")) {
+      button.setAttribute("aria-pressed", String(button.dataset.state === name));
+    }
+  }
+  for (const button of document.querySelectorAll("button[data-state]")) {
+    button.addEventListener("click", () => show(button.dataset.state));
+  }
+  show("after");
+</script>
+<!-- ork-lab-chrome:start --><footer id="ork-lab-chrome" style="position:relative;z-index:2147483000;clear:both;box-sizing:border-box;width:100%;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 24px;margin:48px 0 0;padding:16px 24px;border:0;border-top:1px solid rgba(148,163,184,.25);background:#0d1017;color:#cbd5e1;font:14px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;text-align:left"><a href="/" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0;color:#f8fafc;font-weight:700">OrchestKit</a><nav aria-label="OrchestKit site" style="display:flex;flex-wrap:wrap;gap:8px 20px;margin:0;padding:0"><a href="/docs" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">Read the docs</a><a href="/docs/getting-started/installation" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">Install</a><a href="/docs/showcase/lab" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">More playgrounds</a><a href="https://github.com/yonatangross/orchestkit" rel="noopener" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">GitHub</a></nav></footer><script>(function(){var f=document.getElementById("ork-lab-chrome"),framed;try{framed=window.self!==window.top}catch(e){framed=true}if(framed){if(f)f.remove();return}var h=location.hostname;if(h==="localhost"||h==="127.0.0.1")return;try{var b=JSON.stringify({project_id:"orchestkit",events:[{name:"page_view",path:location.pathname,referrer:document.referrer||"",timestamp:new Date().toISOString()}]});if(navigator.sendBeacon){navigator.sendBeacon("/api/analytics",new Blob([b],{type:"application/json"}))}else{fetch("/api/analytics",{method:"POST",headers:{"Content-Type":"application/json"},body:b,keepalive:true}).catch(function(){return null})}}catch(e){return null}})();</script><!-- ork-lab-chrome:end --></body>
+</html>

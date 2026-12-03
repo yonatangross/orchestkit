@@ -376,16 +376,17 @@ The servers above are ones OrchestKit *consumes*. OrchestKit also *publishes* on
 | Local stdio image | `docker run -i --rm ghcr.io/yonatangross/orchestkit-docs-mcp` |
 | Registry entry | `io.github.yonatangross/orchestkit` on [registry.modelcontextprotocol.io](https://registry.modelcontextprotocol.io/v0/servers?search=io.github.yonatangross/orchestkit) |
 
-The hosted endpoint exposes four read-only tools. The local stdio image exposes only docs search and page fetch.
+The hosted endpoint advertises three read-only tools in `tools/list`. The local stdio image exposes only docs search and page fetch.
 
 | Tool | Hosted HTTP | Local stdio |
 |------|-------------|-------------|
 | `orchestkit_docs_search`: Find ranked pages with titles and URLs | Yes | Yes |
 | `orchestkit_docs_get`: Fetch a page as Markdown by path | Yes | Yes |
 | `orchestkit_skill_get`: Show what a skill does, which plugin ships it, and how to install it | Yes | No |
-| `orchestkit_install`: Show the install command for Claude Code, Cursor or Codex | Yes | No |
 
-On the hosted endpoint, search results, the skill card and the install picker render inline in hosts that support MCP Apps. The stdio image does not provide MCP Apps.
+Two older tools stay callable on the hosted endpoint as deprecated aliases so existing clients keep working: `orchestkit_install` (the install picker for Claude Code, Cursor or Codex) and `orchestkit_host_support` (what OrchestKit gives on each agent host). They are not advertised in `tools/list`; install and per-host details are also docs pages that `orchestkit_docs_get` can fetch ([Installation](/docs/getting-started/installation), [Where it runs](/docs/getting-started/hosts)).
+
+On the hosted endpoint, search results and the skill card render inline in hosts that support MCP Apps. The stdio image does not provide MCP Apps.
 
 The hosted API is described by the [OrchestKit OpenAPI 3.1 spec](https://orchestkit.dev/openapi.json); every developer surface is indexed at the [OrchestKit developer resources hub](/developers).
 

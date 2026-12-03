@@ -118,7 +118,7 @@ export const RELATED_GRAPH: RelatedGraphData = {
       "inbound": 5
     },
     "/docs/foundations/overview": {
-      "title": "What is OrchestKit?",
+      "title": "OrchestKit docs and API",
       "inbound": 1
     },
     "/docs/foundations/skills-agents-hooks": {
@@ -163,11 +163,11 @@ export const RELATED_GRAPH: RelatedGraphData = {
     },
     "/docs/getting-started/hosts": {
       "title": "Hosts",
-      "inbound": 10
+      "inbound": 11
     },
     "/docs/getting-started/installation": {
       "title": "OrchestKit Installation and Setup",
-      "inbound": 8
+      "inbound": 9
     },
     "/docs/getting-started/muse": {
       "title": "Muse Code",
@@ -1456,7 +1456,9 @@ export const RELATED_GRAPH: RelatedGraphData = {
     "/docs/foundations/mcp-servers": [
       "/docs/foundations/choosing-a-plugin",
       "/docs/foundations/skills-agents-hooks",
-      "/docs/getting-started/configuration"
+      "/docs/getting-started/configuration",
+      "/docs/getting-started/hosts",
+      "/docs/getting-started/installation"
     ],
     "/docs/foundations/overview": [
       "/docs/foundations/skills-agents-hooks",

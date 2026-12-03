@@ -241,3 +241,31 @@ export function stackHintCopy(host: HostId, stack: StackHint | null): string | n
 	}
 	return `Starter 12 plus ${hint.extras.map((s) => `-s ${s}`).join(" ")}. Still skills.sh. No native pack.`;
 }
+
+/**
+ * Plain-Markdown rendering of <HostInstallGrid />. Served in place of the MDX
+ * tag when a docs page goes out as Markdown (MCP orchestkit_docs_get, /api/md,
+ * llms-full.txt): without it an agent receives a literal component tag instead
+ * of the install commands.
+ */
+export function hostInstallGridMarkdown(): string {
+	return HOST_INSTALLS.map((spec) => {
+		// The fenced block is the copyable text: render the same clipboard
+		// payload InstallSnippet produces (no visual `$` prompt; terminal
+		// commands chain with && so a failed first step stops the second).
+		const block = (commands: string[], prompt: boolean, copy?: string) =>
+			["```", copy ?? commands.join(prompt ? " && " : "\n"), "```"].join("\n");
+		return [
+			`### ${spec.name}`,
+			"",
+			`${spec.what} ${spec.where}`,
+			"",
+			block(spec.commands, spec.prompt, spec.copy),
+			...(spec.then
+				? ["", `${spec.then.label}:`, "", block(spec.then.commands, spec.then.prompt)]
+				: []),
+			"",
+			`Docs: ${SITE.domain}${spec.href}`,
+		].join("\n");
+	}).join("\n\n");
+}
