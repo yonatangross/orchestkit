@@ -269,6 +269,10 @@ export function HostInstallPicker({
 							}}
 							href={homeInstallHref(item.id, libraryTab)}
 							aria-current={selected ? "true" : undefined}
+							// Set here, or motion adds it only while whileTap is on: the
+							// server renders it and a reduced-motion browser does not,
+							// which is a hydration mismatch.
+							tabIndex={0}
 							onFocus={() => setFocusIdx(index)}
 							onClick={(e) => pick(e, item.id)}
 							initial={false}

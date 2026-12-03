@@ -13052,6 +13052,34 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
     ]
   },
   {
+    "url": "/docs/skills/spotlights/glyph",
+    "title": "Glyph by OrchestKit",
+    "headings": [
+      "Before and after",
+      "Before: a paragraph",
+      "After: the Glyph render",
+      "What Glyph does",
+      "Install Glyph",
+      "Claude Code",
+      "Cursor",
+      "Codex",
+      "Devin",
+      "OpenCode",
+      "Muse Code",
+      "Pi",
+      "Antigravity",
+      "Ways to ask",
+      "Questions about Glyph",
+      "What is Glyph?",
+      "Is Glyph free?",
+      "Which coding agents can use Glyph?",
+      "Can I install Glyph without the rest of OrchestKit?",
+      "Does Glyph create files?",
+      "Where is the official Glyph source?",
+      "Related"
+    ]
+  },
+  {
     "url": "/docs/skills/spotlights/implement",
     "title": "/ork:implement",
     "headings": [

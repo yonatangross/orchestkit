@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Glyph spotlight: pick an agent, get the install lines</title>
+<meta name="description" content="Pick one of 8 coding agents and copy the lines that install the OrchestKit Glyph skill, then compare a paragraph answer with the Glyph board.">
+<style>
+  :root { color-scheme: light dark; --bg:#f6f4ee; --card:#ffffff; --ink:#182c30; --muted:#4f6468; --line:#ccd5d1; --accent:#17624c; --on-accent:#ffffff; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#10171a; --card:#172226; --ink:#e8efec; --muted:#a3b4b0; --line:#314246; --accent:#6fd3b0; --on-accent:#0b1613; } }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.6 system-ui,sans-serif; }
+  main { max-width:880px; margin:auto; padding:40px 20px 64px; }
+  h1 { font-size:clamp(1.6rem,4vw,2.3rem); line-height:1.2; margin:0 0 12px; }
+  h2 { font-size:1.2rem; margin:32px 0 10px; padding-top:20px; border-top:1px solid var(--line); }
+  .muted { color:var(--muted); }
+  .row { display:flex; flex-wrap:wrap; gap:8px; }
+  button { font:14px system-ui,sans-serif; min-height:44px; padding:8px 14px; border:1px solid var(--line); border-radius:8px; background:var(--card); color:var(--ink); cursor:pointer; }
+  button[aria-pressed="true"] { background:var(--accent); border-color:var(--accent); color:var(--on-accent); }
+  pre { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:14px; overflow-x:auto; font:13px/1.6 ui-monospace,monospace; white-space:pre; }
+  .wrap { white-space:pre-wrap; }
+  :focus-visible { outline:3px solid #bf7100; outline-offset:3px; }
+  footer { margin-top:32px; color:var(--muted); font-size:.9rem; }
+</style>
+<!-- ork-lab-head:start --><meta property="og:type" content="website"><meta property="og:site_name" content="OrchestKit"><meta property="og:title" content="Glyph: pick an agent, get the install lines"><meta property="og:description" content="Pick one of 8 coding agents, copy the lines that install Glyph, and compare a paragraph answer with the Glyph board."><meta property="og:url" content="https://orchestkit.dev/lab/glyph-spotlight-hosts.html"><meta property="og:image" content="https://orchestkit.dev/opengraph-image"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Glyph: pick an agent, get the install lines"><meta name="twitter:description" content="Pick one of 8 coding agents, copy the lines that install Glyph, and compare a paragraph answer with the Glyph board."><meta name="twitter:image" content="https://orchestkit.dev/opengraph-image"><!-- ork-lab-head:end --></head>
+<body>
+<main>
+  <h1>Glyph by OrchestKit: install it, then see the difference</h1>
+  <p class="muted">The same data as the new spotlight page at /docs/skills/spotlights/glyph, short URL /skills/glyph.</p>
+
+  <h2>Pick your agent</h2>
+  <div class="row" id="hosts" role="group" aria-label="Coding agent"></div>
+  <pre id="lines" aria-live="polite"></pre>
+  <div class="row"><button type="button" id="copy">Copy as prompt</button></div>
+
+  <h2>Before and after</h2>
+  <div class="row" role="group" aria-label="Answer style">
+    <button type="button" data-view="before" aria-pressed="false">Before: paragraph</button>
+    <button type="button" data-view="after" aria-pressed="true">After: Glyph</button>
+  </div>
+  <pre id="view" aria-live="polite"></pre>
+
+  <footer>The board is a real /ork:glyph render from 2026-09-06. The paragraph was written from it for the comparison. Install lines follow docs/site/lib/host-installs.ts; skills.sh hosts use the single skill flag.</footer>
+</main>
+<script>
+  var single = "npx skills add yonatangross/orchestkit -s glyph";
+  var HOSTS = [
+    ["Claude Code", ["claude plugin marketplace add yonatangross/orchestkit", "claude plugin install ork@orchestkit"], "Then run /ork:glyph"],
+    ["Cursor", ["yonatangross/orchestkit"], "Paste in Settings, Plugins. Enable ork, open a new chat, run /ork:glyph"],
+    ["Codex", ["codex plugin marketplace add yonatangross/orchestkit --ref main --sparse .agents/plugins --sparse plugins/ork-codex", "codex plugin add ork-codex@orchestkit-codex"], "Restart Codex, then invoke $ork-glyph"],
+    ["Devin", ["devin plugins install https://github.com/yonatangross/orchestkit#plugins/ork"], "Check with devin plugins info ork, then ask for the glyph skill"],
+    ["OpenCode", [single], "Ask for the glyph skill by name"],
+    ["Muse Code", [single], "Confirm with muse skills list, then run /glyph"],
+    ["Pi", ["pi install git:github.com/yonatangross/orchestkit"], "Ask for the glyph skill by name"],
+    ["Antigravity", [single], "Confirm with agy -p \"/skills\" --add-dir \"$PWD\", then run /glyph"]
+  ];
+  var VIEWS = {
+    before: "Five items were open. The probe is measured and its transcript is on #3877,\nwhich is closed. Lane 5 landed as #3949 (merge c326ca5fe), and my #3948 was\nclosed as its duplicate. Beta.1 still needs attention: #3950 (alpha.86) is\nopen and beta.1 needs a Release-As footer. The worktrees are done. The\nstashes are done too.",
+    after: "✅ 1 probe      measured, transcript on #3877 (CLOSED)\n✅ 2 lane 5     #3949 merged c326ca5fe (my #3948 closed as its duplicate)\n🔥 3 beta.1     #3950 alpha.86 is open; beta.1 needs a Release-As footer\n✅ 4 worktrees  done\n✅ 5 stashes    done"
+  };
+  var current = 0;
+  var hosts = document.getElementById("hosts");
+  function showHost(i) {
+    current = i;
+    document.getElementById("lines").textContent = HOSTS[i][1].join("\n") + "\n\n# " + HOSTS[i][2];
+    Array.prototype.forEach.call(hosts.children, function (b, n) { b.setAttribute("aria-pressed", String(n === i)); });
+    document.getElementById("copy").textContent = "Copy as prompt";
+  }
+  HOSTS.forEach(function (h, i) {
+    var b = document.createElement("button");
+    b.type = "button";
+    b.textContent = h[0];
+    b.addEventListener("click", function () { showHost(i); });
+    hosts.appendChild(b);
+  });
+  document.getElementById("copy").addEventListener("click", function (event) {
+    var h = HOSTS[current];
+    var text = "Install the OrchestKit Glyph skill for " + h[0] + ":\n" + h[1].join("\n") + "\n" + h[2];
+    var button = event.target;
+    function fail() { button.textContent = "Copy blocked: select the lines above"; }
+    if (!navigator.clipboard) { fail(); return; }
+    navigator.clipboard.writeText(text).then(function () { button.textContent = "Copied"; }, fail);
+  });
+  function showView(name) {
+    var view = document.getElementById("view");
+    view.textContent = VIEWS[name];
+    view.className = name === "before" ? "wrap" : "";
+    Array.prototype.forEach.call(document.querySelectorAll("[data-view]"), function (b) {
+      b.setAttribute("aria-pressed", String(b.getAttribute("data-view") === name));
+    });
+  }
+  Array.prototype.forEach.call(document.querySelectorAll("[data-view]"), function (b) {
+    b.addEventListener("click", function () { showView(b.getAttribute("data-view")); });
+  });
+  showHost(0);
+  showView("after");
+</script>
+<!-- ork-lab-chrome:start --><footer id="ork-lab-chrome" style="position:relative;z-index:2147483000;clear:both;box-sizing:border-box;width:100%;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 24px;margin:48px 0 0;padding:16px 24px;border:0;border-top:1px solid rgba(148,163,184,.25);background:#0d1017;color:#cbd5e1;font:14px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;text-align:left"><a href="/" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0;color:#f8fafc;font-weight:700">OrchestKit</a><nav aria-label="OrchestKit site" style="display:flex;flex-wrap:wrap;gap:8px 20px;margin:0;padding:0"><a href="/docs" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">Read the docs</a><a href="/docs/getting-started/installation" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">Install</a><a href="/docs/showcase/lab" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">More playgrounds</a><a href="https://github.com/yonatangross/orchestkit" rel="noopener" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">GitHub</a></nav></footer><script>(function(){var f=document.getElementById("ork-lab-chrome"),framed;try{framed=window.self!==window.top}catch(e){framed=true}if(framed){if(f)f.remove();return}var h=location.hostname;if(h==="localhost"||h==="127.0.0.1")return;try{var b=JSON.stringify({project_id:"orchestkit",events:[{name:"page_view",path:location.pathname,referrer:document.referrer||"",timestamp:new Date().toISOString()}]});if(navigator.sendBeacon){navigator.sendBeacon("/api/analytics",new Blob([b],{type:"application/json"}))}else{fetch("/api/analytics",{method:"POST",headers:{"Content-Type":"application/json"},body:b,keepalive:true}).catch(function(){return null})}}catch(e){return null}})();</script><!-- ork-lab-chrome:end --></body>
+</html>

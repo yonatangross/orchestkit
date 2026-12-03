@@ -6,11 +6,13 @@ import Image from "next/image";
  * scripts/recolor-hero-art.sh (operator pick 2026-11-29, approved-design/
  * mockup.html): a gradient map onto design-token package colours, gold
  * players on the plum ground in dark, a plum conductor and bronze players on
- * cream paper in light. Free, no image credits.
+ * cream paper in light. Free, no image credits. The backdrop is transparent,
+ * so the page glow and grid run through the art with no box.
  * Desktop: an in-flow grid item in column 2, never absolute (see
- * .home-hero-art in global.css), feathered at the edges in both themes.
+ * .home-hero-art in global.css), filling that half out to the viewport edge.
  * The theme switch crossfades the two layers (.home-hero-art-layer).
- * Phone: a centred band under the hero copy, as in the mockup.
+ * Phone: edge to edge above the headline (operator, 2026-12-01).
+ * `sizes` is the drawn image width: object-cover draws it wider than a phone.
  */
 export function HomeHeroArt() {
   return (
@@ -20,19 +22,19 @@ export function HomeHeroArt() {
       aria-label="A conductor leading an orchestra of agents, drawn in gold"
     >
       <Image
-        src="/brand/hero-conductor-plum-dark.png"
+        src="/brand/hero-conductor-plum-dark.webp"
         alt=""
         fill
         priority
-        sizes="(max-width: 900px) 100vw, 50vw"
+        sizes="(max-width: 900px) 130vw, (max-width: 1600px) 60vw, 920px"
         className="home-hero-art-layer home-hero-art-dark object-cover"
       />
       <Image
-        src="/brand/hero-conductor-plum-light.jpg"
+        src="/brand/hero-conductor-plum-light.webp"
         alt=""
         fill
         loading="eager"
-        sizes="(max-width: 900px) 100vw, 50vw"
+        sizes="(max-width: 900px) 130vw, (max-width: 1600px) 60vw, 920px"
         className="home-hero-art-layer home-hero-art-light object-cover"
       />
     </div>

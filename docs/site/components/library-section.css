@@ -76,6 +76,25 @@
   font-size: 16px;
   line-height: 24px;
 }
+#library .lib-spot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 8px;
+  margin-top: 8px;
+  color: var(--lib-muted);
+  font-size: 14px;
+  line-height: 22px;
+}
+#library .lib-spot a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--lib-ink-gold);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
 #library .lib-skips {
   display: flex;
   flex-wrap: wrap;
