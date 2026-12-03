@@ -1,7 +1,7 @@
 ---
 name: help
 license: MIT
-compatibility: "Claude Code 2.1.328+."
+compatibility: "Claude Code 2.1.332+."
 description: "OrchestKit skill directory by category. Use when looking for the right skill or workflow."
 argument-hint: "[category]"
 context: inherit

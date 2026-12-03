@@ -65,7 +65,7 @@ Measured 2026-09-08 on pi 0.85, Codex CLI and cursor-agent. Details, commands an
 
 | Host | Skills | Agents | Hooks | Install | Needs |
 |---|---|---|---|---|---|
-| Claude Code | 82 + 33 ork-extras | 36 | 163 | plugin (CLI) | Claude Code 2.1.328 or newer |
+| Claude Code | 82 + 33 ork-extras | 36 | 163 | plugin (CLI) | Claude Code 2.1.332 or newer |
 | Cursor | 82 + 33 ork-extras | 36 | not yet (#4004) | plugin (Settings) |  |
 | Codex | 9 | 4 roles | not yet (#4004) | ork-codex pack |  |
 | Devin | 82 | 36 | 58 of 103 | plugin (git) |  |
@@ -684,6 +684,12 @@ See [CONTRIBUTING.md](./CONTRIBUTING.md) for details.
 <!-- AUTO-GENERATED from CHANGELOG.md by scripts/stamp-whats-new.mjs — do not hand-edit between the ork:whats-new markers. -->
 <!-- Regenerated on `npm run build`; CI (`--check`) fails if this is stale. Full history: [CHANGELOG.md](CHANGELOG.md). -->
 
+**[v10.21.2](https://github.com/yonatangross/orchestkit/compare/v10.21.1...v10.21.2)** · 2026-12-03
+
+- **docs-site:** clear serious axe findings and add an accessibility statement (#5519)
+- **site:** close the orank discovery and usability gaps (#5511)
+- **claude-md:** trim two phrases for byte headroom (#5496)
+
 **[v10.21.1](https://github.com/yonatangross/orchestkit/compare/v10.21.0...v10.21.1)** · 2026-12-02
 
 - **deps:** bump the npm-minor-patch group across 1 directory with 6 updates (#5504)
@@ -722,15 +728,6 @@ See [CONTRIBUTING.md](./CONTRIBUTING.md) for details.
 - **ci:** root causes for two scheduled-job failures (#5478)
 - **ci:** rp gate runs the base script, requires verified commits (#5481)
 - **ci:** show release media in the notes, give ffmpeg install time (#5469)
-- …and 3 more (see [CHANGELOG.md](CHANGELOG.md))
-
-**[v10.20.1](https://github.com/yonatangross/orchestkit/compare/v10.20.0...v10.20.1)** · 2026-11-26
-
-- **#5184:** close six residual npm-ci-symlink-guard bypasses (#5465)
-- **ci:** judge fork PRs in the standards gate like branches (#5460)
-- **glyph:** keep the page section sidebar a thin index (#5457)
-- **hooks:** drift gate nudges via additionalContext (#4684) (#5461)
-- **hooks:** record the spawner, one start row per agent (#5171) (#5464)
 - …and 3 more (see [CHANGELOG.md](CHANGELOG.md))
 
 _See [CHANGELOG.md](CHANGELOG.md) for the full release history._

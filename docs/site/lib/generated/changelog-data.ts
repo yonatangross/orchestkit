@@ -18,6 +18,28 @@ export interface ChangelogEntry {
 
 export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
   {
+    "version": "10.21.2",
+    "date": "2026-12-03",
+    "compareUrl": "https://github.com/yonatangross/orchestkit/compare/v10.21.1...v10.21.2",
+    "sections": [
+      {
+        "type": "fixed",
+        "heading": "Bug Fixes",
+        "items": [
+          "**docs-site:** clear serious axe findings and add an accessibility statement ([#5519](https://github.com/yonatangross/orchestkit/issues/5519)) ([a9a83d8](https://github.com/yonatangross/orchestkit/commit/a9a83d870585628024e8b12a5b5d22c140724da9))",
+          "**site:** close the orank discovery and usability gaps ([#5511](https://github.com/yonatangross/orchestkit/issues/5511)) ([cbd0670](https://github.com/yonatangross/orchestkit/commit/cbd06703b75de4355212b557a407b3ceebc52e87))"
+        ]
+      },
+      {
+        "type": "changed",
+        "heading": "Documentation",
+        "items": [
+          "**claude-md:** trim two phrases for byte headroom ([#5496](https://github.com/yonatangross/orchestkit/issues/5496)) ([8064fab](https://github.com/yonatangross/orchestkit/commit/8064fabad1706f1db4e4c853c758a26d4248da69))"
+        ]
+      }
+    ]
+  },
+  {
     "version": "10.21.1",
     "date": "2026-12-02",
     "compareUrl": "https://github.com/yonatangross/orchestkit/compare/v10.21.0...v10.21.1",
