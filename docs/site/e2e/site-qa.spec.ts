@@ -264,14 +264,18 @@ test.describe("Site QA", () => {
 			await expect(cards.getByRole("radio", { name: "Devin" })).toBeChecked();
 		});
 
-		test("a desktop gets the deep link and the page ground runs through", async ({ page }) => {
+		test("the lead card action matches the pointer and the page ground runs through", async ({ page, hasTouch }) => {
 			await page.goto("/");
 			const lead = page.getByRole("article").filter({ hasText: "review-pr" });
-			await expect(lead.getByRole("link", { name: "Open in Claude Code" })).toHaveAttribute(
-				"href",
-				/^claude-cli:\/\/open\?q=/,
-			);
-			await expect(lead.getByRole("button", { name: "Copy for Claude Code" })).toBeHidden();
+			const link = lead.getByRole("link", { name: "Open in Claude Code" });
+			const copy = lead.getByRole("button", { name: "Copy for Claude Code" });
+			if (hasTouch) {
+				await expect(link).toBeHidden();
+				await expect(copy).toBeVisible();
+			} else {
+				await expect(link).toHaveAttribute("href", /^claude-cli:\/\/open\?q=/);
+				await expect(copy).toBeHidden();
+			}
 			for (const id of ["#library", "#take"]) {
 				await expect(page.locator(id)).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
 			}
