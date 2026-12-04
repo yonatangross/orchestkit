@@ -1,0 +1,8 @@
+{
+  "slug": "docs-site-corrections",
+  "source": "docs/fix--site-truth-1204/docs-site-corrections.html",
+  "title": "What this PR corrected on the docs site",
+  "description": "Filter the corrected docs statements by wrong fact, stale or broken command, flip each between before and after, and see the agent model split as two bar charts plus the CI guard that now derives it from src/agents.",
+  "tags": ["docs", "site", "ci", "facts"],
+  "date": "2026-12-04"
+}

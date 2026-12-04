@@ -7,7 +7,7 @@ Commands work without them - MCPs just add extra capabilities.
 
 | MCP | Purpose | Storage | Enhances |
 |-----|---------|---------|----------|
-| **context7** | Up-to-date library docs. **Prerequisite**: 22 of 36 agents grant its tools | Cloud (hosted HTTP, Upstash) | /ork:implement, /ork:verify, /ork:review-pr |
+| **context7** | Up-to-date library docs. **Prerequisite**: 31 of 36 agents grant its tools | Cloud (hosted HTTP, Upstash) | /ork:implement, /ork:verify, /ork:review-pr |
 | **sequential-thinking** | Structured reasoning | None | Sonnet/Haiku subagents needing multi-step reasoning |
 | **memory** | Knowledge graph | Local file | Decisions, patterns, entities |
 | **tavily** | Web search, extract, crawl | Cloud (Tavily) | /ork:explore, /ork:implement, web-research agents |
@@ -52,7 +52,7 @@ Two servers connect but fail per call without a usable key:
   `${CONTEXT7_API_KEY}` that never expanded, and only fails at call time. A connected
   context7 is therefore never evidence that a Pro key is in use.
 
-**context7 is the one prerequisite here.** 22 of 36 agents grant `mcp__context7__*`; with
+**context7 is the one prerequisite here.** 31 of 36 agents grant `mcp__context7__*`; with
 no server behind the grant they answer from training data and nothing errors.
 
 ## Two-Layer MCP Control (CC 2.1.49)
@@ -159,7 +159,7 @@ To disable a specific MCP, set `"disabled": true` in `.mcp.json`. Ensure `settin
 
 ## Context7 MCP
 
-The one MCP that is a prerequisite rather than an enhancement: 22 of 36 agents grant
+The one MCP that is a prerequisite rather than an enhancement: 31 of 36 agents grant
 `mcp__context7__*`, and the plugin ships no server definition for it.
 
 ### Tools

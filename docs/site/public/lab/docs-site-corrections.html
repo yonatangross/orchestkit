@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="description" content="Before and after explorer for the statements the docs site got wrong and this PR corrected: wrong facts, stale pages and broken commands, plus the CI guard that now derives agent counts from source.">
+<title>What this PR corrected on the docs site</title>
+<style>
+  :root { color-scheme: light dark; }
+  body { font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; margin: 0; background: #fafaf7; color: #1d1b16; }
+  main { max-width: 880px; margin: 0 auto; padding: 24px 16px 56px; }
+  h1 { font-size: 24px; margin: 0 0 4px; }
+  h2 { font-size: 17px; margin: 28px 0 10px; }
+  p.lede { margin: 0 0 16px; color: #5b564a; }
+  .bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 12px 0 16px; }
+  button { font: inherit; cursor: pointer; border: 1px solid #b9b3a2; background: #fff; color: inherit; border-radius: 6px; padding: 5px 12px; }
+  button[aria-pressed="true"] { background: #4a2a5e; color: #fff; border-color: #4a2a5e; }
+  button:focus-visible { outline: 2px solid #c9a227; outline-offset: 2px; }
+  .card { border: 1px solid #d8d2c0; background: #fff; border-radius: 10px; padding: 14px 16px; margin: 12px 0; }
+  .card h3 { margin: 0 0 6px; font-size: 16px; }
+  .tag { display: inline-block; font-size: 12px; border-radius: 999px; padding: 1px 9px; margin-right: 6px; border: 1px solid; }
+  .tag.wrong { color: #9b1c1c; border-color: #9b1c1c; }
+  .tag.stale { color: #8a5a00; border-color: #8a5a00; }
+  .tag.broken { color: #1f4f8f; border-color: #1f4f8f; }
+  .side { font-size: 12px; text-transform: uppercase; letter-spacing: 0.05em; color: #5b564a; margin: 8px 0 2px; }
+  pre { white-space: pre-wrap; word-break: break-word; background: #f2efe4; border-radius: 6px; padding: 8px 10px; margin: 0; font: 13px/1.45 ui-monospace, Menlo, monospace; }
+  .before pre { border-left: 4px solid #9b1c1c; }
+  .after pre { border-left: 4px solid #2c7a3f; }
+  .src { font-size: 12px; color: #5b564a; margin-top: 6px; }
+  .charts { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width: 640px) { .charts { grid-template-columns: 1fr; } }
+  .row { display: grid; grid-template-columns: 64px 1fr 32px; gap: 8px; align-items: center; margin: 5px 0; font-size: 13px; }
+  .track { background: #ece8d8; border-radius: 4px; height: 16px; }
+  .fill { height: 16px; border-radius: 4px; background: #4a2a5e; }
+  .fill.old { background: #8c8670; }
+  .note { font-size: 13px; color: #5b564a; }
+  .panel { border: 1px solid #c9a227; border-radius: 10px; padding: 14px 16px; background: #fffaf0; }
+  .panel code { background: #f2efe4; padding: 0 4px; border-radius: 3px; }
+  .count { font-size: 13px; color: #5b564a; }
+  @media (prefers-color-scheme: dark) {
+    body { background: #17151a; color: #ece8f0; }
+    p.lede, .side, .src, .note, .count { color: #b4adbd; }
+    button { background: #221f27; border-color: #4a4552; }
+    button[aria-pressed="true"] { background: #c9a227; color: #17151a; border-color: #c9a227; }
+    .card { background: #1f1c24; border-color: #3a3542; }
+    pre { background: #2a2630; }
+    .tag.wrong { color: #ff9a9a; border-color: #ff9a9a; }
+    .tag.stale { color: #f0c36b; border-color: #f0c36b; }
+    .tag.broken { color: #8dbcff; border-color: #8dbcff; }
+    .before pre { border-left-color: #ff9a9a; }
+    .after pre { border-left-color: #6ed08a; }
+    .track { background: #2e2a35; }
+    .fill { background: #c9a227; }
+    .fill.old { background: #7d7788; }
+    .panel { background: #25211a; border-color: #c9a227; }
+    .panel code { background: #2a2630; }
+  }
+</style>
+<!-- ork-lab-head:start --><meta property="og:type" content="website"><meta property="og:site_name" content="OrchestKit"><meta property="og:title" content="What this PR corrected on the docs site"><meta property="og:description" content="Filter the corrected docs statements by wrong fact, stale or broken command, flip each between before and after, and see the agent model split as two bar charts plus the CI guard that now derives it from src/agents."><meta property="og:url" content="https://orchestkit.dev/lab/docs-site-corrections.html"><meta property="og:image" content="https://orchestkit.dev/opengraph-image"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="What this PR corrected on the docs site"><meta name="twitter:description" content="Filter the corrected docs statements by wrong fact, stale or broken command, flip each between before and after, and see the agent model split as two bar charts plus the CI guard that now derives it from src/agents."><meta name="twitter:image" content="https://orchestkit.dev/opengraph-image"><!-- ork-lab-head:end --></head>
+<body>
+<main>
+  <h1>What this PR corrected on the docs site</h1>
+  <p class="lede">Each card is a statement the docs site made that the repository does not support. Filter by kind of mistake, then flip a card between what the site said and what it says now. All text is taken from the diff of the docs content, README.md and .claude-plugin.</p>
+
+  <div class="bar" role="group" aria-label="Filter by category" id="filters"></div>
+  <div class="bar"><button type="button" id="flipall" aria-pressed="false">Show after for every card</button><span class="count" id="count"></span></div>
+  <div id="cards"></div>
+
+  <h2>Agent model split, before and after</h2>
+  <p class="note">Agents per model, counted from the <code>model:</code> line in <code>src/agents</code> on 2026-12-04 (36 agents). The old page numbers were typed by hand.</p>
+  <div class="charts" id="charts"></div>
+
+  <h2>The new CI guard</h2>
+  <div class="panel">
+    <p><code>scripts/check-docs-facts.mjs</code> no longer trusts typed numbers for two agent facts. It reads the frontmatter of every file in <code>src/agents</code> at run time and derives the model split (opus, sonnet, haiku, inherit) and the count of agents that grant <code>mcp__context7__*</code>.</p>
+    <p>Any docs page or README sentence shaped like "N agents use <code>opus</code>" or "N of the 36 agents grant context7" is compared with the derived number, and the check fails with the file, the line and the real value. On 2026-12-04 the derived values are 6 opus, 23 sonnet, 3 haiku, 4 inherit and 31 context7 grants, against the 22 the site used to state.</p>
+  </div>
+</main>
+<script>
+(function () {
+  var CATS = { all: 'All', wrong: 'Wrong fact', stale: 'Stale', broken: 'Broken command' };
+  var cards = [
+    { cat: 'wrong', title: 'Superpowers is not an Anthropic plugin', file: 'docs/getting-started/superpowers.mdx',
+      before: 'Superpowers is Anthropic\'s official process plugin.\n\n| Home | Official Anthropic marketplace |\n| Shape | Small, official, workflow |',
+      after: 'Superpowers is a third-party plugin by obra, listed in Anthropic\'s official marketplace. Anthropic does not author it.\n\n| Home | obra/superpowers, listed in Anthropic\'s official marketplace |\n| Shape | Small, third-party, workflow |' },
+    { cat: 'wrong', title: 'Agent model split', file: 'docs/agents/overview.mdx',
+      before: '6 agents use Opus.\n10 agents use Sonnet.\n7 agents use Haiku.\n13 agents inherit. This is the most flexible option and is recommended for most agents.',
+      after: '6 agents use Opus.\n23 agents use Sonnet, the default choice.\n3 agents use Haiku.\n4 agents inherit (backend-system-architect, frontend-ui-developer, infrastructure-architect, product-strategist).' },
+    { cat: 'wrong', title: 'Context7 grant count', file: 'docs/foundations/mcp-servers.mdx and 5 more pages',
+      before: 'Context7 is a prerequisite: 22 of 36 agents grant its tools.',
+      after: 'Context7 is a prerequisite: 31 of 36 agents grant its tools.' },
+    { cat: 'broken', title: 'A hook key that does not exist', file: 'docs/troubleshooting/faq.mdx, hook-debugging.mdx',
+      before: 'Edit src/hooks/hooks.json and set "enabled": false on the hook entry.',
+      after: 'OrchestKit has no per-hook off switch: hooks.json has no enabled key. To find out whether OrchestKit is the cause, start Claude Code with --safe-mode (or CLAUDE_CODE_SAFE_MODE=1).' },
+    { cat: 'wrong', title: 'Command count in the marketplace listing', file: '.claude-plugin/marketplace.json',
+      before: 'The Complete AI Development Toolkit - 115 skills, 36 agents, 47 commands, 163 hooks',
+      after: 'The Complete AI Development Toolkit - 115 skills, 36 agents, 163 hooks' },
+    { cat: 'stale', title: 'A release summary that was never frozen', file: 'docs/whats-new-v10.mdx',
+      before: 'OrchestKit v10.0.0 is the first stable v10 release. The 10 main changes below cover the betas up to 10.0.0-beta.171 (2026-10-11).',
+      after: 'This page is the launch summary of OrchestKit v10.0, and it is not kept up to date. Releases 10.1 onward are not summarized here. Read the changelog for every change since v10.0.' },
+    { cat: 'wrong', title: 'Node.js floor for hooks', file: 'docs/troubleshooting/index.mdx',
+      before: 'Check Node.js >= 18 is installed, restart Claude Code',
+      after: 'Check Node.js >= 22.5 is installed, restart Claude Code' },
+    { cat: 'wrong', title: 'FAQ privacy answer', file: 'docs/troubleshooting/faq.mdx',
+      before: 'No data is sent externally by default. The only optional external service is Tavily.',
+      after: 'By default the plugin sends nothing to OrchestKit or to a new third party. Two default paths call services you already use: the session namer (first 600 characters of the first prompt and the git branch, to the model provider behind your own claude CLI; ORK_SESSION_IDENTITY=0 turns it off) and GitHub context fetched with gh.' },
+    { cat: 'broken', title: 'Install and plugin list commands', file: 'README.md, getting-started, troubleshooting',
+      before: '/plugin install ork\nclaude plugins list\nclaude plugins install orchestkit',
+      after: '/plugin install ork@orchestkit\nclaude plugin list\nclaude plugin marketplace add yonatangross/orchestkit\nclaude plugin install ork@orchestkit' },
+    { cat: 'stale', title: 'Opus 4.6 named as the only model', file: 'docs/agents/multi-agent-patterns.mdx, faq.mdx',
+      before: 'With Opus 4.6\'s 128K output token limit, each agent generates complete artifacts in a single pass.\nThe skill complexity levels are calibrated for Opus 4.6\'s adaptive thinking system.',
+      after: 'With the large output token limits of current Claude models, each agent generates complete artifacts in a single pass.\nThe skill complexity levels assume a current Claude model that adapts its own reasoning effort.' }
+  ];
+  var filter = 'all', showAfterAll = false, flipped = {};
+  var filtersEl = document.getElementById('filters'), cardsEl = document.getElementById('cards');
+  var countEl = document.getElementById('count'), flipAll = document.getElementById('flipall');
+
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+
+  function renderFilters() {
+    filtersEl.textContent = '';
+    Object.keys(CATS).forEach(function (k) {
+      var n = k === 'all' ? cards.length : cards.filter(function (c) { return c.cat === k; }).length;
+      var b = el('button', null, CATS[k] + ' (' + n + ')');
+      b.type = 'button'; b.setAttribute('aria-pressed', String(filter === k));
+      b.addEventListener('click', function () { filter = k; renderFilters(); renderCards(); });
+      filtersEl.appendChild(b);
+    });
+  }
+
+  function isAfter(i) { return flipped[i] != null ? flipped[i] : showAfterAll; }
+
+  function renderCards() {
+    cardsEl.textContent = '';
+    var shown = 0;
+    cards.forEach(function (c, i) {
+      if (filter !== 'all' && c.cat !== filter) return;
+      shown++;
+      var after = isAfter(i);
+      var card = el('div', 'card');
+      var h = el('h3');
+      h.appendChild(el('span', 'tag ' + c.cat, CATS[c.cat]));
+      h.appendChild(document.createTextNode(c.title));
+      card.appendChild(h);
+      card.appendChild(el('div', 'side', after ? 'After (this PR)' : 'Before (main)'));
+      var wrap = el('div', after ? 'after' : 'before');
+      wrap.appendChild(el('pre', null, after ? c.after : c.before));
+      card.appendChild(wrap);
+      var btn = el('button', null, after ? 'Show before' : 'Show after');
+      btn.type = 'button'; btn.style.marginTop = '8px'; btn.setAttribute('aria-pressed', String(after));
+      btn.addEventListener('click', function () { flipped[i] = !after; renderCards(); });
+      card.appendChild(btn);
+      card.appendChild(el('div', 'src', c.file));
+      cardsEl.appendChild(card);
+    });
+    countEl.textContent = shown + ' of ' + cards.length + ' corrections shown';
+  }
+
+  flipAll.addEventListener('click', function () {
+    showAfterAll = !showAfterAll; flipped = {};
+    flipAll.setAttribute('aria-pressed', String(showAfterAll));
+    flipAll.textContent = showAfterAll ? 'Show before for every card' : 'Show after for every card';
+    renderCards();
+  });
+
+  var split = [
+    { name: 'Before (page text)', old: true, rows: [['opus', 6], ['sonnet', 10], ['haiku', 7], ['inherit', 13]] },
+    { name: 'After (src/agents, 2026-12-04)', old: false, rows: [['opus', 6], ['sonnet', 23], ['haiku', 3], ['inherit', 4]] }
+  ];
+  var chartsEl = document.getElementById('charts');
+  split.forEach(function (s) {
+    var box = el('div', 'card');
+    box.appendChild(el('h3', null, s.name));
+    s.rows.forEach(function (r) {
+      var row = el('div', 'row');
+      row.appendChild(el('span', null, r[0]));
+      var track = el('div', 'track'), fill = el('div', s.old ? 'fill old' : 'fill');
+      fill.style.width = (r[1] / 36 * 100) + '%';
+      track.appendChild(fill); row.appendChild(track); row.appendChild(el('span', null, String(r[1])));
+      box.appendChild(row);
+    });
+    chartsEl.appendChild(box);
+  });
+
+  renderFilters(); renderCards();
+})();
+</script>
+<!-- ork-lab-chrome:start --><footer id="ork-lab-chrome" style="position:relative;z-index:2147483000;clear:both;box-sizing:border-box;width:100%;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 24px;margin:48px 0 0;padding:16px 24px;border:0;border-top:1px solid rgba(148,163,184,.25);background:#0d1017;color:#cbd5e1;font:14px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;text-align:left"><a href="/" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0;color:#f8fafc;font-weight:700">OrchestKit</a><nav aria-label="OrchestKit site" style="display:flex;flex-wrap:wrap;gap:8px 20px;margin:0;padding:0"><a href="/docs" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">Read the docs</a><a href="/docs/getting-started/installation" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">Install</a><a href="/docs/showcase/lab" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">More playgrounds</a><a href="https://github.com/yonatangross/orchestkit" rel="noopener" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">GitHub</a></nav></footer><script>(function(){var f=document.getElementById("ork-lab-chrome"),framed;try{framed=window.self!==window.top}catch(e){framed=true}if(framed){if(f)f.remove();return}var h=location.hostname;if(h==="localhost"||h==="127.0.0.1")return;try{var b=JSON.stringify({project_id:"orchestkit",events:[{name:"page_view",path:location.pathname,referrer:document.referrer||"",timestamp:new Date().toISOString()}]});if(navigator.sendBeacon){navigator.sendBeacon("/api/analytics",new Blob([b],{type:"application/json"}))}else{fetch("/api/analytics",{method:"POST",headers:{"Content-Type":"application/json"},body:b,keepalive:true}).catch(function(){return null})}}catch(e){return null}})();</script><!-- ork-lab-chrome:end --></body>
+</html>

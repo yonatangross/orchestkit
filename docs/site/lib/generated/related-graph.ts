@@ -183,7 +183,7 @@ export const RELATED_GRAPH: RelatedGraphData = {
     },
     "/docs/getting-started/sandbox": {
       "title": "OrchestKit Sandbox and Test Mode: Try It Safely",
-      "inbound": 2
+      "inbound": 3
     },
     "/docs/getting-started/skills-sh": {
       "title": "OpenCode and other skills.sh clients, plus Pi",
@@ -2754,6 +2754,7 @@ export const RELATED_GRAPH: RelatedGraphData = {
     ],
     "/docs/troubleshooting/faq": [
       "/docs/agents/writing-agents",
+      "/docs/getting-started/sandbox",
       "/docs/hooks/safety-hooks",
       "/docs/skills/writing-skills"
     ],

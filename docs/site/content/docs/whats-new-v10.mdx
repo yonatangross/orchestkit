@@ -1,15 +1,18 @@
 ---
 title: "What's new in v10"
 seoTitle: "What's New in OrchestKit v10 for Claude Code"
-description: "The main changes in the OrchestKit v10 betas: new hosts, Claude 5.5 models, a stronger PR review, test and eval skills, and safety guards you turn on."
+description: "The launch summary for OrchestKit v10.0: new hosts, Claude 5.5 models, a stronger PR review, test and eval skills, and safety guards you turn on."
 icon: Sparkles
 ---
 
 import { Callout } from 'fumadocs-ui/components/callout';
+import { MinCC } from '@/components/count';
 
-OrchestKit v10.0.0 is the first stable v10 release. It follows the 10.0.0 betas, which began with 10.0.0-beta.1 on 2026-09-06. The 10 main changes below cover the betas up to 10.0.0-beta.171 (2026-10-11). The stable release before it is v9.8.1.
+This page is the launch summary of OrchestKit v10.0, and it is not kept up to date. It covers the 10.0.0 betas, which began with 10.0.0-beta.1 on 2026-09-06, up to 10.0.0-beta.171 (2026-10-11). The stable release before v10 is v9.8.1.
 
-This page gives the 10 main changes from the 10.0.0-beta sections of the [changelog](/changelog). Each item links to the page that explains it.
+Releases 10.1 onward are not summarized here. Read the [changelog](/changelog) for every change since v10.0.
+
+This page gives the 10 main changes from the 10.0.0-beta sections of the changelog. Each item links to the page that explains it.
 
 <Callout type="info">
 To install, use the command on the [installation page](/docs/getting-started/installation). To try it first with no risk to real data, see [Try OrchestKit Safely](/docs/getting-started/sandbox). To see every change, read the [full changelog](/changelog).
@@ -40,9 +43,9 @@ The model aliases now point at the 5.5 models. Opus 5.5 is the default Opus (bet
 
 Read more: [Agents overview](/docs/agents/overview), section "Model Assignment Strategy".
 
-### 4. Claude Code 2.1.278 to 2.1.296
+### 4. Claude Code adoption
 
-The betas adopt each Claude Code release from 2.1.278 to 2.1.296 (beta.79, beta.132, beta.147 and beta.167). The adoption loop reads each release and files the work that OrchestKit must do.
+The v10 betas adopted each Claude Code release from 2.1.278 to 2.1.296 (beta.79, beta.132, beta.147 and beta.167). The current supported floor is Claude Code <MinCC />, and the changelog tracks every later release. The adoption loop reads each release and files the work that OrchestKit must do.
 
 Read more: [How we adopt every Claude Code release](/docs/guides/cc-adoption).
 

@@ -7,14 +7,14 @@ MCP (Model Context Protocol) servers extend what OrchestKit agents can do by con
 
 ## Prerequisite: context7
 
-22 of OrchestKit's 36 agents grant `mcp__context7__*` in their frontmatter, and the
+31 of OrchestKit's 36 agents grant `mcp__context7__*` in their frontmatter, and the
 plugin ships **no server definition for it**. `plugins/ork/settings.json` carries a
 `permissions` block only, the plugin manifest declares no MCP servers, and `.mcp.json`
 is gitignored in the OrchestKit repo, so it is not part of the plugin payload either.
 
 A grant authorizes a server. It does not provide one.
 
-**What happens if you skip this.** Those 22 agents still spawn and still answer. They
+**What happens if you skip this.** Those 31 agents still spawn and still answer. They
 answer from training data, because the grant points at a server that is not in your
 session. No error is raised, no tool call fails, and `/ork:implement` looks like it
 worked. Stale API advice is the only symptom.
@@ -117,34 +117,32 @@ OrchestKit scopes MCP access per agent to keep context windows lean.
 | frontend-ui-developer | context7, 21st-dev-magic, storybook-mcp | React docs, component search, story previews |
 | design-system-architect | context7, stitch, storybook-mcp | Token docs, design extraction, component discovery |
 | design-context-extractor | stitch, context7 | Screenshot analysis, token architecture docs |
+| component-curator | storybook-mcp, context7 (21st-dev-magic tools also granted) | Component inventory, story coverage audit, registry search |
+| web-research-analyst | tavily, context7 | Search, extract, crawl, library docs |
+| ai-safety-auditor | tavily, context7 | Content extraction with injection detection |
+| monitoring-engineer | tavily, context7 | Service status research, tool docs |
+| debug-investigator | memory, context7 | Recall past debugging decisions, library docs |
 
 ### Single-MCP Specialists
 
 | Agent | MCP | What It Uses It For |
 |---|---|---|
-| web-research-analyst | tavily | Search, extract, crawl |
 | market-intelligence | tavily | Market analysis with domain filtering |
 | product-strategist | tavily | Competitive landscape research |
-| ai-safety-auditor | tavily | Content extraction with injection detection |
-| monitoring-engineer | tavily | Service status research |
-| component-curator | storybook-mcp | Component inventory, story coverage audit |
-| debug-investigator | memory | Recall past debugging decisions |
 
-### context7 Library Docs (19 agents)
+### context7 Only (23 agents)
 
-These agents use **context7** for up-to-date library documentation:
+These agents grant **context7** and no other MCP server, for up-to-date library documentation:
 
-backend-system-architect, database-engineer, test-generator, workflow-architect, infrastructure-architect, event-driven-architect, data-pipeline-engineer, python-performance-engineer, llm-integrator, ci-cd-engineer, eval-runner, release-engineer, deployment-manager, git-operations-engineer, frontend-performance-engineer, accessibility-specialist, multimodal-specialist, code-quality-reviewer, claude-design-orchestrator
+accessibility-specialist, backend-system-architect, ci-cd-engineer, claude-design-orchestrator, code-quality-reviewer, data-pipeline-engineer, database-engineer, demo-producer, deployment-manager, emulate-engineer, eval-runner, event-driven-architect, frontend-performance-engineer, genui-architect, git-operations-engineer, infrastructure-architect, llm-integrator, multimodal-specialist, python-performance-engineer, release-engineer, security-auditor, test-generator, workflow-architect
 
-With the three multi-MCP agents above (frontend-ui-developer, design-system-architect,
-design-context-extractor) that is **22 of 36 agents** whose behaviour changes when
-context7 is absent.
+Together with the eight multi-MCP agents above that also grant context7 (frontend-ui-developer, design-system-architect, design-context-extractor, component-curator, web-research-analyst, ai-safety-auditor, monitoring-engineer, debug-investigator), that is **31 of 36 agents** whose behaviour changes when context7 is absent.
 
 ### No MCP Access
 
 These agents intentionally have `mcpServers: []`, so they work with built-in tools only:
 
-security-auditor, security-layer-auditor, system-design-reviewer, genui-architect, emulate-engineer, demo-producer
+expect-agent, security-layer-auditor, system-design-reviewer
 
 ## Setup Instructions
 
@@ -342,7 +340,7 @@ Every skill works without MCPs; they just lose specific capabilities:
 
 | Without | Fallback |
 |---------|----------|
-| context7 | The 22 agents that grant it answer from training data instead of current docs. Nothing errors, so stale API advice is the only symptom. |
+| context7 | The 31 agents that grant it answer from training data instead of current docs. Nothing errors, so stale API advice is the only symptom. |
 | tavily | Web research uses `WebFetch` (summarized) then `agent-browser` (headless) |
 | memory | Decisions persist via local `.jsonl` files and CC Native memory |
 | storybook-mcp | Component discovery falls back to `Glob` + `Grep` + 21st.dev search |

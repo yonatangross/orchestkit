@@ -25,6 +25,8 @@ on:
       - "shared/cc-support.json"
       - "manifests/ork.json"
       - "package.json"
+      - "README.md"
+      - ".claude-plugin/marketplace.json"
       - "package-lock.json"
       - ".nvmrc"
       - ".github/workflows/docs.yml"
@@ -71,6 +73,8 @@ jobs:
               - 'shared/cc-support.json'
               - 'manifests/ork.json'
               - 'package.json'
+              - 'README.md'
+              - '.claude-plugin/marketplace.json'
               - 'package-lock.json'
               - '.nvmrc'
               - '.github/workflows/docs.yml'

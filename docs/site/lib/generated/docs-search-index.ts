@@ -233,7 +233,7 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
   {
     "url": "/docs/getting-started/superpowers",
     "title": "OrchestKit vs Superpowers",
-    "description": "Superpowers is Anthropic's official process plugin. OrchestKit is production patterns plus lifecycle hooks. Complementary, not a rival listing."
+    "description": "Superpowers is a third-party process plugin by obra, listed in Anthropic's official marketplace. OrchestKit is production patterns plus lifecycle hooks. Complementary, not a rival listing."
   },
   {
     "url": "/docs/guides/ask-fallback",
@@ -1668,6 +1668,6 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
   {
     "url": "/docs/whats-new-v10",
     "title": "What's new in v10",
-    "description": "The main changes in the OrchestKit v10 betas: new hosts, Claude 5.5 models, a stronger PR review, test and eval skills, and safety guards you turn on."
+    "description": "The launch summary for OrchestKit v10.0: new hosts, Claude 5.5 models, a stronger PR review, test and eval skills, and safety guards you turn on."
   }
 ];

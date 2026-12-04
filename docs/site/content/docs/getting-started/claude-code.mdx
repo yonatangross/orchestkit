@@ -18,7 +18,7 @@ Slash-command equivalent, typed inside a Claude Code session:
 
 ```bash
 /plugin marketplace add yonatangross/orchestkit
-/plugin install ork
+/plugin install ork@orchestkit
 ```
 
 `/ork:setup` scans the repo, recommends skills, and writes MCP config. Project knobs (protected branches, commit scope, localhost browser, and the rest) live in [Configuration](/docs/getting-started/configuration#project-settings-wizard).
@@ -56,19 +56,19 @@ Status: Healthy
 
 | Status | Meaning | Fix |
 |---|---|---|
-| `✗ Memory: Graph ✗` | MCP memory server not responding | Check Node.js >= 18 is installed, restart Claude Code |
-| `✗ Hooks: 0 active` | Hook compilation failed | Run `node --version` (must be >= 18). If OK, reinstall: `claude plugin uninstall ork && claude plugin install ork@orchestkit` |
+| `✗ Memory: Graph ✗` | MCP memory server not responding | Check Node.js >= 22.5 is installed, restart Claude Code |
+| `✗ Hooks: 0 active` | Hook compilation failed | Run `node --version` (must be >= 22.5). If OK, reinstall: `claude plugin uninstall ork && claude plugin install ork@orchestkit` |
 | `✗ Skills: 0 loaded` | Plugin not found by Claude Code | Check `claude plugins` shows `ork`. Try closing and reopening Claude Code |
 | `○ tavily ○` | **Not an error**. Tavily is optional | See Tavily below if you want web research |
 
 <Callout type="info">
-Most issues are fixed by ensuring Node.js >= 18 is installed and restarting Claude Code. If problems persist, run `/ork:doctor --verbose`.
+Most issues are fixed by ensuring Node.js >= 22.5 is installed and restarting Claude Code. If problems persist, run `/ork:doctor --verbose`.
 </Callout>
 
 ## Required: context7 MCP
 
 OrchestKit installs cleanly without it and `/ork:doctor` reports Healthy either way.
-But 22 of the <Count k="agents" /> agents grant `mcp__context7__*` in their frontmatter, and the plugin
+But 31 of the <Count k="agents" /> agents grant `mcp__context7__*` in their frontmatter, and the plugin
 ships no server definition for it: `.mcp.json` is user-owned and project-scoped, so the
 grant refers to a server you supply. Without it, those agents answer from training data
 instead of current library docs, with no error to tell you so.
@@ -134,7 +134,7 @@ Without Tavily, web research falls back to WebFetch then agent-browser.
 ## Requirements
 
 - **Claude Code** >= <MinCC />
-- **Node.js** >= 18 (for hooks)
+- **Node.js** >= 22.5 (for hooks)
 - **Git** (for commit/PR workflows)
 
 ## Next steps
