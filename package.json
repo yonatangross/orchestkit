@@ -1,6 +1,6 @@
 {
   "name": "orchestkit",
-  "version": "10.22.3",
+  "version": "10.22.4",
   "private": true,
   "description": "OrchestKit Claude Plugin - AI-assisted development toolkit",
   "workspaces": [
