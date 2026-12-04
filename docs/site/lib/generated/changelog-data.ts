@@ -18,6 +18,27 @@ export interface ChangelogEntry {
 
 export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
   {
+    "version": "10.22.9",
+    "date": "2026-12-04",
+    "compareUrl": "https://github.com/yonatangross/orchestkit/compare/v10.22.8...v10.22.9",
+    "sections": [
+      {
+        "type": "fixed",
+        "heading": "Bug Fixes",
+        "items": [
+          "**docs-site:** stop counting 404s as pageviews, fix audit gaps ([#5579](https://github.com/yonatangross/orchestkit/issues/5579)) ([d1f4214](https://github.com/yonatangross/orchestkit/commit/d1f4214878b3d62a5466e1522948f9946c1173bc))"
+        ]
+      },
+      {
+        "type": "changed",
+        "heading": "Miscellaneous",
+        "items": [
+          "**deps:** bump the docs/site npm-minor-patch group, pin DOMPurify 3.5.1 ([#5587](https://github.com/yonatangross/orchestkit/issues/5587)) ([930dcd5](https://github.com/yonatangross/orchestkit/commit/930dcd5d2c29b26539cdd7c94a4b53e36293fbc3))"
+        ]
+      }
+    ]
+  },
+  {
     "version": "10.22.8",
     "date": "2026-12-04",
     "compareUrl": "https://github.com/yonatangross/orchestkit/compare/v10.22.7...v10.22.8",
