@@ -29,7 +29,11 @@ const NOT_AGENTS = new Set(['README.md', 'INDEX.md', 'CONTRIBUTING.md']);
 const MODEL_TIERS = ['opus', 'sonnet', 'haiku', 'inherit'];
 
 function readJson(root, rel) {
-  return JSON.parse(fs.readFileSync(path.join(root, rel), 'utf8'));
+  const file = path.join(root, rel);
+  if (!fs.existsSync(file)) {
+    throw new Error(`site-facts: missing input ${rel} under ${root}. Every build that runs scripts/stamp-counts.sh or scripts/generate-site-facts.js needs it, so a copied build tree must include it.`);
+  }
+  return JSON.parse(fs.readFileSync(file, 'utf8'));
 }
 
 function frontmatter(text) {
