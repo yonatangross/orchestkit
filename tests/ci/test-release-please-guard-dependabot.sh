@@ -101,7 +101,7 @@ ok "lifted both step bodies"
 [[ -s "$GATE_SRC" ]] || { echo "  FAIL: missing $GATE_SRC"; exit 1; }
 
 # ------------------------------------------------------------------ fixtures
-n=0
+LAST_OUT="$WORK/last-guard.out"
 new_repo() { # <name> -> prints dir; base = real pyproject + governed files, checker committed
     local d="$WORK/$1"; mkdir -p "$d/.github/scripts"
     git -C "$d" init -q -b main
@@ -142,8 +142,9 @@ commits_json() {
 # /tmp/ in the body is rewritten to a per-case scratch dir; governed lists and
 # the changed-file list are produced the way the workflow's earlier steps do.
 run_guard() {
-    local d="$1"; shift; n=$((n + 1))
-    local t="$WORK/t$n"; mkdir -p "$t"
+    local d="$1"; shift
+    local t
+    t="$(mktemp -d "$WORK/guard.XXXXXX")"
     sed "s#/tmp/#$t/#g" "$GUARD" > "$t/body.sh"
     jq -r '(.packages[]["extra-files"] // []) | .[] | select(.type != "json" or (.jsonpath // "") == "") | .path' \
         "$REPO_ROOT/.release-please-config.json" > "$t/governed.txt"
@@ -158,7 +159,7 @@ run_guard() {
     local rc=0 hs
     hs="$(git -C "$d" rev-parse HEAD)"
     ( cd "$d" && env BASE_REF=main HEAD_SHA="$hs" "$@" bash -e "$t/body.sh" > "$t/out" 2>&1 ) || rc=$?
-    LAST_OUT="$t/out"; echo "$rc"
+    cp "$t/out" "$LAST_OUT"; echo "$rc"
 }
 
 expect() { # <label> <P|F> <rc>
@@ -226,6 +227,11 @@ expect "F8 dependabot PR from a fork fails" F \
 # ----------------------------------------------------------------------- F9
 COMMITS_FILE=""
 expect "F9 dependabot PR with no commit list fails closed" F "$(run_guard "$d" "${BOT[@]}")"
+if grep -Fq "::error::PR modifies files governed by release-please." "$LAST_OUT"; then
+    ok "F9 reports the governed file violation"
+else
+    bad "F9 did not reach the governed file check"
+fi
 # ----------------------------------------------------------------------- F13
 COMMITS_FILE="$WORK/f6.json"
 expect "F13 dependabot author on a non-dependabot/ head ref fails" F \
