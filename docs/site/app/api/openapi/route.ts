@@ -7,7 +7,7 @@ import { buildOpenApiSpec } from "@/lib/openapi/spec";
 // the `service-desc` relation of the API catalog (/.well-known/api-catalog) so
 // agents can discover the API surface and call it via function-calling. No auth.
 // The spec object lives in lib/openapi/spec.ts so this JSON surface and the YAML
-// twin (app/api/openapi-yaml) stay in lockstep. Also served at /openapi.json and
+// twin (app/api/openapi-yaml) stay in lockstep by construction (one shared object). Also served at /openapi.json and
 // /api/openapi.json via rewrites (next.config.mjs) — the paths agents probe.
 export const revalidate = false;
 
