@@ -207,6 +207,8 @@ Stop walks the wrapper's process tree (`pgrep -P` recursively) and SIGTERMs desc
 
 Each git worktree gets its own subdomain — `feat-foo.localhost` and `feat-bar.localhost` coexist on the same machine. The state file lives under each worktree's `.claude/state/`, so `dev` from one worktree doesn't see the other's processes.
 
+To see only the background sessions of the branch you are on, run `claude agents --cwd <worktree-path>` (CC 2.1.141): it shows only sessions started under that directory. It filters the list; it does not move sessions between worktrees. The same command takes `--add-dir`, `--settings`, `--mcp-config`, `--plugin-dir`, `--permission-mode`, `--model` and `--effort` to set defaults for sessions dispatched from it (CC 2.1.142). `dev` does not run `claude agents` itself.
+
 Every worktree also carries its own `node_modules` and build output. When the disk fills after many branches, `/ork:disk-cleanup` lists the merged, clean worktrees and the caches it can reclaim (dry run first).
 
 ## Idempotency
