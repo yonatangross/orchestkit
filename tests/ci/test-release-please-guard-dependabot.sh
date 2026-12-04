@@ -6,7 +6,7 @@
 # overrides to proceed" step bodies are lifted LIVE from the workflow (same
 # extract_step idea as test-workflow-step-fault-arms.sh) and run against real
 # fixture git repos built from the repo's own pyproject.toml, with the real
-# scripts/ci/dependabot-dependency-only.py committed on the fixture's base tip
+# .github/scripts/dependabot-dependency-only.py committed on the fixture's base tip
 # (the step reads the checker from the base tip, never from the PR head).
 #
 # Arms (P = passes the guard, F = fails it):
@@ -32,7 +32,7 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
 WF="$REPO_ROOT/.github/workflows/release-please-guard.yml"
-GATE_SRC="$REPO_ROOT/scripts/ci/dependabot-dependency-only.py"
+GATE_SRC="$REPO_ROOT/.github/scripts/dependabot-dependency-only.py"
 
 echo "=== release-please guard: dependabot dependency-only exception ==="
 echo ""
@@ -73,14 +73,14 @@ ok "lifted both step bodies"
 # ------------------------------------------------------------------ fixtures
 n=0
 new_repo() { # <name> -> prints dir; base = real pyproject + governed files, checker committed
-    local d="$WORK/$1"; mkdir -p "$d/scripts/ci"
+    local d="$WORK/$1"; mkdir -p "$d/.github/scripts"
     git -C "$d" init -q -b main
     git -C "$d" config user.email t@t; git -C "$d" config user.name t; git -C "$d" config commit.gpgsign false
     git -C "$REPO_ROOT" show HEAD:pyproject.toml > "$d/pyproject.toml"
     printf '# CLAUDE.md\nVersion 10.22.2\n' > "$d/CLAUDE.md"
     printf '# Changelog\n' > "$d/CHANGELOG.md"
     echo r > "$d/README.md"
-    cp "$GATE_SRC" "$d/scripts/ci/dependabot-dependency-only.py"
+    cp "$GATE_SRC" "$d/.github/scripts/dependabot-dependency-only.py"
     git -C "$d" add -A; git -C "$d" commit -qm base
     git -C "$d" update-ref refs/remotes/origin/main HEAD
     echo "$d"
@@ -212,7 +212,7 @@ expect "F12 a requires-python edit fails" F "$(run_guard "$d" "${BOT[@]}")"
 # Control for the fixture itself: the unchanged real checker accepts what P1 builds
 d="$(new_repo c1)"; bump_deps "$d"; commit_all "$d" "bump"
 base="$(git -C "$d" rev-parse origin/main)"
-if (cd "$d" && python3 -I scripts/ci/dependabot-dependency-only.py dependency-only "$base" pyproject.toml >/dev/null); then ok "checker control: range bumps accepted"; else bad "checker control rejected a range bump"; fi
+if (cd "$d" && python3 -I .github/scripts/dependabot-dependency-only.py dependency-only "$base" pyproject.toml >/dev/null); then ok "checker control: range bumps accepted"; else bad "checker control rejected a range bump"; fi
 
 echo ""
 echo "Results: $PASS passed, $FAIL failed"

@@ -16,7 +16,7 @@
 # One narrow exception exists for dependabot[bot]: a range bump in a whole-file
 # governed pyproject.toml (dependency specifier lines only, never the version
 # line or a marker line) passes, re-checked on every run. See the "Fail if PR
-# touches governed files" step and scripts/ci/dependabot-dependency-only.py.
+# touches governed files" step and .github/scripts/dependabot-dependency-only.py.
 #
 # See feedback memory + PR #1946 fix for the incident this guards against.
 
@@ -198,14 +198,14 @@ jobs:
           #    committed by web-flow, so a commit pushed by a human onto the
           #    branch voids it;
           #  - per governed file, the diff is dependency range bumps only
-          #    (scripts/ci/dependabot-dependency-only.py: no version line, no
+          #    (.github/scripts/dependabot-dependency-only.py: no version line, no
           #    x-release-please marker line, nothing else in the file).
           # The checker is read from the base tip, never from the PR head.
           dependabot_trusted=false
           if [[ "${PR_AUTHOR:-}" == "dependabot[bot]" \
              && -n "${HEAD_REPO:-}" && "${HEAD_REPO:-}" == "${BASE_REPO:-}" \
              && "${HEAD_REF:-}" == dependabot/* ]]; then
-            if git show "origin/$BASE_REF:scripts/ci/dependabot-dependency-only.py" > /tmp/dependabot-dependency-only.py 2>/dev/null \
+            if git show "origin/$BASE_REF:.github/scripts/dependabot-dependency-only.py" > /tmp/dependabot-dependency-only.py 2>/dev/null \
                && [[ -s /tmp/pr-commits.json ]]; then
               if trust_msg=$(python3 /tmp/dependabot-dependency-only.py commits /tmp/pr-commits.json "$merge_base"); then
                 dependabot_trusted=true
