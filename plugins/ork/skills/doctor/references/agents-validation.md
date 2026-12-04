@@ -29,7 +29,7 @@ Optional fields:
 - `context` - fork or inherit
 - `color` - Display color
 - `hooks` - Agent-specific hooks
-- `effort` - low, medium, high, xhigh or max. Honoured on Opus 4.7, Opus 4.8 and Fable 5 only from CC 2.1.267 (earlier versions ignored it on those models, whose default effort is pinned), and capped by any `maxEffortLevel` setting
+- `effort` - low, medium, high, xhigh or max. Before CC 2.1.267 it was ignored on models whose default effort is pinned (Opus 4.7, Opus 4.8, Fable 5); from 2.1.267 it takes effect everywhere, and any `maxEffortLevel` setting caps it
 
 ### 2. Model Validation
 
