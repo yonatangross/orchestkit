@@ -120,7 +120,6 @@ export const LIBRARY_HOSTS: Record<"claude" | "cursor" | "codex" | "devin" | "op
       "setup",
       "storybook-testing",
       "swarm-migrate",
-      "task-dependency-patterns",
       "telemetry-inspect",
       "testing-e2e",
       "testing-integration",
@@ -269,7 +268,6 @@ export const LIBRARY_HOSTS: Record<"claude" | "cursor" | "codex" | "devin" | "op
       "scope-appropriate-architecture",
       "security-patterns",
       "setup",
-      "task-dependency-patterns",
       "telemetry-inspect",
       "testing-e2e",
       "testing-integration",
@@ -412,7 +410,6 @@ export const LIBRARY_HOSTS: Record<"claude" | "cursor" | "codex" | "devin" | "op
       "scope-appropriate-architecture",
       "security-patterns",
       "setup",
-      "task-dependency-patterns",
       "telemetry-inspect",
       "testing-e2e",
       "testing-integration",
@@ -500,7 +497,6 @@ export const LIBRARY_HOSTS: Record<"claude" | "cursor" | "codex" | "devin" | "op
       "scope-appropriate-architecture",
       "security-patterns",
       "setup",
-      "task-dependency-patterns",
       "telemetry-inspect",
       "testing-e2e",
       "testing-integration",
@@ -588,7 +584,6 @@ export const LIBRARY_HOSTS: Record<"claude" | "cursor" | "codex" | "devin" | "op
       "scope-appropriate-architecture",
       "security-patterns",
       "setup",
-      "task-dependency-patterns",
       "telemetry-inspect",
       "testing-e2e",
       "testing-integration",
@@ -696,17 +691,17 @@ export const LIBRARY_STATIONS: LibraryStation[] = [
     "key": "remember",
     "label": "Remember",
     "line": "Decisions and telemetry carry into the next session.",
-    "skills": 9,
+    "skills": 8,
     "agents": 0,
-    "hooks": 17
+    "hooks": 16
   }
 ];
 
 export const LIBRARY_COUNTS: LibraryCounts = {
-  "items": 302,
-  "skills": 115,
+  "items": 300,
+  "skills": 114,
   "agents": 36,
-  "hooks": 151,
+  "hooks": 150,
   "skillScopedHooks": 12,
   "skillsWithHooks": 10
 };
@@ -1613,15 +1608,6 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "scopedHooks": 0
   },
   {
-    "id": "skill:task-dependency-patterns",
-    "kind": "skill",
-    "name": "task-dependency-patterns",
-    "station": "remember",
-    "description": "Task Management patterns with TaskCreate, TaskUpdate, TaskGet, TaskList tools. Decompose complex work into trackable tasks with dependency chains. Use when managing multi-step implementations, coordinating parallel work, or tracking completion status.",
-    "command": false,
-    "scopedHooks": 0
-  },
-  {
     "id": "skill:telemetry-inspect",
     "kind": "skill",
     "name": "telemetry-inspect",
@@ -1816,7 +1802,7 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "kind": "agent",
     "name": "database-engineer",
     "station": "build",
-    "description": "PostgreSQL specialist: schema design, migrations, query optimization, pgvector/full-text search, Alembic migrations.",
+    "description": "PostgreSQL, MySQL and MariaDB specialist: schema design, migrations, query optimization, pgvector/full-text search, Alembic and plain-SQL migrations.",
     "model": "sonnet"
   },
   {
@@ -3123,15 +3109,6 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "event": "PreCompact",
     "matcher": "",
     "script": "lifecycle/pre-compact-guard"
-  },
-  {
-    "id": "hook:PreCompact::lifecycle/pre-compact-task-done-prompt",
-    "kind": "hook",
-    "name": "pre-compact-task-done-prompt",
-    "station": "remember",
-    "event": "PreCompact",
-    "matcher": "",
-    "script": "lifecycle/pre-compact-task-done-prompt"
   },
   {
     "id": "hook:PreCompact::lifecycle/pre-compact-saver",

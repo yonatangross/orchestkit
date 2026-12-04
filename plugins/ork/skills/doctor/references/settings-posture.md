@@ -92,6 +92,29 @@ reported by `check-operator-permissions.cjs` under `unattended`:
 
 Both are info level. They never change the exit code.
 
+Three more observations come from the same script and also never change the
+exit code:
+
+- `write_boundary` (CC 2.1.314): `permissions.blockWritesOutsideWorkingDirectories`
+  true with no user-scope `additionalDirectories` covering `~/.claude`. Write,
+  Edit and NotebookEdit then refuse paths outside the working directories in
+  every mode. `.md` files in this project's auto memory stay writable (settings
+  reference), so the exposure is global memory under `~/.claude/memory`, other
+  projects' memory and handoffs elsewhere under `~/.claude`. A directory added
+  only by project settings does not lift the block, so only user-scope entries
+  count. The key also removes EnterWorktree and ExitWorktree.
+- `unattended.deny_instead_of_prompting` (CC 2.1.319): reports whether
+  `permissions.denyInsteadOfPrompting` is set in `~/.claude/settings.json`. It
+  is honoured from user settings, managed settings and `--settings` only; a
+  project-scope declaration is named with its file and a warning because CC
+  ignores it there. Offer it for unattended lanes, never for interactive use.
+  Managed settings and `--settings` are not scanned.
+- `effort_cap` (CC 2.1.267): the lowest top-level `maxEffortLevel` found, with
+  its file, and a count of per-model caps under `modelSettings`. Any level above
+  the cap runs at the cap, including an `effort:` frontmatter value in an ork
+  skill or agent, so a cap below `high` silently degrades agents that declare
+  `high` or `xhigh`. ork cannot ship the key.
+
 ## The check
 
 Read-only. Never prints an environment variable's **value** (presence is tested with

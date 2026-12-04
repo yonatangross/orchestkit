@@ -1,0 +1,19 @@
+{
+  "slug": "issue-batch-2026-12-04",
+  "source": "docs/fix--issue-batch-1204/index.html",
+  "title": "The 2026-12-04 issue batch: a filterable board of 12 units",
+  "description": "Seven finished branches in one pull request. Filter the units by area (hooks, models, doctor and docs, agents, skills, mods) and see for each the issue, what was wrong, what changed and the real before and after value: hooks 163 to 162, skills 115 to 114, fable alias 5-1 to 5-2, database-engineer dialects, the lineage row with and without toolUseId.",
+  "tags": [
+    "hooks",
+    "models",
+    "doctor",
+    "agents",
+    "skills",
+    "mods",
+    "5497",
+    "5175",
+    "4750",
+    "4694"
+  ],
+  "date": "2026-12-04"
+}

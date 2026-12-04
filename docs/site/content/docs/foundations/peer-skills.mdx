@@ -1,0 +1,45 @@
+---
+title: Peer skills
+description: Skills OrchestKit works with but does not ship. Install them from the vendor's own marketplace and let /ork:doctor check the version.
+---
+
+A peer skill is a skill from another vendor that OrchestKit knows how to use or check, but never copies into its own tree. You install it from the vendor's marketplace, the vendor updates it, and OrchestKit only reads its state.
+
+## TypeSafe
+
+[TypeSafe](https://docs.typesafe.ai/agent-skill) ships an agent skill for building features on its System One models, including Jev, which turn text and application state into typed judgments that code can combine.
+
+| | |
+|---|---|
+| Plugin | `typesafe@typesafe-ai` |
+| Marketplace | `typesafe-ai/skills` |
+| Needed for | Using the vendor skill. The OrchestKit routing seam below does not need it. |
+| Secret | `ORK_TYPESAFE_API_KEY`, only for the opt-in Jev features |
+
+### Install
+
+```bash
+claude plugin marketplace add typesafe-ai/skills
+claude plugin install typesafe@typesafe-ai
+```
+
+Install it from the marketplace. A hand-copied `SKILL.md` never updates and `/ork:doctor` cannot compare it to anything.
+
+### Update
+
+```bash
+claude plugin marketplace update typesafe-ai
+claude plugin update typesafe@typesafe-ai
+```
+
+### What OrchestKit adds
+
+- **`/ork:doctor`** prints one line for `typesafe@typesafe-ai`: the installed version against the marketplace. A missing marketplace and a missing plugin are separate verdicts, and each prints the commands above as the fix.
+- **`/ork:auto` Jev routing seam**, off by default. Set `ORK_ROUTE_JEV=shadow` to log a Jev verdict for each build-shaped prompt without changing what you see, or `steer` to let a confident verdict name the executor in the one-line reminder. It needs `ORK_TYPESAFE_API_KEY`. Every failure path (no key, timeout, bad answer, low confidence, spent daily budget) falls back to the existing routing table. What leaves your machine, and the redaction that runs first, are described under the hook environment variables in the repository README.
+- **Session category provider**, also opt-in, which uses Jev to label a session.
+
+None of these is on by default, and none is required to use OrchestKit.
+
+## Adding another peer skill
+
+A peer skill needs three things: a marketplace id, a plugin id, and a version the doctor can compare. See the External Dependencies check in [/ork:doctor](/docs/reference/skills/doctor) for how a peer line is reported.

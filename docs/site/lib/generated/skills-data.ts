@@ -52,7 +52,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "agent-orchestration",
     "description": "Agent orchestration patterns for agentic loops, multi-agent coordination, and alternative frameworks. Use when building autonomous agent loops, coordinating multiple agents, evaluating CrewAI/AutoGen/Swarm, or orchestrating multi-step scenarios.",
     "version": "2.0.0",
-    "sha256": "d6c961ebc7f926ca30cbb570d20f05f30154ec8b615aaa7881be39f0fc1f246b",
+    "sha256": "2066b67732726291cf817b9121ab00bb0a7687b899705fe9fc98d5bc2e851997",
     "author": "OrchestKit",
     "tags": [
       "agents",
@@ -628,7 +628,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "auto",
     "description": "Default front door for goal-shaped requests: classifies a plain-English goal and routes it to the right skill. Use for do this, figure out, I want, help me, fix, build, improve. Not for browsing skills (use help).",
     "version": "1.0.0",
-    "sha256": "845ad2252e4d19bb92d5a08257ac4a875a14ff8a20021d586a5b940a45b92ef9",
+    "sha256": "31b5c0c26a7dd883f405afbf1bb9bf3276cb8e7f9103eb8ad9d6872a9da79528",
     "author": "OrchestKit",
     "tags": [
       "router",
@@ -1821,7 +1821,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "dev",
     "description": "One-command dev loop: portless HTTPS subdomain, emulate API mocks, dev server and an agent-browser session keyed to the git branch. Use when starting a branch, switching worktrees or resuming a project.",
     "version": "1.1.0",
-    "sha256": "8909769cf0bc735280500b11a883084faed38233330ec7d8ac18b6f86477f1cb",
+    "sha256": "798c7d6ccb09463e60bf8fe46ac185325f6d805cebb58cdc1737190f32408819",
     "author": "OrchestKit",
     "tags": [
       "dev-loop",
@@ -4749,50 +4749,6 @@ export const SKILLS: Record<string, SkillMeta> = {
     "structure": {},
     "plugins": [
       "ork-extras"
-    ],
-    "relatedAgents": []
-  },
-  "task-dependency-patterns": {
-    "name": "task-dependency-patterns",
-    "description": "Task Management patterns with TaskCreate, TaskUpdate, TaskGet, TaskList tools. Decompose complex work into trackable tasks with dependency chains. Use when managing multi-step implementations, coordinating parallel work, or tracking completion status.",
-    "version": "1.0.0",
-    "sha256": "cb542f659d45fbca787089f7299f790d8f7600853ba4bacd8a212c1748ec2908",
-    "author": "OrchestKit",
-    "tags": [
-      "task-management",
-      "dependencies",
-      "orchestration",
-      "workflow",
-      "coordination"
-    ],
-    "userInvocable": false,
-    "context": "fork",
-    "allowedTools": [
-      "Read",
-      "Glob",
-      "Grep",
-      "WebFetch",
-      "WebSearch"
-    ],
-    "skills": [],
-    "agent": "workflow-architect",
-    "complexity": "medium",
-    "structure": {
-      "references": [
-        "dependency-tracking.md",
-        "multi-agent-coordination.md",
-        "status-workflow.md"
-      ],
-      "scripts": [
-        "task-tree-visualizer.py"
-      ],
-      "checklists": [
-        "dependency-checklist.md",
-        "task-design-checklist.md"
-      ]
-    },
-    "plugins": [
-      "ork"
     ],
     "relatedAgents": []
   },

@@ -21,7 +21,6 @@
     "src/lifecycle/post-compact-recovery.ts",
     "src/lifecycle/pre-compact-guard.ts",
     "src/lifecycle/pre-compact-saver.ts",
-    "src/lifecycle/pre-compact-task-done-prompt.ts",
     "src/lifecycle/prefill-guard.ts",
     "src/lifecycle/rules-size-check.ts",
     "src/lifecycle/session-cleanup.ts",

@@ -10,8 +10,10 @@
  * when it fires and present at SubagentStop (measured on CC 2.1.332).
  *
  * The meta file is UNDOCUMENTED and can change in any release. A missing file,
- * unparseable JSON, or a missing or wrongly typed field writes nothing. Never
- * a guess. Runs inside subagent-stop/unified-dispatcher.
+ * unparseable JSON, or a missing or wrongly typed `spawnDepth`/`parentAgentId`
+ * writes nothing. Never a guess. `toolUseId` is optional (#5497): CC omits it
+ * from some meta files, so the row then carries parent and depth without a
+ * `tool_use_id` and cannot be joined to its PreToolUse row on that key. Runs inside subagent-stop/unified-dispatcher.
  */
 
 import { basename } from 'node:path';
@@ -24,7 +26,7 @@ const HOOK_NAME = 'lineage-recorder';
 const TRANSCRIPT_EXT = '.jsonl';
 
 interface Lineage {
-  toolUseId: string;
+  toolUseId?: string;
   parentAgentId?: string;
   spawnDepth: number;
 }
@@ -56,13 +58,18 @@ function parseLineage(text: string | null): Lineage | null {
   }
   if (!meta || typeof meta !== 'object' || Array.isArray(meta)) return null;
   const { toolUseId, parentAgentId, spawnDepth } = meta as Record<string, unknown>;
-  if (!isNonEmptyString(toolUseId)) return null;
+  // toolUseId is only a join key to the PreToolUse row, and CC omits it from
+  // some meta files (#5497). A missing key is fine; a present but wrongly typed
+  // or empty one is still an unusable record.
+  const hasToolUseId = toolUseId !== undefined && toolUseId !== null;
+  if (hasToolUseId && !isNonEmptyString(toolUseId)) return null;
   if (typeof spawnDepth !== 'number' || !Number.isInteger(spawnDepth) || spawnDepth < 1) return null;
+  const joinKey = hasToolUseId ? { toolUseId: toolUseId as string } : {};
   if (parentAgentId === undefined || parentAgentId === null) {
-    return spawnDepth === 1 ? { toolUseId, spawnDepth } : null;
+    return spawnDepth === 1 ? { ...joinKey, spawnDepth } : null;
   }
   if (!isNonEmptyString(parentAgentId)) return null;
-  return { toolUseId, parentAgentId, spawnDepth };
+  return { ...joinKey, parentAgentId, spawnDepth };
 }
 
 export function lineageRecorder(
@@ -97,7 +104,7 @@ export function lineageRecorder(
     source: 'lineage' as const,
     agent_id: agentId,
     session_id: sessionId,
-    tool_use_id: lineage.toolUseId,
+    ...(lineage.toolUseId ? { tool_use_id: lineage.toolUseId } : {}),
     ...(lineage.parentAgentId ? { parent_agent_id: lineage.parentAgentId } : {}),
     spawn_depth: lineage.spawnDepth,
   };
