@@ -45,10 +45,14 @@ function fake$() {
   return { $, logs };
 }
 
+const catches: Record<string, (...args: unknown[]) => unknown> = {};
+
 function capture() {
   const hooks: Record<string, Hook> = {};
   register((event: string, a: unknown, b?: unknown) => {
     hooks[event] = (typeof a === 'function' ? a : b) as Hook;
+    // The engine's registration: on() returns an object that takes one .catch.
+    return { catch: (handler: (...args: unknown[]) => unknown) => void (catches[event] = handler) };
   });
   return hooks;
 }
@@ -70,6 +74,15 @@ describe('memory-lens hooks', () => {
 
   test('registers the four events', () => {
     expect(Object.keys(hooks).sort()).toEqual(['command.run', 'prompt.submit', 'session.start', 'tool.call']);
+  });
+
+  // #4691: prompt.submit and tool.call are gating sites; `claude plugin validate
+  // --json` lists them with hasCatch:false unless the registration takes a .catch.
+  // Advisory hooks, so the last resort is the no-op answer, never a deny.
+  test.each(['prompt.submit', 'tool.call'])('%s carries a .catch that answers no-op', async (event) => {
+    const handler = catches[event];
+    expect(handler).toBeTypeOf('function');
+    expect(await handler(new Error('runtime stopped the hook'))).toEqual({});
   });
 
   test('a matching prompt gets one context entry and no line in the pane', async () => {

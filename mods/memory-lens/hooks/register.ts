@@ -154,7 +154,12 @@ function withContext(result: unknown, entry: string): unknown {
   return { ...r, context: [...prior, entry] };
 }
 
-export function register(on: (event: string, matcherOrHook: unknown, hook?: unknown) => void, _options?: unknown): void {
+/** What on() returns on CC 2.1.282: a registration that takes one .catch. */
+export interface Registration {
+  catch(handler: (...args: unknown[]) => unknown): unknown;
+}
+
+export function register(on: (event: string, matcherOrHook: unknown, hook?: unknown) => Registration, _options?: unknown): void {
   on('session.start', async ($: Lens$, e: SessionStartEvent, next: NextFn<SessionStartEvent>) => {
     home = (await $.env.get('HOME').catch(() => undefined)) ?? '';
     const key = parentProjectKey(projectKey(e?.cwd ?? ''));
@@ -209,7 +214,10 @@ export function register(on: (event: string, matcherOrHook: unknown, hook?: unkn
     } catch {
       return result;
     }
-  });
+    // prompt.submit is a gating site: a throw the runtime sees would otherwise gate
+    // the prompt (`claude plugin validate --json` reports hasCatch:false without
+    // this, #4691). The lens is advisory, so the last resort is the no-op answer.
+  }).catch(() => ({}));
 
   on('tool.call', async ($: Lens$, e: ToolCallEvent, next?: NextFn<ToolCallEvent>) => {
     const result = next ? ((await next(e)) ?? {}) : {};
@@ -228,7 +236,8 @@ export function register(on: (event: string, matcherOrHook: unknown, hook?: unkn
     } catch {
       return result;
     }
-  });
+    // tool.call is a gating site (same reason as prompt.submit above, #4691).
+  }).catch(() => ({}));
 
   on('command.run', { command: 'memory-lens' }, async ($: Lens$, e: CommandEvent) => {
     const args = String(e?.args ?? e?.text ?? '').trim().split(/\s+/);

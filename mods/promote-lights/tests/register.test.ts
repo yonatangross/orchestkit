@@ -66,6 +66,9 @@ function fakeElements(): Record<string, FakeCtor> {
 type Handler = ($: Fake$, e: unknown, next: (ev?: unknown) => Promise<unknown>) => unknown;
 
 /** Capture the handlers register() subscribes, keyed by event name. */
+/** .catch handlers register() attached, keyed by event name (one per command.run name). */
+const catchHandlers = new Map<string, (...args: unknown[]) => unknown>();
+
 function captureHandlers(mod: { register: (on: never) => void; discoveryDone?: () => Promise<void> }): Map<string, Handler> {
   const handlers = new Map<string, Handler>();
   const on = ((
@@ -79,6 +82,8 @@ function captureHandlers(mod: { register: (on: never) => void; discoveryDone?: (
     handlers.set(event, event === "session.start" && mod.discoveryDone
       ? (async (...args: Parameters<Handler>) => { const r = await handler(...args); await mod.discoveryDone!(); return r; }) as Handler
       : handler);
+    // The engine's registration: on() returns an object that takes one .catch.
+    return { catch: (h: (...args: unknown[]) => unknown) => void catchHandlers.set(event, h) };
   }) as never;
   mod.register(on);
   return handlers;
@@ -224,7 +229,7 @@ describe("register", () => {
     const { register } = await import("../hooks/register.ts");
 
     // Create a mock on function
-    const on = vi.fn();
+    const on = vi.fn((..._args: unknown[]) => ({ catch: () => undefined }));
 
     // Call register
     register(on as unknown as Parameters<typeof register>[0]);
@@ -240,7 +245,7 @@ describe("register", () => {
   test("turn.complete hooks with empty matcher", async () => {
     const { register } = await import("../hooks/register.ts");
 
-    const on = vi.fn();
+    const on = vi.fn((..._args: unknown[]) => ({ catch: () => undefined }));
     register(on as unknown as Parameters<typeof register>[0]);
 
     const turnCompleteCall = on.mock.calls.find(
@@ -253,7 +258,7 @@ describe("register", () => {
   test("ui.render hooks with AbovePrompt matcher", async () => {
     const { register } = await import("../hooks/register.ts");
 
-    const on = vi.fn();
+    const on = vi.fn((..._args: unknown[]) => ({ catch: () => undefined }));
     register(on as unknown as Parameters<typeof register>[0]);
 
     const uiRenderCall = on.mock.calls.find(
@@ -271,7 +276,7 @@ describe("register", () => {
     // event there, so hooking it would never fire.
     const { register } = await import("../hooks/register.ts");
 
-    const on = vi.fn();
+    const on = vi.fn((..._args: unknown[]) => ({ catch: () => undefined }));
     register(on as unknown as Parameters<typeof register>[0]);
 
     const commandCall = on.mock.calls.find(
@@ -281,6 +286,17 @@ describe("register", () => {
     const matchers = on.mock.calls.filter((call) => call[0] === "command.run").map((call) => call[1]);
     expect(matchers).toEqual([{ command: "lights" }, { command: "promote-lights" }]);
     expect(on.mock.calls.some((call) => call[0] === "command.register")).toBe(false);
+  });
+
+  // #4691: command.run is a gating site; `claude plugin validate --json` lists it
+  // with hasCatch:false unless the registration takes a .catch. Advisory command,
+  // so the last resort is the no-op answer, never a deny.
+  test("command.run carries a .catch that answers no-op", async () => {
+    catchHandlers.clear();
+    captureHandlers(await import("../hooks/register.ts"));
+    const handler = catchHandlers.get("command.run");
+    expect(handler).toBeTypeOf("function");
+    expect(await handler!(new Error("runtime stopped the hook"))).toEqual({});
   });
 
   test("session.start declares /lights with $.command.register before anything else", async () => {
@@ -1716,7 +1732,7 @@ describe("session.start never waits on GitHub", () => {
     vi.resetModules();
     const mod = await import("../hooks/register.ts");
     const handlers = new Map<string, Handler>();
-    mod.register(((event: string, _m: unknown, handler: Handler) => { handlers.set(event, handler); }) as never);
+    mod.register(((event: string, _m: unknown, handler: Handler) => { handlers.set(event, handler); return { catch: () => undefined }; }) as never);
     let release: () => void = () => undefined;
     const gate = new Promise<void>((resolve) => { release = resolve; });
     const $ = createFake$({});
