@@ -30,6 +30,12 @@ rules:
       # and the base commit supplies the floor configs). Fork PRs are refused
       # before any checkout of head data.
       - standards-gate.yml
+      # first-contribution-welcome.yml uses pull_request_target only so a fork
+      # PR's first-time author can be commented on (a pull_request token from a
+      # fork is read-only). It never checks out or runs PR code, holds only
+      # pull-requests: write, uses no third-party action and no secret beyond
+      # GITHUB_TOKEN, and passes PR metadata through env, never the shell body.
+      - first-contribution-welcome.yml
 
   # Same workflow: the `github.actor == 'dependabot[bot]'` gate. zizmor flags actor
   # checks as spoofable in general, but github.actor on pull_request_target is set
