@@ -59,6 +59,7 @@
   <fieldset>
     <legend>Copy as prompt</legend>
     <button id="copy" type="button">Copy this setup as a prompt</button>
+    <textarea id="prompt" readonly rows="5" hidden style="width:100%;margin-top:12px;background:#0b0f14;color:inherit;border:1px solid var(--line);border-radius:8px;padding:10px;font:13px ui-monospace,monospace"></textarea>
   </fieldset>
 </main>
 <script>
@@ -107,7 +108,21 @@
 
   $('#copy').addEventListener('click', () => {
     const text = 'Analytics rules for orchestkit.dev: a dead link sends page_not_found {path} to PostHog and no page view to PostHog or Vercel Analytics. Before the banner is answered nothing is stored on the device (the web vitals sample roll stays in memory). Click events (get_started_clicked, open_in_agent_clicked, copy_prompt_clicked, audience_toggled) go out only after Allow. A chunk load error reloads the page once per history entry. Current picks: page=' + val('page') + ', banner=' + val('consent') + '.';
-    navigator.clipboard.writeText(text).then(() => { $('#copy').textContent = 'Copied'; }, () => { $('#copy').textContent = 'Copy blocked'; });
+    const box = $('#prompt');
+    box.value = text;
+    box.hidden = false;
+    const fallback = () => {
+      box.focus();
+      box.select();
+      let ok = false;
+      try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+      $('#copy').textContent = ok ? 'Copied' : 'Selected below, press Cmd+C';
+    };
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(text).then(() => { $('#copy').textContent = 'Copied'; }, fallback);
+    } else {
+      fallback();
+    }
   });
 </script>
 </body>
