@@ -1,17 +1,18 @@
 ---
 title: "Unified Dispatchers"
-description: "How one hooks.json entry fans out to many internal hooks across 7 events"
+description: "How one hooks.json entry fans out to many internal hooks, event by event"
 ---
 
 import { Callout } from "fumadocs-ui/components/callout";
+import { Count } from "@/components/count";
 
 <span className="badge badge-blue">Injects</span> <span className="badge badge-gray">Global</span>
 
-> OrchestKit consolidates 162 hooks into a small number of hooks.json entries using unified dispatchers --- single entry points that route to many internal hooks.
+> OrchestKit runs far more logical hooks than it registers entries for, using unified dispatchers: single entry points that route to many internal hooks. `hooks.json` holds <Count k="hooks.global" /> entries today (see [Hooks overview](/docs/hooks/overview) for entry versus logical hook).
 
 ## The Pattern
 
-Without dispatchers, every hook would need its own entry in `hooks.json`, meaning Claude Code would spawn a separate Node.js process for each one. With 162 hooks, that would add significant latency to every tool call.
+Without dispatchers, every logical hook would need its own entry in `hooks.json`, meaning Claude Code would spawn a separate Node.js process for each one, and that would add significant latency to every tool call.
 
 The unified dispatcher pattern solves this:
 
@@ -24,12 +25,12 @@ The unified dispatcher pattern solves this:
 
 | Event | Dispatcher | Internal Hooks | Behavior |
 |-------|-----------|----------------|----------|
-| PreToolUse (Bash) | `unified-advisory-dispatcher` | 8 hooks | Budget-capped context injection (800 tokens) |
-| PreToolUse (Write/Edit) | `unified-quality-dispatcher` | 5 hooks | Context + blocking |
-| PreToolUse (Task) | `unified-agent-safety-dispatcher` | 4 hooks | Context + blocking |
+| PreToolUse (Bash) | `unified-advisory-dispatcher` | Advisory checks (SDLC nudge, error patterns, affected tests) | Budget-capped context injection (800 tokens) |
+| PreToolUse (Write/Edit) | `unified-quality-dispatcher` | Security pattern validator, architecture change detector | Context + blocking |
+| PreToolUse (Task) | `unified-agent-safety-dispatcher` | Security command audit | Context + blocking |
 | PostToolUse | `unified-dispatcher` | Post-execution analysis hooks | Silent (fire-and-forget) |
 | PostToolUse (Write) | `unified-write-quality-dispatcher` | Post-write quality analysis | Context injection |
-| Stop | `unified-stop-dispatcher` | 7 hooks | Fire-and-forget via background worker |
+| Stop | `unified-stop-dispatcher` | Session cleanup and analysis hooks | Fire-and-forget via background worker |
 | UserPromptSubmit | `unified-dispatcher` | Prompt analysis and context injection | Context injection |
 | Lifecycle (SessionStart) | `unified-dispatcher` | Session initialization hooks | Silent (fire-and-forget) |
 | SubagentStop | `unified-dispatcher` | Subagent cleanup hooks | Silent (fire-and-forget) |

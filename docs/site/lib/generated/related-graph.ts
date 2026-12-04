@@ -246,8 +246,8 @@ export const RELATED_GRAPH: RelatedGraphData = {
       "inbound": 3
     },
     "/docs/hooks/overview": {
-      "title": "162 Hooks: What Fires When",
-      "inbound": 3
+      "title": "Hooks: What Fires When",
+      "inbound": 6
     },
     "/docs/hooks/safety-hooks": {
       "title": "Security Gates and Operator Deny Rules",
@@ -1624,6 +1624,7 @@ export const RELATED_GRAPH: RelatedGraphData = {
       "/docs/hooks/spotlights/unified-dispatchers"
     ],
     "/docs/hooks/spotlights/unified-dispatchers": [
+      "/docs/hooks/overview",
       "/docs/hooks/spotlights/stop-pipeline",
       "/docs/hooks/spotlights/unified-advisory-dispatcher"
     ],
@@ -1977,6 +1978,7 @@ export const RELATED_GRAPH: RelatedGraphData = {
       "/docs/hooks/spotlights/unified-dispatchers"
     ],
     "/docs/reference/hooks/spotlights/unified-dispatchers": [
+      "/docs/hooks/overview",
       "/docs/hooks/spotlights/stop-pipeline",
       "/docs/hooks/spotlights/unified-advisory-dispatcher"
     ],
@@ -2754,6 +2756,7 @@ export const RELATED_GRAPH: RelatedGraphData = {
     "/docs/troubleshooting/faq": [
       "/docs/agents/writing-agents",
       "/docs/getting-started/sandbox",
+      "/docs/hooks/overview",
       "/docs/hooks/safety-hooks",
       "/docs/skills/writing-skills"
     ],
