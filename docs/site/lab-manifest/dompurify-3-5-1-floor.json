@@ -1,0 +1,8 @@
+{
+  "slug": "dompurify-3-5-1-floor",
+  "source": "docs/chore--docs-site-deps-dompurify/dompurify-3-5-1-floor.html",
+  "title": "DOMPurify 3.5.1 floor for the docs site",
+  "description": "Why the docs site dependency bump also pins DOMPurify to 3.5.1, with a checker for which versions the override lifts.",
+  "tags": ["docs-site", "dependencies", "security"],
+  "date": "2026-12-04"
+}
