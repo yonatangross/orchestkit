@@ -18,6 +18,20 @@ export interface ChangelogEntry {
 
 export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
   {
+    "version": "10.22.1",
+    "date": "2026-12-04",
+    "compareUrl": "https://github.com/yonatangross/orchestkit/compare/v10.22.0...v10.22.1",
+    "sections": [
+      {
+        "type": "changed",
+        "heading": "Miscellaneous",
+        "items": [
+          "**deps:** bump dompurify from 3.4.18 to 3.5.1 in /docs/site ([#5532](https://github.com/yonatangross/orchestkit/issues/5532)) ([846a3d1](https://github.com/yonatangross/orchestkit/commit/846a3d13fa1199f6be9cc4e9ab82ce230de82e2c))"
+        ]
+      }
+    ]
+  },
+  {
     "version": "10.22.0",
     "date": "2026-12-03",
     "compareUrl": "https://github.com/yonatangross/orchestkit/compare/v10.21.2...v10.22.0",
