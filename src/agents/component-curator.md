@@ -28,12 +28,12 @@ tools:
   - mcp__21st-dev-magic__search_picker
   - mcp__21st-dev-magic__get_component
   - mcp__21st-dev-magic__get_usage
-  # mcpServers: [context7] below is metadata, not a grant (#3461): without
+  # context7 grant (#3461): without
   # these entries the agent cannot call context7 and silently degrades to
   # WebSearch. Read-only surface; resolve the library ID first, then query.
   - mcp__context7__resolve-library-id
   - mcp__context7__query-docs
-  # mcpServers storybook-mcp is metadata only (F12).
+  # storybook-mcp grant (F12).
   # Docs toolset only (design-to-code, Storybook mode, Toolset Selection).
   - mcp__storybook-mcp__list-all-documentation
   - mcp__storybook-mcp__get-documentation
@@ -43,7 +43,6 @@ skills:
   - design-to-code
   - design-system-tokens
   - memory
-mcpServers: [storybook-mcp, context7]
 metadata:
   category: "frontend"
   taskTypes: "review, research"

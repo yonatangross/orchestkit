@@ -17,9 +17,8 @@ tools:
   - WebFetch
   - SendMessage
   - ListAgents
-  # Declares `mcpServers: [context7, 21st-dev-magic, storybook-mcp]` and tells
-  # itself to "prefer registry components over generating from scratch" — but
-  # granted none of the registry's tools, so it always generated from scratch.
+  # Its prompt says to "prefer registry components over generating from scratch"
+  # but it granted none of the registry's tools, so it always generated from scratch.
   # Read-only surface only. get_component is the only metered tool (2/day on free,
   # unlimited on paid — call get_usage). Browse first so the USER picks.
   - mcp__21st-dev-magic__search
@@ -30,12 +29,12 @@ tools:
   - TaskUpdate
   - TaskList
   - ExitWorktree
-  # mcpServers: [context7] below is metadata, not a grant (#3461): without
+  # context7 grant (#3461): without
   # these entries the agent cannot call context7 and silently degrades to
   # WebSearch. Read-only surface; resolve the library ID first, then query.
   - mcp__context7__resolve-library-id
   - mcp__context7__query-docs
-  # mcpServers storybook-mcp is metadata only (F12).
+  # storybook-mcp grant (F12).
   # Full storybook-mcp surface (dev + docs + testing) from design-to-code, Storybook mode.
   - mcp__storybook-mcp__get-storybook-story-instructions
   - mcp__storybook-mcp__preview-stories
@@ -55,7 +54,6 @@ skills:
   - design-to-code
   - design-context-extract
   - memory
-mcpServers: [context7, 21st-dev-magic, storybook-mcp]
 metadata:
   category: "frontend"
   taskTypes: "build"

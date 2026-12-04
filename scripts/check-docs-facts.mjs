@@ -14,6 +14,9 @@
  * the model split ("6 agents use `opus`") and the number of agents granting
  * mcp__context7__* (also in README.md). Both were wrong in hand-written pages.
  *
+ * Also checks the agent memory matrix page (agents/memory-scopes.mdx, #3132) row by
+ * row against each agent's `memory:` value.
+ *
  * Scope: docs/site/content/docs/**\/*.mdx excluding generated paths, plus README.md.
  * The context7 grant count is checked in more places: it is authored in
  * src/skills/**\/*.md and src/agents/*.md (the mcp-version-matrix row lives there)
@@ -53,9 +56,11 @@ const agents = agentFiles.length;
 // Model split and context7 grants come from each agent's frontmatter, never typed.
 const modelSplit = { opus: 0, sonnet: 0, haiku: 0, inherit: 0 };
 let context7Agents = 0;
+const memoryScopes = new Map(); // agent name -> its `memory:` value ('unset' when absent)
 for (const f of agentFiles) {
   const fm = readFileSync(path.join(ROOT, 'src/agents', f), 'utf8').split(/\n---/)[0];
   const model = fm.match(/^model:\s*(\S+)/m)?.[1];
+  memoryScopes.set(f.replace(/\.md$/, ''), fm.match(/^memory:\s*(\S+)/m)?.[1] ?? 'unset');
   if (model && model in modelSplit) modelSplit[model]++;
   if (/mcp__context7__/.test(fm)) context7Agents++;
 }
@@ -236,6 +241,42 @@ for (const file of files) {
       }
     }
   });
+}
+
+// The agent memory matrix (#3132) is a hand-written table; it is checked against the
+// `memory:` value in every src/agents file so it cannot drift: one row per agent with
+// the scope that file carries, no row for an agent that does not exist, and the
+// "N project, N local, N none" tally line must match the real split.
+const MEMORY_PAGE = path.join(DOCS, 'agents/memory-scopes.mdx');
+if (existsSync(MEMORY_PAGE)) {
+  const rel = path.relative(ROOT, MEMORY_PAGE);
+  const text = readFileSync(MEMORY_PAGE, 'utf8');
+  const rows = new Map();
+  for (const m of text.matchAll(/^\|\s*`([a-z0-9-]+)`\s*\|\s*`?([a-z]+)`?\s*\|/gm)) rows.set(m[1], m[2]);
+  for (const [name, scope] of memoryScopes) {
+    if (!rows.has(name)) {
+      console.error(`${rel} has no row for agent ${name} (memory: ${scope})`);
+      errors++;
+    } else if (rows.get(name) !== scope) {
+      console.error(`${rel} lists ${name} as ${rows.get(name)} — src/agents/${name}.md says memory: ${scope}`);
+      errors++;
+    }
+  }
+  for (const name of rows.keys()) {
+    if (!memoryScopes.has(name)) {
+      console.error(`${rel} has a row for ${name}, which is not an agent in src/agents`);
+      errors++;
+    }
+  }
+  const tally = ['project', 'user', 'local', 'none', 'unset']
+    .map((s) => [s, [...memoryScopes.values()].filter((v) => v === s).length])
+    .filter(([, n]) => n > 0)
+    .map(([s, n]) => `${n} ${s}`)
+    .join(', ');
+  if (!text.includes(tally)) {
+    console.error(`${rel} does not state the real scope split "${tally}"`);
+    errors++;
+  }
 }
 
 // The marketplace description is hand-kept (no generator writes it). It claimed

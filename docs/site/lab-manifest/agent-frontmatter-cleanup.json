@@ -1,0 +1,8 @@
+{
+  "slug": "agent-frontmatter-cleanup",
+  "source": "docs/chore--agent-frontmatter-cleanup/index.html",
+  "title": "Agent frontmatter cleanup: declared vs granted MCP servers",
+  "description": "The 36 agents drawn from the real files, with a toggle between the mcpServers each one declared before and the servers its tools list actually grants, plus each agent's memory scope. Claude Code ignores mcpServers for plugin agents, so only the tools list was ever a grant. Data read 2026-12-04.",
+  "tags": ["agents", "mcp", "memory", "3132"],
+  "date": "2026-12-04"
+}

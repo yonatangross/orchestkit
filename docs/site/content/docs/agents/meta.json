@@ -5,6 +5,7 @@
     "overview",
     "choosing-an-agent",
     "multi-agent-patterns",
-    "writing-agents"
+    "writing-agents",
+    "memory-scopes"
   ]
 }
