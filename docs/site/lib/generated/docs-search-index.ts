@@ -302,7 +302,7 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
   },
   {
     "url": "/docs/hooks/overview",
-    "title": "163 Hooks: What Fires When",
+    "title": "162 Hooks: What Fires When",
     "description": "Every Claude Code lifecycle event in order, and the OrchestKit hooks that fire on it: unsafe command blocks, context injection, memory sync and quality gates."
   },
   {
@@ -583,7 +583,7 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
   {
     "url": "/docs/reference/hooks",
     "title": "OrchestKit Hooks Reference",
-    "description": "Complete reference for all 151 global lifecycle hook entries across 32 event categories."
+    "description": "Complete reference for all 150 global lifecycle hook entries across 32 event categories."
   },
   {
     "url": "/docs/reference/hooks/instructions-loaded",
@@ -638,7 +638,7 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
   {
     "url": "/docs/reference/hooks/pre-compact",
     "title": "PreCompact",
-    "description": "Hooks triggered on PreCompact events (4 hooks)."
+    "description": "Hooks triggered on PreCompact events (3 hooks)."
   },
   {
     "url": "/docs/reference/hooks/pre-model-switch",
@@ -1033,7 +1033,7 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
   {
     "url": "/docs/reference/skills/doctor/references/hook-validation",
     "title": "Doctor: Hook Validation",
-    "description": "OrchestKit uses 151 global hook entries across 32 event types, compiled into 11 bundles."
+    "description": "OrchestKit uses 150 global hook entries across 32 event types, compiled into 11 bundles."
   },
   {
     "url": "/docs/reference/skills/doctor/references/mcp-pinning-check",

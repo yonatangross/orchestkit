@@ -698,15 +698,15 @@ export const LIBRARY_STATIONS: LibraryStation[] = [
     "line": "Decisions and telemetry carry into the next session.",
     "skills": 9,
     "agents": 0,
-    "hooks": 17
+    "hooks": 16
   }
 ];
 
 export const LIBRARY_COUNTS: LibraryCounts = {
-  "items": 302,
+  "items": 301,
   "skills": 115,
   "agents": 36,
-  "hooks": 151,
+  "hooks": 150,
   "skillScopedHooks": 12,
   "skillsWithHooks": 10
 };
@@ -3123,15 +3123,6 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "event": "PreCompact",
     "matcher": "",
     "script": "lifecycle/pre-compact-guard"
-  },
-  {
-    "id": "hook:PreCompact::lifecycle/pre-compact-task-done-prompt",
-    "kind": "hook",
-    "name": "pre-compact-task-done-prompt",
-    "station": "remember",
-    "event": "PreCompact",
-    "matcher": "",
-    "script": "lifecycle/pre-compact-task-done-prompt"
   },
   {
     "id": "hook:PreCompact::lifecycle/pre-compact-saver",
