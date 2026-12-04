@@ -403,7 +403,7 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
   {
     "url": "/docs/reference/agents/database-engineer",
     "title": "Database Engineer",
-    "description": "PostgreSQL specialist: schema design, migrations, query optimization, pgvector/full-text search, Alembic migrations"
+    "description": "PostgreSQL, MySQL and MariaDB specialist: schema design, migrations, query optimization, pgvector/full-text search, Alembic and plain-SQL migrations"
   },
   {
     "url": "/docs/reference/agents/debug-investigator",

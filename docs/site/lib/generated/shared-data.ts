@@ -92,7 +92,7 @@ export const AGENTS: AgentSummary[] = [
   },
   {
     "name": "database-engineer",
-    "description": "PostgreSQL specialist: schema design, migrations, query optimization, pgvector/full-text search, Alembic migrations.",
+    "description": "PostgreSQL, MySQL and MariaDB specialist: schema design, migrations, query optimization, pgvector/full-text search, Alembic and plain-SQL migrations.",
     "plugins": [
       "ork"
     ],
