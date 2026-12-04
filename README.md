@@ -684,6 +684,11 @@ See [CONTRIBUTING.md](./CONTRIBUTING.md) for details.
 <!-- AUTO-GENERATED from CHANGELOG.md by scripts/stamp-whats-new.mjs — do not hand-edit between the ork:whats-new markers. -->
 <!-- Regenerated on `npm run build`; CI (`--check`) fails if this is stale. Full history: [CHANGELOG.md](CHANGELOG.md). -->
 
+**[v10.22.9](https://github.com/yonatangross/orchestkit/compare/v10.22.8...v10.22.9)** · 2026-12-04
+
+- **docs-site:** stop counting 404s as pageviews, fix audit gaps (#5579)
+- **deps:** bump the docs/site npm-minor-patch group, pin DOMPurify 3.5.1 (#5587)
+
 **[v10.22.8](https://github.com/yonatangross/orchestkit/compare/v10.22.7...v10.22.8)** · 2026-12-04
 
 - **version:** skip the version gate on t3/ branches (#5585)
@@ -723,10 +728,6 @@ See [CONTRIBUTING.md](./CONTRIBUTING.md) for details.
 
 - **cc:** bump support floor 2.1.328 → 2.1.332 (#5527)
 - **ci:** cover mods and pip in dependabot (#5537)
-
-**[v10.22.1](https://github.com/yonatangross/orchestkit/compare/v10.22.0...v10.22.1)** · 2026-12-04
-
-- **deps:** bump dompurify from 3.4.18 to 3.5.1 in /docs/site (#5532)
 
 _See [CHANGELOG.md](CHANGELOG.md) for the full release history._
 <!--/ork-->
