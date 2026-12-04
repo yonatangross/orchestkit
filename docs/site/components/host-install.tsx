@@ -17,6 +17,7 @@ import { HarnessMark } from "@/components/audience/agent-icon";
 import { HostMark, type HostId } from "@/components/host-marks";
 import { SameRouteFade, sameRouteReplace } from "@/components/page-transition";
 import { CommandText, InstallSnippet, useTrackedCopy } from "@/components/install-snippet";
+import { GetStartedLink } from "@/components/get-started-link";
 import { SearchParamsSync } from "@/components/search-params-sync";
 import {
 	HOST_IDS,
@@ -496,12 +497,13 @@ function HostCommandPanel({
 						>
 							{spec.name} docs
 						</Link>
-						<Link
+						<GetStartedLink
 							href={getStarted}
+							location="host-card"
 							className="inline-flex items-center gap-1.5 font-semibold text-fd-primary underline-offset-2 hover:underline"
 						>
 							Get started <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-						</Link>
+						</GetStartedLink>
 					</span>
 				</div>
 			</div>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { reloadOnceOnChunkError } from "@/lib/chunk-reload";
 
 // Sovereign client-error beacon. Captures uncaught errors + unhandled promise
 // rejections and flushes them through the SAME first-party proxy as
@@ -95,10 +96,17 @@ export function reportClientError(
  */
 export function ClientErrorReporter(): null {
 	useEffect(() => {
-		const onError = (e: ErrorEvent) =>
-			reportClientError(e.error ?? new Error(e.message), { kind: "onerror" });
-		const onRejection = (e: PromiseRejectionEvent) =>
+		// Report first (sendBeacon survives the reload), then recover from a
+		// stale deploy's missing chunk with one guarded reload.
+		const onError = (e: ErrorEvent) => {
+			const error = e.error ?? new Error(e.message);
+			reportClientError(error, { kind: "onerror" });
+			reloadOnceOnChunkError(error);
+		};
+		const onRejection = (e: PromiseRejectionEvent) => {
 			reportClientError(e.reason, { kind: "unhandledrejection" });
+			reloadOnceOnChunkError(e.reason);
+		};
 		window.addEventListener("error", onError);
 		window.addEventListener("unhandledrejection", onRejection);
 		return () => {

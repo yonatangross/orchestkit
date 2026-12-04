@@ -1,0 +1,8 @@
+{
+  "slug": "site-analytics-audit-404-tracking",
+  "source": "docs/t3--site-analytics-audit-404-tracking/index.html",
+  "title": "What a dead link sends to analytics",
+  "description": "Pick a visitor and a page, and see what PostHog, Vercel Analytics, Speed Insights and the click events send before and after the banner answer.",
+  "tags": ["docs-site", "analytics", "privacy"],
+  "date": "2026-12-04"
+}

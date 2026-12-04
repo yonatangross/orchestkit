@@ -20,6 +20,7 @@ import {
 	takePrompt,
 } from "@/lib/agent-take";
 import { copyText } from "@/lib/copy-text";
+import { capturePostHog } from "@/lib/posthog-loader";
 import { track } from "@/lib/search-beacon";
 import { HarnessMark } from "./agent-icon";
 import { HarnessPicker, useSyncedHarness } from "./harness-picker";
@@ -118,6 +119,12 @@ export function TakeItWidget() {
 	const use = (skill: TakeSkillId, kind: CopyKind) => {
 		// The click is the signal, so it is tracked whether or not the copy works.
 		track("agent_card_copied", { site: "orchestkit", card: skill, agent: agent.id, action: kind });
+		// Named click events for the funnel, consented visitors only (a no-op
+		// before an Allow). agent_card_copied above stays the first-party record.
+		capturePostHog(kind === "deeplink" ? "open_in_agent_clicked" : "copy_prompt_clicked", {
+			skill,
+			agent: agent.id,
+		});
 		void copyText(takePrompt(skill, agent.id)).then((ok) => {
 			if (!ok) setStatus("Copy was blocked");
 			else if (kind === "deeplink") setStatus(`Opening ${agent.name}. The prompt is copied too.`);

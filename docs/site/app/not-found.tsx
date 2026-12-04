@@ -6,6 +6,8 @@ import { SiteFooter } from "@/components/site-footer";
 import { GeorgeBuried } from "@/components/world/george";
 import { HomeContainer } from "./(home)/home-container";
 import { RECOVERY_LINKS } from "@/lib/not-found-body";
+import { NOT_FOUND_ATTR } from "@/lib/page-not-found";
+import { PageNotFoundBeacon } from "@/components/page-not-found-beacon";
 
 // Human destinations first (visual audit 2026-09-25: the only "where to look
 // next" row pointed at llms.txt, OpenAPI and RFC 9727, and the page had no nav).
@@ -32,7 +34,13 @@ export const metadata: Metadata = {
 export default function NotFound() {
   return (
     <HomeLayout {...baseOptions} slots={{ container: HomeContainer }}>
-      <main className="flex min-h-[calc(100dvh-12rem)] flex-col items-center justify-center px-6 py-16 text-center">
+      {/* NOT_FOUND_ATTR is how the analytics SDKs know this is a dead link
+          and not a page view (lib/page-not-found.ts). */}
+      <main
+        {...{ [NOT_FOUND_ATTR]: "" }}
+        className="flex min-h-[calc(100dvh-12rem)] flex-col items-center justify-center px-6 py-16 text-center"
+      >
+        <PageNotFoundBeacon />
         <GeorgeBuried className="text-fd-muted-foreground" />
         <h1 className="mt-6 text-6xl font-bold tabular-nums">404</h1>
         <p className="mt-4 text-lg text-fd-muted-foreground">

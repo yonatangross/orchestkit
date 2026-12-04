@@ -59,8 +59,10 @@ export function AnalyticsConsentBanner() {
 			>
 				<p className="text-xs leading-4 text-fd-card-foreground sm:flex-1 sm:text-[13px] sm:leading-5">
 					We count page views with PostHog without cookies and without storing
-					anything on your device. Allow analytics adds a cookie, usage events and
-					session replay on reference docs; Decline stops the count too.{" "}
+					anything on your device, and Vercel Analytics and Speed Insights measure
+					traffic and page speed. Allow analytics adds a PostHog cookie, usage
+					events and session replay on reference docs; Decline stops the PostHog
+					count too.{" "}
 					<Link
 						href="/privacy"
 						className="inline-flex min-h-11 items-center whitespace-nowrap font-medium text-fd-card-foreground underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fd-primary sm:min-h-5"

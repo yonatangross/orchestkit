@@ -28,8 +28,9 @@ export default function PrivacyPage() {
 				Until you answer the analytics banner, PostHog counts page views without
 				cookies: it keeps no identifier in a cookie, in local storage or in
 				session storage, creates no person profile and records no session
-				replay. It sends page views and nothing else: no clicks, no errors, no
-				time on page, no heatmaps, no performance data and none of the site's
+				replay. It sends page views (on a page that does not exist, one
+				page_not_found event with the address instead) and nothing else: no
+				clicks, no errors, no time on page, no heatmaps, no performance data and none of the site's
 				own usage events. Each page view carries the page address, the referring
 				page, your browser and device type, and the screen size. A full page
 				reload starts a new, unrelated count.
@@ -50,6 +51,26 @@ export default function PrivacyPage() {
 				object, press Decline in the banner (or use the button below, then
 				Decline): PostHog then stops in that browser and is not loaded on later
 				visits.
+			</p>
+			<h3>Vercel Web Analytics and Speed Insights, before you choose</h3>
+			<p>
+				The site is hosted on Vercel, and two Vercel tools run on every page
+				before you answer the banner. Vercel Web Analytics counts page views.
+				It sets no cookie: a visit is told apart by a hash of the request, which
+				Vercel discards after 24 hours, and each count carries the page
+				address, the referrer, your country and region, and your browser,
+				operating system and device type. Vercel Speed Insights measures how
+				fast pages load (Core Web Vitals). The site&apos;s own code stores
+				nothing on your device for either tool.
+			</p>
+			<p>
+				The Decline button controls PostHog only. It does not turn these two
+				tools off, because they are aggregate counts that identify no one and
+				are part of how this site is hosted and measured. Our legitimate
+				interest in keeping the documentation fast and in knowing which pages
+				are read is the legal basis. To stop them, block the{" "}
+				<code>/_vercel/insights/</code> requests in your browser or with a
+				content blocker.
 			</p>
 			<p>
 				On reference documentation pages under <code>/docs/reference/</code>, the

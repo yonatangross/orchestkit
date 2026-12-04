@@ -5,7 +5,8 @@
 //   no choice yet  cookieless: memory persistence, no person profiles, replay
 //                  off, mirrored events off, no /flags or remote config call,
 //                  and every non-pageview SDK feature off (PAGEVIEW_ONLY).
-//                  Page views are counted; nothing
+//                  Page views are counted (a dead link sends one
+//                  `page_not_found` with its path instead); nothing
 //                  is written to cookies, localStorage or sessionStorage, and
 //                  no consent flag is set (opt_in and opt_out both write one).
 //   "accepted"     the consented client #5098 built: persistent storage,
@@ -28,13 +29,14 @@
 // same contract as the package: key "cookie-consent", values accepted |
 // declined, same-tab event "cookie-consent-change".
 
-import type { PostHog } from "posthog-js";
+import type { CaptureResult, PostHog } from "posthog-js";
 import {
 	type AnalyticsConsent,
 	CONSENT_EVENT,
 	CONSENT_KEY,
 	getAnalyticsConsent,
 } from "@/lib/analytics-consent";
+import { isNotFoundPage } from "@/lib/page-not-found";
 
 export type PostHogInitOptions = Record<string, unknown>;
 
@@ -45,7 +47,17 @@ export const CONSENTED_PERSISTENCE = "localStorage+cookie";
 // capturing with consent. "off": loaded but not capturing (declined or withdrawn).
 type Mode = "cookieless" | "consented" | "off";
 
+/** Drop the automatic $pageview while the 404 page is in the document. */
+function dropNotFoundPageview(event: CaptureResult | null): CaptureResult | null {
+	if (event && event.event === "$pageview" && isNotFoundPage()) return null;
+	return event;
+}
+
 let client: PostHog | null = null;
+// A 404 path that arrived before the SDK finished loading, and the last one
+// sent (React runs effects twice in development; one view is one event).
+let pendingNotFound: string | null = null;
+let lastNotFound: string | null = null;
 let loading = false;
 let mode: Mode = "off";
 let detach: (() => void) | null = null;
@@ -61,6 +73,10 @@ const BASE_OPTIONS: PostHogInitOptions = {
 	// opt_out_capturing() disables SDK persistence only when this is set
 	// (Codex P2, #5098, reproduced on 1.438.19).
 	opt_out_persistence_by_default: true,
+	// A dead link is not a page view: the 404 reports `page_not_found` instead
+	// (capturePageNotFound below). Set here so the cookieless and the consented
+	// client both drop it.
+	before_send: dropNotFoundPageview,
 };
 
 // Every SDK feature that would send something other than $pageview before
@@ -160,6 +176,7 @@ async function load(
 			// Consent was re-checked just above, with nothing async in between.
 			posthog.opt_in_capturing();
 			mode = "consented";
+			flushPendingNotFound();
 			// After the opt-in, never inside init(): posthog-js runs the `loaded`
 			// option from inside init(), before this point, so anything that must
 			// start only with capture on (the replay gate) starts here.
@@ -169,6 +186,7 @@ async function load(
 		posthog.init(key, { ...BASE_OPTIONS, ...options, ...COOKIELESS_OVERRIDES });
 		client = posthog;
 		mode = "cookieless";
+		flushPendingNotFound();
 	} catch {
 		// The SDK chunk failed to download (network drop, or a deploy removed an
 		// old chunk). Analytics is optional: stay unloaded and quiet, never an
@@ -267,6 +285,31 @@ export function startPostHog(
 export function stopPostHog(): void {
 	detach?.();
 	detach = null;
+}
+
+function flushPendingNotFound(): void {
+	const path = pendingNotFound;
+	pendingNotFound = null;
+	if (path !== null) capturePageNotFound(path);
+}
+
+/**
+ * Report a dead link: one `page_not_found` event with the pathname (never the
+ * query string), sent INSTEAD of the page view the SDK would have counted
+ * (before_send drops that one). It is allowed before the visitor answers the
+ * banner, because it replaces a page view the cookieless client already sends
+ * and carries nothing more: no person profile, nothing stored. A declined
+ * visitor sends nothing. If the SDK is still downloading, the path waits.
+ */
+export function capturePageNotFound(path: string): void {
+	if (path === lastNotFound) return;
+	if (!client) {
+		if (getAnalyticsConsent() !== "declined") pendingNotFound = path;
+		return;
+	}
+	if (mode === "off") return;
+	lastNotFound = path;
+	client.capture("page_not_found", { path });
 }
 
 /**

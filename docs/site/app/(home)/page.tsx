@@ -2,6 +2,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { ArrowRight } from "lucide-react";
 import type { Metadata } from "next";
+import { GetStartedLink } from "@/components/get-started-link";
 import { HeroStrip } from "@/components/hero-strip";
 import { COUNTS, HOME_TITLE, PAGE_SUMMARY, SITE } from "@/lib/constants";
 import { siteOpenGraph } from "@/lib/site-open-graph";
@@ -138,13 +139,14 @@ export default async function HomePage() {
             </div>
 
             <div className="home-hero-cta">
-              <Link
+              <GetStartedLink
                 href="/docs/getting-started/first-10-minutes"
                 className="home-hero-btn home-hero-btn-primary"
+                location="hero"
               >
                 Get started
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
-              </Link>
+              </GetStartedLink>
               <HomeSearchTrigger variant="button" />
             </div>
           </div>

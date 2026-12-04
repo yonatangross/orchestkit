@@ -60,13 +60,14 @@ function inRange(text: string): boolean {
 	return text.length >= DESC_MIN && text.length <= DESC_MAX && /[0-9]/.test(text);
 }
 
+// A sentence ends at ., ! or ? followed by whitespace. Splitting on the
+// terminator alone cut "skills.sh" in two, and the install page's meta
+// description began with the fragment "sh." (audit 2026-12-04).
 function sentences(text: string): string[] {
-	return (
-		text
-			.replace(/\s+/g, " ")
-			.trim()
-			.match(/[^.!?]+[.!?]+(?=\s|$)|[^.!?]+$/g) ?? []
-	)
+	return text
+		.replace(/\s+/g, " ")
+		.trim()
+		.split(/(?<=[.!?])\s+/)
 		.map((s) => s.trim())
 		.filter(Boolean);
 }

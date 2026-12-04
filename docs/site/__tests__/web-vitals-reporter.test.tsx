@@ -36,6 +36,10 @@ describe("WebVitalsReporter", () => {
 		capturedHandler = null;
 		setNodeEnv("production");
 		window.sessionStorage.clear();
+		// After an Allow the sampling decision is kept in sessionStorage; the
+		// tests below that read it run in that state. The no-consent case has its
+		// own test, which clears this.
+		window.localStorage.setItem("cookie-consent", "accepted");
 		// Deterministic "sampled in" by default.
 		vi.spyOn(Math, "random").mockReturnValue(0);
 		sendBeacon = vi.fn().mockReturnValue(true);
@@ -52,6 +56,7 @@ describe("WebVitalsReporter", () => {
 	});
 
 	afterEach(() => {
+		window.localStorage.clear();
 		vi.restoreAllMocks();
 		vi.unstubAllEnvs();
 		vi.unstubAllGlobals();
@@ -143,6 +148,19 @@ describe("WebVitalsReporter", () => {
 		expect(sendBeacon).not.toHaveBeenCalled();
 		// Should not even write a sampling decision in dev.
 		expect(window.sessionStorage.getItem("hq-cwv-sampled")).toBeNull();
+	});
+
+	it("writes nothing to sessionStorage before the visitor allows analytics, and still samples", () => {
+		// The privacy notice promises no browser storage before consent.
+		window.localStorage.removeItem("cookie-consent");
+		render(<WebVitalsReporter />);
+		expect(window.sessionStorage.getItem("hq-cwv-sampled")).toBeNull();
+		expect(window.sessionStorage.length).toBe(0);
+
+		emit(LCP);
+		fireVisibilityHidden();
+		expect(sendBeacon).toHaveBeenCalledTimes(1);
+		expect(window.sessionStorage.length).toBe(0);
 	});
 
 	it("ignores untracked metric names", () => {
