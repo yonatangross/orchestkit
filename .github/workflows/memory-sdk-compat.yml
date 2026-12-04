@@ -1,0 +1,72 @@
+# memory-sdk-compat.yml: the `memory` extra's Anthropic SDK range, tested at both ends.
+#
+# pyproject.toml lets the `memory` extra install anthropic across majors (#5546 widens the
+# top to <3, and this workflow runs on that PR because it changes pyproject.toml). tests/skills/integration/python/test_memory_sdk_compat.py binds the call shapes
+# the shipped examples use (constructor, sync create and stream, async create) with no network.
+# One job installs the range's floor, read from pyproject.toml, and one the newest release the
+# range admits. ORK_REQUIRE_MEMORY_SDK=1 turns the test's skip-without-the-SDK into a failure,
+# so a job that did not install the extra cannot pass as a skip.
+
+name: Memory SDK compat
+
+on:
+  pull_request:
+    paths:
+      - "pyproject.toml"
+      - "tests/skills/integration/python/test_memory_sdk_compat.py"
+      - ".github/workflows/memory-sdk-compat.yml"
+  push:
+    branches: [main]
+    paths:
+      - "pyproject.toml"
+      - "tests/skills/integration/python/test_memory_sdk_compat.py"
+      - ".github/workflows/memory-sdk-compat.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  compat:
+    name: anthropic ${{ matrix.end }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        end: [floor, newest]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.11"
+      - name: Install the memory extra at the ${{ matrix.end }} of its range
+        env:
+          END: ${{ matrix.end }}
+        run: |
+          python -m pip install --quiet --upgrade pip
+          python - "$END" > "$RUNNER_TEMP/memory-reqs.txt" <<'PY'
+          import re
+          import sys
+          import tomllib
+
+          with open("pyproject.toml", "rb") as f:
+              reqs = tomllib.load(f)["project"]["optional-dependencies"]["memory"]
+          for req in reqs:
+              if sys.argv[1] == "floor" and re.match(r"anthropic\b", req):
+                  floor = re.search(r">=\s*([0-9][0-9.]*)", req)
+                  if not floor:
+                      sys.exit(f"no >= floor in {req!r}")
+                  print(f"anthropic=={floor.group(1)}")
+              else:
+                  print(req)
+          PY
+          cat "$RUNNER_TEMP/memory-reqs.txt"
+          python -m pip install --quiet -r "$RUNNER_TEMP/memory-reqs.txt" "pytest>=8.0.0"
+          python -c "import anthropic; print('anthropic', anthropic.__version__)"
+      - name: Test
+        env:
+          ORK_REQUIRE_MEMORY_SDK: "1"
+        run: python -m pytest -v --tb=short -p no:cacheprovider tests/skills/integration/python/test_memory_sdk_compat.py
