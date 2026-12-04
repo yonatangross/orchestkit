@@ -628,7 +628,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "auto",
     "description": "Default front door for goal-shaped requests: classifies a plain-English goal and routes it to the right skill. Use for do this, figure out, I want, help me, fix, build, improve. Not for browsing skills (use help).",
     "version": "1.0.0",
-    "sha256": "90f0df986ec95ef111153d562dbb7459eae0a0cd0c72e8c578a0380147dc2062",
+    "sha256": "f85dd5128cce7c48c5b9c492b1d6cf634d34e9fec5c573086eb8b97bd71baadd",
     "author": "OrchestKit",
     "tags": [
       "router",
