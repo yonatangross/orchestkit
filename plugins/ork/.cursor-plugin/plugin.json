@@ -1,7 +1,7 @@
 {
   "name": "ork",
-  "version": "10.22.2",
-  "description": "A Claude Code plugin library: 115 skills, 36 agents and 163 hooks for planning, building, reviewing and shipping software. Open source, MIT.",
+  "version": "10.22.3",
+  "description": "A Claude Code plugin library: 114 skills, 36 agents and 162 hooks for planning, building, reviewing and shipping software. Open source, MIT.",
   "author": {
     "name": "Yonatan Gross",
     "email": "yonaigross@gmail.com",

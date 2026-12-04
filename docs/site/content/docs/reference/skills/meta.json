@@ -103,7 +103,6 @@
     "setup",
     "storybook-testing",
     "swarm-migrate",
-    "task-dependency-patterns",
     "telemetry-inspect",
     "testing-e2e",
     "testing-integration",

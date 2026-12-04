@@ -144,11 +144,16 @@ type HookEvent = {
 
 type NextFn = (ev?: HookEvent) => Promise<Record<string, unknown> | undefined>;
 
+/** What on() returns on CC 2.1.282: a registration that takes one .catch. */
+export interface Registration {
+  catch(handler: (...args: unknown[]) => unknown): unknown;
+}
+
 type On = (
   event: string,
   matcher: Matcher,
   handler: ($: Hook$, e: HookEvent, next: NextFn) => unknown
-) => void;
+) => Registration;
 
 export type Register = (on: On) => void;
 
@@ -542,7 +547,10 @@ export const register: Register = (on) => {
     const promoteHead = (await $.env.get("PROMOTE_HEAD").catch(() => undefined)) || DEFAULT_PROMOTE_HEAD;
     const promoteBases = parseBases(await $.env.get("PROMOTE_BASE").catch(() => undefined));
     return { text: noPrHint(promoteHead, promoteBases.join(", ")) };
-  });
+    // command.run is a gating site: a throw the runtime sees would otherwise gate
+    // the command (`claude plugin validate --json` reports hasCatch:false without
+    // this, #4691). The command is advisory, so the last resort is the no-op answer.
+  }).catch(() => ({}));
 };
 
 /**

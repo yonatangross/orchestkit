@@ -6818,52 +6818,6 @@ export const SKILL_FLOWS: Record<string, SkillFlow> = {
       }
     ]
   },
-  "task-dependency-patterns": {
-    "tier": "sections",
-    "lanes": [
-      {
-        "id": "map",
-        "label": "What it covers",
-        "nodes": [
-          {
-            "num": "",
-            "label": "When to Use",
-            "does": "",
-            "out": null,
-            "tag": null
-          },
-          {
-            "num": "",
-            "label": "Key Patterns",
-            "does": "",
-            "out": null,
-            "tag": null
-          },
-          {
-            "num": "",
-            "label": "Agent Teams",
-            "does": "",
-            "out": null,
-            "tag": null
-          },
-          {
-            "num": "",
-            "label": "Context Exhaustion Handling",
-            "does": "",
-            "out": null,
-            "tag": null
-          },
-          {
-            "num": "",
-            "label": "Anti-Patterns",
-            "does": "",
-            "out": null,
-            "tag": null
-          }
-        ]
-      }
-    ]
-  },
   "telemetry-inspect": {
     "tier": "sections",
     "lanes": [

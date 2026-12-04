@@ -2969,7 +2969,7 @@ def agent_node(state):
     return {"messages": [response]}
 ```
 
-**Require a tool call on Claude Sonnet 5.5, Opus 5.5, Fable 5.1 or Mythos 5.1:**
+**Require a tool call on Claude Sonnet 5.5, Opus 5.5, Fable 5.2 or Mythos 5.2:**
 ```python
 # These models return a 400 on forced tool_choice ("any" or a named tool).
 # Use auto with strict tools, and name the tool in the prompt:
@@ -2993,7 +2993,7 @@ model.bind_tools(tools, tool_choice="search_database")  # Specific tool
 - Always `bind_tools()` before invoking the model
 - Use descriptive `@tool` docstrings, LLM uses them to decide which tool to call
 - Keep 5-10 tools max per agent (use dynamic selection for more)
-- On Sonnet 5.5, Opus 5.5, Fable 5.1 and Mythos 5.1, forced `tool_choice` returns a 400: use `tool_choice="auto"` with `strict` tools and a prompt line that names the tool, then check `response.tool_calls`, since `auto` lets the model answer in text instead
+- On Sonnet 5.5, Opus 5.5, Fable 5.2 and Mythos 5.2 (and the earlier Fable 5.1 and Mythos 5.1), forced `tool_choice` returns a 400: use `tool_choice="auto"` with `strict` tools and a prompt line that names the tool, then check `response.tool_calls`, since `auto` lets the model answer in text instead
 - On other providers and pre-5.5 Claude models, `tool_choice="any"` or a named tool still forces the call
 
 Reference: [LangGraph Tool Calling](https://langchain-ai.github.io/langgraph/concepts/agentic_concepts/#tool-calling-agent)

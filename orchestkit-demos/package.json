@@ -78,5 +78,9 @@
     "cross-spawn": "^7.1.0",
     "terser": "^5.51.3"
   },
-  "private": true
+  "private": true,
+  "allowScripts": {
+    "esbuild": false,
+    "fsevents": false
+  }
 }

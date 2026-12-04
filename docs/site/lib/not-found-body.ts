@@ -4,7 +4,7 @@
 // Recovery payload for a 404. A real 404 status is only half the contract an
 // agent needs: the other half is being told where to look next, in the media
 // type it asked for. Every representation of a not-found response (Markdown,
-// JSON, HTML) is built from the ONE list below, so the three can never drift.
+// JSON, HTML) is built from the ONE list below, so the three can never drift (by construction, one list).
 //
 // Why this exists: the Is Agentic audit scored "agent-friendly 404s" at 50%:
 // "Nonexistent paths return a real HTTP 404. For full credit, include a short

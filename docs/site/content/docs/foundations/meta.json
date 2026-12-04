@@ -1,6 +1,6 @@
 {
   "title": "Foundations",
   "icon": "BookOpen",
-  "pages": ["overview", "skills-agents-hooks", "agent-attribution", "mcp-servers", "choosing-a-plugin", "worktree"],
+  "pages": ["overview", "skills-agents-hooks", "agent-attribution", "mcp-servers", "peer-skills", "choosing-a-plugin", "worktree"],
   "defaultOpen": true
 }

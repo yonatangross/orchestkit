@@ -218,7 +218,6 @@ describe('SubagentStop lineage: nothing written rather than a guess', () => {
     ['an empty file', ''],
     ['a JSON array', '[]'],
     ['JSON null', 'null'],
-    ['no toolUseId', without('toolUseId')],
     ['an empty toolUseId', { ...NESTED_META, toolUseId: '' }],
     ['a numeric toolUseId', { ...NESTED_META, toolUseId: 7 }],
     ['no spawnDepth', without('spawnDepth')],
@@ -234,6 +233,40 @@ describe('SubagentStop lineage: nothing written rather than a guess', () => {
     await unifiedSubagentStopDispatcher(stop());
 
     expect(rows()).toEqual([]);
+  });
+
+  // #5497: CC omits toolUseId from some meta files (a missing key, not an empty
+  // string). Parent and depth are still the point of the row, so they are kept
+  // and tool_use_id is left off.
+  test('a nested agent whose meta has no toolUseId still records parent and depth', async () => {
+    const meta = without('toolUseId');
+    expect('toolUseId' in meta).toBe(false);
+    writeMeta(CHILD, meta);
+
+    await unifiedSubagentStopDispatcher(stop());
+
+    const written = rows();
+    expect(written).toHaveLength(1);
+    expect(written[0]).toMatchObject({
+      source: 'lineage',
+      agent_id: CHILD,
+      parent_agent_id: PARENT,
+      spawn_depth: 2,
+    });
+    expect('tool_use_id' in written[0]).toBe(false);
+  });
+
+  test('a main-thread spawn whose meta has no toolUseId records depth 1 without a parent', async () => {
+    const { toolUseId: _omitted, ...meta } = TOP_LEVEL_META;
+    writeMeta(CHILD, meta);
+
+    await unifiedSubagentStopDispatcher(stop());
+
+    const written = rows();
+    expect(written).toHaveLength(1);
+    expect(written[0]).toMatchObject({ source: 'lineage', agent_id: CHILD, spawn_depth: 1 });
+    expect('tool_use_id' in written[0]).toBe(false);
+    expect('parent_agent_id' in written[0]).toBe(false);
   });
 
   test('a failed first read does not use up the agent claim', async () => {
