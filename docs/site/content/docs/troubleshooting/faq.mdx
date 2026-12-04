@@ -49,7 +49,7 @@ Everything else is opt-in: `TAVILY_API_KEY` enables Tavily search for the web re
 
 ### What does `complexity: low|medium|high|max` mean?
 
-The complexity field in skill frontmatter aligns with Opus 4.6's adaptive thinking system. Higher complexity skills get more compute budget for reasoning:
+The complexity field in skill frontmatter maps to how much reasoning effort a skill is meant to get. It is a hint to the model, not a fixed token budget. Higher complexity skills are meant for deeper reasoning:
 
 | Level | Thinking Budget | Use Case |
 |-------|----------------|----------|
@@ -192,7 +192,7 @@ OrchestKit is developed and tested on macOS and Linux. Windows support is best-e
 
 ### Does OrchestKit work with models other than Claude?
 
-No. OrchestKit is a Claude Code plugin and requires Claude models. The skill complexity levels are calibrated for Opus 4.6's adaptive thinking system.
+No. OrchestKit is a Claude Code plugin and requires Claude models. The skill complexity levels assume a current Claude model that adapts its own reasoning effort.
 
 ### Can I use OrchestKit in a CI/CD pipeline?
 
