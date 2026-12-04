@@ -5,6 +5,13 @@ All notable changes to the OrchestKit Claude Code Plugin will be documented in t
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [10.22.5](https://github.com/yonatangross/orchestkit/compare/v10.22.4...v10.22.5) (2026-12-04)
+
+
+### CI/CD
+
+* **dependabot:** group mods bumps, label root pip PRs ([#5568](https://github.com/yonatangross/orchestkit/issues/5568)) ([419d124](https://github.com/yonatangross/orchestkit/commit/419d124f00dd49d858b8827af6d3111f9f84d63b))
+
 ## [10.22.4](https://github.com/yonatangross/orchestkit/compare/v10.22.3...v10.22.4) (2026-12-04)
 
 
