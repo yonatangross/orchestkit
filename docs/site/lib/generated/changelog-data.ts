@@ -18,6 +18,20 @@ export interface ChangelogEntry {
 
 export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
   {
+    "version": "10.22.7",
+    "date": "2026-12-04",
+    "compareUrl": "https://github.com/yonatangross/orchestkit/compare/v10.22.6...v10.22.7",
+    "sections": [
+      {
+        "type": "changed",
+        "heading": "Miscellaneous",
+        "items": [
+          "**deps:** allow Anthropic SDK 2.x in the memory extra, gate it in CI ([#5582](https://github.com/yonatangross/orchestkit/issues/5582)) ([3453798](https://github.com/yonatangross/orchestkit/commit/3453798c8b482646606fae74dc1966962f4136c2))"
+        ]
+      }
+    ]
+  },
+  {
     "version": "10.22.6",
     "date": "2026-12-04",
     "compareUrl": "https://github.com/yonatangross/orchestkit/compare/v10.22.5...v10.22.6",
