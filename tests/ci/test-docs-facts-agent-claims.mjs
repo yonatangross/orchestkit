@@ -127,6 +127,11 @@ try {
   edit(OVERVIEW, (t) => t.replace('<Count k="agents.byModel.sonnet" />', '23'));
   expectGate('revert test: a CORRECT hand-typed count still fails on a governed page', 1, 'hand-typed count "Sonnet: 23"');
 
+  // A Count with a typo'd key renders blank; the gate must name it.
+  fresh();
+  edit(OVERVIEW, (t) => t.replace('<Count k="agents.byModel.sonnet" />', '<Count k="agents.byModel.sonet" />'));
+  expectGate('a <Count> key that names no fact fails', 1, 'names no fact');
+
   // A claim in a skill reference file (the source of a generated reference page).
   fresh();
   edit(MATRIX, (t) => t.replace('Most agents (live count', '31 of 36 agents (live count'));

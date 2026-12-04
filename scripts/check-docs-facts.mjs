@@ -141,6 +141,15 @@ for (const [rel, allowed] of Object.entries(baseline)) {
   }
 }
 
+// A <Count k="..." /> with an unknown key renders nothing, and tsc never sees MDX.
+for (const rel of handWritten) {
+  read(rel).split('\n').forEach((line, i) => {
+    for (const m of line.matchAll(/<Count k="([^"]+)"/g)) {
+      if (!(m[1] in flat)) fail(`${rel}:${i + 1}: <Count k="${m[1]}" /> names no fact; keys: node scripts/lib/site-facts.js`);
+    }
+  });
+}
+
 // ── 4. README stamped markers ─────────────────────────────────────────────────
 // Short marker names used before the facts module existed.
 const LEGACY = { 'skills-core': 'skills.core', 'skills-extras': 'skills.extras', 'hooks-global': 'hooks.global', 'hooks-agent': 'hooks.agent', 'hooks-skill': 'hooks.skill', invocable: 'skills.invocable', events: 'hooks.events' };
