@@ -13,6 +13,11 @@
 # blocked when the governed field itself changes — routine content edits like
 # the hooks count in the manifest description pass without an override label.
 #
+# One narrow exception exists for dependabot[bot]: a range bump in a whole-file
+# governed pyproject.toml (dependency specifier lines only, never the version
+# line or a marker line) passes, re-checked on every run. See the "Fail if PR
+# touches governed files" step and scripts/ci/dependabot-dependency-only.py.
+#
 # See feedback memory + PR #1946 fix for the incident this guards against.
 
 name: Release-Please Guard
@@ -142,10 +147,29 @@ jobs:
           echo "Changed files in PR:"
           cat /tmp/changed.txt
 
+      - name: Fetch Dependabot PR commits
+        if: steps.bot-check.outputs.skip == 'false' && github.event.pull_request.user.login == 'dependabot[bot]'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          # Input for the narrow Dependabot dependency-range exception in the
+          # next step. If the fetch fails the file is absent, the exception
+          # does not apply, and the next step fails closed on a governed file.
+          if ! gh api --paginate "repos/$REPO/pulls/$PR_NUMBER/commits" --jq '.[]' | jq -s . > /tmp/pr-commits.json; then
+            echo "::warning::could not list PR commits; the Dependabot exception will not apply."
+            rm -f /tmp/pr-commits.json
+          fi
+
       - name: Fail if PR touches governed files
         if: steps.bot-check.outputs.skip == 'false'
         env:
           BASE_REF: ${{ github.base_ref }}
+          PR_AUTHOR: ${{ github.event.pull_request.user.login }}
+          HEAD_REF: ${{ github.head_ref }}
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+          BASE_REPO: ${{ github.repository }}
         run: |
           # A PR with zero changed files cannot exist, so an empty list means the
           # diff base was wrong. It used to make the grep below swallow rc 1 into
@@ -162,6 +186,38 @@ jobs:
           # the change was inherited by merging main (release-please's own
           # commits), not authored by this PR. Same exception the pre-commit
           # hook got in #4277.
+          merge_base=$(git merge-base "origin/$BASE_REF" HEAD)
+
+          # Narrow Dependabot exception (replaces a blanket override label on
+          # the root pip entry). It applies only when ALL hold, re-evaluated on
+          # every run against the PR's current head:
+          #  - the PR author login from the event payload is dependabot[bot]
+          #    (a commit author name proves nothing, anyone can set it);
+          #  - head repo == base repo (no fork) and head ref is dependabot/*;
+          #  - every commit in the PR is a verified dependabot[bot] commit
+          #    committed by web-flow, so a commit pushed by a human onto the
+          #    branch voids it;
+          #  - per governed file, the diff is dependency range bumps only
+          #    (scripts/ci/dependabot-dependency-only.py: no version line, no
+          #    x-release-please marker line, nothing else in the file).
+          # The checker is read from the base tip, never from the PR head.
+          dependabot_trusted=false
+          if [[ "${PR_AUTHOR:-}" == "dependabot[bot]" \
+             && -n "${HEAD_REPO:-}" && "${HEAD_REPO:-}" == "${BASE_REPO:-}" \
+             && "${HEAD_REF:-}" == dependabot/* ]]; then
+            if git show "origin/$BASE_REF:scripts/ci/dependabot-dependency-only.py" > /tmp/dependabot-dependency-only.py 2>/dev/null \
+               && [[ -s /tmp/pr-commits.json ]]; then
+              if trust_msg=$(python3 /tmp/dependabot-dependency-only.py commits /tmp/pr-commits.json "$merge_base"); then
+                dependabot_trusted=true
+                echo "::notice::Dependabot PR: $trust_msg"
+              else
+                echo "::notice::Dependabot exception does not apply: $trust_msg"
+              fi
+            else
+              echo "::notice::Dependabot exception does not apply: checker or commit list unavailable."
+            fi
+          fi
+
           violations=""
           while IFS= read -r path; do
             [[ -z "$path" ]] && continue
@@ -169,6 +225,13 @@ jobs:
             if git diff --quiet "origin/$BASE_REF" HEAD -- "$path"; then
               echo "::notice::$path matches the current $BASE_REF tip (inherited via merge, not authored), allowed."
               continue
+            fi
+            if [[ "$dependabot_trusted" == "true" ]]; then
+              if dep_msg=$(python3 /tmp/dependabot-dependency-only.py dependency-only "$merge_base" "$path"); then
+                echo "::notice::$dep_msg, allowed for dependabot[bot]."
+                continue
+              fi
+              echo "::notice::Dependabot exception refused for $path: $dep_msg"
             fi
             violations+="${violations:+$'\n'}$path"
           done < /tmp/governed.txt
@@ -178,7 +241,6 @@ jobs:
           # base (i.e. the PR hand-bumps a release-please-owned field).
           # Non-version content edits (e.g. the hooks count in the
           # manifests/ork.json description) pass without an override label.
-          merge_base=$(git merge-base "origin/$BASE_REF" HEAD)
           while IFS=$'\t' read -r path jsonpath; do
             [[ -z "$path" ]] && continue
             grep -F -x -q "$path" /tmp/changed.txt || continue

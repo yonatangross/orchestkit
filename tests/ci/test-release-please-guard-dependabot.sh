@@ -1,0 +1,219 @@
+#!/usr/bin/env bash
+# Test: the Release-Please File Guard lets a dependabot[bot] range bump in the
+# whole-file governed pyproject.toml through, and nothing broader.
+#
+# The "Fail if PR touches governed files" and "Allow bot PRs and labeled
+# overrides to proceed" step bodies are lifted LIVE from the workflow (same
+# extract_step idea as test-workflow-step-fault-arms.sh) and run against real
+# fixture git repos built from the repo's own pyproject.toml, with the real
+# scripts/ci/dependabot-dependency-only.py committed on the fixture's base tip
+# (the step reads the checker from the base tip, never from the PR head).
+#
+# Arms (P = passes the guard, F = fails it):
+#   P1  dependabot[bot] PR, root pyproject range bumps only
+#   F1  P1 plus a later HUMAN commit that edits the version line
+#   F2  P1 plus a later commit editing the version line, commit list all bot
+#       (the line rule alone must refuse it)
+#   F3  P1 plus a later commit editing CLAUDE.md, commit list all bot
+#   F4  P1 plus a later commit editing CHANGELOG.md, commit list all bot
+#   F5  human PR making the same dependency edit, no label
+#   P2  human PR with the same edit, release-please-override label (bot-check step)
+#   F6  PR authored by a human whose commits claim to be dependabot
+#   F7  PR authored by dependabot[bot] but one commit is human-committed
+#   F8  dependabot[bot] PR from a fork
+#   F9  dependabot[bot] PR, commit list unavailable (fetch failed)
+#   F10 dependabot[bot] PR that adds a dependency
+#   F11 dependabot[bot] PR that puts a spec-shaped line in a non-dependency array
+#   F12 dependabot[bot] PR that edits requires-python
+#   F13 dependabot[bot] PR whose head ref is not dependabot/*
+#   S1  bot-check step: no label, dependabot author -> guard NOT skipped
+#   S2  bot-check step: human with the label -> skipped (existing behaviour)
+set -euo pipefail
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+REPO_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
+WF="$REPO_ROOT/.github/workflows/release-please-guard.yml"
+GATE_SRC="$REPO_ROOT/scripts/ci/dependabot-dependency-only.py"
+
+echo "=== release-please guard: dependabot dependency-only exception ==="
+echo ""
+
+WORK="$(mktemp -d "${TMPDIR:-/tmp}/ork-rpg-dep.XXXXXX")"
+trap 'rm -rf "$WORK"' EXIT
+PASS=0; FAIL=0
+ok()  { echo "  PASS: $1"; PASS=$((PASS + 1)); }
+bad() { echo "  FAIL: $1"; FAIL=$((FAIL + 1)); }
+
+extract_step() {
+    awk -v want="$2" '
+        function indent(s,  m) { match(s, /^ */); return RLENGTH }
+        BEGIN { state = 0 }
+        state == 0 && $0 ~ "^ *- name: " {
+            name = $0; sub(/^ *- name: /, "", name); sub(/ *$/, "", name)
+            if (name == want) state = 1
+            next
+        }
+        state == 1 && $0 ~ /^ *run: \|/ { runind = indent($0); state = 2; next }
+        state == 1 && $0 ~ "^ *- name: " { exit }
+        state == 2 {
+            if ($0 ~ /^ *$/) { print ""; next }
+            if (indent($0) <= runind) exit
+            print substr($0, runind + 3)
+        }
+    ' "$1"
+}
+
+GUARD="$WORK/guard.sh"; extract_step "$WF" "Fail if PR touches governed files" > "$GUARD"
+BOTCHK="$WORK/botcheck.sh"; extract_step "$WF" "Allow bot PRs and labeled overrides to proceed" > "$BOTCHK"
+for f in "$GUARD" "$BOTCHK"; do
+    [[ -s "$f" ]] || { echo "  FAIL: could not lift a step body from $WF (renamed?)"; exit 1; }
+done
+ok "lifted both step bodies"
+[[ -s "$GATE_SRC" ]] || { echo "  FAIL: missing $GATE_SRC"; exit 1; }
+
+# ------------------------------------------------------------------ fixtures
+n=0
+new_repo() { # <name> -> prints dir; base = real pyproject + governed files, checker committed
+    local d="$WORK/$1"; mkdir -p "$d/scripts/ci"
+    git -C "$d" init -q -b main
+    git -C "$d" config user.email t@t; git -C "$d" config user.name t; git -C "$d" config commit.gpgsign false
+    git -C "$REPO_ROOT" show HEAD:pyproject.toml > "$d/pyproject.toml"
+    printf '# CLAUDE.md\nVersion 10.22.2\n' > "$d/CLAUDE.md"
+    printf '# Changelog\n' > "$d/CHANGELOG.md"
+    echo r > "$d/README.md"
+    cp "$GATE_SRC" "$d/scripts/ci/dependabot-dependency-only.py"
+    git -C "$d" add -A; git -C "$d" commit -qm base
+    git -C "$d" update-ref refs/remotes/origin/main HEAD
+    echo "$d"
+}
+sedi() { sed -i.bak "$1" "$2"; rm -f "$2.bak"; }
+# insert_after <file> <exact line> <new line>: portable (BSD sed has no \n in a replacement)
+insert_after() { awk -v a="$2" -v b="$3" '{ print } $0 == a { print b }' "$1" > "$1.new" && mv "$1.new" "$1"; }
+commit_all() { git -C "$1" add -A; git -C "$1" commit -qm "$2"; }
+bump_deps() { # the shape Dependabot writes: ranges move, names and structure stay
+    sedi 's/"anthropic>=0.40.0,<2"/"anthropic>=0.40.0,<3"/' "$1/pyproject.toml"
+    sedi 's/"ruff>=0.8.0"/"ruff>=0.15.0"/' "$1/pyproject.toml"
+    sedi 's/"pytest>=8.0.0"/"pytest>=9.0.0"/' "$1/pyproject.toml"
+}
+# commits_json <dir> <out> [human]: all commits dependabot[bot]/web-flow/verified;
+# with "human" the newest commit is authored and committed by a person.
+commits_json() {
+    local d="$1" out="$2" human="${3:-}" head
+    head="$(git -C "$d" rev-parse HEAD)"
+    git -C "$d" rev-list origin/main..HEAD | jq -R --arg head "$head" --arg human "$human" '
+        {sha: ., author: {login: "dependabot[bot]"}, committer: {login: "web-flow"},
+         commit: {verification: {verified: true}}}
+        | if ($human == "human" and .sha == $head)
+          then .author.login = "octocat" | .committer.login = "octocat" | .commit.verification.verified = false
+          else . end' | jq -s . > "$out"
+}
+
+# run_guard <dir> <out-var> <env...>: lift-and-run the Fail step in <dir>.
+# /tmp/ in the body is rewritten to a per-case scratch dir; governed lists and
+# the changed-file list are produced the way the workflow's earlier steps do.
+run_guard() {
+    local d="$1"; shift; n=$((n + 1))
+    local t="$WORK/t$n"; mkdir -p "$t"
+    sed "s#/tmp/#$t/#g" "$GUARD" > "$t/body.sh"
+    jq -r '(.packages[]["extra-files"] // []) | .[] | select(.type != "json" or (.jsonpath // "") == "") | .path' \
+        "$REPO_ROOT/.release-please-config.json" > "$t/governed.txt"
+    printf '.release-please-manifest.json\nCHANGELOG.md\nversion.txt\n' >> "$t/governed.txt"
+    jq -r '(.packages[]["extra-files"] // []) | .[] | select(.type == "json" and (.jsonpath // "") != "") | "\(.path)\t\(.jsonpath)"' \
+        "$REPO_ROOT/.release-please-config.json" | sort -u > "$t/governed-fields.txt"
+    git -C "$d" diff --name-only origin/main...HEAD > "$t/changed.txt"
+    [[ -n "${COMMITS_FILE:-}" && -f "${COMMITS_FILE:-}" ]] && cp "$COMMITS_FILE" "$t/pr-commits.json"
+    local rc=0
+    ( cd "$d" && env BASE_REF=main "$@" bash -e "$t/body.sh" > "$t/out" 2>&1 ) || rc=$?
+    LAST_OUT="$t/out"; echo "$rc"
+}
+
+expect() { # <label> <P|F> <rc>
+    if [[ "$2" == P && "$3" == 0 ]]; then ok "$1"
+    elif [[ "$2" == F && "$3" != 0 ]]; then ok "$1"
+    else bad "$1 (rc=$3, wanted $2): $(grep -E 'notice|error' "$LAST_OUT" | head -4 | tr '\n' '|')"; fi
+}
+
+BOT=(PR_AUTHOR='dependabot[bot]' HEAD_REF=dependabot/pip/pip-minor-patch-abc123 HEAD_REPO=o/r BASE_REPO=o/r)
+
+# ----------------------------------------------------------------------- P1
+d="$(new_repo p1)"; bump_deps "$d"; commit_all "$d" "chore(deps): bump the pip-minor-patch group"
+COMMITS_FILE="$WORK/p1.json"; commits_json "$d" "$COMMITS_FILE"
+expect "P1 dependabot range bumps only passes" P "$(run_guard "$d" "${BOT[@]}")"
+
+# ----------------------------------------------------------------------- F1
+sedi 's/^version = "10.22.2"/version = "10.23.0"/' "$d/pyproject.toml"; commit_all "$d" "human edits version"
+COMMITS_FILE="$WORK/f1.json"; commits_json "$d" "$COMMITS_FILE" human
+expect "F1 later human commit editing the version line fails" F "$(run_guard "$d" "${BOT[@]}")"
+# ----------------------------------------------------------------------- F2
+COMMITS_FILE="$WORK/f2.json"; commits_json "$d" "$COMMITS_FILE"
+expect "F2 version line edit fails even with an all-bot commit list" F "$(run_guard "$d" "${BOT[@]}")"
+
+# ----------------------------------------------------------------------- F3
+d="$(new_repo f3)"; bump_deps "$d"; commit_all "$d" "bump"; echo "edit" >> "$d/CLAUDE.md"; commit_all "$d" "edit CLAUDE.md"
+COMMITS_FILE="$WORK/f3.json"; commits_json "$d" "$COMMITS_FILE"
+expect "F3 added CLAUDE.md edit fails" F "$(run_guard "$d" "${BOT[@]}")"
+# ----------------------------------------------------------------------- F4
+d="$(new_repo f4)"; bump_deps "$d"; commit_all "$d" "bump"; echo "- entry" >> "$d/CHANGELOG.md"; commit_all "$d" "edit CHANGELOG.md"
+COMMITS_FILE="$WORK/f4.json"; commits_json "$d" "$COMMITS_FILE"
+expect "F4 added CHANGELOG.md edit fails" F "$(run_guard "$d" "${BOT[@]}")"
+
+# ----------------------------------------------------------------------- F5, P2
+d="$(new_repo f5)"; bump_deps "$d"; commit_all "$d" "chore(deps): bump"
+COMMITS_FILE=""; expect "F5 human PR with the same dependency edit, no label, fails" F \
+    "$(run_guard "$d" PR_AUTHOR=octocat HEAD_REF=feat/deps HEAD_REPO=o/r BASE_REPO=o/r)"
+b="$WORK/p2.out"
+rc=0; ( env PR_AUTHOR=octocat HEAD_REF=feat/deps BASE_REF=main 'PR_LABELS=["dependencies","release-please-override"]' \
+    GITHUB_OUTPUT="$b" bash -e "$BOTCHK" > "$WORK/p2.log" 2>&1 ) || rc=$?
+if [[ "$rc" == 0 ]] && grep -q 'skip=true' "$b"; then ok "P2 human PR with the override label still skips the guard (existing behaviour)"; else bad "P2 rc=$rc $(cat "$b" 2>/dev/null)"; fi
+
+# ----------------------------------------------------------------------- S1, S2
+b="$WORK/s1.out"; : > "$b"; rc=0
+( env PR_AUTHOR='dependabot[bot]' HEAD_REF=dependabot/pip/x BASE_REF=main 'PR_LABELS=["dependencies"]' \
+    GITHUB_OUTPUT="$b" bash -e "$BOTCHK" > "$WORK/s1.log" 2>&1 ) || rc=$?
+if [[ "$rc" == 0 ]] && grep -q 'skip=false' "$b"; then ok "S1 dependabot PR without the label is NOT skipped by the bot-check step"; else bad "S1 rc=$rc $(cat "$b")"; fi
+b="$WORK/s2.out"; : > "$b"; rc=0
+( env PR_AUTHOR=octocat HEAD_REF=feat/x BASE_REF=main 'PR_LABELS=["dependencies"]' GITHUB_OUTPUT="$b" bash -e "$BOTCHK" > "$WORK/s2.log" 2>&1 ) || rc=$?
+if [[ "$rc" == 0 ]] && grep -q 'skip=false' "$b"; then ok "S2 human PR without the label is not skipped"; else bad "S2 rc=$rc $(cat "$b")"; fi
+
+# ----------------------------------------------------------------------- F6
+d="$(new_repo f6)"; bump_deps "$d"; commit_all "$d" "chore(deps): bump"
+COMMITS_FILE="$WORK/f6.json"; commits_json "$d" "$COMMITS_FILE"
+expect "F6 human-authored PR whose commits claim to be dependabot fails" F \
+    "$(run_guard "$d" PR_AUTHOR=octocat HEAD_REF=dependabot/pip/pip-minor-patch-abc123 HEAD_REPO=o/r BASE_REPO=o/r)"
+# ----------------------------------------------------------------------- F7
+COMMITS_FILE="$WORK/f7.json"; commits_json "$d" "$COMMITS_FILE" human
+expect "F7 dependabot PR with a human-committed commit fails" F "$(run_guard "$d" "${BOT[@]}")"
+# ----------------------------------------------------------------------- F8
+COMMITS_FILE="$WORK/f6.json"
+expect "F8 dependabot PR from a fork fails" F \
+    "$(run_guard "$d" PR_AUTHOR='dependabot[bot]' HEAD_REF=dependabot/pip/x HEAD_REPO=fork/r BASE_REPO=o/r)"
+# ----------------------------------------------------------------------- F9
+COMMITS_FILE=""
+expect "F9 dependabot PR with no commit list fails closed" F "$(run_guard "$d" "${BOT[@]}")"
+# ----------------------------------------------------------------------- F13
+COMMITS_FILE="$WORK/f6.json"
+expect "F13 dependabot author on a non-dependabot/ head ref fails" F \
+    "$(run_guard "$d" PR_AUTHOR='dependabot[bot]' HEAD_REF=feat/x HEAD_REPO=o/r BASE_REPO=o/r)"
+
+# ----------------------------------------------------------------------- F10
+d="$(new_repo f10)"; insert_after "$d/pyproject.toml" '    "pytest-cov>=6.0.0",' '    "evilpkg>=1.0",'; commit_all "$d" "adds a dependency"
+COMMITS_FILE="$WORK/f10.json"; commits_json "$d" "$COMMITS_FILE"
+expect "F10 an added dependency fails" F "$(run_guard "$d" "${BOT[@]}")"
+# ----------------------------------------------------------------------- F11
+# The only changed line is spec-shaped, so the line rule passes it; the TOML
+# comparison must catch that it sits in [tool.ruff] exclude, not a dependency array.
+d="$(new_repo f11)"; insert_after "$d/pyproject.toml" '    ".git",' '    "sneaky>=1.0",'; commit_all "$d" "spec-shaped line in ruff exclude"
+COMMITS_FILE="$WORK/f11.json"; commits_json "$d" "$COMMITS_FILE"
+expect "F11 a spec-shaped line outside the dependency arrays fails" F "$(run_guard "$d" "${BOT[@]}")"
+# ----------------------------------------------------------------------- F12
+d="$(new_repo f12)"; sedi 's/^requires-python = ">=3.11"/requires-python = ">=3.12"/' "$d/pyproject.toml"; commit_all "$d" "raise python floor"
+COMMITS_FILE="$WORK/f12.json"; commits_json "$d" "$COMMITS_FILE"
+expect "F12 a requires-python edit fails" F "$(run_guard "$d" "${BOT[@]}")"
+
+# Control for the fixture itself: the unchanged real checker accepts what P1 builds
+d="$(new_repo c1)"; bump_deps "$d"; commit_all "$d" "bump"
+base="$(git -C "$d" rev-parse origin/main)"
+if (cd "$d" && python3 -I scripts/ci/dependabot-dependency-only.py dependency-only "$base" pyproject.toml >/dev/null); then ok "checker control: range bumps accepted"; else bad "checker control rejected a range bump"; fi
+
+echo ""
+echo "Results: $PASS passed, $FAIL failed"
+[[ $FAIL -eq 0 ]]
