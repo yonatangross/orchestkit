@@ -112,7 +112,11 @@ Seven hooks use an async dispatch pattern where they start background work (anal
 
 ### Can I disable a specific hook?
 
-Yes. Edit `src/hooks/hooks.json` and set `"enabled": false` on the hook entry. This is useful for debugging or when a hook conflicts with your workflow. Remember to rebuild after editing: `cd src/hooks && npm run build`.
+Not one at a time. OrchestKit has no per-hook off switch: `hooks.json` has no `enabled` key, and installed plugins run from the plugin cache, so editing the source is not an option. What exists today:
+
+- To find out whether OrchestKit is the cause of a problem, start Claude Code with `--safe-mode` (or `CLAUDE_CODE_SAFE_MODE=1`). It turns off all plugins, hooks, skills and MCP servers for that run.
+- Claude Code's own `disableAllHooks` setting turns off every hook, not only OrchestKit's.
+- Contributors can remove or change a hook entry in `src/hooks/hooks.json` and rebuild with `cd src/hooks && npm run build`.
 
 ---
 
