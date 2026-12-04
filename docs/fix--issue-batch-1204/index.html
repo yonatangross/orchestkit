@@ -91,8 +91,8 @@
       before: "reported: read boundary, unattended",
       after: "also reported: write_boundary, unattended.deny_instead_of_prompting, effort_cap" },
     { issue: "#4051, #4052, #4056, #1848", rel: "Closes", area: "doctor and docs", title: "Four Claude Code behaviours documented",
-      wrong: "maxEffortLevel, the effort: frontmatter floor, --plugin-dir folders and claude agents --cwd had no entry in the docs.",
-      changed: "A maxEffortLevel section in cc-version-settings, the 2.1.267 floor in the matrix and brainstorm note, the folder form of --plugin-dir, and a note in /ork:dev.",
+      wrong: "maxEffortLevel, the effort: frontmatter floor, plugin-dir folders and the agents cwd filter had no entry in the docs.",
+      changed: "A maxEffortLevel section in cc-version-settings, the 2.1.267 floor in the matrix and brainstorm note, the folder form of plugin-dir, and a note in /ork:dev.",
       before: "none: 4 behaviours undocumented",
       after: "4 documented, checked against the changelog snapshot" },
     { issue: "#4233", rel: "Closes", area: "doctor and docs", title: "Peer skills page with the TypeSafe entry",
@@ -120,7 +120,7 @@
       changed: "Deleted the skill, its eval and every reference: test cases, allowlist caller list, frontmatter baseline, library stations and docs.",
       before: "115 skills", after: "114 skills (81 core + 33 extras, 2026-12-04)" },
     { issue: "#4691", rel: "Closes", area: "mods", title: "Gating hooks get a catch handler",
-      wrong: "claude plugin validate --json on CC 2.1.335 listed lesson-cards tool.call, memory-lens prompt.submit and tool.call, and promote-lights command.run as gating hooks with hasCatch false, so a throw could gate the call.",
+      wrong: "claude plugin validate in JSON mode on CC 2.1.335 listed lesson-cards tool.call, memory-lens prompt.submit and tool.call, and promote-lights command.run as gating hooks with hasCatch false, so a throw could gate the call.",
       changed: "Each registration takes a .catch that answers the no-op empty object, never a deny. Each mod has a test. secrets-veil already had its catch.",
       before: "hasCatch: false (4 hooks)", after: "hasCatch: true (4 hooks, validated)" }
   ];
