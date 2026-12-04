@@ -91,6 +91,10 @@ export function docsSearchDescription(
 		"MIT licensed.",
 		"Install once, use it in every project.",
 		"Works in Claude Code, Cursor and Codex.",
+		// Short last resort: a short description that no longer starts
+		// mid-word ("3 added", "json resolves") lost the length the fragment
+		// gave it, and the longer fillers above overshoot 160.
+		"Runs in Claude Code.",
 	];
 	const join = (parts: string[]) => parts.join(" ");
 
@@ -107,6 +111,14 @@ export function docsSearchDescription(
 		const budget = DESC_MAX - tail.length - 5;
 		const cut = pool[0].slice(0, budget).replace(/\s+\S*$/, "").replace(/[,:;]$/, "");
 		body.push(`${cut}...`);
+	} else if (body.length < pool.length && join([...body, tail]).length < DESC_MIN) {
+		// The next sentence did not fit whole, and what fits is under the
+		// minimum: take a word-boundary excerpt of it rather than drop it.
+		// Keeping "3.1" and "Gen-4.5" whole made sentences longer, so the
+		// whole-sentence packer stopped early (Multimodal LLM fell to 127).
+		const budget = DESC_MAX - join([...body, tail]).length - 1 - 3;
+		const cut = pool[body.length].slice(0, budget).replace(/\s+\S*$/, "").replace(/[,:;(]$/, "");
+		if (cut.length > 0) body.push(`${cut}...`);
 	}
 	let out = join([...body, tail]);
 	for (const f of fillers) {

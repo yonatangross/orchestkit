@@ -16,9 +16,36 @@ import type { BeforeSend } from "@vercel/analytics";
 
 export const NOT_FOUND_ATTR = "data-page-not-found";
 
-/** True while the 404 page is the one in the document. */
-export function isNotFoundPage(): boolean {
-	return typeof document !== "undefined" && document.querySelector(`[${NOT_FOUND_ATTR}]`) !== null;
+/** The pathname part of an absolute or relative URL, or undefined. */
+export function pathnameOf(url: unknown): string | undefined {
+	if (typeof url !== "string" || url === "") return undefined;
+	try {
+		return new URL(url, "https://orchestkit.dev").pathname;
+	} catch {
+		return undefined;
+	}
+}
+
+/**
+ * True while the 404 page in the document describes `pathname`. The beacon
+ * stamps the marker with the dead pathname once it mounts; before that (the
+ * server HTML of a full load) the marker is empty and can only describe the
+ * URL that was loaded. A marker stamped for another path is a 404 still on
+ * screen during a history traversal to a live page (Back, Forward): that page
+ * view is real and is kept (Devin review on #5579).
+ */
+export function isNotFoundPage(pathname?: string): boolean {
+	if (typeof document === "undefined") return false;
+	const marker = document.querySelector(`[${NOT_FOUND_ATTR}]`);
+	if (marker === null) return false;
+	const stamped = marker.getAttribute(NOT_FOUND_ATTR) ?? "";
+	return stamped === "" || pathname === undefined || stamped === pathname;
+}
+
+/** Record which pathname the mounted 404 page describes. */
+export function stampNotFoundPath(pathname: string): void {
+	if (typeof document === "undefined") return;
+	document.querySelector(`[${NOT_FOUND_ATTR}]`)?.setAttribute(NOT_FOUND_ATTR, pathname);
 }
 
 let vercelFilterRegistered = false;
@@ -41,6 +68,6 @@ export function registerVercelNotFoundFilter(): void {
 			window.vaq.push(params as [string, unknown?]);
 		} as NonNullable<Window["va"]>;
 	}
-	const filter: BeforeSend = (event) => (event.type === "pageview" && isNotFoundPage() ? null : event);
+	const filter: BeforeSend = (event) => (event.type === "pageview" && isNotFoundPage(pathnameOf(event.url)) ? null : event);
 	window.va("beforeSend", filter);
 }

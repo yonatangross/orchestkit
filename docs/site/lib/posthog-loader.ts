@@ -36,7 +36,7 @@ import {
 	CONSENT_KEY,
 	getAnalyticsConsent,
 } from "@/lib/analytics-consent";
-import { isNotFoundPage } from "@/lib/page-not-found";
+import { isNotFoundPage, pathnameOf } from "@/lib/page-not-found";
 
 export type PostHogInitOptions = Record<string, unknown>;
 
@@ -49,15 +49,16 @@ type Mode = "cookieless" | "consented" | "off";
 
 /** Drop the automatic $pageview while the 404 page is in the document. */
 function dropNotFoundPageview(event: CaptureResult | null): CaptureResult | null {
-	if (event && event.event === "$pageview" && isNotFoundPage()) return null;
+	if (event && event.event === "$pageview" && isNotFoundPage(pathnameOf(event.properties?.$current_url)))
+		return null;
 	return event;
 }
 
 let client: PostHog | null = null;
-// A 404 path that arrived before the SDK finished loading, and the last one
-// sent (React runs effects twice in development; one view is one event).
+// A 404 path that arrived before the SDK finished loading. One rendered visit
+// is one call (the beacon's effect), so there is no path-level dedupe: a
+// second visit to the same dead link is a second event.
 let pendingNotFound: string | null = null;
-let lastNotFound: string | null = null;
 let loading = false;
 let mode: Mode = "off";
 let detach: (() => void) | null = null;
@@ -302,13 +303,11 @@ function flushPendingNotFound(): void {
  * visitor sends nothing. If the SDK is still downloading, the path waits.
  */
 export function capturePageNotFound(path: string): void {
-	if (path === lastNotFound) return;
 	if (!client) {
 		if (getAnalyticsConsent() !== "declined") pendingNotFound = path;
 		return;
 	}
 	if (mode === "off") return;
-	lastNotFound = path;
 	client.capture("page_not_found", { path });
 }
 

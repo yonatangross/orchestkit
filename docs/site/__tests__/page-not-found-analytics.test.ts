@@ -7,7 +7,12 @@
 // and lib/posthog-loader.ts.
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { NOT_FOUND_ATTR, isNotFoundPage, registerVercelNotFoundFilter } from "@/lib/page-not-found";
+import {
+	NOT_FOUND_ATTR,
+	isNotFoundPage,
+	registerVercelNotFoundFilter,
+	stampNotFoundPath,
+} from "@/lib/page-not-found";
 
 const KEY = "phc_not_found_test";
 
@@ -81,15 +86,36 @@ describe("PostHog before consent", () => {
 		expect(beforeSend(named)).toBe(named);
 	});
 
-	it("sends page_not_found with the path, cookieless, once", async () => {
+	it("keeps a live page view while a 404 for another path is still on screen", async () => {
+		// Back or Forward off a 404: PostHog captures the destination on
+		// popstate before React swaps the 404 markup out (Devin on #5579).
+		const { startPostHog } = await import("@/lib/posthog-loader");
+		startPostHog(KEY, {});
+		await vi.waitFor(() => expect(typeof initOpts.before_send).toBe("function"));
+		const beforeSend = initOpts.before_send as (e: Capture | null) => Capture | null;
+		markNotFound();
+		stampNotFoundPath("/docs/gone");
+		const live: Capture = { event: "$pageview", properties: { $current_url: "https://orchestkit.dev/" } };
+		const dead: Capture = {
+			event: "$pageview",
+			properties: { $current_url: "https://orchestkit.dev/docs/gone?x=1" },
+		};
+		expect(beforeSend(live)).toBe(live);
+		expect(beforeSend(dead)).toBeNull();
+	});
+
+	it("sends page_not_found with the path, cookieless, once per visit", async () => {
 		const { startPostHog, capturePageNotFound } = await import("@/lib/posthog-loader");
 		startPostHog(KEY, {});
 		await vi.waitFor(() => expect(initOpts.persistence).toBe("memory"));
 		// init() has run; the loader sets its client on the next line.
 		await settle();
 		capturePageNotFound("/docs/reference/skills/sql-analysis");
-		capturePageNotFound("/docs/reference/skills/sql-analysis");
 		expect(capture).toHaveBeenCalledTimes(1);
+		// Leaving and coming back to the same dead link is a second visit
+		// (Devin on #5579): the beacon calls once per mount, so it counts.
+		capturePageNotFound("/docs/reference/skills/sql-analysis");
+		expect(capture).toHaveBeenCalledTimes(2);
 		expect(capture).toHaveBeenCalledWith("page_not_found", {
 			path: "/docs/reference/skills/sql-analysis",
 		});
@@ -133,5 +159,10 @@ describe("Vercel Web Analytics filter", () => {
 		markNotFound();
 		expect(filter(view)).toBeNull();
 		expect(filter(custom)).toBe(custom);
+		// Once the beacon stamps the marker, only that path is dropped.
+		stampNotFoundPath("/x");
+		expect(filter(view)).toBeNull();
+		const live = { type: "pageview", url: "https://orchestkit.dev/" };
+		expect(filter(live)).toBe(live);
 	});
 });

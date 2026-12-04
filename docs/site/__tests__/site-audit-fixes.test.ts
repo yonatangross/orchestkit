@@ -3,8 +3,8 @@
 // meta description, and the homepage canonical.
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
+import { readFileSync, readdirSync, statSync } from "node:fs";
+import { join, relative } from "node:path";
 import { compile, match } from "next/dist/compiled/path-to-regexp";
 import { siteRedirects } from "@/lib/site-redirects.mjs";
 
@@ -106,6 +106,37 @@ describe("install page meta description", () => {
 		expect(out).not.toMatch(/^sh\./);
 		expect(out.length).toBeGreaterThanOrEqual(140);
 		expect(out.length).toBeLessThanOrEqual(160);
+	});
+
+	it("keeps a page with version numbers in range (Multimodal LLM, Devin on #5579)", () => {
+		const src = readFileSync(join(process.cwd(), "content/docs/reference/skills/multimodal-llm.mdx"), "utf8");
+		const raw = (src.match(/^description:\s*"(.*)"$/m)?.[1] ?? "").trim();
+		expect(raw).toContain("Veo 3.1");
+		const out = docsSearchDescription(["reference", "skills", "multimodal-llm"], raw);
+		expect(out.length).toBeGreaterThanOrEqual(140);
+		expect(out.length).toBeLessThanOrEqual(160);
+		expect(out).not.toMatch(/\b3\.\.\.|\bGen-4\.\.\./);
+	});
+
+	it("keeps every docs page's description at 140 to 160 characters", () => {
+		const root = join(process.cwd(), "content/docs");
+		const walk = (dir: string): string[] =>
+			readdirSync(dir).flatMap((f) => {
+				const p = join(dir, f);
+				return statSync(p).isDirectory() ? walk(p) : p.endsWith(".mdx") ? [p] : [];
+			});
+		const out: string[] = [];
+		let checked = 0;
+		for (const p of walk(root)) {
+			const raw = readFileSync(p, "utf8").match(/^description:\s*"(.*)"$/m)?.[1];
+			if (!raw) continue;
+			checked++;
+			const slug = relative(root, p).replace(/\.mdx$/, "").replace(/\/index$/, "").split("/");
+			const desc = docsSearchDescription(slug, raw);
+			if (desc.length < 140 || desc.length > 160) out.push(`${desc.length} ${slug.join("/")}`);
+		}
+		expect(checked).toBeGreaterThan(200);
+		expect(out).toEqual([]);
 	});
 
 	it("does not split a sentence at a dot inside a word", () => {
