@@ -261,14 +261,17 @@ updates:
         update-types: ["version-update:semver-major", "version-update:semver-minor"]
     open-pull-requests-limit: 5
 
-  # ── npm: mods/* and the published packages (#4220 ES-3) ─────────────
-  # Each of these trees has its own package.json and lockfile, so none was
+  # ── npm: mods/* (#4220 ES-3) ────────────────────────────────────────
+  # Each mod has its own package.json and package-lock.json, so none was
   # covered by the entries above. One grouped PR per tree, same cadence.
+  # packages/* are deliberately NOT listed: the root package.json declares
+  # "workspaces": ["packages/*"], those packages have no lockfile of their own,
+  # and their deps resolve in the root lockfile, which the "/" entry above
+  # already covers. Listing them would bump a package.json without the root
+  # lockfile and break `npm ci`.
   - package-ecosystem: "npm"
     directories:
       - "/mods/*"
-      - "/packages/hook-contract"
-      - "/packages/cli"
     cooldown:
       default-days: 14
     schedule:
