@@ -120,7 +120,6 @@ export const LIBRARY_HOSTS: Record<"claude" | "cursor" | "codex" | "devin" | "op
       "setup",
       "storybook-testing",
       "swarm-migrate",
-      "task-dependency-patterns",
       "telemetry-inspect",
       "testing-e2e",
       "testing-integration",
@@ -269,7 +268,6 @@ export const LIBRARY_HOSTS: Record<"claude" | "cursor" | "codex" | "devin" | "op
       "scope-appropriate-architecture",
       "security-patterns",
       "setup",
-      "task-dependency-patterns",
       "telemetry-inspect",
       "testing-e2e",
       "testing-integration",
@@ -412,7 +410,6 @@ export const LIBRARY_HOSTS: Record<"claude" | "cursor" | "codex" | "devin" | "op
       "scope-appropriate-architecture",
       "security-patterns",
       "setup",
-      "task-dependency-patterns",
       "telemetry-inspect",
       "testing-e2e",
       "testing-integration",
@@ -500,7 +497,6 @@ export const LIBRARY_HOSTS: Record<"claude" | "cursor" | "codex" | "devin" | "op
       "scope-appropriate-architecture",
       "security-patterns",
       "setup",
-      "task-dependency-patterns",
       "telemetry-inspect",
       "testing-e2e",
       "testing-integration",
@@ -588,7 +584,6 @@ export const LIBRARY_HOSTS: Record<"claude" | "cursor" | "codex" | "devin" | "op
       "scope-appropriate-architecture",
       "security-patterns",
       "setup",
-      "task-dependency-patterns",
       "telemetry-inspect",
       "testing-e2e",
       "testing-integration",
@@ -696,7 +691,7 @@ export const LIBRARY_STATIONS: LibraryStation[] = [
     "key": "remember",
     "label": "Remember",
     "line": "Decisions and telemetry carry into the next session.",
-    "skills": 9,
+    "skills": 8,
     "agents": 0,
     "hooks": 16
   }
@@ -1610,15 +1605,6 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "station": "ship",
     "description": "Cross-repo migration swarm: one coordinator and a subagent per repo apply the same change, open PRs, wait for CI, and log to a shared ledger. Use for org-wide dependency bumps or codemods. Not for one repo (use implement).",
     "command": true,
-    "scopedHooks": 0
-  },
-  {
-    "id": "skill:task-dependency-patterns",
-    "kind": "skill",
-    "name": "task-dependency-patterns",
-    "station": "remember",
-    "description": "Task Management patterns with TaskCreate, TaskUpdate, TaskGet, TaskList tools. Decompose complex work into trackable tasks with dependency chains. Use when managing multi-step implementations, coordinating parallel work, or tracking completion status.",
-    "command": false,
     "scopedHooks": 0
   },
   {

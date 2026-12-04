@@ -963,8 +963,6 @@ Consider creating a task:
 - Use `blockedBy` for prerequisites
 - Use `blocks` for dependent tasks
 
-See `skills/task-dependency-patterns` for comprehensive patterns.
-
 ---
 
 ## Tool failure records carry a class, never text
