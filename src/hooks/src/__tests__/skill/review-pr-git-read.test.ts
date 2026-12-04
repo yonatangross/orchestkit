@@ -23,7 +23,7 @@
 
 import { describe, test, expect, beforeEach, afterEach } from 'vitest';
 import { spawnSync, type SpawnSyncReturns } from 'node:child_process';
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
+import { appendFileSync, chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -594,6 +594,47 @@ describe('#5565 work tree from config: no read prints a file outside the repo', 
       const r = wr(fx, args);
       expect(r.status, args.join(' ')).toBe(2);
       expect(out(r)).not.toContain(CANARY);
+    }
+  });
+
+  // git's bool parse, not a word list: each value below is one git itself
+  // reads as true (raw rev-parse --is-bare-repository is the control), so the
+  // wrapper must refuse it. A word-list check (true|yes|on|1) let all the
+  // numeric ones through (Astra HOLD on #5565 at cf99b32b).
+  const BARE_TRUE: Array<[string, string | null]> = [['2', '2'], ['-1', '-1'], ['0x1', '0x1'], ['1k', '1k'], ['010', '010'], ['TRUE', 'TRUE'], ['no value', null]];
+  for (const [label, value] of BARE_TRUE) {
+    test(`core.bare=${label}: git reads it as true, the wrapper refuses`, () => {
+      const fx = planted(`wt-bare-${BARE_TRUE.findIndex((b) => b[0] === label)}`);
+      if (value === null) appendFileSync(join(fx.repo, '.git', 'config'), '[core]\n\tbare\n');
+      else expect(fx.g(['config', 'core.bare', value]).status).toBe(0);
+      expect(fx.g(['rev-parse', '--is-bare-repository']).stdout.trim(), `${label} control`).toBe('true');
+      for (const args of READS) {
+        const r = wr(fx, args);
+        expect(r.status, `${label}: ${args.join(' ')}`).toBe(2);
+        expect(r.stderr, `${label}: ${args.join(' ')}`).toMatch(/^git-read: refused: the repo git config sets core\.bare=true/);
+        expect(out(r)).not.toContain(CANARY);
+      }
+    });
+  }
+
+  test('core.bare: a true value anywhere is refused, even when a later false wins for git', () => {
+    const fx = planted('wt-bare-multi');
+    expect(fx.g(['config', 'core.bare', '2']).status).toBe(0);
+    expect(fx.g(['config', '--add', 'core.bare', 'false']).status).toBe(0);
+    const r = wr(fx, ['diff']);
+    expect(r.status, r.stderr).toBe(2);
+    expect(r.stderr).toMatch(/^git-read: refused: the repo git config sets core\.bare=true/);
+  });
+
+  test('control: core.bare set to a value git reads as false still reads', () => {
+    for (const [i, value] of ['0', '0x0', 'false', 'off', 'no'].entries()) {
+      const fx = planted(`wt-bare-false-${i}`, false);
+      expect(fx.g(['config', 'core.bare', value]).status).toBe(0);
+      expect(fx.g(['rev-parse', '--is-bare-repository']).stdout.trim(), `${value} control`).toBe('false');
+      writeFileSync(join(fx.repo, 'f.txt'), 'one\ntwo\nthree\n');
+      const d = wr(fx, ['diff', '--', 'f.txt']);
+      expect(d.status, `${value}: ${d.stderr}`).toBe(0);
+      expect(d.stdout).toContain('+three');
     }
   });
 

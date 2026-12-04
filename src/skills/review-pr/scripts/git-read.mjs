@@ -95,9 +95,6 @@ export const OVERRIDES = [
 
 const FILTER_KEY = /^filter\.(.+)\.(clean|smudge|process)$/;
 const HOOK_COMMAND_KEY = /^hook\.(.+)\.command$/;
-// git-config(1) bool: a key with no value is true; the -z listing prints it
-// with no newline.
-const GIT_TRUE = /^(true|yes|on|1)$/i;
 
 class Refused extends Error {}
 const refuse = (why) => {
@@ -279,6 +276,7 @@ export function prepare(cwd, callerEnv = process.env) {
   const listed = runGit(gitBin, base, cwd, ['config', '--list', '--includes', '-z'], true, top);
   if (listed.status !== 0) refuse(`the git config cannot be read (${(listed.stderr || '').trim().split('\n')[0] || `exit ${listed.status}`})`);
   const hookNames = new Set();
+  let bareSet = false;
   for (const entry of listed.stdout.split('\0')) {
     if (!entry) continue;
     const nl = entry.indexOf('\n');
@@ -290,9 +288,18 @@ export function prepare(cwd, callerEnv = process.env) {
     // --work-tree above outranks both keys; a repo that sets either is
     // refused too, so no read runs even if a git took them another way.
     if (lower === 'core.worktree') refuse(`the repo git config sets ${key}, which can point reads outside the repo; unset it or review elsewhere`);
-    if (lower === 'core.bare' && (nl < 0 || GIT_TRUE.test(value.trim()))) refuse(`the repo git config sets ${key}=true, a bare repo has no work tree to review; review elsewhere`);
+    if (lower === 'core.bare') bareSet = true;
     const h = key.match(HOOK_COMMAND_KEY);
     if (h && lower.startsWith('hook.')) hookNames.add(h[1]);
+  }
+  // core.bare is judged by git's own bool parse, never a local word list:
+  // git reads 2, -1, 0x1, 1k and 010 as true (git 2.55, measured on #5565),
+  // and a key with no value as true. Every value is checked, not only the
+  // last one git would use, and a value git cannot parse is refused too.
+  if (bareSet) {
+    const bare = runGit(gitBin, base, cwd, ['config', '--type=bool', '--get-all', 'core.bare'], true, top);
+    if (bare.status !== 0) refuse('the repo git config sets core.bare to a value git cannot read as a boolean; fix it or review elsewhere');
+    if (bare.stdout.split('\n').includes('true')) refuse('the repo git config sets core.bare=true, a bare repo has no work tree to review; review elsewhere');
   }
   const extra = [...hookNames].map((n) => [`hook.${n}.enabled`, 'false']);
   return { gitBin, top, env: sanitizedEnv(gitBin, callerEnv, extra) };
