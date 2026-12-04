@@ -10,7 +10,11 @@
  * @/components/count; this gate catches the literals that remain (frontmatter,
  * code blocks, future additions).
  *
- * Scope: docs/site/content/docs/**\/*.mdx excluding generated paths.
+ * Also checks two agent facts derived from src/agents frontmatter at run time:
+ * the model split ("6 agents use `opus`") and the number of agents granting
+ * mcp__context7__* (also in README.md). Both were wrong in hand-written pages.
+ *
+ * Scope: docs/site/content/docs/**\/*.mdx excluding generated paths, plus README.md.
  * Escape hatch: lines containing "docs-facts-ignore" are skipped.
  */
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
@@ -36,8 +40,19 @@ const skills = readdirSync(path.join(ROOT, 'src/skills'), { withFileTypes: true 
   .length;
 
 // Agents = definition files only (README.md is not an agent)
-const agents = readdirSync(path.join(ROOT, 'src/agents'))
-  .filter((f) => f.endsWith('.md') && f !== 'README.md').length;
+const agentFiles = readdirSync(path.join(ROOT, 'src/agents'))
+  .filter((f) => f.endsWith('.md') && f !== 'README.md');
+const agents = agentFiles.length;
+
+// Model split and context7 grants come from each agent's frontmatter, never typed.
+const modelSplit = { opus: 0, sonnet: 0, haiku: 0, inherit: 0 };
+let context7Agents = 0;
+for (const f of agentFiles) {
+  const fm = readFileSync(path.join(ROOT, 'src/agents', f), 'utf8').split(/\n---/)[0];
+  const model = fm.match(/^model:\s*(\S+)/m)?.[1];
+  if (model && model in modelSplit) modelSplit[model]++;
+  if (/mcp__context7__/.test(fm)) context7Agents++;
+}
 
 const hooksDesc = JSON.parse(
   readFileSync(path.join(ROOT, 'src/hooks/hooks.json'), 'utf8'),
@@ -59,6 +74,11 @@ const FLOOR_PATTERNS = [
 // "N skills, M agents[, and K hooks]" is always a totals claim.
 const TRIPLE = /(\d+)\s+skills?,\s*(\d+)\s+agents?(?:,\s*(?:and\s+)?(\d+)\s+hooks?)?/g;
 
+// "6 agents use `opus`", "**23 agents** use `sonnet`", "4 agents inherit".
+const MODEL_CLAIM = /(\d+) agents?\*{0,2} (?:uses? [`*]*(opus|sonnet|haiku|inherit)\b|(inherit)\b)/gi;
+// "22 of the 36 agents grant `mcp__context7__*`", "the 22 agents that grant it".
+const CONTEXT7_CLAIM = /(\d+)(?: of [^.\n]{0,30}?)? agents? (?:that )?grant\b/g;
+
 function* mdxFiles(dir) {
   for (const e of readdirSync(dir, { withFileTypes: true })) {
     const p = path.join(dir, e.name);
@@ -69,10 +89,28 @@ function* mdxFiles(dir) {
 }
 
 let errors = 0;
-for (const file of mdxFiles(DOCS)) {
+const README = path.join(ROOT, 'README.md');
+const files = [...mdxFiles(DOCS), ...(existsSync(README) ? [README] : [])];
+for (const file of files) {
   const rel = path.relative(ROOT, file);
+  const isReadme = file === README;
   readFileSync(file, 'utf8').split('\n').forEach((line, i) => {
     if (line.includes('docs-facts-ignore')) return;
+    for (const m of line.matchAll(CONTEXT7_CLAIM)) {
+      if (Number(m[1]) !== context7Agents) {
+        console.error(`${rel}:${i + 1} states "${m[0]}" — actual: ${context7Agents} agents grant mcp__context7__*`);
+        errors++;
+      }
+    }
+    if (isReadme) return; // the remaining checks stay scoped to the docs pages
+    MODEL_CLAIM.lastIndex = 0;
+    for (const m of line.matchAll(MODEL_CLAIM)) {
+      const model = (m[2] ?? m[3]).toLowerCase();
+      if (Number(m[1]) !== modelSplit[model]) {
+        console.error(`${rel}:${i + 1} states "${m[0]}" — actual: ${modelSplit[model]} agents use ${model} (split ${JSON.stringify(modelSplit)})`);
+        errors++;
+      }
+    }
     for (const pat of FLOOR_PATTERNS) {
       pat.lastIndex = 0;
       for (const m of line.matchAll(pat)) {
@@ -92,6 +130,18 @@ for (const file of mdxFiles(DOCS)) {
       }
     }
   });
+}
+
+// The marketplace description is hand-kept (no generator writes it). It claimed
+// "47 commands" long after the plugin stopped shipping a commands directory.
+const MARKETPLACE = path.join(ROOT, '.claude-plugin/marketplace.json');
+if (existsSync(MARKETPLACE)) {
+  const desc = JSON.parse(readFileSync(MARKETPLACE, 'utf8')).description ?? '';
+  const cmd = desc.match(/\d+\s+commands?/);
+  if (cmd) {
+    console.error(`.claude-plugin/marketplace.json description states "${cmd[0]}" — the plugin ships no commands`);
+    errors++;
+  }
 }
 
 if (errors) {
