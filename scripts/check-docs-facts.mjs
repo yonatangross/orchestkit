@@ -79,9 +79,12 @@ const MODEL_CLAIM = /(\d+) agents?\*{0,2} (?:uses? [`*]*(opus|sonnet|haiku|inher
 // "22 of the 36 agents grant `mcp__context7__*`", "the 22 agents that grant it".
 // Both shapes count only on a line that names context7, so "2 agents grant only
 // Tavily tools" stays a true sentence about something else.
-const CONTEXT7_CLAIM = /(\d+)(?: of [^.\n]{0,30}?)? agents? (?:that )?grant\b/g;
+// Group 2 is the text after "of"; it is a literal denominator only when it is
+// digits (optionally after "the"), so a <Count k="agents" /> component passes.
+const CONTEXT7_CLAIM = /(\d+)(?: of ([^.\n]{0,30}?))? agents? (?:that )?grant\b/g;
 // "that is **31 of 36 agents** whose behaviour changes when context7 is absent".
-const CONTEXT7_BOLD_CLAIM = /\*\*(\d+) of (?:the )?\d+ agents?\*\*/g;
+const CONTEXT7_BOLD_CLAIM = /\*\*(\d+) of (?:the )?(\d+) agents?\*\*/g;
+const LITERAL_DENOMINATOR = /^(?:the )?(\d+)$/;
 const NAMES_CONTEXT7 = /context7/i;
 
 function* mdxFiles(dir) {
@@ -106,6 +109,11 @@ for (const file of files) {
         for (const m of line.matchAll(pat)) {
           if (Number(m[1]) !== context7Agents) {
             console.error(`${rel}:${i + 1} states "${m[0]}" — actual: ${context7Agents} agents grant mcp__context7__*`);
+            errors++;
+          }
+          const denom = pat === CONTEXT7_BOLD_CLAIM ? m[2] : LITERAL_DENOMINATOR.exec(m[2] ?? '')?.[1];
+          if (denom !== undefined && Number(denom) !== agents) {
+            console.error(`${rel}:${i + 1} states "${m[0]}" — actual: ${agents} agents in total`);
             errors++;
           }
         }

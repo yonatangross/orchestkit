@@ -59,6 +59,10 @@ try {
   // Bold "**N of M agents**" form from mcp-servers.mdx.
   expect('wrong bold context7 total fails', 'That is **1 of 3 agents** whose behaviour changes when context7 is absent.\n', 1);
   expect('correct bold context7 total passes', 'That is **2 of 3 agents** whose behaviour changes when context7 is absent.\n', 0);
+  // The denominator is checked too, not just the numerator.
+  expect('wrong bold context7 denominator fails', 'That is **2 of 999 agents** whose behaviour changes when context7 is absent.\n', 1);
+  expect('wrong plain context7 denominator fails', '2 of the 999 agents grant `mcp__context7__*` in their frontmatter.\n', 1);
+  expect('Count-component denominator passes', '2 of the <Count k="agents" /> agents grant `mcp__context7__*` in their frontmatter.\n', 0);
   // Corrected text.
   expect('correct model split passes', '- **`opus`**: 1 agents use Opus.\n- **2 agents** use `sonnet`.\n- 0 agents inherit.\n', 0);
   expect('correct context7 count passes', '2 of the 3 agents grant `mcp__context7__*` in their frontmatter.\n', 0);
