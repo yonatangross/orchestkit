@@ -78,11 +78,45 @@ describe('memory-lens hooks', () => {
 
   // #4691: prompt.submit and tool.call are gating sites; `claude plugin validate
   // --json` lists them with hasCatch:false unless the registration takes a .catch.
-  // Advisory hooks, so the last resort is the no-op answer, never a deny.
-  test.each(['prompt.submit', 'tool.call'])('%s carries a .catch that answers no-op', async (event) => {
+  // Advisory hooks, so the last resort is the event as it would have run, never a
+  // deny. A hook that failed before calling next gets next(e) run once by the engine.
+  test.each(['prompt.submit', 'tool.call'])('%s carries a .catch that runs the rest of the chain', async (event) => {
     const handler = catches[event];
     expect(handler).toBeTypeOf('function');
-    expect(await handler(new Error('runtime stopped the hook'))).toEqual({});
+    const beneath = { text: 'ran' };
+    const next = Object.assign(async () => beneath, { called: false, error: { kind: 'throw' as const, message: 'runtime stopped the hook', budget: 1000 } });
+    expect(await handler({}, { text: 'x' }, next)).toBe(beneath);
+  });
+
+  // The registration-level .catch must keep what next(e) settled to: a refusal from
+  // another mod's guard or the runtime may arrive as a rejection, and the real result
+  // is not the hook's to replace. Inside a .catch handler `next` is replay-safe
+  // (claude-code's CatchHandler and Caught types).
+  const replayOf = (settled: () => Promise<unknown>) =>
+    Object.assign(async () => settled(), { called: true, error: { kind: 'throw' as const, message: 'hook failed', budget: 1000 } });
+  const PROMPT = { text: 'why not do it yourself with agent-browser' };
+  const TOOL = { tool: 'Write', file_path: '/work/repo/src/a.ts' };
+
+  describe.each([
+    ['prompt.submit', PROMPT, { drop: 'blocked beneath' }],
+    ['tool.call', TOOL, { deny: 'secrets-veil: withheld' }],
+  ] as const)('%s .catch keeps what next(e) settled to', (event, e, refusal) => {
+    test('1. a rejection from next(e) is not turned into a no-op answer', async () => {
+      const boom = new Error('refused beneath: another mod guard');
+      await expect(hooks[event](f.$, e, async () => { throw boom })).rejects.toBe(boom);
+      const handler = catches[event] as (...a: unknown[]) => unknown;
+      await expect(Promise.resolve().then(() => handler(f.$, e, replayOf(() => Promise.reject(boom))))).rejects.toBe(boom);
+    });
+
+    test('2. a refusal-shaped value from next(e) passes through unchanged', async () => {
+      expect(await hooks[event](f.$, e, async () => refusal)).toEqual(refusal);
+      expect(await (catches[event] as (...a: unknown[]) => Promise<unknown>)(f.$, e, replayOf(async () => refusal))).toEqual(refusal);
+    });
+
+    test('3. the hook failing after next(e) resolved keeps the real result', async () => {
+      const real = { text: 'REAL', result: 'REAL OUTPUT', context: ['kept'] };
+      expect(await (catches[event] as (...a: unknown[]) => Promise<unknown>)(f.$, e, replayOf(async () => real))).toBe(real);
+    });
   });
 
   test('a matching prompt gets one context entry and no line in the pane', async () => {

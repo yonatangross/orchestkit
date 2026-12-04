@@ -299,6 +299,44 @@ describe("register", () => {
     expect(await handler!(new Error("runtime stopped the hook"))).toEqual({});
   });
 
+  // The /lights hook answers its own command and never calls next, so no refusal from
+  // beneath can reach it and there is no next(e) result for its .catch to replace.
+  // These pin that: the handler answer is the hook's own, and next stays unread.
+  describe("command.run .catch and next(e)", () => {
+    const E = { command: "lights", args: "" };
+    const replayOf = (settled: () => Promise<unknown>) =>
+      Object.assign(async () => settled(), { called: false, error: { kind: "throw" as const, message: "hook failed", budget: 1000 } });
+
+    async function prepared() {
+      catchHandlers.clear();
+      const handlers = captureHandlers(await import("../hooks/register.ts"));
+      return { hook: handlers.get("command.run")!, handler: catchHandlers.get("command.run")! };
+    }
+
+    test("1. the hook never calls next, so a rejecting next(e) cannot reach it", async () => {
+      const { hook } = await prepared();
+      const next = vi.fn(async () => { throw new Error("refused beneath"); });
+      const out = await hook(createFake$({ repo: null }), E, next);
+      expect(out).toEqual(expect.objectContaining({ text: expect.any(String) }));
+      expect(next).not.toHaveBeenCalled();
+    });
+
+    test("2. a deny-shaped value from next(e) is never consulted either", async () => {
+      const { hook } = await prepared();
+      const next = vi.fn(async () => ({ deny: "blocked beneath" }));
+      const out = (await hook(createFake$({ repo: null }), E, next)) as Record<string, unknown>;
+      expect(out.deny).toBeUndefined();
+      expect(next).not.toHaveBeenCalled();
+    });
+
+    test("3. its own failure answers the empty no-op; no next(e) result exists to lose", async () => {
+      const { handler } = await prepared();
+      const next = vi.fn(async () => ({ text: "from beneath" }));
+      expect(await handler(createFake$({ repo: null }), E, replayOf(next))).toEqual({});
+      expect(next).not.toHaveBeenCalled();
+    });
+  });
+
   test("session.start declares /lights with $.command.register before anything else", async () => {
     const { register } = await import("../hooks/register.ts");
     const handlers = captureHandlers(await import("../hooks/register.ts"));

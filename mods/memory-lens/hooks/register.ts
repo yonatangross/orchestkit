@@ -216,8 +216,12 @@ export function register(on: (event: string, matcherOrHook: unknown, hook?: unkn
     }
     // prompt.submit is a gating site: a throw the runtime sees would otherwise gate
     // the prompt (`claude plugin validate --json` reports hasCatch:false without
-    // this, #4691). The lens is advisory, so the last resort is the no-op answer.
-  }).catch(() => ({}));
+    // this, #4691). The lens is advisory, so the last resort is the prompt as it would
+    // have entered without this hook, never an invented answer: inside a .catch handler
+    // `next` is replay-safe, so next(e) hands back what the hook's own next(e) settled
+    // to (a rejection rethrows, a drop stays a drop, the real result stays) or, if it
+    // failed before calling next, runs the rest of the chain once. {} would replace it.
+  }).catch((_$: unknown, e: unknown, next: unknown) => (next as (ev: unknown) => unknown)(e));
 
   on('tool.call', async ($: Lens$, e: ToolCallEvent, next?: NextFn<ToolCallEvent>) => {
     const result = next ? ((await next(e)) ?? {}) : {};
@@ -236,8 +240,9 @@ export function register(on: (event: string, matcherOrHook: unknown, hook?: unkn
     } catch {
       return result;
     }
-    // tool.call is a gating site (same reason as prompt.submit above, #4691).
-  }).catch(() => ({}));
+    // tool.call is a gating site (same reason as prompt.submit above, #4691), and the
+    // same last resort: replay what next(e) settled to, never answer {} in its place.
+  }).catch((_$: unknown, e: unknown, next: unknown) => (next as (ev: unknown) => unknown)(e));
 
   on('command.run', { command: 'memory-lens' }, async ($: Lens$, e: CommandEvent) => {
     const args = String(e?.args ?? e?.text ?? '').trim().split(/\s+/);

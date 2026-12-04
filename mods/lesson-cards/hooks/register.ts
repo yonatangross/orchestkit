@@ -290,6 +290,9 @@ export function register(on: (event: string, matcherOrHook: unknown, hook?: unkn
     // CC reads an answer that drops an entry a hook below attached as the
     // wrong shape and skips this hook.
     const result = (next ? ((await next(e)) ?? {}) : {}) as Record<string, unknown>;
+    // A refusal from beneath (another mod's guard) is returned as it came: a deny
+    // with a context beside it is the wrong shape, which skips this hook.
+    if (result.deny !== undefined) return result;
     const prior = Array.isArray(result.context)
       ? (result.context as unknown[]).filter((c): c is string => typeof c === 'string' && c !== '')
       : [];
@@ -297,8 +300,13 @@ export function register(on: (event: string, matcherOrHook: unknown, hook?: unkn
   })
     // tool.call is a gating site: a throw the runtime sees would otherwise gate the
     // call (`claude plugin validate --json` reports hasCatch:false without this, #4691).
-    // The hook is advisory, so the last resort is the no-op answer, never a deny.
-    .catch(() => ({}));
+    // The hook is advisory, so the last resort is the call as it would have run
+    // without this hook, never a deny and never an invented answer: inside a
+    // .catch handler `next` is replay-safe, so next(e) hands back what the hook's
+    // own next(e) settled to (a rejection rethrows, a deny stays a deny, the real
+    // result stays the real result) or, if it failed before calling next, runs
+    // the rest of the chain once. An answer of {} would replace that result.
+    .catch((_$: unknown, e: unknown, next: unknown) => (next as (ev: unknown) => unknown)(e));
 
   // Wrap, never mutate: next(e) hands back an opaque engine node ({ type, ref }),
   // so the card goes beside it in a new column Box built from $.ui.resolve(e).

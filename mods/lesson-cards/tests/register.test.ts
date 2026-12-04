@@ -224,12 +224,15 @@ describe('registration', () => {
 
   // #4691: tool.call is a gating site; `claude plugin validate --json` lists it
   // with hasCatch:false unless the registration takes a .catch. Advisory hook, so
-  // the last resort is the no-op answer, never a deny.
-  test('tool.call carries a .catch that answers no-op, never a deny', async () => {
+  // the last resort is the call as it would have run, never a deny. A hook that
+  // failed before calling next gets next(e) run once by the engine.
+  test('tool.call carries a .catch that runs the rest of the chain, never a deny', async () => {
     const { catches } = captureHooks();
     const handler = catches.get('tool.call');
     expect(handler).toBeTypeOf('function');
-    expect(await handler!(new Error('runtime stopped the hook'))).toEqual({});
+    const beneath = { result: 'ran' };
+    const next = Object.assign(async () => beneath, { called: false, error: { kind: 'throw' as const, message: 'runtime stopped the hook', budget: 1000 } });
+    expect(await handler!({}, { tool: 'Bash', command: 'ls' }, next)).toBe(beneath);
   });
 
   test('scopes command.run to the lessons command', () => {
@@ -792,5 +795,55 @@ describe('floor dirs without lessons.md are skipped before any fs.stat (mods-dog
     const { $, stats } = floorFake(false);
     await startSession(hooks, $);
     expect(stats.filter((p) => p.includes('floor-none'))).toHaveLength(5);
+  });
+});
+
+/**
+ * What `next` is inside a `.catch` handler (claude-code's CatchHandler and
+ * Caught types): replay-safe. When the failed hook had called next, next(e)
+ * answers what that call settled to, nothing beneath running again.
+ */
+function replayOf(settled: () => Promise<unknown>) {
+  return Object.assign(async () => settled(), { called: true, error: { kind: 'throw' as const, message: 'hook failed', budget: 1000 } });
+}
+
+// The registration-level .catch must keep what next(e) settled to: a refusal from
+// another mod's guard or the runtime may arrive as a rejection, and the real tool
+// result is not the hook's to replace. The advisory work is the only thing to lose.
+// Last in the file: the earlier "before session.start" test needs a fresh module.
+describe('tool.call .catch keeps what next(e) settled to', () => {
+  const E = { tool: 'Bash', command: 'gh pr checks', tool_use_id: 'catch-1' };
+
+  async function started() {
+    const { hooks, catches } = captureHooks();
+    const { $ } = makeFake$({ askAnswer: 'Cancel' });
+    await startSession(hooks, $);
+    return { hook: hooks.get('tool.call')!, handler: catches.get('tool.call')!, $ };
+  }
+
+  test('1. a rejection from next(e) is not turned into a no-op answer', async () => {
+    const { hook, handler, $ } = await started();
+    const refusal = new Error('refused beneath: another mod guard');
+    await expect(hook($, E, async () => { throw refusal })).rejects.toBe(refusal);
+    await expect(Promise.resolve().then(() => handler($, E, replayOf(() => Promise.reject(refusal))))).rejects.toBe(refusal);
+  });
+
+  test('2. a deny-shaped value from next(e) passes through unchanged', async () => {
+    const { hook, handler, $ } = await started();
+    const denied = { deny: 'secrets-veil: withheld' };
+    expect(await hook($, E, asNext(denied))).toEqual(denied);
+    expect(await handler($, E, replayOf(async () => denied))).toEqual(denied);
+  });
+
+  test('3. the hook own logic throwing after next(e) resolved keeps the real result', async () => {
+    const { hook, handler, $ } = await started();
+    let armed = true;
+    const real = {
+      result: 'REAL OUTPUT',
+      // throws once: the hook's own read of context after next(e) resolved
+      get context(): unknown { if (armed) { armed = false; throw new Error('own logic failed'); } return undefined; },
+    };
+    await expect(hook($, E, asNext(real))).rejects.toThrow('own logic failed');
+    expect(await handler($, E, replayOf(async () => real))).toBe(real);
   });
 });
