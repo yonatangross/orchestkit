@@ -63,6 +63,15 @@ try {
   expect('wrong bold context7 denominator fails', 'That is **2 of 999 agents** whose behaviour changes when context7 is absent.\n', 1);
   expect('wrong plain context7 denominator fails', '2 of the 999 agents grant `mcp__context7__*` in their frontmatter.\n', 1);
   expect('Count-component denominator passes', '2 of the <Count k="agents" /> agents grant `mcp__context7__*` in their frontmatter.\n', 0);
+  // Possessive denominator ("OrchestKit's N"): the trailing number is checked.
+  expect('wrong possessive context7 denominator fails', "2 of OrchestKit's 999 agents grant `mcp__context7__*` in their frontmatter.\n", 1);
+  expect('correct possessive context7 denominator passes', "2 of OrchestKit's 3 agents grant `mcp__context7__*` in their frontmatter.\n", 0);
+  expect('Count-component after possessive passes', "2 of OrchestKit's <Count k=\"agents\" /> agents grant `mcp__context7__*`.\n", 0);
+  // Table-cell form, no "grant" verb and no bold (src/skills mcp-version-matrix).
+  expect('wrong table-cell context7 count fails', '| **context7** | `@upstash/context7-mcp` | 22 of 3 agents, plus chain-patterns |\n', 1);
+  expect('wrong table-cell context7 numerator fails', '| **context7** | `@upstash/context7-mcp` | 1 of 3 agents, plus chain-patterns |\n', 1);
+  expect('correct table-cell context7 count passes', '| **context7** | `@upstash/context7-mcp` | 2 of 3 agents, plus chain-patterns |\n', 0);
+  expect('"N of M agents" without context7 passes', '1 of 3 agents use the sonnet tier today.\n', 0);
   // Corrected text.
   expect('correct model split passes', '- **`opus`**: 1 agents use Opus.\n- **2 agents** use `sonnet`.\n- 0 agents inherit.\n', 0);
   expect('correct context7 count passes', '2 of the 3 agents grant `mcp__context7__*` in their frontmatter.\n', 0);
