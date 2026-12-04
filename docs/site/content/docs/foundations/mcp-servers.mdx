@@ -140,7 +140,7 @@ Together with the eight multi-MCP agents above that also grant context7 (fronten
 
 ### No MCP Access
 
-These agents intentionally have `mcpServers: []`, so they work with built-in tools only:
+These agents grant no `mcp__` tool in their `tools:` list, so they work with built-in tools only:
 
 expect-agent, security-layer-auditor, system-design-reviewer
 
@@ -302,20 +302,22 @@ nlm setup add claude-code
 
 ## How MCP Scoping Works
 
-Each agent declares which MCPs it can access in its frontmatter:
+Each agent names the MCP tools it may call in the `tools:` list of its frontmatter. That list is the only grant:
 
 ```yaml
 ---
 name: frontend-ui-developer
-mcpServers: [context7, 21st-dev-magic, storybook-mcp]
+tools:
+  - Read
+  - mcp__context7__resolve-library-id
+  - mcp__context7__query-docs
+  - mcp__storybook-mcp__get-documentation
 ---
 ```
 
-- **`mcpServers` omitted**: agent inherits ALL MCP tools from parent
-- **`mcpServers: [tavily]`**: agent ONLY sees tavily tools
-- **`mcpServers: []`**: agent sees NO MCP tools
+An agent "uses" a server when its `tools:` list has an `mcp__<server>__` entry. Agents do not carry an `mcpServers:` field: Claude Code does not support it for plugin subagents ("These fields are ignored when loading agents from a plugin"), so it never limited what an agent could see, and it was removed from all 36 agents. `tests/performance/test-mcp-overhead.sh` checks the grants themselves: Haiku agents grant at most five servers, `notebooklm-mcp` stays with the two notebook agents, and every granted server is listed in the MCP manifest.
 
-This prevents Sonnet/Haiku subagents (128K context) from being overwhelmed by tool definitions they don't need.
+Keeping each list short prevents Sonnet/Haiku subagents (128K context) from being overwhelmed by tool definitions they don't need.
 
 ## Token Overhead
 

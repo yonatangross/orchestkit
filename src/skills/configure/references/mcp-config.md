@@ -74,20 +74,18 @@ OrchestKit ships `.mcp.json` with all servers `disabled: false` and `settings.lo
 
 ## Per-Agent MCP Scoping (CC 2.1.49)
 
-Agent frontmatter supports `mcpServers` to control which MCP servers a subagent can access:
+An agent's MCP access is its `tools:` list: an `mcp__<server>__<tool>` entry grants that tool.
 
 ```yaml
 ---
 name: web-research-analyst
-mcpServers: [tavily]
+tools:
+  - WebSearch
+  - mcp__tavily__tavily_search
 ---
 ```
 
-- **`mcpServers` omitted** → agent inherits ALL MCP tools from parent session
-- **`mcpServers: [tavily]`** → agent ONLY sees tavily tools
-- **`mcpServers: []`** → agent sees NO MCP tools
-
-OrchestKit agents declare `mcpServers` explicitly to avoid inheriting unnecessary tool definitions into their context windows (every schema the parent loads costs each subagent context).
+OrchestKit agents do not carry an `mcpServers:` field. Claude Code ignores it for plugin subagents ("These fields are ignored when loading agents from a plugin"), so it never restricted anything. Keep each agent's `mcp__` grants to what it needs: every schema the parent loads costs each subagent context.
 
 ## Background Agent Limitation
 
@@ -115,7 +113,7 @@ With 4 MCPs (~4.2K tokens = 2.1% of 200K), schemas load upfront. This is accepta
 
 **Tighten the threshold:** Set `ENABLE_TOOL_SEARCH=auto:5` in your shell profile to defer at 5% instead of 10%.
 
-**Note:** MCPSearch requires Sonnet 4+ or Opus 4+; Haiku agents cannot use it and always get full schema overhead. OrchestKit's 3 Haiku agents (emulate-engineer, eval-runner, release-engineer) use `mcpServers` scoping to minimize their MCP exposure.
+**Note:** MCPSearch requires Sonnet 4+ or Opus 4+; Haiku agents cannot use it and always get full schema overhead. OrchestKit's 3 Haiku agents (emulate-engineer, eval-runner, release-engineer) keep their `mcp__` grants in `tools:` to a minimum.
 
 ## Enabling/Disabling MCPs
 

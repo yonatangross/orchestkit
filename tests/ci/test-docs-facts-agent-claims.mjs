@@ -180,6 +180,18 @@ try {
     '| **context7** | docs | 2 of 999 agents | Active |\n', 1);
   expectAt('docs/site/content/docs/reference/skills/mcp-patterns.mdx', 'generated reference page, right, passes',
     '| **context7** | docs | 2 of 3 agents | Active |\n', 0);
+
+  // ── The agent memory matrix (#3132): rows and the tally are checked against each
+  // agent's `memory:` line. The three scratch agents carry no memory line ("unset").
+  const MEM = 'docs/site/content/docs/agents/memory-scopes.mdx';
+  const memPage = (rows, tally) =>
+    `# Memory\n\nThe split is ${tally}.\n\n| Agent | Scope |\n|---|---|\n${rows.map(([n, s]) => `| \`${n}\` | \`${s}\` |`).join('\n')}\n`;
+  const all = [['a', 'unset'], ['b', 'unset'], ['c', 'unset']];
+  expectAt(MEM, 'memory matrix, right rows and tally, passes', memPage(all, '3 unset'), 0);
+  expectAt(MEM, 'memory matrix, wrong scope for a row, fails', memPage([['a', 'project'], ['b', 'unset'], ['c', 'unset']], '3 unset'), 1);
+  expectAt(MEM, 'memory matrix, missing agent row, fails', memPage(all.slice(0, 2), '3 unset'), 1);
+  expectAt(MEM, 'memory matrix, row for a non-agent, fails', memPage([...all, ['ghost', 'project']], '3 unset'), 1);
+  expectAt(MEM, 'memory matrix, wrong tally, fails', memPage(all, '2 project, 1 local'), 1);
 } finally {
   rmSync(SCRATCH, { recursive: true, force: true });
 }

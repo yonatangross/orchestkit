@@ -224,10 +224,6 @@
           "evidence": "operator brief 2026-09-27; no CHANGELOG line found in the 2.1.283 copy"
         },
         {
-          "key": "mcpServers",
-          "evidence": "CC CHANGELOG 2.1.117, 2.1.153"
-        },
-        {
           "key": "skills",
           "evidence": "CC CHANGELOG 2.0.43: skills frontmatter field for subagents"
         },

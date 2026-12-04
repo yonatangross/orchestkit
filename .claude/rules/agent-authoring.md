@@ -21,6 +21,10 @@ Ork-only keys are not Claude Code subagent keys, so they sit under `metadata:` a
 - `required_mcp_servers: "name1, name2"` (optional). Informational only: nothing checks it at spawn
 - `context:` is gone. There is no Claude Code evidence that a subagent reads it (it is a skill key), so do not add it to agents.
 
+## Memory Scope and MCP Grants
+- `memory:` is `project` unless there is a reason. `user` shares one memory directory across all of a person's repositories and can carry private-repository facts into a public-repository session, so a move to `user` is a per-agent maintainer decision (#3132). The per-agent matrix is `docs/site/content/docs/agents/memory-scopes.mdx`; `scripts/check-docs-facts.mjs` fails when a row disagrees with an agent's `memory:` line, so update the row in the same change.
+- The `tools:` list is the only MCP grant. Do not add `mcpServers:`: Claude Code ignores it for plugin agents, and `tests/performance/test-mcp-overhead.sh` fails on it. An agent "uses" a server when `tools:` has an `mcp__<server>__` entry.
+
 ## Optional Flags
 - `background: true`: agent never needs interactive results (fire-and-forget)
 - `isolation: worktree`: allowlist only (`git-operations-engineer`, `release-engineer`, #4557). It is forced on every spawn and breaks spawns from a non-git cwd; writers get `Agent(isolation="worktree")` from the caller instead
