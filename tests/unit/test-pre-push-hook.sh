@@ -163,11 +163,14 @@ test_skip_regex_parity() {
     # parked commit and never becomes a release, so a bump there would be a
     # ghost version (#1457); without the skip a park cannot be published at
     # all (2026-11-11, wip/park-2026-11-11/fix-5172 refused by this gate).
+    # A t3/ branch is a T3 Code thread's branch and skips like lane/ (#5579's
+    # t3/site-analytics-audit-404-tracking was refused by this gate); a bare
+    # t3 and an unlisted look-alike prefix (t3x/) are still enforced.
     local wrong=()
     local skip_names=(docs/x chore/x ci/x style/x test/x feat/x fix/x perf/x refactor/x issue/x bug/x
-        lane/x wip/park-2026-11-11/fix-5172
+        lane/x t3/site-analytics-audit-404-tracking wip/park-2026-11-11/fix-5172
         release-please--branches--main dependabot/npm_and_yarn/lodash-4.17.21)
-    local enforce_names=(main hotfix-1457 docs bugfix/x feature/x wip wipe/x)
+    local enforce_names=(main hotfix-1457 docs bugfix/x feature/x wip wipe/x t3 t3x/x)
     local name
     for name in "${skip_names[@]}"; do
         [[ "$name" =~ $pattern ]] || wrong+=("should-skip:$name")
