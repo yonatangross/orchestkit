@@ -684,6 +684,15 @@ See [CONTRIBUTING.md](./CONTRIBUTING.md) for details.
 <!-- AUTO-GENERATED from CHANGELOG.md by scripts/stamp-whats-new.mjs — do not hand-edit between the ork:whats-new markers. -->
 <!-- Regenerated on `npm run build`; CI (`--check`) fails if this is stale. Full history: [CHANGELOG.md](CHANGELOG.md). -->
 
+**[v10.22.3](https://github.com/yonatangross/orchestkit/compare/v10.22.2...v10.22.3)** · 2026-12-04
+
+- the 2026-12-04 issue batch (hooks, models, doctor, agents, skills, mods) (#5560)
+- **deps-dev:** bump @testing-library/jest-dom in /docs/site (#5552)
+- **deps-dev:** bump the vitest group (#5554)
+- **deps-dev:** bump vitest from 5.1.0 to 5.1.1 in the vitest group (#5540)
+- **deps-dev:** bump vitest in /docs/site in the vitest group (#5538)
+- …and 6 more (see [CHANGELOG.md](CHANGELOG.md))
+
 **[v10.22.2](https://github.com/yonatangross/orchestkit/compare/v10.22.1...v10.22.2)** · 2026-12-04
 
 - **cc:** bump support floor 2.1.328 → 2.1.332 (#5527)
@@ -719,12 +728,6 @@ See [CONTRIBUTING.md](./CONTRIBUTING.md) for details.
 **[v10.20.6](https://github.com/yonatangross/orchestkit/compare/v10.20.5...v10.20.6)** · 2026-11-30
 
 - **site:** plum and gold home, ship prep (#5499) [deploy]
-
-**[v10.20.5](https://github.com/yonatangross/orchestkit/compare/v10.20.4...v10.20.5)** · 2026-11-30
-
-- **hooks:** record subagent lineage at SubagentStop ([#5466](https://github.com/yonatangross/orchestkit/issues/5466), [#5171](https://github.com/yonatangross/orchestkit/issues/5171)) (#5495)
-- **memory:** match Python date handling in the staleness playground (#5498)
-- stabilize scanning gate references (#5493)
 
 _See [CHANGELOG.md](CHANGELOG.md) for the full release history._
 <!--/ork-->
