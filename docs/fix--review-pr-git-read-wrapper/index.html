@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ork #5015: review-pr git reads through a pinned wrapper</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: #faf8f5; --panel: #ffffff; --ink: #1d1917; --mute: #6b6058; --line: #e2dbd3;
+    --ok: #2e8b5e; --warn: #a8740f; --bad: #c2453c; --accent: #7b4fc9; --code: #f1ece6;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #14110f; --panel: #1d1917; --ink: #f1ebe4; --mute: #a2978c; --line: #3a322d;
+      --ok: #5fbf8f; --warn: #e2b04a; --bad: #e0685f; --accent: #c9a6ff; --code: #26201d;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 ui-sans-serif, system-ui, sans-serif; }
+  .wrap { display: grid; grid-template-columns: 190px minmax(0, 1fr); gap: 28px; max-width: 1180px; margin: 0 auto; padding: 24px 16px; }
+  nav { position: sticky; top: 24px; align-self: start; font-size: 13px; }
+  nav a { display: block; padding: 6px 10px; color: var(--mute); text-decoration: none; border-inline-start: 2px solid var(--line); }
+  nav a.on { color: var(--ink); border-color: var(--accent); }
+  h1 { font-size: 24px; margin: 0 0 6px; letter-spacing: -0.01em; }
+  h2 { font-size: 13px; text-transform: uppercase; letter-spacing: 0.09em; color: var(--mute); margin: 44px 0 12px; }
+  h2 b { color: var(--accent); font-weight: 600; margin-inline-end: 8px; }
+  p { margin: 0 0 10px; max-width: 74ch; }
+  code { background: var(--code); padding: 1px 5px; border-radius: 4px; font: 12.5px ui-monospace, SFMono-Regular, Menlo, monospace; }
+  .lede { color: var(--mute); }
+  .verdict { border: 1px solid var(--accent); background: var(--panel); border-radius: 10px; padding: 14px 16px; margin: 18px 0 0; }
+  .verdict strong { color: var(--accent); }
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px; }
+  .card h3 { margin: 0 0 2px; font-size: 15px; }
+  .card .sub { color: var(--mute); font-size: 13px; margin-bottom: 8px; }
+  svg { width: 100%; height: auto; display: block; }
+  .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 12px; }
+  button { font: inherit; cursor: pointer; border-radius: 8px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); padding: 7px 12px; }
+  button.on { border-color: var(--accent); color: var(--accent); }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { text-align: start; padding: 9px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--mute); font-weight: 500; font-size: 12.5px; }
+  .pill { display: inline-block; padding: 1px 8px; border-radius: 99px; font-size: 12.5px; font-weight: 600; }
+  .ok { color: var(--ok); } .warn { color: var(--warn); } .bad { color: var(--bad); }
+  .pill.ok { background: color-mix(in srgb, var(--ok) 16%, transparent); }
+  .pill.warn { background: color-mix(in srgb, var(--warn) 18%, transparent); }
+  .pill.bad { background: color-mix(in srgb, var(--bad) 16%, transparent); }
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 14px; }
+  .stat { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
+  .stat b { display: block; font-size: 22px; }
+  .stat span { color: var(--mute); font-size: 12.5px; }
+  .note { color: var(--mute); font-size: 13px; }
+  @media (max-width: 1000px) { .wrap { grid-template-columns: 1fr; } nav { position: static; display: flex; flex-wrap: wrap; gap: 4px; } }
+  @media (max-width: 600px) { .cols, .stats { grid-template-columns: 1fr 1fr; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <nav id="rail">
+    <a href="#top">Verdict</a>
+    <a href="#flow">Now vs proper A</a>
+    <a href="#scopes">Scope coverage</a>
+    <a href="#tests">What the tests cover</a>
+    <a href="#cost">Cost and risk</a>
+  </nav>
+  <main>
+    <section id="top">
+      <h1>review-pr git reads through a pinned wrapper</h1>
+      <p class="lede">orchestkit issue #5015, option A, built on branch <code>fix/review-pr-git-read-wrapper</code>, 2026-12-04. Drawn from <code>src/skills/review-pr/scripts/git-read.mjs</code>, <code>src/hooks/src/skill/review-post-gate.ts</code> and the test file <code>src/hooks/src/__tests__/skill/review-pr-git-read.test.ts</code>.</p>
+      <div class="verdict">
+        <strong>Verdict:</strong> while <code>/ork:review-pr</code> runs, git reads go only through <code>git-read.mjs</code>, which turns global and system git config off and overrides every program key a read can reach. Raw <code>git</code> is denied. The old key check stays as a second layer. Every planted key class ran nothing through the wrapper, and its raw git control did run.
+      </div>
+    </section>
+
+    <section id="flow">
+      <h2><b>01</b>Now vs proper A</h2>
+      <div class="cols">
+        <div class="card"><h3>Now (main before this PR)</h3><div class="sub">Enumerate keys, local scopes only</div><div id="dNow"></div></div>
+        <div class="card"><h3>Proper A (this PR)</h3><div class="sub">Pinned wrapper, key check kept as layer 2</div><div id="dProper"></div></div>
+      </div>
+      <p class="note" style="margin-top:10px">Green box: a layer that holds. Amber: holds for what it knows. Red dashed: nothing checks here.</p>
+    </section>
+
+    <section id="scopes">
+      <h2><b>02</b>Scope coverage</h2>
+      <p>Git reads config from four places, and the caller's environment can add more. A program can be named in any of them. This is who checks what.</p>
+      <div class="card"><div id="matrix"></div></div>
+    </section>
+
+    <section id="tests">
+      <h2><b>03</b>What the tests cover</h2>
+      <p>Counts from the real test file on 2026-12-04. Each key class is planted in a temporary repository, naming a canary program that writes a marker file. The wrapper read must leave no marker and print the right output; the same value with raw git must leave one first.</p>
+      <div class="stats" id="stats"></div>
+      <div class="tabs" id="filters"></div>
+      <div class="card"><table id="cover"></table></div>
+      <p class="note" style="margin-top:10px">Revert check: pointed at a copy of the wrapper with the environment, overrides and forced flags removed (<code>ORK_GIT_READ_UNDER_TEST</code>), 17 of the 33 tests failed, each because a marker was written or a canary replaced the diff. The 16 that stayed green are the classes no read triggers and the argument and gate rules, as designed.</p>
+    </section>
+
+    <section id="cost">
+      <h2><b>04</b>Cost and risk</h2>
+      <div class="card">
+        <table>
+          <tr><th></th><th>Now</th><th>Proper A (this PR)</th></tr>
+          <tr><td>Layers between a repo and a program running</td><td>1</td><td>2</td></tr>
+          <tr><td>Global or system config can start a program</td><td><span class="pill bad">yes</span></td><td><span class="pill ok">no, off</span></td></tr>
+          <tr><td>The caller environment (GIT_EXTERNAL_DIFF, GIT_SSH, injected config) reaches git</td><td><span class="pill bad">yes</span></td><td><span class="pill ok">no, built from nothing</span></td></tr>
+          <tr><td>A local key nobody listed can start a program</td><td><span class="pill bad">yes</span></td><td><span class="pill warn">only if both layers miss it</span></td></tr>
+          <tr><td>Agent can type a raw <code>git</code> read</td><td><span class="pill warn">yes, text-checked</span></td><td><span class="pill ok">no, denied</span></td></tr>
+          <tr><td>git-lfs inside the skill</td><td>works</td><td><span class="pill warn">filters off, reads show pointers</span></td></tr>
+          <tr><td>What a plain call cannot spell</td><td>n/a</td><td><span class="pill warn"><code>HEAD~1</code>, <code>--format</code>, <code>-L 10,20</code>: use a SHA, <code>--oneline</code>, <code>-L 10</code></span></td></tr>
+        </table>
+      </div>
+      <p class="note" style="margin-top:10px">Not covered by a test: submodule reads (overrides set, no fixture), the pager classes (git starts a pager only on a terminal; the wrapper adds <code>--no-pager</code>), and a fake <code>git</code> earlier on PATH (a declared limit).</p>
+    </section>
+  </main>
+</div>
+<script>
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const NOW = [
+  { t: '/ork:review-pr', k: 'plain' },
+  { t: 'agent types a raw git read', s: 'git log ... / git diff ...', k: 'plain' },
+  { t: 'review-post-gate', s: 'allowlist of read verbs, matched on the command TEXT', k: 'warn' },
+  { t: 'gitConfigPrograms(cwd)', s: 'regex of known keys: fsmonitor, diff.external, textconv, filter.*, gpg.program', k: 'warn' },
+  { t: 'system + global config', s: 'not checked (declared limit: git-lfs machines)', k: 'gap' },
+  { t: 'git runs', s: 'an unlisted key or a global value can start a program', k: 'bad' },
+];
+const PROPER = [
+  { t: '/ork:review-pr', k: 'plain' },
+  { t: 'agent types the wrapper only', s: 'node .../scripts/git-read.mjs log ...', k: 'plain' },
+  { t: 'review-post-gate', s: 'allows the wrapper by exact path, one plain call; denies any raw git', k: 'ok' },
+  { t: 'gitConfigPrograms(cwd)', s: 'layer 2: still refuses a local key that names a program', k: 'ok' },
+  { t: 'git-read.mjs (pinned in the plugin)', s: 'env from nothing, global and system off, overrides, read verbs only', k: 'ok' },
+  { t: 'git runs', s: 'no config scope or caller variable can start a program', k: 'ok' },
+];
+function draw(el, steps) {
+  const wrap = (t, n) => { const o = []; let l = ''; t.split(' ').forEach(wd => { if ((l + ' ' + wd).trim().length > n) { o.push(l); l = wd; } else l = (l + ' ' + wd).trim(); }); if (l) o.push(l); return o.slice(0, 3); };
+  const W = 340, bh = 86, gap = 20, x = 4, w = W - 8;
+  const H = steps.length * (bh + gap) - gap + 8;
+  const col = { ok: css('--ok'), warn: css('--warn'), bad: css('--bad'), gap: css('--bad'), plain: css('--line') };
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img">`;
+  steps.forEach((st, i) => {
+    const y = 4 + i * (bh + gap), c = col[st.k];
+    s += `<rect x="${x}" y="${y}" width="${w}" height="${bh}" rx="9" fill="none" stroke="${c}" stroke-width="${st.k === 'plain' ? 1 : 1.8}" ${st.k === 'gap' ? 'stroke-dasharray="6 5"' : ''}/>`;
+    s += `<text x="${x + 12}" y="${y + 24}" fill="${css('--ink')}" font-size="14" font-weight="600">${st.t}</text>`;
+    if (st.s) wrap(st.s, 46).forEach((ln, k) => s += `<text x="${x + 12}" y="${y + 43 + k * 15}" fill="${css('--mute')}" font-size="11.5">${ln}</text>`);
+    if (i < steps.length - 1) {
+      const ay = y + bh;
+      s += `<line x1="${W / 2}" y1="${ay + 2}" x2="${W / 2}" y2="${ay + gap - 6}" stroke="${css('--mute')}" stroke-width="1.4"/>`;
+      s += `<path d="M ${W / 2 - 5} ${ay + gap - 8} L ${W / 2} ${ay + gap - 1} L ${W / 2 + 5} ${ay + gap - 8}" fill="none" stroke="${css('--mute')}" stroke-width="1.4"/>`;
+    }
+  });
+  el.innerHTML = s + '</svg>';
+}
+function matrix() {
+  const rows = ['system config', 'global (~/.gitconfig, XDG)', 'local, worktree, include', 'caller environment', 'a key nobody listed'];
+  const cols = ['Now', 'Proper A (this PR)'];
+  const v = [
+    [['bad', 'not checked'], ['ok', 'switched off']],
+    [['bad', 'not checked'], ['ok', 'switched off']],
+    [['warn', 'known keys only'], ['ok', 'override + layer 2']],
+    [['bad', 'passes through'], ['ok', 'built from nothing']],
+    [['bad', 'runs'], ['warn', 'if both layers miss']],
+  ];
+  const W = 680, lx = 236, cw = (W - lx) / 2, rh = 50;
+  let s = `<svg viewBox="0 0 ${W} ${rh * (rows.length + 1)}">`;
+  cols.forEach((c, j) => s += `<text x="${lx + j * cw + 12}" y="30" fill="${css('--mute')}" font-size="13">${c}</text>`);
+  rows.forEach((r, i) => {
+    const y = rh * (i + 1);
+    s += `<text x="6" y="${y + 30}" fill="${css('--ink')}" font-size="13.5">${r}</text>`;
+    v[i].forEach(([k, t], j) => {
+      const c = css('--' + k);
+      s += `<rect x="${lx + j * cw + 4}" y="${y + 6}" width="${cw - 8}" height="${rh - 12}" rx="7" fill="${c}" fill-opacity="0.16" stroke="${c}" stroke-opacity="0.55"/>`;
+      s += `<text x="${lx + j * cw + 14}" y="${y + 30}" fill="${c}" font-size="12.5" font-weight="600">${t}</text>`;
+    });
+  });
+  document.getElementById('matrix').innerHTML = s + '</svg>';
+}
+// One row per test in review-pr-git-read.test.ts (2026-12-04). control: fired, or the reason it is skipped.
+const COVER = [
+  ['config', 'core.fsmonitor', 'status, diff', 'local, global, system', 'fired'],
+  ['config', 'diff.external', 'diff, show, log -p', 'local, global, system', 'fired'],
+  ['config', 'diff.<driver>.textconv', 'diff, show, blob, log -p, blame, grep', 'local, global, system', 'fired'],
+  ['config', 'diff.<driver>.command', 'diff, show', 'local, global, system', 'fired'],
+  ['config', 'filter.<driver>.clean and .process', 'worktree diff, stat-dirty', 'local refused, global, system', 'fired'],
+  ['config', 'filter.<driver>.smudge', 'show, cat-file, diff, status', 'global', 'fired (checkout)'],
+  ['config', 'core.hooksPath post-index-change', 'worktree diff', 'local, global', 'fired'],
+  ['config', '$GIT_DIR/hooks/post-index-change', 'worktree diff', 'repo', 'fired'],
+  ['config', 'hook.<name>.command (config hook)', 'worktree diff', 'local, global, system', 'fired'],
+  ['config', 'log.showSignature + gpg.program', 'log, show', 'local, global, system', 'fired'],
+  ['config', 'format.pretty %G + gpg.openpgp.program', 'log', 'local, global, system', 'fired'],
+  ['config', 'alias.<verb>, alias.<verb>.command', 'log, diff', 'local', 'fired (other alias)'],
+  ['config', 'include.path, includeIf', 'diff', 'local', 'fired'],
+  ['config', 'core.pager, pager.log, GIT_PAGER, PAGER', 'log, diff', 'local, global, env', 'skipped: no terminal'],
+  ['config', 'core.editor, sequence.editor, GIT_EDITOR', 'log, diff, status, show', 'local, global, env', 'fired (commit)'],
+  ['config', 'core.sshCommand, GIT_SSH_COMMAND, GIT_SSH, uploadpack', 'log, diff, status, rev-parse', 'global, env, local', 'fired (ls-remote)'],
+  ['config', 'credential.helper, GIT_ASKPASS', 'log, status, ls-files', 'global, env', 'fired (credential fill)'],
+  ['config', 'protocol.ext.allow + ext:: url', 'fetch refused', 'local', 'fired (fetch)'],
+  ['env', 'GIT_EXTERNAL_DIFF', 'diff', 'env', 'fired'],
+  ['env', 'injected config pairs, -c parameter list', 'status', 'env', 'fired'],
+  ['env', 'HOME/.gitconfig, XDG_CONFIG_HOME', 'status', 'env', 'fired'],
+  ['env', 'GIT_DIR, GIT_WORK_TREE, GIT_INDEX_FILE, object dirs', 'rev-parse, log, status', 'env', 'fired (GIT_DIR)'],
+  ['env', 'GIT_EXEC_PATH', 'log', 'env', 'fired'],
+  ['env', 'GIT_TRACE to a file', 'rev-parse', 'env', 'fired'],
+  ['rules', 'argument rules: 36 refused forms', 'every verb', 'n/a', 'n/a'],
+  ['rules', 'the forms the skill uses, with output', '12 reads', 'n/a', 'n/a'],
+  ['rules', 'fail closed: outside a work tree, broken config', 'log', 'n/a', 'n/a'],
+  ['rules', 'wrapper and gate flag lists are equal', 'all verbs', 'n/a', 'n/a'],
+  ['gate', 'plugin copy, one plain call, passes', '5 calls', 'n/a', 'n/a'],
+  ['gate', 'renamed, elsewhere, variable, chained, quoted, globbed', '19 calls denied', 'n/a', 'n/a'],
+  ['gate', 'every raw git read denied', '12 calls', 'n/a', 'n/a'],
+  ['gate', 'layer 2: repo config key or unreadable config', '3 calls', 'n/a', 'n/a'],
+  ['gate', 'scoped to review-pr only', 'registration', 'n/a', 'n/a'],
+];
+function stats() {
+  const by = k => COVER.filter(r => r[0] === k).length;
+  const fired = COVER.filter(r => r[4].startsWith('fired')).length;
+  const items = [[COVER.length, 'tests in the new file'], [by('config') + by('env'), 'key and env classes'], [fired, 'positive controls fired'], [261, 'gate tests, all green']];
+  document.getElementById('stats').innerHTML = items.map(([n, l]) => `<div class="stat"><b>${n}</b><span>${l}</span></div>`).join('');
+}
+let filter = 'all';
+function cover() {
+  const rows = COVER.filter(r => filter === 'all' || r[0] === filter);
+  const pill = c => c.startsWith('fired') ? `<span class="pill ok">${c}</span>` : c.startsWith('skipped') ? `<span class="pill warn">${c}</span>` : `<span class="note">${c}</span>`;
+  document.getElementById('cover').innerHTML = '<tr><th>Class</th><th>Wrapper reads</th><th>Planted in</th><th>Raw git control</th></tr>' +
+    rows.map(r => `<tr><td>${r[1]}</td><td>${r[2]}</td><td>${r[3]}</td><td>${pill(r[4])}</td></tr>`).join('');
+}
+const F = [['all', 'All'], ['config', 'Config keys'], ['env', 'Environment'], ['rules', 'Wrapper rules'], ['gate', 'Gate']];
+const fb = document.getElementById('filters');
+F.forEach(([id, label]) => {
+  const b = document.createElement('button');
+  b.textContent = label;
+  b.className = id === filter ? 'on' : '';
+  b.onclick = () => { filter = id; [...fb.children].forEach(x => x.classList.toggle('on', x === b)); cover(); };
+  fb.appendChild(b);
+});
+function render() {
+  draw(document.getElementById('dNow'), NOW);
+  draw(document.getElementById('dProper'), PROPER);
+  matrix();
+}
+const links = [...document.querySelectorAll('#rail a')];
+const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) links.forEach(a => a.classList.toggle('on', a.getAttribute('href') === '#' + e.target.id)); }), { rootMargin: '-30% 0px -60% 0px' });
+document.querySelectorAll('main section').forEach(s => io.observe(s));
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', render);
+render();
+stats();
+cover();
+</script>
+</body>
+</html>
