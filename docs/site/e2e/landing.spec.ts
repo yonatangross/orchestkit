@@ -32,7 +32,7 @@ test.describe('Landing hero', () => {
     await expect(page.getByRole('navigation', { name: /install by host/i })).toBeVisible();
   });
 
-  test('hero A art sits beside the copy on desktop and stacks as 4:3 under the install on narrow', async ({ page }) => {
+  test('hero art fills its half beside the copy on desktop and spans the width above it on a phone', async ({ page }) => {
     // Pin the stored theme: emulateMedia is a no-op under defaultTheme "dark".
     await page.addInitScript(() => localStorage.setItem('theme', 'dark'));
     await page.setViewportSize({ width: 1440, height: 900 });
@@ -48,24 +48,26 @@ test.describe('Landing hero', () => {
         widthPct: Math.round((r.width / window.innerWidth) * 100),
         width: r.width,
         height: r.height,
-        aspect: r.height > 0 ? Number((r.width / r.height).toFixed(2)) : 0,
+        right: r.right,
         mask: cs.maskImage || (cs as CSSStyleDeclaration & { webkitMaskImage?: string }).webkitMaskImage || '',
+        blend: cs.mixBlendMode,
       };
     });
     // In flow (grid column 2). Absolute left column 2 empty beside a copy
     // column ~600px taller than the art (operator report 2026-09-25).
     expect(desktop.position).toBe('relative');
-    expect(desktop.widthPct).toBeGreaterThanOrEqual(40);
-    expect(desktop.widthPct).toBeLessThanOrEqual(75);
-    expect(desktop.mask).toMatch(/radial-gradient/);
-    // Both layers are cropped to the subject, 840x723 (~1.16). Full-column
+    // Fills its half and runs to the viewport edge (operator, 2026-12-01).
+    expect(desktop.widthPct).toBeGreaterThanOrEqual(52);
+    expect(desktop.widthPct).toBeLessThanOrEqual(65);
+    expect(desktop.right).toBeGreaterThanOrEqual(1440 - 1);
+    // Feathered outer edges over a transparent backdrop, no blend box.
+    expect(desktop.mask).toMatch(/linear-gradient/);
+    expect(desktop.blend).toBe('normal');
+    // Both layers are cropped to the scene, 1608x1060 (~1.52). Full-column
     // stretch + cover cropped the conductor (~2x zoom, #4345). Height must
     // track width at that ratio, not the tall copy column.
-    expect(desktop.height).toBeGreaterThan(300);
-    expect(desktop.height).toBeLessThan(600);
-    expect(desktop.aspect).toBeGreaterThan(1.1);
-    expect(desktop.aspect).toBeLessThan(1.25);
-    const expectedH = desktop.width * (723 / 840);
+    expect(desktop.height).toBeGreaterThan(500);
+    const expectedH = desktop.width * (1060 / 1608);
     expect(Math.abs(desktop.height - expectedH)).toBeLessThan(12);
 
     // Mockup caps display at 4.25rem so the headline is 3 lines at 1440.
@@ -105,20 +107,24 @@ test.describe('Landing hero', () => {
       const r = el.getBoundingClientRect();
       return {
         position: cs.position,
-        aspect: r.width > 0 ? Number((r.width / r.height).toFixed(2)) : 0,
+        left: r.left,
+        width: r.width,
+        height: r.height,
         top: r.top,
         bottom: r.bottom,
       };
     });
-    const h1Bottom = await page.locator('#hero-heading').evaluate((el) => el.getBoundingClientRect().bottom);
-    const installBottom = await page.locator('[data-hero-install]').evaluate((el) => el.getBoundingClientRect().bottom);
+    const h1Top = await page.locator('#hero-heading').evaluate((el) => el.getBoundingClientRect().top);
+    const installTop = await page.locator('[data-hero-install]').evaluate((el) => el.getBoundingClientRect().top);
     expect(mobile.position).toBe('relative');
-    // Same 840×723 subject crop as desktop (global.css aspect-ratio), not 4:3.
-    expect(mobile.aspect).toBeGreaterThan(1.1);
-    expect(mobile.aspect).toBeLessThan(1.25);
-    // Phones: mockup order is copy, art, then install (global.css flex order 1/2/3).
-    expect(mobile.top).toBeGreaterThan(h1Bottom - 1);
-    expect(installBottom).toBeGreaterThanOrEqual(mobile.bottom - 1);
+    // Edge to edge, above the headline (operator, 2026-12-01).
+    expect(Math.abs(mobile.left)).toBeLessThanOrEqual(1);
+    expect(Math.abs(mobile.width - 390)).toBeLessThanOrEqual(1);
+    expect(mobile.height).toBeGreaterThanOrEqual(300);
+    expect(mobile.top).toBeLessThan(h1Top);
+    // The headline starts below the art, so no text sits on the scene.
+    expect(h1Top).toBeGreaterThanOrEqual(mobile.bottom - 1);
+    expect(installTop).toBeGreaterThan(h1Top);
   });
 
   for (const width of [1280, 1575, 2000]) {
@@ -126,19 +132,25 @@ test.describe('Landing hero', () => {
       await page.addInitScript(() => localStorage.setItem('theme', 'dark'));
       await page.setViewportSize({ width, height: 900 });
       await page.goto('/');
-      const gap = await page.evaluate(() => {
+      const box = await page.evaluate(() => {
         const art = document.querySelector('.home-hero-art')!.getBoundingClientRect();
         const copy = document.querySelector('.home-hero-copy')!.getBoundingClientRect();
-        return { gap: art.left - copy.right, right: art.right };
+        return {
+          gap: art.left - copy.right,
+          width: art.width,
+          scroll: document.documentElement.scrollWidth - window.innerWidth,
+        };
       });
       // A source 44% black on the left plus a box that grew with the
       // viewport put the conductor ~490px from the headline at 2000px
-      // (operator, 2026-09-25). Now the art starts one column gap after the
-      // copy and stays inside the 1180px container.
-      expect(gap.gap).toBeGreaterThanOrEqual(0);
-      expect(gap.gap).toBeLessThanOrEqual(40);
-      // 1180px inner grid + subpixel rounding: allow 2px past half+590 (CI saw +1).
-      expect(gap.right).toBeLessThanOrEqual(width / 2 + 592);
+      // (operator, 2026-09-25). The art now starts at the copy: at most one
+      // column gap after it, and no further in than its faded edge.
+      expect(box.gap).toBeGreaterThanOrEqual(-70);
+      expect(box.gap).toBeLessThanOrEqual(40);
+      // Capped, so the scene cannot grow without bound on a wide screen.
+      expect(box.width).toBeLessThanOrEqual(921);
+      // Running to the viewport edge adds no sideways scroll.
+      expect(box.scroll).toBeLessThanOrEqual(1);
     });
   }
 
@@ -161,7 +173,7 @@ test.describe('Landing hero', () => {
     });
     expect(layers.light).toBe(1);
     expect(layers.dark).toBe(0);
-    expect(layers.mask).toMatch(/radial-gradient/);
+    expect(layers.mask).toMatch(/linear-gradient/);
   });
 
   test('theme switch runs the circle reveal and the art entrance', async ({ page, browserName }) => {

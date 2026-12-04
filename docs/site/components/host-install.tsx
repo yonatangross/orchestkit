@@ -12,7 +12,8 @@ import {
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { motion, useReducedMotion } from "motion/react";
-import { ArrowRight, Check, Copy } from "lucide-react";
+import { ArrowRight, Check } from "lucide-react";
+import { HarnessMark } from "@/components/audience/agent-icon";
 import { HostMark, type HostId } from "@/components/host-marks";
 import { SameRouteFade, sameRouteReplace } from "@/components/page-transition";
 import { CommandText, InstallSnippet, useTrackedCopy } from "@/components/install-snippet";
@@ -22,9 +23,9 @@ import {
 	HOST_INSTALLS,
 	HOST_INSTALL_BY_ID,
 	homeInstallHref,
-	parseHostId,
 	type HostInstallSpec,
 } from "@/lib/host-installs";
+import { type HarnessSource, pickHarness, syncHarness, useHarness } from "@/lib/harness";
 import { parseLibraryTab, type LibraryTab } from "@/lib/library-tab";
 import { track } from "@/lib/search-beacon";
 import { cn } from "@/lib/cn";
@@ -108,9 +109,6 @@ function passThroughClick(e: MouseEvent) {
 	);
 }
 
-/** Why the command box shows the host it shows (install_viewed.source). */
-type HostSource = "default" | "deeplink" | "click";
-
 /**
  * Homepage hero: pick a host, then that host's one command right under it.
  *
@@ -121,10 +119,11 @@ type HostSource = "default" | "deeplink" | "click";
  * now leads with compact host chips (Claude Code preselected) and the command
  * for the picked host, one line per command, labelled with the host.
  *
- * The selected host and the catalog tab come from the URL (`?host=`, `?lib=`)
- * via SearchParamsSync, not from page props, so `/` stays statically rendered.
- * The prerendered HTML shows the Claude Code default; a deep link switches to
- * its host right after hydration.
+ * The selected host is the page's one harness pick (lib/harness.ts), shared
+ * with the cards and the agents view. It and the catalog tab are read from the
+ * URL (`?host=`, `?lib=`) via SearchParamsSync, not from page props, so `/`
+ * stays statically rendered. The prerendered HTML shows the Claude Code default;
+ * a deep link or a stored pick switches the host right after hydration.
  *
  * Keyboard: every chip is its own tab stop. The chips are links in a nav, and
  * a roving tabindex hid 7 of the 8 hosts from Tab with nothing announcing the
@@ -155,19 +154,15 @@ export function HostInstallPicker({
 	const reduceMotion = useReducedMotion();
 	const list = hosts.map((id) => HOST_INSTALL_BY_ID[id]);
 	const fallback = list[0]?.id ?? "claude";
-	const [current, setCurrent] = useState<HostId>(fallback);
-	const [source, setSource] = useState<HostSource>("default");
+	const { id: harness, source } = useHarness();
+	const current = list.some((item) => item.id === harness) ? harness : fallback;
 	const [libraryTab, setLibraryTab] = useState<LibraryTab>("skills");
 	const [focusIdx, setFocusIdx] = useState(0);
 	const gridRef = useRef<HTMLDivElement>(null);
 	const itemRefs = useRef<(HTMLAnchorElement | null)[]>([]);
 
 	const syncFromUrl = (params: URLSearchParams) => {
-		const fromUrl = parseHostId(params.get("host") ?? undefined);
-		const known = list.some((item) => item.id === fromUrl);
-		const resolved = known ? fromUrl : fallback;
-		setCurrent(resolved);
-		if (known && params.get("host")) setSource((prev) => (prev === "click" ? prev : "deeplink"));
+		syncHarness(params.toString());
 		setLibraryTab(parseLibraryTab(params.get("lib") ?? undefined));
 	};
 
@@ -181,9 +176,9 @@ export function HostInstallPicker({
 		track("host_selected", { host: id });
 		if (passThroughClick(e)) return;
 		e.preventDefault();
+		// Inside the transition, so the command card keeps its cross-fade.
 		startTransition(() => {
-			setCurrent(id);
-			setSource("click");
+			pickHarness(id);
 			router.replace(homeInstallHref(id, libraryTab), sameRouteReplace);
 		});
 	};
@@ -274,6 +269,10 @@ export function HostInstallPicker({
 							}}
 							href={homeInstallHref(item.id, libraryTab)}
 							aria-current={selected ? "true" : undefined}
+							// Set here, or motion adds it only while whileTap is on: the
+							// server renders it and a reduced-motion browser does not,
+							// which is a hydration mismatch.
+							tabIndex={0}
 							onFocus={() => setFocusIdx(index)}
 							onClick={(e) => pick(e, item.id)}
 							initial={false}
@@ -302,7 +301,7 @@ export function HostInstallPicker({
 									aria-hidden="true"
 								/>
 							) : null}
-							<HostMark host={item.id} className="h-3.5 w-3.5" />
+							<HarnessMark host={item.id} size={14} />
 							{item.name}
 						</motion.a>
 					);
@@ -330,14 +329,13 @@ function FollowUpChip({ spec }: { spec: HostInstallSpec }) {
 				type="button"
 				onClick={copy}
 				aria-label={copied ? `Copied ${payload}` : `Copy ${payload} to clipboard`}
-				className="group inline-flex min-w-0 items-center gap-1.5 rounded-md border border-fd-border bg-[var(--color-fd-surface-raised)] px-2 py-0.5 font-mono text-[12.5px] text-fd-foreground transition-colors hover:border-fd-primary/50"
+				className="inline-flex min-w-0 items-center gap-1.5 rounded-md border border-fd-border bg-[var(--color-fd-surface-raised)] px-2 py-0.5 font-mono text-[12.5px] text-fd-foreground transition-colors hover:border-fd-primary/50"
 			>
+				<HarnessMark host={spec.id} size={14} />
 				<span className="truncate">{payload}</span>
 				{copied ? (
 					<Check className="h-3.5 w-3.5 shrink-0 text-fd-primary" aria-hidden="true" />
-				) : (
-					<Copy className="h-3.5 w-3.5 shrink-0 group-hover:text-fd-primary" aria-hidden="true" />
-				)}
+				) : null}
 			</button>
 		</span>
 	);
@@ -349,7 +347,7 @@ function HostCommandPanel({
 	split = false,
 }: {
 	spec: HostInstallSpec;
-	source: HostSource;
+	source: HarnessSource;
 	split?: boolean;
 }) {
 	// Terminal commands copy as one line joined with && (as Claude Code does),
@@ -407,11 +405,7 @@ function HostCommandPanel({
 								aria-label={copied ? `Copied ${payload}` : `Copy ${payload} to clipboard`}
 								className="home-install-copy"
 							>
-								{copied ? (
-									<Check className="h-4 w-4" aria-hidden="true" />
-								) : (
-									<Copy className="h-4 w-4" aria-hidden="true" />
-								)}
+								<HarnessMark host={spec.id} size={16} />
 								<span aria-live="polite">{copied ? "Copied" : "Copy"}</span>
 							</button>
 						</div>
@@ -468,11 +462,7 @@ function HostCommandPanel({
 							aria-label={copied ? `Copied ${payload}` : `Copy ${payload} to clipboard`}
 							className="inline-flex shrink-0 items-center gap-1.5 rounded-md px-2 py-1 font-semibold text-fd-primary transition-colors hover:bg-[var(--color-fd-primary-10)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fd-ring"
 						>
-							{copied ? (
-								<Check className="h-3.5 w-3.5" aria-hidden="true" />
-							) : (
-								<Copy className="h-3.5 w-3.5" aria-hidden="true" />
-							)}
+							<HarnessMark host={spec.id} size={14} />
 							<span aria-live="polite">{copied ? "Copied" : "Copy"}</span>
 						</button>
 					</div>

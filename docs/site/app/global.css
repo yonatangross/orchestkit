@@ -378,41 +378,50 @@
 }
 .home-install-aside { margin-top: 8px; }
 
-/* Art box keeps the art's ratio (both layers are cropped to 1.16:1). Never
+/* The art fills its half of the hero (operator, 2026-12-01: "why image so
+   small and not fitting perfectly"). It starts a little inside column 1's
+   end, runs to the viewport edge, and rises into the top padding and the row
+   gap, so the figure stands about as tall as the headline block.
+   The box keeps the art's ratio (both layers are cropped to 1.517:1). Never
    stretch it to the copy column height: object-fit:cover then cropped the
    conductor to one arm at about 2x zoom (reviewer-estate-3 HOLD on #4345).
-   Capped to column 2, no gutter bleed: the old source was 44% black on the
-   left and the box grew with the viewport, so at 2000px the conductor sat
-   ~490px from the headline (operator, 2026-09-25). Both themes feather every
-   edge into the page, since each theme now has its own art. */
+   Width is capped and the box starts at the copy, so the conductor stays near
+   the headline on wide screens (operator, 2026-09-25). The images carry their
+   own transparency (scripts/recolor-hero-art.sh), so there is no backdrop to
+   blend away; the mask only feathers the scene's outer edges. */
 .home-hero-art {
+  /* From the container's right edge to the viewport's. */
+  --art-bleed: calc(max(0px, (100vw - var(--hero-max)) / 2) + var(--hero-pad));
+  /* Into the column gap and the faded end of column 1, from 1000px up. */
+  --art-overlap: clamp(0px, (100vw - 1000px) * 0.22, 96px);
   position: relative;
   grid-column: 2;
   grid-row: 1;
   align-self: center;
-  width: 100%;
+  justify-self: start;
+  width: min(100% + var(--art-bleed) + var(--art-overlap), 920px);
+  max-width: none;
   height: auto;
-  aspect-ratio: 840 / 723;
+  margin: -48px 0 -32px calc(-1 * var(--art-overlap));
+  aspect-ratio: 1608 / 1060;
   z-index: 1;
   pointer-events: none;
-  /* Radial, sized to the box (closest-side) so it reaches full transparency
-     AT the edges. Four linear fades, or an ellipse larger than the box, left
-     straight edges where the art's backdrop hid the page grid. */
-  -webkit-mask-image: radial-gradient(closest-side at 55% 50%, #000 62%, transparent 100%);
-  mask-image: radial-gradient(closest-side at 55% 50%, #000 62%, transparent 100%);
+  -webkit-mask-image:
+    linear-gradient(to right, transparent, #000 13%, #000 94%, transparent),
+    linear-gradient(to bottom, transparent, #000 13%, #000 82%, transparent);
+  mask-image:
+    linear-gradient(to right, transparent, #000 13%, #000 94%, transparent),
+    linear-gradient(to bottom, transparent, #000 13%, #000 82%, transparent);
+  -webkit-mask-composite: source-in;
+  mask-composite: intersect;
 }
 
 .home-hero-art img {
   object-fit: cover;
-  object-position: center center;
+  /* The conductor sits at 61% across: a narrower box trims both sides of the
+     orchestra evenly around that point, never the figure. */
+  object-position: 61% 50%;
 }
-/* Blend each art into the page as the mockup does: the light art's cream
-   backdrop multiplies away over the gold glow, the dark art's plum backdrop
-   screens away, so neither shows a rectangle. On the box, not the images:
-   its mask makes it an isolated group, so a blend inside it would only meet
-   transparency. */
-:root:not(.dark) .home-hero-art { mix-blend-mode: multiply; }
-.dark .home-hero-art { mix-blend-mode: screen; }
 
 /* One layer per theme. The incoming layer settles in with a keyframe, not a
    transition: fumadocs sets next-themes disableTransitionOnChange, which
@@ -481,7 +490,7 @@
 }
 
 @media (max-width: 900px) {
-  /* One column in the mockup's phone order: copy, art, install, links. */
+  /* One column: art across the full width, then copy, install, links. */
   .home-hero-inner {
     --hero-pad: 16px;
     display: flex;
@@ -497,12 +506,17 @@
   .home-hero-sub { max-width: none; }
   .home-hero-cta .home-hero-btn { flex: 1 1 100%; justify-content: center; }
 
+  /* Above the headline, edge to edge. The copy rises into the art's faded
+     floor: only the release pill sits there, and the headline starts below. */
   .home-hero-art {
-    order: 2;
-    width: 100%;
-    max-width: 300px;
-    margin: 0 auto;
-    align-self: center;
+    order: 0;
+    align-self: stretch;
+    width: auto;
+    /* 560px keeps the box near the art's ratio up to 900px, so the baton
+       light and the podium never move into the faded rows. */
+    height: clamp(300px, 84vw, 560px);
+    aspect-ratio: auto;
+    margin: -32px calc(-1 * var(--hero-pad)) -56px;
   }
 
   .home-hero-copy-actions { order: 3; align-self: stretch; min-width: 0; }

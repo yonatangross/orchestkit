@@ -1,7 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { TakeItWidget } from "@/components/audience/take-it-widget";
+import { HARNESS_MARKS } from "@/components/audience/agent-mark-data";
 import { HostInstallGrid, HostInstallPicker } from "@/components/host-install";
 import { SITE } from "@/lib/constants";
+import { HARNESS_STORAGE_KEY, resetHarness } from "@/lib/harness";
 import { HOST_INSTALLS } from "@/lib/host-installs";
 import { track } from "@/lib/search-beacon";
 
@@ -59,6 +62,9 @@ function reducedMotionMatchMedia(query: string) {
 describe("HostInstallPicker", () => {
 	beforeEach(() => {
 		search = new URLSearchParams();
+		localStorage.clear();
+		resetHarness();
+		window.history.replaceState(null, "", "/");
 		replace.mockClear();
 		vi.mocked(track).mockClear();
 		vi
@@ -315,6 +321,17 @@ describe("HostInstallPicker", () => {
 		}
 	});
 
+	it("writes tabindex on every chip under reduced motion, as the server does", () => {
+		// motion adds tabindex="0" only while whileTap is set. The server cannot
+		// know the preference, so it rendered the attribute and a reduced-motion
+		// browser did not: a hydration mismatch on all 8 chips.
+		render(<HostInstallPicker />);
+		const group = screen.getByRole("group", { name: "Hosts" });
+		for (const chip of within(group).getAllByRole("link")) {
+			expect(chip.getAttribute("tabindex")).toBe("0");
+		}
+	});
+
 	it("never prerenders cards at opacity 0 under reduced motion", () => {
 		vi.spyOn(window, "matchMedia").mockImplementation(
 			(query: string) =>
@@ -458,6 +475,63 @@ describe("HostInstallPicker", () => {
 		const next = await screen.findByRole("button", { name: /copy yonatangross\/orchestkit to clipboard/i });
 		expect(next.textContent).toContain("Copy");
 		expect(next.textContent).not.toContain("Copied");
+	});
+
+	it("remembers a clicked host and shows it on the next visit", async () => {
+		const first = render(<HostInstallPicker />);
+		fireEvent.click(screen.getByRole("link", { name: "Devin" }));
+		expect(localStorage.getItem(HARNESS_STORAGE_KEY)).toBe("devin");
+		first.unmount();
+		resetHarness();
+		render(<HostInstallPicker />);
+		await waitFor(() =>
+			expect(screen.getByRole("link", { name: "Devin" }).getAttribute("aria-current")).toBe("true"),
+		);
+	});
+
+	it("does not store a deep link's host", async () => {
+		search = new URLSearchParams("host=pi");
+		render(<HostInstallPicker />);
+		await waitFor(() =>
+			expect(screen.getByRole("link", { name: "Pi" }).getAttribute("aria-current")).toBe("true"),
+		);
+		expect(localStorage.getItem(HARNESS_STORAGE_KEY)).toBeNull();
+	});
+
+	it("shares one pick with the cards, both ways", async () => {
+		const view = render(
+			<>
+				<HostInstallPicker />
+				<TakeItWidget />
+			</>,
+		);
+		fireEvent.click(screen.getByRole("link", { name: "Cursor" }));
+		await waitFor(() =>
+			expect((screen.getByRole("radio", { name: "Cursor" }) as HTMLInputElement).checked).toBe(true),
+		);
+		expect(screen.getByRole("button", { name: "Copy for Cursor: verify" })).toBeTruthy();
+		fireEvent.click(screen.getByRole("radio", { name: "Codex" }));
+		await waitFor(() =>
+			expect(screen.getByRole("link", { name: "Codex" }).getAttribute("aria-current")).toBe("true"),
+		);
+		view.unmount();
+	});
+
+	it("puts the picked host's logo on both hero copy buttons", async () => {
+		for (const spec of HOST_INSTALLS) {
+			search = new URLSearchParams(`host=${spec.id}`);
+			resetHarness();
+			const view = render(<HostInstallPicker layout="split" />);
+			await waitFor(() =>
+				expect(screen.getByRole("link", { name: spec.name }).getAttribute("aria-current")).toBe("true"),
+			);
+			const buttons = [...document.querySelectorAll("[data-hero-install] button")];
+			expect(buttons).toHaveLength(spec.then ? 2 : 1);
+			for (const button of buttons) {
+				expect(button.querySelector("svg")?.getAttribute("data-mark")).toBe(HARNESS_MARKS[spec.id]);
+			}
+			view.unmount();
+		}
 	});
 
 	it("copies two Codex lines as one clipboard payload", async () => {

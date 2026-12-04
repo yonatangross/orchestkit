@@ -165,6 +165,152 @@ test.describe("Site QA", () => {
 		}
 	});
 
+	// The Humans | Agents toggle (approved round 2, 2026-12-01).
+	test.describe("audience toggle", () => {
+		/**
+		 * Console lines that are not this page's errors: a blocked network
+		 * request, and instrumentation-client.ts's dev-only notice that CI runs
+		 * `next dev` with no PostHog key.
+		 */
+		const EXPECTED_CONSOLE = ["Failed to load resource", "NEXT_PUBLIC_POSTHOG_KEY variable required by PostHog"];
+
+		/** Script errors and console errors. */
+		function watchErrors(page: import("@playwright/test").Page): string[] {
+			const errors: string[] = [];
+			page.on("pageerror", (error) => errors.push(String(error)));
+			page.on("console", (message) => {
+				const text = message.text();
+				if (message.type() === "error" && !EXPECTED_CONSOLE.some((start) => text.startsWith(start))) {
+					errors.push(text);
+				}
+			});
+			return errors;
+		}
+
+		test("arrow keys switch the view, and the choice survives a reload", async ({ page }) => {
+			const errors = watchErrors(page);
+			await page.goto("/");
+			const group = page.getByRole("radiogroup", { name: "Who is reading this page" });
+			const humans = group.getByRole("radio", { name: "Humans" });
+			const agents = group.getByRole("radio", { name: "Agents" });
+			const doc = page.locator("#agents-view-markdown");
+			const take = page.getByRole("heading", { name: "Take it to your agent" });
+			await expect(humans).toBeChecked();
+			await expect(take).toBeVisible();
+			await expect(doc).toBeHidden();
+			// Past hydration, so the key press reaches React.
+			await page.waitForLoadState("networkidle");
+
+			await humans.focus();
+			await page.keyboard.press("ArrowRight");
+			await expect(agents).toBeChecked();
+			await expect(doc).toBeVisible();
+			await expect(take).toBeHidden();
+			await expect(page.locator("#hero-heading")).toBeHidden();
+			await expect(page).toHaveURL(/\?view=agents$/);
+
+			await page.goto("/");
+			await expect(doc).toBeVisible();
+			await expect(agents).toBeChecked();
+
+			await page.waitForLoadState("networkidle");
+			await agents.focus();
+			await page.keyboard.press("ArrowLeft");
+			await expect(humans).toBeChecked();
+			await expect(take).toBeVisible();
+			await expect(doc).toBeHidden();
+			await expect(page).toHaveURL(/\/$/);
+			expect(errors).toEqual([]);
+		});
+
+		test("?view=agents is set on <html> before the client starts", async ({ page }) => {
+			await page.goto("/?view=agents", { waitUntil: "commit" });
+			await expect(page.locator("html")).toHaveAttribute("data-audience", "agents");
+			await expect(page.locator("#agents-view-markdown")).toBeVisible();
+		});
+
+		test("reduced motion swaps the view with no dissolve", async ({ page }) => {
+			const errors = watchErrors(page);
+			await page.emulateMedia({ reducedMotion: "reduce" });
+			await page.goto("/");
+			await page.waitForLoadState("networkidle");
+			await page.getByRole("radiogroup").getByText("Agents").click();
+			await expect(page.locator("html")).toHaveAttribute("data-audience", "agents");
+			await expect(page.locator("canvas.ork-dissolve")).toHaveCount(0);
+			// Includes hydration mismatches, which show up only under this setting.
+			expect(errors).toEqual([]);
+		});
+
+		test("the curtain enters from the left going to agents, from the right coming back", async ({ page }) => {
+			await page.goto("/");
+			await page.waitForLoadState("networkidle");
+			const curtain = page.locator("canvas.ork-dissolve");
+			await page.getByRole("radiogroup").getByText("Agents").click();
+			await expect(curtain).toHaveAttribute("data-from", "left");
+			await expect(curtain).toHaveCount(0);
+			await page.getByRole("radiogroup").getByText("Humans").click();
+			await expect(curtain).toHaveAttribute("data-from", "right");
+		});
+
+		test("one harness pick drives both pickers and survives a reload", async ({ page }) => {
+			await page.goto("/");
+			await page.waitForLoadState("networkidle");
+			const cards = page.getByRole("group", { name: "Your agent" });
+			await cards.getByText("Devin").click();
+			await expect(page).toHaveURL(/\?host=devin$/);
+			await expect(page.locator('[aria-label="Devin install command"]')).toBeVisible();
+			await page.goto("/");
+			await expect(page.locator('[aria-label="Devin install command"]')).toBeVisible();
+			await expect(cards.getByRole("radio", { name: "Devin" })).toBeChecked();
+		});
+
+		test("the lead card action matches the pointer and the page ground runs through", async ({ page, hasTouch }) => {
+			await page.goto("/");
+			const lead = page.getByRole("article").filter({ hasText: "review-pr" });
+			const link = lead.getByRole("link", { name: "Open in Claude Code" });
+			const copy = lead.getByRole("button", { name: "Copy for Claude Code" });
+			if (hasTouch) {
+				await expect(link).toBeHidden();
+				await expect(copy).toBeVisible();
+			} else {
+				await expect(link).toHaveAttribute("href", /^claude-cli:\/\/open\?q=/);
+				await expect(copy).toBeHidden();
+			}
+			for (const id of ["#library", "#take"]) {
+				await expect(page.locator(id)).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+			}
+		});
+
+		for (const width of [390, 800, 1100]) {
+			test(`neither view overflows sideways at ${width}px`, async ({ page }) => {
+				await page.setViewportSize({ width, height: 844 });
+				for (const path of ["/", "/?view=agents"]) {
+					await page.goto(path);
+					await expect(page.getByRole("radiogroup")).toBeVisible();
+					const past = await page.evaluate(() => {
+						const header = document.querySelector("#nd-nav")!.getBoundingClientRect();
+						const toggle = document.querySelector(".ork-aud")!.getBoundingClientRect();
+						return {
+							page: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+							toggleRight: toggle.right - window.innerWidth,
+							toggleBelow: toggle.bottom - header.bottom,
+						};
+					});
+					expect(past.page, `${path} page`).toBeLessThanOrEqual(1);
+					expect(past.toggleRight, `${path} toggle past the right edge`).toBeLessThanOrEqual(0);
+					expect(past.toggleBelow, `${path} toggle below the header`).toBeLessThanOrEqual(0.5);
+				}
+			});
+		}
+
+		test("a phone gets copy buttons only", async ({ page }) => {
+			await page.setViewportSize({ width: 390, height: 844 });
+			await page.goto("/");
+			await expect(page.getByRole("button", { name: "Copy for Claude Code: verify" })).toBeVisible();
+			await expect(page.getByRole("link", { name: "Open in Claude Code: verify" })).toBeHidden();
+		});
+	});
+
 	test.describe("phone", () => {
 		test.use({ viewport: { width: 390, height: 844 } });
 

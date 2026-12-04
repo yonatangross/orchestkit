@@ -684,6 +684,10 @@ See [CONTRIBUTING.md](./CONTRIBUTING.md) for details.
 <!-- AUTO-GENERATED from CHANGELOG.md by scripts/stamp-whats-new.mjs — do not hand-edit between the ork:whats-new markers. -->
 <!-- Regenerated on `npm run build`; CI (`--check`) fails if this is stale. Full history: [CHANGELOG.md](CHANGELOG.md). -->
 
+**[v10.22.0](https://github.com/yonatangross/orchestkit/compare/v10.21.2...v10.22.0)** · 2026-12-03
+
+- **site:** one harness picker, marked copy buttons, directional curtain (#5515)
+
 **[v10.21.2](https://github.com/yonatangross/orchestkit/compare/v10.21.1...v10.21.2)** · 2026-12-03
 
 - **docs-site:** clear serious axe findings and add an accessibility statement (#5519)
@@ -720,15 +724,6 @@ See [CONTRIBUTING.md](./CONTRIBUTING.md) for details.
 **[v10.20.3](https://github.com/yonatangross/orchestkit/compare/v10.20.2...v10.20.3)** · 2026-11-28
 
 - **ci:** scope token permissions on rp-diff-gate and prune-playgrounds (#5485)
-
-**[v10.20.2](https://github.com/yonatangross/orchestkit/compare/v10.20.1...v10.20.2)** · 2026-11-27
-
-- **ci:** always add release media, never guess it is already there (#5474)
-- **ci:** release-please gate fails closed on skip decisions (#5479)
-- **ci:** root causes for two scheduled-job failures (#5478)
-- **ci:** rp gate runs the base script, requires verified commits (#5481)
-- **ci:** show release media in the notes, give ffmpeg install time (#5469)
-- …and 3 more (see [CHANGELOG.md](CHANGELOG.md))
 
 _See [CHANGELOG.md](CHANGELOG.md) for the full release history._
 <!--/ork-->
