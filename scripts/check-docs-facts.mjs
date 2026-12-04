@@ -77,7 +77,12 @@ const TRIPLE = /(\d+)\s+skills?,\s*(\d+)\s+agents?(?:,\s*(?:and\s+)?(\d+)\s+hook
 // "6 agents use `opus`", "**23 agents** use `sonnet`", "4 agents inherit".
 const MODEL_CLAIM = /(\d+) agents?\*{0,2} (?:uses? [`*]*(opus|sonnet|haiku|inherit)\b|(inherit)\b)/gi;
 // "22 of the 36 agents grant `mcp__context7__*`", "the 22 agents that grant it".
+// Both shapes count only on a line that names context7, so "2 agents grant only
+// Tavily tools" stays a true sentence about something else.
 const CONTEXT7_CLAIM = /(\d+)(?: of [^.\n]{0,30}?)? agents? (?:that )?grant\b/g;
+// "that is **31 of 36 agents** whose behaviour changes when context7 is absent".
+const CONTEXT7_BOLD_CLAIM = /\*\*(\d+) of (?:the )?\d+ agents?\*\*/g;
+const NAMES_CONTEXT7 = /context7/i;
 
 function* mdxFiles(dir) {
   for (const e of readdirSync(dir, { withFileTypes: true })) {
@@ -96,10 +101,14 @@ for (const file of files) {
   const isReadme = file === README;
   readFileSync(file, 'utf8').split('\n').forEach((line, i) => {
     if (line.includes('docs-facts-ignore')) return;
-    for (const m of line.matchAll(CONTEXT7_CLAIM)) {
-      if (Number(m[1]) !== context7Agents) {
-        console.error(`${rel}:${i + 1} states "${m[0]}" — actual: ${context7Agents} agents grant mcp__context7__*`);
-        errors++;
+    if (NAMES_CONTEXT7.test(line)) {
+      for (const pat of [CONTEXT7_CLAIM, CONTEXT7_BOLD_CLAIM]) {
+        for (const m of line.matchAll(pat)) {
+          if (Number(m[1]) !== context7Agents) {
+            console.error(`${rel}:${i + 1} states "${m[0]}" — actual: ${context7Agents} agents grant mcp__context7__*`);
+            errors++;
+          }
+        }
       }
     }
     if (isReadme) return; // the remaining checks stay scoped to the docs pages

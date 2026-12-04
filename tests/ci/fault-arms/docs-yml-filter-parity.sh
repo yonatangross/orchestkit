@@ -32,6 +32,8 @@ INPUT_FILES=(
   package.json
   package-lock.json
   .nvmrc
+  README.md
+  .claude-plugin/marketplace.json
 )
 
 make_fixture() { # make_fixture <dir>: the gate, docs.yml and placeholder inputs

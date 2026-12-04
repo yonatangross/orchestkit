@@ -52,7 +52,13 @@ try {
     '- **`opus`**: 6 agents use Opus.\n- **`sonnet`**: 10 agents use Sonnet.\n- **`inherit`**: 13 agents inherit.\n', 1);
   // Old wording from mcp-servers.mdx and claude-code.mdx.
   expect('old context7 count fails', '22 of the 3 agents grant `mcp__context7__*` in their frontmatter.\n', 1);
-  expect('old "agents that grant it" wording fails', 'The 22 agents that grant it answer from training data.\n', 1);
+  expect('old "agents that grant it" wording fails', 'The 22 agents that grant it answer from training data when context7 is absent.\n', 1);
+  // A line that does not name context7 is not a context7 claim. 3 != 2, so the
+  // pre-fix pattern failed this true sentence.
+  expect('non-context7 "agents grant" sentence passes', '3 agents grant only Tavily tools.\n', 0);
+  // Bold "**N of M agents**" form from mcp-servers.mdx.
+  expect('wrong bold context7 total fails', 'That is **1 of 3 agents** whose behaviour changes when context7 is absent.\n', 1);
+  expect('correct bold context7 total passes', 'That is **2 of 3 agents** whose behaviour changes when context7 is absent.\n', 0);
   // Corrected text.
   expect('correct model split passes', '- **`opus`**: 1 agents use Opus.\n- **2 agents** use `sonnet`.\n- 0 agents inherit.\n', 0);
   expect('correct context7 count passes', '2 of the 3 agents grant `mcp__context7__*` in their frontmatter.\n', 0);
