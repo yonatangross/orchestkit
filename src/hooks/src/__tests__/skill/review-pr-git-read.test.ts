@@ -260,11 +260,16 @@ describe('#5015 key classes: the wrapper runs no planted program (each with a ra
     expect(fx.fired()).toEqual([]);
   });
 
-  test('hook.<name>.command for post-index-change (a config-defined hook): local, global and system', () => {
+  test('hook.<name>.command for post-index-change (a config-defined hook): local, global and system', (t) => {
     for (const scope of SCOPES) {
       const fx = fixture(`cfghook-${scope}`);
       plant(fx, scope, 'hook.probe.event', 'post-index-change');
       const env = plant(fx, scope, 'hook.probe.command', fx.canary('cfghook'));
+      // Config-defined hooks are new in git 2.5x: on a git that does not list
+      // the planted hook, no read can run it and the control would fail for
+      // that reason, so the test is skipped there, stated.
+      const listed = spawnSync('git', ['hook', 'list', 'post-index-change'], { cwd: fx.repo, env, encoding: 'utf8' });
+      if (!listed.stdout.includes('probe')) t.skip('this git has no config-defined hooks (git hook list does not show hook.probe)');
       touchDirty(fx, 'f.txt');
       fx.fired();
       fx.g(['diff'], env);
