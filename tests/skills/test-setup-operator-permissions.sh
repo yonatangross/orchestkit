@@ -217,5 +217,77 @@ const w=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8")).unattende
 process.exit(w.max_wait_ms==="1800000" ? 0 : 1)' "$T/check-prec-cap.json" \
   && ok "launch env cap wins over settings env cap" || bad "settings env won the cap conflict: $(head -c 600 "$T/check-prec-cap.json")"
 
+# 13. CC 2.1.314 write twin of the read boundary. blockWritesOutsideWorkingDirectories
+# true without a user-scope additionalDirectories covering ~/.claude is named, never failed on.
+H8="$T/home-write-block"; mkdir -p "$H8/.claude"
+printf '{\n  "permissions": { "blockWritesOutsideWorkingDirectories": true }\n}\n' > "$H8/.claude/settings.json"
+run_chk "$H8" "$T/check-wb.json" json
+node -e '
+const w=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8")).write_boundary;
+process.exit(w && w.block_writes_outside==="true" && /blockWritesOutsideWorkingDirectories is true/.test(w.warning||"") && /auto-memory/.test(w.warning||"") ? 0 : 1)' "$T/check-wb.json" \
+  && ok "write block without ~/.claude in additionalDirectories is warned" || bad "write boundary posture wrong: $(head -c 600 "$T/check-wb.json")"
+run_chk "$H8" "$T/check-wb.txt" text
+grep -q 'warn: permissions.blockWritesOutsideWorkingDirectories is true' "$T/check-wb.txt" && ok "text mode prints the write boundary warning" || bad "text mode has no write boundary warning"
+
+# 13b. control: ~/.claude covered by a user-scope additionalDirectories means no warning
+H9="$T/home-write-block-covered"; mkdir -p "$H9/.claude"
+printf '{\n  "permissions": { "blockWritesOutsideWorkingDirectories": true, "additionalDirectories": ["%s/.claude"] }\n}\n' "$H9" > "$H9/.claude/settings.json"
+run_chk "$H9" "$T/check-wb-covered.json" json
+node -e '
+const w=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8")).write_boundary;
+process.exit(w.block_writes_outside==="true" && w.warning===null ? 0 : 1)' "$T/check-wb-covered.json" \
+  && ok "write block with ~/.claude covered: no warning" || bad "write boundary warned although ~/.claude is covered"
+
+# 13c. control: key unset, no warning
+run_chk "$H3" "$T/check-wb-unset.json" json
+node -e '
+const w=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8")).write_boundary;
+process.exit(w.block_writes_outside==="unset" && w.warning===null ? 0 : 1)' "$T/check-wb-unset.json" \
+  && ok "write block unset: no warning" || bad "write boundary warned with the key unset"
+
+# 14. CC 2.1.319 permissions.denyInsteadOfPrompting: reported next to idle compaction and the watchdog.
+H10="$T/home-deny"; mkdir -p "$H10/.claude"
+printf '{\n  "permissions": { "denyInsteadOfPrompting": true }\n}\n' > "$H10/.claude/settings.json"
+run_chk "$H10" "$T/check-deny.json" json
+node -e '
+const d=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8")).unattended.deny_instead_of_prompting;
+process.exit(d.setting==="true" && d.source===process.argv[2] && d.warning===null && d.ignored_in_project_scope===null ? 0 : 1)' "$T/check-deny.json" "$H10/.claude/settings.json" \
+  && ok "denyInsteadOfPrompting in user settings is reported with its file" || bad "deny_instead_of_prompting posture wrong: $(head -c 600 "$T/check-deny.json")"
+run_chk "$H10" "$T/check-deny.txt" text
+grep -q 'denyInsteadOfPrompting=true' "$T/check-deny.txt" && ok "text mode prints denyInsteadOfPrompting" || bad "text mode has no denyInsteadOfPrompting"
+
+# 14b. control: key unset
+run_chk "$H3" "$T/check-deny-unset.json" json
+node -e '
+const d=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8")).unattended.deny_instead_of_prompting;
+process.exit(d.setting==="unset" && d.source===null && d.warning===null ? 0 : 1)' "$T/check-deny-unset.json" \
+  && ok "denyInsteadOfPrompting unset: no warning" || bad "denyInsteadOfPrompting warned with the key unset"
+
+# 14c. a project-scope declaration is ignored by CC, so it is named with its file and not counted as set.
+P1="$T/proj-deny"; mkdir -p "$P1/.claude"
+printf '{\n  "permissions": { "denyInsteadOfPrompting": true }\n}\n' > "$P1/.claude/settings.json"
+rc=0; "${UNSET_ENV[@]}" ORK_SETTINGS_HOME="$H3" bash "$CHECKER" "$P1" --json > "$T/check-deny-proj.json" || rc=$?
+[ "$rc" -eq 1 ] || bad "checker exited $rc for the project-scope case (want 1)"
+node -e '
+const d=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8")).unattended.deny_instead_of_prompting;
+process.exit(d.setting==="unset" && d.ignored_in_project_scope===process.argv[2] && /project-scope file/.test(d.warning||"") ? 0 : 1)' "$T/check-deny-proj.json" "$P1/.claude/settings.json" \
+  && ok "project-scope denyInsteadOfPrompting is reported as ignored" || bad "project-scope deny_instead_of_prompting wrong: $(head -c 600 "$T/check-deny-proj.json")"
+
+# 15. CC 2.1.267 maxEffortLevel: a cap below max is reported with its file, the lowest cap wins, never failed on.
+H11="$T/home-effort-cap"; mkdir -p "$H11/.claude"
+printf '{\n  "maxEffortLevel": "high",\n  "modelSettings": { "claude-sonnet-5-5": { "maxEffortLevel": "max" } }\n}\n' > "$H11/.claude/settings.json"
+run_chk "$H11" "$T/check-cap.json" json
+node -e '
+const c=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8")).effort_cap;
+process.exit(c.max_effort_level==="high" && c.source===process.argv[2] && c.per_model_caps===1 && /runs at high/.test(c.note||"") ? 0 : 1)' "$T/check-cap.json" "$H11/.claude/settings.json" \
+  && ok "maxEffortLevel cap is reported with its file and a note" || bad "effort cap posture wrong: $(head -c 600 "$T/check-cap.json")"
+
+# 15b. control: key unset or "max" (no cap) means no note
+run_chk "$H3" "$T/check-cap-unset.json" json
+node -e '
+const c=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8")).effort_cap;
+process.exit(c.max_effort_level==="unset" && c.note===null ? 0 : 1)' "$T/check-cap-unset.json" \
+  && ok "maxEffortLevel unset: no note" || bad "effort cap noted with the key unset"
+
 echo "Results: $PASS passed, $FAIL failed"
 [ "$FAIL" -eq 0 ]
