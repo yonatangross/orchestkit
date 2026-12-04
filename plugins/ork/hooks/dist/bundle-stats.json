@@ -47,8 +47,8 @@
       "exports": 55
     },
     "skill": {
-      "size": 90794,
-      "sizeKB": "88.67",
+      "size": 91724,
+      "sizeKB": "89.57",
       "exports": 71
     },
     "agent": {
@@ -57,8 +57,8 @@
       "exports": 73
     }
   },
-  "totalSize": 918591,
-  "totalSizeKB": "897.06",
+  "totalSize": 919521,
+  "totalSizeKB": "897.97",
   "inputs": 118,
-  "avgBundleSizeKB": "81.55"
+  "avgBundleSizeKB": "81.63"
 }
