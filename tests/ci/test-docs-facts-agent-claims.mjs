@@ -23,6 +23,7 @@ let failed = 0;
 
 try {
   for (const d of ['scripts', 'shared', 'src/agents', 'src/skills/demo', 'src/hooks', 'docs/site/content/docs/agents']) {
+    // (src/skills/mcp-patterns and the reference pages are created by expectAt.)
     mkdirSync(join(SCRATCH, d), { recursive: true });
   }
   copyFileSync(join(ROOT, 'scripts/check-docs-facts.mjs'), join(SCRATCH, 'scripts/check-docs-facts.mjs'));
@@ -36,14 +37,31 @@ try {
   agent('c', 'sonnet', 'Read');
   const page = join(SCRATCH, 'docs/site/content/docs/agents/page.mdx');
 
-  const expect = (label, text, wantRc) => {
-    writeFileSync(page, text);
+  const run = (label, wantRc) => {
     const r = spawnSync('node', [join(SCRATCH, 'scripts/check-docs-facts.mjs')], { encoding: 'utf8' });
     if (r.status === wantRc) {
       console.log(`PASS: ${label} (rc ${r.status})`);
     } else {
       console.error(`FAIL: ${label}: rc ${r.status}, want ${wantRc}\n${r.stdout}${r.stderr}`);
       failed++;
+    }
+    return r;
+  };
+  const expect = (label, text, wantRc) => {
+    writeFileSync(page, text);
+    return run(label, wantRc);
+  };
+  // Same, but for a file at another real relative path (the canonical source of
+  // the claim, README.md). The file is removed afterwards so cases stay independent.
+  const expectAt = (rel, label, text, wantRc) => {
+    const file = join(SCRATCH, rel);
+    mkdirSync(dirname(file), { recursive: true });
+    writeFileSync(file, text);
+    writeFileSync(page, 'nothing to see.\n');
+    try {
+      return run(label, wantRc);
+    } finally {
+      rmSync(file);
     }
   };
 
@@ -77,6 +95,75 @@ try {
   expect('correct context7 count passes', '2 of the 3 agents grant `mcp__context7__*` in their frontmatter.\n', 0);
   // Escape hatch.
   expect('docs-facts-ignore skips the line', '22 of the 3 agents grant context7 docs-facts-ignore\n', 0);
+
+  // ── Scope: a fraction is the context7 count only in the sentence naming context7.
+  // Scratch truth is 2 of 3 agents grant context7.
+  expect('mixed-subject line, other fraction is a different subject, passes',
+    '2 of 3 agents grant context7. Separately, 1 of 3 agents run this audit.\n', 0);
+  expect('mixed-subject line, wrong context7 fraction first, fails',
+    '1 of 3 agents grant context7. Separately, 2 of 3 agents run this audit.\n', 1);
+  expect('mixed-subject line, wrong context7 fraction last, fails',
+    '1 of 3 agents run this audit. Separately, 1 of 3 agents grant context7.\n', 1);
+  expect('semicolon splits subjects, passes', 'context7 is optional; 1 of 3 agents run this audit.\n', 0);
+  expect('comma-and splits subjects, passes', '2 of 3 agents grant context7, and 1 of 3 agents run this audit.\n', 0);
+  expect('comma-and, wrong context7 fraction last, fails',
+    '1 of 3 agents run this audit, and 1 of 3 agents grant context7.\n', 1);
+  expect('verb-less wrong fraction in the same clause as context7 fails',
+    'context7 reaches 1 of 3 agents today.\n', 1);
+  expect('context7 sentence, grant claim after ", and" still checked',
+    'context7 is a prerequisite, and 1 of 3 agents grant it.\n', 1);
+  expect('abbreviation does not end the sentence, wrong fraction fails',
+    'context7 is used by agents (e.g. 1 of 3 agents here).\n', 1);
+  expect('slash form wrong fails', '1/3 agents grant context7.\n', 1);
+  expect('slash form right passes', '2/3 agents grant context7.\n', 0);
+  expect('"out of" wrong fails', '1 out of 3 agents grant context7.\n', 1);
+  expect('"out of" right passes', '2 out of 3 agents grant context7.\n', 0);
+  // Paragraphs: a claim wrapped over lines is one sentence, a blank line or a
+  // list item is not.
+  expect('wrapped claim, wrong numerator, fails', '1 of\n3 agents grant\n`mcp__context7__*` in their frontmatter.\n', 1);
+  expect('wrapped claim, wrong denominator, fails', '2 of 999\nagents grant context7 here.\n', 1);
+  expect('wrapped claim, right, passes', '2 of 3\nagents grant `mcp__context7__*`\nin their frontmatter.\n', 0);
+  expect('context7 in another paragraph is not this fraction', 'context7 is a prerequisite.\n\n1 of 3 agents run this audit.\n', 0);
+  expect('context7 in another list item is not this fraction', '- context7 is a prerequisite\n- 1 of 3 agents run this audit\n', 0);
+  // Tables: only a row whose FIRST cell names context7 is a context7 row.
+  expect('table row keyed to another server passes', '| **tavily** | `tavily-mcp` | 1 of 3 agents, plus chain-patterns |\n', 0);
+  expect('table row keyed to another server, context7 in a later cell, passes',
+    '| **tavily** | fallback when context7 is down | 1 of 3 agents |\n', 0);
+  expect('table row keyed to context7, wrong fails', '| **context7** | docs | 1 of 3 agents | Active |\n', 1);
+  expect('table row keyed to context7, wrong denominator in a late cell, fails',
+    '| **context7** | docs | n/a | 2 of 999 agents | Active |\n', 1);
+  expect('table row keyed to context7, right passes', '| **context7** | docs | 2 of 3 agents | Active |\n', 0);
+  expect('table row with prose claim in a context7 row fails', '| context7 | Prerequisite: 1 of 3 agents grant its tools | Cloud |\n', 1);
+
+  // ── Inputs: the canonical source of the claim is read, not only the docs pages.
+  const MATRIX = 'src/skills/mcp-patterns/references/mcp-version-matrix.md';
+  const matrixRow = (claim) =>
+    `| MCP server | Package |\n|---|---|\n| **context7** | \`@upstash/context7-mcp\` | ${claim} agents, plus chain-patterns | Active |\n`;
+  expectAt(MATRIX, 'matrix source, wrong denominator, fails', matrixRow('2 of 999'), 1);
+  expectAt(MATRIX, 'matrix source, wrong numerator, fails', matrixRow('1 of 3'), 1);
+  expectAt(MATRIX, 'matrix source, right, passes', matrixRow('2 of 3'), 0);
+  const r = expectAt(MATRIX, 'matrix source error names the file and line', matrixRow('2 of 999'), 1);
+  if (!r.stderr.includes(`${MATRIX}:3 `)) {
+    console.error(`FAIL: error should name ${MATRIX}:3\n${r.stderr}`);
+    failed++;
+  }
+  expectAt(MATRIX, 'matrix source, row keyed to another server, passes',
+    '| **tavily** | `tavily-mcp` | 1 of 3 agents |\n', 0);
+  expectAt('src/skills/configure/references/mcp-config.md', 'other hand-written skill file, wrong count, fails',
+    'context7 is the one prerequisite here. 1 of 3 agents grant `mcp__context7__*`; with it absent they fall back.\n', 1);
+  expectAt('src/skills/demo/SKILL.md', 'SKILL.md, wrong count, fails', '# demo\n\n1 of 3 agents grant context7.\n', 1);
+  expectAt('src/skills/demo/SKILL.md', 'SKILL.md, no context7, passes', '# demo\n\n1 of 3 agents run this audit.\n', 0);
+  // README.md is not an agent file, so writing and removing it leaves the agent count alone.
+  expectAt('src/agents/README.md', 'src/agents prose, wrong count, fails', '# Agents\n\n1 of 3 agents grant context7.\n', 1);
+  expectAt('src/skills/demo/references/escape.md', 'source file escape hatch passes',
+    '1 of 3 agents grant context7. docs-facts-ignore\n', 0);
+  expectAt('README.md', 'README wrong count fails', '| Context7 | docs | **Prerequisite** (1 of 3 agents grant its tools) |\n', 1);
+  expectAt('README.md', 'README right count passes', '| Context7 | docs | **Prerequisite** (2 of 3 agents grant its tools) |\n', 0);
+  // The generated reference pages are read for this claim too (hand edit of a copy).
+  expectAt('docs/site/content/docs/reference/skills/mcp-patterns.mdx', 'generated reference page, wrong denominator, fails',
+    '| **context7** | docs | 2 of 999 agents | Active |\n', 1);
+  expectAt('docs/site/content/docs/reference/skills/mcp-patterns.mdx', 'generated reference page, right, passes',
+    '| **context7** | docs | 2 of 3 agents | Active |\n', 0);
 } finally {
   rmSync(SCRATCH, { recursive: true, force: true });
 }
