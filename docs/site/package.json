@@ -21,7 +21,7 @@
 		"@orama/orama": "^3.1.18",
 		"@vercel/analytics": "^2.0.1",
 		"@vercel/speed-insights": "^2.1.0",
-		"@xyflow/react": "^12.12.1",
+		"@xyflow/react": "^13.0.2",
 		"@yonatan-hq/analytics": "^1.2.0",
 		"esbuild": "^0.28.1",
 		"fumadocs-core": "16.19.3",
