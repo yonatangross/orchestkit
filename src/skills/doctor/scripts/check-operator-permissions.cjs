@@ -34,6 +34,15 @@ function sandboxEnabledLine(text, value) {
 // (analytics, dream, memory, doctor), so the key is only safe when
 // additionalDirectories covers those paths. Observed, never fixed by this script.
 const readBoundary = { block_reads_outside: 'unset', additional_directories: [], warning: null };
+// CC 2.1.314: permissions.blockWritesOutsideWorkingDirectories is the write twin.
+// Write, Edit and NotebookEdit refuse paths outside the working directories in
+// every mode. Per the settings reference, `.md` files in THIS project's auto
+// memory stay writable, so project memory is not the exposure; global memory
+// (~/.claude/memory/), other projects' memory and handoffs elsewhere under
+// ~/.claude are. A directory that only .claude/settings.json (or the project
+// local file) adds does NOT lift the write block, so only user-scope
+// additionalDirectories count here. Observed, never fixed by this script.
+const writeBoundary = { block_writes_outside: 'unset', additional_directories: [], warning: null };
 for (const f of scopes) {
   if (!existsSync(f)) continue;
   let s;
@@ -49,8 +58,14 @@ for (const f of scopes) {
   if (readBoundary.block_reads_outside === 'unset' && typeof s.permissions?.blockReadsOutsideWorkingDirectories === 'boolean') {
     readBoundary.block_reads_outside = String(s.permissions.blockReadsOutsideWorkingDirectories);
   }
+  if (writeBoundary.block_writes_outside === 'unset' && typeof s.permissions?.blockWritesOutsideWorkingDirectories === 'boolean') {
+    writeBoundary.block_writes_outside = String(s.permissions.blockWritesOutsideWorkingDirectories);
+  }
   if (Array.isArray(s.permissions?.additionalDirectories)) {
-    for (const d of s.permissions.additionalDirectories) if (!readBoundary.additional_directories.includes(d)) readBoundary.additional_directories.push(d);
+    for (const d of s.permissions.additionalDirectories) {
+      if (!readBoundary.additional_directories.includes(d)) readBoundary.additional_directories.push(d);
+      if (!projectScopes.has(f) && !writeBoundary.additional_directories.includes(d)) writeBoundary.additional_directories.push(d);
+    }
   }
   if (typeof s.sandbox?.enabled === 'boolean') {
     sandboxByScope.push({ file: f, enabled: s.sandbox.enabled, line: sandboxEnabledLine(text, String(s.sandbox.enabled)) });
@@ -67,6 +82,12 @@ if (readBoundary.block_reads_outside === 'true') {
   const coversHome = readBoundary.additional_directories.some((d) => d === homeDir || d === join(homeDir, '.claude') || d.startsWith(join(homeDir, '.claude')));
   if (!coversHome) {
     readBoundary.warning = 'permissions.blockReadsOutsideWorkingDirectories is true and additionalDirectories does not cover ~/.claude: ork analytics, dream, memory and doctor reads outside the project will be refused, not prompted. Add ~/.claude to additionalDirectories or unset the key.';
+  }
+}
+if (writeBoundary.block_writes_outside === 'true') {
+  const coversHome = writeBoundary.additional_directories.some((d) => d === homeDir || d === join(homeDir, '.claude') || d.startsWith(join(homeDir, '.claude')));
+  if (!coversHome) {
+    writeBoundary.warning = 'permissions.blockWritesOutsideWorkingDirectories is true and a user-scope additionalDirectories does not cover ~/.claude: ork writes outside this project\'s auto-memory .md files (global memory under ~/.claude/memory, other projects\' memory, handoffs elsewhere under ~/.claude) will be refused, not prompted. The key also removes EnterWorktree and ExitWorktree. Add ~/.claude to additionalDirectories in user settings or unset the key (CC 2.1.314).';
   }
 }
 // First declaring file per side, in CC precedence order (local before project, user local before user).
@@ -132,6 +153,51 @@ const retryWatchdog = {
     ? wdCaps.filter(([name]) => wdValues[name] === null).map(([variable, since, why]) => ({ variable, since, why }))
     : [],
 };
+// CC 2.1.319: permissions.denyInsteadOfPrompting denies a tool call that would
+// wait on a permission prompt and lets the turn continue, so an unattended lane
+// keeps going instead of waiting for a human. Settings reference: scope is user
+// settings, managed settings and --settings; "a repository can't set it for you",
+// so a project-scope declaration is ignored by CC and reported as such. Offered
+// for unattended lanes only, never for interactive use (calls that would have
+// prompted are refused). Managed settings and --settings are not scanned here.
+const userSettingsFile = join(homeDir, '.claude', 'settings.json');
+const denyDecl = settingsByScope.find(({ file, s }) => file === userSettingsFile && typeof s.permissions?.denyInsteadOfPrompting === 'boolean') || null;
+const denyIgnored = settingsByScope.find(({ file, s }) => projectScopes.has(file) && typeof s.permissions?.denyInsteadOfPrompting === 'boolean') || null;
+const denyInsteadOfPrompting = {
+  setting: denyDecl ? String(denyDecl.s.permissions.denyInsteadOfPrompting) : 'unset',
+  source: denyDecl ? denyDecl.file : null,
+  ignored_in_project_scope: denyIgnored ? denyIgnored.file : null,
+  warning: denyIgnored
+    ? `permissions.denyInsteadOfPrompting is set in ${denyIgnored.file}, a project-scope file: CC ignores it there (user settings, managed settings and --settings only, CC 2.1.319). Set it in ~/.claude/settings.json for an unattended lane, and leave it unset for interactive use.`
+    : null,
+};
+// CC 2.1.267: maxEffortLevel caps the effort level, top-level or per model under
+// modelSettings. Any higher level runs at the cap, including a skill's or
+// subagent's `effort:` frontmatter, so an ork agent that asks for xhigh is
+// silently capped. A plugin cannot ship the key (its settings.json is not a
+// settings scope), so this is observed and reported, never fixed or failed on.
+// When scopes disagree CC applies the lowest cap; this reports the lowest
+// top-level cap found. "max" sets no cap. Per-model caps are only counted.
+const EFFORT_ORDER = ['low', 'medium', 'high', 'xhigh', 'max'];
+let effortCap = null;
+let perModelCaps = 0;
+for (const { file, s } of settingsByScope) {
+  const v = s.maxEffortLevel;
+  if (typeof v === 'string' && EFFORT_ORDER.includes(v) && (!effortCap || EFFORT_ORDER.indexOf(v) < EFFORT_ORDER.indexOf(effortCap.level))) {
+    effortCap = { level: v, file };
+  }
+  if (s.modelSettings && typeof s.modelSettings === 'object') {
+    for (const m of Object.values(s.modelSettings)) if (m && typeof m === 'object' && typeof m.maxEffortLevel === 'string') perModelCaps++;
+  }
+}
+const effortCapOut = {
+  max_effort_level: effortCap ? effortCap.level : 'unset',
+  source: effortCap ? effortCap.file : null,
+  per_model_caps: perModelCaps,
+  note: effortCap && effortCap.level !== 'max'
+    ? `maxEffortLevel is ${effortCap.level} in ${effortCap.file}: any higher level runs at ${effortCap.level}, including an \`effort:\` frontmatter value in an ork skill or agent (CC 2.1.267). ork agents that declare high or xhigh are capped silently.`
+    : null,
+};
 const allDeny = new Set(Object.values(denyByScope).filter(Array.isArray).flat());
 const missing = payload.deny.filter((r) => !allDeny.has(r));
 const present = payload.deny.length - missing.length;
@@ -145,8 +211,10 @@ const out = {
   })),
   sandbox,
   read_boundary: readBoundary,
+  write_boundary: writeBoundary,
+  effort_cap: effortCapOut,
   sandbox_override: sandboxOverride,
-  unattended: { idle_compaction: idleCompaction, retry_watchdog: retryWatchdog },
+  unattended: { idle_compaction: idleCompaction, retry_watchdog: retryWatchdog, deny_instead_of_prompting: denyInsteadOfPrompting },
   remedy: missing.length
     ? 'node <plugin>/skills/setup/scripts/write-operator-permissions.mjs --scope user   (dry-run first; consent required)'
     : null,
@@ -160,7 +228,12 @@ if (jsonOut === '1') {
   if (sandboxOverride) console.log(`  warn: ${sandboxOverride.warning}`);
   console.log(`  read boundary: blockReadsOutsideWorkingDirectories=${readBoundary.block_reads_outside} additionalDirectories=${readBoundary.additional_directories.length}`);
   if (readBoundary.warning) console.log(`  warn: ${readBoundary.warning}`);
-  console.log(`  unattended: idleCompaction=${idleCompaction.setting} retryWatchdog=${watchdogOn ? 'on' : 'off'}`);
+  console.log(`  write boundary: blockWritesOutsideWorkingDirectories=${writeBoundary.block_writes_outside} userAdditionalDirectories=${writeBoundary.additional_directories.length}`);
+  if (writeBoundary.warning) console.log(`  warn: ${writeBoundary.warning}`);
+  console.log(`  effort cap: maxEffortLevel=${effortCapOut.max_effort_level} perModelCaps=${perModelCaps}`);
+  if (effortCapOut.note) console.log(`  note: ${effortCapOut.note}`);
+  console.log(`  unattended: idleCompaction=${idleCompaction.setting} retryWatchdog=${watchdogOn ? 'on' : 'off'} denyInsteadOfPrompting=${denyInsteadOfPrompting.setting}`);
+  if (denyInsteadOfPrompting.warning) console.log(`  warn: ${denyInsteadOfPrompting.warning}`);
   if (idleCompaction.warning) console.log(`  warn: ${idleCompaction.warning}`);
   for (const o of retryWatchdog.offers) console.log(`  offer: ${o.variable} (CC ${o.since}) ${o.why}`);
   if (missing.length) {

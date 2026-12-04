@@ -176,9 +176,6 @@
       "house-key:triggers",
       "unknown-key:skills"
     ],
-    "src/skills/task-dependency-patterns/SKILL.md": [
-      "house-key:tool-coverage"
-    ],
     "src/skills/testing-e2e/SKILL.md": [
       "house-key:path_patterns",
       "house-key:targets"

@@ -146,6 +146,11 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
     "description": "OrchestKit is one Claude Code plugin. Hooks run on every action, agents start from your prompt, and skills load the right patterns. Stop explaining your stack."
   },
   {
+    "url": "/docs/foundations/peer-skills",
+    "title": "Peer skills",
+    "description": "Skills OrchestKit works with but does not ship. Install them from the vendor's own marketplace and let /ork:doctor check the version."
+  },
+  {
     "url": "/docs/foundations/skills-agents-hooks",
     "title": "The 3 Building Blocks",
     "description": "Skills are knowledge, agents are specialists, hooks are automation. Here's how they work together."
@@ -297,7 +302,7 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
   },
   {
     "url": "/docs/hooks/overview",
-    "title": "163 Hooks: What Fires When",
+    "title": "162 Hooks: What Fires When",
     "description": "Every Claude Code lifecycle event in order, and the OrchestKit hooks that fire on it: unsafe command blocks, context injection, memory sync and quality gates."
   },
   {
@@ -403,7 +408,7 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
   {
     "url": "/docs/reference/agents/database-engineer",
     "title": "Database Engineer",
-    "description": "PostgreSQL specialist: schema design, migrations, query optimization, pgvector/full-text search, Alembic migrations"
+    "description": "PostgreSQL, MySQL and MariaDB specialist: schema design, migrations, query optimization, pgvector/full-text search, Alembic and plain-SQL migrations"
   },
   {
     "url": "/docs/reference/agents/debug-investigator",
@@ -578,7 +583,7 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
   {
     "url": "/docs/reference/hooks",
     "title": "OrchestKit Hooks Reference",
-    "description": "Complete reference for all 151 global lifecycle hook entries across 32 event categories."
+    "description": "Complete reference for all 150 global lifecycle hook entries across 32 event categories."
   },
   {
     "url": "/docs/reference/hooks/instructions-loaded",
@@ -633,7 +638,7 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
   {
     "url": "/docs/reference/hooks/pre-compact",
     "title": "PreCompact",
-    "description": "Hooks triggered on PreCompact events (4 hooks)."
+    "description": "Hooks triggered on PreCompact events (3 hooks)."
   },
   {
     "url": "/docs/reference/hooks/pre-model-switch",
@@ -1028,7 +1033,7 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
   {
     "url": "/docs/reference/skills/doctor/references/hook-validation",
     "title": "Doctor: Hook Validation",
-    "description": "OrchestKit uses 151 global hook entries across 32 event types, compiled into 11 bundles."
+    "description": "OrchestKit uses 150 global hook entries across 32 event types, compiled into 11 bundles."
   },
   {
     "url": "/docs/reference/skills/doctor/references/mcp-pinning-check",
@@ -1078,7 +1083,7 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
   {
     "url": "/docs/reference/skills/doctor/references/skills-validation",
     "title": "Doctor: Skills Validation",
-    "description": "OrchestKit includes 115 skills validated against frontmatter requirements and content standards."
+    "description": "OrchestKit includes 114 skills validated against frontmatter requirements and content standards."
   },
   {
     "url": "/docs/reference/skills/doctor/references/version-compatibility/00-overview",
@@ -1213,7 +1218,7 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
   {
     "url": "/docs/reference/skills",
     "title": "OrchestKit Skills Reference",
-    "description": "Complete reference for all 115 OrchestKit skills: workflows, patterns and quality gates a coding agent loads on demand, each with its command and examples."
+    "description": "Complete reference for all 114 OrchestKit skills: workflows, patterns and quality gates a coding agent loads on demand, each with its command and examples."
   },
   {
     "url": "/docs/reference/skills/interaction-patterns",
@@ -1426,11 +1431,6 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
     "description": "Cross-repo migration swarm: one coordinator and a subagent per repo apply the same change, open PRs, wait for CI, and log to a shared ledger. Use for org-wide dependency bumps or codemods. Not for one repo (use implement)."
   },
   {
-    "url": "/docs/reference/skills/task-dependency-patterns",
-    "title": "Task Dependency Patterns",
-    "description": "Task Management patterns with TaskCreate, TaskUpdate, TaskGet, TaskList tools. Decompose complex work into trackable tasks with dependency chains. Use when managing multi-step implementations, coordinating parallel work, or tracking completion status."
-  },
-  {
     "url": "/docs/reference/skills/telemetry-inspect",
     "title": "Telemetry Inspect",
     "description": "Read-only check of this project's OrchestKit telemetry files: write counts, sizes, schema locks, growth and orphans. Use when verifying the observability pipeline or hunting a missing writer."
@@ -1593,7 +1593,7 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
   {
     "url": "/docs/skills/dependency-graph",
     "title": "Skill Dependency Graph",
-    "description": "Interactive visualization of how OrchestKit's 115 skills connect through dependency relationships."
+    "description": "Interactive visualization of how OrchestKit's 114 skills connect through dependency relationships."
   },
   {
     "url": "/docs/skills",
@@ -1608,7 +1608,7 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
   {
     "url": "/docs/skills/reference-skills",
     "title": "Reference Skills",
-    "description": "The 68 user-invocable:false skills auto-injected into agent context, the knowledge library behind OrchestKit agents."
+    "description": "The 67 user-invocable:false skills auto-injected into agent context, the knowledge library behind OrchestKit agents."
   },
   {
     "url": "/docs/skills/skill-composition",

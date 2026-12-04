@@ -288,6 +288,7 @@ function homeWebPageNode(): JsonLdNode {
 // The default homepage FAQ — accurate, fact-dense answers (chunk-friendly for
 // LLM retrieval). Plain text, no Markdown: components/home-faq.tsx renders the
 // same strings in the page, and the visible text must match the JSON-LD.
+// That holds by construction: both read HOME_FAQS.
 export const HOME_FAQS: Faq[] = [
 	{
 		question: "What is OrchestKit?",

@@ -12,9 +12,12 @@ import {
 } from "./skill-atlas-grid";
 
 // ── Tag → cluster mapping ───────────────────────────────────
-// Kept in sync with TAG_CATEGORY_MAP in components/skill-browser.tsx
-// (that copy lives in a "use client" module, so it cannot be imported here
-// without dragging the whole browser into the client reference graph).
+// A copy of an older revision of TAG_CATEGORY_MAP, which has since moved to
+// lib/skill-category.ts. It has drifted (that map gained "postgresql",
+// "components", "quality", "release", "marketing" and dropped "browser"), and
+// nothing checks it. Cluster membership here is first-match, the lib map is
+// weighted, so the two can place a skill differently. Unifying them changes
+// which cluster some skills render in, so it is left as a decision (#3713).
 const TAG_CLUSTER_MAP: Record<string, string[]> = {
   backend: [
     "api",

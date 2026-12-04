@@ -1330,3 +1330,102 @@ tools instead of receiving the contents.
 
 **Action for OrchestKit**: none. The `pretool/read` hooks then see those reads as ordinary Read
 calls.
+
+## CC 2.1.265 to 2.1.319 Settings
+
+Sources: the Claude Code CHANGELOG entries named per heading, and the settings reference and CLI
+reference at code.claude.com/docs (read 2026-12-04).
+
+### `--plugin-dir` accepts a folder of plugins (2.1.265)
+
+CC 2.1.265 lets `--plugin-dir` point at a folder of plugins as well as one plugin or one `.zip`
+(the 2.1.128 form above). Per the CLI reference, each flag takes one path and the flag repeats:
+`--plugin-dir A --plugin-dir B.zip`. The 2.1.265 changelog says each child folder with a manifest
+loads, and children added or removed while running are picked up.
+
+```bash
+# One folder holding ork plus a local sibling plugin: both load, no restart to add or drop one
+claude --plugin-dir ./local-plugins
+```
+
+**Action for OrchestKit**: a contributor can point one `--plugin-dir` at a folder that holds the
+built `ork` plugin and any sibling, instead of one flag per plugin. `claude agents` takes
+`--plugin-dir` too (2.1.142). UNCONFIRMED here: whether a live add or remove reloads hooks and
+skills already running in the session; the changelog line says only that the child is picked up.
+
+### `maxEffortLevel`, cap the effort level (2.1.267)
+
+`maxEffortLevel` caps the effort level a session can use and leaves lower levels available. Any
+higher level runs at the cap instead: `/effort`, the `/model` picker, `--effort`,
+`CLAUDE_CODE_EFFORT_LEVEL`, a skill's or subagent's `effort:` frontmatter, or the model's own
+default. CC applies the cap itself before each request, so it holds on Bedrock, Vertex and Foundry
+too. Values are `low`, `medium`, `high`, `xhigh` and `max`; `max` sets no cap. When several scopes
+set a cap the lowest applies. A model can carry its own cap under `modelSettings`:
+
+```json
+{
+  "maxEffortLevel": "medium",
+  "modelSettings": { "claude-sonnet-4-6": { "maxEffortLevel": "max" } }
+}
+```
+
+A model's entry replaces the top-level key for that model only within the settings source that
+sets both; `max` there exempts the model from that source's cap, and caps from other sources still
+apply.
+
+**Action for OrchestKit**: ork cannot ship the key (a plugin's `settings.json` is not a settings
+scope, see the 2.1.226 row in `doctor/references/version-compatibility.md`), so this is
+documentation plus a diagnostic. All 36 ork agents and 40 skills declare `effort:` in frontmatter (counted 2026-12-04), so
+a cap below `high` silently lowers them. The doctor's `check-operator-permissions.sh --json`
+reports the lowest cap under `effort_cap`, with its file and the per-model cap count; it never
+fails on it. Cross-reference: `doctor/references/settings-posture.md`.
+
+### `effort:` frontmatter honoured on pinned-default models (2.1.267)
+
+CC 2.1.267 fixed `effort:` frontmatter on custom commands, skills and subagents being ignored on
+models whose default effort is still pinned (Opus 4.7, Opus 4.8, Fable 5). Before 2.1.267 every
+`effort:` declaration in ork did nothing on those three models; from 2.1.267 it takes effect. The
+supported floor in `shared/cc-support.json` is above 2.1.267, so no doctor check is needed for the
+combination.
+
+### `permissions.blockWritesOutsideWorkingDirectories`, writes outside the working directories (2.1.314)
+
+The write twin of `blockReadsOutsideWorkingDirectories` (2.1.257, above). With the key `true`,
+Write, Edit and NotebookEdit refuse paths outside the working directories in every permission mode,
+including `bypassPermissions`; it does not limit shell commands, MCP tools or hook programs. The
+settings reference lists what stays writable: plan files, the scratchpad, a background session's tmp
+directory and `.md` files in this project's auto memory. It refuses Claude Code settings files even
+inside the working directories, a directory that only repository settings add to
+`additionalDirectories`, and a subagent's worktree outside the working directories. The key also
+removes the EnterWorktree and ExitWorktree tools. No allow rule lets a file tool through; the way
+out is a working directory (`/add-dir`, `--add-dir`, or `additionalDirectories` in user or managed
+settings).
+
+```json
+{ "permissions": { "blockWritesOutsideWorkingDirectories": true } }
+```
+
+**Action for OrchestKit**: leave it unset unless `~/.claude` is in the user-scope
+`additionalDirectories`. This project's own memory `.md` files stay writable, but global memory
+(`~/.claude/memory/`), other projects' memory and handoffs elsewhere under `~/.claude` are refused,
+not prompted. The doctor's `check-operator-permissions.sh --json` reports the key under
+`write_boundary` and warns, never fails, when it is true without that coverage.
+
+### `permissions.denyInsteadOfPrompting`, unattended lanes (2.1.319)
+
+With `permissions.denyInsteadOfPrompting` set to `true`, a tool call that would wait on a
+permission prompt is denied and the turn continues, so a session nobody watches keeps going. A call
+still proceeds when an allow rule, the permission mode or auto mode's classifier approves it. It
+applies to `-p` runs, interactive terminal sessions, subagents and agent teams, and it also removes
+AskUserQuestion, EnterPlanMode and ExitPlanMode. Its scope is user settings, managed settings and
+`--settings`: a repository cannot set it. For one non-interactive run, `--permission-prompts none`
+with `-p` does the same without a settings key.
+
+```json
+{ "permissions": { "defaultMode": "auto", "denyInsteadOfPrompting": true } }
+```
+
+**Action for OrchestKit**: recommend it for unattended lanes only, never for interactive use, where
+a refused call replaces a question you would have answered. The doctor's
+`check-operator-permissions.sh --json` reports `unattended.deny_instead_of_prompting` next to idle
+compaction and the retry watchdog, and names a project-scope declaration as ignored.

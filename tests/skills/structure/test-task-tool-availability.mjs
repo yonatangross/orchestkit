@@ -5,7 +5,6 @@ import { fileURLToPath } from 'node:url';
 const root = new URL('../../../', import.meta.url);
 const cases = [
   ['src/skills/doctor/references/agents-validation.md', /^- TaskCreate,.*$/m],
-  ['src/skills/task-dependency-patterns/SKILL.md', /^> \*\*CC 2\.1\.268 caveat:.*$/m],
   ['src/skills/doctor/references/version-compatibility.md', /^\|.*\| 2\.1\.233 \|.*$/m],
 ];
 const tools = ['TaskCreate', 'TaskGet', 'TaskUpdate', 'TaskList', 'TodoWrite'];
