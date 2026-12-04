@@ -1,21 +1,21 @@
 ---
 title: OrchestKit vs Superpowers
-description: Superpowers is Anthropic's official process plugin. OrchestKit is production patterns plus lifecycle hooks. Complementary, not a rival listing.
+description: Superpowers is a third-party process plugin by obra, listed in Anthropic's official marketplace. OrchestKit is production patterns plus lifecycle hooks. Complementary, not a rival listing.
 ---
 
 import { Callout } from 'fumadocs-ui/components/callout';
 
 <Callout type="info">
-Superpowers is on the official Anthropic marketplace. Do not treat OrchestKit as a replacement listing for it. Use both, or pick one, based on what you actually need.
+Superpowers is a third-party plugin by [obra](https://github.com/obra/superpowers) that is listed in Anthropic's official marketplace. Anthropic does not author it. Do not treat OrchestKit as a replacement listing for it. Use both, or pick one, based on what you actually need.
 </Callout>
 
 ## The split
 
 | | [Superpowers](https://github.com/obra/superpowers) | OrchestKit |
 |---|---|---|
-| Home | Official Anthropic marketplace | `yonatangross/orchestkit` |
+| Home | `obra/superpowers`, listed in Anthropic's official marketplace | `yonatangross/orchestkit` |
 | Job | Process: how the agent works a task (TDD, planning, review loops) | Production patterns: FastAPI, React, RAG, security, CI, plus lifecycle hooks |
-| Shape | Small, official, workflow | Broad catalog + `/ork:doctor` + hooks that fire without being asked |
+| Shape | Small, third-party, workflow | Broad catalog + `/ork:doctor` + hooks that fire without being asked |
 
 If you want the agent to follow a disciplined process, start with Superpowers. If you want it to already know how you ship a FastAPI endpoint, a TanStack query, or a pgvector retriever, and to block a commit that skips tests, that is OrchestKit.
 
@@ -25,7 +25,7 @@ Claude Code (inside a session):
 
 ```bash
 /plugin marketplace add yonatangross/orchestkit
-/plugin install ork
+/plugin install ork@orchestkit
 ```
 
 Cursor: Settings → marketplaces → `yonatangross/orchestkit` → enable **ork** → new chat.
