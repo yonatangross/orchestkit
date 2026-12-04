@@ -60,6 +60,8 @@ jobs:
           PR_AUTHOR: ${{ github.event.pull_request.user.login }}
           HEAD_REF: ${{ github.head_ref }}
           BASE_REF: ${{ github.base_ref }}
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+          BASE_REPO: ${{ github.repository }}
           PR_LABELS: ${{ toJSON(github.event.pull_request.labels.*.name) }}
         run: |
           # Override label: maintainers can apply `release-please-override` for
@@ -80,13 +82,29 @@ jobs:
             exit 0
           fi
 
-          if [[ "$PR_AUTHOR" == "orchestkit-release-bot[bot]" \
-             || "$PR_AUTHOR" == "release-please[bot]" \
-             || "$PR_AUTHOR" == "github-actions[bot]" \
-             || "$HEAD_REF" =~ ^(release-please|chore/cc-snapshot-) ]]; then
-            echo "::notice::Bot PR — skipping guard (author=$PR_AUTHOR, head=$HEAD_REF)"
+          # Automated skip: only on authenticated provenance. The PR author
+          # login comes from the event payload (GitHub sets it from the token
+          # that opened the PR, a branch name or commit metadata cannot fake
+          # it), and the head repo must be this repo (no fork). A branch name
+          # alone grants nothing: release-please--* and chore/cc-snapshot-*
+          # branches are opened with the Release Bot App token
+          # (release-please.yml, claude-release-watch.yml), so their PRs are
+          # authored by orchestkit-release-bot[bot] and pass on the author
+          # check. A human or fork PR that reuses those names is guarded.
+          same_repo=false
+          if [[ -n "${HEAD_REPO:-}" && "${HEAD_REPO:-}" == "${BASE_REPO:-}" ]]; then
+            same_repo=true
+          fi
+          if [[ "$same_repo" == "true" \
+             && ( "$PR_AUTHOR" == "orchestkit-release-bot[bot]" \
+               || "$PR_AUTHOR" == "release-please[bot]" \
+               || "$PR_AUTHOR" == "github-actions[bot]" ) ]]; then
+            echo "::notice::Bot PR from this repo, skipping guard (author=$PR_AUTHOR, head=$HEAD_REF)"
             echo "skip=true" >> "$GITHUB_OUTPUT"
           else
+            if [[ "$HEAD_REF" =~ ^(release-please|chore/cc-snapshot-) ]]; then
+              echo "::notice::Head ref $HEAD_REF looks automated, but author=$PR_AUTHOR head repo=${HEAD_REPO:-unknown} is not the release bot on this repo; guard applies."
+            fi
             echo "skip=false" >> "$GITHUB_OUTPUT"
           fi
 
@@ -170,6 +188,7 @@ jobs:
           HEAD_REF: ${{ github.head_ref }}
           HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
           BASE_REPO: ${{ github.repository }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
           # A PR with zero changed files cannot exist, so an empty list means the
           # diff base was wrong. It used to make the grep below swallow rc 1 into
@@ -201,20 +220,30 @@ jobs:
           #    (.github/scripts/dependabot-dependency-only.py: no version line, no
           #    x-release-please marker line, nothing else in the file).
           # The checker is read from the base tip, never from the PR head.
+          # It evaluates HEAD_SHA, the PR head from the event payload, never
+          # HEAD: on pull_request the checkout is the synthetic merge commit
+          # refs/pull/N/merge, which is no commit of the PR. The head commit is
+          # the merge commit's second parent, so fetch-depth: 0 already holds
+          # it; the explicit fetch below only runs if it is somehow absent.
           dependabot_trusted=false
+          dep_base=""
           if [[ "${PR_AUTHOR:-}" == "dependabot[bot]" \
              && -n "${HEAD_REPO:-}" && "${HEAD_REPO:-}" == "${BASE_REPO:-}" \
              && "${HEAD_REF:-}" == dependabot/* ]]; then
-            if git show "origin/$BASE_REF:.github/scripts/dependabot-dependency-only.py" > /tmp/dependabot-dependency-only.py 2>/dev/null \
+            if [[ "${HEAD_SHA:-}" =~ ^[0-9a-f]{40}$ ]] \
+               && { git cat-file -e "${HEAD_SHA}^{commit}" 2>/dev/null \
+                    || git fetch --no-tags origin "$HEAD_SHA"; } \
+               && dep_base=$(git merge-base "origin/$BASE_REF" "$HEAD_SHA") \
+               && git show "origin/$BASE_REF:.github/scripts/dependabot-dependency-only.py" > /tmp/dependabot-dependency-only.py 2>/dev/null \
                && [[ -s /tmp/pr-commits.json ]]; then
-              if trust_msg=$(python3 /tmp/dependabot-dependency-only.py commits /tmp/pr-commits.json "$merge_base"); then
+              if trust_msg=$(python3 /tmp/dependabot-dependency-only.py commits /tmp/pr-commits.json "$dep_base" "$HEAD_SHA"); then
                 dependabot_trusted=true
                 echo "::notice::Dependabot PR: $trust_msg"
               else
                 echo "::notice::Dependabot exception does not apply: $trust_msg"
               fi
             else
-              echo "::notice::Dependabot exception does not apply: checker or commit list unavailable."
+              echo "::notice::Dependabot exception does not apply: head sha, merge base, checker or commit list unavailable."
             fi
           fi
 
@@ -227,7 +256,7 @@ jobs:
               continue
             fi
             if [[ "$dependabot_trusted" == "true" ]]; then
-              if dep_msg=$(python3 /tmp/dependabot-dependency-only.py dependency-only "$merge_base" "$path"); then
+              if dep_msg=$(python3 /tmp/dependabot-dependency-only.py dependency-only "$dep_base" "$HEAD_SHA" "$path"); then
                 echo "::notice::$dep_msg, allowed for dependabot[bot]."
                 continue
               fi

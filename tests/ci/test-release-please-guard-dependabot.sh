@@ -28,11 +28,41 @@
 #   F13 dependabot[bot] PR whose head ref is not dependabot/*
 #   S1  bot-check step: no label, dependabot author -> guard NOT skipped
 #   S2  bot-check step: human with the label -> skipped (existing behaviour)
+#
+# Synthetic merge checkout (on pull_request, HEAD is refs/pull/N/merge, not a
+# PR commit; the step must evaluate HEAD_SHA from the event payload). The API
+# commit list in these rows is written from shas recorded while the fixture
+# was built, never from the checker's own rev-list:
+#   M1  P  HEAD = merge of the PR tip into a moved main, API list = PR commits
+#   M2  F  same, plus a human commit on the PR branch
+#   M3  F  same, plus a merge commit pushed by a human onto the PR branch
+#   M4  F  M3 with an API list that omits the human merge (last sha != head)
+#   M5  F  M1 with no HEAD_SHA in the environment
+#
+# Branch-name skip (bot-check step): a name grants nothing without provenance:
+#   B1  F  human PR on a release-please--* branch is NOT skipped
+#   B2  F  release bot author but head repo is a fork: NOT skipped
+#   B3  F  human PR on a chore/cc-snapshot-* branch is NOT skipped
+#   B4  F  release bot author with no head repo in the payload: NOT skipped
+#   B5  P  release bot PR from this repo on a release-please branch: skipped
+#   B6  P  github-actions[bot] PR from this repo: skipped
+#
+# Requirement parsing (every requirement parsed whole on both sides):
+#   R1  F  junk after the operator
+#   R2  F  URL / direct reference
+#   R3  F  invalid version after a valid operator
+#   R4  F  changed environment marker
+#   R5  F  changed extra
+#   R6  F  removed requirement (F10 covers an added one)
+#   R7  P  wildcard bump ruff>=0.8.0 -> ruff==0.15.*
+#
+# RPG_WF / RPG_CHECKER point the test at another workflow / checker (used to
+# show a row failing on an older revision); unset, the repo's own files run.
 set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
-WF="$REPO_ROOT/.github/workflows/release-please-guard.yml"
-GATE_SRC="$REPO_ROOT/.github/scripts/dependabot-dependency-only.py"
+WF="${RPG_WF:-$REPO_ROOT/.github/workflows/release-please-guard.yml}"
+GATE_SRC="${RPG_CHECKER:-$REPO_ROOT/.github/scripts/dependabot-dependency-only.py}"
 
 echo "=== release-please guard: dependabot dependency-only exception ==="
 echo ""
@@ -96,10 +126,11 @@ bump_deps() { # the shape Dependabot writes: ranges move, names and structure st
 }
 # commits_json <dir> <out> [human]: all commits dependabot[bot]/web-flow/verified;
 # with "human" the newest commit is authored and committed by a person.
+# Oldest first, the order the pulls/N/commits API returns.
 commits_json() {
     local d="$1" out="$2" human="${3:-}" head
     head="$(git -C "$d" rev-parse HEAD)"
-    git -C "$d" rev-list origin/main..HEAD | jq -R --arg head "$head" --arg human "$human" '
+    git -C "$d" rev-list --reverse origin/main..HEAD | jq -R --arg head "$head" --arg human "$human" '
         {sha: ., author: {login: "dependabot[bot]"}, committer: {login: "web-flow"},
          commit: {verification: {verified: true}}}
         | if ($human == "human" and .sha == $head)
@@ -121,8 +152,12 @@ run_guard() {
         "$REPO_ROOT/.release-please-config.json" | sort -u > "$t/governed-fields.txt"
     git -C "$d" diff --name-only origin/main...HEAD > "$t/changed.txt"
     [[ -n "${COMMITS_FILE:-}" && -f "${COMMITS_FILE:-}" ]] && cp "$COMMITS_FILE" "$t/pr-commits.json"
-    local rc=0
-    ( cd "$d" && env BASE_REF=main "$@" bash -e "$t/body.sh" > "$t/out" 2>&1 ) || rc=$?
+    # HEAD_SHA defaults to the checkout's HEAD (a linear PR branch, where
+    # HEAD is the PR head); merge-checkout rows pass the PR tip explicitly,
+    # and a later HEAD_SHA= argument overrides this default.
+    local rc=0 hs
+    hs="$(git -C "$d" rev-parse HEAD)"
+    ( cd "$d" && env BASE_REF=main HEAD_SHA="$hs" "$@" bash -e "$t/body.sh" > "$t/out" 2>&1 ) || rc=$?
     LAST_OUT="$t/out"; echo "$rc"
 }
 
@@ -140,7 +175,9 @@ COMMITS_FILE="$WORK/p1.json"; commits_json "$d" "$COMMITS_FILE"
 expect "P1 dependabot range bumps only passes" P "$(run_guard "$d" "${BOT[@]}")"
 
 # ----------------------------------------------------------------------- F1
-sedi 's/^version = "10.22.2"/version = "10.23.0"/' "$d/pyproject.toml"; commit_all "$d" "human edits version"
+# Any current version: a pinned "10.22.2" went stale when main released 10.22.3
+# and made this sed a no-op (then the commit below had nothing to commit).
+sedi 's/^version = "[^"]*"/version = "99.0.0"/' "$d/pyproject.toml"; commit_all "$d" "human edits version"
 COMMITS_FILE="$WORK/f1.json"; commits_json "$d" "$COMMITS_FILE" human
 expect "F1 later human commit editing the version line fails" F "$(run_guard "$d" "${BOT[@]}")"
 # ----------------------------------------------------------------------- F2
@@ -209,10 +246,108 @@ d="$(new_repo f12)"; sedi 's/^requires-python = ">=3.11"/requires-python = ">=3.
 COMMITS_FILE="$WORK/f12.json"; commits_json "$d" "$COMMITS_FILE"
 expect "F12 a requires-python edit fails" F "$(run_guard "$d" "${BOT[@]}")"
 
+# ------------------------------------------------------ M1..M5 merge checkout
+# api_list <out> <sha:who>...: the API commit list, oldest first, written from
+# shas recorded while building the fixture (who = bot or human).
+api_list() {
+    local out="$1"; shift
+    printf '%s\n' "$@" | jq -R 'split(":") as [$sha, $who]
+        | if $who == "bot"
+          then {sha: $sha, author: {login: "dependabot[bot]"}, committer: {login: "web-flow"}, commit: {verification: {verified: true}}}
+          else {sha: $sha, author: {login: "octocat"}, committer: {login: "octocat"}, commit: {verification: {verified: false}}} end' \
+        | jq -s . > "$out"
+}
+# merge_fixture <name>: PR branch with one Dependabot range bump, main moved on
+# afterwards, HEAD detached at the merge of the PR tip into the moved main (the
+# shape of refs/pull/N/merge). Sets MF_DIR and MF_BOT (the bot commit sha).
+merge_fixture() {
+    local d; d="$(new_repo "$1")"
+    git -C "$d" checkout -q -b pr
+    bump_deps "$d"; commit_all "$d" "chore(deps): bump the pip-minor-patch group"
+    MF_BOT="$(git -C "$d" rev-parse HEAD)"
+    git -C "$d" checkout -q main
+    echo "main moved" >> "$d/README.md"; commit_all "$d" "main moves on"
+    git -C "$d" update-ref refs/remotes/origin/main main
+    MF_DIR="$d"
+}
+merge_into_head() { # <dir>: detach at the moved main and merge pr into it
+    git -C "$1" checkout -q --detach main
+    git -C "$1" merge -q --no-ff --no-edit pr
+}
+
+merge_fixture m1; d="$MF_DIR"; merge_into_head "$d"
+COMMITS_FILE="$WORK/m1.json"; api_list "$COMMITS_FILE" "$MF_BOT:bot"
+expect "M1 merge checkout, PR head passed as HEAD_SHA, range bumps pass" P \
+    "$(run_guard "$d" "${BOT[@]}" HEAD_SHA="$MF_BOT")"
+COMMITS_FILE="$WORK/m1.json"
+expect "M5 merge checkout with no HEAD_SHA fails closed" F "$(run_guard "$d" "${BOT[@]}" HEAD_SHA=)"
+
+merge_fixture m2; d="$MF_DIR"
+git -C "$d" checkout -q pr; echo "# human" >> "$d/pyproject.toml"; commit_all "$d" "human touch"
+m2_human="$(git -C "$d" rev-parse HEAD)"; merge_into_head "$d"
+COMMITS_FILE="$WORK/m2.json"; api_list "$COMMITS_FILE" "$MF_BOT:bot" "$m2_human:human"
+expect "M2 merge checkout, human commit on the PR branch fails" F \
+    "$(run_guard "$d" "${BOT[@]}" HEAD_SHA="$m2_human")"
+
+merge_fixture m3; d="$MF_DIR"
+git -C "$d" checkout -q pr; git -C "$d" merge -q --no-ff --no-edit main
+m3_merge="$(git -C "$d" rev-parse HEAD)"; merge_into_head "$d"
+COMMITS_FILE="$WORK/m3.json"; api_list "$COMMITS_FILE" "$MF_BOT:bot" "$m3_merge:human"
+expect "M3 merge checkout, human-pushed merge commit on the PR branch fails" F \
+    "$(run_guard "$d" "${BOT[@]}" HEAD_SHA="$m3_merge")"
+COMMITS_FILE="$WORK/m4.json"; api_list "$COMMITS_FILE" "$MF_BOT:bot"
+expect "M4 API list without the human merge (last sha is not the head) fails" F \
+    "$(run_guard "$d" "${BOT[@]}" HEAD_SHA="$m3_merge")"
+
+# ------------------------------------------------------ B1..B6 bot-check step
+botcheck() { # <label> <want skip value> <env...>
+    local label="$1" want="$2"; shift 2
+    local b="$WORK/bc.$RANDOM.out" rc=0; : > "$b"
+    ( env BASE_REF=main 'PR_LABELS=["dependencies"]' GITHUB_OUTPUT="$b" "$@" bash -e "$BOTCHK" > "$b.log" 2>&1 ) || rc=$?
+    if [[ "$rc" == 0 ]] && grep -qx "skip=$want" "$b"; then ok "$label"; else bad "$label (rc=$rc, got $(tr '\n' ' ' < "$b"), wanted skip=$want)"; fi
+}
+botcheck "B1 human PR on a release-please--* branch is not skipped" false \
+    PR_AUTHOR=octocat HEAD_REF=release-please--branches--main--components--ork HEAD_REPO=o/r BASE_REPO=o/r
+botcheck "B2 release bot author from a fork is not skipped" false \
+    PR_AUTHOR='orchestkit-release-bot[bot]' HEAD_REF=release-please--branches--main HEAD_REPO=fork/r BASE_REPO=o/r
+botcheck "B3 human PR on a chore/cc-snapshot-* branch is not skipped" false \
+    PR_AUTHOR=octocat HEAD_REF=chore/cc-snapshot-123 HEAD_REPO=o/r BASE_REPO=o/r
+botcheck "B4 release bot author with no head repo in the payload is not skipped" false \
+    PR_AUTHOR='orchestkit-release-bot[bot]' HEAD_REF=release-please--branches--main HEAD_REPO= BASE_REPO=o/r
+botcheck "B5 release bot PR from this repo is skipped" true \
+    PR_AUTHOR='orchestkit-release-bot[bot]' HEAD_REF=release-please--branches--main HEAD_REPO=o/r BASE_REPO=o/r
+botcheck "B6 github-actions[bot] PR from this repo is skipped" true \
+    PR_AUTHOR='github-actions[bot]' HEAD_REF=chore/cc-floor-bump HEAD_REPO=o/r BASE_REPO=o/r
+
+# ------------------------------------------------------ R1..R7 requirement parsing
+# req_row <name> <sed expression>: one Dependabot-attributed commit applying the
+# edit; prints the guard rc.
+req_row() {
+    local d; d="$(new_repo "$1")"; sedi "$2" "$d/pyproject.toml"
+    git -C "$d" diff --quiet && { echo "fixture edit $2 changed nothing" >&2; echo 99; return; }
+    commit_all "$d" "chore(deps): $1"
+    COMMITS_FILE="$WORK/$1.json"; commits_json "$d" "$COMMITS_FILE"
+    run_guard "$d" "${BOT[@]}"
+}
+expect "R1 junk after the operator fails" F \
+    "$(req_row r1 's/"anthropic>=0.40.0,<2"/"anthropic>=0.40.0,<3 junk"/')"
+expect "R2 URL requirement fails" F \
+    "$(req_row r2 's#"anthropic>=0.40.0,<2"#"anthropic>=0.40.0,<3 @ https://evil.example/a.whl"#')"
+expect "R3 invalid version after a valid operator fails" F \
+    "$(req_row r3 's/"ruff>=0.8.0"/"ruff>=latest"/')"
+expect "R4 changed environment marker fails" F \
+    "$(req_row r4 "s/\"anthropic>=0.40.0,<2\"/\"anthropic>=0.40.0,<3; python_version < '3.13'\"/")"
+expect "R5 changed extra fails" F \
+    "$(req_row r5 's/"anthropic>=0.40.0,<2"/"anthropic[vertex]>=0.40.0,<3"/')"
+expect "R6 removed requirement fails" F \
+    "$(req_row r6 '/^    "ruff>=0.8.0",$/d')"
+expect "R7 wildcard bump passes" P \
+    "$(req_row r7 's/"ruff>=0.8.0"/"ruff==0.15.*"/')"
+
 # Control for the fixture itself: the unchanged real checker accepts what P1 builds
 d="$(new_repo c1)"; bump_deps "$d"; commit_all "$d" "bump"
-base="$(git -C "$d" rev-parse origin/main)"
-if (cd "$d" && python3 -I .github/scripts/dependabot-dependency-only.py dependency-only "$base" pyproject.toml >/dev/null); then ok "checker control: range bumps accepted"; else bad "checker control rejected a range bump"; fi
+base="$(git -C "$d" rev-parse origin/main)"; tip="$(git -C "$d" rev-parse HEAD)"
+if (cd "$d" && python3 -I .github/scripts/dependabot-dependency-only.py dependency-only "$base" "$tip" pyproject.toml >/dev/null); then ok "checker control: range bumps accepted"; else bad "checker control rejected a range bump"; fi
 
 echo ""
 echo "Results: $PASS passed, $FAIL failed"
