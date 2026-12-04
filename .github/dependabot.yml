@@ -310,11 +310,12 @@ updates:
     open-pull-requests-limit: 5
 
   # ── pip: root (#4220 ES-3) ──────────────────────────────────────────
-  # The root pyproject.toml is an extra-file governed by release-please, so a
-  # bump that widens a dependency range there fails the Release-Please File
-  # Guard. That guard skips a PR carrying `release-please-override`, and does
-  # NOT skip dependabot[bot] by author. The label is set on this entry only, so
-  # the two packages below stay guarded. Dependabot never edits `version`.
+  # The root pyproject.toml is an extra-file governed by release-please. A
+  # dependency range bump there passes the Release-Please File Guard on its
+  # own: the guard allows a dependabot[bot] PR whose every commit is a
+  # verified Dependabot commit and whose diff is dependency specifier lines
+  # only, and re-checks that on every run. No `release-please-override`
+  # label here: that label skips the whole guard for the life of the PR.
   - package-ecosystem: "pip"
     directory: "/"
     cooldown:
@@ -327,7 +328,6 @@ updates:
       include: "scope"
     labels:
       - "dependencies"
-      - "release-please-override"
     groups:
       pip-minor-patch:
         update-types:
