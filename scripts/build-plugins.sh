@@ -904,6 +904,10 @@ bash "$(dirname "$0")/stamp-counts.sh"
 node "$(dirname "$0")/stamp-whats-new.mjs"
 # After stamp-counts: the compatibility table reads the stamped hooks count (README, docs guide).
 node "$(dirname "$0")/stamp-compat-table.js"
+# Site facts (docs/site/lib/generated/site-facts.ts). Deliberately NOT wrapped in the
+# `|| echo skipping` the generators below use: when bin/count-hooks.sh, the hooks.json
+# description and the per-event entries disagree, the build must stop, not ship two numbers.
+node "$SCRIPT_DIR/generate-site-facts.js"
 
 # Docs site data includes the manifest version, synchronized by stamp-counts.
 if [[ -f "$SCRIPT_DIR/generate-docs-data.js" ]]; then

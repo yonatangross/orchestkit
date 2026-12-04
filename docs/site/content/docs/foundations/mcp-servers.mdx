@@ -3,18 +3,20 @@ title: OrchestKit MCP Servers
 description: The MCP servers OrchestKit agents consume (web search, component registries, design extraction) and the OrchestKit Docs MCP server that agents can connect to.
 ---
 
+import { Count } from "@/components/count";
+
 MCP (Model Context Protocol) servers extend what OrchestKit agents can do by connecting them to external tools and services. Most are **optional**, and every skill and agent still runs without them, but MCPs add capabilities that can't be replicated with built-in tools alone. One of them, **context7**, is a prerequisite rather than an extra.
 
 ## Prerequisite: context7
 
-31 of OrchestKit's 36 agents grant `mcp__context7__*` in their frontmatter, and the
+<Count k="mcpGrant.context7" /> of OrchestKit's <Count k="agents" /> agents grant `mcp__context7__*` in their frontmatter, and the
 plugin ships **no server definition for it**. `plugins/ork/settings.json` carries a
 `permissions` block only, the plugin manifest declares no MCP servers, and `.mcp.json`
 is gitignored in the OrchestKit repo, so it is not part of the plugin payload either.
 
 A grant authorizes a server. It does not provide one.
 
-**What happens if you skip this.** Those 31 agents still spawn and still answer. They
+**What happens if you skip this.** Those agents still spawn and still answer. They
 answer from training data, because the grant points at a server that is not in your
 session. No error is raised, no tool call fails, and `/ork:implement` looks like it
 worked. Stale API advice is the only symptom.
@@ -130,13 +132,13 @@ OrchestKit scopes MCP access per agent to keep context windows lean.
 | market-intelligence | tavily | Market analysis with domain filtering |
 | product-strategist | tavily | Competitive landscape research |
 
-### context7 Only (23 agents)
+### context7 Only (<Count k="mcpOnly.context7" />)
 
 These agents grant **context7** and no other MCP server, for up-to-date library documentation:
 
 accessibility-specialist, backend-system-architect, ci-cd-engineer, claude-design-orchestrator, code-quality-reviewer, data-pipeline-engineer, database-engineer, demo-producer, deployment-manager, emulate-engineer, eval-runner, event-driven-architect, frontend-performance-engineer, genui-architect, git-operations-engineer, infrastructure-architect, llm-integrator, multimodal-specialist, python-performance-engineer, release-engineer, security-auditor, test-generator, workflow-architect
 
-Together with the eight multi-MCP agents above that also grant context7 (frontend-ui-developer, design-system-architect, design-context-extractor, component-curator, web-research-analyst, ai-safety-auditor, monitoring-engineer, debug-investigator), that is **31 of 36 agents** whose behaviour changes when context7 is absent.
+Together with the eight multi-MCP agents above that also grant context7 (frontend-ui-developer, design-system-architect, design-context-extractor, component-curator, web-research-analyst, ai-safety-auditor, monitoring-engineer, debug-investigator), that is **<Count k="mcpGrant.context7" /> of <Count k="agents" />** agents whose behaviour changes when context7 is absent.
 
 ### No MCP Access
 
@@ -340,7 +342,7 @@ Every skill works without MCPs; they just lose specific capabilities:
 
 | Without | Fallback |
 |---------|----------|
-| context7 | The 31 agents that grant it answer from training data instead of current docs. Nothing errors, so stale API advice is the only symptom. |
+| context7 | The <Count k="mcpGrant.context7" /> agents that grant it answer from training data instead of current docs. Nothing errors, so stale API advice is the only symptom. |
 | tavily | Web research uses `WebFetch` (summarized) then `agent-browser` (headless) |
 | memory | Decisions persist via local `.jsonl` files and CC Native memory |
 | storybook-mcp | Component discovery falls back to `Glob` + `Grep` + 21st.dev search |

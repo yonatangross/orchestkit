@@ -40,7 +40,7 @@ const TOKEN = /[A-Za-z][A-Za-z0-9]*|\d+(?:,\d{3})*(?:\.\d+)*/g;
 function scrub(line) {
   const blank = (s) => ' '.repeat(s.length);
   return line
-    .replace(/<!--ork:[\w-]+-->\d+<!--\/ork-->/g, (s) => ' STAMPED' + blank(s).slice(8))
+    .replace(/<!--ork:[\w.-]+-->\d+<!--\/ork-->/g, (s) => ' STAMPED' + blank(s).slice(8))
     .replace(/<!--[\s\S]*?-->/g, blank)
     .replace(/\{\/\*[\s\S]*?\*\/\}/g, blank)
     .replace(/\]\([^)]*\)/g, blank)

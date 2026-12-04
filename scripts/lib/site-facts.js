@@ -63,7 +63,7 @@ function parseHooksDescription(desc) {
   return m ? { global: +m[1], agent: +m[2], skill: +m[3], total: +m[4] } : null;
 }
 
-function computeFacts(root) {
+function computeFacts(root, { lenient = false } = {}) {
   const skillsDir = path.join(root, 'src/skills');
   const skillNames = fs
     .readdirSync(skillsDir, { withFileTypes: true })
@@ -82,6 +82,8 @@ function computeFacts(root) {
     .sort();
   const agentsByModel = Object.fromEntries(MODEL_TIERS.map((t) => [t, 0]));
   const mcpGrant = {};
+  // Agents whose only MCP grant is this server ("context7 only").
+  const mcpOnly = {};
   for (const f of agentFiles) {
     const fm = frontmatter(fs.readFileSync(path.join(agentsDir, f), 'utf8'));
     const model = fm.match(/^model:\s*["']?([\w-]+)/m)?.[1];
@@ -91,6 +93,10 @@ function computeFacts(root) {
     agentsByModel[model]++;
     const servers = new Set([...fm.matchAll(/mcp__([A-Za-z0-9-]+?)__/g)].map((m) => m[1]));
     for (const s of servers) mcpGrant[s] = (mcpGrant[s] || 0) + 1;
+    if (servers.size === 1) {
+      const [only] = servers;
+      mcpOnly[only] = (mcpOnly[only] || 0) + 1;
+    }
   }
 
   const hooks = countHooksSh(root);
@@ -99,6 +105,16 @@ function computeFacts(root) {
   const eventSum = Object.values(byEvent).reduce((a, b) => a + b, 0);
   if (eventSum !== hooks.global) {
     throw new Error(`site-facts: hooks.json per-event entries sum to ${eventSum}, bin/count-hooks.sh says GLOBAL=${hooks.global}`);
+  }
+  const flags = { http: 0, async: 0, once: 0 };
+  for (const matchers of Object.values(srcHooksJson.hooks || {})) {
+    for (const m of matchers || []) {
+      for (const h of m.hooks || []) {
+        if (h.type === 'http') flags.http++;
+        if (h.async) flags.async++;
+        if (h.once) flags.once++;
+      }
+    }
   }
   const shippedPath = path.join(root, 'plugins/ork/hooks/hooks.json');
   const shipped = fs.existsSync(shippedPath) ? hooksByEvent(JSON.parse(fs.readFileSync(shippedPath, 'utf8'))) : null;
@@ -115,12 +131,16 @@ function computeFacts(root) {
     },
     agents: { total: agentFiles.length, byModel: agentsByModel },
     mcpGrant: Object.fromEntries(Object.entries(mcpGrant).sort(([a], [b]) => a.localeCompare(b))),
+    mcpOnly: Object.fromEntries(Object.entries(mcpOnly).sort(([a], [b]) => a.localeCompare(b))),
     hooks: {
       total: hooks.total,
       global: hooks.global,
       agent: hooks.agent,
       skill: hooks.skill,
       events: Object.keys(byEvent).length,
+      http: flags.http,
+      async: flags.async,
+      once: flags.once,
       shipped: shipped ? Object.values(shipped).reduce((a, b) => a + b, 0) : null,
       shippedEvents: shipped ? Object.keys(shipped).length : null,
       byEvent,
@@ -128,6 +148,7 @@ function computeFacts(root) {
     cc: { floor: cc.supported_floor, latest: cc.latest },
   };
 
+  if (lenient) return facts;
   const stated = parseHooksDescription(srcHooksJson.description);
   if (!stated) throw new Error('site-facts: src/hooks/hooks.json description states no hook counts');
   for (const k of ['global', 'agent', 'skill', 'total']) {
@@ -154,7 +175,7 @@ function flatFacts(facts) {
       else if (typeof v === 'number') flat[key] = v;
     }
   };
-  walk({ skills: facts.skills, agents: facts.agents, mcpGrant: facts.mcpGrant, hooks: facts.hooks }, '');
+  walk({ skills: facts.skills, agents: facts.agents, mcpGrant: facts.mcpGrant, mcpOnly: facts.mcpOnly, hooks: facts.hooks }, '');
   Object.assign(flat, {
     skills: facts.skills.total,
     agents: facts.agents.total,
@@ -169,12 +190,13 @@ function flatFacts(facts) {
 
 module.exports = { computeFacts, flatFacts, hooksByEvent, parseHooksDescription, MODEL_TIERS };
 
-// `node scripts/lib/site-facts.js --shell` prints KEY=VALUE lines for stamp-counts.sh.
+// `node scripts/lib/site-facts.js --markers [--lenient]` prints dotted.key=value lines for
+// scripts/stamp-counts.sh; with no flag it prints the flat facts as JSON.
 if (require.main === module) {
   const root = path.resolve(__dirname, '..', '..');
-  const flat = flatFacts(computeFacts(root));
-  if (process.argv.includes('--shell')) {
-    for (const [k, v] of Object.entries(flat)) console.log(`${k.replace(/[^A-Za-z0-9]/g, '_').toUpperCase()}=${v}`);
+  const flat = flatFacts(computeFacts(root, { lenient: process.argv.includes('--lenient') }));
+  if (process.argv.includes('--markers')) {
+    for (const [k, v] of Object.entries(flat)) console.log(`${k}=${v}`);
   } else {
     console.log(JSON.stringify(flat, null, 2));
   }
