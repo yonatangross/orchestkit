@@ -1,0 +1,53 @@
+# First-time contributor welcome (#3251)
+#
+# Posts one comment on a first-time contributor's pull request: a thank you, and
+# the note that CI on a fork PR waits for a maintainer to approve the run. Two of
+# the first three outside PRs were never acknowledged for weeks, and the CI wait
+# looked like a failure from the outside.
+#
+# Why pull_request_target and not pull_request: a pull_request run from a fork
+# gets a read-only token and cannot comment. pull_request_target runs in the
+# BASE repo context with a write-capable token, so it can. That is safe here
+# for the same reason dependabot-automerge.yml is: this job NEVER checks out,
+# builds or runs PR code. The only PR data it touches is the author login, the
+# association and the PR URL, passed through env (never interpolated into the
+# shell body), and the only call is `gh pr comment`.
+#
+# No third-party action: `gh` ships on the hosted runner, so there is nothing to
+# pin and nothing from outside the repo runs with the write token.
+#
+# Least privilege: nothing at the top level, the job gets pull-requests: write
+# only (a PR comment goes through the issues API, which that scope covers).
+# Fires on `opened` only, so a push to the PR never re-posts. A hosted runner,
+# never the shared self-hosted pool.
+
+name: First contribution welcome
+
+on:
+  pull_request_target: # zizmor: ignore[dangerous-triggers]
+    types: [opened]
+
+permissions: {}
+
+jobs:
+  welcome:
+    name: Welcome a first-time contributor
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    if: ${{ github.event.pull_request.author_association == 'FIRST_TIME_CONTRIBUTOR' || github.event.pull_request.author_association == 'FIRST_TIMER' }}
+    permissions:
+      pull-requests: write # one comment on the PR
+    steps:
+      - name: Post the welcome comment
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_URL: ${{ github.event.pull_request.html_url }}
+          PR_AUTHOR: ${{ github.event.pull_request.user.login }}
+          IS_FORK: ${{ github.event.pull_request.head.repo.fork }}
+        run: |
+          set -euo pipefail
+          body="Thanks for your first contribution to OrchestKit, @${PR_AUTHOR}. A maintainer will read it soon."
+          if [ "$IS_FORK" = "true" ]; then
+            body="${body}"$'\n\n'"CI on a pull request from a fork waits for a maintainer to approve the workflow run, so the checks may show as pending for a while. That wait is expected and says nothing about your change. Before then, the checklist in CONTRIBUTING.md (\"Your first pull request\" and \"If you are contributing from a fork\") covers what the checks look for."
+          fi
+          gh pr comment "$PR_URL" --body "$body"
