@@ -18,6 +18,27 @@ export interface ChangelogEntry {
 
 export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
   {
+    "version": "10.22.6",
+    "date": "2026-12-04",
+    "compareUrl": "https://github.com/yonatangross/orchestkit/compare/v10.22.5...v10.22.6",
+    "sections": [
+      {
+        "type": "fixed",
+        "heading": "Bug Fixes",
+        "items": [
+          "**review-pr:** run git reads through a sanitized wrapper ([#5015](https://github.com/yonatangross/orchestkit/issues/5015)) ([#5565](https://github.com/yonatangross/orchestkit/issues/5565)) ([ff0d338](https://github.com/yonatangross/orchestkit/commit/ff0d338dc65d9d1a980e1c4141432b0cc78dd19d))"
+        ]
+      },
+      {
+        "type": "changed",
+        "heading": "CI/CD",
+        "items": [
+          "**dependabot:** ignore @types/node majors above the Node 24 floor in mods ([#5580](https://github.com/yonatangross/orchestkit/issues/5580)) ([7f67751](https://github.com/yonatangross/orchestkit/commit/7f67751f29e7dfb0886e00ae7dcc835300d93eb7))"
+        ]
+      }
+    ]
+  },
+  {
     "version": "10.22.5",
     "date": "2026-12-04",
     "compareUrl": "https://github.com/yonatangross/orchestkit/compare/v10.22.4...v10.22.5",

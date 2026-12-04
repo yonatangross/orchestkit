@@ -684,6 +684,11 @@ See [CONTRIBUTING.md](./CONTRIBUTING.md) for details.
 <!-- AUTO-GENERATED from CHANGELOG.md by scripts/stamp-whats-new.mjs — do not hand-edit between the ork:whats-new markers. -->
 <!-- Regenerated on `npm run build`; CI (`--check`) fails if this is stale. Full history: [CHANGELOG.md](CHANGELOG.md). -->
 
+**[v10.22.6](https://github.com/yonatangross/orchestkit/compare/v10.22.5...v10.22.6)** · 2026-12-04
+
+- **review-pr:** run git reads through a sanitized wrapper (#5015) (#5565)
+- **dependabot:** ignore @types/node majors above the Node 24 floor in mods (#5580)
+
 **[v10.22.5](https://github.com/yonatangross/orchestkit/compare/v10.22.4...v10.22.5)** · 2026-12-04
 
 - **dependabot:** group mods bumps, label root pip PRs (#5568)
@@ -724,10 +729,6 @@ See [CONTRIBUTING.md](./CONTRIBUTING.md) for details.
 - **docs-site:** clear serious axe findings and add an accessibility statement (#5519)
 - **site:** close the orank discovery and usability gaps (#5511)
 - **claude-md:** trim two phrases for byte headroom (#5496)
-
-**[v10.21.1](https://github.com/yonatangross/orchestkit/compare/v10.21.0...v10.21.1)** · 2026-12-02
-
-- **deps:** bump the npm-minor-patch group across 1 directory with 6 updates (#5504)
 
 _See [CHANGELOG.md](CHANGELOG.md) for the full release history._
 <!--/ork-->
