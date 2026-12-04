@@ -92,7 +92,7 @@ fi
 section "2. 350 inert paths plus one hook change: playground required"
 BIG_MIXED="$WORK_DIR/big-mixed.txt"
 cp "$BIG_INERT" "$BIG_MIXED"
-echo "src/hooks/src/prompt/foo.ts" >> "$BIG_MIXED"
+echo "src/skills/glyph/SKILL.md" >> "$BIG_MIXED"
 decide_live "$BIG_MIXED"
 if grep -qx 'required=true' "$OUT" && grep -qF 'user-facing' "$OUT"; then
   log_pass "the hook change is caught in a 351-file PR"
