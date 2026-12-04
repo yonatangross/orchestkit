@@ -1,7 +1,7 @@
 ---
 name: architecture-decision-record
 license: MIT
-compatibility: "Claude Code 2.1.328+."
+compatibility: "Claude Code 2.1.332+."
 description: "Nygard-format ADRs: context, decision, consequences, alternatives. Use when writing an ADR or recording an architectural decision."
 user-invocable: false
 metadata:
