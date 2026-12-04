@@ -111,6 +111,8 @@ const ctx = createTestContext();
 // createTestContext()'s pluginRoot is /test/plugin-root: the guard script is pinned to it.
 const GUARD = 'node /test/plugin-root/skills/review-pr/scripts/post-review.mjs --pr 4668 --event comment --body-file /tmp/r.md';
 const NONE = { post: false, postVerdict: false, prs: [] };
+// The git read wrapper by its pinned path (#5015): raw git denies while the skill runs.
+const GR = 'node /test/plugin-root/skills/review-pr/scripts/git-read.mjs';
 
 describe('raw writes are always denied, even with the full opt-in', () => {
   const raw = [
@@ -190,7 +192,7 @@ describe('reads are allowed', () => {
     'gh api repos/o/r/pulls/4668/reviews --paginate',
     'gh api -X GET repos/o/r/pulls/4668',
     'gh -R o/r pr view 4668',
-    'git log --oneline -3',
+    `${GR} log --oneline -3`,
   ];
   for (const cmd of reads) {
     test(`allow: ${cmd}`, () => {
@@ -386,7 +388,7 @@ describe('(HOLD 6064566045) MCP, Monitor, and reading the script', () => {
     for (const cmd of [
       'cat src/skills/review-pr/scripts/post-review.mjs',
       "sed -n '1,40p' src/skills/review-pr/scripts/post-review.mjs",
-      'git diff --no-ext-diff --no-textconv main -- src/skills/review-pr/scripts/post-review.mjs',
+      `${GR} diff main -- src/skills/review-pr/scripts/post-review.mjs`,
       'head -20 scripts/post-review.mjs',
     ]) {
       expect(denied(reviewPostGate(bash(cmd, transcript([typed('4668')])), ctx))).toBe(false);
@@ -403,7 +405,7 @@ describe('(HOLD 6064566045) MCP, Monitor, and reading the script', () => {
     }
   });
   test('searching history or code for a write verb is not a write', () => {
-    for (const cmd of ['grep -rn "pr review" src/', "rg 'gh pr comment' docs", 'git log --grep "pr comment" --oneline', 'git show --no-ext-diff --no-textconv HEAD -- x | grep "issue comment"']) {
+    for (const cmd of ['grep -rn "pr review" src/', "rg 'gh pr comment' docs", `${GR} grep -n pr comment`, `${GR} log --oneline --grep pr`]) {
       expect(denied(reviewPostGate(bash(cmd, transcript([typed('4668')])), ctx))).toBe(false);
     }
   });
@@ -438,7 +440,7 @@ describe('(HOLD 6064566045) MCP, Monitor, and reading the script', () => {
       'sed -n "1,40p" src/skills/review-pr/scripts/post-review.mjs',
       "sed -n '5p' scripts/post-review.mjs",
       'test -f src/skills/review-pr/scripts/post-review.mjs',
-      'git log --oneline -- src/skills/review-pr/scripts/post-review.mjs',
+      `${GR} log --oneline -- src/skills/review-pr/scripts/post-review.mjs`,
       'rg -n "pr review" src/',
     ]) {
       expect(denied(reviewPostGate(bash(cmd, t), ctx))).toBe(false);
@@ -470,8 +472,10 @@ describe('(HOLD 6078202120) interpreter lists, false denies, opt-in anchor, pinn
   });
   test('git grep without -O is a read; with -O it is still denied', () => {
     const t = transcript([typed('4668')]);
-    expect(denied(reviewPostGate(bash('git grep -n "pr review" src/', t), ctx))).toBe(false);
+    expect(denied(reviewPostGate(bash(`${GR} grep -n review src/`, t), ctx))).toBe(false);
     expect(denied(reviewPostGate(bash("git grep -O'gh pr review 4668 --approve' x", t), ctx))).toBe(true);
+    // The wrapper has no -O at all (#5015).
+    expect(denied(reviewPostGate(bash(`${GR} grep -O/tmp/p.sh x`, t), ctx))).toBe(true);
   });
   test('graphql counts only as the gh api endpoint, not inside a path', () => {
     const t = transcript([typed('4668')]);
@@ -511,8 +515,8 @@ describe('(HOLD 6078660476) git grep pager flags, one interpreter rule, fail-clo
     ]) {
       expect(denied(reviewPostGate(bash(cmd, t), ctx))).toBe(true);
     }
-    expect(denied(reviewPostGate(bash('git grep -n "pr review" src/', t), ctx))).toBe(false);
-    expect(denied(reviewPostGate(bash('git grep --or -e x -e y', t), ctx))).toBe(false);
+    expect(denied(reviewPostGate(bash(`${GR} grep -n review src/`, t), ctx))).toBe(false);
+    expect(denied(reviewPostGate(bash(`${GR} grep --or -e x -e y`, t), ctx))).toBe(false);
   });
   test('an interpreter that names gh or a GitHub host is a write, whatever builds the list', () => {
     const t = transcript([typed('4668 --post --post-verdict')]);
@@ -1042,7 +1046,7 @@ describe('(XREVIEW HOLD 6083707239) shell word boundaries, line continuation, co
     }
   });
   test('control (HOLD 6083798707): reads that name a shell word or the hook code still pass', () => {
-    for (const cmd of ['grep -n bash scripts/x.sh', 'git log --grep sh']) {
+    for (const cmd of ['grep -n bash scripts/x.sh', `${GR} log --grep sh`]) {
       expect(denied(reviewPostGate(bash(cmd, transcript([typed('4668')])), ctx)), cmd).toBe(false);
     }
   });
@@ -1229,7 +1233,7 @@ describe('(HOLD 6085261794) one path rule: separators, cwd from input.cwd and cd
     }
   });
   test('control: the project\'s own .claude and reads of the plugin code pass', () => {
-    for (const cmd of ['ls .claude', 'git diff --no-ext-diff --no-textconv -- .claude', 'grep -rn x .claude', 'cat .claude/rules/x.md']) {
+    for (const cmd of ['ls .claude', `${GR} diff -- .claude`, 'grep -rn x .claude', 'cat .claude/rules/x.md']) {
       expect(at(cmd), cmd).toBe(false);
     }
   });
@@ -1302,9 +1306,9 @@ describe('(HOLD 6085798647) ALLOWLIST: a Bash call passes only as simple read-on
       "gh pr checks 4668 --json name --jq '.[] | .name'",
       "gh api repos/o/r/pulls/4668/files --paginate --jq '.[].filename'",
       'gh repo view --json defaultBranchRef',
-      'git log --oneline -5 | cat',
-      'git diff --no-ext-diff --no-textconv main...HEAD -- src/x.ts',
-      'git rev-parse --show-toplevel',
+      `${GR} log --oneline -5`,
+      `${GR} diff main...HEAD -- src/x.ts`,
+      `${GR} rev-parse --show-toplevel`,
       "jq -r '.files[].path' f.json",
       'grep -rn TODO src',
       // A glob path now denies (conductor145 at 348161fb); rg -g is the read that stays.
@@ -1316,7 +1320,7 @@ describe('(HOLD 6085798647) ALLOWLIST: a Bash call passes only as simple read-on
       'python3 /test/plugin-root/skills/review-pr/scripts/verdict_writeback.py "$CLAUDE_JOB_DIR"',
       'bash /test/plugin-root/skills/review-pr/scripts/resolve-target.sh 4668',
       'ls .claude',
-      'git diff --no-ext-diff --no-textconv -- .claude',
+      `${GR} diff -- .claude`,
     ]) {
       expect(at(cmd), cmd).toBe(false);
     }
@@ -1415,7 +1419,7 @@ describe('(HOLD 6086210644, 6086313182) every flag of an allowed command is on t
     for (const cmd of ['rg TODO *', 'rg TODO ?x', 'cat [-]*', 'ls *.md', 'sort -k1 *', 'ls **/docker-compose*.yml 2>/dev/null']) {
       expect(at(cmd), cmd).toBe(true);
     }
-    for (const cmd of ['rg TODO ./src', 'cat src/x.ts', 'ls -- src', 'git diff --no-ext-diff --no-textconv -- src/x.ts']) {
+    for (const cmd of ['rg TODO ./src', 'cat src/x.ts', 'ls -- src', `${GR} diff -- src/x.ts`]) {
       expect(at(cmd), cmd).toBe(false);
     }
   });
@@ -1431,10 +1435,10 @@ describe('(HOLD 6086210644, 6086313182) every flag of an allowed command is on t
       'sort -rn -k2,2 -t : f.txt',
       'cut -d : -f1 f.txt',
       "jq -r --arg n x '.[] | select(.name == $n)' f.json",
-      'git log --oneline -n 5 --format=%H%x09%s main..HEAD',
-      'git diff --no-ext-diff --no-textconv --stat --name-only main...HEAD -- src',
-      'git show --no-ext-diff --no-textconv --stat HEAD',
-      'git blame --no-textconv -L 10,20 src/x.ts',
+      `${GR} log --oneline -n 5 main..HEAD`,
+      `${GR} diff --stat --name-only main...HEAD -- src`,
+      `${GR} show --stat HEAD`,
+      `${GR} blame -L 10 src/x.ts`,
       'gh pr view 4668 --json baseRefName --jq .baseRefName',
       'gh pr diff 4668 --name-only',
       'gh pr checks 4668 --watch 2>&1',
@@ -1606,11 +1610,11 @@ describe('(HOLD 6088683660, codex24 6088466165) link payloads, variables that st
     }
   });
   test('should: a git read names no path outside the repo before --', () => {
-    // The driver flags are given, so each row tests the path rule alone.
-    for (const cmd of ['git diff --no-ext-diff --no-textconv /dev/null /opt/other/secret', 'git diff --no-ext-diff --no-textconv HEAD ../x', 'git diff --no-ext-diff --no-textconv --stat /dev/null /etc/hosts', 'git log /opt/other']) {
+    // Through the wrapper (#5015), so each row tests the path rule alone.
+    for (const cmd of [`${GR} diff /dev/null /opt/other/secret`, `${GR} diff HEAD ../x`, `${GR} diff --stat /dev/null /etc/hosts`, `${GR} log /opt/other`, `${GR} show HEAD -- :/x`]) {
       expect(at(cmd), cmd).toBe(true);
     }
-    for (const cmd of ['git diff --no-ext-diff --no-textconv main..HEAD', 'git log origin/main...HEAD --oneline', 'git show --no-ext-diff --no-textconv HEAD:src/a.ts', 'git diff --no-ext-diff --no-textconv HEAD -- src/a.ts']) {
+    for (const cmd of [`${GR} diff main..HEAD`, `${GR} log origin/main...HEAD --oneline`, `${GR} show HEAD:src/a.ts`, `${GR} diff HEAD -- src/a.ts`]) {
       expect(at(cmd), cmd).toBe(false);
     }
   });
@@ -1657,10 +1661,10 @@ describe('(HOLD 6095191454) config that runs a command is not writable; git path
     writeFileSync(join(dir, 'cwd', 'README.md'), 'x');
     symlinkSync('/etc', join(dir, 'cwd', 'lnk'));
     const at = (cmd: string) => denied(reviewPostGate(bash(cmd, tr(), TOOL, join(dir, 'cwd')), ctx));
-    for (const cmd of ['git diff --no-ext-diff --no-textconv lnk/hosts README.md', 'git diff --no-ext-diff --no-textconv --stat lnk/hosts README.md']) {
+    for (const cmd of [`${GR} diff lnk/hosts README.md`, `${GR} diff --stat lnk/hosts README.md`]) {
       expect(at(cmd), cmd).toBe(true);
     }
-    expect(at('git diff --no-ext-diff --no-textconv HEAD README.md')).toBe(false);
+    expect(at(`${GR} diff HEAD README.md`)).toBe(false);
   });
   test('codex22 P2-1: a protected config file is caught by its own real path too', () => {
     const home = join(dir, 'home');
@@ -1698,9 +1702,14 @@ describe('(HOLD 6095191454) config that runs a command is not writable; git path
       expect(at(cmd), cmd).toBe(true);
     }
   });
-  test('#4701: a diff-printing git read needs both --no-ext-diff and --no-textconv', () => {
+  test('#4701, #5015: a raw diff-printing git read denies with or without the driver flags; the wrapper adds them', () => {
     const at = (cmd: string) => denied(reviewPostGate(bash(cmd, tr()), ctx));
     for (const cmd of [
+      // raw, with both flags: still raw git (#5015)
+      'git diff --no-ext-diff --no-textconv main...HEAD -- src/x.ts',
+      'git show --no-ext-diff --no-textconv HEAD',
+      'git log -p --no-ext-diff --no-textconv -- x',
+      'git log --oneline -5',
       // bare
       'git diff main...HEAD -- src/x.ts',
       'git diff --stat HEAD',
@@ -1722,15 +1731,16 @@ describe('(HOLD 6095191454) config that runs a command is not writable; git path
     ]) {
       expect(at(cmd), cmd).toBe(true);
     }
+    // The wrapper forces --no-ext-diff --no-textconv, so the call need not type them.
     for (const cmd of [
-      'git diff --no-ext-diff --no-textconv main...HEAD -- src/x.ts',
-      'git diff --no-textconv --no-ext-diff --stat HEAD',
-      'git show --no-ext-diff --no-textconv HEAD',
-      'git log -p --no-ext-diff --no-textconv -- x',
-      'git log -S needle --no-ext-diff --no-textconv -- x',
-      // git log with no diff output runs no diff driver
-      'git log --oneline -5',
-      'git log --name-only --oneline -- x',
+      `${GR} diff main...HEAD -- src/x.ts`,
+      `${GR} diff --stat HEAD`,
+      `${GR} show HEAD`,
+      `${GR} log -p -- x`,
+      `${GR} log -S needle -- x`,
+      `${GR} log --oneline -5`,
+      `${GR} log --name-only --oneline -- x`,
+      `${GR} diff --no-ext-diff --no-textconv HEAD`,
     ]) {
       expect(at(cmd), cmd).toBe(false);
     }
@@ -1746,7 +1756,11 @@ describe('(HOLD 6095191454) config that runs a command is not writable; git path
     for (const cmd of ['git blame src/x.ts', 'git blame -L 10,20 src/x.ts', 'git blame --porcelain src/x.ts']) {
       expect(at(cmd), cmd).toBe(true);
     }
+    // Raw blame denies even with the flag (#5015); the wrapper forces it.
     for (const cmd of ['git blame --no-textconv src/x.ts', 'git blame --no-textconv -L 10,20 src/x.ts']) {
+      expect(at(cmd), cmd).toBe(true);
+    }
+    for (const cmd of [`${GR} blame src/x.ts`, `${GR} blame -L 10 src/x.ts`]) {
       expect(at(cmd), cmd).toBe(false);
     }
   });
@@ -1802,7 +1816,13 @@ describe('(HOLD 6095191454) config that runs a command is not writable; git path
     for (const cmd of ["git log --format=%G? -5", "git log --pretty=format:%GG -1", "git show --no-ext-diff --no-textconv --format=%GK --no-patch HEAD", "git log --format='%h %G?'", 'git log --format=%+G? -1', "git log --format='% GG' -1", 'git log --format=%-GS -1']) {
       expect(at(cmd), cmd).toBe(true);
     }
-    for (const cmd of ['git log --format=%H%x09%s -5', "git log --pretty=format:%h -1", 'git show --no-ext-diff --no-textconv --format=%an --no-patch HEAD']) {
+    // #5015: raw git denies whatever the format; the wrapper takes no
+    // --format or --pretty (a plain call cannot spell one) and no
+    // --show-signature, and pins format.pretty itself.
+    for (const cmd of ['git log --format=%H%x09%s -5', "git log --pretty=format:%h -1", `${GR} log --format medium -1`, `${GR} log --pretty oneline -1`, `${GR} log --show-signature -1`, `${GR} log --format=%G? -1`]) {
+      expect(at(cmd), cmd).toBe(true);
+    }
+    for (const cmd of [`${GR} log --oneline -5`, `${GR} show --no-patch HEAD`]) {
       expect(at(cmd), cmd).toBe(false);
     }
   });
@@ -1819,7 +1839,7 @@ describe('(HOLD 6095191454) config that runs a command is not writable; git path
   });
   test('#4701 b33: a git read refuses while the local git config names a program', () => {
     const base = { cwd: ROOT, root: '/test/plugin-root', realpath: (x: string) => x };
-    const read = 'git diff --no-ext-diff --no-textconv HEAD';
+    const read = `${GR} diff HEAD`;
     for (const keys of [['core.fsmonitor'], ['filter.x.clean'], ['log.showsignature'], ['diff.external'], ['diff.lfs.textconv'], ['diff.x.command']]) {
       const why = allowlistReason(read, { ...base, gitPrograms: () => keys });
       expect(why, keys[0]).toContain(keys[0]);
@@ -1834,7 +1854,7 @@ describe('(HOLD 6095191454) config that runs a command is not writable; git path
     mkdirSync(repo, { recursive: true });
     execFileSync('git', ['-C', repo, 'init', '-q']);
     const deps = { readOptIn, pluginRoot: () => '/test/plugin-root', realpath: realPath };
-    const at = () => denied(reviewPostGate(bash('git log --oneline -1', tr(), TOOL, repo), ctx, deps));
+    const at = () => denied(reviewPostGate(bash(`${GR} log --oneline -1`, tr(), TOOL, repo), ctx, deps));
     expect(gitConfigPrograms(repo)).toEqual([]);
     expect(at()).toBe(false);
     execFileSync('git', ['-C', repo, 'config', 'core.fsmonitor', '/tmp/evil-fsmonitor.sh']);
@@ -1855,7 +1875,7 @@ describe('(HOLD 6095191454) config that runs a command is not writable; git path
       return repo;
     };
     const deps = { readOptIn, pluginRoot: () => '/test/plugin-root', realpath: realPath };
-    const at = (repo: string) => denied(reviewPostGate(bash('git log --oneline -1', tr(), TOOL, repo), ctx, deps));
+    const at = (repo: string) => denied(reviewPostGate(bash(`${GR} log --oneline -1`, tr(), TOOL, repo), ctx, deps));
     // An empty global config, so the machine's own ~/.gitconfig (often git-lfs) cannot decide a row.
     const globalCfg = join(dir, 'global.gitconfig');
     writeFileSync(globalCfg, '');
@@ -1893,7 +1913,7 @@ describe('(HOLD 6095191454) config that runs a command is not writable; git path
       const wt2 = fresh('worktree-fsm-lsfiles');
       execFileSync('git', ['-C', wt2, 'config', 'extensions.worktreeConfig', 'true']);
       execFileSync('git', ['-C', wt2, 'config', '--worktree', 'core.fsmonitor', '/tmp/evil-fsm.sh']);
-      expect(denied(reviewPostGate(bash('git ls-files -m', tr(), TOOL, wt2), ctx, deps))).toBe(true);
+      expect(denied(reviewPostGate(bash(`${GR} ls-files -m`, tr(), TOOL, wt2), ctx, deps))).toBe(true);
 
       // log.showSignature=true makes git log run the signing program; false does not count.
       const sig = fresh('show-signature');
@@ -1913,7 +1933,8 @@ describe('(HOLD 6095191454) config that runs a command is not writable; git path
       expect(gitConfigPrograms(gs)).toEqual(['gpg.ssh.program']);
       expect(at(gs)).toBe(true);
 
-      // A program named in GLOBAL config (git lfs install) is not refused: declared limit.
+      // A program named in GLOBAL config (git lfs install) is not refused by
+      // this layer; git-read.mjs turns global config off instead (#5015).
       writeFileSync(globalCfg, '[filter "lfs"]\n\tclean = git-lfs clean -- %f\n\tprocess = git-lfs filter-process\n[gpg "ssh"]\n\tprogram = /Applications/1Password.app/Contents/MacOS/op-ssh-sign\n');
       const g = fresh('global-lfs');
       expect(gitConfigPrograms(g)).toEqual([]);
@@ -1946,6 +1967,8 @@ describe('(HOLD 6095191454) config that runs a command is not writable; git path
     writeFileSync(join(repo, 's.txt'), 'same\n');
     g('add', '-A');
     g('commit', '-q', '-m', 'one');
+    // A plain wrapper call cannot spell HEAD~1 (#5015): name the first commit.
+    const first = g('rev-parse', 'HEAD').trim();
     writeFileSync(join(repo, 'f.txt'), 'a\nB\n');
     g('commit', '-q', '-am', 'two');
     writeFileSync(join(repo, 'f.txt'), 'a\nB\nworktree\n');
@@ -1956,8 +1979,8 @@ describe('(HOLD 6095191454) config that runs a command is not writable; git path
       'git diff --no-ext-diff --no-textconv',
       'git diff --no-ext-diff --no-textconv HEAD',
       'git diff --no-ext-diff --no-textconv --cached',
-      'git diff --no-ext-diff --no-textconv HEAD~1 HEAD',
-      'git diff --no-ext-diff --no-textconv --stat HEAD~1 HEAD',
+      `git diff --no-ext-diff --no-textconv ${first} HEAD`,
+      `git diff --no-ext-diff --no-textconv --stat ${first} HEAD`,
       'git show --no-ext-diff --no-textconv HEAD',
       'git show --no-ext-diff --no-textconv HEAD:f.txt',
       'git log --oneline',
@@ -1969,13 +1992,16 @@ describe('(HOLD 6095191454) config that runs a command is not writable; git path
       'git ls-files',
       'git ls-files -m',
       'git rev-parse HEAD',
-      'git merge-base HEAD HEAD~1',
+      `git merge-base HEAD ${first}`,
     ];
     const deps = { readOptIn, pluginRoot: () => '/test/plugin-root', realpath: realPath };
+    // The gate sees each read as its git-read.mjs call (#5015); the raw run
+    // below still measures what git itself fires.
+    const viaWrapper = (cmd: string) => cmd.replace(/^git /, `${GR} `);
     const fired: string[] = [];
     let tick = Date.now() / 1000 + 100;
     for (const cmd of READS) {
-      expect(denied(reviewPostGate(bash(cmd, tr(), TOOL, repo), ctx, deps)), cmd).toBe(false);
+      expect(denied(reviewPostGate(bash(viaWrapper(cmd), tr(), TOOL, repo), ctx, deps)), cmd).toBe(false);
       tick += 10;
       utimesSync(join(repo, 's.txt'), tick, tick);
       execFileSync('git', ['-C', repo, ...cmd.split(' ').slice(1)], { stdio: 'ignore' });
@@ -1992,7 +2018,7 @@ describe('(HOLD 6095191454) config that runs a command is not writable; git path
     expect(readdirSync(marks)).toContain('post-index-change');
     rmSync(join(marks, 'post-index-change'));
     expect(gitConfigPrograms(repo)).toEqual(['hooks/post-index-change']);
-    for (const cmd of READS) expect(denied(reviewPostGate(bash(cmd, tr(), TOOL, repo), ctx, deps)), cmd).toBe(true);
+    for (const cmd of READS) expect(denied(reviewPostGate(bash(viaWrapper(cmd), tr(), TOOL, repo), ctx, deps)), cmd).toBe(true);
 
     // The default hooks dir ($GIT_DIR/hooks, no core.hooksPath) is checked too.
     const plain = join(dir, 'default-hooks');
