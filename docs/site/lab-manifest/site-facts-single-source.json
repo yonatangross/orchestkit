@@ -1,0 +1,12 @@
+{
+  "slug": "site-facts-single-source",
+  "source": "docs/feat--site-facts-single-source/index.html",
+  "title": "Where the numbers on the docs site come from",
+  "description": "Before: counts typed into prose and a regex gate that never converged. After: one facts module derived from the tree, rendered by components, and a gate that bans the literal. Try the rule on your own text.",
+  "tags": [
+    "docs-drift",
+    "living-docs",
+    "gates"
+  ],
+  "date": "2026-12-04"
+}

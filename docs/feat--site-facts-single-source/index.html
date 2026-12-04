@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Where the numbers on the docs site come from</title>
+<meta name="description" content="Before: counts typed into prose and a regex gate that never converged. After: one facts module derived from the tree, rendered by components, and a gate that bans the literal.">
+<style>
+  :root { --bg:#0f1115; --panel:#171a21; --ink:#e6e8ee; --dim:#9aa3b2; --line:#2a2f3a; --red:#ef6b6b; --green:#4cc38a; --gold:#e3b341; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.55 system-ui, -apple-system, Segoe UI, sans-serif; }
+  main { max-width:1060px; margin:0 auto; padding:32px 20px 64px; }
+  h1 { font-size:26px; margin:0 0 6px; }
+  h2 { font-size:18px; margin:36px 0 10px; border-bottom:1px solid var(--line); padding-bottom:6px; }
+  p.lead { color:var(--dim); margin:0 0 18px; }
+  .verdict { background:var(--panel); border-left:4px solid var(--green); padding:12px 16px; border-radius:6px; }
+  .grid { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+  @media (max-width:800px) { .grid { grid-template-columns:1fr; } }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:14px 16px; }
+  .card h3 { margin:0 0 8px; font-size:15px; }
+  .before h3 { color:var(--red); } .after h3 { color:var(--green); }
+  svg text { fill:var(--ink); font:12px system-ui, sans-serif; }
+  .stat { display:flex; gap:12px; flex-wrap:wrap; margin:8px 0; }
+  .stat div { background:#11141a; border:1px solid var(--line); border-radius:6px; padding:8px 12px; min-width:120px; }
+  .stat b { display:block; font-size:22px; }
+  .stat span { color:var(--dim); font-size:12px; }
+  table { width:100%; border-collapse:collapse; font-size:13px; }
+  td, th { border-bottom:1px solid var(--line); padding:5px 6px; text-align:left; vertical-align:top; }
+  th { color:var(--dim); font-weight:600; }
+  code { background:#11141a; border:1px solid var(--line); border-radius:4px; padding:0 4px; font-size:12.5px; }
+  textarea { width:100%; min-height:110px; background:#0b0d11; color:var(--ink); border:1px solid var(--line); border-radius:6px; padding:8px; font:13px ui-monospace, Menlo, monospace; }
+  .hit { color:var(--red); } .ok { color:var(--green); }
+  .bar { height:10px; background:var(--gold); border-radius:3px; }
+  button { background:#232838; color:var(--ink); border:1px solid var(--line); border-radius:6px; padding:6px 10px; cursor:pointer; }
+  .rail { position:fixed; top:24px; left:12px; font-size:12px; display:flex; flex-direction:column; gap:4px; }
+  .rail a { color:var(--dim); text-decoration:none; } .rail a.on { color:var(--ink); }
+  @media (max-width:1300px) { .rail { display:none; } }
+</style>
+</head>
+<body>
+<nav class="rail" id="rail"></nav>
+<main>
+<h1>Where the numbers on the docs site come from</h1>
+<p class="lead">feat/site-facts-single-source, 2026-12-04. Every number below is read from the tree at that commit.</p>
+<div class="verdict"><b>Verdict:</b> pages no longer type counts. One module derives them from the tree, the site renders them with <code>&lt;Count k="..." /&gt;</code>, README carries stamped markers, and the gate bans the literal instead of trying to recognise a wrong one.</div>
+
+<h2 id="flow">01 / The flow, before and after</h2>
+<div class="grid">
+  <div class="card before"><h3>Before</h3><svg id="before" viewBox="0 0 480 260" width="100%"></svg>
+  <p>Numbers lived in prose. A regex gate read sentences to guess which count a fraction was about. #5535 needed six review rounds; #5558 found three more shapes.</p></div>
+  <div class="card after"><h3>After</h3><svg id="after" viewBox="0 0 480 260" width="100%"></svg>
+  <p>The tree is the only input. Pages, README and the generated copy all read the same facts, and <code>bin/count-hooks.sh</code> is the one definition of the hook total.</p></div>
+</div>
+
+<h2 id="facts">02 / The facts, as the tree states them</h2>
+<div class="stat" id="stats"></div>
+<table id="facts-table"><thead><tr><th>Key (for &lt;Count k&gt;)</th><th>Value</th><th>Derived from</th></tr></thead><tbody></tbody></table>
+
+<h2 id="wrong">03 / What was wrong on the wired pages</h2>
+<table><thead><tr><th>Page</th><th>Said</th><th>Tree says</th></tr></thead><tbody id="wrong-table"></tbody></table>
+
+<h2 id="gate">04 / The gate's rule</h2>
+<div class="card">
+<p>In a governed file, a bare integer is a count literal when <b>skill, agent, hook, event, entry</b> or a model tier (<b>opus, sonnet, haiku, inherit</b>) sits within three tokens after it or three before it, across a soft line break inside one paragraph. A numerator in <code>N of M</code> or <code>N / M</code> takes the denominator's verdict. No sentence parsing.</p>
+<p>Exempt: fenced code, digits in inline code, stamped README markers (<code>ork:KEY</code> comments around the value), versions (<code>2.1.332</code>, <code>Sonnet 5</code>, <code>4+</code>), refs (<code>#3461</code>, <code>GH-4146</code>), units (<code>52 KB</code>), dates, list positions, paths, and a line carrying <code>docs-facts-ignore: &lt;reason&gt;</code>. A marker with no reason fails.</p>
+<p>Every other hand-written page is held by a ratchet (<code>configs/docs-facts-baseline.json</code>): its count may only go down. Two prose patterns survive: the CC floor claim and the <code>N skills, M agents, K hooks</code> triple.</p>
+</div>
+<h3>Try the rule</h3>
+<p class="lead">A copy of the rule's core, for reading. The real one is <code>scripts/lib/count-literals.mjs</code>.</p>
+<textarea id="try">31 / 36 agents grant context7.
+| Tavily | 2 of 36 agents use only Tavily (no context7) |
+Opus 4.6 and Sonnet 5 agents; see #3461 and GH-4146.
+Run `claude --from-pr 123` to enrich this hook.
+The 2026 roster had 36 agents. {/* docs-facts-ignore: historical roster */}</textarea>
+<div id="try-out"></div>
+
+<h2 id="left">05 / What is left</h2>
+<p class="lead">14 governed files at 0. Held by the ratchet: <b id="left-total"></b> counts on <b id="left-pages"></b> pages, largest first.</p>
+<table><thead><tr><th>Page</th><th>Counts</th><th></th></tr></thead><tbody id="left-table"></tbody></table>
+
+<h2 id="copy">06 / Copy as prompt</h2>
+<button id="copy-btn">Copy the next wiring task</button> <span id="copied" class="ok"></span>
+</main>
+<script>
+const FACTS = {"agents":36,"agents.byModel.haiku":3,"agents.byModel.inherit":4,"agents.byModel.opus":6,"agents.byModel.sonnet":23,"commands":47,"hooks.total":162,"hooks.global":150,"hooks.agent":0,"hooks.skill":12,"hooks.events":32,"hooks.shipped":102,"hooks.shippedEvents":31,"hooks.http":0,"hooks.once":0,"hooks.async":108,"mcpGrant.context7":31,"mcpOnly.context7":23,"mcpGrant.tavily":5,"skills":114,"skills.core":81,"skills.extras":33};
+const SOURCES = {"agents":"src/agents/*.md","agents.byModel":"agent frontmatter model:","commands":"user-invocable: true","hooks.total":"bin/count-hooks.sh","hooks.global":"bin/count-hooks.sh","hooks.agent":"bin/count-hooks.sh","hooks.skill":"bin/count-hooks.sh","hooks.events":"src/hooks/hooks.json keys","hooks.shipped":"plugins/ork/hooks/hooks.json","hooks.shippedEvents":"plugins/ork/hooks/hooks.json","hooks.http":"type: http entries","hooks.once":"once: true entries","hooks.async":"async: true entries","mcpGrant":"agent frontmatter mcp__server__","mcpOnly":"agents granting one server only","skills":"src/skills/*/SKILL.md","skills.core":"manifests/ork.json skillsExclude","skills.extras":"manifests/ork-extras.json"};
+const WRONG = [
+  ["hooks/overview","12 native HTTP hooks","0 http entries"],
+  ["hooks/overview","13 once:true skill context loaders","0 once entries"],
+  ["hooks/overview","SessionStart: 5 hooks","21 entries"],
+  ["hooks/overview","UserPromptSubmit: 13 hooks","3 entries"],
+  ["hooks/overview","Stop: 1 hook entry","12 entries"],
+  ["troubleshooting/faq","Seven hooks use async dispatch","108 async entries"],
+  ["agents/overview","Frontend & Design (11 agents), 10 rows","rendered from frontmatter"],
+  ["agents/overview","code-quality-reviewer: inherit","opus"],
+  ["agents/overview","event-driven-architect: opus","sonnet"],
+  ["unified-dispatchers","agent-safety dispatcher: 4 hooks","overview says four were retired (#3835)"],
+  ["README.md","29 skills marked disable-model-invocation","17 in source, 10 in the built tree"],
+  ["getting-started/claude-code","31 of the agents (typed)","now rendered"]
+];
+const LEFT = [["hooks/architecture",26],["skills/skill-composition",21],["agents/multi-agent-patterns",14],["skills/spotlights/review-pr",7],["getting-started/first-10-minutes",6],["guides/orchestkit-on-pi-codex-cursor",6],["skills/spotlights/verify",6],["troubleshooting/index",6],["whats-new-v10",6],["foundations/skills-agents-hooks",5],["hooks/spotlights/stop-pipeline",5],["hooks/spotlights/unified-advisory-dispatcher",5],["skills/spotlights/implement",5],["cookbook/review-pr",4],["cookbook/security-audit",4],["getting-started/ork-extras",4],["agents/choosing-an-agent",3],["foundations/agent-attribution",3],["getting-started/devin",3],["skills/overview",3],["skills/writing-skills",3],["troubleshooting/hook-debugging",3],["21 more pages",32]];
+
+function box(svg, x, y, w, h, label, color) {
+  svg.insertAdjacentHTML('beforeend', `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" fill="#11141a" stroke="${color}"/><text x="${x + w / 2}" y="${y + h / 2 + 4}" text-anchor="middle">${label}</text>`);
+}
+function arrow(svg, x1, y1, x2, y2, color, label) {
+  svg.insertAdjacentHTML('beforeend', `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${color}" stroke-width="1.5" marker-end="url(#a${color.slice(1)})"/>` + (label ? `<text x="${(x1 + x2) / 2 + 4}" y="${(y1 + y2) / 2 - 4}" style="fill:#9aa3b2">${label}</text>` : ''));
+}
+function defs(svg, colors) {
+  svg.insertAdjacentHTML('beforeend', '<defs>' + colors.map((c) => `<marker id="a${c.slice(1)}" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="${c}"/></marker>`).join('') + '</defs>');
+}
+const b = document.getElementById('before');
+defs(b, ['#ef6b6b', '#9aa3b2']);
+box(b, 10, 20, 130, 40, 'author types 31', '#ef6b6b');
+box(b, 175, 20, 130, 40, 'prose on 50 pages', '#ef6b6b');
+box(b, 340, 20, 130, 40, 'regex reads sentence', '#ef6b6b');
+box(b, 175, 120, 130, 40, 'hooks.json desc', '#ef6b6b');
+box(b, 340, 120, 130, 40, 'count-hooks.sh', '#ef6b6b');
+box(b, 175, 200, 295, 40, 'six review rounds, three shapes deferred', '#ef6b6b');
+arrow(b, 140, 40, 175, 40, '#ef6b6b');
+arrow(b, 305, 40, 340, 40, '#ef6b6b');
+arrow(b, 405, 60, 330, 200, '#9aa3b2', 'misreads');
+arrow(b, 305, 140, 340, 140, '#9aa3b2', 'two sources');
+const a = document.getElementById('after');
+defs(a, ['#4cc38a', '#9aa3b2']);
+box(a, 10, 110, 100, 40, 'the tree', '#4cc38a');
+box(a, 150, 110, 120, 40, 'site-facts.js', '#4cc38a');
+box(a, 320, 20, 150, 40, 'site-facts.ts > Count', '#4cc38a');
+box(a, 320, 85, 150, 40, 'README markers', '#4cc38a');
+box(a, 320, 150, 150, 40, 'hooks.json desc', '#4cc38a');
+box(a, 320, 210, 150, 40, 'gate: no literal', '#e3b341');
+arrow(a, 110, 130, 150, 130, '#4cc38a');
+arrow(a, 270, 125, 320, 40, '#4cc38a', 'build');
+arrow(a, 270, 130, 320, 105, '#4cc38a', 'stamp');
+arrow(a, 270, 135, 320, 170, '#4cc38a');
+arrow(a, 270, 140, 320, 230, '#9aa3b2', 'compare');
+
+const stats = document.getElementById('stats');
+for (const [k, l] of [['skills', 'skills'], ['agents', 'agents'], ['hooks.total', 'hooks'], ['hooks.events', 'hook events'], ['mcpGrant.context7', 'agents grant context7']]) {
+  stats.insertAdjacentHTML('beforeend', `<div><b>${FACTS[k]}</b><span>${l}</span></div>`);
+}
+const tb = document.querySelector('#facts-table tbody');
+for (const [k, v] of Object.entries(FACTS)) {
+  const src = SOURCES[k] ?? SOURCES[k.split('.').slice(0, 2).join('.')] ?? SOURCES[k.split('.')[0]] ?? '';
+  tb.insertAdjacentHTML('beforeend', `<tr><td><code>${k}</code></td><td>${v}</td><td>${src}</td></tr>`);
+}
+const wt = document.getElementById('wrong-table');
+for (const [p, s, t] of WRONG) wt.insertAdjacentHTML('beforeend', `<tr><td>${p}</td><td class="hit">${s}</td><td class="ok">${t}</td></tr>`);
+const lt = document.getElementById('left-table');
+const max = Math.max(...LEFT.map((x) => x[1]));
+let total = 0;
+for (const [p, n] of LEFT) { total += n; lt.insertAdjacentHTML('beforeend', `<tr><td>${p}</td><td>${n}</td><td style="width:40%"><div class="bar" style="width:${(n / max) * 100}%"></div></td></tr>`); }
+document.getElementById('left-total').textContent = total;
+document.getElementById('left-pages').textContent = 43;
+
+// The rule's core, copied for reading.
+const NOUNS = new Set(['skill', 'skills', 'agent', 'agents', 'hook', 'hooks', 'event', 'events', 'entry', 'entries', 'opus', 'sonnet', 'haiku', 'inherit']);
+function scan(text) {
+  const out = [];
+  for (const raw of text.split('\n')) {
+    if (/docs-facts-ignore:\s*\w/.test(raw)) { out.push(['ok', raw, 'ignored with a reason']); continue; }
+    const line = raw.replace(/`[^`]*`/g, (s) => s.replace(/\d/g, ' '));
+    const toks = [...line.matchAll(/[A-Za-z][A-Za-z0-9]*(?:'s)?|\d+(?:\.\d+)*/g)].map((m) => ({ t: m[0], i: m.index }));
+    const hits = [];
+    toks.forEach((tk, i) => {
+      if (!/^\d+$/.test(tk.t)) return;
+      const before = line[tk.i - 1] ?? '';
+      if (/[#\w]/.test(before) || (before === '-' && /[A-Za-z]/.test(line[tk.i - 2] ?? ''))) return;
+      const prev = toks[i - 1];
+      if (prev && /^(opus|sonnet|haiku|claude)$/i.test(prev.t)) return;
+      const win = [...toks.slice(Math.max(0, i - 3), i), ...toks.slice(i + 1, i + 4)];
+      if (win.some((w) => NOUNS.has(w.t.toLowerCase()))) hits.push(tk.t);
+    });
+    out.push(hits.length ? ['hit', raw, 'literal: ' + hits.join(', ')] : ['ok', raw, 'no count literal']);
+  }
+  return out;
+}
+const tryEl = document.getElementById('try');
+const tryOut = document.getElementById('try-out');
+function runTry() {
+  tryOut.innerHTML = '<table>' + scan(tryEl.value).map(([c, l, why]) => `<tr><td class="${c}">${c === 'hit' ? 'FAIL' : 'pass'}</td><td><code>${l.replace(/</g, '&lt;')}</code></td><td>${why}</td></tr>`).join('') + '</table>';
+}
+tryEl.addEventListener('input', runTry);
+runTry();
+
+document.getElementById('copy-btn').addEventListener('click', () => {
+  const next = LEFT[0][0];
+  const prompt = `Wire docs/site/content/docs/${next}.mdx to the site facts: replace each hand-typed count with <Count k="..." /> (keys: node scripts/lib/site-facts.js), reword counts no fact covers, add the page to GOVERNED in scripts/check-docs-facts.mjs, run node scripts/check-docs-facts.mjs --update-baseline, and prove the gate fails when one number is typed back.`;
+  navigator.clipboard.writeText(prompt).then(() => { document.getElementById('copied').textContent = 'copied'; });
+});
+
+const rail = document.getElementById('rail');
+const secs = [...document.querySelectorAll('h2[id]')];
+for (const s of secs) rail.insertAdjacentHTML('beforeend', `<a href="#${s.id}">${s.textContent}</a>`);
+addEventListener('scroll', () => {
+  let cur = secs[0];
+  for (const s of secs) if (s.getBoundingClientRect().top < 120) cur = s;
+  rail.querySelectorAll('a').forEach((l) => l.classList.toggle('on', l.getAttribute('href') === '#' + cur.id));
+});
+</script>
+</body>
+</html>
