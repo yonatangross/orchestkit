@@ -32,25 +32,25 @@
 <main>
   <div class="eyebrow">Dependency playground: chore/npm-allow-scripts</div>
   <h1>Two install scripts, denied on purpose: what runs where?</h1>
-  <p>On npm 11.20, <code>npm install</code> warns that <code>esbuild</code> (postinstall: <code>node install.js</code>) and <code>fsevents</code> have install scripts that <code>allowScripts</code> does not cover. This change records a name-only <code>false</code> for each, in the <code>package.json</code> of every package that installs them. Both work without the script: esbuild ships its binary as a platform optional dependency, and fsevents ships a prebuilt <code>fsevents.node</code>. A name-only deny also survives version bumps, where a pinned approval would go stale on every Dependabot update.</p>
+  <p>On npm 11.20, <code>npm install</code> warns that <code>esbuild</code> (postinstall: <code>node install.js</code>) and <code>fsevents</code> have install scripts that <code>allowScripts</code> does not cover. This change records a name-only <code>false</code> for each, in the <code>package.json</code> of every package that installs them. Today the scripts still run on every npm version; the entries silence the warning and record the policy. They become enforcing on a later npm that respects deny entries, and both packages work without the script: esbuild ships its binary as a platform optional dependency, and fsevents is 2.3.3 in every lockfile that pulls it (root, <code>src/hooks</code>, <code>orchestkit-demos</code>, the five mods, <code>packages/hook-contract/examples/generic-client</code>) and ships a prebuilt <code>fsevents.node</code> with no build step in its package.json scripts. A name-only deny also survives version bumps, where a pinned approval would go stale on every Dependabot update.</p>
 
   <h2>Pick an npm version</h2>
   <div class="row" role="group" aria-label="npm version">
     <button type="button" data-npm="10" aria-pressed="false">npm 10 (Node 20, 22)</button>
     <button type="button" data-npm="11" aria-pressed="true">npm 11.20 (measured here)</button>
-    <button type="button" data-npm="12" aria-pressed="false">npm 12 (per its changelog)</button>
+    <button type="button" data-npm="later" aria-pressed="false">later npm (per npm's docs)</button>
   </div>
   <div class="verdict" id="verdict" aria-live="polite"></div>
 
   <h2>Package by package</h2>
   <div class="scroll">
   <table>
-    <thead><tr><th>Directory</th><th>Denied in allowScripts</th><th>Warning before</th><th>Script runs on the picked npm</th></tr></thead>
+    <thead><tr><th>Directory</th><th>Denied in allowScripts</th><th>Warning before</th><th>Install script on the picked npm</th></tr></thead>
     <tbody id="rows"></tbody>
   </table>
   </div>
 
-  <footer>Measured 2026-12-04 with npm 11.20.0 and npm 10.9.2. The npm 12 column is read from npm's changelog, not run. <code>docs/site</code> is not changed here: its install could not be run in this environment, so its eight listed packages are unreviewed.</footer>
+  <footer>Measured 2026-12-04 with npm 11.20.0 and npm 10.9.2. The later-npm column is read from the npm 11.20.0 docs for <code>npm deny-scripts</code>, not run. <code>docs/site</code> is not changed here: its install could not be run in this environment, so its eight listed packages are unreviewed.</footer>
 </main>
 <script>
   var DIRS = [
@@ -62,8 +62,8 @@
   ];
   var VERDICT = {
     "10": ["npm 10 does not read allowScripts, so it ignores the key: both scripts still run and nothing breaks.", "bad"],
-    "11": ["npm 11.20 reads allowScripts: denied scripts are skipped silently and the warning is gone.", "good"],
-    "12": ["npm 12 blocks unreviewed scripts by default; the explicit false keeps them skipped, with no prompt.", "good"]
+    "11": ["npm 11.20 reads allowScripts and the warning is gone, but install scripts still run by default: a deny entry only changes how installs are reported.", "good"],
+    "later": ["A later npm blocks unreviewed install scripts and respects deny entries at install time, so these scripts are skipped. That is safe here: esbuild uses its platform package and fsevents 2.3.3 is prebuilt.", "good"]
   };
   var rows = document.getElementById("rows");
   var verdict = document.getElementById("verdict");
@@ -77,7 +77,7 @@
         d.dir,
         d.deny.join(", "),
         d.deny.length + " package" + (d.deny.length > 1 ? "s" : "") + " listed",
-        v === "10" ? "runs (key ignored)" : "skipped (denied)"
+        v === "10" ? "runs (key ignored)" : v === "11" ? "still runs (reported only)" : "skipped (denied)"
       ];
       cells.forEach(function (c, i) {
         var td = document.createElement("td");
