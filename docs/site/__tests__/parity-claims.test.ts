@@ -122,6 +122,26 @@ describe("the DID document and the signature directory share one key", () => {
 	});
 });
 
+// Exact hostname to registry name. The lookup returns a value from this fixed
+// table, never the input, and never matches a substring of the URL.
+const REGISTRY_BY_HOSTNAME: Readonly<Record<string, "npm" | "pypi">> = {
+	"www.npmjs.com": "npm",
+	"registry.npmjs.org": "npm",
+	"pypi.org": "pypi",
+};
+
+function registryOf(value: string): "npm" | "pypi" | undefined {
+	let hostname: string;
+	try {
+		hostname = new URL(value).hostname;
+	} catch {
+		return undefined;
+	}
+	return Object.hasOwn(REGISTRY_BY_HOSTNAME, hostname)
+		? REGISTRY_BY_HOSTNAME[hostname]
+		: undefined;
+}
+
 describe("constants.ts entity links agree with llms.txt", () => {
 	const llmsTxt = readFileSync(resolve(SITE_ROOT, "app/llms.txt/route.ts"), "utf8");
 
@@ -136,8 +156,19 @@ describe("constants.ts entity links agree with llms.txt", () => {
 	];
 
 	it("llms.txt advertises at least one npm and one PyPI package", () => {
-		expect(advertised.some((u) => u.includes("npmjs.com"))).toBe(true);
-		expect(advertised.some((u) => u.includes("pypi.org"))).toBe(true);
+		const registries = advertised.map(registryOf);
+		expect(registries).toContain("npm");
+		expect(registries).toContain("pypi");
+	});
+
+	it("does not treat look-alike hosts as registry links", () => {
+		expect(registryOf("https://npmjs.com.evil.example/package/x")).toBeUndefined();
+		expect(
+			registryOf("https://evil.example/?u=https://pypi.org/project/x"),
+		).toBeUndefined();
+		expect(registryOf("npmjs.com/package/x")).toBeUndefined();
+		expect(registryOf("https://www.npmjs.com/package/x")).toBe("npm");
+		expect(registryOf("https://pypi.org/project/x/")).toBe("pypi");
 	});
 
 	it("SAME_AS links every package llms.txt advertises", () => {
