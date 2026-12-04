@@ -45,6 +45,7 @@ export const TerminalFlow: React.FC<TerminalFlowProps> = ({
   scopeQuestion,
   scopeAnswer,
   agents,
+  taskCreateText,
   resultTitle,
   score,
   findings,
@@ -55,7 +56,7 @@ export const TerminalFlow: React.FC<TerminalFlowProps> = ({
   musicVolume,
 }) => {
   const frame = useCurrentFrame();
-  const { fps } = useVideoConfig();
+  const { fps, durationInFrames } = useVideoConfig();
 
   // Terminal window entrance
   const terminalOpacity = interpolate(
@@ -130,7 +131,7 @@ export const TerminalFlow: React.FC<TerminalFlowProps> = ({
       </Sequence>
 
       {/* Terminal scenes (2s-20s) */}
-      <Sequence from={CMD_START} durationInFrames={600 - CMD_START}>
+      <Sequence from={CMD_START} durationInFrames={durationInFrames - CMD_START}>
         <AbsoluteFill
           style={{
             padding: 40,
@@ -212,7 +213,7 @@ export const TerminalFlow: React.FC<TerminalFlowProps> = ({
                     }),
                   }}
                 >
-                  <span style={{ color: primaryColor }}>TaskCreate</span>: Verify authentication flow
+                  <span style={{ color: primaryColor }}>TaskCreate</span>: {taskCreateText}
                 </div>
               )}
 
@@ -264,7 +265,7 @@ export const TerminalFlow: React.FC<TerminalFlowProps> = ({
 
         {frame >= CTA_START && (
           <CTAOverlay
-            ctaCommand={ctaCommand}
+            ctaCommand={ctaCommand ?? skillCommand}
             ctaSubtext={ctaSubtext}
             primaryColor={primaryColor}
             startFrame={CTA_START}

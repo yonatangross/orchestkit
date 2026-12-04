@@ -60,6 +60,7 @@ export const verifyTerminalFlowConfig: TerminalFlowProps = {
     },
   ],
 
+  taskCreateText: "Verify authentication flow",
   resultTitle: "VERIFICATION COMPLETE",
   score: "7/10",
   findings: [
