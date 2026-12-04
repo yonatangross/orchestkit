@@ -19,7 +19,7 @@ import { YONYON_FAQS } from "@/lib/yonyon-faqs";
 import { PRODUCT_LINE } from "@/lib/host-support";
 import contributorsData from "@/lib/contributors-data.json";
 
-/** Slugs with a Markdown twin. Kept in sync with app/(home)/* by a unit test. */
+/** Slugs with a Markdown twin. Kept in sync with app/(home)/* by __tests__/developer-discoverability.test.ts. */
 export const MARKDOWN_TWIN_SLUGS = ["about", "developers", "yonyon"] as const;
 export type MarkdownTwinSlug = (typeof MARKDOWN_TWIN_SLUGS)[number];
 

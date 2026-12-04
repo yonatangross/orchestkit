@@ -371,7 +371,7 @@ export const AGENTS: Agent[] = [
   {
     "id": "database-engineer",
     "name": "Database Engineer",
-    "description": "PostgreSQL specialist: schema design, migrations, query optimization, pgvector/full-text search, Alembic migrations.",
+    "description": "PostgreSQL, MySQL and MariaDB specialist: schema design, migrations, query optimization, pgvector/full-text search, Alembic and plain-SQL migrations.",
     "category": "backend",
     "model": "sonnet",
     "taskTypes": [
@@ -383,6 +383,8 @@ export const AGENTS: Agent[] = [
       "schema",
       "migration",
       "postgresql",
+      "mysql",
+      "mariadb",
       "pgvector",
       "sql",
       "alembic",

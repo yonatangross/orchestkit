@@ -11,3 +11,8 @@ https://claude\.ai/.*
 # little: WhatsApp answers 200 for live and for some retired groups alike. The
 # signal that matters is the group name in og:title, which lychee does not read.
 https://chat\.whatsapp\.com/.*
+
+# DeepWiki rate limits bots: the weekly audit got 429 Too Many Requests for the
+# README badge link (#4622) while the page loads fine for a human. A 429 is not
+# a dead link, so checking it only produces a flaky weekly issue.
+https://deepwiki\.com/yonatangross/orchestkit

@@ -29,7 +29,7 @@ The level above decides which phases run and how many agents. It does not decide
 Claude Code gives three effort knobs, and only one is scoped to a phase:
 
 - `effort:` in skill frontmatter covers the whole skill (for this `context: fork` skill, the whole fork). Brainstorm has no such key on purpose: `effort: low` would also run Phase 4 at low.
-- The Agent tool takes a per-call `model`, not a per-call `effort`. Agents spawned with it run at their own frontmatter effort.
+- The Agent tool takes a per-call `model`, not a per-call `effort`. Agents spawned with it run at their own frontmatter effort. Before CC 2.1.267 that frontmatter value was ignored on models whose default effort is pinned (Opus 4.7, Opus 4.8, Fable 5); from 2.1.267 it takes effect, and a `maxEffortLevel` setting caps it.
 - A Workflow `agent()` call takes `effort` per call. `workflows/brainstorm-diverge.js` passes `effort: "low"` to every generator, the top-up round included, and returns raw ideas with no scores.
 
 `tests/unit/test-brainstorm-diverge.mjs` fails if any generator call drops `effort: "low"`; `tests/skills/test-skill-effort-ladder.sh` fails if brainstorm gains a skill-level effort key.

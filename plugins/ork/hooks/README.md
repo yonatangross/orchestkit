@@ -113,7 +113,7 @@ hooks/
 ├── tsconfig.json           # TypeScript configuration
 └── esbuild.config.mjs      # Build configuration (split bundles)
 
-**Total:** <!--ork:hooks-->163<!--/ork--> hooks (<!--ork:hooks-global-->151<!--/ork--> global + <!--ork:hooks-agent-->0<!--/ork--> agent-scoped + <!--ork:hooks-skill-->12<!--/ork--> skill-scoped)
+**Total:** <!--ork:hooks-->162<!--/ork--> hooks (<!--ork:hooks-global-->150<!--/ork--> global + <!--ork:hooks-agent-->0<!--/ork--> agent-scoped + <!--ork:hooks-skill-->12<!--/ork--> skill-scoped)
 ```
 
 ---
@@ -963,8 +963,6 @@ Consider creating a task:
 - Use `blockedBy` for prerequisites
 - Use `blocks` for dependent tasks
 
-See `skills/task-dependency-patterns` for comprehensive patterns.
-
 ---
 
 ## Tool failure records carry a class, never text
@@ -1414,13 +1412,17 @@ OrchestKit hooks are managed defaults. Users retain full control to disable any 
 **Last Updated:** 2026-02-28
 **Version:** 2.1.0 (Async hooks support)
 **Architecture:** 11 split bundles (648KB total)
-**Hooks:** <!--ork:hooks-->163<!--/ork--> hooks (<!--ork:hooks-global-->151<!--/ork--> global + <!--ork:hooks-agent-->0<!--/ork--> agent-scoped + <!--ork:hooks-skill-->12<!--/ork--> skill-scoped)
+**Hooks:** <!--ork:hooks-->162<!--/ork--> hooks (<!--ork:hooks-global-->150<!--/ork--> global + <!--ork:hooks-agent-->0<!--/ork--> agent-scoped + <!--ork:hooks-skill-->12<!--/ork--> skill-scoped)
 **Average Bundle:** ~35KB per event
 **Claude Code Requirement:** >= 2.1.78
 
 See the async hooks section above for detailed async hook patterns.
 
 ## Registry changelog (archived from hooks.json description, 2026-07-18)
+
+(count unchanged, 2026-12-04, #5497): `lineage-recorder` no longer drops an agent whose meta file has no `toolUseId`. `tool_use_id` on a `source: "lineage"` row is now optional: the row keeps `parent_agent_id` and `spawn_depth` and omits the key. A present but empty or non-string `toolUseId` still writes nothing. Which rows join: a `lineage` row joins the `start` row on `agent_id` always, and joins the PreToolUse (`pretool`) row on `tool_use_id` only when the key is present; rows without it cannot be joined to their PreToolUse intent.
+
+(count 163 to 162, 2026-12-04, #4694): retired `lifecycle/pre-compact-task-done-prompt`. Since #4692 it printed nothing and never blocked, so it only wrote `pre-compact-decisions.jsonl` rows and the nudge-outcome marker. Removed with it: its registration, entries-map line, fh-ready baseline row, tests, `lib/breakpoint-keywords` (its only user) and the `ORK_NO_PRECOMPACT_PROMPT` switch. Kept on purpose: `lib/nudge-outcome-state`, `lifecycle/nudge-outcome-resolver` and the marker read in `post-compact-recovery`. They still compile and run, but nothing writes the marker now, so they are dead plumbing and a follow-up can remove them together with the `pre-compact-decisions.jsonl` schema and inventory row. No code outside the nudge reads `pre-compact-decisions.jsonl`.
 
 (count unchanged, 2026-11-29, #5466, #5171): `subagent-stop/unified-dispatcher` gained `lineage-recorder`. At SubagentStop it reads CC's `subagents/agent-<agent_id>.meta.json`, beside the `agent_transcript_path` transcript, and appends one `source: "lineage"` row per agent to `.claude/logs/subagent-spawns.jsonl` (`agent_id`, `session_id`, `tool_use_id`, `parent_agent_id` when set, `spawn_depth`). The meta file is undocumented, so a missing file, bad JSON, a missing or wrongly typed field, depth 0 (in-process teammates) or a nested depth with no parent writes nothing. Meta files with no `toolUseId` therefore get no row (measured on CC 2.1.332: 37 of 768 depth-1 agents). The row carries the stop time, so every reader of that log that counts spawns now skips it (`lib/spawn-log.ts` `dropLineageLines`: `context-gate`, `watchdog`, `pre-compact-guard`, `pre-compact-task-done-prompt`; `ork-extras:audit-activation` filters it too). The per-agent claim moved to `lib/spawn-log.ts` and is shared with the start row. No registration moved: the dispatcher was already on SubagentStop.
 

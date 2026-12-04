@@ -1,0 +1,11 @@
+{
+  "slug": "parity-claims-3713",
+  "source": "docs/docs--parity-claims-3713/parity-claims.html",
+  "title": "Nine parity claims in docs/site comments: which ones were true?",
+  "description": "Filter the nine comments in docs/site that claimed two places were the same, and see which were enforced, true by construction, dead or already drifting.",
+  "tags": [
+    "docs",
+    "tests"
+  ],
+  "date": "2026-12-04"
+}
