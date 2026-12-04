@@ -15,8 +15,12 @@
  * mcp__context7__* (also in README.md). Both were wrong in hand-written pages.
  *
  * Scope: docs/site/content/docs/**\/*.mdx excluding generated paths, plus README.md.
- * The context7 agent-count check also runs on src/skills/*\/references/*.md (the
- * canonical source of the excluded generated skill pages).
+ * The context7 grant count is checked in more places: it is authored in
+ * src/skills/**\/*.md and src/agents/*.md (the mcp-version-matrix row lives there)
+ * and copied into the generated reference pages, so all of those are read for it.
+ * A fraction counts as the context7 claim only inside the sentence (or, for the
+ * verb-less "N of M agents", the clause) that names context7; a table row counts
+ * only when its first cell names context7.
  * Escape hatch: lines containing "docs-facts-ignore" are skipped.
  */
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
@@ -79,70 +83,131 @@ const TRIPLE = /(\d+)\s+skills?,\s*(\d+)\s+agents?(?:,\s*(?:and\s+)?(\d+)\s+hook
 // "6 agents use `opus`", "**23 agents** use `sonnet`", "4 agents inherit".
 const MODEL_CLAIM = /(\d+) agents?\*{0,2} (?:uses? [`*]*(opus|sonnet|haiku|inherit)\b|(inherit)\b)/gi;
 // "22 of the 36 agents grant `mcp__context7__*`", "the 22 agents that grant it".
-// Both shapes count only on a line that names context7, so "2 agents grant only
-// Tavily tools" stays a true sentence about something else.
 // Group 2 is the text after "of"; its TRAILING number is the denominator, so
 // "36", "the 36" and "OrchestKit's 36" are all checked, while a
 // <Count k="agents" /> component has no trailing number and passes.
-const CONTEXT7_CLAIM = /(\d+)(?: of ([^.\n]{0,30}?))? agents? (?:that )?grant\b/g;
+const CONTEXT7_GRANT = /(?<![\d/])(\d+)(?: (?:out )?of ([^.\n]{0,30}?))? agents? (?:that )?grant\b/g;
 // "that is **31 of 36 agents** whose behaviour changes when context7 is absent",
-// and the bare table-cell form "22 of 36 agents" on a context7 line, any verb.
-// The `[^.\n|\d]` gap keeps it inside one clause and one table cell.
-const CONTEXT7_OF_CLAIM = /(\d+) of (?:[^.\n|\d]{0,30}?)(\d+) agents?\b/g;
+// "31/36 agents", "31 out of 36 agents", and the bare table-cell form
+// "22 of 36 agents", any verb. The `[^.\n|\d]` gap keeps it inside one clause
+// and one table cell.
+const CONTEXT7_FRACTION = /(\d+)(?:\s*\/\s*| (?:out )?of )(?:[^.\n|\d]{0,30}?)(\d+) agents?\b/g;
 const TRAILING_NUMBER = /(\d+)\s*$/;
 const NAMES_CONTEXT7 = /context7/i;
+const IGNORE = 'docs-facts-ignore';
 
-function* mdxFiles(dir) {
-  for (const e of readdirSync(dir, { withFileTypes: true })) {
-    const p = path.join(dir, e.name);
-    if (EXCLUDE.includes(p)) continue;
-    if (e.isDirectory()) yield* mdxFiles(p);
-    else if (e.name.endsWith('.mdx')) yield p;
+// Scope of a context7 claim. A "N of M agents" fraction is the context7 grant
+// count only when context7 is named by the same sentence (or, for the verb-less
+// fraction, the same clause), so "31 of 36 agents grant context7. Separately,
+// 2 of 36 agents run this audit." stays a true line. Hard breaks end a sentence;
+// soft breaks split one sentence into clauses. Abbreviations ("e.g.", "vs.")
+// are not sentence ends. Markdown is read per paragraph, not per line, so a
+// claim wrapped across lines is still one sentence.
+const HARD_BREAK = /(?<!\b(?:e\.g|i\.e|vs))[.!?]\s+|;\s+|\s\|\s/g;
+const SOFT_BREAK = /,\s+(?:and|but|while|whereas)\s+|\s+(?:but|while|whereas)\s+/gi;
+const BLOCK_START = /^\s*(?:[-*+]\s|\d+[.)]\s|#{1,6}\s|```|---)/;
+
+function* spans(text, re) {
+  let start = 0;
+  for (const m of text.matchAll(re)) {
+    yield [start, m.index];
+    start = m.index + m[0].length;
   }
+  yield [start, text.length];
 }
 
-// Skill reference files are the canonical source of the generated
-// docs/reference/skills pages (which stay excluded above). The original
-// "22 of 36 agents" bug lived in mcp-version-matrix.md, so the context7 count
-// check runs on them too. Like README, they get that check only.
-function* skillReferences() {
-  const skillsDir = path.join(ROOT, 'src/skills');
-  for (const d of readdirSync(skillsDir, { withFileTypes: true })) {
-    const refs = path.join(skillsDir, d.name, 'references');
-    if (!d.isDirectory() || !existsSync(refs)) continue;
-    for (const f of readdirSync(refs, { withFileTypes: true })) {
-      if (f.isFile() && f.name.endsWith('.md')) yield path.join(refs, f.name);
+// Paragraph blocks with a char -> line map. A table row is its own block, and is
+// "keyed" to context7 only when its FIRST cell names it. A line marked
+// docs-facts-ignore is blanked and ends its paragraph.
+function toBlocks(lines) {
+  const out = [];
+  let cur = null;
+  const flush = () => { if (cur) out.push(cur); cur = null; };
+  lines.forEach((raw, i) => {
+    if (raw.includes(IGNORE) || !raw.trim()) return flush();
+    const isTable = /^\s*\|/.test(raw);
+    if (isTable || BLOCK_START.test(raw)) flush();
+    if (isTable) {
+      out.push({ text: raw, owner: new Array(raw.length).fill(i + 1), keyed: NAMES_CONTEXT7.test(raw.trim().split('|')[1] ?? '') });
+      return;
     }
-  }
+    if (!cur) cur = { text: '', owner: [], keyed: false };
+    if (cur.text) { cur.text += ' '; cur.owner.push(i + 1); }
+    cur.text += raw;
+    for (let k = 0; k < raw.length; k++) cur.owner.push(i + 1);
+  });
+  flush();
+  return out;
 }
 
 let errors = 0;
-const README = path.join(ROOT, 'README.md');
-const contextOnly = new Set([...(existsSync(README) ? [README] : []), ...skillReferences()]);
-const files = [...mdxFiles(DOCS), ...contextOnly];
-for (const file of files) {
+
+function checkContext7(file) {
+  const content = readFileSync(file, 'utf8');
+  if (!NAMES_CONTEXT7.test(content)) return;
   const rel = path.relative(ROOT, file);
-  const isReadme = contextOnly.has(file); // context7 check only
-  readFileSync(file, 'utf8').split('\n').forEach((line, i) => {
-    if (line.includes('docs-facts-ignore')) return;
-    if (NAMES_CONTEXT7.test(line)) {
+  for (const block of toBlocks(content.split('\n'))) {
+    // A keyed table row is one scope: every claim in it is about context7.
+    const sentences = block.keyed ? [[0, block.text.length]] : [...spans(block.text, HARD_BREAK)];
+    for (const [s, e] of sentences) {
+      const sentence = block.text.slice(s, e);
+      if (!block.keyed && !NAMES_CONTEXT7.test(sentence)) continue;
+      const clauses = block.keyed ? null : [...spans(sentence, SOFT_BREAK)];
       const seen = new Set();
-      for (const pat of [CONTEXT7_CLAIM, CONTEXT7_OF_CLAIM]) {
-        for (const m of line.matchAll(pat)) {
+      for (const [pat, isFraction] of [[CONTEXT7_GRANT, false], [CONTEXT7_FRACTION, true]]) {
+        for (const m of sentence.matchAll(pat)) {
           if (seen.has(m.index)) continue; // same text already reported by the "grant" shape
           seen.add(m.index);
+          if (isFraction && clauses) {
+            const [a, z] = clauses.find(([from, to]) => m.index >= from && m.index < to);
+            if (!NAMES_CONTEXT7.test(sentence.slice(a, z))) continue; // a different subject
+          }
+          const where = `${rel}:${block.owner[s + m.index]}`;
           if (Number(m[1]) !== context7Agents) {
-            console.error(`${rel}:${i + 1} states "${m[0]}" — actual: ${context7Agents} agents grant mcp__context7__*`);
+            console.error(`${where} states "${m[0]}" — actual: ${context7Agents} agents grant mcp__context7__*`);
             errors++;
           }
-          const denom = pat === CONTEXT7_OF_CLAIM ? m[2] : TRAILING_NUMBER.exec(m[2] ?? '')?.[1];
+          const denom = isFraction ? m[2] : TRAILING_NUMBER.exec(m[2] ?? '')?.[1];
           if (denom !== undefined && Number(denom) !== agents) {
-            console.error(`${rel}:${i + 1} states "${m[0]}" — actual: ${agents} agents in total`);
+            console.error(`${where} states "${m[0]}" — actual: ${agents} agents in total`);
             errors++;
           }
         }
       }
     }
+  }
+}
+
+function* walk(dir, wanted, exclude = []) {
+  if (!existsSync(dir)) return;
+  for (const e of readdirSync(dir, { withFileTypes: true })) {
+    const p = path.join(dir, e.name);
+    if (exclude.includes(p) || e.name === 'node_modules') continue;
+    if (e.isDirectory()) yield* walk(p, wanted, exclude);
+    else if (wanted.test(e.name)) yield p;
+  }
+}
+
+const README = path.join(ROOT, 'README.md');
+const readme = existsSync(README) ? [README] : [];
+// Hand-written pages get every check below.
+const files = [...walk(DOCS, /\.mdx$/, EXCLUDE), ...readme];
+// The context7 grant count is also read where it is authored (src/skills, src/agents)
+// and in the generated pages derived from it (the build-drift jobs keep those in
+// sync, so a stale copy cannot hide there).
+const context7Files = new Set([
+  ...files,
+  ...walk(DOCS, /\.mdx$/),
+  ...walk(path.join(ROOT, 'src/skills'), /\.mdx?$/),
+  ...walk(path.join(ROOT, 'src/agents'), /\.md$/),
+]);
+for (const file of context7Files) checkContext7(file);
+
+for (const file of files) {
+  const rel = path.relative(ROOT, file);
+  const isReadme = file === README;
+  readFileSync(file, 'utf8').split('\n').forEach((line, i) => {
+    if (line.includes(IGNORE)) return;
     if (isReadme) return; // the remaining checks stay scoped to the docs pages
     MODEL_CLAIM.lastIndex = 0;
     for (const m of line.matchAll(MODEL_CLAIM)) {
