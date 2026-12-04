@@ -56,13 +56,13 @@ Status: Healthy
 
 | Status | Meaning | Fix |
 |---|---|---|
-| `✗ Memory: Graph ✗` | MCP memory server not responding | Check Node.js >= 18 is installed, restart Claude Code |
-| `✗ Hooks: 0 active` | Hook compilation failed | Run `node --version` (must be >= 18). If OK, reinstall: `claude plugin uninstall ork && claude plugin install ork@orchestkit` |
+| `✗ Memory: Graph ✗` | MCP memory server not responding | Check Node.js >= 22.5 is installed, restart Claude Code |
+| `✗ Hooks: 0 active` | Hook compilation failed | Run `node --version` (must be >= 22.5). If OK, reinstall: `claude plugin uninstall ork && claude plugin install ork@orchestkit` |
 | `✗ Skills: 0 loaded` | Plugin not found by Claude Code | Check `claude plugins` shows `ork`. Try closing and reopening Claude Code |
 | `○ tavily ○` | **Not an error**. Tavily is optional | See Tavily below if you want web research |
 
 <Callout type="info">
-Most issues are fixed by ensuring Node.js >= 18 is installed and restarting Claude Code. If problems persist, run `/ork:doctor --verbose`.
+Most issues are fixed by ensuring Node.js >= 22.5 is installed and restarting Claude Code. If problems persist, run `/ork:doctor --verbose`.
 </Callout>
 
 ## Required: context7 MCP
@@ -134,7 +134,7 @@ Without Tavily, web research falls back to WebFetch then agent-browser.
 ## Requirements
 
 - **Claude Code** >= <MinCC />
-- **Node.js** >= 18 (for hooks)
+- **Node.js** >= 22.5 (for hooks)
 - **Git** (for commit/PR workflows)
 
 ## Next steps
