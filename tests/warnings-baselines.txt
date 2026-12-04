@@ -18,6 +18,8 @@
 # and Skills 266 -> 256; the runner's WARNINGS_BASELINE goes 267 -> 257 with them.
 # 2026-11-17 catalog trim stage 1a merged with the line above: measured on the merged head,
 # Skills 256 -> 254 and the runner's WARNINGS_BASELINE 257 -> 255. E2E 105 held.
+# 2026-12-04 issue batch (#5560): task-dependency-patterns is gone, so its oversized SKILL.md
+# warning is gone. LOWERED E2E 102 -> 101 (CI run 47337837732 measured 101).
 Static Analysis Suite=0
 CI Meta=0
 Indexes=0
@@ -32,7 +34,7 @@ Security=0
 Integration=0
 External Installation=0
 Feedback System=0
-E2E=102
+E2E=101
 Skills=254
 Agents=0
 Subagents=0
