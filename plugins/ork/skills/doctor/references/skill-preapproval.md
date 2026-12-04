@@ -177,7 +177,6 @@ The table is generated from `src/skills/*/SKILL.md`. Do not edit it by hand; run
 | `setup` | `Write`, `Bash`, `mcp__memory__search_nodes`, `mcp__memory__create_entities`, `mcp__memory__create_relations` |
 | `storybook-testing` | `WebFetch`, `WebSearch` |
 | `swarm-migrate` | `Bash`, `Write`, `Edit`, `Monitor` |
-| `task-dependency-patterns` | `WebFetch`, `WebSearch` |
 | `telemetry-inspect` | `Bash` |
 | `testing-e2e` | `WebFetch`, `WebSearch` |
 | `testing-integration` | `WebFetch`, `WebSearch` |

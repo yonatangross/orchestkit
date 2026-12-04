@@ -89,13 +89,13 @@ done
 # match with or without spaces around =. Skipped: **Incorrect** examples, agent-phases.md Phase 4
 # (architecture specs, no file writes), prompts that cd into a manual
 # worktree, and fix-issue spawns other than test-generator (design only).
-# Isolated or manual-worktree writers in implement, design-to-code import mode, fix-issue
-# and task-dependency-patterns must also be told to commit: "commit your/the/
+# Isolated or manual-worktree writers in implement, design-to-code import mode and fix-issue
+# must also be told to commit: "commit your/the/
 # it/them/any" or "commit +" ("do not commit", "uncommitted" and "commit sha"
 # do not count). A named call (name=, a teammate) must NOT pass isolation on the call
 # (that makes a plain subagent); it works in a manual .worktrees/<role>.
 writer_re='ork:(backend-system-architect|frontend-ui-developer|test-generator|llm-integrator)"'
-caller_files=$(find "$REPO_ROOT/src/skills/implement" -name '*.md'; printf '%s\n' "$REPO_ROOT/src/skills/design-to-code/references/import-mode.md" "$REPO_ROOT/src/skills/chain-patterns/SKILL.md" "$REPO_ROOT/src/skills/chain-patterns/references/monitor-patterns.md" "$REPO_ROOT/src/skills/fix-issue/references/fix-phases.md" "$REPO_ROOT/src/skills/fix-issue/references/agent-teams-rca.md" "$REPO_ROOT/src/skills/task-dependency-patterns/SKILL.md")
+caller_files=$(find "$REPO_ROOT/src/skills/implement" -name '*.md'; printf '%s\n' "$REPO_ROOT/src/skills/design-to-code/references/import-mode.md" "$REPO_ROOT/src/skills/chain-patterns/SKILL.md" "$REPO_ROOT/src/skills/chain-patterns/references/monitor-patterns.md" "$REPO_ROOT/src/skills/fix-issue/references/fix-phases.md" "$REPO_ROOT/src/skills/fix-issue/references/agent-teams-rca.md")
 scan_callers() {
   awk -v re="$writer_re" '
   # Parentheses on this line outside """...""" (state carried across lines)
@@ -146,7 +146,7 @@ scan_callers() {
       if (conc && buf !~ /isolation[ ]*=[ ]*"worktree"/ && !manual) print FILENAME ":" start
       # A worktree branch is merged, so an uncommitted file is lost.
       told = buf; gsub(/([Dd]o not|[Dd]on.t|[Nn]ever) commit/, "", told)
-      if ((buf ~ /isolation[ ]*=[ ]*"worktree"/ || manual) && FILENAME ~ /(agent-phases|agent-teams-phases|manual-worktree-pattern|design-to-code\/references\/import-mode|fix-phases|agent-teams-rca|task-dependency-patterns\/SKILL)[.]md$/ && told !~ /(^|[^A-Za-z])[Cc]ommit (your|the|it|them|any|[+])/) print "NOCOMMIT " FILENAME ":" start
+      if ((buf ~ /isolation[ ]*=[ ]*"worktree"/ || manual) && FILENAME ~ /(agent-phases|agent-teams-phases|manual-worktree-pattern|design-to-code\/references\/import-mode|fix-phases|agent-teams-rca)[.]md$/ && told !~ /(^|[^A-Za-z])[Cc]ommit (your|the|it|them|any|[+])/) print "NOCOMMIT " FILENAME ":" start
     }
   }
 ' "$@"

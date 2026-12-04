@@ -52,7 +52,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "agent-orchestration",
     "description": "Agent orchestration patterns for agentic loops, multi-agent coordination, and alternative frameworks. Use when building autonomous agent loops, coordinating multiple agents, evaluating CrewAI/AutoGen/Swarm, or orchestrating multi-step scenarios.",
     "version": "2.0.0",
-    "sha256": "9d0219fe70bcb3a552620154550fe79fdf6b027379acc3ca4b6207cc9559c5dc",
+    "sha256": "94810d98061db505f5eb8f15298e243f8a910f0033950cf62ba55ab0b965c896",
     "author": "OrchestKit",
     "tags": [
       "agents",
@@ -4749,50 +4749,6 @@ export const SKILLS: Record<string, SkillMeta> = {
     "structure": {},
     "plugins": [
       "ork-extras"
-    ],
-    "relatedAgents": []
-  },
-  "task-dependency-patterns": {
-    "name": "task-dependency-patterns",
-    "description": "Task Management patterns with TaskCreate, TaskUpdate, TaskGet, TaskList tools. Decompose complex work into trackable tasks with dependency chains. Use when managing multi-step implementations, coordinating parallel work, or tracking completion status.",
-    "version": "1.0.0",
-    "sha256": "e33918ca83bc82eff3b6c1ddfb07f4fdfe7c9476ee649d17bfbf3b01ce2de782",
-    "author": "OrchestKit",
-    "tags": [
-      "task-management",
-      "dependencies",
-      "orchestration",
-      "workflow",
-      "coordination"
-    ],
-    "userInvocable": false,
-    "context": "fork",
-    "allowedTools": [
-      "Read",
-      "Glob",
-      "Grep",
-      "WebFetch",
-      "WebSearch"
-    ],
-    "skills": [],
-    "agent": "workflow-architect",
-    "complexity": "medium",
-    "structure": {
-      "references": [
-        "dependency-tracking.md",
-        "multi-agent-coordination.md",
-        "status-workflow.md"
-      ],
-      "scripts": [
-        "task-tree-visualizer.py"
-      ],
-      "checklists": [
-        "dependency-checklist.md",
-        "task-design-checklist.md"
-      ]
-    },
-    "plugins": [
-      "ork"
     ],
     "relatedAgents": []
   },
