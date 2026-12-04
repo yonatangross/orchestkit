@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DOMPurify 3.5.1 floor for the docs site</title>
+<meta name="description" content="Why the docs site bump also pins DOMPurify to 3.5.1, and a checker for which versions the override lifts.">
+<style>
+  :root { color-scheme: light dark; --bg: #0f1115; --card: #171a21; --fg: #e8eaf0; --muted: #9aa3b2; --ok: #3fb97a; --bad: #e5534b; --line: #2a2f3a; }
+  @media (prefers-color-scheme: light) { :root { --bg: #f7f8fa; --card: #ffffff; --fg: #15181e; --muted: #5b6474; --line: #dde1e8; } }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 15px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 32px 20px 64px; }
+  h1 { font-size: 24px; margin: 0 0 6px; }
+  .lede { color: var(--muted); margin: 0 0 24px; }
+  section { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 18px 20px; margin: 0 0 16px; }
+  h2 { font-size: 16px; margin: 0 0 10px; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); }
+  th { color: var(--muted); font-weight: 600; }
+  code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; }
+  .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  input { font: inherit; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); color: var(--fg); width: 9em; }
+  .verdict { font-weight: 600; }
+  .ok { color: var(--ok); } .bad { color: var(--bad); }
+  ol { margin: 0; padding-left: 20px; }
+</style>
+<!-- ork-lab-head:start --><meta property="og:type" content="website"><meta property="og:site_name" content="OrchestKit"><meta property="og:title" content="DOMPurify 3.5.1 floor for the docs site"><meta property="og:description" content="Why the docs site dependency bump also pins DOMPurify to 3.5.1, with a checker for which versions the override lifts."><meta property="og:url" content="https://orchestkit.dev/lab/dompurify-3-5-1-floor.html"><meta property="og:image" content="https://orchestkit.dev/opengraph-image"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="DOMPurify 3.5.1 floor for the docs site"><meta name="twitter:description" content="Why the docs site dependency bump also pins DOMPurify to 3.5.1, with a checker for which versions the override lifts."><meta name="twitter:image" content="https://orchestkit.dev/opengraph-image"><!-- ork-lab-head:end --></head>
+<body>
+<main>
+  <h1>DOMPurify 3.5.1 floor for the docs site</h1>
+  <p class="lede">The docs site's npm-minor-patch group bump left DOMPurify at 3.4.18, which falls under a high advisory. This change locks 3.5.1 and adds an override so a later lock refresh cannot fall back.</p>
+
+  <section aria-labelledby="what">
+    <h2 id="what">What changed in docs/site</h2>
+    <table>
+      <thead><tr><th>Package</th><th>Before</th><th>After</th></tr></thead>
+      <tbody>
+        <tr><td><code>fumadocs-core</code>, <code>fumadocs-ui</code></td><td>16.19.3</td><td>16.19.5</td></tr>
+        <tr><td><code>fumadocs-mdx</code></td><td>^15.6.2</td><td>^15.6.4</td></tr>
+        <tr><td><code>lucide-react</code></td><td>^1.66.0</td><td>^1.77.0</td></tr>
+        <tr><td><code>posthog-js</code></td><td>^1.450.0</td><td>^1.453.1</td></tr>
+        <tr><td><code>dompurify</code> (transitive)</td><td>3.4.18</td><td>3.5.1, plus override <code>"dompurify@&lt;3.5.1": "^3.5.1"</code></td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section aria-labelledby="check">
+    <h2 id="check">Is a DOMPurify version covered by the floor?</h2>
+    <p>The advisory <code>GHSA-hrxw-jjj6-2g2j</code> affects <code>dompurify &lt;3.5.0</code>. The override lifts anything below 3.5.1 to <code>^3.5.1</code>. Type a version to see both answers.</p>
+    <div class="row">
+      <label for="ver">Version</label>
+      <input id="ver" value="3.4.18" inputmode="decimal" autocomplete="off">
+    </div>
+    <p id="advisory" class="verdict" aria-live="polite"></p>
+    <p id="override" class="verdict" aria-live="polite"></p>
+  </section>
+
+  <section aria-labelledby="proof">
+    <h2 id="proof">How it was checked</h2>
+    <ol>
+      <li><code>npm audit --package-lock-only --audit-level=high</code> on the Dependabot head (9b3d36e9): 1 high, dompurify &lt;3.5.0.</li>
+      <li>The same audit on this head: found 0 vulnerabilities.</li>
+      <li><code>npm install --package-lock-only</code> with the override: the lock stays byte-identical, so <code>npm ci</code> accepts it.</li>
+      <li>The lock's integrity for 3.5.1 equals <code>npm view dompurify@3.5.1 dist.integrity</code>.</li>
+    </ol>
+  </section>
+</main>
+<script>
+  (function () {
+    var input = document.getElementById('ver');
+    var advisory = document.getElementById('advisory');
+    var override = document.getElementById('override');
+    function parse(v) {
+      var m = /^\s*(\d+)\.(\d+)\.(\d+)\s*$/.exec(v);
+      return m ? [Number(m[1]), Number(m[2]), Number(m[3])] : null;
+    }
+    function below(a, b) {
+      for (var i = 0; i < 3; i++) { if (a[i] !== b[i]) return a[i] < b[i]; }
+      return false;
+    }
+    function say(el, text, good) {
+      el.textContent = text;
+      el.className = 'verdict ' + (good ? 'ok' : 'bad');
+    }
+    function update() {
+      var v = parse(input.value);
+      if (!v) {
+        advisory.textContent = 'Enter a version like 3.4.18.';
+        advisory.className = 'verdict';
+        override.textContent = '';
+        return;
+      }
+      var name = v.join('.');
+      var hit = below(v, [3, 5, 0]);
+      say(advisory, hit ? name + ' is affected by GHSA-hrxw-jjj6-2g2j.' : name + ' is not affected by GHSA-hrxw-jjj6-2g2j.', !hit);
+      var lifted = below(v, [3, 5, 1]);
+      say(override, lifted ? 'The override replaces ' + name + ' with ^3.5.1.' : name + ' satisfies the floor; the override leaves it alone.', true);
+    }
+    input.addEventListener('input', update);
+    update();
+  })();
+</script>
+<!-- ork-lab-chrome:start --><footer id="ork-lab-chrome" style="position:relative;z-index:2147483000;clear:both;box-sizing:border-box;width:100%;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 24px;margin:48px 0 0;padding:16px 24px;border:0;border-top:1px solid rgba(148,163,184,.25);background:#0d1017;color:#cbd5e1;font:14px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;text-align:left"><a href="/" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0;color:#f8fafc;font-weight:700">OrchestKit</a><nav aria-label="OrchestKit site" style="display:flex;flex-wrap:wrap;gap:8px 20px;margin:0;padding:0"><a href="/docs" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">Read the docs</a><a href="/docs/getting-started/installation" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">Install</a><a href="/docs/showcase/lab" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">More playgrounds</a><a href="https://github.com/yonatangross/orchestkit" rel="noopener" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">GitHub</a></nav></footer><script>(function(){var f=document.getElementById("ork-lab-chrome"),framed;try{framed=window.self!==window.top}catch(e){framed=true}if(framed){if(f)f.remove();return}var h=location.hostname;if(h==="localhost"||h==="127.0.0.1")return;try{var b=JSON.stringify({project_id:"orchestkit",events:[{name:"page_view",path:location.pathname,referrer:document.referrer||"",timestamp:new Date().toISOString()}]});if(navigator.sendBeacon){navigator.sendBeacon("/api/analytics",new Blob([b],{type:"application/json"}))}else{fetch("/api/analytics",{method:"POST",headers:{"Content-Type":"application/json"},body:b,keepalive:true}).catch(function(){return null})}}catch(e){return null}})();</script><!-- ork-lab-chrome:end --></body>
+</html>
