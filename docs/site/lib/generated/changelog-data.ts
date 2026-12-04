@@ -18,6 +18,21 @@ export interface ChangelogEntry {
 
 export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
   {
+    "version": "10.22.2",
+    "date": "2026-12-04",
+    "compareUrl": "https://github.com/yonatangross/orchestkit/compare/v10.22.1...v10.22.2",
+    "sections": [
+      {
+        "type": "changed",
+        "heading": "Miscellaneous",
+        "items": [
+          "**cc:** bump support floor 2.1.328 → 2.1.332 ([#5527](https://github.com/yonatangross/orchestkit/issues/5527)) ([8f2ef85](https://github.com/yonatangross/orchestkit/commit/8f2ef85e3bd548014c21f91df4cd6ced26e692a8))",
+          "**ci:** cover mods and pip in dependabot ([#5537](https://github.com/yonatangross/orchestkit/issues/5537)) ([15c5c28](https://github.com/yonatangross/orchestkit/commit/15c5c2830f9874c2f622d2f26280f0aa6790a9dd))"
+        ]
+      }
+    ]
+  },
+  {
     "version": "10.22.1",
     "date": "2026-12-04",
     "compareUrl": "https://github.com/yonatangross/orchestkit/compare/v10.22.0...v10.22.1",
