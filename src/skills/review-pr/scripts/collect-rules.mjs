@@ -45,6 +45,7 @@
 // only place rule files are read; splitting them into rules is the workflow's job.
 
 import { execFileSync } from 'node:child_process';
+import { gitReadSync } from './git-read.mjs';
 import { existsSync, readdirSync, readFileSync, realpathSync, statSync } from 'node:fs';
 import { homedir } from 'node:os';
 import path from 'node:path';
@@ -139,7 +140,9 @@ if (STANDARDS) {
     process.stdout.write(`${JSON.stringify({ sources, missing, skipped, ...extra })}\n`);
     process.exit(0);
   };
-  const git = (...a) => execFileSync('git', ['-C', REPO, ...a], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+  // Every git read goes through git-read.mjs: global and system config off,
+  // program keys overridden, so no configured program runs (#5015).
+  const git = (...a) => gitReadSync(REPO, a).trim();
   const BRANCH = /^[A-Za-z0-9._][A-Za-z0-9._/-]*$/;
   // The rules come from the repo's DEFAULT branch, never the PR's base or head:
   // a PR author picks its base, so a base they control could carry weaker
@@ -236,7 +239,7 @@ if (STANDARDS) {
   }
   let text = '';
   try {
-    text = execFileSync('git', ['-C', REPO, 'show', `${sha}:${STANDARDS_FILE}`], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+    text = gitReadSync(REPO, ['show', `${sha}:${STANDARDS_FILE}`]);
   } catch {
     done({ skip: `standards pass skipped: cannot read ${STANDARDS_FILE} at ${ref} (${sha.slice(0, 12)}) in ${REPO}; fetch it in full`, notes });
   }

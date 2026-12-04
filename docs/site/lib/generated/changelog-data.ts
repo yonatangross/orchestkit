@@ -18,6 +18,20 @@ export interface ChangelogEntry {
 
 export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
   {
+    "version": "10.22.5",
+    "date": "2026-12-04",
+    "compareUrl": "https://github.com/yonatangross/orchestkit/compare/v10.22.4...v10.22.5",
+    "sections": [
+      {
+        "type": "changed",
+        "heading": "CI/CD",
+        "items": [
+          "**dependabot:** group mods bumps, label root pip PRs ([#5568](https://github.com/yonatangross/orchestkit/issues/5568)) ([419d124](https://github.com/yonatangross/orchestkit/commit/419d124f00dd49d858b8827af6d3111f9f84d63b))"
+        ]
+      }
+    ]
+  },
+  {
     "version": "10.22.4",
     "date": "2026-12-04",
     "compareUrl": "https://github.com/yonatangross/orchestkit/compare/v10.22.3...v10.22.4",

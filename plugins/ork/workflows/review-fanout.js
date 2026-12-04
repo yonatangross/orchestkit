@@ -136,6 +136,9 @@ const ceilArg = Number(cfg.maxRefuters);
 const MAX_REFUTERS = cfg.maxRefuters !== undefined && cfg.maxRefuters !== null && Number.isFinite(ceilArg) ? Math.max(0, Math.min(CEILING, Math.floor(ceilArg))) : CEILING;
 
 const TARGET = String(cfg.target || "the resolved review target");
+// How a refuter reads the diff. The review-pr post gate denies raw git
+// (#5015), so a local diff runs through the skill's scripts/git-read.mjs.
+const DIFF_CMD = String(cfg.diffCommand || "gh pr diff for the target, or the skill's scripts/git-read.mjs diff for a range");
 const MODEL = cfg.modelOverride ? String(cfg.modelOverride) : undefined;
 // Reviewers may run code only when the caller says the checkout is isolated and the PR trusted
 // (same-repo author, no fork, no credentials in reach). Off by default: PR code is untrusted input.
@@ -237,7 +240,7 @@ function refutePrompt(f, vote, planned) {
 		`Blind refuter ${vote + 1} of ${planned} for a pull request review. Target: ${TARGET}.`,
 		`Claim to check: a ${f.category} defect at ${loc}.`,
 		cross ? `The claim spans these files: ${f.traced.join(", ")}. If you cannot reproduce the flow across them, answer exists=true.` : "",
-		"Read the diff for that location yourself (gh pr diff, or git diff --no-ext-diff --no-textconv for the target) and the code around it.",
+		`Read the diff for that location yourself (${DIFF_CMD}) and the code around it.`,
 		"Form your own severity from the rubric: critical = exploitable, data loss or merge-blocking; high = likely bug or security weakness; medium = real but bounded; low = style or minor.",
 		"Answer exists=false only when code at a file:line you cite shows there is no such defect. Put that file:line in citation and the command you ran to read it in command.",
 		"If you cannot establish that, answer exists=true. Do not argue from reading the claim alone.",

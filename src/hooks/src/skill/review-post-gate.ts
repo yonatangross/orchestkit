@@ -53,6 +53,16 @@
  *   3. Nothing in the skill may touch the transcripts dir (Bash text, or a
  *      Write/Edit file_path, naming .claude/projects), because the opt-in is
  *      read from there.
+ *   4. git runs only through scripts/git-read.mjs (#5015), pinned like
+ *      post-review.mjs: $CLAUDE_PLUGIN_ROOT/skills/review-pr/scripts/
+ *      git-read.mjs exactly, one plain command, no variable set, nothing
+ *      chained, a read verb with only the flags on its list. Raw git denies
+ *      while the skill runs. The wrapper runs git with an environment built
+ *      from nothing, global and system config off, and every program key a
+ *      read can reach overridden, so keys this gate never listed and the
+ *      global and system scopes (the #5013 declared limit) run nothing. The
+ *      repo's own config is still read first (gitConfigPrograms), as the
+ *      second layer: a program key there refuses the read.
  *
  * Nothing here reads gh auth, so the gate holds with a full gh login.
  * Known limit: it reads the command TEXT and matches only Bash, Monitor,
@@ -80,6 +90,10 @@ const SKILL_NAMES = ['/ork:review-pr'] as const;
 const GUARD_SCRIPT = /\bpost-review\.mjs\b/i;
 // The one form that runs the script: `node <path>/post-review.mjs ...`.
 const GUARD_CALL = /^node\s+\S*\/post-review\.mjs(?:\s|$)/;
+// The git read wrapper (#5015), pinned the same way: `node <path>/git-read.mjs ...`.
+const GIT_READ_SCRIPT = /\bgit-read\.mjs\b/i;
+const GIT_READ_CALL = /^node\s+\S*\/git-read\.mjs(?:\s|$)/;
+const GIT_READ_REL = 'skills/review-pr/scripts/git-read.mjs';
 // A segment that only reads a file or history (cat the script, grep for
 // "pr review", git log --grep, git grep): never a guard call, never a write.
 // Only verbs with no flag that runs a command: no less/more (+!cmd); git grep
@@ -113,9 +127,14 @@ function runsCommand(segment: string): boolean {
 // Command or process substitution runs a command inside any verb (HOLD 6079468845).
 const SUBSTITUTION = /\$\(|`|[<>]\(/;
 
+// A plain git-read.mjs call is a read too (#5015); the allowlist still pins
+// its path and its flags, and the gate requires the whole call to be plain.
+const GIT_READ_SEGMENT = /^node +[A-Za-z0-9_\-./:]*\/git-read\.mjs +(?:log|diff|show|status|rev-parse|blame|ls-files|merge-base|grep|cat-file)(?: +[A-Za-z0-9_\-./:]+)* *$/;
+
 function isReadOnly(segment: string): boolean {
   if (SUBSTITUTION.test(segment)) return false;
   if (READ_SED.test(segment)) return true;
+  if (GIT_READ_SEGMENT.test(segment)) return true;
   return READ_VERB.test(segment) && !runsCommand(segment);
 }
 
@@ -680,6 +699,11 @@ function checkShellPrograms(command: string): { why: string | null; rest: string
 export function rawWriteReason(input: string): string | null {
   // bash removes backslash-newline before it splits words (s\<newline>h is sh).
   const full = input.replace(/\\\n/g, '');
+  // A plain git-read.mjs call (#5015) is one node file with plain words: its
+  // words are git arguments (log -p, grep -e pr -e comment, --grep sh), never
+  // node options, a gh verb or a shell. The gate pins the path to the
+  // plugin's own copy and checks each flag against its list.
+  if (GIT_READ_SEGMENT.test(full.trim())) return null;
   // The guard call is node + a file and one plain command, so it holds no
   // inline code; its --pr URL names github.com on purpose.
   const plainGuard = GUARD_CALL.test(full.trim()) && PLAIN_CALL.test(full.trim());
@@ -1253,6 +1277,10 @@ function gate(input: HookInput, ctx: HookContext, deps: ReviewPostGateDeps): Hoo
   // verdict_writeback.py would write into the cwd (HOLD 6098152787 should).
   allowCtx.jobOk = jobRootOk(deps, allowCtx.realpath, allowCtx.home ?? '', allowCtx.tempDirs ?? []) !== '';
   const plainGuardCall = GUARD_CALL.test(command.trim()) && PLAIN_CALL.test(command.trim());
+  // The plugin's own git-read.mjs, as one plain call: it names the skill dir
+  // to run it, and the allowlist below gives its own reason when it refuses.
+  const pluginRoot = deps.pluginRoot();
+  const plainGitReadCall = pluginRoot !== '' && GIT_READ_CALL.test(command.trim()) && PLAIN_CALL.test(command.trim()) && command.trim().split(/\s+/)[1] === `${pluginRoot}/${GIT_READ_REL}`;
   // Two views of the command: each sh -c program blanked (the cwd outside it)
   // and inlined (a cd inside it); a hit in either counts.
   const views = checkShellPrograms(command);
@@ -1265,7 +1293,7 @@ function gate(input: HookInput, ctx: HookContext, deps: ReviewPostGateDeps): Hoo
     // The gate's code (hooks, skills/review-pr) may be read or run as a script
     // (node <file>, python <file>, the plain guard call), never written,
     // copied over or removed.
-    if (!hits.includes('code') || plainGuardCall) continue;
+    if (!hits.includes('code') || plainGuardCall || plainGitReadCall) continue;
     const quiet = seg.replace(/\s2>(?:\/dev\/null|&1)(?=\s|$)/g, ' ');
     const scriptWhy = /[<>]/.test(quiet) ? null : allowlistReason(quiet, allowCtx);
     // A skill script refused for its own args says why (HOLD 6098583393 should 5).
@@ -1278,6 +1306,27 @@ function gate(input: HookInput, ctx: HookContext, deps: ReviewPostGateDeps): Hoo
   // so instead of the reason a later rule would give (HOLD 6086210644 should 5).
   if (/\$\{?CLAUDE_SKILL_DIR\b/.test(command)) {
     return deny(ctx, input, 'review-pr: $CLAUDE_SKILL_DIR was not substituted in this command. Use the absolute skill path the loaded skill shows, as one plain call.');
+  }
+  // git reads run only through the plugin's own git-read.mjs (#5015): the
+  // exact path, one plain command (no variable set, nothing chained, no
+  // quote or glob), like the post-review.mjs call. A command that names the
+  // file without running it is a pure read or nothing.
+  if (GIT_READ_SCRIPT.test(command)) {
+    const t = command.trim();
+    if (GIT_READ_CALL.test(t)) {
+      if (!PLAIN_CALL.test(t)) {
+        return deny(ctx, input, 'Call git-read.mjs as one plain command: letters, digits, - _ . / : and spaces only (no quotes, escapes, globs, braces, ~, =, $, redirects or chaining), so this gate reads exactly what runs.');
+      }
+      const root = deps.pluginRoot();
+      if (!root || t.split(/\s+/)[1] !== `${root}/${GIT_READ_REL}`) {
+        return deny(ctx, input, `Run the plugin's own git-read.mjs (${root ? `${root}/${GIT_READ_REL}` : 'CLAUDE_PLUGIN_ROOT is unset, so no git read runs'}), not a copy.`);
+      }
+    } else {
+      const quiet = command.replace(/\s2>(?:\/dev\/null|&1)(?=\s|$)/g, ' ');
+      if (/[<>]/.test(quiet) || !segments(quiet).every(isReadOnly) || allowlistReason(command, allowCtx) !== null) {
+        return deny(ctx, input, 'Run git-read.mjs only as `node <plugin root>/skills/review-pr/scripts/git-read.mjs <verb> ...`, one plain command, so this gate reads what runs.');
+      }
+    }
   }
   const why = rawWriteReason(command);
   if (why) {
@@ -1566,14 +1615,6 @@ const FLAGS: Record<string, FlagSpec> = {
   'gh label list': spec('', { ...GH_OUT_SHORT, L: NUM, S: TEXT }, [], { ...GH_OUT, limit: NUM, search: TEXT, order: TEXT, sort: TEXT }),
   // Fields pass only with an explicit GET (ghApiWrite); -F never with @.
   'gh api': spec('i', { q: TEXT, t: TEXT, H: TEXT, X: TEXT, f: TEXT, F: FIELD }, ['paginate', 'slurp', 'include', 'silent', 'verbose'], { jq: TEXT, template: TEXT, header: TEXT, method: TEXT, cache: TEXT, 'raw-field': TEXT, field: FIELD }),
-  'git log': spec('p', { n: NUM, S: TEXT, G: TEXT, U: NUM }, ['oneline', 'graph', 'stat', 'shortstat', 'numstat', 'name-only', 'name-status', 'no-merges', 'merges', 'first-parent', 'reverse', 'all', 'patch', 'follow', 'no-color', 'abbrev-commit', 'no-ext-diff', 'no-textconv', 'decorate', 'no-decorate'], { format: TEXT, pretty: TEXT, since: TEXT, until: TEXT, after: TEXT, before: TEXT, author: TEXT, grep: TEXT, 'max-count': NUM, skip: NUM, date: TEXT, unified: NUM, 'diff-filter': TEXT }, true),
-  'git diff': spec('pwbMR', { U: NUM }, ['stat', 'shortstat', 'numstat', 'name-only', 'name-status', 'cached', 'staged', 'no-color', 'patch', 'merge-base', 'ignore-all-space', 'ignore-space-change', 'find-renames', 'word-diff', 'check', 'minimal', 'no-ext-diff', 'no-textconv', 'no-renames'], { unified: NUM, 'diff-filter': TEXT }),
-  'git show': spec('ps', { U: NUM }, ['stat', 'shortstat', 'numstat', 'name-only', 'name-status', 'oneline', 'no-patch', 'patch', 'no-color', 'abbrev-commit', 'no-ext-diff', 'no-textconv'], { format: TEXT, pretty: TEXT, unified: NUM }),
-  'git rev-parse': spec('q', {}, ['abbrev-ref', 'short', 'verify', 'show-toplevel', 'git-dir', 'git-common-dir', 'is-inside-work-tree', 'quiet', 'symbolic-full-name', 'show-prefix']),
-  'git blame': spec('wseMCl', { L: TEXT }, ['porcelain', 'line-porcelain', 'show-email', 'no-textconv'], { date: TEXT }),
-  'git ls-files': spec('cmodzs', {}, ['cached', 'modified', 'others', 'deleted', 'exclude-standard', 'error-unmatch', 'full-name', 'stage']),
-  'git merge-base': spec('a', {}, ['is-ancestor', 'fork-point', 'all', 'octopus']),
-  'git grep': spec('nilLcwvEFPhHIz', { e: TEXT, A: NUM, B: NUM, C: NUM, m: NUM }, ['cached', 'untracked', 'name-only', 'count', 'or', 'and', 'not', 'all-match', 'line-number', 'ignore-case', 'files-with-matches', 'word-regexp', 'invert-match', 'extended-regexp', 'fixed-strings', 'perl-regexp'], { 'max-depth': NUM, 'max-count': NUM, context: NUM }, true),
 };
 // Long flags whose value is optional and given only with = (--color, --porcelain=v2).
 const LONG_OPTIONAL_VALUE = new Set(['color', 'colour', 'decorate', 'porcelain', 'word-diff', 'short', 'abbrev-ref', 'abbrev-commit', 'untracked', 'ignored']);
@@ -1688,25 +1729,49 @@ function pathsOk(paths: Word[], ctx: AllowContext): string | null {
 
 // test's operators are its flags; test never reads a program or a file body.
 const TEST_OPS = new Set(['-b', '-c', '-d', '-e', '-f', '-g', '-h', '-k', '-L', '-n', '-p', '-r', '-s', '-S', '-t', '-u', '-w', '-x', '-z', '-O', '-G', '-N', '-eq', '-ne', '-lt', '-le', '-gt', '-ge', '-nt', '-ot', '-ef', '-a', '-o']);
-// No git status: it runs core.fsmonitor from a config written before the
-// skill ran, the gate cannot pass -c, and no review-pr reader needs it (#4701).
-const GIT_READ = new Set(['log', 'diff', 'show', 'rev-parse', 'blame', 'ls-files', 'merge-base', 'grep']);
-// A config or .gitattributes written before the skill ran can name a program
-// git runs while it prints a diff: diff.external, a diff=<driver> command, or
-// a textconv driver. git diff and git show always print one; git log does
-// with a patch, a stat or a pickaxe search. Those reads must carry both
-// --no-ext-diff and --no-textconv (#4701).
-const GIT_DIFF_DRIVER_FREE = ['no-ext-diff', 'no-textconv'] as const;
-const GIT_LOG_DIFF_FLAGS = ['p', 'patch', 'U', 'unified', 'stat', 'shortstat', 'numstat', 'S', 'G'] as const;
+// The git-read.mjs verbs and flags, kept equal to the wrapper's own VERBS map
+// (a test compares them). A flag value is the next word: the call is plain,
+// so no word holds = or %. No --format or --pretty (a %G runs the signing
+// program), no -O, --output, --ext-diff, --textconv, --no-index, -C or -c.
+// The wrapper adds --no-ext-diff, --no-textconv and --ignore-submodules=all
+// itself, so the call need not type them (#5015).
+export const GIT_READ_FLAGS: Record<string, FlagSpec> = {
+  log: spec('p', { n: NUM, U: NUM, S: TEXT, G: TEXT }, ['oneline', 'graph', 'stat', 'shortstat', 'numstat', 'name-only', 'name-status', 'no-merges', 'merges', 'first-parent', 'reverse', 'all', 'patch', 'follow', 'no-color', 'abbrev-commit', 'decorate', 'no-decorate', 'no-ext-diff', 'no-textconv'], { 'max-count': NUM, skip: NUM, since: TEXT, until: TEXT, after: TEXT, before: TEXT, author: TEXT, grep: TEXT, unified: NUM, 'diff-filter': TEXT }, true),
+  diff: spec('pwbMR', { U: NUM }, ['stat', 'shortstat', 'numstat', 'name-only', 'name-status', 'cached', 'staged', 'no-color', 'patch', 'merge-base', 'ignore-all-space', 'ignore-space-change', 'find-renames', 'check', 'minimal', 'no-renames', 'no-ext-diff', 'no-textconv'], { unified: NUM, 'diff-filter': TEXT }),
+  show: spec('ps', { U: NUM }, ['stat', 'shortstat', 'numstat', 'name-only', 'name-status', 'oneline', 'no-patch', 'patch', 'no-color', 'abbrev-commit', 'no-ext-diff', 'no-textconv'], { unified: NUM }),
+  status: spec('sb', {}, ['short', 'branch', 'porcelain', 'long', 'no-renames']),
+  'rev-parse': spec('q', {}, ['abbrev-ref', 'short', 'verify', 'show-toplevel', 'git-dir', 'git-common-dir', 'is-inside-work-tree', 'quiet', 'symbolic-full-name', 'show-prefix']),
+  blame: spec('wseMCl', { L: TEXT }, ['porcelain', 'line-porcelain', 'show-email', 'no-textconv']),
+  'ls-files': spec('cmodzs', {}, ['cached', 'modified', 'others', 'deleted', 'exclude-standard', 'error-unmatch', 'full-name', 'stage']),
+  'merge-base': spec('a', {}, ['is-ancestor', 'fork-point', 'all', 'octopus']),
+  grep: spec('nilLcwvEFPhHIz', { e: TEXT, A: NUM, B: NUM, C: NUM, m: NUM }, ['cached', 'untracked', 'name-only', 'count', 'or', 'and', 'not', 'all-match', 'line-number', 'ignore-case', 'files-with-matches', 'word-regexp', 'invert-match', 'extended-regexp', 'fixed-strings', 'perl-regexp', 'no-textconv'], { 'max-depth': NUM, 'max-count': NUM, context: NUM }, true),
+  'cat-file': spec('tspe', {}, []),
+};
 
-/** Why a git diff, show, log or blame read could run a diff driver, or null when it cannot. */
-function gitDiffDriverReason(sub: string, p: ParsedArgs): string | null {
-  // git blame runs a textconv driver by default (it has no external diff).
-  if (sub === 'blame') return p.given.has('no-textconv') ? null : 'git blame without --no-textconv (a textconv driver from git config could run)';
-  const prints = sub === 'diff' || sub === 'show' || (sub === 'log' && GIT_LOG_DIFF_FLAGS.some((f) => p.given.has(f)));
-  if (!prints) return null;
-  const missing = GIT_DIFF_DRIVER_FREE.filter((f) => !p.given.has(f));
-  return missing.length ? `git ${sub} without --${missing.join(' and --')} (a diff driver from git config could run)` : null;
+const RAW_GIT =
+  'raw git while review-pr runs: run the read as `node <plugin root>/skills/review-pr/scripts/git-read.mjs <verb> ...`, which runs git with global and system config off and every program key overridden (#5015)';
+
+/**
+ * Why a git-read.mjs call's words (after the script path) are not a read on
+ * its list, or null. The repo's own git config is still read first and a
+ * program key there refuses (gitConfigPrograms, the second layer).
+ */
+function gitReadArgsReason(words: Word[], ctx: AllowContext): string | null {
+  const sub = words[0]?.text ?? '';
+  if (!Object.hasOwn(GIT_READ_FLAGS, sub)) return `git-read.mjs ${sub || '(no verb)'} is not a read on its list`;
+  if (words.some((w) => w.variable || w.glob)) return 'a variable or glob in a git-read.mjs call';
+  // null (unreadable) must fail closed, so no ?? here.
+  const programs = ctx.gitPrograms ? ctx.gitPrograms() : [];
+  if (programs === null) return 'git reads while the repo git config cannot be read';
+  if (programs.length) return `git reads while the repo git config sets ${programs.join(', ')} (a program git would run; unset it or review elsewhere)`;
+  const p = parseFlags(`git-read.mjs ${sub}`, words.slice(1), GIT_READ_FLAGS[sub]);
+  if (typeof p === 'string') return p;
+  // A word before -- is a revision or a path; git reads it as a path when it
+  // is no revision, so a word there may not leave the repo by spelling either.
+  const all = [...p.positionals, ...p.afterDash];
+  const bad = all.find((w) => w.text.split(/[/:]/).includes('..') || w.text.startsWith(':'));
+  if (bad) return `a path outside the repo or a :pathspec in git-read.mjs ${sub} (${bad.text})`;
+  return pathsOk(all, ctx);
 }
 const SKILL_SCRIPTS: Record<string, string> = {
   node: 'collect-rules.mjs',
@@ -1896,41 +1961,13 @@ export function notAllowed(words: Word[], ctx: AllowContext): string | null {
     }
     return sub === 'api' ? ghApiParsed(p) : null;
   }
-  if (cmd === 'git') {
-    const sub = args[0]?.text ?? '';
-    // No git fetch (#4701 b31): a transport can run a configured program
-    // (ext::, core.sshCommand, a credential helper). The --standards pass
-    // reads the default-branch rules with one gh api GET instead.
-    if (!GIT_READ.has(sub)) return `git ${sub || '(an option)'} is not a git read on the list`;
-    // A program named in the repo's git config runs during a git read
-    // (core.fsmonitor on an index refresh, a filter driver, log.showSignature, diff.external,
-    // a diff driver's textconv or command). Read the config, which runs no
-    // program, and refuse while any is set (#4701 b33).
-    // null (unreadable) must fail closed, so no ?? here.
-    const programs = ctx.gitPrograms ? ctx.gitPrograms() : [];
-    if (programs === null) return 'git reads while the repo git config cannot be read';
-    if (programs.length) return `git reads while the repo git config sets ${programs.join(', ')} (a program git would run; unset it or review elsewhere)`;
-    const p = parseFlags(`git ${sub}`, args.slice(1), FLAGS[`git ${sub}`]);
-    if (typeof p === 'string') return p;
-    const driverWhy = gitDiffDriverReason(sub, p);
-    if (driverWhy) return driverWhy;
-    // A %G placeholder (%G?, %GG, %GS, %GK...) makes git verify each commit's
-    // signature, which runs the signing program from git config (#5013).
-    // Matched as a placeholder with its optional +, - or space modifier
-    // (%+G?, % GG); a config-set format.pretty or pretty.<alias> is covered by
-    // the repo-scope gpg.*program refusal in gitConfigPrograms.
-    if ((sub === 'log' || sub === 'show') && p.values.some((v) => (v.name === 'format' || v.name === 'pretty') && /%[+\- ]?G/.test(v.value))) {
-      return `git ${sub} with a %G format (it runs the signature program)`;
-    }
-    // Words before -- are revisions; words after it are paths. git reads a
-    // word before -- as a path when it is no revision, and git diff with a
-    // path outside the repo diffs it as a plain file (--no-index), so a word
-    // there may not leave the repo by spelling.
-    // Out of a work tree git diff runs as --no-index, so each word there goes
-    // through the same real-path check as a path (HOLD 6095191454 should 2).
-    const outside = p.positionals.find((w) => w.text.split(/[/:]/).includes('..'));
-    if (outside) return `a path outside the repo before -- in git ${sub} (${outside.text})`;
-    return pathsOk([...p.positionals, ...p.afterDash], ctx);
+  // No raw git while the skill runs (#5015): a raw read runs with the global
+  // and system config and any program key the gate does not list (#4701,
+  // #5013 enumerated keys; this closes the class). git-read.mjs runs it.
+  if (cmd === 'git') return RAW_GIT;
+  if (cmd === 'node' && /\/git-read\.mjs$/i.test(args[0]?.text ?? '')) {
+    if (!ctx.root || args[0].text !== `${ctx.root}/${GIT_READ_REL}`) return 'a git-read.mjs other than the plugin\'s own copy';
+    return gitReadArgsReason(args.slice(1), ctx);
   }
   // A quoted command word with a space ("gh pr view") is not a key here.
   const flags = /^[a-z]+$/.test(cmd) ? FLAGS[cmd] : undefined;
@@ -1977,4 +2014,4 @@ export function allowlistReason(command: string, ctx: AllowContext): string | nu
 }
 
 const ALLOW_DENY =
-  "review-pr runs Bash only as simple read-only commands, each with only the flags on its list: gh pr view|diff|checks|list, gh run view|list (CI is the test evidence: gh pr checks, gh run view <id> --log-failed), gh issue|repo|release|workflow view, gh api GET, a git read (log, diff, show, rev-parse, blame, ls-files, merge-base, grep; git diff, git show and a git log patch, stat or -S/-G search need --no-ext-diff --no-textconv, git blame needs --no-textconv; no git fetch or status, and no git read while the repo git config names a program), jq, ls, cat, head, tail, wc, grep, rg, sed -n 'N,Mp', test, sort, uniq, cut, tr, nl, an awk field print, on paths in the repo or the temp dir, and the skill scripts by their pinned path. No project tests or builds, cd, assignments, subshells, expansions but a quoted '$NAME' after --, a jq program with env or $ENV, a glob in a path (use rg -g), a flag that follows links (rg -L, grep -R), or redirects but 2>/dev/null and 2>&1. Print what you need another way, or stop. Not allowed here";
+  "review-pr runs Bash only as simple read-only commands, each with only the flags on its list: gh pr view|diff|checks|list, gh run view|list (CI is the test evidence: gh pr checks, gh run view <id> --log-failed), gh issue|repo|release|workflow view, gh api GET, a git read only as one plain `node <plugin root>/skills/review-pr/scripts/git-read.mjs <verb> ...` (log, diff, show, status, rev-parse, blame, ls-files, merge-base, grep, cat-file; never raw git, no git fetch, and none while the repo git config names a program), jq, ls, cat, head, tail, wc, grep, rg, sed -n 'N,Mp', test, sort, uniq, cut, tr, nl, an awk field print, on paths in the repo or the temp dir, and the skill scripts by their pinned path. No project tests or builds, cd, assignments, subshells, expansions but a quoted '$NAME' after --, a jq program with env or $ENV, a glob in a path (use rg -g), a flag that follows links (rg -L, grep -R), or redirects but 2>/dev/null and 2>&1. Print what you need another way, or stop. Not allowed here";

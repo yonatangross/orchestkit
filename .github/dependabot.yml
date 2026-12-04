@@ -307,6 +307,10 @@ updates:
         update-types:
           - "minor"
           - "patch"
+    ignore:
+      # @types/node tracks the Node runtime floor: root package.json engines is node >=24 <25 (closed #5545 #5547 #5549 #5550 #5553).
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
     open-pull-requests-limit: 5
 
   # ── pip: root (#4220 ES-3) ──────────────────────────────────────────
