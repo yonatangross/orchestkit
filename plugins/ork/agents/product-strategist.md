@@ -20,7 +20,7 @@ tools:
   - TaskCreate
   - TaskUpdate
   - TaskList
-  # mcpServers: [tavily] below is metadata, not a grant (#3461): without
+  # tavily grant (#3461): without
   # these entries the agent cannot call tavily and silently degrades to
   # WebSearch. Read-only research surface only.
   - mcp__tavily__tavily_search
@@ -33,7 +33,6 @@ skills:
   - prd-to-goal
   - github-operations
   - memory
-mcpServers: [tavily]
 metadata:
   category: "product"
   taskTypes: "plan, research"

@@ -1,127 +1,101 @@
 #!/usr/bin/env bash
-# test-mcp-overhead.sh — CI regression gate for MCP scoping (#945)
+# test-mcp-overhead.sh — CI regression gate for MCP scoping (#945, reworked for #3461)
 #
-# Asserts:
-#   1. Every agent .md file has an explicit mcpServers field
-#   2. All Haiku model agents have <= 5 MCP servers
-#   3. notebooklm-mcp is absent from non-notebook agent mcpServers
+# The only real MCP grant on a plugin agent is its `tools:` list. Claude Code
+# ignores the `mcpServers:` frontmatter field for plugin agents ("These fields
+# are ignored when loading agents from a plugin", code.claude.com/docs/en/sub-agents),
+# so this gate derives each agent's servers from `mcp__<server>__*` entries in
+# `tools:` (tests/performance/check-agent-mcp-grants.mjs) and asserts on that.
 #
-# Exit 1 on any violation. Runs in CI (validate.yml).
+# Asserts, per src/agents/*.md:
+#   1. The file has YAML frontmatter and a `tools:` list
+#   2. Haiku agents grant tools from <= 5 MCP servers
+#   3. notebooklm-mcp is granted only to release-engineer and demo-producer
+#   4. Every granted server is listed in tests/agents/mcp-servers.manifest.json
+#   5. No agent re-adds the dead `mcpServers:` key
+#
+# Positive and negative controls: tests/performance/fixtures/mcp-overhead/good
+# must pass, and each file under .../bad must fail (one per assertion 2 to 5).
+# A guard that cannot fail is reported as a failure.
+#
+# Overridable: AGENTS_DIR=<dir> bash tests/performance/test-mcp-overhead.sh
+# Exit 1 on any violation. Runs in CI (ci.yml, tests/performance).
 
 set -euo pipefail
 
-AGENTS_DIR="$(cd "$(dirname "$0")/../../src/agents" && pwd)"
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+DEFAULT_AGENTS="$SCRIPT_DIR/../../src/agents"
+AGENTS_DIR="${AGENTS_DIR:-$DEFAULT_AGENTS}"
+DEFAULT_MANIFEST="$SCRIPT_DIR/../agents/mcp-servers.manifest.json"
+MANIFEST="${MANIFEST:-$DEFAULT_MANIFEST}"
+CHECKER="$SCRIPT_DIR/check-agent-mcp-grants.mjs"
+FIXTURES="$SCRIPT_DIR/fixtures/mcp-overhead"
 FAIL=0
 
-# ---------------------------------------------------------------------------
-# check_agent — node parses YAML frontmatter for robust extraction
-# Passes the agent file path via process.argv (no shell injection)
-# ---------------------------------------------------------------------------
+if [[ ! -f "$MANIFEST" ]]; then
+  echo "ERROR: manifest not found at $MANIFEST (refusing to run against an assumed server list)" >&2
+  exit 1
+fi
+
+# check_agent <file>: prints one "FAIL [...]" line per violation on stdout and
+# returns 1 when there is at least one.
 check_agent() {
-  local agent_path="$1"
-
-  local result
-  result="$(node -e "
-    const fs = require('fs');
-    const file = process.argv[1];
-    const content = fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n');
-    const name = require('path').basename(file, '.md');
-
-    // Extract YAML frontmatter between first pair of --- lines
-    const fmMatch = content.match(/^---\n([\s\S]*?)\n---/);
-    if (!fmMatch) {
-      process.stdout.write('NO_FRONTMATTER|' + name + '\n');
-      process.exit(0);
-    }
-
-    const fm = fmMatch[1];
-
-    // Extract model value (single-line)
-    const modelMatch = fm.match(/^model:\s*(.+)$/m);
-    const model = modelMatch ? modelMatch[1].trim() : '';
-
-    // Extract mcpServers — supports both single-line ([a, b]) and block list (- a\n- b)
-    const singleLine = fm.match(/^mcpServers:\s*\[([^\]]*)\]/m);
-    const blockList  = fm.match(/^mcpServers:\s*\n((?:[ \t]*-[ \t]+\S[^\n]*\n?)+)/m);
-    const emptyField = /^mcpServers:\s*\[\s*\]/m.test(fm);
-    const hasField   = /^mcpServers:/m.test(fm);
-
-    if (!hasField) {
-      process.stdout.write('MISSING_MCP|' + name + '\n');
-      process.exit(0);
-    }
-
-    let servers = [];
-    if (singleLine && singleLine[1].trim()) {
-      servers = singleLine[1].split(',').map(s => s.trim()).filter(Boolean);
-    } else if (blockList) {
-      servers = blockList[1].split('\n')
-        .map(l => l.replace(/^[ \t]*-[ \t]+/, '').trim())
-        .filter(Boolean);
-    }
-    // emptyField or unmatched = 0 servers
-
-    process.stdout.write('OK|' + name + '|' + model + '|' + servers.length + '|' + servers.join(',') + '\n');
-  " -- "$agent_path" 2>/dev/null)"
-
-  # Parse output line
-  local status="${result%%|*}"
-  local rest="${result#*|}"
-
-  case "$status" in
-    NO_FRONTMATTER)
-      echo "FAIL [${rest}]: no YAML frontmatter" >&2
-      FAIL=1
-      return
-      ;;
-    MISSING_MCP)
-      echo "FAIL [${rest}]: missing mcpServers field" >&2
-      FAIL=1
-      return
-      ;;
-    OK)
-      local name="${rest%%|*}"; rest="${rest#*|}"
-      local model="${rest%%|*}"; rest="${rest#*|}"
-      local count="${rest%%|*}"; rest="${rest#*|}"
-      local servers="$rest"
-
-      # 2. Haiku agents must have <= 5 MCP servers
-      if [[ "$model" == haiku* ]]; then
-        if [[ "$count" -gt 5 ]]; then
-          echo "FAIL [$name]: Haiku agent has $count MCP servers (max 5)" >&2
-          FAIL=1
-        fi
-      fi
-
-      # 3. notebooklm-mcp only for notebook-related agents
-      local allowed_nlm="release-engineer demo-producer"
-      if echo "$servers" | grep -q "notebooklm"; then
-        if ! echo "$allowed_nlm" | grep -qw "$name"; then
-          echo "FAIL [$name]: notebooklm-mcp in mcpServers (allowed only for: $allowed_nlm)" >&2
-          FAIL=1
-        fi
-      fi
-      ;;
-  esac
+  local out
+  out="$(node "$CHECKER" "$1" "$MANIFEST")"
+  if [[ -n "$out" ]]; then
+    printf '%s\n' "$out"
+    return 1
+  fi
+  return 0
 }
 
-# ---------------------------------------------------------------------------
-# Main
-# ---------------------------------------------------------------------------
 agent_files=("$AGENTS_DIR"/*.md)
 echo "=== MCP Overhead Regression Gate (#945) ==="
-echo "Scanning ${#agent_files[@]} agents..."
+echo "Scanning ${#agent_files[@]} files in $AGENTS_DIR (servers derived from tools: grants)..."
 
+scanned=0
 for agent_file in "${agent_files[@]}"; do
   agent_name="$(basename "$agent_file" .md)"
   case "$agent_name" in
     README|INDEX|CONTRIBUTING) continue ;;
   esac
-  check_agent "$agent_file"
+  scanned=$((scanned + 1))
+  if ! viol="$(check_agent "$agent_file")"; then
+    printf '%s\n' "$viol" >&2
+    FAIL=1
+  fi
 done
+if [[ "$scanned" -eq 0 ]]; then
+  echo "FAIL: scanned zero agents in $AGENTS_DIR; a gate that reads nothing passes nothing" >&2
+  FAIL=1
+fi
+
+echo "=== controls ==="
+for good in "$FIXTURES"/good/*.md; do
+  if ctl="$(check_agent "$good")"; then
+    echo "OK: positive control $(basename "$good") passes"
+  else
+    echo "FAIL: positive control $(basename "$good") was rejected; the gate is too strict: $ctl" >&2
+    FAIL=1
+  fi
+done
+bad_count=0
+for bad in "$FIXTURES"/bad/*.md; do
+  bad_count=$((bad_count + 1))
+  if ctl="$(check_agent "$bad")"; then
+    echo "FAIL: negative control $(basename "$bad") passed; that assertion is dead" >&2
+    FAIL=1
+  else
+    echo "OK: negative control $(basename "$bad") fails as expected ($ctl)"
+  fi
+done
+if [[ "$bad_count" -lt 4 ]]; then
+  echo "FAIL: expected 4 negative controls, found $bad_count" >&2
+  FAIL=1
+fi
 
 if [[ "$FAIL" -eq 0 ]]; then
-  echo "PASS: All agents have explicit mcpServers, Haiku agents <= 5 tools, notebooklm-mcp scoped correctly."
+  echo "PASS: $scanned agents checked on tools: grants only, Haiku agents <= 5 servers, notebooklm scoped, every server listed, no mcpServers key."
   exit 0
 else
   echo "FAIL: MCP overhead regression detected. Fix the issues above." >&2

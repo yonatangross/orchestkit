@@ -19,7 +19,6 @@ tools:
 skills:
   - expect
   - testing-e2e
-mcpServers: []
 metadata:
   category: "testing"
   taskTypes: "test"

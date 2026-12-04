@@ -2,7 +2,6 @@
 // DO NOT EDIT MANUALLY: your changes will be overwritten by npm run build.
 
 export const SITE_FACTS = {
-  "version": "10.22.2",
   "skills": {
     "total": 114,
     "core": 81,

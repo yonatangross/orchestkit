@@ -18,7 +18,6 @@ disallowedTools: [Write, Edit, MultiEdit]
 skills:
   - security-patterns
   - memory
-mcpServers: []
 background: true
 initialPrompt: "Check TaskList for pending audit tasks. Identify the target feature and map its 8 defense-in-depth security layers."
 metadata:

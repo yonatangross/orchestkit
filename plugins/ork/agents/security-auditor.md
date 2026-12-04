@@ -22,7 +22,7 @@ tools:
   - TaskCreate
   - TaskUpdate
   - TaskList
-  # mcpServers: [context7] below is metadata, not a grant (#3461): without
+  # context7 grant (#3461): without
   # these entries the agent cannot call context7 and silently degrades to
   # WebSearch. Read-only surface; resolve the library ID first, then query.
   - mcp__context7__resolve-library-id
@@ -31,7 +31,6 @@ disallowedTools: [Write, Edit, MultiEdit]
 skills:
   - security-patterns
   - memory
-mcpServers: [context7]
 background: true
 initialPrompt: "Check TaskList for pending security tasks. Run parallel scans: dependency audit, secrets detection, and OWASP pattern check."
 metadata:

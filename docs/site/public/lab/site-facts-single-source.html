@@ -191,7 +191,13 @@ document.getElementById('copy-btn').addEventListener('click', () => {
 
 const rail = document.getElementById('rail');
 const secs = [...document.querySelectorAll('h2[id]')];
-for (const s of secs) rail.insertAdjacentHTML('beforeend', `<a href="#${s.id}">${s.textContent}</a>`);
+for (const s of secs) {
+  // Built as a node: the heading text is set as text, never parsed as HTML.
+  const a = document.createElement('a');
+  a.href = `#${s.id}`;
+  a.textContent = s.textContent;
+  rail.append(a);
+}
 addEventListener('scroll', () => {
   let cur = secs[0];
   for (const s of secs) if (s.getBoundingClientRect().top < 120) cur = s;

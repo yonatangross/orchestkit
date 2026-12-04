@@ -88,7 +88,15 @@ export function searchDocs(query: string, max = 10): DocHit[] {
 
 		let score = 0;
 		for (const term of original) {
-			score += termScore(term, title, titleWords, TITLE_BOOST, fuzzy);
+			// A one-edit match to the entire title is stronger than a fuzzy
+			// match to one word in a longer title.
+			const wholeTitleTypo =
+				original.length === 1 && term.length >= 4 &&
+				Math.abs(term.length - title.length) <= 1 &&
+				osaDistance(term, title, 2) === 1;
+			score += wholeTitleTypo
+				? TITLE_BOOST
+				: termScore(term, title, titleWords, TITLE_BOOST, fuzzy);
 			score += termScore(term, desc, descWords, DESCRIPTION_BOOST, fuzzy);
 		}
 		for (const term of synonyms) {

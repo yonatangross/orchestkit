@@ -130,12 +130,13 @@ rm -rf "$TMPDIR_A"
 
 header "Section B: Agent Permission Audit"
 
-# `hooks` is deliberately absent: CC's plugin-agent loader ignores it (along with
-# permissionMode and mcpServers) and warns on load, so declaring it in a PLUGIN
-# agent is inert. The real wiring is sync-bash-dispatcher plus the entries map.
-# Dropping it here means re-adding `hooks:` to an agent now warns instead of
-# passing silently. See #3461.
-KNOWN_AGENT_FIELDS="name description model tools disallowedTools skills color memory maxTurns mcpServers permissionMode metadata"
+# `hooks` and `mcpServers` are deliberately absent: CC's plugin-agent loader ignores
+# them (along with permissionMode) and warns on load, so declaring either in a
+# PLUGIN agent is inert. The real wiring for hooks is sync-bash-dispatcher plus the
+# entries map; the real MCP grant is the tools: list. Dropping them here means
+# re-adding `hooks:` or `mcpServers:` to an agent now warns instead of passing
+# silently. See #3461.
+KNOWN_AGENT_FIELDS="name description model tools disallowedTools skills color memory maxTurns permissionMode metadata"
 
 PERM_FAILS=0
 PERM_DETAILS=""
@@ -353,7 +354,7 @@ header "Section D: Unknown Frontmatter Fields"
 
 KNOWN_SKILL_FIELDS=" name description version tags user-invocable complexity context hooks references scripts license compatibility agent author metadata allowed-tools argument-hint skills "
 # `hooks` dropped here too — see the note on KNOWN_AGENT_FIELDS above (#3461).
-KNOWN_AGENT_FIELDS_D=" name description model tools disallowedTools skills color memory maxTurns mcpServers permissionMode metadata "
+KNOWN_AGENT_FIELDS_D=" name description model tools disallowedTools skills color memory maxTurns permissionMode metadata "
 UNK_WARNS=0
 UNK_DETAILS=""
 

@@ -20,12 +20,12 @@ tools:
   - TaskUpdate
   - TaskList
   - ExitWorktree
-  # mcpServers: [context7] below is metadata, not a grant (#3461): without
+  # context7 grant (#3461): without
   # these entries the agent cannot call context7 and silently degrades to
   # WebSearch. Read-only surface; resolve the library ID first, then query.
   - mcp__context7__resolve-library-id
   - mcp__context7__query-docs
-  # mcpServers/required_mcp_servers stitch entries are metadata only (F12).
+  # stitch grants (F12); required_mcp_servers is metadata only.
   # Grant BOTH prefixes: mcp__stitch__* (standalone) and
   # mcp__plugin_hq-ext_stitch__* (hq-ext). https://code.claude.com/docs/en/mcp-servers
   - mcp__stitch__list_projects
@@ -42,7 +42,6 @@ skills:
   - design-context-extract
   - design-system-tokens
   - memory
-mcpServers: [stitch, context7]
 metadata:
   category: "frontend"
   taskTypes: "design, research"

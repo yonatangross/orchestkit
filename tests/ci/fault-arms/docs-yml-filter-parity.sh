@@ -19,22 +19,19 @@ GATE="tests/ci/test-docs-yml-filter-parity.sh"
 ( cd "$REPO" && bash "$GATE" ) >&2
 control_rc=$?
 
-# Every file the gate's exists arm checks; contents are not read.
-INPUT_FILES=(
-  scripts/build-plugins.sh
-  scripts/build-docs.sh
-  scripts/_build-docs-generate.py
-  scripts/check-docs-facts.mjs
-  shared/cc-support.json
-  manifests/ork.json
-  scripts/seo/link-graph.mjs
-  scripts/lib/parse-frontmatter.js
-  package.json
-  package-lock.json
-  .nvmrc
-  README.md
-  .claude-plugin/marketplace.json
+# Every file the gate's exists arm checks; contents are not read. Read from the
+# gate's own GENERATOR_INPUTS and JOB_INPUTS arrays (by construction, one list),
+# so an input the gate gains cannot leave the fixture control red. Glob entries
+# are skipped, as the gate's exists arm skips them.
+INPUT_FILES=()
+while IFS= read -r f; do INPUT_FILES+=("$f"); done < <(
+  awk '/^(GENERATOR|JOB)_INPUTS=\($/ { on = 1; next }
+       on && /^\)$/ { on = 0; next }
+       on { gsub(/^[ \t]+|[ \t]+$|"/, ""); if ($0 != "" && $0 !~ /^#/ && index($0, "*") == 0) print }' "$REPO/$GATE"
 )
+if [[ "${#INPUT_FILES[@]}" -eq 0 ]]; then
+  echo "docs-yml-filter-parity fault arm: read no inputs from $GATE (array layout changed?)" >&2
+fi
 
 make_fixture() { # make_fixture <dir>: the gate, docs.yml and placeholder inputs
   local d="$1" f

@@ -25,6 +25,16 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
     "headings": []
   },
   {
+    "url": "/docs/agents/memory-scopes",
+    "title": "Agent Memory Scopes",
+    "headings": [
+      "The scopes Claude Code defines",
+      "Why the default stays project",
+      "The matrix",
+      "Changing a scope"
+    ]
+  },
+  {
     "url": "/docs/agents/multi-agent-patterns",
     "title": "Multi-Agent Patterns",
     "headings": [

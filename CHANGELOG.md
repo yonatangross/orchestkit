@@ -5,6 +5,58 @@ All notable changes to the OrchestKit Claude Code Plugin will be documented in t
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [10.22.4](https://github.com/yonatangross/orchestkit/compare/v10.22.3...v10.22.4) (2026-12-04)
+
+
+### Miscellaneous
+
+* **agents:** drop dead mcpServers frontmatter, document memory scopes ([#5570](https://github.com/yonatangross/orchestkit/issues/5570)) ([bdd5309](https://github.com/yonatangross/orchestkit/commit/bdd53091d122faae3234be707d7974a3743fd101))
+* **deps-dev:** bump the npm-minor-patch group across 5 directories with 1 update ([#5544](https://github.com/yonatangross/orchestkit/issues/5544)) ([7aa835a](https://github.com/yonatangross/orchestkit/commit/7aa835a30438e12177c48fc4d990e3c6cac1f5d1))
+* **deps-dev:** bump the vitest group across 1 directory with 2 updates ([#5539](https://github.com/yonatangross/orchestkit/issues/5539)) ([c5096b4](https://github.com/yonatangross/orchestkit/commit/c5096b498bbc5922d6238d28124adcc025e645d4))
+* **deps:** record the npm install-scripts policy for esbuild and fsevents ([#5562](https://github.com/yonatangross/orchestkit/issues/5562)) ([94654bc](https://github.com/yonatangross/orchestkit/commit/94654bc11e08f23783cb9fae599bd5521415e8f7))
+* **github:** welcome first-time contributors, trim CONTRIBUTING.md ([#5561](https://github.com/yonatangross/orchestkit/issues/5561)) ([d233f1d](https://github.com/yonatangross/orchestkit/commit/d233f1d406981ba2317edb5baeaa624fea364eb5)), closes [#3251](https://github.com/yonatangross/orchestkit/issues/3251)
+* **rules:** enforce rule-file budget, drop two always-loaded rule files ([#5573](https://github.com/yonatangross/orchestkit/issues/5573)) ([a710ccf](https://github.com/yonatangross/orchestkit/commit/a710ccf109e56c22626ba73754b73a745474dfff))
+
+
+### Documentation
+
+* **rules:** add docs-site deploy rule ([#5567](https://github.com/yonatangross/orchestkit/issues/5567)) ([038437f](https://github.com/yonatangross/orchestkit/commit/038437fbb82621fa67cf0f1e0dc643c5a98828a0))
+* **site:** make parity comments name what enforces them ([#5563](https://github.com/yonatangross/orchestkit/issues/5563)) ([846bc1f](https://github.com/yonatangross/orchestkit/commit/846bc1f8627f0b6586863b0e408a2a8b2192a3fd))
+
+
+### CI/CD
+
+* **playground-gate:** exempt hook source and scripts ([#5566](https://github.com/yonatangross/orchestkit/issues/5566)) ([1cd52e3](https://github.com/yonatangross/orchestkit/commit/1cd52e336f997a37162bbdf79981ea4314314ca5))
+
+## [10.22.3](https://github.com/yonatangross/orchestkit/compare/v10.22.2...v10.22.3) (2026-12-04)
+
+
+### Bug Fixes
+
+* the 2026-12-04 issue batch (hooks, models, doctor, agents, skills, mods) ([#5560](https://github.com/yonatangross/orchestkit/issues/5560)) ([4f4c5f8](https://github.com/yonatangross/orchestkit/commit/4f4c5f87362e6b08e2a13bf4b881a141702bed8f))
+
+
+### Miscellaneous
+
+* **deps-dev:** bump @testing-library/jest-dom in /docs/site ([#5552](https://github.com/yonatangross/orchestkit/issues/5552)) ([d2f6c02](https://github.com/yonatangross/orchestkit/commit/d2f6c02abc58888f5fcb2afd9eebe42580494353))
+* **deps-dev:** bump the vitest group ([#5554](https://github.com/yonatangross/orchestkit/issues/5554)) ([5e318b9](https://github.com/yonatangross/orchestkit/commit/5e318b9f317ac31856e6a1c8d7c9466a7d6f55ec))
+* **deps-dev:** bump vitest from 5.1.0 to 5.1.1 in the vitest group ([#5540](https://github.com/yonatangross/orchestkit/issues/5540)) ([757786b](https://github.com/yonatangross/orchestkit/commit/757786bf907d7d93ef743fee9c26013bf62271ff))
+* **deps-dev:** bump vitest in /docs/site in the vitest group ([#5538](https://github.com/yonatangross/orchestkit/issues/5538)) ([9ea00c3](https://github.com/yonatangross/orchestkit/commit/9ea00c38ff07aeacb000470e68c1ece980640f02))
+* **deps:** bump @anthropic-ai/sdk ([#5542](https://github.com/yonatangross/orchestkit/issues/5542)) ([ea6f187](https://github.com/yonatangross/orchestkit/commit/ea6f1875058a2af2df5c389a55039c229efe1c52))
+* **deps:** bump @xyflow/react from 12.12.1 to 13.0.2 in /docs/site ([#5548](https://github.com/yonatangross/orchestkit/issues/5548)) ([b55c2c2](https://github.com/yonatangross/orchestkit/commit/b55c2c2ade3435a37ac7b4599827932c64375459))
+* **deps:** bump the npm-minor-patch group across 1 directory with 2 updates ([#5555](https://github.com/yonatangross/orchestkit/issues/5555)) ([32e47b1](https://github.com/yonatangross/orchestkit/commit/32e47b1a6e59c0b19a80acb7afd72391b8505b56))
+* **deps:** bump the remotion group ([#5551](https://github.com/yonatangross/orchestkit/issues/5551)) ([d5b9d78](https://github.com/yonatangross/orchestkit/commit/d5b9d788dde72ddf0e60a8fd81155a3f59337eb6))
+
+
+### Documentation
+
+* fix stale and wrong site statements, gate model split ([#5535](https://github.com/yonatangross/orchestkit/issues/5535)) ([dc44bb7](https://github.com/yonatangross/orchestkit/commit/dc44bb7dc3f872636506fb4d355d65235b45078a))
+
+
+### CI/CD
+
+* bump the github-actions group with 7 updates ([#5556](https://github.com/yonatangross/orchestkit/issues/5556)) ([9631545](https://github.com/yonatangross/orchestkit/commit/96315458128f8ac6dfc9f8974ac37edba6cc52fc))
+
 ## [10.22.2](https://github.com/yonatangross/orchestkit/compare/v10.22.1...v10.22.2) (2026-12-04)
 
 

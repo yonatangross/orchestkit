@@ -179,6 +179,24 @@ try {
   fresh();
   edit(unwired, (t) => `${t}\nRequires Claude Code 2.1.1 or later.\n`);
   expectGate('a stale CC floor claim fails', 1, 'supported floor');
+
+  // The agent memory matrix (#3132): rows and the tally are checked against each agent's
+  // `memory:` line in src/agents (the scratch copy carries the real roster and page).
+  const MEM = 'docs/site/content/docs/agents/memory-scopes.mdx';
+  fresh();
+  expectGate('memory matrix: the unmodified page passes (control)', 0, 'check-docs-facts: OK');
+  fresh();
+  edit(MEM, (t) => t.replace(/^(\| `ci-cd-engineer` \| )`project`/m, '$1`local`'));
+  expectGate('memory matrix: a wrong scope for a row fails', 1, 'lists ci-cd-engineer as local');
+  fresh();
+  edit(MEM, (t) => t.replace(/^\| `ci-cd-engineer` \|.*\n/m, ''));
+  expectGate('memory matrix: a missing agent row fails', 1, 'has no row for agent ci-cd-engineer');
+  fresh();
+  edit(MEM, (t) => t.replace(/^(\| `ci-cd-engineer` \|.*\n)/m, '$1| `ghost-agent` | `project` |\n'));
+  expectGate('memory matrix: a row for a non-agent fails', 1, 'row for ghost-agent');
+  fresh();
+  edit(MEM, (t) => t.replace(/The split is \*\*[^*]+\*\*/, 'The split is **1 project**'));
+  expectGate('memory matrix: a wrong tally fails', 1, 'does not state the real scope split');
 } finally {
   rmSync(SCRATCH, { recursive: true, force: true });
 }

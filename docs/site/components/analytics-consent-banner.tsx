@@ -22,7 +22,7 @@ import {
 } from "@/lib/analytics-consent";
 
 // One class string for both answers, so Decline and Allow can never drift to
-// different sizes or weights. 44 px tap target on a phone, 40 px from 640 px up.
+// different sizes or weights (by construction, one constant). 44 px tap target on a phone, 40 px from 640 px up.
 const BUTTON =
 	"min-h-11 rounded-md border border-fd-border bg-fd-background px-4 py-2 text-sm font-semibold text-fd-foreground hover:bg-fd-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fd-primary sm:min-h-10";
 

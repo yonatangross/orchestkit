@@ -16,6 +16,11 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
     "description": "Agents are specialists with their own context window, tools and prompt. Learn when to use one, how to choose it, and how to run several in parallel."
   },
   {
+    "url": "/docs/agents/memory-scopes",
+    "title": "Agent Memory Scopes",
+    "description": "Which memory scope each agent uses, and why the default stays project."
+  },
+  {
     "url": "/docs/agents/multi-agent-patterns",
     "title": "Multi-Agent Patterns",
     "description": "How OrchestKit orchestrates parallel agents for implementation, review, and complex workflows."

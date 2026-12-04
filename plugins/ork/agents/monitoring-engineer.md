@@ -22,7 +22,7 @@ tools:
   - TaskList
   - TaskStop
   - ExitWorktree
-  # mcpServers: [tavily] below is metadata, not a grant (#3461): without
+  # tavily grant (#3461): without
   # these entries the agent cannot call tavily and silently degrades to
   # WebSearch. Read-only research surface only.
   - mcp__tavily__tavily_search
@@ -30,7 +30,7 @@ tools:
   - mcp__tavily__tavily_crawl
   - mcp__tavily__tavily_map
   - mcp__tavily__tavily_research
-  # mcpServers: [context7] below is metadata, not a grant (#3461): without
+  # context7 grant (#3461): without
   # these entries the agent cannot call context7 and silently degrades to
   # WebSearch. Read-only surface; resolve the library ID first, then query.
   - mcp__context7__resolve-library-id
@@ -41,7 +41,6 @@ skills:
   - testing-perf
   - testing-integration
   - memory
-mcpServers: [tavily, context7]
 metadata:
   category: "devops"
   taskTypes: "build, design"

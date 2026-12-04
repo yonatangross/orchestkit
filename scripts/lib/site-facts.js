@@ -124,8 +124,10 @@ function computeFacts(root, { lenient = false } = {}) {
 
   const cc = readJson(root, 'shared/cc-support.json');
 
+  // No release version here: release-please bumps package.json without regenerating the
+  // generated copy, so a version fact went stale on every release (#5572). The site reads
+  // its version from manifests/ork.json, which release-please does bump.
   const facts = {
-    version: readJson(root, 'package.json').version,
     skills: {
       total: skillNames.length,
       core: skillNames.length - coreExclude.length,

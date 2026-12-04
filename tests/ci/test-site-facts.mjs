@@ -12,7 +12,8 @@
  *                and raw `"type": "command"` lines in the shipped plugins/ork/hooks/hooks.json
  *   cc           MIN_CC_VERSION in src/hooks/src/lib/cc-version-matrix.ts and the newest file
  *                in shared/cc-snapshots
- *   version      manifests/ork.json
+ * No release version: release-please bumps package.json but never regenerates this file, so a
+ * version here went stale on every release and turned Build red (#5572).
  * It also checks the committed generated copy is current.
  */
 import { execFileSync } from 'node:child_process';
@@ -86,8 +87,8 @@ const snapshots = readdirSync(join(ROOT, 'shared/cc-snapshots'))
 const newest = snapshots.at(-1);
 eq('cc.latest = newest shared/cc-snapshots file', facts.cc.latest, `${newest[1]}.${newest[2]}.${newest[3]}`);
 
-// Version
-eq('version = manifests/ork.json version', facts.version, JSON.parse(read('manifests/ork.json')).version);
+// No release version in the facts (see the header).
+eq('no version fact', 'version' in facts, false);
 
 // Generated copy
 eq(`${OUT_REL} is current`, read(OUT_REL) === render(facts), true);

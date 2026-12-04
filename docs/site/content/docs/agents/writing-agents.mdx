@@ -155,7 +155,7 @@ The test suite checks that:
 | Field | Type | Default | Description |
 |-------|------|---------|-------------|
 | `color` | string | none | Visual color in task display |
-| `memory` | string | none | `project` for persistent memory, `local` for session-only |
+| `memory` | string | none | `project` (shared via version control), `local` (project-specific, not committed) or `user` (all projects). The default is `project`; see [Agent Memory Scopes](/docs/agents/memory-scopes) for each agent's value and why |
 | `hooks` | object | none | Agent-scoped hook definitions |
 
 ## Skill Selection Strategy

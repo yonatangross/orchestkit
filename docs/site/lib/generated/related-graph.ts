@@ -17,6 +17,10 @@ export const RELATED_GRAPH: RelatedGraphData = {
       "title": "Choosing an Agent",
       "inbound": 3
     },
+    "/docs/agents/memory-scopes": {
+      "title": "Agent Memory Scopes",
+      "inbound": 1
+    },
     "/docs/agents/multi-agent-patterns": {
       "title": "Multi-Agent Patterns",
       "inbound": 4
@@ -1353,6 +1357,7 @@ export const RELATED_GRAPH: RelatedGraphData = {
       "/docs/agents/multi-agent-patterns",
       "/docs/agents/writing-agents"
     ],
+    "/docs/agents/memory-scopes": [],
     "/docs/agents/multi-agent-patterns": [
       "/docs/agents/overview",
       "/docs/agents/writing-agents"
@@ -1364,6 +1369,7 @@ export const RELATED_GRAPH: RelatedGraphData = {
     ],
     "/docs/agents/writing-agents": [
       "/docs/agents/choosing-an-agent",
+      "/docs/agents/memory-scopes",
       "/docs/agents/multi-agent-patterns",
       "/docs/agents/overview"
     ],

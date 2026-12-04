@@ -24,6 +24,9 @@
  *     the floor-claim shapes are checked) and the "N skills, M agents, K hooks" triple.
  *  6. The marketplace description names no commands (the plugin ships none).
  *
+ *  7. The agent memory matrix page (agents/memory-scopes.mdx, #3132) row by row against each
+ *     agent's `memory:` value, and its tally line against the real split.
+ *
  * Usage: node scripts/check-docs-facts.mjs [--root <dir>] [--update-baseline]
  */
 import { readFileSync, readdirSync, existsSync, writeFileSync } from 'node:fs';
@@ -194,6 +197,35 @@ if (existsSync(path.join(ROOT, MARKETPLACE))) {
   const desc = JSON.parse(read(MARKETPLACE)).description ?? '';
   const cmd = desc.match(/\d+\s+commands?/);
   if (cmd) fail(`${MARKETPLACE} description states "${cmd[0]}"; the plugin ships no commands`);
+}
+
+// ── 7. Agent memory matrix (#3132) ────────────────────────────────────────────
+// A hand-written table, checked against the `memory:` value in every src/agents file so it
+// cannot drift: one row per agent with the scope that file carries, no row for an agent that
+// does not exist, and the "N project, N local, N none" tally line must match the real split.
+const MEMORY_PAGE = `${DOCS_REL}/agents/memory-scopes.mdx`;
+if (existsSync(path.join(ROOT, MEMORY_PAGE))) {
+  const memoryScopes = new Map(); // agent name -> its `memory:` value ('unset' when absent)
+  for (const f of readdirSync(path.join(ROOT, 'src/agents')).filter((n) => n.endsWith('.md') && n !== 'README.md')) {
+    const fm = read(`src/agents/${f}`).split(/\n---/)[0];
+    memoryScopes.set(f.replace(/\.md$/, ''), fm.match(/^memory:\s*(\S+)/m)?.[1] ?? 'unset');
+  }
+  const text = read(MEMORY_PAGE);
+  const rows = new Map();
+  for (const m of text.matchAll(/^\|\s*`([a-z0-9-]+)`\s*\|\s*`?([a-z]+)`?\s*\|/gm)) rows.set(m[1], m[2]);
+  for (const [name, scope] of memoryScopes) {
+    if (!rows.has(name)) fail(`${MEMORY_PAGE} has no row for agent ${name} (memory: ${scope})`);
+    else if (rows.get(name) !== scope) fail(`${MEMORY_PAGE} lists ${name} as ${rows.get(name)}; src/agents/${name}.md says memory: ${scope}`);
+  }
+  for (const name of rows.keys()) {
+    if (!memoryScopes.has(name)) fail(`${MEMORY_PAGE} has a row for ${name}, which is not an agent in src/agents`);
+  }
+  const tally = ['project', 'user', 'local', 'none', 'unset']
+    .map((s) => [s, [...memoryScopes.values()].filter((v) => v === s).length])
+    .filter(([, n]) => n > 0)
+    .map(([s, n]) => `${n} ${s}`)
+    .join(', ');
+  if (!text.includes(tally)) fail(`${MEMORY_PAGE} does not state the real scope split "${tally}"`);
 }
 
 if (errors.length) {

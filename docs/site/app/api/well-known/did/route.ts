@@ -8,7 +8,7 @@
 //
 // The verification method is the SAME Ed25519 key already published in the
 // RFC 9421 key directory (/.well-known/http-message-signatures-directory) — one
-// key, two spec shapes, kept in sync by did.test.ts. Honest scope: this docs
+// key, two spec shapes, kept in sync by __tests__/parity-claims.test.ts. Honest scope: this docs
 // origin is anonymous read-only and signs nothing today, so the key is a valid,
 // unused verification key (an identity anchor, not a load-bearing credential).
 // The matching private key is held out-of-band, never committed; rotate by
@@ -20,7 +20,8 @@ export const revalidate = false;
 // Derived from the host, the same way ai-catalog derives HOST_ID, so the two
 // never name different identities.
 const DID = `did:web:${SITE.domain.replace(/^https?:\/\//, "")}`;
-// Mirror of the JWK in http-message-signatures-directory/route.ts (kid must match).
+// Mirror of the JWK in http-message-signatures-directory/route.ts (kid must match;
+// enforced by __tests__/parity-claims.test.ts, which compares x and kid).
 const KID = "6a120f4f14168a35";
 const VERIFICATION_METHOD_ID = `${DID}#${KID}`;
 
