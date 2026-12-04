@@ -11,10 +11,12 @@
  *   B. the gate end to end on a scratch copy of the tree (--root): a positive control that the
  *      copy passes, the revert test (a hand-typed number put back on a wired page fails), the
  *      ratchet, a bare marker, a missing governed file, a README marker, a stale generated
- *      copy, and a hooks.json description that disagrees with bin/count-hooks.sh.
+ *      copy, and a hooks.json description that disagrees with bin/count-hooks.sh;
+ *   C. every <Count /> on a governed page would fail if its number were typed back.
  */
 import { spawnSync } from 'node:child_process';
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -174,6 +176,32 @@ try {
   expectGate('a stale CC floor claim fails', 1, 'supported floor');
 } finally {
   rmSync(SCRATCH, { recursive: true, force: true });
+}
+
+// ── C. Every rendered count on a governed page is guarded ─────────────────────
+// Replace each <Count k="..." /> with the number it renders and require the detector to flag
+// that line. A slot that stays silent could be typed back by hand and pass: reword the
+// sentence so a count word sits next to the number.
+{
+  const require = createRequire(import.meta.url);
+  const { computeFacts, flatFacts } = require(join(ROOT, 'scripts/lib/site-facts.js'));
+  const flat = flatFacts(computeFacts(ROOT));
+  const gateSrc = readFileSync(GATE, 'utf8');
+  const governedMdx = [...gateSrc.matchAll(/`\$\{DOCS_REL\}\/([^`]+\.mdx)`/g)].map((m) => `docs/site/content/docs/${m[1]}`);
+  let slots = 0;
+  const silent = [];
+  for (const rel of governedMdx) {
+    const text = readFileSync(join(ROOT, rel), 'utf8');
+    for (const m of text.matchAll(/<Count k="([^"]+)" \/>/g)) {
+      slots++;
+      const reverted = text.slice(0, m.index) + String(flat[m[1]]) + text.slice(m.index + m[0].length);
+      const line = text.slice(0, m.index).split('\n').length;
+      if (!literalsInText(reverted).some((l) => l.kind === 'literal' && l.line === line)) silent.push(`${rel}:${line} k=${m[1]}`);
+    }
+  }
+  if (governedMdx.length < 9 || slots === 0) bad(`slot revert: read ${governedMdx.length} governed pages and ${slots} slots; the GOVERNED list was not parsed`);
+  else if (silent.length) bad(`slot revert: ${silent.length} of ${slots} Count slots would pass if typed back`, silent.join('\n'));
+  else ok(`slot revert: all ${slots} Count slots on ${governedMdx.length} governed pages fail when typed back`);
 }
 
 console.log(`\n${passed} passed, ${failed} failed`);
