@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The 2026-12-04 issue batch</title>
+<meta name="description" content="A filterable board of the units in the 2026-12-04 issue batch: what was wrong, what changed, and the real before and after value where one exists.">
+<style>
+  :root { color-scheme: light dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #f6f4ee; color: #182c30; font: 16px/1.55 system-ui, sans-serif; }
+  main { max-width: 1040px; margin: auto; padding: 44px 24px 72px; }
+  .eyebrow { font-size: .78rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: #17624c; }
+  h1 { font-size: clamp(1.7rem, 4.5vw, 2.5rem); line-height: 1.15; margin: 12px 0 14px; max-width: 800px; }
+  p.lede { max-width: 780px; margin: 0 0 22px; color: #4f6468; }
+  .filters { display: flex; flex-wrap: wrap; gap: 8px; margin: 18px 0 8px; }
+  .filters button { font: inherit; font-size: .9rem; padding: 6px 14px; border: 1px solid #ccd5d1; background: #fff; color: #182c30; border-radius: 999px; cursor: pointer; }
+  .filters button[aria-pressed="true"] { background: #182c30; color: #fff; border-color: #182c30; }
+  .filters button:focus-visible { outline: 3px solid #17624c; outline-offset: 2px; }
+  .count { font-size: .9rem; color: #4f6468; margin: 6px 0 16px; }
+  .board { display: grid; grid-template-columns: repeat(auto-fill, minmax(310px, 1fr)); gap: 14px; }
+  .card { background: #fff; border: 1px solid #ccd5d1; border-radius: 8px; padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; }
+  .card h3 { margin: 0; font-size: 1rem; line-height: 1.3; }
+  .meta { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: .78rem; }
+  .issue { font-family: ui-monospace, monospace; font-weight: 700; color: #17624c; }
+  .area { text-transform: uppercase; letter-spacing: .08em; color: #4f6468; }
+  .rel { font-size: .72rem; border: 1px solid #ccd5d1; border-radius: 4px; padding: 0 5px; color: #4f6468; }
+  .label { font-size: .72rem; letter-spacing: .08em; text-transform: uppercase; color: #4f6468; display: block; }
+  .card p { margin: 0; font-size: .92rem; }
+  .ba { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 4px; }
+  .ba div { border: 1px solid #ccd5d1; border-radius: 6px; padding: 6px 8px; font-family: ui-monospace, monospace; font-size: .8rem; overflow-wrap: anywhere; }
+  .ba .before { border-left: 4px solid #a53232; }
+  .ba .after { border-left: 4px solid #17624c; }
+  .ba .tag { display: block; font-family: system-ui, sans-serif; font-size: .68rem; letter-spacing: .08em; text-transform: uppercase; color: #4f6468; margin-bottom: 2px; }
+  .none { font-size: .8rem; color: #4f6468; font-style: italic; }
+  footer { margin-top: 36px; padding-top: 18px; border-top: 1px solid #ccd5d1; font-size: .85rem; color: #4f6468; }
+  code { font-family: ui-monospace, monospace; }
+  @media (prefers-color-scheme: dark) {
+    body { background: #12191b; color: #e6ecea; }
+    .eyebrow, .issue { color: #5fd0a8; }
+    p.lede, .count, .area, .rel, .label, .none, footer, .ba .tag { color: #9fb3b6; }
+    .filters button { background: #1b2629; color: #e6ecea; border-color: #34464a; }
+    .filters button[aria-pressed="true"] { background: #e6ecea; color: #12191b; border-color: #e6ecea; }
+    .filters button:focus-visible { outline-color: #5fd0a8; }
+    .card { background: #1b2629; border-color: #34464a; }
+    .rel, .ba div, footer { border-color: #34464a; }
+    .ba .before { border-left-color: #ef7b7b; }
+    .ba .after { border-left-color: #5fd0a8; }
+  }
+  @media (max-width: 520px) { .ba { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<main>
+  <div class="eyebrow">PR playground, 2026-12-04</div>
+  <h1>The 2026-12-04 issue batch</h1>
+  <p class="lede">Seven finished branches ship as one pull request. Each card is one unit: the issue, what was wrong, what changed, and the real before and after value where one exists. Every value below comes from the diff. Filter by area.</p>
+
+  <div class="filters" id="filters" role="group" aria-label="Filter by area"></div>
+  <div class="count" id="count" aria-live="polite"></div>
+  <div class="board" id="board"></div>
+
+  <footer>
+    Totals are dated 2026-12-04 and come from <code>bin/count-hooks.sh</code> and the manifests on this branch.
+    Cards marked "Refs" leave their issue open on purpose.
+  </footer>
+</main>
+<script>
+(function () {
+  var AREAS = ["all", "hooks", "models", "doctor and docs", "agents", "skills", "mods"];
+
+  var UNITS = [
+    { issue: "#5497", rel: "Closes", area: "hooks", title: "Lineage row kept when meta has no toolUseId",
+      wrong: "lineage-recorder wrote nothing when a subagent meta file had a parent and a depth but no toolUseId, dropping exactly the data it exists to record. On CC 2.1.332 that was 37 of 768 depth-1 agents.",
+      changed: "tool_use_id is only a join key to the PreToolUse row, so it is now optional on the lineage row. A present but empty or non-string value still writes nothing.",
+      before: "{ agent_id, session_id, tool_use_id, parent_agent_id, spawn_depth }\nno toolUseId: no row",
+      after: "{ agent_id, session_id, parent_agent_id, spawn_depth }\nrow written, key omitted" },
+    { issue: "#4694", rel: "Closes", area: "hooks", title: "Retire pre-compact-task-done-prompt",
+      wrong: "Since #4692 the hook printed nothing and never blocked a manual /compact. It only wrote pre-compact-decisions.jsonl rows and a nudge-outcome marker.",
+      changed: "Removed the source, registration, entries-map line, baseline row, tests, lib/breakpoint-keywords and the ORK_NO_PRECOMPACT_PROMPT switch. The marker readers stay for a follow-up.",
+      before: "163 hooks (151 global + 12 skill-scoped, 2026-11-29 stamp)",
+      after: "162 hooks (150 global + 12 skill-scoped, 2026-12-04)" },
+    { issue: "#5175", rel: "Closes", area: "models", title: "Fable alias to 5-2, retired Sonnet 4.5 ID",
+      wrong: "The fable alias still resolved to 5-1 although CC 2.1.321 made 5-2 the default. claude-sonnet-4-5-20250929 is Retired on the API but was still listed as valid for agent frontmatter.",
+      changed: "The alias advances and the dated Sonnet 4.5 ID moves from fullIds to historicalIds. Its pricing row stays so old sessions still price. #4540 needed no change and is referenced only.",
+      before: "fable: claude-fable-5-1\nclaude-sonnet-4-5-20250929 in fullIds",
+      after: "fable: claude-fable-5-2 ($8/$40)\nclaude-sonnet-4-5-20250929 in historicalIds" },
+    { issue: "#5174, #5173", rel: "Closes", area: "doctor and docs", title: "Doctor reports three more CC settings",
+      wrong: "check-operator-permissions did not look at blockWritesOutsideWorkingDirectories (2.1.314), deny-instead-of-prompting (2.1.319) or maxEffortLevel (2.1.267), so a cap below high could silently lower agent effort.",
+      changed: "Three new reports next to the read boundary and unattended checks. None changes the exit code. Tests cover set, unset and covered cases.",
+      before: "reported: read boundary, unattended",
+      after: "also reported: write_boundary, unattended.deny_instead_of_prompting, effort_cap" },
+    { issue: "#4051, #4052, #4056, #1848", rel: "Closes", area: "doctor and docs", title: "Four Claude Code behaviours documented",
+      wrong: "maxEffortLevel, the effort: frontmatter floor, --plugin-dir folders and claude agents --cwd had no entry in the docs.",
+      changed: "A maxEffortLevel section in cc-version-settings, the 2.1.267 floor in the matrix and brainstorm note, the folder form of --plugin-dir, and a note in /ork:dev.",
+      before: "none: 4 behaviours undocumented",
+      after: "4 documented, checked against the changelog snapshot" },
+    { issue: "#4233", rel: "Closes", area: "doctor and docs", title: "Peer skills page with the TypeSafe entry",
+      wrong: "typesafe@typesafe-ai shipped its install path, doctor line and routing flag, but the docs site had no entry for it.",
+      changed: "A peer skills page: install from the vendor marketplace, update commands, the doctor version line and the opt-in Jev routing seam. The A/B replay harness from the issue is dropped by decision.",
+      before: "no docs-site entry", after: "peer skills page with the TypeSafe entry" },
+    { issue: "#4622", rel: "Closes", area: "doctor and docs", title: "Lychee ignores the rate limited deepwiki link",
+      wrong: "The weekly readme-link audit's only error was a 429 from deepwiki.com, which rate limits bots while the page loads for a human.",
+      changed: "The link is in .lycheeignore with a reason, as that file requires.",
+      before: "1 error per weekly audit (HTTP 429)", after: "ignored with a stated reason" },
+    { issue: "#4826", rel: "Closes", area: "doctor and docs", title: "Pre-GA identity issuer grace removed",
+      wrong: "The 30-day window after the #4819 deploy ended 2026-11-20 and nothing mints the old origin, but verifyIdentityAssertion still accepted it.",
+      changed: "Only the current issuer and audience are accepted. The old-origin test block now expects wrong_issuer.",
+      before: "old-origin assertion accepted", after: "old-origin assertion: wrong_issuer" },
+    { issue: "#733", rel: "Refs", area: "doctor and docs", title: "TerminalFlow reusable beyond verify (partial)",
+      wrong: "The demo component hard-coded the TaskCreate line, a 600 frame length, verify-specific default titles and a required score.",
+      changed: "The four critical items: taskCreateText is a schema prop, the length derives from useVideoConfig, neutral defaults, optional score. Items 5 to 14 are not done, so the issue stays open.",
+      before: "Sequence length 600, score required", after: "length from useVideoConfig, score optional" },
+    { issue: "#4650", rel: "Closes", area: "agents", title: "database-engineer learns MySQL and MariaDB",
+      wrong: "The agent only knew PostgreSQL, so a MySQL or MariaDB project got Postgres advice.",
+      changed: "Engine detection plus a MySQL and MariaDB section: utf8mb4 and collations, InnoDB keys, non-transactional DDL, explicit ALGORITHM and LOCK clauses, EXPLAIN ANALYZE, sargability. PostgreSQL guidance is unchanged.",
+      before: "dialects: PostgreSQL", after: "dialects: PostgreSQL, MySQL, MariaDB" },
+    { issue: "#4750", rel: "Closes", area: "skills", title: "Remove task-dependency-patterns",
+      wrong: "The skill was hidden from both the user and the model and restated Claude Code's own Task tools.",
+      changed: "Deleted the skill, its eval and every reference: test cases, allowlist caller list, frontmatter baseline, library stations and docs.",
+      before: "115 skills", after: "114 skills (81 core + 33 extras, 2026-12-04)" },
+    { issue: "#4691", rel: "Closes", area: "mods", title: "Gating hooks get a catch handler",
+      wrong: "claude plugin validate --json on CC 2.1.335 listed lesson-cards tool.call, memory-lens prompt.submit and tool.call, and promote-lights command.run as gating hooks with hasCatch false, so a throw could gate the call.",
+      changed: "Each registration takes a .catch that answers the no-op empty object, never a deny. Each mod has a test. secrets-veil already had its catch.",
+      before: "hasCatch: false (4 hooks)", after: "hasCatch: true (4 hooks, validated)" }
+  ];
+
+  var current = "all";
+  var filters = document.getElementById("filters");
+  var board = document.getElementById("board");
+  var count = document.getElementById("count");
+
+  function el(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text !== undefined) n.textContent = text;
+    return n;
+  }
+
+  function field(label, text) {
+    var wrap = el("div");
+    wrap.appendChild(el("span", "label", label));
+    wrap.appendChild(el("p", "", text));
+    return wrap;
+  }
+
+  function side(cls, tag, value) {
+    var d = el("div", cls);
+    d.appendChild(el("span", "tag", tag));
+    value.split("\n").forEach(function (line, i) {
+      if (i > 0) d.appendChild(document.createElement("br"));
+      d.appendChild(document.createTextNode(line));
+    });
+    return d;
+  }
+
+  function card(u) {
+    var c = el("article", "card");
+    var meta = el("div", "meta");
+    meta.appendChild(el("span", "issue", u.issue));
+    meta.appendChild(el("span", "rel", u.rel));
+    meta.appendChild(el("span", "area", u.area));
+    c.appendChild(meta);
+    c.appendChild(el("h3", "", u.title));
+    c.appendChild(field("What was wrong", u.wrong));
+    c.appendChild(field("What changed", u.changed));
+    var ba = el("div", "ba");
+    ba.appendChild(side("before", "Before", u.before));
+    ba.appendChild(side("after", "After", u.after));
+    c.appendChild(ba);
+    return c;
+  }
+
+  function render() {
+    board.textContent = "";
+    var shown = 0;
+    UNITS.forEach(function (u) {
+      if (current === "all" || u.area === current) { board.appendChild(card(u)); shown += 1; }
+    });
+    count.textContent = "Showing " + shown + " of " + UNITS.length + " units" + (current === "all" ? "" : " in " + current);
+    Array.prototype.forEach.call(filters.children, function (b) {
+      b.setAttribute("aria-pressed", String(b.dataset.area === current));
+    });
+  }
+
+  AREAS.forEach(function (a) {
+    var b = el("button", "", a);
+    b.type = "button";
+    b.dataset.area = a;
+    b.addEventListener("click", function () { current = a; render(); });
+    filters.appendChild(b);
+  });
+  render();
+})();
+</script>
+</body>
+</html>
