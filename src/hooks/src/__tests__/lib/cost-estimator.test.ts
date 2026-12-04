@@ -132,9 +132,21 @@ describe('cost-estimator vocab canaries (#2338)', () => {
     expect(calculateCost('claude-fable-5-2', MTOK).total).toBeCloseTo(48.0, 5); // $8 + $40
   });
 
-  it('resolves the `fable` alias to claude-fable-5-1 pricing (advanced 2026-09-01, CC 2.1.257 default)', () => {
-    expect(resolveModelKey('fable')).toBe('claude-fable-5-1');
-    expect(calculateCost('fable', MTOK).total).toBeCloseTo(60.0, 5); // $10 + $50, unchanged from Fable 5
+  // Model deprecations page (read 2026-12-04): claude-sonnet-4-5-20250929 is
+  // Retired (2026-11-30). A retired ID is history: it must not stay in the
+  // agent-valid list, but old sessions still price against its row.
+  it('keeps retired claude-sonnet-4-5-20250929 out of fullIds, in historicalIds, still priced', () => {
+    expect(modelsVocab.fullIds).not.toContain('claude-sonnet-4-5-20250929');
+    expect(modelsVocab.historicalIds).toContain('claude-sonnet-4-5-20250929');
+    expect(getCostConfig().models['claude-sonnet-4-5-20250929']).toBeDefined();
+    for (const target of Object.values(modelsVocab.aliases)) {
+      expect(modelsVocab.fullIds).toContain(target);
+    }
+  });
+
+  it('resolves the `fable` alias to claude-fable-5-2 pricing (advanced 2026-12-04, CC 2.1.321 default)', () => {
+    expect(resolveModelKey('fable')).toBe('claude-fable-5-2');
+    expect(calculateCost('fable', MTOK).total).toBeCloseTo(48.0, 5); // $8 + $40
   });
 
   it('resolves `opus` alias to claude-opus-5-5 (alias table cannot silently flip)', () => {
@@ -437,7 +449,7 @@ describe('managed modelPricing (#3878)', () => {
   it('no managed file: list price, no warning', () => {
     expect(loadManagedModelPricing()).toEqual({ overrides: {} });
     expect(getPricing('claude-fable-5-1')).toEqual(LIST_FABLE_51);
-    expect(calculateCost('fable', MTOK).total).toBeCloseTo(60.0, 5);
+    expect(calculateCost('claude-fable-5-1', MTOK).total).toBeCloseTo(60.0, 5);
     expect(stderr).not.toHaveBeenCalled();
   });
 
@@ -454,7 +466,7 @@ describe('managed modelPricing (#3878)', () => {
     expect(fable.output_per_mtok).toBeCloseTo(42.5, 10);
     expect(fable.cache_read_per_mtok).toBeCloseTo(0.2125, 10);
     expect(fable.cache_write_per_mtok).toBeCloseTo(10.625, 10);
-    expect(calculateCost('fable', MTOK).total).toBeCloseTo(51.0, 5);
+    expect(calculateCost('claude-fable-5-1', MTOK).total).toBeCloseTo(51.0, 5);
     // Not only the model under test: the whole table moves together.
     for (const [id, list] of Object.entries(modelsVocab.pricing)) {
       expect(getCostConfig().models[id].input_per_mtok, id).toBeCloseTo(list.input_per_mtok * 0.85, 10);
@@ -475,8 +487,7 @@ describe('managed modelPricing (#3878)', () => {
       cache_read_per_mtok: 0.2,
       cache_write_per_mtok: 10,
     });
-    // Alias and the [1m] session-label variant reach the same row.
-    expect(getPricing('fable').input_per_mtok).toBe(8);
+    // The [1m] session-label variant reaches the same row.
     expect(getPricing('claude-fable-5-1[1m]').input_per_mtok).toBe(8);
     expect(calculateCost('claude-fable-5-1', MTOK).total).toBeCloseTo(48.0, 5);
     expect(getPricing('claude-opus-5').input_per_mtok).toBe(5.0);
