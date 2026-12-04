@@ -32,7 +32,7 @@
 <main>
   <div class="eyebrow">Dependency playground: chore/npm-allow-scripts</div>
   <h1>Two install scripts, denied on purpose: what runs where?</h1>
-  <p>On npm 11.20, <code>npm install</code> warns that <code>esbuild</code> (postinstall: <code>node install.js</code>) and <code>fsevents</code> have install scripts that <code>allowScripts</code> does not cover. This change records a name-only <code>false</code> for each, in the <code>package.json</code> of every package that installs them. Today the scripts still run on every npm version; the entries silence the warning and record the policy. They become enforcing on a later npm that respects deny entries, and both packages work without the script: esbuild ships its binary as a platform optional dependency, and fsevents is 2.3.3 in every lockfile that pulls it (root, <code>src/hooks</code>, <code>orchestkit-demos</code>, the five mods, <code>packages/hook-contract/examples/generic-client</code>) and ships a prebuilt <code>fsevents.node</code> with no build step in its package.json scripts. A name-only deny also survives version bumps, where a pinned approval would go stale on every Dependabot update.</p>
+  <p>On npm 11.20, <code>npm install</code> warns that <code>esbuild</code> (postinstall: <code>node install.js</code>) and <code>fsevents</code> have install scripts that <code>allowScripts</code> does not cover. This change records a name-only <code>false</code> for each, in the <code>package.json</code> of every package that has its own lockfile and installs them, except <code>docs/site</code> (see the footer). Today the scripts still run on every npm version; the entries silence the warning and record the policy. They become enforcing on a later npm that respects deny entries, and both packages work without the script: esbuild ships its binary as a platform optional dependency, and fsevents is 2.3.3 in every lockfile that pulls it (root, <code>src/hooks</code>, <code>orchestkit-demos</code>, the five mods, <code>packages/hook-contract/examples/generic-client</code>) and ships a prebuilt <code>fsevents.node</code> with no build step in its package.json scripts. A name-only deny also survives version bumps, where a pinned approval would go stale on every Dependabot update.</p>
 
   <h2>Pick an npm version</h2>
   <div class="row" role="group" aria-label="npm version">
@@ -50,7 +50,7 @@
   </table>
   </div>
 
-  <footer>Measured 2026-12-04 with npm 11.20.0 and npm 10.9.2. The later-npm column is read from the npm 11.20.0 docs for <code>npm deny-scripts</code>, not run. <code>docs/site</code> is not changed here: its install could not be run in this environment, so its eight listed packages are unreviewed.</footer>
+  <footer>Measured 2026-12-04 with npm 11.20.0 and npm 10.9.2. The later-npm column is read from the npm 11.20.0 docs for <code>npm deny-scripts</code>, not run. <code>docs/site</code> is the one known exception: its lockfile pulls esbuild and a nested fsevents (under vite), but its install could not be run in this environment, so it has no entry here and its eight listed packages are unreviewed.</footer>
 </main>
 <script>
   var DIRS = [
@@ -58,7 +58,8 @@
     { dir: "src/hooks", deny: ["esbuild", "fsevents"] },
     { dir: "src/mcp-server", deny: ["esbuild"] },
     { dir: "orchestkit-demos", deny: ["esbuild", "fsevents"] },
-    { dir: "mods/* (5 packages)", deny: ["fsevents"] }
+    { dir: "mods/* (5 packages)", deny: ["fsevents"] },
+    { dir: "packages/hook-contract/examples/generic-client", deny: ["esbuild", "fsevents"] }
   ];
   var VERDICT = {
     "10": ["npm 10 does not read allowScripts, so it ignores the key: both scripts still run and nothing breaks.", "bad"],
