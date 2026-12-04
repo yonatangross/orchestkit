@@ -198,6 +198,8 @@ export function sanitizedEnv(gitBin, callerEnv, extra = []) {
   };
   if (typeof callerEnv.HOME === 'string' && path.isAbsolute(callerEnv.HOME)) env.HOME = callerEnv.HOME;
   if (typeof callerEnv.TZ === 'string' && /^[A-Za-z0-9_+\-/:]+$/.test(callerEnv.TZ)) env.TZ = callerEnv.TZ;
+  // Where git writes a temp file; a path, never a program.
+  if (typeof callerEnv.TMPDIR === 'string' && path.isAbsolute(callerEnv.TMPDIR)) env.TMPDIR = callerEnv.TMPDIR;
   const pairs = [...OVERRIDES, ...extra];
   env.GIT_CONFIG_COUNT = String(pairs.length);
   pairs.forEach(([k, v], i) => {

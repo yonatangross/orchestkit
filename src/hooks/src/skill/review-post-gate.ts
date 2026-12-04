@@ -1277,6 +1277,10 @@ function gate(input: HookInput, ctx: HookContext, deps: ReviewPostGateDeps): Hoo
   // verdict_writeback.py would write into the cwd (HOLD 6098152787 should).
   allowCtx.jobOk = jobRootOk(deps, allowCtx.realpath, allowCtx.home ?? '', allowCtx.tempDirs ?? []) !== '';
   const plainGuardCall = GUARD_CALL.test(command.trim()) && PLAIN_CALL.test(command.trim());
+  // The plugin's own git-read.mjs, as one plain call: it names the skill dir
+  // to run it, and the allowlist below gives its own reason when it refuses.
+  const pluginRoot = deps.pluginRoot();
+  const plainGitReadCall = pluginRoot !== '' && GIT_READ_CALL.test(command.trim()) && PLAIN_CALL.test(command.trim()) && command.trim().split(/\s+/)[1] === `${pluginRoot}/${GIT_READ_REL}`;
   // Two views of the command: each sh -c program blanked (the cwd outside it)
   // and inlined (a cd inside it); a hit in either counts.
   const views = checkShellPrograms(command);
@@ -1289,7 +1293,7 @@ function gate(input: HookInput, ctx: HookContext, deps: ReviewPostGateDeps): Hoo
     // The gate's code (hooks, skills/review-pr) may be read or run as a script
     // (node <file>, python <file>, the plain guard call), never written,
     // copied over or removed.
-    if (!hits.includes('code') || plainGuardCall) continue;
+    if (!hits.includes('code') || plainGuardCall || plainGitReadCall) continue;
     const quiet = seg.replace(/\s2>(?:\/dev\/null|&1)(?=\s|$)/g, ' ');
     const scriptWhy = /[<>]/.test(quiet) ? null : allowlistReason(quiet, allowCtx);
     // A skill script refused for its own args says why (HOLD 6098583393 should 5).
