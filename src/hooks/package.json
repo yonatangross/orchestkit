@@ -43,5 +43,9 @@
     "esm",
     "orchestkit"
   ],
-  "license": "MIT"
+  "license": "MIT",
+  "allowScripts": {
+    "esbuild": false,
+    "fsevents": false
+  }
 }

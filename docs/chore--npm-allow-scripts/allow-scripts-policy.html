@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>npm allowScripts: which install scripts run in each package?</title>
+<meta name="description" content="Pick an npm version and see which dependency install scripts run in each OrchestKit package after esbuild and fsevents are denied in allowScripts. Dated 2026-12-04.">
+<style>
+  :root { color-scheme: light; --paper:#f6f4ee; --ink:#182c30; --muted:#4f6468; --line:#ccd5d1; --good:#17624c; --bad:#a53232; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--paper); color:var(--ink); font:16px/1.6 system-ui,sans-serif; }
+  main { max-width:960px; margin:auto; padding:48px 24px 72px; }
+  .eyebrow { font-size:.8rem; font-weight:700; letter-spacing:.12em; text-transform:uppercase; color:var(--good); }
+  h1 { font-size:clamp(1.6rem,4vw,2.4rem); line-height:1.15; margin:14px 0 20px; }
+  h2 { font-size:1.2rem; margin:32px 0 10px; padding-top:24px; border-top:1px solid var(--line); }
+  p { max-width:780px; }
+  .muted { color:var(--muted); }
+  button { font:14px system-ui,sans-serif; padding:8px 12px; border:1px solid var(--line); border-radius:6px; background:#fff; cursor:pointer; }
+  button[aria-pressed="true"] { background:var(--ink); color:#fff; }
+  .row { display:flex; flex-wrap:wrap; gap:10px; align-items:center; }
+  .verdict { font-weight:700; margin-top:12px; }
+  .good { color:var(--good); } .bad { color:var(--bad); }
+  .scroll { overflow-x:auto; }
+  table { border-collapse:collapse; width:100%; margin-top:12px; font-size:.92rem; background:#fff; }
+  th, td { border:1px solid var(--line); padding:7px 10px; text-align:left; }
+  code { font-family:ui-monospace,monospace; }
+  footer { margin-top:36px; color:var(--muted); font-size:.9rem; }
+  :focus-visible { outline:3px solid #bf7100; outline-offset:3px; }
+</style>
+</head>
+<body>
+<main>
+  <div class="eyebrow">Dependency playground: chore/npm-allow-scripts</div>
+  <h1>Two install scripts, denied on purpose: what runs where?</h1>
+  <p>On npm 11.20, <code>npm install</code> warns that <code>esbuild</code> (postinstall: <code>node install.js</code>) and <code>fsevents</code> have install scripts that <code>allowScripts</code> does not cover. This change records a name-only <code>false</code> for each, in the <code>package.json</code> of every package that installs them. Both work without the script: esbuild ships its binary as a platform optional dependency, and fsevents ships a prebuilt <code>fsevents.node</code>. A name-only deny also survives version bumps, where a pinned approval would go stale on every Dependabot update.</p>
+
+  <h2>Pick an npm version</h2>
+  <div class="row" role="group" aria-label="npm version">
+    <button type="button" data-npm="10" aria-pressed="false">npm 10 (Node 20, 22)</button>
+    <button type="button" data-npm="11" aria-pressed="true">npm 11.20 (measured here)</button>
+    <button type="button" data-npm="12" aria-pressed="false">npm 12 (per its changelog)</button>
+  </div>
+  <div class="verdict" id="verdict" aria-live="polite"></div>
+
+  <h2>Package by package</h2>
+  <div class="scroll">
+  <table>
+    <thead><tr><th>Directory</th><th>Denied in allowScripts</th><th>Warning before</th><th>Script runs on the picked npm</th></tr></thead>
+    <tbody id="rows"></tbody>
+  </table>
+  </div>
+
+  <footer>Measured 2026-12-04 with npm 11.20.0 and npm 10.9.2. The npm 12 column is read from npm's changelog, not run. <code>docs/site</code> is not changed here: its install could not be run in this environment, so its eight listed packages are unreviewed.</footer>
+</main>
+<script>
+  var DIRS = [
+    { dir: ".", deny: ["fsevents"] },
+    { dir: "src/hooks", deny: ["esbuild", "fsevents"] },
+    { dir: "src/mcp-server", deny: ["esbuild"] },
+    { dir: "orchestkit-demos", deny: ["esbuild", "fsevents"] },
+    { dir: "mods/* (5 packages)", deny: ["fsevents"] }
+  ];
+  var VERDICT = {
+    "10": ["npm 10 does not read allowScripts, so it ignores the key: both scripts still run and nothing breaks.", "bad"],
+    "11": ["npm 11.20 reads allowScripts: denied scripts are skipped silently and the warning is gone.", "good"],
+    "12": ["npm 12 blocks unreviewed scripts by default; the explicit false keeps them skipped, with no prompt.", "good"]
+  };
+  var rows = document.getElementById("rows");
+  var verdict = document.getElementById("verdict");
+  function render(v) {
+    verdict.textContent = VERDICT[v][0];
+    verdict.className = "verdict " + VERDICT[v][1];
+    rows.textContent = "";
+    DIRS.forEach(function (d) {
+      var tr = document.createElement("tr");
+      var cells = [
+        d.dir,
+        d.deny.join(", "),
+        d.deny.length + " package" + (d.deny.length > 1 ? "s" : "") + " listed",
+        v === "10" ? "runs (key ignored)" : "skipped (denied)"
+      ];
+      cells.forEach(function (c, i) {
+        var td = document.createElement("td");
+        if (i < 2) { var code = document.createElement("code"); code.textContent = c; td.appendChild(code); }
+        else td.textContent = c;
+        tr.appendChild(td);
+      });
+      rows.appendChild(tr);
+    });
+  }
+  document.querySelectorAll("button[data-npm]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      document.querySelectorAll("button[data-npm]").forEach(function (o) { o.setAttribute("aria-pressed", String(o === b)); });
+      render(b.getAttribute("data-npm"));
+    });
+  });
+  render("11");
+</script>
+</body>
+</html>
