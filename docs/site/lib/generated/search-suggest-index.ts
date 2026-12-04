@@ -424,7 +424,7 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "Which Agents Use Which MCPs",
       "Multi-MCP Agents",
       "Single-MCP Specialists",
-      "context7 Library Docs (19 agents)",
+      "context7 Only (23 agents)",
       "No MCP Access",
       "Setup Instructions",
       "memory and sequential-thinking (no key, no account)",
@@ -13256,7 +13256,7 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "Export Format Issues",
       "Bundle Not Found",
       "Timeout",
-      "Hook Toggle System",
+      "Isolating a Hook",
       "Fire-and-Forget Hooks",
       "Debugging Checklist"
     ]
@@ -13287,7 +13287,7 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "2. More hosts get more of the plugin",
       "Models and Claude Code",
       "3. The Claude 5.5 models",
-      "4. Claude Code 2.1.278 to 2.1.296",
+      "4. Claude Code adoption",
       "Review and ship",
       "5. A stronger PR review",
       "6. Workflow scripts for verify and assess",
