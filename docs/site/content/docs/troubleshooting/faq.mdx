@@ -32,11 +32,12 @@ Yes. OrchestKit is designed to coexist with other plugins. Skills, agents, and h
 
 ### Does OrchestKit send data externally?
 
-No data is sent externally by default. The only optional external service is:
+By default the plugin sends nothing to OrchestKit or to a new third party. Two default paths call services you already use:
 
-- **Tavily**: If you set `TAVILY_API_KEY`, web research skills use Tavily's search API
+- **Session namer**: sends the first 600 characters of the session's first prompt and the git branch name to the model provider behind your own `claude` CLI. Set `ORK_SESSION_IDENTITY=0` to turn it off.
+- **GitHub context**: the `review-pr` and `fix-issue` skills fetch PR and issue context with `gh` under your GitHub login.
 
-This is opt-in via an environment variable. Without it, OrchestKit operates entirely locally.
+Everything else is opt-in: `TAVILY_API_KEY` enables Tavily search for the web research skills, a telemetry URL and token let hooks post local analytics events, and the `ORK_TYPESAFE_API_KEY` switches send prompt excerpts to TypeSafe. The full list is in the note on the [sandbox page](/docs/getting-started/sandbox).
 
 ---
 
