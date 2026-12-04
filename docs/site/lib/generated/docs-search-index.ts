@@ -146,6 +146,11 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
     "description": "OrchestKit is one Claude Code plugin. Hooks run on every action, agents start from your prompt, and skills load the right patterns. Stop explaining your stack."
   },
   {
+    "url": "/docs/foundations/peer-skills",
+    "title": "Peer skills",
+    "description": "Skills OrchestKit works with but does not ship. Install them from the vendor's own marketplace and let /ork:doctor check the version."
+  },
+  {
     "url": "/docs/foundations/skills-agents-hooks",
     "title": "The 3 Building Blocks",
     "description": "Skills are knowledge, agents are specialists, hooks are automation. Here's how they work together."
