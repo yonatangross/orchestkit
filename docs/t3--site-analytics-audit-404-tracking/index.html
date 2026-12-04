@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What a dead link sends to analytics</title>
+<style>
+  :root { color-scheme: dark; --bg:#0d1117; --card:#161b22; --line:#30363d; --fg:#e6edf3; --mut:#8b949e; --ok:#3fb950; --no:#f85149; --acc:#58a6ff; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:15px/1.5 system-ui,sans-serif; background:var(--bg); color:var(--fg); padding:24px; }
+  main { max-width:860px; margin:0 auto; }
+  h1 { font-size:22px; margin:0 0 4px; }
+  p.lead { color:var(--mut); margin:0 0 20px; }
+  fieldset { border:1px solid var(--line); border-radius:8px; margin:0 0 14px; padding:10px 14px; background:var(--card); }
+  legend { color:var(--mut); font-size:13px; padding:0 6px; }
+  label { margin-right:18px; cursor:pointer; }
+  table { width:100%; border-collapse:collapse; background:var(--card); border:1px solid var(--line); border-radius:8px; overflow:hidden; }
+  th, td { text-align:left; padding:9px 12px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { color:var(--mut); font-weight:500; font-size:13px; }
+  tr:last-child td { border-bottom:0; }
+  .yes { color:var(--ok); font-weight:600; }
+  .no { color:var(--no); font-weight:600; }
+  code { background:#0b0f14; padding:1px 5px; border-radius:4px; font-size:13px; }
+  .note { color:var(--mut); font-size:13px; margin-top:12px; }
+  button { background:var(--acc); color:#04111f; border:0; border-radius:6px; padding:8px 14px; font-weight:600; cursor:pointer; margin-top:14px; }
+  pre { background:#0b0f14; border:1px solid var(--line); border-radius:8px; padding:10px; font-size:13px; overflow:auto; }
+</style>
+</head>
+<body>
+<main>
+  <h1>What a dead link sends to analytics</h1>
+  <p class="lead">Pick a visitor and a page. The table shows what each analytics tool sends on orchestkit.dev after this change. It models the rules in the code; it is not a recording.</p>
+
+  <fieldset>
+    <legend>Page</legend>
+    <label><input type="radio" name="page" value="live" checked> A real page</label>
+    <label><input type="radio" name="page" value="dead"> A dead link (404)</label>
+  </fieldset>
+  <fieldset>
+    <legend>Banner answer</legend>
+    <label><input type="radio" name="consent" value="none" checked> Not answered</label>
+    <label><input type="radio" name="consent" value="accepted"> Allow analytics</label>
+    <label><input type="radio" name="consent" value="declined"> Decline</label>
+  </fieldset>
+
+  <table>
+    <thead><tr><th>Tool</th><th>Sends</th><th>Why</th></tr></thead>
+    <tbody id="rows"></tbody>
+  </table>
+  <p class="note" id="note"></p>
+
+  <fieldset style="margin-top:18px">
+    <legend>Stale deploy: a missing script chunk</legend>
+    <div>Chunk failures on this history entry so far: <b id="fails">0</b></div>
+    <button id="fail" type="button">A chunk fails to load</button>
+    <pre id="log">The first failure reloads the page once. A second one on the same entry does not.</pre>
+  </fieldset>
+
+  <fieldset>
+    <legend>Copy as prompt</legend>
+    <button id="copy" type="button">Copy this setup as a prompt</button>
+    <textarea id="prompt" readonly rows="5" hidden style="width:100%;margin-top:12px;background:#0b0f14;color:inherit;border:1px solid var(--line);border-radius:8px;padding:10px;font:13px ui-monospace,monospace"></textarea>
+  </fieldset>
+</main>
+<script>
+  const $ = (s) => document.querySelector(s);
+  const val = (n) => document.querySelector('input[name=' + n + ']:checked').value;
+
+  function model(page, consent) {
+    const dead = page === 'dead';
+    const ph = consent === 'declined'
+      ? { s: 'nothing', ok: false, w: 'Decline stops PostHog, and it is not loaded on later visits.' }
+      : dead
+        ? { s: '<code>page_not_found</code> {path}, no page view', ok: true, w: 'The automatic page view is dropped by before_send; the named event replaces it. ' + (consent === 'none' ? 'No cookie, no storage, no person profile.' : 'Consented client.') }
+        : { s: '<code>$pageview</code>', ok: true, w: consent === 'none' ? 'Cookieless count: nothing stored.' : 'Consented client, cookie and replay on reference pages.' };
+    const vercel = dead
+      ? { s: 'no page view', ok: false, w: 'A beforeSend filter drops the page view while the 404 marker is in the page.' }
+      : { s: 'page view', ok: true, w: 'Runs before the banner is answered. Decline does not control it.' };
+    const speed = { s: 'page speed timing', ok: true, w: 'Runs before the banner is answered. Decline does not control it.' };
+    const cwv = consent === 'accepted'
+      ? { s: 'sampled timings (10%), session cached in sessionStorage', ok: true, w: 'Storage is allowed after an Allow.' }
+      : { s: 'sampled timings (10%), roll kept in memory', ok: true, w: 'Nothing is written to sessionStorage before an Allow, so the privacy notice holds.' };
+    const click = consent === 'accepted'
+      ? { s: '<code>get_started_clicked</code>, <code>open_in_agent_clicked</code>, <code>copy_prompt_clicked</code>, <code>audience_toggled</code>', ok: true, w: 'Named click events, consented visitors only.' }
+      : { s: 'no click events', ok: false, w: 'capturePostHog is a no-op until an Allow.' };
+    return [['PostHog', ph], ['Vercel Web Analytics', vercel], ['Vercel Speed Insights', speed], ['First-party web vitals beacon', cwv], ['PostHog click events', click]];
+  }
+
+  function render() {
+    const rows = model(val('page'), val('consent'));
+    $('#rows').innerHTML = rows.map(([t, r]) =>
+      '<tr><td>' + t + '</td><td class="' + (r.ok ? 'yes' : 'no') + '">' + r.s + '</td><td>' + r.w + '</td></tr>').join('');
+    $('#note').textContent = val('page') === 'dead'
+      ? 'Limit: on a client-side navigation into a dead URL the SDKs take their page view before the 404 markup exists, so that one view still counts. A full load (crawler, pasted link, refresh) is filtered.'
+      : '';
+  }
+  document.querySelectorAll('input').forEach((i) => i.addEventListener('change', render));
+  render();
+
+  let fails = 0;
+  $('#fail').addEventListener('click', () => {
+    fails += 1;
+    $('#fails').textContent = fails;
+    $('#log').textContent = fails === 1
+      ? 'Flag set on this history entry, page reloads. Nothing goes to localStorage, sessionStorage or cookies.'
+      : 'Flag already set on this entry: no second reload, so no loop. The error is still reported.';
+  });
+
+  $('#copy').addEventListener('click', () => {
+    const text = 'Analytics rules for orchestkit.dev: a dead link sends page_not_found {path} to PostHog and no page view to PostHog or Vercel Analytics. Before the banner is answered nothing is stored on the device (the web vitals sample roll stays in memory). Click events (get_started_clicked, open_in_agent_clicked, copy_prompt_clicked, audience_toggled) go out only after Allow. A chunk load error reloads the page once per history entry. Current picks: page=' + val('page') + ', banner=' + val('consent') + '.';
+    const box = $('#prompt');
+    box.value = text;
+    box.hidden = false;
+    const fallback = () => {
+      box.focus();
+      box.select();
+      let ok = false;
+      try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+      $('#copy').textContent = ok ? 'Copied' : 'Selected below, press Cmd+C';
+    };
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(text).then(() => { $('#copy').textContent = 'Copied'; }, fallback);
+    } else {
+      fallback();
+    }
+  });
+</script>
+</body>
+</html>

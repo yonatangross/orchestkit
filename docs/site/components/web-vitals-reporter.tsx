@@ -2,11 +2,13 @@
 
 import { useCallback, useRef } from "react";
 import { useReportWebVitals } from "next/web-vitals";
+import { getAnalyticsConsent } from "@/lib/analytics-consent";
 
 // CWV beacon. Collects Core Web Vitals + FCP/TTFB, samples at 10% per session,
 // and flushes to the existing first-party proxy at /api/analytics (which enriches
 // + HMAC-signs + forwards to the API's /api/analytics/ingest). Imports ONLY
-// next/web-vitals + React and POSTs same-origin — no HMAC is hand-rolled here.
+// next/web-vitals, React and the consent store, and POSTs same-origin, so no HMAC
+// is hand-rolled here.
 // Mirrors the platform WebVitalsReporter: dev skip, buffer, sendBeacon on
 // visibilitychange-hidden / pagehide. Fail-open everywhere — never throws.
 
@@ -36,13 +38,25 @@ type BeaconEvent = {
 	};
 };
 
+// The sampling roll for this page load, used until the visitor allows
+// analytics. The privacy notice promises nothing is written to browser storage
+// before consent, so before an Allow the decision lives here, in memory, and a
+// full reload rolls again. After an Allow it is kept in sessionStorage, so it
+// holds for the whole session.
+let memoryDecision: boolean | null = null;
+
 /**
- * Decide once per session whether this session is in the 10% sample, and reuse
- * the decision deterministically via sessionStorage. Returns false (don't
- * sample) and never throws if sessionStorage is unavailable.
+ * Decide whether this session is in the 10% sample. Before consent the roll is
+ * kept in memory only (nothing stored). After an Allow it is reused for the
+ * session through sessionStorage. Returns false (don't sample) and never throws
+ * if sessionStorage is unavailable.
  */
 function isSampled(): boolean {
 	try {
+		if (getAnalyticsConsent() !== "accepted") {
+			memoryDecision ??= Math.random() < SAMPLE_RATE;
+			return memoryDecision;
+		}
 		const cached = window.sessionStorage.getItem(SAMPLE_KEY);
 		if (cached !== null) return cached === "1";
 		const decision = Math.random() < SAMPLE_RATE;

@@ -17,6 +17,7 @@ import {
 	subscribeAudience,
 } from "@/lib/audience";
 import { type ReadingDirection, dissolve } from "@/lib/audience-dissolve";
+import { capturePostHog } from "@/lib/posthog-loader";
 import { track } from "@/lib/search-beacon";
 import "./audience.css";
 
@@ -53,6 +54,7 @@ function Control({ dir }: { dir: ReadingDirection }) {
 		storeAudience(view);
 		window.history.replaceState(null, "", audienceUrl(window.location.href, view));
 		track("agent_view_toggled", { site: "orchestkit", view, source: "toggle" });
+		capturePostHog("audience_toggled", { view });
 		dissolve(
 			() => {
 				showAudience(pickedAudience());

@@ -155,6 +155,15 @@ function pathRedirects(skillSlugs = []) {
 			destination: "/docs/skills/spotlights/glyph",
 			permanent: false,
 		})),
+		// The release-channels page was removed with the beta and alpha channels
+		// it described (they never shipped; its `orchestkit@beta` command errored).
+		// Installing is what that page's readers wanted, so the old URL lands on
+		// the install page. Temporary for the same reason as /lab.
+		{
+			source: "/docs/getting-started/release-channels",
+			destination: "/docs/getting-started/installation",
+			permanent: false,
+		},
 		...RETIRED_SKILL_PAGES.map(([from, to]) => ({
 			source: `/docs/reference/skills/${from}`,
 			destination: `/docs/reference/skills/${to}`,
