@@ -1,187 +1,180 @@
 #!/usr/bin/env node
 /**
- * scripts/check-docs-facts.mjs fails when a hand-written page states an agent
- * model split or a context7 agent count that disagrees with src/agents
- * frontmatter, and passes once the page matches.
+ * The docs facts gate: governed pages state no count by hand.
  *
- * Why: agents/overview.mdx said "6 opus, 10 sonnet, 7 haiku, 13 inherit" while
- * the frontmatter says 6 / 23 / 3 / 4, and five pages said "22 of 36 agents
- * grant context7" while the real count is 31. The gate only checked the
- * skills/agents/hooks totals, so both stayed green. This test copies the
- * script into a scratch tree with three agents (opus + context7, sonnet +
- * context7, sonnet without), so the truth is known here.
+ * History: #5535 tried to recognise WRONG counts in prose (model split, "N of M agents grant
+ * context7"). It needed six review rounds and #5558 found three more shapes. The gate now bans
+ * the literal instead (scripts/lib/count-literals.mjs) and pages render facts
+ * (scripts/lib/site-facts.js). This file pins:
+ *   A. the detector, table-driven: the three #5558 shapes, the six reviewer classes from
+ *      #5535, hostile look-alikes that must NOT count, and the ignore marker;
+ *   B. the gate end to end on a scratch copy of the tree (--root): a positive control that the
+ *      copy passes, the revert test (a hand-typed number put back on a wired page fails), the
+ *      ratchet, a bare marker, a missing governed file, a README marker, a stale generated
+ *      copy, and a hooks.json description that disagrees with bin/count-hooks.sh.
  */
 import { spawnSync } from 'node:child_process';
-import { copyFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { literalsInText } from '../../scripts/lib/count-literals.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
-const SCRATCH = mkdtempSync(join(process.env.TMPDIR || tmpdir(), 'ork-docs-facts-'));
 let failed = 0;
+let passed = 0;
+const ok = (label) => { passed++; console.log(`PASS: ${label}`); };
+const bad = (label, detail = '') => { failed++; console.error(`FAIL: ${label}${detail ? `\n${detail}` : ''}`); };
 
+// ── A. Detector ──────────────────────────────────────────────────────────────
+// [label, text, want] where want is the number of literals, or 'marker' for a bare marker.
+const CASES = [
+  // #5558 case 1: slash fractions, both spacings, and the pronoun form.
+  ['5558 slash fraction with spaces', '31 / 36 agents grant context7.', 2],
+  ['5558 slash fraction, no spaces', 'Context7 is a prerequisite, and 30/36 agents grant it.', 2],
+  // #5558 case 2: a row keyed to another server is still a count on a governed page.
+  ['5558 row keyed to another server', '| Tavily | 2 of 36 agents use only Tavily (no context7) |', 2],
+  // #5558 case 3: wrapping moves the count away from its noun; the result must not change.
+  ['5558 wrapped list item, numerator before the break', '- Context7 is a prerequisite: 31 of\n  36 agents grant it.', 2],
+  ['5558 wrapped, number alone at line end', 'The plugin grants context7 to 31\nagents in their frontmatter.', 1],
+  ['5558 wrapped, noun before the break', 'Agents granting context7:\n31 today.', 1],
+  // #5535 reviewer classes.
+  ['5535 bold total', 'That is **31 of 36 agents** whose behaviour changes.', 2],
+  ['5535 bold number only', '| **Total** | **162** hooks |', 1],
+  ['5535 possessive denominator', "31 of OrchestKit's 36 agents grant `mcp__context7__*`.", 2],
+  ['5535 second unrelated fraction on the line', '31 of 36 agents grant context7. Separately, 2 of 36 agents run this audit.', 4],
+  ['5535 model split, bold count', '- **23 agents** use `sonnet`', 1],
+  ['5535 model split, tier after the count', '6 opus agents review code.', 1],
+  ['5535 tier before the count', 'Agents on Sonnet: 23.', 1],
+  ['5535 hostile look-alike: hyphenated', 'A 36-agent roster.', 1],
+  ['5535 hostile look-alike: nbsp entity', '36&nbsp;agents ship today.', 1],
+  ['5535 hostile look-alike: heading', '## The 36 Agents by Category', 1],
+  ['5535 hostile look-alike: frontmatter title', 'title: "162 Hooks: What Fires When"', 1],
+  ['5535 entries', 'Entries registered: 21.', 1],
+  // Not counts: versions, refs, units, code, dates, positions, paths.
+  ['not a count: model version', 'Opus 4.6, Sonnet 5 and Haiku 4.5 agents', 0],
+  ['not a count: version floor', 'MCPSearch requires Sonnet 4+ or Opus 4+; Haiku agents cannot use it.', 0],
+  ['not a count: issue ref', 'Agent hooks were removed in #3461.', 0],
+  ['not a count: identifier', 'skills only, GH-4146', 0],
+  ['not a count: unit', 'A hook adds 50 ms; the skill bundle is 52 KB.', 0],
+  ['not a count: inline code digits', 'Run `claude --from-pr 123` and this hook enriches it.', 0],
+  ['not a count: sample status line', '| `✗ Hooks: 0 active` | Hook compilation failed |', 0],
+  ['not a count: code fence', '```\nHooks: 162 registered\n36 agents\n```', 0],
+  ['not a count: list position', '1. Check which hook blocked', 0],
+  ['not a count: adjective compound', '| `web-research-workflow` | Skill | 3-tier decision tree |', 0],
+  ['not a count: path', 'Edit src/hooks/ 2 times? No: hooks.json 3 lines.', 0],
+  ['not a count: date', 'On 2026-12-04 the hooks were recounted.', 0],
+  ['not a count: stamped marker', '<!--ork:mcpGrant.context7-->31<!--/ork--> agents grant it', 0],
+  ['not a count: rendered component', '<Count k="mcpGrant.context7" /> of <Count k="agents" /> agents', 0],
+  ['not a count: paragraph break', '31 is the answer.\n\nAgents come next.', 0],
+  ['not a count: next list item', '- 31 is the answer\n- agents come next', 0],
+  // Ignore marker.
+  ['ignore marker with a reason', '76 of 107 skills (measured on Devin CLI) <!-- docs-facts-ignore: dated measurement -->', 0],
+  ['ignore marker in MDX', '| 36 wrappers {/* docs-facts-ignore: Cursor export count */} | agents |', 0],
+  ['bare ignore marker is reported', '36 agents docs-facts-ignore', 'marker'],
+];
+for (const [label, text, want] of CASES) {
+  const found = literalsInText(text);
+  if (want === 'marker') {
+    if (found.some((l) => l.kind === 'bare-marker')) ok(label);
+    else bad(label, JSON.stringify(found));
+    continue;
+  }
+  const n = found.filter((l) => l.kind === 'literal').length;
+  if (n === want) ok(`${label} (${n})`);
+  else bad(`${label}: want ${want}, got ${n}`, JSON.stringify(found));
+}
+
+// ── B. The gate on a scratch copy of the tree ────────────────────────────────
+const SCRATCH = mkdtempSync(join(process.env.TMPDIR || tmpdir(), 'ork-docs-facts-'));
+const GATE = join(ROOT, 'scripts/check-docs-facts.mjs');
+const COPY = [
+  'bin/count-hooks.sh', 'src/agents', 'src/skills', 'src/hooks/hooks.json', 'manifests/ork.json',
+  'manifests/ork-extras.json', 'shared/cc-support.json', 'package.json', 'plugins/ork/hooks/hooks.json',
+  'docs/site/content/docs', 'docs/site/lib/generated/site-facts.ts', 'README.md',
+  'configs/docs-facts-baseline.json', '.claude-plugin/marketplace.json',
+];
+const at = (rel) => join(SCRATCH, rel);
+const edit = (rel, fn) => writeFileSync(at(rel), fn(readFileSync(at(rel), 'utf8')));
+const gate = (args = []) => spawnSync('node', [GATE, '--root', SCRATCH, ...args], { encoding: 'utf8' });
+function fresh() {
+  rmSync(SCRATCH, { recursive: true, force: true });
+  for (const rel of COPY) {
+    mkdirSync(dirname(at(rel)), { recursive: true });
+    cpSync(join(ROOT, rel), at(rel), { recursive: true });
+  }
+}
+function expectGate(label, wantRc, mustSay) {
+  const r = gate();
+  const out = `${r.stdout}${r.stderr}`;
+  if (r.status === wantRc && (!mustSay || out.includes(mustSay))) ok(`${label} (rc ${r.status})`);
+  else bad(`${label}: rc ${r.status}, want ${wantRc}${mustSay ? ` and output naming "${mustSay}"` : ''}`, out);
+}
+
+const OVERVIEW = 'docs/site/content/docs/agents/overview.mdx';
+const MATRIX = 'src/skills/mcp-patterns/references/mcp-version-matrix.md';
 try {
-  for (const d of ['scripts', 'shared', 'src/agents', 'src/skills/demo', 'src/hooks', 'docs/site/content/docs/agents', 'src/skills/mcp-patterns/references']) {
-    mkdirSync(join(SCRATCH, d), { recursive: true });
-  }
-  copyFileSync(join(ROOT, 'scripts/check-docs-facts.mjs'), join(SCRATCH, 'scripts/check-docs-facts.mjs'));
-  writeFileSync(join(SCRATCH, 'shared/cc-support.json'), '{"supported_floor":"2.1.328"}');
-  writeFileSync(join(SCRATCH, 'src/skills/demo/SKILL.md'), '# demo\n');
-  writeFileSync(join(SCRATCH, 'src/hooks/hooks.json'), '{"description":"3 = 3 total hooks"}');
-  const agent = (n, model, tool) =>
-    writeFileSync(join(SCRATCH, `src/agents/${n}.md`), `---\nname: ${n}\nmodel: ${model}\ntools: [${tool}]\n---\nbody\n`);
-  agent('a', 'opus', 'mcp__context7__query-docs');
-  agent('b', 'sonnet', 'mcp__context7__query-docs');
-  agent('c', 'sonnet', 'Read');
-  const page = join(SCRATCH, 'docs/site/content/docs/agents/page.mdx');
+  fresh();
+  expectGate('positive control: the unmodified copy passes', 0, 'check-docs-facts: OK');
 
-  const run = (label, wantRc) => {
-    const r = spawnSync('node', [join(SCRATCH, 'scripts/check-docs-facts.mjs')], { encoding: 'utf8' });
-    if (r.status === wantRc) {
-      console.log(`PASS: ${label} (rc ${r.status})`);
-    } else {
-      console.error(`FAIL: ${label}: rc ${r.status}, want ${wantRc}\n${r.stdout}${r.stderr}`);
-      failed++;
-    }
-    return r;
-  };
-  const expect = (label, text, wantRc) => {
-    writeFileSync(page, text);
-    return run(label, wantRc);
-  };
-  // Same, but for a file at another real relative path (the canonical source of
-  // the claim, README.md). The file is removed afterwards so cases stay independent.
-  const expectAt = (rel, label, text, wantRc) => {
-    const file = join(SCRATCH, rel);
-    mkdirSync(dirname(file), { recursive: true });
-    writeFileSync(file, text);
-    writeFileSync(page, 'nothing to see.\n');
-    try {
-      return run(label, wantRc);
-    } finally {
-      rmSync(file);
-    }
-  };
+  // Revert test: put one hand-typed (and wrong) number back on a wired page.
+  edit(OVERVIEW, (t) => t.replace('<Count k="agents.byModel.sonnet" />', '10'));
+  expectGate('revert test: a hand-typed model count on agents/overview fails', 1, `${OVERVIEW}:`);
+  // The same number, but right, still fails: the page may not type it at all.
+  fresh();
+  edit(OVERVIEW, (t) => t.replace('<Count k="agents.byModel.sonnet" />', '23'));
+  expectGate('revert test: a CORRECT hand-typed count still fails on a governed page', 1, 'hand-typed count "Sonnet: 23"');
 
-  // Old wording from overview.mdx and writing-agents.mdx.
-  expect('old model split text fails',
-    '- **`opus`**: 6 agents use Opus.\n- **`sonnet`**: 10 agents use Sonnet.\n- **`inherit`**: 13 agents inherit.\n', 1);
-  // Old wording from mcp-servers.mdx and claude-code.mdx.
-  expect('old context7 count fails', '22 of the 3 agents grant `mcp__context7__*` in their frontmatter.\n', 1);
-  expect('old "agents that grant it" wording fails', 'The 22 agents that grant it answer from training data when context7 is absent.\n', 1);
-  // A line that does not name context7 is not a context7 claim. 3 != 2, so the
-  // pre-fix pattern failed this true sentence.
-  expect('non-context7 "agents grant" sentence passes', '3 agents grant only Tavily tools.\n', 0);
-  // Bold "**N of M agents**" form from mcp-servers.mdx.
-  expect('wrong bold context7 total fails', 'That is **1 of 3 agents** whose behaviour changes when context7 is absent.\n', 1);
-  expect('correct bold context7 total passes', 'That is **2 of 3 agents** whose behaviour changes when context7 is absent.\n', 0);
-  // The denominator is checked too, not just the numerator.
-  expect('wrong bold context7 denominator fails', 'That is **2 of 999 agents** whose behaviour changes when context7 is absent.\n', 1);
-  expect('wrong plain context7 denominator fails', '2 of the 999 agents grant `mcp__context7__*` in their frontmatter.\n', 1);
-  expect('Count-component denominator passes', '2 of the <Count k="agents" /> agents grant `mcp__context7__*` in their frontmatter.\n', 0);
-  // Possessive denominator ("OrchestKit's N"): the trailing number is checked.
-  expect('wrong possessive context7 denominator fails', "2 of OrchestKit's 999 agents grant `mcp__context7__*` in their frontmatter.\n", 1);
-  expect('correct possessive context7 denominator passes', "2 of OrchestKit's 3 agents grant `mcp__context7__*` in their frontmatter.\n", 0);
-  expect('Count-component after possessive passes', "2 of OrchestKit's <Count k=\"agents\" /> agents grant `mcp__context7__*`.\n", 0);
-  // Table-cell form, no "grant" verb and no bold (src/skills mcp-version-matrix).
-  expect('wrong table-cell context7 count fails', '| **context7** | `@upstash/context7-mcp` | 22 of 3 agents, plus chain-patterns |\n', 1);
-  expect('wrong table-cell context7 numerator fails', '| **context7** | `@upstash/context7-mcp` | 1 of 3 agents, plus chain-patterns |\n', 1);
-  expect('correct table-cell context7 count passes', '| **context7** | `@upstash/context7-mcp` | 2 of 3 agents, plus chain-patterns |\n', 0);
-  expect('"N of M agents" without context7 passes', '1 of 3 agents use the sonnet tier today.\n', 0);
-  // Canonical skill reference source (generated pages stay excluded). Real
-  // relative path shape: the published matrix row that once said "22 of 36".
-  const matrix = join(SCRATCH, 'src/skills/mcp-patterns/references/mcp-version-matrix.md');
-  const row = (n) => `| **context7** | \`@upstash/context7-mcp\` | 4.0.2 | ${n} agents, plus chain-patterns |\n`;
-  const expectMatrix = (label, text, wantRc) => {
-    writeFileSync(matrix, text);
-    writeFileSync(page, 'clean\n');
-    const r = spawnSync('node', [join(SCRATCH, 'scripts/check-docs-facts.mjs')], { encoding: 'utf8' });
-    if (r.status === wantRc) console.log(`PASS: ${label} (rc ${r.status})`);
-    else { console.error(`FAIL: ${label}: rc ${r.status}, want ${wantRc}\n${r.stdout}${r.stderr}`); failed++; }
-  };
-  expectMatrix('mcp-version-matrix.md wrong context7 denominator (999) fails', row('2 of 999'), 1);
-  expectMatrix('mcp-version-matrix.md wrong context7 numerator fails', row('1 of 3'), 1);
-  expectMatrix('mcp-version-matrix.md correct context7 count passes', row('2 of 3'), 0);
-  expectMatrix('skill reference: only the context7 check applies',
-    '5 skills, 99 agents, 9 hooks; 6 agents use `opus`; >= 2.1.1\n', 0);
-  rmSync(matrix);
-  // Corrected text.
-  expect('correct model split passes', '- **`opus`**: 1 agents use Opus.\n- **2 agents** use `sonnet`.\n- 0 agents inherit.\n', 0);
-  expect('correct context7 count passes', '2 of the 3 agents grant `mcp__context7__*` in their frontmatter.\n', 0);
-  // Escape hatch.
-  expect('docs-facts-ignore skips the line', '22 of the 3 agents grant context7 docs-facts-ignore\n', 0);
+  // A claim in a skill reference file (the source of a generated reference page).
+  fresh();
+  edit(MATRIX, (t) => t.replace('Most agents (live count', '31 of 36 agents (live count'));
+  expectGate('skill reference source with a count fails', 1, `${MATRIX}:`);
 
-  // ── Scope: a fraction is the context7 count only in the sentence naming context7.
-  // Scratch truth is 2 of 3 agents grant context7.
-  expect('mixed-subject line, other fraction is a different subject, passes',
-    '2 of 3 agents grant context7. Separately, 1 of 3 agents run this audit.\n', 0);
-  expect('mixed-subject line, wrong context7 fraction first, fails',
-    '1 of 3 agents grant context7. Separately, 2 of 3 agents run this audit.\n', 1);
-  expect('mixed-subject line, wrong context7 fraction last, fails',
-    '1 of 3 agents run this audit. Separately, 1 of 3 agents grant context7.\n', 1);
-  expect('semicolon splits subjects, passes', 'context7 is optional; 1 of 3 agents run this audit.\n', 0);
-  expect('comma-and splits subjects, passes', '2 of 3 agents grant context7, and 1 of 3 agents run this audit.\n', 0);
-  expect('comma-and, wrong context7 fraction last, fails',
-    '1 of 3 agents run this audit, and 1 of 3 agents grant context7.\n', 1);
-  expect('verb-less wrong fraction in the same clause as context7 fails',
-    'context7 reaches 1 of 3 agents today.\n', 1);
-  expect('context7 sentence, grant claim after ", and" still checked',
-    'context7 is a prerequisite, and 1 of 3 agents grant it.\n', 1);
-  expect('abbreviation does not end the sentence, wrong fraction fails',
-    'context7 is used by agents (e.g. 1 of 3 agents here).\n', 1);
-  expect('slash form wrong fails', '1/3 agents grant context7.\n', 1);
-  expect('slash form right passes', '2/3 agents grant context7.\n', 0);
-  expect('"out of" wrong fails', '1 out of 3 agents grant context7.\n', 1);
-  expect('"out of" right passes', '2 out of 3 agents grant context7.\n', 0);
-  // Paragraphs: a claim wrapped over lines is one sentence, a blank line or a
-  // list item is not.
-  expect('wrapped claim, wrong numerator, fails', '1 of\n3 agents grant\n`mcp__context7__*` in their frontmatter.\n', 1);
-  expect('wrapped claim, wrong denominator, fails', '2 of 999\nagents grant context7 here.\n', 1);
-  expect('wrapped claim, right, passes', '2 of 3\nagents grant `mcp__context7__*`\nin their frontmatter.\n', 0);
-  expect('context7 in another paragraph is not this fraction', 'context7 is a prerequisite.\n\n1 of 3 agents run this audit.\n', 0);
-  expect('context7 in another list item is not this fraction', '- context7 is a prerequisite\n- 1 of 3 agents run this audit\n', 0);
-  // Tables: only a row whose FIRST cell names context7 is a context7 row.
-  expect('table row keyed to another server passes', '| **tavily** | `tavily-mcp` | 1 of 3 agents, plus chain-patterns |\n', 0);
-  expect('table row keyed to another server, context7 in a later cell, passes',
-    '| **tavily** | fallback when context7 is down | 1 of 3 agents |\n', 0);
-  expect('table row keyed to context7, wrong fails', '| **context7** | docs | 1 of 3 agents | Active |\n', 1);
-  expect('table row keyed to context7, wrong denominator in a late cell, fails',
-    '| **context7** | docs | n/a | 2 of 999 agents | Active |\n', 1);
-  expect('table row keyed to context7, right passes', '| **context7** | docs | 2 of 3 agents | Active |\n', 0);
-  expect('table row with prose claim in a context7 row fails', '| context7 | Prerequisite: 1 of 3 agents grant its tools | Cloud |\n', 1);
+  // Ignore marker: with a reason passes, without one fails.
+  fresh();
+  edit(OVERVIEW, (t) => `${t}\nThe 2026 roster had 36 agents. {/* docs-facts-ignore: historical, the 2026 roster */}\n`);
+  expectGate('ignore marker with a reason passes', 0);
+  fresh();
+  edit(OVERVIEW, (t) => `${t}\nThe 2026 roster had 36 agents. {/* docs-facts-ignore */}\n`);
+  expectGate('bare ignore marker fails', 1, 'needs a reason');
 
-  // ── Inputs: the canonical source of the claim is read, not only the docs pages.
-  const MATRIX = 'src/skills/mcp-patterns/references/mcp-version-matrix.md';
-  const matrixRow = (claim) =>
-    `| MCP server | Package |\n|---|---|\n| **context7** | \`@upstash/context7-mcp\` | ${claim} agents, plus chain-patterns | Active |\n`;
-  expectAt(MATRIX, 'matrix source, wrong denominator, fails', matrixRow('2 of 999'), 1);
-  expectAt(MATRIX, 'matrix source, wrong numerator, fails', matrixRow('1 of 3'), 1);
-  expectAt(MATRIX, 'matrix source, right, passes', matrixRow('2 of 3'), 0);
-  const r = expectAt(MATRIX, 'matrix source error names the file and line', matrixRow('2 of 999'), 1);
-  if (!r.stderr.includes(`${MATRIX}:3 `)) {
-    console.error(`FAIL: error should name ${MATRIX}:3\n${r.stderr}`);
-    failed++;
-  }
-  expectAt(MATRIX, 'matrix source, row keyed to another server, passes',
-    '| **tavily** | `tavily-mcp` | 1 of 3 agents |\n', 0);
-  expectAt('src/skills/configure/references/mcp-config.md', 'other hand-written skill file, wrong count, fails',
-    'context7 is the one prerequisite here. 1 of 3 agents grant `mcp__context7__*`; with it absent they fall back.\n', 1);
-  expectAt('src/skills/demo/SKILL.md', 'SKILL.md, wrong count, fails', '# demo\n\n1 of 3 agents grant context7.\n', 1);
-  expectAt('src/skills/demo/SKILL.md', 'SKILL.md, no context7, passes', '# demo\n\n1 of 3 agents run this audit.\n', 0);
-  // README.md is not an agent file, so writing and removing it leaves the agent count alone.
-  expectAt('src/agents/README.md', 'src/agents prose, wrong count, fails', '# Agents\n\n1 of 3 agents grant context7.\n', 1);
-  expectAt('src/skills/demo/references/escape.md', 'source file escape hatch passes',
-    '1 of 3 agents grant context7. docs-facts-ignore\n', 0);
-  expectAt('README.md', 'README wrong count fails', '| Context7 | docs | **Prerequisite** (1 of 3 agents grant its tools) |\n', 1);
-  expectAt('README.md', 'README right count passes', '| Context7 | docs | **Prerequisite** (2 of 3 agents grant its tools) |\n', 0);
-  // The generated reference pages are read for this claim too (hand edit of a copy).
-  expectAt('docs/site/content/docs/reference/skills/mcp-patterns.mdx', 'generated reference page, wrong denominator, fails',
-    '| **context7** | docs | 2 of 999 agents | Active |\n', 1);
-  expectAt('docs/site/content/docs/reference/skills/mcp-patterns.mdx', 'generated reference page, right, passes',
-    '| **context7** | docs | 2 of 3 agents | Active |\n', 0);
+  // Ratchet on an unwired page: one more literal fails, one fewer asks to lower the baseline.
+  fresh();
+  const baseline = JSON.parse(readFileSync(at('configs/docs-facts-baseline.json'), 'utf8'));
+  const unwired = Object.keys(baseline)[0];
+  edit(unwired, (t) => `${t}\nThere are 99 hooks here.\n`);
+  expectGate('ratchet: a new literal on an unwired page fails', 1, `${unwired}:`);
+  fresh();
+  edit('configs/docs-facts-baseline.json', (t) => t.replace(`"${unwired}": ${baseline[unwired]}`, `"${unwired}": ${baseline[unwired] + 1}`));
+  expectGate('ratchet: a baseline above the real count fails', 1, 'Lower it');
+
+  // Missing governed file: the gate must not report a clean scan of nothing.
+  fresh();
+  rmSync(at(MATRIX));
+  expectGate('a missing governed file fails', 1, 'governed file is missing');
+
+  // README marker holding the wrong value.
+  fresh();
+  edit('README.md', (t) => t.replace(/<!--ork:mcpGrant\.context7-->\d+<!--\/ork-->/, '<!--ork:mcpGrant.context7-->22<!--/ork-->'));
+  expectGate('README marker with a stale value fails', 1, 'marker "mcpGrant.context7" says 22');
+
+  // Stale generated copy.
+  fresh();
+  edit('docs/site/lib/generated/site-facts.ts', (t) => t.replace(/"agents\.total": \d+/, '"agents.total": 99'));
+  expectGate('stale generated site-facts.ts fails', 1, 'site-facts.ts is stale');
+
+  // The hook total has one definition: a hooks.json description that disagrees fails.
+  fresh();
+  edit('src/hooks/hooks.json', (t) => t.replace(/(\d+) total hooks/, (_, n) => `${Number(n) + 1} total hooks`));
+  expectGate('hooks.json description disagreeing with bin/count-hooks.sh fails', 1, 'bin/count-hooks.sh says');
+
+  // A surviving prose pattern: the CC floor on an unwired page.
+  fresh();
+  edit(unwired, (t) => `${t}\nRequires Claude Code 2.1.1 or later.\n`);
+  expectGate('a stale CC floor claim fails', 1, 'supported floor');
 } finally {
   rmSync(SCRATCH, { recursive: true, force: true });
 }
 
+console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

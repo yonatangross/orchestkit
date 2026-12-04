@@ -34,7 +34,7 @@ const MODEL_TIERS = new Set(['opus', 'sonnet', 'haiku', 'inherit']);
 // A unit word right after a number makes it a measure, not a count: "52 KB", "50 ms".
 const UNITS = new Set(['kb', 'mb', 'gb', 'ms', 's', 'sec', 'secs', 'second', 'seconds', 'min', 'mins', 'minute', 'minutes', 'hour', 'hours', 'day', 'days', 'token', 'tokens', 'line', 'lines', 'byte', 'bytes', 'char', 'chars', 'percent', 'x']);
 const FORWARD = 3;
-const BACKWARD = 2;
+const BACKWARD = 3;
 
 // Tokens: words and digit runs (with thousands separators and dotted tails kept whole so a
 // version or decimal is one token and can be skipped).
