@@ -312,11 +312,10 @@ describe("the challenge header", () => {
 	});
 });
 
-// GA host switch (operator decision, 2026-10-20, #4819): assertions minted before the
-// switch carry iss = aud = the old origin. They keep verifying until their own
-// exp (at most ASSERTION_TTL_SECONDS), with the same key and the same checks.
-// Nothing mints the old issuer any more, so the grace ends by itself.
-describe("pre-GA assertions (old origin) during their remaining life", () => {
+// GA host switch (#4819): assertions minted before the switch carry iss = aud =
+// the old origin. The 30-day grace ended 2026-11-20 (#4826), so they are now
+// wrong_issuer even with a valid signature.
+describe("pre-GA assertions (old origin) after the grace ended", () => {
 	const OLD = "https://orchestkit.yonyon.ai";
 	const SECRET = "production-secret-for-tests";
 
@@ -347,10 +346,9 @@ describe("pre-GA assertions (old origin) during their remaining life", () => {
 		setIdentityEnvironment("production", SECRET);
 	});
 
-	it("an old-origin assertion with a valid signature still verifies", async () => {
+	it("an old-origin assertion with a valid signature is wrong_issuer", async () => {
 		const token = await signWith(SECRET, claimsFor(OLD, OLD));
-		const result = await verifyIdentityAssertion(token);
-		expect(result.ok).toBe(true);
+		expect(await verifyIdentityAssertion(token)).toEqual({ ok: false, reason: "wrong_issuer" });
 	});
 
 	it.each([
@@ -361,15 +359,6 @@ describe("pre-GA assertions (old origin) during their remaining life", () => {
 		expect(await verifyIdentityAssertion(token)).toEqual({ ok: false, reason: "wrong_issuer" });
 	});
 
-	it("an old-origin assertion with another key is invalid_signature", async () => {
-		const token = await signWith("some-other-key", claimsFor(OLD, OLD));
-		expect(await verifyIdentityAssertion(token)).toEqual({ ok: false, reason: "invalid_signature" });
-	});
-
-	it("an expired old-origin assertion is expired", async () => {
-		const token = await signWith(SECRET, claimsFor(OLD, OLD, -10));
-		expect(await verifyIdentityAssertion(token)).toEqual({ ok: false, reason: "expired" });
-	});
 
 	it("minting never uses the old origin", async () => {
 		const { claims } = await mintIdentityAssertion();
