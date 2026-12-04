@@ -1,0 +1,8 @@
+{
+  "slug": "review-pr-git-read-wrapper",
+  "source": "docs/fix--review-pr-git-read-wrapper/index.html",
+  "title": "review-pr git reads through a pinned wrapper",
+  "description": "Now vs proper: the review-pr post gate used to name dangerous git config keys and check only the repo's own config. Reads now run through git-read.mjs with global and system config off and every program key overridden. Filter the 33 tests by key class, environment, wrapper rule or gate rule, each with its raw git control.",
+  "tags": ["skills", "review-pr", "security", "git", "hooks", "5015"],
+  "date": "2026-12-04"
+}

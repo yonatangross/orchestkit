@@ -24,14 +24,20 @@ import { isAbsolute, join } from 'node:path';
 // not only a typed --format, so a repo-scope signing program is refused and
 // any check runs only the operator's own global or system signer (security
 // review on #5013).
+//
+// hook.<name>.command is listed too (#5015): git 2.5x runs a config-defined
+// hook for its hook.<name>.event, post-index-change included, whatever
+// core.hooksPath says.
 const GIT_PROGRAM_KEYS =
-  /^(core\.fsmonitor|diff\.external|diff\..+\.(textconv|command)|filter\..+\.(clean|smudge|process)|log\.showsignature|gpg\.program|gpg\..+\.program)$/;
+  /^(core\.fsmonitor|diff\.external|diff\..+\.(textconv|command)|filter\..+\.(clean|smudge|process)|log\.showsignature|gpg\.program|gpg\..+\.program|hook\..+\.command)$/;
 const GIT_FALSE = /^(false|no|off|0)$/i;
 // The scopes a reviewed repo (or the call itself) controls. A value pulled in
 // by an include is reported under the including file's scope. Global and
-// system config are the operator's (the gate already refuses writing them)
-// and stay a declared limit: refusing them would refuse every git read on a
-// machine with git-lfs installed globally (#5013 ruling).
+// system config are the operator's and are not refused here: refusing them
+// would refuse every git read on a machine with git-lfs installed globally
+// (#5013 ruling). Since #5015 the skill's reads run through
+// scripts/git-read.mjs, which turns global and system config off, so this
+// check is the second layer for the repo's own scopes.
 const GIT_REPO_SCOPES = new Set(['local', 'worktree', 'command']);
 // Boolean keys that only matter when on.
 const BOOLEAN_KEYS = new Set(['core.fsmonitor', 'log.showsignature']);
