@@ -13,6 +13,8 @@
 # branches creates a "ghost version" when the two disagree (#1457), so the gate
 # stands down on every conventional-commit prefix (issue/ and bug/ included,
 # see CONTRIBUTING.md "Branch naming"), on floor lane/ branches (#4600), on
+# t3/ branches (the branches T3 Code threads create, for example
+# t3/site-analytics-audit-404-tracking on #5579; same reason as lane/), on
 # wip/ park branches (a parked commit published so nothing is lost; it never
 # becomes a release, and without this skip a park could not be pushed at all),
 # on release-please's own PR branches, and on Dependabot branches, which never
@@ -27,5 +29,5 @@
 # pattern would silently ENFORCE the bump on every branch, the inverse of the
 # #1457 failure. tests/ci/fault-arms/version-skip-pattern.sh proves both
 # consumers fail (not skip, not enforce) with this file emptied or missing.
-VERSION_SKIP_PATTERN='^(docs|chore|ci|style|test|feat|fix|perf|refactor|issue|bug|lane|wip)/|^release-please|^dependabot/'
+VERSION_SKIP_PATTERN='^(docs|chore|ci|style|test|feat|fix|perf|refactor|issue|bug|lane|t3|wip)/|^release-please|^dependabot/'
 export VERSION_SKIP_PATTERN
