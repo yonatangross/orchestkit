@@ -1,0 +1,11 @@
+{
+  "slug": "npm-allow-scripts-policy",
+  "source": "docs/chore--npm-allow-scripts/allow-scripts-policy.html",
+  "title": "npm allowScripts: which install scripts run in each package?",
+  "description": "Pick an npm version and see which dependency install scripts run in each OrchestKit package after esbuild and fsevents are denied in allowScripts.",
+  "tags": [
+    "dependencies",
+    "npm"
+  ],
+  "date": "2026-12-04"
+}
