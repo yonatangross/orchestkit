@@ -698,8 +698,8 @@ export const LIBRARY_STATIONS: LibraryStation[] = [
 ];
 
 export const LIBRARY_COUNTS: LibraryCounts = {
-  "items": 301,
-  "skills": 115,
+  "items": 300,
+  "skills": 114,
   "agents": 36,
   "hooks": 150,
   "skillScopedHooks": 12,

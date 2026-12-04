@@ -121,6 +121,10 @@ export const RELATED_GRAPH: RelatedGraphData = {
       "title": "OrchestKit docs and API",
       "inbound": 1
     },
+    "/docs/foundations/peer-skills": {
+      "title": "Peer skills",
+      "inbound": 0
+    },
     "/docs/foundations/skills-agents-hooks": {
       "title": "The 3 Building Blocks",
       "inbound": 5
@@ -242,7 +246,7 @@ export const RELATED_GRAPH: RelatedGraphData = {
       "inbound": 3
     },
     "/docs/hooks/overview": {
-      "title": "163 Hooks: What Fires When",
+      "title": "162 Hooks: What Fires When",
       "inbound": 3
     },
     "/docs/hooks/safety-hooks": {
@@ -811,7 +815,7 @@ export const RELATED_GRAPH: RelatedGraphData = {
     },
     "/docs/reference/skills/doctor": {
       "title": "Doctor",
-      "inbound": 25
+      "inbound": 26
     },
     "/docs/reference/skills/doctor/references/agent-memory-dir": {
       "title": "Doctor: Per-agent memory directory",
@@ -1145,10 +1149,6 @@ export const RELATED_GRAPH: RelatedGraphData = {
       "title": "Swarm Migrate",
       "inbound": 3
     },
-    "/docs/reference/skills/task-dependency-patterns": {
-      "title": "Task Dependency Patterns",
-      "inbound": 3
-    },
     "/docs/reference/skills/telemetry-inspect": {
       "title": "Telemetry Inspect",
       "inbound": 5
@@ -1465,6 +1465,9 @@ export const RELATED_GRAPH: RelatedGraphData = {
       "/docs/getting-started/first-10-minutes",
       "/docs/getting-started/installation",
       "/docs/whats-new-v10"
+    ],
+    "/docs/foundations/peer-skills": [
+      "/docs/reference/skills/doctor"
     ],
     "/docs/foundations/skills-agents-hooks": [
       "/docs/foundations/choosing-a-plugin",
@@ -2088,7 +2091,6 @@ export const RELATED_GRAPH: RelatedGraphData = {
       "/docs/reference/skills/setup",
       "/docs/reference/skills/storybook-testing",
       "/docs/reference/skills/swarm-migrate",
-      "/docs/reference/skills/task-dependency-patterns",
       "/docs/reference/skills/telemetry-inspect",
       "/docs/reference/skills/testing-e2e",
       "/docs/reference/skills/testing-integration",
@@ -2376,7 +2378,6 @@ export const RELATED_GRAPH: RelatedGraphData = {
     "/docs/reference/skills/setup": [],
     "/docs/reference/skills/storybook-testing": [],
     "/docs/reference/skills/swarm-migrate": [],
-    "/docs/reference/skills/task-dependency-patterns": [],
     "/docs/reference/skills/telemetry-inspect": [],
     "/docs/reference/skills/testing-e2e": [],
     "/docs/reference/skills/testing-integration": [],
@@ -2446,7 +2447,6 @@ export const RELATED_GRAPH: RelatedGraphData = {
       "/docs/reference/skills/react-server-components-framework",
       "/docs/reference/skills/remember",
       "/docs/reference/skills/setup",
-      "/docs/reference/skills/task-dependency-patterns",
       "/docs/reference/skills/testing-llm",
       "/docs/reference/skills/visualize-plan"
     ],
@@ -2625,7 +2625,6 @@ export const RELATED_GRAPH: RelatedGraphData = {
       "/docs/reference/skills/review-pr",
       "/docs/reference/skills/setup",
       "/docs/reference/skills/swarm-migrate",
-      "/docs/reference/skills/task-dependency-patterns",
       "/docs/reference/skills/telemetry-inspect",
       "/docs/reference/skills/verify",
       "/docs/reference/skills/visualize-plan",
