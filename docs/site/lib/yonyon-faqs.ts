@@ -3,7 +3,8 @@
 
 // Shared source for the brand-disambiguation FAQ. Rendered as HTML + JSON-LD by
 // app/(home)/yonyon/page.tsx and as Markdown by app/api/page-md, so the answer
-// an agent reads is byte-identical to the one a person reads.
+// an agent reads is byte-identical to the one a person reads (by construction,
+// both render from this one list).
 
 import { COUNTS } from "@/lib/constants";
 import { hostSummary, PRODUCT_LINE } from "@/lib/host-support";

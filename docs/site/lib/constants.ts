@@ -56,7 +56,8 @@ export const COUNTS = {
 
 // Same ids and order as design/og-card/brand.py HOSTS (claude first). The OG
 // card tagline counts len(HOSTS) - 1; SITE_TITLE uses this list so both stay
-// in lockstep when a host is added or removed.
+// in lockstep when a host is added or removed. Enforced by
+// __tests__/site-title-host-parity.test.ts (ids and order against brand.py).
 export const SITE_HOSTS = [
   "claude",
   "cursor",
@@ -162,8 +163,13 @@ export const SAME_AS = [
   // `npx skills add yonatangross/orchestkit`). Bi-directional verification for
   // the docs ⇄ skills.sh directory.
   "https://www.skills.sh/yonatangross/orchestkit",
-  // PyPI package (the published hook-contract SDK). Links the entity to its
-  // real package registry — honest SDK surface (there is no public npm SDK).
+  // Package registry pages for the packages /llms.txt advertises: the npm CLI
+  // and the two PyPI packages (the second is the published hook-contract SDK).
+  // npm also publishes @orchestkit/hook-contract (0.1.2, checked 2026-12-04),
+  // which llms.txt does not advertise yet, so it is not listed here. Enforced
+  // by __tests__/parity-claims.test.ts: every package llms.txt links must
+  // appear in this list.
+  "https://www.npmjs.com/package/orchestkit",
   "https://pypi.org/project/orchestkit/",
   "https://pypi.org/project/orchestkit-hook-contract/",
 ] as const;

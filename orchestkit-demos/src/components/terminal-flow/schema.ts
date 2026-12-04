@@ -29,8 +29,11 @@ export const terminalFlowSchema = z.object({
   agents: z.array(agentSchema),
 
   // Scene 4: Results
-  resultTitle: z.string().default("VERIFICATION COMPLETE"),
-  score: z.string(),
+  /** Text after the "TaskCreate:" label in the spawn scene (skill specific) */
+  taskCreateText: z.string().default("Run the skill"),
+  resultTitle: z.string().default("COMPLETE"),
+  /** Omit for skills that produce no score (commit, doctor) */
+  score: z.string().optional(),
   findings: z.array(
     z.object({
       label: z.string(),
@@ -41,7 +44,8 @@ export const terminalFlowSchema = z.object({
   advisories: z.array(z.object({ text: z.string() })).default([]),
 
   // CTA
-  ctaCommand: z.string().default("/ork:verify"),
+  /** Defaults to `skillCommand` when omitted */
+  ctaCommand: z.string().optional(),
   ctaSubtext: z.string().default("claude plugin install ork"),
 
   // Audio

@@ -18,7 +18,7 @@ interface Advisory {
 
 interface ResultsBlockProps {
   resultTitle: string;
-  score: string;
+  score?: string;
   findings: Finding[];
   advisories: Advisory[];
   startFrame: number;
@@ -78,17 +78,19 @@ export const ResultsBlock: React.FC<ResultsBlockProps> = ({
         <span style={{ color: GREEN, fontWeight: 700, fontSize: 20 }}>
           {resultTitle}
         </span>
-        <span
-          style={{
-            color: "#f0c000",
-            fontWeight: 700,
-            fontSize: 22,
-            transform: `scale(${scoreScale})`,
-            display: "inline-block",
-          }}
-        >
-          {score}
-        </span>
+        {score !== undefined && (
+          <span
+            style={{
+              color: "#f0c000",
+              fontWeight: 700,
+              fontSize: 22,
+              transform: `scale(${scoreScale})`,
+              display: "inline-block",
+            }}
+          >
+            {score}
+          </span>
+        )}
       </div>
 
       {/* Findings grid */}
