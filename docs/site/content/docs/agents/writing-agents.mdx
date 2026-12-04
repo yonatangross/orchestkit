@@ -236,12 +236,14 @@ tools:
 |--------|------|
 | `opus` | Complex multi-step reasoning, architecture design, security analysis, system review |
 | `sonnet` | Focused production tasks, content generation, straightforward implementation |
-| `inherit` | Most agents. Inherits the user's session model. Best for flexibility. |
+| `haiku` | Low-stakes, fast, mechanical tasks |
+| `inherit` | Agents whose depth should follow the session. Inherits the user's session model. |
 
 Currently in the OrchestKit codebase:
-- **9 agents** use `opus`: `backend-system-architect`, `security-auditor`, `ai-safety-auditor`, `security-layer-auditor`, `event-driven-architect`, `workflow-architect`, `infrastructure-architect`, `python-performance-engineer`, `system-design-reviewer`
-- **1 agent** uses `sonnet`: `demo-producer`
-- **13 agents** use `inherit`
+- **6 agents** use `opus`: `ai-safety-auditor`, `code-quality-reviewer`, `security-auditor`, `security-layer-auditor`, `system-design-reviewer`, `workflow-architect`
+- **23 agents** use `sonnet`, for example `debug-investigator`, `database-engineer`, `test-generator`, `demo-producer`
+- **3 agents** use `haiku`: `emulate-engineer`, `eval-runner`, `release-engineer`
+- **4 agents** use `inherit`: `backend-system-architect`, `frontend-ui-developer`, `infrastructure-architect`, `product-strategist`
 
 Use `opus` sparingly: it has higher latency and cost. Reserve it for agents that genuinely need deep reasoning.
 

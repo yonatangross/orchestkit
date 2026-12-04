@@ -297,7 +297,7 @@ bash scripts/build-plugins.sh
 **Development Workflow:**
 1. Edit source: `src/skills/`, `src/agents/`, or `manifests/`
 2. Build: `npm run build`
-3. Test: `/plugin marketplace add file://$(pwd)` then `/plugin install ork`
+3. Test: `/plugin marketplace add file://$(pwd)` then `/plugin install ork@orchestkit`
 4. Verify: `/ork:doctor`
 5. Commit: your `src/` or `manifests/` change **and** the regenerated build
    output (`plugins/`, `docs/site/lib/generated/`, `README.md`). The `Build`
@@ -384,7 +384,7 @@ npm run test:skills
 
 # Test locally
 /plugin marketplace add file://$(pwd)
-/plugin install ork
+/plugin install ork@orchestkit
 /ork:doctor
 ```
 
@@ -452,7 +452,7 @@ npm run test:agents
 
 # Test locally
 /plugin marketplace add file://$(pwd)
-/plugin install ork
+/plugin install ork@orchestkit
 
 # Test agent spawning (in Claude Code)
 # Use Task tool with subagent_type: "your-agent"

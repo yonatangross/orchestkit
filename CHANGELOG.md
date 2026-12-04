@@ -5,6 +5,14 @@ All notable changes to the OrchestKit Claude Code Plugin will be documented in t
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [10.22.2](https://github.com/yonatangross/orchestkit/compare/v10.22.1...v10.22.2) (2026-12-04)
+
+
+### Miscellaneous
+
+* **cc:** bump support floor 2.1.328 → 2.1.332 ([#5527](https://github.com/yonatangross/orchestkit/issues/5527)) ([8f2ef85](https://github.com/yonatangross/orchestkit/commit/8f2ef85e3bd548014c21f91df4cd6ced26e692a8))
+* **ci:** cover mods and pip in dependabot ([#5537](https://github.com/yonatangross/orchestkit/issues/5537)) ([15c5c28](https://github.com/yonatangross/orchestkit/commit/15c5c2830f9874c2f622d2f26280f0aa6790a9dd))
+
 ## [10.22.1](https://github.com/yonatangross/orchestkit/compare/v10.22.0...v10.22.1) (2026-12-04)
 
 

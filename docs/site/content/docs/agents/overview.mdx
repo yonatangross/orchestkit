@@ -107,10 +107,10 @@ Use the interactive selector to find the right specialist for your task.
 
 The `model` field controls which LLM powers the agent:
 
-- **`opus`**: Used for complex reasoning tasks: architecture design, security auditing, system review, workflow design. 6 agents use Opus.
-- **`sonnet`**: Used for focused production tasks (debug, db, llm, perf, video, web research). 10 agents use Sonnet.
-- **`haiku`**: Used for low-stakes, fast tasks. 7 agents use Haiku.
-- **`inherit`**: Uses whatever model the parent session is running. 13 agents inherit. This is the most flexible option and is recommended for most agents.
+- **`opus`**: Used for complex reasoning and review: security auditing, AI safety, code quality review, system design review, workflow design. 6 agents use Opus.
+- **`sonnet`**: Used for focused production tasks: debugging, databases, CI/CD, LLM integration, performance, testing, design, research. 23 agents use Sonnet, the default choice.
+- **`haiku`**: Used for low-stakes, fast tasks: emulation, eval runs, release mechanics. 3 agents use Haiku.
+- **`inherit`**: Uses whatever model the parent session is running. 4 agents inherit (`backend-system-architect`, `frontend-ui-developer`, `infrastructure-architect`, `product-strategist`). Use it where depth should follow the session, not as a blanket default.
 
 ### Why No `context` Field
 

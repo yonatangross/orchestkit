@@ -95,7 +95,7 @@ When a session is started with `claude --from-pr 123`, this hook enriches the co
 <Step>
 ### Prefill Guard
 
-Scans skills for deprecated patterns (response prefilling, `output_format` parameter) that are unsupported on Opus 4.6+. If detected, it emits a warning with migration guidance:
+Scans skills for deprecated patterns (response prefilling, `output_format` parameter) that current Claude models no longer support (the change began with Opus 4.6, which is the name the hook still prints). If detected, it emits a warning with migration guidance:
 
 ```
 Opus 4.6 deprecation: 3 skill(s) reference deprecated patterns.

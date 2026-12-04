@@ -52,6 +52,7 @@ GENERATOR_INPUTS=(
 #   manifests/ork.json            docs/site/lib/constants.ts imports it
 #   scripts/seo/link-graph.mjs    gen-related-graph + search-suggest index
 #   scripts/lib/parse-frontmatter.js  required by link-graph.mjs
+#   README.md, .claude-plugin/marketplace.json   check-docs-facts.mjs reads both
 #   package.json, package-lock.json, .nvmrc   npm ci + setup-node inputs
 JOB_INPUTS=(
     shared/cc-support.json
@@ -61,6 +62,8 @@ JOB_INPUTS=(
     package.json
     package-lock.json
     .nvmrc
+    README.md
+    .claude-plugin/marketplace.json
     "docs/stubs/**"
 )
 

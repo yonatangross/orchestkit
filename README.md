@@ -91,7 +91,7 @@ How each host wires the rest (measured, see the dates above):
 
 ```bash
 /plugin marketplace add yonatangross/orchestkit
-/plugin install ork
+/plugin install ork@orchestkit
 ```
 
 Then `/ork:setup`. The wizard scans the repo, recommends skills, and writes MCP config.
@@ -141,7 +141,7 @@ OrchestKit gives Claude **persistent knowledge** of production patterns that wor
 | **<!--ork:agents-->36<!--/ork--> Agents** | Specialized personas (backend-architect, frontend-dev, security-auditor) — route tasks to the right expert |
 | **<!--ork:hooks-->162<!--/ork--> Hooks** | Pre-commit checks, git protection, quality gates, browser safety — ship with confidence |
 
-`/plugin install ork` gives the core skills, every agent and every hook. Add the reference skills with `/plugin install ork-extras@orchestkit` ([what moved](https://orchestkit.dev/docs/getting-started/ork-extras)). Skills load on-demand. Hooks work automatically.
+`/plugin install ork@orchestkit` gives the core skills, every agent and every hook. Add the reference skills with `/plugin install ork-extras@orchestkit` ([what moved](https://orchestkit.dev/docs/getting-started/ork-extras)). Skills load on-demand. Hooks work automatically.
 
 **[Browse everything in the Docs →](https://orchestkit.dev/docs/skills/overview)**
 
@@ -172,14 +172,14 @@ OrchestKit gives Claude **persistent knowledge** of production patterns that wor
 
 | Server | Purpose | Required? |
 |--------|---------|-----------|
-| Context7 | Up-to-date library docs | **Prerequisite** (22 of 36 agents grant its tools) |
+| Context7 | Up-to-date library docs | **Prerequisite** (31 of 36 agents grant its tools) |
 | Memory | Knowledge graph persistence | Recommended |
 | Sequential Thinking | Structured reasoning for subagents | Recommended |
 | Tavily | Web search and extraction | Optional |
 
 Set `"alwaysLoad": true` on the first three in your `.mcp.json`. It skips the per-skill tool probe and shaves ~150ms off cold starts.
 
-**Context7 is a prerequisite, and ork does not ship it.** 22 agents grant
+**Context7 is a prerequisite, and ork does not ship it.** 31 agents grant
 `mcp__context7__*` in their frontmatter, but `.mcp.json` is user-owned and project-scoped,
 so the grant refers to a server you add. Skip it and those agents answer from training
 data with no error raised. The recommended entry is the hosted HTTP server, which costs
@@ -348,7 +348,7 @@ anything.
 ## Install
 
 ```bash
-/plugin install ork
+/plugin install ork@orchestkit
 ```
 
 No tiering. No version confusion. Just one powerful plugin.
@@ -637,7 +637,7 @@ the `/ork:<skill>` spelling. Plugin-bundled `mcp_config.json` also works
 
 ```bash
 /plugin list
-/plugin uninstall ork && /plugin install ork
+/plugin uninstall ork@orchestkit && /plugin install ork@orchestkit
 ```
 </details>
 
@@ -684,6 +684,11 @@ See [CONTRIBUTING.md](./CONTRIBUTING.md) for details.
 <!-- AUTO-GENERATED from CHANGELOG.md by scripts/stamp-whats-new.mjs — do not hand-edit between the ork:whats-new markers. -->
 <!-- Regenerated on `npm run build`; CI (`--check`) fails if this is stale. Full history: [CHANGELOG.md](CHANGELOG.md). -->
 
+**[v10.22.2](https://github.com/yonatangross/orchestkit/compare/v10.22.1...v10.22.2)** · 2026-12-04
+
+- **cc:** bump support floor 2.1.328 → 2.1.332 (#5527)
+- **ci:** cover mods and pip in dependabot (#5537)
+
 **[v10.22.1](https://github.com/yonatangross/orchestkit/compare/v10.22.0...v10.22.1)** · 2026-12-04
 
 - **deps:** bump dompurify from 3.4.18 to 3.5.1 in /docs/site (#5532)
@@ -720,10 +725,6 @@ See [CONTRIBUTING.md](./CONTRIBUTING.md) for details.
 - **hooks:** record subagent lineage at SubagentStop ([#5466](https://github.com/yonatangross/orchestkit/issues/5466), [#5171](https://github.com/yonatangross/orchestkit/issues/5171)) (#5495)
 - **memory:** match Python date handling in the staleness playground (#5498)
 - stabilize scanning gate references (#5493)
-
-**[v10.20.4](https://github.com/yonatangross/orchestkit/compare/v10.20.3...v10.20.4)** · 2026-11-29
-
-- **docs:** improve agent readiness surfaces (#5483)
 
 _See [CHANGELOG.md](CHANGELOG.md) for the full release history._
 <!--/ork-->

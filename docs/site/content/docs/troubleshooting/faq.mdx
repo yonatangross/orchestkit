@@ -32,11 +32,12 @@ Yes. OrchestKit is designed to coexist with other plugins. Skills, agents, and h
 
 ### Does OrchestKit send data externally?
 
-No data is sent externally by default. The only optional external service is:
+By default the plugin sends nothing to OrchestKit or to a new third party. Two default paths call services you already use:
 
-- **Tavily**: If you set `TAVILY_API_KEY`, web research skills use Tavily's search API
+- **Session namer**: sends the first 600 characters of the session's first prompt and the git branch name to the model provider behind your own `claude` CLI. Set `ORK_SESSION_IDENTITY=0` to turn it off.
+- **GitHub context**: the `review-pr` and `fix-issue` skills fetch PR and issue context with `gh` under your GitHub login.
 
-This is opt-in via an environment variable. Without it, OrchestKit operates entirely locally.
+Everything else is opt-in: `TAVILY_API_KEY` enables Tavily search for the web research skills, a telemetry URL and token let hooks post local analytics events, and the `ORK_TYPESAFE_API_KEY` switches send prompt excerpts to TypeSafe. The full list is in the note on the [sandbox page](/docs/getting-started/sandbox).
 
 ---
 
@@ -48,7 +49,7 @@ This is opt-in via an environment variable. Without it, OrchestKit operates enti
 
 ### What does `complexity: low|medium|high|max` mean?
 
-The complexity field in skill frontmatter aligns with Opus 4.6's adaptive thinking system. Higher complexity skills get more compute budget for reasoning:
+The complexity field in skill frontmatter maps to how much reasoning effort a skill is meant to get. It is a hint to the model, not a fixed token budget. Higher complexity skills are meant for deeper reasoning:
 
 | Level | Thinking Budget | Use Case |
 |-------|----------------|----------|
@@ -112,7 +113,11 @@ Seven hooks use an async dispatch pattern where they start background work (anal
 
 ### Can I disable a specific hook?
 
-Yes. Edit `src/hooks/hooks.json` and set `"enabled": false` on the hook entry. This is useful for debugging or when a hook conflicts with your workflow. Remember to rebuild after editing: `cd src/hooks && npm run build`.
+Not one at a time. OrchestKit has no per-hook off switch: `hooks.json` has no `enabled` key, and installed plugins run from the plugin cache, so editing the source is not an option. What exists today:
+
+- To find out whether OrchestKit is the cause of a problem, start Claude Code with `--safe-mode` (or `CLAUDE_CODE_SAFE_MODE=1`). It turns off all plugins, hooks, skills and MCP servers for that run.
+- Claude Code's own `disableAllHooks` setting turns off every hook, not only OrchestKit's.
+- Contributors can remove or change a hook entry in `src/hooks/hooks.json` and rebuild with `cd src/hooks && npm run build`.
 
 ---
 
@@ -187,7 +192,7 @@ OrchestKit is developed and tested on macOS and Linux. Windows support is best-e
 
 ### Does OrchestKit work with models other than Claude?
 
-No. OrchestKit is a Claude Code plugin and requires Claude models. The skill complexity levels are calibrated for Opus 4.6's adaptive thinking system.
+No. OrchestKit is a Claude Code plugin and requires Claude models. The skill complexity levels assume a current Claude model that adapts its own reasoning effort.
 
 ### Can I use OrchestKit in a CI/CD pipeline?
 
