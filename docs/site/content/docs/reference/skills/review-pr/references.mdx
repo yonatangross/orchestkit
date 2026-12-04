@@ -280,7 +280,7 @@ Skill steps that ran git now call the wrapper: the `range` target row, Phase 4.6
 
 ## 4. Fail closed
 
-On a refusal the wrapper prints one line, `git-read: refused: <reason>`, and exits 2 before git runs the read: a verb or flag off the list, a word that is not plain, a path out of the repo, a cwd outside a work tree, git config git cannot read, or a filter driver in it. The gate also refuses when `gitConfigPrograms` returns null (config unreadable) or names a program key, as before.
+On a refusal the wrapper prints one line, `git-read: refused: <reason>`, and exits 2 before git runs the read: a verb or flag off the list, a word that is not plain, a path out of the repo, a cwd outside a work tree, git config git cannot read, a filter driver in it, or `core.worktree` or `core.bare=true` in it. The gate also refuses when `gitConfigPrograms` returns null (config unreadable) or names a program key, as before.
 
 ## 5. git-lfs
 
@@ -290,7 +290,7 @@ With global config off, the `filter.lfs.*` drivers that `git lfs install` writes
 
 - git is the first `git` on the caller's `PATH`. The gate refuses writes into `PATH` dirs, but a fake `git` already there would run.
 - `resolve-target.sh` still runs `git rev-parse --verify` and `git remote get-url` itself: neither refreshes the index, prints a diff, signs or opens a transport, so no config key reaches a program there.
-- `core.worktree` in repo config can point reads at another work tree. It runs nothing, and paths are still checked by the gate.
+- Fixed on #5565: `core.worktree` (in `.git/config`, an include, or `config.worktree` under `extensions.worktreeConfig`) used to let the repo point the work tree at an ancestor such as HOME, so `diff`, `status`, `ls-files --others` and `grep --untracked` printed files outside the repo. The wrapper now finds the work tree from the directory alone (the nearest cwd ancestor holding `.git`) and passes `--work-tree=<that dir>` before the verb on every git call, and it refuses a repo config that sets `core.worktree` or `core.bare=true`. No `--git-dir` is passed, so git still discovers the repository itself, as before. The caller still cannot type a global option: its words start at the verb.
 
 
 ### Memory Persistence

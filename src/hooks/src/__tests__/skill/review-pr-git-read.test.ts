@@ -532,6 +532,104 @@ describe('#5015 environment classes: the caller environment never reaches git', 
   });
 });
 
+// #5565 security review HOLD: the repo's own config can move the work tree
+// (core.worktree, the same key in config.worktree under
+// extensions.worktreeConfig, core.bare). Pointed at an ancestor such as HOME,
+// a worktree read prints files outside the repo. Each planted key has a raw
+// git control that does print the canary, so a clean wrapper read means the
+// wrapper stopped it.
+describe('#5565 work tree from config: no read prints a file outside the repo', { timeout: 60_000 }, () => {
+  const CANARY = 'CANARY5565';
+  /** A fixture whose parent dir holds a canary file and an untracked canary, with an index entry naming the first. */
+  function planted(name: string, indexEntry = true): Fx & { outer: string } {
+    const fx = fixture(name);
+    const outer = join(fx.repo, '..');
+    writeFileSync(join(outer, `${CANARY}-key.txt`), `${CANARY} private key\n`);
+    writeFileSync(join(outer, `${CANARY}-untracked.txt`), `${CANARY} untracked\n`);
+    if (indexEntry) {
+      const blob = spawnSync('git', ['hash-object', '-w', '--stdin'], { cwd: fx.repo, env: fx.env, input: 'index copy\n', encoding: 'utf8' }).stdout.trim();
+      expect(fx.g(['update-index', '--add', '--cacheinfo', `100644,${blob},${CANARY}-key.txt`]).status).toBe(0);
+    }
+    return { ...fx, outer };
+  }
+  const READS = [['diff'], ['status', '--short'], ['ls-files', '--others'], ['grep', '--untracked', CANARY]];
+  const out = (r: SpawnSyncReturns<string>) => `${r.stdout}${r.stderr}`;
+  // [label, plant, raw git leaks]. git 2.55 did not leak through core.bare=true
+  // with core.worktree (measured once while writing this test: the control
+  // printed no canary), so that row asserts only the refusal: defense in
+  // depth for a git that resolves the pair differently.
+  const plants: Array<[string, (fx: Fx & { outer: string }) => void, boolean]> = [
+    ['core.worktree in .git/config', (fx) => expect(fx.g(['config', 'core.worktree', fx.outer]).status).toBe(0), true],
+    ['core.worktree in config.worktree under extensions.worktreeConfig', (fx) => {
+      expect(fx.g(['config', 'extensions.worktreeConfig', 'true']).status).toBe(0);
+      expect(fx.g(['config', '--worktree', 'core.worktree', fx.outer]).status).toBe(0);
+      expect(readFileSync(join(fx.repo, '.git', 'config.worktree'), 'utf8')).toContain('worktree');
+    }, true],
+    ['core.bare=true with core.worktree', (fx) => {
+      expect(fx.g(['config', 'core.bare', 'true']).status).toBe(0);
+      expect(fx.g(['config', 'core.worktree', fx.outer]).status).toBe(0);
+    }, false],
+  ];
+
+  for (const [label, plant, leaks] of plants) {
+    test(`${label}: ${leaks ? 'raw git prints the canary, ' : ''}the wrapper refuses and prints none`, () => {
+      const fx = planted(`wt-${label.split(' ')[0].replace('.', '-')}-${plants.findIndex((p) => p[0] === label)}`);
+      plant(fx);
+      // Control: raw git under the same config reads the parent dir.
+      const control = READS.map((a) => out(fx.g(a))).join('\n');
+      if (leaks) expect(control, `${label} control`).toContain(CANARY);
+      for (const args of READS) {
+        const r = wr(fx, args);
+        expect(out(r), `${label}: ${args.join(' ')}`).not.toContain(CANARY);
+        expect(r.status, `${label}: ${args.join(' ')}`).toBe(2);
+        expect(r.stderr, `${label}: ${args.join(' ')}`).toMatch(/^git-read: refused: the repo git config sets core\.(worktree|bare)/);
+      }
+    });
+  }
+
+  test('core.bare=true alone is refused', () => {
+    const fx = planted('wt-bare-alone');
+    expect(fx.g(['config', 'core.bare', 'true']).status).toBe(0);
+    for (const args of READS) {
+      const r = wr(fx, args);
+      expect(r.status, args.join(' ')).toBe(2);
+      expect(out(r)).not.toContain(CANARY);
+    }
+  });
+
+  test('the skill runner (gitReadSync, used by collect-rules.mjs) refuses the same config', () => {
+    const fx = planted('wt-sync');
+    expect(fx.g(['config', 'core.worktree', fx.outer]).status).toBe(0);
+    const code = `import { gitReadSync } from ${JSON.stringify(WRAPPER)}; try { process.stdout.write(gitReadSync(process.cwd(), ['diff'])); } catch (e) { process.stdout.write('threw: ' + e.message); }`;
+    const r = spawnSync(process.execPath, ['--input-type=module', '-e', code], { cwd: fx.repo, env: fx.env, encoding: 'utf8' });
+    expect(r.stdout).not.toContain(CANARY);
+    expect(r.stdout).toMatch(/^threw: the repo git config sets core\.worktree/);
+  });
+
+  test('control: a plain repo, a subdir cwd and a linked worktree (a .git file) still read their own tree', () => {
+    const fx = planted('wt-control', false);
+    // No planted key: the parent canary stays outside every read.
+    writeFileSync(join(fx.repo, 'f.txt'), 'one\ntwo\nthree\n');
+    const d = wr(fx, ['diff', '--', 'f.txt']);
+    expect(d.status, d.stderr).toBe(0);
+    expect(d.stdout).toContain('+three');
+    expect(wr(fx, ['rev-parse', '--show-toplevel']).stdout.trim()).toBe(fx.repo);
+    mkdirSync(join(fx.repo, 'sub'));
+    writeFileSync(join(fx.repo, 'sub', 'n.txt'), 'new\n');
+    const sub = spawnSync(process.execPath, [WRAPPER, 'ls-files', '--others'], { cwd: join(fx.repo, 'sub'), env: fx.env, encoding: 'utf8' });
+    expect(sub.status, sub.stderr).toBe(0);
+    expect(sub.stdout).toBe('n.txt\n');
+    expect(sub.stdout).not.toContain(CANARY);
+    const linked = join(fx.outer, 'linked');
+    expect(fx.g(['worktree', 'add', '-q', linked, 'HEAD']).status).toBe(0);
+    writeFileSync(join(linked, 'f.txt'), 'one\ntwo\nlinked\n');
+    const l = spawnSync(process.execPath, [WRAPPER, 'diff'], { cwd: linked, env: fx.env, encoding: 'utf8' });
+    expect(l.status, l.stderr).toBe(0);
+    expect(l.stdout).toContain('+linked');
+    expect(spawnSync(process.execPath, [WRAPPER, 'rev-parse', '--show-toplevel'], { cwd: linked, env: fx.env, encoding: 'utf8' }).stdout.trim()).toBe(linked);
+  });
+});
+
 describe('#5015 argument rules: the wrapper refuses, exit 2, one line, before git runs', { timeout: 60_000 }, () => {
   const REFUSED: string[][] = [
     ['-c', 'core.pager=x', 'log'],

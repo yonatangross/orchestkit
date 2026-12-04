@@ -26,14 +26,22 @@
 // documented "off" for a filter. With global config off, git-lfs filters do
 // not run here, so an LFS file reads as its pointer.
 //
+// The work tree is never taken from config: the wrapper finds it from the
+// directory alone (the nearest cwd ancestor holding .git) and passes
+// --work-tree=<that dir> before the verb on every git call, so core.worktree
+// (local, an include, or config.worktree under extensions.worktreeConfig) and
+// core.bare cannot point a read at another directory such as HOME. A repo
+// config that sets core.worktree or core.bare=true is refused as well.
+//
 // Refuses (exit 2, one line on stderr, git never runs the read): a verb or
 // flag not on the list, a word that is not plain, an absolute path, a ..
 // path, a :pathspec, a cwd outside a git work tree, git config that cannot be
-// read, and a filter driver in it. Otherwise exits with git's own status.
+// read, a filter driver in it, and core.worktree or core.bare=true in it.
+// Otherwise exits with git's own status.
 // Design and the full key list: references/git-read-wrapper.md.
 
 import { spawnSync } from 'node:child_process';
-import { accessSync, constants, realpathSync } from 'node:fs';
+import { accessSync, constants, realpathSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -87,6 +95,9 @@ export const OVERRIDES = [
 
 const FILTER_KEY = /^filter\.(.+)\.(clean|smudge|process)$/;
 const HOOK_COMMAND_KEY = /^hook\.(.+)\.command$/;
+// git-config(1) bool: a key with no value is true; the -z listing prints it
+// with no newline.
+const GIT_TRUE = /^(true|yes|on|1)$/i;
 
 class Refused extends Error {}
 const refuse = (why) => {
@@ -209,8 +220,36 @@ export function sanitizedEnv(gitBin, callerEnv, extra = []) {
   return env;
 }
 
-function runGit(gitBin, env, cwd, args, capture) {
-  return spawnSync(gitBin, ['--no-pager', ...args], {
+/**
+ * The work tree root, found from the directory alone and never from git
+ * config: the nearest ancestor of cwd (cwd included) holding a .git dir or
+ * .git file, the first place git discovery looks. null when there is none.
+ */
+export function findTopLevel(cwd) {
+  let dir;
+  try {
+    dir = realpathSync(cwd);
+  } catch {
+    return null;
+  }
+  for (;;) {
+    let st = null;
+    try {
+      st = statSync(path.join(dir, '.git'));
+    } catch {
+      st = null;
+    }
+    if (st && (st.isDirectory() || st.isFile())) return dir;
+    const up = path.dirname(dir);
+    if (up === dir) return null;
+    dir = up;
+  }
+}
+
+function runGit(gitBin, env, cwd, args, capture, top) {
+  // --work-tree goes before the verb, added here and never typed: the
+  // caller's words start at the verb (argsReason), so none lands here.
+  return spawnSync(gitBin, ['--no-pager', `--work-tree=${top}`, ...args], {
     cwd,
     env,
     encoding: 'utf8',
@@ -220,19 +259,24 @@ function runGit(gitBin, env, cwd, args, capture) {
 }
 
 /**
- * The checked setup for one read: the git binary, the sanitized environment
- * with every config hook turned off by name, after refusing a cwd outside a
- * work tree, unreadable config, or a filter driver in the repo's config.
+ * The checked setup for one read: the git binary, the work tree root (from
+ * the directory, never from config), the sanitized environment with every
+ * config hook turned off by name, after refusing a cwd outside a work tree,
+ * unreadable config, or a filter driver, core.worktree or core.bare=true in
+ * the repo's config.
  */
 export function prepare(cwd, callerEnv = process.env) {
   const gitBin = findGit(callerEnv.PATH);
   if (!gitBin) refuse('no git on PATH');
   const base = sanitizedEnv(gitBin, callerEnv);
-  const inside = runGit(gitBin, base, cwd, ['rev-parse', '--is-inside-work-tree'], true);
+  const top = findTopLevel(cwd);
+  if (!top) refuse(`the cwd is not inside a git work tree (${cwd})`);
+  const inside = runGit(gitBin, base, cwd, ['rev-parse', '--is-inside-work-tree'], true, top);
   if (inside.status !== 0 || inside.stdout.trim() !== 'true') refuse(`the cwd is not inside a git work tree (${cwd})`);
   // One config read, which runs no program; -z keeps a key whose subsection
-  // holds = or a newline whole. Global and system are already off here.
-  const listed = runGit(gitBin, base, cwd, ['config', '--list', '--includes', '-z'], true);
+  // holds = or a newline whole. Global and system are already off here. The
+  // listing holds config.worktree too when extensions.worktreeConfig is on.
+  const listed = runGit(gitBin, base, cwd, ['config', '--list', '--includes', '-z'], true, top);
   if (listed.status !== 0) refuse(`the git config cannot be read (${(listed.stderr || '').trim().split('\n')[0] || `exit ${listed.status}`})`);
   const hookNames = new Set();
   for (const entry of listed.stdout.split('\0')) {
@@ -243,11 +287,15 @@ export function prepare(cwd, callerEnv = process.env) {
     const lower = key.toLowerCase();
     const f = key.match(FILTER_KEY);
     if (f && value.trim() !== '') refuse(`the repo git config sets ${key}, a filter program a read would run; unset it or review elsewhere`);
+    // --work-tree above outranks both keys; a repo that sets either is
+    // refused too, so no read runs even if a git took them another way.
+    if (lower === 'core.worktree') refuse(`the repo git config sets ${key}, which can point reads outside the repo; unset it or review elsewhere`);
+    if (lower === 'core.bare' && (nl < 0 || GIT_TRUE.test(value.trim()))) refuse(`the repo git config sets ${key}=true, a bare repo has no work tree to review; review elsewhere`);
     const h = key.match(HOOK_COMMAND_KEY);
     if (h && lower.startsWith('hook.')) hookNames.add(h[1]);
   }
   const extra = [...hookNames].map((n) => [`hook.${n}.enabled`, 'false']);
-  return { gitBin, env: sanitizedEnv(gitBin, callerEnv, extra) };
+  return { gitBin, top, env: sanitizedEnv(gitBin, callerEnv, extra) };
 }
 
 /** The full argv after the verb: the forced flags first, then the typed args. */
@@ -263,8 +311,8 @@ export function finalArgs(args) {
  * Throws on a refusal or a non-zero exit.
  */
 export function gitReadSync(cwd, args, callerEnv = process.env) {
-  const { gitBin, env } = prepare(cwd, callerEnv);
-  const r = runGit(gitBin, env, cwd, finalArgs(args), true);
+  const { gitBin, env, top } = prepare(cwd, callerEnv);
+  const r = runGit(gitBin, env, cwd, finalArgs(args), true, top);
   if (r.status !== 0) {
     const err = new Error(`git ${args[0]} exited ${r.status}`);
     err.status = r.status;
@@ -290,7 +338,7 @@ function main(argv) {
     }
     throw err;
   }
-  const r = runGit(setup.gitBin, setup.env, process.cwd(), finalArgs(argv), false);
+  const r = runGit(setup.gitBin, setup.env, process.cwd(), finalArgs(argv), false, setup.top);
   if (r.error) {
     process.stderr.write(`git-read: refused: git did not start (${r.error.message})\n`);
     return 2;
