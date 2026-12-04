@@ -684,6 +684,10 @@ See [CONTRIBUTING.md](./CONTRIBUTING.md) for details.
 <!-- AUTO-GENERATED from CHANGELOG.md by scripts/stamp-whats-new.mjs — do not hand-edit between the ork:whats-new markers. -->
 <!-- Regenerated on `npm run build`; CI (`--check`) fails if this is stale. Full history: [CHANGELOG.md](CHANGELOG.md). -->
 
+**[v10.22.8](https://github.com/yonatangross/orchestkit/compare/v10.22.7...v10.22.8)** · 2026-12-04
+
+- **version:** skip the version gate on t3/ branches (#5585)
+
 **[v10.22.7](https://github.com/yonatangross/orchestkit/compare/v10.22.6...v10.22.7)** · 2026-12-04
 
 - **deps:** allow Anthropic SDK 2.x in the memory extra, gate it in CI (#5582)
@@ -723,10 +727,6 @@ See [CONTRIBUTING.md](./CONTRIBUTING.md) for details.
 **[v10.22.1](https://github.com/yonatangross/orchestkit/compare/v10.22.0...v10.22.1)** · 2026-12-04
 
 - **deps:** bump dompurify from 3.4.18 to 3.5.1 in /docs/site (#5532)
-
-**[v10.22.0](https://github.com/yonatangross/orchestkit/compare/v10.21.2...v10.22.0)** · 2026-12-03
-
-- **site:** one harness picker, marked copy buttons, directional curtain (#5515)
 
 _See [CHANGELOG.md](CHANGELOG.md) for the full release history._
 <!--/ork-->

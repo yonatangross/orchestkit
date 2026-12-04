@@ -18,6 +18,20 @@ export interface ChangelogEntry {
 
 export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
   {
+    "version": "10.22.8",
+    "date": "2026-12-04",
+    "compareUrl": "https://github.com/yonatangross/orchestkit/compare/v10.22.7...v10.22.8",
+    "sections": [
+      {
+        "type": "changed",
+        "heading": "CI/CD",
+        "items": [
+          "**version:** skip the version gate on t3/ branches ([#5585](https://github.com/yonatangross/orchestkit/issues/5585)) ([e48c6f6](https://github.com/yonatangross/orchestkit/commit/e48c6f6abc3c30e16505af4d7d220c255abc9ddc))"
+        ]
+      }
+    ]
+  },
+  {
     "version": "10.22.7",
     "date": "2026-12-04",
     "compareUrl": "https://github.com/yonatangross/orchestkit/compare/v10.22.6...v10.22.7",
