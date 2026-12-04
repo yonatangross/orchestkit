@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agent frontmatter cleanup: declared vs granted MCP servers</title>
+<meta name="description" content="The 36 agents drawn from the real files: the mcpServers each one declared before, the servers its tools list actually grants, and its memory scope. Only the tools list was ever a grant.">
+<style>
+  :root { --bg:#f6f5f1; --ink:#1c1b19; --mute:#6b675f; --line:#dcd8cd; --card:#fff; --ok:#1f7a4d; --warn:#b4541a; --chip:#e9e6dc; --accent:#2b4a8b; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#151513; --ink:#ecebe6; --mute:#a09b90; --line:#33312c; --card:#1d1c19; --ok:#5ec28d; --warn:#e89a62; --chip:#2a2823; --accent:#8fb0f2; } }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.5 system-ui,-apple-system,Segoe UI,sans-serif; }
+  main { max-width:1100px; margin:0 auto; padding:28px 20px 60px; }
+  h1 { font-size:26px; margin:0 0 6px; }
+  .lede { color:var(--mute); max-width:760px; margin:0 0 20px; }
+  .bar { display:flex; flex-wrap:wrap; gap:12px; align-items:center; margin:0 0 14px; }
+  .seg { display:inline-flex; border:1px solid var(--line); border-radius:8px; overflow:hidden; }
+  .seg button { background:var(--card); color:var(--ink); border:0; padding:8px 14px; font:inherit; cursor:pointer; }
+  .seg button[aria-pressed="true"] { background:var(--accent); color:#fff; }
+  .seg button + button { border-left:1px solid var(--line); }
+  .stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:10px; margin:0 0 18px; }
+  .stat { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:10px 12px; }
+  .stat b { display:block; font-size:22px; }
+  .stat span { color:var(--mute); font-size:13px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(250px,1fr)); gap:10px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:10px 12px; min-height:92px; }
+  .card.diff { border-color:var(--warn); }
+  .card h3 { font-size:14px; margin:0 0 6px; word-break:break-word; }
+  .chips { display:flex; flex-wrap:wrap; gap:5px; min-height:24px; }
+  .chip { background:var(--chip); border-radius:6px; padding:1px 8px; font-size:12px; }
+  .chip.none { color:var(--mute); font-style:italic; background:transparent; padding-left:0; }
+  .chip.extra { outline:1.5px solid var(--warn); }
+  .mem { margin-top:8px; font-size:12px; color:var(--mute); }
+  .mem em { font-style:normal; color:var(--ink); }
+  .note { border-left:3px solid var(--accent); padding:6px 12px; margin:18px 0; color:var(--mute); font-size:14px; }
+  code { background:var(--chip); padding:0 4px; border-radius:4px; }
+  footer { margin-top:26px; color:var(--mute); font-size:13px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Declared vs granted: what the 36 agents could reach</h1>
+  <p class="lede">Before this change every agent carried an <code>mcpServers</code> line. Claude Code ignores that field for plugin agents, so it never limited anything; the <code>tools:</code> list was the only grant. Flip the toggle to see each agent's declared list (before) against the servers its tools list actually grants (after). An outlined chip is a server in one view and not the other.</p>
+  <div class="bar" role="group" aria-label="View">
+    <div class="seg">
+      <button id="vb" aria-pressed="true">declared (before)</button>
+      <button id="va" aria-pressed="false">granted (after)</button>
+    </div>
+    <label>Memory scope <select id="mf"><option value="">all</option></select></label>
+  </div>
+  <div class="stats" id="stats"></div>
+  <div class="grid" id="grid"></div>
+  <p class="note">The memory scope on each card is unchanged by this work. The default stays <code>project</code>: a <code>user</code> scope shares one memory across all of a person's repositories and can carry private-repository facts into a public-repository session.</p>
+  <footer>Data read from <code>src/agents/*.md</code> on 2026-12-04: 36 agents, declared lists from the pre-change files, granted lists derived from <code>mcp__&lt;server&gt;__</code> entries in <code>tools:</code> (the hq-ext copy of stitch counts as stitch).</footer>
+</main>
+<script>
+const AGENTS = [{"n":"accessibility-specialist","m":"project","d":["context7"],"g":["context7"]},{"n":"ai-safety-auditor","m":"local","d":["tavily","context7"],"g":["tavily","context7"]},{"n":"backend-system-architect","m":"project","d":["context7"],"g":["context7"]},{"n":"ci-cd-engineer","m":"project","d":["context7"],"g":["context7"]},{"n":"claude-design-orchestrator","m":"project","d":["context7"],"g":["context7"]},{"n":"code-quality-reviewer","m":"project","d":["context7"],"g":["context7"]},{"n":"component-curator","m":"project","d":["storybook-mcp","context7"],"g":["21st-dev-magic","context7","storybook-mcp"]},{"n":"data-pipeline-engineer","m":"project","d":["context7"],"g":["context7"]},{"n":"database-engineer","m":"project","d":["context7"],"g":["context7"]},{"n":"debug-investigator","m":"local","d":["memory","context7"],"g":["memory","context7"]},{"n":"demo-producer","m":"local","d":["context7"],"g":["context7"]},{"n":"deployment-manager","m":"project","d":["context7"],"g":["context7"]},{"n":"design-context-extractor","m":"project","d":["stitch","context7"],"g":["context7","stitch"]},{"n":"design-system-architect","m":"project","d":["context7","stitch","storybook-mcp"],"g":["context7","stitch","storybook-mcp"]},{"n":"emulate-engineer","m":"project","d":["context7"],"g":["context7"]},{"n":"eval-runner","m":"project","d":["context7"],"g":["context7"]},{"n":"event-driven-architect","m":"project","d":["context7"],"g":["context7"]},{"n":"expect-agent","m":"none","d":[],"g":[]},{"n":"frontend-performance-engineer","m":"project","d":["context7"],"g":["context7"]},{"n":"frontend-ui-developer","m":"project","d":["context7","21st-dev-magic","storybook-mcp"],"g":["21st-dev-magic","context7","storybook-mcp"]},{"n":"genui-architect","m":"project","d":["context7"],"g":["context7"]},{"n":"git-operations-engineer","m":"project","d":["context7"],"g":["context7"]},{"n":"infrastructure-architect","m":"project","d":["context7"],"g":["context7"]},{"n":"llm-integrator","m":"project","d":["context7"],"g":["context7"]},{"n":"market-intelligence","m":"local","d":["tavily"],"g":["tavily"]},{"n":"monitoring-engineer","m":"project","d":["tavily","context7"],"g":["tavily","context7"]},{"n":"multimodal-specialist","m":"project","d":["context7"],"g":["context7"]},{"n":"product-strategist","m":"local","d":["tavily"],"g":["tavily"]},{"n":"python-performance-engineer","m":"project","d":["context7"],"g":["context7"]},{"n":"release-engineer","m":"project","d":["context7"],"g":["context7"]},{"n":"security-auditor","m":"local","d":["context7"],"g":["context7"]},{"n":"security-layer-auditor","m":"local","d":[],"g":[]},{"n":"system-design-reviewer","m":"project","d":[],"g":[]},{"n":"test-generator","m":"project","d":["context7"],"g":["context7"]},{"n":"web-research-analyst","m":"local","d":["tavily","context7"],"g":["tavily","context7"]},{"n":"workflow-architect","m":"project","d":["context7"],"g":["context7"]}];
+let view = 'before';
+const grid = document.getElementById('grid'), stats = document.getElementById('stats');
+const mf = document.getElementById('mf');
+[...new Set(AGENTS.map(a => a.m))].sort().forEach(s => { const o = document.createElement('option'); o.value = s; o.textContent = s; mf.appendChild(o); });
+const same = a => a.d.length === a.g.length && a.d.every(s => a.g.includes(s));
+function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; }
+function render() {
+  const list = AGENTS.filter(a => !mf.value || a.m === mf.value);
+  grid.replaceChildren();
+  for (const a of list) {
+    const shown = view === 'before' ? a.d : a.g, other = view === 'before' ? a.g : a.d;
+    const card = el('div', 'card' + (same(a) ? '' : ' diff'));
+    card.appendChild(el('h3', '', a.n));
+    const chips = el('div', 'chips');
+    if (!shown.length) chips.appendChild(el('span', 'chip none', 'no MCP server'));
+    for (const s of shown) chips.appendChild(el('span', 'chip' + (other.includes(s) ? '' : ' extra'), s));
+    card.appendChild(chips);
+    const mem = el('div', 'mem', 'memory: '); mem.appendChild(el('em', '', a.m));
+    card.appendChild(mem);
+    grid.appendChild(card);
+  }
+  const sum = f => AGENTS.reduce((n, a) => n + f(a).length, 0);
+  const rows = [
+    [view === 'before' ? sum(a => a.d) : sum(a => a.g), view === 'before' ? 'server entries declared' : 'server entries granted'],
+    [AGENTS.filter(a => !same(a)).length, 'agents whose two lists differ'],
+    [AGENTS.filter(a => a.g.length === 0).length, 'agents granting no MCP server'],
+    [list.length + ' of ' + AGENTS.length, 'agents shown']
+  ];
+  stats.replaceChildren();
+  for (const [v, l] of rows) { const s = el('div', 'stat'); s.appendChild(el('b', '', String(v))); s.appendChild(el('span', '', l)); stats.appendChild(s); }
+}
+for (const [id, v] of [['vb', 'before'], ['va', 'after']]) {
+  document.getElementById(id).addEventListener('click', () => {
+    view = v;
+    document.getElementById('vb').setAttribute('aria-pressed', String(v === 'before'));
+    document.getElementById('va').setAttribute('aria-pressed', String(v === 'after'));
+    render();
+  });
+}
+mf.addEventListener('change', render);
+render();
+</script>
+</body>
+</html>

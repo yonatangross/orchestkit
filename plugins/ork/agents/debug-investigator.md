@@ -18,13 +18,13 @@ tools:
   - TaskCreate
   - TaskUpdate
   - TaskList
-  # mcpServers: [memory] below is metadata, not a grant (#3461). Read-only
+  # memory grant (#3461). Read-only
   # trio only: a debug run may read the knowledge graph, never mutate it,
   # so create_*/add_*/delete_* stay excluded.
   - mcp__memory__search_nodes
   - mcp__memory__read_graph
   - mcp__memory__open_nodes
-  # mcpServers: [context7] below is metadata, not a grant (#3461): without
+  # context7 grant (#3461): without
   # these entries the agent cannot call context7 and silently degrades to
   # WebSearch. Read-only surface; resolve the library ID first, then query.
   - mcp__context7__resolve-library-id
@@ -34,7 +34,6 @@ skills:
   - fix-issue
   - errors
   - memory
-mcpServers: [memory, context7]
 metadata:
   category: "testing"
   taskTypes: "debug"

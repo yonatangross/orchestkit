@@ -24,7 +24,7 @@ tools:
   - TaskCreate
   - TaskUpdate
   - TaskList
-  # mcpServers: [context7] below is metadata, not a grant (#3461): without
+  # context7 grant (#3461): without
   # these entries the agent cannot call context7 and silently degrades to
   # WebSearch. Read-only surface; resolve the library ID first, then query.
   - mcp__context7__resolve-library-id
@@ -38,7 +38,6 @@ skills:
   - architecture-patterns
   - quality-gates
   - memory
-mcpServers: [context7]
 background: true
 initialPrompt: "Check TaskList for pending review tasks. Identify the files and changes that need quality review."
 metadata:
