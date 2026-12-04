@@ -1005,16 +1005,6 @@ export const GRAPH_NODES: SkillGraphNode[] = [
     "usedByCount": 0
   },
   {
-    "id": "task-dependency-patterns",
-    "label": "Task Dependency Patterns",
-    "type": "reference",
-    "complexity": "medium",
-    "category": "other",
-    "hasDeps": false,
-    "depCount": 0,
-    "usedByCount": 0
-  },
-  {
     "id": "telemetry-inspect",
     "label": "Telemetry Inspect",
     "type": "command",

@@ -5,11 +5,11 @@ import type { Totals, AgentSummary, CategoryMeta } from "./types";
 
 export const TOTALS: Totals = {
   "plugins": 2,
-  "skills": 115,
-  "coreSkills": 82,
+  "skills": 114,
+  "coreSkills": 81,
   "extrasSkills": 33,
   "agents": 36,
-  "hooks": 163,
+  "hooks": 162,
   "commands": 47,
   "compositions": 14
 };
@@ -92,7 +92,7 @@ export const AGENTS: AgentSummary[] = [
   },
   {
     "name": "database-engineer",
-    "description": "PostgreSQL specialist: schema design, migrations, query optimization, pgvector/full-text search, Alembic migrations.",
+    "description": "PostgreSQL, MySQL and MariaDB specialist: schema design, migrations, query optimization, pgvector/full-text search, Alembic and plain-SQL migrations.",
     "plugins": [
       "ork"
     ],

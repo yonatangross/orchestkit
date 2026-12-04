@@ -1,6 +1,6 @@
 ---
 title: OrchestKit Skills Reference
-description: "Complete reference for all 115 OrchestKit skills: workflows, patterns and quality gates a coding agent loads on demand, each with its command and examples."
+description: "Complete reference for all 114 OrchestKit skills: workflows, patterns and quality gates a coding agent loads on demand, each with its command and examples."
 ---
 
 import { SkillAtlas } from '@/components/world/skill-atlas';
@@ -9,7 +9,7 @@ import { SkillAtlas } from '@/components/world/skill-atlas';
 
 # OrchestKit Skills Reference
 
-OrchestKit includes **115 skills**, reusable knowledge modules that provide patterns, frameworks, and workflows.
+OrchestKit includes **114 skills**, reusable knowledge modules that provide patterns, frameworks, and workflows.
 
 | Skill | Type | Complexity | Description |
 |-------|------|------------|-------------|
@@ -113,7 +113,6 @@ OrchestKit includes **115 skills**, reusable knowledge modules that provide patt
 | [Setup](/docs/reference/skills/setup) | Command | medium | Onboarding wizard: scans the codebase and stack, recommends skills and MCP servers, scores readiness. Use when setting up OrchestKit in a project or rescanning after big changes. |
 | [Storybook Testing](/docs/reference/skills/storybook-testing) | Reference | medium | Storybook 10 testing: Vitest integration, CSF3 factories, play() interaction tests, Chromatic TurboSnap, automocking, a11y addon, autodocs. Use when writing component stories, setting up visual regression, Storybook CI, or migrating from Storybook 9. |
 | [Swarm Migrate](/docs/reference/skills/swarm-migrate) | Command | high | Cross-repo migration swarm: one coordinator and a subagent per repo apply the same change, open PRs, wait for CI, and log to a shared ledger. Use for org-wide dependency bumps or codemods. Not for one repo (use implement). |
-| [Task Dependency Patterns](/docs/reference/skills/task-dependency-patterns) | Reference | medium | Task Management patterns with TaskCreate, TaskUpdate, TaskGet, TaskList tools. Decompose complex work into trackable tasks with dependency chains. Use when managing multi-step implementations, coordinating parallel work, or tracking completion status. |
 | [Telemetry Inspect](/docs/reference/skills/telemetry-inspect) | Command | low | Read-only check of this project's OrchestKit telemetry files: write counts, sizes, schema locks, growth and orphans. Use when verifying the observability pipeline or hunting a missing writer. |
 | [Testing E2E](/docs/reference/skills/testing-e2e) | Reference | medium | Playwright E2E patterns: page objects, visual regression, axe-core accessibility, CI. Use when writing E2E tests or setting up Playwright. |
 | [Testing Integration](/docs/reference/skills/testing-integration) | Reference | medium | Integration and contract tests: API endpoints, databases, Pact contracts, property-based tests, Zod validation. Use when testing API or service boundaries. |

@@ -7,21 +7,14 @@
  * looks at, plus the spawn rows the hook is meant to see.
  */
 
-import { describe, test, expect, beforeEach, afterEach, vi } from 'vitest';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { describe, test, expect, beforeEach, afterEach } from 'vitest';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
-
-// The task-done prompt only reaches its quiescence check near the context
-// ceiling; the measurement itself is covered in transcript-context.test.ts.
-vi.mock('../../lib/transcript-context.js', () => ({
-  readMeasuredContextTokens: vi.fn(() => 100_000_000),
-}));
 
 import { contextGate } from '../../subagent-start/context-gate.js';
 import { agentWatchdog } from '../../subagent-stop/watchdog.js';
 import { preCompactGuard } from '../../lifecycle/pre-compact-guard.js';
-import { preCompactTaskDonePrompt } from '../../lifecycle/pre-compact-task-done-prompt.js';
 import type { HookInput } from '../../types.js';
 
 const SESSION = 'session-lineage-readers';
@@ -29,7 +22,7 @@ const MINUTE = 60 * 1000;
 let project = '';
 let log = '';
 const saved: Record<string, string | undefined> = {};
-const ENV = ['CLAUDE_PROJECT_DIR', 'CLAUDE_SESSION_ID', 'CLAUDE_CODE_ALLOW_COMPACT_DURING_AGENTS', 'ORK_NO_PRECOMPACT_PROMPT'];
+const ENV = ['CLAUDE_PROJECT_DIR', 'CLAUDE_SESSION_ID', 'CLAUDE_CODE_ALLOW_COMPACT_DURING_AGENTS'];
 
 const at = (msAgo: number): string => new Date(Date.now() - msAgo).toISOString();
 
@@ -61,7 +54,6 @@ beforeEach(() => {
   process.env.CLAUDE_PROJECT_DIR = project;
   process.env.CLAUDE_SESSION_ID = SESSION;
   delete process.env.CLAUDE_CODE_ALLOW_COMPACT_DURING_AGENTS;
-  delete process.env.ORK_NO_PRECOMPACT_PROMPT;
 });
 
 afterEach(() => {
@@ -120,18 +112,5 @@ describe('lineage rows are not spawns', () => {
     const result = preCompactGuard(base({ trigger: 'manual' }));
 
     expect(result).toMatchObject({ decision: 'block' });
-  });
-
-  test('the task-done prompt stays quiescent when only agents stopped recently', () => {
-    writeLog([startRow('old-one', 30 * MINUTE), ...many(12, 0)]);
-
-    preCompactTaskDonePrompt(base({ trigger: 'manual', project_dir: project }));
-
-    const telemetry = join(project, '.claude', 'telemetry', 'pre-compact-decisions.jsonl');
-    expect(existsSync(telemetry)).toBe(true);
-    const row = JSON.parse(readFileSync(telemetry, 'utf8').trim().split('\n').pop() as string) as {
-      signals: { quiescent: boolean };
-    };
-    expect(row.signals.quiescent).toBe(true);
   });
 });

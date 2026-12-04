@@ -511,7 +511,8 @@ describe('Cross-Bundle Consistency', () => {
     //              own default timeout into every call that had none, and in
     //              auto mode that changed input voided the classifier review
     //              (no hooks.json entry of its own, validate-counts.sh unchanged).
-    expect(totalHooks).toBe(182);
+    // 182 -> 181: #4694 - lifecycle/pre-compact-task-done-prompt retired.
+    expect(totalHooks).toBe(181);
   });
 });
 

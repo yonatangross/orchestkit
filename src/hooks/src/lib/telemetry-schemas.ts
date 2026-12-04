@@ -195,8 +195,9 @@ export interface SubagentSpawnEntry {
    * no description there — live-verified). Entries before 2026-06-11 have
    * neither tag. CC provides no field to correlate the two.
    * 'lineage' = lineage-recorder at SubagentStop (#5466): one per agent_id,
-   * with tool_use_id, parent_agent_id (absent for a main-thread spawn) and
-   * spawn_depth from CC's meta.json. Join it to the start row on agent_id. Its
+   * with parent_agent_id (absent for a main-thread spawn), spawn_depth and,
+   * when CC's meta.json has one, tool_use_id (absent on some rows, #5497, so
+   * those cannot be joined to the PreToolUse row). Join it to the start row on agent_id. Its
    * timestamp is the stop time, so it is NOT a spawn event.
    */
   source?: 'pretool' | 'start' | 'lineage';

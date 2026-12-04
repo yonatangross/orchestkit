@@ -783,8 +783,6 @@ TaskUpdate(taskId="2", status="completed")    # When done
 
 ### Reference
 
-See `task-dependency-patterns` skill for the complete pattern library: dependency chains, fan-out/fan-in, agent team coordination, context exhaustion handling.
-
 ## Agent Coordination Patterns (CC 2.1.33+)
 
 Skills that spawn Agent subagents should include these coordination patterns. This ensures agents don't work in silos and users see progress.
