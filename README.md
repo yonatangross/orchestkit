@@ -684,6 +684,10 @@ See [CONTRIBUTING.md](./CONTRIBUTING.md) for details.
 <!-- AUTO-GENERATED from CHANGELOG.md by scripts/stamp-whats-new.mjs — do not hand-edit between the ork:whats-new markers. -->
 <!-- Regenerated on `npm run build`; CI (`--check`) fails if this is stale. Full history: [CHANGELOG.md](CHANGELOG.md). -->
 
+**[v10.22.5](https://github.com/yonatangross/orchestkit/compare/v10.22.4...v10.22.5)** · 2026-12-04
+
+- **dependabot:** group mods bumps, label root pip PRs (#5568)
+
 **[v10.22.4](https://github.com/yonatangross/orchestkit/compare/v10.22.3...v10.22.4)** · 2026-12-04
 
 - **agents:** drop dead mcpServers frontmatter, document memory scopes (#5570)
@@ -724,15 +728,6 @@ See [CONTRIBUTING.md](./CONTRIBUTING.md) for details.
 **[v10.21.1](https://github.com/yonatangross/orchestkit/compare/v10.21.0...v10.21.1)** · 2026-12-02
 
 - **deps:** bump the npm-minor-patch group across 1 directory with 6 updates (#5504)
-
-**[v10.21.0](https://github.com/yonatangross/orchestkit/compare/v10.20.6...v10.21.0)** · 2026-12-02
-
-- **docs:** add a Glyph spotlight page and the /skills/glyph short URL (#5518)
-- **deps:** clear ws, minimatch and terser audit findings (#5521)
-- **deps:** raise cross-spawn to 7.1.0 (osv HIGH) (#5517)
-- **deps-dev:** bump @biomejs/biome (#5501)
-- **deps:** bump @anthropic-ai/sdk (#5500)
-- …and 4 more (see [CHANGELOG.md](CHANGELOG.md))
 
 _See [CHANGELOG.md](CHANGELOG.md) for the full release history._
 <!--/ork-->
