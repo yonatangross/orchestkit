@@ -282,18 +282,63 @@ updates:
       include: "scope"
     labels:
       - "dependencies"
+    # Grouping across the five mods (group-by is documented at
+    # https://docs.github.com/en/code-security/reference/supply-chain-security/dependabot-options-reference ):
+    # without `group-by`, a group is formed per directory, so one @types/node
+    # major opened five PRs (one per mod). `group-by: dependency-name` makes ONE
+    # PR per dependency across all matched directories. Order matters: a
+    # dependency goes to the FIRST group it matches (same page, "groups").
     groups:
+      # vitest and @vitest/* must move together (#3976), so this group does NOT
+      # use group-by (which would split them into one PR per package). No
+      # `update-types`, so it covers the major. One PR per mod, as elsewhere.
+      vitest:
+        patterns:
+          - "vitest"
+          - "@vitest/*"
+      # Majors: one PR per dependency across all mods (@types/node, typescript),
+      # so a major is reviewed once. The automerge workflow still holds majors.
+      npm-major:
+        group-by: dependency-name
+        update-types:
+          - "major"
       npm-minor-patch:
+        group-by: dependency-name
         update-types:
           - "minor"
           - "patch"
     open-pull-requests-limit: 5
 
-  # ── pip: root and the two Python packages (#4220 ES-3) ──────────────
+  # ── pip: root (#4220 ES-3) ──────────────────────────────────────────
+  # The root pyproject.toml is an extra-file governed by release-please, so a
+  # bump that widens a dependency range there fails the Release-Please File
+  # Guard. That guard skips a PR carrying `release-please-override`, and does
+  # NOT skip dependabot[bot] by author. The label is set on this entry only, so
+  # the two packages below stay guarded. Dependabot never edits `version`.
+  - package-ecosystem: "pip"
+    directory: "/"
+    cooldown:
+      default-days: 14
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    commit-message:
+      prefix: "chore"
+      include: "scope"
+    labels:
+      - "dependencies"
+      - "release-please-override"
+    groups:
+      pip-minor-patch:
+        update-types:
+          - "minor"
+          - "patch"
+    open-pull-requests-limit: 5
+
+  # ── pip: the two Python packages (#4220 ES-3) ───────────────────────
   # tests/evals/scaffolds/python-fastapi is a test fixture, left out on purpose.
   - package-ecosystem: "pip"
     directories:
-      - "/"
       - "/packages/hook-contract-py"
       - "/packages/orchestkit-py"
     cooldown:
