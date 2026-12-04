@@ -21,13 +21,13 @@ This page covers the most frequent issues OrchestKit users encounter, ordered by
 
 ```bash
 # Verify the plugin is installed
-claude plugins list
+claude plugin list
 
-# If missing, reinstall
-claude plugins install orchestkit
+# If missing, add the marketplace and reinstall
+claude plugin marketplace add yonatangross/orchestkit
+claude plugin install ork@orchestkit
 
-# If installed but not detected, restart Claude Code
-claude --restart
+# If installed but not detected, quit Claude Code and start it again
 ```
 
 <Callout type="info">
@@ -76,8 +76,9 @@ See [Hook Debugging](/docs/troubleshooting/hook-debugging) for deeper investigat
 # Verify skill exists in source
 ls src/skills/your-skill/SKILL.md
 
-# Check the manifest includes the skill
-grep "your-skill" manifests/ork.json
+# manifests/ork.json sets "skills": "all", so a skill ships unless it is
+# listed in skillsExclude (those move to the ork-extras plugin)
+grep "your-skill" manifests/ork.json && echo "excluded from the core plugin"
 
 # Validate skill structure
 npm run test:skills
@@ -164,9 +165,10 @@ npm install -g @anthropic-ai/claude-code@latest
 # Run the full test suite to identify the issue
 npm test
 
-# Common: skill referenced in manifest but not in src/
-diff <(jq -r '.skills[]' manifests/ork.json | sort) \
-     <(ls src/skills/ | sort)
+# Common: skill listed in skillsExclude but missing from src/
+# ("skills" in the manifest is the string "all", so there is no list to diff)
+comm -23 <(jq -r '.skillsExclude[]' manifests/ork.json | sort) \
+         <(ls src/skills/ | sort)
 
 # Common: hook referenced in hooks.json but not compiled
 cd src/hooks && npm run build
@@ -207,7 +209,7 @@ Only use `--no-verify` for changes you are confident about. For substantial code
 
 ## 8. Count Drift After Adding Skills or Hooks
 
-**Symptom:** Tests fail with "expected 113 skills, found 73" or similar count mismatches.
+**Symptom:** Tests fail with "Skills: declared 113, actual 115" or similar count mismatches.
 
 **Cause:** Adding a skill or hook updates the source files but not the count references scattered across the codebase.
 
@@ -215,7 +217,7 @@ Only use `--no-verify` for changes you are confident about. For substantial code
 
 ```bash
 # Run the count validation script
-./tests/validate-counts.sh
+bash bin/validate-counts.sh
 
 # Update counts in all locations
 # The script will tell you which files need updating
@@ -229,7 +231,7 @@ Files that reference counts and must stay in sync:
 - `tests/hooks/split-bundles.test.ts`
 
 <Callout type="info">
-Count drift is the most common consistency bug in OrchestKit. After adding any skill, agent, or hook, always run `./tests/validate-counts.sh` before committing.
+Count drift is the most common consistency bug in OrchestKit. After adding any skill, agent, or hook, always run `bash bin/validate-counts.sh` before committing.
 </Callout>
 
 ---
