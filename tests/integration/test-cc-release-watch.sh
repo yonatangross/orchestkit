@@ -73,14 +73,7 @@ trap restore EXIT
 # Reset to clean state for tests
 rm -rf shared/cc-snapshots/*.md shared/cc-adoption-gaps.json shared/gh-issue-args.json
 
-# Pre-populate snapshots for every prior version that's <= cc-support.json.latest
-# to simulate the production steady state. This isolates Test 1 to the "one new
-# version" scenario (2.1.331 — the synthetic fixture's top version, the only
-# entry NOT in the pre-populated snapshot set below) without triggering the
-# M130-hotfix recovery path that re-snapshots equal-version-but-missing-on-disk
-# entries (covered by Test 4 below). The fixture's top version tracks
-# cc-support.json.latest (currently 2.1.331) so Test 4's recovery target — which
-# reads `.latest` — finds a matching changelog entry; bump both together.
+# Seed the fixture's older snapshots so only its top entry is missing.
 mkdir -p shared/cc-snapshots
 for v in 2.1.126 2.1.127 2.1.128 2.1.129 2.1.131 2.1.132 2.1.133 2.1.136 2.1.137 2.1.138; do
   echo "# Claude Code $v (placeholder for test)" > "shared/cc-snapshots/$v.md"
@@ -181,17 +174,14 @@ fi
 
 # ============================================================================
 # Test 4: recovery path — equal-version + missing snapshot is re-included
-# (M130 hotfix). Reads cc-support.json.latest (2.1.331 today) so this test
-# stays aligned with the floor whenever the support window bumps. The synthetic
-# fixture's top version must match this value (see Test 1 setup note).
-# Removes the latest's snapshot from disk; rerunning must re-snapshot it
-# instead of silently skipping.
+# Give the watcher a changelog entry matching the current support version.
 # ============================================================================
 RECOVERY_VERSION=$(jq -r '.latest' shared/cc-support.json)
 rm -f "shared/cc-snapshots/${RECOVERY_VERSION}.md"
 rm -f shared/cc-adoption-gaps.json shared/gh-issue-args.json
 
-CC_RELEASE_WATCH_FIXTURE=tests/fixtures/cc-changelogs/synthetic.md \
+printf '# Changelog\n\n## %s\n\n- Recovery fixture entry\n' "$RECOVERY_VERSION" > "$ORK_TMP/recovery.md"
+CC_RELEASE_WATCH_FIXTURE="$ORK_TMP/recovery.md" \
   node scripts/cc-release-watch.mjs > $ORK_TMP/watch-recover.txt 2>&1
 
 if [ -f "shared/cc-snapshots/${RECOVERY_VERSION}.md" ]; then

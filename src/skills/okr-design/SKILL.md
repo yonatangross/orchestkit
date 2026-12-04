@@ -1,6 +1,6 @@
 ---
 name: okr-design
-compatibility: "Claude Code 2.1.328+"
+compatibility: "Claude Code 2.1.332+"
 description: "OKR trees, KPIs, North Star metric, leading and lagging indicators, experiment guardrails. Use when setting goals or success metrics."
 user-invocable: false
 disable-model-invocation: false

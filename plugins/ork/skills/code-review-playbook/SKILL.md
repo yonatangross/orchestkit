@@ -1,7 +1,7 @@
 ---
 name: code-review-playbook
 license: MIT
-compatibility: "Claude Code 2.1.328+."
+compatibility: "Claude Code 2.1.332+."
 description: "Review process, conventional comments, language checklists and feedback templates. Use when reviewing code or standardizing review practice. To review a PR end to end, use review-pr."
 context: inherit
 user-invocable: false

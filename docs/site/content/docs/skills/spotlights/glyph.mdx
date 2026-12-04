@@ -5,6 +5,7 @@ description: "Glyph, the free OrchestKit skill that draws coding agent answers a
 ---
 
 import { Callout } from 'fumadocs-ui/components/callout';
+import { MinCC } from '@/components/count';
 
 Glyph is the OrchestKit skill that draws an answer instead of describing it. Ask where a task stands, what is using your disk or how two designs compare, and the reply comes back as a status board, an inventory, a comparison or a flow, in box drawing characters inside the chat. In Claude Code the command is `/ork:glyph`.
 
@@ -56,7 +57,7 @@ Glyph is part of OrchestKit. Pick your agent.
 
 ### Claude Code
 
-Paste in a terminal. The `ork` plugin includes Glyph, and needs Claude Code 2.1.328 or later.
+Paste in a terminal. The `ork` plugin includes Glyph, and needs Claude Code <MinCC /> or later.
 
 ```bash
 claude plugin marketplace add yonatangross/orchestkit

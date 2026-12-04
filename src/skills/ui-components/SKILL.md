@@ -1,7 +1,7 @@
 ---
 name: ui-components
 license: MIT
-compatibility: "Claude Code 2.1.328+."
+compatibility: "Claude Code 2.1.332+."
 description: UI component library patterns for shadcn/ui and Radix Primitives. Use when building accessible component libraries, customizing shadcn components, using Radix unstyled primitives, or creating design system foundations.
 user-invocable: false
 metadata:
