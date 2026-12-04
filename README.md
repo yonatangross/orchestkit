@@ -684,6 +684,11 @@ See [CONTRIBUTING.md](./CONTRIBUTING.md) for details.
 <!-- AUTO-GENERATED from CHANGELOG.md by scripts/stamp-whats-new.mjs — do not hand-edit between the ork:whats-new markers. -->
 <!-- Regenerated on `npm run build`; CI (`--check`) fails if this is stale. Full history: [CHANGELOG.md](CHANGELOG.md). -->
 
+**[v10.22.2](https://github.com/yonatangross/orchestkit/compare/v10.22.1...v10.22.2)** · 2026-12-04
+
+- **cc:** bump support floor 2.1.328 → 2.1.332 (#5527)
+- **ci:** cover mods and pip in dependabot (#5537)
+
 **[v10.22.1](https://github.com/yonatangross/orchestkit/compare/v10.22.0...v10.22.1)** · 2026-12-04
 
 - **deps:** bump dompurify from 3.4.18 to 3.5.1 in /docs/site (#5532)
@@ -720,10 +725,6 @@ See [CONTRIBUTING.md](./CONTRIBUTING.md) for details.
 - **hooks:** record subagent lineage at SubagentStop ([#5466](https://github.com/yonatangross/orchestkit/issues/5466), [#5171](https://github.com/yonatangross/orchestkit/issues/5171)) (#5495)
 - **memory:** match Python date handling in the staleness playground (#5498)
 - stabilize scanning gate references (#5493)
-
-**[v10.20.4](https://github.com/yonatangross/orchestkit/compare/v10.20.3...v10.20.4)** · 2026-11-29
-
-- **docs:** improve agent readiness surfaces (#5483)
 
 _See [CHANGELOG.md](CHANGELOG.md) for the full release history._
 <!--/ork-->
