@@ -183,12 +183,15 @@ function makeFake$(options: Fake$Options = {}): Fake$Record {
 interface CapturedHooks {
   hooks: Map<string, RegisteredHook>;
   matchers: Map<string, unknown>;
+  /** .catch handlers the module registered, by event. */
+  catches: Map<string, (...args: unknown[]) => unknown>;
 }
 
 /** Captures both on(event, hook) and on(event, matcher, hook) registrations. */
 function captureHooks(): CapturedHooks {
   const hooks = new Map<string, RegisteredHook>();
   const matchers = new Map<string, unknown>();
+  const catches = new Map<string, (...args: unknown[]) => unknown>();
   register((event: string, matcherOrHook: unknown, hook?: unknown) => {
     if (hook === undefined) {
       hooks.set(event, matcherOrHook as RegisteredHook);
@@ -196,8 +199,10 @@ function captureHooks(): CapturedHooks {
       matchers.set(event, matcherOrHook);
       hooks.set(event, hook as RegisteredHook);
     }
+    // The engine's registration: on() returns an object that takes one .catch.
+    return { catch: (handler: (...args: unknown[]) => unknown) => void catches.set(event, handler) };
   }, {});
-  return { hooks, matchers };
+  return { hooks, matchers, catches };
 }
 
 function asNext<E>(result: unknown): (ev: E) => Promise<unknown> {
@@ -215,6 +220,16 @@ describe('registration', () => {
   test('registers the four required hooks', () => {
     const { hooks } = captureHooks();
     expect([...hooks.keys()].sort()).toEqual(['command.run', 'session.start', 'tool.call', 'ui.render']);
+  });
+
+  // #4691: tool.call is a gating site; `claude plugin validate --json` lists it
+  // with hasCatch:false unless the registration takes a .catch. Advisory hook, so
+  // the last resort is the no-op answer, never a deny.
+  test('tool.call carries a .catch that answers no-op, never a deny', async () => {
+    const { catches } = captureHooks();
+    const handler = catches.get('tool.call');
+    expect(handler).toBeTypeOf('function');
+    expect(await handler!(new Error('runtime stopped the hook'))).toEqual({});
   });
 
   test('scopes command.run to the lessons command', () => {

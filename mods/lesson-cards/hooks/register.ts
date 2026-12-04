@@ -235,10 +235,15 @@ function matchToolCall(e: ToolCallEvent, loaded: Corpus): MatchedLesson[] {
   return [];
 }
 
+/** What on() returns on CC 2.1.282: a registration that takes one .catch. */
+export interface Registration {
+  catch(handler: (...args: unknown[]) => unknown): unknown;
+}
+
 /**
  * Register the lesson-cards hooks.
  */
-export function register(on: (event: string, matcherOrHook: unknown, hook?: unknown) => void, _options?: unknown): void {
+export function register(on: (event: string, matcherOrHook: unknown, hook?: unknown) => Registration, _options?: unknown): void {
   on('session.start', async ($: Hook$, e: SessionStartEvent, next: NextFn<SessionStartEvent>) => {
     // Register first: CC skips the whole hook when session.start throws, so a
     // corpus load failure must never take the /lessons command down with it
@@ -289,7 +294,11 @@ export function register(on: (event: string, matcherOrHook: unknown, hook?: unkn
       ? (result.context as unknown[]).filter((c): c is string => typeof c === 'string' && c !== '')
       : [];
     return { ...result, context: prior.includes(context) ? prior : [...prior, context] };
-  });
+  })
+    // tool.call is a gating site: a throw the runtime sees would otherwise gate the
+    // call (`claude plugin validate --json` reports hasCatch:false without this, #4691).
+    // The hook is advisory, so the last resort is the no-op answer, never a deny.
+    .catch(() => ({}));
 
   // Wrap, never mutate: next(e) hands back an opaque engine node ({ type, ref }),
   // so the card goes beside it in a new column Box built from $.ui.resolve(e).
