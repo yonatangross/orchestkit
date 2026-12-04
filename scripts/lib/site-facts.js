@@ -71,9 +71,8 @@ function computeFacts(root, { lenient = false } = {}) {
     .map((d) => d.name);
   const extras = readJson(root, 'manifests/ork-extras.json').skills || [];
   const coreExclude = readJson(root, 'manifests/ork.json').skillsExclude || [];
-  const invocable = skillNames.filter((s) =>
-    /^user-invocable:\s*true\s*$/m.test(frontmatter(fs.readFileSync(path.join(skillsDir, s, 'SKILL.md'), 'utf8'))),
-  ).length;
+  const skillFm = skillNames.map((s) => frontmatter(fs.readFileSync(path.join(skillsDir, s, 'SKILL.md'), 'utf8')));
+  const invocable = skillFm.filter((fm) => /^user-invocable:\s*true\s*$/m.test(fm)).length;
 
   const agentsDir = path.join(root, 'src/agents');
   const agentFiles = fs

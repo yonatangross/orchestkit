@@ -9,13 +9,16 @@
  * instead (<Count k="..." />, a stamped README marker).
  *
  * Not literals, by construction:
- * - text inside a fenced code block (sample output, config, shell);
+ * - text inside a fenced code block (sample output, config, shell), and digits inside an
+ *   inline code span (`claude --from-pr 123`);
  * - a line carrying the ignore marker WITH a reason: `docs-facts-ignore: <reason>`
  *   (in MDX `{/* docs-facts-ignore: historical, the 2026-06 release *\/}`,
  *   in markdown `<!-- docs-facts-ignore: ... -->`);
  * - a value inside a stamped marker `<!--ork:KEY-->N<!--/ork-->` (the build writes it);
  * - versions and decimals (2.1.332, 5.5), issue and PR refs (#3461), dates, ordered-list
  *   markers (1. ...), and numbers glued to or followed by a unit (50ms, 52 KB, 2x, 3rd, 90%);
+ * - model versions (Sonnet 5, Opus 4+, Claude 4) and hyphen adjectives (3-tier), while
+ *   "36-agent" is still a literal;
  * - link targets, URLs and href/src attribute values;
  * - a noun that is part of a path or file name (hooks.json, src/hooks/, agent_id).
  *
@@ -46,7 +49,10 @@ function scrub(line) {
     .replace(/\]\([^)]*\)/g, blank)
     .replace(/\b(?:href|src|to)=("[^"]*"|'[^']*')/g, blank)
     .replace(/https?:\/\/\S+/g, blank)
-    .replace(/\b\d{4}-\d{2}(?:-\d{2})?\b/g, blank);
+    .replace(/\b\d{4}-\d{2}(?:-\d{2})?\b/g, blank)
+    // Digits inside an inline code span are code or sample output (`--from-pr 123`,
+    // `Hooks: 0 active`). The words stay, so "6 agents use `opus`" is still a literal.
+    .replace(/`[^`]*`/g, (s) => s.replace(/\d/g, ' '));
 }
 
 function tokenize(line) {
@@ -62,6 +68,8 @@ function tokenize(line) {
       const skip =
         text.includes('.') ||
         /[#$vV@\w]/.test(before) ||
+        // An identifier such as GH-4146 or PR-12.
+        (before === '-' && /[A-Za-z]/.test(line[start - 2] ?? '')) ||
         /[A-Za-z%_]/.test(after);
       toks.push({ kind: 'num', text, start, end, skip });
     } else {
@@ -89,7 +97,15 @@ export function literalsInLine(rawLine) {
     if (t.kind !== 'num' || t.skip) return;
     if (i === 0 && listMarker) return;
     const next = toks[i + 1];
-    if (next?.kind === 'word' && UNITS.has(next.lower) && !line.slice(t.end, next.start).trim()) return;
+    const prev = toks[i - 1];
+    const gap = next ? line.slice(t.end, next.start) : '';
+    if (next?.kind === 'word' && UNITS.has(next.lower) && !gap.trim()) return;
+    // "3-tier", "5-dimension": a hyphen compound with a non-count word is an adjective.
+    // "36-agent" stays a literal.
+    if (next?.kind === 'word' && gap === '-' && !COUNT_NOUNS.has(next.lower)) return;
+    // A number right after a model name is its version: "Sonnet 5", "Opus 4+", "Claude 4".
+    if (prev?.kind === 'word' && (MODEL_TIERS.has(prev.lower) || prev.lower === 'claude') && !line.slice(prev.end, t.start).trim()) return;
+    if (line[t.end] === '+') return;
     let hit = null;
     for (let j = i + 1; j <= Math.min(i + FORWARD, toks.length - 1) && !hit; j++) {
       const w = toks[j];

@@ -20,6 +20,13 @@ on:
       - "scripts/build-docs.sh"
       - "scripts/build-plugins.sh"
       - "scripts/check-docs-facts.mjs"
+      - "scripts/generate-site-facts.js"
+      - "scripts/lib/site-facts.js"
+      - "scripts/lib/count-literals.mjs"
+      - "scripts/stamp-counts.sh"
+      - "bin/count-hooks.sh"
+      - "manifests/ork-extras.json"
+      - "configs/docs-facts-baseline.json"
       - "scripts/lib/parse-frontmatter.js"
       - "scripts/seo/link-graph.mjs"
       - "shared/cc-support.json"
@@ -68,6 +75,13 @@ jobs:
               - 'scripts/build-docs.sh'
               - 'scripts/build-plugins.sh'
               - 'scripts/check-docs-facts.mjs'
+              - 'scripts/generate-site-facts.js'
+              - 'scripts/lib/site-facts.js'
+              - 'scripts/lib/count-literals.mjs'
+              - 'scripts/stamp-counts.sh'
+              - 'bin/count-hooks.sh'
+              - 'manifests/ork-extras.json'
+              - 'configs/docs-facts-baseline.json'
               - 'scripts/lib/parse-frontmatter.js'
               - 'scripts/seo/link-graph.mjs'
               - 'shared/cc-support.json'

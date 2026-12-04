@@ -41,6 +41,11 @@ GENERATOR_INPUTS=(
     scripts/build-docs.sh
     scripts/_build-docs-generate.py
     scripts/check-docs-facts.mjs
+    scripts/generate-site-facts.js
+    scripts/lib/site-facts.js
+    scripts/lib/count-literals.mjs
+    scripts/stamp-counts.sh
+    bin/count-hooks.sh
 )
 
 # The non-script files the validate/build jobs read, direct or through
@@ -54,7 +59,11 @@ GENERATOR_INPUTS=(
 #   scripts/lib/parse-frontmatter.js  required by link-graph.mjs
 #   README.md, .claude-plugin/marketplace.json   check-docs-facts.mjs reads both
 #   package.json, package-lock.json, .nvmrc   npm ci + setup-node inputs
+#   manifests/ork-extras.json     scripts/lib/site-facts.js reads the extras skill list
+#   configs/docs-facts-baseline.json   check-docs-facts.mjs ratchet on unwired pages
 JOB_INPUTS=(
+    manifests/ork-extras.json
+    configs/docs-facts-baseline.json
     shared/cc-support.json
     manifests/ork.json
     scripts/seo/link-graph.mjs

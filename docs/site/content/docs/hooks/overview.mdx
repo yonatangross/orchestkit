@@ -197,7 +197,7 @@ Entries registered: <Count k="hooks.byEvent.SessionEnd" />. Among them: coordina
 
 ## Architecture: Split Bundles
 
-OrchestKit does not load all hooks into memory for every event. Instead, esbuild compiles hooks into **11 split bundles**, one per event family, plus 1 unified bundle for CLI tools.
+OrchestKit does not load all hooks into memory for every event. Instead, esbuild splits the hook code into **11 bundles**, one per event family, plus 1 unified bundle for CLI tools.
 
 | Bundle | Size | Loaded When |
 |--------|------|-------------|

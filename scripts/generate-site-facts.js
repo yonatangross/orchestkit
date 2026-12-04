@@ -34,6 +34,9 @@ function render(facts) {
   ].join('\n');
 }
 
+module.exports = { render, OUT_REL: 'docs/site/lib/generated/site-facts.ts' };
+if (require.main !== module) return;
+
 const text = render(computeFacts(ROOT));
 if (process.argv.includes('--check')) {
   const current = fs.existsSync(OUT) ? fs.readFileSync(OUT, 'utf8') : '';

@@ -136,7 +136,8 @@ Two consequences for Phase 5:
 
 ## context7 is a prerequisite, not a recommendation
 
-31 of the 36 agents grant `mcp__context7__*` in their frontmatter, and OrchestKit ships no
+Most agents grant `mcp__context7__*` in their frontmatter (count them with
+`grep -l mcp__context7__ src/agents/*.md`), and OrchestKit ships no
 server definition for it (`.mcp.json` is user-owned and gitignored in the plugin repo).
 Present context7 as required rather than optional, and state the consequence of declining:
-those 31 agents keep working and answer from training data, with no error raised.
+those agents keep working and answer from training data, with no error raised.

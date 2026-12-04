@@ -5,6 +5,7 @@ description: "How OrchestKit manages the full session lifecycle, from environmen
 
 import { Callout } from "fumadocs-ui/components/callout";
 import { Steps, Step } from "fumadocs-ui/components/steps";
+import { Count } from "@/components/count";
 
 ## The Session Lifecycle
 
@@ -29,9 +30,9 @@ SessionStart -----> UserPromptSubmit (repeated) -----> Stop
                                                     (done)
 ```
 
-## Setup Hooks (9 hooks)
+## Setup Hooks
 
-Setup hooks run when the plugin is installed or during maintenance windows. They are registered under the `Setup` event in `hooks.json`.
+Setup hooks run when the plugin is installed or during maintenance windows. They are registered under the `Setup` event in `hooks.json` (<Count k="hooks.byEvent.Setup" /> entries).
 
 | Hook | Purpose | Runs Once? |
 |------|---------|------------|
@@ -44,9 +45,9 @@ Setup hooks run when the plugin is installed or during maintenance windows. They
 
 Hooks marked "Runs Once" use the `"once": true` flag in `hooks.json`, so they execute only on the first invocation per session.
 
-## SessionStart Hooks (5 hooks)
+## SessionStart Hooks
 
-When a new session begins, these hooks fire in order:
+When a new session begins, these hooks fire in order (`hooks.json` registers <Count k="hooks.byEvent.SessionStart" /> SessionStart entries, several of them dispatchers):
 
 <Steps>
 <Step>
@@ -105,9 +106,9 @@ use output_config.format instead of output_format.
 </Step>
 </Steps>
 
-## SessionEnd Hooks (4 hooks)
+## SessionEnd Hooks
 
-When the session formally ends (after Stop hooks have dispatched), these hooks run synchronously:
+`hooks.json` registers <Count k="hooks.byEvent.SessionEnd" /> SessionEnd entries. When the session formally ends (after Stop hooks have dispatched), these hooks run synchronously:
 
 | Hook | Purpose |
 |------|---------|
@@ -134,7 +135,7 @@ function updateHeartbeatStatus(projectDir: string, instanceId: string): void {
 }
 ```
 
-## PreCompact Hook (1 hook)
+## PreCompact Hook
 
 **When:** The context window is about to be compacted (conversation history truncated to fit within token limits).
 
@@ -149,7 +150,7 @@ This data is written to `.claude/context/session/compaction-manifest.json` and i
 
 ## The Fire-and-Forget Pattern
 
-The most important architectural pattern in OrchestKit's lifecycle hooks is **fire-and-forget**. When the user types `/exit`, they should not wait for 7 cleanup hooks to finish. Instead:
+The most important architectural pattern in OrchestKit's lifecycle hooks is **fire-and-forget**. When the user types `/exit`, they should not wait for the cleanup hooks to finish. Instead:
 
 ```
 User types /exit
@@ -170,14 +171,14 @@ Returns immediately: {"continue": true, "suppressOutput": true}
 Session exits instantly (~50ms)
     |
     v
-Background worker picks up the payload and runs 7 hooks in parallel
+Background worker picks up the payload and runs the Stop hooks in parallel
 ```
 
-### The 7 Stop Hooks
+### The Stop Hooks
 
 These hooks run in the background after the session has already exited:
 
-**Core Session (6):**
+**Core Session:**
 - `auto-save-context`: Save conversation context for next session
 - `session-patterns`: Extract and persist patterns from the session
 - `issue-work-summary`: Summarize work done on GitHub issues
@@ -185,22 +186,22 @@ These hooks run in the background after the session has already exited:
 - `session-profile-aggregator`: Aggregate session profile data
 - `session-end-tracking`: Final session telemetry
 
-**Memory Sync (2):**
+**Memory Sync:**
 - `workflow-preference-learner`: Learn workflow preferences from session behavior
 
-**Instance Management (3):**
+**Instance Management:**
 - `multi-instance-cleanup`: Clean up multi-instance coordination state
 - `cleanup-instance`: Remove instance registration
 - `task-completion-check`: Verify all tasks completed or properly handed off
 
-**Analysis (2):**
+**Analysis:**
 - `context-compressor`: Compress session context for storage
 - `security-scan-aggregator`: Aggregate security findings from the session
 
-**Skill Validation (12):**
+**Skill Validation:**
 - `coverage-check`, `evidence-collector`, `coverage-threshold-gate`, `cross-instance-test-validator`, `di-pattern-enforcer`, `duplicate-code-detector`, `eval-metrics-collector`, `migration-validator`, `review-summary-generator`, `security-summary`, `test-pattern-validator`, `test-runner`
 
-**Heavy Analysis (1):**
+**Heavy Analysis:**
 - `full-test-suite`: Run comprehensive test validation
 
 ### Background Worker Safeguards
@@ -209,7 +210,7 @@ The background worker (`bin/background-worker.mjs`) includes several safety mech
 
 - **5-minute timeout**: Self-terminates via `setTimeout` to prevent hangs
 - **Orphan cleanup**: Removes temp files in `.claude/hooks/pending/` older than 10 minutes
-- **Parallel execution**: All 7 hooks run via `Promise.allSettled` (failures don't block others)
+- **Parallel execution**: All of them run via `Promise.allSettled` (failures don't block others)
 - **Debug logging**: Writes to `.claude/logs/hooks/background-worker.log`
 
 ## Multi-Instance Coordination
