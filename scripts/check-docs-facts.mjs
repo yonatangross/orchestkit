@@ -15,6 +15,8 @@
  * mcp__context7__* (also in README.md). Both were wrong in hand-written pages.
  *
  * Scope: docs/site/content/docs/**\/*.mdx excluding generated paths, plus README.md.
+ * The context7 agent-count check also runs on src/skills/*\/references/*.md (the
+ * canonical source of the excluded generated skill pages).
  * Escape hatch: lines containing "docs-facts-ignore" are skipped.
  */
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
@@ -99,12 +101,28 @@ function* mdxFiles(dir) {
   }
 }
 
+// Skill reference files are the canonical source of the generated
+// docs/reference/skills pages (which stay excluded above). The original
+// "22 of 36 agents" bug lived in mcp-version-matrix.md, so the context7 count
+// check runs on them too. Like README, they get that check only.
+function* skillReferences() {
+  const skillsDir = path.join(ROOT, 'src/skills');
+  for (const d of readdirSync(skillsDir, { withFileTypes: true })) {
+    const refs = path.join(skillsDir, d.name, 'references');
+    if (!d.isDirectory() || !existsSync(refs)) continue;
+    for (const f of readdirSync(refs, { withFileTypes: true })) {
+      if (f.isFile() && f.name.endsWith('.md')) yield path.join(refs, f.name);
+    }
+  }
+}
+
 let errors = 0;
 const README = path.join(ROOT, 'README.md');
-const files = [...mdxFiles(DOCS), ...(existsSync(README) ? [README] : [])];
+const contextOnly = new Set([...(existsSync(README) ? [README] : []), ...skillReferences()]);
+const files = [...mdxFiles(DOCS), ...contextOnly];
 for (const file of files) {
   const rel = path.relative(ROOT, file);
-  const isReadme = file === README;
+  const isReadme = contextOnly.has(file); // context7 check only
   readFileSync(file, 'utf8').split('\n').forEach((line, i) => {
     if (line.includes('docs-facts-ignore')) return;
     if (NAMES_CONTEXT7.test(line)) {

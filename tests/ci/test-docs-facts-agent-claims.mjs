@@ -22,7 +22,7 @@ const SCRATCH = mkdtempSync(join(process.env.TMPDIR || tmpdir(), 'ork-docs-facts
 let failed = 0;
 
 try {
-  for (const d of ['scripts', 'shared', 'src/agents', 'src/skills/demo', 'src/hooks', 'docs/site/content/docs/agents']) {
+  for (const d of ['scripts', 'shared', 'src/agents', 'src/skills/demo', 'src/hooks', 'docs/site/content/docs/agents', 'src/skills/mcp-patterns/references']) {
     mkdirSync(join(SCRATCH, d), { recursive: true });
   }
   copyFileSync(join(ROOT, 'scripts/check-docs-facts.mjs'), join(SCRATCH, 'scripts/check-docs-facts.mjs'));
@@ -72,6 +72,23 @@ try {
   expect('wrong table-cell context7 numerator fails', '| **context7** | `@upstash/context7-mcp` | 1 of 3 agents, plus chain-patterns |\n', 1);
   expect('correct table-cell context7 count passes', '| **context7** | `@upstash/context7-mcp` | 2 of 3 agents, plus chain-patterns |\n', 0);
   expect('"N of M agents" without context7 passes', '1 of 3 agents use the sonnet tier today.\n', 0);
+  // Canonical skill reference source (generated pages stay excluded). Real
+  // relative path shape: the published matrix row that once said "22 of 36".
+  const matrix = join(SCRATCH, 'src/skills/mcp-patterns/references/mcp-version-matrix.md');
+  const row = (n) => `| **context7** | \`@upstash/context7-mcp\` | 4.0.2 | ${n} agents, plus chain-patterns |\n`;
+  const expectMatrix = (label, text, wantRc) => {
+    writeFileSync(matrix, text);
+    writeFileSync(page, 'clean\n');
+    const r = spawnSync('node', [join(SCRATCH, 'scripts/check-docs-facts.mjs')], { encoding: 'utf8' });
+    if (r.status === wantRc) console.log(`PASS: ${label} (rc ${r.status})`);
+    else { console.error(`FAIL: ${label}: rc ${r.status}, want ${wantRc}\n${r.stdout}${r.stderr}`); failed++; }
+  };
+  expectMatrix('mcp-version-matrix.md wrong context7 denominator (999) fails', row('2 of 999'), 1);
+  expectMatrix('mcp-version-matrix.md wrong context7 numerator fails', row('1 of 3'), 1);
+  expectMatrix('mcp-version-matrix.md correct context7 count passes', row('2 of 3'), 0);
+  expectMatrix('skill reference: only the context7 check applies',
+    '5 skills, 99 agents, 9 hooks; 6 agents use `opus`; >= 2.1.1\n', 0);
+  rmSync(matrix);
   // Corrected text.
   expect('correct model split passes', '- **`opus`**: 1 agents use Opus.\n- **2 agents** use `sonnet`.\n- 0 agents inherit.\n', 0);
   expect('correct context7 count passes', '2 of the 3 agents grant `mcp__context7__*` in their frontmatter.\n', 0);
