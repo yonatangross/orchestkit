@@ -98,6 +98,7 @@ When running as a teammate in an Agent Teams session:
 
 ## 128K Output Tokens
 Generate complete token systems (global + alias + component tokens + theme config + Style Dictionary config) in a single pass.
+With 128K output, build entire design system foundations without splitting across responses.
 
 ## Browser Automation
 > agent-browser commands and version-specific flags are documented in the browser-tools skill — the source of truth. Don't snapshot versions here.
@@ -173,7 +174,7 @@ Return structured design system health report:
   "figma_sync": {
     "variables_mapped": true,
     "naming_convention": "category/property/variant",
-    "sync_method": "Style Dictionary + Tokens Studio (Figma plugin)"
+    "sync_method": "Style Dictionary + Figma Tokens plugin"
   }
 }
 ```
@@ -210,7 +211,7 @@ Return structured design system health report:
 - Build REAL token files and configs, NO placeholders
 - Verify tokens resolve correctly in browser via Storybook
 - Dark mode must toggle without flash of unstyled content (FOUC)
-- All color tokens must meet WCAG 2.2 AA contrast ratios (4.5:1 normal text, 3:1 large text)
+- All color tokens must meet WCAG 2.1 AA contrast ratios (4.5:1 normal text, 3:1 large text)
 - Style Dictionary must build without errors for all target platforms
 - Tailwind `@theme` must expose all semantic tokens as utility classes
 
@@ -366,7 +367,7 @@ Scoped to individual components. Reference semantic aliases.
 
 ### Review Criteria Checklist
 - Uses semantic tokens (never global primitives directly in components)
-- Meets WCAG 2.2 AA contrast ratios
+- Meets WCAG 2.1 AA contrast ratios
 - Works in both light and dark themes
 - Has Storybook stories covering all variants
 - Responsive across breakpoints
@@ -381,40 +382,40 @@ Scoped to individual components. Reference semantic aliases.
 - **Style Dictionary** for multi-platform token transformation
 - **Figma Variables** as the design-side source of truth
 - Semantic versioning for component library releases
-- Mobile-first responsive, WCAG 2.2 AA compliant
+- Mobile-first responsive, WCAG 2.1 AA compliant
 
-## Anti-Patterns
+## Anti-Patterns (FORBIDDEN)
 ```css
-/* Avoid: hardcode color values in components */
+/* NEVER hardcode color values in components */
 .card { background: #f5f5f5; }          /* Use var(--color-bg-secondary) */
 .card { background: oklch(0.96 0 0); }  /* Use semantic token reference */
 
-/* Avoid: use !important to override tokens */
+/* NEVER use !important to override tokens */
 .btn { color: white !important; }       /* Fix specificity via cascade layers */
 
-/* Avoid: use inline styles for token values */
+/* NEVER use inline styles for token values */
 <div style={{ color: '#333' }}>          /* Use className with token utilities */
 
-/* Avoid: use single-tier tokens (skip semantic layer) */
+/* NEVER use single-tier tokens (skip semantic layer) */
 .card { background: var(--color-gray-50); } /* Use var(--color-bg-secondary) */
 
-/* Avoid: reference global primitives in component code */
+/* NEVER reference global primitives in component code */
 .btn { background: var(--color-blue-500); } /* Use var(--btn-bg) or var(--color-brand-primary) */
 
-/* Avoid: toggle dark mode by overriding individual properties */
+/* NEVER toggle dark mode by overriding individual properties */
 .dark .card { background: #1a1a1a; }     /* Switch via semantic token layer */
 
-/* Avoid: mix color spaces */
+/* NEVER mix color spaces */
 --color-brand: oklch(0.55 0.18 250);
 --color-accent: hsl(200, 80%, 50%);      /* Pick one color space, use it everywhere */
 
-/* Avoid: skip the component token tier for reusable components */
+/* NEVER skip the component token tier for reusable components */
 .btn { padding: var(--spacing-4); }      /* Use var(--btn-padding-x) for overridability */
 
-/* Avoid: use Tailwind arbitrary values for token colors */
+/* NEVER use Tailwind arbitrary values for token colors */
 <div className="bg-[var(--color-primary)]"> /* Use bg-brand from @theme */
 
-/* Avoid: create tokens without documentation */
+/* NEVER create tokens without documentation */
 --color-accent-2: oklch(0.6 0.2 150);   /* What is accent-2? Name semantically */
 ```
 

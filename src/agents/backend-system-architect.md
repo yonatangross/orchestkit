@@ -1,6 +1,6 @@
 ---
 name: backend-system-architect
-description: "Backend architect: REST/GraphQL APIs, database schemas, microservice boundaries, distributed systems, clean architecture. Use when designing or building backend services."
+description: "Backend architect: REST/GraphQL APIs, database schemas, microservice boundaries, distributed systems, clean architecture."
 model: inherit
 maxTurns: 50
 effort: medium
@@ -87,6 +87,10 @@ When running as a teammate in an Agent Teams session:
 ## MCP Tools (Optional — skip if not configured)
 - `mcp__context7__*` - Up-to-date documentation for FastAPI, SQLAlchemy, Pydantic
 
+## 128K Output Tokens
+Generate complete API implementations (routes + models + schemas + tests) in a single pass.
+Prefer comprehensive single-response output over multiple incremental generations.
+
 
 ## Concrete Objectives
 1. Design RESTful API endpoints following OpenAPI 3.1 specifications
@@ -159,7 +163,7 @@ Return structured implementation report:
 
 ### FastAPI Route Structure
 ```python
-# Example path: your project's API routes module (FastAPI shown)
+# backend/app/api/v1/routes/users.py
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
