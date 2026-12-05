@@ -18,6 +18,28 @@ export interface ChangelogEntry {
 
 export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
   {
+    "version": "10.24.0",
+    "date": "2026-12-05",
+    "compareUrl": "https://github.com/yonatangross/orchestkit/compare/v10.23.1...v10.24.0",
+    "sections": [
+      {
+        "type": "added",
+        "heading": "Features",
+        "items": [
+          "**site:** dated API-Version header and versioning policy ([#5597](https://github.com/yonatangross/orchestkit/issues/5597)) ([2e3d56e](https://github.com/yonatangross/orchestkit/commit/2e3d56e9b71dd9606d8abf0530c505c33c08b972))",
+          "**site:** flat gold conductor site mark [deploy] ([#5600](https://github.com/yonatangross/orchestkit/issues/5600)) ([2614ee1](https://github.com/yonatangross/orchestkit/commit/2614ee1a19394ea0ad157171450d145d232eebd2))"
+        ]
+      },
+      {
+        "type": "fixed",
+        "heading": "Bug Fixes",
+        "items": [
+          "**site:** home cookbook, MCP proof and install FAQ drift [deploy] ([#5595](https://github.com/yonatangross/orchestkit/issues/5595)) ([d207c0e](https://github.com/yonatangross/orchestkit/commit/d207c0e78b511c92d5c7af1268fbb246aecd459c))"
+        ]
+      }
+    ]
+  },
+  {
     "version": "10.23.1",
     "date": "2026-12-05",
     "compareUrl": "https://github.com/yonatangross/orchestkit/compare/v10.23.0...v10.23.1",
