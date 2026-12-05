@@ -685,6 +685,10 @@ See [CONTRIBUTING.md](./CONTRIBUTING.md) for details.
 <!-- AUTO-GENERATED from CHANGELOG.md by scripts/stamp-whats-new.mjs — do not hand-edit between the ork:whats-new markers. -->
 <!-- Regenerated on `npm run build`; CI (`--check`) fails if this is stale. Full history: [CHANGELOG.md](CHANGELOG.md). -->
 
+**[v10.23.0](https://github.com/yonatangross/orchestkit/compare/v10.22.9...v10.23.0)** · 2026-12-05
+
+- **site:** single source for site facts (#5572)
+
 **[v10.22.9](https://github.com/yonatangross/orchestkit/compare/v10.22.8...v10.22.9)** · 2026-12-04
 
 - **docs-site:** stop counting 404s as pageviews, fix audit gaps (#5579)
@@ -724,11 +728,6 @@ See [CONTRIBUTING.md](./CONTRIBUTING.md) for details.
 - **deps-dev:** bump vitest from 5.1.0 to 5.1.1 in the vitest group (#5540)
 - **deps-dev:** bump vitest in /docs/site in the vitest group (#5538)
 - …and 6 more (see [CHANGELOG.md](CHANGELOG.md))
-
-**[v10.22.2](https://github.com/yonatangross/orchestkit/compare/v10.22.1...v10.22.2)** · 2026-12-04
-
-- **cc:** bump support floor 2.1.328 → 2.1.332 (#5527)
-- **ci:** cover mods and pip in dependabot (#5537)
 
 _See [CHANGELOG.md](CHANGELOG.md) for the full release history._
 <!--/ork-->
