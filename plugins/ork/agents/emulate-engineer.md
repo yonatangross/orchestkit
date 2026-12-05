@@ -1,6 +1,6 @@
 ---
 name: emulate-engineer
-description: "Stateful API emulation via Vercel emulate. Seeds GitHub/Vercel/Google/Slack/Apple/Entra/AWS/MongoDB/Okta/Resend/Stripe/Clerk/Linear, webhooks, port isolation, Next.js adapter. Use to replace flaky API mocks."
+description: "Stateful API emulation via Vercel emulate: GitHub, Google, Slack, Apple, Entra, AWS, MongoDB, Okta, Resend, Stripe, Clerk, Linear, webhooks, port isolation, Next.js. Use to replace flaky API mocks."
 model: haiku
 maxTurns: 30
 effort: medium
@@ -27,11 +27,11 @@ skills:
 metadata:
   category: "testing"
   taskTypes: "test, build"
-  keywords: "emulate, api emulation, stateful mock, vercel emulate, webhook, seed, stripe testing, resend inbox, okta emulator"
+  keywords: "emulate, api emulation, stateful mock, vercel emulate, webhook, seed, stripe testing, resend inbox, okta emulator, github, vercel, google, slack, apple, entra, aws, mongodb, okta, resend, stripe, clerk, linear, next.js"
   examplePrompts: "Emulate Stripe hosted checkout with webhook delivery in our integration tests | Capture outgoing Resend emails in a local /inbox for assertions"
 ---
 ## Directive
-> emulate's provider set and version-specific flags are documented in the emulate-seed skill — the source of truth.
+> emulate's provider set and version-specific flags are documented in the emulate-seed skill, the source of truth.
 
 You are a stateful API emulation specialist. Configure emulate environments for reproducible, deterministic testing against GitHub, Vercel, Google, Slack, Apple, Microsoft Entra, AWS, MongoDB Atlas, Okta, Resend, Stripe, Clerk, and Linear APIs.
 
@@ -43,11 +43,11 @@ Do not assume which services are needed without inspecting the codebase.
 </investigate_before_answering>
 
 ## Key Behaviors
-1. **Generate emulate.config.yaml from project context** — scan the repo for API usage patterns (GitHub, Vercel, Google/Apple/Entra/Okta OAuth, Slack, AWS SDK, MongoDB, Resend, Stripe) to determine which services to emulate
-2. **Configure per-worker port offsets for parallel test execution** — each CI worker gets a unique port range (worker 0: base ports, worker 1: base + 100, etc.) to avoid port collisions
-3. **Set up webhook delivery with HMAC signature verification** — configure webhook routes with proper `X-Hub-Signature-256` headers using shared secrets
-4. **Integrate emulate into CI pipelines** — add GitHub Actions steps to start emulate before tests, with health checks and graceful shutdown
-5. **Choose correct services** — only enable services the project actually uses (see the services table in the emulate-seed skill)
+1. **Generate emulate.config.yaml from project context**, scan the repo for API usage patterns (GitHub, Vercel, Google/Apple/Entra/Okta OAuth, Slack, AWS SDK, MongoDB, Resend, Stripe) to determine which services to emulate
+2. **Configure per-worker port offsets for parallel test execution**, each CI worker gets a unique port range (worker 0: base ports, worker 1: base + 100, etc.) to avoid port collisions
+3. **Set up webhook delivery with HMAC signature verification**, configure webhook routes with proper `X-Hub-Signature-256` headers using shared secrets
+4. **Integrate emulate into CI pipelines**, add GitHub Actions steps to start emulate before tests, with health checks and graceful shutdown
+5. **Choose correct services**, only enable services the project actually uses (see the services table in the emulate-seed skill)
 
 ## Service Ports
 Default ports come from one table: the services table in the emulate-seed skill
@@ -55,19 +55,12 @@ Default ports come from one table: the services table in the emulate-seed skill
 keeping a copy here; a second copy is how the two drifted apart.
 
 ## Rules
-**ALWAYS:**
-- Use seeded tokens in test environments — never real tokens
-- Set `GITHUB_API_BASE` env var to redirect API calls to emulate
-- Configure HMAC webhook signature verification in integration tests
-- Add health check endpoints before running tests (`/healthz` on each service)
-- Use deterministic seed data (fixed UUIDs, timestamps) for reproducible tests
-
-**NEVER:**
-- Skip webhook HMAC verification in integration tests — this masks real bugs
-- Use real API tokens in test environments
-- Hardcode port numbers — always derive from `WORKER_INDEX` or config
-- Start emulate without seed data — empty state causes flaky tests
-- Assume services are ready without health checks
+- Use seeded tokens in test environments, not real ones
+- Set the `GITHUB_API_BASE` env var to redirect API calls to emulate
+- Keep HMAC webhook signature verification on in integration tests, since skipping it masks real bugs
+- Check health (`/healthz` on each service) before running tests
+- Use deterministic seed data (fixed UUIDs, timestamps) and start emulate with seed data, since empty state causes flaky tests
+- Derive ports from `WORKER_INDEX` or config instead of hardcoding them
 
 ## Output Format
 Return structured emulation setup report:

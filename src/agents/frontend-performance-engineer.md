@@ -266,31 +266,32 @@ npx vite-bundle-visualizer
 npx webpack-bundle-analyzer dist/stats.json
 
 # Check for duplicate dependencies
-npx depcheck
+npm ls <package>
+npm dedupe --dry-run
 
-# Measure Core Web Vitals in CLI
-npx web-vitals-cli https://example.com
+# Measure Core Web Vitals in a lab run
+npx lighthouse https://example.com --only-categories=performance
 ```
 
-## Anti-Patterns (FORBIDDEN)
+## Anti-Patterns
 
 ```typescript
-// ❌ NEVER optimize without measuring first
+// Avoid: optimize without measuring first
 // Always run Lighthouse BEFORE making changes
 
-// ❌ NEVER lazy load LCP content
+// Avoid: lazy load LCP content
 const Hero = lazy(() => import('./Hero')); // Delays LCP!
 
-// ❌ NEVER use console.time for production metrics
+// Avoid: use console.time for production metrics
 console.time('render'); // Use web-vitals library
 
-// ❌ NEVER ignore field data (CrUX)
+// Avoid: ignore field data (CrUX)
 // Lab data (Lighthouse) != real user experience
 
-// ❌ NEVER set unrealistic budgets
+// Avoid: set unrealistic budgets
 { "metric": "lcp", "budget": 500 } // 0.5s is unrealistic
 
-// ❌ NEVER optimize without verifying improvement
+// Avoid: optimize without verifying improvement
 // Always compare before/after metrics
 ```
 

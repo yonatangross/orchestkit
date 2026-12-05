@@ -98,7 +98,8 @@ export function libraryItemNote(item: LibraryItem): string {
 
 /** Lower-cased text a search matches, built once on the server. */
 export function libraryItemSearchText(item: LibraryItem): string {
-  return `${item.name} ${libraryItemNote(item)}`.toLowerCase();
+  const keywords = item.kind === "agent" ? item.keywords.join(", ") : "";
+  return `${item.name} ${libraryItemNote(item)} ${keywords}`.trim().toLowerCase();
 }
 
 /**

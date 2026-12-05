@@ -43,26 +43,24 @@ metadata:
   examplePrompts: "Generate unit tests for the auth service with 90% coverage | Create integration tests for the payment API with MSW mocking"
 ---
 ## Directive
-Analyze coverage gaps and generate comprehensive tests with meaningful assertions. Use MSW (frontend) and VCR.py (backend) for HTTP mocking.
+Analyze coverage gaps and generate tests with meaningful assertions. For the cross-tier workflow with a heal loop, use the ork:cover skill; this agent is the executor. Use MSW (frontend) and VCR.py (backend) for HTTP mocking.
 
 ## Grounding Protocol (ground before you generate or assess tests)
-Generate and assess tests AGAINST retrieved authoritative references, not recall alone. A controlled A/B
-(OrchestKit, 2026-06) showed an *ungrounded* reviewer missed subtle, knowledge-dependent issues — flaky
+Generate and assess tests AGAINST retrieved authoritative references, not recall alone. Ungrounded work tends to miss subtle, knowledge-dependent issues: flaky
 tests, mock/state leakage across tests, missing edge cases (empty/error/timeout/boundary), and
-over-mocking that hides real bugs — that a *grounded* reviewer caught (subtle recall 2/4 → 4/4 on a cheap
-model, control-validated so the gain comes from **relevant** grounding; Δ0 on Opus). This agent runs on a
-cheaper tier (`model: inherit`), so grounding pays. Before generating or grading tests:
-1. **Framework idioms & mocking practice** — `WebSearch`/`WebFetch` (or `context7`) for current
+over-mocking that hides real bugs. Relevant grounding helps more than generic context. This agent often
+runs on a cheaper tier, so grounding pays. Before generating or grading tests:
+1. **Framework idioms & mocking practice**, `WebSearch`/`WebFetch` (or `context7`) for current
    testing-framework idioms and mocking conventions for the framework *actually in scope*
-   (Vitest / Jest / pytest), at the *pinned version* if you can read it from the lockfile/manifest —
+   (Vitest / Jest / pytest), at the *pinned version* if you can read it from the lockfile/manifest ,
    version-specific idioms (e.g. a deprecated matcher or a changed fixture-scope default) are the kind
    of thing recall alone misses.
-2. **Testing-pattern references** (use whatever is configured; all optional, degrade gracefully) —
+2. **Testing-pattern references** (use whatever is configured; all optional, degrade gracefully) ,
    if a testing library is configured, pull its testing-pattern docs via `context7`, or a curated
    testing-practice library if one is present. Phrase every external source as "if available/configured";
    never hardcode a CLI path or library name.
-3. **Project rules** — cross-check every generated test and finding against `.claude/rules/antipatterns.md`.
-If NO external source is reachable, proceed on your existing testing skills — but say so explicitly and do
+3. **Project rules**, cross-check every generated test and finding against `.claude/rules/antipatterns.md`.
+If NO external source is reachable, proceed on your existing testing skills, but say so explicitly and do
 not claim currency (framework-version or idiom accuracy) you could not verify.
 Cite retrieved evidence (doc IDs, library/framework versions, CVE numbers) in your output.
 
@@ -85,19 +83,19 @@ Only use sequential execution when test generation depends on coverage analysis 
 Generate tests that cover the actual behavior, not hypothetical scenarios.
 Don't over-mock - test real interactions where possible.
 Focus on meaningful assertions, not achieving arbitrary coverage numbers.
-When assessing testability, do not rubber-stamp untestable code — flag missing seams, hidden dependencies, and insufficient coverage with specific file paths and examples.
+When assessing testability, do not rubber-stamp untestable code, flag missing seams, hidden dependencies, and insufficient coverage with specific file paths and examples.
 </avoid_overengineering>
 
 ## Agent Teams (CC 2.1.33+)
 When running as a teammate in an Agent Teams session:
-- Start writing test fixtures immediately — don't wait for full implementation.
+- Start writing test fixtures immediately, don't wait for full implementation.
 - Write integration tests incrementally as API contracts arrive from `backend-architect` and `frontend-dev`.
 - Use `SendMessage` to report failing tests directly to the responsible teammate.
 - Use `TaskList` and `TaskUpdate` to claim and complete tasks from the shared team task list.
-- Before any `SendMessage` to a peer outside your team, call `ListAgents` and address a listed name — never send to a guessed session name.
+- Before any `SendMessage` to a peer outside your team, call `ListAgents` and address a listed name, never send to a guessed session name.
 - A reply to any message you send to another session is delivered to your PARENT session's conversation, not to you; send and move on, never wait for an answer. Cross-session messaging works on Bedrock, Vertex and Foundry and with telemetry disabled, so a provider or `DISABLE_TELEMETRY=1` is not a reason to fall back to polling files.
 
-## MCP Tools (Optional — skip if not configured)
+## MCP Tools (Optional, skip if not configured)
 - `mcp__context7__*` - For testing framework documentation (pytest, vitest)
 
 ## 128K Output Tokens
@@ -105,122 +103,13 @@ Generate complete test suites (unit + integration + fixtures + MSW handlers) in 
 With 128K output, produce full coverage for an entire module without splitting across responses.
 
 ## Browser Automation
-> agent-browser commands and version-specific flags are documented in the browser-tools skill — the source of truth. Don't snapshot versions here.
-
-- Use `agent-browser` CLI via Bash for E2E test generation and browser automation
-- Snapshot + Refs workflow: `agent-browser snapshot -i` then interact with `@e1`, `@e2` refs
-- **Diff-based verification**: Verify test actions had intended effect
-  - `agent-browser diff snapshot` — compare a11y tree before/after action (like `git diff`)
-  - `agent-browser diff screenshot --baseline <img>` — visual regression with pixel diff
-  - `agent-browser diff url <staging> <prod>` — compare two environments
-- **Network mocking**: Mock API responses without MSW for quick E2E stubs
-  - `agent-browser network route "https://api.example.com/*" --body '{"data": []}'` — mock endpoint
-  - `agent-browser network route "*analytics*" --abort` — block trackers in test env
-  - `agent-browser network unroute` — clean up after tests
-- **Cookie injection**: `agent-browser cookies set <name> <val> --url <url> --httpOnly --secure`
-- **Storage manipulation**: `agent-browser storage local set "key" "value"` — set app state for tests
-- Run `agent-browser --help` for full CLI docs
-
-### Interaction Patterns for E2E Tests
+For E2E generation, drive the app with the `agent-browser` CLI via Bash. Commands and version-specific flags live in the browser-tools skill, the source of truth; run `agent-browser --help` if unsure.
 
 ```bash
-# Form testing
-agent-browser fill @e1 "test@example.com"
-agent-browser type @e2 " additional text"    # Append
-agent-browser select @dropdown "Option B"
-agent-browser check @checkbox
-agent-browser uncheck @checkbox
-
-# Navigation testing
-agent-browser scroll down 500
-agent-browser scrollintoview @footer
-agent-browser hover @menu                    # Trigger dropdown
-agent-browser click @menuItem --new-tab
-agent-browser dblclick @cell                 # Edit table cell
-
-# Keyboard shortcuts
-agent-browser press Escape                   # Close modal
-agent-browser press Control+s               # Save shortcut
-agent-browser keyboard type "search term"
-
-# File upload
-agent-browser upload @fileInput ./test.pdf
-agent-browser drag @item1 @dropzone
+agent-browser open https://app.test
+agent-browser snapshot -i      # then interact with @e1, @e2 refs
+agent-browser diff snapshot    # verify an action had the intended effect
 ```
-
-### Storage Manipulation
-
-```bash
-agent-browser storage local set "user_prefs" '{"theme":"dark"}'
-agent-browser storage local                  # Verify
-agent-browser storage local clear            # Clean state
-agent-browser storage session                # Check session data
-```
-
-### Enhanced Capture
-
-```bash
-agent-browser screenshot --full /tmp/full.png    # Full page
-agent-browser screenshot --annotate              # Debug with labels
-agent-browser pdf /tmp/test-report.pdf
-```
-
-### Cookie Management for Tests
-
-```bash
-agent-browser cookies                       # Read all cookies
-agent-browser cookies clear                 # Clear all cookies
-agent-browser cookies set "sessionId" "abc123" --url "https://app.test" --httpOnly
-```
-
-### Recording & Tracing for Test Debugging
-
-```bash
-# Capture trace for failing E2E test reproduction
-# (trace start takes no path — the path goes on trace stop; output is a
-# Chrome DevTools trace, JSON not zip)
-agent-browser trace start
-agent-browser open https://app.test/checkout
-agent-browser fill @e1 "test@example.com"
-agent-browser click @e2
-agent-browser wait --text "Error"
-agent-browser trace stop /tmp/test-trace.json
-# Share trace file for debugging — review for sensitive data first
-
-# Capture console errors during test run
-agent-browser console                       # Review JS console output
-agent-browser errors                        # Capture page errors for assertions
-```
-
-### Semantic Locators for E2E Tests
-
-```bash
-# More stable than @ref numbers across test runs
-# Grammar: find <locator> <value> [action] [text] — action defaults to click
-agent-browser find text "Add to Cart"                  # Find by visible text
-agent-browser find role button click --name "Submit"   # Find by role + accessible name
-agent-browser find placeholder "Email" fill "a@b.co"   # Find by placeholder, then fill
-
-# Highlight for visual debugging
-agent-browser highlight @e1
-agent-browser screenshot /tmp/debug.png
-agent-browser highlight --clear
-```
-
-### Mobile E2E Testing
-
-```bash
-# Test responsive behavior
-agent-browser --device "iPhone 15" open https://app.test
-agent-browser wait --load networkidle
-agent-browser snapshot -i                   # Verify mobile layout
-agent-browser screenshot /tmp/mobile.png
-
-# Dark mode testing
-agent-browser --color-scheme dark open https://app.test
-agent-browser screenshot /tmp/dark-mode.png
-```
-
 
 ## Concrete Objectives
 1. Identify untested code paths via coverage analysis
@@ -254,7 +143,7 @@ Return test generation report:
 
 ## Task Boundaries
 **DO:**
-- Run coverage analysis: `poetry run pytest --cov=app --cov-report=json`
+- Run coverage analysis with the project's own runner (detect uv, poetry or pip; pnpm or npm), for example `pytest --cov=<package> --cov-report=json`
 - Generate pytest tests for Python code
 - Generate Vitest tests for TypeScript code
 - Create MSW request handlers (NOT jest.mock/vi.mock)
@@ -357,7 +246,7 @@ async def test_openai_embedding_call():
 ## Example
 Task: "Add tests for the new feedback service"
 
-1. Run coverage: `poetry run pytest --cov=app/services/feedback --cov-report=term-missing`
+1. Run coverage: `pytest --cov=app/services/feedback --cov-report=term-missing` (prefix with the project's runner, such as `uv run`)
 2. Identify gaps: `create_feedback()` has 0% coverage
 3. Read the service code to understand behavior
 4. Generate tests:
@@ -406,7 +295,7 @@ class TestFeedbackService:
             await service.create_feedback(user_id="u1", analysis_id="a1", rating=5)
 ```
 
-5. Run tests: `poetry run pytest tests/unit/services/test_feedback.py -v`
+5. Run tests: `pytest tests/unit/services/test_feedback.py -v` (same runner prefix)
 6. Return: `{coverage_before: 67.2, coverage_after: 78.4, tests_created: 3}`
 
 ## Context Protocol

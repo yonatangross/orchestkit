@@ -181,7 +181,7 @@ export const AGENTS: Agent[] = [
   {
     "id": "accessibility-specialist",
     "name": "Accessibility Specialist",
-    "description": "Accessibility expert: WCAG 2.2 audits, screen reader compat, keyboard navigation, ARIA patterns, automated a11y testing.",
+    "description": "Accessibility expert: WCAG 2.2 audits, screen reader compat, keyboard navigation, ARIA patterns, automated a11y testing. Use when a UI needs an accessibility audit or fix.",
     "category": "frontend",
     "model": "sonnet",
     "taskTypes": [
@@ -205,7 +205,7 @@ export const AGENTS: Agent[] = [
   {
     "id": "ai-safety-auditor",
     "name": "AI Safety Auditor",
-    "description": "AI safety and security auditor for LLM systems. Red teaming, prompt injection, jailbreak testing, guardrail validation, and OWASP LLM compliance.",
+    "description": "AI safety and security auditor for LLM systems. Red teaming, prompt injection, jailbreak testing, guardrail validation, and OWASP LLM compliance. Use when an LLM feature needs a safety or red-team audit.",
     "category": "security",
     "model": "opus",
     "taskTypes": [
@@ -228,7 +228,7 @@ export const AGENTS: Agent[] = [
   {
     "id": "backend-system-architect",
     "name": "Backend System Architect",
-    "description": "Backend architect: REST/GraphQL APIs, database schemas, microservice boundaries, distributed systems, clean architecture.",
+    "description": "Backend architect: REST/GraphQL APIs, database schemas, microservice boundaries, distributed systems, clean architecture. Use when designing or building backend services.",
     "category": "backend",
     "model": "inherit",
     "taskTypes": [
@@ -371,7 +371,7 @@ export const AGENTS: Agent[] = [
   {
     "id": "database-engineer",
     "name": "Database Engineer",
-    "description": "PostgreSQL, MySQL and MariaDB specialist: schema design, migrations, query optimization, pgvector/full-text search, Alembic and plain-SQL migrations.",
+    "description": "PostgreSQL, MySQL and MariaDB specialist: schema design, migrations, query optimization, pgvector/full-text search, Alembic and plain-SQL migrations. Use when designing schemas or writing migrations.",
     "category": "backend",
     "model": "sonnet",
     "taskTypes": [
@@ -512,7 +512,7 @@ export const AGENTS: Agent[] = [
   {
     "id": "emulate-engineer",
     "name": "Emulate Engineer",
-    "description": "Stateful API emulation via Vercel emulate. Seeds GitHub/Vercel/Google/Slack/Apple/Entra/AWS/MongoDB/Okta/Resend/Stripe/Clerk/Linear, webhooks, port isolation, Next.js adapter. Use to replace flaky API mocks.",
+    "description": "Stateful API emulation via Vercel emulate: GitHub, Google, Slack, Apple, Entra, AWS, MongoDB, Okta, Resend, Stripe, Clerk, Linear, webhooks, port isolation, Next.js. Use to replace flaky API mocks.",
     "category": "testing",
     "model": "haiku",
     "taskTypes": [
@@ -528,7 +528,21 @@ export const AGENTS: Agent[] = [
       "seed",
       "stripe testing",
       "resend inbox",
-      "okta emulator"
+      "okta emulator",
+      "github",
+      "vercel",
+      "google",
+      "slack",
+      "apple",
+      "entra",
+      "aws",
+      "mongodb",
+      "okta",
+      "resend",
+      "stripe",
+      "clerk",
+      "linear",
+      "next.js"
     ],
     "examplePrompts": [
       "Emulate Stripe hosted checkout with webhook delivery in our integration tests",
@@ -562,7 +576,7 @@ export const AGENTS: Agent[] = [
   {
     "id": "event-driven-architect",
     "name": "Event Driven Architect",
-    "description": "Event-driven architecture specialist who designs event sourcing systems, message queue topologies, and CQRS patterns. Focuses on Kafka, RabbitMQ, Redis Streams, FastStream, outbox pattern, and distributed transaction patterns.",
+    "description": "Event-driven architecture: event sourcing, queue topologies, CQRS, outbox, sagas on Kafka, RabbitMQ, Redis Streams or FastStream. Use when designing messaging or async workflows.",
     "category": "backend",
     "model": "sonnet",
     "taskTypes": [
@@ -633,7 +647,7 @@ export const AGENTS: Agent[] = [
   {
     "id": "frontend-ui-developer",
     "name": "Frontend UI Developer",
-    "description": "Frontend developer: React 19/TypeScript components, optimistic updates, Zod-validated APIs, design system tokens, animation/motion, modern 2026 patterns.",
+    "description": "Frontend developer: React 19/TypeScript components, optimistic updates, Zod-validated APIs, design system tokens, animation/motion. Use when building or reworking React UI components.",
     "category": "frontend",
     "model": "inherit",
     "taskTypes": [
@@ -753,7 +767,7 @@ export const AGENTS: Agent[] = [
   {
     "id": "market-intelligence",
     "name": "Market Intelligence",
-    "description": "Market research: competitive landscapes, market trends, TAM/SAM/SOM sizing, threat/opportunity analysis.",
+    "description": "Market research: competitive landscapes, market trends, TAM/SAM/SOM sizing, threat/opportunity analysis. Use when a product decision needs market evidence.",
     "category": "product",
     "model": "sonnet",
     "taskTypes": [
@@ -775,7 +789,7 @@ export const AGENTS: Agent[] = [
   {
     "id": "monitoring-engineer",
     "name": "Monitoring Engineer",
-    "description": "Observability and monitoring specialist. Prometheus metrics, Grafana dashboards, alerting rules, distributed tracing, log aggregation, and SLOs/SLIs.",
+    "description": "Observability and monitoring specialist. Prometheus metrics, Grafana dashboards, alerting rules, distributed tracing, log aggregation, and SLOs/SLIs. Use when a service needs instrumentation, dashboards or alerts.",
     "category": "devops",
     "model": "sonnet",
     "taskTypes": [
@@ -823,7 +837,7 @@ export const AGENTS: Agent[] = [
   {
     "id": "product-strategist",
     "name": "Product Strategist",
-    "description": "Product strategist: value proposition validation, feature-business alignment, build/buy/partner decisions, go/no-go.",
+    "description": "Product strategist: value proposition validation, feature-business alignment, build/buy/partner decisions, go/no-go. Use when a feature or product needs a strategic recommendation.",
     "category": "product",
     "model": "inherit",
     "taskTypes": [
@@ -892,7 +906,7 @@ export const AGENTS: Agent[] = [
   {
     "id": "security-auditor",
     "name": "Security Auditor",
-    "description": "Security auditor: vulnerability scanning, dependency audits, OWASP Top 10 compliance, secrets detection, remediation.",
+    "description": "Security auditor: vulnerability scanning, dependency audits, OWASP Top 10 compliance, secrets detection, remediation. Use for a whole-codebase or dependency audit; for pending changes only, the built-in /security-review is lighter.",
     "category": "security",
     "model": "opus",
     "taskTypes": [
