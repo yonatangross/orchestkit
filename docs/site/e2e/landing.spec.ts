@@ -255,7 +255,9 @@ test.describe('Landing cookbook recipes', () => {
   test('all 8 recipe cards render with command footer', async ({ page }) => {
     await page.goto('/');
 
-    await expect(page.getByRole('heading', { name: 'Cookbook' })).toBeVisible();
+    // exact: a release-notes card titled "home cookbook, ..." also matches a
+    // substring name and trips strict mode (release PR #5599).
+    await expect(page.getByRole('heading', { name: 'Cookbook', exact: true })).toBeVisible();
 
     const titles = [
       'Implement a feature',
