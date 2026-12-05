@@ -44,11 +44,11 @@ export function AnalyticsDashboard() {
     return (
       <div className="space-y-3">
         <p className="text-[13px] text-fd-muted-foreground">
-          Paste the JSON output from{" "}
+          Ask Claude to{" "}
           <code className="rounded bg-fd-muted/50 px-1 py-px text-[11px] text-fd-foreground/80">
-            /ork:analytics export
+            export my OrchestKit analytics as JSON
           </code>{" "}
-          below, or load sample data to preview the dashboard.
+          and paste the output below, or load sample data to preview the dashboard.
         </p>
         <textarea
           value={rawInput}
