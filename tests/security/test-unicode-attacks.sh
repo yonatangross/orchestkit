@@ -172,12 +172,24 @@ gate_output() { # gate_output <project_dir>
 }
 
 GATE_OUT="$(gate_output "$GATE_DIR")"
-# The gate is a Stop hook. Since the 2026-12-05 hook audit it blocks with
-# outputStopBlock: top-level decision "block" plus reason (continue stays true;
-# continue:false would stop Claude entirely). has() asks whether the hook emitted
-# the field at all, so a missing field reads "ERROR", never a false pass.
-GATE_BLOCKED="$(printf '%s' "$GATE_OUT" | jq -r 'if has("decision") then .decision else "ERROR" end')"
-GATE_REASON="$(printf '%s' "$GATE_OUT" | jq -r '.reason // ""')"
+# The gate is a Stop hook. Since the 2026-12-05 hook audit its source blocks
+# with outputStopBlock: top-level decision "block" plus reason (continue stays
+# true). This file runs the gate through src/hooks/bin/run-hook.mjs, which loads
+# the tracked dist/ bundle. That bundle is release-owned (#3578): on a feature
+# branch it is the LAST RELEASE, which still blocks with continue:false plus
+# stopReason, and CI's security job checks out that same dist/. So the control
+# accepts either block shape; the Unicode assertions below are about the text,
+# not the envelope. The envelope itself is pinned by the vitest suite
+# (__tests__/lib/hook-output-contract.test.ts). has() asks whether a field was
+# emitted at all, so a missing field reads "ERROR", never a false pass.
+GATE_BLOCKED="$(printf '%s' "$GATE_OUT" | jq -r '
+  if has("decision") and .decision == "block" then "block"
+  elif has("continue") and .continue == false then "block"
+  else "ERROR" end')"
+GATE_REASON="$(printf '%s' "$GATE_OUT" | jq -r '
+  if .decision == "block" then (.reason // "")
+  elif .continue == false then (.stopReason // "")
+  else "" end')"
 
 # Control: if the gate did not fire, the reason is empty and every "character
 # is absent" assertion below would pass for the wrong reason.

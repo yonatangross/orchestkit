@@ -27,6 +27,7 @@ import {
   UNIFIED_POSTTOOL_HANDLER,
 } from '../../../scripts/unified-pretool-hooks.mjs';
 import { createTestContext } from '../fixtures/test-context.js';
+import { outputPostToolBlock, outputStopSession } from '../../lib/output.js';
 
 const HOOKS_JSON = join(__dirname, '..', '..', '..', 'hooks.json');
 const shipped = JSON.parse(readFileSync(HOOKS_JSON, 'utf8'));
@@ -117,14 +118,26 @@ describe('posttool/tool-dispatcher routing', () => {
     expect(calls).toEqual(['posttool/commit-nudge']);
   });
 
-  it('a rewake handler that stops still blocks, with its reason, in flag-on mode', async () => {
+  // The fake returns what the real hook returns (outputPostToolBlock), not a
+  // hand-written envelope: a fake in the old {continue:false} shape kept this
+  // test green while the dispatcher dropped the real block (reviewer R2, 2026-12-05).
+  it('a rewake handler that blocks with outputPostToolBlock still blocks, with its reason', async () => {
     const id = 'posttool/write/stale-import-detector';
     const { map } = fakes((h) =>
-      h === id ? { continue: false, stopReason: 'stale import: src/x.ts imports ./gone' } : SILENT,
+      h === id ? outputPostToolBlock('stale import: src/x.ts imports ./gone') : SILENT,
     );
     const r = await posttoolDispatch(input('Edit'), createTestContext(), map);
     expect(r.decision).toBe('block');
     expect(r.reason).toContain('stale import: src/x.ts imports ./gone');
+    expect(r.continue).toBe(true);
+  });
+
+  it('a rewake handler that stops (continue:false) still blocks, as run-hook.mjs --rewake maps it', async () => {
+    const id = 'posttool/write/stale-import-detector';
+    const { map } = fakes((h) => (h === id ? outputStopSession('stale import: src/y.ts') : SILENT));
+    const r = await posttoolDispatch(input('Edit'), createTestContext(), map);
+    expect(r.decision).toBe('block');
+    expect(r.reason).toContain('stale import: src/y.ts');
   });
 
   it('a plain async handler that stops is still dropped (its block was inert before)', async () => {

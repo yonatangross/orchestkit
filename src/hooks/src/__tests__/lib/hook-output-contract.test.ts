@@ -65,12 +65,14 @@ describe('claim 2: event blocks use decision:"block", not continue:false', () =>
     expect(result).not.toHaveProperty('stopReason');
   });
 
-  test('outputConfigChangeBlock skips the reload and tells the user (CC never shows reason)', () => {
+  // CC discards systemMessage and continue on ConfigChange and shows nobody
+  // the reason (hooks reference; reviewer R2, 2026-12-05), so the builder
+  // carries no field that claims to reach the user.
+  test('outputConfigChangeBlock skips the reload and carries no dead user-facing field', () => {
     expect(outputConfigChangeBlock('credential key in settings')).toEqual({
       continue: true,
       decision: 'block',
       reason: 'credential key in settings',
-      systemMessage: 'credential key in settings',
     });
   });
 

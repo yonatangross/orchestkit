@@ -2,10 +2,12 @@
 // Created: 2026-08-29
 
 import { spawn } from 'node:child_process';
-import { appendFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { join } from 'node:path';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import type { HookResult } from '../../types.js';
+import { outputPostToolBlock, outputSilentSuccess, outputStopBlock, outputStopSession } from '../../lib/output.js';
 
 // asyncRewake (CC hooks reference; measured on 2.1.248 and 2.1.251 with a
 // nonce-bearing PostToolUse hook): an async hook's block verdict is inert and
@@ -15,91 +17,91 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 // passes --rewake.
 //
 // 2026-12-05 hook audit: the block shape is decision:"block" + reason
-// (outputStopBlock / outputPostToolBlock), no longer continue:false. The
-// fixture is a hook that really runs under --rewake: the Stop gate
-// skill/cross-instance-test-validator, driven by a seeded edit history in a
-// throwaway git project (the shape its own unit test uses). The old fixture,
-// a PreToolUse deny, never runs as an async hook and no longer carries
-// continue:false.
+// (outputStopBlock / outputPostToolBlock); continue:false (outputStopSession)
+// still maps too. The runner is driven with a fixture bundle in a temp dir
+// (ORK_HOOKS_DIST_DIR + ORK_TEST_MODE, #4334), whose handlers return what the
+// REAL builders return, serialized below at test time. It never reads the
+// tracked dist/, which is release-owned and stale on a feature branch (#3578):
+// pointing this test at a real hook through dist/ went red on the committed
+// tree (reviewer R2, 2026-12-05).
 
 const RUN_HOOK = join(__dirname, '../../../bin/run-hook.mjs');
-const HOOK = 'skill/cross-instance-test-validator';
-const SID = 'sid-rewake-1111';
-const IMPL = 'export function alpha() { return 1; }\n';
 
-let project: string;
+const FIXTURES: Record<string, HookResult> = {
+  'stop/rewake-fixture-stop-block': outputStopBlock('Missing test coverage for src/svc.ts'),
+  'stop/rewake-fixture-posttool-block': outputPostToolBlock('stale import: src/x.ts imports ./gone'),
+  'stop/rewake-fixture-session-stop': outputStopSession('halted by the fixture'),
+  'stop/rewake-fixture-silent': outputSilentSuccess(),
+};
 
-function seedUntestedWrite(): string {
-  const file = join(project, 'src', 'svc.ts');
-  mkdirSync(dirname(file), { recursive: true });
-  writeFileSync(file, IMPL, 'utf8');
-  const history = join(project, '.claude', 'state', 'edit-history.jsonl');
-  mkdirSync(dirname(history), { recursive: true });
-  appendFileSync(history, `${JSON.stringify({ t: Date.now(), f: file, tool: 'Write', sid: SID })}\n`);
-  return file;
-}
+let distDir = '';
 
-function payload(): string {
-  return JSON.stringify({
-    hook_event_name: 'Stop',
-    session_id: SID,
-    cwd: project,
-    stop_hook_active: false,
-  });
-}
+beforeAll(() => {
+  distDir = mkdtempSync(join(tmpdir(), 'ork-rewake-fixture-'));
+  const body = Object.entries(FIXTURES)
+    .map(([id, result]) => `  ${JSON.stringify(id)}: async () => (${JSON.stringify(result)}),`)
+    .join('\n');
+  writeFileSync(join(distDir, 'stop.mjs'), `export const hooks = {\n${body}\n};\n`, 'utf8');
+});
 
-function run(args: string[]): Promise<{ code: number | null; stdout: string; stderr: string }> {
+afterAll(() => {
+  if (distDir) rmSync(distDir, { recursive: true, force: true });
+});
+
+function run(hook: string, args: string[]): Promise<{ code: number | null; stdout: string; stderr: string }> {
   return new Promise((resolve) => {
-    const child = spawn('node', [RUN_HOOK, HOOK, ...args], {
+    const child = spawn('node', [RUN_HOOK, hook, ...args], {
       stdio: ['pipe', 'pipe', 'pipe'],
-      env: { ...process.env, CLAUDE_PROJECT_DIR: project },
+      env: { ...process.env, CLAUDE_PROJECT_DIR: distDir, ORK_HOOKS_DIST_DIR: distDir, ORK_TEST_MODE: '1' },
     });
     let stdout = '';
     let stderr = '';
     child.stdout.on('data', (c) => { stdout += String(c); });
     child.stderr.on('data', (c) => { stderr += String(c); });
     child.on('close', (code) => resolve({ code, stdout, stderr }));
-    child.stdin.end(payload());
+    child.stdin.end(JSON.stringify({ hook_event_name: 'Stop', session_id: 'sid-rewake-1111', cwd: distDir }));
   });
 }
 
-function lastJson(stdout: string): { continue?: boolean; decision?: string; reason?: string } {
+function lastJson(stdout: string): { continue?: boolean; decision?: string; reason?: string; stopReason?: string } {
   const line = stdout.trim().split('\n').filter((l) => l.startsWith('{')).pop();
   return line ? JSON.parse(line) : {};
 }
 
 describe('run-hook.mjs --rewake (asyncRewake exit-2 mapping)', () => {
-  beforeEach(() => {
-    project = mkdtempSync(join(tmpdir(), 'rewake-'));
-    // A real project is a git repository; files in no repository are skipped (#3892).
-    mkdirSync(join(project, '.git'));
-  });
+  it('loads the fixture bundle, not the tracked dist/', async () => {
+    const r = await run('stop/rewake-fixture-silent', []);
+    expect(r.stderr).toContain(`ORK_HOOKS_DIST_DIR overrides hook bundles to "${distDir}"`);
+  }, 20000);
 
-  afterEach(() => {
-    rmSync(project, { recursive: true, force: true });
-  });
-
-  it('exits 2 and repeats the decision reason on stderr when the hook blocks', async () => {
-    seedUntestedWrite();
-    const r = await run(['--rewake']);
+  it.each([
+    ['stop/rewake-fixture-stop-block', 'Missing test coverage for src/svc.ts'],
+    ['stop/rewake-fixture-posttool-block', 'stale import: src/x.ts imports ./gone'],
+  ])('exits 2 and repeats the decision reason on stderr when %s blocks', async (hook, reason) => {
+    const r = await run(hook, ['--rewake']);
     expect(r.code).toBe(2);
-    expect(r.stderr).toMatch(/\[skill\/cross-instance-test-validator\] Missing test coverage/);
+    expect(r.stderr).toContain(`[${hook}] ${reason}`);
     const out = lastJson(r.stdout);
     expect(out.decision).toBe('block');
-    expect(out.continue).not.toBe(false);
+    expect(out.continue).toBe(true);
+  }, 20000);
+
+  it('exits 2 with the stopReason when the hook halts with continue:false', async () => {
+    const r = await run('stop/rewake-fixture-session-stop', ['--rewake']);
+    expect(r.code).toBe(2);
+    expect(r.stderr).toContain('[stop/rewake-fixture-session-stop] halted by the fixture');
   }, 20000);
 
   it('exits 0 with no rewake line when the hook does not block', async () => {
-    const r = await run(['--rewake']);
+    const r = await run('stop/rewake-fixture-silent', ['--rewake']);
     expect(r.code).toBe(0);
-    expect(r.stderr).not.toMatch(/\[skill\/cross-instance-test-validator\]/);
+    expect(r.stderr).not.toContain('[stop/rewake-fixture-silent]');
   }, 20000);
 
   it('exits 0 on a block without the flag (sync contract unchanged)', async () => {
-    seedUntestedWrite();
-    const r = await run([]);
+    const r = await run('stop/rewake-fixture-stop-block', []);
     expect(r.code).toBe(0);
     expect(lastJson(r.stdout).decision).toBe('block');
-    expect(r.stderr).not.toMatch(/\[skill\/cross-instance-test-validator\]/);
+    expect(r.stderr).not.toContain('[stop/rewake-fixture-stop-block]');
   }, 20000);
 });

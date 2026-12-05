@@ -127,13 +127,15 @@ export function outputPostToolBlock(reason: string): HookResult {
 }
 
 /**
- * ConfigChange: skip the settings or skill reload. CC accepts `reason` but
- * never shows it ("A blocked change surfaces no message to you or to
- * Claude"), so the reason also rides in the universal `systemMessage`, the
- * user-facing warning field. `policy_settings` changes cannot be blocked.
+ * ConfigChange: skip the settings or skill reload. Silent by contract: CC
+ * "discards `systemMessage` and `continue`" on this event, and "A blocked
+ * change surfaces no message to you or to Claude" (hooks reference,
+ * ConfigChange). `reason` is accepted and not shown. A caller that wants the
+ * block found later must log it itself. `policy_settings` changes cannot be
+ * blocked.
  */
 export function outputConfigChangeBlock(reason: string): HookResult {
-  return { ...decisionBlock(reason), systemMessage: reason };
+  return decisionBlock(reason);
 }
 
 /**

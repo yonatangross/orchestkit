@@ -73,14 +73,16 @@ export function syncSubagentStopDispatcher(input: HookInput, ctx: HookContext = 
       // continue:false is a whole-session halt and is passed through as is.
       if (result.decision === 'block') {
         // stop_hook_active: this subagent is already continuing because of a
-        // stop hook. Blocking again only spends turns until CC's cap of eight,
-        // so let it stop and tell the user why it was held once.
+        // stop hook (any stop hook, ours or another plugin's). Blocking again
+        // only spends turns until CC's cap of eight, so let it stop, tell the
+        // user why it was held, and keep running the other members so their
+        // messages are not lost.
         if (input.stop_hook_active === true) {
           ctx.log(HOOK_NAME, `${hook.name}: block not repeated (stop_hook_active)`);
-          return {
-            continue: true,
-            systemMessage: `${hook.name} still blocks after one retry, letting the subagent stop: ${result.reason ?? ''}`.trim(),
-          };
+          messages.push(
+            `${hook.name} still blocks after one retry, letting the subagent stop: ${result.reason ?? ''}`.trim(),
+          );
+          continue;
         }
         ctx.log(HOOK_NAME, `${hook.name}: blocked (decision: block), short-circuiting`);
         return result;

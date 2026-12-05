@@ -140,7 +140,7 @@ Beyond the operator deny rules and the sync Bash dispatcher, two dispatchers run
 
 ### Agent spawns (Task hooks)
 
-`pretool/task/sync-task-dispatcher` runs `unified-agent-safety-dispatcher`, which keeps one check: `security-command-audit`, advisory only (it never blocks). The other four agent safety checks (`block-writes`, `migration-safety-check`, `ci-safety-check`, `deployment-safety-check`) were retired in #3835.
+`pretool/task/sync-task-dispatcher` runs no agent safety check. Its last one, `security-command-audit`, was deleted on 2026-12-05: it acted only on Bash calls, while this dispatcher only sees Agent calls, so it never logged a line. The other four agent safety checks (`block-writes`, `migration-safety-check`, `ci-safety-check`, `deployment-safety-check`) were retired in #3835.
 
 ## PostToolUse Safety
 

@@ -10,15 +10,15 @@
  *
  * Always returns `continue: true`; severity `warn` and `info` produce
  * additionalContext only. Severity `block` is reserved for future use
- * (no current rule needs it); when added, the dispatcher this hook
- * runs under will honour `continue: false` per the existing block path.
+ * (no current rule needs it); a match returns a PreToolUse deny, which
+ * sync-task-dispatcher passes through unchanged.
  *
  * @hook PreToolUse[Agent] (today) — extensible to other matchers later
  * @see  #1883 — seed rule for the framework
  */
 
 import type { HookInput, HookResult, HookContext } from '../types.js';
-import { outputSilentSuccess, outputPreToolModelHint } from '../lib/common.js';
+import { outputSilentSuccess, outputPreToolModelHint, outputDeny } from '../lib/common.js';
 import { NOOP_CTX } from '../lib/context.js';
 import {
   TOOL_INVOCATION_RULES,
@@ -58,15 +58,14 @@ export function toolInvocationLinter(
   const matches = applicable.filter((r) => safelyMatches(r, toolInput));
   if (matches.length === 0) return outputSilentSuccess();
 
-  // Future: severity 'block' short-circuits with continue:false. v1 has no
-  // such rule; gate the path here for forward compat.
+  // Severity 'block' denies the call. v1 has no such rule; the path is kept
+  // for forward compat. A deny, never continue:false, which would end
+  // Claude's turn (2026-12-05 hook audit); sync-task-dispatcher passes a deny
+  // through unchanged.
   const blocking = matches.find((m) => m.severity === 'block');
   if (blocking) {
     ctx.log(HOOK_NAME, `BLOCKING match: ${blocking.id}`, 'warn');
-    return {
-      continue: false,
-      stopReason: formatAdvisory(blocking),
-    };
+    return outputDeny(formatAdvisory(blocking));
   }
 
   const advisory = matches.map(formatAdvisory).join(' | ');

@@ -75,6 +75,20 @@ vi.mock('../../subagent-stop/output-validator.js', async (importOriginal) => {
   };
 });
 
+// A later member with something to say, so a test can prove the dispatcher
+// did not drop it (reviewer R2, 2026-12-05: the stop_hook_active early return
+// lost every later member's message).
+const laterMessage = vi.hoisted(() => ({ text: '' }));
+
+vi.mock('../../subagent-stop/retry-handler.js', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../../subagent-stop/retry-handler.js')>();
+  return {
+    ...actual,
+    retryHandler: (...args: Parameters<typeof actual.retryHandler>) =>
+      laterMessage.text ? { continue: true as const, systemMessage: laterMessage.text } : actual.retryHandler(...args),
+  };
+});
+
 /** Neither block shape: proves the dispatcher did not return early. */
 function expectNotBlocked(result: { continue?: boolean; decision?: string }): void {
   expect(result.continue).not.toBe(false);
@@ -204,6 +218,22 @@ describe('sync-subagent-stop-dispatcher (#3200 regression)', () => {
         expect(result.systemMessage).toContain('synthetic block (short-circuit probe)');
       } finally {
         blockValidator.active = false;
+      }
+    });
+
+    test('a block not repeated under stop_hook_active keeps later members\' messages', () => {
+      blockValidator.active = true;
+      blockValidator.shape = 'decision';
+      laterMessage.text = 'retry-handler: later member message';
+      try {
+        const result = syncSubagentStopDispatcher(realCcSubagentStopInput({ stop_hook_active: true }), testCtx);
+
+        expectNotBlocked(result);
+        expect(result.systemMessage).toContain('synthetic block (short-circuit probe)');
+        expect(result.systemMessage).toContain('retry-handler: later member message');
+      } finally {
+        blockValidator.active = false;
+        laterMessage.text = '';
       }
     });
 
