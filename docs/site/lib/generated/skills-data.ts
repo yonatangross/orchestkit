@@ -4281,7 +4281,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "release-sync",
     "description": "After a version tag, syncs CHANGELOG and release notes to NotebookLM and the knowledge base, optionally a podcast. Use after tagging a release.",
     "version": "1.0.0",
-    "sha256": "4e0be23bbc4459dc72f7c1db562d1b681f204bbbc4f5c213fbd608ee573a9b26",
+    "sha256": "757536d9413d802541d0e595e3ab6ab5232638e8e8b2944c2b1512f4690864ad",
     "author": "OrchestKit",
     "tags": [
       "release",
@@ -4714,7 +4714,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "swarm-migrate",
     "description": "Cross-repo migration swarm: a coordinator and one subagent per repo apply one change, open GitHub PRs, wait for CI, keep a ledger. Use for org-wide bumps or codemods. Not for one repo (use implement).",
     "version": "0.1.0",
-    "sha256": "e784986394be4f4d784ce443debd598deda965f73909709f117352e4f9c6d599",
+    "sha256": "208c377ab21f625cfef48baaae28bf25701ea224a8566e706965182a46c57eb6",
     "author": "OrchestKit",
     "tags": [
       "migration",

@@ -69,8 +69,17 @@ describe("the rule follows what the build wrote", () => {
 		for (const slug of folders) {
 			expect(singlePageSkillSlugs()).not.toContain(slug);
 			expect(redirectFor(`${SKILLS}/${slug}/rules`), slug).toBeNull();
-			expect(redirectFor(`${SKILLS}/${slug}/references`), slug).toBeNull();
+			// implement/references is not a page any more (next test).
+			if (slug !== "implement") expect(redirectFor(`${SKILLS}/${slug}/references`), slug).toBeNull();
 		}
+	});
+
+	it("implement's references page was split per file, so its old URL lands on the skill", () => {
+		expect(existsSync(join(CONTENT, "implement/references.mdx"))).toBe(false);
+		expect(existsSync(join(CONTENT, "implement/references/index.mdx"))).toBe(false);
+		expect(redirectFor(`${SKILLS}/implement/references`)).toEqual({ to: `${SKILLS}/implement`, permanent: false });
+		// The per-file pages under it are real and must not be caught.
+		expect(redirectFor(`${SKILLS}/implement/references/agent-phases`)).toBeNull();
 	});
 
 	it("reads slugs from a content folder: index and non-mdx files are skipped", () => {

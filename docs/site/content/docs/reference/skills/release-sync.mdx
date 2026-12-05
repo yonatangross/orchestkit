@@ -54,6 +54,9 @@ config = Read(".claude/release-sync-config.json")
 #   "notebooklm_notebook_id": "<your-notebook-id>",
 #   "kb_project": "<your-project-slug>"
 # }
+# Older configs name the project key "hq_kb_project"; read it when
+# "kb_project" is absent, so an existing setup keeps its destination.
+kb_project = config.get("kb_project") or config.get("hq_kb_project")
 ```
 
 If config doesn't exist, prompt user:
@@ -123,7 +126,7 @@ ToolSearch(query="knowledge ingest")
 mcp__<kb-server>__knowledge_ingest(
   title=f"{project} {version} Release Notes",
   content=release_digest,
-  project=config.kb_project,
+  project=kb_project,  # from Step 2
   content_type="general"  # use a type your server accepts
 )
 ```

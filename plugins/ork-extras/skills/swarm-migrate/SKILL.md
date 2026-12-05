@@ -133,7 +133,7 @@ refuse a message. `.swarm-state.json` stays the authoritative durable record, an
 every state change is still written there. Messages are the low-latency signal; the
 ledger is the truth.
 
-## Phase 1, Spec validation
+## Phase 1: Spec validation
 
 Load `<spec-file.yaml>`. Verify:
 
@@ -144,7 +144,7 @@ Load `<spec-file.yaml>`. Verify:
 
 If any check fails, abort and print the table of failures. Stop there.
 
-## Phase 2, Topology sort
+## Phase 2: Topology sort
 
 Build a DAG from `upstream` edges. Detect cycles → abort. Group nodes by topological wave (wave 0 = no deps, wave 1 = depends only on wave 0, …). Coordinator releases one wave at a time.
 
@@ -165,7 +165,7 @@ Write `.swarm-state.json` at the repo root running the skill:
 }
 ```
 
-## Phase 3, Dispatch wave
+## Phase 3: Dispatch wave
 
 For each repo in the current wave, in parallel (bounded by `max_parallel`):
 
@@ -178,7 +178,7 @@ For each repo in the current wave, in parallel (bounded by `max_parallel`):
 
 Use the `Agent` tool with `subagent_type: ork:git-operations-engineer` for steps 1–5 to keep main context lean. The coordinator only reads the ledger.
 
-## Phase 4, Wave gate
+## Phase 4: Wave gate
 
 After every wave, check the ledger:
 
@@ -189,7 +189,7 @@ After every wave, check the ledger:
   - `skip` → mark repo `failed-ci`, continue with siblings (but **block downstream** unless they explicitly don't depend on this repo).
   - `abort` → terminate the swarm, leave open PRs as-is, never merge.
 
-## Phase 5, Auto-rebase on conflicts
+## Phase 5: Auto-rebase on conflicts
 
 If a downstream repo's worker hits a merge conflict on rebase (because an upstream merged), the worker:
 
@@ -197,7 +197,7 @@ If a downstream repo's worker hits a merge conflict on rebase (because an upstre
 2. Attempts `git rebase origin/<base>`. If clean → push, ledger update.
 3. If conflicts → mark the conflict files in the ledger, do NOT auto-resolve, surface to the coordinator. Conflicts are the most common place auto-fixers ship broken code.
 
-## Phase 6, Final report
+## Phase 6: Final report
 
 When all waves complete (or the swarm pauses/aborts), emit a single markdown report under `.swarm-logs/<spec-name>-report.md`:
 

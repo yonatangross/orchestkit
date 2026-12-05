@@ -6759,107 +6759,51 @@ export const SKILL_FLOWS: Record<string, SkillFlow> = {
     ]
   },
   "swarm-migrate": {
-    "tier": "sections",
+    "tier": "headings",
     "lanes": [
       {
-        "id": "map",
-        "label": "What it covers",
+        "id": "core",
+        "label": "Steps",
         "nodes": [
           {
-            "num": "",
-            "label": "When to use",
-            "does": "",
+            "num": "1",
+            "label": "Spec validation",
+            "does": "Load <spec-file.yaml>. Verify:",
             "out": null,
             "tag": null
           },
           {
-            "num": "",
-            "label": "Inputs",
-            "does": "",
+            "num": "2",
+            "label": "Topology sort",
+            "does": "Build a DAG from upstream edges. Detect cycles → abort. Group nodes by topological wave (wave 0 = no deps, wave 1 = depends only on wave 0, …). Coordinator releases one wave at a time.",
             "out": null,
             "tag": null
           },
           {
-            "num": "",
-            "label": "How it works",
-            "does": "",
+            "num": "3",
+            "label": "Dispatch wave",
+            "does": "For each repo in the current wave, in parallel (bounded by max_parallel):",
             "out": null,
             "tag": null
           },
           {
-            "num": "",
-            "label": "Phase 1, Spec validation",
-            "does": "",
+            "num": "4",
+            "label": "Wave gate",
+            "does": "After every wave, check the ledger:",
             "out": null,
             "tag": null
           },
           {
-            "num": "",
-            "label": "Phase 2, Topology sort",
-            "does": "",
+            "num": "5",
+            "label": "Auto-rebase on conflicts",
+            "does": "If a downstream repo's worker hits a merge conflict on rebase (because an upstream merged), the worker:",
             "out": null,
             "tag": null
           },
           {
-            "num": "",
-            "label": "Phase 3, Dispatch wave",
-            "does": "",
-            "out": null,
-            "tag": null
-          },
-          {
-            "num": "",
-            "label": "Phase 4, Wave gate",
-            "does": "",
-            "out": null,
-            "tag": null
-          },
-          {
-            "num": "",
-            "label": "Phase 5, Auto-rebase on conflicts",
-            "does": "",
-            "out": null,
-            "tag": null
-          },
-          {
-            "num": "",
-            "label": "Phase 6, Final report",
-            "does": "",
-            "out": null,
-            "tag": null
-          },
-          {
-            "num": "",
-            "label": "Novel failures (escalated)",
-            "does": "",
-            "out": null,
-            "tag": null
-          },
-          {
-            "num": "",
-            "label": "Hard rules",
-            "does": "",
-            "out": null,
-            "tag": null
-          },
-          {
-            "num": "",
-            "label": "Failure modes you'll actually hit",
-            "does": "",
-            "out": null,
-            "tag": null
-          },
-          {
-            "num": "",
-            "label": "What this skill does NOT do",
-            "does": "",
-            "out": null,
-            "tag": null
-          },
-          {
-            "num": "",
-            "label": "Example invocation",
-            "does": "",
+            "num": "6",
+            "label": "Final report",
+            "does": "When all waves complete (or the swarm pauses/aborts), emit a single markdown report under .swarm-logs/<spec-name>-report.md:",
             "out": null,
             "tag": null
           }
