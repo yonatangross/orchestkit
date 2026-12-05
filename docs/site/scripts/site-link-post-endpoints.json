@@ -1,0 +1,15 @@
+{
+  "_comment": "Same-site endpoints that answer POST only (GET is 405 by design). check-site-links.mjs never GETs these; it POSTs the body below to each and requires HTTP 200. JSON-RPC ping makes no tool call and no LLM call.",
+  "endpoints": [
+    {
+      "path": "/api/mcp",
+      "body": { "jsonrpc": "2.0", "id": 1, "method": "ping" },
+      "reason": "Streamable HTTP MCP server, POST only"
+    },
+    {
+      "path": "/api/mcp/actions",
+      "body": { "jsonrpc": "2.0", "id": 1, "method": "ping" },
+      "reason": "Actions MCP server, POST only"
+    }
+  ]
+}
