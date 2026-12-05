@@ -116,7 +116,7 @@
     return [
       "Deprecation: @" + Math.floor(start.getTime() / 1000),
       "Sunset: " + sunset.toUTCString(),
-      'Link: <https://orchestkit.dev/api-policy>; rel="deprecation"'
+      'Link: <https://orchestkit.dev/api-policy>; rel="deprecation"; type="text/html"'
     ].join("\n");
   }
   function show() { out.textContent = headers(); }

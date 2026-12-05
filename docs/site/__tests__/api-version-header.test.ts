@@ -17,6 +17,7 @@ vi.mock("@/lib/analytics-server", () => ({
 import { SUNSET_NOTICE_MONTHS } from "@/lib/api-policy";
 import { API_ALIAS_PATHS, API_VERSION, isApiPath } from "@/lib/api-version";
 import { buildOpenApiSpec } from "@/lib/openapi/spec";
+import { deprecationHeaders } from "@/lib/problem";
 import { middleware } from "@/middleware";
 import nextConfig from "../next.config.mjs";
 
@@ -126,6 +127,35 @@ describe("API-Version header on every API response", () => {
 		expect(await versionOf(req)).toBe(API_VERSION);
 	});
 
+	// The spec promises the header on every API response, so every path it
+	// publishes is checked, including the ones that live outside /api.
+	it.each(Object.keys(buildOpenApiSpec().paths))(
+		"published OpenAPI path %s carries API-Version",
+		async (path) => {
+			const concrete = path.replace(/\{[^}]+\}/g, "sample");
+			expect(await versionOf(get(concrete))).toBe(API_VERSION);
+		},
+	);
+
+	it("an identity registration POST carries it", async () => {
+		const req = new NextRequest("https://orchestkit.dev/agent/identity", {
+			method: "POST",
+			headers: { accept: "application/json", "content-type": "application/json" },
+			body: JSON.stringify({ type: "anonymous" }),
+		});
+		expect(await versionOf(req)).toBe(API_VERSION);
+	});
+
+	it.each([
+		["no bearer", {}],
+		["a rejected bearer", { authorization: "Bearer not-a-real-token" }],
+	])("an identity read with %s carries it", async (_label, extra) => {
+		const req = new NextRequest("https://orchestkit.dev/agent/identity", {
+			headers: { accept: "application/json", ...extra },
+		});
+		expect(await versionOf(req)).toBe(API_VERSION);
+	});
+
 	it("HTML pages do not carry it", async () => {
 		expect(isApiPath("/docs")).toBe(false);
 		expect(await versionOf(get("/docs", "text/html"))).toBeNull();
@@ -143,6 +173,21 @@ describe("published policy", () => {
 		expect(spec.info.version).toBe(API_VERSION);
 		expect(spec["x-api-versioning"].current).toBe(API_VERSION);
 		expect(spec["x-api-versioning"].header).toBe("API-Version");
+	});
+
+	it("the guide's header example is what deprecationHeaders emits", () => {
+		const body = readFileSync(
+			join(SITE_ROOT, "content", "docs", "guides", "api-versioning.mdx"),
+			"utf8",
+		);
+		const emitted = deprecationHeaders({
+			deprecation: new Date("2026-01-01T00:00:00Z"),
+			sunset: new Date("2026-07-01T00:00:00Z"),
+			migrationDocsUrl: "https://orchestkit.dev/api-policy",
+		});
+		for (const [name, value] of Object.entries(emitted)) {
+			expect(body).toContain(`\n${name}: ${value}\n`);
+		}
 	});
 
 	it("the versioning docs page exists and states the four rules", () => {

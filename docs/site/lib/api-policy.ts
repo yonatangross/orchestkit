@@ -39,7 +39,7 @@ export function apiPolicySections(): readonly PolicySection[] {
 			heading: "Versioning",
 			bullets: [
 				`The current API is **v1**, reachable both unversioned (\`${d}/api/*\`) and under the path-versioned alias (\`${d}/api/v1/*\`).`,
-				`Every API response (every \`/api/*\` path and its public aliases such as \`/openapi.json\`, \`/mcp\` and \`/.well-known/*\`, errors included) carries an \`${API_VERSION_HEADER}: ${API_VERSION}\` header. The value is the date the current contract took effect; the OpenAPI \`info.version\` carries the same date.`,
+				`Every API response (every \`/api/*\` path and its public aliases such as \`/openapi.json\`, \`/mcp\` and \`/.well-known/*\`, plus \`/agent/identity\`, errors included) carries an \`${API_VERSION_HEADER}: ${API_VERSION}\` header. The value is the date the current contract took effect; the OpenAPI \`info.version\` carries the same date.`,
 				"The unversioned path always tracks the latest version; pin `/api/v1/*` if you want path stability.",
 				"**Breaking changes never ship in place.** They ship under a new `/api/vN` prefix; existing prefixes keep their behavior.",
 				"**Breaking** means: removing or renaming an endpoint, field, parameter or MCP tool; changing a field's type or meaning; making an optional input required; narrowing accepted values; changing status codes or error shapes a client can branch on; or tightening rate limits.",

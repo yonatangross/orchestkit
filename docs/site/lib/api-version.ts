@@ -42,12 +42,18 @@ export const API_ALIAS_PATHS: ReadonlySet<string> = new Set([
 	"/openapi.json",
 ]);
 
+// Served outside /api with no rewrite, and published in the OpenAPI paths.
+// __tests__/api-version-header.test.ts asserts the header on every published
+// path, so a new one outside /api fails there until it is named.
+const API_DIRECT_PATHS: ReadonlySet<string> = new Set(["/agent/identity"]);
+
 /** Whether a request path is served by the API and so carries API-Version. */
 export function isApiPath(pathname: string): boolean {
 	return (
 		pathname === "/api" ||
 		pathname.startsWith("/api/") ||
-		API_ALIAS_PATHS.has(pathname)
+		API_ALIAS_PATHS.has(pathname) ||
+		API_DIRECT_PATHS.has(pathname)
 	);
 }
 

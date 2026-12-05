@@ -3,7 +3,7 @@ title: API versioning and deprecation
 description: "How the orchestkit.dev API signals its version with a dated API-Version header, what counts as a breaking change, the minimum notice window, and how deprecations are announced with Deprecation, Sunset and Link headers."
 ---
 
-The orchestkit.dev docs API (`/api/*`, the MCP endpoint at `/api/mcp`, `/openapi.json` and the `/.well-known/*` cards) is public, read-only and free. This page is the short form; the full policy is at [/api-policy](https://orchestkit.dev/api-policy).
+The orchestkit.dev docs API (`/api/*`, the MCP endpoint at `/api/mcp`, `/openapi.json`, `/agent/identity` and the `/.well-known/*` cards) is public, read-only and free. This page is the short form; the full policy is at [/api-policy](https://orchestkit.dev/api-policy).
 
 ## How the version is signalled
 
@@ -28,7 +28,7 @@ A deprecated endpoint's responses carry three headers:
 ```http
 Deprecation: @1767225600
 Sunset: Wed, 01 Jul 2026 00:00:00 GMT
-Link: <https://orchestkit.dev/api-policy>; rel="deprecation"
+Link: <https://orchestkit.dev/api-policy>; rel="deprecation"; type="text/html"
 ```
 
 - `Deprecation` follows [RFC 9745](https://www.rfc-editor.org/rfc/rfc9745.html): a Structured Field Date, `@` plus Unix seconds.
