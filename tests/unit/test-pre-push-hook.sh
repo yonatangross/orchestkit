@@ -912,99 +912,136 @@ _run_pre_push_for_exit_status() {
     return "$rc"
 }
 
+# State the EXIT trap reads lives in script globals (prefix _es_), never in
+# function locals: when a command fails under set -e inside the test, the
+# EXIT trap fires after the function's scope is gone, and a local read there
+# dies as "unbound variable" under set -u before it restores the real tsc.
+_es_tsc_bin="" _es_tsc_dir="" _es_hooks_nm="" _es_hooks_nm_preexisting=0
+_es_tsc_backup="" _es_tsc_park="" _es_planted_stub=0
+_es_fixture_park="" _es_fixture_made=0
+
+cleanup_exit_status_tsc() {
+    # Restore a backed-up original (regular file OR relative symlink).
+    if [[ -n "$_es_tsc_backup" && ( -L "$_es_tsc_backup" || -f "$_es_tsc_backup" ) ]]; then
+        mv -f "$_es_tsc_backup" "$_es_tsc_bin"
+    elif [[ "$_es_planted_stub" -eq 1 ]]; then
+        # No original existed for this case: drop the test-owned stub.
+        rm -f "$_es_tsc_bin"
+    fi
+    _es_tsc_backup="" _es_planted_stub=0
+    # Park holds the real tree binary while the absent case runs.
+    if [[ -n "$_es_tsc_park" && ( -L "$_es_tsc_park" || -f "$_es_tsc_park" ) ]]; then
+        mv -f "$_es_tsc_park" "$_es_tsc_bin"
+    fi
+    _es_tsc_park=""
+}
+
+# Undo the relative-symlink fixture of case B: drop the fixture link and its
+# target, then put back the real tsc it displaced (an npm shim is a regular
+# file, not a symlink, so the fixture has to move it aside first).
+cleanup_exit_status_fixture() {
+    local link_target=""
+    if [[ "$_es_fixture_made" -eq 1 ]]; then
+        if [[ -L "$_es_tsc_bin" ]]; then
+            link_target=$(readlink "$_es_tsc_bin")
+            if [[ "$link_target" == "./tsc.fixture-bin" ]]; then
+                rm -f "$_es_tsc_bin"
+            fi
+        fi
+        rm -f "$_es_tsc_dir/tsc.fixture-bin"
+    fi
+    _es_fixture_made=0
+    if [[ -n "$_es_fixture_park" && ( -L "$_es_fixture_park" || -f "$_es_fixture_park" ) ]]; then
+        mv -f "$_es_fixture_park" "$_es_tsc_bin"
+    fi
+    _es_fixture_park=""
+}
+
+cleanup_exit_status_all() {
+    cleanup_exit_status_tsc
+    cleanup_exit_status_fixture
+    # rmdir refuses a non-empty directory, so a real node_modules (or
+    # anything else that landed meanwhile) is never removed here.
+    if [[ "$_es_hooks_nm_preexisting" -eq 0 && -n "$_es_tsc_dir" ]]; then
+        rmdir "$_es_tsc_dir" "$_es_hooks_nm" 2>/dev/null || true
+    fi
+}
+
 test_captured_stage_exit_status() {
     log_section "Test: captured stage exit status is the hook exit status"
 
-    local tmp hook tsc_bin tsc_dir
-    local tsc_backup="" tsc_park="" tsc_link_target="" planted_stub=0
-    local rc out kept had_original=0
+    local tmp hook tsc_link_target="" now_target=""
+    local rc out kept
 
     tmp=$(mktemp -d "${TMPDIR:-/tmp}/ork-pre-push-rc.XXXXXX")
     hook="${PROJECT_ROOT}/bin/git-hooks/pre-push"
-    tsc_bin="${PROJECT_ROOT}/src/hooks/node_modules/.bin/tsc"
-    tsc_dir=$(dirname "$tsc_bin")
+    _es_tsc_bin="${PROJECT_ROOT}/src/hooks/node_modules/.bin/tsc"
+    _es_tsc_dir=$(dirname "$_es_tsc_bin")
     # In a worktree with no hooks deps, the mkdir -p below leaves an empty
     # src/hooks/node_modules behind. That flips the build from "skip the
     # hooks rebuild" to "refresh with esbuild", which then fails on missing
     # esbuild. Record the prior state so cleanup removes only what it made.
-    local hooks_nm="${PROJECT_ROOT}/src/hooks/node_modules"
-    local hooks_nm_preexisting=0
-    [[ -d "$hooks_nm" ]] && hooks_nm_preexisting=1
-    mkdir -p "$tsc_dir"
-    tsc_backup="$tmp/tsc.real"
-
-    cleanup_exit_status_tsc() {
-        # Restore a backed-up original (regular file OR relative symlink).
-        if [[ -n "$tsc_backup" && ( -L "$tsc_backup" || -f "$tsc_backup" ) ]]; then
-            mv -f "$tsc_backup" "$tsc_bin"
-        elif [[ "$planted_stub" -eq 1 ]]; then
-            # No original existed for this case: drop the test-owned stub.
-            rm -f "$tsc_bin"
-        fi
-        # Park holds the real tree binary while the absent case runs.
-        if [[ -n "$tsc_park" && ( -L "$tsc_park" || -f "$tsc_park" ) ]]; then
-            mv -f "$tsc_park" "$tsc_bin"
-            tsc_park=""
-        fi
-        # rmdir refuses a non-empty directory, so a real node_modules (or
-        # anything else that landed meanwhile) is never removed here.
-        if [[ "$hooks_nm_preexisting" -eq 0 ]]; then
-            rmdir "$tsc_dir" "$hooks_nm" 2>/dev/null || true
-        fi
-    }
-    trap cleanup_exit_status_tsc EXIT
+    _es_hooks_nm="${PROJECT_ROOT}/src/hooks/node_modules"
+    _es_hooks_nm_preexisting=0
+    [[ -d "$_es_hooks_nm" ]] && _es_hooks_nm_preexisting=1
+    mkdir -p "$_es_tsc_dir"
+    trap cleanup_exit_status_all EXIT
 
     # ----- Case A: tsc ABSENT -----
-    if [[ -e "$tsc_bin" || -L "$tsc_bin" ]]; then
-        had_original=1
-        tsc_park="$tmp/tsc.park"
-        mv "$tsc_bin" "$tsc_park"
+    if [[ -e "$_es_tsc_bin" || -L "$_es_tsc_bin" ]]; then
+        _es_tsc_park="$tmp/tsc.park"
+        mv "$_es_tsc_bin" "$_es_tsc_park"
     fi
-    planted_stub=1
-    printf '%s\n' '#!/bin/bash' 'exit 7' > "$tsc_bin"
-    chmod +x "$tsc_bin"
+    _es_planted_stub=1
+    printf '%s\n' '#!/bin/bash' 'exit 7' > "$_es_tsc_bin"
+    chmod +x "$_es_tsc_bin"
 
     rc=0
     out=$(_run_pre_push_for_exit_status "$hook") || rc=$?
     # No backup for this case: cleanup removes the planted stub, then park.
-    rm -f "$tsc_backup"
     cleanup_exit_status_tsc
-    planted_stub=0
 
     if [[ "$rc" -eq 7 ]]; then
         log_pass "absent tsc: planted stub exit 7 is the hook exit status"
     else
         log_fail "absent tsc: hook exited $rc, want 7. output: $out"
     fi
-    if [[ -f "$tsc_bin" ]] && ! [[ -L "$tsc_bin" ]] && grep -q 'exit 7' "$tsc_bin" 2>/dev/null; then
+    if [[ -f "$_es_tsc_bin" ]] && ! [[ -L "$_es_tsc_bin" ]] && grep -q 'exit 7' "$_es_tsc_bin" 2>/dev/null; then
         log_fail "absent tsc: exit-7 stub still present after cleanup"
     else
         log_pass "absent tsc: cleanup removed the planted stub"
     fi
 
     # ----- Case B: relative-symlink tsc -----
-    if [[ ! -L "$tsc_bin" ]]; then
+    if [[ ! -L "$_es_tsc_bin" ]]; then
         # No real npm link: install a relative-symlink fixture under .bin.
-        # Case A cleanup may have removed the directory it created, so
-        # recreate it here rather than assuming it still exists.
-        mkdir -p "$tsc_dir"
-        printf '%s\n' '#!/bin/bash' 'exit 0' > "$tsc_dir/tsc.fixture-bin"
-        chmod +x "$tsc_dir/tsc.fixture-bin"
-        ln -s ./tsc.fixture-bin "$tsc_bin"
+        # npm writes .bin/tsc as a regular-file shell shim, so "not a
+        # symlink" does not mean "absent": park whatever is there first,
+        # or ln -s fails with "File exists". Case A cleanup may have removed
+        # the directory it created, so recreate it here.
+        mkdir -p "$_es_tsc_dir"
+        if [[ -e "$_es_tsc_bin" ]]; then
+            _es_fixture_park="$tmp/tsc.fixture-park"
+            mv "$_es_tsc_bin" "$_es_fixture_park"
+        fi
+        _es_fixture_made=1
+        printf '%s\n' '#!/bin/bash' 'exit 0' > "$_es_tsc_dir/tsc.fixture-bin"
+        chmod +x "$_es_tsc_dir/tsc.fixture-bin"
+        ln -s ./tsc.fixture-bin "$_es_tsc_bin"
     fi
-    if [[ ! -L "$tsc_bin" ]]; then
-        log_fail "relative-symlink case: could not obtain a symlink at $tsc_bin"
+    if [[ ! -L "$_es_tsc_bin" ]]; then
+        log_fail "relative-symlink case: could not obtain a symlink at $_es_tsc_bin"
+        cleanup_exit_status_all
         trap - EXIT
         rm -rf "$tmp"
         return
     fi
-    tsc_link_target=$(readlink "$tsc_bin")
-    # Fresh backup path for the symlink move.
-    tsc_backup="$tmp/tsc.real"
-    planted_stub=0
-    mv "$tsc_bin" "$tsc_backup"
-    printf '%s\n' '#!/bin/bash' 'exit 7' > "$tsc_bin"
-    chmod +x "$tsc_bin"
+    tsc_link_target=$(readlink "$_es_tsc_bin")
+    _es_tsc_backup="$tmp/tsc.real"
+    _es_planted_stub=0
+    mv "$_es_tsc_bin" "$_es_tsc_backup"
+    printf '%s\n' '#!/bin/bash' 'exit 7' > "$_es_tsc_bin"
+    chmod +x "$_es_tsc_bin"
 
     rc=0
     out=$(_run_pre_push_for_exit_status "$hook") || rc=$?
@@ -1015,24 +1052,19 @@ test_captured_stage_exit_status() {
     else
         log_fail "relative-symlink tsc: hook exited $rc, want 7. output: $out"
     fi
-    if [[ -L "$tsc_bin" && "$(readlink "$tsc_bin")" == "$tsc_link_target" ]]; then
+    if [[ -L "$_es_tsc_bin" ]]; then
+        now_target=$(readlink "$_es_tsc_bin")
+    fi
+    if [[ -L "$_es_tsc_bin" && "$now_target" == "$tsc_link_target" ]]; then
         log_pass "relative-symlink tsc restored as the original link ($tsc_link_target)"
     else
-        log_fail "tsc not restored as original link (was -> $tsc_link_target, now: $(ls -la "$tsc_bin" 2>&1))"
+        log_fail "tsc not restored as original link (was -> $tsc_link_target, now: $(ls -la "$_es_tsc_bin" 2>&1))"
     fi
 
-    # Drop fixture sibling if we created one (do not delete a real typescript link).
-    if [[ "$tsc_link_target" == "./tsc.fixture-bin" ]]; then
-        rm -f "$tsc_bin" "$tsc_dir/tsc.fixture-bin"
-    fi
-
-    # Same guard as cleanup_exit_status_tsc: when this test created
-    # src/hooks/node_modules in a dep-less worktree, take the empty dirs
-    # back out so the build keeps skipping the hooks esbuild refresh.
-    if [[ "$hooks_nm_preexisting" -eq 0 ]]; then
-        rmdir "$tsc_dir" "$hooks_nm" 2>/dev/null || true
-    fi
-
+    # Drop the fixture (never a real typescript link), put back the parked
+    # real tsc, and take back empty dirs this test created in a dep-less
+    # worktree so the build keeps skipping the hooks esbuild refresh.
+    cleanup_exit_status_all
     trap - EXIT
     kept=$(printf '%s\n' "$out" | sed -n 's/.*Full log kept at: //p')
     if [[ -n "$kept" ]]; then
