@@ -1850,7 +1850,7 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "kind": "agent",
     "name": "emulate-engineer",
     "station": "build",
-    "description": "Stateful API emulation via Vercel emulate: GitHub, Google, Slack, Apple, Entra, AWS, MongoDB, Okta, Resend, Stripe, Clerk, Linear, webhooks, port isolation, Next.js adapter. Use to replace flaky API mocks. Not for building API clients.",
+    "description": "Stateful API emulation via Vercel emulate: GitHub, Google, Slack, Apple, Entra, AWS, MongoDB, Okta, Resend, Stripe, Clerk, Linear, webhooks, port isolation, Next.js. Use to replace flaky API mocks.",
     "model": "haiku"
   },
   {
