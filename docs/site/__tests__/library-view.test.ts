@@ -42,6 +42,16 @@ describe("library-view", () => {
     );
   });
 
+  it.each(["seed", "Clerk", "okta emulator"])("a search for %s finds emulate-engineer", (query) => {
+    const hits = LIBRARY_ITEMS.filter((item) =>
+      rowMatches(
+        { kind: item.kind, station: item.station, text: libraryItemSearchText(item) },
+        { kind: "agent", station: null, query },
+      ),
+    ).map((item) => item.name);
+    expect(hits).toContain("emulate-engineer");
+  });
+
   it("ignores unknown station and kind params", () => {
     expect(parseStationParam("plan")).toBe("plan");
     expect(parseStationParam("nope")).toBeNull();

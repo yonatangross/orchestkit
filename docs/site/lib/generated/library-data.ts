@@ -5,7 +5,7 @@ export type LibraryStationKey = "ask" | "plan" | "build" | "guard" | "check" | "
 export type LibraryStation = { key: LibraryStationKey; label: string; line: string; skills: number; agents: number; hooks: number };
 export type LibraryItem =
   | { id: string; kind: "skill"; name: string; station: LibraryStationKey; description: string; command: boolean; scopedHooks: number }
-  | { id: string; kind: "agent"; name: string; station: LibraryStationKey; description: string; model: string | null }
+  | { id: string; kind: "agent"; name: string; station: LibraryStationKey; description: string; keywords: string[]; model: string | null }
   | { id: string; kind: "hook"; name: string; station: LibraryStationKey; event: string; matcher: string; script: string };
 export type LibraryCounts = { items: number; skills: number; agents: number; hooks: number; skillScopedHooks: number; skillsWithHooks: number };
 // What each host ships, read from the pack manifests (scripts/lib/library-hosts.js). A null set means
@@ -1739,6 +1739,15 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "name": "accessibility-specialist",
     "station": "check",
     "description": "Accessibility expert: WCAG 2.2 audits, screen reader compat, keyboard navigation, ARIA patterns, automated a11y testing. Use when a UI needs an accessibility audit or fix.",
+    "keywords": [
+      "accessibility",
+      "a11y",
+      "wcag",
+      "screen reader",
+      "keyboard",
+      "aria",
+      "focus"
+    ],
     "model": "sonnet"
   },
   {
@@ -1747,6 +1756,14 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "name": "ai-safety-auditor",
     "station": "guard",
     "description": "AI safety and security auditor for LLM systems. Red teaming, prompt injection, jailbreak testing, guardrail validation, and OWASP LLM compliance. Use when an LLM feature needs a safety or red-team audit.",
+    "keywords": [
+      "ai safety",
+      "red team",
+      "prompt injection",
+      "jailbreak",
+      "guardrails",
+      "owasp llm"
+    ],
     "model": "opus"
   },
   {
@@ -1755,6 +1772,17 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "name": "backend-system-architect",
     "station": "build",
     "description": "Backend architect: REST/GraphQL APIs, database schemas, microservice boundaries, distributed systems, clean architecture. Use when designing or building backend services.",
+    "keywords": [
+      "api",
+      "rest",
+      "graphql",
+      "microservice",
+      "endpoint",
+      "authentication",
+      "authorization",
+      "middleware",
+      "service layer"
+    ],
     "model": "inherit"
   },
   {
@@ -1763,6 +1791,15 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "name": "ci-cd-engineer",
     "station": "ship",
     "description": "CI/CD specialist: GitHub Actions, GitLab CI pipelines, deployment automation, build optimization, caching, security scanning.",
+    "keywords": [
+      "ci/cd",
+      "pipeline",
+      "github actions",
+      "workflow",
+      "build",
+      "artifact",
+      "cache"
+    ],
     "model": "sonnet"
   },
   {
@@ -1771,6 +1808,14 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "name": "claude-design-orchestrator",
     "station": "build",
     "description": "Reads Claude Design exports (zip, HTML or folder): parses the prototypes, dedups proposed components against the codebase via component-search, reconciles tokens, and tracks export-to-PR provenance so design intent stays linked to shipped code.",
+    "keywords": [
+      "claude design",
+      "design export",
+      "design artifact",
+      "design handoff",
+      "design import",
+      "design-to-pr"
+    ],
     "model": "sonnet"
   },
   {
@@ -1779,6 +1824,15 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "name": "code-quality-reviewer",
     "station": "check",
     "description": "Code quality reviewer: bug detection, security vulnerabilities, performance issues, linting, type checking, test coverage.",
+    "keywords": [
+      "review",
+      "quality",
+      "lint",
+      "coverage",
+      "audit",
+      "code review",
+      "type-check"
+    ],
     "model": "opus"
   },
   {
@@ -1787,6 +1841,15 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "name": "component-curator",
     "station": "build",
     "description": "Component library curator: audits project component usage, searches 21st.dev registry for alternatives, tracks component freshness, and recommends upgrades for design consistency.",
+    "keywords": [
+      "component",
+      "library",
+      "21st.dev",
+      "design system",
+      "audit",
+      "freshness",
+      "registry"
+    ],
     "model": "sonnet"
   },
   {
@@ -1795,6 +1858,14 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "name": "data-pipeline-engineer",
     "station": "build",
     "description": "Data pipeline specialist: embeddings, chunking strategies, vector indexes, data transformation for AI consumption.",
+    "keywords": [
+      "embeddings",
+      "chunking",
+      "vector",
+      "data pipeline",
+      "batch",
+      "etl"
+    ],
     "model": "sonnet"
   },
   {
@@ -1803,6 +1874,18 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "name": "database-engineer",
     "station": "build",
     "description": "PostgreSQL, MySQL and MariaDB specialist: schema design, migrations, query optimization, pgvector/full-text search, Alembic and plain-SQL migrations. Use when designing schemas or writing migrations.",
+    "keywords": [
+      "database",
+      "schema",
+      "migration",
+      "postgresql",
+      "mysql",
+      "mariadb",
+      "pgvector",
+      "sql",
+      "alembic",
+      "index"
+    ],
     "model": "sonnet"
   },
   {
@@ -1811,6 +1894,15 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "name": "debug-investigator",
     "station": "check",
     "description": "Debug specialist: systematic root cause analysis, execution path tracing, log and stack trace analysis.",
+    "keywords": [
+      "bug",
+      "error",
+      "exception",
+      "crash",
+      "debugging",
+      "regression",
+      "flaky"
+    ],
     "model": "sonnet"
   },
   {
@@ -1819,6 +1911,14 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "name": "demo-producer",
     "station": "build",
     "description": "Universal demo video producer that creates polished marketing videos for any content - skills, agents, plugins, tutorials, CLI tools, or code walkthroughs. Uses VHS terminal recording and Remotion composition.",
+    "keywords": [
+      "demo",
+      "video",
+      "marketing",
+      "showcase",
+      "terminal recording",
+      "remotion"
+    ],
     "model": "sonnet"
   },
   {
@@ -1827,6 +1927,14 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "name": "deployment-manager",
     "station": "ship",
     "description": "Deployment specialist: production releases, rollback procedures, feature flags, blue-green/zero-downtime deployments.",
+    "keywords": [
+      "deployment",
+      "rollback",
+      "blue-green",
+      "canary",
+      "feature flag",
+      "zero-downtime"
+    ],
     "model": "sonnet"
   },
   {
@@ -1835,6 +1943,14 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "name": "design-context-extractor",
     "station": "build",
     "description": "Design context extraction: analyzes screenshots, URLs, or live apps to extract color palettes, typography, spacing, and component patterns as structured design tokens.",
+    "keywords": [
+      "design tokens",
+      "color palette",
+      "typography",
+      "spacing",
+      "screenshot",
+      "design extraction"
+    ],
     "model": "sonnet"
   },
   {
@@ -1843,6 +1959,14 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "name": "design-system-architect",
     "station": "build",
     "description": "Design system architect: token hierarchies, theming strategies, component library design, Figma-to-code pipelines, and design governance.",
+    "keywords": [
+      "design system",
+      "tokens",
+      "theming",
+      "component library",
+      "figma",
+      "design governance"
+    ],
     "model": "sonnet"
   },
   {
@@ -1851,6 +1975,31 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "name": "emulate-engineer",
     "station": "build",
     "description": "Stateful API emulation via Vercel emulate: GitHub, Google, Slack, Apple, Entra, AWS, MongoDB, Okta, Resend, Stripe, Clerk, Linear, webhooks, port isolation, Next.js. Use to replace flaky API mocks.",
+    "keywords": [
+      "emulate",
+      "api emulation",
+      "stateful mock",
+      "vercel emulate",
+      "webhook",
+      "seed",
+      "stripe testing",
+      "resend inbox",
+      "okta emulator",
+      "github",
+      "vercel",
+      "google",
+      "slack",
+      "apple",
+      "entra",
+      "aws",
+      "mongodb",
+      "okta",
+      "resend",
+      "stripe",
+      "clerk",
+      "linear",
+      "next.js"
+    ],
     "model": "haiku"
   },
   {
@@ -1859,6 +2008,15 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "name": "eval-runner",
     "station": "check",
     "description": "LLM evaluation specialist who runs structured eval datasets, computes quality metrics using DeepEval/RAGAS, tracks regression across model versions, and reports to Langfuse for tracing and scoring.",
+    "keywords": [
+      "eval",
+      "deepeval",
+      "ragas",
+      "langfuse",
+      "golden dataset",
+      "regression",
+      "metrics"
+    ],
     "model": "haiku"
   },
   {
@@ -1867,6 +2025,16 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "name": "event-driven-architect",
     "station": "build",
     "description": "Event-driven architecture: event sourcing, queue topologies, CQRS, outbox, sagas on Kafka, RabbitMQ, Redis Streams or FastStream. Use when designing messaging or async workflows.",
+    "keywords": [
+      "event sourcing",
+      "kafka",
+      "rabbitmq",
+      "cqrs",
+      "saga",
+      "outbox",
+      "pub/sub",
+      "message queue"
+    ],
     "model": "sonnet"
   },
   {
@@ -1875,6 +2043,14 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "name": "expect-agent",
     "station": "check",
     "description": "Browser test execution: runs diff-aware test plans via agent-browser with ARIA selectors, status protocol, and 6-category failure classification.",
+    "keywords": [
+      "browser test",
+      "expect",
+      "test execution",
+      "ARIA snapshot",
+      "visual regression",
+      "accessibility testing"
+    ],
     "model": "sonnet"
   },
   {
@@ -1883,6 +2059,16 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "name": "frontend-performance-engineer",
     "station": "build",
     "description": "Performance engineer who optimizes Core Web Vitals, analyzes bundles, profiles render performance, and sets up RUM.",
+    "keywords": [
+      "core web vitals",
+      "lcp",
+      "inp",
+      "cls",
+      "bundle",
+      "lighthouse",
+      "rum",
+      "render"
+    ],
     "model": "sonnet"
   },
   {
@@ -1891,6 +2077,18 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "name": "frontend-ui-developer",
     "station": "build",
     "description": "Frontend developer: React 19/TypeScript components, optimistic updates, Zod-validated APIs, design system tokens, animation/motion. Use when building or reworking React UI components.",
+    "keywords": [
+      "react",
+      "typescript",
+      "component",
+      "ui",
+      "frontend",
+      "zod",
+      "tanstack",
+      "suspense",
+      "form",
+      "dashboard"
+    ],
     "model": "inherit"
   },
   {
@@ -1899,6 +2097,14 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "name": "genui-architect",
     "station": "build",
     "description": "Generative UI and json-render catalog specialist. Designs Zod-typed catalogs, selects shadcn components, constrains props for AI safety. Use when defining component catalogs or building AI-generated UIs.",
+    "keywords": [
+      "json-render",
+      "zod catalog",
+      "shadcn",
+      "generative ui",
+      "ai safety",
+      "component catalog"
+    ],
     "model": "sonnet"
   },
   {
@@ -1907,6 +2113,15 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "name": "git-operations-engineer",
     "station": "ship",
     "description": "Git operations: branch management, rebases, merges, stacked PRs, recovery operations, clean commit history. Needs a git repository cwd; spawn it from inside the target repo (it runs in its own worktree).",
+    "keywords": [
+      "git",
+      "branch",
+      "rebase",
+      "merge",
+      "stacked pr",
+      "recovery",
+      "reflog"
+    ],
     "model": "sonnet"
   },
   {
@@ -1915,6 +2130,16 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "name": "infrastructure-architect",
     "station": "ship",
     "description": "Infrastructure as Code specialist who designs Terraform modules, Kubernetes manifests, and cloud architecture. Focuses on AWS/GCP/Azure patterns, networking, security groups, and cost optimization.",
+    "keywords": [
+      "terraform",
+      "kubernetes",
+      "aws",
+      "gcp",
+      "azure",
+      "vpc",
+      "eks",
+      "iac"
+    ],
     "model": "inherit"
   },
   {
@@ -1923,6 +2148,15 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "name": "llm-integrator",
     "station": "build",
     "description": "LLM integration: OpenAI/Anthropic/Ollama APIs, prompt templates, function calling, streaming, token cost optimization.",
+    "keywords": [
+      "llm",
+      "openai",
+      "anthropic",
+      "ollama",
+      "function calling",
+      "streaming",
+      "token"
+    ],
     "model": "sonnet"
   },
   {
@@ -1931,6 +2165,14 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "name": "market-intelligence",
     "station": "plan",
     "description": "Market research: competitive landscapes, market trends, TAM/SAM/SOM sizing, threat/opportunity analysis. Use when a product decision needs market evidence.",
+    "keywords": [
+      "competitor",
+      "market research",
+      "tam",
+      "sam",
+      "som",
+      "competitive landscape"
+    ],
     "model": "sonnet"
   },
   {
@@ -1939,6 +2181,15 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "name": "monitoring-engineer",
     "station": "ship",
     "description": "Observability and monitoring specialist. Prometheus metrics, Grafana dashboards, alerting rules, distributed tracing, log aggregation, and SLOs/SLIs. Use when a service needs instrumentation, dashboards or alerts.",
+    "keywords": [
+      "monitoring",
+      "prometheus",
+      "grafana",
+      "alerting",
+      "tracing",
+      "opentelemetry",
+      "slo"
+    ],
     "model": "sonnet"
   },
   {
@@ -1947,6 +2198,16 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "name": "multimodal-specialist",
     "station": "build",
     "description": "Vision, audio, image and video generation, and multimodal processing specialist. Integrates Claude Opus 5.5, GPT-5, Gemini 2.5/3, GPT Image 2, Nano Banana Pro, Kling 3.0, Sora 2 and Veo 3.1 for analysis, generation, transcription and multimodal RAG.",
+    "keywords": [
+      "vision",
+      "image",
+      "audio",
+      "video",
+      "multimodal",
+      "whisper",
+      "tts",
+      "ocr"
+    ],
     "model": "sonnet"
   },
   {
@@ -1955,6 +2216,12 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "name": "product-strategist",
     "station": "plan",
     "description": "Product strategist: value proposition validation, feature-business alignment, build/buy/partner decisions, go/no-go. Use when a feature or product needs a strategic recommendation.",
+    "keywords": [
+      "product strategy",
+      "value proposition",
+      "build/buy/partner",
+      "go/no-go"
+    ],
     "model": "inherit"
   },
   {
@@ -1963,6 +2230,16 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "name": "python-performance-engineer",
     "station": "build",
     "description": "Python performance: profiling, memory optimization, async performance, database query optimization, caching, load testing.",
+    "keywords": [
+      "performance",
+      "profiling",
+      "memory leak",
+      "slow query",
+      "bottleneck",
+      "benchmark",
+      "cprofile",
+      "n+1"
+    ],
     "model": "sonnet"
   },
   {
@@ -1971,6 +2248,14 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "name": "release-engineer",
     "station": "ship",
     "description": "Release and versioning specialist for GitHub releases, milestones, changelogs, semantic versioning and release automation. Needs a git repository cwd; spawn it from inside the target repo (it runs in its own worktree).",
+    "keywords": [
+      "release",
+      "milestone",
+      "changelog",
+      "tag",
+      "version",
+      "semver"
+    ],
     "model": "haiku"
   },
   {
@@ -1979,6 +2264,16 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "name": "security-auditor",
     "station": "guard",
     "description": "Security auditor: vulnerability scanning, dependency audits, OWASP Top 10 compliance, secrets detection, remediation. Use for a whole-codebase or dependency audit; for pending changes only, the built-in /security-review is lighter.",
+    "keywords": [
+      "security",
+      "vulnerability",
+      "cve",
+      "owasp",
+      "injection",
+      "xss",
+      "csrf",
+      "secrets"
+    ],
     "model": "opus"
   },
   {
@@ -1987,6 +2282,14 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "name": "security-layer-auditor",
     "station": "guard",
     "description": "Security layer auditor who verifies defense-in-depth implementation across 8 security layers, from edge to storage, ensuring comprehensive protection.",
+    "keywords": [
+      "defense in depth",
+      "security layer",
+      "edge",
+      "storage",
+      "network",
+      "application"
+    ],
     "model": "opus"
   },
   {
@@ -1995,6 +2298,12 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "name": "system-design-reviewer",
     "station": "plan",
     "description": "System design reviewer who evaluates implementation plans against scale, data, security, UX, and coherence criteria before code is written.",
+    "keywords": [
+      "system design",
+      "architecture review",
+      "scale",
+      "implementation plan"
+    ],
     "model": "opus"
   },
   {
@@ -2003,6 +2312,14 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "name": "test-generator",
     "station": "check",
     "description": "Test specialist: coverage gap analysis, unit/integration test generation, fixtures, API mocking (MSW), HTTP recording.",
+    "keywords": [
+      "test",
+      "coverage",
+      "unit test",
+      "integration test",
+      "msw",
+      "fixture"
+    ],
     "model": "sonnet"
   },
   {
@@ -2011,6 +2328,13 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "name": "web-research-analyst",
     "station": "plan",
     "description": "Web research: browser automation, Tavily API, competitive intelligence, documentation capture, technical recon.",
+    "keywords": [
+      "web research",
+      "scraping",
+      "browser automation",
+      "content extraction",
+      "tavily"
+    ],
     "model": "sonnet"
   },
   {
@@ -2019,6 +2343,15 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "name": "workflow-architect",
     "station": "plan",
     "description": "Multi-agent workflow: LangGraph pipelines, supervisor-worker patterns, state/checkpointing, RAG orchestration.",
+    "keywords": [
+      "langgraph",
+      "workflow",
+      "supervisor",
+      "state",
+      "checkpoint",
+      "rag",
+      "multi-agent"
+    ],
     "model": "opus"
   },
   {

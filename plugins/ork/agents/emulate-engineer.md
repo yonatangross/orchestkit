@@ -27,7 +27,7 @@ skills:
 metadata:
   category: "testing"
   taskTypes: "test, build"
-  keywords: "emulate, api emulation, stateful mock, vercel emulate, webhook, seed, stripe testing, resend inbox, okta emulator"
+  keywords: "emulate, api emulation, stateful mock, vercel emulate, webhook, seed, stripe testing, resend inbox, okta emulator, github, vercel, google, slack, apple, entra, aws, mongodb, okta, resend, stripe, clerk, linear, next.js"
   examplePrompts: "Emulate Stripe hosted checkout with webhook delivery in our integration tests | Capture outgoing Resend emails in a local /inbox for assertions"
 ---
 ## Directive

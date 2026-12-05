@@ -570,7 +570,7 @@ function writeLibraryData(skillsDetailed, agentsData, hookCounts) {
     'export type LibraryStation = { key: LibraryStationKey; label: string; line: string; skills: number; agents: number; hooks: number };',
     'export type LibraryItem =',
     '  | { id: string; kind: "skill"; name: string; station: LibraryStationKey; description: string; command: boolean; scopedHooks: number }',
-    '  | { id: string; kind: "agent"; name: string; station: LibraryStationKey; description: string; model: string | null }',
+    '  | { id: string; kind: "agent"; name: string; station: LibraryStationKey; description: string; keywords: string[]; model: string | null }',
     '  | { id: string; kind: "hook"; name: string; station: LibraryStationKey; event: string; matcher: string; script: string };',
     'export type LibraryCounts = { items: number; skills: number; agents: number; hooks: number; skillScopedHooks: number; skillsWithHooks: number };',
     '// What each host ships, read from the pack manifests (scripts/lib/library-hosts.js). A null set means',

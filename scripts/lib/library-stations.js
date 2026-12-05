@@ -103,7 +103,7 @@ function listHooks(hooksJson) {
 
 /**
  * Build the library: one item per skill, agent and hook, each with its station.
- * skills: { name: { description, userInvocable } }; agents: { name: { description, model } };
+ * skills: { name: { description, userInvocable } }; agents: { name: { description, keywords, model } };
  * hooks: the output of listHooks(); skillScopedHooks: { skillName: handlerCount }.
  */
 function buildLibrary({ skills, agents, hooks, skillScopedHooks = {} }) {
@@ -128,6 +128,8 @@ function buildLibrary({ skills, agents, hooks, skillScopedHooks = {} }) {
       name,
       station: AGENT_STATION[name] || DEFAULT_STATION,
       description: a.description || '',
+      // metadata.keywords, searched with the name and description (lib/library-view.ts).
+      keywords: a.keywords || [],
       model: a.model || null,
     });
   }

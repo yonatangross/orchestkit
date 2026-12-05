@@ -528,7 +528,21 @@ export const AGENTS: Agent[] = [
       "seed",
       "stripe testing",
       "resend inbox",
-      "okta emulator"
+      "okta emulator",
+      "github",
+      "vercel",
+      "google",
+      "slack",
+      "apple",
+      "entra",
+      "aws",
+      "mongodb",
+      "okta",
+      "resend",
+      "stripe",
+      "clerk",
+      "linear",
+      "next.js"
     ],
     "examplePrompts": [
       "Emulate Stripe hosted checkout with webhook delivery in our integration tests",
