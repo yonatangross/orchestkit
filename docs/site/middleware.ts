@@ -24,6 +24,7 @@ import {
 	uaFamily,
 } from "@/lib/agent-surface";
 import { reportServerEvent } from "@/lib/analytics-server";
+import { stampApiVersion } from "@/lib/api-version";
 import { SITE } from "@/lib/constants";
 import { MARKDOWN_VARY } from "@/lib/md-frontmatter";
 import { notFoundExtensions, notFoundMarkdown } from "@/lib/not-found-body";
@@ -97,7 +98,21 @@ function isMeteredSurface(pathname: string): boolean {
 	);
 }
 
+// The API-Version header is stamped here, on whatever the gates below return
+// (pass-through, rewrite, 401, 404 problem, 429), so every API response carries
+// it from one place. lib/api-version.ts holds the value and the path rule.
 export function middleware(
+	req: NextRequest,
+): NextResponse | Response | Promise<NextResponse | Response> {
+	const { pathname } = req.nextUrl;
+	const res = gate(req);
+	if (res instanceof Promise) {
+		return res.then((r) => stampApiVersion(pathname, r));
+	}
+	return stampApiVersion(pathname, res);
+}
+
+function gate(
 	req: NextRequest,
 ): NextResponse | Response | Promise<NextResponse | Response> {
 	const { pathname } = req.nextUrl;

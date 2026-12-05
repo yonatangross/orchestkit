@@ -5,6 +5,8 @@
 // app/api/openapi/route.ts. Kept beside `paths.ts` so spec and implementation
 // stay reviewable together.
 
+import { API_VERSION } from "@/lib/api-version";
+
 // RFC 8594 deprecation signalling, declared as real response headers rather than
 // only as prose in info.description. A scanner looking for a deprecation policy
 // reads components/headers and the per-response `headers` map; prose in a
@@ -80,12 +82,19 @@ export const OPENAPI_COMPONENTS = {
 			description: 'Quota policy, e.g. "120;w=60" (120 requests per 60-second window).',
 			schema: { type: "string" },
 		},
+		"API-Version": {
+			description:
+				"The dated API contract revision that served this response (YYYY-MM-DD). Present on every API response, errors included. Equals info.version. See /api-policy.",
+			required: true,
+			schema: { type: "string", format: "date" },
+			example: API_VERSION,
+		},
 		Deprecation: {
 			description:
-				"RFC 8594. Present only once an endpoint has been deprecated; an IMF-fixdate stating when the deprecation was announced. Absent on every endpoint today. See /api-policy.",
+				"RFC 9745. Present only once an endpoint has been deprecated; a Structured Field Date (`@` plus Unix seconds) stating when it was or will be deprecated. Absent on every endpoint today. See /api-policy.",
 			required: false,
-			schema: { type: "string", format: "http-date" },
-			example: "Thu, 01 Jan 2026 00:00:00 GMT",
+			schema: { type: "string", pattern: "^@-?[0-9]+$" },
+			example: "@1767225600",
 		},
 		Sunset: {
 			description:

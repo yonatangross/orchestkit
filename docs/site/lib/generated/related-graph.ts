@@ -39,7 +39,7 @@ export const RELATED_GRAPH: RelatedGraphData = {
     },
     "/docs/changelog": {
       "title": "Changelog",
-      "inbound": 1
+      "inbound": 2
     },
     "/docs/compatibility": {
       "title": "Compatibility",
@@ -203,6 +203,10 @@ export const RELATED_GRAPH: RelatedGraphData = {
     },
     "/docs/guides": {
       "title": "Guides",
+      "inbound": 0
+    },
+    "/docs/guides/api-versioning": {
+      "title": "API versioning and deprecation",
       "inbound": 0
     },
     "/docs/guides/ask-fallback": {
@@ -1580,6 +1584,9 @@ export const RELATED_GRAPH: RelatedGraphData = {
       "/docs/guides/orchestkit-with-nextjs",
       "/docs/guides/orchestkit-with-python-fastapi",
       "/docs/guides/output-modes"
+    ],
+    "/docs/guides/api-versioning": [
+      "/docs/changelog"
     ],
     "/docs/guides/ask-fallback": [],
     "/docs/guides/cc-adoption": [

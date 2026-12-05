@@ -297,14 +297,6 @@ const config = {
 			],
 		},
 		{
-			// API version signal on every API response: the versioning strategy is
-			// URL-path (/api/v1/* aliases /api/*, see rewrites above), and this
-			// header makes the served version observable on a live response, not
-			// just in the /api-policy prose. Exposed to cross-origin readers below.
-			source: "/api/:path*",
-			headers: [{ key: "API-Version", value: "v1" }],
-		},
-		{
 			// Lab playgrounds (public/lab/*.html): self-contained working artifacts.
 			// - noindex: the gallery page is the indexed front door, not the raw files.
 			// - frame-ancestors/X-Frame-Options relaxed to same-origin so the docs

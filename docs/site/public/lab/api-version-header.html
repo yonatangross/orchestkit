@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>One dated API-Version header</title>
+<meta name="description" content="Which orchestkit.dev paths carry API-Version before and after the change, and what the three deprecation headers look like.">
+<style>
+  :root { color-scheme: light dark; }
+  body { margin: 0; font: 16px/1.55 system-ui, sans-serif; }
+  .layout { display: flex; gap: 32px; }
+  .rail { position: sticky; top: 0; align-self: flex-start; padding: 24px 16px; min-width: 170px; }
+  .rail a { display: block; padding: 4px 0; color: inherit; text-decoration: none; opacity: .65; }
+  .rail a[aria-current="true"] { opacity: 1; font-weight: 700; }
+  main { max-width: 760px; padding: 24px 16px 120px; flex: 1; min-width: 0; }
+  section { margin-bottom: 48px; }
+  button, input { font: inherit; padding: 6px 12px; }
+  button[aria-pressed="true"] { font-weight: 700; outline: 2px solid currentColor; }
+  table { border-collapse: collapse; width: 100%; margin-top: 12px; }
+  td, th { text-align: left; padding: 6px 8px; border-bottom: 1px solid #8884; }
+  code, pre { font-family: ui-monospace, monospace; font-size: 14px; }
+  pre { background: #8882; padding: 12px; border-radius: 8px; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .no { color: #c0392b; }
+  .yes { color: #1e8449; }
+  details summary { cursor: pointer; padding: 4px 0; }
+  @media (max-width: 1000px) {
+    .layout { display: block; }
+    .rail { position: static; padding-bottom: 0; }
+  }
+</style>
+<!-- ork-lab-head:start --><meta property="og:type" content="website"><meta property="og:site_name" content="OrchestKit"><meta property="og:title" content="One dated API-Version header"><meta property="og:description" content="Which orchestkit.dev paths carry API-Version before and after, and what the deprecation headers look like."><meta property="og:url" content="https://orchestkit.dev/lab/api-version-header.html"><meta property="og:image" content="https://orchestkit.dev/opengraph-image"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="One dated API-Version header"><meta name="twitter:description" content="Which orchestkit.dev paths carry API-Version before and after, and what the deprecation headers look like."><meta name="twitter:image" content="https://orchestkit.dev/opengraph-image"><!-- ork-lab-head:end --></head>
+<body>
+<div class="layout">
+<nav class="rail" aria-label="Sections">
+  <details id="rail" open>
+    <summary>Sections</summary>
+    <a href="#coverage">Header coverage</a>
+    <a href="#deprecation">Deprecation headers</a>
+    <a href="#decide">Open decisions</a>
+  </details>
+</nav>
+<main>
+  <h1>One dated API-Version header</h1>
+  <p>The header was set in <code>next.config.mjs</code> on <code>/api/:path*</code>, so public aliases rewritten into <code>/api</code> never got it. Middleware now sets it from one constant.</p>
+
+  <section id="coverage">
+    <h2>Header coverage</h2>
+    <p>Before: production, measured 2026-12-05. After: a local production build of this branch, same day.</p>
+    <button type="button" data-view="before" aria-pressed="false">Before</button>
+    <button type="button" data-view="after" aria-pressed="true">After</button>
+    <table>
+      <thead><tr><th>Path</th><th>API-Version</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+  </section>
+
+  <section id="deprecation">
+    <h2>Deprecation headers</h2>
+    <p>Nothing is deprecated today. Pick a date to see what a deprecated endpoint would send, with the 6 month notice window.</p>
+    <label>Announcement date <input type="date" id="day" value="2027-01-01"></label>
+    <pre id="headers"></pre>
+    <button type="button" id="copy">Copy as prompt</button>
+    <span id="copied" role="status"></span>
+  </section>
+
+  <section id="decide">
+    <h2>Open decisions</h2>
+    <ol>
+      <li>The header value changes from <code>v1</code> to a date on live responses.</li>
+      <li>OpenAPI <code>info.version</code> moves from the plugin release to the API date.</li>
+      <li>Nothing enforces bumping the date when the API changes.</li>
+    </ol>
+  </section>
+</main>
+</div>
+<script>
+  const paths = [
+    ["/api/health", true],
+    ["/api/openapi", true],
+    ["/api/mcp", true],
+    ["/openapi.json", false],
+    ["/mcp", false],
+    ["/.well-known/api-catalog", false],
+    ["/.well-known/agent-card.json", false]
+  ];
+  const rows = document.getElementById("rows");
+  function draw(view) {
+    rows.replaceChildren(...paths.map(([path, had]) => {
+      const tr = document.createElement("tr");
+      const name = document.createElement("td");
+      const code = document.createElement("code");
+      code.textContent = path;
+      name.append(code);
+      const value = document.createElement("td");
+      const text = view === "after" ? "2026-12-05" : had ? "v1" : "missing";
+      value.textContent = text;
+      value.className = text === "missing" ? "no" : "yes";
+      tr.append(name, value);
+      return tr;
+    }));
+  }
+  document.querySelectorAll("[data-view]").forEach((button) => {
+    button.addEventListener("click", () => {
+      document.querySelectorAll("[data-view]").forEach((b) => b.setAttribute("aria-pressed", String(b === button)));
+      draw(button.dataset.view);
+    });
+  });
+
+  const day = document.getElementById("day");
+  const out = document.getElementById("headers");
+  function headers() {
+    const start = new Date(day.value + "T00:00:00Z");
+    if (Number.isNaN(start.getTime())) return "Pick a date.";
+    const sunset = new Date(start);
+    sunset.setUTCMonth(sunset.getUTCMonth() + 6);
+    return [
+      "Deprecation: @" + Math.floor(start.getTime() / 1000),
+      "Sunset: " + sunset.toUTCString(),
+      'Link: <https://orchestkit.dev/api-policy>; rel="deprecation"; type="text/html"'
+    ].join("\n");
+  }
+  function show() { out.textContent = headers(); }
+  day.addEventListener("input", show);
+  document.getElementById("copy").addEventListener("click", async () => {
+    const status = document.getElementById("copied");
+    try {
+      await navigator.clipboard.writeText("Check that a deprecated endpoint sends exactly these headers:\n" + headers());
+      status.textContent = "Copied.";
+    } catch {
+      status.textContent = "Copy failed. Select the text above.";
+    }
+  });
+
+  const links = [...document.querySelectorAll(".rail a")];
+  const watcher = new IntersectionObserver((entries) => {
+    for (const entry of entries) {
+      if (!entry.isIntersecting) continue;
+      links.forEach((a) => a.setAttribute("aria-current", String(a.hash === "#" + entry.target.id)));
+    }
+  }, { rootMargin: "0px 0px -60% 0px" });
+  document.querySelectorAll("section").forEach((s) => watcher.observe(s));
+  if (window.matchMedia("(max-width: 1000px)").matches) document.getElementById("rail").open = false;
+  draw("after");
+  show();
+</script>
+<!-- ork-lab-chrome:start --><footer id="ork-lab-chrome" style="position:relative;z-index:2147483000;clear:both;box-sizing:border-box;width:100%;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 24px;margin:48px 0 0;padding:16px 24px;border:0;border-top:1px solid rgba(148,163,184,.25);background:#0d1017;color:#cbd5e1;font:14px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;text-align:left"><a href="/" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0;color:#f8fafc;font-weight:700">OrchestKit</a><nav aria-label="OrchestKit site" style="display:flex;flex-wrap:wrap;gap:8px 20px;margin:0;padding:0"><a href="/docs" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">Read the docs</a><a href="/docs/getting-started/installation" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">Install</a><a href="/docs/showcase/lab" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">More playgrounds</a><a href="https://github.com/yonatangross/orchestkit" rel="noopener" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">GitHub</a></nav></footer><script>(function(){var f=document.getElementById("ork-lab-chrome"),framed;try{framed=window.self!==window.top}catch(e){framed=true}if(framed){if(f)f.remove();return}var h=location.hostname;if(h==="localhost"||h==="127.0.0.1")return;try{var b=JSON.stringify({project_id:"orchestkit",events:[{name:"page_view",path:location.pathname,referrer:document.referrer||"",timestamp:new Date().toISOString()}]});if(navigator.sendBeacon){navigator.sendBeacon("/api/analytics",new Blob([b],{type:"application/json"}))}else{fetch("/api/analytics",{method:"POST",headers:{"Content-Type":"application/json"},body:b,keepalive:true}).catch(function(){return null})}}catch(e){return null}})();</script><!-- ork-lab-chrome:end --></body>
+</html>

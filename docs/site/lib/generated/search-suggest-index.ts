@@ -664,6 +664,16 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
     ]
   },
   {
+    "url": "/docs/guides/api-versioning",
+    "title": "API versioning and deprecation",
+    "headings": [
+      "How the version is signalled",
+      "What counts as breaking",
+      "Notice window",
+      "How deprecations are announced"
+    ]
+  },
+  {
     "url": "/docs/guides/ask-fallback",
     "title": "AskUserQuestion picker fallback (ORK_ASK_FALLBACK=text)",
     "headings": [
