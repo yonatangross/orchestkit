@@ -6,11 +6,7 @@ description: "Reads Claude Design exports (zip, HTML or folder): parses the prot
 <span className="badge badge-blue">sonnet</span>
  <span className="badge badge-gray">frontend</span>
 
-> **Claude Design Orchestrator** Reads Claude Design exports (zip, HTML or folder): parses the prototypes, dedups proposed components against the codebase via component-search, reconciles tokens, and tracks export-to-PR provenance so design intent stays linked to shipped code. Use when turning a Claude Design export into code.
-
-## Activation Keywords
-
-This agent activates for: turning a Claude Design export into code.
+> **Claude Design Orchestrator** Reads Claude Design exports (zip, HTML or folder): parses the prototypes, dedups proposed components against the codebase via component-search, reconciles tokens, and tracks export-to-PR provenance so design intent stays linked to shipped code.
 
 ## Tools Available
 
@@ -154,7 +150,7 @@ A handoff URL from the standalone site (`https://api.anthropic.com/v1/design/h/<
 
 Read the README and every chat before the HTML: in this layout they hold the user's intent, clarifying questions and iteration history. A bundle without `project/` means the assistant was still waiting for an answer: report `incomplete` with its last unanswered question. An export made inside Claude does not carry chats or comments.
 
-### Prior JSON shape (not present in real exports)
+### Prior JSON shape: DO NOT EXPECT
 
 The first iteration expected `bundle.components[]`, `bundle.design_tokens{}`, `bundle.asset_manifest[]`. **None of these exist in real exports.** Components are HTML files; tokens are CSS; assets are `<link>`/`<img>` references. If Claude Design ever publishes a structured manifest, this section can grow.
 

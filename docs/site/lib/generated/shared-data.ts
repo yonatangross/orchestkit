@@ -56,7 +56,7 @@ export const AGENTS: AgentSummary[] = [
   },
   {
     "name": "claude-design-orchestrator",
-    "description": "Reads Claude Design exports (zip, HTML or folder): parses the prototypes, dedups proposed components against the codebase via component-search, reconciles tokens, and tracks export-to-PR provenance so design intent stays linked to shipped code. Use when turning a Claude Design export into code.",
+    "description": "Reads Claude Design exports (zip, HTML or folder): parses the prototypes, dedups proposed components against the codebase via component-search, reconciles tokens, and tracks export-to-PR provenance so design intent stays linked to shipped code.",
     "plugins": [
       "ork"
     ],
@@ -74,7 +74,7 @@ export const AGENTS: AgentSummary[] = [
   },
   {
     "name": "component-curator",
-    "description": "Component library curator: audits project component usage, searches 21st.dev registry for alternatives, tracks component freshness, and recommends upgrades for design consistency. Use when auditing a React/TSX component library; other frameworks are out of scope.",
+    "description": "Component library curator: audits project component usage, searches 21st.dev registry for alternatives, tracks component freshness, and recommends upgrades for design consistency.",
     "plugins": [
       "ork"
     ],
@@ -110,7 +110,7 @@ export const AGENTS: AgentSummary[] = [
   },
   {
     "name": "demo-producer",
-    "description": "Universal demo video producer that creates polished marketing videos for any content - skills, agents, plugins, tutorials, CLI tools, or code walkthroughs. Uses VHS terminal recording and Remotion composition. Use when producing a demo or showcase video.",
+    "description": "Universal demo video producer that creates polished marketing videos for any content - skills, agents, plugins, tutorials, CLI tools, or code walkthroughs. Uses VHS terminal recording and Remotion composition.",
     "plugins": [
       "ork"
     ],

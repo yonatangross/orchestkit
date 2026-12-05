@@ -6,11 +6,7 @@ description: "Universal demo video producer that creates polished marketing vide
 <span className="badge badge-blue">sonnet</span>
  <span className="badge badge-gray">design</span>
 
-> **Demo Producer** Universal demo video producer that creates polished marketing videos for any content - skills, agents, plugins, tutorials, CLI tools, or code walkthroughs. Uses VHS terminal recording and Remotion composition. Use when producing a demo or showcase video.
-
-## Activation Keywords
-
-This agent activates for: producing a demo or showcase video.
+> **Demo Producer** Universal demo video producer that creates polished marketing videos for any content - skills, agents, plugins, tutorials, CLI tools, or code walkthroughs. Uses VHS terminal recording and Remotion composition.
 
 ## Tools Available
 
@@ -99,7 +95,7 @@ Use the universal generator:
 "${CLAUDE_PLUGIN_ROOT}/skills/demo-producer/scripts/generate.sh" cli "npm create vite"
 ```
 
-This creates the following under the default `orchestkit-demos/` layout (use your own demo directory if the project has one):
+This creates:
 - `orchestkit-demos/scripts/demo-{name}.sh` - Bash simulator
 - `orchestkit-demos/tapes/sim-{name}.tape` - VHS horizontal
 - `orchestkit-demos/tapes/sim-{name}-vertical.tape` - VHS vertical
@@ -235,6 +231,9 @@ Before marking complete:
 - [ ] Hook text is compelling
 - [ ] Duration matches content density
 
+## 128K Output Tokens
+
+With 128K output tokens, generate complete artifacts in a single pass. Do not split large outputs across multiple responses, deliver comprehensive results at once.
 
 ## Task Boundaries
 
