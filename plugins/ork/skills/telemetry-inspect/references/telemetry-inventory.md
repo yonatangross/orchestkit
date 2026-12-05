@@ -128,7 +128,7 @@ These files exist on disk from historical runs but have no reachable writer at H
 
 **2026-07-15 dead-hook triage** — the following rows were removed because their writer hook files no longer exist under `src/hooks/src/` at HEAD. Any of these files still on disk are orphans (report 🔴):
 
-- `.claude/logs/audit.log` — writer `posttool/audit-logger` deleted. The row's other listed "writers" were mislistings: `lifecycle/session-cleanup` only prunes `audit.log.old*` archives, and `agent/security-command-audit` writes `security-audit.log` (a different, uninventoried file).
+- `.claude/logs/audit.log` — writer `posttool/audit-logger` deleted. The row's other listed "writers" were mislistings: `lifecycle/session-cleanup` only prunes `audit.log.old*` archives, and `agent/security-command-audit` (deleted 2026-12-05, it never ran) was meant to write `security-audit.log`, a different file that nothing writes now.
 - `.claude/feedback/code-style-profile.json` — writer `posttool/write/code-style-learner` deleted.
 - `.claude/feedback/naming-conventions.json` — writer `posttool/write/naming-convention-learner` deleted.
 - `.claude/feedback/tool-preferences.json` — writer `posttool/tool-preference-learner` deleted.

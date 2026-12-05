@@ -15,8 +15,7 @@ vi.mock('../../lib/session-registry.js', () => ({ recordInvocation: vi.fn() }));
 vi.mock('../../lib/skill-channels.js', () => ({ recordSkillChannel: vi.fn() }));
 vi.mock('../../lib/metrics.js', () => ({ getTotalTools: () => 0 }));
 vi.mock('../../lib/analytics.js', () => ({ appendAnalytics: vi.fn(), hashProject: () => 'test', getTeamContext: () => null }));
-vi.mock('../../pretool/task/unified-agent-safety-dispatcher.js', () => ({ unifiedAgentSafetyDispatcher: () => ({ continue: false }) }));
-vi.mock('../../pretool/task/fable-spend-consent.js', () => ({ fableSpendConsent: () => ({ continue: true }) }));
+vi.mock('../../pretool/task/fable-spend-consent.js', () => ({ fableSpendConsent: () => ({ continue: true, hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'deny', permissionDecisionReason: 'gate blocks' } }) }));
 vi.mock('../../pretool/task/task-existence-gate.js', () => ({ taskExistenceGate: () => ({ continue: true }) }));
 vi.mock('../../pretool/task/task-agent-advisor.js', () => ({ taskAgentAdvisor: () => ({ continue: true }) }));
 vi.mock('../../pretool/task/agent-registry-validator.js', () => ({ agentRegistryValidator: () => ({ continue: true }) }));
@@ -130,7 +129,7 @@ describe('route prompt correlation through registered PreToolUse and Stop hooks'
   it('keeps requested first Agent when its gate blocks and a later Skill completes', async () => {
     await judge('blocked-choice');
     const agentCall = toolInput('blocked-choice', '', 'session-a', { tool_name: 'Agent', tool_input: { subagent_type: 'Explore', model: 'haiku' } });
-    expect(syncTaskDispatcher(agentCall).continue).toBe(false);
+    expect(syncTaskDispatcher(agentCall).hookSpecificOutput?.permissionDecision).toBe('deny');
     observe('blocked-choice', '', 'session-a', { tool_name: 'Agent', tool_input: { subagent_type: 'Explore', model: 'haiku' } });
     await observe('blocked-choice', 'ork:implement');
     await metricsDispatcher(toolInput('blocked-choice', 'ork:implement'));

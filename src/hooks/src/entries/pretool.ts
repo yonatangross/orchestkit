@@ -64,7 +64,6 @@ import { routeObserver } from '../pretool/task/route-observer.js';
 // Unified dispatchers (3) — consolidate sequential hooks into single process
 import { unifiedBashAdvisoryDispatcher } from '../pretool/bash/unified-advisory-dispatcher.js';
 import { unifiedWriteEditQualityDispatcher } from '../pretool/write-edit/unified-quality-dispatcher.js';
-import { unifiedAgentSafetyDispatcher } from '../pretool/task/unified-agent-safety-dispatcher.js';
 
 // Sync dispatchers (3) — consolidate per-matcher hooks into single process (#868)
 import { syncBashDispatcher } from '../pretool/bash/sync-bash-dispatcher.js';
@@ -132,7 +131,6 @@ export const hooks: Record<string, HookFn> = {
   // Unified dispatchers (3) — consolidate sequential hooks into single process
   'pretool/bash/unified-advisory-dispatcher': unifiedBashAdvisoryDispatcher,
   'pretool/write-edit/unified-quality-dispatcher': unifiedWriteEditQualityDispatcher,
-  'pretool/task/unified-agent-safety-dispatcher': unifiedAgentSafetyDispatcher,
 
   // Sync dispatchers (3) — per-matcher consolidation (#868)
   'pretool/bash/sync-bash-dispatcher': syncBashDispatcher,

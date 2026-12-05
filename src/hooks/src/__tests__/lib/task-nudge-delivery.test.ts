@@ -40,9 +40,6 @@ vi.mock('../../lib/task-integration.js', () => ({
     metadata: {},
   }),
 }));
-vi.mock('../../pretool/task/unified-agent-safety-dispatcher.js', () => ({
-  unifiedAgentSafetyDispatcher: () => ({ continue: true, suppressOutput: true }),
-}));
 vi.mock('../../pretool/task/spawn-intent-logger.js', () => ({
   spawnIntentLogger: () => ({ continue: true, suppressOutput: true }),
 }));

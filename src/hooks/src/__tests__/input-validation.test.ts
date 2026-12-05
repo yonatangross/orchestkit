@@ -272,7 +272,7 @@ describe('validateHookInput', () => {
 
     // -- agent hooks --
     describe('agent hooks', () => {
-      const hookName = 'agent/security-command-audit';
+      const hookName = 'agent/any-agent-hook'; // prefix rule only; the agent registry is empty since 2026-12-05
 
       test('warns when tool_name is missing (agent hooks are tool-based)', () => {
         const result = validateHookInput({}, hookName);

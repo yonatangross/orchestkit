@@ -7,7 +7,7 @@
  * 3. autoApproveSafeBash - Auto-approves known-safe commands
  * 4. redactSecrets - Detects and warns on leaked secrets
  * 5. gitValidator - RETIRED 2026-08-31 (#3835): force-push deny rules + origin branch protection
- * 6. securityCommandAudit - Audit logs Bash commands
+ * 6. securityCommandAudit - DELETED 2026-12-05 (hook audit): never ran, no hooks.json entry
  */
 
 import { describe, test, expect, beforeEach, afterEach, vi } from 'vitest';
@@ -19,7 +19,6 @@ import { SECURITY_HOOKS, isSecurityCritical, getSecurityHooks, assertCanToggle }
 // Hook imports
 import { autoApproveSafeBash } from '../permission/auto-approve-safe-bash.js';
 import { redactSecrets } from '../skill/redact-secrets.js';
-import { securityCommandAudit } from '../agent/security-command-audit.js';
 import { FAKE_SLACK_BOT_TOKEN } from './fixtures/secret-scanning-fixtures.js';
 
 // =============================================================================
@@ -464,100 +463,6 @@ describe('redactSecrets', () => {
 
 
 // =============================================================================
-// 6. SECURITY COMMAND AUDIT
-// =============================================================================
-
-describe('securityCommandAudit', () => {
-  describe('only processes Bash tool', () => {
-    test('returns silent success for Bash commands', () => {
-      const input = createBashInput('git status', { project_dir: '/test/project' });
-      const result = securityCommandAudit(input);
-      expectSilentSuccess(result);
-    });
-
-    test('silently ignores Write tool', () => {
-      const input = createHookInput({
-        tool_name: 'Write',
-        tool_input: { file_path: '/test/file.ts', content: 'hello' },
-        project_dir: '/test/project',
-      });
-      const result = securityCommandAudit(input);
-      expectSilentSuccess(result);
-    });
-
-    test('silently ignores Read tool', () => {
-      const input = createHookInput({
-        tool_name: 'Read',
-        tool_input: { file_path: '/test/file.ts' },
-        project_dir: '/test/project',
-      });
-      const result = securityCommandAudit(input);
-      expectSilentSuccess(result);
-    });
-
-    test('silently ignores Edit tool', () => {
-      const input = createHookInput({
-        tool_name: 'Edit',
-        tool_input: { file_path: '/test/file.ts', old_string: 'a', new_string: 'b' },
-        project_dir: '/test/project',
-      });
-      const result = securityCommandAudit(input);
-      expectSilentSuccess(result);
-    });
-
-    test('silently ignores Glob tool', () => {
-      const input = createHookInput({
-        tool_name: 'Glob',
-        tool_input: { pattern: '**/*.ts' },
-        project_dir: '/test/project',
-      });
-      const result = securityCommandAudit(input);
-      expectSilentSuccess(result);
-    });
-  });
-
-  describe('always returns silent success', () => {
-    test('never blocks execution even for dangerous commands', () => {
-      const input = createBashInput('rm -rf /', { project_dir: '/test/project' });
-      const result = securityCommandAudit(input);
-      expectSilentSuccess(result);
-    });
-
-    test('returns silent success for normal commands', () => {
-      const input = createBashInput('ls -la', { project_dir: '/test/project' });
-      const result = securityCommandAudit(input);
-      expectSilentSuccess(result);
-    });
-
-    test('returns silent success for empty commands', () => {
-      const input = createBashInput('', { project_dir: '/test/project' });
-      const result = securityCommandAudit(input);
-      expectSilentSuccess(result);
-    });
-  });
-
-  describe('result structure', () => {
-    test('result has continue: true', () => {
-      const input = createBashInput('echo test', { project_dir: '/test/project' });
-      const result = securityCommandAudit(input);
-      expect(result.continue).toBe(true);
-    });
-
-    test('result has suppressOutput: true', () => {
-      const input = createBashInput('echo test', { project_dir: '/test/project' });
-      const result = securityCommandAudit(input);
-      expect(result.suppressOutput).toBe(true);
-    });
-
-    test('does not include stopReason', () => {
-      const input = createBashInput('echo test', { project_dir: '/test/project' });
-      const result = securityCommandAudit(input);
-      expect(result.stopReason).toBeUndefined();
-    });
-  });
-});
-
-// =============================================================================
 // 7. SECURITY HOOKS REGISTRY (#686)
 // =============================================================================
 
@@ -568,12 +473,12 @@ describe('SECURITY_HOOKS registry', () => {
   const EXPECTED_HOOKS = [
     'auto-approve-safe-bash',
     'redact-secrets',
-    'security-command-audit',
   ];
-  const RETIRED_FROM_SET = ['dangerous-command-blocker', 'file-guard', 'git-validator'];
+  // security-command-audit: deleted 2026-12-05, it never ran (hook audit, claim 4).
+  const RETIRED_FROM_SET = ['dangerous-command-blocker', 'file-guard', 'git-validator', 'security-command-audit'];
 
-  test('contains exactly the 3 remaining security hooks', () => {
-    expect(SECURITY_HOOKS.size).toBe(3);
+  test('contains exactly the 2 remaining security hooks', () => {
+    expect(SECURITY_HOOKS.size).toBe(2);
     for (const hook of RETIRED_FROM_SET) {
       expect(SECURITY_HOOKS.has(hook as never)).toBe(false);
     }
@@ -593,9 +498,9 @@ describe('SECURITY_HOOKS registry', () => {
     expect(isSecurityCritical('some-random-hook')).toBe(false);
   });
 
-  test('getSecurityHooks() returns all 3 hooks', () => {
+  test('getSecurityHooks() returns all 2 hooks', () => {
     const hooks = getSecurityHooks();
-    expect(hooks).toHaveLength(3);
+    expect(hooks).toHaveLength(2);
     for (const hook of EXPECTED_HOOKS) {
       expect(hooks).toContain(hook);
     }

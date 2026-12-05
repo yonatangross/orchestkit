@@ -224,10 +224,11 @@ describe('Split Bundle Entry Points', () => {
       expect(typeof agentBundle.hooks).toBe('object');
     });
 
-    test('hooks registry contains agent hooks', () => {
+    test('hooks registry is empty since the last agent hook was deleted (2026-12-05)', () => {
+      // A new agent/* hook must also land in hooks.json (the #959 pair); this
+      // pin makes an entries-only re-add visible.
       const hookNames = Object.keys(agentBundle.hooks);
-      expect(hookNames.length).toBeGreaterThan(0);
-      expect(hookNames.every(name => name.startsWith('agent/'))).toBe(true);
+      expect(hookNames).toEqual([]);
     });
 
     test('all hooks are functions', () => {
@@ -512,7 +513,9 @@ describe('Cross-Bundle Consistency', () => {
     //              auto mode that changed input voided the classifier review
     //              (no hooks.json entry of its own, validate-counts.sh unchanged).
     // 182 -> 181: #4694 - lifecycle/pre-compact-task-done-prompt retired.
-    expect(totalHooks).toBe(181);
+    // 181 -> 179: 2026-12-05 hook audit - agent/security-command-audit and
+    // pretool/task/unified-agent-safety-dispatcher deleted (the hook never ran).
+    expect(totalHooks).toBe(179);
   });
 });
 
