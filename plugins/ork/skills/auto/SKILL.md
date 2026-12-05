@@ -20,7 +20,7 @@ metadata:
 
 The front door to OrchestKit. **You describe a goal in plain English; the router classifies it and hands off to the right specialist.** One entry point, many execution paths.
 
-> **Why this exists:** OrchestKit has 114 skills, but usage telemetry shows users fire only the handful they can name by memory (10 distinct skills across thousands of sessions). The dominant cause of "dead" skills is **no front door** — not low quality. This router turns "you must know the exact `/ork:<name>`" into "describe what you want."
+> **Why this exists:** OrchestKit ships many skills, but usage telemetry shows users fire only the handful they can name by memory. The dominant cause of unused skills is **no front door**, not low quality. This router turns "you must know the exact `/ork:<name>`" into "describe what you want."
 
 **Core principle:** routing is a *deterministic workflow*, not an autonomous agent (Anthropic, *Building Effective Agents*). Classify → confirm → hand off. The router never does the work itself — it picks who does.
 
@@ -69,7 +69,7 @@ Full per-category parameter extraction + edge cases: `references/routing-rules.m
 
 Intent picks **who** does the work. Weight picks **how expensive that worker should be**. A route is `{intent} @ {weight}`. Weight never changes the intent and never replaces it. The taxonomy above and the 7 disambiguation rules are untouched by it.
 
-Tiers are the ones already declared in each agent's `model:` frontmatter (`haiku` 3 · `sonnet` 23 · `opus` 6 · `inherit` 4). No parallel taxonomy.
+Tiers are the ones already declared in each agent's `model:` frontmatter (`haiku`, `sonnet`, `opus`, `inherit`). No parallel taxonomy.
 
 | weight | tier | the task is… |
 |---|---|---|

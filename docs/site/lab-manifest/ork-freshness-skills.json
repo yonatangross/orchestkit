@@ -1,0 +1,8 @@
+{
+  "slug": "ork-freshness-skills",
+  "source": "docs/feat--ork-freshness-skills/index.html",
+  "title": "Skill freshness pass: three things a trim broke",
+  "description": "A config key the skill stopped reading, a reference URL with no page, and phase headings the flow generator skipped.",
+  "tags": ["skills", "docs", "review"],
+  "date": "2026-12-05"
+}

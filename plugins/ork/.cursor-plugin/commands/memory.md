@@ -90,7 +90,7 @@ memory status           # Show memory system health
 ```
 
 
-## CRITICAL: Use AskUserQuestion When No Subcommand
+## When No Subcommand Is Given
 
 With no verb, ask which one (`remember`, `search`, `dream`). For `search`, ask which subcommand:
 

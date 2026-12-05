@@ -18,6 +18,8 @@ allowed-tools: "Read Glob Grep WebFetch WebSearch"
 
 Frameworks for analyzing competitive position and industry dynamics.
 
+Use for competitor analysis, SWOT, feature gaps and battlecards. For market size use `market-sizing`; for live competitor research use the market-intelligence agent.
+
 ## When to Use Porter's vs. SWOT
 
 | Framework | Use When |

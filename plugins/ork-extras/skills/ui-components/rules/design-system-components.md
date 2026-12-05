@@ -66,7 +66,7 @@ const buttonVariants = cva(
 | Templates | Page layouts | DashboardLayout, AuthLayout |
 | Pages | Specific instances | HomePage, SettingsPage |
 
-### WCAG 2.1 Level AA Requirements
+### WCAG 2.2 Level AA Requirements
 
 | Requirement | Threshold |
 |-------------|-----------|

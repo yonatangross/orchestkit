@@ -1,6 +1,6 @@
 ---
 title: "Async Jobs"
-description: "Async job processing patterns for background tasks, Celery workflows, task scheduling, retry strategies, and distributed task execution. Use when implementing background job processing, task queues, or scheduled task systems."
+description: "Background jobs with Celery, ARQ and Temporal: queues, retries, scheduling, canvas workflows. Use when building task queues or scheduled jobs. Not for LLM workflows (use LangGraph)."
 ---
 
 <span className="badge badge-gray">Reference</span> <span className="badge badge-yellow">medium</span>
@@ -9,7 +9,7 @@ description: "Async job processing patterns for background tasks, Celery workflo
 
 <ContextualSkillSidebar slug="async-jobs" />
 
-> **Async Jobs** Async job processing patterns for background tasks, Celery workflows, task scheduling, retry strategies, and distributed task execution. Use when implementing background job processing, task queues, or scheduled task systems.
+> **Async Jobs** Background jobs with Celery, ARQ and Temporal: queues, retries, scheduling, canvas workflows. Use when building task queues or scheduled jobs. Not for LLM workflows (use LangGraph).
 
 
 # Async Jobs
@@ -61,7 +61,7 @@ it is a house threshold, a working config or an ordering constraint that upstrea
 |-------|--------------------|-----------------------|
 | Celery settings, serializers, time limits, worker flags | https://docs.celeryq.dev/en/stable/userguide/configuration.html and .../optimizing.html | `references/celery-config.md`, `rules/jobs-task-queue.md` |
 | Queue declarations, router classes, Redis priority mechanics | https://docs.celeryq.dev/en/stable/userguide/routing.html | `references/ork-delta.md` |
-| chain / group / chord / signature semantics | https://docs.celeryq.dev/en/stable/userguide/canvas.html | `rules/celery-canvas.md` keeps the house canvas subset. Its `si()`-in-chords guidance is UNVERIFIED and contested: confirm the argument-passing behaviour against the upstream canvas page before relying on it |
+| chain / group / chord / signature semantics | https://docs.celeryq.dev/en/stable/userguide/canvas.html | `rules/celery-canvas.md` keeps the house canvas subset. Check how `si()` passes arguments inside a chord against the upstream canvas page before relying on it |
 | `autoretry_for`, `retry_backoff`, `Reject`, task base classes | https://docs.celeryq.dev/en/stable/userguide/tasks.html | `references/ork-delta.md`, `rules/jobs-task-queue.md` |
 | Beat schedules, crontab syntax, DatabaseScheduler | https://docs.celeryq.dev/en/stable/userguide/periodic-tasks.html and https://django-celery-beat.readthedocs.io/en/latest/ | `rules/jobs-scheduling.md` keeps our `beat_schedule` shapes; `references/ork-delta.md` keeps the process model |
 | Flower flags, `inspect`, signal names | https://docs.celeryq.dev/en/stable/userguide/monitoring.html, https://docs.celeryq.dev/en/stable/userguide/signals.html, https://flower.readthedocs.io/en/latest/config.html | `references/ork-delta.md` |
@@ -166,12 +166,12 @@ Load: `Read("rules/jobs-task-queue.md")`.
 Load: `Read("references/quick-start-examples.md")` for the full tool
 comparison table (ARQ, Celery, RQ, Dramatiq, FastAPI BackgroundTasks).
 
-## Anti-Patterns (FORBIDDEN)
+## Anti-Patterns
 
 Load details: `Read("references/anti-patterns.md")` for the full list.
 
-Key rules: never run long tasks in request handlers, never block on results inside tasks, never
-store large results in Redis, always use idempotency for retried tasks.
+Key rules: keep long tasks out of request handlers, do not block on results inside tasks, keep
+large results out of Redis, and make retried tasks idempotent.
 
 ## Temporal Workflows
 

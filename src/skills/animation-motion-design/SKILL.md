@@ -73,7 +73,7 @@ function Card({ item }: { item: Item }) {
 
 function CardList({ items }: { items: Item[] }) {
   return (
-    <AnimatePresence mode="wait">
+    <AnimatePresence mode="popLayout">
       {items.map((item) => (
         <Card key={item.id} item={item} />
       ))}
@@ -177,7 +177,7 @@ GPU compositing, avoiding layout thrash, and keeping animations at 60fps.
 
 - **Animating layout properties** — Never animate `width`, `height`, `margin`, `padding` directly. Use `transform: scale()` instead.
 - **Missing AnimatePresence** — Components unmount instantly without it; exit animations are silently lost.
-- **Ignoring prefers-reduced-motion** — Causes vestibular disorders for ~35% of users with motion sensitivity.
+- **Ignoring prefers-reduced-motion**: Motion can trigger dizziness and nausea for users with vestibular sensitivity.
 - **Inline transition objects** — Creates new objects every render, breaking React memoization.
 - **duration-based springs** — Motion springs use `stiffness`/`damping`, not `duration`. Mixing causes unexpected behavior.
 - **Synchronous startViewTransition** — Always await or handle the promise from `document.startViewTransition()`.

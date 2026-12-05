@@ -97,10 +97,14 @@ async def problem_exception_handler(request: Request, exc: ProblemException):
 
 ## Response Optimization
 
-```python
-from fastapi.responses import ORJSONResponse
+Declare a return type or `response_model`. FastAPI then serializes to JSON bytes through Pydantic, which is faster than a custom response class (`ORJSONResponse` is deprecated).
 
-app = FastAPI(default_response_class=ORJSONResponse)
+```python
+app = FastAPI()
+
+@app.get("/items", response_model=list[ItemOut])
+async def list_items() -> list[ItemOut]:
+    ...
 ```
 
 **Incorrect — Creating resources at module level leads to connection leaks:**

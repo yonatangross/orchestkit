@@ -38,7 +38,7 @@ ${CLAUDE_PLUGIN_ROOT}/skills/issue-progress-tracking/SKILL.md
 Label the issue and create a feature branch:
 
 ```bash
-# Move issue to in-progress
+# Move issue to in-progress (label names are conventions; use the labels your repo defines)
 gh issue edit $ARGUMENTS[0] --add-label "status:in-progress" --remove-label "status:todo"
 gh issue comment $ARGUMENTS[0] --body "Starting work on this issue."
 

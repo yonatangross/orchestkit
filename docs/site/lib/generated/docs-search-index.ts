@@ -793,7 +793,7 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
   {
     "url": "/docs/reference/skills/architecture-patterns",
     "title": "Architecture Patterns",
-    "description": "Clean and layered architecture patterns, project structure and test-standard validation. Use when designing system boundaries or enforcing structure. For tier sizing, use scope-appropriate-architecture."
+    "description": "Clean and layered architecture: layers, project structure, test standards. Use when designing system boundaries or enforcing structure. For tier sizing, use scope-appropriate-architecture."
   },
   {
     "url": "/docs/reference/skills/assess",
@@ -803,7 +803,7 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
   {
     "url": "/docs/reference/skills/async-jobs",
     "title": "Async Jobs",
-    "description": "Async job processing patterns for background tasks, Celery workflows, task scheduling, retry strategies, and distributed task execution. Use when implementing background job processing, task queues, or scheduled task systems."
+    "description": "Background jobs with Celery, ARQ and Temporal: queues, retries, scheduling, canvas workflows. Use when building task queues or scheduled jobs. Not for LLM workflows (use LangGraph)."
   },
   {
     "url": "/docs/reference/skills/audit-activation",
@@ -1216,9 +1216,114 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
     "description": "Builds a new feature with parallel backend, frontend, test and security agents in worktrees, then verifies. Use when asked to build, add or scaffold a feature, endpoint or component. Not for fixing, reviewing or testing existing code."
   },
   {
-    "url": "/docs/reference/skills/implement/references",
-    "title": "Implement: References",
-    "description": "21 references for the Implement skill: Agent Phases; Agent Teams Full Stack; Agent Teams Phases; Agent Teams Security Audit; Blast Radius Clarification; Cc Enhancements; Claude Code; E2E Verification; Effort Ladder; Feedback Loop; Interview Mode; Manual Worktree Pattern; Micro Planning Guide; Orchestration Modes; Phase 6 Pattern Check; Scope Creep Detection; Team Worktree Setup; Test Requirements Matrix; Tier Classification; Worktree Isolation Mode; Worktree Workflow"
+    "url": "/docs/reference/skills/implement/references/agent-phases",
+    "title": "Implement: Agent Phases Reference",
+    "description": "With 128K output tokens available, each agent produces complete artifacts in a single pass."
+  },
+  {
+    "url": "/docs/reference/skills/implement/references/agent-teams-full-stack",
+    "title": "Implement: Agent Teams: Full-Stack Feature Pipeline",
+    "description": "Team formation template for Pipeline 2, Full-Stack Feature using CC Agent Teams."
+  },
+  {
+    "url": "/docs/reference/skills/implement/references/agent-teams-phases",
+    "title": "Implement: Agent Teams Phase Alternatives",
+    "description": "This reference consolidates Agent Teams mode instructions for Phases 4, 5, 6, and 6b of the implement workflow."
+  },
+  {
+    "url": "/docs/reference/skills/implement/references/agent-teams-security-audit",
+    "title": "Implement: Agent Teams: Security Audit Pipeline",
+    "description": "Team formation template for Pipeline 4, Security Audit using CC Agent Teams."
+  },
+  {
+    "url": "/docs/reference/skills/implement/references/blast-radius-clarification",
+    "title": "Implement: Blast-Radius Clarification (ask \\\"what\\\" before \\\"how\\\")",
+    "description": "Before Phase 1, find the unknowns whose answers would change the architecture and resolve them in blast-radius order, biggest consequence first."
+  },
+  {
+    "url": "/docs/reference/skills/implement/references/cc-enhancements",
+    "title": "Implement: CC 2.1.30+ Enhancements",
+    "description": "Agent tool results now include tokencount, tooluses, and durationms."
+  },
+  {
+    "url": "/docs/reference/skills/implement/references/claude-code",
+    "title": "Implement: Claude Code adapter: implement",
+    "description": "Slash invoke: /ork:implement"
+  },
+  {
+    "url": "/docs/reference/skills/implement/references/dispatch-envelope",
+    "title": "Implement: Dispatch envelope",
+    "description": "When dispatching subagents , whether via the in-session Agent tool or a headless claude -p --bare from a wrapper script , set explicit --permission-mode and..."
+  },
+  {
+    "url": "/docs/reference/skills/implement/references/e2e-verification",
+    "title": "Implement: E2E Verification Guide",
+    "description": "Concrete steps for Phase 8 end-to-end verification."
+  },
+  {
+    "url": "/docs/reference/skills/implement/references/effort-ladder",
+    "title": "Implement: Effort Ladder: when implement runs at low",
+    "description": "Source: claude.dev, \\\"Spending your effort\\\"."
+  },
+  {
+    "url": "/docs/reference/skills/implement/references/feedback-loop",
+    "title": "Implement: Continuous Feedback Loop",
+    "description": "Maintain a feedback loop throughout implementation."
+  },
+  {
+    "url": "/docs/reference/skills/implement/references/interview-mode",
+    "title": "Implement: Interview / Take-Home Mode",
+    "description": "When project tier is detected as Interview (STEP 0), apply these constraints"
+  },
+  {
+    "url": "/docs/reference/skills/implement/references/manual-worktree-pattern",
+    "title": "Implement: Manual Pre-Create Worktree Pattern",
+    "description": "behavior in CC ≤ 2.1.153."
+  },
+  {
+    "url": "/docs/reference/skills/implement/references/micro-planning-guide",
+    "title": "Implement: Micro-Planning Guide",
+    "description": "Create detailed task-level plans before writing code to prevent scope creep and improve estimates."
+  },
+  {
+    "url": "/docs/reference/skills/implement/references/orchestration-modes",
+    "title": "Implement: Orchestration Mode Selection",
+    "description": "If Agent Teams mode encounters issues (teammate failures, messaging problems), fall back to Agent tool mode for remaining phases."
+  },
+  {
+    "url": "/docs/reference/skills/implement/references/phase-6-pattern-check",
+    "title": "Implement: Phase 6 pattern check (fork-safe)",
+    "description": "The fork cannot run pattern-consistency-enforcer on each Write/Edit (#4683), so run it once over every changed file; a \\\"continue\\\":false result names a violat..."
+  },
+  {
+    "url": "/docs/reference/skills/implement/references/scope-creep-detection",
+    "title": "Implement: Scope Creep Detection",
+    "description": "Identify when implementation exceeds original scope and take corrective action."
+  },
+  {
+    "url": "/docs/reference/skills/implement/references/team-worktree-setup",
+    "title": "Implement: Team Worktree Setup",
+    "description": "Per-teammate git worktree management for Agent Teams."
+  },
+  {
+    "url": "/docs/reference/skills/implement/references/test-requirements-matrix",
+    "title": "Implement: Test Requirements Matrix",
+    "description": "Phase 5 test-generator MUST produce tests matching the change type."
+  },
+  {
+    "url": "/docs/reference/skills/implement/references/tier-classification",
+    "title": "Implement: Tier Classification & Workflow Mapping",
+    "description": "Project complexity tiers determine architecture ceilings and workflow phases."
+  },
+  {
+    "url": "/docs/reference/skills/implement/references/worktree-isolation-mode",
+    "title": "Implement: Worktree Isolation Mode",
+    "description": "This creates (or switches into): - New branch feat-feature-slug from HEAD (or reuses existing worktree) - Working directory at .claude/worktrees/feat-feature..."
+  },
+  {
+    "url": "/docs/reference/skills/implement/references/worktree-workflow",
+    "title": "Implement: Git Worktree Workflow",
+    "description": "Isolate feature work in dedicated worktrees for clean development and easy rollback."
   },
   {
     "url": "/docs/reference/skills/implement/rules",
@@ -1438,7 +1543,7 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
   {
     "url": "/docs/reference/skills/swarm-migrate",
     "title": "Swarm Migrate",
-    "description": "Cross-repo migration swarm: one coordinator and a subagent per repo apply the same change, open PRs, wait for CI, and log to a shared ledger. Use for org-wide dependency bumps or codemods. Not for one repo (use implement)."
+    "description": "Cross-repo migration swarm: a coordinator and one subagent per repo apply one change, open GitHub PRs, wait for CI, keep a ledger. Use for org-wide bumps or codemods. Not for one repo (use implement)."
   },
   {
     "url": "/docs/reference/skills/telemetry-inspect",

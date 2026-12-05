@@ -2,7 +2,7 @@
 name: architecture-patterns
 license: MIT
 compatibility: "Claude Code 2.1.332+."
-description: "Clean and layered architecture patterns, project structure and test-standard validation. Use when designing system boundaries or enforcing structure. For tier sizing, use scope-appropriate-architecture."
+description: "Clean and layered architecture: layers, project structure, test standards. Use when designing system boundaries or enforcing structure. For tier sizing, use scope-appropriate-architecture."
 skills: [scope-appropriate-architecture]
 user-invocable: false
 disable-model-invocation: false
@@ -139,7 +139,7 @@ Testing best practices with AAA pattern, naming conventions, isolation, and cove
 | Overall | 80% | 90% |
 | Business Logic | 90% | 100% |
 | Critical Paths | 95% | 100% |
-| New Code | 100% | 100% |
+| New Code | Match the area it touches | Cover every new branch you can |
 
 ## Right-Sizing
 
@@ -148,8 +148,8 @@ Context-aware backend architecture enforcement. Rules adjust strictness based on
 **Enforcement procedure:**
 1. Read project tier from `scope-appropriate-architecture` context (set during brainstorm/implement Step 0)
 2. If no tier set, auto-detect using signals in `Read("rules/right-sizing-tiers.md")`
-3. Apply tier-based enforcement matrix — skip rules marked OFF for detected tier
-4. **Security rules are tier-independent** — always enforce SQL parameterization, input validation, auth checks
+3. Apply tier-based enforcement matrix, skip rules marked OFF for detected tier
+4. **Security rules are tier-independent**, always enforce SQL parameterization, input validation, auth checks
 
 | Rule | File | Key Pattern |
 |------|------|-------------|
@@ -197,41 +197,35 @@ Not every project needs architecture patterns. Match complexity to project tier:
 | Strict layer separation | OVERKILL (~250 LOC) | OVERKILL | WARN | BLOCK | BLOCK | Routes + models in same file (~40 LOC) |
 | Domain exceptions | OVERKILL (~100 LOC) | OVERKILL | OVERKILL | BLOCK | BLOCK | Built-in ValueError/HTTPException (~5 LOC) |
 
-**Rule of thumb:** If a pattern shows OVERKILL for the detected tier, do NOT use it. Use the simpler alternative. A take-home with hexagonal architecture signals over-engineering, not skill.
+**Rule of thumb:** If a pattern shows OVERKILL for the detected tier, skip it and use the simpler alternative. A take-home with hexagonal architecture signals over-engineering, not skill.
 
-## Anti-Patterns (FORBIDDEN)
+## Common Layering Violations
 
 ```python
-# CLEAN ARCHITECTURE
-# NEVER import infrastructure in domain layer
-from app.infrastructure.database import engine  # In domain layer!
+# Infrastructure imported in the domain layer
+from app.infrastructure.database import engine
 
-# NEVER leak ORM models to API layer
+# ORM model leaked to the API layer
 @router.get("/users/{id}")
-async def get_user(id: str, db: Session) -> UserModel:  # Returns ORM model!
+async def get_user(id: str, db: Session) -> UserModel: ...
 
-# NEVER have domain depend on framework
+# Framework exception raised in the domain
 from fastapi import HTTPException
 class UserService:
     def get(self, id: str):
-        raise HTTPException(404)  # Framework in domain!
-
-# PROJECT STRUCTURE
-# NEVER create files deeper than 4 levels from src/
-# NEVER create barrel files (index.ts re-exports)
-# NEVER import from higher layers (features importing from app)
-# NEVER import across features (use shared/ for common code)
-
-# BACKEND LAYERS
-# NEVER use database operations in routers
-# NEVER raise HTTPException in services
-# NEVER instantiate services without Depends()
-
-# TEST STANDARDS
-# NEVER mix test files with source code
-# NEVER use non-descriptive test names (test1, test, works)
-# NEVER share mutable state between tests without reset
+        raise HTTPException(404)
 ```
+
+| Area | Violation | Instead |
+|------|-----------|---------|
+| Structure | Files deeper than 4 levels from src/ | Flatten by feature |
+| Structure | Barrel files (index.ts re-exports) | Import from the source module |
+| Structure | Lower layer importing a higher one, or features importing each other | Move shared code to shared/ |
+| Backend | Database operations in routers | Call a service |
+| Backend | HTTPException in services | Raise domain exceptions, map in the router |
+| Backend | Services built without Depends() | Wire through DI |
+| Tests | Test files mixed into source folders | Keep tests in the test tree |
+| Tests | Vague names (test1, works) or shared mutable state | Behavior-named tests, reset state |
 
 ## Upstream coverage (do not restate)
 

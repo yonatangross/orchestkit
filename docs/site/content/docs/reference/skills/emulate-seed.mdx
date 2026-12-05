@@ -157,7 +157,7 @@ A seed config pre-populates the emulator with tokens, users, repos, and projects
 # emulate.config.yaml
 tokens:
   dev_token:
-    login: yonatangross
+    login: example-user
     scopes: [repo, workflow, admin:org]
   ci_token:
     login: ci-bot
@@ -165,12 +165,12 @@ tokens:
 
 github:
   users:
-    - login: yonatangross
-      name: Yonatan Gross
+    - login: example-user
+      name: Ada Developer
     - login: ci-bot
       name: CI Bot
   repos:
-    - owner: yonatangross
+    - owner: example-user
       name: my-project
       private: false
       default_branch: main
@@ -178,8 +178,8 @@ github:
 
 vercel:
   users:
-    - username: yonatangross
-      email: yonaigross@gmail.com
+    - username: example-user
+      email: dev@example.com
   projects:
     - name: my-docs
       framework: next
@@ -294,7 +294,7 @@ See `rules/webhook-setup.md` for webhook receiver patterns.
 jobs:
   test:
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Start emulate
         run: npx emulate --service github --seed .emulate/ci.yaml &
       - name: Wait for emulate
@@ -430,7 +430,7 @@ const readonlyRes = await fetch(`${GITHUB_API_BASE}/orgs/my-org/repos`, {
 # BAD: real GitHub PAT in test config — leaks if committed
 tokens:
   my_token:
-    login: yonatangross
+    login: example-user
     value: ghp_abc123realtoken456  # NEVER put real tokens here
 ```
 
@@ -562,7 +562,7 @@ jobs:
       matrix:
         shard: [1, 2, 3, 4]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Start emulate
         run: |
           PORT_OFFSET=$((4001 + ${{ matrix.shard }} * 100))

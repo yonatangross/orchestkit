@@ -27,14 +27,14 @@ Comprehensive security patterns for building hardened applications. Each categor
 
 | Category | Rules | Impact | When to Use |
 |----------|-------|--------|-------------|
-| [Authentication](#authentication) | upstream | CRITICAL | JWT tokens, OAuth 2.1/PKCE, RBAC/permissions |
-| [Defense-in-Depth](#defense-in-depth) | 1 | CRITICAL | Multi-layer security, zero-trust architecture |
+| [Authentication](#authentication) | upstream | Highest | JWT tokens, OAuth 2.1/PKCE, RBAC/permissions |
+| [Defense-in-Depth](#defense-in-depth) | 1 | Highest | Multi-layer security, zero-trust architecture |
 | [Input Validation](#input-validation) | 2 | HIGH | Schema validation (Zod/Pydantic), output encoding, file uploads |
-| [OWASP Top 10](#owasp-top-10) | 1 | CRITICAL | Injection prevention, broken authentication fixes |
+| [OWASP Top 10](#owasp-top-10) | 1 | Highest | Injection prevention, broken authentication fixes |
 | [LLM Safety](#llm-safety) | refs | HIGH | Prompt injection defense, output guardrails, content filtering |
 | [PII Masking](#pii-masking) | refs | HIGH | PII detection/redaction with Presidio, Langfuse, LLM Guard |
 | [Scanning](#scanning) | upstream | HIGH | Dependency audit, SAST (Semgrep/Bandit), secret detection |
-| [Advanced Guardrails](#advanced-guardrails) | 2 | CRITICAL | NeMo/Guardrails AI validators, red-teaming, OWASP LLM |
+| [Advanced Guardrails](#advanced-guardrails) | 2 | Highest | NeMo/Guardrails AI validators, red-teaming, OWASP LLM |
 
 **Total: 6 rule files across 4 categories.** Topics marked "upstream" or "refs" keep only
 the ork delta here: floors and key decisions in this file, scars and house decisions in
@@ -191,7 +191,7 @@ Security patterns for LLM integrations including context separation and output v
 
 **Key Decisions:** IDs flow around LLM, never through | Attribution is deterministic | Audit every prompt
 
-### Context Separation (CRITICAL)
+### Context Separation
 
 Sensitive IDs and data flow AROUND the LLM, never through it. The LLM sees only content — mapping back to entities happens deterministically after.
 
@@ -205,7 +205,7 @@ result = {"summary": llm_output, **context}               # IDs reattached after
 
 ### Output Validation Pipeline
 
-Every LLM response MUST pass a 4-stage guardrail pipeline before reaching the user:
+Pass every LLM response through a 4-stage guardrail pipeline before it reaches the user:
 
 ```python
 def validate_llm_output(raw_output: str, schema, sources: list[str]) -> str:

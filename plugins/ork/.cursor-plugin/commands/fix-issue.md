@@ -149,9 +149,9 @@ Mirrors the memory-consumer pattern from PR #1889 but read-only. Closes orchestk
 
 Budget: at most 5 RCA agents (Phase 4) and 3 fix-test iterations (one iteration = Phase 6 fix, then Phase 7 validation with the full suite); stop and report at the finish line or the first cap, whichever comes first.
 
-## CRITICAL: Task Management is MANDATORY (CC 2.1.16)
+## Task Management
 
-**BEFORE doing ANYTHING else (after MCP probe), create tasks to track progress:**
+After the MCP probe, create tasks to track progress:
 
 ```python
 # 1. Create main task IMMEDIATELY
@@ -393,8 +393,8 @@ if capabilities.memory:
 
 ## Critical Constraints
 
-- **Feature branch MANDATORY** -- NEVER commit directly to main or dev
-- **Regression test MANDATORY** -- write failing test BEFORE implementing fix
+- **Feature branch**: do not commit directly to main or dev
+- **Regression test**: write the failing test before implementing the fix
 - **Prevention required** -- at least one of: automated test, validation rule, or process check
 - Make minimal, focused changes; DO NOT over-engineer
 
@@ -467,7 +467,7 @@ After fix is applied: `TaskCreate(subject="Verify fix")` then `TaskUpdate(taskId
 
 ### Verification Gate
 
-Before declaring ANY fix done you MUST `Read("../../shared/rules/verification-gate.md")` and satisfy EVERY one of its checks — done means every changed file verified, the previously-failing test now green, and no regressions; a partial pass is NOT done. "Should work now" is not evidence — run the test, read the output, cite the result.
+Before declaring a fix done, read `../../shared/rules/verification-gate.md` and satisfy each check. Done means changed files verified, the previously failing test green, and no regressions. "Should work now" is not evidence: run the test, read the output, cite the result.
 
 ### Response Protocol
 

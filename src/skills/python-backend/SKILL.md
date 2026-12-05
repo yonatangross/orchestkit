@@ -110,7 +110,7 @@ Production-ready FastAPI patterns for lifespan, dependencies, middleware, and se
 | Lifespan | asynccontextmanager (not events) |
 | Dependencies | Class-based services with DI |
 | Settings | Pydantic Settings with .env |
-| Response | ORJSONResponse for performance |
+| Response | Declare a return type or `response_model`; Pydantic serializes to JSON bytes (ORJSONResponse is deprecated) |
 | Health | Check all critical dependencies |
 
 ## SQLAlchemy

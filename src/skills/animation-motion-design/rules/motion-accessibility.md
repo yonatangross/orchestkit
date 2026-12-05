@@ -1,13 +1,13 @@
 ---
 title: "Motion Accessibility"
 impact: "CRITICAL"
-impactDescription: "Ignoring prefers-reduced-motion causes vestibular disorders, seizures, and nausea for users with motion sensitivity (~35% of adults)"
+impactDescription: "Ignoring prefers-reduced-motion causes vestibular disorders, seizures, and nausea for users with motion sensitivity"
 tags: [accessibility, prefers-reduced-motion, reduced-motion, vestibular, cognitive-load, a11y]
 ---
 
 ## Motion Accessibility
 
-Approximately 35% of adults experience motion sensitivity. All animations must respect `prefers-reduced-motion` and provide meaningful alternatives that preserve information without causing harm.
+Many users experience motion sensitivity. Animations should respect `prefers-reduced-motion` and provide meaningful alternatives that preserve information without causing harm.
 
 **Incorrect:**
 ```tsx

@@ -235,7 +235,7 @@ If the dev stack isn't live, auto-expect skips silently — `dev` is the prerequ
 
 | Rule | Impact | When it applies |
 |---|---|---|
-| `rules/lab-stack-prerequisites.md` | CRITICAL | Every boot |
+| `rules/lab-stack-prerequisites.md` | High | Every boot |
 | `rules/branch-named-subdomain.md` | HIGH | Subdomain resolution |
 | `rules/idempotent-boot.md` | HIGH | Re-running while live |
 | `rules/teardown-order.md` | MEDIUM | `stop` invocations |

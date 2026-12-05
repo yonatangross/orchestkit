@@ -975,14 +975,98 @@ export const RELATED_GRAPH: RelatedGraphData = {
     },
     "/docs/reference/skills/implement": {
       "title": "Implement",
-      "inbound": 6
+      "inbound": 27
     },
     "/docs/reference/skills/implement/checklists": {
       "title": "Implement: Checklists",
       "inbound": 1
     },
-    "/docs/reference/skills/implement/references": {
-      "title": "Implement: References",
+    "/docs/reference/skills/implement/references/agent-phases": {
+      "title": "Implement: Agent Phases Reference",
+      "inbound": 1
+    },
+    "/docs/reference/skills/implement/references/agent-teams-full-stack": {
+      "title": "Implement: Agent Teams: Full-Stack Feature Pipeline",
+      "inbound": 1
+    },
+    "/docs/reference/skills/implement/references/agent-teams-phases": {
+      "title": "Implement: Agent Teams Phase Alternatives",
+      "inbound": 1
+    },
+    "/docs/reference/skills/implement/references/agent-teams-security-audit": {
+      "title": "Implement: Agent Teams: Security Audit Pipeline",
+      "inbound": 1
+    },
+    "/docs/reference/skills/implement/references/blast-radius-clarification": {
+      "title": "Implement: Blast-Radius Clarification (ask \\\"what\\\" before \\\"how\\\")",
+      "inbound": 1
+    },
+    "/docs/reference/skills/implement/references/cc-enhancements": {
+      "title": "Implement: CC 2.1.30+ Enhancements",
+      "inbound": 1
+    },
+    "/docs/reference/skills/implement/references/claude-code": {
+      "title": "Implement: Claude Code adapter: implement",
+      "inbound": 1
+    },
+    "/docs/reference/skills/implement/references/dispatch-envelope": {
+      "title": "Implement: Dispatch envelope",
+      "inbound": 1
+    },
+    "/docs/reference/skills/implement/references/e2e-verification": {
+      "title": "Implement: E2E Verification Guide",
+      "inbound": 1
+    },
+    "/docs/reference/skills/implement/references/effort-ladder": {
+      "title": "Implement: Effort Ladder: when implement runs at low",
+      "inbound": 1
+    },
+    "/docs/reference/skills/implement/references/feedback-loop": {
+      "title": "Implement: Continuous Feedback Loop",
+      "inbound": 1
+    },
+    "/docs/reference/skills/implement/references/interview-mode": {
+      "title": "Implement: Interview / Take-Home Mode",
+      "inbound": 1
+    },
+    "/docs/reference/skills/implement/references/manual-worktree-pattern": {
+      "title": "Implement: Manual Pre-Create Worktree Pattern",
+      "inbound": 1
+    },
+    "/docs/reference/skills/implement/references/micro-planning-guide": {
+      "title": "Implement: Micro-Planning Guide",
+      "inbound": 1
+    },
+    "/docs/reference/skills/implement/references/orchestration-modes": {
+      "title": "Implement: Orchestration Mode Selection",
+      "inbound": 1
+    },
+    "/docs/reference/skills/implement/references/phase-6-pattern-check": {
+      "title": "Implement: Phase 6 pattern check (fork-safe)",
+      "inbound": 1
+    },
+    "/docs/reference/skills/implement/references/scope-creep-detection": {
+      "title": "Implement: Scope Creep Detection",
+      "inbound": 1
+    },
+    "/docs/reference/skills/implement/references/team-worktree-setup": {
+      "title": "Implement: Team Worktree Setup",
+      "inbound": 1
+    },
+    "/docs/reference/skills/implement/references/test-requirements-matrix": {
+      "title": "Implement: Test Requirements Matrix",
+      "inbound": 1
+    },
+    "/docs/reference/skills/implement/references/tier-classification": {
+      "title": "Implement: Tier Classification & Workflow Mapping",
+      "inbound": 1
+    },
+    "/docs/reference/skills/implement/references/worktree-isolation-mode": {
+      "title": "Implement: Worktree Isolation Mode",
+      "inbound": 1
+    },
+    "/docs/reference/skills/implement/references/worktree-workflow": {
+      "title": "Implement: Git Worktree Workflow",
       "inbound": 1
     },
     "/docs/reference/skills/implement/rules": {
@@ -2332,13 +2416,97 @@ export const RELATED_GRAPH: RelatedGraphData = {
     "/docs/reference/skills/i18n-date-patterns": [],
     "/docs/reference/skills/implement": [
       "/docs/reference/skills/implement/checklists",
-      "/docs/reference/skills/implement/references",
+      "/docs/reference/skills/implement/references/agent-phases",
+      "/docs/reference/skills/implement/references/agent-teams-full-stack",
+      "/docs/reference/skills/implement/references/agent-teams-phases",
+      "/docs/reference/skills/implement/references/agent-teams-security-audit",
+      "/docs/reference/skills/implement/references/blast-radius-clarification",
+      "/docs/reference/skills/implement/references/cc-enhancements",
+      "/docs/reference/skills/implement/references/claude-code",
+      "/docs/reference/skills/implement/references/dispatch-envelope",
+      "/docs/reference/skills/implement/references/e2e-verification",
+      "/docs/reference/skills/implement/references/effort-ladder",
+      "/docs/reference/skills/implement/references/feedback-loop",
+      "/docs/reference/skills/implement/references/interview-mode",
+      "/docs/reference/skills/implement/references/manual-worktree-pattern",
+      "/docs/reference/skills/implement/references/micro-planning-guide",
+      "/docs/reference/skills/implement/references/orchestration-modes",
+      "/docs/reference/skills/implement/references/phase-6-pattern-check",
+      "/docs/reference/skills/implement/references/scope-creep-detection",
+      "/docs/reference/skills/implement/references/team-worktree-setup",
+      "/docs/reference/skills/implement/references/test-requirements-matrix",
+      "/docs/reference/skills/implement/references/tier-classification",
+      "/docs/reference/skills/implement/references/worktree-isolation-mode",
+      "/docs/reference/skills/implement/references/worktree-workflow",
       "/docs/reference/skills/implement/rules"
     ],
     "/docs/reference/skills/implement/checklists": [
       "/docs/reference/skills/implement"
     ],
-    "/docs/reference/skills/implement/references": [
+    "/docs/reference/skills/implement/references/agent-phases": [
+      "/docs/reference/skills/implement"
+    ],
+    "/docs/reference/skills/implement/references/agent-teams-full-stack": [
+      "/docs/reference/skills/implement"
+    ],
+    "/docs/reference/skills/implement/references/agent-teams-phases": [
+      "/docs/reference/skills/implement"
+    ],
+    "/docs/reference/skills/implement/references/agent-teams-security-audit": [
+      "/docs/reference/skills/implement"
+    ],
+    "/docs/reference/skills/implement/references/blast-radius-clarification": [
+      "/docs/reference/skills/implement"
+    ],
+    "/docs/reference/skills/implement/references/cc-enhancements": [
+      "/docs/reference/skills/implement"
+    ],
+    "/docs/reference/skills/implement/references/claude-code": [
+      "/docs/reference/skills/implement"
+    ],
+    "/docs/reference/skills/implement/references/dispatch-envelope": [
+      "/docs/reference/skills/implement"
+    ],
+    "/docs/reference/skills/implement/references/e2e-verification": [
+      "/docs/reference/skills/implement"
+    ],
+    "/docs/reference/skills/implement/references/effort-ladder": [
+      "/docs/reference/skills/implement"
+    ],
+    "/docs/reference/skills/implement/references/feedback-loop": [
+      "/docs/reference/skills/implement"
+    ],
+    "/docs/reference/skills/implement/references/interview-mode": [
+      "/docs/reference/skills/implement"
+    ],
+    "/docs/reference/skills/implement/references/manual-worktree-pattern": [
+      "/docs/reference/skills/implement"
+    ],
+    "/docs/reference/skills/implement/references/micro-planning-guide": [
+      "/docs/reference/skills/implement"
+    ],
+    "/docs/reference/skills/implement/references/orchestration-modes": [
+      "/docs/reference/skills/implement"
+    ],
+    "/docs/reference/skills/implement/references/phase-6-pattern-check": [
+      "/docs/reference/skills/implement"
+    ],
+    "/docs/reference/skills/implement/references/scope-creep-detection": [
+      "/docs/reference/skills/implement"
+    ],
+    "/docs/reference/skills/implement/references/team-worktree-setup": [
+      "/docs/reference/skills/implement"
+    ],
+    "/docs/reference/skills/implement/references/test-requirements-matrix": [
+      "/docs/reference/skills/implement"
+    ],
+    "/docs/reference/skills/implement/references/tier-classification": [
+      "/docs/reference/skills/implement"
+    ],
+    "/docs/reference/skills/implement/references/worktree-isolation-mode": [
+      "/docs/reference/skills/implement"
+    ],
+    "/docs/reference/skills/implement/references/worktree-workflow": [
       "/docs/reference/skills/implement"
     ],
     "/docs/reference/skills/implement/rules": [

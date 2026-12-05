@@ -7,7 +7,7 @@ tags: [infinite-scroll, accessibility, aria-live, intersection-observer, keyboar
 
 ## Infinite Scroll with Accessibility
 
-Infinite scroll MUST include screen reader announcements via `aria-live`, a visible "Load more" button fallback, scroll position preservation on back navigation, and prevention of keyboard traps.
+Infinite scroll should include screen reader announcements via `aria-live`, a visible "Load more" button fallback, scroll position preservation on back navigation, and prevention of keyboard traps.
 
 **Incorrect:**
 ```tsx
