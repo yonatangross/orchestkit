@@ -5,6 +5,19 @@ All notable changes to the OrchestKit Claude Code Plugin will be documented in t
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [10.24.0](https://github.com/yonatangross/orchestkit/compare/v10.23.1...v10.24.0) (2026-12-05)
+
+
+### Features
+
+* **site:** dated API-Version header and versioning policy ([#5597](https://github.com/yonatangross/orchestkit/issues/5597)) ([2e3d56e](https://github.com/yonatangross/orchestkit/commit/2e3d56e9b71dd9606d8abf0530c505c33c08b972))
+* **site:** flat gold conductor site mark [deploy] ([#5600](https://github.com/yonatangross/orchestkit/issues/5600)) ([2614ee1](https://github.com/yonatangross/orchestkit/commit/2614ee1a19394ea0ad157171450d145d232eebd2))
+
+
+### Bug Fixes
+
+* **site:** home cookbook, MCP proof and install FAQ drift [deploy] ([#5595](https://github.com/yonatangross/orchestkit/issues/5595)) ([d207c0e](https://github.com/yonatangross/orchestkit/commit/d207c0e78b511c92d5c7af1268fbb246aecd459c))
+
 ## [10.23.1](https://github.com/yonatangross/orchestkit/compare/v10.23.0...v10.23.1) (2026-12-05)
 
 

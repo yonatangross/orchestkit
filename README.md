@@ -685,6 +685,12 @@ See [CONTRIBUTING.md](./CONTRIBUTING.md) for details.
 <!-- AUTO-GENERATED from CHANGELOG.md by scripts/stamp-whats-new.mjs — do not hand-edit between the ork:whats-new markers. -->
 <!-- Regenerated on `npm run build`; CI (`--check`) fails if this is stale. Full history: [CHANGELOG.md](CHANGELOG.md). -->
 
+**[v10.24.0](https://github.com/yonatangross/orchestkit/compare/v10.23.1...v10.24.0)** · 2026-12-05
+
+- **site:** dated API-Version header and versioning policy (#5597)
+- **site:** flat gold conductor site mark [deploy] (#5600)
+- **site:** home cookbook, MCP proof and install FAQ drift [deploy] (#5595)
+
 **[v10.23.1](https://github.com/yonatangross/orchestkit/compare/v10.23.0...v10.23.1)** · 2026-12-05
 
 - **tests:** park a regular-file tsc in the pre-push exit-status test (#5594)
@@ -714,15 +720,6 @@ See [CONTRIBUTING.md](./CONTRIBUTING.md) for details.
 **[v10.22.5](https://github.com/yonatangross/orchestkit/compare/v10.22.4...v10.22.5)** · 2026-12-04
 
 - **dependabot:** group mods bumps, label root pip PRs (#5568)
-
-**[v10.22.4](https://github.com/yonatangross/orchestkit/compare/v10.22.3...v10.22.4)** · 2026-12-04
-
-- **agents:** drop dead mcpServers frontmatter, document memory scopes (#5570)
-- **deps-dev:** bump the npm-minor-patch group across 5 directories with 1 update (#5544)
-- **deps-dev:** bump the vitest group across 1 directory with 2 updates (#5539)
-- **deps:** record the npm install-scripts policy for esbuild and fsevents (#5562)
-- **github:** welcome first-time contributors, trim CONTRIBUTING.md (#5561), closes [#3251](https://github.com/yonatangross/orchestkit/issues/3251)
-- …and 4 more (see [CHANGELOG.md](CHANGELOG.md))
 
 _See [CHANGELOG.md](CHANGELOG.md) for the full release history._
 <!--/ork-->
