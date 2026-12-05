@@ -21,7 +21,9 @@ metadata:
 
 Query local analytics data from `~/.claude/analytics/`. All data is local-only, privacy-safe (hashed project IDs, no PII).
 
-Answer usage questions from the local files, never from guesswork: agent usage (which agents and how often — not which model, see the caveats) lives in `~/.claude/analytics/agent-usage.jsonl`; hook performance and failures live in `~/.claude/analytics/hook-timing.jsonl`; token and cost totals live in `~/.claude/stats-cache.json`. Query them with `jq` one-liners (below) and present real counts, not pointers to dashboards.
+These files exist only where OrchestKit's telemetry hooks are installed; without them, say the data is unavailable. For authoritative recent usage and cost, prefer Claude Code's built-in `/usage`.
+
+Answer usage questions from the local files rather than guessing: agent usage (which agents and how often, not which model; see the caveats) lives in `~/.claude/analytics/agent-usage.jsonl`; hook performance and failures live in `~/.claude/analytics/hook-timing.jsonl`; token and cost totals live in `~/.claude/stats-cache.json`. Query them with `jq` one-liners (below) and present real counts, not pointers to dashboards.
 
 ## Subcommands
 

@@ -25,7 +25,7 @@ Templates and opinionated structures for technical documentation -- READMEs, Arc
 |----------|------|--------|-------------|
 | [README](#readme) | 1 | HIGH | Starting a project, onboarding contributors |
 | [ADR](#architecture-decision-records) | 1 | HIGH | Recording architecture decisions |
-| [API Docs](#api-documentation) | 1 | HIGH | Documenting REST APIs with OpenAPI 3.1 |
+| [API Docs](#api-documentation) | 1 | HIGH | Documenting REST APIs with OpenAPI 3.x |
 | [Changelog](#changelog) | 1 | MEDIUM | Maintaining release history |
 | [Writing Style](#writing-style) | 1 | MEDIUM | Any technical writing task |
 
@@ -43,7 +43,7 @@ Brief description -> Quick Start -> Installation -> Usage -> API -> Config -> Co
 Status -> Context -> Decision -> Consequences (positive/negative) -> References
 
 ## OpenAPI Minimum
-openapi: 3.1.0 with info, paths, components/schemas, error responses
+openapi: 3.1.0 (or the current 3.x your tooling supports) with info, paths, components/schemas, error responses
 
 ## Changelog Entry
 ## [1.2.0] - 2026-03-05
@@ -61,13 +61,13 @@ Complete README template with all essential sections for open-source and interna
 
 ## Architecture Decision Records
 
-Structured format for capturing architectural decisions with context and consequences.
+Structured format for capturing architectural decisions with context and consequences. For the full ADR workflow, lifecycle and MADR variant, use `ork:architecture-decision-record`; for API contract design, use `ork:api-design`.
 
 - **`docs-adr-template`** -- Status, context, decision, consequences (positive/negative), references
 
 ## API Documentation
 
-OpenAPI 3.1 specification patterns for consistent, machine-readable API docs.
+OpenAPI 3.x specification patterns (examples use 3.1; check your tooling for newer minor versions) for consistent, machine-readable API docs.
 
 - **`docs-api-openapi`** -- Path structure, operation definitions, schema components, error responses (RFC 9457)
 

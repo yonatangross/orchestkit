@@ -31,6 +31,8 @@ Comprehensive patterns for building accessible web applications: WCAG 2.2 AA com
 
 ## Quick Start
 
+The WCAG rules apply to any web stack. The React Aria sections (and the `FocusScope` example below) assume React; for other frameworks use native HTML first and the APG patterns in the upstream table.
+
 ```tsx
 // Semantic HTML with ARIA
 <main>
@@ -125,7 +127,7 @@ Cognitive inclusion (ADHD/autism/dyslexia support) is covered upstream by W3C CO
 | Focus management | FocusScope for modals, roving tabindex for widgets |
 | Testing | jest-axe (unit) + Playwright axe-core (E2E) |
 
-## Anti-Patterns (FORBIDDEN)
+## Anti-Patterns
 
 - **Div soup**: Using `<div>` instead of semantic elements (`<nav>`, `<main>`, `<article>`)
 - **Color-only information**: Status indicated only by color without icon/text
@@ -163,9 +165,9 @@ Vendor tutorials, API references, and criterion walkthroughs removed in the 2026
 ## Related Skills
 
 - `ork:testing-e2e` - E2E testing patterns including accessibility testing
-- `design-system-starter` - Accessible component library patterns
+- `ork:design-system-tokens` - Tokens for focus rings, contrast pairs and reduced-motion durations
 - `ork-extras:i18n-date-patterns` - RTL layout and locale-aware formatting
-- `motion-animation-patterns` - Reduced motion and animation accessibility
+- `ork:component-search` - Find accessible React components before building custom ones
 
 
 ---

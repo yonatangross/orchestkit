@@ -64,7 +64,7 @@ class LoggingMiddleware(BaseHTTPMiddleware):
 @app.exception_handler(HTTPException)
 async def http_exception_handler(request: Request, exc: HTTPException):
     """Handle HTTP exceptions with RFC 9457 format."""
-    return ORJSONResponse(
+    return JSONResponse(
         status_code=exc.status_code,
         content={
             "type": f"https://api.example.com/problems/{exc.status_code}",
@@ -86,7 +86,7 @@ async def generic_exception_handler(request: Request, exc: Exception):
         error=str(exc),
     )
 
-    return ORJSONResponse(
+    return JSONResponse(
         status_code=500,
         content={
             "type": "https://api.example.com/problems/internal-error",

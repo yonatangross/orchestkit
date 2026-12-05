@@ -160,7 +160,7 @@ A seed config pre-populates the emulator with tokens, users, repos, and projects
 # emulate.config.yaml
 tokens:
   dev_token:
-    login: yonatangross
+    login: example-user
     scopes: [repo, workflow, admin:org]
   ci_token:
     login: ci-bot
@@ -168,12 +168,12 @@ tokens:
 
 github:
   users:
-    - login: yonatangross
-      name: Yonatan Gross
+    - login: example-user
+      name: Ada Developer
     - login: ci-bot
       name: CI Bot
   repos:
-    - owner: yonatangross
+    - owner: example-user
       name: my-project
       private: false
       default_branch: main
@@ -181,8 +181,8 @@ github:
 
 vercel:
   users:
-    - username: yonatangross
-      email: yonaigross@gmail.com
+    - username: example-user
+      email: dev@example.com
   projects:
     - name: my-docs
       framework: next
@@ -297,7 +297,7 @@ See `rules/webhook-setup.md` for webhook receiver patterns.
 jobs:
   test:
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Start emulate
         run: npx emulate --service github --seed .emulate/ci.yaml &
       - name: Wait for emulate

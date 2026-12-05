@@ -98,7 +98,7 @@ state" is correct; an invented guard is a defect.
 ### Phase 1: Pre-Commit Safety Check
 
 ```bash
-# CRITICAL: Verify we're not on dev/main
+# Verify we are not on a protected branch (defaults shown; use the repo's own protected names if they differ)
 BRANCH=$(git branch --show-current)
 if [[ "$BRANCH" == "dev" || "$BRANCH" == "main" || "$BRANCH" == "master" ]]; then
   echo "STOP! Cannot commit directly to $BRANCH"

@@ -7,7 +7,7 @@ tags: [drag-drop, dnd-kit, keyboard, reorder, accessibility, aria-live, sortable
 
 ## Drag & Drop with Keyboard Alternatives
 
-Drag-and-drop MUST have a keyboard alternative: arrow keys to navigate, Enter/Space to pick up and drop, Escape to cancel. Use `@dnd-kit/core` for React. Announce all state changes via `aria-live`.
+Give drag-and-drop a keyboard alternative: arrow keys to navigate, Enter/Space to pick up and drop, Escape to cancel. Use `@dnd-kit/core` for React. Announce all state changes via `aria-live`.
 
 **Incorrect:**
 ```tsx

@@ -53,15 +53,11 @@ Key tools (16 documented — `developers.figma.com/docs/figma-mcp-server/tools-a
 
 **Install**: Enable in the Figma desktop app under *Preferences → Dev Mode MCP Server*, or use the remote MCP endpoint (no desktop required for read tools). Pair with **Code Connect UI** (GA 2026) to map Figma node IDs → codebase components without manual JSON wiring.
 
-```jsonc
-// .claude/mcp-servers/figma.json — sample config
-{
-  "figma": {
-    "command": "figma-mcp",
-    "args": ["--mode=dev"],
-    "env": { "FIGMA_ACCESS_TOKEN": "${FIGMA_TOKEN}" }
-  }
-}
+Register the server with Claude Code using the endpoint and auth flow from Figma's MCP server guide (`developers.figma.com/docs/figma-mcp-server`), which changes faster than this skill:
+
+```bash
+claude mcp add --transport http figma <endpoint-from-figma-guide>
+claude mcp list   # confirm the server connects
 ```
 
 ## Quick Start
@@ -225,15 +221,15 @@ The Applitools Figma Plugin overlays production screenshots on Figma frames to c
 | Token pipeline | Figma REST API → Style Dictionary → CSS/Tailwind |
 | Color format | OKLCH for perceptually uniform theming |
 | Layout mapping | Auto Layout → CSS Flexbox (Grid for 2D layouts) |
-| Visual QA tool | Applitools Eyes + Figma Plugin for design-dev diff |
+| Visual QA tool | Applitools Eyes + Figma Plugin, or any screenshot-diff tool (Playwright snapshots, Chromatic) against `get_screenshot` output |
 | Spec format | TypeScript interfaces matching Figma component props |
 | Mode handling | Figma Variable modes → CSS media queries / class toggles |
 
-## Anti-Patterns (FORBIDDEN)
+## Anti-Patterns
 
-- **Hardcoded values**: Never hardcode colors, spacing, or typography — always reference tokens
-- **Skipping Dev Mode**: Do not eyeball measurements — use Dev Mode for exact values
-- **Manual token sync**: Do not manually copy values from Figma — automate with REST API
+- **Hardcoded values**: Reference tokens for colors, spacing and typography instead of hardcoding them
+- **Skipping Dev Mode**: Read exact values from Dev Mode instead of eyeballing measurements
+- **Manual token sync**: Automate token export (Figma MCP `get_variable_defs` or the REST API) instead of copying values by hand
 - **Ignoring modes**: Variables with light/dark modes must map to theme toggles, not separate files
 - **Screenshot-only QA**: Visual comparison without structured regression testing misses subtle drift
 - **Flat token structure**: Use nested W3C DTCG format, not flat key-value pairs

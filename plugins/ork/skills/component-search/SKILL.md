@@ -61,7 +61,7 @@ Query: "animated pricing table with monthly/annual toggle"
 ```python
 QUERY = ""  # Component description
 
-# 1. Create main task IMMEDIATELY
+# 1. Create the main task first
 TaskCreate(subject="Component search: {QUERY}", description="Search 21st.dev registry", activeForm="Searching for {QUERY}")
 
 # 2. Create subtasks for each phase

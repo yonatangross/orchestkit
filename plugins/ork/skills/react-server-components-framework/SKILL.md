@@ -68,15 +68,15 @@ async function CachedProducts() {
   return await db.product.findMany()
 }
 
-// Remote variant (16.2+) — always served from the edge/CDN, never rendered
-// inline on the origin. Best for static product listings, marketing content.
+// Remote variant: results live in a remote cache handler shared
+// across instances. Best for static product listings, marketing content.
 async function MarketingHero() {
   'use cache: remote'
   cacheLife('days')
   return <Hero />
 }
 
-// Private variant (16.2+) — cached per-user session. Never shared across
+// Private variant: cached per-user session. Never shared across
 // users. Use for personalized dashboards with expensive computation.
 async function UserDashboard({ userId }: { userId: string }) {
   'use cache: private'
@@ -95,7 +95,7 @@ Enable via `next.config.ts`:
 ```ts
 import type { NextConfig } from 'next'
 const config: NextConfig = {
-  cacheComponents: true,  // 16.2+ — replaces experimental_ppr flag
+  cacheComponents: true,  // replaces experimental_ppr flag
 }
 export default config
 ```
@@ -247,10 +247,8 @@ Vendor tutorials for these topics live in first-party skills and docs. This skil
 ## Related Skills
 
 After mastering React Server Components:
-1. **Streaming API Patterns** - Real-time data patterns
-2. **Type Safety & Validation** - tRPC integration
-3. **Edge Computing Patterns** - Global deployment
-4. **Performance Optimization** - Core Web Vitals
+1. **performance** (`/ork:performance`) - Core Web Vitals, bundle size, render tuning
+2. **api-design** (`/ork:api-design`) - Route handler and API contracts
 
 ---
 

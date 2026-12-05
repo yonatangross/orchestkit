@@ -109,7 +109,7 @@ TaskUpdate(taskId="2", status="completed")    # When done — repeat for each su
 ```python
 # If stitch available:
 #   list_projects / get_project to locate the project
-#   generate_screen_from_text once for the URL goal (can take minutes; DO NOT RETRY;
+#   generate_screen_from_text once for the URL goal (can take minutes; do not retry, it costs quota;
 #     on timeout poll get_screen every 30 s up to 10 times)
 #   list_screens, then get_screen(name="projects/{projectId}/screens/{screenId}")
 #   fetch download URLs from the response
@@ -164,7 +164,7 @@ Never describe motion as "smooth" or "nice" — convert taste into mechanism + n
 #   - get_screen(name="projects/{projectId}/screens/{screenId}")
 #       ONE required param: name. Returns screen details including download URLs
 #   - generate_screen_from_text(projectId, prompt)
-#       quota-costing write; can take a few minutes. DO NOT RETRY.
+#       quota-costing write; can take a few minutes. Do not retry.
 #       On timeout: poll get_screen(name=...) every 30 s, up to 10 times.
 #
 # Flow: generate_screen_from_text once (or reuse an existing screen) →
@@ -279,9 +279,9 @@ STYLE_MAP = {
 
 ## Anti-Patterns
 
-- **NEVER** guess colors without analyzing the actual source — use precise extraction
-- **NEVER** skip the oklch conversion — all colors must have oklch equivalents
-- **NEVER** output flat token structures — use three-tier hierarchy (global/alias/component)
+- Sample colors from the actual source; avoid guessing them
+- Give every color an oklch equivalent
+- Output the three-tier hierarchy (global/alias/component), not a flat token list
 
 ## Quality Bar
 

@@ -55,7 +55,7 @@ Content OK? ──Yes──► Parse and return
      │
      ▼
 ┌─────────────────────┐
-│ 3. Use agent-browser │ ← Full browser, last resort
+│ 3. Use agent-browser │ ← Full browser, heaviest tier
 └─────────────────────┘
      │
 ├─ SPA (react/vue/angular) ──► wait --load networkidle
@@ -66,7 +66,7 @@ Content OK? ──Yes──► Parse and return
 
 ## Tavily Enhanced Research
 
-When `TAVILY_API_KEY` is set, Tavily provides a powerful middle tier between WebFetch and agent-browser. It returns raw markdown content, supports batch URL extraction, and offers semantic search with relevance scoring. If `TAVILY_API_KEY` is not set, the 3-tier tree collapses to 2-tier (WebFetch → agent-browser) automatically.
+When `TAVILY_API_KEY` is set, Tavily is an optional middle tier between WebFetch and agent-browser. It returns raw markdown content, supports batch URL extraction, and offers semantic search with relevance scoring. If `TAVILY_API_KEY` is not set, the 3-tier tree collapses to 2-tier (WebFetch → agent-browser) automatically.
 
 Load details: `Read("rules/tool-selection.md")` for when-to-use-what tables, escalation heuristics, SPA detection patterns, and cost awareness.
 
@@ -105,9 +105,8 @@ This skill is used by:
 
 ## Related Skills
 
-- `browser-content-capture` - Detailed browser patterns
+- `browser-tools` - Safety rules for browser automation (scraping ethics, auth, pacing)
 - `agent-browser` - CLI reference
+- `tavily-search`, `tavily-extract`, `tavily-research` - Standalone Tavily CLI skills when Tavily is the whole task
 
----
 
-**Version:** 1.3.0 (March 2026)

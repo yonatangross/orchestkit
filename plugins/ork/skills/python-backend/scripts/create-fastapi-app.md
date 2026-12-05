@@ -44,7 +44,7 @@ from functools import lru_cache
 import structlog
 from fastapi import Depends, FastAPI, HTTPException, Request, status
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import ORJSONResponse
+from fastapi.responses import JSONResponse
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 !`grep -q "sqlalchemy" pyproject.toml requirements.txt 2>/dev/null && echo "from sqlalchemy import text" || echo "# SQLAlchemy not detected"`
@@ -173,7 +173,6 @@ app = FastAPI(
     title=get_settings().app_name,
     version=get_settings().app_version,
     lifespan=lifespan,
-    default_response_class=ORJSONResponse,
 )
 
 
@@ -255,7 +254,7 @@ async def health_check(request: Request):
     all_healthy = all(v == "healthy" for v in checks.values())
     status_code = 200 if all_healthy else 503
 
-    return ORJSONResponse(
+    return JSONResponse(
         status_code=status_code,
         content={
             "status": "healthy" if all_healthy else "unhealthy",
@@ -295,7 +294,7 @@ if __name__ == "__main__":
 ## Next Steps
 
 1. Save this as `app.py` or `main.py` in your project
-2. Install dependencies: `pip install fastapi uvicorn structlog orjson`
+2. Install dependencies: `pip install fastapi uvicorn structlog`
 !`grep -q "sqlalchemy" pyproject.toml requirements.txt 2>/dev/null && echo "3. Database is configured - ensure PostgreSQL is running" || echo "3. Add SQLAlchemy if you need database: pip install sqlalchemy asyncpg"`
 !`grep -q "redis" pyproject.toml requirements.txt 2>/dev/null && echo "4. Redis is configured - ensure Redis is running" || echo "4. Add Redis if you need caching: pip install redis"`
 5. Run: `uvicorn app:app --reload`

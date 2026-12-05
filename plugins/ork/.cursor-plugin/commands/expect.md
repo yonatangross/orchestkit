@@ -88,10 +88,10 @@ Bash("agent-browser skills get core --full")
 ```
 
 
-## CRITICAL: Task Management
+## Task Management
 
 ```python
-# 1. Create main task IMMEDIATELY
+# 1. Create the main task first
 TaskCreate(
   subject="Expect: test changed code",
   description="Diff-aware browser testing pipeline",

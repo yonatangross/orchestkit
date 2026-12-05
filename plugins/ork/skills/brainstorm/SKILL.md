@@ -51,7 +51,7 @@ Full procedure + handoff-file table: `Read("references/mcp-probe-resume.md")`
 
 !`echo '{"hook_event_name":"PreToolUse","tool_name":"Bash","tool_input":{}}' | node "${CLAUDE_SKILL_DIR}/../../hooks/bin/run-hook.mjs" skill/brainstorm-instructions-loader 2>/dev/null || true`
 
-**BEFORE creating tasks or selecting agents**, detect the project tier. This becomes the **complexity ceiling** for all downstream decisions.
+Before creating tasks or selecting agents, detect the project tier. This becomes the **complexity ceiling** for all downstream decisions.
 
 ### Auto-Detection (scan codebase)
 
@@ -220,10 +220,12 @@ Full level table + detection rules: `Read("references/effort-scaling.md")`
 
 **Finish line.** Done means: the top approaches are scored on all seven dimensions and the trade-offs are presented for the user to choose. Follow `Read("../../shared/rules/long-run-protocol.md")`: keep going when a step needs no input from the user, stop and ask only when you can't continue without them or before anything destructive, check each subagent's evidence before accepting it, and mark anything you couldn't confirm with where you looked.
 
-## 🚨 CRITICAL: Task Management is MANDATORY
+## Task Management
+
+Create the tasks below at the start so progress stays visible.
 
 ```python
-# 1. Create main task IMMEDIATELY
+# 1. Create main task first
 TaskCreate(
   subject="Brainstorm: {topic}",
   description="Design exploration with parallel agent research",

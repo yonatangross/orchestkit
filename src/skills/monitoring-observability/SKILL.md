@@ -142,7 +142,7 @@ Detection and alerting for silent failures in LLM agents.
 | `references/dashboards.md` | Dashboard layout conventions |
 | `references/structured-logging.md` | Structured log field conventions |
 | `references/dev-agent-lens.md` | LiteLLM proxy layer (or Bifrost) for API-boundary observability |
-| `examples/orchestkit-monitoring-dashboard.md` | Worked monitoring dashboard example |
+| `examples/orchestkit-monitoring-dashboard.md` | Illustrative dashboard example (sample figures, not measurements) |
 | `scripts/` | Templates: Prometheus, OpenTelemetry, health checks, Langfuse |
 
 ## Related Skills
