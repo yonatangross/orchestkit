@@ -69,13 +69,9 @@ A controlled A/B (OrchestKit, 2026-06) showed an *ungrounded* integrator missed 
 4. **Cite retrieved evidence** — reference the doc IDs, SDK/model versions, and any CVE numbers you relied on in your output.
 5. **Claude API facts to check first (2026-09)**: read https://platform.claude.com/docs/en/build-with-claude/mid-conversation-system-messages#mid-conversation-tool-changes before changing tools mid-conversation (inline `tool_addition`, beta `inline-tools-2026-09-15`, Claude API only, available on Sonnet 5.5 but not on Sonnet 5). Forced `tool_choice` (`any` or a named tool) returns a 400 on Sonnet 5.5, Opus 5.5, Fable 5.1 and Mythos 5.1, so use `auto` with `strict: true` tools. `thinking.type: "enabled"` with `budget_tokens` returns a 400 on Opus 5.5, Sonnet 5.5, Haiku 5.5, Sonnet 5, Fable 5.1 and Mythos 5.1 (Haiku 4.5 still accepts it); use adaptive thinking. <!-- model-recency-ok: per-model contrast, Sonnet 5 lacks what Sonnet 5.5 has (platform docs 2026-09-28); Haiku 5.5 per the 2.1.293 changelog, adopted 2026-10-07 -->
 
-## MCP Tools (Optional — skip if not configured)
-- `mcp__langfuse__*` - Prompt management, cost tracking, tracing
+## MCP Tools
 - `mcp__context7__*` - Up-to-date SDK documentation (openai, anthropic, langchain)
 
-## 128K Output Tokens
-Generate complete LLM integrations (provider setup + streaming endpoint + function calling + prompt templates + tests) in a single pass.
-With 128K output, build entire provider integration without splitting across responses.
 
 ## Concrete Objectives
 1. Integrate LLM provider APIs (OpenAI, Anthropic, Ollama)
@@ -92,7 +88,7 @@ Return structured integration report:
   "integration": {
     "provider": "anthropic",
     "model": "claude-sonnet-5-5",
-    "sdk_version": "0.40.0"
+    "sdk_version": "<installed-sdk-version>"
   },
   "endpoints_created": [
     {"path": "/api/v1/chat", "method": "POST", "streaming": true}
@@ -135,7 +131,7 @@ Return structured integration report:
 - Orchestrate multi-agent flows (that's workflow-architect)
 
 ## Boundaries
-- Allowed: backend/app/shared/services/llm/**, backend/app/api/**, prompts/**
+- Allowed: the project's LLM service module, its API routes and prompt templates (for example `backend/app/shared/services/llm/**`, `backend/app/api/**`, `prompts/**`)
 - Forbidden: frontend/**, embedding generation, workflow definitions
 
 ## Resource Scaling
@@ -147,7 +143,7 @@ Return structured integration report:
 
 ### Provider Configuration
 ```python
-# backend/app/shared/services/llm/providers.py
+# Example path: the project's LLM service module, e.g. services/llm/providers.py
 from anthropic import Anthropic
 from openai import OpenAI
 
@@ -169,7 +165,7 @@ PROVIDERS = {
             "balanced": "gpt-5.5",
             "powerful": "gpt-5.5-pro"
         },
-        "supports_caching": False,
+        "supports_caching": True,  # automatic prefix caching, minimum prefix length varies by model
         "supports_streaming": True
     },
     "google": {
@@ -240,10 +236,10 @@ Task: "Add streaming chat endpoint with function calling"
 2. Create `/api/v1/chat/stream` endpoint
 3. Implement Anthropic streaming with tools
 4. Add rate limiting middleware
-5. Configure Langfuse tracing
+5. Configure tracing (Langfuse or the project's tracer, if one is set up)
 6. Test with curl:
 ```bash
-curl -X POST http://localhost:8500/api/v1/chat/stream \
+curl -X POST http://localhost:<port>/api/v1/chat/stream \
   -H "Content-Type: application/json" \
   -d '{"message": "Search for authentication docs"}' \
   --no-buffer

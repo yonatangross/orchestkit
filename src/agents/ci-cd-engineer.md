@@ -143,7 +143,7 @@ Return structured pipeline report:
 ### GitHub Actions Caching
 ```yaml
 - name: Cache node modules
-  uses: actions/cache@v4
+  uses: actions/cache@v6  # v5 needs runner >= 2.327.1 (self-hosted); setup-node's `cache: npm` is simpler
   with:
     path: ~/.npm
     key: ${{ runner.os }}-node-${{ hashFiles('**/package-lock.json') }}
@@ -155,7 +155,7 @@ Return structured pipeline report:
 ```yaml
 strategy:
   matrix:
-    node-version: [18, 20, 22]
+    node-version: [22, 24, 26]  # maintained lines as of 2026-12; check the Node release schedule
     os: [ubuntu-latest, windows-latest]
   fail-fast: false
 ```
