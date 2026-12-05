@@ -38,10 +38,10 @@ describe("OpenAPI info.description declares versioning + deprecation policy", ()
 	});
 });
 
-describe("deprecationHeaders helper (RFC 8594)", () => {
-	it("emits an IMF-fixdate Deprecation header", () => {
+describe("deprecationHeaders helper (RFC 9745 + RFC 8594)", () => {
+	it("emits an RFC 9745 Structured Field Date Deprecation header", () => {
 		const headers = deprecationHeaders({ deprecation: new Date("2026-01-01T00:00:00Z") });
-		expect(headers.Deprecation).toBe("Thu, 01 Jan 2026 00:00:00 GMT");
+		expect(headers.Deprecation).toBe("@1767225600");
 		expect(headers.Sunset).toBeUndefined();
 		expect(headers.Link).toBeUndefined();
 	});
@@ -139,12 +139,12 @@ describe("OpenAPI declares the headers, not just the prose", () => {
 		}
 	});
 
-	it("Deprecation and Sunset are typed as HTTP dates, per RFC 8594", () => {
+	it("Deprecation is an RFC 9745 SF Date and Sunset an RFC 8594 HTTP date", () => {
 		const headers = OPENAPI_COMPONENTS.headers as Record<
 			string,
-			{ schema?: { format?: string } }
+			{ schema?: { format?: string; pattern?: string } }
 		>;
-		expect(headers.Deprecation?.schema?.format).toBe("http-date");
+		expect(headers.Deprecation?.schema?.pattern).toBe("^@-?[0-9]+$");
 		expect(headers.Sunset?.schema?.format).toBe("http-date");
 	});
 

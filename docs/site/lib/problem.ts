@@ -46,20 +46,21 @@ export function problemResponse(
 	});
 }
 
-// RFC 8594 deprecation signalling. Nothing is deprecated today; this is the
-// mechanism the OpenAPI deprecation policy (info.description) promises, ready
-// to spread into any endpoint's response headers when an endpoint is actually
-// retired. `deprecation` is the date the endpoint became deprecated and
-// `sunset` is the date it stops working (both serialized as IMF-fixdate, the
-// HTTP-date format both RFC 8594 headers require). `migrationDocsUrl` adds the
-// RFC 8288 `Link: rel="deprecation"` pointer to the migration notes.
+// Deprecation signalling. Nothing is deprecated today; this is the mechanism
+// the OpenAPI deprecation policy (info.description) promises, ready to spread
+// into any endpoint's response headers when an endpoint is actually retired.
+// `deprecation` is the date the endpoint became deprecated: RFC 9745 makes the
+// `Deprecation` header a Structured Field Date (RFC 9651), `@` plus integer
+// Unix seconds. `sunset` is the date it stops working: RFC 8594 makes `Sunset`
+// an HTTP-date (IMF-fixdate). `migrationDocsUrl` adds the RFC 8288
+// `Link: rel="deprecation"` pointer (registered by RFC 9745) to the notes.
 export function deprecationHeaders(opts: {
 	deprecation: Date;
 	sunset?: Date;
 	migrationDocsUrl?: string;
 }): Record<string, string> {
 	const headers: Record<string, string> = {
-		Deprecation: opts.deprecation.toUTCString(),
+		Deprecation: `@${Math.floor(opts.deprecation.getTime() / 1000)}`,
 	};
 	if (opts.sunset) headers.Sunset = opts.sunset.toUTCString();
 	if (opts.migrationDocsUrl) {

@@ -15,6 +15,7 @@
 // The fix is a discoverable HTML representation of the SAME policy, not a
 // second policy.
 
+import { API_VERSION, API_VERSION_HEADER } from "@/lib/api-version";
 import { SITE } from "@/lib/constants";
 
 export type PolicySection = {
@@ -38,19 +39,20 @@ export function apiPolicySections(): readonly PolicySection[] {
 			heading: "Versioning",
 			bullets: [
 				`The current API is **v1**, reachable both unversioned (\`${d}/api/*\`) and under the path-versioned alias (\`${d}/api/v1/*\`).`,
-				"Every response from an `/api/*` endpoint carries an `API-Version: v1` header, so the served version is observable without parsing the policy.",
+				`Every API response (every \`/api/*\` path and its public aliases such as \`/openapi.json\`, \`/mcp\` and \`/.well-known/*\`, errors included) carries an \`${API_VERSION_HEADER}: ${API_VERSION}\` header. The value is the date the current contract took effect; the OpenAPI \`info.version\` carries the same date.`,
 				"The unversioned path always tracks the latest version; pin `/api/v1/*` if you want path stability.",
 				"**Breaking changes never ship in place.** They ship under a new `/api/vN` prefix; existing prefixes keep their behavior.",
-				"Additive changes (new endpoints, new optional fields) ship continuously without a version bump.",
+				"**Breaking** means: removing or renaming an endpoint, field, parameter or MCP tool; changing a field's type or meaning; making an optional input required; narrowing accepted values; changing status codes or error shapes a client can branch on; or tightening rate limits.",
+				`Additive changes (new endpoints, new optional fields, new MCP tools) ship without notice; they move the \`${API_VERSION_HEADER}\` date forward, so a changed date is a signal to re-read the changelog, never a break.`,
 			],
 		},
 		{
 			heading: "Deprecation",
 			intro: ["Nothing is deprecated today. When an endpoint is deprecated:"],
 			bullets: [
-				"Its responses carry the RFC 8594 `Deprecation` header from the day of announcement.",
-				`A \`Sunset\` header states the date after which the endpoint may stop responding, **at least ${SUNSET_NOTICE_MONTHS} months** after the deprecation announcement.`,
-				'A `Link` header with `rel="deprecation"` points at migration notes.',
+				"Its responses carry the RFC 9745 `Deprecation` header from the day of announcement, a Structured Field Date such as `Deprecation: @1767225600`.",
+				`A RFC 8594 \`Sunset\` header (an HTTP-date such as \`Sunset: Wed, 01 Jul 2026 00:00:00 GMT\`) states the date after which the endpoint may stop responding, **at least ${SUNSET_NOTICE_MONTHS} months** after the deprecation announcement. That is the minimum notice window before any breaking change.`,
+				`A \`Link: <${d}/api-policy>; rel="deprecation"\` header (the relation RFC 9745 registers) points at this policy and the migration notes.`,
 				`The deprecation is listed in the [changelog](${d}/changelog) and on this page.`,
 			],
 		},
