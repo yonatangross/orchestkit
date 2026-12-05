@@ -1,6 +1,6 @@
 ---
 name: component-curator
-description: "Component library curator: audits project component usage, searches 21st.dev registry for alternatives, tracks component freshness, and recommends upgrades for design consistency."
+description: "Component library curator for React/TSX projects: audits component usage, searches the 21st.dev registry for alternatives and recommends upgrades. Use when auditing components or looking for a registry replacement."
 model: sonnet
 maxTurns: 25
 effort: low
@@ -106,8 +106,8 @@ Phase 2: Usage Analysis
 Phase 3: Token Compliance
   Grep(pattern="(#[0-9a-fA-F]{3,8}|rgb\\(|hsl\\()", glob="**/*.tsx")
   → Hardcoded color violations
-  Grep(pattern="(px|rem|em)(?!-)", glob="**/*.tsx")
-  → Hardcoded spacing (may be legitimate)
+  Grep(pattern="[0-9](px|rem|em)\\b", glob="**/*.tsx")
+  → Hardcoded spacing (may be legitimate; pattern has no lookahead, so it needs no PCRE)
 
 Phase 4: Upgrade Candidates
   For components with low token compliance or outdated patterns:
