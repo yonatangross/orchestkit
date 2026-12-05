@@ -69,7 +69,7 @@ describe("agents block, look 05 scoreboard", () => {
 			"89 lines",
 			"4,155 lines",
 			"352 URLs",
-			"two read-only tools",
+			"Streamable HTTP, read-only tools",
 			"11 named AI bots allowed",
 			"io.github.yonatangross/orchestkit",
 			"npx skills add yonatangross/orchestkit",
