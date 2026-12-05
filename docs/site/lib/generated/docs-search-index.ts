@@ -1318,7 +1318,7 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
   {
     "url": "/docs/reference/skills/implement/references/worktree-isolation-mode",
     "title": "Implement: Worktree Isolation Mode",
-    "description": "This creates (or switches into): - New branch feat-{feature-slug} from HEAD (or reuses existing worktree) - Working directory at .claude/worktrees/feat-{feat..."
+    "description": "This creates (or switches into): - New branch feat-feature-slug from HEAD (or reuses existing worktree) - Working directory at .claude/worktrees/feat-feature..."
   },
   {
     "url": "/docs/reference/skills/implement/references/worktree-workflow",
