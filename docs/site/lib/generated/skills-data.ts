@@ -2287,7 +2287,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "errors",
     "description": "Claude Code session error triage: categorizes network, auth, model, tool and permission errors, finds prior occurrences, suggests recovery. Use when a session hits errors or failures.",
     "version": "1.0.0",
-    "sha256": "eaf73a096329d36188aaaacfad232d1f355727d083990e765a45d45b37404ec2",
+    "sha256": "eb3a5dbb125199a5de07a578c0ce498f0706bd309f827f737a6de31a160bab71",
     "author": "OrchestKit",
     "tags": [
       "errors",
