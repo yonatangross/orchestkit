@@ -20,7 +20,6 @@ import {
   outputAsk,
   outputDefer,
   outputWithContext,
-  outputAllowWithContext,
   normalizeCommand,
 } from '../lib/common.js';
 import {
@@ -296,7 +295,6 @@ describe('lib/common.ts', () => {
       ['outputSilentAllow', outputSilentAllow()],
       ['outputPermissionRequestAllow', outputPermissionRequestAllow()],
       ['outputWithContext', outputWithContext('ctx', 'PreToolUse')],
-      ['outputAllowWithContext', outputAllowWithContext('ctx')],
       ['outputDeny', outputDeny('reason')],
       ['outputAsk', outputAsk('reason')],
       ['outputDefer', outputDefer('reason')],

@@ -7,7 +7,7 @@
 import type { HookInput, HookResult , HookContext} from '../../types.js';
 import {
   outputSilentSuccess,
-  outputAllowWithContext,
+  outputPreToolModelHint,
 } from '../../lib/common.js';
 import { execFileSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
@@ -109,7 +109,7 @@ Consider running: npm run test -- ${uniqueTests[0]}`;
 
     ctx.logPermission('allow', `Found ${uniqueTests.length} related tests`, input);
     ctx.log('affected-tests-finder', `Tests: ${uniqueTests.join(', ')}`);
-    return outputAllowWithContext(context);
+    return outputPreToolModelHint(context);
   }
 
   return outputSilentSuccess();

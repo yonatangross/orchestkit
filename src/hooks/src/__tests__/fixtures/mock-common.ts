@@ -192,15 +192,6 @@ export function mockCommonBasic(
         permissionDecisionReason: reason,
       },
     })),
-    outputAllowWithContext: vi.fn((ctx: string, systemMessage?: string): HookResult => {
-      const result: HookResult = {
-        continue: true,
-        hookSpecificOutput: { hookEventName: 'PreToolUse', additionalContext: ctx, permissionDecision: 'allow' },
-      };
-      if (systemMessage) result.systemMessage = systemMessage;
-      else result.suppressOutput = true;
-      return result;
-    }),
     // Mirrors the real outputPreToolAdvisory: user (systemMessage) + Claude
     // (additionalContext), and deliberately NO permissionDecision (#2947).
     outputPreToolAdvisory: vi.fn((message: string): HookResult => ({

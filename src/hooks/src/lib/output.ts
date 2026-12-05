@@ -407,28 +407,6 @@ export function outputWithNotification(
 }
 
 /**
- * Output allow with additionalContext - permission hook approves with context (CC 2.1.9)
- */
-export function outputAllowWithContext(ctx: string, systemMessage?: string): HookResult {
-  const result: HookResult = {
-    continue: true,
-    hookSpecificOutput: {
-      hookEventName: 'PreToolUse',
-      additionalContext: ctx,
-      permissionDecision: 'allow',
-    },
-  };
-
-  if (systemMessage) {
-    result.systemMessage = systemMessage;
-  } else {
-    result.suppressOutput = true;
-  }
-
-  return result;
-}
-
-/**
  * Non-blocking PreToolUse advisory: warn the USER and nudge CLAUDE, without
  * making any permission decision (#2947).
  *
@@ -466,7 +444,12 @@ export function outputPreToolAdvisory(message: string): HookResult {
  * decision (#4652).
  *
  * Use this when the text is advice for the model (how to shape the next tool
- * call) and the user has nothing to act on. outputPreToolAdvisory also sets
+ * call) and the user has nothing to act on.
+ *
+ * It replaced outputAllowWithContext() (2026-12-05 hook audit), which set
+ * permissionDecision:'allow' beside the advice. Measured on CC 2.1.337, that
+ * allow skipped the permission prompt: a `touch` that needs approval ran
+ * with no prompt. Advice must never approve the call it comments on. outputPreToolAdvisory also sets
  * `systemMessage`, which repeats the same paragraph in the user's transcript
  * on every hit. Like outputPreToolAdvisory it omits `permissionDecision`, so
  * the normal permission flow still applies.

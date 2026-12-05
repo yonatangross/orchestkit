@@ -18,7 +18,7 @@
 import { closeSync, existsSync, openSync, readSync, statSync } from 'node:fs';
 import type { HookInput, HookResult , HookContext} from '../../types.js';
 import {
-  outputAllowWithContext,
+  outputPreToolModelHint,
   outputSilentSuccess,
   estimateTokenCount,
 } from '../../lib/common.js';
@@ -122,7 +122,7 @@ export function tldrSummary(input: HookInput, ctx: HookContext = NOOP_CTX): Hook
 
     summarizedThisSession.add(filePath);
     ctx.log(HOOK_NAME, `Injecting summary for ${filePath} (${lineCount} lines, ~${tokenCount} tokens)`);
-    return outputAllowWithContext(summary);
+    return outputPreToolModelHint(summary);
   } catch (err) {
     // Never block a Read — log and pass through
     ctx.log(HOOK_NAME, `Error: ${err instanceof Error ? err.message : String(err)}`, 'warn');

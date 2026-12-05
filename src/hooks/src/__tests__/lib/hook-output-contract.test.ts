@@ -83,3 +83,23 @@ describe('claim 2: event blocks use decision:"block", not continue:false', () =>
     expect(mod.outputBlock).toBeUndefined();
   });
 });
+
+// Claim 3: advisory text must not grant permission. Measured on CC 2.1.337 in
+// default permission mode: `touch` behind a PreToolUse hook returning
+// {additionalContext, permissionDecision:'allow'} ran with no prompt (the file
+// was created); the same hook without permissionDecision got "needs approval".
+describe('claim 3: advisory context carries no permission decision', () => {
+  test('the allow-plus-context builder is gone', async () => {
+    const mod: Record<string, unknown> = await import('../../lib/output.js');
+    expect(mod.outputAllowWithContext).toBeUndefined();
+  });
+
+  test('the Workflow advisor (a tool-dispatcher primary, passed to CC unchanged) only advises', async () => {
+    const { workflowAgentTypeAdvisor } = await import('../../pretool/task/workflow-agenttype-advisor.js');
+    const script = "const a = await agent('review the diff')\nconst b = await agent('verify')\n";
+    const result = workflowAgentTypeAdvisor({ tool_name: 'Workflow', session_id: 's', tool_input: { script } });
+    expect(result.hookSpecificOutput?.additionalContext).toContain('untyped');
+    expect(result.hookSpecificOutput).not.toHaveProperty('permissionDecision');
+    expect(result.continue).toBe(true);
+  });
+});

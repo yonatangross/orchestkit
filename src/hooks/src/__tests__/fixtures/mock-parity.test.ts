@@ -64,9 +64,9 @@ describe('mock-common parity with real common.js', () => {
     expect(silentResult.continue).toBe(true);
     expect(silentResult.suppressOutput).toBe(true);
 
-    // outputAllowWithContext must return permissionDecision: allow
-    const allowResult = mock.outputAllowWithContext('ctx');
-    expect(allowResult.hookSpecificOutput?.permissionDecision).toBe('allow');
-    expect(allowResult.hookSpecificOutput?.additionalContext).toBe('ctx');
+    // outputPreToolModelHint carries context and NO permission decision
+    const hintResult = mock.outputPreToolModelHint('ctx');
+    expect(hintResult.hookSpecificOutput?.permissionDecision).toBeUndefined();
+    expect(hintResult.hookSpecificOutput?.additionalContext).toBe('ctx');
   });
 });

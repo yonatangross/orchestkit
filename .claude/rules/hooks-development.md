@@ -8,7 +8,9 @@ paths:
 ## Architecture
 - **Dispatcher pattern**: Consolidate 2+ related hooks into one hooks.json entry with a dispatcher
 - **Guard at TOP**: Return early for non-matching tools — fast exit is critical
-- Use output builders: `outputSilentSuccess()`, `outputBlock(reason)`, `outputWithContext(text)`, `outputPromptContext(text)`, `outputAllowWithContext(text)`
+- Use output builders: `outputSilentSuccess()`, `outputWithContext(text, event)`, `outputPromptContext(text)`, `outputPreToolModelHint(text)`
+- Block with the builder for your event, never `continue:false` (it stops Claude entirely, per the hooks reference): PreToolUse `outputDeny(reason)`; Stop and SubagentStop `outputStopBlock(reason)`; PostToolUse `outputPostToolBlock(reason)`; ConfigChange `outputConfigChangeBlock(reason)`; Elicitation `outputElicitationBlock(reason)`. `outputStopSession` and `outputDenyAndStop` are for a deliberate session halt only.
+- Advisory text never carries `permissionDecision: 'allow'`: an allow skips the permission prompt (measured on CC 2.1.337). A dispatcher that merges member results short-circuits on `permissionDecision` deny and on `decision: 'block'`, not only on `continue === false`.
 
 ## Type Safety
 - Use type guards: `isBashInput()`, `isWriteInput()`, `isEditInput()`, `isReadInput()`

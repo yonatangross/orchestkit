@@ -26,7 +26,6 @@ export {
   outputPromptContextWithTitle,
   outputSessionStartContext,
   outputWithNotification,
-  outputAllowWithContext,
   outputPreToolAdvisory,
   outputPreToolModelHint,
   outputError,

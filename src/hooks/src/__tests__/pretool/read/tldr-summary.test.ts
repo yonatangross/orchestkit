@@ -25,7 +25,7 @@ vi.mock('../../../lib/code-summarizer.js', () => ({
 }));
 
 import { existsSync, readFileSync, statSync, openSync, readSync, closeSync } from 'node:fs';
-import { estimateTokenCount, outputAllowWithContext, outputSilentSuccess } from '../../../lib/common.js';
+import { estimateTokenCount, outputPreToolModelHint, outputSilentSuccess } from '../../../lib/common.js';
 import { summarizeCode } from '../../../lib/code-summarizer.js';
 import { tldrSummary } from '../../../pretool/read/tldr-summary.js';
 import { createTestContext } from '../../fixtures/test-context.js';
@@ -131,7 +131,7 @@ describe('tldrSummary — guard conditions', () => {
     setFileContent(makeContent(100)); // 100 lines, ~1KB
     const result = tldrSummary(makeInput({ file_path: '/project/src/small-file.ts' }), testCtx);
     expect(result).toEqual(outputSilentSuccess());
-    expect(outputAllowWithContext).not.toHaveBeenCalled();
+    expect(outputPreToolModelHint).not.toHaveBeenCalled();
     // Small file is still read via the bounded path, never readFileSync
     expect(readSync).toHaveBeenCalledTimes(1);
     expect(readFileSync).not.toHaveBeenCalled();
@@ -146,27 +146,27 @@ describe('tldrSummary — summary injection', () => {
   it('injects summary for large .ts files', () => {
     tldrSummary(makeInput({ file_path: '/project/src/service.ts' }), testCtx);
     expect(summarizeCode).toHaveBeenCalled();
-    expect(outputAllowWithContext).toHaveBeenCalledWith(expect.stringContaining('[TLDR]'));
+    expect(outputPreToolModelHint).toHaveBeenCalledWith(expect.stringContaining('[TLDR]'));
   });
 
   it('injects summary for .py files', () => {
     tldrSummary(makeInput({ file_path: '/project/app/main.py' }), testCtx);
-    expect(outputAllowWithContext).toHaveBeenCalled();
+    expect(outputPreToolModelHint).toHaveBeenCalled();
   });
 
   it('injects summary for .go files', () => {
     tldrSummary(makeInput({ file_path: '/project/main.go' }), testCtx);
-    expect(outputAllowWithContext).toHaveBeenCalled();
+    expect(outputPreToolModelHint).toHaveBeenCalled();
   });
 
   it('injects summary for .rs files', () => {
     tldrSummary(makeInput({ file_path: '/project/src/lib.rs' }), testCtx);
-    expect(outputAllowWithContext).toHaveBeenCalled();
+    expect(outputPreToolModelHint).toHaveBeenCalled();
   });
 
   it('injects summary for .md files', () => {
     tldrSummary(makeInput({ file_path: '/project/docs/guide.md' }), testCtx);
-    expect(outputAllowWithContext).toHaveBeenCalled();
+    expect(outputPreToolModelHint).toHaveBeenCalled();
   });
 
   it('passes through when summarizeCode returns null', () => {
@@ -178,7 +178,7 @@ describe('tldrSummary — summary injection', () => {
   it('triggers on file at exactly 1000 lines', () => {
     setFileContent(makeContent(1000));
     tldrSummary(makeInput(), testCtx);
-    expect(outputAllowWithContext).toHaveBeenCalled();
+    expect(outputPreToolModelHint).toHaveBeenCalled();
   });
 });
 
@@ -216,7 +216,7 @@ describe('tldrSummary — bounded head read', () => {
     expect(Buffer.byteLength(summarized, 'utf8')).toBeLessThanOrEqual(HEAD_SAMPLE_BYTES);
     // Partial trailing line is dropped so extractors see clean lines
     expect(content.startsWith(`${summarized}\n`)).toBe(true);
-    expect(outputAllowWithContext).toHaveBeenCalled();
+    expect(outputPreToolModelHint).toHaveBeenCalled();
 
     // File descriptor is closed
     expect(closeSync).toHaveBeenCalledWith(42);
@@ -230,7 +230,7 @@ describe('tldrSummary — bounded head read', () => {
     const line = 'x'.repeat(120);
     setFileContent(Array.from({ length: 1600 }, () => line).join('\n')); // ~194KB
     tldrSummary(makeInput({ file_path: '/project/src/extrapolated.ts' }), testCtx);
-    expect(outputAllowWithContext).toHaveBeenCalled();
+    expect(outputPreToolModelHint).toHaveBeenCalled();
   });
 });
 
@@ -245,7 +245,7 @@ describe('tldrSummary — error handling', () => {
     });
     const result = tldrSummary(makeInput({ file_path: '/project/src/unreadable-a.ts' }), testCtx);
     expect(result).toEqual(outputSilentSuccess());
-    expect(outputAllowWithContext).not.toHaveBeenCalled();
+    expect(outputPreToolModelHint).not.toHaveBeenCalled();
   });
 
   it('returns silent success and closes the fd when readSync throws', () => {
@@ -255,7 +255,7 @@ describe('tldrSummary — error handling', () => {
     const result = tldrSummary(makeInput({ file_path: '/project/src/unreadable-b.ts' }), testCtx);
     expect(result).toEqual(outputSilentSuccess());
     expect(closeSync).toHaveBeenCalledWith(42);
-    expect(outputAllowWithContext).not.toHaveBeenCalled();
+    expect(outputPreToolModelHint).not.toHaveBeenCalled();
   });
 
   it('returns silent success when statSync throws', () => {

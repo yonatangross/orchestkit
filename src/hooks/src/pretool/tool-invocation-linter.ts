@@ -18,7 +18,7 @@
  */
 
 import type { HookInput, HookResult, HookContext } from '../types.js';
-import { outputSilentSuccess, outputAllowWithContext } from '../lib/common.js';
+import { outputSilentSuccess, outputPreToolModelHint } from '../lib/common.js';
 import { NOOP_CTX } from '../lib/context.js';
 import {
   TOOL_INVOCATION_RULES,
@@ -71,7 +71,7 @@ export function toolInvocationLinter(
 
   const advisory = matches.map(formatAdvisory).join(' | ');
   ctx.log(HOOK_NAME, `Matched ${matches.length} rule(s): ${matches.map((m) => m.id).join(', ')}`, 'debug');
-  return outputAllowWithContext(advisory);
+  return outputPreToolModelHint(advisory);
 }
 
 export default toolInvocationLinter;

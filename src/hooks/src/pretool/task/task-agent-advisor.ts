@@ -22,7 +22,7 @@
  */
 
 import type { HookInput, HookResult , HookContext} from '../../types.js';
-import { outputSilentSuccess, outputAllowWithContext, outputAsk } from '../../lib/common.js';
+import { outputSilentSuccess, outputPreToolModelHint, outputAsk } from '../../lib/common.js';
 import { NOOP_CTX } from '../../lib/context.js';
 import { isBypassMode } from '../../lib/guards.js';
 
@@ -437,7 +437,7 @@ export function taskAgentAdvisor(input: HookInput, ctx: HookContext = NOOP_CTX):
     const prompt = (toolInput.prompt as string) || '';
     if (isDeterministicRunTask(description, prompt)) {
       ctx.log(HOOK_NAME, 'deterministic test/build/lint task on general-purpose — nudging to Bash');
-      return outputAllowWithContext(
+      return outputPreToolModelHint(
         'Running tests/build/lint is deterministic — run it in Bash in this loop, not an LLM agent ' +
           '(each general-purpose agent burns ~400k+ tokens for a pass/fail). ' +
           'Parallelize at the runner: `pytest -n auto`, `vitest --shard`. ' +
@@ -447,14 +447,14 @@ export function taskAgentAdvisor(input: HookInput, ctx: HookContext = NOOP_CTX):
     const nudge = deterministicNudge(description, prompt);
     if (nudge === 'worktree') {
       ctx.log(HOOK_NAME, 'worktree creation on general-purpose, nudging to Bash');
-      return outputAllowWithContext(
+      return outputPreToolModelHint(
         'Creating a worktree is one deterministic command: run `git worktree add <path> -b <branch>` in Bash, ' +
           'not an LLM agent. Spawn `ork:git-operations-engineer` only if the task also decides a branch strategy.',
       );
     }
     if (nudge === 'read') {
       ctx.log(HOOK_NAME, 'single-file read on general-purpose, nudging to Read/Explore');
-      return outputAllowWithContext(
+      return outputPreToolModelHint(
         'Reading a file needs no subagent: use the Read tool directly, or `Explore` for a wider search. ' +
           'Spawn a specialist only when the task acts on what it reads.',
       );
@@ -477,7 +477,7 @@ export function taskAgentAdvisor(input: HookInput, ctx: HookContext = NOOP_CTX):
       // asks to build, say so instead of asking to redirect (#4649).
       if (READ_ONLY_SPECIALISTS.has(specialist) && hasBuildIntent(description, prompt)) {
         ctx.log(HOOK_NAME, `build task matches read-only ${specialist}; advising, not asking`);
-        return outputAllowWithContext(
+        return outputPreToolModelHint(
           `plan/review: prefer \`${specialist}\` (it has no Write or Edit tools); ` +
             `build: keep \`general-purpose\` for the write, commit and PR steps.`,
         );
@@ -498,14 +498,14 @@ export function taskAgentAdvisor(input: HookInput, ctx: HookContext = NOOP_CTX):
       // A task that only reads or reports is not worth a permission prompt (#4835).
       if (REPORT_ONLY_PATTERN.test(`${description}\n${prompt.slice(0, NUDGE_SCAN_MAX_CHARS)}`)) {
         ctx.log(HOOK_NAME, `report-only task matches ${specialist}; advising, not asking`);
-        return outputAllowWithContext(
+        return outputPreToolModelHint(
           `This task matches \`${specialist}\`'s domain, prefer it over \`general-purpose\`.`,
         );
       }
       if (isBypassMode(input)) {
         // Record the miss so telemetry shows how often general-purpose won in bypass.
         ctx.log(HOOK_NAME, `matched-in-bypass: general-purpose kept for a ${specialist} task`);
-        return outputAllowWithContext(
+        return outputPreToolModelHint(
           `This task matches \`${specialist}\`'s domain, prefer it over \`general-purpose\`.`,
         );
       }
@@ -528,7 +528,7 @@ export function taskAgentAdvisor(input: HookInput, ctx: HookContext = NOOP_CTX):
   const orkSuggestion = ORK_AGENT_SYNONYMS[normalizedName];
   if (orkSuggestion) {
     ctx.log(HOOK_NAME, `Suggesting "${orkSuggestion}" instead of ad-hoc "${agentType}"`);
-    return outputAllowWithContext(
+    return outputPreToolModelHint(
       `Consider using \`${orkSuggestion}\` instead of \`${agentType}\` — it includes a curated system prompt for this task type.`,
     );
   }
@@ -537,7 +537,7 @@ export function taskAgentAdvisor(input: HookInput, ctx: HookContext = NOOP_CTX):
   const casingFix = BUILTIN_CASING_FIXES[normalizedName];
   if (casingFix) {
     ctx.log(HOOK_NAME, `Casing fix: "${agentType}" -> "${casingFix}"`);
-    return outputAllowWithContext(
+    return outputPreToolModelHint(
       `\`${casingFix}\` is the correct built-in name — \`${agentType}\` is wrong-cased and may not resolve correctly (CC 2.1.45 spec).`,
     );
   }
