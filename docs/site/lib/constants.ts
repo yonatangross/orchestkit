@@ -38,9 +38,12 @@ export const SITE = {
 export { LEGACY_HOST } from "./site-redirects.mjs";
 
 // The brand mark in the nav. This is the one slot to change when a new icon
-// is picked; nothing else in the nav names the image file.
+// is picked; nothing else in the nav names the image file. The SVG must hold a
+// `#mark` group, and favicon.svg is a copy of it:
+// scripts/gen-brand-mark.mjs makes that copy and the raster icons (the copy is
+// enforced by __tests__/nav-menu.test.ts).
 export const BRAND = {
-  mark: "/brand/george-nav.png",
+  mark: "/brand/conductor-mark.svg",
 } as const;
 
 export const COUNTS = {

@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The conductor mark at every size</title>
+<meta name="description" content="The new OrchestKit site mark at 16 to 256 px, in both themes.">
+<style>
+  body { margin: 0; padding: 32px 20px; font: 15px/1.5 system-ui, sans-serif; background: #221b22; color: #f5ede4; --tile: #221b22; --figure: #c8962f; }
+  body.light { background: #fefbf8; color: #221b22; --tile: #f5ede4; --figure: #8a6415; }
+  main { max-width: 720px; margin: 0 auto; }
+  .row { display: flex; flex-wrap: wrap; gap: 28px; align-items: flex-end; margin: 24px 0; }
+  figure { margin: 0; text-align: center; font-size: 12px; }
+  figure svg { display: block; margin: 0 auto 6px; border-radius: 22%; box-shadow: 0 0 0 1px rgb(128 128 128 / .3); }
+  button { font: inherit; padding: 6px 14px; cursor: pointer; }
+  input[type=range] { width: 100%; }
+</style>
+<!-- ork-lab-head:start --><meta property="og:type" content="website"><meta property="og:site_name" content="OrchestKit"><meta property="og:title" content="The conductor mark at every size"><meta property="og:description" content="The new OrchestKit site mark at 16 to 256 px, in both themes."><meta property="og:url" content="https://orchestkit.dev/lab/site-gold-mark.html"><meta property="og:image" content="https://orchestkit.dev/opengraph-image"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="The conductor mark at every size"><meta name="twitter:description" content="The new OrchestKit site mark at 16 to 256 px, in both themes."><meta name="twitter:image" content="https://orchestkit.dev/opengraph-image"><!-- ork-lab-head:end --></head>
+<body>
+<main>
+  <h1>The conductor mark at every size</h1>
+  <p>One flat SVG replaces two off-token marks: the George head crop in the nav and the blue figure favicon. George stays as hero art. Check that the baton and both legs still read at 16 px.</p>
+  <button type="button" id="theme">Switch theme</button>
+
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="mark" viewBox="0 0 64 64">
+      <rect width="64" height="64" rx="14" style="fill:var(--tile)"/>
+      <g style="fill:var(--figure)">
+        <circle cx="36" cy="17" r="7.5"/>
+        <path d="M26 26H46L42.5 42H29.5Z"/>
+        <path d="M29.5 41H36L31 57H21Z"/>
+        <path d="M36 41H42.5L51 57H41Z"/>
+      </g>
+      <g style="fill:none;stroke:var(--figure);stroke-linecap:round;stroke-linejoin:round">
+        <path d="M29 29L18 28L15 19" stroke-width="6"/>
+        <path d="M43 29L50 34L48 41" stroke-width="5"/>
+        <path d="M15 19L8 7" stroke-width="3.5"/>
+      </g>
+    </symbol>
+  </svg>
+
+  <div class="row" id="sizes"></div>
+
+  <h2>Any size</h2>
+  <label for="size">Size: <output id="out">96</output> px</label>
+  <input type="range" id="size" min="12" max="320" value="96">
+  <div class="row"><svg id="free" width="96" height="96" role="img" aria-label="Conductor mark"><use href="#mark"/></svg></div>
+</main>
+<script>
+  const row = document.getElementById("sizes");
+  for (const s of [16, 30, 32, 180, 256]) {
+    row.insertAdjacentHTML("beforeend",
+      `<figure><svg width="${s}" height="${s}" role="img" aria-label="Mark at ${s} px"><use href="#mark"/></svg>${s} px</figure>`);
+  }
+  document.getElementById("theme").onclick = () => document.body.classList.toggle("light");
+  document.getElementById("size").oninput = (e) => {
+    const v = e.target.value;
+    document.getElementById("out").textContent = v;
+    document.getElementById("free").setAttribute("width", v);
+    document.getElementById("free").setAttribute("height", v);
+  };
+</script>
+<!-- ork-lab-chrome:start --><footer id="ork-lab-chrome" style="position:relative;z-index:2147483000;clear:both;box-sizing:border-box;width:100%;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 24px;margin:48px 0 0;padding:16px 24px;border:0;border-top:1px solid rgba(148,163,184,.25);background:#0d1017;color:#cbd5e1;font:14px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;text-align:left"><a href="/" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0;color:#f8fafc;font-weight:700">OrchestKit</a><nav aria-label="OrchestKit site" style="display:flex;flex-wrap:wrap;gap:8px 20px;margin:0;padding:0"><a href="/docs" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">Read the docs</a><a href="/docs/getting-started/installation" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">Install</a><a href="/docs/showcase/lab" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">More playgrounds</a><a href="https://github.com/yonatangross/orchestkit" rel="noopener" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">GitHub</a></nav></footer><script>(function(){var f=document.getElementById("ork-lab-chrome"),framed;try{framed=window.self!==window.top}catch(e){framed=true}if(framed){if(f)f.remove();return}var h=location.hostname;if(h==="localhost"||h==="127.0.0.1")return;try{var b=JSON.stringify({project_id:"orchestkit",events:[{name:"page_view",path:location.pathname,referrer:document.referrer||"",timestamp:new Date().toISOString()}]});if(navigator.sendBeacon){navigator.sendBeacon("/api/analytics",new Blob([b],{type:"application/json"}))}else{fetch("/api/analytics",{method:"POST",headers:{"Content-Type":"application/json"},body:b,keepalive:true}).catch(function(){return null})}}catch(e){return null}})();</script><!-- ork-lab-chrome:end --></body>
+</html>

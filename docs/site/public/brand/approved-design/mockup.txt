@@ -1,0 +1,16 @@
+ORCHESTKIT SITE MARK, approved by the operator 2026-12-05 ~13:55 IL
+Option: Flat gold conductor (replaces George in the nav and the blue figure favicon)
+
+  TAB 16px      HEADER 30px
+  ┌──────┐      ┌────────┐
+  │  ╲●  │      │   ╲●   │  OrchestKit
+  │  ▐█▌ │      │   ▐█▌  │
+  │  ▟ ▙ │      │   ▟ ▙  │
+  └──────┘      └────────┘
+  gold-700 figure on plum-ground tile
+  light mode: gold-700-deep on paper
+  one SVG, colors from tokens
+
+Scope: docs/site/public/favicon.svg, favicon.ico, apple-touch-icon.png, icon-512*.png,
+BRAND.mark in docs/site/lib/constants.ts (nav). George stays as hero/mascot art.
+Off-token today: George wolf nav mark, #1D3FD1/#22D3EE favicon, blue stained-glass lockup.

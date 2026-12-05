@@ -1,5 +1,4 @@
 import type { BaseLayoutProps } from "fumadocs-ui/layouts/shared";
-import Image from "next/image";
 import { BRAND, SITE } from "@/lib/constants";
 
 export const baseOptions: BaseLayoutProps = {
@@ -7,22 +6,25 @@ export const baseOptions: BaseLayoutProps = {
     // The logo goes to the home page. fumadocs defaults to "/" already; it is
     // set here so a layout change cannot drop it silently.
     url: "/",
-    // George stays the mark (operator, 2026-09-25), cropped to his head
-    // (public/brand/george-nav.png, 84px cut from george-badge.png) and shown
-    // at 30px on a rounded square. The whole 128px badge at 22px, suit and
-    // ring included, read as a blurred round avatar. One-color wordmark; the
+    // The mark is the flat gold conductor (operator, 2026-12-05), which
+    // replaced the George head crop in the nav. George stays as hero art.
+    // <use> rather than <img>, so the tile and figure colours come from the
+    // design tokens and follow the site theme toggle. One-color wordmark; the
     // split gradient "Kit" read as a second brand.
     title: (
       <span className="inline-flex items-center gap-2.5 font-semibold tracking-tight text-fd-foreground">
-        <Image
+        <svg
           data-brand-mark
-          src={BRAND.mark}
-          alt=""
+          aria-hidden="true"
+          viewBox="0 0 64 64"
           width={30}
           height={30}
-          priority
-          className="shrink-0 rounded-md"
-        />
+          // The dark tile is the page ground colour, so the hairline ring is
+          // what draws its edge.
+          className="shrink-0 rounded-md ring-1 ring-fd-border [--mark-figure:var(--ref-color-gold-l700-deep)] [--mark-tile:var(--ref-color-paper-l950)] dark:[--mark-figure:var(--ref-color-gold-l700)] dark:[--mark-tile:var(--ref-color-plum-ground)]"
+        >
+          <use href={`${BRAND.mark}#mark`} />
+        </svg>
         <span>OrchestKit</span>
       </span>
     ),
