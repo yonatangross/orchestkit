@@ -775,7 +775,7 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "kind": "skill",
     "name": "architecture-patterns",
     "station": "build",
-    "description": "Clean and layered architecture patterns, project structure and test-standard validation. Use when designing system boundaries or enforcing structure. For tier sizing, use scope-appropriate-architecture.",
+    "description": "Clean and layered architecture: layers, project structure, test standards. Use when designing system boundaries or enforcing structure. For tier sizing, use scope-appropriate-architecture.",
     "command": false,
     "scopedHooks": 0
   },
@@ -793,7 +793,7 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "kind": "skill",
     "name": "async-jobs",
     "station": "build",
-    "description": "Async job processing patterns for background tasks, Celery workflows, task scheduling, retry strategies, and distributed task execution. Use when implementing background job processing, task queues, or scheduled task systems.",
+    "description": "Background jobs with Celery, ARQ and Temporal: queues, retries, scheduling, canvas workflows. Use when building task queues or scheduled jobs. Not for LLM workflows (use LangGraph).",
     "command": false,
     "scopedHooks": 0
   },
@@ -1603,7 +1603,7 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "kind": "skill",
     "name": "swarm-migrate",
     "station": "ship",
-    "description": "Cross-repo migration swarm: one coordinator and a subagent per repo apply the same change, open PRs, wait for CI, and log to a shared ledger. Use for org-wide dependency bumps or codemods. Not for one repo (use implement).",
+    "description": "Cross-repo migration swarm: a coordinator and one subagent per repo apply one change, open GitHub PRs, wait for CI, keep a ledger. Use for org-wide bumps or codemods. Not for one repo (use implement).",
     "command": true,
     "scopedHooks": 0
   },

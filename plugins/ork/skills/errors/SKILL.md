@@ -25,15 +25,18 @@ Analyze errors captured from Claude Code sessions to identify patterns and get a
 
 ```bash
 /errors              # Batch analysis of historical error patterns
-/debug               # CC 2.1.30 real-time debug for current session
+/debug               # real-time debug for the current session (built into Claude Code)
 ```
 
 ### When to Use Which
+
+Claude Code's built-in `/doctor` covers setup and config health and `/debug` covers the current session; this skill keeps the cross-session pattern history, stored in the memory MCP server.
 
 | Command | Purpose | Scope |
 |---------|---------|-------|
 | `/errors` | Batch analysis of error patterns (last 24h/7d) | Historical patterns |
 | `/debug` | Real-time debug of current session state | Current session |
+| `/doctor` | Claude Code install and configuration health | Local setup |
 | `fix-issue` | Full RCA workflow for specific bug | Single issue |
 
 > **CC 2.1.169+:** for errors that survive `/clear` and restarts, `claude --safe-mode` boots with every customization disabled (CLAUDE.md/plugins/skills/hooks/MCP) — the one-step test that separates "ork/hook/MCP bug" from "CC bug" before deeper analysis.

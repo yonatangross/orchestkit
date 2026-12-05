@@ -89,6 +89,10 @@ Links to relevant resources:
 - External research or articles
 - Proof of concept implementations
 
+### Alternative: MADR
+
+MADR (Markdown Any Decision Records, see adr.github.io/madr) is a common structured variant of the Nygard template. It adds explicit "Decision Drivers" and "Considered Options" sections plus pros and cons per option. Use it when the team already uses MADR or wants options compared side by side; otherwise the Nygard format above is enough. Check the MADR site for the current template before copying it.
+
 ## ADR Lifecycle
 
 ```

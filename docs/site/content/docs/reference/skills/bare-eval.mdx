@@ -49,23 +49,20 @@ claude --version  # Must be >= 2.1.81
 |-----------|----------------|
 | Grading | `claude -p "$prompt" --bare --max-turns 1 --output-format text` |
 | Trigger | `claude -p "$prompt" --bare --json-schema "$schema" --output-format json` |
-| Streaming grade | `claude -p "$prompt" --bare --max-turns 1 --output-format stream-json` |
+| Streaming grade | `claude -p "$prompt" --bare --max-turns 1 --output-format stream-json --verbose --include-partial-messages` |
 | Optimize | `echo "$prompt" \| claude -p --bare --max-turns 1 --output-format text` |
-| Force-skill | `claude -p "$prompt" --bare --print --append-system-prompt "$content"` |
-| @-file in prompt | `claude -p "grade @fixtures/case-1.md against rubric" --bare` (CC 2.1.113 Remote Control autocomplete) |
+| Force-skill | `claude -p "$prompt" --bare --append-system-prompt "$content"` |
 
 > **Long harness runs (CC 2.1.199+):** set `CLAUDE_CODE_RETRY_WATCHDOG=1` for unattended eval batches: it raises the default retry count for non-capacity transient errors to 300 and lifts the cap of 15 on `CLAUDE_CODE_MAX_RETRIES`, so an overnight grading run survives transient API blips instead of dying mid-batch. Pair it with the three caps so a batch neither waits out a 429 storm nor sits hours on a usage limit: `CLAUDE_CODE_RETRY_WATCHDOG_MAX_WAIT_MS` (2.1.295), `CLAUDE_CODE_RETRY_WATCHDOG_MAX_USAGE_LIMIT_WAIT_MS` (2.1.301) and `CLAUDE_CODE_RETRY_WATCHDOG_USAGE_LIMIT_RECHECK_MS` (2.1.305); `doctor`'s operator-permissions check offers any that are missing.
 
 ### `--output-format stream-json`
 
-Newline-delimited JSON events (one per token/tool-call), lets a runner score partial output or abort early on a failing probe without waiting for the full response.
+Newline-delimited JSON messages (system, assistant, user, result). Add `--include-partial-messages` to also get raw token deltas wrapped as `stream_event`, so a runner can score partial output or abort early on a failing probe. `--verbose` is required with stream-json in print mode.
 
 ```bash
 claude -p "$prompt" --bare --max-turns 1 --output-format stream-json \
-  | while IFS= read -r line; do
-      # line is a single JSON event; inspect $.type == "content_block_delta"
-      jq -r 'select(.type == "content_block_delta") | .delta.text' <<< "$line"
-    done
+  --verbose --include-partial-messages \
+  | jq -rj 'select(.type == "stream_event" and .event.delta.type? == "text_delta") | .event.delta.text'
 ```
 
 Use `stream-json` over `json` when:

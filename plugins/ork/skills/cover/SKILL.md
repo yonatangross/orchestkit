@@ -147,31 +147,9 @@ Override TIERS based on selection. Skip this step if `--tier=` flag was provided
 
 **Finish line.** Done means: every generated test runs, the suite is green or each remaining failure is reported with its heal-loop classification, and the coverage report is written. Follow `Read("../../shared/rules/long-run-protocol.md")`: keep going when a step needs no input from the user, stop and ask only when you can't continue without them or before anything destructive, check each subagent's evidence before accepting it, and mark anything you couldn't confirm with where you looked.
 
-## Task Management (MANDATORY)
+## Task Management
 
-```python
-# 1. Create main task IMMEDIATELY
-TaskCreate(subject=f"Cover: {SCOPE}", description="Generate comprehensive test suite with real-service testing", activeForm=f"Generating tests for {SCOPE}")
-
-# 2. Create subtasks for each phase
-TaskCreate(subject="Discover scope and detect frameworks", activeForm="Discovering test scope")    # id=2
-TaskCreate(subject="Analyze coverage gaps", activeForm="Analyzing coverage gaps")                  # id=3
-TaskCreate(subject="Generate tests (parallel per tier)", activeForm="Generating tests")            # id=4
-TaskCreate(subject="Execute generated tests", activeForm="Running tests")                          # id=5
-TaskCreate(subject="Heal failing tests", activeForm="Healing test failures")                       # id=6
-TaskCreate(subject="Generate coverage report", activeForm="Generating report")                     # id=7
-
-# 3. Set dependencies for sequential phases
-TaskUpdate(taskId="3", addBlockedBy=["2"])  # Analysis needs discovery first
-TaskUpdate(taskId="4", addBlockedBy=["3"])  # Generation needs gap map
-TaskUpdate(taskId="5", addBlockedBy=["4"])  # Execution needs generated tests
-TaskUpdate(taskId="6", addBlockedBy=["5"])  # Healing needs test results
-TaskUpdate(taskId="7", addBlockedBy=["6"])  # Report needs healed suite
-
-# 4. Update status as you progress
-TaskUpdate(taskId="2", status="in_progress")  # When starting
-TaskUpdate(taskId="2", status="completed")    # When done, repeat for each subtask
-```
+Use TaskCreate for a main task plus one subtask per phase (discover, analyze gaps, generate, execute, heal, report). Chain them with `TaskUpdate(addBlockedBy=...)` so each phase waits on the previous one, and mark each `in_progress` then `completed` as you go.
 
 ---
 
@@ -390,7 +368,7 @@ CronCreate(
 
 ## Key Principles
 
-- **Output limits (CC 2.1.77+):** Opus 4.8 defaults to 64k output tokens (128k upper bound). For large test suites, chunk generation across multiple agent turns if output approaches the limit.
+- **Output limits:** for large test suites, chunk generation across multiple agent turns if output approaches the model output limit.
 - **Partial reads (CC 2.1.144+):** Read returns a `[PARTIAL view]` first page (not an error) on oversized files. Re-read with explicit `offset`/`limit` so coverage analysis sees the whole file.
 - **Tests only**: never modify production source code, only generate test files
 - **Real services when available**: prefer testcontainers/docker-compose over mocks for integration tests because mock/prod divergence causes silent failures in production

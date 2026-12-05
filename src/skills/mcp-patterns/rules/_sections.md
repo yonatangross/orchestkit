@@ -1,7 +1,7 @@
 ---
 title: MCP Patterns Rule Categories
 version: 2.0.0
-spec-version: "2025-11-25"
+spec-version: "2026-07-28"
 ---
 
 # Rule Categories

@@ -18,7 +18,7 @@ targets:
 metadata:
   archive-candidate: "pending an outside usage signal"
   category: mcp-enhancement
-  spec-version: "2025-11-25"
+  spec-version: "2026-07-28"
   version: "3.1.0"
   author: "OrchestKit"
   complexity: "high"
@@ -31,7 +31,7 @@ paths:
 
 # MCP Patterns
 
-Patterns for building, composing, and securing Model Context Protocol servers. Based on the **2025-11-25 specification** — the latest stable release maintained by the [Agentic AI Foundation](https://agenticaifoundation.org/) (Linux Foundation), co-founded by Anthropic, Block, and OpenAI.
+Patterns for building, composing, and securing Model Context Protocol servers. Based on the **2026-07-28 specification** (the 2025-11-25 revision is still widely deployed and noted where it differs), maintained by the [Agentic AI Foundation](https://agenticaifoundation.org/) (Linux Foundation), co-founded by Anthropic, Block, and OpenAI.
 
 > **Scaffolding a new server?** Use Anthropic's `mcp-builder` skill (from the `anthropics/skills` marketplace: `/plugin marketplace add anthropics/skills`) for project setup and evaluation creation. This skill focuses on **patterns, security, and advanced features** after initial setup.
 >
@@ -122,12 +122,18 @@ What are you building?
 
 ## Spec & Governance
 
-- **Protocol**: Model Context Protocol, spec version **2025-11-25** (latest stable)
+- **Protocol**: Model Context Protocol, spec version **2026-07-28** (previous: 2025-11-25)
 - **Governance**: Agentic AI Foundation (Linux Foundation, Dec 2025)
 - **Platinum members**: AWS, Anthropic, Block, Bloomberg, Cloudflare, Google, Microsoft, OpenAI
 - **Adoption**: 10,000+ servers; Claude, Cursor, Copilot, Gemini, ChatGPT, VS Code
-- **Spec URL**: https://modelcontextprotocol.io/specification/2025-11-25
+- **Spec URL**: https://modelcontextprotocol.io/specification/2026-07-28 (changelog: /specification/2026-07-28/changelog)
 - **2026 model**: Working Groups and Interest Groups are now the primary vehicle for protocol evolution (no more milestone-based releases). Enterprise readiness lands as extensions, not core spec changes.
+
+### 2026-07-28 changes to plan for
+
+- **Stateless**: the `initialize` / `notifications/initialized` handshake is removed. Every request carries its protocol version and client capabilities in `_meta` (`io.modelcontextprotocol/protocolVersion`, `io.modelcontextprotocol/clientCapabilities`); servers identify themselves in result `_meta`. A version mismatch returns `UnsupportedProtocolVersionError`.
+- **`server/discover`**: servers implement this RPC to advertise supported protocol versions, capabilities and identity. Clients can call it first to pick a version, or use it as a backward-compatibility probe on stdio.
+- **Back-compat**: snippets in `rules/` that call `initialize()` target the 2025-11-25 handshake. Check your SDK release notes for 2026-07-28 support before dropping it.
 
 ### Feature Maturity
 

@@ -21,7 +21,7 @@ metadata:
 
 # Full-Codebase Audit
 
-Single-pass whole-project analysis leveraging Opus 5.5's extended context window. Loads entire codebases (~50K LOC) into context for cross-file vulnerability detection, architecture review, and dependency analysis.
+Single-pass whole-project analysis leveraging Opus 5.5's extended context window. Loads an entire codebase (up to roughly 125K LOC or 1M tokens, per the STEP 1 estimate) into context for cross-file vulnerability detection, architecture review, and dependency analysis. For a diff-scoped security check on pending changes, use the built-in `/security-review` instead.
 
 ## Quick Start
 
@@ -50,10 +50,10 @@ Load: `Read("references/audit-scope-dialog.md")` for the full AskUserQuestion di
 
 ---
 
-## CRITICAL: Task Management is MANDATORY
+## Task Management
 
 ```python
-# 1. Create main task IMMEDIATELY
+# 1. Create the main task first
 TaskCreate(
   subject="Full-codebase audit",
   description="Single-pass audit using extended context",

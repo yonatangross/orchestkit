@@ -189,7 +189,7 @@ Component architecture patterns with atomic design and accessibility.
 
 | Rule | File | Key Pattern |
 |------|------|-------------|
-| Component Architecture | `rules/design-system-components.md` | Atomic design, CVA variants, WCAG 2.1 AA, Storybook |
+| Component Architecture | `rules/design-system-components.md` | Atomic design, CVA variants, WCAG 2.2 AA, Storybook |
 
 ## Forms
 

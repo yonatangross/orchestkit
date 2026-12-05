@@ -172,6 +172,8 @@ See [references/rice-scoring-guide.md](references/rice-scoring-guide.md) for det
 
 ## Related Skills
 
+This skill owns RICE, WSJF, ICE and MoSCoW scoring; other product skills should point here instead of repeating the formulas.
+
 - `product-frameworks` — Full PM toolkit (value prop, market sizing, competitive analysis, user research, business case)
 - `write-prd` — Convert prioritized features into product requirements documents
 - `product-analytics` — Define and instrument the metrics that feed RICE reach/impact scores

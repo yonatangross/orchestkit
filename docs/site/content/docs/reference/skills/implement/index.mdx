@@ -211,7 +211,7 @@ Before Phase 1, resolve the unknowns whose answers would **change the architectu
 
 **Finish line.** Done means: every planned file is written, the new and existing tests pass, the scope-creep check found nothing unplanned, and E2E verification ran. Follow `Read("../../shared/rules/long-run-protocol.md")`: keep going when a step needs no input from the user, stop and ask only when you can't continue without them or before anything destructive, check each subagent's evidence before accepting it, and mark anything you couldn't confirm with where you looked.
 
-## Task Management (MANDATORY)
+## Task Management
 
 **BEFORE doing ANYTHING else, create tasks to track progress:**
 
@@ -370,7 +370,7 @@ Maintain checkpoints after each task. Load triggers: `Read("references/feedback-
 
 ## Test Requirements Matrix
 
-Phase 5 test-generator MUST produce tests matching the change type. Each change type maps to specific required tests and testing rules.
+Phase 5 test-generator produces tests matching the change type. Each change type maps to specific required tests and testing rules.
 
 Load test matrix, real-service detection, and phase 9 gate: `Read("references/test-requirements-matrix.md")`
 
@@ -378,7 +378,7 @@ Load test matrix, real-service detection, and phase 9 gate: `Read("references/te
 
 ## Key Principles
 
-- **Verification gate (terminal, mandatory)**: before declaring ANY task done you MUST `Read("../../shared/rules/verification-gate.md")` and satisfy EVERY check: every changed file verified, tests green, scope-creep scored. A partial pass is NOT done; "should work now" is not evidence.
+- **Verification gate (terminal)**: before declaring a task done, read `../../shared/rules/verification-gate.md` and satisfy each check: changed files verified, tests green, scope-creep scored. A partial pass is not done; "should work now" is not evidence.
 - **Agent status protocol**: all subagents report DONE / DONE_WITH_CONCERNS / BLOCKED / NEEDS_CONTEXT per `Read("../../shared/status-protocol.md")`
 - **Tests are NOT optional**: each task includes its tests, matched to change type (see matrix above)
 - **Parallel when independent**: use `run_in_background: true`, launch all agents in ONE message
@@ -387,7 +387,7 @@ Load test matrix, real-service detection, and phase 9 gate: `Read("references/te
 - **Detect scope creep** (phase 7), score 0-10, split PR if significant
 - **Real services when available**: if docker-compose/testcontainers exist, use them in Phase 6
 - **Reflect and capture lessons** (phase 10), persist to memory graph
-- **Clean up agents**: teammates wind down at turn end (CC 2.1.178+ implicit team); press `Ctrl+F` twice to stop lingering background agents. Note: `/clear` (CC 2.1.72+) preserves background agents
+- **Clean up agents**: teammates wind down at turn end; press `Ctrl+F` twice to stop lingering background agents
 - **Exit worktrees**: call `ExitWorktree(action: "keep")` in Phase 10 if worktree was entered in Step 0; never leave orphaned worktrees
 
 ---
@@ -398,8 +398,6 @@ Load test matrix, real-service detection, and phase 9 gate: `Read("references/te
 verify {FEATURE}              # Grade the implementation
 cover {FEATURE}               # Generate test suite
 commit                        # Commit changes
-/loop 10m npm test                 # Watch tests while iterating
-/loop 30m verify {FEATURE}    # Periodic quality gate
 ```
 
 ### PushNotification on Completion (CC 2.1.110+)
@@ -417,29 +415,10 @@ Full rule (when to fire, body content limits, graceful fallback for users withou
 
 ## Agent Coordination
 
-### Dispatch envelope (CC 2.1.142+ flags: M146-6 / #1849)
-
-When dispatching subagents, whether via the in-session `Agent` tool or a headless `claude -p --bare` from a wrapper script, set explicit `--permission-mode` and `--effort` per agent role so behaviour is deterministic across interactive vs CI runs:
-
-| Agent role | `--permission-mode` | `--effort` | Rationale |
-|---|---|---|---|
-| Read-only analysis (`Explore`, `code-quality-reviewer`, `debug-investigator`) | `dontAsk` | `low` | No writes, no risk; minimise cost. |
-| Test generation (`test-generator`) | `acceptEdits` | `medium` | Writes test files; permission prompts would block the parallel sweep. |
-| Production code (`frontend-ui-developer`, `backend-system-architect`) | `default` or `acceptEdits` | `medium` to `high` | Set per-feature complexity. `default` keeps the user in the loop. |
-| **Never** | `bypassPermissions` | - | Skip the audit trail, only acceptable in throwaway sandboxes. |
-
-In-session `Agent` tool calls inherit the parent session's permission mode; the table is the **policy** for what those defaults should be. For genuinely headless invocations (cron, CI), pass the flags explicitly to `claude -p --bare`:
-
-```bash
-claude -p --bare \
-  --permission-mode dontAsk \
-  --effort low \
-  --max-turns 8 \
-  "<prompt>"
-```
+### Dispatch envelope
+Set an explicit permission mode and effort per subagent role: read-only analysis uses `dontAsk` at low effort, test generation uses `acceptEdits` at medium, production code uses `default` or `acceptEdits` at medium to high. Avoid `bypassPermissions` outside throwaway sandboxes. Table and the headless `claude -p --bare` example: `Read("references/dispatch-envelope.md")`
 
 ### Context Passing
-
 All spawned agents receive: changed files list, project tier, architectural constraints, and decisions from prior phases (discovery, plan). Pass via the agent prompt, not just "implement X".
 
 ### SendMessage (Active Coordination)
@@ -497,7 +476,8 @@ Load on demand with `Read("references/<file>")`:
 | `worktree-workflow.md` | Git worktree workflow |
 | `e2e-verification.md` | Browser + API E2E testing guide |
 | `worktree-isolation-mode.md` | Worktree isolation details |
-| `tier-classification.md` | Tier classification, workflow mapping, orchestration mode |
+| `dispatch-envelope.md` | Permission mode and effort per subagent role |
+| `tier-classification.md` | Tier classification and orchestration mode |
 | `test-requirements-matrix.md` | Test matrix by change type, real-service detection, phase 9 gate |
 
 
@@ -505,8 +485,29 @@ Load on demand with `Read("references/<file>")`:
 
 ## Companion pages
 
-This reference is split across 4 pages so each stays under the 25K-token page budget. The rules and reference material that used to sit at the bottom of this page now live at:
+This reference is split across 25 pages so each stays under the 25K-token page budget. The rules and reference material that used to sit at the bottom of this page now live at:
 
 - [Rules](/docs/reference/skills/implement/rules): 6 rules for the Implement skill: Subagents must only modify files within their assigned scope: prevent cross-agent conflicts; Cap changes per agent batch to prevent cascade failures; Commit after each logical milestone: never batch all commits to session end; Block completion if new code has zero test coverage: tests are mandatory for every implementation; Match implementation tier to assessed complexity: never over-engineer a simple task; Always ExitWorktree after implementation: never leave orphaned worktrees
-- [References](/docs/reference/skills/implement/references): 21 references for the Implement skill: Agent Phases; Agent Teams Full Stack; Agent Teams Phases; Agent Teams Security Audit; Blast Radius Clarification; Cc Enhancements; Claude Code; E2E Verification; Effort Ladder; Feedback Loop; Interview Mode; Manual Worktree Pattern; Micro Planning Guide; Orchestration Modes; Phase 6 Pattern Check; Scope Creep Detection; Team Worktree Setup; Test Requirements Matrix; Tier Classification; Worktree Isolation Mode; Worktree Workflow
+- [References: Agent Phases Reference](/docs/reference/skills/implement/references/agent-phases): With 128K output tokens available, each agent produces complete artifacts in a single pass.
+- [References: Agent Teams: Full-Stack Feature Pipeline](/docs/reference/skills/implement/references/agent-teams-full-stack): Team formation template for Pipeline 2, Full-Stack Feature using CC Agent Teams.
+- [References: Agent Teams Phase Alternatives](/docs/reference/skills/implement/references/agent-teams-phases): This reference consolidates Agent Teams mode instructions for Phases 4, 5, 6, and 6b of the implement workflow.
+- [References: Agent Teams: Security Audit Pipeline](/docs/reference/skills/implement/references/agent-teams-security-audit): Team formation template for Pipeline 4, Security Audit using CC Agent Teams.
+- [References: Blast-Radius Clarification (ask "what" before "how")](/docs/reference/skills/implement/references/blast-radius-clarification): Before Phase 1, find the unknowns whose answers would change the architecture and resolve them in blast-radius order, biggest consequence first.
+- [References: CC 2.1.30+ Enhancements](/docs/reference/skills/implement/references/cc-enhancements): Agent tool results now include tokencount, tooluses, and durationms.
+- [References: Claude Code adapter: implement](/docs/reference/skills/implement/references/claude-code): Slash invoke: /ork:implement
+- [References: Dispatch envelope](/docs/reference/skills/implement/references/dispatch-envelope): When dispatching subagents , whether via the in-session Agent tool or a headless claude -p --bare from a wrapper script , set explicit --permission-mode and...
+- [References: E2E Verification Guide](/docs/reference/skills/implement/references/e2e-verification): Concrete steps for Phase 8 end-to-end verification.
+- [References: Effort Ladder: when implement runs at low](/docs/reference/skills/implement/references/effort-ladder): Source: claude.dev, "Spending your effort".
+- [References: Continuous Feedback Loop](/docs/reference/skills/implement/references/feedback-loop): Maintain a feedback loop throughout implementation.
+- [References: Interview / Take-Home Mode](/docs/reference/skills/implement/references/interview-mode): When project tier is detected as Interview (STEP 0), apply these constraints
+- [References: Manual Pre-Create Worktree Pattern](/docs/reference/skills/implement/references/manual-worktree-pattern): behavior in CC ≤ 2.1.153.
+- [References: Micro-Planning Guide](/docs/reference/skills/implement/references/micro-planning-guide): Create detailed task-level plans before writing code to prevent scope creep and improve estimates.
+- [References: Orchestration Mode Selection](/docs/reference/skills/implement/references/orchestration-modes): If Agent Teams mode encounters issues (teammate failures, messaging problems), fall back to Agent tool mode for remaining phases.
+- [References: Phase 6 pattern check (fork-safe)](/docs/reference/skills/implement/references/phase-6-pattern-check): The fork cannot run pattern-consistency-enforcer on each Write/Edit (#4683), so run it once over every changed file; a "continue":false result names a violat...
+- [References: Scope Creep Detection](/docs/reference/skills/implement/references/scope-creep-detection): Identify when implementation exceeds original scope and take corrective action.
+- [References: Team Worktree Setup](/docs/reference/skills/implement/references/team-worktree-setup): Per-teammate git worktree management for Agent Teams.
+- [References: Test Requirements Matrix](/docs/reference/skills/implement/references/test-requirements-matrix): Phase 5 test-generator MUST produce tests matching the change type.
+- [References: Tier Classification & Workflow Mapping](/docs/reference/skills/implement/references/tier-classification): Project complexity tiers determine architecture ceilings and workflow phases.
+- [References: Worktree Isolation Mode](/docs/reference/skills/implement/references/worktree-isolation-mode): This creates (or switches into): - New branch feat-feature-slug from HEAD (or reuses existing worktree) - Working directory at .claude/worktrees/feat-feature...
+- [References: Git Worktree Workflow](/docs/reference/skills/implement/references/worktree-workflow): Isolate feature work in dedicated worktrees for clean development and easy rollback.
 - [Checklists](/docs/reference/skills/implement/checklists): 1 checklists for the Implement skill: Implementation Review

@@ -8,7 +8,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "accessibility",
     "description": "WCAG 2.2 accessibility patterns: keyboard focus management, React Aria, cognitive inclusion, native HTML-first. Use when implementing screen reader support, keyboard navigation, ARIA patterns, focus traps, accessible components, or reduced motion.",
     "version": "2.1.0",
-    "sha256": "4793ab1f7ba66d5193cb32f75814ea0a982026392870a22a0b268f0d4fbc9b66",
+    "sha256": "7568a3063f658ce54889685442a1f3b26f16a303dd2deaae81ab8c470c67694f",
     "author": "OrchestKit",
     "tags": [
       "accessibility",
@@ -101,7 +101,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "ai-ui-generation",
     "description": "AI UI generation with json-render, v0.app, Stitch, Bolt, and Cursor: prompt engineering, review checklists, design system conformance, CI gates. Use when generating UI components with AI tools, reviewing AI-generated code, or rendering MCP visual output.",
     "version": "1.1.0",
-    "sha256": "85aa8b54ac79105ad453cbbe29ab835cac3ef88d34ecd591d9145af810a94aa2",
+    "sha256": "4a03d718427573422f428165f6b847d1aa6f3be65c0384e790c50a8c1aaf0c4e",
     "author": "OrchestKit",
     "tags": [
       "ai-ui",
@@ -151,7 +151,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "analytics",
     "description": "Local OrchestKit usage analytics: agent and skill frequency, hook timing, session replay, cost estimates, model delegation trends. Use when reviewing usage, performance or costs.",
     "version": "2.1.0",
-    "sha256": "1e791a2539c5dd8e57df46d1a5befbcf745e4dc878a31f780ee07897756f1892",
+    "sha256": "9178223e6675a114972a9d766762362f996e0d4d0bb476c8e845950c93c157cc",
     "author": "OrchestKit",
     "tags": [
       "analytics",
@@ -203,7 +203,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "animation-motion-design",
     "description": "Animation patterns with Motion (formerly Framer Motion) and the View Transitions API. Use when implementing component animations, page transitions, micro-interactions, gesture-driven UIs, or prefers-reduced-motion support.",
     "version": "1.0.0",
-    "sha256": "93084f836dce9897bf247245fe81030b1f860d9d08a22834b1f4d278049f3e98",
+    "sha256": "127753478553bd95530ce1ca44e329d3601ecd2ca1639b3229672aa2abbfb457",
     "author": "OrchestKit",
     "tags": [
       "animation",
@@ -245,7 +245,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "api-design",
     "description": "API wire contracts for REST and GraphQL: resource shape, versioning and deprecation, RFC 9457 errors, OpenAPI. Use when designing an endpoint contract. Not for runtime code (use python-backend).",
     "version": "2.0.0",
-    "sha256": "e9b7994439200bf2fc32d56bbe8e64c8d334e052c4e4014876bd03f8e271ed79",
+    "sha256": "0379d28c4e0c5a9be0978a26870899d7ce0eb3a4938adbeeb584433651c7cae5",
     "author": "OrchestKit",
     "tags": [
       "api-design",
@@ -303,7 +303,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "architecture-decision-record",
     "description": "Nygard-format ADRs: context, decision, consequences, alternatives. Use when writing an ADR or recording an architectural decision.",
     "version": "2.0.0",
-    "sha256": "9a8965388a3232118664d2ee4e6eab76550ca4ff3965941f618508908747e20a",
+    "sha256": "64ad9438ad3185b479315e6b2de725e32c6272309d4657bca4c2af7fd43b0c1b",
     "author": "OrchestKit",
     "tags": [
       "architecture",
@@ -351,9 +351,9 @@ export const SKILLS: Record<string, SkillMeta> = {
   },
   "architecture-patterns": {
     "name": "architecture-patterns",
-    "description": "Clean and layered architecture patterns, project structure and test-standard validation. Use when designing system boundaries or enforcing structure. For tier sizing, use scope-appropriate-architecture.",
+    "description": "Clean and layered architecture: layers, project structure, test standards. Use when designing system boundaries or enforcing structure. For tier sizing, use scope-appropriate-architecture.",
     "version": "2.1.0",
-    "sha256": "8c5ab7f3a90c3a09355651e67cdf616025a38e04d684563430064bd6b093a550",
+    "sha256": "a561138b2e8527c2726731438d7b2bac4d7d44ba250de3cd8fb88ac7d921e707",
     "author": "OrchestKit",
     "tags": [
       "architecture",
@@ -408,7 +408,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "assess",
     "description": "Rates code, designs or approaches 0-10 across quality dimensions with pros, cons and fixes. Use when evaluating or comparing options. Not for fixing or building (use implement or fix-issue), PR review (use review-pr) or running tests (use verify).",
     "version": "1.9.0",
-    "sha256": "2c0be857a639dae7e92759dc10af24b894058f5cfbb6dbfd34e5b4515c8bfb4a",
+    "sha256": "5a15363a17f6ec7ffc735f2c498febff2c240d6eb7457b572ed1bfe51b946ea7",
     "author": "OrchestKit",
     "tags": [
       "assessment",
@@ -479,9 +479,9 @@ export const SKILLS: Record<string, SkillMeta> = {
   },
   "async-jobs": {
     "name": "async-jobs",
-    "description": "Async job processing patterns for background tasks, Celery workflows, task scheduling, retry strategies, and distributed task execution. Use when implementing background job processing, task queues, or scheduled task systems.",
+    "description": "Background jobs with Celery, ARQ and Temporal: queues, retries, scheduling, canvas workflows. Use when building task queues or scheduled jobs. Not for LLM workflows (use LangGraph).",
     "version": "2.0.0",
-    "sha256": "445c4ac54893d8088ae149e45c18330b6060f17ee91038de3a8ea1c52fc086ee",
+    "sha256": "2c5814e4b61f49aa0b6f69478704c5dc388513541f883eda43dda7a6966c40b8",
     "author": "OrchestKit",
     "tags": [
       "async",
@@ -521,7 +521,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "audit-activation",
     "description": "Audits sub-agent activation from telemetry: attempted, started, completed, unattributed spawns, and zero-start agents. Use when agents feel under-used or before pruning the catalog.",
     "version": "1.0.0",
-    "sha256": "4930cce61dddf57c4c77d72da1f7109ad487bcac88cc176282aa2e53e37ff107",
+    "sha256": "5c88b5e054ec29debf3bed2a2d5dc6bffd383d88c47213bd175200b13d51fd11",
     "author": "OrchestKit",
     "tags": [
       "audit",
@@ -562,7 +562,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "audit-full",
     "description": "Whole-codebase audit in one 1M-token pass: security, architecture and dependencies with severity-ranked findings. Use before a release or security review. Too big for one pass: use audit-full-mapreduce.",
     "version": "1.2.0",
-    "sha256": "215591d0f3a7afb27b0eeb5c2392bbaff8f229af9f5fdcfd99cf23cdfed096f7",
+    "sha256": "c784b110ac3b08e4dec6a39d902cd0ad5d660ff5687f8681d55e1ee7222a85f1",
     "author": "OrchestKit",
     "tags": [
       "security",
@@ -628,7 +628,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "auto",
     "description": "Default front door for goal-shaped requests: classifies a plain-English goal and routes it to the right skill. Use for do this, figure out, I want, help me, fix, build, improve. Not for browsing skills (use help).",
     "version": "1.0.0",
-    "sha256": "31b5c0c26a7dd883f405afbf1bb9bf3276cb8e7f9103eb8ad9d6872a9da79528",
+    "sha256": "ac61f36a36dd5e3230a8d398878a98919b48c04717c8502074453bda704bb11c",
     "author": "OrchestKit",
     "tags": [
       "router",
@@ -665,7 +665,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "bare-eval",
     "description": "Isolated eval and grading calls with claude -p in bare mode, free of plugin and hook interference. Use when grading skill outputs, benchmarking prompts or testing trigger accuracy.",
     "version": "1.1.0",
-    "sha256": "fb8b834a3fb26b9685cf985331bd9ccf7789c7538e95279c55b7fa8a1a35ae32",
+    "sha256": "9901d9425c5e6a6da657ba00a0469c154674340a19e856081b803f882678648d",
     "author": "OrchestKit",
     "tags": [
       "eval",
@@ -697,7 +697,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "brainstorm",
     "description": "Design ideation with parallel agents: 10+ ideas, feasibility filter, devil's-advocate scoring, trade-offs. Use when brainstorming or comparing alternatives. Not for building or fixing code (use implement or fix-issue) or scoring a design (use assess).",
     "version": "4.10.0",
-    "sha256": "d02f66c5a06bd25a027fbf6acdb9dc652190c68613707ea1321fdc194b57286e",
+    "sha256": "64aed97f5b89b9cbcb1625984a21028efcb7399dd9f238069cbc05d2de0f391a",
     "author": "OrchestKit",
     "tags": [
       "planning",
@@ -897,7 +897,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "chain-patterns",
     "description": "Multi-phase pipeline patterns: MCP detection, handoff files, checkpoint-resume, worktree agents, cron monitoring. Use when building or debugging a pipeline skill.",
     "version": "1.0.0",
-    "sha256": "91f09de4b7d27d428943016c611c084e93da8e7e0b6062853111e0aa5a28ddd7",
+    "sha256": "4a4a37a156065e6f73860fd9a6f16f56e46e3a2d141c3292871d973685e0fcbd",
     "author": "OrchestKit",
     "tags": [
       "pipeline",
@@ -943,7 +943,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "ci-debug",
     "description": "Diagnoses one failing CI run or PR check against an 11-pattern playbook and proposes the exact fix, never applying it unasked. Use when a GitHub Actions job failed; sweep mode covers all red PRs. Not for app test failures.",
     "version": "0.2.0",
-    "sha256": "c432fea556ac18577b295b3759d612ff826d5d4a8f0d2ae5692c3b3cc92e8e7e",
+    "sha256": "4c978fc8890fb4428425ca71d525dae3e4a214e8a084afaee50ea2534dcb7fb9",
     "author": "OrchestKit",
     "tags": [
       "ci",
@@ -1053,7 +1053,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "commit",
     "description": "Creates Conventional Commits with scope detection, co-author lines and hook compliance; blocks secrets and generated-only files. Use when asked to commit, save progress or write a commit message, not for incidental commits.",
     "version": "1.2.0",
-    "sha256": "de81409ca81b2cc0a8db672a36090e031b268c5a1dba376a2ac836815f0f2be5",
+    "sha256": "0075424844c9a8adc20986bcc70190db376d18ba2d84f40c1562d492c50042bb",
     "author": "OrchestKit",
     "tags": [
       "git",
@@ -1093,7 +1093,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "competitive-analysis",
     "description": "Porter's Five Forces, SWOT, competitor profiles, feature gaps and battlecards. Use when analyzing market position or building sales battlecards.",
     "version": "1.0.0",
-    "sha256": "bb843e3dcdb5e72d41a3860c284bb3256f23210852b712ba9477be7dc4f4f91a",
+    "sha256": "2714468045717ba93af3ee69ca6ab65ea88a701e094d78b732fe38b4e516259f",
     "author": "OrchestKit",
     "tags": [
       "porter",
@@ -1130,7 +1130,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "component-search",
     "description": "Searches the 21st.dev registry for production React components, ranked with install steps. Use when looking for a UI component or an alternative to one.",
     "version": "1.1.0",
-    "sha256": "81ebbc783d7ecfb9dc86232fc7501bbea61b6502600a8713809577417adae0db",
+    "sha256": "27affb984985500a1c6606e1e8b2b5b1ebd2e5388f7e9a0ca74fbfb0160dbe42",
     "author": "OrchestKit",
     "tags": [
       "components",
@@ -1180,7 +1180,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "configure",
     "description": "Interactive wizard for OrchestKit settings: MCP servers, hook permissions, keybindings, presets. Use when customizing plugin behavior.",
     "version": "1.0.1",
-    "sha256": "bb7532c1e781af39bff3fadeff6f514cc5f68fa977ae5583f128ad1f8ca2b8c0",
+    "sha256": "dda3ce80687305521ee0b86b8244cb413d9efff505c53d9236c358482de68299",
     "author": "OrchestKit",
     "tags": [
       "configuration",
@@ -1220,7 +1220,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "cover",
     "description": "Writes tests that do not exist yet across unit, integration and end-to-end tiers, healing failures up to 3 times. Use when code lacks tests. Not for grading existing tests (use verify) or running a suite.",
     "version": "1.3.0",
-    "sha256": "60f9367464fd3be2ade8904bfc2d09ba4e98bb01fda23e824abfff24181bb842",
+    "sha256": "0e4721f2d78fb010224d08973da999c8ecb45dfcbe3c90380b08f1ad957080ae",
     "author": "OrchestKit",
     "tags": [
       "testing",
@@ -1428,7 +1428,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "database-patterns",
     "description": "Schema design, Alembic migrations and database versioning. Use when creating migrations, designing or normalizing schemas, or fixing schema drift.",
     "version": "2.0.0",
-    "sha256": "d557561b8383509c5f242d40bf4afd36b53d25addb21b4b6e6a7d4031a09ae7c",
+    "sha256": "b37812dd13641cba1e79bad949e9d7dc110430f7f71a4132e8f76b7233c45d12",
     "author": "OrchestKit",
     "tags": [
       "database",
@@ -1480,7 +1480,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "demo-producer",
     "description": "Demo videos for skills, plugins, CLIs and code walkthroughs: scripts, storyboards, VHS terminal recordings, Remotion. Use when producing a showcase or marketing video.",
     "version": "1.1.0",
-    "sha256": "ca99f48d8b594e80d4d35eb0e3e2d78841c6089ccc79700249457e7b792b8b77",
+    "sha256": "5f9b695447c6272be199062cb5e3a886eff020670a495cb9d15bbb0959c86b67",
     "author": "OrchestKit",
     "tags": [
       "demo",
@@ -1539,7 +1539,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "design-context-extract",
     "description": "Extracts design DNA (colors, type, spacing, components, motion) from screenshots, URLs or recordings as tokens or Tailwind config. Use to match a visual identity.",
     "version": "1.0.1",
-    "sha256": "aef5374851348bf606bb317a52fcb64b5dd4385aa81cbe94c333e602ede99030",
+    "sha256": "52ae08e4e6b9a682db8b0a4fdabef29ba44d00cd89380e17c0b1dc6a91059417",
     "author": "OrchestKit",
     "tags": [
       "design-context",
@@ -1644,7 +1644,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "design-stylecards",
     "description": "Catalog of named aesthetic recipes: shadow stacks, glass, gradients, type scales as copy-paste values. Use for polished elevation, glassmorphism, mesh backgrounds or any make-it-look-like-X ask.",
     "version": "1.0.0",
-    "sha256": "eb07af83cc39c55cd007f066eec9ecb1e2748fe69f7b1b2cac0a62e89264c6d8",
+    "sha256": "18dbe5992e87b5f8ff47d9d87d2f1073051f7d841a6713b0c848811556331e5a",
     "author": "OrchestKit",
     "tags": [
       "design",
@@ -1732,7 +1732,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "design-to-code",
     "description": "Turns a Claude Design export (zip or standalone HTML), a mockup or a screenshot into React components that reuse existing ones; ship mode adds tests and a PR. Use when a design should become code, or for Storybook MCP tools.",
     "version": "2.0.0",
-    "sha256": "241baf9434268561087dbeeddf2de86ebd343e79c3b7c1b376fbd39f46d42e42",
+    "sha256": "329a99d6fb26e58f8b125e7168cab41d94b4eeab141c11c92c84da1600645690",
     "author": "OrchestKit",
     "tags": [
       "design-to-code",
@@ -1821,7 +1821,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "dev",
     "description": "One-command dev loop: portless HTTPS subdomain, emulate API mocks, dev server and an agent-browser session keyed to the git branch. Use when starting a branch, switching worktrees or resuming a project.",
     "version": "1.1.0",
-    "sha256": "798c7d6ccb09463e60bf8fe46ac185325f6d805cebb58cdc1737190f32408819",
+    "sha256": "94c58900750a4cb449ff1eb632fe1f780a2388343d01716283a42e6abd41c01b",
     "author": "OrchestKit",
     "tags": [
       "dev-loop",
@@ -1920,7 +1920,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "disk-cleanup",
     "description": "Frees the disk that agents and worktrees leave behind: caches, merged worktrees, Docker build cache, old logs. Dry run lists safe, regenerable and ask-first items with sizes; --apply after you confirm. Use when the disk is nearly full. Never deletes branches.",
     "version": "1.0.0",
-    "sha256": "3e0efc1eead67addf5db10335a05235f59ad27dfa781a769624be68325e91d08",
+    "sha256": "86491de53d0aa6ed82f7628aa1d28787fcd8dc1e404303199dbac1b4214c1a83",
     "author": "OrchestKit",
     "tags": [
       "disk",
@@ -2082,7 +2082,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "documentation-patterns",
     "description": "Technical documentation patterns for READMEs, ADRs, API docs (OpenAPI 3.1), changelogs, and writing style guides. Use when creating project documentation, writing architecture decisions, documenting APIs, or maintaining changelogs.",
     "version": "1.0.0",
-    "sha256": "ba3940428a5ecc83382e679d0f9fc0ef4af123fd771fd09de6a445e5f11e0d26",
+    "sha256": "a22f587f1fa59e4e8cc7cb4fbbcaf9ac1e0306d9817c08d46f17010414278485",
     "author": "OrchestKit",
     "tags": [
       "documentation",
@@ -2181,7 +2181,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "emulate-seed",
     "description": "Seed configs for Vercel emulate: stateful GitHub, Vercel, Google, Slack, Stripe, AWS and more, not mocks. Use when setting up test environments, CI or offline development.",
     "version": "1.3.0",
-    "sha256": "64f0f67b028da7fc1a636e5d269ce864541d013500c0b37a68b7f0d9bbfcaf70",
+    "sha256": "8eb93303eb03108965587df699a2fc572ce5c71bcfdcadf1f875fcc274f64d2a",
     "author": "OrchestKit",
     "tags": [
       "emulate",
@@ -2287,7 +2287,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "errors",
     "description": "Claude Code session error triage: categorizes network, auth, model, tool and permission errors, finds prior occurrences, suggests recovery. Use when a session hits errors or failures.",
     "version": "1.0.0",
-    "sha256": "67837746a07d55cac5b3899a88ef9b8e831a05cbbeaffa8d484c7d4317ed5a7e",
+    "sha256": "fd7a948dc124648f9a0093208fb63efdc35ed71b0838b1e5dfbc649522bf3e86",
     "author": "OrchestKit",
     "tags": [
       "errors",
@@ -2317,7 +2317,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "expect",
     "description": "Diff-aware browser testing: maps the git diff to affected pages, plans and runs targeted checks via agent-browser. Use when testing UI changes before merge. Not for writing tests (use cover), grading a suite (use verify) or unit tests.",
     "version": "1.2.0",
-    "sha256": "9edff23a06c0af8a1338b97e841f92ba07435e8b40290dcc1210e69e49a7fd68",
+    "sha256": "8cf8b1d18d9fed8d0af15a1423e99dbeaf5abd1089d1ce2173f4d96466e22b00",
     "author": "OrchestKit",
     "tags": [
       "testing",
@@ -2396,7 +2396,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "explore",
     "description": "Multi-angle codebase exploration by parallel agents: structure, data flow, architecture, health. Use to map an unfamiliar repo. NOT for task research files (use create-research).",
     "version": "2.6.0",
-    "sha256": "ed7373f20f03258a5a4f323d6267ea4fa4827ad38d17e73803ab04b01ebf069c",
+    "sha256": "917479cf58e875b23cdccb623ea3710b4a40d8ed46574f3d16c79c2e66fb7dd9",
     "author": "OrchestKit",
     "tags": [
       "exploration",
@@ -2459,7 +2459,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "figma-design-handoff",
     "description": "Figma-to-code handoff: Variables to design tokens, component specs, Dev Mode, Auto Layout to Flexbox/Grid, Applitools visual regression. Use when converting Figma designs to code, documenting component specs, or comparing production UI against Figma.",
     "version": "1.1.0",
-    "sha256": "9f304315401d9dd51f3673d227704154eb392ec905ae16a1272346689f441af1",
+    "sha256": "f852e24a77d5a7d07778680ee467c13f5be935362df5ec71a8d39c28bb6dc0c7",
     "author": "OrchestKit",
     "tags": [
       "figma",
@@ -2501,7 +2501,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "fix-issue",
     "description": "Triages and fixes a GitHub issue given its number or URL: root cause and culprit (stack trace, blame), a fix with tests, a linked PR, prevention notes. Use for issue #N or a URL; it stops without one.",
     "version": "2.6.0",
-    "sha256": "3506317f1f6a8a98d3bd881a7b659e7761a25452fc2e33f4e7605cc23630bd14",
+    "sha256": "2e1759fa16aac186eff4c4b19b033893a63b6c559c7aec68765f10859c48f0e5",
     "author": "OrchestKit",
     "tags": [
       "issue",
@@ -2753,7 +2753,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "help",
     "description": "OrchestKit skill directory by category. Use when looking for the right skill or workflow.",
     "version": "2.1.0",
-    "sha256": "005452e2f3481793338834166c53b7799c43c30cb79fdd9fba11bf09f1316642",
+    "sha256": "d63bc4e90dd1cde00f8f4cdab7dd00612d9dda739919f39074d0a0e589cee1d7",
     "author": "OrchestKit",
     "tags": [
       "help",
@@ -2787,7 +2787,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "i18n-date-patterns",
     "description": "Implements internationalization (i18n) in React applications. Covers user-facing strings, date/time handling, locale-aware formatting, ICU MessageFormat, and RTL support. Use when building multilingual UIs or formatting dates/currency.",
     "version": "1.2.0",
-    "sha256": "91f12eedbb723c03e91aa199dc60348997d0e4cd970407abfecb029a353a85ee",
+    "sha256": "2e6859d9c4682e10bb81e5c577eb452460836f4f5d78ce6e51feff3ee58accbd",
     "author": "Yonatan Gross",
     "tags": [
       "i18n",
@@ -2833,7 +2833,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "implement",
     "description": "Builds a new feature with parallel backend, frontend, test and security agents in worktrees, then verifies. Use when asked to build, add or scaffold a feature, endpoint or component. Not for fixing, reviewing or testing existing code.",
     "version": "2.8.0",
-    "sha256": "cfa57c2bc99eb0ce94103913c192f9b7e708d4c1af083ea825bf40938a44ab74",
+    "sha256": "59f016b66aab56810a6f13fadc8fd101030bfe43fd9a86ce725b5a529af7123e",
     "author": "OrchestKit",
     "tags": [
       "implementation",
@@ -2893,6 +2893,7 @@ export const SKILLS: Record<string, SkillMeta> = {
         "blast-radius-clarification.md",
         "cc-enhancements.md",
         "claude-code.md",
+        "dispatch-envelope.md",
         "e2e-verification.md",
         "effort-ladder.md",
         "feedback-loop.md",
@@ -2928,7 +2929,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "interaction-patterns",
     "description": "UI interaction patterns: skeleton loading, infinite scroll, progressive disclosure, modal/drawer/inline selection, drag-and-drop, tab overflow, toasts. Use when implementing loading states, pagination, overlays, reorderable lists, or notifications.",
     "version": "1.0.0",
-    "sha256": "b8c11383f71d4dbd767e172295907551fe4fc88eace07c56516c1df70202b2fd",
+    "sha256": "a4eb7afc6d23e90a3639a8d628458d71354b40e467c4da48bc8a5b0670c42d0c",
     "author": "OrchestKit",
     "tags": [
       "interaction-design",
@@ -2970,7 +2971,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "issue-progress-tracking",
     "description": "GitHub issue workflow ceremony using gh CLI, labels issues as in-progress, creates feature branches (issue/N-description), commits with issue references, posts progress comments, and links PRs with Closes #N. Keeps issues in sync with development work. Use when starting work on an issue, tracking progress, or completing work with a PR.",
     "version": "1.0.0",
-    "sha256": "8405ca1e582747ca6b9e1bb55d6c89e9c5e5894e288d3723103c0dcbb2b06ddc",
+    "sha256": "07f1e13eab1588089b5e5ab1ae85f6c9e32007f3fa6d4c2d604f9abdc79e5006",
     "author": "OrchestKit",
     "tags": [
       "git",
@@ -2997,7 +2998,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "iterate-plan",
     "description": "Revises a create-plan file from its review comments or new instructions, keeping comments and bumping the revision. Use when a plan got feedback; never to start one.",
     "version": "1.0.0",
-    "sha256": "d5269c57e062bbbb7cdc481b11c3df1eefcd423e929396d499ddf2fc6279e724",
+    "sha256": "72da3fcdc2a75a8dd0432cb7e3b5af198d7b5cc59a129734cd97d4cbf3dd1dcc",
     "author": "OrchestKit",
     "tags": [
       "planning",
@@ -3032,7 +3033,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "iterate-research",
     "description": "Re-checks a create-research file when a claim is challenged or the question widens, citing file:line afresh. Use after review comments on research.",
     "version": "1.0.0",
-    "sha256": "7fc6c53abac8ee1ecb876c36d16635d62bbf3ea2ffd878b8cfff6d9f0352c21a",
+    "sha256": "352acf28da672e011b7b0739cbc88d2030e2b4541b15c7bc9b71fc2a2602ea60",
     "author": "OrchestKit",
     "tags": [
       "research",
@@ -3238,7 +3239,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "mcp-patterns",
     "description": "MCP server building, advanced patterns, and security hardening. Use when building MCP servers, implementing tool handlers, choosing a transport, adding OAuth, wiring MCP Apps UI with @mcp-ui, hardening MCP security, or debugging MCP integrations.",
     "version": "3.1.0",
-    "sha256": "11a4245e75998db29ecf27199c86ff731a0484798729713f65bc2924f5a6dcb2",
+    "sha256": "5ddb9a117885d4d8dd3ae59c21f46085cc4cacbfb58c8ac01c6e03ad51a97581",
     "author": "OrchestKit",
     "tags": [
       "mcp",
@@ -3322,7 +3323,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "memory",
     "description": "Memory in three verbs: remember (store a decision or pattern), search (search, load, history, viz, status) and dream (consolidate stale memory files). Use when storing, finding or cleaning up what was learned or decided.",
     "version": "3.0.0",
-    "sha256": "608924ee9bb395d8f44bcea460d0322dd1f0797326a9bc4f33551ef3ed05782f",
+    "sha256": "45637f4560ae463f52eb7a752862787002ab8386f854a3fe8fdfc92af24c6cf9",
     "author": "OrchestKit",
     "tags": [
       "memory",
@@ -3458,7 +3459,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "monitoring-observability",
     "description": "Observability patterns for Prometheus metrics, Grafana dashboards, Langfuse v4 LLM tracing, and drift detection. Use when adding logging, metrics, distributed tracing, LLM cost tracking, or quality drift monitoring.",
     "version": "3.0.0",
-    "sha256": "17b2496c4254d169b3680a29ef0c77b556ae4bf4a8d153f221c6f8d8ea3baf37",
+    "sha256": "806e3660a47df0cb580b0402253deec14ad1c7e2d63e8c9c5f6f29c4345c9074",
     "author": "OrchestKit",
     "tags": [
       "monitoring",
@@ -3555,7 +3556,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "multimodal-llm",
     "description": "Vision, audio, video generation, and multimodal LLM patterns. Use when processing images, transcribing audio, generating speech, generating AI video (Kling v3, Sora 2, Veo 3.1, Runway Gen-4.5), or building multimodal AI pipelines.",
     "version": "2.1.1",
-    "sha256": "8ee982e2bb9de0c18914ee77ef96abcb36a020c0e9e7c47e7947ca19f0e74f59",
+    "sha256": "c447a18208ad8e63e3b2c648f6859d59085d3e5aacc871ed0a369dec24a8b6e8",
     "author": "OrchestKit",
     "tags": [
       "vision",
@@ -3691,7 +3692,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "performance",
     "description": "Performance patterns: Core Web Vitals, React renders, lazy loading, images, backend profiling, LLM inference. Use when improving page speed, slow renders, bundle size or backend latency.",
     "version": "2.1.0",
-    "sha256": "aa22f1ba5cb4a194470805006adeb2f02b446120c084ad1d91be05afcf222821",
+    "sha256": "0c6fb423f1bdd24faafaaf5e9f26c23d9185c41175f90ed98ed74f6ad7cc58cd",
     "author": "OrchestKit",
     "tags": [
       "performance",
@@ -3845,7 +3846,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "prioritization",
     "description": "RICE, WSJF, ICE, MoSCoW and opportunity-cost scoring. Use when ranking a backlog or justifying roadmap trade-offs.",
     "version": "1.0.0",
-    "sha256": "d1d08a8fd7bab2ba311700a095c96ecf84dc78c1166940a41161d39d079c724c",
+    "sha256": "e6a2ffbc62a37cfcc809c6bf213556592734cc1b5c1a0d953dbda9e1273bffd0",
     "author": "OrchestKit",
     "tags": [
       "rice",
@@ -3995,7 +3996,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "prompt-focus",
     "description": "Shows where your attention went from your own Claude Code and Codex prompts over 20 weeks, as a local counts-only report. Use when asking where your focus goes.",
     "version": "1.0.0",
-    "sha256": "939e1bb31152801f844cfc5e899ad4596a5b603ab3e33b98698a7f722c524348",
+    "sha256": "ac5d86cae68b381436726a25b47f1fb777acf49fc6b083aa1c8ef15b59779a4f",
     "author": "OrchestKit",
     "tags": [
       "analytics",
@@ -4035,7 +4036,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "python-backend",
     "description": "Async Python: asyncio TaskGroup, FastAPI dependencies and middleware, SQLAlchemy 2.0 async sessions, pool tuning. Not for the API contract (use api-design).",
     "version": "2.0.0",
-    "sha256": "f89be6bb826e275db95c2bd50574a379e6792ee58ad44b32aad4c114cec7b6c8",
+    "sha256": "a4499d36098efcd5a7dbf2818f4bd7c1318cc92f992ad9133893af6dd5856e94",
     "author": "OrchestKit",
     "tags": [
       "python",
@@ -4088,7 +4089,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "quality-gates",
     "description": "Task complexity scoring (1-5), escalation when stuck, and best-practice checks. Use before complex tasks or after repeated failed attempts.",
     "version": "1.3.0",
-    "sha256": "29cd1e4e03fb2be7614353b2fed6b0fab94b29954fd86a58efa7656b7c73071d",
+    "sha256": "768e3b8d494d3455746dbdd04c41f31ebfaa034a752097c29883a111ba767daf",
     "author": "OrchestKit",
     "tags": [
       "quality",
@@ -4184,7 +4185,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "react-server-components-framework",
     "description": "Next.js 16+ with React Server Components: App Router, Cache Components, streaming SSR, Server Actions. Use when building server-first Next.js apps.",
     "version": "1.5.0",
-    "sha256": "a8836dfdada9160c01b74d866eddca0da60a87c248d97ad9ab3a6d2c923672c1",
+    "sha256": "51e2b8e514145ab9cfc3925c8c288e4242b93bdb5461bfa65b1bda75840eeff5",
     "author": "OrchestKit",
     "tags": [
       "frontend",
@@ -4232,7 +4233,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "release-management",
     "description": "Automates GitHub releases with semantic versioning, changelog generation from merged PRs, and gh CLI integration. Supports draft, prerelease, and standard release workflows with task-tracked multi-phase execution. Use when creating releases, tagging versions, or publishing changelogs.",
     "version": "1.0.0",
-    "sha256": "48786315c11c63ac3e824723c6d1edf682b615c7c7fc4e932ec42ecb0923fc44",
+    "sha256": "d4e63641c3cb6489c45b7567aeb74151bdb68ee16d553fa48673d06b3dcadaa2",
     "author": "OrchestKit",
     "tags": [
       "git",
@@ -4280,7 +4281,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "release-sync",
     "description": "After a version tag, syncs CHANGELOG and release notes to NotebookLM and the knowledge base, optionally a podcast. Use after tagging a release.",
     "version": "1.0.0",
-    "sha256": "10c22b38461d959e5d14cd453117977cf9ab974385414b88ba6af43e0b472488",
+    "sha256": "4e0be23bbc4459dc72f7c1db562d1b681f204bbbc4f5c213fbd608ee573a9b26",
     "author": "OrchestKit",
     "tags": [
       "release",
@@ -4533,7 +4534,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "security-patterns",
     "description": "Auth, defense in depth, input validation, OWASP Top 10, LLM prompt-injection defense and PII masking. Use when implementing auth or security layers.",
     "version": "2.0.0",
-    "sha256": "cd04dfb8e4858329128e51e472b42e47498a36adc2cd52bcaba3413ada4c6868",
+    "sha256": "433865a68d1a8ac4d952d9bc8bcdde86e9f233804c8d7c6952f6bc54592a2e47",
     "author": "OrchestKit",
     "tags": [
       "security",
@@ -4607,7 +4608,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "setup",
     "description": "Onboarding wizard: scans the codebase and stack, recommends skills and MCP servers, scores readiness. Use when setting up OrchestKit in a project or rescanning after big changes.",
     "version": "2.1.0",
-    "sha256": "e0d34d3f8fce68c5f857df855698cc3c998203b2d8aaf21afc99b91ed5f1101e",
+    "sha256": "7b23a5ffc22c74cc2711f967aa5eacf5d9cd4f45ea787c0196ac0985088b9456",
     "author": "OrchestKit",
     "tags": [
       "onboarding",
@@ -4711,9 +4712,9 @@ export const SKILLS: Record<string, SkillMeta> = {
   },
   "swarm-migrate": {
     "name": "swarm-migrate",
-    "description": "Cross-repo migration swarm: one coordinator and a subagent per repo apply the same change, open PRs, wait for CI, and log to a shared ledger. Use for org-wide dependency bumps or codemods. Not for one repo (use implement).",
+    "description": "Cross-repo migration swarm: a coordinator and one subagent per repo apply one change, open GitHub PRs, wait for CI, keep a ledger. Use for org-wide bumps or codemods. Not for one repo (use implement).",
     "version": "0.1.0",
-    "sha256": "a5847a1d3b21e8dbf7a32dc20509f1b00c1b159355914333851bfcee378cc196",
+    "sha256": "e784986394be4f4d784ce443debd598deda965f73909709f117352e4f9c6d599",
     "author": "OrchestKit",
     "tags": [
       "migration",
@@ -5055,7 +5056,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "ui-components",
     "description": "UI component library patterns for shadcn/ui and Radix Primitives. Use when building accessible component libraries, customizing shadcn components, using Radix unstyled primitives, or creating design system foundations.",
     "version": "2.1.0",
-    "sha256": "cb3c13d1868311334121a076168d34d91850a834e5897146d49d9588a199e05d",
+    "sha256": "b5a4eb56c709c9dc7fa42bebb659ec54b6c00257bd7bb663a77100df035aebe5",
     "author": "OrchestKit",
     "tags": [
       "ui-components",
@@ -5234,7 +5235,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "visualize-plan",
     "description": "Renders planned changes as before/after architecture, risk heat maps, execution order and dependency graphs in ASCII, HTML or NotebookLM. Use when reviewing a plan. Not for an inline chart (use glyph).",
     "version": "2.1.0",
-    "sha256": "5cb160cbf717c0eadbbb23c45a2493840d36e34ac2b04fc401820ea46e7974b5",
+    "sha256": "e3a79bfc1991a3a650d3c73bc36cc33570f4f96cdeeabb973a3c090e865566bb",
     "author": "OrchestKit",
     "tags": [
       "visualization",
@@ -5358,7 +5359,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "web-research-workflow",
     "description": "Unified decision tree for web research and competitive monitoring. Auto-selects WebFetch, Tavily, or agent-browser based on target site characteristics and available API keys. Includes competitor page tracking, snapshot diffing, and change alerting. Use when researching web content, scraping, extracting raw markdown, capturing documentation, or monitoring competitor changes.",
     "version": "1.3.0",
-    "sha256": "fe98cb2cea93a55ae35902aff9e943741899068419b3f65a49bc9b091e58f3e9",
+    "sha256": "4691a8272cb03720fbeaf10acd1305777b9145e65cca1df39bfbcb5994030b77",
     "author": "OrchestKit",
     "tags": [
       "research",

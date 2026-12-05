@@ -2379,7 +2379,7 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "React Aria",
       "Modern Web Accessibility",
       "Key Decisions",
-      "Anti-Patterns (FORBIDDEN)",
+      "Anti-Patterns",
       "Upstream coverage (do not restate)",
       "Detailed Documentation",
       "Related Skills",
@@ -2638,7 +2638,7 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "Design System Integration",
       "Tool Selection & Workflow",
       "Key Principles",
-      "Anti-Patterns (FORBIDDEN)",
+      "Anti-Patterns",
       "Detailed Documentation",
       "Related Skills",
       "Rules (8)",
@@ -2909,17 +2909,6 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "Upstream coverage (do not restate)",
       "Evaluations",
       "Related Skills",
-      "Capability Details",
-      "rest-design",
-      "graphql-design",
-      "endpoint-design",
-      "url-versioning",
-      "header-versioning",
-      "deprecation",
-      "problem-details",
-      "agent-facing-errors",
-      "validation-errors",
-      "error-registry",
       "Rules (14)",
       "Design agent-facing error responses with RFC 9457 + operational extensions for deterministic AI agent control flow: HIGH",
       "Agent-Facing Error Responses",
@@ -3106,6 +3095,7 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "5. Consequences",
       "6. Alternatives Considered",
       "7. References (Optional)",
+      "Alternative: MADR",
       "ADR Lifecycle",
       "Best Practices",
       "1. Keep ADRs Immutable",
@@ -3327,7 +3317,7 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "Tier-Based Rule Enforcement",
       "Decision Flowchart",
       "When NOT to Use",
-      "Anti-Patterns (FORBIDDEN)",
+      "Common Layering Violations",
       "Upstream coverage (do not restate)",
       "Related Skills",
       "Rules (13)",
@@ -3608,7 +3598,7 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "Result Backends",
       "ARQ Patterns",
       "Tool Selection",
-      "Anti-Patterns (FORBIDDEN)",
+      "Anti-Patterns",
       "Temporal Workflows",
       "Temporal Activities",
       "Related Skills",
@@ -3695,9 +3685,9 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
     "title": "Audit Activation",
     "headings": [
       "Quick Reference",
-      "CRITICAL: Task Management is MANDATORY (CC 2.1.16)",
+      "Task tracking",
       "Workflow",
-      "Report Contract (every audit MUST include all six)",
+      "Report Contract (every audit includes all six)",
       "Classification: the Four Buckets (rules/activation-status.md)",
       "Hard Rules",
       "Example report shape (illustrative numbers: imitate the FORM exactly)",
@@ -3728,7 +3718,7 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
     "headings": [
       "Quick Start",
       "STEP 0: Verify User Intent with AskUserQuestion",
-      "CRITICAL: Task Management is MANDATORY",
+      "Task Management",
       "STEP 1: Estimate Token Budget",
       "Two tiers: pick by the estimate",
       "STEP 2: Load Codebase into Context",
@@ -4055,7 +4045,7 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "STEP 0a: Verify User Intent with AskUserQuestion",
       "STEP 0b: Select Orchestration Mode (skip for Tier 1-2)",
       "STEP 0c: Effort-Aware Phase Scaling",
-      "🚨 CRITICAL: Task Management is MANDATORY",
+      "Task Management",
       "🔄 The Seven-Phase Process",
       "Phase 6.4: Living Plan Playground (optional)",
       "Phase 6.5: Post-synthesis audio podcast (signal-fired, optional)",
@@ -4573,7 +4563,7 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "4. Report",
       "Sweep mode (every open red PR)",
       "Headless invocation (permission mode)",
-      "CRITICAL guardrails",
+      "Guardrails",
       "When to invoke",
       "When NOT to invoke",
       "Adding patterns",
@@ -5105,7 +5095,7 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "Step -0.5: Effort-Aware Coverage Scaling (CC 2.1.76, env var since 2.1.120)",
       "Step -1: MCP Probe + Resume Check",
       "Step 0: Scope & Tier Selection",
-      "Task Management (MANDATORY)",
+      "Task Management",
       "6-Phase Workflow",
       "Phase Handoffs",
       "Phase 1: Discovery",
@@ -5294,7 +5284,7 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "Versioning",
       "Database Selection",
       "Key Decisions",
-      "Anti-Patterns (FORBIDDEN)",
+      "Anti-Patterns (these break production)",
       "Detailed Documentation",
       "Zero-Downtime Migration",
       "Related Skills",
@@ -5422,7 +5412,7 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
     "headings": [
       "Quick Start",
       "--live mode (M127 #1565)",
-      "CRITICAL: Task Management is MANDATORY (CC 2.1.16)",
+      "Task Tracking",
       "Supported Content Types",
       "Interactive Flow",
       "Question 1: Content Type",
@@ -5974,7 +5964,7 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
     "url": "/docs/reference/skills/disk-cleanup",
     "title": "Disk Cleanup",
     "headings": [
-      "Critical rules",
+      "Rules",
       "Instructions",
       "What counts as what",
       "Example output",
@@ -6757,7 +6747,7 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
     "headings": [
       "Argument Resolution",
       "STEP 0: MCP Probe + Prerequisite Check",
-      "CRITICAL: Task Management",
+      "Task Management",
       "Pipeline Overview",
       "Phase 1: Fingerprint Check",
       "Phase 2: Diff Scan",
@@ -6916,7 +6906,7 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "Exploration Handoff",
       "🚨 Task Management (MANDATORY)",
       "🔄 Workflow Overview",
-      "Progressive Output (CC 2.1.76)",
+      "Progressive Output",
       "Phase 1: Initial Search",
       "Phase 2: Memory Check",
       "Phase 3: Parallel Deep Exploration (4 Agents)",
@@ -6988,7 +6978,7 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "Auto Layout to CSS Mapping",
       "Visual QA Loop",
       "Key Decisions",
-      "Anti-Patterns (FORBIDDEN)",
+      "Anti-Patterns",
       "References",
       "Related Skills",
       "Rules (5)",
@@ -7035,7 +7025,7 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "Argument Resolution",
       "STEP -1: MCP Probe + Resume Check",
       "Phase 0b: Prior-fix lookup (signal-fired, optional)",
-      "CRITICAL: Task Management is MANDATORY (CC 2.1.16)",
+      "Task Management",
       "STEP 0: Effort-Aware Fix Scaling (CC 2.1.76)",
       "STEP 0a: Verify User Intent",
       "Sub-question: Local-CI Strategy (AskUserQuestion, M118 #1467)",
@@ -7522,7 +7512,7 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "5. Trans Component (Rich Text)",
       "Upstream coverage (do not restate)",
       "Translation File Structure",
-      "Anti-Patterns (FORBIDDEN)",
+      "Anti-Patterns (avoid)",
       "Quick Reference",
       "Checklist",
       "Integration with Agents",
@@ -7628,7 +7618,7 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "Step 0a: Project Context Discovery",
       "Worktree Isolation (CC 2.1.49)",
       "Step 0b: Blast-Radius Clarification (ask \"what\" before \"how\")",
-      "Task Management (MANDATORY)",
+      "Task Management",
       "Workflow (10 Phases)",
       "Phase Handoffs (CC 2.1.71)",
       "Progressive Output (CC 2.1.76+)",
@@ -7643,7 +7633,7 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "Next Steps (suggest to user after implementation)",
       "PushNotification on Completion (CC 2.1.110+)",
       "Agent Coordination",
-      "Dispatch envelope (CC 2.1.142+ flags: M146-6 / #1849)",
+      "Dispatch envelope",
       "Context Passing",
       "SendMessage (Active Coordination)",
       "Skill Chain",
@@ -7654,11 +7644,9 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
     ]
   },
   {
-    "url": "/docs/reference/skills/implement/references",
-    "title": "Implement: References",
+    "url": "/docs/reference/skills/implement/references/agent-phases",
+    "title": "Implement: Agent Phases Reference",
     "headings": [
-      "References (21)",
-      "Agent Phases",
       "128K Output Token Strategy",
       "Phase 4: Architecture Design (5 Agents)",
       "Agent 1: Workflow Architect",
@@ -7689,8 +7677,13 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "Phase 9: Documentation",
       "Phase 10: Post-Implementation Reflection & Cleanup",
       "Worktree Cleanup (CC 2.1.72)",
-      "Reflection",
-      "Agent Teams Full Stack",
+      "Reflection"
+    ]
+  },
+  {
+    "url": "/docs/reference/skills/implement/references/agent-teams-full-stack",
+    "title": "Implement: Agent Teams: Full-Stack Feature Pipeline",
+    "headings": [
       "Team Formation",
       "Team Name Pattern",
       "Teammate Spawn Prompts",
@@ -7705,16 +7698,26 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "Per-Teammate Worktree Setup",
       "Lead Synthesis Protocol",
       "Cost Comparison",
-      "When to Use",
-      "Agent Teams Phases",
+      "When to Use"
+    ]
+  },
+  {
+    "url": "/docs/reference/skills/implement/references/agent-teams-phases",
+    "title": "Implement: Agent Teams Phase Alternatives",
+    "headings": [
       "Phase 4: Agent Teams Architecture Design",
       "Phase 5: Agent Teams Implementation",
       "Phase 6: Agent Teams Integration",
       "Phase 6b: Team Teardown (Agent Teams Only)",
       "1. Merge Worktrees",
       "2. Shut Down Teammates",
-      "3. Clean Up",
-      "Agent Teams Security Audit",
+      "3. Clean Up"
+    ]
+  },
+  {
+    "url": "/docs/reference/skills/implement/references/agent-teams-security-audit",
+    "title": "Implement: Agent Teams: Security Audit Pipeline",
+    "headings": [
       "Team Formation",
       "Team Name Pattern",
       "Teammate Spawn Prompts",
@@ -7723,39 +7726,86 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "3. ai-safety-auditor (LLM Security)",
       "Lead Synthesis Protocol",
       "Cost Comparison Baseline",
-      "When to Use",
-      "Blast Radius Clarification",
+      "When to Use"
+    ]
+  },
+  {
+    "url": "/docs/reference/skills/implement/references/blast-radius-clarification",
+    "title": "Implement: Blast-Radius Clarification (ask \\\"what\\\" before \\\"how\\\")",
+    "headings": [
       "When to run",
       "Blast-radius order (ask highest first; skip any tier already unambiguous)",
       "Protocol",
       "Decisions table (written to state + PR body)",
       "Why (the failure classes this closes)",
-      "Anti-patterns",
-      "Cc Enhancements",
+      "Anti-patterns"
+    ]
+  },
+  {
+    "url": "/docs/reference/skills/implement/references/cc-enhancements",
+    "title": "Implement: CC 2.1.30+ Enhancements",
+    "headings": [
       "Task Metrics",
       "Tool Usage Guidance (CC 2.1.31)",
-      "Session Resume Hints (CC 2.1.31)",
-      "Claude Code",
-      "Session recovery",
-      "E2E Verification",
+      "Session Resume Hints (CC 2.1.31)"
+    ]
+  },
+  {
+    "url": "/docs/reference/skills/implement/references/claude-code",
+    "title": "Implement: Claude Code adapter: implement",
+    "headings": [
+      "Session recovery"
+    ]
+  },
+  {
+    "url": "/docs/reference/skills/implement/references/dispatch-envelope",
+    "title": "Implement: Dispatch envelope",
+    "headings": [
+      "Dispatch envelope (CC 2.1.142+ flags , M146-6 / #1849)"
+    ]
+  },
+  {
+    "url": "/docs/reference/skills/implement/references/e2e-verification",
+    "title": "Implement: E2E Verification Guide",
+    "headings": [
       "Browser Testing (UI features)",
       "API Testing (Backend features)",
       "Full-Stack Verification",
       "What to Check",
-      "When to Skip",
-      "Effort Ladder",
+      "When to Skip"
+    ]
+  },
+  {
+    "url": "/docs/reference/skills/implement/references/effort-ladder",
+    "title": "Implement: Effort Ladder: when implement runs at low",
+    "headings": [
       "The ladder",
       "Low is right when ALL of these hold",
       "Medium (the default) when ANY of these hold",
       "High for implement itself",
-      "How to apply it",
-      "Feedback Loop",
+      "How to apply it"
+    ]
+  },
+  {
+    "url": "/docs/reference/skills/implement/references/feedback-loop",
+    "title": "Implement: Continuous Feedback Loop",
+    "headings": [
       "After Each Task Completion",
-      "Feedback Triggers",
-      "Interview Mode",
+      "Feedback Triggers"
+    ]
+  },
+  {
+    "url": "/docs/reference/skills/implement/references/interview-mode",
+    "title": "Implement: Interview / Take-Home Mode",
+    "headings": [
       "Constraints",
-      "README Template",
-      "Manual Worktree Pattern",
+      "README Template"
+    ]
+  },
+  {
+    "url": "/docs/reference/skills/implement/references/manual-worktree-pattern",
+    "title": "Implement: Manual Pre-Create Worktree Pattern",
+    "headings": [
       "TL;DR",
       "The bug",
       "The fix (Wave 2 / 3 pattern from M164)",
@@ -7764,8 +7814,13 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "Constraints on the agent prompt",
       "What this DOESN'T fix",
       "Cleanup",
-      "References",
-      "Micro Planning Guide",
+      "References"
+    ]
+  },
+  {
+    "url": "/docs/reference/skills/implement/references/micro-planning-guide",
+    "title": "Implement: Micro-Planning Guide",
+    "headings": [
       "What to Include",
       "Planning Process",
       "Step 1: Define Scope Boundaries",
@@ -7774,13 +7829,27 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "Time-Boxing Techniques",
       "At Break Point",
       "When to Break Down Further",
-      "Anti-Patterns",
-      "Orchestration Modes",
+      "Anti-Patterns"
+    ]
+  },
+  {
+    "url": "/docs/reference/skills/implement/references/orchestration-modes",
+    "title": "Implement: Orchestration Mode Selection",
+    "headings": [
       "Decision Logic",
       "Comparison Table",
-      "Fallback",
-      "Phase 6 Pattern Check",
-      "Scope Creep Detection",
+      "Fallback"
+    ]
+  },
+  {
+    "url": "/docs/reference/skills/implement/references/phase-6-pattern-check",
+    "title": "Implement: Phase 6 pattern check (fork-safe)",
+    "headings": []
+  },
+  {
+    "url": "/docs/reference/skills/implement/references/scope-creep-detection",
+    "title": "Implement: Scope Creep Detection",
+    "headings": [
       "Warning Signs",
       "Detection Checklist",
       "Files Changed vs Planned",
@@ -7792,8 +7861,13 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "If Score 3-5 (Moderate)",
       "If Score 6-8 (Significant)",
       "If Score 9-10 (Major)",
-      "Prevention Tips",
-      "Team Worktree Setup",
+      "Prevention Tips"
+    ]
+  },
+  {
+    "url": "/docs/reference/skills/implement/references/team-worktree-setup",
+    "title": "Implement: Team Worktree Setup",
+    "headings": [
       "Branch Naming Convention",
       "Worktree Setup Commands",
       "Teammate Assignment",
@@ -7803,20 +7877,35 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "Cleanup",
       "When to Skip Worktrees",
       "Config Sharing (CC 2.1.63+)",
-      "Worktree + Agent Teams Checklist",
-      "Test Requirements Matrix",
+      "Worktree + Agent Teams Checklist"
+    ]
+  },
+  {
+    "url": "/docs/reference/skills/implement/references/test-requirements-matrix",
+    "title": "Implement: Test Requirements Matrix",
+    "headings": [
       "Required Tests by Change Type",
       "Real-Service Detection (Phase 6)",
       "Phase 9 Gate",
       "Test Coverage Expectations",
-      "Test Runner Detection",
-      "Tier Classification",
+      "Test Runner Detection"
+    ]
+  },
+  {
+    "url": "/docs/reference/skills/implement/references/tier-classification",
+    "title": "Implement: Tier Classification & Workflow Mapping",
+    "headings": [
       "Auto-Detection Signals",
       "Tier Classification",
       "Tier → Workflow Mapping",
       "Orchestration Mode",
-      "Tier Override",
-      "Worktree Isolation Mode",
+      "Tier Override"
+    ]
+  },
+  {
+    "url": "/docs/reference/skills/implement/references/worktree-isolation-mode",
+    "title": "Implement: Worktree Isolation Mode",
+    "headings": [
       "When to Use",
       "Workflow",
       "1. Enter Worktree",
@@ -7826,8 +7915,13 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "Context Gate Integration",
       "Config Sharing (CC 2.1.63+)",
       "CLI Alternative",
-      "Limitations",
-      "Worktree Workflow",
+      "Limitations"
+    ]
+  },
+  {
+    "url": "/docs/reference/skills/implement/references/worktree-workflow",
+    "title": "Implement: Git Worktree Workflow",
+    "headings": [
       "When to Use Worktrees",
       "Setup Commands",
       "Workflow",
@@ -8431,6 +8525,7 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "Quick Reference",
       "Key Decisions",
       "Spec & Governance",
+      "2026-07-28 changes to plan for",
       "Feature Maturity",
       "SDK landscape (2026-Q2)",
       "Debugging with Claude Code",
@@ -8634,7 +8729,7 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
     "headings": [
       "Argument Resolution",
       "Usage",
-      "CRITICAL: Use AskUserQuestion When No Subcommand",
+      "When No Subcommand Is Given",
       "Subcommands",
       "Scheduled Sweeps (cron)",
       "Nightly KG staleness report",
@@ -9217,7 +9312,7 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
     "headings": [
       "Quick Reference",
       "Core Web Vitals",
-      "2026 Thresholds",
+      "Thresholds and stricter team budgets",
       "Render Optimization",
       "Lazy Loading",
       "Image Optimization",
@@ -10530,7 +10625,7 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
     "url": "/docs/reference/skills/release-management",
     "title": "Release Management",
     "headings": [
-      "CRITICAL: Task Management is MANDATORY (CC 2.1.16)",
+      "Tracking multi-phase releases",
       "Quick Reference",
       "Create Release",
       "List & View Releases",
@@ -10595,7 +10690,7 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "Step 2: Load Config",
       "Step 2b: Choose Sync Targets",
       "Step 3: Update NotebookLM Sources",
-      "Step 4: Ingest to HQ Knowledge Base (Optional)",
+      "Step 4: Ingest to a Knowledge Base (Optional)",
       "Step 5: Generate Podcast (Optional)",
       "Output"
     ]
@@ -10915,7 +11010,7 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "Input Validation",
       "OWASP Top 10",
       "LLM Safety",
-      "Context Separation (CRITICAL)",
+      "Context Separation",
       "Output Validation Pipeline",
       "PII Masking",
       "Scanning",
@@ -11155,7 +11250,7 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "When to Use",
       "Quick Start",
       "Argument Resolution",
-      "CRITICAL: Task Management is MANDATORY (CC 2.1.16)",
+      "Task Tracking",
       "The Phases",
       "Phase 1: Scan",
       "Phase 2: Stack Detection",
@@ -11328,18 +11423,18 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "Inputs",
       "How it works",
       "Push, do not poll (CC 2.1.224+)",
-      "Phase 1: Spec validation",
-      "Phase 2: Topology sort",
-      "Phase 3: Dispatch wave",
-      "Phase 4: Wave gate",
-      "Phase 5: Auto-rebase on conflicts",
-      "Phase 6: Final report",
+      "Phase 1, Spec validation",
+      "Phase 2, Topology sort",
+      "Phase 3, Dispatch wave",
+      "Phase 4, Wave gate",
+      "Phase 5, Auto-rebase on conflicts",
+      "Phase 6, Final report",
       "Hard rules",
       "Failure modes you'll actually hit",
       "Related Skills",
       "What this skill does NOT do",
       "Example invocation",
-      "Why this exists (one paragraph)"
+      "Why this exists"
     ]
   },
   {
@@ -12004,7 +12099,7 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "Structure scalable component libraries using atomic design and composition patterns: HIGH",
       "Design System Component Architecture",
       "Atomic Design Levels",
-      "WCAG 2.1 Level AA Requirements",
+      "WCAG 2.2 Level AA Requirements",
       "Accessibility Essentials",
       "Key Decisions",
       "Use 8px grid spacing scale for consistent component and layout spacing: MEDIUM",
@@ -12403,7 +12498,7 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
     "headings": [
       "Argument Resolution",
       "Question budget: ZERO before the first render",
-      "CRITICAL: Task Tracking",
+      "Task Tracking",
       "STEP -1: Check Memory for Prior Plans",
       "STEP 0: Detect or Clarify Plan Context",
       "STEP 0.5: Probe Formats (silent, no question here)",

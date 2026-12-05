@@ -558,7 +558,10 @@ def first_prose_line(body: str, max_len: int = 160) -> str:
         paragraph.append(line)
     if not paragraph:
         return ""
-    text = re.sub(r"[*_`]", "", " ".join(paragraph))
+    # Braces go with the code markup: the summary is plain text in frontmatter
+    # and in the parent page's list, and a 160-char cut inside `{slug}` leaves
+    # an unclosed `{` that MDX parses as an expression.
+    text = re.sub(r"[*_`{}]", "", " ".join(paragraph))
     sentence = re.split(r"(?<=[.!?])\s", text, maxsplit=1)[0].rstrip(":")
     if len(sentence) > max_len:
         sentence = sentence[: max_len - 3].rstrip() + "..."

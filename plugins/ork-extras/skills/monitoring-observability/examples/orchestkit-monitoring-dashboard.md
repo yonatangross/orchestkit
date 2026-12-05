@@ -1,10 +1,10 @@
-# OrchestKit Monitoring Dashboard - Real Implementation
+# Example Monitoring Dashboard (OrchestKit-style setup)
 
-This document shows OrchestKit's actual monitoring setup including metrics, dashboards, and alerting rules.
+This document sketches one monitoring setup for an LLM application: metrics, dashboards and alerting rules. All figures, model names and prices below are illustrative samples as of 2026-12, not measurements. Replace them with your own data and current provider prices.
 
 ## Overview
 
-**OrchestKit Monitoring Stack:**
+**Example monitoring stack:**
 - **Logs**: Structlog (JSON) → Loki
 - **Metrics**: Prometheus (RED + business metrics)
 - **Traces**: Langfuse (LLM observability)
@@ -71,8 +71,8 @@ sum(increase(llm_cost_dollars_total[1h])) by (operation)
 | Model | Daily Cost | Monthly (Projected) |
 |-------|------------|---------------------|
 | claude-sonnet-5-5 | $5.20 | $156 |
-| gemini-3-flash-preview | $1.80 | $54 |
-| voyage-code-2 | $0.40 | $12 |
+| example-fast-model | $1.80 | $54 |
+| example-embedding-model | $0.40 | $12 |
 | **Total** | **$7.40** | **$222** |
 
 **Cache Performance Panel:**
