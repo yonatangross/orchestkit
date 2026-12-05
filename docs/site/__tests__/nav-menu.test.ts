@@ -1,7 +1,7 @@
 // The top nav: the logo goes home, Docs / Cookbook / Reference open submenus,
 // and every submenu item points at a docs page that exists.
 
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { baseOptions } from "@/app/layout.config";
@@ -24,6 +24,13 @@ describe("top nav", () => {
 
 	it("brand mark comes from the one BRAND slot", () => {
 		expect(BRAND.mark).toMatch(/^\/brand\//);
+	});
+
+	it("the brand SVG has the #mark the nav uses, and favicon.svg is a copy of it", () => {
+		const pub = join(__dirname, "..", "public");
+		const source = readFileSync(join(pub, BRAND.mark), "utf8");
+		expect(source).toContain('id="mark"');
+		expect(readFileSync(join(pub, "favicon.svg"), "utf8")).toBe(source);
 	});
 
 	it.each(["Docs", "Cookbook", "Reference"])("%s is a submenu with items", (name) => {

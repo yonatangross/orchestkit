@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+<!--
+  The OrchestKit site mark: a gold conductor, baton raised, on a plum tile.
+  Colours are design tokens (app/tokens/design-tokens-1.0.0.css); a favicon
+  cannot read the page's variables, so the resolved values are written here:
+    #221b22  ref-color-plum-ground     tile, dark
+    #c8962f  ref-color-gold-l700       figure, dark
+    #f5ede4  ref-color-paper-l950      tile, light
+    #8a6415  ref-color-gold-l700-deep  figure, light
+  The nav pulls #mark through <use> and sets mark-tile and mark-figure from the
+  tokens themselves, so it follows the site theme toggle.
+-->
+<style>
+  :root { --file-tile: #221b22; --file-figure: #c8962f; }
+  @media (prefers-color-scheme: light) { :root { --file-tile: #f5ede4; --file-figure: #8a6415; } }
+</style>
+<g id="mark">
+  <rect width="64" height="64" rx="14" style="fill: var(--mark-tile, var(--file-tile, #221b22))"/>
+  <g style="fill: var(--mark-figure, var(--file-figure, #c8962f))">
+    <circle cx="36" cy="17" r="7.5"/>
+    <path d="M26 26H46L42.5 42H29.5Z"/>
+    <path d="M29.500 41H36L31 57H21Z"/>
+    <path d="M36 41H42.500L51 57H41Z"/>
+  </g>
+  <g style="fill: none; stroke: var(--mark-figure, var(--file-figure, #c8962f)); stroke-linecap: round; stroke-linejoin: round">
+    <path d="M29 29L18 28L15 19" stroke-width="6"/>
+    <path d="M43 29L50 34L48 41" stroke-width="5"/>
+    <path d="M15 19L8 7" stroke-width="3.500"/>
+  </g>
+</g>
+</svg>
