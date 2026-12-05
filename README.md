@@ -685,6 +685,10 @@ See [CONTRIBUTING.md](./CONTRIBUTING.md) for details.
 <!-- AUTO-GENERATED from CHANGELOG.md by scripts/stamp-whats-new.mjs — do not hand-edit between the ork:whats-new markers. -->
 <!-- Regenerated on `npm run build`; CI (`--check`) fails if this is stale. Full history: [CHANGELOG.md](CHANGELOG.md). -->
 
+**[v10.23.1](https://github.com/yonatangross/orchestkit/compare/v10.23.0...v10.23.1)** · 2026-12-05
+
+- **tests:** park a regular-file tsc in the pre-push exit-status test (#5594)
+
 **[v10.23.0](https://github.com/yonatangross/orchestkit/compare/v10.22.9...v10.23.0)** · 2026-12-05
 
 - **site:** single source for site facts (#5572)
@@ -719,15 +723,6 @@ See [CONTRIBUTING.md](./CONTRIBUTING.md) for details.
 - **deps:** record the npm install-scripts policy for esbuild and fsevents (#5562)
 - **github:** welcome first-time contributors, trim CONTRIBUTING.md (#5561), closes [#3251](https://github.com/yonatangross/orchestkit/issues/3251)
 - …and 4 more (see [CHANGELOG.md](CHANGELOG.md))
-
-**[v10.22.3](https://github.com/yonatangross/orchestkit/compare/v10.22.2...v10.22.3)** · 2026-12-04
-
-- the 2026-12-04 issue batch (hooks, models, doctor, agents, skills, mods) (#5560)
-- **deps-dev:** bump @testing-library/jest-dom in /docs/site (#5552)
-- **deps-dev:** bump the vitest group (#5554)
-- **deps-dev:** bump vitest from 5.1.0 to 5.1.1 in the vitest group (#5540)
-- **deps-dev:** bump vitest in /docs/site in the vitest group (#5538)
-- …and 6 more (see [CHANGELOG.md](CHANGELOG.md))
 
 _See [CHANGELOG.md](CHANGELOG.md) for the full release history._
 <!--/ork-->

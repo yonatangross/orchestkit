@@ -5,6 +5,13 @@ All notable changes to the OrchestKit Claude Code Plugin will be documented in t
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [10.23.1](https://github.com/yonatangross/orchestkit/compare/v10.23.0...v10.23.1) (2026-12-05)
+
+
+### Bug Fixes
+
+* **tests:** park a regular-file tsc in the pre-push exit-status test ([#5594](https://github.com/yonatangross/orchestkit/issues/5594)) ([159fd7b](https://github.com/yonatangross/orchestkit/commit/159fd7b4b0a35787146901818e9d2ad9fbe0f941))
+
 ## [10.23.0](https://github.com/yonatangross/orchestkit/compare/v10.22.9...v10.23.0) (2026-12-05)
 
 

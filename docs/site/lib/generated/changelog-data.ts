@@ -18,6 +18,20 @@ export interface ChangelogEntry {
 
 export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
   {
+    "version": "10.23.1",
+    "date": "2026-12-05",
+    "compareUrl": "https://github.com/yonatangross/orchestkit/compare/v10.23.0...v10.23.1",
+    "sections": [
+      {
+        "type": "fixed",
+        "heading": "Bug Fixes",
+        "items": [
+          "**tests:** park a regular-file tsc in the pre-push exit-status test ([#5594](https://github.com/yonatangross/orchestkit/issues/5594)) ([159fd7b](https://github.com/yonatangross/orchestkit/commit/159fd7b4b0a35787146901818e9d2ad9fbe0f941))"
+        ]
+      }
+    ]
+  },
+  {
     "version": "10.23.0",
     "date": "2026-12-05",
     "compareUrl": "https://github.com/yonatangross/orchestkit/compare/v10.22.9...v10.23.0",
