@@ -1429,16 +1429,23 @@ def _detect_behavior(source: str, command: str) -> str:
     code_only = re.sub(r"/\*\*[\s\S]*?\*/", "", source)  # block comments
     code_only = re.sub(r"//.*$", "", code_only, flags=re.MULTILINE)  # line comments
 
-    # Blocks: continue:false, PreToolUse deny, or event-agnostic outputBlock
+    # Blocks: continue:false, a decision block, PreToolUse deny, or one of the
+    # per-event block builders (outputBlock was split by event on 2026-12-05).
     if (
         re.search(r"continue\s*:\s*false", code_only)
+        or re.search(r"decision\s*:\s*['\"]block['\"]", code_only)
         or "outputDeny" in code_only
-        or "outputBlock" in code_only
+        or re.search(r"output(Stop|PostTool|ConfigChange|Elicitation)Block\b", code_only)
+        or "outputStopSession" in code_only
     ):
         return "blocks"
 
     # Injects: produces additionalContext
-    if "additionalContext" in code_only or "outputAllowWithContext" in code_only:
+    if (
+        "additionalContext" in code_only
+        or "outputPreToolModelHint" in code_only
+        or "outputWithContext" in code_only
+    ):
         return "injects"
 
     # Silent: suppressOutput or outputSilentSuccess without blocking/injecting

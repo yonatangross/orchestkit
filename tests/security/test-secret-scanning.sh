@@ -74,9 +74,11 @@ run_scanner_edit() {
     '{"tool_name":"Edit","tool_input":{"file_path":$fp,"old_string":"placeholder","new_string":$ns}}')"
 }
 
+# A PreToolUse block is the permission deny. Since the 2026-12-05 hook audit a
+# deny keeps Claude's turn (continue:true), so continue:false is not the signal.
 is_blocked() {
   local result="$1"
-  [[ "$result" == *'"continue": false'* ]] || [[ "$result" == *'"continue":false'* ]]
+  printf '%s' "$result" | jq -e '.hookSpecificOutput.permissionDecision == "deny"' >/dev/null 2>&1
 }
 
 # A starved or crashed run fails the suite as a HARNESS ERROR, never as a
