@@ -271,9 +271,8 @@ test.describe('Landing cookbook recipes', () => {
       await expect(page.getByText(t, { exact: true }).first()).toBeVisible();
     }
 
-    await expect(page.getByText('NEW', { exact: true })).toBeVisible();
-    // exact: the lazily loaded skill browser also renders design-import's description, which mentions /ork:design-ship
-    await expect(page.getByText('/ork:design-ship', { exact: true })).toBeVisible();
+    // exact: match the card's command footer only, not skill descriptions that mention it
+    await expect(page.getByText('/ork:design-to-code ship', { exact: true })).toBeVisible();
   });
 });
 

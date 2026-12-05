@@ -83,7 +83,7 @@ describe("plugin install command", () => {
 	it("the in-session slash commands match the documented flow", () => {
 		expect(SITE.installSlashCommands).toEqual([
 			"/plugin marketplace add yonatangross/orchestkit",
-			"/plugin install ork",
+			"/plugin install ork@orchestkit",
 		]);
 	});
 

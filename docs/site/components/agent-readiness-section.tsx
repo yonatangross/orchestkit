@@ -42,7 +42,7 @@ const SURFACES: readonly Surface[] = [
 		href: "/",
 		proof: "SoftwareApplication, Organization, WebSite with SearchAction, FAQPage",
 	},
-	{ name: "MCP server", path: "/api/mcp", href: "/api/mcp", proof: "Streamable HTTP, two read-only tools" },
+	{ name: "MCP server", path: "/api/mcp", href: "/api/mcp", proof: "Streamable HTTP, read-only tools" },
 	{ name: "Actions MCP", path: "/api/mcp/actions", href: "/api/mcp/actions", proof: "Second MCP endpoint for actions" },
 	{ name: "WebMCP in the browser", path: "/", href: "/", proof: "search_docs and get_page registered on every page" },
 	{ name: "OpenAPI spec", path: "/api/openapi", href: "/api/openapi", proof: "Read-only API description" },

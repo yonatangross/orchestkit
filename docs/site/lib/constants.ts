@@ -22,7 +22,7 @@ export const SITE = {
   // The same install as slash commands, typed inside a Claude Code session.
   installSlashCommands: [
     "/plugin marketplace add yonatangross/orchestkit",
-    "/plugin install ork",
+    "/plugin install ork@orchestkit",
   ],
   // Public href is same-origin. /community is the hub. The WhatsApp invite
   // rotates behind yonyon.ai/go/orchestkit. Never a raw wa.me here.

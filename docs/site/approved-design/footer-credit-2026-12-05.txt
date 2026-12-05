@@ -1,0 +1,15 @@
+FOOTER CREDIT · approved mockup · 2026-12-05 (operator: "Approved as drawn")
+File: docs/site/components/site-footer.tsx:15
+
+┌──────────────────────────────────────────────────────────┐
+│  ┌──┐                                                     │
+│  │y▪│ OrchestKit is built by Yonyon  ·  Built with Fumadocs│
+│  └──┘                      ‾‾‾‾‾‾                         │
+│  18px mark, rx rounded      link -> https://yonyon.ai     │
+│  (plum bg, cream y, gold ▪) underline like Fumadocs link  │
+└──────────────────────────────────────────────────────────┘
+ hover: mark lifts 1px + gold square brightens · new tab, noopener
+ a11y: mark is aria-hidden, link text "Yonyon" is the name
+ dark theme: same mark (plum tile reads on dark bg)
+ mark source: yonatan-hq/portfolio public/favicon.svg (inline copy; may drift, nothing checks it)
+ link href: YONYON.apex from docs/site/lib/constants.ts:136 (by construction)

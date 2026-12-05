@@ -91,7 +91,7 @@ vi.mock("..//lib/constants", () => ({
       "claude plugin marketplace add yonatangross/orchestkit && claude plugin install ork@orchestkit",
     installSlashCommands: [
       "/plugin marketplace add yonatangross/orchestkit",
-      "/plugin install ork",
+      "/plugin install ork@orchestkit",
     ],
     communityUrl: "/community",
     ccVersion: "2.1.148+",
