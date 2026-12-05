@@ -21,6 +21,9 @@
 
 import { vi } from 'vitest';
 import type { HookResult, HookInput } from '../../types.js';
+// Pure, side-effect free: the permission and block builders below wrap the real
+// ones, so their shapes match lib/output.ts by construction.
+import * as realOutput from '../../lib/output.js';
 
 // =============================================================================
 // TYPE SAFETY: Import the real module type so our mocks stay in sync
@@ -214,11 +217,8 @@ export function mockCommonBasic(
     })),
     outputError: vi.fn((message: string): HookResult => ({ continue: true, systemMessage: message })),
     outputWarning: vi.fn((message: string): HookResult => ({ continue: true, systemMessage: `\u26a0 ${message}` })),
-    outputDeny: vi.fn((reason: string): HookResult => ({
-      continue: false,
-      stopReason: reason,
-      hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'deny', permissionDecisionReason: reason },
-    })),
+    outputDeny: vi.fn(realOutput.outputDeny),
+    outputDenyAndStop: vi.fn(realOutput.outputDenyAndStop),
     outputAsk: vi.fn((reason: string): HookResult => ({
       continue: true,
       suppressOutput: true,

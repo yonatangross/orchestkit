@@ -328,10 +328,10 @@ describe('lib/common.ts', () => {
   });
 
   describe('outputDeny', () => {
-    test('returns deny with reason', () => {
+    test('returns deny with reason and keeps the turn', () => {
       const result = outputDeny('Access denied');
-      expect(result.continue).toBe(false);
-      expect(result.stopReason).toBe('Access denied');
+      expect(result.continue).toBe(true);
+      expect(result.stopReason).toBeUndefined();
       expect(result.hookSpecificOutput?.permissionDecision).toBe('deny');
       expect(result.hookSpecificOutput?.permissionDecisionReason).toBe('Access denied');
     });

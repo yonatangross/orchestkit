@@ -447,9 +447,37 @@ export function outputWarning(message: string): HookResult {
 }
 
 /**
- * Output deny with feedback logging (CC 2.1.7)
+ * PreToolUse deny: block this tool call and hand the reason to Claude.
+ *
+ * The deny lives in hookSpecificOutput.permissionDecision; CC shows
+ * permissionDecisionReason to Claude, which can then pick another route. It
+ * deliberately carries no `continue:false`: per the hooks reference that field
+ * makes "Claude stop processing entirely", so a deny that also set it ended the
+ * whole turn on every guard hit (measured on CC 2.1.337: stop_reason tool_use,
+ * empty result; enforced by __tests__/lib/hook-output-contract.test.ts).
+ *
+ * A dispatcher that merges member results must short-circuit on
+ * permissionDecision 'deny', not only on `continue === false`.
  */
 export function outputDeny(reason: string): HookResult {
+  return {
+    continue: true,
+    hookSpecificOutput: {
+      hookEventName: 'PreToolUse',
+      permissionDecision: 'deny',
+      permissionDecisionReason: reason,
+    },
+  };
+}
+
+/**
+ * PreToolUse deny that ALSO ends Claude's turn (`continue:false`).
+ *
+ * Only for a hook whose job is to stop the session, such as the /goal budget
+ * brake (lib/goal-run.ts), where a plain deny was measured to loop. Every guard
+ * that only refuses one call uses outputDeny().
+ */
+export function outputDenyAndStop(reason: string): HookResult {
   return {
     continue: false,
     stopReason: reason,

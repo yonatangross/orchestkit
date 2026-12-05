@@ -28,6 +28,7 @@ export {
   outputError,
   outputWarning,
   outputDeny,
+  outputDenyAndStop,
   outputAsk,
   outputDefer,
   outputWithUpdatedInput,

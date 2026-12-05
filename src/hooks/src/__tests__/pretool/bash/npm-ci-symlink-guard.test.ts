@@ -24,8 +24,10 @@ function linksAt(...paths: string[]) {
   return { isSymlink: (p: string) => set.has(p) };
 }
 
+// A deny is the permissionDecision alone: outputDeny() keeps the turn since the 2026-12-05 hook
+// audit, so continue is true on a deny (asserted once below, through the dispatcher).
 function denied(result: { continue?: boolean; hookSpecificOutput?: { permissionDecision?: string } }): boolean {
-  return result.continue === false && result.hookSpecificOutput?.permissionDecision === 'deny';
+  return result.hookSpecificOutput?.permissionDecision === 'deny';
 }
 
 // The speed tests below measure growth, not the clock. Four times the input may cost at most eight
@@ -187,6 +189,9 @@ describe('through sync-bash-dispatcher, real filesystem', () => {
   it('denies npm ci in a worktree whose node_modules is a symlink', () => {
     const result = syncBashDispatcher(bash('npm ci', join(root, 'wt')), NOOP_CTX);
     expect(denied(result)).toBe(true);
+    // The deny reaches CC through the dispatcher and keeps Claude's turn.
+    expect(result.continue).toBe(true);
+    expect(result).not.toHaveProperty('stopReason');
   });
 
   it('allows npm ci where node_modules is a real directory', () => {
