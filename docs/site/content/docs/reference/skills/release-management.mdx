@@ -16,32 +16,18 @@ description: "Automates GitHub releases with semantic versioning, changelog gene
 
 Automate releases with `gh release`, semantic versioning, and changelog generation.
 
-> **CC ≥ 2.1.118 (M122):** `claude plugin tag <version>` validates the plugin manifest hierarchy (marketplace.json, plugin.json, package.json, version.txt) before tagging. Runs `--dry-run` in CI before release-please opens its release PR; catches manifest drift early. See `src/skills/chain-patterns/references/plugin-tag.md`.
+> **CC ≥ 2.1.118 (M122):** `claude plugin tag <version>` validates the plugin manifest hierarchy (marketplace.json, plugin.json, package.json, version.txt) before tagging. Runs `--dry-run` in CI before release-please opens its release PR; catches manifest drift early. See the plugin-tag reference in the `ork:chain-patterns` skill.
 
-## CRITICAL: Task Management is MANDATORY (CC 2.1.16)
+## Tracking multi-phase releases
 
-**BEFORE doing ANYTHING else, create tasks to track progress:**
+For a release with several phases, track them with tasks. Create one task per phase and mark each `in_progress` then `completed` as you go. Skip this for a single `gh release create`.
 
 ```python
-# 1. Create main task IMMEDIATELY
-TaskCreate(
-  subject="Release: {version}",
-  description="Creating release with semantic versioning and changelog",
-  activeForm="Releasing {version}"
-)
-
-# 2. Create subtasks for each release phase
+TaskCreate(subject="Release: {version}", description="Version, changelog, release, verify", activeForm="Releasing {version}")
 TaskCreate(subject="Version & changelog", activeForm="Determining version and generating changelog")
 TaskCreate(subject="Create release", activeForm="Creating GitHub release")
 TaskCreate(subject="Verify & announce", activeForm="Verifying release and announcing")
-
-# 3. Set dependencies for sequential phases
-TaskUpdate(taskId="3", addBlockedBy=["2"])
-TaskUpdate(taskId="4", addBlockedBy=["3"])
-
-# 4. Update status as you progress
-TaskUpdate(taskId="2", status="in_progress")  # When starting
-TaskUpdate(taskId="2", status="completed")    # When done
+# Order the phases with TaskUpdate(taskId=<created id>, addBlockedBy=[<previous id>]) using the ids TaskCreate returned.
 ```
 
 ## Quick Reference
@@ -166,13 +152,13 @@ Load Read("references/release-automation.md") for CI workflow, bump script, and 
 2. **Draft releases first** - Review notes before publishing
 3. **Generate notes from PRs** - Accurate, automatic history
 4. **Close milestone on release** - Track completion
-5. **Tag main only** - Never tag feature branches
+5. **Tag main only** - Keep feature branches untagged
 6. **Announce breaking changes** - Prominent in release notes
 
 ## Related Skills
 
 - `ork:github-operations`: Milestones, issues, and CLI reference
-- `ork:github-operations`: Branch management and git operations
+- `ork:chain-patterns`: plugin-tag reference for manifest-aware tagging
 
 ## References
 
@@ -492,7 +478,7 @@ jobs:
   release:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Build
         run: npm run build

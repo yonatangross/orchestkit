@@ -1,6 +1,6 @@
 # /ork:dev boot sequence — annotated walkthrough
 
-Verified against real CLI surfaces (2026-04-27): `portless 0.10.x`, `emulate 0.4.x`, `agent-browser 0.25.x+`. The actual implementation lives at `scripts/boot.sh` — this doc explains *why* each step does what it does.
+Written against the CLI surfaces of portless, emulate and agent-browser as of 2026-04-27. Probe the installed versions (`portless --version`, `agent-browser --version`) before relying on flags documented here. The actual implementation lives at `scripts/boot.sh` — this doc explains *why* each step does what it does.
 
 ## Architecture
 
@@ -121,7 +121,7 @@ Skipping stage 1 risks racing portless's registration; skipping stage 2 races th
 AGENT_BROWSER_SESSION="${slug}" agent-browser open "${base_url}" >>"${LOG_FILE}" 2>&1 || true
 ```
 
-Sessions in agent-browser 0.25.x are **lazy** — they don't have daemons, they're just isolation namespaces. Setting `AGENT_BROWSER_SESSION=<name>` is equivalent to `--session <name>` flag. The browser actually starts on first navigation. Pre-warming with `open <base_url>` registers the session as active, so subsequent `/ork:expect` runs reuse the same session by name.
+Sessions in agent-browser are **lazy** — they don't have daemons, they're just isolation namespaces. Setting `AGENT_BROWSER_SESSION=<name>` is equivalent to `--session <name>` flag. The browser actually starts on first navigation. Pre-warming with `open <base_url>` registers the session as active, so subsequent `/ork:expect` runs reuse the same session by name.
 
 ## Step 7 — atomic state write
 

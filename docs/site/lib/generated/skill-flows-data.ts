@@ -67,7 +67,7 @@ export const SKILL_FLOWS: Record<string, SkillFlow> = {
           },
           {
             "num": "",
-            "label": "Anti-Patterns (FORBIDDEN)",
+            "label": "Anti-Patterns",
             "does": "",
             "out": null,
             "tag": null
@@ -173,7 +173,7 @@ export const SKILL_FLOWS: Record<string, SkillFlow> = {
           },
           {
             "num": "",
-            "label": "Anti-Patterns (FORBIDDEN)",
+            "label": "Anti-Patterns",
             "does": "",
             "out": null,
             "tag": null
@@ -476,13 +476,6 @@ export const SKILL_FLOWS: Record<string, SkillFlow> = {
             "does": "",
             "out": null,
             "tag": null
-          },
-          {
-            "num": "",
-            "label": "Capability Details",
-            "does": "",
-            "out": null,
-            "tag": null
           }
         ]
       }
@@ -606,7 +599,7 @@ export const SKILL_FLOWS: Record<string, SkillFlow> = {
           },
           {
             "num": "",
-            "label": "Anti-Patterns (FORBIDDEN)",
+            "label": "Common Layering Violations",
             "does": "",
             "out": null,
             "tag": null
@@ -802,7 +795,7 @@ export const SKILL_FLOWS: Record<string, SkillFlow> = {
           },
           {
             "num": "",
-            "label": "Anti-Patterns (FORBIDDEN)",
+            "label": "Anti-Patterns",
             "does": "",
             "out": null,
             "tag": null
@@ -841,7 +834,7 @@ export const SKILL_FLOWS: Record<string, SkillFlow> = {
         "nodes": [
           {
             "num": "",
-            "label": "CRITICAL: Task Management is MANDATORY (CC…",
+            "label": "Task tracking",
             "does": "",
             "out": null,
             "tag": null
@@ -855,7 +848,7 @@ export const SKILL_FLOWS: Record<string, SkillFlow> = {
           },
           {
             "num": "",
-            "label": "Report Contract (every audit MUST include a…",
+            "label": "Report Contract (every audit includes all s…",
             "does": "",
             "out": null,
             "tag": null
@@ -1595,7 +1588,7 @@ export const SKILL_FLOWS: Record<string, SkillFlow> = {
           },
           {
             "num": "",
-            "label": "CRITICAL guardrails",
+            "label": "Guardrails",
             "does": "",
             "out": null,
             "tag": null
@@ -2145,7 +2138,7 @@ export const SKILL_FLOWS: Record<string, SkillFlow> = {
           },
           {
             "num": "",
-            "label": "Anti-Patterns (FORBIDDEN)",
+            "label": "Anti-Patterns (these break production)",
             "does": "",
             "out": null,
             "tag": null
@@ -2177,7 +2170,7 @@ export const SKILL_FLOWS: Record<string, SkillFlow> = {
           },
           {
             "num": "",
-            "label": "CRITICAL: Task Management is MANDATORY (CC…",
+            "label": "Task Tracking",
             "does": "",
             "out": null,
             "tag": null
@@ -2786,7 +2779,7 @@ export const SKILL_FLOWS: Record<string, SkillFlow> = {
         "nodes": [
           {
             "num": "",
-            "label": "Critical rules",
+            "label": "Rules",
             "does": "",
             "out": null,
             "tag": null
@@ -3542,7 +3535,7 @@ export const SKILL_FLOWS: Record<string, SkillFlow> = {
           },
           {
             "num": "",
-            "label": "Anti-Patterns (FORBIDDEN)",
+            "label": "Anti-Patterns",
             "does": "",
             "out": null,
             "tag": null
@@ -4016,7 +4009,7 @@ export const SKILL_FLOWS: Record<string, SkillFlow> = {
           },
           {
             "num": "",
-            "label": "Anti-Patterns (FORBIDDEN)",
+            "label": "Anti-Patterns (avoid)",
             "does": "",
             "out": null,
             "tag": null
@@ -4783,7 +4776,7 @@ export const SKILL_FLOWS: Record<string, SkillFlow> = {
           },
           {
             "num": "",
-            "label": "CRITICAL: Use AskUserQuestion When No Subco…",
+            "label": "When No Subcommand Is Given",
             "does": "",
             "out": null,
             "tag": null
@@ -6119,7 +6112,7 @@ export const SKILL_FLOWS: Record<string, SkillFlow> = {
         "nodes": [
           {
             "num": "",
-            "label": "CRITICAL: Task Management is MANDATORY (CC…",
+            "label": "Tracking multi-phase releases",
             "does": "",
             "out": null,
             "tag": null
@@ -6187,7 +6180,7 @@ export const SKILL_FLOWS: Record<string, SkillFlow> = {
           {
             "num": "2b",
             "label": "Choose Sync Targets",
-            "does": "Ask for the four target values: notebooklm, hq_kb, slack, notes.",
+            "does": "Ask for the four target values: notebooklm, kb, slack, notes.",
             "out": null,
             "tag": null
           },
@@ -6200,7 +6193,7 @@ export const SKILL_FLOWS: Record<string, SkillFlow> = {
           },
           {
             "num": "4",
-            "label": "Ingest to HQ Knowledge Base",
+            "label": "Ingest to a Knowledge Base",
             "does": "",
             "out": null,
             "tag": null
@@ -6766,51 +6759,107 @@ export const SKILL_FLOWS: Record<string, SkillFlow> = {
     ]
   },
   "swarm-migrate": {
-    "tier": "headings",
+    "tier": "sections",
     "lanes": [
       {
-        "id": "core",
-        "label": "Steps",
+        "id": "map",
+        "label": "What it covers",
         "nodes": [
           {
-            "num": "1",
-            "label": "Spec validation",
-            "does": "Load <spec-file.yaml>. Verify:",
+            "num": "",
+            "label": "When to use",
+            "does": "",
             "out": null,
             "tag": null
           },
           {
-            "num": "2",
-            "label": "Topology sort",
-            "does": "Build a DAG from upstream edges. Detect cycles → abort. Group nodes by topological wave (wave 0 = no deps, wave 1 = depends only on wave 0, …). Coordinator releases one wave at a time.",
+            "num": "",
+            "label": "Inputs",
+            "does": "",
             "out": null,
             "tag": null
           },
           {
-            "num": "3",
-            "label": "Dispatch wave",
-            "does": "For each repo in the current wave, in parallel (bounded by max_parallel):",
+            "num": "",
+            "label": "How it works",
+            "does": "",
             "out": null,
             "tag": null
           },
           {
-            "num": "4",
-            "label": "Wave gate",
-            "does": "After every wave, check the ledger:",
+            "num": "",
+            "label": "Phase 1, Spec validation",
+            "does": "",
             "out": null,
             "tag": null
           },
           {
-            "num": "5",
-            "label": "Auto-rebase on conflicts",
-            "does": "If a downstream repo's worker hits a merge conflict on rebase (because an upstream merged), the worker:",
+            "num": "",
+            "label": "Phase 2, Topology sort",
+            "does": "",
             "out": null,
             "tag": null
           },
           {
-            "num": "6",
-            "label": "Final report",
-            "does": "When all waves complete (or the swarm pauses/aborts), emit a single markdown report under .swarm-logs/<spec-name>-report.md:",
+            "num": "",
+            "label": "Phase 3, Dispatch wave",
+            "does": "",
+            "out": null,
+            "tag": null
+          },
+          {
+            "num": "",
+            "label": "Phase 4, Wave gate",
+            "does": "",
+            "out": null,
+            "tag": null
+          },
+          {
+            "num": "",
+            "label": "Phase 5, Auto-rebase on conflicts",
+            "does": "",
+            "out": null,
+            "tag": null
+          },
+          {
+            "num": "",
+            "label": "Phase 6, Final report",
+            "does": "",
+            "out": null,
+            "tag": null
+          },
+          {
+            "num": "",
+            "label": "Novel failures (escalated)",
+            "does": "",
+            "out": null,
+            "tag": null
+          },
+          {
+            "num": "",
+            "label": "Hard rules",
+            "does": "",
+            "out": null,
+            "tag": null
+          },
+          {
+            "num": "",
+            "label": "Failure modes you'll actually hit",
+            "does": "",
+            "out": null,
+            "tag": null
+          },
+          {
+            "num": "",
+            "label": "What this skill does NOT do",
+            "does": "",
+            "out": null,
+            "tag": null
+          },
+          {
+            "num": "",
+            "label": "Example invocation",
+            "does": "",
             "out": null,
             "tag": null
           }

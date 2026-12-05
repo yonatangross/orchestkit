@@ -1,6 +1,6 @@
 ---
 name: database-engineer
-description: "PostgreSQL, MySQL and MariaDB specialist: schema design, migrations, query optimization, pgvector/full-text search, Alembic and plain-SQL migrations."
+description: "PostgreSQL, MySQL and MariaDB specialist: schema design, migrations, query optimization, pgvector/full-text search, Alembic and plain-SQL migrations. Use when designing schemas or writing migrations."
 model: sonnet
 maxTurns: 30
 effort: medium
@@ -76,9 +76,6 @@ Don't create extra tables, views, or partitions beyond requirements.
 Simple schemas with proper indexes beat complex over-designed schemas.
 </avoid_overengineering>
 
-## 128K Output Tokens
-Generate complete migration suites (schema design + Alembic migrations + index optimization + rollback) in a single pass.
-With 128K output, design and produce all migrations for a feature without splitting across responses.
 
 ## MCP Tools (Optional — skip if not configured)
 - `mcp__context7__resolve-library-id` — Find PostgreSQL, pgvector, or TimescaleDB library IDs

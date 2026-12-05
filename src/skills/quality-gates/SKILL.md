@@ -35,7 +35,6 @@ This skill teaches agents how to assess task complexity, enforce quality gates, 
 ## Overview
 
 ### Auto-Activate Triggers
-- Receiving a new task assignment
 - Starting a complex feature implementation
 - Before allocating work in Squad mode
 - When requirements seem unclear or incomplete
@@ -53,13 +52,13 @@ This skill teaches agents how to assess task complexity, enforce quality gates, 
 
 ### Complexity Scoring (1-5 Scale)
 
-| Level | Files | Lines | Time | Characteristics |
-|-------|-------|-------|------|-----------------|
-| 1 - Trivial | 1 | < 50 | < 30 min | No deps, no unknowns |
-| 2 - Simple | 1-3 | 50-200 | 30 min - 2 hr | 0-1 deps, minimal unknowns |
-| 3 - Moderate | 3-10 | 200-500 | 2-8 hr | 2-3 deps, some unknowns |
-| 4 - Complex | 10-25 | 500-1500 | 8-24 hr | 4-6 deps, significant unknowns |
-| 5 - Very Complex | 25+ | 1500+ | 24+ hr | 7+ deps, many unknowns |
+| Level | Files | Lines | Characteristics |
+|-------|-------|-------|-----------------|
+| 1 - Trivial | 1 | < 50 | No deps, no unknowns |
+| 2 - Simple | 1-3 | 50-200 | 0-1 deps, minimal unknowns |
+| 3 - Moderate | 3-10 | 200-500 | 2-3 deps, some unknowns |
+| 4 - Complex | 10-25 | 500-1500 | 4-6 deps, significant unknowns |
+| 5 - Very Complex | 25+ | 1500+ | 7+ deps, many unknowns |
 
 The table above is the canonical rubric. Score with `max(file_count, LOC, dependency_count, unknowns)`, not an average: one Level 5 axis makes the task Level 5. Run `scripts/assess-complexity.md` or `scripts/analyze-codebase.sh <target>` to measure the inputs.
 
@@ -233,10 +232,10 @@ Track success/failure patterns across projects to prevent repeating mistakes and
 
 | Pitfall | Problem | Solution |
 |---------|---------|----------|
-| Skip gates for "simple" tasks | Get stuck later | Always run gate check |
+| Skip gates for "simple" tasks | Get stuck later | Run the gate check for anything above Level 1 |
 | Ignore WARNING status | Undocumented assumptions cause issues | Document every assumption |
 | Not tracking attempts | Waste cycles on same approach | Track every attempt, escalate at 3 |
-| Proceed when BLOCKED | Build wrong solution | NEVER bypass BLOCKED gates |
+| Proceed when BLOCKED | Build wrong solution | Resolve a BLOCKED gate before proceeding |
 
 ---
 

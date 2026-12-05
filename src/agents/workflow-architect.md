@@ -78,7 +78,7 @@ Return structured workflow design:
     "name": "content_analysis_v2",
     "type": "supervisor_worker",
     "version": "2.0.0",
-    "langgraph_version": "1.0.7"
+    "langgraph_version": "<pinned version>"
   },
   "graph": {
     "nodes": [
@@ -153,7 +153,7 @@ from langgraph.graph import StateGraph, START, END
 from langgraph.types import Command
 from typing import Literal
 
-def create_analysis_workflow():
+def create_analysis_workflow(checkpointer):
     graph = StateGraph(AnalysisState)
 
     # Supervisor uses Command for state update + routing
@@ -179,7 +179,8 @@ def create_analysis_workflow():
 
     graph.add_edge(START, "supervisor")
 
-    return graph.compile(checkpointer=PostgresSaver())
+    # Pass a checkpointer built from a connection (see Checkpointing Configuration)
+    return graph.compile(checkpointer=checkpointer)
 ```
 
 ### 2. State Management
@@ -206,14 +207,15 @@ class AnalysisState(TypedDict):
 
 ### 3. Checkpointing Configuration
 ```python
-from langgraph.checkpoint.postgres import PostgresSaver
+from langgraph.checkpoint.postgres.aio import AsyncPostgresSaver
 
-# from_conn_string is a @contextmanager — enter it and call setup() once
-with PostgresSaver.from_conn_string(DATABASE_URL) as checkpointer:
-    checkpointer.setup()
+# Async graphs (ainvoke) use AsyncPostgresSaver. from_conn_string is an async
+# context manager: enter it and await setup() once. Sync graphs use PostgresSaver.
+async with AsyncPostgresSaver.from_conn_string(DATABASE_URL) as checkpointer:
+    await checkpointer.setup()
 
     # Compile with checkpointing
-    workflow = graph.compile(checkpointer=checkpointer)
+    workflow = create_analysis_workflow(checkpointer)
 
     # Resume from checkpoint
     config = {"configurable": {"thread_id": "analysis-123"}}

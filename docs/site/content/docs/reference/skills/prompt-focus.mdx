@@ -65,7 +65,8 @@ Optional `~/.claude/prompt-focus/config.json`:
 
 ## Rules
 
-- Read only. Never write to `~/.claude/history.jsonl`, `~/.claude/paste-cache/` or `~/.codex/`.
+- Compatibility: the Claude Code and Codex history file formats are undocumented and may change; if a scan finds zero rows, check the formats first. The hq-ext plugin ships a skill with the same name; use whichever plugin you have installed.
+- Read only. Do not write to `~/.claude/history.jsonl`, `~/.claude/paste-cache/` or `~/.codex/`.
 - Never quote prompt text back in chat beyond the user's own short asks they asked to see.
 
 

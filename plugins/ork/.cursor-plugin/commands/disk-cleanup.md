@@ -62,16 +62,16 @@ worktree, a build cache per tool, Docker layers, browser downloads, session logs
 This skill finds all of it, sorts it by how safe it is to remove, and removes only
 what is provably safe, after you confirm.
 
-## Critical rules
+## Rules
 
-1. **Dry run first, always.** Run the script without `--apply`, show the inventory, and
+1. **Dry run first.** Run the script without `--apply`, show the inventory, and
    get an explicit yes from the user in the conversation before any `--apply`.
 2. **`--apply` touches two tiers only.** SAFE (caches that refill on their own) and
    REGENERABLE (merged, clean, idle worktrees; rebuildable stores). ASK FIRST items are
    listed with the command to run. The script never runs them and neither do you without
    the user naming the item.
 3. **Unreadable is KEEP.** A failed `git`, `gh`, `lsof` or `docker` call keeps the item and says why.
-   Never remove on a guess.
+   Remove only on evidence, never on a guess.
 4. **A worktree is removed only when all of these hold:** its tip is on the default branch
    (or equals the head of a merged PR), the tree is clean, it holds no ignored file outside
    a rebuildable folder (`node_modules`, `.venv`, `dist`, `build`, `.next`, `__pycache__` and

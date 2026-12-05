@@ -1,5 +1,5 @@
 ---
-description: "Cross-repo migration swarm: one coordinator and a subagent per repo apply the same change, open PRs, wait for CI, and log to a shared ledger. Use for org-wide dependency bumps or codemods. Not for one repo (use implement)."
+description: "Cross-repo migration swarm: a coordinator and one subagent per repo apply one change, open GitHub PRs, wait for CI, keep a ledger. Use for org-wide bumps or codemods. Not for one repo (use implement)."
 argument-hint: "<spec-file.yaml> [--dry-run] [--max-parallel=N]"
 disable-model-invocation: true
 model: sonnet
@@ -14,17 +14,17 @@ allowed-tools: "AskUserQuestion Bash Read Write Edit Grep Glob Agent TaskCreate 
 # Source: https://github.com/yonatangross/orchestkit
 
 
-# swarm-migrate — Cross-Repo Migration Swarm
+# swarm-migrate: Cross-Repo Migration Swarm
 
-One command, N repos, one coordinator, one ledger.
+One command, N repos, one coordinator, one ledger. Scope: GitHub repos with `gh` authenticated; other hosts are not supported.
 
 ## When to use
 
-Use when the same transformation needs to land in **3 or more repos** with the same shape (workflow bump, dependency upgrade, codemod, lint-rule introduction, secret rotation, runbook header). Don't use for one-repo work — that's `implement`. Don't use for novel exploration — that's `brainstorm`.
+Use when the same transformation needs to land in **3 or more repos** with the same shape (workflow bump, dependency upgrade, codemod, lint-rule introduction, secret rotation, runbook header). Don't use for one-repo work, that's `implement`. Don't use for novel exploration, that's `brainstorm`.
 
-This skill exists because the 275-session insights showed **25 sessions burned coordinating PR cascades manually** (M164 deploy-migration, M17 yg-mcp-core extraction, @v1 reusable workflow rollout across 14 repos). The pattern was always: pick a repo, branch, apply, push, watch CI, repeat. This automates the repeat.
+Manual cross-repo cascades follow one loop: pick a repo, branch, apply, push, watch CI, repeat. This automates the repeat.
 
-> **vs CC `/workflows` (2.1.154):** CC's dynamic workflows orchestrate tens-to-hundreds of agents in the *background* and report via `/workflows`. `swarm-migrate` is different on purpose: it's a **coordinator-led, foreground DAG** with CI gates, conflict auto-rebase, and stop-on-novel-failure — you watch it and it stops on the first unexpected failure. Reach for CC `/workflows` when you want large-scale fire-and-forget background fan-out; reach for `swarm-migrate` when each step needs a CI gate and a human-visible ledger. CC 2.1.202 adds a **Dynamic workflow size** setting in `/config` (small / medium / large agent counts) that advises `/workflows` on how many agents to spawn — it's a hint, not an enforced cap, so check it before hand-capping fan-out.
+> **vs CC `/workflows` (2.1.154):** CC's dynamic workflows orchestrate tens-to-hundreds of agents in the *background* and report via `/workflows`. `swarm-migrate` is different on purpose: it's a **coordinator-led, foreground DAG** with CI gates, conflict auto-rebase, and stop-on-novel-failure, you watch it and it stops on the first unexpected failure. Reach for CC `/workflows` when you want large-scale fire-and-forget background fan-out; reach for `swarm-migrate` when each step needs a CI gate and a human-visible ledger. CC 2.1.202 adds a **Dynamic workflow size** setting in `/config` (small / medium / large agent counts) that advises `/workflows` on how many agents to spawn, it's a hint, not an enforced cap, so check it before hand-capping fan-out.
 
 ## Inputs
 
@@ -34,23 +34,23 @@ A YAML spec at `swarm-specs/<name>.yaml`:
 name: bump-actions-checkout-v4
 description: "Pin @actions/checkout to v4 across all repos"
 
-# Topology — repos in dependency order. Coordinator only proceeds
+# Topology, repos in dependency order. Coordinator only proceeds
 # to a downstream repo after every upstream parent has merged green.
 repos:
-  - path: ~/coding/yonatan-hq/platform
+  - path: ~/src/core-lib
     upstream: []
-  - path: ~/coding/yonatan-hq/ventures/jobscraper
-    upstream: [platform]   # waits for platform to merge first
+  - path: ~/src/app-service
+    upstream: [core-lib]   # waits for core-lib to merge first
 
-# Transformation — applied identically per repo. The agent runs this
+# Transformation, applied identically per repo. The agent runs this
 # inside the isolated worktree, then verifies with the next field.
 transform:
   type: codemod              # codemod | regex | command
   command: |
     grep -rl 'actions/checkout@v3' .github/workflows | \
-      xargs sed -i '' 's|actions/checkout@v3|actions/checkout@v4|g'
+      xargs perl -pi -e 's|actions/checkout\@v3|actions/checkout\@v4|g'
 
-# Verification — must pass before PR opens. Coordinator skips the repo
+# Verification, must pass before PR opens. Coordinator skips the repo
 # if it fails locally (records skip-reason in ledger).
 verify:
   - command: "git diff --quiet"
@@ -58,7 +58,7 @@ verify:
   - command: "grep -r 'actions/checkout@v3' .github/workflows"
     expect: nonzero            # zero matches = clean
 
-# PR shape — title, body, base branch
+# PR shape, title, body, base branch
 pr:
   branch_prefix: chore/bump-checkout-v4
   title: "chore(ci): pin @actions/checkout to v4"
@@ -66,7 +66,7 @@ pr:
   base: main
   labels: [chore, ci]
 
-# CI gate — coordinator waits for required checks to pass before
+# CI gate, coordinator waits for required checks to pass before
 # moving downstream. Set to false for dry-run, or in repos without CI.
 ci_gate:
   required_checks: ["build", "test"]
@@ -119,12 +119,12 @@ between waves:
   messaging (CC 2.1.224, see chain-patterns Pattern 10). A `-p` worker must run with
   `crossSessionInbound: "accept"` in `--settings` to receive replies.
 
-CRITICAL: cross-session delivery is not guaranteed - inbound controls can hold or
-refuse a message. `.swarm-state.json` REMAINS the authoritative durable record, and
+Cross-session delivery is not guaranteed: inbound controls can hold or
+refuse a message. `.swarm-state.json` stays the authoritative durable record, and
 every state change is still written there. Messages are the low-latency signal; the
 ledger is the truth.
 
-## Phase 1 — Spec validation
+## Phase 1, Spec validation
 
 Load `<spec-file.yaml>`. Verify:
 
@@ -133,9 +133,9 @@ Load `<spec-file.yaml>`. Verify:
 - Every `upstream` reference points to a declared repo (no dangling deps).
 - `pr.body_file` exists and is non-empty.
 
-If any check fails, abort and print the table of failures. Do NOT proceed.
+If any check fails, abort and print the table of failures. Stop there.
 
-## Phase 2 — Topology sort
+## Phase 2, Topology sort
 
 Build a DAG from `upstream` edges. Detect cycles → abort. Group nodes by topological wave (wave 0 = no deps, wave 1 = depends only on wave 0, …). Coordinator releases one wave at a time.
 
@@ -146,30 +146,30 @@ Write `.swarm-state.json` at the repo root running the skill:
   "spec": "swarm-specs/bump-actions-checkout-v4.yaml",
   "started_at": "2026-05-16T17:00:00Z",
   "waves": [
-    { "id": 0, "repos": ["platform"] },
-    { "id": 1, "repos": ["jobscraper"] }
+    { "id": 0, "repos": ["core-lib"] },
+    { "id": 1, "repos": ["app-service"] }
   ],
   "repos": {
-    "platform": { "status": "pending", "pr_url": null, "ci_state": null, "last_action_at": null },
-    "jobscraper": { "status": "blocked", "blocked_on": ["platform"], "pr_url": null }
+    "core-lib": { "status": "pending", "pr_url": null, "ci_state": null, "last_action_at": null },
+    "app-service": { "status": "blocked", "blocked_on": ["core-lib"], "pr_url": null }
   }
 }
 ```
 
-## Phase 3 — Dispatch wave
+## Phase 3, Dispatch wave
 
 For each repo in the current wave, in parallel (bounded by `max_parallel`):
 
-1. **Worktree** — create an isolated worktree at `<repo>/../<repo>-swarm-<spec-name>` off `origin/<base>`. Never mutate the live working tree.
-2. **Branch** — `git checkout -b <branch_prefix>-<short-sha>`.
-3. **Transform** — run `transform.command` (or apply codemod). Capture stdout to `.swarm-logs/<repo>-transform.log`.
-4. **Verify** — run each `verify[].command`, assert exit matches `expect`. On mismatch, mark repo `skipped` in ledger with reason, do not push.
-5. **Push + PR** — push branch, open PR via `gh pr create`. Update ledger with PR URL.
-6. **Watch CI** — poll `gh pr checks <n>` every 45s up to `ci_gate.timeout_minutes`. Update `ci_state` in ledger on every state transition.
+1. **Worktree**, create an isolated worktree at `<repo>/../<repo>-swarm-<spec-name>` off `origin/<base>`. Never mutate the live working tree.
+2. **Branch**, `git checkout -b <branch_prefix>-<short-sha>`.
+3. **Transform**, run `transform.command` (or apply codemod). Capture stdout to `.swarm-logs/<repo>-transform.log`.
+4. **Verify**, run each `verify[].command`, assert exit matches `expect`. On mismatch, mark repo `skipped` in ledger with reason, do not push.
+5. **Push + PR**, push branch, open PR via `gh pr create`. Update ledger with PR URL.
+6. **Watch CI**, poll `gh pr checks <n>` every 45s up to `ci_gate.timeout_minutes`. Update `ci_state` in ledger on every state transition.
 
 Use the `Agent` tool with `subagent_type: ork:git-operations-engineer` for steps 1–5 to keep main context lean. The coordinator only reads the ledger.
 
-## Phase 4 — Wave gate
+## Phase 4, Wave gate
 
 After every wave, check the ledger:
 
@@ -180,7 +180,7 @@ After every wave, check the ledger:
   - `skip` → mark repo `failed-ci`, continue with siblings (but **block downstream** unless they explicitly don't depend on this repo).
   - `abort` → terminate the swarm, leave open PRs as-is, never merge.
 
-## Phase 5 — Auto-rebase on conflicts
+## Phase 5, Auto-rebase on conflicts
 
 If a downstream repo's worker hits a merge conflict on rebase (because an upstream merged), the worker:
 
@@ -188,7 +188,7 @@ If a downstream repo's worker hits a merge conflict on rebase (because an upstre
 2. Attempts `git rebase origin/<base>`. If clean → push, ledger update.
 3. If conflicts → mark the conflict files in the ledger, do NOT auto-resolve, surface to the coordinator. Conflicts are the most common place auto-fixers ship broken code.
 
-## Phase 6 — Final report
+## Phase 6, Final report
 
 When all waves complete (or the swarm pauses/aborts), emit a single markdown report under `.swarm-logs/<spec-name>-report.md`:
 
@@ -199,25 +199,25 @@ Completed: 12/14 repos · paused: 2 · duration: 47 min
 
 | repo            | status  | PR    | CI     | duration |
 |-----------------|---------|-------|--------|----------|
-| platform        | merged  | #3456 | green  | 8 min    |
-| jobscraper      | merged  | #281  | green  | 6 min    |
+| core-lib        | merged  | #3456 | green  | 8 min    |
+| app-service     | merged  | #281  | green  | 6 min    |
 | ...                                                       |
-| dormant-repo-1  | skipped | —     | —      | (no CI runner configured) |
-| trading-ai      | paused  | #99   | red    | (novel failure — see logs) |
+| dormant-repo-1  | skipped |,     |,      | (no CI runner configured) |
+| batch-worker    | paused  | #99   | red    | (novel failure, see logs) |
 
 ## Novel failures (escalated)
-- trading-ai #99: pyproject lockfile mismatch — see .swarm-logs/trading-ai-ci.log
+- batch-worker #99: pyproject lockfile mismatch, see .swarm-logs/batch-worker-ci.log
 ```
 
 **Finish line.** Done means: every repo in the spec has a PR open and green (never merged by the swarm), or is skipped with a reason, or paused with its novel failure logged, and the final report is written. Follow `Read("../../shared/rules/long-run-protocol.md")`: keep going when a step needs no input from the user, stop and ask only when you can't continue without them or before anything destructive, check each subagent's evidence before accepting it, and mark anything you couldn't confirm with where you looked.
 
 ## Hard rules
 
-- **Never** merge a PR. The swarm opens PRs; humans merge them. Auto-merge can be armed by the user with `gh pr merge --auto` post-swarm if they want.
-- **Never** force-push. If a worker can't fast-forward, it pauses.
-- **Never** roam outside the spec's declared `repos[]`. Even if a transformation seems like it'd help elsewhere.
-- **Always** quarantine credentials. Workers run with the user's gh auth; the coordinator never logs tokens, just the URLs.
-- **Always** respect existing branch protections. If `gh pr create` fails because of required reviewers or other rules, that's a feature, not a bug to work around.
+- Do not merge a PR. The swarm opens PRs; humans merge them. Auto-merge can be armed by the user with `gh pr merge --auto` post-swarm if they want.
+- Do not force-push. If a worker can't fast-forward, it pauses.
+- Stay inside the spec's declared `repos[]`. Even if a transformation seems like it'd help elsewhere.
+- Keep credentials out of logs. Workers run with the user's gh auth; the coordinator never logs tokens, just the URLs.
+- Respect existing branch protections. If `gh pr create` fails because of required reviewers or other rules, that's a feature, not a bug to work around.
 
 ## Failure modes you'll actually hit
 
@@ -231,16 +231,16 @@ Completed: 12/14 repos · paused: 2 · duration: 47 min
 
 ## Related Skills
 
-- **Upstream** — `brainstorm` to design the spec, `visualize-plan` to ASCII-preview the DAG before dispatch.
-- **Downstream** — `verify` per repo after merge, `/status` for org-wide sweep, `/ci-debug` if a worker hits a CI red.
-- **Composes with** — `create-pr` (each worker calls into it), `github-operations` (bulk-update labels/milestones post-swarm).
+- **Upstream**, `brainstorm` to design the spec, `visualize-plan` to ASCII-preview the DAG before dispatch.
+- **Downstream**, `verify` per repo after merge, `/status` for org-wide sweep, `/ci-debug` if a worker hits a CI red.
+- **Composes with**, `create-pr` (each worker calls into it), `github-operations` (bulk-update labels/milestones post-swarm).
 
 ## What this skill does NOT do
 
 - Does not invent the spec. You write the spec; the skill executes it.
 - Does not perform schema migrations across DBs (use a single-repo skill plus `database-patterns`).
-- Does not orchestrate **production deploys** — open PRs only; deploy is a separate gate (the platform's deploy-operator).
-- Does not bypass `create-pr`'s playground-gate rule — each PR body must include a playground reference if the repo enforces it.
+- Does not orchestrate **production deploys**, open PRs only; deploy is a separate gate (your deploy tooling).
+- Does not bypass repo PR gates: if a repo requires something in the PR body (for example a playground reference), the worker adds it.
 
 ## Example invocation
 
@@ -255,6 +255,6 @@ swarm-migrate swarm-specs/bump-actions-checkout-v4.yaml --max-parallel=4
 swarm-migrate swarm-specs/bump-actions-checkout-v4.yaml
 ```
 
-## Why this exists (one paragraph)
+## Why this exists
 
-You ran 25 sessions in a single month coordinating cross-repo PRs by hand. The 14-repo @v1 workflow rollout, the M17 yg-mcp-core extraction, the M164 deploy-migration. Every one of those sessions had the same shape: a coordinator (you) holding the DAG in your head, dispatching workers (you, sequentially) in different terminal tabs, hand-rolling a status table in your notes. This skill makes the coordinator a YAML file and the workers parallel subagents. The DAG, the ledger, the auto-rebase, the wave gating — all the bookkeeping you were doing manually — get codified once. You write the spec, you walk away, you come back to a report.
+Cross-repo PR cascades done by hand keep the DAG in one person's head and the status in a notes file. This skill makes the coordinator a YAML spec and the workers parallel subagents, and codifies the DAG, ledger, auto-rebase and wave gating once. You write the spec and come back to a report.

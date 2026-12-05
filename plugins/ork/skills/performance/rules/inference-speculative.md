@@ -28,9 +28,7 @@ docker run --gpus '"device=0"' \
   -p 8000:8000 \
   vllm/vllm-openai:latest \
   --model meta-llama/Llama-3.1-8B-Instruct \
-  --speculative-model [ngram] \
-  --num-speculative-tokens 5 \
-  --ngram-prompt-lookup-max 4
+  --speculative-config '{"method": "ngram", "num_speculative_tokens": 5, "prompt_lookup_max": 4}'
 ```
 
 ## Draft Model Speculation
@@ -41,15 +39,14 @@ docker run --gpus '"device=0"' \
   -p 8000:8000 \
   vllm/vllm-openai:latest \
   --model meta-llama/Llama-3.1-70B-Instruct \
-  --speculative-model meta-llama/Llama-3.1-8B-Instruct \
-  --num-speculative-tokens 5 \
+  --speculative-config '{"method": "draft_model", "model": "meta-llama/Llama-3.1-8B-Instruct", "num_speculative_tokens": 5}' \
   --tensor-parallel-size 4
 ```
 
 ## Acceptance Rate Tuning
 
 ```
---num-speculative-tokens:
+num_speculative_tokens (key in --speculative-config):
   3  → Conservative, high acceptance rate (~85%)
   5  → Balanced (default recommendation)
   8  → Aggressive, lower acceptance rate (~60%)
@@ -58,7 +55,7 @@ Monitor via vLLM metrics:
   vllm:spec_decode_acceptance_rate  → target > 70%
 
 If acceptance < 60%:
-  1. Reduce --num-speculative-tokens
+  1. Reduce num_speculative_tokens
   2. Try n-gram for structured output
   3. Verify draft model matches target model's style
 ```
@@ -92,14 +89,13 @@ docker run --gpus '"device=0"' \
 docker run --gpus '"device=0"' \
   vllm/vllm-openai:latest \
   --model meta-llama/Llama-3.1-8B-Instruct \
-  --speculative-model [ngram] \
-  --num-speculative-tokens 5
+  --speculative-config '{"method": "ngram", "num_speculative_tokens": 5, "prompt_lookup_max": 4}'
 # 4 tokens ≈ 1.3 forward passes
 ```
 
 **Key rules:**
 - **Use** n-gram speculation for structured/repetitive output (free, no extra VRAM)
 - **Use** draft model speculation for general text with large target models
-- **Start** with `--num-speculative-tokens 5` and tune based on acceptance rate
+- **Start** with `num_speculative_tokens: 5` and tune based on acceptance rate
 - **Monitor** acceptance rate; reduce tokens if below 60%
 - **Output quality** is identical to non-speculative decoding (mathematically guaranteed)

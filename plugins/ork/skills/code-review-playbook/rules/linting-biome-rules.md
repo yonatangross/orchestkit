@@ -19,7 +19,7 @@ tags: biome, rules, type-inference, ci, github-actions, configuration
 **Correct — production Biome configuration:**
 ```json
 {
-  "$schema": "https://biomejs.dev/schemas/2.0.0/schema.json",
+  "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
   "formatter": {
     "enabled": true,
     "indentStyle": "space",
@@ -65,7 +65,7 @@ jobs:
   lint:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: biomejs/setup-biome@v2
       - run: biome ci .
 ```

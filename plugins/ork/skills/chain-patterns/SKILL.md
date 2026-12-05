@@ -21,7 +21,9 @@ metadata:
 
 ## Overview
 
-Foundation patterns for CC 2.1.71 pipeline skills. This skill is loaded via the `skills:` frontmatter field — it provides patterns that parent skills follow.
+Foundation patterns for pipeline skills. This skill is loaded via the `skills:` frontmatter field, and parent skills follow its patterns.
+
+> **Prefer built-ins where they fit.** For scripted multi-agent runs, the Workflow tool resumes from a prior run (`resumeFromRunId`, positional replay of `agent()` calls) and Tasks track phase state, so hand-written `state.json` resume (Pattern 3) is only needed for skills that cannot use them. For recurring polling, prefer `/loop` or a single end-of-run check over a cron job.
 
 ## Pattern 1: MCP Detection (ToolSearch Probe)
 
@@ -74,7 +76,7 @@ Load schema: `Read("references/handoff-schema.md")`
 
 ## Pattern 3: Checkpoint-Resume
 
-Read state at skill start. If found, skip completed phases.
+Read state at skill start. If found, skip completed phases. Use this when the skill cannot run as a Workflow script.
 
 ```python
 # FIRST instruction after MCP probe:
@@ -189,7 +191,7 @@ SendMessage(to="api-designer", message="Now implement the schema you designed")
 
 # CC 2.1.77: SendMessage auto-resumes stopped agents.
 # No need to check agent state or handle "agent stopped" errors.
-# NEVER use Agent(resume=...) — removed in 2.1.77.
+# Agent(resume=...) was removed in 2.1.77; use SendMessage instead.
 ```
 
 ## Pattern 8: /loop Skill Chaining (CC 2.1.71)

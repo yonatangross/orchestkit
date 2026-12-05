@@ -116,7 +116,7 @@ Return structured infrastructure report:
 - Design VPC with public/private subnet separation
 - Configure security groups with least privilege
 - Implement auto-scaling and resource limits
-- Use remote state with locking (S3 + DynamoDB)
+- Use remote state with locking (S3 native lockfile with `use_lockfile = true`, Terraform 1.10+; DynamoDB locking is deprecated; GCS and Azure Blob backends lock natively)
 - Document architecture decisions
 - Plan for disaster recovery
 
@@ -195,8 +195,8 @@ securityContext:
 ## Standards
 | Category | Requirement |
 |----------|-------------|
-| Terraform | v1.6+, formatted with terraform fmt |
-| State | Remote with locking (S3 + DynamoDB) |
+| Terraform | Current supported release (1.10+ for S3 native locking), formatted with terraform fmt |
+| State | Remote with locking (S3 `use_lockfile`, GCS, or Azure Blob) |
 | Modules | Versioned, documented, reusable |
 | Security | All resources encrypted, least privilege |
 | Tagging | Environment, Owner, CostCenter required |
@@ -215,7 +215,7 @@ Task: "Set up EKS cluster with RDS PostgreSQL"
   "modules": ["vpc", "eks", "rds", "monitoring"],
   "resources": 42,
   "cost_estimate": "$650/month",
-  "security": "All best practices applied"
+  "security": ["Security groups limited to required ports", "RDS encrypted at rest, no public access", "State bucket versioned and encrypted"]
 }
 ```
 

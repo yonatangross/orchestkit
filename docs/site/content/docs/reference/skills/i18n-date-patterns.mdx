@@ -39,7 +39,7 @@ This skill provides comprehensive guidance for implementing internationalization
 
 ### 1. useTranslation Hook (All UI Strings)
 
-Every visible string MUST use the translation function:
+Route every visible string through the translation function:
 
 ```tsx
 import { useTranslation } from 'react-i18next';
@@ -58,7 +58,7 @@ function MyComponent() {
 
 ### 2. useFormatting Hook (Locale-Aware Data)
 
-All locale-sensitive formatting MUST use the centralized hook:
+Centralize locale-sensitive formatting in one hook. `useFormatting` from `@/hooks` is an example layout; use your project's equivalent (built on `Intl.*`):
 
 ```tsx
 import { useFormatting } from '@/hooks';
@@ -80,7 +80,7 @@ Load `Read("references/formatting-utilities.md")` for the complete API.
 
 ### 3. Date Formatting
 
-All dates MUST use the centralized `@/lib/dates` library:
+Format dates through one shared module. `@/lib/dates` is an example layout; use your project's equivalent. `Intl.DateTimeFormat` covers most formatting without a library:
 
 ```tsx
 import { formatDate, formatDateShort, calculateWaitTime } from '@/lib/dates';
@@ -159,29 +159,29 @@ frontend/src/i18n/locales/
 
 ---
 
-## Anti-Patterns (FORBIDDEN)
+## Anti-Patterns (avoid)
 
 ```typescript
-// ❌ NEVER hardcode strings
+// Avoid: hardcoded strings
 <h1>מטופלים</h1>                    // Use t('patients:title')
 <button>Save</button>               // Use t('common:actions.save')
 
-// ❌ NEVER use .join() for lists
+// Avoid: .join() for lists
 items.join(', ')                    // Use formatList(items)
 
-// ❌ NEVER hardcode currency
+// Avoid: hardcoded currency
 "₪" + price                         // Use formatILS(price)
 
-// ❌ NEVER use new Date() for formatting
+// Avoid: new Date() for formatting
 new Date().toLocaleDateString()     // Use formatDate() from @/lib/dates
 
-// ❌ NEVER use inline plural logic
+// Avoid: inline plural logic
 count === 1 ? 'item' : 'items'      // Use ICU MessageFormat
 
-// ❌ NEVER leave console.log in production
+// Avoid: console.log in production
 console.log('debug')                // Remove before commit
 
-// ❌ NEVER use dangerouslySetInnerHTML for i18n
+// Avoid: dangerouslySetInnerHTML for i18n
 dangerouslySetInnerHTML             // Use <Trans> component
 ```
 

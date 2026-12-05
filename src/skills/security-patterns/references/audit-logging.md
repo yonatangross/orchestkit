@@ -176,7 +176,7 @@ logger.audit(
     "llm.generate",
     user_id=ctx.user_id,
     tenant_id=ctx.tenant_id,
-    model="gpt-4",
+    model="<model-id>",
     input_tokens=1500,
     output_tokens=500,
     latency_ms=2300,
@@ -218,7 +218,7 @@ with propagate_attributes(
     session_id=ctx.session_id,
     metadata={"tenant_id": str(ctx.tenant_id), "request_id": ctx.request_id},
 ):
-    with langfuse.start_as_current_observation(name="content_analysis", as_type="generation", model="gpt-4") as obs:
+    with langfuse.start_as_current_observation(name="content_analysis", as_type="generation", model="<model-id>") as obs:
         obs.update(input=prompt, output=response)
 ```
 

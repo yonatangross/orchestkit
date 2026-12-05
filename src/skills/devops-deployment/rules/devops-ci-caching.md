@@ -14,14 +14,14 @@ Cache dependencies in CI pipelines using lockfile-based cache keys. Proper cachi
 ```yaml
 # No caching: re-downloads everything on every run
 steps:
-  - uses: actions/checkout@v3
+  - uses: actions/checkout@v7
   - run: npm install
   - run: npm test
 ```
 
 ```yaml
 # Bad cache key: no lockfile hash, stale deps served indefinitely
-- uses: actions/cache@v3
+- uses: actions/cache@v6
   with:
     path: node_modules
     key: ${{ runner.os }}-modules
@@ -30,7 +30,7 @@ steps:
 **Correct:**
 ```yaml
 - name: Cache Dependencies
-  uses: actions/cache@v3
+  uses: actions/cache@v6
   with:
     path: |
       ~/.npm
@@ -50,7 +50,7 @@ steps:
 ```yaml
 # Python example with Poetry
 - name: Cache Poetry Dependencies
-  uses: actions/cache@v3
+  uses: actions/cache@v6
   with:
     path: ~/.cache/pypoetry
     key: ${{ runner.os }}-poetry-${{ hashFiles('backend/poetry.lock') }}

@@ -21,7 +21,7 @@ metadata:
 
 Dynamic skill discovery: enumerates the installed plugin at runtime so listings are never stale.
 
-> **CC 2.1.121+ tip:** if you just want to find one skill quickly, the native `/skills` command now has type-to-filter — open it and start typing the skill name. Use `help` when you want categorized browsing or rationale for *why* a skill applies.
+> **Tip:** to find one skill by name, use the native `/skills` command and type to filter. For a goal-shaped ask ("fix this", "build that"), use `ork:auto`, which routes for you. Use `help` for categorized browsing or the reason a skill applies.
 
 ## Quick Start
 

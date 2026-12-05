@@ -178,7 +178,7 @@ Fitts's Law touch targets (44px mobile), top-aligned labels, Poka-Yoke error pre
 
 ## Key Principles
 
-1. **Keyboard parity** — Every mouse interaction MUST have a keyboard equivalent. No drag-only, no hover-only.
+1. **Keyboard parity**: Give every mouse interaction a keyboard equivalent. No drag-only, no hover-only.
 2. **Skeleton over spinner** — Use content-shaped placeholders for data loading; reserve spinners for indeterminate actions.
 3. **Native HTML first** — Prefer `<dialog>`, `<details>`, `role="feed"` over custom implementations.
 4. **Progressive enhancement** — Features should work without JS where possible, then enhance with interaction.

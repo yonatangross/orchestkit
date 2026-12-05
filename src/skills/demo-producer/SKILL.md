@@ -64,9 +64,9 @@ dev --live 4
 Tear down with `dev stop`. Tailscale CLI must be installed (only required
 behind `--live` — not for static demo recording modes).
 
-## CRITICAL: Task Management is MANDATORY (CC 2.1.16)
+## Task Tracking
 
-**BEFORE doing ANYTHING else, create tasks to track progress:**
+Create tasks first so each production phase is visible.
 
 ```python
 # 1. Create main task IMMEDIATELY
@@ -91,6 +91,8 @@ TaskUpdate(taskId="5", addBlockedBy=["4"])
 TaskUpdate(taskId="2", status="in_progress")  # When starting
 TaskUpdate(taskId="2", status="completed")    # When done
 ```
+
+> **Layout:** paths such as `orchestkit-demos/tapes/` and `Production/Landscape-16x9/` are the OrchestKit default. In another repo, use that repo's demo and composition folders. For Remotion composition craft, follow the official Remotion agent skills (`npx skills add remotion-dev/skills`); this skill covers only the demo pipeline.
 
 ## Supported Content Types
 

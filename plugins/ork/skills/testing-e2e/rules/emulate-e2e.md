@@ -84,7 +84,7 @@ test('worker-isolated test', async ({ page, emulateUrl }) => {
 jobs:
   e2e:
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - run: npx playwright test

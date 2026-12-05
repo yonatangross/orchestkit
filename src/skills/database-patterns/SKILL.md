@@ -17,7 +17,7 @@ metadata:
   tags: "database, migrations, alembic, schema-design, versioning, postgresql, sql, nosql"
 allowed-tools: "Read Glob Grep WebFetch WebSearch"
 paths: ["**/migrations/**", "**/models/**", "alembic.ini", "**/schema*"]
-path_patterns: ["*.sql", "**/migrations/**", "**/alembic/**", "**/prisma/**"]
+path_patterns: ["*.sql", "**/migrations/**", "**/alembic/**"]
 ---
 
 <!-- directive-density: intentional (teaches migration anti-patterns; NEVER markers describe real production-break conditions, not aspirational guidance) -->
@@ -148,32 +148,31 @@ Decision frameworks for choosing the right database. Default: PostgreSQL.
 | Migration granularity | One logical change per file | Easier rollback and debugging |
 | Production deployment | Generate SQL, review, then apply | Never auto-run in production |
 
-## Anti-Patterns (FORBIDDEN)
+## Anti-Patterns (these break production)
 
 ```python
-# NEVER: Add NOT NULL without default or two-phase approach
-op.add_column('users', sa.Column('org_id', UUID, nullable=False))  # LOCKS TABLE!
+# Avoid: NOT NULL without a default or a two-phase approach (locks the table)
+op.add_column('users', sa.Column('org_id', UUID, nullable=False))
 
-# NEVER: Use blocking index creation on large tables
-op.create_index('idx_large', 'big_table', ['col'])  # Use CONCURRENTLY
+# Avoid: blocking index creation on large tables. CONCURRENTLY cannot run inside
+# a transaction, so leave Alembic's transaction with autocommit_block():
+with op.get_context().autocommit_block():
+    op.create_index('idx_large', 'big_table', ['col'],
+                    postgresql_concurrently=True)
 
-# NEVER: Skip downgrade implementation
+# Avoid: an empty downgrade. Implement a real rollback, or document the loss.
 def downgrade():
-    pass  # WRONG - implement proper rollback
+    pass
 
-# NEVER: Modify migration after deployment - create new migration instead
+# Avoid: wrapping CONCURRENTLY in BEGIN/COMMIT via op.execute (fails)
 
-# NEVER: Run migrations automatically in production
-# Use: alembic upgrade head --sql > review.sql
-
-# NEVER: Run CONCURRENTLY inside transaction
-op.execute("BEGIN; CREATE INDEX CONCURRENTLY ...; COMMIT;")  # FAILS
-
-# NEVER: Delete migration history
-command.stamp(alembic_config, "head")  # Loses history
-
-# NEVER: Skip environments (Always: local -> CI -> staging -> production)
+# Avoid: stamping "head" to paper over history (loses the migration record)
+command.stamp(alembic_config, "head")
 ```
+
+- Do not edit a migration after it has been deployed; create a new one.
+- Review production migrations as SQL first: `alembic upgrade head --sql > review.sql`.
+- Promote through every environment: local, CI, staging, production.
 
 ## Detailed Documentation
 

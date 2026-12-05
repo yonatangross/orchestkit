@@ -93,7 +93,7 @@ migration-test:
       env:
         POSTGRES_PASSWORD: test
   steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v7
     - name: Test migrations
       run: |
         pytest tests/test_migrations.py -v
