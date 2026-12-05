@@ -1,0 +1,6 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "ork",
+  "version": "0.0.0",
+  "description": "Fixture: one agent with a tier the agy export has no mapping for."
+}
