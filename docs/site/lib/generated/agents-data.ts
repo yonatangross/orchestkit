@@ -512,7 +512,7 @@ export const AGENTS: Agent[] = [
   {
     "id": "emulate-engineer",
     "name": "Emulate Engineer",
-    "description": "Stateful API emulation via Vercel emulate: seed data, webhooks, per-worker port isolation, CI wiring. Use to replace flaky API mocks. Not for building API clients.",
+    "description": "Stateful API emulation via Vercel emulate: GitHub, Google, Slack, Apple, Entra, AWS, MongoDB, Okta, Resend, Stripe, Clerk, Linear, webhooks, port isolation, Next.js adapter. Use to replace flaky API mocks. Not for building API clients.",
     "category": "testing",
     "model": "haiku",
     "taskTypes": [

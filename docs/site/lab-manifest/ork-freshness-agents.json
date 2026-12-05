@@ -1,0 +1,8 @@
+{
+  "slug": "ork-freshness-agents",
+  "source": "docs/feat--ork-freshness-agents/index.html",
+  "title": "Agent freshness pass: before and after",
+  "description": "What the agent trim removed, and why a description that drops provider names stops site search from finding the agent.",
+  "tags": ["agents", "docs", "search"],
+  "date": "2026-12-05"
+}

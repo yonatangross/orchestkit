@@ -448,7 +448,7 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
   {
     "url": "/docs/reference/agents/emulate-engineer",
     "title": "Emulate Engineer",
-    "description": "Stateful API emulation via Vercel emulate: seed data, webhooks, per-worker port isolation, CI wiring. Use to replace flaky API mocks. Not for building API clients"
+    "description": "Stateful API emulation via Vercel emulate: GitHub, Google, Slack, Apple, Entra, AWS, MongoDB, Okta, Resend, Stripe, Clerk, Linear, webhooks, port isolation, Next.js adapter. Use to replace flaky API mocks. Not for building API clients"
   },
   {
     "url": "/docs/reference/agents/eval-runner",
