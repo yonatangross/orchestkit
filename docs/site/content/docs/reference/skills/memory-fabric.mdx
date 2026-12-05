@@ -16,6 +16,8 @@ description: "Memory retrieval internals: knowledge graph orchestration with ent
 
 Knowledge graph orchestration via mcp__memory__* for entity extraction, query parsing, deduplication, and cross-reference boosting.
 
+**Scope:** Claude Code native auto-memory (`MEMORY.md` plus topic files, loaded at session start) is the primary memory surface and needs no server. This skill covers only the optional graph layer on top of it, used when the memory MCP server is running.
+
 ## Overview
 
 - Comprehensive memory retrieval from the knowledge graph
@@ -215,7 +217,7 @@ MEMORY_FABRIC_MAX_RESULTS=20          # Max results per source
 
 ## MCP Requirements
 
-**Required:** Knowledge graph MCP server:
+**Needed for graph search only (optional overall):** knowledge graph MCP server:
 
 ```json
 {
@@ -233,7 +235,7 @@ MEMORY_FABRIC_MAX_RESULTS=20          # Max results per source
 
 | Scenario           | Behavior                          |
 | ------------------ | --------------------------------- |
-| graph unavailable  | Error - graph is required         |
+| graph unavailable  | Skip graph search, use native auto-memory files |
 | Query empty        | Return recent memories from graph |
 
 

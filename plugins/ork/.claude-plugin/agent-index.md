@@ -11,8 +11,8 @@
 |python-performance-engineer:{python-performance-engineer.md}|Python
 |# Frontend & UI
 |accessibility-specialist:{accessibility-specialist.md}|a UI needs an accessibility audit or fix
-|claude-design-orchestrator:{claude-design-orchestrator.md}|Claude,Design,HTML,Reads
-|component-curator:{component-curator.md}|Component
+|claude-design-orchestrator:{claude-design-orchestrator.md}|Claude,Design,HTML,Imports,Use
+|component-curator:{component-curator.md}|Component,Use
 |design-context-extractor:{design-context-extractor.md}|Design
 |design-system-architect:{design-system-architect.md}|Design
 |frontend-performance-engineer:{frontend-performance-engineer.md}|Core,Performance,RUM,Vitals,Web
@@ -34,7 +34,7 @@
 |workflow-architect:{workflow-architect.md}|RAG
 |# Testing & Quality
 |code-quality-reviewer:{code-quality-reviewer.md}|Code
-|debug-investigator:{debug-investigator.md}|Debug
+|debug-investigator:{debug-investigator.md}|bugs,crashes and flaky tests; changes no code
 |emulate-engineer:{emulate-engineer.md}|API,AWS,Apple,Clerk,Entra,Google,Linear,Next,Okta,Resend
 |eval-runner:{eval-runner.md}|LLM,Langfuse
 |expect-agent:{expect-agent.md}|ARIA,Browser
@@ -47,7 +47,7 @@
 |# Git Operations
 |git-operations-engineer:{git-operations-engineer.md}|Git,Needs
 |# Design & Architecture
-|demo-producer:{demo-producer.md}|CLI,Remotion,Universal,Uses,VHS
+|demo-producer:{demo-producer.md}|showcase,marketing or process films
 |system-design-reviewer:{system-design-reviewer.md}|System,UX
 |# Research & Analysis
 |web-research-analyst:{web-research-analyst.md}|API,Tavily,Web

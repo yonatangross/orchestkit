@@ -1,6 +1,6 @@
 ---
 name: claude-design-orchestrator
-description: "Reads Claude Design exports (zip, HTML or folder): parses prototypes, dedups proposed components against the codebase, reconciles tokens and tracks export-to-PR provenance. Use when a Claude Design export needs importing."
+description: "Imports Claude Design exports (zip, HTML, folder): parses prototypes, dedups via component-search, reconciles tokens, tracks export-to-PR provenance. Use to import one."
 model: sonnet
 maxTurns: 25
 effort: high
@@ -34,7 +34,7 @@ skills:
 metadata:
   category: "frontend"
   taskTypes: "design, build"
-  keywords: "claude design, design export, design artifact, design handoff, design import, design-to-pr"
+  keywords: "claude design, design export, design artifact, design handoff, design import, design-to-pr, design intent, shipped code, codebase"
   examplePrompts: "Import this Claude Design export and scaffold the components | Read this design export and tell me which components already exist"
 ---
 

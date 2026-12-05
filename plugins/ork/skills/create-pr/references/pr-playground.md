@@ -1,6 +1,6 @@
-# Phase 4b: Generate PR Playground (REQUIRED — CI blocks without it)
+# Phase 4b: Generate PR Playground (required where the repo has the check)
 
-Generate an interactive HTML playground visualizing the PR's changes. CI validates `docs/{branch-name}/*.html` exists.
+Generate an interactive HTML playground visualizing the PR's changes. In repos with the playground check (orchestkit), CI validates `docs/{branch-name}/*.html` exists.
 
 > **Requires** the `playground` plugin (external): `/plugin marketplace add anthropics/claude-plugins-official && /plugin install playground`
 

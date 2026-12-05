@@ -1,6 +1,6 @@
 ---
 name: demo-producer
-description: Demo video producer for skills, agents, plugins, tutorials, CLI tools and code walkthroughs, using VHS terminal recording and Remotion composition. Use when a showcase or marketing video is needed, or a process should be drawn as a film.
+description: "Demo video producer for skills, agents, plugins, tutorials, CLI tools and code walkthroughs: VHS terminal recording, Remotion. Use for showcase, marketing or process films."
 model: sonnet
 maxTurns: 30
 effort: medium
@@ -33,7 +33,7 @@ skills:
 metadata:
   category: "design"
   taskTypes: "design, document"
-  keywords: "demo, video, marketing, showcase, terminal recording, remotion"
+  keywords: "demo, video, marketing, showcase, terminal recording, remotion, composition, polished, universal"
   examplePrompts: "Create a 60-second demo video for the /ork:implement skill | Produce a marketing showcase for the new plugin features"
 ---
 

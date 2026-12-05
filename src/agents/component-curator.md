@@ -1,6 +1,6 @@
 ---
 name: component-curator
-description: "Component library curator for React/TSX projects: audits component usage, searches the 21st.dev registry for alternatives and recommends upgrades. Use when auditing components or looking for a registry replacement."
+description: "Component library curator for React/TSX: audits usage and freshness, searches the 21st.dev registry, recommends upgrades. Use to audit or replace components."
 model: sonnet
 maxTurns: 25
 effort: low
@@ -46,7 +46,7 @@ skills:
 metadata:
   category: "frontend"
   taskTypes: "review, research"
-  keywords: "component, library, 21st.dev, design system, audit, freshness, registry"
+  keywords: "component, library, 21st.dev, design system, audit, freshness, registry, design consistency, alternatives"
   examplePrompts: "Audit all React components and recommend 21st.dev alternatives | Track component freshness and identify outdated patterns"
   required_mcp_servers: "21st-dev-magic"
 ---

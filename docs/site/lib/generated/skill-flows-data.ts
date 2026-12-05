@@ -138,13 +138,6 @@ export const SKILL_FLOWS: Record<string, SkillFlow> = {
             "does": "",
             "out": null,
             "tag": null
-          },
-          {
-            "num": "",
-            "label": "Capability Details",
-            "does": "",
-            "out": null,
-            "tag": null
           }
         ]
       }
@@ -1299,14 +1292,7 @@ export const SKILL_FLOWS: Record<string, SkillFlow> = {
           },
           {
             "num": "",
-            "label": "New in 2026-04 to 2026-09 (agent-browser 0.…",
-            "does": "",
-            "out": null,
-            "tag": null
-          },
-          {
-            "num": "",
-            "label": "What's New (v0.17 → v0.22.2)",
+            "label": "Release notes",
             "does": "",
             "out": null,
             "tag": null
@@ -2072,7 +2058,7 @@ export const SKILL_FLOWS: Record<string, SkillFlow> = {
           {
             "num": "4b",
             "label": "PR Playground",
-            "does": "On every non-bot PR, after Phase 4: Read(\"references/pr-playground.md\") and follow it (archetype, commit to docs/{branch-dir}/, SHA-pinned Live Preview link in the body).",
+            "does": "Only when the repo has a PR Playground CI check (grep .github/workflows/ for playground; the orchestkit repo does, and blocks non-bot PRs without it), after Phase 4: Read(\"references/pr-playground.md\") and follow it (archetype, commit to docs/{branch-dir}/, SHA-pinned Live Preview link in the body).",
             "out": null,
             "tag": null
           },

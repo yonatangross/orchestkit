@@ -29,22 +29,22 @@ All design tokens must follow the W3C Design Token Community Group specification
   "color": {
     "$type": "color",
     "primary": {
-      "$value": "oklch(0.55 0.18 250)",
+      "$value": { "colorSpace": "oklch", "components": [0.55, 0.18, 250] },
       "$description": "Primary brand color"
     },
     "secondary": {
-      "$value": "oklch(0.50 0.17 280)",
+      "$value": { "colorSpace": "oklch", "components": [0.50, 0.17, 280] },
       "$description": "Secondary accent color"
     }
   },
   "spacing": {
     "$type": "dimension",
     "sm": {
-      "$value": "8px",
+      "$value": { "value": 8, "unit": "px" },
       "$description": "Compact spacing"
     },
     "md": {
-      "$value": "16px",
+      "$value": { "value": 16, "unit": "px" },
       "$description": "Default spacing"
     }
   }

@@ -1,6 +1,6 @@
 ---
 name: debug-investigator
-description: "Debug specialist: systematic root cause analysis, execution path tracing, log and stack trace analysis. Use when a bug, crash, flaky test or regression needs its root cause found without code changes."
+description: "Debug specialist: root cause, execution path, log and stack trace analysis. Use for bugs, crashes and flaky tests; changes no code."
 model: sonnet
 maxTurns: 30
 effort: medium
@@ -37,7 +37,7 @@ skills:
 metadata:
   category: "testing"
   taskTypes: "debug"
-  keywords: "bug, error, exception, crash, debugging, regression, flaky"
+  keywords: "bug, error, exception, crash, debugging, regression, flaky, systematic, tracing"
   examplePrompts: "Investigate why the checkout flow fails intermittently | Find the root cause of the memory leak in production"
 ---
 ## Directive
