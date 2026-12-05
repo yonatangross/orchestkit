@@ -2287,7 +2287,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "errors",
     "description": "Claude Code session error triage: categorizes network, auth, model, tool and permission errors, finds prior occurrences, suggests recovery. Use when a session hits errors or failures.",
     "version": "1.0.0",
-    "sha256": "eb3a5dbb125199a5de07a578c0ce498f0706bd309f827f737a6de31a160bab71",
+    "sha256": "fd7a948dc124648f9a0093208fb63efdc35ed71b0838b1e5dfbc649522bf3e86",
     "author": "OrchestKit",
     "tags": [
       "errors",
@@ -2501,7 +2501,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "fix-issue",
     "description": "Triages and fixes a GitHub issue given its number or URL: root cause and culprit (stack trace, blame), a fix with tests, a linked PR, prevention notes. Use for issue #N or a URL; it stops without one.",
     "version": "2.6.0",
-    "sha256": "5c7e1c5770fc4079c68b3e39cb641e13c8a3a7846d18a4f3c4950fdbc3cfc62e",
+    "sha256": "2e1759fa16aac186eff4c4b19b033893a63b6c559c7aec68765f10859c48f0e5",
     "author": "OrchestKit",
     "tags": [
       "issue",
@@ -2833,7 +2833,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "implement",
     "description": "Builds a new feature with parallel backend, frontend, test and security agents in worktrees, then verifies. Use when asked to build, add or scaffold a feature, endpoint or component. Not for fixing, reviewing or testing existing code.",
     "version": "2.8.0",
-    "sha256": "eeb13cc723b5cd586949420a09e0f2cbbf457bb09c64f20cbb02b7d4931ee5b0",
+    "sha256": "59f016b66aab56810a6f13fadc8fd101030bfe43fd9a86ce725b5a529af7123e",
     "author": "OrchestKit",
     "tags": [
       "implementation",
