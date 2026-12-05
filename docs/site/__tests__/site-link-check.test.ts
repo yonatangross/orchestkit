@@ -10,7 +10,7 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import { crawl, extractLinks, loadPostEndpoints } from "../scripts/check-site-links.mjs";
 
-type Routes = Record<string, { status: number; html?: string }>;
+type Routes = Record<string, { status: number; html?: string; location?: string }>;
 
 let server: Server | undefined;
 const seen: string[] = [];
@@ -33,7 +33,8 @@ async function serve(routes: Routes): Promise<string> {
 			res.writeHead(404, { "content-type": "text/html" }).end("<p>not found</p>");
 			return;
 		}
-		res.writeHead(r.status, { "content-type": "text/html" }).end(r.html ?? "");
+		const redirect = r.location ? { location: r.location } : {};
+		res.writeHead(r.status, { "content-type": "text/html", ...redirect }).end(r.html ?? "");
 	});
 	await new Promise<void>((ok) => server!.listen(0, "127.0.0.1", ok));
 	return `http://127.0.0.1:${(server!.address() as AddressInfo).port}`;
@@ -85,5 +86,26 @@ describe("check-site-links", () => {
 		const base = await serve({ ...CLEAN, "/skills/x": { status: 503 } });
 		const r = await crawl({ base });
 		expect(r.broken.map((b: { status: number }) => b.status)).toEqual([503]);
+	});
+
+	it("FAIL when the start page redirects to another origin, never a false clean", async () => {
+		const target = await serve(CLEAN);
+		const legacy = createServer((_req, res) => {
+			res.writeHead(301, { location: `${target}/` }).end();
+		});
+		await new Promise<void>((ok) => legacy.listen(0, "127.0.0.1", ok));
+		const base = `http://127.0.0.1:${(legacy.address() as AddressInfo).port}`;
+		try {
+			await expect(crawl({ base })).rejects.toThrow(`redirects to another origin (${target})`);
+		} finally {
+			await new Promise<void>((ok) => legacy.close(() => ok()));
+		}
+	});
+
+	it("follows a same-origin start redirect", async () => {
+		const base = await serve({ ...CLEAN, "/": { status: 307, location: "/docs" } });
+		const r = await crawl({ base });
+		expect(r.broken).toEqual([]);
+		expect(r.pages).toBeGreaterThan(0);
 	});
 });

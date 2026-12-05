@@ -49,15 +49,24 @@ jobs:
           SITE_BASE_URL: ${{ inputs.base || 'https://orchestkit.dev' }}
         run: |
           set -uo pipefail
-          node docs/site/scripts/check-site-links.mjs --base "${SITE_BASE_URL}" --max-pages 1500 > /tmp/site-links.txt 2>&1
-          code=$?
+          # Only a production crawl may touch the rolling report issue.
+          if [ "${SITE_BASE_URL%/}" = "https://orchestkit.dev" ]; then production=true; else production=false; fi
+          echo "production=${production}" >> "$GITHUB_OUTPUT"
+          # The runner shell is `bash -e`: capture the code, or exit 1 (broken
+          # links) aborts the step before the report step can read it.
+          code=0
+          node docs/site/scripts/check-site-links.mjs --base "${SITE_BASE_URL}" --max-pages 1500 > /tmp/site-links.txt 2>&1 || code=$?
           tail -n 1 /tmp/site-links.txt
           echo "exit_code=${code}" >> "$GITHUB_OUTPUT"
-          # 2 is a crawl error (start page unreachable): fail loudly, that is not rot.
-          if [ "${code}" -eq 2 ]; then cat /tmp/site-links.txt; exit 2; fi
+          # Anything but 0 (clean) or 1 (broken links) means the crawl did not run
+          # to a verdict (2: start page unreachable or off-origin): fail loudly.
+          if [ "${code}" -ne 0 ] && [ "${code}" -ne 1 ]; then cat /tmp/site-links.txt; exit "${code}"; fi
+          if [ "${production}" = false ]; then
+            { printf 'Non-production crawl of %s (report issue untouched)\n\n```\n' "${SITE_BASE_URL}"; head -c 60000 /tmp/site-links.txt; printf '\n```\n'; } >> "$GITHUB_STEP_SUMMARY"
+          fi
 
       - name: Update or create report issue
-        if: ${{ steps.crawl.outputs.exit_code == '1' }}
+        if: ${{ steps.crawl.outputs.production == 'true' && steps.crawl.outputs.exit_code == '1' }}
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -78,7 +87,7 @@ jobs:
           fi
 
       - name: Mark report issue clean
-        if: ${{ steps.crawl.outputs.exit_code == '0' }}
+        if: ${{ steps.crawl.outputs.production == 'true' && steps.crawl.outputs.exit_code == '0' }}
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |

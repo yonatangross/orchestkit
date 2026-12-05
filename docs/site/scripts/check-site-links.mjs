@@ -13,7 +13,8 @@
  *
  * Usage:
  *   node scripts/check-site-links.mjs [--base https://orchestkit.dev] [--max-pages 600]
- * Exit 0 clean, 1 broken links, 2 usage or crawl error.
+ * Exit 0 clean, 1 broken links, 2 usage or crawl error (including a start page
+ * that redirects to another origin).
  *
  * Network: CI only (scheduled workflow). Never run from pre-push.
  */
@@ -88,6 +89,12 @@ export async function crawl({ base, maxPages = 600, concurrency = 6, postEndpoin
 
 	async function visit(url) {
 		const res = await request(url, { method: "GET" });
+		// A start page that lands on another origin would have every link there
+		// dropped by the same-origin filter: a false clean. Refuse instead.
+		if (from.get(url) === "(start)" && res.url && new URL(res.url).origin !== origin) {
+			const target = new URL(res.url).origin;
+			throw new Error(`site-link-check: start page ${url} redirects to another origin (${target}); pass --base ${target}`);
+		}
 		status.set(url, res.status);
 		if (isBroken(res.status)) {
 			broken.push({ url, status: res.status, from: from.get(url) });
