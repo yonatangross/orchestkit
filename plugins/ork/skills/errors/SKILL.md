@@ -30,7 +30,7 @@ Analyze errors captured from Claude Code sessions to identify patterns and get a
 
 ### When to Use Which
 
-Claude Code's built-in `/doctor` covers install and config health and `/debug` covers the current session; this skill keeps the cross-session pattern history, stored in the memory MCP server.
+Claude Code's built-in `/doctor` covers setup and config health and `/debug` covers the current session; this skill keeps the cross-session pattern history, stored in the memory MCP server.
 
 | Command | Purpose | Scope |
 |---------|---------|-------|
