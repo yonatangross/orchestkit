@@ -83,7 +83,7 @@ How each host wires the rest (measured, see the dates above):
 | Surface | Claude Code | Cursor | Codex | pi | Devin | Antigravity |
 |---|---|---|---|---|---|---|
 | Rules | repo convention | 14, plugin `rules` key | `AGENTS.md` | none | `AGENTS.md`, always on | `AGENTS.md`, per-directory |
-| Commands | `/ork:<skill>` | 36 wrappers | `$ork-<skill>` | `/skill:<name>` | `/ork:<skill>` | `/<skill-name>`; `ork:<skill>` via plugin install |
+| Commands | `/ork:<skill>` | 36 wrappers | `$ork-<skill>` | `/skill:<name>` | `/ork:<skill>` | `/<skill-name>`; `ork:<skill>` via plugin install <!-- docs-facts-ignore: Cursor wrapper count from the Cursor export, no tree fact covers it --> |
 | MCP config | `.mcp.json` | `.cursor/mcp.json` | plugin `mcp.json` | `.pi/mcp.json` | `mcp.json` / `.mcp.json` | `~/.gemini/config/mcp_config.json` or plugin `mcp_config.json`; repo `.mcp.json` not read |
 | Status | shipped | shipped | shipped | shipped | skills only, GH-4146 | skills only, measured agy 1.2.6 |
 
@@ -172,14 +172,14 @@ OrchestKit gives Claude **persistent knowledge** of production patterns that wor
 
 | Server | Purpose | Required? |
 |--------|---------|-----------|
-| Context7 | Up-to-date library docs | **Prerequisite** (31 of 36 agents grant its tools) |
+| Context7 | Up-to-date library docs | **Prerequisite** (<!--ork:mcpGrant.context7-->31<!--/ork--> of <!--ork:agents-->36<!--/ork--> agents grant its tools) |
 | Memory | Knowledge graph persistence | Recommended |
 | Sequential Thinking | Structured reasoning for subagents | Recommended |
 | Tavily | Web search and extraction | Optional |
 
 Set `"alwaysLoad": true` on the first three in your `.mcp.json`. It skips the per-skill tool probe and shaves ~150ms off cold starts.
 
-**Context7 is a prerequisite, and ork does not ship it.** 31 agents grant
+**Context7 is a prerequisite, and ork does not ship it.** <!--ork:mcpGrant.context7-->31<!--/ork--> agents grant
 `mcp__context7__*` in their frontmatter, but `.mcp.json` is user-owned and project-scoped,
 so the grant refers to a server you add. Skip it and those agents answer from training
 data with no error raised. The recommended entry is the hosted HTTP server, which costs
@@ -353,7 +353,7 @@ anything.
 
 No tiering. No version confusion. Just one powerful plugin.
 
-Not on Claude Code? Pull a **starter 12** into any agent (Cursor, Codex, OpenCode, …) via [skills.sh](https://www.skills.sh/yonatangross/orchestkit) — do not install the whole firehose on day one. Picked from measured skills.sh installs on our listing plus the ork skills we actually retain:
+Not on Claude Code? Pull the **starter set** below into any agent (Cursor, Codex, OpenCode, …) via [skills.sh](https://www.skills.sh/yonatangross/orchestkit) — do not install the whole firehose on day one. Picked from measured skills.sh installs on our listing plus the ork skills we actually retain:
 
 | skill | why |
 |---|---|
@@ -523,7 +523,7 @@ That registers every skill. Add `-l` to write `.pi/settings.json` in the
 project instead of your user settings. Pointing pi at a checkout still works
 and needs no install (`pi --skill ./plugins/ork/skills`).
 
-The 29 skills marked `disable-model-invocation` stay reachable only as
+The skills marked `disable-model-invocation` stay reachable only as
 `/skill:<name>`. Two measured caveats: `--no-builtin-tools` hides every skill
 (pi lists skills only when a file-reading tool is enabled), and `pi -p` blocks
 on an open stdin, so headless runs need `</dev/null`.
@@ -550,11 +550,11 @@ then `.claude-plugin/plugin.json`, then root `plugin.json`
 ([plugins reference](https://docs.devin.ai/cli/extensibility/plugins/overview)).
 The repo root only had the last one, the [Agent Plugins](https://agent-plugins.org)
 manifest, which fixes skills at a root `skills/` directory this repo does not have,
-so a bare install used to list 0 of 107 skills, 0 hooks, and only the `AGENTS.md`
+so a bare install used to list 0 of 107 skills, 0 hooks, and only the `AGENTS.md` <!-- docs-facts-ignore: historical Devin CLI measurement, GH-4146 -->
 rule (GH-4146). A root level `.devin-plugin/plugin.json` now maps `skills` to
 `./plugins/ork/skills`, the same built tree Claude Code and Cursor already read.
 
-`devin plugins info ork` lists 76 of 107 skills after that change (measured on
+`devin plugins info ork` lists 76 of 107 skills after that change (measured on <!-- docs-facts-ignore: dated measurement on Devin CLI 3000.10.27 -->
 Devin CLI 3000.10.27). The other 31, `auto`, `verify`, `help`, `brainstorm`, and
 similar router or workflow skills, declare a `triggers:` frontmatter key shaped
 as an object (`keywords`, `examples`, `anti-triggers`). Devin's own `triggers`
@@ -564,7 +564,8 @@ whole skill instead of warning. Renaming that key touches three other readers
 and the `SKILL_ONLY` allowlist in `tests/plugins/test-command-frontmatter-passthrough.sh`),
 so it stays tracked on GH-4146 instead of folded into this fix. Installing the
 subpath directly, `devin plugins install yonatangross/orchestkit#plugins/ork`,
-reaches the same 76 skills plus the plugin's 36 custom subagents, which neither
+reaches the same 76 skills plus the plugin's 36 custom subagents, <!-- docs-facts-ignore: dated measurement on Devin CLI 3000.10.27 -->
+which neither
 path surfaces through `devin plugins info`. That subpath is what this repo's own
 `.claude-plugin/marketplace.json` already points Claude Code at.
 

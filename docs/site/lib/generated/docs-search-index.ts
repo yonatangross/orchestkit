@@ -18,7 +18,7 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
   {
     "url": "/docs/agents/memory-scopes",
     "title": "Agent Memory Scopes",
-    "description": "Which memory scope each of the 36 agents uses, and why the default stays project."
+    "description": "Which memory scope each agent uses, and why the default stays project."
   },
   {
     "url": "/docs/agents/multi-agent-patterns",
@@ -307,7 +307,7 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
   },
   {
     "url": "/docs/hooks/overview",
-    "title": "162 Hooks: What Fires When",
+    "title": "Hooks: What Fires When",
     "description": "Every Claude Code lifecycle event in order, and the OrchestKit hooks that fire on it: unsafe command blocks, context injection, memory sync and quality gates."
   },
   {
@@ -338,7 +338,7 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
   {
     "url": "/docs/hooks/spotlights/unified-dispatchers",
     "title": "Unified Dispatchers",
-    "description": "How one hooks.json entry fans out to many internal hooks across 7 events"
+    "description": "How one hooks.json entry fans out to many internal hooks, event by event"
   },
   {
     "url": "/docs/hooks/writing-hooks",
@@ -693,7 +693,7 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
   {
     "url": "/docs/reference/hooks/spotlights/unified-dispatchers",
     "title": "Unified Dispatchers",
-    "description": "How one hooks.json entry fans out to many internal hooks across 7 events"
+    "description": "How one hooks.json entry fans out to many internal hooks, event by event"
   },
   {
     "url": "/docs/reference/hooks/stop-failure",

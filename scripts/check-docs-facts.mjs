@@ -1,298 +1,239 @@
 #!/usr/bin/env node
 /**
- * check-docs-facts.mjs — fail CI when hand-written docs pages state a Claude Code
- * floor or a component-count triple that contradicts the repo's ground truth.
+ * check-docs-facts.mjs: fail CI when a page states a component count by hand.
  *
- * Why: the build-drift gate only covers GENERATED paths (content/docs/reference,
- * content/docs/skills/by-category). Hand-written pages hard-coding facts rot
- * silently across releases (observed: floor 2.1.148 advertised 10 days after the
- * 2.1.183 bump). Pages should prefer <Count k="..."/> / <MinCC /> from
- * @/components/count; this gate catches the literals that remain (frontmatter,
- * code blocks, future additions).
+ * Why the rule is inverted: #5535 tried to recognise WRONG counts in prose with patterns
+ * (model split, "N of M agents grant context7"). It needed six review rounds and #5558 found
+ * three more shapes it misread. Prose parsing does not converge. So governed pages state no
+ * count at all: they render one from the facts module (scripts/lib/site-facts.js) through
+ * <Count k="..." /> on the site, or a stamped <!--ork:KEY-->N<!--/ork--> marker in README.md.
  *
- * Also checks two agent facts derived from src/agents frontmatter at run time:
- * the model split ("6 agents use `opus`") and the number of agents granting
- * mcp__context7__* (also in README.md). Both were wrong in hand-written pages.
+ * Checks, in order:
+ *  1. The facts compute (bin/count-hooks.sh, the hooks.json description and the per-event
+ *     entries agree) and the generated copy docs/site/lib/generated/site-facts.ts is current.
+ *  2. GOVERNED files: no count literal at all (scripts/lib/count-literals.mjs: a bare integer
+ *     within three words before, or two after, of skill/agent/hook/event, or before a model
+ *     tier). Exempt: code fences, inline code digits, stamped markers, and a line carrying
+ *     `docs-facts-ignore: <reason>`. A bare marker with no reason fails.
+ *  3. Every other hand-written docs page: a ratchet. configs/docs-facts-baseline.json holds the
+ *     literal count per page still to wire; a page may not go above it, and must lower it when
+ *     it goes below (run with --update-baseline). A governed page may not appear in it.
+ *  4. README.md stamped markers hold the fact value.
+ *  5. Two prose patterns survive, on every hand-written page, because no lexical ban can
+ *     cover them: the Claude Code floor (a version appears legitimately in history, so only
+ *     the floor-claim shapes are checked) and the "N skills, M agents, K hooks" triple.
+ *  6. The marketplace description names no commands (the plugin ships none).
  *
- * Also checks the agent memory matrix page (agents/memory-scopes.mdx, #3132) row by
- * row against each agent's `memory:` value.
+ *  7. The agent memory matrix page (agents/memory-scopes.mdx, #3132) row by row against each
+ *     agent's `memory:` value, and its tally line against the real split.
  *
- * Scope: docs/site/content/docs/**\/*.mdx excluding generated paths, plus README.md.
- * The context7 grant count is checked in more places: it is authored in
- * src/skills/**\/*.md and src/agents/*.md (the mcp-version-matrix row lives there)
- * and copied into the generated reference pages, so all of those are read for it.
- * A fraction counts as the context7 claim only inside the sentence (or, for the
- * verb-less "N of M agents", the clause) that names context7; a table row counts
- * only when its first cell names context7.
- * Escape hatch: lines containing "docs-facts-ignore" are skipped.
+ * Usage: node scripts/check-docs-facts.mjs [--root <dir>] [--update-baseline]
  */
-import { readFileSync, readdirSync, existsSync } from 'node:fs';
+import { readFileSync, readdirSync, existsSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { literalsInText } from './lib/count-literals.mjs';
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const DOCS = path.join(ROOT, 'docs/site/content/docs');
-const EXCLUDE = [
-  path.join(DOCS, 'reference'),
-  path.join(DOCS, 'skills/by-category'),
+const require = createRequire(import.meta.url);
+const { computeFacts, flatFacts } = require('./lib/site-facts.js');
+const { render, OUT_REL } = require('./generate-site-facts.js');
+
+const argv = process.argv.slice(2);
+const rootArg = argv.indexOf('--root');
+const ROOT = rootArg >= 0 ? path.resolve(argv[rootArg + 1]) : path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const UPDATE = argv.includes('--update-baseline');
+
+const DOCS_REL = 'docs/site/content/docs';
+const GENERATED_DOCS = ['reference', 'skills/by-category'].map((d) => `${DOCS_REL}/${d}`);
+const BASELINE_REL = 'configs/docs-facts-baseline.json';
+
+// Files that state no count by hand. Grow this list as pages are wired; never shrink it.
+export const GOVERNED = [
+  `${DOCS_REL}/agents/overview.mdx`,
+  `${DOCS_REL}/agents/writing-agents.mdx`,
+  `${DOCS_REL}/hooks/overview.mdx`,
+  `${DOCS_REL}/hooks/lifecycle-hooks.mdx`,
+  `${DOCS_REL}/hooks/spotlights/unified-dispatchers.mdx`,
+  `${DOCS_REL}/foundations/mcp-servers.mdx`,
+  `${DOCS_REL}/troubleshooting/faq.mdx`,
+  `${DOCS_REL}/getting-started/claude-code.mdx`,
+  `${DOCS_REL}/getting-started/configuration.mdx`,
+  'README.md',
+  // Skill sources are copied into generated MDX, where a stamp marker would break, so they
+  // point at the live count instead of typing it. These four carried the context7 claim.
+  'src/skills/mcp-patterns/references/mcp-version-matrix.md',
+  'src/skills/configure/references/mcp-config.md',
+  'src/skills/setup/references/stack-skill-mapping.md',
+  'src/skills/setup/rules/mcp-server-verification.md',
 ];
 
-// ── Ground truth ────────────────────────────────────────────────────────────
-const floor = JSON.parse(
-  readFileSync(path.join(ROOT, 'shared/cc-support.json'), 'utf8'),
-).supported_floor;
+const errors = [];
+const fail = (msg) => errors.push(msg);
+const read = (rel) => readFileSync(path.join(ROOT, rel), 'utf8');
 
-// Skills = dirs containing a SKILL.md (src/shared/ is not a skill)
-const skills = readdirSync(path.join(ROOT, 'src/skills'), { withFileTypes: true })
-  .filter((d) => d.isDirectory())
-  .filter((d) => existsSync(path.join(ROOT, 'src/skills', d.name, 'SKILL.md')))
-  .length;
-
-// Agents = definition files only (README.md is not an agent)
-const agentFiles = readdirSync(path.join(ROOT, 'src/agents'))
-  .filter((f) => f.endsWith('.md') && f !== 'README.md');
-const agents = agentFiles.length;
-
-// Model split and context7 grants come from each agent's frontmatter, never typed.
-const modelSplit = { opus: 0, sonnet: 0, haiku: 0, inherit: 0 };
-let context7Agents = 0;
-const memoryScopes = new Map(); // agent name -> its `memory:` value ('unset' when absent)
-for (const f of agentFiles) {
-  const fm = readFileSync(path.join(ROOT, 'src/agents', f), 'utf8').split(/\n---/)[0];
-  const model = fm.match(/^model:\s*(\S+)/m)?.[1];
-  memoryScopes.set(f.replace(/\.md$/, ''), fm.match(/^memory:\s*(\S+)/m)?.[1] ?? 'unset');
-  if (model && model in modelSplit) modelSplit[model]++;
-  if (/mcp__context7__/.test(fm)) context7Agents++;
-}
-
-const hooksDesc = JSON.parse(
-  readFileSync(path.join(ROOT, 'src/hooks/hooks.json'), 'utf8'),
-).description;
-const hooksMatch = hooksDesc.match(/=\s*(\d+)\s+total hooks/);
-if (!hooksMatch) {
-  console.error('check-docs-facts: cannot parse hook total from hooks.json description');
+// ── 1. Facts ──────────────────────────────────────────────────────────────────
+let facts;
+try {
+  facts = computeFacts(ROOT);
+} catch (e) {
+  console.error(`check-docs-facts: ${e.message}`);
   process.exit(1);
 }
-const hooks = Number(hooksMatch[1]);
+const flat = flatFacts(facts);
+if (!existsSync(path.join(ROOT, OUT_REL)) || read(OUT_REL) !== render(facts)) {
+  fail(`${OUT_REL} is stale: run node scripts/generate-site-facts.js (npm run build does it)`);
+}
 
-// ── Checks ──────────────────────────────────────────────────────────────────
-// Floor-claim shapes; every captured 2.x.x version must equal the floor.
-const FLOOR_PATTERNS = [
-  /(?:>=|≥)\s*(2\.\d+\.\d+)/g,
-  /Claude Code (2\.\d+\.\d+) or later/g,
-  /below (2\.\d+\.\d+)/g,
-];
-// "N skills, M agents[, and K hooks]" is always a totals claim.
-const TRIPLE = /(\d+)\s+skills?,\s*(\d+)\s+agents?(?:,\s*(?:and\s+)?(\d+)\s+hooks?)?/g;
-
-// "6 agents use `opus`", "**23 agents** use `sonnet`", "4 agents inherit".
-const MODEL_CLAIM = /(\d+) agents?\*{0,2} (?:uses? [`*]*(opus|sonnet|haiku|inherit)\b|(inherit)\b)/gi;
-// "22 of the 36 agents grant `mcp__context7__*`", "the 22 agents that grant it".
-// Group 2 is the text after "of"; its TRAILING number is the denominator, so
-// "36", "the 36" and "OrchestKit's 36" are all checked, while a
-// <Count k="agents" /> component has no trailing number and passes.
-const CONTEXT7_GRANT = /(?<![\d/])(\d+)(?: (?:out )?of ([^.\n]{0,30}?))? agents? (?:that )?grant\b/g;
-// "that is **31 of 36 agents** whose behaviour changes when context7 is absent",
-// "31/36 agents", "31 out of 36 agents", and the bare table-cell form
-// "22 of 36 agents", any verb. The `[^.\n|\d]` gap keeps it inside one clause
-// and one table cell.
-const CONTEXT7_FRACTION = /(\d+)(?:\s*\/\s*| (?:out )?of )(?:[^.\n|\d]{0,30}?)(\d+) agents?\b/g;
-const TRAILING_NUMBER = /(\d+)\s*$/;
-const NAMES_CONTEXT7 = /context7/i;
-const IGNORE = 'docs-facts-ignore';
-
-// Scope of a context7 claim. A "N of M agents" fraction is the context7 grant
-// count only when context7 is named by the same sentence (or, for the verb-less
-// fraction, the same clause), so "31 of 36 agents grant context7. Separately,
-// 2 of 36 agents run this audit." stays a true line. Hard breaks end a sentence;
-// soft breaks split one sentence into clauses. Abbreviations ("e.g.", "vs.")
-// are not sentence ends. Markdown is read per paragraph, not per line, so a
-// claim wrapped across lines is still one sentence.
-const HARD_BREAK = /(?<!\b(?:e\.g|i\.e|vs))[.!?]\s+|;\s+|\s\|\s/g;
-const SOFT_BREAK = /,\s+(?:and|but|while|whereas)\s+|\s+(?:but|while|whereas)\s+/gi;
-const BLOCK_START = /^\s*(?:[-*+]\s|\d+[.)]\s|#{1,6}\s|```|---)/;
-
-function* spans(text, re) {
-  let start = 0;
-  for (const m of text.matchAll(re)) {
-    yield [start, m.index];
-    start = m.index + m[0].length;
+// ── 2. Governed files: no literal ─────────────────────────────────────────────
+let scanned = 0;
+for (const rel of GOVERNED) {
+  if (!existsSync(path.join(ROOT, rel))) {
+    fail(`${rel}: governed file is missing (moved? update GOVERNED in scripts/check-docs-facts.mjs)`);
+    continue;
   }
-  yield [start, text.length];
-}
-
-// Paragraph blocks with a char -> line map. A table row is its own block, and is
-// "keyed" to context7 only when its FIRST cell names it. A line marked
-// docs-facts-ignore is blanked and ends its paragraph.
-function toBlocks(lines) {
-  const out = [];
-  let cur = null;
-  const flush = () => { if (cur) out.push(cur); cur = null; };
-  lines.forEach((raw, i) => {
-    if (raw.includes(IGNORE) || !raw.trim()) return flush();
-    const isTable = /^\s*\|/.test(raw);
-    if (isTable || BLOCK_START.test(raw)) flush();
-    if (isTable) {
-      out.push({ text: raw, owner: new Array(raw.length).fill(i + 1), keyed: NAMES_CONTEXT7.test(raw.trim().split('|')[1] ?? '') });
-      return;
-    }
-    if (!cur) cur = { text: '', owner: [], keyed: false };
-    if (cur.text) { cur.text += ' '; cur.owner.push(i + 1); }
-    cur.text += raw;
-    for (let k = 0; k < raw.length; k++) cur.owner.push(i + 1);
-  });
-  flush();
-  return out;
-}
-
-let errors = 0;
-
-function checkContext7(file) {
-  const content = readFileSync(file, 'utf8');
-  if (!NAMES_CONTEXT7.test(content)) return;
-  const rel = path.relative(ROOT, file);
-  for (const block of toBlocks(content.split('\n'))) {
-    // A keyed table row is one scope: every claim in it is about context7.
-    const sentences = block.keyed ? [[0, block.text.length]] : [...spans(block.text, HARD_BREAK)];
-    for (const [s, e] of sentences) {
-      const sentence = block.text.slice(s, e);
-      if (!block.keyed && !NAMES_CONTEXT7.test(sentence)) continue;
-      const clauses = block.keyed ? null : [...spans(sentence, SOFT_BREAK)];
-      const seen = new Set();
-      for (const [pat, isFraction] of [[CONTEXT7_GRANT, false], [CONTEXT7_FRACTION, true]]) {
-        for (const m of sentence.matchAll(pat)) {
-          if (seen.has(m.index)) continue; // same text already reported by the "grant" shape
-          seen.add(m.index);
-          if (isFraction && clauses) {
-            const [a, z] = clauses.find(([from, to]) => m.index >= from && m.index < to);
-            if (!NAMES_CONTEXT7.test(sentence.slice(a, z))) continue; // a different subject
-          }
-          const where = `${rel}:${block.owner[s + m.index]}`;
-          if (Number(m[1]) !== context7Agents) {
-            console.error(`${where} states "${m[0]}" — actual: ${context7Agents} agents grant mcp__context7__*`);
-            errors++;
-          }
-          const denom = isFraction ? m[2] : TRAILING_NUMBER.exec(m[2] ?? '')?.[1];
-          if (denom !== undefined && Number(denom) !== agents) {
-            console.error(`${where} states "${m[0]}" — actual: ${agents} agents in total`);
-            errors++;
-          }
-        }
-      }
+  scanned++;
+  for (const l of literalsInText(read(rel))) {
+    if (l.kind === 'bare-marker') {
+      fail(`${rel}:${l.line}: docs-facts-ignore needs a reason: \`docs-facts-ignore: <why>\``);
+    } else {
+      fail(`${rel}:${l.line}:${l.col}: hand-typed count "${l.snippet}". Render it (<Count k="..." />, or a README <!--ork:KEY--> marker); keys: node scripts/lib/site-facts.js`);
     }
   }
 }
 
-function* walk(dir, wanted, exclude = []) {
+// ── 3. Ratchet on the pages not wired yet ─────────────────────────────────────
+function* walk(dir) {
   if (!existsSync(dir)) return;
   for (const e of readdirSync(dir, { withFileTypes: true })) {
     const p = path.join(dir, e.name);
-    if (exclude.includes(p) || e.name === 'node_modules') continue;
-    if (e.isDirectory()) yield* walk(p, wanted, exclude);
-    else if (wanted.test(e.name)) yield p;
+    const rel = path.relative(ROOT, p);
+    if (GENERATED_DOCS.includes(rel) || e.name === 'node_modules') continue;
+    if (e.isDirectory()) yield* walk(p);
+    else if (e.name.endsWith('.mdx')) yield rel;
+  }
+}
+const handWritten = [...walk(path.join(ROOT, DOCS_REL))].sort();
+if (handWritten.length === 0) fail(`${DOCS_REL}: no hand-written pages found; refusing to report a clean scan of nothing`);
+const counts = {};
+for (const rel of handWritten) {
+  if (GOVERNED.includes(rel)) continue;
+  const n = literalsInText(read(rel)).length;
+  if (n) counts[rel] = n;
+}
+if (UPDATE) {
+  writeFileSync(path.join(ROOT, BASELINE_REL), `${JSON.stringify(counts, null, 2)}\n`);
+  console.log(`check-docs-facts: wrote ${BASELINE_REL} (${Object.keys(counts).length} pages, ${Object.values(counts).reduce((a, b) => a + b, 0)} literals)`);
+}
+const baseline = existsSync(path.join(ROOT, BASELINE_REL)) ? JSON.parse(read(BASELINE_REL)) : {};
+for (const rel of Object.keys(baseline)) {
+  if (GOVERNED.includes(rel)) fail(`${BASELINE_REL}: ${rel} is governed and may not carry a baseline`);
+}
+for (const [rel, n] of Object.entries(counts)) {
+  const allowed = baseline[rel] ?? 0;
+  if (n > allowed) {
+    const first = literalsInText(read(rel)).map((l) => `${l.line}:"${l.snippet}"`).join(', ');
+    fail(`${rel}: ${n} hand-typed counts, baseline allows ${allowed}. New counts render a fact (<Count k="..." />). Found at ${first}`);
+  } else if (n < allowed) {
+    fail(`${rel}: ${n} hand-typed counts, below its baseline of ${allowed}. Lower it: node scripts/check-docs-facts.mjs --update-baseline`);
+  }
+}
+for (const [rel, allowed] of Object.entries(baseline)) {
+  if (!(rel in counts) && !GOVERNED.includes(rel)) {
+    fail(`${rel}: 0 hand-typed counts, baseline says ${allowed}. Drop it: node scripts/check-docs-facts.mjs --update-baseline`);
   }
 }
 
-const README = path.join(ROOT, 'README.md');
-const readme = existsSync(README) ? [README] : [];
-// Hand-written pages get every check below.
-const files = [...walk(DOCS, /\.mdx$/, EXCLUDE), ...readme];
-// The context7 grant count is also read where it is authored (src/skills, src/agents)
-// and in the generated pages derived from it (the build-drift jobs keep those in
-// sync, so a stale copy cannot hide there).
-const context7Files = new Set([
-  ...files,
-  ...walk(DOCS, /\.mdx$/),
-  ...walk(path.join(ROOT, 'src/skills'), /\.mdx?$/),
-  ...walk(path.join(ROOT, 'src/agents'), /\.md$/),
-]);
-for (const file of context7Files) checkContext7(file);
+// A <Count k="..." /> with an unknown key renders nothing, and tsc never sees MDX.
+for (const rel of handWritten) {
+  read(rel).split('\n').forEach((line, i) => {
+    for (const m of line.matchAll(/<Count k="([^"]+)"/g)) {
+      if (!(m[1] in flat)) fail(`${rel}:${i + 1}: <Count k="${m[1]}" /> names no fact; keys: node scripts/lib/site-facts.js`);
+    }
+  });
+}
 
-for (const file of files) {
-  const rel = path.relative(ROOT, file);
-  const isReadme = file === README;
-  readFileSync(file, 'utf8').split('\n').forEach((line, i) => {
-    if (line.includes(IGNORE)) return;
-    if (isReadme) return; // the remaining checks stay scoped to the docs pages
-    MODEL_CLAIM.lastIndex = 0;
-    for (const m of line.matchAll(MODEL_CLAIM)) {
-      const model = (m[2] ?? m[3]).toLowerCase();
-      if (Number(m[1]) !== modelSplit[model]) {
-        console.error(`${rel}:${i + 1} states "${m[0]}" — actual: ${modelSplit[model]} agents use ${model} (split ${JSON.stringify(modelSplit)})`);
-        errors++;
-      }
+// ── 4. README stamped markers ─────────────────────────────────────────────────
+// Short marker names used before the facts module existed.
+const LEGACY = { 'skills-core': 'skills.core', 'skills-extras': 'skills.extras', 'hooks-global': 'hooks.global', 'hooks-agent': 'hooks.agent', 'hooks-skill': 'hooks.skill', invocable: 'skills.invocable', events: 'hooks.events' };
+if (existsSync(path.join(ROOT, 'README.md'))) {
+  read('README.md').split('\n').forEach((line, i) => {
+    for (const m of line.matchAll(/<!--ork:([\w.-]+)-->(\d+)<!--\/ork-->/g)) {
+      const key = LEGACY[m[1]] ?? m[1];
+      if (!(key in flat)) fail(`README.md:${i + 1}: marker "${m[1]}" names no fact`);
+      else if (Number(m[2]) !== flat[key]) fail(`README.md:${i + 1}: marker "${m[1]}" says ${m[2]}, the tree says ${flat[key]}. Run npm run build`);
     }
+  });
+}
+
+// ── 5. Surviving prose patterns ───────────────────────────────────────────────
+// The floor: versions are legitimately historical everywhere ("added in 2.1.200"), so only the
+// floor-claim shapes are read, never every version.
+const FLOOR_PATTERNS = [/(?:>=|≥)\s*(2\.\d+\.\d+)/g, /Claude Code (2\.\d+\.\d+) or later/g, /below (2\.\d+\.\d+)/g];
+// "N skills, M agents[, and K hooks]" is always a totals claim.
+const TRIPLE = /(\d+)\s+skills?,\s*(\d+)\s+agents?(?:,\s*(?:and\s+)?(\d+)\s+hooks?)?/g;
+for (const rel of [...handWritten, 'README.md']) {
+  if (!existsSync(path.join(ROOT, rel))) continue;
+  read(rel).split('\n').forEach((line, i) => {
+    if (/docs-facts-ignore:\s*\S/.test(line)) return;
     for (const pat of FLOOR_PATTERNS) {
-      pat.lastIndex = 0;
       for (const m of line.matchAll(pat)) {
-        if (m[1] !== floor) {
-          console.error(`${rel}:${i + 1} states CC version ${m[1]} — supported floor is ${floor}`);
-          errors++;
-        }
+        if (m[1] !== facts.cc.floor) fail(`${rel}:${i + 1}: states CC version ${m[1]}; the supported floor is ${facts.cc.floor} (<MinCC />)`);
       }
     }
-    TRIPLE.lastIndex = 0;
+    if (rel === 'README.md') return;
     for (const m of line.matchAll(TRIPLE)) {
-      const [s, a] = [Number(m[1]), Number(m[2])];
-      const h = m[3] === undefined ? null : Number(m[3]);
-      if (s !== skills || a !== agents || (h !== null && h !== hooks)) {
-        console.error(`${rel}:${i + 1} states "${m[0]}" — actual: ${skills} skills, ${agents} agents, ${hooks} hooks`);
-        errors++;
+      const [s, a, h] = [Number(m[1]), Number(m[2]), m[3] === undefined ? null : Number(m[3])];
+      if (s !== facts.skills.total || a !== facts.agents.total || (h !== null && h !== facts.hooks.total)) {
+        fail(`${rel}:${i + 1}: states "${m[0]}"; the tree has ${facts.skills.total} skills, ${facts.agents.total} agents, ${facts.hooks.total} hooks`);
       }
     }
   });
 }
 
-// The agent memory matrix (#3132) is a hand-written table; it is checked against the
-// `memory:` value in every src/agents file so it cannot drift: one row per agent with
-// the scope that file carries, no row for an agent that does not exist, and the
-// "N project, N local, N none" tally line must match the real split.
-const MEMORY_PAGE = path.join(DOCS, 'agents/memory-scopes.mdx');
-if (existsSync(MEMORY_PAGE)) {
-  const rel = path.relative(ROOT, MEMORY_PAGE);
-  const text = readFileSync(MEMORY_PAGE, 'utf8');
+// ── 6. Marketplace description ────────────────────────────────────────────────
+const MARKETPLACE = '.claude-plugin/marketplace.json';
+if (existsSync(path.join(ROOT, MARKETPLACE))) {
+  const desc = JSON.parse(read(MARKETPLACE)).description ?? '';
+  const cmd = desc.match(/\d+\s+commands?/);
+  if (cmd) fail(`${MARKETPLACE} description states "${cmd[0]}"; the plugin ships no commands`);
+}
+
+// ── 7. Agent memory matrix (#3132) ────────────────────────────────────────────
+// A hand-written table, checked against the `memory:` value in every src/agents file so it
+// cannot drift: one row per agent with the scope that file carries, no row for an agent that
+// does not exist, and the "N project, N local, N none" tally line must match the real split.
+const MEMORY_PAGE = `${DOCS_REL}/agents/memory-scopes.mdx`;
+if (existsSync(path.join(ROOT, MEMORY_PAGE))) {
+  const memoryScopes = new Map(); // agent name -> its `memory:` value ('unset' when absent)
+  for (const f of readdirSync(path.join(ROOT, 'src/agents')).filter((n) => n.endsWith('.md') && n !== 'README.md')) {
+    const fm = read(`src/agents/${f}`).split(/\n---/)[0];
+    memoryScopes.set(f.replace(/\.md$/, ''), fm.match(/^memory:\s*(\S+)/m)?.[1] ?? 'unset');
+  }
+  const text = read(MEMORY_PAGE);
   const rows = new Map();
   for (const m of text.matchAll(/^\|\s*`([a-z0-9-]+)`\s*\|\s*`?([a-z]+)`?\s*\|/gm)) rows.set(m[1], m[2]);
   for (const [name, scope] of memoryScopes) {
-    if (!rows.has(name)) {
-      console.error(`${rel} has no row for agent ${name} (memory: ${scope})`);
-      errors++;
-    } else if (rows.get(name) !== scope) {
-      console.error(`${rel} lists ${name} as ${rows.get(name)} — src/agents/${name}.md says memory: ${scope}`);
-      errors++;
-    }
+    if (!rows.has(name)) fail(`${MEMORY_PAGE} has no row for agent ${name} (memory: ${scope})`);
+    else if (rows.get(name) !== scope) fail(`${MEMORY_PAGE} lists ${name} as ${rows.get(name)}; src/agents/${name}.md says memory: ${scope}`);
   }
   for (const name of rows.keys()) {
-    if (!memoryScopes.has(name)) {
-      console.error(`${rel} has a row for ${name}, which is not an agent in src/agents`);
-      errors++;
-    }
+    if (!memoryScopes.has(name)) fail(`${MEMORY_PAGE} has a row for ${name}, which is not an agent in src/agents`);
   }
   const tally = ['project', 'user', 'local', 'none', 'unset']
     .map((s) => [s, [...memoryScopes.values()].filter((v) => v === s).length])
     .filter(([, n]) => n > 0)
     .map(([s, n]) => `${n} ${s}`)
     .join(', ');
-  if (!text.includes(tally)) {
-    console.error(`${rel} does not state the real scope split "${tally}"`);
-    errors++;
-  }
+  if (!text.includes(tally)) fail(`${MEMORY_PAGE} does not state the real scope split "${tally}"`);
 }
 
-// The marketplace description is hand-kept (no generator writes it). It claimed
-// "47 commands" long after the plugin stopped shipping a commands directory.
-const MARKETPLACE = path.join(ROOT, '.claude-plugin/marketplace.json');
-if (existsSync(MARKETPLACE)) {
-  const desc = JSON.parse(readFileSync(MARKETPLACE, 'utf8')).description ?? '';
-  const cmd = desc.match(/\d+\s+commands?/);
-  if (cmd) {
-    console.error(`.claude-plugin/marketplace.json description states "${cmd[0]}" — the plugin ships no commands`);
-    errors++;
-  }
-}
-
-if (errors) {
-  console.error(`check-docs-facts: ${errors} stale fact(s). Fix the value, use <Count k="..."/> / <MinCC />, or mark the line with docs-facts-ignore.`);
+if (errors.length) {
+  for (const e of errors) console.error(e);
+  console.error(`check-docs-facts: ${errors.length} problem(s).`);
   process.exit(1);
 }
-console.log(`check-docs-facts: OK (floor ${floor}, ${skills} skills, ${agents} agents, ${hooks} hooks)`);
+const left = Object.values(counts).reduce((a, b) => a + b, 0);
+console.log(
+  `check-docs-facts: OK (${scanned} governed files with 0 hand-typed counts; ${left} counts left on ${Object.keys(counts).length} unwired pages, held by ${BASELINE_REL}; floor ${facts.cc.floor})`,
+);

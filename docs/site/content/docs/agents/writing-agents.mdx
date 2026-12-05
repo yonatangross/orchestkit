@@ -3,6 +3,8 @@ title: Writing Agents
 description: "Create your own specialized agent with the right model, tools, skills, and directive."
 ---
 
+import { Count } from "@/components/count";
+
 # Create Your Own Agent
 
 Every OrchestKit agent is a single Markdown file in `src/agents/`. There is no code to write, no class to extend, no registration API. You create a file, add YAML frontmatter, write a directive, rebuild, and the agent is available.
@@ -162,7 +164,7 @@ Choose skills that give the agent the knowledge it needs without bloating its co
 
 ### Guidelines
 
-1. **Start small**: Begin with 3-5 core skills. You can always add more.
+1. **Start small**: Begin with three to five core skills. You can always add more.
 2. **Match the domain**: Use skills from the same category as the agent.
 3. **Always include memory**: Add `memory` so the agent can persist and retrieve decisions.
 4. **Check existing agents**: Look at agents in the same category for skill inspiration.
@@ -239,11 +241,13 @@ tools:
 | `haiku` | Low-stakes, fast, mechanical tasks |
 | `inherit` | Agents whose depth should follow the session. Inherits the user's session model. |
 
-Currently in the OrchestKit codebase:
-- **6 agents** use `opus`: `ai-safety-auditor`, `code-quality-reviewer`, `security-auditor`, `security-layer-auditor`, `system-design-reviewer`, `workflow-architect`
-- **23 agents** use `sonnet`, for example `debug-investigator`, `database-engineer`, `test-generator`, `demo-producer`
-- **3 agents** use `haiku`: `emulate-engineer`, `eval-runner`, `release-engineer`
-- **4 agents** use `inherit`: `backend-system-architect`, `frontend-ui-developer`, `infrastructure-architect`, `product-strategist`
+Currently in the OrchestKit codebase (computed from `src/agents/*.md` at build time):
+- `opus`: **<Count k="agents.byModel.opus" />**, for example `ai-safety-auditor`, `code-quality-reviewer`, `security-auditor`, `system-design-reviewer`
+- `sonnet`: **<Count k="agents.byModel.sonnet" />**, for example `debug-investigator`, `database-engineer`, `test-generator`, `demo-producer`
+- `haiku`: **<Count k="agents.byModel.haiku" />**, for example `emulate-engineer`, `eval-runner`, `release-engineer`
+- `inherit`: **<Count k="agents.byModel.inherit" />**, for example `backend-system-architect`, `frontend-ui-developer`
+
+The [Agents Overview](/docs/agents/overview) roster shows every agent with its model.
 
 Use `opus` sparingly: it has higher latency and cost. Reserve it for agents that genuinely need deep reasoning.
 
@@ -495,7 +499,7 @@ Or test keyword activation by typing a prompt that matches your agent's keywords
 |---------|-----|
 | Name does not match filename | `my-agent.md` must have `name: my-agent` |
 | Missing activation keywords | Add keywords to the `description` field after the description text |
-| Too many skills | Start with 3-5, add more only if the agent needs them |
+| Too many skills | Start with three to five, add more only if the agent needs them |
 | No task boundaries | Always include DO and DON'T lists |
 | No output format | Define a JSON output structure for consistency |
 | Forgot the `memory` skill | Always include these for decision persistence |
@@ -503,6 +507,6 @@ Or test keyword activation by typing a prompt that matches your agent's keywords
 
 ## What's Next
 
-- [Agents Overview](/docs/agents/overview): See all 36 existing agents for inspiration
+- [Agents Overview](/docs/agents/overview): See all <Count k="agents" /> existing agents for inspiration
 - [Choosing an Agent](/docs/agents/choosing-an-agent): Understand how agents map to tasks
 - [Multi-Agent Patterns](/docs/agents/multi-agent-patterns): Learn how agents work together

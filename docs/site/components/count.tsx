@@ -1,20 +1,23 @@
-import { MIN_CC_VERSION, TOTALS } from "@/lib/generated/shared-data";
-import { PLUGINS } from "@/lib/generated/plugins-data";
+import {
+	FACT_VALUES,
+	type FactKey,
+	SITE_FACTS,
+} from "@/lib/generated/site-facts";
 
-const counts: Record<string, number> = {
-  skills: TOTALS.skills,
-  commands: TOTALS.commands,
-  references: TOTALS.skills - TOTALS.commands,
-  agents: TOTALS.agents,
-  hooks: TOTALS.hooks,
-  ork: PLUGINS.find((p) => p.name === "ork")?.skillCount ?? 0,
-  "ork-extras": PLUGINS.find((p) => p.name === "ork-extras")?.skillCount ?? 0,
-};
-
-export function Count({ k }: { k: keyof typeof counts }) {
-  return <>{counts[k]}</>;
+// Every count a page states renders from the generated facts (scripts/lib/site-facts.js),
+// never from a typed number. scripts/check-docs-facts.mjs fails a governed page that types one.
+// Keys: the short legacy names (skills, agents, hooks, commands, references, ork, ork-extras)
+// and the dotted ones, e.g. "agents.byModel.sonnet", "mcpGrant.context7", "hooks.byEvent.Stop".
+export function Count({ k }: { k: FactKey }) {
+	return <>{FACT_VALUES[k]}</>;
 }
 
+/** The supported Claude Code floor (shared/cc-support.json supported_floor). */
 export function MinCC() {
-  return <>{MIN_CC_VERSION}</>;
+	return <>{SITE_FACTS.cc.floor}</>;
+}
+
+/** The newest Claude Code release OrchestKit has checked (shared/cc-support.json latest). */
+export function LatestCC() {
+	return <>{SITE_FACTS.cc.latest}</>;
 }

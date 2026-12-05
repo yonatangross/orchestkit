@@ -50,6 +50,12 @@ h = json.load(open('$PROJECT_ROOT/src/hooks/hooks.json'))['hooks']
 print(len(h) if isinstance(h, dict) else len({e.get('event') or e.get('hookEventName') for e in h if isinstance(e, dict)}))
 ")
 
+# Every other fact (model split, MCP grants, per-event hook entries, ...) comes from
+# scripts/lib/site-facts.js, the module the docs site renders from. --lenient skips its
+# hooks.json description check, because this script is what re-stamps that description.
+# A README marker names the dotted key: <!--ork:mcpGrant.context7-->31<!--/ork-->.
+FACT_LINES="$(node "$PROJECT_ROOT/scripts/lib/site-facts.js" --markers --lenient)"
+
 # ── Marker replacement ──────────────────────────────────────────────────────
 
 # Replace <!--ork:KEY-->VALUE<!--/ork--> with updated VALUE
@@ -83,6 +89,33 @@ stamp_file() {
   stamp_marker "$file" "hooks-skill" "$HOOKS_SKILL"
   stamp_marker "$file" "invocable" "$INVOCABLE"
   stamp_marker "$file" "events" "$EVENTS"
+  # FACT_LINES holds dotted.key=value lines with no spaces or glob characters, so a
+  # newline-split for-loop is exact (a here-string can deadlock on bash 5.3, ork#3348).
+  local line key value IFS=$'\n'
+  for line in $FACT_LINES; do
+    key="${line%%=*}"
+    value="${line#*=}"
+    # Only dotted keys: the short names above keep their existing markers.
+    [[ "$key" == *.* ]] || continue
+    stamp_marker "$file" "${key//./\\.}" "$value"
+  done
+}
+
+# ── src/hooks/hooks.json description (derived from bin/count-hooks.sh) ──────
+# The description used to be re-stamped by hand (count-sync.md), so it was a second source
+# for the hook total. It is now written from count-hooks.sh, the one definition, and
+# scripts/lib/site-facts.js fails the build if the two ever disagree. sed on the one phrase,
+# not jq, so the rest of the file keeps its formatting.
+HOOKS_DESC_RE='[0-9]+ global \+ [0-9]+ agent-scoped \+ [0-9]+ skill-scoped = [0-9]+ total hooks'
+HOOKS_DESC_NEW="${HOOKS_GLOBAL} global + ${HOOKS_AGENT} agent-scoped + ${HOOKS_SKILL} skill-scoped = ${HOOKS} total hooks"
+stamp_hooks_json_description() {
+  local file="${1:-$PROJECT_ROOT/src/hooks/hooks.json}"
+  if [[ ! -f "$file" ]]; then return; fi
+  if [[ "$(uname)" == "Darwin" ]]; then
+    sed -i '' -E "s/${HOOKS_DESC_RE}/${HOOKS_DESC_NEW}/" "$file"
+  else
+    sed -i -E "s/${HOOKS_DESC_RE}/${HOOKS_DESC_NEW}/" "$file"
+  fi
 }
 
 # ── Files with markers ──────────────────────────────────────────────────────
@@ -472,6 +505,19 @@ if [[ "${1:-}" == "--check" ]]; then
     rm "$TMP"
   fi
 
+  # Check the hooks.json description against bin/count-hooks.sh
+  HOOKS_JSON_F="$PROJECT_ROOT/src/hooks/hooks.json"
+  if [[ -f "$HOOKS_JSON_F" ]]; then
+    TMP=$(mktemp "${TMPDIR:-/tmp}/ork.XXXXXX")
+    cp "$HOOKS_JSON_F" "$TMP"
+    stamp_hooks_json_description "$TMP"
+    if ! diff -q "$HOOKS_JSON_F" "$TMP" >/dev/null 2>&1; then
+      echo "STALE: $HOOKS_JSON_F (description hook counts)"
+      STALE=1
+    fi
+    rm "$TMP"
+  fi
+
   # Check docs/site MDX
   DOCS_DIR="$PROJECT_ROOT/docs/site/content"
   if [[ -d "$DOCS_DIR" ]]; then
@@ -503,6 +549,8 @@ for file in "${MARKER_FILES[@]}"; do
 done
 
 stamp_marketplace_json
+
+stamp_hooks_json_description
 
 stamp_pyproject_description
 

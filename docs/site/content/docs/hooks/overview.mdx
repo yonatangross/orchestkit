@@ -1,5 +1,5 @@
 ---
-title: "162 Hooks: What Fires When"
+title: "Hooks: What Fires When"
 seoTitle: "OrchestKit Hooks: What Fires on Each Claude Code Event"
 description: "Every Claude Code lifecycle event in order, and the OrchestKit hooks that fire on it: unsafe command blocks, context injection, memory sync and quality gates."
 ---
@@ -7,6 +7,7 @@ description: "Every Claude Code lifecycle event in order, and the OrchestKit hoo
 import { Callout } from "fumadocs-ui/components/callout";
 import { Steps, Step } from "fumadocs-ui/components/steps";
 import { Tab, Tabs } from "fumadocs-ui/components/tabs";
+import { Count } from "@/components/count";
 
 ## What Is a Hook?
 
@@ -30,14 +31,23 @@ type HookFn = (input: HookInput) => HookResult | Promise<HookResult>;
 
 ## By the Numbers
 
+Every number on this page is computed from the source tree at build time, so it cannot drift from what ships.
+
 | Category | Count | Description |
 |----------|-------|-------------|
-| **Global hooks** | 150 | Fire on every matching event regardless of agent |
-| **Agent-scoped hooks** | 0 | Fire only when a specific agent is active |
-| **Skill-scoped hooks** | 12 | Fire only during specific skill operations |
-| **Total** | **162** | Registered in `hooks.json`, compiled into 11 split bundles |
+| **Global hooks** | <Count k="hooks.global" /> | Fire on every matching event regardless of agent |
+| **Agent-scoped hooks** | <Count k="hooks.agent" /> | Fire only when a specific agent is active |
+| **Skill-scoped hooks** | <Count k="hooks.skill" /> | Fire only during specific skill operations |
+| **Total** | **<Count k="hooks.total" />** hooks | Global ones registered in `hooks.json`, skill-scoped ones in `SKILL.md` frontmatter |
+| **Lifecycle events used** | <Count k="hooks.events" /> | Distinct Claude Code events with at least one global hook |
 
-All 162 hooks are written in TypeScript, compiled via esbuild into ESM bundles, and executed by Node.js. Zero external dependencies in production.
+Three words mean three different things on these pages:
+
+- **Hook entry (source)**: one handler object in `src/hooks/hooks.json`. The global count above counts these.
+- **Hook entry (shipped)**: one handler object in the `hooks.json` the plugin actually installs (`plugins/ork/hooks/hooks.json`). The build drops some source entries, so <Count k="hooks.shipped" /> entries ship, on <Count k="hooks.shippedEvents" /> events.
+- **Logical hook**: one TypeScript function. A single entry can be a dispatcher that runs several logical hooks in order, which is why the per-event descriptions below name hooks rather than count them.
+
+Every hook is written in TypeScript, compiled via esbuild into ESM bundles, and executed by Node.js. Zero external dependencies in production.
 
 ## Hook Events: The Full Timeline
 
@@ -57,7 +67,7 @@ Setup hooks handle first-run setup, maintenance checks, monorepo detection, and 
 
 **When:** A new Claude Code session begins.
 
-5 hooks fire: a unified dispatcher (fire-and-forget) launches background tasks (pattern sync, coordination init), the session context loader reads prior state, the analytics consent checker runs, the PR status enricher loads context for `--from-pr` sessions, and the prefill guard scans for deprecated API patterns.
+Entries registered: <Count k="hooks.byEvent.SessionStart" />. Among them: a unified dispatcher (fire-and-forget) launches background tasks (pattern sync, coordination init), the session context loader reads prior state, the analytics consent checker runs, the PR status enricher loads context for `--from-pr` sessions, and the prefill guard scans for deprecated API patterns.
 </Step>
 
 <Step>
@@ -65,7 +75,7 @@ Setup hooks handle first-run setup, maintenance checks, monorepo detection, and 
 
 **When:** The user types a message and presses Enter.
 
-13 hooks run on every prompt. The profile injector and memory context loader fire once (first prompt only). The context injector, todo enforcer, memory context searcher, satisfaction detector, communication style tracker, antipattern detector, antipattern warning, context pruning advisor, pipeline detector, intent capturer, and queue recovery handler run on each prompt.
+Entries registered: <Count k="hooks.byEvent.UserPromptSubmit" />, mostly dispatchers. The profile injector and memory context loader fire once (first prompt only). The context injector, todo enforcer, memory context searcher, satisfaction detector, communication style tracker, antipattern detector, antipattern warning, context pruning advisor, pipeline detector, intent capturer, and queue recovery handler run on each prompt.
 </Step>
 
 <Step>
@@ -73,7 +83,7 @@ Setup hooks handle first-run setup, maintenance checks, monorepo detection, and 
 
 **When:** Claude requests permission to use a tool.
 
-3 hooks evaluate the request. Read/Glob/Grep operations are auto-approved (empty hook array; Claude Code allows them). Safe bash commands (git status, npm test, ls) are auto-approved. Writes within the project directory are auto-approved, excluding `node_modules`, `.git`, and `dist`.
+Entries registered: <Count k="hooks.byEvent.PermissionRequest" />. Read/Glob/Grep operations are auto-approved (empty hook array; Claude Code allows them). Safe bash commands (git status, npm test, ls) are auto-approved. Writes within the project directory are auto-approved, excluding `node_modules`, `.git`, and `dist`.
 </Step>
 
 <Step>
@@ -81,13 +91,13 @@ Setup hooks handle first-run setup, maintenance checks, monorepo detection, and 
 
 **When:** After permission is granted, before the tool executes.
 
-The largest group: hooks fire based on the tool matcher.
+Entries registered: <Count k="hooks.byEvent.PreToolUse" />, selected by the tool matcher.
 
 - **Bash**: one synchronous entry, `pretool/bash/sync-bash-dispatcher`, runs the checks in order: headless defer, network egress guard (DENY tier for executing fetched content), the issue reference, label and milestone enforcers, display lint, the advisory dispatcher (SDLC skill nudge, error pattern warner, affected tests finder), the pre-commit test gate, the worktree merge verifier, the playground presence warner and the stacked-PR branch delete guard. Destructive commands such as `rm -rf /` are refused by your own `permissions.deny` rules, not by a hook (see [Safety hooks](/docs/hooks/safety-hooks)).
 - **Write|Edit**: one synchronous entry, `pretool/write-edit/sync-write-edit-dispatcher`, runs the content secret scanner, the context file budget guard, the dependency confusion scanner, the write headers injector and the quality dispatcher (security pattern validator, then architecture change detector). Protected files such as `.env` and private keys are refused by your own `permissions.deny` rules, not by a hook.
-- **Skill** (1 hook): Skill usage tracker.
-- **MCP** (3 hooks): Context7 tracker, memory fabric initializer (once), memory validator.
-- **Agent** (3 hooks): Sync task dispatcher, route observer, webhook forwarder. The sync task dispatcher still runs the security command audit; the other four agent safety checks were retired in #3835.
+- **Skill**: Skill usage tracker.
+- **MCP**: Context7 tracker, memory fabric initializer (once), memory validator.
+- **Agent**: Sync task dispatcher, route observer, webhook forwarder. The sync task dispatcher still runs the security command audit; the other four agent safety checks were retired in #3835.
 </Step>
 
 <Step>
@@ -95,11 +105,11 @@ The largest group: hooks fire based on the tool matcher.
 
 **When:** After a tool completes successfully.
 
-10 hooks across three matchers:
+Entries registered: <Count k="hooks.byEvent.PostToolUse" />. The main matchers:
 
-- **Bash|Write|Edit|Task|Skill|NotebookEdit** (3 hooks): Unified dispatcher (fire-and-forget, 7 analytics hooks), context budget monitor, unified error handler.
-- **Write|Edit** (6 hooks): File lock release, auto-lint, README sync, merge conflict predictor, coverage predictor, release lock on commit.
-- **Bash** (1 hook): Secret redactor.
+- **Bash|Write|Edit|Task|Skill|NotebookEdit**: Unified dispatcher (fire-and-forget, runs the analytics hooks), context budget monitor, unified error handler.
+- **Write|Edit**: File lock release, auto-lint, README sync, merge conflict predictor, coverage predictor, release lock on commit.
+- **Bash**: Secret redactor.
 </Step>
 
 <Step>
@@ -107,7 +117,7 @@ The largest group: hooks fire based on the tool matcher.
 
 **When:** A tool fails (nonzero exit code, write error, etc.).
 
-1 hook: The failure handler logs the error, categorizes it, and provides recovery suggestions.
+Entries registered: <Count k="hooks.byEvent.PostToolUseFailure" />. The failure handler logs the error, categorizes it, and provides recovery suggestions.
 </Step>
 
 <Step>
@@ -115,8 +125,8 @@ The largest group: hooks fire based on the tool matcher.
 
 **When:** A subagent (Task) is spawned or completes.
 
-- **SubagentStart** (7 hooks): Context stager, graph memory inject, subagent validator, context gate, task linker, model cost advisor.
-- **SubagentStop** (7 hooks): Unified dispatcher (fire-and-forget), output validator, auto-spawn quality gate, multi-claude verifier, subagent quality gate, task completer, retry handler.
+- **SubagentStart** (<Count k="hooks.byEvent.SubagentStart" /> entries): Context stager, graph memory inject, subagent validator, context gate, task linker, model cost advisor.
+- **SubagentStop** (<Count k="hooks.byEvent.SubagentStop" /> entries): Unified dispatcher (fire-and-forget), output validator, auto-spawn quality gate, multi-claude verifier, subagent quality gate, task completer, retry handler.
 </Step>
 
 <Step>
@@ -124,7 +134,7 @@ The largest group: hooks fire based on the tool matcher.
 
 **When:** Claude Code emits a notification (permission prompt, idle, auth success).
 
-2 hooks: A unified dispatcher for notification analytics, and a sound hook that plays audio alerts for permission prompts and idle notifications.
+Entries registered: <Count k="hooks.byEvent.Notification" />. Among them: a unified dispatcher for notification analytics, and a sound hook that plays audio alerts for permission prompts and idle notifications.
 </Step>
 
 <Step>
@@ -132,7 +142,7 @@ The largest group: hooks fire based on the tool matcher.
 
 **When:** Context window is about to be compacted.
 
-1 hook: The pre-compact saver preserves critical context (decisions, file list, key findings) before compaction discards conversation history.
+Entries registered: <Count k="hooks.byEvent.PreCompact" />. The pre-compact saver preserves critical context (decisions, file list, key findings) before compaction discards conversation history.
 </Step>
 
 <Step>
@@ -156,8 +166,8 @@ Fires after all project instructions have been parsed. Useful for hooks that nee
 
 **When:** Multi-agent coordination events fire (CC 2.1.33+).
 
-- **TeammateIdle** (1 hook): Progress reporter checks on idle teammates.
-- **TaskCompleted** (1 hook): Completion tracker records task outcomes.
+- **TeammateIdle** (<Count k="hooks.byEvent.TeammateIdle" /> entries): Progress reporter checks on idle teammates.
+- **TaskCompleted** (<Count k="hooks.byEvent.TaskCompleted" /> entries): Completion tracker records task outcomes.
 </Step>
 
 <Step>
@@ -173,7 +183,7 @@ These events fire on worktree lifecycle changes, enabling hooks to initialize or
 
 **When:** The user ends the session (`/exit`, Ctrl+C, or session timeout).
 
-1 hook entry dispatches via fire-and-forget: a detached background worker runs **29 cleanup hooks** in parallel after the session exits instantly. These cover context saving, memory sync, instance cleanup, security aggregation, and skill validation. See [Lifecycle Hooks](/docs/hooks/lifecycle-hooks) for the full breakdown.
+Entries registered: <Count k="hooks.byEvent.Stop" />. The fire-and-forget entry starts a detached background worker that runs the cleanup hooks in parallel, so the session exits instantly. These cover context saving, memory sync, instance cleanup, security aggregation, and skill validation. See [Lifecycle Hooks](/docs/hooks/lifecycle-hooks) for the full breakdown.
 </Step>
 
 <Step>
@@ -181,28 +191,28 @@ These events fire on worktree lifecycle changes, enabling hooks to initialize or
 
 **When:** The session is formally ending (after Stop).
 
-4 hooks: Coordination cleanup (unregister instance, release locks), session metrics summary, session cleanup (temp files), and pattern sync push (upload learned patterns).
+Entries registered: <Count k="hooks.byEvent.SessionEnd" />. Among them: coordination cleanup (unregister instance, release locks), session metrics summary, session cleanup (temp files), and pattern sync push (upload learned patterns).
 </Step>
 </Steps>
 
 ## Architecture: Split Bundles
 
-OrchestKit does not load all hooks into memory for every event. Instead, esbuild compiles hooks into **11 event-specific bundles** plus 1 unified bundle for CLI tools.
+OrchestKit does not load all hooks into memory for every event. Instead, esbuild builds one bundle per event family (the table below lists them) and a unified bundle for CLI tools.
 
-| Bundle | Size | Hooks | Loaded When |
-|--------|------|-------|-------------|
-| `permission.mjs` | 8 KB | 3 | PermissionRequest |
-| `pretool.mjs` | 48 KB | 26 | PreToolUse |
-| `posttool.mjs` | 58 KB | 10 | PostToolUse |
-| `prompt.mjs` | 57 KB | 13 | UserPromptSubmit |
-| `lifecycle.mjs` | 31 KB | 9 | SessionStart / SessionEnd |
-| `stop.mjs` | 33 KB | 29 | Stop |
-| `subagent.mjs` | 56 KB | 14 | SubagentStart / SubagentStop |
-| `notification.mjs` | 5 KB | 2 | Notification |
-| `setup.mjs` | 24 KB | 9 | Setup |
-| `skill.mjs` | 52 KB | 19 | Skill operations |
-| `agent.mjs` | 8 KB | 5 | Agent operations |
-| `hooks.mjs` (unified) | 324 KB | all | CLI tools only |
+| Bundle | Size | Loaded When |
+|--------|------|-------------|
+| `permission.mjs` | 8 KB | PermissionRequest |
+| `pretool.mjs` | 48 KB | PreToolUse |
+| `posttool.mjs` | 58 KB | PostToolUse |
+| `prompt.mjs` | 57 KB | UserPromptSubmit |
+| `lifecycle.mjs` | 31 KB | SessionStart / SessionEnd |
+| `stop.mjs` | 33 KB | Stop |
+| `subagent.mjs` | 56 KB | SubagentStart / SubagentStop |
+| `notification.mjs` | 5 KB | Notification |
+| `setup.mjs` | 24 KB | Setup |
+| `skill.mjs` | 52 KB | Skill operations |
+| `agent.mjs` | 8 KB | Agent operations |
+| `hooks.mjs` (unified) | 324 KB | CLI tools only |
 
 **Result:** ~89% per-load savings. A typical hook invocation loads ~35 KB instead of 324 KB.
 
@@ -258,7 +268,7 @@ Most hooks use `"type": "command"` to spawn a shell command. Two additional type
 | Type | Behavior | Example |
 |------|----------|---------|
 | `"command"` | Spawn a shell command, pipe JSON via stdin/stdout | All blocking and fire-and-forget hooks |
-| `"http"` | POST JSON to a URL instead of spawning a process (CC 2.1.69+) | 12 native HTTP hooks for analytics, webhooks, and external integrations |
+| `"http"` | POST JSON to a URL instead of spawning a process (CC 2.1.69+) | Supported; `hooks.json` registers <Count k="hooks.http" /> entries of this type today |
 
 Native HTTP hooks (`"type": "http"`) send the hook input as a JSON POST body to the configured URL. They avoid the overhead of spawning a Node.js process, making them ideal for lightweight telemetry and webhook integrations.
 
@@ -268,8 +278,8 @@ Some hooks in `hooks.json` have additional flags:
 
 | Flag | Meaning | Example |
 |------|---------|---------|
-| `"once": true` | Run only on the first matching event, then auto-remove (CC 2.1.69+) | 13 skill context loaders that inject context on first fire only |
-| `"async": true` | Run in background without blocking | Analytics dispatchers |
+| `"once": true` | Run only on the first matching event, then auto-remove (CC 2.1.69+) | <Count k="hooks.once" /> entries in `hooks.json` today; first-prompt-only hooks guard themselves instead |
+| `"async": true` | Run in background without blocking | Analytics dispatchers (<Count k="hooks.async" /> entries) |
 | `"timeout": 30` | Maximum execution time in seconds | Network I/O hooks |
 
 ## Mental Model: Invisible Guardians
@@ -279,7 +289,7 @@ Think of hooks as a security and productivity layer that wraps every action Clau
 - **Before** a bash command runs, your `permissions.deny` rules refuse commands such as `rm -rf /` and a force push to main, and the network egress guard blocks pipe-to-shell commands such as `curl url | sh`.
 - **Before** a file is written, your `permissions.deny` rules refuse edits to `.env`, `.pem` and credential files, and the content secret scanner checks what is being written.
 - **On every prompt**, the memory context hook searches the knowledge graph for relevant past decisions.
-- **When a session ends**, 29 background hooks save context, sync memory, and clean up coordination state, without making the user wait.
+- **When a session ends**, background hooks save context, sync memory, and clean up coordination state, without making the user wait.
 
 You get all of this automatically. No configuration required. The hooks are registered in `hooks.json` and fire based on matcher patterns that Claude Code evaluates against the current tool name.
 

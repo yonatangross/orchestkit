@@ -7,7 +7,7 @@ Commands work without them - MCPs just add extra capabilities.
 
 | MCP | Purpose | Storage | Enhances |
 |-----|---------|---------|----------|
-| **context7** | Up-to-date library docs. **Prerequisite**: 31 of 36 agents grant its tools | Cloud (hosted HTTP, Upstash) | /ork:implement, /ork:verify, /ork:review-pr |
+| **context7** | Up-to-date library docs. **Prerequisite**: most agents grant its tools | Cloud (hosted HTTP, Upstash) | /ork:implement, /ork:verify, /ork:review-pr |
 | **sequential-thinking** | Structured reasoning | None | Sonnet/Haiku subagents needing multi-step reasoning |
 | **memory** | Knowledge graph | Local file | Decisions, patterns, entities |
 | **tavily** | Web search, extract, crawl | Cloud (Tavily) | /ork:explore, /ork:implement, web-research agents |
@@ -52,7 +52,8 @@ Two servers connect but fail per call without a usable key:
   `${CONTEXT7_API_KEY}` that never expanded, and only fails at call time. A connected
   context7 is therefore never evidence that a Pro key is in use.
 
-**context7 is the one prerequisite here.** 31 of 36 agents grant `mcp__context7__*`; with
+**context7 is the one prerequisite here.** Most agents grant `mcp__context7__*` (the docs
+site's MCP Servers page renders the live count from the agent frontmatter); with
 no server behind the grant they answer from training data and nothing errors.
 
 ## Two-Layer MCP Control (CC 2.1.49)
@@ -113,7 +114,7 @@ With 4 MCPs (~4.2K tokens = 2.1% of 200K), schemas load upfront. This is accepta
 
 **Tighten the threshold:** Set `ENABLE_TOOL_SEARCH=auto:5` in your shell profile to defer at 5% instead of 10%.
 
-**Note:** MCPSearch requires Sonnet 4+ or Opus 4+; Haiku agents cannot use it and always get full schema overhead. OrchestKit's 3 Haiku agents (emulate-engineer, eval-runner, release-engineer) keep their `mcp__` grants in `tools:` to a minimum.
+**Note:** MCPSearch requires Sonnet 4+ or Opus 4+; Haiku agents cannot use it and always get full schema overhead. OrchestKit's Haiku agents (for example emulate-engineer, eval-runner, release-engineer) keep their `mcp__` grants in `tools:` to a minimum.
 
 ## Enabling/Disabling MCPs
 
@@ -157,7 +158,7 @@ To disable a specific MCP, set `"disabled": true` in `.mcp.json`. Ensure `settin
 
 ## Context7 MCP
 
-The one MCP that is a prerequisite rather than an enhancement: 31 of 36 agents grant
+The one MCP that is a prerequisite rather than an enhancement: most agents grant
 `mcp__context7__*`, and the plugin ships no server definition for it.
 
 ### Tools

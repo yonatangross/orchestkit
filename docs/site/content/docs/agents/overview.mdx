@@ -6,8 +6,10 @@ full: true
 ---
 
 import { LazyAgentSelector as AgentSelector } from '@/components/lazy';
+import { Count } from '@/components/count';
+import { AgentRoster } from '@/components/agent-roster';
 
-# 36 Specialists, One Prompt Away
+# <Count k="agents" /> Specialist Agents, One Prompt Away
 
 An OrchestKit **agent** is a specialized AI persona built from four components:
 
@@ -107,10 +109,10 @@ Use the interactive selector to find the right specialist for your task.
 
 The `model` field controls which LLM powers the agent:
 
-- **`opus`**: Used for complex reasoning and review: security auditing, AI safety, code quality review, system design review, workflow design. 6 agents use Opus.
-- **`sonnet`**: Used for focused production tasks: debugging, databases, CI/CD, LLM integration, performance, testing, design, research. 23 agents use Sonnet, the default choice.
-- **`haiku`**: Used for low-stakes, fast tasks: emulation, eval runs, release mechanics. 3 agents use Haiku.
-- **`inherit`**: Uses whatever model the parent session is running. 4 agents inherit (`backend-system-architect`, `frontend-ui-developer`, `infrastructure-architect`, `product-strategist`). Use it where depth should follow the session, not as a blanket default.
+- **`opus`**: Used for complex reasoning and review: security auditing, AI safety, code quality review, system design review, workflow design. Agents on Opus: <Count k="agents.byModel.opus" />.
+- **`sonnet`**: Used for focused production tasks: debugging, databases, CI/CD, LLM integration, performance, testing, design, research. Agents on Sonnet: <Count k="agents.byModel.sonnet" />, the default choice.
+- **`haiku`**: Used for low-stakes, fast tasks: emulation, eval runs, release mechanics. Agents on Haiku: <Count k="agents.byModel.haiku" />.
+- **`inherit`**: Uses whatever model the parent session is running. Agents that inherit: <Count k="agents.byModel.inherit" /> (the roster below names them). Use it where depth should follow the session, not as a blanket default.
 
 ### Why No `context` Field
 
@@ -161,77 +163,14 @@ hooks:
 
 This pattern is used by read-only agents like `security-auditor`, `debug-investigator`, `code-quality-reviewer`, and `system-design-reviewer` to prevent them from modifying code. The `deployment-manager` uses a different hook (`deployment-safety-check`) to validate commands before execution.
 
-## The 36 Agents by Category
+## The <Count k="agents" /> Agents by Category
 
-Categories collapse the 11 raw `metadata.category` values from `src/agents/*.md` frontmatter into 7 readable groups. Singletons (data, git, research) fold into adjacent categories.
+Categories collapse the raw `metadata.category` values from `src/agents/*.md` frontmatter into seven readable groups; singletons (data, git, research) fold into adjacent groups. The tables are rendered from the frontmatter at build time, so the model column is always the one the agent runs.
 
-### Frontend & Design (11 agents)
-| Agent | Model | Purpose |
-|-------|-------|---------|
-| `frontend-ui-developer` | inherit | React 19 components, TypeScript, Zod validation |
-| `accessibility-specialist` | sonnet | WCAG 2.2 compliance, screen readers, keyboard navigation |
-| `frontend-performance-engineer` | sonnet | Core Web Vitals, bundle analysis, render optimization |
-| `design-system-architect` | inherit | Token hierarchies, theming strategies, Figma-to-code pipelines |
-| `design-context-extractor` | inherit | Extracts design tokens (colors, typography, spacing) from screenshots / live URLs |
-| `component-curator` | inherit | Audits project component usage, searches 21st.dev, recommends upgrades |
-| `claude-design-orchestrator` | sonnet | Parses claude.ai/design handoff bundles, dedups components, reconciles tokens |
-| `genui-architect` | inherit | Generative UI / json-render catalog design with Zod-typed schemas |
-| `demo-producer` | sonnet | Marketing videos, VHS terminal recording, Remotion |
-| `system-design-reviewer` | opus | 5-dimension architecture review (Scale, Data, Security, UX, Coherence) |
-
-### Testing & QA (6 agents)
-| Agent | Model | Purpose |
-|-------|-------|---------|
-| `code-quality-reviewer` | inherit | Code review, linting, type checking, test coverage |
-| `debug-investigator` | sonnet | Root cause analysis, hypothesis testing, execution tracing |
-| `test-generator` | inherit | Unit/integration test generation, MSW, VCR.py, fixtures |
-| `eval-runner` | haiku | LLM evaluation, structured eval datasets, quality metrics |
-| `emulate-engineer` | inherit | Stateful API emulation via Vercel emulate (GitHub, Slack, Stripe, etc.) |
-| `expect-agent` | sonnet | Browser test execution via agent-browser, ARIA selectors, diff-aware tests |
-
-### DevOps & Release (6 agents)
-| Agent | Model | Purpose |
-|-------|-------|---------|
-| `ci-cd-engineer` | inherit | GitHub Actions, GitLab CI, build optimization |
-| `deployment-manager` | haiku | Blue-green deployments, rollback, feature flags |
-| `infrastructure-architect` | inherit | Terraform, Kubernetes, AWS/GCP/Azure, IaC |
-| `monitoring-engineer` | haiku | Prometheus, Grafana, alerting, OpenTelemetry |
-| `release-engineer` | haiku | GitHub releases, milestones, changelogs, semver |
-| `git-operations-engineer` | haiku | Branches, rebases, stacked PRs, recovery |
-
-### Backend & Data (5 agents)
-| Agent | Model | Purpose |
-|-------|-------|---------|
-| `backend-system-architect` | inherit | REST/GraphQL APIs, database schemas, microservice boundaries |
-| `database-engineer` | sonnet | PostgreSQL schemas, migrations, pgvector, query optimization |
-| `event-driven-architect` | opus | Event sourcing, Kafka, RabbitMQ, CQRS, saga patterns |
-| `python-performance-engineer` | inherit | Python profiling, memory optimization, async performance |
-| `data-pipeline-engineer` | haiku | Embeddings, chunking, vector indexes, ETL |
-
-### Security (3 agents)
-| Agent | Model | Purpose |
-|-------|-------|---------|
-| `security-auditor` | opus | Vulnerability scanning, OWASP Top 10, dependency audit |
-| `ai-safety-auditor` | opus | LLM red teaming, prompt injection, guardrail validation |
-| `security-layer-auditor` | opus | Defense-in-depth verification across 8 security layers |
-
-### LLM & AI (3 agents)
-| Agent | Model | Purpose |
-|-------|-------|---------|
-| `workflow-architect` | opus | LangGraph pipelines, supervisor-worker, RAG orchestration |
-| `llm-integrator` | sonnet | OpenAI/Anthropic APIs, prompt templates, function calling |
-| `multimodal-specialist` | sonnet | Vision, audio, video, transcription, OCR |
-
-### Product & Research (3 agents)
-| Agent | Model | Purpose |
-|-------|-------|---------|
-| `product-strategist` | inherit | Value propositions, build/buy/partner, go/no-go |
-| `market-intelligence` | haiku | Competitive landscapes, TAM/SAM/SOM, market trends |
-| `web-research-analyst` | sonnet | Browser automation, Tavily API, content extraction |
-
+<AgentRoster />
 ## Skills Per Agent
 
-Each agent carries a tailored set of skills. The `backend-system-architect`, for example, loads 31 skills covering API design, database schemas, caching, auth patterns, and more. The `debug-investigator` loads just 5 skills focused on root cause analysis and observability.
+Each agent carries a tailored set of skills. The `backend-system-architect`, for example, loads a broad set covering API design, database schemas, caching, auth patterns, and more, while the `debug-investigator` loads a short list focused on root cause analysis and observability. Each agent's reference page lists its skills, generated from its frontmatter.
 
 Skills are auto-injected when the agent spawns, no manual loading required. The platform scales skill content to fit within 2% of the context window (CC 2.1.33+).
 

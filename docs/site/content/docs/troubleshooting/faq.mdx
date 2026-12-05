@@ -45,7 +45,7 @@ Everything else is opt-in: `TAVILY_API_KEY` enables Tavily search for the web re
 
 ### How many skills are there?
 
-<Count k="skills" /> total: <Count k="commands" /> command skills (user-invocable via `/ork:skillname`) and <Count k="references" /> reference skills (knowledge modules auto-injected by agents and hooks).
+<Count k="skills" /> skills in total: <Count k="commands" /> command skills (user-invocable via `/ork:skillname`) and <Count k="references" /> reference skills (knowledge modules auto-injected by agents and hooks).
 
 ### What does `complexity: low|medium|high|max` mean?
 
@@ -105,11 +105,11 @@ Yes. Create a markdown file in `src/agents/your-agent.md` with YAML frontmatter.
 
 ### How many hooks are there?
 
-162 total: 150 global hooks, 0 agent-scoped hooks, and 12 skill-scoped hooks. They are compiled into 11 split bundles for faster loading.
+<Count k="hooks.total" /> hooks in total: <Count k="hooks.global" /> global, <Count k="hooks.agent" /> agent-scoped and <Count k="hooks.skill" /> skill-scoped. They are compiled into split bundles for faster loading. [Hooks overview](/docs/hooks/overview) explains source entries, shipped entries and logical hooks.
 
 ### What are fire-and-forget hooks?
 
-Seven hooks use an async dispatch pattern where they start background work (analytics, network requests, startup tasks) and immediately return `{"continue": true}` without waiting for the background work to complete. This prevents slow operations from blocking the user's workflow.
+Fire-and-forget hooks (<Count k="hooks.async" /> entries set `async: true`) use an async dispatch pattern where they start background work (analytics, network requests, startup tasks) and immediately return `{"continue": true}` without waiting for the background work to complete. This prevents slow operations from blocking the user's workflow.
 
 ### Can I disable a specific hook?
 

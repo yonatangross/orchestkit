@@ -3,6 +3,8 @@ title: Configuration
 description: "/ork:setup project knobs, environment variables, MCP servers, and memory tier setup."
 ---
 
+import { Count } from "@/components/count";
+
 OrchestKit works out of the box with zero configuration. This page covers optional settings for power users.
 
 ## Project settings wizard
@@ -87,7 +89,7 @@ Decisions written to CC Native persist even without OrchestKit installed. Nothin
 
 OrchestKit supports 10 MCP servers for web search, component registries, design extraction, and more. All but one are optional.
 
-**context7 is a prerequisite.** 31 of the 36 agents grant `mcp__context7__*` in their
+**context7 is a prerequisite.** <Count k="mcpGrant.context7" /> of the <Count k="agents" /> agents grant `mcp__context7__*` in their
 frontmatter, the plugin ships no server definition for it, and `.mcp.json` is
 user-owned. An unconfigured context7 does not error: those agents fall back to
 training-data answers about your libraries, silently. Add it before you rely on them.
@@ -95,7 +97,7 @@ training-data answers about your libraries, silently. Add it before you rely on 
 See the full **[MCP Servers guide](/docs/foundations/mcp-servers)** for:
 - All 10 MCPs organized by tier (bundled, API key required, user-installable)
 - Recommended MCPs by project type (React, backend, design system, AI/LLM)
-- Complete agent-to-MCP mapping (all 36 agents)
+- Complete agent-to-MCP mapping (all <Count k="agents" /> agents)
 - Setup instructions, token overhead, and graceful degradation
 
 **Quick start**: memory and sequential-thinking each need one MCP server entry (OrchestKit does not bundle them). context7 needs
