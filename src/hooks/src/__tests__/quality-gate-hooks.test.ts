@@ -161,6 +161,7 @@ describe('coverageThresholdGate', () => {
     const result = coverageThresholdGate(createHookInput());
 
     expect(result.continue).toBe(true);
+    expect(result.decision).not.toBe('block');
     expect(result.suppressOutput).toBe(true);
   });
 
@@ -173,6 +174,7 @@ describe('coverageThresholdGate', () => {
     const result = coverageThresholdGate(createHookInput());
 
     expect(result.continue).toBe(true);
+    expect(result.decision).not.toBe('block');
     expect(result.suppressOutput).toBe(true);
   });
 
@@ -185,6 +187,7 @@ describe('coverageThresholdGate', () => {
     const result = coverageThresholdGate(createHookInput());
 
     expect(result.continue).toBe(true);
+    expect(result.decision).not.toBe('block');
     expect(result.suppressOutput).toBe(true);
   });
 
@@ -197,6 +200,7 @@ describe('coverageThresholdGate', () => {
     const result = coverageThresholdGate(createHookInput());
 
     expect(result.continue).toBe(true);
+    expect(result.decision).not.toBe('block');
     expect(result.suppressOutput).toBe(true);
   });
 
@@ -214,9 +218,9 @@ describe('coverageThresholdGate', () => {
 
     const result = coverageThresholdGate(createHookInput());
 
-    expect(result.continue).toBe(false);
-    expect(result.stopReason).toContain('65.4%');
-    expect(result.stopReason).toContain('80%');
+    expect(result.decision).toBe('block');
+    expect(result.reason).toContain('65.4%');
+    expect(result.reason).toContain('80%');
   });
 
   test('passes when Jest lines.pct coverage meets default 80% threshold', () => {
@@ -230,6 +234,7 @@ describe('coverageThresholdGate', () => {
     const result = coverageThresholdGate(createHookInput());
 
     expect(result.continue).toBe(true);
+    expect(result.decision).not.toBe('block');
     expect(result.suppressOutput).toBe(true);
   });
 
@@ -244,6 +249,7 @@ describe('coverageThresholdGate', () => {
     const result = coverageThresholdGate(createHookInput());
 
     expect(result.continue).toBe(true);
+    expect(result.decision).not.toBe('block');
     expect(result.suppressOutput).toBe(true);
   });
 
@@ -257,8 +263,8 @@ describe('coverageThresholdGate', () => {
 
     const result = coverageThresholdGate(createHookInput());
 
-    expect(result.continue).toBe(false);
-    expect(result.stopReason).toContain('79.9%');
+    expect(result.decision).toBe('block');
+    expect(result.reason).toContain('79.9%');
   });
 
   test('passes when coverage is exactly 80%', () => {
@@ -272,6 +278,7 @@ describe('coverageThresholdGate', () => {
     const result = coverageThresholdGate(createHookInput());
 
     expect(result.continue).toBe(true);
+    expect(result.decision).not.toBe('block');
   });
 
   // -------------------------------------------------------------------------
@@ -289,6 +296,7 @@ describe('coverageThresholdGate', () => {
     const result = coverageThresholdGate(createHookInput());
 
     expect(result.continue).toBe(true);
+    expect(result.decision).not.toBe('block');
     expect(result.suppressOutput).toBe(true);
   });
 
@@ -302,8 +310,8 @@ describe('coverageThresholdGate', () => {
 
     const result = coverageThresholdGate(createHookInput());
 
-    expect(result.continue).toBe(false);
-    expect(result.stopReason).toContain('42%');
+    expect(result.decision).toBe('block');
+    expect(result.reason).toContain('42%');
   });
 
   // -------------------------------------------------------------------------
@@ -321,6 +329,7 @@ describe('coverageThresholdGate', () => {
     const result = coverageThresholdGate(createHookInput());
 
     expect(result.continue).toBe(true);
+    expect(result.decision).not.toBe('block');
   });
 
   // -------------------------------------------------------------------------
@@ -339,8 +348,8 @@ describe('coverageThresholdGate', () => {
 
     const result = coverageThresholdGate(createHookInput());
 
-    expect(result.continue).toBe(false);
-    expect(result.stopReason).toContain('90%');
+    expect(result.decision).toBe('block');
+    expect(result.reason).toContain('90%');
   });
 
   test('passes with custom lower threshold', () => {
@@ -356,6 +365,7 @@ describe('coverageThresholdGate', () => {
     const result = coverageThresholdGate(createHookInput());
 
     expect(result.continue).toBe(true);
+    expect(result.decision).not.toBe('block');
   });
 
   // -------------------------------------------------------------------------
@@ -373,6 +383,7 @@ describe('coverageThresholdGate', () => {
     const result = coverageThresholdGate(createHookInput());
 
     expect(result.continue).toBe(true);
+    expect(result.decision).not.toBe('block');
   });
 
   // -------------------------------------------------------------------------
@@ -389,6 +400,7 @@ describe('coverageThresholdGate', () => {
 
     // All files fail to read, so no coverage data found = silent success
     expect(result.continue).toBe(true);
+    expect(result.decision).not.toBe('block');
     expect(result.suppressOutput).toBe(true);
   });
 
@@ -406,11 +418,11 @@ describe('coverageThresholdGate', () => {
 
     const result = coverageThresholdGate(createHookInput());
 
-    expect(result.continue).toBe(false);
-    expect(result.stopReason).toContain('BLOCKED');
-    expect(result.stopReason).toContain('Actions required');
-    expect(result.stopReason).toContain('npm test -- --coverage');
-    expect(result.stopReason).toContain('pytest --cov');
+    expect(result.decision).toBe('block');
+    expect(result.reason).toContain('BLOCKED');
+    expect(result.reason).toContain('Actions required');
+    expect(result.reason).toContain('npm test -- --coverage');
+    expect(result.reason).toContain('pytest --cov');
   });
 });
 // mergeReadinessChecker was deleted in #3461: it lived in the entries map
@@ -436,6 +448,7 @@ describe('subagentQualityGate', () => {
     );
 
     expect(result.continue).toBe(true);
+    expect(result.decision).not.toBe('block');
     expect(result.suppressOutput).toBe(true);
   });
 
@@ -449,6 +462,7 @@ describe('subagentQualityGate', () => {
     );
 
     expect(result.continue).toBe(true);
+    expect(result.decision).not.toBe('block');
     expect(result.suppressOutput).toBe(true);
   });
 
@@ -462,6 +476,7 @@ describe('subagentQualityGate', () => {
     );
 
     expect(result.continue).toBe(true);
+    expect(result.decision).not.toBe('block');
     expect(result.suppressOutput).toBe(true);
   });
 
@@ -479,6 +494,7 @@ describe('subagentQualityGate', () => {
     );
 
     expect(result.continue).toBe(true);
+    expect(result.decision).not.toBe('block');
     expect(result.systemMessage).toBeDefined();
     expect(result.systemMessage).toContain('test-runner');
     expect(result.systemMessage).toContain('Timeout exceeded');
@@ -505,6 +521,7 @@ describe('subagentQualityGate', () => {
     );
 
     expect(result.continue).toBe(true);
+    expect(result.decision).not.toBe('block');
   });
 
   // -------------------------------------------------------------------------
@@ -586,6 +603,7 @@ describe('subagentQualityGate', () => {
     );
 
     expect(result.continue).toBe(true);
+    expect(result.decision).not.toBe('block');
     expect(result.systemMessage).toBeDefined();
   });
 
@@ -601,6 +619,7 @@ describe('subagentQualityGate', () => {
     );
 
     expect(result.continue).toBe(true);
+    expect(result.decision).not.toBe('block');
     expect(result.systemMessage).toBeDefined();
   });
 });

@@ -40,7 +40,7 @@ import { basename, dirname, isAbsolute, join, relative, resolve } from 'node:pat
 import type { HookInput, HookResult, HookContext } from '../types.js';
 import {
   outputSilentSuccess,
-  outputBlock,
+  outputStopBlock,
   outputWarning,
 } from '../lib/common.js';
 import { NOOP_CTX } from '../lib/context.js';
@@ -443,7 +443,7 @@ export function crossInstanceTestValidator(input: HookInput, ctx: HookContext = 
 
   if (missing.length > 0) {
     ctx.log(HOOK_NAME, `${missing.length} implementation file(s) without a test file at Stop`);
-    return outputBlock(`Missing test coverage for new code: TEST COVERAGE: No test file found for implementation\n${formatMissing(missing)}`);
+    return outputStopBlock(`Missing test coverage for new code: TEST COVERAGE: No test file found for implementation\n${formatMissing(missing)}`);
   }
   if (gaps.length > 0) {
     return outputWarning(formatGaps(gaps));

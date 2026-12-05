@@ -76,6 +76,7 @@ describe('coverage-threshold-gate', () => {
 
       // Assert
       expect(result.continue).toBe(true);
+      expect(result.decision).not.toBe('block');
     });
 
     test('returns continue: true when coverage meets threshold', () => {
@@ -95,6 +96,7 @@ describe('coverage-threshold-gate', () => {
 
       // Assert
       expect(result.continue).toBe(true);
+      expect(result.decision).not.toBe('block');
     });
 
     test('returns continue: false when coverage below threshold', () => {
@@ -113,8 +115,8 @@ describe('coverage-threshold-gate', () => {
       const result = coverageThresholdGate(input, testCtx);
 
       // Assert
-      expect(result.continue).toBe(false);
-      expect(result.stopReason).toContain('BLOCKED');
+      expect(result.decision).toBe('block');
+      expect(result.reason).toContain('BLOCKED');
     });
 
     test('returns valid HookResult structure on block', () => {
@@ -129,9 +131,11 @@ describe('coverage-threshold-gate', () => {
       const result = coverageThresholdGate(input, testCtx);
 
       // Assert
-      expect(typeof result.continue).toBe('boolean');
-      expect(typeof result.stopReason).toBe('string');
-      expect(result.hookSpecificOutput).toBeDefined();
+      // Stop block: top-level decision + reason, no envelope (the old mock
+      // returned a permissionDecision envelope the real builder never had).
+      expect(result.decision).toBe('block');
+      expect(typeof result.reason).toBe('string');
+      expect(result.hookSpecificOutput).toBeUndefined();
     });
   });
 
@@ -161,6 +165,7 @@ describe('coverage-threshold-gate', () => {
       // Assert
       expect(mockReadFileSync).toHaveBeenCalledWith(`/test/project/${path}`, 'utf8');
       expect(result.continue).toBe(true);
+      expect(result.decision).not.toBe('block');
     });
 
     test('checks coverage files in priority order', () => {
@@ -230,6 +235,7 @@ describe('coverage-threshold-gate', () => {
 
       // Assert
       expect(result.continue).toBe(true);
+      expect(result.decision).not.toBe('block');
     });
 
     test('falls back to statements.pct when lines.pct missing', () => {
@@ -250,7 +256,7 @@ describe('coverage-threshold-gate', () => {
       const result = coverageThresholdGate(input, testCtx);
 
       // Assert
-      expect(result.continue).toBe(false);
+      expect(result.decision).toBe('block');
     });
 
     test('parses Python coverage.json (totals.percent_covered)', () => {
@@ -274,6 +280,7 @@ describe('coverage-threshold-gate', () => {
 
       // Assert
       expect(result.continue).toBe(true);
+      expect(result.decision).not.toBe('block');
     });
 
     test('parses generic total.pct format', () => {
@@ -293,6 +300,7 @@ describe('coverage-threshold-gate', () => {
 
       // Assert
       expect(result.continue).toBe(true);
+      expect(result.decision).not.toBe('block');
     });
   });
 
@@ -313,9 +321,9 @@ describe('coverage-threshold-gate', () => {
       const result = coverageThresholdGate(input, testCtx);
 
       // Assert
-      expect(result.continue).toBe(false);
-      expect(result.stopReason).toContain('79%');
-      expect(result.stopReason).toContain('80%');
+      expect(result.decision).toBe('block');
+      expect(result.reason).toContain('79%');
+      expect(result.reason).toContain('80%');
     });
 
     test('uses custom threshold from environment', () => {
@@ -331,9 +339,9 @@ describe('coverage-threshold-gate', () => {
       const result = coverageThresholdGate(input, testCtx);
 
       // Assert
-      expect(result.continue).toBe(false);
-      expect(result.stopReason).toContain('85%');
-      expect(result.stopReason).toContain('90%');
+      expect(result.decision).toBe('block');
+      expect(result.reason).toContain('85%');
+      expect(result.reason).toContain('90%');
     });
 
     test('passes when coverage equals threshold', () => {
@@ -349,6 +357,7 @@ describe('coverage-threshold-gate', () => {
 
       // Assert
       expect(result.continue).toBe(true);
+      expect(result.decision).not.toBe('block');
     });
 
     test('passes when coverage exceeds threshold', () => {
@@ -364,6 +373,7 @@ describe('coverage-threshold-gate', () => {
 
       // Assert
       expect(result.continue).toBe(true);
+      expect(result.decision).not.toBe('block');
     });
 
     test('uses floor for coverage comparison', () => {
@@ -378,7 +388,7 @@ describe('coverage-threshold-gate', () => {
       const result = coverageThresholdGate(input, testCtx);
 
       // Assert
-      expect(result.continue).toBe(false);
+      expect(result.decision).toBe('block');
     });
   });
 
@@ -399,7 +409,7 @@ describe('coverage-threshold-gate', () => {
       const result = coverageThresholdGate(input, testCtx);
 
       // Assert
-      expect(result.stopReason).toContain('BLOCKED');
+      expect(result.reason).toContain('BLOCKED');
     });
 
     test('includes coverage file path', () => {
@@ -414,7 +424,7 @@ describe('coverage-threshold-gate', () => {
       const result = coverageThresholdGate(input, testCtx);
 
       // Assert
-      expect(result.stopReason).toContain('coverage-summary.json');
+      expect(result.reason).toContain('coverage-summary.json');
     });
 
     test('includes action items', () => {
@@ -429,8 +439,8 @@ describe('coverage-threshold-gate', () => {
       const result = coverageThresholdGate(input, testCtx);
 
       // Assert
-      expect(result.stopReason).toContain('Actions required');
-      expect(result.stopReason).toContain('uncovered code paths');
+      expect(result.reason).toContain('Actions required');
+      expect(result.reason).toContain('uncovered code paths');
     });
 
     test('includes TypeScript and Python commands', () => {
@@ -445,8 +455,8 @@ describe('coverage-threshold-gate', () => {
       const result = coverageThresholdGate(input, testCtx);
 
       // Assert
-      expect(result.stopReason).toContain('npm test');
-      expect(result.stopReason).toContain('pytest');
+      expect(result.reason).toContain('npm test');
+      expect(result.reason).toContain('pytest');
     });
 
     test('includes testing tips', () => {
@@ -461,8 +471,8 @@ describe('coverage-threshold-gate', () => {
       const result = coverageThresholdGate(input, testCtx);
 
       // Assert
-      expect(result.stopReason).toContain('Tip');
-      expect(result.stopReason).toContain('Business logic');
+      expect(result.reason).toContain('Tip');
+      expect(result.reason).toContain('Business logic');
     });
   });
 
@@ -481,6 +491,7 @@ describe('coverage-threshold-gate', () => {
 
       // Assert
       expect(result.continue).toBe(true);
+      expect(result.decision).not.toBe('block');
       expect(outputSilentSuccess).toHaveBeenCalled();
     });
 
@@ -497,6 +508,7 @@ describe('coverage-threshold-gate', () => {
 
       // Assert
       expect(result.continue).toBe(true);
+      expect(result.decision).not.toBe('block');
     });
 
     test('handles invalid JSON gracefully', () => {
@@ -512,6 +524,7 @@ describe('coverage-threshold-gate', () => {
 
       // Assert
       expect(result.continue).toBe(true);
+      expect(result.decision).not.toBe('block');
     });
 
     test('handles empty JSON object', () => {
@@ -527,6 +540,7 @@ describe('coverage-threshold-gate', () => {
 
       // Assert
       expect(result.continue).toBe(true);
+      expect(result.decision).not.toBe('block');
     });
 
     test('handles null coverage value', () => {
@@ -542,6 +556,7 @@ describe('coverage-threshold-gate', () => {
 
       // Assert
       expect(result.continue).toBe(true);
+      expect(result.decision).not.toBe('block');
     });
 
     test('handles undefined total', () => {
@@ -557,6 +572,7 @@ describe('coverage-threshold-gate', () => {
 
       // Assert
       expect(result.continue).toBe(true);
+      expect(result.decision).not.toBe('block');
     });
 
     test('handles 0% coverage', () => {
@@ -571,8 +587,8 @@ describe('coverage-threshold-gate', () => {
       const result = coverageThresholdGate(input, testCtx);
 
       // Assert
-      expect(result.continue).toBe(false);
-      expect(result.stopReason).toContain('0%');
+      expect(result.decision).toBe('block');
+      expect(result.reason).toContain('0%');
     });
 
     test('handles 100% coverage', () => {
@@ -588,6 +604,7 @@ describe('coverage-threshold-gate', () => {
 
       // Assert
       expect(result.continue).toBe(true);
+      expect(result.decision).not.toBe('block');
     });
   });
 
@@ -619,17 +636,17 @@ describe('coverage-threshold-gate', () => {
       const result = coverageThresholdGate(createInput(), testCtx);
 
       // Assert
-      expect(result.continue).toBe(false);
-      expect(result.stopReason).toContain('src/services/billing.ts');
-      expect(result.stopReason).toContain('src/utils/format.ts');
+      expect(result.decision).toBe('block');
+      expect(result.reason).toContain('src/services/billing.ts');
+      expect(result.reason).toContain('src/utils/format.ts');
       // Worst-covered file is listed first and named as the next action.
-      const reason = result.stopReason ?? '';
+      const reason = result.reason ?? '';
       expect(reason.indexOf('src/utils/format.ts')).toBeLessThan(
         reason.indexOf('src/services/billing.ts'),
       );
       // The next action refers to the worst file POSITIONALLY. It must not substitute the
       // path text into the sentence - see the prompt-injection regression test below.
-      expect(result.stopReason).toContain('Next action: add tests for the FIRST file listed above');
+      expect(result.reason).toContain('Next action: add tests for the FIRST file listed above');
     });
 
     test('omits files that already meet the threshold', () => {
@@ -644,8 +661,8 @@ describe('coverage-threshold-gate', () => {
       const result = coverageThresholdGate(createInput(), testCtx);
 
       // Assert
-      expect(result.stopReason).toContain('src/bare.ts');
-      expect(result.stopReason).not.toContain('src/covered.ts');
+      expect(result.reason).toContain('src/bare.ts');
+      expect(result.reason).not.toContain('src/covered.ts');
     });
 
     test('caps the file list so a huge report cannot flood context', () => {
@@ -660,9 +677,9 @@ describe('coverage-threshold-gate', () => {
       const result = coverageThresholdGate(createInput(), testCtx);
 
       // Assert - count the listed ROWS (the "Next action" line names a file too)
-      const rows = (result.stopReason ?? '').match(/\n\s+\d+\.\d%\s+src\/file-\d+\.ts/g) ?? [];
+      const rows = (result.reason ?? '').match(/\n\s+\d+\.\d%\s+src\/file-\d+\.ts/g) ?? [];
       expect(rows.length).toBe(10);
-      expect(result.stopReason).toContain('and 15 more below threshold');
+      expect(result.reason).toContain('and 15 more below threshold');
     });
 
     test('strips control characters from untrusted coverage paths', () => {
@@ -674,7 +691,7 @@ describe('coverage-threshold-gate', () => {
 
       // Act
       const result = coverageThresholdGate(createInput(), testCtx);
-      const reason = result.stopReason ?? '';
+      const reason = result.reason ?? '';
 
       // Assert - content may survive, but it can no longer inject a line break or ANSI
       expect(reason).not.toContain('');
@@ -691,7 +708,7 @@ describe('coverage-threshold-gate', () => {
 
       // Act
       const result = coverageThresholdGate(createInput(), testCtx);
-      const reason = result.stopReason ?? '';
+      const reason = result.reason ?? '';
 
       // Assert - the path appears ONLY as fenced data, never inside the next-action line
       expect(reason).toContain('Next action: add tests for the FIRST file listed above');
@@ -710,7 +727,7 @@ describe('coverage-threshold-gate', () => {
 
       // Act
       const result = coverageThresholdGate(createInput(), testCtx);
-      const reason = result.stopReason ?? '';
+      const reason = result.reason ?? '';
 
       // Assert - exactly one opening and one closing fence survive
       const fences = (reason.match(/```/g) ?? []).length;
@@ -728,7 +745,7 @@ describe('coverage-threshold-gate', () => {
       });
 
       // Act
-      const reason = coverageThresholdGate(createInput(), testCtx).stopReason ?? '';
+      const reason = coverageThresholdGate(createInput(), testCtx).reason ?? '';
 
       // Assert - no unpaired surrogate survives into the hook output
       const loneSurrogate = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/;
@@ -746,7 +763,7 @@ describe('coverage-threshold-gate', () => {
       });
 
       // Act
-      const reason = coverageThresholdGate(createInput(), testCtx).stopReason ?? '';
+      const reason = coverageThresholdGate(createInput(), testCtx).reason ?? '';
 
       // Assert
       expect(reason).not.toContain('‮');
@@ -769,8 +786,8 @@ describe('coverage-threshold-gate', () => {
       const result = coverageThresholdGate(createInput(), testCtx);
 
       // Assert
-      expect(result.stopReason).not.toContain(longPath);
-      expect(result.stopReason).toContain('...');
+      expect(result.reason).not.toContain(longPath);
+      expect(result.reason).toContain('...');
     });
 
     test('renders python missing_lines as compressed ranges', () => {
@@ -792,10 +809,10 @@ describe('coverage-threshold-gate', () => {
       const result = coverageThresholdGate(createInput(), testCtx);
 
       // Assert
-      expect(result.stopReason).toContain('app/api.py');
-      expect(result.stopReason).toContain('10-12');
-      expect(result.stopReason).toContain('20');
-      expect(result.stopReason).toContain('31-32');
+      expect(result.reason).toContain('app/api.py');
+      expect(result.reason).toContain('10-12');
+      expect(result.reason).toContain('20');
+      expect(result.reason).toContain('31-32');
     });
 
     test('still blocks when per-file data is absent', () => {
@@ -811,9 +828,9 @@ describe('coverage-threshold-gate', () => {
       const result = coverageThresholdGate(createInput(), testCtx);
 
       // Assert - gate strength is unchanged; only the payload is thinner
-      expect(result.continue).toBe(false);
-      expect(result.stopReason).toContain('BLOCKED');
-      expect(result.stopReason).toContain('Actions required');
+      expect(result.decision).toBe('block');
+      expect(result.reason).toContain('BLOCKED');
+      expect(result.reason).toContain('Actions required');
     });
 
     test('does not throw on malformed per-file entries', () => {
@@ -830,8 +847,8 @@ describe('coverage-threshold-gate', () => {
       // Act + Assert
       expect(() => coverageThresholdGate(createInput(), testCtx)).not.toThrow();
       const result = coverageThresholdGate(createInput(), testCtx);
-      expect(result.continue).toBe(false);
-      expect(result.stopReason).toContain('src/ok.ts');
+      expect(result.decision).toBe('block');
+      expect(result.reason).toContain('src/ok.ts');
     });
 
     test('BLOCKS on istanbul coverage-final.json (previously failed open)', () => {
@@ -860,9 +877,9 @@ describe('coverage-threshold-gate', () => {
       const result = coverageThresholdGate(createInput(), testCtx);
 
       // Assert
-      expect(result.continue).toBe(false);
-      expect(result.stopReason).toContain('BLOCKED');
-      expect(result.stopReason).toContain('/repo/src/thin.ts');
+      expect(result.decision).toBe('block');
+      expect(result.reason).toContain('BLOCKED');
+      expect(result.reason).toContain('/repo/src/thin.ts');
     });
 
     test('reports uncovered line ranges for JS/TS via istanbul', () => {
@@ -889,7 +906,7 @@ describe('coverage-threshold-gate', () => {
       const result = coverageThresholdGate(createInput(), testCtx);
 
       // Assert - deduped and range-compressed: "5-7, 20", never "5, 5-7"
-      expect(result.stopReason).toContain('uncovered lines: 5-7, 20');
+      expect(result.reason).toContain('uncovered lines: 5-7, 20');
     });
 
     test('falls back to default threshold when COVERAGE_THRESHOLD is malformed', () => {
@@ -905,8 +922,8 @@ describe('coverage-threshold-gate', () => {
       const result = coverageThresholdGate(createInput(), testCtx);
 
       // Assert - falls back to 80 and blocks, rather than failing open
-      expect(result.continue).toBe(false);
-      expect(result.stopReason).toContain('threshold 80%');
+      expect(result.decision).toBe('block');
+      expect(result.reason).toContain('threshold 80%');
     });
 
     test('does not throw when coverage JSON is a top-level array', () => {
@@ -945,10 +962,10 @@ describe('coverage-threshold-gate', () => {
 
   describe('boundary value testing', () => {
     test.each([
-      [79, false, 'just below threshold'],
-      [80, true, 'at threshold'],
-      [81, true, 'just above threshold'],
-    ])('coverage %d%% returns continue: %s (%s)', (coverage, expected, _description) => {
+      [79, true, 'just below threshold'],
+      [80, false, 'at threshold'],
+      [81, false, 'just above threshold'],
+    ])('coverage %d%% blocks: %s (%s)', (coverage, blocks, _description) => {
       // Arrange
       mockExistsSync.mockImplementation((path: string) => {
         return path === '/test/project/coverage/coverage-summary.json';
@@ -959,8 +976,9 @@ describe('coverage-threshold-gate', () => {
       // Act
       const result = coverageThresholdGate(input, testCtx);
 
-      // Assert
-      expect(result.continue).toBe(expected);
+      // Assert: a block is decision:'block'; neither outcome halts the session.
+      expect(result.decision === 'block').toBe(blocks);
+      expect(result.continue).toBe(true);
     });
   });
 
@@ -979,6 +997,7 @@ describe('coverage-threshold-gate', () => {
 
       // Assert
       expect(result.continue).toBe(true);
+      expect(result.decision).not.toBe('block');
       expect(mockReadFileSync).not.toHaveBeenCalled();
     });
 
@@ -995,6 +1014,7 @@ describe('coverage-threshold-gate', () => {
 
       // Assert
       expect(result.continue).toBe(true);
+      expect(result.decision).not.toBe('block');
     });
 
     test('skips when coverage parsing returns null', () => {
@@ -1010,6 +1030,7 @@ describe('coverage-threshold-gate', () => {
 
       // Assert
       expect(result.continue).toBe(true);
+      expect(result.decision).not.toBe('block');
     });
   });
 });

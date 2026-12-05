@@ -85,20 +85,72 @@ export function outputPermissionRequestAllow(): HookResult {
   };
 }
 
+// -----------------------------------------------------------------------------
+// Block builders, one per event family (2026-12-05 hook audit)
+//
+// There is no generic "block". The old outputBlock() returned only
+// {continue:false, stopReason} for every event. Per the hooks reference
+// (https://code.claude.com/docs/en/hooks.md, "Decision control") that field
+// means "Claude stops processing entirely"; the events below block through a
+// top-level `decision: "block"` plus `reason` instead. Measured on CC 2.1.337:
+// a SubagentStop hook returning {continue:false} let the subagent stop anyway
+// and never showed it the reason; {decision:"block", reason} kept it working.
+//
+// The decision builders carry `continue: true` (CC's default, and HookResult
+// requires the field), so a block is told from a pass by `decision`, never by
+// `continue`. PreToolUse uses outputDeny(); a deliberate session halt uses
+// outputStopSession(). Shapes enforced by __tests__/lib/hook-output-contract.test.ts.
+// -----------------------------------------------------------------------------
+
+function decisionBlock(reason: string): HookResult {
+  return { continue: true, decision: 'block', reason };
+}
+
 /**
- * Output block - hard-stops the operation (valid on EVERY hook event).
- *
- * #1910: this is a generic blocker used across 8 event types (PostToolUse,
- * SubagentStop, Elicitation, UserPromptSubmit, ConfigChange, PreToolUse, …).
- * It previously emitted a `permissionDecision` hookSpecificOutput — PreToolUse-
- * only semantics — WITHOUT hookEventName, so CC's validator rejected the envelope
- * on every caller (noisy per-event). The block itself rode on top-level
- * `continue:false` + `stopReason`, which is valid on all events, so functionality
- * was never affected. We now return only those top-level fields: no envelope, no
- * validator error, no event mismatch. PreToolUse hooks that want the structured
- * permission-deny UI should use `outputDeny()` (which carries the correct shape).
+ * Stop / SubagentStop: prevent the stop. `reason` "tells Claude why it should
+ * continue" (hooks reference, Stop decision control). CC overrides the block
+ * after eight consecutive stop-hook continuations; a caller should still
+ * check `stop_hook_active` to avoid spending those eight turns.
+ * Under asyncRewake, run-hook.mjs turns this into exit 2 with `reason` on stderr.
  */
-export function outputBlock(reason: string): HookResult {
+export function outputStopBlock(reason: string): HookResult {
+  return decisionBlock(reason);
+}
+
+/**
+ * PostToolUse: the tool already ran. `decision: "block"` adds `reason` next to
+ * the tool result for Claude; it does not undo the call.
+ * Under asyncRewake, run-hook.mjs turns this into exit 2 with `reason` on stderr.
+ */
+export function outputPostToolBlock(reason: string): HookResult {
+  return decisionBlock(reason);
+}
+
+/**
+ * ConfigChange: skip the settings or skill reload. CC accepts `reason` but
+ * never shows it ("A blocked change surfaces no message to you or to
+ * Claude"), so the reason also rides in the universal `systemMessage`, the
+ * user-facing warning field. `policy_settings` changes cannot be blocked.
+ */
+export function outputConfigChangeBlock(reason: string): HookResult {
+  return { ...decisionBlock(reason), systemMessage: reason };
+}
+
+/**
+ * Elicitation / ElicitationResult: decline. A top-level `decision: "block"`
+ * overrides any `action` in the same output; CC discards `reason` and
+ * `continue` on this event.
+ */
+export function outputElicitationBlock(reason: string): HookResult {
+  return decisionBlock(reason);
+}
+
+/**
+ * Stop Claude entirely (`continue: false`, `stopReason` shown to the user).
+ * Only for a hook whose purpose is to halt the session; it is not a block of
+ * the current event, and on PreToolUse it does not deny the call.
+ */
+export function outputStopSession(reason: string): HookResult {
   return {
     continue: false,
     stopReason: reason,

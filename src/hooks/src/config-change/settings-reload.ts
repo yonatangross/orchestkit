@@ -13,7 +13,7 @@
 import { readFileSync, existsSync, appendFileSync, writeFileSync, unlinkSync } from 'node:fs';
 import { join } from 'node:path';
 import type { HookInput, HookResult , HookContext} from '../types.js';
-import { logHook, outputSilentSuccess, outputBlock, outputWarning, getEnvFile } from '../lib/common.js';
+import { logHook, outputSilentSuccess, outputConfigChangeBlock, outputWarning, getEnvFile } from '../lib/common.js';
 import { safeProjectDir } from '../lib/paths.js';
 import { safeMkdirSync } from '../lib/safe-fs.js';
 import { NOOP_CTX } from '../lib/context.js';
@@ -271,7 +271,7 @@ export function settingsReload(input: HookInput, ctx: HookContext = NOOP_CTX): H
       ctx.log('config-change', `BLOCKED: ${allBlocks.join('; ')}`, 'warn');
       ctx.logPermission('deny', `ConfigChange blocked: ${allBlocks.join('; ')}`);
       writeAuditEntry(projectDir, { session: sessionId, action: 'block', details: allBlocks });
-      return outputBlock(reason);
+      return outputConfigChangeBlock(reason);
     }
 
     // WARN: risky patterns found

@@ -16,7 +16,7 @@
  *   - HIGH-CONFIDENCE path: when refs >= BLOCK_THRESHOLD_REFS AND at least
  *     one importer is in the same directory subtree as the renamed file
  *     AND no suppression marker is present, the hook BLOCKS the operation
- *     (outputBlock). Three independent signals agreeing keeps false
+ *     (outputPostToolBlock). Three independent signals agreeing keeps false
  *     positives low while catching real rename misses.
  *   - LOW-CONFIDENCE path (fallback): refs >= MIN_SIGNAL_REFS still emits a
  *     low-friction advisory via outputNotify so refactors aren't derailed.
@@ -28,7 +28,7 @@ import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { dirname, basename, join, normalize, relative, sep, resolve as resolvePath } from 'node:path';
 import type { HookInput, HookResult, HookContext } from '../../types.js';
-import { outputSilentSuccess, outputNotify, outputBlock, getField } from '../../lib/common.js';
+import { outputSilentSuccess, outputNotify, outputPostToolBlock, getField } from '../../lib/common.js';
 import { NOOP_CTX } from '../../lib/context.js';
 
 const HOOK_NAME = 'posttool/write/stale-import-detector';
@@ -277,7 +277,7 @@ export function staleImportDetector(input: HookInput, ctx: HookContext = NOOP_CT
       `Fix these imports or add a "${IGNORE_MARKER}" comment within 2 lines ` +
       `of each import to suppress:\n${refsList}\n` +
       `Suggestion: update import paths to point at ${pathHint}.`;
-    return outputBlock(reason);
+    return outputPostToolBlock(reason);
   }
 
   // ---- Advisory path (fallback) ------------------------------------------

@@ -60,7 +60,8 @@ describe('cross-instance-test-validator (Stop)', () => {
   test('silent when the session wrote nothing', () => {
     const r = crossInstanceTestValidator(stopInput(), createTestContext({ projectDir: project }));
     expect(r.continue).toBe(true);
-    expect(r.stopReason).toBeUndefined();
+    expect(r.decision).not.toBe('block');
+    expect(r.reason).toBeUndefined();
   });
 
   test('blocks at Stop when a new implementation file has exports and no test file', () => {
@@ -69,11 +70,11 @@ describe('cross-instance-test-validator (Stop)', () => {
 
     const r = crossInstanceTestValidator(stopInput(), createTestContext({ projectDir: project }));
 
-    expect(r.continue).toBe(false);
-    expect(r.stopReason).toContain('Missing test coverage');
-    expect(r.stopReason).toContain(f);
-    expect(r.stopReason).toContain('alpha');
-    expect(r.stopReason).toContain('beta');
+    expect(r.decision).toBe('block');
+    expect(r.reason).toContain('Missing test coverage');
+    expect(r.reason).toContain(f);
+    expect(r.reason).toContain('alpha');
+    expect(r.reason).toContain('beta');
   });
 
   test('stop_hook_active short-circuits even with an untested file', () => {
@@ -83,7 +84,8 @@ describe('cross-instance-test-validator (Stop)', () => {
     const r = crossInstanceTestValidator(stopInput({ stop_hook_active: true }), createTestContext({ projectDir: project }));
 
     expect(r.continue).toBe(true);
-    expect(r.stopReason).toBeUndefined();
+    expect(r.decision).not.toBe('block');
+    expect(r.reason).toBeUndefined();
   });
 
   test('a sibling .test.ts file satisfies the check', () => {
@@ -94,6 +96,7 @@ describe('cross-instance-test-validator (Stop)', () => {
     const r = crossInstanceTestValidator(stopInput(), createTestContext({ projectDir: project }));
 
     expect(r.continue).toBe(true);
+    expect(r.decision).not.toBe('block');
     expect(r.systemMessage).toBeUndefined();
   });
 
@@ -105,6 +108,7 @@ describe('cross-instance-test-validator (Stop)', () => {
     const r = crossInstanceTestValidator(stopInput(), createTestContext({ projectDir: project }));
 
     expect(r.continue).toBe(true);
+    expect(r.decision).not.toBe('block');
     expect(r.systemMessage).toBeUndefined();
   });
 
@@ -116,6 +120,7 @@ describe('cross-instance-test-validator (Stop)', () => {
     const r = crossInstanceTestValidator(stopInput(), createTestContext({ projectDir: project }));
 
     expect(r.continue).toBe(true);
+    expect(r.decision).not.toBe('block');
   });
 
   test('warns (systemMessage, no block) when the test file exists but misses a unit', () => {
@@ -126,6 +131,7 @@ describe('cross-instance-test-validator (Stop)', () => {
     const r = crossInstanceTestValidator(stopInput(), createTestContext({ projectDir: project }));
 
     expect(r.continue).toBe(true);
+    expect(r.decision).not.toBe('block');
     expect(r.systemMessage).toContain('beta');
     expect(r.systemMessage).not.toContain('- alpha');
   });
@@ -137,6 +143,7 @@ describe('cross-instance-test-validator (Stop)', () => {
     const r = crossInstanceTestValidator(stopInput(), createTestContext({ projectDir: project }));
 
     expect(r.continue).toBe(true);
+    expect(r.decision).not.toBe('block');
   });
 
   test('ignores entries with no session id and a payload with no session id', () => {
@@ -149,6 +156,7 @@ describe('cross-instance-test-validator (Stop)', () => {
     );
 
     expect(r.continue).toBe(true);
+    expect(r.decision).not.toBe('block');
   });
 
   test('reports each file once per session: the second Stop is silent', () => {
@@ -159,8 +167,9 @@ describe('cross-instance-test-validator (Stop)', () => {
     const first = crossInstanceTestValidator(stopInput(), ctx);
     const second = crossInstanceTestValidator(stopInput(), ctx);
 
-    expect(first.continue).toBe(false);
+    expect(first.decision).toBe('block');
     expect(second.continue).toBe(true);
+    expect(second.decision).not.toBe('block');
     const marker = join(project, '.claude', 'state', `test-coverage-reported-${SID}.json`);
     expect(existsSync(marker)).toBe(true);
     expect(JSON.parse(readFileSync(marker, 'utf8'))).toEqual([f]);
@@ -178,7 +187,7 @@ describe('cross-instance-test-validator (Stop)', () => {
       createTestContext({ projectDir: project, sessionId: OTHER_SID }),
     );
 
-    expect(r.continue).toBe(false);
+    expect(r.decision).toBe('block');
   });
 
   test('skips test files, non-code files and files deleted since the write', () => {
@@ -192,6 +201,7 @@ describe('cross-instance-test-validator (Stop)', () => {
     const r = crossInstanceTestValidator(stopInput(), createTestContext({ projectDir: project }));
 
     expect(r.continue).toBe(true);
+    expect(r.decision).not.toBe('block');
   });
 
   test('a file with no exports needs no test', () => {
@@ -201,6 +211,7 @@ describe('cross-instance-test-validator (Stop)', () => {
     const r = crossInstanceTestValidator(stopInput(), createTestContext({ projectDir: project }));
 
     expect(r.continue).toBe(true);
+    expect(r.decision).not.toBe('block');
   });
 
   test('resolves a relative edit-history path against the project dir', () => {
@@ -209,8 +220,8 @@ describe('cross-instance-test-validator (Stop)', () => {
 
     const r = crossInstanceTestValidator(stopInput(), createTestContext({ projectDir: project }));
 
-    expect(r.continue).toBe(false);
-    expect(r.stopReason).toContain(join(project, 'src', 'svc.ts'));
+    expect(r.decision).toBe('block');
+    expect(r.reason).toContain(join(project, 'src', 'svc.ts'));
   });
 
   test('falls back to ctx for projectDir and sessionId when the payload omits them', () => {
@@ -222,7 +233,7 @@ describe('cross-instance-test-validator (Stop)', () => {
       createTestContext({ projectDir: project, sessionId: SID }),
     );
 
-    expect(r.continue).toBe(false);
+    expect(r.decision).toBe('block');
   });
 
   test('lists at most five files and counts the rest', () => {
@@ -230,8 +241,8 @@ describe('cross-instance-test-validator (Stop)', () => {
 
     const r = crossInstanceTestValidator(stopInput(), createTestContext({ projectDir: project }));
 
-    expect(r.continue).toBe(false);
-    expect(r.stopReason).toContain('and 2 more file(s)');
+    expect(r.decision).toBe('block');
+    expect(r.reason).toContain('and 2 more file(s)');
   });
 });
 
@@ -260,7 +271,8 @@ describe('cross-instance-test-validator (project scoping, #3844)', () => {
     const r = crossInstanceTestValidator(stopInput(), createTestContext({ projectDir: project }));
 
     expect(r.continue).toBe(true);
-    expect(r.stopReason).toBeUndefined();
+    expect(r.decision).not.toBe('block');
+    expect(r.reason).toBeUndefined();
     expect(r.systemMessage).toBeUndefined();
   });
 
@@ -273,9 +285,9 @@ describe('cross-instance-test-validator (project scoping, #3844)', () => {
 
     const r = crossInstanceTestValidator(stopInput(), createTestContext({ projectDir: project }));
 
-    expect(r.continue).toBe(false);
-    expect(r.stopReason).toContain(f);
-    expect(r.stopReason).not.toContain(out);
+    expect(r.decision).toBe('block');
+    expect(r.reason).toContain(f);
+    expect(r.reason).not.toContain(out);
   });
 });
 

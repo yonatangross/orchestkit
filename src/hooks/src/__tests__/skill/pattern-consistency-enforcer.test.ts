@@ -26,7 +26,7 @@ vi.mock('../../lib/git.js', () => ({
 }));
 
 import { patternConsistencyEnforcer } from '../../skill/pattern-consistency-enforcer.js';
-import { outputSilentSuccess, outputBlock, getProjectDir } from '../../lib/common.js';
+import { outputSilentSuccess, outputPostToolBlock, getProjectDir } from '../../lib/common.js';
 import { getRepoRoot } from '../../lib/git.js';
 import { existsSync, } from 'node:fs';
 import { createTestContext } from '../fixtures/test-context.js';
@@ -93,6 +93,7 @@ describe('pattern-consistency-enforcer', () => {
 
       // Assert
       expect(result.continue).toBe(true);
+      expect(result.decision).not.toBe('block');
     });
 
     test('returns continue: false for pattern violations', () => {
@@ -106,7 +107,7 @@ describe('pattern-consistency-enforcer', () => {
       const result = patternConsistencyEnforcer(input, testCtx);
 
       // Assert
-      expect(result.continue).toBe(false);
+      expect(result.decision).toBe('block');
     });
 
     test('returns continue: true when patterns file missing', () => {
@@ -122,6 +123,7 @@ describe('pattern-consistency-enforcer', () => {
 
       // Assert
       expect(result.continue).toBe(true);
+      expect(result.decision).not.toBe('block');
     });
   });
 
@@ -139,6 +141,7 @@ describe('pattern-consistency-enforcer', () => {
 
       // Assert
       expect(result.continue).toBe(true);
+      expect(result.decision).not.toBe('block');
       expect(outputSilentSuccess).toHaveBeenCalled();
     });
 
@@ -151,6 +154,7 @@ describe('pattern-consistency-enforcer', () => {
 
       // Assert
       expect(result.continue).toBe(true);
+      expect(result.decision).not.toBe('block');
     });
 
     test('returns silent success when patterns file does not exist', () => {
@@ -166,6 +170,7 @@ describe('pattern-consistency-enforcer', () => {
 
       // Assert
       expect(result.continue).toBe(true);
+      expect(result.decision).not.toBe('block');
       expect(outputSilentSuccess).toHaveBeenCalled();
     });
   });
@@ -186,8 +191,8 @@ describe('pattern-consistency-enforcer', () => {
       const result = patternConsistencyEnforcer(input, testCtx);
 
       // Assert
-      expect(result.continue).toBe(false);
-      expect(outputBlock).toHaveBeenCalledWith(
+      expect(result.decision).toBe('block');
+      expect(outputPostToolBlock).toHaveBeenCalledWith(
         expect.stringContaining('Pattern consistency violations')
       );
     });
@@ -204,6 +209,7 @@ describe('pattern-consistency-enforcer', () => {
 
       // Assert
       expect(result.continue).toBe(true);
+      expect(result.decision).not.toBe('block');
     });
 
     test('blocks service importing from router', () => {
@@ -217,7 +223,7 @@ describe('pattern-consistency-enforcer', () => {
       const result = patternConsistencyEnforcer(input, testCtx);
 
       // Assert
-      expect(result.continue).toBe(false);
+      expect(result.decision).toBe('block');
     });
 
     test('allows service importing from repositories', () => {
@@ -232,6 +238,7 @@ describe('pattern-consistency-enforcer', () => {
 
       // Assert
       expect(result.continue).toBe(true);
+      expect(result.decision).not.toBe('block');
     });
   });
 
@@ -254,7 +261,7 @@ from sqlalchemy.orm import Session, sessionmaker
       const result = patternConsistencyEnforcer(input, testCtx);
 
       // Assert
-      expect(result.continue).toBe(false);
+      expect(result.decision).toBe('block');
     });
 
     test('allows async SQLAlchemy usage', () => {
@@ -272,6 +279,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 
       // Assert
       expect(result.continue).toBe(true);
+      expect(result.decision).not.toBe('block');
     });
   });
 
@@ -300,7 +308,7 @@ class User(BaseModel):
       const result = patternConsistencyEnforcer(input, testCtx);
 
       // Assert
-      expect(result.continue).toBe(false);
+      expect(result.decision).toBe('block');
     });
 
     test('blocks @root_validator decorator (v1)', () => {
@@ -321,7 +329,7 @@ class User(BaseModel):
       const result = patternConsistencyEnforcer(input, testCtx);
 
       // Assert
-      expect(result.continue).toBe(false);
+      expect(result.decision).toBe('block');
     });
 
     test('allows @field_validator decorator (v2)', () => {
@@ -345,6 +353,7 @@ class User(BaseModel):
 
       // Assert
       expect(result.continue).toBe(true);
+      expect(result.decision).not.toBe('block');
     });
   });
 
@@ -370,7 +379,7 @@ const Button: React.FC<ButtonProps> = ({ children }) => {
       const result = patternConsistencyEnforcer(input, testCtx);
 
       // Assert
-      expect(result.continue).toBe(false);
+      expect(result.decision).toBe('block');
     });
 
     test('allows explicit function components', () => {
@@ -393,6 +402,7 @@ function Button({ children }: ButtonProps): React.ReactNode {
 
       // Assert
       expect(result.continue).toBe(true);
+      expect(result.decision).not.toBe('block');
     });
   });
 
@@ -417,7 +427,7 @@ async function fetchUser(id: string) {
       const result = patternConsistencyEnforcer(input, testCtx);
 
       // Assert
-      expect(result.continue).toBe(false);
+      expect(result.decision).toBe('block');
     });
 
     test('blocks axios without Zod', () => {
@@ -438,7 +448,7 @@ async function fetchUser(id: string) {
       const result = patternConsistencyEnforcer(input, testCtx);
 
       // Assert
-      expect(result.continue).toBe(false);
+      expect(result.decision).toBe('block');
     });
 
     test('allows fetch with Zod validation', () => {
@@ -462,6 +472,7 @@ async function fetchUser(id: string) {
 
       // Assert
       expect(result.continue).toBe(true);
+      expect(result.decision).not.toBe('block');
     });
   });
 
@@ -546,7 +557,7 @@ function DateDisplay({ date }: { date: Date }) {
       const result = patternConsistencyEnforcer(input, testCtx);
 
       // Assert
-      expect(result.continue).toBe(false);
+      expect(result.decision).toBe('block');
     });
 
     test('allows centralized date utility', () => {
@@ -567,6 +578,7 @@ function DateDisplay({ date }: { date: Date }) {
 
       // Assert
       expect(result.continue).toBe(true);
+      expect(result.decision).not.toBe('block');
     });
   });
 
@@ -647,7 +659,7 @@ describe('API', () => {
       const result = patternConsistencyEnforcer(input, testCtx);
 
       // Assert
-      expect(result.continue).toBe(false);
+      expect(result.decision).toBe('block');
     });
 
     test('blocks global.fetch mocking in frontend tests', () => {
@@ -667,7 +679,7 @@ describe('API', () => {
       const result = patternConsistencyEnforcer(input, testCtx);
 
       // Assert
-      expect(result.continue).toBe(false);
+      expect(result.decision).toBe('block');
     });
 
     test('allows MSW for API mocking', () => {
@@ -689,6 +701,7 @@ const server = setupServer(
 
       // Assert
       expect(result.continue).toBe(true);
+      expect(result.decision).not.toBe('block');
     });
   });
 
@@ -710,7 +723,7 @@ const server = setupServer(
       const result = patternConsistencyEnforcer(input, testCtx);
 
       // Assert
-      expect(result.continue).toBe(false);
+      expect(result.decision).toBe('block');
     });
 
     test('catches setUp on different line (multiline matching)', () => {
@@ -729,7 +742,7 @@ class TestUserService:
       const result = patternConsistencyEnforcer(input, testCtx);
 
       // Assert - Now correctly catches multiline unittest patterns
-      expect(result.continue).toBe(false);
+      expect(result.decision).toBe('block');
     });
 
     test('allows pytest fixtures in Python tests', () => {
@@ -753,6 +766,7 @@ def test_user(user):
 
       // Assert
       expect(result.continue).toBe(true);
+      expect(result.decision).not.toBe('block');
     });
   });
 
@@ -775,7 +789,7 @@ def create_prompt(user):
       const result = patternConsistencyEnforcer(input, testCtx);
 
       // Assert
-      expect(result.continue).toBe(false);
+      expect(result.decision).toBe('block');
     });
 
     test('allows prompt without IDs', () => {
@@ -793,6 +807,7 @@ def create_prompt(user):
 
       // Assert
       expect(result.continue).toBe(true);
+      expect(result.decision).not.toBe('block');
     });
   });
 
@@ -816,7 +831,7 @@ async def generate(prompt):
       const result = patternConsistencyEnforcer(input, testCtx);
 
       // Assert
-      expect(result.continue).toBe(false);
+      expect(result.decision).toBe('block');
     });
 
     test('allows LLM call with asyncio.timeout', () => {
@@ -836,6 +851,7 @@ async def generate(prompt):
 
       // Assert
       expect(result.continue).toBe(true);
+      expect(result.decision).not.toBe('block');
     });
 
     test('allows LLM call with asyncio.wait_for', () => {
@@ -857,6 +873,7 @@ async def generate(prompt):
 
       // Assert
       expect(result.continue).toBe(true);
+      expect(result.decision).not.toBe('block');
     });
 
     test('blocks LLM call without timeout (TypeScript)', () => {
@@ -875,7 +892,7 @@ async function generate(prompt: string) {
       const result = patternConsistencyEnforcer(input, testCtx);
 
       // Assert
-      expect(result.continue).toBe(false);
+      expect(result.decision).toBe('block');
     });
 
     test('allows LLM call with Promise.race', () => {
@@ -898,6 +915,7 @@ async function generate(prompt: string) {
 
       // Assert
       expect(result.continue).toBe(true);
+      expect(result.decision).not.toBe('block');
     });
   });
 
@@ -923,7 +941,7 @@ async function generate(prompt: string) {
 
       // Assert
       if (shouldTrigger && path.includes('/routers/')) {
-        expect(result.continue).toBe(false);
+        expect(result.decision).toBe('block');
       }
     });
 
@@ -941,7 +959,7 @@ async function generate(prompt: string) {
 
       // Assert
       if (isFrontend) {
-        expect(result.continue).toBe(false);
+        expect(result.decision).toBe('block');
       }
     });
   });
@@ -967,7 +985,7 @@ async function generate(prompt: string) {
       const result = patternConsistencyEnforcer(input, testCtx);
 
       // Assert
-      expect(result.continue).toBe(false);
+      expect(result.decision).toBe('block');
     });
 
     test('uses getRepoRoot with getProjectDir fallback', () => {

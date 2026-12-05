@@ -15,7 +15,7 @@
  * NOT consolidated (remains separate in hooks.json):
  * - unified-dispatcher (async — fire-and-forget analytics)
  *
- * CC 2.1.9 Compliant: Short-circuits on continue: false; merges additionalContext + systemMessage
+ * Short-circuits on decision: "block" and continue: false; merges additionalContext + systemMessage
  */
 
 import type { HookInput, HookResult , HookContext} from '../types.js';
@@ -57,8 +57,8 @@ const SYNC_HOOKS: SyncHookConfig[] = [
 
 /**
  * Consolidated sync SubagentStop dispatcher.
- * Runs all sync hooks sequentially. If any hook returns continue: false,
- * short-circuits immediately and returns that block result.
+ * Runs all sync hooks sequentially. If any hook blocks (decision: "block") or
+ * halts (continue: false), short-circuits immediately and returns that result.
  * Merges systemMessage and additionalContext from all passing hooks.
  */
 export function syncSubagentStopDispatcher(input: HookInput, ctx: HookContext = NOOP_CTX): HookResult {
@@ -68,9 +68,25 @@ export function syncSubagentStopDispatcher(input: HookInput, ctx: HookContext = 
     try {
       const result = hook.fn(input, ctx);
 
-      // Short-circuit immediately if any hook blocks
+      // Short-circuit immediately if any hook blocks. A SubagentStop block is
+      // decision:"block" (outputStopBlock), which keeps the subagent working;
+      // continue:false is a whole-session halt and is passed through as is.
+      if (result.decision === 'block') {
+        // stop_hook_active: this subagent is already continuing because of a
+        // stop hook. Blocking again only spends turns until CC's cap of eight,
+        // so let it stop and tell the user why it was held once.
+        if (input.stop_hook_active === true) {
+          ctx.log(HOOK_NAME, `${hook.name}: block not repeated (stop_hook_active)`);
+          return {
+            continue: true,
+            systemMessage: `${hook.name} still blocks after one retry, letting the subagent stop: ${result.reason ?? ''}`.trim(),
+          };
+        }
+        ctx.log(HOOK_NAME, `${hook.name}: blocked (decision: block), short-circuiting`);
+        return result;
+      }
       if (result.continue === false) {
-        ctx.log(HOOK_NAME, `${hook.name}: blocked (continue: false) — short-circuiting`);
+        ctx.log(HOOK_NAME, `${hook.name}: stopped the session (continue: false), short-circuiting`);
         return result;
       }
 

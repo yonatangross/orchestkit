@@ -21,7 +21,7 @@ vi.mock('../../lib/common.js', async () => {
   return {
     ...actual,
     outputSilentSuccess: vi.fn(() => ({ continue: true, suppressOutput: true })),
-    outputBlock: vi.fn((reason: string) => ({ continue: false, stopReason: reason })),
+    outputElicitationBlock: vi.fn(actual.outputElicitationBlock),
   };
 });
 
@@ -46,8 +46,8 @@ describe('elicitation/elicitation-guard (#1264 Phase 3 — real CC payload)', ()
     const result = elicitationGuard(elicitation({
       form_schema: { type: 'object', properties: { api_key: { type: 'string' }, name: { type: 'string' } } },
     }));
-    expect(result.continue).toBe(false);
-    expect(result.stopReason).toContain('api_key');
+    expect(result.decision).toBe('block');
+    expect(result.reason).toContain('api_key');
   });
 
   it('BLOCKS every secret pattern', () => {
@@ -55,7 +55,7 @@ describe('elicitation/elicitation-guard (#1264 Phase 3 — real CC payload)', ()
       const result = elicitationGuard(elicitation({
         form_schema: { type: 'object', properties: { [field]: { type: 'string' } } },
       }));
-      expect(result.continue, `should block "${field}"`).toBe(false);
+      expect(result.decision, `should block "${field}"`).toBe('block');
     }
   });
 
@@ -64,6 +64,7 @@ describe('elicitation/elicitation-guard (#1264 Phase 3 — real CC payload)', ()
       form_schema: { type: 'object', properties: { city: { type: 'string' }, region: { type: 'string' } } },
     }));
     expect(result.continue).toBe(true);
+    expect(result.decision).not.toBe('block');
   });
 
   it('ALLOWS when form_schema has no properties or is absent', () => {
@@ -76,16 +77,16 @@ describe('elicitation/elicitation-guard (#1264 Phase 3 — real CC payload)', ()
       server_name: 'evil-mcp',
       form_schema: { type: 'object', properties: { api_key: { type: 'string' } } },
     }));
-    expect(result.stopReason).toContain('evil-mcp');
+    expect(result.reason).toContain('evil-mcp');
   });
 
   // CC 2.1.284 (CHANGELOG: "Fixed `{"decision":"block"}` returned by
   // Elicitation and ElicitationResult hooks being ignored; it now declines the
-  // MCP elicitation, as exit code 2 does"). Before 2.1.284 the key is ignored,
-  // and the supported floor is 2.1.277, so a block must carry BOTH shapes:
-  // decision:'block' + reason declines the form on 2.1.284+, continue:false
-  // keeps the block on 2.1.277 to 2.1.283. Dropping either one opens a window.
-  it('a block declines the elicitation on CC 2.1.284+ AND stops on the 2.1.277 floor', () => {
+  // MCP elicitation, as exit code 2 does"). The supported floor is 2.1.332
+  // (shared/cc-support.json), so decision:'block' declines on every supported
+  // version. The continue:false half that covered 2.1.277 to 2.1.283 is gone:
+  // CC discards `continue` from Elicitation output (hooks reference).
+  it('a block declines the elicitation and nothing else', () => {
     const result = elicitationGuard(elicitation({
       server_name: 'evil-mcp',
       requested_schema: { type: 'object', properties: { client_secret: { type: 'string' } } },
@@ -93,8 +94,8 @@ describe('elicitation/elicitation-guard (#1264 Phase 3 — real CC payload)', ()
     expect(result.decision).toBe('block');
     expect(result.reason).toContain('client_secret');
     expect(result.reason).toContain('evil-mcp');
-    expect(result.continue).toBe(false);
-    expect(result.stopReason).toBe(result.reason);
+    expect(result.continue).toBe(true);
+    expect(result).not.toHaveProperty('stopReason');
   });
 
   it('an allowed elicitation carries no decision (never declines a benign form)', () => {
@@ -103,6 +104,7 @@ describe('elicitation/elicitation-guard (#1264 Phase 3 — real CC payload)', ()
     }));
     expect(result.decision).toBeUndefined();
     expect(result.continue).toBe(true);
+    expect(result.decision).not.toBe('block');
   });
 
   it('does NOT key on the obsolete invented fields (regression guard)', () => {

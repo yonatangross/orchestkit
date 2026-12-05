@@ -8,10 +8,21 @@
  * - continue:false "stops processing entirely". A PreToolUse deny that also
  *   carries it ended the turn (stop_reason tool_use, empty result); the same
  *   deny with continue:true let Claude read the reason and answer.
+ * - SubagentStop blocks with top-level decision:"block" plus reason. A hook
+ *   returning {continue:false, stopReason} let the subagent stop anyway and
+ *   never showed it the reason; {decision:"block", reason} kept it working.
  */
 
 import { describe, expect, test } from 'vitest';
-import { outputDeny, outputDenyAndStop } from '../../lib/output.js';
+import {
+  outputConfigChangeBlock,
+  outputDeny,
+  outputDenyAndStop,
+  outputElicitationBlock,
+  outputPostToolBlock,
+  outputStopBlock,
+  outputStopSession,
+} from '../../lib/output.js';
 
 describe('claim 1: a PreToolUse deny keeps the turn', () => {
   test('outputDeny denies the call without stopping Claude', () => {
@@ -34,5 +45,41 @@ describe('claim 1: a PreToolUse deny keeps the turn', () => {
       permissionDecision: 'deny',
       permissionDecisionReason: 'goal budget spent',
     });
+  });
+});
+
+describe('claim 2: event blocks use decision:"block", not continue:false', () => {
+  const decisionBuilders = [
+    ['outputStopBlock (Stop, SubagentStop)', outputStopBlock],
+    ['outputPostToolBlock (PostToolUse)', outputPostToolBlock],
+    ['outputElicitationBlock (Elicitation)', outputElicitationBlock],
+  ] as const;
+
+  test.each(decisionBuilders)('%s is exactly {continue:true, decision:"block", reason}', (_name, build) => {
+    expect(build('fix the import first')).toEqual({ continue: true, decision: 'block', reason: 'fix the import first' });
+  });
+
+  test.each(decisionBuilders)('%s never halts the session', (_name, build) => {
+    const result = build('r');
+    expect(result.continue).toBe(true);
+    expect(result).not.toHaveProperty('stopReason');
+  });
+
+  test('outputConfigChangeBlock skips the reload and tells the user (CC never shows reason)', () => {
+    expect(outputConfigChangeBlock('credential key in settings')).toEqual({
+      continue: true,
+      decision: 'block',
+      reason: 'credential key in settings',
+      systemMessage: 'credential key in settings',
+    });
+  });
+
+  test('outputStopSession is the explicit whole-session halt', () => {
+    expect(outputStopSession('budget spent')).toEqual({ continue: false, stopReason: 'budget spent' });
+  });
+
+  test('the generic outputBlock is gone, so a caller must name its event', async () => {
+    const mod: Record<string, unknown> = await import('../../lib/output.js');
+    expect(mod.outputBlock).toBeUndefined();
   });
 });

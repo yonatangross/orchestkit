@@ -5,7 +5,7 @@
  * This barrel re-exports everything so existing `import { x } from 'common.js'`
  * continues to work. New code should import from the specific module:
  *
- *   import { outputBlock } from '../lib/output.js';  // pure, never mock
+ *   import { outputStopBlock } from '../lib/output.js';  // pure, never mock
  *   import { getProjectDir } from '../lib/env.js';   // mock only when path matters
  *   import { logHook } from '../lib/log.js';         // mock only when testing logs
  */
@@ -16,7 +16,11 @@ export {
   outputSilentAllow,
   outputPermissionRequestAllow,
   outputTerminalSequence,
-  outputBlock,
+  outputStopBlock,
+  outputPostToolBlock,
+  outputConfigChangeBlock,
+  outputElicitationBlock,
+  outputStopSession,
   outputWithContext,
   outputPromptContext,
   outputPromptContextWithTitle,

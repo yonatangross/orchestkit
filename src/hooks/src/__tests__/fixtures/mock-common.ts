@@ -7,7 +7,7 @@
  * THREE LEVELS (prefer the simplest that works):
  *
  * 1. NO MOCK — import from output.ts directly (23 pure exports, never mock)
- *    import { outputBlock } from '../../lib/output.js';
+ *    import { outputStopBlock } from '../../lib/output.js';
  *
  * 2. mockEnv() / mockLog() — mock only the effectful module you need
  *    vi.mock('../../lib/env.js', () => mockEnv());
@@ -64,7 +64,7 @@ const SIDE_EFFECT_STUBS = {
 
 /**
  * Spreads the REAL common.js module, only replacing side-effectful functions.
- * Output helpers (outputPromptContext, outputBlock, etc.) are REAL — their
+ * Output helpers (outputPromptContext, outputStopBlock, etc.) are REAL — their
  * return shapes are always correct by construction.
  *
  * Usage:
@@ -124,11 +124,11 @@ export function mockCommonBasic(
         decision: { behavior: 'allow' },
       },
     })),
-    outputBlock: vi.fn((reason: string): HookResult => ({
-      continue: false,
-      stopReason: reason,
-      hookSpecificOutput: { permissionDecision: 'deny', permissionDecisionReason: reason },
-    })),
+    outputStopBlock: vi.fn(realOutput.outputStopBlock),
+    outputPostToolBlock: vi.fn(realOutput.outputPostToolBlock),
+    outputConfigChangeBlock: vi.fn(realOutput.outputConfigChangeBlock),
+    outputElicitationBlock: vi.fn(realOutput.outputElicitationBlock),
+    outputStopSession: vi.fn(realOutput.outputStopSession),
     outputWithContext: vi.fn((
       ctx: string,
       hookEventName: 'PostToolUse' | 'PostToolUseFailure' = 'PostToolUse',

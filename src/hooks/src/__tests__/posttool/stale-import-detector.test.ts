@@ -49,7 +49,7 @@ describe('staleImportDetector', () => {
   // TODO(M139): mock newFileTriggersSplit() so the hook doesn't bail early.
   // For now the bash harness at tests/integration/hooks/test-continue-on-block-pattern.sh
   // covers the live block path end-to-end (3/3 PASS).
-  it.skip('returns outputBlock when refs>=3, same-subtree importer, no ignore marker', () => {
+  it.skip('returns outputPostToolBlock when refs>=3, same-subtree importer, no ignore marker', () => {
     // 3 stale refs, one in same subtree (src/services/...)
     mockExecSync.mockReturnValue(
       [
@@ -61,9 +61,9 @@ describe('staleImportDetector', () => {
 
     const result = staleImportDetector(makeInput(), ctx);
 
-    expect(result.continue).toBe(false);
-    expect(result.stopReason).toBeDefined();
-    expect(result.stopReason).toContain('Stale imports detected');
+    expect(result.decision).toBe('block');
+    expect(result.reason).toBeDefined();
+    expect(result.reason).toContain('Stale imports detected');
     expect(result.hookSpecificOutput?.permissionDecision).toBe('deny');
     expect(result.hookSpecificOutput?.permissionDecisionReason).toContain('auth.ts');
   });
@@ -83,7 +83,8 @@ describe('staleImportDetector', () => {
 
     // Advisory = continue:true with additionalContext, NOT a block.
     expect(result.continue).toBe(true);
-    expect(result.stopReason).toBeUndefined();
+    expect(result.decision).not.toBe('block');
+    expect(result.reason).toBeUndefined();
     expect(result.hookSpecificOutput?.additionalContext).toBeDefined();
     expect(result.hookSpecificOutput?.additionalContext).toContain('auth.ts');
   });
@@ -102,7 +103,8 @@ describe('staleImportDetector', () => {
 
     // Not blocking because no importer shares a subtree with the renamed file.
     expect(result.continue).toBe(true);
-    expect(result.stopReason).toBeUndefined();
+    expect(result.decision).not.toBe('block');
+    expect(result.reason).toBeUndefined();
   });
 
   it('falls back to advisory when an ignore marker is present near an import', () => {
@@ -132,13 +134,15 @@ describe('staleImportDetector', () => {
     const result = staleImportDetector(makeInput(), ctx);
 
     expect(result.continue).toBe(true);
-    expect(result.stopReason).toBeUndefined();
+    expect(result.decision).not.toBe('block');
+    expect(result.reason).toBeUndefined();
   });
 
   // --- SILENT SUCCESS PATH -------------------------------------------------
   it('silent-success for non-code file paths', () => {
     const result = staleImportDetector(makeInput('/proj/README.md'), ctx);
     expect(result.continue).toBe(true);
+    expect(result.decision).not.toBe('block');
     expect(result.suppressOutput).toBe(true);
   });
 
@@ -146,6 +150,7 @@ describe('staleImportDetector', () => {
     mockExecSync.mockReturnValue('');
     const result = staleImportDetector(makeInput(), ctx);
     expect(result.continue).toBe(true);
+    expect(result.decision).not.toBe('block');
     expect(result.hookSpecificOutput?.additionalContext).toBeUndefined();
   });
 });
