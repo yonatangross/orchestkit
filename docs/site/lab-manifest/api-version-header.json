@@ -1,0 +1,8 @@
+{
+  "slug": "api-version-header",
+  "source": "docs/feat--site-api-version-policy/api-version-header.html",
+  "title": "One dated API-Version header",
+  "description": "Which orchestkit.dev paths carry API-Version before and after, and what the deprecation headers look like.",
+  "tags": ["site", "api", "versioning"],
+  "date": "2026-12-05"
+}

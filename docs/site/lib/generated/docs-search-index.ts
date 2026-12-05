@@ -246,6 +246,11 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
     "description": "Superpowers is a third-party process plugin by obra, listed in Anthropic's official marketplace. OrchestKit is production patterns plus lifecycle hooks. Complementary, not a rival listing."
   },
   {
+    "url": "/docs/guides/api-versioning",
+    "title": "API versioning and deprecation",
+    "description": "How the orchestkit.dev API signals its version with a dated API-Version header, what counts as a breaking change, the minimum notice window, and how deprecations are announced with Deprecation, Sunset and Link headers."
+  },
+  {
     "url": "/docs/guides/ask-fallback",
     "title": "AskUserQuestion picker fallback (ORK_ASK_FALLBACK=text)",
     "description": "Text-prompt fallback for when the Claude Code AskUserQuestion picker stalls or otherwise refuses keystrokes."
