@@ -19,8 +19,11 @@ fail() { echo "FAIL: $*"; exit 1; }
 [[ -f "$AGY_ROOT/plugin.json" ]] || fail "missing $AGY_ROOT/plugin.json"
 [[ -d "$AGY_ROOT/agents" ]] || fail "missing $AGY_ROOT/agents"
 [[ "$(jq -r '.name' "$AGY_ROOT/plugin.json")" == "ork" ]] || fail "agy plugin.json name is not ork"
-jq -e 'has("version") | not' "$AGY_ROOT/plugin.json" >/dev/null \
-  || fail "agy plugin.json carries version (release PR allowlist does not cover it)"
+ork_version="$(jq -r '.version // empty' "$ORK_ROOT/plugin.json")"
+agy_version="$(jq -r '.version // empty' "$AGY_ROOT/plugin.json")"
+[[ -n "$ork_version" ]] || fail "$ORK_ROOT/plugin.json has no version to compare against"
+[[ "$agy_version" == "$ork_version" ]] \
+  || fail "agy plugin.json version '$agy_version' differs from ork '$ork_version'"
 [[ -f "$AGY_ROOT/skills/brainstorm/SKILL.md" ]] || fail "skills link does not resolve to the ork skills"
 
 ork_count="$(find "$ORK_ROOT/agents" -maxdepth 1 -name '*.md' | wc -l | tr -d ' ')"

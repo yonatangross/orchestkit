@@ -13,8 +13,9 @@
 # Shape: plugin.json (Agent Plugins schema, name "ork" so commands keep the
 # ork:<name> spelling), agents/ with mapped tiers, and skills as a relative
 # symlink to ../ork/skills so the 8 MB skill tree is not committed twice.
-# No `version` key: the release PR allowlist does not cover this tree, and agy
-# does not require one.
+# `version` is copied from plugins/ork (the schema test requires it). On a
+# release PR, release-please stamps plugins/ork-agy/plugin.json itself through
+# extra-files, and release-please.yml ALLOWED lists that one file.
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -55,7 +56,7 @@ fi
 rm -rf "$OUTPUT_DIR"
 mkdir -p "$OUTPUT_DIR/agents"
 
-jq 'del(.version)' "$SOURCE_PLUGIN/plugin.json" > "$OUTPUT_DIR/plugin.json"
+cp "$SOURCE_PLUGIN/plugin.json" "$OUTPUT_DIR/plugin.json"
 ln -s ../ork/skills "$OUTPUT_DIR/skills"
 
 count=0
