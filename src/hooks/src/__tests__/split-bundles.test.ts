@@ -487,7 +487,8 @@ describe('Cross-Bundle Consistency', () => {
     // 160 -> 158: lean cut, subagent-start/context-gate and subagent-stop/output-validator
     // removed (both were dispatcher members whose verdict never reached Claude Code).
     // 158 to 150: lean cut group 2a removed the Setup chain (7 hooks) and lifecycle/dependency-version-check.
-    expect(totalHooks).toBe(150);
+    // 150 to 147: lean cut group 2c removed auto-spawn-quality, multi-claude-verifier and issue-context-injector.
+    expect(totalHooks).toBe(147);
   });
 });
 

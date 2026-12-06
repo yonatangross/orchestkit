@@ -22,17 +22,12 @@ vi.mock('../../subagent-start/subagent-validator.js', () => ({
   subagentValidator: vi.fn(() => ({ continue: true, suppressOutput: true })),
 }));
 
-vi.mock('../../subagent-start/issue-context-injector.js', () => ({
-  issueContextInjector: vi.fn(() => ({ continue: true, suppressOutput: true })),
-}));
-
 vi.mock('../../lib/agent-attribution.js', () => ({
   recordAgentStart: vi.fn(),
 }));
 
 import { unifiedSubagentStartDispatcher, registeredHookNames } from '../../subagent-start/unified-dispatcher.js';
 import { subagentValidator } from '../../subagent-start/subagent-validator.js';
-import { issueContextInjector } from '../../subagent-start/issue-context-injector.js';
 import { recordAgentStart } from '../../lib/agent-attribution.js';
 import { createTestContext } from '../fixtures/test-context.js';
 
@@ -65,7 +60,7 @@ describe('unified-subagent-start-dispatcher', () => {
       const names = registeredHookNames();
       expect(names).not.toContain('context-gate');
       expect(names).toContain('subagent-validator');
-      expect(names).toContain('issue-context-injector');
+      expect(names).not.toContain('issue-context-injector');
     });
   });
 
@@ -79,7 +74,6 @@ describe('unified-subagent-start-dispatcher', () => {
     test('calls validator and context hooks', () => {
       unifiedSubagentStartDispatcher(input(), testCtx);
       expect(subagentValidator).toHaveBeenCalled();
-      expect(issueContextInjector).toHaveBeenCalled();
     });
   });
 
@@ -97,19 +91,6 @@ describe('unified-subagent-start-dispatcher', () => {
       expect(result.hookSpecificOutput).toBeDefined();
       expect(result.hookSpecificOutput!.hookEventName).toBe('SubagentStart');
       expect(result.hookSpecificOutput!.additionalContext).toContain('Permission profile');
-    });
-
-    test('includes hookEventName when issue context is injected', () => {
-      vi.mocked(issueContextInjector).mockReturnValueOnce({
-        continue: true,
-        hookSpecificOutput: {
-          additionalContext: 'Issue #123: Fix login bug',
-        },
-      });
-
-      const result = unifiedSubagentStartDispatcher(input(), testCtx);
-      expect(result.hookSpecificOutput?.hookEventName).toBe('SubagentStart');
-      expect(result.hookSpecificOutput?.additionalContext).toContain('Issue #123');
     });
   });
 

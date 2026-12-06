@@ -8,14 +8,10 @@
  * Issue #685: Reduces separate process spawns to 1 for SubagentStart.
  * Issue #897: Removed 3 analytics hooks (now handled by HQ).
  *
- * Hooks consolidated here (execution order):
- * (context-gate removed: SubagentStart cannot block, its warnings were dropped)
- * Phase 2 — Validation + tracking:
- *   - subagent-validator (validates agent type, logs spawn, permission profile)
- * Phase 3 — Context injection (budget-capped):
- *   - issue-context-injector (GitHub issue context from branch name)
+ * Runs agent attribution setup, then subagent-validator (validates agent type,
+ * logs the spawn, returns the permission profile as additionalContext).
  *
- * CC 2.1.49 Compliant: Single consolidated output with 800-token budget
+ * CC 2.1.49 Compliant: single consolidated output
  */
 
 import type { HookInput, HookResult , HookContext} from '../types.js';
@@ -31,7 +27,6 @@ import { subagentValidator } from './subagent-validator.js';
 // - subagent-context-stager (local staging file rarely read)
 // - graph-memory-inject (better handled by prompt hooks)
 // - model-cost-advisor (informational only, HQ Langfuse tracks costs)
-import { issueContextInjector } from './issue-context-injector.js';
 import { recordAgentStart } from '../lib/agent-attribution.js';
 import { NOOP_CTX } from '../lib/context.js';
 
@@ -41,36 +36,15 @@ import { NOOP_CTX } from '../lib/context.js';
 
 const HOOK_NAME = 'subagent-start-dispatcher';
 
-/** Maximum total tokens for consolidated context output */
-const MAX_OUTPUT_TOKENS = 800;
-
-// -----------------------------------------------------------------------------
-// Types
-// -----------------------------------------------------------------------------
-
-type HookFn = (input: HookInput, ctx: HookContext) => HookResult;
-
-interface ContextHookConfig {
-  name: string;
-  fn: HookFn;
-}
-
-// -----------------------------------------------------------------------------
-// Hook Registry — context-producing hooks (Phase 3)
-// -----------------------------------------------------------------------------
-
-const CONTEXT_HOOKS: ContextHookConfig[] = [
-  { name: 'issue-context-injector', fn: issueContextInjector },
-];
-
 /** Exposed for testing */
 export const registeredHookNames = () => [
   'subagent-validator',
-  ...CONTEXT_HOOKS.map(h => h.name),
 ];
 
-// Note: subagent-context-stager, graph-memory-inject, model-cost-advisor
-// removed from CONTEXT_HOOKS in #897 — analytics now handled by HQ
+// Note: subagent-context-stager, graph-memory-inject, model-cost-advisor were
+// removed in #897 (analytics now handled by HQ) and issue-context-injector in
+// the lean cut (its text went out as a user-visible systemMessage, never as
+// subagent context).
 
 // extractContext imported from ../lib/common.js (Issue #682)
 
@@ -79,7 +53,7 @@ export const registeredHookNames = () => [
 // -----------------------------------------------------------------------------
 
 export function unifiedSubagentStartDispatcher(input: HookInput, ctx: HookContext = NOOP_CTX): HookResult {
-  // --- Phase 1b: Agent attribution setup (Issue #1195, #245) ---
+  // --- Phase 1: Agent attribution setup (Issue #1195, #245) ---
   // Record start time + commit_base via file-based state (env vars don't persist across hook processes).
   // Also stage the agent type: SubagentStop carries no subagent_type for forks/background agents, so we
   // capture it here (SubagentStart fires before SubagentStop) for the SubagentStop analytics writer.
@@ -98,70 +72,16 @@ export function unifiedSubagentStartDispatcher(input: HookInput, ctx: HookContex
     ctx.log(HOOK_NAME, `subagent-validator failed: ${message}`, 'warn');
   }
 
-  // --- Phase 3: Context injection hooks (budget-capped) ---
-  const contextParts: string[] = [];
-  const systemMessages: string[] = [];
-  let totalTokens = 0;
-
-  // Add validator context first (high priority — permission profile)
-  if (validatorContext) {
-    const tokens = estimateTokenCount(validatorContext);
-    contextParts.push(validatorContext);
-    totalTokens += tokens;
-  }
-
-  for (const hook of CONTEXT_HOOKS) {
-    try {
-      const result = hook.fn(input, ctx);
-
-      // Collect systemMessage separately (merged at end)
-      if (result.systemMessage && typeof result.systemMessage === 'string') {
-        systemMessages.push(result.systemMessage);
-      }
-
-      // Collect additionalContext with budget enforcement
-      const context = result.hookSpecificOutput?.additionalContext as string | undefined;
-      if (context) {
-        const contextTokens = estimateTokenCount(context);
-        if (totalTokens + contextTokens > MAX_OUTPUT_TOKENS) {
-          ctx.log(HOOK_NAME, `Budget limit: skipping ${hook.name} (${contextTokens}t would exceed ${MAX_OUTPUT_TOKENS}t cap)`);
-          continue;
-        }
-        contextParts.push(context);
-        totalTokens += contextTokens;
-        ctx.log(HOOK_NAME, `${hook.name}: +${contextTokens}t (total: ${totalTokens}t)`);
-      }
-    } catch (error) {
-      const message = error instanceof Error ? error.message : String(error);
-      ctx.log(HOOK_NAME, `${hook.name} failed: ${message}`, 'warn');
-    }
-  }
-
-  // --- Combine results ---
-  const hasContext = contextParts.length > 0;
-  const hasSystemMessage = systemMessages.length > 0;
-
-  if (!hasContext && !hasSystemMessage) {
+  if (!validatorContext) {
     return outputSilentSuccess();
   }
 
-  const result: HookResult = { continue: true };
-
-  if (hasSystemMessage) {
-    // Intentional: concatenate all system messages. In practice only subagent-validator
-    // emits systemMessage (permission profile). If multiple hooks emit, first-wins may
-    // be preferable — monitor for verbose output.
-    result.systemMessage = systemMessages.join('\n\n');
-  }
-
-  if (hasContext) {
-    const consolidated = contextParts.join('\n\n---\n\n');
-    ctx.log(HOOK_NAME, `Consolidated ${contextParts.length} hooks into ${totalTokens}t`);
-    result.hookSpecificOutput = {
+  ctx.log(HOOK_NAME, `subagent-validator: +${estimateTokenCount(validatorContext)}t`);
+  return {
+    continue: true,
+    hookSpecificOutput: {
       hookEventName: 'SubagentStart',
-      additionalContext: consolidated,
-    };
-  }
-
-  return result;
+      additionalContext: validatorContext,
+    },
+  };
 }

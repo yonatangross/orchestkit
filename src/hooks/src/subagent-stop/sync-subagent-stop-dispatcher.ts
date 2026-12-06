@@ -3,11 +3,10 @@
 
 /**
  * Sync SubagentStop Dispatcher — SubagentStop Hook
- * Consolidates 6 synchronous SubagentStop hooks into a single dispatcher.
+ * Consolidates the synchronous SubagentStop hooks into a single dispatcher.
  *
  * Consolidated hooks:
- * - auto-spawn-quality (may return systemMessage)
- * - multi-claude-verifier (may return systemMessage)
+ * - empty-result-detector (never blocks)
  * - subagent-quality-gate (BLOCKS for security < threshold; warns for other dimensions)
  * - retry-handler (may return additionalContext via outputWithContext)
  *
@@ -22,8 +21,6 @@ import { outputSilentSuccess, extractContext } from '../lib/common.js';
 
 // Import consolidated hook implementations
 import { emptyResultDetector } from './empty-result-detector.js';
-import { autoSpawnQuality } from './auto-spawn-quality.js';
-import { multiClaudeVerifier } from './multi-claude-verifier.js';
 import { subagentQualityGate } from './subagent-quality-gate.js';
 import { retryHandler } from './retry-handler.js';
 import { NOOP_CTX } from '../lib/context.js';
@@ -44,8 +41,6 @@ const SYNC_HOOKS: SyncHookConfig[] = [
   // ahead of it that does (#3200). An empty-result signal that only fires when
   // everything else passed is the signal you lose exactly when it matters.
   { name: 'empty-result-detector', fn: emptyResultDetector },
-  { name: 'auto-spawn-quality', fn: autoSpawnQuality },
-  { name: 'multi-claude-verifier', fn: multiClaudeVerifier },
   { name: 'subagent-quality-gate', fn: subagentQualityGate },
   { name: 'retry-handler', fn: retryHandler },
 ];

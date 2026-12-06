@@ -16,15 +16,12 @@ export * from '../lib/retry-manager.js';
 
 // SubagentStart hooks (6 — #1783 added agent-view-titler)
 import { subagentValidator } from '../subagent-start/subagent-validator.js';
-import { issueContextInjector } from '../subagent-start/issue-context-injector.js';
 import { agentViewTitler } from '../subagent-start/agent-view-titler.js';
 import { unifiedSubagentStartDispatcher } from '../subagent-start/unified-dispatcher.js';
 
 // SubagentStop hooks (8) — #3354 removed handoff-preparer (0-reader writes)
-import { autoSpawnQuality } from '../subagent-stop/auto-spawn-quality.js';
 import { subagentScopeAuditor } from '../subagent-stop/subagent-scope-auditor.js';
 import { feedbackLoop } from '../subagent-stop/feedback-loop.js';
-import { multiClaudeVerifier } from '../subagent-stop/multi-claude-verifier.js';
 import { emptyResultDetector } from '../subagent-stop/empty-result-detector.js';
 import { subagentQualityGate } from '../subagent-stop/subagent-quality-gate.js';
 import { retryHandler } from '../subagent-stop/retry-handler.js';
@@ -40,14 +37,11 @@ import type { HookFn } from '../types.js';
 export const hooks: Record<string, HookFn> = {
   // SubagentStart hooks (6 — #1783 added agent-view-titler)
   'subagent-start/subagent-validator': subagentValidator,
-  'subagent-start/issue-context-injector': issueContextInjector,
   'subagent-start/agent-view-titler': agentViewTitler,
   'subagent-start/unified-dispatcher': unifiedSubagentStartDispatcher,
 
   // SubagentStop hooks (8)
-  'subagent-stop/auto-spawn-quality': autoSpawnQuality,
   'subagent-stop/feedback-loop': feedbackLoop,
-  'subagent-stop/multi-claude-verifier': multiClaudeVerifier,
   'subagent-stop/empty-result-detector': emptyResultDetector,
   'subagent-stop/subagent-quality-gate': subagentQualityGate,
   'subagent-stop/retry-handler': retryHandler,
