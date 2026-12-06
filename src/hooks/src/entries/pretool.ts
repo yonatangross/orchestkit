@@ -36,7 +36,6 @@ import { context7Tracker } from '../pretool/mcp/context7-tracker.js';
 import { memoryValidator } from '../pretool/mcp/memory-validator.js';
 
 // PreTool/InputMod hooks (1)
-import { writeHeaders } from '../pretool/input-mod/write-headers.js';
 
 // PreTool/Skill hooks (1)
 import { skillTracker } from '../pretool/skill/skill-tracker.js';
@@ -104,7 +103,6 @@ export const hooks: Record<string, HookFn> = {
   'pretool/mcp/memory-validator': memoryValidator,
 
   // PreTool/InputMod hooks (1)
-  'pretool/input-mod/write-headers': writeHeaders,
 
   // PreTool/Skill hooks (1)
   'pretool/skill/skill-tracker': skillTracker,

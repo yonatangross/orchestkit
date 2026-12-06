@@ -10,9 +10,6 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 
-vi.mock('../../prompt/frustration-detector.js', () => ({
-  frustrationDetector: () => ({ continue: true, suppressOutput: true }),
-}));
 vi.mock('../../prompt/cache-break-detector.js', () => ({
   cacheBreakDetector: () => ({ continue: true, suppressOutput: true }),
 }));

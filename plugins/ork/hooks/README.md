@@ -112,7 +112,7 @@ hooks/
 ├── tsconfig.json           # TypeScript configuration
 └── esbuild.config.mjs      # Build configuration (split bundles)
 
-**Total:** <!--ork:hooks-->162<!--/ork--> hooks (<!--ork:hooks-global-->150<!--/ork--> global + <!--ork:hooks-agent-->0<!--/ork--> agent-scoped + <!--ork:hooks-skill-->12<!--/ork--> skill-scoped)
+**Total:** <!--ork:hooks-->146<!--/ork--> hooks (<!--ork:hooks-global-->134<!--/ork--> global + <!--ork:hooks-agent-->0<!--/ork--> agent-scoped + <!--ork:hooks-skill-->12<!--/ork--> skill-scoped)
 ```
 
 ---
@@ -125,7 +125,7 @@ hooks/
 
 > **Prompt-type hooks measured out for the Bash guards (2026-08-29):** CC's `type: "prompt"` hook sends the hook input to a fast model for a single-turn allow/deny. Decision 1 of the adopt-all plan asked whether the two regex guards with recorded false positives (`git-validator`, `dangerous-command-blocker`) should become prompt hooks. A/B on the guards' own unit-test corpus (`scripts/measure/prompt-guard-corpus.mjs`, `prompt-guard-ab.mjs`, results in `tests/fixtures/prompt-guard-ab/`): on the 142 dangerous-command cases the regex guard reproduces its label 142 times, the prompt hook 129 (10 false denies, every `pkill -f <one process>` and `rm -rf` under a system-looking path; 3 missed asks), and on the 23 git-validator cases 23 vs 22, the miss being a commit on a protected branch, which a prompt hook cannot see because its input carries no branch or worktree state, the exact axis of the recorded false positives. Latency p50 5.4 s, p95 13.8 s per Bash call against 6 ms in-process; $0.027 list per call. A prompt hook also has no `ask` answer. Not registered; the harness stays so the measurement can be repeated when the corpus or the fast model changes.
 
-> **SubagentStop hooks are EnterWorktree-refresh-safe (CC 2.1.141):** `unified-dispatcher`, `subagent-scope-auditor`, and `skill-channel-tracker` all read `transcript_path`, which CC 2.1.141 fixed to refresh after `EnterWorktree` switches cwd. All three guard file access with `existsSync` / `try-catch` and degrade to silent success or `null` when the path is missing — refresh-safe by design, no change required. (#1929)
+> **SubagentStop hooks are EnterWorktree-refresh-safe (CC 2.1.141):** `unified-dispatcher` and `subagent-scope-auditor` read `transcript_path`, which CC 2.1.141 fixed to refresh after `EnterWorktree` switches cwd. Both guard file access with `existsSync` / `try-catch` and degrade to silent success or `null` when the path is missing — refresh-safe by design, no change required. (#1929)
 
 ## Hook Types
 
@@ -192,8 +192,8 @@ Session and instance lifecycle management.
 - `Setup` - First-run setup, maintenance tasks
 - `SubagentStart` - Subagent spawn validation
 - `SubagentStop` - Subagent completion tracking (includes `agent_transcript_path` for post-mortem, CC 2.1.69)
-- `PreCompact` - Save critical context before compaction
-- `PostCompact` - Recover context after compaction (CC 2.1.76)
+- `PreCompact` - Guard a manual `/compact` while background agents run
+- `PostCompact` - Observed only (webhook forwarding); PostCompact hooks have no decision control, so they cannot add context (CC 2.1.76)
 - `Elicitation` - MCP server requests structured user input (CC 2.1.76)
 - `ElicitationResult` - User responds to elicitation (CC 2.1.76)
 - `InstructionsLoaded` - Fires per CLAUDE.md/rules file load (CC 2.1.83)
@@ -683,9 +683,9 @@ Unified dispatcher runs cleanup hooks in parallel
 
 **Instance Management (3):** multi-instance-cleanup, cleanup-instance, task-completion-check
 
-**Analysis (3):** context-compressor, auto-remember-continuity, security-scan-aggregator
+**Analysis (2):** context-compressor, auto-remember-continuity
 
-**Skill Validation (12):** coverage-check, evidence-collector, coverage-threshold-gate, cross-instance-test-validator, di-pattern-enforcer, duplicate-code-detector, eval-metrics-collector, migration-validator, review-summary-generator, security-summary, test-pattern-validator, test-runner
+**Skill Validation (10):** coverage-threshold-gate, cross-instance-test-validator, di-pattern-enforcer, duplicate-code-detector, eval-metrics-collector, migration-validator, review-summary-generator, security-summary, test-pattern-validator, test-runner
 
 **Heavy Analysis (1):** full-test-suite
 
@@ -824,11 +824,9 @@ The `run_on_fail` field is **NOT part of the CC hooks spec**. CC ignores unknown
 
 ### Current Async Hooks
 
-**SessionStart (4 hooks)** - Startup optimization:
+**SessionStart (2 hooks)** - Startup optimization:
 - `pattern-sync-pull` - Pull learned patterns
-- `session-env-setup` - Environment setup
 - `stale-team-cleanup` - Clean up stale team members
-- `type-error-indexer` - Index type errors
 
 > **CC 2.1.47 Deferral**: SessionStart hooks fire ~500ms after session init. Async hooks are unaffected (fire-and-forget). Sync hooks still run before the first user prompt. Do not assume env vars set by async SessionStart hooks are available at first `UserPromptSubmit`.
 
@@ -837,12 +835,9 @@ The `run_on_fail` field is **NOT part of the CC hooks spec**. CC ignores unknown
 - `config-change-auditor` - Config drift detection
 - `team-member-start` - Track active team members
 
-**Stop (7 hooks)** - Session-end gates:
+**Stop (4 hooks)** - Session-end gates:
 - `handoff-writer` - Write handoff for next session
 - `task-completion-check` - Verify task status
-- `security-scan-aggregator` - Aggregate security findings
-- `coverage-check` - Check test coverage
-- `evidence-collector` - Collect session evidence
 - `coverage-threshold-gate` - Enforce coverage thresholds; on block, names the lowest-covered files (and uncovered line ranges where the report provides them) so the block doubles as input to a repair pass
 - `cross-instance-test-validator` - Cross-instance validation
 
@@ -1218,7 +1213,6 @@ All hooks that inject `additionalContext` are classified by volatility. Volatile
 | handoff-injector | UserPromptSubmit | once (flag) | No | File-flag gated |
 | context-exhaustion-warner | ~~UserPromptSubmit~~ | ~~per-turn~~ | Deleted | #3427 — bridge file had zero writers |
 | pipeline-detector | ~~UserPromptSubmit~~ | ~~per-turn~~ | Deleted | #3352 — starved by the Teams-yield gate, 0 detections since 2026-01-23 |
-| frustration-detector | UserPromptSubmit | per-turn | No output | Analytics only |
 | cache-break-detector | UserPromptSubmit | per-turn | No output | Analytics only |
 | **Skill context loaders** | | | | |
 | 10 once:true loaders | PreToolUse | once/skill | No | File-flag gated |
@@ -1409,13 +1403,15 @@ OrchestKit hooks are managed defaults. Users retain full control to disable any 
 **Last Updated:** 2026-02-28
 **Version:** 2.1.0 (Async hooks support)
 **Architecture:** 10 split bundles (648KB total)
-**Hooks:** <!--ork:hooks-->162<!--/ork--> hooks (<!--ork:hooks-global-->150<!--/ork--> global + <!--ork:hooks-agent-->0<!--/ork--> agent-scoped + <!--ork:hooks-skill-->12<!--/ork--> skill-scoped)
+**Hooks:** <!--ork:hooks-->146<!--/ork--> hooks (<!--ork:hooks-global-->134<!--/ork--> global + <!--ork:hooks-agent-->0<!--/ork--> agent-scoped + <!--ork:hooks-skill-->12<!--/ork--> skill-scoped)
 **Average Bundle:** ~35KB per event
 **Claude Code Requirement:** >= 2.1.78
 
 See the async hooks section above for detailed async hook patterns.
 
 ## Registry changelog (archived from hooks.json description, 2026-07-18)
+
+(count 162 to 146, registry 179 to 160, 2026-12-06, hook cull PR 1): removed 21 hooks that produce nothing anyone uses. Log line only, no reader: `posttool/tool-batch-observer`, `prompt/prompt-expansion-observer`, `notification/message-display-observer`, `prompt/frustration-detector`, `lifecycle/directory-added`, `posttool/config-change/security-auditor`. File written, no reader: `posttool/metrics-bridge`, `subagent-stop/skill-channel-tracker`, `skill/coverage-check`, `skill/evidence-collector`, `lifecycle/type-error-indexer`, `lifecycle/session-env-setup`, `stop/security-scan-aggregator`. Duplicates a Claude Code built-in (CC warns on oversized instruction files itself): `lifecycle/rules-size-check`. Served a mechanism that no longer exists: `lifecycle/nudge-outcome-resolver`, `lifecycle/pattern-sync-push`, `lifecycle/cleanup-envelope-corruption`, `lifecycle/sweep-stale-worktrees`, `pretool/input-mod/write-headers`. Delivered nothing: `lifecycle/pre-compact-saver` and `lifecycle/post-compact-recovery` (Claude Code docs: PostCompact hooks have no decision control, so the recovery text never reached the model). Each had its registration, entries map row, dispatcher row (frustration-detector, skill-channel-tracker, metrics-bridge, write-headers, pattern-sync-push, config-change/security-auditor), tests and fh-ready baseline row removed together. `lib/nudge-outcome-state` went with them (its last readers were the resolver and the recovery hook). Four events lost their only listener and left hooks.json: PostToolBatch, UserPromptExpansion, DirectoryAdded, MessageDisplay. Kept on purpose: the schema locks in `lib/telemetry-schemas.ts` for the files these hooks wrote (a follow-up can drop them), and `DirectoryAdded` in the `HookEvent` union. Async hook count 108 to 94, event types 32 to 28, Stop command hooks 12 to 9, PostToolUse Edit handlers 14 to 13.
 
 (count unchanged, 2026-12-06, agent bundle removed): with `agent/security-command-audit` gone the `agent` bundle registered no hooks, so `src/entries/agent.ts`, its esbuild entry, the `agent` prefix in `run-hook.mjs` and the `agent` rule in `lib/input-validator.ts` are deleted. Split bundles go from 11 to 10. An `agent/...` hook name is now an unknown prefix and `run-hook.mjs` exits without loading a bundle, as it did for the empty registry. `tests/skills/structure/test-hook-reference-integrity.mjs` failed on the empty bundle; it is unchanged.
 

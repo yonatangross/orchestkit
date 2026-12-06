@@ -5,8 +5,8 @@
  * Unit tests for posttool/metrics-dispatcher (Issue #1489, M121).
  *
  * Validates:
- *   - All 3 inner handlers are called per invocation (webhook-forwarder,
- *     metrics-bridge, context-crossing-warn)
+ *   - Both inner handlers are called per invocation (webhook-forwarder,
+ *     context-crossing-warn)
  *   - One handler throwing does NOT prevent the others from running
  *   - additionalContext from inner handlers bubbles up unchanged
  *   - Empty/silent result when no inner handler emits context
@@ -17,17 +17,13 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 // Hoist the spies so vi.mock factories (which themselves get hoisted above
 // module-scope const declarations) can reference them.
-const { webhookSpy, metricsSpy, contextSpy } = vi.hoisted(() => ({
+const { webhookSpy, contextSpy } = vi.hoisted(() => ({
   webhookSpy: vi.fn(),
-  metricsSpy: vi.fn(),
   contextSpy: vi.fn(),
 }));
 
 vi.mock('../../lifecycle/webhook-forwarder.js', () => ({
   webhookForwarder: webhookSpy,
-}));
-vi.mock('../../posttool/metrics-bridge.js', () => ({
-  metricsBridge: metricsSpy,
 }));
 vi.mock('../../posttool/context-crossing-warn.js', () => ({
   contextCrossingWarn: contextSpy,
@@ -58,16 +54,14 @@ describe('metricsDispatcher', () => {
     ctx = createTestContext({ projectDir: '/test/project', sessionId: 'test-session' });
     // Default: all handlers return silent success
     webhookSpy.mockResolvedValue(silentOk());
-    metricsSpy.mockResolvedValue(silentOk());
     contextSpy.mockResolvedValue(silentOk());
   });
 
   describe('fan-out', () => {
-    it('invokes all three handlers exactly once per call', async () => {
+    it('invokes both handlers exactly once per call', async () => {
       await metricsDispatcher(makeInput(), ctx);
 
       expect(webhookSpy).toHaveBeenCalledTimes(1);
-      expect(metricsSpy).toHaveBeenCalledTimes(1);
       expect(contextSpy).toHaveBeenCalledTimes(1);
     });
 
@@ -76,14 +70,12 @@ describe('metricsDispatcher', () => {
       await metricsDispatcher(input, ctx);
 
       expect(webhookSpy).toHaveBeenCalledWith(input, ctx);
-      expect(metricsSpy).toHaveBeenCalledWith(input, ctx);
       expect(contextSpy).toHaveBeenCalledWith(input, ctx);
     });
 
     it('exposes DISPATCHER_HANDLERS in registration order (for logging reproducibility)', () => {
       expect(DISPATCHER_HANDLERS.map(h => h.name)).toEqual([
         'webhookForwarder',
-        'metricsBridge',
         'contextCrossingWarn',
       ]);
     });
@@ -95,19 +87,8 @@ describe('metricsDispatcher', () => {
 
       const result = await metricsDispatcher(makeInput(), ctx);
 
-      expect(metricsSpy).toHaveBeenCalledTimes(1);
       expect(contextSpy).toHaveBeenCalledTimes(1);
       // Dispatcher itself never throws — returns a valid result
-      expect(result.continue).toBe(true);
-    });
-
-    it('continues when metricsBridge throws', async () => {
-      metricsSpy.mockRejectedValue(new Error('disk full'));
-
-      const result = await metricsDispatcher(makeInput(), ctx);
-
-      expect(webhookSpy).toHaveBeenCalledTimes(1);
-      expect(contextSpy).toHaveBeenCalledTimes(1);
       expect(result.continue).toBe(true);
     });
 
@@ -117,13 +98,11 @@ describe('metricsDispatcher', () => {
       const result = await metricsDispatcher(makeInput(), ctx);
 
       expect(webhookSpy).toHaveBeenCalledTimes(1);
-      expect(metricsSpy).toHaveBeenCalledTimes(1);
       expect(result.continue).toBe(true);
     });
 
     it('never throws even when ALL handlers fail', async () => {
       webhookSpy.mockRejectedValue(new Error('A'));
-      metricsSpy.mockRejectedValue(new Error('B'));
       contextSpy.mockRejectedValue(new Error('C'));
 
       await expect(metricsDispatcher(makeInput(), ctx)).resolves.toBeDefined();

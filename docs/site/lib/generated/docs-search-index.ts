@@ -571,11 +571,6 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
     "description": "Hooks triggered on CwdChanged events (2 hooks)."
   },
   {
-    "url": "/docs/reference/hooks/directory-added",
-    "title": "DirectoryAdded",
-    "description": "Hooks triggered on DirectoryAdded events (1 hooks)."
-  },
-  {
     "url": "/docs/reference/hooks/elicitation-result",
     "title": "ElicitationResult",
     "description": "Hooks triggered on ElicitationResult events (2 hooks)."
@@ -593,17 +588,12 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
   {
     "url": "/docs/reference/hooks",
     "title": "OrchestKit Hooks Reference",
-    "description": "Complete reference for all 150 global lifecycle hook entries across 32 event categories."
+    "description": "Complete reference for all 134 global lifecycle hook entries across 28 event categories."
   },
   {
     "url": "/docs/reference/hooks/instructions-loaded",
     "title": "InstructionsLoaded",
     "description": "Hooks triggered on InstructionsLoaded events (2 hooks)."
-  },
-  {
-    "url": "/docs/reference/hooks/message-display",
-    "title": "MessageDisplay",
-    "description": "Hooks triggered on MessageDisplay events (1 hooks)."
   },
   {
     "url": "/docs/reference/hooks/notification",
@@ -623,17 +613,12 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
   {
     "url": "/docs/reference/hooks/post-compact",
     "title": "PostCompact",
-    "description": "Hooks triggered on PostCompact events (2 hooks)."
+    "description": "Hooks triggered on PostCompact events (1 hooks)."
   },
   {
     "url": "/docs/reference/hooks/post-model-switch",
     "title": "PostModelSwitch",
     "description": "Hooks triggered on PostModelSwitch events (2 hooks)."
-  },
-  {
-    "url": "/docs/reference/hooks/post-tool-batch",
-    "title": "PostToolBatch",
-    "description": "Hooks triggered on PostToolBatch events (1 hooks)."
   },
   {
     "url": "/docs/reference/hooks/post-tool-use-failure",
@@ -643,12 +628,12 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
   {
     "url": "/docs/reference/hooks/post-tool-use",
     "title": "PostToolUse",
-    "description": "Hooks triggered on PostToolUse events (28 hooks)."
+    "description": "Hooks triggered on PostToolUse events (27 hooks)."
   },
   {
     "url": "/docs/reference/hooks/pre-compact",
     "title": "PreCompact",
-    "description": "Hooks triggered on PreCompact events (3 hooks)."
+    "description": "Hooks triggered on PreCompact events (2 hooks)."
   },
   {
     "url": "/docs/reference/hooks/pre-model-switch",
@@ -668,7 +653,7 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
   {
     "url": "/docs/reference/hooks/session-start",
     "title": "SessionStart",
-    "description": "Hooks triggered on SessionStart events (21 hooks)."
+    "description": "Hooks triggered on SessionStart events (15 hooks)."
   },
   {
     "url": "/docs/reference/hooks/setup",
@@ -708,7 +693,7 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
   {
     "url": "/docs/reference/hooks/stop",
     "title": "Stop",
-    "description": "Hooks triggered on Stop events (12 hooks)."
+    "description": "Hooks triggered on Stop events (9 hooks)."
   },
   {
     "url": "/docs/reference/hooks/subagent-start",
@@ -734,11 +719,6 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
     "url": "/docs/reference/hooks/teammate-idle",
     "title": "TeammateIdle",
     "description": "Hooks triggered on TeammateIdle events (4 hooks)."
-  },
-  {
-    "url": "/docs/reference/hooks/user-prompt-expansion",
-    "title": "UserPromptExpansion",
-    "description": "Hooks triggered on UserPromptExpansion events (1 hooks)."
   },
   {
     "url": "/docs/reference/hooks/user-prompt-submit",
@@ -1043,7 +1023,7 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
   {
     "url": "/docs/reference/skills/doctor/references/hook-validation",
     "title": "Doctor: Hook Validation",
-    "description": "OrchestKit uses 150 global hook entries across 32 event types, compiled into 10 bundles."
+    "description": "OrchestKit uses 134 global hook entries across 32 event types, compiled into 10 bundles."
   },
   {
     "url": "/docs/reference/skills/doctor/references/mcp-pinning-check",

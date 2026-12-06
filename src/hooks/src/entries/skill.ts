@@ -11,10 +11,8 @@ export * from '../lib/common.js';
 export * from '../lib/git.js';
 
 // Skill hooks (20: 7 validators + 13 once:true context loaders)
-import { coverageCheck } from '../skill/coverage-check.js';
 import { coverageThresholdGate } from '../skill/coverage-threshold-gate.js';
 import { crossInstanceTestValidator } from '../skill/cross-instance-test-validator.js';
-import { evidenceCollector } from '../skill/evidence-collector.js';
 import { patternConsistencyEnforcer } from '../skill/pattern-consistency-enforcer.js';
 import { redactSecrets } from '../skill/redact-secrets.js';
 import { reviewPostGate } from '../skill/review-post-gate.js';
@@ -31,10 +29,8 @@ import type { HookFn } from '../types.js';
  * Skill hooks registry
  */
 export const hooks: Record<string, HookFn> = {
-  'skill/coverage-check': coverageCheck,
   'skill/coverage-threshold-gate': coverageThresholdGate,
   'skill/cross-instance-test-validator': crossInstanceTestValidator,
-  'skill/evidence-collector': evidenceCollector,
   'skill/pattern-consistency-enforcer': patternConsistencyEnforcer,
   'skill/redact-secrets': redactSecrets,
   'skill/review-post-gate': reviewPostGate,

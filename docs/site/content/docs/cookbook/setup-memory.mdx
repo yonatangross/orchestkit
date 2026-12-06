@@ -201,10 +201,6 @@ When the session has had meaningful work (20 or more tool calls), `session-summa
 
 `handoff-writer` may include recent entries from `.claude/logs/decisions.jsonl` in the handoff note when that file exists.
 
-### Before Compaction
-
-`lifecycle/pre-compact-saver` snapshots local `.claude/memory/*.jsonl` entry counts and recent `.claude/logs/decisions.jsonl` lines into session state for diagnostics. Post-compact recovery does not reinject that snapshot into the model. The saver does not promote decisions into MEMORY.md.
-
 ### The Write Path
 
 When you invoke `/ork:memory remember`, the skill's primary path is the knowledge graph. Filesystem MEMORY.md updates are agent-side Edit/Write operations when you choose durable auto-memory scope, not a background hook:

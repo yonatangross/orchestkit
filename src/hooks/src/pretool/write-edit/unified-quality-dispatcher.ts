@@ -11,7 +11,6 @@
  *
  * NOT consolidated (remain separate in hooks.json):
  * - file-guard (security-critical guard, must block early)
- * - write-headers (input modifier, must run before quality checks)
  *
  * CC 2.1.9 Compliant: Single additionalContext output with 800-token budget
  */

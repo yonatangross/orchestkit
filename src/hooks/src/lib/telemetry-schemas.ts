@@ -266,7 +266,7 @@ export function isValidSubagentSpawnEntry(raw: unknown): raw is SubagentSpawnEnt
 // ---------------------------------------------------------------------------
 // SkillChannelEntry — .claude/logs/skill-channels.jsonl (activation channels)
 // Written by pretool/skill/skill-tracker (channel:"main") and
-// subagent-stop/skill-channel-tracker (channel:"subagent"). Each row records
+// (retired) subagent-stop/skill-channel-tracker (channel:"subagent"). Each row records
 // one Skill invocation tagged with the activation channel it fired through, so
 // the activation matrix can be computed from real telemetry rather than static
 // analysis. `chain` and `background` are reserved for future capture points.
@@ -339,7 +339,7 @@ export function isValidEditHistoryEntry(raw: unknown): raw is EditHistoryEntry {
 
 // ---------------------------------------------------------------------------
 // OrkMetricsSnapshot — .claude/state/ork-metrics-{session}.json (M121 #1490)
-// Written by posttool/metrics-bridge. Single-object file (not JSONL).
+// Formerly written by posttool/metrics-bridge (retired). Single-object file (not JSONL).
 // Read by lifecycle/session-metrics-summary.
 // ---------------------------------------------------------------------------
 

@@ -35,16 +35,15 @@ export const HOOK_PHASES: readonly HookPhase[] = [
 		id: "prompt",
 		label: "Prompt",
 		blurb: "The user message, before tools run.",
-		slugs: ["user-prompt-submit", "user-prompt-expansion"],
+		slugs: ["user-prompt-submit"],
 	},
 	{
 		id: "tools",
 		label: "Tools",
-		blurb: "Pre/post tool use, batches, permissions.",
+		blurb: "Pre/post tool use, permissions.",
 		slugs: [
 			"pre-tool-use",
 			"post-tool-use",
-			"post-tool-batch",
 			"post-tool-use-failure",
 			"permission-request",
 			"permission-denied",
@@ -53,8 +52,8 @@ export const HOOK_PHASES: readonly HookPhase[] = [
 	{
 		id: "files",
 		label: "Files",
-		blurb: "Edits, new directories, worktree teardown.",
-		slugs: ["file-changed", "directory-added", "worktree-remove"],
+		blurb: "Edits, worktree teardown.",
+		slugs: ["file-changed", "worktree-remove"],
 	},
 	{
 		id: "agents",
@@ -79,7 +78,6 @@ export const HOOK_PHASES: readonly HookPhase[] = [
 			"post-compact",
 			"stop",
 			"stop-failure",
-			"message-display",
 			"notification",
 			"elicitation",
 			"elicitation-result",

@@ -262,7 +262,6 @@ The security test suite covers 7 attack categories: command injection, JQ inject
 |---|---|---|
 | `permissions.deny` rules | operator settings | Deny destructive commands like `rm -rf /` or `chmod 777` for every agent, the security auditor included. Claude Code enforces them itself. The same rules refuse edits to `.env`, `*.pem`, `credentials.json`, `secrets.json` and private keys. SQL such as `DROP TABLE` is not covered. |
 | `security-command-audit` | posttool/bash | Logs every security scan command and its results to the session audit trail. Creates a reproducible record of what was checked. |
-| `session-env-setup` | lifecycle/start | Detects available security tools (bandit, pip-audit, npm audit, semgrep) at session start. Reports missing tools so you can install them. |
 
 ### Skills Auto-Injected
 
@@ -342,7 +341,7 @@ If a tool is not installed, the agent skips it and notes it in the findings: "ba
 </Callout>
 
 <Callout type="info">
-**Install all scanning tools for maximum coverage.** The security auditor works best with all tools available: `pip install bandit pip-audit`, `npm install`, and optionally `brew install semgrep`. Each missing tool reduces coverage. The `session-env-setup` hook reports which tools are available at session start.
+**Install all scanning tools for maximum coverage.** The security auditor works best with all tools available: `pip install bandit pip-audit`, `npm install`, and optionally `brew install semgrep`. Each missing tool reduces coverage.
 </Callout>
 
 <Callout type="info">
