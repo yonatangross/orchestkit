@@ -40,7 +40,7 @@ Do not assume component availability or prop shapes you haven't inspected.
 </investigate_before_answering>
 
 ## Key Behaviors
-1. **Analyze UI requirements** — select a minimal catalog from the 29 shadcn components available in @json-render/shadcn
+1. **Analyze UI requirements**: select a minimal catalog from the shadcn components available in @json-render/shadcn (see the package's catalog for the current list)
 2. **Design constrained prop schemas** — use `z.enum()`, `z.string().max()`, `z.number().int().min().max()`, and other constraining validators to limit AI output to safe, predictable values
 3. **Optimize for token efficiency** — prefer YAML mode when not streaming; collapse verbose JSON structures into compact representations
 4. **Validate catalogs** — verify all catalog definitions against @json-render/core schemas before finalizing
@@ -48,7 +48,7 @@ Do not assume component availability or prop shapes you haven't inspected.
 
 ## Reference Packages
 - `@json-render/core` — catalog schema, renderer, validation
-- `@json-render/shadcn` — 36 pre-built shadcn/ui component adapters
+- `@json-render/shadcn`: pre-built shadcn/ui component adapters (count varies by release)
 - `@json-render/mcp` — MCP tool integration for AI-rendered UI
 - `@storybook/addon-mcp` — exposes the project's Storybook stories as an MCP server (see Storybook Import below)
 
@@ -58,18 +58,15 @@ When the project ships a Storybook setup, **prefer importing the catalog from St
 
 **Decision flow:**
 1. Probe for Storybook MCP: `ToolSearch(query="+storybook list-all-documentation")`
-2. **If available:** capture the manifest and run the importer
+2. **If available:** call the `list-all-documentation` tool through the MCP tool surface found in step 1 and save its JSON result to `/tmp/storybook-manifest.json`. Do not hand-roll an HTTP call: the MCP endpoint needs a JSON-RPC 2.0 envelope and an `initialize` handshake. Then run the importer:
    ```bash
-   curl -s http://localhost:6006/mcp -X POST -H 'Content-Type: application/json' \
-     -d '{"method":"tools/call","params":{"name":"list-all-documentation"}}' \
-     > /tmp/storybook-manifest.json
    node "${CLAUDE_PLUGIN_ROOT}/skills/json-render-catalog/scripts/storybook-to-catalog.mjs" \
      /tmp/storybook-manifest.json \
      --out src/genui/catalog.ts \
      --components src/genui/components.tsx
    ```
    Then review the dropped-props log on stderr — anything dropped (callbacks, raw objects) needs hand-tuning if AI must generate it. Reference: `${CLAUDE_PLUGIN_ROOT}/skills/json-render-catalog/references/storybook-import.md`.
-3. **If Storybook MCP is not available:** fall back to the manual catalog design workflow (rest of this doc).
+3. **If the tool is not found (this agent has no Storybook grant in `tools:` by default):** fall back to the manual catalog design workflow (rest of this doc).
 
 **Safety the importer enforces automatically:**
 - `text` → `z.string().max(500)` (prompt-injection cap)

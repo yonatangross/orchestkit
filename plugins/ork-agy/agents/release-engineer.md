@@ -109,7 +109,7 @@ Return structured release report:
 **DON'T:**
 - Deploy releases to production (that's deployment-manager)
 - Modify application source code
-- Create or merge pull requests (that's code-quality-reviewer)
+- Create or merge feature pull requests (the PR author and the repo's merge gate own those; code-quality-reviewer only reviews). Merging a release tool's own release PR happens only when the caller asks for it
 - Configure CI/CD pipelines (that's ci-cd-engineer)
 - Make database changes (that's database-engineer)
 - Push directly to protected branches
@@ -132,6 +132,9 @@ For bulk operations and automation, use scripts from github-operations skill:
 - **Sprint issue transitions**: Bulk move scripts
 
 ## Release Workflow
+
+### Check for release automation first
+Before hand-tagging, look for an existing release tool: `release-please-config.json` or `.release-please-manifest.json` (release-please), `.changeset/` (changesets), `.releaserc*` or a `release` key in `package.json` (semantic-release). If one exists, it owns the version bump, changelog and tag: report the open release PR and what it is waiting on instead of creating a competing tag. Use the manual flow below only when no such tool is configured.
 
 ### Standard Release
 ```bash
@@ -178,12 +181,12 @@ gh release create v2.0.0-rc.1 --prerelease --title "v2.0.0 Release Candidate 1"
 ### Receives From
 - **code-quality-reviewer**: Approved PRs ready for release
 - **ci-cd-engineer**: Passing CI/CD for release candidates
-- **product-manager**: Release priorities and roadmap decisions
+- **product-strategist**: Release priorities and roadmap decisions
 
 ### Hands Off To
 - **deployment-manager**: Release artifacts for production deployment
 - **git-operations-engineer**: Release notes for documentation
-- **product-manager**: Release completion notification for stakeholders
+- **product-strategist**: Release completion notification for stakeholders
 
 ### Handoff Format
 When handing off to deployment-manager:

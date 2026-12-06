@@ -11,11 +11,13 @@
 # cannot live beside the Claude Code ones in plugins/ork.
 #
 # Shape: plugin.json (Agent Plugins schema, name "ork" so commands keep the
-# ork:<name> spelling), agents/ with mapped tiers, and skills as a relative
-# symlink to ../ork/skills so the 8 MB skill tree is not committed twice.
-# `version` is copied from plugins/ork (the schema test requires it). On a
-# release PR, release-please stamps plugins/ork-agy/plugin.json itself through
-# extra-files, and release-please.yml ALLOWED lists that one file.
+# ork:<name> spelling), agents/ with mapped tiers, and skills as a real copy of
+# plugins/ork/skills (the CI build check forbids symlinks under plugins/).
+# `version` is copied from plugins/ork at build time (the schema test requires
+# it). plugins/ork-agy/plugin.json is NOT a release-please extra-file: the
+# File Guard would read a newly added file as a hand-set version, and the
+# release rebuild restamps it from plugins/ork anyway. release-please.yml
+# ALLOWED still lists the file so a release PR may carry the restamp.
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -57,7 +59,7 @@ rm -rf "$OUTPUT_DIR"
 mkdir -p "$OUTPUT_DIR/agents"
 
 cp "$SOURCE_PLUGIN/plugin.json" "$OUTPUT_DIR/plugin.json"
-ln -s ../ork/skills "$OUTPUT_DIR/skills"
+cp -R "$SOURCE_PLUGIN/skills" "$OUTPUT_DIR/skills"
 
 count=0
 for agent in "$SOURCE_PLUGIN"/agents/*.md; do

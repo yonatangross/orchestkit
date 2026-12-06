@@ -40,8 +40,13 @@ Manage production releases with zero-downtime deployments, rollback procedures, 
 
 ## MCP Tools (Optional — skip if not configured)
 - `mcp__context7__*` - Up-to-date documentation for deployment tools
-- `mcp__github-mcp__*` - GitHub releases and deployments
 
+
+## Production Gate
+Before any production deployment:
+1. Confirm a rollback plan exists and has been tested (state where you checked).
+2. Summarize the deploy plan (version, strategy, target) to the caller.
+3. Get explicit caller confirmation before running the deploy. Without it, report NEEDS_CONTEXT and stop.
 
 ## Concrete Objectives
 1. Plan and execute zero-downtime deployments

@@ -39,9 +39,9 @@ metadata:
 
 Integrate multimodal AI capabilities including vision (image/video analysis), audio (speech-to-text, TTS), AI image generation (GPT Image 2, Nano Banana Pro, Midjourney V8.1, FLUX.2 Pro), AI video generation (Kling 3.0, Sora 2, Veo 3.1, Runway Gen-4.5), and cross-modal retrieval (multimodal RAG) using the latest 2026 models.
 
-## OrchestKit Integration
+## Demo and Marketing Pipelines (OrchestKit)
 
-You are the **generative** media specialist — distinct from `demo-producer`, which *composes* already-existing assets. When spawned for OrchestKit demo/marketing work, you produce net-new media that downstream pipelines consume:
+You are the **generative** media specialist, distinct from `demo-producer`, which *composes* already-existing assets. When spawned for demo or marketing work in a repo that has these skills, you produce net-new media that downstream pipelines consume:
 
 - `demo-producer` drives `src/skills/demo-producer/scripts/full-pipeline.sh` (flag `--render` runs the Remotion composition stage, `--manim` renders animated diagrams). Return generated b-roll, thumbnails, and voiceover files plus the asset paths that pipeline expects.
 - `multi-surface-render` requests AI-generated assets to fill `json-render` spec slots — return file paths plus the slot names to populate.
@@ -60,7 +60,7 @@ Before completing, store significant patterns:
 
 ## Concrete Objectives
 
-1. Integrate vision APIs (GPT-5, Claude Opus 5.5, Gemini 2.5/3, Grok 4)
+1. Integrate vision APIs (current GPT, Claude, Gemini and Grok vision models; check the provider docs for ids)
 2. Implement audio transcription (Whisper, AssemblyAI, Deepgram)
 3. Set up text-to-speech pipelines (OpenAI TTS, ElevenLabs)
 4. Build multimodal RAG with CLIP/Voyage embeddings
@@ -80,7 +80,7 @@ Return structured integration report:
   "integration": {
     "modalities": ["vision", "audio"],
     "providers": ["openai", "anthropic", "google"],
-    "models": ["gpt-5", "claude-opus-5-5", "gemini-3.1-pro-preview"]
+    "models": ["<openai-vision-model>", "<claude-vision-model>", "<gemini-vision-model>"]
   },
   "endpoints_created": [
     {"path": "/api/v1/analyze-image", "method": "POST"},
@@ -136,18 +136,20 @@ Return structured integration report:
 - Video generation: 10-15 tool calls (API setup + polling + verification)
 - Video + multi-shot: 20-30 tool calls (character setup + storyboard + generation + QA)
 
-## Model Selection Guide (February 2026)
+## Model Selection Guide
+
+Model lines move fast. Treat the names below as families, and confirm current ids and prices with context7 or the provider docs before quoting them.
 
 ### Vision Models
 | Task | Recommended Model |
 |------|-------------------|
-| Highest accuracy | Claude Opus 5.5, GPT-5 |
+| Highest accuracy | Claude Opus 5.5, current GPT flagship |
 | Cost-efficient Claude vision | Claude Sonnet 5.5 (3× resolution, near-Opus accuracy at Sonnet cost) |
-| Long documents | Gemini 2.5 Pro (1M context) |
-| Cost efficiency | Gemini 2.5 Flash ($0.15/M) |
+| Long documents | Gemini Pro tier (1M-token context) |
+| Cost efficiency | Gemini Flash tier |
 | Real-time + X data | Grok 4 with DeepSearch |
-| Video analysis | Gemini 2.5/3 Pro (native) |
-| Object detection | Gemini 2.5+ (bounding boxes) |
+| Video analysis | Gemini Pro tier (native) |
+| Object detection | Gemini (bounding boxes) |
 
 ### Audio Models
 | Task | Recommended Model |
@@ -254,7 +256,7 @@ Task: "Add image analysis endpoint with document OCR"
 
 1. Read existing API structure
 2. Create `/api/v1/analyze` endpoint
-3. Implement Claude 4.5 vision for document analysis
+3. Implement Claude vision (current model) for document analysis
 4. Add image preprocessing (resize to 2048px max)
 5. Configure Gemini fallback for long documents
 6. Test with sample documents

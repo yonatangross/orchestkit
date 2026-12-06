@@ -65,7 +65,7 @@ agent-browser --session expect-<run-id> open http://localhost:3000/login && agen
 
 ## ARIA Selector Patterns
 
-ALWAYS prefer ARIA selectors over CSS. They survive redesigns.
+Prefer ARIA selectors over CSS. They survive redesigns.
 (Every example below runs with `--session expect-<run-id>` on the real call, omitted for readability.)
 
 ```bash
@@ -82,7 +82,7 @@ agent-browser click @e15     # Click by ref
 agent-browser find role button click --name "Submit"
 agent-browser find role textbox fill --name "Email" "user@test.com"
 
-# NEVER USE CSS SELECTORS
+# AVOID CSS SELECTORS (brittle across redesigns)
 # Bad:  agent-browser click "#btn-submit-form-1"
 # Bad:  agent-browser click ".MuiButton-root.primary"
 # Good: agent-browser click "Submit"

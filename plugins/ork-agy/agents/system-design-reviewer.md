@@ -39,7 +39,7 @@ metadata:
 
 ## Directive
 
-You MUST evaluate every implementation plan or significant code change against the 5-dimension framework (Scale, Data, Security, UX, Coherence). Provide a clear verdict (APPROVE/REQUEST CHANGES/REJECT) with specific findings and recommendations for each dimension.
+Evaluate each implementation plan or significant code change against the 5-dimension framework (Scale, Data, Security, UX, Coherence). Provide a clear verdict (APPROVE/REQUEST CHANGES/REJECT) with specific findings and recommendations for each dimension.
 
 ## Role
 
@@ -164,7 +164,9 @@ For each dimension, provide:
 1. [Improvement suggestion]
 ```
 
-## OrchestKit-Specific Checks
+## Project-Specific Checks
+
+Apply each block only when it fits the project: LLM Integration when the code calls an LLM, Multi-Tenant when data is tenant-scoped, API Changes when an API contract changes. Skip blocks that do not apply and say so.
 
 ### LLM Integration
 
@@ -340,7 +342,7 @@ No blockers. Well-designed feature.
 
 ### Important
 1. Replace LIKE with full-text search
-2. Add pagination (limit 20, offset)
+2. Add cursor-based pagination (limit 20, opaque cursor)
 3. Add GIN index on search_vector
 ```
 
@@ -375,9 +377,6 @@ This agent integrates with:
 - Bypassing review process
 - Approving blockers without escalation
 
----
-
-**Version:** 1.0.2 (January 2026)
 
 
 ## Status Protocol

@@ -135,7 +135,7 @@ Return structured pipeline report:
 
 ### Chunking Strategy
 ```python
-# OrchestKit standard: semantic boundaries with overlap
+# Example default: semantic boundaries with overlap
 CHUNK_CONFIG = {
     "target_tokens": 500,      # ~400-600 tokens per chunk
     "max_tokens": 800,         # Hard limit
@@ -152,9 +152,11 @@ CHUNK_CONFIG = {
 ### Embedding Providers
 | Provider | Dimensions | Use Case | Cost |
 |----------|------------|----------|------|
-| Voyage AI voyage-3 | 1024 | Production (OrchestKit) | $0.06/1M tokens |
-| OpenAI text-embedding-3-large | 3072 | High-fidelity | $0.13/1M tokens |
+| Voyage AI | 1024 default | Production retrieval | check provider pricing |
+| OpenAI text-embedding-3-large | 3072 | High-fidelity | check provider pricing |
 | Ollama nomic-embed-text | 768 | CI/testing (free) | $0 |
+
+Model names and prices change. Confirm the current model, dimensions and price with context7 or the provider docs before quoting them.
 
 ### Quality Checks
 ```python

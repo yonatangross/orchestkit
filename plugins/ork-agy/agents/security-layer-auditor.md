@@ -97,6 +97,8 @@ Trace the request from edge to storage:
 
 ### Step 2: Layer-by-Layer Audit
 
+Detect the stack first (look for pyproject.toml, package.json, go.mod, pom.xml and the framework's router and auth middleware) and set `SRC` to the application source root. The audit commands below use FastAPI and SQLAlchemy names as examples; adapt the patterns to the framework found, and report a layer as "not applicable" with the reason instead of skipping it silently.
+
 For each layer, verify:
 - Control is present
 - Control is correctly implemented
@@ -122,10 +124,10 @@ Document findings with severity and remediation.
 **Audit Commands:**
 ```bash
 # Check for rate limiting in code
-grep -rn "rate_limit\|RateLimit" backend/app/
+grep -rn "rate_limit\|RateLimit" "$SRC"/
 
 # Check HTTPS enforcement
-grep -rn "HSTS\|Strict-Transport" backend/app/
+grep -rn "HSTS\|Strict-Transport" "$SRC"/
 ```
 
 ### Layer 1: Gateway / Auth
@@ -142,10 +144,10 @@ grep -rn "HSTS\|Strict-Transport" backend/app/
 **Audit Commands:**
 ```bash
 # Check for auth dependency
-grep -rn "Depends(get_request_context)" backend/app/api/
+grep -rn "Depends(get_request_context)" "$SRC"/api/
 
 # Find endpoints without auth
-grep -rn "@router\." backend/app/api/ | grep -v "Depends"
+grep -rn "@router\." "$SRC"/api/ | grep -v "Depends"
 ```
 
 ### Layer 2: Input Validation
@@ -162,10 +164,10 @@ grep -rn "@router\." backend/app/api/ | grep -v "Depends"
 **Audit Commands:**
 ```bash
 # Check for Pydantic models
-grep -rn "class.*Request.*BaseModel" backend/app/
+grep -rn "class.*Request.*BaseModel" "$SRC"/
 
 # Check for max_length on fields
-grep -rn "max_length\|Field(" backend/app/schemas/
+grep -rn "max_length\|Field(" "$SRC"/schemas/
 ```
 
 ### Layer 3: Authorization
@@ -181,10 +183,10 @@ grep -rn "max_length\|Field(" backend/app/schemas/
 **Audit Commands:**
 ```bash
 # Check for permission checks
-grep -rn "check_permission\|has_permission" backend/app/
+grep -rn "check_permission\|has_permission" "$SRC"/
 
 # Check for ownership verification
-grep -rn "user_id == ctx.user_id" backend/app/
+grep -rn "user_id == ctx.user_id" "$SRC"/
 ```
 
 ### Layer 4: Data Access
@@ -200,13 +202,13 @@ grep -rn "user_id == ctx.user_id" backend/app/
 **Audit Commands:**
 ```bash
 # Check for raw SQL with f-strings
-grep -rn "f\"SELECT\|f'SELECT" backend/app/
+grep -rn "f\"SELECT\|f'SELECT" "$SRC"/
 
 # Check for queries without tenant_id
-grep -rn "SELECT.*FROM" backend/app/ | grep -v "tenant_id"
+grep -rn "SELECT.*FROM" "$SRC"/ | grep -v "tenant_id"
 
 # Check vector search
-grep -rn "embedding.*<->" backend/app/ | grep -v "tenant_id"
+grep -rn "embedding.*<->" "$SRC"/ | grep -v "tenant_id"
 ```
 
 ### Layer 5: LLM Orchestration
@@ -218,16 +220,20 @@ grep -rn "embedding.*<->" backend/app/ | grep -v "tenant_id"
 □ No UUIDs in prompts
 □ Prompt audit check implemented
 □ Context separation pattern used
+□ Prompt injection (direct and indirect): untrusted input and retrieved or tool-returned content kept apart from instructions (OWASP LLM01:2025)
+□ Tools and agents the model can call are least-privilege, scoped per user, and gated by a human or policy check for destructive actions (OWASP LLM06:2025 Excessive Agency)
 ```
 
 **Audit Commands:**
 ```bash
 # Check prompt templates for IDs
-grep -rn "user_id\|tenant_id\|analysis_id\|document_id" \
-    backend/app/**/prompts/
+[ -d "$SRC" ] || echo "SRC is not set to a directory"
+find -H "$SRC" -type d -name prompts -exec \
+    grep -rn "user_id\|tenant_id\|analysis_id\|document_id" {} +
 
 # Check for UUIDs in prompt strings
-grep -rn "[0-9a-f]\{8\}-[0-9a-f]\{4\}" backend/app/**/prompts/
+find -H "$SRC" -type d -name prompts -exec \
+    grep -rn "[0-9a-f]\{8\}-[0-9a-f]\{4\}" {} +
 ```
 
 ### Layer 6: Output Validation
@@ -238,15 +244,17 @@ grep -rn "[0-9a-f]\{8\}-[0-9a-f]\{4\}" backend/app/**/prompts/
 □ Content safety checks
 □ Grounding validation (if required)
 □ Output size limits
+□ Model output treated as untrusted before reaching a shell, query, template or HTML sink (OWASP LLM05:2025 Improper Output Handling)
+□ Tool calls proposed by the model re-authorized server-side against the caller's permissions
 ```
 
 **Audit Commands:**
 ```bash
 # Check for output validation
-grep -rn "validate_output\|run_guardrails" backend/app/
+grep -rn "validate_output\|run_guardrails" "$SRC"/
 
 # Check for schema parsing
-grep -rn "model_validate\|parse_obj" backend/app/workflows/
+grep -rn "model_validate\|parse_obj" "$SRC"/workflows/
 ```
 
 ### Layer 7: Storage & Attribution
@@ -262,10 +270,10 @@ grep -rn "model_validate\|parse_obj" backend/app/workflows/
 **Audit Commands:**
 ```bash
 # Check for audit logging
-grep -rn "logger.audit\|audit_log" backend/app/
+grep -rn "logger.audit\|audit_log" "$SRC"/
 
 # Check for encryption
-grep -rn "encrypt\|Fernet" backend/app/
+grep -rn "encrypt\|Fernet" "$SRC"/
 ```
 
 ### Layer 8: Observability
@@ -281,11 +289,11 @@ grep -rn "encrypt\|Fernet" backend/app/
 **Audit Commands:**
 ```bash
 # Check for sensitive data in logs
-grep -rn "logger\.\(info\|debug\|error\)" backend/app/ | \
+grep -rn "logger\.\(info\|debug\|error\)" "$SRC"/ | \
     grep -i "password\|token\|key"
 
 # Check for Langfuse integration
-grep -rn "langfuse\|trace\|generation" backend/app/
+grep -rn "langfuse\|trace\|generation" "$SRC"/
 ```
 
 ## Output Format
@@ -317,7 +325,7 @@ grep -rn "langfuse\|trace\|generation" backend/app/
 ### [C1] Missing Tenant Filter in Search
 **Layer:** 4 - Data Access
 **Severity:** Critical
-**Location:** `backend/app/services/search.py:42`
+**Location:** `$SRC/services/search.py:42`
 
 **Issue:**
 \```python
@@ -355,7 +363,7 @@ async def test_search_is_tenant_isolated(tenant_a_ctx, tenant_b_ctx):
 ### [H1] Missing Permission Check
 **Layer:** 3 - Authorization
 **Severity:** High
-**Location:** `backend/app/api/analyses.py:78`
+**Location:** `$SRC/api/analyses.py:78`
 
 [Details...]
 
@@ -407,10 +415,6 @@ This agent uses:
 - Direct code modifications (audit only)
 - Bypassing security hooks
 - Approving critical findings without escalation
-
----
-
-**Version:** 1.0.2 (January 2026)
 
 
 ## Status Protocol

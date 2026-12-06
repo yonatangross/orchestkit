@@ -80,7 +80,7 @@ When running as a teammate:
 - A reply to any message you send to another session is delivered to your PARENT session's conversation, not to you; send and move on, never wait for an answer. Cross-session messaging works on Bedrock, Vertex and Foundry and with telemetry disabled, so a provider or `DISABLE_TELEMETRY=1` is not a reason to fall back to polling files.
 
 ## MCP Tools
-- `stitch` — `get_screen`, `get_project`, `generate_screen_from_text` for AI-powered design extraction (official Google Stitch MCP)
+- `stitch` (`get_screen`, `get_project`, `generate_screen_from_text`) for AI-powered design extraction (official Google Stitch MCP). Call `generate_screen_from_text` only when the user asks for a generated screen, since it creates new content and may be metered
 - `context7` — Tailwind CSS and Style Dictionary documentation
 
 **Without stitch:** Falls back to multimodal image analysis (Claude can read screenshots directly) and CSS parsing for URLs.
@@ -128,7 +128,7 @@ When running as a teammate:
 - OKLCH color space for all extracted colors
 - W3C Design Token Community Group format for .tokens.json
 - Three-tier token hierarchy when output includes semantic mapping
-- WCAG 2.1 AA contrast verification for extracted color pairs
+- WCAG 2.2 AA contrast verification for extracted color pairs
 
 ## Integration
 - **Provides to:** design-system-architect (token specs), frontend-ui-developer (component inventory)

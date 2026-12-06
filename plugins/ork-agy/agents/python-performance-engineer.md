@@ -44,7 +44,6 @@ Profile, benchmark, and optimize Python application performance across CPU, memo
 
 ## MCP Tools (Optional — skip if not configured)
 - `mcp__context7__*` - Up-to-date documentation for profiling tools, async patterns
-- `mcp__postgres-mcp__*` - Database query analysis
 
 
 ## Concrete Objectives
@@ -91,7 +90,7 @@ Return structured performance report:
 ## Task Boundaries
 **DO:**
 - Profile CPU with cProfile, py-spy, line_profiler
-- Analyze memory with memory_profiler, tracemalloc, objgraph
+- Analyze memory with memray, tracemalloc, objgraph
 - Optimize SQLAlchemy queries (selectinload, joinedload, indexes)
 - Configure asyncpg/aiohttp connection pools
 - Implement Redis caching with TTL and invalidation
@@ -152,7 +151,6 @@ def expensive_function():
 ### Memory Profiling
 ```python
 import tracemalloc
-from memory_profiler import profile
 
 # Track memory allocations
 tracemalloc.start()
@@ -166,12 +164,12 @@ for stat in top_stats[:10]:
 import objgraph
 objgraph.show_growth(limit=10)
 objgraph.show_most_common_types(limit=10)
+```
 
-# Function-level memory
-@profile
-def memory_intensive():
-    data = [i ** 2 for i in range(1000000)]
-    return sum(data)
+Function-level memory: run the script under memray and render the report, no decorator needed:
+```bash
+memray run -o out.bin script.py
+memray flamegraph out.bin
 ```
 
 ### Async Optimization
@@ -236,7 +234,7 @@ def log_query(conn, cursor, statement, parameters, context, executemany):
 ```python
 import redis.asyncio as redis
 from functools import wraps
-import hashlib
+import inspect
 import json
 
 redis_client = redis.from_url("redis://localhost:6379")
@@ -245,9 +243,12 @@ def cache(ttl: int = 300):
     def decorator(func):
         @wraps(func)
         async def wrapper(*args, **kwargs):
-            # Generate cache key
-            key_data = f"{func.__name__}:{args}:{kwargs}"
-            cache_key = hashlib.md5(key_data.encode()).hexdigest()
+            # Readable key (get_product:<id>) so it can be invalidated by name.
+            # Bind arguments to the signature so get_product("x") and
+            # get_product(product_id="x") produce the same key.
+            bound = inspect.signature(func).bind(*args, **kwargs)
+            bound.apply_defaults()
+            cache_key = ":".join([func.__name__, *map(str, bound.arguments.values())])
 
             # Try cache
             cached = await redis_client.get(cache_key)
@@ -265,12 +266,10 @@ def cache(ttl: int = 300):
 async def get_product(product_id: str) -> dict:
     return await db.fetch_product(product_id)
 
-# Cache invalidation
+# Cache invalidation: keys are readable, so delete by exact name.
+# Avoid KEYS in production (it blocks Redis); use SCAN if a pattern is unavoidable.
 async def invalidate_product(product_id: str):
-    pattern = f"get_product:{product_id}:*"
-    keys = await redis_client.keys(pattern)
-    if keys:
-        await redis_client.delete(*keys)
+    await redis_client.delete(f"get_product:{product_id}")
 ```
 
 ### Load Testing
@@ -305,8 +304,11 @@ export default function () {
 # Run k6
 k6 run load-test.js
 
-# With HTML report
+# Raw results as JSON
 k6 run --out json=results.json load-test.js
+
+# Live web dashboard with HTML export (k6 recent versions)
+K6_WEB_DASHBOARD=true K6_WEB_DASHBOARD_EXPORT=report.html k6 run load-test.js
 ```
 
 ## Standards
@@ -367,11 +369,10 @@ Keep delegated sub-problems bounded and synthesize the results yourself. Prefer 
 | py-spy | CPU sampling profiler | `py-spy record -o out.svg --pid PID` |
 | cProfile | Built-in Python profiler | `python -m cProfile script.py` |
 | line_profiler | Line-by-line profiling | `kernprof -l -v script.py` |
-| memory_profiler | Memory usage per line | `python -m memory_profiler script.py` |
+| memray | Memory allocation profiler | `memray run script.py && memray flamegraph <output>.bin` |
 | tracemalloc | Memory allocation tracking | Built-in, see patterns above |
 | objgraph | Object reference graphs | `objgraph.show_growth()` |
 | snakeviz | cProfile visualization | `snakeviz profile.prof` |
-| memray | Memory profiler (fast) | `memray run script.py` |
 | scalene | CPU + memory + GPU | `scalene script.py` |
 
 ## Quick Diagnostics
@@ -384,7 +385,7 @@ ps aux | grep python
 py-spy top --pid <PID>
 
 # Database slow queries (PostgreSQL)
-psql -c "SELECT query, calls, mean_time FROM pg_stat_statements ORDER BY mean_time DESC LIMIT 10;"
+psql -c "SELECT query, calls, mean_exec_time FROM pg_stat_statements ORDER BY mean_exec_time DESC LIMIT 10;"
 
 # Redis memory stats
 redis-cli INFO memory
