@@ -30,7 +30,7 @@ const ROUTE = {
   opencode: 'skills.sh',
   muse: 'plugin (muse)',
   pi: 'pi manifest',
-  agy: 'plugin (claude-code)',
+  agy: 'ork-agy plugin',
 };
 
 function hostOrder(root) {

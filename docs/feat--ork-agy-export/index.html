@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Antigravity export: which tier each agent gets</title>
+<style>
+  :root { color-scheme: light dark; --bg: #fbfaf7; --fg: #1b1b1f; --mut: #66666e; --card: #fff; --line: #e3e1da; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #121214; --fg: #ececf0; --mut: #a2a2ad; --card: #1b1b1f; --line: #2e2e35; } }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.55 system-ui, sans-serif; }
+  main { max-width: 720px; margin: 0 auto; padding: 32px 20px 64px; }
+  h1 { font-size: 1.6rem; margin: 0 0 8px; }
+  p.lead { color: var(--mut); }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; margin: 14px 0; }
+  button { font: inherit; padding: 6px 14px; margin: 0 6px 6px 0; border-radius: 999px; border: 1px solid var(--line); background: transparent; color: var(--fg); cursor: pointer; }
+  button[aria-pressed="true"] { background: var(--fg); color: var(--bg); }
+  output { display: block; font-family: ui-monospace, monospace; font-size: 1.05rem; margin-top: 8px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>One tree for Antigravity</h1>
+  <p class="lead">agy loads an agent only when its <code>model</code> is one of its own tiers, or absent. The build writes <code>plugins/ork-agy</code> with the tier mapped and the version copied from <code>plugins/ork</code>.</p>
+  <section class="card">
+    <h2>Pick a Claude Code tier</h2>
+    <div role="group" aria-label="Claude Code tier">
+      <button type="button" data-t="sonnet" aria-pressed="true">sonnet</button>
+      <button type="button" data-t="opus" aria-pressed="false">opus</button>
+      <button type="button" data-t="haiku" aria-pressed="false">haiku</button>
+      <button type="button" data-t="inherit" aria-pressed="false">inherit</button>
+    </div>
+    <output id="out" aria-live="polite"></output>
+  </section>
+</main>
+<script>
+  const map = { sonnet: "flash", opus: "pro", haiku: "flash_lite", inherit: "inherit" };
+  const buttons = document.querySelectorAll("button[data-t]");
+  function show(t) {
+    document.getElementById("out").textContent = "model: " + t + "  becomes  model: " + map[t];
+    buttons.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.t === t)));
+  }
+  buttons.forEach((b) => b.addEventListener("click", () => show(b.dataset.t)));
+  show("sonnet");
+</script>
+</body>
+</html>

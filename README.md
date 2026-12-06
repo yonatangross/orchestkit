@@ -72,7 +72,7 @@ Measured 2026-09-08 on pi 0.85, Codex CLI and cursor-agent. Details, commands an
 | OpenCode | 12 | none | none | skills.sh |  |
 | Muse Code | 81 | none | none | plugin (muse) |  |
 | Pi | 81 | ? | not yet (#4004) | pi manifest |  |
-| Antigravity | 81 | 36 | none | plugin (claude-code) |  |
+| Antigravity | 81 | 36 | none | ork-agy plugin |  |
 
 `+ N ork-extras` is the opt-in second plugin, installed on its own. `?` means not measured yet, never zero. `none` is a measured zero: the host was read and the pack registers nothing there. `not yet` means a tracked issue will bring it. Devin hooks are the hooks.json entries that land on the events Devin fires.
 
@@ -622,11 +622,20 @@ its own event names and payload shape, and `agy plugin validate plugins/ork`
 reports hooks skipped because ork keeps them at `hooks/hooks.json`, not the
 plugin-root `hooks.json` agy looks for.
 
-A fuller install exists but needs a local checkout:
-`agy plugin validate <checkout>/plugins/ork` reports `skills: 108 processed`,
-`agents: 36 processed`, and `agy plugin install <checkout>/plugins/ork` copies
-them into `~/.gemini/config/plugins/ork/` namespaced `ork:<name>`, which matches
-the `/ork:<skill>` spelling. Plugin-bundled `mcp_config.json` also works
+A fuller install exists but needs a local checkout: install `plugins/ork-agy`,
+not `plugins/ork`. agy 1.5.25 loads an agent only when its `model` is one of
+its own tiers (`inherit`, `flash_lite`, `flash`, `pro`), so `plugins/ork`
+loads only its `inherit` agents there. `plugins/ork-agy` is built from it with
+the tiers mapped (sonnet to flash, opus to pro, haiku to flash_lite, inherit
+kept; the map lives in `scripts/build-agy-plugin.sh`), so every agent loads:
+
+```bash
+agy plugin validate <checkout>/plugins/ork-agy
+agy plugin install <checkout>/plugins/ork-agy
+```
+
+It installs as `ork`, namespaced `ork:<name>`, which matches the
+`/ork:<skill>` spelling. Plugin-bundled `mcp_config.json` also works
 (marker-verified end to end), but a repo-level `.mcp.json` is never read.
 
 ---
