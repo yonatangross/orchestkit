@@ -40,13 +40,11 @@ import { teamQualityGate } from '../teammate-idle/team-quality-gate.js';
 // TaskCreated hooks (CC 2.1.84)
 import { creationTracker } from '../task-created/creation-tracker.js';
 // taskContextInjector removed — unregistered to reduce hook count (#optimization)
-import { taskProgressInitializer } from '../task-created/task-progress-initializer.js';
 import { syncTaskCreatedDispatcher } from '../task-created/sync-task-created-dispatcher.js';
 
 // TaskCompleted hooks (CC 2.1.33)
 import { completionTracker } from '../task-completed/completion-tracker.js';
 import { taskCommitLinker } from '../task-completed/task-commit-linker.js';
-import { taskProgressTracker } from '../task-completed/task-progress-tracker.js';
 import { syncTaskCompletedDispatcher } from '../task-completed/sync-task-completed-dispatcher.js';
 
 // #3315 — ork no longer registers WorktreeCreate/WorktreeRemove. CC's
@@ -149,13 +147,11 @@ export const hooks: Record<string, HookFn> = {
   'task-created/sync-task-created-dispatcher': syncTaskCreatedDispatcher,
   'task-created/creation-tracker': creationTracker,
   // task-context-injector removed — unregistered to reduce hook count
-  'task-created/task-progress-initializer': taskProgressInitializer,
 
   // TaskCompleted hooks (CC 2.1.33) — dispatcher + individual handlers
   'task-completed/sync-task-completed-dispatcher': syncTaskCompletedDispatcher,
   'task-completed/completion-tracker': completionTracker,
   'task-completed/task-commit-linker': taskCommitLinker,
-  'task-completed/task-progress-tracker': taskProgressTracker,
 
   // #3315 — worktree hooks retired; CC provisions natively again.
 

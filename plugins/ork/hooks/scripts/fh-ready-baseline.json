@@ -75,8 +75,6 @@
     "src/subagent-stop/subagent-scope-auditor.ts",
     "src/subagent-stop/unified-dispatcher.ts",
     "src/subagent-stop/watchdog.ts",
-    "src/task-completed/task-progress-tracker.ts",
-    "src/task-created/task-progress-initializer.ts",
     "src/teammate-idle/team-quality-gate.ts",
     "src/teammate-idle/team-synthesis-trigger.ts"
   ]
