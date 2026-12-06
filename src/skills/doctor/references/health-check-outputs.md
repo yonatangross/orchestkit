@@ -31,7 +31,7 @@ Channel: alpha (v7.0.0-alpha.1)
 
 ```
 Installed Plugins: 1
-- ork: 114 skills, 36 agents, 218 hook entries
+- ork: 113 skills, 36 agents, 218 hook entries
 ```
 
 ## Skills Validation
@@ -53,7 +53,7 @@ Agents: 38/38 valid
 ## Hook Health
 
 ```
-Hooks: 95/95 entries valid (11 bundles)
+Hooks: 95/95 entries valid (10 bundles)
 - Global: 34, Agent-scoped: 54, Skill-scoped: 7
 - Async hooks: 9 (native async)
 - Error Rate: 0.3%

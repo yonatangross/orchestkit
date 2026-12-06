@@ -184,6 +184,14 @@ export function syncBashDispatcher(input: HookInput, ctx: HookContext = NOOP_CTX
         return result;
       }
 
+      // Short-circuit on DENY. outputDeny() keeps the turn (continue:true), so a
+      // deny is not caught by the !continue check above; without this the merge
+      // below drops its hookSpecificOutput and the denied call goes through.
+      if (result.hookSpecificOutput?.permissionDecision === 'deny') {
+        ctx.log(HOOK_NAME, `${hook.name} denied — short-circuiting`);
+        return result;
+      }
+
       // Short-circuit on defer decision (headless-defer returns permissionDecision: 'defer')
       if (result.hookSpecificOutput?.permissionDecision === 'defer') {
         ctx.log(HOOK_NAME, `${hook.name} deferred — short-circuiting`);

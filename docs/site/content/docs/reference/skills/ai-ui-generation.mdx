@@ -14,13 +14,13 @@ description: "AI UI generation with json-render, v0.app, Stitch, Bolt, and Curso
 
 # AI UI Generation
 
-Patterns for generating, reviewing, and integrating UI components produced by AI tools (json-render, v0.app, Google Stitch, Bolt Cloud, Cursor). **json-render is the first choice** for multi-surface, MCP visual output, and type-safe catalog workflows. AI-generated UI is **80% boilerplate, 20% custom**, the human reviews, refactors, and owns the output. These rules ensure AI output meets design system, accessibility, and quality standards before shipping.
+Patterns for generating, reviewing, and integrating UI components produced by AI tools (json-render, v0.app, Google Stitch, Bolt Cloud, Cursor). **json-render is a good default** for multi-surface, MCP visual output, and type-safe catalog workflows (a house preference, not an industry rule). AI-generated UI is **80% boilerplate, 20% custom**, the human reviews, refactors, and owns the output. These rules ensure AI output meets design system, accessibility, and quality standards before shipping.
 
-> **Tool landscape as of 2026-04:**
+> **Tool landscape snapshot, dated 2026-04 (vendor surfaces change quarterly; check each vendor's docs before relying on a name, package or flag):**
 > - **v0.dev → v0.app** (Jan 2026 rebrand), expanded from component scaffolding to full-stack app generation with shipping targets (Vercel, Cloudflare, Railway). v0.app MCP server (`@vercel/v0-mcp`) exposes generation as an MCP tool, so agents can call it programmatically.
 > - **Google Stitch**, design-first generation via `stitch.withgoogle.com/docs/mcp`. Produces multi-screen apps (up to 5 interconnected screens) with React/HTML + PNG. Strong when input is a screenshot, URL, or DESIGN.md file.
 > - **Bolt Cloud** (StackBlitz, 2026), Bolt now runs the dev environment in the cloud (no local WebContainer). Integrates with GitHub and supports persistent databases. Best for full-stack prototypes with backend + deploy.
-> - **v0.app** and **Stitch** both integrate with shadcn/ui styles; pair with the `shadcn apply <style>` CLI (v4) to reuse generated output.
+> - **v0.app** and **Stitch** both integrate with shadcn/ui styles; check the shadcn CLI docs for how to apply a style to generated output.
 
 ## Quick Reference
 
@@ -38,10 +38,10 @@ Patterns for generating, reviewing, and integrating UI components produced by AI
 
 | Scenario | Tool | Why |
 |----------|------|-----|
-| Multi-surface / MCP visual output | json-render | Single catalog renders to any surface, FIRST CHOICE |
+| Multi-surface / MCP visual output | json-render | Single catalog renders to any surface; default when several surfaces are needed |
 | Type-safe component catalog | json-render | Schema-driven specs with per-platform registries |
 | Streaming UI from AI agents | json-render | Structured JSON specs render progressively |
-| New component from scratch | v0.app | Full scaffold with shadcn/ui, Tailwind, a11y. Pair with `shadcn apply <style>` for style consistency |
+| New component from scratch | v0.app | Full scaffold with shadcn/ui, Tailwind, a11y. Apply a shadcn style afterwards for consistency |
 | Full-stack app with deploy | v0.app | Jan 2026 expansion, routes, DB, auth, Vercel/Cloudflare deploy in one generation |
 | Design-driven (screenshot/URL/DESIGN.md) | Google Stitch | `generate_screen_from_text` (once; no retry) + `get_screen(name="projects/{project}/screens/{screen}")` |
 | Multi-screen flow from a visual source | Google Stitch | Strongest when grounded in an existing design |
@@ -60,7 +60,7 @@ Patterns for generating, reviewing, and integrating UI components produced by AI
 Generate a React signup form component using:
 - Framework: React 19 + TypeScript
 - Styling: Tailwind CSS v4 + shadcn/ui (Luma style — rounded-4xl, shadow-md elevation)
-- Style: run `npx shadcn@latest apply luma` (CLI v4, Apr 2026) after generation
+- Style: apply the chosen shadcn style after generation (see the shadcn CLI docs for the current command)
 - Tokens: use color.primary, color.destructive, spacing.md from our design system
 - A11y: ARIA labels on all inputs, error announcements via aria-live
 - States: default, loading (disabled + spinner), error (inline messages), success
@@ -81,7 +81,7 @@ Generate a React signup form component using:
 
 ### json-render Integration
 
-json-render is the **first choice** for AI UI generation when output must render across multiple surfaces (web, mobile, CLI, MCP). Define a catalog of components once, generate JSON specs from AI, and render on any target surface. See `ork:json-render-catalog` for catalog authoring patterns.
+json-render is the default for AI UI generation when output must render across multiple surfaces (web, mobile, CLI, MCP). Define a catalog of components once, generate JSON specs from AI, and render on any target surface. See `ork:json-render-catalog` for catalog authoring patterns.
 
 | Rule | File | Key Pattern |
 |------|------|-------------|
@@ -126,21 +126,21 @@ Choosing the right AI tool and iterating effectively.
 ## Key Principles
 
 1. **Own the output**: AI generates a draft; the engineer reviews, refactors, and is accountable for what ships.
-2. **Tokens over literals**: Never accept hardcoded colors, spacing, or typography values. Always map to design tokens.
+2. **Tokens over literals**: Map colors, spacing and typography to design tokens instead of accepting hardcoded values.
 3. **Constraint-first prompts**: Specify framework, tokens, shadcn style (Luma/Nova/etc.), a11y, and states upfront. Vague prompts produce vague output.
 4. **Iterative refinement**: Complex components need 2-3 prompt passes: structure first, states second, polish third.
-5. **CI is non-negotiable**: Every AI-generated component goes through the same CI pipeline as hand-written code.
+5. **Same CI as hand-written code**: Every AI-generated component goes through the same CI pipeline.
 6. **Accessibility by default**: Include a11y requirements in every prompt; verify with automated checks post-generation.
 
-## Anti-Patterns (FORBIDDEN)
+## Anti-Patterns
 
-- **Shipping raw AI output**: Never merge AI-generated code without human review and design system refactoring.
-- **Vague prompts**: "Make a nice form" produces inconsistent, non-conformant output. Always specify constraints.
+- **Shipping raw AI output**: Review and refactor AI-generated code to the design system before merging.
+- **Vague prompts**: "Make a nice form" produces inconsistent, non-conformant output. Specify constraints.
 - **Hardcoded hex/rgb values**: AI tools default to arbitrary colors. Replace with OKLCH design tokens.
 - **Skipping CI for "simple" components**: AI-generated code has the same bug surface as hand-written code.
 - **Using v0.app for incremental changes**: v0.app generates from scratch; use Cursor for changes within an existing codebase.
 - **Single-pass complex components**: Multi-state components (loading, error, empty, success) need iterative prompting.
-- **Trusting AI a11y claims**: AI tools add ARIA attributes inconsistently. Always verify with axe-core or Storybook a11y addon.
+- **Trusting AI a11y claims**: AI tools add ARIA attributes inconsistently. Verify with axe-core or the Storybook a11y addon.
 
 ## Detailed Documentation
 
@@ -182,7 +182,7 @@ on: push
 jobs:
   deploy:
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: npm run build
       - run: npm run deploy  # straight to production
 ```
@@ -194,7 +194,7 @@ on: pull_request
 jobs:
   quality-gate:
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - run: npm ci

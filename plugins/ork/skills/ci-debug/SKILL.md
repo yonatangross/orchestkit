@@ -69,7 +69,7 @@ Capture the **FIRST distinct error message** (later lines often echo).
 
 ### 3. Classify against the playbook
 
-Walk the patterns in order. **First match wins.**
+Walk the patterns in order. **First match wins.** Patterns 2 to 5, 8 and 10 come from one pnpm/uv monorepo with a shared reusable workflow (`ci-shared.yml`) and self-hosted runners. In another repo, match on the signature column and adapt the file names in the fix. Built-in `/steward` is the alternative when you want a PR watched continuously and CI failures handled as they appear; this skill diagnoses one run and proposes.
 
 | # | Pattern | Signature in logs | Memory ref | Proposed fix |
 |---|---------|-------------------|------------|--------------|
@@ -139,16 +139,16 @@ The workflow's own `claude -p` call has no tools and does not load this skill: i
 
 ## Headless invocation (permission mode)
 
-`/ci-debug` REQUIRES Bash tool access — `gh pr checks`, `gh run view`, and `gh api .../jobs/.../logs` are how it fetches evidence. In a headless `claude -p` run that loads this skill:
+`/ci-debug` needs Bash tool access — `gh pr checks`, `gh run view`, and `gh api .../jobs/.../logs` are how it fetches evidence. In a headless `claude -p` run that loads this skill:
 
 - Use `--permission-mode acceptEdits` — the headless "use tools without prompting" mode. The skill is read-only by design, so this grants nothing risky.
-- **NEVER `dontAsk`** — it silently REFUSES permission-requiring tools (including Bash), so every analysis returns empty output with no error (#1862 Bug C).
+- Avoid `dontAsk`: it silently REFUSES permission-requiring tools (including Bash), so every analysis returns empty output with no error (#1862 Bug C).
 - `claude -p` reports auth/permission failures as JSON on **stdout**, not stderr — capture and log both streams on failure (see `shared/rules/cc-bare-auth-gotcha.md` for the auth side).
 
-## CRITICAL guardrails
+## Guardrails
 
-- **NEVER auto-apply a fix.** This skill proposes; the user approves. Wasted cycles from misclassification are exactly the failure mode we're hardening against.
-- **NEVER skip the fetch-log step.** Without the actual error text, classification is guessing. If logs are gone (>90 days old, run deleted), say so and stop.
+- Propose fixes and wait for the user's approval before applying one. Wasted cycles from misclassification are exactly the failure mode we're hardening against.
+- Fetch the failing log before classifying. Without the actual error text, classification is guessing. If logs are gone (>90 days old, run deleted), say so and stop.
 - **Cite the exact memory entry** (filename + section heading where relevant) so the user can verify the analogy.
 - **Each classification must have falsifying evidence** — the signature must match. Don't pattern-match on hope.
 
@@ -169,7 +169,7 @@ When a novel CI failure surfaces (the UNMATCHED report fires), add a row to the 
 
 1. **Signature**: the unique-enough log line / metadata combination. Must be falsifiable.
 2. **Memory ref**: name the memory file you wrote with the full incident write-up.
-3. **Proposed fix**: the EXACT command line. No prose, no "you might want to". The skill produces commands the user runs; ambiguity defeats the purpose.
+3. **Proposed fix**: the exact command line. No prose, no "you might want to". The skill produces commands the user runs; ambiguity defeats the purpose.
 
 Commit the SKILL.md change as `docs(ci-debug): add pattern #N (<short-name>)`. Add the pattern to the prompt in `.github/workflows/ci-sentinel.yml` in the same change: that workflow runs with no tools, cannot load this skill, and keeps its own list.
 

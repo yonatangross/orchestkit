@@ -22,8 +22,9 @@
  * files, ZERO tagged `channel:"subagent"`.
  *
  * The invariant these tests pin is deliberately structural: the dispatcher's
- * ONLY early return is the `continue === false` short-circuit, so asserting
- * `continue !== false` proves every hook in the array was reached.
+ * ONLY early returns are the block short-circuits (`decision === "block"` and
+ * `continue === false`), so expectNotBlocked(), which rules out both, proves
+ * every hook in the array was reached.
  */
 
 import { describe, test, expect, beforeEach, vi } from 'vitest';
@@ -56,18 +57,43 @@ vi.mock('node:child_process', () => ({
 // unreachable through input data). The dispatcher's continue:false
 // short-circuit is still wired, so its test flips this flag to make a mocked
 // validator block and proves the mechanism survives.
-const blockValidator = vi.hoisted(() => ({ active: false }));
+// 2026-12-05 hook audit: a SubagentStop block is decision:"block" (the shape
+// outputStopBlock returns); continue:false is a whole-session halt. The mock
+// can produce either, and the dispatcher must short-circuit on both.
+const blockValidator = vi.hoisted(() => ({ active: false, shape: 'decision' as 'decision' | 'halt' }));
 
 vi.mock('../../subagent-stop/output-validator.js', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../../subagent-stop/output-validator.js')>();
   return {
     ...actual,
-    outputValidator: (...args: Parameters<typeof actual.outputValidator>) =>
-      blockValidator.active
-        ? ({ continue: false as const, systemMessage: 'synthetic block (short-circuit probe)' })
-        : actual.outputValidator(...args),
+    outputValidator: (...args: Parameters<typeof actual.outputValidator>) => {
+      if (!blockValidator.active) return actual.outputValidator(...args);
+      return blockValidator.shape === 'decision'
+        ? { decision: 'block' as const, reason: 'synthetic block (short-circuit probe)' }
+        : { continue: false as const, stopReason: 'synthetic halt (short-circuit probe)' };
+    },
   };
 });
+
+// A later member with something to say, so a test can prove the dispatcher
+// did not drop it (reviewer R2, 2026-12-05: the stop_hook_active early return
+// lost every later member's message).
+const laterMessage = vi.hoisted(() => ({ text: '' }));
+
+vi.mock('../../subagent-stop/retry-handler.js', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../../subagent-stop/retry-handler.js')>();
+  return {
+    ...actual,
+    retryHandler: (...args: Parameters<typeof actual.retryHandler>) =>
+      laterMessage.text ? { continue: true as const, systemMessage: laterMessage.text } : actual.retryHandler(...args),
+  };
+});
+
+/** Neither block shape: proves the dispatcher did not return early. */
+function expectNotBlocked(result: { continue?: boolean; decision?: string }): void {
+  expect(result.continue).not.toBe(false);
+  expect(result.decision).not.toBe('block');
+}
 
 // =============================================================================
 // Imports under test (after mocks)
@@ -112,7 +138,7 @@ describe('sync-subagent-stop-dispatcher (#3200 regression)', () => {
 
       // Assert: the dispatcher's only early return is continue===false, so
       // anything other than false proves all SYNC_HOOKS were reached.
-      expect(result.continue).not.toBe(false);
+      expectNotBlocked(result);
     });
 
     test('output-validator alone does not block when the field is absent', () => {
@@ -120,7 +146,7 @@ describe('sync-subagent-stop-dispatcher (#3200 regression)', () => {
 
       const result = outputValidator(input, testCtx);
 
-      expect(result.continue).not.toBe(false);
+      expectNotBlocked(result);
       // and it must not claim the agent failed for a field CC never sent
       expect(result.systemMessage ?? '').not.toContain('Agent produced empty output');
     });
@@ -147,7 +173,7 @@ describe('sync-subagent-stop-dispatcher (#3200 regression)', () => {
 
       const result = outputValidator(input, testCtx);
 
-      expect(result.continue).not.toBe(false);
+      expectNotBlocked(result);
       expect(result.systemMessage ?? '').not.toContain('Errors:');
     });
 
@@ -155,14 +181,59 @@ describe('sync-subagent-stop-dispatcher (#3200 regression)', () => {
       // Arrange: no payload can make output-validator block anymore (GH-4158),
       // so the mechanism is probed with a mocked validator that blocks.
       blockValidator.active = true;
+      blockValidator.shape = 'decision';
       try {
         const input = realCcSubagentStopInput();
 
         const result = syncSubagentStopDispatcher(input, testCtx);
 
-        expect(result.continue).toBe(false);
+        // The documented SubagentStop block reaches CC unchanged.
+        expect(result).toEqual({ decision: 'block', reason: 'synthetic block (short-circuit probe)' });
       } finally {
         blockValidator.active = false;
+      }
+    });
+
+    test('a continue:false halt from a member is passed through unchanged', () => {
+      blockValidator.active = true;
+      blockValidator.shape = 'halt';
+      try {
+        const result = syncSubagentStopDispatcher(realCcSubagentStopInput(), testCtx);
+
+        expect(result).toEqual({ continue: false, stopReason: 'synthetic halt (short-circuit probe)' });
+      } finally {
+        blockValidator.active = false;
+        blockValidator.shape = 'decision';
+      }
+    });
+
+    test('a block is not repeated once stop_hook_active is set (no eight-turn loop)', () => {
+      blockValidator.active = true;
+      blockValidator.shape = 'decision';
+      try {
+        const result = syncSubagentStopDispatcher(realCcSubagentStopInput({ stop_hook_active: true }), testCtx);
+
+        expectNotBlocked(result);
+        expect(result.continue).toBe(true);
+        expect(result.systemMessage).toContain('synthetic block (short-circuit probe)');
+      } finally {
+        blockValidator.active = false;
+      }
+    });
+
+    test('a block not repeated under stop_hook_active keeps later members\' messages', () => {
+      blockValidator.active = true;
+      blockValidator.shape = 'decision';
+      laterMessage.text = 'retry-handler: later member message';
+      try {
+        const result = syncSubagentStopDispatcher(realCcSubagentStopInput({ stop_hook_active: true }), testCtx);
+
+        expectNotBlocked(result);
+        expect(result.systemMessage).toContain('synthetic block (short-circuit probe)');
+        expect(result.systemMessage).toContain('retry-handler: later member message');
+      } finally {
+        blockValidator.active = false;
+        laterMessage.text = '';
       }
     });
 
@@ -173,7 +244,7 @@ describe('sync-subagent-stop-dispatcher (#3200 regression)', () => {
 
       const result = outputValidator(input, testCtx);
 
-      expect(result.continue).not.toBe(false);
+      expectNotBlocked(result);
     });
   });
 
@@ -184,7 +255,7 @@ describe('sync-subagent-stop-dispatcher (#3200 regression)', () => {
       // starving telemetry for months.
       const result = syncSubagentStopDispatcher(realCcSubagentStopInput(), testCtx);
 
-      expect(result.continue).not.toBe(false);
+      expectNotBlocked(result);
     });
   });
 });

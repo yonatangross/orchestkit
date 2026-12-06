@@ -20,11 +20,13 @@ Specs beat vibes. A stylecard is a named aesthetic recipe with **exact values**,
 between "add a nice shadow" (reinvented differently every session) and `elevation/md` (identical
 every time, reviewed once, versioned forever).
 
-```bash
-design-stylecards list                      # Catalog index
-design-stylecards elevation/md              # Show one recipe
-design-stylecards apply glass/dark to src/components/Panel.tsx
+```text
+/design-stylecards list                      # Show the catalog index
+/design-stylecards elevation/md              # Show one recipe
+/design-stylecards apply glass/dark to src/components/Panel.tsx
 ```
+
+These are skill arguments, not a shell command: read `references/stylecards.md`, then answer or Edit the target file.
 
 ## Why declarative recipes
 
@@ -38,7 +40,7 @@ to avoid manifest sprawl.
 ### 1. Resolve the request to a recipe
 
 ```python
-Read("references/stylecards.md")   # The catalog — always read before choosing
+Read("references/stylecards.md")   # The catalog, read before choosing
 # Match the user's intent to ONE recipe by its Use-When line.
 # No match → say so and offer the closest two; never freehand values.
 ```
@@ -81,9 +83,9 @@ extracted with `design-context-extract`), never from imagination.
 
 ## Anti-Patterns
 
-- **NEVER** freehand shadow/gradient/blur values when a recipe exists, that defeats the catalog
-- **NEVER** paraphrase a recipe's values ("roughly 6% black"), paste them exactly
-- **NEVER** mix two recipes of the same category (two elevations, two glass treatments) on one element
+- Use the recipe's values instead of freehanding shadow, gradient or blur values; freehanding defeats the catalog
+- Paste a recipe's values exactly; do not paraphrase them ("roughly 6% black")
+- Use one recipe per category on an element (one elevation, one glass treatment)
 
 ## Quality Bar
 

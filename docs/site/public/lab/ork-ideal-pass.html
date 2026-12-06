@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ideal pass: where a trimmed word goes</title>
+<style>
+  :root { color-scheme: light dark; --bg: #fbfaf7; --fg: #1b1b1f; --mut: #66666e; --card: #fff; --line: #e3e1da; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #121214; --fg: #ececf0; --mut: #a2a2ad; --card: #1b1b1f; --line: #2e2e35; } }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.55 system-ui, sans-serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 32px 20px 64px; }
+  h1 { font-size: 1.6rem; margin: 0 0 8px; }
+  p.lead, small { color: var(--mut); }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; margin: 14px 0; }
+  button { font: inherit; padding: 6px 14px; margin: 0 6px 6px 0; border-radius: 999px; border: 1px solid var(--line); background: transparent; color: var(--fg); cursor: pointer; }
+  button[aria-pressed="true"] { background: var(--fg); color: var(--bg); }
+  code { font-size: .92em; }
+</style>
+<!-- ork-lab-head:start --><meta property="og:type" content="website"><meta property="og:site_name" content="OrchestKit"><meta property="og:title" content="Ideal pass: where a trimmed word goes"><meta property="og:description" content="Nineteen skill and agent fixes, and how words cut from agent descriptions stay searchable as keywords."><meta property="og:url" content="https://orchestkit.dev/lab/ork-ideal-pass.html"><meta property="og:image" content="https://orchestkit.dev/opengraph-image"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Ideal pass: where a trimmed word goes"><meta name="twitter:description" content="Nineteen skill and agent fixes, and how words cut from agent descriptions stay searchable as keywords."><meta name="twitter:image" content="https://orchestkit.dev/opengraph-image"><!-- ork-lab-head:end --></head>
+<body>
+<main>
+  <h1>Ideal pass: where a trimmed word goes</h1>
+  <p class="lead">19 skill and agent fixes. Agent descriptions share one 6000 byte budget, so words cut from a description move to that agent's keywords, which the Library search reads.</p>
+  <section class="card">
+    <div role="group" aria-label="Agent">
+      <button type="button" data-k="design" aria-pressed="true">claude-design-orchestrator</button>
+      <button type="button" data-k="curator" aria-pressed="false">component-curator</button>
+      <button type="button" data-k="debug" aria-pressed="false">debug-investigator</button>
+      <button type="button" data-k="demo" aria-pressed="false">demo-producer</button>
+    </div>
+    <p aria-live="polite">Added to keywords: <code id="words"></code></p>
+  </section>
+  <small>Measured 2026-12-05: agent descriptions 5885 of 6000 bytes.</small>
+</main>
+<script>
+  const added = {
+    design: "design intent, shipped code, codebase",
+    curator: "design consistency, alternatives",
+    debug: "systematic, tracing",
+    demo: "composition, polished, universal"
+  };
+  const buttons = document.querySelectorAll("button[data-k]");
+  function show(k) {
+    document.getElementById("words").textContent = added[k];
+    buttons.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.k === k)));
+  }
+  buttons.forEach((b) => b.addEventListener("click", () => show(b.dataset.k)));
+  show("design");
+</script>
+<!-- ork-lab-chrome:start --><footer id="ork-lab-chrome" style="position:relative;z-index:2147483000;clear:both;box-sizing:border-box;width:100%;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 24px;margin:48px 0 0;padding:16px 24px;border:0;border-top:1px solid rgba(148,163,184,.25);background:#0d1017;color:#cbd5e1;font:14px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;text-align:left"><a href="/" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0;color:#f8fafc;font-weight:700">OrchestKit</a><nav aria-label="OrchestKit site" style="display:flex;flex-wrap:wrap;gap:8px 20px;margin:0;padding:0"><a href="/docs" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">Read the docs</a><a href="/docs/getting-started/installation" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">Install</a><a href="/docs/showcase/lab" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">More playgrounds</a><a href="https://github.com/yonatangross/orchestkit" rel="noopener" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">GitHub</a></nav></footer><script>(function(){var f=document.getElementById("ork-lab-chrome"),framed;try{framed=window.self!==window.top}catch(e){framed=true}if(framed){if(f)f.remove();return}var h=location.hostname;if(h==="localhost"||h==="127.0.0.1")return;try{var b=JSON.stringify({project_id:"orchestkit",events:[{name:"page_view",path:location.pathname,referrer:document.referrer||"",timestamp:new Date().toISOString()}]});if(navigator.sendBeacon){navigator.sendBeacon("/api/analytics",new Blob([b],{type:"application/json"}))}else{fetch("/api/analytics",{method:"POST",headers:{"Content-Type":"application/json"},body:b,keepalive:true}).catch(function(){return null})}}catch(e){return null}})();</script><!-- ork-lab-chrome:end --></body>
+</html>

@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agent freshness pass: before and after</title>
+<style>
+  :root { color-scheme: light dark; --bg: #fbfaf7; --fg: #1b1b1f; --mut: #66666e; --card: #fff; --line: #e3e1da; --add: #1f7a4d; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #121214; --fg: #ececf0; --mut: #a2a2ad; --card: #1b1b1f; --line: #2e2e35; --add: #6fd3a0; } }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.55 system-ui, sans-serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 32px 20px 64px; }
+  h1 { font-size: 1.7rem; margin: 0 0 8px; }
+  p.lead { color: var(--mut); margin: 0 0 24px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; margin: 14px 0; }
+  .bar { display: grid; grid-template-columns: 7rem 1fr 4rem; gap: 10px; align-items: center; margin: 6px 0; }
+  .bar span:nth-child(2) { height: 12px; border-radius: 6px; background: var(--line); overflow: hidden; }
+  .bar i { display: block; height: 100%; background: var(--add); }
+  button { font: inherit; padding: 6px 14px; margin-right: 6px; border-radius: 999px; border: 1px solid var(--line); background: transparent; color: var(--fg); cursor: pointer; }
+  button[aria-pressed="true"] { background: var(--fg); color: var(--bg); }
+  blockquote { margin: 14px 0 0; padding: 0; font-family: ui-monospace, monospace; font-size: .92rem; }
+  small { color: var(--mut); }
+</style>
+</head>
+<body>
+<main>
+  <h1>29 agents, trimmed and dated</h1>
+  <p class="lead">Agents half of the 2026-12-05 freshness pass: stale model IDs and Claude Code version notes fixed, softer tool language, focused descriptions.</p>
+
+  <section class="card">
+    <h2>Lines in src/agents</h2>
+    <div class="bar"><span>removed</span><span><i style="width:100%"></i></span><b>1118</b></div>
+    <div class="bar"><span>added</span><span><i style="width:41%"></i></span><b>462</b></div>
+    <small>Measured 2026-12-05 against the merge base with main, 29 files.</small>
+  </section>
+
+  <section class="card">
+    <h2>One description: emulate-engineer</h2>
+    <p>Site search reads titles and descriptions, so a provider name left out of the description cannot be found. The first trim dropped them; review caught it.</p>
+    <div role="group" aria-label="Version">
+      <button type="button" data-v="before" aria-pressed="false">Before</button>
+      <button type="button" data-v="trim" aria-pressed="false">First trim</button>
+      <button type="button" data-v="now" aria-pressed="true">Now</button>
+    </div>
+    <blockquote id="text" aria-live="polite"></blockquote>
+    <small id="size"></small>
+  </section>
+</main>
+<script>
+  const v = {
+    before: "Stateful API emulation via Vercel emulate. Seeds GitHub/Vercel/Google/Slack/Apple/Entra/AWS/MongoDB/Okta/Resend/Stripe/Clerk/Linear, webhooks, port isolation, Next.js adapter. Use to replace flaky API mocks.",
+    trim: "Stateful API emulation via Vercel emulate: seed data, webhooks, per-worker port isolation, CI wiring. Use to replace flaky API mocks. Not for building API clients.",
+    now: "Stateful API emulation via Vercel emulate: GitHub, Google, Slack, Apple, Entra, AWS, MongoDB, Okta, Resend, Stripe, Clerk, Linear, webhooks, port isolation, Next.js. Use to replace flaky API mocks."
+  };
+  const buttons = document.querySelectorAll("button[data-v]");
+  function show(key) {
+    document.getElementById("text").textContent = v[key];
+    document.getElementById("size").textContent = new TextEncoder().encode(v[key]).length + " bytes of 250";
+    buttons.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.v === key)));
+  }
+  buttons.forEach((b) => b.addEventListener("click", () => show(b.dataset.v)));
+  show("now");
+</script>
+</body>
+</html>

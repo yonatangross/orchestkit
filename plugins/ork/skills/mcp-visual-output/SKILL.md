@@ -17,6 +17,8 @@ metadata:
 
 Upstream version reference: `@json-render/mcp` 0.21.3 (2026-10-24).
 
+Protocol target: the MCP Apps extension, spec revision `2026-01-26` (`LATEST_PROTOCOL_VERSION` in `@modelcontextprotocol/ext-apps`), extension id `io.modelcontextprotocol/ui`, UI resources served as `text/html;profile=mcp-app`. It is an extension negotiated at initialize, separate from the MCP core spec revision your transport uses.
+
 # MCP Visual Output
 
 Upgrade plain MCP tool responses to interactive dashboards rendered inside AI conversations. Built on `@json-render/mcp`, which bridges the json-render spec system with MCP's tool/resource model -- the AI generates a typed JSON spec, and a sandboxed iframe renders it as an interactive UI.

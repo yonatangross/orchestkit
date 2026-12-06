@@ -271,12 +271,12 @@ If the operation is legitimate:
 # start Claude Code with all plugins and hooks off for one run:
 claude --safe-mode
 
-# Verify split bundles are working (should be 11 bundles, not 1 monolith)
+# Verify split bundles are working (should be 10 bundles, not 1 monolith)
 ls src/hooks/dist/
 ```
 
 Performance tips:
-- OrchestKit uses 11 split bundles instead of a monolith to reduce load time
+- OrchestKit uses 10 split bundles instead of a monolith to reduce load time
 - 6 hooks use fire-and-forget async execution for non-blocking background work
 - If a specific hook is slow, confirm with `--safe-mode` that hooks are the cause, then report the issue with the hook name
 - Context window usage above 85% triggers automatic result condensing in memory searches

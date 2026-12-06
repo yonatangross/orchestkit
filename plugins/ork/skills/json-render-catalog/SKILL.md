@@ -405,14 +405,7 @@ const next = deepMergeSpec(currentSpec, patches)
 
 Core + 23 renderer/integration packages covering web, mobile, terminal, 3D, codegen, and state management. Load `references/package-ecosystem.md` for the full list organized by category.
 
-**Added since 0.13:**
-- `@json-render/yaml` (0.14) — YAML wire format + streaming parser
-- `@json-render/ink` (0.15) — terminal UI renderer (Ink-based, 20+ components)
-- `@json-render/next` (0.16) — generates full Next.js apps (routes, layouts, SSR, metadata)
-- `@json-render/shadcn-svelte` (0.16) — 36-component Svelte 5 mirror of the React shadcn catalog
-- `@json-render/react-three-fiber` ships 19 components (verified 2026-07-31; roster lives upstream)
-- `@json-render/devtools` + framework adapters (0.18) — six-tab inspector panel, DOM picker, tree-shakes to `null` in prod
-- `@json-render/directives` (0.19) — seven Intl/math/string directives + `createI18nDirective` + `standardDirectives` registration helper
+Packages added since 0.13 (yaml, ink, next, shadcn-svelte, react-three-fiber, devtools, directives) are described in the New in section above.
 
 ## When to Use vs When NOT to Use
 

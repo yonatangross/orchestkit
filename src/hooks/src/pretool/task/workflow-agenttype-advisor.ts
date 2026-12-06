@@ -23,7 +23,7 @@
  */
 
 import type { HookContext, HookInput, HookResult } from '../../types.js';
-import { outputAllowWithContext, outputSilentSuccess } from '../../lib/common.js';
+import { outputPreToolModelHint, outputSilentSuccess } from '../../lib/common.js';
 import { NOOP_CTX } from '../../lib/context.js';
 import { explainSpawnTarget } from '../../lib/agent-registry.js';
 
@@ -98,7 +98,7 @@ export function workflowAgentTypeAdvisor(
 
   if (invalid.length > 0) {
     const lines = invalid.map((r) => `  - ${r.reason}`).join('\n');
-    return outputAllowWithContext(
+    return outputPreToolModelHint(
       `[${HOOK_NAME}] ${invalid.length} workflow stage(s) name an agent that does not resolve:\n${lines}\n` +
         `The stage will fail at dispatch and the failure will not say why (#3279).`,
     );
@@ -117,7 +117,7 @@ export function workflowAgentTypeAdvisor(
 
   const untyped = agentCalls - typedCount;
   const table = STAGE_MAP.map(([shape, agent]) => `  ${shape} -> ${agent}`).join('\n');
-  return outputAllowWithContext(
+  return outputPreToolModelHint(
     `[${HOOK_NAME}] ${untyped} of ${agentCalls} agent() stage(s) in this script are untyped. ` +
       `DEFAULT: every fan-out stage names a specialist via opts.agentType — untyped stages run the ` +
       `generic workflow subagent, the single largest generic-spawn bucket (41% of all spawns, M170):\n${table}\n` +

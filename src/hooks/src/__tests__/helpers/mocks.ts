@@ -34,12 +34,13 @@ export function createCommonMock(overrides: Record<string, unknown> = {}) {
   return {
     logHook: vi.fn<(...args: unknown[]) => void>(),
     outputSilentSuccess: vi.fn(() => SILENT_SUCCESS),
-    outputAllowWithContext: vi.fn((ctx: string) => ({
+    // Advisory context never carries a permission decision (2026-12-05 hook audit).
+    outputPreToolModelHint: vi.fn((ctx: string) => ({
       continue: true,
+      suppressOutput: true,
       hookSpecificOutput: {
         hookEventName: 'PreToolUse',
         additionalContext: ctx,
-        permissionDecision: 'allow',
       },
     })),
     outputWithContext: vi.fn((ctx: string) => ({

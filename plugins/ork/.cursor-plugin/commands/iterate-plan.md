@@ -93,8 +93,8 @@ review record must outlive every revision. Layout: the create-plan skill's
 
 ## Rules
 
-- Never edit the plan file with Write or Edit: one stray write can drop the comment block.
-- Never delete or rewrite a comment, even a wrong one. Reply to it.
+- Change the plan only through the script. A direct Write or Edit can drop the comment block.
+- Keep every comment as written, even a wrong one, and reply to it instead.
 - Iterating an approved plan moves it back to `in-review`; it needs a new approval.
 
 ## Related Skills

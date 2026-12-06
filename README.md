@@ -3,7 +3,7 @@
 
 <img src="docs/banner.png" alt="OrchestKit - Stop explaining your stack. Start shipping." width="100%" />
 
-**<!--ork:skills-->114<!--/ork--> skills · <!--ork:agents-->36<!--/ork--> agents · <!--ork:hooks-->162<!--/ork--> hooks**
+**<!--ork:skills-->113<!--/ork--> skills · <!--ork:agents-->36<!--/ork--> agents · <!--ork:hooks-->162<!--/ork--> hooks**
 
 [![Claude Code](https://img.shields.io/badge/Claude_Code-≥2.1.332-7C3AED?style=for-the-badge&logo=anthropic)](https://claude.ai/claude-code)
 [![License](https://img.shields.io/badge/License-MIT-yellow?style=for-the-badge)](./LICENSE)
@@ -65,8 +65,8 @@ Measured 2026-09-08 on pi 0.85, Codex CLI and cursor-agent. Details, commands an
 
 | Host | Skills | Agents | Hooks | Install | Needs |
 |---|---|---|---|---|---|
-| Claude Code | 81 + 33 ork-extras | 36 | 162 | plugin (CLI) | Claude Code 2.1.332 or newer |
-| Cursor | 81 + 33 ork-extras | 36 | not yet (#4004) | plugin (Settings) |  |
+| Claude Code | 81 + 32 ork-extras | 36 | 162 | plugin (CLI) | Claude Code 2.1.332 or newer |
+| Cursor | 81 + 32 ork-extras | 36 | not yet (#4004) | plugin (Settings) |  |
 | Codex | 9 | 4 roles | not yet (#4004) | ork-codex pack |  |
 | Devin | 81 | 36 | 58 of 102 | plugin (git) |  |
 | OpenCode | 12 | none | none | skills.sh |  |
@@ -137,7 +137,7 @@ OrchestKit gives Claude **persistent knowledge** of production patterns that wor
 
 | Component | Details |
 |-----------|---------|
-| **<!--ork:skills-->114<!--/ork--> Skills** | <!--ork:skills-core-->81<!--/ork--> in core `ork` (workflows, FastAPI, React 19, testing, security, database design) and <!--ork:skills-extras-->33<!--/ork--> opt-in reference skills in `ork-extras` (RAG, LangGraph, MCP, accessibility), loaded on-demand with zero overhead |
+| **<!--ork:skills-->113<!--/ork--> Skills** | <!--ork:skills-core-->81<!--/ork--> in core `ork` (workflows, FastAPI, React 19, testing, security, database design) and <!--ork:skills-extras-->32<!--/ork--> opt-in reference skills in `ork-extras` (RAG, LangGraph, MCP, accessibility), loaded on-demand with zero overhead |
 | **<!--ork:agents-->36<!--/ork--> Agents** | Specialized personas (backend-architect, frontend-dev, security-auditor) — route tasks to the right expert |
 | **<!--ork:hooks-->162<!--/ork--> Hooks** | Pre-commit checks, git protection, quality gates, browser safety — ship with confidence |
 
@@ -694,6 +694,21 @@ See [CONTRIBUTING.md](./CONTRIBUTING.md) for details.
 <!-- AUTO-GENERATED from CHANGELOG.md by scripts/stamp-whats-new.mjs — do not hand-edit between the ork:whats-new markers. -->
 <!-- Regenerated on `npm run build`; CI (`--check`) fails if this is stale. Full history: [CHANGELOG.md](CHANGELOG.md). -->
 
+**[v10.24.3](https://github.com/yonatangross/orchestkit/compare/v10.24.2...v10.24.3)** · 2026-12-06
+
+- **skills:** remove documentation-patterns, an unused extras skill (#5615)
+
+**[v10.24.2](https://github.com/yonatangross/orchestkit/compare/v10.24.1...v10.24.2)** · 2026-12-06
+
+- **hooks:** deny, block and advisory outputs follow the hook contract (#5609)
+- **skills,agents:** ideal pass on the 19 remaining audit items (#5611)
+
+**[v10.24.1](https://github.com/yonatangross/orchestkit/compare/v10.24.0...v10.24.1)** · 2026-12-05
+
+- **agents:** freshness pass from the 2026-12-05 audit (#5606)
+- **skills:** freshness pass from the 2026-12-05 audit (#5607)
+- **site:** drift test for site /ork commands and a weekly link crawl (#5605)
+
 **[v10.24.0](https://github.com/yonatangross/orchestkit/compare/v10.23.1...v10.24.0)** · 2026-12-05
 
 - **site:** dated API-Version header and versioning policy (#5597)
@@ -716,19 +731,6 @@ See [CONTRIBUTING.md](./CONTRIBUTING.md) for details.
 **[v10.22.8](https://github.com/yonatangross/orchestkit/compare/v10.22.7...v10.22.8)** · 2026-12-04
 
 - **version:** skip the version gate on t3/ branches (#5585)
-
-**[v10.22.7](https://github.com/yonatangross/orchestkit/compare/v10.22.6...v10.22.7)** · 2026-12-04
-
-- **deps:** allow Anthropic SDK 2.x in the memory extra, gate it in CI (#5582)
-
-**[v10.22.6](https://github.com/yonatangross/orchestkit/compare/v10.22.5...v10.22.6)** · 2026-12-04
-
-- **review-pr:** run git reads through a sanitized wrapper (#5015) (#5565)
-- **dependabot:** ignore @types/node majors above the Node 24 floor in mods (#5580)
-
-**[v10.22.5](https://github.com/yonatangross/orchestkit/compare/v10.22.4...v10.22.5)** · 2026-12-04
-
-- **dependabot:** group mods bumps, label root pip PRs (#5568)
 
 _See [CHANGELOG.md](CHANGELOG.md) for the full release history._
 <!--/ork-->

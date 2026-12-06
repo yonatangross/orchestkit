@@ -92,7 +92,7 @@ hooks/
 │   ├── setup/              # Setup and maintenance hooks (9)
 │   ├── agent/              # Agent-specific hooks (5)
 │   └── skill/              # Skill validation hooks (22)
-├── dist/                   # Compiled output (11 split bundles); release-owned, never committed from a feature branch (#3578)
+├── dist/                   # Compiled output (10 split bundles); release-owned, never committed from a feature branch (#3578)
 │   ├── permission.mjs      # Permission bundle (8KB)
 │   ├── pretool.mjs         # PreToolUse bundle (48KB)
 │   ├── posttool.mjs        # PostToolUse bundle (58KB)
@@ -103,7 +103,6 @@ hooks/
 │   ├── notification.mjs    # Notification bundle (5KB)
 │   ├── setup.mjs           # Setup bundle (24KB)
 │   ├── skill.mjs           # Skill bundle (52KB)
-│   ├── agent.mjs           # Agent bundle (8KB)
 │   └── bundle-stats.json   # Build metrics
 ├── bin/
 │   ├── run-hook.mjs               # CLI runner (loads event-specific bundles)
@@ -1159,11 +1158,10 @@ export function myHook(input: HookInput): HookResult {
 | notification.mjs | 5KB | 26 | Notification events |
 | setup.mjs | 24KB | 26 | Setup/maintenance |
 | skill.mjs | 52KB | 35 | Skill operations |
-| agent.mjs | 8KB | 41 | Agent operations |
 
 **Performance Gains:**
 - **89% per-load savings:** Average ~35KB loaded per hook vs 324KB unified
-- **Split total:** 648KB (across 11 bundles)
+- **Split total:** 648KB (across 10 bundles)
 - **Typical load:** 8-58KB depending on event type
 
 ### Hook Execution Time
@@ -1266,7 +1264,7 @@ Adding a probe: copy an entry, point `hook` at the hooks.json entry (not the sub
 | `CLAUDE_MAX_CONTEXT=<tokens>` | Overrides the context window used by `lib/context-window.ts` for budget scaling. Default `1000000`. Lower values scale per-category budgets down proportionally (see `lib/hook-priorities.ts`). | Does not change CC's actual context window — only governs OrchestKit's budget math. Set for local testing of 200K-window behavior without switching models. |
 | `ENABLE_PROMPT_CACHING_1H=1` | CC 2.1.108+: 1-hour prompt cache TTL (vs 5 min). Meaningful cost savings for long OrchestKit sessions. | API key, Bedrock, Vertex, Foundry only. |
 | `ORK_SKIP_PLUGIN_ERROR_CHECK=1` | Skip eval preflight that exits on `plugin_errors` from stream-json init (see `tests/evals/scripts/lib/eval-common.sh`). | For meta-testing the eval runners themselves; never set in production eval runs. |
-| `ORK_SECRET_HOOK` | Mode for `posttool/secret-handler` on Read/Bash/Grep/Glob output. Values: `AUDIT` (default when unset: detect + write `.claude/state/secret-audit.jsonl`, output unchanged), `REDACT` (in-place `[REDACTED:type]` for bounded patterns; gate whole output for critical patterns), `OFF` (no-op). Unknown values resolve to `OFF` so a typo cannot escalate into `REDACT`. | Sidecar log is best-effort and never blocks. Pair with `skill/redact-secrets` (always-on warn) and `security-command-audit` (redacted Bash command log). |
+| `ORK_SECRET_HOOK` | Mode for `posttool/secret-handler` on Read/Bash/Grep/Glob output. Values: `AUDIT` (default when unset: detect + write `.claude/state/secret-audit.jsonl`, output unchanged), `REDACT` (in-place `[REDACTED:type]` for bounded patterns; gate whole output for critical patterns), `OFF` (no-op). Unknown values resolve to `OFF` so a typo cannot escalate into `REDACT`. | Sidecar log is best-effort and never blocks. Pair with `skill/redact-secrets` (always-on warn); there is no Bash command audit log (`security-command-audit` was removed 2026-12-05, it never ran). |
 
 ### Hook Not Running
 
@@ -1348,7 +1346,6 @@ When adding new hooks, place them in the appropriate entry point for optimal bun
 | FileChanged | src/entries/lifecycle.ts | lifecycle.mjs (`lifecycle/file-changed`) |
 | PreModelSwitch/PostModelSwitch | (root hooks.json) | lifecycle.mjs (`lifecycle/model-switch-consent`, `lifecycle/model-switch-telemetry`) |
 | Skill-specific | src/entries/skill.ts | skill.mjs |
-| Agent-specific | src/entries/agent.ts | agent.mjs |
 
 **Hooked since the 2.1.83 events landed (this table previously said "not hooked" for both; corrected 2026-08-29):**
 - `CwdChanged` — `lifecycle/cwd-changed` (two hooks.json entries: the handler plus the webhook forwarder). Reacts to `/cd` and worktree switches; CC 2.1.246 also reloads project hooks, skills and agents on `/cd`, so this is where a cwd-scoped context refresh belongs.
@@ -1411,7 +1408,7 @@ OrchestKit hooks are managed defaults. Users retain full control to disable any 
 
 **Last Updated:** 2026-02-28
 **Version:** 2.1.0 (Async hooks support)
-**Architecture:** 11 split bundles (648KB total)
+**Architecture:** 10 split bundles (648KB total)
 **Hooks:** <!--ork:hooks-->162<!--/ork--> hooks (<!--ork:hooks-global-->150<!--/ork--> global + <!--ork:hooks-agent-->0<!--/ork--> agent-scoped + <!--ork:hooks-skill-->12<!--/ork--> skill-scoped)
 **Average Bundle:** ~35KB per event
 **Claude Code Requirement:** >= 2.1.78
@@ -1419,6 +1416,12 @@ OrchestKit hooks are managed defaults. Users retain full control to disable any 
 See the async hooks section above for detailed async hook patterns.
 
 ## Registry changelog (archived from hooks.json description, 2026-07-18)
+
+(count unchanged, 2026-12-06, agent bundle removed): with `agent/security-command-audit` gone the `agent` bundle registered no hooks, so `src/entries/agent.ts`, its esbuild entry, the `agent` prefix in `run-hook.mjs` and the `agent` rule in `lib/input-validator.ts` are deleted. Split bundles go from 11 to 10. An `agent/...` hook name is now an unknown prefix and `run-hook.mjs` exits without loading a bundle, as it did for the empty registry. `tests/skills/structure/test-hook-reference-integrity.mjs` failed on the empty bundle; it is unchanged.
+
+(count unchanged, 2026-12-05, hook output contract review R2): `posttool/tool-dispatcher`, the one PostToolUse entry the shipped hooks.json registers, recorded a rewake member's block only on `continue:false`, so `stale-import-detector`'s `decision: "block"` was dropped; it now takes both shapes, as `run-hook.mjs --rewake` does. The same `continue`-only check is fixed in `pretool/write-edit/unified-quality-dispatcher` (a validator deny now passes through) and in `pretool/tool-invocation-linter` (its reserved `block` severity returns a deny, not `continue:false`). `subagent-stop/sync-subagent-stop-dispatcher` keeps the other members' messages when it lets a `stop_hook_active` subagent stop. `outputConfigChangeBlock()` no longer adds `systemMessage`, which CC discards on ConfigChange. No hooks.json registration moved.
+
+(count unchanged, 2026-12-05, hook output contract audit): four output-contract fixes, each measured on CC 2.1.337 with a headless `claude -p` probe or reproduced in code first. (1) `outputDeny()` drops `continue:false` and `stopReason`, so a PreToolUse deny keeps Claude's turn (the old shape ended it, stop_reason `tool_use`); `outputDenyAndStop()` keeps the halt for the `/goal` brake only, and `pretool/bash/sync-bash-dispatcher` now short-circuits on a `permissionDecision` deny. (2) `outputBlock()` is gone: Stop and SubagentStop use `outputStopBlock`, PostToolUse `outputPostToolBlock`, ConfigChange `outputConfigChangeBlock`, Elicitation `outputElicitationBlock`, all top-level `decision: "block"` plus `reason` (a SubagentStop `continue:false` did not keep the subagent working, `decision: "block"` did); `outputStopSession()` is the explicit halt. `subagent-stop/sync-subagent-stop-dispatcher` short-circuits on `decision: "block"` and does not repeat a block when `stop_hook_active` is set; `run-hook.mjs --rewake` maps `decision: "block"` to exit 2. (3) `outputAllowWithContext()` is gone: it set `permissionDecision: "allow"` on advisory text and skipped the permission prompt (a `touch` needing approval ran unprompted); PreToolUse advisors use `outputPreToolModelHint`, `posttool/ui-change-detector` uses a PostToolUse context. (4) Deleted `agent/security-command-audit` and `pretool/task/unified-agent-safety-dispatcher` (its only member): no hooks.json entry named the hook, and its one caller ran on PreToolUse `Agent` while it acted only on `Bash`, so it never wrote a line. The `agent` bundle stays as an empty registry; the security set is now `auto-approve-safe-bash` and `redact-secrets`. No hooks.json registration moved.
 
 (count unchanged, 2026-12-04, #5497): `lineage-recorder` no longer drops an agent whose meta file has no `toolUseId`. `tool_use_id` on a `source: "lineage"` row is now optional: the row keeps `parent_agent_id` and `spawn_depth` and omits the key. A present but empty or non-string `toolUseId` still writes nothing. Which rows join: a `lineage` row joins the `start` row on `agent_id` always, and joins the PreToolUse (`pretool`) row on `tool_use_id` only when the key is present; rows without it cannot be joined to their PreToolUse intent.
 

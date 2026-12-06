@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ideal pass: where a trimmed word goes</title>
+<style>
+  :root { color-scheme: light dark; --bg: #fbfaf7; --fg: #1b1b1f; --mut: #66666e; --card: #fff; --line: #e3e1da; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #121214; --fg: #ececf0; --mut: #a2a2ad; --card: #1b1b1f; --line: #2e2e35; } }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.55 system-ui, sans-serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 32px 20px 64px; }
+  h1 { font-size: 1.6rem; margin: 0 0 8px; }
+  p.lead, small { color: var(--mut); }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; margin: 14px 0; }
+  button { font: inherit; padding: 6px 14px; margin: 0 6px 6px 0; border-radius: 999px; border: 1px solid var(--line); background: transparent; color: var(--fg); cursor: pointer; }
+  button[aria-pressed="true"] { background: var(--fg); color: var(--bg); }
+  code { font-size: .92em; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Ideal pass: where a trimmed word goes</h1>
+  <p class="lead">19 skill and agent fixes. Agent descriptions share one 6000 byte budget, so words cut from a description move to that agent's keywords, which the Library search reads.</p>
+  <section class="card">
+    <div role="group" aria-label="Agent">
+      <button type="button" data-k="design" aria-pressed="true">claude-design-orchestrator</button>
+      <button type="button" data-k="curator" aria-pressed="false">component-curator</button>
+      <button type="button" data-k="debug" aria-pressed="false">debug-investigator</button>
+      <button type="button" data-k="demo" aria-pressed="false">demo-producer</button>
+    </div>
+    <p aria-live="polite">Added to keywords: <code id="words"></code></p>
+  </section>
+  <small>Measured 2026-12-05: agent descriptions 5885 of 6000 bytes.</small>
+</main>
+<script>
+  const added = {
+    design: "design intent, shipped code, codebase",
+    curator: "design consistency, alternatives",
+    debug: "systematic, tracing",
+    demo: "composition, polished, universal"
+  };
+  const buttons = document.querySelectorAll("button[data-k]");
+  function show(k) {
+    document.getElementById("words").textContent = added[k];
+    buttons.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.k === k)));
+  }
+  buttons.forEach((b) => b.addEventListener("click", () => show(b.dataset.k)));
+  show("design");
+</script>
+</body>
+</html>

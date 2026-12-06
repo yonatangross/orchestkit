@@ -11,6 +11,7 @@ import { writeFileSync, mkdirSync } from 'node:fs';
 import type { HookInput, HookResult , HookContext} from '../types.js';
 import { NOOP_CTX } from '../lib/context.js';
 import { getSubagentResult } from '../lib/subagent-result.js';
+import { outputStopBlock } from '../lib/output.js';
 
 // -----------------------------------------------------------------------------
 // Hook Implementation
@@ -129,15 +130,11 @@ ${output}
     // Ignore
   }
 
-  // CC 2.1.7 compliant output
+  // A SubagentStop block is decision:"block" plus reason, which keeps the
+  // subagent working (it was continue:false, which does not block a stop).
+  // No input reaches this branch today (GH-4158: Check 1 is unreachable).
   if (validationStatus === 'failed') {
-    return {
-      continue: false,
-      systemMessage,
-      hookSpecificOutput: {
-        hookEventName: 'SubagentStop' as any,
-      },
-    };
+    return { ...outputStopBlock(systemMessage), systemMessage };
   }
 
   // Silent success for passed validation

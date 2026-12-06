@@ -5,9 +5,9 @@ import type { Totals, AgentSummary, CategoryMeta } from "./types";
 
 export const TOTALS: Totals = {
   "plugins": 2,
-  "skills": 114,
+  "skills": 113,
   "coreSkills": 81,
-  "extrasSkills": 33,
+  "extrasSkills": 32,
   "agents": 36,
   "hooks": 162,
   "commands": 47,
@@ -20,7 +20,7 @@ export const MIN_CC_VERSION = "2.1.332";
 export const AGENTS: AgentSummary[] = [
   {
     "name": "accessibility-specialist",
-    "description": "Accessibility expert: WCAG 2.2 audits, screen reader compat, keyboard navigation, ARIA patterns, automated a11y testing.",
+    "description": "Accessibility expert: WCAG 2.2 audits, screen reader compat, keyboard navigation, ARIA patterns, automated a11y testing. Use when a UI needs an accessibility audit or fix.",
     "plugins": [
       "ork"
     ],
@@ -29,7 +29,7 @@ export const AGENTS: AgentSummary[] = [
   },
   {
     "name": "ai-safety-auditor",
-    "description": "AI safety and security auditor for LLM systems. Red teaming, prompt injection, jailbreak testing, guardrail validation, and OWASP LLM compliance.",
+    "description": "AI safety and security auditor for LLM systems. Red teaming, prompt injection, jailbreak testing, guardrail validation, and OWASP LLM compliance. Use when an LLM feature needs a safety or red-team audit.",
     "plugins": [
       "ork"
     ],
@@ -38,7 +38,7 @@ export const AGENTS: AgentSummary[] = [
   },
   {
     "name": "backend-system-architect",
-    "description": "Backend architect: REST/GraphQL APIs, database schemas, microservice boundaries, distributed systems, clean architecture.",
+    "description": "Backend architect: REST/GraphQL APIs, database schemas, microservice boundaries, distributed systems, clean architecture. Use when designing or building backend services.",
     "plugins": [
       "ork"
     ],
@@ -56,7 +56,7 @@ export const AGENTS: AgentSummary[] = [
   },
   {
     "name": "claude-design-orchestrator",
-    "description": "Reads Claude Design exports (zip, HTML or folder): parses the prototypes, dedups proposed components against the codebase via component-search, reconciles tokens, and tracks export-to-PR provenance so design intent stays linked to shipped code.",
+    "description": "Imports Claude Design exports (zip, HTML, folder): parses prototypes, dedups via component-search, reconciles tokens, tracks export-to-PR provenance. Use to import one.",
     "plugins": [
       "ork"
     ],
@@ -74,7 +74,7 @@ export const AGENTS: AgentSummary[] = [
   },
   {
     "name": "component-curator",
-    "description": "Component library curator: audits project component usage, searches 21st.dev registry for alternatives, tracks component freshness, and recommends upgrades for design consistency.",
+    "description": "Component library curator for React/TSX: audits usage and freshness, searches the 21st.dev registry, recommends upgrades. Use to audit or replace components.",
     "plugins": [
       "ork"
     ],
@@ -92,7 +92,7 @@ export const AGENTS: AgentSummary[] = [
   },
   {
     "name": "database-engineer",
-    "description": "PostgreSQL, MySQL and MariaDB specialist: schema design, migrations, query optimization, pgvector/full-text search, Alembic and plain-SQL migrations.",
+    "description": "PostgreSQL, MySQL and MariaDB specialist: schema design, migrations, query optimization, pgvector/full-text search, Alembic and plain-SQL migrations. Use when designing schemas or writing migrations.",
     "plugins": [
       "ork"
     ],
@@ -101,7 +101,7 @@ export const AGENTS: AgentSummary[] = [
   },
   {
     "name": "debug-investigator",
-    "description": "Debug specialist: systematic root cause analysis, execution path tracing, log and stack trace analysis.",
+    "description": "Debug specialist: root cause, execution path, log and stack trace analysis. Use for bugs, crashes and flaky tests; changes no code.",
     "plugins": [
       "ork"
     ],
@@ -110,7 +110,7 @@ export const AGENTS: AgentSummary[] = [
   },
   {
     "name": "demo-producer",
-    "description": "Universal demo video producer that creates polished marketing videos for any content - skills, agents, plugins, tutorials, CLI tools, or code walkthroughs. Uses VHS terminal recording and Remotion composition.",
+    "description": "Demo video producer for skills, agents, plugins, tutorials, CLI tools and code walkthroughs: VHS terminal recording, Remotion. Use for showcase, marketing or process films.",
     "plugins": [
       "ork"
     ],
@@ -146,7 +146,7 @@ export const AGENTS: AgentSummary[] = [
   },
   {
     "name": "emulate-engineer",
-    "description": "Stateful API emulation via Vercel emulate. Seeds GitHub/Vercel/Google/Slack/Apple/Entra/AWS/MongoDB/Okta/Resend/Stripe/Clerk/Linear, webhooks, port isolation, Next.js adapter. Use to replace flaky API mocks.",
+    "description": "Stateful API emulation via Vercel emulate: GitHub, Google, Slack, Apple, Entra, AWS, MongoDB, Okta, Resend, Stripe, Clerk, Linear, webhooks, port isolation, Next.js. Use to replace flaky API mocks.",
     "plugins": [
       "ork"
     ],
@@ -164,7 +164,7 @@ export const AGENTS: AgentSummary[] = [
   },
   {
     "name": "event-driven-architect",
-    "description": "Event-driven architecture specialist who designs event sourcing systems, message queue topologies, and CQRS patterns. Focuses on Kafka, RabbitMQ, Redis Streams, FastStream, outbox pattern, and distributed transaction patterns.",
+    "description": "Event-driven architecture: event sourcing, queue topologies, CQRS, outbox, sagas on Kafka, RabbitMQ, Redis Streams or FastStream. Use when designing messaging or async workflows.",
     "plugins": [
       "ork"
     ],
@@ -191,7 +191,7 @@ export const AGENTS: AgentSummary[] = [
   },
   {
     "name": "frontend-ui-developer",
-    "description": "Frontend developer: React 19/TypeScript components, optimistic updates, Zod-validated APIs, design system tokens, animation/motion, modern 2026 patterns.",
+    "description": "Frontend developer: React 19/TypeScript components, optimistic updates, Zod-validated APIs, design system tokens, animation/motion. Use when building or reworking React UI components.",
     "plugins": [
       "ork"
     ],
@@ -236,7 +236,7 @@ export const AGENTS: AgentSummary[] = [
   },
   {
     "name": "market-intelligence",
-    "description": "Market research: competitive landscapes, market trends, TAM/SAM/SOM sizing, threat/opportunity analysis.",
+    "description": "Market research: competitive landscapes, market trends, TAM/SAM/SOM sizing, threat/opportunity analysis. Use when a product decision needs market evidence.",
     "plugins": [
       "ork"
     ],
@@ -245,7 +245,7 @@ export const AGENTS: AgentSummary[] = [
   },
   {
     "name": "monitoring-engineer",
-    "description": "Observability and monitoring specialist. Prometheus metrics, Grafana dashboards, alerting rules, distributed tracing, log aggregation, and SLOs/SLIs.",
+    "description": "Observability and monitoring specialist. Prometheus metrics, Grafana dashboards, alerting rules, distributed tracing, log aggregation, and SLOs/SLIs. Use when a service needs instrumentation, dashboards or alerts.",
     "plugins": [
       "ork"
     ],
@@ -263,7 +263,7 @@ export const AGENTS: AgentSummary[] = [
   },
   {
     "name": "product-strategist",
-    "description": "Product strategist: value proposition validation, feature-business alignment, build/buy/partner decisions, go/no-go.",
+    "description": "Product strategist: value proposition validation, feature-business alignment, build/buy/partner decisions, go/no-go. Use when a feature or product needs a strategic recommendation.",
     "plugins": [
       "ork"
     ],
@@ -290,7 +290,7 @@ export const AGENTS: AgentSummary[] = [
   },
   {
     "name": "security-auditor",
-    "description": "Security auditor: vulnerability scanning, dependency audits, OWASP Top 10 compliance, secrets detection, remediation.",
+    "description": "Security auditor: vulnerability scanning, dependency audits, OWASP Top 10 compliance, secrets detection, remediation. Use for a whole-codebase or dependency audit; for pending changes only, the built-in /security-review is lighter.",
     "plugins": [
       "ork"
     ],

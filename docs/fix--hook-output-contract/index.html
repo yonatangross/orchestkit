@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hook outputs: deny, block and advice, before and after</title>
+<style>
+  :root { color-scheme: light dark; }
+  body { margin: 0; background: #fbfaf7; color: #1b1b1f; font: 16px/1.55 system-ui, sans-serif; }
+  main { max-width: 820px; margin: 0 auto; padding: 32px 20px 64px; }
+  h1 { font-size: 1.6rem; margin: 0 0 8px; }
+  h2 { font-size: 1rem; margin: 0 0 6px; }
+  p.lead, small, .mut { color: #66666e; }
+  .card { background: #fff; border: 1px solid #e3e1da; border-radius: 12px; padding: 16px 18px; margin: 14px 0; }
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  @media (max-width: 640px) { .cols { grid-template-columns: 1fr; } }
+  pre { margin: 0; padding: 12px; border-radius: 8px; background: #f3f1ea; overflow-x: auto; font-size: .86rem; line-height: 1.45; }
+  .tag { display: inline-block; font-size: .78rem; padding: 1px 8px; border-radius: 999px; margin-bottom: 8px; }
+  .bad { background: #fde3e0; color: #8a1c12; }
+  .good { background: #dcf3e1; color: #14602a; }
+  button { font: inherit; padding: 6px 14px; margin: 0 6px 6px 0; border-radius: 999px; border: 1px solid #e3e1da; background: transparent; color: inherit; cursor: pointer; }
+  button[aria-pressed="true"] { background: #1b1b1f; color: #fbfaf7; }
+  @media (prefers-color-scheme: dark) {
+    body { background: #121214; color: #ececf0; }
+    p.lead, small, .mut { color: #a2a2ad; }
+    .card { background: #1b1b1f; border-color: #2e2e35; }
+    pre { background: #25252b; }
+    button { border-color: #2e2e35; }
+    button[aria-pressed="true"] { background: #ececf0; color: #121214; }
+    .bad { background: #4a1d19; color: #ffb4ab; }
+    .good { background: #173d22; color: #a6e3b3; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <h1>Hook outputs: deny, block and advice</h1>
+  <p class="lead">Three builders in <code>src/hooks/src/lib/output.ts</code> sent Claude Code a shape that did something other than what the hook meant. Pick a case to see the JSON before and after, and what Claude Code does with each.</p>
+
+  <section class="card">
+    <div role="group" aria-label="Case">
+      <button type="button" data-k="deny" aria-pressed="true">PreToolUse deny</button>
+      <button type="button" data-k="block" aria-pressed="false">Block on other events</button>
+      <button type="button" data-k="advice" aria-pressed="false">Advice for the model</button>
+    </div>
+    <p id="what" class="mut"></p>
+  </section>
+
+  <section class="cols">
+    <div class="card">
+      <span class="tag bad">Before</span>
+      <h2 id="before-name"></h2>
+      <pre id="before-json"></pre>
+      <p id="before-effect"></p>
+    </div>
+    <div class="card">
+      <span class="tag good">After</span>
+      <h2 id="after-name"></h2>
+      <pre id="after-json"></pre>
+      <p id="after-effect"></p>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>What to check in your own hooks</h2>
+    <p id="rule"></p>
+    <small>Effects marked "measured" were observed on Claude Code 2.1.337 by the author of the fix. The shapes are enforced by <code>__tests__/lib/hook-output-contract.test.ts</code>.</small>
+  </section>
+</main>
+<script>
+  var CASES = {
+    deny: {
+      what: "A guard refuses one tool call, for example a write to a protected file.",
+      beforeName: "outputDeny(reason)",
+      before: { "continue": false, stopReason: "Blocked: protected file", hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision: "deny", permissionDecisionReason: "Blocked: protected file" } },
+      beforeEffect: "Measured: the whole turn ended on every guard hit. Claude never got the chance to pick another route.",
+      afterName: "outputDeny(reason)",
+      after: { "continue": true, hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision: "deny", permissionDecisionReason: "Blocked: protected file" } },
+      afterEffect: "The one call is refused, Claude reads the reason and keeps working. A hook that must end the session uses outputDenyAndStop().",
+      rule: "A deny must not carry continue:false. That field means stop processing entirely."
+    },
+    block: {
+      what: "A hook on Stop, SubagentStop, PostToolUse, ConfigChange or Elicitation wants to block that event.",
+      beforeName: "outputBlock(reason), one shape for every event",
+      before: { "continue": false, stopReason: "Dangerous setting, reload skipped" },
+      beforeEffect: "ConfigChange discards continue, so the dangerous-config guard did not block the reload. On PostToolUse the reason never reached Claude.",
+      afterName: "outputConfigChangeBlock(reason) and one builder per event family",
+      after: { "continue": true, decision: "block", reason: "Dangerous setting, reload skipped" },
+      afterEffect: "The event is blocked through decision:\"block\". Stop and PostToolUse hand the reason to Claude; ConfigChange skips the reload silently, by Claude Code's contract.",
+      rule: "Block with decision:\"block\" plus reason. Tell a block from a pass by decision, never by continue."
+    },
+    advice: {
+      what: "A hook adds a hint for the model before a tool call, with no opinion on permission.",
+      beforeName: "outputAllowWithContext(ctx)",
+      before: { "continue": true, suppressOutput: true, hookSpecificOutput: { hookEventName: "PreToolUse", additionalContext: "Prefer the Read tool here", permissionDecision: "allow" } },
+      beforeEffect: "Measured: the allow skipped the permission prompt. A touch command that needs approval ran with no prompt, because a hint hook approved it.",
+      afterName: "context builder without a permission decision",
+      after: { "continue": true, suppressOutput: true, hookSpecificOutput: { hookEventName: "PreToolUse", additionalContext: "Prefer the Read tool here" } },
+      afterEffect: "The hint still reaches the model. The normal permission flow decides whether the call runs.",
+      rule: "Advice must never approve the call it comments on. Leave permissionDecision out unless the hook is a permission hook."
+    }
+  };
+  function show(k) {
+    var c = CASES[k];
+    document.getElementById("what").textContent = c.what;
+    document.getElementById("before-name").textContent = c.beforeName;
+    document.getElementById("before-json").textContent = JSON.stringify(c.before, null, 2);
+    document.getElementById("before-effect").textContent = c.beforeEffect;
+    document.getElementById("after-name").textContent = c.afterName;
+    document.getElementById("after-json").textContent = JSON.stringify(c.after, null, 2);
+    document.getElementById("after-effect").textContent = c.afterEffect;
+    document.getElementById("rule").textContent = c.rule;
+    var buttons = document.querySelectorAll("button[data-k]");
+    for (var i = 0; i < buttons.length; i++) {
+      buttons[i].setAttribute("aria-pressed", buttons[i].getAttribute("data-k") === k ? "true" : "false");
+    }
+  }
+  var all = document.querySelectorAll("button[data-k]");
+  for (var j = 0; j < all.length; j++) {
+    all[j].addEventListener("click", function (e) { show(e.currentTarget.getAttribute("data-k")); });
+  }
+  show("deny");
+</script>
+</body>
+</html>

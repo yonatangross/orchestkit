@@ -270,14 +270,13 @@ describe('validateHookInput', () => {
       });
     });
 
-    // -- agent hooks --
-    describe('agent hooks', () => {
-      const hookName = 'agent/security-command-audit';
-
-      test('warns when tool_name is missing (agent hooks are tool-based)', () => {
-        const result = validateHookInput({}, hookName);
+    // -- agent prefix: removed with the agent bundle (2026-12-06) --
+    describe('agent prefix', () => {
+      test('is an unknown prefix now: no bundle routes it, so no rule applies', () => {
+        const result = validateHookInput({}, 'agent/any-agent-hook');
         expect(result.valid).toBe(true);
-        expect(result.warnings.some((w) => w.includes('tool_name'))).toBe(true);
+        expect(result.errors).toHaveLength(0);
+        expect(result.warnings).toHaveLength(0);
       });
     });
 

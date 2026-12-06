@@ -83,7 +83,7 @@ kept byte for byte. Layout: the create-plan skill's `references/artifact-layout.
 ## Rules
 
 - Same rules as create-research: describe, cite, no recommendations.
-- Never edit the file with Write or Edit, and never delete a comment.
+- Change the file only through the script, and keep every comment as written.
 
 ## Related Skills
 

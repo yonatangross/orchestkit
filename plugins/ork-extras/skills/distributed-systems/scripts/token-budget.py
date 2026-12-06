@@ -105,7 +105,6 @@ class TokenCounter:
         "gpt-4": "cl100k_base",
         "gpt-5.5": "o200k_base",
         "gpt-5-mini": "o200k_base",
-        "gpt-3.5-turbo": "cl100k_base",
         "text-embedding-3-small": "cl100k_base",
         "text-embedding-3-large": "cl100k_base",
     }

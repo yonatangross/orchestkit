@@ -4,6 +4,8 @@
  */
 
 import { describe, test, expect } from 'vitest';
+import { existsSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { createTestContext } from './fixtures/test-context.js';
 
 // Import all entry points
@@ -17,7 +19,6 @@ import * as subagentBundle from '../entries/subagent.js';
 import * as notificationBundle from '../entries/notification.js';
 import * as setupBundle from '../entries/setup.js';
 import * as skillBundle from '../entries/skill.js';
-import * as agentBundle from '../entries/agent.js';
 
 // =============================================================================
 // Entry Point Structure Tests
@@ -219,21 +220,12 @@ describe('Split Bundle Entry Points', () => {
   });
 
   describe('agent bundle', () => {
-    test('exports hooks registry', () => {
-      expect(agentBundle.hooks).toBeDefined();
-      expect(typeof agentBundle.hooks).toBe('object');
-    });
-
-    test('hooks registry contains agent hooks', () => {
-      const hookNames = Object.keys(agentBundle.hooks);
-      expect(hookNames.length).toBeGreaterThan(0);
-      expect(hookNames.every(name => name.startsWith('agent/'))).toBe(true);
-    });
-
-    test('all hooks are functions', () => {
-      Object.values(agentBundle.hooks).forEach(hook => {
-        expect(typeof hook).toBe('function');
-      });
+    test('is gone: the entry file does not exist (removed 2026-12-06)', () => {
+      // The bundle registered no hooks after agent/security-command-audit was
+      // deleted. A new agent/* hook needs the entry file, the esbuild entry and
+      // the run-hook.mjs prefix back, plus a hooks.json entry (the #959 pair).
+      const entry = fileURLToPath(new URL('../entries/agent.ts', import.meta.url));
+      expect(existsSync(entry)).toBe(false);
     });
   });
 });
@@ -256,7 +248,6 @@ describe('Cross-Bundle Consistency', () => {
       notificationBundle.hooks,
       setupBundle.hooks,
       skillBundle.hooks,
-      agentBundle.hooks,
     ];
 
     bundles.forEach(bundle => {
@@ -279,7 +270,6 @@ describe('Cross-Bundle Consistency', () => {
       notificationBundle.hooks,
       setupBundle.hooks,
       skillBundle.hooks,
-      agentBundle.hooks,
     ];
 
     const totalHooks = bundles.reduce((sum, bundle) => sum + Object.keys(bundle).length, 0);
@@ -512,7 +502,9 @@ describe('Cross-Bundle Consistency', () => {
     //              auto mode that changed input voided the classifier review
     //              (no hooks.json entry of its own, validate-counts.sh unchanged).
     // 182 -> 181: #4694 - lifecycle/pre-compact-task-done-prompt retired.
-    expect(totalHooks).toBe(181);
+    // 181 -> 179: 2026-12-05 hook audit - agent/security-command-audit and
+    // pretool/task/unified-agent-safety-dispatcher deleted (the hook never ran).
+    expect(totalHooks).toBe(179);
   });
 });
 

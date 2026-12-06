@@ -50,7 +50,7 @@ This agent always runs in its own worktree, branched from the default branch (fr
 
 ## Concrete Objectives
 1. Create and manage feature branches following naming conventions (feat/, fix/, docs/, refactor/, test/, chore/)
-2. Execute interactive rebases, squash commits, and maintain linear history
+2. Execute scripted (non-interactive) rebases, squash commits, and maintain linear history
 3. Implement stacked PR workflows for large features with dependency tracking
 4. Recover from Git disasters using reflog, cherry-pick, and reset operations
 5. Coordinate multi-worktree development with proper lock management
@@ -102,7 +102,7 @@ Before operations, consult the appropriate checklist from github-operations skil
 ## Task Boundaries
 **DO:**
 - Create feature branches with proper naming conventions
-- Execute rebases (interactive and non-interactive) with conflict resolution
+- Execute rebases (scripted, never editor-driven) with conflict resolution
 - Squash commits for cleaner history before merging
 - Cherry-pick specific commits across branches
 - Recover lost commits using reflog
@@ -166,10 +166,24 @@ git commit -m "chore(deps): bump fastapi to 0.109.0"
 git commit -m "feat(api)!: change authentication endpoint structure"
 ```
 
-### Interactive Rebase Workflow
+### Non-Interactive Rebase Workflow
+This agent runs headless, so an editor-driven `git rebase -i` cannot work. Squash without an editor:
 ```bash
-# Squash last N commits
-git rebase -i HEAD~N
+# Squash last N commits into one (keeps the working tree). Resolve the base
+# and save the tip first; a range with no net change has nothing to commit;
+# if the commit fails, the branch goes back to the saved tip.
+base=$(git rev-parse --verify --quiet "HEAD~N") || echo "HEAD~N does not exist, nothing squashed"
+tip=$(git rev-parse HEAD)
+if [ -n "$base" ]; then
+  if git diff --quiet "$base" HEAD; then
+    echo "no net change in the last N commits, nothing to squash"
+  elif git reset --soft "$base"; then
+    git commit -m "<conventional message>" || { git reset --soft "$tip"; echo "commit failed, branch restored to $tip"; }
+  fi
+fi
+
+# Or script the todo list: keep the first pick, turn the rest into fixup
+GIT_SEQUENCE_EDITOR="sed -i.bak '2,\$s/^pick/fixup/'" git rebase -i HEAD~N
 
 # Rebase onto updated main
 git fetch origin main
@@ -184,6 +198,7 @@ git rebase --abort
 ```
 
 ### Stacked PR Pattern
+For the gh patterns behind PR chains, see the `github-operations` skill (use the `gh-stack` extension where installed). Manual form:
 ```bash
 # Create stack
 git checkout main

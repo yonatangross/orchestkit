@@ -211,7 +211,6 @@ OrchestKit does not load all hooks into memory for every event. Instead, esbuild
 | `notification.mjs` | 5 KB | Notification |
 | `setup.mjs` | 24 KB | Setup |
 | `skill.mjs` | 52 KB | Skill operations |
-| `agent.mjs` | 8 KB | Agent operations |
 | `hooks.mjs` (unified) | 324 KB | CLI tools only |
 
 **Result:** ~89% per-load savings. A typical hook invocation loads ~35 KB instead of 324 KB.
@@ -231,7 +230,6 @@ const bundleMap = {
   notification: 'notification',
   setup: 'setup',
   skill: 'skill',
-  agent: 'agent',
 };
 ```
 

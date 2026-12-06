@@ -86,7 +86,7 @@ jobs:
   sync-tokens:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: node scripts/figma-to-w3c-tokens.js
         env:
           FIGMA_TOKEN: ${{ secrets.FIGMA_TOKEN }}

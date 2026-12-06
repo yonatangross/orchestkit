@@ -70,7 +70,7 @@ describe('workflowAgentTypeAdvisor', () => {
   test('nudges when all agent() stages are untyped', () => {
     const result = workflowAgentTypeAdvisor(makeInput({ script: UNTYPED_SCRIPT }));
     expect(result.continue).toBe(true);
-    expect(result.hookSpecificOutput?.permissionDecision).toBe('allow');
+    expect(result.hookSpecificOutput?.permissionDecision).toBeUndefined();
     const ctx = contextOf(result);
     expect(ctx).toContain('2 of 2 agent() stage(s)');
     expect(ctx).toContain('DEFAULT: every fan-out stage names a specialist');
@@ -116,12 +116,12 @@ return { a, b }
     expect(contextOf(result)).toBe('');
   });
 
-  test('never blocks: advisory path keeps continue:true and allow decision', () => {
+  test('never blocks and never grants: continue:true, no permission decision', () => {
     for (const toolInput of [{ script: UNTYPED_SCRIPT }, { script: TYPED_SCRIPT }, {}]) {
       const result = workflowAgentTypeAdvisor(makeInput(toolInput));
       expect(result.continue).toBe(true);
       const decision = result.hookSpecificOutput?.permissionDecision;
-      expect(decision === undefined || decision === 'allow').toBe(true);
+      expect(decision).toBeUndefined();
     }
   });
 
@@ -167,7 +167,7 @@ return { a, b }
       const r = workflowAgentTypeAdvisor(makeInput({ script }));
       expect(r.continue).toBe(true);
       const d = r.hookSpecificOutput?.permissionDecision;
-      expect(d === undefined || d === 'allow').toBe(true);
+      expect(d).toBeUndefined();
     });
   });
 

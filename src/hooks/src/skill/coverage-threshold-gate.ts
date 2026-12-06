@@ -6,7 +6,7 @@
 
 import { existsSync, readFileSync } from 'node:fs';
 import type { HookInput, HookResult , HookContext} from '../types.js';
-import { outputSilentSuccess, outputBlock } from '../lib/common.js';
+import { outputSilentSuccess, outputStopBlock } from '../lib/common.js';
 import { NOOP_CTX } from '../lib/context.js';
 
 const COVERAGE_PATHS = [
@@ -359,7 +359,7 @@ Tip: Focus on testing:
   - Edge cases and error handling
   - Critical user flows`;
 
-    return outputBlock(reason);
+    return outputStopBlock(reason);
   }
 
   return outputSilentSuccess();

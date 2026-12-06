@@ -32,7 +32,7 @@ It answers: "Do my specialized agents get spawned, or does the model default to 
 | Classification | `rules/activation-status.md` | HIGH | fires / mis-triggered / niche / dead buckets |
 | Output Format | `references/output-format.md` | MEDIUM | Report layout + the spawn-split summary |
 
-## CRITICAL: Task Management is MANDATORY (CC 2.1.16)
+## Task tracking
 
 ```python
 TaskCreate(subject="Audit activation: agent spawn analysis",
@@ -63,7 +63,7 @@ TaskUpdate(taskId="4", addBlockedBy=["3"])
 5. **Classify** — bucket every agent using the Four Buckets below (full procedure: `Read("rules/activation-status.md")`).
 6. **Render** — output per `Read("references/output-format.md")`, satisfying the Report Contract.
 
-## Report Contract (every audit MUST include all six)
+## Report Contract (every audit includes all six)
 
 1. **Data-source line (first line of the report)** — name `scripts/run-activation-audit.sh`, every explicit consumer `.claude/logs/subagent-spawns.jsonl` root, the UTC window, and the spawn coverage state (`observed`, `missing`, `empty`, or `partial`). State whether `~/.claude/analytics/agent-usage.jsonl` was supplied as a stop feed. A report that presents numbers without these coverage facts is invalid.
 2. **Spawn split** — generic (Explore/general-purpose/Plan) vs **ork-catalog** vs other-plugin, as **counts AND percentages** (e.g. "412 generic (74%) / 78 ork-catalog (14%) / 67 other (12%)"). Never percentages alone.

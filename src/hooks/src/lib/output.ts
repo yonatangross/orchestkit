@@ -85,20 +85,74 @@ export function outputPermissionRequestAllow(): HookResult {
   };
 }
 
+// -----------------------------------------------------------------------------
+// Block builders, one per event family (2026-12-05 hook audit)
+//
+// There is no generic "block". The old outputBlock() returned only
+// {continue:false, stopReason} for every event. Per the hooks reference
+// (https://code.claude.com/docs/en/hooks.md, "Decision control") that field
+// means "Claude stops processing entirely"; the events below block through a
+// top-level `decision: "block"` plus `reason` instead. Measured on CC 2.1.337:
+// a SubagentStop hook returning {continue:false} let the subagent stop anyway
+// and never showed it the reason; {decision:"block", reason} kept it working.
+//
+// The decision builders carry `continue: true` (CC's default, and HookResult
+// requires the field), so a block is told from a pass by `decision`, never by
+// `continue`. PreToolUse uses outputDeny(); a deliberate session halt uses
+// outputStopSession(). Shapes enforced by __tests__/lib/hook-output-contract.test.ts.
+// -----------------------------------------------------------------------------
+
+function decisionBlock(reason: string): HookResult {
+  return { continue: true, decision: 'block', reason };
+}
+
 /**
- * Output block - hard-stops the operation (valid on EVERY hook event).
- *
- * #1910: this is a generic blocker used across 8 event types (PostToolUse,
- * SubagentStop, Elicitation, UserPromptSubmit, ConfigChange, PreToolUse, …).
- * It previously emitted a `permissionDecision` hookSpecificOutput — PreToolUse-
- * only semantics — WITHOUT hookEventName, so CC's validator rejected the envelope
- * on every caller (noisy per-event). The block itself rode on top-level
- * `continue:false` + `stopReason`, which is valid on all events, so functionality
- * was never affected. We now return only those top-level fields: no envelope, no
- * validator error, no event mismatch. PreToolUse hooks that want the structured
- * permission-deny UI should use `outputDeny()` (which carries the correct shape).
+ * Stop / SubagentStop: prevent the stop. `reason` "tells Claude why it should
+ * continue" (hooks reference, Stop decision control). CC overrides the block
+ * after eight consecutive stop-hook continuations; a caller should still
+ * check `stop_hook_active` to avoid spending those eight turns.
+ * Under asyncRewake, run-hook.mjs turns this into exit 2 with `reason` on stderr.
  */
-export function outputBlock(reason: string): HookResult {
+export function outputStopBlock(reason: string): HookResult {
+  return decisionBlock(reason);
+}
+
+/**
+ * PostToolUse: the tool already ran. `decision: "block"` adds `reason` next to
+ * the tool result for Claude; it does not undo the call.
+ * Under asyncRewake, run-hook.mjs turns this into exit 2 with `reason` on stderr.
+ */
+export function outputPostToolBlock(reason: string): HookResult {
+  return decisionBlock(reason);
+}
+
+/**
+ * ConfigChange: skip the settings or skill reload. Silent by contract: CC
+ * "discards `systemMessage` and `continue`" on this event, and "A blocked
+ * change surfaces no message to you or to Claude" (hooks reference,
+ * ConfigChange). `reason` is accepted and not shown. A caller that wants the
+ * block found later must log it itself. `policy_settings` changes cannot be
+ * blocked.
+ */
+export function outputConfigChangeBlock(reason: string): HookResult {
+  return decisionBlock(reason);
+}
+
+/**
+ * Elicitation / ElicitationResult: decline. A top-level `decision: "block"`
+ * overrides any `action` in the same output; CC discards `reason` and
+ * `continue` on this event.
+ */
+export function outputElicitationBlock(reason: string): HookResult {
+  return decisionBlock(reason);
+}
+
+/**
+ * Stop Claude entirely (`continue: false`, `stopReason` shown to the user).
+ * Only for a hook whose purpose is to halt the session; it is not a block of
+ * the current event, and on PreToolUse it does not deny the call.
+ */
+export function outputStopSession(reason: string): HookResult {
   return {
     continue: false,
     stopReason: reason,
@@ -355,28 +409,6 @@ export function outputWithNotification(
 }
 
 /**
- * Output allow with additionalContext - permission hook approves with context (CC 2.1.9)
- */
-export function outputAllowWithContext(ctx: string, systemMessage?: string): HookResult {
-  const result: HookResult = {
-    continue: true,
-    hookSpecificOutput: {
-      hookEventName: 'PreToolUse',
-      additionalContext: ctx,
-      permissionDecision: 'allow',
-    },
-  };
-
-  if (systemMessage) {
-    result.systemMessage = systemMessage;
-  } else {
-    result.suppressOutput = true;
-  }
-
-  return result;
-}
-
-/**
  * Non-blocking PreToolUse advisory: warn the USER and nudge CLAUDE, without
  * making any permission decision (#2947).
  *
@@ -414,7 +446,12 @@ export function outputPreToolAdvisory(message: string): HookResult {
  * decision (#4652).
  *
  * Use this when the text is advice for the model (how to shape the next tool
- * call) and the user has nothing to act on. outputPreToolAdvisory also sets
+ * call) and the user has nothing to act on.
+ *
+ * It replaced outputAllowWithContext() (2026-12-05 hook audit), which set
+ * permissionDecision:'allow' beside the advice. Measured on CC 2.1.337, that
+ * allow skipped the permission prompt: a `touch` that needs approval ran
+ * with no prompt. Advice must never approve the call it comments on. outputPreToolAdvisory also sets
  * `systemMessage`, which repeats the same paragraph in the user's transcript
  * on every hit. Like outputPreToolAdvisory it omits `permissionDecision`, so
  * the normal permission flow still applies.
@@ -447,9 +484,37 @@ export function outputWarning(message: string): HookResult {
 }
 
 /**
- * Output deny with feedback logging (CC 2.1.7)
+ * PreToolUse deny: block this tool call and hand the reason to Claude.
+ *
+ * The deny lives in hookSpecificOutput.permissionDecision; CC shows
+ * permissionDecisionReason to Claude, which can then pick another route. It
+ * deliberately carries no `continue:false`: per the hooks reference that field
+ * makes "Claude stop processing entirely", so a deny that also set it ended the
+ * whole turn on every guard hit (measured on CC 2.1.337: stop_reason tool_use,
+ * empty result; enforced by __tests__/lib/hook-output-contract.test.ts).
+ *
+ * A dispatcher that merges member results must short-circuit on
+ * permissionDecision 'deny', not only on `continue === false`.
  */
 export function outputDeny(reason: string): HookResult {
+  return {
+    continue: true,
+    hookSpecificOutput: {
+      hookEventName: 'PreToolUse',
+      permissionDecision: 'deny',
+      permissionDecisionReason: reason,
+    },
+  };
+}
+
+/**
+ * PreToolUse deny that ALSO ends Claude's turn (`continue:false`).
+ *
+ * Only for a hook whose job is to stop the session, such as the /goal budget
+ * brake (lib/goal-run.ts), where a plain deny was measured to loop. Every guard
+ * that only refuses one call uses outputDeny().
+ */
+export function outputDenyAndStop(reason: string): HookResult {
   return {
     continue: false,
     stopReason: reason,

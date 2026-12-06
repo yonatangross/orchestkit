@@ -1,6 +1,6 @@
 ---
 title: OrchestKit Skills Reference
-description: "Complete reference for all 114 OrchestKit skills: workflows, patterns and quality gates a coding agent loads on demand, each with its command and examples."
+description: "Complete reference for all 113 OrchestKit skills: workflows, patterns and quality gates a coding agent loads on demand, each with its command and examples."
 ---
 
 import { SkillAtlas } from '@/components/world/skill-atlas';
@@ -9,7 +9,7 @@ import { SkillAtlas } from '@/components/world/skill-atlas';
 
 # OrchestKit Skills Reference
 
-OrchestKit includes **114 skills**, reusable knowledge modules that provide patterns, frameworks, and workflows.
+OrchestKit includes **113 skills**, reusable knowledge modules that provide patterns, frameworks, and workflows.
 
 | Skill | Type | Complexity | Description |
 |-------|------|------------|-------------|
@@ -20,9 +20,9 @@ OrchestKit includes **114 skills**, reusable knowledge modules that provide patt
 | [Animation Motion Design](/docs/reference/skills/animation-motion-design) | Reference | medium | Animation patterns with Motion (formerly Framer Motion) and the View Transitions API. Use when implementing component animations, page transitions, micro-interactions, gesture-driven UIs, or prefers-reduced-motion support. |
 | [API Design](/docs/reference/skills/api-design) | Reference | medium | API wire contracts for REST and GraphQL: resource shape, versioning and deprecation, RFC 9457 errors, OpenAPI. Use when designing an endpoint contract. Not for runtime code (use python-backend). |
 | [Architecture Decision Record](/docs/reference/skills/architecture-decision-record) | Reference | medium | Nygard-format ADRs: context, decision, consequences, alternatives. Use when writing an ADR or recording an architectural decision. |
-| [Architecture Patterns](/docs/reference/skills/architecture-patterns) | Reference | high | Clean and layered architecture patterns, project structure and test-standard validation. Use when designing system boundaries or enforcing structure. For tier sizing, use scope-appropriate-architecture. |
+| [Architecture Patterns](/docs/reference/skills/architecture-patterns) | Reference | high | Clean and layered architecture: layers, project structure, test standards. Use when designing system boundaries or enforcing structure. For tier sizing, use scope-appropriate-architecture. |
 | [Assess](/docs/reference/skills/assess) | Command | high | Rates code, designs or approaches 0-10 across quality dimensions with pros, cons and fixes. Use when evaluating or comparing options. Not for fixing or building (use implement or fix-issue), PR review (use review-pr) or running tests (use verify). |
-| [Async Jobs](/docs/reference/skills/async-jobs) | Reference | medium | Async job processing patterns for background tasks, Celery workflows, task scheduling, retry strategies, and distributed task execution. Use when implementing background job processing, task queues, or scheduled task systems. |
+| [Async Jobs](/docs/reference/skills/async-jobs) | Reference | medium | Background jobs with Celery, ARQ and Temporal: queues, retries, scheduling, canvas workflows. Use when building task queues or scheduled jobs. Not for LLM workflows (use LangGraph). |
 | [Audit Activation](/docs/reference/skills/audit-activation) | Command | medium | Audits sub-agent activation from telemetry: attempted, started, completed, unattributed spawns, and zero-start agents. Use when agents feel under-used or before pruning the catalog. |
 | [Audit Full](/docs/reference/skills/audit-full) | Command | max | Whole-codebase audit in one 1M-token pass: security, architecture and dependencies with severity-ranked findings. Use before a release or security review. Too big for one pass: use audit-full-mapreduce. |
 | [Auto](/docs/reference/skills/auto) | Command | medium | Default front door for goal-shaped requests: classifies a plain-English goal and routes it to the right skill. Use for do this, figure out, I want, help me, fix, build, improve. Not for browsing skills (use help). |
@@ -55,8 +55,7 @@ OrchestKit includes **114 skills**, reusable knowledge modules that provide patt
 | [Devops Deployment](/docs/reference/skills/devops-deployment) | Reference | medium | CI/CD, containers and infrastructure as code: GitHub Actions, Docker, Kubernetes, Helm, Terraform. Use when setting up pipelines or deployments. |
 | [Disk Cleanup](/docs/reference/skills/disk-cleanup) | Command | low | Frees the disk that agents and worktrees leave behind: caches, merged worktrees, Docker build cache, old logs. Dry run lists safe, regenerable and ask-first items with sizes; --apply after you confirm. Use when the disk is nearly full. Never deletes branches. |
 | [Distributed Systems](/docs/reference/skills/distributed-systems) | Reference | medium | Distributed systems patterns for locking, resilience, idempotency, and rate limiting. Use when implementing distributed locks, circuit breakers, retry policies, idempotency keys, token bucket rate limiters, or fault tolerance patterns. |
-| [Doctor](/docs/reference/skills/doctor) | Command | low | Diagnoses OrchestKit and project health: manifests, hooks, skills, agents, MCP servers, CC version and permissions, with severity and remedies. Use to run doctor checks, diagnose issues or check project health before a release. |
-| [Documentation Patterns](/docs/reference/skills/documentation-patterns) | Reference | low | Technical documentation patterns for READMEs, ADRs, API docs (OpenAPI 3.1), changelogs, and writing style guides. Use when creating project documentation, writing architecture decisions, documenting APIs, or maintaining changelogs. |
+| [Doctor](/docs/reference/skills/doctor) | Command | low | Diagnoses OrchestKit and project health: manifests, hooks, skills, agents, MCP servers, CC version and permissions, with severity and remedies. Use for doctor checks or pre-release health. Not CC's built-in /doctor. |
 | [Domain Driven Design](/docs/reference/skills/domain-driven-design) | Reference | medium | DDD tactical patterns: entities, value objects, aggregates, domain services, repositories, specifications, bounded contexts (Python, TypeScript). Use when building rich domain models, enforcing invariants, or separating domain logic from infrastructure. |
 | [Dream](/docs/reference/skills/dream) | Command | low | Formerly dream, now memory dream. Use when /ork:dream is typed to tidy and prune memory entries. Removed 2027-01-31. |
 | [Emulate Seed](/docs/reference/skills/emulate-seed) | Reference | medium | Seed configs for Vercel emulate: stateful GitHub, Vercel, Google, Slack, Stripe, AWS and more, not mocks. Use when setting up test environments, CI or offline development. |
@@ -96,7 +95,7 @@ OrchestKit includes **114 skills**, reusable knowledge modules that provide patt
 | [Prd To Goal](/docs/reference/skills/prd-to-goal) | Command | low | Turns a PRD, issue or spec into one copy-paste /goal line of AND-joined boolean checks. Use when running /goal against a spec. |
 | [Prioritization](/docs/reference/skills/prioritization) | Reference | medium | RICE, WSJF, ICE, MoSCoW and opportunity-cost scoring. Use when ranking a backlog or justifying roadmap trade-offs. |
 | [Product Analytics](/docs/reference/skills/product-analytics) | Reference | medium | A/B test evaluation, cohort retention, funnels and significance. Use when analyzing experiments, feature adoption or conversion drop-offs. |
-| [Product Frameworks](/docs/reference/skills/product-frameworks) | Reference | medium | Product management frameworks for business cases, market analysis, strategy, prioritization, OKRs/KPIs, personas, requirements, and user research. Use when building ROI projections, competitive analysis, RICE scoring, OKR trees, user personas, PRDs, or usability testing plans. |
+| [Product Frameworks](/docs/reference/skills/product-frameworks) | Reference | medium | Product management frameworks: business cases, market analysis, go/no-go strategy, prioritization, OKRs/KPIs, personas, PRDs, user research. Use when building ROI projections, competitive analysis, RICE scoring, OKR trees, personas, PRDs or usability tests. |
 | [Prompt Focus](/docs/reference/skills/prompt-focus) | Command | low | Shows where your attention went from your own Claude Code and Codex prompts over 20 weeks, as a local counts-only report. Use when asking where your focus goes. |
 | [Python Backend](/docs/reference/skills/python-backend) | Reference | medium | Async Python: asyncio TaskGroup, FastAPI dependencies and middleware, SQLAlchemy 2.0 async sessions, pool tuning. Not for the API contract (use api-design). |
 | [Quality Gates](/docs/reference/skills/quality-gates) | Reference | max | Task complexity scoring (1-5), escalation when stuck, and best-practice checks. Use before complex tasks or after repeated failed attempts. |
@@ -112,7 +111,7 @@ OrchestKit includes **114 skills**, reusable knowledge modules that provide patt
 | [Security Patterns](/docs/reference/skills/security-patterns) | Reference | high | Auth, defense in depth, input validation, OWASP Top 10, LLM prompt-injection defense and PII masking. Use when implementing auth or security layers. |
 | [Setup](/docs/reference/skills/setup) | Command | medium | Onboarding wizard: scans the codebase and stack, recommends skills and MCP servers, scores readiness. Use when setting up OrchestKit in a project or rescanning after big changes. |
 | [Storybook Testing](/docs/reference/skills/storybook-testing) | Reference | medium | Storybook 10 testing: Vitest integration, CSF3 factories, play() interaction tests, Chromatic TurboSnap, automocking, a11y addon, autodocs. Use when writing component stories, setting up visual regression, Storybook CI, or migrating from Storybook 9. |
-| [Swarm Migrate](/docs/reference/skills/swarm-migrate) | Command | high | Cross-repo migration swarm: one coordinator and a subagent per repo apply the same change, open PRs, wait for CI, and log to a shared ledger. Use for org-wide dependency bumps or codemods. Not for one repo (use implement). |
+| [Swarm Migrate](/docs/reference/skills/swarm-migrate) | Command | high | Cross-repo migration swarm: a coordinator and one subagent per repo apply one change, open GitHub PRs, wait for CI, keep a ledger. Use for org-wide bumps or codemods. Not for one repo (use implement). |
 | [Telemetry Inspect](/docs/reference/skills/telemetry-inspect) | Command | low | Read-only check of this project's OrchestKit telemetry files: write counts, sizes, schema locks, growth and orphans. Use when verifying the observability pipeline or hunting a missing writer. |
 | [Testing E2E](/docs/reference/skills/testing-e2e) | Reference | medium | Playwright E2E patterns: page objects, visual regression, axe-core accessibility, CI. Use when writing E2E tests or setting up Playwright. |
 | [Testing Integration](/docs/reference/skills/testing-integration) | Reference | medium | Integration and contract tests: API endpoints, databases, Pact contracts, property-based tests, Zod validation. Use when testing API or service boundaries. |

@@ -12,7 +12,7 @@
  */
 
 import type { HookInput, HookResult , HookContext} from '../types.js';
-import { outputSilentSuccess, outputBlock } from '../lib/common.js';
+import { outputSilentSuccess, outputElicitationBlock } from '../lib/common.js';
 import { NOOP_CTX } from '../lib/context.js';
 
 /** Field names that should never appear in form-mode elicitation (secrets belong in URL mode) */
@@ -62,20 +62,14 @@ export function elicitationGuard(input: HookInput, ctx: HookContext = NOOP_CTX):
       `BLOCKED: elicitation from ${server} requests secret field "${secretField}"`,
       'warn'
     );
-    // outputBlock → { continue:false, stopReason }: survives sanitizeOutput and
-    // halts before the secret-bearing form is processed. (Elicitation IS in the
-    // hookEventName allowlist — restored in #4285 — so the documented
-    // action:"decline" shape would now pass the guard, but continue:false stays
-    // the robust block: it works even when the form payload is malformed.)
-    //
-    // CC 2.1.284 honours decision:'block' from Elicitation hooks and declines
-    // the MCP elicitation, as exit code 2 does; earlier versions ignore it.
-    // The floor is 2.1.277, so the block carries both shapes: decision+reason
-    // declines the form on 2.1.284+, continue:false still stops it below.
+    // decision:'block' declines the MCP elicitation and overrides any `action`
+    // (hooks reference, "Other ways to decline an elicitation"); CC honours it
+    // from 2.1.284, below the 2.1.332 floor. The old continue:false half is
+    // gone: CC discards `continue` from Elicitation output, so it never acted.
     const reason =
       `Blocked: MCP server "${server}" attempted to collect "${secretField}" via an ` +
       `elicitation form. Secrets must not be entered into form fields exposed to the LLM context.`;
-    return { ...outputBlock(reason), decision: 'block', reason };
+    return outputElicitationBlock(reason);
   }
 
   ctx.log('elicitation-guard', `Allowed elicitation from ${server}`);

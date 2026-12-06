@@ -86,12 +86,13 @@ describe('advisory-dispatcher-output (CC 2.1.77 compliance)', () => {
   });
 
   describe('static regression: no outputAllowWithContext in advisory dispatchers', () => {
-    // These 3 dispatchers are advisory-only and must NOT use outputAllowWithContext.
+    // These dispatchers are advisory-only and must NOT use outputAllowWithContext
+    // (the builder itself was removed 2026-12-05; this keeps it from coming back).
     // CC 2.1.77 fixed "allow" bypassing deny — advisory hooks should use outputWithContext.
+    // unified-agent-safety-dispatcher was deleted 2026-12-05 with its only member.
     const ADVISORY_DISPATCHERS = [
       'pretool/write-edit/unified-quality-dispatcher.ts',
       'pretool/bash/unified-advisory-dispatcher.ts',
-      'pretool/task/unified-agent-safety-dispatcher.ts',
     ];
 
     test.each(ADVISORY_DISPATCHERS)('%s does not import outputAllowWithContext', (file) => {

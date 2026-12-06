@@ -49,9 +49,9 @@ FLAG = "$ARGUMENTS[0]"  # First token: --rescan, --score-only, --plan-only, --ch
 # $ARGUMENTS is the full string (CC 2.1.59 indexed access)
 ```
 
-## CRITICAL: Task Management is MANDATORY (CC 2.1.16)
+## Task Tracking
 
-**BEFORE doing ANYTHING else, create tasks to track progress:**
+Create tasks first so progress is visible. Claude Code's built-in `/init` writes a CLAUDE.md; this wizard scans the stack, recommends skills and MCP servers and scores readiness, and `configure` edits settings afterward.
 
 ```python
 # 1. Create main task IMMEDIATELY

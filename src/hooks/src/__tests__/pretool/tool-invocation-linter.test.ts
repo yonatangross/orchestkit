@@ -28,6 +28,7 @@ vi.mock('../../lib/common.js', () => mockCommonBasic());
 
 import { toolInvocationLinter } from '../../pretool/tool-invocation-linter.js';
 import type { HookInput } from '../../types.js';
+import { TOOL_INVOCATION_RULES } from '../../lib/tool-invocation-rules.js';
 import { createTestContext } from '../fixtures/test-context.js';
 
 function makeInput(overrides: Partial<HookInput> = {}): HookInput {
@@ -133,6 +134,35 @@ describe('toolInvocationLinter', () => {
 
     const ctx = result.hookSpecificOutput?.additionalContext ?? result.systemMessage ?? '';
     expect(ctx).toMatch(/parallel-primitives|#1883/);
+  });
+
+  // ─── 7b. severity=block → PreToolUse deny that keeps the turn ────
+  // No rule uses 'block' today (memory rules may not, lib/memory-lint.ts), so
+  // this pins the reserved path: a deny via permissionDecision, never
+  // continue:false, which ends Claude's turn (2026-12-05 hook audit, claim 1).
+  it('denies the call without ending the turn for severity=block', () => {
+    const rule: ToolInvocationRule = {
+      id: 'test-block-rule',
+      tool_name: 'Agent',
+      predicate: (ti) => ti.isolation === 'blocked-for-test',
+      severity: 'block',
+      message: 'blocked for the test',
+      see: '#1883',
+    };
+    TOOL_INVOCATION_RULES.push(rule);
+    try {
+      const result = toolInvocationLinter(
+        makeInput({ tool_name: 'Agent', tool_input: { isolation: 'blocked-for-test' } }),
+        testCtx,
+      );
+      expect(result.continue).toBe(true);
+      expect(result.stopReason).toBeUndefined();
+      expect(result.hookSpecificOutput?.hookEventName).toBe('PreToolUse');
+      expect(result.hookSpecificOutput?.permissionDecision).toBe('deny');
+      expect(result.hookSpecificOutput?.permissionDecisionReason).toContain('[test-block-rule] blocked for the test');
+    } finally {
+      TOOL_INVOCATION_RULES.splice(TOOL_INVOCATION_RULES.indexOf(rule), 1);
+    }
   });
 
   // ─── 7. severity=warn → continue:true ───────────────────────────

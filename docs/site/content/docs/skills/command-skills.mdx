@@ -31,7 +31,7 @@ Plan, build, and fix features, from a plain-English goal to working code.
 | [`/ork:assess`](/docs/reference/skills/assess) | Rates code, designs or approaches 0-10 across quality dimensions with pros, cons and fixes. | high | `/ork:assess [code-path-or-topic] [--render=markdown\|json-render\|both] [--effort=low\|medium\|high\|xhigh]` |
 | [`/ork:write-prd`](/docs/reference/skills/write-prd) | Product Requirements Documents: 8-section template, user stories, acceptance criteria, go/no-go. | medium | `/ork:write-prd product name or feature` |
 | [`/ork:prd-to-goal`](/docs/reference/skills/prd-to-goal) | Turns a PRD, issue or spec into one copy-paste /goal line of AND-joined boolean checks. | low | `/ork:prd-to-goal [prd-text \| issue#N \| path/to/spec.md]` |
-| [`/ork-extras:swarm-migrate`](/docs/reference/skills/swarm-migrate) | Cross-repo migration swarm: one coordinator and a subagent per repo apply the same change, open PRs, wait for CI, and log to a shared ledger. | high | `/ork-extras:swarm-migrate <spec-file.yaml> [--dry-run] [--max-parallel=N]` |
+| [`/ork-extras:swarm-migrate`](/docs/reference/skills/swarm-migrate) | Cross-repo migration swarm: a coordinator and one subagent per repo apply one change, open GitHub PRs, wait for CI, keep a ledger. | high | `/ork-extras:swarm-migrate <spec-file.yaml> [--dry-run] [--max-parallel=N]` |
 
 ---
 
@@ -172,7 +172,7 @@ You do not need to remember which reference skills exist. The command skill know
 
 ## What's Next
 
-- [67 Reference Skills](/docs/skills/reference-skills): the knowledge library that command skills pull from.
+- [66 Reference Skills](/docs/skills/reference-skills): the knowledge library that command skills pull from.
 - [Composing Skills Into Workflows](/docs/skills/skill-composition): how these commands orchestrate agents and skills together.
 - [How Skills Work](/docs/skills/overview): the fundamentals of the skill system.
 

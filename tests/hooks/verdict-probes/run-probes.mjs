@@ -100,7 +100,7 @@ function runCase(probe, variant) {
     const stderrText = String(r.stderr || '');
     let verdict = r.status === null ? 'timeout' : classify(result);
     if (result === null && r.status !== null && r.status !== 0 && /exists but failed to load|bundle-error/.test(stderrText)) verdict = 'bundle-error';
-    return { verdict, status: r.status, ms, reason: (result && (result.stopReason || result.hookSpecificOutput?.permissionDecisionReason || '')) || '', stderr: String(r.stderr || '').slice(0, 300) };
+    return { verdict, status: r.status, ms, reason: (result && (result.reason || result.stopReason || result.hookSpecificOutput?.permissionDecisionReason || '')) || '', stderr: String(r.stderr || '').slice(0, 300) };
   } finally {
     if (process.env.PROBES_KEEP !== '1') fs.rmSync(dir, { recursive: true, force: true });
   }

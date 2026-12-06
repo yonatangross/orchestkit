@@ -6,7 +6,7 @@
 
 import { existsSync, } from 'node:fs';
 import type { HookInput, HookResult , HookContext} from '../types.js';
-import { outputSilentSuccess, outputBlock, lineContainsAll } from '../lib/common.js';
+import { outputSilentSuccess, outputPostToolBlock, lineContainsAll } from '../lib/common.js';
 import { getRepoRoot } from '../lib/git.js';
 import { NOOP_CTX } from '../lib/context.js';
 
@@ -160,7 +160,7 @@ export function patternConsistencyEnforcer(input: HookInput, ctx: HookContext = 
 
   // Block on critical pattern violations
   if (errors.length > 0) {
-    return outputBlock(`Pattern consistency violations detected in ${filePath}`);
+    return outputPostToolBlock(`Pattern consistency violations detected in ${filePath}`);
   }
 
   // Warn about pattern drift (non-blocking)

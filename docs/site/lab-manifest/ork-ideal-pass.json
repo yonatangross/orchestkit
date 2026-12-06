@@ -1,0 +1,8 @@
+{
+  "slug": "ork-ideal-pass",
+  "source": "docs/feat--ork-ideal-pass/index.html",
+  "title": "Ideal pass: where a trimmed word goes",
+  "description": "Nineteen skill and agent fixes, and how words cut from agent descriptions stay searchable as keywords.",
+  "tags": ["skills", "agents", "search"],
+  "date": "2026-12-05"
+}

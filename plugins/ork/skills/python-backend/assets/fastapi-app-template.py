@@ -19,7 +19,7 @@ import redis.asyncio as redis
 import structlog
 from fastapi import Depends, FastAPI, HTTPException, Request, status
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import ORJSONResponse
+from fastapi.responses import JSONResponse
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy import text
@@ -197,7 +197,6 @@ app = FastAPI(
     title=get_settings().app_name,
     version=get_settings().app_version,
     lifespan=lifespan,
-    default_response_class=ORJSONResponse,
 )
 
 
@@ -251,7 +250,7 @@ async def get_redis(request: Request) -> redis.Redis:
 @app.exception_handler(HTTPException)
 async def http_exception_handler(request: Request, exc: HTTPException):
     """Handle HTTP exceptions with RFC 9457 format."""
-    return ORJSONResponse(
+    return JSONResponse(
         status_code=exc.status_code,
         content={
             "type": f"https://api.example.com/problems/{exc.status_code}",
@@ -273,7 +272,7 @@ async def generic_exception_handler(request: Request, exc: Exception):
         error=str(exc),
     )
 
-    return ORJSONResponse(
+    return JSONResponse(
         status_code=500,
         content={
             "type": "https://api.example.com/problems/internal-error",
@@ -314,7 +313,7 @@ async def health_check(request: Request):
     all_healthy = all(v == "healthy" for v in checks.values())
     status_code = 200 if all_healthy else 503
 
-    return ORJSONResponse(
+    return JSONResponse(
         status_code=status_code,
         content={
             "status": "healthy" if all_healthy else "unhealthy",

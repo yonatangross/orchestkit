@@ -1,7 +1,7 @@
 {
   "name": "ork",
-  "version": "10.24.0",
-  "description": "A Claude Code plugin library: 114 skills, 36 agents and 162 hooks for planning, building, reviewing and shipping software. Open source, MIT.",
+  "version": "10.24.3",
+  "description": "A Claude Code plugin library: 113 skills, 36 agents and 162 hooks for planning, building, reviewing and shipping software. Open source, MIT.",
   "author": {
     "name": "Yonatan Gross",
     "url": "https://github.com/yonatangross"
@@ -41,7 +41,6 @@
     "agent-orchestration",
     "design-stylecards",
     "distributed-systems",
-    "documentation-patterns",
     "domain-driven-design",
     "golden-dataset",
     "interaction-patterns",

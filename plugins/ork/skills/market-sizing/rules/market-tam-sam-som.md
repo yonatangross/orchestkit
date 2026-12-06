@@ -122,7 +122,7 @@ Conservative SOM: min($470M x 3%, $15M, $470M x 70% x 3%)
 | Single method | Cross-validate top-down and bottom-up |
 | Confusing TAM/SAM | TAM is total, SAM is your reach |
 
-**Incorrect — Unrealistic SOM without constraints:**
+**Incorrect (unrealistic SOM without constraints):**
 ```markdown
 TAM: $10B
 SAM (our segment): $3B
@@ -131,7 +131,7 @@ SOM (10% market share): $300M
 This is achievable in 3 years!
 ```
 
-**Correct — SOM constrained by realistic factors:**
+**Correct (SOM constrained by realistic factors):**
 ```markdown
 SAM: $3B
 

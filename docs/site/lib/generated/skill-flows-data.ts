@@ -67,7 +67,7 @@ export const SKILL_FLOWS: Record<string, SkillFlow> = {
           },
           {
             "num": "",
-            "label": "Anti-Patterns (FORBIDDEN)",
+            "label": "Anti-Patterns",
             "does": "",
             "out": null,
             "tag": null
@@ -138,13 +138,6 @@ export const SKILL_FLOWS: Record<string, SkillFlow> = {
             "does": "",
             "out": null,
             "tag": null
-          },
-          {
-            "num": "",
-            "label": "Capability Details",
-            "does": "",
-            "out": null,
-            "tag": null
           }
         ]
       }
@@ -173,7 +166,7 @@ export const SKILL_FLOWS: Record<string, SkillFlow> = {
           },
           {
             "num": "",
-            "label": "Anti-Patterns (FORBIDDEN)",
+            "label": "Anti-Patterns",
             "does": "",
             "out": null,
             "tag": null
@@ -476,13 +469,6 @@ export const SKILL_FLOWS: Record<string, SkillFlow> = {
             "does": "",
             "out": null,
             "tag": null
-          },
-          {
-            "num": "",
-            "label": "Capability Details",
-            "does": "",
-            "out": null,
-            "tag": null
           }
         ]
       }
@@ -606,7 +592,7 @@ export const SKILL_FLOWS: Record<string, SkillFlow> = {
           },
           {
             "num": "",
-            "label": "Anti-Patterns (FORBIDDEN)",
+            "label": "Common Layering Violations",
             "does": "",
             "out": null,
             "tag": null
@@ -802,7 +788,7 @@ export const SKILL_FLOWS: Record<string, SkillFlow> = {
           },
           {
             "num": "",
-            "label": "Anti-Patterns (FORBIDDEN)",
+            "label": "Anti-Patterns",
             "does": "",
             "out": null,
             "tag": null
@@ -841,7 +827,7 @@ export const SKILL_FLOWS: Record<string, SkillFlow> = {
         "nodes": [
           {
             "num": "",
-            "label": "CRITICAL: Task Management is MANDATORY (CC…",
+            "label": "Task tracking",
             "does": "",
             "out": null,
             "tag": null
@@ -855,7 +841,7 @@ export const SKILL_FLOWS: Record<string, SkillFlow> = {
           },
           {
             "num": "",
-            "label": "Report Contract (every audit MUST include a…",
+            "label": "Report Contract (every audit includes all s…",
             "does": "",
             "out": null,
             "tag": null
@@ -1306,14 +1292,7 @@ export const SKILL_FLOWS: Record<string, SkillFlow> = {
           },
           {
             "num": "",
-            "label": "New in 2026-04 to 2026-09 (agent-browser 0.…",
-            "does": "",
-            "out": null,
-            "tag": null
-          },
-          {
-            "num": "",
-            "label": "What's New (v0.17 → v0.22.2)",
+            "label": "Release notes",
             "does": "",
             "out": null,
             "tag": null
@@ -1595,7 +1574,7 @@ export const SKILL_FLOWS: Record<string, SkillFlow> = {
           },
           {
             "num": "",
-            "label": "CRITICAL guardrails",
+            "label": "Guardrails",
             "does": "",
             "out": null,
             "tag": null
@@ -2079,7 +2058,7 @@ export const SKILL_FLOWS: Record<string, SkillFlow> = {
           {
             "num": "4b",
             "label": "PR Playground",
-            "does": "On every non-bot PR, after Phase 4: Read(\"references/pr-playground.md\") and follow it (archetype, commit to docs/{branch-dir}/, SHA-pinned Live Preview link in the body).",
+            "does": "Only when the repo has a PR Playground CI check (grep .github/workflows/ for playground; the orchestkit repo does, and blocks non-bot PRs without it), after Phase 4: Read(\"references/pr-playground.md\") and follow it (archetype, commit to docs/{branch-dir}/, SHA-pinned Live Preview link in the body).",
             "out": null,
             "tag": null
           },
@@ -2145,7 +2124,7 @@ export const SKILL_FLOWS: Record<string, SkillFlow> = {
           },
           {
             "num": "",
-            "label": "Anti-Patterns (FORBIDDEN)",
+            "label": "Anti-Patterns (these break production)",
             "does": "",
             "out": null,
             "tag": null
@@ -2177,7 +2156,7 @@ export const SKILL_FLOWS: Record<string, SkillFlow> = {
           },
           {
             "num": "",
-            "label": "CRITICAL: Task Management is MANDATORY (CC…",
+            "label": "Task Tracking",
             "does": "",
             "out": null,
             "tag": null
@@ -2786,7 +2765,7 @@ export const SKILL_FLOWS: Record<string, SkillFlow> = {
         "nodes": [
           {
             "num": "",
-            "label": "Critical rules",
+            "label": "Rules",
             "does": "",
             "out": null,
             "tag": null
@@ -2977,87 +2956,6 @@ export const SKILL_FLOWS: Record<string, SkillFlow> = {
           {
             "num": "",
             "label": "Chain: Deeper Audit",
-            "does": "",
-            "out": null,
-            "tag": null
-          }
-        ]
-      }
-    ]
-  },
-  "documentation-patterns": {
-    "tier": "sections",
-    "lanes": [
-      {
-        "id": "map",
-        "label": "What it covers",
-        "nodes": [
-          {
-            "num": "",
-            "label": "README Skeleton",
-            "does": "",
-            "out": null,
-            "tag": null
-          },
-          {
-            "num": "",
-            "label": "ADR Format",
-            "does": "",
-            "out": null,
-            "tag": null
-          },
-          {
-            "num": "",
-            "label": "OpenAPI Minimum",
-            "does": "",
-            "out": null,
-            "tag": null
-          },
-          {
-            "num": "",
-            "label": "Changelog Entry",
-            "does": "",
-            "out": null,
-            "tag": null
-          },
-          {
-            "num": "",
-            "label": "1.2.0] - 2026-03-05",
-            "does": "",
-            "out": null,
-            "tag": null
-          },
-          {
-            "num": "",
-            "label": "Writing Rule of Thumb",
-            "does": "",
-            "out": null,
-            "tag": null
-          },
-          {
-            "num": "",
-            "label": "README",
-            "does": "",
-            "out": null,
-            "tag": null
-          },
-          {
-            "num": "",
-            "label": "Architecture Decision Records",
-            "does": "",
-            "out": null,
-            "tag": null
-          },
-          {
-            "num": "",
-            "label": "API Documentation",
-            "does": "",
-            "out": null,
-            "tag": null
-          },
-          {
-            "num": "",
-            "label": "Writing Style",
             "does": "",
             "out": null,
             "tag": null
@@ -3542,7 +3440,7 @@ export const SKILL_FLOWS: Record<string, SkillFlow> = {
           },
           {
             "num": "",
-            "label": "Anti-Patterns (FORBIDDEN)",
+            "label": "Anti-Patterns",
             "does": "",
             "out": null,
             "tag": null
@@ -4016,7 +3914,7 @@ export const SKILL_FLOWS: Record<string, SkillFlow> = {
           },
           {
             "num": "",
-            "label": "Anti-Patterns (FORBIDDEN)",
+            "label": "Anti-Patterns (avoid)",
             "does": "",
             "out": null,
             "tag": null
@@ -4783,7 +4681,7 @@ export const SKILL_FLOWS: Record<string, SkillFlow> = {
           },
           {
             "num": "",
-            "label": "CRITICAL: Use AskUserQuestion When No Subco…",
+            "label": "When No Subcommand Is Given",
             "does": "",
             "out": null,
             "tag": null
@@ -6119,7 +6017,7 @@ export const SKILL_FLOWS: Record<string, SkillFlow> = {
         "nodes": [
           {
             "num": "",
-            "label": "CRITICAL: Task Management is MANDATORY (CC…",
+            "label": "Tracking multi-phase releases",
             "does": "",
             "out": null,
             "tag": null
@@ -6187,7 +6085,7 @@ export const SKILL_FLOWS: Record<string, SkillFlow> = {
           {
             "num": "2b",
             "label": "Choose Sync Targets",
-            "does": "Ask for the four target values: notebooklm, hq_kb, slack, notes.",
+            "does": "Ask for the four target values: notebooklm, kb, slack, notes.",
             "out": null,
             "tag": null
           },
@@ -6200,7 +6098,7 @@ export const SKILL_FLOWS: Record<string, SkillFlow> = {
           },
           {
             "num": "4",
-            "label": "Ingest to HQ Knowledge Base",
+            "label": "Ingest to a Knowledge Base",
             "does": "",
             "out": null,
             "tag": null

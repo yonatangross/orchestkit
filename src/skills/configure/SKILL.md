@@ -155,7 +155,7 @@ All 4 MCPs ship **enabled by default**. Tavily requires an API key.
 
 > **Background agents:** MCP tools are NOT available in background subagents (hard CC platform limitation). Agents that need MCP tools must run in the foreground.
 
-**Already have these MCPs installed globally?** If Tavily or memory are already in your `~/.claude/mcp.json`, skip enabling them here to avoid duplicate entries. OrchestKit agents will use whichever instance Claude Code resolves first.
+**Already have these MCPs installed globally?** If Tavily or memory are already in your user-scope config (`~/.claude.json`, see `claude mcp list`), skip enabling them here to avoid duplicate entries. OrchestKit agents will use whichever instance Claude Code resolves first.
 
 **Opt out of claude.ai MCP servers (CC 2.1.63+):** Claude Code may load MCP servers from claude.ai by default. To disable this and only use locally-configured MCPs:
 
@@ -163,7 +163,7 @@ All 4 MCPs ship **enabled by default**. Tavily requires an API key.
 export ENABLE_CLAUDEAI_MCP_SERVERS=false
 ```
 
-Add to your shell profile (`~/.zshrc` or `~/.bashrc`) to persist across sessions. This only affects MCP servers sourced from claude.ai — locally-configured MCPs in `.mcp.json` and `~/.claude/mcp.json` are unaffected.
+Add to your shell profile (`~/.zshrc` or `~/.bashrc`) to persist across sessions. This only affects MCP servers sourced from claude.ai (locally-configured MCPs in `.mcp.json` and user-scope servers in `~/.claude.json` are unaffected).
 
 ## Steps 6-9: CC Version-Specific Settings
 

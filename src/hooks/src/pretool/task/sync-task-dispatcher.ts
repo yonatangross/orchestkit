@@ -16,7 +16,6 @@ import type { HookInput, HookResult , HookContext} from '../../types.js';
 import { outputSilentSuccess, extractContext } from '../../lib/common.js';
 
 // Import consolidated hook implementations
-import { unifiedAgentSafetyDispatcher } from './unified-agent-safety-dispatcher.js';
 import { fableSpendConsent } from './fable-spend-consent.js';
 import { taskExistenceGate } from './task-existence-gate.js';
 import { taskAgentAdvisor } from './task-agent-advisor.js';
@@ -37,11 +36,11 @@ interface TaskHookConfig {
 
 /**
  * Registry of Task PreToolUse hooks, executed in security-first order.
- * Agent safety dispatcher runs first to catch all safety violations.
  * Task existence gate runs last (advisory or blocking based on pipeline state).
+ * (unified-agent-safety-dispatcher was removed 2026-12-05: its one member,
+ * security-command-audit, acted only on Bash and this route only sees Agent.)
  */
 const TASK_HOOKS: TaskHookConfig[] = [
-  { name: 'unified-agent-safety-dispatcher', fn: unifiedAgentSafetyDispatcher },
   // spawn-intent-logger: records subagent_type + description to the spawn
   // log — PreToolUse is the only event that carries them (SubagentStart
   // payload has neither; live-verified CC 2.1.173). Append-only, never

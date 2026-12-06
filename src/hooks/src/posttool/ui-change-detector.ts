@@ -21,7 +21,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import type { HookInput, HookResult } from '../types.js';
-import { outputSilentSuccess, outputAllowWithContext, getField } from '../lib/common.js';
+import { outputSilentSuccess, outputWithContext, getField } from '../lib/common.js';
 import { getProjectDir, getSessionId } from './../lib/env.js';
 import { isDevStackLive, readDevStackState } from '../lib/dev-stack-state.js';
 
@@ -135,10 +135,13 @@ export async function uiChangeDetector(input: HookInput): Promise<HookResult> {
   const state = readDevStackState();
   const url = state ? `${state.baseUrl}${route}` : route;
 
-  return outputAllowWithContext(
+  // A PostToolUse hook: plain context labelled with this event (it used to
+  // ship a PreToolUse allow envelope from the wrong event).
+  return outputWithContext(
     `UI change detected on \`${filePath}\` → route \`${route}\`. ` +
       `Run \`/ork:expect ${route}\` against ${url} to verify, or write \`SKIP\` to ` +
       `\`.claude/state/expect-skip.${sessionId}\` to silence for the session. ` +
-      `Cooldown: 30s per route.`
+      `Cooldown: 30s per route.`,
+    'PostToolUse',
   );
 }

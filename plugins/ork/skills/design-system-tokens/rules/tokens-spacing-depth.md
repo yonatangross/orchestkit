@@ -21,13 +21,13 @@ Every spacing value and shadow must come from a named token — no magic numbers
 {
   "spacing": {
     "$type": "dimension",
-    "xs":  { "$value": "4px" },
-    "sm":  { "$value": "8px" },
-    "md":  { "$value": "16px" },
-    "lg":  { "$value": "24px" },
-    "xl":  { "$value": "32px" },
-    "2xl": { "$value": "48px" },
-    "3xl": { "$value": "64px" }
+    "xs":  { "$value": { "value": 4, "unit": "px" } },
+    "sm":  { "$value": { "value": 8, "unit": "px" } },
+    "md":  { "$value": { "value": 16, "unit": "px" } },
+    "lg":  { "$value": { "value": 24, "unit": "px" } },
+    "xl":  { "$value": { "value": 32, "unit": "px" } },
+    "2xl": { "$value": { "value": 48, "unit": "px" } },
+    "3xl": { "$value": { "value": 64, "unit": "px" } }
   },
   "elevation": {
     "$type": "shadow",

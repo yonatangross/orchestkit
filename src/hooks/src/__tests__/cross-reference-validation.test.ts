@@ -25,7 +25,6 @@ import * as subagentBundle from '../entries/subagent.js';
 import * as notificationBundle from '../entries/notification.js';
 import * as setupBundle from '../entries/setup.js';
 import * as skillBundle from '../entries/skill.js';
-import * as agentBundle from '../entries/agent.js';
 
 // ---------------------------------------------------------------------------
 // Parse hooks.json
@@ -77,7 +76,6 @@ const prefixToBundleMap: Record<string, { name: string; hooks: Record<string, un
   'notification': { name: 'notification', hooks: notificationBundle.hooks },
   'setup': { name: 'setup', hooks: setupBundle.hooks },
   'skill': { name: 'skill', hooks: skillBundle.hooks },
-  'agent': { name: 'agent', hooks: agentBundle.hooks },
   'teammate-idle': { name: 'lifecycle', hooks: lifecycleBundle.hooks },
   'task-created': { name: 'lifecycle', hooks: lifecycleBundle.hooks },
   'task-completed': { name: 'lifecycle', hooks: lifecycleBundle.hooks },
@@ -108,7 +106,6 @@ function getAllBundleHookNames(): Set<string> {
     notificationBundle.hooks,
     setupBundle.hooks,
     skillBundle.hooks,
-    agentBundle.hooks,
   ];
   for (const bundle of bundles) {
     for (const name of Object.keys(bundle)) {

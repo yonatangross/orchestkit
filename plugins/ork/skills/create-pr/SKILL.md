@@ -106,18 +106,9 @@ AskUserQuestion(
 - **Refactor**: Phase 2 with code-quality-reviewer only + local tests
 - **Quick**: Skip Phase 2, jump to Phase 3
 
-### Optional pre-flight: `claude ultrareview` (CC 2.1.120+, #1542)
+### Optional pre-flight: `/code-review ultra` (opt-in, billed)
 
-If `claude ultrareview --help` succeeds, optionally run it before opening the PR and surface findings in the PR body's `## Pre-flight` section. The CLI subcommand returns structured `--json` output that can be filtered to high/medium severity for the body and full results posted as a follow-up comment.
-
-```bash
-if claude ultrareview --help >/dev/null 2>&1; then
-  claude ultrareview "origin/$BASE..HEAD" --json > /tmp/ultra.json
-  # Bucket by severity, put HIGH in PR body, MEDIUM/LOW as comment
-fi
-```
-
-Skip on CC < 2.1.120 (the subcommand doesn't exist there). The `.github/workflows/ultrareview.yml` workflow runs the same command on PR open as a backstop, so this pre-flight is purely a feedback-loop accelerant.
+Do not run a cloud review automatically. Current Claude Code runs the deep multi-agent review as `/code-review ultra` (the older `claude ultrareview` command is a deprecated alias). It is user-triggered and billed, so offer it once in the pre-flight and run it only when the user says yes. When they do, put its high and medium findings in the PR body's `## Pre-flight` section. Where the repo has an ultrareview workflow, it already runs on PR open as a backstop.
 
 ### Progressive Output (CC 2.1.76)
 
@@ -293,9 +284,9 @@ EOF
 )"
 ```
 
-### Phase 4b: PR Playground (REQUIRED, CI blocks without it)
+### Phase 4b: PR Playground (required where the repo has the check)
 
-On every non-bot PR, after Phase 4: `Read("references/pr-playground.md")` and follow it (archetype, commit to docs/{branch-dir}/, SHA-pinned Live Preview link in the body).
+Only when the repo has a PR Playground CI check (grep `.github/workflows/` for `playground`; the orchestkit repo does, and blocks non-bot PRs without it), after Phase 4: `Read("references/pr-playground.md")` and follow it (archetype, commit to docs/{branch-dir}/, SHA-pinned Live Preview link in the body).
 
 ### Phase 5: Verify
 
@@ -368,7 +359,7 @@ Done means all of these hold:
 - Body carries Summary, Changes, and Test Plan sections; every closed issue has its own `Closes #N` keyword
 - Pre-flight validation for the chosen PR type passed locally before creation (skipped only for the Quick type)
 - CodeRabbit CLI pre-review ran once before `gh pr create` (Phase 3c), or its one-line skip reason is in the Test Plan
-- Playground HTML exists at docs/{branch-dir}/*.html and the body links it, per `references/pr-playground.md` (required for non-bot PRs)
+- Where the repo has the playground check: playground HTML exists at docs/{branch-dir}/*.html and the body links it, per `references/pr-playground.md`
 - `gh pr view --json url` returns the created PR URL
 - On repos with `.coderabbit.yaml` and a non-draft PR: every CodeRabbit thread is resolved per `references/coderabbit-harvest.md`, with a reply naming the fix sha or the dismissal reason (`scripts/coderabbit-harvest.sh --unresolved` prints `[]`)
 

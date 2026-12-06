@@ -223,7 +223,7 @@ Before Phase 1, resolve the unknowns whose answers would **change the architectu
 
 **Finish line.** Done means: every planned file is written, the new and existing tests pass, the scope-creep check found nothing unplanned, and E2E verification ran. Follow `Read("../../shared/rules/long-run-protocol.md")`: keep going when a step needs no input from the user, stop and ask only when you can't continue without them or before anything destructive, check each subagent's evidence before accepting it, and mark anything you couldn't confirm with where you looked.
 
-## Task Management (MANDATORY)
+## Task Management
 
 **BEFORE doing ANYTHING else, create tasks to track progress:**
 
@@ -382,7 +382,7 @@ Maintain checkpoints after each task. Load triggers: `Read("references/feedback-
 
 ## Test Requirements Matrix
 
-Phase 5 test-generator MUST produce tests matching the change type. Each change type maps to specific required tests and testing rules.
+Phase 5 test-generator produces tests matching the change type. Each change type maps to specific required tests and testing rules.
 
 Load test matrix, real-service detection, and phase 9 gate: `Read("references/test-requirements-matrix.md")`
 
@@ -390,7 +390,7 @@ Load test matrix, real-service detection, and phase 9 gate: `Read("references/te
 
 ## Key Principles
 
-- **Verification gate (terminal, mandatory)** — before declaring ANY task done you MUST `Read("../../shared/rules/verification-gate.md")` and satisfy EVERY check: every changed file verified, tests green, scope-creep scored. A partial pass is NOT done; "should work now" is not evidence.
+- **Verification gate (terminal)**: before declaring a task done, read `../../shared/rules/verification-gate.md` and satisfy each check: changed files verified, tests green, scope-creep scored. A partial pass is not done; "should work now" is not evidence.
 - **Agent status protocol** — all subagents report DONE / DONE_WITH_CONCERNS / BLOCKED / NEEDS_CONTEXT per `Read("../../shared/status-protocol.md")`
 - **Tests are NOT optional** — each task includes its tests, matched to change type (see matrix above)
 - **Parallel when independent** — use `run_in_background: true`, launch all agents in ONE message
@@ -399,7 +399,7 @@ Load test matrix, real-service detection, and phase 9 gate: `Read("references/te
 - **Detect scope creep** (phase 7) — score 0-10, split PR if significant
 - **Real services when available** — if docker-compose/testcontainers exist, use them in Phase 6
 - **Reflect and capture lessons** (phase 10) — persist to memory graph
-- **Clean up agents** — teammates wind down at turn end (CC 2.1.178+ implicit team); press `Ctrl+F` twice to stop lingering background agents. Note: `/clear` (CC 2.1.72+) preserves background agents
+- **Clean up agents**: teammates wind down at turn end; press `Ctrl+F` twice to stop lingering background agents
 - **Exit worktrees** — call `ExitWorktree(action: "keep")` in Phase 10 if worktree was entered in Step 0; never leave orphaned worktrees
 
 ---
@@ -410,8 +410,6 @@ Load test matrix, real-service detection, and phase 9 gate: `Read("references/te
 verify {FEATURE}              # Grade the implementation
 cover {FEATURE}               # Generate test suite
 commit                        # Commit changes
-/loop 10m npm test                 # Watch tests while iterating
-/loop 30m verify {FEATURE}    # Periodic quality gate
 ```
 
 ### PushNotification on Completion (CC 2.1.110+)
@@ -429,29 +427,10 @@ Full rule (when to fire, body content limits, graceful fallback for users withou
 
 ## Agent Coordination
 
-### Dispatch envelope (CC 2.1.142+ flags — M146-6 / #1849)
-
-When dispatching subagents — whether via the in-session `Agent` tool or a headless `claude -p --bare` from a wrapper script — set explicit `--permission-mode` and `--effort` per agent role so behaviour is deterministic across interactive vs CI runs:
-
-| Agent role | `--permission-mode` | `--effort` | Rationale |
-|---|---|---|---|
-| Read-only analysis (`Explore`, `code-quality-reviewer`, `debug-investigator`) | `dontAsk` | `low` | No writes, no risk; minimise cost. |
-| Test generation (`test-generator`) | `acceptEdits` | `medium` | Writes test files; permission prompts would block the parallel sweep. |
-| Production code (`frontend-ui-developer`, `backend-system-architect`) | `default` or `acceptEdits` | `medium` to `high` | Set per-feature complexity. `default` keeps the user in the loop. |
-| **Never** | `bypassPermissions` | — | Skip the audit trail — only acceptable in throwaway sandboxes. |
-
-In-session `Agent` tool calls inherit the parent session's permission mode; the table is the **policy** for what those defaults should be. For genuinely headless invocations (cron, CI), pass the flags explicitly to `claude -p --bare`:
-
-```bash
-claude -p --bare \
-  --permission-mode dontAsk \
-  --effort low \
-  --max-turns 8 \
-  "<prompt>"
-```
+### Dispatch envelope
+Set an explicit permission mode and effort per subagent role: read-only analysis uses `dontAsk` at low effort, test generation uses `acceptEdits` at medium, production code uses `default` or `acceptEdits` at medium to high. Avoid `bypassPermissions` outside throwaway sandboxes. Table and the headless `claude -p --bare` example: `Read("references/dispatch-envelope.md")`
 
 ### Context Passing
-
 All spawned agents receive: changed files list, project tier, architectural constraints, and decisions from prior phases (discovery, plan). Pass via the agent prompt, not just "implement X".
 
 ### SendMessage (Active Coordination)
@@ -509,5 +488,6 @@ Load on demand with `Read("references/<file>")`:
 | `worktree-workflow.md` | Git worktree workflow |
 | `e2e-verification.md` | Browser + API E2E testing guide |
 | `worktree-isolation-mode.md` | Worktree isolation details |
-| `tier-classification.md` | Tier classification, workflow mapping, orchestration mode |
+| `dispatch-envelope.md` | Permission mode and effort per subagent role |
+| `tier-classification.md` | Tier classification and orchestration mode |
 | `test-requirements-matrix.md` | Test matrix by change type, real-service detection, phase 9 gate |

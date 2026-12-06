@@ -34,11 +34,8 @@ vi.mock('../../lib/common.js', async () => {
     logHook: vi.fn(),
     logPermissionFeedback: vi.fn(),
     outputSilentSuccess: vi.fn(() => ({ continue: true, suppressOutput: true })),
-    outputBlock: vi.fn((reason: string) => ({
-      continue: false,
-      stopReason: reason,
-      hookSpecificOutput: { permissionDecision: 'deny' },
-    })),
+    // The real builder, spied: the block shape is the one CC reads.
+    outputConfigChangeBlock: vi.fn(actual.outputConfigChangeBlock),
     outputWarning: vi.fn((msg: string) => ({
       continue: true,
       systemMessage: `\u26a0 ${msg}`,
@@ -52,7 +49,7 @@ vi.mock('../../lib/common.js', async () => {
 });
 
 import { settingsReload } from '../../config-change/settings-reload.js';
-import { outputBlock, outputWarning, outputPromptContext, outputSilentSuccess } from '../../lib/common.js';
+import { outputConfigChangeBlock, outputWarning, outputPromptContext, outputSilentSuccess } from '../../lib/common.js';
 import { createTestContext } from '../fixtures/test-context.js';
 
 // ---------------------------------------------------------------------------
@@ -110,6 +107,7 @@ describe('config-change/settings-reload (drift detector)', () => {
       const result = settingsReload(createInput(), testCtx);
 
       expect(result.continue).toBe(true);
+      expect(result.decision).not.toBe('block');
       expect(outputSilentSuccess).toHaveBeenCalled();
       expect(outputPromptContext).not.toHaveBeenCalled();
     });
@@ -123,8 +121,9 @@ describe('config-change/settings-reload (drift detector)', () => {
       const result = settingsReload(createInput(), testCtx);
 
       expect(result.continue).toBe(true);
+      expect(result.decision).not.toBe('block');
       expect(outputSilentSuccess).toHaveBeenCalled();
-      expect(outputBlock).not.toHaveBeenCalled();
+      expect(outputConfigChangeBlock).not.toHaveBeenCalled();
       expect(outputWarning).not.toHaveBeenCalled();
     });
 
@@ -134,11 +133,13 @@ describe('config-change/settings-reload (drift detector)', () => {
 
       const policy = settingsReload(createInput({ source: 'policy_settings' }), testCtx);
       expect(policy.continue).toBe(true);
-      expect(outputBlock).not.toHaveBeenCalled();
+      expect(policy.decision).not.toBe('block');
+      expect(outputConfigChangeBlock).not.toHaveBeenCalled();
 
       const skills = settingsReload(createInput({ source: 'skills' }), testCtx);
       expect(skills.continue).toBe(true);
-      expect(outputBlock).not.toHaveBeenCalled();
+      expect(skills.decision).not.toBe('block');
+      expect(outputConfigChangeBlock).not.toHaveBeenCalled();
       expect(outputSilentSuccess).toHaveBeenCalled();
     });
   });
@@ -153,8 +154,8 @@ describe('config-change/settings-reload (drift detector)', () => {
 
       const result = settingsReload(createInput(), testCtx);
 
-      expect(result.continue).toBe(false);
-      expect(outputBlock).toHaveBeenCalledWith(expect.stringContaining('--no-verify'));
+      expect(result.decision).toBe('block');
+      expect(outputConfigChangeBlock).toHaveBeenCalledWith(expect.stringContaining('--no-verify'));
     });
 
     it('blocks when secret key found in config', () => {
@@ -162,8 +163,8 @@ describe('config-change/settings-reload (drift detector)', () => {
 
       const result = settingsReload(createInput(), testCtx);
 
-      expect(result.continue).toBe(false);
-      expect(outputBlock).toHaveBeenCalledWith(expect.stringContaining('secret-exposure'));
+      expect(result.decision).toBe('block');
+      expect(outputConfigChangeBlock).toHaveBeenCalledWith(expect.stringContaining('secret-exposure'));
     });
 
     it('blocks when secret found in user settings', () => {
@@ -171,8 +172,45 @@ describe('config-change/settings-reload (drift detector)', () => {
 
       const result = settingsReload(createInput(), testCtx);
 
-      expect(result.continue).toBe(false);
-      expect(outputBlock).toHaveBeenCalledWith(expect.stringContaining('secret-exposure'));
+      expect(result.decision).toBe('block');
+      expect(outputConfigChangeBlock).toHaveBeenCalledWith(expect.stringContaining('secret-exposure'));
+    });
+
+    it('does not block on an empty credential value beside an unrelated change', () => {
+      // An emptied key is a user turning a credential OFF. Blocking here made
+      // CC silently keep the previous settings, including the new permission.
+      mockFiles[PROJECT_SETTINGS] = '{"env": {"API_KEY": ""}, "permissions": {"allow": ["Read"]}}';
+
+      const result = settingsReload(createInput(), testCtx);
+
+      expect(result.decision).toBeUndefined();
+      expect(outputConfigChangeBlock).not.toHaveBeenCalled();
+    });
+
+    it('does not block on a null credential value', () => {
+      mockFiles[PROJECT_SETTINGS] = '{"env": {"AUTH_TOKEN": null}}';
+
+      const result = settingsReload(createInput(), testCtx);
+
+      expect(result.decision).toBeUndefined();
+    });
+
+    it('still blocks a literal credential nested anywhere in the settings', () => {
+      mockFiles[PROJECT_SETTINGS] = '{"a": [{"b": {"db_password": "hunter2"}}], "env": {"API_KEY": ""}}';
+
+      const result = settingsReload(createInput(), testCtx);
+
+      expect(result.decision).toBe('block');
+      expect(outputConfigChangeBlock).toHaveBeenCalledWith(expect.stringContaining('secret-exposure'));
+    });
+
+    it('falls back to the raw key scan when the file is not valid JSON', () => {
+      mockFiles[PROJECT_SETTINGS] = '{"env": {"API_KEY": "sk-1234"},';
+
+      const result = settingsReload(createInput(), testCtx);
+
+      expect(result.decision).toBe('block');
+      expect(outputConfigChangeBlock).toHaveBeenCalledWith(expect.stringContaining('secret-exposure'));
     });
 
     it('logs permission feedback as deny on block', () => {
@@ -203,7 +241,8 @@ describe('config-change/settings-reload (drift detector)', () => {
       const result = settingsReload(createInput(), testCtx);
 
       expect(result.continue).toBe(true);
-      expect(outputBlock).not.toHaveBeenCalled();
+      expect(result.decision).not.toBe('block');
+      expect(outputConfigChangeBlock).not.toHaveBeenCalled();
     });
 
     it('does NOT block when an ask rule names the bypass flag', () => {
@@ -214,7 +253,8 @@ describe('config-change/settings-reload (drift detector)', () => {
       const result = settingsReload(createInput(), testCtx);
 
       expect(result.continue).toBe(true);
-      expect(outputBlock).not.toHaveBeenCalled();
+      expect(result.decision).not.toBe('block');
+      expect(outputConfigChangeBlock).not.toHaveBeenCalled();
     });
 
     it('blocks when an allow rule grants the bypass flag', () => {
@@ -224,8 +264,8 @@ describe('config-change/settings-reload (drift detector)', () => {
 
       const result = settingsReload(createInput(), testCtx);
 
-      expect(result.continue).toBe(false);
-      expect(outputBlock).toHaveBeenCalledWith(expect.stringContaining('hook-bypass'));
+      expect(result.decision).toBe('block');
+      expect(outputConfigChangeBlock).toHaveBeenCalledWith(expect.stringContaining('hook-bypass'));
     });
 
     it('blocks when a hook command runs the bypass flag', () => {
@@ -233,8 +273,8 @@ describe('config-change/settings-reload (drift detector)', () => {
 
       const result = settingsReload(createInput(), testCtx);
 
-      expect(result.continue).toBe(false);
-      expect(outputBlock).toHaveBeenCalledWith(expect.stringContaining('hook-bypass'));
+      expect(result.decision).toBe('block');
+      expect(outputConfigChangeBlock).toHaveBeenCalledWith(expect.stringContaining('hook-bypass'));
     });
 
     it('blocks when an env value carries the bypass flag', () => {
@@ -244,8 +284,8 @@ describe('config-change/settings-reload (drift detector)', () => {
 
       const result = settingsReload(createInput(), testCtx);
 
-      expect(result.continue).toBe(false);
-      expect(outputBlock).toHaveBeenCalledWith(expect.stringContaining('hook-bypass'));
+      expect(result.decision).toBe('block');
+      expect(outputConfigChangeBlock).toHaveBeenCalledWith(expect.stringContaining('hook-bypass'));
     });
 
     it('does NOT block on the flag in an unrelated key', () => {
@@ -256,7 +296,8 @@ describe('config-change/settings-reload (drift detector)', () => {
       const result = settingsReload(createInput(), testCtx);
 
       expect(result.continue).toBe(true);
-      expect(outputBlock).not.toHaveBeenCalled();
+      expect(result.decision).not.toBe('block');
+      expect(outputConfigChangeBlock).not.toHaveBeenCalled();
     });
 
     it('blocks when malformed JSON contains the bypass flag (#4368 follow-up)', () => {
@@ -266,8 +307,8 @@ describe('config-change/settings-reload (drift detector)', () => {
 
       const result = settingsReload(createInput(), testCtx);
 
-      expect(result.continue).toBe(false);
-      expect(outputBlock).toHaveBeenCalledWith(expect.stringContaining('hook-bypass'));
+      expect(result.decision).toBe('block');
+      expect(outputConfigChangeBlock).toHaveBeenCalledWith(expect.stringContaining('hook-bypass'));
     });
   });
 
@@ -288,7 +329,8 @@ describe('config-change/settings-reload (drift detector)', () => {
         const result = settingsReload(createInput({ [field]: layer }), testCtx);
 
         expect(result.continue).toBe(true);
-        expect(outputBlock).not.toHaveBeenCalled();
+        expect(result.decision).not.toBe('block');
+        expect(outputConfigChangeBlock).not.toHaveBeenCalled();
         expect(outputSilentSuccess).toHaveBeenCalled();
       }
     });
@@ -305,7 +347,8 @@ describe('config-change/settings-reload (drift detector)', () => {
       );
 
       expect(result.continue).toBe(true);
-      expect(outputBlock).not.toHaveBeenCalled();
+      expect(result.decision).not.toBe('block');
+      expect(outputConfigChangeBlock).not.toHaveBeenCalled();
     });
 
     it('still blocks when file_path names the offending file', () => {
@@ -318,8 +361,8 @@ describe('config-change/settings-reload (drift detector)', () => {
         testCtx,
       );
 
-      expect(result.continue).toBe(false);
-      expect(outputBlock).toHaveBeenCalledWith(expect.stringContaining('hook-bypass'));
+      expect(result.decision).toBe('block');
+      expect(outputConfigChangeBlock).toHaveBeenCalledWith(expect.stringContaining('hook-bypass'));
     });
   });
 
@@ -334,6 +377,7 @@ describe('config-change/settings-reload (drift detector)', () => {
       const result = settingsReload(createInput(), testCtx);
 
       expect(result.continue).toBe(true);
+      expect(result.decision).not.toBe('block');
       expect(outputWarning).toHaveBeenCalledWith(expect.stringContaining('dontAsk'));
     });
 
@@ -343,6 +387,7 @@ describe('config-change/settings-reload (drift detector)', () => {
       const result = settingsReload(createInput(), testCtx);
 
       expect(result.continue).toBe(true);
+      expect(result.decision).not.toBe('block');
       expect(outputWarning).toHaveBeenCalledWith(expect.stringContaining('permission-escalation'));
     });
 
@@ -352,6 +397,7 @@ describe('config-change/settings-reload (drift detector)', () => {
       const result = settingsReload(createInput(), testCtx);
 
       expect(result.continue).toBe(true);
+      expect(result.decision).not.toBe('block');
       expect(outputWarning).toHaveBeenCalledWith(expect.stringContaining('permission-gap'));
     });
 
@@ -361,6 +407,7 @@ describe('config-change/settings-reload (drift detector)', () => {
       const result = settingsReload(createInput(), testCtx);
 
       expect(result.continue).toBe(true);
+      expect(result.decision).not.toBe('block');
       expect(outputWarning).toHaveBeenCalledWith(expect.stringContaining('hooks-removed'));
     });
 
@@ -387,6 +434,7 @@ describe('config-change/settings-reload (drift detector)', () => {
       const result = settingsReload(createInput(), testCtx);
 
       expect(result.continue).toBe(true);
+      expect(result.decision).not.toBe('block');
       expect(outputWarning).toHaveBeenCalledWith(expect.stringContaining('security-hooks-cleared'));
     });
 
@@ -396,6 +444,7 @@ describe('config-change/settings-reload (drift detector)', () => {
       const result = settingsReload(createInput(), testCtx);
 
       expect(result.continue).toBe(true);
+      expect(result.decision).not.toBe('block');
       expect(outputWarning).toHaveBeenCalledWith(expect.stringContaining('permission-hooks-cleared'));
     });
 
@@ -421,8 +470,8 @@ describe('config-change/settings-reload (drift detector)', () => {
 
       const result = settingsReload(createInput(), testCtx);
 
-      expect(result.continue).toBe(false);
-      expect(outputBlock).toHaveBeenCalled();
+      expect(result.decision).toBe('block');
+      expect(outputConfigChangeBlock).toHaveBeenCalled();
       expect(outputWarning).not.toHaveBeenCalled();
     });
   });

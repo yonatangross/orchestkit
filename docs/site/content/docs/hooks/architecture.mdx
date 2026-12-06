@@ -48,7 +48,6 @@ const bundleMap = {
   notification:    'notification',
   setup:           'setup',
   skill:           'skill',
-  agent:           'agent',
 };
 ```
 
@@ -68,7 +67,6 @@ Note that `subagent-start` and `subagent-stop` share the `subagent.mjs` bundle. 
 | `notification.mjs` | 5 KB | 3 | Notification | desktop, sound, message-display-observer |
 | `setup.mjs` | 24 KB | 6 | Setup | first-run-setup, monorepo-detector, setup-repair |
 | `skill.mjs` | 52 KB | 22 | Skill operations, Stop | coverage-check, test-runner, redact-secrets |
-| `agent.mjs` | 8 KB | 5 | Agent operations | block-writes, ci-safety-check, deployment-safety-check |
 | `hooks.mjs` | 324 KB | all | CLI tools only | Unified bundle, never loaded at runtime |
 
 **Result:** A typical hook invocation loads 5--58 KB instead of 324 KB. That is an **89% per-load reduction**.

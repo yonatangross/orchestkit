@@ -88,10 +88,10 @@ Bash("agent-browser skills get core --full")
 ```
 
 
-## CRITICAL: Task Management
+## Task Management
 
 ```python
-# 1. Create main task IMMEDIATELY
+# 1. Create the main task first
 TaskCreate(
   subject="Expect: test changed code",
   description="Diff-aware browser testing pipeline",
@@ -692,7 +692,7 @@ jobs:
   expect:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0  # Full history for git diff
 

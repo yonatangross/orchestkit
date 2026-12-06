@@ -77,7 +77,7 @@ jobs:
       matrix:
         shard: [1, 2, 3, 4]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Start emulate
         run: |
           PORT_OFFSET=$((4001 + ${{ matrix.shard }} * 100))

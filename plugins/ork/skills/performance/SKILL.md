@@ -47,10 +47,12 @@ Google's Core Web Vitals with 2026 stricter thresholds.
 | INP Advanced | `rules/cwv-inp-advanced.md` | Layout thrashing, third-party scripts, rAF patterns |
 | CLS Prevention | `rules/cwv-cls.md` | Explicit dimensions, aspect-ratio, font-display |
 
-### 2026 Thresholds
+### Thresholds and stricter team budgets
 
-| Metric | Current Good | 2026 Good |
-|--------|--------------|-----------|
+Google's "Good" thresholds (p75) are LCP 2.5s, INP 200ms, CLS 0.1 and have not changed. The right column is a stricter budget the rules below target for headroom; it is not an official threshold (see https://web.dev/articles/defining-core-web-vitals-thresholds).
+
+| Metric | Google Good (p75) | Team budget |
+|--------|-------------------|-------------|
 | LCP | <= 2.5s | <= 2.0s |
 | INP | <= 200ms | <= 150ms |
 | CLS | <= 0.1 | <= 0.08 |

@@ -21,7 +21,7 @@ const DRY_RUN = process.argv.includes('--dry-run');
 const SKIP_DIRS = new Set(['__tests__', 'lib', 'node_modules']);
 const SKIP_FILES = new Set(['types.ts', 'index.ts']);
 const SKIP_PATHS = new Set([
-  'entries/agent.ts', 'entries/lifecycle.ts', 'entries/notification.ts',
+  'entries/lifecycle.ts', 'entries/notification.ts',
   'entries/permission.ts', 'entries/posttool.ts', 'entries/pretool.ts',
   'entries/prompt.ts', 'entries/setup.ts', 'entries/skill.ts',
   'entries/stop.ts', 'entries/subagent.ts',

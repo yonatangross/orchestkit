@@ -13,15 +13,32 @@
 import { readFileSync, existsSync, appendFileSync, writeFileSync, unlinkSync } from 'node:fs';
 import { join } from 'node:path';
 import type { HookInput, HookResult , HookContext} from '../types.js';
-import { logHook, outputSilentSuccess, outputBlock, outputWarning, getEnvFile } from '../lib/common.js';
+import { logHook, outputSilentSuccess, outputConfigChangeBlock, outputWarning, getEnvFile } from '../lib/common.js';
 import { safeProjectDir } from '../lib/paths.js';
 import { safeMkdirSync } from '../lib/safe-fs.js';
 import { NOOP_CTX } from '../lib/context.js';
 
-/** Credential-key patterns that should BLOCK the change (raw content scan). */
-const BLOCK_PATTERNS = [
-  { pattern: /"(API_KEY|SECRET_KEY|AUTH_TOKEN|DB_PASSWORD|PRIVATE_KEY)"\s*:/i, label: 'secret-exposure: credential key in config' },
-];
+const CREDENTIAL_LABEL = 'secret-exposure: credential key in config';
+const CREDENTIAL_KEYS = 'API_KEY|SECRET_KEY|AUTH_TOKEN|DB_PASSWORD|PRIVATE_KEY';
+/** Property name of a credential, for the parsed walk (both regexes are built from CREDENTIAL_KEYS). */
+const CREDENTIAL_KEY_RE = new RegExp(`^(${CREDENTIAL_KEYS})$`, 'i');
+/** Raw-text fallback, used only when the file is not valid JSON. */
+const CREDENTIAL_RAW_RE = new RegExp(`"(${CREDENTIAL_KEYS})"\\s*:`, 'i');
+
+/**
+ * True when a credential-named property holds a value. An empty string or
+ * null is a user switching the credential off, and a ConfigChange block is
+ * silent, so blocking on it made CC keep the previous settings with no word
+ * to the user (review of #5609).
+ */
+function holdsCredential(node: unknown): boolean {
+  if (node == null || typeof node !== 'object') return false;
+  if (Array.isArray(node)) return node.some(holdsCredential);
+  return Object.entries(node as Record<string, unknown>).some(([key, value]) => {
+    const empty = value == null || (typeof value === 'string' && value.trim() === '');
+    return (CREDENTIAL_KEY_RE.test(key) && !empty) || holdsCredential(value);
+  });
+}
 
 /** Risky patterns that should WARN */
 const WARN_PATTERNS = [
@@ -109,15 +126,16 @@ function scanConfigFile(filePath: string): DriftResult {
         && grantsNoVerifyBypass(parsed as Record<string, unknown>)) {
       result.blocks.push(HOOK_BYPASS_LABEL);
     }
+    if (holdsCredential(parsed)) {
+      result.blocks.push(CREDENTIAL_LABEL);
+    }
   } catch {
     if (NO_VERIFY_RE.test(content)) {
       result.blocks.push(HOOK_BYPASS_LABEL);
     }
-  }
-
-  for (const { pattern, label } of BLOCK_PATTERNS) {
-    if (pattern.test(content)) {
-      result.blocks.push(label);
+    // Unparseable: the value cannot be read, so the key alone blocks.
+    if (CREDENTIAL_RAW_RE.test(content)) {
+      result.blocks.push(CREDENTIAL_LABEL);
     }
   }
 
@@ -271,7 +289,7 @@ export function settingsReload(input: HookInput, ctx: HookContext = NOOP_CTX): H
       ctx.log('config-change', `BLOCKED: ${allBlocks.join('; ')}`, 'warn');
       ctx.logPermission('deny', `ConfigChange blocked: ${allBlocks.join('; ')}`);
       writeAuditEntry(projectDir, { session: sessionId, action: 'block', details: allBlocks });
-      return outputBlock(reason);
+      return outputConfigChangeBlock(reason);
     }
 
     // WARN: risky patterns found

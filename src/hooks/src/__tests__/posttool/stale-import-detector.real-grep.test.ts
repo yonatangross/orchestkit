@@ -48,14 +48,15 @@ describe('staleImportDetector with the real grep (#3801)', () => {
   it('blocks when three same-subtree importers reference the rewritten module', () => {
     fixture(3);
     const result = staleImportDetector(writeInput(), createTestContext({ projectDir: proj }));
-    expect(result.continue).toBe(false);
-    expect(result.stopReason).toMatch(/Stale imports detected for b\.ts \(3 references\)/);
+    expect(result.decision).toBe('block');
+    expect(result.reason).toMatch(/Stale imports detected for b\.ts \(3 references\)/);
   });
 
   it('stays silent with a single importer (below the signal threshold)', () => {
     fixture(1);
     const result = staleImportDetector(writeInput(), createTestContext({ projectDir: proj }));
     expect(result.continue).toBe(true);
+    expect(result.decision).not.toBe('block');
   });
 
   // #5113: the project dir went through the shell allowlist, so a character
@@ -65,7 +66,7 @@ describe('staleImportDetector with the real grep (#3801)', () => {
     proj = mkdtempSync(join(tmpdir(), 'stale import real.'));
     fixture(3);
     const result = staleImportDetector(writeInput(), createTestContext({ projectDir: proj }));
-    expect(result.stopReason).toMatch(/Stale imports detected for b\.ts \(3 references\)/);
+    expect(result.reason).toMatch(/Stale imports detected for b\.ts \(3 references\)/);
   });
 
   // #5383: the report as filed. A Windows project dir (drive letter and
@@ -87,6 +88,7 @@ describe('staleImportDetector with the real grep (#3801)', () => {
       staleImportDetector(input, createTestContext({ projectDir: 'C:\\Users\\RICU\\ops' }));
     expect(run).not.toThrow();
     expect(run().continue).toBe(true);
+    expect(run().decision).not.toBe('block');
   });
 });
 

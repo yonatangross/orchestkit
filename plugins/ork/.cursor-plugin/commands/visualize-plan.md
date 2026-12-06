@@ -76,7 +76,7 @@ visualize-plan --infographic            # Skip straight to NotebookLM
 
 ```python
 PLAN_INPUT = "$ARGUMENTS"    # Full argument string
-PLAN_TOKEN = "$ARGUMENTS[0]" # First token — could be issue "#234" or plan description
+PLAN_TOKEN = "$ARGUMENTS[0]" # First token, could be issue "#234" or plan description
 # If starts with "#", treat as GitHub issue number. Otherwise, plan description.
 # $ARGUMENTS (full string) for multi-word descriptions (CC 2.1.59 indexed access)
 
@@ -94,7 +94,7 @@ This skill used to ask three blocking questions (source, then format, then secti
 before a single character rendered, plus a fourth after. That is why fast paths leaked to
 `glyph` and to hand-written HTML.
 
-The format answer is **not needed** to render ASCII — the ASCII floor rule renders it
+The format answer is **not needed** to render ASCII, the ASCII floor rule renders it
 first regardless of what the user picks. So asking up front buys nothing and costs a
 round-trip. The rule now:
 
@@ -109,7 +109,7 @@ round-trip. The rule now:
 Budget: at most 1 Explore agent and one post-render question (STEP 5); stop and report at the finish line or the first cap, whichever comes first.
 
 
-## CRITICAL: Task Tracking
+## Task Tracking
 
 **`--quick` skips this whole block.** A 15-second render does not need a dependency graph; the
 task overhead would cost more than the work.
@@ -133,7 +133,7 @@ TaskUpdate(taskId="6", addBlockedBy=["5"])  # Actions need sections done
 
 # 4. Update status as you progress
 TaskUpdate(taskId="2", status="in_progress")  # When starting
-TaskUpdate(taskId="2", status="completed")    # When done — repeat for each subtask
+TaskUpdate(taskId="2", status="completed")    # When done, repeat for each subtask
 ```
 
 ## STEP -1: Check Memory for Prior Plans
@@ -171,26 +171,26 @@ AskUserQuestion(
 ```
 
 
-## STEP 0.5: Probe Formats (silent — no question here)
+## STEP 0.5: Probe Formats (silent, no question here)
 
 Probe **capabilities** now so STEP 5 can offer only what will actually work. **Do not ask
 anything at this step.** Full procedure: `Read("skills/visualize-plan/references/format-dispatch.md")`.
 
-Use the established MCP-probe pattern — `Read("skills/chain-patterns/references/mcp-detection.md")` — not ad-hoc checks:
+Use the established MCP-probe pattern, `Read("skills/chain-patterns/references/mcp-detection.md")`, not ad-hoc checks:
 
 ```python
 # infographic is available IFF the notebooklm studio tool resolves:
 ToolSearch(query="select:mcp__notebooklm-mcp__studio_create")
 # chart-encoding is available IFF the bundled /dataviz skill resolves
 # (CC >= 2.1.198, disableBundledSkills off). It is a MARK-layer upgrade
-# applied WITHIN a format, not a 4th format — see chart-encoding-standard.md.
+# applied WITHIN a format, not a 4th format, see chart-encoding-standard.md.
 ```
 
 Record what is available as `AVAILABLE`: **ascii** always (the floor); **playground** if the
-`playground` skill is installed (the separate playground plugin, not part of ork); **infographic** if `studio_create` resolved above
+`playground` skill is installed (the separate playground plugin, not part of ork); **infographic** (optional, needs the NotebookLM MCP) if `studio_create` resolved above
 (server reachable + `nlm login` done). Orthogonally, if the **`/dataviz`** skill resolved, upgrade
 the chart *marks* in the non-ASCII formats via its form-heuristic + validated palette; if it did not
-resolve, charts stay ASCII-card — dataviz is never required.
+resolve, charts stay ASCII-card, dataviz is never required.
 
 `FORMATS` is then set **without asking**:
 
@@ -202,8 +202,8 @@ elif "--all" in flags:          FORMATS = AVAILABLE
 else:                           FORMATS = ["ascii"]              # upgrade offered in STEP 5
 ```
 
-**ASCII floor rule:** ASCII renders first/inline regardless — and because it never depends on the
-format choice, the choice is deferred to STEP 5 where it costs nothing. Never `await` the async
+**ASCII floor rule:** ASCII renders first/inline regardless, and because it never depends on the
+format choice, the choice is deferred to STEP 5 where it costs nothing. Do not `await` the async
 NotebookLM job.
 
 
@@ -217,7 +217,7 @@ bash "<ORK_PLUGIN_DIR>/skills/visualize-plan/scripts/analyze-impact.sh"
 
 This produces: files by action (add/modify/delete), line counts, test files affected, and dependency changes.
 
-**`--quick` stops here** — the impact script alone feeds the header, [1] Changes, and [5] Impact.
+**`--quick` stops here**, the impact script alone feeds the header, [1] Changes, and [5] Impact.
 No Explore agent, no before/after map, no memory write.
 
 For architecture-level understanding **and the default before/after section [0]**, spawn an Explore agent that maps the component graph at BOTH the base and the head:
@@ -233,7 +233,7 @@ Agent(
 
 If the diff touches frontend (`*.tsx`/`*.css`/route files), also run a `design-context-extract` pass so the design surface is part of before/after. Patterns: `Read("skills/visualize-plan/references/before-after-arch-patterns.md")`.
 
-Build a compact **plan brief** (markdown) from this data — the single interchange every non-ASCII format consumes (see `format-dispatch.md`).
+Build a compact **plan brief** (markdown) from this data, the single interchange every non-ASCII format consumes (see `format-dispatch.md`).
 
 
 ## STEP 2: Render Tier 1 Header (Always)
@@ -249,7 +249,7 @@ Branch: {branch} -> {base_branch}
 ```
 
 
-## STEP 3: Select Sections (no question — default to all)
+## STEP 3: Select Sections (no question, default to all)
 
 **Render all six sections.** They are the content; asking which ones to render is asking the
 reviewer to choose before they have seen anything. The tier-1 header is already the
@@ -263,7 +263,7 @@ if QUICK: SECTIONS = ["1","5"]            # --quick: change manifest + impact on
 
 **Section [0] Before/After leads** whenever the Explore map shows structural changes, and is
 skipped with a one-line note otherwise. If the user asked for specific sections in their prompt
-("just the risks"), honor that — but do not *prompt* for it.
+("just the risks"), honor that, but do not *prompt* for it.
 
 
 ## STEP 4: Render Requested Sections
@@ -282,21 +282,21 @@ Render each requested section following `skills/visualize-plan/rules/section-ren
 
 ## STEP 4b: Dispatch to Format(s)
 
-Render the selected sections into the `FORMATS` chosen in STEP 0.5. **ASCII always renders first/inline** — the other formats consume the same plan brief. Full table + delegation patterns: `Read("skills/visualize-plan/references/format-dispatch.md")`.
+Render the selected sections into the `FORMATS` chosen in STEP 0.5. **ASCII always renders first/inline**, the other formats consume the same plan brief. Full table + delegation patterns: `Read("skills/visualize-plan/references/format-dispatch.md")`.
 
 | Format | Action |
 |--------|--------|
-| ASCII | Native render (above) — always, the floor |
+| ASCII | Native render (above), always, the floor |
 | Playground | Classify the archetype (below), then hand the plan brief to the `playground` skill → write `docs/<branch-dir>/plan-viz.html`, then serve it with `page-serve docs/<branch-dir>/plan-viz.html` and put the printed `url=` in the reply's Open section (never a bare path or a hand-started http.server) |
-| Infographic | Run the `notebooklm` `studio_create(artifact_type=infographic\|slides)` flow — **fire-and-notify**, poll `studio_status`, never await |
+| Infographic | Run the `notebooklm` `studio_create(artifact_type=infographic\|slides)` flow, **fire-and-notify**, poll `studio_status`, never await |
 | All | ASCII inline now + the rest linked as they finish |
-| Charts (marks *within* Playground / Infographic) | For sections with quantitative marks — **[3] Risk, [5] Impact, [6] Blast Radius** — pick the form via `/dataviz` (`choosing-a-form`) and the palette via its 6-check formula, then run `validate_palette.js`. On validator FAIL **or** `/dataviz` absent, fall back to the ASCII-card layout. Chrome stays ork tokens (§2 of `playground-visual-standard.md`); only the data marks come from the validated palette. See `shared/rules/chart-encoding-standard.md`. |
+| Charts (marks *within* Playground / Infographic) | For sections with quantitative marks, **[3] Risk, [5] Impact, [6] Blast Radius**, pick the form via `/dataviz` (`choosing-a-form`) and the palette via its 6-check formula, then run `validate_palette.js`. On validator FAIL **or** `/dataviz` absent, fall back to the ASCII-card layout. Chrome stays ork tokens (§2 of `playground-visual-standard.md`); only the data marks come from the validated palette. See `shared/rules/chart-encoding-standard.md`. |
 
 `<branch-dir>` = branch with `/` → `--` (same path the PR Playground gate checks). The filename is
-**always `plan-viz.html`** — not `index.html`, not a topic name. One name is what makes slug lookup
+**always `plan-viz.html`**, not `index.html`, not a topic name. One name is what makes slug lookup
 and the artifact gallery work at all.
 
-> **Playground archetype:** a plan visualization is usually a **DASHBOARD** — and as of 2026-08 that
+> **Playground archetype:** a plan visualization is usually a **DASHBOARD**, and as of 2026-08 that
 > is a first-class archetype with a template, not a free pass. **Copy
 > `shared/assets/playground-exemplars/plan-dashboard.template.html` and swap the `plan-state`
 > island**; do not free-hand the CSS. It ships the §2 tokens, a sticky tier-1 header, `<details>`
@@ -304,10 +304,10 @@ and the artifact gallery work at all.
 > If the plan instead demonstrates a *user-facing flow* or a *prioritization/decision*, route to the
 > **user-story-player** or **decision-board** archetype. Apply the §0 routing rule in
 > `Read("shared/rules/playground-visual-standard.md")` and run its §10
-> self-audit — including the DASHBOARD rows — before declaring done.
+> self-audit, including the DASHBOARD rows, before declaring done.
 >
 > **Backlog to dispatch?** If the plan is a backlog the user must prioritize **and route to execution**,
-> use the **decision-router** variant — each card routes to an ork strategy and emits a plan-only
+> use the **decision-router** variant, each card routes to an ork strategy and emits a plan-only
 > invocation: `Read("skills/visualize-plan/references/decision-router.md")`.
 >
 > **Living plan (multi-wave)?** If the plan executes over multiple sessions/waves, or completion is
@@ -315,7 +315,7 @@ and the artifact gallery work at all.
 > embeds an `lpp-state` JSON block, every item carries a "done when" evidence check, and progress renders
 > FROM state.
 >
-> **Update mode — detect by SLUG, never by path.** The path is derived from the branch name, so a branch
+> **Update mode, detect by SLUG, never by path.** The path is derived from the branch name, so a branch
 > rename moves it and a path-keyed check silently forks the plan into a second file. Run the finder
 > BEFORE authoring:
 >
@@ -324,16 +324,16 @@ and the artifact gallery work at all.
 > ```
 >
 > On exit 0, MERGE into the file it printed (flip statuses, append changelog, move removed items to
-> dropped) wherever it lives. On exit 2, do not write a third file — name both paths and ask which
+> dropped) wherever it lives. On exit 2, do not write a third file, name both paths and ask which
 > survives. Full contract: `Read("skills/visualize-plan/references/format-dispatch.md")`
 > §Living-plan update mode. Gated by `tests/orphans/test-duplicate-living-plans.sh`.
 
 
-## STEP 5: Offer Actions — the ONE question
+## STEP 5: Offer Actions, the ONE question
 
 This is the only blocking question in a default run, and it carries the format choice that used to
 block at STEP 0.5. **Skip it entirely when `--quick`, or when the format was set by flag and there
-is nothing left to offer.** Build the option list from what the STEP 0.5 probe actually found —
+is nothing left to offer.** Build the option list from what the STEP 0.5 probe actually found , 
 never offer a path that will fail.
 
 ```python
@@ -343,23 +343,23 @@ if "playground" in AVAILABLE and "playground" not in FORMATS:
                     "description": "Single-file HTML at docs/<branch-dir>/plan-viz.html, from plan-dashboard.template.html. Also satisfies the PR Playground gate. Multi-wave plans become LIVING plans, updated in place."})
 if "infographic" in AVAILABLE and "infographic" not in FORMATS:
     options.append({"label": "NotebookLM infographic",
-                    "description": "Stakeholder-ready infographic/slides. Async — fired and notified, never blocks."})
+                    "description": "Stakeholder-ready infographic/slides. Async, fired and notified, never blocks."})
 options.append({"label": "Drill deeper",
                 "description": "Blast radius, cross-layer consistency, or migration checklist"})
 options.append({"label": "Generate GitHub issues",
                 "description": "One issue per execution phase, with labels, milestone, and blocked-by links"})
 
-# AskUserQuestion caps at 4 options. "Done" must ALWAYS survive that cap — an
-# actions menu with no exit is a trap — so reserve its slot instead of appending.
+# AskUserQuestion caps at 4 options. "Done" must ALWAYS survive that cap, an
+# actions menu with no exit is a trap, so reserve its slot instead of appending.
 DONE = {"label": "Done", "description": "Plan visualization complete"}
 AskUserQuestion(questions=[{"question": "What next?", "header": "Actions",
                            "options": options[:3] + [DONE], "multiSelect": False}])
 ```
 
-Anything squeezed out by the cap stays reachable by asking — the menu is a shortcut, not the
+Anything squeezed out by the cap stays reachable by asking, the menu is a shortcut, not the
 whole surface. `Write to designs/{branch}.md` (template: `skills/visualize-plan/assets/plan-report.md`) is one of these.
 
-Upgrading reuses the plan brief built in STEP 1 — **no recomputation**
+Upgrading reuses the plan brief built in STEP 1, **no recomputation**
 (see `skills/visualize-plan/references/format-dispatch.md`). If nothing richer is available, the question drops to
 drill-deeper / issues / done.
 
@@ -429,7 +429,7 @@ Load on demand with `Read("references/<file>")`:
 
 ## Examples (read one before your first run)
 
-Complete worked runs — real input, real ASCII output, real emitted artifact. The ASCII patterns in
+Complete worked runs, real input, real ASCII output, real emitted artifact. The ASCII patterns in
 them match `references/*-patterns.md` exactly, so they are safe to imitate directly.
 
 | File | Shows |
@@ -450,10 +450,10 @@ Load on demand with `Read("assets/<file>")`:
 ## Quality Bar
 
 Done means all of these hold:
-- The Tier 1 header always renders with every field populated — risk, confidence, reversibility, branch, and file/line counts.
+- The Tier 1 header always renders with every field populated, risk, confidence, reversibility, branch, and file/line counts.
 - File and line counts come from `<ORK_PLUGIN_DIR>/skills/visualize-plan/scripts/analyze-impact.sh`, not estimated or guessed.
 - Every rendered section answers its reviewer question; a section with no content is skipped with a one-line reason, never padded.
-- **Section [3] names the point of no return by phase id** (`--- POINT OF NO RETURN (after P3) ---`), not by implication, and each pre-mortem states a **mechanism** — trigger, sequence, resulting bad state — not a category. "Migration risk" is a heading; "P2 ships while an in-flight retry queue still points at the inline charge path, so the same invoice is charged twice" is a pre-mortem. This is the section's measured failure mode, not a style preference: `skills/visualize-plan/rules/section-rendering.md` §[3] carries the falsifiable test for both.
+- **Section [3] names the point of no return by phase id** (`--- POINT OF NO RETURN (after P3) ---`), not by implication, and each pre-mortem states a **mechanism**, trigger, sequence, resulting bad state, not a category. "Migration risk" is a heading; "P2 ships while an in-flight retry queue still points at the inline charge path, so the same invoice is charged twice" is a pre-mortem. This is the section's measured failure mode, not a style preference: `skills/visualize-plan/rules/section-rendering.md` §[3] carries the falsifiable test for both.
 - Section [0] Before/After maps base (`git show origin/main:<path>`) against head (working tree), marking each node `[+]`/`[~]`/`[-]`, and is skipped with a note when nothing structural changed.
 - ASCII renders first/inline regardless of chosen format; any async format (infographic) is fired-and-notified, never awaited.
 - The plan summary is stored to the memory knowledge graph for cross-session comparison (skipped under `--quick`).
@@ -462,7 +462,7 @@ Done means all of these hold:
   already on screen: at most one question before the first render (the source, only when
   genuinely ambiguous) and one after it (the next step), none under `--quick`.
 - A playground output started from `plan-dashboard.template.html` (or the living-plan / player /
-  board exemplar the §0 routing rule selected) — never hand-rolled CSS — and passed the §10
+  board exemplar the §0 routing rule selected), never hand-rolled CSS, and passed the §10
   self-audit including the DASHBOARD rows.
 - A living plan was located by **slug** via `<ORK_PLUGIN_DIR>/skills/visualize-plan/scripts/find-living-plan.sh` before authoring, so an
   existing plan is updated in place rather than forked into a second file.

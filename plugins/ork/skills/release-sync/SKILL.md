@@ -14,36 +14,33 @@ metadata:
 
 # Release Content Sync
 
-Sync the latest OrchestKit release to external knowledge systems.
+Sync the latest release of the current project to external knowledge systems (NotebookLM, a knowledge-base MCP, Slack). Every sink is opt-in and configured per project.
 
 > **CC ≥ 2.1.118 (M122):** Sync triggers on the new `claude plugin tag` annotated tag (in addition to plain `git tag`). The tag's annotation embeds the plugin manifest version, which release-sync uses as the canonical source-of-truth for the version being synced. See `src/skills/chain-patterns/references/plugin-tag.md`.
 
 ## What This Does
 
-1. Reads the latest CHANGELOG entry, CLAUDE.md, and hook README
-2. Updates the OrchestKit NotebookLM KB notebook with fresh sources
-3. Ingests the release digest into HQ Knowledge Base (if available)
+1. Reads the latest CHANGELOG entry and the project overview files that exist (README, CLAUDE.md, architecture docs)
+2. Updates your NotebookLM notebook with fresh sources
+3. Ingests the release digest into a knowledge-base MCP (if you have one)
 4. Optionally generates a new podcast from the updated notebook
 
 ## Prerequisites
 
-- MCP servers: `notebooklm-mcp` and/or `hq-content`
+- MCP servers: a NotebookLM server and/or a knowledge-base server (tool names below are examples; probe with ToolSearch for what you have)
 - NotebookLM notebook ID stored in `.claude/release-sync-config.json`
 
 ## Step 1: Detect Version and Read Sources
 
 ```python
-# Read current version from CLAUDE.md
-version = Grep(pattern="Current.*\\d+\\.\\d+\\.\\d+", path="CLAUDE.md")
+# Read the version from the release tag, or from the project's manifest
+version = Bash("git describe --tags --abbrev=0")
 
-# Read CHANGELOG — extract latest release section
+# Read CHANGELOG, extract latest release section
 changelog = Read("CHANGELOG.md", limit=80)
 
-# Read hook architecture summary
-hook_readme = Read("src/hooks/README.md", limit=100)
-
-# Read CLAUDE.md for project overview
-claude_md = Read("CLAUDE.md")
+# Read project overview files that exist (skip missing ones)
+overview = [Read(f) for f in ("README.md", "CLAUDE.md") if exists(f)]
 ```
 
 ## Step 2: Load Config
@@ -52,27 +49,30 @@ claude_md = Read("CLAUDE.md")
 config = Read(".claude/release-sync-config.json")
 # Expected format:
 # {
-#   "notebooklm_notebook_id": "0a05e680-e33b-4d8c-94b2-5df26a1af329",
-#   "hq_kb_project": "orchestkit"
+#   "notebooklm_notebook_id": "<your-notebook-id>",
+#   "kb_project": "<your-project-slug>"
 # }
+# Older configs name the project key "hq_kb_project"; read it when
+# "kb_project" is absent, so an existing setup keeps its destination.
+kb_project = config.get("kb_project") or config.get("hq_kb_project")
 ```
 
 If config doesn't exist, prompt user:
 
 ```python
 AskUserQuestion(questions=[{
-  "question": "NotebookLM notebook ID for OrchestKit KB?",
+  "question": "NotebookLM notebook ID for this project's KB?",
   "header": "Configuration",
   "options": [
-    {"label": "Use default", "description": "OrchestKit v7 — Complete KB (0a05e680...)"},
-    {"label": "I'll provide", "description": "Enter a custom notebook ID"}
+    {"label": "I'll provide", "description": "Enter the notebook ID"},
+    {"label": "Skip NotebookLM", "description": "Sync to the other targets only"}
   ]
 }])
 ```
 
 ## Step 2b: Choose Sync Targets
 
-Ask for the four target values: `notebooklm`, `hq_kb`, `slack`, `notes`.
+Ask for the four target values: `notebooklm`, `kb`, `slack`, `notes`.
 
 ```python
 # Skip the form when targets are explicit:
@@ -83,20 +83,20 @@ Ask for the four target values: `notebooklm`, `hq_kb`, `slack`, `notes`.
 # AskUserQuestion is the CC-native surface for this and a permanent MCP tool
 # slot to restate it was the parallel mechanism. One path now.
 #
-# ALL targets default to False — OrchestKit is open-source and these targets
-# (notebook IDs, HQ KB, Slack) are user-private infrastructure the plugin
+# ALL targets default to False: these targets
+# (notebook IDs, a knowledge base, Slack) are user-private infrastructure the plugin
 # cannot assume is configured. The user explicitly opts in.
 targets = {
   "notebooklm": ask_yn("Push to NotebookLM?", default=False),
-  "hq_kb":      ask_yn("Push to HQ KB?",       default=False),
+  "kb":         ask_yn("Push to knowledge base?", default=False),
   "slack":      ask_yn("Announce in Slack?",   default=False),
   "notes":      ""
 }
 ```
 
-Three AskUserQuestion round-trips. The rest of this skill reads `targets["notebooklm"]`, `targets["hq_kb"]`, `targets["slack"]`, `targets["notes"]` regardless of source.
+Three AskUserQuestion round-trips. The rest of this skill reads `targets["notebooklm"]`, `targets["kb"]`, `targets["slack"]`, `targets["notes"]` regardless of source.
 
-**Privacy note:** all targets are opt-in (default false). NotebookLM notebook IDs and HQ knowledge bases are user-private — the open-source plugin must not assume they exist or push to them implicitly.
+**Privacy note:** all targets are opt-in (default false). NotebookLM notebook IDs and knowledge bases are user-private, so never assume they exist or push to them implicitly.
 
 ## Step 3: Update NotebookLM Sources
 
@@ -108,24 +108,24 @@ ToolSearch(query="select:mcp__notebooklm-mcp__source_add")
 mcp__notebooklm-mcp__source_add(
   notebook_id=config.notebooklm_notebook_id,
   source_type="text",
-  title=f"Release {version} — {date}",
+  title=f"Release {version}, {date}",
   text=release_digest,
   wait=True
 )
 ```
 
-## Step 4: Ingest to HQ Knowledge Base (Optional)
+## Step 4: Ingest to a Knowledge Base (Optional)
 
 ```python
-# Probe HQ content MCP
-ToolSearch(query="select:mcp__hq-content__knowledge_ingest")
+# Probe for a knowledge-base ingest tool (example name; use what your server exposes)
+ToolSearch(query="knowledge ingest")
 
 # If available, ingest
-mcp__hq-content__knowledge_ingest(
-  title=f"OrchestKit {version} Release Notes",
+mcp__<kb-server>__knowledge_ingest(
+  title=f"{project} {version} Release Notes",
   content=release_digest,
-  project="orchestkit",
-  content_type="release-notes"
+  project=kb_project,  # from Step 2
+  content_type="general"  # use a type your server accepts
 )
 ```
 
@@ -136,8 +136,8 @@ AskUserQuestion(questions=[{
   "question": "Generate a podcast from the updated notebook?",
   "header": "Podcast",
   "options": [
-    {"label": "Yes — deep dive", "description": "~10 min podcast covering all changes"},
-    {"label": "Yes — brief", "description": "~3 min summary"},
+    {"label": "Yes, deep dive", "description": "~10 min podcast covering all changes"},
+    {"label": "Yes, brief", "description": "~3 min summary"},
     {"label": "No", "description": "Skip podcast generation"}
   ]
 }])
@@ -156,8 +156,8 @@ if podcast_requested:
 Report what was synced:
 
 ```
-Release Sync Complete — v{version}
+Release Sync Complete, v{version}
   NotebookLM: source added to {notebook_title}
-  HQ KB: ingested as release-notes/{version}
+  Knowledge base: ingested {version}
   Podcast: generating (poll with studio_status)
 ```

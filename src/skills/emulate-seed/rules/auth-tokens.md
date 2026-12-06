@@ -53,7 +53,7 @@ const readonlyRes = await fetch(`${GITHUB_API_BASE}/orgs/my-org/repos`, {
 # BAD: real GitHub PAT in test config — leaks if committed
 tokens:
   my_token:
-    login: yonatangross
+    login: example-user
     value: ghp_abc123realtoken456  # NEVER put real tokens here
 ```
 

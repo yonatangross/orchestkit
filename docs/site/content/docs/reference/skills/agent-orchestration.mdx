@@ -34,17 +34,21 @@ Comprehensive patterns for building and coordinating AI agents, from single-agen
 ## Quick Start
 
 ```python
-# ReAct agent loop
-async def react_loop(question: str, tools: dict, max_steps: int = 10) -> str:
-    history = REACT_PROMPT.format(tools=list(tools.keys()), question=question)
-    for step in range(max_steps):
-        response = await llm.chat([{"role": "user", "content": history}])
-        if "Final Answer:" in response.content:
-            return response.content.split("Final Answer:")[-1].strip()
-        if "Action:" in response.content:
-            action = parse_action(response.content)
-            result = await tools[action.name](*action.args)
-            history += f"\nObservation: {result}\n"
+# Native tool-use loop (ReAct without text parsing): the model returns
+# structured tool calls, the loop runs them and feeds results back.
+async def agent_loop(question: str, tools: dict, max_steps: int = 10) -> str:
+    messages = [{"role": "user", "content": question}]
+    for _ in range(max_steps):
+        response = await llm.create(messages=messages, tools=tool_schemas(tools))
+        messages.append({"role": "assistant", "content": response.content})
+        if response.stop_reason != "tool_use":  # end_turn: final answer
+            return final_text(response)
+        results = [
+            {"type": "tool_result", "tool_use_id": call.id,
+             "content": str(await tools[call.name](**call.input))}
+            for call in response.content if call.type == "tool_use"
+        ]
+        messages.append({"role": "user", "content": results})
     return "Max steps reached without answer"
 ```
 
@@ -61,7 +65,7 @@ async def multi_agent_analysis(content: str) -> dict:
 
 Patterns for autonomous LLM reasoning: ReAct (Reasoning + Acting), Plan-and-Execute with replanning, self-correction loops, and sliding-window memory management.
 
-**Key decisions:** Max steps 5-15, temperature 0.3-0.7, memory window 10-20 messages.
+**Key decisions:** Max steps 5-15, memory window 10-20 messages. Use the provider's native tool calling, not text parsing. Temperature is a per-model knob, not a loop default.
 
 ## Multi-Agent Coordination
 
@@ -71,7 +75,7 @@ Fan-out/fan-in parallelism, supervisor routing with dependency ordering, conflic
 
 ## Alternative Frameworks
 
-CrewAI hierarchical crews with Flows (1.8+), OpenAI Agents SDK handoffs and guardrails (0.12+), Microsoft Agent Framework (AutoGen + SK merger), GPT-5.2-Codex for long-horizon coding, and AG2 for open-source flexibility.
+CrewAI hierarchical crews with Flows (1.8+), OpenAI Agents SDK handoffs and guardrails (0.12+), Microsoft Agent Framework (AutoGen + SK merger), and AG2 for open-source flexibility.
 
 **Key decisions:** Match framework to team expertise + use case. LangGraph for state machines, CrewAI for role-based teams, OpenAI SDK for handoff workflows, MS Agent for enterprise compliance.
 
@@ -92,7 +96,7 @@ Local tutorials for these topics were retired; consult the first-party source an
 | CrewAI (crews, Flows, MCP tools, guardrails) | CrewAI docs (https://docs.crewai.com); context7: /crewaiinc/crewai |
 | OpenAI Agents SDK (handoffs, sessions, guardrails, MCP) | https://openai.github.io/openai-agents-python/ ; context7: /openai/openai-agents-python |
 | Microsoft Agent Framework / AutoGen (teams, termination, A2A) | https://learn.microsoft.com/en-us/agent-framework/ ; context7: /microsoft/autogen |
-| GPT-5.2-Codex capabilities, pricing, IDE integrations | OpenAI model docs (https://platform.openai.com/docs/models) |
+| Model capabilities and pricing | Provider model docs (https://platform.openai.com/docs/models) |
 | Multi-scenario state machine, architecture and skill-agnostic template deep-dives | Superseded in-skill by `rules/scenario-orchestrator.md` and `rules/scenario-routing.md` |
 
 ## References
@@ -118,8 +122,7 @@ Local tutorials for these topics were retired; consult the first-party source an
 - No step limit in agent loops (infinite loops)
 - No memory management (context overflow)
 - No error isolation in multi-agent (one failure crashes all)
-  - Note (CC 2.1.161): parallel *tool calls* now fail independently, a failed Bash no longer cancels siblings in the same batch. This caveat still applies at the agent-orchestration level, not to tool batches; `claude agents` rows now show `done/total` for fanned-out work.
-  - Note (CC 2.1.157): `claude agents` honors the `agent` field in `settings.json` for dispatched sessions; `--agent <name>` overrides it, pin the agent type explicitly when dispatching.
+  - Dated Claude Code notes on parallel tool calls and `claude agents` are in `references/ork-delta.md`.
 - Missing synthesis step (raw agent outputs not useful)
 - Mixing frameworks in one project (complexity explosion)
 - Using Agent Teams for simple sequential work (use the Agent tool)
@@ -129,78 +132,6 @@ Local tutorials for these topics were retired; consult the first-party source an
 
 - `ork-extras:langgraph` - LangGraph workflow patterns (supervisor, routing, state)
 - `function-calling` - Tool definitions and execution
-
-## Capability Details
-
-### react-loop
-**Keywords:** react, reason, act, observe, loop, agent
-**Solves:**
-- Implement ReAct pattern
-- Create reasoning loops
-- Build iterative agents
-
-### plan-execute
-**Keywords:** plan, execute, replan, multi-step, autonomous
-**Solves:**
-- Create plan then execute steps
-- Implement replanning on failure
-- Build goal-oriented agents
-
-### supervisor-coordination
-**Keywords:** supervisor, route, coordinate, fan-out, fan-in, parallel
-**Solves:**
-- Route tasks to specialized agents
-- Run agents in parallel
-- Aggregate multi-agent results
-
-### agent-debate
-**Keywords:** debate, conflict, resolution, arbitration, consensus
-**Solves:**
-- Resolve agent disagreements
-- Implement LLM arbitration
-- Handle conflicting outputs
-
-### result-synthesis
-**Keywords:** synthesize, combine, aggregate, merge, summary
-**Solves:**
-- Combine outputs from multiple agents
-- Create executive summaries
-- Score confidence across findings
-
-### crewai-patterns
-**Keywords:** crewai, crew, hierarchical, delegation, role-based, flows
-**Solves:**
-- Build role-based agent teams
-- Implement hierarchical coordination
-- Use Flows for event-driven orchestration
-
-### autogen-patterns
-**Keywords:** autogen, microsoft, agent framework, teams, enterprise, a2a
-**Solves:**
-- Build enterprise agent systems
-- Use AutoGen/SK merged framework
-- Implement A2A protocol
-
-### framework-selection
-**Keywords:** choose, compare, framework, decision, which, crewai, autogen, openai
-**Solves:**
-- Select appropriate framework
-- Compare framework capabilities
-- Match framework to requirements
-
-### scenario-orchestrator
-**Keywords:** scenario, parallel, fan-out, difficulty, progressive, demo
-**Solves:**
-- Run skill across multiple difficulty levels
-- Implement parallel scenario execution
-- Aggregate cross-scenario results
-
-### scenario-routing
-**Keywords:** route, synchronize, milestone, checkpoint, scaling
-**Solves:**
-- Route tasks by difficulty level
-- Synchronize at milestones
-- Scale inputs progressively
 
 
 ---
@@ -2305,6 +2236,11 @@ Upstream: rules/scenario-orchestrator.md and rules/scenario-routing.md (maintain
 ## Never block forever at a scenario sync point: time out, log, proceed, isolate failures
 Why: Design decision rescued from the retired multi-scenario state-machine and architecture references (Feb 2026): milestone sync is for interactive demos, free-running is for production, and a slow or failed scenario must never deadlock its siblings.
 Upstream: rules/scenario-routing.md (synchronize_at_milestone with timeout and failure isolation).
+
+## Claude Code version notes (dated)
+Why: moved out of SKILL.md so the body stays version-neutral.
+- CC 2.1.161: parallel tool calls fail independently, so a failed Bash no longer cancels siblings in the same batch. Error isolation still matters at the agent level, not for tool batches. `claude agents` rows show done/total for fanned-out work.
+- CC 2.1.157: `claude agents` honors the `agent` field in settings.json for dispatched sessions, and `--agent <name>` overrides it. Pin the agent type explicitly when dispatching.
 
 
 

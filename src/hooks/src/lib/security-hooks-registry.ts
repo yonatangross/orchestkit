@@ -6,13 +6,15 @@
  *
  * Issue #686: Centralized registry for security hook identification.
  *
- * The 3 security-critical hooks (validated by security-critical-hooks.test.ts):
+ * The 2 security-critical hooks (validated by security-critical-hooks.test.ts):
  * 1. auto-approve-safe-bash — Dual-role: rejects dangerous commands via REJECT_PATTERNS first,
  *    then auto-approves known-safe commands. Despite the name, this is a security gate.
  * 2. redact-secrets: Detects and warns on leaked secrets in tool output (stringifies
  *    Bash {stdout,stderr} payloads so object-shaped responses are scanned; #4217/#4330).
- * 3. security-command-audit: Audit logs Bash commands with secret values redacted;
- *    prefers CLAUDE_PLUGIN_DATA/logs over the project tree (#4217).
+ *
+ * security-command-audit left this set on 2026-12-05 (hook audit, claim 4): it was
+ * deleted because it never ran. No hooks.json entry named it, and its only caller
+ * fired on PreToolUse Agent while it acted only on Bash, so it wrote no audit line.
  *
  * Complementary (not in this un-disableable set): posttool/secret-handler defaults to
  * AUDIT via ORK_SECRET_HOOK (detect + warn, no blocking); set OFF or REDACT explicitly.
@@ -32,7 +34,6 @@
 export const SECURITY_HOOKS = new Set([
   'auto-approve-safe-bash',
   'redact-secrets',
-  'security-command-audit',
 ] as const);
 
 export type SecurityHookName = typeof SECURITY_HOOKS extends Set<infer T> ? T : never;

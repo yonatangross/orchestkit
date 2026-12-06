@@ -21,14 +21,15 @@ import {
 
 describe('SECURITY_HOOKS registry', () => {
   test('contains exactly 6 security-critical hooks', () => {
-    expect(SECURITY_HOOKS.size).toBe(3); // #3835: dangerous-command-blocker, file-guard, git-validator left the set
+    // #3835: dangerous-command-blocker, file-guard, git-validator left the set;
+    // 2026-12-05: security-command-audit was deleted (it never ran).
+    expect(SECURITY_HOOKS.size).toBe(2);
   });
 
   test('contains all expected security hooks', () => {
     const expected = [
       'auto-approve-safe-bash',
       'redact-secrets',
-      'security-command-audit',
     ];
     for (const hook of expected) {
       expect(SECURITY_HOOKS.has(hook as SecurityHookName)).toBe(true);
@@ -38,7 +39,7 @@ describe('SECURITY_HOOKS registry', () => {
   test('is immutable (ReadonlySet)', () => {
     // TypeScript enforces this at compile time, but verify at runtime
     // that the Set contents are correct after any mutation attempts
-    expect(SECURITY_HOOKS.size).toBe(3);
+    expect(SECURITY_HOOKS.size).toBe(2);
   });
 });
 
@@ -46,7 +47,9 @@ describe('isSecurityCritical', () => {
   test('returns true for each security hook', () => {
     expect(isSecurityCritical('auto-approve-safe-bash')).toBe(true);
     expect(isSecurityCritical('redact-secrets')).toBe(true);
-    expect(isSecurityCritical('security-command-audit')).toBe(true);
+    // 2026-12-05 hook audit: deleted, it never ran (no hooks.json entry; its
+    // one caller fired on Agent, it acted only on Bash).
+    expect(isSecurityCritical('security-command-audit')).toBe(false);
     // #3835: retired from the set; a JSON deny rule is the guarantee now
     expect(isSecurityCritical('dangerous-command-blocker')).toBe(false);
     expect(isSecurityCritical('file-guard')).toBe(false);
@@ -84,7 +87,6 @@ describe('assertCanToggle', () => {
       const message = (e as Error).message;
       expect(message).toContain('auto-approve-safe-bash');
       expect(message).toContain('redact-secrets');
-      expect(message).toContain('security-command-audit');
     }
   });
 });

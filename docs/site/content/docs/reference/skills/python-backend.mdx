@@ -100,7 +100,7 @@ Production-ready FastAPI patterns for lifespan, dependencies, middleware, and se
 | Lifespan | asynccontextmanager (not events) |
 | Dependencies | Class-based services with DI |
 | Settings | Pydantic Settings with .env |
-| Response | ORJSONResponse for performance |
+| Response | Declare a return type or `response_model`; Pydantic serializes to JSON bytes (ORJSONResponse is deprecated) |
 | Health | Check all critical dependencies |
 
 ## SQLAlchemy
@@ -520,10 +520,14 @@ async def problem_exception_handler(request: Request, exc: ProblemException):
 
 ## Response Optimization
 
-```python
-from fastapi.responses import ORJSONResponse
+Declare a return type or `response_model`. FastAPI then serializes to JSON bytes through Pydantic, which is faster than a custom response class (`ORJSONResponse` is deprecated).
 
-app = FastAPI(default_response_class=ORJSONResponse)
+```python
+app = FastAPI()
+
+@app.get("/items", response_model=list[ItemOut])
+async def list_items() -> list[ItemOut]:
+    ...
 ```
 
 **Incorrect, Creating resources at module level leads to connection leaks:**
@@ -1520,7 +1524,7 @@ class LoggingMiddleware(BaseHTTPMiddleware):
 @app.exception_handler(HTTPException)
 async def http_exception_handler(request: Request, exc: HTTPException):
     """Handle HTTP exceptions with RFC 9457 format."""
-    return ORJSONResponse(
+    return JSONResponse(
         status_code=exc.status_code,
         content={
             "type": f"https://api.example.com/problems/{exc.status_code}",
@@ -1542,7 +1546,7 @@ async def generic_exception_handler(request: Request, exc: Exception):
         error=str(exc),
     )
 
-    return ORJSONResponse(
+    return JSONResponse(
         status_code=500,
         content={
             "type": "https://api.example.com/problems/internal-error",

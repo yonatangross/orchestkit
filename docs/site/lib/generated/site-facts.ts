@@ -3,9 +3,9 @@
 
 export const SITE_FACTS = {
   "skills": {
-    "total": 114,
+    "total": 113,
     "core": 81,
-    "extras": 33,
+    "extras": 32,
     "invocable": 47
   },
   "agents": {
@@ -142,13 +142,13 @@ export const FACT_VALUES = {
   "mcpOnly.context7": 23,
   "mcpOnly.tavily": 2,
   "ork": 81,
-  "ork-extras": 33,
-  "references": 67,
-  "skills": 114,
+  "ork-extras": 32,
+  "references": 66,
+  "skills": 113,
   "skills.core": 81,
-  "skills.extras": 33,
+  "skills.extras": 32,
   "skills.invocable": 47,
-  "skills.total": 114
+  "skills.total": 113
 } as const;
 
 export type FactKey = keyof typeof FACT_VALUES;

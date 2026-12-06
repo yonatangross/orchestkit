@@ -44,7 +44,7 @@ vi.mock('../../lib/atomic-write.js', () => ({
 vi.mock('../../lib/common.js', () => mockCommonBasic());
 
 import { subagentQualityGate } from '../../subagent-stop/subagent-quality-gate.js';
-import { outputSilentSuccess, outputWarning, outputBlock } from '../../lib/common.js';
+import { outputSilentSuccess, outputWarning, outputStopBlock } from '../../lib/common.js';
 import { existsSync, writeFileSync, readFileSync } from 'node:fs';
 import { createTestContext } from '../fixtures/test-context.js';
 
@@ -101,6 +101,7 @@ describe('subagent-quality-gate', () => {
 
       // Assert
       expect(result.continue).toBe(true);
+      expect(result.decision).not.toBe('block');
     });
 
     test('always returns continue: true for failed agent', () => {
@@ -114,6 +115,7 @@ describe('subagent-quality-gate', () => {
 
       // Assert
       expect(result.continue).toBe(true);
+      expect(result.decision).not.toBe('block');
     });
 
     test('always returns continue: true even when metrics file operations fail', () => {
@@ -131,6 +133,7 @@ describe('subagent-quality-gate', () => {
 
       // Assert
       expect(result.continue).toBe(true);
+      expect(result.decision).not.toBe('block');
     });
 
     test('always returns continue: true when writeFileSync throws', () => {
@@ -149,6 +152,7 @@ describe('subagent-quality-gate', () => {
 
       // Assert
       expect(result.continue).toBe(true);
+      expect(result.decision).not.toBe('block');
     });
 
     test('returns suppressOutput: true for successful agent', () => {
@@ -436,6 +440,7 @@ describe('subagent-quality-gate', () => {
 
       // Assert
       expect(result.continue).toBe(true);
+      expect(result.decision).not.toBe('block');
     });
 
     test('handles undefined agent_id', () => {
@@ -449,6 +454,7 @@ describe('subagent-quality-gate', () => {
 
       // Assert
       expect(result.continue).toBe(true);
+      expect(result.decision).not.toBe('block');
     });
 
     test('handles empty subagent_type', () => {
@@ -494,6 +500,7 @@ describe('subagent-quality-gate', () => {
 
       // Assert
       expect(result.continue).toBe(true);
+      expect(result.decision).not.toBe('block');
     });
 
     test('handles very long error messages', () => {
@@ -508,6 +515,7 @@ describe('subagent-quality-gate', () => {
 
       // Assert
       expect(result.continue).toBe(true);
+      expect(result.decision).not.toBe('block');
       expect(outputWarning).toHaveBeenCalled();
     });
   });
@@ -639,7 +647,7 @@ describe('subagent-quality-gate', () => {
 
       expect(outputSilentSuccess).toHaveBeenCalled();
       expect(outputWarning).not.toHaveBeenCalled();
-      expect(outputBlock).not.toHaveBeenCalled();
+      expect(outputStopBlock).not.toHaveBeenCalled();
     });
 
     test('warns for non-security score below threshold', () => {
@@ -652,7 +660,7 @@ describe('subagent-quality-gate', () => {
       expect(outputWarning).toHaveBeenCalledWith(
         expect.stringContaining('code quality')
       );
-      expect(outputBlock).not.toHaveBeenCalled();
+      expect(outputStopBlock).not.toHaveBeenCalled();
     });
 
     test('BLOCKS for security score below threshold', () => {
@@ -662,8 +670,8 @@ describe('subagent-quality-gate', () => {
 
       const result = subagentQualityGate(input, testCtx);
 
-      expect(result.continue).toBe(false);
-      expect(outputBlock).toHaveBeenCalledWith(
+      expect(result.decision).toBe('block');
+      expect(outputStopBlock).toHaveBeenCalledWith(
         expect.stringContaining('below minimum')
       );
     });
@@ -677,8 +685,8 @@ describe('subagent-quality-gate', () => {
 
       const result = subagentQualityGate(input, testCtx);
 
-      expect(result.continue).toBe(false);
-      expect(outputBlock).toHaveBeenCalledWith(
+      expect(result.decision).toBe('block');
+      expect(outputStopBlock).toHaveBeenCalledWith(
         expect.stringContaining('below minimum')
       );
     });
@@ -690,7 +698,7 @@ describe('subagent-quality-gate', () => {
 
       const result = subagentQualityGate(input, testCtx);
 
-      expect(result.continue).toBe(false);
+      expect(result.decision).toBe('block');
     });
 
     test('does NOT block non-security dimensions even when low', () => {
@@ -700,7 +708,7 @@ describe('subagent-quality-gate', () => {
 
       subagentQualityGate(input, testCtx);
 
-      expect(outputBlock).not.toHaveBeenCalled();
+      expect(outputStopBlock).not.toHaveBeenCalled();
       expect(outputWarning).toHaveBeenCalled();
     });
 
@@ -711,7 +719,7 @@ describe('subagent-quality-gate', () => {
 
       subagentQualityGate(input, testCtx);
 
-      expect(outputBlock).not.toHaveBeenCalled();
+      expect(outputStopBlock).not.toHaveBeenCalled();
       expect(outputSilentSuccess).toHaveBeenCalled();
     });
 
@@ -722,8 +730,8 @@ describe('subagent-quality-gate', () => {
 
       const result = subagentQualityGate(input, testCtx);
 
-      expect(result.continue).toBe(false);
-      expect(outputBlock).toHaveBeenCalled();
+      expect(result.decision).toBe('block');
+      expect(outputStopBlock).toHaveBeenCalled();
     });
 
     test('block message includes the actual score', () => {
@@ -733,7 +741,7 @@ describe('subagent-quality-gate', () => {
 
       subagentQualityGate(input, testCtx);
 
-      expect(outputBlock).toHaveBeenCalledWith(
+      expect(outputStopBlock).toHaveBeenCalledWith(
         expect.stringContaining('3/10')
       );
     });
@@ -745,7 +753,7 @@ describe('subagent-quality-gate', () => {
 
       subagentQualityGate(input, testCtx);
 
-      expect(outputBlock).toHaveBeenCalledWith(
+      expect(outputStopBlock).toHaveBeenCalledWith(
         expect.stringContaining('below minimum 9/10')
       );
     });
@@ -757,8 +765,8 @@ describe('subagent-quality-gate', () => {
 
       const result = subagentQualityGate(input, testCtx);
 
-      expect(result.continue).toBe(false);
-      expect(outputBlock).toHaveBeenCalled();
+      expect(result.decision).toBe('block');
+      expect(outputStopBlock).toHaveBeenCalled();
     });
 
     test('handles output with no scores gracefully', () => {
@@ -793,8 +801,8 @@ describe('subagent-quality-gate', () => {
         testCtx,
       );
 
-      expect(result.continue).toBe(false);
-      expect(outputBlock).toHaveBeenCalledWith(expect.stringContaining('below minimum 9/10'));
+      expect(result.decision).toBe('block');
+      expect(outputStopBlock).toHaveBeenCalledWith(expect.stringContaining('below minimum 9/10'));
     });
 
     test('a per-dimension key cannot lower a security dimension below 9.0', () => {
@@ -805,8 +813,8 @@ describe('subagent-quality-gate', () => {
         testCtx,
       );
 
-      expect(result.continue).toBe(false);
-      expect(outputBlock).toHaveBeenCalled();
+      expect(result.decision).toBe('block');
+      expect(outputStopBlock).toHaveBeenCalled();
     });
 
     test('a non-numeric security_minimum falls back to the floor, not open', () => {
@@ -817,8 +825,8 @@ describe('subagent-quality-gate', () => {
         testCtx,
       );
 
-      expect(result.continue).toBe(false);
-      expect(outputBlock).toHaveBeenCalled();
+      expect(result.decision).toBe('block');
+      expect(outputStopBlock).toHaveBeenCalled();
     });
 
     test('a policy may raise the security floor', () => {
@@ -829,8 +837,8 @@ describe('subagent-quality-gate', () => {
         testCtx,
       );
 
-      expect(result.continue).toBe(false);
-      expect(outputBlock).toHaveBeenCalledWith(expect.stringContaining('below minimum 9.5/10'));
+      expect(result.decision).toBe('block');
+      expect(outputStopBlock).toHaveBeenCalledWith(expect.stringContaining('below minimum 9.5/10'));
     });
 
     test('updates metrics on threshold failure', () => {
