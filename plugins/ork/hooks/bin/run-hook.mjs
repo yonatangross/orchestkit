@@ -99,7 +99,6 @@ function getBundleName(hookName) {
     'permission-denied': 'permission',
     setup: 'setup',
     skill: 'skill',
-    agent: 'agent',
   };
   return bundleMap[prefix] || null;
 }
@@ -280,11 +279,20 @@ const hookName = process.argv[2];
 // block verdict is inert by design (the action already ran) and its JSON is
 // delivered on the next turn, if there is one. Under asyncRewake CC wakes
 // Claude the moment the process exits 2 and shows stderr as a system
-// reminder. So when this flag is set and the hook returns continue:false, the
-// runner repeats the stopReason on stderr and exits 2; every other outcome
-// exits 0 exactly as before. Only hooks.json entries that also carry
+// reminder. So when this flag is set and the hook blocks (decision:"block",
+// the shape of outputStopBlock/outputPostToolBlock, or a continue:false
+// halt), the runner repeats the reason on stderr and exits 2; every other
+// outcome exits 0 exactly as before. Only hooks.json entries that also carry
 // "asyncRewake": true pass the flag.
 const REWAKE = process.argv.includes('--rewake');
+
+/** The reason an async-rewake hook blocked with, or null when it did not block. */
+function rewakeReason(result) {
+  if (!result || typeof result !== 'object') return null;
+  if (result.decision === 'block') return String(result.reason || 'blocked without a reason').trim();
+  if (result.continue === false) return String(result.stopReason || 'blocked without a reason').trim();
+  return null;
+}
 
 // If no hook name provided, output silent success
 if (!hookName) {
@@ -978,9 +986,9 @@ async function runHook(parsedInput) {
     t3 = process.hrtime.bigint();
     const firingEvent = parsedInput.hook_event || '';
     emitHookResult(result, firingEvent, parsedInput.type, parsedInput.__orkEmptyPayload === true);
-    if (REWAKE && result && result.continue === false) {
-      const reason = String(result.stopReason || 'blocked without a reason').trim();
-      process.stderr.write(`[${hookName}] ${reason}\n`);
+    const wake = REWAKE ? rewakeReason(result) : null;
+    if (wake !== null) {
+      process.stderr.write(`[${hookName}] ${wake}\n`);
       process.exitCode = 2;
     }
   } catch (err) {

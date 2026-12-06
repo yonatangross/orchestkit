@@ -50,7 +50,6 @@ export function getBundleName(hookName: string): string | null {
     notification: 'notification',
     setup: 'setup',
     skill: 'skill',
-    agent: 'agent',
   };
   return bundleMap[prefix] || null;
 }

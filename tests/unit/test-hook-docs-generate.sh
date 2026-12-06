@@ -112,7 +112,7 @@ goal = mod._extract_jsdoc_description(title_paren)
 assert "Closes the most recent open" in goal, goal
 assert "M140" not in goal, goal
 
-block_src = "import { outputBlock, outputSilentSuccess } from './lib/common.js';\nexport function f() { return outputBlock('x'); }\n"
+block_src = "import { outputStopBlock, outputSilentSuccess } from './lib/common.js';\nexport function f() { return outputStopBlock('x'); }\n"
 assert mod._detect_behavior(block_src, "node run-hook.mjs skill/coverage-threshold-gate") == "blocks"
 
 # House writing rule (QA #19): generated prose carries no em dash, en dash or
@@ -216,7 +216,7 @@ if [[ -d "$HOOKS_MDX" ]]; then
     exit 1
   fi
   if grep -q '| `coverage-threshold-gate` | `*` | Fire-and-forget |' "$HOOKS_MDX/stop.mdx"; then
-    echo "coverage-threshold-gate should be Blocks (uses outputBlock), not Fire-and-forget" >&2
+    echo "coverage-threshold-gate should be Blocks (uses outputStopBlock), not Fire-and-forget" >&2
     exit 1
   fi
 fi

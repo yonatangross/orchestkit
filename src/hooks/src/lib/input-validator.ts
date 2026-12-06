@@ -35,7 +35,6 @@ const PREFIX_EVENT_MAP: Record<string, string> = {
   notification: 'Notification',
   setup: 'Setup',
   skill: 'PreToolUse|PostToolUse|Stop',
-  agent: 'PreToolUse',
 };
 
 /**

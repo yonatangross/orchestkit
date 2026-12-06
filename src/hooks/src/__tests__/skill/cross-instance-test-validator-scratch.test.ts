@@ -82,7 +82,8 @@ describe('cross-instance-test-validator skips scratch and non-git files (#3892)'
     const r = stop(project);
 
     expect(r.continue).toBe(true);
-    expect(r.stopReason).toBeUndefined();
+    expect(r.decision).not.toBe('block');
+    expect(r.reason).toBeUndefined();
     expect(r.systemMessage).toBeUndefined();
   });
 
@@ -93,6 +94,7 @@ describe('cross-instance-test-validator skips scratch and non-git files (#3892)'
     recordEdit(project, f);
 
     expect(stop(project).continue).toBe(true);
+    expect(stop(project).decision).not.toBe('block');
   });
 
   test('CC session scratchpad under a claude-<uid> dir inside a repo project: no block (the alpha.67 repro)', () => {
@@ -102,6 +104,7 @@ describe('cross-instance-test-validator skips scratch and non-git files (#3892)'
     recordEdit(project, f);
 
     expect(stop(project).continue).toBe(true);
+    expect(stop(project).decision).not.toBe('block');
   });
 
   test('a scratchpad dir under $TMPDIR: no block', () => {
@@ -111,6 +114,7 @@ describe('cross-instance-test-validator skips scratch and non-git files (#3892)'
     recordEdit(project, f);
 
     expect(stop(project).continue).toBe(true);
+    expect(stop(project).decision).not.toBe('block');
   });
 
   test('a project that is not a git repository: no block', () => {
@@ -119,6 +123,7 @@ describe('cross-instance-test-validator skips scratch and non-git files (#3892)'
     recordEdit(project, f);
 
     expect(stop(project).continue).toBe(true);
+    expect(stop(project).decision).not.toBe('block');
   });
 
   test('control: the same untested file in a git repository still blocks', () => {
@@ -129,8 +134,8 @@ describe('cross-instance-test-validator skips scratch and non-git files (#3892)'
 
     const r = stop(project);
 
-    expect(r.continue).toBe(false);
-    expect(r.stopReason).toContain(f);
+    expect(r.decision).toBe('block');
+    expect(r.reason).toContain(f);
   });
 
   test('a linked worktree (.git is a file) counts as a git repository', () => {
@@ -139,6 +144,6 @@ describe('cross-instance-test-validator skips scratch and non-git files (#3892)'
     const f = writeFile(join(project, 'src', 'svc.ts'), TS);
     recordEdit(project, f);
 
-    expect(stop(project).continue).toBe(false);
+    expect(stop(project).decision).toBe('block');
   });
 });

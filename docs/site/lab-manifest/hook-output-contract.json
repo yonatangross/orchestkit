@@ -1,0 +1,8 @@
+{
+  "slug": "hook-output-contract",
+  "source": "docs/fix--hook-output-contract/index.html",
+  "title": "Hook outputs: deny, block and advice",
+  "description": "The JSON three hook builders sent before and after the fix, and what Claude Code does with each shape.",
+  "tags": ["hooks", "permissions", "claude-code"],
+  "date": "2026-12-06"
+}

@@ -1043,7 +1043,7 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
   {
     "url": "/docs/reference/skills/doctor/references/hook-validation",
     "title": "Doctor: Hook Validation",
-    "description": "OrchestKit uses 150 global hook entries across 32 event types, compiled into 11 bundles."
+    "description": "OrchestKit uses 150 global hook entries across 32 event types, compiled into 10 bundles."
   },
   {
     "url": "/docs/reference/skills/doctor/references/mcp-pinning-check",
@@ -1293,7 +1293,7 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
   {
     "url": "/docs/reference/skills/implement/references/phase-6-pattern-check",
     "title": "Implement: Phase 6 pattern check (fork-safe)",
-    "description": "The fork cannot run pattern-consistency-enforcer on each Write/Edit (#4683), so run it once over every changed file; a \\\"continue\\\":false result names a violat..."
+    "description": "The fork cannot run pattern-consistency-enforcer on each Write/Edit (#4683), so run it once over every changed file."
   },
   {
     "url": "/docs/reference/skills/implement/references/scope-creep-detection",

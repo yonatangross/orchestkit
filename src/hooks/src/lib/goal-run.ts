@@ -23,7 +23,7 @@ import {
 } from 'node:fs';
 import { dirname, join } from 'node:path';
 import type { HookInput, HookResult } from '../types.js';
-import { outputDeny } from './output.js';
+import { outputDenyAndStop } from './output.js';
 
 const STATE_REL = join('.claude', 'state');
 
@@ -212,7 +212,7 @@ function anyBrake(projectDir: string): boolean {
 }
 
 function deny(why: string): HookResult {
-  return outputDeny(`[ork goal-budget] Tool calls are paused: ${why}`);
+  return outputDenyAndStop(`[ork goal-budget] Tool calls are paused: ${why}`);
 }
 
 /**
@@ -224,7 +224,7 @@ function deny(why: string): HookResult {
  * call with no session_id is held while any brake exists. Only a user prompt
  * (prompt/goal-tracker) or deleting the file releases.
  *
- * Deny plus `continue: false` (outputDeny). A deny alone did not end a /goal
+ * Deny plus `continue: false` (outputDenyAndStop). A deny alone did not end a /goal
  * run: measured on CC 2.1.332, it looped until the 9 Stop-block cap. The
  * end-to-end stop from `continue: false` follows the hook docs and has not been
  * measured on a live /goal run.

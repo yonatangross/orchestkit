@@ -36,7 +36,6 @@ const entryPoints = {
   notification: './src/entries/notification.ts', // Notification
   setup: './src/entries/setup.ts', // Setup (--init, --maintenance)
   skill: './src/entries/skill.ts', // Skill-specific hooks
-  agent: './src/entries/agent.ts', // Agent-specific hooks
 };
 
 const commonBuildOptions = {

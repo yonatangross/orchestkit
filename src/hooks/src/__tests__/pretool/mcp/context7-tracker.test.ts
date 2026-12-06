@@ -254,7 +254,8 @@ describe('context7-tracker', () => {
 
       // Assert
       expect(outputDeny).toHaveBeenCalledWith(expect.stringContaining('session limit'));
-      expect(result.continue).toBe(false);
+      expect(result.hookSpecificOutput?.permissionDecision).toBe('deny');
+      expect(result.continue).toBe(true);
     });
 
     it('denies when per-minute limit (10) is exceeded', () => {
@@ -274,7 +275,8 @@ describe('context7-tracker', () => {
 
       // Assert
       expect(outputDeny).toHaveBeenCalledWith(expect.stringContaining('rate limit'));
-      expect(result.continue).toBe(false);
+      expect(result.hookSpecificOutput?.permissionDecision).toBe('deny');
+      expect(result.continue).toBe(true);
     });
 
     it('allows when queries are under limits', () => {
@@ -328,7 +330,8 @@ describe('context7-tracker', () => {
 
       // Assert
       expect(outputDeny).toHaveBeenCalledWith(expect.stringContaining('session limit'));
-      expect(result.continue).toBe(false);
+      expect(result.hookSpecificOutput?.permissionDecision).toBe('deny');
+      expect(result.continue).toBe(true);
     });
 
     it('does NOT deny on a pre-#3542 log with no session field', () => {
@@ -367,7 +370,8 @@ describe('context7-tracker', () => {
       const result = context7Tracker(makeInput('mcp__context7__resolve'), testCtx);
 
       expect(outputDeny).toHaveBeenCalledWith(expect.stringContaining('session limit'));
-      expect(result.continue).toBe(false);
+      expect(result.hookSpecificOutput?.permissionDecision).toBe('deny');
+      expect(result.continue).toBe(true);
       vi.unstubAllEnvs();
     });
 

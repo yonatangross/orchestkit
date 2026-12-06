@@ -2,7 +2,7 @@
 
 ## Overview
 
-OrchestKit uses 153 global hook entries across 32 event types, compiled into 11 bundles. This reference explains how to validate and troubleshoot hooks.
+OrchestKit uses 153 global hook entries across 32 event types, compiled into 10 bundles. This reference explains how to validate and troubleshoot hooks.
 
 ## Hook Architecture
 
@@ -58,7 +58,6 @@ hooks.json (63 global + 22 agent-scoped + 1 skill-scoped entries)
 
 | Bundle | Handlers | Async |
 |--------|----------|-------|
-| agent.mjs | Agent hooks | No |
 | lifecycle.mjs | Session lifecycle | Yes |
 | notification.mjs | Alerts | Yes |
 | permission.mjs | Auto-approve | No |

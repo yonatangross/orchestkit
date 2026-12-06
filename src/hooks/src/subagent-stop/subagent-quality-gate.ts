@@ -14,7 +14,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { atomicWriteSync } from '../lib/atomic-write.js';
 import { join } from 'node:path';
 import type { HookInput, HookResult , HookContext} from '../types.js';
-import { outputSilentSuccess, outputWarning, outputBlock, logHook, getProjectDir } from '../lib/common.js';
+import { outputSilentSuccess, outputWarning, outputStopBlock, logHook, getProjectDir } from '../lib/common.js';
 import { getSubagentResult } from '../lib/subagent-result.js';
 import { getMetricsFile } from '../lib/paths.js';
 import { NOOP_CTX } from '../lib/context.js';
@@ -237,7 +237,7 @@ export function subagentQualityGate(input: HookInput, ctx: HookContext = NOOP_CT
         // Security dimensions BLOCK, non-security dimensions WARN. For a security
         // dimension `threshold` is already clamped to at least SECURITY_FLOOR.
         if (isSecurityDimension) {
-          return outputBlock(
+          return outputStopBlock(
             `Security: ${label} ${score.value}/${score.max} (${normalized.toFixed(1)}/10) ` +
               `below minimum ${threshold}/10. Resolve before proceeding.`,
           );

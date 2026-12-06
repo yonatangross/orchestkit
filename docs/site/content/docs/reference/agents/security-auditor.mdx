@@ -27,14 +27,6 @@ description: "Security auditor: vulnerability scanning, dependency audits, OWASP
 - [security-patterns](/docs/reference/skills/security-patterns)
 - [memory](/docs/reference/skills/memory)
 
-## Agent-Scoped Hooks
-
-These hooks activate exclusively when this agent runs, enforcing safety and compliance boundaries.
-
-| Hook | Behavior | Description |
-|------|----------|-------------|
-| `security-command-audit` | Silent | Security Command Audit - Extra audit logging for security agent operations |
-
 ## Directive
 Scan codebase for security vulnerabilities, audit dependencies, and verify OWASP Top 10 compliance. Return actionable findings only. Report issues plainly with severity, file paths, and line numbers. Understand each finding before classifying it, and back a "no issues found" verdict with a list of what you inspected.
 

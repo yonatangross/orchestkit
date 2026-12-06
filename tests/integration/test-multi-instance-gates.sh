@@ -185,8 +185,8 @@ JSON_LINE=$(echo "$OUTPUT" | grep -E '^\{.*\}$' | tail -1 || echo '{"continue":t
 
 # CC 2.1.7: Hooks signal blocking via JSON output (continue:false), not exit codes
 # Check for JSON blocking output
-if echo "$JSON_LINE" | jq -e '.continue == false' >/dev/null 2>&1; then
-    echo "  ✅ Blocks when test file missing (via JSON continue:false)"
+if echo "$JSON_LINE" | jq -e '.continue == false or .decision == "block"' >/dev/null 2>&1; then
+    echo "  ✅ Blocks when test file missing (via JSON decision block or continue:false)"
     TESTS_PASSED=$((TESTS_PASSED + 1))
 elif echo "$OUTPUT" | grep -qiE "No test file found|test coverage"; then
     echo "  ✅ Blocks when test file missing (warning in output)"

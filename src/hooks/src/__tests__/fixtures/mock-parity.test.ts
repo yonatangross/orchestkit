@@ -52,19 +52,21 @@ describe('mock-common parity with real common.js', () => {
     expect(postResult.hookSpecificOutput?.additionalContext).toBe('post context');
     expect(postResult.hookSpecificOutput?.hookEventName).toBe('PostToolUse');
 
-    // outputBlock must return continue: false
-    const blockResult = mock.outputBlock('blocked');
-    expect(blockResult.continue).toBe(false);
-    expect(blockResult.stopReason).toBe('blocked');
+    // outputStopBlock must return the decision block, not continue:false
+    const blockResult = mock.outputStopBlock('blocked');
+    expect(blockResult.decision).toBe('block');
+    expect(blockResult.reason).toBe('blocked');
+    expect(blockResult.continue).toBe(true);
+    expect(blockResult.stopReason).toBeUndefined();
 
     // outputSilentSuccess must return continue: true, suppressOutput: true
     const silentResult = mock.outputSilentSuccess();
     expect(silentResult.continue).toBe(true);
     expect(silentResult.suppressOutput).toBe(true);
 
-    // outputAllowWithContext must return permissionDecision: allow
-    const allowResult = mock.outputAllowWithContext('ctx');
-    expect(allowResult.hookSpecificOutput?.permissionDecision).toBe('allow');
-    expect(allowResult.hookSpecificOutput?.additionalContext).toBe('ctx');
+    // outputPreToolModelHint carries context and NO permission decision
+    const hintResult = mock.outputPreToolModelHint('ctx');
+    expect(hintResult.hookSpecificOutput?.permissionDecision).toBeUndefined();
+    expect(hintResult.hookSpecificOutput?.additionalContext).toBe('ctx');
   });
 });

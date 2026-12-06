@@ -40,7 +40,7 @@ function walk(dir: string, out: string[] = []): string[] {
   return out;
 }
 
-const CONTEXT_MARKERS = ['additionalContext', 'outputWithContext', 'outputPromptContext', 'outputAllowWithContext'];
+const CONTEXT_MARKERS = ['additionalContext', 'outputWithContext', 'outputPromptContext', 'outputPreToolModelHint'];
 
 describe('hook output caps (CC 2.1.258: additionalContext 8000 chars, silent truncation)', () => {
   const files = walk(SRC).filter((f) => {

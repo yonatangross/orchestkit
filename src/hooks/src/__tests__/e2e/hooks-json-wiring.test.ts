@@ -377,7 +377,6 @@ describe('hooks.json wiring E2E', () => {
       'permission-denied': 'permission',
       setup: 'setup',
       skill: 'skill',
-      agent: 'agent',
     };
 
     it('every command-wired hookName resolves to a real handler (no silent no-ops)', { timeout: 60000 }, async () => {
@@ -410,7 +409,6 @@ describe('hooks.json wiring E2E', () => {
         notification: () => import('../../entries/notification.js'),
         setup: () => import('../../entries/setup.js'),
         skill: () => import('../../entries/skill.js'),
-        agent: () => import('../../entries/agent.js'),
       };
       const bundleCache = new Map<string, Bundle>();
       const loadBundle = async (name: string) => {

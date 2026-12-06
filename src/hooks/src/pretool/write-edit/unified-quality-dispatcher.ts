@@ -81,7 +81,10 @@ export function unifiedWriteEditQualityDispatcher(input: HookInput, ctx: HookCon
   // --- Phase 1: Security check (can block) ---
   try {
     const securityResult = securityPatternValidator(input, ctx);
-    if (!securityResult.continue) {
+    // A deny keeps continue:true (outputDeny, 2026-12-05 hook audit), so it is
+    // checked by permissionDecision, not only by continue. Enforced by
+    // __tests__/pretool/write-edit/unified-quality-dispatcher-deny.test.ts.
+    if (!securityResult.continue || securityResult.hookSpecificOutput?.permissionDecision === 'deny') {
       return securityResult;
     }
     // If security produced a warning context, collect it as high-priority

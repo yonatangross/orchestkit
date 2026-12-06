@@ -15,12 +15,11 @@ import {
   outputSilentSuccess,
   outputSilentAllow,
   outputPermissionRequestAllow,
-  outputBlock,
+  outputStopBlock,
   outputDeny,
   outputAsk,
   outputDefer,
   outputWithContext,
-  outputAllowWithContext,
   normalizeCommand,
 } from '../lib/common.js';
 import {
@@ -274,16 +273,15 @@ describe('lib/common.ts', () => {
     });
   });
 
-  describe('outputBlock', () => {
-    test('returns a top-level hard block with NO hookSpecificOutput (#1910)', () => {
-      const result = outputBlock('Test block reason');
-      expect(result.continue).toBe(false);
-      expect(result.stopReason).toBe('Test block reason');
-      // #1910: outputBlock is event-agnostic (used on PostToolUse, SubagentStop,
-      // Elicitation, UserPromptSubmit, ConfigChange, PreToolUse, …). It must NOT
-      // emit a permissionDecision envelope (PreToolUse-only, and it was missing
-      // hookEventName → CC validator rejected it on every event). The block rides
-      // on continue:false. Structured PreToolUse denial → outputDeny().
+  describe('outputStopBlock', () => {
+    test('returns a top-level decision block with NO hookSpecificOutput (#1910)', () => {
+      const result = outputStopBlock('Test block reason');
+      expect(result.decision).toBe('block');
+      expect(result.reason).toBe('Test block reason');
+      // #1910: a block must NOT emit a permissionDecision envelope (PreToolUse-
+      // only, and it was missing hookEventName, so CC's validator rejected it).
+      // Since the 2026-12-05 hook audit the block rides on decision:'block', not
+      // continue:false. Structured PreToolUse denial is outputDeny().
       expect(result.hookSpecificOutput).toBeUndefined();
     });
   });
@@ -297,7 +295,6 @@ describe('lib/common.ts', () => {
       ['outputSilentAllow', outputSilentAllow()],
       ['outputPermissionRequestAllow', outputPermissionRequestAllow()],
       ['outputWithContext', outputWithContext('ctx', 'PreToolUse')],
-      ['outputAllowWithContext', outputAllowWithContext('ctx')],
       ['outputDeny', outputDeny('reason')],
       ['outputAsk', outputAsk('reason')],
       ['outputDefer', outputDefer('reason')],
@@ -322,16 +319,16 @@ describe('lib/common.ts', () => {
       expect(result.hookSpecificOutput?.decision).toBeUndefined();
     });
 
-    test('outputBlock emits no hookSpecificOutput (event-agnostic hard block)', () => {
-      expect(outputBlock('x').hookSpecificOutput).toBeUndefined();
+    test('outputStopBlock emits no hookSpecificOutput (top-level decision block)', () => {
+      expect(outputStopBlock('x').hookSpecificOutput).toBeUndefined();
     });
   });
 
   describe('outputDeny', () => {
-    test('returns deny with reason', () => {
+    test('returns deny with reason and keeps the turn', () => {
       const result = outputDeny('Access denied');
-      expect(result.continue).toBe(false);
-      expect(result.stopReason).toBe('Access denied');
+      expect(result.continue).toBe(true);
+      expect(result.stopReason).toBeUndefined();
       expect(result.hookSpecificOutput?.permissionDecision).toBe('deny');
       expect(result.hookSpecificOutput?.permissionDecisionReason).toBe('Access denied');
     });

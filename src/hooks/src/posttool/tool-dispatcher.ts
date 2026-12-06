@@ -228,9 +228,12 @@ function absorb(m: Merged, r: HookResult | undefined, member: PosttoolMember): v
   if (hso?.additionalContext) m.contexts.push(hso.additionalContext);
   if (r.systemMessage) m.messages.push(r.systemMessage);
   if (member.rewake) {
-    // run-hook.mjs --rewake: a stop exits 2 with the stopReason, and CC
-    // wakes Claude with it. Here it becomes a block reason Claude sees now.
-    if (r.continue === false) m.blockReasons.push(r.stopReason ?? r.reason ?? `${member.id} stopped`);
+    // run-hook.mjs --rewake (rewakeReason): a decision block or a stop exits 2
+    // with its reason, and CC wakes Claude with it. Here it becomes a block
+    // reason Claude sees now. Both shapes count, as in rewakeReason; enforced by
+    // __tests__/posttool/tool-dispatcher.test.ts (rewake handler cases).
+    if (r.decision === 'block') m.blockReasons.push(r.reason ?? `${member.id} blocked`);
+    else if (r.continue === false) m.blockReasons.push(r.stopReason ?? r.reason ?? `${member.id} stopped`);
     return;
   }
   if (member.async) return;

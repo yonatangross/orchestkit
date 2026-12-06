@@ -7,7 +7,7 @@
  * THREE LEVELS (prefer the simplest that works):
  *
  * 1. NO MOCK — import from output.ts directly (23 pure exports, never mock)
- *    import { outputBlock } from '../../lib/output.js';
+ *    import { outputStopBlock } from '../../lib/output.js';
  *
  * 2. mockEnv() / mockLog() — mock only the effectful module you need
  *    vi.mock('../../lib/env.js', () => mockEnv());
@@ -21,6 +21,9 @@
 
 import { vi } from 'vitest';
 import type { HookResult, HookInput } from '../../types.js';
+// Pure, side-effect free: the permission and block builders below wrap the real
+// ones, so their shapes match lib/output.ts by construction.
+import * as realOutput from '../../lib/output.js';
 
 // =============================================================================
 // TYPE SAFETY: Import the real module type so our mocks stay in sync
@@ -61,7 +64,7 @@ const SIDE_EFFECT_STUBS = {
 
 /**
  * Spreads the REAL common.js module, only replacing side-effectful functions.
- * Output helpers (outputPromptContext, outputBlock, etc.) are REAL — their
+ * Output helpers (outputPromptContext, outputStopBlock, etc.) are REAL — their
  * return shapes are always correct by construction.
  *
  * Usage:
@@ -121,11 +124,11 @@ export function mockCommonBasic(
         decision: { behavior: 'allow' },
       },
     })),
-    outputBlock: vi.fn((reason: string): HookResult => ({
-      continue: false,
-      stopReason: reason,
-      hookSpecificOutput: { permissionDecision: 'deny', permissionDecisionReason: reason },
-    })),
+    outputStopBlock: vi.fn(realOutput.outputStopBlock),
+    outputPostToolBlock: vi.fn(realOutput.outputPostToolBlock),
+    outputConfigChangeBlock: vi.fn(realOutput.outputConfigChangeBlock),
+    outputElicitationBlock: vi.fn(realOutput.outputElicitationBlock),
+    outputStopSession: vi.fn(realOutput.outputStopSession),
     outputWithContext: vi.fn((
       ctx: string,
       hookEventName: 'PostToolUse' | 'PostToolUseFailure' = 'PostToolUse',
@@ -189,15 +192,6 @@ export function mockCommonBasic(
         permissionDecisionReason: reason,
       },
     })),
-    outputAllowWithContext: vi.fn((ctx: string, systemMessage?: string): HookResult => {
-      const result: HookResult = {
-        continue: true,
-        hookSpecificOutput: { hookEventName: 'PreToolUse', additionalContext: ctx, permissionDecision: 'allow' },
-      };
-      if (systemMessage) result.systemMessage = systemMessage;
-      else result.suppressOutput = true;
-      return result;
-    }),
     // Mirrors the real outputPreToolAdvisory: user (systemMessage) + Claude
     // (additionalContext), and deliberately NO permissionDecision (#2947).
     outputPreToolAdvisory: vi.fn((message: string): HookResult => ({
@@ -214,11 +208,8 @@ export function mockCommonBasic(
     })),
     outputError: vi.fn((message: string): HookResult => ({ continue: true, systemMessage: message })),
     outputWarning: vi.fn((message: string): HookResult => ({ continue: true, systemMessage: `\u26a0 ${message}` })),
-    outputDeny: vi.fn((reason: string): HookResult => ({
-      continue: false,
-      stopReason: reason,
-      hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'deny', permissionDecisionReason: reason },
-    })),
+    outputDeny: vi.fn(realOutput.outputDeny),
+    outputDenyAndStop: vi.fn(realOutput.outputDenyAndStop),
     outputAsk: vi.fn((reason: string): HookResult => ({
       continue: true,
       suppressOutput: true,

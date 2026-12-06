@@ -1184,11 +1184,11 @@ const TRANSCRIPT_DENY =
 /**
  * A deny that blocks the call but keeps the turn: the deny text asks the model
  * to print the review, which continue:false would stop (CR 4237744111). The
- * throw path uses it too (HOLD 6098834922 should 3).
+ * throw path uses it too (HOLD 6098834922 should 3). outputDeny() keeps the
+ * turn itself since the 2026-12-05 hook audit.
  */
 function keepTurnDeny(reason: string): HookResult {
-  const { stopReason: _stop, ...denied } = outputDeny(reason);
-  return { ...denied, continue: true };
+  return outputDeny(reason);
 }
 
 function deny(ctx: HookContext, input: HookInput, reason: string): HookResult {
