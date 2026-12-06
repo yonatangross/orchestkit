@@ -18,6 +18,21 @@ export interface ChangelogEntry {
 
 export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
   {
+    "version": "10.24.2",
+    "date": "2026-12-06",
+    "compareUrl": "https://github.com/yonatangross/orchestkit/compare/v10.24.1...v10.24.2",
+    "sections": [
+      {
+        "type": "fixed",
+        "heading": "Bug Fixes",
+        "items": [
+          "**hooks:** deny, block and advisory outputs follow the hook contract ([#5609](https://github.com/yonatangross/orchestkit/issues/5609)) ([3d346a9](https://github.com/yonatangross/orchestkit/commit/3d346a9c117fac756b7fca14f44121717d5bb3c0))",
+          "**skills,agents:** ideal pass on the 19 remaining audit items ([#5611](https://github.com/yonatangross/orchestkit/issues/5611)) ([edf2fe3](https://github.com/yonatangross/orchestkit/commit/edf2fe360f5f39ccf7f9216f7eb09da429156826))"
+        ]
+      }
+    ]
+  },
+  {
     "version": "10.24.1",
     "date": "2026-12-05",
     "compareUrl": "https://github.com/yonatangross/orchestkit/compare/v10.24.0...v10.24.1",
