@@ -3,7 +3,7 @@
 // Created: 2026-04-19
 //
 // Validates a Claude Design handoff bundle against the schema documented
-// in src/agents/claude-design-orchestrator.md. The real schema (observed
+// in src/skills/design-to-code/references/export-formats.md. The real schema (observed
 // during the #1399 dogfood) is a gzipped tarball with:
 //
 //   <project-name>/

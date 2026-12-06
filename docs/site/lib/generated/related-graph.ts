@@ -329,10 +329,6 @@ export const RELATED_GRAPH: RelatedGraphData = {
       "title": "CI/CD Engineer",
       "inbound": 2
     },
-    "/docs/reference/agents/claude-design-orchestrator": {
-      "title": "Claude Design Orchestrator",
-      "inbound": 1
-    },
     "/docs/reference/agents/code-quality-reviewer": {
       "title": "Code Quality Reviewer",
       "inbound": 2
@@ -361,10 +357,6 @@ export const RELATED_GRAPH: RelatedGraphData = {
       "title": "Deployment Manager",
       "inbound": 2
     },
-    "/docs/reference/agents/design-context-extractor": {
-      "title": "Design Context Extractor",
-      "inbound": 1
-    },
     "/docs/reference/agents/design-system-architect": {
       "title": "Design System Architect",
       "inbound": 2
@@ -392,10 +384,6 @@ export const RELATED_GRAPH: RelatedGraphData = {
     "/docs/reference/agents/frontend-ui-developer": {
       "title": "Frontend UI Developer",
       "inbound": 2
-    },
-    "/docs/reference/agents/genui-architect": {
-      "title": "Genui Architect",
-      "inbound": 1
     },
     "/docs/reference/agents/git-operations-engineer": {
       "title": "Git Operations Engineer",
@@ -435,10 +423,6 @@ export const RELATED_GRAPH: RelatedGraphData = {
     },
     "/docs/reference/agents/security-auditor": {
       "title": "Security Auditor",
-      "inbound": 2
-    },
-    "/docs/reference/agents/security-layer-auditor": {
-      "title": "Security Layer Auditor",
       "inbound": 2
     },
     "/docs/reference/agents/system-design-reviewer": {
@@ -727,7 +711,7 @@ export const RELATED_GRAPH: RelatedGraphData = {
     },
     "/docs/reference/skills/component-search": {
       "title": "Component Search",
-      "inbound": 9
+      "inbound": 7
     },
     "/docs/reference/skills/configure": {
       "title": "Configure",
@@ -783,7 +767,7 @@ export const RELATED_GRAPH: RelatedGraphData = {
     },
     "/docs/reference/skills/design-context-extract": {
       "title": "Design Context Extract",
-      "inbound": 9
+      "inbound": 7
     },
     "/docs/reference/skills/design-import": {
       "title": "Design Import",
@@ -799,11 +783,11 @@ export const RELATED_GRAPH: RelatedGraphData = {
     },
     "/docs/reference/skills/design-system-tokens": {
       "title": "Design System Tokens",
-      "inbound": 6
+      "inbound": 5
     },
     "/docs/reference/skills/design-to-code": {
       "title": "Design To Code",
-      "inbound": 9
+      "inbound": 8
     },
     "/docs/reference/skills/dev": {
       "title": "Dev",
@@ -971,98 +955,14 @@ export const RELATED_GRAPH: RelatedGraphData = {
     },
     "/docs/reference/skills/implement": {
       "title": "Implement",
-      "inbound": 27
+      "inbound": 6
     },
     "/docs/reference/skills/implement/checklists": {
       "title": "Implement: Checklists",
       "inbound": 1
     },
-    "/docs/reference/skills/implement/references/agent-phases": {
-      "title": "Implement: Agent Phases Reference",
-      "inbound": 1
-    },
-    "/docs/reference/skills/implement/references/agent-teams-full-stack": {
-      "title": "Implement: Agent Teams: Full-Stack Feature Pipeline",
-      "inbound": 1
-    },
-    "/docs/reference/skills/implement/references/agent-teams-phases": {
-      "title": "Implement: Agent Teams Phase Alternatives",
-      "inbound": 1
-    },
-    "/docs/reference/skills/implement/references/agent-teams-security-audit": {
-      "title": "Implement: Agent Teams: Security Audit Pipeline",
-      "inbound": 1
-    },
-    "/docs/reference/skills/implement/references/blast-radius-clarification": {
-      "title": "Implement: Blast-Radius Clarification (ask \\\"what\\\" before \\\"how\\\")",
-      "inbound": 1
-    },
-    "/docs/reference/skills/implement/references/cc-enhancements": {
-      "title": "Implement: CC 2.1.30+ Enhancements",
-      "inbound": 1
-    },
-    "/docs/reference/skills/implement/references/claude-code": {
-      "title": "Implement: Claude Code adapter: implement",
-      "inbound": 1
-    },
-    "/docs/reference/skills/implement/references/dispatch-envelope": {
-      "title": "Implement: Dispatch envelope",
-      "inbound": 1
-    },
-    "/docs/reference/skills/implement/references/e2e-verification": {
-      "title": "Implement: E2E Verification Guide",
-      "inbound": 1
-    },
-    "/docs/reference/skills/implement/references/effort-ladder": {
-      "title": "Implement: Effort Ladder: when implement runs at low",
-      "inbound": 1
-    },
-    "/docs/reference/skills/implement/references/feedback-loop": {
-      "title": "Implement: Continuous Feedback Loop",
-      "inbound": 1
-    },
-    "/docs/reference/skills/implement/references/interview-mode": {
-      "title": "Implement: Interview / Take-Home Mode",
-      "inbound": 1
-    },
-    "/docs/reference/skills/implement/references/manual-worktree-pattern": {
-      "title": "Implement: Manual Pre-Create Worktree Pattern",
-      "inbound": 1
-    },
-    "/docs/reference/skills/implement/references/micro-planning-guide": {
-      "title": "Implement: Micro-Planning Guide",
-      "inbound": 1
-    },
-    "/docs/reference/skills/implement/references/orchestration-modes": {
-      "title": "Implement: Orchestration Mode Selection",
-      "inbound": 1
-    },
-    "/docs/reference/skills/implement/references/phase-6-pattern-check": {
-      "title": "Implement: Phase 6 pattern check (fork-safe)",
-      "inbound": 1
-    },
-    "/docs/reference/skills/implement/references/scope-creep-detection": {
-      "title": "Implement: Scope Creep Detection",
-      "inbound": 1
-    },
-    "/docs/reference/skills/implement/references/team-worktree-setup": {
-      "title": "Implement: Team Worktree Setup",
-      "inbound": 1
-    },
-    "/docs/reference/skills/implement/references/test-requirements-matrix": {
-      "title": "Implement: Test Requirements Matrix",
-      "inbound": 1
-    },
-    "/docs/reference/skills/implement/references/tier-classification": {
-      "title": "Implement: Tier Classification & Workflow Mapping",
-      "inbound": 1
-    },
-    "/docs/reference/skills/implement/references/worktree-isolation-mode": {
-      "title": "Implement: Worktree Isolation Mode",
-      "inbound": 1
-    },
-    "/docs/reference/skills/implement/references/worktree-workflow": {
-      "title": "Implement: Git Worktree Workflow",
+    "/docs/reference/skills/implement/references": {
+      "title": "Implement: References",
       "inbound": 1
     },
     "/docs/reference/skills/implement/rules": {
@@ -1087,7 +987,7 @@ export const RELATED_GRAPH: RelatedGraphData = {
     },
     "/docs/reference/skills/json-render-catalog": {
       "title": "Json Render Catalog",
-      "inbound": 3
+      "inbound": 2
     },
     "/docs/reference/skills/langgraph": {
       "title": "Langgraph",
@@ -1107,11 +1007,11 @@ export const RELATED_GRAPH: RelatedGraphData = {
     },
     "/docs/reference/skills/mcp-visual-output": {
       "title": "MCP Visual Output",
-      "inbound": 3
+      "inbound": 2
     },
     "/docs/reference/skills/memory": {
       "title": "Memory",
-      "inbound": 37
+      "inbound": 34
     },
     "/docs/reference/skills/memory-fabric": {
       "title": "Memory Fabric",
@@ -1123,7 +1023,7 @@ export const RELATED_GRAPH: RelatedGraphData = {
     },
     "/docs/reference/skills/multi-surface-render": {
       "title": "Multi Surface Render",
-      "inbound": 3
+      "inbound": 2
     },
     "/docs/reference/skills/multimodal-llm": {
       "title": "Multimodal LLM",
@@ -1223,7 +1123,7 @@ export const RELATED_GRAPH: RelatedGraphData = {
     },
     "/docs/reference/skills/security-patterns": {
       "title": "Security Patterns",
-      "inbound": 11
+      "inbound": 10
     },
     "/docs/reference/skills/setup": {
       "title": "Setup",
@@ -1758,7 +1658,6 @@ export const RELATED_GRAPH: RelatedGraphData = {
       "/docs/reference/agents/ai-safety-auditor",
       "/docs/reference/agents/backend-system-architect",
       "/docs/reference/agents/ci-cd-engineer",
-      "/docs/reference/agents/claude-design-orchestrator",
       "/docs/reference/agents/code-quality-reviewer",
       "/docs/reference/agents/component-curator",
       "/docs/reference/agents/data-pipeline-engineer",
@@ -1766,7 +1665,6 @@ export const RELATED_GRAPH: RelatedGraphData = {
       "/docs/reference/agents/debug-investigator",
       "/docs/reference/agents/demo-producer",
       "/docs/reference/agents/deployment-manager",
-      "/docs/reference/agents/design-context-extractor",
       "/docs/reference/agents/design-system-architect",
       "/docs/reference/agents/emulate-engineer",
       "/docs/reference/agents/eval-runner",
@@ -1774,7 +1672,6 @@ export const RELATED_GRAPH: RelatedGraphData = {
       "/docs/reference/agents/expect-agent",
       "/docs/reference/agents/frontend-performance-engineer",
       "/docs/reference/agents/frontend-ui-developer",
-      "/docs/reference/agents/genui-architect",
       "/docs/reference/agents/git-operations-engineer",
       "/docs/reference/agents/infrastructure-architect",
       "/docs/reference/agents/llm-integrator",
@@ -1785,7 +1682,6 @@ export const RELATED_GRAPH: RelatedGraphData = {
       "/docs/reference/agents/python-performance-engineer",
       "/docs/reference/agents/release-engineer",
       "/docs/reference/agents/security-auditor",
-      "/docs/reference/agents/security-layer-auditor",
       "/docs/reference/agents/system-design-reviewer",
       "/docs/reference/agents/test-generator",
       "/docs/reference/agents/web-research-analyst",
@@ -1816,12 +1712,6 @@ export const RELATED_GRAPH: RelatedGraphData = {
       "/docs/reference/skills/github-operations",
       "/docs/reference/skills/memory",
       "/docs/reference/skills/security-patterns"
-    ],
-    "/docs/reference/agents/claude-design-orchestrator": [
-      "/docs/reference/skills/component-search",
-      "/docs/reference/skills/design-context-extract",
-      "/docs/reference/skills/design-to-code",
-      "/docs/reference/skills/memory"
     ],
     "/docs/reference/agents/code-quality-reviewer": [
       "/docs/reference/skills/architecture-patterns",
@@ -1862,11 +1752,6 @@ export const RELATED_GRAPH: RelatedGraphData = {
     "/docs/reference/agents/deployment-manager": [
       "/docs/reference/skills/devops-deployment",
       "/docs/reference/skills/github-operations",
-      "/docs/reference/skills/memory"
-    ],
-    "/docs/reference/agents/design-context-extractor": [
-      "/docs/reference/skills/design-context-extract",
-      "/docs/reference/skills/design-system-tokens",
       "/docs/reference/skills/memory"
     ],
     "/docs/reference/agents/design-system-architect": [
@@ -1917,12 +1802,6 @@ export const RELATED_GRAPH: RelatedGraphData = {
       "/docs/reference/skills/react-server-components-framework",
       "/docs/reference/skills/testing-e2e",
       "/docs/reference/skills/testing-unit"
-    ],
-    "/docs/reference/agents/genui-architect": [
-      "/docs/reference/skills/component-search",
-      "/docs/reference/skills/json-render-catalog",
-      "/docs/reference/skills/mcp-visual-output",
-      "/docs/reference/skills/multi-surface-render"
     ],
     "/docs/reference/agents/git-operations-engineer": [
       "/docs/reference/skills/architecture-decision-record",
@@ -1975,10 +1854,6 @@ export const RELATED_GRAPH: RelatedGraphData = {
       "/docs/reference/skills/release-sync"
     ],
     "/docs/reference/agents/security-auditor": [
-      "/docs/reference/skills/memory",
-      "/docs/reference/skills/security-patterns"
-    ],
-    "/docs/reference/agents/security-layer-auditor": [
       "/docs/reference/skills/memory",
       "/docs/reference/skills/security-patterns"
     ],
@@ -2410,97 +2285,13 @@ export const RELATED_GRAPH: RelatedGraphData = {
     "/docs/reference/skills/i18n-date-patterns": [],
     "/docs/reference/skills/implement": [
       "/docs/reference/skills/implement/checklists",
-      "/docs/reference/skills/implement/references/agent-phases",
-      "/docs/reference/skills/implement/references/agent-teams-full-stack",
-      "/docs/reference/skills/implement/references/agent-teams-phases",
-      "/docs/reference/skills/implement/references/agent-teams-security-audit",
-      "/docs/reference/skills/implement/references/blast-radius-clarification",
-      "/docs/reference/skills/implement/references/cc-enhancements",
-      "/docs/reference/skills/implement/references/claude-code",
-      "/docs/reference/skills/implement/references/dispatch-envelope",
-      "/docs/reference/skills/implement/references/e2e-verification",
-      "/docs/reference/skills/implement/references/effort-ladder",
-      "/docs/reference/skills/implement/references/feedback-loop",
-      "/docs/reference/skills/implement/references/interview-mode",
-      "/docs/reference/skills/implement/references/manual-worktree-pattern",
-      "/docs/reference/skills/implement/references/micro-planning-guide",
-      "/docs/reference/skills/implement/references/orchestration-modes",
-      "/docs/reference/skills/implement/references/phase-6-pattern-check",
-      "/docs/reference/skills/implement/references/scope-creep-detection",
-      "/docs/reference/skills/implement/references/team-worktree-setup",
-      "/docs/reference/skills/implement/references/test-requirements-matrix",
-      "/docs/reference/skills/implement/references/tier-classification",
-      "/docs/reference/skills/implement/references/worktree-isolation-mode",
-      "/docs/reference/skills/implement/references/worktree-workflow",
+      "/docs/reference/skills/implement/references",
       "/docs/reference/skills/implement/rules"
     ],
     "/docs/reference/skills/implement/checklists": [
       "/docs/reference/skills/implement"
     ],
-    "/docs/reference/skills/implement/references/agent-phases": [
-      "/docs/reference/skills/implement"
-    ],
-    "/docs/reference/skills/implement/references/agent-teams-full-stack": [
-      "/docs/reference/skills/implement"
-    ],
-    "/docs/reference/skills/implement/references/agent-teams-phases": [
-      "/docs/reference/skills/implement"
-    ],
-    "/docs/reference/skills/implement/references/agent-teams-security-audit": [
-      "/docs/reference/skills/implement"
-    ],
-    "/docs/reference/skills/implement/references/blast-radius-clarification": [
-      "/docs/reference/skills/implement"
-    ],
-    "/docs/reference/skills/implement/references/cc-enhancements": [
-      "/docs/reference/skills/implement"
-    ],
-    "/docs/reference/skills/implement/references/claude-code": [
-      "/docs/reference/skills/implement"
-    ],
-    "/docs/reference/skills/implement/references/dispatch-envelope": [
-      "/docs/reference/skills/implement"
-    ],
-    "/docs/reference/skills/implement/references/e2e-verification": [
-      "/docs/reference/skills/implement"
-    ],
-    "/docs/reference/skills/implement/references/effort-ladder": [
-      "/docs/reference/skills/implement"
-    ],
-    "/docs/reference/skills/implement/references/feedback-loop": [
-      "/docs/reference/skills/implement"
-    ],
-    "/docs/reference/skills/implement/references/interview-mode": [
-      "/docs/reference/skills/implement"
-    ],
-    "/docs/reference/skills/implement/references/manual-worktree-pattern": [
-      "/docs/reference/skills/implement"
-    ],
-    "/docs/reference/skills/implement/references/micro-planning-guide": [
-      "/docs/reference/skills/implement"
-    ],
-    "/docs/reference/skills/implement/references/orchestration-modes": [
-      "/docs/reference/skills/implement"
-    ],
-    "/docs/reference/skills/implement/references/phase-6-pattern-check": [
-      "/docs/reference/skills/implement"
-    ],
-    "/docs/reference/skills/implement/references/scope-creep-detection": [
-      "/docs/reference/skills/implement"
-    ],
-    "/docs/reference/skills/implement/references/team-worktree-setup": [
-      "/docs/reference/skills/implement"
-    ],
-    "/docs/reference/skills/implement/references/test-requirements-matrix": [
-      "/docs/reference/skills/implement"
-    ],
-    "/docs/reference/skills/implement/references/tier-classification": [
-      "/docs/reference/skills/implement"
-    ],
-    "/docs/reference/skills/implement/references/worktree-isolation-mode": [
-      "/docs/reference/skills/implement"
-    ],
-    "/docs/reference/skills/implement/references/worktree-workflow": [
+    "/docs/reference/skills/implement/references": [
       "/docs/reference/skills/implement"
     ],
     "/docs/reference/skills/implement/rules": [
@@ -2717,7 +2508,6 @@ export const RELATED_GRAPH: RelatedGraphData = {
     "/docs/skills/by-category/security": [
       "/docs/reference/agents/ai-safety-auditor",
       "/docs/reference/agents/security-auditor",
-      "/docs/reference/agents/security-layer-auditor",
       "/docs/reference/skills/audit-activation",
       "/docs/reference/skills/audit-full",
       "/docs/reference/skills/browser-tools",

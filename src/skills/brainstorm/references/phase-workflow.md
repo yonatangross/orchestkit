@@ -50,7 +50,7 @@ Do NOT suggest patterns marked OVERKILL for this tier in the scope-appropriate-a
 | Auth/Security | `security-auditor`, `backend-system-architect` | auth-patterns |
 | AI/LLM | `llm-integrator`, `workflow-architect` | rag-retrieval |
 | Performance | `frontend-performance-engineer` | performance |
-| Design/UI System | `design-context-extractor`, `component-curator`, `frontend-ui-developer` | design-to-code, component-search, design-context-extract |
+| Design/UI System | `design-system-architect`, `component-curator`, `frontend-ui-developer` | design-to-code, component-search, design-context-extract |
 | DevOps/Infra | `infrastructure-architect`, `ci-cd-engineer` | devops-deployment |
 | Product/Business | `product-strategist`, `web-research-analyst` | competitive-analysis, user-research, browser-tools |
 | Event-Driven | `event-driven-architect`, `backend-system-architect` | database-patterns |

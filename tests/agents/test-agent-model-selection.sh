@@ -13,7 +13,6 @@ AGENTS_DIR="$REPO_ROOT/src/agents"
 # after PinchBench analysis (read-only agents, no write tools, disallowedTools enforced)
 PROHIBITED_HAIKU_AGENTS=(
   "security-auditor"
-  "security-layer-auditor"
 )
 
 FAILED=0

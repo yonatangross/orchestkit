@@ -74,7 +74,7 @@
       "expectedBehavior": [
         "Selects import mode and reads references/import-mode.md",
         "Opens the export with scripts/inspect-export.mjs, never with unzip or tar",
-        "Delegates parsing and component dedup to the claude-design-orchestrator agent",
+        "Parses the export and dedups components itself in the fork, with no agent spawn",
         "Writes components and a provenance file under .claude/design-handoffs/, opens no PR"
       ]
     },

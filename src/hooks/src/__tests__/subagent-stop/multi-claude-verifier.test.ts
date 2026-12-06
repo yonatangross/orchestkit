@@ -8,7 +8,7 @@
  * - backend with API -> security-auditor
  * - sensitive files -> security-auditor
  * - database-engineer -> code-quality-reviewer
- * - workflow-architect -> security-layer-auditor
+ * - workflow-architect -> security-auditor
  *
  * CC 2.1.7 Compliant: All paths return continue: true (non-blocking)
  */
@@ -385,11 +385,11 @@ describe('multi-claude-verifier', () => {
   });
 
   // ---------------------------------------------------------------------------
-  // Rule 6: workflow-architect -> security-layer-auditor
+  // Rule 6: workflow-architect -> security-auditor
   // ---------------------------------------------------------------------------
 
-  describe('rule 6: workflow-architect -> security-layer-auditor', () => {
-    test('triggers security-layer-auditor after workflow-architect', () => {
+  describe('rule 6: workflow-architect -> security-auditor', () => {
+    test('triggers security-auditor after workflow-architect', () => {
       // Arrange
       const input = createSubagentStopInput(
         'workflow-architect',
@@ -401,7 +401,7 @@ describe('multi-claude-verifier', () => {
 
       // Assert
       expect(result.continue).toBe(true);
-      expect(result.systemMessage).toContain('security-layer-auditor');
+      expect(result.systemMessage).toContain('security-auditor');
       expect(result.systemMessage).toContain('LangGraph workflow');
     });
   });
@@ -569,7 +569,7 @@ describe('multi-claude-verifier', () => {
       const result = multiClaudeVerifier(input, testCtx);
 
       // Assert
-      expect(result.systemMessage).toContain('security-layer-auditor');
+      expect(result.systemMessage).toContain('security-auditor');
     });
   });
 

@@ -29,7 +29,7 @@ Explore codebase?              → Explore (built-in)
 Unsure OR mixed concerns?      → workflow-architect
 ```
 
-### Agent registry (36 agents)
+### Agent registry (32 agents)
 
 | Agent | Category | Model | Effort | When to spawn |
 |---|---|---|---|---|

@@ -222,8 +222,8 @@ Write(f".claude/design-handoffs/{bundle_id}.json", provenance)
 
 | Concern | Owned by |
 |---|---|
-| Opening and reading the export | `inspect-export.mjs` and the `claude-design-orchestrator` agent (called by import mode) |
-| Component dedup | Orchestrator agent (called by import mode) |
+| Opening and reading the export | `inspect-export.mjs` and import mode Phase 1 |
+| Component dedup | Import mode Phase 1 |
 | Test execution (CI) | GitHub Actions: ship mode only generates tests |
 | Merging the PR | Human reviewer. Never auto-merge |
 

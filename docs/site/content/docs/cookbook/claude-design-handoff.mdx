@@ -12,7 +12,7 @@ import { MinCC } from '@/components/count';
 This cookbook walks through the full design-to-PR loop end-to-end.
 
 <Callout type="info">
-Claude Design is in research preview. The handoff bundle schema is provisional; the `claude-design-orchestrator` agent adapts to schema changes and surfaces deviations rather than failing silently.
+Claude Design is in research preview. The handoff bundle schema is provisional; import mode adapts to schema changes and surfaces deviations rather than failing silently.
 </Callout>
 
 ## What You'll Use
@@ -21,7 +21,6 @@ Claude Design is in research preview. The handoff bundle schema is provisional; 
 |---|---|---|
 | `/ork:design-ship` | Skill | One-shot Design URL → PR |
 | `/ork:design-import` | Skill | Just the import (no tests, no PR) |
-| `claude-design-orchestrator` | Agent | Parses bundle, dedups components, tracks provenance |
 | `post-design-import` | Hook | Auto-suggests verification after import |
 | `/ork:design-to-code` | Skill (composed) | Owns the actual EXTRACT/MATCH/ADAPT/RENDER pipeline |
 | `/ork:cover` | Skill (composed) | Generates Storybook stories and Playwright tests |

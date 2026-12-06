@@ -195,7 +195,7 @@ function checkAutoSpawnConditions(agentType: string, agentOutput: string, error:
 
   // Rule 2: Any agent with sensitive file changes -> security-auditor
   if (containsSensitiveFiles(agentOutput)) {
-    if (agentType !== 'security-auditor' && agentType !== 'security-layer-auditor') {
+    if (agentType !== 'security-auditor') {
       logSpawn('Rule matched: sensitive files detected -> security-auditor');
       return {
         target: 'security-auditor',
@@ -215,13 +215,13 @@ function checkAutoSpawnConditions(agentType: string, agentOutput: string, error:
     };
   }
 
-  // Rule 4: backend-system-architect with auth/security mentions -> security-layer-auditor
+  // Rule 4: backend-system-architect with auth/security mentions -> security-auditor
   if (agentType === 'backend-system-architect') {
     const lowerOutput = agentOutput.toLowerCase();
     if (/authentication|authorization|security|access.control|rbac|acl/.test(lowerOutput)) {
-      logSpawn('Rule matched: backend-system-architect with auth -> security-layer-auditor');
+      logSpawn('Rule matched: backend-system-architect with auth -> security-auditor');
       return {
-        target: 'security-layer-auditor',
+        target: 'security-auditor',
         reason: 'backend-system-architect designed auth/security layer - validation required',
         priority: 'high',
       };

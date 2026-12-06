@@ -220,7 +220,7 @@ security-auditor           "Vulnerabilities found"
 backend-system-architect   "Fixes implemented"
         |
         v
-security-layer-auditor     "Defense-in-depth verified"
+security-auditor           "Fixes re-verified"
 ```
 
 ## Pattern 4: Nested Delegation (CC 2.1.172+)
@@ -331,10 +331,9 @@ To create a custom multi-agent pattern:
 Example: A custom "security hardening" workflow:
 
 ```python
-# Phase 1: Parallel audits (3 agents)
+# Phase 1: Parallel audits (2 agents)
 Task(subagent_type="security-auditor", prompt="OWASP scan...", run_in_background=True)
 Task(subagent_type="ai-safety-auditor", prompt="LLM safety...", run_in_background=True)
-Task(subagent_type="security-layer-auditor", prompt="8-layer check...", run_in_background=True)
 
 # Phase 2: Fix (after all audits complete)
 Task(subagent_type="backend-system-architect", prompt="Fix findings...")
@@ -355,4 +354,4 @@ Task(subagent_type="security-auditor", prompt="Re-scan...")
 ## What's Next
 
 - [Writing Agents](/docs/agents/writing-agents): Build your own agent to add to these workflows
-- [Agents Overview](/docs/agents/overview): Full reference of all 36 agents
+- [Agents Overview](/docs/agents/overview): Full reference of all 32 agents

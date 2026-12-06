@@ -55,7 +55,7 @@ export const AGENT_ICONS: Record<string, string> = {
   'release-engineer': '\u{1f4e6}', 'demo-producer': '\u{1f3ac}',
   'design-system-architect': '\u{1f3a8}', 'component-curator': '\u{1f9e9}',
   'multimodal-specialist': '\u{1f5bc}\ufe0f', 'event-driven-architect': '\u26a1',
-  'python-performance-engineer': '\u{1f40d}', 'genui-architect': '\u{1f5a5}\ufe0f',
+  'python-performance-engineer': '\u{1f40d}',
 };
 
 export function getAgentIcon(agent: string): string {
