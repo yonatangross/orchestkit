@@ -5,6 +5,14 @@ All notable changes to the OrchestKit Claude Code Plugin will be documented in t
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [10.24.2](https://github.com/yonatangross/orchestkit/compare/v10.24.1...v10.24.2) (2026-12-06)
+
+
+### Bug Fixes
+
+* **hooks:** deny, block and advisory outputs follow the hook contract ([#5609](https://github.com/yonatangross/orchestkit/issues/5609)) ([3d346a9](https://github.com/yonatangross/orchestkit/commit/3d346a9c117fac756b7fca14f44121717d5bb3c0))
+* **skills,agents:** ideal pass on the 19 remaining audit items ([#5611](https://github.com/yonatangross/orchestkit/issues/5611)) ([edf2fe3](https://github.com/yonatangross/orchestkit/commit/edf2fe360f5f39ccf7f9216f7eb09da429156826))
+
 ## [10.24.1](https://github.com/yonatangross/orchestkit/compare/v10.24.0...v10.24.1) (2026-12-05)
 
 

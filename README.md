@@ -685,6 +685,11 @@ See [CONTRIBUTING.md](./CONTRIBUTING.md) for details.
 <!-- AUTO-GENERATED from CHANGELOG.md by scripts/stamp-whats-new.mjs — do not hand-edit between the ork:whats-new markers. -->
 <!-- Regenerated on `npm run build`; CI (`--check`) fails if this is stale. Full history: [CHANGELOG.md](CHANGELOG.md). -->
 
+**[v10.24.2](https://github.com/yonatangross/orchestkit/compare/v10.24.1...v10.24.2)** · 2026-12-06
+
+- **hooks:** deny, block and advisory outputs follow the hook contract (#5609)
+- **skills,agents:** ideal pass on the 19 remaining audit items (#5611)
+
 **[v10.24.1](https://github.com/yonatangross/orchestkit/compare/v10.24.0...v10.24.1)** · 2026-12-05
 
 - **agents:** freshness pass from the 2026-12-05 audit (#5606)
@@ -717,11 +722,6 @@ See [CONTRIBUTING.md](./CONTRIBUTING.md) for details.
 **[v10.22.7](https://github.com/yonatangross/orchestkit/compare/v10.22.6...v10.22.7)** · 2026-12-04
 
 - **deps:** allow Anthropic SDK 2.x in the memory extra, gate it in CI (#5582)
-
-**[v10.22.6](https://github.com/yonatangross/orchestkit/compare/v10.22.5...v10.22.6)** · 2026-12-04
-
-- **review-pr:** run git reads through a sanitized wrapper (#5015) (#5565)
-- **dependabot:** ignore @types/node majors above the Node 24 floor in mods (#5580)
 
 _See [CHANGELOG.md](CHANGELOG.md) for the full release history._
 <!--/ork-->
