@@ -228,11 +228,11 @@ grep -rn "embedding.*<->" "$SRC"/ | grep -v "tenant_id"
 ```bash
 # Check prompt templates for IDs
 [ -d "$SRC" ] || echo "SRC is not set to a directory"
-find "$SRC" -type d -name prompts -exec \
+find -H "$SRC" -type d -name prompts -exec \
     grep -rn "user_id\|tenant_id\|analysis_id\|document_id" {} +
 
 # Check for UUIDs in prompt strings
-find "$SRC" -type d -name prompts -exec \
+find -H "$SRC" -type d -name prompts -exec \
     grep -rn "[0-9a-f]\{8\}-[0-9a-f]\{4\}" {} +
 ```
 
