@@ -1,0 +1,8 @@
+{
+  "slug": "catalog-usage-check",
+  "source": "docs/refactor--catalog-trim-genui-extras/index.html",
+  "title": "Catalog check: which skills get called",
+  "description": "Ninety days of direct skill calls from one machine, by group, and the one skill the numbers removed.",
+  "tags": ["skills", "usage", "catalog"],
+  "date": "2026-12-06"
+}

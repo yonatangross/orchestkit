@@ -909,10 +909,6 @@ export const RELATED_GRAPH: RelatedGraphData = {
       "title": "Doctor: Rules",
       "inbound": 1
     },
-    "/docs/reference/skills/documentation-patterns": {
-      "title": "Documentation Patterns",
-      "inbound": 2
-    },
     "/docs/reference/skills/domain-driven-design": {
       "title": "Domain Driven Design",
       "inbound": 2
@@ -2133,7 +2129,6 @@ export const RELATED_GRAPH: RelatedGraphData = {
       "/docs/reference/skills/disk-cleanup",
       "/docs/reference/skills/distributed-systems",
       "/docs/reference/skills/doctor",
-      "/docs/reference/skills/documentation-patterns",
       "/docs/reference/skills/domain-driven-design",
       "/docs/reference/skills/dream",
       "/docs/reference/skills/emulate-seed",
@@ -2395,7 +2390,6 @@ export const RELATED_GRAPH: RelatedGraphData = {
     "/docs/reference/skills/doctor/rules": [
       "/docs/reference/skills/doctor"
     ],
-    "/docs/reference/skills/documentation-patterns": [],
     "/docs/reference/skills/domain-driven-design": [],
     "/docs/reference/skills/dream": [],
     "/docs/reference/skills/emulate-seed": [],
@@ -2664,7 +2658,6 @@ export const RELATED_GRAPH: RelatedGraphData = {
       "/docs/reference/skills/create-pr",
       "/docs/reference/skills/devops-deployment",
       "/docs/reference/skills/disk-cleanup",
-      "/docs/reference/skills/documentation-patterns",
       "/docs/reference/skills/emulate-seed",
       "/docs/reference/skills/fix-issue",
       "/docs/reference/skills/github-operations",

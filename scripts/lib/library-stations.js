@@ -46,7 +46,7 @@ const SKILL_STATION = invert({
   ],
   remember: [
     'memory', 'memory-fabric', 'analytics', 'telemetry-inspect', 'prompt-focus',
-    'chain-patterns', 'monitoring-observability', 'documentation-patterns',
+    'chain-patterns', 'monitoring-observability',
   ],
 });
 

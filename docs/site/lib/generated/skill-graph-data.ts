@@ -435,16 +435,6 @@ export const GRAPH_NODES: SkillGraphNode[] = [
     "usedByCount": 0
   },
   {
-    "id": "documentation-patterns",
-    "label": "Documentation Patterns",
-    "type": "reference",
-    "complexity": "low",
-    "category": "devops",
-    "hasDeps": false,
-    "depCount": 0,
-    "usedByCount": 0
-  },
-  {
     "id": "domain-driven-design",
     "label": "Domain Driven Design",
     "type": "reference",
