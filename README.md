@@ -685,6 +685,10 @@ See [CONTRIBUTING.md](./CONTRIBUTING.md) for details.
 <!-- AUTO-GENERATED from CHANGELOG.md by scripts/stamp-whats-new.mjs — do not hand-edit between the ork:whats-new markers. -->
 <!-- Regenerated on `npm run build`; CI (`--check`) fails if this is stale. Full history: [CHANGELOG.md](CHANGELOG.md). -->
 
+**[v10.24.4](https://github.com/yonatangross/orchestkit/compare/v10.24.3...v10.24.4)** · 2026-12-06
+
+- **hooks:** remove 21 hooks that produce nothing anyone uses (#5618)
+
 **[v10.24.3](https://github.com/yonatangross/orchestkit/compare/v10.24.2...v10.24.3)** · 2026-12-06
 
 - **skills:** remove documentation-patterns, an unused extras skill (#5615)
@@ -718,10 +722,6 @@ See [CONTRIBUTING.md](./CONTRIBUTING.md) for details.
 
 - **docs-site:** stop counting 404s as pageviews, fix audit gaps (#5579)
 - **deps:** bump the docs/site npm-minor-patch group, pin DOMPurify 3.5.1 (#5587)
-
-**[v10.22.8](https://github.com/yonatangross/orchestkit/compare/v10.22.7...v10.22.8)** · 2026-12-04
-
-- **version:** skip the version gate on t3/ branches (#5585)
 
 _See [CHANGELOG.md](CHANGELOG.md) for the full release history._
 <!--/ork-->
