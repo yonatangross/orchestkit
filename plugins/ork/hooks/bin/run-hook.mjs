@@ -99,7 +99,6 @@ function getBundleName(hookName) {
     'permission-denied': 'permission',
     setup: 'setup',
     skill: 'skill',
-    agent: 'agent',
   };
   return bundleMap[prefix] || null;
 }

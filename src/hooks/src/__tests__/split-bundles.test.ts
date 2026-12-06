@@ -4,6 +4,8 @@
  */
 
 import { describe, test, expect } from 'vitest';
+import { existsSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { createTestContext } from './fixtures/test-context.js';
 
 // Import all entry points
@@ -17,7 +19,6 @@ import * as subagentBundle from '../entries/subagent.js';
 import * as notificationBundle from '../entries/notification.js';
 import * as setupBundle from '../entries/setup.js';
 import * as skillBundle from '../entries/skill.js';
-import * as agentBundle from '../entries/agent.js';
 
 // =============================================================================
 // Entry Point Structure Tests
@@ -219,22 +220,12 @@ describe('Split Bundle Entry Points', () => {
   });
 
   describe('agent bundle', () => {
-    test('exports hooks registry', () => {
-      expect(agentBundle.hooks).toBeDefined();
-      expect(typeof agentBundle.hooks).toBe('object');
-    });
-
-    test('hooks registry is empty since the last agent hook was deleted (2026-12-05)', () => {
-      // A new agent/* hook must also land in hooks.json (the #959 pair); this
-      // pin makes an entries-only re-add visible.
-      const hookNames = Object.keys(agentBundle.hooks);
-      expect(hookNames).toEqual([]);
-    });
-
-    test('all hooks are functions', () => {
-      Object.values(agentBundle.hooks).forEach(hook => {
-        expect(typeof hook).toBe('function');
-      });
+    test('is gone: the entry file does not exist (removed 2026-12-06)', () => {
+      // The bundle registered no hooks after agent/security-command-audit was
+      // deleted. A new agent/* hook needs the entry file, the esbuild entry and
+      // the run-hook.mjs prefix back, plus a hooks.json entry (the #959 pair).
+      const entry = fileURLToPath(new URL('../entries/agent.ts', import.meta.url));
+      expect(existsSync(entry)).toBe(false);
     });
   });
 });
@@ -257,7 +248,6 @@ describe('Cross-Bundle Consistency', () => {
       notificationBundle.hooks,
       setupBundle.hooks,
       skillBundle.hooks,
-      agentBundle.hooks,
     ];
 
     bundles.forEach(bundle => {
@@ -280,7 +270,6 @@ describe('Cross-Bundle Consistency', () => {
       notificationBundle.hooks,
       setupBundle.hooks,
       skillBundle.hooks,
-      agentBundle.hooks,
     ];
 
     const totalHooks = bundles.reduce((sum, bundle) => sum + Object.keys(bundle).length, 0);
