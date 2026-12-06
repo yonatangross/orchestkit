@@ -190,7 +190,8 @@ describe('Async Hooks Registry', () => {
       // 110 -> 109: lifecycle/cc-version-check is sync now: an async hook's systemMessage reaches the model, not the person.
       // 109 to 108 (#4684): stop/goal-tracker is synchronous so its brake precedes the next tool call.
       // 108 -> 94: hook cull PR 1 retired 14 async hooks.
-      expect(asyncHooks.length, 'Should have exactly 93 async hooks').toBe(93);
+      expect(asyncHooks.length, 'Should have exactly 90 async hooks').toBe(90);
+      // 93 to 90: lean cut removed three async SessionStart or event hooks (analytics-liveness-check, hook-token-check, model-switch-telemetry; elicitation-result-logger was sync).
       // 94 to 93: lean cut removed the Setup webhook-forwarder entry with the Setup event.
     });
 

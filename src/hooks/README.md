@@ -112,7 +112,7 @@ hooks/
 ├── tsconfig.json           # TypeScript configuration
 └── esbuild.config.mjs      # Build configuration (split bundles)
 
-**Total:** <!--ork:hooks-->144<!--/ork--> hooks (<!--ork:hooks-global-->132<!--/ork--> global + <!--ork:hooks-agent-->0<!--/ork--> agent-scoped + <!--ork:hooks-skill-->12<!--/ork--> skill-scoped)
+**Total:** <!--ork:hooks-->140<!--/ork--> hooks (<!--ork:hooks-global-->128<!--/ork--> global + <!--ork:hooks-agent-->0<!--/ork--> agent-scoped + <!--ork:hooks-skill-->12<!--/ork--> skill-scoped)
 ```
 
 ---
@@ -1403,13 +1403,15 @@ OrchestKit hooks are managed defaults. Users retain full control to disable any 
 **Last Updated:** 2026-02-28
 **Version:** 2.1.0 (Async hooks support)
 **Architecture:** 10 split bundles (648KB total)
-**Hooks:** <!--ork:hooks-->144<!--/ork--> hooks (<!--ork:hooks-global-->132<!--/ork--> global + <!--ork:hooks-agent-->0<!--/ork--> agent-scoped + <!--ork:hooks-skill-->12<!--/ork--> skill-scoped)
+**Hooks:** <!--ork:hooks-->140<!--/ork--> hooks (<!--ork:hooks-global-->128<!--/ork--> global + <!--ork:hooks-agent-->0<!--/ork--> agent-scoped + <!--ork:hooks-skill-->12<!--/ork--> skill-scoped)
 **Average Bundle:** ~35KB per event
 **Claude Code Requirement:** >= 2.1.78
 
 See the async hooks section above for detailed async hook patterns.
 
 ## Registry changelog (archived from hooks.json description, 2026-07-18)
+
+(count 144 to 140, registry 145 to 139, 2026-12-06, lean cut group 2e, session and event hooks): removed `lifecycle/analytics-consent-check` (a SessionStart notice that pointed at `/ork:feedback`, a skill that does not exist, and read a `consent-status.json` nothing writes), `lifecycle/prefill-guard` (scanned the plugin's own shipped skills for prefill words, a CI-time check run on user machines), `lifecycle/analytics-liveness-check` and `lifecycle/hook-token-check` (watchdogs whose only output was `process.stderr.write` from an async SessionStart hook; their return value is `outputSilentSuccess()`, so nothing reaches Claude, and Claude Code documents no channel for async stderr), `lifecycle/model-switch-telemetry` (appended `~/.claude/analytics/model-switch.jsonl`; `lifecycle/model-switch-consent` imports only the payload readers in `lib/session-staleness.ts` and never opens that file, and `ork:analytics` has no query for it) and `elicitation/elicitation-result-logger` (logged the result, nothing read the log). `sync-session-dispatcher` keeps `mcp-health-check`. The async doctor check for dead analytics writers is now a manual `stat` comparison in the doctor skill. Async hook count 93 to 90. `lifecycle/telemetry-dark-check` has the same async-stderr-only shape and was not on the approved list, so it stays.
 
 (count unchanged at 144, registry 147 to 145, 2026-12-06, lean cut group 2d, task progress pair): removed `task-created/task-progress-initializer` and `task-completed/task-progress-tracker`. They only read each other: the initializer wrote `task-progress-state.json` from a `[1/N]` subject prefix and the tracker drew a `[######....] 3/7` bar on stderr, which a synchronous TaskCompleted hook with exit 0 never shows. Nothing else reads the file. `sync-task-created-dispatcher` now runs `creation-tracker` only and `sync-task-completed-dispatcher` runs `completion-tracker` and `task-commit-linker`. The regression test that reset the progress batch in `state-machine-subagent-retry-regressions.test.ts` went with the initializer.
 

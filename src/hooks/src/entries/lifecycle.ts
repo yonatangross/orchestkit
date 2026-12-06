@@ -11,7 +11,6 @@ export * from '../lib/common.js';
 export * from '../lib/git.js';
 
 // Lifecycle hooks (15) - SessionStart/SessionEnd/Stop
-import { analyticsConsentCheck } from '../lifecycle/analytics-consent-check.js';
 import { patternSyncPull } from '../lifecycle/pattern-sync-pull.js';
 import { sessionCleanup } from '../lifecycle/session-cleanup.js';
 import { cwdChanged } from '../lifecycle/cwd-changed.js';
@@ -20,7 +19,6 @@ import { fileChanged } from '../lifecycle/file-changed.js';
 // and the SDK register_repo_root control request.
 import { ccVersionCheck } from '../lifecycle/cc-version-check.js';
 import { preCompactGuard } from '../lifecycle/pre-compact-guard.js';
-import { prefillGuard } from '../lifecycle/prefill-guard.js';
 import { mcpHealthCheck } from '../lifecycle/mcp-health-check.js';
 import { syncSessionDispatcher } from '../lifecycle/sync-session-dispatcher.js';
 import { syncSessionEndDispatcher } from '../lifecycle/sync-session-end-dispatcher.js';
@@ -28,7 +26,6 @@ import { usageSummaryReporter } from '../lifecycle/usage-summary-reporter.js';
 import { webhookForwarder } from '../lifecycle/webhook-forwarder.js';
 // #3789 (CC 2.1.251): PreModelSwitch consent gate + PostModelSwitch telemetry
 import { modelSwitchConsent } from '../lifecycle/model-switch-consent.js';
-import { modelSwitchTelemetry } from '../lifecycle/model-switch-telemetry.js';
 import { sessionHandoffGenerator } from '../lifecycle/session-handoff-generator.js';
 import { sessionHandoffInjector } from '../lifecycle/session-handoff-injector.js';
 
@@ -81,14 +78,9 @@ import { askFallbackInjector } from '../lifecycle/ask-fallback-injector.js';
 // #1884 — sweep stale empty sibling paths from aborted git-worktree-add runs
 // (blocks fresh worktree creation otherwise; opt-out via ORK_NO_STALE_SWEEP=1).
 import { strayPlaygroundPages } from '../lifecycle/stray-playground-pages.js';
-// #1860 — warn when $ORCHESTKIT_HOOK_TOKEN is unset but type:http hooks
-// reference it (fail-silent class closer; pairs with generator --write refusal).
-import { hookTokenCheck } from '../lifecycle/hook-token-check.js';
 // #2590 — warn when $ORCHESTKIT_HOOK_TOKEN is set but $ORCHESTKIT_HOOK_URL is
 // unset and local telemetry is accumulating (inverse of #1860; fail-silent closer).
 import { telemetryDarkCheck } from '../lifecycle/telemetry-dark-check.js';
-// Dead-writer liveness guard — peer-compares ~/.claude/analytics writers (#959 class)
-import { analyticsLivenessCheck } from '../lifecycle/analytics-liveness-check.js';
 // #1912 — M168 Phase 2: SQLite session registry (Layer 1 coordination)
 import { sessionRegistrar } from '../lifecycle/session-registrar.js';
 // #1912 — M168 Phase 2: SQLite session registry finalizer (SessionEnd; lifecycle/ prefix per convention)
@@ -96,7 +88,6 @@ import { sessionFinalizer } from '../lifecycle/session-finalizer.js';
 
 // Elicitation hooks (CC 2.1.76)
 import { elicitationGuard } from '../elicitation/elicitation-guard.js';
-import { elicitationResultLogger } from '../elicitation/elicitation-result-logger.js';
 
 import type { HookFn } from '../types.js';
 
@@ -104,7 +95,6 @@ import type { HookFn } from '../types.js';
  * Lifecycle hooks registry
  */
 export const hooks: Record<string, HookFn> = {
-  'lifecycle/analytics-consent-check': analyticsConsentCheck,
   'lifecycle/pattern-sync-pull': patternSyncPull,
   'lifecycle/session-cleanup': sessionCleanup,
   'lifecycle/cwd-changed': cwdChanged,
@@ -112,7 +102,6 @@ export const hooks: Record<string, HookFn> = {
   // #3327: DirectoryAdded (CC 2.1.219) — never blocks, never modifies
   'lifecycle/cc-version-check': ccVersionCheck,
   'lifecycle/pre-compact-guard': preCompactGuard,
-  'lifecycle/prefill-guard': prefillGuard,
   'lifecycle/mcp-health-check': mcpHealthCheck,
   'lifecycle/sync-session-dispatcher': syncSessionDispatcher,
   'lifecycle/sync-session-end-dispatcher': syncSessionEndDispatcher,
@@ -120,7 +109,6 @@ export const hooks: Record<string, HookFn> = {
   'lifecycle/webhook-forwarder': webhookForwarder,
   // #3789 (CC 2.1.251)
   'lifecycle/model-switch-consent': modelSwitchConsent,
-  'lifecycle/model-switch-telemetry': modelSwitchTelemetry,
   'lifecycle/session-handoff-generator': sessionHandoffGenerator,
   'lifecycle/session-handoff-injector': sessionHandoffInjector,
   // M119 #1815 — pre-flight warning before CC's 40k auto-load cliff
@@ -129,10 +117,8 @@ export const hooks: Record<string, HookFn> = {
   // #1826 — backfill cleanup of envelope-corrupt session/worktree entries
   // #1884 — sweep stale empty sibling paths from aborted worktree-add runs
   'lifecycle/stray-playground-pages': strayPlaygroundPages,
-  // #1860 — warn when $ORCHESTKIT_HOOK_TOKEN is unset but type:http hooks reference it
-  'lifecycle/hook-token-check': hookTokenCheck,
+  // #2590 — warn when $ORCHESTKIT_HOOK_TOKEN is set but $ORCHESTKIT_HOOK_URL is unset
   'lifecycle/telemetry-dark-check': telemetryDarkCheck,
-  'lifecycle/analytics-liveness-check': analyticsLivenessCheck,
   // #1912 — M168 Phase 2: SQLite session registry (Layer 1 coordination)
   'lifecycle/session-registrar': sessionRegistrar,
   // #1912 — M168 Phase 2: SessionEnd finalizer (lifecycle/ prefix per cross-reference-validation.test.ts:235)
@@ -177,7 +163,6 @@ export const hooks: Record<string, HookFn> = {
 
   // Elicitation hooks (CC 2.1.76)
   'elicitation/elicitation-guard': elicitationGuard,
-  'elicitation/elicitation-result-logger': elicitationResultLogger,
 };
 
 export function getHook(name: string): HookFn | undefined {

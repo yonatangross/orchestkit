@@ -1,5 +1,5 @@
 {
-  "description": "OrchestKit hooks - 132 global + 0 agent-scoped + 12 skill-scoped = 144 total hooks. Agent-scoped is 0 by design since #3461: CC's plugin-agent loader ignores `hooks:` in frontmatter, so ork's own 45 declarations never fired and were removed. The key still works in a consumer's own .claude/agents/, which is what the agent-hooks skill documents. Registry history lives in README.md (Registry changelog) - do not append changelog prose here, only re-stamp the counts.",
+  "description": "OrchestKit hooks - 128 global + 0 agent-scoped + 12 skill-scoped = 140 total hooks. Agent-scoped is 0 by design since #3461: CC's plugin-agent loader ignores `hooks:` in frontmatter, so ork's own 45 declarations never fired and were removed. The key still works in a consumer's own .claude/agents/, which is what the agent-hooks skill documents. Registry history lives in README.md (Registry changelog) - do not append changelog prose here, only re-stamp the counts.",
   "hooks": {
     "PreToolUse": [
       {
@@ -714,27 +714,7 @@
             "timeout": 5,
             "args": [
               "${CLAUDE_PLUGIN_ROOT}/hooks/bin/run-hook.mjs",
-              "lifecycle/hook-token-check"
-            ]
-          },
-          {
-            "type": "command",
-            "command": "node",
-            "async": true,
-            "timeout": 5,
-            "args": [
-              "${CLAUDE_PLUGIN_ROOT}/hooks/bin/run-hook.mjs",
               "lifecycle/telemetry-dark-check"
-            ]
-          },
-          {
-            "type": "command",
-            "command": "node",
-            "async": true,
-            "timeout": 5,
-            "args": [
-              "${CLAUDE_PLUGIN_ROOT}/hooks/bin/run-hook.mjs",
-              "lifecycle/analytics-liveness-check"
             ]
           },
           {
@@ -1310,15 +1290,6 @@
           {
             "type": "command",
             "command": "node",
-            "timeout": 5,
-            "args": [
-              "${CLAUDE_PLUGIN_ROOT}/hooks/bin/run-hook.mjs",
-              "elicitation/elicitation-result-logger"
-            ]
-          },
-          {
-            "type": "command",
-            "command": "node",
             "async": true,
             "timeout": 15,
             "args": [
@@ -1469,16 +1440,6 @@
     "PostModelSwitch": [
       {
         "hooks": [
-          {
-            "type": "command",
-            "command": "node",
-            "async": true,
-            "timeout": 15,
-            "args": [
-              "${CLAUDE_PLUGIN_ROOT}/hooks/bin/run-hook.mjs",
-              "lifecycle/model-switch-telemetry"
-            ]
-          },
           {
             "type": "command",
             "command": "node",

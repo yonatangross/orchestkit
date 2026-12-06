@@ -489,7 +489,9 @@ describe('Cross-Bundle Consistency', () => {
     // 158 to 150: lean cut group 2a removed the Setup chain (7 hooks) and lifecycle/dependency-version-check.
     // 150 to 147: lean cut group 2c removed auto-spawn-quality, multi-claude-verifier and issue-context-injector.
     // 147 to 145: lean cut group 2d removed the task-progress pair.
-    expect(totalHooks).toBe(145);
+    // 145 to 139: lean cut group 2e removed analytics-consent-check, analytics-liveness-check, hook-token-check,
+    // model-switch-telemetry, prefill-guard and elicitation-result-logger.
+    expect(totalHooks).toBe(139);
   });
 });
 

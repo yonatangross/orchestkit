@@ -573,7 +573,7 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
   {
     "url": "/docs/reference/hooks/elicitation-result",
     "title": "ElicitationResult",
-    "description": "Hooks triggered on ElicitationResult events (2 hooks)."
+    "description": "Hooks triggered on ElicitationResult events (1 hooks)."
   },
   {
     "url": "/docs/reference/hooks/elicitation",
@@ -588,7 +588,7 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
   {
     "url": "/docs/reference/hooks",
     "title": "OrchestKit Hooks Reference",
-    "description": "Complete reference for all 132 global lifecycle hook entries across 27 event categories."
+    "description": "Complete reference for all 128 global lifecycle hook entries across 27 event categories."
   },
   {
     "url": "/docs/reference/hooks/instructions-loaded",
@@ -618,7 +618,7 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
   {
     "url": "/docs/reference/hooks/post-model-switch",
     "title": "PostModelSwitch",
-    "description": "Hooks triggered on PostModelSwitch events (2 hooks)."
+    "description": "Hooks triggered on PostModelSwitch events (1 hooks)."
   },
   {
     "url": "/docs/reference/hooks/post-tool-use-failure",
@@ -653,7 +653,7 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
   {
     "url": "/docs/reference/hooks/session-start",
     "title": "SessionStart",
-    "description": "Hooks triggered on SessionStart events (15 hooks)."
+    "description": "Hooks triggered on SessionStart events (13 hooks)."
   },
   {
     "url": "/docs/reference/hooks/spotlights/memory-validator",
@@ -1018,7 +1018,7 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
   {
     "url": "/docs/reference/skills/doctor/references/hook-validation",
     "title": "Doctor: Hook Validation",
-    "description": "OrchestKit uses 132 global hook entries across 32 event types, compiled into 10 bundles."
+    "description": "OrchestKit uses 128 global hook entries across 32 event types, compiled into 10 bundles."
   },
   {
     "url": "/docs/reference/skills/doctor/references/mcp-pinning-check",

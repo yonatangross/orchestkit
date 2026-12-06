@@ -644,7 +644,7 @@ export const LIBRARY_STATIONS: LibraryStation[] = [
     "line": "A plain request comes in; the front door picks the skill.",
     "skills": 10,
     "agents": 0,
-    "hooks": 32
+    "hooks": 28
   },
   {
     "key": "plan",
@@ -697,10 +697,10 @@ export const LIBRARY_STATIONS: LibraryStation[] = [
 ];
 
 export const LIBRARY_COUNTS: LibraryCounts = {
-  "items": 281,
+  "items": 277,
   "skills": 113,
   "agents": 36,
-  "hooks": 132,
+  "hooks": 128,
   "skillScopedHooks": 12,
   "skillsWithHooks": 10
 };
@@ -2877,15 +2877,6 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "script": "lifecycle/pattern-sync-pull"
   },
   {
-    "id": "hook:SessionStart::lifecycle/hook-token-check",
-    "kind": "hook",
-    "name": "hook-token-check",
-    "station": "ask",
-    "event": "SessionStart",
-    "matcher": "",
-    "script": "lifecycle/hook-token-check"
-  },
-  {
     "id": "hook:SessionStart::lifecycle/telemetry-dark-check",
     "kind": "hook",
     "name": "telemetry-dark-check",
@@ -2893,15 +2884,6 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "event": "SessionStart",
     "matcher": "",
     "script": "lifecycle/telemetry-dark-check"
-  },
-  {
-    "id": "hook:SessionStart::lifecycle/analytics-liveness-check",
-    "kind": "hook",
-    "name": "analytics-liveness-check",
-    "station": "ask",
-    "event": "SessionStart",
-    "matcher": "",
-    "script": "lifecycle/analytics-liveness-check"
   },
   {
     "id": "hook:SessionStart::instructions-loaded/session-rules-audit",
@@ -3354,15 +3336,6 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "script": "lifecycle/webhook-forwarder"
   },
   {
-    "id": "hook:ElicitationResult::elicitation/elicitation-result-logger",
-    "kind": "hook",
-    "name": "elicitation-result-logger",
-    "station": "ask",
-    "event": "ElicitationResult",
-    "matcher": "",
-    "script": "elicitation/elicitation-result-logger"
-  },
-  {
     "id": "hook:ElicitationResult::lifecycle/webhook-forwarder",
     "kind": "hook",
     "name": "webhook-forwarder",
@@ -3469,15 +3442,6 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "event": "PreModelSwitch",
     "matcher": "",
     "script": "lifecycle/webhook-forwarder"
-  },
-  {
-    "id": "hook:PostModelSwitch::lifecycle/model-switch-telemetry",
-    "kind": "hook",
-    "name": "model-switch-telemetry",
-    "station": "ask",
-    "event": "PostModelSwitch",
-    "matcher": "",
-    "script": "lifecycle/model-switch-telemetry"
   },
   {
     "id": "hook:PostModelSwitch::lifecycle/webhook-forwarder",
