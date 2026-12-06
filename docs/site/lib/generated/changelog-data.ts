@@ -18,6 +18,28 @@ export interface ChangelogEntry {
 
 export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
   {
+    "version": "10.24.1",
+    "date": "2026-12-05",
+    "compareUrl": "https://github.com/yonatangross/orchestkit/compare/v10.24.0...v10.24.1",
+    "sections": [
+      {
+        "type": "fixed",
+        "heading": "Bug Fixes",
+        "items": [
+          "**agents:** freshness pass from the 2026-12-05 audit ([#5606](https://github.com/yonatangross/orchestkit/issues/5606)) ([cf9348f](https://github.com/yonatangross/orchestkit/commit/cf9348f31d1858b9bb263c74196b9f722fc9fb35))",
+          "**skills:** freshness pass from the 2026-12-05 audit ([#5607](https://github.com/yonatangross/orchestkit/issues/5607)) ([4cc8644](https://github.com/yonatangross/orchestkit/commit/4cc864400668fbe1b8e4997dd208913c3065a8fa))"
+        ]
+      },
+      {
+        "type": "changed",
+        "heading": "CI/CD",
+        "items": [
+          "**site:** drift test for site /ork commands and a weekly link crawl ([#5605](https://github.com/yonatangross/orchestkit/issues/5605)) ([1b33cb3](https://github.com/yonatangross/orchestkit/commit/1b33cb3d6872367558b21f82bbfddb5156aefab5))"
+        ]
+      }
+    ]
+  },
+  {
     "version": "10.24.0",
     "date": "2026-12-05",
     "compareUrl": "https://github.com/yonatangross/orchestkit/compare/v10.23.1...v10.24.0",

@@ -685,6 +685,12 @@ See [CONTRIBUTING.md](./CONTRIBUTING.md) for details.
 <!-- AUTO-GENERATED from CHANGELOG.md by scripts/stamp-whats-new.mjs — do not hand-edit between the ork:whats-new markers. -->
 <!-- Regenerated on `npm run build`; CI (`--check`) fails if this is stale. Full history: [CHANGELOG.md](CHANGELOG.md). -->
 
+**[v10.24.1](https://github.com/yonatangross/orchestkit/compare/v10.24.0...v10.24.1)** · 2026-12-05
+
+- **agents:** freshness pass from the 2026-12-05 audit (#5606)
+- **skills:** freshness pass from the 2026-12-05 audit (#5607)
+- **site:** drift test for site /ork commands and a weekly link crawl (#5605)
+
 **[v10.24.0](https://github.com/yonatangross/orchestkit/compare/v10.23.1...v10.24.0)** · 2026-12-05
 
 - **site:** dated API-Version header and versioning policy (#5597)
@@ -716,10 +722,6 @@ See [CONTRIBUTING.md](./CONTRIBUTING.md) for details.
 
 - **review-pr:** run git reads through a sanitized wrapper (#5015) (#5565)
 - **dependabot:** ignore @types/node majors above the Node 24 floor in mods (#5580)
-
-**[v10.22.5](https://github.com/yonatangross/orchestkit/compare/v10.22.4...v10.22.5)** · 2026-12-04
-
-- **dependabot:** group mods bumps, label root pip PRs (#5568)
 
 _See [CHANGELOG.md](CHANGELOG.md) for the full release history._
 <!--/ork-->
