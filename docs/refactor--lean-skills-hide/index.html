@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hiding skills from the model: what the flag costs</title>
+<meta name="description" content="Hiding a skill with disable-model-invocation also blocks agent preloading. Pick how many of the 31 candidates to hide and see the dead preload edges.">
+<style>
+  body{font:15px/1.5 system-ui,sans-serif;margin:2rem auto;max-width:46rem;padding:0 1rem;color:#1b1b1f;background:#fafafa}
+  h1{font-size:1.4rem;margin:0 0 .25rem}
+  p.sub{margin:0 0 1rem;color:#555}
+  table{border-collapse:collapse;width:100%;margin:.75rem 0}
+  td,th{padding:.35rem .5rem;border-top:1px solid #ddd;text-align:left;font-size:.9rem}
+  .bad{color:#9b1c1c;font-weight:600}.ok{color:#1a5f3a;font-weight:600}
+  button{font:inherit;padding:.45rem .8rem;border:1px solid #2b6cb0;background:#2b6cb0;color:#fff;border-radius:.35rem;cursor:pointer;margin-top:.5rem}
+  pre{background:#f0f0f4;padding:.7rem;border-radius:.35rem;white-space:pre-wrap;font-size:.85rem}
+</style>
+</head>
+<body>
+<h1>Hiding skills from the model</h1>
+<p class="sub">The flag removes a skill from the model's list, and also from agent preloading. Tick a skill to hide it.</p>
+<table id="t"><thead><tr><th></th><th>Skill</th><th>Agents that preload it</th><th>Result</th></tr></thead><tbody></tbody></table>
+<p id="sum"></p>
+<button id="copy" type="button">Copy as prompt</button>
+<pre id="out"></pre>
+<script>
+const ROWS=[
+  ["market-sizing",0],["competitive-analysis",1],["quality-gates",1],["write-prd",1],["errors",1],
+  ["testing-llm",2],["testing-perf",3],["api-design",4],["python-backend",4],["performance",10]
+];
+const tb=document.querySelector("#t tbody");
+ROWS.forEach(([n,e],i)=>{
+  const tr=document.createElement("tr");
+  tr.innerHTML='<td><input type="checkbox" data-i="'+i+'"'+(e===0?' checked':'')+'></td><td>'+n+'</td><td>'+e+' (counted from agent frontmatter, sample)</td><td class="r"></td>';
+  tb.appendChild(tr);
+});
+function render(){
+  let dead=0,hidden=[];
+  tb.querySelectorAll("tr").forEach(tr=>{
+    const cb=tr.querySelector("input"),e=ROWS[cb.dataset.i][1],r=tr.querySelector(".r");
+    if(cb.checked){hidden.push(ROWS[cb.dataset.i][0]);dead+=e;r.textContent=e?e+" dead preload edge(s)":"safe";r.className="r "+(e?"bad":"ok");}
+    else{r.textContent="listed";r.className="r";}
+  });
+  document.getElementById("sum").textContent="Hidden: "+hidden.length+". Dead preload edges: "+dead+(dead?" (the reachability test pins this at 0).":".");
+  document.getElementById("out").textContent="Hide these skills with disable-model-invocation: "+(hidden.join(", ")||"none")+". Dead preload edges: "+dead+".";
+}
+tb.addEventListener("change",render);render();
+document.getElementById("copy").addEventListener("click",()=>{navigator.clipboard&&navigator.clipboard.writeText(document.getElementById("out").textContent);});
+</script>
+</body>
+</html>

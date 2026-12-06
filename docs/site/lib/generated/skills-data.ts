@@ -3162,7 +3162,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "market-sizing",
     "description": "TAM, SAM and SOM with top-down and bottom-up estimates and cross-checked assumptions. Use when sizing a market or preparing pitch market slides.",
     "version": "1.0.0",
-    "sha256": "6ad1a9e43c9d4ae26e597a1d5e9d5ff3ce3de5451e86761fb62715c3ccdbcce1",
+    "sha256": "9030738d5566d0cf49596e88b7fc680f6ef94609c4319925d99be97112341efc",
     "author": "OrchestKit",
     "tags": [
       "tam",
