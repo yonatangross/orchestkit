@@ -50,8 +50,8 @@ if [[ "${1:-}" == "--print-map" ]]; then
   exit 0
 fi
 
-if [[ ! -f "$SOURCE_PLUGIN/plugin.json" || ! -d "$SOURCE_PLUGIN/agents" ]]; then
-  echo "agy export needs a built ork plugin with plugin.json and agents/: $SOURCE_PLUGIN" >&2
+if [[ ! -f "$SOURCE_PLUGIN/plugin.json" || ! -d "$SOURCE_PLUGIN/agents" || ! -d "$SOURCE_PLUGIN/skills" ]]; then
+  echo "agy export needs a built ork plugin with plugin.json, agents/ and skills/: $SOURCE_PLUGIN" >&2
   exit 1
 fi
 
