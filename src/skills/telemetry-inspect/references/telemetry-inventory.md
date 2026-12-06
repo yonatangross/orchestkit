@@ -59,7 +59,6 @@ Note: `appendAnalytics` writes its own filename set (`task-usage.jsonl`, `team-a
 | `.claude/logs/hooks.log` | `lib/log.ts` (`logHook`, all hooks) |
 | `.claude/logs/permission-feedback.log` | `lib/log.ts` (`logPermissionFeedback`) |
 | `.claude/logs/permission-denials.jsonl` | `permission-denied/denial-logger`, `permission-denied/denial-notification` |
-| `.claude/logs/agent-state.json` | `subagent-start/context-gate` |
 
 ### `.claude/state/`
 

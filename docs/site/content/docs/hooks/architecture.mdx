@@ -63,7 +63,7 @@ Note that `subagent-start` and `subagent-stop` share the `subagent.mjs` bundle. 
 | `prompt.mjs` | 57 KB | 13 | UserPromptSubmit | unified-dispatcher (9 consolidated hooks), profile-injector |
 | `lifecycle.mjs` | 31 KB | 17 | SessionStart, SessionEnd, PreCompact, TeammateIdle, TaskCompleted | context-loader, metrics-summary, progress-reporter |
 | `stop.mjs` | 33 KB | 9 | Stop | handoff-writer, session-summary, task-completion-check, ledger-cleanup, goal-tracker |
-| `subagent.mjs` | 56 KB | 18 | SubagentStart, SubagentStop | context-stager, output-validator, retry-handler |
+| `subagent.mjs` | 56 KB | 18 | SubagentStart, SubagentStop | context-stager, retry-handler |
 | `notification.mjs` | 5 KB | 2 | Notification | desktop, sound |
 | `setup.mjs` | 24 KB | 6 | Setup | first-run-setup, monorepo-detector, setup-repair |
 | `skill.mjs` | 52 KB | 22 | Skill operations, Stop | test-runner, redact-secrets |

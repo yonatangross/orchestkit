@@ -15,7 +15,6 @@ export * from '../lib/orchestration-state.js';
 export * from '../lib/retry-manager.js';
 
 // SubagentStart hooks (6 — #1783 added agent-view-titler)
-import { contextGate } from '../subagent-start/context-gate.js';
 import { subagentValidator } from '../subagent-start/subagent-validator.js';
 import { issueContextInjector } from '../subagent-start/issue-context-injector.js';
 import { agentViewTitler } from '../subagent-start/agent-view-titler.js';
@@ -27,7 +26,6 @@ import { subagentScopeAuditor } from '../subagent-stop/subagent-scope-auditor.js
 import { feedbackLoop } from '../subagent-stop/feedback-loop.js';
 import { multiClaudeVerifier } from '../subagent-stop/multi-claude-verifier.js';
 import { emptyResultDetector } from '../subagent-stop/empty-result-detector.js';
-import { outputValidator } from '../subagent-stop/output-validator.js';
 import { subagentQualityGate } from '../subagent-stop/subagent-quality-gate.js';
 import { retryHandler } from '../subagent-stop/retry-handler.js';
 import { unifiedSubagentStopDispatcher } from '../subagent-stop/unified-dispatcher.js';
@@ -41,7 +39,6 @@ import type { HookFn } from '../types.js';
  */
 export const hooks: Record<string, HookFn> = {
   // SubagentStart hooks (6 — #1783 added agent-view-titler)
-  'subagent-start/context-gate': contextGate,
   'subagent-start/subagent-validator': subagentValidator,
   'subagent-start/issue-context-injector': issueContextInjector,
   'subagent-start/agent-view-titler': agentViewTitler,
@@ -52,7 +49,6 @@ export const hooks: Record<string, HookFn> = {
   'subagent-stop/feedback-loop': feedbackLoop,
   'subagent-stop/multi-claude-verifier': multiClaudeVerifier,
   'subagent-stop/empty-result-detector': emptyResultDetector,
-  'subagent-stop/output-validator': outputValidator,
   'subagent-stop/subagent-quality-gate': subagentQualityGate,
   'subagent-stop/retry-handler': retryHandler,
   'subagent-stop/unified-dispatcher': unifiedSubagentStopDispatcher,

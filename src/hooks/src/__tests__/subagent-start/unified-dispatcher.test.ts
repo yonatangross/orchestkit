@@ -18,10 +18,6 @@ import { mockCommonBasic } from '../fixtures/mock-common.js';
 
 vi.mock('../../lib/common.js', () => mockCommonBasic());
 
-vi.mock('../../subagent-start/context-gate.js', () => ({
-  contextGate: vi.fn(() => ({ continue: true })),
-}));
-
 vi.mock('../../subagent-start/subagent-validator.js', () => ({
   subagentValidator: vi.fn(() => ({ continue: true, suppressOutput: true })),
 }));
@@ -35,7 +31,6 @@ vi.mock('../../lib/agent-attribution.js', () => ({
 }));
 
 import { unifiedSubagentStartDispatcher, registeredHookNames } from '../../subagent-start/unified-dispatcher.js';
-import { contextGate } from '../../subagent-start/context-gate.js';
 import { subagentValidator } from '../../subagent-start/subagent-validator.js';
 import { issueContextInjector } from '../../subagent-start/issue-context-injector.js';
 import { recordAgentStart } from '../../lib/agent-attribution.js';
@@ -68,7 +63,7 @@ describe('unified-subagent-start-dispatcher', () => {
   describe('hook registry', () => {
     test('registered hooks include all phases', () => {
       const names = registeredHookNames();
-      expect(names).toContain('context-gate');
+      expect(names).not.toContain('context-gate');
       expect(names).toContain('subagent-validator');
       expect(names).toContain('issue-context-injector');
     });
@@ -81,9 +76,8 @@ describe('unified-subagent-start-dispatcher', () => {
       expect(result.suppressOutput).toBe(true);
     });
 
-    test('calls context-gate, validator, and context hooks', () => {
+    test('calls validator and context hooks', () => {
       unifiedSubagentStartDispatcher(input(), testCtx);
-      expect(contextGate).toHaveBeenCalled();
       expect(subagentValidator).toHaveBeenCalled();
       expect(issueContextInjector).toHaveBeenCalled();
     });
@@ -119,27 +113,6 @@ describe('unified-subagent-start-dispatcher', () => {
     });
   });
 
-  describe('blocking by context-gate', () => {
-    test('returns gate result when blocked', () => {
-      vi.mocked(contextGate).mockReturnValueOnce({
-        continue: false,
-        stopReason: 'Too many concurrent agents',
-      });
-
-      const result = unifiedSubagentStartDispatcher(input(), testCtx);
-      expect(result.continue).toBe(false);
-      expect(result.stopReason).toBe('Too many concurrent agents');
-    });
-
-    test('does not call validator or context hooks when blocked', () => {
-      vi.mocked(contextGate).mockReturnValueOnce({ continue: false });
-
-      unifiedSubagentStartDispatcher(input(), testCtx);
-      expect(subagentValidator).not.toHaveBeenCalled();
-      expect(issueContextInjector).not.toHaveBeenCalled();
-    });
-  });
-
   describe('agent attribution', () => {
     test('records agent start with staged type from tool_input.subagent_type (#245)', () => {
       unifiedSubagentStartDispatcher(input({ agent_id: 'agent-abc123' }), testCtx);
@@ -170,12 +143,6 @@ describe('unified-subagent-start-dispatcher', () => {
   });
 
   describe('error resilience', () => {
-    test('returns silent success when context-gate throws', () => {
-      vi.mocked(contextGate).mockImplementationOnce(() => { throw new Error('boom'); });
-      const result = unifiedSubagentStartDispatcher(input(), testCtx);
-      expect(result.continue).toBe(true);
-    });
-
     test('returns silent success when validator throws', () => {
       vi.mocked(subagentValidator).mockImplementationOnce(() => { throw new Error('boom'); });
       const result = unifiedSubagentStartDispatcher(input(), testCtx);

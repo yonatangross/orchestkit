@@ -9,8 +9,7 @@
  * Issue #897: Removed 3 analytics hooks (now handled by HQ).
  *
  * Hooks consolidated here (execution order):
- * Phase 1 — Blocking:
- *   - context-gate (can block when too many concurrent agents)
+ * (context-gate removed: SubagentStart cannot block, its warnings were dropped)
  * Phase 2 — Validation + tracking:
  *   - subagent-validator (validates agent type, logs spawn, permission profile)
  * Phase 3 — Context injection (budget-capped):
@@ -27,7 +26,6 @@ import {
 } from '../lib/common.js';
 
 // Import hook implementations
-import { contextGate } from './context-gate.js';
 import { subagentValidator } from './subagent-validator.js';
 // Analytics hooks removed — now handled by HQ (#897):
 // - subagent-context-stager (local staging file rarely read)
@@ -67,7 +65,6 @@ const CONTEXT_HOOKS: ContextHookConfig[] = [
 
 /** Exposed for testing */
 export const registeredHookNames = () => [
-  'context-gate',
   'subagent-validator',
   ...CONTEXT_HOOKS.map(h => h.name),
 ];
@@ -82,18 +79,6 @@ export const registeredHookNames = () => [
 // -----------------------------------------------------------------------------
 
 export function unifiedSubagentStartDispatcher(input: HookInput, ctx: HookContext = NOOP_CTX): HookResult {
-  // --- Phase 1: Blocking check (context-gate) ---
-  try {
-    const gateResult = contextGate(input, ctx);
-    if (!gateResult.continue) {
-      ctx.log(HOOK_NAME, 'context-gate blocked agent spawn');
-      return gateResult;
-    }
-  } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
-    ctx.log(HOOK_NAME, `context-gate failed: ${message}`, 'warn');
-  }
-
   // --- Phase 1b: Agent attribution setup (Issue #1195, #245) ---
   // Record start time + commit_base via file-based state (env vars don't persist across hook processes).
   // Also stage the agent type: SubagentStop carries no subagent_type for forks/background agents, so we

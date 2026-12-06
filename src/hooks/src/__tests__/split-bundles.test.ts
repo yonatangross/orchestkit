@@ -506,7 +506,9 @@ describe('Cross-Bundle Consistency', () => {
     // pretool/task/unified-agent-safety-dispatcher deleted (the hook never ran).
     // 179 -> 160: hook cull PR 1 retired 21 hooks (19 had an entries-map row: the
     // other 2, frustration-detector and skill-channel-tracker, lived inside dispatchers).
-    expect(totalHooks).toBe(160);
+    // 160 -> 158: lean cut, subagent-start/context-gate and subagent-stop/output-validator
+    // removed (both were dispatcher members whose verdict never reached Claude Code).
+    expect(totalHooks).toBe(158);
   });
 });
 

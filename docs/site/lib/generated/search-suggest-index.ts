@@ -7815,7 +7815,6 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "2. Implement in Isolation",
       "3. Merge Back",
       "4. Conflict Resolution",
-      "Context Gate Integration",
       "Config Sharing (CC 2.1.63+)",
       "CLI Alternative",
       "Limitations"

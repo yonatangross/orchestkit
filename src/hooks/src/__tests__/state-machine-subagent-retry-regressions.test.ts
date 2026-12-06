@@ -6,7 +6,6 @@ import { agentTaskAutoRegister } from '../posttool/task/agent-task-auto-register
 import { getTaskByAgent, updateTaskStatus, getTaskById } from '../lib/task-integration.js';
 import { retryHandler } from '../subagent-stop/retry-handler.js';
 import { loadState } from '../lib/orchestration-state.js';
-import { contextGate } from '../subagent-start/context-gate.js';
 import { taskProgressInitializer } from '../task-created/task-progress-initializer.js';
 import { createTestContext } from './fixtures/test-context.js';
 
@@ -107,34 +106,6 @@ describe('State machine subagent task, retry, and batch progress regressions', (
     expect(count()).toBe(0);
     expect(retryHandler(fail, ctx).hookSpecificOutput?.additionalContext).toContain('Retry Scheduled');
   });
-
-  test('contextGate warns on expensive agent types with ork: prefix when 2 background agents are active', () => {
-    const logDir = join(tmpDir, '.claude', 'logs');
-    mkdirSync(logDir, { recursive: true });
-    const now = Date.now();
-    const spawnLines = `${[
-      JSON.stringify({ timestamp: new Date(now - 60_000).toISOString(), subagent_type: 'ork:a' }),
-      JSON.stringify({ timestamp: new Date(now - 50_000).toISOString(), subagent_type: 'ork:b' }),
-    ].join('\n')}\n`;
-    writeFileSync(join(logDir, 'subagent-spawns.jsonl'), spawnLines, 'utf8');
-
-    const ctx = createTestContext({ projectDir: tmpDir, sessionId: 'session-subagent-sm-test' });
-    const res = contextGate(
-      {
-        tool_name: 'Task',
-        session_id: 'session-subagent-sm-test',
-        tool_input: {
-          subagent_type: 'ork:test-generator',
-          description: 'Generate unit tests',
-        },
-      },
-      ctx,
-    );
-
-    expect(res.continue).toBe(true);
-    expect(res.systemMessage).toContain('expensive agent');
-  });
-
   test('taskProgressInitializer resets completed and task_ids when a new [1/N] batch starts after prior batch completed', () => {
     const logDir = join(tmpDir, '.claude', 'logs');
     mkdirSync(logDir, { recursive: true });
