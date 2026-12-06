@@ -685,6 +685,10 @@ See [CONTRIBUTING.md](./CONTRIBUTING.md) for details.
 <!-- AUTO-GENERATED from CHANGELOG.md by scripts/stamp-whats-new.mjs — do not hand-edit between the ork:whats-new markers. -->
 <!-- Regenerated on `npm run build`; CI (`--check`) fails if this is stale. Full history: [CHANGELOG.md](CHANGELOG.md). -->
 
+**[v10.24.3](https://github.com/yonatangross/orchestkit/compare/v10.24.2...v10.24.3)** · 2026-12-06
+
+- **skills:** remove documentation-patterns, an unused extras skill (#5615)
+
 **[v10.24.2](https://github.com/yonatangross/orchestkit/compare/v10.24.1...v10.24.2)** · 2026-12-06
 
 - **hooks:** deny, block and advisory outputs follow the hook contract (#5609)
@@ -718,10 +722,6 @@ See [CONTRIBUTING.md](./CONTRIBUTING.md) for details.
 **[v10.22.8](https://github.com/yonatangross/orchestkit/compare/v10.22.7...v10.22.8)** · 2026-12-04
 
 - **version:** skip the version gate on t3/ branches (#5585)
-
-**[v10.22.7](https://github.com/yonatangross/orchestkit/compare/v10.22.6...v10.22.7)** · 2026-12-04
-
-- **deps:** allow Anthropic SDK 2.x in the memory extra, gate it in CI (#5582)
 
 _See [CHANGELOG.md](CHANGELOG.md) for the full release history._
 <!--/ork-->
