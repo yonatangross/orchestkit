@@ -4,7 +4,7 @@
 /**
  * Unit tests for session-rules-audit.ts
  * SessionStart hook: reads the FULL rule set from disk (CLAUDE.md +
- * .claude/rules/*.md), runs the 5 whole-set handlers, and emits their
+ * .claude/rules/*.md), runs the 2 whole-set handlers (content dedup, deferred debt), and emits their
  * combined output as SessionStart additionalContext (honored by CC).
  */
 
@@ -12,24 +12,12 @@ import { describe, test, expect, vi, beforeEach } from 'vitest';
 import type { HookInput } from '../../types.js';
 import { mockCommonBasic } from '../fixtures/mock-common.js';
 
-// Mock all 5 whole-set handlers so audit logic is tested in isolation
-const mockPriorityMap = vi.fn();
-const mockDriftDetection = vi.fn();
+// Mock the whole-set handlers so audit logic is tested in isolation
 const mockContentDedup = vi.fn();
-const mockRuleConflicts = vi.fn();
 const mockDebtSurfacer = vi.fn();
 
-vi.mock('../../instructions-loaded/priority-map.js', () => ({
-  priorityMap: (...args: unknown[]) => mockPriorityMap(...args),
-}));
-vi.mock('../../instructions-loaded/drift-detection.js', () => ({
-  driftDetection: (...args: unknown[]) => mockDriftDetection(...args),
-}));
 vi.mock('../../instructions-loaded/content-dedup.js', () => ({
   contentDedupScanner: (...args: unknown[]) => mockContentDedup(...args),
-}));
-vi.mock('../../instructions-loaded/rule-conflicts.js', () => ({
-  ruleConflictDetector: (...args: unknown[]) => mockRuleConflicts(...args),
 }));
 vi.mock('../../instructions-loaded/debt-surfacer.js', () => ({
   debtSurfacer: (...args: unknown[]) => mockDebtSurfacer(...args),
@@ -81,10 +69,7 @@ beforeEach(() => {
   diskFiles.clear();
   vi.clearAllMocks();
   // Default: all handlers silent
-  mockPriorityMap.mockReturnValue(null);
-  mockDriftDetection.mockReturnValue(null);
   mockContentDedup.mockReturnValue(null);
-  mockRuleConflicts.mockReturnValue(null);
   mockDebtSurfacer.mockReturnValue(null);
 });
 
@@ -118,22 +103,19 @@ describe('sessionRulesAudit', () => {
     const result = sessionRulesAudit(makeInput(), testCtx);
     expect(result.continue).toBe(true);
     expect(result.suppressOutput).toBe(true);
-    expect(mockPriorityMap).not.toHaveBeenCalled();
+    expect(mockContentDedup).not.toHaveBeenCalled();
   });
 
-  test('runs all 5 whole-set handlers with files + content cache from disk', () => {
+  test('runs both whole-set handlers with files + content cache from disk', () => {
     diskFiles.set('/test/project/CLAUDE.md', 'project content');
     diskFiles.set('/test/project/.claude/rules/a.md', 'rule content');
 
     sessionRulesAudit(makeInput(), testCtx);
 
-    expect(mockPriorityMap).toHaveBeenCalledOnce();
-    expect(mockDriftDetection).toHaveBeenCalledOnce();
     expect(mockContentDedup).toHaveBeenCalledOnce();
-    expect(mockRuleConflicts).toHaveBeenCalledOnce();
     expect(mockDebtSurfacer).toHaveBeenCalledOnce();
 
-    const [files, contents] = mockPriorityMap.mock.calls[0] as [
+    const [files, contents] = mockContentDedup.mock.calls[0] as [
       Array<{ path: string; byte_size?: number }>,
       Map<string, string>,
     ];
@@ -151,26 +133,26 @@ describe('sessionRulesAudit', () => {
 
   test('emits SessionStart additionalContext when handlers produce output', () => {
     diskFiles.set('/test/project/CLAUDE.md', 'x');
-    mockPriorityMap.mockReturnValue('[Rule Precedence] map');
+    mockContentDedup.mockReturnValue('[Content Dedup] overlap');
     mockDebtSurfacer.mockReturnValue('[Deferred Debt] ledger');
 
     const result = sessionRulesAudit(makeInput(), testCtx);
     expect(result.continue).toBe(true);
     expect(result.hookSpecificOutput?.hookEventName).toBe('SessionStart');
     const context = result.hookSpecificOutput?.additionalContext;
-    expect(context).toContain('[Rule Precedence] map');
+    expect(context).toContain('[Content Dedup] overlap');
     expect(context).toContain('[Deferred Debt] ledger');
     expect(context).toContain('\n\n');
   });
 
   test('continues running remaining handlers when one throws', () => {
     diskFiles.set('/test/project/CLAUDE.md', 'x');
-    mockPriorityMap.mockImplementation(() => { throw new Error('boom'); });
-    mockRuleConflicts.mockReturnValue('[Rule Conflicts] found');
+    mockContentDedup.mockImplementation(() => { throw new Error('boom'); });
+    mockDebtSurfacer.mockReturnValue('[Deferred Debt] ledger');
 
     const result = sessionRulesAudit(makeInput(), testCtx);
     expect(result.continue).toBe(true);
-    expect(result.hookSpecificOutput?.additionalContext).toContain('[Rule Conflicts] found');
+    expect(result.hookSpecificOutput?.additionalContext).toContain('[Deferred Debt] ledger');
   });
 
   test('falls back to getProjectDir when project_dir is absent', () => {
@@ -178,6 +160,6 @@ describe('sessionRulesAudit', () => {
     // getProjectDir is mocked to /test/project via mockCommonBasic
     diskFiles.set('/test/project/CLAUDE.md', 'x');
     sessionRulesAudit(input, testCtx);
-    expect(mockPriorityMap).toHaveBeenCalledOnce();
+    expect(mockContentDedup).toHaveBeenCalledOnce();
   });
 });

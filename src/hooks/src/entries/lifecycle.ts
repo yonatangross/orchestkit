@@ -60,9 +60,8 @@ import { settingsReload } from '../config-change/settings-reload.js';
 
 // InstructionsLoaded hooks (CC 2.1.69; #2475: single-file payload — per-file handlers only)
 import { instructionsLoadedDispatcher } from '../instructions-loaded/instructions-loaded-dispatcher.js';
-// #2475: whole-set instruction handlers (priority-map, content-dedup, rule-conflicts,
-// drift-detection, debt-surfacer) moved to SessionStart, where the full rule set
-// exists on disk AND additionalContext is honored.
+// #2475: whole-set instruction handlers (content-dedup, debt-surfacer) moved to
+// SessionStart, where the full rule set exists on disk AND additionalContext is honored.
 import { sessionRulesAudit } from '../instructions-loaded/session-rules-audit.js';
 
 // PostCompact hooks (CC 2.1.76)
