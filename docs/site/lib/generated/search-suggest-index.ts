@@ -6325,36 +6325,6 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
     ]
   },
   {
-    "url": "/docs/reference/skills/documentation-patterns",
-    "title": "Documentation Patterns",
-    "headings": [
-      "Quick Reference",
-      "Quick Start",
-      "README",
-      "Architecture Decision Records",
-      "API Documentation",
-      "Changelog",
-      "Writing Style",
-      "Related Skills",
-      "Rules (5)",
-      "Record architecture decisions in structured ADRs with status lifecycle: HIGH",
-      "Architecture Decision Records",
-      "Document REST APIs using OpenAPI 3.1 with schemas, examples, and error responses: HIGH",
-      "API Documentation with OpenAPI 3.1",
-      "Maintain changelogs in Keep a Changelog format with semantic versioning: MEDIUM",
-      "Changelog Format",
-      "Structure READMEs with all essential sections for discoverability and onboarding: HIGH",
-      "README Structure",
-      "Write technical documentation in active voice with scannable structure: MEDIUM",
-      "Technical Writing Style",
-      "Voice and tense",
-      "Sentence structure",
-      "Scannable structure",
-      "Content principles",
-      "API documentation checklist"
-    ]
-  },
-  {
     "url": "/docs/reference/skills/domain-driven-design",
     "title": "Domain Driven Design",
     "headings": [

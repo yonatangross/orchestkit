@@ -1093,7 +1093,7 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
   {
     "url": "/docs/reference/skills/doctor/references/skills-validation",
     "title": "Doctor: Skills Validation",
-    "description": "OrchestKit includes 114 skills validated against frontmatter requirements and content standards."
+    "description": "OrchestKit includes 113 skills validated against frontmatter requirements and content standards."
   },
   {
     "url": "/docs/reference/skills/doctor/references/version-compatibility/00-overview",
@@ -1124,11 +1124,6 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
     "url": "/docs/reference/skills/doctor/rules",
     "title": "Doctor: Rules",
     "description": "2 rules for the Doctor skill: Diagnostic Checks; MCP Status Checks"
-  },
-  {
-    "url": "/docs/reference/skills/documentation-patterns",
-    "title": "Documentation Patterns",
-    "description": "Technical documentation patterns for READMEs, ADRs, API docs (OpenAPI 3.1), changelogs, and writing style guides. Use when creating project documentation, writing architecture decisions, documenting APIs, or maintaining changelogs."
   },
   {
     "url": "/docs/reference/skills/domain-driven-design",
@@ -1333,7 +1328,7 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
   {
     "url": "/docs/reference/skills",
     "title": "OrchestKit Skills Reference",
-    "description": "Complete reference for all 114 OrchestKit skills: workflows, patterns and quality gates a coding agent loads on demand, each with its command and examples."
+    "description": "Complete reference for all 113 OrchestKit skills: workflows, patterns and quality gates a coding agent loads on demand, each with its command and examples."
   },
   {
     "url": "/docs/reference/skills/interaction-patterns",
@@ -1708,7 +1703,7 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
   {
     "url": "/docs/skills/dependency-graph",
     "title": "Skill Dependency Graph",
-    "description": "Interactive visualization of how OrchestKit's 114 skills connect through dependency relationships."
+    "description": "Interactive visualization of how OrchestKit's 113 skills connect through dependency relationships."
   },
   {
     "url": "/docs/skills",
@@ -1723,7 +1718,7 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
   {
     "url": "/docs/skills/reference-skills",
     "title": "Reference Skills",
-    "description": "The 67 user-invocable:false skills auto-injected into agent context, the knowledge library behind OrchestKit agents."
+    "description": "The 66 user-invocable:false skills auto-injected into agent context, the knowledge library behind OrchestKit agents."
   },
   {
     "url": "/docs/skills/skill-composition",

@@ -2078,39 +2078,6 @@ export const SKILLS: Record<string, SkillMeta> = {
     ],
     "relatedAgents": []
   },
-  "documentation-patterns": {
-    "name": "documentation-patterns",
-    "description": "Technical documentation patterns for READMEs, ADRs, API docs (OpenAPI 3.1), changelogs, and writing style guides. Use when creating project documentation, writing architecture decisions, documenting APIs, or maintaining changelogs.",
-    "version": "1.0.0",
-    "sha256": "a22f587f1fa59e4e8cc7cb4fbbcaf9ac1e0306d9817c08d46f17010414278485",
-    "author": "OrchestKit",
-    "tags": [
-      "documentation",
-      "readme",
-      "adr",
-      "api-docs",
-      "openapi",
-      "changelog",
-      "writing-style",
-      "technical-writing",
-      "ci-cd"
-    ],
-    "userInvocable": false,
-    "context": "inherit",
-    "allowedTools": [
-      "Read",
-      "Glob",
-      "Grep"
-    ],
-    "skills": [],
-    "agent": null,
-    "complexity": "low",
-    "structure": {},
-    "plugins": [
-      "ork-extras"
-    ],
-    "relatedAgents": []
-  },
   "domain-driven-design": {
     "name": "domain-driven-design",
     "description": "DDD tactical patterns: entities, value objects, aggregates, domain services, repositories, specifications, bounded contexts (Python, TypeScript). Use when building rich domain models, enforcing invariants, or separating domain logic from infrastructure.",
