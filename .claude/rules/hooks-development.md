@@ -46,13 +46,11 @@ Claude Code is designing Function Hooks (anthropics/claude-code#91870): hooks be
 
 ## Function Hooks watch gate (2026-09-05, amended 2026-09-08)
 
-Function Hooks remains a watch, not an adoption. The off-by-default prototype is binary
-behavior, not a public contract
+Function Hooks remains a watch, not an adoption. The off-by-default prototype is binary behavior, not a public contract
 ([2.1.260 measurement](https://github.com/anthropics/claude-code/issues/91870#issuecomment-5540419526),
 [2.1.261 measurement](https://github.com/anthropics/claude-code/issues/91870#issuecomment-5549854514)).
 Measured 2026-09-08, the `CLAUDE_CODE_ENABLE_FUNCTION_HOOKS` flag and the event
-vocabulary first appear at **2.1.259**, not 2.1.260; 2.1.260 was simply the oldest
-binary on hand when the earlier note was written.
+vocabulary first appear at **2.1.259**, not 2.1.260; 2.1.260 was simply the oldest binary on hand when the earlier note was written.
 
 Until a Claude Code changelog names Function Hooks **or**
 [anthropics/claude-code#91870](https://github.com/anthropics/claude-code/issues/91870) closes:
