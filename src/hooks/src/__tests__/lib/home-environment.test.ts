@@ -67,7 +67,6 @@ vi.mock('node:os', async (importOriginal) => {
 // ---------------------------------------------------------------------------
 import { getLogDir } from '../../lib/common.js';
 import { patternSyncPull } from '../../lifecycle/pattern-sync-pull.js';
-import { patternSyncPush } from '../../lifecycle/pattern-sync-push.js';
 import { setupMaintenance } from '../../setup/setup-maintenance.js';
 import { existsSync, readFileSync, writeFileSync, mkdirSync, statSync, readdirSync } from 'node:fs';
 
@@ -278,71 +277,6 @@ describe('HOME environment fallback', () => {
       const writtenContent = JSON.parse(mockWriteFileSync.mock.calls[0][1] as string);
       expect(writtenContent.patterns).toHaveLength(1);
       expect(writtenContent.patterns[0].text).toBe('global-pattern-1');
-    });
-  });
-
-  // -----------------------------------------------------------------------
-  // pattern-sync-push: verify actual path construction
-  // -----------------------------------------------------------------------
-
-  describe('pattern-sync-push - path verification', () => {
-    test('constructs global path using HOME when set', () => {
-      process.env.HOME = '/home/pushuser';
-      delete process.env.USERPROFILE;
-
-      const checkedPaths: string[] = [];
-      mockExistsSync.mockImplementation((p: string) => {
-        checkedPaths.push(p);
-        return false;
-      });
-
-      patternSyncPush(makeInput({ project_dir: '/tmp/test-project' }));
-
-      // Push checks project patterns file (not global first)
-      // But the global path uses HOME
-      expect(checkedPaths.some(p => p.includes('learned-patterns.json'))).toBe(true);
-    });
-
-    test('uses USERPROFILE when HOME is unset', () => {
-      delete process.env.HOME;
-      process.env.USERPROFILE = 'C:\\Users\\pushuser';
-
-      // Make project patterns exist so push actually tries to write global
-      const projectPatterns = { version: '1.0', patterns: [{ text: 'push-pattern-1' }] };
-
-      mockExistsSync.mockImplementation((p: string) => {
-        if (typeof p === 'string' && p.includes('learned-patterns.json')) return true;
-        if (typeof p === 'string' && p.includes('sync-config.json')) return false;
-        return false;
-      });
-      mockReadFileSync.mockImplementation((p: string) => {
-        if (typeof p === 'string' && p.includes('learned-patterns.json')) return JSON.stringify(projectPatterns);
-        return '{}';
-      });
-
-      patternSyncPush(makeInput({ project_dir: '/tmp/test-project' }));
-
-      // writeFileSync should be called with the USERPROFILE-based global path
-      if (mockWriteFileSync.mock.calls.length > 0) {
-        const writePath = mockWriteFileSync.mock.calls[0][0] as string;
-        expect(writePath).toContain('C:\\Users\\pushuser');
-      }
-      // mkdirSync should create the USERPROFILE-based .claude dir
-      const mkdirCalls = mockMkdirSync.mock.calls.map(c => c[0] as string);
-      const claudeDir = mkdirCalls.find(p => p.includes('.claude'));
-      if (claudeDir) {
-        expect(claudeDir).toContain('C:\\Users\\pushuser');
-      }
-    });
-
-    test('uses os.tmpdir() when both HOME and USERPROFILE are unset', () => {
-      delete process.env.HOME;
-      delete process.env.USERPROFILE;
-
-      patternSyncPush(makeInput({ project_dir: '/tmp/test-project' }));
-
-      // Should not throw
-      expect(true).toBe(true);
     });
   });
 

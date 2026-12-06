@@ -95,10 +95,8 @@ describe('Dispatcher Registry Wiring E2E', () => {
       const sessionStartHooks = sessionStartGroups.flatMap(g => g.hooks);
       const flattenedSessionStartEntries = [
         'lifecycle/pattern-sync-pull',
-        'lifecycle/session-env-setup',
         'lifecycle/stale-team-cleanup',
         'lifecycle/stale-cache-cleanup',
-        'lifecycle/type-error-indexer',
       ];
       for (const entry of flattenedSessionStartEntries) {
         const hook = sessionStartHooks.find(h => commandPath(h).includes(entry));
@@ -157,7 +155,7 @@ describe('Dispatcher Registry Wiring E2E', () => {
       // 11 -> 12: M140 Bundle B (#1790) — added stop/goal-tracker
       // 12 -> 13: M168 Phase 3 (#1913) — added stop/goal-convergence-emitter (events.jsonl emitter)
       // 13 -> 12: #2217 drift cleanup — removed stop/goal-convergence-emitter (CC owns goal-current.json)
-      expect(commandHooks.length, 'Stop should have 12 command hooks').toBe(12);
+      expect(commandHooks.length, 'Stop should have 9 command hooks').toBe(9);
 
       const uncommittedCheckHook = commandHooks.find(h => commandPath(h).includes('stop-uncommitted-check.mjs'));
       expect(uncommittedCheckHook, 'Stop should have stop-uncommitted-check.mjs').toBeDefined();
@@ -375,7 +373,8 @@ describe('Dispatcher Registry Wiring E2E', () => {
       // 108 -> 110: #4297 skill-tracker async again + pretool/task/route-observer (Agent, async).
       // 110 -> 109: lifecycle/cc-version-check is sync now: an async hook's systemMessage reaches the model, not the person.
       // 109 to 108 (#4684): stop/goal-tracker is synchronous so its brake precedes the next tool call.
-      expect(asyncHooks.length, 'Should have exactly 108 async hooks').toBe(108);
+      // 108 -> 94: hook cull PR 1 retired 14 async hooks.
+      expect(asyncHooks.length, 'Should have exactly 94 async hooks').toBe(94);
     });
 
     // v7.30.0: Notification dispatcher flattened — 2 individual async hooks (#1264)
@@ -525,7 +524,8 @@ describe('Dispatcher Registry Wiring E2E', () => {
       // 108 -> 110: #4297 skill-tracker async again + pretool/task/route-observer (Agent, async).
       // 110 -> 109: lifecycle/cc-version-check is sync now: an async hook's systemMessage reaches the model, not the person.
       // 109 to 108 (#4684): stop/goal-tracker is synchronous so its brake precedes the next tool call.
-      expect(asyncCount).toBe(108);
+      // 108 -> 94: hook cull PR 1 retired 14 async hooks.
+      expect(asyncCount).toBe(94);
     });
 
     it('should have hooks for all critical security operations', () => {

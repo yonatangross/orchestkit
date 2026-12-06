@@ -62,11 +62,11 @@ Note that `subagent-start` and `subagent-stop` share the `subagent.mjs` bundle. 
 | `posttool.mjs` | 58 KB | 23 | PostToolUse, PostToolUseFailure | metrics-dispatcher, tool-dispatcher, commit-nudge |
 | `prompt.mjs` | 57 KB | 13 | UserPromptSubmit | unified-dispatcher (9 consolidated hooks), profile-injector |
 | `lifecycle.mjs` | 31 KB | 17 | SessionStart, SessionEnd, PreCompact, TeammateIdle, TaskCompleted | context-loader, metrics-summary, progress-reporter |
-| `stop.mjs` | 33 KB | 12 | Stop | handoff-writer, session-summary, task-completion-check, security-scan-aggregator, ledger-cleanup, goal-tracker |
+| `stop.mjs` | 33 KB | 9 | Stop | handoff-writer, session-summary, task-completion-check, ledger-cleanup, goal-tracker |
 | `subagent.mjs` | 56 KB | 18 | SubagentStart, SubagentStop | context-stager, output-validator, retry-handler |
-| `notification.mjs` | 5 KB | 3 | Notification | desktop, sound, message-display-observer |
+| `notification.mjs` | 5 KB | 2 | Notification | desktop, sound |
 | `setup.mjs` | 24 KB | 6 | Setup | first-run-setup, monorepo-detector, setup-repair |
-| `skill.mjs` | 52 KB | 22 | Skill operations, Stop | coverage-check, test-runner, redact-secrets |
+| `skill.mjs` | 52 KB | 22 | Skill operations, Stop | test-runner, redact-secrets |
 | `hooks.mjs` | 324 KB | all | CLI tools only | Unified bundle, never loaded at runtime |
 
 **Result:** A typical hook invocation loads 5--58 KB instead of 324 KB. That is an **89% per-load reduction**.
@@ -188,12 +188,12 @@ Claude Code fires the `Stop` event once per turn when Claude finishes responding
 </Step>
 
 <Step>
-### 11 async Stop hooks run via run-hook.mjs
+### 8 async Stop hooks run via run-hook.mjs
 
-In parallel, Claude Code invokes 11 `"async": true` hooks through `run-hook.mjs`:
+In parallel, Claude Code invokes 8 `"async": true` hooks through `run-hook.mjs`:
 
-- **Stop bundle (6):** `stop/handoff-writer`, `stop/session-summary`, `stop/task-completion-check`, `stop/security-scan-aggregator`, `stop/ledger-cleanup`, `stop/goal-tracker`
-- **Skill bundle (4):** `skill/coverage-check`, `skill/evidence-collector`, `skill/coverage-threshold-gate` (`--rewake`), `skill/cross-instance-test-validator` (`--rewake`)
+- **Stop bundle (5):** `stop/handoff-writer`, `stop/session-summary`, `stop/task-completion-check`, `stop/ledger-cleanup`, `stop/goal-tracker`
+- **Skill bundle (2):** `skill/coverage-threshold-gate` (`--rewake`), `skill/cross-instance-test-validator` (`--rewake`)
 - **Lifecycle bundle (1):** `lifecycle/webhook-forwarder`
 </Step>
 </Steps>

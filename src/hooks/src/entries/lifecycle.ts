@@ -13,17 +13,13 @@ export * from '../lib/git.js';
 // Lifecycle hooks (15) - SessionStart/SessionEnd/Stop
 import { analyticsConsentCheck } from '../lifecycle/analytics-consent-check.js';
 import { patternSyncPull } from '../lifecycle/pattern-sync-pull.js';
-import { patternSyncPush } from '../lifecycle/pattern-sync-push.js';
 import { sessionCleanup } from '../lifecycle/session-cleanup.js';
 import { cwdChanged } from '../lifecycle/cwd-changed.js';
 import { fileChanged } from '../lifecycle/file-changed.js';
 // #3327: DirectoryAdded (CC 2.1.219) — observer-only telemetry for /add-dir
 // and the SDK register_repo_root control request.
-import { directoryAdded } from '../lifecycle/directory-added.js';
-import { sessionEnvSetup } from '../lifecycle/session-env-setup.js';
 import { dependencyVersionCheck } from '../lifecycle/dependency-version-check.js';
 import { ccVersionCheck } from '../lifecycle/cc-version-check.js';
-import { preCompactSaver } from '../lifecycle/pre-compact-saver.js';
 import { preCompactGuard } from '../lifecycle/pre-compact-guard.js';
 import { prefillGuard } from '../lifecycle/prefill-guard.js';
 import { mcpHealthCheck } from '../lifecycle/mcp-health-check.js';
@@ -71,29 +67,23 @@ import { instructionsLoadedDispatcher } from '../instructions-loaded/instruction
 import { sessionRulesAudit } from '../instructions-loaded/session-rules-audit.js';
 
 // PostCompact hooks (CC 2.1.76)
-import { postCompactRecovery } from '../lifecycle/post-compact-recovery.js';
 import { staleCacheCleanup } from '../lifecycle/stale-cache-cleanup.js';
 
 // SessionStart async hooks (v7.30.0: flattened from unified-dispatcher #1264)
 import { staleTeamCleanup } from '../lifecycle/stale-team-cleanup.js';
-import { typeErrorIndexer } from '../lifecycle/type-error-indexer.js';
-import { nudgeOutcomeResolver } from '../lifecycle/nudge-outcome-resolver.js';
 // M139 #1782: plugins/ drift snapshot — companion to posttool/check-plugins-drift
 import { pluginsDriftSnapshot } from '../lifecycle/plugins-drift-snapshot.js';
 // M140 G5 (#1791) — /goal cost circuit-breaker (SessionEnd)
 import { goalBudgetGuard } from '../lifecycle/goal-budget-guard.js';
 // M119 #1815 — warn when .claude/rules/*.md exceeds CC's 40k auto-load cliff
-import { rulesSizeCheck } from '../lifecycle/rules-size-check.js';
 // M119 #1795 / M104 PR-A — AskUserQuestion picker stall mitigation
 // (moved from UserPromptSubmit to SessionStart so the reminder pins to the
 // cached system-prompt prefix instead of re-injecting every turn)
 import { askFallbackInjector } from '../lifecycle/ask-fallback-injector.js';
 // #1826 — defensive backfill cleanup of envelope-corrupt session/worktree
 // entries (idempotent: writes a done-marker after first sweep).
-import { cleanupEnvelopeCorruption } from '../lifecycle/cleanup-envelope-corruption.js';
 // #1884 — sweep stale empty sibling paths from aborted git-worktree-add runs
 // (blocks fresh worktree creation otherwise; opt-out via ORK_NO_STALE_SWEEP=1).
-import { sweepStaleWorktrees } from '../lifecycle/sweep-stale-worktrees.js';
 import { strayPlaygroundPages } from '../lifecycle/stray-playground-pages.js';
 // #1860 — warn when $ORCHESTKIT_HOOK_TOKEN is unset but type:http hooks
 // reference it (fail-silent class closer; pairs with generator --write refusal).
@@ -120,16 +110,12 @@ import type { HookFn } from '../types.js';
 export const hooks: Record<string, HookFn> = {
   'lifecycle/analytics-consent-check': analyticsConsentCheck,
   'lifecycle/pattern-sync-pull': patternSyncPull,
-  'lifecycle/pattern-sync-push': patternSyncPush,
   'lifecycle/session-cleanup': sessionCleanup,
   'lifecycle/cwd-changed': cwdChanged,
   'lifecycle/file-changed': fileChanged,
   // #3327: DirectoryAdded (CC 2.1.219) — never blocks, never modifies
-  'lifecycle/directory-added': directoryAdded,
-  'lifecycle/session-env-setup': sessionEnvSetup,
   'lifecycle/dependency-version-check': dependencyVersionCheck,
   'lifecycle/cc-version-check': ccVersionCheck,
-  'lifecycle/pre-compact-saver': preCompactSaver,
   'lifecycle/pre-compact-guard': preCompactGuard,
   'lifecycle/prefill-guard': prefillGuard,
   'lifecycle/mcp-health-check': mcpHealthCheck,
@@ -143,13 +129,10 @@ export const hooks: Record<string, HookFn> = {
   'lifecycle/session-handoff-generator': sessionHandoffGenerator,
   'lifecycle/session-handoff-injector': sessionHandoffInjector,
   // M119 #1815 — pre-flight warning before CC's 40k auto-load cliff
-  'lifecycle/rules-size-check': rulesSizeCheck,
   // M119 #1795 / M104 PR-A — ORK_ASK_FALLBACK=text reminder (cached on SessionStart)
   'lifecycle/ask-fallback-injector': askFallbackInjector,
   // #1826 — backfill cleanup of envelope-corrupt session/worktree entries
-  'lifecycle/cleanup-envelope-corruption': cleanupEnvelopeCorruption,
   // #1884 — sweep stale empty sibling paths from aborted worktree-add runs
-  'lifecycle/sweep-stale-worktrees': sweepStaleWorktrees,
   'lifecycle/stray-playground-pages': strayPlaygroundPages,
   // #1860 — warn when $ORCHESTKIT_HOOK_TOKEN is unset but type:http hooks reference it
   'lifecycle/hook-token-check': hookTokenCheck,
@@ -192,15 +175,12 @@ export const hooks: Record<string, HookFn> = {
 
   // SessionStart async hooks (v7.30.0: flattened from unified-dispatcher #1264)
   'lifecycle/stale-team-cleanup': staleTeamCleanup,
-  'lifecycle/type-error-indexer': typeErrorIndexer,
-  'lifecycle/nudge-outcome-resolver': nudgeOutcomeResolver,
   // M139 #1782: plugins/ drift snapshot
   'lifecycle/plugins-drift-snapshot': pluginsDriftSnapshot,
   // M140 G5 (#1791) — /goal cost circuit-breaker
   'lifecycle/goal-budget-guard': goalBudgetGuard,
 
   // PostCompact hooks (CC 2.1.76)
-  'lifecycle/post-compact-recovery': postCompactRecovery,
 
   // Elicitation hooks (CC 2.1.76)
   'elicitation/elicitation-guard': elicitationGuard,

@@ -1,0 +1,8 @@
+{
+  "slug": "hook-cull-write-only",
+  "source": "docs/refactor--hook-cull-write-only/index.html",
+  "title": "Hook cull: 21 hooks that produced nothing",
+  "description": "Processes started and time spent in hooks per event, before and after removing 21 hooks nobody consumed.",
+  "tags": ["hooks", "performance", "cleanup"],
+  "date": "2026-12-07"
+}

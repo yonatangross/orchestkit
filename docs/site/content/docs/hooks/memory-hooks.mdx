@@ -19,9 +19,6 @@ sync-session-dispatcher               memory-validator (PreToolUse)       (graph
                                       (context-file-budget-guard on       stop/handoff-writer
                                        MEMORY.md / CLAUDE.md writes)      (may cite decisions.jsonl)
 
-                                                                          PreCompact:
-                                                                          pre-compact-saver snapshots
-                                                                          .claude/memory + logs
 ```
 
 ## Memory Validator (MCP PreToolUse)
@@ -66,13 +63,6 @@ return {
 
 Runs after every assistant turn (async). Reads recent lines from `.claude/logs/decisions.jsonl` (when present) to enrich the handoff note. That log path is separate from `.claude/memory/decisions.jsonl` used by some skill scripts.
 
-## PreCompact Saver
-
-**Hook:** `lifecycle/pre-compact-saver`
-**Event:** PreCompact
-
-Snapshots local `.claude/memory/*.jsonl` entry counts and recent `.claude/logs/decisions.jsonl` content into session state for post-compaction recovery. Despite older comments in the source header, this hook does not write CC native MEMORY.md.
-
 ## MEMORY.md Budget Guard
 
 **Hook:** `context-file-budget-guard` (via `pretool/write-edit/sync-write-edit-dispatcher`)
@@ -99,7 +89,7 @@ Docs still describe three storage surfaces. `checkMemoryHealth()` in `lib/memory
 | Surface | Storage | Written By | Read By |
 |---------|---------|-----------|---------|
 | **Knowledge Graph** | MCP `mcp__memory__*` | `/ork:memory remember` (and agent MCP calls), validated by `memory-validator` | `/ork:memory search`, agent tool use |
-| **Local JSONL** | `.claude/memory/*.jsonl` | Skills/scripts when used; snapshotted by `pre-compact-saver` | Skill status/viz scripts; compaction recovery |
+| **Local JSONL** | `.claude/memory/*.jsonl` | Skills/scripts when used | Skill status/viz scripts |
 | **CC Native** | `MEMORY.md` | Skills/agents via Edit/Write; guarded by `context-file-budget-guard` | Claude Code session-start load (automatic) |
 
 <Callout type="info">
@@ -118,5 +108,4 @@ Profile materialization runs inside `lifecycle/sync-session-dispatcher` at Sessi
 | `sync-write-edit-dispatcher` (`context-file-budget-guard`) | PreToolUse (Write/Edit) | Advise | Per MEMORY.md / CLAUDE.md write |
 | `session-summary` | Stop (async) | Write hint (graph via additionalContext) | After each assistant turn when busy enough; delivery may be delayed |
 | `handoff-writer` | Stop (async) | Read (`.claude/logs/decisions.jsonl`) | After each assistant turn (async) |
-| `pre-compact-saver` | PreCompact | Snapshot (local + logs) | On compaction |
 | `sync-session-dispatcher` | SessionStart | Materialize profile rules | Once per startup |

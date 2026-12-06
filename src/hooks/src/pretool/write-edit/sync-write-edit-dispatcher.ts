@@ -8,7 +8,6 @@
  * Consolidated hooks (security-first order):
  * - content-secret-scanner (scans for secrets in file content — FIRST)
  * - dependency-confusion-scanner (warns on unclaimed package refs — advisory)
- * - write-headers (compatibility no-op; preserves caller content)
  * - unified-quality-dispatcher (quality checks — LAST)
  *
  * SHORT-CIRCUIT: On first block, returns immediately without running remaining hooks.
@@ -24,7 +23,6 @@ import { outputSilentSuccess, outputWithUpdatedInput, logHook, extractContext } 
 import { contentSecretScanner } from './content-secret-scanner.js';
 import { contextFileBudgetGuard } from './context-file-budget-guard.js';
 import { dependencyConfusionScanner } from './dependency-confusion-scanner.js';
-import { writeHeaders } from '../input-mod/write-headers.js';
 import { unifiedWriteEditQualityDispatcher } from './unified-quality-dispatcher.js';
 import { NOOP_CTX } from '../../lib/context.js';
 
@@ -43,7 +41,6 @@ const WRITE_EDIT_HOOKS: WriteEditHookConfig[] = [
   { name: 'content-secret-scanner', fn: contentSecretScanner },
   { name: 'context-file-budget-guard', fn: contextFileBudgetGuard },
   { name: 'dependency-confusion-scanner', fn: dependencyConfusionScanner },
-  { name: 'write-headers', fn: writeHeaders },
   { name: 'unified-quality-dispatcher', fn: unifiedWriteEditQualityDispatcher },
 ];
 
@@ -123,8 +120,7 @@ function buildMergedResult(
  * Execution order:
  * 1. content-secret-scanner (can block — security critical)
  * 3. dependency-confusion-scanner (warn-only — supply-chain advisory)
- * 4. write-headers (compatibility no-op)
- * 5. unified-quality-dispatcher (context producer)
+ * 4. unified-quality-dispatcher (context producer)
  *
  * On first block: SHORT-CIRCUIT immediately.
  * On pass: merge additionalContext and updatedInput from all hooks.

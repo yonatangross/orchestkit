@@ -11,7 +11,6 @@ export * from '../lib/common.js';
 
 // Stop hooks (9) + StopFailure handler (CC 2.1.78)
 import { handoffWriter } from '../stop/handoff-writer.js';
-import { securityScanAggregator } from '../stop/security-scan-aggregator.js';
 import { taskCompletionCheck } from '../stop/task-completion-check.js';
 import { stopFailureHandler } from '../stop/stop-failure-handler.js';
 import { ledgerCleanup } from '../stop/ledger-cleanup.js';
@@ -32,7 +31,6 @@ import type { HookFn } from '../types.js';
  */
 export const hooks: Record<string, HookFn> = {
   'stop/handoff-writer': handoffWriter,
-  'stop/security-scan-aggregator': securityScanAggregator,
   'stop/task-completion-check': taskCompletionCheck,
   'stop/stop-failure-handler': stopFailureHandler,
   'stop/ledger-cleanup': ledgerCleanup,

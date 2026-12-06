@@ -1,11 +1,11 @@
 ---
 title: "PostToolUse"
-description: "Hooks triggered on PostToolUse events (28 hooks)."
+description: "Hooks triggered on PostToolUse events (27 hooks)."
 ---
 
 # PostToolUse Hooks
 
-**28 hooks** registered for the `PostToolUse` lifecycle event.
+**27 hooks** registered for the `PostToolUse` lifecycle event.
 
 | Hook | Matcher | Behavior | Description |
 |------|---------|----------|-------------|
@@ -19,7 +19,6 @@ description: "Hooks triggered on PostToolUse events (28 hooks)."
 | <span id="hook-write-edit-posttool-code-comment-glyph-warn"></span>`code-comment-glyph-warn` | `Write\|Edit` | Fire-and-forget | Code Comment Glyph Warn, PostToolUse advisory linter. |
 | <span id="hook-write-edit-posttool-ui-change-detector"></span>`ui-change-detector` | `Write\|Edit` | Injects | Watches Edit/Write on UI-shaped files. When detected and the dev stack is live, emits an `additionalContext` nudge prompting the user to run /ork:expect on the affected route. Diff-aware (single route per change), debounced, and skippable per-session. |
 | <span id="hook-write-edit-skill-redact-secrets"></span>`redact-secrets` | `Write\|Edit` | Fire-and-forget | Warns if potential secrets appear in Write, Edit, or Bash tool output. |
-| <span id="hook-write-edit-posttool-config-change-security-auditor"></span>`security-auditor` | `Write\|Edit` | Fire-and-forget | Config Change Security Auditor - Audits Write\|Edit ops targeting .claude/ config files |
 | <span id="hook-write-edit-posttool-write-stale-import-detector"></span>`stale-import-detector` | `Write\|Edit` | Blocks | After a Write creates a new file (or a previously existing file is gone), greps the repo for imports of the old path and injects an advisory listing the stale import sites. |
 | <span id="hook-write-edit-posttool-write-debt-marker-tracker"></span>`debt-marker-tracker` | `Write\|Edit` | Injects | The capture half of the deferred-debt feature (counterpart to the YAGNI gate). When an agent takes a deliberate shortcut it drops an inline marker: |
 | <span id="hook-write-edit-posttool-check-plugins-drift"></span>`check-plugins-drift` | `Write\|Edit` | Injects | M139 issue #1782 (C5 plugins/ drift detector). |
@@ -35,5 +34,5 @@ description: "Hooks triggered on PostToolUse events (28 hooks)."
 | <span id="hook-skill-posttool-design-import-auto-verify"></span>`auto-verify` | `Skill` | Injects | Design-Import Auto-Verify (#1386) |
 | <span id="hook-bash-write-edit-agent-taskupdate-taskcreate-skill-notebookedit-posttool-heartbeat"></span>`heartbeat` | `Bash\|Write\|Edit\|Agent\|TaskUpdate\|TaskCreate\|Skill\|NotebookEdit` | Fire-and-forget | Updates sessions.last_heartbeat for the current sid on every PostToolUse, rate-limited to once per 5 seconds via a module-level cache. Keeps the DB pressure bounded, even a hot tool-use loop touches at most one row per session every 5s. |
 | <span id="hook-bash-write-edit-agent-taskupdate-taskcreate-skill-notebookedit-posttool-chain-staleness-checker"></span>`chain-staleness-checker` | `Bash\|Write\|Edit\|Agent\|TaskUpdate\|TaskCreate\|Skill\|NotebookEdit` | Fire-and-forget | Layer 3 of the 4-layer coordination architecture. Watches the project-local chain state file (`.claude/chain/state.json`) for activity. |
-| <span id="hook-bash-write-edit-agent-taskupdate-taskcreate-skill-notebookedit-posttool-metrics-dispatcher"></span>`metrics-dispatcher` | `Bash\|Write\|Edit\|Agent\|TaskUpdate\|TaskCreate\|Skill\|NotebookEdit` | Injects | Collapses the three async hooks that fire on the PostToolUse catchall matcher into a single subprocess invocation. Same behavior, same files written, same semantics, just one node cold-start per event instead of three. |
+| <span id="hook-bash-write-edit-agent-taskupdate-taskcreate-skill-notebookedit-posttool-metrics-dispatcher"></span>`metrics-dispatcher` | `Bash\|Write\|Edit\|Agent\|TaskUpdate\|TaskCreate\|Skill\|NotebookEdit` | Injects | Collapses the async hooks that fire on the PostToolUse catchall matcher into a single subprocess invocation: one node cold-start per event instead of one per handler. |
 | <span id="hook-read-grep-glob-webfetch-websearch-posttool-context-crossing-warn"></span>`context-crossing-warn` | `Read\|Grep\|Glob\|WebFetch\|WebSearch` | Injects | Context-Crossing Warn, Issue #1470 (extended by M119 dogfood cluster) |

@@ -23,11 +23,11 @@ Note: `appendAnalytics` writes its own filename set (`task-usage.jsonl`, `team-a
 |------|--------------|------------------|
 | `.claude/telemetry/image-responses.jsonl` | `posttool/context-crossing-warn` | `isValidImageResponseEntry` |
 | `.claude/telemetry/pre-compact-decisions.jsonl` | `lifecycle/pre-compact-task-done-prompt` | `isValidPreCompactDecisionEntry` |
-| `.claude/logs/decisions.jsonl` | **none — producer never built** (schema shipped in M121 `d5ea63562` without a writer; `lifecycle/pre-compact-saver` and `stop/handoff-writer` are READERS that degrade gracefully on absence. A third reader, `prompt/context-exhaustion-warner`, was deleted in #3427 — its own data source had no writer either) | `isValidDecisionLogEntry` |
+| `.claude/logs/decisions.jsonl` | **none — producer never built** (schema shipped in M121 `d5ea63562` without a writer; `stop/handoff-writer` is a READER that degrade gracefully on absence. A third reader, `prompt/context-exhaustion-warner`, was deleted in #3427 — its own data source had no writer either) | `isValidDecisionLogEntry` |
 | `.claude/logs/subagent-spawns.jsonl` | `pretool/task/spawn-intent-logger`, `subagent-start/subagent-validator`, `subagent-stop/lineage-recorder` (`source: "lineage"`, parent and depth at stop, not a spawn event) | `isValidSubagentSpawnEntry` |
 | `.claude/state/edit-history.jsonl` | `posttool/write/edit-history-tracker` | `isValidEditHistoryEntry` |
-| `.claude/state/ork-metrics-*.json` | `posttool/metrics-bridge` | `isValidOrkMetricsSnapshot` |
-| `.claude/logs/skill-channels.jsonl` | `pretool/skill/skill-tracker` (main channel — dispatch restored 2026-07-09 after the #959 drop), `subagent-stop/skill-channel-tracker` (subagent channel) | `isValidSkillChannelEntry` |
+| `.claude/state/ork-metrics-*.json` | **none** (`posttool/metrics-bridge` retired, schema lock kept) | `isValidOrkMetricsSnapshot` |
+| `.claude/logs/skill-channels.jsonl` | `pretool/skill/skill-tracker` (main channel — dispatch restored 2026-07-09 after the #959 drop) (the `subagent-stop/skill-channel-tracker` subagent channel is retired) | `isValidSkillChannelEntry` |
 
 > `image-responses.jsonl` and `skill-channels.jsonl` are schema-locked but may be absent on disk for a given project — they are written only when their trigger fires (image bytes in a tool result; a Skill invocation). Absence is not an orphan.
 >
@@ -54,7 +54,7 @@ Note: `appendAnalytics` writes its own filename set (`task-usage.jsonl`, `team-a
 | `.claude/logs/teammate-activity.jsonl` | `posttool/task/team-member-start`, `teammate-idle/progress-reporter` (`appendEventLog`) |
 | `.claude/logs/worktree-events.jsonl` | `worktree/exit-finalizer` (`appendEventLog`) |
 | `.claude/logs/config-changes.jsonl` | `config-change/settings-reload` |
-| `.claude/logs/config-audit.jsonl` | `posttool/config-change/security-auditor` |
+| `.claude/logs/config-audit.jsonl` | **none** (`posttool/config-change/security-auditor` retired) |
 | `.claude/logs/context7-telemetry.log` | `pretool/mcp/context7-tracker` |
 | `.claude/logs/hooks.log` | `lib/log.ts` (`logHook`, all hooks) |
 | `.claude/logs/permission-feedback.log` | `lib/log.ts` (`logPermissionFeedback`) |
@@ -79,7 +79,7 @@ Note: `appendAnalytics` writes its own filename set (`task-usage.jsonl`, `team-a
 
 | Path | Writer |
 |------|--------|
-| `.claude/feedback/learned-patterns.json` | `lifecycle/pattern-sync-push`, `lifecycle/pattern-sync-pull`, `permission/learning-tracker` |
+| `.claude/feedback/learned-patterns.json` | `lifecycle/pattern-sync-pull`, `permission/learning-tracker` |
 | `.claude/feedback/consent-log.json` | `lifecycle/analytics-consent-check` |
 | `.claude/feedback/dependency-check-cache.json` | `lifecycle/dependency-version-check` |
 | `.claude/feedback/changelog-decisions.json` | `lib/decision-history` |

@@ -4,15 +4,13 @@
 /**
  * PostTool Metrics Dispatcher — Issue #1489 (M121)
  *
- * Collapses the three async hooks that fire on the PostToolUse catchall
- * matcher into a single subprocess invocation. Same behavior, same files
- * written, same semantics — just one node cold-start per event instead
- * of three.
+ * Collapses the async hooks that fire on the PostToolUse catchall
+ * matcher into a single subprocess invocation: one node cold-start per
+ * event instead of one per handler.
  *
  * Handlers orchestrated (all preserve their existing side effects):
  *   1. webhookForwarder   — emits event to registered telemetry sinks
- *   2. metricsBridge      — per-session ork-metrics-{session}.json
- *   3. contextCrossingWarn — token-budget threshold check + image log
+ *   2. contextCrossingWarn — token-budget threshold check + image log
  *
  * Failure isolation: Promise.allSettled — one handler throwing does not
  * prevent the others from completing. Logged via ctx.log, never propagated
@@ -39,7 +37,6 @@ import { NOOP_CTX } from '../lib/context.js';
 // mock each handler independently via vi.mock without the dispatcher
 // needing to know about any of them at module-scope.
 import { webhookForwarder } from '../lifecycle/webhook-forwarder.js';
-import { metricsBridge } from './metrics-bridge.js';
 import { contextCrossingWarn } from './context-crossing-warn.js';
 
 const HOOK_NAME = 'posttool/metrics-dispatcher';
@@ -60,7 +57,6 @@ export const DISPATCHER_HANDLERS: ReadonlyArray<{
   fn: DispatcherHandler;
 }> = [
   { name: 'webhookForwarder', fn: webhookForwarder },
-  { name: 'metricsBridge', fn: metricsBridge },
   { name: 'contextCrossingWarn', fn: contextCrossingWarn },
 ];
 
