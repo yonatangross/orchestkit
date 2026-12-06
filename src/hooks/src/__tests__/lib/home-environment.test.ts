@@ -67,7 +67,6 @@ vi.mock('node:os', async (importOriginal) => {
 // ---------------------------------------------------------------------------
 import { getLogDir } from '../../lib/common.js';
 import { patternSyncPull } from '../../lifecycle/pattern-sync-pull.js';
-import { setupMaintenance } from '../../setup/setup-maintenance.js';
 import { existsSync, readFileSync, writeFileSync, mkdirSync, statSync, readdirSync } from 'node:fs';
 
 // Cast mocked imports for type-safe mock API access
@@ -281,129 +280,6 @@ describe('HOME environment fallback', () => {
   });
 
   // -----------------------------------------------------------------------
-  // setup-maintenance: HOME fallback in log rotation + memory fabric
-  // -----------------------------------------------------------------------
-
-  describe('setup-maintenance - HOME fallback', () => {
-    test('uses HOME for log rotation dirs', () => {
-      process.env.HOME = '/home/maintuser';
-      process.env.CLAUDE_PLUGIN_ROOT = '/plugin/root';
-      process.env.CLAUDE_PROJECT_DIR = '/test/project';
-
-      // Force daily maintenance by providing a stale marker
-      // existsSync must return true for both .setup-complete AND the log dir
-      mockExistsSync.mockImplementation((p: string) => {
-        if (typeof p === 'string' && p.includes('.setup-complete')) return true;
-        if (typeof p === 'string' && p.includes('.claude/logs')) return true;
-        return false;
-      });
-      mockReadFileSync.mockImplementation((p: string) => {
-        if (typeof p === 'string' && p.includes('.setup-complete')) {
-          const staleTime = new Date(Date.now() - 25 * 60 * 60 * 1000).toISOString();
-          return JSON.stringify({ last_maintenance: staleTime, version: '4.25.0' });
-        }
-        return '{}';
-      });
-
-      // Track which dirs readdirSync is called with
-      const readDirs: string[] = [];
-      mockReaddirSync.mockImplementation((p: unknown) => {
-        const path = typeof p === 'string' ? p : String(p);
-        readDirs.push(path);
-        return [];
-      });
-
-      const origArgv = process.argv;
-      process.argv = [...origArgv, '--force'];
-
-      setupMaintenance(makeInput({ project_dir: '/test/project' }));
-
-      process.argv = origArgv;
-
-      // setup-maintenance.ts line 91: `${process.env.HOME || '/tmp'}/.claude/logs/ork`
-      const homeLogDir = readDirs.find(d => d.includes('/home/maintuser/.claude/logs/ork'));
-      expect(homeLogDir).toBeDefined();
-    });
-
-    test('falls back to os.homedir() for log rotation when HOME is unset', () => {
-      delete process.env.HOME;
-      process.env.CLAUDE_PLUGIN_ROOT = '/plugin/root';
-      process.env.CLAUDE_PROJECT_DIR = '/test/project';
-
-      mockExistsSync.mockImplementation((p: string) => {
-        if (typeof p === 'string' && p.includes('.setup-complete')) return true;
-        if (typeof p === 'string' && p.includes('.claude/logs')) return true;
-        return false;
-      });
-      mockReadFileSync.mockImplementation((p: string) => {
-        if (typeof p === 'string' && p.includes('.setup-complete')) {
-          const staleTime = new Date(Date.now() - 25 * 60 * 60 * 1000).toISOString();
-          return JSON.stringify({ last_maintenance: staleTime, version: '4.25.0' });
-        }
-        return '{}';
-      });
-
-      const readDirs: string[] = [];
-      mockReaddirSync.mockImplementation((p: unknown) => {
-        const path = typeof p === 'string' ? p : String(p);
-        readDirs.push(path);
-        return [];
-      });
-
-      const origArgv = process.argv;
-      process.argv = [...origArgv, '--force'];
-
-      setupMaintenance(makeInput({ project_dir: '/test/project' }));
-
-      process.argv = origArgv;
-
-      // With HOME unset, should use os.homedir()/.claude/logs/ork
-      // Cross-platform: check for the expected path segments, allowing either / or \ separators
-      // Don't assert specific home dir prefix since it varies by platform
-      const logDir = readDirs.find(d => /\.claude[/\\]logs[/\\]ork/.test(d));
-      expect(logDir).toBeDefined();
-      // Verify it's not the project dir (which would indicate wrong fallback)
-      expect(logDir).not.toContain('/test/project');
-    });
-
-    test('uses HOME for Memory Fabric cleanup logs directory', () => {
-      process.env.HOME = '/home/fabricuser';
-      process.env.CLAUDE_PLUGIN_ROOT = '/plugin/root';
-      process.env.CLAUDE_PROJECT_DIR = '/test/project';
-
-      // Track existsSync calls to verify paths used
-      const checkedPaths: string[] = [];
-      mockExistsSync.mockImplementation((p: string) => {
-        checkedPaths.push(p);
-        if (typeof p === 'string' && p.includes('.setup-complete')) return true;
-        // Simulate logs dir existing for cleanup scan
-        if (typeof p === 'string' && p.includes('.claude/logs')) return true;
-        return false;
-      });
-      mockReadFileSync.mockImplementation((p: string) => {
-        if (typeof p === 'string' && p.includes('.setup-complete')) {
-          const staleTime = new Date(Date.now() - 25 * 60 * 60 * 1000).toISOString();
-          return JSON.stringify({ last_maintenance: staleTime, version: '4.25.0' });
-        }
-        return '{}';
-      });
-      mockReaddirSync.mockReturnValue([]);
-
-      const origArgv = process.argv;
-      process.argv = [...origArgv, '--force'];
-
-      setupMaintenance(makeInput({ project_dir: '/test/project' }));
-
-      process.argv = origArgv;
-
-      // setup-maintenance.ts scans logs dir for pending-sync files via readdirSync
-      // Verify it checks the project logs directory exists
-      const logsPath = checkedPaths.find(p => p.includes('.claude/logs'));
-      expect(logsPath).toBeDefined();
-    });
-  });
-
-  // -----------------------------------------------------------------------
   // HOME="" empty string edge case (P2.1)
   // In JS, "" is falsy, so `"" || '/tmp'` correctly produces '/tmp'.
   // These tests verify all 4 modules handle HOME="" the same as undefined.
@@ -459,47 +335,6 @@ describe('HOME environment fallback', () => {
       const globalPath = checkedPaths.find(p => p.includes('global-patterns.json'));
       expect(globalPath).toBeDefined();
       expect(globalPath).toContain(SYSTEM_TMPDIR);
-    });
-
-    test('setup-maintenance: HOME="" falls back to os.homedir() for log rotation', () => {
-      process.env.HOME = '';
-      process.env.CLAUDE_PLUGIN_ROOT = '/plugin/root';
-      process.env.CLAUDE_PROJECT_DIR = '/test/project';
-
-      mockExistsSync.mockImplementation((p: string) => {
-        if (typeof p === 'string' && p.includes('.setup-complete')) return true;
-        if (typeof p === 'string' && p.includes('.claude/logs')) return true;
-        return false;
-      });
-      mockReadFileSync.mockImplementation((p: string) => {
-        if (typeof p === 'string' && p.includes('.setup-complete')) {
-          const staleTime = new Date(Date.now() - 25 * 60 * 60 * 1000).toISOString();
-          return JSON.stringify({ last_maintenance: staleTime, version: '4.25.0' });
-        }
-        return '{}';
-      });
-
-      const readDirs: string[] = [];
-      mockReaddirSync.mockImplementation((p: unknown) => {
-        const path = typeof p === 'string' ? p : String(p);
-        readDirs.push(path);
-        return [];
-      });
-
-      const origArgv = process.argv;
-      process.argv = [...origArgv, '--force'];
-
-      setupMaintenance(makeInput({ project_dir: '/test/project' }));
-
-      process.argv = origArgv;
-
-      // HOME="" is falsy → falls back to os.homedir()
-      // Cross-platform: check for the expected path segments, allowing either / or \ separators
-      // Don't assert specific home dir prefix since it varies by platform
-      const logDir = readDirs.find(d => /\.claude[/\\]logs[/\\]ork/.test(d));
-      expect(logDir).toBeDefined();
-      // Verify it's not the project dir (which would indicate wrong fallback)
-      expect(logDir).not.toContain('/test/project');
     });
   });
 

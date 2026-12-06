@@ -23,7 +23,6 @@ import * as lifecycleBundle from '../entries/lifecycle.js';
 import * as stopBundle from '../entries/stop.js';
 import * as subagentBundle from '../entries/subagent.js';
 import * as notificationBundle from '../entries/notification.js';
-import * as setupBundle from '../entries/setup.js';
 import * as skillBundle from '../entries/skill.js';
 
 // ---------------------------------------------------------------------------
@@ -74,7 +73,6 @@ const prefixToBundleMap: Record<string, { name: string; hooks: Record<string, un
   'subagent-start': { name: 'subagent', hooks: subagentBundle.hooks },
   'subagent-stop': { name: 'subagent', hooks: subagentBundle.hooks },
   'notification': { name: 'notification', hooks: notificationBundle.hooks },
-  'setup': { name: 'setup', hooks: setupBundle.hooks },
   'skill': { name: 'skill', hooks: skillBundle.hooks },
   'teammate-idle': { name: 'lifecycle', hooks: lifecycleBundle.hooks },
   'task-created': { name: 'lifecycle', hooks: lifecycleBundle.hooks },
@@ -104,7 +102,6 @@ function getAllBundleHookNames(): Set<string> {
     stopBundle.hooks,
     subagentBundle.hooks,
     notificationBundle.hooks,
-    setupBundle.hooks,
     skillBundle.hooks,
   ];
   for (const bundle of bundles) {
@@ -246,7 +243,6 @@ describe('Cross-Reference Validation: hooks.json <-> bundles', () => {
       TeammateIdle: ['teammate-idle', 'lifecycle'],
       TaskCreated: ['task-created', 'lifecycle'],
       TaskCompleted: ['task-completed', 'lifecycle'],
-      Setup: ['setup', 'lifecycle'],
       WorktreeCreate: ['worktree', 'lifecycle'],
       WorktreeRemove: ['worktree', 'lifecycle'],
       // #3789 (CC 2.1.251): both handlers live in the lifecycle bundle

@@ -79,8 +79,6 @@ Note: `appendAnalytics` writes its own filename set (`task-usage.jsonl`, `team-a
 | Path | Writer |
 |------|--------|
 | `.claude/feedback/learned-patterns.json` | `lifecycle/pattern-sync-pull`, `permission/learning-tracker` |
-| `.claude/feedback/consent-log.json` | `lifecycle/analytics-consent-check` |
-| `.claude/feedback/dependency-check-cache.json` | `lifecycle/dependency-version-check` |
 | `.claude/feedback/changelog-decisions.json` | `lib/decision-history` |
 | `.claude/feedback/instruction-drift-cache.json` | `instructions-loaded/drift-detection` |
 

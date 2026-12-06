@@ -24,8 +24,6 @@ const mocks = vi.hoisted(() => {
     logHook: vi.fn(),
     // subagent-stop (2) — after #897 slimming
     feedbackLoop: fn(),
-    // setup (1)
-    dependencyVersionCheck: fn(),
     // subagent-stop analytics
     trackEvent: fn(), appendAnalytics: fn(), hashProject: fn(() => 'hash'), getTeamContext: fn(() => ({})),
   };
@@ -48,15 +46,11 @@ vi.mock('../../lib/analytics.js', () => ({
   getTeamContext: mocks.getTeamContext,
 }));
 
-// setup hooks (1)
-vi.mock('../../lifecycle/dependency-version-check.js', () => ({ dependencyVersionCheck: mocks.dependencyVersionCheck }));
-
 // ---------------------------------------------------------------------------
 // Dispatcher imports (AFTER mocks so vitest intercepts)
 // ---------------------------------------------------------------------------
 
 import { unifiedSubagentStopDispatcher } from '../../subagent-stop/unified-dispatcher.js';
-import { unifiedSetupDispatcher } from '../../setup/unified-dispatcher.js';
 import { createTestContext } from '../fixtures/test-context.js';
 
 // ---------------------------------------------------------------------------
@@ -82,10 +76,6 @@ function called(map: Record<string, ReturnType<typeof vi.fn>>): string[] {
 // Hook maps keyed by name
 const subagentStopMap: Record<string, ReturnType<typeof vi.fn>> = {
   'feedback-loop': mocks.feedbackLoop,
-};
-
-const setupMap: Record<string, ReturnType<typeof vi.fn>> = {
-  'dependency-version-check': mocks.dependencyVersionCheck,
 };
 
 // ---------------------------------------------------------------------------
@@ -121,31 +111,6 @@ describe('Dispatcher Functional Tests', () => {
     it('returns silent success even on errors', async () => {
       mocks.feedbackLoop.mockImplementationOnce(() => { throw new Error('oops'); });
       const result = await unifiedSubagentStopDispatcher(input(), testCtx);
-      expect(result).toEqual(SILENT_SUCCESS);
-    });
-  });
-
-  // =========================================================================
-  // SETUP — 1 hook
-  // =========================================================================
-
-  describe('setup/unified-dispatcher', () => {
-    it('calls all 1 registered hooks', async () => {
-      await unifiedSetupDispatcher(input(), testCtx);
-      expect(called(setupMap)).toEqual(Object.keys(setupMap).sort());
-    });
-
-    it('logs startup message', async () => {
-      await unifiedSetupDispatcher(input(), testCtx);
-      expect(testCtx.log).toHaveBeenCalledWith(
-        'setup-dispatcher',
-        expect.stringContaining('Running 1 Setup hooks'),
-      );
-    });
-
-    it('returns silent success even on errors', async () => {
-      mocks.dependencyVersionCheck.mockImplementationOnce(() => { throw new Error('outdated'); });
-      const result = await unifiedSetupDispatcher(input(), testCtx);
       expect(result).toEqual(SILENT_SUCCESS);
     });
   });

@@ -17,7 +17,6 @@ import * as lifecycleBundle from '../entries/lifecycle.js';
 import * as stopBundle from '../entries/stop.js';
 import * as subagentBundle from '../entries/subagent.js';
 import * as notificationBundle from '../entries/notification.js';
-import * as setupBundle from '../entries/setup.js';
 import * as skillBundle from '../entries/skill.js';
 
 // =============================================================================
@@ -181,25 +180,6 @@ describe('Split Bundle Entry Points', () => {
     });
   });
 
-  describe('setup bundle', () => {
-    test('exports hooks registry', () => {
-      expect(setupBundle.hooks).toBeDefined();
-      expect(typeof setupBundle.hooks).toBe('object');
-    });
-
-    test('hooks registry contains setup hooks', () => {
-      const hookNames = Object.keys(setupBundle.hooks);
-      expect(hookNames.length).toBeGreaterThan(0);
-      expect(hookNames.every(name => name.startsWith('setup/'))).toBe(true);
-    });
-
-    test('all hooks are functions', () => {
-      Object.values(setupBundle.hooks).forEach(hook => {
-        expect(typeof hook).toBe('function');
-      });
-    });
-  });
-
   describe('skill bundle', () => {
     test('exports hooks registry', () => {
       expect(skillBundle.hooks).toBeDefined();
@@ -246,7 +226,6 @@ describe('Cross-Bundle Consistency', () => {
       stopBundle.hooks,
       subagentBundle.hooks,
       notificationBundle.hooks,
-      setupBundle.hooks,
       skillBundle.hooks,
     ];
 
@@ -268,7 +247,6 @@ describe('Cross-Bundle Consistency', () => {
       stopBundle.hooks,
       subagentBundle.hooks,
       notificationBundle.hooks,
-      setupBundle.hooks,
       skillBundle.hooks,
     ];
 
@@ -508,7 +486,8 @@ describe('Cross-Bundle Consistency', () => {
     // other 2, frustration-detector and skill-channel-tracker, lived inside dispatchers).
     // 160 -> 158: lean cut, subagent-start/context-gate and subagent-stop/output-validator
     // removed (both were dispatcher members whose verdict never reached Claude Code).
-    expect(totalHooks).toBe(158);
+    // 158 to 150: lean cut group 2a removed the Setup chain (7 hooks) and lifecycle/dependency-version-check.
+    expect(totalHooks).toBe(150);
   });
 });
 

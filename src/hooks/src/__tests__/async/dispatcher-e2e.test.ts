@@ -98,7 +98,7 @@ function runHook(hookName: string, input?: Record<string, unknown>): Promise<Run
 
 beforeAll(() => {
   // Verify dist bundles exist (tests are meaningless without them)
-  const requiredBundles = ['posttool', 'lifecycle', 'stop', 'subagent', 'notification', 'setup'];
+  const requiredBundles = ['posttool', 'lifecycle', 'stop', 'subagent', 'notification'];
   const missing = requiredBundles.filter(b => !existsSync(join(DIST_DIR, `${b}.mjs`)));
   if (missing.length > 0) {
     throw new Error(
@@ -135,7 +135,7 @@ describe('E2E: run-hook.mjs Pipeline', () => {
   describe('bundle routing and stdout contract', () => {
     // v7.30.0: lifecycle, subagent-stop, notification dispatchers flattened — individual hooks (#1264)
     // v7.30.0: PostToolUse dispatcher flattened — per-matcher async entries + auto-lint sync (#1284)
-    // Only stop and setup remain as unified dispatchers in hooks.json
+    // Only stop remains as a unified dispatcher in hooks.json
     // posttool/unified-dispatcher still exists as a TS function (bundle export) for backward compat
     const dispatchers: Array<{ name: string; hook: string; input: Record<string, unknown> }> = [
       { name: 'posttool', hook: 'posttool/commit-nudge', input: { tool_name: 'Bash', session_id: 'test', tool_input: { command: 'echo hi' } } },
@@ -148,7 +148,6 @@ describe('E2E: run-hook.mjs Pipeline', () => {
       // consistent locally. Re-entry path is what users hit in production
       // anyway when Claude invokes stop recursively.
       { name: 'stop', hook: 'stop/unified-dispatcher', input: { tool_name: '', session_id: 'test', tool_input: {}, stop_hook_active: true } },
-      { name: 'setup', hook: 'setup/unified-dispatcher', input: { tool_name: '', session_id: 'test', tool_input: {} } },
     ];
 
     for (const { name, hook, input } of dispatchers) {

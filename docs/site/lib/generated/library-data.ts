@@ -644,7 +644,7 @@ export const LIBRARY_STATIONS: LibraryStation[] = [
     "line": "A plain request comes in; the front door picks the skill.",
     "skills": 10,
     "agents": 0,
-    "hooks": 34
+    "hooks": 32
   },
   {
     "key": "plan",
@@ -697,10 +697,10 @@ export const LIBRARY_STATIONS: LibraryStation[] = [
 ];
 
 export const LIBRARY_COUNTS: LibraryCounts = {
-  "items": 283,
+  "items": 281,
   "skills": 113,
   "agents": 36,
-  "hooks": 134,
+  "hooks": 132,
   "skillScopedHooks": 12,
   "skillsWithHooks": 10
 };
@@ -3539,24 +3539,6 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "name": "webhook-forwarder",
     "station": "guard",
     "event": "PermissionDenied",
-    "matcher": "",
-    "script": "lifecycle/webhook-forwarder"
-  },
-  {
-    "id": "hook:Setup::setup/sync-setup-dispatcher",
-    "kind": "hook",
-    "name": "sync-setup-dispatcher",
-    "station": "ask",
-    "event": "Setup",
-    "matcher": "",
-    "script": "setup/sync-setup-dispatcher"
-  },
-  {
-    "id": "hook:Setup::lifecycle/webhook-forwarder",
-    "kind": "hook",
-    "name": "webhook-forwarder",
-    "station": "ask",
-    "event": "Setup",
     "matcher": "",
     "script": "lifecycle/webhook-forwarder"
   }

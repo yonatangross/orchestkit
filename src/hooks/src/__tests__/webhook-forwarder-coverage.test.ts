@@ -187,7 +187,8 @@ describe('Webhook Forwarder Coverage Validator', () => {
     // deferred via INTENTIONAL_EXCLUSIONS above.
     // 30 -> 32: #3789 (CC 2.1.251) — PreModelSwitch consent gate + PostModelSwitch telemetry (two new hooks.json event types, both forwarded)
     // 32 -> 28: hook cull PR 1 retired the only hooks of PostToolBatch, UserPromptExpansion, DirectoryAdded and MessageDisplay.
-    expect(eventCount).toBe(28);
+    // 28 to 27: lean cut removed the Setup event (its only hook was the setup dispatcher).
+    expect(eventCount).toBe(27);
   });
 
   test('detects standalone webhook-forwarder entries', () => {

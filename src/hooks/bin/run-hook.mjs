@@ -97,7 +97,6 @@ function getBundleName(hookName) {
     'config-change': 'lifecycle',
     notification: 'notification',
     'permission-denied': 'permission',
-    setup: 'setup',
     skill: 'skill',
   };
   return bundleMap[prefix] || null;

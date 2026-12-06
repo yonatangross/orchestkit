@@ -18,7 +18,6 @@ import { cwdChanged } from '../lifecycle/cwd-changed.js';
 import { fileChanged } from '../lifecycle/file-changed.js';
 // #3327: DirectoryAdded (CC 2.1.219) — observer-only telemetry for /add-dir
 // and the SDK register_repo_root control request.
-import { dependencyVersionCheck } from '../lifecycle/dependency-version-check.js';
 import { ccVersionCheck } from '../lifecycle/cc-version-check.js';
 import { preCompactGuard } from '../lifecycle/pre-compact-guard.js';
 import { prefillGuard } from '../lifecycle/prefill-guard.js';
@@ -114,7 +113,6 @@ export const hooks: Record<string, HookFn> = {
   'lifecycle/cwd-changed': cwdChanged,
   'lifecycle/file-changed': fileChanged,
   // #3327: DirectoryAdded (CC 2.1.219) — never blocks, never modifies
-  'lifecycle/dependency-version-check': dependencyVersionCheck,
   'lifecycle/cc-version-check': ccVersionCheck,
   'lifecycle/pre-compact-guard': preCompactGuard,
   'lifecycle/prefill-guard': prefillGuard,

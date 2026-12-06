@@ -34,7 +34,6 @@ const entryPoints = {
   stop: './src/entries/stop.ts', // Stop
   subagent: './src/entries/subagent.ts', // SubagentStart/SubagentStop
   notification: './src/entries/notification.ts', // Notification
-  setup: './src/entries/setup.ts', // Setup (--init, --maintenance)
   skill: './src/entries/skill.ts', // Skill-specific hooks
 };
 

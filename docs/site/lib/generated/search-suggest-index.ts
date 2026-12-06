@@ -807,7 +807,6 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
     "title": "Session Start to Stop",
     "headings": [
       "The Session Lifecycle",
-      "Setup Hooks",
       "SessionStart Hooks",
       "Unified Dispatcher (fire-and-forget)",
       "Session Context Loader",
@@ -847,7 +846,6 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "What Is a Hook?",
       "By the Numbers",
       "Hook Events: The Full Timeline",
-      "Setup",
       "SessionStart",
       "UserPromptSubmit",
       "PermissionRequest",
@@ -962,7 +960,7 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "Dispatcher Registry",
       "Execution Modes",
       "Synchronous (PreToolUse, UserPromptSubmit)",
-      "Fire-and-Forget (Stop, PostToolUse, Lifecycle, SubagentStop, Notification, Setup)",
+      "Fire-and-Forget (Stop, PostToolUse, Lifecycle, SubagentStop, Notification)",
       "Why Not One Giant Dispatcher?",
       "Configuration",
       "Related Hooks"
@@ -2183,11 +2181,6 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
     "headings": []
   },
   {
-    "url": "/docs/reference/hooks/setup",
-    "title": "Setup",
-    "headings": []
-  },
-  {
     "url": "/docs/reference/hooks/spotlights/memory-validator",
     "title": "Memory Validator",
     "headings": [
@@ -2251,7 +2244,7 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "Dispatcher Registry",
       "Execution Modes",
       "Synchronous (PreToolUse, UserPromptSubmit)",
-      "Fire-and-Forget (Stop, PostToolUse, Lifecycle, SubagentStop, Notification, Setup)",
+      "Fire-and-Forget (Stop, PostToolUse, Lifecycle, SubagentStop, Notification)",
       "Why Not One Giant Dispatcher?",
       "Configuration",
       "Related Hooks"

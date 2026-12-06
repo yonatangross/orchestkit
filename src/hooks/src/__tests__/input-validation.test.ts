@@ -247,10 +247,9 @@ describe('validateHookInput', () => {
       });
     });
 
-    // -- stop/setup/lifecycle hooks (lenient) --
-    describe('stop/setup/lifecycle hooks (lenient)', () => {
+    // -- stop/lifecycle hooks (lenient) --
+    describe('stop/lifecycle hooks (lenient)', () => {
       test.each([
-        ['setup/unified-dispatcher'],
         ['lifecycle/session-cleanup'],
       ])('%s: no warnings with minimal input', (hookName) => {
         const result = validateHookInput({}, hookName);

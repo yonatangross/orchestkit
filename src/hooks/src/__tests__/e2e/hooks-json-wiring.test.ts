@@ -375,7 +375,6 @@ describe('hooks.json wiring E2E', () => {
       'config-change': 'lifecycle',
       notification: 'notification',
       'permission-denied': 'permission',
-      setup: 'setup',
       skill: 'skill',
     };
 
@@ -407,7 +406,6 @@ describe('hooks.json wiring E2E', () => {
         stop: () => import('../../entries/stop.js'),
         subagent: () => import('../../entries/subagent.js'),
         notification: () => import('../../entries/notification.js'),
-        setup: () => import('../../entries/setup.js'),
         skill: () => import('../../entries/skill.js'),
       };
       const bundleCache = new Map<string, Bundle>();

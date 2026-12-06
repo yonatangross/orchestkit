@@ -44,7 +44,7 @@ const entryFiles = readdirSync(ENTRIES_DIR).filter((f) => f.endsWith('.ts'));
 describe('ESM hook bundles carry no dynamic-require shim (#3892)', () => {
   it('discovers the entry points', () => {
     expect(entryFiles).toContain('subagent.ts');
-    expect(entryFiles.length).toBeGreaterThanOrEqual(10);
+    expect(entryFiles.length).toBeGreaterThanOrEqual(9);
   });
 
   it.each(entryFiles)('%s builds without a bare require()', async (entry) => {

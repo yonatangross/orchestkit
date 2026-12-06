@@ -215,8 +215,8 @@ fi
 # =============================================================================
 section "2. Static: the sqlite3 CLI shell-out never goes through a shell"
 # =============================================================================
-# setup-maintenance.ts:161 passes a DB path AND a SQL string to the sqlite3
-# binary. execFileSync takes an argv array, so neither can be reinterpreted by
+# Any hook that passes a DB path AND a SQL string to the sqlite3 binary must
+# use execFileSync. It takes an argv array, so neither can be reinterpreted by
 # a shell; execSync would concatenate them into a single command line.
 if grep -rn --include='*.ts' "execSync(.*sqlite3" "$HOOK_SRC" | grep -q '[^ ]'; then
   log_fail "sqlite3 invoked via execSync (shell) — argument injection is possible"
