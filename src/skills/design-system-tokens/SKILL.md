@@ -39,7 +39,7 @@ Design token management following the W3C Design Token Community Group (DTCG) sp
 
 ## Quick Start
 
-W3C DTCG token format (`.tokens.json`):
+W3C DTCG 2025.10 token format (`.tokens.json`). Color `$value` is an object (`colorSpace`, `components`, optional `alpha` and `hex`) and dimension `$value` is `{ value, unit }`:
 
 ```json
 {
@@ -47,17 +47,17 @@ W3C DTCG token format (`.tokens.json`):
     "primary": {
       "50": {
         "$type": "color",
-        "$value": "oklch(0.97 0.01 250)",
+        "$value": { "colorSpace": "oklch", "components": [0.97, 0.01, 250] },
         "$description": "Lightest primary shade"
       },
       "500": {
         "$type": "color",
-        "$value": "oklch(0.55 0.18 250)",
+        "$value": { "colorSpace": "oklch", "components": [0.55, 0.18, 250] },
         "$description": "Base primary"
       },
       "900": {
         "$type": "color",
-        "$value": "oklch(0.25 0.10 250)",
+        "$value": { "colorSpace": "oklch", "components": [0.25, 0.10, 250] },
         "$description": "Darkest primary shade"
       }
     }
@@ -65,15 +65,15 @@ W3C DTCG token format (`.tokens.json`):
   "spacing": {
     "sm": {
       "$type": "dimension",
-      "$value": "8px"
+      "$value": { "value": 8, "unit": "px" }
     },
     "md": {
       "$type": "dimension",
-      "$value": "16px"
+      "$value": { "value": 16, "unit": "px" }
     },
     "lg": {
       "$type": "dimension",
-      "$value": "24px"
+      "$value": { "value": 24, "unit": "px" }
     }
   }
 }
@@ -95,7 +95,7 @@ This separation enables theme switching (swap alias mappings) without touching c
 {
   "color": {
     "blue": {
-      "500": { "$type": "color", "$value": "oklch(0.55 0.18 250)" }
+      "500": { "$type": "color", "$value": { "colorSpace": "oklch", "components": [0.55, 0.18, 250] } }
     },
     "primary": { "$type": "color", "$value": "{color.blue.500}" },
     "action": {
@@ -144,7 +144,7 @@ Style Dictionary transforms W3C tokens into platform-specific outputs (CSS custo
 > **Style Dictionary 5.x (current)** — pin `style-dictionary >= 5.3.0`. Relevant deltas vs the 4.x documented elsewhere:
 >
 > - **Native OKLCH output** — the custom `color/oklch` transform required in 4.x is **no longer needed**; the built-in `css/variables` formatter emits OKLCH directly when the input token uses `$type: "color"` with an OKLCH value. Remove hand-rolled transforms.
-> - **DTCG v2025.10 dimension object** — `$type: "dimension"` now takes an object `{ "value": 16, "unit": "px" }` instead of the bare string `"16px"`. 5.3+ parses both, but new tokens should use the object form.
+> - **DTCG v2025.10 dimension object**: `$type: "dimension"` now takes an object `{ "value": 16, "unit": "px" }` instead of the bare string `"16px"`. 5.3+ parses both, but new tokens should use the object form. The DTCG color object is also read by the built-in `color/css` transform. Style Dictionary documents full 2025.10 support as a work in progress, so check the release you pin.
 > - **Hooks API** replaces the 4.x `registerTransform` / `registerFormat` global calls — pass hooks in the config instead for better tree-shaking.
 
 See `rules/tokens-style-dictionary.md` for configuration patterns and custom transforms.
@@ -176,7 +176,7 @@ Tokens evolve. Use semantic versioning for your token packages, deprecation anno
   "color": {
     "brand": {
       "$type": "color",
-      "$value": "oklch(0.55 0.18 250)",
+      "$value": { "colorSpace": "oklch", "components": [0.55, 0.18, 250] },
       "$extensions": {
         "com.tokens.deprecated": {
           "since": "2.0.0",

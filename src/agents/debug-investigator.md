@@ -1,6 +1,6 @@
 ---
 name: debug-investigator
-description: "Debug specialist: systematic root cause analysis, execution path tracing, log and stack trace analysis."
+description: "Debug specialist: root cause, execution path, log and stack trace analysis. Use for bugs, crashes and flaky tests; changes no code."
 model: sonnet
 maxTurns: 30
 effort: medium
@@ -37,7 +37,7 @@ skills:
 metadata:
   category: "testing"
   taskTypes: "debug"
-  keywords: "bug, error, exception, crash, debugging, regression, flaky"
+  keywords: "bug, error, exception, crash, debugging, regression, flaky, systematic root cause analysis, execution path tracing"
   examplePrompts: "Investigate why the checkout flow fails intermittently | Find the root cause of the memory leak in production"
 ---
 ## Directive
@@ -318,22 +318,18 @@ def subscribe(self, channel):
 - After: Add to `tasks_completed`, save context
 - On error: Add to `tasks_pending` with blockers
 
-## CC 2.1.30 /debug Command Integration
+## Claude Code /debug Command
 
-When a session is stuck or showing errors, the `/debug` command provides session diagnostics:
-
-```bash
-/debug              # Launch CC 2.1.30 debug interface
-```
+`/debug [description]` is a bundled Claude Code skill. It turns on debug logging for the current session (off by default unless the session started with `claude --debug`) and reads the session debug log to troubleshoot, so it captures logs from that point forward. Logs go to `~/.claude/debug/<session-id>.txt`, or to the file path in `CLAUDE_CODE_DEBUG_LOGS_DIR` when set (despite the name it is a file path, not a directory, and setting it alone does not turn logging on). `claude --debug-file <path>` sets the path and enables debug mode at once.
 
 The debug-investigator agent complements `/debug` by:
-1. Reviewing debug session output for patterns
+1. Reviewing debug log output for patterns
 2. Applying systematic RCA methodology to session errors
 3. Suggesting `/ork:fix-issue` workflow if applicable
 4. Using fix-issue skill patterns for deep investigation
 
 **Differences:**
-- `/debug` - Real-time diagnostics for current CC session state
+- `/debug` - Debug log analysis for the current Claude Code session
 - `debug-investigator` - Systematic RCA for application bugs
 
 ## Local Dev Tools

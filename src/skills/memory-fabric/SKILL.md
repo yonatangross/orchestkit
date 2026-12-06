@@ -1,7 +1,7 @@
 ---
 name: memory-fabric
 license: MIT
-compatibility: "Claude Code 2.1.332+. Requires memory MCP server."
+compatibility: "Claude Code 2.1.332+. Graph search needs the memory MCP server; native auto-memory does not."
 description: "Memory retrieval internals: knowledge graph orchestration with entity extraction, natural language query parsing, deduplication (>85% similarity), and cross-reference boosting over unified recency, relevance, and authority ranking. Use when designing or debugging how memory search itself works. Everyday lookups belong to memory search; entry storage to memory remember; consolidation to memory dream."
 user-invocable: false
 disable-model-invocation: true
@@ -19,6 +19,8 @@ metadata:
 # Memory Fabric - Graph Orchestration
 
 Knowledge graph orchestration via mcp__memory__* for entity extraction, query parsing, deduplication, and cross-reference boosting.
+
+**Scope:** Claude Code native auto-memory (`MEMORY.md` plus topic files, loaded at session start) is the primary memory surface and needs no server. This skill covers only the optional graph layer on top of it, used when the memory MCP server is running.
 
 ## Overview
 
@@ -219,7 +221,7 @@ MEMORY_FABRIC_MAX_RESULTS=20          # Max results per source
 
 ## MCP Requirements
 
-**Required:** Knowledge graph MCP server:
+**Needed for graph search only (optional overall):** knowledge graph MCP server:
 
 ```json
 {
@@ -237,7 +239,7 @@ MEMORY_FABRIC_MAX_RESULTS=20          # Max results per source
 
 | Scenario           | Behavior                          |
 | ------------------ | --------------------------------- |
-| graph unavailable  | Error - graph is required         |
+| graph unavailable  | Skip graph search, use native auto-memory files |
 | Query empty        | Return recent memories from graph |
 
 

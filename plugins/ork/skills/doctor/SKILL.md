@@ -2,7 +2,7 @@
 name: doctor
 license: MIT
 compatibility: "Claude Code 2.1.332+ for xhigh effort warning (Category 14); earlier versions skip that check."
-description: "Diagnoses OrchestKit and project health: manifests, hooks, skills, agents, MCP servers, CC version and permissions, with severity and remedies. Use to run doctor checks, diagnose issues or check project health before a release."
+description: "Diagnoses OrchestKit and project health: manifests, hooks, skills, agents, MCP servers, CC version and permissions, with severity and remedies. Use for doctor checks or pre-release health. Not CC's built-in /doctor."
 argument-hint: "[--verbose]"
 context: inherit
 user-invocable: true

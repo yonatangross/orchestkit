@@ -1090,7 +1090,7 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "kind": "skill",
     "name": "doctor",
     "station": "ask",
-    "description": "Diagnoses OrchestKit and project health: manifests, hooks, skills, agents, MCP servers, CC version and permissions, with severity and remedies. Use to run doctor checks, diagnose issues or check project health before a release.",
+    "description": "Diagnoses OrchestKit and project health: manifests, hooks, skills, agents, MCP servers, CC version and permissions, with severity and remedies. Use for doctor checks or pre-release health. Not CC's built-in /doctor.",
     "command": true,
     "scopedHooks": 1
   },
@@ -1459,7 +1459,7 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "kind": "skill",
     "name": "product-frameworks",
     "station": "plan",
-    "description": "Product management frameworks for business cases, market analysis, strategy, prioritization, OKRs/KPIs, personas, requirements, and user research. Use when building ROI projections, competitive analysis, RICE scoring, OKR trees, user personas, PRDs, or usability testing plans.",
+    "description": "Product management frameworks: business cases, market analysis, go/no-go strategy, prioritization, OKRs/KPIs, personas, PRDs, user research. Use when building ROI projections, competitive analysis, RICE scoring, OKR trees, personas, PRDs or usability tests.",
     "command": false,
     "scopedHooks": 0
   },
@@ -1807,14 +1807,17 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "kind": "agent",
     "name": "claude-design-orchestrator",
     "station": "build",
-    "description": "Reads Claude Design exports (zip, HTML or folder): parses the prototypes, dedups proposed components against the codebase via component-search, reconciles tokens, and tracks export-to-PR provenance so design intent stays linked to shipped code.",
+    "description": "Imports Claude Design exports (zip, HTML, folder): parses prototypes, dedups via component-search, reconciles tokens, tracks export-to-PR provenance. Use to import one.",
     "keywords": [
       "claude design",
       "design export",
       "design artifact",
       "design handoff",
       "design import",
-      "design-to-pr"
+      "design-to-pr",
+      "design intent",
+      "shipped code",
+      "codebase"
     ],
     "model": "sonnet"
   },
@@ -1840,7 +1843,7 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "kind": "agent",
     "name": "component-curator",
     "station": "build",
-    "description": "Component library curator: audits project component usage, searches 21st.dev registry for alternatives, tracks component freshness, and recommends upgrades for design consistency.",
+    "description": "Component library curator for React/TSX: audits usage and freshness, searches the 21st.dev registry, recommends upgrades. Use to audit or replace components.",
     "keywords": [
       "component",
       "library",
@@ -1848,7 +1851,9 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
       "design system",
       "audit",
       "freshness",
-      "registry"
+      "registry",
+      "design consistency",
+      "alternatives"
     ],
     "model": "sonnet"
   },
@@ -1893,7 +1898,7 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "kind": "agent",
     "name": "debug-investigator",
     "station": "check",
-    "description": "Debug specialist: systematic root cause analysis, execution path tracing, log and stack trace analysis.",
+    "description": "Debug specialist: root cause, execution path, log and stack trace analysis. Use for bugs, crashes and flaky tests; changes no code.",
     "keywords": [
       "bug",
       "error",
@@ -1901,7 +1906,9 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
       "crash",
       "debugging",
       "regression",
-      "flaky"
+      "flaky",
+      "systematic root cause analysis",
+      "execution path tracing"
     ],
     "model": "sonnet"
   },
@@ -1910,14 +1917,17 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "kind": "agent",
     "name": "demo-producer",
     "station": "build",
-    "description": "Universal demo video producer that creates polished marketing videos for any content - skills, agents, plugins, tutorials, CLI tools, or code walkthroughs. Uses VHS terminal recording and Remotion composition.",
+    "description": "Demo video producer for skills, agents, plugins, tutorials, CLI tools and code walkthroughs: VHS terminal recording, Remotion. Use for showcase, marketing or process films.",
     "keywords": [
       "demo",
       "video",
       "marketing",
       "showcase",
       "terminal recording",
-      "remotion"
+      "remotion",
+      "composition",
+      "polished",
+      "universal"
     ],
     "model": "sonnet"
   },

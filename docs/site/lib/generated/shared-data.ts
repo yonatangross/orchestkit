@@ -56,7 +56,7 @@ export const AGENTS: AgentSummary[] = [
   },
   {
     "name": "claude-design-orchestrator",
-    "description": "Reads Claude Design exports (zip, HTML or folder): parses the prototypes, dedups proposed components against the codebase via component-search, reconciles tokens, and tracks export-to-PR provenance so design intent stays linked to shipped code.",
+    "description": "Imports Claude Design exports (zip, HTML, folder): parses prototypes, dedups via component-search, reconciles tokens, tracks export-to-PR provenance. Use to import one.",
     "plugins": [
       "ork"
     ],
@@ -74,7 +74,7 @@ export const AGENTS: AgentSummary[] = [
   },
   {
     "name": "component-curator",
-    "description": "Component library curator: audits project component usage, searches 21st.dev registry for alternatives, tracks component freshness, and recommends upgrades for design consistency.",
+    "description": "Component library curator for React/TSX: audits usage and freshness, searches the 21st.dev registry, recommends upgrades. Use to audit or replace components.",
     "plugins": [
       "ork"
     ],
@@ -101,7 +101,7 @@ export const AGENTS: AgentSummary[] = [
   },
   {
     "name": "debug-investigator",
-    "description": "Debug specialist: systematic root cause analysis, execution path tracing, log and stack trace analysis.",
+    "description": "Debug specialist: root cause, execution path, log and stack trace analysis. Use for bugs, crashes and flaky tests; changes no code.",
     "plugins": [
       "ork"
     ],
@@ -110,7 +110,7 @@ export const AGENTS: AgentSummary[] = [
   },
   {
     "name": "demo-producer",
-    "description": "Universal demo video producer that creates polished marketing videos for any content - skills, agents, plugins, tutorials, CLI tools, or code walkthroughs. Uses VHS terminal recording and Remotion composition.",
+    "description": "Demo video producer for skills, agents, plugins, tutorials, CLI tools and code walkthroughs: VHS terminal recording, Remotion. Use for showcase, marketing or process films.",
     "plugins": [
       "ork"
     ],

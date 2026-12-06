@@ -158,6 +158,8 @@ See [rules/metrics-instrumentation.md](rules/metrics-instrumentation.md) for the
 
 Every experiment must define guardrail metrics before launch. Guardrails prevent shipping a "win" that causes hidden damage.
 
+This section covers designing the experiment up front. For evaluating results (significance, SHIP or KILL decisions, cohorts, funnels), use `product-analytics`.
+
 ```markdown
 ## Experiment: [Name]
 

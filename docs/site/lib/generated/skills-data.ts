@@ -52,7 +52,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "agent-orchestration",
     "description": "Agent orchestration patterns for agentic loops, multi-agent coordination, and alternative frameworks. Use when building autonomous agent loops, coordinating multiple agents, evaluating CrewAI/AutoGen/Swarm, or orchestrating multi-step scenarios.",
     "version": "2.0.0",
-    "sha256": "2066b67732726291cf817b9121ab00bb0a7687b899705fe9fc98d5bc2e851997",
+    "sha256": "33a3c58f3c9fbf4a7c3db5548fb8a6e6a39542e3bcff001b0d3d68118009fc30",
     "author": "OrchestKit",
     "tags": [
       "agents",
@@ -783,7 +783,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "browser-tools",
     "description": "Safety rules over the upstream agent-browser skill: scraping ethics, auth, request pacing, local URLs. Use for browser automation.",
     "version": "6.1.0",
-    "sha256": "79a42d88098f94635db8faf2578520e4826d5e0763b88e5d2d1ae788173f344f",
+    "sha256": "31c17b048140b0af920fb3f0ff4c761aa766572f222af566889527512ca8f167",
     "author": "OrchestKit",
     "tags": [
       "browser",
@@ -1330,7 +1330,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "create-pr",
     "description": "Opens a PR after pre-flight checks (tests, lint, types, security) with a conventional title and body. Use only when asked for this skill; an everyday gh pr create stays plain tooling.",
     "version": "2.7.0",
-    "sha256": "65437069fecaf133f6ed0698e01a4d665c3c354a0b0f96ce0c6eceac49a8821f",
+    "sha256": "bf2455603e4c7d841d911641d2f9a33ecef9318304eec9468b2d07e721918e9d",
     "author": "OrchestKit",
     "tags": [
       "git",
@@ -1685,7 +1685,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "design-system-tokens",
     "description": "W3C design tokens: global, alias and component tiers, OKLCH color, Style Dictionary, dark mode. Use when creating token files or theme systems.",
     "version": "1.1.0",
-    "sha256": "831ccc19ac6329a11416268a1f2fb2c17ac550021798431ff79158f40faf5007",
+    "sha256": "652f1f76a82fb765a8dc2f214c27d0c712b666f16cacfdd275549109e47c84c4",
     "author": "OrchestKit",
     "tags": [
       "design-tokens",
@@ -2014,9 +2014,9 @@ export const SKILLS: Record<string, SkillMeta> = {
   },
   "doctor": {
     "name": "doctor",
-    "description": "Diagnoses OrchestKit and project health: manifests, hooks, skills, agents, MCP servers, CC version and permissions, with severity and remedies. Use to run doctor checks, diagnose issues or check project health before a release.",
+    "description": "Diagnoses OrchestKit and project health: manifests, hooks, skills, agents, MCP servers, CC version and permissions, with severity and remedies. Use for doctor checks or pre-release health. Not CC's built-in /doctor.",
     "version": "3.3.0",
-    "sha256": "b37af9eaa1521a7aaa5268243e2bf5d1ec27ec64789e2725f83574681e16c316",
+    "sha256": "e26e9ae1f7a98dcb3d5f9e514f681145365c4ada62d79cfd39ce1e4c63a4751f",
     "author": "OrchestKit",
     "tags": [
       "health-check",
@@ -3069,7 +3069,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "json-render-catalog",
     "description": "json-render catalogs for AI-safe generative UI: Zod-typed components, @json-render/shadcn, YAML specs, patch/merge/diff edits. Use when defining component catalogs for AI-generated UIs.",
     "version": "1.3.1",
-    "sha256": "99f799f07c02465697007ce1d4dab3d9dd5b192537427e6af03392fabe965f9e",
+    "sha256": "bb239c2f5573370666c83a68ba193ea87f1348af02e63dab2748bed04629a0bb",
     "author": "OrchestKit",
     "tags": [
       "json-render",
@@ -3203,7 +3203,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "market-sizing",
     "description": "TAM, SAM and SOM with top-down and bottom-up estimates and cross-checked assumptions. Use when sizing a market or preparing pitch market slides.",
     "version": "1.0.0",
-    "sha256": "cf6da6ffa0467824f0a98ce3e8145eeea75d169d74150599b939bab01abaedf1",
+    "sha256": "6ad1a9e43c9d4ae26e597a1d5e9d5ff3ce3de5451e86761fb62715c3ccdbcce1",
     "author": "OrchestKit",
     "tags": [
       "tam",
@@ -3284,7 +3284,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "mcp-visual-output",
     "description": "Renders MCP tool JSON results as dashboards via @json-render/mcp (stat grids, tables, badges). Use when a result reads better visually. Not for building the server.",
     "version": "1.1.0",
-    "sha256": "630b6cb369f3303ba657c91f661c6ac8d806c8fdd9728c020d92b852bfb7b67b",
+    "sha256": "83d86e62a57b54154b29ee6e35bd4c7abf9584cd15cd7d619bfaf2a3f685b02f",
     "author": "OrchestKit",
     "tags": [
       "mcp",
@@ -3423,7 +3423,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "memory-fabric",
     "description": "Memory retrieval internals: knowledge graph orchestration with entity extraction, natural language query parsing, deduplication (>85% similarity), and cross-reference boosting over unified recency, relevance, and authority ranking. Use when designing or debugging how memory search itself works. Everyday lookups belong to memory search; entry storage to memory remember; consolidation to memory dream.",
     "version": "2.1.0",
-    "sha256": "6f49fd446416835c838182909cc02670351e77f5c61d88493aa8e6356a5f9180",
+    "sha256": "e3437c23d8ec4215088378145cdfbce3451c003e44705fe4064c94ab7802db3d",
     "author": "OrchestKit",
     "tags": [
       "memory",
@@ -3515,7 +3515,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "multi-surface-render",
     "description": "One json-render spec to many targets: React, Next.js, React Native, Ink, PDF, email, Remotion, OG images, 3D. Use when one component spec must render on several platforms.",
     "version": "1.1.0",
-    "sha256": "8f8c6f12894fe00992e632d6481b6a03766dfe70254eb4baeef0716697bd9ccc",
+    "sha256": "7f15136043ce5f803de3dbd81925d45c95a1ca3ec4e27a9be3544089f580b951",
     "author": "OrchestKit",
     "tags": [
       "json-render",
@@ -3594,7 +3594,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "okr-design",
     "description": "OKR trees, KPIs, North Star metric, leading and lagging indicators, experiment guardrails. Use when setting goals or success metrics.",
     "version": "1.0.0",
-    "sha256": "f05197a81d92f5af56839ee984ad151c10f0255194b359a4d1f73db04aad99c9",
+    "sha256": "38ddd2404231023c20c8c1ce94df4a5a4da1af4eb21357a7b3bd3910b8aa0868",
     "author": "OrchestKit",
     "tags": [
       "okr",
@@ -3921,9 +3921,9 @@ export const SKILLS: Record<string, SkillMeta> = {
   },
   "product-frameworks": {
     "name": "product-frameworks",
-    "description": "Product management frameworks for business cases, market analysis, strategy, prioritization, OKRs/KPIs, personas, requirements, and user research. Use when building ROI projections, competitive analysis, RICE scoring, OKR trees, user personas, PRDs, or usability testing plans.",
+    "description": "Product management frameworks: business cases, market analysis, go/no-go strategy, prioritization, OKRs/KPIs, personas, PRDs, user research. Use when building ROI projections, competitive analysis, RICE scoring, OKR trees, personas, PRDs or usability tests.",
     "version": "2.0.0",
-    "sha256": "512161ea384cc6fbb7b46fe982dbd6255f6bed4ae75a0c2bc72b531e8a4947a9",
+    "sha256": "fdf48346eb8ee5d720e56348d65dc196ff995e6e7e87925c272c7690d74a7656",
     "author": "OrchestKit",
     "tags": [
       "product",

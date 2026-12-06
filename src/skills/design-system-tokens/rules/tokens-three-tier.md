@@ -15,7 +15,7 @@ Organize tokens into three layers: global (raw values), alias (semantic meaning)
   "button": {
     "background": { "$type": "color", "$value": "#3b82f6" },
     "text": { "$type": "color", "$value": "#ffffff" },
-    "border-radius": { "$type": "dimension", "$value": "8px" }
+    "border-radius": { "$type": "dimension", "$value": { "value": 8, "unit": "px" } }
   },
   "card": {
     "background": { "$type": "color", "$value": "#ffffff" },

@@ -28,3 +28,8 @@ Upstream: rules/scenario-orchestrator.md and rules/scenario-routing.md (maintain
 ## Never block forever at a scenario sync point: time out, log, proceed, isolate failures
 Why: Design decision rescued from the retired multi-scenario state-machine and architecture references (Feb 2026): milestone sync is for interactive demos, free-running is for production, and a slow or failed scenario must never deadlock its siblings.
 Upstream: rules/scenario-routing.md (synchronize_at_milestone with timeout and failure isolation).
+
+## Claude Code version notes (dated)
+Why: moved out of SKILL.md so the body stays version-neutral.
+- CC 2.1.161: parallel tool calls fail independently, so a failed Bash no longer cancels siblings in the same batch. Error isolation still matters at the agent level, not for tool batches. `claude agents` rows show done/total for fanned-out work.
+- CC 2.1.157: `claude agents` honors the `agent` field in settings.json for dispatched sessions, and `--agent <name>` overrides it. Pin the agent type explicitly when dispatching.

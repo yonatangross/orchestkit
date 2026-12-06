@@ -278,7 +278,7 @@ export const AGENTS: Agent[] = [
   {
     "id": "claude-design-orchestrator",
     "name": "Claude Design Orchestrator",
-    "description": "Reads Claude Design exports (zip, HTML or folder): parses the prototypes, dedups proposed components against the codebase via component-search, reconciles tokens, and tracks export-to-PR provenance so design intent stays linked to shipped code.",
+    "description": "Imports Claude Design exports (zip, HTML, folder): parses prototypes, dedups via component-search, reconciles tokens, tracks export-to-PR provenance. Use to import one.",
     "category": "frontend",
     "model": "sonnet",
     "taskTypes": [
@@ -291,7 +291,10 @@ export const AGENTS: Agent[] = [
       "design artifact",
       "design handoff",
       "design import",
-      "design-to-pr"
+      "design-to-pr",
+      "design intent",
+      "shipped code",
+      "codebase"
     ],
     "examplePrompts": [
       "Import this Claude Design export and scaffold the components",
@@ -324,7 +327,7 @@ export const AGENTS: Agent[] = [
   {
     "id": "component-curator",
     "name": "Component Curator",
-    "description": "Component library curator: audits project component usage, searches 21st.dev registry for alternatives, tracks component freshness, and recommends upgrades for design consistency.",
+    "description": "Component library curator for React/TSX: audits usage and freshness, searches the 21st.dev registry, recommends upgrades. Use to audit or replace components.",
     "category": "frontend",
     "model": "sonnet",
     "taskTypes": [
@@ -338,7 +341,9 @@ export const AGENTS: Agent[] = [
       "design system",
       "audit",
       "freshness",
-      "registry"
+      "registry",
+      "design consistency",
+      "alternatives"
     ],
     "examplePrompts": [
       "Audit all React components and recommend 21st.dev alternatives",
@@ -398,7 +403,7 @@ export const AGENTS: Agent[] = [
   {
     "id": "debug-investigator",
     "name": "Debug Investigator",
-    "description": "Debug specialist: systematic root cause analysis, execution path tracing, log and stack trace analysis.",
+    "description": "Debug specialist: root cause, execution path, log and stack trace analysis. Use for bugs, crashes and flaky tests; changes no code.",
     "category": "testing",
     "model": "sonnet",
     "taskTypes": [
@@ -411,7 +416,9 @@ export const AGENTS: Agent[] = [
       "crash",
       "debugging",
       "regression",
-      "flaky"
+      "flaky",
+      "systematic root cause analysis",
+      "execution path tracing"
     ],
     "examplePrompts": [
       "Investigate why the checkout flow fails intermittently",
@@ -421,7 +428,7 @@ export const AGENTS: Agent[] = [
   {
     "id": "demo-producer",
     "name": "Demo Producer",
-    "description": "Universal demo video producer that creates polished marketing videos for any content - skills, agents, plugins, tutorials, CLI tools, or code walkthroughs. Uses VHS terminal recording and Remotion composition.",
+    "description": "Demo video producer for skills, agents, plugins, tutorials, CLI tools and code walkthroughs: VHS terminal recording, Remotion. Use for showcase, marketing or process films.",
     "category": "frontend",
     "model": "sonnet",
     "taskTypes": [
@@ -434,7 +441,10 @@ export const AGENTS: Agent[] = [
       "marketing",
       "showcase",
       "terminal recording",
-      "remotion"
+      "remotion",
+      "composition",
+      "polished",
+      "universal"
     ],
     "examplePrompts": [
       "Create a 60-second demo video for the /ork:implement skill",

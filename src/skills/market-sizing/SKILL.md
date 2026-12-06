@@ -22,9 +22,9 @@ TAM/SAM/SOM framework for estimating addressable market and validating opportuni
 
 | Metric | Definition | Question It Answers |
 |--------|------------|---------------------|
-| **TAM** | Total Addressable Market — everyone who could possibly buy | "What's the theoretical ceiling?" |
-| **SAM** | Serviceable Addressable Market — segment you can actually reach | "What can we realistically target?" |
-| **SOM** | Serviceable Obtainable Market — realistic share in 3 years | "What will we actually capture?" |
+| **TAM** | Total Addressable Market: everyone who could possibly buy | "What's the theoretical ceiling?" |
+| **SAM** | Serviceable Addressable Market: segment you can actually reach | "What can we realistically target?" |
+| **SOM** | Serviceable Obtainable Market: realistic share in 3 years | "What will we actually capture?" |
 
 ```
 +-------------------------------------------------------+
@@ -134,14 +134,14 @@ Always label each number with its confidence level in deliverables.
 
 ## References
 
-- [TAM/SAM/SOM Rules](rules/market-tam-sam-som.md) — Calculation methods, SOM constraint model, cross-referencing
-- [TAM/SAM/SOM Guide](references/tam-sam-som-guide.md) — Detailed guide with data source recommendations
+- [TAM/SAM/SOM Rules](rules/market-tam-sam-som.md): Calculation methods, SOM constraint model, cross-referencing
+- [TAM/SAM/SOM Guide](references/tam-sam-som-guide.md): Detailed guide with data source recommendations
 
 ## Related Skills
 
-- `ork:competitive-analysis` — Understand competitive dynamics that constrain SOM
-- `ork:business-case` — Build financial justification once opportunity is sized
-- `ork:product-frameworks` — Full product strategy toolkit
+- `ork:competitive-analysis`: Understand competitive dynamics that constrain SOM
+- `ork:business-case`: Build financial justification once opportunity is sized
+- `ork:product-frameworks`: Full product strategy toolkit
 
 ---
 

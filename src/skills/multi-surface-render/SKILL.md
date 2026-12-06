@@ -123,6 +123,7 @@ const png = await renderToPng(spec, {
   registry: imageRegistry,
   width: 1200,
   height: 630,
+  // fonts: [{ name: 'Inter', data, weight: 400, style: 'normal' }] is needed for meaningful text output
 })
 ```
 
