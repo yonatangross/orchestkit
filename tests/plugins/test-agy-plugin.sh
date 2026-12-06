@@ -43,7 +43,7 @@ done
 
 # The build must refuse a Claude Code tier it has no mapping for, rather than
 # export an agent agy would skip.
-tmp="$(mktemp -d)"
+tmp="$(mktemp -d "${TMPDIR:-/tmp}/ork.XXXXXX")"
 trap 'rm -rf "$tmp"' EXIT
 if build_out="$(AGY_SOURCE_PLUGIN="$SCRIPT_DIR/fixtures/agy-unmapped-tier" AGY_OUTPUT_DIR="$tmp/out" \
     bash "$PROJECT_ROOT/scripts/build-agy-plugin.sh" 2>&1)"; then
