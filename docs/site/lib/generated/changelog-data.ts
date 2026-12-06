@@ -26,7 +26,7 @@ export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
         "type": "changed",
         "heading": "Code Refactoring",
         "items": [
-          "**hooks:** remove 21 hooks that produce nothing anyone uses ([#5618](https://github.com/yonatangross/orchestkit/issues/5618)) ([8c840ad](https://github.com/yonatangross/orchestkit/commit/8c840adb46f09bbfba2ff4406fe5ae1d6592c269))"
+          "**hooks:** remove the hooks that produce nothing anyone uses ([#5618](https://github.com/yonatangross/orchestkit/issues/5618)) ([8c840ad](https://github.com/yonatangross/orchestkit/commit/8c840adb46f09bbfba2ff4406fe5ae1d6592c269))"
         ]
       }
     ]

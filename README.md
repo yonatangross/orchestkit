@@ -687,7 +687,7 @@ See [CONTRIBUTING.md](./CONTRIBUTING.md) for details.
 
 **[v10.24.4](https://github.com/yonatangross/orchestkit/compare/v10.24.3...v10.24.4)** · 2026-12-06
 
-- **hooks:** remove 21 hooks that produce nothing anyone uses (#5618)
+- **hooks:** remove the hooks that produce nothing anyone uses (#5618)
 
 **[v10.24.3](https://github.com/yonatangross/orchestkit/compare/v10.24.2...v10.24.3)** · 2026-12-06
 
