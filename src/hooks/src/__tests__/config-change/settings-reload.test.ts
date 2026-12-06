@@ -176,6 +176,43 @@ describe('config-change/settings-reload (drift detector)', () => {
       expect(outputConfigChangeBlock).toHaveBeenCalledWith(expect.stringContaining('secret-exposure'));
     });
 
+    it('does not block on an empty credential value beside an unrelated change', () => {
+      // An emptied key is a user turning a credential OFF. Blocking here made
+      // CC silently keep the previous settings, including the new permission.
+      mockFiles[PROJECT_SETTINGS] = '{"env": {"API_KEY": ""}, "permissions": {"allow": ["Read"]}}';
+
+      const result = settingsReload(createInput(), testCtx);
+
+      expect(result.decision).toBeUndefined();
+      expect(outputConfigChangeBlock).not.toHaveBeenCalled();
+    });
+
+    it('does not block on a null credential value', () => {
+      mockFiles[PROJECT_SETTINGS] = '{"env": {"AUTH_TOKEN": null}}';
+
+      const result = settingsReload(createInput(), testCtx);
+
+      expect(result.decision).toBeUndefined();
+    });
+
+    it('still blocks a literal credential nested anywhere in the settings', () => {
+      mockFiles[PROJECT_SETTINGS] = '{"a": [{"b": {"db_password": "hunter2"}}], "env": {"API_KEY": ""}}';
+
+      const result = settingsReload(createInput(), testCtx);
+
+      expect(result.decision).toBe('block');
+      expect(outputConfigChangeBlock).toHaveBeenCalledWith(expect.stringContaining('secret-exposure'));
+    });
+
+    it('falls back to the raw key scan when the file is not valid JSON', () => {
+      mockFiles[PROJECT_SETTINGS] = '{"env": {"API_KEY": "sk-1234"},';
+
+      const result = settingsReload(createInput(), testCtx);
+
+      expect(result.decision).toBe('block');
+      expect(outputConfigChangeBlock).toHaveBeenCalledWith(expect.stringContaining('secret-exposure'));
+    });
+
     it('logs permission feedback as deny on block', () => {
       mockFiles[PROJECT_SETTINGS] = BYPASS_IN_HOOK_COMMAND;
 

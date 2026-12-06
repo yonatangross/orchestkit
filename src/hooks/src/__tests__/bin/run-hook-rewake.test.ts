@@ -38,10 +38,21 @@ let distDir = '';
 
 beforeAll(() => {
   distDir = mkdtempSync(join(tmpdir(), 'ork-rewake-fixture-'));
-  const body = Object.entries(FIXTURES)
-    .map(([id, result]) => `  ${JSON.stringify(id)}: async () => (${JSON.stringify(result)}),`)
-    .join('\n');
-  writeFileSync(join(distDir, 'stop.mjs'), `export const hooks = {\n${body}\n};\n`, 'utf8');
+  // The results travel as data (a JSON file the module reads), never as
+  // generated source: no value is ever spliced into code.
+  writeFileSync(join(distDir, 'fixtures.json'), JSON.stringify(FIXTURES), 'utf8');
+  writeFileSync(
+    join(distDir, 'stop.mjs'),
+    [
+      "import { readFileSync } from 'node:fs';",
+      "const results = JSON.parse(readFileSync(new URL('./fixtures.json', import.meta.url), 'utf8'));",
+      'export const hooks = Object.fromEntries(',
+      '  Object.entries(results).map(([id, result]) => [id, async () => result]),',
+      ');',
+      '',
+    ].join('\n'),
+    'utf8',
+  );
 });
 
 afterAll(() => {
