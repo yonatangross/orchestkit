@@ -55,11 +55,33 @@ if [[ ! -f "$SOURCE_PLUGIN/plugin.json" || ! -d "$SOURCE_PLUGIN/agents" ]]; then
   exit 1
 fi
 
+# The build deletes OUTPUT_DIR before it writes, so refuse any directory that
+# is not a previous agy export: an empty path, the checkout, HOME, or a
+# directory with other content and no plugin.json named ork.
+if [[ -z "$OUTPUT_DIR" || "$OUTPUT_DIR" == "/" || "$OUTPUT_DIR" == "$PROJECT_ROOT" || "$OUTPUT_DIR" == "$HOME" ]]; then
+  echo "agy export: refusing to delete '$OUTPUT_DIR'" >&2
+  exit 1
+fi
+if [[ -e "$OUTPUT_DIR" ]]; then
+  if [[ -z "$(ls -A "$OUTPUT_DIR")" ]]; then
+    :
+  elif [[ -f "$OUTPUT_DIR/plugin.json" && "$(jq -r '.name // empty' "$OUTPUT_DIR/plugin.json")" == "ork" && -d "$OUTPUT_DIR/agents" ]]; then
+    :
+  else
+    echo "agy export: '$OUTPUT_DIR' is not an earlier agy export, refusing to delete it" >&2
+    exit 1
+  fi
+fi
+
 rm -rf "$OUTPUT_DIR"
 mkdir -p "$OUTPUT_DIR/agents"
 
 cp "$SOURCE_PLUGIN/plugin.json" "$OUTPUT_DIR/plugin.json"
 cp -R "$SOURCE_PLUGIN/skills" "$OUTPUT_DIR/skills"
+# Agent bodies load shared/status-protocol.md through CLAUDE_PLUGIN_ROOT.
+if [[ -d "$SOURCE_PLUGIN/shared" ]]; then
+  cp -R "$SOURCE_PLUGIN/shared" "$OUTPUT_DIR/shared"
+fi
 
 count=0
 for agent in "$SOURCE_PLUGIN"/agents/*.md; do
