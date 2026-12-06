@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lean agents: 36 to 32</title>
+<meta name="description" content="Four agents with zero spawns in 90 days leave the plugin, and every caller is rewired. Toggle each agent to see what takes over.">
+<style>
+  body{font:15px/1.5 system-ui,sans-serif;margin:2rem auto;max-width:46rem;padding:0 1rem;color:#1b1b1f;background:#fafafa}
+  h1{font-size:1.4rem;margin:0 0 .25rem}
+  p.sub{margin:0 0 1.25rem;color:#555}
+  .meter{display:flex;gap:.5rem;align-items:center;margin:1rem 0;font-variant-numeric:tabular-nums}
+  .bar{flex:1;height:.9rem;background:#e3e3e8;border-radius:.45rem;overflow:hidden}
+  .bar i{display:block;height:100%;background:#2b6cb0}
+  .row{display:grid;grid-template-columns:auto 1fr;gap:.2rem .75rem;padding:.7rem 0;border-top:1px solid #ddd}
+  .row input{margin-top:.3rem}
+  .name{font-weight:600}
+  .why{color:#444;font-size:.9rem}
+  .take{color:#1a5f3a;font-size:.9rem}
+  button{font:inherit;padding:.45rem .8rem;border:1px solid #2b6cb0;background:#2b6cb0;color:#fff;border-radius:.35rem;cursor:pointer;margin-top:1rem}
+  pre{background:#f0f0f4;padding:.7rem;border-radius:.35rem;white-space:pre-wrap;font-size:.85rem}
+</style>
+<!-- ork-lab-head:start --><meta property="og:type" content="website"><meta property="og:site_name" content="OrchestKit"><meta property="og:title" content="Lean agents: 36 to 32"><meta property="og:description" content="Four agents with zero spawns in 90 days leave the plugin; each caller is rewired to what takes over."><meta property="og:url" content="https://orchestkit.dev/lab/lean-agents-36-to-32.html"><meta property="og:image" content="https://orchestkit.dev/opengraph-image"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Lean agents: 36 to 32"><meta name="twitter:description" content="Four agents with zero spawns in 90 days leave the plugin; each caller is rewired to what takes over."><meta name="twitter:image" content="https://orchestkit.dev/opengraph-image"><!-- ork-lab-head:end --></head>
+<body>
+<h1>Lean agents: 36 to 32</h1>
+<p class="sub">Four agents had zero spawns in 90 days. Untick one to keep it and see the count.</p>
+<div class="meter"><span id="n">32</span><span>agents</span><div class="bar"><i id="fill" style="width:89%"></i></div><span>of 36</span></div>
+<div id="list"></div>
+<button id="copy" type="button">Copy as prompt</button>
+<pre id="out"></pre>
+<script>
+const AGENTS=[
+  {n:"claude-design-orchestrator",why:"Parsed Claude Design exports for design-to-code import mode.",take:"design-to-code reads the export itself in its fork."},
+  {n:"design-context-extractor",why:"Backed the design-context-extract skill through its agent key.",take:"The skill runs without an agent key; design-system-architect covers design tasks."},
+  {n:"genui-architect",why:"Catalog design for json-render. Only docs and comments named it.",take:"json-render-catalog skill, reference text reworded."},
+  {n:"security-layer-auditor",why:"Defense-in-depth pass. SubagentStop rules queued it.",take:"security-auditor takes the spawn rules."}
+];
+const list=document.getElementById("list");
+AGENTS.forEach((a,i)=>{
+  const r=document.createElement("label");r.className="row";
+  r.innerHTML='<input type="checkbox" checked data-i="'+i+'"><div><div class="name">Remove '+a.n+'</div><div class="why">'+a.why+'</div><div class="take">Takes over: '+a.take+'</div></div>';
+  list.appendChild(r);
+});
+function render(){
+  const removed=[...list.querySelectorAll("input")].filter(x=>x.checked).map(x=>AGENTS[x.dataset.i].n);
+  const n=36-removed.length;
+  document.getElementById("n").textContent=n;
+  document.getElementById("fill").style.width=(n/36*100)+"%";
+  document.getElementById("out").textContent="Agents to remove (final count "+n+"): "+(removed.join(", ")||"none")+". Review wiring and keep the rest.";
+}
+list.addEventListener("change",render);render();
+document.getElementById("copy").addEventListener("click",()=>{
+  navigator.clipboard&&navigator.clipboard.writeText(document.getElementById("out").textContent);
+});
+</script>
+<!-- ork-lab-chrome:start --><footer id="ork-lab-chrome" style="position:relative;z-index:2147483000;clear:both;box-sizing:border-box;width:100%;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 24px;margin:48px 0 0;padding:16px 24px;border:0;border-top:1px solid rgba(148,163,184,.25);background:#0d1017;color:#cbd5e1;font:14px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;text-align:left"><a href="/" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0;color:#f8fafc;font-weight:700">OrchestKit</a><nav aria-label="OrchestKit site" style="display:flex;flex-wrap:wrap;gap:8px 20px;margin:0;padding:0"><a href="/docs" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">Read the docs</a><a href="/docs/getting-started/installation" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">Install</a><a href="/docs/showcase/lab" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">More playgrounds</a><a href="https://github.com/yonatangross/orchestkit" rel="noopener" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">GitHub</a></nav></footer><script>(function(){var f=document.getElementById("ork-lab-chrome"),framed;try{framed=window.self!==window.top}catch(e){framed=true}if(framed){if(f)f.remove();return}var h=location.hostname;if(h==="localhost"||h==="127.0.0.1")return;try{var b=JSON.stringify({project_id:"orchestkit",events:[{name:"page_view",path:location.pathname,referrer:document.referrer||"",timestamp:new Date().toISOString()}]});if(navigator.sendBeacon){navigator.sendBeacon("/api/analytics",new Blob([b],{type:"application/json"}))}else{fetch("/api/analytics",{method:"POST",headers:{"Content-Type":"application/json"},body:b,keepalive:true}).catch(function(){return null})}}catch(e){return null}})();</script><!-- ork-lab-chrome:end --></body>
+</html>
