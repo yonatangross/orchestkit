@@ -63,7 +63,6 @@ export const LIBRARY_HOSTS: Record<"claude" | "cursor" | "codex" | "devin" | "op
       "disk-cleanup",
       "distributed-systems",
       "doctor",
-      "documentation-patterns",
       "domain-driven-design",
       "dream",
       "emulate-seed",
@@ -691,15 +690,15 @@ export const LIBRARY_STATIONS: LibraryStation[] = [
     "key": "remember",
     "label": "Remember",
     "line": "Decisions and telemetry carry into the next session.",
-    "skills": 8,
+    "skills": 7,
     "agents": 0,
     "hooks": 16
   }
 ];
 
 export const LIBRARY_COUNTS: LibraryCounts = {
-  "items": 300,
-  "skills": 114,
+  "items": 299,
+  "skills": 113,
   "agents": 36,
   "hooks": 150,
   "skillScopedHooks": 12,
@@ -1093,15 +1092,6 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "description": "Diagnoses OrchestKit and project health: manifests, hooks, skills, agents, MCP servers, CC version and permissions, with severity and remedies. Use for doctor checks or pre-release health. Not CC's built-in /doctor.",
     "command": true,
     "scopedHooks": 1
-  },
-  {
-    "id": "skill:documentation-patterns",
-    "kind": "skill",
-    "name": "documentation-patterns",
-    "station": "remember",
-    "description": "Technical documentation patterns for READMEs, ADRs, API docs (OpenAPI 3.1), changelogs, and writing style guides. Use when creating project documentation, writing architecture decisions, documenting APIs, or maintaining changelogs.",
-    "command": false,
-    "scopedHooks": 0
   },
   {
     "id": "skill:domain-driven-design",

@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Catalog check: which skills get called</title>
+<style>
+  :root { color-scheme: light dark; }
+  body { margin: 0; background: #fbfaf7; color: #1b1b1f; font: 16px/1.55 system-ui, sans-serif; }
+  main { max-width: 780px; margin: 0 auto; padding: 32px 20px 64px; }
+  h1 { font-size: 1.6rem; margin: 0 0 8px; }
+  h2 { font-size: 1rem; margin: 0 0 8px; }
+  .mut, small { color: #66666e; }
+  .card { background: #fff; border: 1px solid #e3e1da; border-radius: 12px; padding: 16px 18px; margin: 14px 0; }
+  button { font: inherit; padding: 6px 14px; margin: 0 6px 6px 0; border-radius: 999px; border: 1px solid #e3e1da; background: transparent; color: inherit; cursor: pointer; }
+  button[aria-pressed="true"] { background: #1b1b1f; color: #fbfaf7; }
+  .row { display: grid; grid-template-columns: 170px 1fr 90px; gap: 10px; align-items: center; margin: 6px 0; font-size: .93rem; }
+  .track { height: 12px; border-radius: 6px; background: #ece9e0; overflow: hidden; }
+  .fill { height: 100%; background: #b8860b; }
+  .num { text-align: right; font-variant-numeric: tabular-nums; }
+  ul { margin: 6px 0 0; padding-left: 20px; }
+  @media (prefers-color-scheme: dark) {
+    body { background: #121214; color: #ececf0; }
+    .mut, small { color: #a2a2ad; }
+    .card { background: #1b1b1f; border-color: #2e2e35; }
+    button { border-color: #2e2e35; }
+    button[aria-pressed="true"] { background: #ececf0; color: #121214; }
+    .track { background: #2a2a31; }
+    .fill { background: #d9a520; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <h1>Catalog check: which skills get called</h1>
+  <p class="mut">Direct Skill calls over 90 days to 2026-12-06, read from one machine's local analytics (1,184 ork calls). Pick a group to see how much of it was used. A skill that an agent preloads counts as zero here, so zero does not mean dead.</p>
+
+  <section class="card">
+    <div role="group" aria-label="Group">
+      <button type="button" data-k="core" aria-pressed="true">Core, listed to the model</button>
+      <button type="button" data-k="slash" aria-pressed="false">Core, slash-only</button>
+      <button type="button" data-k="extras" aria-pressed="false">ork-extras (opt-in)</button>
+    </div>
+    <div class="row"><span>Used at least once</span><div class="track"><div class="fill" id="bar-used"></div></div><span class="num" id="n-used"></span></div>
+    <div class="row"><span>Zero direct calls</span><div class="track"><div class="fill" id="bar-zero"></div></div><span class="num" id="n-zero"></span></div>
+    <p id="note" class="mut"></p>
+  </section>
+
+  <section class="card">
+    <h2>What this change does with the numbers</h2>
+    <ul>
+      <li><strong>Removed: documentation-patterns.</strong> No call in nine months of data, no agent preloads it, and no other skill, hook or page pointed to it.</li>
+      <li><strong>Kept: everything else.</strong> Each of the other low-use skills is named by a skill or an agent that does get used, or is meant for a first-time setup that an existing install never repeats.</li>
+      <li><strong>Not moved: the generative UI skills.</strong> Two core agents run scripts that live inside them, so they cannot leave the core plugin on their own.</li>
+    </ul>
+  </section>
+  <small>Counts are from one user on one machine. They say what was called there, not what other installs use.</small>
+</main>
+<script>
+  var GROUPS = {
+    core: { total: 72, used: 37, note: "The ten most called skills carry almost all of the 1,184 calls; review-pr alone is 681." },
+    slash: { total: 9, used: 2, note: "Typed-only aliases and operator tools. They cost nothing in the model's listing." },
+    extras: { total: 33, used: 1, note: "Opt-in reference packs. This is the group documentation-patterns was removed from, so 32 ship now." }
+  };
+  function show(k) {
+    var g = GROUPS[k];
+    var zero = g.total - g.used;
+    document.getElementById("bar-used").style.width = Math.round(100 * g.used / g.total) + "%";
+    document.getElementById("bar-zero").style.width = Math.round(100 * zero / g.total) + "%";
+    document.getElementById("n-used").textContent = g.used + " of " + g.total;
+    document.getElementById("n-zero").textContent = zero + " of " + g.total;
+    document.getElementById("note").textContent = g.note;
+    var buttons = document.querySelectorAll("button[data-k]");
+    for (var i = 0; i < buttons.length; i++) {
+      buttons[i].setAttribute("aria-pressed", buttons[i].getAttribute("data-k") === k ? "true" : "false");
+    }
+  }
+  var all = document.querySelectorAll("button[data-k]");
+  for (var j = 0; j < all.length; j++) {
+    all[j].addEventListener("click", function (e) { show(e.currentTarget.getAttribute("data-k")); });
+  }
+  show("core");
+</script>
+</body>
+</html>

@@ -102,6 +102,9 @@ const RETIRED_SKILL_PAGES = [
 	["remember", "memory"],
 	["dream", "memory"],
 	["ci-sentinel", "ci-debug"],
+	// Removed, not merged (2026-12-06): nothing used it. Older lab pages still
+	// print its reference URL, so it answers with the closest guide that remains.
+	["documentation-patterns", "architecture-decision-record"],
 ];
 
 // Sub-URLs of the skill reference pages the build wrote as ONE file. The docs

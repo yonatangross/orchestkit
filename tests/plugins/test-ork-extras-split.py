@@ -56,7 +56,6 @@ MOVED = frozenset(
         "agent-orchestration",
         "design-stylecards",
         "distributed-systems",
-        "documentation-patterns",
         "domain-driven-design",
         "golden-dataset",
         "interaction-patterns",

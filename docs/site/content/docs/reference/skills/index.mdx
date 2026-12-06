@@ -1,6 +1,6 @@
 ---
 title: OrchestKit Skills Reference
-description: "Complete reference for all 114 OrchestKit skills: workflows, patterns and quality gates a coding agent loads on demand, each with its command and examples."
+description: "Complete reference for all 113 OrchestKit skills: workflows, patterns and quality gates a coding agent loads on demand, each with its command and examples."
 ---
 
 import { SkillAtlas } from '@/components/world/skill-atlas';
@@ -9,7 +9,7 @@ import { SkillAtlas } from '@/components/world/skill-atlas';
 
 # OrchestKit Skills Reference
 
-OrchestKit includes **114 skills**, reusable knowledge modules that provide patterns, frameworks, and workflows.
+OrchestKit includes **113 skills**, reusable knowledge modules that provide patterns, frameworks, and workflows.
 
 | Skill | Type | Complexity | Description |
 |-------|------|------------|-------------|
@@ -56,7 +56,6 @@ OrchestKit includes **114 skills**, reusable knowledge modules that provide patt
 | [Disk Cleanup](/docs/reference/skills/disk-cleanup) | Command | low | Frees the disk that agents and worktrees leave behind: caches, merged worktrees, Docker build cache, old logs. Dry run lists safe, regenerable and ask-first items with sizes; --apply after you confirm. Use when the disk is nearly full. Never deletes branches. |
 | [Distributed Systems](/docs/reference/skills/distributed-systems) | Reference | medium | Distributed systems patterns for locking, resilience, idempotency, and rate limiting. Use when implementing distributed locks, circuit breakers, retry policies, idempotency keys, token bucket rate limiters, or fault tolerance patterns. |
 | [Doctor](/docs/reference/skills/doctor) | Command | low | Diagnoses OrchestKit and project health: manifests, hooks, skills, agents, MCP servers, CC version and permissions, with severity and remedies. Use for doctor checks or pre-release health. Not CC's built-in /doctor. |
-| [Documentation Patterns](/docs/reference/skills/documentation-patterns) | Reference | low | Technical documentation patterns for READMEs, ADRs, API docs (OpenAPI 3.1), changelogs, and writing style guides. Use when creating project documentation, writing architecture decisions, documenting APIs, or maintaining changelogs. |
 | [Domain Driven Design](/docs/reference/skills/domain-driven-design) | Reference | medium | DDD tactical patterns: entities, value objects, aggregates, domain services, repositories, specifications, bounded contexts (Python, TypeScript). Use when building rich domain models, enforcing invariants, or separating domain logic from infrastructure. |
 | [Dream](/docs/reference/skills/dream) | Command | low | Formerly dream, now memory dream. Use when /ork:dream is typed to tidy and prune memory entries. Removed 2027-01-31. |
 | [Emulate Seed](/docs/reference/skills/emulate-seed) | Reference | medium | Seed configs for Vercel emulate: stateful GitHub, Vercel, Google, Slack, Stripe, AWS and more, not mocks. Use when setting up test environments, CI or offline development. |
