@@ -1928,7 +1928,6 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
     "headings": [
       "Tools Available",
       "Skills Used",
-      "Agent-Scoped Hooks",
       "Directive",
       "Grounding Protocol (ground before you audit)",
       "Agent Teams (CC 2.1.33+)",
@@ -1953,7 +1952,6 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
     "headings": [
       "Tools Available",
       "Skills Used",
-      "Agent-Scoped Hooks",
       "Directive",
       "Role",
       "Concrete Objectives",
