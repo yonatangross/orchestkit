@@ -432,13 +432,13 @@ Every spacing value and shadow must come from a named token, no magic numbers. S
 {
   "spacing": {
     "$type": "dimension",
-    "xs":  { "$value": "4px" },
-    "sm":  { "$value": "8px" },
-    "md":  { "$value": "16px" },
-    "lg":  { "$value": "24px" },
-    "xl":  { "$value": "32px" },
-    "2xl": { "$value": "48px" },
-    "3xl": { "$value": "64px" }
+    "xs":  { "$value": { "value": 4, "unit": "px" } },
+    "sm":  { "$value": { "value": 8, "unit": "px" } },
+    "md":  { "$value": { "value": 16, "unit": "px" } },
+    "lg":  { "$value": { "value": 24, "unit": "px" } },
+    "xl":  { "$value": { "value": 32, "unit": "px" } },
+    "2xl": { "$value": { "value": 48, "unit": "px" } },
+    "3xl": { "$value": { "value": 64, "unit": "px" } }
   },
   "elevation": {
     "$type": "shadow",
@@ -651,7 +651,7 @@ Organize tokens into three layers: global (raw values), alias (semantic meaning)
   "button": {
     "background": { "$type": "color", "$value": "#3b82f6" },
     "text": { "$type": "color", "$value": "#ffffff" },
-    "border-radius": { "$type": "dimension", "$value": "8px" }
+    "border-radius": { "$type": "dimension", "$value": { "value": 8, "unit": "px" } }
   },
   "card": {
     "background": { "$type": "color", "$value": "#ffffff" },
@@ -845,11 +845,11 @@ All design tokens must follow the W3C Design Token Community Group specification
 {
   "spacing": {
     "$type": "dimension",
-    "xs": { "$value": "4px" },
-    "sm": { "$value": "8px" },
-    "md": { "$value": "16px" },
-    "lg": { "$value": "24px" },
-    "xl": { "$value": "32px" }
+    "xs": { "$value": { "value": 4, "unit": "px" } },
+    "sm": { "$value": { "value": 8, "unit": "px" } },
+    "md": { "$value": { "value": 16, "unit": "px" } },
+    "lg": { "$value": { "value": 24, "unit": "px" } },
+    "xl": { "$value": { "value": 32, "unit": "px" } }
   }
 }
 ```
@@ -1165,9 +1165,9 @@ A `$type` set on a group applies to all descendant tokens that don't specify the
 {
   "spacing": {
     "$type": "dimension",
-    "sm": { "$value": "8px" },
-    "md": { "$value": "16px" },
-    "lg": { "$value": "24px" }
+    "sm": { "$value": { "value": 8, "unit": "px" } },
+    "md": { "$value": { "value": 16, "unit": "px" } },
+    "lg": { "$value": { "value": 24, "unit": "px" } }
   }
 }
 ```

@@ -65,11 +65,11 @@ All design tokens must follow the W3C Design Token Community Group specification
 {
   "spacing": {
     "$type": "dimension",
-    "xs": { "$value": "4px" },
-    "sm": { "$value": "8px" },
-    "md": { "$value": "16px" },
-    "lg": { "$value": "24px" },
-    "xl": { "$value": "32px" }
+    "xs": { "$value": { "value": 4, "unit": "px" } },
+    "sm": { "$value": { "value": 8, "unit": "px" } },
+    "md": { "$value": { "value": 16, "unit": "px" } },
+    "lg": { "$value": { "value": 24, "unit": "px" } },
+    "xl": { "$value": { "value": 32, "unit": "px" } }
   }
 }
 ```

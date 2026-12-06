@@ -124,10 +124,10 @@ Document findings with severity and remediation.
 **Audit Commands:**
 ```bash
 # Check for rate limiting in code
-grep -rn "rate_limit\|RateLimit" $SRC/
+grep -rn "rate_limit\|RateLimit" "$SRC"/
 
 # Check HTTPS enforcement
-grep -rn "HSTS\|Strict-Transport" $SRC/
+grep -rn "HSTS\|Strict-Transport" "$SRC"/
 ```
 
 ### Layer 1: Gateway / Auth
@@ -144,10 +144,10 @@ grep -rn "HSTS\|Strict-Transport" $SRC/
 **Audit Commands:**
 ```bash
 # Check for auth dependency
-grep -rn "Depends(get_request_context)" $SRC/api/
+grep -rn "Depends(get_request_context)" "$SRC"/api/
 
 # Find endpoints without auth
-grep -rn "@router\." $SRC/api/ | grep -v "Depends"
+grep -rn "@router\." "$SRC"/api/ | grep -v "Depends"
 ```
 
 ### Layer 2: Input Validation
@@ -164,10 +164,10 @@ grep -rn "@router\." $SRC/api/ | grep -v "Depends"
 **Audit Commands:**
 ```bash
 # Check for Pydantic models
-grep -rn "class.*Request.*BaseModel" $SRC/
+grep -rn "class.*Request.*BaseModel" "$SRC"/
 
 # Check for max_length on fields
-grep -rn "max_length\|Field(" $SRC/schemas/
+grep -rn "max_length\|Field(" "$SRC"/schemas/
 ```
 
 ### Layer 3: Authorization
@@ -183,10 +183,10 @@ grep -rn "max_length\|Field(" $SRC/schemas/
 **Audit Commands:**
 ```bash
 # Check for permission checks
-grep -rn "check_permission\|has_permission" $SRC/
+grep -rn "check_permission\|has_permission" "$SRC"/
 
 # Check for ownership verification
-grep -rn "user_id == ctx.user_id" $SRC/
+grep -rn "user_id == ctx.user_id" "$SRC"/
 ```
 
 ### Layer 4: Data Access
@@ -202,13 +202,13 @@ grep -rn "user_id == ctx.user_id" $SRC/
 **Audit Commands:**
 ```bash
 # Check for raw SQL with f-strings
-grep -rn "f\"SELECT\|f'SELECT" $SRC/
+grep -rn "f\"SELECT\|f'SELECT" "$SRC"/
 
 # Check for queries without tenant_id
-grep -rn "SELECT.*FROM" $SRC/ | grep -v "tenant_id"
+grep -rn "SELECT.*FROM" "$SRC"/ | grep -v "tenant_id"
 
 # Check vector search
-grep -rn "embedding.*<->" $SRC/ | grep -v "tenant_id"
+grep -rn "embedding.*<->" "$SRC"/ | grep -v "tenant_id"
 ```
 
 ### Layer 5: LLM Orchestration
@@ -227,11 +227,13 @@ grep -rn "embedding.*<->" $SRC/ | grep -v "tenant_id"
 **Audit Commands:**
 ```bash
 # Check prompt templates for IDs
-grep -rn "user_id\|tenant_id\|analysis_id\|document_id" \
-    $SRC/**/prompts/
+[ -d "$SRC" ] || echo "SRC is not set to a directory"
+find "$SRC" -type d -name prompts -exec \
+    grep -rn "user_id\|tenant_id\|analysis_id\|document_id" {} +
 
 # Check for UUIDs in prompt strings
-grep -rn "[0-9a-f]\{8\}-[0-9a-f]\{4\}" $SRC/**/prompts/
+find "$SRC" -type d -name prompts -exec \
+    grep -rn "[0-9a-f]\{8\}-[0-9a-f]\{4\}" {} +
 ```
 
 ### Layer 6: Output Validation
@@ -249,10 +251,10 @@ grep -rn "[0-9a-f]\{8\}-[0-9a-f]\{4\}" $SRC/**/prompts/
 **Audit Commands:**
 ```bash
 # Check for output validation
-grep -rn "validate_output\|run_guardrails" $SRC/
+grep -rn "validate_output\|run_guardrails" "$SRC"/
 
 # Check for schema parsing
-grep -rn "model_validate\|parse_obj" $SRC/workflows/
+grep -rn "model_validate\|parse_obj" "$SRC"/workflows/
 ```
 
 ### Layer 7: Storage & Attribution
@@ -268,10 +270,10 @@ grep -rn "model_validate\|parse_obj" $SRC/workflows/
 **Audit Commands:**
 ```bash
 # Check for audit logging
-grep -rn "logger.audit\|audit_log" $SRC/
+grep -rn "logger.audit\|audit_log" "$SRC"/
 
 # Check for encryption
-grep -rn "encrypt\|Fernet" $SRC/
+grep -rn "encrypt\|Fernet" "$SRC"/
 ```
 
 ### Layer 8: Observability
@@ -287,11 +289,11 @@ grep -rn "encrypt\|Fernet" $SRC/
 **Audit Commands:**
 ```bash
 # Check for sensitive data in logs
-grep -rn "logger\.\(info\|debug\|error\)" $SRC/ | \
+grep -rn "logger\.\(info\|debug\|error\)" "$SRC"/ | \
     grep -i "password\|token\|key"
 
 # Check for Langfuse integration
-grep -rn "langfuse\|trace\|generation" $SRC/
+grep -rn "langfuse\|trace\|generation" "$SRC"/
 ```
 
 ## Output Format

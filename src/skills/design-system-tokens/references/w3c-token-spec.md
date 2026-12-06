@@ -63,9 +63,9 @@ A `$type` set on a group applies to all descendant tokens that don't specify the
 {
   "spacing": {
     "$type": "dimension",
-    "sm": { "$value": "8px" },
-    "md": { "$value": "16px" },
-    "lg": { "$value": "24px" }
+    "sm": { "$value": { "value": 8, "unit": "px" } },
+    "md": { "$value": { "value": 16, "unit": "px" } },
+    "lg": { "$value": { "value": 24, "unit": "px" } }
   }
 }
 ```

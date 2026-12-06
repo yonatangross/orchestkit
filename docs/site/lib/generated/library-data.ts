@@ -1907,8 +1907,8 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
       "debugging",
       "regression",
       "flaky",
-      "systematic",
-      "tracing"
+      "systematic root cause analysis",
+      "execution path tracing"
     ],
     "model": "sonnet"
   },

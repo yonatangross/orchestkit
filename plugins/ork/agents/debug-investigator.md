@@ -37,7 +37,7 @@ skills:
 metadata:
   category: "testing"
   taskTypes: "debug"
-  keywords: "bug, error, exception, crash, debugging, regression, flaky, systematic, tracing"
+  keywords: "bug, error, exception, crash, debugging, regression, flaky, systematic root cause analysis, execution path tracing"
   examplePrompts: "Investigate why the checkout flow fails intermittently | Find the root cause of the memory leak in production"
 ---
 ## Directive

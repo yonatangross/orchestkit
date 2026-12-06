@@ -169,8 +169,12 @@ git commit -m "feat(api)!: change authentication endpoint structure"
 ### Non-Interactive Rebase Workflow
 This agent runs headless, so an editor-driven `git rebase -i` cannot work. Squash without an editor:
 ```bash
-# Squash last N commits into one (keeps the working tree)
-git reset --soft HEAD~N && git commit -m "<conventional message>"
+# Squash last N commits into one (keeps the working tree). A range with no
+# net change has nothing to commit, so check first; if the commit still
+# fails, ORIG_HEAD puts the branch back on the original commits.
+git diff --quiet HEAD~N HEAD && echo "no net change in the last N commits, nothing to squash" || {
+  git reset --soft HEAD~N && git commit -m "<conventional message>" || git reset --soft ORIG_HEAD
+}
 
 # Or script the todo list: keep the first pick, turn the rest into fixup
 GIT_SEQUENCE_EDITOR="sed -i.bak '2,\$s/^pick/fixup/'" git rebase -i HEAD~N
