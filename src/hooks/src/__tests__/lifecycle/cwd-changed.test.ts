@@ -11,31 +11,12 @@ import { mockCommonBasic } from '../fixtures/mock-common.js';
 
 vi.mock('node:fs', () => ({
   existsSync: vi.fn(() => false),
-  readdirSync: vi.fn(() => []),
-  readFileSync: vi.fn(() => ''),
 }));
 
-vi.mock('../../lib/common.js', () => mockCommonBasic({
-  getPluginRoot: vi.fn(() => '/test/plugin'),
-}));
+vi.mock('../../lib/common.js', () => mockCommonBasic());
 
-vi.mock('../../lib/session-state.js', () => ({
-  getStateFilePath: vi.fn(() => '/tmp/test-state.json'),
-  readSessionState: vi.fn(() => null),
-  mergeSessionState: vi.fn(
-    (_existing: unknown, update: Record<string, unknown>, repo: string, sid: string) => ({
-      repo,
-      session_id: sid,
-      ...update,
-    }),
-  ),
-  writeSessionStateAtomic: vi.fn(() => true),
-  repoSlugFromCwd: vi.fn((cwd: string) => cwd.split('/').pop() ?? cwd),
-}));
-
-import { cwdChanged, _resetSkillPathIndex } from '../../lifecycle/cwd-changed.js';
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { writeSessionStateAtomic } from '../../lib/session-state.js';
+import { cwdChanged } from '../../lifecycle/cwd-changed.js';
+import { existsSync } from 'node:fs';
 import type { HookInput } from '../../types.js';
 import { createTestContext } from '../fixtures/test-context.js';
 
@@ -54,300 +35,34 @@ function createInput(overrides: Partial<HookInput> = {}): HookInput {
 let testCtx: ReturnType<typeof createTestContext>;
 describe('lifecycle/cwd-changed', () => {
   beforeEach(() => {
-    testCtx = createTestContext({ pluginRoot: '/test/plugin' });
+    testCtx = createTestContext();
     vi.clearAllMocks();
   });
 
-  describe('guard clauses', () => {
-    test('returns silent success when new_cwd is empty', () => {
-      const result = cwdChanged(createInput({ new_cwd: '' }), testCtx);
-      expect(result.continue).toBe(true);
-      expect(result.suppressOutput).toBe(true);
-    });
-
-    test('returns silent success when new_cwd is undefined', () => {
-      const result = cwdChanged(createInput({ new_cwd: undefined }), testCtx);
-      expect(result.continue).toBe(true);
-      expect(result.suppressOutput).toBe(true);
-    });
+  test.each([[''], [undefined]])('is silent when new_cwd is %j', (newCwd) => {
+    const result = cwdChanged(createInput({ new_cwd: newCwd }), testCtx);
+    expect(result.continue).toBe(true);
+    expect(result.suppressOutput).toBe(true);
+    expect(result.hookSpecificOutput).toBeUndefined();
   });
 
-  describe('tech stack detection', () => {
-    test('detects Node.js from package.json', () => {
-      vi.mocked(existsSync).mockImplementation((p: unknown) =>
-        String(p).endsWith('package.json'),
-      );
-      const result = cwdChanged(createInput(), testCtx);
-      expect(result.hookSpecificOutput?.additionalContext).toContain('Node.js');
+  test('returns existing files as watchPaths and no context', () => {
+    vi.mocked(existsSync).mockImplementation((p: unknown) => {
+      const s = String(p);
+      return s.endsWith('CLAUDE.md') || s.endsWith('package.json');
     });
-
-    test('detects Python from pyproject.toml', () => {
-      vi.mocked(existsSync).mockImplementation((p: unknown) =>
-        String(p).endsWith('pyproject.toml'),
-      );
-      const result = cwdChanged(createInput(), testCtx);
-      expect(result.hookSpecificOutput?.additionalContext).toContain('Python');
-    });
-
-    test('detects Python from requirements.txt', () => {
-      vi.mocked(existsSync).mockImplementation((p: unknown) =>
-        String(p).endsWith('requirements.txt'),
-      );
-      const result = cwdChanged(createInput(), testCtx);
-      expect(result.hookSpecificOutput?.additionalContext).toContain('Python');
-    });
-
-    test('detects Go from go.mod', () => {
-      vi.mocked(existsSync).mockImplementation((p: unknown) =>
-        String(p).endsWith('go.mod'),
-      );
-      const result = cwdChanged(createInput(), testCtx);
-      expect(result.hookSpecificOutput?.additionalContext).toContain('Go');
-    });
-
-    test('detects Rust from Cargo.toml', () => {
-      vi.mocked(existsSync).mockImplementation((p: unknown) =>
-        String(p).endsWith('Cargo.toml'),
-      );
-      const result = cwdChanged(createInput(), testCtx);
-      expect(result.hookSpecificOutput?.additionalContext).toContain('Rust');
-    });
-
-    test('detects Ruby from Gemfile', () => {
-      vi.mocked(existsSync).mockImplementation((p: unknown) =>
-        String(p).endsWith('Gemfile'),
-      );
-      const result = cwdChanged(createInput(), testCtx);
-      expect(result.hookSpecificOutput?.additionalContext).toContain('Ruby');
-    });
-
-    test('reports unknown when no stack detected', () => {
-      vi.mocked(existsSync).mockReturnValue(false);
-      const result = cwdChanged(createInput(), testCtx);
-      expect(result.hookSpecificOutput?.additionalContext).toContain('unknown');
-    });
-
-    test('detects multiple stacks', () => {
-      vi.mocked(existsSync).mockImplementation((p: unknown) => {
-        const s = String(p);
-        return s.endsWith('package.json') || s.endsWith('pyproject.toml');
-      });
-      const result = cwdChanged(createInput(), testCtx);
-      const ctx = result.hookSpecificOutput?.additionalContext as string;
-      expect(ctx).toContain('Node.js');
-      expect(ctx).toContain('Python');
-    });
+    const result = cwdChanged(createInput(), testCtx);
+    expect(result.hookSpecificOutput?.watchPaths).toEqual([
+      '/new/project/CLAUDE.md',
+      '/new/project/package.json',
+    ]);
+    expect(result.hookSpecificOutput?.additionalContext).toBeUndefined();
   });
 
-  describe('watchPaths', () => {
-    test('returns existing files as watchPaths', () => {
-      vi.mocked(existsSync).mockImplementation((p: unknown) => {
-        const s = String(p);
-        return s.endsWith('CLAUDE.md') || s.endsWith('package.json');
-      });
-      const result = cwdChanged(createInput(), testCtx);
-      const watchPaths = result.hookSpecificOutput?.watchPaths as string[];
-      expect(watchPaths).toBeDefined();
-      expect(watchPaths.some((p: string) => p.includes('CLAUDE.md'))).toBe(true);
-      expect(watchPaths.some((p: string) => p.includes('package.json'))).toBe(true);
-    });
-
-    test('filters out non-existent files from watchPaths', () => {
-      vi.mocked(existsSync).mockReturnValue(false);
-      const result = cwdChanged(createInput(), testCtx);
-      const watchPaths = result.hookSpecificOutput?.watchPaths as string[];
-      expect(watchPaths).toEqual([]);
-    });
-  });
-
-  describe('output format', () => {
-    test('includes new directory in additionalContext', () => {
-      vi.mocked(existsSync).mockReturnValue(false);
-      const result = cwdChanged(createInput({ new_cwd: '/my/project' }), testCtx);
-      expect(result.hookSpecificOutput?.additionalContext).toContain('/my/project');
-    });
-
-    test('always continues', () => {
-      vi.mocked(existsSync).mockReturnValue(false);
-      const result = cwdChanged(createInput(), testCtx);
-      expect(result.continue).toBe(true);
-    });
-  });
-
-  describe('path_patterns skill matching (#1228)', () => {
-    beforeEach(() => {
-      _resetSkillPathIndex();
-    });
-
-    test('suggests skills when directory has matching files', () => {
-      // Mock: plugin root exists with a skill that has path_patterns
-      vi.mocked(existsSync).mockImplementation((p: unknown) => {
-        const s = String(p);
-        return s.includes('skills') || s.endsWith('SKILL.md') || s.endsWith('package.json');
-      });
-      vi.mocked(readdirSync).mockImplementation((p: unknown) => {
-        const s = String(p);
-        if (s.includes('skills')) return ['testing-unit'] as unknown as ReturnType<typeof readdirSync>;
-        // Project dir: has .test.ts files
-        return ['index.ts', 'app.test.ts', 'package.json'] as unknown as ReturnType<typeof readdirSync>;
-      });
-      vi.mocked(readFileSync).mockReturnValue(
-        '---\nname: testing-unit\npath_patterns: ["*.test.*", "*.spec.*"]\n---\n# Testing',
-      );
-
-      const result = cwdChanged(createInput(), testCtx);
-      const ctx = result.hookSpecificOutput?.additionalContext as string;
-      expect(ctx).toContain('/ork:testing-unit');
-    });
-
-    test('no skill suggestions when no patterns match', () => {
-      vi.mocked(existsSync).mockImplementation((p: unknown) => {
-        const s = String(p);
-        return s.includes('skills') || s.endsWith('SKILL.md');
-      });
-      vi.mocked(readdirSync).mockImplementation((p: unknown) => {
-        const s = String(p);
-        if (s.includes('skills')) return ['testing-unit'] as unknown as ReturnType<typeof readdirSync>;
-        return ['README.md'] as unknown as ReturnType<typeof readdirSync>;
-      });
-      vi.mocked(readFileSync).mockReturnValue(
-        '---\nname: testing-unit\npath_patterns: ["*.test.*"]\n---\n# Testing',
-      );
-
-      const result = cwdChanged(createInput(), testCtx);
-      const ctx = result.hookSpecificOutput?.additionalContext as string;
-      expect(ctx).not.toContain('/ork:');
-    });
-
-    test('handles missing plugin root gracefully', () => {
-      vi.mocked(existsSync).mockReturnValue(false);
-      const result = cwdChanged(createInput(), testCtx);
-      expect(result.continue).toBe(true);
-      const ctx = result.hookSpecificOutput?.additionalContext as string;
-      expect(ctx).not.toContain('/ork:');
-    });
-
-    test('2-level scan: detects nested directory matching **/migrations/**', () => {
-      _resetSkillPathIndex();
-      vi.mocked(existsSync).mockImplementation((p: unknown) => {
-        const s = String(p);
-        return s.includes('skills') || s.endsWith('SKILL.md');
-      });
-      vi.mocked(readdirSync).mockImplementation((p: unknown) => {
-        const s = String(p);
-        if (s.includes('skills')) return ['database-patterns'] as unknown as ReturnType<typeof readdirSync>;
-        if (s === '/new/project') return ['src', 'README.md'] as unknown as ReturnType<typeof readdirSync>;
-        // Level 1: src/ contains migrations/
-        if (s.endsWith('/src')) return ['migrations', 'models', 'index.ts'] as unknown as ReturnType<typeof readdirSync>;
-        return [] as unknown as ReturnType<typeof readdirSync>;
-      });
-      vi.mocked(readFileSync).mockReturnValue(
-        '---\nname: database-patterns\npath_patterns: ["**/migrations/**", "*.sql"]\n---\n# DB',
-      );
-
-      const result = cwdChanged(createInput(), testCtx);
-      const ctx = result.hookSpecificOutput?.additionalContext as string;
-      expect(ctx).toContain('/ork:database-patterns');
-    });
-
-    test('2-level scan: skips node_modules and .git', () => {
-      _resetSkillPathIndex();
-      vi.mocked(existsSync).mockImplementation((p: unknown) => {
-        const s = String(p);
-        return s.includes('skills') || s.endsWith('SKILL.md');
-      });
-      vi.mocked(readdirSync).mockImplementation((p: unknown) => {
-        const s = String(p);
-        if (s.includes('skills')) return ['testing-e2e'] as unknown as ReturnType<typeof readdirSync>;
-        if (s === '/new/project') return ['node_modules', '.git', 'README.md'] as unknown as ReturnType<typeof readdirSync>;
-        // These should NOT be scanned
-        if (s.includes('node_modules')) throw new Error('Should not scan node_modules');
-        if (s.includes('.git')) throw new Error('Should not scan .git');
-        return [] as unknown as ReturnType<typeof readdirSync>;
-      });
-      vi.mocked(readFileSync).mockReturnValue(
-        '---\nname: testing-e2e\npath_patterns: ["**/e2e/**"]\n---\n# E2E',
-      );
-
-      // Should not throw — node_modules and .git are skipped
-      const result = cwdChanged(createInput(), testCtx);
-      expect(result.continue).toBe(true);
-    });
-
-    test('2-level scan: detects auth/ at src/auth/ level', () => {
-      _resetSkillPathIndex();
-      vi.mocked(existsSync).mockImplementation((p: unknown) => {
-        const s = String(p);
-        return s.includes('skills') || s.endsWith('SKILL.md');
-      });
-      vi.mocked(readdirSync).mockImplementation((p: unknown) => {
-        const s = String(p);
-        if (s.includes('skills')) return ['security-patterns'] as unknown as ReturnType<typeof readdirSync>;
-        if (s === '/new/project') return ['src', 'package.json'] as unknown as ReturnType<typeof readdirSync>;
-        if (s.endsWith('/src')) return ['auth', 'middleware', 'utils'] as unknown as ReturnType<typeof readdirSync>;
-        return [] as unknown as ReturnType<typeof readdirSync>;
-      });
-      vi.mocked(readFileSync).mockReturnValue(
-        '---\nname: security-patterns\npath_patterns: ["**/auth/**", "**/middleware/**"]\n---\n# Sec',
-      );
-
-      const result = cwdChanged(createInput(), testCtx);
-      const ctx = result.hookSpecificOutput?.additionalContext as string;
-      expect(ctx).toContain('/ork:security-patterns');
-    });
-
-    test('2-level scan: handles unreadable subdirectory gracefully', () => {
-      _resetSkillPathIndex();
-      vi.mocked(existsSync).mockImplementation((p: unknown) => {
-        const s = String(p);
-        return s.includes('skills') || s.endsWith('SKILL.md');
-      });
-      vi.mocked(readdirSync).mockImplementation((p: unknown) => {
-        const s = String(p);
-        if (s.includes('skills')) return ['api-design'] as unknown as ReturnType<typeof readdirSync>;
-        if (s === '/new/project') return ['src', 'locked'] as unknown as ReturnType<typeof readdirSync>;
-        if (s.endsWith('/src')) return ['routes'] as unknown as ReturnType<typeof readdirSync>;
-        if (s.endsWith('/locked')) throw new Error('EACCES: permission denied');
-        return [] as unknown as ReturnType<typeof readdirSync>;
-      });
-      vi.mocked(readFileSync).mockReturnValue(
-        '---\nname: api-design\npath_patterns: ["**/routes/**"]\n---\n# API',
-      );
-
-      // Should not throw, and should still find routes via src/
-      const result = cwdChanged(createInput(), testCtx);
-      const ctx = result.hookSpecificOutput?.additionalContext as string;
-      expect(ctx).toContain('/ork:api-design');
-    });
-  });
-
-  describe('shell_cwd persistence (#2363)', () => {
-    test('persists new_cwd to the session-state bus', () => {
-      cwdChanged(createInput({ project_dir: '/test/project', new_cwd: '/test/project/.worktrees/agent-x' }), testCtx);
-
-      expect(writeSessionStateAtomic).toHaveBeenCalledWith(
-        '/tmp/test-state.json',
-        expect.objectContaining({ shell_cwd: '/test/project/.worktrees/agent-x' }),
-      );
-    });
-
-    test('skips persistence when session_id is missing', () => {
-      cwdChanged(
-        createInput({ session_id: '', project_dir: '/test/project' }),
-        testCtx,
-      );
-
-      expect(writeSessionStateAtomic).not.toHaveBeenCalled();
-    });
-
-    test('a failing state write does not break the hook', () => {
-      vi.mocked(writeSessionStateAtomic).mockImplementationOnce(() => {
-        throw new Error('disk full');
-      });
-
-      const result = cwdChanged(createInput({ project_dir: '/test/project' }), testCtx);
-
-      expect(result.continue).toBe(true);
-    });
+  test('returns an empty watch list when nothing exists', () => {
+    vi.mocked(existsSync).mockReturnValue(false);
+    const result = cwdChanged(createInput(), testCtx);
+    expect(result.hookSpecificOutput?.watchPaths).toEqual([]);
+    expect(result.continue).toBe(true);
   });
 });

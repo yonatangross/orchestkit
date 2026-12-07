@@ -31,7 +31,6 @@ import { getSubagentResult } from '../lib/subagent-result.js';
 // subagent-quality analytics writes below are unaffected by that removal:
 // - context-publisher (local context file rarely read)
 // - agent-memory-store (HQ stores in cc_sessions.agents JSONB)
-import { feedbackLoop } from './feedback-loop.js';
 import { lineageRecorder } from './lineage-recorder.js';
 import { NOOP_CTX } from '../lib/context.js';
 
@@ -54,7 +53,6 @@ interface HookConfig {
  * Registry of all async SubagentStop hooks consolidated into dispatcher
  */
 const HOOKS: HookConfig[] = [
-  { name: 'feedback-loop', fn: feedbackLoop },
   // #5466: parent and depth from CC's meta.json, present only by stop time.
   { name: 'lineage-recorder', fn: lineageRecorder },
 ];

@@ -3,7 +3,7 @@
 
 <img src="docs/banner.png" alt="OrchestKit - Stop explaining your stack. Start shipping." width="100%" />
 
-**<!--ork:skills-->67<!--/ork--> skills · <!--ork:agents-->33<!--/ork--> agents · <!--ork:hooks-->132<!--/ork--> hooks**
+**<!--ork:skills-->67<!--/ork--> skills · <!--ork:agents-->33<!--/ork--> agents · <!--ork:hooks-->129<!--/ork--> hooks**
 
 [![Claude Code](https://img.shields.io/badge/Claude_Code-≥2.1.332-7C3AED?style=for-the-badge&logo=anthropic)](https://claude.ai/claude-code)
 [![License](https://img.shields.io/badge/License-MIT-yellow?style=for-the-badge)](./LICENSE)
@@ -65,10 +65,10 @@ Measured 2026-09-08 on pi 0.85, Codex CLI and cursor-agent. Details, commands an
 
 | Host | Skills | Agents | Hooks | Install | Needs |
 |---|---|---|---|---|---|
-| Claude Code | 65 + 2 ork-extras | 33 | 132 | plugin (CLI) | Claude Code 2.1.332 or newer |
+| Claude Code | 65 + 2 ork-extras | 33 | 129 | plugin (CLI) | Claude Code 2.1.332 or newer |
 | Cursor | 65 + 2 ork-extras | 33 | not yet (#4004) | plugin (Settings) |  |
 | Codex | 9 | 4 roles | not yet (#4004) | ork-codex pack |  |
-| Devin | 65 | 33 | 46 of 81 | plugin (git) |  |
+| Devin | 65 | 33 | 46 of 78 | plugin (git) |  |
 | OpenCode | 8 | none | none | skills.sh |  |
 | Muse Code | 65 | none | none | plugin (muse) |  |
 | Pi | 65 | ? | not yet (#4004) | pi manifest |  |
@@ -139,7 +139,7 @@ OrchestKit gives Claude **persistent knowledge** of production patterns that wor
 |-----------|---------|
 | **<!--ork:skills-->67<!--/ork--> Skills** | <!--ork:skills-core-->65<!--/ork--> in core `ork` (workflows, FastAPI, React 19, testing, security, database design) and <!--ork:skills-extras-->2<!--/ork--> opt-in reference skills in `ork-extras` (RAG, LangGraph, MCP, accessibility), loaded on-demand with zero overhead |
 | **<!--ork:agents-->33<!--/ork--> Agents** | Specialized personas (backend-architect, frontend-dev, security-auditor) — route tasks to the right expert |
-| **<!--ork:hooks-->132<!--/ork--> Hooks** | Pre-commit checks, git protection, quality gates, browser safety — ship with confidence |
+| **<!--ork:hooks-->129<!--/ork--> Hooks** | Pre-commit checks, git protection, quality gates, browser safety — ship with confidence |
 
 `/plugin install ork@orchestkit` gives the core skills, every agent and every hook. Add the reference skills with `/plugin install ork-extras@orchestkit` ([what moved](https://orchestkit.dev/docs/getting-started/ork-extras)). Skills load on-demand. Hooks work automatically.
 
@@ -216,7 +216,7 @@ OrchestKit is a quality-gate plugin, so its hooks are the product rather than an
 add-on. This section states plainly what they see, where it goes, and how to turn
 each piece off.
 
-**Scope: broad and intentional.** OrchestKit registers <!--ork:hooks-->132<!--/ork--> hooks across <!--ork:events-->27<!--/ork-->
+**Scope: broad and intentional.** OrchestKit registers <!--ork:hooks-->129<!--/ork--> hooks across <!--ork:events-->27<!--/ork-->
 lifecycle events, including `SessionStart`, `UserPromptSubmit`, `PreToolUse`,
 `PostToolUse`, and `Stop`. They are **not** gated to a particular framework or
 project type, because the gates they enforce (secret-write blocking, protected-file
@@ -565,7 +565,7 @@ which neither
 path surfaces through `devin plugins info`. That subpath is what this repo's own
 `.claude-plugin/marketplace.json` already points Claude Code at.
 
-OrchestKit's plugin hooks work under Claude Code only today; none of the <!--ork:hooks-->132<!--/ork-->
+OrchestKit's plugin hooks work under Claude Code only today; none of the <!--ork:hooks-->129<!--/ork-->
 fire under Devin. Two reasons. Location: OrchestKit ships hooks at
 `plugins/ork/hooks/hooks.json`, while Devin's own plugin format reads a bare
 `hooks.json` at the plugin root instead. Shape and tool names: OrchestKit's
@@ -613,7 +613,7 @@ as the workspace and needs no flag.
 
 Two honest gaps. `npx skills add -g` lands in `~/.agents/skills`, which agy
 does not read; user scope lives at `~/.gemini/config/skills` (or
-`~/.gemini/skills`). And none of ork's <!--ork:hooks-->132<!--/ork--> hooks port: agy's `hooks.json` uses
+`~/.gemini/skills`). And none of ork's <!--ork:hooks-->129<!--/ork--> hooks port: agy's `hooks.json` uses
 its own event names and payload shape, and `agy plugin validate plugins/ork`
 reports hooks skipped because ork keeps them at `hooks/hooks.json`, not the
 plugin-root `hooks.json` agy looks for.

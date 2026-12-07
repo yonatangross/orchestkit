@@ -37,15 +37,15 @@ vi.mock('../../lib/agent-attribution.js', () => ({
 
 // Mock the individual hooks that the dispatcher calls — after #897: 2 hooks
 
-vi.mock('../../subagent-stop/feedback-loop.js', () => ({
-  feedbackLoop: vi.fn(() => ({ continue: true, suppressOutput: true })),
+vi.mock('../../subagent-stop/lineage-recorder.js', () => ({
+  lineageRecorder: vi.fn(() => ({ continue: true, suppressOutput: true })),
 }));
 
 import { unifiedSubagentStopDispatcher, registeredHookNames } from '../../subagent-stop/unified-dispatcher.js';
 import { trackEvent } from '../../lib/session-tracker.js';
 import { appendAnalytics } from '../../lib/analytics.js';
 import { resolveAgentContext, appendLedgerEntry } from '../../lib/agent-attribution.js';
-import { feedbackLoop } from '../../subagent-stop/feedback-loop.js';
+import { lineageRecorder } from '../../subagent-stop/lineage-recorder.js';
 import { createTestContext } from '../fixtures/test-context.js';
 
 // =============================================================================
@@ -107,10 +107,10 @@ describe('unified-subagent-stop-dispatcher', () => {
 
     test('always returns continue: true even when all hooks fail', async () => {
       // Arrange — 2 hooks after #897 slimming
-      vi.mocked(feedbackLoop).mockImplementation(() => {
+      vi.mocked(lineageRecorder).mockImplementation(() => {
         throw new Error('Handoff preparer failed');
       });
-      vi.mocked(feedbackLoop).mockImplementation(() => {
+      vi.mocked(lineageRecorder).mockImplementation(() => {
         throw new Error('Feedback loop failed');
       });
       const input = createSubagentStopInput();
@@ -124,8 +124,8 @@ describe('unified-subagent-stop-dispatcher', () => {
 
     test('always returns continue: true with partial hook failures', async () => {
       // Arrange — one hook succeeds, one fails
-      vi.mocked(feedbackLoop).mockReturnValue({ continue: true, suppressOutput: true });
-      vi.mocked(feedbackLoop).mockImplementation(() => {
+      vi.mocked(lineageRecorder).mockReturnValue({ continue: true, suppressOutput: true });
+      vi.mocked(lineageRecorder).mockImplementation(() => {
         throw new Error('Feedback loop failed');
       });
       const input = createSubagentStopInput();
@@ -154,23 +154,12 @@ describe('unified-subagent-stop-dispatcher', () => {
   // ---------------------------------------------------------------------------
 
   describe('hook registry', () => {
-    test('registers all 2 consolidated hooks', () => {
-      // Act
-      const hookNames = registeredHookNames();
-
-      // Assert — #897 slimming left 2; #3354 removed handoff-preparer
-      // (0-reader handoff writes), leaving 1; #5466 added lineage-recorder.
-      expect(hookNames).toHaveLength(2);
-      expect(hookNames).toContain('feedback-loop');
-      expect(hookNames).toContain('lineage-recorder');
-    });
-
-    test('hook names are in expected order', () => {
+    test('registers lineage-recorder only (hooks.json runs feedback-loop)', () => {
       // Act
       const hookNames = registeredHookNames();
 
       // Assert
-      expect(hookNames[0]).toBe('feedback-loop');
+      expect(hookNames).toEqual(['lineage-recorder']);
     });
   });
 
@@ -187,13 +176,13 @@ describe('unified-subagent-stop-dispatcher', () => {
       await unifiedSubagentStopDispatcher(input, testCtx);
 
       // Assert — 2 hooks after #897
-      expect(feedbackLoop).toHaveBeenCalledWith(input, testCtx);
-      expect(feedbackLoop).toHaveBeenCalledWith(input, testCtx);
+      expect(lineageRecorder).toHaveBeenCalledWith(input, testCtx);
+      expect(lineageRecorder).toHaveBeenCalledWith(input, testCtx);
     });
 
     test('calls all hooks even when some fail', async () => {
       // Arrange
-      vi.mocked(feedbackLoop).mockImplementation(() => {
+      vi.mocked(lineageRecorder).mockImplementation(() => {
         throw new Error('First hook failed');
       });
       const input = createSubagentStopInput();
@@ -202,17 +191,17 @@ describe('unified-subagent-stop-dispatcher', () => {
       await unifiedSubagentStopDispatcher(input, testCtx);
 
       // Assert
-      expect(feedbackLoop).toHaveBeenCalled();
-      expect(feedbackLoop).toHaveBeenCalled();
+      expect(lineageRecorder).toHaveBeenCalled();
+      expect(lineageRecorder).toHaveBeenCalled();
     });
 
     test('handles async hooks correctly', async () => {
       // Arrange
-      vi.mocked(feedbackLoop).mockImplementation((async () => {
+      vi.mocked(lineageRecorder).mockImplementation((async () => {
         await new Promise(resolve => setTimeout(resolve, 10));
         return { continue: true, suppressOutput: true };
       }) as any);
-      vi.mocked(feedbackLoop).mockImplementation((async () => {
+      vi.mocked(lineageRecorder).mockImplementation((async () => {
         await new Promise(resolve => setTimeout(resolve, 5));
         return { continue: true, suppressOutput: true };
       }) as any);
@@ -223,8 +212,8 @@ describe('unified-subagent-stop-dispatcher', () => {
 
       // Assert
       expect(result.continue).toBe(true);
-      expect(feedbackLoop).toHaveBeenCalled();
-      expect(feedbackLoop).toHaveBeenCalled();
+      expect(lineageRecorder).toHaveBeenCalled();
+      expect(lineageRecorder).toHaveBeenCalled();
     });
 
     test('uses Promise.allSettled for parallel execution', async () => {
@@ -440,10 +429,10 @@ describe('unified-subagent-stop-dispatcher', () => {
   describe('error handling and logging', () => {
     test('logs error count when hooks fail', async () => {
       // Arrange
-      vi.mocked(feedbackLoop).mockImplementation(() => {
+      vi.mocked(lineageRecorder).mockImplementation(() => {
         throw new Error('Hook 1 failed');
       });
-      vi.mocked(feedbackLoop).mockImplementation(() => {
+      vi.mocked(lineageRecorder).mockImplementation(() => {
         throw new Error('Hook 3 failed');
       });
       const input = createSubagentStopInput();
@@ -460,7 +449,7 @@ describe('unified-subagent-stop-dispatcher', () => {
 
     test('logs individual hook failures', async () => {
       // Arrange
-      vi.mocked(feedbackLoop).mockImplementation(() => {
+      vi.mocked(lineageRecorder).mockImplementation(() => {
         throw new Error('Specific error message');
       });
       const input = createSubagentStopInput();
@@ -472,15 +461,15 @@ describe('unified-subagent-stop-dispatcher', () => {
       // since #3354 removed handoff-preparer.
       expect(testCtx.log).toHaveBeenCalledWith(
         'subagent-stop-dispatcher',
-        expect.stringContaining('feedback-loop')
+        expect.stringContaining('lineage-recorder')
       );
     });
 
     test('does not log errors when all hooks succeed', async () => {
       // Arrange
       // Reset all hook mocks to succeed
-      vi.mocked(feedbackLoop).mockReturnValue({ continue: true, suppressOutput: true });
-      vi.mocked(feedbackLoop).mockReturnValue({ continue: true, suppressOutput: true });
+      vi.mocked(lineageRecorder).mockReturnValue({ continue: true, suppressOutput: true });
+      vi.mocked(lineageRecorder).mockReturnValue({ continue: true, suppressOutput: true });
       vi.mocked(testCtx.log).mockClear();
       const input = createSubagentStopInput();
 
@@ -553,7 +542,7 @@ describe('unified-subagent-stop-dispatcher', () => {
 
     test('handles hooks that return promises rejecting', async () => {
       // Arrange
-      vi.mocked(feedbackLoop).mockRejectedValue(new Error('Async rejection'));
+      vi.mocked(lineageRecorder).mockRejectedValue(new Error('Async rejection'));
       const input = createSubagentStopInput();
 
       // Act
@@ -565,7 +554,7 @@ describe('unified-subagent-stop-dispatcher', () => {
 
     test('handles hooks that throw non-Error objects', async () => {
       // Arrange
-      vi.mocked(feedbackLoop).mockImplementation(() => {
+      vi.mocked(lineageRecorder).mockImplementation(() => {
         throw 'String error thrown';
       });
       const input = createSubagentStopInput();
@@ -781,7 +770,7 @@ describe('unified-subagent-stop-dispatcher', () => {
       // is large enough that even ~400ms of OS/timer slop preserves the
       // parallel < sequential * 0.75 ordering.
       //
-      // The dispatcher hard-codes 1 actual hook (feedbackLoop) since #3354,
+      // The dispatcher hard-codes 1 actual hook (lineageRecorder) since #3354,
       // but Promise.allSettled([...].map(...)) parallelism
       // is observable by mocking just that one — adding more slow mocks
       // to non-existent slots doesn't matter; we widen the parallel/serial
@@ -789,11 +778,11 @@ describe('unified-subagent-stop-dispatcher', () => {
       // the 5s vitest default and is well above macOS/Linux timer-slop
       // jitter (~50-200ms under load).
       const SLOW_HOOK_MS = 500;
-      vi.mocked(feedbackLoop).mockImplementation((async () => {
+      vi.mocked(lineageRecorder).mockImplementation((async () => {
         await new Promise(resolve => setTimeout(resolve, SLOW_HOOK_MS));
         return { continue: true, suppressOutput: true };
       }) as any);
-      vi.mocked(feedbackLoop).mockImplementation((async () => {
+      vi.mocked(lineageRecorder).mockImplementation((async () => {
         await new Promise(resolve => setTimeout(resolve, SLOW_HOOK_MS));
         return { continue: true, suppressOutput: true };
       }) as any);

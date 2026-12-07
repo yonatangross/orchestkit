@@ -145,14 +145,6 @@ export function getCoordinationDir(): string {
 }
 
 /**
- * Get the session metrics file path (cross-platform)
- * Uses CLAUDE_METRICS_FILE env var if set (for test isolation), otherwise temp dir.
- */
-export function getMetricsFile(): string {
-  return process.env.CLAUDE_METRICS_FILE || path.join(getTempDir(), 'claude-session-metrics.json');
-}
-
-/**
  * Get the session error metrics file path (cross-platform)
  */
 export function getSessionErrorsFile(): string {
@@ -170,13 +162,6 @@ export function getSessionErrorsFile(): string {
 export function getSessionTempDir(sessionId: string): string {
   const safe = safeIdentifier(sessionId, 'invalid');
   return path.join(getTempDir(), `claude-session-${safe}`);
-}
-
-/**
- * Get the active todos file path (cross-platform)
- */
-export function getActiveTodosFile(): string {
-  return path.join(getTempDir(), 'claude-active-todos.json');
 }
 
 /**

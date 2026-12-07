@@ -149,36 +149,6 @@ describe('lifecycle output protocol — CwdChanged (post-guard)', () => {
 });
 
 // ---------------------------------------------------------------------------
-// FileChanged
-// ---------------------------------------------------------------------------
-
-import { fileChanged } from '../lifecycle/file-changed.js';
-
-describe('lifecycle output protocol — FileChanged (post-guard)', () => {
-  let testCtx: ReturnType<typeof createTestContext>;
-  beforeEach(() => { testCtx = createTestContext(); vi.clearAllMocks(); stderrSpy.mockClear(); });
-
-  it('sanitized output must not have wrong hookEventName or additionalContext for FileChanged', () => {
-    // fileChanged returns outputNotify which stamps hookEventName:'PostToolUse'.
-    // CC does not read hookEventName or additionalContext for FileChanged events.
-    // The dispatcher guard strips them before stdout is emitted.
-    const input: HookInput = {
-      hook_event: 'FileChanged',
-      tool_name: 'FileChanged',
-      session_id: 'test-session-001',
-      tool_input: {},
-      changed_file_path: '/test/project/CLAUDE.md',
-      changed_file: 'CLAUDE.md',
-    };
-    const rawResult = fileChanged(input, testCtx);
-    const sanitized = sanitizeOutput(rawResult, 'FileChanged') as HookResult;
-    expect(sanitized.continue).toBe(true);
-    assertNoWrongHookEventName(sanitized, 'FileChanged');
-    assertNoAdditionalContext(sanitized, 'FileChanged');
-  });
-});
-
-// ---------------------------------------------------------------------------
 // ConfigChange, InstructionsLoaded, TaskCreated
 // These handlers internally call outputPromptContext() which stamps
 // hookEventName:'UserPromptSubmit'. The dispatcher guard strips it.

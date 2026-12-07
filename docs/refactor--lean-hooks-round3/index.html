@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lean hooks round 3: what was dropped and why</title>
+<meta name="description" content="Each hook removed or shrunk in the third cull, with the evidence that its output went nowhere.">
+<style>
+  body{font:16px/1.5 system-ui,sans-serif;margin:0;padding:2rem;background:#101418;color:#e8edf2;max-width:760px;margin-inline:auto}
+  h1{font-size:1.4rem;margin:0 0 .25rem} p{color:#aab4bf}
+  button{font:inherit;padding:.4rem .7rem;margin:0 .4rem .4rem 0;border-radius:6px;background:#1b222a;color:inherit;border:1px solid #33404d;cursor:pointer}
+  button[aria-pressed="true"]{background:#2563eb;border-color:#2563eb}
+  .card{border:1px solid #26303a;border-radius:8px;padding:.75rem 1rem;margin:.75rem 0}
+  .card h2{font-size:1rem;margin:0 0 .25rem} .card p{margin:0}
+</style>
+</head>
+<body>
+<h1>Lean hooks round 3</h1>
+<p>132 hooks before, 129 after. Three hooks were removed because their only output never reached anyone, and six were shrunk where one branch read input that nothing wrote or printed text that was thrown away. Filter the list below by what happened.</p>
+<div id="filters"></div>
+<div id="list"></div>
+<script>
+const rows = [
+  ["removed","lifecycle/file-changed","Its text was stripped by the output guard on FileChanged."],
+  ["removed","teammate-idle/team-quality-gate","Its text was dropped on TeammateIdle."],
+  ["removed","teammate-idle/team-synthesis-trigger","Its text was dropped on TeammateIdle."],
+  ["shrunk","lifecycle/cwd-changed","Returns watched paths only. The hint was stripped and the saved cwd had no reader."],
+  ["shrunk","lifecycle/session-handoff-generator","A tool counter nothing writes made every handoff say interrupted."],
+  ["shrunk","stop/session-summary","The capture suggestion was gated on the same counter and never fired."],
+  ["shrunk","stop/task-completion-check","The legacy todos file had no writer."],
+  ["shrunk","subagent-start/subagent-validator","The permission profile was stripped on SubagentStart."],
+  ["shrunk","subagent-stop/unified-dispatcher","feedback-loop ran twice. It now runs once."]
+];
+const filters = document.getElementById("filters");
+const list = document.getElementById("list");
+function show(kind) {
+  list.replaceChildren(...rows.filter(r => kind === "all" || r[0] === kind).map(([k, name, why]) => {
+    const card = document.createElement("div");
+    card.className = "card";
+    const head = document.createElement("h2");
+    head.textContent = name + " (" + k + ")";
+    const body = document.createElement("p");
+    body.textContent = why;
+    card.append(head, body);
+    return card;
+  }));
+  for (const b of filters.children) b.setAttribute("aria-pressed", String(b.dataset.kind === kind));
+}
+for (const kind of ["all", "removed", "shrunk"]) {
+  const b = document.createElement("button");
+  b.textContent = kind;
+  b.dataset.kind = kind;
+  b.onclick = () => show(kind);
+  filters.append(b);
+}
+show("all");
+</script>
+</body>
+</html>

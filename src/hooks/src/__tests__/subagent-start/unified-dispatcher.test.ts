@@ -77,23 +77,6 @@ describe('unified-subagent-start-dispatcher', () => {
     });
   });
 
-  describe('context injection with hookEventName', () => {
-    test('includes hookEventName: SubagentStart in hookSpecificOutput', () => {
-      // Make subagentValidator return context
-      vi.mocked(subagentValidator).mockReturnValueOnce({
-        continue: true,
-        hookSpecificOutput: {
-          additionalContext: 'Permission profile: elevated risk',
-        },
-      });
-
-      const result = unifiedSubagentStartDispatcher(input(), testCtx);
-      expect(result.hookSpecificOutput).toBeDefined();
-      expect(result.hookSpecificOutput!.hookEventName).toBe('SubagentStart');
-      expect(result.hookSpecificOutput!.additionalContext).toContain('Permission profile');
-    });
-  });
-
   describe('agent attribution', () => {
     test('records agent start with staged type from tool_input.subagent_type (#245)', () => {
       unifiedSubagentStartDispatcher(input({ agent_id: 'agent-abc123' }), testCtx);

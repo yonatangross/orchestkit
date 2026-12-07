@@ -86,11 +86,10 @@ function findClosingParen(content, openIdx) {
 // ─────────────────────────────────────────────────────────────────────────────
 const NON_HOOK_UTILITIES = new Set([
   'registeredHookNames', 'registeredHookMatchers', 'matchesTool',
-  '_resetSkillPathIndex', '_resetCommandCacheForTesting',
+  '_resetCommandCacheForTesting',
   'flushPendingPreferences', 'materializeAntipatternRules', 'materializeProfileRules',
-  'ruleConflictDetector', 'smartRuleSuggestions', 'driftDetection',
-  'tokenBudgetTracker', 'priorityMap', 'contentDedupScanner',
-  'getProjectSlug', 'signPayload', 'classifySource', 'mcpHealthCheck',
+  'tokenBudgetTracker', 'contentDedupScanner',
+  'getProjectSlug', 'signPayload', 'mcpHealthCheck',
   '_analyzeTranscript', 'analyzeTranscript', 'detectFrustration',
   'setupServer', 'http', 'HttpResponse',
   'z', 'useFormStatus', 'config',

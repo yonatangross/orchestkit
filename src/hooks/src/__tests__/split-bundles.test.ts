@@ -496,7 +496,8 @@ describe('Cross-Bundle Consistency', () => {
     // 133 to 129: lean cut merges: notification/desktop and sound into notify, denial-logger and
     // denial-notification into denial-recorder, unified-quality-dispatcher into sync-write-edit-dispatcher,
     // and lifecycle/session-finalizer into sync-session-end-dispatcher.
-    expect(totalHooks).toBe(129);
+    // 129 to 126: lean cut round 3: lifecycle/file-changed, team-quality-gate and team-synthesis-trigger.
+    expect(totalHooks).toBe(126);
   });
 });
 

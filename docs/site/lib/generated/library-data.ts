@@ -537,7 +537,7 @@ export const LIBRARY_STATIONS: LibraryStation[] = [
     "line": "Agents work in parallel, each with the pattern skills it loads.",
     "skills": 18,
     "agents": 14,
-    "hooks": 18
+    "hooks": 16
   },
   {
     "key": "guard",
@@ -553,7 +553,7 @@ export const LIBRARY_STATIONS: LibraryStation[] = [
     "line": "Review, tests and browser checks grade the work.",
     "skills": 12,
     "agents": 6,
-    "hooks": 27
+    "hooks": 26
   },
   {
     "key": "ship",
@@ -574,10 +574,10 @@ export const LIBRARY_STATIONS: LibraryStation[] = [
 ];
 
 export const LIBRARY_COUNTS: LibraryCounts = {
-  "items": 222,
+  "items": 219,
   "skills": 67,
   "agents": 33,
-  "hooks": 122,
+  "hooks": 119,
   "skillScopedHooks": 10,
   "skillsWithHooks": 8
 };
@@ -2379,15 +2379,6 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "script": "lifecycle/webhook-forwarder"
   },
   {
-    "id": "hook:FileChanged:CLAUDE.md|package.json|.env|settings.json:lifecycle/file-changed",
-    "kind": "hook",
-    "name": "file-changed",
-    "station": "check",
-    "event": "FileChanged",
-    "matcher": "CLAUDE.md|package.json|.env|settings.json",
-    "script": "lifecycle/file-changed"
-  },
-  {
     "id": "hook:FileChanged:CLAUDE.md|package.json|.env|settings.json:lifecycle/webhook-forwarder",
     "kind": "hook",
     "name": "webhook-forwarder",
@@ -2710,24 +2701,6 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "event": "TeammateIdle",
     "matcher": "",
     "script": "teammate-idle/progress-reporter"
-  },
-  {
-    "id": "hook:TeammateIdle::teammate-idle/team-synthesis-trigger",
-    "kind": "hook",
-    "name": "team-synthesis-trigger",
-    "station": "build",
-    "event": "TeammateIdle",
-    "matcher": "",
-    "script": "teammate-idle/team-synthesis-trigger"
-  },
-  {
-    "id": "hook:TeammateIdle::teammate-idle/team-quality-gate",
-    "kind": "hook",
-    "name": "team-quality-gate",
-    "station": "build",
-    "event": "TeammateIdle",
-    "matcher": "",
-    "script": "teammate-idle/team-quality-gate"
   },
   {
     "id": "hook:TeammateIdle::lifecycle/webhook-forwarder",

@@ -568,12 +568,12 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
   {
     "url": "/docs/reference/hooks/file-changed",
     "title": "FileChanged",
-    "description": "Hooks triggered on FileChanged events (2 hooks)."
+    "description": "Hooks triggered on FileChanged events (1 hooks)."
   },
   {
     "url": "/docs/reference/hooks",
     "title": "OrchestKit Hooks Reference",
-    "description": "Complete reference for all 122 global lifecycle hook entries across 27 event categories."
+    "description": "Complete reference for all 119 global lifecycle hook entries across 27 event categories."
   },
   {
     "url": "/docs/reference/hooks/instructions-loaded",
@@ -698,7 +698,7 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
   {
     "url": "/docs/reference/hooks/teammate-idle",
     "title": "TeammateIdle",
-    "description": "Hooks triggered on TeammateIdle events (4 hooks)."
+    "description": "Hooks triggered on TeammateIdle events (2 hooks)."
   },
   {
     "url": "/docs/reference/hooks/user-prompt-submit",
@@ -943,7 +943,7 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
   {
     "url": "/docs/reference/skills/doctor/references/hook-validation",
     "title": "Doctor: Hook Validation",
-    "description": "OrchestKit uses 122 global hook entries across 32 event types, compiled into 10 bundles."
+    "description": "OrchestKit uses 119 global hook entries across 32 event types, compiled into 10 bundles."
   },
   {
     "url": "/docs/reference/skills/doctor/references/mcp-pinning-check",

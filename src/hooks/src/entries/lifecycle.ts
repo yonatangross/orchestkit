@@ -14,7 +14,6 @@ export * from '../lib/git.js';
 import { patternSyncPull } from '../lifecycle/pattern-sync-pull.js';
 import { sessionCleanup } from '../lifecycle/session-cleanup.js';
 import { cwdChanged } from '../lifecycle/cwd-changed.js';
-import { fileChanged } from '../lifecycle/file-changed.js';
 // #3327: DirectoryAdded (CC 2.1.219) — observer-only telemetry for /add-dir
 // and the SDK register_repo_root control request.
 import { ccVersionCheck } from '../lifecycle/cc-version-check.js';
@@ -31,8 +30,6 @@ import { sessionHandoffInjector } from '../lifecycle/session-handoff-injector.js
 
 // TeammateIdle hooks (CC 2.1.33) — consolidated into unified dispatcher (#853)
 import { progressReporter } from '../teammate-idle/progress-reporter.js';
-import { teamSynthesisTrigger } from '../teammate-idle/team-synthesis-trigger.js';
-import { teamQualityGate } from '../teammate-idle/team-quality-gate.js';
 
 // TaskCreated hooks (CC 2.1.84)
 import { creationTracker } from '../task-created/creation-tracker.js';
@@ -96,7 +93,6 @@ export const hooks: Record<string, HookFn> = {
   'lifecycle/pattern-sync-pull': patternSyncPull,
   'lifecycle/session-cleanup': sessionCleanup,
   'lifecycle/cwd-changed': cwdChanged,
-  'lifecycle/file-changed': fileChanged,
   // #3327: DirectoryAdded (CC 2.1.219) — never blocks, never modifies
   'lifecycle/cc-version-check': ccVersionCheck,
   'lifecycle/pre-compact-guard': preCompactGuard,
@@ -122,8 +118,6 @@ export const hooks: Record<string, HookFn> = {
 
   // TeammateIdle hooks (CC 2.1.33)
   'teammate-idle/progress-reporter': progressReporter,
-  'teammate-idle/team-synthesis-trigger': teamSynthesisTrigger,
-  'teammate-idle/team-quality-gate': teamQualityGate,
 
   // TaskCreated hooks (CC 2.1.84) — dispatcher + individual handlers
   'task-created/sync-task-created-dispatcher': syncTaskCreatedDispatcher,

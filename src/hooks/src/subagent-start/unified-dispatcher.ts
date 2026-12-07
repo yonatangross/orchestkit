@@ -9,17 +9,13 @@
  * Issue #897: Removed 3 analytics hooks (now handled by HQ).
  *
  * Runs agent attribution setup, then subagent-validator (validates agent type,
- * logs the spawn, returns the permission profile as additionalContext).
+ * logs the spawn). It emits no context.
  *
  * CC 2.1.49 Compliant: single consolidated output
  */
 
 import type { HookInput, HookResult , HookContext} from '../types.js';
-import {
-  outputSilentSuccess,
-  estimateTokenCount,
-  extractContext,
-} from '../lib/common.js';
+import { outputSilentSuccess } from '../lib/common.js';
 
 // Import hook implementations
 import { subagentValidator } from './subagent-validator.js';
@@ -46,8 +42,6 @@ export const registeredHookNames = () => [
 // the lean cut (its text went out as a user-visible systemMessage, never as
 // subagent context).
 
-// extractContext imported from ../lib/common.js (Issue #682)
-
 // -----------------------------------------------------------------------------
 // Dispatcher Implementation
 // -----------------------------------------------------------------------------
@@ -63,25 +57,12 @@ export function unifiedSubagentStartDispatcher(input: HookInput, ctx: HookContex
   }
 
   // --- Phase 2: Validation + tracking (subagent-validator) ---
-  let validatorContext: string | null = null;
   try {
-    const validatorResult = subagentValidator(input, ctx);
-    validatorContext = extractContext(validatorResult);
+    subagentValidator(input, ctx);
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     ctx.log(HOOK_NAME, `subagent-validator failed: ${message}`, 'warn');
   }
 
-  if (!validatorContext) {
-    return outputSilentSuccess();
-  }
-
-  ctx.log(HOOK_NAME, `subagent-validator: +${estimateTokenCount(validatorContext)}t`);
-  return {
-    continue: true,
-    hookSpecificOutput: {
-      hookEventName: 'SubagentStart',
-      additionalContext: validatorContext,
-    },
-  };
+  return outputSilentSuccess();
 }

@@ -29,7 +29,7 @@ The hooks system intercepts Claude Code operations at various lifecycle points t
 - CC 2.1.162 compliant: 478-entry version matrix (catalogued through 2.1.162 — workflow→ultracode rename 2.1.160, parallel-tool independent failure + mcp secret redaction 2.1.161, agents --json waitingFor + dedicated search tools + WebFetch preapproved-domain fix 2.1.162); 2.1.159 is infra-only. Floor 2.1.183 (deliberate owner decision 2026-06-20, renewing the 2026-06-10 strict bump: strict floor=latest=latest_known, support only the newest CC; override expires 2026-09-20).
 - CC 2.1.179 adoption: `latest_known` 2.1.176 → 2.1.179 (the version matrix is now 2 stamped constants — `MIN_CC_VERSION` + `LATEST_KNOWN_CC` — after the #2229 THIN; no more hand-maintained catalogue). 2.1.178 features adopted into docs (`Tool(param:value)` permission rules e.g. `Agent(model:opus)`, MCP `disallowedTools` now enforced in subagents, nested `.claude/skills` + closest-wins precedence, workflow keyword now explicit-phrase only). 2.1.177/2.1.179 are bugfix-only (no snapshots). Subtraction pass (`shared/rules/cc-native-first.md`): 0 ork code removable — `Tool(param:value)` is orthogonal to the model-cost-advisor + fable-spend-consent hooks. Floor was 2.1.170 at that point (override); bumped to 2.1.183 in the adoption below.
 - CC 2.1.183 adoption: floor 2.1.170 → 2.1.183 (strict pin renewed 2026-06-20). **2.1.178 hard-removed the `TeamCreate`/`TeamDelete` tools** — migrated 14 agents + 9 team-mode skills to the implicit-team model (`Agent(name=...)` + `CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1` in settings); `team_name` is kept as ork's `team-size-gate`/`team-member-start` key (CC 2.1.178 accepts-but-ignores it). Bare `Task` tool → `Agent` in 15 skills' allowed-tools. No new ork-consumed hook output field landed 2.1.171–2.1.183: `continueOnBlock` (2.1.177) is a hooks.json flag that CC honors on prompt hooks only (measured on 2.1.295; ork carries it on no command hook, #4684); `reloadSkills` (2.1.173) + `MessageDisplay` (2.1.152) stay unhooked (no use case); Stop/SubagentStop `additionalContext` opt-out unchanged. Subtraction pass: 0 ork hook code removable. Follow-up: re-verify `getTeamMembers()` (`~/.claude/teams/<name>/config.json`) is still populated under implicit teams.
-- Event coverage: CwdChanged + FileChanged were deliberately unhooked at the time; both are hooked now (`lifecycle/cwd-changed`, `lifecycle/file-changed`), see the registry table below
+- Event coverage: CwdChanged + FileChanged were deliberately unhooked at the time; both are hooked now (`lifecycle/cwd-changed` and the webhook forwarder), see the registry table below
 
 ---
 
@@ -77,16 +77,11 @@ hooks/
 │   ├── subagent-stop/      # Subagent completion hooks (11)
 │   ├── notification/       # Notification hooks (3)
 │   ├── permission-denied/  # PermissionDenied hooks (5) — CC 2.1.88+
-│   ├── instructions-loaded/ # InstructionsLoaded hooks (6 handlers via dispatcher)
+│   ├── instructions-loaded/ # InstructionsLoaded hooks (dispatcher + session audit)
 │   │   ├── instructions-loaded-dispatcher.ts  # Main dispatcher
 │   │   ├── types.ts                           # Shared interfaces
-│   │   ├── classify-source.ts                 # File origin classifier
 │   │   ├── token-budget-tracker.ts            # Token budget estimation
-│   │   ├── priority-map.ts                    # Rule precedence chain
-│   │   ├── drift-detection.ts                 # Cross-session drift detection
-│   │   ├── content-dedup.ts                   # Duplicate content scanner
-│   │   ├── rule-conflicts.ts                  # Contradictory rule detector
-│   │   └── smart-suggestions.ts               # Missing rule suggestions
+│   │   └── content-dedup.ts                   # Duplicate content scanner
 │   ├── stop/               # Session stop hooks (12 handlers, CC-native async entries)
 │   ├── lifecycle/          # Lifecycle hooks (17)
 │   ├── setup/              # Setup and maintenance hooks (9)
@@ -112,7 +107,7 @@ hooks/
 ├── tsconfig.json           # TypeScript configuration
 └── esbuild.config.mjs      # Build configuration (split bundles)
 
-**Total:** <!--ork:hooks-->132<!--/ork--> hooks (<!--ork:hooks-global-->122<!--/ork--> global + <!--ork:hooks-agent-->0<!--/ork--> agent-scoped + <!--ork:hooks-skill-->10<!--/ork--> skill-scoped)
+**Total:** <!--ork:hooks-->129<!--/ork--> hooks (<!--ork:hooks-global-->119<!--/ork--> global + <!--ork:hooks-agent-->0<!--/ork--> agent-scoped + <!--ork:hooks-skill-->10<!--/ork--> skill-scoped)
 ```
 
 ---
@@ -202,7 +197,7 @@ Session and instance lifecycle management.
 - `TeammateIdle` - Teammate agent idle detection (CC 2.1.33)
 - `WorktreeCreate` / `WorktreeRemove` - Worktree lifecycle (CC 2.1.69)
 - `CwdChanged` - Working directory changed (CC 2.1.83) — hooked: `lifecycle/cwd-changed` + webhook forwarder
-- `FileChanged` - File modified externally (CC 2.1.83) — hooked: `lifecycle/file-changed` + webhook forwarder (PostToolUse still covers tool writes)
+- `FileChanged` - File modified externally (CC 2.1.83) — hooked: webhook forwarder only (PostToolUse still covers tool writes)
 - `PreModelSwitch` / `PostModelSwitch` - Session model change, before (can allow/deny/ask) and after (CC 2.1.251, #3789) — hooked: `lifecycle/model-switch-consent`, `lifecycle/model-switch-telemetry`
 
 ### Notification Hooks (Notification)
@@ -1337,13 +1332,13 @@ When adding new hooks, place them in the appropriate entry point for optimal bun
 | TeammateIdle | (root hooks.json) | lifecycle.mjs |
 | WorktreeRemove | (root hooks.json) | lifecycle.mjs (webhook-forwarder only; WorktreeCreate is deliberately unregistered, #3315) |
 | CwdChanged | src/entries/lifecycle.ts | lifecycle.mjs (`lifecycle/cwd-changed`) |
-| FileChanged | src/entries/lifecycle.ts | lifecycle.mjs (`lifecycle/file-changed`) |
+| FileChanged | src/entries/lifecycle.ts | lifecycle.mjs (`lifecycle/webhook-forwarder`) |
 | PreModelSwitch/PostModelSwitch | (root hooks.json) | lifecycle.mjs (`lifecycle/model-switch-consent`, `lifecycle/model-switch-telemetry`) |
 | Skill-specific | src/entries/skill.ts | skill.mjs |
 
 **Hooked since the 2.1.83 events landed (this table previously said "not hooked" for both; corrected 2026-08-29):**
 - `CwdChanged` — `lifecycle/cwd-changed` (two hooks.json entries: the handler plus the webhook forwarder). Reacts to `/cd` and worktree switches; CC 2.1.246 also reloads project hooks, skills and agents on `/cd`, so this is where a cwd-scoped context refresh belongs.
-- `FileChanged` — `lifecycle/file-changed` (two entries, as above). Observes external file modifications; PostToolUse still covers writes made by tools.
+- `FileChanged`: the webhook forwarder only. Observes external file modifications; PostToolUse still covers writes made by tools.
 
 ### Step 2: Register in Entry Point
 
@@ -1403,13 +1398,15 @@ OrchestKit hooks are managed defaults. Users retain full control to disable any 
 **Last Updated:** 2026-02-28
 **Version:** 2.1.0 (Async hooks support)
 **Architecture:** 10 split bundles (648KB total)
-**Hooks:** <!--ork:hooks-->132<!--/ork--> hooks (<!--ork:hooks-global-->122<!--/ork--> global + <!--ork:hooks-agent-->0<!--/ork--> agent-scoped + <!--ork:hooks-skill-->10<!--/ork--> skill-scoped)
+**Hooks:** <!--ork:hooks-->129<!--/ork--> hooks (<!--ork:hooks-global-->119<!--/ork--> global + <!--ork:hooks-agent-->0<!--/ork--> agent-scoped + <!--ork:hooks-skill-->10<!--/ork--> skill-scoped)
 **Average Bundle:** ~35KB per event
 **Claude Code Requirement:** >= 2.1.78
 
 See the async hooks section above for detailed async hook patterns.
 
 ## Registry changelog (archived from hooks.json description, 2026-07-18)
+
+(count 132 to 129, 2026-12-07, lean cut round 3): removed `lifecycle/file-changed`, `teammate-idle/team-quality-gate` and `teammate-idle/team-synthesis-trigger`. Their only output was `additionalContext`, which `bin/output-guard.mjs` strips on FileChanged and drops on TeammateIdle, and they had no other effect. `lifecycle/cwd-changed` returns `watchPaths` only (its stack and skill hint was stripped the same way, and the `shell_cwd` it wrote had no reader since `git-validator` was deleted). `stop/session-summary` and `lifecycle/session-handoff-generator` read a tool counter that nothing writes, so the capture suggestion never fired and every handoff said `interrupted`; the suggestion, `tools_used` and that status branch are gone. `stop/task-completion-check` no longer reads the legacy todos file (no writer). `subagent-start/subagent-validator` drops the permission profile (stripped on SubagentStart) and the missing-skill stderr line. The SubagentStop dispatcher no longer calls `feedback-loop`, which hooks.json already runs. `pretool/skill/skill-tracker` keeps writing `skill-usage.log`: `.claude/scripts/skill-analyzer.sh` reads it. Follow-up, not changed here: Claude Code documents `additionalContext` for SubagentStart, and the output guard still strips it.
 
 (count unchanged, 2026-12-07, lean cut second review round): `notify` and the SessionEnd dispatcher honor opt-outs saved under the former ids `notification/desktop`, `notification/sound` and `lifecycle/session-finalizer` (`lib/user-disabled.ts`, pinned by `__tests__/lib/merged-hook-opt-outs.test.ts`). Known window on the `ork-alpha` channel, which installs `main` with the committed `hooks/dist/`: from the merge of this cut until a release rebuilds dist, the config is ahead of the bundles. In that window (1) the old bundle ignores `--unrouted-only`, so every routed tool call runs the full dispatcher in both PreToolUse entries: guards run twice, observers record twice, the webhook forward fires twice, and the Context7 caps (10 a minute, 50 a session) are reached after half as many lookups; (2) `notification/notify` is not in the old bundle, so banners and bells are silent; (3) the old SessionEnd dispatcher lacks the finalizer and its separate entry is gone, so a clean exit leaves the sqlite session row `running`. The stable `ork` channel installs a release tag and is not affected.
 

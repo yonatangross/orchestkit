@@ -68,7 +68,6 @@ vi.mock('../../lib/paths.js', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../../lib/paths.js')>();
   return {
     ...actual,
-  getMetricsFile: vi.fn(() => '/tmp/metrics.json'),
   getHomeDir: vi.fn(() => '/home/test'),
   joinPath: (...args: string[]) => args.join('/'),
   };
@@ -172,7 +171,8 @@ describe('lifecycle/session-handoff-generator', () => {
       sessionHandoffGenerator(input, testCtx);
 
       const yaml = getLatestYaml();
-      expect(yaml).toContain('tool calls');
+      expect(yaml).toContain('files modified');
+      expect(yaml).not.toContain('tools_used');
     });
   });
 
@@ -185,7 +185,6 @@ describe('lifecycle/session-handoff-generator', () => {
       const input = createInput({
         last_assistant_message: 'All done. Everything is working correctly.',
       });
-      // Simulate some tool usage so it's not "interrupted"
       mockExistsSync.mockImplementation((p: string) =>
         String(p).includes('metrics.json'),
       );
@@ -210,11 +209,21 @@ describe('lifecycle/session-handoff-generator', () => {
       expect(yaml).toContain('status: completed');
     });
 
-    it('returns "interrupted" when no tools used', () => {
+    it('returns "partial" with no task log and no message', () => {
       const input = createInput();
       sessionHandoffGenerator(input, testCtx);
       const yaml = getLatestYaml();
-      expect(yaml).toContain('status: interrupted');
+      expect(yaml).toContain('status: partial');
+      expect(yaml).not.toContain('interrupted');
+    });
+
+    it('ignores tasks completed by another session when deriving status', () => {
+      const other = JSON.stringify({ task_subject: 'Old work', task_status: 'completed', session_id: 'another-session' });
+      mockExistsSync.mockImplementation((p: string) => String(p).includes('task-completions.jsonl'));
+      mockReadFileSync.mockReturnValue(`${other}\n`);
+
+      sessionHandoffGenerator(createInput(), testCtx);
+      expect(getLatestYaml()).toContain('status: partial');
     });
 
     it('returns "partial" when pending tasks exist', () => {

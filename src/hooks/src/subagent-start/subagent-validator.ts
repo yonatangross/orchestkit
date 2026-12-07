@@ -22,7 +22,7 @@ import { bufferWrite } from '../lib/analytics-buffer.js';
 import { join, dirname } from 'node:path';
 import { claimSpawnRow, claimsDir, spawnLogPath } from '../lib/spawn-log.js';
 import type { HookInput, HookResult , HookContext} from '../types.js';
-import { outputSilentSuccess, outputWithContext, getProjectDir } from '../lib/common.js';
+import { outputSilentSuccess, getProjectDir } from '../lib/common.js';
 import { NOOP_CTX } from '../lib/context.js';
 import { explainSpawnTarget } from '../lib/agent-registry.js';
 
@@ -34,197 +34,6 @@ import { explainSpawnTarget } from '../lib/agent-registry.js';
 // copies of "which names need no namespace" is one copy too many: this one and
 // the PreToolUse validator would have drifted the first time CC shipped a new
 // builtin.
-
-// -----------------------------------------------------------------------------
-// Path Helpers (cross-platform using path.join)
-// -----------------------------------------------------------------------------
-
-function getAgentsDir(): string {
-  return join(getProjectDir(), 'agents');
-}
-
-function getClaudeAgentsDir(): string {
-  return join(getProjectDir(), '.claude', 'agents');
-}
-
-function getSkillsDir(): string {
-  return join(getProjectDir(), 'skills');
-}
-
-// -----------------------------------------------------------------------------
-// Validation Functions
-// -----------------------------------------------------------------------------
-
-// getValidAgentTypes() lived here. Removed 2026-08-04: it unioned
-// plugin.json agents (a key that does not exist in this plugin), a
-// getProjectDir()-rooted agents dir (absent in every consumer project), and a
-// local copy of the builtin list. In practice it returned just the builtins,
-// so every ork:* type read as unknown and the warning it fed was never
-// actionable. Validity now comes from lib/agent-registry.ts, which reads the
-// plugin root and is namespace-strict, and is shared with the PreToolUse
-// validator so the two layers cannot disagree.
-
-function extractAgentSkills(agentType: string): string[] {
-  const skills: string[] = [];
-  const agentFiles = [
-    join(getAgentsDir(), `${agentType}.md`),
-    join(getClaudeAgentsDir(), `${agentType}.md`),
-  ];
-
-  let agentFile: string | null = null;
-  for (const file of agentFiles) {
-    if (existsSync(file)) {
-      agentFile = file;
-      break;
-    }
-  }
-
-  if (!agentFile) {
-    return skills;
-  }
-
-  try {
-    const content = readFileSync(agentFile, 'utf8');
-    // Normalize CRLF to LF for cross-platform compatibility (Windows uses \r\n)
-    const lines = content.replace(/\r\n/g, '\n').split('\n');
-
-    let inFrontmatter = false;
-    let inSkills = false;
-
-    for (const line of lines) {
-      if (line === '---') {
-        if (!inFrontmatter) {
-          inFrontmatter = true;
-          continue;
-        } else {
-          break; // End of frontmatter
-        }
-      }
-
-      if (!inFrontmatter) continue;
-
-      if (/^skills:/.test(line)) {
-        inSkills = true;
-        continue;
-      }
-
-      if (inSkills && /^[a-zA-Z]/.test(line) && !/^\s/.test(line)) {
-        inSkills = false;
-        continue;
-      }
-
-      if (inSkills) {
-        const match = line.match(/^\s*-\s*(.+)$/);
-        if (match) {
-          const skillName = match[1].trim();
-          skills.push(skillName);
-        }
-      }
-    }
-  } catch {
-    // Ignore
-  }
-
-  return skills;
-}
-
-function validateAgentSkills(agentType: string): string[] {
-  const skills = extractAgentSkills(agentType);
-  const missingSkills: string[] = [];
-  const skillsDir = getSkillsDir();
-
-  for (const skill of skills) {
-    const skillPath = join(skillsDir, skill, 'SKILL.md');
-    if (!existsSync(skillPath)) {
-      missingSkills.push(skill);
-    }
-  }
-
-  return missingSkills;
-}
-
-/**
- * Extract tools list from agent frontmatter YAML (CC 2.1.20)
- */
-function extractAgentTools(agentType: string): string[] {
-  const tools: string[] = [];
-  const agentFiles = [
-    join(getAgentsDir(), `${agentType}.md`),
-    join(getClaudeAgentsDir(), `${agentType}.md`),
-  ];
-
-  let agentFile: string | null = null;
-  for (const file of agentFiles) {
-    if (existsSync(file)) {
-      agentFile = file;
-      break;
-    }
-  }
-
-  if (!agentFile) return tools;
-
-  try {
-    const content = readFileSync(agentFile, 'utf8');
-    // Normalize CRLF to LF for cross-platform compatibility (Windows uses \r\n)
-    const lines = content.replace(/\r\n/g, '\n').split('\n');
-    let inFrontmatter = false;
-    let inTools = false;
-
-    for (const line of lines) {
-      if (line === '---') {
-        if (!inFrontmatter) {
-          inFrontmatter = true;
-          continue;
-        } else {
-          break;
-        }
-      }
-      if (!inFrontmatter) continue;
-
-      if (/^tools:/.test(line)) {
-        inTools = true;
-        continue;
-      }
-      if (inTools && /^[a-zA-Z]/.test(line) && !/^\s/.test(line)) {
-        inTools = false;
-        continue;
-      }
-      if (inTools) {
-        const match = line.match(/^\s*-\s*(.+)$/);
-        if (match) {
-          tools.push(match[1].trim());
-        }
-      }
-    }
-  } catch {
-    // Ignore
-  }
-
-  return tools;
-}
-
-/**
- * Generate permission profile markdown for agent (CC 2.1.20)
- */
-function getPermissionProfile(agentType: string, tools: string[]): string {
-  if (tools.length === 0) return '';
-
-  const readOnly = tools.every(t => ['Read', 'Glob', 'Grep'].includes(t));
-  const hasBash = tools.includes('Bash');
-  const hasWrite = tools.includes('Write') || tools.includes('Edit');
-
-  let riskLevel = 'low';
-  if (hasBash && hasWrite) riskLevel = 'elevated';
-  else if (hasBash || hasWrite) riskLevel = 'moderate';
-
-  return `## Agent Permission Profile (CC 2.1.20)
-
-**Agent**: \`${agentType}\`
-**Tools**: ${tools.join(', ')}
-**Risk Level**: ${riskLevel}${readOnly ? ' (read-only)' : ''}
-
-${hasBash ? '> This agent requests Bash access. Review commands carefully.\n' : ''}`;
-}
 
 // Rotation threshold for the spawn log. 500KB ≈ ~4,000 entries — well
 // above any single session's churn, comfortably below the 850KB+ growth
@@ -431,7 +240,6 @@ export function subagentValidator(input: HookInput, ctx: HookContext = NOOP_CTX)
   // key off the bare agent filename. It must not be used to decide validity:
   // doing so made "ork:x", "foo:x" and bare "x" all validate identically, which
   // is precisely the distinction the #2371 rule turns on.
-  const agentTypeOnly = subagentType.replace(/^[^:]+:/, '');
 
   // Validity comes from the shared registry helper, which reads the PLUGIN
   // root. The local getValidAgentTypes() read getProjectDir() instead, so in
@@ -453,21 +261,5 @@ export function subagentValidator(input: HookInput, ctx: HookContext = NOOP_CTX)
   ctx.log('subagent-validator', `Spawning ${subagentType} agent: ${description}`);
 
   // Validate agent skills
-  const missingSkills = validateAgentSkills(agentTypeOnly);
-  if (missingSkills.length > 0) {
-    const missingList = missingSkills.join(', ');
-    ctx.log('subagent-validator', `WARNING: Agent '${agentTypeOnly}' references missing skills: ${missingList}`);
-    // Output warning to stderr (visible to user but non-blocking)
-    console.error(`Warning: Agent '${agentTypeOnly}' references ${missingSkills.length} missing skill(s): ${missingList}`);
-  }
-
-  // CC 2.1.20: Extract agent tools and generate permission profile
-  const agentTools = extractAgentTools(agentTypeOnly);
-  if (agentTools.length > 0) {
-    const permissionProfile = getPermissionProfile(agentTypeOnly, agentTools);
-    ctx.log('subagent-validator', `Agent '${agentTypeOnly}' tools: ${agentTools.join(', ')}`);
-    return outputWithContext(permissionProfile, input);
-  }
-
   return outputSilentSuccess();
 }

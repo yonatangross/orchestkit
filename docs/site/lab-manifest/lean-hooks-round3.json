@@ -1,0 +1,8 @@
+{
+  "slug": "lean-hooks-round3",
+  "source": "docs/refactor--lean-hooks-round3/index.html",
+  "title": "Lean hooks round 3: what was dropped and why",
+  "description": "Each hook removed or shrunk in the third cull, with the evidence that its output went nowhere.",
+  "tags": ["hooks", "performance"],
+  "date": "2026-12-07"
+}

@@ -158,10 +158,10 @@ describe('SubagentStop Unified Dispatcher — execution', () => {
 // ---------------------------------------------------------------------------
 
 describe('SubagentStop Unified Dispatcher — registry', () => {
-  it('registeredHookNames returns exactly the 2 expected hooks', () => {
+  it('registeredHookNames returns exactly the 1 expected hook', () => {
     const names = subagentHookNames();
     // After #897 slimming and #3354: feedback-loop; #5466 added lineage-recorder
-    const expected = ['feedback-loop', 'lineage-recorder'];
+    const expected = ['lineage-recorder'];
     expect(names).toEqual(expected);
   });
 });

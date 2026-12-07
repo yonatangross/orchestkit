@@ -13,7 +13,6 @@ import { NOOP_CTX } from '../../lib/context.js';
 vi.mock('../../lib/analytics-buffer.js', () => ({ bufferWrite: vi.fn() }));
 vi.mock('../../lib/session-registry.js', () => ({ recordInvocation: vi.fn() }));
 vi.mock('../../lib/skill-channels.js', () => ({ recordSkillChannel: vi.fn() }));
-vi.mock('../../lib/metrics.js', () => ({ getTotalTools: () => 0 }));
 vi.mock('../../lib/analytics.js', () => ({ appendAnalytics: vi.fn(), hashProject: () => 'test', getTeamContext: () => null }));
 vi.mock('../../pretool/task/fable-spend-consent.js', () => ({ fableSpendConsent: () => ({ continue: true, hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'deny', permissionDecisionReason: 'gate blocks' } }) }));
 vi.mock('../../pretool/task/task-existence-gate.js', () => ({ taskExistenceGate: () => ({ continue: true }) }));

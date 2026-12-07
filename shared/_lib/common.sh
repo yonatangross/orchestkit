@@ -286,28 +286,6 @@ is_protected_branch() {
   [[ "$branch" == "dev" || "$branch" == "main" || "$branch" == "master" ]]
 }
 
-# Metrics file path
-METRICS_FILE="/tmp/claude-session-metrics.json"
-
-# Update metrics counter
-# Usage: increment_metric "tool_name"
-# SEC-007 fix: Use jq --arg for safe variable interpolation
-increment_metric() {
-  local tool="$1"
-  local session_id
-  session_id=$(get_session_id)
-
-  if [[ ! -f "$METRICS_FILE" ]]; then
-    echo '{"tools":{},"sessions":{}}' > "$METRICS_FILE"
-  fi
-
-  # SEC-007 fix: Use jq --arg for safe variable interpolation (prevents injection)
-  local current
-  current=$(jq -r --arg t "$tool" '.tools[$t] // 0' "$METRICS_FILE")
-  jq --arg t "$tool" --argjson v "$((current + 1))" '.tools[$t] = $v' "$METRICS_FILE" > "${METRICS_FILE}.tmp" && mv "${METRICS_FILE}.tmp" "$METRICS_FILE"
-}
-
-
 # Export functions for subshells
 export -f init_hook_input read_hook_input get_field get_tool_name get_session_id log_hook rotate_log_file info success warn error
 

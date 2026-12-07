@@ -64,8 +64,6 @@
     "src/subagent-stop/subagent-quality-gate.ts",
     "src/subagent-stop/subagent-scope-auditor.ts",
     "src/subagent-stop/unified-dispatcher.ts",
-    "src/subagent-stop/watchdog.ts",
-    "src/teammate-idle/team-quality-gate.ts",
-    "src/teammate-idle/team-synthesis-trigger.ts"
+    "src/subagent-stop/watchdog.ts"
   ]
 }

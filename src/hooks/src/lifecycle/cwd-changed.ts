@@ -2,10 +2,10 @@
 // Created: 2026-04-01
 
 /**
- * CwdChanged Hook — Reload project context on directory change
+ * CwdChanged Hook: refresh the watched file list on directory change
  *
- * CC 2.1.83: Fires when working directory changes. Returns updated
- * watchPaths list and injects refreshed project context.
+ * CC reads only watchPaths and systemMessage from a CwdChanged hook, so this
+ * hook returns watchPaths and nothing else. The paths feed FileChanged.
  *
  * @hook CwdChanged
  * @since CC 2.1.83
@@ -13,17 +13,10 @@
  */
 
 import type { HookInput, HookResult , HookContext} from '../types.js';
-import { outputSilentSuccess, getPluginRoot } from '../lib/common.js';
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { outputSilentSuccess } from '../lib/common.js';
+import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { NOOP_CTX } from '../lib/context.js';
-import {
-  getStateFilePath,
-  mergeSessionState,
-  readSessionState,
-  repoSlugFromCwd,
-  writeSessionStateAtomic,
-} from '../lib/session-state.js';
 
 const HOOK_NAME = 'cwd-changed';
 
@@ -41,145 +34,6 @@ function getWatchPaths(projectDir: string): string[] {
     .filter(p => existsSync(p));
 }
 
-// -----------------------------------------------------------------------------
-// Skill path_patterns matching (Candlekeep #1228)
-// -----------------------------------------------------------------------------
-
-/** Cache the skill → path_patterns index (built once per process) */
-let skillPathIndex: Array<{ skill: string; patterns: string[] }> | null = null;
-
-/** @internal Reset cache for testing */
-export function _resetSkillPathIndex(): void { skillPathIndex = null; }
-
-/**
- * Build an index of skill name → path_patterns from SKILL.md frontmatter.
- * Cached across invocations within the same process.
- */
-function getSkillPathIndex(): Array<{ skill: string; patterns: string[] }> {
-  if (skillPathIndex) return skillPathIndex;
-  skillPathIndex = [];
-
-  const pluginRoot = getPluginRoot();
-  if (!pluginRoot) return skillPathIndex;
-
-  const skillsDir = join(pluginRoot, 'skills');
-  if (!existsSync(skillsDir)) return skillPathIndex;
-
-  try {
-    for (const entry of readdirSync(skillsDir)) {
-      const skillMd = join(skillsDir, entry, 'SKILL.md');
-      if (!existsSync(skillMd)) continue;
-
-      try {
-        const content = readFileSync(skillMd, 'utf8');
-        const fmMatch = content.match(/^---\n([\s\S]*?)\n---/);
-        if (!fmMatch) continue;
-
-        const ppMatch = fmMatch[1].match(/^path_patterns:\s*\[(.+)\]$/m);
-        if (!ppMatch) continue;
-
-        const patterns = ppMatch[1]
-          .split(',')
-          .map(s => s.trim().replace(/^["']|["']$/g, ''));
-
-        if (patterns.length > 0) {
-          skillPathIndex.push({ skill: entry, patterns });
-        }
-      } catch {
-        // Skip unreadable skills
-      }
-    }
-  } catch {
-    // Skills dir unreadable
-  }
-
-  return skillPathIndex;
-}
-
-/**
- * Collect file/directory names at up to 2 levels of depth.
- * Level 0: project root. Level 1: common subdirectories.
- * Skips heavy directories (node_modules, .git, dist, build, vendor).
- * Cap total entries at 200 to bound scan time.
- */
-const SKIP_DIRS = new Set(['node_modules', '.git', 'dist', 'build', 'vendor', '__pycache__', '.next', '.cache']);
-
-function collectEntries(dir: string): Set<string> {
-  const names = new Set<string>();
-  try {
-    const level0 = readdirSync(dir);
-    for (const entry of level0) {
-      names.add(entry);
-      if (names.size >= 200) return names;
-
-      // Scan one level deeper for non-skipped directories
-      if (!SKIP_DIRS.has(entry) && !entry.startsWith('.')) {
-        try {
-          const subPath = join(dir, entry);
-          const level1 = readdirSync(subPath);
-          for (const sub of level1) {
-            names.add(sub);
-            if (names.size >= 200) return names;
-          }
-        } catch {
-          // Not a directory or unreadable — skip
-        }
-      }
-    }
-  } catch {
-    // Root unreadable
-  }
-  return names;
-}
-
-/**
- * Match directory contents against skill path_patterns.
- * Scans 2 levels deep to catch nested directories like src/migrations/.
- * Returns skill names whose patterns match files in the directory.
- */
-function matchSkillsByDirectory(dir: string): string[] {
-  const index = getSkillPathIndex();
-  if (index.length === 0) return [];
-
-  const entries = collectEntries(dir);
-  if (entries.size === 0) return [];
-
-  const matched = new Set<string>();
-  for (const { skill, patterns } of index) {
-    for (const pattern of patterns) {
-      // Strip **/ prefix/suffix for directory name matching
-      const base = pattern.replace(/\*\*\//g, '').replace(/\/\*\*/g, '');
-      if (base.includes('*')) {
-        // Convert glob to regex. Escape ALL regex metacharacters first
-        // (the old version only handled `.` and `*`, so `+ ? ^ $ { } ( ) | [ ]`
-        // in a pattern were interpreted as regex operators — CodeQL #136,
-        // js/incomplete-sanitization), then turn the escaped `\*` into `[^/]*`.
-        const escaped = base.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\\\*/g, '[^/]*');
-        let re: RegExp;
-        try {
-          re = new RegExp(`^${escaped}$`);
-        } catch {
-          continue; // malformed pattern → skip rather than throw
-        }
-        for (const e of entries) {
-          if (re.test(e)) {
-            matched.add(skill);
-            break;
-          }
-        }
-      } else {
-        // Exact directory or file name: migrations, prisma, k8s
-        if (entries.has(base)) {
-          matched.add(skill);
-        }
-      }
-      if (matched.has(skill)) break;
-    }
-  }
-
-  return [...matched].sort();
-}
-
 export function cwdChanged(input: HookInput, ctx: HookContext = NOOP_CTX): HookResult {
   const oldCwd = input.old_cwd || '';
   const newCwd = input.new_cwd || '';
@@ -188,66 +42,13 @@ export function cwdChanged(input: HookInput, ctx: HookContext = NOOP_CTX): HookR
     return outputSilentSuccess();
   }
 
-  ctx.log(HOOK_NAME, `Directory changed: ${oldCwd} → ${newCwd}`);
-
-  // Persist the shell's cwd to the session-state bus (#2363) so
-  // directory-sensitive PreToolUse validators (git-validator branch
-  // protection) can judge git commands by where they actually run —
-  // the session project dir stays on main while the shell works in a
-  // linked worktree. Best-effort: never blocks the hook.
-  //
-  // THIS WRITE IS CORRECT BUT ALMOST NEVER REACHED. Measured 2026-08-10 at CC
-  // 2.1.226: CC does not fire CwdChanged for a `cd` inside a Bash tool call, so
-  // across 1763 recorded sessions no state file ever gained a shell_cwd, and
-  // hooks.log held exactly one cwd-changed line (a synthetic probe). Fed a
-  // well-formed payload the handler writes correctly. The event simply does not
-  // arrive. git-validator's shell_cwd is supplied by
-  // posttool/bash/session-heartbeat-publisher instead (#3411). Keep this: it is
-  // right if CC ever broadens the event, and it costs one write when it fires.
-  // Do NOT treat it as the source of shell_cwd.
-  const sessionId = input.session_id;
-  const projectDir = input.project_dir || ctx.projectDir;
-  if (sessionId && projectDir) {
-    try {
-      const statePath = getStateFilePath(repoSlugFromCwd(projectDir), sessionId);
-      const repoSlug = repoSlugFromCwd(projectDir);
-      const merged = mergeSessionState(
-        readSessionState(statePath),
-        { shell_cwd: newCwd },
-        repoSlug,
-        sessionId,
-      );
-      writeSessionStateAtomic(statePath, merged);
-    } catch {
-      // Best-effort — a failed state write must not break CwdChanged
-    }
-  }
-
-  const watchPaths = getWatchPaths(newCwd);
-
-  // Detect project type from new directory
-  const signals: string[] = [];
-  if (existsSync(join(newCwd, 'package.json'))) signals.push('Node.js');
-  if (existsSync(join(newCwd, 'pyproject.toml')) || existsSync(join(newCwd, 'requirements.txt'))) signals.push('Python');
-  if (existsSync(join(newCwd, 'go.mod'))) signals.push('Go');
-  if (existsSync(join(newCwd, 'Cargo.toml'))) signals.push('Rust');
-  if (existsSync(join(newCwd, 'Gemfile'))) signals.push('Ruby');
-  if (existsSync(join(newCwd, 'terraform'))) signals.push('Terraform');
-
-  const techStack = signals.length > 0 ? signals.join(', ') : 'unknown';
-
-  // Match skills by path_patterns (#1228)
-  const relevantSkills = matchSkillsByDirectory(newCwd);
-  const skillHint = relevantSkills.length > 0
-    ? ` | Relevant skills: ${relevantSkills.map(s => `/ork:${s}`).join(', ')}`
-    : '';
+  ctx.log(HOOK_NAME, `Directory changed: ${oldCwd} -> ${newCwd}`);
 
   return {
     continue: true,
     suppressOutput: true,
     hookSpecificOutput: {
-      additionalContext: `[CwdChanged] New directory: ${newCwd} | Stack: ${techStack}${skillHint}`,
-      watchPaths,
+      watchPaths: getWatchPaths(newCwd),
     },
   } as HookResult;
 }
