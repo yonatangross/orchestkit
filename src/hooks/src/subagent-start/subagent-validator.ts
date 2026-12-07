@@ -35,29 +35,6 @@ import { explainSpawnTarget } from '../lib/agent-registry.js';
 // the PreToolUse validator would have drifted the first time CC shipped a new
 // builtin.
 
-/**
- * Generate permission profile markdown for agent (CC 2.1.20)
- */
-function getPermissionProfile(agentType: string, tools: string[]): string {
-  if (tools.length === 0) return '';
-
-  const readOnly = tools.every(t => ['Read', 'Glob', 'Grep'].includes(t));
-  const hasBash = tools.includes('Bash');
-  const hasWrite = tools.includes('Write') || tools.includes('Edit');
-
-  let riskLevel = 'low';
-  if (hasBash && hasWrite) riskLevel = 'elevated';
-  else if (hasBash || hasWrite) riskLevel = 'moderate';
-
-  return `## Agent Permission Profile (CC 2.1.20)
-
-**Agent**: \`${agentType}\`
-**Tools**: ${tools.join(', ')}
-**Risk Level**: ${riskLevel}${readOnly ? ' (read-only)' : ''}
-
-${hasBash ? '> This agent requests Bash access. Review commands carefully.\n' : ''}`;
-}
-
 // Rotation threshold for the spawn log. 500KB ≈ ~4,000 entries — well
 // above any single session's churn, comfortably below the 850KB+ growth
 // observed in #1956 (7,213 accumulated entries before first rotation).

@@ -16,7 +16,7 @@
 <!-- ork-lab-head:start --><meta property="og:type" content="website"><meta property="og:site_name" content="OrchestKit"><meta property="og:title" content="Lean hooks round 3: what was dropped and why"><meta property="og:description" content="Each hook removed or shrunk in the third cull, with the evidence that its output went nowhere."><meta property="og:url" content="https://orchestkit.dev/lab/lean-hooks-round3.html"><meta property="og:image" content="https://orchestkit.dev/opengraph-image"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Lean hooks round 3: what was dropped and why"><meta name="twitter:description" content="Each hook removed or shrunk in the third cull, with the evidence that its output went nowhere."><meta name="twitter:image" content="https://orchestkit.dev/opengraph-image"><!-- ork-lab-head:end --></head>
 <body>
 <h1>Lean hooks round 3</h1>
-<p>132 hooks before, 129 after. Three hooks were removed because their only output never reached anyone, and seven were shrunk where one branch read input that nothing wrote or printed text that was thrown away. Filter the list below by what happened.</p>
+<p>132 hooks before, 129 after. Three hooks were removed because their only output never reached anyone, and six were shrunk where one branch read input that nothing wrote or printed text that was thrown away. Filter the list below by what happened.</p>
 <div id="filters"></div>
 <div id="list"></div>
 <script>
@@ -29,8 +29,7 @@ const rows = [
   ["shrunk","stop/session-summary","The capture suggestion was gated on the same counter and never fired."],
   ["shrunk","stop/task-completion-check","The legacy todos file had no writer."],
   ["shrunk","subagent-start/subagent-validator","The permission profile was stripped on SubagentStart."],
-  ["shrunk","subagent-stop/unified-dispatcher","feedback-loop ran twice. It now runs once."],
-  ["shrunk","pretool/skill/skill-tracker","skill-usage.log had no reader."]
+  ["shrunk","subagent-stop/unified-dispatcher","feedback-loop ran twice. It now runs once."]
 ];
 const filters = document.getElementById("filters");
 const list = document.getElementById("list");

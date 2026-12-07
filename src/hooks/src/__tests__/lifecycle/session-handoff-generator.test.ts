@@ -68,7 +68,6 @@ vi.mock('../../lib/paths.js', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../../lib/paths.js')>();
   return {
     ...actual,
-  getMetricsFile: vi.fn(() => '/tmp/metrics.json'),
   getHomeDir: vi.fn(() => '/home/test'),
   joinPath: (...args: string[]) => args.join('/'),
   };

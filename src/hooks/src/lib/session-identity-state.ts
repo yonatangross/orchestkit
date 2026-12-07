@@ -148,7 +148,7 @@ const DEFAULT_RATE_WINDOW_MS = 10 * 60_000;
 
 /** Timestamps file, shared across sessions/projects on the host. */
 function rateLimitPath(): string {
-  // Env override mirrors CLAUDE_METRICS_FILE: lets tests isolate the file.
+  // Env override lets tests isolate the file.
   return (
     process.env.ORK_SESSION_IDENTITY_RATE_FILE ||
     join(getPluginDataDir() || getTempDir(), 'session-identity-spawns.json')

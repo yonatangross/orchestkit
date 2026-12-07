@@ -9,7 +9,6 @@ import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import type { HookInput } from '../../types.js';
 import { sessionCleanup } from '../../lifecycle/session-cleanup.js';
-import { getMetricsFile } from '../../lib/paths.js';
 import { NOOP_CTX } from '../../lib/context.js';
 
 // =============================================================================
@@ -81,9 +80,7 @@ beforeEach(() => {
   // Generate unique paths per test to prevent cross-test contamination
   const unique = `${process.pid}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
   TEST_PROJECT_DIR = join(tmpdir(), `session-cleanup-test-${unique}`);
-  // The hook reads from getMetricsFile() so our METRICS_FILE must match
-  // that path for the test to exercise the real code path
-  METRICS_FILE = getMetricsFile();
+  METRICS_FILE = join(tmpdir(), `session-cleanup-metrics-${unique}.json`);
 
   // Create test directory
   mkdirSync(TEST_PROJECT_DIR, { recursive: true });

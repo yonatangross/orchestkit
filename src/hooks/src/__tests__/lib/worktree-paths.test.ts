@@ -27,11 +27,11 @@ function setEnv(vars: Record<string, string | undefined>) {
 
 function restoreEnv() {
   // Remove any keys we might have added
-  for (const k of ['CLAUDE_PROJECT_DIR', 'CLAUDE_PLUGIN_ROOT', 'CLAUDE_METRICS_FILE', 'CLAUDE_SESSION_ERRORS_FILE']) {
+  for (const k of ['CLAUDE_PROJECT_DIR', 'CLAUDE_PLUGIN_ROOT', 'CLAUDE_SESSION_ERRORS_FILE']) {
     delete process.env[k];
   }
   // Restore originals
-  for (const k of ['CLAUDE_PROJECT_DIR', 'CLAUDE_PLUGIN_ROOT', 'CLAUDE_METRICS_FILE', 'CLAUDE_SESSION_ERRORS_FILE']) {
+  for (const k of ['CLAUDE_PROJECT_DIR', 'CLAUDE_PLUGIN_ROOT', 'CLAUDE_SESSION_ERRORS_FILE']) {
     if (ORIGINAL_ENV[k] !== undefined) {
       process.env[k] = ORIGINAL_ENV[k];
     }
@@ -47,7 +47,6 @@ describe('worktree path resolution', () => {
   let getLogDir: () => string;
   let getMemoryDir: () => string;
   let getCoordinationDir: () => string;
-  let getMetricsFile: () => string;
   let getSessionTempDir: (sessionId: string) => string;
 
   beforeEach(async () => {
@@ -60,7 +59,6 @@ describe('worktree path resolution', () => {
     getLogDir = mod.getLogDir;
     getMemoryDir = mod.getMemoryDir;
     getCoordinationDir = mod.getCoordinationDir;
-    getMetricsFile = mod.getMetricsFile;
     getSessionTempDir = mod.getSessionTempDir;
   });
 
@@ -175,28 +173,6 @@ describe('worktree path resolution', () => {
   // -----------------------------------------------------------------------
   // Phase 3: temp file isolation between worktrees
   // -----------------------------------------------------------------------
-
-  describe('getMetricsFile() does not depend on project dir', () => {
-    it('returns temp-based path when CLAUDE_METRICS_FILE is not set', () => {
-      setEnv({ CLAUDE_PROJECT_DIR: '/tmp/worktree-a', CLAUDE_METRICS_FILE: undefined });
-      const file1 = getMetricsFile();
-
-      setEnv({ CLAUDE_PROJECT_DIR: '/tmp/worktree-b', CLAUDE_METRICS_FILE: undefined });
-      const file2 = getMetricsFile();
-
-      // Metrics file should not change when only project dir changes
-      expect(file1).toBe(file2);
-      // Should be in system temp dir
-      expect(file1).toContain(os.tmpdir().split('/').pop() ?? 'tmp');
-    });
-
-    it('returns CLAUDE_METRICS_FILE env var when set', () => {
-      const customPath = '/custom/metrics.json';
-      setEnv({ CLAUDE_METRICS_FILE: customPath });
-
-      expect(getMetricsFile()).toBe(customPath);
-    });
-  });
 
   describe('getSessionTempDir() is session-scoped, not project-scoped', () => {
     it('same session ID yields same temp dir regardless of project dir', () => {

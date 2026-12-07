@@ -10,7 +10,6 @@
 
 import { describe, test, expect, beforeEach, vi } from 'vitest';
 import type { HookInput } from '../types.js';
-import { getMetricsFile, } from '../lib/paths.js';
 
 // ---------------------------------------------------------------------------
 // Hoisted mocks — shared between analytics-buffer, node:fs, and atomic-write mocks
@@ -553,7 +552,7 @@ describe('subagentQualityGate', () => {
 
   test('handles corrupt metrics file gracefully', () => {
     vi.mocked(existsSync).mockImplementation((path) =>
-      String(path) === getMetricsFile(),
+      String(path).endsWith('claude-session-metrics.json'),
     );
     vi.mocked(readFileSync).mockReturnValue('not-valid-json');
 

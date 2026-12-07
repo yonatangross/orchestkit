@@ -40,6 +40,7 @@
     "src/pretool/bash/worktree-merge-verifier.ts",
     "src/pretool/mcp/context7-tracker.ts",
     "src/pretool/read/tldr-summary.ts",
+    "src/pretool/skill/skill-tracker.ts",
     "src/pretool/write-edit/context-file-budget-guard.ts",
     "src/prompt/cache-break-detector.ts",
     "src/prompt/executor-route-nudge.ts",
