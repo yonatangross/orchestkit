@@ -99,7 +99,7 @@ fi
 # shared/cc-support.json now.
 echo ""
 echo "4. Checking for invalid root fields..."
-valid_root_fields='["$schema", "name", "version", "description", "owner", "metadata", "plugins"]'
+valid_root_fields='["$schema", "name", "version", "description", "owner", "metadata", "renames", "plugins"]'
 invalid_root=$(jq -r --argjson valid "$valid_root_fields" 'keys - $valid | .[]' "$MARKETPLACE_FILE")
 if [[ -n "$invalid_root" ]]; then
     while IFS= read -r field; do
@@ -107,6 +107,18 @@ if [[ -n "$invalid_root" ]]; then
     done < <(printf '%s\n' "$invalid_root")
 else
     log_success "No invalid root fields"
+fi
+
+# A renames value is null (plugin removed) or the name of a listed plugin, and
+# a removed name must not be listed again.
+bad_renames=$(jq -r '[.plugins[].name] as $names | (.renames // {}) | to_entries[]
+    | select((.value != null and (.value as $v | $names | index($v) | not))
+             or (.key as $k | $names | index($k)))
+    | .key' "$MARKETPLACE_FILE")
+if [[ -n "$bad_renames" ]]; then
+    log_error "Bad renames entry: $bad_renames"
+else
+    log_success "renames entries are consistent"
 fi
 
 # 5. Validate plugin entries

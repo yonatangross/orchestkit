@@ -155,7 +155,7 @@ for (const rel of handWritten) {
 
 // ── 4. README stamped markers ─────────────────────────────────────────────────
 // Short marker names used before the facts module existed.
-const LEGACY = { 'skills-core': 'skills.core', 'skills-extras': 'skills.extras', 'hooks-global': 'hooks.global', 'hooks-agent': 'hooks.agent', 'hooks-skill': 'hooks.skill', invocable: 'skills.invocable', events: 'hooks.events' };
+const LEGACY = { 'hooks-global': 'hooks.global', 'hooks-agent': 'hooks.agent', 'hooks-skill': 'hooks.skill', invocable: 'skills.invocable', events: 'hooks.events' };
 if (existsSync(path.join(ROOT, 'README.md'))) {
   read('README.md').split('\n').forEach((line, i) => {
     for (const m of line.matchAll(/<!--ork:([\w.-]+)-->(\d+)<!--\/ork-->/g)) {

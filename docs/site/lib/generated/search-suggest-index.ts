@@ -401,9 +401,9 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
     "url": "/docs/foundations/choosing-a-plugin",
     "title": "Plugin Architecture",
     "headings": [
-      "Core Plugin, Opt-in Extras",
+      "One Plugin",
       "What Loads When",
-      "Why One Core Plugin",
+      "Why One Plugin",
       "Next Steps"
     ]
   },
@@ -624,17 +624,6 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "By Keyboard Shortcut",
       "By Command",
       "Next Steps"
-    ]
-  },
-  {
-    "url": "/docs/getting-started/ork-extras",
-    "title": "ork-extras, the opt-in plugin",
-    "headings": [
-      "What it holds now",
-      "The removed reference skills",
-      "Install it (Claude Code)",
-      "The name",
-      "Other hosts"
     ]
   },
   {
@@ -3063,7 +3052,7 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "verify → /ork:verify",
       "improve-skill → holdout-promotion gate",
       "setup → /ork:setup",
-      "migrate → /ork-extras:swarm-migrate",
+      "migrate → /ork:swarm-migrate",
       "Model weight (second, orthogonal dimension)",
       "The rubric (one pass, decidable)",
       "Weight is per leg, not per route",
@@ -9758,7 +9747,7 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
   },
   {
     "url": "/docs/skills/command-skills",
-    "title": "36 Commands You Can Invoke",
+    "title": "37 Commands You Can Invoke",
     "headings": [
       "What Are Command Skills?",
       "Build and Explore",

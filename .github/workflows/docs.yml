@@ -25,7 +25,6 @@ on:
       - "scripts/lib/count-literals.mjs"
       - "scripts/stamp-counts.sh"
       - "bin/count-hooks.sh"
-      - "manifests/ork-extras.json"
       - "configs/docs-facts-baseline.json"
       - "scripts/lib/parse-frontmatter.js"
       - "scripts/seo/link-graph.mjs"
@@ -80,7 +79,6 @@ jobs:
               - 'scripts/lib/count-literals.mjs'
               - 'scripts/stamp-counts.sh'
               - 'bin/count-hooks.sh'
-              - 'manifests/ork-extras.json'
               - 'configs/docs-facts-baseline.json'
               - 'scripts/lib/parse-frontmatter.js'
               - 'scripts/seo/link-graph.mjs'

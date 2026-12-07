@@ -177,6 +177,12 @@ function singlePageSkillRedirects(slugs) {
 // The site's own path redirects (canonical host).
 function pathRedirects(skillSlugs = []) {
 	return [
+		// The ork-extras plugin was removed; its two skills ship in ork.
+		{
+			source: "/docs/getting-started/ork-extras",
+			destination: "/docs/getting-started/installation",
+			permanent: true,
+		},
 		// Agents removed in the lean cut; their reference pages are gone.
 		{
 			source: "/docs/reference/agents/claude-design-orchestrator",

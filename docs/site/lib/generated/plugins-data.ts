@@ -6,14 +6,14 @@ import type { Plugin } from "./types";
 export const PLUGINS: Plugin[] = [
   {
     "name": "ork",
-    "description": "The complete AI development toolkit — 65 skills, 33 agents, 129 hooks.",
+    "description": "The complete AI development toolkit — 67 skills, 33 agents, 129 hooks.",
     "fullDescription": "The complete OrchestKit toolkit. Includes all workflow skills (implement, explore, verify, review-pr, commit), all memory skills (remember, memory, mem0, fabric), product/UX skills, accessibility, specialized patterns for Python (FastAPI, SQLAlchemy, Celery), React (RSC, TanStack, Zustand), LLM integration, RAG retrieval, and all specialized agents.",
     "category": "development",
     "version": "10.25.2", // x-release-please-version
-    "skillCount": 65,
+    "skillCount": 67,
     "agentCount": 33,
     "hooks": 129,
-    "commandCount": 36,
+    "commandCount": 37,
     "color": "#06b6d4",
     "required": false,
     "recommended": true,
@@ -93,6 +93,7 @@ export const PLUGINS: Plugin[] = [
       "dev",
       "devops-deployment",
       "disk-cleanup",
+      "distributed-systems",
       "doctor",
       "dream",
       "expect",
@@ -109,33 +110,12 @@ export const PLUGINS: Plugin[] = [
       "release-sync",
       "review-pr",
       "setup",
+      "swarm-migrate",
       "telemetry-inspect",
       "testing-e2e",
       "verify",
       "visualize-plan",
       "write-prd"
-    ]
-  },
-  {
-    "name": "ork-extras",
-    "description": "Opt-in reference skills split out of ork: 2 skills, no agents or hooks.",
-    "fullDescription": "Opt-in OrchestKit skills: distributed-systems (reference) and swarm-migrate (slash-only migration tool). Skills only, no agents or hooks. Install next to ork.",
-    "category": "development",
-    "version": "10.25.2", // x-release-please-version
-    "skillCount": 2,
-    "agentCount": 0,
-    "hooks": 0,
-    "commandCount": 1,
-    "color": "#a78bfa",
-    "required": false,
-    "recommended": false,
-    "skills": [
-      "distributed-systems",
-      "swarm-migrate"
-    ],
-    "agents": [],
-    "commands": [
-      "swarm-migrate"
     ]
   }
 ];

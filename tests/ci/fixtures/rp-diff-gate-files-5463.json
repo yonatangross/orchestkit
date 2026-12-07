@@ -27,9 +27,6 @@
     "filename": "manifests/codex/ork-codex.json"
   },
   {
-    "filename": "manifests/ork-extras.json"
-  },
-  {
     "filename": "manifests/ork.json"
   },
   {
@@ -43,15 +40,6 @@
   },
   {
     "filename": "plugins/ork-codex/.codex-plugin/plugin.json"
-  },
-  {
-    "filename": "plugins/ork-extras/.claude-plugin/plugin.json"
-  },
-  {
-    "filename": "plugins/ork-extras/.cursor-plugin/plugin.json"
-  },
-  {
-    "filename": "plugins/ork-extras/plugin.json"
   },
   {
     "filename": "plugins/ork/.claude-plugin/plugin.json"

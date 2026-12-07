@@ -15,7 +15,7 @@ import { osaDistance } from "@/lib/search-suggest";
 export const CARD_HOSTS = ["claude", "cursor", "codex"] as const;
 export type CardHostId = (typeof CARD_HOSTS)[number];
 
-export type SkillPlugin = "ork" | "ork-extras";
+export type SkillPlugin = "ork";
 
 export type SkillCardData =
 	| {
@@ -67,7 +67,7 @@ export function claudeInstallCommand(plugin: SkillPlugin): string {
 	return `${MARKETPLACE_ADD} && claude plugin install ${plugin}@${MARKETPLACE_NAME}`;
 }
 
-/** `/ork:brainstorm`, `ork-extras:swarm-migrate` and ` Brainstorm ` all mean the same skill. */
+/** `/ork:brainstorm`, ` Brainstorm ` and the old `ork-extras:swarm-migrate` all resolve. */
 function normalizeSkillName(raw: string): string {
 	return raw
 		.trim()
@@ -125,7 +125,7 @@ export function buildSkillCard(rawName: string): SkillCardData {
 			browseUrl: `${SITE.domain}/docs/reference/skills`,
 		};
 	}
-	const plugin: SkillPlugin = skill.plugins[0] === "ork-extras" ? "ork-extras" : "ork";
+	const plugin: SkillPlugin = "ork";
 	return {
 		found: true,
 		name: skill.name,

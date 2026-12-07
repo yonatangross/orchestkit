@@ -267,7 +267,7 @@ export const GRAPH_NODES: SkillGraphNode[] = [
   {
     "id": "distributed-systems",
     "label": "Distributed Systems",
-    "type": "reference",
+    "type": "command",
     "complexity": "medium",
     "category": "backend",
     "hasDeps": false,
