@@ -11,13 +11,10 @@
 |python-performance-engineer:{python-performance-engineer.md}|Python
 |# Frontend & UI
 |accessibility-specialist:{accessibility-specialist.md}|a UI needs an accessibility audit or fix
-|claude-design-orchestrator:{claude-design-orchestrator.md}|Claude,Design,HTML,Imports,Use
 |component-curator:{component-curator.md}|Component,Use
-|design-context-extractor:{design-context-extractor.md}|Design
 |design-system-architect:{design-system-architect.md}|Design
 |frontend-performance-engineer:{frontend-performance-engineer.md}|Core,Performance,RUM,Vitals,Web
 |frontend-ui-developer:{frontend-ui-developer.md}|building or reworking React UI components
-|genui-architect:{genui-architect.md}|defining component catalogs or building AI-generated UIs
 |# Security
 |ai-safety-auditor:{ai-safety-auditor.md}|an LLM feature needs a safety or red-team audit
 |security-auditor:{security-auditor.md}|a whole-codebase or dependency audit; for pending changes only,the built-in /security-review is lighter

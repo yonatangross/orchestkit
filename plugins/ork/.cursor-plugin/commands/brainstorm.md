@@ -365,7 +365,7 @@ Skip brainstorming when:
 | "brainstorm dashboard UI" | workflow-architect, frontend-ui-developer, **test-generator** |
 | "brainstorm RAG pipeline" | workflow-architect, llm-integrator, data-pipeline-engineer, **test-generator** |
 | "brainstorm caching strategy" | workflow-architect, backend-system-architect, frontend-performance-engineer, **test-generator** |
-| "brainstorm design system" | workflow-architect, frontend-ui-developer, design-context-extractor, component-curator, **test-generator** |
+| "brainstorm design system" | workflow-architect, frontend-ui-developer, design-system-architect, component-curator, **test-generator** |
 | "brainstorm event sourcing" | workflow-architect, event-driven-architect, backend-system-architect, **test-generator** |
 | "brainstorm pricing strategy" | workflow-architect, product-strategist, web-research-analyst, **test-generator** |
 | "brainstorm deploy pipeline" | workflow-architect, infrastructure-architect, ci-cd-engineer, **test-generator** |

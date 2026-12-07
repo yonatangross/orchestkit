@@ -181,7 +181,7 @@ Glob("**/components.json")
 **If stitch MCP is available:**
 ```python
 # Live Stitch MCP tools (https://stitch.googleapis.com/mcp), matching
-# design-context-extractor / design-system-architect agent grants:
+# design-system-architect agent grants:
 #   - list_projects() / get_project(projectId)
 #   - list_screens(projectId)
 #   - get_screen(name="projects/{projectId}/screens/{screenId}")

@@ -52,7 +52,7 @@ const SKILL_STATION = invert({
 
 const AGENT_STATION = invert({
   plan: ['product-strategist', 'market-intelligence', 'system-design-reviewer', 'workflow-architect', 'web-research-analyst'],
-  guard: ['security-auditor', 'security-layer-auditor', 'ai-safety-auditor'],
+  guard: ['security-auditor', 'ai-safety-auditor'],
   check: ['code-quality-reviewer', 'test-generator', 'expect-agent', 'eval-runner', 'debug-investigator', 'accessibility-specialist'],
   ship: ['ci-cd-engineer', 'deployment-manager', 'release-engineer', 'git-operations-engineer', 'infrastructure-architect', 'monitoring-engineer'],
 });

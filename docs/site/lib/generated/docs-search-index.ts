@@ -396,11 +396,6 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
     "description": "CI/CD specialist: GitHub Actions, GitLab CI pipelines, deployment automation, build optimization, caching, security scanning"
   },
   {
-    "url": "/docs/reference/agents/claude-design-orchestrator",
-    "title": "Claude Design Orchestrator",
-    "description": "Imports Claude Design exports (zip, HTML, folder): parses prototypes, dedups via component-search, reconciles tokens, tracks export-to-PR provenance. Use to import one"
-  },
-  {
     "url": "/docs/reference/agents/code-quality-reviewer",
     "title": "Code Quality Reviewer",
     "description": "Code quality reviewer: bug detection, security vulnerabilities, performance issues, linting, type checking, test coverage"
@@ -434,11 +429,6 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
     "url": "/docs/reference/agents/deployment-manager",
     "title": "Deployment Manager",
     "description": "Deployment specialist: production releases, rollback procedures, feature flags, blue-green/zero-downtime deployments"
-  },
-  {
-    "url": "/docs/reference/agents/design-context-extractor",
-    "title": "Design Context Extractor",
-    "description": "Design context extraction: analyzes screenshots, URLs, or live apps to extract color palettes, typography, spacing, and component patterns as structured design tokens"
   },
   {
     "url": "/docs/reference/agents/design-system-architect",
@@ -476,11 +466,6 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
     "description": "Frontend developer: React 19/TypeScript components, optimistic updates, Zod-validated APIs, design system tokens, animation/motion"
   },
   {
-    "url": "/docs/reference/agents/genui-architect",
-    "title": "Genui Architect",
-    "description": "Generative UI and json-render catalog specialist. Designs Zod-typed catalogs, selects shadcn components, constrains props for AI safety"
-  },
-  {
     "url": "/docs/reference/agents/git-operations-engineer",
     "title": "Git Operations Engineer",
     "description": "Git operations: branch management, rebases, merges, stacked PRs, recovery operations, clean commit history. Needs a git repository cwd; spawn it from inside the target repo (it runs in its own worktree)"
@@ -488,7 +473,7 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
   {
     "url": "/docs/reference/agents",
     "title": "OrchestKit Agents Reference",
-    "description": "Complete reference for all 36 OrchestKit agents: specialist subagents for code review, testing, security and architecture, with the tools each one uses."
+    "description": "Complete reference for all 33 OrchestKit agents: specialist subagents for code review, testing, security and architecture, with the tools each one uses."
   },
   {
     "url": "/docs/reference/agents/infrastructure-architect",

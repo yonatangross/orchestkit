@@ -9,7 +9,6 @@ context: fork
 background: false
 user-invocable: true
 model: sonnet
-agent: design-context-extractor
 allowed-tools: "Read Write Glob Grep Bash WebFetch AskUserQuestion TaskCreate TaskUpdate TaskList mcp__stitch__list_projects mcp__plugin_hq-ext_stitch__list_projects mcp__stitch__get_project mcp__plugin_hq-ext_stitch__get_project mcp__stitch__list_screens mcp__plugin_hq-ext_stitch__list_screens mcp__stitch__get_screen mcp__plugin_hq-ext_stitch__get_screen mcp__stitch__generate_screen_from_text mcp__plugin_hq-ext_stitch__generate_screen_from_text"
   # Stitch: body names these five (live stitch.googleapis.com/mcp roster).
   # Grant BOTH prefixes: standalone stitch (mcp__stitch__*) and hq-ext plugin
@@ -158,7 +157,7 @@ Never describe motion as "smooth" or "nice" — convert taste into mechanism + n
 **If stitch MCP is available:**
 ```python
 # Live Stitch MCP tools (https://stitch.googleapis.com/mcp), matching
-# design-context-extractor agent grants:
+# design-context-extract skill grants:
 #   - list_projects() / get_project(projectId)
 #   - list_screens(projectId)
 #   - get_screen(name="projects/{projectId}/screens/{screenId}")

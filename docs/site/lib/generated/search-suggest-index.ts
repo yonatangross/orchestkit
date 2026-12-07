@@ -1214,29 +1214,6 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
     ]
   },
   {
-    "url": "/docs/reference/agents/claude-design-orchestrator",
-    "title": "Claude Design Orchestrator",
-    "headings": [
-      "Tools Available",
-      "Skills Used",
-      "Directive",
-      "Agent Teams (CC 2.1.33+)",
-      "What you receive: a design export",
-      "Open it with the script, always",
-      "Key facts",
-      "How to parse",
-      "Inline EDITMODE block (skip during scaffold)",
-      "Standalone-site handoff bundle (until 2026-12-14)",
-      "Earlier JSON shape (real exports do not use it)",
-      "Concrete Objectives",
-      "Normalized Output Payload",
-      "Task Boundaries",
-      "Standards",
-      "Integration",
-      "Status Protocol"
-    ]
-  },
-  {
     "url": "/docs/reference/agents/code-quality-reviewer",
     "title": "Code Quality Reviewer",
     "headings": [
@@ -1429,23 +1406,6 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
     ]
   },
   {
-    "url": "/docs/reference/agents/design-context-extractor",
-    "title": "Design Context Extractor",
-    "headings": [
-      "Tools Available",
-      "Skills Used",
-      "Directive",
-      "Agent Teams (CC 2.1.33+)",
-      "MCP Tools",
-      "Concrete Objectives",
-      "Output Format",
-      "Task Boundaries",
-      "Standards",
-      "Integration",
-      "Status Protocol"
-    ]
-  },
-  {
     "url": "/docs/reference/agents/design-system-architect",
     "title": "Design System Architect",
     "headings": [
@@ -1634,24 +1594,6 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "Example",
       "Context Protocol",
       "Integration",
-      "Status Protocol"
-    ]
-  },
-  {
-    "url": "/docs/reference/agents/genui-architect",
-    "title": "Genui Architect",
-    "headings": [
-      "Activation Keywords",
-      "Tools Available",
-      "Skills Used",
-      "Directive",
-      "Key Behaviors",
-      "Reference Packages",
-      "Storybook Import (single source of truth)",
-      "Rules",
-      "Output Format",
-      "Task Boundaries",
-      "Example",
       "Status Protocol"
     ]
   },
@@ -8081,7 +8023,7 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "catalog.ts",
       "components.tsx",
       "Validation",
-      "Genui-architect integration",
+      "Storybook import workflow",
       "Why this matters"
     ]
   },
@@ -12900,7 +12842,6 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "Debugging",
       "Video & Demo Production",
       "Deployment Manager",
-      "Design Context Extractor",
       "Design System Architect",
       "API Emulation",
       "Eval Runner",
@@ -12908,7 +12849,6 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "Expect Agent",
       "Frontend Performance",
       "Frontend & UI",
-      "Genui Architect",
       "Git Operations Engineer",
       "Infrastructure Architect",
       "LLM, RAG & AI",

@@ -139,7 +139,6 @@ export const LIBRARY_HOSTS: Record<"claude" | "cursor" | "codex" | "devin" | "op
       "ai-safety-auditor",
       "backend-system-architect",
       "ci-cd-engineer",
-      "claude-design-orchestrator",
       "code-quality-reviewer",
       "component-curator",
       "data-pipeline-engineer",
@@ -147,7 +146,6 @@ export const LIBRARY_HOSTS: Record<"claude" | "cursor" | "codex" | "devin" | "op
       "debug-investigator",
       "demo-producer",
       "deployment-manager",
-      "design-context-extractor",
       "design-system-architect",
       "emulate-engineer",
       "eval-runner",
@@ -155,7 +153,6 @@ export const LIBRARY_HOSTS: Record<"claude" | "cursor" | "codex" | "devin" | "op
       "expect-agent",
       "frontend-performance-engineer",
       "frontend-ui-developer",
-      "genui-architect",
       "git-operations-engineer",
       "infrastructure-architect",
       "llm-integrator",
@@ -284,7 +281,6 @@ export const LIBRARY_HOSTS: Record<"claude" | "cursor" | "codex" | "devin" | "op
       "ai-safety-auditor",
       "backend-system-architect",
       "ci-cd-engineer",
-      "claude-design-orchestrator",
       "code-quality-reviewer",
       "component-curator",
       "data-pipeline-engineer",
@@ -292,7 +288,6 @@ export const LIBRARY_HOSTS: Record<"claude" | "cursor" | "codex" | "devin" | "op
       "debug-investigator",
       "demo-producer",
       "deployment-manager",
-      "design-context-extractor",
       "design-system-architect",
       "emulate-engineer",
       "eval-runner",
@@ -300,7 +295,6 @@ export const LIBRARY_HOSTS: Record<"claude" | "cursor" | "codex" | "devin" | "op
       "expect-agent",
       "frontend-performance-engineer",
       "frontend-ui-developer",
-      "genui-architect",
       "git-operations-engineer",
       "infrastructure-architect",
       "llm-integrator",
@@ -600,7 +594,6 @@ export const LIBRARY_HOSTS: Record<"claude" | "cursor" | "codex" | "devin" | "op
       "ai-safety-auditor",
       "backend-system-architect",
       "ci-cd-engineer",
-      "claude-design-orchestrator",
       "code-quality-reviewer",
       "component-curator",
       "data-pipeline-engineer",
@@ -608,7 +601,6 @@ export const LIBRARY_HOSTS: Record<"claude" | "cursor" | "codex" | "devin" | "op
       "debug-investigator",
       "demo-producer",
       "deployment-manager",
-      "design-context-extractor",
       "design-system-architect",
       "emulate-engineer",
       "eval-runner",
@@ -616,7 +608,6 @@ export const LIBRARY_HOSTS: Record<"claude" | "cursor" | "codex" | "devin" | "op
       "expect-agent",
       "frontend-performance-engineer",
       "frontend-ui-developer",
-      "genui-architect",
       "git-operations-engineer",
       "infrastructure-architect",
       "llm-integrator",
@@ -659,7 +650,7 @@ export const LIBRARY_STATIONS: LibraryStation[] = [
     "label": "Build",
     "line": "Agents work in parallel, each with the pattern skills it loads.",
     "skills": 43,
-    "agents": 16,
+    "agents": 14,
     "hooks": 18
   },
   {
@@ -667,7 +658,7 @@ export const LIBRARY_STATIONS: LibraryStation[] = [
     "label": "Guard",
     "line": "Hooks check every tool call before it runs.",
     "skills": 4,
-    "agents": 3,
+    "agents": 2,
     "hooks": 27
   },
   {
@@ -697,9 +688,9 @@ export const LIBRARY_STATIONS: LibraryStation[] = [
 ];
 
 export const LIBRARY_COUNTS: LibraryCounts = {
-  "items": 271,
+  "items": 268,
   "skills": 113,
-  "agents": 36,
+  "agents": 33,
   "hooks": 122,
   "skillScopedHooks": 12,
   "skillsWithHooks": 10
@@ -1793,25 +1784,6 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "model": "sonnet"
   },
   {
-    "id": "agent:claude-design-orchestrator",
-    "kind": "agent",
-    "name": "claude-design-orchestrator",
-    "station": "build",
-    "description": "Imports Claude Design exports (zip, HTML, folder): parses prototypes, dedups via component-search, reconciles tokens, tracks export-to-PR provenance. Use to import one.",
-    "keywords": [
-      "claude design",
-      "design export",
-      "design artifact",
-      "design handoff",
-      "design import",
-      "design-to-pr",
-      "design intent",
-      "shipped code",
-      "codebase"
-    ],
-    "model": "sonnet"
-  },
-  {
     "id": "agent:code-quality-reviewer",
     "kind": "agent",
     "name": "code-quality-reviewer",
@@ -1934,22 +1906,6 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
       "canary",
       "feature flag",
       "zero-downtime"
-    ],
-    "model": "sonnet"
-  },
-  {
-    "id": "agent:design-context-extractor",
-    "kind": "agent",
-    "name": "design-context-extractor",
-    "station": "build",
-    "description": "Design context extraction: analyzes screenshots, URLs, or live apps to extract color palettes, typography, spacing, and component patterns as structured design tokens.",
-    "keywords": [
-      "design tokens",
-      "color palette",
-      "typography",
-      "spacing",
-      "screenshot",
-      "design extraction"
     ],
     "model": "sonnet"
   },
@@ -2090,22 +2046,6 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
       "dashboard"
     ],
     "model": "inherit"
-  },
-  {
-    "id": "agent:genui-architect",
-    "kind": "agent",
-    "name": "genui-architect",
-    "station": "build",
-    "description": "Generative UI and json-render catalog specialist. Designs Zod-typed catalogs, selects shadcn components, constrains props for AI safety. Use when defining component catalogs or building AI-generated UIs.",
-    "keywords": [
-      "json-render",
-      "zod catalog",
-      "shadcn",
-      "generative ui",
-      "ai safety",
-      "component catalog"
-    ],
-    "model": "sonnet"
   },
   {
     "id": "agent:git-operations-engineer",
@@ -2280,7 +2220,7 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "id": "agent:security-layer-auditor",
     "kind": "agent",
     "name": "security-layer-auditor",
-    "station": "guard",
+    "station": "build",
     "description": "Security layer auditor who verifies defense-in-depth implementation across 8 security layers, from edge to storage, ensuring comprehensive protection.",
     "keywords": [
       "defense in depth",
