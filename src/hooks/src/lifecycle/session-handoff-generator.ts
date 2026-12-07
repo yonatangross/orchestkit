@@ -39,7 +39,7 @@ function countModifiedFiles(projectDir: string): number {
   } catch { return 0; }
 }
 
-function readTaskLog(projectDir: string): { completed: string[]; pending: string[] } {
+function readTaskLog(projectDir: string, sessionId?: string): { completed: string[]; pending: string[] } {
   const logFile = join(projectDir, '.claude', 'logs', 'task-completions.jsonl');
   if (!existsSync(logFile)) return { completed: [], pending: [] };
   try {
@@ -48,7 +48,8 @@ function readTaskLog(projectDir: string): { completed: string[]; pending: string
     const pending: string[] = [];
     for (const line of lines) {
       try {
-        const e = JSON.parse(line) as { task_subject?: string; task_status?: string };
+        const e = JSON.parse(line) as { task_subject?: string; task_status?: string; session_id?: string };
+        if (sessionId && e.session_id && e.session_id !== sessionId) continue;
         if (!e.task_subject?.trim()) continue;
         if (e.task_status === 'completed') completed.push(e.task_subject.trim());
         else if (e.task_status === 'in_progress' || e.task_status === 'pending') pending.push(e.task_subject.trim());
@@ -166,7 +167,9 @@ export function sessionHandoffGenerator(input: HookInput, ctx: HookContext = NOO
     const { completed, pending } = readTaskLog(projectDir);
 
     const lastMsg = input.last_assistant_message;
-    const status = deriveStatus(lastMsg, completed, pending);
+    // The log is project-wide: only this session's tasks may decide its status.
+    const own = readTaskLog(projectDir, sessionId);
+    const status = deriveStatus(lastMsg, own.completed, own.pending);
     const summary = buildSummary(filesModified, completed, branch, lastMsg);
     const nextSteps = pending.length > 0 ? pending.slice(0, 3)
       : extractNextSteps(lastMsg, branch);

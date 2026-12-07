@@ -40,7 +40,6 @@
     "src/pretool/bash/worktree-merge-verifier.ts",
     "src/pretool/mcp/context7-tracker.ts",
     "src/pretool/read/tldr-summary.ts",
-    "src/pretool/skill/skill-tracker.ts",
     "src/pretool/write-edit/context-file-budget-guard.ts",
     "src/prompt/cache-break-detector.ts",
     "src/prompt/executor-route-nudge.ts",
@@ -64,8 +63,6 @@
     "src/subagent-stop/subagent-quality-gate.ts",
     "src/subagent-stop/subagent-scope-auditor.ts",
     "src/subagent-stop/unified-dispatcher.ts",
-    "src/subagent-stop/watchdog.ts",
-    "src/teammate-idle/team-quality-gate.ts",
-    "src/teammate-idle/team-synthesis-trigger.ts"
+    "src/subagent-stop/watchdog.ts"
   ]
 }

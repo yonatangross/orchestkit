@@ -218,6 +218,15 @@ describe('lifecycle/session-handoff-generator', () => {
       expect(yaml).not.toContain('interrupted');
     });
 
+    it('ignores tasks completed by another session when deriving status', () => {
+      const other = JSON.stringify({ task_subject: 'Old work', task_status: 'completed', session_id: 'another-session' });
+      mockExistsSync.mockImplementation((p: string) => String(p).includes('task-completions.jsonl'));
+      mockReadFileSync.mockReturnValue(`${other}\n`);
+
+      sessionHandoffGenerator(createInput(), testCtx);
+      expect(getLatestYaml()).toContain('status: partial');
+    });
+
     it('returns "partial" when pending tasks exist', () => {
       const taskEntry = JSON.stringify({ task_subject: 'Remaining work', task_status: 'in_progress' });
       mockExistsSync.mockImplementation((p: string) => {

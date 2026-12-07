@@ -13,10 +13,6 @@ import type { HookInput, HookResult , HookContext} from '../../types.js';
 import {
   outputSilentSuccess,
 } from '../../lib/common.js';
-import { existsSync, mkdirSync } from 'node:fs';
-import { bufferWrite } from '../../lib/analytics-buffer.js';
-import { rotateLogFile } from '../../lib/log.js';
-import { join, dirname } from 'node:path';
 import { NOOP_CTX } from '../../lib/context.js';
 import { recordInvocation } from '../../lib/session-registry.js';
 import { recordSkillChannel } from '../../lib/skill-channels.js';
