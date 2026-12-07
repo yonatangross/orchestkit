@@ -164,7 +164,7 @@ echo "  Wiring sources: $agents_declaring agent file(s) declaring 'skills:', $wi
 grep -hoE 'Read\("\$\{CLAUDE_PLUGIN_ROOT\}/skills/[a-z0-9-]+/SKILL\.md"\)' "$AGENTS_DIR"/*.md \
     | sed -E 's|.*/skills/([a-z0-9-]+)/SKILL\.md.*|\1|' | sort -u > "$TMP/readpath.txt" || true # silent: gating-relaxed
 readpath_count="$(grep -c . < "$TMP/readpath.txt" | tr -d ' ')"
-MIN_READ_PATH_NAMES=6
+MIN_READ_PATH_NAMES=2  # lowered 6 to 2 in the lean cut: seven agents lost dead Read() lines for deleted skills (measured 2)
 if [[ "$readpath_count" -lt "$MIN_READ_PATH_NAMES" ]]; then
     echo -e "${RED}${BOLD}ABORT: agent-body Read() extractor looks broken, refusing to accuse anything.${NC}"
     echo "  distinct Read()-path skill names: $readpath_count (floor $MIN_READ_PATH_NAMES)"
