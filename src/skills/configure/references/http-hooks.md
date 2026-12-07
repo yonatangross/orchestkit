@@ -57,9 +57,7 @@ affected. If you ever hand-write a `type: "http"` hook, give it a literal URL.
 
 If a previous install ran the generator, `settings.local.json` may still carry up to 19
 `type: "http"` entries pointing at `<url>/cc-event`. Remove them: they double-send every
-event and carry a Bearer token with no batching or retry. The `lifecycle/hook-token-check`
-SessionStart hook still warns when such an entry references `$ORCHESTKIT_HOOK_TOKEN` and
-the variable is unset in the launching shell.
+event and carry a Bearer token with no batching or retry.
 
 ## Security
 

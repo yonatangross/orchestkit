@@ -14,7 +14,6 @@ export * from '../lib/guards.js';
 // PreTool/Bash hooks (22)
 import { networkEgressGuard } from '../pretool/bash/network-egress-guard.js';
 import { npmCiSymlinkGuard } from '../pretool/bash/npm-ci-symlink-guard.js';
-import { errorPatternWarner } from '../pretool/bash/error-pattern-warner.js';
 import { affectedTestsFinder } from '../pretool/bash/affected-tests-finder.js';
 import { preCommitTestGate } from '../pretool/bash/pre-commit-test-gate.js';
 import { displayLint } from '../pretool/bash/display-lint.js';
@@ -28,7 +27,6 @@ import { contentSecretScanner } from '../pretool/write-edit/content-secret-scann
 import { contextFileBudgetGuard } from '../pretool/write-edit/context-file-budget-guard.js';
 
 // PreTool/Write hooks (4)
-import { architectureChangeDetector } from '../pretool/Write/architecture-change-detector.js';
 import { securityPatternValidator } from '../pretool/Write/security-pattern-validator.js';
 
 // PreTool/MCP hooks (3)
@@ -62,7 +60,6 @@ import { routeObserver } from '../pretool/task/route-observer.js';
 
 // Unified dispatchers (3) — consolidate sequential hooks into single process
 import { unifiedBashAdvisoryDispatcher } from '../pretool/bash/unified-advisory-dispatcher.js';
-import { unifiedWriteEditQualityDispatcher } from '../pretool/write-edit/unified-quality-dispatcher.js';
 
 // Sync dispatchers (3) — consolidate per-matcher hooks into single process (#868)
 import { syncBashDispatcher } from '../pretool/bash/sync-bash-dispatcher.js';
@@ -81,7 +78,6 @@ export const hooks: Record<string, HookFn> = {
   // PreTool/Bash hooks (22)
   'pretool/bash/network-egress-guard': networkEgressGuard,
   'pretool/bash/npm-ci-symlink-guard': npmCiSymlinkGuard,
-  'pretool/bash/error-pattern-warner': errorPatternWarner,
   'pretool/bash/affected-tests-finder': affectedTestsFinder,
   'pretool/bash/pre-commit-test-gate': preCommitTestGate,
   'pretool/bash/display-lint': displayLint,
@@ -95,7 +91,6 @@ export const hooks: Record<string, HookFn> = {
   'pretool/write-edit/context-file-budget-guard': contextFileBudgetGuard,
 
   // PreTool/Write hooks (4)
-  'pretool/Write/architecture-change-detector': architectureChangeDetector,
   'pretool/Write/security-pattern-validator': securityPatternValidator,
 
   // PreTool/MCP hooks (3)
@@ -128,7 +123,6 @@ export const hooks: Record<string, HookFn> = {
 
   // Unified dispatchers (3) — consolidate sequential hooks into single process
   'pretool/bash/unified-advisory-dispatcher': unifiedBashAdvisoryDispatcher,
-  'pretool/write-edit/unified-quality-dispatcher': unifiedWriteEditQualityDispatcher,
 
   // Sync dispatchers (3) — per-matcher consolidation (#868)
   'pretool/bash/sync-bash-dispatcher': syncBashDispatcher,

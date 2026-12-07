@@ -528,43 +528,6 @@ describe('subagentQualityGate', () => {
   // Metrics tracking
   // -------------------------------------------------------------------------
 
-  test('increments error count when metrics file exists', () => {
-    vi.mocked(existsSync).mockImplementation((path) =>
-      String(path) === getMetricsFile(),
-    );
-    vi.mocked(readFileSync).mockReturnValue(JSON.stringify({ errors: 3 }));
-
-    subagentQualityGate(
-      createHookInput({
-        error: 'Failed to complete task',
-        subagent_type: 'test-runner',
-      }),
-    );
-
-    expect(writeFileSync).toHaveBeenCalledWith(
-      getMetricsFile(),
-      expect.stringContaining('"errors": 4'),
-    );
-  });
-
-  test('initializes error count to 1 when metrics has no errors field', () => {
-    vi.mocked(existsSync).mockImplementation((path) =>
-      String(path) === getMetricsFile(),
-    );
-    vi.mocked(readFileSync).mockReturnValue(JSON.stringify({ other: 'data' }));
-
-    subagentQualityGate(
-      createHookInput({
-        error: 'Something broke',
-        subagent_type: 'builder',
-      }),
-    );
-
-    expect(writeFileSync).toHaveBeenCalledWith(
-      getMetricsFile(),
-      expect.stringContaining('"errors": 1'),
-    );
-  });
 
   test('does not write metrics when metrics file does not exist', () => {
     vi.mocked(existsSync).mockReturnValue(false);

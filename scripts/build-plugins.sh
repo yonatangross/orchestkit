@@ -485,12 +485,11 @@ for manifest in "$MANIFESTS_DIR"/*.json; do
         # above copied the per-handler registry (src/hooks/hooks.json, which
         # route tables and tests keep reading); Claude Code starts one process
         # per matching entry of THE SHIPPED FILE, so that copy is rewritten to
-        # PreToolUse + PostToolUse dispatcher entries, PostToolBatch dropped
-        # and every other event kept as is (the unifiedToolHooks form, no
-        # --shipped). PostToolBatch's only listener, tool-batch-observer, was
-        # one log line per batch that nothing read; dropping it takes a
-        # successful tool call from 3 hook processes to 2 (operator yes
-        # 2026-11-11). The registry keeps it: to restore, add --shipped back.
+        # PreToolUse + PostToolUse dispatcher entries and every other event
+        # kept as is (the unifiedToolHooks form). The PreToolUse entry carries
+        # a matcher built from the routed groups, so a tool with no route
+        # starts no process. The registry no longer has a PostToolBatch event
+        # (its only listener was retired), so there is nothing to drop.
         # scripts/unified-pretool-hooks.mjs, #4962/#4971. Only the shipped
         # copy changes. Pinned by
         # src/__tests__/shipped-dispatchers.test.ts and measured by

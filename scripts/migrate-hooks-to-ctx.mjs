@@ -23,7 +23,7 @@ const SKIP_FILES = new Set(['types.ts', 'index.ts']);
 const SKIP_PATHS = new Set([
   'entries/lifecycle.ts', 'entries/notification.ts',
   'entries/permission.ts', 'entries/posttool.ts', 'entries/pretool.ts',
-  'entries/prompt.ts', 'entries/setup.ts', 'entries/skill.ts',
+  'entries/prompt.ts', 'entries/skill.ts',
   'entries/stop.ts', 'entries/subagent.ts',
 ]);
 

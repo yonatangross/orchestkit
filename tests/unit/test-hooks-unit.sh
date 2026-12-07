@@ -100,7 +100,6 @@ BUNDLES=(
     "dist/skill.mjs"
     "dist/stop.mjs"
     "dist/subagent.mjs"
-    "dist/setup.mjs"
 )
 
 for bundle in "${BUNDLES[@]}"; do

@@ -3,7 +3,7 @@
 
 /**
  * Unit tests for the two PostToolUse[Skill] hooks bound to /ork:expect:
- * fingerprint-saver (#1191) and snapshot-recorder (M125 #6), sweep T1.
+ * fingerprint-saver (#1191), sweep T1. (snapshot-recorder was removed in the lean cut.)
  *
  * CC sends tool_input.skill as `ork:expect` (plugin prefix included) and the
  * tool result as `tool_response`, not `tool_output`. The bare-name match and
@@ -24,7 +24,6 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { fingerprintSaver } from '../../../posttool/expect/fingerprint-saver.js';
-import { expectSnapshotRecorder } from '../../../posttool/expect/snapshot-recorder.js';
 import { createTestContext } from '../../fixtures/test-context.js';
 import type { HookInput } from '../../../types.js';
 
@@ -115,24 +114,5 @@ describe('fingerprintSaver', () => {
     const r = await fingerprintSaver(makeExpectInput('ork:cover', PASS_OUTPUT), testCtx);
     expect(existsSync(markerFile)).toBe(false);
     expect(r.hookSpecificOutput).toBeUndefined();
-  });
-});
-
-describe('expectSnapshotRecorder', () => {
-  it('writes a snapshot on the real CC payload: skill "ork:expect" + tool_response', async () => {
-    const r = await expectSnapshotRecorder(makeExpectInput('ork:expect', PASS_OUTPUT), testCtx);
-    const dir = join(workspace, '.claude', 'state', 'expect-snapshots', 'settings');
-    expect(existsSync(dir)).toBe(true);
-    const out = r.hookSpecificOutput as { additionalContext?: string } | undefined;
-    expect(out?.additionalContext).toContain('ARIA snapshot recorded');
-  });
-
-  it('stays silent when ROUTE/ARIA tags are absent', async () => {
-    const r = await expectSnapshotRecorder(
-      makeExpectInput('ork:expect', 'RUN_COMPLETED|passed|1 passed'),
-      testCtx,
-    );
-    expect(r.hookSpecificOutput).toBeUndefined();
-    expect(existsSync(join(workspace, '.claude', 'state', 'expect-snapshots'))).toBe(false);
   });
 });

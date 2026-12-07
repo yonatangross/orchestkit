@@ -47,8 +47,8 @@ describe('shipped plugins/ork/hooks/hooks.json', () => {
     expect(JSON.stringify(shipped)).toContain(UNIFIED_POSTTOOL_HANDLER);
   });
 
-  it('PreToolUse and PostToolUse are one dispatcher entry each', () => {
-    expect(shipped.hooks.PreToolUse).toHaveLength(1);
+  it('PreToolUse is the routed plus the matcher-less entry, PostToolUse one entry', () => {
+    expect(shipped.hooks.PreToolUse).toHaveLength(2);
     expect(shipped.hooks.PostToolUse).toHaveLength(1);
   });
 
@@ -61,8 +61,8 @@ describe('shipped plugins/ork/hooks/hooks.json', () => {
     expect(shipped.hooks).toEqual(shippedToolHooks(src).hooks);
   });
 
-  it('starts 2 processes on a successful Bash, Edit, Write or Read call', () => {
-    expect(measure(shipped).success).toEqual({ Bash: 2, Edit: 2, Write: 2, Read: 2 });
+  it('starts 3 processes on a successful Bash, Edit, Write or Read call', () => {
+    expect(measure(shipped).success).toEqual({ Bash: 3, Edit: 3, Write: 3, Read: 3 });
   });
 
   it('the registry keeps the per-handler entries and names neither dispatcher', () => {
@@ -84,7 +84,7 @@ describe('spawn ratchet on the shipped copy (paired probe)', () => {
       baseline.target,
       measure(unifiedToolHooks(shipped)),
     );
-    expect(lines.join('\n')).toContain('ok    success.Bash: 2');
+    expect(lines.join('\n')).toContain('ok    success.Bash: 3');
     expect(failed).toBe(false);
   });
 
@@ -101,6 +101,6 @@ describe('spawn ratchet on the shipped copy (paired probe)', () => {
       measure(unifiedToolHooks(probe)),
     );
     expect(failed).toBe(true);
-    expect(lines.join('\n')).toContain('ROSE  success.Bash: 2 -> 3');
+    expect(lines.join('\n')).toContain('ROSE  success.Bash: 3 -> 4');
   });
 });

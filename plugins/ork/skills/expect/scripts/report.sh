@@ -11,8 +11,7 @@ set -euo pipefail
 #                                  the JSON report). When any JEV_SHADOW record
 #                                  exists the script also prints one summary
 #                                  line: JEV_RUN|steps=N|picks=N|fallbacks=N|agree_rate=R
-# ROUTE/ARIA are passed through unchanged so PostToolUse hooks
-# (posttool/expect/snapshot-recorder, M125 #6) can match on them in tool_output.
+# ROUTE/ARIA are passed through unchanged so the lead agent can read them in tool_output.
 
 # ── Parse flags ────────────────────────────────────────────
 JSON_MODE=false; SAVE_MODE=false
@@ -69,7 +68,7 @@ while IFS= read -r line; do
       fi
       ;;
     ROUTE|ARIA)
-      # Pass-through tags for PostToolUse hooks (M125 #6 — expect/snapshot-recorder).
+      # Pass-through tags for the lead agent.
       # Always emitted on stdout so they survive into the Skill's tool_output.
       printf '%s|%s\n' "${cmd}" "${f1}"
       ;;

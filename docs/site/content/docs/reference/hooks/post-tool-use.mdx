@@ -1,11 +1,11 @@
 ---
 title: "PostToolUse"
-description: "Hooks triggered on PostToolUse events (27 hooks)."
+description: "Hooks triggered on PostToolUse events (23 hooks)."
 ---
 
 # PostToolUse Hooks
 
-**27 hooks** registered for the `PostToolUse` lifecycle event.
+**23 hooks** registered for the `PostToolUse` lifecycle event.
 
 | Hook | Matcher | Behavior | Description |
 |------|---------|----------|-------------|
@@ -18,21 +18,17 @@ description: "Hooks triggered on PostToolUse events (27 hooks)."
 | <span id="hook-write-edit-posttool-ascii-lint"></span>`ascii-lint` | `Write\|Edit` | Fire-and-forget | ASCII Lint, PostToolUse warn-only linter for fenced ASCII blocks in *.md. Implements 5 rules from designs/ascii-design-system.md §A.3. Severity is locked to `warn` (D3); never blocks an Edit/Write. |
 | <span id="hook-write-edit-posttool-code-comment-glyph-warn"></span>`code-comment-glyph-warn` | `Write\|Edit` | Fire-and-forget | Code Comment Glyph Warn, PostToolUse advisory linter. |
 | <span id="hook-write-edit-posttool-ui-change-detector"></span>`ui-change-detector` | `Write\|Edit` | Injects | Watches Edit/Write on UI-shaped files. When detected and the dev stack is live, emits an `additionalContext` nudge prompting the user to run /ork:expect on the affected route. Diff-aware (single route per change), debounced, and skippable per-session. |
-| <span id="hook-write-edit-skill-redact-secrets"></span>`redact-secrets` | `Write\|Edit` | Fire-and-forget | Warns if potential secrets appear in Write, Edit, or Bash tool output. |
 | <span id="hook-write-edit-posttool-write-stale-import-detector"></span>`stale-import-detector` | `Write\|Edit` | Blocks | After a Write creates a new file (or a previously existing file is gone), greps the repo for imports of the old path and injects an advisory listing the stale import sites. |
 | <span id="hook-write-edit-posttool-write-debt-marker-tracker"></span>`debt-marker-tracker` | `Write\|Edit` | Injects | The capture half of the deferred-debt feature (counterpart to the YAGNI gate). When an agent takes a deliberate shortcut it drops an inline marker: |
 | <span id="hook-write-edit-posttool-check-plugins-drift"></span>`check-plugins-drift` | `Write\|Edit` | Injects | M139 issue #1782 (C5 plugins/ drift detector). |
 | <span id="hook-write-edit-posttool-write-edit-history-tracker"></span>`edit-history-tracker` | `Write\|Edit` | Fire-and-forget | Companion to prompt/thrash-detector.ts (#1285). Maintains a rolling JSONL log of recent Write/Edit events so the thrash detector can read the history at UserPromptSubmit time. |
 | <span id="hook-write-edit-posttool-commit-nudge"></span>`commit-nudge` | `Write\|Edit` | Injects | Commit Nudge, Escalating reminders to commit work |
-| <span id="hook-bash-skill-redact-secrets"></span>`redact-secrets` | `Bash` | Fire-and-forget | Warns if potential secrets appear in Write, Edit, or Bash tool output. |
 | <span id="hook-bash-posttool-commit-nudge"></span>`commit-nudge` | `Bash` | Injects | Commit Nudge, Escalating reminders to commit work |
 | <span id="hook-bash-posttool-bash-gh-rate-limit-tracker"></span>`gh-rate-limit-tracker` | `Bash` | Injects | GitHub Rate-Limit Tracker |
 | <span id="hook-bash-posttool-bash-session-heartbeat-publisher"></span>`session-heartbeat-publisher` | `Bash` | Fire-and-forget | Detects structural git/gh operations in the Bash command + output and publishes a distilled JSON state file to ~/.claude/state/orchestkit/&lt;repo&gt;/&lt;session-id&gt;.json |
 | <span id="hook-agent-taskupdate-taskcreate-posttool-task-team-member-start"></span>`team-member-start` | `Agent\|TaskUpdate\|TaskCreate` | Fire-and-forget | Links spawned teammates to the team activity log after successful spawn. Only fires for team-scoped spawns (tool_input.team_name present). |
 | <span id="hook-skill-posttool-expect-fingerprint-saver"></span>`fingerprint-saver` | `Skill` | Injects | Expect Fingerprint Auto-Saver (#1191) |
-| <span id="hook-skill-posttool-expect-snapshot-recorder"></span>`snapshot-recorder` | `Skill` | Injects | Expect Snapshot Recorder (M125 #6) |
 | <span id="hook-skill-posttool-design-import-auto-verify"></span>`auto-verify` | `Skill` | Injects | Design-Import Auto-Verify (#1386) |
 | <span id="hook-bash-write-edit-agent-taskupdate-taskcreate-skill-notebookedit-posttool-heartbeat"></span>`heartbeat` | `Bash\|Write\|Edit\|Agent\|TaskUpdate\|TaskCreate\|Skill\|NotebookEdit` | Fire-and-forget | Updates sessions.last_heartbeat for the current sid on every PostToolUse, rate-limited to once per 5 seconds via a module-level cache. Keeps the DB pressure bounded, even a hot tool-use loop touches at most one row per session every 5s. |
-| <span id="hook-bash-write-edit-agent-taskupdate-taskcreate-skill-notebookedit-posttool-chain-staleness-checker"></span>`chain-staleness-checker` | `Bash\|Write\|Edit\|Agent\|TaskUpdate\|TaskCreate\|Skill\|NotebookEdit` | Fire-and-forget | Layer 3 of the 4-layer coordination architecture. Watches the project-local chain state file (`.claude/chain/state.json`) for activity. |
 | <span id="hook-bash-write-edit-agent-taskupdate-taskcreate-skill-notebookedit-posttool-metrics-dispatcher"></span>`metrics-dispatcher` | `Bash\|Write\|Edit\|Agent\|TaskUpdate\|TaskCreate\|Skill\|NotebookEdit` | Injects | Collapses the async hooks that fire on the PostToolUse catchall matcher into a single subprocess invocation: one node cold-start per event instead of one per handler. |
 | <span id="hook-read-grep-glob-webfetch-websearch-posttool-context-crossing-warn"></span>`context-crossing-warn` | `Read\|Grep\|Glob\|WebFetch\|WebSearch` | Injects | Context-Crossing Warn, Issue #1470 (extended by M119 dogfood cluster) |

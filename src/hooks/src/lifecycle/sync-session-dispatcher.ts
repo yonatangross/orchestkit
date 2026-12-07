@@ -3,11 +3,9 @@
 
 /**
  * Sync Session Dispatcher — SessionStart Hook
- * Consolidates 4 synchronous SessionStart hooks into a single dispatcher.
+ * Consolidates the synchronous SessionStart hooks into a single dispatcher.
  *
  * Consolidated hooks:
- * - analytics-consent-check (may return systemMessage)
- * - prefill-guard (may return systemMessage via outputWarning)
  * - mcp-health-check (may return additionalContext via outputWithContext)
  *
  * NOT consolidated (remain separate in hooks.json):
@@ -27,8 +25,6 @@ import { outputSilentSuccess, extractContext } from '../lib/common.js';
 import { appendAnalytics, hashProject } from '../lib/analytics.js';
 
 // Import consolidated hook implementations
-import { analyticsConsentCheck } from './analytics-consent-check.js';
-import { prefillGuard } from './prefill-guard.js';
 import { mcpHealthCheck } from './mcp-health-check.js';
 
 // Rules materialization — write to .claude/rules/ BEFORE CC loads instructions
@@ -55,8 +51,6 @@ interface SyncHookConfig {
  * skipOnResume hooks are skipped on source=compact|resume to save ~500ms.
  */
 const SYNC_HOOKS: SyncHookConfig[] = [
-  { name: 'analytics-consent-check', fn: analyticsConsentCheck, skipOnResume: true },
-  { name: 'prefill-guard', fn: prefillGuard },  // Always run — checks session safety
   { name: 'mcp-health-check', fn: mcpHealthCheck, skipOnResume: true },
 ];
 

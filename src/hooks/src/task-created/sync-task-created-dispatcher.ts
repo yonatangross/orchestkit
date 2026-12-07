@@ -4,12 +4,11 @@
 /**
  * Sync TaskCreated Dispatcher
  *
- * Consolidates 2 TaskCreated hooks + webhook forwarder into a single
+ * Wraps the TaskCreated tracker into a single
  * hooks.json entry. Runs handlers sequentially, merges additionalContext.
  *
  * Consolidated hooks (execution order):
  * 1. creation-tracker         (async — logs events + analytics)
- * 2. task-progress-initializer (sync — initializes progress bar state)
  *
  * @hook TaskCreated
  * @since v7.28.0
@@ -20,7 +19,6 @@ import { outputSilentSuccess, extractContext } from '../lib/common.js';
 
 // Import existing handler functions
 import { creationTracker } from './creation-tracker.js';
-import { taskProgressInitializer } from './task-progress-initializer.js';
 import { NOOP_CTX } from '../lib/context.js';
 
 const HOOK_NAME = 'sync-task-created-dispatcher';
@@ -35,15 +33,6 @@ export async function syncTaskCreatedDispatcher(input: HookInput, hookCtx: HookC
     if (ctx) contextParts.push(ctx);
   } catch (err) {
     hookCtx.log(HOOK_NAME, `creation-tracker failed: ${(err as Error).message}`, 'warn');
-  }
-
-  // Phase 2: Progress initializer (state setup for progress bar) — sync
-  try {
-    const result = taskProgressInitializer(input, hookCtx);
-    const ctx = extractContext(result);
-    if (ctx) contextParts.push(ctx);
-  } catch (err) {
-    hookCtx.log(HOOK_NAME, `task-progress-initializer failed: ${(err as Error).message}`, 'warn');
   }
 
   if (contextParts.length === 0) return outputSilentSuccess();

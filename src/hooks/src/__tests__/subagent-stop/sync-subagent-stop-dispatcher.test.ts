@@ -52,22 +52,21 @@ vi.mock('node:child_process', () => ({
   execFileSync: vi.fn(() => '').mockReturnValue('main\n'),
 }));
 
-// GH-4158: under the shared-reader contract output-validator can no longer
-// block via any payload (the reader skips empty strings, so Check 1 is
-// unreachable through input data). The dispatcher's continue:false
-// short-circuit is still wired, so its test flips this flag to make a mocked
-// validator block and proves the mechanism survives.
+// output-validator was removed (its only block condition was unreachable).
+// The dispatcher's block short-circuits are still wired, so their tests flip
+// this flag to make a mocked subagent-quality-gate block and prove the
+// mechanism survives.
 // 2026-12-05 hook audit: a SubagentStop block is decision:"block" (the shape
 // outputStopBlock returns); continue:false is a whole-session halt. The mock
 // can produce either, and the dispatcher must short-circuit on both.
 const blockValidator = vi.hoisted(() => ({ active: false, shape: 'decision' as 'decision' | 'halt' }));
 
-vi.mock('../../subagent-stop/output-validator.js', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('../../subagent-stop/output-validator.js')>();
+vi.mock('../../subagent-stop/subagent-quality-gate.js', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../../subagent-stop/subagent-quality-gate.js')>();
   return {
     ...actual,
-    outputValidator: (...args: Parameters<typeof actual.outputValidator>) => {
-      if (!blockValidator.active) return actual.outputValidator(...args);
+    subagentQualityGate: (...args: Parameters<typeof actual.subagentQualityGate>) => {
+      if (!blockValidator.active) return actual.subagentQualityGate(...args);
       return blockValidator.shape === 'decision'
         ? { decision: 'block' as const, reason: 'synthetic block (short-circuit probe)' }
         : { continue: false as const, stopReason: 'synthetic halt (short-circuit probe)' };
@@ -100,7 +99,6 @@ function expectNotBlocked(result: { continue?: boolean; decision?: string }): vo
 // =============================================================================
 
 import { syncSubagentStopDispatcher } from '../../subagent-stop/sync-subagent-stop-dispatcher.js';
-import { outputValidator } from '../../subagent-stop/output-validator.js';
 import { createTestContext } from '../fixtures/test-context.js';
 
 /**
@@ -141,45 +139,12 @@ describe('sync-subagent-stop-dispatcher (#3200 regression)', () => {
       expectNotBlocked(result);
     });
 
-    test('output-validator alone does not block when the field is absent', () => {
-      const input = realCcSubagentStopInput();
-
-      const result = outputValidator(input, testCtx);
-
-      expectNotBlocked(result);
-      // and it must not claim the agent failed for a field CC never sent
-      expect(result.systemMessage ?? '').not.toContain('Agent produced empty output');
-    });
-
-    test('an absent field is not reported as a very-short-output warning', () => {
-      // Arrange: no result field in any supported name. A DELIVERED short
-      // message does warn now that the hook reads last_assistant_message
-      // (pinned by output-validator.test.ts T1); absent must not.
-      const input = realCcSubagentStopInput({ last_assistant_message: undefined });
-
-      const result = outputValidator(input, testCtx);
-
-      expect(result.systemMessage ?? '').not.toContain('very short');
-    });
   });
 
   describe('the gate still works where it is meaningful', () => {
-    // GH-4158: the reader skips empty strings, so an explicitly empty legacy
-    // agent_output is indistinguishable from an absent result and must not
-    // block. The empty-result signal belongs to empty-result-detector, which
-    // sits FIRST in SYNC_HOOKS and warns without blocking (#3200 posture).
-    test('an explicitly EMPTY legacy agent_output does not block (reader skips empty strings)', () => {
-      const input = realCcSubagentStopInput({ agent_output: '' });
-
-      const result = outputValidator(input, testCtx);
-
-      expectNotBlocked(result);
-      expect(result.systemMessage ?? '').not.toContain('Errors:');
-    });
-
     test('the dispatcher DOES short-circuit when a hook legitimately blocks', () => {
-      // Arrange: no payload can make output-validator block anymore (GH-4158),
-      // so the mechanism is probed with a mocked validator that blocks.
+      // Arrange: no real payload makes a member block on demand,
+      // so the mechanism is probed with a mocked quality gate that blocks.
       blockValidator.active = true;
       blockValidator.shape = 'decision';
       try {
@@ -235,16 +200,6 @@ describe('sync-subagent-stop-dispatcher (#3200 regression)', () => {
         blockValidator.active = false;
         laterMessage.text = '';
       }
-    });
-
-    test('a healthy delivered output passes and does not block', () => {
-      const input = realCcSubagentStopInput({
-        agent_output: 'A sufficiently long and healthy agent output that clears the fifty character minimum.',
-      });
-
-      const result = outputValidator(input, testCtx);
-
-      expectNotBlocked(result);
     });
   });
 

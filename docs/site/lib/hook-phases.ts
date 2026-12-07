@@ -25,7 +25,6 @@ export const HOOK_PHASES: readonly HookPhase[] = [
 		slugs: [
 			"session-start",
 			"cwd-changed",
-			"setup",
 			"config-change",
 			"instructions-loaded",
 			"session-end",

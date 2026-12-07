@@ -1,0 +1,8 @@
+{
+  "slug": "lean-hooks-processes",
+  "source": "docs/refactor--lean-hooks-main/index.html",
+  "title": "Lean hooks: processes started per event",
+  "description": "Hook processes started per event before and after the second hook cull. Pick an event to see the change.",
+  "tags": ["hooks", "performance"],
+  "date": "2026-12-07"
+}

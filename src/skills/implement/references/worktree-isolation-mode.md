@@ -56,14 +56,6 @@ If merge conflicts arise:
 3. Apply user's chosen resolution
 4. Re-run Phase 6 verification on merged result
 
-## Context Gate Integration
-
-When running in a worktree, the `context-gate` SubagentStart hook raises concurrency limits:
-- `MAX_CONCURRENT_BACKGROUND`: 6 → 10 (worktree isolation reduces contention)
-- `MAX_AGENTS_PER_RESPONSE`: 8 → 12
-
-This is safe because worktree agents operate on an isolated file tree.
-
 ## Config Sharing (CC 2.1.63+)
 
 Project configs and auto-memory are **automatically shared** across git worktrees. No manual copying needed:

@@ -19,18 +19,6 @@ export interface LoadedFile {
   byte_size?: number;
 }
 
-export interface DriftCache {
-  version: '1.0';
-  lastSession: string;
-  fileHashes: Record<string, string>;
-}
-
-export interface ProjectSignal {
-  check: () => boolean;
-  ruleName: string;
-  description: string;
-}
-
 /**
  * Session-scoped accumulator for token-budget-tracker (#2475).
  * Lives at <sessionTempDir>/instruction-budget.json.
@@ -43,16 +31,3 @@ export interface InstructionBudgetState {
   warned: boolean;
 }
 
-/**
- * Session-scoped accumulator for smart-suggestions (#2475).
- * Lives at <sessionTempDir>/loaded-instructions.json.
- */
-export interface LoadedInstructionsState {
-  version: '1.0';
-  /** basenames of instruction files loaded so far this session */
-  files: string[];
-  /** current missing-rule suggestions (recomputed per firing) */
-  suggestions: string[];
-  /** suggestion message already surfaced this session (notify once) */
-  notified: boolean;
-}

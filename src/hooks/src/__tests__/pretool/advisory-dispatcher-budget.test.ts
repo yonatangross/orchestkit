@@ -30,8 +30,8 @@ const ctxResult = (additionalContext: string) => ({
 });
 
 // Advisory hooks (in registry order): first small (fits), second huge (dropped by cap)
-vi.mock('../../pretool/bash/error-pattern-warner.js', () => ({
-  errorPatternWarner: () => ctxResult(SMALL_CTX),
+vi.mock('../../pretool/bash/sdlc-skill-nudge.js', () => ({
+  sdlcSkillNudge: () => ctxResult(SMALL_CTX),
 }));
 vi.mock('../../pretool/bash/affected-tests-finder.js', () => ({
   affectedTestsFinder: () => ctxResult(HUGE_CTX),

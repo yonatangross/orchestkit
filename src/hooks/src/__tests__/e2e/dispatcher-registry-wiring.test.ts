@@ -53,7 +53,6 @@ describe('Dispatcher Registry Wiring E2E', () => {
       'SubagentStart',
       'SubagentStop',
       'Notification',
-      'Setup',
     ];
 
     it.each(REQUIRED_EVENTS)('should have hooks registered for %s event', (event) => {
@@ -65,7 +64,6 @@ describe('Dispatcher Registry Wiring E2E', () => {
       // Issue #653: Migrated from fire-and-forget spawn pattern to native async: true.
       // CC 2.1.40+ handles async hooks without terminal spam.
       // Eliminates per-event process spawning — fixes Windows console flashing (#644).
-      // Setup uses sync-setup-dispatcher (not async) — excluded from this test
       // v7.30.0: SessionStart, Notification, SubagentStop, TeammateIdle dispatchers flattened — individual async hooks (#1264)
       // v7.30.0: PostToolUse dispatcher flattened — per-matcher async entries + auto-lint sync (#1284)
       // No unified dispatchers remain for async events — all are flattened
@@ -75,7 +73,6 @@ describe('Dispatcher Registry Wiring E2E', () => {
       const postToolHooks = postToolGroups.flatMap(g => g.hooks);
       const flattenedPostToolEntries = [
         'posttool/commit-nudge',
-        'skill/redact-secrets',
         'posttool/task/team-member-start',
         'posttool/expect/fingerprint-saver',
       ];
@@ -107,7 +104,7 @@ describe('Dispatcher Registry Wiring E2E', () => {
       // v7.30.0: Notification dispatcher flattened — 2 individual async hooks (#1264)
       const notificationGroups = hooksConfig.hooks.Notification || [];
       const notificationHooks = notificationGroups.flatMap(g => g.hooks);
-      const flattenedNotificationEntries = ['notification/desktop', 'notification/sound'];
+      const flattenedNotificationEntries = ['notification/notify'];
       for (const entry of flattenedNotificationEntries) {
         const hook = notificationHooks.find(h => commandPath(h).includes(entry));
         expect(hook, `Notification should have flattened entry ${entry}`).toBeDefined();
@@ -374,7 +371,11 @@ describe('Dispatcher Registry Wiring E2E', () => {
       // 110 -> 109: lifecycle/cc-version-check is sync now: an async hook's systemMessage reaches the model, not the person.
       // 109 to 108 (#4684): stop/goal-tracker is synchronous so its brake precedes the next tool call.
       // 108 -> 94: hook cull PR 1 retired 14 async hooks.
-      expect(asyncHooks.length, 'Should have exactly 94 async hooks').toBe(94);
+      expect(asyncHooks.length, 'Should have exactly 84 async hooks').toBe(84);
+      // 86 to 84: merges removed the notification/sound entry and the session-finalizer entry.
+      // 90 to 86: lean cut removed redact-secrets (two entries), expect/snapshot-recorder and chain-staleness-checker.
+      // 93 to 90: lean cut removed three async hooks (analytics-liveness-check, hook-token-check, model-switch-telemetry).
+      // 94 to 93: lean cut removed the Setup webhook-forwarder entry with the Setup event.
     });
 
     // v7.30.0: Notification dispatcher flattened — 2 individual async hooks (#1264)
@@ -382,33 +383,13 @@ describe('Dispatcher Registry Wiring E2E', () => {
       const notificationGroups = hooksConfig.hooks.Notification || [];
       const allHooks = notificationGroups.flatMap(g => g.hooks);
 
-      const desktopHook = allHooks.find(h => commandPath(h).includes('notification/desktop'));
-      expect(desktopHook, 'Notification desktop hook should exist').toBeDefined();
-      expect(commandPath(desktopHook ?? {}), 'Notification desktop should use run-hook.mjs').toContain('run-hook.mjs');
-      expect(desktopHook?.async, 'Notification desktop should have async: true').toBe(true);
-
-      const soundHook = allHooks.find(h => commandPath(h).includes('notification/sound'));
-      expect(soundHook, 'Notification sound hook should exist').toBeDefined();
-      expect(soundHook?.async, 'Notification sound should have async: true').toBe(true);
-    });
-  });
-
-  describe('Setup Hook Once Flag', () => {
-    it('should have once: true for first-run setup hooks', () => {
-      const setupGroups = hooksConfig.hooks.Setup || [];
-      const allHooks = setupGroups.flatMap(g => g.hooks);
-
-      const onceHookPatterns = [
-        'first-run-setup',
-        'dependency-version-check',
-      ];
-
-      for (const pattern of onceHookPatterns) {
-        const hook = allHooks.find(h => commandPath(h).includes(pattern));
-        if (hook) {
-          expect(hook.once, `${pattern} should have once: true`).toBe(true);
-        }
-      }
+      const notifyHook = allHooks.find(h => commandPath(h).includes('notification/notify'));
+      expect(notifyHook, 'Notification notify hook should exist').toBeDefined();
+      expect(commandPath(notifyHook ?? {}), 'Notification notify should use run-hook.mjs').toContain('run-hook.mjs');
+      expect(notifyHook?.async, 'Notification notify should have async: true').toBe(true);
+      // The merged hook replaced two entries: neither old id may come back.
+      expect(allHooks.some(h => commandPath(h).includes('notification/desktop'))).toBe(false);
+      expect(allHooks.some(h => commandPath(h).includes('notification/sound'))).toBe(false);
     });
   });
 
@@ -525,7 +506,7 @@ describe('Dispatcher Registry Wiring E2E', () => {
       // 110 -> 109: lifecycle/cc-version-check is sync now: an async hook's systemMessage reaches the model, not the person.
       // 109 to 108 (#4684): stop/goal-tracker is synchronous so its brake precedes the next tool call.
       // 108 -> 94: hook cull PR 1 retired 14 async hooks.
-      expect(asyncCount).toBe(94);
+      expect(asyncCount).toBe(84);
     });
 
     it('should have hooks for all critical security operations', () => {
