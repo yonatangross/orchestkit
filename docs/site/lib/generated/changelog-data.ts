@@ -18,6 +18,20 @@ export interface ChangelogEntry {
 
 export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
   {
+    "version": "10.25.2",
+    "date": "2026-12-07",
+    "compareUrl": "https://github.com/yonatangross/orchestkit/compare/v10.25.1...v10.25.2",
+    "sections": [
+      {
+        "type": "changed",
+        "heading": "Miscellaneous",
+        "items": [
+          "prune 158 archived playground dir(s) from main ([#5640](https://github.com/yonatangross/orchestkit/issues/5640)) ([c6a2999](https://github.com/yonatangross/orchestkit/commit/c6a29998dc05bf0955db738618547dec187c743b))"
+        ]
+      }
+    ]
+  },
+  {
     "version": "10.25.1",
     "date": "2026-12-07",
     "compareUrl": "https://github.com/yonatangross/orchestkit/compare/v10.25.0...v10.25.1",
