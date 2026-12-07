@@ -428,7 +428,10 @@ function getPluginDirs() {
     return fs.readdirSync(PLUGINS_DIR)
       .filter(d => {
         const p = path.join(PLUGINS_DIR, d);
-        return fs.statSync(p).isDirectory() && !d.startsWith('.');
+        // ork-agy is the Antigravity export of ork (same agents, mapped
+        // tiers), not a Claude Code plugin: indexing it would list every
+        // agent twice.
+        return fs.statSync(p).isDirectory() && !d.startsWith('.') && d !== 'ork-agy';
       })
       .sort()
       .map(d => path.join(PLUGINS_DIR, d));

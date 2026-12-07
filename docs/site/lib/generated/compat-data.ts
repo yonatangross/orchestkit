@@ -96,7 +96,7 @@ export const COMPAT_ROWS: CompatRow[] = [
   {
     "id": "agy",
     "name": "Antigravity",
-    "route": "plugin (claude-code)",
+    "route": "ork-agy plugin",
     "minVersion": null,
     "roles": null,
     "hooksIssue": null,

@@ -34,7 +34,10 @@ const GETS: Record<HostId, { gets: string; hooks: boolean }> = {
 	opencode: { gets: "Agent Skills through skills.sh (a starter set of 12)", hooks: false },
 	muse: { gets: "skills through .agents/skills", hooks: false },
 	pi: { gets: "skills through the shipped pi manifest", hooks: false },
-	agy: { gets: "skills through workspace .agents/skills", hooks: false },
+	agy: {
+		gets: "skills through workspace .agents/skills, or skills and agents from the ork-agy plugin (agent tiers mapped to agy's)",
+		hooks: false,
+	},
 };
 
 export const HOST_SUPPORT: readonly HostSupport[] = HOST_INSTALLS.map((spec) => ({
