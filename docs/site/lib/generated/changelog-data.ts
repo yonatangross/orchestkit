@@ -18,6 +18,36 @@ export interface ChangelogEntry {
 
 export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
   {
+    "version": "10.25.0",
+    "date": "2026-12-07",
+    "compareUrl": "https://github.com/yonatangross/orchestkit/compare/v10.24.5...v10.25.0",
+    "sections": [
+      {
+        "type": "added",
+        "heading": "Features",
+        "items": [
+          "**agy:** export ork as plugins/ork-agy with agy agent tiers ([#5604](https://github.com/yonatangross/orchestkit/issues/5604)) ([0be2668](https://github.com/yonatangross/orchestkit/commit/0be26688b7ac4f705bf60477ed8d766757684415))"
+        ]
+      },
+      {
+        "type": "changed",
+        "heading": "Miscellaneous",
+        "items": [
+          "**traffic:** snapshot week of 2026-11-30 ([#5629](https://github.com/yonatangross/orchestkit/issues/5629)) ([52506c4](https://github.com/yonatangross/orchestkit/commit/52506c4498586e61463a82795e1142dee034df4b))"
+        ]
+      },
+      {
+        "type": "changed",
+        "heading": "Code Refactoring",
+        "items": [
+          "**agents:** remove the agents nothing uses ([#5620](https://github.com/yonatangross/orchestkit/issues/5620)) ([7d4e604](https://github.com/yonatangross/orchestkit/commit/7d4e6044b2a484f692c95f33661d7b1b087094f6))",
+          "**hooks:** remove the hooks nothing reads, merge paired ones ([#5627](https://github.com/yonatangross/orchestkit/issues/5627)) ([ee8c5c6](https://github.com/yonatangross/orchestkit/commit/ee8c5c6e930984178b35e055372f47232c575940))",
+          "**skills:** hide reference skills and delete the unused ones ([#5621](https://github.com/yonatangross/orchestkit/issues/5621)) ([205faf7](https://github.com/yonatangross/orchestkit/commit/205faf72a99be1148471c813cbea3a39d5eda8d1))"
+        ]
+      }
+    ]
+  },
+  {
     "version": "10.24.5",
     "date": "2026-12-07",
     "compareUrl": "https://github.com/yonatangross/orchestkit/compare/v10.24.4...v10.24.5",

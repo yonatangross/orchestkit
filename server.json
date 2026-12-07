@@ -8,7 +8,7 @@
     "url": "https://github.com/yonatangross/orchestkit",
     "source": "github"
   },
-  "version": "10.24.5",
+  "version": "10.25.0",
   "remotes": [
     {
       "type": "streamable-http",
