@@ -14,8 +14,8 @@ const HOOKS_DIR = join(process.cwd(), "content/docs/reference/hooks");
 describe("library hook anchors", () => {
   const hooks = LIBRARY_ITEMS.filter((item) => item.kind === "hook");
 
-  it("finds all 134 hooks", () => {
-    expect(hooks).toHaveLength(134);
+  it("finds all 122 hooks", () => {
+    expect(hooks).toHaveLength(122);
   });
 
   it("has the anchor of every hook href on its event page", () => {

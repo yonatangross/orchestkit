@@ -1,13 +1,13 @@
 ---
 title: "Doctor: Hook Validation"
-description: "OrchestKit uses 134 global hook entries across 32 event types, compiled into 10 bundles."
+description: "OrchestKit uses 122 global hook entries across 32 event types, compiled into 10 bundles."
 ---
 
 > Part of the [Doctor](/docs/reference/skills/doctor) skill reference. The main page carries the skill itself; this page holds material that used to sit at the bottom of it.
 
 ## Overview
 
-OrchestKit uses 134 global hook entries across 32 event types, compiled into 10 bundles. This reference explains how to validate and troubleshoot hooks.
+OrchestKit uses 122 global hook entries across 32 event types, compiled into 10 bundles. This reference explains how to validate and troubleshoot hooks.
 
 ## Hook Architecture
 
@@ -69,7 +69,6 @@ hooks.json (63 global + 22 agent-scoped + 1 skill-scoped entries)
 | posttool.mjs | Post-execution | Yes |
 | pretool.mjs | Pre-execution | No |
 | prompt.mjs | Prompt enhancement | Yes |
-| setup.mjs | Initialization | Yes |
 | skill.mjs | Skill-scoped hooks | No |
 | stop.mjs | Conversation end | Yes |
 | subagent.mjs | Agent lifecycle | No |

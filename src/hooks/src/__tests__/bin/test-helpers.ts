@@ -48,7 +48,6 @@ export function getBundleName(hookName: string): string | null {
     'subagent-start': 'subagent',
     'subagent-stop': 'subagent',
     notification: 'notification',
-    setup: 'setup',
     skill: 'skill',
   };
   return bundleMap[prefix] || null;

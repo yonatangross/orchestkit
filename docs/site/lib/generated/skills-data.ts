@@ -713,7 +713,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "configure",
     "description": "Interactive wizard for OrchestKit settings: MCP servers, hook permissions, keybindings, presets. Use when customizing plugin behavior.",
     "version": "1.0.1",
-    "sha256": "dda3ce80687305521ee0b86b8244cb413d9efff505c53d9236c358482de68299",
+    "sha256": "6b313dcc89d0faedd7a389e67079f4beaa6b1ede73b2773b8d7678296c149501",
     "author": "OrchestKit",
     "tags": [
       "configuration",
@@ -1343,7 +1343,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "doctor",
     "description": "Diagnoses OrchestKit and project health: manifests, hooks, skills, agents, MCP servers, CC version and permissions, with severity and remedies. Use for doctor checks or pre-release health. Not CC's built-in /doctor.",
     "version": "3.3.0",
-    "sha256": "e26e9ae1f7a98dcb3d5f9e514f681145365c4ada62d79cfd39ce1e4c63a4751f",
+    "sha256": "6df7e3084106ce1a8b6420a670e11bca0b1c1feb48ec746b56c1d2560e572fb8",
     "author": "OrchestKit",
     "tags": [
       "health-check",
@@ -1533,7 +1533,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "errors",
     "description": "Claude Code session error triage: categorizes network, auth, model, tool and permission errors, finds prior occurrences, suggests recovery. Use when a session hits errors or failures.",
     "version": "1.0.0",
-    "sha256": "0b1dd9f50bb0d2c2350aa460266214fd7014c4958531d2b3f33664625b2b36e5",
+    "sha256": "11295785181534c16151745a984141f56ab4bd970ec8d7740f37bc32b136f72b",
     "author": "OrchestKit",
     "tags": [
       "errors",
@@ -1561,7 +1561,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "expect",
     "description": "Diff-aware browser testing: maps the git diff to affected pages, plans and runs targeted checks via agent-browser. Use when testing UI changes before merge. Not for writing tests (use cover), grading a suite (use verify) or unit tests.",
     "version": "1.2.0",
-    "sha256": "927e0639fef16a2473dd98fd01fc4951eed2f0eb57a4c9c7475c3df182f852a2",
+    "sha256": "345d7d1c055485300cbd1f198c6ccec310d6ff3fd97268d51e254e4729be029f",
     "author": "OrchestKit",
     "tags": [
       "testing",
@@ -2840,7 +2840,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "telemetry-inspect",
     "description": "Read-only check of this project's OrchestKit telemetry files: write counts, sizes, schema locks, growth and orphans. Use when verifying the observability pipeline or hunting a missing writer.",
     "version": "1.0.0",
-    "sha256": "37b9c00ba48c1e93fabe28f333bcf8e023fbeedee6e29abe66bbc40c97d11518",
+    "sha256": "152623f9aa70b1a551d9b243e3c5065b2b0461bb0c5e6e1359f8d97633100d49",
     "author": "OrchestKit",
     "tags": [
       "telemetry",

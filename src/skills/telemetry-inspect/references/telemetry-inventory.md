@@ -58,8 +58,7 @@ Note: `appendAnalytics` writes its own filename set (`task-usage.jsonl`, `team-a
 | `.claude/logs/context7-telemetry.log` | `pretool/mcp/context7-tracker` |
 | `.claude/logs/hooks.log` | `lib/log.ts` (`logHook`, all hooks) |
 | `.claude/logs/permission-feedback.log` | `lib/log.ts` (`logPermissionFeedback`) |
-| `.claude/logs/permission-denials.jsonl` | `permission-denied/denial-logger`, `permission-denied/denial-notification` |
-| `.claude/logs/agent-state.json` | `subagent-start/context-gate` |
+| `.claude/logs/permission-denials.jsonl` | `permission-denied/denial-recorder` |
 
 ### `.claude/state/`
 
@@ -71,8 +70,6 @@ Note: `appendAnalytics` writes its own filename set (`task-usage.jsonl`, `team-a
 | `.claude/state/plugins-snapshot.json` | `lifecycle/plugins-drift-snapshot`, `posttool/check-plugins-drift` |
 | `.claude/state/dev-stack.json` | `lib/dev-stack-state` |
 | `.claude/state/expect-auto-fires.json` | `posttool/ui-change-detector` |
-| `.claude/state/expect-snapshots/` | `posttool/expect/snapshot-recorder` |
-| `.claude/state/worktree-advisory-*.md` | `lib/worktree-advisory` (consumed by `prompt/worktree-advisory-consumer`) |
 | `.claude/state/session-*-token-accum.json` | `lib/session-token-accum` (called from `lifecycle/pre-compact-task-done-prompt`, `posttool/context-crossing-warn`) |
 
 ### `.claude/feedback/`
@@ -80,10 +77,7 @@ Note: `appendAnalytics` writes its own filename set (`task-usage.jsonl`, `team-a
 | Path | Writer |
 |------|--------|
 | `.claude/feedback/learned-patterns.json` | `lifecycle/pattern-sync-pull`, `permission/learning-tracker` |
-| `.claude/feedback/consent-log.json` | `lifecycle/analytics-consent-check` |
-| `.claude/feedback/dependency-check-cache.json` | `lifecycle/dependency-version-check` |
 | `.claude/feedback/changelog-decisions.json` | `lib/decision-history` |
-| `.claude/feedback/instruction-drift-cache.json` | `instructions-loaded/drift-detection` |
 
 ## Deprecated / orphaned files (writer removed or unwired — flag as orphans, do not re-create)
 

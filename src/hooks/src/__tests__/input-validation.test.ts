@@ -247,10 +247,9 @@ describe('validateHookInput', () => {
       });
     });
 
-    // -- stop/setup/lifecycle hooks (lenient) --
-    describe('stop/setup/lifecycle hooks (lenient)', () => {
+    // -- stop/lifecycle hooks (lenient) --
+    describe('stop/lifecycle hooks (lenient)', () => {
       test.each([
-        ['setup/unified-dispatcher'],
         ['lifecycle/session-cleanup'],
       ])('%s: no warnings with minimal input', (hookName) => {
         const result = validateHookInput({}, hookName);
@@ -261,7 +260,7 @@ describe('validateHookInput', () => {
 
     // -- skill hooks --
     describe('skill hooks', () => {
-      const hookName = 'skill/redact-secrets';
+      const hookName = 'skill/review-post-gate';
 
       test('warns when tool_name is missing (skill hooks are tool-based)', () => {
         const result = validateHookInput({}, hookName);

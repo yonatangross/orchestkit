@@ -12,9 +12,6 @@ import { Count } from "@/components/count";
 A Claude Code session is bookended by startup and shutdown. OrchestKit hooks at every boundary to load context, track metrics, coordinate with other instances, and clean up when you leave, all without blocking your workflow.
 
 ```
-Setup (first run)
-  |
-  v
 SessionStart -----> UserPromptSubmit (repeated) -----> Stop
   |                        |                             |
   |  load context          |  inject memory,             |  fire-and-forget:
@@ -30,21 +27,6 @@ SessionStart -----> UserPromptSubmit (repeated) -----> Stop
                                                     (done)
 ```
 
-## Setup Hooks
-
-Setup hooks run when the plugin is installed or during maintenance windows. They are registered under the `Setup` event in `hooks.json` (<Count k="hooks.byEvent.Setup" /> entries).
-
-| Hook | Purpose | Runs Once? |
-|------|---------|------------|
-| `setup/unified-dispatcher` | Fire-and-forget launcher for background setup tasks | No |
-| `setup/setup-check` | Validate plugin installation integrity | Yes |
-| `setup/first-run-setup` | Create `.claude/` directories, initialize config files | Yes |
-| `setup/setup-maintenance` | Periodic cleanup of stale files and caches | No |
-| `setup/setup-repair` | Self-heal corrupted configuration files | No |
-| `setup/monorepo-detector` | Detect monorepo structure and set workspace context | Yes |
-
-Hooks marked "Runs Once" use the `"once": true` flag in `hooks.json`, so they execute only on the first invocation per session.
-
 ## SessionStart Hooks
 
 When a new session begins, these hooks fire in order (`hooks.json` registers <Count k="hooks.byEvent.SessionStart" /> SessionStart entries, several of them dispatchers):
@@ -58,7 +40,6 @@ Spawns a detached background process that runs startup tasks in parallel without
 - **pattern-sync-pull**: Pull learned patterns from previous sessions
 - **coordination-init**: Register this instance for multi-instance coordination
 - **decision-sync-pull**: Pull decision history
-- **dependency-version-check**: Check for outdated dependencies
 </Step>
 
 <Step>
@@ -232,6 +213,5 @@ OrchestKit uses 6 unified dispatchers across the lifecycle. Each is a single `ho
 | `stop-fire-and-forget.mjs` | Stop | 7 | Detached background worker |
 | `subagent-stop/unified-dispatcher` | SubagentStop | varies | Fire-and-forget |
 | `notification/unified-dispatcher` | Notification | varies | Fire-and-forget |
-| `setup/unified-dispatcher` | Setup | varies | Fire-and-forget |
 
 The fire-and-forget pattern is used exclusively for non-blocking operations: analytics, network I/O, and cleanup tasks that can fail silently without impacting the user's workflow.

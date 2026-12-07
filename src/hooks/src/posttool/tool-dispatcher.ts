@@ -51,7 +51,6 @@ import { autoLint } from './auto-lint.js';
 import { asciiLint } from './ascii-lint.js';
 import { codeCommentGlyphWarn } from './code-comment-glyph-warn.js';
 import { uiChangeDetector } from './ui-change-detector.js';
-import { redactSecrets } from '../skill/redact-secrets.js';
 import { staleImportDetector } from './write/stale-import-detector.js';
 import { debtMarkerTracker } from './write/debt-marker-tracker.js';
 import { checkPluginsDrift } from './check-plugins-drift.js';
@@ -61,10 +60,8 @@ import { ghRateLimitTracker } from './bash/gh-rate-limit-tracker.js';
 import { sessionHeartbeatPublisher } from './bash/session-heartbeat-publisher.js';
 import { teamMemberStart } from './task/team-member-start.js';
 import { fingerprintSaver } from './expect/fingerprint-saver.js';
-import { expectSnapshotRecorder } from './expect/snapshot-recorder.js';
 import { postDesignImportAutoVerify } from './design-import/auto-verify.js';
 import { heartbeat as sessionHeartbeat } from './heartbeat.js';
-import { chainStalenessChecker } from './chain-staleness-checker.js';
 import { metricsDispatcher } from './metrics-dispatcher.js';
 import { contextCrossingWarn } from './context-crossing-warn.js';
 import { ccMatcherMatches } from '../lib/cc-matcher.js';
@@ -104,7 +101,6 @@ export const POSTTOOL_HANDLERS: Record<string, Fn> = {
   'posttool/ascii-lint': asciiLint,
   'posttool/code-comment-glyph-warn': codeCommentGlyphWarn,
   'posttool/ui-change-detector': uiChangeDetector,
-  'skill/redact-secrets': redactSecrets,
   'posttool/write/stale-import-detector': staleImportDetector,
   'posttool/write/debt-marker-tracker': debtMarkerTracker,
   'posttool/check-plugins-drift': checkPluginsDrift,
@@ -114,10 +110,8 @@ export const POSTTOOL_HANDLERS: Record<string, Fn> = {
   'posttool/bash/session-heartbeat-publisher': sessionHeartbeatPublisher,
   'posttool/task/team-member-start': teamMemberStart,
   'posttool/expect/fingerprint-saver': fingerprintSaver,
-  'posttool/expect/snapshot-recorder': expectSnapshotRecorder,
   'posttool/design-import/auto-verify': postDesignImportAutoVerify,
   'posttool/heartbeat': sessionHeartbeat,
-  'posttool/chain-staleness-checker': chainStalenessChecker,
   'posttool/metrics-dispatcher': metricsDispatcher,
   'posttool/context-crossing-warn': contextCrossingWarn,
 };
@@ -163,7 +157,6 @@ export const POSTTOOL_GROUPS: PosttoolGroup[] = [
       A('posttool/ascii-lint', 5),
       A('posttool/code-comment-glyph-warn', 5),
       A('posttool/ui-change-detector', 5),
-      A('skill/redact-secrets', 10),
       R('posttool/write/stale-import-detector', 8),
       A('posttool/write/debt-marker-tracker', 5),
       S('posttool/check-plugins-drift', 5),
@@ -174,7 +167,6 @@ export const POSTTOOL_GROUPS: PosttoolGroup[] = [
   {
     matcher: 'Bash',
     hooks: [
-      A('skill/redact-secrets', 10),
       A('posttool/commit-nudge', 10),
       A('posttool/bash/gh-rate-limit-tracker', 5),
       A('posttool/bash/session-heartbeat-publisher', 5),
@@ -190,7 +182,6 @@ export const POSTTOOL_GROUPS: PosttoolGroup[] = [
     matcher: 'Skill',
     hooks: [
       A('posttool/expect/fingerprint-saver', 5),
-      A('posttool/expect/snapshot-recorder', 5),
       A('posttool/design-import/auto-verify', 5),
     ],
   },
@@ -198,7 +189,6 @@ export const POSTTOOL_GROUPS: PosttoolGroup[] = [
     matcher: EVERY_WRITER,
     hooks: [
       A('posttool/heartbeat', 3),
-      A('posttool/chain-staleness-checker', 3),
       S('posttool/metrics-dispatcher', 5),
     ],
   },

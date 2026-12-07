@@ -22,8 +22,8 @@ const __dirname = dirname(__filename);
 /**
  * Bundle directory. Normally the dist/ shipped next to this file.
  *
- * #4334: ORK_HOOKS_DIST_DIR redirects it. The redact-secrets integration test
- * builds the PR's source into a temp dir and points the dispatcher there,
+ * #4334: ORK_HOOKS_DIST_DIR redirects it. Integration tests build the PR's
+ * source into a temp dir and point the dispatcher there,
  * instead of copying over the tracked plugins/ork/hooks/dist, which dirtied a
  * release-owned file and raced the ~20 test files reading those bundles in
  * parallel. The override is ignored unless the directory exists.
@@ -97,7 +97,6 @@ function getBundleName(hookName) {
     'config-change': 'lifecycle',
     notification: 'notification',
     'permission-denied': 'permission',
-    setup: 'setup',
     skill: 'skill',
   };
   return bundleMap[prefix] || null;
@@ -230,7 +229,6 @@ const SILENT_OK = JSON.stringify({ continue: true, suppressOutput: true });
 // operator-scope permissions.deny rules, which CC enforces without any hook.
 const SECURITY_HOOKS = new Set([
   'pretool/Write/security-pattern-validator',
-  'skill/redact-secrets',
   // #4220 AF-12: a committed project .claude/hook-overrides.json used to silence
   // these dispatchers and turn every Bash / Write-Edit guard into a no-op.
   'pretool/bash/sync-bash-dispatcher',
@@ -239,7 +237,7 @@ const SECURITY_HOOKS = new Set([
   // bundle must block (exit 2), not fail open (exit 1).
   'skill/review-post-gate',
   // The shipped hooks.json runs every PreToolUse and PostToolUse guard
-  // (including the two dispatchers above and skill/redact-secrets) inside
+  // (including the two dispatchers above) inside
   // these two entries, so they inherit the same rules: an unloadable bundle
   // blocks (exit 2) and a user override cannot disable them.
   'pretool/tool-dispatcher',

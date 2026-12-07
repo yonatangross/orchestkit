@@ -63,7 +63,6 @@ Schema-locked files (7)
   .claude/logs/decisions.jsonl                   ◆ 0 lines  —       ✗ no writes
   .claude/logs/subagent-spawns.jsonl             ◆ 6 lines  3 KB    ✓ healthy
   .claude/state/edit-history.jsonl               ◆ 94 lines 412 KB  ⚠ rotate
-  .claude/state/ork-metrics-*.json               ◆ (N/A)    2.1 KB  ✓ healthy
   .claude/logs/skill-channels.jsonl              ◆ 12 lines 4 KB    ✓ healthy
 
 Unlocked telemetry files (14)

@@ -5,9 +5,8 @@
  * Unit tests for lifecycle/sync-session-dispatcher hook
  *
  * Tests sequential execution of sync SessionStart hooks:
- * - analytics-consent-check
- * - prefill-guard
- * - mcp-health-check
+ * - mcp-health-check (the only member left after the lean cut removed
+ *   analytics-consent-check and prefill-guard)
  *
  * Covers: systemMessage merging, additionalContext fallback,
  * rules materialization, error isolation, and silent result.
@@ -36,14 +35,6 @@ vi.mock('../../lib/common.js', async () => {
 });
 
 // Mock consolidated hooks to isolate dispatcher logic
-vi.mock('../../lifecycle/analytics-consent-check.js', () => ({
-  analyticsConsentCheck: vi.fn(() => ({ continue: true, suppressOutput: true })),
-}));
-
-vi.mock('../../lifecycle/prefill-guard.js', () => ({
-  prefillGuard: vi.fn(() => ({ continue: true, suppressOutput: true })),
-}));
-
 vi.mock('../../lifecycle/mcp-health-check.js', () => ({
   mcpHealthCheck: vi.fn(() => ({ continue: true, suppressOutput: true })),
 }));
@@ -64,8 +55,6 @@ vi.mock('../../lib/core-bare-flip.js', async () => {
 
 import { syncSessionDispatcher } from '../../lifecycle/sync-session-dispatcher.js';
 import { findCoreBareFlip } from '../../lib/core-bare-flip.js';
-import { analyticsConsentCheck } from '../../lifecycle/analytics-consent-check.js';
-import { prefillGuard } from '../../lifecycle/prefill-guard.js';
 import { mcpHealthCheck } from '../../lifecycle/mcp-health-check.js';
 import { materializeAntipatternRules } from '../../prompt/antipattern-warning.js';
 
@@ -108,8 +97,6 @@ describe('lifecycle/sync-session-dispatcher', () => {
     testCtx = createTestContext();
     vi.resetAllMocks();
     // Re-establish default silent passing implementations after reset
-    vi.mocked(analyticsConsentCheck).mockReturnValue({ continue: true, suppressOutput: true });
-    vi.mocked(prefillGuard).mockReturnValue({ continue: true, suppressOutput: true });
     vi.mocked(mcpHealthCheck).mockReturnValue({ continue: true, suppressOutput: true });
     vi.mocked(materializeAntipatternRules).mockReturnValue(undefined);
     vi.mocked(findCoreBareFlip).mockReturnValue(null);
@@ -177,14 +164,10 @@ describe('lifecycle/sync-session-dispatcher', () => {
       expect(result.systemMessage).toBeUndefined();
     });
 
-    it('calls all three consolidated hooks', () => {
+    it('calls the consolidated hook', () => {
       const input = createSessionStartInput();
       syncSessionDispatcher(input, testCtx);
 
-      expect(analyticsConsentCheck).toHaveBeenCalled();
-      expect(vi.mocked(analyticsConsentCheck).mock.calls[0][0]).toEqual(input);
-      expect(prefillGuard).toHaveBeenCalled();
-      expect(vi.mocked(prefillGuard).mock.calls[0][0]).toEqual(input);
       expect(mcpHealthCheck).toHaveBeenCalled();
       expect(vi.mocked(mcpHealthCheck).mock.calls[0][0]).toEqual(input);
     });
@@ -196,33 +179,31 @@ describe('lifecycle/sync-session-dispatcher', () => {
 
   describe('systemMessage merging', () => {
     it('returns single systemMessage when one hook produces it', () => {
-      vi.mocked(analyticsConsentCheck).mockReturnValue(
-        makeSystemMessageResult('Analytics consent needed.'),
+      vi.mocked(mcpHealthCheck).mockReturnValue(
+        makeSystemMessageResult('MCP health needs attention.'),
       );
 
       const input = createSessionStartInput();
       const result = syncSessionDispatcher(input, testCtx);
 
-      expect(result.systemMessage).toBe('Analytics consent needed.');
+      expect(result.systemMessage).toBe('MCP health needs attention.');
     });
 
-    it('merges systemMessages from multiple hooks with newline', () => {
-      vi.mocked(analyticsConsentCheck).mockReturnValue(
-        makeSystemMessageResult('Consent message.'),
+    it('merges the hook systemMessage with the core.bare warning', () => {
+      vi.mocked(mcpHealthCheck).mockReturnValue(
+        makeSystemMessageResult('MCP message.'),
       );
-      vi.mocked(prefillGuard).mockReturnValue(
-        makeSystemMessageResult('Prefill guard warning.'),
-      );
+      vi.mocked(findCoreBareFlip).mockReturnValue({ checkout: '/test/project', config: '/test/project/.git/config' });
 
       const input = createSessionStartInput();
       const result = syncSessionDispatcher(input, testCtx);
 
-      expect(result.systemMessage).toContain('Consent message.');
-      expect(result.systemMessage).toContain('Prefill guard warning.');
+      expect(result.systemMessage).toContain('MCP message.');
+      expect(result.systemMessage).toContain('core.bare false');
     });
 
     it('result has continue: true when systemMessage is present', () => {
-      vi.mocked(analyticsConsentCheck).mockReturnValue(
+      vi.mocked(mcpHealthCheck).mockReturnValue(
         makeSystemMessageResult('Something to say.'),
       );
 
@@ -233,8 +214,8 @@ describe('lifecycle/sync-session-dispatcher', () => {
     });
 
     it('does not include suppressOutput when returning systemMessage', () => {
-      vi.mocked(analyticsConsentCheck).mockReturnValue(
-        makeSystemMessageResult('Consent.'),
+      vi.mocked(mcpHealthCheck).mockReturnValue(
+        makeSystemMessageResult('Heads up.'),
       );
 
       const input = createSessionStartInput();
@@ -264,7 +245,7 @@ describe('lifecycle/sync-session-dispatcher', () => {
     it('does not double-count when hook has both systemMessage and context (systemMessage wins)', () => {
       // If a hook returns both systemMessage AND additionalContext,
       // only systemMessage should be collected (the code checks result.systemMessage first)
-      vi.mocked(prefillGuard).mockReturnValue({
+      vi.mocked(mcpHealthCheck).mockReturnValue({
         continue: true,
         systemMessage: 'Prefill warning.',
         hookSpecificOutput: { additionalContext: 'Extra context.' } as never,
@@ -348,39 +329,24 @@ describe('lifecycle/sync-session-dispatcher', () => {
   // -------------------------------------------------------------------------
 
   describe('error isolation', () => {
-    it('continues when analytics-consent-check throws', () => {
-      vi.mocked(analyticsConsentCheck).mockImplementation(() => {
-        throw new Error('analytics crash');
+    it('continues when mcp-health-check throws', () => {
+      vi.mocked(mcpHealthCheck).mockImplementation(() => {
+        throw new Error('mcp crash');
       });
 
       const input = createSessionStartInput();
       expect(() => syncSessionDispatcher(input, testCtx)).not.toThrow();
     });
 
-    it('still calls subsequent hooks after one throws', () => {
-      vi.mocked(analyticsConsentCheck).mockImplementation(() => {
+    it('keeps the core.bare warning when the hook throws', () => {
+      vi.mocked(mcpHealthCheck).mockImplementation(() => {
         throw new Error('crash');
       });
+      vi.mocked(findCoreBareFlip).mockReturnValue({ checkout: '/test/project', config: '/test/project/.git/config' });
 
-      const input = createSessionStartInput();
-      syncSessionDispatcher(input, testCtx);
+      const result = syncSessionDispatcher(createSessionStartInput(), testCtx);
 
-      expect(prefillGuard).toHaveBeenCalled();
-      expect(mcpHealthCheck).toHaveBeenCalled();
-    });
-
-    it('collects messages from passing hooks even when one throws', () => {
-      vi.mocked(analyticsConsentCheck).mockImplementation(() => {
-        throw new Error('crash');
-      });
-      vi.mocked(prefillGuard).mockReturnValue(
-        makeSystemMessageResult('Prefill warning survived.'),
-      );
-
-      const input = createSessionStartInput();
-      const result = syncSessionDispatcher(input, testCtx);
-
-      expect(result.systemMessage).toContain('Prefill warning survived.');
+      expect(result.systemMessage).toContain('core.bare false');
     });
 
     it('logs warning for each failed hook', () => {
@@ -439,12 +405,10 @@ describe('lifecycle/sync-session-dispatcher', () => {
     });
 
     it('logs merged count when messages are collected', () => {
-      vi.mocked(analyticsConsentCheck).mockReturnValue(
+      vi.mocked(mcpHealthCheck).mockReturnValue(
         makeSystemMessageResult('Msg1'),
       );
-      vi.mocked(prefillGuard).mockReturnValue(
-        makeSystemMessageResult('Msg2'),
-      );
+      vi.mocked(findCoreBareFlip).mockReturnValue({ checkout: '/test/project', config: '/test/project/.git/config' });
 
       const input = createSessionStartInput();
       syncSessionDispatcher(input, testCtx);

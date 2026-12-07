@@ -98,8 +98,8 @@ describe('posttool/tool-dispatcher route table', () => {
 
 describe('posttool/tool-dispatcher routing', () => {
   it.each([
-    ['Edit', 13],
-    ['Bash', 8],
+    ['Edit', 11],
+    ['Bash', 6],
     ['Read', 2],
   ])('runs the same %s handlers the shipped file launches (%i)', async (tool, n) => {
     const { map, calls } = fakes();
@@ -201,7 +201,7 @@ describe('posttool/tool-dispatcher merge', () => {
     const { map } = fakes((id) =>
       id === 'posttool/secret-handler'
         ? { continue: true, hookSpecificOutput: { hookEventName: 'PostToolUse', updatedToolOutput: 'redacted' } }
-        : id === 'skill/redact-secrets'
+        : id === 'posttool/commit-nudge'
           ? { continue: true, hookSpecificOutput: { hookEventName: 'PostToolUse', updatedToolOutput: 'late' } }
           : SILENT,
     );
@@ -216,7 +216,7 @@ describe('posttool/tool-dispatcher merge', () => {
     });
     const r = await posttoolDispatch(input('Edit'), createTestContext(), map);
     expect(r.continue).toBe(true);
-    expect(calls).toHaveLength(13);
+    expect(calls).toHaveLength(11);
   });
 });
 

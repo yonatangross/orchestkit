@@ -1,8 +1,9 @@
 {
-  "description": "OrchestKit hooks - 134 global + 0 agent-scoped + 10 skill-scoped = 144 total hooks. Agent-scoped is 0 by design since #3461: CC's plugin-agent loader ignores `hooks:` in frontmatter, so ork's own 45 declarations never fired and were removed. The key still works in a consumer's own .claude/agents/, which is what the agent-hooks skill documents. Registry history lives in README.md (Registry changelog) - do not append changelog prose here, only re-stamp the counts.",
+  "description": "OrchestKit hooks - 122 global + 0 agent-scoped + 10 skill-scoped = 132 total hooks. Agent-scoped is 0 by design since #3461: CC's plugin-agent loader ignores `hooks:` in frontmatter, so ork's own 45 declarations never fired and were removed. The key still works in a consumer's own .claude/agents/, which is what the agent-hooks skill documents. Registry history lives in README.md (Registry changelog) - do not append changelog prose here, only re-stamp the counts.",
   "hooks": {
     "PreToolUse": [
       {
+        "matcher": "^(?:Bash|Write|Edit|Skill|Agent|Read|AskUserQuestion|Workflow)$|(?:mcp__context7__.*)|(?:mcp__memory__.*)",
         "hooks": [
           {
             "type": "command",
@@ -11,6 +12,20 @@
             "args": [
               "${CLAUDE_PLUGIN_ROOT}/hooks/bin/run-hook.mjs",
               "pretool/tool-dispatcher"
+            ]
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node",
+            "timeout": 60,
+            "args": [
+              "${CLAUDE_PLUGIN_ROOT}/hooks/bin/run-hook.mjs",
+              "pretool/tool-dispatcher",
+              "--unrouted-only"
             ]
           }
         ]
@@ -166,27 +181,7 @@
             "timeout": 5,
             "args": [
               "${CLAUDE_PLUGIN_ROOT}/hooks/bin/run-hook.mjs",
-              "lifecycle/hook-token-check"
-            ]
-          },
-          {
-            "type": "command",
-            "command": "node",
-            "async": true,
-            "timeout": 5,
-            "args": [
-              "${CLAUDE_PLUGIN_ROOT}/hooks/bin/run-hook.mjs",
               "lifecycle/telemetry-dark-check"
-            ]
-          },
-          {
-            "type": "command",
-            "command": "node",
-            "async": true,
-            "timeout": 5,
-            "args": [
-              "${CLAUDE_PLUGIN_ROOT}/hooks/bin/run-hook.mjs",
-              "lifecycle/analytics-liveness-check"
             ]
           },
           {
@@ -411,16 +406,6 @@
             "args": [
               "${CLAUDE_PLUGIN_ROOT}/hooks/bin/run-hook.mjs",
               "lifecycle/goal-budget-guard"
-            ]
-          },
-          {
-            "type": "command",
-            "command": "node",
-            "async": true,
-            "timeout": 5,
-            "args": [
-              "${CLAUDE_PLUGIN_ROOT}/hooks/bin/run-hook.mjs",
-              "lifecycle/session-finalizer"
             ]
           }
         ]
@@ -662,17 +647,7 @@
             "timeout": 10,
             "args": [
               "${CLAUDE_PLUGIN_ROOT}/hooks/bin/run-hook.mjs",
-              "notification/desktop"
-            ]
-          },
-          {
-            "type": "command",
-            "command": "node",
-            "async": true,
-            "timeout": 10,
-            "args": [
-              "${CLAUDE_PLUGIN_ROOT}/hooks/bin/run-hook.mjs",
-              "notification/sound"
+              "notification/notify"
             ]
           },
           {
@@ -759,15 +734,6 @@
     "ElicitationResult": [
       {
         "hooks": [
-          {
-            "type": "command",
-            "command": "node",
-            "timeout": 5,
-            "args": [
-              "${CLAUDE_PLUGIN_ROOT}/hooks/bin/run-hook.mjs",
-              "elicitation/elicitation-result-logger"
-            ]
-          },
           {
             "type": "command",
             "command": "node",
@@ -928,16 +894,6 @@
             "timeout": 15,
             "args": [
               "${CLAUDE_PLUGIN_ROOT}/hooks/bin/run-hook.mjs",
-              "lifecycle/model-switch-telemetry"
-            ]
-          },
-          {
-            "type": "command",
-            "command": "node",
-            "async": true,
-            "timeout": 15,
-            "args": [
-              "${CLAUDE_PLUGIN_ROOT}/hooks/bin/run-hook.mjs",
               "lifecycle/webhook-forwarder"
             ]
           }
@@ -1006,32 +962,6 @@
             "args": [
               "${CLAUDE_PLUGIN_ROOT}/hooks/bin/run-hook.mjs",
               "permission-denied/unified-dispatcher"
-            ]
-          },
-          {
-            "type": "command",
-            "command": "node",
-            "async": true,
-            "timeout": 15,
-            "args": [
-              "${CLAUDE_PLUGIN_ROOT}/hooks/bin/run-hook.mjs",
-              "lifecycle/webhook-forwarder"
-            ]
-          }
-        ]
-      }
-    ],
-    "Setup": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "node",
-            "timeout": 120,
-            "statusMessage": "Running first-time setup...",
-            "args": [
-              "${CLAUDE_PLUGIN_ROOT}/hooks/bin/run-hook.mjs",
-              "setup/sync-setup-dispatcher"
             ]
           },
           {
