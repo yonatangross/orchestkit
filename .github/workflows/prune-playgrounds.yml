@@ -63,6 +63,7 @@ jobs:
           owner: ${{ github.repository_owner }}
           repositories: orchestkit
           permission-contents: write
+          permission-pull-requests: write
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -80,6 +81,7 @@ jobs:
         if: ${{ inputs.apply == true && steps.scan.outputs.count != '0' }}
         env:
           OLDER_THAN_DAYS: ${{ inputs.older_than_days || '30' }}
+          GH_TOKEN: ${{ steps.app-token.outputs.token || github.token }}
         run: bash scripts/prune-playgrounds.sh apply
 
   # Scheduled, read-only drift detector. Surfaces regrowth as an issue so the
