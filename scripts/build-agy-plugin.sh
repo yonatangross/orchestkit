@@ -14,10 +14,12 @@
 # ork:<name> spelling), agents/ with mapped tiers, and skills as a real copy of
 # plugins/ork/skills (the CI build check forbids symlinks under plugins/).
 # `version` is copied from plugins/ork at build time (the schema test requires
-# it). plugins/ork-agy/plugin.json is NOT a release-please extra-file: the
-# File Guard would read a newly added file as a hand-set version, and the
-# release rebuild restamps it from plugins/ork anyway. release-please.yml
-# ALLOWED still lists the file so a release PR may carry the restamp.
+# it). plugins/ork-agy/plugin.json is also a release-please extra-file, so a
+# release PR stamps it with plugins/ork and the build drift check stays green
+# (tests/ci/test-versioned-manifests-stamped.mjs, #4038). The File Guard reads
+# a newly added governed file as a hand-set version, so the PR that adds it
+# carries the release-please-override label. release-please.yml ALLOWED lists
+# the file so a release PR may carry the stamp.
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"

@@ -61,6 +61,11 @@
         },
         {
           "type": "json",
+          "path": "plugins/ork-agy/plugin.json",
+          "jsonpath": "$.version"
+        },
+        {
+          "type": "json",
           "path": "plugin.json",
           "jsonpath": "$.version"
         },
