@@ -18,6 +18,27 @@ export interface ChangelogEntry {
 
 export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
   {
+    "version": "10.25.3",
+    "date": "2026-12-07",
+    "compareUrl": "https://github.com/yonatangross/orchestkit/compare/v10.25.2...v10.25.3",
+    "sections": [
+      {
+        "type": "fixed",
+        "heading": "Bug Fixes",
+        "items": [
+          "**ci:** File Guard passes new governed files ([#5643](https://github.com/yonatangross/orchestkit/issues/5643)) ([0774ee3](https://github.com/yonatangross/orchestkit/commit/0774ee356c68af67f5d621c387893f6c8d6e8cad))"
+        ]
+      },
+      {
+        "type": "changed",
+        "heading": "Code Refactoring",
+        "items": [
+          "**hooks:** stop writing the antipatterns rules file into projects ([#5646](https://github.com/yonatangross/orchestkit/issues/5646)) ([bfa5793](https://github.com/yonatangross/orchestkit/commit/bfa579343190d8de392acde1b9730110376a5091)), closes [#5571](https://github.com/yonatangross/orchestkit/issues/5571)"
+        ]
+      }
+    ]
+  },
+  {
     "version": "10.25.2",
     "date": "2026-12-07",
     "compareUrl": "https://github.com/yonatangross/orchestkit/compare/v10.25.1...v10.25.2",
