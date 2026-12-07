@@ -355,6 +355,44 @@ d="$(new_repo c1)"; bump_deps "$d"; commit_all "$d" "bump"
 base="$(git -C "$d" rev-parse origin/main)"; tip="$(git -C "$d" rev-parse HEAD)"
 if (cd "$d" && python3 -I .github/scripts/dependabot-dependency-only.py dependency-only "$base" "$tip" pyproject.toml >/dev/null); then ok "checker control: range bumps accepted"; else bad "checker control rejected a range bump"; fi
 
+# ------------------------------------------------------ N1..N7 field-level files
+HUMAN=(PR_AUTHOR=octocat HEAD_REF=feat/x HEAD_REPO=o/r BASE_REPO=o/r)
+COMMITS_FILE=""
+# field_repo <name> <path> <content>: <path> already exists on the base tip
+field_repo() {
+    local d; d="$(new_repo "$1")"; mkdir -p "$(dirname "$d/$2")"; printf '%s\n' "$3" > "$d/$2"
+    commit_all "$d" "base has $2"; git -C "$d" update-ref refs/remotes/origin/main HEAD
+    echo "$d"
+}
+d="$(new_repo n1)"; mkdir -p "$d/plugins/ork-agy"
+echo '{"name":"ork","version":"1.0.0"}' > "$d/plugins/ork-agy/plugin.json"; commit_all "$d" "add a governed file"
+expect "N1 a new field-level governed file passes (#5633)" P "$(run_guard "$d" "${HUMAN[@]}")"
+
+d="$(field_repo n2 manifests/ork.json '{"version":"1.0.0","description":"a"}')"
+echo '{"version":"1.0.1","description":"a"}' > "$d/manifests/ork.json"; commit_all "$d" "bump"
+expect "N2 an edited version field fails" F "$(run_guard "$d" "${HUMAN[@]}")"
+
+d="$(field_repo n3 manifests/ork.json '{"version":"1.0.0","description":"a"}')"
+echo '{"version":"1.0.0","description":"b"}' > "$d/manifests/ork.json"; commit_all "$d" "describe"
+expect "N3 an edit that leaves the version alone passes" P "$(run_guard "$d" "${HUMAN[@]}")"
+
+d="$(field_repo n4 manifests/ork.json 'not json')"
+echo '{"version":"1.0.0"}' > "$d/manifests/ork.json"; commit_all "$d" "repair"
+expect "N4 an unreadable base file fails closed" F "$(run_guard "$d" "${HUMAN[@]}")"
+
+d="$(field_repo n5 manifests/ork.json '{"version":"1.0.0"}')"
+git -C "$d" rm -q manifests/ork.json; git -C "$d" commit -qm delete
+expect "N5 deleting a governed file fails" F "$(run_guard "$d" "${HUMAN[@]}")"
+
+lock='{"version":"1.0.0","packages":{"":{"version":"1.0.0"}}}'
+d="$(field_repo n6 package-lock.json "$lock")"
+echo '{"version":"1.0.0","packages":{"":{"version":"9.9.9"}}}' > "$d/package-lock.json"; commit_all "$d" "bump inner"
+expect "N6 an edited packages[''].version fails" F "$(run_guard "$d" "${HUMAN[@]}")"
+
+d="$(field_repo n7 package-lock.json "$lock")"
+echo '{"version":"1.0.0","packages":{"":{"version":"1.0.0"}},"x":1}' > "$d/package-lock.json"; commit_all "$d" "lock churn"
+expect "N7 a lockfile edit that leaves both versions alone passes" P "$(run_guard "$d" "${HUMAN[@]}")"
+
 echo ""
 echo "Results: $PASS passed, $FAIL failed"
 [[ $FAIL -eq 0 ]]
