@@ -690,6 +690,10 @@ See [CONTRIBUTING.md](./CONTRIBUTING.md) for details.
 <!-- AUTO-GENERATED from CHANGELOG.md by scripts/stamp-whats-new.mjs — do not hand-edit between the ork:whats-new markers. -->
 <!-- Regenerated on `npm run build`; CI (`--check`) fails if this is stale. Full history: [CHANGELOG.md](CHANGELOG.md). -->
 
+**[v10.25.1](https://github.com/yonatangross/orchestkit/compare/v10.25.0...v10.25.1)** · 2026-12-07
+
+- **hooks:** drop hook output that never reaches anyone (#5637)
+
 **[v10.25.0](https://github.com/yonatangross/orchestkit/compare/v10.24.5...v10.25.0)** · 2026-12-07
 
 - **agy:** export ork as plugins/ork-agy with agy agent tiers (#5604)
@@ -728,10 +732,6 @@ See [CONTRIBUTING.md](./CONTRIBUTING.md) for details.
 - **site:** dated API-Version header and versioning policy (#5597)
 - **site:** flat gold conductor site mark [deploy] (#5600)
 - **site:** home cookbook, MCP proof and install FAQ drift [deploy] (#5595)
-
-**[v10.23.1](https://github.com/yonatangross/orchestkit/compare/v10.23.0...v10.23.1)** · 2026-12-05
-
-- **tests:** park a regular-file tsc in the pre-push exit-status test (#5594)
 
 _See [CHANGELOG.md](CHANGELOG.md) for the full release history._
 <!--/ork-->

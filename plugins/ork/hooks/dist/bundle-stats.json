@@ -22,18 +22,18 @@
       "exports": 164
     },
     "lifecycle": {
-      "size": 117282,
-      "sizeKB": "114.53",
+      "size": 111886,
+      "sizeKB": "109.26",
       "exports": 75
     },
     "stop": {
-      "size": 42010,
-      "sizeKB": "41.03",
+      "size": 40246,
+      "sizeKB": "39.30",
       "exports": 59
     },
     "subagent": {
-      "size": 64958,
-      "sizeKB": "63.44",
+      "size": 62913,
+      "sizeKB": "61.44",
       "exports": 93
     },
     "notification": {
@@ -47,8 +47,8 @@
       "exports": 75
     }
   },
-  "totalSize": 782450,
-  "totalSizeKB": "764.11",
+  "totalSize": 773245,
+  "totalSizeKB": "755.12",
   "inputs": 96,
-  "avgBundleSizeKB": "84.90"
+  "avgBundleSizeKB": "83.90"
 }
