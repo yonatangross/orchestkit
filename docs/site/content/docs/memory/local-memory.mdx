@@ -60,9 +60,7 @@ This is the primary local backup when something appends to it. Skill scripts and
 
 ### How It Gets Written
 
-No registered OrchestKit hook auto-appends to `.claude/memory/decisions.jsonl`. Writes come from skills, scripts, or agent file tools when those paths are used. Separately, some stop and compaction hooks read `.claude/logs/decisions.jsonl` (a different path under `.claude/logs/`).
-
-`lifecycle/pre-compact-saver` counts lines under `.claude/memory/*.jsonl` and snapshots recent `.claude/logs/decisions.jsonl` entries into session state before compaction. It does not append new decisions.
+No registered OrchestKit hook auto-appends to `.claude/memory/decisions.jsonl`. Writes come from skills, scripts, or agent file tools when those paths are used. Separately, some stop hooks read `.claude/logs/decisions.jsonl` (a different path under `.claude/logs/`).
 
 ### How It Gets Read
 
@@ -116,7 +114,6 @@ There is no `memory-writer.ts` and no live `graph-queue-sync` stop hook. The pri
 |---|---|---|
 | **`/ork:memory remember` (skill)** | Knowledge graph via MCP | On explicit invoke |
 | **Agent Edit/Write** | `MEMORY.md` or local memory files when chosen | On explicit edit |
-| **`pre-compact-saver`** | Session state snapshot of local + logs | On compaction |
 | **`session-summary`** | Graph capture *suggestion* via additionalContext | On stop (busy sessions) |
 
 If local `decisions.jsonl` exists, skill scripts can still use it for viz and status. Replaying it into the graph is a manual or skill-driven operation, not an automatic hook flush.

@@ -122,6 +122,9 @@ PLUGINS_WITH_INDEX=0
 for plugin_dir in "$PLUGINS_DIR"/*/; do
     [[ ! -d "$plugin_dir" ]] && continue
     plugin_name=$(basename "$plugin_dir")
+    # ork-agy is the Antigravity export of ork, not a Claude Code plugin;
+    # scripts/generate-indexes.js getPluginDirs() skips it the same way.
+    [[ "$plugin_name" == "ork-agy" ]] && continue
 
     if [[ -d "$plugin_dir/agents" ]]; then
         agent_count=$(find "$plugin_dir/agents" -name "*.md" -type f | wc -l | tr -d ' ')

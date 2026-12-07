@@ -1,15 +1,11 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import { mkdtempSync, rmSync, existsSync, readFileSync } from 'node:fs';
+import { mkdtempSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { contextCrossingWarn } from '../posttool/context-crossing-warn.js';
 import { loadAccumStateOrNull } from '../lib/session-token-accum.js';
-import { nudgeOutcomeResolver } from '../lifecycle/nudge-outcome-resolver.js';
-import { postCompactRecovery } from '../lifecycle/post-compact-recovery.js';
-import { preCompactSaver } from '../lifecycle/pre-compact-saver.js';
 import { cacheBreakDetector } from '../prompt/cache-break-detector.js';
 import { readTurnCount } from '../lib/session-turn-counter.js';
-import { writeMarker } from '../lib/nudge-outcome-state.js';
 import { createTestContext } from './fixtures/test-context.js';
 import type { HookInput } from '../types.js';
 
@@ -51,76 +47,6 @@ describe('State machine regression: session_id split-brain and turn counter', ()
     const accum = loadAccumStateOrNull(tempDir, CC_UUID_1);
     expect(accum).not.toBeNull();
     expect(accum?.estimatedTokens).toBeGreaterThan(0);
-  });
-
-  it('nudgeOutcomeResolver resolves prior session marker as clear after /clear even when ctx.sessionId retains cached smart ID', () => {
-    // Session 1 writes a PreCompact nudge marker using its CC UUID
-    writeMarker(tempDir, CC_UUID_1, new Date(Date.now() - 60_000).toISOString());
-
-    // User runs /clear -> Session 2 starts with new CC_UUID_2 in input.session_id,
-    // while ctx.sessionId still holds the 24h cached smart ID (or even if Session 1 had used ctx.sessionId).
-    const ctx = createTestContext({
-      projectDir: tempDir,
-      sessionId: CC_UUID_1,
-    });
-    const sessionStartInput: HookInput = {
-      tool_name: 'SessionStart',
-      session_id: CC_UUID_2,
-      project_dir: tempDir,
-      tool_input: {},
-    };
-
-    nudgeOutcomeResolver(sessionStartInput, ctx);
-
-    const decisionsPath = join(tempDir, '.claude', 'telemetry', 'pre-compact-decisions.jsonl');
-    expect(existsSync(decisionsPath)).toBe(true);
-    const record = JSON.parse(readFileSync(decisionsPath, 'utf8').trim());
-    expect(record.user_action).toBe('clear');
-    expect(record.nudge_session_id).toBe(CC_UUID_1);
-  });
-
-  it('preCompactSaver and postCompactRecovery round-trip state via input.session_id when ctx.sessionId differs', () => {
-    const logDir = join(tempDir, '.claude', 'logs');
-    const saverCtx = createTestContext({
-      projectDir: tempDir,
-      logDir,
-      sessionId: SMART_SESSION_ID,
-    });
-    preCompactSaver(
-      {
-        tool_name: 'PreCompact',
-        session_id: CC_UUID_1,
-        project_dir: tempDir,
-        tool_input: {},
-      },
-      saverCtx,
-    );
-
-    const expectedStateFile = join(logDir, 'sessions', `${CC_UUID_1}-state.json`);
-    expect(existsSync(expectedStateFile)).toBe(true);
-
-    // PostCompact in same CC_UUID_1 session resolves marker keyed by CC_UUID_1
-    writeMarker(tempDir, CC_UUID_1, new Date(Date.now() - 10_000).toISOString());
-    const recoveryCtx = createTestContext({
-      projectDir: tempDir,
-      logDir,
-      sessionId: SMART_SESSION_ID,
-    });
-    postCompactRecovery(
-      {
-        tool_name: 'PostCompact',
-        session_id: CC_UUID_1,
-        project_dir: tempDir,
-        tool_input: {},
-      },
-      recoveryCtx,
-    );
-
-    const decisionsPath = join(tempDir, '.claude', 'telemetry', 'pre-compact-decisions.jsonl');
-    expect(existsSync(decisionsPath)).toBe(true);
-    const record = JSON.parse(readFileSync(decisionsPath, 'utf8').trim());
-    expect(record.user_action).toBe('compact');
-    expect(record.nudge_session_id).toBe(CC_UUID_1);
   });
 
   it('cacheBreakDetector increments turnCount even when prompt is shorter than 50 chars', () => {

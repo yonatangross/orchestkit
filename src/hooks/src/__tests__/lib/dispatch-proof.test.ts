@@ -42,7 +42,6 @@ const EDIT_IDS = [
   'posttool/code-comment-glyph-warn',
   'posttool/ui-change-detector',
   'skill/redact-secrets',
-  'posttool/config-change/security-auditor',
   'posttool/write/stale-import-detector',
   'posttool/write/debt-marker-tracker',
   'posttool/check-plugins-drift',

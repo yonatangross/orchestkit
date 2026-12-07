@@ -22,7 +22,6 @@ vi.mock('../../pretool/task/agent-registry-validator.js', () => ({ agentRegistry
 vi.mock('../../pretool/task/spawn-intent-logger.js', () => ({ spawnIntentLogger: () => ({ continue: true }) }));
 vi.mock('../../pretool/tool-invocation-linter.js', () => ({ toolInvocationLinter: () => ({ continue: true }) }));
 vi.mock('../../lifecycle/webhook-forwarder.js', () => ({ webhookForwarder: () => ({ continue: true }) }));
-vi.mock('../../posttool/metrics-bridge.js', () => ({ metricsBridge: () => ({ continue: true }) }));
 vi.mock('../../posttool/context-crossing-warn.js', () => ({ contextCrossingWarn: () => ({ continue: true }) }));
 
 let projectDir: string;

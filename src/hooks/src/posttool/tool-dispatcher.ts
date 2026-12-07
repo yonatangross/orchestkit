@@ -52,7 +52,6 @@ import { asciiLint } from './ascii-lint.js';
 import { codeCommentGlyphWarn } from './code-comment-glyph-warn.js';
 import { uiChangeDetector } from './ui-change-detector.js';
 import { redactSecrets } from '../skill/redact-secrets.js';
-import { configChangeAuditor } from './config-change/security-auditor.js';
 import { staleImportDetector } from './write/stale-import-detector.js';
 import { debtMarkerTracker } from './write/debt-marker-tracker.js';
 import { checkPluginsDrift } from './check-plugins-drift.js';
@@ -106,7 +105,6 @@ export const POSTTOOL_HANDLERS: Record<string, Fn> = {
   'posttool/code-comment-glyph-warn': codeCommentGlyphWarn,
   'posttool/ui-change-detector': uiChangeDetector,
   'skill/redact-secrets': redactSecrets,
-  'posttool/config-change/security-auditor': configChangeAuditor,
   'posttool/write/stale-import-detector': staleImportDetector,
   'posttool/write/debt-marker-tracker': debtMarkerTracker,
   'posttool/check-plugins-drift': checkPluginsDrift,
@@ -166,7 +164,6 @@ export const POSTTOOL_GROUPS: PosttoolGroup[] = [
       A('posttool/code-comment-glyph-warn', 5),
       A('posttool/ui-change-detector', 5),
       A('skill/redact-secrets', 10),
-      A('posttool/config-change/security-auditor', 10),
       R('posttool/write/stale-import-detector', 8),
       A('posttool/write/debt-marker-tracker', 5),
       S('posttool/check-plugins-drift', 5),

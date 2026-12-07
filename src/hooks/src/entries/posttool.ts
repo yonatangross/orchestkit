@@ -49,7 +49,6 @@ import { mcpOutputTransform } from '../posttool/mcp-output-transform.js';
 import { secretHandler } from '../posttool/secret-handler.js';
 
 // Issue #772: Config change security auditor
-import { configChangeAuditor } from '../posttool/config-change/security-auditor.js';
 
 // v7.30.0: flattened from posttool/unified-dispatcher (#1284)
 import { commitNudge } from '../posttool/commit-nudge.js';
@@ -57,7 +56,6 @@ import { autoLint } from '../posttool/auto-lint.js';
 import { asciiLint } from '../posttool/ascii-lint.js';
 import { codeCommentGlyphWarn } from '../posttool/code-comment-glyph-warn.js';
 // v7.52.0: metrics bridge — per-session ork-metrics-*.json (#1295)
-import { metricsBridge } from '../posttool/metrics-bridge.js';
 // #1470: one-shot context-crossing warn (usage hygiene M119)
 import { contextCrossingWarn } from '../posttool/context-crossing-warn.js';
 // #1489 M121: posttool catchall dispatcher (webhook + metrics + ctx-warn)
@@ -69,7 +67,6 @@ import { expectSnapshotRecorder } from '../posttool/expect/snapshot-recorder.js'
 // M139 #1782: plugins/ drift detector (Write|Edit, src/ paths only)
 import { checkPluginsDrift } from '../posttool/check-plugins-drift.js';
 // P3-A3: PostToolBatch observer (CC 2.1.208) — observer-only telemetry
-import { toolBatchObserver } from '../posttool/tool-batch-observer.js';
 
 // Tool dispatcher (1): every PostToolUse handler in one process, flagged variant only (M1)
 import { posttoolToolDispatcher } from '../posttool/tool-dispatcher.js';
@@ -81,7 +78,6 @@ import type { HookFn } from '../types.js';
  */
 export const hooks: Record<string, HookFn> = {
   // PostTool hooks - Root (10)
-  'posttool/metrics-bridge': metricsBridge,
   'posttool/context-crossing-warn': contextCrossingWarn,
   'posttool/metrics-dispatcher': metricsDispatcher,
   // Wired into the shipped hooks.json by scripts/unified-pretool-hooks.mjs --shipped (default on, #5003)
@@ -125,7 +121,6 @@ export const hooks: Record<string, HookFn> = {
   'posttool/secret-handler': secretHandler,
 
   // Issue #772: Config change security auditor
-  'posttool/config-change/security-auditor': configChangeAuditor,
 
   // v7.30.0: flattened from posttool/unified-dispatcher (#1284)
   'posttool/commit-nudge': commitNudge,
@@ -143,7 +138,6 @@ export const hooks: Record<string, HookFn> = {
   'posttool/check-plugins-drift': checkPluginsDrift,
 
   // P3-A3: PostToolBatch (CC 2.1.208) — never blocks, never modifies
-  'posttool/tool-batch-observer': toolBatchObserver,
 };
 
 export function getHook(name: string): HookFn | undefined {

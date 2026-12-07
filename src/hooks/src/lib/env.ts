@@ -92,7 +92,7 @@ const branchCacheByDir = new Map<string, string>();
  * Get cached git branch (set at session start or first call).
  *
  * The ORCHESTKIT_BRANCH env var remains the override/stub contract for the
- * PROJECT dir (tests, pre-compact-saver read it directly) — but it must
+ * PROJECT dir (tests read it directly) — but it must
  * never answer for OTHER directories; that was the #2363 worktree false
  * positive, where a feature-branch worktree was judged by the primary
  * tree's cached "main".
@@ -114,7 +114,7 @@ export function getCachedBranch(projectDir?: string): string {
     const branch = readBranchFromHead(dir);
     branchCacheByDir.set(dir, branch);
     if (isProjectDir) {
-      // Keep priming the env var for direct readers (pre-compact-saver).
+      // Keep priming the env var for direct readers.
       process.env.ORCHESTKIT_BRANCH = branch;
     }
     return branch;

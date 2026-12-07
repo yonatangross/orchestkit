@@ -373,6 +373,13 @@ for plugin_dir in "$PROJECT_ROOT/plugins"/*/; do
                 else
                     fail "$PLUGIN_NAME: invalid JSON in Cursor plugin manifest"
                 fi
+            elif [[ "$PLUGIN_NAME" == "ork-agy" && -f "$plugin_dir/plugin.json" ]]; then
+                # Antigravity export: Agent Plugins root manifest, no host subdirectory.
+                if jq empty "$plugin_dir/plugin.json" > /dev/null; then
+                    pass "$PLUGIN_NAME: valid Antigravity plugin manifest"
+                else
+                    fail "$PLUGIN_NAME: invalid JSON in Antigravity plugin manifest"
+                fi
             else
                 fail "$PLUGIN_NAME: missing host plugin manifest"
             fi

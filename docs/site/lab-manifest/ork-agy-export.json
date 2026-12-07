@@ -1,0 +1,8 @@
+{
+  "slug": "ork-agy-export",
+  "source": "docs/feat--ork-agy-export/index.html",
+  "title": "Antigravity export: which tier each agent gets",
+  "description": "How the build maps Claude Code agent tiers to the ones Antigravity accepts in plugins/ork-agy.",
+  "tags": ["agents", "antigravity", "build"],
+  "date": "2026-12-05"
+}

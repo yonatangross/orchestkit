@@ -8,7 +8,6 @@ import type { HookInput, } from '../types.js';
 
 // Import hooks to test
 import { autoApproveSafeBash } from '../permission/auto-approve-safe-bash.js';
-import { sessionEnvSetup } from '../lifecycle/session-env-setup.js';
 
 // Import utilities
 import {
@@ -651,78 +650,6 @@ describe('lib/guards.ts', () => {
       const result = guardSkipInternal(input);
       expect(result).toBe(null);
     });
-  });
-});
-
-// =============================================================================
-// Lifecycle Hooks Tests
-// =============================================================================
-
-describe('lifecycle/session-env-setup', () => {
-  test('initializes session metrics', () => {
-    const input = createHookInput({
-      session_id: 'test-session-123',
-      project_dir: '/Users/me/coding/projects/orchestkit',
-    });
-    const result = sessionEnvSetup(input);
-
-    expect(result.continue).toBe(true);
-    expect(result.suppressOutput).toBe(true);
-  });
-
-  test('extracts agent_type from environment', () => {
-    const originalEnv = process.env.AGENT_TYPE;
-    process.env.AGENT_TYPE = 'database-engineer';
-
-    const input = createHookInput({
-      session_id: 'test-session-456',
-      project_dir: '/Users/me/coding/projects/orchestkit',
-    });
-    const result = sessionEnvSetup(input);
-
-    expect(result.continue).toBe(true);
-    expect(result.suppressOutput).toBe(true);
-
-    // Cleanup
-    if (originalEnv !== undefined) {
-      process.env.AGENT_TYPE = originalEnv;
-    } else {
-      delete process.env.AGENT_TYPE;
-    }
-  });
-
-  test('extracts agent_type from hook input', () => {
-    const input = createHookInput({
-      session_id: 'test-session-789',
-      project_dir: '/Users/me/coding/projects/orchestkit',
-      agent_type: 'frontend-architect',
-    });
-    const result = sessionEnvSetup(input);
-
-    expect(result.continue).toBe(true);
-    expect(result.suppressOutput).toBe(true);
-  });
-
-  test('handles missing project directory gracefully', () => {
-    const input = createHookInput({
-      session_id: 'test-session-999',
-      project_dir: '/nonexistent/path',
-    });
-    const result = sessionEnvSetup(input);
-
-    expect(result.continue).toBe(true);
-    expect(result.suppressOutput).toBe(true);
-  });
-
-  test('handles git branch detection failure gracefully', () => {
-    const input = createHookInput({
-      session_id: 'test-session-111',
-      project_dir: '/tmp',
-    });
-    const result = sessionEnvSetup(input);
-
-    expect(result.continue).toBe(true);
-    expect(result.suppressOutput).toBe(true);
   });
 });
 
