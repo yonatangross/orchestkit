@@ -294,15 +294,6 @@ console.time('render'); // Use web-vitals library
 ```
 
 
-## Domain Reference
-
-Both skills are `user-invocable: false` AND `disable-model-invocation: true`, so neither
-has a slash form and the model cannot auto-select them. **These `Read` lines are their
-only load path — do not remove them.** Load them when the
-work needs them, RUM and dashboards for the first, bundle and build analysis for the second:
-
-- `Read("${CLAUDE_PLUGIN_ROOT}/skills/monitoring-observability/SKILL.md")`
-- `Read("${CLAUDE_PLUGIN_ROOT}/skills/vite-advanced/SKILL.md")`
 
 ## Status Protocol
 

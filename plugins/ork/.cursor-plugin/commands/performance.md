@@ -205,12 +205,9 @@ export default async function Page() {
 ## Related Skills
 
 - `ork:react-server-components-framework` - Server-first rendering
-- `ork-extras:vite-advanced` - Build optimization
 - `browser-tools` - Visual profiling with agent-browser + Portless
 - `caching` - Cache strategies for responses
-- `ork-extras:monitoring-observability` - Production monitoring and alerting
 - `ork:database-patterns` - Query and index optimization
-- `ork-extras:llm-integration` - Local inference with Ollama
 
 ## Capability Details
 

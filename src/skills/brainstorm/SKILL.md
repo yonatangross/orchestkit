@@ -7,7 +7,7 @@ argument-hint: "[topic-or-idea]"
 disable-model-invocation: false  # #3194: true also blocked USER-typed mid-turn invocations
 user-invocable: true
 allowed-tools: "AskUserQuestion Agent Workflow Read Grep Glob Bash TaskCreate TaskUpdate TaskList TaskStop ToolSearch ExitWorktree PushNotification mcp__memory__search_nodes"
-skills: [testing-unit, chain-patterns, component-search, security-patterns, user-research]
+skills: [testing-unit, chain-patterns, component-search, security-patterns]
 model: sonnet
 metadata:
   category: workflow-automation

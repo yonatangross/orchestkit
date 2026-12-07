@@ -108,11 +108,11 @@ describe("install page meta description", () => {
 		expect(out.length).toBeLessThanOrEqual(160);
 	});
 
-	it("keeps a page with version numbers in range (Multimodal LLM, Devin on #5579)", () => {
-		const src = readFileSync(join(process.cwd(), "content/docs/reference/skills/multimodal-llm.mdx"), "utf8");
+	it("keeps a page with version numbers in range (Python Backend, was Multimodal LLM on #5579)", () => {
+		const src = readFileSync(join(process.cwd(), "content/docs/reference/skills/python-backend.mdx"), "utf8");
 		const raw = (src.match(/^description:\s*"(.*)"$/m)?.[1] ?? "").trim();
-		expect(raw).toContain("Veo 3.1");
-		const out = docsSearchDescription(["reference", "skills", "multimodal-llm"], raw);
+		expect(raw).toContain("SQLAlchemy 2.0");
+		const out = docsSearchDescription(["reference", "skills", "python-backend"], raw);
 		expect(out.length).toBeGreaterThanOrEqual(140);
 		expect(out.length).toBeLessThanOrEqual(160);
 		expect(out).not.toMatch(/\b3\.\.\.|\bGen-4\.\.\./);

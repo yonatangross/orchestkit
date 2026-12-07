@@ -5,7 +5,7 @@
 # Check MCP version pinning in .mcp.json
 #
 # Warns when HIGH-tier MCP servers (pre-1.0 upstream) resolve to @latest.
-# Tier source-of-truth: src/skills/mcp-patterns/references/mcp-version-matrix.md
+# Tier source-of-truth: src/skills/doctor/references/mcp-version-matrix.md
 #
 # Usage: ./check-mcp-pinning.sh [--mcp-json PATH] [--json]
 #
@@ -212,7 +212,7 @@ else
             echo "    ⚠ $s"
         done
         echo "    → Consider pinning to concrete versions in .mcp.json"
-        echo "    → See src/skills/mcp-patterns/references/mcp-version-matrix.md"
+        echo "    → See src/skills/doctor/references/mcp-version-matrix.md"
     elif [[ ${#MEDIUM_UNPINNED[@]} -gt 0 ]]; then
         echo "MCP pinning: ${#MEDIUM_UNPINNED[@]} MEDIUM-tier server(s) at @latest (informational)"
         for s in "${MEDIUM_UNPINNED[@]}"; do

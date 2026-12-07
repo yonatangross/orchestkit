@@ -34,8 +34,8 @@ describe("docs-data", () => {
       expect(TOTALS.agents).toBeGreaterThan(0);
     });
 
-    it("has consistent counts (skills >= 80, agents >= 30, hooks >= 100)", () => {
-      expect(TOTALS.skills).toBeGreaterThanOrEqual(80);
+    it("has consistent counts (skills >= 60, agents >= 30, hooks >= 100)", () => {
+      expect(TOTALS.skills).toBeGreaterThanOrEqual(60);
       expect(TOTALS.agents).toBeGreaterThanOrEqual(30);
       expect(TOTALS.hooks).toBeGreaterThanOrEqual(100);
     });

@@ -180,7 +180,6 @@ Load: `Read("skills/devops-deployment/references/checklists-and-templates.md")` 
 ## Related Skills
 
 - `ork:security-patterns` - Security scanning and hardening patterns for CI/CD pipelines
-- `ork-extras:monitoring-observability` - Prometheus, Grafana and alerting for deployed applications
 - `ork:database-patterns` - Python/Alembic migration workflow for backend deployments
 - `portless` (upstream) - Named `.localhost` URLs for multi-service local dev (`portless alias api 8080`)
 

@@ -141,15 +141,6 @@ skills:
       - "fix this bug"
       - "commit my changes"
 
-  audit-full:
-    should_trigger:
-      - "run a full audit"
-      - "audit the entire codebase"
-      - "comprehensive security audit"
-    should_not_trigger:
-      - "review this PR"
-      - "fix this bug"
-      - "commit my changes"
 
   brainstorm:
     should_trigger:

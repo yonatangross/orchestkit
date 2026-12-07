@@ -140,6 +140,5 @@ git add *.har                                  # NEVER commit HAR captures
 - `references/ork-delta.md`: our delta, what nothing checks, pacing across sessions, local-URL policy
 - `agent-browser` (upstream), Full command reference and usage patterns
 - `portless` (upstream), Stable named `.localhost` URLs for local dev servers
-- `ork:web-research-workflow`, Unified decision tree for web research
 - `ork:testing-e2e`, E2E testing patterns including Playwright and webapp testing
 - `ork:api-design`, API design patterns for endpoints discovered during scraping

@@ -47,8 +47,8 @@ done
 
 # Each skill that runs a manifest workflow must carry the by-name call.
 for pair in "verify:verify-dispatch" "assess:assess-fanout" "review-pr:review-fanout" \
-            "review-pr:rule-check" "cover:heal-loop" "bare-eval:skill-fitness" \
-            "audit-full:audit-full-mapreduce" "brainstorm:brainstorm-diverge"; do
+            "review-pr:rule-check" "cover:heal-loop" \
+            "brainstorm:brainstorm-diverge"; do
     skill="${pair%%:*}"; wfname="${pair##*:}"
     if grep -rq --include="*.md" "ork:$wfname" "$SKILLS_DIR/$skill"; then
         pass "$skill names ork:$wfname"
@@ -61,8 +61,8 @@ done
 # shows the fan-out's output when the workflow never ran reads as a fabricated
 # report. Each skill names its workflow in a 'not run' line somewhere under it.
 for pair in "verify:verify-dispatch" "assess:assess-fanout" "review-pr:review-fanout" \
-            "review-pr:rule-check" "cover:heal-loop" "bare-eval:skill-fitness" \
-            "audit-full:audit-full-mapreduce" "brainstorm:brainstorm-diverge"; do
+            "review-pr:rule-check" "cover:heal-loop" \
+            "brainstorm:brainstorm-diverge"; do
     skill="${pair%%:*}"; wfname="${pair##*:}"
     if grep -rq --include="*.md" "$wfname workflow not run" "$SKILLS_DIR/$skill"; then
         pass "$skill discloses a refused ork:$wfname"

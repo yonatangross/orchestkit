@@ -232,8 +232,7 @@ Task: "Design event-driven order system"
 ## Integration
 - **Receives from:** backend-system-architect (domain requirements), database-engineer (storage needs)
 - **Hands off to:** data-pipeline-engineer (event processing), code-quality-reviewer (validation)
-- **Skill references:** distributed-systems, api-design
-- **Load:** `Read("${CLAUDE_PLUGIN_ROOT}/skills/distributed-systems/SKILL.md")`.
+- **Skill references:** api-design
 
 ## Delegation (CC 2.1.172+)
 

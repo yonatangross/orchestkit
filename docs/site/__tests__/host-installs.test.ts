@@ -79,7 +79,7 @@ describe("host install commands", () => {
 		expect(cmd).not.toContain("claude install");
 	});
 
-	it("gives Muse and OpenCode the starter 12, not the firehose", () => {
+	it("gives Muse and OpenCode the starter 8, not the firehose", () => {
 		// Measured installs + our retention (README Install table); not the old day-one pack.
 		expect(SKILLS_SH_STARTER).toContain("-s devops-deployment");
 		expect(SKILLS_SH_STARTER).toContain("-s brainstorm");
@@ -87,13 +87,13 @@ describe("host install commands", () => {
 		expect(SKILLS_SH_STARTER).not.toBe(
 			"npx skills add yonatangross/orchestkit",
 		);
-		expect(SKILLS_SH_STARTER.match(/-s /g)).toHaveLength(12);
+		expect(SKILLS_SH_STARTER.match(/-s /g)).toHaveLength(8);
 		for (const id of ["muse", "opencode"] as const) {
 			expect(HOST_INSTALL_BY_ID[id].commands).toEqual([SKILLS_SH_STARTER]);
 		}
 	});
 
-	it("appends extra -s flags without duplicating the starter 12", () => {
+	it("appends extra -s flags without duplicating the starter 8", () => {
 		const twice = withSkillsShExtras(SKILLS_SH_STARTER, ["implement", "api-design"]);
 		expect(twice).toContain("-s api-design");
 		expect(twice.match(/-s implement/g)).toHaveLength(1);

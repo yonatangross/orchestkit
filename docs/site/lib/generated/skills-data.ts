@@ -4,154 +4,11 @@
 import type { SkillMeta } from "./types";
 
 export const SKILLS: Record<string, SkillMeta> = {
-  "accessibility": {
-    "name": "accessibility",
-    "description": "WCAG 2.2 accessibility patterns: keyboard focus management, React Aria, cognitive inclusion, native HTML-first. Use when implementing screen reader support, keyboard navigation, ARIA patterns, focus traps, accessible components, or reduced motion.",
-    "version": "2.1.0",
-    "sha256": "7568a3063f658ce54889685442a1f3b26f16a303dd2deaae81ab8c470c67694f",
-    "author": "OrchestKit",
-    "tags": [
-      "accessibility",
-      "a11y",
-      "wcag",
-      "focus-management",
-      "react-aria",
-      "keyboard-navigation",
-      "screen-reader",
-      "aria"
-    ],
-    "userInvocable": false,
-    "context": "fork",
-    "allowedTools": [
-      "Read",
-      "Glob",
-      "Grep",
-      "WebFetch",
-      "WebSearch"
-    ],
-    "skills": [],
-    "agent": "accessibility-specialist",
-    "complexity": "medium",
-    "structure": {
-      "references": [
-        "ork-delta.md",
-        "ux-thresholds-quick.md"
-      ],
-      "scripts": [
-        "accessible-component-template.tsx",
-        "accessible-form-template.tsx",
-        "focus-trap-template.tsx"
-      ]
-    },
-    "plugins": [
-      "ork-extras"
-    ],
-    "relatedAgents": []
-  },
-  "agent-orchestration": {
-    "name": "agent-orchestration",
-    "description": "Agent orchestration patterns for agentic loops, multi-agent coordination, and alternative frameworks. Use when building autonomous agent loops, coordinating multiple agents, evaluating CrewAI/AutoGen/Swarm, or orchestrating multi-step scenarios.",
-    "version": "2.0.0",
-    "sha256": "33a3c58f3c9fbf4a7c3db5548fb8a6e6a39542e3bcff001b0d3d68118009fc30",
-    "author": "OrchestKit",
-    "tags": [
-      "agents",
-      "orchestration",
-      "multi-agent",
-      "agent-loops",
-      "crewai",
-      "autogen",
-      "swarm",
-      "coordination"
-    ],
-    "userInvocable": false,
-    "context": "fork",
-    "allowedTools": [
-      "Read",
-      "Glob",
-      "Grep",
-      "WebFetch",
-      "WebSearch"
-    ],
-    "skills": [],
-    "agent": "workflow-architect",
-    "complexity": "high",
-    "structure": {
-      "references": [
-        "claude-code-instance-management.md",
-        "framework-comparison.md",
-        "langgraph-implementation.md",
-        "ork-delta.md"
-      ],
-      "scripts": [
-        "agent-workflow-template.ts",
-        "crewai-crew.py",
-        "openai-multi-agent.py"
-      ],
-      "checklists": [
-        "framework-selection.md"
-      ]
-    },
-    "plugins": [
-      "ork-extras"
-    ],
-    "relatedAgents": []
-  },
-  "ai-ui-generation": {
-    "name": "ai-ui-generation",
-    "description": "AI UI generation with json-render, v0.app, Stitch, Bolt, and Cursor: prompt engineering, review checklists, design system conformance, CI gates. Use when generating UI components with AI tools, reviewing AI-generated code, or rendering MCP visual output.",
-    "version": "1.1.0",
-    "sha256": "4a03d718427573422f428165f6b847d1aa6f3be65c0384e790c50a8c1aaf0c4e",
-    "author": "OrchestKit",
-    "tags": [
-      "ai-ui",
-      "json-render",
-      "v0",
-      "v0-app",
-      "stitch",
-      "bolt",
-      "bolt-cloud",
-      "cursor",
-      "prompt-engineering",
-      "code-generation",
-      "design-tokens",
-      "component-generation",
-      "ai-review",
-      "shadcn-ui"
-    ],
-    "userInvocable": false,
-    "context": "fork",
-    "allowedTools": [
-      "Read",
-      "Glob",
-      "Grep",
-      "WebFetch",
-      "WebSearch",
-      "mcp__stitch__generate_screen_from_text",
-      "mcp__plugin_hq-ext_stitch__generate_screen_from_text",
-      "mcp__stitch__get_screen",
-      "mcp__plugin_hq-ext_stitch__get_screen"
-    ],
-    "skills": [],
-    "agent": "frontend-ui-developer",
-    "complexity": "medium",
-    "structure": {
-      "references": [
-        "ai-ui-failure-modes.md",
-        "ai-ui-tool-comparison.md",
-        "prompt-templates-library.md"
-      ]
-    },
-    "plugins": [
-      "ork-extras"
-    ],
-    "relatedAgents": []
-  },
   "analytics": {
     "name": "analytics",
     "description": "Local OrchestKit usage analytics: agent and skill frequency, hook timing, session replay, cost estimates, model delegation trends. Use when reviewing usage, performance or costs.",
     "version": "2.1.0",
-    "sha256": "9178223e6675a114972a9d766762362f996e0d4d0bb476c8e845950c93c157cc",
+    "sha256": "4fc67da48b7fd92ff35e7851162395a3449fc950c25c44eae76209988f18c0fc",
     "author": "OrchestKit",
     "tags": [
       "analytics",
@@ -196,48 +53,6 @@ export const SKILLS: Record<string, SkillMeta> = {
     },
     "plugins": [
       "ork"
-    ],
-    "relatedAgents": []
-  },
-  "animation-motion-design": {
-    "name": "animation-motion-design",
-    "description": "Animation patterns with Motion (formerly Framer Motion) and the View Transitions API. Use when implementing component animations, page transitions, micro-interactions, gesture-driven UIs, or prefers-reduced-motion support.",
-    "version": "1.0.0",
-    "sha256": "127753478553bd95530ce1ca44e329d3601ecd2ca1639b3229672aa2abbfb457",
-    "author": "OrchestKit",
-    "tags": [
-      "animation",
-      "motion",
-      "framer-motion",
-      "view-transitions",
-      "micro-interactions",
-      "gestures",
-      "layout-animation",
-      "AnimatePresence",
-      "prefers-reduced-motion",
-      "spring-physics"
-    ],
-    "userInvocable": false,
-    "context": "fork",
-    "allowedTools": [
-      "Read",
-      "Glob",
-      "Grep",
-      "WebFetch",
-      "WebSearch"
-    ],
-    "skills": [],
-    "agent": "frontend-ui-developer",
-    "complexity": "medium",
-    "structure": {
-      "references": [
-        "animation-presets-library.md",
-        "micro-interactions-catalog.md",
-        "motion-vs-view-transitions.md"
-      ]
-    },
-    "plugins": [
-      "ork-extras"
     ],
     "relatedAgents": []
   },
@@ -344,7 +159,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "architecture-patterns",
     "description": "Clean and layered architecture: layers, project structure, test standards. Use when designing system boundaries or enforcing structure. For tier sizing, use scope-appropriate-architecture.",
     "version": "2.1.0",
-    "sha256": "a68b6cee9f587e021f642397556db64258eaf90685c177038baa817ec485d696",
+    "sha256": "02ebfae24101032e0f259ca2b79360dfc4b16752fcebba7de5f82c7d20344729",
     "author": "OrchestKit",
     "tags": [
       "architecture",
@@ -457,151 +272,6 @@ export const SKILLS: Record<string, SkillMeta> = {
     ],
     "relatedAgents": []
   },
-  "async-jobs": {
-    "name": "async-jobs",
-    "description": "Background jobs with Celery, ARQ and Temporal: queues, retries, scheduling, canvas workflows. Use when building task queues or scheduled jobs. Not for LLM workflows (use LangGraph).",
-    "version": "2.0.0",
-    "sha256": "2c5814e4b61f49aa0b6f69478704c5dc388513541f883eda43dda7a6966c40b8",
-    "author": "OrchestKit",
-    "tags": [
-      "async",
-      "jobs",
-      "celery",
-      "background-tasks",
-      "scheduling",
-      "queues"
-    ],
-    "userInvocable": false,
-    "context": "fork",
-    "allowedTools": [
-      "Read",
-      "Glob",
-      "Grep",
-      "WebFetch",
-      "WebSearch"
-    ],
-    "skills": [],
-    "agent": "python-performance-engineer",
-    "complexity": "medium",
-    "structure": {
-      "references": [
-        "anti-patterns.md",
-        "capability-details.md",
-        "celery-config.md",
-        "ork-delta.md",
-        "quick-start-examples.md"
-      ]
-    },
-    "plugins": [
-      "ork-extras"
-    ],
-    "relatedAgents": []
-  },
-  "audit-activation": {
-    "name": "audit-activation",
-    "description": "Audits sub-agent activation from telemetry: attempted, started, completed, unattributed spawns, and zero-start agents. Use when agents feel under-used or before pruning the catalog.",
-    "version": "1.0.0",
-    "sha256": "5c88b5e054ec29debf3bed2a2d5dc6bffd383d88c47213bd175200b13d51fd11",
-    "author": "OrchestKit",
-    "tags": [
-      "audit",
-      "agents",
-      "activation",
-      "telemetry",
-      "orchestkit"
-    ],
-    "userInvocable": true,
-    "context": "fork",
-    "allowedTools": [
-      "Read",
-      "Glob",
-      "Grep",
-      "Bash",
-      "TaskCreate",
-      "TaskUpdate",
-      "TaskList"
-    ],
-    "skills": [],
-    "agent": null,
-    "complexity": "medium",
-    "structure": {
-      "references": [
-        "output-format.md"
-      ],
-      "scripts": [
-        "collect-activation-audit.mjs",
-        "run-activation-audit.sh"
-      ]
-    },
-    "plugins": [
-      "ork-extras"
-    ],
-    "relatedAgents": []
-  },
-  "audit-full": {
-    "name": "audit-full",
-    "description": "Whole-codebase audit in one 1M-token pass: security, architecture and dependencies with severity-ranked findings. Use before a release or security review. Too big for one pass: use audit-full-mapreduce.",
-    "version": "1.2.0",
-    "sha256": "04ce22cc59af5a616ad6c3a9264f9279c63d71d78a8a16df4f5c6af279e291dd",
-    "author": "OrchestKit",
-    "tags": [
-      "security",
-      "architecture",
-      "audit",
-      "dependencies",
-      "1m-context",
-      "cross-file"
-    ],
-    "userInvocable": true,
-    "context": "fork",
-    "allowedTools": [
-      "AskUserQuestion",
-      "Read",
-      "Grep",
-      "Glob",
-      "Bash",
-      "Agent",
-      "TaskCreate",
-      "TaskUpdate",
-      "TaskList",
-      "Workflow",
-      "PushNotification",
-      "mcp__memory__search_nodes"
-    ],
-    "skills": [
-      "security-patterns"
-    ],
-    "agent": null,
-    "complexity": "max",
-    "structure": {
-      "references": [
-        "adversarial-refutation-engine.md",
-        "adversarial-refutation.md",
-        "architecture-review-guide.md",
-        "audit-scope-dialog.md",
-        "dependency-audit-guide.md",
-        "push-notification-on-completion.md",
-        "report-structure.md",
-        "security-audit-guide.md",
-        "token-budget-planning.md",
-        "token-estimation.md"
-      ],
-      "assets": [
-        "audit-report-template.md",
-        "severity-matrix.md"
-      ],
-      "scripts": [
-        "estimate-tokens.sh"
-      ],
-      "checklists": [
-        "audit-completion.md"
-      ]
-    },
-    "plugins": [
-      "ork-extras"
-    ],
-    "relatedAgents": []
-  },
   "auto": {
     "name": "auto",
     "description": "Default front door for goal-shaped requests: classifies a plain-English goal and routes it to the right skill. Use for do this, figure out, I want, help me, fix, build, improve. Not for browsing skills (use help).",
@@ -639,43 +309,11 @@ export const SKILLS: Record<string, SkillMeta> = {
     ],
     "relatedAgents": []
   },
-  "bare-eval": {
-    "name": "bare-eval",
-    "description": "Isolated eval and grading calls with claude -p in bare mode, free of plugin and hook interference. Use when grading skill outputs, benchmarking prompts or testing trigger accuracy.",
-    "version": "1.1.0",
-    "sha256": "9901d9425c5e6a6da657ba00a0469c154674340a19e856081b803f882678648d",
-    "author": "OrchestKit",
-    "tags": [
-      "eval",
-      "bare",
-      "grading",
-      "pipeline",
-      "testing",
-      "ci"
-    ],
-    "userInvocable": true,
-    "context": "inherit",
-    "allowedTools": [],
-    "skills": [],
-    "agent": null,
-    "complexity": "medium",
-    "structure": {
-      "references": [
-        "grading-schemas.md",
-        "invocation-patterns.md",
-        "troubleshooting.md"
-      ]
-    },
-    "plugins": [
-      "ork-extras"
-    ],
-    "relatedAgents": []
-  },
   "brainstorm": {
     "name": "brainstorm",
     "description": "Design ideation with parallel agents: 10+ ideas, feasibility filter, devil's-advocate scoring, trade-offs. Use when brainstorming or comparing alternatives. Not for building or fixing code (use implement or fix-issue) or scoring a design (use assess).",
     "version": "4.10.0",
-    "sha256": "25b4367e7464f01360faaa47fb1fd81f6e20f3ba9cb2586d559f058b35c817d0",
+    "sha256": "29f0b0eab671da0f5f6add349abea976a84de57a4d7369403db0ba5c61b7a8d4",
     "author": "OrchestKit",
     "tags": [
       "planning",
@@ -706,8 +344,7 @@ export const SKILLS: Record<string, SkillMeta> = {
       "testing-unit",
       "chain-patterns",
       "component-search",
-      "security-patterns",
-      "user-research"
+      "security-patterns"
     ],
     "agent": null,
     "complexity": "medium",
@@ -749,7 +386,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "browser-tools",
     "description": "Safety rules over the upstream agent-browser skill: scraping ethics, auth, request pacing, local URLs. Use for browser automation.",
     "version": "6.1.0",
-    "sha256": "c98338e1bc5e0a97f072f96841bf385dcecdc91c8a8dd509d3d45426e36ae467",
+    "sha256": "cb775c71c01641f6b45c3c334dad850a897bebd1988d65550a434bf6b992de2e",
     "author": "OrchestKit",
     "tags": [
       "browser",
@@ -819,39 +456,6 @@ export const SKILLS: Record<string, SkillMeta> = {
     },
     "plugins": [
       "ork"
-    ],
-    "relatedAgents": []
-  },
-  "careful": {
-    "name": "careful",
-    "description": "Blocks destructive shell commands once invoked: a PreToolUse Bash guard denies rm -rf outside temp dirs, force pushes and remote branch deletes, git reset --hard, DROP TABLE / DROP DATABASE / TRUNCATE, kubectl delete and terraform or tofu destroy, including inside ssh remote commands, and makes Claude ask the operator. Use before touching production, a shared branch, a live database or a cluster.",
-    "version": "1.0.0",
-    "sha256": "335b84b15d64e20babc4fb993eab318b32cdd43b7dc86c1e33cb0eac8e149041",
-    "author": "OrchestKit",
-    "tags": [
-      "careful",
-      "guard",
-      "safety",
-      "destructive-commands",
-      "hooks",
-      "skill-scoped-hooks",
-      "production"
-    ],
-    "userInvocable": true,
-    "context": "inherit",
-    "allowedTools": [
-      "Read"
-    ],
-    "skills": [],
-    "agent": null,
-    "complexity": "low",
-    "structure": {
-      "scripts": [
-        "careful-guard.mjs"
-      ]
-    },
-    "plugins": [
-      "ork-extras"
     ],
     "relatedAgents": []
   },
@@ -930,30 +534,6 @@ export const SKILLS: Record<string, SkillMeta> = {
         "sweep-mode.md"
       ]
     },
-    "plugins": [
-      "ork"
-    ],
-    "relatedAgents": []
-  },
-  "ci-sentinel": {
-    "name": "ci-sentinel",
-    "description": "Formerly ci-sentinel, now ci-debug sweep. Use when /ork:ci-sentinel is typed to install or check the red-PR sweep. Removed 2027-01-31.",
-    "version": "1.0.0",
-    "sha256": "6a57806aad6e0747988bcaf8cf3fda00a7b40067e7a3553a64c8d6c60d5af395",
-    "author": "OrchestKit",
-    "tags": [
-      "ci",
-      "sentinel",
-      "alias",
-      "deprecated"
-    ],
-    "userInvocable": true,
-    "context": "fork",
-    "allowedTools": [],
-    "skills": [],
-    "agent": null,
-    "complexity": "low",
-    "structure": {},
     "plugins": [
       "ork"
     ],
@@ -1085,7 +665,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "component-search",
     "description": "Searches the 21st.dev registry for production React components, ranked with install steps. Use when looking for a UI component or an alternative to one.",
     "version": "1.1.0",
-    "sha256": "27affb984985500a1c6606e1e8b2b5b1ebd2e5388f7e9a0ca74fbfb0160dbe42",
+    "sha256": "fc3411dc18ff89561006b3c20d26d7be8a0e1fd41ac7974bebe6c8f5ca8222a5",
     "author": "OrchestKit",
     "tags": [
       "components",
@@ -1234,45 +814,6 @@ export const SKILLS: Record<string, SkillMeta> = {
     ],
     "relatedAgents": []
   },
-  "create-plan": {
-    "name": "create-plan",
-    "description": "Writes an implementation plan file (.ork/tasks/TASK/NN-plan-SLUG.md) with phases, file changes and runnable success criteria. Use when research is done and a reviewable plan is needed before code.",
-    "version": "1.0.0",
-    "sha256": "0a95b10caba964a6015c36a2cdaa477f89728d07600a3e74b83670e571f4777e",
-    "author": "OrchestKit",
-    "tags": [
-      "planning",
-      "artifacts",
-      "review",
-      "task-directory",
-      "workflow"
-    ],
-    "userInvocable": true,
-    "context": "fork",
-    "allowedTools": [
-      "Bash",
-      "Read",
-      "Write",
-      "Grep",
-      "Glob"
-    ],
-    "skills": [],
-    "agent": null,
-    "complexity": "medium",
-    "structure": {
-      "references": [
-        "artifact-layout.md",
-        "plan-template.md"
-      ],
-      "scripts": [
-        "artifact.mjs"
-      ]
-    },
-    "plugins": [
-      "ork"
-    ],
-    "relatedAgents": []
-  },
   "create-pr": {
     "name": "create-pr",
     "description": "Opens a PR after pre-flight checks (tests, lint, types, security) with a conventional title and body. Use only when asked for this skill; an everyday gh pr create stays plain tooling.",
@@ -1324,45 +865,6 @@ export const SKILLS: Record<string, SkillMeta> = {
       ],
       "scripts": [
         "coderabbit-harvest.sh"
-      ]
-    },
-    "plugins": [
-      "ork"
-    ],
-    "relatedAgents": []
-  },
-  "create-research": {
-    "name": "create-research",
-    "description": "Documents how code works today for a task's questions, with file:line citations. Use before planning a change; describes, never proposes. NOT for mapping a repo (use explore).",
-    "version": "1.0.0",
-    "sha256": "6e161b205bbde8fd3d780521b4bde2178bb51664e9a8c6bd45002ba742796934",
-    "author": "OrchestKit",
-    "tags": [
-      "research",
-      "artifacts",
-      "codebase",
-      "documentation",
-      "workflow"
-    ],
-    "userInvocable": true,
-    "context": "fork",
-    "allowedTools": [
-      "Bash",
-      "Read",
-      "Write",
-      "Grep",
-      "Glob",
-      "Agent"
-    ],
-    "skills": [],
-    "agent": null,
-    "complexity": "medium",
-    "structure": {
-      "references": [
-        "research-template.md"
-      ],
-      "scripts": [
-        "artifact.mjs"
       ]
     },
     "plugins": [
@@ -1526,98 +1028,11 @@ export const SKILLS: Record<string, SkillMeta> = {
     ],
     "relatedAgents": []
   },
-  "design-import": {
-    "name": "design-import",
-    "description": "Old name of design-to-code import mode, kept so the typed command still works. Use when /ork:design-import is typed; new work calls design-to-code import.",
-    "version": "2.0.0",
-    "sha256": "18ea33cceeb8030d17183b7e471a6d3f29ff3d9d10ecb0a8a5e934c3fa017a42",
-    "author": "OrchestKit",
-    "tags": [
-      "claude-design",
-      "design-import",
-      "alias",
-      "deprecated"
-    ],
-    "userInvocable": true,
-    "context": "fork",
-    "allowedTools": [],
-    "skills": [],
-    "agent": null,
-    "complexity": "low",
-    "structure": {},
-    "plugins": [
-      "ork"
-    ],
-    "relatedAgents": []
-  },
-  "design-ship": {
-    "name": "design-ship",
-    "description": "Alias: runs design-to-code in ship mode (design export to an opened PR) for people who still type the earlier command. Use only when someone types /ork:design-ship.",
-    "version": "2.0.0",
-    "sha256": "04dd2a89f91c2ad237f26298721596f9de385694d9372dae18a1d13a26cfb6fc",
-    "author": "OrchestKit",
-    "tags": [
-      "claude-design",
-      "design-ship",
-      "alias",
-      "deprecated"
-    ],
-    "userInvocable": true,
-    "context": "fork",
-    "allowedTools": [],
-    "skills": [],
-    "agent": null,
-    "complexity": "low",
-    "structure": {},
-    "plugins": [
-      "ork"
-    ],
-    "relatedAgents": []
-  },
-  "design-stylecards": {
-    "name": "design-stylecards",
-    "description": "Catalog of named aesthetic recipes: shadow stacks, glass, gradients, type scales as copy-paste values. Use for polished elevation, glassmorphism, mesh backgrounds or any make-it-look-like-X ask.",
-    "version": "1.0.0",
-    "sha256": "56dd9be3ab88f7fff9bc71291b3f93d9d4525018724cdbbe6146a0880779eab1",
-    "author": "OrchestKit",
-    "tags": [
-      "design",
-      "stylecards",
-      "shadows",
-      "glass",
-      "gradients",
-      "typography",
-      "tailwind",
-      "css",
-      "aesthetics"
-    ],
-    "userInvocable": true,
-    "context": "fork",
-    "allowedTools": [
-      "Read",
-      "Grep",
-      "Glob",
-      "Edit",
-      "Write"
-    ],
-    "skills": [],
-    "agent": null,
-    "complexity": "low",
-    "structure": {
-      "references": [
-        "stylecards.md"
-      ]
-    },
-    "plugins": [
-      "ork-extras"
-    ],
-    "relatedAgents": []
-  },
   "design-system-tokens": {
     "name": "design-system-tokens",
     "description": "W3C design tokens: global, alias and component tiers, OKLCH color, Style Dictionary, dark mode. Use when creating token files or theme systems.",
     "version": "1.1.0",
-    "sha256": "b63a14f7c4ddce7a02b35be28647df617c32eaaa3b2118984afae2bf5b01d618",
+    "sha256": "70670b591b08451e82653c71b4ca698264acd8b01623294deef50675309cec41",
     "author": "OrchestKit",
     "tags": [
       "design-tokens",
@@ -1778,7 +1193,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "devops-deployment",
     "description": "CI/CD, containers and infrastructure as code: GitHub Actions, Docker, Kubernetes, Helm, Terraform. Use when setting up pipelines or deployments.",
     "version": "1.0.0",
-    "sha256": "be45bb9d1c66f0ca8dcfac913981cb512b8eb5788f9dd469e6ec3b6a2e863f78",
+    "sha256": "92b015cc79717e89ccd2b8f161f5381b253fe7cbe0f5943b56d73b09d0514282",
     "author": "OrchestKit",
     "tags": [
       "devops",
@@ -1832,7 +1247,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "disk-cleanup",
     "description": "Frees the disk that agents and worktrees leave behind: caches, merged worktrees, Docker build cache, old logs. Dry run lists safe, regenerable and ask-first items with sizes; --apply after you confirm. Use when the disk is nearly full. Never deletes branches.",
     "version": "1.0.0",
-    "sha256": "86491de53d0aa6ed82f7628aa1d28787fcd8dc1e404303199dbac1b4214c1a83",
+    "sha256": "e3302dde492fff345c985e8de071560b0101abe178bcf9bf8826bbcdecb4a786",
     "author": "OrchestKit",
     "tags": [
       "disk",
@@ -1963,6 +1378,7 @@ export const SKILLS: Record<string, SkillMeta> = {
         "health-check-outputs.md",
         "hook-validation.md",
         "mcp-pinning-check.md",
+        "mcp-version-matrix.md",
         "memory-health.md",
         "permission-rules.md",
         "remediation-guide.md",
@@ -1987,48 +1403,6 @@ export const SKILLS: Record<string, SkillMeta> = {
     },
     "plugins": [
       "ork"
-    ],
-    "relatedAgents": []
-  },
-  "domain-driven-design": {
-    "name": "domain-driven-design",
-    "description": "DDD tactical patterns: entities, value objects, aggregates, domain services, repositories, specifications, bounded contexts (Python, TypeScript). Use when building rich domain models, enforcing invariants, or separating domain logic from infrastructure.",
-    "version": "1.0.0",
-    "sha256": "8f445d91e598584da09e2f2b39f1ddeae4e7163a28c79346e8995796695998a5",
-    "author": "OrchestKit",
-    "tags": [
-      "ddd",
-      "domain-modeling",
-      "entities",
-      "value-objects",
-      "bounded-contexts",
-      "python"
-    ],
-    "userInvocable": false,
-    "context": "fork",
-    "allowedTools": [
-      "Read",
-      "Glob",
-      "Grep",
-      "WebFetch",
-      "WebSearch"
-    ],
-    "skills": [],
-    "agent": "backend-system-architect",
-    "complexity": "medium",
-    "structure": {
-      "references": [
-        "ork-delta.md",
-        "repositories.md"
-      ],
-      "scripts": [
-        "entity-template.py",
-        "repository-template.py",
-        "value-object-template.py"
-      ]
-    },
-    "plugins": [
-      "ork-extras"
     ],
     "relatedAgents": []
   },
@@ -2320,48 +1694,6 @@ export const SKILLS: Record<string, SkillMeta> = {
     ],
     "relatedAgents": []
   },
-  "figma-design-handoff": {
-    "name": "figma-design-handoff",
-    "description": "Figma-to-code handoff: Variables to design tokens, component specs, Dev Mode, Auto Layout to Flexbox/Grid, Applitools visual regression. Use when converting Figma designs to code, documenting component specs, or comparing production UI against Figma.",
-    "version": "1.1.0",
-    "sha256": "f852e24a77d5a7d07778680ee467c13f5be935362df5ec71a8d39c28bb6dc0c7",
-    "author": "OrchestKit",
-    "tags": [
-      "figma",
-      "design-handoff",
-      "design-to-code",
-      "figma-variables",
-      "dev-mode",
-      "auto-layout",
-      "component-specs",
-      "visual-regression",
-      "applitools",
-      "design-tokens"
-    ],
-    "userInvocable": false,
-    "context": "fork",
-    "allowedTools": [
-      "Read",
-      "Glob",
-      "Grep",
-      "WebFetch",
-      "WebSearch"
-    ],
-    "skills": [],
-    "agent": "frontend-ui-developer",
-    "complexity": "medium",
-    "structure": {
-      "references": [
-        "applitools-figma-plugin.md",
-        "design-dev-communication.md",
-        "figma-to-code-workflow.md"
-      ]
-    },
-    "plugins": [
-      "ork-extras"
-    ],
-    "relatedAgents": []
-  },
   "fix-issue": {
     "name": "fix-issue",
     "description": "Triages and fixes a GitHub issue given its number or URL: root cause and culprit (stack trace, blame), a fix with tests, a linked PR, prevention notes. Use for issue #N or a URL; it stops without one.",
@@ -2441,48 +1773,11 @@ export const SKILLS: Record<string, SkillMeta> = {
       "debug-investigator"
     ]
   },
-  "freeze": {
-    "name": "freeze",
-    "description": "Confines file edits to one directory until lifted: an Edit, Write, MultiEdit and NotebookEdit hook refuses any path whose real location, symlinks followed, falls outside the frozen dir. Argument: the dir, or off. Use when a change must stay inside one package, module or worktree.",
-    "version": "1.0.0",
-    "sha256": "12d6213344adc6295ad8803f9eeb387c09f81f5fc8ae914d91a005c86f6f0fdf",
-    "author": "OrchestKit",
-    "tags": [
-      "freeze",
-      "guard",
-      "scope",
-      "edit-fence",
-      "hooks",
-      "skill-scoped-hooks",
-      "symlink"
-    ],
-    "userInvocable": true,
-    "context": "inherit",
-    "allowedTools": [
-      "Bash(node",
-      "*freeze-guard.mjs",
-      "arm",
-      "*)",
-      "Read"
-    ],
-    "skills": [],
-    "agent": null,
-    "complexity": "low",
-    "structure": {
-      "scripts": [
-        "freeze-guard.mjs"
-      ]
-    },
-    "plugins": [
-      "ork-extras"
-    ],
-    "relatedAgents": []
-  },
   "github-operations": {
     "name": "github-operations",
     "description": "gh CLI and REST patterns for issues, PRs, milestones and Projects v2. Use when managing GitHub issues, PRs or projects.",
     "version": "1.1.0",
-    "sha256": "6d7cee905010de01759c1f51bdc05dea402179a7235fcea697cd6295bf682a95",
+    "sha256": "dd69ca7806088dc5fa9109d87bf2d0a4625361caaa9acec226784c64c2c59f59",
     "author": "OrchestKit",
     "tags": [
       "github",
@@ -2563,49 +1858,6 @@ export const SKILLS: Record<string, SkillMeta> = {
     ],
     "relatedAgents": []
   },
-  "golden-dataset": {
-    "name": "golden-dataset",
-    "description": "Golden dataset lifecycle patterns for curation, versioning, quality validation, and CI integration. Use when building evaluation datasets, managing dataset versions, validating quality scores, or integrating golden tests into pipelines.",
-    "version": "2.0.0",
-    "sha256": "40b9cefe3e46dd668a0391fc1088e05ea42b6012c731f05100b4e350ce0d0c76",
-    "author": "OrchestKit",
-    "tags": [
-      "golden-dataset",
-      "evaluation",
-      "dataset-curation",
-      "dataset-validation",
-      "quality",
-      "llm-testing"
-    ],
-    "userInvocable": false,
-    "context": "fork",
-    "allowedTools": [
-      "Read",
-      "Glob",
-      "Grep",
-      "WebFetch",
-      "WebSearch"
-    ],
-    "skills": [],
-    "agent": "data-pipeline-engineer",
-    "complexity": "medium",
-    "structure": {
-      "references": [
-        "ork-delta.md",
-        "quality-metrics.md",
-        "storage-patterns.md",
-        "versioning.md"
-      ],
-      "scripts": [
-        "backup-golden-dataset.md",
-        "backup-script.py"
-      ]
-    },
-    "plugins": [
-      "ork-extras"
-    ],
-    "relatedAgents": []
-  },
   "help": {
     "name": "help",
     "description": "OrchestKit skill directory by category. Use when looking for the right skill or workflow.",
@@ -2637,52 +1889,6 @@ export const SKILLS: Record<string, SkillMeta> = {
     },
     "plugins": [
       "ork"
-    ],
-    "relatedAgents": []
-  },
-  "i18n-date-patterns": {
-    "name": "i18n-date-patterns",
-    "description": "Implements internationalization (i18n) in React applications. Covers user-facing strings, date/time handling, locale-aware formatting, ICU MessageFormat, and RTL support. Use when building multilingual UIs or formatting dates/currency.",
-    "version": "1.2.0",
-    "sha256": "2e6859d9c4682e10bb81e5c577eb452460836f4f5d78ce6e51feff3ee58accbd",
-    "author": "Yonatan Gross",
-    "tags": [
-      "i18n",
-      "internationalization",
-      "dayjs",
-      "dates",
-      "react-i18next",
-      "localization",
-      "rtl",
-      "useTranslation",
-      "useFormatting",
-      "ICU",
-      "Trans",
-      "react"
-    ],
-    "userInvocable": false,
-    "context": "inherit",
-    "allowedTools": [
-      "Read",
-      "Glob",
-      "Grep",
-      "WebFetch",
-      "WebSearch"
-    ],
-    "skills": [],
-    "agent": null,
-    "complexity": "low",
-    "structure": {
-      "references": [
-        "formatting-utilities.md",
-        "ork-delta.md"
-      ],
-      "checklists": [
-        "i18n-checklist.md"
-      ]
-    },
-    "plugins": [
-      "ork-extras"
     ],
     "relatedAgents": []
   },
@@ -2776,48 +1982,6 @@ export const SKILLS: Record<string, SkillMeta> = {
     ],
     "relatedAgents": []
   },
-  "interaction-patterns": {
-    "name": "interaction-patterns",
-    "description": "UI interaction patterns: skeleton loading, infinite scroll, progressive disclosure, modal/drawer/inline selection, drag-and-drop, tab overflow, toasts. Use when implementing loading states, pagination, overlays, reorderable lists, or notifications.",
-    "version": "1.0.0",
-    "sha256": "a4eb7afc6d23e90a3639a8d628458d71354b40e467c4da48bc8a5b0670c42d0c",
-    "author": "OrchestKit",
-    "tags": [
-      "interaction-design",
-      "skeleton-loading",
-      "infinite-scroll",
-      "progressive-disclosure",
-      "modal",
-      "drawer",
-      "drag-drop",
-      "tabs",
-      "toast",
-      "ux-patterns"
-    ],
-    "userInvocable": false,
-    "context": "fork",
-    "allowedTools": [
-      "Read",
-      "Glob",
-      "Grep",
-      "WebFetch",
-      "WebSearch"
-    ],
-    "skills": [],
-    "agent": "frontend-ui-developer",
-    "complexity": "medium",
-    "structure": {
-      "references": [
-        "interaction-pattern-catalog.md",
-        "keyboard-interaction-matrix.md",
-        "loading-states-decision-tree.md"
-      ]
-    },
-    "plugins": [
-      "ork-extras"
-    ],
-    "relatedAgents": []
-  },
   "issue-progress-tracking": {
     "name": "issue-progress-tracking",
     "description": "GitHub issue workflow ceremony using gh CLI, labels issues as in-progress, creates feature branches (issue/N-description), commits with issue references, posts progress comments, and links PRs with Closes #N. Keeps issues in sync with development work. Use when starting work on an issue, tracking progress, or completing work with a PR.",
@@ -2842,209 +2006,6 @@ export const SKILLS: Record<string, SkillMeta> = {
     "structure": {},
     "plugins": [
       "ork"
-    ],
-    "relatedAgents": []
-  },
-  "iterate-plan": {
-    "name": "iterate-plan",
-    "description": "Revises a create-plan file from its review comments or new instructions, keeping comments and bumping the revision. Use when a plan got feedback; never to start one.",
-    "version": "1.0.0",
-    "sha256": "72da3fcdc2a75a8dd0432cb7e3b5af198d7b5cc59a129734cd97d4cbf3dd1dcc",
-    "author": "OrchestKit",
-    "tags": [
-      "planning",
-      "artifacts",
-      "review",
-      "iteration",
-      "workflow"
-    ],
-    "userInvocable": true,
-    "context": "fork",
-    "allowedTools": [
-      "Bash",
-      "Read",
-      "Write",
-      "Grep",
-      "Glob"
-    ],
-    "skills": [],
-    "agent": null,
-    "complexity": "medium",
-    "structure": {
-      "scripts": [
-        "artifact.mjs"
-      ]
-    },
-    "plugins": [
-      "ork"
-    ],
-    "relatedAgents": []
-  },
-  "iterate-research": {
-    "name": "iterate-research",
-    "description": "Re-checks a create-research file when a claim is challenged or the question widens, citing file:line afresh. Use after review comments on research.",
-    "version": "1.0.0",
-    "sha256": "352acf28da672e011b7b0739cbc88d2030e2b4541b15c7bc9b71fc2a2602ea60",
-    "author": "OrchestKit",
-    "tags": [
-      "research",
-      "artifacts",
-      "review",
-      "iteration",
-      "workflow"
-    ],
-    "userInvocable": true,
-    "context": "fork",
-    "allowedTools": [
-      "Bash",
-      "Read",
-      "Write",
-      "Grep",
-      "Glob",
-      "Agent"
-    ],
-    "skills": [],
-    "agent": null,
-    "complexity": "medium",
-    "structure": {
-      "scripts": [
-        "artifact.mjs"
-      ]
-    },
-    "plugins": [
-      "ork"
-    ],
-    "relatedAgents": []
-  },
-  "json-render-catalog": {
-    "name": "json-render-catalog",
-    "description": "json-render catalogs for AI-safe generative UI: Zod-typed components, @json-render/shadcn, YAML specs, patch/merge/diff edits. Use when defining component catalogs for AI-generated UIs.",
-    "version": "1.3.1",
-    "sha256": "bb239c2f5573370666c83a68ba193ea87f1348af02e63dab2748bed04629a0bb",
-    "author": "OrchestKit",
-    "tags": [
-      "json-render",
-      "genui",
-      "zod",
-      "catalog",
-      "shadcn",
-      "ai-ui",
-      "component-catalog",
-      "vercel"
-    ],
-    "userInvocable": false,
-    "context": "inherit",
-    "allowedTools": [],
-    "skills": [],
-    "agent": null,
-    "complexity": "medium",
-    "structure": {
-      "references": [
-        "ork-delta.md",
-        "package-ecosystem.md",
-        "storybook-fixture.json",
-        "storybook-import.md"
-      ],
-      "scripts": [
-        "storybook-to-catalog.mjs"
-      ]
-    },
-    "plugins": [
-      "ork"
-    ],
-    "relatedAgents": []
-  },
-  "langgraph": {
-    "name": "langgraph",
-    "description": "LangGraph 1.x Python workflow patterns: state, routing, parallel, supervisor-worker, tool calling, checkpointing, human-in-loop, streaming, subgraphs, functional API. Use when building LangGraph pipelines, multi-agent systems, or AI workflows.",
-    "version": "2.3.0",
-    "sha256": "1934bffb8c1866b84d54f97fef5e75ed318d3a86c1f7cd2e7d6b43d0ba0ab87c",
-    "author": "OrchestKit",
-    "tags": [
-      "langgraph",
-      "workflow",
-      "state",
-      "delta-channel",
-      "resilience",
-      "timeout",
-      "routing",
-      "parallel",
-      "supervisor",
-      "tools",
-      "checkpoints",
-      "streaming",
-      "streaming-v2",
-      "subgraphs",
-      "functional",
-      "lts",
-      "python"
-    ],
-    "userInvocable": false,
-    "context": "fork",
-    "allowedTools": [
-      "Read",
-      "Glob",
-      "Grep",
-      "WebFetch",
-      "WebSearch"
-    ],
-    "skills": [],
-    "agent": "workflow-architect",
-    "complexity": "high",
-    "structure": {},
-    "plugins": [
-      "ork-extras"
-    ],
-    "relatedAgents": []
-  },
-  "llm-integration": {
-    "name": "llm-integration",
-    "description": "LLM integration patterns for function calling, streaming responses, local inference with Ollama, and fine-tuning customization. Use when implementing tool use, SSE streaming, local model deployment, LoRA/QLoRA fine-tuning, or multi-provider LLM APIs.",
-    "version": "2.0.0",
-    "sha256": "fda0dea0cbfef69c065abcf6ace1919058c4b3c808aa1f9e2ec9090ef3541934",
-    "author": "OrchestKit",
-    "tags": [
-      "llm",
-      "function-calling",
-      "streaming",
-      "ollama",
-      "fine-tuning",
-      "lora",
-      "tool-use",
-      "local-inference"
-    ],
-    "userInvocable": false,
-    "context": "fork",
-    "allowedTools": [
-      "Read",
-      "Glob",
-      "Grep",
-      "WebFetch",
-      "WebSearch"
-    ],
-    "skills": [],
-    "agent": "llm-integrator",
-    "complexity": "medium",
-    "structure": {
-      "references": [
-        "model-selection.md",
-        "ork-delta.md"
-      ],
-      "scripts": [
-        "create-lora-config.md",
-        "dpo-training.py",
-        "function-def.py",
-        "lora-config.yaml",
-        "ollama-provider-template.py"
-      ],
-      "checklists": [
-        "fine-tuning-decision.md",
-        "streaming-checklist.md",
-        "tool-checklist.md"
-      ]
-    },
-    "plugins": [
-      "ork-extras"
     ],
     "relatedAgents": []
   },
@@ -3084,56 +2045,11 @@ export const SKILLS: Record<string, SkillMeta> = {
     ],
     "relatedAgents": []
   },
-  "mcp-patterns": {
-    "name": "mcp-patterns",
-    "description": "MCP server building, advanced patterns, and security hardening. Use when building MCP servers, implementing tool handlers, choosing a transport, adding OAuth, wiring MCP Apps UI with @mcp-ui, hardening MCP security, or debugging MCP integrations.",
-    "version": "3.1.0",
-    "sha256": "5ddb9a117885d4d8dd3ae59c21f46085cc4cacbfb58c8ac01c6e03ad51a97581",
-    "author": "OrchestKit",
-    "tags": [
-      "mcp",
-      "server",
-      "tools",
-      "resources",
-      "security",
-      "prompt-injection",
-      "oauth",
-      "elicitation",
-      "sampling",
-      "mcp-apps",
-      "fastmcp"
-    ],
-    "userInvocable": false,
-    "context": "fork",
-    "allowedTools": [
-      "Read",
-      "Glob",
-      "Grep",
-      "WebFetch",
-      "WebSearch"
-    ],
-    "skills": [],
-    "agent": null,
-    "complexity": "high",
-    "structure": {
-      "references": [
-        "mcp-audit-runbook.md",
-        "mcp-version-matrix.md"
-      ],
-      "checklists": [
-        "mcp-server-checklist.md"
-      ]
-    },
-    "plugins": [
-      "ork-extras"
-    ],
-    "relatedAgents": []
-  },
   "mcp-visual-output": {
     "name": "mcp-visual-output",
     "description": "Renders MCP tool JSON results as dashboards via @json-render/mcp (stat grids, tables, badges). Use when a result reads better visually. Not for building the server.",
     "version": "1.1.0",
-    "sha256": "83d86e62a57b54154b29ee6e35bd4c7abf9584cd15cd7d619bfaf2a3f685b02f",
+    "sha256": "a5bb2ce47d8ddd21ec58de9d010672693656f5f01b44ddca56282719b3855566",
     "author": "OrchestKit",
     "tags": [
       "mcp",
@@ -3170,7 +2086,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "memory",
     "description": "Memory in three verbs: remember (store a decision or pattern), search (search, load, history, viz, status) and dream (consolidate stale memory files). Use when storing, finding or cleaning up what was learned or decided.",
     "version": "3.0.0",
-    "sha256": "4808c79062025bfa5e1051fa410f390fbd1e1e2ca9f27e218272602884a19316",
+    "sha256": "95e3bc7ebe593fd8431ba99b9c8d5cf488dd9508b27779b30f21bc0c49c4b255",
     "author": "OrchestKit",
     "tags": [
       "memory",
@@ -3225,213 +2141,6 @@ export const SKILLS: Record<string, SkillMeta> = {
         "render-playground.mjs",
         "staleness_cron.py",
         "staleness_lib.py"
-      ]
-    },
-    "plugins": [
-      "ork"
-    ],
-    "relatedAgents": []
-  },
-  "memory-fabric": {
-    "name": "memory-fabric",
-    "description": "Memory retrieval internals: knowledge graph orchestration with entity extraction, natural language query parsing, deduplication (>85% similarity), and cross-reference boosting over unified recency, relevance, and authority ranking. Use when designing or debugging how memory search itself works. Everyday lookups belong to memory search; entry storage to memory remember; consolidation to memory dream.",
-    "version": "2.1.0",
-    "sha256": "e3437c23d8ec4215088378145cdfbce3451c003e44705fe4064c94ab7802db3d",
-    "author": "OrchestKit",
-    "tags": [
-      "memory",
-      "orchestration",
-      "graph-first",
-      "graph",
-      "unified-search",
-      "deduplication",
-      "cross-reference"
-    ],
-    "userInvocable": false,
-    "context": "fork",
-    "allowedTools": [
-      "Read",
-      "Bash",
-      "mcp__memory__search_nodes"
-    ],
-    "skills": [],
-    "agent": null,
-    "complexity": "high",
-    "structure": {
-      "references": [
-        "entity-extraction.md",
-        "query-merging.md"
-      ]
-    },
-    "plugins": [
-      "ork"
-    ],
-    "relatedAgents": []
-  },
-  "monitoring-observability": {
-    "name": "monitoring-observability",
-    "description": "Observability patterns for Prometheus metrics, Grafana dashboards, Langfuse v4 LLM tracing, and drift detection. Use when adding logging, metrics, distributed tracing, LLM cost tracking, or quality drift monitoring.",
-    "version": "3.0.0",
-    "sha256": "806e3660a47df0cb580b0402253deec14ad1c7e2d63e8c9c5f6f29c4345c9074",
-    "author": "OrchestKit",
-    "tags": [
-      "monitoring",
-      "observability",
-      "prometheus",
-      "grafana",
-      "langfuse",
-      "tracing",
-      "metrics",
-      "drift-detection",
-      "logging"
-    ],
-    "userInvocable": false,
-    "context": "fork",
-    "allowedTools": [
-      "Read",
-      "Glob",
-      "Grep",
-      "WebFetch",
-      "WebSearch"
-    ],
-    "skills": [],
-    "agent": null,
-    "complexity": "medium",
-    "structure": {
-      "references": [
-        "dashboards.md",
-        "dev-agent-lens.md",
-        "evaluation-scores.md",
-        "experiments-api.md",
-        "langfuse-js-v5.md",
-        "metrics-collection.md",
-        "ork-delta.md",
-        "session-tracking.md",
-        "structured-logging.md"
-      ],
-      "scripts": [
-        "alerting-rules.yml",
-        "callback-handler.py",
-        "health-checks.ts",
-        "observe-decorator.py",
-        "opentelemetry-tracing.ts",
-        "prometheus-metrics.ts",
-        "structured-logging.ts"
-      ]
-    },
-    "plugins": [
-      "ork-extras"
-    ],
-    "relatedAgents": []
-  },
-  "multi-surface-render": {
-    "name": "multi-surface-render",
-    "description": "One json-render spec to many targets: React, Next.js, React Native, Ink, PDF, email, Remotion, OG images, 3D. Use when one component spec must render on several platforms.",
-    "version": "1.1.0",
-    "sha256": "7f15136043ce5f803de3dbd81925d45c95a1ca3ec4e27a9be3544089f580b951",
-    "author": "OrchestKit",
-    "tags": [
-      "json-render",
-      "multi-surface",
-      "pdf",
-      "email",
-      "remotion",
-      "video",
-      "image",
-      "react",
-      "rendering",
-      "ink",
-      "nextjs"
-    ],
-    "userInvocable": false,
-    "context": "inherit",
-    "allowedTools": [],
-    "skills": [],
-    "agent": null,
-    "complexity": "medium",
-    "structure": {
-      "references": [
-        "ork-delta.md",
-        "upstream-email.md",
-        "upstream-image.md",
-        "upstream-pdf.md",
-        "upstream-remotion.md"
-      ]
-    },
-    "plugins": [
-      "ork"
-    ],
-    "relatedAgents": []
-  },
-  "multimodal-llm": {
-    "name": "multimodal-llm",
-    "description": "Vision, audio, video generation, and multimodal LLM patterns. Use when processing images, transcribing audio, generating speech, generating AI video (Kling v3, Sora 2, Veo 3.1, Runway Gen-4.5), or building multimodal AI pipelines.",
-    "version": "2.1.1",
-    "sha256": "c447a18208ad8e63e3b2c648f6859d59085d3e5aacc871ed0a369dec24a8b6e8",
-    "author": "OrchestKit",
-    "tags": [
-      "vision",
-      "audio",
-      "video",
-      "multimodal",
-      "image",
-      "speech",
-      "transcription",
-      "tts",
-      "kling",
-      "sora",
-      "veo",
-      "video-generation"
-    ],
-    "userInvocable": false,
-    "context": "fork",
-    "allowedTools": [
-      "Read",
-      "Glob",
-      "Grep",
-      "WebFetch",
-      "WebSearch"
-    ],
-    "skills": [],
-    "agent": "multimodal-specialist",
-    "complexity": "high",
-    "structure": {},
-    "plugins": [
-      "ork-extras"
-    ],
-    "relatedAgents": []
-  },
-  "okr-design": {
-    "name": "okr-design",
-    "description": "OKR trees, KPIs, North Star metric, leading and lagging indicators, experiment guardrails. Use when setting goals or success metrics.",
-    "version": "1.0.0",
-    "sha256": "38ddd2404231023c20c8c1ce94df4a5a4da1af4eb21357a7b3bd3910b8aa0868",
-    "author": "OrchestKit",
-    "tags": [
-      "okr",
-      "kpi",
-      "north-star",
-      "metrics",
-      "experiment",
-      "goal-setting",
-      "leading-lagging",
-      "instrumentation"
-    ],
-    "userInvocable": false,
-    "context": "fork",
-    "allowedTools": [
-      "Read",
-      "Glob",
-      "Grep",
-      "WebFetch",
-      "WebSearch"
-    ],
-    "skills": [],
-    "agent": "product-strategist",
-    "complexity": "medium",
-    "structure": {
-      "references": [
-        "okr-workshop-guide.md"
       ]
     },
     "plugins": [
@@ -3503,7 +2212,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "performance",
     "description": "Performance patterns: Core Web Vitals, React renders, lazy loading, images, backend profiling, LLM inference. Use when improving page speed, slow renders, bundle size or backend latency.",
     "version": "2.1.0",
-    "sha256": "7cb9b1fde73130aa3eead96a9c81a88b3c9700b03284d03af1db33e546095975",
+    "sha256": "d70aeedecd04591ced4b78f74644b7a006b39839e345c1882e8058d4ecca17a1",
     "author": "OrchestKit",
     "tags": [
       "performance",
@@ -3569,47 +2278,11 @@ export const SKILLS: Record<string, SkillMeta> = {
     ],
     "relatedAgents": []
   },
-  "portless": {
-    "name": "portless",
-    "description": "Named HTTPS .localhost URLs with portless (v0.15.x): no port collisions, branch subdomains for worktrees, LAN and Tailscale sharing. Use for local dev URLs. Not for production, CI or DNS hosting.",
-    "version": "1.2.0",
-    "sha256": "4b2d6b4ffa66c7fe8d088a86f5d1d5367cc5e64a75ab8d41aca866c682882031",
-    "author": "OrchestKit",
-    "tags": [
-      "dev-server",
-      "localhost",
-      "https",
-      "portless",
-      "devops",
-      "mdns",
-      "lan"
-    ],
-    "userInvocable": false,
-    "context": "inherit",
-    "allowedTools": [],
-    "skills": [],
-    "agent": null,
-    "complexity": "low",
-    "structure": {
-      "references": [
-        "framework-integration.md",
-        "upstream-oauth.md",
-        "upstream.md"
-      ],
-      "checklists": [
-        "new-project-setup.md"
-      ]
-    },
-    "plugins": [
-      "ork-extras"
-    ],
-    "relatedAgents": []
-  },
   "prd-to-goal": {
     "name": "prd-to-goal",
     "description": "Turns a PRD, issue or spec into one copy-paste /goal line of AND-joined boolean checks. Use when running /goal against a spec.",
     "version": "0.1.0",
-    "sha256": "be986d5be523c59110ac2cb492b8ec45c53b2a86a2963d5783e91b4d2085fd1d",
+    "sha256": "ab348587d2250ae9ce9e8e489e07c32afa4ce1f9949f1630f688f02fe1832ac2",
     "author": "OrchestKit",
     "tags": [
       "/goal",
@@ -3640,88 +2313,11 @@ export const SKILLS: Record<string, SkillMeta> = {
     ],
     "relatedAgents": []
   },
-  "prioritization": {
-    "name": "prioritization",
-    "description": "RICE, WSJF, ICE, MoSCoW and opportunity-cost scoring. Use when ranking a backlog or justifying roadmap trade-offs.",
-    "version": "1.0.0",
-    "sha256": "e6a2ffbc62a37cfcc809c6bf213556592734cc1b5c1a0d953dbda9e1273bffd0",
-    "author": "OrchestKit",
-    "tags": [
-      "rice",
-      "wsjf",
-      "ice",
-      "moscow",
-      "prioritization",
-      "backlog",
-      "scoring",
-      "ranking"
-    ],
-    "userInvocable": false,
-    "context": "fork",
-    "allowedTools": [
-      "Read",
-      "Glob",
-      "Grep",
-      "WebFetch",
-      "WebSearch"
-    ],
-    "skills": [],
-    "agent": "product-strategist",
-    "complexity": "medium",
-    "structure": {
-      "references": [
-        "rice-scoring-guide.md",
-        "wsjf-guide.md"
-      ]
-    },
-    "plugins": [
-      "ork"
-    ],
-    "relatedAgents": []
-  },
-  "product-analytics": {
-    "name": "product-analytics",
-    "description": "A/B test evaluation, cohort retention, funnels and significance. Use when analyzing experiments, feature adoption or conversion drop-offs.",
-    "version": "1.0.0",
-    "sha256": "c8d0ad190d93ac53109b0fa29f7f06f8140e1718223600fe9c1ce5093fb64fd7",
-    "author": "OrchestKit",
-    "tags": [
-      "ab-test",
-      "cohort",
-      "retention",
-      "funnel",
-      "conversion",
-      "analytics",
-      "experiment",
-      "statistical-significance"
-    ],
-    "userInvocable": false,
-    "context": "fork",
-    "allowedTools": [
-      "Read",
-      "Glob",
-      "Grep",
-      "WebFetch",
-      "WebSearch"
-    ],
-    "skills": [],
-    "agent": "product-strategist",
-    "complexity": "medium",
-    "structure": {
-      "references": [
-        "stats-cheat-sheet.md"
-      ]
-    },
-    "plugins": [
-      "ork"
-    ],
-    "relatedAgents": []
-  },
   "product-frameworks": {
     "name": "product-frameworks",
     "description": "Product management frameworks: business cases, market analysis, go/no-go strategy, prioritization, OKRs/KPIs, personas, PRDs, user research. Use when building ROI projections, competitive analysis, RICE scoring, OKR trees, personas, PRDs or usability tests.",
     "version": "2.0.0",
-    "sha256": "fdf48346eb8ee5d720e56348d65dc196ff995e6e7e87925c272c7690d74a7656",
+    "sha256": "ceb0d6daa81f51eb736fec226e99fe04b9aa5a5fed664d8dcece7b95ae2a5317",
     "author": "OrchestKit",
     "tags": [
       "product",
@@ -3790,51 +2386,11 @@ export const SKILLS: Record<string, SkillMeta> = {
     ],
     "relatedAgents": []
   },
-  "prompt-focus": {
-    "name": "prompt-focus",
-    "description": "Shows where your attention went from your own Claude Code and Codex prompts over 20 weeks, as a local counts-only report. Use when asking where your focus goes.",
-    "version": "1.0.0",
-    "sha256": "ac5d86cae68b381436726a25b47f1fb777acf49fc6b083aa1c8ef15b59779a4f",
-    "author": "OrchestKit",
-    "tags": [
-      "analytics",
-      "prompts",
-      "focus",
-      "attention",
-      "self-coaching",
-      "defaults",
-      "data-visualization",
-      "daily",
-      "privacy"
-    ],
-    "userInvocable": true,
-    "context": "fork",
-    "allowedTools": [
-      "Bash",
-      "Read"
-    ],
-    "skills": [],
-    "agent": null,
-    "complexity": "low",
-    "structure": {
-      "references": [
-        "claude-code.md",
-        "how-it-works.md"
-      ],
-      "scripts": [
-        "prompt_focus.py"
-      ]
-    },
-    "plugins": [
-      "ork-extras"
-    ],
-    "relatedAgents": []
-  },
   "python-backend": {
     "name": "python-backend",
     "description": "Async Python: asyncio TaskGroup, FastAPI dependencies and middleware, SQLAlchemy 2.0 async sessions, pool tuning. Not for the API contract (use api-design).",
     "version": "2.0.0",
-    "sha256": "1b409a84194b9c105e606231daae47e184d52f6bb09f607dde2ee1d0fcee1a83",
+    "sha256": "bef9cd202403669230ec56dd7ce63e5ce506068b7af0badae21b2c7d42ed35c0",
     "author": "OrchestKit",
     "tags": [
       "python",
@@ -3882,7 +2438,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "quality-gates",
     "description": "Task complexity scoring (1-5), escalation when stuck, and best-practice checks. Use before complex tasks or after repeated failed attempts.",
     "version": "1.3.0",
-    "sha256": "1a90574198e265f8f43065090e178d668a20ea454c2d66aaea3c9ab91414c9d9",
+    "sha256": "89ecf9775d90f1c46f3d597a71b0ca0832a408249b4f8ff954df3c40db0a1557",
     "author": "OrchestKit",
     "tags": [
       "quality",
@@ -3920,53 +2476,6 @@ export const SKILLS: Record<string, SkillMeta> = {
     },
     "plugins": [
       "ork"
-    ],
-    "relatedAgents": []
-  },
-  "rag-retrieval": {
-    "name": "rag-retrieval",
-    "description": "Retrieval-Augmented Generation patterns for grounded LLM responses. Use when building RAG pipelines, embedding documents, implementing hybrid search, contextual retrieval, HyDE, agentic RAG, multimodal RAG, query decomposition, reranking, or pgvector search.",
-    "version": "2.0.0",
-    "sha256": "5d5f78e575b37b93309c230edd83e205057cda58fcad37d4beb65a0cf038acac",
-    "author": "OrchestKit",
-    "tags": [
-      "rag",
-      "retrieval",
-      "llm",
-      "context",
-      "grounding",
-      "embeddings",
-      "hyde",
-      "reranking",
-      "pgvector",
-      "multimodal"
-    ],
-    "userInvocable": false,
-    "context": "fork",
-    "allowedTools": [
-      "Read",
-      "Glob",
-      "Grep",
-      "WebFetch",
-      "WebSearch"
-    ],
-    "skills": [],
-    "agent": "data-pipeline-engineer",
-    "complexity": "high",
-    "structure": {
-      "scripts": [
-        "chunk-repository.py",
-        "rag-pipeline-template.ts",
-        "scripts",
-        "search-service.py"
-      ],
-      "checklists": [
-        "rag-quality.md",
-        "search-implementation-checklist.md"
-      ]
-    },
-    "plugins": [
-      "ork-extras"
     ],
     "relatedAgents": []
   },
@@ -4016,54 +2525,6 @@ export const SKILLS: Record<string, SkillMeta> = {
     ],
     "relatedAgents": []
   },
-  "release-management": {
-    "name": "release-management",
-    "description": "Automates GitHub releases with semantic versioning, changelog generation from merged PRs, and gh CLI integration. Supports draft, prerelease, and standard release workflows with task-tracked multi-phase execution. Use when creating releases, tagging versions, or publishing changelogs.",
-    "version": "1.0.0",
-    "sha256": "d4e63641c3cb6489c45b7567aeb74151bdb68ee16d553fa48673d06b3dcadaa2",
-    "author": "OrchestKit",
-    "tags": [
-      "git",
-      "github",
-      "releases",
-      "versioning",
-      "changelog",
-      "automation"
-    ],
-    "userInvocable": false,
-    "context": "inherit",
-    "allowedTools": [
-      "Read",
-      "Glob",
-      "Grep",
-      "Bash",
-      "Write",
-      "Edit",
-      "TaskCreate",
-      "TaskUpdate",
-      "TaskList"
-    ],
-    "skills": [],
-    "agent": null,
-    "complexity": "low",
-    "structure": {
-      "references": [
-        "changelog-generation.md",
-        "release-automation.md",
-        "release-workflows.md",
-        "semver.md"
-      ],
-      "scripts": [
-        "create-release.md",
-        "release-scripts.sh",
-        "version-manager.py"
-      ]
-    },
-    "plugins": [
-      "ork-extras"
-    ],
-    "relatedAgents": []
-  },
   "release-sync": {
     "name": "release-sync",
     "description": "After a version tag, syncs CHANGELOG and release notes to NotebookLM and the knowledge base, optionally a podcast. Use after tagging a release.",
@@ -4084,118 +2545,6 @@ export const SKILLS: Record<string, SkillMeta> = {
     "agent": null,
     "complexity": "low",
     "structure": {},
-    "plugins": [
-      "ork"
-    ],
-    "relatedAgents": []
-  },
-  "remember": {
-    "name": "remember",
-    "description": "Formerly remember, now memory remember. Use when /ork:remember is typed to store a decision in the knowledge graph. Removed 2027-01-31.",
-    "version": "4.0.0",
-    "sha256": "e16c18069a3d28abe3acc3b30c176e9663499f7608d6955564969ab0c1e6b53d",
-    "author": "OrchestKit",
-    "tags": [
-      "memory",
-      "remember",
-      "alias",
-      "deprecated"
-    ],
-    "userInvocable": true,
-    "context": "fork",
-    "allowedTools": [],
-    "skills": [],
-    "agent": null,
-    "complexity": "low",
-    "structure": {},
-    "plugins": [
-      "ork"
-    ],
-    "relatedAgents": []
-  },
-  "responsive-patterns": {
-    "name": "responsive-patterns",
-    "description": "Responsive design with Container Queries, fluid typography, cqi/cqb units, subgrid, intrinsic layouts, foldable devices, and mobile-first patterns for React applications. Use when building responsive layouts or container queries.",
-    "version": "1.1.0",
-    "sha256": "92abe8b0227b189e96f9eab34b940f5e48e117ae651fafcfba92cf5784f1b583",
-    "author": "OrchestKit",
-    "tags": [
-      "responsive",
-      "container-queries",
-      "fluid-typography",
-      "mobile-first",
-      "css-grid",
-      "clamp",
-      "cqi",
-      "breakpoints",
-      "pwa",
-      "service-worker",
-      "workbox",
-      "offline-first",
-      "animation",
-      "motion",
-      "framer-motion",
-      "scroll-driven",
-      "view-transitions",
-      "subgrid",
-      "intrinsic-layout",
-      "foldable",
-      "dual-screen",
-      "safe-area"
-    ],
-    "userInvocable": false,
-    "context": "fork",
-    "allowedTools": [
-      "Read",
-      "Glob",
-      "Grep",
-      "WebFetch",
-      "WebSearch"
-    ],
-    "skills": [],
-    "agent": "frontend-ui-developer",
-    "complexity": "medium",
-    "structure": {
-      "references": [
-        "container-queries.md",
-        "fluid-typography.md"
-      ]
-    },
-    "plugins": [
-      "ork-extras"
-    ],
-    "relatedAgents": []
-  },
-  "review-artifact-comments": {
-    "name": "review-artifact-comments",
-    "description": "Works through review comments in a plan or research artifact: replies, resolves, hands off to iterate-plan or iterate-research, approves when none are open. Use when an artifact file has reviewer comments.",
-    "version": "1.0.0",
-    "sha256": "9e929e1810adc4b34214012f29e2c492088fe0b91516f5130a58370a67ef4de4",
-    "author": "OrchestKit",
-    "tags": [
-      "review",
-      "artifacts",
-      "comments",
-      "approval",
-      "workflow"
-    ],
-    "userInvocable": true,
-    "context": "fork",
-    "allowedTools": [
-      "Bash",
-      "Read",
-      "Grep",
-      "Glob",
-      "AskUserQuestion"
-    ],
-    "skills": [],
-    "agent": null,
-    "complexity": "low",
-    "structure": {
-      "scripts": [
-        "artifact.mjs"
-      ]
-    },
     "plugins": [
       "ork"
     ],
@@ -4313,7 +2662,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "security-patterns",
     "description": "Auth, defense in depth, input validation, OWASP Top 10, LLM prompt-injection defense and PII masking. Use when implementing auth or security layers.",
     "version": "2.0.0",
-    "sha256": "433865a68d1a8ac4d952d9bc8bcdde86e9f233804c8d7c6952f6bc54592a2e47",
+    "sha256": "0c6c2fb3256fdeb756bb6e7bc2984fda16d1d8597c5613715d176e0096bb02f6",
     "author": "OrchestKit",
     "tags": [
       "security",
@@ -4443,50 +2792,6 @@ export const SKILLS: Record<string, SkillMeta> = {
     ],
     "relatedAgents": []
   },
-  "storybook-testing": {
-    "name": "storybook-testing",
-    "description": "Storybook 10 testing: Vitest integration, CSF3 factories, play() interaction tests, Chromatic TurboSnap, automocking, a11y addon, autodocs. Use when writing component stories, setting up visual regression, Storybook CI, or migrating from Storybook 9.",
-    "version": "2.0.0",
-    "sha256": "872985bc64e5acedd08b82ac8bbe6583cb1985318e924dfd3e45196e3afaff1d",
-    "author": "OrchestKit",
-    "tags": [
-      "storybook",
-      "vitest",
-      "csf3",
-      "chromatic",
-      "turbosnap",
-      "visual-regression",
-      "play-functions",
-      "component-testing",
-      "a11y-testing",
-      "autodocs",
-      "esm-only",
-      "module-automocking"
-    ],
-    "userInvocable": false,
-    "context": "fork",
-    "allowedTools": [
-      "Read",
-      "Glob",
-      "Grep",
-      "WebFetch",
-      "WebSearch"
-    ],
-    "skills": [],
-    "agent": "frontend-ui-developer",
-    "complexity": "medium",
-    "structure": {
-      "references": [
-        "storybook-addon-ecosystem.md",
-        "storybook-ci-strategy.md",
-        "storybook-migration-guide.md"
-      ]
-    },
-    "plugins": [
-      "ork-extras"
-    ],
-    "relatedAgents": []
-  },
   "swarm-migrate": {
     "name": "swarm-migrate",
     "description": "Cross-repo migration swarm: a coordinator and one subagent per repo apply one change, open GitHub PRs, wait for CI, keep a ledger. Use for org-wide bumps or codemods. Not for one repo (use implement).",
@@ -4534,7 +2839,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "telemetry-inspect",
     "description": "Read-only check of this project's OrchestKit telemetry files: write counts, sizes, schema locks, growth and orphans. Use when verifying the observability pipeline or hunting a missing writer.",
     "version": "1.0.0",
-    "sha256": "c5a548c532f5a06ade57d224109956935be0db7e0d1a53ea3129f10181659ca8",
+    "sha256": "37b9c00ba48c1e93fabe28f333bcf8e023fbeedee6e29abe66bbc40c97d11518",
     "author": "OrchestKit",
     "tags": [
       "telemetry",
@@ -4662,7 +2967,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "testing-llm",
     "description": "LLM testing patterns: mocked responses, DeepEval and RAGAS evaluation, structured output checks, agentic tests. Use when testing AI features.",
     "version": "2.1.0",
-    "sha256": "574094403d35c15d8d10579ccb44147fd1f6fd8a6c4c6dc32b5f83f5e0e0a6d2",
+    "sha256": "6e35d073bf9b4f5a7a9436d64fe69ea2628a64009f1448e3c9d2e022d69e27dc",
     "author": "OrchestKit",
     "tags": [
       "testing",
@@ -4804,96 +3109,6 @@ export const SKILLS: Record<string, SkillMeta> = {
       "python-performance-engineer",
       "test-generator"
     ]
-  },
-  "ui-components": {
-    "name": "ui-components",
-    "description": "UI component library patterns for shadcn/ui and Radix Primitives. Use when building accessible component libraries, customizing shadcn components, using Radix unstyled primitives, or creating design system foundations.",
-    "version": "2.1.0",
-    "sha256": "b5a4eb56c709c9dc7fa42bebb659ec54b6c00257bd7bb663a77100df035aebe5",
-    "author": "OrchestKit",
-    "tags": [
-      "ui-components",
-      "shadcn",
-      "radix",
-      "component-library",
-      "design-system",
-      "accessible-components",
-      "react-hook-form",
-      "zod",
-      "forms",
-      "validation",
-      "server-actions",
-      "field-arrays"
-    ],
-    "userInvocable": false,
-    "context": "fork",
-    "allowedTools": [
-      "Read",
-      "Glob",
-      "Grep",
-      "WebFetch",
-      "WebSearch"
-    ],
-    "skills": [],
-    "agent": "frontend-ui-developer",
-    "complexity": "medium",
-    "structure": {
-      "references": [
-        "ork-delta.md"
-      ],
-      "scripts": [
-        "composed-trigger.tsx",
-        "custom-dialog.tsx",
-        "custom-dropdown.tsx",
-        "custom-theme.css",
-        "cva-component.tsx",
-        "extended-button.tsx"
-      ]
-    },
-    "plugins": [
-      "ork-extras"
-    ],
-    "relatedAgents": []
-  },
-  "user-research": {
-    "name": "user-research",
-    "description": "Personas, journey maps, interview guides, usability tests, card sorting and Jobs-to-Be-Done. Use when planning user research.",
-    "version": "1.0.0",
-    "sha256": "a817ed5a1e6cbaa0a277c00a7c48b82b18ee2a563b0625f5e3c0695efaa42496",
-    "author": "OrchestKit",
-    "tags": [
-      "persona",
-      "journey-map",
-      "user-interview",
-      "usability",
-      "jtbd",
-      "card-sort",
-      "empathy-map",
-      "research"
-    ],
-    "userInvocable": false,
-    "context": "fork",
-    "allowedTools": [
-      "Read",
-      "Glob",
-      "Grep",
-      "WebFetch",
-      "WebSearch"
-    ],
-    "skills": [],
-    "agent": "product-strategist",
-    "complexity": "medium",
-    "structure": {
-      "references": [
-        "interview-guide-template.md",
-        "journey-map-workshop.md",
-        "user-story-workshop-guide.md"
-      ]
-    },
-    "plugins": [
-      "ork"
-    ],
-    "relatedAgents": []
   },
   "verify": {
     "name": "verify",
@@ -5051,53 +3266,6 @@ export const SKILLS: Record<string, SkillMeta> = {
       "system-design-reviewer"
     ]
   },
-  "vite-advanced": {
-    "name": "vite-advanced",
-    "description": "Advanced Vite 8 patterns: Rolldown builds, advancedChunks, Environment API, plugin development, SSR, library mode, build optimization. Use when customizing build pipelines, creating plugins, or configuring multi-environment builds.",
-    "version": "2.0.0",
-    "sha256": "80be703fd127816fa9c2f90e7436483e068e18efd2ed68daace08e686fa68c82",
-    "author": "OrchestKit",
-    "tags": [
-      "vite",
-      "vite8",
-      "rolldown",
-      "build",
-      "bundler",
-      "plugins",
-      "ssr",
-      "library-mode",
-      "environment-api",
-      "optimization",
-      "advancedchunks"
-    ],
-    "userInvocable": false,
-    "context": "fork",
-    "allowedTools": [
-      "Read",
-      "Glob",
-      "Grep",
-      "WebFetch",
-      "WebSearch"
-    ],
-    "skills": [],
-    "agent": "frontend-ui-developer",
-    "complexity": "medium",
-    "structure": {
-      "references": [
-        "library-mode.md",
-        "ork-delta.md"
-      ],
-      "scripts": [
-        "custom-plugin.ts",
-        "library-config.ts",
-        "multi-environment-config.ts"
-      ]
-    },
-    "plugins": [
-      "ork-extras"
-    ],
-    "relatedAgents": []
-  },
   "web-research-workflow": {
     "name": "web-research-workflow",
     "description": "Unified decision tree for web research and competitive monitoring. Auto-selects WebFetch, Tavily, or agent-browser based on target site characteristics and available API keys. Includes competitor page tracking, snapshot diffing, and change alerting. Use when researching web content, scraping, extracting raw markdown, capturing documentation, or monitoring competitor changes.",
@@ -5140,7 +3308,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "write-prd",
     "description": "Product Requirements Documents: 8-section template, user stories, acceptance criteria, go/no-go. Use when writing a PRD or user stories.",
     "version": "2.0.1",
-    "sha256": "27a26270ef679357c277e7c86b62c9f27b107cd4051553fbb8ec93588b9fe9cf",
+    "sha256": "04e92ceb75910c9d2e1f38c077134f0c2dfc087766a43ec55c54cfcb79fb13ca",
     "author": "OrchestKit",
     "tags": [
       "prd",
@@ -5184,49 +3352,6 @@ export const SKILLS: Record<string, SkillMeta> = {
     },
     "plugins": [
       "ork"
-    ],
-    "relatedAgents": []
-  },
-  "zustand-patterns": {
-    "name": "zustand-patterns",
-    "description": "Zustand 5.x state management reference: slices, middleware, Immer, useShallow, persistence, selectors, devtools, with TypeScript examples. Use when building React state management with Zustand instead of Redux.",
-    "version": "1.0.0",
-    "sha256": "586c9455d19451fdaf968825760d49eccc9b49e439b39f3a9cc9a57997adf63e",
-    "author": "OrchestKit",
-    "tags": [
-      "zustand",
-      "state-management",
-      "react",
-      "immer",
-      "middleware",
-      "persistence",
-      "slices"
-    ],
-    "userInvocable": false,
-    "context": "inherit",
-    "allowedTools": [
-      "Read",
-      "Write",
-      "Grep",
-      "Glob"
-    ],
-    "skills": [],
-    "agent": null,
-    "complexity": "low",
-    "structure": {
-      "references": [
-        "anti-patterns-and-integration.md",
-        "ork-delta.md"
-      ],
-      "scripts": [
-        "store-template.ts"
-      ],
-      "checklists": [
-        "zustand-checklist.md"
-      ]
-    },
-    "plugins": [
-      "ork-extras"
     ],
     "relatedAgents": []
   }

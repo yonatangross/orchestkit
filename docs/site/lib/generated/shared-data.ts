@@ -5,12 +5,12 @@ import type { Totals, AgentSummary, CategoryMeta } from "./types";
 
 export const TOTALS: Totals = {
   "plugins": 2,
-  "skills": 113,
-  "coreSkills": 81,
-  "extrasSkills": 32,
+  "skills": 67,
+  "coreSkills": 65,
+  "extrasSkills": 2,
   "agents": 32,
-  "hooks": 146,
-  "commands": 52,
+  "hooks": 144,
+  "commands": 36,
   "compositions": 14
 };
 
@@ -355,26 +355,19 @@ export const SKILLS_SUMMARY = {
   "ork": {
     "workflows": [
       "commit",
-      "create-plan",
-      "create-research",
       "explore",
       "implement",
       "issue-progress-tracking",
-      "iterate-plan",
-      "iterate-research"
+      "verify",
+      "web-research-workflow"
     ],
     "memory": [
       "doctor",
       "dream",
-      "memory",
-      "memory-fabric",
-      "remember"
+      "memory"
     ],
     "product": [
       "business-case",
-      "okr-design",
-      "prioritization",
-      "product-analytics",
       "product-frameworks",
       "write-prd"
     ],
@@ -382,15 +375,14 @@ export const SKILLS_SUMMARY = {
       "api-design",
       "assess",
       "ci-debug",
-      "ci-sentinel",
       "code-review-playbook",
       "commit",
       "create-pr",
-      "demo-producer"
+      "demo-producer",
+      "dream"
     ],
     "video": [
-      "demo-producer",
-      "multi-surface-render"
+      "demo-producer"
     ],
     "accessibility": [
       "design-system-tokens",
@@ -408,8 +400,8 @@ export const SKILLS_SUMMARY = {
       "emulate-seed",
       "error-analysis",
       "expect",
-      "product-analytics",
-      "review-pr"
+      "review-pr",
+      "testing-e2e"
     ],
     "security": [
       "browser-tools",
@@ -423,7 +415,6 @@ export const SKILLS_SUMMARY = {
     "react": [
       "component-search",
       "design-to-code",
-      "multi-surface-render",
       "performance",
       "react-server-components-framework"
     ],

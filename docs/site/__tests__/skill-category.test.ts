@@ -21,12 +21,9 @@ describe("categorizeSkill on the real skill set", () => {
     ["business-case", "product"], // "ui" inside "build-vs-buy"
     ["testing-unit", "testing"], // "vite" inside "vitest-4"
     ["security-patterns", "security"], // "llm" inside "llm-safety"
-    ["product-analytics", "product"], // "test" inside "ab-test", before Product
-    ["remember", "development"], // "ci" inside "decisions"
     // Same class, found by the full sweep.
     ["distributed-systems", "backend"], // "ui" inside "circuit-breaker"
     ["write-prd", "product"], // "ui" inside "requirements"
-    ["interaction-patterns", "frontend"], // "rag" inside "drag-drop"
     ["cover", "testing"], // "ai" inside "testcontainers"
     ["dream", "development"], // "ai" inside "maintenance"
     ["dev", "development"], // agent-browser is not research

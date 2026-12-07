@@ -5,51 +5,11 @@ import type { SkillGraphNode, SkillGraphEdge } from "./types";
 
 export const GRAPH_NODES: SkillGraphNode[] = [
   {
-    "id": "accessibility",
-    "label": "Accessibility",
-    "type": "reference",
-    "complexity": "medium",
-    "category": "other",
-    "hasDeps": false,
-    "depCount": 0,
-    "usedByCount": 0
-  },
-  {
-    "id": "agent-orchestration",
-    "label": "Agent Orchestration",
-    "type": "reference",
-    "complexity": "high",
-    "category": "other",
-    "hasDeps": false,
-    "depCount": 0,
-    "usedByCount": 0
-  },
-  {
-    "id": "ai-ui-generation",
-    "label": "AI UI Generation",
-    "type": "reference",
-    "complexity": "medium",
-    "category": "frontend",
-    "hasDeps": false,
-    "depCount": 0,
-    "usedByCount": 0
-  },
-  {
     "id": "analytics",
     "label": "Analytics",
     "type": "reference",
     "complexity": "low",
     "category": "other",
-    "hasDeps": false,
-    "depCount": 0,
-    "usedByCount": 0
-  },
-  {
-    "id": "animation-motion-design",
-    "label": "Animation Motion Design",
-    "type": "reference",
-    "complexity": "medium",
-    "category": "frontend",
     "hasDeps": false,
     "depCount": 0,
     "usedByCount": 0
@@ -95,51 +55,11 @@ export const GRAPH_NODES: SkillGraphNode[] = [
     "usedByCount": 0
   },
   {
-    "id": "async-jobs",
-    "label": "Async Jobs",
-    "type": "reference",
-    "complexity": "medium",
-    "category": "other",
-    "hasDeps": false,
-    "depCount": 0,
-    "usedByCount": 0
-  },
-  {
-    "id": "audit-activation",
-    "label": "Audit Activation",
-    "type": "command",
-    "complexity": "medium",
-    "category": "security",
-    "hasDeps": false,
-    "depCount": 0,
-    "usedByCount": 0
-  },
-  {
-    "id": "audit-full",
-    "label": "Audit Full",
-    "type": "command",
-    "complexity": "max",
-    "category": "security",
-    "hasDeps": true,
-    "depCount": 1,
-    "usedByCount": 0
-  },
-  {
     "id": "auto",
     "label": "Auto",
     "type": "command",
     "complexity": "medium",
     "category": "workflow",
-    "hasDeps": false,
-    "depCount": 0,
-    "usedByCount": 0
-  },
-  {
-    "id": "bare-eval",
-    "label": "Bare Eval",
-    "type": "command",
-    "complexity": "medium",
-    "category": "testing",
     "hasDeps": false,
     "depCount": 0,
     "usedByCount": 0
@@ -151,7 +71,7 @@ export const GRAPH_NODES: SkillGraphNode[] = [
     "complexity": "medium",
     "category": "workflow",
     "hasDeps": true,
-    "depCount": 5,
+    "depCount": 4,
     "usedByCount": 0
   },
   {
@@ -175,16 +95,6 @@ export const GRAPH_NODES: SkillGraphNode[] = [
     "usedByCount": 0
   },
   {
-    "id": "careful",
-    "label": "Careful",
-    "type": "command",
-    "complexity": "low",
-    "category": "workflow",
-    "hasDeps": false,
-    "depCount": 0,
-    "usedByCount": 0
-  },
-  {
     "id": "chain-patterns",
     "label": "Chain Patterns",
     "type": "reference",
@@ -199,16 +109,6 @@ export const GRAPH_NODES: SkillGraphNode[] = [
     "label": "CI Debug",
     "type": "command",
     "complexity": "medium",
-    "category": "workflow",
-    "hasDeps": false,
-    "depCount": 0,
-    "usedByCount": 0
-  },
-  {
-    "id": "ci-sentinel",
-    "label": "CI Sentinel",
-    "type": "command",
-    "complexity": "low",
     "category": "workflow",
     "hasDeps": false,
     "depCount": 0,
@@ -275,16 +175,6 @@ export const GRAPH_NODES: SkillGraphNode[] = [
     "usedByCount": 0
   },
   {
-    "id": "create-plan",
-    "label": "Create Plan",
-    "type": "command",
-    "complexity": "medium",
-    "category": "workflow",
-    "hasDeps": false,
-    "depCount": 0,
-    "usedByCount": 0
-  },
-  {
     "id": "create-pr",
     "label": "Create Pr",
     "type": "command",
@@ -292,16 +182,6 @@ export const GRAPH_NODES: SkillGraphNode[] = [
     "category": "workflow",
     "hasDeps": true,
     "depCount": 2,
-    "usedByCount": 0
-  },
-  {
-    "id": "create-research",
-    "label": "Create Research",
-    "type": "command",
-    "complexity": "medium",
-    "category": "workflow",
-    "hasDeps": false,
-    "depCount": 0,
     "usedByCount": 0
   },
   {
@@ -329,36 +209,6 @@ export const GRAPH_NODES: SkillGraphNode[] = [
     "label": "Design Context Extract",
     "type": "command",
     "complexity": "medium",
-    "category": "frontend",
-    "hasDeps": false,
-    "depCount": 0,
-    "usedByCount": 0
-  },
-  {
-    "id": "design-import",
-    "label": "Design Import",
-    "type": "command",
-    "complexity": "low",
-    "category": "workflow",
-    "hasDeps": false,
-    "depCount": 0,
-    "usedByCount": 0
-  },
-  {
-    "id": "design-ship",
-    "label": "Design Ship",
-    "type": "command",
-    "complexity": "low",
-    "category": "workflow",
-    "hasDeps": false,
-    "depCount": 0,
-    "usedByCount": 0
-  },
-  {
-    "id": "design-stylecards",
-    "label": "Design Stylecards",
-    "type": "command",
-    "complexity": "low",
     "category": "frontend",
     "hasDeps": false,
     "depCount": 0,
@@ -435,16 +285,6 @@ export const GRAPH_NODES: SkillGraphNode[] = [
     "usedByCount": 0
   },
   {
-    "id": "domain-driven-design",
-    "label": "Domain Driven Design",
-    "type": "reference",
-    "complexity": "medium",
-    "category": "backend",
-    "hasDeps": false,
-    "depCount": 0,
-    "usedByCount": 0
-  },
-  {
     "id": "dream",
     "label": "Dream",
     "type": "command",
@@ -505,16 +345,6 @@ export const GRAPH_NODES: SkillGraphNode[] = [
     "usedByCount": 5
   },
   {
-    "id": "figma-design-handoff",
-    "label": "Figma Design Handoff",
-    "type": "reference",
-    "complexity": "medium",
-    "category": "frontend",
-    "hasDeps": false,
-    "depCount": 0,
-    "usedByCount": 0
-  },
-  {
     "id": "fix-issue",
     "label": "Fix Issue",
     "type": "command",
@@ -522,16 +352,6 @@ export const GRAPH_NODES: SkillGraphNode[] = [
     "category": "workflow",
     "hasDeps": true,
     "depCount": 3,
-    "usedByCount": 0
-  },
-  {
-    "id": "freeze",
-    "label": "Freeze",
-    "type": "command",
-    "complexity": "low",
-    "category": "workflow",
-    "hasDeps": false,
-    "depCount": 0,
     "usedByCount": 0
   },
   {
@@ -555,16 +375,6 @@ export const GRAPH_NODES: SkillGraphNode[] = [
     "usedByCount": 2
   },
   {
-    "id": "golden-dataset",
-    "label": "Golden Dataset",
-    "type": "reference",
-    "complexity": "medium",
-    "category": "other",
-    "hasDeps": false,
-    "depCount": 0,
-    "usedByCount": 0
-  },
-  {
     "id": "help",
     "label": "Help",
     "type": "command",
@@ -575,16 +385,6 @@ export const GRAPH_NODES: SkillGraphNode[] = [
     "usedByCount": 1
   },
   {
-    "id": "i18n-date-patterns",
-    "label": "I18n Date Patterns",
-    "type": "reference",
-    "complexity": "low",
-    "category": "frontend",
-    "hasDeps": false,
-    "depCount": 0,
-    "usedByCount": 0
-  },
-  {
     "id": "implement",
     "label": "Implement",
     "type": "command",
@@ -592,16 +392,6 @@ export const GRAPH_NODES: SkillGraphNode[] = [
     "category": "workflow",
     "hasDeps": true,
     "depCount": 4,
-    "usedByCount": 0
-  },
-  {
-    "id": "interaction-patterns",
-    "label": "Interaction Patterns",
-    "type": "reference",
-    "complexity": "medium",
-    "category": "other",
-    "hasDeps": false,
-    "depCount": 0,
     "usedByCount": 0
   },
   {
@@ -615,71 +405,11 @@ export const GRAPH_NODES: SkillGraphNode[] = [
     "usedByCount": 0
   },
   {
-    "id": "iterate-plan",
-    "label": "Iterate Plan",
-    "type": "command",
-    "complexity": "medium",
-    "category": "workflow",
-    "hasDeps": false,
-    "depCount": 0,
-    "usedByCount": 0
-  },
-  {
-    "id": "iterate-research",
-    "label": "Iterate Research",
-    "type": "command",
-    "complexity": "medium",
-    "category": "workflow",
-    "hasDeps": false,
-    "depCount": 0,
-    "usedByCount": 0
-  },
-  {
-    "id": "json-render-catalog",
-    "label": "Json Render Catalog",
-    "type": "reference",
-    "complexity": "medium",
-    "category": "other",
-    "hasDeps": false,
-    "depCount": 0,
-    "usedByCount": 0
-  },
-  {
-    "id": "langgraph",
-    "label": "Langgraph",
-    "type": "reference",
-    "complexity": "high",
-    "category": "backend",
-    "hasDeps": false,
-    "depCount": 0,
-    "usedByCount": 0
-  },
-  {
-    "id": "llm-integration",
-    "label": "LLM Integration",
-    "type": "reference",
-    "complexity": "medium",
-    "category": "ai-llm",
-    "hasDeps": false,
-    "depCount": 0,
-    "usedByCount": 0
-  },
-  {
     "id": "market-sizing",
     "label": "Market Sizing",
     "type": "reference",
     "complexity": "medium",
     "category": "other",
-    "hasDeps": false,
-    "depCount": 0,
-    "usedByCount": 0
-  },
-  {
-    "id": "mcp-patterns",
-    "label": "MCP Patterns",
-    "type": "reference",
-    "complexity": "high",
-    "category": "security",
     "hasDeps": false,
     "depCount": 0,
     "usedByCount": 0
@@ -700,56 +430,6 @@ export const GRAPH_NODES: SkillGraphNode[] = [
     "type": "command",
     "complexity": "medium",
     "category": "workflow",
-    "hasDeps": false,
-    "depCount": 0,
-    "usedByCount": 0
-  },
-  {
-    "id": "memory-fabric",
-    "label": "Memory Fabric",
-    "type": "reference",
-    "complexity": "high",
-    "category": "other",
-    "hasDeps": false,
-    "depCount": 0,
-    "usedByCount": 0
-  },
-  {
-    "id": "monitoring-observability",
-    "label": "Monitoring Observability",
-    "type": "reference",
-    "complexity": "medium",
-    "category": "devops",
-    "hasDeps": false,
-    "depCount": 0,
-    "usedByCount": 0
-  },
-  {
-    "id": "multi-surface-render",
-    "label": "Multi Surface Render",
-    "type": "reference",
-    "complexity": "medium",
-    "category": "frontend",
-    "hasDeps": false,
-    "depCount": 0,
-    "usedByCount": 0
-  },
-  {
-    "id": "multimodal-llm",
-    "label": "Multimodal LLM",
-    "type": "reference",
-    "complexity": "high",
-    "category": "ai-llm",
-    "hasDeps": false,
-    "depCount": 0,
-    "usedByCount": 0
-  },
-  {
-    "id": "okr-design",
-    "label": "Okr Design",
-    "type": "reference",
-    "complexity": "medium",
-    "category": "product",
     "hasDeps": false,
     "depCount": 0,
     "usedByCount": 0
@@ -785,16 +465,6 @@ export const GRAPH_NODES: SkillGraphNode[] = [
     "usedByCount": 0
   },
   {
-    "id": "portless",
-    "label": "Portless",
-    "type": "reference",
-    "complexity": "low",
-    "category": "devops",
-    "hasDeps": false,
-    "depCount": 0,
-    "usedByCount": 0
-  },
-  {
     "id": "prd-to-goal",
     "label": "Prd To Goal",
     "type": "command",
@@ -805,41 +475,11 @@ export const GRAPH_NODES: SkillGraphNode[] = [
     "usedByCount": 0
   },
   {
-    "id": "prioritization",
-    "label": "Prioritization",
-    "type": "reference",
-    "complexity": "medium",
-    "category": "product",
-    "hasDeps": false,
-    "depCount": 0,
-    "usedByCount": 0
-  },
-  {
-    "id": "product-analytics",
-    "label": "Product Analytics",
-    "type": "reference",
-    "complexity": "medium",
-    "category": "other",
-    "hasDeps": false,
-    "depCount": 0,
-    "usedByCount": 0
-  },
-  {
     "id": "product-frameworks",
     "label": "Product Frameworks",
     "type": "reference",
     "complexity": "medium",
     "category": "product",
-    "hasDeps": false,
-    "depCount": 0,
-    "usedByCount": 0
-  },
-  {
-    "id": "prompt-focus",
-    "label": "Prompt Focus",
-    "type": "command",
-    "complexity": "low",
-    "category": "workflow",
     "hasDeps": false,
     "depCount": 0,
     "usedByCount": 0
@@ -865,16 +505,6 @@ export const GRAPH_NODES: SkillGraphNode[] = [
     "usedByCount": 0
   },
   {
-    "id": "rag-retrieval",
-    "label": "RAG Retrieval",
-    "type": "reference",
-    "complexity": "high",
-    "category": "ai-llm",
-    "hasDeps": false,
-    "depCount": 0,
-    "usedByCount": 0
-  },
-  {
     "id": "react-server-components-framework",
     "label": "React Server Components Framework",
     "type": "reference",
@@ -885,48 +515,8 @@ export const GRAPH_NODES: SkillGraphNode[] = [
     "usedByCount": 0
   },
   {
-    "id": "release-management",
-    "label": "Release Management",
-    "type": "reference",
-    "complexity": "low",
-    "category": "other",
-    "hasDeps": false,
-    "depCount": 0,
-    "usedByCount": 0
-  },
-  {
     "id": "release-sync",
     "label": "Release Sync",
-    "type": "command",
-    "complexity": "low",
-    "category": "workflow",
-    "hasDeps": false,
-    "depCount": 0,
-    "usedByCount": 0
-  },
-  {
-    "id": "remember",
-    "label": "Remember",
-    "type": "command",
-    "complexity": "low",
-    "category": "workflow",
-    "hasDeps": false,
-    "depCount": 0,
-    "usedByCount": 0
-  },
-  {
-    "id": "responsive-patterns",
-    "label": "Responsive Patterns",
-    "type": "reference",
-    "complexity": "medium",
-    "category": "frontend",
-    "hasDeps": false,
-    "depCount": 0,
-    "usedByCount": 0
-  },
-  {
-    "id": "review-artifact-comments",
-    "label": "Review Artifact Comments",
     "type": "command",
     "complexity": "low",
     "category": "workflow",
@@ -962,7 +552,7 @@ export const GRAPH_NODES: SkillGraphNode[] = [
     "category": "security",
     "hasDeps": false,
     "depCount": 0,
-    "usedByCount": 2
+    "usedByCount": 1
   },
   {
     "id": "setup",
@@ -972,16 +562,6 @@ export const GRAPH_NODES: SkillGraphNode[] = [
     "category": "ai-llm",
     "hasDeps": true,
     "depCount": 3,
-    "usedByCount": 0
-  },
-  {
-    "id": "storybook-testing",
-    "label": "Storybook Testing",
-    "type": "reference",
-    "complexity": "medium",
-    "category": "frontend",
-    "hasDeps": false,
-    "depCount": 0,
     "usedByCount": 0
   },
   {
@@ -1055,26 +635,6 @@ export const GRAPH_NODES: SkillGraphNode[] = [
     "usedByCount": 5
   },
   {
-    "id": "ui-components",
-    "label": "UI Components",
-    "type": "reference",
-    "complexity": "medium",
-    "category": "other",
-    "hasDeps": false,
-    "depCount": 0,
-    "usedByCount": 0
-  },
-  {
-    "id": "user-research",
-    "label": "User Research",
-    "type": "reference",
-    "complexity": "medium",
-    "category": "product",
-    "hasDeps": false,
-    "depCount": 0,
-    "usedByCount": 1
-  },
-  {
     "id": "verify",
     "label": "Verify",
     "type": "command",
@@ -1092,16 +652,6 @@ export const GRAPH_NODES: SkillGraphNode[] = [
     "category": "workflow",
     "hasDeps": true,
     "depCount": 3,
-    "usedByCount": 0
-  },
-  {
-    "id": "vite-advanced",
-    "label": "Vite Advanced",
-    "type": "reference",
-    "complexity": "medium",
-    "category": "frontend",
-    "hasDeps": false,
-    "depCount": 0,
     "usedByCount": 0
   },
   {
@@ -1123,16 +673,6 @@ export const GRAPH_NODES: SkillGraphNode[] = [
     "hasDeps": false,
     "depCount": 0,
     "usedByCount": 0
-  },
-  {
-    "id": "zustand-patterns",
-    "label": "Zustand Patterns",
-    "type": "reference",
-    "complexity": "low",
-    "category": "frontend",
-    "hasDeps": false,
-    "depCount": 0,
-    "usedByCount": 0
   }
 ];
 
@@ -1140,10 +680,6 @@ export const GRAPH_EDGES: SkillGraphEdge[] = [
   {
     "source": "assess",
     "target": "chain-patterns"
-  },
-  {
-    "source": "audit-full",
-    "target": "security-patterns"
   },
   {
     "source": "brainstorm",
@@ -1160,10 +696,6 @@ export const GRAPH_EDGES: SkillGraphEdge[] = [
   {
     "source": "brainstorm",
     "target": "security-patterns"
-  },
-  {
-    "source": "brainstorm",
-    "target": "user-research"
   },
   {
     "source": "commit",

@@ -32,16 +32,13 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
 const SKILLS = path.join(ROOT, 'src', 'skills');
-const FIXED = ['assess', 'audit-full', 'brainstorm', 'cover', 'review-pr', 'verify'];
+const FIXED = ['assess', 'brainstorm', 'cover', 'review-pr', 'verify'];
 // Workflow callers whose fan-out is not the skill's default path, so a single
 // pass is not the #4672 failure. Each entry needs a reason. Any caller in
 // neither list fails the test, so a new Workflow skill cannot ship without
 // deciding (#4672 acceptance: the fan-out guard covers every caller, not a
 // hand-kept subset).
-const EXEMPT = {
-  'bare-eval':
-    'workflows/skill-fitness.js is an opt-in template the operator runs on a named batch; the skill itself runs claude -p --bare calls, no default fan-out',
-};
+const EXEMPT = {};
 
 const frontmatter = (text) => {
   const m = /^---\n([\s\S]*?)\n---\n/.exec(text);

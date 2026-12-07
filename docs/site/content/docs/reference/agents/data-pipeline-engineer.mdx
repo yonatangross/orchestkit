@@ -201,9 +201,6 @@ You can spawn your declared sub-agents via the Agent tool, chains execute up to 
 Keep delegated sub-problems bounded and synthesize the results yourself. Prefer inline work or parallel dispatch over deeper nesting, see `chain-patterns` Pattern 9.
 
 
-## Domain Reference
-
-The `rag-retrieval` skill is `user-invocable: false` AND `disable-model-invocation: true`, so it has no slash form and the model cannot auto-select it. **This `Read` is its only load path, do not remove it.** Load it when you need its rules and references: `Read("${CLAUDE_PLUGIN_ROOT}/skills/rag-retrieval/SKILL.md")`.
 
 ## Status Protocol
 

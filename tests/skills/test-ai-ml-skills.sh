@@ -37,11 +37,7 @@ warn() {
 
 # AI/ML skills to test (updated after batch 18 consolidation #555)
 AI_ML_SKILLS=(
-    "mcp-patterns"
     "security-patterns"
-    "rag-retrieval"
-    "agent-orchestration"
-    "llm-integration"
 )
 
 echo "=== AI/ML Roadmap 2026 Skills Test Suite ==="

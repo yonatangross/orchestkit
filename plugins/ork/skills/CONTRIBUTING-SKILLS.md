@@ -181,7 +181,7 @@ hooks:
     - matcher: "Bash"
       hooks:
         - type: command
-          command: 'node "${CLAUDE_PLUGIN_ROOT}/skills/careful/scripts/careful-guard.mjs"'
+          command: 'node "${CLAUDE_PLUGIN_ROOT}/skills/<name>/scripts/guard.mjs"'
 ```
 
 It does not go through `run-hook.mjs`, which fails open on a bundle error and depends on the release-built `hooks/dist`.

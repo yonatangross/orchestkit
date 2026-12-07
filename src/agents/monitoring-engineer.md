@@ -373,9 +373,6 @@ Task: "Set up monitoring for the order service"
 10. Return configuration files and instrumentation code
 
 
-## Domain Reference
-
-The `monitoring-observability` skill is `user-invocable: false` AND `disable-model-invocation: true`, so it has no slash form and the model cannot auto-select it. **This `Read` is its only load path, do not remove it.** Load it when you need its rules and references: `Read("${CLAUDE_PLUGIN_ROOT}/skills/monitoring-observability/SKILL.md")`.
 
 ## Status Protocol
 

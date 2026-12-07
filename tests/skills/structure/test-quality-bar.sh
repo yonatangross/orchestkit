@@ -23,7 +23,6 @@ COVERED_SKILLS=(
     cover
     create-pr
     design-context-extract
-    design-stylecards
     design-to-code
     expect
     explore

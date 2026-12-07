@@ -260,9 +260,6 @@ curl -X POST http://localhost:<port>/api/v1/chat/stream \
 - **Skill references:** llm-integration, api-design, performance, monitoring-observability
 
 
-## Domain Reference
-
-The `llm-integration` skill is `user-invocable: false` AND `disable-model-invocation: true`, so it has no slash form and the model cannot auto-select it. **This `Read` is its only load path, do not remove it.** Load it when you need its rules and references: `Read("${CLAUDE_PLUGIN_ROOT}/skills/llm-integration/SKILL.md")`.
 
 ## Status Protocol
 

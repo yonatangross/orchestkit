@@ -3,10 +3,10 @@
 
 export const SITE_FACTS = {
   "skills": {
-    "total": 113,
-    "core": 81,
-    "extras": 32,
-    "invocable": 52
+    "total": 67,
+    "core": 65,
+    "extras": 2,
+    "invocable": 36
   },
   "agents": {
     "total": 32,
@@ -30,10 +30,10 @@ export const SITE_FACTS = {
     "tavily": 2
   },
   "hooks": {
-    "total": 146,
+    "total": 144,
     "global": 134,
     "agent": 0,
-    "skill": 12,
+    "skill": 10,
     "events": 28,
     "http": 0,
     "async": 94,
@@ -85,8 +85,8 @@ export const FACT_VALUES = {
   "agents.byModel.opus": 5,
   "agents.byModel.sonnet": 20,
   "agents.total": 32,
-  "commands": 52,
-  "hooks": 146,
+  "commands": 36,
+  "hooks": 144,
   "hooks.agent": 0,
   "hooks.async": 94,
   "hooks.byEvent.ConfigChange": 2,
@@ -123,8 +123,8 @@ export const FACT_VALUES = {
   "hooks.once": 0,
   "hooks.shipped": 88,
   "hooks.shippedEvents": 28,
-  "hooks.skill": 12,
-  "hooks.total": 146,
+  "hooks.skill": 10,
+  "hooks.total": 144,
   "mcpGrant.21st-dev-magic": 2,
   "mcpGrant.context7": 28,
   "mcpGrant.memory": 1,
@@ -133,14 +133,14 @@ export const FACT_VALUES = {
   "mcpGrant.tavily": 5,
   "mcpOnly.context7": 21,
   "mcpOnly.tavily": 2,
-  "ork": 81,
-  "ork-extras": 32,
-  "references": 61,
-  "skills": 113,
-  "skills.core": 81,
-  "skills.extras": 32,
-  "skills.invocable": 52,
-  "skills.total": 113
+  "ork": 65,
+  "ork-extras": 2,
+  "references": 31,
+  "skills": 67,
+  "skills.core": 65,
+  "skills.extras": 2,
+  "skills.invocable": 36,
+  "skills.total": 67
 } as const;
 
 export type FactKey = keyof typeof FACT_VALUES;

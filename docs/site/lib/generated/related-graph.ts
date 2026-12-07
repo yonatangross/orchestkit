@@ -186,7 +186,7 @@ export const RELATED_GRAPH: RelatedGraphData = {
       "inbound": 2
     },
     "/docs/getting-started/ork-extras": {
-      "title": "ork-extras, the opt-in reference skills",
+      "title": "ork-extras, the opt-in plugin",
       "inbound": 2
     },
     "/docs/getting-started/sandbox": {
@@ -581,24 +581,8 @@ export const RELATED_GRAPH: RelatedGraphData = {
       "title": "OrchestKit Skills Reference",
       "inbound": 3
     },
-    "/docs/reference/skills/accessibility": {
-      "title": "Accessibility",
-      "inbound": 2
-    },
-    "/docs/reference/skills/agent-orchestration": {
-      "title": "Agent Orchestration",
-      "inbound": 2
-    },
-    "/docs/reference/skills/ai-ui-generation": {
-      "title": "AI UI Generation",
-      "inbound": 2
-    },
     "/docs/reference/skills/analytics": {
       "title": "Analytics",
-      "inbound": 2
-    },
-    "/docs/reference/skills/animation-motion-design": {
-      "title": "Animation Motion Design",
       "inbound": 2
     },
     "/docs/reference/skills/api-design": {
@@ -629,24 +613,8 @@ export const RELATED_GRAPH: RelatedGraphData = {
       "title": "Assess",
       "inbound": 5
     },
-    "/docs/reference/skills/async-jobs": {
-      "title": "Async Jobs",
-      "inbound": 2
-    },
-    "/docs/reference/skills/audit-activation": {
-      "title": "Audit Activation",
-      "inbound": 4
-    },
-    "/docs/reference/skills/audit-full": {
-      "title": "Audit Full",
-      "inbound": 5
-    },
     "/docs/reference/skills/auto": {
       "title": "Auto",
-      "inbound": 4
-    },
-    "/docs/reference/skills/bare-eval": {
-      "title": "Bare Eval",
       "inbound": 4
     },
     "/docs/reference/skills/brainstorm": {
@@ -677,10 +645,6 @@ export const RELATED_GRAPH: RelatedGraphData = {
       "title": "Business Case",
       "inbound": 2
     },
-    "/docs/reference/skills/careful": {
-      "title": "Careful",
-      "inbound": 4
-    },
     "/docs/reference/skills/chain-patterns": {
       "title": "Chain Patterns",
       "inbound": 2
@@ -688,10 +652,6 @@ export const RELATED_GRAPH: RelatedGraphData = {
     "/docs/reference/skills/ci-debug": {
       "title": "CI Debug",
       "inbound": 5
-    },
-    "/docs/reference/skills/ci-sentinel": {
-      "title": "CI Sentinel",
-      "inbound": 3
     },
     "/docs/reference/skills/code-review-playbook": {
       "title": "Code Review Playbook",
@@ -741,17 +701,9 @@ export const RELATED_GRAPH: RelatedGraphData = {
       "title": "Cover",
       "inbound": 5
     },
-    "/docs/reference/skills/create-plan": {
-      "title": "Create Plan",
-      "inbound": 3
-    },
     "/docs/reference/skills/create-pr": {
       "title": "Create Pr",
       "inbound": 6
-    },
-    "/docs/reference/skills/create-research": {
-      "title": "Create Research",
-      "inbound": 3
     },
     "/docs/reference/skills/database-patterns": {
       "title": "Database Patterns",
@@ -764,18 +716,6 @@ export const RELATED_GRAPH: RelatedGraphData = {
     "/docs/reference/skills/design-context-extract": {
       "title": "Design Context Extract",
       "inbound": 5
-    },
-    "/docs/reference/skills/design-import": {
-      "title": "Design Import",
-      "inbound": 3
-    },
-    "/docs/reference/skills/design-ship": {
-      "title": "Design Ship",
-      "inbound": 3
-    },
-    "/docs/reference/skills/design-stylecards": {
-      "title": "Design Stylecards",
-      "inbound": 4
     },
     "/docs/reference/skills/design-system-tokens": {
       "title": "Design System Tokens",
@@ -803,7 +743,7 @@ export const RELATED_GRAPH: RelatedGraphData = {
     },
     "/docs/reference/skills/doctor": {
       "title": "Doctor",
-      "inbound": 26
+      "inbound": 27
     },
     "/docs/reference/skills/doctor/references/agent-memory-dir": {
       "title": "Doctor: Per-agent memory directory",
@@ -827,6 +767,10 @@ export const RELATED_GRAPH: RelatedGraphData = {
     },
     "/docs/reference/skills/doctor/references/mcp-pinning-check": {
       "title": "Doctor: MCP Pinning Check (Category 12 sub-check)",
+      "inbound": 1
+    },
+    "/docs/reference/skills/doctor/references/mcp-version-matrix": {
+      "title": "Doctor: MCP Version Matrix",
       "inbound": 1
     },
     "/docs/reference/skills/doctor/references/memory-health": {
@@ -889,10 +833,6 @@ export const RELATED_GRAPH: RelatedGraphData = {
       "title": "Doctor: Rules",
       "inbound": 1
     },
-    "/docs/reference/skills/domain-driven-design": {
-      "title": "Domain Driven Design",
-      "inbound": 2
-    },
     "/docs/reference/skills/dream": {
       "title": "Dream",
       "inbound": 4
@@ -917,17 +857,9 @@ export const RELATED_GRAPH: RelatedGraphData = {
       "title": "Explore",
       "inbound": 4
     },
-    "/docs/reference/skills/figma-design-handoff": {
-      "title": "Figma Design Handoff",
-      "inbound": 2
-    },
     "/docs/reference/skills/fix-issue": {
       "title": "Fix Issue",
       "inbound": 6
-    },
-    "/docs/reference/skills/freeze": {
-      "title": "Freeze",
-      "inbound": 4
     },
     "/docs/reference/skills/github-operations": {
       "title": "Github Operations",
@@ -937,17 +869,9 @@ export const RELATED_GRAPH: RelatedGraphData = {
       "title": "Glyph",
       "inbound": 4
     },
-    "/docs/reference/skills/golden-dataset": {
-      "title": "Golden Dataset",
-      "inbound": 2
-    },
     "/docs/reference/skills/help": {
       "title": "Help",
       "inbound": 3
-    },
-    "/docs/reference/skills/i18n-date-patterns": {
-      "title": "I18n Date Patterns",
-      "inbound": 2
     },
     "/docs/reference/skills/implement": {
       "title": "Implement",
@@ -965,41 +889,13 @@ export const RELATED_GRAPH: RelatedGraphData = {
       "title": "Implement: Rules",
       "inbound": 1
     },
-    "/docs/reference/skills/interaction-patterns": {
-      "title": "Interaction Patterns",
-      "inbound": 2
-    },
     "/docs/reference/skills/issue-progress-tracking": {
       "title": "Issue Progress Tracking",
       "inbound": 3
     },
-    "/docs/reference/skills/iterate-plan": {
-      "title": "Iterate Plan",
-      "inbound": 3
-    },
-    "/docs/reference/skills/iterate-research": {
-      "title": "Iterate Research",
-      "inbound": 3
-    },
-    "/docs/reference/skills/json-render-catalog": {
-      "title": "Json Render Catalog",
-      "inbound": 2
-    },
-    "/docs/reference/skills/langgraph": {
-      "title": "Langgraph",
-      "inbound": 4
-    },
-    "/docs/reference/skills/llm-integration": {
-      "title": "LLM Integration",
-      "inbound": 2
-    },
     "/docs/reference/skills/market-sizing": {
       "title": "Market Sizing",
       "inbound": 2
-    },
-    "/docs/reference/skills/mcp-patterns": {
-      "title": "MCP Patterns",
-      "inbound": 3
     },
     "/docs/reference/skills/mcp-visual-output": {
       "title": "MCP Visual Output",
@@ -1008,26 +904,6 @@ export const RELATED_GRAPH: RelatedGraphData = {
     "/docs/reference/skills/memory": {
       "title": "Memory",
       "inbound": 4
-    },
-    "/docs/reference/skills/memory-fabric": {
-      "title": "Memory Fabric",
-      "inbound": 2
-    },
-    "/docs/reference/skills/monitoring-observability": {
-      "title": "Monitoring Observability",
-      "inbound": 2
-    },
-    "/docs/reference/skills/multi-surface-render": {
-      "title": "Multi Surface Render",
-      "inbound": 2
-    },
-    "/docs/reference/skills/multimodal-llm": {
-      "title": "Multimodal LLM",
-      "inbound": 2
-    },
-    "/docs/reference/skills/okr-design": {
-      "title": "Okr Design",
-      "inbound": 3
     },
     "/docs/reference/skills/page-serve": {
       "title": "Page Serve",
@@ -1053,29 +929,13 @@ export const RELATED_GRAPH: RelatedGraphData = {
       "title": "Performance: Rules",
       "inbound": 1
     },
-    "/docs/reference/skills/portless": {
-      "title": "Portless",
-      "inbound": 2
-    },
     "/docs/reference/skills/prd-to-goal": {
       "title": "Prd To Goal",
       "inbound": 4
     },
-    "/docs/reference/skills/prioritization": {
-      "title": "Prioritization",
-      "inbound": 2
-    },
-    "/docs/reference/skills/product-analytics": {
-      "title": "Product Analytics",
-      "inbound": 3
-    },
     "/docs/reference/skills/product-frameworks": {
       "title": "Product Frameworks",
       "inbound": 2
-    },
-    "/docs/reference/skills/prompt-focus": {
-      "title": "Prompt Focus",
-      "inbound": 4
     },
     "/docs/reference/skills/python-backend": {
       "title": "Python Backend",
@@ -1085,32 +945,12 @@ export const RELATED_GRAPH: RelatedGraphData = {
       "title": "Quality Gates",
       "inbound": 2
     },
-    "/docs/reference/skills/rag-retrieval": {
-      "title": "RAG Retrieval",
-      "inbound": 3
-    },
     "/docs/reference/skills/react-server-components-framework": {
       "title": "React Server Components Framework",
       "inbound": 3
     },
-    "/docs/reference/skills/release-management": {
-      "title": "Release Management",
-      "inbound": 2
-    },
     "/docs/reference/skills/release-sync": {
       "title": "Release Sync",
-      "inbound": 3
-    },
-    "/docs/reference/skills/remember": {
-      "title": "Remember",
-      "inbound": 4
-    },
-    "/docs/reference/skills/responsive-patterns": {
-      "title": "Responsive Patterns",
-      "inbound": 2
-    },
-    "/docs/reference/skills/review-artifact-comments": {
-      "title": "Review Artifact Comments",
       "inbound": 3
     },
     "/docs/reference/skills/review-pr": {
@@ -1136,10 +976,6 @@ export const RELATED_GRAPH: RelatedGraphData = {
     "/docs/reference/skills/setup": {
       "title": "Setup",
       "inbound": 5
-    },
-    "/docs/reference/skills/storybook-testing": {
-      "title": "Storybook Testing",
-      "inbound": 3
     },
     "/docs/reference/skills/swarm-migrate": {
       "title": "Swarm Migrate",
@@ -1169,14 +1005,6 @@ export const RELATED_GRAPH: RelatedGraphData = {
       "title": "Testing Unit",
       "inbound": 8
     },
-    "/docs/reference/skills/ui-components": {
-      "title": "UI Components",
-      "inbound": 2
-    },
-    "/docs/reference/skills/user-research": {
-      "title": "User Research",
-      "inbound": 2
-    },
     "/docs/reference/skills/verify": {
       "title": "Verify",
       "inbound": 8
@@ -1197,10 +1025,6 @@ export const RELATED_GRAPH: RelatedGraphData = {
       "title": "Visualize Plan",
       "inbound": 6
     },
-    "/docs/reference/skills/vite-advanced": {
-      "title": "Vite Advanced",
-      "inbound": 2
-    },
     "/docs/reference/skills/web-research-workflow": {
       "title": "Web Research Workflow",
       "inbound": 2
@@ -1208,10 +1032,6 @@ export const RELATED_GRAPH: RelatedGraphData = {
     "/docs/reference/skills/write-prd": {
       "title": "Write Prd",
       "inbound": 4
-    },
-    "/docs/reference/skills/zustand-patterns": {
-      "title": "Zustand Patterns",
-      "inbound": 2
     },
     "/docs/showcase": {
       "title": "Showcase",
@@ -1274,7 +1094,7 @@ export const RELATED_GRAPH: RelatedGraphData = {
       "inbound": 0
     },
     "/docs/skills/command-skills": {
-      "title": "52 Commands You Can Invoke",
+      "title": "36 Commands You Can Invoke",
       "inbound": 11
     },
     "/docs/skills/dependency-graph": {
@@ -1837,42 +1657,27 @@ export const RELATED_GRAPH: RelatedGraphData = {
     "/docs/reference/hooks/user-prompt-submit": [],
     "/docs/reference/hooks/worktree-remove": [],
     "/docs/reference/skills": [
-      "/docs/reference/skills/accessibility",
-      "/docs/reference/skills/agent-orchestration",
-      "/docs/reference/skills/ai-ui-generation",
       "/docs/reference/skills/analytics",
-      "/docs/reference/skills/animation-motion-design",
       "/docs/reference/skills/api-design",
       "/docs/reference/skills/architecture-decision-record",
       "/docs/reference/skills/architecture-patterns",
       "/docs/reference/skills/assess",
-      "/docs/reference/skills/async-jobs",
-      "/docs/reference/skills/audit-activation",
-      "/docs/reference/skills/audit-full",
       "/docs/reference/skills/auto",
-      "/docs/reference/skills/bare-eval",
       "/docs/reference/skills/brainstorm",
       "/docs/reference/skills/browser-tools",
       "/docs/reference/skills/business-case",
-      "/docs/reference/skills/careful",
       "/docs/reference/skills/chain-patterns",
       "/docs/reference/skills/ci-debug",
-      "/docs/reference/skills/ci-sentinel",
       "/docs/reference/skills/code-review-playbook",
       "/docs/reference/skills/commit",
       "/docs/reference/skills/competitive-analysis",
       "/docs/reference/skills/component-search",
       "/docs/reference/skills/configure",
       "/docs/reference/skills/cover",
-      "/docs/reference/skills/create-plan",
       "/docs/reference/skills/create-pr",
-      "/docs/reference/skills/create-research",
       "/docs/reference/skills/database-patterns",
       "/docs/reference/skills/demo-producer",
       "/docs/reference/skills/design-context-extract",
-      "/docs/reference/skills/design-import",
-      "/docs/reference/skills/design-ship",
-      "/docs/reference/skills/design-stylecards",
       "/docs/reference/skills/design-system-tokens",
       "/docs/reference/skills/design-to-code",
       "/docs/reference/skills/dev",
@@ -1880,61 +1685,34 @@ export const RELATED_GRAPH: RelatedGraphData = {
       "/docs/reference/skills/disk-cleanup",
       "/docs/reference/skills/distributed-systems",
       "/docs/reference/skills/doctor",
-      "/docs/reference/skills/domain-driven-design",
       "/docs/reference/skills/dream",
       "/docs/reference/skills/emulate-seed",
       "/docs/reference/skills/error-analysis",
       "/docs/reference/skills/errors",
       "/docs/reference/skills/expect",
       "/docs/reference/skills/explore",
-      "/docs/reference/skills/figma-design-handoff",
       "/docs/reference/skills/fix-issue",
-      "/docs/reference/skills/freeze",
       "/docs/reference/skills/github-operations",
       "/docs/reference/skills/glyph",
-      "/docs/reference/skills/golden-dataset",
       "/docs/reference/skills/help",
-      "/docs/reference/skills/i18n-date-patterns",
       "/docs/reference/skills/implement",
-      "/docs/reference/skills/interaction-patterns",
       "/docs/reference/skills/issue-progress-tracking",
-      "/docs/reference/skills/iterate-plan",
-      "/docs/reference/skills/iterate-research",
-      "/docs/reference/skills/json-render-catalog",
-      "/docs/reference/skills/langgraph",
-      "/docs/reference/skills/llm-integration",
       "/docs/reference/skills/market-sizing",
-      "/docs/reference/skills/mcp-patterns",
       "/docs/reference/skills/mcp-visual-output",
       "/docs/reference/skills/memory",
-      "/docs/reference/skills/memory-fabric",
-      "/docs/reference/skills/monitoring-observability",
-      "/docs/reference/skills/multi-surface-render",
-      "/docs/reference/skills/multimodal-llm",
-      "/docs/reference/skills/okr-design",
       "/docs/reference/skills/page-serve",
       "/docs/reference/skills/paired-probe",
       "/docs/reference/skills/performance",
-      "/docs/reference/skills/portless",
       "/docs/reference/skills/prd-to-goal",
-      "/docs/reference/skills/prioritization",
-      "/docs/reference/skills/product-analytics",
       "/docs/reference/skills/product-frameworks",
-      "/docs/reference/skills/prompt-focus",
       "/docs/reference/skills/python-backend",
       "/docs/reference/skills/quality-gates",
-      "/docs/reference/skills/rag-retrieval",
       "/docs/reference/skills/react-server-components-framework",
-      "/docs/reference/skills/release-management",
       "/docs/reference/skills/release-sync",
-      "/docs/reference/skills/remember",
-      "/docs/reference/skills/responsive-patterns",
-      "/docs/reference/skills/review-artifact-comments",
       "/docs/reference/skills/review-pr",
       "/docs/reference/skills/scope-appropriate-architecture",
       "/docs/reference/skills/security-patterns",
       "/docs/reference/skills/setup",
-      "/docs/reference/skills/storybook-testing",
       "/docs/reference/skills/swarm-migrate",
       "/docs/reference/skills/telemetry-inspect",
       "/docs/reference/skills/testing-e2e",
@@ -1942,20 +1720,12 @@ export const RELATED_GRAPH: RelatedGraphData = {
       "/docs/reference/skills/testing-llm",
       "/docs/reference/skills/testing-perf",
       "/docs/reference/skills/testing-unit",
-      "/docs/reference/skills/ui-components",
-      "/docs/reference/skills/user-research",
       "/docs/reference/skills/verify",
       "/docs/reference/skills/visualize-plan",
-      "/docs/reference/skills/vite-advanced",
       "/docs/reference/skills/web-research-workflow",
-      "/docs/reference/skills/write-prd",
-      "/docs/reference/skills/zustand-patterns"
+      "/docs/reference/skills/write-prd"
     ],
-    "/docs/reference/skills/accessibility": [],
-    "/docs/reference/skills/agent-orchestration": [],
-    "/docs/reference/skills/ai-ui-generation": [],
     "/docs/reference/skills/analytics": [],
-    "/docs/reference/skills/animation-motion-design": [],
     "/docs/reference/skills/api-design": [
       "/docs/reference/skills/api-design/examples",
       "/docs/reference/skills/api-design/references",
@@ -1973,11 +1743,7 @@ export const RELATED_GRAPH: RelatedGraphData = {
     "/docs/reference/skills/architecture-decision-record": [],
     "/docs/reference/skills/architecture-patterns": [],
     "/docs/reference/skills/assess": [],
-    "/docs/reference/skills/async-jobs": [],
-    "/docs/reference/skills/audit-activation": [],
-    "/docs/reference/skills/audit-full": [],
     "/docs/reference/skills/auto": [],
-    "/docs/reference/skills/bare-eval": [],
     "/docs/reference/skills/brainstorm": [
       "/docs/reference/skills/brainstorm/checklists",
       "/docs/reference/skills/brainstorm/examples",
@@ -1998,10 +1764,8 @@ export const RELATED_GRAPH: RelatedGraphData = {
     ],
     "/docs/reference/skills/browser-tools": [],
     "/docs/reference/skills/business-case": [],
-    "/docs/reference/skills/careful": [],
     "/docs/reference/skills/chain-patterns": [],
     "/docs/reference/skills/ci-debug": [],
-    "/docs/reference/skills/ci-sentinel": [],
     "/docs/reference/skills/code-review-playbook": [],
     "/docs/reference/skills/commit": [],
     "/docs/reference/skills/competitive-analysis": [],
@@ -2033,15 +1797,10 @@ export const RELATED_GRAPH: RelatedGraphData = {
       "/docs/reference/skills/configure"
     ],
     "/docs/reference/skills/cover": [],
-    "/docs/reference/skills/create-plan": [],
     "/docs/reference/skills/create-pr": [],
-    "/docs/reference/skills/create-research": [],
     "/docs/reference/skills/database-patterns": [],
     "/docs/reference/skills/demo-producer": [],
     "/docs/reference/skills/design-context-extract": [],
-    "/docs/reference/skills/design-import": [],
-    "/docs/reference/skills/design-ship": [],
-    "/docs/reference/skills/design-stylecards": [],
     "/docs/reference/skills/design-system-tokens": [],
     "/docs/reference/skills/design-to-code": [],
     "/docs/reference/skills/dev": [],
@@ -2055,6 +1814,7 @@ export const RELATED_GRAPH: RelatedGraphData = {
       "/docs/reference/skills/doctor/references/health-check-outputs",
       "/docs/reference/skills/doctor/references/hook-validation",
       "/docs/reference/skills/doctor/references/mcp-pinning-check",
+      "/docs/reference/skills/doctor/references/mcp-version-matrix",
       "/docs/reference/skills/doctor/references/memory-health",
       "/docs/reference/skills/doctor/references/permission-rules",
       "/docs/reference/skills/doctor/references/remediation-guide",
@@ -2087,6 +1847,9 @@ export const RELATED_GRAPH: RelatedGraphData = {
       "/docs/reference/skills/doctor"
     ],
     "/docs/reference/skills/doctor/references/mcp-pinning-check": [
+      "/docs/reference/skills/doctor"
+    ],
+    "/docs/reference/skills/doctor/references/mcp-version-matrix": [
       "/docs/reference/skills/doctor"
     ],
     "/docs/reference/skills/doctor/references/memory-health": [
@@ -2154,24 +1917,19 @@ export const RELATED_GRAPH: RelatedGraphData = {
     "/docs/reference/skills/doctor/rules": [
       "/docs/reference/skills/doctor"
     ],
-    "/docs/reference/skills/domain-driven-design": [],
     "/docs/reference/skills/dream": [],
     "/docs/reference/skills/emulate-seed": [],
     "/docs/reference/skills/error-analysis": [],
     "/docs/reference/skills/errors": [],
     "/docs/reference/skills/expect": [],
     "/docs/reference/skills/explore": [],
-    "/docs/reference/skills/figma-design-handoff": [],
     "/docs/reference/skills/fix-issue": [],
-    "/docs/reference/skills/freeze": [],
     "/docs/reference/skills/github-operations": [],
     "/docs/reference/skills/glyph": [
       "/docs/guides/output-modes",
       "/docs/skills/spotlights/glyph"
     ],
-    "/docs/reference/skills/golden-dataset": [],
     "/docs/reference/skills/help": [],
-    "/docs/reference/skills/i18n-date-patterns": [],
     "/docs/reference/skills/implement": [
       "/docs/reference/skills/implement/checklists",
       "/docs/reference/skills/implement/references",
@@ -2186,22 +1944,10 @@ export const RELATED_GRAPH: RelatedGraphData = {
     "/docs/reference/skills/implement/rules": [
       "/docs/reference/skills/implement"
     ],
-    "/docs/reference/skills/interaction-patterns": [],
     "/docs/reference/skills/issue-progress-tracking": [],
-    "/docs/reference/skills/iterate-plan": [],
-    "/docs/reference/skills/iterate-research": [],
-    "/docs/reference/skills/json-render-catalog": [],
-    "/docs/reference/skills/langgraph": [],
-    "/docs/reference/skills/llm-integration": [],
     "/docs/reference/skills/market-sizing": [],
-    "/docs/reference/skills/mcp-patterns": [],
     "/docs/reference/skills/mcp-visual-output": [],
     "/docs/reference/skills/memory": [],
-    "/docs/reference/skills/memory-fabric": [],
-    "/docs/reference/skills/monitoring-observability": [],
-    "/docs/reference/skills/multi-surface-render": [],
-    "/docs/reference/skills/multimodal-llm": [],
-    "/docs/reference/skills/okr-design": [],
     "/docs/reference/skills/page-serve": [],
     "/docs/reference/skills/paired-probe": [],
     "/docs/reference/skills/performance": [
@@ -2218,21 +1964,12 @@ export const RELATED_GRAPH: RelatedGraphData = {
     "/docs/reference/skills/performance/rules": [
       "/docs/reference/skills/performance"
     ],
-    "/docs/reference/skills/portless": [],
     "/docs/reference/skills/prd-to-goal": [],
-    "/docs/reference/skills/prioritization": [],
-    "/docs/reference/skills/product-analytics": [],
     "/docs/reference/skills/product-frameworks": [],
-    "/docs/reference/skills/prompt-focus": [],
     "/docs/reference/skills/python-backend": [],
     "/docs/reference/skills/quality-gates": [],
-    "/docs/reference/skills/rag-retrieval": [],
     "/docs/reference/skills/react-server-components-framework": [],
-    "/docs/reference/skills/release-management": [],
     "/docs/reference/skills/release-sync": [],
-    "/docs/reference/skills/remember": [],
-    "/docs/reference/skills/responsive-patterns": [],
-    "/docs/reference/skills/review-artifact-comments": [],
     "/docs/reference/skills/review-pr": [
       "/docs/reference/skills/review-pr/references",
       "/docs/reference/skills/review-pr/rules"
@@ -2246,7 +1983,6 @@ export const RELATED_GRAPH: RelatedGraphData = {
     "/docs/reference/skills/scope-appropriate-architecture": [],
     "/docs/reference/skills/security-patterns": [],
     "/docs/reference/skills/setup": [],
-    "/docs/reference/skills/storybook-testing": [],
     "/docs/reference/skills/swarm-migrate": [],
     "/docs/reference/skills/telemetry-inspect": [],
     "/docs/reference/skills/testing-e2e": [],
@@ -2254,8 +1990,6 @@ export const RELATED_GRAPH: RelatedGraphData = {
     "/docs/reference/skills/testing-llm": [],
     "/docs/reference/skills/testing-perf": [],
     "/docs/reference/skills/testing-unit": [],
-    "/docs/reference/skills/ui-components": [],
-    "/docs/reference/skills/user-research": [],
     "/docs/reference/skills/verify": [
       "/docs/reference/skills/verify/checklists",
       "/docs/reference/skills/verify/references",
@@ -2271,10 +2005,8 @@ export const RELATED_GRAPH: RelatedGraphData = {
       "/docs/reference/skills/verify"
     ],
     "/docs/reference/skills/visualize-plan": [],
-    "/docs/reference/skills/vite-advanced": [],
     "/docs/reference/skills/web-research-workflow": [],
     "/docs/reference/skills/write-prd": [],
-    "/docs/reference/skills/zustand-patterns": [],
     "/docs/showcase": [
       "/docs/showcase/lab",
       "/docs/showcase/pipeline"
@@ -2300,22 +2032,14 @@ export const RELATED_GRAPH: RelatedGraphData = {
       "/docs/reference/agents/llm-integrator",
       "/docs/reference/agents/multimodal-specialist",
       "/docs/reference/agents/workflow-architect",
-      "/docs/reference/skills/agent-orchestration",
       "/docs/reference/skills/auto",
       "/docs/reference/skills/chain-patterns",
       "/docs/reference/skills/design-to-code",
       "/docs/reference/skills/doctor",
       "/docs/reference/skills/dream",
-      "/docs/reference/skills/langgraph",
-      "/docs/reference/skills/llm-integration",
-      "/docs/reference/skills/mcp-patterns",
       "/docs/reference/skills/mcp-visual-output",
       "/docs/reference/skills/memory",
-      "/docs/reference/skills/memory-fabric",
-      "/docs/reference/skills/multimodal-llm",
-      "/docs/reference/skills/rag-retrieval",
       "/docs/reference/skills/react-server-components-framework",
-      "/docs/reference/skills/remember",
       "/docs/reference/skills/setup",
       "/docs/reference/skills/testing-llm",
       "/docs/reference/skills/visualize-plan"
@@ -2328,13 +2052,9 @@ export const RELATED_GRAPH: RelatedGraphData = {
       "/docs/reference/skills/api-design",
       "/docs/reference/skills/architecture-decision-record",
       "/docs/reference/skills/architecture-patterns",
-      "/docs/reference/skills/async-jobs",
-      "/docs/reference/skills/audit-full",
       "/docs/reference/skills/database-patterns",
       "/docs/reference/skills/distributed-systems",
-      "/docs/reference/skills/domain-driven-design",
       "/docs/reference/skills/explore",
-      "/docs/reference/skills/langgraph",
       "/docs/reference/skills/python-backend",
       "/docs/reference/skills/scope-appropriate-architecture",
       "/docs/reference/skills/visualize-plan"
@@ -2355,12 +2075,6 @@ export const RELATED_GRAPH: RelatedGraphData = {
       "/docs/reference/skills/fix-issue",
       "/docs/reference/skills/github-operations",
       "/docs/reference/skills/issue-progress-tracking",
-      "/docs/reference/skills/monitoring-observability",
-      "/docs/reference/skills/okr-design",
-      "/docs/reference/skills/portless",
-      "/docs/reference/skills/product-analytics",
-      "/docs/reference/skills/prompt-focus",
-      "/docs/reference/skills/release-management",
       "/docs/reference/skills/setup",
       "/docs/reference/skills/telemetry-inspect",
       "/docs/reference/skills/web-research-workflow"
@@ -2371,26 +2085,12 @@ export const RELATED_GRAPH: RelatedGraphData = {
       "/docs/reference/agents/design-system-architect",
       "/docs/reference/agents/frontend-performance-engineer",
       "/docs/reference/agents/frontend-ui-developer",
-      "/docs/reference/skills/accessibility",
-      "/docs/reference/skills/ai-ui-generation",
-      "/docs/reference/skills/animation-motion-design",
       "/docs/reference/skills/component-search",
       "/docs/reference/skills/design-context-extract",
-      "/docs/reference/skills/design-stylecards",
       "/docs/reference/skills/design-system-tokens",
       "/docs/reference/skills/design-to-code",
-      "/docs/reference/skills/figma-design-handoff",
-      "/docs/reference/skills/i18n-date-patterns",
-      "/docs/reference/skills/interaction-patterns",
-      "/docs/reference/skills/json-render-catalog",
-      "/docs/reference/skills/multi-surface-render",
       "/docs/reference/skills/performance",
-      "/docs/reference/skills/react-server-components-framework",
-      "/docs/reference/skills/responsive-patterns",
-      "/docs/reference/skills/storybook-testing",
-      "/docs/reference/skills/ui-components",
-      "/docs/reference/skills/vite-advanced",
-      "/docs/reference/skills/zustand-patterns"
+      "/docs/reference/skills/react-server-components-framework"
     ],
     "/docs/skills/by-category/product": [
       "/docs/reference/agents/market-intelligence",
@@ -2399,22 +2099,15 @@ export const RELATED_GRAPH: RelatedGraphData = {
       "/docs/reference/skills/competitive-analysis",
       "/docs/reference/skills/demo-producer",
       "/docs/reference/skills/market-sizing",
-      "/docs/reference/skills/okr-design",
       "/docs/reference/skills/prd-to-goal",
-      "/docs/reference/skills/prioritization",
-      "/docs/reference/skills/product-analytics",
       "/docs/reference/skills/product-frameworks",
-      "/docs/reference/skills/user-research",
       "/docs/reference/skills/write-prd"
     ],
     "/docs/skills/by-category/security": [
       "/docs/reference/agents/ai-safety-auditor",
       "/docs/reference/agents/security-auditor",
-      "/docs/reference/skills/audit-activation",
-      "/docs/reference/skills/audit-full",
       "/docs/reference/skills/browser-tools",
       "/docs/reference/skills/design-context-extract",
-      "/docs/reference/skills/mcp-patterns",
       "/docs/reference/skills/review-pr",
       "/docs/reference/skills/security-patterns"
     ],
@@ -2423,7 +2116,6 @@ export const RELATED_GRAPH: RelatedGraphData = {
       "/docs/reference/agents/data-pipeline-engineer",
       "/docs/reference/agents/test-generator",
       "/docs/reference/skills/assess",
-      "/docs/reference/skills/bare-eval",
       "/docs/reference/skills/ci-debug",
       "/docs/reference/skills/code-review-playbook",
       "/docs/reference/skills/cover",
@@ -2433,12 +2125,9 @@ export const RELATED_GRAPH: RelatedGraphData = {
       "/docs/reference/skills/errors",
       "/docs/reference/skills/expect",
       "/docs/reference/skills/fix-issue",
-      "/docs/reference/skills/golden-dataset",
       "/docs/reference/skills/paired-probe",
       "/docs/reference/skills/quality-gates",
-      "/docs/reference/skills/rag-retrieval",
       "/docs/reference/skills/review-pr",
-      "/docs/reference/skills/storybook-testing",
       "/docs/reference/skills/testing-e2e",
       "/docs/reference/skills/testing-integration",
       "/docs/reference/skills/testing-llm",
@@ -2449,25 +2138,15 @@ export const RELATED_GRAPH: RelatedGraphData = {
     "/docs/skills/by-category/workflows": [
       "/docs/reference/skills/api-design",
       "/docs/reference/skills/assess",
-      "/docs/reference/skills/audit-activation",
-      "/docs/reference/skills/audit-full",
       "/docs/reference/skills/auto",
-      "/docs/reference/skills/bare-eval",
       "/docs/reference/skills/brainstorm",
-      "/docs/reference/skills/careful",
       "/docs/reference/skills/ci-debug",
-      "/docs/reference/skills/ci-sentinel",
       "/docs/reference/skills/commit",
       "/docs/reference/skills/component-search",
       "/docs/reference/skills/configure",
       "/docs/reference/skills/cover",
-      "/docs/reference/skills/create-plan",
       "/docs/reference/skills/create-pr",
-      "/docs/reference/skills/create-research",
       "/docs/reference/skills/design-context-extract",
-      "/docs/reference/skills/design-import",
-      "/docs/reference/skills/design-ship",
-      "/docs/reference/skills/design-stylecards",
       "/docs/reference/skills/design-to-code",
       "/docs/reference/skills/dev",
       "/docs/reference/skills/devops-deployment",
@@ -2477,23 +2156,16 @@ export const RELATED_GRAPH: RelatedGraphData = {
       "/docs/reference/skills/expect",
       "/docs/reference/skills/explore",
       "/docs/reference/skills/fix-issue",
-      "/docs/reference/skills/freeze",
       "/docs/reference/skills/glyph",
       "/docs/reference/skills/help",
       "/docs/reference/skills/implement",
       "/docs/reference/skills/issue-progress-tracking",
-      "/docs/reference/skills/iterate-plan",
-      "/docs/reference/skills/iterate-research",
-      "/docs/reference/skills/langgraph",
       "/docs/reference/skills/memory",
       "/docs/reference/skills/page-serve",
       "/docs/reference/skills/performance",
       "/docs/reference/skills/prd-to-goal",
-      "/docs/reference/skills/prompt-focus",
       "/docs/reference/skills/python-backend",
       "/docs/reference/skills/release-sync",
-      "/docs/reference/skills/remember",
-      "/docs/reference/skills/review-artifact-comments",
       "/docs/reference/skills/review-pr",
       "/docs/reference/skills/setup",
       "/docs/reference/skills/swarm-migrate",
@@ -2506,24 +2178,14 @@ export const RELATED_GRAPH: RelatedGraphData = {
     "/docs/skills/command-skills": [
       "/docs/reference/skills/api-design",
       "/docs/reference/skills/assess",
-      "/docs/reference/skills/audit-activation",
-      "/docs/reference/skills/audit-full",
       "/docs/reference/skills/auto",
-      "/docs/reference/skills/bare-eval",
       "/docs/reference/skills/brainstorm",
-      "/docs/reference/skills/careful",
       "/docs/reference/skills/ci-debug",
-      "/docs/reference/skills/ci-sentinel",
       "/docs/reference/skills/commit",
       "/docs/reference/skills/component-search",
       "/docs/reference/skills/cover",
-      "/docs/reference/skills/create-plan",
       "/docs/reference/skills/create-pr",
-      "/docs/reference/skills/create-research",
       "/docs/reference/skills/design-context-extract",
-      "/docs/reference/skills/design-import",
-      "/docs/reference/skills/design-ship",
-      "/docs/reference/skills/design-stylecards",
       "/docs/reference/skills/design-to-code",
       "/docs/reference/skills/dev",
       "/docs/reference/skills/devops-deployment",
@@ -2533,21 +2195,15 @@ export const RELATED_GRAPH: RelatedGraphData = {
       "/docs/reference/skills/expect",
       "/docs/reference/skills/explore",
       "/docs/reference/skills/fix-issue",
-      "/docs/reference/skills/freeze",
       "/docs/reference/skills/glyph",
       "/docs/reference/skills/help",
       "/docs/reference/skills/implement",
-      "/docs/reference/skills/iterate-plan",
-      "/docs/reference/skills/iterate-research",
       "/docs/reference/skills/memory",
       "/docs/reference/skills/page-serve",
       "/docs/reference/skills/performance",
       "/docs/reference/skills/prd-to-goal",
-      "/docs/reference/skills/prompt-focus",
       "/docs/reference/skills/python-backend",
       "/docs/reference/skills/release-sync",
-      "/docs/reference/skills/remember",
-      "/docs/reference/skills/review-artifact-comments",
       "/docs/reference/skills/review-pr",
       "/docs/reference/skills/setup",
       "/docs/reference/skills/swarm-migrate",
@@ -2647,11 +2303,9 @@ export const RELATED_GRAPH: RelatedGraphData = {
       "/docs/guides/cc-adoption",
       "/docs/guides/output-modes",
       "/docs/reference/skills/assess",
-      "/docs/reference/skills/careful",
       "/docs/reference/skills/cover",
       "/docs/reference/skills/create-pr",
       "/docs/reference/skills/error-analysis",
-      "/docs/reference/skills/freeze",
       "/docs/reference/skills/page-serve",
       "/docs/reference/skills/review-pr",
       "/docs/reference/skills/verify"

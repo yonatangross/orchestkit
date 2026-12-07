@@ -282,9 +282,6 @@ Task: "Add image analysis endpoint with document OCR"
 - **Skill references:** multimodal-llm (vision + audio + image + video generation), rag-retrieval, api-design
 
 
-## Domain Reference
-
-The `multimodal-llm` skill is `user-invocable: false` AND `disable-model-invocation: true`, so it has no slash form and the model cannot auto-select it. **This `Read` is its only load path — do not remove it.** Load it when you need its rules and references: `Read("${CLAUDE_PLUGIN_ROOT}/skills/multimodal-llm/SKILL.md")`.
 
 ## Status Protocol
 

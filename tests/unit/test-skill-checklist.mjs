@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // ============================================================================
-// skill-checklist + skill-fitness scorer: offline guards (no LLM)
+// skill-checklist: offline guards (no LLM)
 // ============================================================================
 // WHAT THIS GUARDS
 //
@@ -9,11 +9,6 @@
 //      shipped), a tests/ citation (skipped), a fenced example (skipped), no
 //      "Not for", a CC heading below the floor, a count stated two ways, and
 //      the 500-line cap. A clean skill scores 10.
-//   2. src/skills/bare-eval/workflows/skill-fitness.js: the scorer prompt
-//      reads the CC floor from CLAUDE.md and names no fixed floor or model
-//      (it once said "floor 2.1.220, current model Opus 4.8", quality loop
-//      round 2). The workflow runs with a stubbed agent() and still ranks
-//      weakest first.
 //   3. Each of the loop's 10 skills scores at or above its floor in
 //      tests/unit/skill-checklist-floor.json (floors only move up).
 // ============================================================================
@@ -77,35 +72,6 @@ try {
   rmSync(root, { recursive: true, force: true });
 }
 
-// ---- 2. skill-fitness scorer prompt ------------------------------------------
-const SCRIPT = path.join(REPO, 'src', 'skills', 'bare-eval', 'workflows', 'skill-fitness.js');
-const source = readFileSync(SCRIPT, 'utf8').replace(/^export const meta/m, 'const meta');
-const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor;
-const prompts = [];
-const scores = { alpha: [9, 9, 9], beta: [3, 4, 5] };
-const run = new AsyncFunction('args', 'agent', 'pipeline', 'phase', 'log', source);
-const result = await run(
-  ['alpha', 'beta'],
-  async (prompt, opts) => {
-    prompts.push(prompt);
-    const s = opts.label.split(':')[1];
-    const [freshness, clarity, structure] = scores[s];
-    return { skill: s, freshness, clarity, structure, top_issue: 'none' };
-  },
-  async (items, fn) => Promise.all(items.map(fn)),
-  () => {},
-  () => {},
-);
-
-expect(prompts.length === 2, `one scorer per skill, got ${prompts.length}`);
-for (const p of prompts) {
-  expect(/CLAUDE\.md/.test(p), 'scorer prompt must read the CC floor from CLAUDE.md');
-  expect(!/floor 2\.1\.\d+/.test(p), 'scorer prompt must not hardcode a CC floor');
-  expect(!/Opus 4\.\d/.test(p), 'scorer prompt must not name an Opus 4.x model');
-}
-expect(result.all[0].skill === 'beta' && result.all[1].skill === 'alpha', `weakest first, got ${result.all.map((r) => r.skill)}`);
-expect(result.mean_total === 19.5, `mean of 27 and 12 is 19.5, got ${result.mean_total}`);
-
 // ---- 3. real skills hold their checklist floors -------------------------------
 const floorFile = JSON.parse(readFileSync(path.join(REPO, 'tests', 'unit', 'skill-checklist-floor.json'), 'utf8'));
 const ccFloor = readFloor(REPO);
@@ -116,4 +82,4 @@ for (const [skill, min] of Object.entries(floorFile.floors)) {
 
 for (const f of failures) console.log(`FAIL: ${f}`);
 if (failures.length) process.exit(1);
-console.log('PASS: skill-checklist rules and skill-fitness scorer prompt');
+console.log('PASS: skill-checklist rules');

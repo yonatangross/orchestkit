@@ -84,10 +84,8 @@ EXPECTED_SCRIPTS=(
     "quality-gates/scripts/assess-complexity.md"
     "python-backend/scripts/create-fastapi-app.md"
     "database-patterns/scripts/create-migration.md"
-    "golden-dataset/scripts/backup-golden-dataset.md"
     "testing-unit/scripts/create-test-fixture.md"
     "testing-integration/scripts/create-integration-test.md"
-    "release-management/scripts/create-release.md"
     "testing-e2e/scripts/create-page-object.md"
     "testing-unit/scripts/create-test-case.md"
     "testing-unit/scripts/create-msw-handler.md"
@@ -95,7 +93,6 @@ EXPECTED_SCRIPTS=(
     "api-design/scripts/create-openapi-spec.md"
     "devops-deployment/scripts/create-ci-pipeline.md"
     "devops-deployment/scripts/create-docker-compose.md"
-    "llm-integration/scripts/create-lora-config.md"
 )
 
 FOUND_SCRIPTS=0

@@ -8,7 +8,7 @@ any `npx -y` fetch with no signal.
 
 ## Tier Source-of-Truth
 
-`src/skills/mcp-patterns/references/mcp-version-matrix.md`
+`src/skills/doctor/references/mcp-version-matrix.md`
 
 | Tier | Criteria | Packages |
 |---|---|---|
@@ -45,7 +45,7 @@ For each enabled remote server:
 MCP pinning: 1 HIGH-tier server(s) resolve to @latest
     ⚠ 21st-dev-magic (@21st-dev/magic)
     → Consider pinning to concrete versions in .mcp.json
-    → See src/skills/mcp-patterns/references/mcp-version-matrix.md
+    → See src/skills/doctor/references/mcp-version-matrix.md
 ```
 
 **MEDIUM-tier only:**
