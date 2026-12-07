@@ -56,9 +56,11 @@ describe("sitemap lastmod and loc", () => {
   });
 
   // The live failure was 264 of 359 URLs (74 %) on one shallow clone boundary.
-  // The bar is one third, not 20 %: commit 522646b90 (#4414, 2026-09-26) is
+  // The bar was 20 %, then one third: commit 522646b90 (#4414, 2026-09-26) is
   // the real last change of 85 of 352 pages (24 %), and that date is true.
-  it("no single lastmod covers more than a third of URLs", async () => {
+  // It is one half since #5621 (2026-12-07): its squash commit 205faf72 is the
+  // real last change of 108 of 323 pages (33.4 %). One half still fails the 74 %.
+  it("no single lastmod covers more than half of URLs", async () => {
     const all = await entries();
     const counts = new Map<string, number>();
     for (const e of all) {
@@ -66,7 +68,7 @@ describe("sitemap lastmod and loc", () => {
       if (s) counts.set(s, (counts.get(s) ?? 0) + 1);
     }
     const [top, n] = [...counts].sort((a, b) => b[1] - a[1])[0] ?? ["none", 0];
-    expect(n / all.length, `${n} of ${all.length} URLs share ${top}`).toBeLessThanOrEqual(1 / 3);
+    expect(n / all.length, `${n} of ${all.length} URLs share ${top}`).toBeLessThanOrEqual(1 / 2);
   });
 
   it("a full git history dates nearly every URL", async () => {
