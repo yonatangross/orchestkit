@@ -991,7 +991,7 @@ export const RELATED_GRAPH: RelatedGraphData = {
     },
     "/docs/reference/skills/memory": {
       "title": "Memory",
-      "inbound": 5
+      "inbound": 4
     },
     "/docs/reference/skills/page-serve": {
       "title": "Page Serve",
@@ -1666,7 +1666,6 @@ export const RELATED_GRAPH: RelatedGraphData = {
       "/docs/reference/skills/security-patterns"
     ],
     "/docs/reference/agents/security-layer-auditor": [
-      "/docs/reference/skills/memory",
       "/docs/reference/skills/security-patterns"
     ],
     "/docs/reference/agents/system-design-reviewer": [

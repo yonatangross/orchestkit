@@ -2146,9 +2146,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "plugins": [
       "ork"
     ],
-    "relatedAgents": [
-      "security-layer-auditor"
-    ]
+    "relatedAgents": []
   },
   "page-serve": {
     "name": "page-serve",
