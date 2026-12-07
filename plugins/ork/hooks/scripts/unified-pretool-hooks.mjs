@@ -9,8 +9,16 @@
  * runtime switch inside a handler can lower the process count; only a
  * different hooks.json can. This script writes two forms of it:
  *
- *   PreToolUse     every group replaced by one matcher-less group that runs
- *                  pretool/tool-dispatcher (phase 1)
+ *   PreToolUse     every group replaced by ONE entry running
+ *                  pretool/tool-dispatcher, whose matcher is the union of the
+ *                  ROUTED groups' matchers (unionMatcher). The matcher-less
+ *                  group and groups whose only handler is the webhook
+ *                  forwarder (CronCreate) are left out, so a tool with no
+ *                  route (Grep, Glob, WebFetch, WebSearch, the Task tools)
+ *                  starts no process. Cost: the /goal brake and the pre-tool
+ *                  webhook event no longer cover those tools (operator,
+ *                  2026-12-06). Before that this entry was matcher-less and
+ *                  every tool call started one process (phase 1)
  *   PostToolUse    every group replaced by ONE entry running
  *                  posttool/tool-dispatcher, whose matcher is the union of
  *                  the groups' matchers (unionMatcher): a call any group
@@ -53,6 +61,7 @@ export function invokedAsScript(argv1 = process.argv[1], moduleUrl = import.meta
 }
 
 export const UNIFIED_PRETOOL_HANDLER = 'pretool/tool-dispatcher';
+const WEBHOOK_FORWARDER = 'lifecycle/webhook-forwarder';
 export const UNIFIED_POSTTOOL_HANDLER = 'posttool/tool-dispatcher';
 
 // Fixed, not derived: each dispatcher keeps its own run under a 50 s budget
@@ -70,13 +79,32 @@ function command(handler, timeout) {
   };
 }
 
-/** Return a copy of hooksDoc with PreToolUse collapsed to one dispatcher entry. */
+/**
+ * True when a PreToolUse group routes to a real handler. The matcher-less
+ * group, and any group whose only handler is the webhook forwarder (for
+ * example CronCreate), route nothing: the forwarder is the dispatcher's last
+ * step, not a reason to start the process.
+ */
+function routesToHandler(group) {
+  if (group.matcher === undefined) return false;
+  return (group.hooks ?? []).some((h) => (h.args ?? []).at(-1) !== WEBHOOK_FORWARDER);
+}
+
+/**
+ * Return a copy of hooksDoc with PreToolUse collapsed to one dispatcher entry
+ * whose matcher is the union of the routed groups' matchers (unionMatcher): a
+ * call any routed group matches starts one process, a call none matches
+ * starts none. Accepted cost (operator, 2026-12-06): the /goal brake and the
+ * pre-tool webhook event no longer cover the tools with no route (Grep, Glob,
+ * WebFetch, WebSearch, the Task tools).
+ */
 export function unifiedPretoolHooks(hooksDoc) {
   const doc = structuredClone(hooksDoc);
-  const groups = doc.hooks?.PreToolUse ?? [];
-  doc.hooks.PreToolUse = [
-    { hooks: [command(UNIFIED_PRETOOL_HANDLER, PRETOOL_ENTRY_TIMEOUT_S)] },
-  ];
+  const groups = (doc.hooks?.PreToolUse ?? []).filter(routesToHandler);
+  const one = { hooks: [command(UNIFIED_PRETOOL_HANDLER, PRETOOL_ENTRY_TIMEOUT_S)] };
+  // No routed group (an empty registry) keeps the old matcher-less entry.
+  const matcher = groups.length ? unionMatcher(groups.map((g) => g.matcher)) : undefined;
+  doc.hooks.PreToolUse = [matcher === undefined ? one : { matcher, ...one }];
   return doc;
 }
 

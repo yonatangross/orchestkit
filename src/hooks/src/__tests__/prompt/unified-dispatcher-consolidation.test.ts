@@ -1,8 +1,8 @@
 /**
  * Regression coverage for UserPromptSubmit consolidation (#4847).
  *
- * The dispatcher must run the goal tracker on every prompt while folding the
- * deferred worktree advisory into its single additionalContext response.
+ * The dispatcher must run the goal tracker on every prompt. The deferred
+ * worktree advisory consumer was removed in the lean cut: nothing wrote advisories.
  */
 
 import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest';
@@ -32,11 +32,6 @@ vi.mock('../../lib/session-identity-state.js', () => ({
 
 import { unifiedPromptDispatcher, registeredHookNames } from '../../prompt/unified-dispatcher.js';
 import { MAX_PROMPT_LENGTH } from '../../lib/prompt-guards.js';
-import {
-  acknowledgeWorktreeAdvisories,
-  readWorktreeAdvisories,
-  writeWorktreeAdvisory,
-} from '../../lib/worktree-advisory.js';
 import type { HookInput } from '../../types.js';
 import { createTestContext } from '../fixtures/test-context.js';
 
@@ -74,9 +69,8 @@ afterEach(() => {
 });
 
 describe('prompt/unified-dispatcher consolidation', () => {
-  it('registers the goal tracker and worktree consumer in-process', () => {
+  it('registers the goal tracker in-process', () => {
     expect(registeredHookNames()).toContain('goal-tracker');
-    expect(registeredHookNames()).toContain('worktree-advisory-consumer');
   });
 
   function goalRows(): Array<Record<string, unknown>> {
@@ -111,90 +105,5 @@ describe('prompt/unified-dispatcher consolidation', () => {
     expect(prompt.length).toBeGreaterThan(MAX_PROMPT_LENGTH);
     expect(result.continue).toBe(true);
     expect(goalRows()[0]?.session_id).toBe('large-goal-session');
-  });
-
-  it('delivers and consumes a deferred worktree advisory', () => {
-    const sessionId = 'advisory-session';
-    expect(writeWorktreeAdvisory('Use the sparse paths for this worktree.', 'feature/demo', projectDir, sessionId)).toBe(true);
-
-    const result = unifiedPromptDispatcher(
-      input('continue the implementation', sessionId),
-      createTestContext({ projectDir, sessionId }),
-    );
-
-    expect(result.continue).toBe(true);
-    expect(result.hookSpecificOutput?.additionalContext).toContain('Use the sparse paths for this worktree.');
-    expect(existsSync(join(projectDir, '.claude', 'state', 'worktree-advisory-feature-demo.advisory-session.md'))).toBe(false);
-  });
-
-  it('delivers an advisory even when it exceeds the prompt context budget', () => {
-    const sessionId = 'large-advisory-session';
-    process.env.CLAUDE_EFFORT = 'low';
-    const advisory = `Sparse paths: ${'src/important/path, '.repeat(100)}`;
-    expect(writeWorktreeAdvisory(advisory, 'feature/large', projectDir, sessionId)).toBe(true);
-
-    const result = unifiedPromptDispatcher(
-      input('continue', sessionId),
-      createTestContext({ projectDir, sessionId }),
-    );
-
-    expect(result.hookSpecificOutput?.additionalContext).toContain(advisory.trimEnd());
-    expect(existsSync(join(projectDir, '.claude', 'state', 'worktree-advisory-feature-large.large-advisory-session.md'))).toBe(false);
-  });
-
-  it('delivers identical one-time advisories on later worktree events', () => {
-    const sessionId = 'repeat-advisory-session';
-    const advisory = 'Use the workspace source paths.';
-    const context = createTestContext({ projectDir, sessionId });
-
-    expect(writeWorktreeAdvisory(advisory, 'feature/repeat', projectDir, sessionId)).toBe(true);
-    const first = unifiedPromptDispatcher(input('continue', sessionId), context);
-    expect(first.hookSpecificOutput?.additionalContext).toContain(advisory);
-
-    expect(writeWorktreeAdvisory(advisory, 'feature/repeat', projectDir, sessionId)).toBe(true);
-    const second = unifiedPromptDispatcher(input('continue', sessionId), context);
-    expect(second.hookSpecificOutput?.additionalContext).toContain(advisory);
-    expect(existsSync(join(projectDir, '.claude', 'state', 'worktree-advisory-feature-repeat.repeat-advisory-session.md'))).toBe(false);
-  });
-
-  // #4922: CC cuts additionalContext at 8,000 characters or 200 lines without
-  // reporting it. The advisory file is deleted once delivered, so a cut part
-  // used to be lost for good. Deliver what fits, keep the rest on disk, and
-  // send it on the next prompt.
-  it('splits an advisory that would pass the additionalContext cap and delivers the rest next prompt', () => {
-    const sessionId = 'capped-advisory-session';
-    const lines = Array.from({ length: 300 }, (_, i) => `- sparse path ${String(i).padStart(3, '0')}: src/packages/area-${i}/`);
-    expect(writeWorktreeAdvisory(lines.join('\n'), 'feature/capped', projectDir, sessionId)).toBe(true);
-    const file = join(projectDir, '.claude', 'state', 'worktree-advisory-feature-capped.capped-advisory-session.md');
-    const context = createTestContext({ projectDir, sessionId });
-
-    const first = unifiedPromptDispatcher(input('continue', sessionId), context);
-    const firstText = first.hookSpecificOutput?.additionalContext ?? '';
-    expect(firstText.length).toBeLessThanOrEqual(8000);
-    expect(firstText.split('\n').length).toBeLessThanOrEqual(200);
-    expect(firstText).toContain(lines[0]);
-    expect(firstText).not.toContain(lines[299]);
-    expect(existsSync(file)).toBe(true);
-
-    const second = unifiedPromptDispatcher(input('keep going', sessionId), context);
-    const secondText = second.hookSpecificOutput?.additionalContext ?? '';
-    expect(secondText).toContain(lines[299]);
-    for (const line of lines) {
-      expect([firstText, secondText].filter((text) => text.includes(line))).toHaveLength(1);
-    }
-    expect(existsSync(file)).toBe(false);
-  });
-
-  it('keeps advisory updates written after a delivery snapshot', () => {
-    const sessionId = 'updated-advisory-session';
-    expect(writeWorktreeAdvisory('Original advice.', 'feature/update', projectDir, sessionId)).toBe(true);
-
-    const pending = readWorktreeAdvisories(projectDir, sessionId);
-    if (!pending) throw new Error('Expected a pending advisory snapshot');
-
-    expect(writeWorktreeAdvisory('Updated advice.', 'feature/update', projectDir, sessionId)).toBe(true);
-    acknowledgeWorktreeAdvisories(projectDir, pending);
-
-    expect(readWorktreeAdvisories(projectDir, sessionId)?.content).toBe('Updated advice.');
   });
 });

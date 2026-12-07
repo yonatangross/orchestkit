@@ -64,20 +64,6 @@ test_conflict_predictor_hook() {
     fi
 }
 
-test_error_pattern_warner_hook() {
-    local hook="$HOOKS_DIR/pretool/bash/error-pattern-warner.sh"
-    if [[ ! -f "$hook" ]]; then
-        skip "error-pattern-warner.sh not found"
-    fi
-
-    local output
-    output=$(echo "$PRETOOL_INPUT" | bash "$hook" 2>/dev/null) || true
-
-    if [[ -n "$output" ]]; then
-        assert_valid_json "$output"
-    fi
-}
-
 # ============================================================================
 # PRETOOL/WRITE-EDIT HOOKS
 # ============================================================================

@@ -491,7 +491,12 @@ describe('Cross-Bundle Consistency', () => {
     // 147 to 145: lean cut group 2d removed the task-progress pair.
     // 145 to 139: lean cut group 2e removed analytics-consent-check, analytics-liveness-check, hook-token-check,
     // model-switch-telemetry, prefill-guard and elicitation-result-logger.
-    expect(totalHooks).toBe(139);
+    // 139 to 133: lean cut group 2f removed chain-staleness-checker, snapshot-recorder, architecture-change-detector,
+    // error-pattern-warner, worktree-advisory-consumer and redact-secrets.
+    // 133 to 129: lean cut merges: notification/desktop and sound into notify, denial-logger and
+    // denial-notification into denial-recorder, unified-quality-dispatcher into sync-write-edit-dispatcher,
+    // and lifecycle/session-finalizer into sync-session-end-dispatcher.
+    expect(totalHooks).toBe(129);
   });
 });
 

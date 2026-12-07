@@ -23,7 +23,6 @@ import * as fc from 'fast-check';
 import type { HookInput, HookResult, ToolInput } from '../../types.js';
 import { NOOP_CTX } from '../../lib/context.js';
 
-import { errorPatternWarner } from '../../pretool/bash/error-pattern-warner.js';
 import { securityPatternValidator } from '../../pretool/Write/security-pattern-validator.js';
 import { contentSecretScanner } from '../../pretool/write-edit/content-secret-scanner.js';
 import { tldrSummary } from '../../pretool/read/tldr-summary.js';
@@ -127,7 +126,6 @@ const HOOKS: Array<{
   name: string;
   fn: (input: HookInput, ctx?: typeof NOOP_CTX) => HookResult | Promise<HookResult>;
 }> = [
-  { name: 'pretool/bash/error-pattern-warner', fn: errorPatternWarner },
   { name: 'pretool/Write/security-pattern-validator', fn: securityPatternValidator },
   { name: 'pretool/write-edit/content-secret-scanner', fn: contentSecretScanner },
   { name: 'pretool/read/tldr-summary', fn: tldrSummary },

@@ -64,7 +64,7 @@ Note that `subagent-start` and `subagent-stop` share the `subagent.mjs` bundle. 
 | `stop.mjs` | 33 KB | 9 | Stop | handoff-writer, session-summary, task-completion-check, ledger-cleanup, goal-tracker |
 | `subagent.mjs` | 56 KB | 18 | SubagentStart, SubagentStop | context-stager, retry-handler |
 | `notification.mjs` | 5 KB | 2 | Notification | desktop, sound |
-| `skill.mjs` | 52 KB | 22 | Skill operations, Stop | test-runner, redact-secrets |
+| `skill.mjs` | 52 KB | 22 | Skill operations, Stop | test-runner |
 | `hooks.mjs` | 324 KB | all | CLI tools only | Unified bundle, never loaded at runtime |
 
 **Result:** A typical hook invocation loads 5--58 KB instead of 324 KB. That is an **89% per-load reduction**.
@@ -264,7 +264,7 @@ No agent ships an agent-scoped hook today: #3461 removed all of them from agent 
 
 ### Skill-Scoped Hooks
 
-Defined in a SKILL.md file's frontmatter. Fire only when that skill is active. Currently, one skill-scoped hook exists: `skill/redact-secrets`, which is registered in hooks.json under `PostToolUse > Bash` and `PostToolUse > Write|Edit` and runs after every Bash command and file write to warn about leaked secrets in the output.
+Defined in a SKILL.md file's frontmatter. Fire only when that skill is active. The shipped skill-scoped hooks are the ones declared in skill frontmatter, for example `skill/review-post-gate`. `skill/redact-secrets` was removed in the lean cut: it only wrote a warning line to stderr from an async hook.
 
 Skill-scoped hooks are the narrowest scope: they activate only when the associated skill is loaded into the session.
 

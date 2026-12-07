@@ -77,7 +77,6 @@ cat .claude/rules/error_rules.json | jq '.rules[] | {id, signature, count: .occu
 | File | Purpose |
 |------|---------|
 | `.claude/hooks/posttool/error-collector.sh` | Captures errors to JSONL |
-| `.claude/hooks/pretool/bash/error-pattern-warner.sh` | Warns before risky commands |
 | `.claude/scripts/analyze_errors.py` | Batch pattern analysis |
 | `.claude/rules/error_rules.json` | Learned error patterns |
 | `.claude/logs/errors.jsonl` | Raw error log |

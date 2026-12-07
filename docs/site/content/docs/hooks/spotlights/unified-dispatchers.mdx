@@ -26,7 +26,7 @@ The unified dispatcher pattern solves this:
 | Event | Dispatcher | Internal Hooks | Behavior |
 |-------|-----------|----------------|----------|
 | PreToolUse (Bash) | `unified-advisory-dispatcher` | Advisory checks (SDLC nudge, error patterns, affected tests) | Budget-capped context injection (800 tokens) |
-| PreToolUse (Write/Edit) | `unified-quality-dispatcher` | Security pattern validator, architecture change detector | Context + blocking |
+| PreToolUse (Write/Edit) | `sync-write-edit-dispatcher` | Content secret scanner, context file budget guard, dependency confusion scanner, security pattern validator | Context + blocking |
 | PostToolUse | `unified-dispatcher` | Post-execution analysis hooks | Silent (fire-and-forget) |
 | PostToolUse (Write) | `unified-write-quality-dispatcher` | Post-write quality analysis | Context injection |
 | Stop | `unified-stop-dispatcher` | Session cleanup and analysis hooks | Fire-and-forget via background worker |

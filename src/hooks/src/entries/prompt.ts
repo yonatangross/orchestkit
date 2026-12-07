@@ -40,7 +40,6 @@ import { goalTracker } from '../prompt/goal-tracker.js';
 // in the prompt prefix instead of re-injecting it every turn).
 
 // M119 PR-2 (#1794 follow-up) — picks up deferred worktree advisories
-import { worktreeAdvisoryConsumer } from '../prompt/worktree-advisory-consumer.js';
 
 // P3-A3: UserPromptExpansion observer (CC 2.1.208) — observer-only telemetry
 
@@ -66,7 +65,6 @@ export const hooks: Record<string, HookFn> = {
   // M119 (#1795) — ask-fallback-injector moved to lifecycle/ in M104 PR-A
   // (SessionStart-cached reminder, see ../lifecycle/ask-fallback-injector.js)
   // M119 PR-2 (#1794 follow-up) — deferred worktree advisory consumer
-  'prompt/worktree-advisory-consumer': worktreeAdvisoryConsumer,
   // P3-A3: UserPromptExpansion (CC 2.1.208) — never blocks, never modifies
   // ACTIVE in hooks.json (UserPromptSubmit); previously mislabeled "legacy"
   'prompt/thrash-detector': thrashDetector,

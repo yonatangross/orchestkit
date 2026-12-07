@@ -1,11 +1,11 @@
 /**
  * Security-Critical Hooks - Tier 1 Comprehensive Test Suite
  *
- * Tests all 6 security-critical hooks with thorough coverage:
+ * Tests the security-critical hooks with thorough coverage:
  * 1. dangerousCommandBlocker - RETIRED 2026-08-31 (#3835): Bash() deny rules in the operator scope
  * 2. fileGuard - RETIRED 2026-08-31 (#3835): Edit()/Write() deny rules in the operator scope
  * 3. autoApproveSafeBash - Auto-approves known-safe commands
- * 4. redactSecrets - Detects and warns on leaked secrets
+ * 4. redactSecrets - DELETED in the lean cut (2026-12-06): async stderr only, it redacted nothing
  * 5. gitValidator - RETIRED 2026-08-31 (#3835): force-push deny rules + origin branch protection
  * 6. securityCommandAudit - DELETED 2026-12-05 (hook audit): never ran, no hooks.json entry
  */
@@ -18,7 +18,6 @@ import { SECURITY_HOOKS, isSecurityCritical, getSecurityHooks, assertCanToggle }
 
 // Hook imports
 import { autoApproveSafeBash } from '../permission/auto-approve-safe-bash.js';
-import { redactSecrets } from '../skill/redact-secrets.js';
 import { FAKE_SLACK_BOT_TOKEN } from './fixtures/secret-scanning-fixtures.js';
 
 // =============================================================================
@@ -269,195 +268,6 @@ describe('autoApproveSafeBash', () => {
 });
 
 // =============================================================================
-// 4. REDACT SECRETS
-// =============================================================================
-
-describe('redactSecrets', () => {
-  let stderrSpy: ReturnType<typeof vi.spyOn>;
-
-  beforeEach(() => {
-    stderrSpy = vi.spyOn(process.stderr, 'write').mockImplementation(() => true);
-  });
-
-  afterEach(() => {
-    stderrSpy.mockRestore();
-  });
-
-  describe('detects OpenAI API keys', () => {
-    test('warns on sk- prefixed key in tool_result', () => {
-      const input = createHookInput({
-        tool_result: 'Output contains sk-abc1234567890abcdefghijk',
-      } as Partial<HookInput>);
-      const result = redactSecrets(input);
-      expectSilentSuccess(result);
-      expect(stderrSpy).toHaveBeenCalledWith(
-        expect.stringContaining('Potential API key detected')
-      );
-    });
-
-    test('warns on sk- key in output field', () => {
-      const input = createHookInput({
-        output: 'Found key: sk-longkeyvalue1234567890ab',
-      } as Partial<HookInput>);
-      const result = redactSecrets(input);
-      expectSilentSuccess(result);
-      expect(stderrSpy).toHaveBeenCalledWith(
-        expect.stringContaining('Potential API key detected')
-      );
-    });
-  });
-
-  describe('detects GitHub PATs', () => {
-    test('warns on ghp_ prefixed token', () => {
-      const input = createHookInput({
-        tool_result: 'ghp_aB1cD2eF3gH4iJ5kL6mN7oP8qR9sT0uV1wXY',
-      } as Partial<HookInput>);
-      const result = redactSecrets(input);
-      expectSilentSuccess(result);
-      expect(stderrSpy).toHaveBeenCalledWith(
-        expect.stringContaining('Potential API key detected')
-      );
-    });
-  });
-
-  describe('detects AWS access keys', () => {
-    test('warns on GitLab glpat- token (#3589)', () => {
-      const input = createHookInput({
-        tool_result: 'glpat-aB1cD2eF3gH4iJ5kL6mN7oP',
-      } as Partial<HookInput>);
-      const result = redactSecrets(input);
-      expectSilentSuccess(result);
-      expect(stderrSpy).toHaveBeenCalledWith(
-        expect.stringContaining('Potential API key detected')
-      );
-    });
-  });
-
-  describe('detects AWS access keys', () => {
-    test('warns on AKIA prefixed key', () => {
-      const input = createHookInput({
-        tool_result: 'aws_key=AKIAIOSFODNN7EXAMPLE',
-      } as Partial<HookInput>);
-      const result = redactSecrets(input);
-      expectSilentSuccess(result);
-      expect(stderrSpy).toHaveBeenCalledWith(
-        expect.stringContaining('Potential API key detected')
-      );
-    });
-  });
-
-  describe('detects Slack tokens', () => {
-    test('warns on xoxb- prefixed token', () => {
-      const input = createHookInput({
-        tool_result: `SLACK_TOKEN=${FAKE_SLACK_BOT_TOKEN}`,
-      } as Partial<HookInput>);
-      const result = redactSecrets(input);
-      expectSilentSuccess(result);
-      expect(stderrSpy).toHaveBeenCalledWith(
-        expect.stringContaining('Potential API key detected')
-      );
-    });
-
-    test('warns on xoxp- prefixed token', () => {
-      const input = createHookInput({
-        tool_result: 'token: xoxp-user-token-value',
-      } as Partial<HookInput>);
-      const result = redactSecrets(input);
-      expectSilentSuccess(result);
-      expect(stderrSpy).toHaveBeenCalledWith(
-        expect.stringContaining('Potential API key detected')
-      );
-    });
-  });
-
-  describe('detects generic secrets', () => {
-    test('warns on password = "value" pattern', () => {
-      const input = createHookInput({
-        tool_result: 'password = "my-secret-pass"',
-      } as Partial<HookInput>);
-      const result = redactSecrets(input);
-      expectSilentSuccess(result);
-      expect(stderrSpy).toHaveBeenCalledWith(
-        expect.stringContaining('Potential hardcoded credential')
-      );
-    });
-
-    test('warns on secret = "value" pattern', () => {
-      const input = createHookInput({
-        tool_result: "secret = 'super-secret-value'",
-      } as Partial<HookInput>);
-      const result = redactSecrets(input);
-      expectSilentSuccess(result);
-      expect(stderrSpy).toHaveBeenCalledWith(
-        expect.stringContaining('Potential hardcoded credential')
-      );
-    });
-
-    test('warns on PASSWORD: "value" pattern', () => {
-      const input = createHookInput({
-        tool_result: 'PASSWORD: "admin123"',
-      } as Partial<HookInput>);
-      const result = redactSecrets(input);
-      expectSilentSuccess(result);
-      expect(stderrSpy).toHaveBeenCalledWith(
-        expect.stringContaining('Potential hardcoded credential')
-      );
-    });
-  });
-
-  describe('does not warn on clean output', () => {
-    test('no warnings for normal output', () => {
-      const input = createHookInput({
-        tool_result: 'Build completed successfully. 42 tests passed.',
-      } as Partial<HookInput>);
-      const result = redactSecrets(input);
-      expectSilentSuccess(result);
-      expect(stderrSpy).not.toHaveBeenCalled();
-    });
-
-    test('no warnings for empty output', () => {
-      const input = createHookInput({
-        tool_result: '',
-      } as Partial<HookInput>);
-      const result = redactSecrets(input);
-      expectSilentSuccess(result);
-      expect(stderrSpy).not.toHaveBeenCalled();
-    });
-
-    test('no warnings when no tool_result or output', () => {
-      const input = createHookInput();
-      const result = redactSecrets(input);
-      expectSilentSuccess(result);
-      expect(stderrSpy).not.toHaveBeenCalled();
-    });
-  });
-
-  describe('never blocks execution', () => {
-    test('always returns continue: true even with secrets detected', () => {
-      const input = createHookInput({
-        tool_result: 'sk-abc1234567890abcdefghijk password = "leaked"',
-      } as Partial<HookInput>);
-      const result = redactSecrets(input);
-      expect(result.continue).toBe(true);
-    });
-  });
-
-  describe('warns only once per category per invocation', () => {
-    test('warns once for multiple API keys in same output', () => {
-      const input = createHookInput({
-        tool_result: 'key1=sk-abc1234567890abcdefghijk key2=ghp_aB1cD2eF3gH4iJ5kL6mN7oP8qR9sT0uV1w',
-      } as Partial<HookInput>);
-      redactSecrets(input);
-      // The loop breaks after first API key match
-      const apiKeyCalls = stderrSpy.mock.calls.filter(
-        (call: unknown[]) => typeof call[0] === 'string' && (call[0] as string).includes('API key')
-      );
-      expect(apiKeyCalls).toHaveLength(1);
-    });
-  });
-});
-
-// =============================================================================
 // 5. GIT VALIDATOR
 // =============================================================================
 
@@ -472,13 +282,12 @@ describe('SECURITY_HOOKS registry', () => {
   // permissions.deny rules. Pinned so a silent re-add shows up here.
   const EXPECTED_HOOKS = [
     'auto-approve-safe-bash',
-    'redact-secrets',
   ];
   // security-command-audit: deleted 2026-12-05, it never ran (hook audit, claim 4).
-  const RETIRED_FROM_SET = ['dangerous-command-blocker', 'file-guard', 'git-validator', 'security-command-audit'];
+  const RETIRED_FROM_SET = ['dangerous-command-blocker', 'file-guard', 'git-validator', 'security-command-audit', 'redact-secrets'];
 
-  test('contains exactly the 2 remaining security hooks', () => {
-    expect(SECURITY_HOOKS.size).toBe(2);
+  test('contains exactly the 1 remaining security hook', () => {
+    expect(SECURITY_HOOKS.size).toBe(1);
     for (const hook of RETIRED_FROM_SET) {
       expect(SECURITY_HOOKS.has(hook as never)).toBe(false);
     }
@@ -498,9 +307,9 @@ describe('SECURITY_HOOKS registry', () => {
     expect(isSecurityCritical('some-random-hook')).toBe(false);
   });
 
-  test('getSecurityHooks() returns all 2 hooks', () => {
+  test('getSecurityHooks() returns the 1 hook', () => {
     const hooks = getSecurityHooks();
-    expect(hooks).toHaveLength(2);
+    expect(hooks).toHaveLength(1);
     for (const hook of EXPECTED_HOOKS) {
       expect(hooks).toContain(hook);
     }

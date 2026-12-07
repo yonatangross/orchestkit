@@ -260,7 +260,7 @@ describe('validateHookInput', () => {
 
     // -- skill hooks --
     describe('skill hooks', () => {
-      const hookName = 'skill/redact-secrets';
+      const hookName = 'skill/review-post-gate';
 
       test('warns when tool_name is missing (skill hooks are tool-based)', () => {
         const result = validateHookInput({}, hookName);

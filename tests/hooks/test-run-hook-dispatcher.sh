@@ -186,8 +186,7 @@ cat > "$HOME_SEC/.claude/hook-overrides.json" << 'OVERRIDE_EOF'
   "disabled": [
     "pretool/bash/dangerous-command-blocker",
     "pretool/write-edit/file-guard",
-    "pretool/Write/security-pattern-validator",
-    "skill/redact-secrets"
+    "pretool/Write/security-pattern-validator"
   ]
 }
 OVERRIDE_EOF
@@ -225,8 +224,8 @@ fi
 rm -rf "$TEMP_PROJECT" "$HOME_SEC"
 
 # 3c. AF-12: sync-bash-dispatcher cannot be silenced via hook-overrides.json
-# (#4220). Today SECURITY_HOOKS only lists security-pattern-validator +
-# redact-secrets, so a project (or, after the user-scope-only fix, a HOME)
+# (#4220). Before that fix SECURITY_HOOKS listed only
+# security-pattern-validator, so a project (or, after the user-scope-only fix, a HOME)
 # override that disables the dispatcher returns bare SILENT_OK with no
 # warning: every Bash guard behind the dispatcher is then a no-op.
 # Fail-first: dual-plant the disable in PROJECT and HOME so the case
@@ -569,7 +568,7 @@ echo "-----------------------------------------------"
 DIST_TMP=$(mktemp -d "${TMPDIR:-/tmp}/ork-dist-4334.XXXXXX")
 # Point at the real shipped dist contents so the hook can still load.
 cp -R "$PROJECT_ROOT/plugins/ork/hooks/dist/." "$DIST_TMP/" 2>/dev/null || true
-run_hook "skill/redact-secrets" \
+run_hook "posttool/commit-nudge" \
   '{"hook_event_name":"PostToolUse","tool_name":"Bash","tool_response":"clean"}' \
   "CLAUDE_PROJECT_DIR=$PROJECT_ROOT" "ORK_HOOKS_DIST_DIR=$DIST_TMP" "ORK_TEST_MODE=1"
 if echo "$LAST_STDERR" | grep -Fq "ORK_HOOKS_DIST_DIR overrides hook bundles to \"$DIST_TMP\""; then
@@ -580,7 +579,7 @@ fi
 
 # Without ORK_TEST_MODE: ignore even when the directory exists (fails on main
 # before the gate; passes after). Residual risk of a stale shell export.
-run_hook "skill/redact-secrets" \
+run_hook "posttool/commit-nudge" \
   '{"hook_event_name":"PostToolUse","tool_name":"Bash","tool_response":"clean"}' \
   "CLAUDE_PROJECT_DIR=$PROJECT_ROOT" "ORK_HOOKS_DIST_DIR=$DIST_TMP"
 if echo "$LAST_STDERR" | grep -Fq "ORK_HOOKS_DIST_DIR overrides"; then
@@ -592,7 +591,7 @@ rm -rf "$DIST_TMP"
 
 # Missing directory: keep the existsSync fallback, stay quiet, use shipped dist.
 MISSING="/tmp/ork-dist-4334-does-not-exist-$$"
-run_hook "skill/redact-secrets" \
+run_hook "posttool/commit-nudge" \
   '{"hook_event_name":"PostToolUse","tool_name":"Bash","tool_response":"clean"}' \
   "CLAUDE_PROJECT_DIR=$PROJECT_ROOT" "ORK_HOOKS_DIST_DIR=$MISSING" "ORK_TEST_MODE=1"
 if echo "$LAST_STDERR" | grep -Fq "ORK_HOOKS_DIST_DIR overrides"; then

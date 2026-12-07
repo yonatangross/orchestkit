@@ -14,7 +14,7 @@ const isWatch = process.argv.includes('--watch');
 
 /**
  * Where the bundles land. Defaults to ./dist; ORK_HOOKS_OUT_DIR redirects the
- * whole build somewhere else (#4334). The redact-secrets integration test uses
+ * whole build somewhere else (#4334). Integration tests use
  * it to build into a temp dir, because building into a tracked dist dirtied a
  * release-owned file and raced every other test file reading those bundles.
  */

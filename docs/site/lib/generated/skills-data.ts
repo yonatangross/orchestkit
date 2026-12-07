@@ -1180,7 +1180,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "configure",
     "description": "Interactive wizard for OrchestKit settings: MCP servers, hook permissions, keybindings, presets. Use when customizing plugin behavior.",
     "version": "1.0.1",
-    "sha256": "dda3ce80687305521ee0b86b8244cb413d9efff505c53d9236c358482de68299",
+    "sha256": "6b313dcc89d0faedd7a389e67079f4beaa6b1ede73b2773b8d7678296c149501",
     "author": "OrchestKit",
     "tags": [
       "configuration",
@@ -2254,7 +2254,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "errors",
     "description": "Claude Code session error triage: categorizes network, auth, model, tool and permission errors, finds prior occurrences, suggests recovery. Use when a session hits errors or failures.",
     "version": "1.0.0",
-    "sha256": "fd7a948dc124648f9a0093208fb63efdc35ed71b0838b1e5dfbc649522bf3e86",
+    "sha256": "c19d16e5eb52b281b11e433a7e7fdd6bc121dd764a5d62df9f0cc5d8dd10e481",
     "author": "OrchestKit",
     "tags": [
       "errors",
@@ -2284,7 +2284,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "expect",
     "description": "Diff-aware browser testing: maps the git diff to affected pages, plans and runs targeted checks via agent-browser. Use when testing UI changes before merge. Not for writing tests (use cover), grading a suite (use verify) or unit tests.",
     "version": "1.2.0",
-    "sha256": "8cf8b1d18d9fed8d0af15a1423e99dbeaf5abd1089d1ce2173f4d96466e22b00",
+    "sha256": "6435b7c8739930fa95b0e0118c02abf794343b2d1e17babaa7700436818f0793",
     "author": "OrchestKit",
     "tags": [
       "testing",

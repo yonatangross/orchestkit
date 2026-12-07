@@ -20,16 +20,16 @@ import {
 } from '../lib/security-hooks-registry.js';
 
 describe('SECURITY_HOOKS registry', () => {
-  test('contains exactly 6 security-critical hooks', () => {
+  test('contains exactly 1 security-critical hook', () => {
     // #3835: dangerous-command-blocker, file-guard, git-validator left the set;
-    // 2026-12-05: security-command-audit was deleted (it never ran).
-    expect(SECURITY_HOOKS.size).toBe(2);
+    // 2026-12-05: security-command-audit was deleted (it never ran);
+    // lean cut: redact-secrets was deleted (async stderr only, it redacted nothing).
+    expect(SECURITY_HOOKS.size).toBe(1);
   });
 
   test('contains all expected security hooks', () => {
     const expected = [
       'auto-approve-safe-bash',
-      'redact-secrets',
     ];
     for (const hook of expected) {
       expect(SECURITY_HOOKS.has(hook as SecurityHookName)).toBe(true);
@@ -39,14 +39,14 @@ describe('SECURITY_HOOKS registry', () => {
   test('is immutable (ReadonlySet)', () => {
     // TypeScript enforces this at compile time, but verify at runtime
     // that the Set contents are correct after any mutation attempts
-    expect(SECURITY_HOOKS.size).toBe(2);
+    expect(SECURITY_HOOKS.size).toBe(1);
   });
 });
 
 describe('isSecurityCritical', () => {
   test('returns true for each security hook', () => {
     expect(isSecurityCritical('auto-approve-safe-bash')).toBe(true);
-    expect(isSecurityCritical('redact-secrets')).toBe(true);
+    expect(isSecurityCritical('redact-secrets')).toBe(false);
     // 2026-12-05 hook audit: deleted, it never ran (no hooks.json entry; its
     // one caller fired on Agent, it acted only on Bash).
     expect(isSecurityCritical('security-command-audit')).toBe(false);
@@ -66,9 +66,6 @@ describe('isSecurityCritical', () => {
 
 describe('assertCanToggle', () => {
   test('throws for security hooks', () => {
-    expect(() => assertCanToggle('redact-secrets')).toThrow(
-      'Cannot disable security-critical hook'
-    );
     expect(() => assertCanToggle('auto-approve-safe-bash')).toThrow(
       'Cannot disable security-critical hook'
     );
@@ -82,11 +79,10 @@ describe('assertCanToggle', () => {
 
   test('error message lists all security hooks', () => {
     try {
-      assertCanToggle('redact-secrets');
+      assertCanToggle('auto-approve-safe-bash');
     } catch (e) {
       const message = (e as Error).message;
       expect(message).toContain('auto-approve-safe-bash');
-      expect(message).toContain('redact-secrets');
     }
   });
 });

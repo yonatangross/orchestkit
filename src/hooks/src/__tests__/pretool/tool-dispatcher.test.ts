@@ -192,7 +192,11 @@ describe('unified PreToolUse hooks.json variant (flag)', () => {
     const groups = variant.hooks.PreToolUse;
     const commands = groups.flatMap((g: { hooks: { type: string }[] }) => g.hooks.filter((h) => h.type === 'command'));
     expect(commands).toHaveLength(1);
-    expect(groups[0].matcher ?? '*').toBe('*');
+    // Since the lean cut the entry carries a matcher (unionMatcher over the routed
+    // groups) so unrouted tools start no process; pretool-entry-matcher.test.ts
+    // pins which tools match.
+    expect(groups).toHaveLength(1);
+    expect(typeof groups[0].matcher).toBe('string');
     expect(commands[0].args).toContain(UNIFIED_PRETOOL_HANDLER);
   });
 

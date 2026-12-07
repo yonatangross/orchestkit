@@ -7,7 +7,7 @@
  */
 
 import { describe, test, expect, vi, beforeEach } from 'vitest';
-import { denialLogger } from '../../permission-denied/denial-logger.js';
+import { denialLogger } from '../../permission-denied/denial-recorder.js';
 import type { HookInput } from '../../types.js';
 
 // Mock node:fs
