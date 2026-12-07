@@ -891,9 +891,9 @@ the script:
 |---------|-----------|------------------------|
 | **Classify-and-act** | a classifier routes work before doing it | `ci-debug` (10-pattern classifier), `errors` |
 | **Fan-out-synthesize** | split → parallel agent per piece → merge (barrier) | `explore`; the drift re-audit |
-| **Adversarial verification** | a separate, blind agent refutes each finding | `assess` Ph 2.5, `review-pr` Ph 4.5, `audit-full` STEP 3.5; `shared/rules/adversarial-refutation.md` |
+| **Adversarial verification** | a separate, blind agent refutes each finding | `assess` Ph 2.5, `review-pr` Ph 4.5; `shared/rules/adversarial-refutation.md` |
 | **Generate-and-filter** | generate N ideas → filter by rubric/verify → dedup | `brainstorm` (divergent → keep/discard) |
-| **Tournament** | pairwise comparison beats absolute scoring | *gap*, `prioritization`/`competitive-analysis` use absolute scores |
+| **Tournament** | pairwise comparison beats absolute scoring | *gap*, `competitive-analysis` uses absolute scores |
 | **Loop-until-done** | spawn until a stop condition (K dry rounds) | `cover` (bounded heal); `ci-sentinel` could loop-until-dry |
 
 ## Who holds the plan

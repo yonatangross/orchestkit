@@ -713,7 +713,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "configure",
     "description": "Interactive wizard for OrchestKit settings: MCP servers, hook permissions, keybindings, presets. Use when customizing plugin behavior.",
     "version": "1.0.1",
-    "sha256": "6b313dcc89d0faedd7a389e67079f4beaa6b1ede73b2773b8d7678296c149501",
+    "sha256": "b2404ef15805e4b4e63dc443ab2ac590fac0ad9a25779f3bd729d148c6b76c34",
     "author": "OrchestKit",
     "tags": [
       "configuration",
@@ -1032,7 +1032,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "design-system-tokens",
     "description": "W3C design tokens: global, alias and component tiers, OKLCH color, Style Dictionary, dark mode. Use when creating token files or theme systems.",
     "version": "1.1.0",
-    "sha256": "70670b591b08451e82653c71b4ca698264acd8b01623294deef50675309cec41",
+    "sha256": "1ab88205748158c2163225be38f54e259739b720f49a5a25d2d080f837e97f65",
     "author": "OrchestKit",
     "tags": [
       "design-tokens",

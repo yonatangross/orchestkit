@@ -245,7 +245,7 @@ npx shadcn@latest init --preset b2D0xPaDb  # Luma + Emerald + Geist
 
 ## Agent Integration
 
-The `design-system-architect` agent orchestrates token workflows end-to-end — from Figma Variables extraction through Style Dictionary transformation to theme deployment. When working on token architecture decisions, the agent coordinates with `frontend-ui-developer` for component token consumption and `accessibility` skills for contrast validation.
+The `design-system-architect` agent orchestrates token workflows end-to-end — from Figma Variables extraction through Style Dictionary transformation to theme deployment. When working on token architecture decisions, the agent coordinates with `frontend-ui-developer` for component token consumption and the `accessibility-specialist` agent for contrast validation.
 
 ## Related Skills
 

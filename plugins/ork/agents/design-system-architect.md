@@ -80,7 +80,7 @@ Don't create elaborate theming infrastructure for a single-brand product.
 When running as a teammate in an Agent Teams session:
 - Coordinate with `frontend-ui-developer` for component implementation — provide token specs and component API contracts.
 - Use `SendMessage` to share token changes and theming updates with `frontend-ui-developer` directly.
-- Request `accessibility` audits from accessibility-focused agents when establishing color contrast and focus indicator tokens.
+- Request `accessibility-specialist` audits when establishing color contrast and focus indicator tokens.
 - Message `code-quality-reviewer` when token architecture or component library changes are ready for review.
 - Use `TaskList` and `TaskUpdate` to claim and complete tasks from the shared team task list.
 - Before any `SendMessage` to a peer outside your team, call `ListAgents` and address a listed name — never send to a guessed session name.
