@@ -168,26 +168,6 @@ describe('Task Completion Check Hook', () => {
       );
     });
 
-    it('should detect legacy in-progress tasks from /tmp file', () => {
-      // Arrange
-      mockExistsSync.mockImplementation((path: PathLike) => {
-        if (String(path).includes('claude-active-todos')) return true;
-        return false;
-      });
-      mockReadFileSync.mockReturnValue(JSON.stringify([
-        { status: 'in_progress', description: 'Legacy task' },
-      ]));
-      mockGetOrphanedTasks.mockReturnValue([]);
-
-      // Act
-      taskCompletionCheck(defaultInput, testCtx);
-
-      // Assert
-      expect(testCtx.log).toHaveBeenCalledWith(
-        'task-completion-check',
-        'WARNING: 1 legacy tasks in progress at stop'
-      );
-    });
   });
 
   // ===========================================================================
@@ -255,25 +235,6 @@ describe('Task Completion Check Hook', () => {
       expect(testCtx.log).toHaveBeenCalledWith(
         'task-completion-check',
         expect.stringContaining('Error reading registry:')
-      );
-    });
-
-    it('should handle invalid JSON in legacy todos file', () => {
-      // Arrange
-      mockExistsSync.mockImplementation((path: PathLike) => {
-        if (String(path).includes('claude-active-todos')) return true;
-        return false;
-      });
-      mockReadFileSync.mockReturnValue('not json');
-      mockGetOrphanedTasks.mockReturnValue([]);
-
-      // Act
-      const _result = taskCompletionCheck(defaultInput, testCtx);
-
-      // Assert
-      expect(testCtx.log).toHaveBeenCalledWith(
-        'task-completion-check',
-        expect.stringContaining('Error reading legacy todos:')
       );
     });
 

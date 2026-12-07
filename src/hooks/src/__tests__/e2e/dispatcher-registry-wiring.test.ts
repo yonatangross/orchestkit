@@ -371,7 +371,8 @@ describe('Dispatcher Registry Wiring E2E', () => {
       // 110 -> 109: lifecycle/cc-version-check is sync now: an async hook's systemMessage reaches the model, not the person.
       // 109 to 108 (#4684): stop/goal-tracker is synchronous so its brake precedes the next tool call.
       // 108 -> 94: hook cull PR 1 retired 14 async hooks.
-      expect(asyncHooks.length, 'Should have exactly 84 async hooks').toBe(84);
+      // 84 to 82: lean cut round 3 removed the two async TeammateIdle text hooks.
+      expect(asyncHooks.length, 'Should have exactly 82 async hooks').toBe(82);
       // 86 to 84: merges removed the notification/sound entry and the session-finalizer entry.
       // 90 to 86: lean cut removed redact-secrets (two entries), expect/snapshot-recorder and chain-staleness-checker.
       // 93 to 90: lean cut removed three async hooks (analytics-liveness-check, hook-token-check, model-switch-telemetry).
@@ -506,7 +507,8 @@ describe('Dispatcher Registry Wiring E2E', () => {
       // 110 -> 109: lifecycle/cc-version-check is sync now: an async hook's systemMessage reaches the model, not the person.
       // 109 to 108 (#4684): stop/goal-tracker is synchronous so its brake precedes the next tool call.
       // 108 -> 94: hook cull PR 1 retired 14 async hooks.
-      expect(asyncCount).toBe(84);
+      // 84 to 82: lean cut round 3 removed the two async TeammateIdle text hooks.
+      expect(asyncCount).toBe(82);
     });
 
     it('should have hooks for all critical security operations', () => {

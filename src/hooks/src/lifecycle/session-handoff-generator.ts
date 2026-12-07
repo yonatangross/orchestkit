@@ -19,7 +19,7 @@ import { execFileSync } from 'node:child_process';
 import type { HookInput, HookResult , HookContext} from '../types.js';
 import { outputSilentSuccess } from '../lib/common.js';
 import { hashProject } from '../lib/analytics.js';
-import { getMetricsFile, getHomeDir, joinPath } from '../lib/paths.js';
+import { getHomeDir, joinPath } from '../lib/paths.js';
 import { atomicWriteSync } from '../lib/atomic-write.js';
 import { NOOP_CTX } from '../lib/context.js';
 
@@ -28,17 +28,6 @@ const MAX_HANDOFFS = 10;
 
 function getHandoffDir(projectHash: string): string {
   return joinPath(getHomeDir(), '.claude', 'analytics', 'handoffs', projectHash);
-}
-
-function loadMetrics(): Record<string, unknown> {
-  const f = getMetricsFile();
-  if (!existsSync(f)) return {};
-  try { return JSON.parse(readFileSync(f, 'utf-8')); } catch { return {}; }
-}
-
-function countTools(metrics: Record<string, unknown>): number {
-  const tools = (metrics.tools as Record<string, number>) || {};
-  return Object.values(tools).reduce((s, n) => s + n, 0);
 }
 
 function countModifiedFiles(projectDir: string): number {
@@ -72,8 +61,7 @@ function readTaskLog(projectDir: string): { completed: string[]; pending: string
 /** Completion signals in last_assistant_message */
 const COMPLETION_RE = /\b(done|completed|finished|all\s+(?:tasks?|work)\s+(?:done|completed|finished)|merged|shipped)\b/i;
 
-function deriveStatus(totalTools: number, lastMsg: string | undefined, completed: string[], pending: string[]): string {
-  if (totalTools === 0) return 'interrupted';
+function deriveStatus(lastMsg: string | undefined, completed: string[], pending: string[]): string {
   if (pending.length > 0) return 'partial';
   if (completed.length > 0) return 'completed';
   // Use last_assistant_message to detect completion when no task log exists
@@ -84,7 +72,7 @@ function deriveStatus(totalTools: number, lastMsg: string | undefined, completed
 /**
  * Extract a concise summary, preferring last_assistant_message over generic stats.
  */
-function buildSummary(totalTools: number, filesModified: number, completed: string[], branch: string, lastMsg?: string): string {
+function buildSummary(filesModified: number, completed: string[], branch: string, lastMsg?: string): string {
   // Best: use Claude's own summary from last_assistant_message
   if (lastMsg && lastMsg.length > 20) {
     const truncated = lastMsg.substring(0, 200);
@@ -98,8 +86,8 @@ function buildSummary(totalTools: number, filesModified: number, completed: stri
     return last.length > 80 ? `${last.slice(0, 77)}...` : last;
   }
   // Generic stats
-  if (branch && branch !== 'unknown') return `Session on ${branch}: ${totalTools} tool calls, ${filesModified} files modified`;
-  return `${totalTools} tool calls, ${filesModified} files modified`;
+  if (branch && branch !== 'unknown') return `Session on ${branch}: ${filesModified} files modified`;
+  return `${filesModified} files modified`;
 }
 
 function escapeYamlString(s: string): string {
@@ -113,7 +101,7 @@ function toYamlList(items: string[]): string {
 
 function toYaml(d: {
   session_id: string; project: string; timestamp: string; branch: string;
-  status: string; summary: string; files_modified: number; tools_used: number;
+  status: string; summary: string; files_modified: number;
   completed: string[]; pending: string[]; next_steps: string[];
 }): string {
   return `${[
@@ -124,7 +112,6 @@ function toYaml(d: {
     `status: ${d.status}`,
     `summary: "${escapeYamlString(d.summary)}"`,
     `files_modified: ${d.files_modified}`,
-    `tools_used: ${d.tools_used}`,
     `completed:${toYamlList(d.completed)}`,
     `pending:${toYamlList(d.pending)}`,
     `next_steps:${toYamlList(d.next_steps)}`,
@@ -175,21 +162,18 @@ export function sessionHandoffGenerator(input: HookInput, ctx: HookContext = NOO
     const sessionId = input.session_id || (ctx.sessionId);
     const branch = ctx.branch;
     const timestamp = new Date().toISOString();
-
-    const metrics = loadMetrics();
-    const totalTools = countTools(metrics);
     const filesModified = countModifiedFiles(projectDir);
     const { completed, pending } = readTaskLog(projectDir);
 
     const lastMsg = input.last_assistant_message;
-    const status = deriveStatus(totalTools, lastMsg, completed, pending);
-    const summary = buildSummary(totalTools, filesModified, completed, branch, lastMsg);
+    const status = deriveStatus(lastMsg, completed, pending);
+    const summary = buildSummary(filesModified, completed, branch, lastMsg);
     const nextSteps = pending.length > 0 ? pending.slice(0, 3)
       : extractNextSteps(lastMsg, branch);
 
     const yaml = toYaml({
       session_id: sessionId, project: projectHash, timestamp, branch, status, summary,
-      files_modified: filesModified, tools_used: totalTools, completed, pending, next_steps: nextSteps,
+      files_modified: filesModified, completed, pending, next_steps: nextSteps,
     });
 
     mkdirSync(handoffDir, { recursive: true });
@@ -200,7 +184,7 @@ export function sessionHandoffGenerator(input: HookInput, ctx: HookContext = NOO
     atomicWriteSync(archivePath, yaml);
     atomicWriteSync(join(handoffDir, 'latest.yaml'), yaml);
 
-    ctx.log(HOOK_NAME, `Handoff written: ${projectHash}/latest.yaml (${totalTools} tools, ${filesModified} files, status=${status})`);
+    ctx.log(HOOK_NAME, `Handoff written: ${projectHash}/latest.yaml (${filesModified} files, status=${status})`);
   } catch (err) {
     ctx.log(HOOK_NAME, `Failed to write handoff: ${err instanceof Error ? err.message : String(err)}`, 'warn');
   }

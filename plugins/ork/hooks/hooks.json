@@ -1,5 +1,5 @@
 {
-  "description": "OrchestKit hooks - 122 global + 0 agent-scoped + 10 skill-scoped = 132 total hooks. Agent-scoped is 0 by design since #3461: CC's plugin-agent loader ignores `hooks:` in frontmatter, so ork's own 45 declarations never fired and were removed. The key still works in a consumer's own .claude/agents/, which is what the agent-hooks skill documents. Registry history lives in README.md (Registry changelog) - do not append changelog prose here, only re-stamp the counts.",
+  "description": "OrchestKit hooks - 119 global + 0 agent-scoped + 10 skill-scoped = 129 total hooks. Agent-scoped is 0 by design since #3461: CC's plugin-agent loader ignores `hooks:` in frontmatter, so ork's own 45 declarations never fired and were removed. The key still works in a consumer's own .claude/agents/, which is what the agent-hooks skill documents. Registry history lives in README.md (Registry changelog) - do not append changelog prose here, only re-stamp the counts.",
   "hooks": {
     "PreToolUse": [
       {
@@ -325,15 +325,6 @@
       {
         "matcher": "CLAUDE.md|package.json|.env|settings.json",
         "hooks": [
-          {
-            "type": "command",
-            "command": "node",
-            "timeout": 5,
-            "args": [
-              "${CLAUDE_PLUGIN_ROOT}/hooks/bin/run-hook.mjs",
-              "lifecycle/file-changed"
-            ]
-          },
           {
             "type": "command",
             "command": "node",
@@ -758,26 +749,6 @@
             "args": [
               "${CLAUDE_PLUGIN_ROOT}/hooks/bin/run-hook.mjs",
               "teammate-idle/progress-reporter"
-            ]
-          },
-          {
-            "type": "command",
-            "command": "node",
-            "async": true,
-            "timeout": 10,
-            "args": [
-              "${CLAUDE_PLUGIN_ROOT}/hooks/bin/run-hook.mjs",
-              "teammate-idle/team-synthesis-trigger"
-            ]
-          },
-          {
-            "type": "command",
-            "command": "node",
-            "async": true,
-            "timeout": 10,
-            "args": [
-              "${CLAUDE_PLUGIN_ROOT}/hooks/bin/run-hook.mjs",
-              "teammate-idle/team-quality-gate"
             ]
           },
           {

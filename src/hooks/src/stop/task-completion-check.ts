@@ -8,7 +8,6 @@ import { existsSync, readFileSync } from 'node:fs';
 import type { HookInput, HookResult , HookContext} from '../types.js';
 import { outputSilentSuccess, outputWithContext } from '../lib/common.js';
 import { getOrphanedTasks, formatTaskDeleteForClaude } from '../lib/task-integration.js';
-import { getActiveTodosFile } from '../lib/paths.js';
 import { NOOP_CTX } from '../lib/context.js';
 import { writeFileSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -17,11 +16,6 @@ import { getSessionStorageDir } from '../lib/paths.js';
 import { safeIdentifier } from '../lib/safe-fs.js';
 import { sessionHasTasks } from '../lib/task-usage-signal.js';
 import { qualifyingPromptCount } from '../prompt/multi-step-task-nudge.js';
-
-interface TodoItem {
-  status: string;
-  description?: string;
-}
 
 /**
  * Task completion check hook
@@ -59,21 +53,6 @@ export function taskCompletionCheck(input: HookInput, ctx: HookContext = NOOP_CT
     orphanInstructions = '\n\n## Orphaned Tasks\n\nThe following tasks are orphaned (all blockers failed) and should be deleted:\n';
     for (const orphan of orphans) {
       orphanInstructions += `\n${formatTaskDeleteForClaude(orphan.taskId, 'All blocking tasks have failed')}`;
-    }
-  }
-
-  // Legacy fallback: check platform-appropriate temp dir
-  const todosFile = getActiveTodosFile();
-  if (existsSync(todosFile)) {
-    try {
-      const todos: TodoItem[] = JSON.parse(readFileSync(todosFile, 'utf-8'));
-      const inProgress = todos.filter((t) => t.status === 'in_progress');
-      if (inProgress.length > 0) {
-        ctx.log('task-completion-check', `WARNING: ${inProgress.length} legacy tasks in progress at stop`);
-        warnings.push(`${inProgress.length} legacy task(s) still in progress`);
-      }
-    } catch (error) {
-      ctx.log('task-completion-check', `Error reading legacy todos: ${error}`);
     }
   }
 

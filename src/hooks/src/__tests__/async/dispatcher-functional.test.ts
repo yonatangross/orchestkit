@@ -23,7 +23,7 @@ const mocks = vi.hoisted(() => {
   return {
     logHook: vi.fn(),
     // subagent-stop (2) — after #897 slimming
-    feedbackLoop: fn(),
+    lineageRecorder: fn(),
     // subagent-stop analytics
     trackEvent: fn(), appendAnalytics: fn(), hashProject: fn(() => 'hash'), getTeamContext: fn(() => ({})),
   };
@@ -38,7 +38,7 @@ vi.mock('../../lib/common.js', () => mockCommonBasic({
 }));
 
 // subagent-stop hooks (2)
-vi.mock('../../subagent-stop/feedback-loop.js', () => ({ feedbackLoop: mocks.feedbackLoop }));
+vi.mock('../../subagent-stop/lineage-recorder.js', () => ({ lineageRecorder: mocks.lineageRecorder }));
 vi.mock('../../lib/session-tracker.js', () => ({ trackEvent: mocks.trackEvent }));
 vi.mock('../../lib/analytics.js', () => ({
   appendAnalytics: mocks.appendAnalytics,
@@ -75,7 +75,7 @@ function called(map: Record<string, ReturnType<typeof vi.fn>>): string[] {
 
 // Hook maps keyed by name
 const subagentStopMap: Record<string, ReturnType<typeof vi.fn>> = {
-  'feedback-loop': mocks.feedbackLoop,
+  'lineage-recorder': mocks.lineageRecorder,
 };
 
 // ---------------------------------------------------------------------------
@@ -101,15 +101,15 @@ describe('Dispatcher Functional Tests', () => {
     });
 
     it('isolates errors — other hook runs when one throws', async () => {
-      mocks.feedbackLoop.mockImplementationOnce(() => { throw new Error('network'); });
+      mocks.lineageRecorder.mockImplementationOnce(() => { throw new Error('network'); });
 
       await unifiedSubagentStopDispatcher(input(), testCtx);
 
-      expect(mocks.feedbackLoop).toHaveBeenCalled();
+      expect(mocks.lineageRecorder).toHaveBeenCalled();
     });
 
     it('returns silent success even on errors', async () => {
-      mocks.feedbackLoop.mockImplementationOnce(() => { throw new Error('oops'); });
+      mocks.lineageRecorder.mockImplementationOnce(() => { throw new Error('oops'); });
       const result = await unifiedSubagentStopDispatcher(input(), testCtx);
       expect(result).toEqual(SILENT_SUCCESS);
     });

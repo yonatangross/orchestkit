@@ -22,37 +22,6 @@ import { recordInvocation } from '../../lib/session-registry.js';
 import { recordSkillChannel } from '../../lib/skill-channels.js';
 import { appendAnalytics, hashProject, getTeamContext } from '../../lib/analytics.js';
 
-// Re-enabled 2026-07-09 after ~4 months dead (#959 dropped its dispatch) — cap
-// growth up front rather than let it silently reach the size that flagged the
-// pre-#959 file (170KB+ in a comparatively short live window).
-const SKILL_USAGE_LOG_MAX_SIZE = 200 * 1024; // 200KB, matches lib/log.ts's LOG_ROTATION_MAX_SIZE
-
-/**
- * Ensure directory exists
- */
-function ensureDir(dir: string): void {
-  try {
-    if (!existsSync(dir)) {
-      mkdirSync(dir, { recursive: true });
-    }
-  } catch {
-    // Ignore mkdir errors
-  }
-}
-
-/**
- * Append to file safely, rotating first if the file has grown past budget.
- */
-function appendSafe(file: string, content: string): void {
-  try {
-    ensureDir(dirname(file));
-    rotateLogFile(file, SKILL_USAGE_LOG_MAX_SIZE);
-    bufferWrite(file, content);
-  } catch {
-    // Ignore append errors
-  }
-}
-
 /**
  * Skill tracker - logs skill invocations with analytics
  */
@@ -68,14 +37,7 @@ export function skillTracker(input: HookInput, ctx: HookContext = NOOP_CTX): Hoo
 
   ctx.log('skill-tracker', `Skill invocation: ${skillName}${skillArgs ? ` (args: ${skillArgs})` : ''}`);
 
-  // Log to temporary usage log for quick access
-  const usageLog = join(projectDir, '.claude', 'logs', 'skill-usage.log');
   const timestamp = new Date().toISOString();
-  appendSafe(usageLog, `${timestamp} | ${skillName} | ${skillArgs || 'no args'}\n`);
-
-  // #2010: also record to the coordination DB (sessions.db) for queryable
-  // usage analytics. Guarded + best-effort — the plaintext log above is the
-  // fallback, and recordInvocation never throws.
   recordInvocation(input.session_id, skillName);
 
   // Activation-channel telemetry: this fires on every main-session Skill call

@@ -91,16 +91,11 @@ describe('skill-tracker', () => {
     expect(result.suppressOutput).toBe(true);
   });
 
-  it('logs skill invocation to usage log file', () => {
-    const input = createSkillInput('unit-testing');
-    skillTracker(input, testCtx);
+  it('writes the channel row and no plaintext usage log', () => {
+    skillTracker(createSkillInput('unit-testing'), testCtx);
 
-    // Two sinks now: [0] plaintext usage log, [1] channel-tagged telemetry (channel:"main")
-    expect(mockAppendFileSync).toHaveBeenCalledTimes(2);
-    const usageCall = mockAppendFileSync.mock.calls[0];
-    expect(String(usageCall[0])).toContain('skill-usage.log');
-    expect(String(usageCall[1])).toContain('unit-testing');
-    const channelCall = mockAppendFileSync.mock.calls[1];
+    expect(mockAppendFileSync).toHaveBeenCalledTimes(1);
+    const channelCall = mockAppendFileSync.mock.calls[0];
     expect(String(channelCall[0])).toContain('skill-channels.jsonl');
     expect(String(channelCall[1])).toContain('"channel":"main"');
     expect(String(channelCall[1])).toContain('unit-testing');
@@ -122,14 +117,6 @@ describe('skill-tracker', () => {
       'skill-tracker',
       expect.stringContaining('e2e-testing')
     );
-  });
-
-  it('handles skill invocation without args', () => {
-    const input = createSkillInput('run-tests');
-    skillTracker(input, testCtx);
-
-    const usageCall = mockAppendFileSync.mock.calls[0];
-    expect(String(usageCall[1])).toContain('no args');
   });
 
   it('records the invocation to the coordination DB (#2010)', () => {
@@ -169,14 +156,4 @@ describe('skill-tracker', () => {
     expect(mockAppendAnalytics).not.toHaveBeenCalled();
   });
 
-  it('rotates skill-usage.log before appending (unbounded-growth guard)', () => {
-    skillTracker(createSkillInput('unit-testing'), testCtx);
-
-    // rotateLogFile is called once per sink: skill-usage.log (this hook's own
-    // appendSafe) and skill-channels.jsonl (via the recordSkillChannel call it makes).
-    expect(mockRotateLogFile).toHaveBeenCalledTimes(2);
-    const usageRotateCall = mockRotateLogFile.mock.calls.find((c) => String(c[0]).includes('skill-usage.log'));
-    expect(usageRotateCall).toBeDefined();
-    expect(usageRotateCall?.[1]).toBe(200 * 1024);
-  });
 });
