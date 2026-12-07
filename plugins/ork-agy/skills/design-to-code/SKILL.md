@@ -465,10 +465,5 @@ Done means all of these hold:
 
 - `component-search`: search the 21st.dev registry standalone
 - `design-context-extract`: extract design DNA from screenshots
-- `design-stylecards`: named aesthetic recipes (shadow stacks, glass surfaces, gradients, type scales) for the polish pass on generated components
 - `design-system-tokens`: token architecture and management
-- `storybook-testing`: CSF3 patterns, Vitest integration, Chromatic TurboSnap
-- `ui-components`: shadcn/ui + Radix component patterns
-- `json-render-catalog`: catalog definition, Zod schemas, defineCatalog patterns
-- `multi-surface-render`: render catalog entries to PDF, email, video, MCP
 - `cover`, `expect`, `create-pr`: the test, browser-check and PR steps that ship mode runs

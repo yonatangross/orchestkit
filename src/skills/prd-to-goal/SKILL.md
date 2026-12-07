@@ -181,7 +181,7 @@ Where §3–5 *generate* a custom `/goal` line from a spec, the recipe library *
 |---|---|---|
 | 🧪 Coverage climb | raise coverage to a target, meaningfully | `cover` |
 | 🔴 Production error sweep | clear a backlog of actionable errors | `fix-issue` |
-| 📚 Docs-drift sweep | docs / reference drifted from code | `audit-full` |
+| 📚 Docs-drift sweep | docs / reference drifted from code | `/ork:verify` |
 | ⚡ Page-load budget | a page exceeds its latency budget | `performance` |
 | 🧹 Repository cleanup | stale memory / state accumulated | `memory dream` |
 | ✅ Quality streak | don't trust a single green (flaky suite) | `verify` |

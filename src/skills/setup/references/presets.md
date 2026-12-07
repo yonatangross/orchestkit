@@ -14,7 +14,7 @@ Quick-start configurations for different use cases.
 
 ## Lite Preset Skills
 
-The 10 essential skills for any project:
+The 9 essential skills for any project:
 
 1. `commit` — Conventional commits with safety hooks
 2. `implement` — Feature implementation with parallel agents

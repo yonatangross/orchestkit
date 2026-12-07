@@ -6,17 +6,16 @@ Maps detected technologies to recommended OrchestKit skills.
 
 | Detected | Recommended Skills |
 |----------|--------------------|
-| Python | `python-backend`, `async-jobs`, `database-patterns` |
+| Python | `python-backend`, `database-patterns` |
 | FastAPI | `api-design`, `testing-unit`, `testing-integration` |
-| React | `react-server-components-framework`, `ui-components`, `responsive-patterns` |
-| Next.js | `react-server-components-framework`, `performance`, `vite-advanced` |
-| Zustand | `zustand-patterns` |
+| React | `react-server-components-framework`, `component-search` |
+| Next.js | `react-server-components-framework`, `performance` |
 | SQLAlchemy/Alembic | `database-patterns` |
 | Docker/K8s | `devops-deployment`, `distributed-systems` |
 | Terraform | `devops-deployment` |
 | GitHub Actions | `devops-deployment` |
-| LLM/AI deps | `llm-integration`, `rag-retrieval`, `langgraph`, `mcp-patterns` |
-| Test frameworks | `testing-unit`, `testing-e2e`, `testing-integration`, `golden-dataset` |
+| LLM/AI deps | `testing-llm`, `error-analysis` |
+| Test frameworks | `testing-unit`, `testing-e2e`, `testing-integration` |
 | Security concerns | `security-patterns` |
 
 **All stacks get**: `explore`, `implement`, `verify`, `commit`, `review-pr`, `fix-issue`, `doctor`, `memory`, `brainstorm`, `help`

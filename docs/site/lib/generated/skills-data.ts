@@ -276,7 +276,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "auto",
     "description": "Default front door for goal-shaped requests: classifies a plain-English goal and routes it to the right skill. Use for do this, figure out, I want, help me, fix, build, improve. Not for browsing skills (use help).",
     "version": "1.0.0",
-    "sha256": "26e8e9c061b183975813f0bff78f3099dcc86c50e75ce53e96cacbada346d8de",
+    "sha256": "203353060949295ee9fb71d04a7201a89d1c38876ab211a05ee37264e98eeca7",
     "author": "OrchestKit",
     "tags": [
       "router",
@@ -1074,7 +1074,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "design-to-code",
     "description": "Turns a Claude Design export (zip or standalone HTML), a mockup or a screenshot into React components that reuse existing ones; ship mode adds tests and a PR. Use when a design should become code, or for Storybook MCP tools.",
     "version": "2.0.0",
-    "sha256": "0b789d7cad4527534bb74cd3feacd37290bf43197f605124a2d8c4b3a6134b93",
+    "sha256": "ba092b4658e55d6495381eb89efac2e2cd4cdcda805b7053461594738daefe6f",
     "author": "OrchestKit",
     "tags": [
       "design-to-code",
@@ -1155,7 +1155,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "dev",
     "description": "One-command dev loop: portless HTTPS subdomain, emulate API mocks, dev server and an agent-browser session keyed to the git branch. Use when starting a branch, switching worktrees or resuming a project.",
     "version": "1.1.0",
-    "sha256": "312064bd8a3123b74e5743b146f7edbf38cbf00f85dc6909a79bef2ba6301fcc",
+    "sha256": "8dce4dbb6b9293ef5f57821e1058d1ecbf95d2e95a2539e545563a81146af649",
     "author": "OrchestKit",
     "tags": [
       "dev-loop",
@@ -2152,7 +2152,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "page-serve",
     "description": "Serves a static HTML page at a stable https://NAME.localhost/ URL via portless, never a port, and stops it on request. Use when an agent made a page a person should open. Not for app dev servers (use dev).",
     "version": "1.0.0",
-    "sha256": "4a40f60ae9a7708ec78586978a51787d97f13963245bcabbd187f8b4a0be0bb9",
+    "sha256": "85178f00ad575708e4ee4f7deeae99847eb52116299c4062ff73846ef70c638d",
     "author": "OrchestKit",
     "tags": [
       "page-serve",
@@ -2282,7 +2282,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "prd-to-goal",
     "description": "Turns a PRD, issue or spec into one copy-paste /goal line of AND-joined boolean checks. Use when running /goal against a spec.",
     "version": "0.1.0",
-    "sha256": "ab348587d2250ae9ce9e8e489e07c32afa4ce1f9949f1630f688f02fe1832ac2",
+    "sha256": "8f72bea71f7bd3d08d373fe2ab22695829a80def4726d0b35f20e629134b937f",
     "author": "OrchestKit",
     "tags": [
       "/goal",
