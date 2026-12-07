@@ -5,6 +5,15 @@ All notable changes to the OrchestKit Claude Code Plugin will be documented in t
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [10.24.5](https://github.com/yonatangross/orchestkit/compare/v10.24.4...v10.24.5) (2026-12-07)
+
+
+### Miscellaneous
+
+* **deps-dev:** bump fast-check ([#5622](https://github.com/yonatangross/orchestkit/issues/5622)) ([027da0d](https://github.com/yonatangross/orchestkit/commit/027da0d0780f08fb6434426b2d3de1acc179a42a))
+* **deps:** bump @rive-app/react-canvas ([#5623](https://github.com/yonatangross/orchestkit/issues/5623)) ([b2dc566](https://github.com/yonatangross/orchestkit/commit/b2dc566ab1306ed4d238fc88f12fcac0ebb38a72))
+* **deps:** bump the npm-minor-patch group in /docs/site with 2 updates ([#5624](https://github.com/yonatangross/orchestkit/issues/5624)) ([94c568e](https://github.com/yonatangross/orchestkit/commit/94c568ecd8ba5a26aadfece77da3acb1054f8e75))
+
 ## [10.24.4](https://github.com/yonatangross/orchestkit/compare/v10.24.3...v10.24.4) (2026-12-06)
 
 
