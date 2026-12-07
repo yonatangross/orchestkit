@@ -5,12 +5,11 @@
  * Unit tests for lifecycle/sync-session-end-dispatcher hook
  *
  * Tests sequential SessionEnd hook execution with run_on_fail semantics:
- * - session-metrics-summary (runOnFail: true — always runs)
- * - session-cleanup       (runOnFail: true — always runs)
- * - pattern-sync-push     (runOnFail: false — skipped if prior hook stops)
+ * - session-cleanup (runOnFail: true, always runs)
+ * - session-heartbeat-finalizer (runOnFail: true, always runs)
  *
- * Covers: run_on_fail always-runs contract, skip-after-stop,
- * systemMessage merging, error isolation, and continue: false propagation.
+ * Covers: run_on_fail always-runs contract, systemMessage merging,
+ * error isolation, and logging.
  */
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
@@ -33,13 +32,13 @@ vi.mock('../../lifecycle/session-cleanup.js', () => ({
   sessionCleanup: vi.fn(() => ({ continue: true, suppressOutput: true })),
 }));
 
-vi.mock('../../lifecycle/pattern-sync-push.js', () => ({
-  patternSyncPush: vi.fn(() => ({ continue: true, suppressOutput: true })),
+vi.mock('../../stop/session-heartbeat-finalizer.js', () => ({
+  sessionHeartbeatFinalizer: vi.fn(() => ({ continue: true, suppressOutput: true })),
 }));
 
 import { syncSessionEndDispatcher } from '../../lifecycle/sync-session-end-dispatcher.js';
 import { sessionCleanup } from '../../lifecycle/session-cleanup.js';
-import { patternSyncPush } from '../../lifecycle/pattern-sync-push.js';
+import { sessionHeartbeatFinalizer } from '../../stop/session-heartbeat-finalizer.js';
 
 import { createTestContext } from '../fixtures/test-context.js';
 
@@ -71,14 +70,9 @@ describe('lifecycle/sync-session-end-dispatcher', () => {
     testCtx = createTestContext();
     vi.resetAllMocks();
     // Re-establish default silent passing implementations after reset
-    // sync-session-end-dispatcher has 2 hooks: session-cleanup (runOnFail) + pattern-sync-push
     vi.mocked(sessionCleanup).mockReturnValue({ continue: true, suppressOutput: true });
-    vi.mocked(patternSyncPush).mockReturnValue({ continue: true, suppressOutput: true });
+    vi.mocked(sessionHeartbeatFinalizer).mockReturnValue({ continue: true, suppressOutput: true });
   });
-
-  // -------------------------------------------------------------------------
-  // All hooks pass silently
-  // -------------------------------------------------------------------------
 
   describe('all hooks pass silently', () => {
     it('returns silent success when no hooks emit messages', () => {
@@ -90,32 +84,25 @@ describe('lifecycle/sync-session-end-dispatcher', () => {
       expect(result.systemMessage).toBeUndefined();
     });
 
-    it('calls all two hooks', () => {
+    it('calls both hooks with the input', () => {
       const input = createSessionEndInput();
       syncSessionEndDispatcher(input, testCtx);
 
-      // sync-session-end-dispatcher has 2 hooks (session-metrics-summary removed)
       expect(sessionCleanup).toHaveBeenCalled();
       expect(vi.mocked(sessionCleanup).mock.calls[0][0]).toEqual(input);
-      expect(patternSyncPush).toHaveBeenCalled();
-      expect(vi.mocked(patternSyncPush).mock.calls[0][0]).toEqual(input);
+      expect(sessionHeartbeatFinalizer).toHaveBeenCalled();
+      expect(vi.mocked(sessionHeartbeatFinalizer).mock.calls[0][0]).toEqual(input);
     });
   });
 
-  // -------------------------------------------------------------------------
-  // run_on_fail semantics: metrics-summary and session-cleanup always run
-  // -------------------------------------------------------------------------
-
   describe('run_on_fail: always-runs contract', () => {
-    it('session-cleanup runs even when it returns continue: false (runOnFail)', () => {
-      // run_on_fail hooks can return continue: false but the dispatcher ignores it for skip logic
+    it('later hooks still run when session-cleanup returns continue: false', () => {
       vi.mocked(sessionCleanup).mockReturnValue({ continue: false });
 
       const input = createSessionEndInput();
       syncSessionEndDispatcher(input, testCtx);
 
-      // pattern-sync-push must still run (runOnFail: false, but shouldContinue tracks non-runOnFail only)
-      expect(patternSyncPush).toHaveBeenCalled();
+      expect(sessionHeartbeatFinalizer).toHaveBeenCalled();
     });
 
     it('dispatcher does not throw when a run_on_fail hook throws', () => {
@@ -125,6 +112,7 @@ describe('lifecycle/sync-session-end-dispatcher', () => {
 
       const input = createSessionEndInput();
       expect(() => syncSessionEndDispatcher(input, testCtx)).not.toThrow();
+      expect(sessionHeartbeatFinalizer).toHaveBeenCalled();
     });
 
     it('logs run_on_fail hook failures as warn', () => {
@@ -143,58 +131,6 @@ describe('lifecycle/sync-session-end-dispatcher', () => {
     });
   });
 
-  // -------------------------------------------------------------------------
-  // Normal hook (pattern-sync-push) skip semantics
-  // -------------------------------------------------------------------------
-
-  describe('pattern-sync-push skip semantics', () => {
-    it('runs pattern-sync-push when all prior hooks return continue: true', () => {
-      const input = createSessionEndInput();
-      syncSessionEndDispatcher(input, testCtx);
-
-      expect(patternSyncPush).toHaveBeenCalled();
-    });
-
-    it('runs pattern-sync-push even when runOnFail hooks return continue: false (ignored for skip)', () => {
-      // session-cleanup is runOnFail: true — its continue: false does NOT trigger skip logic
-      vi.mocked(sessionCleanup).mockReturnValue({ continue: false });
-
-      const input = createSessionEndInput();
-      syncSessionEndDispatcher(input, testCtx);
-
-      // pattern-sync-push STILL runs because shouldContinue only tracks non-runOnFail hooks
-      expect(patternSyncPush).toHaveBeenCalled();
-    });
-
-    it('runs pattern-sync-push even when session-cleanup returns continue: false (also runOnFail)', () => {
-      vi.mocked(sessionCleanup).mockReturnValue({ continue: false });
-
-      const input = createSessionEndInput();
-      syncSessionEndDispatcher(input, testCtx);
-
-      expect(patternSyncPush).toHaveBeenCalled();
-    });
-
-    it('logs skip when pattern-sync-push itself would cause a subsequent normal hook to skip (no hooks after it)', () => {
-      // pattern-sync-push returning continue: false would update shouldContinue,
-      // but since there are no normal hooks after it, no hooks are skipped
-      vi.mocked(patternSyncPush).mockReturnValue({ continue: false });
-
-      const input = createSessionEndInput();
-      const result = syncSessionEndDispatcher(input, testCtx);
-
-      // Both hooks still ran
-      expect(sessionCleanup).toHaveBeenCalled();
-      expect(patternSyncPush).toHaveBeenCalled();
-      // Result is still ok
-      expect(result.continue).toBe(true);
-    });
-  });
-
-  // -------------------------------------------------------------------------
-  // systemMessage collection and merging
-  // -------------------------------------------------------------------------
-
   describe('systemMessage merging', () => {
     it('returns single systemMessage from one hook', () => {
       vi.mocked(sessionCleanup).mockReturnValue(
@@ -211,15 +147,15 @@ describe('lifecycle/sync-session-end-dispatcher', () => {
       vi.mocked(sessionCleanup).mockReturnValue(
         makeSystemMessageResult('Cleanup: temp files removed.'),
       );
-      vi.mocked(patternSyncPush).mockReturnValue(
-        makeSystemMessageResult('Patterns: synced to remote.'),
+      vi.mocked(sessionHeartbeatFinalizer).mockReturnValue(
+        makeSystemMessageResult('Heartbeat: marked completed.'),
       );
 
       const input = createSessionEndInput();
       const result = syncSessionEndDispatcher(input, testCtx);
 
       expect(result.systemMessage).toContain('Cleanup: temp files removed.');
-      expect(result.systemMessage).toContain('Patterns: synced to remote.');
+      expect(result.systemMessage).toContain('Heartbeat: marked completed.');
     });
 
     it('result has continue: true when systemMessage is present', () => {
@@ -234,16 +170,11 @@ describe('lifecycle/sync-session-end-dispatcher', () => {
     });
   });
 
-  // -------------------------------------------------------------------------
-  // Logging
-  // -------------------------------------------------------------------------
-
   describe('logging', () => {
     it('logs "All SessionEnd hooks silent" when no messages collected', () => {
       const input = createSessionEndInput();
       syncSessionEndDispatcher(input, testCtx);
 
-      // Check that at least one logHook call contains 'silent'
       const calls = vi.mocked(testCtx.log).mock.calls;
       const hasSilentLog = calls.some(
         ([name, msg]) => name === 'sync-session-end-dispatcher' && String(msg).includes('silent'),
@@ -253,7 +184,7 @@ describe('lifecycle/sync-session-end-dispatcher', () => {
 
     it('logs merged message count when messages are collected', () => {
       vi.mocked(sessionCleanup).mockReturnValue(makeSystemMessageResult('A'));
-      vi.mocked(patternSyncPush).mockReturnValue(makeSystemMessageResult('B'));
+      vi.mocked(sessionHeartbeatFinalizer).mockReturnValue(makeSystemMessageResult('B'));
 
       const input = createSessionEndInput();
       syncSessionEndDispatcher(input, testCtx);

@@ -49,7 +49,7 @@ src/
 │   ├── lifecycle/
 │   │   ├── mem0-context-retrieval.ts   [D] -245    ~~ replaced by graph
 │   │   ├── mem0-analytics-tracker.ts   [D] -180    ~~ no replacement needed
-│   │   └── pre-compact-saver.ts        [S] -40     remove mem0 fallback
+│   │   └── pre-compact-guard.ts        [S] -40     remove mem0 fallback
 │   ├── stop/
 │   │   ├── mem0-queue-sync.ts          [D] -320    ~~ queue system removed
 │   │   └── auto-remember-continuity.ts [S] -25     !! touches session persistence

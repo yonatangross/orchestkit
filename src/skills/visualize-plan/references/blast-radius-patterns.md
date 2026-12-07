@@ -68,7 +68,7 @@ memory-writer.ts (CHANGED)
 ├── subagent-stop/unified-dispatcher.ts  (direct dependent)
 ├── skill/decision-processor.ts          (direct dependent)
 │   └── skill/unified-dispatcher.ts      (transitive)
-└── lifecycle/pre-compact-saver.ts       (direct dependent)
+└── lifecycle/pre-compact-guard.ts       (direct dependent)
 
 Direct: 5 files  |  Transitive: 3 files  |  Total: 8 files
 ```

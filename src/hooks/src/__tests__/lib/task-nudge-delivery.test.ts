@@ -55,9 +55,6 @@ vi.mock('../../pretool/task/agent-registry-validator.js', () => ({
 vi.mock('../../pretool/tool-invocation-linter.js', () => ({
   toolInvocationLinter: () => ({ continue: true, suppressOutput: true }),
 }));
-vi.mock('../../prompt/frustration-detector.js', () => ({
-  frustrationDetector: () => ({ continue: true, suppressOutput: true }),
-}));
 vi.mock('../../prompt/cache-break-detector.js', () => ({
   cacheBreakDetector: () => ({ continue: true, suppressOutput: true }),
 }));

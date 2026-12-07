@@ -4,7 +4,6 @@
 # ============================================================================
 # Tests TypeScript lifecycle hooks in hooks/src/lifecycle/:
 # - session-cleanup.ts
-# - session-env-setup.ts
 #
 # Updated for TypeScript hook architecture (v5.1.0+)
 # Shell script hooks migrated to TypeScript and compiled to lifecycle.mjs
@@ -61,26 +60,6 @@ test_session_cleanup_has_archive_logic() {
     fail "session-cleanup.ts should have cleanup/archive logic"
 }
 
-# ============================================================================
-# SESSION-ENV-SETUP TESTS
-# ============================================================================
-
-describe "session-env-setup.ts"
-
-test_session_env_setup_exists() {
-    assert_file_exists "$TS_HOOKS_DIR/session-env-setup.ts"
-}
-
-test_session_env_setup_exports_handler() {
-    assert_file_contains "$TS_HOOKS_DIR/session-env-setup.ts" "export"
-}
-
-test_session_env_setup_has_metrics_init() {
-    if grep -qiE "metrics|logs|setup|initialize" "$TS_HOOKS_DIR/session-env-setup.ts" 2>/dev/null; then
-        return 0
-    fi
-    fail "session-env-setup.ts should initialize metrics/logs"
-}
 
 # ============================================================================
 # CC 2.1.7 COMPLIANCE TESTS
@@ -92,7 +71,6 @@ test_hooks_use_hook_result_type() {
     # Check that hooks return proper HookResult type
     local hook_files=(
         "session-cleanup.ts"
-        "session-env-setup.ts"
     )
 
     for hook in "${hook_files[@]}"; do

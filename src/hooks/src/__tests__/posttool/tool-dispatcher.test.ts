@@ -5,7 +5,7 @@
  * One PostToolUse process per tool call (yellow-refactor M1, phase 2).
  *
  * Live on CC 2.1.316 (src/hooks/docs/hook-process-measurements/
- * 2026-10-31-main-live.json) an Edit starts 14 ork PostToolUse processes and
+ * 2026-10-31-main-live.json) an Edit started 14 ork PostToolUse processes (13 since hook cull PR 1) and
  * a Bash 8. posttool/tool-dispatcher runs the same handlers in one process,
  * routed by the same group matchers, and merges their results. It is wired
  * only into the flag variant (scripts/unified-pretool-hooks.mjs); the shipped
@@ -98,7 +98,7 @@ describe('posttool/tool-dispatcher route table', () => {
 
 describe('posttool/tool-dispatcher routing', () => {
   it.each([
-    ['Edit', 14],
+    ['Edit', 13],
     ['Bash', 8],
     ['Read', 2],
   ])('runs the same %s handlers the shipped file launches (%i)', async (tool, n) => {
@@ -216,7 +216,7 @@ describe('posttool/tool-dispatcher merge', () => {
     });
     const r = await posttoolDispatch(input('Edit'), createTestContext(), map);
     expect(r.continue).toBe(true);
-    expect(calls).toHaveLength(14);
+    expect(calls).toHaveLength(13);
   });
 });
 
@@ -243,9 +243,9 @@ describe('flag variant (pre + post)', () => {
     expect(ccMatcherMatches(variant.hooks.PostToolUse[0].matcher, tool)).toBe(routed);
   });
 
-  it('drops PostToolBatch (tool-batch-observer) from the variant only', () => {
+  it('has no PostToolBatch in the variant or the registry (tool-batch-observer retired)', () => {
     expect(variant.hooks.PostToolBatch).toBeUndefined();
-    expect(shipped.hooks.PostToolBatch).toBeDefined();
+    expect(shipped.hooks.PostToolBatch).toBeUndefined();
   });
 
   it('leaves every other event unchanged', () => {

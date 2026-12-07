@@ -115,7 +115,6 @@ use output_config.format instead of output_format.
 | `lifecycle/coordination-cleanup` | Unregisters the instance from the coordination database, updates heartbeat status to "stopping", removes `.instance_env` |
 | `lifecycle/session-metrics-summary` | Reads session metrics (tool call counts, error counts) and logs a summary |
 | `lifecycle/session-cleanup` | Removes temporary files created during the session |
-| `lifecycle/pattern-sync-push` | Pushes newly learned patterns to persistent storage |
 
 ### Coordination Cleanup in Detail
 
@@ -139,14 +138,7 @@ function updateHeartbeatStatus(projectDir: string, instanceId: string): void {
 
 **When:** The context window is about to be compacted (conversation history truncated to fit within token limits).
 
-The `lifecycle/pre-compact-saver` hook preserves critical context that would otherwise be lost during compaction:
-
-- Key decisions made during the session
-- List of files touched
-- Current task status and dependencies
-- Open problems and blockers
-
-This data is written to `.claude/context/session/compaction-manifest.json` and is loaded by the session context loader on the next session start.
+The `lifecycle/pre-compact-guard` hook blocks a manual `/compact` while background agents are still running. Automatic compaction is never blocked. OrchestKit no longer saves or restores session state around compaction: the former `pre-compact-saver` and `post-compact-recovery` pair was removed because PostCompact hooks have no decision control, so the recovery text never reached the model.
 
 ## The Fire-and-Forget Pattern
 
@@ -196,10 +188,9 @@ These hooks run in the background after the session has already exited:
 
 **Analysis:**
 - `context-compressor`: Compress session context for storage
-- `security-scan-aggregator`: Aggregate security findings from the session
 
 **Skill Validation:**
-- `coverage-check`, `evidence-collector`, `coverage-threshold-gate`, `cross-instance-test-validator`, `di-pattern-enforcer`, `duplicate-code-detector`, `eval-metrics-collector`, `migration-validator`, `review-summary-generator`, `security-summary`, `test-pattern-validator`, `test-runner`
+- `coverage-threshold-gate`, `cross-instance-test-validator`, `di-pattern-enforcer`, `duplicate-code-detector`, `eval-metrics-collector`, `migration-validator`, `review-summary-generator`, `security-summary`, `test-pattern-validator`, `test-runner`
 
 **Heavy Analysis:**
 - `full-test-suite`: Run comprehensive test validation

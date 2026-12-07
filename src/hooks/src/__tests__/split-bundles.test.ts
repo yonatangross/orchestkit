@@ -504,7 +504,9 @@ describe('Cross-Bundle Consistency', () => {
     // 182 -> 181: #4694 - lifecycle/pre-compact-task-done-prompt retired.
     // 181 -> 179: 2026-12-05 hook audit - agent/security-command-audit and
     // pretool/task/unified-agent-safety-dispatcher deleted (the hook never ran).
-    expect(totalHooks).toBe(179);
+    // 179 -> 160: hook cull PR 1 retired 21 hooks (19 had an entries-map row: the
+    // other 2, frustration-detector and skill-channel-tracker, lived inside dispatchers).
+    expect(totalHooks).toBe(160);
   });
 });
 

@@ -43,7 +43,6 @@ import { goalTracker } from '../prompt/goal-tracker.js';
 import { worktreeAdvisoryConsumer } from '../prompt/worktree-advisory-consumer.js';
 
 // P3-A3: UserPromptExpansion observer (CC 2.1.208) — observer-only telemetry
-import { promptExpansionObserver } from '../prompt/prompt-expansion-observer.js';
 
 // ACTIVE: registered in hooks.json (UserPromptSubmit). The old "legacy, not in
 // hooks.json" label here was wrong and misled a 2026-09-01 dead-code sweep.
@@ -69,7 +68,6 @@ export const hooks: Record<string, HookFn> = {
   // M119 PR-2 (#1794 follow-up) — deferred worktree advisory consumer
   'prompt/worktree-advisory-consumer': worktreeAdvisoryConsumer,
   // P3-A3: UserPromptExpansion (CC 2.1.208) — never blocks, never modifies
-  'prompt/prompt-expansion-observer': promptExpansionObserver,
   // ACTIVE in hooks.json (UserPromptSubmit); previously mislabeled "legacy"
   'prompt/thrash-detector': thrashDetector,
 };

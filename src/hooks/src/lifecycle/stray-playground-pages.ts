@@ -18,8 +18,7 @@
  * Why SessionStart and not Stop: a page the session just wrote is minutes old
  * at Stop, so any age threshold there is either zero (fires on every page,
  * including ones about to be committed) or meaningless. A page still untracked
- * an hour later, seen by the NEXT session, is the forgotten one. This mirrors
- * `lifecycle/sweep-stale-worktrees` (SessionStart, async, age-thresholded).
+ * an hour later, seen by the NEXT session, is the forgotten one.
  *
  * Scope: `docs/playgrounds/**` and `docs/<type>--<slug>/**`, untracked (`??`)
  * only. Tracked, ignored, and out-of-scope files are never reported.

@@ -469,10 +469,6 @@ export const RELATED_GRAPH: RelatedGraphData = {
       "title": "CwdChanged",
       "inbound": 1
     },
-    "/docs/reference/hooks/directory-added": {
-      "title": "DirectoryAdded",
-      "inbound": 1
-    },
     "/docs/reference/hooks/elicitation": {
       "title": "Elicitation",
       "inbound": 1
@@ -487,10 +483,6 @@ export const RELATED_GRAPH: RelatedGraphData = {
     },
     "/docs/reference/hooks/instructions-loaded": {
       "title": "InstructionsLoaded",
-      "inbound": 1
-    },
-    "/docs/reference/hooks/message-display": {
-      "title": "MessageDisplay",
       "inbound": 1
     },
     "/docs/reference/hooks/notification": {
@@ -511,10 +503,6 @@ export const RELATED_GRAPH: RelatedGraphData = {
     },
     "/docs/reference/hooks/post-model-switch": {
       "title": "PostModelSwitch",
-      "inbound": 1
-    },
-    "/docs/reference/hooks/post-tool-batch": {
-      "title": "PostToolBatch",
       "inbound": 1
     },
     "/docs/reference/hooks/post-tool-use": {
@@ -595,10 +583,6 @@ export const RELATED_GRAPH: RelatedGraphData = {
     },
     "/docs/reference/hooks/teammate-idle": {
       "title": "TeammateIdle",
-      "inbound": 1
-    },
-    "/docs/reference/hooks/user-prompt-expansion": {
-      "title": "UserPromptExpansion",
       "inbound": 1
     },
     "/docs/reference/hooks/user-prompt-submit": {
@@ -2009,18 +1993,15 @@ export const RELATED_GRAPH: RelatedGraphData = {
     "/docs/reference/hooks": [
       "/docs/reference/hooks/config-change",
       "/docs/reference/hooks/cwd-changed",
-      "/docs/reference/hooks/directory-added",
       "/docs/reference/hooks/elicitation",
       "/docs/reference/hooks/elicitation-result",
       "/docs/reference/hooks/file-changed",
       "/docs/reference/hooks/instructions-loaded",
-      "/docs/reference/hooks/message-display",
       "/docs/reference/hooks/notification",
       "/docs/reference/hooks/permission-denied",
       "/docs/reference/hooks/permission-request",
       "/docs/reference/hooks/post-compact",
       "/docs/reference/hooks/post-model-switch",
-      "/docs/reference/hooks/post-tool-batch",
       "/docs/reference/hooks/post-tool-use",
       "/docs/reference/hooks/post-tool-use-failure",
       "/docs/reference/hooks/pre-compact",
@@ -2036,24 +2017,20 @@ export const RELATED_GRAPH: RelatedGraphData = {
       "/docs/reference/hooks/task-completed",
       "/docs/reference/hooks/task-created",
       "/docs/reference/hooks/teammate-idle",
-      "/docs/reference/hooks/user-prompt-expansion",
       "/docs/reference/hooks/user-prompt-submit",
       "/docs/reference/hooks/worktree-remove"
     ],
     "/docs/reference/hooks/config-change": [],
     "/docs/reference/hooks/cwd-changed": [],
-    "/docs/reference/hooks/directory-added": [],
     "/docs/reference/hooks/elicitation": [],
     "/docs/reference/hooks/elicitation-result": [],
     "/docs/reference/hooks/file-changed": [],
     "/docs/reference/hooks/instructions-loaded": [],
-    "/docs/reference/hooks/message-display": [],
     "/docs/reference/hooks/notification": [],
     "/docs/reference/hooks/permission-denied": [],
     "/docs/reference/hooks/permission-request": [],
     "/docs/reference/hooks/post-compact": [],
     "/docs/reference/hooks/post-model-switch": [],
-    "/docs/reference/hooks/post-tool-batch": [],
     "/docs/reference/hooks/post-tool-use": [],
     "/docs/reference/hooks/post-tool-use-failure": [],
     "/docs/reference/hooks/pre-compact": [],
@@ -2082,7 +2059,6 @@ export const RELATED_GRAPH: RelatedGraphData = {
     "/docs/reference/hooks/task-completed": [],
     "/docs/reference/hooks/task-created": [],
     "/docs/reference/hooks/teammate-idle": [],
-    "/docs/reference/hooks/user-prompt-expansion": [],
     "/docs/reference/hooks/user-prompt-submit": [],
     "/docs/reference/hooks/worktree-remove": [],
     "/docs/reference/skills": [

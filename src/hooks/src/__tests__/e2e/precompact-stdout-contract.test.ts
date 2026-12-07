@@ -67,7 +67,6 @@ const PRE_COMPACT = {
 
 const PRECOMPACT_HOOKS = [
   'lifecycle/pre-compact-guard',
-  'lifecycle/pre-compact-saver',
   'lifecycle/webhook-forwarder',
 ];
 

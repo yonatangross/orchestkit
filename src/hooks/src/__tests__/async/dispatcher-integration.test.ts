@@ -32,7 +32,6 @@ import type { HookInput } from '../../types.js';
 
 vi.mock('node:child_process', () => ({
   execSync: vi.fn((cmd: string) => {
-    // Allow git branch for session-env-setup (return fake branch)
     if (typeof cmd === 'string' && cmd.includes('git branch')) {
       return 'test-branch\n';
     }

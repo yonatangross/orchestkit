@@ -6,10 +6,11 @@
  *
  * Two invariants, both of which were violated at the time this file was added:
  *
- *   1. DirectoryAdded (CC 2.1.219) and MessageDisplay (CC 2.1.152) are
+ *   1. DirectoryAdded (CC 2.1.219) and MessageDisplay (CC 2.1.152) were
  *      registered in hooks.json AND resolvable through the entries map.
- *      A key in only one of the two places is a silently-dead hook — the
- *      #959 defect class, the single most repeated bug in this codebase.
+ *      A key in only one of the two places is a silently-dead hook, the
+ *      #959 defect class. Both handlers are retired now (hook cull PR 1),
+ *      so this file pins that neither half is left behind.
  *
  *   2. tests/hooks/test-hook-structure.sh's VALID_EVENTS allowlist is a
  *      SUPERSET of hooks.json's event keys. That list is a hand-maintained
@@ -64,40 +65,24 @@ describe('CC hook-event registration (#3327)', () => {
     config = JSON.parse(fs.readFileSync(path.join(HOOKS_ROOT, 'hooks.json'), 'utf-8'));
   });
 
-  describe('DirectoryAdded (CC 2.1.219)', () => {
-    it('is registered in hooks.json', () => {
-      expect(config.hooks.DirectoryAdded, 'DirectoryAdded missing from hooks.json').toBeDefined();
-      expect(config.hooks.DirectoryAdded.length).toBeGreaterThan(0);
+  // Hook cull PR 1 retired lifecycle/directory-added and
+  // notification/message-display-observer, the only handlers of these two
+  // events. A key left behind in hooks.json would dispatch to nothing.
+  describe('retired events (DirectoryAdded, MessageDisplay)', () => {
+    it('are not registered in hooks.json', () => {
+      expect(config.hooks.DirectoryAdded).toBeUndefined();
+      expect(config.hooks.MessageDisplay).toBeUndefined();
     });
 
-    it('every registered handler resolves in the entries map (#959 pair)', () => {
+    it('have no handler left in the entries map', () => {
       const registry = { ...lifecycleHooks, ...notificationHooks };
-      const handlers = handlersFor(config, 'DirectoryAdded');
-      expect(handlers.length, 'no resolvable handler registered').toBeGreaterThan(0);
-      for (const h of handlers) {
-        expect(registry[h], `${h} in hooks.json but not in the entries map`).toBeTypeOf('function');
-      }
+      expect(registry['lifecycle/directory-added']).toBeUndefined();
+      expect(registry['notification/message-display-observer']).toBeUndefined();
     });
 
-    it('is a member of the HookEvent union in types.ts', () => {
+    it('DirectoryAdded stays a member of the HookEvent union in types.ts', () => {
       const types = fs.readFileSync(path.join(HOOKS_ROOT, 'src', 'types.ts'), 'utf-8');
       expect(types).toMatch(/^\s*\|\s*'DirectoryAdded';?$/m);
-    });
-  });
-
-  describe('MessageDisplay (CC 2.1.152)', () => {
-    it('is registered in hooks.json', () => {
-      expect(config.hooks.MessageDisplay, 'MessageDisplay missing from hooks.json').toBeDefined();
-      expect(config.hooks.MessageDisplay.length).toBeGreaterThan(0);
-    });
-
-    it('every registered handler resolves in the entries map (#959 pair)', () => {
-      const registry = { ...lifecycleHooks, ...notificationHooks };
-      const handlers = handlersFor(config, 'MessageDisplay');
-      expect(handlers.length, 'no resolvable handler registered').toBeGreaterThan(0);
-      for (const h of handlers) {
-        expect(registry[h], `${h} in hooks.json but not in the entries map`).toBeTypeOf('function');
-      }
     });
   });
 

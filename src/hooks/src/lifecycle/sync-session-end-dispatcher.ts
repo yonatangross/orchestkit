@@ -7,14 +7,12 @@
  *
  * Consolidated hooks:
  * - session-cleanup (run_on_fail: true — runs even if session errored)
- * - pattern-sync-push (normal — skips if a run_on_fail hook returned continue: false)
  *
  * NOT consolidated (remain separate in hooks.json):
  * - usage-summary-reporter (async — POSTs usage summary + token metrics to HQ API)
  *
  * CC 2.1.9 Compliant: Single sync hook with merged systemMessage output.
  * run_on_fail semantics: session-cleanup always runs (try/catch + continue).
- * pattern-sync-push is skipped if a prior hook signals continue: false.
  */
 
 import type { HookInput, HookResult , HookContext} from '../types.js';
@@ -22,7 +20,6 @@ import { outputSilentSuccess } from '../lib/common.js';
 
 // Import consolidated hook implementations
 import { sessionCleanup } from './session-cleanup.js';
-import { patternSyncPush } from './pattern-sync-push.js';
 import { sessionHeartbeatFinalizer } from '../stop/session-heartbeat-finalizer.js';
 import { NOOP_CTX } from '../lib/context.js';
 
@@ -36,12 +33,11 @@ interface SessionEndHookConfig {
 
 /**
  * Registry of sync SessionEnd hooks, executed sequentially.
- * Order matters — cleanup first, then pattern sync.
+ * Order matters: cleanup first.
  * run_on_fail: true means the hook executes even when prior hooks fail.
  */
 const SYNC_HOOKS: SessionEndHookConfig[] = [
   { name: 'session-cleanup', fn: sessionCleanup, runOnFail: true },
-  { name: 'pattern-sync-push', fn: patternSyncPush, runOnFail: false },
   // #1885 — cross-session state bus: mark status=completed in
   // ~/.claude/state/orchestkit/<repo>/<sid>.json so other sessions know.
   // runOnFail: true because state finalization must happen even on

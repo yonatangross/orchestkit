@@ -644,7 +644,7 @@ export const LIBRARY_STATIONS: LibraryStation[] = [
     "line": "A plain request comes in; the front door picks the skill.",
     "skills": 10,
     "agents": 0,
-    "hooks": 42
+    "hooks": 34
   },
   {
     "key": "plan",
@@ -676,7 +676,7 @@ export const LIBRARY_STATIONS: LibraryStation[] = [
     "line": "Review, tests and browser checks grade the work.",
     "skills": 17,
     "agents": 6,
-    "hooks": 33
+    "hooks": 31
   },
   {
     "key": "ship",
@@ -684,7 +684,7 @@ export const LIBRARY_STATIONS: LibraryStation[] = [
     "line": "Commit, PR, CI and release.",
     "skills": 11,
     "agents": 6,
-    "hooks": 14
+    "hooks": 11
   },
   {
     "key": "remember",
@@ -692,15 +692,15 @@ export const LIBRARY_STATIONS: LibraryStation[] = [
     "line": "Decisions and telemetry carry into the next session.",
     "skills": 7,
     "agents": 0,
-    "hooks": 16
+    "hooks": 13
   }
 ];
 
 export const LIBRARY_COUNTS: LibraryCounts = {
-  "items": 299,
+  "items": 283,
   "skills": 113,
   "agents": 36,
-  "hooks": 150,
+  "hooks": 134,
   "skillScopedHooks": 12,
   "skillsWithHooks": 10
 };
@@ -2634,15 +2634,6 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "script": "skill/redact-secrets"
   },
   {
-    "id": "hook:PostToolUse:Write|Edit:posttool/config-change/security-auditor",
-    "kind": "hook",
-    "name": "security-auditor",
-    "station": "check",
-    "event": "PostToolUse",
-    "matcher": "Write|Edit",
-    "script": "posttool/config-change/security-auditor"
-  },
-  {
     "id": "hook:PostToolUse:Write|Edit:posttool/write/stale-import-detector",
     "kind": "hook",
     "name": "stale-import-detector",
@@ -2796,15 +2787,6 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "script": "posttool/context-crossing-warn"
   },
   {
-    "id": "hook:PostToolBatch:*:posttool/tool-batch-observer",
-    "kind": "hook",
-    "name": "tool-batch-observer",
-    "station": "check",
-    "event": "PostToolBatch",
-    "matcher": "*",
-    "script": "posttool/tool-batch-observer"
-  },
-  {
     "id": "hook:PostToolUseFailure:Bash|Write|Edit|Agent:posttool/failure-handler",
     "kind": "hook",
     "name": "failure-handler",
@@ -2859,15 +2841,6 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "script": "lifecycle/webhook-forwarder"
   },
   {
-    "id": "hook:UserPromptExpansion:*:prompt/prompt-expansion-observer",
-    "kind": "hook",
-    "name": "prompt-expansion-observer",
-    "station": "ask",
-    "event": "UserPromptExpansion",
-    "matcher": "*",
-    "script": "prompt/prompt-expansion-observer"
-  },
-  {
     "id": "hook:UserPromptSubmit::prompt/unified-dispatcher",
     "kind": "hook",
     "name": "unified-dispatcher",
@@ -2902,24 +2875,6 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "event": "SessionStart",
     "matcher": "",
     "script": "lifecycle/pattern-sync-pull"
-  },
-  {
-    "id": "hook:SessionStart::lifecycle/nudge-outcome-resolver",
-    "kind": "hook",
-    "name": "nudge-outcome-resolver",
-    "station": "ask",
-    "event": "SessionStart",
-    "matcher": "",
-    "script": "lifecycle/nudge-outcome-resolver"
-  },
-  {
-    "id": "hook:SessionStart::lifecycle/rules-size-check",
-    "kind": "hook",
-    "name": "rules-size-check",
-    "station": "ask",
-    "event": "SessionStart",
-    "matcher": "",
-    "script": "lifecycle/rules-size-check"
   },
   {
     "id": "hook:SessionStart::lifecycle/hook-token-check",
@@ -2967,15 +2922,6 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "script": "lifecycle/ask-fallback-injector"
   },
   {
-    "id": "hook:SessionStart::lifecycle/cleanup-envelope-corruption",
-    "kind": "hook",
-    "name": "cleanup-envelope-corruption",
-    "station": "ask",
-    "event": "SessionStart",
-    "matcher": "",
-    "script": "lifecycle/cleanup-envelope-corruption"
-  },
-  {
     "id": "hook:SessionStart::lifecycle/session-registrar",
     "kind": "hook",
     "name": "session-registrar",
@@ -2985,15 +2931,6 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "script": "lifecycle/session-registrar"
   },
   {
-    "id": "hook:SessionStart::lifecycle/sweep-stale-worktrees",
-    "kind": "hook",
-    "name": "sweep-stale-worktrees",
-    "station": "ask",
-    "event": "SessionStart",
-    "matcher": "",
-    "script": "lifecycle/sweep-stale-worktrees"
-  },
-  {
     "id": "hook:SessionStart::lifecycle/stray-playground-pages",
     "kind": "hook",
     "name": "stray-playground-pages",
@@ -3001,15 +2938,6 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "event": "SessionStart",
     "matcher": "",
     "script": "lifecycle/stray-playground-pages"
-  },
-  {
-    "id": "hook:SessionStart::lifecycle/session-env-setup",
-    "kind": "hook",
-    "name": "session-env-setup",
-    "station": "ask",
-    "event": "SessionStart",
-    "matcher": "",
-    "script": "lifecycle/session-env-setup"
   },
   {
     "id": "hook:SessionStart::lifecycle/stale-team-cleanup",
@@ -3037,15 +2965,6 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "event": "SessionStart",
     "matcher": "",
     "script": "lifecycle/plugins-drift-snapshot"
-  },
-  {
-    "id": "hook:SessionStart::lifecycle/type-error-indexer",
-    "kind": "hook",
-    "name": "type-error-indexer",
-    "station": "ask",
-    "event": "SessionStart",
-    "matcher": "",
-    "script": "lifecycle/type-error-indexer"
   },
   {
     "id": "hook:SessionStart::lifecycle/sync-session-dispatcher",
@@ -3118,15 +3037,6 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "event": "FileChanged",
     "matcher": "CLAUDE.md|package.json|.env|settings.json",
     "script": "lifecycle/webhook-forwarder"
-  },
-  {
-    "id": "hook:DirectoryAdded:*:lifecycle/directory-added",
-    "kind": "hook",
-    "name": "directory-added",
-    "station": "ask",
-    "event": "DirectoryAdded",
-    "matcher": "*",
-    "script": "lifecycle/directory-added"
   },
   {
     "id": "hook:SessionEnd::lifecycle/sync-session-end-dispatcher",
@@ -3219,15 +3129,6 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "script": "stop/task-completion-check"
   },
   {
-    "id": "hook:Stop::stop/security-scan-aggregator",
-    "kind": "hook",
-    "name": "security-scan-aggregator",
-    "station": "ship",
-    "event": "Stop",
-    "matcher": "",
-    "script": "stop/security-scan-aggregator"
-  },
-  {
     "id": "hook:Stop::stop/ledger-cleanup",
     "kind": "hook",
     "name": "ledger-cleanup",
@@ -3235,24 +3136,6 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "event": "Stop",
     "matcher": "",
     "script": "stop/ledger-cleanup"
-  },
-  {
-    "id": "hook:Stop::skill/coverage-check",
-    "kind": "hook",
-    "name": "coverage-check",
-    "station": "ship",
-    "event": "Stop",
-    "matcher": "",
-    "script": "skill/coverage-check"
-  },
-  {
-    "id": "hook:Stop::skill/evidence-collector",
-    "kind": "hook",
-    "name": "evidence-collector",
-    "station": "ship",
-    "event": "Stop",
-    "matcher": "",
-    "script": "skill/evidence-collector"
   },
   {
     "id": "hook:Stop::skill/coverage-threshold-gate",
@@ -3399,15 +3282,6 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "script": "subagent-stop/unified-dispatcher"
   },
   {
-    "id": "hook:MessageDisplay:*:notification/message-display-observer",
-    "kind": "hook",
-    "name": "message-display-observer",
-    "station": "remember",
-    "event": "MessageDisplay",
-    "matcher": "*",
-    "script": "notification/message-display-observer"
-  },
-  {
     "id": "hook:Notification::notification/desktop",
     "kind": "hook",
     "name": "desktop",
@@ -3444,15 +3318,6 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "script": "lifecycle/pre-compact-guard"
   },
   {
-    "id": "hook:PreCompact::lifecycle/pre-compact-saver",
-    "kind": "hook",
-    "name": "pre-compact-saver",
-    "station": "remember",
-    "event": "PreCompact",
-    "matcher": "",
-    "script": "lifecycle/pre-compact-saver"
-  },
-  {
     "id": "hook:PreCompact::lifecycle/webhook-forwarder",
     "kind": "hook",
     "name": "webhook-forwarder",
@@ -3460,15 +3325,6 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "event": "PreCompact",
     "matcher": "",
     "script": "lifecycle/webhook-forwarder"
-  },
-  {
-    "id": "hook:PostCompact::lifecycle/post-compact-recovery",
-    "kind": "hook",
-    "name": "post-compact-recovery",
-    "station": "remember",
-    "event": "PostCompact",
-    "matcher": "",
-    "script": "lifecycle/post-compact-recovery"
   },
   {
     "id": "hook:PostCompact::lifecycle/webhook-forwarder",
