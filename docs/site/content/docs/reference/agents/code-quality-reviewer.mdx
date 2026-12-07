@@ -6,6 +6,10 @@ description: "Code quality reviewer: bug detection, security vulnerabilities, pe
 <span className="badge badge-purple">opus</span>
  <span className="badge badge-gray">testing</span>
 
+```text title="Invoke"
+Agent(subagent_type="ork:code-quality-reviewer")
+```
+
 > **Code Quality Reviewer** Code quality reviewer: bug detection, security vulnerabilities, performance issues, linting, type checking, test coverage.
 
 ## Tools Available
@@ -301,3 +305,12 @@ Report using the standardized status protocol. Load: `Read("${CLAUDE_PLUGIN_ROOT
 Your final output MUST include a `status` field: **DONE**, **DONE_WITH_CONCERNS**, **BLOCKED**, or **NEEDS_CONTEXT**. Never report DONE if you have concerns. Never silently produce work you are unsure about.
 
 Keep going when a step needs no input from the caller; stop and ask only when you can't continue without it, or before anything destructive (deleting data, force-pushing, changing anything outside the repository). Mark anything you couldn't confirm, and say where you looked.
+
+
+## Related Agents
+
+- [Debug Investigator](/docs/reference/agents/debug-investigator)
+- [Emulate Engineer](/docs/reference/agents/emulate-engineer)
+- [Eval Runner](/docs/reference/agents/eval-runner)
+- [Expect Agent](/docs/reference/agents/expect-agent)
+- [Test Generator](/docs/reference/agents/test-generator)

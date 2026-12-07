@@ -6,6 +6,10 @@ description: "Stateful API emulation via Vercel emulate: GitHub, Google, Slack, 
 <span className="badge badge-green">haiku</span>
  <span className="badge badge-gray">testing</span>
 
+```text title="Invoke"
+Agent(subagent_type="ork:emulate-engineer")
+```
+
 > **Emulate Engineer** Stateful API emulation via Vercel emulate: GitHub, Google, Slack, Apple, Entra, AWS, MongoDB, Okta, Resend, Stripe, Clerk, Linear, webhooks, port isolation, Next.js. Use to replace flaky API mocks.
 
 ## Tools Available
@@ -111,3 +115,12 @@ Report using the standardized status protocol. Load: `Read("${CLAUDE_PLUGIN_ROOT
 Your final output MUST include a `status` field: **DONE**, **DONE_WITH_CONCERNS**, **BLOCKED**, or **NEEDS_CONTEXT**. Never report DONE if you have concerns. Never silently produce work you are unsure about.
 
 Keep going when a step needs no input from the caller; stop and ask only when you can't continue without it, or before anything destructive (deleting data, force-pushing, changing anything outside the repository). Mark anything you couldn't confirm, and say where you looked.
+
+
+## Related Agents
+
+- [Code Quality Reviewer](/docs/reference/agents/code-quality-reviewer)
+- [Debug Investigator](/docs/reference/agents/debug-investigator)
+- [Eval Runner](/docs/reference/agents/eval-runner)
+- [Expect Agent](/docs/reference/agents/expect-agent)
+- [Test Generator](/docs/reference/agents/test-generator)

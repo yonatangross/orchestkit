@@ -1097,6 +1097,14 @@ def generate_agents(agents_src: str, agents_out: str) -> int:
     count = len(agent_files)
     print(f"Generating {count} agent pages...")
 
+    # Category map for the Related block (agents sharing a category).
+    agents_by_category: dict[str, list[str]] = {}
+    for af in agent_files:
+        af_meta, _ = parse_frontmatter(af.read_text(encoding="utf-8"))
+        af_cat = af_meta.get("category", "")
+        if af_cat:
+            agents_by_category.setdefault(af_cat, []).append(af.stem)
+
     for agent_file in agent_files:
         slug = agent_file.stem
         slugs.append(slug)
@@ -1152,6 +1160,12 @@ def generate_agents(agents_src: str, agents_out: str) -> int:
         if category:
             lines.append(f' <span className="badge badge-gray">{category}</span>')
         lines.append("")
+        # Context frame (#2958): same shape as skill pages, an invocation
+        # string right under the badges.
+        lines.append('```text title="Invoke"')
+        lines.append(f'Agent(subagent_type="ork:{slug}")')
+        lines.append("```")
+        lines.append("")
         # Answer block for search/AI retrieval: a self-contained, name-led
         # summary derived from the agent description, placed after badges and
         # before the body's first H1. Replaces the old bare-description quote.
@@ -1204,6 +1218,16 @@ def generate_agents(agents_src: str, agents_out: str) -> int:
             lines.append("")
 
         lines.append(sanitize_mdx_body(body))
+
+        # Related agents (#2958): the other agents in this category.
+        siblings = [a for a in agents_by_category.get(category, []) if a != slug]
+        if siblings:
+            lines.append("")
+            lines.append("## Related Agents")
+            lines.append("")
+            for sib in siblings:
+                lines.append(f"- [{title_case(sib)}](/docs/reference/agents/{sib})")
+            lines.append("")
 
         out_file = out_dir / f"{slug}.mdx"
         out_file.write_text("\n".join(lines), encoding="utf-8")
@@ -1538,7 +1562,8 @@ def generate_hooks(hooks_json: str, hooks_out: str, shipped_json: str | None = N
 
     # Generate one MDX per category
     cat_slugs = []
-    for cat, rows in category_pages.items():
+    cat_order = [(slug_from_category(c), c) for c in category_pages]
+    for cat_idx, (cat, rows) in enumerate(category_pages.items()):
         slug = slug_from_category(cat)
         cat_slugs.append((slug, cat, len(rows)))
 
@@ -1548,9 +1573,15 @@ def generate_hooks(hooks_json: str, hooks_out: str, shipped_json: str | None = N
             f'description: "Hooks triggered on {cat} events ({len(rows)} hooks)."',
             "---",
             "",
+            '<span className="badge badge-gray">hook event</span>',
+            "",
             f"# {cat} Hooks",
             "",
             f"**{len(rows)} hooks** registered for the `{cat}` lifecycle event.",
+            "",
+            '```text title="Fires on"',
+            f"{cat}",
+            "```",
             "",
         ]
         if shipped_events is not None and cat not in shipped_events:
@@ -1575,6 +1606,18 @@ def generate_hooks(hooks_json: str, hooks_out: str, shipped_json: str | None = N
         else:
             lines.append("*No hooks registered for this event.*")
         lines.append("")
+
+        # Prev/next within kind (#2958).
+        nav = []
+        if cat_idx > 0:
+            ps, pc = cat_order[cat_idx - 1]
+            nav.append(f"Previous: [{pc}](/docs/reference/hooks/{ps})")
+        if cat_idx < len(cat_order) - 1:
+            ns, nc = cat_order[cat_idx + 1]
+            nav.append(f"Next: [{nc}](/docs/reference/hooks/{ns})")
+        if nav:
+            lines.append(" | ".join(nav))
+            lines.append("")
 
         (out_dir / f"{slug}.mdx").write_text("\n".join(lines), encoding="utf-8")
 

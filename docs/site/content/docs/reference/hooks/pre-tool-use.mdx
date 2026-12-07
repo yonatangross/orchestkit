@@ -3,9 +3,15 @@ title: "PreToolUse"
 description: "Hooks triggered on PreToolUse events (21 hooks)."
 ---
 
+<span className="badge badge-gray">hook event</span>
+
 # PreToolUse Hooks
 
 **21 hooks** registered for the `PreToolUse` lifecycle event.
+
+```text title="Fires on"
+PreToolUse
+```
 
 | Hook | Matcher | Behavior | Description |
 |------|---------|----------|-------------|
@@ -30,3 +36,5 @@ description: "Hooks triggered on PreToolUse events (21 hooks)."
 | <span id="hook-workflow-lifecycle-webhook-forwarder"></span>`webhook-forwarder` | `Workflow` | Fire-and-forget | Registered for every CC event type in hooks.json (async: true). Delegates to telemetry.emit() which fans out to pluggable sinks (JSONL local + HTTP remote). No-op when no sinks are active. |
 | <span id="hook-croncreate-lifecycle-webhook-forwarder"></span>`webhook-forwarder` | `CronCreate` | Fire-and-forget | Registered for every CC event type in hooks.json (async: true). Delegates to telemetry.emit() which fans out to pluggable sinks (JSONL local + HTTP remote). No-op when no sinks are active. |
 | <span id="hook--lifecycle-webhook-forwarder"></span>`webhook-forwarder` | `*` | Fire-and-forget | Registered for every CC event type in hooks.json (async: true). Delegates to telemetry.emit() which fans out to pluggable sinks (JSONL local + HTTP remote). No-op when no sinks are active. |
+
+Next: [PostToolUse](/docs/reference/hooks/post-tool-use)
