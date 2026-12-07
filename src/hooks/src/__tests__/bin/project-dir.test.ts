@@ -52,8 +52,12 @@ describe('projectDirFromCwd', () => {
     expect(projectDirFromCwd(plain, repo)).toBe(plain);
   });
 
+  it('does not widen a cwd outside CLAUDE_PROJECT_DIR to another repo root', () => {
+    expect(projectDirFromCwd(nested, subProject)).toBe(nested);
+  });
+
   it('does not widen to a repo at the home directory', () => {
-    expect(projectDirFromCwd(underHome, repo, home)).toBe(underHome);
+    expect(projectDirFromCwd(underHome, undefined, home)).toBe(underHome);
   });
 
   it('leaves a relative cwd alone', () => {
