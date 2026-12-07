@@ -18,6 +18,22 @@ export interface ChangelogEntry {
 
 export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
   {
+    "version": "10.24.5",
+    "date": "2026-12-07",
+    "compareUrl": "https://github.com/yonatangross/orchestkit/compare/v10.24.4...v10.24.5",
+    "sections": [
+      {
+        "type": "changed",
+        "heading": "Miscellaneous",
+        "items": [
+          "**deps-dev:** bump fast-check ([#5622](https://github.com/yonatangross/orchestkit/issues/5622)) ([027da0d](https://github.com/yonatangross/orchestkit/commit/027da0d0780f08fb6434426b2d3de1acc179a42a))",
+          "**deps:** bump @rive-app/react-canvas ([#5623](https://github.com/yonatangross/orchestkit/issues/5623)) ([b2dc566](https://github.com/yonatangross/orchestkit/commit/b2dc566ab1306ed4d238fc88f12fcac0ebb38a72))",
+          "**deps:** bump the npm-minor-patch group in /docs/site with 2 updates ([#5624](https://github.com/yonatangross/orchestkit/issues/5624)) ([94c568e](https://github.com/yonatangross/orchestkit/commit/94c568ecd8ba5a26aadfece77da3acb1054f8e75))"
+        ]
+      }
+    ]
+  },
+  {
     "version": "10.24.4",
     "date": "2026-12-06",
     "compareUrl": "https://github.com/yonatangross/orchestkit/compare/v10.24.3...v10.24.4",
