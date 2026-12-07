@@ -17,14 +17,14 @@
 <!-- ork-lab-head:start --><meta property="og:type" content="website"><meta property="og:site_name" content="OrchestKit"><meta property="og:title" content="Lean hooks: processes started per event"><meta property="og:description" content="Hook processes started per event before and after the second hook cull. Pick an event to see the change."><meta property="og:url" content="https://orchestkit.dev/lab/lean-hooks-processes.html"><meta property="og:image" content="https://orchestkit.dev/opengraph-image"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Lean hooks: processes started per event"><meta name="twitter:description" content="Hook processes started per event before and after the second hook cull. Pick an event to see the change."><meta name="twitter:image" content="https://orchestkit.dev/opengraph-image"><!-- ork-lab-head:end --></head>
 <body>
 <h1>Lean hooks: processes started per event</h1>
-<p>Measured with the conductor benchmark on the built plugin, 5 trials per case. Before is main after the first cull.</p>
+<p>Measured with the conductor benchmark on the built plugin, 5 trials per case. Before is main after the first cull. The PreToolUse rows were then raised by one, counted from the shipped hooks.json: a second entry keeps the goal brake on every tool.</p>
 <label>Event <select id="ev"></select></label>
 <div id="out"></div>
 <table id="tbl"><thead><tr><th>Event</th><th>Before</th><th>After</th></tr></thead><tbody></tbody></table>
 <script>
 const DATA = [
-  ["SessionStart",15,13],["UserPromptSubmit",3,3],["PreToolUse Bash",1,1],["PreToolUse Write",1,1],
-  ["PostToolUse Bash",1,1],["PostToolUse Write",1,1],["Stop",8,8],["SubagentStop",6,6],["All of the above",36,34]
+  ["SessionStart",15,13],["UserPromptSubmit",3,3],["PreToolUse Bash",1,2],["PreToolUse Write",1,2],
+  ["PostToolUse Bash",1,1],["PostToolUse Write",1,1],["Stop",8,8],["SubagentStop",6,6],["All of the above",36,36]
 ];
 const sel = document.getElementById("ev"), out = document.getElementById("out");
 DATA.forEach(([n],i)=>{const o=document.createElement("option");o.value=i;o.textContent=n;sel.appendChild(o)});

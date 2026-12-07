@@ -38,7 +38,7 @@ export const SITE_FACTS = {
     "http": 0,
     "async": 84,
     "once": 0,
-    "shipped": 80,
+    "shipped": 81,
     "shippedEvents": 27,
     "byEvent": {
       "PreToolUse": 21,
@@ -119,7 +119,7 @@ export const FACT_VALUES = {
   "hooks.global": 122,
   "hooks.http": 0,
   "hooks.once": 0,
-  "hooks.shipped": 80,
+  "hooks.shipped": 81,
   "hooks.shippedEvents": 27,
   "hooks.skill": 12,
   "hooks.total": 134,

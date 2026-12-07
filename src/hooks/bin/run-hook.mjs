@@ -22,8 +22,8 @@ const __dirname = dirname(__filename);
 /**
  * Bundle directory. Normally the dist/ shipped next to this file.
  *
- * #4334: ORK_HOOKS_DIST_DIR redirects it. Integration tests (the redact-secrets
- * one, removed in the lean cut, was the first) build the PR's source into a temp dir and points the dispatcher there,
+ * #4334: ORK_HOOKS_DIST_DIR redirects it. Integration tests build the PR's
+ * source into a temp dir and point the dispatcher there,
  * instead of copying over the tracked plugins/ork/hooks/dist, which dirtied a
  * release-owned file and raced the ~20 test files reading those bundles in
  * parallel. The override is ignored unless the directory exists.
@@ -480,7 +480,7 @@ const FAIL_CLOSED_WHEN_MISSING = new Set(['skill/review-post-gate']);
 // or empty payload, starved stdin) keep the runner's usual silent continue
 // (b10 HOLD 6560089425), and the dispatchers fail closed on their own
 // lost verdicts inside the handler.
-const FAIL_CLOSED_ON_BUNDLE = new Set([...FAIL_CLOSED_WHEN_MISSING, 'pretool/tool-dispatcher', 'posttool/tool-dispatcher']);
+const FAIL_CLOSED_ON_BUNDLE = new Set([...FAIL_CLOSED_WHEN_MISSING, 'pretool/tool-dispatcher', 'pretool/unrouted-tool-dispatcher', 'posttool/tool-dispatcher']);
 
 // #4962: the tool dispatchers abandon a handler at its budget (lib/budget.ts)
 // instead of awaiting it. Its timers or I/O would keep this process alive

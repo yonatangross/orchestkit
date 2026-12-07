@@ -7,7 +7,6 @@
     "src/lifecycle/cc-version-check.ts",
     "src/lifecycle/cwd-changed.ts",
     "src/lifecycle/mcp-health-check.ts",
-    "src/lifecycle/pattern-sync-pull.ts",
     "src/lifecycle/plugins-drift-snapshot.ts",
     "src/lifecycle/pre-compact-guard.ts",
     "src/lifecycle/session-cleanup.ts",

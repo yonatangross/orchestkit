@@ -78,7 +78,7 @@
         ]
       },
       {
-        "matcher": "mcp__context7__*",
+        "matcher": "mcp__context7__.*",
         "hooks": [
           {
             "type": "command",
@@ -102,7 +102,7 @@
         ]
       },
       {
-        "matcher": "mcp__memory__*",
+        "matcher": "mcp__memory__.*",
         "hooks": [
           {
             "type": "command",

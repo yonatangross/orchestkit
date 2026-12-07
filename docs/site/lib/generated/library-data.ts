@@ -2409,39 +2409,39 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "script": "lifecycle/webhook-forwarder"
   },
   {
-    "id": "hook:PreToolUse:mcp__context7__*:pretool/mcp/context7-tracker",
+    "id": "hook:PreToolUse:mcp__context7__.*:pretool/mcp/context7-tracker",
     "kind": "hook",
     "name": "context7-tracker",
     "station": "guard",
     "event": "PreToolUse",
-    "matcher": "mcp__context7__*",
+    "matcher": "mcp__context7__.*",
     "script": "pretool/mcp/context7-tracker"
   },
   {
-    "id": "hook:PreToolUse:mcp__context7__*:lifecycle/webhook-forwarder",
+    "id": "hook:PreToolUse:mcp__context7__.*:lifecycle/webhook-forwarder",
     "kind": "hook",
     "name": "webhook-forwarder",
     "station": "guard",
     "event": "PreToolUse",
-    "matcher": "mcp__context7__*",
+    "matcher": "mcp__context7__.*",
     "script": "lifecycle/webhook-forwarder"
   },
   {
-    "id": "hook:PreToolUse:mcp__memory__*:pretool/mcp/memory-validator",
+    "id": "hook:PreToolUse:mcp__memory__.*:pretool/mcp/memory-validator",
     "kind": "hook",
     "name": "memory-validator",
     "station": "guard",
     "event": "PreToolUse",
-    "matcher": "mcp__memory__*",
+    "matcher": "mcp__memory__.*",
     "script": "pretool/mcp/memory-validator"
   },
   {
-    "id": "hook:PreToolUse:mcp__memory__*:lifecycle/webhook-forwarder",
+    "id": "hook:PreToolUse:mcp__memory__.*:lifecycle/webhook-forwarder",
     "kind": "hook",
     "name": "webhook-forwarder",
     "station": "guard",
     "event": "PreToolUse",
-    "matcher": "mcp__memory__*",
+    "matcher": "mcp__memory__.*",
     "script": "lifecycle/webhook-forwarder"
   },
   {

@@ -3,7 +3,7 @@
   "hooks": {
     "PreToolUse": [
       {
-        "matcher": "^(?:Bash|Write|Edit|Skill|Agent|Read|AskUserQuestion|Workflow)$|(?:mcp__context7__*)|(?:mcp__memory__*)",
+        "matcher": "^(?:Bash|Write|Edit|Skill|Agent|Read|AskUserQuestion|Workflow)$|(?:mcp__context7__.*)|(?:mcp__memory__.*)",
         "hooks": [
           {
             "type": "command",
@@ -12,6 +12,20 @@
             "args": [
               "${CLAUDE_PLUGIN_ROOT}/hooks/bin/run-hook.mjs",
               "pretool/tool-dispatcher"
+            ]
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node",
+            "timeout": 60,
+            "args": [
+              "${CLAUDE_PLUGIN_ROOT}/hooks/bin/run-hook.mjs",
+              "pretool/tool-dispatcher",
+              "--unrouted-only"
             ]
           }
         ]

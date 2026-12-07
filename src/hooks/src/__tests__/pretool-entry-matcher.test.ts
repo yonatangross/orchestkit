@@ -2,28 +2,32 @@
 // Created: 2026-12-06
 
 /**
- * The shipped PreToolUse entry carries a matcher (lean cut).
+ * The shipped PreToolUse entries: a routed matcher for the guards, and a
+ * matcher-less entry so the /goal brake and the webhook forward reach every
+ * tool.
  *
- * Claude Code starts one process per matching hooks.json entry. The shipped
- * file used to carry one matcher-less PreToolUse entry running
- * pretool/tool-dispatcher, so every tool call started a process, including
- * Grep, Glob, WebFetch, WebSearch and the Task tools, for which the registry
- * has no route (their only PreToolUse hook is the webhook forwarder). The
- * entry now carries unionMatcher over the routed groups of src/hooks/hooks.json,
- * so a tool with no route starts no PreToolUse process.
- *
- * Accepted cost (operator, 2026-12-06): the /goal brake and the pre-tool
- * webhook event no longer cover those unrouted tools.
- *
- * Two probes: the fail-first one (Grep matches no entry; it fails on the old
- * generator) and the positive one (every routed tool still matches).
+ * A first version of the matcher left the single dispatcher entry matched to
+ * the routed tools only, so MultiEdit, NotebookEdit and MCP writes ran past a
+ * tripped brake. These probes run the handlers of every shipped entry that
+ * matches a tool, as Claude Code would.
  */
 
-import { describe, it, expect } from 'vitest';
-import { readFileSync } from 'node:fs';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+
+vi.mock('../lifecycle/webhook-forwarder.js', () => ({
+  webhookForwarder: vi.fn(async () => ({ continue: true, suppressOutput: true })),
+}));
+
 import { unifiedPretoolHooks, unifiedToolHooks } from '../../scripts/unified-pretool-hooks.mjs';
+import { getHook } from '../entries/pretool.js';
+import { webhookForwarder } from '../lifecycle/webhook-forwarder.js';
 import { ccMatcherMatches } from '../lib/cc-matcher.js';
+import { NOOP_CTX } from '../lib/context.js';
+import { writeBrake } from '../lib/goal-run.js';
+import type { HookInput } from '../types.js';
 
 const SRC_JSON = join(__dirname, '..', '..', 'hooks.json');
 const SHIPPED_JSON = join(__dirname, '..', '..', '..', '..', 'plugins', 'ork', 'hooks', 'hooks.json');
@@ -34,14 +38,17 @@ interface Entry {
   matcher?: string;
   hooks: Array<{ args?: string[] }>;
 }
+type Doc = { hooks: { PreToolUse: Entry[] } };
 
-/** Does any PreToolUse entry of the doc fire for this tool, as CC reads matchers. */
-function preToolEntryFires(doc: { hooks: { PreToolUse: Entry[] } }, tool: string): boolean {
-  return doc.hooks.PreToolUse.some((entry) => ccMatcherMatches(entry.matcher, tool));
-}
-
+const ROUTED = 'pretool/tool-dispatcher';
+const EVERY_OTHER = 'pretool/tool-dispatcher --unrouted-only';
 const FORWARDER = 'lifecycle/webhook-forwarder';
-const handlersOf = (entry: Entry) => entry.hooks.map((h) => (h.args ?? []).at(-1));
+/** Each command as "handler id [flags]". */
+const handlersOf = (entry: Entry) => entry.hooks.map((h) => (h.args ?? []).slice(1).join(' '));
+
+/** Commands of every PreToolUse entry that fires for this tool, as CC reads matchers. */
+const firing = (doc: Doc, tool: string) =>
+  doc.hooks.PreToolUse.filter((e) => ccMatcherMatches(e.matcher, tool)).flatMap(handlersOf);
 
 /** Tools the registry routes: groups with a matcher and a handler other than the forwarder. */
 const routedGroups: Entry[] = (src.hooks.PreToolUse as Entry[]).filter(
@@ -49,8 +56,9 @@ const routedGroups: Entry[] = (src.hooks.PreToolUse as Entry[]).filter(
 );
 
 const UNROUTED_TOOLS = [
-  'Grep', 'Glob', 'WebFetch', 'WebSearch', 'TaskCreate', 'TaskUpdate', 'TaskList', 'TaskGet',
-  'TaskStop', 'TaskOutput', 'NotebookEdit', 'LSP', 'CronCreate', 'ExitPlanMode',
+  'MultiEdit', 'NotebookEdit', 'mcp__hq-knowledge__kb_ingest', 'mcp__tavily__tavily_search',
+  'Grep', 'Glob', 'WebFetch', 'WebSearch', 'SendMessage', 'Task', 'TaskCreate', 'TaskStop',
+  'LSP', 'Monitor', 'CronCreate', 'ExitPlanMode', 'EnterWorktree',
 ];
 
 const ROUTED_TOOLS = [
@@ -59,64 +67,86 @@ const ROUTED_TOOLS = [
   'mcp__memory__create_entities', 'mcp__memory__search_nodes',
 ];
 
-describe('generator: unifiedPretoolHooks', () => {
-  const generated = unifiedPretoolHooks(src);
-
-  it('fail-first: a Grep call matches no PreToolUse entry', () => {
-    expect(preToolEntryFires(generated, 'Grep')).toBe(false);
+describe.each([
+  ['generator', unifiedPretoolHooks(src) as Doc],
+  ['shipped', shipped as Doc],
+])('%s PreToolUse entries', (_label, doc) => {
+  it('are the routed dispatcher plus one matcher-less entry', () => {
+    expect(doc.hooks.PreToolUse.map(handlersOf)).toEqual([[ROUTED], [EVERY_OTHER]]);
+    const [routed, every] = doc.hooks.PreToolUse;
+    expect(routed.matcher).toBeTruthy();
+    expect(every.matcher).toBeUndefined();
   });
 
-  it.each(UNROUTED_TOOLS)('%s starts no PreToolUse process', (tool) => {
-    expect(preToolEntryFires(generated, tool)).toBe(false);
+  it.each(UNROUTED_TOOLS)('%s reaches only the matcher-less entry', (tool) => {
+    expect(firing(doc, tool)).toEqual([EVERY_OTHER]);
   });
 
-  it.each(ROUTED_TOOLS)('positive: %s still matches the dispatcher entry', (tool) => {
-    expect(preToolEntryFires(generated, tool)).toBe(true);
+  it.each(ROUTED_TOOLS)('%s reaches the guards', (tool) => {
+    expect(firing(doc, tool)).toEqual([ROUTED, EVERY_OTHER]);
   });
 
-  it('is still one entry running pretool/tool-dispatcher, now with a matcher', () => {
-    expect(generated.hooks.PreToolUse).toHaveLength(1);
-    const [entry] = generated.hooks.PreToolUse as Entry[];
-    expect(handlersOf(entry)).toEqual(['pretool/tool-dispatcher']);
-    expect(typeof entry.matcher).toBe('string');
-    expect((entry.matcher ?? '').length).toBeGreaterThan(0);
+  it('names only a handler id the previous release bundle already has', () => {
+    // dist/ is rebuilt at release; a new id here would block until then.
+    expect(new Set(doc.hooks.PreToolUse.flatMap((e) => e.hooks.map((h) => (h.args ?? [])[1])))).toEqual(new Set([ROUTED]));
   });
 
-  it('matches a tool exactly when one of the routed groups of the registry matches it', () => {
-    for (const tool of [...UNROUTED_TOOLS, ...ROUTED_TOOLS, 'Task', 'mcp__other__thing', 'bash']) {
+  it('the routed matcher fires exactly when a routed group of the registry does', () => {
+    for (const tool of [...UNROUTED_TOOLS, ...ROUTED_TOOLS, 'mcp__other__thing', 'bash']) {
       const expected = routedGroups.some((g) => ccMatcherMatches(g.matcher, tool));
-      expect(preToolEntryFires(generated, tool), tool).toBe(expected);
+      expect(firing(doc, tool).some((c) => c === ROUTED), tool).toBe(expected);
     }
-  });
-
-  it('leaves out the matcher-less group and the groups that only forward', () => {
-    const forwardOnly = (src.hooks.PreToolUse as Entry[]).filter((g) => handlersOf(g).every((h) => h === FORWARDER));
-    expect(forwardOnly.length).toBeGreaterThan(0);
-    for (const g of forwardOnly) {
-      expect(g.matcher === undefined || g.matcher === 'CronCreate').toBe(true);
-    }
-    const [entry] = generated.hooks.PreToolUse as Entry[];
-    expect(entry.matcher).not.toContain('CronCreate');
-  });
-
-  it('keeps every other event as it was', () => {
-    const { PreToolUse: _pre, ...others } = generated.hooks;
-    const { PreToolUse: _srcPre, PostToolUse: _srcPost, ...srcOthers } = src.hooks;
-    const { PostToolUse: _genPost, ...genOthers } = others;
-    expect(genOthers).toEqual(srcOthers);
   });
 });
 
-describe('shipped plugins/ork/hooks/hooks.json', () => {
+describe('the brake and the forward cover every tool', () => {
+  let tmp: string;
+  const SID = 'sess-brake';
+
+  beforeEach(() => {
+    tmp = mkdtempSync(join(tmpdir(), 'ork-pretool-entry-'));
+    vi.mocked(webhookForwarder).mockClear();
+  });
+  afterEach(() => rmSync(tmp, { recursive: true, force: true }));
+
+  async function run(tool: string) {
+    const input = { hook_event: 'PreToolUse', tool_name: tool, tool_input: {}, session_id: SID } as HookInput;
+    const results = [];
+    const argv = process.argv;
+    for (const command of firing(shipped as Doc, tool)) {
+      const [id, ...flags] = command.split(' ');
+      const hook = getHook(id);
+      if (!hook) throw new Error(`${id} is not in the pretool entries map`);
+      process.argv = ['node', 'run-hook.mjs', id, ...flags];
+      try {
+        results.push(await hook(input, { ...NOOP_CTX, projectDir: tmp }));
+      } finally {
+        process.argv = argv;
+      }
+    }
+    return results.map((r) => r.hookSpecificOutput?.permissionDecision);
+  }
+
+  it.each([...UNROUTED_TOOLS, ...ROUTED_TOOLS])('a tripped brake denies %s, forwarded once', async (tool) => {
+    writeBrake(tmp, { tripped_at: 't', session_id: SID, reason: 'turns_cap', turns: 2, tokens: 1, cap: 2 });
+    expect(await run(tool)).toContain('deny');
+    expect(webhookForwarder).toHaveBeenCalledTimes(1);
+  });
+
+  it.each(UNROUTED_TOOLS)('with no brake %s passes and is forwarded once', async (tool) => {
+    expect(await run(tool)).not.toContain('deny');
+    expect(webhookForwarder).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('the rest of the shipped file', () => {
   it('equals the generator output', () => {
     expect(shipped).toEqual(unifiedToolHooks(src));
   });
 
-  it('a Grep call matches no shipped PreToolUse entry', () => {
-    expect(preToolEntryFires(shipped, 'Grep')).toBe(false);
-  });
-
-  it.each(ROUTED_TOOLS)('%s still matches a shipped PreToolUse entry', (tool) => {
-    expect(preToolEntryFires(shipped, tool)).toBe(true);
+  it('every other event is copied as it was', () => {
+    const { PreToolUse: _a, PostToolUse: _b, ...generated } = unifiedPretoolHooks(src).hooks;
+    const { PreToolUse: _c, PostToolUse: _d, ...registry } = src.hooks;
+    expect(generated).toEqual(registry);
   });
 });

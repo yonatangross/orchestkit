@@ -7,14 +7,18 @@
  * yellow-refactor M1, phase 1. Shipped hooks.json starts 3 PreToolUse
  * processes for Bash, Write, Edit and Read (the per-tool sync dispatcher plus
  * lifecycle/webhook-forwarder twice, once from the per-tool group and once
- * from the matcher-less group). This handler replaces all of them with one
- * matcher-less entry: it routes by tool_name to the same handlers, in the
- * same order, and forwards the event exactly once.
+ * from the matcher-less group). This handler replaces all of them: it routes
+ * by tool_name to the same handlers, in the same order, and forwards the
+ * event exactly once.
  *
  * ON by default (#5003). scripts/build-plugins.sh writes the shipped
- * plugins/ork/hooks/hooks.json with scripts/unified-pretool-hooks.mjs
- * --shipped, whose PreToolUse is this one entry. src/hooks/hooks.json stays
- * the per-handler registry and never names it.
+ * plugins/ork/hooks/hooks.json from scripts/unified-pretool-hooks.mjs. Its
+ * PreToolUse has two entries, both naming this handler: one behind the routed
+ * tools' matcher, and a matcher-less one with --unrouted-only, which carries
+ * the /goal brake and the forward to every other tool. Same id on purpose:
+ * dist/ is rebuilt only at release, and an id the old bundle lacks would
+ * block every unrouted tool until then. src/hooks/hooks.json stays the
+ * per-handler registry and never names it.
  *
  * Contract:
  * - A tripped /goal run (lib/goal-run.ts) is denied for every tool and the
@@ -86,8 +90,8 @@ export const PRETOOL_ROUTES: Route[] = [
     observers: [routeObserver],
   },
   { match: cc('Skill'), handlers: ['pretool/skill/skill-tracker'], observers: [skillTracker] },
-  { match: cc('mcp__context7__*'), handlers: ['pretool/mcp/context7-tracker'], primary: context7Tracker, observers: [] },
-  { match: cc('mcp__memory__*'), handlers: ['pretool/mcp/memory-validator'], primary: memoryValidator, observers: [] },
+  { match: cc('mcp__context7__.*'), handlers: ['pretool/mcp/context7-tracker'], primary: context7Tracker, observers: [] },
+  { match: cc('mcp__memory__.*'), handlers: ['pretool/mcp/memory-validator'], primary: memoryValidator, observers: [] },
   { match: cc('AskUserQuestion'), handlers: ['pretool/ask/headless-responder'], primary: headlessResponder, observers: [] },
   {
     match: cc('Workflow'),
@@ -118,7 +122,12 @@ export const PRETOOL_RUN_BUDGET_MS = 50_000;
 export interface DispatchOptions {
   /** Budget for a handler id, in ms. Defaults to its hooks.json timeout. */
   budgetMs?: (id: string) => number;
+  /** Act only for a tool with no route. Defaults to the entry's argument. */
+  unroutedOnly?: boolean;
 }
+
+/** hooks.json argument of the matcher-less entry (written by unified-pretool-hooks.mjs). */
+export const UNROUTED_ONLY_ARG = '--unrouted-only';
 
 const defaultBudget = (id: string) => (PRETOOL_TIMEOUTS_S[id] ?? 15) * 1000;
 
@@ -173,6 +182,9 @@ export async function toolDispatcher(
 ): Promise<HookResult> {
   const tool = input.tool_name ?? '';
   const route = PRETOOL_ROUTES.find((r) => r.match(tool));
+  // The matcher-less entry leaves a routed tool to the routed entry, which
+  // runs the brake and the forward itself: one forward per call.
+  if (route && (opts.unroutedOnly ?? process.argv.includes(UNROUTED_ONLY_ARG))) return outputSilentSuccess();
   const budgetOf = opts.budgetMs ?? defaultBudget;
   const deadline = Date.now() + PRETOOL_RUN_BUDGET_MS;
   const left = (id: string) => Math.min(budgetOf(id), deadline - Date.now());
