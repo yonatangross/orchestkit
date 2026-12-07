@@ -5,6 +5,13 @@ All notable changes to the OrchestKit Claude Code Plugin will be documented in t
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [10.25.1](https://github.com/yonatangross/orchestkit/compare/v10.25.0...v10.25.1) (2026-12-07)
+
+
+### Code Refactoring
+
+* **hooks:** drop hook output that never reaches anyone ([#5637](https://github.com/yonatangross/orchestkit/issues/5637)) ([f72793e](https://github.com/yonatangross/orchestkit/commit/f72793efecd6cb5241ce979077c1869515875663))
+
 ## [10.25.0](https://github.com/yonatangross/orchestkit/compare/v10.24.5...v10.25.0) (2026-12-07)
 
 
