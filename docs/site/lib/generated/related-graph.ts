@@ -517,10 +517,6 @@ export const RELATED_GRAPH: RelatedGraphData = {
       "title": "SessionStart",
       "inbound": 1
     },
-    "/docs/reference/hooks/setup": {
-      "title": "Setup",
-      "inbound": 1
-    },
     "/docs/reference/hooks/spotlights/memory-validator": {
       "title": "Memory Validator",
       "inbound": 0
@@ -1884,7 +1880,6 @@ export const RELATED_GRAPH: RelatedGraphData = {
       "/docs/reference/hooks/pre-tool-use",
       "/docs/reference/hooks/session-end",
       "/docs/reference/hooks/session-start",
-      "/docs/reference/hooks/setup",
       "/docs/reference/hooks/stop",
       "/docs/reference/hooks/stop-failure",
       "/docs/reference/hooks/subagent-start",
@@ -1913,7 +1908,6 @@ export const RELATED_GRAPH: RelatedGraphData = {
     "/docs/reference/hooks/pre-tool-use": [],
     "/docs/reference/hooks/session-end": [],
     "/docs/reference/hooks/session-start": [],
-    "/docs/reference/hooks/setup": [],
     "/docs/reference/hooks/spotlights/memory-validator": [],
     "/docs/reference/hooks/spotlights/pattern-consistency-enforcer": [],
     "/docs/reference/hooks/spotlights/stop-pipeline": [

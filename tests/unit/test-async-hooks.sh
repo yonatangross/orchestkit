@@ -112,28 +112,6 @@ else
     FAILED=$((FAILED + 1))
 fi
 
-# Test 8: Setup uses sync dispatcher (not async — runs once during setup, no need for fire-and-forget)
-echo -n "  Setup has sync dispatcher... "
-SETUP_HOOKS=$(jq '[.hooks.Setup[]?.hooks[]?] | length' "$HOOKS_JSON")
-if [[ $SETUP_HOOKS -ge 1 ]]; then
-    echo -e "${GREEN}PASS${NC} ($SETUP_HOOKS hook entry)"
-    PASSED=$((PASSED + 1))
-else
-    echo -e "${RED}FAIL${NC} (no hooks in Setup)"
-    FAILED=$((FAILED + 1))
-fi
-
-# Test 9: Setup dispatcher references sync-setup-dispatcher
-echo -n "  Setup uses sync-setup-dispatcher... "
-SETUP_SYNC=$(jq '[.hooks.Setup[]?.hooks[]? | (.command // "") + " " + ((.args // []) | join(" ")) | select(contains("setup/sync-setup-dispatcher"))] | length' "$HOOKS_JSON")
-if [[ $SETUP_SYNC -ge 1 ]]; then
-    echo -e "${GREEN}PASS${NC}"
-    PASSED=$((PASSED + 1))
-else
-    echo -e "${RED}FAIL${NC} (Setup doesn't use sync-setup-dispatcher)"
-    FAILED=$((FAILED + 1))
-fi
-
 # Test 10: SessionStart has individual flattened hooks (unified-dispatcher removed in v7.29.0)
 echo -n "  SessionStart has flattened hooks (no unified-dispatcher)... "
 SESSIONSTART_COUNT=$(jq '[.hooks.SessionStart[]?.hooks[]?] | length' "$HOOKS_JSON")

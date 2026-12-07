@@ -6,11 +6,13 @@
  *
  * Issue #686: Centralized registry for security hook identification.
  *
- * The 2 security-critical hooks (validated by security-critical-hooks.test.ts):
+ * The 1 security-critical hook (validated by security-critical-hooks.test.ts):
  * 1. auto-approve-safe-bash — Dual-role: rejects dangerous commands via REJECT_PATTERNS first,
  *    then auto-approves known-safe commands. Despite the name, this is a security gate.
- * 2. redact-secrets: Detects and warns on leaked secrets in tool output (stringifies
- *    Bash {stdout,stderr} payloads so object-shaped responses are scanned; #4217/#4330).
+ *
+ * redact-secrets left this set in the lean cut (2026-12-06). It only warned: it wrote one
+ * line to stderr from an async PostToolUse hook, which Claude Code does not show, and
+ * returned silent success, so it redacted and blocked nothing.
  *
  * security-command-audit left this set on 2026-12-05 (hook audit, claim 4): it was
  * deleted because it never ran. No hooks.json entry named it, and its only caller
@@ -33,7 +35,6 @@
 /** Immutable set of security-critical hook names that cannot be toggled off or disabled. */
 export const SECURITY_HOOKS = new Set([
   'auto-approve-safe-bash',
-  'redact-secrets',
 ] as const);
 
 export type SecurityHookName = typeof SECURITY_HOOKS extends Set<infer T> ? T : never;

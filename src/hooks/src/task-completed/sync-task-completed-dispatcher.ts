@@ -4,13 +4,12 @@
 /**
  * Sync TaskCompleted Dispatcher
  *
- * Consolidates 3 TaskCompleted hooks + webhook forwarder into a single
+ * Consolidates 2 TaskCompleted hooks into a single
  * hooks.json entry. Runs handlers sequentially, merges additionalContext.
  *
  * Consolidated hooks (execution order):
  * 1. completion-tracker  (async — logs metrics, suggests verification)
  * 2. task-commit-linker  (sync  — suggests commit if dirty files > 0)
- * 3. task-progress-tracker (sync — renders progress bar via stderr)
  *
  * @hook TaskCompleted
  * @since v7.28.0
@@ -22,7 +21,6 @@ import { outputSilentSuccess, extractContext } from '../lib/common.js';
 // Import existing handler functions
 import { completionTracker } from './completion-tracker.js';
 import { taskCommitLinker } from './task-commit-linker.js';
-import { taskProgressTracker } from './task-progress-tracker.js';
 import { NOOP_CTX } from '../lib/context.js';
 
 const HOOK_NAME = 'sync-task-completed-dispatcher';
@@ -46,13 +44,6 @@ export async function syncTaskCompletedDispatcher(input: HookInput, hookCtx: Hoo
     if (ctx) contextParts.push(ctx);
   } catch (err) {
     hookCtx.log(HOOK_NAME, `task-commit-linker failed: ${(err as Error).message}`, 'warn');
-  }
-
-  // Phase 3: Progress tracker (stderr progress bar) — sync
-  try {
-    taskProgressTracker(input, hookCtx);
-  } catch (err) {
-    hookCtx.log(HOOK_NAME, `task-progress-tracker failed: ${(err as Error).message}`, 'warn');
   }
 
   if (contextParts.length === 0) return outputSilentSuccess();

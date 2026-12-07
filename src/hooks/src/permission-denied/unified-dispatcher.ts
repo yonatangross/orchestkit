@@ -8,8 +8,8 @@
  * Hooks (execution order):
  * 1. safe-command-retry — retries known-safe Bash commands
  * 2. project-write-retry — retries in-project writes
- * 3. denial-logger — audit trail (async, no retry)
- * 4. denial-notification — alerts on repeated denials (async)
+ * 3. denial-recorder — audit trail, then alerts on repeated denials (merge of the
+ *    former denial-logger and denial-notification)
  *
  * Logic: First matching retry hook wins. Logger and notification always run.
  *
@@ -23,8 +23,7 @@ import type { HookInput, HookResult , HookContext} from '../types.js';
 import { outputSilentSuccess, logHook } from '../lib/common.js';
 import { safeCommandRetry } from './safe-command-retry.js';
 import { projectWriteRetry } from './project-write-retry.js';
-import { denialLogger } from './denial-logger.js';
-import { denialNotification } from './denial-notification.js';
+import { denialRecorder } from './denial-recorder.js';
 import { NOOP_CTX } from '../lib/context.js';
 
 const HOOK_NAME = 'permission-denied-dispatcher';
@@ -33,8 +32,7 @@ const HOOK_NAME = 'permission-denied-dispatcher';
 export const registeredHookNames = () => [
   'safe-command-retry',
   'project-write-retry',
-  'denial-logger',
-  'denial-notification',
+  'denial-recorder',
 ];
 
 /**
@@ -47,17 +45,10 @@ export function unifiedPermissionDeniedDispatcher(input: HookInput, ctx: HookCon
 
   // --- Async hooks: always run regardless of retry decision ---
   try {
-    denialLogger(input, ctx);
+    denialRecorder(input, ctx);
   } catch (error) {
     const msg = error instanceof Error ? error.message : String(error);
-    ctx.log(HOOK_NAME, `denial-logger failed: ${msg}`, 'warn');
-  }
-
-  try {
-    denialNotification(input, ctx);
-  } catch (error) {
-    const msg = error instanceof Error ? error.message : String(error);
-    ctx.log(HOOK_NAME, `denial-notification failed: ${msg}`, 'warn');
+    ctx.log(HOOK_NAME, `denial-recorder failed: ${msg}`, 'warn');
   }
 
   // --- Retry hooks: first match wins ---

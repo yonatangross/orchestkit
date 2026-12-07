@@ -11,7 +11,7 @@ description: "Hooks triggered on PreToolUse events (21 hooks)."
 |------|---------|----------|-------------|
 | <span id="hook-bash-pretool-bash-sync-bash-dispatcher"></span>`sync-bash-dispatcher` | `Bash` | Injects | Consolidates 3 Bash PreToolUse hooks into a single dispatcher. |
 | <span id="hook-bash-lifecycle-webhook-forwarder"></span>`webhook-forwarder` | `Bash` | Fire-and-forget | Registered for every CC event type in hooks.json (async: true). Delegates to telemetry.emit() which fans out to pluggable sinks (JSONL local + HTTP remote). No-op when no sinks are active. |
-| <span id="hook-write-edit-pretool-write-edit-sync-write-edit-dispatcher"></span>`sync-write-edit-dispatcher` | `Write\|Edit` | Injects | Consolidates 5 Write\|Edit PreToolUse hooks into a single dispatcher. |
+| <span id="hook-write-edit-pretool-write-edit-sync-write-edit-dispatcher"></span>`sync-write-edit-dispatcher` | `Write\|Edit` | Injects | Consolidates the Write\|Edit PreToolUse hooks into a single dispatcher. |
 | <span id="hook-write-edit-lifecycle-webhook-forwarder"></span>`webhook-forwarder` | `Write\|Edit` | Fire-and-forget | Registered for every CC event type in hooks.json (async: true). Delegates to telemetry.emit() which fans out to pluggable sinks (JSONL local + HTTP remote). No-op when no sinks are active. |
 | <span id="hook-skill-pretool-skill-skill-tracker"></span>`skill-tracker` | `Skill` | Fire-and-forget | Logs Skill tool invocations with analytics |
 | <span id="hook-skill-lifecycle-webhook-forwarder"></span>`webhook-forwarder` | `Skill` | Fire-and-forget | Registered for every CC event type in hooks.json (async: true). Delegates to telemetry.emit() which fans out to pluggable sinks (JSONL local + HTTP remote). No-op when no sinks are active. |

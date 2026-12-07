@@ -18,13 +18,10 @@ vi.mock('../../permission-denied/project-write-retry.js', () => ({
   projectWriteRetry: vi.fn(),
 }));
 
-vi.mock('../../permission-denied/denial-logger.js', () => ({
-  denialLogger: vi.fn(),
+vi.mock('../../permission-denied/denial-recorder.js', () => ({
+  denialRecorder: vi.fn(),
 }));
 
-vi.mock('../../permission-denied/denial-notification.js', () => ({
-  denialNotification: vi.fn(),
-}));
 
 // Mock the common module
 vi.mock('../../lib/common.js', async () => {
@@ -39,8 +36,7 @@ vi.mock('../../lib/common.js', async () => {
 import { unifiedPermissionDeniedDispatcher, registeredHookNames } from '../../permission-denied/unified-dispatcher.js';
 import { safeCommandRetry } from '../../permission-denied/safe-command-retry.js';
 import { projectWriteRetry } from '../../permission-denied/project-write-retry.js';
-import { denialLogger } from '../../permission-denied/denial-logger.js';
-import { denialNotification } from '../../permission-denied/denial-notification.js';
+import { denialRecorder } from '../../permission-denied/denial-recorder.js';
 import { createTestContext } from '../fixtures/test-context.js';
 
 const SILENT_SUCCESS: HookResult = { continue: true, suppressOutput: true };
@@ -72,8 +68,7 @@ describe('unified-dispatcher', () => {
     // Default: all sub-hooks return silent success (no retry)
     vi.mocked(safeCommandRetry).mockReturnValue(SILENT_SUCCESS);
     vi.mocked(projectWriteRetry).mockReturnValue(SILENT_SUCCESS);
-    vi.mocked(denialLogger).mockReturnValue(SILENT_SUCCESS);
-    vi.mocked(denialNotification).mockReturnValue(SILENT_SUCCESS);
+    vi.mocked(denialRecorder).mockReturnValue(SILENT_SUCCESS);
   });
 
   describe('Routes Bash denials to safe-command-retry', () => {
@@ -146,7 +141,7 @@ describe('unified-dispatcher', () => {
     });
   });
 
-  describe('Always runs denial-logger and denial-notification', () => {
+  describe('Always runs denial-recorder', () => {
     test('runs logger for Bash denial', () => {
       // Arrange
       const input = createDeniedInput('Bash', { command: 'ls' });
@@ -155,8 +150,7 @@ describe('unified-dispatcher', () => {
       unifiedPermissionDeniedDispatcher(input, testCtx);
 
       // Assert
-      expect(denialLogger).toHaveBeenCalledWith(input, testCtx);
-      expect(denialNotification).toHaveBeenCalledWith(input, testCtx);
+      expect(denialRecorder).toHaveBeenCalledWith(input, testCtx);
     });
 
     test('runs logger for Write denial', () => {
@@ -167,8 +161,7 @@ describe('unified-dispatcher', () => {
       unifiedPermissionDeniedDispatcher(input, testCtx);
 
       // Assert
-      expect(denialLogger).toHaveBeenCalledWith(input, testCtx);
-      expect(denialNotification).toHaveBeenCalledWith(input, testCtx);
+      expect(denialRecorder).toHaveBeenCalledWith(input, testCtx);
     });
 
     test('runs logger for unknown tool', () => {
@@ -179,8 +172,7 @@ describe('unified-dispatcher', () => {
       unifiedPermissionDeniedDispatcher(input, testCtx);
 
       // Assert
-      expect(denialLogger).toHaveBeenCalledWith(input, testCtx);
-      expect(denialNotification).toHaveBeenCalledWith(input, testCtx);
+      expect(denialRecorder).toHaveBeenCalledWith(input, testCtx);
     });
 
     test('still runs logger/notification even when retry sub-hook matches', () => {
@@ -192,8 +184,7 @@ describe('unified-dispatcher', () => {
       unifiedPermissionDeniedDispatcher(input, testCtx);
 
       // Assert — logger and notification always run
-      expect(denialLogger).toHaveBeenCalledWith(input, testCtx);
-      expect(denialNotification).toHaveBeenCalledWith(input, testCtx);
+      expect(denialRecorder).toHaveBeenCalledWith(input, testCtx);
     });
   });
 
@@ -266,9 +257,9 @@ describe('unified-dispatcher', () => {
   });
 
   describe('Error resilience', () => {
-    test('continues when denial-logger throws', () => {
+    test('continues when denial-recorder throws', () => {
       // Arrange
-      vi.mocked(denialLogger).mockImplementation(() => {
+      vi.mocked(denialRecorder).mockImplementation(() => {
         throw new Error('logger crash');
       });
       const input = createDeniedInput('Bash', { command: 'git status' });
@@ -278,21 +269,6 @@ describe('unified-dispatcher', () => {
       const result = unifiedPermissionDeniedDispatcher(input, testCtx);
 
       // Assert — retry from safeCommandRetry still propagated
-      expect(result.hookSpecificOutput?.retry).toBe(true);
-    });
-
-    test('continues when denial-notification throws', () => {
-      // Arrange
-      vi.mocked(denialNotification).mockImplementation(() => {
-        throw new Error('notification crash');
-      });
-      const input = createDeniedInput('Bash', { command: 'git status' });
-      vi.mocked(safeCommandRetry).mockReturnValue(RETRY_RESULT);
-
-      // Act
-      const result = unifiedPermissionDeniedDispatcher(input, testCtx);
-
-      // Assert
       expect(result.hookSpecificOutput?.retry).toBe(true);
     });
 
@@ -336,8 +312,7 @@ describe('unified-dispatcher', () => {
       expect(names).toEqual([
         'safe-command-retry',
         'project-write-retry',
-        'denial-logger',
-        'denial-notification',
+        'denial-recorder',
       ]);
     });
   });
@@ -355,8 +330,7 @@ describe('unified-dispatcher', () => {
       expect(safeCommandRetry).not.toHaveBeenCalled();
       expect(projectWriteRetry).not.toHaveBeenCalled();
       // Logger and notification still run
-      expect(denialLogger).toHaveBeenCalled();
-      expect(denialNotification).toHaveBeenCalled();
+      expect(denialRecorder).toHaveBeenCalled();
     });
   });
 });

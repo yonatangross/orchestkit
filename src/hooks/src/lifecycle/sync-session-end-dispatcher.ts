@@ -3,10 +3,13 @@
 
 /**
  * Sync Session End Dispatcher — SessionEnd Hook
- * Consolidates 2 synchronous SessionEnd hooks into a single dispatcher.
+ * Consolidates the synchronous SessionEnd hooks into a single dispatcher.
  *
  * Consolidated hooks:
  * - session-cleanup (run_on_fail: true — runs even if session errored)
+ * - session-heartbeat-finalizer (run_on_fail: true)
+ * - session-finalizer (run_on_fail: true; folded in from its own async hooks.json entry
+ *   in the lean cut, one node process fewer at SessionEnd)
  *
  * NOT consolidated (remain separate in hooks.json):
  * - usage-summary-reporter (async — POSTs usage summary + token metrics to HQ API)
@@ -21,6 +24,7 @@ import { outputSilentSuccess } from '../lib/common.js';
 // Import consolidated hook implementations
 import { sessionCleanup } from './session-cleanup.js';
 import { sessionHeartbeatFinalizer } from '../stop/session-heartbeat-finalizer.js';
+import { sessionFinalizer } from './session-finalizer.js';
 import { NOOP_CTX } from '../lib/context.js';
 
 const HOOK_NAME = 'sync-session-end-dispatcher';
@@ -43,6 +47,9 @@ const SYNC_HOOKS: SessionEndHookConfig[] = [
   // runOnFail: true because state finalization must happen even on
   // unclean termination paths (best-effort write, never throws).
   { name: 'session-heartbeat-finalizer', fn: sessionHeartbeatFinalizer, runOnFail: true },
+  // M168 Phase 2 (#1912): mark the sqlite sessions row completed. runOnFail: true for
+  // the same reason as the heartbeat finalizer; it never throws past its own try/catch.
+  { name: 'session-finalizer', fn: sessionFinalizer, runOnFail: true },
 ];
 
 /**

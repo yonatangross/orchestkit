@@ -17,7 +17,6 @@ import * as lifecycleBundle from '../entries/lifecycle.js';
 import * as stopBundle from '../entries/stop.js';
 import * as subagentBundle from '../entries/subagent.js';
 import * as notificationBundle from '../entries/notification.js';
-import * as setupBundle from '../entries/setup.js';
 import * as skillBundle from '../entries/skill.js';
 
 // =============================================================================
@@ -181,25 +180,6 @@ describe('Split Bundle Entry Points', () => {
     });
   });
 
-  describe('setup bundle', () => {
-    test('exports hooks registry', () => {
-      expect(setupBundle.hooks).toBeDefined();
-      expect(typeof setupBundle.hooks).toBe('object');
-    });
-
-    test('hooks registry contains setup hooks', () => {
-      const hookNames = Object.keys(setupBundle.hooks);
-      expect(hookNames.length).toBeGreaterThan(0);
-      expect(hookNames.every(name => name.startsWith('setup/'))).toBe(true);
-    });
-
-    test('all hooks are functions', () => {
-      Object.values(setupBundle.hooks).forEach(hook => {
-        expect(typeof hook).toBe('function');
-      });
-    });
-  });
-
   describe('skill bundle', () => {
     test('exports hooks registry', () => {
       expect(skillBundle.hooks).toBeDefined();
@@ -246,7 +226,6 @@ describe('Cross-Bundle Consistency', () => {
       stopBundle.hooks,
       subagentBundle.hooks,
       notificationBundle.hooks,
-      setupBundle.hooks,
       skillBundle.hooks,
     ];
 
@@ -268,7 +247,6 @@ describe('Cross-Bundle Consistency', () => {
       stopBundle.hooks,
       subagentBundle.hooks,
       notificationBundle.hooks,
-      setupBundle.hooks,
       skillBundle.hooks,
     ];
 
@@ -506,7 +484,19 @@ describe('Cross-Bundle Consistency', () => {
     // pretool/task/unified-agent-safety-dispatcher deleted (the hook never ran).
     // 179 -> 160: hook cull PR 1 retired 21 hooks (19 had an entries-map row: the
     // other 2, frustration-detector and skill-channel-tracker, lived inside dispatchers).
-    expect(totalHooks).toBe(160);
+    // 160 -> 158: lean cut, subagent-start/context-gate and subagent-stop/output-validator
+    // removed (both were dispatcher members whose verdict never reached Claude Code).
+    // 158 to 150: lean cut group 2a removed the Setup chain (7 hooks) and lifecycle/dependency-version-check.
+    // 150 to 147: lean cut group 2c removed auto-spawn-quality, multi-claude-verifier and issue-context-injector.
+    // 147 to 145: lean cut group 2d removed the task-progress pair.
+    // 145 to 139: lean cut group 2e removed analytics-consent-check, analytics-liveness-check, hook-token-check,
+    // model-switch-telemetry, prefill-guard and elicitation-result-logger.
+    // 139 to 133: lean cut group 2f removed chain-staleness-checker, snapshot-recorder, architecture-change-detector,
+    // error-pattern-warner, worktree-advisory-consumer and redact-secrets.
+    // 133 to 129: lean cut merges: notification/desktop and sound into notify, denial-logger and
+    // denial-notification into denial-recorder, unified-quality-dispatcher into sync-write-edit-dispatcher,
+    // and lifecycle/session-finalizer into sync-session-end-dispatcher.
+    expect(totalHooks).toBe(129);
   });
 });
 

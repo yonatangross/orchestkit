@@ -1,13 +1,11 @@
 import { describe, test, expect, beforeEach, afterEach, vi } from 'vitest';
-import { mkdtempSync, rmSync, mkdirSync, writeFileSync, readFileSync } from 'node:fs';
+import { mkdtempSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { agentTaskAutoRegister } from '../posttool/task/agent-task-auto-register.js';
 import { getTaskByAgent, updateTaskStatus, getTaskById } from '../lib/task-integration.js';
 import { retryHandler } from '../subagent-stop/retry-handler.js';
 import { loadState } from '../lib/orchestration-state.js';
-import { contextGate } from '../subagent-start/context-gate.js';
-import { taskProgressInitializer } from '../task-created/task-progress-initializer.js';
 import { createTestContext } from './fixtures/test-context.js';
 
 describe('State machine subagent task, retry, and batch progress regressions', () => {
@@ -106,69 +104,5 @@ describe('State machine subagent task, retry, and batch progress regressions', (
     expect(retryHandler(fail, ctx).hookSpecificOutput?.additionalContext).toContain('Retry Not Recommended');
     expect(count()).toBe(0);
     expect(retryHandler(fail, ctx).hookSpecificOutput?.additionalContext).toContain('Retry Scheduled');
-  });
-
-  test('contextGate warns on expensive agent types with ork: prefix when 2 background agents are active', () => {
-    const logDir = join(tmpDir, '.claude', 'logs');
-    mkdirSync(logDir, { recursive: true });
-    const now = Date.now();
-    const spawnLines = `${[
-      JSON.stringify({ timestamp: new Date(now - 60_000).toISOString(), subagent_type: 'ork:a' }),
-      JSON.stringify({ timestamp: new Date(now - 50_000).toISOString(), subagent_type: 'ork:b' }),
-    ].join('\n')}\n`;
-    writeFileSync(join(logDir, 'subagent-spawns.jsonl'), spawnLines, 'utf8');
-
-    const ctx = createTestContext({ projectDir: tmpDir, sessionId: 'session-subagent-sm-test' });
-    const res = contextGate(
-      {
-        tool_name: 'Task',
-        session_id: 'session-subagent-sm-test',
-        tool_input: {
-          subagent_type: 'ork:test-generator',
-          description: 'Generate unit tests',
-        },
-      },
-      ctx,
-    );
-
-    expect(res.continue).toBe(true);
-    expect(res.systemMessage).toContain('expensive agent');
-  });
-
-  test('taskProgressInitializer resets completed and task_ids when a new [1/N] batch starts after prior batch completed', () => {
-    const logDir = join(tmpDir, '.claude', 'logs');
-    mkdirSync(logDir, { recursive: true });
-    const statePath = join(logDir, 'task-progress-state.json');
-    writeFileSync(
-      statePath,
-      JSON.stringify({
-        total: 5,
-        completed: 5,
-        task_ids: ['t1', 't2', 't3', 't4', 't5'],
-        session_id: 'session-subagent-sm-test',
-      }),
-      'utf8',
-    );
-
-    const ctx = createTestContext({ projectDir: tmpDir, sessionId: 'session-subagent-sm-test' });
-    taskProgressInitializer(
-      {
-        hook_event: 'TaskCreated',
-        tool_name: 'TaskCreate',
-        tool_input: {},
-        session_id: 'session-subagent-sm-test',
-        task_id: 'batch2-t1',
-        task_subject: '[1/3] First step of second batch',
-      },
-      ctx,
-    );
-
-    const saved = JSON.parse(readFileSync(statePath, 'utf8'));
-    expect(saved).toEqual({
-      total: 3,
-      completed: 0,
-      task_ids: [],
-      session_id: 'session-subagent-sm-test',
-    });
   });
 });

@@ -5,8 +5,8 @@
  * Visual Style Nudge — UserPromptSubmit sub-hook (prompt/unified-dispatcher)
  *
  * The visual-style rule works but DECAYS. Two rule surfaces exist and they are
- * not the same mechanism: `.claude/rules/*.md` is re-surfaced by
- * instructions-loaded/priority-map every time a matching file is touched, but
+ * not the same mechanism: `.claude/rules/*.md` is loaded by Claude
+ * Code itself every time a matching file is touched, but
  * `src/rules/visual-style.md` lives outside that directory and is reachable
  * only through a one-line CLAUDE.md pointer. It loads once at session start
  * and nothing ever re-fires it, so over a long technical exchange the model

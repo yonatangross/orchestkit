@@ -122,7 +122,7 @@ function setupMocks(opts: {
 }
 
 describe('denial-notification (disk-based)', () => {
-  let denialNotification: typeof import('../../permission-denied/denial-notification.js').denialNotification;
+  let denialNotification: typeof import('../../permission-denied/denial-recorder.js').denialNotification;
 
   beforeEach(async () => {
     vi.clearAllMocks();
@@ -130,7 +130,7 @@ describe('denial-notification (disk-based)', () => {
     vi.setSystemTime(new Date('2026-03-31T12:00:00Z'));
 
     vi.resetModules();
-    const mod = await import('../../permission-denied/denial-notification.js');
+    const mod = await import('../../permission-denied/denial-recorder.js');
     denialNotification = mod.denialNotification;
   });
 

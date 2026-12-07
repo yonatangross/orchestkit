@@ -55,14 +55,6 @@ Every Claude Code session follows the same lifecycle. Here is every event in the
 
 <Steps>
 <Step>
-### Setup
-
-**When:** Plugin installation or first run.
-
-Setup hooks handle first-run setup, maintenance checks, monorepo detection, and configuration repair.
-</Step>
-
-<Step>
 ### SessionStart
 
 **When:** A new Claude Code session begins.
@@ -209,7 +201,6 @@ OrchestKit does not load all hooks into memory for every event. Instead, esbuild
 | `stop.mjs` | 33 KB | Stop |
 | `subagent.mjs` | 56 KB | SubagentStart / SubagentStop |
 | `notification.mjs` | 5 KB | Notification |
-| `setup.mjs` | 24 KB | Setup |
 | `skill.mjs` | 52 KB | Skill operations |
 | `hooks.mjs` (unified) | 324 KB | CLI tools only |
 
@@ -228,7 +219,6 @@ const bundleMap = {
   'subagent-start': 'subagent',
   'subagent-stop': 'subagent',
   notification: 'notification',
-  setup: 'setup',
   skill: 'skill',
 };
 ```

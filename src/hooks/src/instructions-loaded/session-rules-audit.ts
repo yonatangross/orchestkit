@@ -10,11 +10,10 @@
  * additionalContext is honored (SessionStart is in output-guard's
  * EVENTS_WITH_ADDITIONAL_CONTEXT), so the audit reads the rules from disk
  * and runs:
- * 1. Priority Map     — make CLAUDE.md > rules precedence explicit
- * 2. Drift Detection  — compare rule hashes to last session
- * 3. Content Dedup    — detect overlapping content across files
- * 4. Rule Conflicts   — data-driven contradiction detection
- * 5. Deferred Debt    — surface ork-debt markers as a ledger (#2457)
+ * 1. Content Dedup    — detect overlapping content across files
+ * 2. Deferred Debt    — surface ork-debt markers as a ledger (#2457)
+ * (priority-map, drift-detection and rule-conflicts were removed in the lean cut:
+ * static text, a write-only hash cache, and a keyword heuristic.)
  */
 
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
@@ -23,10 +22,7 @@ import type { HookInput, HookResult, HookContext } from '../types.js';
 import { outputSilentSuccess, outputSessionStartContext } from '../lib/common.js';
 import { getProjectDir } from '../lib/common.js';
 import type { LoadedFile } from './types.js';
-import { priorityMap } from './priority-map.js';
-import { driftDetection } from './drift-detection.js';
 import { contentDedupScanner } from './content-dedup.js';
-import { ruleConflictDetector } from './rule-conflicts.js';
 import { debtSurfacer } from './debt-surfacer.js';
 import { NOOP_CTX } from '../lib/context.js';
 
@@ -36,10 +32,7 @@ const MAX_FILES = 100;
 type Handler = (files: LoadedFile[], contents: Map<string, string>) => string | null;
 
 const HANDLERS: Array<{ name: string; fn: Handler }> = [
-  { name: 'Priority Map', fn: priorityMap },
-  { name: 'Drift Detection', fn: driftDetection },
   { name: 'Content Dedup', fn: contentDedupScanner },
-  { name: 'Rule Conflicts', fn: ruleConflictDetector },
   { name: 'Deferred Debt', fn: debtSurfacer },
 ];
 

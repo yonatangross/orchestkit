@@ -12,8 +12,9 @@
  * never cleaned, and events.jsonl grows unbounded. The only signal is one line
  * of stdout from a rarely-run CLI — a fail-silent dark state (#2590).
  *
- * This hook closes that class the same way #1860 (hook-token-check) handles the
- * inverse (URL/entries set, TOKEN unset): at SessionStart, if $ORCHESTKIT_HOOK_TOKEN
+ * This hook closes that class the way #1860 (hook-token-check, since removed in
+ * the lean cut) handled the inverse (URL/entries set, TOKEN unset): at SessionStart,
+ * if $ORCHESTKIT_HOOK_TOKEN
  * is set AND $ORCHESTKIT_HOOK_URL is unset AND local telemetry is actually
  * accumulating, emit a single stderr banner naming the dir + backlog size.
  *

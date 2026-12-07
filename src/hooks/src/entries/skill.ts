@@ -14,7 +14,6 @@ export * from '../lib/git.js';
 import { coverageThresholdGate } from '../skill/coverage-threshold-gate.js';
 import { crossInstanceTestValidator } from '../skill/cross-instance-test-validator.js';
 import { patternConsistencyEnforcer } from '../skill/pattern-consistency-enforcer.js';
-import { redactSecrets } from '../skill/redact-secrets.js';
 import { reviewPostGate } from '../skill/review-post-gate.js';
 
 // once:true context loaders (CC 2.1.69)
@@ -32,7 +31,6 @@ export const hooks: Record<string, HookFn> = {
   'skill/coverage-threshold-gate': coverageThresholdGate,
   'skill/cross-instance-test-validator': crossInstanceTestValidator,
   'skill/pattern-consistency-enforcer': patternConsistencyEnforcer,
-  'skill/redact-secrets': redactSecrets,
   'skill/review-post-gate': reviewPostGate,
   // once:true context loaders (CC 2.1.69)
   'skill/commit-convention-loader': commitConventionLoader,

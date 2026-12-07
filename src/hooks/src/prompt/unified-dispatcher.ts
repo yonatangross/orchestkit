@@ -69,12 +69,6 @@ import { multiStepTaskNudge } from './multi-step-task-nudge.js';
 import { admitPromptTaskNudge } from '../lib/task-nudge-gate.js';
 // M140 G3 (#1790) — synchronous /goal tracking and budget brake
 import { goalTracker } from './goal-tracker.js';
-// M119 PR-2 (#1794 follow-up) — deferred worktree advisory delivery
-import {
-  acknowledgeWorktreeAdvisoryDelivery,
-  fitWorktreeAdvisoryDelivery,
-  worktreeAdvisoryConsumerForDispatcher,
-} from './worktree-advisory-consumer.js';
 import { NOOP_CTX } from '../lib/context.js';
 
 // -----------------------------------------------------------------------------
@@ -141,17 +135,6 @@ const HOOKS: PromptHookConfig[] = [
   // Records /goal runs only (the brake acts at PreToolUse, #4684). Runs even on
   // prompts the text-analysis guards skip, so every new prompt closes the old run.
   { name: 'goal-tracker', fn: goalTracker, producesContext: false, alwaysRun: true },
-
-  // Deferred WorktreeCreate advisories are consumed here so they share the
-  // dispatcher's single Node process and consolidated UserPromptSubmit output.
-  {
-    name: 'worktree-advisory-consumer',
-    fn: worktreeAdvisoryConsumerForDispatcher,
-    producesContext: true,
-    mustDeliverContext: true,
-    onContextDelivered: acknowledgeWorktreeAdvisoryDelivery,
-    fitContext: fitWorktreeAdvisoryDelivery,
-  },
 
   // --- Once-per-session hooks (run on first turn only, file-flag gated) ---
   { name: 'handoff-injector', fn: handoffInjector, producesContext: true, runOnce: true },

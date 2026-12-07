@@ -2,8 +2,9 @@
 // Created: 2026-12-05
 
 /**
- * unified-quality-dispatcher passes a PreToolUse deny from its blocking member
- * (security-pattern-validator) through unchanged.
+ * sync-write-edit-dispatcher carries a PreToolUse deny from security-pattern-validator
+ * through unchanged. (The validator used to sit behind unified-quality-dispatcher,
+ * which was folded into this dispatcher in the lean cut; this is that test, ported.)
  *
  * 2026-12-05 hook audit: outputDeny keeps continue:true, so a dispatcher that
  * short-circuits only on `!continue` would read a deny as a pass and swallow
@@ -22,7 +23,7 @@ vi.mock('../../../pretool/Write/security-pattern-validator.js', () => ({
   securityPatternValidator: () => validator.result,
 }));
 
-import { unifiedWriteEditQualityDispatcher } from '../../../pretool/write-edit/unified-quality-dispatcher.js';
+import { syncWriteEditDispatcher } from '../../../pretool/write-edit/sync-write-edit-dispatcher.js';
 
 function writeInput(): HookInput {
   return {
@@ -34,21 +35,21 @@ function writeInput(): HookInput {
   } as unknown as HookInput;
 }
 
-describe('unified-quality-dispatcher deny pass-through', () => {
+describe('sync-write-edit-dispatcher validator deny pass-through', () => {
   beforeEach(() => {
     validator.result = outputSilentSuccess();
   });
 
   it('returns the validator deny unchanged (continue:true, permissionDecision deny)', () => {
     validator.result = outputDeny('hardcoded credential in src/a.ts');
-    const r = unifiedWriteEditQualityDispatcher(writeInput());
+    const r = syncWriteEditDispatcher(writeInput());
     expect(r.continue).toBe(true);
     expect(r.hookSpecificOutput?.permissionDecision).toBe('deny');
     expect(r.hookSpecificOutput?.permissionDecisionReason).toBe('hardcoded credential in src/a.ts');
   });
 
   it('a silent validator does not deny (control)', () => {
-    const r = unifiedWriteEditQualityDispatcher(writeInput());
+    const r = syncWriteEditDispatcher(writeInput());
     expect(r.hookSpecificOutput?.permissionDecision).toBeUndefined();
   });
 });

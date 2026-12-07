@@ -54,7 +54,6 @@ describe('Async Hooks Registry', () => {
         { path: 'lifecycle/pattern-sync-pull', event: 'SessionStart' },
         { path: 'stop/handoff-writer', event: 'Stop' },
         { path: 'posttool/commit-nudge', event: 'PostToolUse' },
-        { path: 'skill/redact-secrets', event: 'PostToolUse' },
         { path: 'posttool/task/team-member-start', event: 'PostToolUse' },
         { path: 'posttool/expect/fingerprint-saver', event: 'PostToolUse' },
       ];
@@ -190,7 +189,11 @@ describe('Async Hooks Registry', () => {
       // 110 -> 109: lifecycle/cc-version-check is sync now: an async hook's systemMessage reaches the model, not the person.
       // 109 to 108 (#4684): stop/goal-tracker is synchronous so its brake precedes the next tool call.
       // 108 -> 94: hook cull PR 1 retired 14 async hooks.
-      expect(asyncHooks.length, 'Should have exactly 94 async hooks').toBe(94);
+      expect(asyncHooks.length, 'Should have exactly 84 async hooks').toBe(84);
+      // 86 to 84: merges removed the notification/sound entry and the session-finalizer entry.
+      // 90 to 86: lean cut removed redact-secrets (two entries), expect/snapshot-recorder and chain-staleness-checker.
+      // 93 to 90: lean cut removed three async SessionStart or event hooks (analytics-liveness-check, hook-token-check, model-switch-telemetry; elicitation-result-logger was sync).
+      // 94 to 93: lean cut removed the Setup webhook-forwarder entry with the Setup event.
     });
 
     it('should NOT have async: true for blocking hooks', () => {
@@ -324,10 +327,9 @@ describe('Async Hooks Registry', () => {
       // Spot-check representative flattened entries
       const flattenedAsyncEntries = [
         'lifecycle/pattern-sync-pull',
-        'notification/desktop',
+        'notification/notify',
         'teammate-idle/progress-reporter',
         'posttool/commit-nudge',
-        'skill/redact-secrets',
         'posttool/task/team-member-start',
         'posttool/expect/fingerprint-saver',
       ];
