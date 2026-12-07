@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Lean agents: 36 to 32</title>
-<meta name="description" content="Four agents with zero spawns in 90 days leave the plugin, and every caller is rewired. Toggle each agent to see what takes over.">
+<title>Lean agents: 36 to 33</title>
+<meta name="description" content="Three agents with zero spawns in 90 days leave the plugin, and every caller is rewired. Toggle each agent to see what takes over.">
 <style>
   body{font:15px/1.5 system-ui,sans-serif;margin:2rem auto;max-width:46rem;padding:0 1rem;color:#1b1b1f;background:#fafafa}
   h1{font-size:1.4rem;margin:0 0 .25rem}
@@ -20,11 +20,11 @@
   button{font:inherit;padding:.45rem .8rem;border:1px solid #2b6cb0;background:#2b6cb0;color:#fff;border-radius:.35rem;cursor:pointer;margin-top:1rem}
   pre{background:#f0f0f4;padding:.7rem;border-radius:.35rem;white-space:pre-wrap;font-size:.85rem}
 </style>
-<!-- ork-lab-head:start --><meta property="og:type" content="website"><meta property="og:site_name" content="OrchestKit"><meta property="og:title" content="Lean agents: 36 to 32"><meta property="og:description" content="Four agents with zero spawns in 90 days leave the plugin; each caller is rewired to what takes over."><meta property="og:url" content="https://orchestkit.dev/lab/lean-agents-36-to-32.html"><meta property="og:image" content="https://orchestkit.dev/opengraph-image"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Lean agents: 36 to 32"><meta name="twitter:description" content="Four agents with zero spawns in 90 days leave the plugin; each caller is rewired to what takes over."><meta name="twitter:image" content="https://orchestkit.dev/opengraph-image"><!-- ork-lab-head:end --></head>
+<!-- ork-lab-head:start --><meta property="og:type" content="website"><meta property="og:site_name" content="OrchestKit"><meta property="og:title" content="Lean agents: 36 to 33"><meta property="og:description" content="Three agents with zero spawns in 90 days leave the plugin; each caller is rewired to what takes over."><meta property="og:url" content="https://orchestkit.dev/lab/lean-agents-36-to-32.html"><meta property="og:image" content="https://orchestkit.dev/opengraph-image"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Lean agents: 36 to 33"><meta name="twitter:description" content="Three agents with zero spawns in 90 days leave the plugin; each caller is rewired to what takes over."><meta name="twitter:image" content="https://orchestkit.dev/opengraph-image"><!-- ork-lab-head:end --></head>
 <body>
-<h1>Lean agents: 36 to 32</h1>
-<p class="sub">Four agents had zero spawns in 90 days. Untick one to keep it and see the count.</p>
-<div class="meter"><span id="n">32</span><span>agents</span><div class="bar"><i id="fill" style="width:89%"></i></div><span>of 36</span></div>
+<h1>Lean agents: 36 to 33</h1>
+<p class="sub">Three agents with zero spawns in 90 days leave. security-layer-auditor stays until a release rebuilds the hook bundles. Untick one to keep it and see the count.</p>
+<div class="meter"><span id="n">33</span><span>agents</span><div class="bar"><i id="fill" style="width:92%"></i></div><span>of 36</span></div>
 <div id="list"></div>
 <button id="copy" type="button">Copy as prompt</button>
 <pre id="out"></pre>
@@ -32,8 +32,7 @@
 const AGENTS=[
   {n:"claude-design-orchestrator",why:"Parsed Claude Design exports for design-to-code import mode.",take:"design-to-code reads the export itself in its fork."},
   {n:"design-context-extractor",why:"Backed the design-context-extract skill through its agent key.",take:"The skill runs without an agent key; design-system-architect covers design tasks."},
-  {n:"genui-architect",why:"Catalog design for json-render. Only docs and comments named it.",take:"json-render-catalog skill, reference text reworded."},
-  {n:"security-layer-auditor",why:"Defense-in-depth pass. SubagentStop rules queued it.",take:"security-auditor takes the spawn rules."}
+  {n:"genui-architect",why:"Catalog design for json-render. Only docs and comments named it.",take:"json-render-catalog skill, reference text reworded."}
 ];
 const list=document.getElementById("list");
 AGENTS.forEach((a,i)=>{

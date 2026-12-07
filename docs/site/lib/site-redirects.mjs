@@ -180,6 +180,22 @@ function singlePageSkillRedirects(slugs) {
 // The site's own path redirects (canonical host).
 function pathRedirects(skillSlugs = []) {
 	return [
+		// Agents removed in the lean cut; their reference pages are gone.
+		{
+			source: "/docs/reference/agents/claude-design-orchestrator",
+			destination: "/docs/reference/agents",
+			permanent: false,
+		},
+		{
+			source: "/docs/reference/agents/design-context-extractor",
+			destination: "/docs/reference/agents",
+			permanent: false,
+		},
+		{
+			source: "/docs/reference/agents/genui-architect",
+			destination: "/docs/reference/agents",
+			permanent: false,
+		},
 		{
 			source: "/docs",
 			destination: "/docs/foundations/overview",
