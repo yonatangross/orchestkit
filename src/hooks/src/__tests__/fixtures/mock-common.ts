@@ -41,8 +41,6 @@ const SIDE_EFFECT_STUBS = {
   // I/O: rules file writes to disk
   writeRulesFile: vi.fn(() => true),
   // I/O: rules file reads from disk
-  rulesFileMatches: vi.fn(() => false),
-  rulesFileExists: vi.fn(() => false),
   // I/O: reads stdin
   readHookInput: vi.fn((): HookInput => ({ tool_name: '', session_id: 'test-session-123', tool_input: {} })),
   // Environment: reads cwd, env vars, git
@@ -302,8 +300,6 @@ export function mockLog(
     logHook: vi.fn<(...args: unknown[]) => void>(),
     logPermissionFeedback: vi.fn<(...args: unknown[]) => void>(),
     writeRulesFile: vi.fn(() => true),
-    rulesFileMatches: vi.fn(() => false),
-    rulesFileExists: vi.fn(() => false),
     readHookInput: vi.fn((): HookInput => ({ tool_name: '', session_id: 'test-session-123', tool_input: {} })),
     ...overrides,
   };

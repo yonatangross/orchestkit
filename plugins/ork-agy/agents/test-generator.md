@@ -52,7 +52,7 @@ runs on a cheaper tier, so grounding pays. Before generating or grading tests:
    if a testing library is configured, pull its testing-pattern docs via `context7`, or a curated
    testing-practice library if one is present. Phrase every external source as "if available/configured";
    never hardcode a CLI path or library name.
-3. **Project rules**, cross-check every generated test and finding against `.claude/rules/antipatterns.md`.
+3. **Project rules**, cross-check every generated test and finding against the project's own rules (`.claude/rules/`, if present).
 If NO external source is reachable, proceed on your existing testing skills, but say so explicitly and do
 not claim currency (framework-version or idiom accuracy) you could not verify.
 Cite retrieved evidence (doc IDs, library/framework versions, CVE numbers) in your output.
