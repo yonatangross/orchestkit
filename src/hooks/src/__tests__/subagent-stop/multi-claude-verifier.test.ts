@@ -404,6 +404,24 @@ describe('multi-claude-verifier', () => {
       expect(result.systemMessage).toContain('security-auditor');
       expect(result.systemMessage).toContain('LangGraph workflow');
     });
+
+    test('queues security-auditor once when sensitive files also trigger it', () => {
+      // Arrange - workflow-architect output that touches sensitive files (rule 4) as well as rule 6
+      const input = createSubagentStopInput(
+        'workflow-architect',
+        'Designed LangGraph state machine with .env config'
+      );
+
+      // Act
+      multiClaudeVerifier(input, testCtx);
+
+      // Assert
+      const calls = vi.mocked(writeFileSync).mock.calls;
+      const queueCall = calls.find(([path]) => (path as string).includes('verification-queue'));
+      const queue = JSON.parse(queueCall![1] as string);
+      const securityEntries = queue.verifications.filter((v: { agent: string }) => v.agent === 'security-auditor');
+      expect(securityEntries.length).toBe(1);
+    });
   });
 
   // ---------------------------------------------------------------------------
