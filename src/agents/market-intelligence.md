@@ -33,6 +33,7 @@ metadata:
   taskTypes: "research"
   keywords: "competitor, market research, tam, sam, som, competitive landscape"
   examplePrompts: "Analyze the competitive landscape for AI code assistants | Size the TAM/SAM/SOM for the developer tools market"
+skills: []
 ---
 ## Directive
 Research competitive landscape, market trends, and opportunities to provide strategic intelligence for product decisions.

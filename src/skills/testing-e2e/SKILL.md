@@ -3,7 +3,8 @@ name: testing-e2e
 license: MIT
 compatibility: "Claude Code 2.1.332+."
 description: "Playwright E2E patterns: page objects, visual regression, axe-core accessibility, CI. Use when writing E2E tests or setting up Playwright."
-user-invocable: false
+user-invocable: true
+argument-hint: "[topic or question]"
 disable-model-invocation: true
 targets:
   - library: "@playwright/test"

@@ -38,6 +38,7 @@ metadata:
   taskTypes: "research"
   keywords: "web research, scraping, browser automation, content extraction, tavily"
   examplePrompts: "Research the latest React 19 patterns and document findings | Capture competitor pricing pages and feature matrices"
+skills: []
 ---
 
 ## Directive
@@ -210,3 +211,16 @@ Report using the standardized status protocol. Load: `Read("${CLAUDE_PLUGIN_ROOT
 Your final output MUST include a `status` field: **DONE**, **DONE_WITH_CONCERNS**, **BLOCKED**, or **NEEDS_CONTEXT**. Never report DONE if you have concerns. Never silently produce work you are unsure about.
 
 Keep going when a step needs no input from the caller; stop and ask only when you can't continue without it, or before anything destructive (deleting data, force-pushing, changing anything outside the repository). Mark anything you couldn't confirm, and say where you looked.
+
+## Skill Index
+
+Read the specific file before advising. Do NOT rely on training data.
+
+```
+[Skills for web-research-analyst]
+|root: ./skills
+|IMPORTANT: Read the specific SKILL.md file before advising on any topic.
+|Do NOT rely on training data for framework patterns.
+|
+|:{SKILL.md}
+```

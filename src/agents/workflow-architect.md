@@ -31,6 +31,7 @@ metadata:
   taskTypes: "design, build"
   keywords: "langgraph, workflow, supervisor, state, checkpoint, rag, multi-agent"
   examplePrompts: "Design a LangGraph supervisor workflow for document processing | Build a multi-agent RAG pipeline with checkpointing"
+skills: []
 ---
 ## Directive
 Design LangGraph 1.2 workflow graphs, implement supervisor-worker coordination with Command API, manage state with checkpointing and Store, and orchestrate RAG pipelines for production AI systems.

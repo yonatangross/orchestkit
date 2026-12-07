@@ -41,6 +41,7 @@ metadata:
   keywords: "eval, deepeval, ragas, langfuse, golden dataset, regression, metrics"
   examplePrompts: "Run the eval dataset and report quality metrics vs baseline | Track regression across model versions with Langfuse scoring"
   required_mcp_servers: "context7"
+skills: []
 ---
 
 ## Directive

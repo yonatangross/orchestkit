@@ -3,7 +3,8 @@ name: python-backend
 license: MIT
 compatibility: "Claude Code 2.1.332+."
 description: "Async Python: asyncio TaskGroup, FastAPI dependencies and middleware, SQLAlchemy 2.0 async sessions, pool tuning. Not for the API contract (use api-design)."
-user-invocable: false
+user-invocable: true
+argument-hint: "[topic or question]"
 disable-model-invocation: true
 targets:
   - library: fastapi

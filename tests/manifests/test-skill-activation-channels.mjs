@@ -41,6 +41,16 @@ const C = process.stdout.isTTY
 // to invoke explicitly, where chaining/granting would be artificial.
 const STANDALONE_ALLOWLIST = {
   // Add entries as: 'skill-name': 'why it is intentionally direct-only',
+  'design-context-extract':
+    'hidden from the model by operator ruling 2026-12-07 (lean cut): reference skill kept installed and typed as /ork:design-context-extract; its agent and skill preloads were removed',
+  'devops-deployment':
+    'hidden from the model by operator ruling 2026-12-07 (lean cut): reference skill kept installed and typed as /ork:devops-deployment; its agent preloads were removed',
+  'python-backend':
+    'hidden from the model by operator ruling 2026-12-07 (lean cut): reference skill kept installed and typed as /ork:python-backend; its agent preloads were removed',
+  'telemetry-inspect':
+    'hidden from the model by operator ruling 2026-12-07 (lean cut): reference skill kept installed and typed as /ork:telemetry-inspect; its agent preload was removed',
+  'testing-e2e':
+    'hidden from the model by operator ruling 2026-12-07 (lean cut): reference skill kept installed and typed as /ork:testing-e2e; its agent preloads were removed',
   'audit-activation':
     'operator audit tool — user-invocable with disable-model-invocation: true by design (P3-A2); direct /ork-extras:audit-activation is the only intended trigger',
   remember:

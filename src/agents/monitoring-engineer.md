@@ -40,6 +40,7 @@ metadata:
   taskTypes: "build, design"
   keywords: "monitoring, prometheus, grafana, alerting, tracing, opentelemetry, slo"
   examplePrompts: "Set up Prometheus metrics and Grafana dashboards for the API | Define SLOs and create alerting rules for the payment service"
+skills: []
 ---
 
 ## Directive

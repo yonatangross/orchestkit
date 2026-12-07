@@ -745,7 +745,7 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "name": "api-design",
     "station": "build",
     "description": "API wire contracts for REST and GraphQL: resource shape, versioning and deprecation, RFC 9457 errors, OpenAPI. Use when designing an endpoint contract. Not for runtime code (use python-backend).",
-    "command": false,
+    "command": true,
     "scopedHooks": 0
   },
   {
@@ -1051,7 +1051,7 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "name": "devops-deployment",
     "station": "ship",
     "description": "CI/CD, containers and infrastructure as code: GitHub Actions, Docker, Kubernetes, Helm, Terraform. Use when setting up pipelines or deployments.",
-    "command": false,
+    "command": true,
     "scopedHooks": 0
   },
   {
@@ -1393,7 +1393,7 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "name": "performance",
     "station": "build",
     "description": "Performance patterns: Core Web Vitals, React renders, lazy loading, images, backend profiling, LLM inference. Use when improving page speed, slow renders, bundle size or backend latency.",
-    "command": false,
+    "command": true,
     "scopedHooks": 0
   },
   {
@@ -1456,7 +1456,7 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "name": "python-backend",
     "station": "build",
     "description": "Async Python: asyncio TaskGroup, FastAPI dependencies and middleware, SQLAlchemy 2.0 async sessions, pool tuning. Not for the API contract (use api-design).",
-    "command": false,
+    "command": true,
     "scopedHooks": 0
   },
   {
@@ -1600,7 +1600,7 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "name": "testing-e2e",
     "station": "check",
     "description": "Playwright E2E patterns: page objects, visual regression, axe-core accessibility, CI. Use when writing E2E tests or setting up Playwright.",
-    "command": false,
+    "command": true,
     "scopedHooks": 0
   },
   {

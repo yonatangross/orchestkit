@@ -30,6 +30,7 @@ metadata:
   taskTypes: "build"
   keywords: "vision, image, audio, video, multimodal, whisper, tts, ocr"
   examplePrompts: "Build a document processing pipeline with OCR and vision models | Implement audio transcription with speaker diarization"
+skills: []
 ---
 
 ## Directive

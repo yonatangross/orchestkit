@@ -5,10 +5,11 @@ description: "User-invocable commands for common development workflows."
 
 # Workflows Skills
 
-**50 skills** for user-invocable commands for common development workflows.
+**55 skills** for user-invocable commands for common development workflows.
 
 | Skill | Type | Complexity | Description |
 |-------|------|------------|-------------|
+| [API Design](/docs/reference/skills/api-design) | Command | medium | API wire contracts for REST and GraphQL: resource shape, versioning and deprecation, RFC 9457 errors, OpenAPI. Use wh... |
 | [Assess](/docs/reference/skills/assess) | Command | high | Rates code, designs or approaches 0-10 across quality dimensions with pros, cons and fixes. Use when evaluating or co... |
 | [Audit Activation](/docs/reference/skills/audit-activation) | Command | medium | Audits sub-agent activation from telemetry: attempted, started, completed, unattributed spawns, and zero-start agents... |
 | [Audit Full](/docs/reference/skills/audit-full) | Command | max | Whole-codebase audit in one 1M-token pass: security, architecture and dependencies with severity-ranked findings. Use... |
@@ -31,6 +32,7 @@ description: "User-invocable commands for common development workflows."
 | [Design Stylecards](/docs/reference/skills/design-stylecards) | Command | low | Catalog of named aesthetic recipes: shadow stacks, glass, gradients, type scales as copy-paste values. Use for polish... |
 | [Design To Code](/docs/reference/skills/design-to-code) | Command | complex | Turns a Claude Design export (zip or standalone HTML), a mockup or a screenshot into React components that reuse exis... |
 | [Dev](/docs/reference/skills/dev) | Command | medium | One-command dev loop: portless HTTPS subdomain, emulate API mocks, dev server and an agent-browser session keyed to t... |
+| [Devops Deployment](/docs/reference/skills/devops-deployment) | Command | medium | CI/CD, containers and infrastructure as code: GitHub Actions, Docker, Kubernetes, Helm, Terraform. Use when setting u... |
 | [Disk Cleanup](/docs/reference/skills/disk-cleanup) | Command | low | Frees the disk that agents and worktrees leave behind: caches, merged worktrees, Docker build cache, old logs. Dry ru... |
 | [Doctor](/docs/reference/skills/doctor) | Command | low | Diagnoses OrchestKit and project health: manifests, hooks, skills, agents, MCP servers, CC version and permissions, w... |
 | [Dream](/docs/reference/skills/dream) | Command | low | Formerly dream, now memory dream. Use when /ork:dream is typed to tidy and prune memory entries. Removed 2027-01-31. |
@@ -47,8 +49,10 @@ description: "User-invocable commands for common development workflows."
 | [Langgraph](/docs/reference/skills/langgraph) | Reference | high | LangGraph 1.x Python workflow patterns: state, routing, parallel, supervisor-worker, tool calling, checkpointing, hum... |
 | [Memory](/docs/reference/skills/memory) | Command | medium | Memory in three verbs: remember (store a decision or pattern), search (search, load, history, viz, status) and dream ... |
 | [Page Serve](/docs/reference/skills/page-serve) | Command | low | Serves a static HTML page at a stable https://NAME.localhost/ URL via portless, never a port, and stops it on request... |
+| [Performance](/docs/reference/skills/performance) | Command | high | Performance patterns: Core Web Vitals, React renders, lazy loading, images, backend profiling, LLM inference. Use whe... |
 | [Prd To Goal](/docs/reference/skills/prd-to-goal) | Command | low | Turns a PRD, issue or spec into one copy-paste /goal line of AND-joined boolean checks. Use when running /goal agains... |
 | [Prompt Focus](/docs/reference/skills/prompt-focus) | Command | low | Shows where your attention went from your own Claude Code and Codex prompts over 20 weeks, as a local counts-only rep... |
+| [Python Backend](/docs/reference/skills/python-backend) | Command | medium | Async Python: asyncio TaskGroup, FastAPI dependencies and middleware, SQLAlchemy 2.0 async sessions, pool tuning. Not... |
 | [Release Sync](/docs/reference/skills/release-sync) | Command | low | After a version tag, syncs CHANGELOG and release notes to NotebookLM and the knowledge base, optionally a podcast. Us... |
 | [Remember](/docs/reference/skills/remember) | Command | low | Formerly remember, now memory remember. Use when /ork:remember is typed to store a decision in the knowledge graph. R... |
 | [Review Artifact Comments](/docs/reference/skills/review-artifact-comments) | Command | low | Works through review comments in a plan or research artifact: replies, resolves, hands off to iterate-plan or iterate... |
@@ -56,6 +60,7 @@ description: "User-invocable commands for common development workflows."
 | [Setup](/docs/reference/skills/setup) | Command | medium | Onboarding wizard: scans the codebase and stack, recommends skills and MCP servers, scores readiness. Use when settin... |
 | [Swarm Migrate](/docs/reference/skills/swarm-migrate) | Command | high | Cross-repo migration swarm: a coordinator and one subagent per repo apply one change, open GitHub PRs, wait for CI, k... |
 | [Telemetry Inspect](/docs/reference/skills/telemetry-inspect) | Command | low | Read-only check of this project's OrchestKit telemetry files: write counts, sizes, schema locks, growth and orphans. ... |
+| [Testing E2E](/docs/reference/skills/testing-e2e) | Command | medium | Playwright E2E patterns: page objects, visual regression, axe-core accessibility, CI. Use when writing E2E tests or s... |
 | [Verify](/docs/reference/skills/verify) | Command | high | Grades work for merge: runs unit, integration and E2E suites plus security and type checks, scores 0-10 with a VERIFI... |
 | [Visualize Plan](/docs/reference/skills/visualize-plan) | Command | medium | Renders planned changes as before/after architecture, risk heat maps, execution order and dependency graphs in ASCII,... |
 | [Write Prd](/docs/reference/skills/write-prd) | Command | medium | Product Requirements Documents: 8-section template, user stories, acceptance criteria, go/no-go. Use when writing a P... |

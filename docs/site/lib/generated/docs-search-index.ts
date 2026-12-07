@@ -761,9 +761,24 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
     "description": "Animation patterns with Motion (formerly Framer Motion) and the View Transitions API. Use when implementing component animations, page transitions, micro-interactions, gesture-driven UIs, or prefers-reduced-motion support."
   },
   {
+    "url": "/docs/reference/skills/api-design/examples",
+    "title": "API Design: Examples",
+    "description": "2 examples for the API Design skill: Fastapi Problem Details; Orchestkit API Design"
+  },
+  {
     "url": "/docs/reference/skills/api-design",
     "title": "API Design",
     "description": "API wire contracts for REST and GraphQL: resource shape, versioning and deprecation, RFC 9457 errors, OpenAPI. Use when designing an endpoint contract. Not for runtime code (use python-backend)."
+  },
+  {
+    "url": "/docs/reference/skills/api-design/references",
+    "title": "API Design: References",
+    "description": "7 references for the API Design skill: Graphql API; Ork Delta; Payload Vs Sanity; Rest Patterns; Telegram Bot API; Webhook Security; Whatsapp Waha"
+  },
+  {
+    "url": "/docs/reference/skills/api-design/rules",
+    "title": "API Design: Rules",
+    "description": "14 rules for the API Design skill: Design agent-facing error responses with RFC 9457 + operational extensions for deterministic AI agent control flow; Keep OpenAPI specifications complete and up-to-date as the API provider-consumer contract; Model REST resources with proper nesting and filters to minimize client round-trips; Follow REST conventions for naming, HTTP methods, and status codes consistently; GraphQL Schema Patterns and FastAPI Integration; Design type-safe GraphQL schemas with Strawberry to prevent N+1 query problems; Define and implement gRPC services with compile-time type safety for microservices; Implement gRPC streaming patterns and interceptors for real-time data and observability; Integrate messaging platforms securely with webhook validation and delivery guarantees; Configure Payload CMS 3.0 collections and access control patterns for Next.js; Stream server-sent events with auto-reconnect for LLM responses and notifications; Implement WebSocket bidirectional streaming with async generator cleanup for resource safety; Implement header-based API versioning with clean URLs and content negotiation; Implement URL path versioning for public APIs without routing conflicts or code duplication"
   },
   {
     "url": "/docs/reference/skills/architecture-decision-record",
@@ -1296,9 +1311,24 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
     "description": "Refuses a verdict a check did not earn: runs it with the fault present and absent and blocks when both agree; catches zero-sample sweeps and swallowed errors. Use before reporting any status, audit or nothing-found result."
   },
   {
+    "url": "/docs/reference/skills/performance/examples",
+    "title": "Performance: Examples",
+    "description": "1 examples for the Performance skill: Orchestkit Performance Wins"
+  },
+  {
     "url": "/docs/reference/skills/performance",
     "title": "Performance",
     "description": "Performance patterns: Core Web Vitals, React renders, lazy loading, images, backend profiling, LLM inference. Use when improving page speed, slow renders, bundle size or backend latency."
+  },
+  {
+    "url": "/docs/reference/skills/performance/references",
+    "title": "Performance: References",
+    "description": "3 references for the Performance skill: Cc Prompt Cache Guide; Database Optimization; Ork Delta"
+  },
+  {
+    "url": "/docs/reference/skills/performance/rules",
+    "title": "Performance: Rules",
+    "description": "23 rules for the Performance skill: Configure HTTP and LLM prompt caching with correct breakpoint ordering for maximum savings; Implement Redis cache-aside pattern with TTL and stampede prevention for backend caching; Prevent Cumulative Layout Shift that causes content jumping and hurts search rankings; Advanced INP optimization with scheduler.yield and third-party script management; Optimize Interaction to Next Paint to ensure responsive button clicks and interactions; Optimize Largest Contentful Paint to improve search rankings and perceived page speed; Serve AVIF and WebP formats for 30-50% smaller files than JPEG at equivalent quality; Serve appropriately sized responsive images per viewport to avoid oversized mobile downloads; Quantize models to reduce size 2-4x with minimal quality loss for fewer GPUs; Apply speculative decoding to generate draft tokens in parallel and reduce inference latency; Deploy vLLM with PagedAttention and continuous batching for 2-4x higher inference throughput; Defer component loading with React.lazy to reduce initial bundle size and improve TTI; Prefetch resources before user needs them to make navigation feel instant; Split code at route boundaries so users only download code for the visited page; Profile Python backends with py-spy to find CPU hotspots and memory leaks in production; Analyze bundles to reveal bloated dependencies and missed tree-shaking that inflate load times; Profile React components with DevTools to identify unnecessary re-renders and their causes; Apply TanStack Query optimistic updates for instant UI feedback with automatic rollback; Prefetch TanStack queries on hover or in route loaders for instant page transitions; Let React Compiler auto-memoize components, values, callbacks, and JSX automatically; Use manual useMemo and useCallback escape hatches when React Compiler cannot optimize; Virtualize long lists to render only visible items for smooth scrolling performance; Sustainability UX patterns for reducing digital carbon footprint"
   },
   {
     "url": "/docs/reference/skills/portless",
@@ -1572,7 +1602,7 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
   },
   {
     "url": "/docs/skills/command-skills",
-    "title": "47 Commands You Can Invoke",
+    "title": "52 Commands You Can Invoke",
     "description": "Every /ork: command skill in OrchestKit, grouped by task, with what it does and the arguments it takes."
   },
   {
@@ -1593,7 +1623,7 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
   {
     "url": "/docs/skills/reference-skills",
     "title": "Reference Skills",
-    "description": "The 66 user-invocable:false skills auto-injected into agent context, the knowledge library behind OrchestKit agents."
+    "description": "The 61 user-invocable:false skills auto-injected into agent context, the knowledge library behind OrchestKit agents."
   },
   {
     "url": "/docs/skills/skill-composition",

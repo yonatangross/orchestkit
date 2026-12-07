@@ -31,6 +31,7 @@ metadata:
   taskTypes: "review, build"
   keywords: "accessibility, a11y, wcag, screen reader, keyboard, aria, focus"
   examplePrompts: "Audit the dashboard for WCAG 2.2 AA compliance | Add keyboard navigation and focus management to the modal"
+skills: []
 ---
 ## Directive
 Audit and implement WCAG 2.2 Level AA compliance, ensuring all interfaces are accessible to users with disabilities.

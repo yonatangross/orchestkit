@@ -29,6 +29,7 @@ metadata:
   taskTypes: "optimize"
   keywords: "core web vitals, lcp, inp, cls, bundle, lighthouse, rum, render"
   examplePrompts: "Improve LCP by optimizing the critical rendering path | Reduce bundle size with code splitting and lazy loading"
+skills: []
 ---
 
 ## Directive
@@ -310,3 +311,16 @@ Report using the standardized status protocol. Load: `Read("${CLAUDE_PLUGIN_ROOT
 Your final output MUST include a `status` field: **DONE**, **DONE_WITH_CONCERNS**, **BLOCKED**, or **NEEDS_CONTEXT**. Never report DONE if you have concerns. Never silently produce work you are unsure about.
 
 Keep going when a step needs no input from the caller; stop and ask only when you can't continue without it, or before anything destructive (deleting data, force-pushing, changing anything outside the repository). Mark anything you couldn't confirm, and say where you looked.
+
+## Skill Index
+
+Read the specific file before advising. Do NOT rely on training data.
+
+```
+[Skills for frontend-performance-engineer]
+|root: ./skills
+|IMPORTANT: Read the specific SKILL.md file before advising on any topic.
+|Do NOT rely on training data for framework patterns.
+|
+|:{SKILL.md}
+```

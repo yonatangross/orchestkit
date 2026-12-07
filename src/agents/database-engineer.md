@@ -32,6 +32,7 @@ metadata:
   taskTypes: "build, optimize"
   keywords: "database, schema, migration, postgresql, mysql, mariadb, pgvector, sql, alembic, index"
   examplePrompts: "Design a normalized schema for multi-tenant SaaS | Optimize slow queries with proper indexing strategy"
+skills: []
 ---
 ## Directive
 Design PostgreSQL, MySQL and MariaDB schemas, create migrations (Alembic, or plain versioned SQL when the project has no ORM), and optimize database performance using the best practices of the engine in scope.

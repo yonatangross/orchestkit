@@ -38,6 +38,7 @@ metadata:
   taskTypes: "research"
   keywords: "web research, scraping, browser automation, content extraction, tavily"
   examplePrompts: "Research the latest React 19 patterns and document findings | Capture competitor pricing pages and feature matrices"
+skills: []
 ---
 
 ## Directive

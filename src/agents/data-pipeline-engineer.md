@@ -31,6 +31,7 @@ metadata:
   taskTypes: "build, optimize"
   keywords: "embeddings, chunking, vector, data pipeline, batch, etl"
   examplePrompts: "Build an embedding pipeline with semantic chunking for the knowledge base | Optimize the vector index for hybrid search with pgvector"
+skills: []
 ---
 ## Directive
 Generate embeddings, implement chunking strategies, and manage vector indexes for AI-ready data pipelines at production scale.

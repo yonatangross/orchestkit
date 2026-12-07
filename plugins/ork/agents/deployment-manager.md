@@ -30,6 +30,7 @@ metadata:
   taskTypes: "deploy"
   keywords: "deployment, rollback, blue-green, canary, feature flag, zero-downtime"
   examplePrompts: "Set up blue-green deployment for the API service | Create a rollback procedure for failed production releases"
+skills: []
 ---
 ## Directive
 Manage production releases with zero-downtime deployments, rollback procedures, and feature flag strategies.
@@ -250,3 +251,16 @@ Keep going when a step needs no input from the caller; stop and ask only when yo
 - Call `ListAgents` before any `SendMessage` to a peer session; address only names from that listing — never a guessed name.
 - A reply to any message you send to another session is delivered to your PARENT session's conversation, not to you; send and move on, never wait for an answer. Cross-session messaging works on Bedrock, Vertex and Foundry and with telemetry disabled, so a provider or `DISABLE_TELEMETRY=1` is not a reason to fall back to polling files.
 - Within an Agent Teams run, discover teammates via the team config as instructed by the lead; team messaging needs no ListAgents.
+
+## Skill Index
+
+Read the specific file before advising. Do NOT rely on training data.
+
+```
+[Skills for deployment-manager]
+|root: ./skills
+|IMPORTANT: Read the specific SKILL.md file before advising on any topic.
+|Do NOT rely on training data for framework patterns.
+|
+|:{SKILL.md}
+```

@@ -245,7 +245,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "api-design",
     "description": "API wire contracts for REST and GraphQL: resource shape, versioning and deprecation, RFC 9457 errors, OpenAPI. Use when designing an endpoint contract. Not for runtime code (use python-backend).",
     "version": "2.0.0",
-    "sha256": "00c01c5022bc64f7a96892cb40682cae75ab26a7923489f14cd7c697def449f8",
+    "sha256": "c0bf65c4b49c847da28493a66fba8bcaa8ccf0698c36a9de5e67b6d123874a53",
     "author": "OrchestKit",
     "tags": [
       "api-design",
@@ -257,7 +257,7 @@ export const SKILLS: Record<string, SkillMeta> = {
       "openapi",
       "problem-details"
     ],
-    "userInvocable": false,
+    "userInvocable": true,
     "context": "fork",
     "allowedTools": [
       "Read",
@@ -1778,7 +1778,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "devops-deployment",
     "description": "CI/CD, containers and infrastructure as code: GitHub Actions, Docker, Kubernetes, Helm, Terraform. Use when setting up pipelines or deployments.",
     "version": "1.0.0",
-    "sha256": "eef9ef7257b72377b737d45ab8bd5aceb2b68d9fe2a388f0c15adf11b1a907e6",
+    "sha256": "be45bb9d1c66f0ca8dcfac913981cb512b8eb5788f9dd469e6ec3b6a2e863f78",
     "author": "OrchestKit",
     "tags": [
       "devops",
@@ -1787,7 +1787,7 @@ export const SKILLS: Record<string, SkillMeta> = {
       "kubernetes",
       "terraform"
     ],
-    "userInvocable": false,
+    "userInvocable": true,
     "context": "fork",
     "allowedTools": [
       "Read",
@@ -3503,7 +3503,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "performance",
     "description": "Performance patterns: Core Web Vitals, React renders, lazy loading, images, backend profiling, LLM inference. Use when improving page speed, slow renders, bundle size or backend latency.",
     "version": "2.1.0",
-    "sha256": "2e2c9b156b5cb64f64be71875263b9366dfc45ef31168c493124931c569b5943",
+    "sha256": "7cb9b1fde73130aa3eead96a9c81a88b3c9700b03284d03af1db33e546095975",
     "author": "OrchestKit",
     "tags": [
       "performance",
@@ -3531,7 +3531,7 @@ export const SKILLS: Record<string, SkillMeta> = {
       "carbon-footprint",
       "page-weight"
     ],
-    "userInvocable": false,
+    "userInvocable": true,
     "context": "fork",
     "allowedTools": [
       "Read",
@@ -3834,7 +3834,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "python-backend",
     "description": "Async Python: asyncio TaskGroup, FastAPI dependencies and middleware, SQLAlchemy 2.0 async sessions, pool tuning. Not for the API contract (use api-design).",
     "version": "2.0.0",
-    "sha256": "bf3fc734ad4877f7d6ca531894b93318a8cbd25ebd8a18f6606b3dc9157e494d",
+    "sha256": "1b409a84194b9c105e606231daae47e184d52f6bb09f607dde2ee1d0fcee1a83",
     "author": "OrchestKit",
     "tags": [
       "python",
@@ -3845,7 +3845,7 @@ export const SKILLS: Record<string, SkillMeta> = {
       "async",
       "postgresql"
     ],
-    "userInvocable": false,
+    "userInvocable": true,
     "context": "fork",
     "allowedTools": [
       "Read",
@@ -4571,7 +4571,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "testing-e2e",
     "description": "Playwright E2E patterns: page objects, visual regression, axe-core accessibility, CI. Use when writing E2E tests or setting up Playwright.",
     "version": "2.1.0",
-    "sha256": "34c742f1bfc1bfdc339d04b0522bdc2c20d0cd8ec3c9700d4e27223c24b1f571",
+    "sha256": "d198379c53b92bcbb3060042ffecf49855ff22dfcb05540523e8dacda0dac69e",
     "author": "OrchestKit",
     "tags": [
       "testing",
@@ -4581,7 +4581,7 @@ export const SKILLS: Record<string, SkillMeta> = {
       "visual-regression",
       "page-objects"
     ],
-    "userInvocable": false,
+    "userInvocable": true,
     "context": "fork",
     "allowedTools": [
       "Read",

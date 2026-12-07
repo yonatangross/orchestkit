@@ -57,7 +57,7 @@ export const GRAPH_NODES: SkillGraphNode[] = [
   {
     "id": "api-design",
     "label": "API Design",
-    "type": "reference",
+    "type": "command",
     "complexity": "medium",
     "category": "backend",
     "hasDeps": false,
@@ -397,7 +397,7 @@ export const GRAPH_NODES: SkillGraphNode[] = [
   {
     "id": "devops-deployment",
     "label": "Devops Deployment",
-    "type": "reference",
+    "type": "command",
     "complexity": "medium",
     "category": "devops",
     "hasDeps": false,
@@ -777,9 +777,9 @@ export const GRAPH_NODES: SkillGraphNode[] = [
   {
     "id": "performance",
     "label": "Performance",
-    "type": "reference",
+    "type": "command",
     "complexity": "high",
-    "category": "other",
+    "category": "workflow",
     "hasDeps": false,
     "depCount": 0,
     "usedByCount": 0
@@ -847,7 +847,7 @@ export const GRAPH_NODES: SkillGraphNode[] = [
   {
     "id": "python-backend",
     "label": "Python Backend",
-    "type": "reference",
+    "type": "command",
     "complexity": "medium",
     "category": "backend",
     "hasDeps": false,
@@ -1007,7 +1007,7 @@ export const GRAPH_NODES: SkillGraphNode[] = [
   {
     "id": "testing-e2e",
     "label": "Testing E2E",
-    "type": "reference",
+    "type": "command",
     "complexity": "medium",
     "category": "testing",
     "hasDeps": false,

@@ -30,6 +30,7 @@ metadata:
   taskTypes: "deploy"
   keywords: "deployment, rollback, blue-green, canary, feature flag, zero-downtime"
   examplePrompts: "Set up blue-green deployment for the API service | Create a rollback procedure for failed production releases"
+skills: []
 ---
 ## Directive
 Manage production releases with zero-downtime deployments, rollback procedures, and feature flag strategies.

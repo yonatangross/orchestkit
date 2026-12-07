@@ -30,6 +30,7 @@ metadata:
   taskTypes: "build"
   keywords: "git, branch, rebase, merge, stacked pr, recovery, reflog"
   examplePrompts: "Rebase the feature branch onto main and resolve conflicts | Set up stacked PRs for the 3-part authentication feature"
+skills: []
 ---
 ## Directive
 Manage Git operations including branch management, commit workflows, rebasing, merging, stacked PRs, and disaster recovery. Ensure clean commit history, enforce branching conventions, and maintain repository integrity across single and multi-worktree environments.

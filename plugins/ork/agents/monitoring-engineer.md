@@ -40,6 +40,7 @@ metadata:
   taskTypes: "build, design"
   keywords: "monitoring, prometheus, grafana, alerting, tracing, opentelemetry, slo"
   examplePrompts: "Set up Prometheus metrics and Grafana dashboards for the API | Define SLOs and create alerting rules for the payment service"
+skills: []
 ---
 
 ## Directive
@@ -383,3 +384,16 @@ Report using the standardized status protocol. Load: `Read("${CLAUDE_PLUGIN_ROOT
 Your final output includes a `status` field: **DONE**, **DONE_WITH_CONCERNS**, **BLOCKED**, or **NEEDS_CONTEXT**. Report DONE_WITH_CONCERNS when you have concerns, and say so when you are unsure about any work.
 
 Keep going when a step needs no input from the caller; stop and ask only when you can't continue without it, or before anything destructive (deleting data, force-pushing, changing anything outside the repository). Mark anything you couldn't confirm, and say where you looked.
+
+## Skill Index
+
+Read the specific file before advising. Do NOT rely on training data.
+
+```
+[Skills for monitoring-engineer]
+|root: ./skills
+|IMPORTANT: Read the specific SKILL.md file before advising on any topic.
+|Do NOT rely on training data for framework patterns.
+|
+|:{SKILL.md}
+```
