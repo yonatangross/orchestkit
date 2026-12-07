@@ -119,7 +119,7 @@ export const PLUGINS: Plugin[] = [
   {
     "name": "ork-extras",
     "description": "Opt-in reference skills split out of ork: 2 skills, no agents or hooks.",
-    "fullDescription": "Opt-in OrchestKit reference skills: library patterns (LangGraph, RAG, MCP, Vite, Zustand, Storybook and more) engineering domain guides (accessibility, distributed systems, DDD, release management) and slash-only operator tools (audit-full, careful, freeze, swarm-migrate and more). Skills only, no agents or hooks. Install next to ork.",
+    "fullDescription": "Opt-in OrchestKit skills: distributed-systems (reference) and swarm-migrate (slash-only migration tool). Skills only, no agents or hooks. Install next to ork.",
     "category": "development",
     "version": "10.24.5", // x-release-please-version
     "skillCount": 2,

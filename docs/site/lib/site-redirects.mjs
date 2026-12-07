@@ -121,7 +121,6 @@ const RETIRED_SKILL_PAGES = [
 	["design-import", "design-to-code"],
 	["design-ship", "design-to-code"],
 	["design-stylecards", "design-to-code"],
-	["distributed-systems", "architecture-patterns"],
 	["domain-driven-design", "architecture-patterns"],
 	["figma-design-handoff", "design-to-code"],
 	["freeze", "disk-cleanup"],
@@ -134,7 +133,6 @@ const RETIRED_SKILL_PAGES = [
 	["langgraph", "implement"],
 	["llm-integration", "testing-llm"],
 	["mcp-patterns", "configure"],
-	["mcp-visual-output", "glyph"],
 	["memory-fabric", "memory"],
 	["monitoring-observability", "devops-deployment"],
 	["multi-surface-render", "design-to-code"],
@@ -152,7 +150,6 @@ const RETIRED_SKILL_PAGES = [
 	["ui-components", "component-search"],
 	["user-research", "write-prd"],
 	["vite-advanced", "performance"],
-	["web-research-workflow", "browser-tools"],
 	["zustand-patterns", "react-server-components-framework"],
 ];
 

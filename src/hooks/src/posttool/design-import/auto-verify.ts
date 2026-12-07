@@ -5,8 +5,8 @@
  * Design-Import Auto-Verify (#1386)
  *
  * PostToolUse hook that fires after a design import completes successfully:
- * /ork:design-to-code in import mode (design-import merged into it), or the
- * old /ork:design-import name, which is kept as an alias.
+ * /ork:design-to-code in import mode (design-import merged into it). The old
+ * design-import name is still matched, though its alias skill was removed.
  * Reads the most recent provenance file and injects a system reminder nudging
  * Claude to run /ork:expect against the freshly-imported components.
  * Non-blocking — failures here never roll back the import.

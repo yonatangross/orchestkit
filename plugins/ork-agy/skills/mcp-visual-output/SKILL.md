@@ -23,7 +23,7 @@ Protocol target: the MCP Apps extension, spec revision `2026-01-26` (`LATEST_PRO
 
 Upgrade plain MCP tool responses to interactive dashboards rendered inside AI conversations. Built on `@json-render/mcp`, which bridges the json-render spec system with MCP's tool/resource model -- the AI generates a typed JSON spec, and a sandboxed iframe renders it as an interactive UI.
 
-> **Building an MCP server from scratch?** Use `ork-extras:mcp-patterns` for server setup, transport, and security. This skill focuses on the **visual output layer** after your server is running.
+> **Building an MCP server from scratch?** Server and spec versions are in the doctor skill's `references/mcp-version-matrix.md`. This skill focuses on the **visual output layer** after your server is running.
 >
 
 ## Decision Tree -- Which File to Read
@@ -265,4 +265,4 @@ The AI generates a spec like this -- flat element map, no nesting beyond 2 level
 
 ## Related Skills
 
-- `ork-extras:mcp-patterns` -- MCP server building, transport, security
+- `ork:doctor` -- MCP version matrix (`references/mcp-version-matrix.md`)

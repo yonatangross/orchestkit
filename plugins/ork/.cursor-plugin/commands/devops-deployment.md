@@ -169,7 +169,7 @@ threshold, config or ordering decision, not the vendor tutorial.
 | structlog context binding | https://www.structlog.org/en/stable/contextvars.html (the bind-then-call ordering stays in `skills/devops-deployment/references/ork-delta.md`) |
 | Trivy severity filtering and scan configuration | https://trivy.dev/latest/docs/configuration/filtering/ (the house image-scan CI wiring stays in `skills/devops-deployment/references/docker-patterns.md`, the weekly-scan schedule and severity floor in `skills/devops-deployment/references/ork-delta.md`) |
 | CloudFront invalidation semantics and cost | https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/Invalidation.html (the sync-then-invalidate order stays in `skills/devops-deployment/references/ork-delta.md`) |
-| Pre-launch security, load-testing and monitoring checklists | `ork:security-patterns`, `ork:testing-perf`, `ork-extras:monitoring-observability` (the deploy-day checklist stays in `skills/devops-deployment/references/checklists-and-templates.md`) |
+| Pre-launch security, load-testing and monitoring checklists | `ork:security-patterns`, `ork:testing-perf` (the deploy-day checklist stays in `skills/devops-deployment/references/checklists-and-templates.md`) |
 
 
 ## Deployment Checklist & Templates

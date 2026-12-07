@@ -127,8 +127,8 @@ fi
 
 # --- 4. a frontmatter handler counts whatever command it runs -----------------
 # hooks.json entries count by type, so skill frontmatter must too (#5078). Matching
-# the run-hook wrapper left out handlers that run their own script, as freeze and
-# careful do. A fixture tree, because the counter resolves paths from its own location.
+# the run-hook wrapper left out handlers that run their own script.
+# A fixture tree, because the counter resolves paths from its own location.
 echo ""
 echo "--- 4: a skill handler that does not use run-hook still counts ---"
 rm -f "$SHIM_DIR/grep"

@@ -466,7 +466,7 @@ CC 2.1.128 extends `--channels` (the MCP-server-pushes-into-session feature, ori
 
 Place in the org's managed settings file (typically `/etc/claude-code/managed-settings.json` or the path your enterprise installer writes to). Without this flag, console-auth users on managed orgs see a "channels disabled by managed policy" message when invoking `--channels`.
 
-**Action for OrchestKit**: None for personal use. Enterprise admins shipping OrchestKit alongside `claude` for API-key-auth teams should add `channelsEnabled: true` to the managed-settings bundle if channel-relayed permission prompts (the `ork-extras:portless` + channels combo, the brainstorm-on-mobile flow) are part of the rollout.
+**Action for OrchestKit**: None for personal use. Enterprise admins shipping OrchestKit alongside `claude` for API-key-auth teams should add `channelsEnabled: true` to the managed-settings bundle if channel-relayed permission prompts (the portless + channels combo, the brainstorm-on-mobile flow) are part of the rollout.
 
 ## CC 2.1.129 Settings
 
@@ -485,7 +485,7 @@ Before 2.1.129, `Bash(mkdir *)` and `Bash(touch *)` allow rules in `.claude/sett
 }
 ```
 
-**Impact for OrchestKit**: Skills that scaffold project structure (`ork:implement`, `ork:cover`, `ork-extras:portless`) no longer need `Bash(mkdir:./*)`-style explicit path enumeration to silence prompts on project-relative `mkdir`/`touch` calls. If your `.claude/settings.local.json` has accumulated workaround entries from older CC, they're now redundant — the canonical glob form works.
+**Impact for OrchestKit**: Skills that scaffold project structure (`ork:implement`, `ork:cover`) no longer need `Bash(mkdir:./*)`-style explicit path enumeration to silence prompts on project-relative `mkdir`/`touch` calls. If your `.claude/settings.local.json` has accumulated workaround entries from older CC, they're now redundant — the canonical glob form works.
 
 ### `--plugin-url <url>` for One-Off `.zip` Plugin Loading
 

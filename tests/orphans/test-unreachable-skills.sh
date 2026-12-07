@@ -137,7 +137,7 @@ wired_count="$(grep -c . < "$TMP/wired.txt" | tr -d ' ')"
 #   down. 45 still catches the failure this guard exists for, a parser
 #   returning near-zero, while leaving room for further dead-edge cleanup.
 MIN_AGENTS_DECLARING=30
-MIN_WIRED_NAMES=15  # lowered 45 to 15 in the lean cut: preloads of hidden and deleted skills dropped (measured 15)
+MIN_WIRED_NAMES=10  # lean cut: 45 to 10; measured 15, kept below it so ordinary churn never trips
 if [[ "$agents_declaring" -lt "$MIN_AGENTS_DECLARING" || "$wired_count" -lt "$MIN_WIRED_NAMES" ]]; then
     echo -e "${RED}${BOLD}ABORT: reference parser looks broken, refusing to accuse anything.${NC}"
     echo "  agents declaring 'skills:'  : $agents_declaring (floor $MIN_AGENTS_DECLARING)"

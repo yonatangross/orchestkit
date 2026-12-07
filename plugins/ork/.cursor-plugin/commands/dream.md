@@ -81,4 +81,3 @@ This alias goes away after 2027-01-31. Update scripts, notes and muscle memory t
 ## Related Skills
 
 - `memory`: the merged skill (remember, search and dream verbs)
-- `remember`: the other alias, for the remember verb

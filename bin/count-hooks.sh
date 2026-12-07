@@ -8,7 +8,7 @@
 #   3. Skill frontmatter — `type: command` and `type: http` handlers
 #
 # Same rule in all three: a handler is a hook whatever it runs, so one that runs
-# its own script (freeze, careful) counts like one that uses run-hook.mjs.
+# its own script counts like one that uses run-hook.mjs.
 #
 # Output format (eval-friendly):
 #   GLOBAL=93 AGENT=22 SKILL=6 TOTAL=121

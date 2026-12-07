@@ -276,7 +276,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "auto",
     "description": "Default front door for goal-shaped requests: classifies a plain-English goal and routes it to the right skill. Use for do this, figure out, I want, help me, fix, build, improve. Not for browsing skills (use help).",
     "version": "1.0.0",
-    "sha256": "ac61f36a36dd5e3230a8d398878a98919b48c04717c8502074453bda704bb11c",
+    "sha256": "26e8e9c061b183975813f0bff78f3099dcc86c50e75ce53e96cacbada346d8de",
     "author": "OrchestKit",
     "tags": [
       "router",
@@ -386,7 +386,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "browser-tools",
     "description": "Safety rules over the upstream agent-browser skill: scraping ethics, auth, request pacing, local URLs. Use for browser automation.",
     "version": "6.1.0",
-    "sha256": "cb775c71c01641f6b45c3c334dad850a897bebd1988d65550a434bf6b992de2e",
+    "sha256": "8add2014ff5ff4c24e73a8cfd18fc699da8792824485a2a35f94415f8a79a910",
     "author": "OrchestKit",
     "tags": [
       "browser",
@@ -1074,7 +1074,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "design-to-code",
     "description": "Turns a Claude Design export (zip or standalone HTML), a mockup or a screenshot into React components that reuse existing ones; ship mode adds tests and a PR. Use when a design should become code, or for Storybook MCP tools.",
     "version": "2.0.0",
-    "sha256": "8573334ec49b3b3dac555d0512aeebb72cb48f808c9dd6896b8c95bc959b80d0",
+    "sha256": "0b789d7cad4527534bb74cd3feacd37290bf43197f605124a2d8c4b3a6134b93",
     "author": "OrchestKit",
     "tags": [
       "design-to-code",
@@ -1193,7 +1193,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "devops-deployment",
     "description": "CI/CD, containers and infrastructure as code: GitHub Actions, Docker, Kubernetes, Helm, Terraform. Use when setting up pipelines or deployments.",
     "version": "1.0.0",
-    "sha256": "92b015cc79717e89ccd2b8f161f5381b253fe7cbe0f5943b56d73b09d0514282",
+    "sha256": "0974b94421a53da55a77e6a284cfb92ea041af5cddf5a8398ef4f75ef30ae99d",
     "author": "OrchestKit",
     "tags": [
       "devops",
@@ -1410,7 +1410,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "dream",
     "description": "Formerly dream, now memory dream. Use when /ork:dream is typed to tidy and prune memory entries. Removed 2027-01-31.",
     "version": "2.0.0",
-    "sha256": "2ac1dd3fdb035776c92734cf290bd406a1be61c854eb99bbc2e8e701f901960f",
+    "sha256": "d77c419e1b06b2075da406d43262ade9625c0f8cfbba3b8aa247b25afd0b79a0",
     "author": "OrchestKit",
     "tags": [
       "memory",
@@ -2049,7 +2049,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "mcp-visual-output",
     "description": "Renders MCP tool JSON results as dashboards via @json-render/mcp (stat grids, tables, badges). Use when a result reads better visually. Not for building the server.",
     "version": "1.1.0",
-    "sha256": "a5bb2ce47d8ddd21ec58de9d010672693656f5f01b44ddca56282719b3855566",
+    "sha256": "569a66f0fafc100e53826c644d0a196a88cc26d43f8dcb13fe787de36130c043",
     "author": "OrchestKit",
     "tags": [
       "mcp",
