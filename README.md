@@ -3,7 +3,7 @@
 
 <img src="docs/banner.png" alt="OrchestKit - Stop explaining your stack. Start shipping." width="100%" />
 
-**<!--ork:skills-->67<!--/ork--> skills · <!--ork:agents-->33<!--/ork--> agents · <!--ork:hooks-->129<!--/ork--> hooks**
+**<!--ork:skills-->61<!--/ork--> skills · <!--ork:agents-->33<!--/ork--> agents · <!--ork:hooks-->129<!--/ork--> hooks**
 
 [![Claude Code](https://img.shields.io/badge/Claude_Code-≥2.1.332-7C3AED?style=for-the-badge&logo=anthropic)](https://claude.ai/claude-code)
 [![License](https://img.shields.io/badge/License-MIT-yellow?style=for-the-badge)](./LICENSE)
@@ -65,14 +65,14 @@ Measured 2026-09-08 on pi 0.85, Codex CLI and cursor-agent. Details, commands an
 
 | Host | Skills | Agents | Hooks | Install | Needs |
 |---|---|---|---|---|---|
-| Claude Code | 65 + 2 ork-extras | 33 | 129 | plugin (CLI) | Claude Code 2.1.332 or newer |
-| Cursor | 65 + 2 ork-extras | 33 | not yet (#4004) | plugin (Settings) |  |
+| Claude Code | 59 + 2 ork-extras | 33 | 129 | plugin (CLI) | Claude Code 2.1.332 or newer |
+| Cursor | 59 + 2 ork-extras | 33 | not yet (#4004) | plugin (Settings) |  |
 | Codex | 9 | 4 roles | not yet (#4004) | ork-codex pack |  |
-| Devin | 65 | 33 | 46 of 78 | plugin (git) |  |
-| OpenCode | 8 | none | none | skills.sh |  |
-| Muse Code | 65 | none | none | plugin (muse) |  |
-| Pi | 65 | ? | not yet (#4004) | pi manifest |  |
-| Antigravity | 65 | 33 | none | ork-agy plugin |  |
+| Devin | 59 | 33 | 46 of 78 | plugin (git) |  |
+| OpenCode | 7 | none | none | skills.sh |  |
+| Muse Code | 59 | none | none | plugin (muse) |  |
+| Pi | 59 | ? | not yet (#4004) | pi manifest |  |
+| Antigravity | 59 | 33 | none | ork-agy plugin |  |
 
 `+ N ork-extras` is the opt-in second plugin, installed on its own. `?` means not measured yet, never zero. `none` is a measured zero: the host was read and the pack registers nothing there. `not yet` means a tracked issue will bring it. Devin hooks are the hooks.json entries that land on the events Devin fires.
 
@@ -109,7 +109,7 @@ Settings → Plugins / marketplaces → add `yonatangross/orchestkit` → enable
 Starter 12 from measured installs plus the ork skills we retain (full why table under [Install](#install)):
 
 ```bash
-npx skills add yonatangross/orchestkit -s devops-deployment -s architecture-decision-record -s brainstorm -s expect -s auto -s review-pr -s fix-issue -s commit
+npx skills add yonatangross/orchestkit -s devops-deployment -s brainstorm -s expect -s auto -s review-pr -s fix-issue -s commit
 ```
 
 Full catalog: `npx skills add yonatangross/orchestkit` (hundreds of SKILL.md files; do not treat that as unique users). Live install totals stay on the skills.sh badge above.
@@ -137,7 +137,7 @@ OrchestKit gives Claude **persistent knowledge** of production patterns that wor
 
 | Component | Details |
 |-----------|---------|
-| **<!--ork:skills-->67<!--/ork--> Skills** | <!--ork:skills-core-->65<!--/ork--> in core `ork` (workflows, FastAPI, React 19, testing, security, database design) and <!--ork:skills-extras-->2<!--/ork--> opt-in reference skills in `ork-extras` (RAG, LangGraph, MCP, accessibility), loaded on-demand with zero overhead |
+| **<!--ork:skills-->61<!--/ork--> Skills** | <!--ork:skills-core-->59<!--/ork--> in core `ork` (workflows, FastAPI, React 19, testing, security, database design) and <!--ork:skills-extras-->2<!--/ork--> opt-in reference skills in `ork-extras` (RAG, LangGraph, MCP, accessibility), loaded on-demand with zero overhead |
 | **<!--ork:agents-->33<!--/ork--> Agents** | Specialized personas (backend-architect, frontend-dev, security-auditor) — route tasks to the right expert |
 | **<!--ork:hooks-->129<!--/ork--> Hooks** | Pre-commit checks, git protection, quality gates, browser safety — ship with confidence |
 
@@ -358,7 +358,6 @@ Not on Claude Code? Pull the **starter set** below into any agent (Cursor, Codex
 | skill | why |
 |---|---|
 | `devops-deployment` | most-installed cloud skill on our listing |
-| `architecture-decision-record` | writing-bucket install leader |
 | `brainstorm` | our most-retained ork skill |
 | `expect` | browser verification we run day to day |
 | `auto` | front-door router we actually invoke |
@@ -367,7 +366,7 @@ Not on Claude Code? Pull the **starter set** below into any agent (Cursor, Codex
 | `commit` | ship-loop commit (has a with/without receipt) |
 
 ```bash
-npx skills add yonatangross/orchestkit -s devops-deployment -s architecture-decision-record -s brainstorm -s expect -s auto -s review-pr -s fix-issue -s commit
+npx skills add yonatangross/orchestkit -s devops-deployment -s brainstorm -s expect -s auto -s review-pr -s fix-issue -s commit
 ```
 
 All skills: `npx skills add yonatangross/orchestkit`. Live install totals stay on the [skills.sh badge](https://www.skills.sh/yonatangross/orchestkit) above, not hard-coded here.
@@ -599,7 +598,7 @@ manifest) instead:
 ### Antigravity
 
 ```bash
-npx skills add yonatangross/orchestkit -s devops-deployment -s architecture-decision-record -s brainstorm -s expect -s auto -s review-pr -s fix-issue -s commit
+npx skills add yonatangross/orchestkit -s devops-deployment -s brainstorm -s expect -s auto -s review-pr -s fix-issue -s commit
 ```
 
 Antigravity (`agy`, Google's agentic CLI) reads Agent Skills from a workspace

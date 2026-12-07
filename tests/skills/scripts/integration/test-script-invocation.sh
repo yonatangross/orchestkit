@@ -228,7 +228,6 @@ echo "────────────────────────�
 
 # Test the 18 script-enhanced skills we created
 TEST_SKILLS=(
-    "architecture-decision-record/scripts/create-adr.md:ADR-001"
     "code-review-playbook/scripts/review-pr.md:123"
     "brainstorm/scripts/create-design-doc.md:user-profile"
     "quality-gates/scripts/assess-complexity.md:src/components"
@@ -241,7 +240,6 @@ TEST_SKILLS=(
     "testing-e2e/scripts/create-page-object.md:LoginPage"
     "testing-unit/scripts/create-test-case.md:calculateTotal"
     "testing-unit/scripts/create-msw-handler.md:/api/users"
-    "react-server-components-framework/scripts/create-server-component.md:UserProfile"
     "api-design/scripts/create-openapi-spec.md:/users"
     "devops-deployment/scripts/create-ci-pipeline.md:backend"
     "devops-deployment/scripts/create-docker-compose.md:webapp"

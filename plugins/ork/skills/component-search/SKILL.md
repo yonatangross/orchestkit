@@ -205,4 +205,3 @@ For the selected component:
 ## Related Skills
 
 - `ork:design-to-code` — Full mockup-to-component pipeline (uses this skill)
-- `ork:design-system-tokens` — Adapt components to project tokens

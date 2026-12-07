@@ -104,7 +104,6 @@ This skill wraps generic quality-gate practice and keeps only the OrchestKit del
 | Score dimensions, weights, grade thresholds | `references/unified-scoring-framework.md` |
 | LLM-as-judge, G-Eval, aspect scoring, metric APIs | `ork:testing-llm` |
 | Requirements completeness, acceptance criteria templates | `ork:write-prd` |
-| Test standards enforced as part of a gate | `ork:architecture-patterns` |
 | Repo metrics for a gate input (files, LOC, tests, churn) | `scripts/analyze-codebase.sh` in this skill |
 | LangGraph conditional routing for a gate node | https://langchain-ai.github.io/langgraph/ |
 | FastAPI error responses for a failed gate | https://fastapi.tiangolo.com/tutorial/handling-errors/ |
@@ -243,7 +242,6 @@ Track success/failure patterns across projects to prevent repeating mistakes and
 ## Related Skills
 
 - `ork:scope-appropriate-architecture` - Project tier detection that feeds YAGNI gate
-- `ork:architecture-patterns` - Enforce testing standards as part of quality gates
 - `ork:testing-llm` - LLM-as-judge patterns for quality validation (DeepEval, RAGAS)
 
 ## Key Decisions

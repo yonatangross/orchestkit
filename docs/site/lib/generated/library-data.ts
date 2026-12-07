@@ -22,8 +22,6 @@ export const LIBRARY_HOSTS: Record<"claude" | "cursor" | "codex" | "devin" | "op
     "skills": [
       "analytics",
       "api-design",
-      "architecture-decision-record",
-      "architecture-patterns",
       "assess",
       "auto",
       "brainstorm",
@@ -41,7 +39,6 @@ export const LIBRARY_HOSTS: Record<"claude" | "cursor" | "codex" | "devin" | "op
       "database-patterns",
       "demo-producer",
       "design-context-extract",
-      "design-system-tokens",
       "design-to-code",
       "dev",
       "devops-deployment",
@@ -50,8 +47,6 @@ export const LIBRARY_HOSTS: Record<"claude" | "cursor" | "codex" | "devin" | "op
       "doctor",
       "dream",
       "emulate-seed",
-      "error-analysis",
-      "errors",
       "expect",
       "explore",
       "fix-issue",
@@ -70,7 +65,6 @@ export const LIBRARY_HOSTS: Record<"claude" | "cursor" | "codex" | "devin" | "op
       "product-frameworks",
       "python-backend",
       "quality-gates",
-      "react-server-components-framework",
       "release-sync",
       "review-pr",
       "scope-appropriate-architecture",
@@ -150,8 +144,6 @@ export const LIBRARY_HOSTS: Record<"claude" | "cursor" | "codex" | "devin" | "op
     "skills": [
       "analytics",
       "api-design",
-      "architecture-decision-record",
-      "architecture-patterns",
       "assess",
       "auto",
       "brainstorm",
@@ -169,7 +161,6 @@ export const LIBRARY_HOSTS: Record<"claude" | "cursor" | "codex" | "devin" | "op
       "database-patterns",
       "demo-producer",
       "design-context-extract",
-      "design-system-tokens",
       "design-to-code",
       "dev",
       "devops-deployment",
@@ -177,8 +168,6 @@ export const LIBRARY_HOSTS: Record<"claude" | "cursor" | "codex" | "devin" | "op
       "doctor",
       "dream",
       "emulate-seed",
-      "error-analysis",
-      "errors",
       "expect",
       "explore",
       "fix-issue",
@@ -197,7 +186,6 @@ export const LIBRARY_HOSTS: Record<"claude" | "cursor" | "codex" | "devin" | "op
       "product-frameworks",
       "python-backend",
       "quality-gates",
-      "react-server-components-framework",
       "release-sync",
       "review-pr",
       "scope-appropriate-architecture",
@@ -253,7 +241,6 @@ export const LIBRARY_HOSTS: Record<"claude" | "cursor" | "codex" | "devin" | "op
   },
   "opencode": {
     "skills": [
-      "architecture-decision-record",
       "auto",
       "brainstorm",
       "commit",
@@ -269,8 +256,6 @@ export const LIBRARY_HOSTS: Record<"claude" | "cursor" | "codex" | "devin" | "op
     "skills": [
       "analytics",
       "api-design",
-      "architecture-decision-record",
-      "architecture-patterns",
       "assess",
       "auto",
       "brainstorm",
@@ -288,7 +273,6 @@ export const LIBRARY_HOSTS: Record<"claude" | "cursor" | "codex" | "devin" | "op
       "database-patterns",
       "demo-producer",
       "design-context-extract",
-      "design-system-tokens",
       "design-to-code",
       "dev",
       "devops-deployment",
@@ -296,8 +280,6 @@ export const LIBRARY_HOSTS: Record<"claude" | "cursor" | "codex" | "devin" | "op
       "doctor",
       "dream",
       "emulate-seed",
-      "error-analysis",
-      "errors",
       "expect",
       "explore",
       "fix-issue",
@@ -316,7 +298,6 @@ export const LIBRARY_HOSTS: Record<"claude" | "cursor" | "codex" | "devin" | "op
       "product-frameworks",
       "python-backend",
       "quality-gates",
-      "react-server-components-framework",
       "release-sync",
       "review-pr",
       "scope-appropriate-architecture",
@@ -340,8 +321,6 @@ export const LIBRARY_HOSTS: Record<"claude" | "cursor" | "codex" | "devin" | "op
     "skills": [
       "analytics",
       "api-design",
-      "architecture-decision-record",
-      "architecture-patterns",
       "assess",
       "auto",
       "brainstorm",
@@ -359,7 +338,6 @@ export const LIBRARY_HOSTS: Record<"claude" | "cursor" | "codex" | "devin" | "op
       "database-patterns",
       "demo-producer",
       "design-context-extract",
-      "design-system-tokens",
       "design-to-code",
       "dev",
       "devops-deployment",
@@ -367,8 +345,6 @@ export const LIBRARY_HOSTS: Record<"claude" | "cursor" | "codex" | "devin" | "op
       "doctor",
       "dream",
       "emulate-seed",
-      "error-analysis",
-      "errors",
       "expect",
       "explore",
       "fix-issue",
@@ -387,7 +363,6 @@ export const LIBRARY_HOSTS: Record<"claude" | "cursor" | "codex" | "devin" | "op
       "product-frameworks",
       "python-backend",
       "quality-gates",
-      "react-server-components-framework",
       "release-sync",
       "review-pr",
       "scope-appropriate-architecture",
@@ -411,8 +386,6 @@ export const LIBRARY_HOSTS: Record<"claude" | "cursor" | "codex" | "devin" | "op
     "skills": [
       "analytics",
       "api-design",
-      "architecture-decision-record",
-      "architecture-patterns",
       "assess",
       "auto",
       "brainstorm",
@@ -430,7 +403,6 @@ export const LIBRARY_HOSTS: Record<"claude" | "cursor" | "codex" | "devin" | "op
       "database-patterns",
       "demo-producer",
       "design-context-extract",
-      "design-system-tokens",
       "design-to-code",
       "dev",
       "devops-deployment",
@@ -438,8 +410,6 @@ export const LIBRARY_HOSTS: Record<"claude" | "cursor" | "codex" | "devin" | "op
       "doctor",
       "dream",
       "emulate-seed",
-      "error-analysis",
-      "errors",
       "expect",
       "explore",
       "fix-issue",
@@ -458,7 +428,6 @@ export const LIBRARY_HOSTS: Record<"claude" | "cursor" | "codex" | "devin" | "op
       "product-frameworks",
       "python-backend",
       "quality-gates",
-      "react-server-components-framework",
       "release-sync",
       "review-pr",
       "scope-appropriate-architecture",
@@ -527,7 +496,7 @@ export const LIBRARY_STATIONS: LibraryStation[] = [
     "key": "plan",
     "label": "Plan",
     "line": "Research and plan before code: options, scores, a written plan.",
-    "skills": 12,
+    "skills": 11,
     "agents": 5,
     "hooks": 0
   },
@@ -535,7 +504,7 @@ export const LIBRARY_STATIONS: LibraryStation[] = [
     "key": "build",
     "label": "Build",
     "line": "Agents work in parallel, each with the pattern skills it loads.",
-    "skills": 18,
+    "skills": 15,
     "agents": 14,
     "hooks": 16
   },
@@ -551,7 +520,7 @@ export const LIBRARY_STATIONS: LibraryStation[] = [
     "key": "check",
     "label": "Check",
     "line": "Review, tests and browser checks grade the work.",
-    "skills": 12,
+    "skills": 10,
     "agents": 6,
     "hooks": 26
   },
@@ -574,8 +543,8 @@ export const LIBRARY_STATIONS: LibraryStation[] = [
 ];
 
 export const LIBRARY_COUNTS: LibraryCounts = {
-  "items": 219,
-  "skills": 67,
+  "items": 213,
+  "skills": 61,
   "agents": 33,
   "hooks": 119,
   "skillScopedHooks": 10,
@@ -599,24 +568,6 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "station": "build",
     "description": "API wire contracts for REST and GraphQL: resource shape, versioning and deprecation, RFC 9457 errors, OpenAPI. Use when designing an endpoint contract. Not for runtime code (use python-backend).",
     "command": true,
-    "scopedHooks": 0
-  },
-  {
-    "id": "skill:architecture-decision-record",
-    "kind": "skill",
-    "name": "architecture-decision-record",
-    "station": "plan",
-    "description": "Nygard-format ADRs: context, decision, consequences, alternatives. Use when writing an ADR or recording an architectural decision.",
-    "command": false,
-    "scopedHooks": 0
-  },
-  {
-    "id": "skill:architecture-patterns",
-    "kind": "skill",
-    "name": "architecture-patterns",
-    "station": "build",
-    "description": "Clean and layered architecture: layers, project structure, test standards. Use when designing system boundaries or enforcing structure. For tier sizing, use scope-appropriate-architecture.",
-    "command": false,
     "scopedHooks": 0
   },
   {
@@ -773,15 +724,6 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "scopedHooks": 0
   },
   {
-    "id": "skill:design-system-tokens",
-    "kind": "skill",
-    "name": "design-system-tokens",
-    "station": "build",
-    "description": "W3C design tokens: global, alias and component tiers, OKLCH color, Style Dictionary, dark mode. Use when creating token files or theme systems.",
-    "command": false,
-    "scopedHooks": 0
-  },
-  {
     "id": "skill:design-to-code",
     "kind": "skill",
     "name": "design-to-code",
@@ -850,24 +792,6 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "name": "emulate-seed",
     "station": "build",
     "description": "Seed configs for Vercel emulate: stateful GitHub, Vercel, Google, Slack, Stripe, AWS and more, not mocks. Use when setting up test environments, CI or offline development.",
-    "command": false,
-    "scopedHooks": 0
-  },
-  {
-    "id": "skill:error-analysis",
-    "kind": "skill",
-    "name": "error-analysis",
-    "station": "check",
-    "description": "Clusters real LLM traces (Langfuse or JSONL) into a confirmed failure taxonomy with counts, then proposes pass/fail evals. Use to learn what to measure before writing evals. Not for CI failures.",
-    "command": false,
-    "scopedHooks": 0
-  },
-  {
-    "id": "skill:errors",
-    "kind": "skill",
-    "name": "errors",
-    "station": "check",
-    "description": "Claude Code session error triage: categorizes network, auth, model, tool and permission errors, finds prior occurrences, suggests recovery. Use when a session hits errors or failures.",
     "command": false,
     "scopedHooks": 0
   },
@@ -1032,15 +956,6 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "description": "Task complexity scoring (1-5), escalation when stuck, and best-practice checks. Use before complex tasks or after repeated failed attempts.",
     "command": false,
     "scopedHooks": 1
-  },
-  {
-    "id": "skill:react-server-components-framework",
-    "kind": "skill",
-    "name": "react-server-components-framework",
-    "station": "build",
-    "description": "Next.js 16+ with React Server Components: App Router, Cache Components, streaming SSR, Server Actions. Use when building server-first Next.js apps.",
-    "command": false,
-    "scopedHooks": 0
   },
   {
     "id": "skill:release-sync",

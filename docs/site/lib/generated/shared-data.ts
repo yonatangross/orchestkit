@@ -5,8 +5,8 @@ import type { Totals, AgentSummary, CategoryMeta } from "./types";
 
 export const TOTALS: Totals = {
   "plugins": 2,
-  "skills": 67,
-  "coreSkills": 65,
+  "skills": 61,
+  "coreSkills": 59,
   "extrasSkills": 2,
   "agents": 33,
   "hooks": 129,
@@ -394,7 +394,6 @@ export const SKILLS_SUMMARY = {
       "demo-producer"
     ],
     "accessibility": [
-      "design-system-tokens",
       "expect",
       "testing-e2e"
     ],
@@ -403,14 +402,14 @@ export const SKILLS_SUMMARY = {
       "web-research-workflow"
     ],
     "testing": [
-      "architecture-patterns",
       "code-review-playbook",
       "cover",
       "emulate-seed",
-      "error-analysis",
       "expect",
       "review-pr",
-      "testing-e2e"
+      "testing-e2e",
+      "testing-integration",
+      "testing-llm"
     ],
     "security": [
       "browser-tools",
@@ -424,13 +423,10 @@ export const SKILLS_SUMMARY = {
     "react": [
       "component-search",
       "design-to-code",
-      "performance",
-      "react-server-components-framework"
+      "performance"
     ],
     "llm": [
-      "error-analysis",
       "performance",
-      "react-server-components-framework",
       "security-patterns",
       "testing-llm"
     ],
@@ -440,13 +436,13 @@ export const SKILLS_SUMMARY = {
     ],
     "backend": [
       "api-design",
-      "architecture-decision-record",
-      "architecture-patterns",
       "browser-tools",
       "emulate-seed",
       "explore",
       "github-operations",
-      "python-backend"
+      "python-backend",
+      "scope-appropriate-architecture",
+      "testing-integration"
     ]
   }
 };

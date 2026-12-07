@@ -196,7 +196,6 @@ Use the built-ins for fast diff-scoped passes; use `ork:review-pr` for the multi
 
 ## Related Skills
 
-- `ork:architecture-patterns` - Enforce testing and architectural best practices during code review
 - `ork:security-patterns` - Auth, input validation, and OWASP patterns to complement manual review
 - `ork:testing-unit` - Unit testing patterns to verify during review
 

@@ -214,7 +214,7 @@ OrchestKit uses a **build system** to assemble modular plugins from source files
 
 ```
 src/
-├── skills/               # <!--ork:skills-->67<!--/ork--> skills (flat SKILL.md structure, CC 2.1.59+)
+├── skills/               # <!--ork:skills-->61<!--/ork--> skills (flat SKILL.md structure, CC 2.1.59+)
 │   └── <skill-name>/
 │       ├── SKILL.md           # Required: Patterns and best practices
 │       ├── references/        # Optional: Specific implementations
@@ -225,7 +225,7 @@ src/
 └── hooks/                # <!--ork:hooks-->129<!--/ork--> TypeScript hooks in 10 split bundles
 
 manifests/                # Plugin definition
-└── ork.json              # Single plugin (<!--ork:skills-->67<!--/ork--> skills, <!--ork:agents-->33<!--/ork--> agents, <!--ork:hooks-->129<!--/ork--> hooks)
+└── ork.json              # Single plugin (<!--ork:skills-->61<!--/ork--> skills, <!--ork:agents-->33<!--/ork--> agents, <!--ork:hooks-->129<!--/ork--> hooks)
 ```
 
 The hook count comes from `bin/count-hooks.sh`: <!--ork:hooks-global-->119<!--/ork--> entries in `src/hooks/hooks.json` plus <!--ork:hooks-skill-->10<!--/ork--> `type: command` or `type: http` handlers in skill frontmatter, <!--ork:hooks-->129<!--/ork--> in total. Write any count in docs as a marker, so `scripts/stamp-counts.sh` keeps it current.

@@ -889,7 +889,7 @@ the script:
 
 | Pattern | What it is | ork flow that uses it |
 |---------|-----------|------------------------|
-| **Classify-and-act** | a classifier routes work before doing it | `ci-debug` (10-pattern classifier), `errors` |
+| **Classify-and-act** | a classifier routes work before doing it | `ci-debug` (10-pattern classifier) |
 | **Fan-out-synthesize** | split → parallel agent per piece → merge (barrier) | `explore`; the drift re-audit |
 | **Adversarial verification** | a separate, blind agent refutes each finding | `assess` Ph 2.5, `review-pr` Ph 4.5; `shared/rules/adversarial-refutation.md` |
 | **Generate-and-filter** | generate N ideas → filter by rubric/verify → dedup | `brainstorm` (divergent → keep/discard) |

@@ -460,7 +460,6 @@ Done means all of these hold:
 
 ## 📜 Related Skills
 
-- `ork:architecture-decision-record` - Document key decisions made during brainstorming
 - `ork:implement` - Execute the implementation plan after brainstorming completes
 - `ork:explore` - Deep codebase exploration to understand existing patterns
 - `ork:assess` - Rate quality 0-10 with dimension breakdown

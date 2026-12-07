@@ -283,5 +283,4 @@ Done means all of these hold:
 ## Related Skills
 
 - `ork:design-to-code` — Full pipeline that uses this as Stage 1
-- `ork:design-system-tokens` — Token architecture and W3C spec compliance
 - `ork:component-search` — Find components that match extracted patterns

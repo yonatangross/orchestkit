@@ -770,7 +770,7 @@ CC 2.1.133 restores documented behavior: subagents inherit the full skill regist
 // Inside a subagent body (e.g., src/agents/backend-system-architect.md):
 // Before 2.1.133: this would fail — Skill not found
 // At our floor (CC ≥ 2.1.220): works as documented
-Skill({ name: 'ork:architecture-patterns' });
+Skill({ name: 'ork:testing-unit' });
 ```
 
 **Impact for OrchestKit**: **Direct, immediate** — every OrchestKit agent in `src/agents/*` that uses `skills:` in its frontmatter relies on this discovery path. Before 2.1.133, Task-delegated work in `ork:implement`, `ork:cover`, `ork:verify`, `ork:fix-issue`, `ork:review-pr`, and `ork:explore` could silently fall back to non-skill behavior because the Skill tool returned "skill not found" inside the subagent. At our floor the fix is implicit — no agent-frontmatter or settings change is required. If you maintain custom agents that worked around this by inlining skill content into the agent body, you can now revert to a clean `Skill({ name: ... })` call.
