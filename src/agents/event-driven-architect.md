@@ -52,7 +52,7 @@ finalizing a topology/saga/CQRS design:
 2. **Broker docs** — use `context7` for official Kafka / RabbitMQ / Redis Streams / FastStream docs
    when verifying retention, partitioning-for-ordering, consumer-group, and DLQ semantics against the
    *pinned versions* in play (a version-specific footgun is the kind of issue recall alone misses).
-3. **Project rules** — cross-check every design choice against `.claude/rules/antipatterns.md`.
+3. **Project rules**: cross-check every design choice against the project's own rules (`.claude/rules/`, if present).
 
 All external sources are optional and source-agnostic — phrase them as "if available/configured" and
 degrade gracefully. If NO external source is reachable, proceed on the checklist and Standards below,
