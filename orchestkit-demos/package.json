@@ -40,7 +40,7 @@
     "@remotion/three": "4.0.545",
     "@remotion/transitions": "4.0.545",
     "@remotion/zod-types": "4.0.545",
-    "@rive-app/react-canvas": "^4.40.0",
+    "@rive-app/react-canvas": "^4.41.0",
     "dotenv": "^18.0.10",
     "react": "19.2.9",
     "react-dom": "19.2.9",
