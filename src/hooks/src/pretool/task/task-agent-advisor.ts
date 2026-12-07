@@ -125,6 +125,7 @@ export const NOT_ROUTED: Readonly<Record<string, string>> = {
   'ork:multimodal-specialist': 'no narrow phrase that does not overlap other rows',
   'ork:product-strategist': 'product phrasing is too broad for an ask prompt',
   'ork:python-performance-engineer': 'slow query phrasing is owned by database-engineer',
+  'ork:security-layer-auditor': 'security phrasing is owned by security-auditor',
   'ork:system-design-reviewer': 'review phrasing is owned by code-quality-reviewer',
   'ork:workflow-architect': 'the mixed-concern fallback; general-purpose tasks are its domain',
 };

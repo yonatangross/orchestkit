@@ -374,6 +374,7 @@ test_all_agents_spawn() {
         "rapid-ui-designer"
         "requirements-translator"
         "security-auditor"
+        "security-layer-auditor"
         "system-design-reviewer"
         "test-generator"
         "ux-researcher"

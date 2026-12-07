@@ -29,7 +29,7 @@ Explore codebase?              → Explore (built-in)
 Unsure OR mixed concerns?      → workflow-architect
 ```
 
-### Agent registry (32 agents)
+### Agent registry (33 agents)
 
 | Agent | Category | Model | Effort | When to spawn |
 |---|---|---|---|---|
@@ -46,13 +46,10 @@ Unsure OR mixed concerns?      → workflow-architect
 | `monitoring-engineer` | devops | sonnet | low | Observability and monitoring specialist. Prometheus metrics, Grafana dashboards, alerting rules, distribute… |
 | `release-engineer` | devops | haiku | low | Release and versioning specialist for GitHub releases, milestones, changelogs, semantic versioning and rele… |
 | `accessibility-specialist` | frontend | sonnet | medium | Accessibility expert: WCAG 2.2 audits, screen reader compat, keyboard navigation, ARIA patterns, automated … |
-| `claude-design-orchestrator` | frontend | sonnet | high | Reads Claude Design exports (zip, HTML or folder): parses the prototypes, dedups proposed components agains… |
 | `component-curator` | frontend | sonnet | low | Component library curator: audits project component usage, searches 21st.dev registry for alternatives, tra… |
-| `design-context-extractor` | frontend | sonnet | low | Design context extraction: analyzes screenshots, URLs, or live apps to extract color palettes, typography, … |
 | `design-system-architect` | frontend | sonnet | medium | Design system architect: token hierarchies, theming strategies, component library design, Figma-to-code pip… |
 | `frontend-performance-engineer` | frontend | sonnet | medium | Performance engineer who optimizes Core Web Vitals, analyzes bundles, profiles render performance, and sets… |
 | `frontend-ui-developer` | frontend | inherit | medium | Frontend developer: React 19/TypeScript components, optimistic updates, Zod-validated APIs, design system t… |
-| `genui-architect` | frontend | sonnet | medium | Generative UI and json-render catalog specialist. Designs Zod-typed catalogs, selects shadcn components, co… |
 | `git-operations-engineer` | git | sonnet | low | Git operations: branch management, rebases, merges, stacked PRs, recovery operations, clean commit history.… |
 | `llm-integrator` | llm | sonnet | medium | LLM integration: OpenAI/Anthropic/Ollama APIs, prompt templates, function calling, streaming, token cost op… |
 | `multimodal-specialist` | llm | sonnet | medium | Vision, audio, image and video generation, and multimodal processing specialist. Integrates Claude Opus 5.5… |

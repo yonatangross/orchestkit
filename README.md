@@ -3,7 +3,7 @@
 
 <img src="docs/banner.png" alt="OrchestKit - Stop explaining your stack. Start shipping." width="100%" />
 
-**<!--ork:skills-->113<!--/ork--> skills · <!--ork:agents-->32<!--/ork--> agents · <!--ork:hooks-->134<!--/ork--> hooks**
+**<!--ork:skills-->113<!--/ork--> skills · <!--ork:agents-->33<!--/ork--> agents · <!--ork:hooks-->134<!--/ork--> hooks**
 
 [![Claude Code](https://img.shields.io/badge/Claude_Code-≥2.1.332-7C3AED?style=for-the-badge&logo=anthropic)](https://claude.ai/claude-code)
 [![License](https://img.shields.io/badge/License-MIT-yellow?style=for-the-badge)](./LICENSE)
@@ -65,14 +65,14 @@ Measured 2026-09-08 on pi 0.85, Codex CLI and cursor-agent. Details, commands an
 
 | Host | Skills | Agents | Hooks | Install | Needs |
 |---|---|---|---|---|---|
-| Claude Code | 81 + 32 ork-extras | 32 | 134 | plugin (CLI) | Claude Code 2.1.332 or newer |
-| Cursor | 81 + 32 ork-extras | 32 | not yet (#4004) | plugin (Settings) |  |
+| Claude Code | 81 + 32 ork-extras | 33 | 134 | plugin (CLI) | Claude Code 2.1.332 or newer |
+| Cursor | 81 + 32 ork-extras | 33 | not yet (#4004) | plugin (Settings) |  |
 | Codex | 9 | 4 roles | not yet (#4004) | ork-codex pack |  |
-| Devin | 81 | 32 | 45 of 80 | plugin (git) |  |
+| Devin | 81 | 33 | 45 of 80 | plugin (git) |  |
 | OpenCode | 12 | none | none | skills.sh |  |
 | Muse Code | 81 | none | none | plugin (muse) |  |
 | Pi | 81 | ? | not yet (#4004) | pi manifest |  |
-| Antigravity | 81 | 32 | none | ork-agy plugin |  |
+| Antigravity | 81 | 33 | none | ork-agy plugin |  |
 
 `+ N ork-extras` is the opt-in second plugin, installed on its own. `?` means not measured yet, never zero. `none` is a measured zero: the host was read and the pack registers nothing there. `not yet` means a tracked issue will bring it. Devin hooks are the hooks.json entries that land on the events Devin fires.
 
@@ -138,7 +138,7 @@ OrchestKit gives Claude **persistent knowledge** of production patterns that wor
 | Component | Details |
 |-----------|---------|
 | **<!--ork:skills-->113<!--/ork--> Skills** | <!--ork:skills-core-->81<!--/ork--> in core `ork` (workflows, FastAPI, React 19, testing, security, database design) and <!--ork:skills-extras-->32<!--/ork--> opt-in reference skills in `ork-extras` (RAG, LangGraph, MCP, accessibility), loaded on-demand with zero overhead |
-| **<!--ork:agents-->32<!--/ork--> Agents** | Specialized personas (backend-architect, frontend-dev, security-auditor) — route tasks to the right expert |
+| **<!--ork:agents-->33<!--/ork--> Agents** | Specialized personas (backend-architect, frontend-dev, security-auditor) — route tasks to the right expert |
 | **<!--ork:hooks-->134<!--/ork--> Hooks** | Pre-commit checks, git protection, quality gates, browser safety — ship with confidence |
 
 `/plugin install ork@orchestkit` gives the core skills, every agent and every hook. Add the reference skills with `/plugin install ork-extras@orchestkit` ([what moved](https://orchestkit.dev/docs/getting-started/ork-extras)). Skills load on-demand. Hooks work automatically.
@@ -172,7 +172,7 @@ OrchestKit gives Claude **persistent knowledge** of production patterns that wor
 
 | Server | Purpose | Required? |
 |--------|---------|-----------|
-| Context7 | Up-to-date library docs | **Prerequisite** (<!--ork:mcpGrant.context7-->28<!--/ork--> of <!--ork:agents-->32<!--/ork--> agents grant its tools) |
+| Context7 | Up-to-date library docs | **Prerequisite** (<!--ork:mcpGrant.context7-->28<!--/ork--> of <!--ork:agents-->33<!--/ork--> agents grant its tools) |
 | Memory | Knowledge graph persistence | Recommended |
 | Sequential Thinking | Structured reasoning for subagents | Recommended |
 | Tavily | Web search and extraction | Optional |

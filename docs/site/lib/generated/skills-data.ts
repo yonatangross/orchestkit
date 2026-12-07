@@ -1178,7 +1178,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "configure",
     "description": "Interactive wizard for OrchestKit settings: MCP servers, hook permissions, keybindings, presets. Use when customizing plugin behavior.",
     "version": "1.0.1",
-    "sha256": "f001aed1a52d6a39d7bdae2aac82e8d9ec26edd6c3d37752d888c8c74bb7e3f5",
+    "sha256": "6b313dcc89d0faedd7a389e67079f4beaa6b1ede73b2773b8d7678296c149501",
     "author": "OrchestKit",
     "tags": [
       "configuration",
@@ -3367,6 +3367,7 @@ export const SKILLS: Record<string, SkillMeta> = {
       "python-performance-engineer",
       "release-engineer",
       "security-auditor",
+      "security-layer-auditor",
       "system-design-reviewer",
       "test-generator",
       "web-research-analyst",
@@ -4552,6 +4553,7 @@ export const SKILLS: Record<string, SkillMeta> = {
       "infrastructure-architect",
       "llm-integrator",
       "security-auditor",
+      "security-layer-auditor",
       "system-design-reviewer"
     ]
   },

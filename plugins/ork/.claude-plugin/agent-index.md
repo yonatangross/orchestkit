@@ -18,6 +18,7 @@
 |# Security
 |ai-safety-auditor:{ai-safety-auditor.md}|an LLM feature needs a safety or red-team audit
 |security-auditor:{security-auditor.md}|a whole-codebase or dependency audit; for pending changes only,the built-in /security-review is lighter
+|security-layer-auditor:{security-layer-auditor.md}|Security
 |# DevOps & Infrastructure
 |ci-cd-engineer:{ci-cd-engineer.md}|Actions,CI
 |deployment-manager:{deployment-manager.md}|Deployment
