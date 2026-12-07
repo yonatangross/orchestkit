@@ -18,6 +18,20 @@ export interface ChangelogEntry {
 
 export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
   {
+    "version": "10.24.4",
+    "date": "2026-12-06",
+    "compareUrl": "https://github.com/yonatangross/orchestkit/compare/v10.24.3...v10.24.4",
+    "sections": [
+      {
+        "type": "changed",
+        "heading": "Code Refactoring",
+        "items": [
+          "**hooks:** remove the hooks that produce nothing anyone uses ([#5618](https://github.com/yonatangross/orchestkit/issues/5618)) ([8c840ad](https://github.com/yonatangross/orchestkit/commit/8c840adb46f09bbfba2ff4406fe5ae1d6592c269))"
+        ]
+      }
+    ]
+  },
+  {
     "version": "10.24.3",
     "date": "2026-12-06",
     "compareUrl": "https://github.com/yonatangross/orchestkit/compare/v10.24.2...v10.24.3",
