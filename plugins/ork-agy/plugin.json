@@ -1,0 +1,23 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "ork",
+  "version": "10.24.5",
+  "description": "A Claude Code plugin library: 113 skills, 36 agents and 134 hooks for planning, building, reviewing and shipping software. Open source, MIT.",
+  "author": {
+    "name": "Yonatan Gross",
+    "email": "yonaigross@gmail.com",
+    "url": "https://github.com/yonatangross/orchestkit"
+  },
+  "homepage": "https://github.com/yonatangross/orchestkit",
+  "repository": "https://github.com/yonatangross/orchestkit",
+  "license": "MIT",
+  "keywords": [
+    "ai-development",
+    "langgraph",
+    "fastapi",
+    "react",
+    "typescript",
+    "python",
+    "multi-agent"
+  ]
+}

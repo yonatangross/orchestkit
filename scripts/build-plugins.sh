@@ -673,6 +673,14 @@ else
     exit 1
 fi
 
+if [[ -x "$SCRIPT_DIR/build-agy-plugin.sh" ]]; then
+    echo -e "${BLUE}  Building Antigravity (agy) export...${NC}"
+    "$SCRIPT_DIR/build-agy-plugin.sh"
+else
+    echo -e "${RED}  ERROR: build-agy-plugin.sh is missing or not executable${NC}"
+    exit 1
+fi
+
 echo ""
 
 # ============================================================================
@@ -690,6 +698,15 @@ for plugin_dir in "$PLUGINS_DIR"/*; do
     if [[ -f "$plugin_dir/.codex-plugin/plugin.json" ]]; then
         if ! jq empty "$plugin_dir/.codex-plugin/plugin.json" 2>/dev/null; then
             echo -e "${RED}  $plugin_name: Invalid Codex plugin JSON${NC}"
+            VALIDATION_ERRORS=$((VALIDATION_ERRORS + 1))
+        fi
+        continue
+    fi
+
+    # agy export: Agent Plugins root plugin.json only, no Claude manifest.
+    if [[ "$plugin_name" == "ork-agy" ]]; then
+        if ! jq empty "$plugin_dir/plugin.json"; then
+            echo -e "${RED}  $plugin_name: Invalid agy plugin JSON${NC}"
             VALIDATION_ERRORS=$((VALIDATION_ERRORS + 1))
         fi
         continue
