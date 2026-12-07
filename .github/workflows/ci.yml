@@ -617,6 +617,7 @@ jobs:
           HEAD_REF: ${{ github.head_ref }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
+          set -euo pipefail
           # Read live, so a re-run after merge links the merge commit.
           PR_STATE=$(gh pr view "$PR_NUMBER" --json state -q .state) || PR_STATE=OPEN
           LINK_SHA="$HEAD_SHA"
