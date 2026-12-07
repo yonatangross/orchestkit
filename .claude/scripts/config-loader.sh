@@ -237,7 +237,7 @@ get_agent_category() {
     local agent_id="$1"
     
     local product_agents="market-intelligence|product-strategist|requirements-translator|ux-researcher|prioritization-analyst|business-case-builder"
-    local technical_agents="backend-system-architect|frontend-ui-developer|database-engineer|llm-integrator|workflow-architect|data-pipeline-engineer|test-generator|code-quality-reviewer|security-auditor|security-layer-auditor|debug-investigator|metrics-architect|rapid-ui-designer|system-design-reviewer"
+    local technical_agents="backend-system-architect|frontend-ui-developer|database-engineer|llm-integrator|workflow-architect|data-pipeline-engineer|test-generator|code-quality-reviewer|security-auditor|debug-investigator|metrics-architect|rapid-ui-designer|system-design-reviewer"
     
     if echo "$agent_id" | grep -qE "^($product_agents)$"; then
         echo "product"

@@ -1736,7 +1736,6 @@ CATEGORY_RULES = {
         },
         "agents": {
             "security-auditor",
-            "security-layer-auditor",
             "ai-safety-auditor",
         },
     },

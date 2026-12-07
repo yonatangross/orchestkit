@@ -44,8 +44,6 @@ const ALTERNATIVE_AGENTS: Record<string, string[]> = {
   'frontend-ui-developer': ['accessibility-specialist'],
   // If test generator fails, try debug investigator
   'test-generator': ['debug-investigator', 'code-quality-reviewer'],
-  // If security auditor fails, try layer auditor
-  'security-auditor': ['security-layer-auditor'],
   // If workflow architect fails, try LLM integrator
   'workflow-architect': ['llm-integrator', 'data-pipeline-engineer'],
 };

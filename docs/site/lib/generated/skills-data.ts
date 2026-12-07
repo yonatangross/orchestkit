@@ -697,7 +697,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "brainstorm",
     "description": "Design ideation with parallel agents: 10+ ideas, feasibility filter, devil's-advocate scoring, trade-offs. Use when brainstorming or comparing alternatives. Not for building or fixing code (use implement or fix-issue) or scoring a design (use assess).",
     "version": "4.10.0",
-    "sha256": "64aed97f5b89b9cbcb1625984a21028efcb7399dd9f238069cbc05d2de0f391a",
+    "sha256": "95d217f8bb3d0f6ee0b0fbb34a4d136590e9aa436cb574e27961890b471e2d3a",
     "author": "OrchestKit",
     "tags": [
       "planning",
@@ -1169,18 +1169,16 @@ export const SKILLS: Record<string, SkillMeta> = {
       "ork"
     ],
     "relatedAgents": [
-      "claude-design-orchestrator",
       "component-curator",
       "design-system-architect",
-      "frontend-ui-developer",
-      "genui-architect"
+      "frontend-ui-developer"
     ]
   },
   "configure": {
     "name": "configure",
     "description": "Interactive wizard for OrchestKit settings: MCP servers, hook permissions, keybindings, presets. Use when customizing plugin behavior.",
     "version": "1.0.1",
-    "sha256": "dda3ce80687305521ee0b86b8244cb413d9efff505c53d9236c358482de68299",
+    "sha256": "591f60dbe0cf7ae6c2a67d028c903a78fac94ca0b9d4557de1f6cce1b6aa6a0a",
     "author": "OrchestKit",
     "tags": [
       "configuration",
@@ -1539,7 +1537,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "design-context-extract",
     "description": "Extracts design DNA (colors, type, spacing, components, motion) from screenshots, URLs or recordings as tokens or Tailwind config. Use to match a visual identity.",
     "version": "1.0.1",
-    "sha256": "52ae08e4e6b9a682db8b0a4fdabef29ba44d00cd89380e17c0b1dc6a91059417",
+    "sha256": "e0ccfe18af9b148175e98c5a1412dc529d000c9056b1fe2d4bcce76cdc062668",
     "author": "OrchestKit",
     "tags": [
       "design-context",
@@ -1579,15 +1577,13 @@ export const SKILLS: Record<string, SkillMeta> = {
       "design-system-tokens",
       "memory"
     ],
-    "agent": "design-context-extractor",
+    "agent": null,
     "complexity": "medium",
     "structure": {},
     "plugins": [
       "ork"
     ],
     "relatedAgents": [
-      "claude-design-orchestrator",
-      "design-context-extractor",
       "design-system-architect",
       "frontend-ui-developer"
     ]
@@ -1723,7 +1719,6 @@ export const SKILLS: Record<string, SkillMeta> = {
     ],
     "relatedAgents": [
       "component-curator",
-      "design-context-extractor",
       "design-system-architect",
       "frontend-ui-developer"
     ]
@@ -1732,7 +1727,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "design-to-code",
     "description": "Turns a Claude Design export (zip or standalone HTML), a mockup or a screenshot into React components that reuse existing ones; ship mode adds tests and a PR. Use when a design should become code, or for Storybook MCP tools.",
     "version": "2.0.0",
-    "sha256": "329a99d6fb26e58f8b125e7168cab41d94b4eeab141c11c92c84da1600645690",
+    "sha256": "d3c90b727265607db1e974c872bda1e3c3524964d6dee20af4ce41e791a9de64",
     "author": "OrchestKit",
     "tags": [
       "design-to-code",
@@ -1811,7 +1806,6 @@ export const SKILLS: Record<string, SkillMeta> = {
       "ork"
     ],
     "relatedAgents": [
-      "claude-design-orchestrator",
       "component-curator",
       "design-system-architect",
       "frontend-ui-developer"
@@ -3068,9 +3062,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "plugins": [
       "ork"
     ],
-    "relatedAgents": [
-      "genui-architect"
-    ]
+    "relatedAgents": []
   },
   "langgraph": {
     "name": "langgraph",
@@ -3282,9 +3274,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "plugins": [
       "ork"
     ],
-    "relatedAgents": [
-      "genui-architect"
-    ]
+    "relatedAgents": []
   },
   "memory": {
     "name": "memory",
@@ -3355,7 +3345,6 @@ export const SKILLS: Record<string, SkillMeta> = {
       "ai-safety-auditor",
       "backend-system-architect",
       "ci-cd-engineer",
-      "claude-design-orchestrator",
       "code-quality-reviewer",
       "component-curator",
       "data-pipeline-engineer",
@@ -3363,7 +3352,6 @@ export const SKILLS: Record<string, SkillMeta> = {
       "debug-investigator",
       "demo-producer",
       "deployment-manager",
-      "design-context-extractor",
       "design-system-architect",
       "eval-runner",
       "event-driven-architect",
@@ -3379,7 +3367,6 @@ export const SKILLS: Record<string, SkillMeta> = {
       "python-performance-engineer",
       "release-engineer",
       "security-auditor",
-      "security-layer-auditor",
       "system-design-reviewer",
       "test-generator",
       "web-research-analyst",
@@ -3515,9 +3502,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "plugins": [
       "ork"
     ],
-    "relatedAgents": [
-      "genui-architect"
-    ]
+    "relatedAgents": []
   },
   "multimodal-llm": {
     "name": "multimodal-llm",
@@ -4567,7 +4552,6 @@ export const SKILLS: Record<string, SkillMeta> = {
       "infrastructure-architect",
       "llm-integrator",
       "security-auditor",
-      "security-layer-auditor",
       "system-design-reviewer"
     ]
   },

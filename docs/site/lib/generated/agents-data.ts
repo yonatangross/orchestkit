@@ -276,32 +276,6 @@ export const AGENTS: Agent[] = [
     ]
   },
   {
-    "id": "claude-design-orchestrator",
-    "name": "Claude Design Orchestrator",
-    "description": "Imports Claude Design exports (zip, HTML, folder): parses prototypes, dedups via component-search, reconciles tokens, tracks export-to-PR provenance. Use to import one.",
-    "category": "frontend",
-    "model": "sonnet",
-    "taskTypes": [
-      "design",
-      "build"
-    ],
-    "keywords": [
-      "claude design",
-      "design export",
-      "design artifact",
-      "design handoff",
-      "design import",
-      "design-to-pr",
-      "design intent",
-      "shipped code",
-      "codebase"
-    ],
-    "examplePrompts": [
-      "Import this Claude Design export and scaffold the components",
-      "Read this design export and tell me which components already exist"
-    ]
-  },
-  {
     "id": "code-quality-reviewer",
     "name": "Code Quality Reviewer",
     "description": "Code quality reviewer: bug detection, security vulnerabilities, performance issues, linting, type checking, test coverage.",
@@ -471,29 +445,6 @@ export const AGENTS: Agent[] = [
     "examplePrompts": [
       "Set up blue-green deployment for the API service",
       "Create a rollback procedure for failed production releases"
-    ]
-  },
-  {
-    "id": "design-context-extractor",
-    "name": "Design Context Extractor",
-    "description": "Design context extraction: analyzes screenshots, URLs, or live apps to extract color palettes, typography, spacing, and component patterns as structured design tokens.",
-    "category": "frontend",
-    "model": "sonnet",
-    "taskTypes": [
-      "design",
-      "research"
-    ],
-    "keywords": [
-      "design tokens",
-      "color palette",
-      "typography",
-      "spacing",
-      "screenshot",
-      "design extraction"
-    ],
-    "examplePrompts": [
-      "Extract design tokens from this app screenshot",
-      "Analyze the live URL and produce a design-tokens.json"
     ]
   },
   {
@@ -678,29 +629,6 @@ export const AGENTS: Agent[] = [
     "examplePrompts": [
       "Build a data table component with sorting, filtering, and pagination",
       "Create a multi-step form with Zod validation and optimistic updates"
-    ]
-  },
-  {
-    "id": "genui-architect",
-    "name": "Genui Architect",
-    "description": "Generative UI and json-render catalog specialist. Designs Zod-typed catalogs, selects shadcn components, constrains props for AI safety. Use when defining component catalogs or building AI-generated UIs.",
-    "category": "frontend",
-    "model": "sonnet",
-    "taskTypes": [
-      "design",
-      "build"
-    ],
-    "keywords": [
-      "json-render",
-      "zod catalog",
-      "shadcn",
-      "generative ui",
-      "ai safety",
-      "component catalog"
-    ],
-    "examplePrompts": [
-      "Design a Zod-typed component catalog for the AI dashboard",
-      "Constrain shadcn props for safe AI-generated UIs"
     ]
   },
   {
@@ -936,29 +864,6 @@ export const AGENTS: Agent[] = [
     "examplePrompts": [
       "Scan the codebase for OWASP Top 10 vulnerabilities",
       "Audit npm dependencies for known CVEs"
-    ]
-  },
-  {
-    "id": "security-layer-auditor",
-    "name": "Security Layer Auditor",
-    "description": "Security layer auditor who verifies defense-in-depth implementation across 8 security layers, from edge to storage, ensuring comprehensive protection.",
-    "category": "security",
-    "model": "opus",
-    "taskTypes": [
-      "secure",
-      "review"
-    ],
-    "keywords": [
-      "defense in depth",
-      "security layer",
-      "edge",
-      "storage",
-      "network",
-      "application"
-    ],
-    "examplePrompts": [
-      "Audit all 8 security layers before the production release",
-      "Verify defense-in-depth coverage for the API gateway"
     ]
   },
   {

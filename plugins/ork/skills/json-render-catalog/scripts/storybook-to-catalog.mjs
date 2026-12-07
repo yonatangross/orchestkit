@@ -2,7 +2,7 @@
 // storybook-to-catalog.mjs — generate a Zod-typed json-render catalog from
 // a Storybook MCP manifest (output of `list-all-documentation`).
 //
-// Issue #1529 (Lane C • Tier B): genui-architect imports Storybook stories
+// Issue #1529 (Lane C • Tier B): the json-render-catalog skill imports Storybook stories
 // as AI-safe catalog. Storybook becomes the single source of truth.
 //
 // Usage:

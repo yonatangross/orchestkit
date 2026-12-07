@@ -1,0 +1,8 @@
+{
+  "slug": "lean-agents-36-to-32",
+  "source": "docs/refactor--lean-agents/index.html",
+  "title": "Lean agents: 36 to 32",
+  "description": "Four agents with zero spawns in 90 days leave the plugin; each caller is rewired to what takes over.",
+  "tags": ["agents", "cleanup"],
+  "date": "2026-12-06"
+}

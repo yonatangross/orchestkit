@@ -9,7 +9,7 @@ tags: [storybook, json-render, catalog, generative-ui, zod, single-source]
 
 The `storybook-to-catalog.mjs` script imports a Storybook component manifest (from `@storybook/addon-mcp`'s `list-all-documentation` tool) and emits a Zod-typed json-render catalog. This makes Storybook the single source of truth for generative UI: stories define props, prop types become Zod constraints, AI can only generate components that have stories.
 
-This is the implementation for issue #1529 (Lane C • Tier B): genui-architect imports Storybook stories as AI-safe catalog.
+This is the implementation for issue #1529 (Lane C • Tier B): the json-render-catalog skill imports Storybook stories as an AI-safe catalog.
 
 ## Workflow
 
@@ -124,9 +124,9 @@ The script validates:
 
 On any validation failure the script exits 1 and emits no files. The dropped-prop log is always written to stderr so you can see what was skipped.
 
-## Genui-architect integration
+## Storybook import workflow
 
-The `genui-architect` agent has a "Storybook import" task path (see agent file). When the user has a Storybook setup, the agent should:
+When the user has a Storybook setup:
 
 1. Probe for the Storybook MCP via `ToolSearch(query="+storybook list-all-documentation")`
 2. If available, capture the manifest and run this script — emit the catalog as the **starting point**

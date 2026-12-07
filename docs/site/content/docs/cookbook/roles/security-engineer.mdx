@@ -24,7 +24,6 @@ You hunt vulnerabilities, audit dependencies, harden LLM integrations, and make 
 |---|---|---|
 | `security-auditor` | opus | security, vulnerability, CVE, audit, OWASP, injection, XSS, CSRF, secrets, npm audit, bandit |
 | `ai-safety-auditor` | opus | safety audit, red team, guardrails, jailbreak, prompt injection, OWASP LLM, MCP security |
-| `security-layer-auditor` | opus | security layer, defense-in-depth, 8 layers, comprehensive security verification |
 
 ## Your Workflows
 
@@ -39,4 +38,4 @@ Try this right now:
 /ork:verify --scope=security
 ```
 
-Three Opus agents scan your codebase in parallel: `security-auditor` runs bandit, pip-audit, and secrets detection; `ai-safety-auditor` checks for prompt injection and LLM-specific threats; `security-layer-auditor` verifies all 8 defense layers. You get a graded scorecard with every finding linked to a file, line number, and OWASP category.
+Two Opus agents scan your codebase in parallel: `security-auditor` runs bandit, pip-audit, and secrets detection, and `ai-safety-auditor` checks for prompt injection and LLM-specific threats. You get a graded scorecard with every finding linked to a file, line number, and OWASP category.

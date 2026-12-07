@@ -1217,29 +1217,6 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
     ]
   },
   {
-    "url": "/docs/reference/agents/claude-design-orchestrator",
-    "title": "Claude Design Orchestrator",
-    "headings": [
-      "Tools Available",
-      "Skills Used",
-      "Directive",
-      "Agent Teams (CC 2.1.33+)",
-      "What you receive: a design export",
-      "Open it with the script, always",
-      "Key facts",
-      "How to parse",
-      "Inline EDITMODE block (skip during scaffold)",
-      "Standalone-site handoff bundle (until 2026-12-14)",
-      "Earlier JSON shape (real exports do not use it)",
-      "Concrete Objectives",
-      "Normalized Output Payload",
-      "Task Boundaries",
-      "Standards",
-      "Integration",
-      "Status Protocol"
-    ]
-  },
-  {
     "url": "/docs/reference/agents/code-quality-reviewer",
     "title": "Code Quality Reviewer",
     "headings": [
@@ -1432,23 +1409,6 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
     ]
   },
   {
-    "url": "/docs/reference/agents/design-context-extractor",
-    "title": "Design Context Extractor",
-    "headings": [
-      "Tools Available",
-      "Skills Used",
-      "Directive",
-      "Agent Teams (CC 2.1.33+)",
-      "MCP Tools",
-      "Concrete Objectives",
-      "Output Format",
-      "Task Boundaries",
-      "Standards",
-      "Integration",
-      "Status Protocol"
-    ]
-  },
-  {
     "url": "/docs/reference/agents/design-system-architect",
     "title": "Design System Architect",
     "headings": [
@@ -1637,24 +1597,6 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "Example",
       "Context Protocol",
       "Integration",
-      "Status Protocol"
-    ]
-  },
-  {
-    "url": "/docs/reference/agents/genui-architect",
-    "title": "Genui Architect",
-    "headings": [
-      "Activation Keywords",
-      "Tools Available",
-      "Skills Used",
-      "Directive",
-      "Key Behaviors",
-      "Reference Packages",
-      "Storybook Import (single source of truth)",
-      "Rules",
-      "Output Format",
-      "Task Boundaries",
-      "Example",
       "Status Protocol"
     ]
   },
@@ -1941,38 +1883,6 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "Example",
       "Context Protocol",
       "Integration",
-      "Status Protocol"
-    ]
-  },
-  {
-    "url": "/docs/reference/agents/security-layer-auditor",
-    "title": "Security Layer Auditor",
-    "headings": [
-      "Tools Available",
-      "Skills Used",
-      "Directive",
-      "Role",
-      "Concrete Objectives",
-      "When to Use This Agent",
-      "The 8-Layer Framework",
-      "Audit Process",
-      "Step 1: Identify the Request Flow",
-      "Step 2: Layer-by-Layer Audit",
-      "Step 3: Generate Audit Report",
-      "Layer Checklists",
-      "Layer 0: Edge Protection",
-      "Layer 1: Gateway / Auth",
-      "Layer 2: Input Validation",
-      "Layer 3: Authorization",
-      "Layer 4: Data Access",
-      "Layer 5: LLM Orchestration",
-      "Layer 6: Output Validation",
-      "Layer 7: Storage & Attribution",
-      "Layer 8: Observability",
-      "Output Format",
-      "Integration",
-      "Task Boundaries",
-      "Boundaries",
       "Status Protocol"
     ]
   },
@@ -7547,9 +7457,11 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
     ]
   },
   {
-    "url": "/docs/reference/skills/implement/references/agent-phases",
-    "title": "Implement: Agent Phases Reference",
+    "url": "/docs/reference/skills/implement/references",
+    "title": "Implement: References",
     "headings": [
+      "References (22)",
+      "Agent Phases",
       "128K Output Token Strategy",
       "Phase 4: Architecture Design (5 Agents)",
       "Agent 1: Workflow Architect",
@@ -7580,13 +7492,8 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "Phase 9: Documentation",
       "Phase 10: Post-Implementation Reflection & Cleanup",
       "Worktree Cleanup (CC 2.1.72)",
-      "Reflection"
-    ]
-  },
-  {
-    "url": "/docs/reference/skills/implement/references/agent-teams-full-stack",
-    "title": "Implement: Agent Teams: Full-Stack Feature Pipeline",
-    "headings": [
+      "Reflection",
+      "Agent Teams Full Stack",
       "Team Formation",
       "Team Name Pattern",
       "Teammate Spawn Prompts",
@@ -7601,114 +7508,58 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "Per-Teammate Worktree Setup",
       "Lead Synthesis Protocol",
       "Cost Comparison",
-      "When to Use"
-    ]
-  },
-  {
-    "url": "/docs/reference/skills/implement/references/agent-teams-phases",
-    "title": "Implement: Agent Teams Phase Alternatives",
-    "headings": [
+      "When to Use",
+      "Agent Teams Phases",
       "Phase 4: Agent Teams Architecture Design",
       "Phase 5: Agent Teams Implementation",
       "Phase 6: Agent Teams Integration",
       "Phase 6b: Team Teardown (Agent Teams Only)",
       "1. Merge Worktrees",
       "2. Shut Down Teammates",
-      "3. Clean Up"
-    ]
-  },
-  {
-    "url": "/docs/reference/skills/implement/references/agent-teams-security-audit",
-    "title": "Implement: Agent Teams: Security Audit Pipeline",
-    "headings": [
+      "3. Clean Up",
+      "Agent Teams Security Audit",
       "Team Formation",
       "Team Name Pattern",
       "Teammate Spawn Prompts",
       "1. security-auditor (OWASP + Dependencies)",
-      "2. security-layer-auditor (Defense-in-Depth)",
-      "3. ai-safety-auditor (LLM Security)",
+      "2. ai-safety-auditor (LLM Security)",
       "Lead Synthesis Protocol",
       "Cost Comparison Baseline",
-      "When to Use"
-    ]
-  },
-  {
-    "url": "/docs/reference/skills/implement/references/blast-radius-clarification",
-    "title": "Implement: Blast-Radius Clarification (ask \\\"what\\\" before \\\"how\\\")",
-    "headings": [
+      "When to Use",
+      "Blast Radius Clarification",
       "When to run",
       "Blast-radius order (ask highest first; skip any tier already unambiguous)",
       "Protocol",
       "Decisions table (written to state + PR body)",
       "Why (the failure classes this closes)",
-      "Anti-patterns"
-    ]
-  },
-  {
-    "url": "/docs/reference/skills/implement/references/cc-enhancements",
-    "title": "Implement: CC 2.1.30+ Enhancements",
-    "headings": [
+      "Anti-patterns",
+      "Cc Enhancements",
       "Task Metrics",
       "Tool Usage Guidance (CC 2.1.31)",
-      "Session Resume Hints (CC 2.1.31)"
-    ]
-  },
-  {
-    "url": "/docs/reference/skills/implement/references/claude-code",
-    "title": "Implement: Claude Code adapter: implement",
-    "headings": [
-      "Session recovery"
-    ]
-  },
-  {
-    "url": "/docs/reference/skills/implement/references/dispatch-envelope",
-    "title": "Implement: Dispatch envelope",
-    "headings": [
-      "Dispatch envelope (CC 2.1.142+ flags , M146-6 / #1849)"
-    ]
-  },
-  {
-    "url": "/docs/reference/skills/implement/references/e2e-verification",
-    "title": "Implement: E2E Verification Guide",
-    "headings": [
+      "Session Resume Hints (CC 2.1.31)",
+      "Claude Code",
+      "Session recovery",
+      "Dispatch Envelope",
+      "Dispatch envelope (CC 2.1.142+ flags , M146-6 / #1849)",
+      "E2E Verification",
       "Browser Testing (UI features)",
       "API Testing (Backend features)",
       "Full-Stack Verification",
       "What to Check",
-      "When to Skip"
-    ]
-  },
-  {
-    "url": "/docs/reference/skills/implement/references/effort-ladder",
-    "title": "Implement: Effort Ladder: when implement runs at low",
-    "headings": [
+      "When to Skip",
+      "Effort Ladder",
       "The ladder",
       "Low is right when ALL of these hold",
       "Medium (the default) when ANY of these hold",
       "High for implement itself",
-      "How to apply it"
-    ]
-  },
-  {
-    "url": "/docs/reference/skills/implement/references/feedback-loop",
-    "title": "Implement: Continuous Feedback Loop",
-    "headings": [
+      "How to apply it",
+      "Feedback Loop",
       "After Each Task Completion",
-      "Feedback Triggers"
-    ]
-  },
-  {
-    "url": "/docs/reference/skills/implement/references/interview-mode",
-    "title": "Implement: Interview / Take-Home Mode",
-    "headings": [
+      "Feedback Triggers",
+      "Interview Mode",
       "Constraints",
-      "README Template"
-    ]
-  },
-  {
-    "url": "/docs/reference/skills/implement/references/manual-worktree-pattern",
-    "title": "Implement: Manual Pre-Create Worktree Pattern",
-    "headings": [
+      "README Template",
+      "Manual Worktree Pattern",
       "TL;DR",
       "The bug",
       "The fix (Wave 2 / 3 pattern from M164)",
@@ -7717,13 +7568,8 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "Constraints on the agent prompt",
       "What this DOESN'T fix",
       "Cleanup",
-      "References"
-    ]
-  },
-  {
-    "url": "/docs/reference/skills/implement/references/micro-planning-guide",
-    "title": "Implement: Micro-Planning Guide",
-    "headings": [
+      "References",
+      "Micro Planning Guide",
       "What to Include",
       "Planning Process",
       "Step 1: Define Scope Boundaries",
@@ -7732,27 +7578,13 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "Time-Boxing Techniques",
       "At Break Point",
       "When to Break Down Further",
-      "Anti-Patterns"
-    ]
-  },
-  {
-    "url": "/docs/reference/skills/implement/references/orchestration-modes",
-    "title": "Implement: Orchestration Mode Selection",
-    "headings": [
+      "Anti-Patterns",
+      "Orchestration Modes",
       "Decision Logic",
       "Comparison Table",
-      "Fallback"
-    ]
-  },
-  {
-    "url": "/docs/reference/skills/implement/references/phase-6-pattern-check",
-    "title": "Implement: Phase 6 pattern check (fork-safe)",
-    "headings": []
-  },
-  {
-    "url": "/docs/reference/skills/implement/references/scope-creep-detection",
-    "title": "Implement: Scope Creep Detection",
-    "headings": [
+      "Fallback",
+      "Phase 6 Pattern Check",
+      "Scope Creep Detection",
       "Warning Signs",
       "Detection Checklist",
       "Files Changed vs Planned",
@@ -7764,13 +7596,8 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "If Score 3-5 (Moderate)",
       "If Score 6-8 (Significant)",
       "If Score 9-10 (Major)",
-      "Prevention Tips"
-    ]
-  },
-  {
-    "url": "/docs/reference/skills/implement/references/team-worktree-setup",
-    "title": "Implement: Team Worktree Setup",
-    "headings": [
+      "Prevention Tips",
+      "Team Worktree Setup",
       "Branch Naming Convention",
       "Worktree Setup Commands",
       "Teammate Assignment",
@@ -7780,35 +7607,20 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "Cleanup",
       "When to Skip Worktrees",
       "Config Sharing (CC 2.1.63+)",
-      "Worktree + Agent Teams Checklist"
-    ]
-  },
-  {
-    "url": "/docs/reference/skills/implement/references/test-requirements-matrix",
-    "title": "Implement: Test Requirements Matrix",
-    "headings": [
+      "Worktree + Agent Teams Checklist",
+      "Test Requirements Matrix",
       "Required Tests by Change Type",
       "Real-Service Detection (Phase 6)",
       "Phase 9 Gate",
       "Test Coverage Expectations",
-      "Test Runner Detection"
-    ]
-  },
-  {
-    "url": "/docs/reference/skills/implement/references/tier-classification",
-    "title": "Implement: Tier Classification & Workflow Mapping",
-    "headings": [
+      "Test Runner Detection",
+      "Tier Classification",
       "Auto-Detection Signals",
       "Tier Classification",
       "Tier → Workflow Mapping",
       "Orchestration Mode",
-      "Tier Override"
-    ]
-  },
-  {
-    "url": "/docs/reference/skills/implement/references/worktree-isolation-mode",
-    "title": "Implement: Worktree Isolation Mode",
-    "headings": [
+      "Tier Override",
+      "Worktree Isolation Mode",
       "When to Use",
       "Workflow",
       "1. Enter Worktree",
@@ -7818,13 +7630,8 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "Context Gate Integration",
       "Config Sharing (CC 2.1.63+)",
       "CLI Alternative",
-      "Limitations"
-    ]
-  },
-  {
-    "url": "/docs/reference/skills/implement/references/worktree-workflow",
-    "title": "Implement: Git Worktree Workflow",
-    "headings": [
+      "Limitations",
+      "Worktree Workflow",
       "When to Use Worktrees",
       "Setup Commands",
       "Workflow",
@@ -8091,7 +7898,7 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "catalog.ts",
       "components.tsx",
       "Validation",
-      "Genui-architect integration",
+      "Storybook import workflow",
       "Why this matters"
     ]
   },
@@ -12910,7 +12717,6 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "Debugging",
       "Video & Demo Production",
       "Deployment Manager",
-      "Design Context Extractor",
       "Design System Architect",
       "API Emulation",
       "Eval Runner",
@@ -12918,7 +12724,6 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "Expect Agent",
       "Frontend Performance",
       "Frontend & UI",
-      "Genui Architect",
       "Git Operations Engineer",
       "Infrastructure Architect",
       "LLM, RAG & AI",
@@ -12929,7 +12734,6 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "Python Performance",
       "Release Engineer",
       "Security",
-      "Security Layer Auditor",
       "System Design Reviewer",
       "Testing",
       "Web Research",

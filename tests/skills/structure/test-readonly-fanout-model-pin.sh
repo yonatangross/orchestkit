@@ -19,7 +19,6 @@ KEEP_OPUS=(
   code-quality-reviewer
   security-auditor
   ai-safety-auditor
-  security-layer-auditor
   system-design-reviewer
   workflow-architect
 )

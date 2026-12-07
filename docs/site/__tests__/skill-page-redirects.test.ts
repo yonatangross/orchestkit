@@ -74,12 +74,14 @@ describe("the rule follows what the build wrote", () => {
 		}
 	});
 
-	it("implement's references page was split per file, so its old URL lands on the skill", () => {
-		expect(existsSync(join(CONTENT, "implement/references.mdx"))).toBe(false);
+	it("implement's references are one page, so the old per-file URLs land on it", () => {
+		expect(existsSync(join(CONTENT, "implement/references.mdx"))).toBe(true);
 		expect(existsSync(join(CONTENT, "implement/references/index.mdx"))).toBe(false);
-		expect(redirectFor(`${SKILLS}/implement/references`)).toEqual({ to: `${SKILLS}/implement`, permanent: false });
-		// The per-file pages under it are real and must not be caught.
-		expect(redirectFor(`${SKILLS}/implement/references/agent-phases`)).toBeNull();
+		expect(redirectFor(`${SKILLS}/implement/references`)).toBeNull();
+		expect(redirectFor(`${SKILLS}/implement/references/agent-phases`)).toEqual({
+			to: `${SKILLS}/implement/references`,
+			permanent: false,
+		});
 	});
 
 	it("reads slugs from a content folder: index and non-mdx files are skipped", () => {

@@ -8,7 +8,7 @@ export const TOTALS: Totals = {
   "skills": 113,
   "coreSkills": 81,
   "extrasSkills": 32,
-  "agents": 36,
+  "agents": 32,
   "hooks": 146,
   "commands": 47,
   "compositions": 14
@@ -53,15 +53,6 @@ export const AGENTS: AgentSummary[] = [
     ],
     "model": "sonnet",
     "category": "devops"
-  },
-  {
-    "name": "claude-design-orchestrator",
-    "description": "Imports Claude Design exports (zip, HTML, folder): parses prototypes, dedups via component-search, reconciles tokens, tracks export-to-PR provenance. Use to import one.",
-    "plugins": [
-      "ork"
-    ],
-    "model": "sonnet",
-    "category": "frontend"
   },
   {
     "name": "code-quality-reviewer",
@@ -127,15 +118,6 @@ export const AGENTS: AgentSummary[] = [
     "category": "devops"
   },
   {
-    "name": "design-context-extractor",
-    "description": "Design context extraction: analyzes screenshots, URLs, or live apps to extract color palettes, typography, spacing, and component patterns as structured design tokens.",
-    "plugins": [
-      "ork"
-    ],
-    "model": "sonnet",
-    "category": "frontend"
-  },
-  {
     "name": "design-system-architect",
     "description": "Design system architect: token hierarchies, theming strategies, component library design, Figma-to-code pipelines, and design governance.",
     "plugins": [
@@ -196,15 +178,6 @@ export const AGENTS: AgentSummary[] = [
       "ork"
     ],
     "model": "inherit",
-    "category": "frontend"
-  },
-  {
-    "name": "genui-architect",
-    "description": "Generative UI and json-render catalog specialist. Designs Zod-typed catalogs, selects shadcn components, constrains props for AI safety. Use when defining component catalogs or building AI-generated UIs.",
-    "plugins": [
-      "ork"
-    ],
-    "model": "sonnet",
     "category": "frontend"
   },
   {
@@ -291,15 +264,6 @@ export const AGENTS: AgentSummary[] = [
   {
     "name": "security-auditor",
     "description": "Security auditor: vulnerability scanning, dependency audits, OWASP Top 10 compliance, secrets detection, remediation. Use for a whole-codebase or dependency audit; for pending changes only, the built-in /security-review is lighter.",
-    "plugins": [
-      "ork"
-    ],
-    "model": "opus",
-    "category": "security"
-  },
-  {
-    "name": "security-layer-auditor",
-    "description": "Security layer auditor who verifies defense-in-depth implementation across 8 security layers, from edge to storage, ensuring comprehensive protection.",
     "plugins": [
       "ork"
     ],

@@ -40,7 +40,6 @@ readonly FABRIC_KNOWN_AGENTS=(
     "system-design-reviewer"
     "metrics-architect"
     "debug-investigator"
-    "security-layer-auditor"
     "ux-researcher"
     "product-strategist"
     "code-quality-reviewer"

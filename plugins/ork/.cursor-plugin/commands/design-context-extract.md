@@ -3,7 +3,6 @@ description: "Extracts design DNA (colors, type, spacing, components, motion) fr
 argument-hint: "[screenshot-path | video-path | url | 'current project']"
 model: sonnet
 context: fork
-agent: design-context-extractor
 user-invocable: true
 name: design-context-extract
 background: false
@@ -146,7 +145,7 @@ Never describe motion as "smooth" or "nice" — convert taste into mechanism + n
 **If stitch MCP is available:**
 ```python
 # Live Stitch MCP tools (https://stitch.googleapis.com/mcp), matching
-# design-context-extractor agent grants:
+# design-context-extract skill grants:
 #   - list_projects() / get_project(projectId)
 #   - list_screens(projectId)
 #   - get_screen(name="projects/{projectId}/screens/{screenId}")

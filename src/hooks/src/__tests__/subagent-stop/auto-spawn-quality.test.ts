@@ -6,7 +6,7 @@
  * - test-generator -> code-quality-reviewer
  * - sensitive file changes -> security-auditor
  * - code-quality-reviewer -> security-auditor
- * - backend-system-architect with auth -> security-layer-auditor
+ * - backend-system-architect with auth -> security-auditor
  *
  * CC 2.1.7 Compliant: All paths return continue: true (non-blocking)
  */
@@ -267,10 +267,10 @@ describe('auto-spawn-quality', () => {
       expect(result.systemMessage).toBeUndefined();
     });
 
-    test('does not queue for security-layer-auditor (avoid loop)', () => {
+    test('does not queue for security-auditor (avoid loop)', () => {
       // Arrange
       const input = createSubagentStopInput(
-        'security-layer-auditor',
+        'security-auditor',
         'Audited authentication layer'
       );
 
@@ -306,19 +306,19 @@ describe('auto-spawn-quality', () => {
   });
 
   // ---------------------------------------------------------------------------
-  // Rule 4: backend-system-architect with auth -> security-layer-auditor
+  // Rule 4: backend-system-architect with auth -> security-auditor
   // ---------------------------------------------------------------------------
 
-  describe('rule: backend-system-architect auth -> security-layer-auditor', () => {
+  describe('rule: backend-system-architect auth -> security-auditor', () => {
     // Note: 'authentication' and 'authorization' contain 'auth' which is in SENSITIVE_PATTERNS
     // So those trigger security-auditor (Rule 2) before reaching Rule 4
-    // Only patterns that don't match SENSITIVE_PATTERNS will trigger security-layer-auditor
+    // Only patterns that don't match SENSITIVE_PATTERNS will trigger security-auditor
 
     test.each([
       ['access control', 'Configured access control for endpoints'],
       ['rbac', 'Implemented RBAC with 3 roles'],
       ['acl', 'Set up ACL for resource permissions'],
-    ])('detects "%s" pattern and queues security-layer-auditor', (_pattern, output) => {
+    ])('detects "%s" pattern and queues security-auditor', (_pattern, output) => {
       // Arrange
       const input = createSubagentStopInput('backend-system-architect', output);
 
@@ -327,7 +327,7 @@ describe('auto-spawn-quality', () => {
 
       // Assert
       expect(result.continue).toBe(true);
-      expect(result.systemMessage).toContain('security-layer-auditor');
+      expect(result.systemMessage).toContain('security-auditor');
       expect(result.systemMessage).toContain('high priority');
     });
 
@@ -347,7 +347,7 @@ describe('auto-spawn-quality', () => {
       expect(result.systemMessage).toContain('critical priority');
     });
 
-    test('"security" pattern triggers security-layer-auditor (Rule 4)', () => {
+    test('"security" pattern triggers security-auditor (Rule 4)', () => {
       // Arrange - "security" matches Rule 4 regex but doesn't contain SENSITIVE_PATTERNS
       // SENSITIVE_PATTERNS has 'secret' not 'security'
       const input = createSubagentStopInput(
@@ -360,7 +360,7 @@ describe('auto-spawn-quality', () => {
 
       // Assert - Rule 4 triggers (no sensitive pattern match)
       expect(result.continue).toBe(true);
-      expect(result.systemMessage).toContain('security-layer-auditor');
+      expect(result.systemMessage).toContain('security-auditor');
       expect(result.systemMessage).toContain('high priority');
     });
 

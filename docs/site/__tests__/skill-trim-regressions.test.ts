@@ -21,13 +21,13 @@ describe("skill trim regressions", () => {
 		expect(keys.filter((k) => !skill.includes(k))).toEqual([]);
 	});
 
-	it("the old Implement references URL redirects to a page that exists", () => {
-		const source = "/docs/reference/skills/implement/references";
+	it("the old per-file Implement references URLs redirect to a page that exists", () => {
+		const source = "/docs/reference/skills/implement/references/:file";
 		const rule = siteRedirects().find((r) => r.source === source && !("has" in r));
-		expect(rule?.destination).toBe("/docs/reference/skills/implement");
+		expect(rule?.destination).toBe("/docs/reference/skills/implement/references");
 		const pages = path.join(SITE, "content/docs/reference/skills/implement");
 		expect(existsSync(path.join(pages, "index.mdx"))).toBe(true);
-		expect(existsSync(path.join(pages, "references.mdx"))).toBe(false);
+		expect(existsSync(path.join(pages, "references.mdx"))).toBe(true);
 	});
 
 	it("no numbered step heading uses a separator the flow generator skips", () => {
