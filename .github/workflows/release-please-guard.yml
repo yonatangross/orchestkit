@@ -295,7 +295,10 @@ jobs:
               echo "::notice::$path does not exist at the merge base (new file), allowed."
               continue
             fi
-            if ! base_val=$(git show "$merge_base:$path" | jq -r "$jq_path") \
+            # Two commands, not a pipe, so a failed `git show` is never hidden
+            # behind jq's exit status.
+            if ! git show "$merge_base:$path" > /tmp/base-blob.json \
+               || ! base_val=$(jq -r "$jq_path" /tmp/base-blob.json) \
                || [[ -z "$base_val" ]]; then
               echo "::error::cannot read $jsonpath from $path at merge base $merge_base; refusing to clear the PR."
               exit 1

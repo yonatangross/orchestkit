@@ -393,6 +393,15 @@ d="$(field_repo n7 package-lock.json "$lock")"
 echo '{"version":"1.0.0","packages":{"":{"version":"1.0.0"}},"x":1}' > "$d/package-lock.json"; commit_all "$d" "lock churn"
 expect "N7 a lockfile edit that leaves both versions alone passes" P "$(run_guard "$d" "${HUMAN[@]}")"
 
+# N8: `git show` writes the whole base file, then fails. A PATH shim does it.
+mkdir -p "$WORK/shim"
+printf '#!/bin/sh\n"%s" "$@"\nrc=$?\n[ "$1" = show ] && exit 1\nexit $rc\n' "$(command -v git)" > "$WORK/shim/git"
+chmod +x "$WORK/shim/git"
+d="$(field_repo n8 manifests/ork.json '{"version":"1.0.0","description":"a"}')"
+echo '{"version":"1.0.0","description":"b"}' > "$d/manifests/ork.json"; commit_all "$d" "describe"
+expect "N8 a git show that fails after printing fails closed" F \
+    "$(run_guard "$d" "${HUMAN[@]}" PATH="$WORK/shim:$PATH")"
+
 echo ""
 echo "Results: $PASS passed, $FAIL failed"
 [[ $FAIL -eq 0 ]]
