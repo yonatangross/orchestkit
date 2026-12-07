@@ -66,7 +66,6 @@ vi.mock('node:os', async (importOriginal) => {
 // Import under test (after mocks)
 // ---------------------------------------------------------------------------
 import { getLogDir } from '../../lib/common.js';
-import { patternSyncPull } from '../../lifecycle/pattern-sync-pull.js';
 import { existsSync, readFileSync, writeFileSync, mkdirSync, statSync, readdirSync } from 'node:fs';
 
 // Cast mocked imports for type-safe mock API access

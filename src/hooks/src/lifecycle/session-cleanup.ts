@@ -3,7 +3,7 @@
  * Hook: SessionEnd
  */
 
-import { existsSync, mkdirSync, readdirSync, unlinkSync, statSync, rmSync, type Dirent } from 'node:fs';
+import { existsSync, readdirSync, unlinkSync, statSync, rmSync, type Dirent } from 'node:fs';
 import { join } from 'node:path';
 import { homedir } from 'node:os';
 import { stateRootDir } from '../lib/session-state.js';

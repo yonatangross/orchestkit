@@ -10,7 +10,7 @@
  * 6. securityCommandAudit - DELETED 2026-12-05 (hook audit): never ran, no hooks.json entry
  */
 
-import { describe, test, expect, beforeEach, afterEach, vi } from 'vitest';
+import { describe, test, expect, beforeEach, afterEach } from 'vitest';
 import type { HookInput } from '../types.js';
 
 // Security registry
@@ -18,7 +18,6 @@ import { SECURITY_HOOKS, isSecurityCritical, getSecurityHooks, assertCanToggle }
 
 // Hook imports
 import { autoApproveSafeBash } from '../permission/auto-approve-safe-bash.js';
-import { FAKE_SLACK_BOT_TOKEN } from './fixtures/secret-scanning-fixtures.js';
 
 // =============================================================================
 // Test Utilities
