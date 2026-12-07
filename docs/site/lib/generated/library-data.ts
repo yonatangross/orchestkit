@@ -117,6 +117,7 @@ export const LIBRARY_HOSTS: Record<"claude" | "cursor" | "codex" | "devin" | "op
       "python-performance-engineer",
       "release-engineer",
       "security-auditor",
+      "security-layer-auditor",
       "system-design-reviewer",
       "test-generator",
       "web-research-analyst",
@@ -242,6 +243,7 @@ export const LIBRARY_HOSTS: Record<"claude" | "cursor" | "codex" | "devin" | "op
       "python-performance-engineer",
       "release-engineer",
       "security-auditor",
+      "security-layer-auditor",
       "system-design-reviewer",
       "test-generator",
       "web-research-analyst",
@@ -502,6 +504,7 @@ export const LIBRARY_HOSTS: Record<"claude" | "cursor" | "codex" | "devin" | "op
       "python-performance-engineer",
       "release-engineer",
       "security-auditor",
+      "security-layer-auditor",
       "system-design-reviewer",
       "test-generator",
       "web-research-analyst",
@@ -533,7 +536,7 @@ export const LIBRARY_STATIONS: LibraryStation[] = [
     "label": "Build",
     "line": "Agents work in parallel, each with the pattern skills it loads.",
     "skills": 18,
-    "agents": 13,
+    "agents": 14,
     "hooks": 18
   },
   {
@@ -571,9 +574,9 @@ export const LIBRARY_STATIONS: LibraryStation[] = [
 ];
 
 export const LIBRARY_COUNTS: LibraryCounts = {
-  "items": 233,
+  "items": 234,
   "skills": 67,
-  "agents": 32,
+  "agents": 33,
   "hooks": 134,
   "skillScopedHooks": 10,
   "skillsWithHooks": 8
@@ -1682,6 +1685,22 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
       "xss",
       "csrf",
       "secrets"
+    ],
+    "model": "opus"
+  },
+  {
+    "id": "agent:security-layer-auditor",
+    "kind": "agent",
+    "name": "security-layer-auditor",
+    "station": "build",
+    "description": "Security layer auditor who verifies defense-in-depth implementation across 8 security layers, from edge to storage, ensuring comprehensive protection.",
+    "keywords": [
+      "defense in depth",
+      "security layer",
+      "edge",
+      "storage",
+      "network",
+      "application"
     ],
     "model": "opus"
   },

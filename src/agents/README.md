@@ -29,7 +29,7 @@ Explore codebase?              → Explore (built-in)
 Unsure OR mixed concerns?      → workflow-architect
 ```
 
-### Agent registry (32 agents)
+### Agent registry (33 agents)
 
 | Agent | Category | Model | Effort | When to spawn |
 |---|---|---|---|---|
@@ -59,6 +59,7 @@ Unsure OR mixed concerns?      → workflow-architect
 | `web-research-analyst` | research | sonnet | medium | Web research: browser automation, Tavily API, competitive intelligence, documentation capture, technical re… |
 | `ai-safety-auditor` | security | opus | medium | AI safety and security auditor for LLM systems. Red teaming, prompt injection, jailbreak testing, guardrail… |
 | `security-auditor` | security | opus | high | Security auditor: vulnerability scanning, dependency audits, OWASP Top 10 compliance, secrets detection, re… |
+| `security-layer-auditor` | security | opus | medium | Security layer auditor who verifies defense-in-depth implementation across 8 security layers, from edge to … |
 | `code-quality-reviewer` | testing | opus | high | Code quality reviewer: bug detection, security vulnerabilities, performance issues, linting, type checking,… |
 | `debug-investigator` | testing | sonnet | medium | Debug specialist: systematic root cause analysis, execution path tracing, log and stack trace analysis. |
 | `emulate-engineer` | testing | haiku | medium | Stateful API emulation via Vercel emulate. Seeds GitHub/Vercel/Google/Slack/Apple/Entra/AWS/MongoDB/Okta/Re… |

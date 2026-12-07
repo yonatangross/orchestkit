@@ -215,6 +215,7 @@ describe('feedback-loop', () => {
       ['test-generator', 'quality'],
       ['code-quality-reviewer', 'quality'],
       ['security-auditor', 'security'],
+      ['security-layer-auditor', 'security'],
       ['workflow-architect', 'ai-integration'],
       ['llm-integrator', 'ai-integration'],
       ['debug-investigator', 'debugging'],

@@ -867,6 +867,29 @@ export const AGENTS: Agent[] = [
     ]
   },
   {
+    "id": "security-layer-auditor",
+    "name": "Security Layer Auditor",
+    "description": "Security layer auditor who verifies defense-in-depth implementation across 8 security layers, from edge to storage, ensuring comprehensive protection.",
+    "category": "security",
+    "model": "opus",
+    "taskTypes": [
+      "secure",
+      "review"
+    ],
+    "keywords": [
+      "defense in depth",
+      "security layer",
+      "edge",
+      "storage",
+      "network",
+      "application"
+    ],
+    "examplePrompts": [
+      "Audit all 8 security layers before the production release",
+      "Verify defense-in-depth coverage for the API gateway"
+    ]
+  },
+  {
     "id": "system-design-reviewer",
     "name": "System Design Reviewer",
     "description": "System design reviewer who evaluates implementation plans against scale, data, security, UX, and coherence criteria before code is written.",
