@@ -502,7 +502,7 @@ fi
 # ============================================================================
 # Test 10: skill-feature gap pass (#1964) — flags below-floor skills only
 # Runs WITHOUT a token (pure data processing over pre-populated features).
-# Anchors on real skills floored at 2.1.139 (accessibility/doctor): a feature
+# Anchors on real skills floored at 2.1.139 (assess/doctor): a feature
 # introduced at 2.1.999 is above their floor → flagged; one at 2.1.100 is below
 # → not flagged; a `breaking` category is never flagged.
 # ============================================================================
@@ -512,8 +512,8 @@ cat > shared/cc-adoption-gaps.json <<'EOF'
     "version": "2.1.999",
     "parse_failed": false,
     "features": [
-      {"feature_slug": "high_event", "category": "new_event", "description": "above-floor event", "gap_score": 10, "affected_skills": ["accessibility", "ork:doctor"], "reference_changelog_line": "new event"},
-      {"feature_slug": "high_breaking", "category": "breaking", "description": "behaviour change", "gap_score": 20, "affected_skills": ["accessibility"], "reference_changelog_line": "breaking"},
+      {"feature_slug": "high_event", "category": "new_event", "description": "above-floor event", "gap_score": 10, "affected_skills": ["assess", "ork:doctor"], "reference_changelog_line": "new event"},
+      {"feature_slug": "high_breaking", "category": "breaking", "description": "behaviour change", "gap_score": 20, "affected_skills": ["assess"], "reference_changelog_line": "breaking"},
       {"feature_slug": "ghost_skill_feature", "category": "new_command", "description": "maps to nonexistent skill", "gap_score": 15, "affected_skills": ["this-skill-does-not-exist"], "reference_changelog_line": "ghost"}
     ]
   },
@@ -521,7 +521,7 @@ cat > shared/cc-adoption-gaps.json <<'EOF'
     "version": "2.1.100",
     "parse_failed": false,
     "features": [
-      {"feature_slug": "low_field", "category": "new_field", "description": "below-floor field", "gap_score": 5, "affected_skills": ["accessibility"], "reference_changelog_line": "old field"}
+      {"feature_slug": "low_field", "category": "new_field", "description": "below-floor field", "gap_score": 5, "affected_skills": ["assess"], "reference_changelog_line": "old field"}
     ]
   }
 ]
@@ -544,7 +544,7 @@ else
   log_fail "skill-gap output" "shared/cc-skill-gaps.json not created"
 fi
 
-# accessibility + doctor flagged for the above-floor new_event (2 candidates).
+# assess + doctor flagged for the above-floor new_event (2 candidates).
 HIGH_EVENT=$(jq '[.[] | select(.feature_slug=="high_event")] | length' shared/cc-skill-gaps.json)
 if [ "$HIGH_EVENT" = "2" ]; then
   log_pass "skill-gap: above-floor new_event flags both affected skills (2)"
@@ -577,7 +577,7 @@ else
 fi
 
 # emitted candidate carries the documented schema fields.
-SCHEMA_OK=$(jq -r '[.[] | select(.feature_slug=="high_event" and .skill=="accessibility")][0] | (has("skill_floor") and has("introduced_in") and has("category") and has("gap_score"))' shared/cc-skill-gaps.json)
+SCHEMA_OK=$(jq -r '[.[] | select(.feature_slug=="high_event" and .skill=="assess")][0] | (has("skill_floor") and has("introduced_in") and has("category") and has("gap_score"))' shared/cc-skill-gaps.json)
 if [ "$SCHEMA_OK" = "true" ]; then
   log_pass "skill-gap: candidate carries documented schema fields"
 else
@@ -984,10 +984,10 @@ cat > shared/cc-adoption-gaps.json <<'EOF'
     "version": "2.1.995",
     "parse_failed": false,
     "features": [
-      {"feature_slug": "chrome_tab_iso", "category": "breaking", "description": "Chrome tab-group isolation now applies for concurrent CLI sessions", "gap_score": 20, "affected_skills": ["accessibility"], "reference_changelog_line": "Fixed Chrome tab-group isolation not applying"},
+      {"feature_slug": "chrome_tab_iso", "category": "breaking", "description": "Chrome tab-group isolation now applies for concurrent CLI sessions", "gap_score": 20, "affected_skills": ["assess"], "reference_changelog_line": "Fixed Chrome tab-group isolation not applying"},
       {"feature_slug": "mcp_login", "category": "new_command", "description": "claude mcp login authenticates MCP servers, with --no-browser stdin", "gap_score": 15, "affected_skills": ["configure"], "reference_changelog_line": "Added claude mcp login with --no-browser"},
       {"feature_slug": "tools_flag_internal", "category": "breaking", "description": "--tools no longer permits feature-gated tools to slip through on a cold launch", "gap_score": 20, "affected_skills": ["configure"], "reference_changelog_line": "Fixed --tools cold launch gate"},
-      {"feature_slug": "recall_attr", "category": "new_attr", "description": "new hook attribute that ork skills could adopt", "gap_score": 5, "affected_skills": ["accessibility"], "reference_changelog_line": "new hook attribute"},
+      {"feature_slug": "recall_attr", "category": "new_attr", "description": "new hook attribute that ork skills could adopt", "gap_score": 5, "affected_skills": ["assess"], "reference_changelog_line": "new hook attribute"},
       {"feature_slug": "orphan_attr", "category": "new_attr", "description": "low-value attribute mapping to no real skill", "gap_score": 5, "affected_skills": [], "reference_changelog_line": "orphan attribute"}
     ]
   }

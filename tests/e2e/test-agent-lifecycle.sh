@@ -153,7 +153,8 @@ for agent_id in "${AGENT_IDS[@]}"; do
     if [ -n "$skills_line" ]; then
         # Parse comma-separated skills
         skills_value="${skills_line#skills:}"
-        skills_value=$(echo "$skills_value" | tr ',' '\n' | tr -d ' ')
+        # Brackets are list syntax, so `skills: []` names no skill.
+        skills_value=$(echo "$skills_value" | tr ',' '\n' | tr -d ' []')
 
         for skill in $skills_value; do
             skill=$(echo "$skill" | tr -d '[:space:]')
