@@ -180,7 +180,7 @@ describe("Product MCP Actions Server", () => {
 					body: JSON.stringify(
 						rpcRequest("tools/call", {
 							name: "orchestkit_install_plan",
-							arguments: { skills: ["api-design"] },
+							arguments: { skills: ["architecture-patterns"] },
 						}),
 					),
 				}),
@@ -188,7 +188,7 @@ describe("Product MCP Actions Server", () => {
 			const body = await res.json();
 			expect(body.result.isError).toBe(true);
 			expect(body.result.content[0].text).toContain(
-				"Skills not available for direct invocation: api-design",
+				"Skills not available for direct invocation: architecture-patterns",
 			);
 		});
 

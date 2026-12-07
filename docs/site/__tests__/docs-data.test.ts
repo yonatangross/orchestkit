@@ -261,7 +261,8 @@ describe("docs-data", () => {
 
   describe("GRAPH_EDGES", () => {
     it("has edges", () => {
-      expect(GRAPH_EDGES.length).toBeGreaterThan(50);
+      // Lowered from 50 in the lean cut: preloads of hidden and deleted skills went (measured 34).
+      expect(GRAPH_EDGES.length).toBeGreaterThan(30);
     });
 
     it("every edge source exists in nodes", () => {
