@@ -235,9 +235,9 @@ keys:
     #                 downstream of the allow-list this gate exists to verify,
     #                 not independent proof CC delivers it. Removed from
     #                 additionalContext.events entirely (not merely left
-    #                 unreviewed) — lifecycle/post-compact-recovery.ts no
-    #                 longer builds hookSpecificOutput.additionalContext for
-    #                 it (issue #3457 follow-up, 2026-08-12).
+    #                 unreviewed). The hook that once built additionalContext
+    #                 for it, lifecycle/post-compact-recovery.ts, was removed
+    #                 (issue #3457 follow-up, 2026-08-12; hook removed 2026-12-06).
 
   permissionDecision:
     # PermissionRequest is NOT listed: that event reads nested decision.behavior

@@ -25,10 +25,8 @@
  *                  matches starts one process, a call none matches starts
  *                  none. No tool matches two entries, so the count does not
  *                  rest on CC deduping identical commands (phase 2)
- *   PostToolBatch  shippedToolHooks keeps it; unifiedToolHooks drops it
- *                  (tool-batch-observer is a one-line telemetry probe;
- *                  operator yes to dropping it from the shipped file,
- *                  2026-11-11)
+ *   PostToolBatch  no longer in the registry (its only listener was retired);
+ *                  the delete in unifiedToolHooks stays as a harmless guard
  *   other events   copied unchanged
  *
  * Default ON: scripts/build-plugins.sh runs this WITHOUT --shipped since

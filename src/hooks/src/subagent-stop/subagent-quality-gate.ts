@@ -11,19 +11,16 @@
  */
 
 import { existsSync, readFileSync } from 'node:fs';
-import { atomicWriteSync } from '../lib/atomic-write.js';
 import { join } from 'node:path';
 import type { HookInput, HookResult , HookContext} from '../types.js';
 import { outputSilentSuccess, outputWarning, outputStopBlock, logHook, getProjectDir } from '../lib/common.js';
 import { getSubagentResult } from '../lib/subagent-result.js';
-import { getMetricsFile } from '../lib/paths.js';
 import { NOOP_CTX } from '../lib/context.js';
 
 // -----------------------------------------------------------------------------
 // Configuration
 // -----------------------------------------------------------------------------
 
-const METRICS_FILE = getMetricsFile();
 
 interface VerificationPolicy {
   thresholds?: {
@@ -162,36 +159,6 @@ function hasStructuredOutput(text: string): boolean {
 }
 
 // -----------------------------------------------------------------------------
-// Metrics
-// -----------------------------------------------------------------------------
-
-interface Metrics {
-  errors: number;
-  quality_checks: number;
-  threshold_failures: number;
-  [key: string]: unknown;
-}
-
-function updateMetrics(type: 'error' | 'threshold_failure' | 'check'): void {
-  if (!existsSync(METRICS_FILE)) return;
-
-  try {
-    const metrics: Metrics = JSON.parse(readFileSync(METRICS_FILE, 'utf8'));
-
-    if (type === 'error') {
-      metrics.errors = (metrics.errors || 0) + 1;
-    } else if (type === 'threshold_failure') {
-      metrics.threshold_failures = (metrics.threshold_failures || 0) + 1;
-    }
-    metrics.quality_checks = (metrics.quality_checks || 0) + 1;
-
-    atomicWriteSync(METRICS_FILE, JSON.stringify(metrics, null, 2));
-  } catch {
-    // Ignore
-  }
-}
-
-// -----------------------------------------------------------------------------
 // Hook Implementation
 // -----------------------------------------------------------------------------
 
@@ -209,7 +176,6 @@ export function subagentQualityGate(input: HookInput, ctx: HookContext = NOOP_CT
   // Gate 1: Error presence check (existing behavior)
   if (error && error !== 'null') {
     ctx.log('subagent-quality-gate', `ERROR: Subagent failed - ${error}`);
-    updateMetrics('error');
     return outputWarning(`Subagent ${subagentType} failed: ${error}`);
   }
 
@@ -232,7 +198,6 @@ export function subagentQualityGate(input: HookInput, ctx: HookContext = NOOP_CT
           `Score below threshold: ${label}=${normalized.toFixed(1)}/10 (min: ${threshold})${isSecurityDimension ? ' [SECURITY — BLOCKING]' : ''}`,
           'warn',
         );
-        updateMetrics('threshold_failure');
 
         // Security dimensions BLOCK, non-security dimensions WARN. For a security
         // dimension `threshold` is already clamped to at least SECURITY_FLOOR.

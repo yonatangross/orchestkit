@@ -9,7 +9,7 @@ description: "Hooks triggered on SessionStart events (13 hooks)."
 
 | Hook | Matcher | Behavior | Description |
 |------|---------|----------|-------------|
-| <span id="hook--lifecycle-pattern-sync-pull"></span>`pattern-sync-pull` | `*` | Fire-and-forget | Pulls global patterns into project on session start |
+| <span id="hook--lifecycle-pattern-sync-pull"></span>`pattern-sync-pull` | `*` | Fire-and-forget | Distills learned-patterns.json into the tiny cache the PermissionRequest hot path reads. |
 | <span id="hook--lifecycle-telemetry-dark-check"></span>`telemetry-dark-check` | `*` | Fire-and-forget | `bin/telemetry-sync.mjs` posts local telemetry (.claude/telemetry/*.jsonl) to $ORCHESTKIT_HOOK_URL, and only DELETES rotated files after a successful POST. |
 | <span id="hook--instructions-loaded-session-rules-audit"></span>`session-rules-audit` | `*` | Fire-and-forget | Session Rules Audit, SessionStart (whole-set instruction handlers, #2475) |
 | <span id="hook--lifecycle-ask-fallback-injector"></span>`ask-fallback-injector` | `*` | Fire-and-forget | When the user sets `ORK_ASK_FALLBACK=text`, the AskUserQuestion picker is treated as unavailable and the model is instructed to fall back to inline text prompts ("reply with 1/2/3/4"). |

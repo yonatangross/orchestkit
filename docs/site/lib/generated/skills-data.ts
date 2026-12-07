@@ -4726,7 +4726,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "telemetry-inspect",
     "description": "Read-only check of this project's OrchestKit telemetry files: write counts, sizes, schema locks, growth and orphans. Use when verifying the observability pipeline or hunting a missing writer.",
     "version": "1.0.0",
-    "sha256": "aeb6adcb517617fe20ceeb35a7fdd1c9835737175c1c486a236b4f499a652a12",
+    "sha256": "4626839483c781c58c5ead37258965dc1079b0240848334e7b5fa8e20ffb14a7",
     "author": "OrchestKit",
     "tags": [
       "telemetry",
