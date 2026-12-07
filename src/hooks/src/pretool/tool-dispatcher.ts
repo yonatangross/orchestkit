@@ -51,6 +51,7 @@ import { webhookForwarder } from '../lifecycle/webhook-forwarder.js';
 import { ccMatcherMatches } from '../lib/cc-matcher.js';
 import { TIMED_OUT, withBudget } from '../lib/budget.js';
 import { goalBrakeVerdict } from '../lib/goal-run.js';
+import pretoolArgs from '../../scripts/pretool-args.json' with { type: 'json' };
 
 const HOOK_NAME = 'tool-dispatcher';
 
@@ -126,8 +127,11 @@ export interface DispatchOptions {
   unroutedOnly?: boolean;
 }
 
-/** hooks.json argument of the matcher-less entry (written by unified-pretool-hooks.mjs). */
-export const UNROUTED_ONLY_ARG = '--unrouted-only';
+/**
+ * hooks.json argument of the matcher-less entry. One value by construction:
+ * scripts/unified-pretool-hooks.mjs reads the same scripts/pretool-args.json.
+ */
+export const UNROUTED_ONLY_ARG: string = pretoolArgs.unroutedOnly;
 
 const defaultBudget = (id: string) => (PRETOOL_TIMEOUTS_S[id] ?? 15) * 1000;
 

@@ -25,17 +25,23 @@ import { outputTerminalSequence } from '../lib/output.js';
 import { NOOP_CTX } from '../lib/context.js';
 import { desktopNotification } from './desktop.js';
 import { soundNotification } from './sound.js';
+import { isUserDisabled } from '../lib/user-disabled.js';
 
 export async function notify(input: HookInput, ctx: HookContext = NOOP_CTX): Promise<HookResult> {
   // Two separate hooks used to isolate each part from the other's failure.
   const parts: Array<string | undefined> = [];
+  // An opt-out saved under a former hook id still silences that part only.
   try {
-    parts.push((await desktopNotification(input, ctx)).terminalSequence);
+    if (!isUserDisabled('notification/desktop')) {
+      parts.push((await desktopNotification(input, ctx)).terminalSequence);
+    }
   } catch (err) {
     ctx.log('notify', `desktop part failed: ${err instanceof Error ? err.message : String(err)}`, 'warn');
   }
   try {
-    parts.push(soundNotification(input, ctx).terminalSequence);
+    if (!isUserDisabled('notification/sound')) {
+      parts.push(soundNotification(input, ctx).terminalSequence);
+    }
   } catch (err) {
     ctx.log('notify', `sound part failed: ${err instanceof Error ? err.message : String(err)}`, 'warn');
   }

@@ -480,7 +480,7 @@ const FAIL_CLOSED_WHEN_MISSING = new Set(['skill/review-post-gate']);
 // or empty payload, starved stdin) keep the runner's usual silent continue
 // (b10 HOLD 6560089425), and the dispatchers fail closed on their own
 // lost verdicts inside the handler.
-const FAIL_CLOSED_ON_BUNDLE = new Set([...FAIL_CLOSED_WHEN_MISSING, 'pretool/tool-dispatcher', 'pretool/unrouted-tool-dispatcher', 'posttool/tool-dispatcher']);
+const FAIL_CLOSED_ON_BUNDLE = new Set([...FAIL_CLOSED_WHEN_MISSING, 'pretool/tool-dispatcher', 'posttool/tool-dispatcher']);
 
 // #4962: the tool dispatchers abandon a handler at its budget (lib/budget.ts)
 // instead of awaiting it. Its timers or I/O would keep this process alive

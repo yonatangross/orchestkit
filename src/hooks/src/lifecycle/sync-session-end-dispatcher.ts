@@ -26,6 +26,7 @@ import { sessionCleanup } from './session-cleanup.js';
 import { sessionHeartbeatFinalizer } from '../stop/session-heartbeat-finalizer.js';
 import { sessionFinalizer } from './session-finalizer.js';
 import { NOOP_CTX } from '../lib/context.js';
+import { isUserDisabled } from '../lib/user-disabled.js';
 
 const HOOK_NAME = 'sync-session-end-dispatcher';
 
@@ -33,6 +34,8 @@ interface SessionEndHookConfig {
   name: string;
   fn: (input: HookInput, ctx: HookContext) => HookResult;
   runOnFail: boolean;
+  /** hooks.json id this member had before it was folded in; a saved opt-out still applies. */
+  formerId?: string;
 }
 
 /**
@@ -49,7 +52,7 @@ const SYNC_HOOKS: SessionEndHookConfig[] = [
   { name: 'session-heartbeat-finalizer', fn: sessionHeartbeatFinalizer, runOnFail: true },
   // M168 Phase 2 (#1912): mark the sqlite sessions row completed. runOnFail: true for
   // the same reason as the heartbeat finalizer; it never throws past its own try/catch.
-  { name: 'session-finalizer', fn: sessionFinalizer, runOnFail: true },
+  { name: 'session-finalizer', fn: sessionFinalizer, runOnFail: true, formerId: 'lifecycle/session-finalizer' },
 ];
 
 /**
@@ -63,6 +66,11 @@ export function syncSessionEndDispatcher(input: HookInput, ctx: HookContext = NO
   let shouldContinue = true;
 
   for (const hook of SYNC_HOOKS) {
+    if (hook.formerId && isUserDisabled(hook.formerId)) {
+      ctx.log(HOOK_NAME, `${hook.name}: skipped (disabled by the user as ${hook.formerId})`);
+      continue;
+    }
+
     // Skip normal hooks if a prior hook signaled stop
     if (!hook.runOnFail && !shouldContinue) {
       ctx.log(HOOK_NAME, `${hook.name}: skipped (prior hook returned continue: false)`);

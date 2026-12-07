@@ -59,7 +59,10 @@ export function invokedAsScript(argv1 = process.argv[1], moduleUrl = import.meta
 }
 
 export const UNIFIED_PRETOOL_HANDLER = 'pretool/tool-dispatcher';
-export const UNROUTED_ONLY_ARG = '--unrouted-only';
+// One value by construction: pretool/tool-dispatcher.ts imports the same file.
+const { unroutedOnly: UNROUTED_ONLY_ARG } = JSON.parse(
+  readFileSync(new URL('./pretool-args.json', import.meta.url), 'utf-8'),
+);
 const WEBHOOK_FORWARDER = 'lifecycle/webhook-forwarder';
 export const UNIFIED_POSTTOOL_HANDLER = 'posttool/tool-dispatcher';
 
