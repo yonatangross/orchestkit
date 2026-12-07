@@ -16,7 +16,7 @@ metadata:
   category: testing
   milestone: M99
   upstream-package: agent-browser
-  upstream-version-tested: "0.38.1"
+  upstream-version-tested: "0.45.0"
   version: "1.2.0"
   author: "OrchestKit"
   complexity: "high"

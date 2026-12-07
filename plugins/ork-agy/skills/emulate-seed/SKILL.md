@@ -8,7 +8,7 @@ context: inherit
 metadata:
   category: testing
   upstream-package: emulate
-  upstream-version-tested: "0.12.0"
+  upstream-version-tested: "0.15.0"
   version: "1.3.0"
   author: "OrchestKit"
   complexity: "medium"
