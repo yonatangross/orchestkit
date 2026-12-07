@@ -6,7 +6,7 @@
  *
  * Extracts Decision, ErrorFix, WorkingSolution, and Pattern entries
  * from assistant messages or session data. Used by handoff-writer
- * to structure HANDOFF.md and by pre-compact-saver for knowledge capture.
+ * to structure HANDOFF.md.
  *
  * Pure function, no side effects.
  */

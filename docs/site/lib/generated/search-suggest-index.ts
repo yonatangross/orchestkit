@@ -354,7 +354,6 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "On Session Start",
       "On MCP Memory Calls",
       "On Stop (after every assistant turn)",
-      "Before Compaction",
       "The Write Path",
       "Entity and Relation Extraction",
       "Tips",
@@ -782,7 +781,7 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "The Stop Pipeline",
       "Claude finishes responding (Stop)",
       "stop-uncommitted-check.mjs runs synchronously",
-      "11 async Stop hooks run via run-hook.mjs",
+      "8 async Stop hooks run via run-hook.mjs",
       "Scope Types",
       "Global Hooks",
       "Agent-Scoped Hooks",
@@ -834,7 +833,6 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "Session Summary (Stop)",
       "How It Works",
       "Handoff Writer (Stop)",
-      "PreCompact Saver",
       "MEMORY.md Budget Guard",
       "What Was Removed",
       "Storage Surfaces (Public Model)",
@@ -1995,11 +1993,6 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
     "headings": []
   },
   {
-    "url": "/docs/reference/hooks/directory-added",
-    "title": "DirectoryAdded",
-    "headings": []
-  },
-  {
     "url": "/docs/reference/hooks/elicitation-result",
     "title": "ElicitationResult",
     "headings": []
@@ -2025,11 +2018,6 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
     "headings": []
   },
   {
-    "url": "/docs/reference/hooks/message-display",
-    "title": "MessageDisplay",
-    "headings": []
-  },
-  {
     "url": "/docs/reference/hooks/notification",
     "title": "Notification",
     "headings": []
@@ -2052,11 +2040,6 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
   {
     "url": "/docs/reference/hooks/post-model-switch",
     "title": "PostModelSwitch",
-    "headings": []
-  },
-  {
-    "url": "/docs/reference/hooks/post-tool-batch",
-    "title": "PostToolBatch",
     "headings": []
   },
   {
@@ -2202,11 +2185,6 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
   {
     "url": "/docs/reference/hooks/teammate-idle",
     "title": "TeammateIdle",
-    "headings": []
-  },
-  {
-    "url": "/docs/reference/hooks/user-prompt-expansion",
-    "title": "UserPromptExpansion",
     "headings": []
   },
   {

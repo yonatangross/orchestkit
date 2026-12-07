@@ -15,7 +15,6 @@
  * - handoff-injector (producesContext: true)
  *
  * Every-turn silent analytics:
- * - frustration-detector (producesContext: false, Issue #1243)
  * - cache-break-detector (producesContext: false, Issue #1238)
  *
  * Removed (#960): skill-nudge-prompt — replaced by CC native skill matching
@@ -60,7 +59,6 @@ import {
 import { join } from 'node:path';
 
 // Import hook implementations — every-turn
-import { frustrationDetector } from './frustration-detector.js';
 import { cacheBreakDetector } from './cache-break-detector.js';
 // antipattern-warning migrated to type:prompt hook in hooks.json (#972)
 // Import hook implementations — once-per-session
@@ -159,7 +157,6 @@ const HOOKS: PromptHookConfig[] = [
   { name: 'handoff-injector', fn: handoffInjector, producesContext: true, runOnce: true },
 
   // --- Silent analytics (no context output, fire-and-forget) ---
-  { name: 'frustration-detector', fn: frustrationDetector, producesContext: false },
   { name: 'cache-break-detector', fn: cacheBreakDetector, producesContext: false },
 
   // --- Context producers (output merged into single additionalContext) ---

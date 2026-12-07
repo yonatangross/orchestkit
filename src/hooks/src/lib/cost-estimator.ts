@@ -492,7 +492,7 @@ export function formatTokens(count: number): string {
 }
 
 // Re-exports so tests can poke internals without widening the public API
-// (same convention as lifecycle/sweep-stale-worktrees). #2338 canaries pin
+// (same convention as the other lifecycle hooks). #2338 canaries pin
 // the vocab-derived pricing table + alias resolution + fallback behavior.
 export const __internals = {
   resolveModelKey,

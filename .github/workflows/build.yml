@@ -131,7 +131,9 @@ jobs:
           echo "Verifying all manifests were built..."
 
           manifest_count=$(find manifests/ -name "*.json" -type f | wc -l | tr -d ' ')
-          plugin_count=$(find plugins/ -mindepth 1 -maxdepth 1 -type d | wc -l | tr -d ' ')
+          # ork-agy is derived from plugins/ork by scripts/build-agy-plugin.sh and
+          # has no manifest of its own, so it is not counted here.
+          plugin_count=$(find plugins/ -mindepth 1 -maxdepth 1 -type d ! -name ork-agy | wc -l | tr -d ' ')
 
           echo "Manifests: $manifest_count"
           echo "Built plugins: $plugin_count"

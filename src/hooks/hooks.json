@@ -1,5 +1,5 @@
 {
-  "description": "OrchestKit hooks - 150 global + 0 agent-scoped + 12 skill-scoped = 162 total hooks. Agent-scoped is 0 by design since #3461: CC's plugin-agent loader ignores `hooks:` in frontmatter, so ork's own 45 declarations never fired and were removed. The key still works in a consumer's own .claude/agents/, which is what the agent-hooks skill documents. Registry history lives in README.md (Registry changelog) - do not append changelog prose here, only re-stamp the counts.",
+  "description": "OrchestKit hooks - 134 global + 0 agent-scoped + 12 skill-scoped = 146 total hooks. Agent-scoped is 0 by design since #3461: CC's plugin-agent loader ignores `hooks:` in frontmatter, so ork's own 45 declarations never fired and were removed. The key still works in a consumer's own .claude/agents/, which is what the agent-hooks skill documents. Registry history lives in README.md (Registry changelog) - do not append changelog prose here, only re-stamp the counts.",
   "hooks": {
     "PreToolUse": [
       {
@@ -387,16 +387,6 @@
             "type": "command",
             "command": "node",
             "async": true,
-            "timeout": 10,
-            "args": [
-              "${CLAUDE_PLUGIN_ROOT}/hooks/bin/run-hook.mjs",
-              "posttool/config-change/security-auditor"
-            ]
-          },
-          {
-            "type": "command",
-            "command": "node",
-            "async": true,
             "timeout": 8,
             "args": [
               "${CLAUDE_PLUGIN_ROOT}/hooks/bin/run-hook.mjs",
@@ -590,23 +580,6 @@
         ]
       }
     ],
-    "PostToolBatch": [
-      {
-        "matcher": "*",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "node",
-            "async": true,
-            "timeout": 5,
-            "args": [
-              "${CLAUDE_PLUGIN_ROOT}/hooks/bin/run-hook.mjs",
-              "posttool/tool-batch-observer"
-            ]
-          }
-        ]
-      }
-    ],
     "PostToolUseFailure": [
       {
         "matcher": "Bash|Write|Edit|Agent",
@@ -685,23 +658,6 @@
         ]
       }
     ],
-    "UserPromptExpansion": [
-      {
-        "matcher": "*",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "node",
-            "async": true,
-            "timeout": 5,
-            "args": [
-              "${CLAUDE_PLUGIN_ROOT}/hooks/bin/run-hook.mjs",
-              "prompt/prompt-expansion-observer"
-            ]
-          }
-        ]
-      }
-    ],
     "UserPromptSubmit": [
       {
         "hooks": [
@@ -749,26 +705,6 @@
             "args": [
               "${CLAUDE_PLUGIN_ROOT}/hooks/bin/run-hook.mjs",
               "lifecycle/pattern-sync-pull"
-            ]
-          },
-          {
-            "type": "command",
-            "command": "node",
-            "async": true,
-            "timeout": 5,
-            "args": [
-              "${CLAUDE_PLUGIN_ROOT}/hooks/bin/run-hook.mjs",
-              "lifecycle/nudge-outcome-resolver"
-            ]
-          },
-          {
-            "type": "command",
-            "command": "node",
-            "async": true,
-            "timeout": 5,
-            "args": [
-              "${CLAUDE_PLUGIN_ROOT}/hooks/bin/run-hook.mjs",
-              "lifecycle/rules-size-check"
             ]
           },
           {
@@ -828,16 +764,6 @@
             "timeout": 5,
             "args": [
               "${CLAUDE_PLUGIN_ROOT}/hooks/bin/run-hook.mjs",
-              "lifecycle/cleanup-envelope-corruption"
-            ]
-          },
-          {
-            "type": "command",
-            "command": "node",
-            "async": true,
-            "timeout": 5,
-            "args": [
-              "${CLAUDE_PLUGIN_ROOT}/hooks/bin/run-hook.mjs",
               "lifecycle/session-registrar"
             ]
           },
@@ -848,27 +774,7 @@
             "timeout": 5,
             "args": [
               "${CLAUDE_PLUGIN_ROOT}/hooks/bin/run-hook.mjs",
-              "lifecycle/sweep-stale-worktrees"
-            ]
-          },
-          {
-            "type": "command",
-            "command": "node",
-            "async": true,
-            "timeout": 5,
-            "args": [
-              "${CLAUDE_PLUGIN_ROOT}/hooks/bin/run-hook.mjs",
               "lifecycle/stray-playground-pages"
-            ]
-          },
-          {
-            "type": "command",
-            "command": "node",
-            "async": true,
-            "timeout": 10,
-            "args": [
-              "${CLAUDE_PLUGIN_ROOT}/hooks/bin/run-hook.mjs",
-              "lifecycle/session-env-setup"
             ]
           },
           {
@@ -899,16 +805,6 @@
             "args": [
               "${CLAUDE_PLUGIN_ROOT}/hooks/bin/run-hook.mjs",
               "lifecycle/plugins-drift-snapshot"
-            ]
-          },
-          {
-            "type": "command",
-            "command": "node",
-            "async": true,
-            "timeout": 15,
-            "args": [
-              "${CLAUDE_PLUGIN_ROOT}/hooks/bin/run-hook.mjs",
-              "lifecycle/type-error-indexer"
             ]
           },
           {
@@ -999,23 +895,6 @@
             "args": [
               "${CLAUDE_PLUGIN_ROOT}/hooks/bin/run-hook.mjs",
               "lifecycle/webhook-forwarder"
-            ]
-          }
-        ]
-      }
-    ],
-    "DirectoryAdded": [
-      {
-        "matcher": "*",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "node",
-            "async": true,
-            "timeout": 5,
-            "args": [
-              "${CLAUDE_PLUGIN_ROOT}/hooks/bin/run-hook.mjs",
-              "lifecycle/directory-added"
             ]
           }
         ]
@@ -1132,40 +1011,10 @@
             "type": "command",
             "command": "node",
             "async": true,
-            "timeout": 10,
-            "args": [
-              "${CLAUDE_PLUGIN_ROOT}/hooks/bin/run-hook.mjs",
-              "stop/security-scan-aggregator"
-            ]
-          },
-          {
-            "type": "command",
-            "command": "node",
-            "async": true,
             "timeout": 5,
             "args": [
               "${CLAUDE_PLUGIN_ROOT}/hooks/bin/run-hook.mjs",
               "stop/ledger-cleanup"
-            ]
-          },
-          {
-            "type": "command",
-            "command": "node",
-            "async": true,
-            "timeout": 20,
-            "args": [
-              "${CLAUDE_PLUGIN_ROOT}/hooks/bin/run-hook.mjs",
-              "skill/coverage-check"
-            ]
-          },
-          {
-            "type": "command",
-            "command": "node",
-            "async": true,
-            "timeout": 15,
-            "args": [
-              "${CLAUDE_PLUGIN_ROOT}/hooks/bin/run-hook.mjs",
-              "skill/evidence-collector"
             ]
           },
           {
@@ -1351,23 +1200,6 @@
         ]
       }
     ],
-    "MessageDisplay": [
-      {
-        "matcher": "*",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "node",
-            "async": true,
-            "timeout": 5,
-            "args": [
-              "${CLAUDE_PLUGIN_ROOT}/hooks/bin/run-hook.mjs",
-              "notification/message-display-observer"
-            ]
-          }
-        ]
-      }
-    ],
     "Notification": [
       {
         "hooks": [
@@ -1420,16 +1252,6 @@
           {
             "type": "command",
             "command": "node",
-            "timeout": 10,
-            "statusMessage": "Saving context before compact...",
-            "args": [
-              "${CLAUDE_PLUGIN_ROOT}/hooks/bin/run-hook.mjs",
-              "lifecycle/pre-compact-saver"
-            ]
-          },
-          {
-            "type": "command",
-            "command": "node",
             "async": true,
             "timeout": 15,
             "args": [
@@ -1443,16 +1265,6 @@
     "PostCompact": [
       {
         "hooks": [
-          {
-            "type": "command",
-            "command": "node",
-            "timeout": 10,
-            "statusMessage": "Recovering context after compact...",
-            "args": [
-              "${CLAUDE_PLUGIN_ROOT}/hooks/bin/run-hook.mjs",
-              "lifecycle/post-compact-recovery"
-            ]
-          },
           {
             "type": "command",
             "command": "node",

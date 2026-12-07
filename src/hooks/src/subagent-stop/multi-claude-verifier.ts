@@ -173,13 +173,16 @@ export function multiClaudeVerifier(input: HookInput, ctx: HookContext = NOOP_CT
     logAction(agentName, 'TRIGGER', 'database changes trigger code-quality-reviewer');
   }
 
-  // Rule 6: After workflow-architect, spawn security-auditor
+  // Rule 6: After workflow-architect, spawn security-auditor (once: rules 3 and 4 may have queued it)
   if (agentName === 'workflow-architect') {
-    verificationActions.push({
-      agent: 'security-auditor',
-      reason: 'LangGraph workflow created - layer audit recommended',
-    });
-    logAction(agentName, 'TRIGGER', 'workflow-architect triggers security-auditor');
+    const hasSecurityAuditor = verificationActions.some((v) => v.agent === 'security-auditor');
+    if (!hasSecurityAuditor) {
+      verificationActions.push({
+        agent: 'security-auditor',
+        reason: 'LangGraph workflow created - security review recommended',
+      });
+      logAction(agentName, 'TRIGGER', 'workflow-architect triggers security-auditor');
+    }
   }
 
   // Create verification queue file for orchestrator to pick up

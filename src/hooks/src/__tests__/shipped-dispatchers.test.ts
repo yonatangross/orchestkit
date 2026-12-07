@@ -10,11 +10,10 @@
  * that copy is what Claude Code runs. This pins the two together so the
  * shipped file cannot drift from the registry or lose a dispatcher.
  *
- * The shipped file has no PostToolBatch (operator yes, 2026-11-11): its only
- * listener, posttool/tool-batch-observer, was one telemetry line per batch
- * that nothing read, and dropping it takes a successful Bash, Edit, Write or
- * Read call from 3 hook processes to 2. The registry keeps the observer, so
- * a revert is the build flag only.
+ * The shipped file has no PostToolBatch (operator yes, 2026-11-11), and since
+ * hook cull PR 1 the registry has none either: its only listener,
+ * posttool/tool-batch-observer, was one telemetry line per batch that nothing
+ * read, and it is retired.
  */
 
 import { describe, it, expect } from 'vitest';
@@ -53,14 +52,13 @@ describe('shipped plugins/ork/hooks/hooks.json', () => {
     expect(shipped.hooks.PostToolUse).toHaveLength(1);
   });
 
-  it('does not ship PostToolBatch, while the registry keeps the observer', () => {
+  it('has no PostToolBatch, in the shipped file or the registry (observer retired)', () => {
     expect(shipped.hooks.PostToolBatch).toBeUndefined();
-    expect(JSON.stringify(src.hooks.PostToolBatch)).toContain('posttool/tool-batch-observer');
+    expect(src.hooks.PostToolBatch).toBeUndefined();
   });
 
-  it('differs from shippedToolHooks only by the PostToolBatch event', () => {
-    const { PostToolBatch: _kept, ...rest } = shippedToolHooks(src).hooks;
-    expect(shipped.hooks).toEqual(rest);
+  it('equals shippedToolHooks, since no PostToolBatch listener is left to drop', () => {
+    expect(shipped.hooks).toEqual(shippedToolHooks(src).hooks);
   });
 
   it('starts 2 processes on a successful Bash, Edit, Write or Read call', () => {

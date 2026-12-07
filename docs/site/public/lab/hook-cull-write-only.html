@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hook cull: 21 hooks that produced nothing</title>
+<style>
+  :root { color-scheme: light dark; }
+  body { margin: 0; background: #fbfaf7; color: #1b1b1f; font: 16px/1.55 system-ui, sans-serif; }
+  main { max-width: 800px; margin: 0 auto; padding: 32px 20px 64px; }
+  h1 { font-size: 1.6rem; margin: 0 0 8px; } h2 { font-size: 1.05rem; margin: 0 0 8px; }
+  .mut, small { color: #66666e; }
+  .card { background: #fff; border: 1px solid #e3e1da; border-radius: 12px; padding: 16px 18px; margin: 14px 0; }
+  button { font: inherit; padding: 6px 14px; margin: 0 6px 6px 0; border-radius: 999px; border: 1px solid #e3e1da; background: transparent; color: inherit; cursor: pointer; }
+  button[aria-pressed="true"] { background: #1b1b1f; color: #fbfaf7; }
+  .row { display: grid; grid-template-columns: 150px 1fr 110px; gap: 10px; align-items: center; margin: 7px 0; font-size: .93rem; }
+  .pair { display: grid; gap: 3px; }
+  .track { height: 10px; border-radius: 5px; background: #ece9e0; overflow: hidden; }
+  .before { height: 100%; background: #9a958a; } .after { height: 100%; background: #b8860b; }
+  .num { text-align: right; font-variant-numeric: tabular-nums; }
+  ul { margin: 6px 0 0; padding-left: 20px; } code { font-size: .9em; }
+  @media (prefers-color-scheme: dark) {
+    body { background: #121214; color: #ececf0; } .mut, small { color: #a2a2ad; }
+    .card { background: #1b1b1f; border-color: #2e2e35; } button { border-color: #2e2e35; }
+    button[aria-pressed="true"] { background: #ececf0; color: #121214; }
+    .track { background: #2a2a31; } .before { background: #6f6a78; } .after { background: #d9a520; }
+  }
+</style>
+<!-- ork-lab-head:start --><meta property="og:type" content="website"><meta property="og:site_name" content="OrchestKit"><meta property="og:title" content="Hook cull: 21 hooks that produced nothing"><meta property="og:description" content="Processes started and time spent in hooks per event, before and after removing 21 hooks nobody consumed."><meta property="og:url" content="https://orchestkit.dev/lab/hook-cull-write-only.html"><meta property="og:image" content="https://orchestkit.dev/opengraph-image"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Hook cull: 21 hooks that produced nothing"><meta name="twitter:description" content="Processes started and time spent in hooks per event, before and after removing 21 hooks nobody consumed."><meta name="twitter:image" content="https://orchestkit.dev/opengraph-image"><!-- ork-lab-head:end --></head>
+<body>
+<main>
+  <h1>Hook cull: 21 hooks that produced nothing</h1>
+  <p class="mut">Each removed hook either wrote a log line or a file that no code reads, printed a background warning that never reaches anyone, served a mechanism that was already retired, or ran on an event where Claude Code discards the output. Measured on the built plugin: one process per registered hook entry, 5 trials, a fresh home and project folder per trial.</p>
+
+  <section class="card">
+    <div role="group" aria-label="Measure">
+      <button type="button" data-k="spawns" aria-pressed="true">Processes started</button>
+      <button type="button" data-k="ms" aria-pressed="false">Time in hooks (ms)</button>
+    </div>
+    <div id="rows"></div>
+    <small>Grey is before, gold is after. A hook process costs about 150 ms here, and about 120 ms of that is Node starting, so fewer processes is where the time goes. The tool-call path is unchanged by this change: it is one process before and after.</small>
+  </section>
+
+  <section class="card">
+    <h2>What was removed, by reason</h2>
+    <ul>
+      <li><strong>Log line only (6):</strong> tool-batch-observer, prompt-expansion-observer, message-display-observer, frustration-detector, directory-added, config-change/security-auditor.</li>
+      <li><strong>File nobody reads (7):</strong> metrics-bridge, skill-channel-tracker, coverage-check, evidence-collector, type-error-indexer, session-env-setup, security-scan-aggregator.</li>
+      <li><strong>Built in to Claude Code (1):</strong> rules-size-check.</li>
+      <li><strong>Retired mechanism (5):</strong> nudge-outcome-resolver, pattern-sync-push, cleanup-envelope-corruption, sweep-stale-worktrees, write-headers.</li>
+      <li><strong>Output discarded by the event (2):</strong> pre-compact-saver, post-compact-recovery.</li>
+    </ul>
+  </section>
+  <small>Timings were taken on a busy machine, so read the ratios, not the absolute milliseconds. Whether guards still block is covered by the hook test suite, not by this benchmark.</small>
+</main>
+<script>
+  var DATA = [
+    { name: "SessionStart", spawns: [21, 15], ms: [3420, 1805] },
+    { name: "Stop", spawns: [11, 8], ms: [1666, 1293] },
+    { name: "SubagentStop", spawns: [6, 6], ms: [923, 920] },
+    { name: "UserPromptSubmit", spawns: [3, 3], ms: [498, 358] },
+    { name: "MessageDisplay", spawns: [1, 0], ms: [147, 0] },
+    { name: "One tool call", spawns: [2, 2], ms: [326, 323] }
+  ];
+  function show(k) {
+    var max = 0, i;
+    for (i = 0; i < DATA.length; i++) { max = Math.max(max, DATA[i][k][0], DATA[i][k][1]); }
+    var box = document.getElementById("rows");
+    box.textContent = "";
+    for (i = 0; i < DATA.length; i++) {
+      var d = DATA[i], row = document.createElement("div"); row.className = "row";
+      var label = document.createElement("span"); label.textContent = d.name;
+      var pair = document.createElement("div"); pair.className = "pair";
+      ["before", "after"].forEach(function (cls, j) {
+        var t = document.createElement("div"); t.className = "track";
+        var f = document.createElement("div"); f.className = cls; f.style.width = (100 * d[k][j] / max) + "%";
+        t.appendChild(f); pair.appendChild(t);
+      });
+      var num = document.createElement("span"); num.className = "num"; num.textContent = d[k][0] + " → " + d[k][1];
+      row.appendChild(label); row.appendChild(pair); row.appendChild(num); box.appendChild(row);
+    }
+    var buttons = document.querySelectorAll("button[data-k]");
+    for (i = 0; i < buttons.length; i++) { buttons[i].setAttribute("aria-pressed", buttons[i].getAttribute("data-k") === k ? "true" : "false"); }
+  }
+  var all = document.querySelectorAll("button[data-k]");
+  for (var j = 0; j < all.length; j++) { all[j].addEventListener("click", function (e) { show(e.currentTarget.getAttribute("data-k")); }); }
+  show("spawns");
+</script>
+<!-- ork-lab-chrome:start --><footer id="ork-lab-chrome" style="position:relative;z-index:2147483000;clear:both;box-sizing:border-box;width:100%;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 24px;margin:48px 0 0;padding:16px 24px;border:0;border-top:1px solid rgba(148,163,184,.25);background:#0d1017;color:#cbd5e1;font:14px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;text-align:left"><a href="/" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0;color:#f8fafc;font-weight:700">OrchestKit</a><nav aria-label="OrchestKit site" style="display:flex;flex-wrap:wrap;gap:8px 20px;margin:0;padding:0"><a href="/docs" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">Read the docs</a><a href="/docs/getting-started/installation" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">Install</a><a href="/docs/showcase/lab" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">More playgrounds</a><a href="https://github.com/yonatangross/orchestkit" rel="noopener" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">GitHub</a></nav></footer><script>(function(){var f=document.getElementById("ork-lab-chrome"),framed;try{framed=window.self!==window.top}catch(e){framed=true}if(framed){if(f)f.remove();return}var h=location.hostname;if(h==="localhost"||h==="127.0.0.1")return;try{var b=JSON.stringify({project_id:"orchestkit",events:[{name:"page_view",path:location.pathname,referrer:document.referrer||"",timestamp:new Date().toISOString()}]});if(navigator.sendBeacon){navigator.sendBeacon("/api/analytics",new Blob([b],{type:"application/json"}))}else{fetch("/api/analytics",{method:"POST",headers:{"Content-Type":"application/json"},body:b,keepalive:true}).catch(function(){return null})}}catch(e){return null}})();</script><!-- ork-lab-chrome:end --></body>
+</html>

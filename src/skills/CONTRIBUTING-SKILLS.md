@@ -284,7 +284,7 @@ When your skill accumulates state across sessions (decisions, observations, know
 
 **Default to index-per-entry** if unsure — bounded by construction.
 
-CC auto-loads everything matching `.claude/rules/*.md` into every `<system-reminder>`. At 40,000 chars it warns; by then the file has been billing context tokens for weeks. The `lifecycle/rules-size-check` hook (#1815) warns at 35k chars so you have ~5k of runway before the cliff.
+CC auto-loads everything matching `.claude/rules/*.md` into every `<system-reminder>`. At 40,000 chars it warns; by then the file has been billing context tokens for weeks. `tests/ci/test-rule-file-budget.mjs` caps rule files well under that.
 
 Concrete failure case: `yonatan-hq/platform/.claude/rules/recent-decisions.md` reached 53.8k chars in 7 months on the rolling pattern. Index-per-entry would have stayed under 1k forever.
 
