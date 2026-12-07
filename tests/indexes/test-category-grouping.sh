@@ -37,6 +37,7 @@ declare -A EXPECTED_CATEGORIES=(
     ["frontend-performance-engineer"]="frontend"
     ["accessibility-specialist"]="frontend"
     ["security-auditor"]="security"
+    ["security-layer-auditor"]="security"
     ["ai-safety-auditor"]="security"
     ["ci-cd-engineer"]="devops"
     ["deployment-manager"]="devops"

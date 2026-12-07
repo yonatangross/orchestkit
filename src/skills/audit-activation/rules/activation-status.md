@@ -37,7 +37,7 @@ Bucket each agent only after the collector reports `coverage.spawn.state: "obser
 
 - **Never bucket on description quality.** A/B testing showed description rewrites give Δ0 routing benefit — dormancy is a wiring problem, not a prose problem.
 - **Observed zero starts = absent from supplied roots in the UTC window**, which may have gaps. State coverage and window; treat it as a routing signal, not proof of estate-wide zero.
-- **Watch near-duplicates** — two agents covering the same domain (e.g. two security auditors with overlapping scope) trend toward DEAD; flag for consolidation before pruning.
+- **Watch near-duplicates** — two agents covering the same domain (e.g. `security-layer-auditor` vs `security-auditor`) trend toward DEAD; flag for consolidation before pruning.
 
 **Incorrect** — "ai-safety-auditor never fired and its description is terse → prune."
 

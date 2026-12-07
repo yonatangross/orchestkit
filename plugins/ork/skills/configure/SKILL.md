@@ -73,7 +73,7 @@ Categories available:
 - market-intelligence
 - product-strategist
 
-**Technical Agents (16):**
+**Technical Agents (17):**
 - backend-system-architect
 - frontend-ui-developer
 - database-engineer
@@ -83,6 +83,7 @@ Categories available:
 - test-generator
 - code-quality-reviewer
 - security-auditor
+- security-layer-auditor
 - debug-investigator
 - system-design-reviewer
 - python-performance-engineer

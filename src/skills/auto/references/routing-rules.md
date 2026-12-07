@@ -97,7 +97,7 @@ The tiers are the ones already declared in `src/agents/*.md` frontmatter. There 
 |---|---|---|
 | `haiku` | 3 | eval-runner, emulate-engineer, release-engineer |
 | `sonnet` | 23 | debug-investigator, database-engineer, test-generator, ci-cd-engineer, git-operations-engineer, llm-integrator |
-| `opus` | 5 | security-auditor, ai-safety-auditor, system-design-reviewer, code-quality-reviewer, workflow-architect |
+| `opus` | 6 | security-auditor, security-layer-auditor, ai-safety-auditor, system-design-reviewer, code-quality-reviewer, workflow-architect |
 | `inherit` | 4 | backend-system-architect, frontend-ui-developer, infrastructure-architect, product-strategist (these adopt the caller's model) |
 
 ### The rubric (one pass, decidable)

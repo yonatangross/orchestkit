@@ -8,7 +8,7 @@ export const TOTALS: Totals = {
   "skills": 113,
   "coreSkills": 81,
   "extrasSkills": 32,
-  "agents": 32,
+  "agents": 33,
   "hooks": 146,
   "commands": 47,
   "compositions": 14
@@ -264,6 +264,15 @@ export const AGENTS: AgentSummary[] = [
   {
     "name": "security-auditor",
     "description": "Security auditor: vulnerability scanning, dependency audits, OWASP Top 10 compliance, secrets detection, remediation. Use for a whole-codebase or dependency audit; for pending changes only, the built-in /security-review is lighter.",
+    "plugins": [
+      "ork"
+    ],
+    "model": "opus",
+    "category": "security"
+  },
+  {
+    "name": "security-layer-auditor",
+    "description": "Security layer auditor who verifies defense-in-depth implementation across 8 security layers, from edge to storage, ensuring comprehensive protection.",
     "plugins": [
       "ork"
     ],

@@ -2,7 +2,7 @@
 
 Team formation template for Pipeline 4 — Security Audit using CC Agent Teams.
 
-**Agents:** 2 (all read-only, no file conflicts)
+**Agents:** 3 (all read-only, no file conflicts)
 **Topology:** Mesh — auditors share findings with each other
 **Lead mode:** Delegate (coordination only)
 
@@ -34,6 +34,8 @@ Run a security audit on the hooks subsystem (src/hooks/). Focus on:
 5. OWASP Top 10 applicability
 
 ## Coordination Protocol
+- When you find critical/high findings, message security-layer-auditor to verify
+  which defense layer is affected
 - When you find LLM-related issues, message ai-safety-auditor for cross-reference
 - Update the shared task list when you complete each scan area
 - If blocked, message the lead
@@ -42,7 +44,33 @@ Run a security audit on the hooks subsystem (src/hooks/). Focus on:
 Return findings as structured JSON with severity, location, and remediation.
 ```
 
-#### 2. ai-safety-auditor (LLM Security)
+#### 2. security-layer-auditor (Defense-in-Depth)
+```
+You are the security-layer-auditor specialist on this team.
+
+## Your Role
+Verify defense-in-depth implementation across 8 security layers (edge to storage).
+Map every finding to a specific layer and assess coverage gaps.
+
+## Your Task
+Audit the hooks subsystem (src/hooks/) across all applicable security layers:
+1. Layer 2 (Input): How are hook inputs validated?
+2. Layer 3 (Authorization): How are tool permissions enforced?
+3. Layer 4 (Data Access): How is file system access controlled?
+4. Layer 5 (LLM): How is prompt content handled in hooks?
+5. Layer 7 (Storage): How are lock files and coordination data stored?
+
+## Coordination Protocol
+- When security-auditor shares findings, map them to specific layers
+- Validate whether existing controls contain the identified threats
+- Share layer gap analysis with ai-safety-auditor for LLM-specific layers
+- Update the shared task list when you complete each layer
+
+## Output
+Return an 8-layer audit matrix with status (pass/fail/partial) per layer.
+```
+
+#### 3. ai-safety-auditor (LLM Security)
 ```
 You are the ai-safety-auditor specialist on this team.
 
@@ -60,6 +88,7 @@ Audit the hooks subsystem (src/hooks/) for AI safety:
 
 ## Coordination Protocol
 - Cross-reference with security-auditor findings for injection risks
+- Cross-reference with security-layer-auditor for Layer 5/6 gaps
 - If you find a finding that contradicts another auditor, flag the disagreement
 - Update the shared task list when you complete each assessment area
 
@@ -73,12 +102,13 @@ Return OWASP LLM Top 10 compliance matrix plus specific findings.
 
 After all teammates complete:
 
-1. **Collect** both audit reports
+1. **Collect** all three audit reports
 2. **Cross-reference** findings — same issue found by multiple auditors = higher confidence
 3. **Highlight disagreements** — auditors may rate severity differently
 4. **Deduplicate** — merge equivalent findings
 5. **Produce unified report** with:
    - Combined findings sorted by severity
+   - Layer coverage matrix
    - OWASP compliance summary
    - Prioritized remediation plan
 
@@ -86,10 +116,10 @@ After all teammates complete:
 
 ## Cost Comparison Baseline
 
-| Metric | Agent Tool (2 sequential) | Agent Teams (2 mesh) |
+| Metric | Agent Tool (3 sequential) | Agent Teams (3 mesh) |
 |--------|-------------------------|---------------------|
-| Expected tokens (estimate, scaled from the earlier 3-agent figures, not measured) | ~100K | ~270K |
-| Wall-clock time | Sequential (2x) | Parallel (1x) |
+| Expected tokens | ~150K | ~400K |
+| Wall-clock time | Sequential (3x) | Parallel (1x) |
 | Cross-reference | Manual by lead | Peer-to-peer |
 | Finding quality | Independent | Corroborated |
 

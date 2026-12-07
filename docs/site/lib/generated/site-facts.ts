@@ -9,9 +9,9 @@ export const SITE_FACTS = {
     "invocable": 47
   },
   "agents": {
-    "total": 32,
+    "total": 33,
     "byModel": {
-      "opus": 5,
+      "opus": 6,
       "sonnet": 20,
       "haiku": 3,
       "inherit": 4
@@ -79,12 +79,12 @@ export const SITE_FACTS = {
 
 // Flat dotted keys for <Count k="..." />.
 export const FACT_VALUES = {
-  "agents": 32,
+  "agents": 33,
   "agents.byModel.haiku": 3,
   "agents.byModel.inherit": 4,
-  "agents.byModel.opus": 5,
+  "agents.byModel.opus": 6,
   "agents.byModel.sonnet": 20,
-  "agents.total": 32,
+  "agents.total": 33,
   "commands": 47,
   "hooks": 146,
   "hooks.agent": 0,

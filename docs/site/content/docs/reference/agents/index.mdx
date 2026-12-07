@@ -1,11 +1,11 @@
 ---
 title: OrchestKit Agents Reference
-description: "Complete reference for all 32 OrchestKit agents: specialist subagents for code review, testing, security and architecture, with the tools each one uses."
+description: "Complete reference for all 33 OrchestKit agents: specialist subagents for code review, testing, security and architecture, with the tools each one uses."
 ---
 
 # OrchestKit Agents Reference
 
-OrchestKit includes **32 specialized agents**, AI personas with curated tools, skills, and behavioral directives.
+OrchestKit includes **33 specialized agents**, AI personas with curated tools, skills, and behavioral directives.
 
 | Agent | Model | Description |
 |-------|-------|-------------|
@@ -37,6 +37,7 @@ OrchestKit includes **32 specialized agents**, AI personas with curated tools, s
 | [Python Performance Engineer](/docs/reference/agents/python-performance-engineer) | sonnet | Python performance: profiling, memory optimization, async performance, database query optimization, caching, load testing |
 | [Release Engineer](/docs/reference/agents/release-engineer) | haiku | Release and versioning specialist for GitHub releases, milestones, changelogs, semantic versioning and release automation. Needs a git repository cwd; spawn it from inside the target repo (it runs in its own worktree) |
 | [Security Auditor](/docs/reference/agents/security-auditor) | opus | Security auditor: vulnerability scanning, dependency audits, OWASP Top 10 compliance, secrets detection, remediation. Use for a whole-codebase or dependency audit; for pending changes only, the built-in /security-review is lighter |
+| [Security Layer Auditor](/docs/reference/agents/security-layer-auditor) | opus | Security layer auditor who verifies defense-in-depth implementation across 8 security layers, from edge to storage, ensuring comprehensive protection |
 | [System Design Reviewer](/docs/reference/agents/system-design-reviewer) | opus | System design reviewer who evaluates implementation plans against scale, data, security, UX, and coherence criteria before code is written |
 | [Test Generator](/docs/reference/agents/test-generator) | sonnet | Test specialist: coverage gap analysis, unit/integration test generation, fixtures, API mocking (MSW), HTTP recording |
 | [Web Research Analyst](/docs/reference/agents/web-research-analyst) | sonnet | Web research: browser automation, Tavily API, competitive intelligence, documentation capture, technical recon |
