@@ -41,14 +41,12 @@ const EDIT_IDS = [
   'posttool/ascii-lint',
   'posttool/code-comment-glyph-warn',
   'posttool/ui-change-detector',
-  'skill/redact-secrets',
   'posttool/write/stale-import-detector',
   'posttool/write/debt-marker-tracker',
   'posttool/check-plugins-drift',
   'posttool/write/edit-history-tracker',
   'posttool/commit-nudge',
   'posttool/heartbeat',
-  'posttool/chain-staleness-checker',
   'posttool/metrics-dispatcher',
 ];
 

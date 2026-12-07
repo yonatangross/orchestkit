@@ -9,7 +9,8 @@
  * { file_path, memory_type, load_reason }. Fixtures here reflect that real
  * shape — the previous fabricated `files_loaded` array is gone.
  *
- * The dispatcher runs 2 per-file handlers and surfaces findings ONLY via
+ * The dispatcher runs 1 per-file handler (token budget; smart-suggestions was
+ * removed in the lean cut) and surfaces findings ONLY via
  * systemMessage (never additionalContext — output-guard strips it for this
  * event).
  */
@@ -18,15 +19,11 @@ import { describe, test, expect, vi, beforeEach } from 'vitest';
 import type { HookInput } from '../../types.js';
 import { mockCommonBasic } from '../fixtures/mock-common.js';
 
-// Mock both per-file handlers so dispatcher logic is tested in isolation
+// Mock the per-file handler so dispatcher logic is tested in isolation
 const mockTokenBudget = vi.fn();
-const mockSmartSuggestions = vi.fn();
 
 vi.mock('../../instructions-loaded/token-budget-tracker.js', () => ({
   tokenBudgetTracker: (...args: unknown[]) => mockTokenBudget(...args),
-}));
-vi.mock('../../instructions-loaded/smart-suggestions.js', () => ({
-  smartRuleSuggestions: (...args: unknown[]) => mockSmartSuggestions(...args),
 }));
 
 vi.mock('../../lib/common.js', () => mockCommonBasic());
@@ -53,9 +50,8 @@ let testCtx: ReturnType<typeof createTestContext>;
 beforeEach(() => {
   testCtx = createTestContext();
   vi.clearAllMocks();
-  // Default: both handlers silent
+  // Default: the handler is silent
   mockTokenBudget.mockReturnValue(null);
-  mockSmartSuggestions.mockReturnValue(null);
 });
 
 describe('instructionsLoadedDispatcher', () => {
@@ -65,7 +61,6 @@ describe('instructionsLoadedDispatcher', () => {
       expect(result.continue).toBe(true);
       expect(result.suppressOutput).toBe(true);
       expect(mockTokenBudget).not.toHaveBeenCalled();
-      expect(mockSmartSuggestions).not.toHaveBeenCalled();
     });
 
     test('returns silent success when file_path is empty', () => {
@@ -94,13 +89,11 @@ describe('instructionsLoadedDispatcher', () => {
   });
 
   describe('per-file handler dispatch', () => {
-    test('calls both per-file handlers exactly once with the typed input', () => {
+    test('calls the per-file handler exactly once with the typed input', () => {
       const input = makeInput();
       instructionsLoadedDispatcher(input, testCtx);
       expect(mockTokenBudget).toHaveBeenCalledOnce();
-      expect(mockSmartSuggestions).toHaveBeenCalledOnce();
       expect(mockTokenBudget).toHaveBeenCalledWith(input);
-      expect(mockSmartSuggestions).toHaveBeenCalledWith(input);
     });
 
     test('memory_type and load_reason are optional', () => {
@@ -112,7 +105,7 @@ describe('instructionsLoadedDispatcher', () => {
   });
 
   describe('output contract — systemMessage only, never additionalContext', () => {
-    test('returns silent success when both handlers are silent', () => {
+    test('returns silent success when the handler is silent', () => {
       const result = instructionsLoadedDispatcher(makeInput(), testCtx);
       expect(result.continue).toBe(true);
       expect(result.suppressOutput).toBe(true);
@@ -128,34 +121,17 @@ describe('instructionsLoadedDispatcher', () => {
       expect(result.hookSpecificOutput).toBeUndefined();
     });
 
-    test('joins multiple handler findings with newline', () => {
-      mockTokenBudget.mockReturnValue('Budget output');
-      mockSmartSuggestions.mockReturnValue('Suggestion output');
-      const result = instructionsLoadedDispatcher(makeInput(), testCtx);
-      expect(result.systemMessage).toBe('Budget output\nSuggestion output');
-    });
-
     test('NEVER emits additionalContext (output-guard strips it for this event)', () => {
       mockTokenBudget.mockReturnValue('Budget output');
-      mockSmartSuggestions.mockReturnValue('Suggestion output');
       const result = instructionsLoadedDispatcher(makeInput(), testCtx);
       expect(result.hookSpecificOutput?.additionalContext).toBeUndefined();
     });
   });
 
   describe('handler error isolation', () => {
-    test('continues running remaining handlers when one throws', () => {
-      mockTokenBudget.mockImplementation(() => { throw new Error('budget exploded'); });
-      mockSmartSuggestions.mockReturnValue('Suggestion output');
-      const result = instructionsLoadedDispatcher(makeInput(), testCtx);
-      expect(result.continue).toBe(true);
-      expect(result.systemMessage).toBe('Suggestion output');
-    });
-
-    test('returns silent success when all handlers throw', () => {
+    test('returns silent success when the handler throws', () => {
       const boom = () => { throw new Error('boom'); };
       mockTokenBudget.mockImplementation(boom);
-      mockSmartSuggestions.mockImplementation(boom);
       expect(() => instructionsLoadedDispatcher(makeInput(), testCtx)).not.toThrow();
       const result = instructionsLoadedDispatcher(makeInput(), testCtx);
       expect(result.continue).toBe(true);

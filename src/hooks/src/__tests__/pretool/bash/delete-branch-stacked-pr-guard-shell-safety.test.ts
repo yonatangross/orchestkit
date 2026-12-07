@@ -13,8 +13,7 @@
  * `execSync` / template-literal regression cannot land unnoticed.
  *
  * Grounding: Vitest vi.mock / toHaveBeenCalledWith (vitest v4.0.7 docs via
- * context7 /vitest-dev/vitest). Sibling style: auto-lint.test.ts,
- * issue-context-injector.test.ts.
+ * context7 /vitest-dev/vitest). Sibling style: auto-lint.test.ts.
  */
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';

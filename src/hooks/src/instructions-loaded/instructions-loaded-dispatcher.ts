@@ -10,12 +10,11 @@
  * fabricated `files_loaded` array (0 handlers ever ran) and returned
  * additionalContext (stripped by bin/output-guard.mjs for this event).
  *
- * Now runs only the PER-FILE handlers:
+ * Now runs only the PER-FILE handler:
  * 1. Token Budget      — accumulate byte sizes in session state, warn once via systemMessage
- * 2. Smart Suggestions — accumulate loaded rule names, suggest missing rules once via systemMessage
+ * (smart-suggestions was removed in the lean cut: it suggested rule files ork never ships.)
  *
- * The whole-set handlers (priority-map, content-dedup, rule-conflicts,
- * drift-detection, debt-surfacer) moved to SessionStart — see
+ * The whole-set handlers (content-dedup, debt-surfacer) moved to SessionStart — see
  * session-rules-audit.ts — where the full rule set exists on disk AND
  * additionalContext is honored.
  *
@@ -27,7 +26,6 @@ import type { HookInput, HookResult, HookContext, InstructionsLoadedInput } from
 import { isInstructionsLoadedInput } from '../types.js';
 import { outputSilentSuccess } from '../lib/common.js';
 import { tokenBudgetTracker } from './token-budget-tracker.js';
-import { smartRuleSuggestions } from './smart-suggestions.js';
 import { NOOP_CTX } from '../lib/context.js';
 
 const HOOK_NAME = 'instructions-loaded-dispatcher';
@@ -36,7 +34,6 @@ type Handler = (input: InstructionsLoadedInput) => string | null;
 
 const HANDLERS: Array<{ name: string; fn: Handler }> = [
   { name: 'Token Budget', fn: tokenBudgetTracker },
-  { name: 'Smart Suggestions', fn: smartRuleSuggestions },
 ];
 
 export function instructionsLoadedDispatcher(input: HookInput, ctx: HookContext = NOOP_CTX): HookResult {

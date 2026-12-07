@@ -64,7 +64,6 @@ hooks.json (63 global + 22 agent-scoped + 1 skill-scoped entries)
 | posttool.mjs | Post-execution | Yes |
 | pretool.mjs | Pre-execution | No |
 | prompt.mjs | Prompt enhancement | Yes |
-| setup.mjs | Initialization | Yes |
 | skill.mjs | Skill-scoped hooks | No |
 | stop.mjs | Conversation end | Yes |
 | subagent.mjs | Agent lifecycle | No |

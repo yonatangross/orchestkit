@@ -50,7 +50,6 @@ vi.mock('node:child_process', () => ({
 
 import { _resetForTesting } from '../../lib/analytics-buffer.js';
 import { unifiedSubagentStopDispatcher } from '../../subagent-stop/unified-dispatcher.js';
-import { unifiedSetupDispatcher } from '../../setup/unified-dispatcher.js';
 
 // ---------------------------------------------------------------------------
 // Test setup — temp directory per test
@@ -143,29 +142,6 @@ describe('Dispatcher Integration (real hooks, temp filesystem)', () => {
   });
 
   // =========================================================================
-  // SETUP — plugin initialization hooks
-  // =========================================================================
-
-  describe('setup/unified-dispatcher', () => {
-    it('returns silent success running all setup hooks', async () => {
-      const result = await unifiedSetupDispatcher(makeInput());
-      expect(result).toEqual(SILENT_SUCCESS);
-    });
-
-    it('returns silent success when env vars are missing', async () => {
-      delete process.env.CLAUDE_PROJECT_DIR;
-      delete process.env.CLAUDE_SESSION_ID;
-      delete process.env.CLAUDE_PLUGIN_ROOT;
-
-      const result = await unifiedSetupDispatcher(makeInput({
-        project_dir: undefined,
-        session_id: '',
-      }));
-      expect(result).toEqual(SILENT_SUCCESS);
-    });
-  });
-
-  // =========================================================================
   // CROSS-DISPATCHER — shared guarantees
   // =========================================================================
 
@@ -179,7 +155,6 @@ describe('Dispatcher Integration (real hooks, temp filesystem)', () => {
 
       const results = await Promise.all([
         unifiedSubagentStopDispatcher(minimalInput),
-        unifiedSetupDispatcher(minimalInput),
       ]);
 
       for (const result of results) {

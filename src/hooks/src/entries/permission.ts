@@ -21,8 +21,7 @@ import { headlessDefer } from '../permission/headless-defer.js';
 import { unifiedPermissionDeniedDispatcher } from '../permission-denied/unified-dispatcher.js';
 import { safeCommandRetry } from '../permission-denied/safe-command-retry.js';
 import { projectWriteRetry } from '../permission-denied/project-write-retry.js';
-import { denialLogger } from '../permission-denied/denial-logger.js';
-import { denialNotification } from '../permission-denied/denial-notification.js';
+import { denialRecorder } from '../permission-denied/denial-recorder.js';
 
 import type { HookFn } from '../types.js';
 
@@ -39,8 +38,7 @@ export const hooks: Record<string, HookFn> = {
   'permission-denied/unified-dispatcher': unifiedPermissionDeniedDispatcher,
   'permission-denied/safe-command-retry': safeCommandRetry,
   'permission-denied/project-write-retry': projectWriteRetry,
-  'permission-denied/denial-logger': denialLogger,
-  'permission-denied/denial-notification': denialNotification,
+  'permission-denied/denial-recorder': denialRecorder,
 };
 
 export function getHook(name: string): HookFn | undefined {

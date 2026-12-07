@@ -5,9 +5,9 @@
  * Bundle: notification.mjs (~8 KB estimated - smallest bundle)
  */
 
-// Notification hooks (3)
-import { desktopNotification } from '../notification/desktop.js';
-import { soundNotification } from '../notification/sound.js';
+// Notification hooks. notify merges the former desktop and sound hooks (lean cut);
+// desktop.ts and sound.ts remain as plain modules it calls.
+import { notify } from '../notification/notify.js';
 // #3327: MessageDisplay observer (CC 2.1.152) — observer-only telemetry.
 // Reverted on 2026-07-15 when `claude plugin validate` rejected the
 // hooks.MessageDisplay key; re-verified accepted on CC 2.1.226.
@@ -18,8 +18,7 @@ import type { HookFn } from '../types.js';
  * Notification hooks registry
  */
 export const hooks: Record<string, HookFn> = {
-  'notification/desktop': desktopNotification,
-  'notification/sound': soundNotification,
+  'notification/notify': notify,
   // #3327: MessageDisplay (CC 2.1.152) — never blocks, never modifies
 };
 

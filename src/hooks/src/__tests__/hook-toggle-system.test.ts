@@ -48,7 +48,6 @@ function loadOverrides(projectDir: string): HookOverrides | null {
  */
 const SECURITY_HOOKS = new Set([
   'pretool/Write/security-pattern-validator',
-  'skill/redact-secrets',
 ]);
 
 /**
@@ -564,7 +563,6 @@ describe('SECURITY_HOOKS allowlist', () => {
     const overridesContent: HookOverrides = {
       disabled: [
         'pretool/Write/security-pattern-validator',
-        'skill/redact-secrets',
       ],
     };
     mockExistsSync.mockReturnValue(true);
@@ -604,7 +602,6 @@ describe('SECURITY_HOOKS allowlist', () => {
     const overridesContent: HookOverrides = {
       disabled: [
         'prompt/skill-auto-suggest',
-        'skill/redact-secrets',
         'posttool/unified-dispatcher',
       ],
     };
@@ -612,7 +609,7 @@ describe('SECURITY_HOOKS allowlist', () => {
     mockReadFileSync.mockReturnValue(JSON.stringify(overridesContent));
 
     // Security hooks still execute
-    expect(shouldHookExecute('skill/redact-secrets', '/proj')).toBe(true);
+    expect(shouldHookExecute('pretool/Write/security-pattern-validator', '/proj')).toBe(true);
 
     // Non-security hooks are disabled
     expect(shouldHookExecute('prompt/skill-auto-suggest', '/proj')).toBe(false);
@@ -622,7 +619,6 @@ describe('SECURITY_HOOKS allowlist', () => {
   it('SECURITY_HOOKS set contains exactly the expected hooks', () => {
     const expected = [
       'pretool/Write/security-pattern-validator',
-      'skill/redact-secrets',
     ];
     expect(SECURITY_HOOKS.size).toBe(expected.length);
     for (const name of expected) {

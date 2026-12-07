@@ -17,19 +17,6 @@ import { describe, test, expect, vi } from 'vitest';
 vi.mock('../../pretool/Write/security-pattern-validator.js', () => ({
   securityPatternValidator: () => ({ continue: true, suppressOutput: true }),
 }));
-vi.mock('../../pretool/Write/architecture-change-detector.js', () => ({
-  architectureChangeDetector: () => ({
-    continue: true,
-    suppressOutput: true,
-    hookSpecificOutput: {
-      hookEventName: 'PostToolUse',
-      additionalContext: 'Architecture: test context',
-    },
-  }),
-}));
-vi.mock('../../pretool/bash/error-pattern-warner.js', () => ({
-  errorPatternWarner: () => ({ continue: true, suppressOutput: true }),
-}));
 vi.mock('../../pretool/bash/gh-issue-creation-guide.js', () => ({
   ghIssueCreationGuide: () => ({ continue: true, suppressOutput: true }),
 }));
@@ -45,7 +32,6 @@ import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 // Import dispatchers under test
-import { unifiedWriteEditQualityDispatcher } from '../../pretool/write-edit/unified-quality-dispatcher.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const SRC_ROOT = resolve(__dirname, '../..');
@@ -57,41 +43,14 @@ const makeInput = (tool: string, command?: string) => ({
 });
 
 describe('advisory-dispatcher-output (CC 2.1.77 compliance)', () => {
-  describe('unified-quality-dispatcher', () => {
-    test('returns outputWithContext, not outputAllowWithContext', () => {
-      const result = unifiedWriteEditQualityDispatcher(makeInput('Write') as any);
-
-      // Should have continue: true
-      expect(result.continue).toBe(true);
-
-      // Should NOT have permissionDecision (that's the old buggy pattern)
-      if (result.hookSpecificOutput) {
-        expect(result.hookSpecificOutput).not.toHaveProperty('permissionDecision');
-      }
-    });
-
-    test('silent success when no context produced has no permissionDecision', () => {
-      // Mock architecture detector to return no context
-      vi.doMock('../../pretool/Write/architecture-change-detector.js', () => ({
-        architectureChangeDetector: () => ({ continue: true, suppressOutput: true }),
-      }));
-
-      const result = unifiedWriteEditQualityDispatcher(makeInput('Write') as any);
-      expect(result.continue).toBe(true);
-      expect(result.suppressOutput).toBe(true);
-      if (result.hookSpecificOutput) {
-        expect(result.hookSpecificOutput).not.toHaveProperty('permissionDecision');
-      }
-    });
-  });
-
   describe('static regression: no outputAllowWithContext in advisory dispatchers', () => {
     // These dispatchers are advisory-only and must NOT use outputAllowWithContext
     // (the builder itself was removed 2026-12-05; this keeps it from coming back).
     // CC 2.1.77 fixed "allow" bypassing deny — advisory hooks should use outputWithContext.
     // unified-agent-safety-dispatcher was deleted 2026-12-05 with its only member.
     const ADVISORY_DISPATCHERS = [
-      'pretool/write-edit/unified-quality-dispatcher.ts',
+      // unified-quality-dispatcher was folded into sync-write-edit-dispatcher in the
+      // lean cut; that one carries deny and ask verdicts, so it is not advisory-only.
       'pretool/bash/unified-advisory-dispatcher.ts',
     ];
 

@@ -12,7 +12,6 @@
 import { describe, it, expect } from 'vitest';
 
 import { registeredHookNames as subagentStopHooks } from '../../subagent-stop/unified-dispatcher.js';
-import { registeredHookNames as setupHooks } from '../../setup/unified-dispatcher.js';
 
 describe('Dispatcher Registry Wiring', () => {
   describe('subagent-stop/unified-dispatcher', () => {
@@ -25,20 +24,12 @@ describe('Dispatcher Registry Wiring', () => {
     });
   });
 
-  describe('setup/unified-dispatcher', () => {
-    it('contains exactly the expected hooks', () => {
-      expect(setupHooks()).toEqual([
-        'dependency-version-check',
-      ]);
-    });
-  });
-
   describe('Cross-dispatcher consistency', () => {
     it('total consolidated hook count matches expected', () => {
-      const total = subagentStopHooks().length + setupHooks().length;
+      const total = subagentStopHooks().length;
 
-      // subagent-stop: 2 (#5466 added lineage-recorder), setup: 1
-      expect(total).toBe(3);
+      // subagent-stop: 2 (#5466 added lineage-recorder); the setup dispatcher was removed
+      expect(total).toBe(2);
     });
   });
 });

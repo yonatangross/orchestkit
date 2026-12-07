@@ -12,7 +12,6 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 
-import { contextGate } from '../../subagent-start/context-gate.js';
 import { agentWatchdog } from '../../subagent-stop/watchdog.js';
 import { preCompactGuard } from '../../lifecycle/pre-compact-guard.js';
 import type { HookInput } from '../../types.js';
@@ -65,22 +64,6 @@ afterEach(() => {
 });
 
 describe('lineage rows are not spawns', () => {
-  test('context-gate does not count them against the spawn limits', () => {
-    writeLog(many(20, 0));
-
-    const result = contextGate(base({ tool_input: { subagent_type: 'Explore', run_in_background: true } }));
-
-    expect(result.systemMessage).toBeUndefined();
-  });
-
-  test('context-gate still sees the spawns behind a run of lineage rows', () => {
-    writeLog([...Array.from({ length: 14 }, (_, i) => startRow(`live-${i}`, MINUTE)), ...many(20, 0)]);
-
-    const result = contextGate(base({ tool_input: { subagent_type: 'Explore', run_in_background: true } }));
-
-    expect(result.systemMessage).toMatch(/Too many background agents/);
-  });
-
   test('watchdog does not report a finished agent as hung', () => {
     writeLog(many(3, 15 * MINUTE));
 

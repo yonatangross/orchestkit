@@ -206,7 +206,8 @@ while IFS= read -r f; do
   esac
 done < <(grep -rl --include='*.ts' -e 'INSERT INTO' -e 'DELETE FROM' "$HOOK_SRC")
 
-if [[ "$sql_sites" -ge 3 ]]; then
+# Floor 2 since the lean cut (was 3): setup-maintenance.ts, one of the DML files, was removed.
+if [[ "$sql_sites" -ge 2 ]]; then
   log_pass "scanner had real SQL to scan ($sql_sites files with DML)"
 else
   log_fail "only $sql_sites files with DML found — scanner may be looking at nothing"
@@ -215,8 +216,8 @@ fi
 # =============================================================================
 section "2. Static: the sqlite3 CLI shell-out never goes through a shell"
 # =============================================================================
-# setup-maintenance.ts:161 passes a DB path AND a SQL string to the sqlite3
-# binary. execFileSync takes an argv array, so neither can be reinterpreted by
+# Any hook that passes a DB path AND a SQL string to the sqlite3 binary must
+# use execFileSync. It takes an argv array, so neither can be reinterpreted by
 # a shell; execSync would concatenate them into a single command line.
 if grep -rn --include='*.ts' "execSync(.*sqlite3" "$HOOK_SRC" | grep -q '[^ ]'; then
   log_fail "sqlite3 invoked via execSync (shell) — argument injection is possible"
@@ -226,8 +227,13 @@ fi
 
 if grep -rq --include='*.ts' "execFileSync('sqlite3'" "$HOOK_SRC"; then
   log_pass "sqlite3 shell-out uses execFileSync with an argv array"
+elif grep -rq --include='*.ts' "execFileSync(.sqlite3\|spawn(.sqlite3" "$HOOK_SRC"; then
+  log_fail "sqlite3 is named in hook source but no execFileSync('sqlite3', [...]) call site was found"
 else
-  log_fail "expected an execFileSync('sqlite3', [...]) call site — did it move?"
+  # The only call site was setup/setup-maintenance.ts, removed in the lean cut.
+  # No hook shells out to sqlite3 now, and check 2a above still fails the run if
+  # one comes back through execSync.
+  log_pass "no hook shells out to the sqlite3 CLI (call site removed with setup-maintenance)"
 fi
 
 # =============================================================================

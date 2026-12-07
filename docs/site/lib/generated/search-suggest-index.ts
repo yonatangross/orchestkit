@@ -807,7 +807,6 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
     "title": "Session Start to Stop",
     "headings": [
       "The Session Lifecycle",
-      "Setup Hooks",
       "SessionStart Hooks",
       "Unified Dispatcher (fire-and-forget)",
       "Session Context Loader",
@@ -847,7 +846,6 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "What Is a Hook?",
       "By the Numbers",
       "Hook Events: The Full Timeline",
-      "Setup",
       "SessionStart",
       "UserPromptSubmit",
       "PermissionRequest",
@@ -890,7 +888,6 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "Agent spawns (Task hooks)",
       "PostToolUse Safety",
       "Secret Handler",
-      "Redact Secrets",
       "Failure Handler",
       "Customizing Safety Hooks",
       "Hook Overrides",
@@ -962,7 +959,7 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "Dispatcher Registry",
       "Execution Modes",
       "Synchronous (PreToolUse, UserPromptSubmit)",
-      "Fire-and-Forget (Stop, PostToolUse, Lifecycle, SubagentStop, Notification, Setup)",
+      "Fire-and-Forget (Stop, PostToolUse, Lifecycle, SubagentStop, Notification)",
       "Why Not One Giant Dispatcher?",
       "Configuration",
       "Related Hooks"
@@ -2125,11 +2122,6 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
     "headings": []
   },
   {
-    "url": "/docs/reference/hooks/setup",
-    "title": "Setup",
-    "headings": []
-  },
-  {
     "url": "/docs/reference/hooks/spotlights/memory-validator",
     "title": "Memory Validator",
     "headings": [
@@ -2193,7 +2185,7 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "Dispatcher Registry",
       "Execution Modes",
       "Synchronous (PreToolUse, UserPromptSubmit)",
-      "Fire-and-Forget (Stop, PostToolUse, Lifecycle, SubagentStop, Notification, Setup)",
+      "Fire-and-Forget (Stop, PostToolUse, Lifecycle, SubagentStop, Notification)",
       "Why Not One Giant Dispatcher?",
       "Configuration",
       "Related Hooks"
@@ -6604,7 +6596,6 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "Phase 6: Report",
       "Saved Flows",
       "Auto-trigger after UI edits (M125 #2)",
-      "ARIA snapshot recording (M125 #6)",
       "Jev step judge (opt-in, three modes)",
       "When NOT to Use",
       "Quality Bar",
@@ -7757,7 +7748,6 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "2. Implement in Isolation",
       "3. Merge Back",
       "4. Conflict Resolution",
-      "Context Gate Integration",
       "Config Sharing (CC 2.1.63+)",
       "CLI Alternative",
       "Limitations"

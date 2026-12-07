@@ -187,13 +187,19 @@ describe('pretool/tool-dispatcher', () => {
 describe('unified PreToolUse hooks.json variant (flag)', () => {
   const shipped = JSON.parse(readFileSync(HOOKS_JSON, 'utf8'));
 
-  it('collapses PreToolUse to one command entry that runs the dispatcher', () => {
+  it('collapses PreToolUse to the routed dispatcher plus the matcher-less brake entry', () => {
     const variant = unifiedPretoolHooks(shipped);
     const groups = variant.hooks.PreToolUse;
     const commands = groups.flatMap((g: { hooks: { type: string }[] }) => g.hooks.filter((h) => h.type === 'command'));
-    expect(commands).toHaveLength(1);
-    expect(groups[0].matcher ?? '*').toBe('*');
+    expect(commands).toHaveLength(2);
+    // The first entry carries a matcher (unionMatcher over the routed groups);
+    // the second has none, so every tool reaches the brake and the forward.
+    // pretool-entry-matcher.test.ts pins which tools reach which.
+    expect(groups).toHaveLength(2);
+    expect(typeof groups[0].matcher).toBe('string');
+    expect(groups[1].matcher).toBeUndefined();
     expect(commands[0].args).toContain(UNIFIED_PRETOOL_HANDLER);
+    expect(commands[1].args?.slice(1)).toEqual([UNIFIED_PRETOOL_HANDLER, '--unrouted-only']);
   });
 
   it('leaves every other event byte-identical', () => {

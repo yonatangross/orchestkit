@@ -3,48 +3,16 @@
  * Hook: SessionEnd
  */
 
-import { existsSync, mkdirSync, readdirSync, unlinkSync, copyFileSync, statSync, rmSync, type Dirent } from 'node:fs';
+import { existsSync, readdirSync, unlinkSync, statSync, rmSync, type Dirent } from 'node:fs';
 import { join } from 'node:path';
 import { homedir } from 'node:os';
 import { stateRootDir } from '../lib/session-state.js';
 import type { HookInput, HookResult , HookContext} from '../types.js';
 import { logHook, outputSilentSuccess } from '../lib/common.js';
 import { cleanupTeam } from '../lib/agent-teams.js';
-import { appendAnalytics, hashProject, getTeamContext } from '../lib/analytics.js';
-import { getMetricsFile, getPluginDataDir } from '../lib/paths.js';
-import { getTotalTools } from '../lib/metrics.js';
+import { getPluginDataDir } from '../lib/paths.js';
 import { NOOP_CTX } from '../lib/context.js';
 import { gcHeadroom } from '../lib/headroom-store.js';
-
-/**
- * Archive session metrics if significant
- */
-function archiveMetrics(metricsFile: string, archiveDir: string): void {
-  if (!existsSync(metricsFile)) {
-    return;
-  }
-
-  const totalTools = getTotalTools();
-
-  // Only archive if there were more than 5 tool calls
-  if (totalTools <= 5) {
-    logHook('session-cleanup', `Session had only ${totalTools} tool calls, not archiving`);
-    return;
-  }
-
-  try {
-    mkdirSync(archiveDir, { recursive: true });
-
-    const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
-    const archiveName = `session-${timestamp}.json`;
-    const archivePath = `${archiveDir}/${archiveName}`;
-
-    copyFileSync(metricsFile, archivePath);
-    logHook('session-cleanup', `Archived session metrics to ${archiveName}`);
-  } catch (err) {
-    logHook('session-cleanup', `Failed to archive metrics: ${err}`);
-  }
-}
 
 /**
  * Clean up old session archives (keep last 20)
@@ -188,12 +156,8 @@ export function sessionCleanup(input: HookInput, ctx: HookContext = NOOP_CTX): H
   ctx.log('session-cleanup', 'Session cleanup starting');
 
   const projectDir = input.project_dir || (ctx.projectDir);
-  const metricsFile = getMetricsFile(); // cross-platform path via lib/paths.ts
   const archiveDir = `${projectDir}/.claude/logs/sessions`;
   const logDir = `${projectDir}/.claude/logs`;
-
-  // Archive metrics if significant
-  archiveMetrics(metricsFile, archiveDir);
 
   // Clean up old session archives (keep last 20)
   cleanupOldArchives(archiveDir, 20);
@@ -249,20 +213,6 @@ export function sessionCleanup(input: HookInput, ctx: HookContext = NOOP_CTX): H
     ctx.log('session-cleanup', cleaned
       ? `Cleaned team "${teamName}" directories`
       : `Warning: partial cleanup for team "${teamName}"`);
-  }
-
-  // Cross-project session summary (Issue #459, #707, #727)
-  const totalTools = getTotalTools();
-  if (totalTools > 0) {
-    const lastMsgLen = input.last_assistant_message?.length ?? null;
-    appendAnalytics('session-summary.jsonl', {
-      ts: new Date().toISOString(),
-      pid: hashProject(projectDir),
-      total_tools: totalTools,
-      added_dirs_count: (input.added_dirs ?? []).length,
-      ...(lastMsgLen !== null && { last_msg_len: lastMsgLen }),
-      ...getTeamContext(),
-    });
   }
 
   ctx.log('session-cleanup', 'Session cleanup complete');

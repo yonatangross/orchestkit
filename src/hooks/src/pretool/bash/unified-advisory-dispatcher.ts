@@ -7,7 +7,6 @@
  *
  * Hooks consolidated here (context only; this dispatcher never rewrites input):
  * - sdlc-skill-nudge (context, #4629)
- * - error-pattern-warner (context)
  * - affected-tests-finder (context)
  *
  * NOT consolidated (remain separate in hooks.json):
@@ -34,7 +33,6 @@ import {
 // walled outright in 7 days, plus the sibling calls in the same response. It
 // also rebuilt the input from command/description only and dropped
 // run_in_background.
-import { errorPatternWarner } from './error-pattern-warner.js';
 // issue-docs-requirement: moved to pr-merge-gate (#915)
 // multi-instance-quality-gate: moved to pr-merge-gate (#915)
 import { affectedTestsFinder } from './affected-tests-finder.js';
@@ -69,7 +67,6 @@ const ADVISORY_HOOKS: AdvisoryHookConfig[] = [
   // First: a one-line route to the repo's own PR skill (#4629) must not be
   // squeezed out of the 800-token budget by the longer advisories.
   { name: 'sdlc-skill-nudge', fn: sdlcSkillNudge },
-  { name: 'error-pattern-warner', fn: errorPatternWarner },
   { name: 'affected-tests-finder', fn: affectedTestsFinder },
 ];
 

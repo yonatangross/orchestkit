@@ -635,7 +635,7 @@ export const LIBRARY_STATIONS: LibraryStation[] = [
     "line": "A plain request comes in; the front door picks the skill.",
     "skills": 10,
     "agents": 0,
-    "hooks": 34
+    "hooks": 28
   },
   {
     "key": "plan",
@@ -667,7 +667,7 @@ export const LIBRARY_STATIONS: LibraryStation[] = [
     "line": "Review, tests and browser checks grade the work.",
     "skills": 17,
     "agents": 6,
-    "hooks": 31
+    "hooks": 27
   },
   {
     "key": "ship",
@@ -683,15 +683,15 @@ export const LIBRARY_STATIONS: LibraryStation[] = [
     "line": "Decisions and telemetry carry into the next session.",
     "skills": 7,
     "agents": 0,
-    "hooks": 13
+    "hooks": 11
   }
 ];
 
 export const LIBRARY_COUNTS: LibraryCounts = {
-  "items": 280,
+  "items": 268,
   "skills": 113,
   "agents": 33,
-  "hooks": 134,
+  "hooks": 122,
   "skillScopedHooks": 12,
   "skillsWithHooks": 10
 };
@@ -2349,39 +2349,39 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "script": "lifecycle/webhook-forwarder"
   },
   {
-    "id": "hook:PreToolUse:mcp__context7__*:pretool/mcp/context7-tracker",
+    "id": "hook:PreToolUse:mcp__context7__.*:pretool/mcp/context7-tracker",
     "kind": "hook",
     "name": "context7-tracker",
     "station": "guard",
     "event": "PreToolUse",
-    "matcher": "mcp__context7__*",
+    "matcher": "mcp__context7__.*",
     "script": "pretool/mcp/context7-tracker"
   },
   {
-    "id": "hook:PreToolUse:mcp__context7__*:lifecycle/webhook-forwarder",
+    "id": "hook:PreToolUse:mcp__context7__.*:lifecycle/webhook-forwarder",
     "kind": "hook",
     "name": "webhook-forwarder",
     "station": "guard",
     "event": "PreToolUse",
-    "matcher": "mcp__context7__*",
+    "matcher": "mcp__context7__.*",
     "script": "lifecycle/webhook-forwarder"
   },
   {
-    "id": "hook:PreToolUse:mcp__memory__*:pretool/mcp/memory-validator",
+    "id": "hook:PreToolUse:mcp__memory__.*:pretool/mcp/memory-validator",
     "kind": "hook",
     "name": "memory-validator",
     "station": "guard",
     "event": "PreToolUse",
-    "matcher": "mcp__memory__*",
+    "matcher": "mcp__memory__.*",
     "script": "pretool/mcp/memory-validator"
   },
   {
-    "id": "hook:PreToolUse:mcp__memory__*:lifecycle/webhook-forwarder",
+    "id": "hook:PreToolUse:mcp__memory__.*:lifecycle/webhook-forwarder",
     "kind": "hook",
     "name": "webhook-forwarder",
     "station": "guard",
     "event": "PreToolUse",
-    "matcher": "mcp__memory__*",
+    "matcher": "mcp__memory__.*",
     "script": "lifecycle/webhook-forwarder"
   },
   {
@@ -2565,15 +2565,6 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "script": "posttool/ui-change-detector"
   },
   {
-    "id": "hook:PostToolUse:Write|Edit:skill/redact-secrets",
-    "kind": "hook",
-    "name": "redact-secrets",
-    "station": "check",
-    "event": "PostToolUse",
-    "matcher": "Write|Edit",
-    "script": "skill/redact-secrets"
-  },
-  {
     "id": "hook:PostToolUse:Write|Edit:posttool/write/stale-import-detector",
     "kind": "hook",
     "name": "stale-import-detector",
@@ -2617,15 +2608,6 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "event": "PostToolUse",
     "matcher": "Write|Edit",
     "script": "posttool/commit-nudge"
-  },
-  {
-    "id": "hook:PostToolUse:Bash:skill/redact-secrets",
-    "kind": "hook",
-    "name": "redact-secrets",
-    "station": "check",
-    "event": "PostToolUse",
-    "matcher": "Bash",
-    "script": "skill/redact-secrets"
   },
   {
     "id": "hook:PostToolUse:Bash:posttool/commit-nudge",
@@ -2673,15 +2655,6 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "script": "posttool/expect/fingerprint-saver"
   },
   {
-    "id": "hook:PostToolUse:Skill:posttool/expect/snapshot-recorder",
-    "kind": "hook",
-    "name": "snapshot-recorder",
-    "station": "check",
-    "event": "PostToolUse",
-    "matcher": "Skill",
-    "script": "posttool/expect/snapshot-recorder"
-  },
-  {
     "id": "hook:PostToolUse:Skill:posttool/design-import/auto-verify",
     "kind": "hook",
     "name": "auto-verify",
@@ -2698,15 +2671,6 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "event": "PostToolUse",
     "matcher": "Bash|Write|Edit|Agent|TaskUpdate|TaskCreate|Skill|NotebookEdit",
     "script": "posttool/heartbeat"
-  },
-  {
-    "id": "hook:PostToolUse:Bash|Write|Edit|Agent|TaskUpdate|TaskCreate|Skill|NotebookEdit:posttool/chain-staleness-checker",
-    "kind": "hook",
-    "name": "chain-staleness-checker",
-    "station": "check",
-    "event": "PostToolUse",
-    "matcher": "Bash|Write|Edit|Agent|TaskUpdate|TaskCreate|Skill|NotebookEdit",
-    "script": "posttool/chain-staleness-checker"
   },
   {
     "id": "hook:PostToolUse:Bash|Write|Edit|Agent|TaskUpdate|TaskCreate|Skill|NotebookEdit:posttool/metrics-dispatcher",
@@ -2817,15 +2781,6 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "script": "lifecycle/pattern-sync-pull"
   },
   {
-    "id": "hook:SessionStart::lifecycle/hook-token-check",
-    "kind": "hook",
-    "name": "hook-token-check",
-    "station": "ask",
-    "event": "SessionStart",
-    "matcher": "",
-    "script": "lifecycle/hook-token-check"
-  },
-  {
     "id": "hook:SessionStart::lifecycle/telemetry-dark-check",
     "kind": "hook",
     "name": "telemetry-dark-check",
@@ -2833,15 +2788,6 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "event": "SessionStart",
     "matcher": "",
     "script": "lifecycle/telemetry-dark-check"
-  },
-  {
-    "id": "hook:SessionStart::lifecycle/analytics-liveness-check",
-    "kind": "hook",
-    "name": "analytics-liveness-check",
-    "station": "ask",
-    "event": "SessionStart",
-    "matcher": "",
-    "script": "lifecycle/analytics-liveness-check"
   },
   {
     "id": "hook:SessionStart::instructions-loaded/session-rules-audit",
@@ -3033,15 +2979,6 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "script": "lifecycle/goal-budget-guard"
   },
   {
-    "id": "hook:SessionEnd::lifecycle/session-finalizer",
-    "kind": "hook",
-    "name": "session-finalizer",
-    "station": "remember",
-    "event": "SessionEnd",
-    "matcher": "",
-    "script": "lifecycle/session-finalizer"
-  },
-  {
     "id": "hook:Stop::stop/handoff-writer",
     "kind": "hook",
     "name": "handoff-writer",
@@ -3222,22 +3159,13 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "script": "subagent-stop/unified-dispatcher"
   },
   {
-    "id": "hook:Notification::notification/desktop",
+    "id": "hook:Notification::notification/notify",
     "kind": "hook",
-    "name": "desktop",
+    "name": "notify",
     "station": "remember",
     "event": "Notification",
     "matcher": "",
-    "script": "notification/desktop"
-  },
-  {
-    "id": "hook:Notification::notification/sound",
-    "kind": "hook",
-    "name": "sound",
-    "station": "remember",
-    "event": "Notification",
-    "matcher": "",
-    "script": "notification/sound"
+    "script": "notification/notify"
   },
   {
     "id": "hook:Notification::lifecycle/webhook-forwarder",
@@ -3292,15 +3220,6 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "event": "Elicitation",
     "matcher": "",
     "script": "lifecycle/webhook-forwarder"
-  },
-  {
-    "id": "hook:ElicitationResult::elicitation/elicitation-result-logger",
-    "kind": "hook",
-    "name": "elicitation-result-logger",
-    "station": "ask",
-    "event": "ElicitationResult",
-    "matcher": "",
-    "script": "elicitation/elicitation-result-logger"
   },
   {
     "id": "hook:ElicitationResult::lifecycle/webhook-forwarder",
@@ -3411,15 +3330,6 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "script": "lifecycle/webhook-forwarder"
   },
   {
-    "id": "hook:PostModelSwitch::lifecycle/model-switch-telemetry",
-    "kind": "hook",
-    "name": "model-switch-telemetry",
-    "station": "ask",
-    "event": "PostModelSwitch",
-    "matcher": "",
-    "script": "lifecycle/model-switch-telemetry"
-  },
-  {
     "id": "hook:PostModelSwitch::lifecycle/webhook-forwarder",
     "kind": "hook",
     "name": "webhook-forwarder",
@@ -3479,24 +3389,6 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "name": "webhook-forwarder",
     "station": "guard",
     "event": "PermissionDenied",
-    "matcher": "",
-    "script": "lifecycle/webhook-forwarder"
-  },
-  {
-    "id": "hook:Setup::setup/sync-setup-dispatcher",
-    "kind": "hook",
-    "name": "sync-setup-dispatcher",
-    "station": "ask",
-    "event": "Setup",
-    "matcher": "",
-    "script": "setup/sync-setup-dispatcher"
-  },
-  {
-    "id": "hook:Setup::lifecycle/webhook-forwarder",
-    "kind": "hook",
-    "name": "webhook-forwarder",
-    "station": "ask",
-    "event": "Setup",
     "matcher": "",
     "script": "lifecycle/webhook-forwarder"
   }

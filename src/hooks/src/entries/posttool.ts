@@ -22,8 +22,6 @@ import { ghRateLimitTracker } from '../posttool/bash/gh-rate-limit-tracker.js';
 import { sessionHeartbeatPublisher } from '../posttool/bash/session-heartbeat-publisher.js';
 // #1912 — M168 Phase 2: rate-limited heartbeat write to SQLite session registry
 import { heartbeat as sessionHeartbeat } from '../posttool/heartbeat.js';
-// #1913 — M168 Phase 3: rate-limited chain staleness checker → events.jsonl
-import { chainStalenessChecker } from '../posttool/chain-staleness-checker.js';
 
 // PostTool/Skill hooks (1)
 
@@ -62,8 +60,6 @@ import { contextCrossingWarn } from '../posttool/context-crossing-warn.js';
 import { metricsDispatcher } from '../posttool/metrics-dispatcher.js';
 // M125 #2: auto-expect on UI file edits
 import { uiChangeDetector } from '../posttool/ui-change-detector.js';
-// M125 #6: ARIA snapshot recorder after /ork:expect
-import { expectSnapshotRecorder } from '../posttool/expect/snapshot-recorder.js';
 // M139 #1782: plugins/ drift detector (Write|Edit, src/ paths only)
 import { checkPluginsDrift } from '../posttool/check-plugins-drift.js';
 // P3-A3: PostToolBatch observer (CC 2.1.208) — observer-only telemetry
@@ -94,8 +90,6 @@ export const hooks: Record<string, HookFn> = {
   'posttool/bash/session-heartbeat-publisher': sessionHeartbeatPublisher,
   // #1912 — M168 Phase 2: rate-limited heartbeat write to SQLite session registry
   'posttool/heartbeat': sessionHeartbeat,
-  // #1913 — M168 Phase 3: chain staleness → events.jsonl
-  'posttool/chain-staleness-checker': chainStalenessChecker,
 
   // PostTool/Skill hooks (1)
 
@@ -131,8 +125,6 @@ export const hooks: Record<string, HookFn> = {
   // M125 #2: auto-expect after UI file edits
   'posttool/ui-change-detector': uiChangeDetector,
 
-  // M125 #6: ARIA snapshot recorder after /ork:expect runs
-  'posttool/expect/snapshot-recorder': expectSnapshotRecorder,
 
   // M139 #1782: plugins/ drift detector
   'posttool/check-plugins-drift': checkPluginsDrift,
