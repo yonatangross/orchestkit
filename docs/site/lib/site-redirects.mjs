@@ -173,12 +173,12 @@ function pathRedirects(skillSlugs = []) {
 			permanent: false,
 		})),
 		...singlePageSkillRedirects(skillSlugs),
-		// Implement's references fit one page again (the page splits per file only
-		// above SPLIT_OVER_BYTES), so the per-file URLs land on the combined page.
-		// Temporary, so a later split is not shadowed by a cached 308.
+		// Implement's combined references page was split into one page per
+		// reference; the folder has no index, so the old URL lands on the skill.
+		// Temporary, so a later index page is not shadowed by a cached 308.
 		{
-			source: "/docs/reference/skills/implement/references/:file",
-			destination: "/docs/reference/skills/implement/references",
+			source: "/docs/reference/skills/implement/references",
+			destination: "/docs/reference/skills/implement",
 			permanent: false,
 		},
 		// Predictable aliases for the developer resources (orank "Developer
