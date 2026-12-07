@@ -690,6 +690,14 @@ See [CONTRIBUTING.md](./CONTRIBUTING.md) for details.
 <!-- AUTO-GENERATED from CHANGELOG.md by scripts/stamp-whats-new.mjs — do not hand-edit between the ork:whats-new markers. -->
 <!-- Regenerated on `npm run build`; CI (`--check`) fails if this is stale. Full history: [CHANGELOG.md](CHANGELOG.md). -->
 
+**[v10.25.0](https://github.com/yonatangross/orchestkit/compare/v10.24.5...v10.25.0)** · 2026-12-07
+
+- **agy:** export ork as plugins/ork-agy with agy agent tiers (#5604)
+- **traffic:** snapshot week of 2026-11-30 (#5629)
+- **agents:** remove the agents nothing uses (#5620)
+- **hooks:** remove the hooks nothing reads, merge paired ones (#5627)
+- **skills:** hide reference skills and delete the unused ones (#5621)
+
 **[v10.24.5](https://github.com/yonatangross/orchestkit/compare/v10.24.4...v10.24.5)** · 2026-12-07
 
 - **deps-dev:** bump fast-check (#5622)
@@ -724,10 +732,6 @@ See [CONTRIBUTING.md](./CONTRIBUTING.md) for details.
 **[v10.23.1](https://github.com/yonatangross/orchestkit/compare/v10.23.0...v10.23.1)** · 2026-12-05
 
 - **tests:** park a regular-file tsc in the pre-push exit-status test (#5594)
-
-**[v10.23.0](https://github.com/yonatangross/orchestkit/compare/v10.22.9...v10.23.0)** · 2026-12-05
-
-- **site:** single source for site facts (#5572)
 
 _See [CHANGELOG.md](CHANGELOG.md) for the full release history._
 <!--/ork-->
