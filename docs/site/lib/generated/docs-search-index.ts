@@ -227,8 +227,8 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
   },
   {
     "url": "/docs/getting-started/ork-extras",
-    "title": "ork-extras, the opt-in reference skills",
-    "description": "33 library, engineering and operator skills moved from core ork to the opt-in ork-extras plugin. How to install it, new /ork-extras: names, what each host gets."
+    "title": "ork-extras, the opt-in plugin",
+    "description": "ork-extras ships two opt-in skills: swarm-migrate and distributed-systems. How to install it, what each host gets, and where the removed reference skills went."
   },
   {
     "url": "/docs/getting-started/sandbox",
@@ -238,7 +238,7 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
   {
     "url": "/docs/getting-started/skills-sh",
     "title": "OpenCode and other skills.sh clients, plus Pi",
-    "description": "Pi installs from its shipped manifest; OpenCode and any other skills.sh client take the starter 12 skills. Muse Code has its own page."
+    "description": "Pi installs from its shipped manifest; OpenCode and any other skills.sh client take the starter 8 skills. Muse Code has its own page."
   },
   {
     "url": "/docs/getting-started/superpowers",
@@ -716,34 +716,29 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
     "description": "Complete reference for every OrchestKit skill, agent, and hook, generated from source."
   },
   {
-    "url": "/docs/reference/skills/accessibility",
-    "title": "Accessibility",
-    "description": "WCAG 2.2 accessibility patterns: keyboard focus management, React Aria, cognitive inclusion, native HTML-first. Use when implementing screen reader support, keyboard navigation, ARIA patterns, focus traps, accessible components, or reduced motion."
-  },
-  {
-    "url": "/docs/reference/skills/agent-orchestration",
-    "title": "Agent Orchestration",
-    "description": "Agent orchestration patterns for agentic loops, multi-agent coordination, and alternative frameworks. Use when building autonomous agent loops, coordinating multiple agents, evaluating CrewAI/AutoGen/Swarm, or orchestrating multi-step scenarios."
-  },
-  {
-    "url": "/docs/reference/skills/ai-ui-generation",
-    "title": "AI UI Generation",
-    "description": "AI UI generation with json-render, v0.app, Stitch, Bolt, and Cursor: prompt engineering, review checklists, design system conformance, CI gates. Use when generating UI components with AI tools, reviewing AI-generated code, or rendering MCP visual output."
-  },
-  {
     "url": "/docs/reference/skills/analytics",
     "title": "Analytics",
     "description": "Local OrchestKit usage analytics: agent and skill frequency, hook timing, session replay, cost estimates, model delegation trends. Use when reviewing usage, performance or costs."
   },
   {
-    "url": "/docs/reference/skills/animation-motion-design",
-    "title": "Animation Motion Design",
-    "description": "Animation patterns with Motion (formerly Framer Motion) and the View Transitions API. Use when implementing component animations, page transitions, micro-interactions, gesture-driven UIs, or prefers-reduced-motion support."
+    "url": "/docs/reference/skills/api-design/examples",
+    "title": "API Design: Examples",
+    "description": "2 examples for the API Design skill: Fastapi Problem Details; Orchestkit API Design"
   },
   {
     "url": "/docs/reference/skills/api-design",
     "title": "API Design",
     "description": "API wire contracts for REST and GraphQL: resource shape, versioning and deprecation, RFC 9457 errors, OpenAPI. Use when designing an endpoint contract. Not for runtime code (use python-backend)."
+  },
+  {
+    "url": "/docs/reference/skills/api-design/references",
+    "title": "API Design: References",
+    "description": "7 references for the API Design skill: Graphql API; Ork Delta; Payload Vs Sanity; Rest Patterns; Telegram Bot API; Webhook Security; Whatsapp Waha"
+  },
+  {
+    "url": "/docs/reference/skills/api-design/rules",
+    "title": "API Design: Rules",
+    "description": "14 rules for the API Design skill: Design agent-facing error responses with RFC 9457 + operational extensions for deterministic AI agent control flow; Keep OpenAPI specifications complete and up-to-date as the API provider-consumer contract; Model REST resources with proper nesting and filters to minimize client round-trips; Follow REST conventions for naming, HTTP methods, and status codes consistently; GraphQL Schema Patterns and FastAPI Integration; Design type-safe GraphQL schemas with Strawberry to prevent N+1 query problems; Define and implement gRPC services with compile-time type safety for microservices; Implement gRPC streaming patterns and interceptors for real-time data and observability; Integrate messaging platforms securely with webhook validation and delivery guarantees; Configure Payload CMS 3.0 collections and access control patterns for Next.js; Stream server-sent events with auto-reconnect for LLM responses and notifications; Implement WebSocket bidirectional streaming with async generator cleanup for resource safety; Implement header-based API versioning with clean URLs and content negotiation; Implement URL path versioning for public APIs without routing conflicts or code duplication"
   },
   {
     "url": "/docs/reference/skills/architecture-decision-record",
@@ -761,29 +756,9 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
     "description": "Rates code, designs or approaches 0-10 across quality dimensions with pros, cons and fixes. Use when evaluating or comparing options. Not for fixing or building (use implement or fix-issue), PR review (use review-pr) or running tests (use verify)."
   },
   {
-    "url": "/docs/reference/skills/async-jobs",
-    "title": "Async Jobs",
-    "description": "Background jobs with Celery, ARQ and Temporal: queues, retries, scheduling, canvas workflows. Use when building task queues or scheduled jobs. Not for LLM workflows (use LangGraph)."
-  },
-  {
-    "url": "/docs/reference/skills/audit-activation",
-    "title": "Audit Activation",
-    "description": "Audits sub-agent activation from telemetry: attempted, started, completed, unattributed spawns, and zero-start agents. Use when agents feel under-used or before pruning the catalog."
-  },
-  {
-    "url": "/docs/reference/skills/audit-full",
-    "title": "Audit Full",
-    "description": "Whole-codebase audit in one 1M-token pass: security, architecture and dependencies with severity-ranked findings. Use before a release or security review. Too big for one pass: use audit-full-mapreduce."
-  },
-  {
     "url": "/docs/reference/skills/auto",
     "title": "Auto",
     "description": "Default front door for goal-shaped requests: classifies a plain-English goal and routes it to the right skill. Use for do this, figure out, I want, help me, fix, build, improve. Not for browsing skills (use help)."
-  },
-  {
-    "url": "/docs/reference/skills/bare-eval",
-    "title": "Bare Eval",
-    "description": "Isolated eval and grading calls with claude -p in bare mode, free of plugin and hook interference. Use when grading skill outputs, benchmarking prompts or testing trigger accuracy."
   },
   {
     "url": "/docs/reference/skills/brainstorm/checklists",
@@ -821,11 +796,6 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
     "description": "ROI, NPV, IRR, payback and TCO for investment decisions. Use when building a financial justification, cost-benefit or build-vs-buy analysis."
   },
   {
-    "url": "/docs/reference/skills/careful",
-    "title": "Careful",
-    "description": "Blocks destructive shell commands once invoked: a PreToolUse Bash guard denies rm -rf outside temp dirs, force pushes and remote branch deletes, git reset --hard, DROP TABLE / DROP DATABASE / TRUNCATE, kubectl delete and terraform or tofu destroy, including inside ssh remote commands, and makes Claude ask the operator. Use before touching production, a shared branch, a live database or a cluster."
-  },
-  {
     "url": "/docs/reference/skills/chain-patterns",
     "title": "Chain Patterns",
     "description": "Multi-phase pipeline patterns: MCP detection, handoff files, checkpoint-resume, worktree agents, cron monitoring. Use when building or debugging a pipeline skill."
@@ -834,11 +804,6 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
     "url": "/docs/reference/skills/ci-debug",
     "title": "CI Debug",
     "description": "Diagnoses one failing CI run or PR check against an 11-pattern playbook and proposes the exact fix, never applying it unasked. Use when a GitHub Actions job failed; sweep mode covers all red PRs. Not for app test failures."
-  },
-  {
-    "url": "/docs/reference/skills/ci-sentinel",
-    "title": "CI Sentinel",
-    "description": "Formerly ci-sentinel, now ci-debug sweep. Use when /ork:ci-sentinel is typed to install or check the red-PR sweep. Removed 2027-01-31."
   },
   {
     "url": "/docs/reference/skills/code-review-playbook",
@@ -901,19 +866,9 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
     "description": "Writes tests that do not exist yet across unit, integration and end-to-end tiers, healing failures up to 3 times. Use when code lacks tests. Not for grading existing tests (use verify) or running a suite."
   },
   {
-    "url": "/docs/reference/skills/create-plan",
-    "title": "Create Plan",
-    "description": "Writes an implementation plan file (.ork/tasks/TASK/NN-plan-SLUG.md) with phases, file changes and runnable success criteria. Use when research is done and a reviewable plan is needed before code."
-  },
-  {
     "url": "/docs/reference/skills/create-pr",
     "title": "Create Pr",
     "description": "Opens a PR after pre-flight checks (tests, lint, types, security) with a conventional title and body. Use only when asked for this skill; an everyday gh pr create stays plain tooling."
-  },
-  {
-    "url": "/docs/reference/skills/create-research",
-    "title": "Create Research",
-    "description": "Documents how code works today for a task's questions, with file:line citations. Use before planning a change; describes, never proposes. NOT for mapping a repo (use explore)."
   },
   {
     "url": "/docs/reference/skills/database-patterns",
@@ -929,21 +884,6 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
     "url": "/docs/reference/skills/design-context-extract",
     "title": "Design Context Extract",
     "description": "Extracts design DNA (colors, type, spacing, components, motion) from screenshots, URLs or recordings as tokens or Tailwind config. Use to match a visual identity."
-  },
-  {
-    "url": "/docs/reference/skills/design-import",
-    "title": "Design Import",
-    "description": "Old name of design-to-code import mode, kept so the typed command still works. Use when /ork:design-import is typed; new work calls design-to-code import."
-  },
-  {
-    "url": "/docs/reference/skills/design-ship",
-    "title": "Design Ship",
-    "description": "Alias: runs design-to-code in ship mode (design export to an opened PR) for people who still type the earlier command. Use only when someone types /ork:design-ship."
-  },
-  {
-    "url": "/docs/reference/skills/design-stylecards",
-    "title": "Design Stylecards",
-    "description": "Catalog of named aesthetic recipes: shadow stacks, glass, gradients, type scales as copy-paste values. Use for polished elevation, glassmorphism, mesh backgrounds or any make-it-look-like-X ask."
   },
   {
     "url": "/docs/reference/skills/design-system-tokens",
@@ -1011,6 +951,11 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
     "description": "Warns when .mcp.json resolves HIGH-tier MCP servers to @latest."
   },
   {
+    "url": "/docs/reference/skills/doctor/references/mcp-version-matrix",
+    "title": "Doctor: MCP Version Matrix",
+    "description": "Tracks OrchestKit's integrated MCP servers against upstream latest."
+  },
+  {
     "url": "/docs/reference/skills/doctor/references/memory-health",
     "title": "Doctor: Memory Health",
     "description": "OrchestKit uses graph memory for knowledge persistence."
@@ -1053,7 +998,7 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
   {
     "url": "/docs/reference/skills/doctor/references/skills-validation",
     "title": "Doctor: Skills Validation",
-    "description": "OrchestKit includes 113 skills validated against frontmatter requirements and content standards."
+    "description": "OrchestKit includes 67 skills validated against frontmatter requirements and content standards."
   },
   {
     "url": "/docs/reference/skills/doctor/references/version-compatibility/00-overview",
@@ -1086,11 +1031,6 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
     "description": "2 rules for the Doctor skill: Diagnostic Checks; MCP Status Checks"
   },
   {
-    "url": "/docs/reference/skills/domain-driven-design",
-    "title": "Domain Driven Design",
-    "description": "DDD tactical patterns: entities, value objects, aggregates, domain services, repositories, specifications, bounded contexts (Python, TypeScript). Use when building rich domain models, enforcing invariants, or separating domain logic from infrastructure."
-  },
-  {
     "url": "/docs/reference/skills/dream",
     "title": "Dream",
     "description": "Formerly dream, now memory dream. Use when /ork:dream is typed to tidy and prune memory entries. Removed 2027-01-31."
@@ -1121,19 +1061,9 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
     "description": "Multi-angle codebase exploration by parallel agents: structure, data flow, architecture, health. Use to map an unfamiliar repo. NOT for task research files (use create-research)."
   },
   {
-    "url": "/docs/reference/skills/figma-design-handoff",
-    "title": "Figma Design Handoff",
-    "description": "Figma-to-code handoff: Variables to design tokens, component specs, Dev Mode, Auto Layout to Flexbox/Grid, Applitools visual regression. Use when converting Figma designs to code, documenting component specs, or comparing production UI against Figma."
-  },
-  {
     "url": "/docs/reference/skills/fix-issue",
     "title": "Fix Issue",
     "description": "Triages and fixes a GitHub issue given its number or URL: root cause and culprit (stack trace, blame), a fix with tests, a linked PR, prevention notes. Use for issue #N or a URL; it stops without one."
-  },
-  {
-    "url": "/docs/reference/skills/freeze",
-    "title": "Freeze",
-    "description": "Confines file edits to one directory until lifted: an Edit, Write, MultiEdit and NotebookEdit hook refuses any path whose real location, symlinks followed, falls outside the frozen dir. Argument: the dir, or off. Use when a change must stay inside one package, module or worktree."
   },
   {
     "url": "/docs/reference/skills/github-operations",
@@ -1146,19 +1076,9 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
     "description": "Renders an answer as inline ASCII art with emojis, verdict first, one render per reply. Use for status, inventories, comparisons, rankings, pipelines or show-me-visually asks. Not for definitions. For a full plan playground, use visualize-plan."
   },
   {
-    "url": "/docs/reference/skills/golden-dataset",
-    "title": "Golden Dataset",
-    "description": "Golden dataset lifecycle patterns for curation, versioning, quality validation, and CI integration. Use when building evaluation datasets, managing dataset versions, validating quality scores, or integrating golden tests into pipelines."
-  },
-  {
     "url": "/docs/reference/skills/help",
     "title": "Help",
     "description": "OrchestKit skill directory by category. Use when looking for the right skill or workflow."
-  },
-  {
-    "url": "/docs/reference/skills/i18n-date-patterns",
-    "title": "I18n Date Patterns",
-    "description": "Implements internationalization (i18n) in React applications. Covers user-facing strings, date/time handling, locale-aware formatting, ICU MessageFormat, and RTL support. Use when building multilingual UIs or formatting dates/currency."
   },
   {
     "url": "/docs/reference/skills/implement/checklists",
@@ -1288,12 +1208,7 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
   {
     "url": "/docs/reference/skills",
     "title": "OrchestKit Skills Reference",
-    "description": "Complete reference for all 113 OrchestKit skills: workflows, patterns and quality gates a coding agent loads on demand, each with its command and examples."
-  },
-  {
-    "url": "/docs/reference/skills/interaction-patterns",
-    "title": "Interaction Patterns",
-    "description": "UI interaction patterns: skeleton loading, infinite scroll, progressive disclosure, modal/drawer/inline selection, drag-and-drop, tab overflow, toasts. Use when implementing loading states, pagination, overlays, reorderable lists, or notifications."
+    "description": "Complete reference for all 67 OrchestKit skills: workflows, patterns and quality gates a coding agent loads on demand, each with its command and examples."
   },
   {
     "url": "/docs/reference/skills/issue-progress-tracking",
@@ -1301,39 +1216,9 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
     "description": "GitHub issue workflow ceremony using gh CLI, labels issues as in-progress, creates feature branches (issue/N-description), commits with issue references, posts progress comments, and links PRs with Closes #N. Keeps issues in sync with development work. Use when starting work on an issue, tracking progress, or completing work with a PR."
   },
   {
-    "url": "/docs/reference/skills/iterate-plan",
-    "title": "Iterate Plan",
-    "description": "Revises a create-plan file from its review comments or new instructions, keeping comments and bumping the revision. Use when a plan got feedback; never to start one."
-  },
-  {
-    "url": "/docs/reference/skills/iterate-research",
-    "title": "Iterate Research",
-    "description": "Re-checks a create-research file when a claim is challenged or the question widens, citing file:line afresh. Use after review comments on research."
-  },
-  {
-    "url": "/docs/reference/skills/json-render-catalog",
-    "title": "Json Render Catalog",
-    "description": "json-render catalogs for AI-safe generative UI: Zod-typed components, @json-render/shadcn, YAML specs, patch/merge/diff edits. Use when defining component catalogs for AI-generated UIs."
-  },
-  {
-    "url": "/docs/reference/skills/langgraph",
-    "title": "Langgraph",
-    "description": "LangGraph 1.x Python workflow patterns: state, routing, parallel, supervisor-worker, tool calling, checkpointing, human-in-loop, streaming, subgraphs, functional API. Use when building LangGraph pipelines, multi-agent systems, or AI workflows."
-  },
-  {
-    "url": "/docs/reference/skills/llm-integration",
-    "title": "LLM Integration",
-    "description": "LLM integration patterns for function calling, streaming responses, local inference with Ollama, and fine-tuning customization. Use when implementing tool use, SSE streaming, local model deployment, LoRA/QLoRA fine-tuning, or multi-provider LLM APIs."
-  },
-  {
     "url": "/docs/reference/skills/market-sizing",
     "title": "Market Sizing",
     "description": "TAM, SAM and SOM with top-down and bottom-up estimates and cross-checked assumptions. Use when sizing a market or preparing pitch market slides."
-  },
-  {
-    "url": "/docs/reference/skills/mcp-patterns",
-    "title": "MCP Patterns",
-    "description": "MCP server building, advanced patterns, and security hardening. Use when building MCP servers, implementing tool handlers, choosing a transport, adding OAuth, wiring MCP Apps UI with @mcp-ui, hardening MCP security, or debugging MCP integrations."
   },
   {
     "url": "/docs/reference/skills/mcp-visual-output",
@@ -1341,34 +1226,9 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
     "description": "Renders MCP tool JSON results as dashboards via @json-render/mcp (stat grids, tables, badges). Use when a result reads better visually. Not for building the server."
   },
   {
-    "url": "/docs/reference/skills/memory-fabric",
-    "title": "Memory Fabric",
-    "description": "Memory retrieval internals: knowledge graph orchestration with entity extraction, natural language query parsing, deduplication (>85% similarity), and cross-reference boosting over unified recency, relevance, and authority ranking. Use when designing or debugging how memory search itself works. Everyday lookups belong to memory search; entry storage to memory remember; consolidation to memory dream."
-  },
-  {
     "url": "/docs/reference/skills/memory",
     "title": "Memory",
     "description": "Memory in three verbs: remember (store a decision or pattern), search (search, load, history, viz, status) and dream (consolidate stale memory files). Use when storing, finding or cleaning up what was learned or decided."
-  },
-  {
-    "url": "/docs/reference/skills/monitoring-observability",
-    "title": "Monitoring Observability",
-    "description": "Observability patterns for Prometheus metrics, Grafana dashboards, Langfuse v4 LLM tracing, and drift detection. Use when adding logging, metrics, distributed tracing, LLM cost tracking, or quality drift monitoring."
-  },
-  {
-    "url": "/docs/reference/skills/multi-surface-render",
-    "title": "Multi Surface Render",
-    "description": "One json-render spec to many targets: React, Next.js, React Native, Ink, PDF, email, Remotion, OG images, 3D. Use when one component spec must render on several platforms."
-  },
-  {
-    "url": "/docs/reference/skills/multimodal-llm",
-    "title": "Multimodal LLM",
-    "description": "Vision, audio, video generation, and multimodal LLM patterns. Use when processing images, transcribing audio, generating speech, generating AI video (Kling v3, Sora 2, Veo 3.1, Runway Gen-4.5), or building multimodal AI pipelines."
-  },
-  {
-    "url": "/docs/reference/skills/okr-design",
-    "title": "Okr Design",
-    "description": "OKR trees, KPIs, North Star metric, leading and lagging indicators, experiment guardrails. Use when setting goals or success metrics."
   },
   {
     "url": "/docs/reference/skills/page-serve",
@@ -1381,14 +1241,24 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
     "description": "Refuses a verdict a check did not earn: runs it with the fault present and absent and blocks when both agree; catches zero-sample sweeps and swallowed errors. Use before reporting any status, audit or nothing-found result."
   },
   {
+    "url": "/docs/reference/skills/performance/examples",
+    "title": "Performance: Examples",
+    "description": "1 examples for the Performance skill: Orchestkit Performance Wins"
+  },
+  {
     "url": "/docs/reference/skills/performance",
     "title": "Performance",
     "description": "Performance patterns: Core Web Vitals, React renders, lazy loading, images, backend profiling, LLM inference. Use when improving page speed, slow renders, bundle size or backend latency."
   },
   {
-    "url": "/docs/reference/skills/portless",
-    "title": "Portless",
-    "description": "Named HTTPS .localhost URLs with portless (v0.15.x): no port collisions, branch subdomains for worktrees, LAN and Tailscale sharing. Use for local dev URLs. Not for production, CI or DNS hosting."
+    "url": "/docs/reference/skills/performance/references",
+    "title": "Performance: References",
+    "description": "3 references for the Performance skill: Cc Prompt Cache Guide; Database Optimization; Ork Delta"
+  },
+  {
+    "url": "/docs/reference/skills/performance/rules",
+    "title": "Performance: Rules",
+    "description": "23 rules for the Performance skill: Configure HTTP and LLM prompt caching with correct breakpoint ordering for maximum savings; Implement Redis cache-aside pattern with TTL and stampede prevention for backend caching; Prevent Cumulative Layout Shift that causes content jumping and hurts search rankings; Advanced INP optimization with scheduler.yield and third-party script management; Optimize Interaction to Next Paint to ensure responsive button clicks and interactions; Optimize Largest Contentful Paint to improve search rankings and perceived page speed; Serve AVIF and WebP formats for 30-50% smaller files than JPEG at equivalent quality; Serve appropriately sized responsive images per viewport to avoid oversized mobile downloads; Quantize models to reduce size 2-4x with minimal quality loss for fewer GPUs; Apply speculative decoding to generate draft tokens in parallel and reduce inference latency; Deploy vLLM with PagedAttention and continuous batching for 2-4x higher inference throughput; Defer component loading with React.lazy to reduce initial bundle size and improve TTI; Prefetch resources before user needs them to make navigation feel instant; Split code at route boundaries so users only download code for the visited page; Profile Python backends with py-spy to find CPU hotspots and memory leaks in production; Analyze bundles to reveal bloated dependencies and missed tree-shaking that inflate load times; Profile React components with DevTools to identify unnecessary re-renders and their causes; Apply TanStack Query optimistic updates for instant UI feedback with automatic rollback; Prefetch TanStack queries on hover or in route loaders for instant page transitions; Let React Compiler auto-memoize components, values, callbacks, and JSX automatically; Use manual useMemo and useCallback escape hatches when React Compiler cannot optimize; Virtualize long lists to render only visible items for smooth scrolling performance; Sustainability UX patterns for reducing digital carbon footprint"
   },
   {
     "url": "/docs/reference/skills/prd-to-goal",
@@ -1396,24 +1266,9 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
     "description": "Turns a PRD, issue or spec into one copy-paste /goal line of AND-joined boolean checks. Use when running /goal against a spec."
   },
   {
-    "url": "/docs/reference/skills/prioritization",
-    "title": "Prioritization",
-    "description": "RICE, WSJF, ICE, MoSCoW and opportunity-cost scoring. Use when ranking a backlog or justifying roadmap trade-offs."
-  },
-  {
-    "url": "/docs/reference/skills/product-analytics",
-    "title": "Product Analytics",
-    "description": "A/B test evaluation, cohort retention, funnels and significance. Use when analyzing experiments, feature adoption or conversion drop-offs."
-  },
-  {
     "url": "/docs/reference/skills/product-frameworks",
     "title": "Product Frameworks",
     "description": "Product management frameworks: business cases, market analysis, go/no-go strategy, prioritization, OKRs/KPIs, personas, PRDs, user research. Use when building ROI projections, competitive analysis, RICE scoring, OKR trees, personas, PRDs or usability tests."
-  },
-  {
-    "url": "/docs/reference/skills/prompt-focus",
-    "title": "Prompt Focus",
-    "description": "Shows where your attention went from your own Claude Code and Codex prompts over 20 weeks, as a local counts-only report. Use when asking where your focus goes."
   },
   {
     "url": "/docs/reference/skills/python-backend",
@@ -1426,39 +1281,14 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
     "description": "Task complexity scoring (1-5), escalation when stuck, and best-practice checks. Use before complex tasks or after repeated failed attempts."
   },
   {
-    "url": "/docs/reference/skills/rag-retrieval",
-    "title": "RAG Retrieval",
-    "description": "Retrieval-Augmented Generation patterns for grounded LLM responses. Use when building RAG pipelines, embedding documents, implementing hybrid search, contextual retrieval, HyDE, agentic RAG, multimodal RAG, query decomposition, reranking, or pgvector search."
-  },
-  {
     "url": "/docs/reference/skills/react-server-components-framework",
     "title": "React Server Components Framework",
     "description": "Next.js 16+ with React Server Components: App Router, Cache Components, streaming SSR, Server Actions. Use when building server-first Next.js apps."
   },
   {
-    "url": "/docs/reference/skills/release-management",
-    "title": "Release Management",
-    "description": "Automates GitHub releases with semantic versioning, changelog generation from merged PRs, and gh CLI integration. Supports draft, prerelease, and standard release workflows with task-tracked multi-phase execution. Use when creating releases, tagging versions, or publishing changelogs."
-  },
-  {
     "url": "/docs/reference/skills/release-sync",
     "title": "Release Sync",
     "description": "After a version tag, syncs CHANGELOG and release notes to NotebookLM and the knowledge base, optionally a podcast. Use after tagging a release."
-  },
-  {
-    "url": "/docs/reference/skills/remember",
-    "title": "Remember",
-    "description": "Formerly remember, now memory remember. Use when /ork:remember is typed to store a decision in the knowledge graph. Removed 2027-01-31."
-  },
-  {
-    "url": "/docs/reference/skills/responsive-patterns",
-    "title": "Responsive Patterns",
-    "description": "Responsive design with Container Queries, fluid typography, cqi/cqb units, subgrid, intrinsic layouts, foldable devices, and mobile-first patterns for React applications. Use when building responsive layouts or container queries."
-  },
-  {
-    "url": "/docs/reference/skills/review-artifact-comments",
-    "title": "Review Artifact Comments",
-    "description": "Works through review comments in a plan or research artifact: replies, resolves, hands off to iterate-plan or iterate-research, approves when none are open. Use when an artifact file has reviewer comments."
   },
   {
     "url": "/docs/reference/skills/review-pr",
@@ -1489,11 +1319,6 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
     "url": "/docs/reference/skills/setup",
     "title": "Setup",
     "description": "Onboarding wizard: scans the codebase and stack, recommends skills and MCP servers, scores readiness. Use when setting up OrchestKit in a project or rescanning after big changes."
-  },
-  {
-    "url": "/docs/reference/skills/storybook-testing",
-    "title": "Storybook Testing",
-    "description": "Storybook 10 testing: Vitest integration, CSF3 factories, play() interaction tests, Chromatic TurboSnap, automocking, a11y addon, autodocs. Use when writing component stories, setting up visual regression, Storybook CI, or migrating from Storybook 9."
   },
   {
     "url": "/docs/reference/skills/swarm-migrate",
@@ -1531,16 +1356,6 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
     "description": "Unit test patterns: AAA, parametrized tests, fixture scope, MSW or VCR network mocks, data factories, for Vitest, Jest and pytest. Use when writing unit tests or setting up mocks and fixtures."
   },
   {
-    "url": "/docs/reference/skills/ui-components",
-    "title": "UI Components",
-    "description": "UI component library patterns for shadcn/ui and Radix Primitives. Use when building accessible component libraries, customizing shadcn components, using Radix unstyled primitives, or creating design system foundations."
-  },
-  {
-    "url": "/docs/reference/skills/user-research",
-    "title": "User Research",
-    "description": "Personas, journey maps, interview guides, usability tests, card sorting and Jobs-to-Be-Done. Use when planning user research."
-  },
-  {
     "url": "/docs/reference/skills/verify/checklists",
     "title": "Verify: Checklists",
     "description": "1 checklists for the Verify skill: Verification Checklist"
@@ -1566,11 +1381,6 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
     "description": "Renders planned changes as before/after architecture, risk heat maps, execution order and dependency graphs in ASCII, HTML or NotebookLM. Use when reviewing a plan. Not for an inline chart (use glyph)."
   },
   {
-    "url": "/docs/reference/skills/vite-advanced",
-    "title": "Vite Advanced",
-    "description": "Advanced Vite 8 patterns: Rolldown builds, advancedChunks, Environment API, plugin development, SSR, library mode, build optimization. Use when customizing build pipelines, creating plugins, or configuring multi-environment builds."
-  },
-  {
     "url": "/docs/reference/skills/web-research-workflow",
     "title": "Web Research Workflow",
     "description": "Unified decision tree for web research and competitive monitoring. Auto-selects WebFetch, Tavily, or agent-browser based on target site characteristics and available API keys. Includes competitor page tracking, snapshot diffing, and change alerting. Use when researching web content, scraping, extracting raw markdown, capturing documentation, or monitoring competitor changes."
@@ -1579,11 +1389,6 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
     "url": "/docs/reference/skills/write-prd",
     "title": "Write Prd",
     "description": "Product Requirements Documents: 8-section template, user stories, acceptance criteria, go/no-go. Use when writing a PRD or user stories."
-  },
-  {
-    "url": "/docs/reference/skills/zustand-patterns",
-    "title": "Zustand Patterns",
-    "description": "Zustand 5.x state management reference: slices, middleware, Immer, useShallow, persistence, selectors, devtools, with TypeScript examples. Use when building React state management with Zustand instead of Redux."
   },
   {
     "url": "/docs/showcase",
@@ -1657,13 +1462,13 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
   },
   {
     "url": "/docs/skills/command-skills",
-    "title": "47 Commands You Can Invoke",
+    "title": "36 Commands You Can Invoke",
     "description": "Every /ork: command skill in OrchestKit, grouped by task, with what it does and the arguments it takes."
   },
   {
     "url": "/docs/skills/dependency-graph",
     "title": "Skill Dependency Graph",
-    "description": "Interactive visualization of how OrchestKit's 113 skills connect through dependency relationships."
+    "description": "Interactive visualization of how OrchestKit's 67 skills connect through dependency relationships."
   },
   {
     "url": "/docs/skills",
@@ -1678,7 +1483,7 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
   {
     "url": "/docs/skills/reference-skills",
     "title": "Reference Skills",
-    "description": "The 66 user-invocable:false skills auto-injected into agent context, the knowledge library behind OrchestKit agents."
+    "description": "The 31 user-invocable:false skills auto-injected into agent context, the knowledge library behind OrchestKit agents."
   },
   {
     "url": "/docs/skills/skill-composition",

@@ -1,5 +1,6 @@
 ---
 name: design-system-tokens
+disable-model-invocation: true
 license: MIT
 compatibility: "Claude Code 2.1.332+."
 description: "W3C design tokens: global, alias and component tiers, OKLCH color, Style Dictionary, dark mode. Use when creating token files or theme systems."
@@ -244,11 +245,7 @@ npx shadcn@latest init --preset b2D0xPaDb  # Luma + Emerald + Geist
 
 ## Agent Integration
 
-The `design-system-architect` agent orchestrates token workflows end-to-end — from Figma Variables extraction through Style Dictionary transformation to theme deployment. When working on token architecture decisions, the agent coordinates with `frontend-ui-developer` for component token consumption and `accessibility` skills for contrast validation.
+The `design-system-architect` agent orchestrates token workflows end-to-end — from Figma Variables extraction through Style Dictionary transformation to theme deployment. When working on token architecture decisions, the agent coordinates with `frontend-ui-developer` for component token consumption and the `accessibility-specialist` agent for contrast validation.
 
 ## Related Skills
 
-- `ork-extras:ui-components` — Component library patterns (shadcn/ui, Radix)
-- `ork-extras:accessibility` — WCAG compliance, contrast ratios
-- `ork-extras:responsive-patterns` — Responsive breakpoints, fluid typography
-- `ork-extras:figma-design-handoff` — Figma Variables to tokens pipeline

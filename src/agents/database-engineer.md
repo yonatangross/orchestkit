@@ -26,17 +26,13 @@ tools:
   # WebSearch. Read-only surface; resolve the library ID first, then query.
   - mcp__context7__resolve-library-id
   - mcp__context7__query-docs
-skills:
-  - database-patterns
-  - performance
-  - python-backend
-  - memory
 metadata:
   category: "backend"
   critical_system_reminder: "Always check for N+1 queries, missing indexes, and migration reversibility."
   taskTypes: "build, optimize"
   keywords: "database, schema, migration, postgresql, mysql, mariadb, pgvector, sql, alembic, index"
   examplePrompts: "Design a normalized schema for multi-tenant SaaS | Optimize slow queries with proper indexing strategy"
+skills: []
 ---
 ## Directive
 Design PostgreSQL, MySQL and MariaDB schemas, create migrations (Alembic, or plain versioned SQL when the project has no ORM), and optimize database performance using the best practices of the engine in scope.

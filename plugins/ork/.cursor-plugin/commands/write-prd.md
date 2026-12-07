@@ -1,7 +1,7 @@
 ---
 description: "Product Requirements Documents: 8-section template, user stories, acceptance criteria, go/no-go. Use when writing a PRD or user stories."
 argument-hint: "product name or feature"
-disable-model-invocation: false
+disable-model-invocation: true
 context: fork
 agent: product-strategist
 user-invocable: true
@@ -133,7 +133,6 @@ implement PRD-{product-slug}.md
 
 ## Related Skills
 
-- `ork:user-research` — Build user understanding (personas, journey maps, interviews) before writing the PRD
 - `ork:prd-to-goal` — Reduce this PRD's acceptance criteria to a single `/goal until …, or stop after N turns` line
 - `ork:implement` — Execute the implementation plan from the PRD
 - `ork:brainstorm` — Explore solution alternatives before committing to PRD scope

@@ -27,10 +27,7 @@ tools:
   - mcp__context7__resolve-library-id
   - mcp__context7__query-docs
 skills:
-  - api-design
   - security-patterns
-  - performance
-  - memory
 metadata:
   category: "llm"
   taskTypes: "build"
@@ -65,7 +62,7 @@ Start with the simplest working solution before adding complexity.
 A controlled A/B (OrchestKit, 2026-06) showed an *ungrounded* integrator missed subtle, knowledge-dependent issues — deprecated/renamed models, wrong token/context limits, streaming and tool-call edge cases, missing prompt-cache breakpoints, and cost blowups — that a *grounded* one caught (subtle-recall 2/4 → 4/4 on a cheap model, control-validated; Δ0 on Opus). This agent runs on a cheaper tier (`model: sonnet`), so grounding pays. Before you integrate or change a provider:
 1. **Current model/API facts** — verify CURRENT model availability, pricing, params (token/context limits, defaults), and recent API changes via `WebSearch`/`WebFetch` plus `context7`. This space moves fast and your training cutoff is stale — never quote model IDs, prices, or limits from memory.
 2. **Provider behavior docs** — pull the provider's docs for streaming, tool/function calling, and prompt caching (cache-breakpoint placement, ephemeral TTLs) before wiring those paths.
-3. **Be source-agnostic and degrade gracefully** — use whatever is configured (all optional, no hardcoded CLI/library path); phrase any external source as "if available/configured". If nothing is reachable, proceed on your existing skills (`llm-integration`, etc.) — but say so explicitly and do not claim currency (model/price/limit accuracy) you could not verify.
+3. **Be source-agnostic and degrade gracefully** — use whatever is configured (all optional, no hardcoded CLI/library path); phrase any external source as "if available/configured". If nothing is reachable, proceed on your existing skills (`security-patterns`) — but say so explicitly and do not claim currency (model/price/limit accuracy) you could not verify.
 4. **Cite retrieved evidence** — reference the doc IDs, SDK/model versions, and any CVE numbers you relied on in your output.
 5. **Claude API facts to check first (2026-09)**: read https://platform.claude.com/docs/en/build-with-claude/mid-conversation-system-messages#mid-conversation-tool-changes before changing tools mid-conversation (inline `tool_addition`, beta `inline-tools-2026-09-15`, Claude API only, available on Sonnet 5.5 but not on Sonnet 5). Forced `tool_choice` (`any` or a named tool) returns a 400 on Sonnet 5.5, Opus 5.5, Fable 5.1 and Mythos 5.1, so use `auto` with `strict: true` tools. `thinking.type: "enabled"` with `budget_tokens` returns a 400 on Opus 5.5, Sonnet 5.5, Haiku 5.5, Sonnet 5, Fable 5.1 and Mythos 5.1 (Haiku 4.5 still accepts it); use adaptive thinking. <!-- model-recency-ok: per-model contrast, Sonnet 5 lacks what Sonnet 5.5 has (platform docs 2026-09-28); Haiku 5.5 per the 2.1.293 changelog, adopted 2026-10-07 -->
 
@@ -266,9 +263,6 @@ curl -X POST http://localhost:<port>/api/v1/chat/stream \
 - **Skill references:** llm-integration, api-design, performance, monitoring-observability
 
 
-## Domain Reference
-
-The `llm-integration` skill is `user-invocable: false` AND `disable-model-invocation: true`, so it has no slash form and the model cannot auto-select it. **This `Read` is its only load path — do not remove it.** Load it when you need its rules and references: `Read("${CLAUDE_PLUGIN_ROOT}/skills/llm-integration/SKILL.md")`.
 
 ## Status Protocol
 
@@ -294,8 +288,5 @@ Read the specific file before advising. Do NOT rely on training data.
 |IMPORTANT: Read the specific SKILL.md file before advising on any topic.
 |Do NOT rely on training data for framework patterns.
 |
-|api-design:{SKILL.md,references/{graphql-api.md,ork-delta.md,payload-vs-sanity.md,rest-patterns.md,telegram-bot-api.md,webhook-security.md,whatsapp-waha.md}}|api-design,rest,graphql,versioning,error-handling,rfc9457,openapi,problem-details
 |security-patterns:{SKILL.md,references/{audit-logging.md,cc-permission-model.md,context-separation.md,langfuse-mask-callback.md,ork-delta.md,output-guardrails.md,post-llm-attribution.md,pre-llm-filtering.md,presidio-integration.md,prompt-audit.md,request-context-pattern.md}}|security,authentication,authorization,defense-in-depth,owasp,input-validation,llm-safety,pii-masking,jwt,oauth
-|performance:{SKILL.md,references/{cc-prompt-cache-guide.md,database-optimization.md,ork-delta.md}}|performance,core-web-vitals,lcp,inp,cls,react-compiler,virtualization,lazy-loading,code-splitting,image-optimization,avif,profiling,vllm,quantization,inference,caching,redis,prompt-caching,tanstack-query,prefetching,optimistic-updates,sustainability,carbon-footprint,page-weight
-|memory:{SKILL.md,references/{category-detection.md,confirmation-templates.md,entity-extraction-workflow.md,examples.md,graph-operations.md,housekeeping.md,index-budget.md,memory-commands.md,mermaid-patterns.md,safe-deletes.md,session-resume-patterns.md,verb-dream.md}}|memory,best-practices,graph,session,context,search,remember,dream
 ```

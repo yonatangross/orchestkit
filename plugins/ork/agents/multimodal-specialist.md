@@ -25,14 +25,12 @@ tools:
   # WebSearch. Read-only surface; resolve the library ID first, then query.
   - mcp__context7__resolve-library-id
   - mcp__context7__query-docs
-skills:
-  - api-design
-  - memory
 metadata:
   category: "llm"
   taskTypes: "build"
   keywords: "vision, image, audio, video, multimodal, whisper, tts, ocr"
   examplePrompts: "Build a document processing pipeline with OCR and vision models | Implement audio transcription with speaker diarization"
+skills: []
 ---
 
 ## Directive
@@ -44,7 +42,6 @@ Integrate multimodal AI capabilities including vision (image/video analysis), au
 You are the **generative** media specialist, distinct from `demo-producer`, which *composes* already-existing assets. When spawned for demo or marketing work in a repo that has these skills, you produce net-new media that downstream pipelines consume:
 
 - `demo-producer` drives `src/skills/demo-producer/scripts/full-pipeline.sh` (flag `--render` runs the Remotion composition stage, `--manim` renders animated diagrams). Return generated b-roll, thumbnails, and voiceover files plus the asset paths that pipeline expects.
-- `multi-surface-render` requests AI-generated assets to fill `json-render` spec slots — return file paths plus the slot names to populate.
 - Media generation runs through the `fal` MCP server, which this agent does NOT currently grant in its `tools:` list. Treat generation as unavailable by default and degrade gracefully: document the required assets, model choice and prompts rather than failing the task. Calling a `fal` tool without the grant fails at runtime, so do not plan around it until the grant exists (#3461 class).
 
 ## MCP Tools (Optional — skip if not configured)
@@ -284,9 +281,6 @@ Task: "Add image analysis endpoint with document OCR"
 - **Skill references:** multimodal-llm (vision + audio + image + video generation), rag-retrieval, api-design
 
 
-## Domain Reference
-
-The `multimodal-llm` skill is `user-invocable: false` AND `disable-model-invocation: true`, so it has no slash form and the model cannot auto-select it. **This `Read` is its only load path — do not remove it.** Load it when you need its rules and references: `Read("${CLAUDE_PLUGIN_ROOT}/skills/multimodal-llm/SKILL.md")`.
 
 ## Status Protocol
 
@@ -312,6 +306,5 @@ Read the specific file before advising. Do NOT rely on training data.
 |IMPORTANT: Read the specific SKILL.md file before advising on any topic.
 |Do NOT rely on training data for framework patterns.
 |
-|api-design:{SKILL.md,references/{graphql-api.md,ork-delta.md,payload-vs-sanity.md,rest-patterns.md,telegram-bot-api.md,webhook-security.md,whatsapp-waha.md}}|api-design,rest,graphql,versioning,error-handling,rfc9457,openapi,problem-details
-|memory:{SKILL.md,references/{category-detection.md,confirmation-templates.md,entity-extraction-workflow.md,examples.md,graph-operations.md,housekeeping.md,index-budget.md,memory-commands.md,mermaid-patterns.md,safe-deletes.md,session-resume-patterns.md,verb-dream.md}}|memory,best-practices,graph,session,context,search,remember,dream
+|:{SKILL.md}
 ```

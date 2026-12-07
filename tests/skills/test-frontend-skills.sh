@@ -20,10 +20,7 @@ WARNINGS=0
 
 # Frontend skills to test (updated after batch 18 consolidation #555)
 FRONTEND_SKILLS=(
-  "ui-components"
-  "responsive-patterns"
   "performance"
-  "vite-advanced"
 )
 
 log_pass() { echo -e "${GREEN}✓${NC} $1"; PASSED=$((PASSED + 1)); }

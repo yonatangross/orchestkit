@@ -90,6 +90,10 @@ SKILL_ONLY=(
   # reached a user-invocable skill when the Storybook reference merged into
   # design-to-code.
   targets
+  # path_patterns: globs for CwdChanged skill suggestions (hooks read SKILL.md).
+  # It reached user-invocable skills when the lean cut made five hidden
+  # reference skills typed commands.
+  path_patterns
 )
 
 in_list() { local n="$1"; shift; local x; for x in "$@"; do [[ "$x" == "$n" ]] && return 0; done; return 1; }

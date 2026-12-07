@@ -10,7 +10,7 @@ background: false
 disable-model-invocation: true
 user-invocable: true
 allowed-tools: "AskUserQuestion Bash Read Write Edit Grep Glob Agent TaskCreate TaskUpdate TaskStop ToolSearch Monitor"
-skills: [github-operations, verify, memory, explore]
+skills: [verify, explore]
 model: sonnet
 metadata:
   category: workflow-automation

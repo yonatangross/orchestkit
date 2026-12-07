@@ -35,11 +35,7 @@ tools:
   - mcp__context7__resolve-library-id
   - mcp__context7__query-docs
 skills:
-  - devops-deployment
   - security-patterns
-  - github-operations
-  - code-review-playbook
-  - memory
 metadata:
   category: "devops"
   taskTypes: "deploy, build"

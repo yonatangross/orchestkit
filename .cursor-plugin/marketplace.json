@@ -12,7 +12,7 @@
     {
       "name": "ork-extras",
       "source": "plugins/ork-extras",
-      "description": "Opt-in OrchestKit reference skills (library patterns and engineering domain guides) split out of ork. Skills and one command, no agents. Install next to ork."
+      "description": "Opt-in OrchestKit skills: distributed-systems resilience patterns and the swarm-migrate operator command. No agents. Install next to ork."
     }
   ]
 }

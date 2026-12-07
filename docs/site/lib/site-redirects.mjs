@@ -105,6 +105,52 @@ const RETIRED_SKILL_PAGES = [
 	// Removed, not merged (2026-12-06): nothing used it. Older lab pages still
 	// print its reference URL, so it answers with the closest guide that remains.
 	["documentation-patterns", "architecture-decision-record"],
+	// Removed in the lean cut (2026-12-07): unused skills. Each lands on the
+	// closest skill page that remains.
+	["accessibility", "testing-e2e"],
+	["agent-orchestration", "implement"],
+	["ai-ui-generation", "design-to-code"],
+	["animation-motion-design", "performance"],
+	["async-jobs", "python-backend"],
+	["audit-full", "verify"],
+	["audit-activation", "doctor"],
+	["bare-eval", "testing-llm"],
+	["careful", "disk-cleanup"],
+	["create-plan", "implement"],
+	["create-research", "explore"],
+	["design-import", "design-to-code"],
+	["design-ship", "design-to-code"],
+	["design-stylecards", "design-to-code"],
+	["domain-driven-design", "architecture-patterns"],
+	["figma-design-handoff", "design-to-code"],
+	["freeze", "disk-cleanup"],
+	["golden-dataset", "testing-llm"],
+	["i18n-date-patterns", "react-server-components-framework"],
+	["interaction-patterns", "design-system-tokens"],
+	["iterate-plan", "implement"],
+	["iterate-research", "explore"],
+	["json-render-catalog", "design-to-code"],
+	["langgraph", "implement"],
+	["llm-integration", "testing-llm"],
+	["mcp-patterns", "configure"],
+	["memory-fabric", "memory"],
+	["monitoring-observability", "devops-deployment"],
+	["multi-surface-render", "design-to-code"],
+	["multimodal-llm", "testing-llm"],
+	["okr-design", "write-prd"],
+	["portless", "dev"],
+	["prioritization", "write-prd"],
+	["product-analytics", "write-prd"],
+	["prompt-focus", "analytics"],
+	["rag-retrieval", "database-patterns"],
+	["release-management", "release-sync"],
+	["responsive-patterns", "design-system-tokens"],
+	["review-artifact-comments", "review-pr"],
+	["storybook-testing", "testing-e2e"],
+	["ui-components", "component-search"],
+	["user-research", "write-prd"],
+	["vite-advanced", "performance"],
+	["zustand-patterns", "react-server-components-framework"],
 ];
 
 // Sub-URLs of the skill reference pages the build wrote as ONE file. The docs
@@ -131,6 +177,22 @@ function singlePageSkillRedirects(slugs) {
 // The site's own path redirects (canonical host).
 function pathRedirects(skillSlugs = []) {
 	return [
+		// Agents removed in the lean cut; their reference pages are gone.
+		{
+			source: "/docs/reference/agents/claude-design-orchestrator",
+			destination: "/docs/reference/agents",
+			permanent: false,
+		},
+		{
+			source: "/docs/reference/agents/design-context-extractor",
+			destination: "/docs/reference/agents",
+			permanent: false,
+		},
+		{
+			source: "/docs/reference/agents/genui-architect",
+			destination: "/docs/reference/agents",
+			permanent: false,
+		},
 		{
 			source: "/docs",
 			destination: "/docs/foundations/overview",

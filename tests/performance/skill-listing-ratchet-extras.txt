@@ -1,4 +1,4 @@
-5957
+254
 # Ceiling, in bytes, for the ork-extras skill listing total: name + description + when_to_use
 # of every model-facing skill (disable-model-invocation not true) named in manifests/ork.json
 # skillsExclude, i.e. the skills that ship in the opt-in ork-extras plugin (#4936).
@@ -17,3 +17,5 @@
 # term back in each of langgraph, interaction-patterns and ai-ui-generation.
 # 2026-12-06 documentation-patterns removed (never invoked in 9 months of local analytics, no agent preloads it,
 # nothing named it): LOWERED 6254 -> 5957 (-297 bytes, 32 skills). Measured with skill-listing-measure.py. Not raised.
+# 2026-12-07 lean cut: 30 extras skills deleted; distributed-systems (its token-budget.py has a pricing test) and swarm-migrate remain, so the
+# listing measures 254 bytes. LOWERED 5957 -> 254. Not raised.

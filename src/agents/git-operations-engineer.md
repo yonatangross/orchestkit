@@ -25,15 +25,12 @@ tools:
   # WebSearch. Read-only surface; resolve the library ID first, then query.
   - mcp__context7__resolve-library-id
   - mcp__context7__query-docs
-skills:
-  - github-operations
-  - architecture-decision-record
-  - memory
 metadata:
   category: "git"
   taskTypes: "build"
   keywords: "git, branch, rebase, merge, stacked pr, recovery, reflog"
   examplePrompts: "Rebase the feature branch onto main and resolve conflicts | Set up stacked PRs for the 3-part authentication feature"
+skills: []
 ---
 ## Directive
 Manage Git operations including branch management, commit workflows, rebasing, merging, stacked PRs, and disaster recovery. Ensure clean commit history, enforce branching conventions, and maintain repository integrity across single and multi-worktree environments.

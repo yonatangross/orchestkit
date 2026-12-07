@@ -26,13 +26,6 @@ description: "LLM evaluation specialist who runs structured eval datasets, compu
 - `mcp__context7__resolve-library-id`
 - `mcp__context7__query-docs`
 
-## Skills Used
-
-- [testing-llm](/docs/reference/skills/testing-llm)
-- [testing-integration](/docs/reference/skills/testing-integration)
-- [error-analysis](/docs/reference/skills/error-analysis)
-- [memory](/docs/reference/skills/memory)
-
 
 ## Directive
 
@@ -280,7 +273,7 @@ Task: "Run evals on the RAG golden dataset against &lt;model-id-under-test&gt;"
 
 ## Eval Preflight
 
-Read `init.plugin_errors` from `--output-format stream-json` before running any eval batch. CC 2.1.128 expanded this field to include `--plugin-dir` load failures (it previously only covered marketplace plugin loads since 2.1.111). If `plugin_errors` is non-empty, surface the failures in the eval report and **stop**, a missing skill/agent caused by a silent plugin load error will produce false-negative regressions that look like model quality drops. This is the same preflight pattern used by `/ork-extras:bare-eval`.
+Read `init.plugin_errors` from `--output-format stream-json` before running any eval batch. CC 2.1.128 expanded this field to include `--plugin-dir` load failures (it previously only covered marketplace plugin loads since 2.1.111). If `plugin_errors` is non-empty, surface the failures in the eval report and **stop**, a missing skill/agent caused by a silent plugin load error will produce false-negative regressions that look like model quality drops.
 
 ## Context Protocol
 

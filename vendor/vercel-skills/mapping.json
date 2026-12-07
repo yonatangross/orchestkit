@@ -3,8 +3,7 @@
   "repos": {
     "vercel-labs/agent-browser": "https://github.com/vercel-labs/agent-browser",
     "vercel-labs/json-render": "https://github.com/vercel-labs/json-render",
-    "vercel-labs/emulate": "https://github.com/vercel-labs/emulate",
-    "vercel-labs/portless": "https://github.com/vercel-labs/portless"
+    "vercel-labs/emulate": "https://github.com/vercel-labs/emulate"
   },
   "refs": [
     { "repo": "vercel-labs/agent-browser", "skill_path": "skills/agent-browser", "target_skill": "browser-tools", "ref_filename": "upstream.md" },
@@ -15,17 +14,9 @@
 
     { "repo": "vercel-labs/json-render", "skill_path": "skills/mcp", "target_skill": "mcp-visual-output", "ref_filename": "upstream-mcp.md" },
 
-    { "repo": "vercel-labs/json-render", "skill_path": "skills/image", "target_skill": "multi-surface-render", "ref_filename": "upstream-image.md" },
-    { "repo": "vercel-labs/json-render", "skill_path": "skills/react-email", "target_skill": "multi-surface-render", "ref_filename": "upstream-email.md" },
-    { "repo": "vercel-labs/json-render", "skill_path": "skills/react-pdf", "target_skill": "multi-surface-render", "ref_filename": "upstream-pdf.md" },
-    { "repo": "vercel-labs/json-render", "skill_path": "skills/remotion", "target_skill": "multi-surface-render", "ref_filename": "upstream-remotion.md" },
-
     { "repo": "vercel-labs/emulate", "skill_path": "skills/emulate", "target_skill": "emulate-seed", "ref_filename": "upstream.md" },
     { "repo": "vercel-labs/emulate", "skill_path": "skills/github", "target_skill": "emulate-seed", "ref_filename": "upstream-github.md" },
     { "repo": "vercel-labs/emulate", "skill_path": "skills/google", "target_skill": "emulate-seed", "ref_filename": "upstream-google.md" },
-    { "repo": "vercel-labs/emulate", "skill_path": "skills/vercel", "target_skill": "emulate-seed", "ref_filename": "upstream-vercel.md" },
-
-    { "repo": "vercel-labs/portless", "skill_path": "skills/portless", "target_skill": "portless", "ref_filename": "upstream.md" },
-    { "repo": "vercel-labs/portless", "skill_path": "skills/oauth", "target_skill": "portless", "ref_filename": "upstream-oauth.md" }
+    { "repo": "vercel-labs/emulate", "skill_path": "skills/vercel", "target_skill": "emulate-seed", "ref_filename": "upstream-vercel.md" }
   ]
 }

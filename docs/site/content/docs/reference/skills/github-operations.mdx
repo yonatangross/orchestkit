@@ -5,7 +5,7 @@ description: "gh CLI and REST patterns for issues, PRs, milestones and Projects 
 
 <span className="badge badge-gray">Reference</span> <span className="badge badge-yellow">medium</span>
 
-> **Auto-activated**, this skill loads automatically when Claude detects matching context.
+> **Not directly invocable**, no slash command and no model auto-selection. An agent loads it explicitly via `Read()`.
 
 <ContextualSkillSidebar slug="github-operations" />
 
@@ -260,7 +260,6 @@ The old `gh-sub-issue` third-party extension still works but is superseded. Grap
 
 - `ork:create-pr` - Create pull requests with proper formatting and review assignments
 - `ork:review-pr` - Comprehensive PR review with specialized agents
-- `ork-extras:release-management` - GitHub release workflow with semantic versioning and changelogs
 - `ork:commit` - Stacked-PR workflow and rebase coordination live in `src/skills/commit/rules/` (`stacked-pr-workflow`, `stacked-pr-rebase`). There is no `stacked-prs` skill.
 - `ork:issue-progress-tracking` - Automatic issue progress updates from commits
 

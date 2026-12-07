@@ -40,9 +40,6 @@ tools:
   - mcp__storybook-mcp__get-documentation-for-story
 skills:
   - component-search
-  - design-to-code
-  - design-system-tokens
-  - memory
 metadata:
   category: "frontend"
   taskTypes: "review, research"

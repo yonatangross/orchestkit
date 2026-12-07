@@ -273,7 +273,6 @@ When `TAVILY_API_KEY` is set and the Tavily MCP is enabled, agents gain access t
 | `product-strategist` | Agent | Competitive landscape with `include_domains` filtering |
 | `ai-safety-auditor` | Agent | Content extraction with injection detection |
 | `web-research-workflow` | Skill | 3-tier decision tree: WebFetch → Tavily → agent-browser |
-| `rag-retrieval` | Skill | CRAG workflow web search fallback |
 
 ### Setup
 
@@ -441,7 +440,7 @@ export CLAUDE_CODE_MCP_CLIENT_KEY=/etc/ssl/claude-client.key
 claude
 ```
 
-**OrchestKit impact**: Enterprise deployments behind corporate proxies (Citrix/VDI, BYOK gateway, ZTNA) can connect to OAuth-protected MCP servers without per-flow workarounds. `.mcp.json` entries for OAuth-protected servers need no special config, the env-var-driven proxy/mTLS setup is honored end-to-end. The `mcp-patterns` SKILL.md and the `building-mcp-server-on-cloudflare` skill both reference this fix; if your customer skill warned users that "MCP OAuth bypasses HTTPS_PROXY", that caveat can be removed at our floor.
+**OrchestKit impact**: Enterprise deployments behind corporate proxies (Citrix/VDI, BYOK gateway, ZTNA) can connect to OAuth-protected MCP servers without per-flow workarounds. `.mcp.json` entries for OAuth-protected servers need no special config, the env-var-driven proxy/mTLS setup is honored end-to-end. The `building-mcp-server-on-cloudflare` skill references this fix; if your customer skill warned users that "MCP OAuth bypasses HTTPS_PROXY", that caveat can be removed at our floor.
 
 See the `agent-browser` skill for Vercel's headless browser CLI.
 

@@ -10,7 +10,7 @@ background: false
 user-invocable: true
 disable-model-invocation: false
 allowed-tools: "AskUserQuestion Bash Read Write Agent TaskCreate TaskUpdate Skill mcp__memory__search_nodes CronCreate CronDelete"
-skills: [review-pr, memory, chain-patterns]
+skills: [review-pr, chain-patterns]
 metadata:
   category: workflow-automation
   mcp-server: memory

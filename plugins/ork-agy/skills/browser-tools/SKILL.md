@@ -1,5 +1,6 @@
 ---
 name: browser-tools
+disable-model-invocation: true
 license: MIT
 compatibility: "Claude Code 2.1.332+. Requires network access."
 description: "Safety rules over the upstream agent-browser skill: scraping ethics, auth, request pacing, local URLs. Use for browser automation."
@@ -37,7 +38,7 @@ These topics belong to the vendor. Read them at the source; do not copy them bac
 | Slack workspace navigation and extraction recipes | https://github.com/vercel-labs/agent-browser/blob/main/skill-data/slack/SKILL.md |
 | Running headless in a Vercel Sandbox microVM (deps, snapshots, cron) | `vercel:vercel-sandbox` skill · https://github.com/vercel-labs/agent-browser/blob/main/skill-data/vercel-sandbox/SKILL.md |
 | Exploratory QA sweep with repro evidence (issue taxonomy, report template) | `dogfood` skill · https://github.com/vercel-labs/agent-browser/blob/main/skill-data/dogfood/SKILL.md |
-| Named `.localhost` dev URLs | `ork-extras:portless` skill · https://github.com/vercel-labs/portless |
+| Named `.localhost` dev URLs | upstream portless · https://github.com/vercel-labs/portless |
 
 **Our delta over all of the above**: `references/ork-delta.md`, covering what nothing checks any more, the Windows (Git Bash) no-pipe rule, polite pacing across sessions, and the local-URL policy.
 
@@ -139,6 +140,5 @@ git add *.har                                  # NEVER commit HAR captures
 - `references/ork-delta.md`: our delta, what nothing checks, pacing across sessions, local-URL policy
 - `agent-browser` (upstream), Full command reference and usage patterns
 - `portless` (upstream), Stable named `.localhost` URLs for local dev servers
-- `ork:web-research-workflow`, Unified decision tree for web research
 - `ork:testing-e2e`, E2E testing patterns including Playwright and webapp testing
 - `ork:api-design`, API design patterns for endpoints discovered during scraping

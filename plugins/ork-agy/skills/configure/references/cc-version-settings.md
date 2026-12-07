@@ -442,7 +442,7 @@ When an MCP server reconnects mid-session, CC 2.1.128 no longer flushes the full
 
 **Impact**: Cosmetic for end users (less noise in transcript). Material for anyone parsing audit logs or transcripts for tool-call surface area — the prior heuristic of grepping `mcp__<server>__` to enumerate connected tools breaks because reconnect events emit summaries, not enumerations. Use the initial connect event (still full enumeration) as the source of truth, and treat reconnect summaries as deltas only.
 
-See `${CLAUDE_PLUGIN_ROOT}/skills/mcp-patterns/references/mcp-audit-runbook.md` for the updated reconnect-event handling.
+The skill that held the reconnect-event runbook was removed in the lean cut.
 
 ### SDK Hosts: "Always allow" Writes to .claude/settings.local.json
 
@@ -466,7 +466,7 @@ CC 2.1.128 extends `--channels` (the MCP-server-pushes-into-session feature, ori
 
 Place in the org's managed settings file (typically `/etc/claude-code/managed-settings.json` or the path your enterprise installer writes to). Without this flag, console-auth users on managed orgs see a "channels disabled by managed policy" message when invoking `--channels`.
 
-**Action for OrchestKit**: None for personal use. Enterprise admins shipping OrchestKit alongside `claude` for API-key-auth teams should add `channelsEnabled: true` to the managed-settings bundle if channel-relayed permission prompts (the `ork-extras:portless` + channels combo, the brainstorm-on-mobile flow) are part of the rollout.
+**Action for OrchestKit**: None for personal use. Enterprise admins shipping OrchestKit alongside `claude` for API-key-auth teams should add `channelsEnabled: true` to the managed-settings bundle if channel-relayed permission prompts (the portless + channels combo, the brainstorm-on-mobile flow) are part of the rollout.
 
 ## CC 2.1.129 Settings
 
@@ -485,7 +485,7 @@ Before 2.1.129, `Bash(mkdir *)` and `Bash(touch *)` allow rules in `.claude/sett
 }
 ```
 
-**Impact for OrchestKit**: Skills that scaffold project structure (`ork:implement`, `ork:cover`, `ork-extras:portless`) no longer need `Bash(mkdir:./*)`-style explicit path enumeration to silence prompts on project-relative `mkdir`/`touch` calls. If your `.claude/settings.local.json` has accumulated workaround entries from older CC, they're now redundant — the canonical glob form works.
+**Impact for OrchestKit**: Skills that scaffold project structure (`ork:implement`, `ork:cover`) no longer need `Bash(mkdir:./*)`-style explicit path enumeration to silence prompts on project-relative `mkdir`/`touch` calls. If your `.claude/settings.local.json` has accumulated workaround entries from older CC, they're now redundant — the canonical glob form works.
 
 ### `--plugin-url <url>` for One-Off `.zip` Plugin Loading
 
@@ -526,7 +526,7 @@ claude
 
 **Breaking for**: Anyone who relied on `/model` listing custom gateway models in 2.1.126–2.1.128 — the picker now shows only the static built-in list unless the env var is set.
 
-**Action for OrchestKit**: None on the plugin side. `ork:setup` and `ork-extras:llm-integration` reference the env var so users hitting "my fine-tuned model disappeared from `/model`" know the one-line fix. See also `${CLAUDE_PLUGIN_ROOT}/skills/llm-integration/references/model-selection.md`.
+**Action for OrchestKit**: None on the plugin side. `ork:setup` references the env var so users hitting "my fine-tuned model disappeared from `/model`" know the one-line fix.
 
 ### claude_code.pull_request.count Now Counts MCP-Filed PRs
 
@@ -536,7 +536,7 @@ The `claude_code.pull_request.count` OTel metric counted PRs/MRs created via the
 
 **Counter labels**: The metric still emits the same labels (`provider`, `result`); MCP-filed PRs are not specially labeled. If you need to distinguish MCP-vs-shell origins, add a derived metric in your collector that joins on tool-name from a separate `claude_code.tool.use` event stream.
 
-**Action for OrchestKit**: None on the plugin side. The `ork:telemetry-inspect` skill enumerates this metric — see `${CLAUDE_PLUGIN_ROOT}/skills/monitoring-observability/references/metrics-collection.md` for collector-side guidance.
+**Action for OrchestKit**: None on the plugin side. The `ork:telemetry-inspect` skill enumerates this metric.
 
 ## CC 2.1.132 Settings
 
@@ -599,7 +599,7 @@ export CLAUDE_CODE_MCP_CLIENT_KEY=/etc/ssl/claude-client.key
 claude
 ```
 
-**Impact for OrchestKit**: Direct hit on enterprise MCP deployments behind corporate proxies — the `mcp-patterns` skill (the OrchestKit in-tree equivalent of `building-mcp-server-on-cloudflare`) can now confidently document an enterprise OAuth flow without warning users away on proxy/mTLS environments. If you support MCP-server connectivity guidance in a customer skill, drop the "proxy-aware OAuth requires manual workaround" caveat for CC ≥ 2.1.133. Also relevant to `mcp-config.md` (see CC 2.1.133 changes section there).
+**Impact for OrchestKit**: Direct hit on enterprise MCP deployments behind corporate proxies — MCP guidance such as `building-mcp-server-on-cloudflare` can now confidently document an enterprise OAuth flow without warning users away on proxy/mTLS environments. If you support MCP-server connectivity guidance in a customer skill, drop the "proxy-aware OAuth requires manual workaround" caveat for CC ≥ 2.1.133. Also relevant to `mcp-config.md` (see CC 2.1.133 changes section there).
 
 ### `--add-dir` / SDK `additionalDirectories` Works for Windows Mapped Network Drives
 

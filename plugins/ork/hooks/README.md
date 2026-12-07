@@ -112,7 +112,7 @@ hooks/
 ├── tsconfig.json           # TypeScript configuration
 └── esbuild.config.mjs      # Build configuration (split bundles)
 
-**Total:** <!--ork:hooks-->134<!--/ork--> hooks (<!--ork:hooks-global-->122<!--/ork--> global + <!--ork:hooks-agent-->0<!--/ork--> agent-scoped + <!--ork:hooks-skill-->12<!--/ork--> skill-scoped)
+**Total:** <!--ork:hooks-->132<!--/ork--> hooks (<!--ork:hooks-global-->122<!--/ork--> global + <!--ork:hooks-agent-->0<!--/ork--> agent-scoped + <!--ork:hooks-skill-->10<!--/ork--> skill-scoped)
 ```
 
 ---
@@ -1403,7 +1403,7 @@ OrchestKit hooks are managed defaults. Users retain full control to disable any 
 **Last Updated:** 2026-02-28
 **Version:** 2.1.0 (Async hooks support)
 **Architecture:** 10 split bundles (648KB total)
-**Hooks:** <!--ork:hooks-->134<!--/ork--> hooks (<!--ork:hooks-global-->122<!--/ork--> global + <!--ork:hooks-agent-->0<!--/ork--> agent-scoped + <!--ork:hooks-skill-->12<!--/ork--> skill-scoped)
+**Hooks:** <!--ork:hooks-->132<!--/ork--> hooks (<!--ork:hooks-global-->122<!--/ork--> global + <!--ork:hooks-agent-->0<!--/ork--> agent-scoped + <!--ork:hooks-skill-->10<!--/ork--> skill-scoped)
 **Average Bundle:** ~35KB per event
 **Claude Code Requirement:** >= 2.1.78
 

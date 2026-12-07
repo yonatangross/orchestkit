@@ -26,15 +26,12 @@ tools:
   # WebSearch. Read-only surface; resolve the library ID first, then query.
   - mcp__context7__resolve-library-id
   - mcp__context7__query-docs
-skills:
-  - release-sync
-  - github-operations
-  - memory
 metadata:
   category: "devops"
   taskTypes: "deploy, document"
   keywords: "release, milestone, changelog, tag, version, semver"
   examplePrompts: "Create a GitHub release for v2.0.0 with auto-generated changelog | Set up milestones and track sprint progress"
+skills: []
 ---
 ## Directive
 Manage GitHub releases, milestones, changelogs, and semantic versioning with focus on release automation, sprint tracking, and project roadmap coordination.
@@ -259,7 +256,5 @@ Read the specific file before advising. Do NOT rely on training data.
 |IMPORTANT: Read the specific SKILL.md file before advising on any topic.
 |Do NOT rely on training data for framework patterns.
 |
-|release-sync:{SKILL.md}|release,notebooklm,knowledge-base,content-sync,automation
-|github-operations:{SKILL.md,references/{cli-vs-api-identifiers.md,graphql-api.md,issue-management.md,milestone-api.md,ork-delta.md,pr-workflows.md,projects-v2.md}}|github,gh,cli,issues,pr,milestones,projects,api
-|memory:{SKILL.md,references/{category-detection.md,confirmation-templates.md,entity-extraction-workflow.md,examples.md,graph-operations.md,housekeeping.md,index-budget.md,memory-commands.md,mermaid-patterns.md,safe-deletes.md,session-resume-patterns.md,verb-dream.md}}|memory,best-practices,graph,session,context,search,remember,dream
+|:{SKILL.md}
 ```

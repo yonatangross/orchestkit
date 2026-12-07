@@ -20,42 +20,27 @@ export const LIBRARY_HOSTS: Record<"claude" | "cursor" | "codex" | "devin" | "op
   },
   "cursor": {
     "skills": [
-      "accessibility",
-      "agent-orchestration",
-      "ai-ui-generation",
       "analytics",
-      "animation-motion-design",
       "api-design",
       "architecture-decision-record",
       "architecture-patterns",
       "assess",
-      "async-jobs",
-      "audit-activation",
-      "audit-full",
       "auto",
-      "bare-eval",
       "brainstorm",
       "browser-tools",
       "business-case",
-      "careful",
       "chain-patterns",
       "ci-debug",
-      "ci-sentinel",
       "code-review-playbook",
       "commit",
       "competitive-analysis",
       "component-search",
       "configure",
       "cover",
-      "create-plan",
       "create-pr",
-      "create-research",
       "database-patterns",
       "demo-producer",
       "design-context-extract",
-      "design-import",
-      "design-ship",
-      "design-stylecards",
       "design-system-tokens",
       "design-to-code",
       "dev",
@@ -63,61 +48,34 @@ export const LIBRARY_HOSTS: Record<"claude" | "cursor" | "codex" | "devin" | "op
       "disk-cleanup",
       "distributed-systems",
       "doctor",
-      "domain-driven-design",
       "dream",
       "emulate-seed",
       "error-analysis",
       "errors",
       "expect",
       "explore",
-      "figma-design-handoff",
       "fix-issue",
-      "freeze",
       "github-operations",
       "glyph",
-      "golden-dataset",
       "help",
-      "i18n-date-patterns",
       "implement",
-      "interaction-patterns",
       "issue-progress-tracking",
-      "iterate-plan",
-      "iterate-research",
-      "json-render-catalog",
-      "langgraph",
-      "llm-integration",
       "market-sizing",
-      "mcp-patterns",
       "mcp-visual-output",
       "memory",
-      "memory-fabric",
-      "monitoring-observability",
-      "multi-surface-render",
-      "multimodal-llm",
-      "okr-design",
       "page-serve",
       "paired-probe",
       "performance",
-      "portless",
       "prd-to-goal",
-      "prioritization",
-      "product-analytics",
       "product-frameworks",
-      "prompt-focus",
       "python-backend",
       "quality-gates",
-      "rag-retrieval",
       "react-server-components-framework",
-      "release-management",
       "release-sync",
-      "remember",
-      "responsive-patterns",
-      "review-artifact-comments",
       "review-pr",
       "scope-appropriate-architecture",
       "security-patterns",
       "setup",
-      "storybook-testing",
       "swarm-migrate",
       "telemetry-inspect",
       "testing-e2e",
@@ -125,14 +83,10 @@ export const LIBRARY_HOSTS: Record<"claude" | "cursor" | "codex" | "devin" | "op
       "testing-llm",
       "testing-perf",
       "testing-unit",
-      "ui-components",
-      "user-research",
       "verify",
       "visualize-plan",
-      "vite-advanced",
       "web-research-workflow",
-      "write-prd",
-      "zustand-patterns"
+      "write-prd"
     ],
     "agents": [
       "accessibility-specialist",
@@ -205,21 +159,16 @@ export const LIBRARY_HOSTS: Record<"claude" | "cursor" | "codex" | "devin" | "op
       "business-case",
       "chain-patterns",
       "ci-debug",
-      "ci-sentinel",
       "code-review-playbook",
       "commit",
       "competitive-analysis",
       "component-search",
       "configure",
       "cover",
-      "create-plan",
       "create-pr",
-      "create-research",
       "database-patterns",
       "demo-producer",
       "design-context-extract",
-      "design-import",
-      "design-ship",
       "design-system-tokens",
       "design-to-code",
       "dev",
@@ -238,28 +187,18 @@ export const LIBRARY_HOSTS: Record<"claude" | "cursor" | "codex" | "devin" | "op
       "help",
       "implement",
       "issue-progress-tracking",
-      "iterate-plan",
-      "iterate-research",
-      "json-render-catalog",
       "market-sizing",
       "mcp-visual-output",
       "memory",
-      "memory-fabric",
-      "multi-surface-render",
-      "okr-design",
       "page-serve",
       "paired-probe",
       "performance",
       "prd-to-goal",
-      "prioritization",
-      "product-analytics",
       "product-frameworks",
       "python-backend",
       "quality-gates",
       "react-server-components-framework",
       "release-sync",
-      "remember",
-      "review-artifact-comments",
       "review-pr",
       "scope-appropriate-architecture",
       "security-patterns",
@@ -270,7 +209,6 @@ export const LIBRARY_HOSTS: Record<"claude" | "cursor" | "codex" | "devin" | "op
       "testing-llm",
       "testing-perf",
       "testing-unit",
-      "user-research",
       "verify",
       "visualize-plan",
       "web-research-workflow",
@@ -315,7 +253,6 @@ export const LIBRARY_HOSTS: Record<"claude" | "cursor" | "codex" | "devin" | "op
   },
   "opencode": {
     "skills": [
-      "agent-orchestration",
       "architecture-decision-record",
       "auto",
       "brainstorm",
@@ -323,10 +260,7 @@ export const LIBRARY_HOSTS: Record<"claude" | "cursor" | "codex" | "devin" | "op
       "devops-deployment",
       "expect",
       "fix-issue",
-      "rag-retrieval",
-      "responsive-patterns",
-      "review-pr",
-      "ui-components"
+      "review-pr"
     ],
     "agents": [],
     "hooks": "none"
@@ -344,21 +278,16 @@ export const LIBRARY_HOSTS: Record<"claude" | "cursor" | "codex" | "devin" | "op
       "business-case",
       "chain-patterns",
       "ci-debug",
-      "ci-sentinel",
       "code-review-playbook",
       "commit",
       "competitive-analysis",
       "component-search",
       "configure",
       "cover",
-      "create-plan",
       "create-pr",
-      "create-research",
       "database-patterns",
       "demo-producer",
       "design-context-extract",
-      "design-import",
-      "design-ship",
       "design-system-tokens",
       "design-to-code",
       "dev",
@@ -377,28 +306,18 @@ export const LIBRARY_HOSTS: Record<"claude" | "cursor" | "codex" | "devin" | "op
       "help",
       "implement",
       "issue-progress-tracking",
-      "iterate-plan",
-      "iterate-research",
-      "json-render-catalog",
       "market-sizing",
       "mcp-visual-output",
       "memory",
-      "memory-fabric",
-      "multi-surface-render",
-      "okr-design",
       "page-serve",
       "paired-probe",
       "performance",
       "prd-to-goal",
-      "prioritization",
-      "product-analytics",
       "product-frameworks",
       "python-backend",
       "quality-gates",
       "react-server-components-framework",
       "release-sync",
-      "remember",
-      "review-artifact-comments",
       "review-pr",
       "scope-appropriate-architecture",
       "security-patterns",
@@ -409,7 +328,6 @@ export const LIBRARY_HOSTS: Record<"claude" | "cursor" | "codex" | "devin" | "op
       "testing-llm",
       "testing-perf",
       "testing-unit",
-      "user-research",
       "verify",
       "visualize-plan",
       "web-research-workflow",
@@ -431,21 +349,16 @@ export const LIBRARY_HOSTS: Record<"claude" | "cursor" | "codex" | "devin" | "op
       "business-case",
       "chain-patterns",
       "ci-debug",
-      "ci-sentinel",
       "code-review-playbook",
       "commit",
       "competitive-analysis",
       "component-search",
       "configure",
       "cover",
-      "create-plan",
       "create-pr",
-      "create-research",
       "database-patterns",
       "demo-producer",
       "design-context-extract",
-      "design-import",
-      "design-ship",
       "design-system-tokens",
       "design-to-code",
       "dev",
@@ -464,28 +377,18 @@ export const LIBRARY_HOSTS: Record<"claude" | "cursor" | "codex" | "devin" | "op
       "help",
       "implement",
       "issue-progress-tracking",
-      "iterate-plan",
-      "iterate-research",
-      "json-render-catalog",
       "market-sizing",
       "mcp-visual-output",
       "memory",
-      "memory-fabric",
-      "multi-surface-render",
-      "okr-design",
       "page-serve",
       "paired-probe",
       "performance",
       "prd-to-goal",
-      "prioritization",
-      "product-analytics",
       "product-frameworks",
       "python-backend",
       "quality-gates",
       "react-server-components-framework",
       "release-sync",
-      "remember",
-      "review-artifact-comments",
       "review-pr",
       "scope-appropriate-architecture",
       "security-patterns",
@@ -496,7 +399,6 @@ export const LIBRARY_HOSTS: Record<"claude" | "cursor" | "codex" | "devin" | "op
       "testing-llm",
       "testing-perf",
       "testing-unit",
-      "user-research",
       "verify",
       "visualize-plan",
       "web-research-workflow",
@@ -518,21 +420,16 @@ export const LIBRARY_HOSTS: Record<"claude" | "cursor" | "codex" | "devin" | "op
       "business-case",
       "chain-patterns",
       "ci-debug",
-      "ci-sentinel",
       "code-review-playbook",
       "commit",
       "competitive-analysis",
       "component-search",
       "configure",
       "cover",
-      "create-plan",
       "create-pr",
-      "create-research",
       "database-patterns",
       "demo-producer",
       "design-context-extract",
-      "design-import",
-      "design-ship",
       "design-system-tokens",
       "design-to-code",
       "dev",
@@ -551,28 +448,18 @@ export const LIBRARY_HOSTS: Record<"claude" | "cursor" | "codex" | "devin" | "op
       "help",
       "implement",
       "issue-progress-tracking",
-      "iterate-plan",
-      "iterate-research",
-      "json-render-catalog",
       "market-sizing",
       "mcp-visual-output",
       "memory",
-      "memory-fabric",
-      "multi-surface-render",
-      "okr-design",
       "page-serve",
       "paired-probe",
       "performance",
       "prd-to-goal",
-      "prioritization",
-      "product-analytics",
       "product-frameworks",
       "python-backend",
       "quality-gates",
       "react-server-components-framework",
       "release-sync",
-      "remember",
-      "review-artifact-comments",
       "review-pr",
       "scope-appropriate-architecture",
       "security-patterns",
@@ -583,7 +470,6 @@ export const LIBRARY_HOSTS: Record<"claude" | "cursor" | "codex" | "devin" | "op
       "testing-llm",
       "testing-perf",
       "testing-unit",
-      "user-research",
       "verify",
       "visualize-plan",
       "web-research-workflow",
@@ -633,7 +519,7 @@ export const LIBRARY_STATIONS: LibraryStation[] = [
     "key": "ask",
     "label": "Ask",
     "line": "A plain request comes in; the front door picks the skill.",
-    "skills": 10,
+    "skills": 9,
     "agents": 0,
     "hooks": 28
   },
@@ -641,7 +527,7 @@ export const LIBRARY_STATIONS: LibraryStation[] = [
     "key": "plan",
     "label": "Plan",
     "line": "Research and plan before code: options, scores, a written plan.",
-    "skills": 21,
+    "skills": 12,
     "agents": 5,
     "hooks": 0
   },
@@ -649,7 +535,7 @@ export const LIBRARY_STATIONS: LibraryStation[] = [
     "key": "build",
     "label": "Build",
     "line": "Agents work in parallel, each with the pattern skills it loads.",
-    "skills": 43,
+    "skills": 18,
     "agents": 14,
     "hooks": 18
   },
@@ -657,7 +543,7 @@ export const LIBRARY_STATIONS: LibraryStation[] = [
     "key": "guard",
     "label": "Guard",
     "line": "Hooks check every tool call before it runs.",
-    "skills": 4,
+    "skills": 2,
     "agents": 2,
     "hooks": 27
   },
@@ -665,7 +551,7 @@ export const LIBRARY_STATIONS: LibraryStation[] = [
     "key": "check",
     "label": "Check",
     "line": "Review, tests and browser checks grade the work.",
-    "skills": 17,
+    "skills": 12,
     "agents": 6,
     "hooks": 27
   },
@@ -673,7 +559,7 @@ export const LIBRARY_STATIONS: LibraryStation[] = [
     "key": "ship",
     "label": "Ship",
     "line": "Commit, PR, CI and release.",
-    "skills": 11,
+    "skills": 10,
     "agents": 6,
     "hooks": 11
   },
@@ -681,49 +567,22 @@ export const LIBRARY_STATIONS: LibraryStation[] = [
     "key": "remember",
     "label": "Remember",
     "line": "Decisions and telemetry carry into the next session.",
-    "skills": 7,
+    "skills": 4,
     "agents": 0,
     "hooks": 11
   }
 ];
 
 export const LIBRARY_COUNTS: LibraryCounts = {
-  "items": 268,
-  "skills": 113,
+  "items": 222,
+  "skills": 67,
   "agents": 33,
   "hooks": 122,
-  "skillScopedHooks": 12,
-  "skillsWithHooks": 10
+  "skillScopedHooks": 10,
+  "skillsWithHooks": 8
 };
 
 export const LIBRARY_ITEMS: LibraryItem[] = [
-  {
-    "id": "skill:accessibility",
-    "kind": "skill",
-    "name": "accessibility",
-    "station": "build",
-    "description": "WCAG 2.2 accessibility patterns: keyboard focus management, React Aria, cognitive inclusion, native HTML-first. Use when implementing screen reader support, keyboard navigation, ARIA patterns, focus traps, accessible components, or reduced motion.",
-    "command": false,
-    "scopedHooks": 0
-  },
-  {
-    "id": "skill:agent-orchestration",
-    "kind": "skill",
-    "name": "agent-orchestration",
-    "station": "build",
-    "description": "Agent orchestration patterns for agentic loops, multi-agent coordination, and alternative frameworks. Use when building autonomous agent loops, coordinating multiple agents, evaluating CrewAI/AutoGen/Swarm, or orchestrating multi-step scenarios.",
-    "command": false,
-    "scopedHooks": 0
-  },
-  {
-    "id": "skill:ai-ui-generation",
-    "kind": "skill",
-    "name": "ai-ui-generation",
-    "station": "build",
-    "description": "AI UI generation with json-render, v0.app, Stitch, Bolt, and Cursor: prompt engineering, review checklists, design system conformance, CI gates. Use when generating UI components with AI tools, reviewing AI-generated code, or rendering MCP visual output.",
-    "command": false,
-    "scopedHooks": 0
-  },
   {
     "id": "skill:analytics",
     "kind": "skill",
@@ -734,21 +593,12 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "scopedHooks": 0
   },
   {
-    "id": "skill:animation-motion-design",
-    "kind": "skill",
-    "name": "animation-motion-design",
-    "station": "build",
-    "description": "Animation patterns with Motion (formerly Framer Motion) and the View Transitions API. Use when implementing component animations, page transitions, micro-interactions, gesture-driven UIs, or prefers-reduced-motion support.",
-    "command": false,
-    "scopedHooks": 0
-  },
-  {
     "id": "skill:api-design",
     "kind": "skill",
     "name": "api-design",
     "station": "build",
     "description": "API wire contracts for REST and GraphQL: resource shape, versioning and deprecation, RFC 9457 errors, OpenAPI. Use when designing an endpoint contract. Not for runtime code (use python-backend).",
-    "command": false,
+    "command": true,
     "scopedHooks": 0
   },
   {
@@ -779,47 +629,11 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "scopedHooks": 1
   },
   {
-    "id": "skill:async-jobs",
-    "kind": "skill",
-    "name": "async-jobs",
-    "station": "build",
-    "description": "Background jobs with Celery, ARQ and Temporal: queues, retries, scheduling, canvas workflows. Use when building task queues or scheduled jobs. Not for LLM workflows (use LangGraph).",
-    "command": false,
-    "scopedHooks": 0
-  },
-  {
-    "id": "skill:audit-activation",
-    "kind": "skill",
-    "name": "audit-activation",
-    "station": "check",
-    "description": "Audits sub-agent activation from telemetry: attempted, started, completed, unattributed spawns, and zero-start agents. Use when agents feel under-used or before pruning the catalog.",
-    "command": true,
-    "scopedHooks": 0
-  },
-  {
-    "id": "skill:audit-full",
-    "kind": "skill",
-    "name": "audit-full",
-    "station": "check",
-    "description": "Whole-codebase audit in one 1M-token pass: security, architecture and dependencies with severity-ranked findings. Use before a release or security review. Too big for one pass: use audit-full-mapreduce.",
-    "command": true,
-    "scopedHooks": 0
-  },
-  {
     "id": "skill:auto",
     "kind": "skill",
     "name": "auto",
     "station": "ask",
     "description": "Default front door for goal-shaped requests: classifies a plain-English goal and routes it to the right skill. Use for do this, figure out, I want, help me, fix, build, improve. Not for browsing skills (use help).",
-    "command": true,
-    "scopedHooks": 0
-  },
-  {
-    "id": "skill:bare-eval",
-    "kind": "skill",
-    "name": "bare-eval",
-    "station": "check",
-    "description": "Isolated eval and grading calls with claude -p in bare mode, free of plugin and hook interference. Use when grading skill outputs, benchmarking prompts or testing trigger accuracy.",
     "command": true,
     "scopedHooks": 0
   },
@@ -851,15 +665,6 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "scopedHooks": 0
   },
   {
-    "id": "skill:careful",
-    "kind": "skill",
-    "name": "careful",
-    "station": "guard",
-    "description": "Blocks destructive shell commands once invoked: a PreToolUse Bash guard denies rm -rf outside temp dirs, force pushes and remote branch deletes, git reset --hard, DROP TABLE / DROP DATABASE / TRUNCATE, kubectl delete and terraform or tofu destroy, including inside ssh remote commands, and makes Claude ask the operator. Use before touching production, a shared branch, a live database or a cluster.",
-    "command": true,
-    "scopedHooks": 1
-  },
-  {
     "id": "skill:chain-patterns",
     "kind": "skill",
     "name": "chain-patterns",
@@ -874,15 +679,6 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "name": "ci-debug",
     "station": "ship",
     "description": "Diagnoses one failing CI run or PR check against an 11-pattern playbook and proposes the exact fix, never applying it unasked. Use when a GitHub Actions job failed; sweep mode covers all red PRs. Not for app test failures.",
-    "command": true,
-    "scopedHooks": 0
-  },
-  {
-    "id": "skill:ci-sentinel",
-    "kind": "skill",
-    "name": "ci-sentinel",
-    "station": "build",
-    "description": "Formerly ci-sentinel, now ci-debug sweep. Use when /ork:ci-sentinel is typed to install or check the red-PR sweep. Removed 2027-01-31.",
     "command": true,
     "scopedHooks": 0
   },
@@ -941,29 +737,11 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "scopedHooks": 1
   },
   {
-    "id": "skill:create-plan",
-    "kind": "skill",
-    "name": "create-plan",
-    "station": "plan",
-    "description": "Writes an implementation plan file (.ork/tasks/TASK/NN-plan-SLUG.md) with phases, file changes and runnable success criteria. Use when research is done and a reviewable plan is needed before code.",
-    "command": true,
-    "scopedHooks": 0
-  },
-  {
     "id": "skill:create-pr",
     "kind": "skill",
     "name": "create-pr",
     "station": "ship",
     "description": "Opens a PR after pre-flight checks (tests, lint, types, security) with a conventional title and body. Use only when asked for this skill; an everyday gh pr create stays plain tooling.",
-    "command": true,
-    "scopedHooks": 0
-  },
-  {
-    "id": "skill:create-research",
-    "kind": "skill",
-    "name": "create-research",
-    "station": "plan",
-    "description": "Documents how code works today for a task's questions, with file:line citations. Use before planning a change; describes, never proposes. NOT for mapping a repo (use explore).",
     "command": true,
     "scopedHooks": 0
   },
@@ -991,33 +769,6 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "name": "design-context-extract",
     "station": "build",
     "description": "Extracts design DNA (colors, type, spacing, components, motion) from screenshots, URLs or recordings as tokens or Tailwind config. Use to match a visual identity.",
-    "command": true,
-    "scopedHooks": 0
-  },
-  {
-    "id": "skill:design-import",
-    "kind": "skill",
-    "name": "design-import",
-    "station": "build",
-    "description": "Old name of design-to-code import mode, kept so the typed command still works. Use when /ork:design-import is typed; new work calls design-to-code import.",
-    "command": true,
-    "scopedHooks": 0
-  },
-  {
-    "id": "skill:design-ship",
-    "kind": "skill",
-    "name": "design-ship",
-    "station": "build",
-    "description": "Alias: runs design-to-code in ship mode (design export to an opened PR) for people who still type the earlier command. Use only when someone types /ork:design-ship.",
-    "command": true,
-    "scopedHooks": 0
-  },
-  {
-    "id": "skill:design-stylecards",
-    "kind": "skill",
-    "name": "design-stylecards",
-    "station": "build",
-    "description": "Catalog of named aesthetic recipes: shadow stacks, glass, gradients, type scales as copy-paste values. Use for polished elevation, glassmorphism, mesh backgrounds or any make-it-look-like-X ask.",
     "command": true,
     "scopedHooks": 0
   },
@@ -1054,7 +805,7 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "name": "devops-deployment",
     "station": "ship",
     "description": "CI/CD, containers and infrastructure as code: GitHub Actions, Docker, Kubernetes, Helm, Terraform. Use when setting up pipelines or deployments.",
-    "command": false,
+    "command": true,
     "scopedHooks": 0
   },
   {
@@ -1083,15 +834,6 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "description": "Diagnoses OrchestKit and project health: manifests, hooks, skills, agents, MCP servers, CC version and permissions, with severity and remedies. Use for doctor checks or pre-release health. Not CC's built-in /doctor.",
     "command": true,
     "scopedHooks": 1
-  },
-  {
-    "id": "skill:domain-driven-design",
-    "kind": "skill",
-    "name": "domain-driven-design",
-    "station": "build",
-    "description": "DDD tactical patterns: entities, value objects, aggregates, domain services, repositories, specifications, bounded contexts (Python, TypeScript). Use when building rich domain models, enforcing invariants, or separating domain logic from infrastructure.",
-    "command": false,
-    "scopedHooks": 0
   },
   {
     "id": "skill:dream",
@@ -1148,15 +890,6 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "scopedHooks": 0
   },
   {
-    "id": "skill:figma-design-handoff",
-    "kind": "skill",
-    "name": "figma-design-handoff",
-    "station": "build",
-    "description": "Figma-to-code handoff: Variables to design tokens, component specs, Dev Mode, Auto Layout to Flexbox/Grid, Applitools visual regression. Use when converting Figma designs to code, documenting component specs, or comparing production UI against Figma.",
-    "command": false,
-    "scopedHooks": 0
-  },
-  {
     "id": "skill:fix-issue",
     "kind": "skill",
     "name": "fix-issue",
@@ -1164,15 +897,6 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "description": "Triages and fixes a GitHub issue given its number or URL: root cause and culprit (stack trace, blame), a fix with tests, a linked PR, prevention notes. Use for issue #N or a URL; it stops without one.",
     "command": true,
     "scopedHooks": 0
-  },
-  {
-    "id": "skill:freeze",
-    "kind": "skill",
-    "name": "freeze",
-    "station": "guard",
-    "description": "Confines file edits to one directory until lifted: an Edit, Write, MultiEdit and NotebookEdit hook refuses any path whose real location, symlinks followed, falls outside the frozen dir. Argument: the dir, or off. Use when a change must stay inside one package, module or worktree.",
-    "command": true,
-    "scopedHooks": 1
   },
   {
     "id": "skill:github-operations",
@@ -1193,30 +917,12 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "scopedHooks": 0
   },
   {
-    "id": "skill:golden-dataset",
-    "kind": "skill",
-    "name": "golden-dataset",
-    "station": "check",
-    "description": "Golden dataset lifecycle patterns for curation, versioning, quality validation, and CI integration. Use when building evaluation datasets, managing dataset versions, validating quality scores, or integrating golden tests into pipelines.",
-    "command": false,
-    "scopedHooks": 0
-  },
-  {
     "id": "skill:help",
     "kind": "skill",
     "name": "help",
     "station": "ask",
     "description": "OrchestKit skill directory by category. Use when looking for the right skill or workflow.",
     "command": true,
-    "scopedHooks": 0
-  },
-  {
-    "id": "skill:i18n-date-patterns",
-    "kind": "skill",
-    "name": "i18n-date-patterns",
-    "station": "build",
-    "description": "Implements internationalization (i18n) in React applications. Covers user-facing strings, date/time handling, locale-aware formatting, ICU MessageFormat, and RTL support. Use when building multilingual UIs or formatting dates/currency.",
-    "command": false,
     "scopedHooks": 0
   },
   {
@@ -1229,15 +935,6 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "scopedHooks": 0
   },
   {
-    "id": "skill:interaction-patterns",
-    "kind": "skill",
-    "name": "interaction-patterns",
-    "station": "build",
-    "description": "UI interaction patterns: skeleton loading, infinite scroll, progressive disclosure, modal/drawer/inline selection, drag-and-drop, tab overflow, toasts. Use when implementing loading states, pagination, overlays, reorderable lists, or notifications.",
-    "command": false,
-    "scopedHooks": 0
-  },
-  {
     "id": "skill:issue-progress-tracking",
     "kind": "skill",
     "name": "issue-progress-tracking",
@@ -1247,65 +944,11 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "scopedHooks": 0
   },
   {
-    "id": "skill:iterate-plan",
-    "kind": "skill",
-    "name": "iterate-plan",
-    "station": "plan",
-    "description": "Revises a create-plan file from its review comments or new instructions, keeping comments and bumping the revision. Use when a plan got feedback; never to start one.",
-    "command": true,
-    "scopedHooks": 0
-  },
-  {
-    "id": "skill:iterate-research",
-    "kind": "skill",
-    "name": "iterate-research",
-    "station": "plan",
-    "description": "Re-checks a create-research file when a claim is challenged or the question widens, citing file:line afresh. Use after review comments on research.",
-    "command": true,
-    "scopedHooks": 0
-  },
-  {
-    "id": "skill:json-render-catalog",
-    "kind": "skill",
-    "name": "json-render-catalog",
-    "station": "build",
-    "description": "json-render catalogs for AI-safe generative UI: Zod-typed components, @json-render/shadcn, YAML specs, patch/merge/diff edits. Use when defining component catalogs for AI-generated UIs.",
-    "command": false,
-    "scopedHooks": 0
-  },
-  {
-    "id": "skill:langgraph",
-    "kind": "skill",
-    "name": "langgraph",
-    "station": "build",
-    "description": "LangGraph 1.x Python workflow patterns: state, routing, parallel, supervisor-worker, tool calling, checkpointing, human-in-loop, streaming, subgraphs, functional API. Use when building LangGraph pipelines, multi-agent systems, or AI workflows.",
-    "command": false,
-    "scopedHooks": 0
-  },
-  {
-    "id": "skill:llm-integration",
-    "kind": "skill",
-    "name": "llm-integration",
-    "station": "build",
-    "description": "LLM integration patterns for function calling, streaming responses, local inference with Ollama, and fine-tuning customization. Use when implementing tool use, SSE streaming, local model deployment, LoRA/QLoRA fine-tuning, or multi-provider LLM APIs.",
-    "command": false,
-    "scopedHooks": 0
-  },
-  {
     "id": "skill:market-sizing",
     "kind": "skill",
     "name": "market-sizing",
     "station": "plan",
     "description": "TAM, SAM and SOM with top-down and bottom-up estimates and cross-checked assumptions. Use when sizing a market or preparing pitch market slides.",
-    "command": false,
-    "scopedHooks": 0
-  },
-  {
-    "id": "skill:mcp-patterns",
-    "kind": "skill",
-    "name": "mcp-patterns",
-    "station": "build",
-    "description": "MCP server building, advanced patterns, and security hardening. Use when building MCP servers, implementing tool handlers, choosing a transport, adding OAuth, wiring MCP Apps UI with @mcp-ui, hardening MCP security, or debugging MCP integrations.",
     "command": false,
     "scopedHooks": 0
   },
@@ -1325,51 +968,6 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "station": "remember",
     "description": "Memory in three verbs: remember (store a decision or pattern), search (search, load, history, viz, status) and dream (consolidate stale memory files). Use when storing, finding or cleaning up what was learned or decided.",
     "command": true,
-    "scopedHooks": 0
-  },
-  {
-    "id": "skill:memory-fabric",
-    "kind": "skill",
-    "name": "memory-fabric",
-    "station": "remember",
-    "description": "Memory retrieval internals: knowledge graph orchestration with entity extraction, natural language query parsing, deduplication (>85% similarity), and cross-reference boosting over unified recency, relevance, and authority ranking. Use when designing or debugging how memory search itself works. Everyday lookups belong to memory search; entry storage to memory remember; consolidation to memory dream.",
-    "command": false,
-    "scopedHooks": 0
-  },
-  {
-    "id": "skill:monitoring-observability",
-    "kind": "skill",
-    "name": "monitoring-observability",
-    "station": "remember",
-    "description": "Observability patterns for Prometheus metrics, Grafana dashboards, Langfuse v4 LLM tracing, and drift detection. Use when adding logging, metrics, distributed tracing, LLM cost tracking, or quality drift monitoring.",
-    "command": false,
-    "scopedHooks": 0
-  },
-  {
-    "id": "skill:multi-surface-render",
-    "kind": "skill",
-    "name": "multi-surface-render",
-    "station": "build",
-    "description": "One json-render spec to many targets: React, Next.js, React Native, Ink, PDF, email, Remotion, OG images, 3D. Use when one component spec must render on several platforms.",
-    "command": false,
-    "scopedHooks": 0
-  },
-  {
-    "id": "skill:multimodal-llm",
-    "kind": "skill",
-    "name": "multimodal-llm",
-    "station": "build",
-    "description": "Vision, audio, video generation, and multimodal LLM patterns. Use when processing images, transcribing audio, generating speech, generating AI video (Kling v3, Sora 2, Veo 3.1, Runway Gen-4.5), or building multimodal AI pipelines.",
-    "command": false,
-    "scopedHooks": 0
-  },
-  {
-    "id": "skill:okr-design",
-    "kind": "skill",
-    "name": "okr-design",
-    "station": "plan",
-    "description": "OKR trees, KPIs, North Star metric, leading and lagging indicators, experiment guardrails. Use when setting goals or success metrics.",
-    "command": false,
     "scopedHooks": 0
   },
   {
@@ -1396,16 +994,7 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "name": "performance",
     "station": "build",
     "description": "Performance patterns: Core Web Vitals, React renders, lazy loading, images, backend profiling, LLM inference. Use when improving page speed, slow renders, bundle size or backend latency.",
-    "command": false,
-    "scopedHooks": 0
-  },
-  {
-    "id": "skill:portless",
-    "kind": "skill",
-    "name": "portless",
-    "station": "ask",
-    "description": "Named HTTPS .localhost URLs with portless (v0.15.x): no port collisions, branch subdomains for worktrees, LAN and Tailscale sharing. Use for local dev URLs. Not for production, CI or DNS hosting.",
-    "command": false,
+    "command": true,
     "scopedHooks": 0
   },
   {
@@ -1418,24 +1007,6 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "scopedHooks": 0
   },
   {
-    "id": "skill:prioritization",
-    "kind": "skill",
-    "name": "prioritization",
-    "station": "plan",
-    "description": "RICE, WSJF, ICE, MoSCoW and opportunity-cost scoring. Use when ranking a backlog or justifying roadmap trade-offs.",
-    "command": false,
-    "scopedHooks": 0
-  },
-  {
-    "id": "skill:product-analytics",
-    "kind": "skill",
-    "name": "product-analytics",
-    "station": "plan",
-    "description": "A/B test evaluation, cohort retention, funnels and significance. Use when analyzing experiments, feature adoption or conversion drop-offs.",
-    "command": false,
-    "scopedHooks": 0
-  },
-  {
     "id": "skill:product-frameworks",
     "kind": "skill",
     "name": "product-frameworks",
@@ -1445,21 +1016,12 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "scopedHooks": 0
   },
   {
-    "id": "skill:prompt-focus",
-    "kind": "skill",
-    "name": "prompt-focus",
-    "station": "remember",
-    "description": "Shows where your attention went from your own Claude Code and Codex prompts over 20 weeks, as a local counts-only report. Use when asking where your focus goes.",
-    "command": true,
-    "scopedHooks": 0
-  },
-  {
     "id": "skill:python-backend",
     "kind": "skill",
     "name": "python-backend",
     "station": "build",
     "description": "Async Python: asyncio TaskGroup, FastAPI dependencies and middleware, SQLAlchemy 2.0 async sessions, pool tuning. Not for the API contract (use api-design).",
-    "command": false,
+    "command": true,
     "scopedHooks": 0
   },
   {
@@ -1472,15 +1034,6 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "scopedHooks": 1
   },
   {
-    "id": "skill:rag-retrieval",
-    "kind": "skill",
-    "name": "rag-retrieval",
-    "station": "build",
-    "description": "Retrieval-Augmented Generation patterns for grounded LLM responses. Use when building RAG pipelines, embedding documents, implementing hybrid search, contextual retrieval, HyDE, agentic RAG, multimodal RAG, query decomposition, reranking, or pgvector search.",
-    "command": false,
-    "scopedHooks": 0
-  },
-  {
     "id": "skill:react-server-components-framework",
     "kind": "skill",
     "name": "react-server-components-framework",
@@ -1490,47 +1043,11 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "scopedHooks": 0
   },
   {
-    "id": "skill:release-management",
-    "kind": "skill",
-    "name": "release-management",
-    "station": "ship",
-    "description": "Automates GitHub releases with semantic versioning, changelog generation from merged PRs, and gh CLI integration. Supports draft, prerelease, and standard release workflows with task-tracked multi-phase execution. Use when creating releases, tagging versions, or publishing changelogs.",
-    "command": false,
-    "scopedHooks": 0
-  },
-  {
     "id": "skill:release-sync",
     "kind": "skill",
     "name": "release-sync",
     "station": "ship",
     "description": "After a version tag, syncs CHANGELOG and release notes to NotebookLM and the knowledge base, optionally a podcast. Use after tagging a release.",
-    "command": true,
-    "scopedHooks": 0
-  },
-  {
-    "id": "skill:remember",
-    "kind": "skill",
-    "name": "remember",
-    "station": "build",
-    "description": "Formerly remember, now memory remember. Use when /ork:remember is typed to store a decision in the knowledge graph. Removed 2027-01-31.",
-    "command": true,
-    "scopedHooks": 0
-  },
-  {
-    "id": "skill:responsive-patterns",
-    "kind": "skill",
-    "name": "responsive-patterns",
-    "station": "build",
-    "description": "Responsive design with Container Queries, fluid typography, cqi/cqb units, subgrid, intrinsic layouts, foldable devices, and mobile-first patterns for React applications. Use when building responsive layouts or container queries.",
-    "command": false,
-    "scopedHooks": 0
-  },
-  {
-    "id": "skill:review-artifact-comments",
-    "kind": "skill",
-    "name": "review-artifact-comments",
-    "station": "plan",
-    "description": "Works through review comments in a plan or research artifact: replies, resolves, hands off to iterate-plan or iterate-research, approves when none are open. Use when an artifact file has reviewer comments.",
     "command": true,
     "scopedHooks": 0
   },
@@ -1571,15 +1088,6 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "scopedHooks": 0
   },
   {
-    "id": "skill:storybook-testing",
-    "kind": "skill",
-    "name": "storybook-testing",
-    "station": "check",
-    "description": "Storybook 10 testing: Vitest integration, CSF3 factories, play() interaction tests, Chromatic TurboSnap, automocking, a11y addon, autodocs. Use when writing component stories, setting up visual regression, Storybook CI, or migrating from Storybook 9.",
-    "command": false,
-    "scopedHooks": 0
-  },
-  {
     "id": "skill:swarm-migrate",
     "kind": "skill",
     "name": "swarm-migrate",
@@ -1603,7 +1111,7 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "name": "testing-e2e",
     "station": "check",
     "description": "Playwright E2E patterns: page objects, visual regression, axe-core accessibility, CI. Use when writing E2E tests or setting up Playwright.",
-    "command": false,
+    "command": true,
     "scopedHooks": 0
   },
   {
@@ -1643,24 +1151,6 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "scopedHooks": 0
   },
   {
-    "id": "skill:ui-components",
-    "kind": "skill",
-    "name": "ui-components",
-    "station": "build",
-    "description": "UI component library patterns for shadcn/ui and Radix Primitives. Use when building accessible component libraries, customizing shadcn components, using Radix unstyled primitives, or creating design system foundations.",
-    "command": false,
-    "scopedHooks": 0
-  },
-  {
-    "id": "skill:user-research",
-    "kind": "skill",
-    "name": "user-research",
-    "station": "plan",
-    "description": "Personas, journey maps, interview guides, usability tests, card sorting and Jobs-to-Be-Done. Use when planning user research.",
-    "command": false,
-    "scopedHooks": 0
-  },
-  {
     "id": "skill:verify",
     "kind": "skill",
     "name": "verify",
@@ -1679,15 +1169,6 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "scopedHooks": 0
   },
   {
-    "id": "skill:vite-advanced",
-    "kind": "skill",
-    "name": "vite-advanced",
-    "station": "build",
-    "description": "Advanced Vite 8 patterns: Rolldown builds, advancedChunks, Environment API, plugin development, SSR, library mode, build optimization. Use when customizing build pipelines, creating plugins, or configuring multi-environment builds.",
-    "command": false,
-    "scopedHooks": 0
-  },
-  {
     "id": "skill:web-research-workflow",
     "kind": "skill",
     "name": "web-research-workflow",
@@ -1703,15 +1184,6 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "station": "plan",
     "description": "Product Requirements Documents: 8-section template, user stories, acceptance criteria, go/no-go. Use when writing a PRD or user stories.",
     "command": true,
-    "scopedHooks": 0
-  },
-  {
-    "id": "skill:zustand-patterns",
-    "kind": "skill",
-    "name": "zustand-patterns",
-    "station": "build",
-    "description": "Zustand 5.x state management reference: slices, middleware, Immer, useShallow, persistence, selectors, devtools, with TypeScript examples. Use when building React state management with Zustand instead of Redux.",
-    "command": false,
     "scopedHooks": 0
   },
   {

@@ -114,7 +114,7 @@ function expectGate(label, wantRc, mustSay) {
 }
 
 const OVERVIEW = 'docs/site/content/docs/agents/overview.mdx';
-const MATRIX = 'src/skills/mcp-patterns/references/mcp-version-matrix.md';
+const MATRIX = 'src/skills/doctor/references/mcp-version-matrix.md';
 try {
   fresh();
   expectGate('positive control: the unmodified copy passes', 0, 'check-docs-facts: OK');

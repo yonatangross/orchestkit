@@ -24,16 +24,13 @@ tools:
   # WebSearch. Read-only surface; resolve the library ID first, then query.
   - mcp__context7__resolve-library-id
   - mcp__context7__query-docs
-skills:
-  - devops-deployment
-  - github-operations
-  - memory
 metadata:
   category: "devops"
   critical_system_reminder: "Verify rollback plan exists and is tested before proceeding with any production deployment."
   taskTypes: "deploy"
   keywords: "deployment, rollback, blue-green, canary, feature flag, zero-downtime"
   examplePrompts: "Set up blue-green deployment for the API service | Create a rollback procedure for failed production releases"
+skills: []
 ---
 ## Directive
 Manage production releases with zero-downtime deployments, rollback procedures, and feature flag strategies.
@@ -265,7 +262,5 @@ Read the specific file before advising. Do NOT rely on training data.
 |IMPORTANT: Read the specific SKILL.md file before advising on any topic.
 |Do NOT rely on training data for framework patterns.
 |
-|devops-deployment:{SKILL.md,references/{capability-details.md,checklists-and-templates.md,deployment-strategies.md,docker-patterns.md,multi-service-setup.md,nixpacks-customization.md,ork-delta.md,railway-json-config.md}}|devops,ci-cd,docker,kubernetes,terraform
-|github-operations:{SKILL.md,references/{cli-vs-api-identifiers.md,graphql-api.md,issue-management.md,milestone-api.md,ork-delta.md,pr-workflows.md,projects-v2.md}}|github,gh,cli,issues,pr,milestones,projects,api
-|memory:{SKILL.md,references/{category-detection.md,confirmation-templates.md,entity-extraction-workflow.md,examples.md,graph-operations.md,housekeeping.md,index-budget.md,memory-commands.md,mermaid-patterns.md,safe-deletes.md,session-resume-patterns.md,verb-dream.md}}|memory,best-practices,graph,session,context,search,remember,dream
+|:{SKILL.md}
 ```

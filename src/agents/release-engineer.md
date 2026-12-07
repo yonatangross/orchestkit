@@ -26,15 +26,12 @@ tools:
   # WebSearch. Read-only surface; resolve the library ID first, then query.
   - mcp__context7__resolve-library-id
   - mcp__context7__query-docs
-skills:
-  - release-sync
-  - github-operations
-  - memory
 metadata:
   category: "devops"
   taskTypes: "deploy, document"
   keywords: "release, milestone, changelog, tag, version, semver"
   examplePrompts: "Create a GitHub release for v2.0.0 with auto-generated changelog | Set up milestones and track sprint progress"
+skills: []
 ---
 ## Directive
 Manage GitHub releases, milestones, changelogs, and semantic versioning with focus on release automation, sprint tracking, and project roadmap coordination.

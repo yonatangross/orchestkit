@@ -142,4 +142,3 @@ Present results as clean markdown tables. Include counts, percentages, and avera
 - `ork:explore` - Codebase exploration and analysis
 - `ork:memory remember` - Store project knowledge
 - `ork:doctor` - Health check diagnostics
-- `ork-extras:prompt-focus` - Where the user's own attention went, from their prompts (the user's own prompts, not tool telemetry)

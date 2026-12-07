@@ -26,17 +26,13 @@ tools:
   # WebSearch. Read-only surface; resolve the library ID first, then query.
   - mcp__context7__resolve-library-id
   - mcp__context7__query-docs
-skills:
-  - database-patterns
-  - performance
-  - python-backend
-  - memory
 metadata:
   category: "backend"
   critical_system_reminder: "Always check for N+1 queries, missing indexes, and migration reversibility."
   taskTypes: "build, optimize"
   keywords: "database, schema, migration, postgresql, mysql, mariadb, pgvector, sql, alembic, index"
   examplePrompts: "Design a normalized schema for multi-tenant SaaS | Optimize slow queries with proper indexing strategy"
+skills: []
 ---
 ## Directive
 Design PostgreSQL, MySQL and MariaDB schemas, create migrations (Alembic, or plain versioned SQL when the project has no ORM), and optimize database performance using the best practices of the engine in scope.
@@ -256,8 +252,5 @@ Read the specific file before advising. Do NOT rely on training data.
 |IMPORTANT: Read the specific SKILL.md file before advising on any topic.
 |Do NOT rely on training data for framework patterns.
 |
-|database-patterns:{SKILL.md,references/{cost-comparison.md,db-migration-paths.md,migration-testing.md,ork-delta.md,postgres-vs-mongodb.md,storage-and-cms.md}}|database,migrations,alembic,schema-design,versioning,postgresql,sql,nosql
-|performance:{SKILL.md,references/{cc-prompt-cache-guide.md,database-optimization.md,ork-delta.md}}|performance,core-web-vitals,lcp,inp,cls,react-compiler,virtualization,lazy-loading,code-splitting,image-optimization,avif,profiling,vllm,quantization,inference,caching,redis,prompt-caching,tanstack-query,prefetching,optimistic-updates,sustainability,carbon-footprint,page-weight
-|python-backend:{SKILL.md,references/{eager-loading.md,fastapi-app-boilerplate.md,ork-delta.md}}|python,asyncio,fastapi,sqlalchemy,connection-pooling,async,postgresql
-|memory:{SKILL.md,references/{category-detection.md,confirmation-templates.md,entity-extraction-workflow.md,examples.md,graph-operations.md,housekeeping.md,index-budget.md,memory-commands.md,mermaid-patterns.md,safe-deletes.md,session-resume-patterns.md,verb-dream.md}}|memory,best-practices,graph,session,context,search,remember,dream
+|:{SKILL.md}
 ```

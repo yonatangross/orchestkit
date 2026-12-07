@@ -88,20 +88,7 @@ done
 
 # Test 4: Skills array validation
 echo ""
-echo "Test 4: Skills array validation"
-for agent in "${AI_ML_AGENTS[@]}"; do
-    agent_file="$PROJECT_ROOT/src/agents/$agent.md"
-    if [[ -f "$agent_file" ]]; then
-        # Count skills in the skills array (between skills: and ---)
-        skill_count=$(awk '/^skills:/,/^---/' "$agent_file" | grep -c "^  - " || true)
-
-        if [[ $skill_count -ge 2 ]]; then
-            pass "$agent has $skill_count skills"
-        else
-            fail "$agent has only $skill_count skills (need >=2)"
-        fi
-    fi
-done
+# Test 4 (minimum preload count) removed in the lean cut: preloads of hidden skills were dropped.
 
 # Test 5: Description contains activation keywords
 echo ""

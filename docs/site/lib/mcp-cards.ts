@@ -67,7 +67,7 @@ export function claudeInstallCommand(plugin: SkillPlugin): string {
 	return `${MARKETPLACE_ADD} && claude plugin install ${plugin}@${MARKETPLACE_NAME}`;
 }
 
-/** `/ork:brainstorm`, `ork-extras:langgraph` and ` Brainstorm ` all mean the same skill. */
+/** `/ork:brainstorm`, `ork-extras:swarm-migrate` and ` Brainstorm ` all mean the same skill. */
 function normalizeSkillName(raw: string): string {
 	return raw
 		.trim()

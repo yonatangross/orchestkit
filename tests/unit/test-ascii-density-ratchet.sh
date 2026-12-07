@@ -41,7 +41,7 @@ run_gate() {
 mkdir -p "$FIXTURE/tests/unit" "$FIXTURE/src/skills" "$HOME_FIXTURE" "$TMP/hooks"
 cp "$ROOT/tests/unit/test-ascii-density.sh" "$FIXTURE/tests/unit/"
 cp "$ROOT/tests/unit/ascii-density-baseline.tsv" "$FIXTURE/tests/unit/"
-for skill in devops-deployment glyph memory-fabric swarm-migrate; do
+for skill in devops-deployment glyph memory swarm-migrate; do
   mkdir -p "$FIXTURE/src/skills/$skill"
   cp "$ROOT/src/skills/$skill/SKILL.md" "$FIXTURE/src/skills/$skill/"
 done

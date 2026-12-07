@@ -161,11 +161,11 @@ Invoke the target skill with the extracted parameters and **follow that skill's 
 Routing accuracy is gateable, not vibes. `routing-benchmark.json` holds 78 labeled `goal → category` pairs (easy + genuinely ambiguous). Validate after any change to the category table or disambiguation rules:
 
 ```bash
-# isolated classification check: /ork-extras:bare-eval grades router output against routing-benchmark.json
-/ork-extras:bare-eval
+node tests/skills/structure/test-auto-routing-benchmark.mjs   # cases match the table
+node scripts/eval/route-check.mjs --check                     # rule-based accuracy ratchet
 ```
 
-Target ≥95% category accuracy; track the fallback rate as a degradation alarm as the skill library grows.
+`route-check.mjs` fails when accuracy drops against its committed baseline; track the fallback rate as a degradation alarm as the skill library grows.
 
 ## References
 

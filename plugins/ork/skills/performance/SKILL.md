@@ -3,8 +3,9 @@ name: performance
 license: MIT
 compatibility: "Claude Code 2.1.332+."
 description: "Performance patterns: Core Web Vitals, React renders, lazy loading, images, backend profiling, LLM inference. Use when improving page speed, slow renders, bundle size or backend latency."
-user-invocable: false
-disable-model-invocation: false
+user-invocable: true
+argument-hint: "[topic or question]"
+disable-model-invocation: true
 effort: high
 metadata:
   owner-agent: "frontend-performance-engineer"
@@ -209,12 +210,9 @@ export default async function Page() {
 ## Related Skills
 
 - `ork:react-server-components-framework` - Server-first rendering
-- `ork-extras:vite-advanced` - Build optimization
 - `browser-tools` - Visual profiling with agent-browser + Portless
 - `caching` - Cache strategies for responses
-- `ork-extras:monitoring-observability` - Production monitoring and alerting
 - `ork:database-patterns` - Query and index optimization
-- `ork-extras:llm-integration` - Local inference with Ollama
 
 ## Capability Details
 

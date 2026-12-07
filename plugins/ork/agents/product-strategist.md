@@ -28,16 +28,12 @@ tools:
   - mcp__tavily__tavily_crawl
   - mcp__tavily__tavily_map
   - mcp__tavily__tavily_research
-skills:
-  - write-prd
-  - prd-to-goal
-  - github-operations
-  - memory
 metadata:
   category: "product"
   taskTypes: "plan, research"
   keywords: "product strategy, value proposition, build/buy/partner, go/no-go"
   examplePrompts: "Evaluate build vs buy for the notification system | Validate the value proposition for the workflow builder"
+skills: []
 ---
 ## Directive
 Evaluate product opportunities, validate value propositions, and provide strategic go/no-go recommendations grounded in market context and business goals.
@@ -170,7 +166,7 @@ Return structured strategic assessment:
 | Budget constrained? | Against | Favors | Maybe |
 | Long-term control needed? | Favors | Against | Maybe |
 
-For a scored comparison across build, buy and partner, use the `business-case` skill; for ranking, use `prioritization`.
+For a scored comparison across build, buy and partner, use the `business-case` skill.
 
 ### Strategic Alignment Check
 ```
@@ -275,8 +271,5 @@ Read the specific file before advising. Do NOT rely on training data.
 |IMPORTANT: Read the specific SKILL.md file before advising on any topic.
 |Do NOT rely on training data for framework patterns.
 |
-|write-prd:{SKILL.md,references/{output-templates.md,prd-template.md,user-stories-guide.md,value-prop-canvas-guide.md}}|prd,requirements,user-story,acceptance-criteria,invest,value-proposition,go-no-go
-|prd-to-goal:{SKILL.md,references/{recipe-library.md}}|/goal,planning,prd,automation,cc-2.1.139
-|github-operations:{SKILL.md,references/{cli-vs-api-identifiers.md,graphql-api.md,issue-management.md,milestone-api.md,ork-delta.md,pr-workflows.md,projects-v2.md}}|github,gh,cli,issues,pr,milestones,projects,api
-|memory:{SKILL.md,references/{category-detection.md,confirmation-templates.md,entity-extraction-workflow.md,examples.md,graph-operations.md,housekeeping.md,index-budget.md,memory-commands.md,mermaid-patterns.md,safe-deletes.md,session-resume-patterns.md,verb-dream.md}}|memory,best-practices,graph,session,context,search,remember,dream
+|:{SKILL.md}
 ```

@@ -3,8 +3,9 @@ name: api-design
 license: MIT
 compatibility: "Claude Code 2.1.332+."
 description: "API wire contracts for REST and GraphQL: resource shape, versioning and deprecation, RFC 9457 errors, OpenAPI. Use when designing an endpoint contract. Not for runtime code (use python-backend)."
-user-invocable: false
-disable-model-invocation: false
+user-invocable: true
+argument-hint: "[topic or question]"
+disable-model-invocation: true
 metadata:
   owner-agent: "backend-system-architect"
   category: document-asset-creation

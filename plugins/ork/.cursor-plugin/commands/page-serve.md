@@ -139,6 +139,6 @@ human a page (glyph, visualize-plan, expect) are the ones to keep pointed here.
 ## Related skills
 
 - `dev`, the dev-loop sibling for framework apps (portless wrapping a dev command)
-- `portless` (the reference skill, model-invoked): service install, LAN mode, gotchas
+- upstream portless (https://github.com/vercel-labs/portless): service install, LAN mode, gotchas
 - `glyph`, `visualize-plan`, and the separate `playground` plugin, the producers of pages this serves
 - `expect`, browser verification against the URL this prints

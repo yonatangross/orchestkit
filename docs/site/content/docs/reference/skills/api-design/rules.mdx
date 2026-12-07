@@ -1,0 +1,1618 @@
+---
+title: "API Design: Rules"
+description: "14 rules for the API Design skill: Design agent-facing error responses with RFC 9457 + operational extensions for deterministic AI agent control flow; Keep OpenAPI specifications complete and up-to-date as the API provider-consumer contract; Model REST resources with proper nesting and filters to minimize client round-trips; Follow REST conventions for naming, HTTP methods, and status codes consistently; GraphQL Schema Patterns and FastAPI Integration; Design type-safe GraphQL schemas with Strawberry to prevent N+1 query problems; Define and implement gRPC services with compile-time type safety for microservices; Implement gRPC streaming patterns and interceptors for real-time data and observability; Integrate messaging platforms securely with webhook validation and delivery guarantees; Configure Payload CMS 3.0 collections and access control patterns for Next.js; Stream server-sent events with auto-reconnect for LLM responses and notifications; Implement WebSocket bidirectional streaming with async generator cleanup for resource safety; Implement header-based API versioning with clean URLs and content negotiation; Implement URL path versioning for public APIs without routing conflicts or code duplication"
+---
+
+> Part of the [API Design](/docs/reference/skills/api-design) skill reference. The main page carries the skill itself; this page holds material that used to sit at the bottom of it.
+
+## Rules (14)
+
+### Design agent-facing error responses with RFC 9457 + operational extensions for deterministic AI agent control flow: HIGH
+
+
+## Agent-Facing Error Responses
+
+Extend RFC 9457 Problem Details with agent-specific operational fields that enable deterministic error handling without LLM reasoning.
+
+Provenance: OrchestKit house guidance, not vendor restatement. Landed via #1067 (v7.6.0, 2026-03-15) and maintained for src/skills/api-design; no first-party skill or spec covers agent-facing RFC 9457 extensions.
+
+**Why this matters:** A standard HTML error page costs ~14,000 tokens. A structured RFC 9457 response costs ~250 tokens, a 98% reduction. More importantly, explicit `retryable` and `error_category` fields let agents branch deterministically instead of guessing from status codes.
+
+### Agent Extension Fields
+
+Add these operational fields alongside standard RFC 9457 members:
+
+```python
+from pydantic import BaseModel, Field
+from enum import StrEnum
+from typing import Any
+
+class ErrorCategory(StrEnum):
+    ACCESS_DENIED = "access_denied"         # 401/403 — don't retry
+    RATE_LIMIT = "rate_limit"               # 429 — wait and retry
+    NOT_FOUND = "not_found"                 # 404 — don't retry
+    VALIDATION = "validation"               # 422 — fix input, don't retry
+    CONFIG = "config"                       # Misconfiguration — escalate
+    TIMEOUT = "timeout"                     # 408/504 — retry with backoff
+    SERVER_ERROR = "server_error"           # 500 — retry cautiously
+    QUOTA = "quota"                         # Plan/usage limit — escalate
+    DEPENDENCY = "dependency"               # Upstream failure — retry
+    UNSUPPORTED = "unsupported"             # Method/feature — don't retry
+
+class AgentProblemDetail(BaseModel):
+    """RFC 9457 + agent-facing operational extensions."""
+    # Standard RFC 9457
+    type: str = Field(description="URI identifying the problem type")
+    title: str = Field(description="Short human-readable summary")
+    status: int = Field(ge=400, le=599)
+    detail: str | None = None
+    instance: str | None = None
+
+    # Agent operational extensions
+    error_category: ErrorCategory
+    retryable: bool = Field(description="Explicit: can retry succeed?")
+    retry_after: int | None = Field(
+        default=None,
+        description="Seconds to wait before retrying",
+    )
+    owner_action_required: bool = Field(
+        default=False,
+        description="Whether a human must intervene",
+    )
+    what_you_should_do: str | None = Field(
+        default=None,
+        description="Agent-optimized guidance (< 50 words)",
+    )
+
+    model_config = {"extra": "allow"}
+```
+
+### Error Category → Agent Action Mapping
+
+Design your categories so agents can branch without reasoning:
+
+| Category | Retry? | Agent Action |
+|----------|--------|-------------|
+| `access_denied` | No | Log and escalate |
+| `rate_limit` | Yes | Wait `retry_after` seconds, then retry |
+| `not_found` | No | Report missing resource |
+| `validation` | No | Fix input based on `errors` field |
+| `config` | No | Escalate to owner |
+| `timeout` | Yes | Retry with exponential backoff |
+| `server_error` | Yes | Retry up to 3 times with backoff |
+| `quota` | No | Escalate, plan upgrade needed |
+| `dependency` | Yes | Retry with backoff |
+| `unsupported` | No | Use alternative method/endpoint |
+
+### Content Negotiation Middleware
+
+Serve the same error identity in three formats via `Accept` header:
+
+```python
+from fastapi import Request
+from fastapi.responses import JSONResponse, Response
+import yaml
+
+def negotiate_error_format(request: Request, problem: dict) -> Response:
+    accept = request.headers.get("accept", "")
+
+    if "application/problem+json" in accept or "application/json" in accept:
+        return JSONResponse(
+            status_code=problem["status"],
+            content=problem,
+            media_type="application/problem+json",
+        )
+
+    if "text/markdown" in accept:
+        # LLM-optimized: YAML frontmatter + prose
+        frontmatter = yaml.dump({
+            k: v for k, v in problem.items()
+            if k not in ("what_you_should_do", "detail")
+        }, default_flow_style=False)
+        body = f"""---
+{frontmatter.strip()}
+---
+
+## What Happened
+
+{problem.get("detail", problem["title"])}
+
+## What You Should Do
+
+{problem.get("what_you_should_do", "Contact support.")}
+"""
+        return Response(
+            content=body,
+            status_code=problem["status"],
+            media_type="text/markdown",
+        )
+
+    # Default: HTML for browsers (existing error pages)
+    return render_html_error(problem)
+```
+
+**Precedence rule:** First explicit structured type in Accept wins. Bare `*/*` defaults to HTML.
+
+### Agent-Optimized Response Examples
+
+**Rate limit (agent gets deterministic retry signal):**
+```json
+{
+  "type": "https://api.example.com/problems/rate-limit-exceeded",
+  "title": "Rate Limit Exceeded",
+  "status": 429,
+  "detail": "You have exceeded 100 requests per minute.",
+  "error_category": "rate_limit",
+  "retryable": true,
+  "retry_after": 30,
+  "owner_action_required": false,
+  "what_you_should_do": "Wait 30 seconds, then retry with exponential backoff."
+}
+```
+
+**Agent control flow (deterministic, no LLM reasoning needed):**
+```python
+async def handle_api_error(response: httpx.Response) -> str:
+    if response.headers.get("content-type", "").startswith("application/problem"):
+        error = response.json()
+    else:
+        return f"unstructured_error_{response.status_code}"
+
+    if error.get("retryable"):
+        wait = error.get("retry_after", 30)
+        await asyncio.sleep(wait)
+        return f"retry_after_{wait}s"
+
+    if error.get("owner_action_required"):
+        return f"escalate_{error.get('error_category')}"
+
+    return f"stop_{error.get('error_category')}_{error.get('status')}"
+```
+
+### Token Efficiency Budget
+
+| Format | Typical Size | Tokens | Use Case |
+|--------|-------------|--------|----------|
+| HTML error page | ~46 KB | ~14,000 | Browser rendering |
+| JSON (problem+json) | ~500 B | ~250 | Agent control flow |
+| Markdown (YAML + prose) | ~800 B | ~220 | LLM context window |
+
+**Rule:** Agent-facing error responses MUST stay under 300 tokens. Omit HTML, CSS, and verbose prose.
+
+### Anti-Patterns (FORBIDDEN)
+
+```python
+# NEVER return HTML to agents — wastes 14,000 tokens
+return HTMLResponse("<h1>Error 429</h1><p>Too many requests</p>")
+
+# NEVER omit retryable field — forces agent to guess
+return {"type": "...", "status": 429, "detail": "Rate limited"}
+
+# NEVER use ambiguous categories
+return {"error_category": "error"}  # Useless — be specific
+
+# NEVER put retry logic in prose only
+return {"what_you_should_do": "Please wait 30 seconds and try again"}
+# ↑ Missing retryable: true and retry_after: 30 — agent must parse prose
+```
+
+**Incorrect, status code only, agent must guess:**
+```python
+return JSONResponse({"error": "Too many requests"}, status_code=429)
+```
+
+**Correct, structured fields, agent branches deterministically:**
+```python
+return JSONResponse(
+    content={
+        "type": "https://api.example.com/problems/rate-limit-exceeded",
+        "title": "Rate Limit Exceeded",
+        "status": 429,
+        "error_category": "rate_limit",
+        "retryable": True,
+        "retry_after": 30,
+        "owner_action_required": False,
+        "what_you_should_do": "Wait 30 seconds, then retry.",
+    },
+    status_code=429,
+    media_type="application/problem+json",
+)
+```
+
+### Key Rules
+
+- Always include `error_category` and `retryable` on every error response
+- Set `retry_after` (seconds) whenever `retryable` is true
+- Set `owner_action_required` when the API consumer cannot self-resolve
+- Keep `what_you_should_do` under 50 words, it enters the LLM context
+- Use `Accept` header content negotiation: `application/problem+json` for agents, `text/markdown` for LLMs, `text/html` for browsers
+- Design 8-15 error categories per domain, enough for deterministic branching, few enough to be learnable
+- Agents should send `Accept: application/problem+json, */*` to signal structured error preference
+
+
+### Keep OpenAPI specifications complete and up-to-date as the API provider-consumer contract: HIGH
+
+
+## OpenAPI Specifications
+
+Patterns for creating comprehensive OpenAPI 3.1 specifications with proper schema definitions, authentication, and error documentation.
+
+**OpenAPI 3.1 Structure:**
+
+```yaml
+openapi: 3.1.0
+
+info:
+  title: Your API Name
+  version: 1.0.0
+  description: |
+    Brief description of what this API does.
+
+    ## Authentication
+    This API uses Bearer tokens for authentication.
+
+    ## Rate Limiting
+    - 1000 requests per hour per API key
+
+servers:
+  - url: https://api.company.com/v1
+    description: Production server
+  - url: http://localhost:3000/v1
+    description: Local development
+```
+
+**Endpoint Documentation with FastAPI:**
+
+```python
+@router.get(
+    "/analyses/{analysis_id}",
+    responses={
+        404: {"model": ErrorResponse, "description": "Analysis not found"},
+        500: {"model": ErrorResponse, "description": "Internal server error"},
+    },
+    summary="Get analysis details",
+    description="Retrieve detailed information about a specific analysis",
+)
+async def get_analysis(
+    analysis_id: Annotated[uuid.UUID, Path(description="Analysis UUID")]
+) -> AnalysisResponse:
+    ...
+```
+
+**Reusable Components:**
+
+```yaml
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  parameters:
+    PageParam:
+      name: page
+      in: query
+      schema:
+        type: integer
+        minimum: 1
+        default: 1
+
+    PerPageParam:
+      name: per_page
+      in: query
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 20
+
+  headers:
+    X-RateLimit-Limit:
+      description: Maximum requests allowed per hour
+      schema:
+        type: integer
+        example: 1000
+
+    X-RateLimit-Remaining:
+      description: Requests remaining in current window
+      schema:
+        type: integer
+
+  schemas:
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code:
+              type: string
+              example: "VALIDATION_ERROR"
+            message:
+              type: string
+            details:
+              type: array
+              items:
+                type: object
+                properties:
+                  field:
+                    type: string
+                  message:
+                    type: string
+            request_id:
+              type: string
+
+  responses:
+    NotFoundError:
+      description: Resource not found
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+
+    ValidationError:
+      description: Validation failed
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+```
+
+**Per-Version OpenAPI Docs:**
+
+```python
+from fastapi import FastAPI
+from fastapi.openapi.utils import get_openapi
+
+def custom_openapi_v1():
+    return get_openapi(
+        title="OrchestKit API",
+        version="1.0.0",
+        routes=v1_router.routes,
+    )
+
+def custom_openapi_v2():
+    return get_openapi(
+        title="OrchestKit API",
+        version="2.0.0",
+        routes=v2_router.routes,
+    )
+
+app.mount("/docs/v1", create_docs_app(custom_openapi_v1))
+app.mount("/docs/v2", create_docs_app(custom_openapi_v2))
+```
+
+**Pydantic Schema Validation:**
+
+```python
+from pydantic import BaseModel, HttpUrl, Field
+
+class AnalyzeRequest(BaseModel):
+    url: HttpUrl
+    analysis_id: str | None = None
+    skill_level: str = Field(
+        default="beginner",
+        pattern="^(beginner|intermediate|advanced)$",
+    )
+```
+
+**Incorrect, Missing response documentation:**
+```python
+# No response schema or error docs
+@router.get("/analyses/{id}")
+async def get_analysis(id: str):
+    return await service.get(id)
+```
+
+**Correct, Full OpenAPI documentation:**
+```python
+@router.get(
+    "/analyses/{id}",
+    responses={
+        404: {"model": ErrorResponse, "description": "Analysis not found"},
+        500: {"model": ErrorResponse, "description": "Internal error"}
+    },
+    summary="Get analysis details"
+)
+async def get_analysis(id: Annotated[str, Path(description="Analysis UUID")]) -> AnalysisResponse:
+    return await service.get(id)
+```
+
+**Key rules:**
+- Use OpenAPI 3.1 for all new API specifications
+- Define reusable schemas, parameters, and responses in `components`
+- Document all error responses with examples
+- Include security schemes and rate limit headers
+- Generate per-version documentation when versioning
+
+
+### Model REST resources with proper nesting and filters to minimize client round-trips: HIGH
+
+
+## Resource Modeling
+
+Patterns for modeling API resources with hierarchical relationships, filtering, sorting, and field selection.
+
+**Hierarchical Relationships:**
+
+```
+# Express ownership and containment through URL hierarchy
+GET /api/v1/analyses/{analysis_id}/artifact
+GET /api/v1/teams/{team_id}/members
+POST /api/v1/projects/{project_id}/tasks
+
+# NOT query params for primary relationships
+GET /api/v1/artifact?analysis_id={id}      # Avoid
+GET /api/v1/analysis_artifact/{id}          # Avoid
+```
+
+**Query Parameter Filtering:**
+
+```python
+@router.get("/analyses")
+async def list_analyses(
+    status: str | None = None,
+    content_type: str | None = None,
+    created_after: datetime | None = None,
+    created_before: datetime | None = None,
+) -> list[AnalysisResponse]:
+    filters = {}
+    if status:
+        filters["status"] = status
+    if content_type:
+        filters["content_type"] = content_type
+    return await repo.find_all(filters=filters)
+```
+
+**Usage:**
+```
+GET /api/v1/analyses?status=completed&content_type=article
+GET /api/v1/analyses?created_after=2025-01-01&created_before=2025-12-31
+```
+
+**Sorting:**
+
+```python
+@router.get("/analyses")
+async def list_analyses(
+    sort: str = Query(default="-created_at"),
+) -> list[AnalysisResponse]:
+    direction = "desc" if sort.startswith("-") else "asc"
+    field = sort.lstrip("-")
+    return await repo.find_all(order_by=field, direction=direction)
+```
+
+**Usage:**
+```
+GET /api/v1/analyses?sort=-created_at       # Newest first
+GET /api/v1/analyses?sort=title             # Alphabetical
+```
+
+**Field Selection (Sparse Fieldsets):**
+
+```python
+@router.get("/analyses")
+async def list_analyses(
+    fields: str | None = None,
+) -> list[dict[str, Any]]:
+    selected_fields = fields.split(",") if fields else None
+    results = await repo.find_all()
+
+    if selected_fields:
+        return [
+            {k: v for k, v in item.model_dump().items() if k in selected_fields}
+            for item in results
+        ]
+    return results
+```
+
+**Usage:**
+```
+GET /api/v1/analyses?fields=id,title,status
+```
+
+**GraphQL Connection Pattern (for GraphQL APIs):**
+
+```graphql
+type Query {
+  users(first: Int, after: String): UserConnection!
+}
+
+type UserConnection {
+  edges: [UserEdge!]!
+  pageInfo: PageInfo!
+  totalCount: Int!
+}
+
+type UserEdge {
+  node: User!
+  cursor: String!
+}
+
+type PageInfo {
+  hasNextPage: Boolean!
+  hasPreviousPage: Boolean!
+  startCursor: String
+  endCursor: String
+}
+```
+
+**Best Practices:**
+
+```python
+# Empty collections: Return empty array, not null
+{"data": []}   # Correct
+{"data": null}  # Wrong
+
+# Deleted resources: Return 404, not null
+# 404 Not Found (correct)
+# {"data": null} (wrong)
+
+# Null fields: Be explicit
+{"title": null, "description": ""}  # Clear intent
+```
+
+**Incorrect, Flat URLs with query params for hierarchy:**
+```typescript
+// Parent relationship in query param
+GET /api/v1/artifacts?analysis_id=abc-123
+```
+
+**Correct, Hierarchical URLs:**
+```typescript
+// Express ownership in URL structure
+GET /api/v1/analyses/abc-123/artifacts
+```
+
+**Key rules:**
+- Use hierarchical URLs for parent-child relationships
+- Support filtering via query parameters on list endpoints
+- Use `-field` prefix for descending sort order
+- Return empty arrays (not null) for empty collections
+- Provide field selection for bandwidth optimization
+
+
+### Follow REST conventions for naming, HTTP methods, and status codes consistently: HIGH
+
+
+## REST API Conventions
+
+Standard conventions for RESTful API design covering resource naming, HTTP methods, status codes, and pagination.
+
+**Resource Naming:**
+
+```
+# Plural nouns for collections
+GET /users
+GET /users/123
+POST /users
+
+# Hierarchical relationships
+GET /users/123/orders          # Orders for specific user
+GET /teams/5/members           # Members of specific team
+POST /projects/10/tasks        # Create task in project 10
+
+# Kebab-case for multi-word resources
+/shopping-carts
+/order-items
+/user-preferences
+```
+
+**HTTP Methods:**
+
+| Method | Purpose | Idempotent | Safe | Example |
+|--------|---------|------------|------|---------|
+| GET | Retrieve resource(s) | Yes | Yes | `GET /users/123` |
+| POST | Create resource | No | No | `POST /users` |
+| PUT | Replace entire resource | Yes | No | `PUT /users/123` |
+| PATCH | Partial update | No | No | `PATCH /users/123` |
+| DELETE | Remove resource | Yes | No | `DELETE /users/123` |
+
+**Status Codes:**
+
+| Code | Name | Use Case |
+|------|------|----------|
+| 200 | OK | Successful GET, PUT, PATCH |
+| 201 | Created | Successful POST (include `Location` header) |
+| 204 | No Content | Successful DELETE |
+| 400 | Bad Request | Invalid request syntax |
+| 401 | Unauthorized | Missing or invalid auth |
+| 403 | Forbidden | Authenticated but not authorized |
+| 404 | Not Found | Resource doesn't exist |
+| 409 | Conflict | Duplicate/constraint violation |
+| 422 | Unprocessable | Validation failed |
+| 429 | Too Many Requests | Rate limit exceeded |
+| 500 | Internal Error | Server error |
+
+**Cursor-Based Pagination (Recommended):**
+
+```python
+@router.get("/analyses")
+async def list_analyses(
+    cursor: str | None = None,
+    limit: int = Query(default=20, le=100)
+) -> PaginatedResponse:
+    results = await repo.get_paginated(cursor=cursor, limit=limit)
+
+    return {
+        "data": results,
+        "pagination": {
+            "next_cursor": encode_cursor(results[-1].id) if results else None,
+            "has_more": len(results) == limit
+        }
+    }
+```
+
+**Common Pitfalls:**
+
+| Pitfall | Bad | Good |
+|---------|-----|------|
+| Verbs in URLs | `POST /createUser` | `POST /users` |
+| Inconsistent naming | `/users, /userOrders` | `/users, /orders` |
+| Ignoring HTTP methods | `POST /users/123/delete` | `DELETE /users/123` |
+| Exposing internals | `/users-table` | `/users` |
+| Generic errors | `"Something went wrong"` | `"Email already exists"` |
+
+**Incorrect, Verbs in URLs:**
+```python
+# RPC-style endpoints
+POST /createUser
+POST /users/123/delete
+GET /getUserOrders?id=123
+```
+
+**Correct, REST conventions:**
+```python
+# Resource-oriented
+POST /users
+DELETE /users/123
+GET /users/123/orders
+```
+
+**Key rules:**
+- Always use plural nouns for resources
+- Use kebab-case for multi-word resource names
+- Map CRUD to proper HTTP methods
+- Include `Location` header in 201 responses
+- Use cursor-based pagination for large datasets
+
+
+### GraphQL Schema Patterns and FastAPI Integration: HIGH
+
+
+## GraphQL Schema Patterns and FastAPI Integration
+
+**Incorrect, unprotected GraphQL endpoints:**
+```python
+# No authentication or authorization
+@strawberry.type
+class Query:
+    @strawberry.field
+    async def all_users(self, info: strawberry.Info) -> list[User]:
+        return await info.context.user_service.list_all()  # Anyone can see all users!
+
+# Exposing internal IDs
+@strawberry.type
+class User:
+    id: int  # Exposes auto-increment ID!
+```
+
+**Correct, permission classes for authorization:**
+```python
+from strawberry.permission import BasePermission
+
+class IsAuthenticated(BasePermission):
+    message = "User is not authenticated"
+
+    async def has_permission(self, source, info: strawberry.Info, **kwargs) -> bool:
+        return info.context.current_user_id is not None
+
+class IsAdmin(BasePermission):
+    message = "Admin access required"
+
+    async def has_permission(self, source, info: strawberry.Info, **kwargs) -> bool:
+        user_id = info.context.current_user_id
+        if not user_id:
+            return False
+        user = await info.context.user_service.get(user_id)
+        return user and user.role == "admin"
+
+@strawberry.type
+class Query:
+    @strawberry.field(permission_classes=[IsAuthenticated])
+    async def me(self, info: strawberry.Info) -> User:
+        return await info.context.user_service.get(info.context.current_user_id)
+
+    @strawberry.field(permission_classes=[IsAdmin])
+    async def all_users(self, info: strawberry.Info) -> list[User]:
+        return await info.context.user_service.list_all()
+```
+
+**Correct, FastAPI integration with context getter:**
+```python
+from strawberry.fastapi import GraphQLRouter
+
+schema = strawberry.Schema(query=Query, mutation=Mutation, subscription=Subscription)
+
+async def get_context(request: Request, user_service=Depends(get_user_service)) -> GraphQLContext:
+    return GraphQLContext(request=request, user_service=user_service)
+
+graphql_router = GraphQLRouter(schema, context_getter=get_context, graphiql=True)
+app = FastAPI()
+app.include_router(graphql_router, prefix="/graphql")
+```
+
+**Correct, subscriptions with Redis PubSub:**
+```python
+@strawberry.type
+class Subscription:
+    @strawberry.subscription
+    async def user_updated(self, info: strawberry.Info, user_id: strawberry.ID) -> AsyncGenerator[User, None]:
+        async for message in info.context.pubsub.subscribe(f"user:{user_id}:updated"):
+            yield User(**message)
+```
+
+Key decisions:
+- Use opaque IDs (strawberry.ID) not internal auto-increment
+- Permission classes for field-level authorization
+- Redis PubSub for subscription horizontal scaling
+- Context getter for dependency injection
+
+
+### Design type-safe GraphQL schemas with Strawberry to prevent N+1 query problems: HIGH
+
+
+## Strawberry GraphQL Schema Design
+
+**Incorrect, N+1 queries in resolvers:**
+```python
+# Making database calls in resolver loops
+@strawberry.type
+class Post:
+    author_id: strawberry.ID
+
+    @strawberry.field
+    async def author(self, info: strawberry.Info) -> "User":
+        # N+1: One query per post!
+        return await db.get_user(self.author_id)
+```
+
+**Correct, DataLoader for batched loading:**
+```python
+from strawberry.dataloader import DataLoader
+
+class UserLoader(DataLoader[str, "User"]):
+    def __init__(self, user_repo):
+        super().__init__(load_fn=self.batch_load)
+        self.user_repo = user_repo
+
+    async def batch_load(self, keys: list[str]) -> list["User"]:
+        users = await self.user_repo.get_many(keys)
+        user_map = {u.id: u for u in users}
+        return [user_map.get(key) for key in keys]
+
+@strawberry.type
+class Post:
+    author_id: strawberry.ID
+
+    @strawberry.field
+    async def author(self, info: strawberry.Info) -> "User":
+        return await info.context.user_loader.load(self.author_id)
+```
+
+**Correct, type-safe schema with Private fields:**
+```python
+import strawberry
+from strawberry import Private
+
+@strawberry.type
+class User:
+    id: strawberry.ID
+    email: str
+    name: str
+    password_hash: Private[str]  # Not exposed in schema
+
+    @strawberry.field
+    def display_name(self) -> str:
+        return f"{self.name} ({self.email})"
+
+@strawberry.input
+class CreateUserInput:
+    email: str
+    name: str
+    password: str
+```
+
+**Correct, union types for mutation error handling:**
+```python
+@strawberry.type
+class CreateUserSuccess:
+    user: User
+
+@strawberry.type
+class UserError:
+    message: str
+    code: str
+    field: str | None = None
+
+@strawberry.type
+class CreateUserError:
+    errors: list[UserError]
+
+CreateUserResult = strawberry.union("CreateUserResult", [CreateUserSuccess, CreateUserError])
+```
+
+Key decisions:
+- Schema approach: Code-first with Strawberry types
+- N+1 prevention: DataLoader for ALL nested resolvers
+- Pagination: Relay-style cursor pagination
+- Auth: Permission classes (IsAuthenticated, IsAdmin)
+- Errors: Union types for mutations
+- Use when: Complex data relationships, client-driven fetching, real-time subscriptions
+- Do NOT use when: Simple CRUD (use REST), internal microservices (use gRPC)
+
+
+### Define and implement gRPC services with compile-time type safety for microservices: HIGH
+
+
+## gRPC Service Definition and Implementation
+
+**Incorrect, REST for internal service communication:**
+```python
+# Using REST for high-frequency internal calls
+response = requests.post("http://user-service/api/users",
+                         json={"email": email, "name": name})
+# High serialization overhead, no compile-time validation, manual error mapping
+```
+
+**Correct, protobuf service definition:**
+```text
+syntax = "proto3";
+package user.v1;
+
+import "google/protobuf/timestamp.proto";
+
+service UserService {
+  rpc GetUser(GetUserRequest) returns (User);
+  rpc CreateUser(CreateUserRequest) returns (User);
+  rpc ListUsers(ListUsersRequest) returns (stream User);       // Server streaming
+  rpc BulkCreateUsers(stream CreateUserRequest) returns (BulkCreateResponse);  // Client streaming
+}
+
+message User {
+  string id = 1;
+  string email = 2;
+  string name = 3;
+  UserStatus status = 4;
+  google.protobuf.Timestamp created_at = 5;
+}
+
+enum UserStatus {
+  USER_STATUS_UNSPECIFIED = 0;
+  USER_STATUS_ACTIVE = 1;
+  USER_STATUS_INACTIVE = 2;
+}
+```
+
+**Correct, async server implementation:**
+```python
+import grpc.aio
+from app.protos import user_service_pb2 as pb2, user_service_pb2_grpc as pb2_grpc
+
+class UserServiceServicer(pb2_grpc.UserServiceServicer):
+    async def GetUser(self, request, context):
+        user = await self.user_repo.get(request.user_id)
+        if not user:
+            await context.abort(grpc.StatusCode.NOT_FOUND, f"User {request.user_id} not found")
+        return self._to_proto(user)
+
+    async def CreateUser(self, request, context):
+        if not request.email or "@" not in request.email:
+            await context.abort(grpc.StatusCode.INVALID_ARGUMENT, "Invalid email")
+        user = await self.user_repo.create(email=request.email, name=request.name)
+        return self._to_proto(user)
+```
+
+**Correct, client with timeout and retry:**
+```python
+class UserServiceClient:
+    def __init__(self, host: str = "localhost:50051"):
+        self.channel = grpc.insecure_channel(host, options=[
+            ("grpc.keepalive_time_ms", 30000),
+            ("grpc.keepalive_timeout_ms", 10000),
+        ])
+        self.stub = pb2_grpc.UserServiceStub(self.channel)
+
+    def get_user(self, user_id: str, timeout: float = 5.0):
+        try:
+            return self.stub.GetUser(pb2.GetUserRequest(user_id=user_id), timeout=timeout)
+        except grpc.RpcError as e:
+            if e.code() == grpc.StatusCode.NOT_FOUND:
+                raise UserNotFoundError(user_id)
+            raise
+```
+
+Key decisions:
+- Proto organization: One service per file, shared messages in common.proto
+- Versioning: Package version (user.v1, user.v2), backward compatible
+- Always set client-side deadlines (timeout)
+- Always include health checks for load balancers
+- Use when: Internal microservices, streaming, polyglot, strong typing needed
+- Do NOT use when: Public APIs (use REST/GraphQL), simple CRUD, no HTTP/2
+
+
+### Implement gRPC streaming patterns and interceptors for real-time data and observability: HIGH
+
+
+## gRPC Streaming and Interceptors
+
+**Incorrect, ignoring stream cancellation:**
+```python
+# Client may disconnect but server keeps processing
+def ListUsers(self, request, context):
+    for user in all_users:
+        yield self._to_proto(user)  # No cancellation check!
+```
+
+**Correct, server streaming with cancellation check:**
+```python
+def ListUsers(self, request, context):
+    """Server streaming: yield users one by one."""
+    for user in self.user_repo.iterate(page_size=request.page_size or 100):
+        if not context.is_active():  # Check if client disconnected
+            return
+        yield self._to_proto(user)
+```
+
+**Correct, bidirectional streaming:**
+```python
+async def UserUpdates(self, request_iterator, context):
+    """Bidirectional: receive updates, yield results."""
+    async for request in request_iterator:
+        if not context.is_active():
+            return
+        user = await self.user_repo.update(request.user_id, request.changes)
+        yield self._to_proto(user)
+```
+
+**Correct, auth interceptor:**
+```python
+class AuthInterceptor(grpc.ServerInterceptor):
+    def __init__(self, auth_service):
+        self.auth_service = auth_service
+        self.public_methods = {"/user.v1.UserService/CreateUser"}
+
+    def intercept_service(self, continuation, handler_call_details):
+        if handler_call_details.method not in self.public_methods:
+            metadata = dict(handler_call_details.invocation_metadata)
+            token = metadata.get("authorization", "").replace("Bearer ", "")
+            if not token or not self.auth_service.verify(token):
+                return grpc.unary_unary_rpc_method_handler(
+                    lambda req, ctx: ctx.abort(grpc.StatusCode.UNAUTHENTICATED, "Invalid token")
+                )
+        return continuation(handler_call_details)
+```
+
+**Correct, client retry interceptor with exponential backoff:**
+```python
+class RetryInterceptor(grpc.UnaryUnaryClientInterceptor):
+    def __init__(self, max_retries: int = 3):
+        self.max_retries = max_retries
+        self.retry_codes = {grpc.StatusCode.UNAVAILABLE, grpc.StatusCode.DEADLINE_EXCEEDED}
+
+    def intercept_unary_unary(self, continuation, client_call_details, request):
+        for attempt in range(self.max_retries):
+            try:
+                return continuation(client_call_details, request)
+            except grpc.RpcError as e:
+                if e.code() not in self.retry_codes or attempt == self.max_retries - 1:
+                    raise
+                time.sleep(2 ** attempt)  # Exponential backoff
+```
+
+Key decisions:
+- Server streaming: Always check `context.is_active()` before yielding
+- Auth: Interceptor with metadata, JWT tokens, public method allowlist
+- Retry: Exponential backoff, only retry UNAVAILABLE and DEADLINE_EXCEEDED
+- Always close channels to prevent resource leaks
+- Never skip deadline/timeout on client calls
+
+
+### Integrate messaging platforms securely with webhook validation and delivery guarantees: HIGH
+
+
+# Messaging Platform Integrations
+
+## Platform Selection
+
+| Platform | API Style | Best For | Limitations |
+|----------|-----------|----------|-------------|
+| WhatsApp (WAHA) | REST + Webhooks | Business messaging, notifications | Session management, rate limits |
+| Telegram Bot API | REST + Webhooks/Polling | Interactive bots, commands | 30 msg/sec per bot |
+| Slack | REST + Events API | Team workflows, notifications | Workspace-scoped |
+
+## WhatsApp via WAHA
+
+```typescript
+// Send message via WAHA (WhatsApp HTTP API)
+const response = await fetch(`${WAHA_URL}/api/sendText`, {
+  method: "POST",
+  headers: { "Content-Type": "application/json" },
+  body: JSON.stringify({
+    chatId: `${phone}@c.us`,
+    text: message,
+    session: "default",
+  }),
+});
+```
+
+## Telegram Bot API
+
+```typescript
+// Set webhook for Telegram bot
+await fetch(`https://api.telegram.org/bot${TOKEN}/setWebhook`, {
+  method: "POST",
+  headers: { "Content-Type": "application/json" },
+  body: JSON.stringify({
+    url: `${BASE_URL}/api/telegram/webhook`,
+    secret_token: WEBHOOK_SECRET,
+  }),
+});
+```
+
+## Webhook Security (Critical)
+
+Every platform provides a signature verification mechanism. **Always verify.**
+
+```typescript
+// Telegram: verify secret_token header
+function verifyTelegramWebhook(req: Request): boolean {
+  return req.headers["x-telegram-bot-api-secret-token"] === WEBHOOK_SECRET;
+}
+```
+
+- **WhatsApp WAHA**: API key header authentication
+- **Telegram**: `secret_token` in webhook registration, verified via header
+- **Slack**: HMAC-SHA256 signing secret verification
+
+## Anti-Patterns
+
+**Incorrect:**
+- Processing webhooks without signature verification, anyone can POST fake messages
+- Synchronous processing of incoming messages, webhook timeout causes retries
+- No idempotency on webhook handlers, duplicate messages on retry
+
+**Correct:**
+- Always verify webhook signatures before processing
+- Acknowledge webhook immediately (200 OK), process async via queue
+- Store message IDs and deduplicate on retry
+- Rate-limit outgoing messages per platform limits
+
+## References
+
+- `references/whatsapp-waha.md`: WAHA setup, session lifecycle, message types
+- `references/telegram-bot-api.md`: Bot setup, webhook config, keyboard patterns
+- `references/webhook-security.md`: Signature verification patterns per platform
+
+
+### Configure Payload CMS 3.0 collections and access control patterns for Next.js: HIGH
+
+
+# Payload CMS 3.0 Patterns
+
+## CMS Selection Decision Tree
+
+| Factor | Payload | Sanity | Strapi |
+|--------|---------|--------|--------|
+| Runtime | Next.js (self-hosted) | Hosted (GROQ API) | Node.js (self-hosted) |
+| TypeScript | First-class, generated types | Plugin-based | Partial |
+| Data ownership | Full (your DB) | Sanity cloud | Full (your DB) |
+| Admin UI | Customizable React | Sanity Studio | Built-in |
+| Best for | Next.js apps, developer-owned | Content teams, editorial | REST-first APIs |
+
+**Choose Payload when**: Next.js project, need full data ownership, developer-first workflow.
+**Choose Sanity when**: Content-heavy editorial teams, need hosted GROQ API, real-time collaboration.
+
+## Collection Design
+
+```typescript
+// Payload 3.0 collection config
+import type { CollectionConfig } from "payload";
+
+export const Posts: CollectionConfig = {
+  slug: "posts",
+  admin: { useAsTitle: "title" },
+  access: {
+    read: () => true,
+    create: ({ req: { user } }) => Boolean(user),
+    update: ({ req: { user } }) => user?.role === "admin",
+    delete: ({ req: { user } }) => user?.role === "admin",
+  },
+  fields: [
+    { name: "title", type: "text", required: true },
+    { name: "content", type: "richText" },
+    { name: "author", type: "relationship", relationTo: "users" },
+    { name: "status", type: "select", options: ["draft", "published"] },
+  ],
+  hooks: {
+    beforeChange: [({ data }) => ({ ...data, updatedAt: new Date() })],
+  },
+};
+```
+
+## Access Control Patterns
+
+- **Collection-level**: `read`, `create`, `update`, `delete` functions
+- **Field-level**: Per-field `access` for sensitive data
+- **Role-based**: Check `user.role` in access functions
+- **Local API**: Uses `overrideAccess: true` by default, be explicit when calling from server
+
+## Anti-Patterns
+
+**Incorrect:**
+- Using Local API without `overrideAccess: false` in user-facing code, bypasses all access control
+- Putting business logic in hooks instead of service layer, untestable
+- Storing large files in the database, use S3/R2 upload adapter
+
+**Correct:**
+- Always set `overrideAccess: false` in API routes that serve user requests
+- Keep hooks thin, validate/transform only, delegate to services
+- Configure upload collections with S3-compatible storage adapter
+
+## References
+
+- `references/payload-vs-sanity.md`: Detailed comparison, decision matrix, migration paths
+- Collection design (field types, relationships, blocks, validation) and access control (RBAC, field-level, multi-tenant) are first-party documented: https://payloadcms.com/docs
+
+
+### Stream server-sent events with auto-reconnect for LLM responses and notifications: HIGH
+
+
+## Server-Sent Events (SSE) Streaming
+
+**Incorrect, no keepalive or cleanup:**
+```python
+# No keepalive, no abort handling, no reconnection support
+@app.get("/stream")
+async def stream():
+    async def generate():
+        for item in data:
+            yield f"data: {item}\n\n"
+    return StreamingResponse(generate(), media_type="text/event-stream")
+```
+
+**Correct, SSE with keepalive and abort handling (Next.js):**
+```typescript
+export async function GET(req: Request) {
+  const encoder = new TextEncoder()
+
+  const stream = new ReadableStream({
+    async start(controller) {
+      controller.enqueue(encoder.encode('data: Hello\n\n'))
+
+      // Keep connection alive every 30s
+      const interval = setInterval(() => {
+        controller.enqueue(encoder.encode(': keepalive\n\n'))
+      }, 30000)
+
+      // Cleanup on client disconnect
+      req.signal.addEventListener('abort', () => {
+        clearInterval(interval)
+        controller.close()
+      })
+    }
+  })
+
+  return new Response(stream, {
+    headers: {
+      'Content-Type': 'text/event-stream',
+      'Cache-Control': 'no-cache',
+      'Connection': 'keep-alive',
+    }
+  })
+}
+```
+
+**Correct, LLM token streaming pattern:**
+```typescript
+export async function POST(req: Request) {
+  const { messages } = await req.json()
+  const stream = await openai.chat.completions.create({ model: 'gpt-5.5', messages, stream: true })
+  const encoder = new TextEncoder()
+
+  return new Response(
+    new ReadableStream({
+      async start(controller) {
+        for await (const chunk of stream) {
+          const content = chunk.choices[0]?.delta?.content
+          if (content) {
+            controller.enqueue(encoder.encode("data: " + JSON.stringify({ content }) + "\n\n"))
+          }
+        }
+        controller.enqueue(encoder.encode('data: [DONE]\n\n'))
+        controller.close()
+      }
+    }),
+    { headers: { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache' } }
+  )
+}
+```
+
+**Correct, reconnecting client with exponential backoff:**
+```typescript
+class ReconnectingEventSource {
+  private eventSource: EventSource | null = null
+  private reconnectDelay = 1000
+  private maxReconnectDelay = 30000
+
+  constructor(private url: string, private onMessage: (data: string) => void) {
+    this.connect()
+  }
+
+  private connect() {
+    this.eventSource = new EventSource(this.url)
+    this.eventSource.onmessage = (event) => {
+      this.reconnectDelay = 1000
+      this.onMessage(event.data)
+    }
+    this.eventSource.onerror = () => {
+      this.eventSource?.close()
+      setTimeout(() => this.connect(), this.reconnectDelay)
+      this.reconnectDelay = Math.min(this.reconnectDelay * 2, this.maxReconnectDelay)
+    }
+  }
+}
+```
+
+Key decisions:
+- SSE for one-way server-to-client (LLM streaming, notifications)
+- Keepalive every 30s to prevent timeouts
+- Handle browser 6-connection-per-domain limit (use HTTP/2)
+- Exponential backoff for reconnection (1s to 30s)
+
+
+### Implement WebSocket bidirectional streaming with async generator cleanup for resource safety: HIGH
+
+
+## WebSocket and Async Generator Patterns
+
+**Incorrect, no message validation or heartbeat:**
+```python
+# No heartbeat, no validation, no reconnection
+wss.on('connection', (ws) => {
+  ws.on('message', (data) => {
+    wss.clients.forEach((client) => client.send(data))  // Raw broadcast!
+  })
+})
+```
+
+**Correct, WebSocket with heartbeat and validation:**
+```typescript
+const wss = new WebSocketServer({ port: 8080 })
+
+wss.on('connection', (ws) => {
+  // Heartbeat
+  const heartbeat = setInterval(() => ws.ping(), 30000)
+
+  ws.on('message', (data) => {
+    const parsed = JSON.parse(data.toString())
+    // Validate message structure
+    if (!parsed.type || !parsed.text) return
+
+    // Broadcast to connected clients
+    wss.clients.forEach((client) => {
+      if (client !== ws && client.readyState === WebSocket.OPEN) {
+        client.send(JSON.stringify(parsed))
+      }
+    })
+  })
+
+  ws.on('close', () => clearInterval(heartbeat))
+})
+```
+
+**Incorrect, async generator without cleanup:**
+```python
+# Generator not closed if exception occurs mid-iteration
+async for chunk in external_api_stream():  # Resource leak if exception!
+    yield process(chunk)
+```
+
+**Correct, aclosing() for guaranteed async generator cleanup:**
+```python
+from contextlib import aclosing
+
+# Guaranteed cleanup with aclosing()
+async def stream_llm_response(prompt: str):
+    async with aclosing(llm.astream(prompt)) as stream:
+        async for chunk in stream:
+            yield chunk.content
+
+# Consumption with proper cleanup
+async def consume():
+    async with aclosing(stream_llm_response("Hello")) as response:
+        async for token in response:
+            handle(token)
+```
+
+**When to use aclosing():**
+
+| Scenario | Use aclosing() |
+|----------|----------------|
+| External API streaming (LLM, HTTP) | Always |
+| Database streaming results | Always |
+| File streaming | Always |
+| Simple in-memory generators | Optional |
+| Generator with try/finally cleanup | Always |
+
+Key decisions:
+- WebSocket for bidirectional real-time (chat, collaboration)
+- SSE for one-way server-to-client (use SSE rule instead)
+- Always implement heartbeat/ping-pong for WebSockets
+- Always use `aclosing()` for external resource async generators
+- Implement backpressure with ReadableStream flow control
+- Monitor buffer sizes, pause production when consumer is slow
+
+
+### Implement header-based API versioning with clean URLs and content negotiation: HIGH
+
+
+## Header-Based Versioning
+
+Version selection via HTTP headers for clean URLs, best suited for internal APIs.
+
+**X-API-Version Header:**
+
+```python
+from fastapi import Header, HTTPException, Depends
+
+SUPPORTED_VERSIONS = {1, 2}
+DEFAULT_VERSION = 2
+
+async def get_api_version(
+    x_api_version: str = Header(default="1", alias="X-API-Version")
+) -> int:
+    try:
+        version = int(x_api_version)
+        if version not in SUPPORTED_VERSIONS:
+            raise ValueError()
+        return version
+    except ValueError:
+        raise HTTPException(
+            400,
+            f"Invalid API version. Supported: {SUPPORTED_VERSIONS}",
+        )
+
+@router.get("/users/{user_id}")
+async def get_user(
+    user_id: str,
+    version: int = Depends(get_api_version),
+    service: UserService = Depends(),
+):
+    user = await service.get_user(user_id)
+
+    if version == 1:
+        return UserResponseV1(id=user.id, name=user.full_name)
+    else:
+        return UserResponseV2(
+            id=user.id,
+            first_name=user.first_name,
+            last_name=user.last_name,
+        )
+```
+
+**Content Negotiation (Media Type Versioning):**
+
+```python
+from fastapi import Request
+
+MEDIA_TYPES = {
+    "application/vnd.orchestkit.v1+json": 1,
+    "application/vnd.orchestkit.v2+json": 2,
+    "application/json": 2,  # Default to latest
+}
+
+async def get_version_from_accept(request: Request) -> int:
+    accept = request.headers.get("Accept", "application/json")
+    return MEDIA_TYPES.get(accept, 2)
+
+@router.get("/users/{user_id}")
+async def get_user(
+    user_id: str,
+    version: int = Depends(get_version_from_accept),
+):
+    ...
+```
+
+**Testing Header Versioning:**
+
+```python
+import pytest
+from httpx import AsyncClient
+
+@pytest.mark.asyncio
+async def test_header_versioning(client: AsyncClient):
+    # Request with v1 header
+    response = await client.get(
+        "/api/users/123",
+        headers={"X-API-Version": "1"},
+    )
+    data = response.json()
+    assert "avatar_url" not in data
+
+    # Request with v2 header
+    response = await client.get(
+        "/api/users/123",
+        headers={"X-API-Version": "2"},
+    )
+    data = response.json()
+    assert "avatar_url" in data
+```
+
+**When to Use Header vs URL Path:**
+
+| Criteria | URL Path | Header |
+|----------|----------|--------|
+| **Visibility** | Clear in URL | Hidden in headers |
+| **Testing** | Easy with browser/curl | Needs header tools |
+| **Caching** | CDN-friendly | Requires Vary header |
+| **Best for** | Public APIs | Internal APIs |
+| **Multiple versions** | Separate route trees | Single route tree |
+
+**Incorrect, No default version:**
+```python
+# Breaks when header missing
+async def get_version(x_api_version: str = Header()):
+    return int(x_api_version)  # Error if header absent!
+```
+
+**Correct, Default to latest version:**
+```python
+# Falls back to latest stable version
+async def get_version(
+    x_api_version: str = Header(default="2")
+) -> int:
+    return int(x_api_version)
+```
+
+**Key rules:**
+- Default to latest stable version when header is absent
+- Validate version against a supported versions set
+- Return 400 with helpful message for unsupported versions
+- Use header versioning only for internal APIs
+- Always document which versions are supported
+
+
+### Implement URL path versioning for public APIs without routing conflicts or code duplication: HIGH
+
+
+## URL Path Versioning
+
+The recommended versioning strategy for public APIs using URL path prefixes.
+
+**FastAPI Directory Structure:**
+
+```
+backend/app/
+├── api/
+│   ├── v1/
+│   │   ├── __init__.py
+│   │   ├── routes/
+│   │   │   ├── users.py
+│   │   │   └── analyses.py
+│   │   └── schemas/
+│   │       ├── user.py
+│   │       └── analysis.py
+│   ├── v2/
+│   │   ├── __init__.py
+│   │   ├── routes/
+│   │   │   ├── users.py      # Updated schemas
+│   │   │   └── analyses.py
+│   │   └── schemas/
+│   │       ├── user.py       # New schema version
+│   │       └── analysis.py
+│   └── router.py             # Combines all versions
+├── core/
+└── services/                  # Shared across versions
+```
+
+**Router Setup:**
+
+```python
+# backend/app/api/router.py
+from fastapi import APIRouter
+from app.api.v1.router import router as v1_router
+from app.api.v2.router import router as v2_router
+
+api_router = APIRouter()
+api_router.include_router(v1_router, prefix="/v1")
+api_router.include_router(v2_router, prefix="/v2")
+
+# main.py
+app.include_router(api_router, prefix="/api")
+```
+
+**Version-Specific Schemas:**
+
+```python
+# v1/schemas/user.py
+class UserResponseV1(BaseModel):
+    id: str
+    name: str  # Single name field
+
+# v2/schemas/user.py
+class UserResponseV2(BaseModel):
+    id: str
+    first_name: str  # Split into first/last
+    last_name: str
+    full_name: str   # Computed for convenience
+```
+
+**Shared Business Logic (Version-Agnostic Services):**
+
+```python
+# services/user_service.py (version-agnostic)
+class UserService:
+    async def get_user(self, user_id: str) -> User:
+        return await self.repo.get_by_id(user_id)
+
+# v1/routes/users.py
+@router.get("/{user_id}", response_model=UserResponseV1)
+async def get_user_v1(user_id: str, service: UserService = Depends()):
+    user = await service.get_user(user_id)
+    return UserResponseV1(id=user.id, name=user.full_name)
+
+# v2/routes/users.py
+@router.get("/{user_id}", response_model=UserResponseV2)
+async def get_user_v2(user_id: str, service: UserService = Depends()):
+    user = await service.get_user(user_id)
+    return UserResponseV2(
+        id=user.id,
+        first_name=user.first_name,
+        last_name=user.last_name,
+        full_name=f"{user.first_name} {user.last_name}",
+    )
+```
+
+**Strategy Comparison:**
+
+| Strategy | Example | Pros | Cons |
+|----------|---------|------|------|
+| URL Path | `/api/v1/users` | Simple, visible, cacheable | URL pollution |
+| Header | `X-API-Version: 1` | Clean URLs | Hidden, harder to test |
+| Query Param | `?version=1` | Easy testing | Messy, cache issues |
+| Content-Type | `Accept: application/vnd.api.v1+json` | RESTful | Complex |
+
+**Incorrect, Versioned services:**
+```python
+# Services should be version-agnostic
+class UserServiceV1:
+    async def get_user(self, id: str):
+        ...
+
+class UserServiceV2:
+    async def get_user(self, id: str):
+        ...
+```
+
+**Correct, Version-agnostic services:**
+```python
+# Single service, version handled in response schemas
+class UserService:
+    async def get_user(self, id: str) -> User:
+        return await self.repo.get_by_id(id)
+
+# v1/routes/users.py returns UserResponseV1
+# v2/routes/users.py returns UserResponseV2
+```
+
+**Key rules:**
+- Always start with `/api/v1/` even if no v2 is planned
+- Keep services version-agnostic; only schemas and routes are versioned
+- Use schema inheritance for shared fields across versions
+- Support max 2-3 concurrent versions
+- Never version internal implementation (services, repositories)
+

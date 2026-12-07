@@ -1,0 +1,8 @@
+{
+  "slug": "lean-skills-delete",
+  "source": "docs/refactor--lean-skills-delete/index.html",
+  "title": "Deleting unused skills",
+  "description": "The unused skills are deleted; six on the list stay because something real still uses them.",
+  "tags": ["skills", "cleanup"],
+  "date": "2026-12-07"
+}

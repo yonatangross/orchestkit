@@ -27,26 +27,26 @@ const STATIONS = [
 const DEFAULT_STATION = 'build';
 
 const SKILL_STATION = invert({
-  ask: ['auto', 'help', 'setup', 'doctor', 'configure', 'prd-to-goal', 'dev', 'portless', 'page-serve', 'glyph'],
+  ask: ['auto', 'help', 'setup', 'doctor', 'configure', 'prd-to-goal', 'dev', 'page-serve', 'glyph'],
   plan: [
-    'brainstorm', 'create-research', 'iterate-research', 'create-plan', 'iterate-plan', 'explore', 'assess',
+    'brainstorm', 'explore', 'assess',
     'write-prd', 'visualize-plan', 'architecture-decision-record', 'scope-appropriate-architecture',
-    'review-artifact-comments', 'business-case', 'competitive-analysis', 'market-sizing', 'okr-design',
-    'prioritization', 'product-analytics', 'product-frameworks', 'user-research', 'quality-gates',
+    'business-case', 'competitive-analysis', 'market-sizing', 
+    'product-frameworks', 'quality-gates',
   ],
-  guard: ['careful', 'freeze', 'security-patterns', 'paired-probe'],
+  guard: ['security-patterns', 'paired-probe'],
   check: [
     'review-pr', 'verify', 'expect', 'cover', 'code-review-playbook', 'testing-unit', 'testing-integration',
-    'testing-e2e', 'testing-llm', 'testing-perf', 'bare-eval', 'error-analysis', 'golden-dataset',
-    'storybook-testing', 'audit-full', 'audit-activation', 'errors',
+    'testing-e2e', 'testing-llm', 'testing-perf', 'error-analysis', 
+    'errors',
   ],
   ship: [
-    'commit', 'create-pr', 'ci-debug', 'release-management', 'release-sync', 'devops-deployment',
+    'commit', 'create-pr', 'ci-debug', 'release-sync', 'devops-deployment',
     'github-operations', 'issue-progress-tracking', 'swarm-migrate', 'fix-issue', 'disk-cleanup',
   ],
   remember: [
-    'memory', 'memory-fabric', 'analytics', 'telemetry-inspect', 'prompt-focus',
-    'chain-patterns', 'monitoring-observability',
+    'memory', 'analytics', 'telemetry-inspect', 
+    'chain-patterns', 
   ],
 });
 

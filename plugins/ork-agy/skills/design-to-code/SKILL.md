@@ -1,5 +1,6 @@
 ---
 name: design-to-code
+disable-model-invocation: true
 license: MIT
 compatibility: "Claude Code 2.1.332+. Import and ship modes compose cover, expect, create-pr. Optional: stitch (official Google Stitch), 21st-dev-magic, storybook-mcp (@storybook/addon-mcp, Storybook 10.3+, Vite only) MCP servers."
 description: "Turns a Claude Design export (zip or standalone HTML), a mockup or a screenshot into React components that reuse existing ones; ship mode adds tests and a PR. Use when a design should become code, or for Storybook MCP tools."
@@ -21,10 +22,7 @@ allowed-tools: "Read Write Edit Glob Grep Bash WebFetch WebSearch ToolSearch Ask
   # (mcp__plugin_hq-ext_stitch__*). See https://code.claude.com/docs/en/mcp-servers
   # Storybook MCP: all six tools of the Storybook mode quick reference.
 skills:
-  - design-system-tokens
   - component-search
-  - design-context-extract
-  - memory
 metadata:
   category: workflow-automation
   mcp-server: stitch, 21st-dev-magic, storybook-mcp
@@ -273,7 +271,7 @@ Merge the extracted design context with matched/generated components:
 4. **Add TypeScript types**: full type safety with Zod validation for any data props
 5. **Include tests**: MSW handlers for API-backed components, render tests for static
 6. **Responsive**: mobile-first with breakpoints matching project's system
-7. **Polish from a named recipe**: when the design calls for elevation, a glass surface, a border gradient or a type scale that the project tokens do not carry, take the exact values from `/ork-extras:design-stylecards` instead of inventing them
+7. **Polish from a named recipe**: when the design calls for elevation, a glass surface, a border gradient or a type scale that the project tokens do not carry, take the exact values from a named source in the design export or design system instead of inventing them
 
 ### Output Structure
 ```
@@ -467,10 +465,5 @@ Done means all of these hold:
 
 - `component-search`: search the 21st.dev registry standalone
 - `design-context-extract`: extract design DNA from screenshots
-- `design-stylecards`: named aesthetic recipes (shadow stacks, glass surfaces, gradients, type scales) for the polish pass on generated components
 - `design-system-tokens`: token architecture and management
-- `storybook-testing`: CSF3 patterns, Vitest integration, Chromatic TurboSnap
-- `ui-components`: shadcn/ui + Radix component patterns
-- `json-render-catalog`: catalog definition, Zod schemas, defineCatalog patterns
-- `multi-surface-render`: render catalog entries to PDF, email, video, MCP
 - `cover`, `expect`, `create-pr`: the test, browser-check and PR steps that ship mode runs

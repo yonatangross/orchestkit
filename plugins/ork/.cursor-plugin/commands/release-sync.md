@@ -1,6 +1,7 @@
 ---
 description: "After a version tag, syncs CHANGELOG and release notes to NotebookLM and the knowledge base, optionally a podcast. Use after tagging a release."
 argument-hint: "[version]"
+disable-model-invocation: true
 context: inherit
 user-invocable: true
 name: release-sync

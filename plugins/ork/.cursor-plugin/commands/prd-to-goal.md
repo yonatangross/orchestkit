@@ -1,6 +1,7 @@
 ---
 description: "Turns a PRD, issue or spec into one copy-paste /goal line of AND-joined boolean checks. Use when running /goal against a spec."
 argument-hint: "[prd-text | issue#N | path/to/spec.md]"
+disable-model-invocation: true
 context: inherit
 user-invocable: true
 name: prd-to-goal
@@ -168,7 +169,7 @@ Where §3–5 *generate* a custom `/goal` line from a spec, the recipe library *
 |---|---|---|
 | 🧪 Coverage climb | raise coverage to a target, meaningfully | `cover` |
 | 🔴 Production error sweep | clear a backlog of actionable errors | `fix-issue` |
-| 📚 Docs-drift sweep | docs / reference drifted from code | `audit-full` |
+| 📚 Docs-drift sweep | docs / reference drifted from code | `/ork:verify` |
 | ⚡ Page-load budget | a page exceeds its latency budget | `performance` |
 | 🧹 Repository cleanup | stale memory / state accumulated | `memory dream` |
 | ✅ Quality streak | don't trust a single green (flaky suite) | `verify` |
@@ -211,4 +212,3 @@ Full pattern (prompt template, independence rules, worked example): `skills/chai
 
 - `ork:write-prd` — if the input has no acceptance criteria, run this first.
 - `ork:brainstorm` — useful when the PRD itself is contested and you want options before writing the goal.
-- `ork-extras:audit-full` — after `/goal` exits, run audit-full to confirm the assertions actually held end-to-end (the loop trusts the boolean; audit re-checks the intent).

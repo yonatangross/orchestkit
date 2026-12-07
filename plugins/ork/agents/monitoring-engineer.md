@@ -35,17 +35,12 @@ tools:
   # WebSearch. Read-only surface; resolve the library ID first, then query.
   - mcp__context7__resolve-library-id
   - mcp__context7__query-docs
-skills:
-  - telemetry-inspect
-  - performance
-  - testing-perf
-  - testing-integration
-  - memory
 metadata:
   category: "devops"
   taskTypes: "build, design"
   keywords: "monitoring, prometheus, grafana, alerting, tracing, opentelemetry, slo"
   examplePrompts: "Set up Prometheus metrics and Grafana dashboards for the API | Define SLOs and create alerting rules for the payment service"
+skills: []
 ---
 
 ## Directive
@@ -378,9 +373,6 @@ Task: "Set up monitoring for the order service"
 10. Return configuration files and instrumentation code
 
 
-## Domain Reference
-
-The `monitoring-observability` skill is `user-invocable: false` AND `disable-model-invocation: true`, so it has no slash form and the model cannot auto-select it. **This `Read` is its only load path, do not remove it.** Load it when you need its rules and references: `Read("${CLAUDE_PLUGIN_ROOT}/skills/monitoring-observability/SKILL.md")`.
 
 ## Status Protocol
 
@@ -400,9 +392,5 @@ Read the specific file before advising. Do NOT rely on training data.
 |IMPORTANT: Read the specific SKILL.md file before advising on any topic.
 |Do NOT rely on training data for framework patterns.
 |
-|telemetry-inspect:{SKILL.md,references/{telemetry-inventory.md}}|telemetry,observability,diagnostics,metrics,session,health,schema,inspection
-|performance:{SKILL.md,references/{cc-prompt-cache-guide.md,database-optimization.md,ork-delta.md}}|performance,core-web-vitals,lcp,inp,cls,react-compiler,virtualization,lazy-loading,code-splitting,image-optimization,avif,profiling,vllm,quantization,inference,caching,redis,prompt-caching,tanstack-query,prefetching,optimistic-updates,sustainability,carbon-footprint,page-weight
-|testing-perf:{SKILL.md,references/{custom-plugins.md,k6-patterns.md,xdist-parallel.md}}|testing,performance,k6,locust,pytest,load-testing,benchmarking
-|testing-integration:{SKILL.md,references/{consumer-tests.md,ork-delta.md,strategies-guide.md}}|testing,integration,contract,pact,property,zod,api
-|memory:{SKILL.md,references/{category-detection.md,confirmation-templates.md,entity-extraction-workflow.md,examples.md,graph-operations.md,housekeeping.md,index-budget.md,memory-commands.md,mermaid-patterns.md,safe-deletes.md,session-resume-patterns.md,verb-dream.md}}|memory,best-practices,graph,session,context,search,remember,dream
+|:{SKILL.md}
 ```

@@ -28,13 +28,6 @@ tools:
   - mcp__context7__query-docs
 skills:
   - testing-unit
-  - testing-e2e
-  - testing-llm
-  - testing-integration
-  - testing-perf
-  - architecture-patterns
-  - browser-tools
-  - memory
 metadata:
   category: "testing"
   critical_system_reminder: "Never mock the database in integration tests. Use testcontainers or docker-compose for real service dependencies."

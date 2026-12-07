@@ -1,7 +1,7 @@
 ---
 description: "One-command dev loop: portless HTTPS subdomain, emulate API mocks, dev server and an agent-browser session keyed to the git branch. Use when starting a branch, switching worktrees or resuming a project."
 argument-hint: "[start|stop|status] [--share|--funnel|--live H]"
-disable-model-invocation: false
+disable-model-invocation: true
 context: inherit
 user-invocable: true
 name: dev
@@ -66,7 +66,7 @@ One command boots the four moving parts of a Vercel-Labs-flavored dev loop:
 
 State lives in `.claude/state/dev-stack.json`. Teardown via `dev stop` reads the PIDs and signals SIGTERM in reverse boot order.
 
-> **Load each tool's own guide before driving it by hand, never from memory:** `agent-browser skills get core` for agent-browser, the `portless` skill's `references/upstream.md` for portless, the `emulate-seed` skill's `references/upstream.md` for emulate. Never pipe a command that may start a daemon or server into `tail`, `head` or `grep` (hangs on native Windows under Git Bash): redirect to a file instead, see `browser-tools` `references/ork-delta.md`.
+> **Load each tool's own guide before driving it by hand, never from memory:** `agent-browser skills get core` for agent-browser, `portless --help` for portless, the `emulate-seed` skill's `references/upstream.md` for emulate. Never pipe a command that may start a daemon or server into `tail`, `head` or `grep` (hangs on native Windows under Git Bash): redirect to a file instead, see `browser-tools` `references/ork-delta.md`.
 
 > **Paired with `expect`:** the agent-browser session that `dev` warms is the same one `expect` (and the M125 #2 auto-trigger) attach to — no second startup latency on the first UI test.
 
@@ -295,5 +295,4 @@ Stops when: all 4 dev-loop services (portless + emulate + dev-server + agent-bro
 
 - `expect` — diff-aware browser tests; reuses the agent-browser session this skill warms
 - `emulate-seed` — generates the emulator config that step 3 consumes
-- `portless` (skill) — underlying tool docs
 - `browser-tools` (skill) — agent-browser command reference

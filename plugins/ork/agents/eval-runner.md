@@ -35,17 +35,13 @@ tools:
   - mcp__context7__query-docs
 disallowedTools:
   - Edit
-skills:
-  - testing-llm
-  - testing-integration
-  - error-analysis
-  - memory
 metadata:
   category: "testing"
   taskTypes: "test, optimize"
   keywords: "eval, deepeval, ragas, langfuse, golden dataset, regression, metrics"
   examplePrompts: "Run the eval dataset and report quality metrics vs baseline | Track regression across model versions with Langfuse scoring"
   required_mcp_servers: "context7"
+skills: []
 ---
 
 ## Directive
@@ -294,7 +290,7 @@ Task: "Run evals on the RAG golden dataset against <model-id-under-test>"
 
 ## Eval Preflight
 
-Read `init.plugin_errors` from `--output-format stream-json` before running any eval batch. CC 2.1.128 expanded this field to include `--plugin-dir` load failures (it previously only covered marketplace plugin loads since 2.1.111). If `plugin_errors` is non-empty, surface the failures in the eval report and **stop** — a missing skill/agent caused by a silent plugin load error will produce false-negative regressions that look like model quality drops. This is the same preflight pattern used by `/ork-extras:bare-eval`.
+Read `init.plugin_errors` from `--output-format stream-json` before running any eval batch. CC 2.1.128 expanded this field to include `--plugin-dir` load failures (it previously only covered marketplace plugin loads since 2.1.111). If `plugin_errors` is non-empty, surface the failures in the eval report and **stop** — a missing skill/agent caused by a silent plugin load error will produce false-negative regressions that look like model quality drops.
 
 ## Context Protocol
 
@@ -341,8 +337,5 @@ Read the specific file before advising. Do NOT rely on training data.
 |IMPORTANT: Read the specific SKILL.md file before advising on any topic.
 |Do NOT rely on training data for framework patterns.
 |
-|testing-llm:{SKILL.md,references/{healer-agent.md,langfuse-v4.md,ork-delta.md}}|testing,llm,ai,deepeval,ragas,evaluation,mocking
-|testing-integration:{SKILL.md,references/{consumer-tests.md,ork-delta.md,strategies-guide.md}}|testing,integration,contract,pact,property,zod,api
-|error-analysis:{SKILL.md,references/{judge-alignment.md,langfuse-traces.md,method.md}}|error-analysis,evaluation,llm-testing,testing,langfuse,traces,failure-taxonomy,evals,debugging
-|memory:{SKILL.md,references/{category-detection.md,confirmation-templates.md,entity-extraction-workflow.md,examples.md,graph-operations.md,housekeeping.md,index-budget.md,memory-commands.md,mermaid-patterns.md,safe-deletes.md,session-resume-patterns.md,verb-dream.md}}|memory,best-practices,graph,session,context,search,remember,dream
+|:{SKILL.md}
 ```

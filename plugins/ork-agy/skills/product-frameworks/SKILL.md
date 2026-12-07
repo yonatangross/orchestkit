@@ -92,7 +92,7 @@ Structured JSON output formats for consistent deliverables. Load: `Read("referen
 
 ## Related Skills
 
-- `ork:business-case`, `ork:market-sizing`, `ork:competitive-analysis`, `ork:prioritization`, `ork:okr-design`, `ork:user-research`, `ork:write-prd` - focused skills for one area each; prefer them when a request fits a single area
+- `ork:business-case`, `ork:market-sizing`, `ork:competitive-analysis`, `ork:write-prd` - focused skills for one area each; prefer them when a request fits a single area
 - `ork:assess` - Assess project complexity and risks
 - `ork:brainstorm` - Generate product ideas and features
 

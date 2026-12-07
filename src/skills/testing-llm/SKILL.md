@@ -4,7 +4,7 @@ license: MIT
 compatibility: "Claude Code 2.1.332+."
 description: "LLM testing patterns: mocked responses, DeepEval and RAGAS evaluation, structured output checks, agentic tests. Use when testing AI features."
 user-invocable: false
-disable-model-invocation: false
+disable-model-invocation: true
 targets:
   - library: "deepeval"
     version: ">=4.2.7"
@@ -232,6 +232,5 @@ See `checklists/llm-test-checklist.md` for the complete checklist.
 
 - `ork:testing-unit` — Unit testing fundamentals, AAA pattern
 - `ork:testing-integration` — Integration testing for AI pipelines
-- `ork-extras:golden-dataset` — Evaluation dataset management
 - `ork:testing-e2e` owns the Planner and Generator agent workflow and the Playwright locator ladder
 - `ork:testing-perf` owns the latency and load budgets referenced in `references/ork-delta.md`

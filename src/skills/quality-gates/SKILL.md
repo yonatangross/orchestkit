@@ -3,9 +3,8 @@ name: quality-gates
 license: MIT
 compatibility: "Claude Code 2.1.332+."
 description: "Task complexity scoring (1-5), escalation when stuck, and best-practice checks. Use before complex tasks or after repeated failed attempts."
-skills: [scope-appropriate-architecture]
 user-invocable: false
-disable-model-invocation: false
+disable-model-invocation: true
 effort: high
 hooks:
   PreToolUse:
@@ -246,7 +245,6 @@ Track success/failure patterns across projects to prevent repeating mistakes and
 - `ork:scope-appropriate-architecture` - Project tier detection that feeds YAGNI gate
 - `ork:architecture-patterns` - Enforce testing standards as part of quality gates
 - `ork:testing-llm` - LLM-as-judge patterns for quality validation (DeepEval, RAGAS)
-- `ork-extras:golden-dataset` - Validate datasets meet quality thresholds
 
 ## Key Decisions
 

@@ -137,7 +137,7 @@ wired_count="$(grep -c . < "$TMP/wired.txt" | tr -d ' ')"
 #   down. 45 still catches the failure this guard exists for, a parser
 #   returning near-zero, while leaving room for further dead-edge cleanup.
 MIN_AGENTS_DECLARING=30
-MIN_WIRED_NAMES=45
+MIN_WIRED_NAMES=10  # lean cut: 45 to 10; measured 15, kept below it so ordinary churn never trips
 if [[ "$agents_declaring" -lt "$MIN_AGENTS_DECLARING" || "$wired_count" -lt "$MIN_WIRED_NAMES" ]]; then
     echo -e "${RED}${BOLD}ABORT: reference parser looks broken, refusing to accuse anything.${NC}"
     echo "  agents declaring 'skills:'  : $agents_declaring (floor $MIN_AGENTS_DECLARING)"
@@ -164,7 +164,7 @@ echo "  Wiring sources: $agents_declaring agent file(s) declaring 'skills:', $wi
 grep -hoE 'Read\("\$\{CLAUDE_PLUGIN_ROOT\}/skills/[a-z0-9-]+/SKILL\.md"\)' "$AGENTS_DIR"/*.md \
     | sed -E 's|.*/skills/([a-z0-9-]+)/SKILL\.md.*|\1|' | sort -u > "$TMP/readpath.txt" || true # silent: gating-relaxed
 readpath_count="$(grep -c . < "$TMP/readpath.txt" | tr -d ' ')"
-MIN_READ_PATH_NAMES=6
+MIN_READ_PATH_NAMES=2  # lowered 6 to 2 in the lean cut: seven agents lost dead Read() lines for deleted skills (measured 2)
 if [[ "$readpath_count" -lt "$MIN_READ_PATH_NAMES" ]]; then
     echo -e "${RED}${BOLD}ABORT: agent-body Read() extractor looks broken, refusing to accuse anything.${NC}"
     echo "  distinct Read()-path skill names: $readpath_count (floor $MIN_READ_PATH_NAMES)"

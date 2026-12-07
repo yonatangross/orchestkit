@@ -1,0 +1,8 @@
+{
+  "slug": "lean-skills-hide",
+  "source": "docs/refactor--lean-skills-hide/index.html",
+  "title": "Hiding skills from the model",
+  "description": "The hide flag also blocks agent preloading, so only skills nobody preloads can be hidden.",
+  "tags": ["skills", "cleanup"],
+  "date": "2026-12-07"
+}

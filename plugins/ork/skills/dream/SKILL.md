@@ -23,10 +23,10 @@ metadata:
 Only when someone types `/ork:dream`. Do these two things and nothing else:
 
 1. Say in one line: "dream is now `memory dream`. Running that."
-2. Run the merged skill with the same arguments:
+2. Read the dream procedure and follow it with the same arguments (the `memory` skill is hidden from the model, so it cannot be called through the Skill tool):
 
 ```python
-Skill(skill="ork:memory", args="dream $ARGUMENTS")
+Read("${CLAUDE_SKILL_DIR}/../memory/references/verb-dream.md")
 ```
 
 ## What changed
@@ -41,4 +41,3 @@ This alias goes away after 2027-01-31. Update scripts, notes and muscle memory t
 ## Related Skills
 
 - `memory`: the merged skill (remember, search and dream verbs)
-- `remember`: the other alias, for the remember verb

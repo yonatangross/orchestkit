@@ -26,16 +26,12 @@ tools:
   # WebSearch. Read-only surface; resolve the library ID first, then query.
   - mcp__context7__resolve-library-id
   - mcp__context7__query-docs
-skills:
-  - performance
-  - browser-tools
-  - devops-deployment
-  - memory
 metadata:
   category: "data"
   taskTypes: "build, optimize"
   keywords: "embeddings, chunking, vector, data pipeline, batch, etl"
   examplePrompts: "Build an embedding pipeline with semantic chunking for the knowledge base | Optimize the vector index for hybrid search with pgvector"
+skills: []
 ---
 ## Directive
 Generate embeddings, implement chunking strategies, and manage vector indexes for AI-ready data pipelines at production scale.
@@ -213,9 +209,6 @@ You can spawn your declared sub-agents via the Agent tool — chains execute up 
 Keep delegated sub-problems bounded and synthesize the results yourself. Prefer inline work or parallel dispatch over deeper nesting — see `chain-patterns` Pattern 9.
 
 
-## Domain Reference
-
-The `rag-retrieval` skill is `user-invocable: false` AND `disable-model-invocation: true`, so it has no slash form and the model cannot auto-select it. **This `Read` is its only load path — do not remove it.** Load it when you need its rules and references: `Read("${CLAUDE_PLUGIN_ROOT}/skills/rag-retrieval/SKILL.md")`.
 
 ## Status Protocol
 

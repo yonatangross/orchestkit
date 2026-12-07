@@ -206,4 +206,3 @@ For the selected component:
 
 - `ork:design-to-code` — Full mockup-to-component pipeline (uses this skill)
 - `ork:design-system-tokens` — Adapt components to project tokens
-- `ork-extras:ui-components` — Component library patterns

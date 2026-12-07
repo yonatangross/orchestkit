@@ -9,7 +9,7 @@ background: false
 agent: product-strategist
 user-invocable: true
 argument-hint: "product name or feature"
-disable-model-invocation: false
+disable-model-invocation: true
 metadata:
   category: document-asset-creation
   version: "2.0.1"
@@ -138,7 +138,6 @@ implement PRD-{product-slug}.md
 
 ## Related Skills
 
-- `ork:user-research` — Build user understanding (personas, journey maps, interviews) before writing the PRD
 - `ork:prd-to-goal` — Reduce this PRD's acceptance criteria to a single `/goal until …, or stop after N turns` line
 - `ork:implement` — Execute the implementation plan from the PRD
 - `ork:brainstorm` — Explore solution alternatives before committing to PRD scope

@@ -5,14 +5,14 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 FIXTURE="$(mktemp -d "${TMPDIR:-/tmp}/ork.skill-invocable.XXXXXX")"
 trap 'rm -rf "$FIXTURE"' EXIT
 
-mkdir -p "$FIXTURE"/{bin,manifests,src/skills/{assess,careful},plugins/{ork/skills/{assess,careful},ork-extras/skills/careful}}
+mkdir -p "$FIXTURE"/{bin,manifests,src/skills/{assess,swarm-migrate},plugins/{ork/skills/{assess,swarm-migrate},ork-extras/skills/swarm-migrate}}
 cp "$ROOT/bin/check-skill-invocable.sh" "$FIXTURE/bin/"
 cp "$ROOT/manifests/"*.json "$FIXTURE/manifests/"
-for skill in assess careful; do
+for skill in assess swarm-migrate; do
     cp "$ROOT/src/skills/$skill/SKILL.md" "$FIXTURE/src/skills/$skill/"
 done
 cp "$ROOT/plugins/ork/skills/assess/SKILL.md" "$FIXTURE/plugins/ork/skills/assess/"
-cp "$ROOT/plugins/ork-extras/skills/careful/SKILL.md" "$FIXTURE/plugins/ork-extras/skills/careful/"
+cp "$ROOT/plugins/ork-extras/skills/swarm-migrate/SKILL.md" "$FIXTURE/plugins/ork-extras/skills/swarm-migrate/"
 
 CHECK="$FIXTURE/bin/check-skill-invocable.sh"
 failures=0
@@ -28,8 +28,8 @@ else
     fail "core skill should be invocable as /ork:assess"
 fi
 
-extras_copy="$FIXTURE/plugins/ork-extras/skills/careful/SKILL.md"
-if output="$(bash "$CHECK" careful)" && [[ "$output" == *"VERDICT: /ork-extras:careful is INVOCABLE"* && "$output" == *"$extras_copy"* ]]; then
+extras_copy="$FIXTURE/plugins/ork-extras/skills/swarm-migrate/SKILL.md"
+if output="$(bash "$CHECK" swarm-migrate)" && [[ "$output" == *"VERDICT: /ork-extras:swarm-migrate is INVOCABLE"* && "$output" == *"$extras_copy"* ]]; then
     pass "extras skill reports its namespace and built path"
 else
     fail "extras skill should be invocable from its ork-extras build"
@@ -41,12 +41,12 @@ else
     fail "sweep should not flag the built extras skill"
 fi
 
-mv "$extras_copy" "$FIXTURE/plugins/ork/skills/careful/SKILL.md"
-if output="$(bash "$CHECK" careful)"; then
+mv "$extras_copy" "$FIXTURE/plugins/ork/skills/swarm-migrate/SKILL.md"
+if output="$(bash "$CHECK" swarm-migrate)"; then
     fail "a copy under the wrong plugin should not satisfy the check"
 elif [[ $? == 1 &&
     "$output" == *"FAIL [5/6] no built copy: $extras_copy"* &&
-    "$output" == *"VERDICT: /ork-extras:careful is NOT invocable"* ]]; then
+    "$output" == *"VERDICT: /ork-extras:swarm-migrate is NOT invocable"* ]]; then
     pass "missing extras build reports the owning plugin's path"
 else
     fail "missing extras build should name the expected path and fail"

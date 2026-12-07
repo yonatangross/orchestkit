@@ -5,7 +5,7 @@ compatibility: "Claude Code 2.1.332+. Requires memory MCP server."
 description: "Rates code, designs or approaches 0-10 across quality dimensions with pros, cons and fixes. Use when evaluating or comparing options. Not for fixing or building (use implement or fix-issue), PR review (use review-pr) or running tests (use verify)."
 user-invocable: true
 allowed-tools: "AskUserQuestion Read Write Grep Glob Agent Workflow TaskCreate TaskUpdate TaskList ToolSearch mcp__memory__search_nodes Bash"
-skills: [code-review-playbook, quality-gates, architecture-decision-record, memory, chain-patterns]
+skills: [chain-patterns]
 argument-hint: "[code-path-or-topic] [--render=markdown|json-render|both] [--effort=low|medium|high|xhigh]"
 effort: high
 model: sonnet

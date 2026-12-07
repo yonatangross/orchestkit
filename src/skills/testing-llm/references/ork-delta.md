@@ -76,7 +76,6 @@ than two points, so the suite reports sampling noise as a regression and gets mu
 paraphrase and contradiction stop being distinguishable. The 50-case line survives in
 `checklists/llm-test-checklist.md`; the 0.85 floor lived only in the retired example.
 Distilled from the retired examples/llm-test-patterns.md; no traced incident.
-Upstream: the in-repo `golden-dataset` skill (`src/skills/golden-dataset/SKILL.md`)
 
 ## Assert an LLM latency budget of p50 < 2s and p95 < 5s across 10 samples
 

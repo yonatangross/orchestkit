@@ -31,13 +31,8 @@ tools:
   - mcp__context7__query-docs
 disallowedTools: [Write, Edit, MultiEdit]
 skills:
-  - code-review-playbook
   - security-patterns
   - testing-unit
-  - testing-integration
-  - architecture-patterns
-  - quality-gates
-  - memory
 background: true
 initialPrompt: "Check TaskList for pending review tasks. Identify the files and changes that need quality review."
 metadata:

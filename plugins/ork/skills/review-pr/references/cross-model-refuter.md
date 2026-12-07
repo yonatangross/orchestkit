@@ -106,7 +106,7 @@ A cross-model vote that fails to parse, times out, or returns no citation → tr
 
 ## Scope (v1)
 
-The engine names three consumers: `assess`, `review-pr`, `audit-full`. v1 wires the cross-model lane into **review-pr** (Phase 4.5) and **assess** (Phase 2.5). `audit-full` inherits the engine §11 *principle* but gets **no Phase pointer in v1** (out of scope) — wire it in a follow-up if its single-pass audit grows a refutation phase.
+The engine has two consumers: `assess` and `review-pr`. v1 wires the cross-model lane into **review-pr** (Phase 4.5) and **assess** (Phase 2.5).
 
 ## Anti-gaming guardrail
 

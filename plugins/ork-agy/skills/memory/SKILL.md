@@ -1,5 +1,6 @@
 ---
 name: memory
+disable-model-invocation: true
 license: MIT
 compatibility: "Claude Code 2.1.332+. Remember and search need a memory MCP server."
 description: "Memory in three verbs: remember (store a decision or pattern), search (search, load, history, viz, status) and dream (consolidate stale memory files). Use when storing, finding or cleaning up what was learned or decided."
@@ -23,7 +24,7 @@ paths:
 
 # Memory - Remember, Search, Dream
 
-Three verbs: `remember` (store, "Verb: remember" below), `search` (read, the subcommands below), `dream` (consolidate, `Read("references/verb-dream.md")`). Formerly the skills `remember` and `dream`: `/ork:remember` is now `/ork:memory remember`.
+Three verbs: `remember` (store, "Verb: remember" below), `search` (read, the subcommands below), `dream` (consolidate, `Read("references/verb-dream.md")`). Formerly the skill `dream`: `/ork:dream` is now `/ork:memory dream`.
 
 > **Cross-session read strategy (Opus 5.5 / CC 2.1.111+):** Opus 5.5 reads filesystem memory reliably across sessions. When loading context at session start, prefer the layered read order:
 > 1. `~/.claude/projects/<slug>/memory/MEMORY.md` (durable index — load first, always)

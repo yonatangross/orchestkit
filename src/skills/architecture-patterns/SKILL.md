@@ -3,9 +3,8 @@ name: architecture-patterns
 license: MIT
 compatibility: "Claude Code 2.1.332+."
 description: "Clean and layered architecture: layers, project structure, test standards. Use when designing system boundaries or enforcing structure. For tier sizing, use scope-appropriate-architecture."
-skills: [scope-appropriate-architecture]
 user-invocable: false
-disable-model-invocation: false
+disable-model-invocation: true
 effort: high
 metadata:
   owner-agent: "backend-system-architect"
@@ -246,7 +245,6 @@ Long-form tutorials on these topics were removed from this skill (2026-07-31 wra
 
 - `ork:scope-appropriate-architecture` - Project tier detection that drives right-sizing enforcement
 - `ork:quality-gates` - YAGNI gate uses tier context to validate complexity
-- `ork-extras:distributed-systems` - Distributed locking, resilience, idempotency patterns
 - `ork:api-design` - REST API design, versioning, error handling
 - `ork:testing-unit` - Unit testing: AAA pattern, fixtures, mocking, factories
 - `ork:testing-e2e` - E2E testing: Playwright, page objects, visual regression

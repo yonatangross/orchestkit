@@ -25,12 +25,7 @@ tools:
   - mcp__context7__resolve-library-id
   - mcp__context7__query-docs
 skills:
-  - python-backend
-  - performance
-  - testing-perf
   - testing-unit
-  - database-patterns
-  - memory
 background: true
 initialPrompt: "Check TaskList for pending performance tasks. Profile current application hotspots and identify optimization targets."
 metadata:

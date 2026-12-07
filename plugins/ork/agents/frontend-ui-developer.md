@@ -43,17 +43,8 @@ tools:
   - mcp__storybook-mcp__get-documentation-for-story
   - mcp__storybook-mcp__run-story-tests
 skills:
-  - react-server-components-framework
   - testing-unit
-  - testing-e2e
-  - design-system-tokens
-  - performance
-  - code-review-playbook
-  - architecture-patterns
   - component-search
-  - design-to-code
-  - design-context-extract
-  - memory
 metadata:
   category: "frontend"
   taskTypes: "build"
@@ -419,15 +410,6 @@ Read the specific file before advising. Do NOT rely on training data.
 |IMPORTANT: Read the specific SKILL.md file before advising on any topic.
 |Do NOT rely on training data for framework patterns.
 |
-|react-server-components-framework:{SKILL.md,references/{capability-details.md,ork-delta.md,tanstack-router-patterns.md}}|frontend,react,react-19.2,nextjs-16,server-components,streaming,cache-components,turbopack
 |testing-unit:{SKILL.md,references/{aaa-pattern.md,factory-patterns.md,msw-2x-api.md,stateful-testing.md}}|testing,unit,mocking,msw,vcr,fixtures,factories,vitest-4,aroundEach
-|testing-e2e:{SKILL.md,references/{ork-delta.md,playwright-setup.md}}|testing,e2e,playwright,accessibility,visual-regression,page-objects
-|design-system-tokens:{SKILL.md,references/{style-dictionary-config.md,token-naming-conventions.md,w3c-token-spec.md}}|design-tokens,w3c-tokens,oklch,style-dictionary,theming,dark-mode,css-variables,tailwind-theme,design-system,color-spaces
-|performance:{SKILL.md,references/{cc-prompt-cache-guide.md,database-optimization.md,ork-delta.md}}|performance,core-web-vitals,lcp,inp,cls,react-compiler,virtualization,lazy-loading,code-splitting,image-optimization,avif,profiling,vllm,quantization,inference,caching,redis,prompt-caching,tanstack-query,prefetching,optimistic-updates,sustainability,carbon-footprint,page-weight
-|code-review-playbook:{SKILL.md,references/{conventional-comments.md,ork-delta.md}}|code-review,quality,collaboration,best-practices,testing
-|architecture-patterns:{SKILL.md,references/{naming-conventions.md,ork-delta.md,structure-import-direction.md,testing-naming-conventions.md}}|architecture,clean-architecture,validation,structure,enforcement,testing-standards,right-sizing,over-engineering,context-aware
 |component-search:{SKILL.md}|components,21st-dev,react,ui,search,registry,tailwind,shadcn
-|design-to-code:{SKILL.md,references/{export-formats.md,import-mode.md,ship-mode.md}}|design-to-code,claude-design,design-export,design-import,design-ship,stitch,21st-dev,storybook,mcp,ui-generation,mockup,component,react,frontend
-|design-context-extract:{SKILL.md}|design-context,design-tokens,stitch,extraction,colors,typography,audit,visual-identity
-|memory:{SKILL.md,references/{category-detection.md,confirmation-templates.md,entity-extraction-workflow.md,examples.md,graph-operations.md,housekeeping.md,index-budget.md,memory-commands.md,mermaid-patterns.md,safe-deletes.md,session-resume-patterns.md,verb-dream.md}}|memory,best-practices,graph,session,context,search,remember,dream
 ```

@@ -19,10 +19,6 @@ tools:
   - mcp__context7__resolve-library-id
   - mcp__context7__query-docs
 skills:
-  - emulate-seed
-  - dev
-  - testing-integration
-  - testing-e2e
   - testing-unit
 metadata:
   category: "testing"

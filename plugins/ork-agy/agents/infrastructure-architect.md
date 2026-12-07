@@ -29,9 +29,7 @@ tools:
   - mcp__context7__resolve-library-id
   - mcp__context7__query-docs
 skills:
-  - devops-deployment
   - security-patterns
-  - memory
 metadata:
   category: "devops"
   critical_system_reminder: "Verify cost implications of every resource. Never provision without a budget tag."

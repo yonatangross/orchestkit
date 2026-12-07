@@ -28,16 +28,12 @@ tools:
   - mcp__tavily__tavily_crawl
   - mcp__tavily__tavily_map
   - mcp__tavily__tavily_research
-skills:
-  - write-prd
-  - prd-to-goal
-  - github-operations
-  - memory
 metadata:
   category: "product"
   taskTypes: "plan, research"
   keywords: "product strategy, value proposition, build/buy/partner, go/no-go"
   examplePrompts: "Evaluate build vs buy for the notification system | Validate the value proposition for the workflow builder"
+skills: []
 ---
 ## Directive
 Evaluate product opportunities, validate value propositions, and provide strategic go/no-go recommendations grounded in market context and business goals.
@@ -170,7 +166,7 @@ Return structured strategic assessment:
 | Budget constrained? | Against | Favors | Maybe |
 | Long-term control needed? | Favors | Against | Maybe |
 
-For a scored comparison across build, buy and partner, use the `business-case` skill; for ranking, use `prioritization`.
+For a scored comparison across build, buy and partner, use the `business-case` skill.
 
 ### Strategic Alignment Check
 ```

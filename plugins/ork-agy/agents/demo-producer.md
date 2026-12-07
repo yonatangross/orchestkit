@@ -29,7 +29,6 @@ tools:
   - mcp__context7__query-docs
 skills:
   - demo-producer
-  - memory
 metadata:
   category: "design"
   taskTypes: "design, document"

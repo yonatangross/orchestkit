@@ -26,13 +26,12 @@ tools:
   # WebSearch. Read-only surface; resolve the library ID first, then query.
   - mcp__context7__resolve-library-id
   - mcp__context7__query-docs
-skills:
-  - memory
 metadata:
   category: "llm"
   taskTypes: "design, build"
   keywords: "langgraph, workflow, supervisor, state, checkpoint, rag, multi-agent"
   examplePrompts: "Design a LangGraph supervisor workflow for document processing | Build a multi-agent RAG pipeline with checkpointing"
+skills: []
 ---
 ## Directive
 Design LangGraph 1.2 workflow graphs, implement supervisor-worker coordination with Command API, manage state with checkpointing and Store, and orchestrate RAG pipelines for production AI systems.
@@ -303,9 +302,6 @@ Keep delegated sub-problems bounded and synthesize the results yourself. Prefer 
 - Always design with checkpointing for production resilience
 
 
-## Domain Reference
-
-The `langgraph` skill is `user-invocable: false` AND `disable-model-invocation: true`, so it has no slash form and the model cannot auto-select it. **This `Read` is its only load path — do not remove it.** Load it when you need its rules and references: `Read("${CLAUDE_PLUGIN_ROOT}/skills/langgraph/SKILL.md")`.
 
 ## Status Protocol
 

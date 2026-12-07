@@ -6,7 +6,7 @@ description: "Writes tests that do not exist yet across unit, integration and en
 argument-hint: "[scope-or-feature]"
 user-invocable: true
 allowed-tools: "SendMessage AskUserQuestion Bash Read Write Edit Grep Glob Agent TaskCreate TaskUpdate TaskList TaskStop ToolSearch Workflow CronCreate CronDelete Monitor PushNotification mcp__memory__search_nodes mcp__context7__resolve-library-id mcp__context7__query-docs"
-skills: [testing-unit, testing-integration, testing-e2e, testing-perf, testing-llm, chain-patterns, memory, quality-gates]
+skills: [testing-unit, chain-patterns]
 effort: high
 model: sonnet
 hooks:

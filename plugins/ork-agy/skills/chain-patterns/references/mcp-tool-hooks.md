@@ -86,7 +86,7 @@ Use case: kick off a structured plan for any task description over 200 chars.
 | MCP server is `disabled: true` in `.mcp.json` | Skip the hook (it'll fail at dispatch) |
 | You need to gate on the MCP response | Subagent — `mcp_tool` doesn't support conditional logic in-place |
 | The hook needs MCP output for >1 downstream MCP call | Subagent — chained MCP calls are expensive in this dispatch type |
-| MCP server is HIGH-tier (`@21st-dev/magic` pre-1.0) | Pin first (see `src/skills/mcp-patterns/references/mcp-version-matrix.md`) |
+| MCP server is HIGH-tier (`@21st-dev/magic` pre-1.0) | Pin first (see `src/skills/doctor/references/mcp-version-matrix.md`) |
 
 ## Performance Envelope
 
@@ -105,5 +105,5 @@ The new type is enforced at hook registration time (CC ≥ 2.1.118). For older C
 ## Related
 
 - `chain-patterns/references/monitor-patterns.md` — Monitor tool for streaming process output
-- `src/skills/mcp-patterns/references/mcp-version-matrix.md` — Tier classification for `.mcp.json` entries
+- `src/skills/doctor/references/mcp-version-matrix.md` — Tier classification for `.mcp.json` entries
 - `src/skills/doctor/references/mcp-pinning-check.md` — Doctor warn on HIGH-tier `@latest`

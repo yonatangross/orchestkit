@@ -60,7 +60,7 @@ the script:
   fan-out where every agent shares a long prompt prefix, siblings launched at the same
   instant each re-paid that prefix. CC now staggers them so subsequent agents read the
   cached prefix instead. This is free money for ork's widest fan-outs
-  (`audit-full/workflows/audit-full-mapreduce.js`, `skill-fitness`) and needs no script
+  (`review-pr`, `verify`) and needs no script
   change. `CLAUDE_CODE_WORKFLOW_PREFIX_STAGGER_MS=0` disables it.
   Practical consequence: **put the shared context first and the per-item text last** in
   a fan-out prompt, so there is a long common prefix for the stagger to exploit.
@@ -80,10 +80,10 @@ the script:
 | Pattern | What it is | ork flow that uses it |
 |---------|-----------|------------------------|
 | **Classify-and-act** | a classifier routes work before doing it | `ci-debug` (10-pattern classifier), `errors` |
-| **Fan-out-synthesize** | split → parallel agent per piece → merge (barrier) | `explore`; `audit-full` **scale tier** (committed: `audit-full/workflows/audit-full-mapreduce.js`); the drift re-audit |
-| **Adversarial verification** | a separate, blind agent refutes each finding | `assess` Ph 2.5, `review-pr` Ph 4.5, `audit-full` STEP 3.5; `shared/rules/adversarial-refutation.md` |
+| **Fan-out-synthesize** | split → parallel agent per piece → merge (barrier) | `explore`; the drift re-audit |
+| **Adversarial verification** | a separate, blind agent refutes each finding | `assess` Ph 2.5, `review-pr` Ph 4.5; `shared/rules/adversarial-refutation.md` |
 | **Generate-and-filter** | generate N ideas → filter by rubric/verify → dedup | `brainstorm` (divergent → keep/discard) |
-| **Tournament** | pairwise comparison beats absolute scoring | *gap* — `prioritization`/`competitive-analysis` use absolute scores |
+| **Tournament** | pairwise comparison beats absolute scoring | *gap* — `competitive-analysis` uses absolute scores |
 | **Loop-until-done** | spawn until a stop condition (K dry rounds) | `cover` (bounded heal); `ci-sentinel` could loop-until-dry |
 
 ## Who holds the plan
@@ -158,11 +158,8 @@ Use the namespaced registry name (`ork:x`) — bare names fail to resolve at dis
 The `workflow-agenttype-advisor` hook nudges any inline script whose stages are not fully
 typed (partial typing no longer mutes it), and flags typed names that do not resolve.
 
-Committed examples: `audit-full-mapreduce.js` routes shard-audit and refute stages to
-`ork:security-auditor` / `ork:system-design-reviewer` by mode and stays generic only for
-mixed "full" mode; `heal-loop.js` runs both its test-run and repair stages as
-`ork:test-generator`; `skill-fitness.js` stays generic deliberately (rubric scoring of
-skill docs has no curated owner) and says so in a comment.
+Committed example: `heal-loop.js` runs both its test-run and repair stages as
+`ork:test-generator`.
 
 ## Use directly vs ship-as-template
 
@@ -182,15 +179,12 @@ parallel, structured, or adversarial classes above.
 
 | Template | Skill | Shape |
 |----------|-------|-------|
-| `workflows/skill-fitness.js` | `bare-eval` | fan-out one isolated agent per skill → ranked fitness scorecard |
-| `workflows/audit-full-mapreduce.js` | `audit-full` | shard → per-shard audit → cross-shard synthesis → adversarial refute (the scale tier for repos that exceed 1M context) |
-
-Both are TEMPLATES — pass `args` (skills / shards) per run; don't treat them as fixed scripts.
+No template ships today; the fan-out workflows (`verify-dispatch`, `assess-fanout`, `review-fanout`, `rule-check`, `heal-loop`, `brainstorm-diverge`) are run by their own skills.
 
 ### Plugin-shipped workflows MUST be `.js` — `.mjs` is silently dropped
 
-ork ships these three through the plugin `workflows/` directory, so they also resolve by name as
-`/ork:skill-fitness`, `/ork:audit-full-mapreduce`, `/ork:heal-loop` (namespaced `${plugin}:${meta.name}`).
+ork ships its workflows through the plugin `workflows/` directory, so they also resolve by name as
+`/ork:heal-loop`, `/ork:verify-dispatch`, `/ork:review-fanout` (namespaced `${plugin}:${meta.name}`).
 That only works because the files end in `.js`.
 
 The plugin workflow scanner filters on `name.endsWith(".js")` and returns `null` for anything else

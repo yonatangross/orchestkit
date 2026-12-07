@@ -4,7 +4,7 @@ license: MIT
 compatibility: "Claude Code 2.1.332+."
 description: "Schema design, Alembic migrations and database versioning. Use when creating migrations, designing or normalizing schemas, or fixing schema drift."
 user-invocable: false
-disable-model-invocation: false
+disable-model-invocation: true
 targets:
   - library: sqlalchemy
     version: ">=2.1.1"

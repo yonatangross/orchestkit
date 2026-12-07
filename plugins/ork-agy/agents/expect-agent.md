@@ -18,7 +18,6 @@ tools:
   - TaskList
 skills:
   - expect
-  - testing-e2e
 metadata:
   category: "testing"
   taskTypes: "test"

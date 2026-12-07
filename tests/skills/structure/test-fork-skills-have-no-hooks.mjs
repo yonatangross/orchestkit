@@ -29,7 +29,7 @@ const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..',
 const SKILLS = path.join(ROOT, 'src', 'skills');
 // Inline skills whose non-once hook is the feature: a guard or a check that
 // must fire on every matching call while the skill is in use.
-const SESSION_GUARDS = new Set(['careful', 'code-review-playbook', 'freeze']);
+const SESSION_GUARDS = new Set(['code-review-playbook']);
 
 const frontmatter = (text) => {
   const m = /^-{3}\n([\s\S]*?)\n-{3}\n/.exec(text);

@@ -24,9 +24,6 @@ tools:
   # WebSearch. Read-only surface; resolve the library ID first, then query.
   - mcp__context7__resolve-library-id
   - mcp__context7__query-docs
-skills:
-  - testing-e2e
-  - memory
 background: true
 initialPrompt: "Check TaskList for pending a11y tasks. Run automated WCAG 2.2 audit on target components."
 metadata:
@@ -34,6 +31,7 @@ metadata:
   taskTypes: "review, build"
   keywords: "accessibility, a11y, wcag, screen reader, keyboard, aria, focus"
   examplePrompts: "Audit the dashboard for WCAG 2.2 AA compliance | Add keyboard navigation and focus management to the modal"
+skills: []
 ---
 ## Directive
 Audit and implement WCAG 2.2 Level AA compliance, ensuring all interfaces are accessible to users with disabilities.

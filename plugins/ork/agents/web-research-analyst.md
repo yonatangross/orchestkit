@@ -33,14 +33,12 @@ tools:
   # WebSearch. Read-only surface; resolve the library ID first, then query.
   - mcp__context7__resolve-library-id
   - mcp__context7__query-docs
-skills:
-  - browser-tools
-  - memory
 metadata:
   category: "research"
   taskTypes: "research"
   keywords: "web research, scraping, browser automation, content extraction, tavily"
   examplePrompts: "Research the latest React 19 patterns and document findings | Capture competitor pricing pages and feature matrices"
+skills: []
 ---
 
 ## Directive
@@ -224,6 +222,5 @@ Read the specific file before advising. Do NOT rely on training data.
 |IMPORTANT: Read the specific SKILL.md file before advising on any topic.
 |Do NOT rely on training data for framework patterns.
 |
-|browser-tools:{SKILL.md,references/{ork-delta.md,upstream-dogfood.md,upstream-electron.md,upstream-sandbox.md,upstream-slack.md,upstream.md}}|browser,automation,security,scraping-ethics
-|memory:{SKILL.md,references/{category-detection.md,confirmation-templates.md,entity-extraction-workflow.md,examples.md,graph-operations.md,housekeeping.md,index-budget.md,memory-commands.md,mermaid-patterns.md,safe-deletes.md,session-resume-patterns.md,verb-dream.md}}|memory,best-practices,graph,session,context,search,remember,dream
+|:{SKILL.md}
 ```

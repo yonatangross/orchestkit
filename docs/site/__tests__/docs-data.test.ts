@@ -34,8 +34,8 @@ describe("docs-data", () => {
       expect(TOTALS.agents).toBeGreaterThan(0);
     });
 
-    it("has consistent counts (skills >= 80, agents >= 30, hooks >= 100)", () => {
-      expect(TOTALS.skills).toBeGreaterThanOrEqual(80);
+    it("has consistent counts (skills >= 60, agents >= 30, hooks >= 100)", () => {
+      expect(TOTALS.skills).toBeGreaterThanOrEqual(60);
       expect(TOTALS.agents).toBeGreaterThanOrEqual(30);
       expect(TOTALS.hooks).toBeGreaterThanOrEqual(100);
     });
@@ -261,7 +261,8 @@ describe("docs-data", () => {
 
   describe("GRAPH_EDGES", () => {
     it("has edges", () => {
-      expect(GRAPH_EDGES.length).toBeGreaterThan(50);
+      // Lowered from 50 in the lean cut: preloads of hidden and deleted skills went (measured 34).
+      expect(GRAPH_EDGES.length).toBeGreaterThan(30);
     });
 
     it("every edge source exists in nodes", () => {

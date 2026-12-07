@@ -7,7 +7,7 @@ import { Callout } from 'fumadocs-ui/components/callout';
 import { Files, Folder, File } from 'fumadocs-ui/components/files';
 import { MinCC } from '@/components/count';
 
-[Claude Design](https://claude.ai/design) generates prototypes, mockups, slides, and one-pagers from natural-language prompts. Once a design is ready to build, it ships a **handoff bundle** that Claude Code can consume directly. OrchestKit's `/ork:design-ship` workflow turns that bundle into a reviewable pull request, with components scaffolded against your existing codebase, Storybook stories generated, browser verification run, and a PR opened with screenshots embedded.
+[Claude Design](https://claude.ai/design) generates prototypes, mockups, slides, and one-pagers from natural-language prompts. Once a design is ready to build, it ships a **handoff bundle** that Claude Code can consume directly. OrchestKit's `/ork:design-to-code ship` workflow turns that bundle into a reviewable pull request, with components scaffolded against your existing codebase, Storybook stories generated, browser verification run, and a PR opened with screenshots embedded.
 
 This cookbook walks through the full design-to-PR loop end-to-end.
 
@@ -19,8 +19,8 @@ Claude Design is in research preview. The handoff bundle schema is provisional; 
 
 | Component | Type | Role |
 |---|---|---|
-| `/ork:design-ship` | Skill | One-shot Design URL → PR |
-| `/ork:design-import` | Skill | Just the import (no tests, no PR) |
+| `/ork:design-to-code ship` | Skill | One-shot Design URL → PR |
+| `/ork:design-to-code import` | Skill | Just the import (no tests, no PR) |
 | `post-design-import` | Hook | Auto-suggests verification after import |
 | `/ork:design-to-code` | Skill (composed) | Owns the actual EXTRACT/MATCH/ADAPT/RENDER pipeline |
 | `/ork:cover` | Skill (composed) | Generates Storybook stories and Playwright tests |
@@ -54,7 +54,7 @@ When ready, click **Export → Handoff bundle**. You get a sharable URL like `ht
 In your project directory:
 
 ```bash
-/ork:design-ship https://claude.ai/design/abc123
+/ork:design-to-code ship https://claude.ai/design/abc123
 ```
 
 That single command runs the full pipeline. Here's what happens internally:
@@ -64,7 +64,7 @@ Handoff bundle (URL or file)
   │
   ▼
 ┌──────────────────────────────┐
-│ 1. /ork:design-import         │  Scaffold components, write provenance
+│ 1. /ork:design-to-code import         │  Scaffold components, write provenance
 │    (delegates to orchestrator │  Tokens reconciled
 │     for parse + dedup)        │  Components written or reused
 └──────────┬───────────────────┘
@@ -135,7 +135,7 @@ Conflict resolution is captured in the provenance file so re-runs do not re-prom
 
 ## Step 5: Open the PR
 
-`/ork:design-ship` opens the PR with a templated body that includes:
+`/ork:design-to-code ship` opens the PR with a templated body that includes:
 
 - Link back to the Claude Design URL
 - Bundle ID and provenance file path
@@ -183,8 +183,8 @@ This makes design intent traceable backward from any merged PR: the answer to "w
 
 | Scenario | Command |
 |---|---|
-| Have a Claude Design URL, want a PR | `/ork:design-ship <url>` |
-| Have a bundle, want to scaffold but review before committing | `/ork:design-import <url>` |
+| Have a Claude Design URL, want a PR | `/ork:design-to-code ship <url>` |
+| Have a bundle, want to scaffold but review before committing | `/ork:design-to-code import <url>` |
 | Want to extract design tokens from an existing app (not generate) | `/ork:design-context-extract` |
 | Want to build a component from a screenshot (no Claude Design involved) | `/ork:design-to-code` |
 
@@ -192,7 +192,7 @@ This makes design intent traceable backward from any merged PR: the answer to "w
 
 ## Limitations (current preview)
 
-- **No public Claude Design API yet**: bundles are a one-shot export. To iterate on a design, re-export from claude.ai/design and re-run `/ork:design-ship`. The reverse path (detect that the live UI has drifted from the imported design and emit a refinement prompt for claude.ai/design) is tracked as **M124: Claude Design Drift Sync (Bet B)** with 5 issues: design-drift-detector agent (#1395), `/ork:design-iterate` skill (#1393), design-review PR hook (#1391), drift-sync cookbook (#1394), monthly dogfood report (#1397).
+- **No public Claude Design API yet**: bundles are a one-shot export. To iterate on a design, re-export from claude.ai/design and re-run `/ork:design-to-code ship`. The reverse path (detect that the live UI has drifted from the imported design and emit a refinement prompt for claude.ai/design) is tracked as **M124: Claude Design Drift Sync (Bet B)** with 5 issues: design-drift-detector agent (#1395), `/ork:design-iterate` skill (#1393), design-review PR hook (#1391), drift-sync cookbook (#1394), monthly dogfood report (#1397).
 - **No auto-merge**: the skill opens the PR; humans review and merge.
 - **Schema is provisional**: the orchestrator agent adapts to schema changes but may need updates as the Claude Design bundle format stabilizes.
 

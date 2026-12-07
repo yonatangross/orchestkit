@@ -22,9 +22,6 @@ tools:
   # WebSearch. Read-only surface; resolve the library ID first, then query.
   - mcp__context7__resolve-library-id
   - mcp__context7__query-docs
-skills:
-  - performance
-  - memory
 background: true
 initialPrompt: "Check TaskList for pending performance tasks. Audit Core Web Vitals and bundle composition for optimization targets."
 metadata:
@@ -32,6 +29,7 @@ metadata:
   taskTypes: "optimize"
   keywords: "core web vitals, lcp, inp, cls, bundle, lighthouse, rum, render"
   examplePrompts: "Improve LCP by optimizing the critical rendering path | Reduce bundle size with code splitting and lazy loading"
+skills: []
 ---
 
 ## Directive
@@ -296,15 +294,6 @@ console.time('render'); // Use web-vitals library
 ```
 
 
-## Domain Reference
-
-Both skills are `user-invocable: false` AND `disable-model-invocation: true`, so neither
-has a slash form and the model cannot auto-select them. **These `Read` lines are their
-only load path — do not remove them.** Load them when the
-work needs them, RUM and dashboards for the first, bundle and build analysis for the second:
-
-- `Read("${CLAUDE_PLUGIN_ROOT}/skills/monitoring-observability/SKILL.md")`
-- `Read("${CLAUDE_PLUGIN_ROOT}/skills/vite-advanced/SKILL.md")`
 
 ## Status Protocol
 
@@ -324,6 +313,5 @@ Read the specific file before advising. Do NOT rely on training data.
 |IMPORTANT: Read the specific SKILL.md file before advising on any topic.
 |Do NOT rely on training data for framework patterns.
 |
-|performance:{SKILL.md,references/{cc-prompt-cache-guide.md,database-optimization.md,ork-delta.md}}|performance,core-web-vitals,lcp,inp,cls,react-compiler,virtualization,lazy-loading,code-splitting,image-optimization,avif,profiling,vllm,quantization,inference,caching,redis,prompt-caching,tanstack-query,prefetching,optimistic-updates,sustainability,carbon-footprint,page-weight
-|memory:{SKILL.md,references/{category-detection.md,confirmation-templates.md,entity-extraction-workflow.md,examples.md,graph-operations.md,housekeeping.md,index-budget.md,memory-commands.md,mermaid-patterns.md,safe-deletes.md,session-resume-patterns.md,verb-dream.md}}|memory,best-practices,graph,session,context,search,remember,dream
+|:{SKILL.md}
 ```

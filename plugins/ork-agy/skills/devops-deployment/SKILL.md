@@ -3,8 +3,9 @@ name: devops-deployment
 license: MIT
 compatibility: "Claude Code 2.1.332+."
 description: "CI/CD, containers and infrastructure as code: GitHub Actions, Docker, Kubernetes, Helm, Terraform. Use when setting up pipelines or deployments."
-user-invocable: false
-disable-model-invocation: false
+user-invocable: true
+argument-hint: "[topic or question]"
+disable-model-invocation: true
 metadata:
   owner-agent: "ci-cd-engineer"
   category: workflow-automation
@@ -179,7 +180,7 @@ threshold, config or ordering decision, not the vendor tutorial.
 | structlog context binding | https://www.structlog.org/en/stable/contextvars.html (the bind-then-call ordering stays in `references/ork-delta.md`) |
 | Trivy severity filtering and scan configuration | https://trivy.dev/latest/docs/configuration/filtering/ (the house image-scan CI wiring stays in `references/docker-patterns.md`, the weekly-scan schedule and severity floor in `references/ork-delta.md`) |
 | CloudFront invalidation semantics and cost | https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/Invalidation.html (the sync-then-invalidate order stays in `references/ork-delta.md`) |
-| Pre-launch security, load-testing and monitoring checklists | `ork:security-patterns`, `ork:testing-perf`, `ork-extras:monitoring-observability` (the deploy-day checklist stays in `references/checklists-and-templates.md`) |
+| Pre-launch security, load-testing and monitoring checklists | `ork:security-patterns`, `ork:testing-perf` (the deploy-day checklist stays in `references/checklists-and-templates.md`) |
 
 ---
 
@@ -192,7 +193,6 @@ Load: `Read("references/checklists-and-templates.md")` for pre/during/post-deplo
 ## Related Skills
 
 - `ork:security-patterns` - Security scanning and hardening patterns for CI/CD pipelines
-- `ork-extras:monitoring-observability` - Prometheus, Grafana and alerting for deployed applications
 - `ork:database-patterns` - Python/Alembic migration workflow for backend deployments
 - `portless` (upstream) - Named `.localhost` URLs for multi-service local dev (`portless alias api 8080`)
 

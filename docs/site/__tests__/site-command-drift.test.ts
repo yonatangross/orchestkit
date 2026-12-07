@@ -94,7 +94,7 @@ export function problems(uses: Use[], root = SKILLS): string[] {
 describe("site command drift", () => {
 	it("reads real frontmatter (sanity: known invocable, known alias, known non-invocable)", () => {
 		expect(readSkill("implement")).toEqual({ exists: true, invocable: true, deprecated: false });
-		expect(readSkill("design-ship")).toMatchObject({ exists: true, invocable: true, deprecated: true });
+		expect(readSkill("dream")).toMatchObject({ exists: true, invocable: true, deprecated: true });
 		expect(readSkill("demo-producer")).toMatchObject({ exists: true, invocable: false });
 	});
 

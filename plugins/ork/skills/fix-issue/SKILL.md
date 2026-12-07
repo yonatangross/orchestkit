@@ -9,7 +9,7 @@ context: fork
 background: false
 user-invocable: true
 allowed-tools: "SendMessage AskUserQuestion Bash Read Write Edit Agent TaskCreate TaskUpdate TaskStop Grep Glob ToolSearch ExitWorktree CronCreate CronDelete PushNotification mcp__memory__search_nodes mcp__memory__create_entities mcp__context7__resolve-library-id mcp__context7__query-docs"
-skills: [explore, verify, memory, chain-patterns]
+skills: [explore, verify, chain-patterns]
 model: sonnet
 metadata:
   category: workflow-automation

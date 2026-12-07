@@ -1,5 +1,6 @@
 ---
 name: design-context-extract
+disable-model-invocation: true
 license: MIT
 compatibility: "Claude Code 2.1.332+. Optional: stitch (official Google Stitch) MCP server."
 description: "Extracts design DNA (colors, type, spacing, components, motion) from screenshots, URLs or recordings as tokens or Tailwind config. Use to match a visual identity."
@@ -13,9 +14,6 @@ allowed-tools: "Read Write Glob Grep Bash WebFetch AskUserQuestion TaskCreate Ta
   # Stitch: body names these five (live stitch.googleapis.com/mcp roster).
   # Grant BOTH prefixes: standalone stitch (mcp__stitch__*) and hq-ext plugin
   # (mcp__plugin_hq-ext_stitch__*). See https://code.claude.com/docs/en/mcp-servers
-skills:
-  - design-system-tokens
-  - memory
 metadata:
   category: document-asset-creation
   mcp-server: stitch

@@ -70,6 +70,7 @@ async def get_profile(response: Response):
 
 **Key rules:**
 - Claude: use `cache_control` with `ephemeral` type (5min default, 1h if >10 reads/hour)
+- Claude tools: keep the `tools` array fixed as first sent; a changed top-level array breaks the cached prefix (and, on Opus 5.5, Sonnet 5.5 and Fable 5.1, invalidates later thinking blocks)
 - OpenAI: automatic prefix caching, no markers needed — just put static content first
 - HTTP: `public, max-age=60, stale-while-revalidate=300` for API responses
 - Use `s-maxage` or `CDN-Cache-Control` for different CDN vs browser TTLs

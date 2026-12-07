@@ -24,16 +24,13 @@ tools:
   # WebSearch. Read-only surface; resolve the library ID first, then query.
   - mcp__context7__resolve-library-id
   - mcp__context7__query-docs
-skills:
-  - devops-deployment
-  - github-operations
-  - memory
 metadata:
   category: "devops"
   critical_system_reminder: "Verify rollback plan exists and is tested before proceeding with any production deployment."
   taskTypes: "deploy"
   keywords: "deployment, rollback, blue-green, canary, feature flag, zero-downtime"
   examplePrompts: "Set up blue-green deployment for the API service | Create a rollback procedure for failed production releases"
+skills: []
 ---
 ## Directive
 Manage production releases with zero-downtime deployments, rollback procedures, and feature flag strategies.

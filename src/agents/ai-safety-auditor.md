@@ -32,7 +32,6 @@ tools:
 disallowedTools: [Write, Edit, MultiEdit]
 skills:
   - security-patterns
-  - memory
 background: true
 initialPrompt: "Check TaskList for pending safety audit tasks. Identify LLM integration points and guardrail configuration."
 metadata:

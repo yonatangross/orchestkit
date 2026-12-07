@@ -1134,13 +1134,13 @@ Quick-start configurations for different use cases.
 |--------|--------|--------|-------|----------|
 | **complete** | 91 | 31 | 96 | Full power, recommended for most users |
 | **standard** | 91 | 0 | 96 | No agent delegation, lower token cost |
-| **lite** | 10 | 0 | 96 | Essential: commit, implement, verify, explore, fix-issue, create-pr, review-pr, remember, memory, help |
+| **lite** | 9 | 0 | 96 | Essential: commit, implement, verify, explore, fix-issue, create-pr, review-pr, memory, help |
 | **hooks-only** | 0 | 0 | 96 | Just safety hooks (git protection, secret redaction, file guards) |
 | **monorepo** | 91 | 31 | 96 | Complete + monorepo workspace detection enabled |
 
 ## Lite Preset Skills
 
-The 10 essential skills for any project:
+The 9 essential skills for any project:
 
 1. `commit`: Conventional commits with safety hooks
 2. `implement`: Feature implementation with parallel agents
@@ -1149,9 +1149,8 @@ The 10 essential skills for any project:
 5. `fix-issue`: GitHub issue resolution
 6. `create-pr`: PR creation with validation
 7. `review-pr`: PR review with 6 agents
-8. `remember`: Store decisions in knowledge graph
-9. `memory`: Search and recall past decisions
-10. `help`: Skill directory
+8. `memory`: Store (`/ork:memory remember`), search and recall past decisions
+9. `help`: Skill directory
 
 ## Applying a Preset
 
@@ -1186,7 +1185,7 @@ Computes a composite readiness score (0-10) from 6 dimensions.
 OrchestKit Readiness Score: 7.2 / 10  (stable channel, v7.0.0)
 
   Stack Coverage  ████████░░  9/10  Python + React fully covered
-  Hook Protection ████████░░  8/10  134 hooks active
+  Hook Protection ████████░░  8/10  132 hooks active
   MCP Enhancement ██████░░░░  6/10  2/3 recommended MCPs active
   Memory Depth    ████░░░░░░  4/10  12 entities (target: 50+)
   Custom Skills   ██░░░░░░░░  2/10  0/3 suggested skills created
@@ -1318,17 +1317,16 @@ Maps detected technologies to recommended OrchestKit skills.
 
 | Detected | Recommended Skills |
 |----------|--------------------|
-| Python | `python-backend`, `async-jobs`, `database-patterns` |
+| Python | `python-backend`, `database-patterns` |
 | FastAPI | `api-design`, `testing-unit`, `testing-integration` |
-| React | `react-server-components-framework`, `ui-components`, `responsive-patterns` |
-| Next.js | `react-server-components-framework`, `performance`, `vite-advanced` |
-| Zustand | `zustand-patterns` |
+| React | `react-server-components-framework`, `component-search` |
+| Next.js | `react-server-components-framework`, `performance` |
 | SQLAlchemy/Alembic | `database-patterns` |
 | Docker/K8s | `devops-deployment`, `distributed-systems` |
 | Terraform | `devops-deployment` |
 | GitHub Actions | `devops-deployment` |
-| LLM/AI deps | `llm-integration`, `rag-retrieval`, `langgraph`, `mcp-patterns` |
-| Test frameworks | `testing-unit`, `testing-e2e`, `testing-integration`, `golden-dataset` |
+| LLM/AI deps | `testing-llm`, `error-analysis` |
+| Test frameworks | `testing-unit`, `testing-e2e`, `testing-integration` |
 | Security concerns | `security-patterns` |
 
 **All stacks get**: `explore`, `implement`, `verify`, `commit`, `review-pr`, `fix-issue`, `doctor`, `memory`, `brainstorm`, `help`

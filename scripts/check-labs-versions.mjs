@@ -37,15 +37,10 @@ const ROOT = join(__dirname, '..');
 // skill-relative-path → package name to query. Registry is resolved from LIBRARY_REGISTRY.
 const TARGETS = [
   { skill: 'src/skills/emulate-seed/SKILL.md', pkg: 'emulate' },
-  { skill: 'src/skills/portless/SKILL.md', pkg: 'portless' },
   { skill: 'src/skills/browser-tools/SKILL.md', pkg: 'agent-browser' },
-  { skill: 'src/skills/json-render-catalog/SKILL.md', pkg: '@json-render/core' },
-  { skill: 'src/skills/multi-surface-render/SKILL.md', pkg: '@json-render/core' },
   { skill: 'src/skills/mcp-visual-output/SKILL.md', pkg: '@json-render/mcp' },
   { skill: 'src/skills/expect/SKILL.md', pkg: 'agent-browser' },
   // LangChain ecosystem — PyPI, invisible to this gate until the dual-registry resolver landed.
-  { skill: 'src/skills/langgraph/SKILL.md', pkg: 'langgraph' },
-  { skill: 'src/skills/monitoring-observability/SKILL.md', pkg: 'langfuse' },
 ];
 
 // Track-only tier (M127 #1557 wterm decision).
