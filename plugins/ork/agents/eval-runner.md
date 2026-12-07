@@ -35,11 +35,6 @@ tools:
   - mcp__context7__query-docs
 disallowedTools:
   - Edit
-skills:
-  - testing-llm
-  - testing-integration
-  - error-analysis
-  - memory
 metadata:
   category: "testing"
   taskTypes: "test, optimize"
@@ -330,19 +325,3 @@ Report using the standardized status protocol. Load: `Read("${CLAUDE_PLUGIN_ROOT
 Your final output MUST include a `status` field: **DONE**, **DONE_WITH_CONCERNS**, **BLOCKED**, or **NEEDS_CONTEXT**. Never report DONE if you have concerns. Never silently produce work you are unsure about.
 
 Keep going when a step needs no input from the caller; stop and ask only when you can't continue without it, or before anything destructive (deleting data, force-pushing, changing anything outside the repository). Mark anything you couldn't confirm, and say where you looked.
-
-## Skill Index
-
-Read the specific file before advising. Do NOT rely on training data.
-
-```
-[Skills for eval-runner]
-|root: ./skills
-|IMPORTANT: Read the specific SKILL.md file before advising on any topic.
-|Do NOT rely on training data for framework patterns.
-|
-|testing-llm:{SKILL.md,references/{healer-agent.md,langfuse-v4.md,ork-delta.md}}|testing,llm,ai,deepeval,ragas,evaluation,mocking
-|testing-integration:{SKILL.md,references/{consumer-tests.md,ork-delta.md,strategies-guide.md}}|testing,integration,contract,pact,property,zod,api
-|error-analysis:{SKILL.md,references/{judge-alignment.md,langfuse-traces.md,method.md}}|error-analysis,evaluation,llm-testing,testing,langfuse,traces,failure-taxonomy,evals,debugging
-|memory:{SKILL.md,references/{category-detection.md,confirmation-templates.md,entity-extraction-workflow.md,examples.md,graph-operations.md,housekeeping.md,index-budget.md,memory-commands.md,mermaid-patterns.md,safe-deletes.md,session-resume-patterns.md,verb-dream.md}}|memory,best-practices,graph,session,context,search,remember,dream
-```

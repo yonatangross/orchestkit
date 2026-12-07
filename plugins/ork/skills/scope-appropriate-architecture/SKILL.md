@@ -1,5 +1,6 @@
 ---
 name: scope-appropriate-architecture
+disable-model-invocation: true
 license: MIT
 compatibility: "Claude Code 2.1.332+"
 description: "Classifies a project into 6 tiers to right-size its architecture and prevent over-engineering. Use when choosing patterns for a project's scope."

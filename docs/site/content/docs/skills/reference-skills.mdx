@@ -24,7 +24,6 @@ Skills are grouped below by the agents that preload them (each agent's `skills:`
 | Skill | Description |
 |-------|-------------|
 | `accessibility` | WCAG 2.2 accessibility patterns: keyboard focus management, React Aria, cognitive inclusion, native HTML-first. Use when implementing screen reader support, keyboard navigation, ARIA patterns, focus traps, accessible components, or reduced motion. |
-| `testing-e2e` | Playwright E2E patterns: page objects, visual regression, axe-core accessibility, CI. Use when writing E2E tests or setting up Playwright. |
 
 ---
 
@@ -47,12 +46,9 @@ Skills are grouped below by the agents that preload them (each agent's `skills:`
 | `api-design` | API wire contracts for REST and GraphQL: resource shape, versioning and deprecation, RFC 9457 errors, OpenAPI. Use when designing an endpoint contract. Not for runtime code (use python-backend). |
 | `architecture-decision-record` | Nygard-format ADRs: context, decision, consequences, alternatives. Use when writing an ADR or recording an architectural decision. |
 | `architecture-patterns` | Clean and layered architecture: layers, project structure, test standards. Use when designing system boundaries or enforcing structure. For tier sizing, use scope-appropriate-architecture. |
-| `database-patterns` | Schema design, Alembic migrations and database versioning. Use when creating migrations, designing or normalizing schemas, or fixing schema drift. |
 | `distributed-systems` | Distributed systems patterns for locking, resilience, idempotency, and rate limiting. Use when implementing distributed locks, circuit breakers, retry policies, idempotency keys, token bucket rate limiters, or fault tolerance patterns. |
 | `domain-driven-design` | DDD tactical patterns: entities, value objects, aggregates, domain services, repositories, specifications, bounded contexts (Python, TypeScript). Use when building rich domain models, enforcing invariants, or separating domain logic from infrastructure. |
-| `performance` | Performance patterns: Core Web Vitals, React renders, lazy loading, images, backend profiling, LLM inference. Use when improving page speed, slow renders, bundle size or backend latency. |
 | `python-backend` | Async Python: asyncio TaskGroup, FastAPI dependencies and middleware, SQLAlchemy 2.0 async sessions, pool tuning. Not for the API contract (use api-design). |
-| `scope-appropriate-architecture` | Classifies a project into 6 tiers to right-size its architecture and prevent over-engineering. Use when choosing patterns for a project's scope. |
 | `security-patterns` | Auth, defense in depth, input validation, OWASP Top 10, LLM prompt-injection defense and PII masking. Use when implementing auth or security layers. |
 
 ---
@@ -63,9 +59,7 @@ Skills are grouped below by the agents that preload them (each agent's `skills:`
 
 | Skill | Description |
 |-------|-------------|
-| `code-review-playbook` | Review process, conventional comments, language checklists and feedback templates. Use when reviewing code or standardizing review practice. To review a PR end to end, use review-pr. |
 | `devops-deployment` | CI/CD, containers and infrastructure as code: GitHub Actions, Docker, Kubernetes, Helm, Terraform. Use when setting up pipelines or deployments. |
-| `github-operations` | gh CLI and REST patterns for issues, PRs, milestones and Projects v2. Use when managing GitHub issues, PRs or projects. |
 | `security-patterns` | Auth, defense in depth, input validation, OWASP Top 10, LLM prompt-injection defense and PII masking. Use when implementing auth or security layers. |
 
 ---
@@ -76,22 +70,9 @@ Skills are grouped below by the agents that preload them (each agent's `skills:`
 
 | Skill | Description |
 |-------|-------------|
-| `architecture-patterns` | Clean and layered architecture: layers, project structure, test standards. Use when designing system boundaries or enforcing structure. For tier sizing, use scope-appropriate-architecture. |
-| `code-review-playbook` | Review process, conventional comments, language checklists and feedback templates. Use when reviewing code or standardizing review practice. To review a PR end to end, use review-pr. |
 | `quality-gates` | Task complexity scoring (1-5), escalation when stuck, and best-practice checks. Use before complex tasks or after repeated failed attempts. |
 | `security-patterns` | Auth, defense in depth, input validation, OWASP Top 10, LLM prompt-injection defense and PII masking. Use when implementing auth or security layers. |
-| `testing-integration` | Integration and contract tests: API endpoints, databases, Pact contracts, property-based tests, Zod validation. Use when testing API or service boundaries. |
 | `testing-unit` | Unit test patterns: AAA, parametrized tests, fixture scope, MSW or VCR network mocks, data factories, for Vitest, Jest and pytest. Use when writing unit tests or setting up mocks and fixtures. |
-
----
-
-## Component Curator
-
-**Preloaded by:** `component-curator`
-
-| Skill | Description |
-|-------|-------------|
-| `design-system-tokens` | W3C design tokens: global, alias and component tiers, OKLCH color, Style Dictionary, dark mode. Use when creating token files or theme systems. |
 
 ---
 
@@ -101,10 +82,7 @@ Skills are grouped below by the agents that preload them (each agent's `skills:`
 
 | Skill | Description |
 |-------|-------------|
-| `browser-tools` | Safety rules over the upstream agent-browser skill: scraping ethics, auth, request pacing, local URLs. Use for browser automation. |
-| `devops-deployment` | CI/CD, containers and infrastructure as code: GitHub Actions, Docker, Kubernetes, Helm, Terraform. Use when setting up pipelines or deployments. |
 | `golden-dataset` | Golden dataset lifecycle patterns for curation, versioning, quality validation, and CI integration. Use when building evaluation datasets, managing dataset versions, validating quality scores, or integrating golden tests into pipelines. |
-| `performance` | Performance patterns: Core Web Vitals, React renders, lazy loading, images, backend profiling, LLM inference. Use when improving page speed, slow renders, bundle size or backend latency. |
 | `rag-retrieval` | Retrieval-Augmented Generation patterns for grounded LLM responses. Use when building RAG pipelines, embedding documents, implementing hybrid search, contextual retrieval, HyDE, agentic RAG, multimodal RAG, query decomposition, reranking, or pgvector search. |
 
 ---
@@ -116,18 +94,6 @@ Skills are grouped below by the agents that preload them (each agent's `skills:`
 | Skill | Description |
 |-------|-------------|
 | `database-patterns` | Schema design, Alembic migrations and database versioning. Use when creating migrations, designing or normalizing schemas, or fixing schema drift. |
-| `performance` | Performance patterns: Core Web Vitals, React renders, lazy loading, images, backend profiling, LLM inference. Use when improving page speed, slow renders, bundle size or backend latency. |
-| `python-backend` | Async Python: asyncio TaskGroup, FastAPI dependencies and middleware, SQLAlchemy 2.0 async sessions, pool tuning. Not for the API contract (use api-design). |
-
----
-
-## Debugging
-
-**Preloaded by:** `debug-investigator`
-
-| Skill | Description |
-|-------|-------------|
-| `errors` | Claude Code session error triage: categorizes network, auth, model, tool and permission errors, finds prior occurrences, suggests recovery. Use when a session hits errors or failures. |
 
 ---
 
@@ -141,26 +107,12 @@ Skills are grouped below by the agents that preload them (each agent's `skills:`
 
 ---
 
-## Deployment Manager
-
-**Preloaded by:** `deployment-manager`
-
-| Skill | Description |
-|-------|-------------|
-| `devops-deployment` | CI/CD, containers and infrastructure as code: GitHub Actions, Docker, Kubernetes, Helm, Terraform. Use when setting up pipelines or deployments. |
-| `github-operations` | gh CLI and REST patterns for issues, PRs, milestones and Projects v2. Use when managing GitHub issues, PRs or projects. |
-
----
-
 ## Design System Architect
 
 **Preloaded by:** `design-system-architect`
 
 | Skill | Description |
 |-------|-------------|
-| `design-system-tokens` | W3C design tokens: global, alias and component tiers, OKLCH color, Style Dictionary, dark mode. Use when creating token files or theme systems. |
-| `performance` | Performance patterns: Core Web Vitals, React renders, lazy loading, images, backend profiling, LLM inference. Use when improving page speed, slow renders, bundle size or backend latency. |
-| `testing-e2e` | Playwright E2E patterns: page objects, visual regression, axe-core accessibility, CI. Use when writing E2E tests or setting up Playwright. |
 | `testing-unit` | Unit test patterns: AAA, parametrized tests, fixture scope, MSW or VCR network mocks, data factories, for Vitest, Jest and pytest. Use when writing unit tests or setting up mocks and fixtures. |
 
 ---
@@ -171,43 +123,7 @@ Skills are grouped below by the agents that preload them (each agent's `skills:`
 
 | Skill | Description |
 |-------|-------------|
-| `emulate-seed` | Seed configs for Vercel emulate: stateful GitHub, Vercel, Google, Slack, Stripe, AWS and more, not mocks. Use when setting up test environments, CI or offline development. |
-| `testing-e2e` | Playwright E2E patterns: page objects, visual regression, axe-core accessibility, CI. Use when writing E2E tests or setting up Playwright. |
-| `testing-integration` | Integration and contract tests: API endpoints, databases, Pact contracts, property-based tests, Zod validation. Use when testing API or service boundaries. |
 | `testing-unit` | Unit test patterns: AAA, parametrized tests, fixture scope, MSW or VCR network mocks, data factories, for Vitest, Jest and pytest. Use when writing unit tests or setting up mocks and fixtures. |
-
----
-
-## Eval Runner
-
-**Preloaded by:** `eval-runner`
-
-| Skill | Description |
-|-------|-------------|
-| `error-analysis` | Clusters real LLM traces (Langfuse or JSONL) into a confirmed failure taxonomy with counts, then proposes pass/fail evals. Use to learn what to measure before writing evals. Not for CI failures. |
-| `testing-integration` | Integration and contract tests: API endpoints, databases, Pact contracts, property-based tests, Zod validation. Use when testing API or service boundaries. |
-| `testing-llm` | LLM testing patterns: mocked responses, DeepEval and RAGAS evaluation, structured output checks, agentic tests. Use when testing AI features. |
-
----
-
-## Event-Driven Architecture
-
-**Preloaded by:** `event-driven-architect`
-
-| Skill | Description |
-|-------|-------------|
-| `api-design` | API wire contracts for REST and GraphQL: resource shape, versioning and deprecation, RFC 9457 errors, OpenAPI. Use when designing an endpoint contract. Not for runtime code (use python-backend). |
-| `python-backend` | Async Python: asyncio TaskGroup, FastAPI dependencies and middleware, SQLAlchemy 2.0 async sessions, pool tuning. Not for the API contract (use api-design). |
-
----
-
-## Expect Agent
-
-**Preloaded by:** `expect-agent`
-
-| Skill | Description |
-|-------|-------------|
-| `testing-e2e` | Playwright E2E patterns: page objects, visual regression, axe-core accessibility, CI. Use when writing E2E tests or setting up Playwright. |
 
 ---
 
@@ -229,30 +145,15 @@ Skills are grouped below by the agents that preload them (each agent's `skills:`
 |-------|-------------|
 | `ai-ui-generation` | AI UI generation with json-render, v0.app, Stitch, Bolt, and Cursor: prompt engineering, review checklists, design system conformance, CI gates. Use when generating UI components with AI tools, reviewing AI-generated code, or rendering MCP visual output. |
 | `animation-motion-design` | Animation patterns with Motion (formerly Framer Motion) and the View Transitions API. Use when implementing component animations, page transitions, micro-interactions, gesture-driven UIs, or prefers-reduced-motion support. |
-| `architecture-patterns` | Clean and layered architecture: layers, project structure, test standards. Use when designing system boundaries or enforcing structure. For tier sizing, use scope-appropriate-architecture. |
-| `code-review-playbook` | Review process, conventional comments, language checklists and feedback templates. Use when reviewing code or standardizing review practice. To review a PR end to end, use review-pr. |
 | `design-system-tokens` | W3C design tokens: global, alias and component tiers, OKLCH color, Style Dictionary, dark mode. Use when creating token files or theme systems. |
 | `figma-design-handoff` | Figma-to-code handoff: Variables to design tokens, component specs, Dev Mode, Auto Layout to Flexbox/Grid, Applitools visual regression. Use when converting Figma designs to code, documenting component specs, or comparing production UI against Figma. |
 | `interaction-patterns` | UI interaction patterns: skeleton loading, infinite scroll, progressive disclosure, modal/drawer/inline selection, drag-and-drop, tab overflow, toasts. Use when implementing loading states, pagination, overlays, reorderable lists, or notifications. |
-| `performance` | Performance patterns: Core Web Vitals, React renders, lazy loading, images, backend profiling, LLM inference. Use when improving page speed, slow renders, bundle size or backend latency. |
 | `react-server-components-framework` | Next.js 16+ with React Server Components: App Router, Cache Components, streaming SSR, Server Actions. Use when building server-first Next.js apps. |
 | `responsive-patterns` | Responsive design with Container Queries, fluid typography, cqi/cqb units, subgrid, intrinsic layouts, foldable devices, and mobile-first patterns for React applications. Use when building responsive layouts or container queries. |
 | `storybook-testing` | Storybook 10 testing: Vitest integration, CSF3 factories, play() interaction tests, Chromatic TurboSnap, automocking, a11y addon, autodocs. Use when writing component stories, setting up visual regression, Storybook CI, or migrating from Storybook 9. |
-| `testing-e2e` | Playwright E2E patterns: page objects, visual regression, axe-core accessibility, CI. Use when writing E2E tests or setting up Playwright. |
 | `testing-unit` | Unit test patterns: AAA, parametrized tests, fixture scope, MSW or VCR network mocks, data factories, for Vitest, Jest and pytest. Use when writing unit tests or setting up mocks and fixtures. |
 | `ui-components` | UI component library patterns for shadcn/ui and Radix Primitives. Use when building accessible component libraries, customizing shadcn components, using Radix unstyled primitives, or creating design system foundations. |
 | `vite-advanced` | Advanced Vite 8 patterns: Rolldown builds, advancedChunks, Environment API, plugin development, SSR, library mode, build optimization. Use when customizing build pipelines, creating plugins, or configuring multi-environment builds. |
-
----
-
-## Git Operations Engineer
-
-**Preloaded by:** `git-operations-engineer`
-
-| Skill | Description |
-|-------|-------------|
-| `architecture-decision-record` | Nygard-format ADRs: context, decision, consequences, alternatives. Use when writing an ADR or recording an architectural decision. |
-| `github-operations` | gh CLI and REST patterns for issues, PRs, milestones and Projects v2. Use when managing GitHub issues, PRs or projects. |
 
 ---
 
@@ -262,7 +163,6 @@ Skills are grouped below by the agents that preload them (each agent's `skills:`
 
 | Skill | Description |
 |-------|-------------|
-| `devops-deployment` | CI/CD, containers and infrastructure as code: GitHub Actions, Docker, Kubernetes, Helm, Terraform. Use when setting up pipelines or deployments. |
 | `security-patterns` | Auth, defense in depth, input validation, OWASP Top 10, LLM prompt-injection defense and PII masking. Use when implementing auth or security layers. |
 
 ---
@@ -273,32 +173,8 @@ Skills are grouped below by the agents that preload them (each agent's `skills:`
 
 | Skill | Description |
 |-------|-------------|
-| `api-design` | API wire contracts for REST and GraphQL: resource shape, versioning and deprecation, RFC 9457 errors, OpenAPI. Use when designing an endpoint contract. Not for runtime code (use python-backend). |
 | `llm-integration` | LLM integration patterns for function calling, streaming responses, local inference with Ollama, and fine-tuning customization. Use when implementing tool use, SSE streaming, local model deployment, LoRA/QLoRA fine-tuning, or multi-provider LLM APIs. |
-| `performance` | Performance patterns: Core Web Vitals, React renders, lazy loading, images, backend profiling, LLM inference. Use when improving page speed, slow renders, bundle size or backend latency. |
 | `security-patterns` | Auth, defense in depth, input validation, OWASP Top 10, LLM prompt-injection defense and PII masking. Use when implementing auth or security layers. |
-
----
-
-## Market Intelligence
-
-**Preloaded by:** `market-intelligence`
-
-| Skill | Description |
-|-------|-------------|
-| `github-operations` | gh CLI and REST patterns for issues, PRs, milestones and Projects v2. Use when managing GitHub issues, PRs or projects. |
-
----
-
-## Observability & Metrics
-
-**Preloaded by:** `monitoring-engineer`
-
-| Skill | Description |
-|-------|-------------|
-| `performance` | Performance patterns: Core Web Vitals, React renders, lazy loading, images, backend profiling, LLM inference. Use when improving page speed, slow renders, bundle size or backend latency. |
-| `testing-integration` | Integration and contract tests: API endpoints, databases, Pact contracts, property-based tests, Zod validation. Use when testing API or service boundaries. |
-| `testing-perf` | Load and performance tests with k6 and Locust, plus pytest speed (xdist). Use when writing load tests or speeding up a test suite. |
 
 ---
 
@@ -308,7 +184,6 @@ Skills are grouped below by the agents that preload them (each agent's `skills:`
 
 | Skill | Description |
 |-------|-------------|
-| `api-design` | API wire contracts for REST and GraphQL: resource shape, versioning and deprecation, RFC 9457 errors, OpenAPI. Use when designing an endpoint contract. Not for runtime code (use python-backend). |
 | `multimodal-llm` | Vision, audio, video generation, and multimodal LLM patterns. Use when processing images, transcribing audio, generating speech, generating AI video (Kling v3, Sora 2, Veo 3.1, Runway Gen-4.5), or building multimodal AI pipelines. |
 
 ---
@@ -321,7 +196,6 @@ Skills are grouped below by the agents that preload them (each agent's `skills:`
 |-------|-------------|
 | `business-case` | ROI, NPV, IRR, payback and TCO for investment decisions. Use when building a financial justification, cost-benefit or build-vs-buy analysis. |
 | `competitive-analysis` | Porter's Five Forces, SWOT, competitor profiles, feature gaps and battlecards. Use when analyzing market position or building sales battlecards. |
-| `github-operations` | gh CLI and REST patterns for issues, PRs, milestones and Projects v2. Use when managing GitHub issues, PRs or projects. |
 | `market-sizing` | TAM, SAM and SOM with top-down and bottom-up estimates and cross-checked assumptions. Use when sizing a market or preparing pitch market slides. |
 | `okr-design` | OKR trees, KPIs, North Star metric, leading and lagging indicators, experiment guardrails. Use when setting goals or success metrics. |
 | `prioritization` | RICE, WSJF, ICE, MoSCoW and opportunity-cost scoring. Use when ranking a backlog or justifying roadmap trade-offs. |
@@ -338,21 +212,7 @@ Skills are grouped below by the agents that preload them (each agent's `skills:`
 | Skill | Description |
 |-------|-------------|
 | `async-jobs` | Background jobs with Celery, ARQ and Temporal: queues, retries, scheduling, canvas workflows. Use when building task queues or scheduled jobs. Not for LLM workflows (use LangGraph). |
-| `database-patterns` | Schema design, Alembic migrations and database versioning. Use when creating migrations, designing or normalizing schemas, or fixing schema drift. |
-| `performance` | Performance patterns: Core Web Vitals, React renders, lazy loading, images, backend profiling, LLM inference. Use when improving page speed, slow renders, bundle size or backend latency. |
-| `python-backend` | Async Python: asyncio TaskGroup, FastAPI dependencies and middleware, SQLAlchemy 2.0 async sessions, pool tuning. Not for the API contract (use api-design). |
-| `testing-perf` | Load and performance tests with k6 and Locust, plus pytest speed (xdist). Use when writing load tests or speeding up a test suite. |
 | `testing-unit` | Unit test patterns: AAA, parametrized tests, fixture scope, MSW or VCR network mocks, data factories, for Vitest, Jest and pytest. Use when writing unit tests or setting up mocks and fixtures. |
-
----
-
-## Release Engineer
-
-**Preloaded by:** `release-engineer`
-
-| Skill | Description |
-|-------|-------------|
-| `github-operations` | gh CLI and REST patterns for issues, PRs, milestones and Projects v2. Use when managing GitHub issues, PRs or projects. |
 
 ---
 
@@ -372,8 +232,6 @@ Skills are grouped below by the agents that preload them (each agent's `skills:`
 
 | Skill | Description |
 |-------|-------------|
-| `architecture-decision-record` | Nygard-format ADRs: context, decision, consequences, alternatives. Use when writing an ADR or recording an architectural decision. |
-| `performance` | Performance patterns: Core Web Vitals, React renders, lazy loading, images, backend profiling, LLM inference. Use when improving page speed, slow renders, bundle size or backend latency. |
 | `security-patterns` | Auth, defense in depth, input validation, OWASP Top 10, LLM prompt-injection defense and PII masking. Use when implementing auth or security layers. |
 
 ---
@@ -384,8 +242,6 @@ Skills are grouped below by the agents that preload them (each agent's `skills:`
 
 | Skill | Description |
 |-------|-------------|
-| `architecture-patterns` | Clean and layered architecture: layers, project structure, test standards. Use when designing system boundaries or enforcing structure. For tier sizing, use scope-appropriate-architecture. |
-| `browser-tools` | Safety rules over the upstream agent-browser skill: scraping ethics, auth, request pacing, local URLs. Use for browser automation. |
 | `testing-e2e` | Playwright E2E patterns: page objects, visual regression, axe-core accessibility, CI. Use when writing E2E tests or setting up Playwright. |
 | `testing-integration` | Integration and contract tests: API endpoints, databases, Pact contracts, property-based tests, Zod validation. Use when testing API or service boundaries. |
 | `testing-llm` | LLM testing patterns: mocked responses, DeepEval and RAGAS evaluation, structured output checks, agentic tests. Use when testing AI features. |
@@ -423,7 +279,12 @@ No agent preloads these skills; the core system or a command skill loads them.
 |-------|-------------|
 | `analytics` | Local OrchestKit usage analytics: agent and skill frequency, hook timing, session replay, cost estimates, model delegation trends. Use when reviewing usage, performance or costs. |
 | `chain-patterns` | Multi-phase pipeline patterns: MCP detection, handoff files, checkpoint-resume, worktree agents, cron monitoring. Use when building or debugging a pipeline skill. |
+| `code-review-playbook` | Review process, conventional comments, language checklists and feedback templates. Use when reviewing code or standardizing review practice. To review a PR end to end, use review-pr. |
 | `configure` | Interactive wizard for OrchestKit settings: MCP servers, hook permissions, keybindings, presets. Use when customizing plugin behavior. |
+| `emulate-seed` | Seed configs for Vercel emulate: stateful GitHub, Vercel, Google, Slack, Stripe, AWS and more, not mocks. Use when setting up test environments, CI or offline development. |
+| `error-analysis` | Clusters real LLM traces (Langfuse or JSONL) into a confirmed failure taxonomy with counts, then proposes pass/fail evals. Use to learn what to measure before writing evals. Not for CI failures. |
+| `errors` | Claude Code session error triage: categorizes network, auth, model, tool and permission errors, finds prior occurrences, suggests recovery. Use when a session hits errors or failures. |
+| `github-operations` | gh CLI and REST patterns for issues, PRs, milestones and Projects v2. Use when managing GitHub issues, PRs or projects. |
 | `i18n-date-patterns` | Implements internationalization (i18n) in React applications. Covers user-facing strings, date/time handling, locale-aware formatting, ICU MessageFormat, and RTL support. Use when building multilingual UIs or formatting dates/currency. |
 | `issue-progress-tracking` | GitHub issue workflow ceremony using gh CLI, labels issues as in-progress, creates feature branches (issue/N-description), commits with issue references, posts progress comments, and links PRs with Closes #N. Keeps issues in sync with development work. Use when starting work on an issue, tracking progress, or completing work with a PR. |
 | `json-render-catalog` | json-render catalogs for AI-safe generative UI: Zod-typed components, @json-render/shadcn, YAML specs, patch/merge/diff edits. Use when defining component catalogs for AI-generated UIs. |
@@ -435,6 +296,7 @@ No agent preloads these skills; the core system or a command skill loads them.
 | `paired-probe` | Refuses a verdict a check did not earn: runs it with the fault present and absent and blocks when both agree; catches zero-sample sweeps and swallowed errors. Use before reporting any status, audit or nothing-found result. |
 | `portless` | Named HTTPS .localhost URLs with portless (v0.15.x): no port collisions, branch subdomains for worktrees, LAN and Tailscale sharing. Use for local dev URLs. Not for production, CI or DNS hosting. |
 | `release-management` | Automates GitHub releases with semantic versioning, changelog generation from merged PRs, and gh CLI integration. Supports draft, prerelease, and standard release workflows with task-tracked multi-phase execution. Use when creating releases, tagging versions, or publishing changelogs. |
+| `scope-appropriate-architecture` | Classifies a project into 6 tiers to right-size its architecture and prevent over-engineering. Use when choosing patterns for a project's scope. |
 | `web-research-workflow` | Unified decision tree for web research and competitive monitoring. Auto-selects WebFetch, Tavily, or agent-browser based on target site characteristics and available API keys. Includes competitor page tracking, snapshot diffing, and change alerting. Use when researching web content, scraping, extracting raw markdown, capturing documentation, or monitoring competitor changes. |
 | `zustand-patterns` | Zustand 5.x state management reference: slices, middleware, Immer, useShallow, persistence, selectors, devtools, with TypeScript examples. Use when building React state management with Zustand instead of Redux. |
 

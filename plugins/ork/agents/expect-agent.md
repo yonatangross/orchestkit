@@ -18,7 +18,6 @@ tools:
   - TaskList
 skills:
   - expect
-  - testing-e2e
 metadata:
   category: "testing"
   taskTypes: "test"
@@ -268,5 +267,4 @@ Read the specific file before advising. Do NOT rely on training data.
 |Do NOT rely on training data for framework patterns.
 |
 |expect:{SKILL.md,references/{aria-diffing.md,ci-integration.md,config-schema.md,diff-scanner.md,execution.md,fingerprint.md,human-review.md,jev-shadow.md,report.md,research.md,route-map.md,rrweb-recording.md,saved-flows.md,scope-strategy.md,test-plan.md}}|testing,browser,e2e,diff-aware,regression,visual,accessibility,ai-testing
-|testing-e2e:{SKILL.md,references/{ork-delta.md,playwright-setup.md}}|testing,e2e,playwright,accessibility,visual-regression,page-objects
 ```

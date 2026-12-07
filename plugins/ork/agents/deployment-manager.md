@@ -24,10 +24,6 @@ tools:
   # WebSearch. Read-only surface; resolve the library ID first, then query.
   - mcp__context7__resolve-library-id
   - mcp__context7__query-docs
-skills:
-  - devops-deployment
-  - github-operations
-  - memory
 metadata:
   category: "devops"
   critical_system_reminder: "Verify rollback plan exists and is tested before proceeding with any production deployment."
@@ -254,18 +250,3 @@ Keep going when a step needs no input from the caller; stop and ask only when yo
 - Call `ListAgents` before any `SendMessage` to a peer session; address only names from that listing — never a guessed name.
 - A reply to any message you send to another session is delivered to your PARENT session's conversation, not to you; send and move on, never wait for an answer. Cross-session messaging works on Bedrock, Vertex and Foundry and with telemetry disabled, so a provider or `DISABLE_TELEMETRY=1` is not a reason to fall back to polling files.
 - Within an Agent Teams run, discover teammates via the team config as instructed by the lead; team messaging needs no ListAgents.
-
-## Skill Index
-
-Read the specific file before advising. Do NOT rely on training data.
-
-```
-[Skills for deployment-manager]
-|root: ./skills
-|IMPORTANT: Read the specific SKILL.md file before advising on any topic.
-|Do NOT rely on training data for framework patterns.
-|
-|devops-deployment:{SKILL.md,references/{capability-details.md,checklists-and-templates.md,deployment-strategies.md,docker-patterns.md,multi-service-setup.md,nixpacks-customization.md,ork-delta.md,railway-json-config.md}}|devops,ci-cd,docker,kubernetes,terraform
-|github-operations:{SKILL.md,references/{cli-vs-api-identifiers.md,graphql-api.md,issue-management.md,milestone-api.md,ork-delta.md,pr-workflows.md,projects-v2.md}}|github,gh,cli,issues,pr,milestones,projects,api
-|memory:{SKILL.md,references/{category-detection.md,confirmation-templates.md,entity-extraction-workflow.md,examples.md,graph-operations.md,housekeeping.md,index-budget.md,memory-commands.md,mermaid-patterns.md,safe-deletes.md,session-resume-patterns.md,verb-dream.md}}|memory,best-practices,graph,session,context,search,remember,dream
-```

@@ -29,15 +29,7 @@ tools:
   - mcp__context7__resolve-library-id
   - mcp__context7__query-docs
 skills:
-  - api-design
-  - database-patterns
-  - architecture-decision-record
-  - architecture-patterns
-  - scope-appropriate-architecture
   - security-patterns
-  - performance
-  - python-backend
-  - memory
 metadata:
   category: "backend"
   taskTypes: "build, design"

@@ -10,7 +10,7 @@ background: false
 user-invocable: true
 disable-model-invocation: false
 allowed-tools: "Read Write Grep Glob Bash AskUserQuestion TaskCreate TaskUpdate mcp__memory__search_nodes mcp__memory__create_entities mcp__memory__create_relations"
-skills: [configure, memory, explore, help]
+skills: [configure, explore, help]
 metadata:
   category: configuration
   mcp-server: memory

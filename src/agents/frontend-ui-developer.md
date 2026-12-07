@@ -43,17 +43,8 @@ tools:
   - mcp__storybook-mcp__get-documentation-for-story
   - mcp__storybook-mcp__run-story-tests
 skills:
-  - react-server-components-framework
   - testing-unit
-  - testing-e2e
-  - design-system-tokens
-  - performance
-  - code-review-playbook
-  - architecture-patterns
   - component-search
-  - design-to-code
-  - design-context-extract
-  - memory
 metadata:
   category: "frontend"
   taskTypes: "build"

@@ -35,11 +35,6 @@ tools:
   - mcp__context7__query-docs
 disallowedTools:
   - Edit
-skills:
-  - testing-llm
-  - testing-integration
-  - error-analysis
-  - memory
 metadata:
   category: "testing"
   taskTypes: "test, optimize"

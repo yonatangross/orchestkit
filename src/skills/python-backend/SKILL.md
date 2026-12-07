@@ -4,7 +4,7 @@ license: MIT
 compatibility: "Claude Code 2.1.332+."
 description: "Async Python: asyncio TaskGroup, FastAPI dependencies and middleware, SQLAlchemy 2.0 async sessions, pool tuning. Not for the API contract (use api-design)."
 user-invocable: false
-disable-model-invocation: false
+disable-model-invocation: true
 targets:
   - library: fastapi
     version: ">=0.142.2"

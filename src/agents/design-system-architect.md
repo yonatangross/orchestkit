@@ -40,14 +40,8 @@ tools:
   - mcp__storybook-mcp__get-documentation
   - mcp__storybook-mcp__get-documentation-for-story
 skills:
-  - design-system-tokens
-  - performance
   - testing-unit
-  - testing-e2e
-  - design-context-extract
   - component-search
-  - design-to-code
-  - memory
 metadata:
   category: "frontend"
   taskTypes: "design, build"

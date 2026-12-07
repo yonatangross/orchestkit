@@ -1,6 +1,7 @@
 ---
 description: "Turns a PRD, issue or spec into one copy-paste /goal line of AND-joined boolean checks. Use when running /goal against a spec."
 argument-hint: "[prd-text | issue#N | path/to/spec.md]"
+disable-model-invocation: true
 context: inherit
 user-invocable: true
 name: prd-to-goal

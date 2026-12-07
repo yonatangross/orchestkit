@@ -1,6 +1,7 @@
 ---
 description: "Read-only check of this project's OrchestKit telemetry files: write counts, sizes, schema locks, growth and orphans. Use when verifying the observability pipeline or hunting a missing writer."
 argument-hint: "[--session <id>] [--json]"
+disable-model-invocation: true
 model: haiku
 effort: low
 context: inherit

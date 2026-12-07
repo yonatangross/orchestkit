@@ -10,7 +10,6 @@ background: false
 disable-model-invocation: false
 user-invocable: true
 allowed-tools: "Bash Read Grep Glob"
-skills: [github-operations, memory]
 model: sonnet
 metadata:
   category: workflow-automation

@@ -1,6 +1,7 @@
 ---
 description: "Turns a Claude Design export (zip or standalone HTML), a mockup or a screenshot into React components that reuse existing ones; ship mode adds tests and a PR. Use when a design should become code, or for Storybook MCP tools."
 argument-hint: "[import|ship|mockup|storybook] <export.zip | export.html | folder | screenshot | description | url>"
+disable-model-invocation: true
 model: sonnet
 effort: high
 context: fork

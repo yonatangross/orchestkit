@@ -62,7 +62,7 @@ export const GRAPH_NODES: SkillGraphNode[] = [
     "category": "backend",
     "hasDeps": false,
     "depCount": 0,
-    "usedByCount": 2
+    "usedByCount": 0
   },
   {
     "id": "architecture-decision-record",
@@ -72,7 +72,7 @@ export const GRAPH_NODES: SkillGraphNode[] = [
     "category": "other",
     "hasDeps": false,
     "depCount": 0,
-    "usedByCount": 4
+    "usedByCount": 0
   },
   {
     "id": "architecture-patterns",
@@ -80,9 +80,9 @@ export const GRAPH_NODES: SkillGraphNode[] = [
     "type": "reference",
     "complexity": "high",
     "category": "other",
-    "hasDeps": true,
-    "depCount": 1,
-    "usedByCount": 2
+    "hasDeps": false,
+    "depCount": 0,
+    "usedByCount": 0
   },
   {
     "id": "assess",
@@ -91,7 +91,7 @@ export const GRAPH_NODES: SkillGraphNode[] = [
     "complexity": "high",
     "category": "workflow",
     "hasDeps": true,
-    "depCount": 5,
+    "depCount": 1,
     "usedByCount": 0
   },
   {
@@ -121,7 +121,7 @@ export const GRAPH_NODES: SkillGraphNode[] = [
     "complexity": "max",
     "category": "security",
     "hasDeps": true,
-    "depCount": 3,
+    "depCount": 1,
     "usedByCount": 0
   },
   {
@@ -151,7 +151,7 @@ export const GRAPH_NODES: SkillGraphNode[] = [
     "complexity": "medium",
     "category": "workflow",
     "hasDeps": true,
-    "depCount": 17,
+    "depCount": 5,
     "usedByCount": 0
   },
   {
@@ -162,7 +162,7 @@ export const GRAPH_NODES: SkillGraphNode[] = [
     "category": "security",
     "hasDeps": false,
     "depCount": 0,
-    "usedByCount": 2
+    "usedByCount": 0
   },
   {
     "id": "business-case",
@@ -200,8 +200,8 @@ export const GRAPH_NODES: SkillGraphNode[] = [
     "type": "command",
     "complexity": "medium",
     "category": "workflow",
-    "hasDeps": true,
-    "depCount": 2,
+    "hasDeps": false,
+    "depCount": 0,
     "usedByCount": 0
   },
   {
@@ -222,7 +222,7 @@ export const GRAPH_NODES: SkillGraphNode[] = [
     "category": "testing",
     "hasDeps": false,
     "depCount": 0,
-    "usedByCount": 3
+    "usedByCount": 0
   },
   {
     "id": "commit",
@@ -242,7 +242,7 @@ export const GRAPH_NODES: SkillGraphNode[] = [
     "category": "product",
     "hasDeps": false,
     "depCount": 0,
-    "usedByCount": 1
+    "usedByCount": 0
   },
   {
     "id": "component-search",
@@ -271,7 +271,7 @@ export const GRAPH_NODES: SkillGraphNode[] = [
     "complexity": "high",
     "category": "testing",
     "hasDeps": true,
-    "depCount": 8,
+    "depCount": 2,
     "usedByCount": 0
   },
   {
@@ -291,7 +291,7 @@ export const GRAPH_NODES: SkillGraphNode[] = [
     "complexity": "medium",
     "category": "workflow",
     "hasDeps": true,
-    "depCount": 3,
+    "depCount": 2,
     "usedByCount": 0
   },
   {
@@ -312,7 +312,7 @@ export const GRAPH_NODES: SkillGraphNode[] = [
     "category": "backend",
     "hasDeps": false,
     "depCount": 0,
-    "usedByCount": 1
+    "usedByCount": 0
   },
   {
     "id": "demo-producer",
@@ -330,9 +330,9 @@ export const GRAPH_NODES: SkillGraphNode[] = [
     "type": "command",
     "complexity": "medium",
     "category": "frontend",
-    "hasDeps": true,
-    "depCount": 2,
-    "usedByCount": 2
+    "hasDeps": false,
+    "depCount": 0,
+    "usedByCount": 0
   },
   {
     "id": "design-import",
@@ -360,8 +360,8 @@ export const GRAPH_NODES: SkillGraphNode[] = [
     "type": "command",
     "complexity": "low",
     "category": "frontend",
-    "hasDeps": true,
-    "depCount": 1,
+    "hasDeps": false,
+    "depCount": 0,
     "usedByCount": 0
   },
   {
@@ -372,7 +372,7 @@ export const GRAPH_NODES: SkillGraphNode[] = [
     "category": "frontend",
     "hasDeps": false,
     "depCount": 0,
-    "usedByCount": 3
+    "usedByCount": 0
   },
   {
     "id": "design-to-code",
@@ -381,8 +381,8 @@ export const GRAPH_NODES: SkillGraphNode[] = [
     "complexity": "complex",
     "category": "frontend",
     "hasDeps": true,
-    "depCount": 4,
-    "usedByCount": 1
+    "depCount": 1,
+    "usedByCount": 0
   },
   {
     "id": "dev",
@@ -402,7 +402,7 @@ export const GRAPH_NODES: SkillGraphNode[] = [
     "category": "devops",
     "hasDeps": false,
     "depCount": 0,
-    "usedByCount": 1
+    "usedByCount": 0
   },
   {
     "id": "disk-cleanup",
@@ -470,8 +470,8 @@ export const GRAPH_NODES: SkillGraphNode[] = [
     "type": "reference",
     "complexity": "high",
     "category": "testing",
-    "hasDeps": true,
-    "depCount": 2,
+    "hasDeps": false,
+    "depCount": 0,
     "usedByCount": 0
   },
   {
@@ -491,7 +491,7 @@ export const GRAPH_NODES: SkillGraphNode[] = [
     "complexity": "high",
     "category": "testing",
     "hasDeps": true,
-    "depCount": 3,
+    "depCount": 1,
     "usedByCount": 0
   },
   {
@@ -501,7 +501,7 @@ export const GRAPH_NODES: SkillGraphNode[] = [
     "complexity": "high",
     "category": "workflow",
     "hasDeps": true,
-    "depCount": 5,
+    "depCount": 2,
     "usedByCount": 5
   },
   {
@@ -521,7 +521,7 @@ export const GRAPH_NODES: SkillGraphNode[] = [
     "complexity": "medium",
     "category": "workflow",
     "hasDeps": true,
-    "depCount": 4,
+    "depCount": 3,
     "usedByCount": 0
   },
   {
@@ -542,7 +542,7 @@ export const GRAPH_NODES: SkillGraphNode[] = [
     "category": "other",
     "hasDeps": false,
     "depCount": 0,
-    "usedByCount": 2
+    "usedByCount": 0
   },
   {
     "id": "glyph",
@@ -591,7 +591,7 @@ export const GRAPH_NODES: SkillGraphNode[] = [
     "complexity": "medium",
     "category": "workflow",
     "hasDeps": true,
-    "depCount": 10,
+    "depCount": 4,
     "usedByCount": 0
   },
   {
@@ -702,7 +702,7 @@ export const GRAPH_NODES: SkillGraphNode[] = [
     "category": "workflow",
     "hasDeps": false,
     "depCount": 0,
-    "usedByCount": 17
+    "usedByCount": 0
   },
   {
     "id": "memory-fabric",
@@ -782,7 +782,7 @@ export const GRAPH_NODES: SkillGraphNode[] = [
     "category": "other",
     "hasDeps": false,
     "depCount": 0,
-    "usedByCount": 1
+    "usedByCount": 0
   },
   {
     "id": "portless",
@@ -860,9 +860,9 @@ export const GRAPH_NODES: SkillGraphNode[] = [
     "type": "reference",
     "complexity": "max",
     "category": "other",
-    "hasDeps": true,
-    "depCount": 1,
-    "usedByCount": 4
+    "hasDeps": false,
+    "depCount": 0,
+    "usedByCount": 0
   },
   {
     "id": "rag-retrieval",
@@ -882,7 +882,7 @@ export const GRAPH_NODES: SkillGraphNode[] = [
     "category": "frontend",
     "hasDeps": false,
     "depCount": 0,
-    "usedByCount": 1
+    "usedByCount": 0
   },
   {
     "id": "release-management",
@@ -941,7 +941,7 @@ export const GRAPH_NODES: SkillGraphNode[] = [
     "complexity": "medium",
     "category": "testing",
     "hasDeps": true,
-    "depCount": 6,
+    "depCount": 2,
     "usedByCount": 1
   },
   {
@@ -952,7 +952,7 @@ export const GRAPH_NODES: SkillGraphNode[] = [
     "category": "other",
     "hasDeps": false,
     "depCount": 0,
-    "usedByCount": 4
+    "usedByCount": 0
   },
   {
     "id": "security-patterns",
@@ -971,7 +971,7 @@ export const GRAPH_NODES: SkillGraphNode[] = [
     "complexity": "medium",
     "category": "ai-llm",
     "hasDeps": true,
-    "depCount": 4,
+    "depCount": 3,
     "usedByCount": 0
   },
   {
@@ -991,7 +991,7 @@ export const GRAPH_NODES: SkillGraphNode[] = [
     "complexity": "high",
     "category": "workflow",
     "hasDeps": true,
-    "depCount": 4,
+    "depCount": 2,
     "usedByCount": 0
   },
   {
@@ -1012,7 +1012,7 @@ export const GRAPH_NODES: SkillGraphNode[] = [
     "category": "testing",
     "hasDeps": false,
     "depCount": 0,
-    "usedByCount": 5
+    "usedByCount": 0
   },
   {
     "id": "testing-integration",
@@ -1022,7 +1022,7 @@ export const GRAPH_NODES: SkillGraphNode[] = [
     "category": "testing",
     "hasDeps": false,
     "depCount": 0,
-    "usedByCount": 5
+    "usedByCount": 0
   },
   {
     "id": "testing-llm",
@@ -1032,7 +1032,7 @@ export const GRAPH_NODES: SkillGraphNode[] = [
     "category": "testing",
     "hasDeps": false,
     "depCount": 0,
-    "usedByCount": 3
+    "usedByCount": 0
   },
   {
     "id": "testing-perf",
@@ -1042,7 +1042,7 @@ export const GRAPH_NODES: SkillGraphNode[] = [
     "category": "testing",
     "hasDeps": false,
     "depCount": 0,
-    "usedByCount": 2
+    "usedByCount": 0
   },
   {
     "id": "testing-unit",
@@ -1081,7 +1081,7 @@ export const GRAPH_NODES: SkillGraphNode[] = [
     "complexity": "high",
     "category": "testing",
     "hasDeps": true,
-    "depCount": 10,
+    "depCount": 2,
     "usedByCount": 3
   },
   {
@@ -1091,7 +1091,7 @@ export const GRAPH_NODES: SkillGraphNode[] = [
     "complexity": "medium",
     "category": "workflow",
     "hasDeps": true,
-    "depCount": 5,
+    "depCount": 3,
     "usedByCount": 0
   },
   {
@@ -1138,56 +1138,12 @@ export const GRAPH_NODES: SkillGraphNode[] = [
 
 export const GRAPH_EDGES: SkillGraphEdge[] = [
   {
-    "source": "architecture-patterns",
-    "target": "scope-appropriate-architecture"
-  },
-  {
-    "source": "assess",
-    "target": "code-review-playbook"
-  },
-  {
-    "source": "assess",
-    "target": "quality-gates"
-  },
-  {
-    "source": "assess",
-    "target": "architecture-decision-record"
-  },
-  {
-    "source": "assess",
-    "target": "memory"
-  },
-  {
     "source": "assess",
     "target": "chain-patterns"
   },
   {
     "source": "audit-full",
     "target": "security-patterns"
-  },
-  {
-    "source": "audit-full",
-    "target": "architecture-patterns"
-  },
-  {
-    "source": "audit-full",
-    "target": "quality-gates"
-  },
-  {
-    "source": "brainstorm",
-    "target": "architecture-decision-record"
-  },
-  {
-    "source": "brainstorm",
-    "target": "api-design"
-  },
-  {
-    "source": "brainstorm",
-    "target": "memory"
-  },
-  {
-    "source": "brainstorm",
-    "target": "scope-appropriate-architecture"
   },
   {
     "source": "brainstorm",
@@ -1195,15 +1151,7 @@ export const GRAPH_EDGES: SkillGraphEdge[] = [
   },
   {
     "source": "brainstorm",
-    "target": "testing-integration"
-  },
-  {
-    "source": "brainstorm",
     "target": "chain-patterns"
-  },
-  {
-    "source": "brainstorm",
-    "target": "design-to-code"
   },
   {
     "source": "brainstorm",
@@ -1211,43 +1159,11 @@ export const GRAPH_EDGES: SkillGraphEdge[] = [
   },
   {
     "source": "brainstorm",
-    "target": "design-context-extract"
-  },
-  {
-    "source": "brainstorm",
     "target": "security-patterns"
   },
   {
     "source": "brainstorm",
-    "target": "database-patterns"
-  },
-  {
-    "source": "brainstorm",
-    "target": "performance"
-  },
-  {
-    "source": "brainstorm",
-    "target": "devops-deployment"
-  },
-  {
-    "source": "brainstorm",
-    "target": "competitive-analysis"
-  },
-  {
-    "source": "brainstorm",
     "target": "user-research"
-  },
-  {
-    "source": "brainstorm",
-    "target": "browser-tools"
-  },
-  {
-    "source": "ci-debug",
-    "target": "github-operations"
-  },
-  {
-    "source": "ci-debug",
-    "target": "memory"
   },
   {
     "source": "commit",
@@ -1259,31 +1175,7 @@ export const GRAPH_EDGES: SkillGraphEdge[] = [
   },
   {
     "source": "cover",
-    "target": "testing-integration"
-  },
-  {
-    "source": "cover",
-    "target": "testing-e2e"
-  },
-  {
-    "source": "cover",
-    "target": "testing-perf"
-  },
-  {
-    "source": "cover",
-    "target": "testing-llm"
-  },
-  {
-    "source": "cover",
     "target": "chain-patterns"
-  },
-  {
-    "source": "cover",
-    "target": "memory"
-  },
-  {
-    "source": "cover",
-    "target": "quality-gates"
   },
   {
     "source": "create-pr",
@@ -1291,63 +1183,19 @@ export const GRAPH_EDGES: SkillGraphEdge[] = [
   },
   {
     "source": "create-pr",
-    "target": "memory"
-  },
-  {
-    "source": "create-pr",
     "target": "chain-patterns"
-  },
-  {
-    "source": "design-context-extract",
-    "target": "design-system-tokens"
-  },
-  {
-    "source": "design-context-extract",
-    "target": "memory"
-  },
-  {
-    "source": "design-stylecards",
-    "target": "design-system-tokens"
-  },
-  {
-    "source": "design-to-code",
-    "target": "design-system-tokens"
   },
   {
     "source": "design-to-code",
     "target": "component-search"
   },
   {
-    "source": "design-to-code",
-    "target": "design-context-extract"
-  },
-  {
-    "source": "design-to-code",
-    "target": "memory"
-  },
-  {
     "source": "doctor",
     "target": "configure"
   },
   {
-    "source": "error-analysis",
-    "target": "testing-llm"
-  },
-  {
-    "source": "error-analysis",
-    "target": "memory"
-  },
-  {
-    "source": "expect",
-    "target": "testing-e2e"
-  },
-  {
     "source": "expect",
     "target": "chain-patterns"
-  },
-  {
-    "source": "expect",
-    "target": "memory"
   },
   {
     "source": "explore",
@@ -1355,18 +1203,6 @@ export const GRAPH_EDGES: SkillGraphEdge[] = [
   },
   {
     "source": "explore",
-    "target": "architecture-decision-record"
-  },
-  {
-    "source": "explore",
-    "target": "memory"
-  },
-  {
-    "source": "explore",
-    "target": "architecture-patterns"
-  },
-  {
-    "source": "explore",
     "target": "chain-patterns"
   },
   {
@@ -1379,31 +1215,11 @@ export const GRAPH_EDGES: SkillGraphEdge[] = [
   },
   {
     "source": "fix-issue",
-    "target": "memory"
-  },
-  {
-    "source": "fix-issue",
     "target": "chain-patterns"
   },
   {
     "source": "implement",
-    "target": "api-design"
-  },
-  {
-    "source": "implement",
-    "target": "react-server-components-framework"
-  },
-  {
-    "source": "implement",
     "target": "testing-unit"
-  },
-  {
-    "source": "implement",
-    "target": "testing-e2e"
-  },
-  {
-    "source": "implement",
-    "target": "testing-integration"
   },
   {
     "source": "implement",
@@ -1415,39 +1231,11 @@ export const GRAPH_EDGES: SkillGraphEdge[] = [
   },
   {
     "source": "implement",
-    "target": "memory"
-  },
-  {
-    "source": "implement",
-    "target": "scope-appropriate-architecture"
-  },
-  {
-    "source": "implement",
     "target": "chain-patterns"
-  },
-  {
-    "source": "quality-gates",
-    "target": "scope-appropriate-architecture"
-  },
-  {
-    "source": "review-pr",
-    "target": "code-review-playbook"
   },
   {
     "source": "review-pr",
     "target": "testing-unit"
-  },
-  {
-    "source": "review-pr",
-    "target": "testing-e2e"
-  },
-  {
-    "source": "review-pr",
-    "target": "testing-integration"
-  },
-  {
-    "source": "review-pr",
-    "target": "memory"
   },
   {
     "source": "review-pr",
@@ -1456,10 +1244,6 @@ export const GRAPH_EDGES: SkillGraphEdge[] = [
   {
     "source": "setup",
     "target": "configure"
-  },
-  {
-    "source": "setup",
-    "target": "memory"
   },
   {
     "source": "setup",
@@ -1471,15 +1255,7 @@ export const GRAPH_EDGES: SkillGraphEdge[] = [
   },
   {
     "source": "swarm-migrate",
-    "target": "github-operations"
-  },
-  {
-    "source": "swarm-migrate",
     "target": "verify"
-  },
-  {
-    "source": "swarm-migrate",
-    "target": "memory"
   },
   {
     "source": "swarm-migrate",
@@ -1487,43 +1263,11 @@ export const GRAPH_EDGES: SkillGraphEdge[] = [
   },
   {
     "source": "verify",
-    "target": "code-review-playbook"
-  },
-  {
-    "source": "verify",
     "target": "testing-unit"
   },
   {
     "source": "verify",
-    "target": "testing-e2e"
-  },
-  {
-    "source": "verify",
-    "target": "testing-llm"
-  },
-  {
-    "source": "verify",
-    "target": "testing-integration"
-  },
-  {
-    "source": "verify",
-    "target": "testing-perf"
-  },
-  {
-    "source": "verify",
-    "target": "memory"
-  },
-  {
-    "source": "verify",
-    "target": "quality-gates"
-  },
-  {
-    "source": "verify",
     "target": "chain-patterns"
-  },
-  {
-    "source": "verify",
-    "target": "browser-tools"
   },
   {
     "source": "visualize-plan",
@@ -1532,14 +1276,6 @@ export const GRAPH_EDGES: SkillGraphEdge[] = [
   {
     "source": "visualize-plan",
     "target": "explore"
-  },
-  {
-    "source": "visualize-plan",
-    "target": "architecture-decision-record"
-  },
-  {
-    "source": "visualize-plan",
-    "target": "memory"
   },
   {
     "source": "visualize-plan",

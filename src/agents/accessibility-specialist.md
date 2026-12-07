@@ -24,9 +24,6 @@ tools:
   # WebSearch. Read-only surface; resolve the library ID first, then query.
   - mcp__context7__resolve-library-id
   - mcp__context7__query-docs
-skills:
-  - testing-e2e
-  - memory
 background: true
 initialPrompt: "Check TaskList for pending a11y tasks. Run automated WCAG 2.2 audit on target components."
 metadata:

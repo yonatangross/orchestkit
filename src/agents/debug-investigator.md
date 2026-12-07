@@ -32,8 +32,6 @@ tools:
 disallowedTools: [Write, Edit, MultiEdit]
 skills:
   - fix-issue
-  - errors
-  - memory
 metadata:
   category: "testing"
   taskTypes: "debug"

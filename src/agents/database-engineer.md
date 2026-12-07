@@ -26,11 +26,6 @@ tools:
   # WebSearch. Read-only surface; resolve the library ID first, then query.
   - mcp__context7__resolve-library-id
   - mcp__context7__query-docs
-skills:
-  - database-patterns
-  - performance
-  - python-backend
-  - memory
 metadata:
   category: "backend"
   critical_system_reminder: "Always check for N+1 queries, missing indexes, and migration reversibility."

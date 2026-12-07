@@ -22,9 +22,6 @@ tools:
   # WebSearch. Read-only surface; resolve the library ID first, then query.
   - mcp__context7__resolve-library-id
   - mcp__context7__query-docs
-skills:
-  - performance
-  - memory
 background: true
 initialPrompt: "Check TaskList for pending performance tasks. Audit Core Web Vitals and bundle composition for optimization targets."
 metadata:

@@ -6,7 +6,7 @@ description: "Reviews a PR, branch or diff range with parallel agents (quality, 
 argument-hint: "[pr-number-or-branch] [--post] [--post-verdict]"
 user-invocable: true
 allowed-tools: "SendMessage AskUserQuestion Bash Read Write Edit Grep Glob Agent Workflow TaskCreate TaskUpdate TaskStop mcp__memory__search_nodes mcp__memory__create_entities mcp__memory__add_observations ToolSearch Monitor"
-skills: [code-review-playbook, testing-unit, testing-e2e, testing-integration, memory, chain-patterns]
+skills: [testing-unit, chain-patterns]
 hooks:
   PreToolUse:
     - matcher: "Bash|Monitor"

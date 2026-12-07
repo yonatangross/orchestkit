@@ -26,11 +26,6 @@ tools:
   # WebSearch. Read-only surface; resolve the library ID first, then query.
   - mcp__context7__resolve-library-id
   - mcp__context7__query-docs
-skills:
-  - performance
-  - browser-tools
-  - devops-deployment
-  - memory
 metadata:
   category: "data"
   taskTypes: "build, optimize"

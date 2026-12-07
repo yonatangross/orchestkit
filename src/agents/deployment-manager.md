@@ -24,10 +24,6 @@ tools:
   # WebSearch. Read-only surface; resolve the library ID first, then query.
   - mcp__context7__resolve-library-id
   - mcp__context7__query-docs
-skills:
-  - devops-deployment
-  - github-operations
-  - memory
 metadata:
   category: "devops"
   critical_system_reminder: "Verify rollback plan exists and is tested before proceeding with any production deployment."

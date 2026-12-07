@@ -4,7 +4,7 @@ license: MIT
 compatibility: "Claude Code 2.1.332+."
 description: "Playwright E2E patterns: page objects, visual regression, axe-core accessibility, CI. Use when writing E2E tests or setting up Playwright."
 user-invocable: false
-disable-model-invocation: false
+disable-model-invocation: true
 targets:
   - library: "@playwright/test"
     version: ">=1.63.0"  # 1.60 adds connectOverCDP({noDefaults}), webError.location(), consoleMessage.location()

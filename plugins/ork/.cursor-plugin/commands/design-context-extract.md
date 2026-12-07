@@ -1,6 +1,7 @@
 ---
 description: "Extracts design DNA (colors, type, spacing, components, motion) from screenshots, URLs or recordings as tokens or Tailwind config. Use to match a visual identity."
 argument-hint: "[screenshot-path | video-path | url | 'current project']"
+disable-model-invocation: true
 model: sonnet
 context: fork
 user-invocable: true

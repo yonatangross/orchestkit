@@ -7,7 +7,7 @@ argument-hint: "[scope]"
 user-invocable: true
 disable-model-invocation: true
 allowed-tools: "AskUserQuestion Read Grep Glob Bash Agent TaskCreate TaskUpdate TaskList Workflow PushNotification mcp__memory__search_nodes"
-skills: [security-patterns, architecture-patterns, quality-gates]
+skills: [security-patterns]
 effort: high
 model: opus
 metadata:

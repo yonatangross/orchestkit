@@ -27,10 +27,7 @@ tools:
   - mcp__context7__resolve-library-id
   - mcp__context7__query-docs
 skills:
-  - api-design
   - security-patterns
-  - performance
-  - memory
 metadata:
   category: "llm"
   taskTypes: "build"

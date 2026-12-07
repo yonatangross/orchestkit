@@ -3,7 +3,7 @@ name: competitive-analysis
 compatibility: "Claude Code 2.1.332+"
 description: "Porter's Five Forces, SWOT, competitor profiles, feature gaps and battlecards. Use when analyzing market position or building sales battlecards."
 user-invocable: false
-disable-model-invocation: false
+disable-model-invocation: true
 metadata:
   owner-agent: "product-strategist"
   category: document-asset-creation

@@ -4,7 +4,7 @@ license: MIT
 compatibility: "Claude Code 2.1.332+."
 description: "LLM testing patterns: mocked responses, DeepEval and RAGAS evaluation, structured output checks, agentic tests. Use when testing AI features."
 user-invocable: false
-disable-model-invocation: false
+disable-model-invocation: true
 targets:
   - library: "deepeval"
     version: ">=4.2.7"

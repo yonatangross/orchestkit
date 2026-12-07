@@ -1,5 +1,6 @@
 ---
 name: design-system-tokens
+disable-model-invocation: true
 license: MIT
 compatibility: "Claude Code 2.1.332+."
 description: "W3C design tokens: global, alias and component tiers, OKLCH color, Style Dictionary, dark mode. Use when creating token files or theme systems."

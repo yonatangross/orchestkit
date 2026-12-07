@@ -28,9 +28,6 @@ tools:
   - mcp__tavily__tavily_map
   - mcp__tavily__tavily_research
 disallowedTools: [Write, Edit, MultiEdit]
-skills:
-  - github-operations
-  - memory
 metadata:
   category: "product"
   taskTypes: "research"

@@ -4,7 +4,7 @@ license: MIT
 compatibility: "Claude Code 2.1.332+."
 description: "Next.js 16+ with React Server Components: App Router, Cache Components, streaming SSR, Server Actions. Use when building server-first Next.js apps."
 user-invocable: false
-disable-model-invocation: false
+disable-model-invocation: true
 targets:
   - library: next.js
     version: ">=16.3.7"

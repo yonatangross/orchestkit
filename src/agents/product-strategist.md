@@ -28,11 +28,6 @@ tools:
   - mcp__tavily__tavily_crawl
   - mcp__tavily__tavily_map
   - mcp__tavily__tavily_research
-skills:
-  - write-prd
-  - prd-to-goal
-  - github-operations
-  - memory
 metadata:
   category: "product"
   taskTypes: "plan, research"

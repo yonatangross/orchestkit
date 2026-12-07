@@ -7,9 +7,8 @@ context: fork
 # user-typed commands stay interactive; CC >= 2.1.218 backgrounds forks by default (#3093)
 background: false
 user-invocable: false
-disable-model-invocation: false
+disable-model-invocation: true
 allowed-tools: "AskUserQuestion Bash Read Write Edit Grep Glob Agent TaskCreate TaskUpdate TaskList TaskGet TaskStop WebFetch WebSearch"
-skills: [testing-llm, memory]
 effort: high
 model: sonnet
 metadata:

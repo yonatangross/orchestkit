@@ -9,7 +9,7 @@ context: fork
 background: false
 user-invocable: true
 allowed-tools: "AskUserQuestion Read Write Grep Glob Agent TaskCreate TaskUpdate TaskStop mcp__memory__search_nodes Bash ToolSearch"
-skills: [glyph, architecture-decision-record, memory, architecture-patterns, chain-patterns]
+skills: [glyph, chain-patterns]
 effort: high
 model: sonnet
 metadata:

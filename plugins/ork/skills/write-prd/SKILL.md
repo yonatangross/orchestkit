@@ -9,7 +9,7 @@ background: false
 agent: product-strategist
 user-invocable: true
 argument-hint: "product name or feature"
-disable-model-invocation: false
+disable-model-invocation: true
 metadata:
   category: document-asset-creation
   version: "2.0.1"
