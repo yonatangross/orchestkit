@@ -690,6 +690,10 @@ See [CONTRIBUTING.md](./CONTRIBUTING.md) for details.
 <!-- AUTO-GENERATED from CHANGELOG.md by scripts/stamp-whats-new.mjs — do not hand-edit between the ork:whats-new markers. -->
 <!-- Regenerated on `npm run build`; CI (`--check`) fails if this is stale. Full history: [CHANGELOG.md](CHANGELOG.md). -->
 
+**[v10.25.2](https://github.com/yonatangross/orchestkit/compare/v10.25.1...v10.25.2)** · 2026-12-07
+
+- prune 158 archived playground dir(s) from main (#5640)
+
 **[v10.25.1](https://github.com/yonatangross/orchestkit/compare/v10.25.0...v10.25.1)** · 2026-12-07
 
 - **hooks:** drop hook output that never reaches anyone (#5637)
@@ -726,12 +730,6 @@ See [CONTRIBUTING.md](./CONTRIBUTING.md) for details.
 - **agents:** freshness pass from the 2026-12-05 audit (#5606)
 - **skills:** freshness pass from the 2026-12-05 audit (#5607)
 - **site:** drift test for site /ork commands and a weekly link crawl (#5605)
-
-**[v10.24.0](https://github.com/yonatangross/orchestkit/compare/v10.23.1...v10.24.0)** · 2026-12-05
-
-- **site:** dated API-Version header and versioning policy (#5597)
-- **site:** flat gold conductor site mark [deploy] (#5600)
-- **site:** home cookbook, MCP proof and install FAQ drift [deploy] (#5595)
 
 _See [CHANGELOG.md](CHANGELOG.md) for the full release history._
 <!--/ork-->
