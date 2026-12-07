@@ -598,13 +598,33 @@ jobs:
             echo "::error::  1. add ${MANIFEST}/<slug>.json (one entry per file) with"
             echo "::error::     \"slug\": \"<slug>\", \"source\": \"<the path above>\", title, description, tags, date"
             echo "::error::  2. run: npm run build (regenerates lab-data.ts and public/lab/)"
-            echo "::error::Then link it in the PR body as"
-            echo "::error::  https://orchestkit.dev/lab/<slug>.html"
-            echo "::error::(the .html suffix is required; /lab/<slug> returns 404)"
+            echo "::error::Then link it in the PR body at the head commit sha:"
+            echo "::error::  https://github.com/${GITHUB_REPOSITORY}/blob/<head-sha>/${DOCS_DIR}/<name>.html"
+            echo "::error::https://orchestkit.dev/lab/<slug>.html returns 404 until the PR"
+            echo "::error::merges and a release deploys; use it only after that."
             exit 1
           fi
 
           echo "::notice::All playground files in ${DOCS_DIR}/ are registered in the Lab manifest"
+
+      # Prints only, never gates: /lab/ pages exist only after merge AND a
+      # release deploy, so this hands out a link that resolves today.
+      - name: Print playground link
+        if: steps.gate.outputs.required == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          HEAD_REF: ${{ github.head_ref }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          # Read live, so a re-run after merge links the merge commit.
+          PR_STATE=$(gh pr view "$PR_NUMBER" --json state -q .state) || PR_STATE=OPEN
+          LINK_SHA="$HEAD_SHA"
+          if [ "$PR_STATE" = "MERGED" ]; then
+            LINK_SHA=$(gh pr view "$PR_NUMBER" --json mergeCommit -q .mergeCommit.oid) || LINK_SHA="$HEAD_SHA"
+          fi
+          PR_STATE="$PR_STATE" LINK_SHA="$LINK_SHA" node scripts/ci/playground-link.mjs \
+            || echo "::warning::Could not print the playground link; this does not affect the gate."
 
       - name: Check playground link in PR body
         if: steps.gate.outputs.required == 'true'
