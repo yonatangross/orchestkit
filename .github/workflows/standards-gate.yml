@@ -46,7 +46,7 @@ name: Standards gate verdict
 on:
   pull_request_target: # zizmor: ignore[dangerous-triggers]
     types: [opened, synchronize, reopened, ready_for_review]
-    branches: [main, dev]
+    branches: [main]
 
 permissions: {}
 

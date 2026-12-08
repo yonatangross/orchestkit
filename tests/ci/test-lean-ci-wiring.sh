@@ -1,0 +1,190 @@
+#!/usr/bin/env bash
+# lean-ci wiring: the heavy-gate scope table, the behaviour checker on the
+# real workflows, and mutation arms proving the checker goes red on each
+# regression it exists for.
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+SCOPE="$ROOT/scripts/ci/heavy-scope.sh"
+CHECK="$ROOT/scripts/ci/check-lean-ci-wiring.py"
+CI="$ROOT/.github/workflows/ci.yml"
+TMP="$(mktemp -d "${TMPDIR:-/tmp}/ork-lean-ci.XXXXXX")"
+trap 'rm -rf "$TMP"' EXIT
+
+PASS=0
+FAIL=0
+ok() { PASS=$((PASS + 1)); echo "  PASS: $1"; }
+bad() { FAIL=$((FAIL + 1)); echo "  FAIL: $1"; }
+
+# scope <event> <head ref> <file>  ->  "deps hooks full"
+scope() {
+  printf '%s\n' "$3" > "$TMP/files"
+  EVENT_NAME="$1" HEAD_REF="$2" HEAVY_SCOPE_FILES="$TMP/files" bash "$SCOPE" \
+    | sed 's/^[a-z]*=//' | tr '\n' ' ' | sed 's/ $//'
+}
+expect() {
+  local want="$1" label="$2" got
+  got="$(scope "$3" "$4" "$5")"
+  if [[ "$got" == "$want" ]]; then ok "$label"; else bad "$label (want '$want', got '$got')"; fi
+}
+
+echo "1. scope decision (deps hooks full)"
+expect "false false false" "push to main owes no heavy gate" push "" package.json
+expect "true true true" "nightly owes all" schedule "" x
+expect "true true true" "dispatch owes all" workflow_dispatch "" x
+expect "true true true" "merge queue owes all" merge_group "" x
+expect "true true true" "release PR owes all" pull_request release-please--branches--main CHANGELOG.md
+expect "false false false" "a docs PR owes none" pull_request fix/docs README.md
+expect "true false false" "a lockfile PR owes the audit" pull_request fix/dep docs/site/package-lock.json
+expect "false true false" "a hooks PR owes coverage" pull_request fix/hook src/hooks/src/lib/a.ts
+expect "true true true" "a ci.yml PR owes all" pull_request ci/x .github/workflows/ci.yml
+expect "true true true" "a baseline PR owes all" pull_request fix/w tests/warnings-baselines.txt
+expect "true true true" "an empty file list owes all" pull_request fix/e ""
+# The files endpoint truncates at 3000: a full page set cannot clear a gate.
+big() { awk -v n="$1" 'BEGIN { for (i = 1; i <= n; i++) print "docs/f" i ".md" }'; }
+expect "true true true" "a 3000-file list owes all" pull_request fix/big "$(big 3000)"
+expect "false false false" "2999 docs files owe none (negative control)" pull_request fix/big "$(big 2999)"
+rc=0
+EVENT_NAME=pull_request HEAD_REF=fix/x HEAVY_SCOPE_FILES="$TMP/absent" bash "$SCOPE" > "$TMP/out" 2> "$TMP/err" || rc=$?
+if [[ "$rc" -ne 0 && ! -s "$TMP/out" ]]; then ok "an unreadable file list gives no verdict"; else bad "unreadable list: rc=$rc"; fi
+
+echo "2. one fan-in: CI Summary needs every ci.yml job"
+awk '/^jobs:/{on=1; next} on && /^  [A-Za-z0-9_-]+:$/ {sub(/:$/, ""); sub(/^  /, ""); print}' "$CI" > "$TMP/jobs"
+awk '$0 == "  summary:" {on=1} on && /^    needs:/ {print; exit}' "$CI" \
+  | sed 's/.*\[//; s/\].*//' | tr ',' '\n' | tr -d ' ' > "$TMP/needs"
+missing=""
+count=0
+while IFS= read -r job; do
+  [[ "$job" == summary ]] && continue
+  count=$((count + 1))
+  grep -qxF -- "$job" "$TMP/needs" || missing="$missing $job"
+done < "$TMP/jobs"
+if [[ "$count" -gt 10 && -z "$missing" ]]; then ok "all $count jobs aggregated"; else bad "not aggregated ($count jobs):$missing"; fi
+if grep -qF 'group: ci-${{ github.event_name }}-${{ github.ref }}' "$CI"; then ok "a push cannot cancel the nightly"; else bad "event missing from the concurrency group"; fi
+if grep -qE 'gh pr merge|enable-pull-request-automerge' "$ROOT/.github/workflows/weekly-release.yml" "$ROOT/.github/workflows/release-please.yml"; then bad "a release workflow merges"; else ok "no release workflow merges"; fi
+if grep -qE '^  schedule:' "$ROOT/.github/workflows/release-please.yml"; then bad "release-please.yml has its own cron"; else ok "one cron owner"; fi
+if grep -qF "cron: '0 6 * * 0'" "$ROOT/.github/workflows/weekly-release.yml"; then ok "Sunday 06:00 UTC"; else bad "cron moved"; fi
+
+echo "3. behaviour of the real workflows"
+if python3 "$CHECK" "$ROOT" > "$TMP/real.log" 2>&1; then
+  ok "checker green on this tree"
+else
+  bad "checker red on this tree"
+fi
+cat "$TMP/real.log"
+
+# mutate <label> <file> <old> <new>: the checker must go red on a broken copy.
+mutate() {
+  local label="$1" file="$2" copy="$TMP/mut" rc=0
+  rm -rf "$copy"
+  mkdir -p "$copy/.github" "$copy/scripts"
+  cp -R "$ROOT/.github/workflows" "$copy/.github/workflows"
+  cp "$ROOT/.github/CODEOWNERS" "$ROOT/.github/zizmor.yml" "$copy/.github/"
+  cp -R "$ROOT/scripts/ci" "$copy/scripts/ci"
+  if ! python3 -c 'import sys,pathlib
+p=pathlib.Path(sys.argv[1]); s=p.read_text(); old,new=sys.argv[2],sys.argv[3]
+sys.exit(1) if old not in s else p.write_text(s.replace(old,new,1))' "$copy/$file" "$3" "$4"; then
+    bad "$label: mutation did not apply (anchor text gone)"
+    return
+  fi
+  python3 "$CHECK" "$copy" > "$TMP/mut.log" 2>&1 || rc=$?
+  if [[ "$rc" -eq 1 ]] && grep -q 'FAIL:' "$TMP/mut.log"; then
+    ok "$label: checker went red"
+  else
+    bad "$label: survived (rc=$rc)"
+  fi
+}
+
+echo "4. mutation arms"
+RP=.github/workflows/release-please.yml
+TRAIN=.github/workflows/weekly-release.yml
+mutate "the engine may open a release PR" "$RP" 'skip-github-pull-request: true' 'skip-github-pull-request: false'
+mutate "a blank hotfix reason is accepted" "$TRAIN" '-lt 10 ]' '-lt 0 ]'
+mutate "a rejected trigger still opens" "$TRAIN" "    needs: validate
+    if: github.ref == 'refs/heads/main'" '    needs: validate
+    if: always()'
+mutate "the engine runs on any ref" "$RP" "    if: github.ref == 'refs/heads/main'" "    if: github.ref != ''"
+mutate "the train validate runs on any ref" "$TRAIN" "    name: Validate the trigger
+    if: github.ref == 'refs/heads/main'" '    name: Validate the trigger'
+mutate "the engine checks out the dispatch ref" "$RP" '          ref: refs/heads/main
+' ''
+mutate "the rebuild builds on the release branch" "$RP" 'git checkout --quiet --force --detach origin/main' 'git checkout --quiet --force --detach "origin/${BRANCH}"'
+mutate "any bot's PR is rebuilt" "$RP" '"app/orchestkit-release-bot"|"orchestkit-release-bot[bot]"|"orchestkit-release-bot")
+              ;;
+            *)
+              echo "::warning::Release PR #${NUM} on ${BRANCH} is authored by '\''${AUTHOR}'\'', not the release bot. Refusing to touch it."' '*)
+              ;;
+            nobody)
+              echo "::warning::unused"'
+mutate "an unreadable diff reads as allowed" "$RP" 'if ! CHANGED=$(git diff --name-only "origin/main...origin/${BRANCH}"); then' 'if ! CHANGED=$(git diff --name-only "origin/main...origin/${BRANCH}" || true); then'
+CIY=.github/workflows/ci.yml
+mutate "Secret Scanning is disabled" "$CIY" '    name: Secret Scanning' '    name: Secret Scanning
+    if: false'
+mutate "Secret Scanning continues on error" "$CIY" '      - name: Run gitleaks' '      - name: Run gitleaks
+        continue-on-error: true'
+mutate "gitleaks is removed" "$CIY" 'uses: gitleaks/gitleaks-action@' 'uses: actions/cache@'
+mutate "the summary forgets a skipped secret scan" "$CIY" 'if [[ "$SECRET_SCAN" != "success" ]]; then' 'if [[ "$SECRET_SCAN" == "never" ]]; then'
+mutate "Dependency Audit is disabled" "$CIY" "!(needs.heavy-scope.result == 'success' && needs.heavy-scope.outputs.deps == 'false') }}" 'false }}'
+mutate "the dependency audit script is dropped" "$CIY" 'run: bash .github/scripts/audit-gate.sh' 'run: true'
+mutate "Dependency Audit continues on error" "$CIY" '      - name: Audit the change (pull request)' '      - name: Audit the change (pull request)
+        continue-on-error: true'
+mutate "the summary forgets an owed audit" "$CIY" 'if [[ "$OWES_DEPS" == "true" && "$DEPENDENCY_AUDIT" != "success" ]]; then' 'if [[ "$OWES_DEPS" == "never" ]]; then'
+mutate "Security Tests are disabled" "$CIY" '    name: Security Tests' '    name: Security Tests
+    if: false'
+mutate "Hook Coverage is disabled" "$CIY" "!(needs.heavy-scope.result == 'success' && needs.heavy-scope.outputs.hooks == 'false') }}" 'false }}'
+mutate "the summary forgets owed coverage" "$CIY" 'if [[ "$OWES_HOOKS" == "true" && "$COVERAGE" != "success" ]]; then' 'if [[ "$OWES_HOOKS" == "never" ]]; then'
+mutate "the full ratchet no longer runs the suite" "$CIY" '          bash tests/run-all-tests.sh' '          true'
+mutate "the summary expands an output into the script" "$CIY" 'if [[ "$RP_GATE" != "success" ]]; then' 'if [[ "${{ needs.rp-gate.result }}" != "success" ]]; then'
+mutate "a push heals the release branch again" "$RP" "if: \${{ !cancelled() && github.event_name != 'push' }}" 'if: ${{ !cancelled() }}'
+mutate "audit job gets a false conjunct" .github/workflows/ci.yml \
+  "needs.heavy-scope.outputs.deps == 'false') }}" "needs.heavy-scope.outputs.deps == 'false') && false }}"
+mutate "audit fails open, old text kept in a comment" .github/workflows/ci.yml \
+  "!(needs.heavy-scope.result == 'success' && needs.heavy-scope.outputs.deps == 'false') }}" \
+  "needs.heavy-scope.outputs.deps == 'true' }} # !(needs.heavy-scope.result == 'success' && needs.heavy-scope.outputs.deps == 'false')"
+mutate "ratchet fails open, old text kept in a comment" .github/workflows/ci.yml \
+  "if: steps.scope.outputs.full != 'false'" \
+  "if: steps.scope.outputs.full == 'true' # if: steps.scope.outputs.full != 'false'"
+mutate "coverage exempted on the release PR again" .github/workflows/ci.yml \
+  "needs.security-tests.result == 'success' && !(needs.heavy-scope.result == 'success' && needs.heavy-scope.outputs.hooks == 'false')" \
+  "needs.security-tests.result == 'success' && needs.rp-gate.outputs.skip != 'true' && !(needs.heavy-scope.result == 'success' && needs.heavy-scope.outputs.hooks == 'false')"
+mutate "the validate job continues on error" "$TRAIN" '    name: Validate the trigger' '    name: Validate the trigger
+    continue-on-error: true'
+mutate "the validate step continues on error" "$TRAIN" '      - name: Only the cron or a reasoned hotfix from main' '      - name: Only the cron or a reasoned hotfix from main
+        continue-on-error: true'
+mutate "the train updates a person's branch" "$TRAIN" ' | select(.author.login | test("^(app/)?orchestkit-release-bot(\\[bot\\])?$"))' ''
+mutate "an unreadable base falls back to the PR script" .github/workflows/ci.yml \
+  'git rev-parse --verify --quiet "origin/${BASE_REF}^{commit}" > /dev/null || {' 'true || {'
+mutate "heavy-scope runs the PR head copy" .github/workflows/ci.yml \
+  'script="${RUNNER_TEMP}/heavy-scope.sh"' 'script=scripts/ci/heavy-scope.sh'
+mutate "a healing lookup trusts forks again" "$RP" ' | select(.isCrossRepository != true)' ''
+mutate "the train updates a fork branch" "$TRAIN" 'select(.isCrossRepository != true) | ' ''
+mutate "a lookup drops the 500 limit" "$RP" ' --limit 500' ''
+mutate "the train gains a push trigger" "$TRAIN" '  schedule:' '  push:
+  schedule:'
+mutate "ci.yml puts required checks behind on.paths" .github/workflows/ci.yml '  pull_request:
+    branches: [main]' '  pull_request:
+    branches: [main]
+    paths: [src/**]'
+mutate "the version check goes behind on.paths" .github/workflows/version-check.yml '    branches: [main]' '    branches: [main]
+    paths-ignore: [docs/**]'
+mutate "a required check loses its job name" .github/workflows/ci.yml '    name: CI Summary' '    name: Summary'
+mutate "the loop drops Secret Scanning" "$CIY" 'DEPENDENCY_AUDIT SECRET_SCAN UNIT' 'DEPENDENCY_AUDIT UNIT'
+mutate "the loop drops Security Tests" "$CIY" 'HOOK_TS SECURITY_TESTS INTEGRATION' 'HOOK_TS INTEGRATION'
+mutate "the summary ignores cancelled" "$CIY" '|| "$result" == "cancelled" ]]; then' ']]; then'
+mutate "the summary runs only on success" "$CIY" '    timeout-minutes: 5
+    if: always()' '    timeout-minutes: 5
+    if: success()'
+mutate "Secret Scanning skips pull requests" "$CIY" '    name: Secret Scanning' "    name: Secret Scanning
+    if: github.event_name != 'pull_request'"
+mutate "Security Tests skip pull requests" "$CIY" '    name: Security Tests' "    name: Security Tests
+    if: github.event_name != 'pull_request'"
+mutate "the security test step skips pull requests" "$CIY" '      - name: Run security tests' "      - name: Run security tests
+        if: github.event_name != 'pull_request'"
+mutate "a gate script loses its owner" .github/CODEOWNERS '/scripts/ci/heavy-scope.sh @yonatangross' ''
+mutate "the 3000-file guard is dropped" scripts/ci/heavy-scope.sh '|| "$count" -ge 3000' ''
+mutate "a catch-all owner returns" .github/CODEOWNERS '/.github/ @yonatangross' '* @yonatangross
+/.github/ @yonatangross'
+
+echo
+echo "Results: $PASS passed, $FAIL failed"
+[[ "$FAIL" -eq 0 ]]

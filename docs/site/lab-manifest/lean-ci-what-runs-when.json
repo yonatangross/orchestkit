@@ -1,0 +1,11 @@
+{
+  "slug": "lean-ci-what-runs-when",
+  "source": "docs/ci--lean-ci-weekly-train/lean-ci.html",
+  "title": "lean-ci: what runs when",
+  "description": "Pick an event (PR, push, release PR, nightly) and see which heavy CI gates run under the lean release model.",
+  "tags": [
+    "ci",
+    "release"
+  ],
+  "date": "2026-12-08"
+}

@@ -59,7 +59,7 @@ cd src/hooks && npm run build    # Compile TypeScript hooks
 
 ## Before Committing
 
-Work on a feature branch; `main` and `dev` are protected. Run `npm test`, and `npm run typecheck` if you touched hooks.
+Work on a feature branch off `main`, the only long-lived branch (protected). Run `npm test`, and `npm run typecheck` if you touched hooks.
 
 `bin/git-hooks/pre-push` runs `tests/security/run-security-tests.sh` and the `Run gitleaks` step in `.github/workflows/ci.yml` scans for secrets, so `--no-verify` only moves a security or secret failure to CI.
 

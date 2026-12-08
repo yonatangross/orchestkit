@@ -316,5 +316,5 @@ Root cause: [one line]
 Prevention: [recommendation]"
 
 git push -u origin issue/$ARGUMENTS-fix
-gh pr create --base dev --title "fix(#$ARGUMENTS): [description]"
+gh pr create --title "fix(#$ARGUMENTS): [description]"
 ```

@@ -1,0 +1,132 @@
+# Weekly release train (lean-ci, 2026-12-08)
+#
+# The ONLY workflow that can open or regenerate a release PR (version bump +
+# changelog). Two ways in: the Sunday cron, and a manual hotfix with a reason of
+# at least 10 characters, from main. The `open` job needs `validate`, so a
+# rejected trigger never reaches the Release Bot token.
+#
+# release-please.yml tags merged release PRs and heals the open one; this
+# workflow dispatches it for the healing. Nothing here merges, and nothing here
+# enforces who may: see docs/release-approval-settings.md.
+#
+# Hotfix: `gh workflow run weekly-release.yml -f hotfix_reason="..."`, then
+# approve and merge the release PR it opens.
+
+name: Weekly Release
+
+on:
+  schedule:
+    - cron: '0 6 * * 0'  # Sundays 06:00 UTC
+  workflow_dispatch:
+    inputs:
+      hotfix_reason:
+        description: 'Why this release cannot wait for Sunday (10+ characters; also refreshes an open release PR)'
+        required: true
+        type: string
+
+permissions: {}
+
+concurrency:
+  group: weekly-release
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    name: Validate the trigger
+    if: github.ref == 'refs/heads/main'
+    permissions: {}
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Only the cron or a reasoned hotfix from main
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          REF: ${{ github.ref }}
+          HOTFIX_REASON: ${{ inputs.hotfix_reason }}
+        run: |
+          set -euo pipefail
+          if [ "$REF" != "refs/heads/main" ]; then
+            echo "::error::The release train runs from main only (got ${REF})."
+            exit 1
+          fi
+          if [ "$EVENT_NAME" = "schedule" ]; then
+            printf 'Release PR requested: weekly train\n' >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          squeezed="${HOTFIX_REASON//[[:space:]]/}"
+          if [ "$EVENT_NAME" != "workflow_dispatch" ] || [ "${#squeezed}" -lt 10 ]; then
+            echo "::error::A manual run is a hotfix and needs a hotfix_reason of 10 or more characters."
+            exit 1
+          fi
+          printf 'Release PR requested, hotfix: %s\n' "$HOTFIX_REASON" >> "$GITHUB_STEP_SUMMARY"
+
+  open:
+    name: Open or regenerate the release PR
+    needs: validate
+    if: github.ref == 'refs/heads/main'
+    permissions: {}  # the Release Bot App token does the writing
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Mint Release Bot token
+        id: app-token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc  # v3.4.0
+        with:
+          app-id: ${{ secrets.RELEASE_BOT_APP_ID }}
+          private-key: ${{ secrets.RELEASE_BOT_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+          repositories: orchestkit
+          permission-contents: write
+          permission-pull-requests: write
+
+      - uses: googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7  # v5.0.0
+        with:
+          skip-github-release: true  # tagging belongs to release-please.yml
+          config-file: .release-please-config.json
+          manifest-file: .release-please-manifest.json
+          token: ${{ steps.app-token.outputs.token }}
+
+      # Keep an open release PR mergeable (#3062). When only excluded paths
+      # merged since the last cut, release-please leaves the branch alone and it
+      # drifts BEHIND a main that requires up-to-date branches. Only here, right
+      # after the changelog was regenerated, so main never lands unlisted.
+      - name: Keep open release PR up to date
+        # justify: best-effort https://github.com/yonatangross/orchestkit/issues/3062
+        # Convenience only; the outcome is always announced below.
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -uo pipefail
+          if ! PR=$(gh pr list --state open --base main --head release-please--branches--main \
+                 --limit 500 --json number,mergeStateStatus,isCrossRepository,author \
+                 --jq '[.[] | select(.isCrossRepository != true) | select(.author.login | test("^(app/)?orchestkit-release-bot(\\[bot\\])?$"))][0]'); then
+            echo "::warning::Could not look up the release PR; not updated."
+            exit 0
+          fi
+          if [ -z "$PR" ] || [ "$PR" = "null" ]; then
+            echo "::notice::No open release PR; nothing to update."
+            exit 0
+          fi
+          NUM=$(printf '%s' "$PR" | jq -r '.number')
+          STATE=$(printf '%s' "$PR" | jq -r '.mergeStateStatus')
+          echo "::notice::Open release PR #${NUM} is ${STATE}"
+          if [ "$STATE" = "BEHIND" ]; then
+            gh pr update-branch "$NUM" \
+              || echo "::warning::update-branch failed for #${NUM}; update it manually before merging."
+          fi
+
+  heal:
+    name: Heal the release PR
+    needs: open
+    if: github.ref == 'refs/heads/main'
+    permissions:
+      actions: write  # start release-please.yml; nothing else is written
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Start release-please (tag and heal)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run release-please.yml --repo "$GITHUB_REPOSITORY" --ref main

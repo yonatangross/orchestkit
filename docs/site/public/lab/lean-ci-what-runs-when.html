@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>lean-ci: what runs when</title>
+<style>
+  :root { color-scheme: light dark; --on: #2e7d4f; --off: #8a8f98; }
+  body { font: 16px/1.5 system-ui, sans-serif; max-width: 640px; margin: 2rem auto; padding: 0 1rem; }
+  h1 { font-size: 1.4rem; }
+  .events { display: flex; flex-wrap: wrap; gap: .4rem; margin: 1rem 0; }
+  button { font: inherit; padding: .4rem .8rem; border: 1px solid var(--off); border-radius: 6px; background: transparent; color: inherit; cursor: pointer; }
+  button[aria-pressed="true"] { border-color: var(--on); background: var(--on); color: #fff; }
+  ul { list-style: none; padding: 0; }
+  li { display: flex; justify-content: space-between; gap: 1rem; padding: .5rem 0; border-bottom: 1px solid #8884; }
+  .run { color: var(--on); font-weight: 600; }
+  .skip { color: var(--off); }
+</style>
+<!-- ork-lab-head:start --><meta property="og:type" content="website"><meta property="og:site_name" content="OrchestKit"><meta property="og:title" content="lean-ci: what runs when"><meta property="og:description" content="Pick an event (PR, push, release PR, nightly) and see which heavy CI gates run under the lean release model."><meta property="og:url" content="https://orchestkit.dev/lab/lean-ci-what-runs-when.html"><meta property="og:image" content="https://orchestkit.dev/opengraph-image"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="lean-ci: what runs when"><meta name="twitter:description" content="Pick an event (PR, push, release PR, nightly) and see which heavy CI gates run under the lean release model."><meta name="twitter:image" content="https://orchestkit.dev/opengraph-image"><!-- ork-lab-head:end --></head>
+<body>
+<h1>lean-ci: pick an event, see what runs</h1>
+<p>main is the only long-lived branch. Heavy gates moved to the release PR, the nightly run and PRs that touch their inputs.</p>
+<div class="events" id="events"></div>
+<ul id="gates" aria-live="polite"></ul>
+<script>
+  var events = ["Docs PR", "Hooks PR", "Dependency PR", "Push to main", "Release PR", "Nightly"];
+  var gates = [
+    ["Secret scan", [1, 1, 1, 1, 1, 1]],
+    ["Full-suite warnings ratchet (about 12 min)", [0, 0, 0, 0, 1, 1]],
+    ["Hook coverage (about 2 min)", [0, 1, 0, 0, 0, 1]],
+    ["Dependency audit", [0, 0, 1, 0, 1, 1]]
+  ];
+  var bar = document.getElementById("events");
+  var list = document.getElementById("gates");
+  function show(i) {
+    Array.prototype.forEach.call(bar.children, function (b, n) { b.setAttribute("aria-pressed", String(n === i)); });
+    list.textContent = "";
+    gates.forEach(function (g) {
+      var li = document.createElement("li");
+      var name = document.createElement("span");
+      var state = document.createElement("span");
+      name.textContent = g[0];
+      state.textContent = g[1][i] ? "runs" : "skipped";
+      state.className = g[1][i] ? "run" : "skip";
+      li.append(name, state);
+      list.append(li);
+    });
+  }
+  events.forEach(function (label, i) {
+    var b = document.createElement("button");
+    b.type = "button";
+    b.textContent = label;
+    b.addEventListener("click", function () { show(i); });
+    bar.append(b);
+  });
+  show(0);
+</script>
+<!-- ork-lab-chrome:start --><footer id="ork-lab-chrome" style="position:relative;z-index:2147483000;clear:both;box-sizing:border-box;width:100%;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 24px;margin:48px 0 0;padding:16px 24px;border:0;border-top:1px solid rgba(148,163,184,.25);background:#0d1017;color:#cbd5e1;font:14px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;text-align:left"><a href="/" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0;color:#f8fafc;font-weight:700">OrchestKit</a><nav aria-label="OrchestKit site" style="display:flex;flex-wrap:wrap;gap:8px 20px;margin:0;padding:0"><a href="/docs" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">Read the docs</a><a href="/docs/getting-started/installation" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">Install</a><a href="/docs/showcase/lab" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">More playgrounds</a><a href="https://github.com/yonatangross/orchestkit" rel="noopener" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">GitHub</a></nav></footer><script>(function(){var f=document.getElementById("ork-lab-chrome"),framed;try{framed=window.self!==window.top}catch(e){framed=true}if(framed){if(f)f.remove();return}var h=location.hostname;if(h==="localhost"||h==="127.0.0.1")return;try{var b=JSON.stringify({project_id:"orchestkit",events:[{name:"page_view",path:location.pathname,referrer:document.referrer||"",timestamp:new Date().toISOString()}]});if(navigator.sendBeacon){navigator.sendBeacon("/api/analytics",new Blob([b],{type:"application/json"}))}else{fetch("/api/analytics",{method:"POST",headers:{"Content-Type":"application/json"},body:b,keepalive:true}).catch(function(){return null})}}catch(e){return null}})();</script><!-- ork-lab-chrome:end --></body>
+</html>
