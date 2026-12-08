@@ -1,7 +1,7 @@
 ---
 name: release-sync
 disable-model-invocation: true
-compatibility: "Claude Code 2.1.332+"
+compatibility: "Claude Code 2.1.336+"
 description: "After a version tag, syncs CHANGELOG and release notes to NotebookLM and the knowledge base, optionally a podcast. Use after tagging a release."
 user-invocable: true
 argument-hint: "[version]"

@@ -2,7 +2,7 @@
 name: architecture-decision-record
 disable-model-invocation: true
 license: MIT
-compatibility: "Claude Code 2.1.332+."
+compatibility: "Claude Code 2.1.336+."
 description: "Nygard-format ADRs: context, decision, consequences, alternatives. Use when writing an ADR or recording an architectural decision."
 user-invocable: false
 metadata:
