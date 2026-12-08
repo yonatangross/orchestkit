@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Claude Code 2.1.339 adoption</title>
+<style>
+  body { font: 16px/1.5 system-ui, sans-serif; margin: 0 auto; max-width: 720px; padding: 24px; background: #0f1115; color: #e8eaed; }
+  h1 { font-size: 1.4rem; }
+  button { font: inherit; padding: 8px 14px; margin-right: 8px; border-radius: 8px; border: 1px solid #3a3f4b; background: #1a1d24; color: inherit; cursor: pointer; }
+  button[aria-pressed="true"] { background: #2f5fd0; border-color: #2f5fd0; }
+  .card { border: 1px solid #3a3f4b; border-radius: 10px; padding: 14px 18px; margin-top: 14px; }
+  .label { color: #9aa0aa; font-size: .85rem; }
+  .value { font-size: 1.2rem; }
+</style>
+</head>
+<body>
+<h1>Claude Code 2.1.339 adoption</h1>
+<p>The support data now records 2.1.339 as the latest known Claude Code version.</p>
+<button type="button" data-view="before" aria-pressed="false">Before</button>
+<button type="button" data-view="after" aria-pressed="true">After</button>
+<div class="card"><div class="label">latest_known</div><div class="value" id="latest"></div></div>
+<div class="card"><div class="label">Version compatibility notes</div><div class="value" id="notes"></div></div>
+<div class="card"><div class="label">gh-label-enforcer in auto mode</div><div class="value" id="gate"></div></div>
+<script>
+  const views = {
+    before: {
+      latest: "2.1.335",
+      notes: "No entries for 2.1.336, 2.1.337 or 2.1.339.",
+      gate: "Skips the rewrite and only advises. No test covered that branch."
+    },
+    after: {
+      latest: "2.1.339",
+      notes: "Entries for 2.1.336, 2.1.337 and 2.1.339 in the doctor skill reference.",
+      gate: "Same behaviour, now covered by a test."
+    }
+  };
+  function show(name) {
+    for (const key of Object.keys(views[name])) {
+      document.getElementById(key).textContent = views[name][key];
+    }
+    for (const button of document.querySelectorAll("button[data-view]")) {
+      button.setAttribute("aria-pressed", String(button.dataset.view === name));
+    }
+  }
+  for (const button of document.querySelectorAll("button[data-view]")) {
+    button.addEventListener("click", () => show(button.dataset.view));
+  }
+  show("after");
+</script>
+</body>
+</html>

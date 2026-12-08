@@ -3,11 +3,19 @@ title: "ConfigChange"
 description: "Hooks triggered on ConfigChange events (2 hooks)."
 ---
 
+<span className="badge badge-gray">hook event</span>
+
 # ConfigChange Hooks
 
 **2 hooks** registered for the `ConfigChange` lifecycle event.
+
+```text title="Fires on"
+ConfigChange
+```
 
 | Hook | Matcher | Behavior | Description |
 |------|---------|----------|-------------|
 | <span id="hook--config-change-settings-reload"></span>`settings-reload` | `*` | Blocks | ConfigChange Hook: Settings Drift Detector |
 | <span id="hook--lifecycle-webhook-forwarder"></span>`webhook-forwarder` | `*` | Fire-and-forget | Registered for every CC event type in hooks.json (async: true). Delegates to telemetry.emit() which fans out to pluggable sinks (JSONL local + HTTP remote). No-op when no sinks are active. |
+
+Previous: [InstructionsLoaded](/docs/reference/hooks/instructions-loaded) | Next: [PermissionDenied](/docs/reference/hooks/permission-denied)

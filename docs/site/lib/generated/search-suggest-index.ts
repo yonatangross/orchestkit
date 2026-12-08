@@ -1124,7 +1124,8 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "Example",
       "Context Protocol",
       "Integration",
-      "Status Protocol"
+      "Status Protocol",
+      "Related Agents"
     ]
   },
   {
@@ -1154,7 +1155,8 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "Resource Scaling",
       "Integration",
       "Example",
-      "Status Protocol"
+      "Status Protocol",
+      "Related Agents"
     ]
   },
   {
@@ -1183,7 +1185,8 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "Context Protocol",
       "Integration",
       "Delegation (CC 2.1.172+)",
-      "Status Protocol"
+      "Status Protocol",
+      "Related Agents"
     ]
   },
   {
@@ -1210,7 +1213,8 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "Integration",
       "Delegation (CC 2.1.172+)",
       "Status Protocol",
-      "Peer Messaging"
+      "Peer Messaging",
+      "Related Agents"
     ]
   },
   {
@@ -1246,7 +1250,8 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "Context Protocol",
       "Integration",
       "Delegation (CC 2.1.172+)",
-      "Status Protocol"
+      "Status Protocol",
+      "Related Agents"
     ]
   },
   {
@@ -1262,7 +1267,8 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "Output Format",
       "Task Boundaries",
       "Integration",
-      "Status Protocol"
+      "Status Protocol",
+      "Related Agents"
     ]
   },
   {
@@ -1309,7 +1315,8 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "Context Protocol",
       "Integration",
       "Status Protocol",
-      "Peer Messaging"
+      "Peer Messaging",
+      "Related Agents"
     ]
   },
   {
@@ -1341,7 +1348,8 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "Local Dev Tools",
       "Integration",
       "Status Protocol",
-      "Peer Messaging"
+      "Peer Messaging",
+      "Related Agents"
     ]
   },
   {
@@ -1372,7 +1380,8 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "Task Boundaries",
       "Delegation (CC 2.1.172+)",
       "Status Protocol",
-      "Peer Messaging"
+      "Peer Messaging",
+      "Related Agents"
     ]
   },
   {
@@ -1398,7 +1407,8 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "Context Protocol",
       "Integration",
       "Status Protocol",
-      "Peer Messaging"
+      "Peer Messaging",
+      "Related Agents"
     ]
   },
   {
@@ -1433,7 +1443,8 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "Example",
       "Context Protocol",
       "Integration",
-      "Status Protocol"
+      "Status Protocol",
+      "Related Agents"
     ]
   },
   {
@@ -1449,7 +1460,8 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "Output Format",
       "Task Boundaries",
       "Example",
-      "Status Protocol"
+      "Status Protocol",
+      "Related Agents"
     ]
   },
   {
@@ -1474,7 +1486,8 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "Context Protocol",
       "Integration",
       "Delegation (CC 2.1.172+)",
-      "Status Protocol"
+      "Status Protocol",
+      "Related Agents"
     ]
   },
   {
@@ -1501,7 +1514,8 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "Integration",
       "Delegation (CC 2.1.172+)",
       "Status Protocol",
-      "Peer Messaging"
+      "Peer Messaging",
+      "Related Agents"
     ]
   },
   {
@@ -1521,7 +1535,8 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "Failure Decision Tree",
       "Anti-Rabbit-Hole Rules",
       "Integration",
-      "Peer Messaging"
+      "Peer Messaging",
+      "Related Agents"
     ]
   },
   {
@@ -1550,7 +1565,8 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "Integration",
       "Quick Commands",
       "Anti-Patterns",
-      "Status Protocol"
+      "Status Protocol",
+      "Related Agents"
     ]
   },
   {
@@ -1586,7 +1602,8 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "Example",
       "Context Protocol",
       "Integration",
-      "Status Protocol"
+      "Status Protocol",
+      "Related Agents"
     ]
   },
   {
@@ -1647,7 +1664,8 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "Integration",
       "Delegation (CC 2.1.172+)",
       "Status Protocol",
-      "Peer Messaging"
+      "Peer Messaging",
+      "Related Agents"
     ]
   },
   {
@@ -1673,7 +1691,8 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "Context Protocol",
       "Integration",
       "Status Protocol",
-      "Peer Messaging"
+      "Peer Messaging",
+      "Related Agents"
     ]
   },
   {
@@ -1699,7 +1718,8 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "Integration",
       "Notes",
       "Domain Reference",
-      "Status Protocol"
+      "Status Protocol",
+      "Related Agents"
     ]
   },
   {
@@ -1721,8 +1741,13 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "Grafana Dashboard Patterns",
       "Dashboard Structure",
       "Output Format",
-      "Deployment",
-      "Validation"
+      "Task Boundaries",
+      "Error Handling",
+      "Resource Scaling",
+      "Integration",
+      "Example",
+      "Status Protocol",
+      "Related Agents"
     ]
   },
   {
@@ -1753,7 +1778,8 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "Context Protocol",
       "Integration",
       "Status Protocol",
-      "Peer Messaging"
+      "Peer Messaging",
+      "Related Agents"
     ]
   },
   {
@@ -1781,7 +1807,8 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "Delegation (CC 2.1.172+)",
       "Notes",
       "Status Protocol",
-      "Peer Messaging"
+      "Peer Messaging",
+      "Related Agents"
     ]
   },
   {
@@ -1811,7 +1838,8 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "Delegation (CC 2.1.172+)",
       "Profiling Tools Reference",
       "Quick Diagnostics",
-      "Status Protocol"
+      "Status Protocol",
+      "Related Agents"
     ]
   },
   {
@@ -1840,7 +1868,8 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "Plugin Distribution",
       "Context Protocol",
       "Integration",
-      "Status Protocol"
+      "Status Protocol",
+      "Related Agents"
     ]
   },
   {
@@ -1864,7 +1893,8 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "Example",
       "Context Protocol",
       "Integration",
-      "Status Protocol"
+      "Status Protocol",
+      "Related Agents"
     ]
   },
   {
@@ -1896,7 +1926,8 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "Integration",
       "Task Boundaries",
       "Boundaries",
-      "Status Protocol"
+      "Status Protocol",
+      "Related Agents"
     ]
   },
   {
@@ -1927,7 +1958,8 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "Integration",
       "Task Boundaries",
       "Boundaries",
-      "Status Protocol"
+      "Status Protocol",
+      "Related Agents"
     ]
   },
   {
@@ -1955,7 +1987,8 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "Example",
       "Context Protocol",
       "Integration",
-      "Status Protocol"
+      "Status Protocol",
+      "Related Agents"
     ]
   },
   {
@@ -2004,7 +2037,8 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "Delegation (CC 2.1.172+)",
       "Notes",
       "Status Protocol",
-      "Peer Messaging"
+      "Peer Messaging",
+      "Related Agents"
     ]
   },
   {

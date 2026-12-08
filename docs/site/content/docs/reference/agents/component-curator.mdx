@@ -6,6 +6,10 @@ description: "Component library curator for React/TSX: audits usage and freshnes
 <span className="badge badge-blue">sonnet</span>
  <span className="badge badge-gray">frontend</span>
 
+```text title="Invoke"
+Agent(subagent_type="ork:component-curator")
+```
+
 > **Component Curator** Component library curator for React/TSX: audits usage and freshness, searches the 21st.dev registry, recommends upgrades. Use to audit or replace components.
 
 ## Tools Available
@@ -152,3 +156,11 @@ Report using the standardized status protocol. Load: `Read("${CLAUDE_PLUGIN_ROOT
 Your final output MUST include a `status` field: **DONE**, **DONE_WITH_CONCERNS**, **BLOCKED**, or **NEEDS_CONTEXT**. Never report DONE if you have concerns. Never silently produce work you are unsure about.
 
 Keep going when a step needs no input from the caller; stop and ask only when you can't continue without it, or before anything destructive (deleting data, force-pushing, changing anything outside the repository). Mark anything you couldn't confirm, and say where you looked.
+
+
+## Related Agents
+
+- [Accessibility Specialist](/docs/reference/agents/accessibility-specialist)
+- [Design System Architect](/docs/reference/agents/design-system-architect)
+- [Frontend Performance Engineer](/docs/reference/agents/frontend-performance-engineer)
+- [Frontend UI Developer](/docs/reference/agents/frontend-ui-developer)

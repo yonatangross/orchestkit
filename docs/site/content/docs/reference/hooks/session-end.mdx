@@ -3,9 +3,15 @@ title: "SessionEnd"
 description: "Hooks triggered on SessionEnd events (6 hooks)."
 ---
 
+<span className="badge badge-gray">hook event</span>
+
 # SessionEnd Hooks
 
 **6 hooks** registered for the `SessionEnd` lifecycle event.
+
+```text title="Fires on"
+SessionEnd
+```
 
 | Hook | Matcher | Behavior | Description |
 |------|---------|----------|-------------|
@@ -15,3 +21,5 @@ description: "Hooks triggered on SessionEnd events (6 hooks)."
 | <span id="hook--lifecycle-webhook-forwarder"></span>`webhook-forwarder` | `*` | Fire-and-forget | Registered for every CC event type in hooks.json (async: true). Delegates to telemetry.emit() which fans out to pluggable sinks (JSONL local + HTTP remote). No-op when no sinks are active. |
 | <span id="hook--telemetry-sync-mjs"></span>`telemetry-sync.mjs` | `*` | Fire-and-forget | - |
 | <span id="hook--lifecycle-goal-budget-guard"></span>`goal-budget-guard` | `*` | Fire-and-forget | Goal Budget Guard: SessionEnd Hook (M140 G5 #1791, #4684) |
+
+Previous: [FileChanged](/docs/reference/hooks/file-changed) | Next: [Stop](/docs/reference/hooks/stop)

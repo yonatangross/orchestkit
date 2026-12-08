@@ -315,27 +315,27 @@ export const RELATED_GRAPH: RelatedGraphData = {
     },
     "/docs/reference/agents/accessibility-specialist": {
       "title": "Accessibility Specialist",
-      "inbound": 2
+      "inbound": 6
     },
     "/docs/reference/agents/ai-safety-auditor": {
       "title": "AI Safety Auditor",
-      "inbound": 2
+      "inbound": 4
     },
     "/docs/reference/agents/backend-system-architect": {
       "title": "Backend System Architect",
-      "inbound": 2
+      "inbound": 5
     },
     "/docs/reference/agents/ci-cd-engineer": {
       "title": "CI/CD Engineer",
-      "inbound": 2
+      "inbound": 6
     },
     "/docs/reference/agents/code-quality-reviewer": {
       "title": "Code Quality Reviewer",
-      "inbound": 2
+      "inbound": 7
     },
     "/docs/reference/agents/component-curator": {
       "title": "Component Curator",
-      "inbound": 2
+      "inbound": 6
     },
     "/docs/reference/agents/data-pipeline-engineer": {
       "title": "Data Pipeline Engineer",
@@ -343,47 +343,47 @@ export const RELATED_GRAPH: RelatedGraphData = {
     },
     "/docs/reference/agents/database-engineer": {
       "title": "Database Engineer",
-      "inbound": 2
+      "inbound": 5
     },
     "/docs/reference/agents/debug-investigator": {
       "title": "Debug Investigator",
-      "inbound": 1
+      "inbound": 6
     },
     "/docs/reference/agents/demo-producer": {
       "title": "Demo Producer",
-      "inbound": 1
+      "inbound": 2
     },
     "/docs/reference/agents/deployment-manager": {
       "title": "Deployment Manager",
-      "inbound": 2
+      "inbound": 6
     },
     "/docs/reference/agents/design-system-architect": {
       "title": "Design System Architect",
-      "inbound": 2
+      "inbound": 6
     },
     "/docs/reference/agents/emulate-engineer": {
       "title": "Emulate Engineer",
-      "inbound": 3
+      "inbound": 8
     },
     "/docs/reference/agents/eval-runner": {
       "title": "Eval Runner",
-      "inbound": 1
+      "inbound": 6
     },
     "/docs/reference/agents/event-driven-architect": {
       "title": "Event Driven Architect",
-      "inbound": 2
+      "inbound": 5
     },
     "/docs/reference/agents/expect-agent": {
       "title": "Expect Agent",
-      "inbound": 1
+      "inbound": 6
     },
     "/docs/reference/agents/frontend-performance-engineer": {
       "title": "Frontend Performance Engineer",
-      "inbound": 2
+      "inbound": 6
     },
     "/docs/reference/agents/frontend-ui-developer": {
       "title": "Frontend UI Developer",
-      "inbound": 2
+      "inbound": 6
     },
     "/docs/reference/agents/git-operations-engineer": {
       "title": "Git Operations Engineer",
@@ -391,51 +391,51 @@ export const RELATED_GRAPH: RelatedGraphData = {
     },
     "/docs/reference/agents/infrastructure-architect": {
       "title": "Infrastructure Architect",
-      "inbound": 2
+      "inbound": 6
     },
     "/docs/reference/agents/llm-integrator": {
       "title": "LLM Integrator",
-      "inbound": 2
+      "inbound": 4
     },
     "/docs/reference/agents/market-intelligence": {
       "title": "Market Intelligence",
-      "inbound": 2
+      "inbound": 3
     },
     "/docs/reference/agents/monitoring-engineer": {
       "title": "Monitoring Engineer",
-      "inbound": 2
+      "inbound": 6
     },
     "/docs/reference/agents/multimodal-specialist": {
       "title": "Multimodal Specialist",
-      "inbound": 2
+      "inbound": 4
     },
     "/docs/reference/agents/product-strategist": {
       "title": "Product Strategist",
-      "inbound": 2
+      "inbound": 3
     },
     "/docs/reference/agents/python-performance-engineer": {
       "title": "Python Performance Engineer",
-      "inbound": 2
+      "inbound": 5
     },
     "/docs/reference/agents/release-engineer": {
       "title": "Release Engineer",
-      "inbound": 2
+      "inbound": 6
     },
     "/docs/reference/agents/security-auditor": {
       "title": "Security Auditor",
-      "inbound": 2
+      "inbound": 4
     },
     "/docs/reference/agents/security-layer-auditor": {
       "title": "Security Layer Auditor",
-      "inbound": 1
+      "inbound": 3
     },
     "/docs/reference/agents/system-design-reviewer": {
       "title": "System Design Reviewer",
-      "inbound": 1
+      "inbound": 2
     },
     "/docs/reference/agents/test-generator": {
       "title": "Test Generator",
-      "inbound": 2
+      "inbound": 7
     },
     "/docs/reference/agents/web-research-analyst": {
       "title": "Web Research Analyst",
@@ -443,7 +443,7 @@ export const RELATED_GRAPH: RelatedGraphData = {
     },
     "/docs/reference/agents/workflow-architect": {
       "title": "Workflow Architect",
-      "inbound": 2
+      "inbound": 4
     },
     "/docs/reference/hooks": {
       "title": "OrchestKit Hooks Reference",
@@ -451,75 +451,75 @@ export const RELATED_GRAPH: RelatedGraphData = {
     },
     "/docs/reference/hooks/config-change": {
       "title": "ConfigChange",
-      "inbound": 1
+      "inbound": 3
     },
     "/docs/reference/hooks/cwd-changed": {
       "title": "CwdChanged",
-      "inbound": 1
+      "inbound": 3
     },
     "/docs/reference/hooks/elicitation": {
       "title": "Elicitation",
-      "inbound": 1
+      "inbound": 3
     },
     "/docs/reference/hooks/elicitation-result": {
       "title": "ElicitationResult",
-      "inbound": 1
+      "inbound": 3
     },
     "/docs/reference/hooks/file-changed": {
       "title": "FileChanged",
-      "inbound": 1
+      "inbound": 3
     },
     "/docs/reference/hooks/instructions-loaded": {
       "title": "InstructionsLoaded",
-      "inbound": 1
+      "inbound": 3
     },
     "/docs/reference/hooks/notification": {
       "title": "Notification",
-      "inbound": 1
+      "inbound": 3
     },
     "/docs/reference/hooks/permission-denied": {
       "title": "PermissionDenied",
-      "inbound": 1
+      "inbound": 2
     },
     "/docs/reference/hooks/permission-request": {
       "title": "PermissionRequest",
-      "inbound": 1
+      "inbound": 3
     },
     "/docs/reference/hooks/post-compact": {
       "title": "PostCompact",
-      "inbound": 1
+      "inbound": 3
     },
     "/docs/reference/hooks/post-model-switch": {
       "title": "PostModelSwitch",
-      "inbound": 1
+      "inbound": 3
     },
     "/docs/reference/hooks/post-tool-use": {
       "title": "PostToolUse",
-      "inbound": 1
+      "inbound": 3
     },
     "/docs/reference/hooks/post-tool-use-failure": {
       "title": "PostToolUseFailure",
-      "inbound": 1
+      "inbound": 3
     },
     "/docs/reference/hooks/pre-compact": {
       "title": "PreCompact",
-      "inbound": 1
+      "inbound": 3
     },
     "/docs/reference/hooks/pre-model-switch": {
       "title": "PreModelSwitch",
-      "inbound": 1
+      "inbound": 3
     },
     "/docs/reference/hooks/pre-tool-use": {
       "title": "PreToolUse",
-      "inbound": 3
+      "inbound": 4
     },
     "/docs/reference/hooks/session-end": {
       "title": "SessionEnd",
-      "inbound": 1
+      "inbound": 3
     },
     "/docs/reference/hooks/session-start": {
       "title": "SessionStart",
-      "inbound": 1
+      "inbound": 3
     },
     "/docs/reference/hooks/spotlights/memory-validator": {
       "title": "Memory Validator",
@@ -543,39 +543,39 @@ export const RELATED_GRAPH: RelatedGraphData = {
     },
     "/docs/reference/hooks/stop": {
       "title": "Stop",
-      "inbound": 1
+      "inbound": 3
     },
     "/docs/reference/hooks/stop-failure": {
       "title": "StopFailure",
-      "inbound": 1
+      "inbound": 3
     },
     "/docs/reference/hooks/subagent-start": {
       "title": "SubagentStart",
-      "inbound": 1
+      "inbound": 3
     },
     "/docs/reference/hooks/subagent-stop": {
       "title": "SubagentStop",
-      "inbound": 1
+      "inbound": 3
     },
     "/docs/reference/hooks/task-completed": {
       "title": "TaskCompleted",
-      "inbound": 1
+      "inbound": 3
     },
     "/docs/reference/hooks/task-created": {
       "title": "TaskCreated",
-      "inbound": 1
+      "inbound": 3
     },
     "/docs/reference/hooks/teammate-idle": {
       "title": "TeammateIdle",
-      "inbound": 1
+      "inbound": 3
     },
     "/docs/reference/hooks/user-prompt-submit": {
       "title": "UserPromptSubmit",
-      "inbound": 1
+      "inbound": 3
     },
     "/docs/reference/hooks/worktree-remove": {
       "title": "WorktreeRemove",
-      "inbound": 1
+      "inbound": 3
     },
     "/docs/reference/skills": {
       "title": "OrchestKit Skills Reference",
@@ -1579,79 +1579,189 @@ export const RELATED_GRAPH: RelatedGraphData = {
       "/docs/reference/agents/web-research-analyst",
       "/docs/reference/agents/workflow-architect"
     ],
-    "/docs/reference/agents/accessibility-specialist": [],
+    "/docs/reference/agents/accessibility-specialist": [
+      "/docs/reference/agents/component-curator",
+      "/docs/reference/agents/design-system-architect",
+      "/docs/reference/agents/frontend-performance-engineer",
+      "/docs/reference/agents/frontend-ui-developer"
+    ],
     "/docs/reference/agents/ai-safety-auditor": [
+      "/docs/reference/agents/security-auditor",
+      "/docs/reference/agents/security-layer-auditor",
       "/docs/reference/skills/security-patterns"
     ],
     "/docs/reference/agents/backend-system-architect": [
+      "/docs/reference/agents/database-engineer",
+      "/docs/reference/agents/event-driven-architect",
+      "/docs/reference/agents/python-performance-engineer",
       "/docs/reference/skills/security-patterns"
     ],
     "/docs/reference/agents/ci-cd-engineer": [
+      "/docs/reference/agents/deployment-manager",
+      "/docs/reference/agents/infrastructure-architect",
+      "/docs/reference/agents/monitoring-engineer",
+      "/docs/reference/agents/release-engineer",
       "/docs/reference/skills/security-patterns"
     ],
     "/docs/reference/agents/code-quality-reviewer": [
+      "/docs/reference/agents/debug-investigator",
+      "/docs/reference/agents/emulate-engineer",
+      "/docs/reference/agents/eval-runner",
+      "/docs/reference/agents/expect-agent",
+      "/docs/reference/agents/test-generator",
       "/docs/reference/skills/security-patterns",
       "/docs/reference/skills/testing-unit"
     ],
     "/docs/reference/agents/component-curator": [
+      "/docs/reference/agents/accessibility-specialist",
+      "/docs/reference/agents/design-system-architect",
+      "/docs/reference/agents/frontend-performance-engineer",
+      "/docs/reference/agents/frontend-ui-developer",
       "/docs/reference/skills/component-search"
     ],
     "/docs/reference/agents/data-pipeline-engineer": [],
-    "/docs/reference/agents/database-engineer": [],
+    "/docs/reference/agents/database-engineer": [
+      "/docs/reference/agents/backend-system-architect",
+      "/docs/reference/agents/event-driven-architect",
+      "/docs/reference/agents/python-performance-engineer"
+    ],
     "/docs/reference/agents/debug-investigator": [
+      "/docs/reference/agents/code-quality-reviewer",
+      "/docs/reference/agents/emulate-engineer",
+      "/docs/reference/agents/eval-runner",
+      "/docs/reference/agents/expect-agent",
+      "/docs/reference/agents/test-generator",
       "/docs/reference/skills/fix-issue"
     ],
     "/docs/reference/agents/demo-producer": [
+      "/docs/reference/agents/system-design-reviewer",
       "/docs/reference/skills/demo-producer"
     ],
-    "/docs/reference/agents/deployment-manager": [],
+    "/docs/reference/agents/deployment-manager": [
+      "/docs/reference/agents/ci-cd-engineer",
+      "/docs/reference/agents/infrastructure-architect",
+      "/docs/reference/agents/monitoring-engineer",
+      "/docs/reference/agents/release-engineer"
+    ],
     "/docs/reference/agents/design-system-architect": [
+      "/docs/reference/agents/accessibility-specialist",
+      "/docs/reference/agents/component-curator",
+      "/docs/reference/agents/frontend-performance-engineer",
+      "/docs/reference/agents/frontend-ui-developer",
       "/docs/reference/skills/component-search",
       "/docs/reference/skills/testing-unit"
     ],
     "/docs/reference/agents/emulate-engineer": [
+      "/docs/reference/agents/code-quality-reviewer",
+      "/docs/reference/agents/debug-investigator",
+      "/docs/reference/agents/eval-runner",
+      "/docs/reference/agents/expect-agent",
+      "/docs/reference/agents/test-generator",
       "/docs/reference/skills/testing-unit"
     ],
-    "/docs/reference/agents/eval-runner": [],
-    "/docs/reference/agents/event-driven-architect": [],
+    "/docs/reference/agents/eval-runner": [
+      "/docs/reference/agents/code-quality-reviewer",
+      "/docs/reference/agents/debug-investigator",
+      "/docs/reference/agents/emulate-engineer",
+      "/docs/reference/agents/expect-agent",
+      "/docs/reference/agents/test-generator"
+    ],
+    "/docs/reference/agents/event-driven-architect": [
+      "/docs/reference/agents/backend-system-architect",
+      "/docs/reference/agents/database-engineer",
+      "/docs/reference/agents/python-performance-engineer"
+    ],
     "/docs/reference/agents/expect-agent": [
+      "/docs/reference/agents/code-quality-reviewer",
+      "/docs/reference/agents/debug-investigator",
+      "/docs/reference/agents/emulate-engineer",
+      "/docs/reference/agents/eval-runner",
+      "/docs/reference/agents/test-generator",
       "/docs/reference/skills/expect"
     ],
-    "/docs/reference/agents/frontend-performance-engineer": [],
+    "/docs/reference/agents/frontend-performance-engineer": [
+      "/docs/reference/agents/accessibility-specialist",
+      "/docs/reference/agents/component-curator",
+      "/docs/reference/agents/design-system-architect",
+      "/docs/reference/agents/frontend-ui-developer"
+    ],
     "/docs/reference/agents/frontend-ui-developer": [
+      "/docs/reference/agents/accessibility-specialist",
+      "/docs/reference/agents/component-curator",
+      "/docs/reference/agents/design-system-architect",
+      "/docs/reference/agents/frontend-performance-engineer",
       "/docs/reference/skills/component-search",
       "/docs/reference/skills/testing-unit"
     ],
     "/docs/reference/agents/git-operations-engineer": [],
     "/docs/reference/agents/infrastructure-architect": [
+      "/docs/reference/agents/ci-cd-engineer",
+      "/docs/reference/agents/deployment-manager",
+      "/docs/reference/agents/monitoring-engineer",
+      "/docs/reference/agents/release-engineer",
       "/docs/reference/skills/security-patterns"
     ],
     "/docs/reference/agents/llm-integrator": [
+      "/docs/reference/agents/multimodal-specialist",
+      "/docs/reference/agents/workflow-architect",
       "/docs/reference/skills/security-patterns"
     ],
-    "/docs/reference/agents/market-intelligence": [],
-    "/docs/reference/agents/monitoring-engineer": [],
-    "/docs/reference/agents/multimodal-specialist": [],
-    "/docs/reference/agents/product-strategist": [],
+    "/docs/reference/agents/market-intelligence": [
+      "/docs/reference/agents/product-strategist"
+    ],
+    "/docs/reference/agents/monitoring-engineer": [
+      "/docs/reference/agents/ci-cd-engineer",
+      "/docs/reference/agents/deployment-manager",
+      "/docs/reference/agents/infrastructure-architect",
+      "/docs/reference/agents/release-engineer"
+    ],
+    "/docs/reference/agents/multimodal-specialist": [
+      "/docs/reference/agents/llm-integrator",
+      "/docs/reference/agents/workflow-architect"
+    ],
+    "/docs/reference/agents/product-strategist": [
+      "/docs/reference/agents/market-intelligence"
+    ],
     "/docs/reference/agents/python-performance-engineer": [
+      "/docs/reference/agents/backend-system-architect",
+      "/docs/reference/agents/database-engineer",
+      "/docs/reference/agents/event-driven-architect",
       "/docs/reference/skills/testing-unit"
     ],
-    "/docs/reference/agents/release-engineer": [],
+    "/docs/reference/agents/release-engineer": [
+      "/docs/reference/agents/ci-cd-engineer",
+      "/docs/reference/agents/deployment-manager",
+      "/docs/reference/agents/infrastructure-architect",
+      "/docs/reference/agents/monitoring-engineer"
+    ],
     "/docs/reference/agents/security-auditor": [
+      "/docs/reference/agents/ai-safety-auditor",
+      "/docs/reference/agents/security-layer-auditor",
       "/docs/reference/skills/security-patterns"
     ],
     "/docs/reference/agents/security-layer-auditor": [
+      "/docs/reference/agents/ai-safety-auditor",
+      "/docs/reference/agents/security-auditor",
       "/docs/reference/skills/security-patterns"
     ],
     "/docs/reference/agents/system-design-reviewer": [
+      "/docs/reference/agents/demo-producer",
       "/docs/reference/skills/security-patterns",
       "/docs/reference/skills/visualize-plan"
     ],
     "/docs/reference/agents/test-generator": [
+      "/docs/reference/agents/code-quality-reviewer",
+      "/docs/reference/agents/debug-investigator",
+      "/docs/reference/agents/emulate-engineer",
+      "/docs/reference/agents/eval-runner",
+      "/docs/reference/agents/expect-agent",
       "/docs/reference/skills/testing-unit"
     ],
     "/docs/reference/agents/web-research-analyst": [],
-    "/docs/reference/agents/workflow-architect": [],
+    "/docs/reference/agents/workflow-architect": [
+      "/docs/reference/agents/llm-integrator",
+      "/docs/reference/agents/multimodal-specialist"
+    ],
     "/docs/reference/hooks": [
       "/docs/reference/hooks/config-change",
       "/docs/reference/hooks/cwd-changed",
@@ -1681,24 +1791,76 @@ export const RELATED_GRAPH: RelatedGraphData = {
       "/docs/reference/hooks/user-prompt-submit",
       "/docs/reference/hooks/worktree-remove"
     ],
-    "/docs/reference/hooks/config-change": [],
-    "/docs/reference/hooks/cwd-changed": [],
-    "/docs/reference/hooks/elicitation": [],
-    "/docs/reference/hooks/elicitation-result": [],
-    "/docs/reference/hooks/file-changed": [],
-    "/docs/reference/hooks/instructions-loaded": [],
-    "/docs/reference/hooks/notification": [],
-    "/docs/reference/hooks/permission-denied": [],
-    "/docs/reference/hooks/permission-request": [],
-    "/docs/reference/hooks/post-compact": [],
-    "/docs/reference/hooks/post-model-switch": [],
-    "/docs/reference/hooks/post-tool-use": [],
-    "/docs/reference/hooks/post-tool-use-failure": [],
-    "/docs/reference/hooks/pre-compact": [],
-    "/docs/reference/hooks/pre-model-switch": [],
-    "/docs/reference/hooks/pre-tool-use": [],
-    "/docs/reference/hooks/session-end": [],
-    "/docs/reference/hooks/session-start": [],
+    "/docs/reference/hooks/config-change": [
+      "/docs/reference/hooks/instructions-loaded",
+      "/docs/reference/hooks/permission-denied"
+    ],
+    "/docs/reference/hooks/cwd-changed": [
+      "/docs/reference/hooks/file-changed",
+      "/docs/reference/hooks/session-start"
+    ],
+    "/docs/reference/hooks/elicitation": [
+      "/docs/reference/hooks/elicitation-result",
+      "/docs/reference/hooks/post-compact"
+    ],
+    "/docs/reference/hooks/elicitation-result": [
+      "/docs/reference/hooks/elicitation",
+      "/docs/reference/hooks/teammate-idle"
+    ],
+    "/docs/reference/hooks/file-changed": [
+      "/docs/reference/hooks/cwd-changed",
+      "/docs/reference/hooks/session-end"
+    ],
+    "/docs/reference/hooks/instructions-loaded": [
+      "/docs/reference/hooks/config-change",
+      "/docs/reference/hooks/post-model-switch"
+    ],
+    "/docs/reference/hooks/notification": [
+      "/docs/reference/hooks/pre-compact",
+      "/docs/reference/hooks/subagent-stop"
+    ],
+    "/docs/reference/hooks/permission-denied": [
+      "/docs/reference/hooks/config-change"
+    ],
+    "/docs/reference/hooks/permission-request": [
+      "/docs/reference/hooks/post-tool-use-failure",
+      "/docs/reference/hooks/user-prompt-submit"
+    ],
+    "/docs/reference/hooks/post-compact": [
+      "/docs/reference/hooks/elicitation",
+      "/docs/reference/hooks/pre-compact"
+    ],
+    "/docs/reference/hooks/post-model-switch": [
+      "/docs/reference/hooks/instructions-loaded",
+      "/docs/reference/hooks/pre-model-switch"
+    ],
+    "/docs/reference/hooks/post-tool-use": [
+      "/docs/reference/hooks/post-tool-use-failure",
+      "/docs/reference/hooks/pre-tool-use"
+    ],
+    "/docs/reference/hooks/post-tool-use-failure": [
+      "/docs/reference/hooks/permission-request",
+      "/docs/reference/hooks/post-tool-use"
+    ],
+    "/docs/reference/hooks/pre-compact": [
+      "/docs/reference/hooks/notification",
+      "/docs/reference/hooks/post-compact"
+    ],
+    "/docs/reference/hooks/pre-model-switch": [
+      "/docs/reference/hooks/post-model-switch",
+      "/docs/reference/hooks/worktree-remove"
+    ],
+    "/docs/reference/hooks/pre-tool-use": [
+      "/docs/reference/hooks/post-tool-use"
+    ],
+    "/docs/reference/hooks/session-end": [
+      "/docs/reference/hooks/file-changed",
+      "/docs/reference/hooks/stop"
+    ],
+    "/docs/reference/hooks/session-start": [
+      "/docs/reference/hooks/cwd-changed",
+      "/docs/reference/hooks/user-prompt-submit"
+    ],
     "/docs/reference/hooks/spotlights/memory-validator": [],
     "/docs/reference/hooks/spotlights/pattern-consistency-enforcer": [
       "/docs/reference/hooks/pre-tool-use"
@@ -1714,15 +1876,42 @@ export const RELATED_GRAPH: RelatedGraphData = {
       "/docs/hooks/spotlights/stop-pipeline",
       "/docs/hooks/spotlights/unified-advisory-dispatcher"
     ],
-    "/docs/reference/hooks/stop": [],
-    "/docs/reference/hooks/stop-failure": [],
-    "/docs/reference/hooks/subagent-start": [],
-    "/docs/reference/hooks/subagent-stop": [],
-    "/docs/reference/hooks/task-completed": [],
-    "/docs/reference/hooks/task-created": [],
-    "/docs/reference/hooks/teammate-idle": [],
-    "/docs/reference/hooks/user-prompt-submit": [],
-    "/docs/reference/hooks/worktree-remove": [],
+    "/docs/reference/hooks/stop": [
+      "/docs/reference/hooks/session-end",
+      "/docs/reference/hooks/stop-failure"
+    ],
+    "/docs/reference/hooks/stop-failure": [
+      "/docs/reference/hooks/stop",
+      "/docs/reference/hooks/subagent-start"
+    ],
+    "/docs/reference/hooks/subagent-start": [
+      "/docs/reference/hooks/stop-failure",
+      "/docs/reference/hooks/subagent-stop"
+    ],
+    "/docs/reference/hooks/subagent-stop": [
+      "/docs/reference/hooks/notification",
+      "/docs/reference/hooks/subagent-start"
+    ],
+    "/docs/reference/hooks/task-completed": [
+      "/docs/reference/hooks/task-created",
+      "/docs/reference/hooks/worktree-remove"
+    ],
+    "/docs/reference/hooks/task-created": [
+      "/docs/reference/hooks/task-completed",
+      "/docs/reference/hooks/teammate-idle"
+    ],
+    "/docs/reference/hooks/teammate-idle": [
+      "/docs/reference/hooks/elicitation-result",
+      "/docs/reference/hooks/task-created"
+    ],
+    "/docs/reference/hooks/user-prompt-submit": [
+      "/docs/reference/hooks/permission-request",
+      "/docs/reference/hooks/session-start"
+    ],
+    "/docs/reference/hooks/worktree-remove": [
+      "/docs/reference/hooks/pre-model-switch",
+      "/docs/reference/hooks/task-completed"
+    ],
     "/docs/reference/skills": [
       "/docs/reference/skills/analytics",
       "/docs/reference/skills/api-design",
