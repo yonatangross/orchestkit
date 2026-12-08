@@ -16,7 +16,6 @@ You could open QuickTime, fumble through screen recordings, splice clips in iMov
 | Component | Type | Purpose |
 |---|---|---|
 | `/ork:demo-producer` | Command skill | Orchestrates the full video pipeline |
-| `demo-producer` | Agent | Coordinates storyboard, recording, composition |
 | `video-storyboarding` | Reference skill | AI scene breakdown with timing |
 | `terminal-demo-generator` | Reference skill | VHS terminal recording automation |
 | `remotion-composer` | Reference skill | Programmatic video composition with React |
@@ -35,7 +34,7 @@ Start with a description of what you want to demo:
 /ork:demo-producer "Demo the new authentication flow — login, OAuth, and token refresh"
 ```
 
-The `demo-producer` agent activates and asks you to choose a video type:
+The `demo-producer` skill activates and asks you to choose a video type:
 
 ```
 What type of video?
@@ -212,9 +211,9 @@ Elapsed: 4m 32s
 
 ### Agent Orchestration
 
-When you invoke `/ork:demo-producer`, the `demo-producer` agent spawns and coordinates a multi-step pipeline. Here is the full execution flow:
+When you invoke `/ork:demo-producer`, the `demo-producer` skill coordinates a multi-step pipeline. Here is the full execution flow:
 
-The `demo-producer` agent spawns (model: opus) with skills: video-storyboarding, terminal-demo-generator, remotion-composer, music-sfx-selection, thumbnail-first-frame, content-type-recipes, hook-formulas.
+The `demo-producer` skill draws on these references: video-storyboarding, terminal-demo-generator, remotion-composer, music-sfx-selection, thumbnail-first-frame, content-type-recipes, hook-formulas.
 
 | Step | What Happens |
 |---|---|

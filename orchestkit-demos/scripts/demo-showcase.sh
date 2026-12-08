@@ -62,7 +62,6 @@ echo -e "${DIM}6 agents reviewing in parallel...${NC}"
 sleep 0.3
 echo -e "  ${GREEN}✓${NC} security-auditor: No vulnerabilities"
 echo -e "  ${GREEN}✓${NC} performance-engineer: Bundle +2.1KB (OK)"
-echo -e "  ${GREEN}✓${NC} accessibility-specialist: WCAG 2.2 compliant"
 echo -e "  ${GREEN}✓${NC} test-generator: Coverage 87%"
 echo -e "  ${YELLOW}!${NC} documentation-specialist: Add JSDoc"
 sleep 2.3

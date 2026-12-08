@@ -136,7 +136,7 @@ wired_count="$(grep -c . < "$TMP/wired.txt" | tr -d ' ')"
 #   (agent count held at 36). The repo genuinely shrank, so the floor comes
 #   down. 45 still catches the failure this guard exists for, a parser
 #   returning near-zero, while leaving room for further dead-edge cleanup.
-MIN_AGENTS_DECLARING=30
+MIN_AGENTS_DECLARING=29  # 2026-12-08 diet cut: 33 to 29 agents, 29 measured
 MIN_WIRED_NAMES=10  # lean cut: 45 to 10; measured 15, kept below it so ordinary churn never trips
 if [[ "$agents_declaring" -lt "$MIN_AGENTS_DECLARING" || "$wired_count" -lt "$MIN_WIRED_NAMES" ]]; then
     echo -e "${RED}${BOLD}ABORT: reference parser looks broken, refusing to accuse anything.${NC}"

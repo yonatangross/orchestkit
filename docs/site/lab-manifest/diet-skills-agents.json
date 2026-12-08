@@ -1,0 +1,8 @@
+{
+  "slug": "diet-skills-agents",
+  "source": "docs/refactor--diet-skills-agents/index.html",
+  "title": "Diet: 3 skills and 4 agents leave",
+  "description": "Components with no runs in 30 days and no kept caller leave the plugin. Untick one to keep it and see the counts change.",
+  "tags": ["skills", "agents", "cleanup"],
+  "date": "2026-12-08"
+}

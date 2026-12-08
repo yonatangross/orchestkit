@@ -23,7 +23,6 @@ A user reports issue #123: "Login fails intermittently on mobile Safari." The er
 | `test-generator` | Agent | Writes regression tests for the specific failure |
 | `security-auditor` | Agent | Validates the fix does not weaken auth |
 | `skill-suggester` | Hook | Injects relevant debugging and auth skills |
-| `issue-progress-tracking` | Hook | Posts progress updates to the GitHub issue |
 
 ---
 
@@ -115,7 +114,7 @@ Affected Code:
 Confidence: HIGH (memory corroborated, git blame confirmed)
 ```
 
-OrchestKit posts a summary of this analysis as a comment on issue #123 via the `issue-progress-tracking` hook:
+OrchestKit posts a summary of this analysis as a comment on issue #123 through the GitHub CLI:
 
 ```
 Posted to issue #123:
@@ -286,7 +285,7 @@ The `/ork:fix-issue` command with "Proper fix" runs through these phases:
 | 3 | Search memory for similar past issues | graph memory MCP |
 | 4 | Analyze git blame on affected files | `debug-investigator` |
 | 5 | Trace execution path to identify root cause | `debug-investigator` |
-| 6 | Post root cause summary to issue | `issue-progress-tracking` |
+| 6 | Post root cause summary to issue | GitHub CLI comment |
 | 7 | Design the fix | `backend-system-architect` |
 | 8 | Security review of the fix | `security-auditor` |
 | 9 | Write regression tests | `test-generator` |
@@ -300,7 +299,6 @@ Phases 3-5 run in parallel during the analysis step. Phases 7-9 run sequentially
 | Hook | When | What It Did |
 |---|---|---|
 | `skill-suggester` | Issue fetched | Detected "Safari" and "login" keywords, injected `pwa-patterns` and `auth-patterns` skills |
-| `issue-progress-tracking` | Root cause found | Posted analysis summary as comment on issue #123 |
 | `auto-lint` | After fix written | Formatted the changed Python files with `ruff format` |
 
 ### Memory Made This Faster
@@ -326,7 +324,7 @@ After this fix, the memory is enriched: the `SameSite-cookie` entity now has an 
 </Callout>
 
 <Callout type="info">
-**Issue progress comments keep your team informed.** The `issue-progress-tracking` hook posts status updates directly to the GitHub issue thread as the workflow progresses. Your teammates can follow along without asking "any updates?"; they see the root cause analysis posted in real time.
+**Issue progress comments keep your team informed.** `/ork:fix-issue` posts status updates directly to the GitHub issue thread as the workflow progresses. Your teammates can follow along without asking "any updates?"; they see the root cause analysis posted in real time.
 </Callout>
 
 <Callout type="info">

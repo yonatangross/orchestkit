@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Diet: 3 skills and 4 agents leave</title>
+<meta name="description" content="Components with no runs in 30 days and no kept caller leave the plugin. Untick one to keep it and see the counts change.">
+<style>
+  body{font:15px/1.5 system-ui,sans-serif;margin:2rem auto;max-width:46rem;padding:0 1rem;color:#1b1b1f;background:#fafafa}
+  h1{font-size:1.4rem;margin:0 0 .25rem}
+  p.sub{margin:0 0 1.25rem;color:#555}
+  .meters{display:grid;gap:.4rem;margin:1rem 0;font-variant-numeric:tabular-nums}
+  .m{display:flex;gap:.5rem;align-items:center}
+  .m b{width:5rem}
+  .bar{flex:1;height:.9rem;background:#e3e3e8;border-radius:.45rem;overflow:hidden}
+  .bar i{display:block;height:100%;background:#2b6cb0}
+  .row{display:grid;grid-template-columns:auto 1fr;gap:.2rem .75rem;padding:.7rem 0;border-top:1px solid #ddd}
+  .row input{margin-top:.3rem}
+  .name{font-weight:600}
+  .why{color:#444;font-size:.9rem}
+  .note{color:#1a5f3a;font-size:.9rem}
+  button{font:inherit;padding:.45rem .8rem;border:1px solid #2b6cb0;background:#2b6cb0;color:#fff;border-radius:.35rem;cursor:pointer;margin-top:1rem}
+  pre{background:#f0f0f4;padding:.7rem;border-radius:.35rem;white-space:pre-wrap;font-size:.85rem}
+</style>
+<!-- ork-lab-head:start --><meta property="og:type" content="website"><meta property="og:site_name" content="OrchestKit"><meta property="og:title" content="Diet: 3 skills and 4 agents leave"><meta property="og:description" content="Components with no runs in 30 days and no kept caller leave the plugin. Untick one to keep it and see the counts change."><meta property="og:url" content="https://orchestkit.dev/lab/diet-skills-agents.html"><meta property="og:image" content="https://orchestkit.dev/opengraph-image"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Diet: 3 skills and 4 agents leave"><meta name="twitter:description" content="Components with no runs in 30 days and no kept caller leave the plugin. Untick one to keep it and see the counts change."><meta name="twitter:image" content="https://orchestkit.dev/opengraph-image"><!-- ork-lab-head:end --></head>
+<body>
+<h1>Diet: 3 skills and 4 agents leave</h1>
+<p class="sub">A component stays only if it ran in the last 30 days or a kept component loads it by name. product-frameworks and web-research-workflow had no runs but are read by name from kept agents, so they stay.</p>
+<div class="meters">
+  <div class="m"><b>Skills</b><span id="sn">64</span><div class="bar"><i id="sf" style="width:96%"></i></div><span>of 67</span></div>
+  <div class="m"><b>Agents</b><span id="an">29</span><div class="bar"><i id="af" style="width:88%"></i></div><span>of 33</span></div>
+</div>
+<div id="list"></div>
+<button id="copy" type="button">Copy as prompt</button>
+<pre id="out"></pre>
+<script>
+const ITEMS=[
+  {k:"skill",n:"competitive-analysis",why:"No runs in 30 days. Only related-skill lists named it.",note:"brainstorm and business-case keep working without the pointer."},
+  {k:"skill",n:"issue-progress-tracking",why:"No runs in 30 days. Only related-skill lists and one inline hint named it.",note:"implement and fix-issue now state the in-progress and comment steps themselves."},
+  {k:"skill",n:"market-sizing",why:"No runs in 30 days. Only related-skill lists named it.",note:"market-intelligence keeps a short TAM, SAM and SOM summary."},
+  {k:"agent",n:"accessibility-specialist",why:"No spawns in 30 days. Prose mentions only.",note:"design-system-tokens points at WCAG 2.2 directly."},
+  {k:"agent",n:"ai-safety-auditor",why:"No spawns in 30 days. Wizard list and routing table names only.",note:"security-auditor owns security phrasing."},
+  {k:"agent",n:"security-layer-auditor",why:"No spawns in 30 days. Wizard list and routing table names only.",note:"security-auditor owns security phrasing."},
+  {k:"agent",n:"demo-producer",why:"No spawns in 30 days. The demo-producer skill runs inline and stays.",note:"The skill is unchanged."}
+];
+const list=document.getElementById("list");
+ITEMS.forEach((a,i)=>{
+  const r=document.createElement("label");r.className="row";
+  r.innerHTML='<input type="checkbox" checked data-i="'+i+'"><div><div class="name">Remove '+a.k+' '+a.n+'</div><div class="why">'+a.why+'</div><div class="note">Covered by: '+a.note+'</div></div>';
+  list.appendChild(r);
+});
+function render(){
+  const cut=[...list.querySelectorAll("input")].filter(x=>x.checked).map(x=>ITEMS[x.dataset.i]);
+  const s=67-cut.filter(x=>x.k==="skill").length, a=33-cut.filter(x=>x.k==="agent").length;
+  document.getElementById("sn").textContent=s;document.getElementById("an").textContent=a;
+  document.getElementById("sf").style.width=(s/67*100)+"%";document.getElementById("af").style.width=(a/33*100)+"%";
+  document.getElementById("out").textContent="Remove these components (final: "+s+" skills, "+a+" agents): "+(cut.map(x=>x.k+" "+x.n).join(", ")||"none")+". Keep the rest and rewire any caller.";
+}
+list.addEventListener("change",render);render();
+document.getElementById("copy").addEventListener("click",()=>{
+  navigator.clipboard&&navigator.clipboard.writeText(document.getElementById("out").textContent);
+});
+</script>
+<!-- ork-lab-chrome:start --><footer id="ork-lab-chrome" style="position:relative;z-index:2147483000;clear:both;box-sizing:border-box;width:100%;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 24px;margin:48px 0 0;padding:16px 24px;border:0;border-top:1px solid rgba(148,163,184,.25);background:#0d1017;color:#cbd5e1;font:14px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;text-align:left"><a href="/" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0;color:#f8fafc;font-weight:700">OrchestKit</a><nav aria-label="OrchestKit site" style="display:flex;flex-wrap:wrap;gap:8px 20px;margin:0;padding:0"><a href="/docs" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">Read the docs</a><a href="/docs/getting-started/installation" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">Install</a><a href="/docs/showcase/lab" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">More playgrounds</a><a href="https://github.com/yonatangross/orchestkit" rel="noopener" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">GitHub</a></nav></footer><script>(function(){var f=document.getElementById("ork-lab-chrome"),framed;try{framed=window.self!==window.top}catch(e){framed=true}if(framed){if(f)f.remove();return}var h=location.hostname;if(h==="localhost"||h==="127.0.0.1")return;try{var b=JSON.stringify({project_id:"orchestkit",events:[{name:"page_view",path:location.pathname,referrer:document.referrer||"",timestamp:new Date().toISOString()}]});if(navigator.sendBeacon){navigator.sendBeacon("/api/analytics",new Blob([b],{type:"application/json"}))}else{fetch("/api/analytics",{method:"POST",headers:{"Content-Type":"application/json"},body:b,keepalive:true}).catch(function(){return null})}}catch(e){return null}})();</script><!-- ork-lab-chrome:end --></body>
+</html>

@@ -44,7 +44,7 @@ const servers = [...new Set(
 if (model.startsWith('haiku') && servers.length > 5) {
   flag(`Haiku agent grants ${servers.length} MCP servers (max 5): ${servers.join(',')}`);
 }
-const allowedNlm = ['release-engineer', 'demo-producer'];
+const allowedNlm = ['release-engineer'];
 for (const s of servers) {
   if (s.includes('notebooklm')) {
     if (!allowedNlm.includes(name)) flag(`${s} granted (allowed only for: ${allowedNlm.join(' ')})`);
