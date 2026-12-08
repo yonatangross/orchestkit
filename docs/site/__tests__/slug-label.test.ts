@@ -4,7 +4,6 @@ import { slugLabel } from "@/lib/slug-label";
 describe("slugLabel", () => {
   it.each([
     ["ci-cd-engineer", "CI/CD Engineer"],
-    ["ai-safety-auditor", "AI Safety Auditor"],
     ["api-design", "API Design"],
     ["mcp-visual-output", "MCP Visual Output"],
     ["llm-integrator", "LLM Integrator"],

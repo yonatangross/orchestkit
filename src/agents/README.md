@@ -29,7 +29,7 @@ Explore codebase?              → Explore (built-in)
 Unsure OR mixed concerns?      → workflow-architect
 ```
 
-### Agent registry (33 agents)
+### Agent registry (29 agents)
 
 | Agent | Category | Model | Effort | When to spawn |
 |---|---|---|---|---|
@@ -38,14 +38,12 @@ Unsure OR mixed concerns?      → workflow-architect
 | `event-driven-architect` | backend | sonnet | medium | Event-driven architecture specialist who designs event sourcing systems, message queue topologies, and CQRS… |
 | `python-performance-engineer` | backend | sonnet | medium | Python performance: profiling, memory optimization, async performance, database query optimization, caching… |
 | `data-pipeline-engineer` | data | sonnet | low | Data pipeline specialist: embeddings, chunking strategies, vector indexes, data transformation for AI consu… |
-| `demo-producer` | design | sonnet | medium | Universal demo video producer that creates polished marketing videos for any content - skills, agents, plug… |
 | `system-design-reviewer` | design | opus | medium | System design reviewer who evaluates implementation plans against scale, data, security, UX, and coherence … |
 | `ci-cd-engineer` | devops | sonnet | medium | CI/CD specialist: GitHub Actions, GitLab CI pipelines, deployment automation, build optimization, caching, … |
 | `deployment-manager` | devops | sonnet | low | Deployment specialist: production releases, rollback procedures, feature flags, blue-green/zero-downtime de… |
 | `infrastructure-architect` | devops | inherit | medium | Infrastructure as Code specialist who designs Terraform modules, Kubernetes manifests, and cloud architectu… |
 | `monitoring-engineer` | devops | sonnet | low | Observability and monitoring specialist. Prometheus metrics, Grafana dashboards, alerting rules, distribute… |
 | `release-engineer` | devops | haiku | low | Release and versioning specialist for GitHub releases, milestones, changelogs, semantic versioning and rele… |
-| `accessibility-specialist` | frontend | sonnet | medium | Accessibility expert: WCAG 2.2 audits, screen reader compat, keyboard navigation, ARIA patterns, automated … |
 | `component-curator` | frontend | sonnet | low | Component library curator: audits project component usage, searches 21st.dev registry for alternatives, tra… |
 | `design-system-architect` | frontend | sonnet | medium | Design system architect: token hierarchies, theming strategies, component library design, Figma-to-code pip… |
 | `frontend-performance-engineer` | frontend | sonnet | medium | Performance engineer who optimizes Core Web Vitals, analyzes bundles, profiles render performance, and sets… |
@@ -57,9 +55,7 @@ Unsure OR mixed concerns?      → workflow-architect
 | `market-intelligence` | product | sonnet | low | Market research: competitive landscapes, market trends, TAM/SAM/SOM sizing, threat/opportunity analysis. |
 | `product-strategist` | product | inherit | medium | Product strategist: value proposition validation, feature-business alignment, build/buy/partner decisions, … |
 | `web-research-analyst` | research | sonnet | medium | Web research: browser automation, Tavily API, competitive intelligence, documentation capture, technical re… |
-| `ai-safety-auditor` | security | opus | medium | AI safety and security auditor for LLM systems. Red teaming, prompt injection, jailbreak testing, guardrail… |
 | `security-auditor` | security | opus | high | Security auditor: vulnerability scanning, dependency audits, OWASP Top 10 compliance, secrets detection, re… |
-| `security-layer-auditor` | security | opus | medium | Security layer auditor who verifies defense-in-depth implementation across 8 security layers, from edge to … |
 | `code-quality-reviewer` | testing | opus | high | Code quality reviewer: bug detection, security vulnerabilities, performance issues, linting, type checking,… |
 | `debug-investigator` | testing | sonnet | medium | Debug specialist: systematic root cause analysis, execution path tracing, log and stack trace analysis. |
 | `emulate-engineer` | testing | haiku | medium | Stateful API emulation via Vercel emulate. Seeds GitHub/Vercel/Google/Slack/Apple/Entra/AWS/MongoDB/Okta/Re… |

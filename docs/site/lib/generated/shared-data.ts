@@ -5,8 +5,8 @@ import type { Totals, AgentSummary, CategoryMeta } from "./types";
 
 export const TOTALS: Totals = {
   "plugins": 1,
-  "skills": 67,
-  "agents": 33,
+  "skills": 64,
+  "agents": 29,
   "hooks": 6,
   "commands": 37,
   "compositions": 14
@@ -16,24 +16,6 @@ export const TOTALS: Totals = {
 export const MIN_CC_VERSION = "2.1.336";
 
 export const AGENTS: AgentSummary[] = [
-  {
-    "name": "accessibility-specialist",
-    "description": "Accessibility expert: WCAG 2.2 audits, screen reader compat, keyboard navigation, ARIA patterns, automated a11y testing. Use when a UI needs an accessibility audit or fix.",
-    "plugins": [
-      "ork"
-    ],
-    "model": "sonnet",
-    "category": "frontend"
-  },
-  {
-    "name": "ai-safety-auditor",
-    "description": "AI safety and security auditor for LLM systems. Red teaming, prompt injection, jailbreak testing, guardrail validation, and OWASP LLM compliance. Use when an LLM feature needs a safety or red-team audit.",
-    "plugins": [
-      "ork"
-    ],
-    "model": "opus",
-    "category": "security"
-  },
   {
     "name": "backend-system-architect",
     "description": "Backend architect: REST/GraphQL APIs, database schemas, microservice boundaries, distributed systems, clean architecture. Use when designing or building backend services.",
@@ -96,15 +78,6 @@ export const AGENTS: AgentSummary[] = [
     ],
     "model": "sonnet",
     "category": "testing"
-  },
-  {
-    "name": "demo-producer",
-    "description": "Demo video producer for skills, agents, plugins, tutorials, CLI tools and code walkthroughs: VHS terminal recording, Remotion. Use for showcase, marketing or process films.",
-    "plugins": [
-      "ork"
-    ],
-    "model": "sonnet",
-    "category": "design"
   },
   {
     "name": "deployment-manager",
@@ -269,15 +242,6 @@ export const AGENTS: AgentSummary[] = [
     "category": "security"
   },
   {
-    "name": "security-layer-auditor",
-    "description": "Security layer auditor who verifies defense-in-depth implementation across 8 security layers, from edge to storage, ensuring comprehensive protection.",
-    "plugins": [
-      "ork"
-    ],
-    "model": "opus",
-    "category": "security"
-  },
-  {
     "name": "system-design-reviewer",
     "description": "System design reviewer who evaluates implementation plans against scale, data, security, UX, and coherence criteria before code is written.",
     "plugins": [
@@ -364,7 +328,6 @@ export const SKILLS_SUMMARY = {
       "commit",
       "explore",
       "implement",
-      "issue-progress-tracking",
       "verify",
       "web-research-workflow"
     ],

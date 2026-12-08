@@ -228,7 +228,6 @@ Done means all of these hold:
 - `ork:create-pr`: Create pull requests from commits
 - `ork:review-pr`: Review changes before committing
 - `ork:fix-issue`: Fix issues and commit the fixes
-- `ork:issue-progress-tracking`: Auto-updates GitHub issues with commit progress
 
 ## Rules
 

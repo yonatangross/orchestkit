@@ -12,7 +12,6 @@ GEN_PATH = ROOT / "scripts" / "_build-docs-generate.py"
 
 CASES = {
     "ci-cd-engineer": "CI/CD Engineer",
-    "ai-safety-auditor": "AI Safety Auditor",
     "api-design": "API Design",
     "mcp-visual-output": "MCP Visual Output",
     "llm-integrator": "LLM Integrator",

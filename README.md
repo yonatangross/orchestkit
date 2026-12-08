@@ -3,7 +3,7 @@
 
 <img src="docs/banner.png" alt="OrchestKit - Stop explaining your stack. Start shipping." width="100%" />
 
-**<!--ork:skills-->67<!--/ork--> skills · <!--ork:agents-->33<!--/ork--> agents · <!--ork:hooks-->6<!--/ork--> hooks**
+**<!--ork:skills-->64<!--/ork--> skills · <!--ork:agents-->29<!--/ork--> agents · <!--ork:hooks-->6<!--/ork--> hooks**
 
 [![Claude Code](https://img.shields.io/badge/Claude_Code-≥2.1.336-7C3AED?style=for-the-badge&logo=anthropic)](https://claude.ai/claude-code)
 [![License](https://img.shields.io/badge/License-MIT-yellow?style=for-the-badge)](./LICENSE)
@@ -65,14 +65,14 @@ Measured 2026-09-08 on pi 0.85, Codex CLI and cursor-agent. Details, commands an
 
 | Host | Skills | Agents | Hooks | Install | Needs |
 |---|---|---|---|---|---|
-| Claude Code | 67 | 33 | 6 | plugin (CLI) | Claude Code 2.1.336 or newer |
-| Cursor | 67 | 33 | not yet (#4004) | plugin (Settings) |  |
+| Claude Code | 64 | 29 | 6 | plugin (CLI) | Claude Code 2.1.336 or newer |
+| Cursor | 64 | 29 | not yet (#4004) | plugin (Settings) |  |
 | Codex | 9 | 4 roles | not yet (#4004) | ork-codex pack |  |
-| Devin | 67 | 33 | 3 of 4 | plugin (git) |  |
+| Devin | 64 | 29 | 3 of 4 | plugin (git) |  |
 | OpenCode | 8 | none | none | skills.sh |  |
-| Muse Code | 67 | none | none | plugin (muse) |  |
-| Pi | 67 | ? | not yet (#4004) | pi manifest |  |
-| Antigravity | 67 | 33 | none | ork-agy plugin |  |
+| Muse Code | 64 | none | none | plugin (muse) |  |
+| Pi | 64 | ? | not yet (#4004) | pi manifest |  |
+| Antigravity | 64 | 29 | none | ork-agy plugin |  |
 
 `?` means not measured yet, never zero. `none` is a measured zero: the host was read and the pack registers nothing there. `not yet` means a tracked issue will bring it. Devin hooks are the hooks.json entries that land on the events Devin fires.
 
@@ -136,8 +136,8 @@ OrchestKit gives Claude **persistent knowledge** of production patterns that wor
 
 | Component | Details |
 |-----------|---------|
-| **<!--ork:skills-->67<!--/ork--> Skills** | Workflows, FastAPI, React 19, testing, security, database design, loaded on-demand with zero overhead |
-| **<!--ork:agents-->33<!--/ork--> Agents** | Specialized personas (backend-architect, frontend-dev, security-auditor) — route tasks to the right expert |
+| **<!--ork:skills-->64<!--/ork--> Skills** | Workflows, FastAPI, React 19, testing, security, database design, loaded on-demand with zero overhead |
+| **<!--ork:agents-->29<!--/ork--> Agents** | Specialized personas (backend-architect, frontend-dev, security-auditor) — route tasks to the right expert |
 | **<!--ork:hooks-->6<!--/ork--> Hooks** | Harm prevention only: secrets, destructive commands, fetched code, output redaction. No nudges, no injected context |
 
 `/plugin install ork@orchestkit` gives the core skills, every agent and every hook. Add the reference skills with `/plugin install ork-extras@orchestkit` ([what moved](https://orchestkit.dev/docs/getting-started/ork-extras)). Skills load on-demand. Hooks work automatically.
@@ -171,14 +171,14 @@ OrchestKit gives Claude **persistent knowledge** of production patterns that wor
 
 | Server | Purpose | Required? |
 |--------|---------|-----------|
-| Context7 | Up-to-date library docs | **Prerequisite** (<!--ork:mcpGrant.context7-->28<!--/ork--> of <!--ork:agents-->33<!--/ork--> agents grant its tools) |
+| Context7 | Up-to-date library docs | **Prerequisite** (<!--ork:mcpGrant.context7-->25<!--/ork--> of <!--ork:agents-->29<!--/ork--> agents grant its tools) |
 | Memory | Knowledge graph persistence | Recommended |
 | Sequential Thinking | Structured reasoning for subagents | Recommended |
 | Tavily | Web search and extraction | Optional |
 
 Set `"alwaysLoad": true` on the first three in your `.mcp.json`. It skips the per-skill tool probe and shaves ~150ms off cold starts.
 
-**Context7 is a prerequisite, and ork does not ship it.** <!--ork:mcpGrant.context7-->28<!--/ork--> agents grant
+**Context7 is a prerequisite, and ork does not ship it.** <!--ork:mcpGrant.context7-->25<!--/ork--> agents grant
 `mcp__context7__*` in their frontmatter, but `.mcp.json` is user-owned and project-scoped,
 so the grant refers to a server you add. Skip it and those agents answer from training
 data with no error raised. The recommended entry is the hosted HTTP server, which costs
