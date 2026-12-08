@@ -101,7 +101,7 @@ ls -la .claude/memory/ 2>/dev/null || echo "Memory directory missing"
 
 Read `.claude/memory/decisions.jsonl` directly to validate JSONL integrity (each line must parse as valid JSON). Count total lines, corrupt lines, and report per-category breakdown.
 
-See [Memory Health](../references/memory-health.md) for details.
+See [Memory Health](/docs/reference/skills/doctor/references/memory-health) for details.
 
 Per-agent `memory:` dirs are a separate check. Load `references/agent-memory-dir.md` and run:
 
@@ -155,7 +155,7 @@ Monitors token usage against budget.
 
 ## 10. Claude Code Version
 
-Validates runtime version against the [Version Compatibility Matrix](../references/version-compatibility.md).
+Validates runtime version against the [Version Compatibility Matrix](/docs/reference/skills/doctor/references/version-compatibility/00-overview).
 
 ---
 

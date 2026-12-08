@@ -314,7 +314,7 @@ A single green is not proof — flaky and order-dependent suites pass once and f
 | 1-3 | Broken layout, major content missing |
 | 0 | Page fails to render |
 
-> **Note**: Visual weight is 0.00 for API-only projects, redistributed proportionally. See [Quality Model](quality-model.md).
+> **Note**: Visual weight is 0.00 for API-only projects, redistributed proportionally. See [Quality Model](/docs/reference/skills/verify/references#quality-model).
 
 ---
 
@@ -586,7 +586,7 @@ See unified framework for grade thresholds, improvement prioritization, effort/i
 
 # Reachability Proof (REACHED vs UNREACHED)
 
-The [Verification Manifest](verification-manifest.md) closes one seam: *did the lead
+The [Verification Manifest](/docs/reference/skills/verify/references#verification-manifest) closes one seam: *did the lead
 actually re-run the claim, or relay someone else's assertion?* It does not close the
 second seam, and the second seam is the one that ships bugs:
 
@@ -1355,8 +1355,8 @@ The **Verification Manifest** is a provenance ledger that closes that seam. For 
 *load-bearing* claim in the run, the lead records whether it was independently
 **VERIFIED** (with the exact command + output), merely **CLAIMED** (asserted by an
 agent / tool / doc, never re-run), or **UNCHECKED** (assumed). It is the operational
-form of the [Verification Gate](../../shared/rules/verification-gate.md) and
-[Anti-Sycophancy](../../shared/rules/anti-sycophancy.md) rules, turning "no completion
+form of the Verification Gate and
+Anti-Sycophancy rules, turning "no completion
 claims without fresh evidence" from a principle into a filled-in table.
 
 ## Definitions
@@ -1479,11 +1479,11 @@ Default: `workflows/verify-dispatch.js` runs this dispatch (SKILL.md Phase 2). W
 | frontend-ui-developer | React 19, Zod, a11y | UI 0-10 |
 | python-performance-engineer | Latency, resources, scaling | Performance 0-10 |
 
-Use `python-performance-engineer` for backend-focused verification or `frontend-performance-engineer` for frontend-focused verification. See [Quality Model](quality-model.md) for Performance (0.11) and Scalability (0.09) weights.
+Use `python-performance-engineer` for backend-focused verification or `frontend-performance-engineer` for frontend-focused verification. See [Quality Model](/docs/reference/skills/verify/references#quality-model) for Performance (0.11) and Scalability (0.09) weights.
 
 Optionally add `monitoring-engineer` as a **conditional observability verifier** when the change touches services, handlers, background jobs, or infra (skip for pure UI/docs). It scores whether the new code is *operable in production*, structured logging on critical paths, metrics/SLIs, error/alert coverage, not just correct.
 
-See [Grading Rubric](grading-rubric.md) for detailed scoring criteria.
+See [Grading Rubric](/docs/reference/skills/verify/references#grading-rubric) for detailed scoring criteria.
 
 ### Agent Tool Mode (fallback)
 
@@ -1655,7 +1655,7 @@ ExitWorktree(action="keep")
 
 ## Phase 2.5: Visual Capture (Parallel with Phase 2)
 
-**Runs as a 7th parallel agent** alongside the 6 verification agents. See [Visual Capture](visual-capture.md) for full details.
+**Runs as a 7th parallel agent** alongside the 6 verification agents. See [Visual Capture](/docs/reference/skills/verify/references#visual-capture) for full details.
 
 ```python
 # Launch IN THE SAME MESSAGE as Phase 2 agents
@@ -1687,19 +1687,19 @@ Agent(
 
 ## Phase 4: Nuanced Grading
 
-See [Quality Model](quality-model.md) for scoring dimensions, weights, and grade interpretation. See [Grading Rubric](grading-rubric.md) for detailed per-agent scoring criteria.
+See [Quality Model](/docs/reference/skills/verify/references#quality-model) for scoring dimensions, weights, and grade interpretation. See [Grading Rubric](/docs/reference/skills/verify/references#grading-rubric) for detailed per-agent scoring criteria.
 
 ---
 
 ## Phase 5: Improvement Suggestions
 
-Each suggestion includes effort (1-5) and impact (1-5) with priority = impact/effort. See [Quality Model](quality-model.md) for scale definitions and quick wins formula.
+Each suggestion includes effort (1-5) and impact (1-5) with priority = impact/effort. See [Quality Model](/docs/reference/skills/verify/references#quality-model) for scale definitions and quick wins formula.
 
 ---
 
 ## Phase 6: Alternative Comparison (Optional)
 
-See [Alternative Comparison](alternative-comparison.md) for template.
+See [Alternative Comparison](/docs/reference/skills/verify/references#alternative-comparison) for template.
 
 Use when:
 - Multiple valid approaches exist
@@ -1710,7 +1710,7 @@ Use when:
 
 ## Phase 8: Report Compilation
 
-See [Report Template](report-template.md) for full format.
+See [Report Template](/docs/reference/skills/verify/references#report-template) for full format.
 
 ```markdown
 # Feature Verification Report

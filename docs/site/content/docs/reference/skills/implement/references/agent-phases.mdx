@@ -185,7 +185,7 @@ Agent(
 
 In Agent Teams mode, 4 teammates form a team (`implement-{feature-slug}`) instead of independent Task spawns. The workflow-architect role is handled by the lead or omitted for simpler features. Teammates message architecture decisions to each other in real-time.
 
-See [Agent Teams Full-Stack Pipeline](agent-teams-full-stack.md) for spawn prompts.
+See [Agent Teams Full-Stack Pipeline](/docs/reference/skills/implement/references/agent-teams-full-stack) for spawn prompts.
 
 ---
 
@@ -392,7 +392,7 @@ A failure here goes back to the owning agent, or to Phase 6.
 
 ### Phase 5: Teams Mode
 
-In Agent Teams mode, the same 4 teammates from Phase 4 continue into implementation. Key difference: backend-architect messages the API contract to frontend-dev as soon as it's defined (not after full implementation), enabling overlapping work. Each writer teammate MUST get its own manual worktree, `.worktrees/<role>` on `feat/{feature}-<role>`, created by the lead before the spawn ([Team Worktree Setup](team-worktree-setup.md), #4557). Never pass `isolation` on a teammate call: with `name` it launches a plain subagent, not a teammate.
+In Agent Teams mode, the same 4 teammates from Phase 4 continue into implementation. Key difference: backend-architect messages the API contract to frontend-dev as soon as it's defined (not after full implementation), enabling overlapping work. Each writer teammate MUST get its own manual worktree, `.worktrees/<role>` on `feat/{feature}-<role>`, created by the lead before the spawn ([Team Worktree Setup](/docs/reference/skills/implement/references/team-worktree-setup), #4557). Never pass `isolation` on a teammate call: with `name` it launches a plain subagent, not a teammate.
 
 ---
 
@@ -541,7 +541,7 @@ Launch `workflow-architect` to compare planned vs actual files/features. Score 0
 | 6-8 | Significant | Review with user, potentially split PR |
 | 9-10 | Major | Stop and reassess |
 
-See [Scope Creep Detection](scope-creep-detection.md) for the full agent prompt.
+See [Scope Creep Detection](/docs/reference/skills/implement/references/scope-creep-detection) for the full agent prompt.
 
 ---
 
