@@ -14,11 +14,11 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-// Home dir isolation (layer 1 of vitest.home-guard.ts, from the PR #5671 review): no test file may
+// Home dir isolation (layer 1 of src/__tests__/helpers/home-guard.ts, from the PR #5671 review): no test file may
 // read or write the real ~/.claude. os.homedir() and every spawned child (run-hook.mjs reads
 // hook-overrides.json and appends hook-timing.jsonl there) resolve HOME at call time, so one temp dir per
 // test file is enough. A test that stubs HOME itself still works; one that needs a file under the
-// home dir creates it there. vitest.global-setup.ts fails the run if the real dir changed anyway.
+// home dir creates it there. helpers/home-guard-global-setup.ts fails the run if the real dir changed anyway.
 const sandboxHome = mkdtempSync(join(tmpdir(), 'ork-vitest-home-'));
 process.env.HOME = sandboxHome;
 process.env.USERPROFILE = sandboxHome;

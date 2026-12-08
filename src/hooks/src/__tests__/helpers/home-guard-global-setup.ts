@@ -1,10 +1,11 @@
 /**
  * Vitest global setup: fail the run if any test touched the real ~/.claude.
- * See vitest.home-guard.ts for the rules and why. ORK_VITEST_REAL_HOME overrides which directory
+ * See home-guard.ts for the rules and why. It lives under __tests__ so the plugin build excludes it
+ * and tsconfig.test.json (rootDir src) can type-check it with its self-test. ORK_VITEST_REAL_HOME overrides which directory
  * counts as "real" (the self-test in src/__tests__/home-guard.test.ts and the plant proof use it).
  */
 import { homedir } from 'node:os';
-import { compareRealHome, isStrict, snapshotRealHome } from './vitest.home-guard.js';
+import { compareRealHome, isStrict, snapshotRealHome } from './home-guard.js';
 
 export default function setup(): () => void {
   // Taken here, in the main process, before any test file moves HOME.

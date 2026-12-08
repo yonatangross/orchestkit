@@ -1,13 +1,13 @@
 /**
- * The home dir guard (vitest.home-guard.ts, vitest.setup.ts) against planted violations.
+ * The home dir guard (helpers/home-guard.ts, vitest.setup.ts) against planted violations.
  * Every violation has a clean control next to it, so a guard that always says "clean" or always
- * says "dirty" fails here. Enforces the claims in vitest.home-guard.ts.
+ * says "dirty" fails here. Enforces the claims in helpers/home-guard.ts.
  */
 import { describe, expect, it, afterAll } from 'vitest';
 import { appendFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { compareRealHome, isStrict, snapshotRealHome } from '../../vitest.home-guard.js';
+import { compareRealHome, isStrict, snapshotRealHome } from './helpers/home-guard.js';
 
 const made: string[] = [];
 function fakeHome(): string {

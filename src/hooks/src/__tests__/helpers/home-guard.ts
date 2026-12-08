@@ -9,7 +9,7 @@
  * Two layers, both wired in vitest.config.ts:
  *   1. Prevent: vitest.setup.ts points HOME, USERPROFILE and CLAUDE_CONFIG_DIR at a per-test-file
  *      temp dir, so os.homedir() and every spawned child land in a sandbox.
- *   2. Detect: vitest.global-setup.ts fingerprints the REAL ~/.claude files before the run and
+ *   2. Detect: home-guard-global-setup.ts fingerprints the REAL ~/.claude files before the run and
  *      compares after it (this module), for a test that reaches the real dir by an absolute path
  *      (os.userInfo().homedir, a hard-coded path) and so bypasses layer 1.
  *
