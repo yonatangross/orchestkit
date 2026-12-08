@@ -119,7 +119,7 @@ Return structured market intelligence report:
 ## Research Frameworks
 
 ### TAM/SAM/SOM Methodology
-Use the `market-sizing` skill for the full method (top-down plus bottom-up cross-check) and `competitive-analysis` for SWOT and battlecards. Summary:
+Top-down plus bottom-up cross-check; SWOT and battlecards for the competitive view. Summary:
 ```
 TAM (Total Addressable Market)
 └── "If we had 100% of the entire market"

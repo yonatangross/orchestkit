@@ -83,7 +83,6 @@ Categories available:
 - test-generator
 - code-quality-reviewer
 - security-auditor
-- security-layer-auditor
 - debug-investigator
 - system-design-reviewer
 - python-performance-engineer
@@ -97,7 +96,6 @@ Categories available:
 - deployment-manager
 - git-operations-engineer
 - release-engineer
-- ai-safety-auditor
 - multimodal-specialist
 
 **Research Agents (4):**

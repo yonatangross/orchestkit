@@ -18,8 +18,6 @@ AGENTS_DIR="$REPO_ROOT/src/agents"
 KEEP_OPUS=(
   code-quality-reviewer
   security-auditor
-  ai-safety-auditor
-  security-layer-auditor
   system-design-reviewer
   workflow-architect
 )

@@ -1849,7 +1849,6 @@ CATEGORY_RULES = {
         "agents": {
             "frontend-ui-developer",
             "design-system-architect",
-            "accessibility-specialist",
             "component-curator",
             "frontend-performance-engineer",
         },
@@ -1896,7 +1895,6 @@ CATEGORY_RULES = {
         },
         "agents": {
             "security-auditor",
-            "ai-safety-auditor",
         },
     },
     "ai-llm": {
@@ -2237,7 +2235,6 @@ AGENT_SECTION_TITLES = {
     "code-quality-reviewer": "Code Quality",
     "demo-producer": "Video & Demo Production",
     "product-strategist": "Product & Strategy",
-    "accessibility-specialist": "Accessibility",
     "monitoring-engineer": "Observability & Metrics",
     "event-driven-architect": "Event-Driven Architecture",
     "web-research-analyst": "Web Research",

@@ -483,7 +483,6 @@ Done means all of these hold:
 - `ork:assess` - Rate quality 0-10 with dimension breakdown
 - `ork:design-to-code` - Convert brainstormed UI designs into components
 - `ork:component-search` - Find existing components before building new ones
-- `ork:competitive-analysis` - Porter's Five Forces, SWOT for product brainstorms
 
 ## Picker fallback (#1795)
 

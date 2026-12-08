@@ -371,16 +371,6 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
     "description": "OrchestKit stores your decisions once and brings them back in later Claude Code sessions. See the three memory tiers, the confidence rule and the hooks."
   },
   {
-    "url": "/docs/reference/agents/accessibility-specialist",
-    "title": "Accessibility Specialist",
-    "description": "Accessibility expert: WCAG 2.2 audits, screen reader compat, keyboard navigation, ARIA patterns, automated a11y testing"
-  },
-  {
-    "url": "/docs/reference/agents/ai-safety-auditor",
-    "title": "AI Safety Auditor",
-    "description": "AI safety and security auditor for LLM systems. Red teaming, prompt injection, jailbreak testing, guardrail validation, and OWASP LLM compliance"
-  },
-  {
     "url": "/docs/reference/agents/backend-system-architect",
     "title": "Backend System Architect",
     "description": "Backend architect: REST/GraphQL APIs, database schemas, microservice boundaries, distributed systems, clean architecture"
@@ -414,11 +404,6 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
     "url": "/docs/reference/agents/debug-investigator",
     "title": "Debug Investigator",
     "description": "Debug specialist: root cause, execution path, log and stack trace analysis. Use for bugs, crashes and flaky tests; changes no code"
-  },
-  {
-    "url": "/docs/reference/agents/demo-producer",
-    "title": "Demo Producer",
-    "description": "Demo video producer for skills, agents, plugins, tutorials, CLI tools and code walkthroughs: VHS terminal recording, Remotion. Use for showcase, marketing or process films"
   },
   {
     "url": "/docs/reference/agents/deployment-manager",
@@ -468,7 +453,7 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
   {
     "url": "/docs/reference/agents",
     "title": "OrchestKit Agents Reference",
-    "description": "Complete reference for all 33 OrchestKit agents: specialist subagents for code review, testing, security and architecture, with the tools each one uses."
+    "description": "Complete reference for all 29 OrchestKit agents: specialist subagents for code review, testing, security and architecture, with the tools each one uses."
   },
   {
     "url": "/docs/reference/agents/infrastructure-architect",
@@ -514,11 +499,6 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
     "url": "/docs/reference/agents/security-auditor",
     "title": "Security Auditor",
     "description": "Security auditor: vulnerability scanning, dependency audits, OWASP Top 10 compliance, secrets detection, remediation. Use for a whole-codebase or dependency audit; for pending changes only, the built-in /security-review is lighter"
-  },
-  {
-    "url": "/docs/reference/agents/security-layer-auditor",
-    "title": "Security Layer Auditor",
-    "description": "Security layer auditor who verifies defense-in-depth implementation across 8 security layers, from edge to storage, ensuring comprehensive protection"
   },
   {
     "url": "/docs/reference/agents/system-design-reviewer",
@@ -811,11 +791,6 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
     "description": "Creates Conventional Commits with scope detection, co-author lines and hook compliance; blocks secrets and generated-only files. Use when asked to commit, save progress or write a commit message, not for incidental commits."
   },
   {
-    "url": "/docs/reference/skills/competitive-analysis",
-    "title": "Competitive Analysis",
-    "description": "Porter's Five Forces, SWOT, competitor profiles, feature gaps and battlecards. Use when analyzing market position or building sales battlecards."
-  },
-  {
     "url": "/docs/reference/skills/component-search",
     "title": "Component Search",
     "description": "Searches the 21st.dev registry for production React components, ranked with install steps. Use when looking for a UI component or an alternative to one."
@@ -993,7 +968,7 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
   {
     "url": "/docs/reference/skills/doctor/references/skills-validation",
     "title": "Doctor: Skills Validation",
-    "description": "OrchestKit includes 67 skills validated against frontmatter requirements and content standards."
+    "description": "OrchestKit includes 64 skills validated against frontmatter requirements and content standards."
   },
   {
     "url": "/docs/reference/skills/doctor/references/version-compatibility/00-overview",
@@ -1086,114 +1061,9 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
     "description": "Builds a new feature with parallel backend, frontend, test and security agents in worktrees, then verifies. Use when asked to build, add or scaffold a feature, endpoint or component. Not for fixing, reviewing or testing existing code."
   },
   {
-    "url": "/docs/reference/skills/implement/references/agent-phases",
-    "title": "Implement: Agent Phases Reference",
-    "description": "With 128K output tokens available, each agent produces complete artifacts in a single pass."
-  },
-  {
-    "url": "/docs/reference/skills/implement/references/agent-teams-full-stack",
-    "title": "Implement: Agent Teams: Full-Stack Feature Pipeline",
-    "description": "Team formation template for Pipeline 2, Full-Stack Feature using CC Agent Teams."
-  },
-  {
-    "url": "/docs/reference/skills/implement/references/agent-teams-phases",
-    "title": "Implement: Agent Teams Phase Alternatives",
-    "description": "This reference consolidates Agent Teams mode instructions for Phases 4, 5, 6, and 6b of the implement workflow."
-  },
-  {
-    "url": "/docs/reference/skills/implement/references/agent-teams-security-audit",
-    "title": "Implement: Agent Teams: Security Audit Pipeline",
-    "description": "Team formation template for Pipeline 4, Security Audit using CC Agent Teams."
-  },
-  {
-    "url": "/docs/reference/skills/implement/references/blast-radius-clarification",
-    "title": "Implement: Blast-Radius Clarification (ask \\\"what\\\" before \\\"how\\\")",
-    "description": "Before Phase 1, find the unknowns whose answers would change the architecture and resolve them in blast-radius order, biggest consequence first."
-  },
-  {
-    "url": "/docs/reference/skills/implement/references/cc-enhancements",
-    "title": "Implement: CC 2.1.30+ Enhancements",
-    "description": "Agent tool results now include tokencount, tooluses, and durationms."
-  },
-  {
-    "url": "/docs/reference/skills/implement/references/claude-code",
-    "title": "Implement: Claude Code adapter: implement",
-    "description": "Slash invoke: /ork:implement"
-  },
-  {
-    "url": "/docs/reference/skills/implement/references/dispatch-envelope",
-    "title": "Implement: Dispatch envelope",
-    "description": "When dispatching subagents , whether via the in-session Agent tool or a headless claude -p --bare from a wrapper script , set explicit --permission-mode and..."
-  },
-  {
-    "url": "/docs/reference/skills/implement/references/e2e-verification",
-    "title": "Implement: E2E Verification Guide",
-    "description": "Concrete steps for Phase 8 end-to-end verification."
-  },
-  {
-    "url": "/docs/reference/skills/implement/references/effort-ladder",
-    "title": "Implement: Effort Ladder: when implement runs at low",
-    "description": "Source: claude.dev, \\\"Spending your effort\\\"."
-  },
-  {
-    "url": "/docs/reference/skills/implement/references/feedback-loop",
-    "title": "Implement: Continuous Feedback Loop",
-    "description": "Maintain a feedback loop throughout implementation."
-  },
-  {
-    "url": "/docs/reference/skills/implement/references/interview-mode",
-    "title": "Implement: Interview / Take-Home Mode",
-    "description": "When project tier is detected as Interview (STEP 0), apply these constraints"
-  },
-  {
-    "url": "/docs/reference/skills/implement/references/manual-worktree-pattern",
-    "title": "Implement: Manual Pre-Create Worktree Pattern",
-    "description": "behavior in CC ≤ 2.1.153."
-  },
-  {
-    "url": "/docs/reference/skills/implement/references/micro-planning-guide",
-    "title": "Implement: Micro-Planning Guide",
-    "description": "Create detailed task-level plans before writing code to prevent scope creep and improve estimates."
-  },
-  {
-    "url": "/docs/reference/skills/implement/references/orchestration-modes",
-    "title": "Implement: Orchestration Mode Selection",
-    "description": "If Agent Teams mode encounters issues (teammate failures, messaging problems), fall back to Agent tool mode for remaining phases."
-  },
-  {
-    "url": "/docs/reference/skills/implement/references/phase-6-pattern-check",
-    "title": "Implement: Phase 6 pattern check (fork-safe)",
-    "description": "The fork cannot run pattern-consistency-enforcer on each Write/Edit (#4683), so run it once over every changed file."
-  },
-  {
-    "url": "/docs/reference/skills/implement/references/scope-creep-detection",
-    "title": "Implement: Scope Creep Detection",
-    "description": "Identify when implementation exceeds original scope and take corrective action."
-  },
-  {
-    "url": "/docs/reference/skills/implement/references/team-worktree-setup",
-    "title": "Implement: Team Worktree Setup",
-    "description": "Per-teammate git worktree management for Agent Teams."
-  },
-  {
-    "url": "/docs/reference/skills/implement/references/test-requirements-matrix",
-    "title": "Implement: Test Requirements Matrix",
-    "description": "Phase 5 test-generator MUST produce tests matching the change type."
-  },
-  {
-    "url": "/docs/reference/skills/implement/references/tier-classification",
-    "title": "Implement: Tier Classification & Workflow Mapping",
-    "description": "Project complexity tiers determine architecture ceilings and workflow phases."
-  },
-  {
-    "url": "/docs/reference/skills/implement/references/worktree-isolation-mode",
-    "title": "Implement: Worktree Isolation Mode",
-    "description": "This creates (or switches into): - New branch feat-feature-slug from HEAD (or reuses existing worktree) - Working directory at .claude/worktrees/feat-feature..."
-  },
-  {
-    "url": "/docs/reference/skills/implement/references/worktree-workflow",
-    "title": "Implement: Git Worktree Workflow",
-    "description": "Isolate feature work in dedicated worktrees for clean development and easy rollback."
+    "url": "/docs/reference/skills/implement/references",
+    "title": "Implement: References",
+    "description": "21 references for the Implement skill: Agent Phases; Agent Teams Full Stack; Agent Teams Phases; Blast Radius Clarification; Cc Enhancements; Claude Code; Dispatch Envelope; E2E Verification; Effort Ladder; Feedback Loop; Interview Mode; Manual Worktree Pattern; Micro Planning Guide; Orchestration Modes; Phase 6 Pattern Check; Scope Creep Detection; Team Worktree Setup; Test Requirements Matrix; Tier Classification; Worktree Isolation Mode; Worktree Workflow"
   },
   {
     "url": "/docs/reference/skills/implement/rules",
@@ -1203,17 +1073,7 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
   {
     "url": "/docs/reference/skills",
     "title": "OrchestKit Skills Reference",
-    "description": "Complete reference for all 67 OrchestKit skills: workflows, patterns and quality gates a coding agent loads on demand, each with its command and examples."
-  },
-  {
-    "url": "/docs/reference/skills/issue-progress-tracking",
-    "title": "Issue Progress Tracking",
-    "description": "GitHub issue workflow ceremony using gh CLI, labels issues as in-progress, creates feature branches (issue/N-description), commits with issue references, posts progress comments, and links PRs with Closes #N. Keeps issues in sync with development work. Use when starting work on an issue, tracking progress, or completing work with a PR."
-  },
-  {
-    "url": "/docs/reference/skills/market-sizing",
-    "title": "Market Sizing",
-    "description": "TAM, SAM and SOM with top-down and bottom-up estimates and cross-checked assumptions. Use when sizing a market or preparing pitch market slides."
+    "description": "Complete reference for all 64 OrchestKit skills: workflows, patterns and quality gates a coding agent loads on demand, each with its command and examples."
   },
   {
     "url": "/docs/reference/skills/mcp-visual-output",
@@ -1463,7 +1323,7 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
   {
     "url": "/docs/skills/dependency-graph",
     "title": "Skill Dependency Graph",
-    "description": "Interactive visualization of how OrchestKit's 67 skills connect through dependency relationships."
+    "description": "Interactive visualization of how OrchestKit's 64 skills connect through dependency relationships."
   },
   {
     "url": "/docs/skills",
@@ -1478,7 +1338,7 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
   {
     "url": "/docs/skills/reference-skills",
     "title": "Reference Skills",
-    "description": "The 30 user-invocable:false skills auto-injected into agent context, the knowledge library behind OrchestKit agents."
+    "description": "The 27 user-invocable:false skills auto-injected into agent context, the knowledge library behind OrchestKit agents."
   },
   {
     "url": "/docs/skills/skill-composition",

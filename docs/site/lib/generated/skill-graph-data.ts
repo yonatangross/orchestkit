@@ -135,16 +135,6 @@ export const GRAPH_NODES: SkillGraphNode[] = [
     "usedByCount": 0
   },
   {
-    "id": "competitive-analysis",
-    "label": "Competitive Analysis",
-    "type": "reference",
-    "complexity": "medium",
-    "category": "product",
-    "hasDeps": false,
-    "depCount": 0,
-    "usedByCount": 0
-  },
-  {
     "id": "component-search",
     "label": "Component Search",
     "type": "command",
@@ -392,26 +382,6 @@ export const GRAPH_NODES: SkillGraphNode[] = [
     "category": "workflow",
     "hasDeps": true,
     "depCount": 4,
-    "usedByCount": 0
-  },
-  {
-    "id": "issue-progress-tracking",
-    "label": "Issue Progress Tracking",
-    "type": "reference",
-    "complexity": "low",
-    "category": "other",
-    "hasDeps": false,
-    "depCount": 0,
-    "usedByCount": 0
-  },
-  {
-    "id": "market-sizing",
-    "label": "Market Sizing",
-    "type": "reference",
-    "complexity": "medium",
-    "category": "other",
-    "hasDeps": false,
-    "depCount": 0,
     "usedByCount": 0
   },
   {

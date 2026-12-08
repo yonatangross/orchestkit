@@ -313,7 +313,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "brainstorm",
     "description": "Design ideation with parallel agents: 10+ ideas, feasibility filter, devil's-advocate scoring, trade-offs. Use when brainstorming or comparing alternatives. Not for building or fixing code (use implement or fix-issue) or scoring a design (use assess).",
     "version": "4.10.0",
-    "sha256": "29f0b0eab671da0f5f6add349abea976a84de57a4d7369403db0ba5c61b7a8d4",
+    "sha256": "7b40b3b604984624f9148329c1e35e04a26b17c8fc9c8fe730048e622818b7fd",
     "author": "OrchestKit",
     "tags": [
       "planning",
@@ -425,7 +425,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "business-case",
     "description": "ROI, NPV, IRR, payback and TCO for investment decisions. Use when building a financial justification, cost-benefit or build-vs-buy analysis.",
     "version": "1.0.0",
-    "sha256": "f42e959ee166e00613abd45af7c19aba87a0b35c99b6c082ff8f142fb0c73a1f",
+    "sha256": "c4657337626fe095827d0b3acdb69f8400280317381958a8d7790dd1d9a9d322",
     "author": "OrchestKit",
     "tags": [
       "roi",
@@ -588,7 +588,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "commit",
     "description": "Creates Conventional Commits with scope detection, co-author lines and hook compliance; blocks secrets and generated-only files. Use when asked to commit, save progress or write a commit message, not for incidental commits.",
     "version": "1.2.0",
-    "sha256": "0075424844c9a8adc20986bcc70190db376d18ba2d84f40c1562d492c50042bb",
+    "sha256": "08139beeb283832633d6568c1390ef52eb903d5e83570429ffaab189fb741959",
     "author": "OrchestKit",
     "tags": [
       "git",
@@ -617,43 +617,6 @@ export const SKILLS: Record<string, SkillMeta> = {
       ],
       "scripts": [
         "validate-conventional.sh"
-      ]
-    },
-    "plugins": [
-      "ork"
-    ],
-    "relatedAgents": []
-  },
-  "competitive-analysis": {
-    "name": "competitive-analysis",
-    "description": "Porter's Five Forces, SWOT, competitor profiles, feature gaps and battlecards. Use when analyzing market position or building sales battlecards.",
-    "version": "1.0.0",
-    "sha256": "98a0182dd6f8d9aee3d63beb695361d7bbccec79abc5a31ed8db2617602e0f3f",
-    "author": "OrchestKit",
-    "tags": [
-      "porter",
-      "swot",
-      "competitive",
-      "battlecard",
-      "moat",
-      "five-forces",
-      "landscape"
-    ],
-    "userInvocable": false,
-    "context": "fork",
-    "allowedTools": [
-      "Read",
-      "Glob",
-      "Grep",
-      "WebFetch",
-      "WebSearch"
-    ],
-    "skills": [],
-    "agent": "product-strategist",
-    "complexity": "medium",
-    "structure": {
-      "references": [
-        "competitive-analysis-guide.md"
       ]
     },
     "plugins": [
@@ -713,7 +676,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "configure",
     "description": "Interactive wizard for OrchestKit settings: MCP servers, hook permissions, keybindings, presets. Use when customizing plugin behavior.",
     "version": "1.0.1",
-    "sha256": "b2404ef15805e4b4e63dc443ab2ac590fac0ad9a25779f3bd729d148c6b76c34",
+    "sha256": "63aeeec0ab9f0c38df0a140d03fd9d0beb4ac87274aa5f5cdc1b41e3edb7921c",
     "author": "OrchestKit",
     "tags": [
       "configuration",
@@ -975,9 +938,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "plugins": [
       "ork"
     ],
-    "relatedAgents": [
-      "demo-producer"
-    ]
+    "relatedAgents": []
   },
   "design-context-extract": {
     "name": "design-context-extract",
@@ -1032,7 +993,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "design-system-tokens",
     "description": "W3C design tokens: global, alias and component tiers, OKLCH color, Style Dictionary, dark mode. Use when creating token files or theme systems.",
     "version": "1.1.0",
-    "sha256": "1ab88205748158c2163225be38f54e259739b720f49a5a25d2d080f837e97f65",
+    "sha256": "c95a8339fd6fb36a1706f98b0daeed7469fadd56eb271c119b9df59ca9dec3a6",
     "author": "OrchestKit",
     "tags": [
       "design-tokens",
@@ -1698,7 +1659,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "fix-issue",
     "description": "Triages and fixes a GitHub issue given its number or URL: root cause and culprit (stack trace, blame), a fix with tests, a linked PR, prevention notes. Use for issue #N or a URL; it stops without one.",
     "version": "2.6.0",
-    "sha256": "e2e68040c4d484ebf1badc1034492801e3a15a392cd2b1787d0b9f582a5e0d94",
+    "sha256": "9199589ca856666690ea19fda95173516de457aecf866adee119f584791883ad",
     "author": "OrchestKit",
     "tags": [
       "issue",
@@ -1777,7 +1738,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "github-operations",
     "description": "gh CLI and REST patterns for issues, PRs, milestones and Projects v2. Use when managing GitHub issues, PRs or projects.",
     "version": "1.1.0",
-    "sha256": "dd69ca7806088dc5fa9109d87bf2d0a4625361caaa9acec226784c64c2c59f59",
+    "sha256": "d41efd361d9c029b54ab877d4f1c1de92fcdf76379f54efcf24884eed0fc8adf",
     "author": "OrchestKit",
     "tags": [
       "github",
@@ -1896,7 +1857,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "implement",
     "description": "Builds a new feature with parallel backend, frontend, test and security agents in worktrees, then verifies. Use when asked to build, add or scaffold a feature, endpoint or component. Not for fixing, reviewing or testing existing code.",
     "version": "2.8.0",
-    "sha256": "b73802d50d65ddd3c012346f118b6ae61203ad5fe163766de633b38f98b0f75a",
+    "sha256": "2c2cd5cc78cedc1227381c0cec8d34fd60a2c270aa7d90ecfdb7a82d9ceb9a46",
     "author": "OrchestKit",
     "tags": [
       "implementation",
@@ -1946,7 +1907,6 @@ export const SKILLS: Record<string, SkillMeta> = {
         "agent-phases.md",
         "agent-teams-full-stack.md",
         "agent-teams-phases.md",
-        "agent-teams-security-audit.md",
         "blast-radius-clarification.md",
         "cc-enhancements.md",
         "claude-code.md",
@@ -1975,69 +1935,6 @@ export const SKILLS: Record<string, SkillMeta> = {
       ],
       "checklists": [
         "implementation-review.md"
-      ]
-    },
-    "plugins": [
-      "ork"
-    ],
-    "relatedAgents": []
-  },
-  "issue-progress-tracking": {
-    "name": "issue-progress-tracking",
-    "description": "GitHub issue workflow ceremony using gh CLI, labels issues as in-progress, creates feature branches (issue/N-description), commits with issue references, posts progress comments, and links PRs with Closes #N. Keeps issues in sync with development work. Use when starting work on an issue, tracking progress, or completing work with a PR.",
-    "version": "1.0.0",
-    "sha256": "07f1e13eab1588089b5e5ab1ae85f6c9e32007f3fa6d4c2d604f9abdc79e5006",
-    "author": "OrchestKit",
-    "tags": [
-      "git",
-      "github",
-      "issues",
-      "tracking",
-      "workflow"
-    ],
-    "userInvocable": false,
-    "context": "inherit",
-    "allowedTools": [
-      "Bash"
-    ],
-    "skills": [],
-    "agent": null,
-    "complexity": "low",
-    "structure": {},
-    "plugins": [
-      "ork"
-    ],
-    "relatedAgents": []
-  },
-  "market-sizing": {
-    "name": "market-sizing",
-    "description": "TAM, SAM and SOM with top-down and bottom-up estimates and cross-checked assumptions. Use when sizing a market or preparing pitch market slides.",
-    "version": "1.0.0",
-    "sha256": "9030738d5566d0cf49596e88b7fc680f6ef94609c4319925d99be97112341efc",
-    "author": "OrchestKit",
-    "tags": [
-      "tam",
-      "sam",
-      "som",
-      "market-size",
-      "addressable-market",
-      "opportunity-sizing"
-    ],
-    "userInvocable": false,
-    "context": "fork",
-    "allowedTools": [
-      "Read",
-      "Glob",
-      "Grep",
-      "WebFetch",
-      "WebSearch"
-    ],
-    "skills": [],
-    "agent": "product-strategist",
-    "complexity": "medium",
-    "structure": {
-      "references": [
-        "tam-sam-som-guide.md"
       ]
     },
     "plugins": [
@@ -2317,7 +2214,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "product-frameworks",
     "description": "Product management frameworks: business cases, market analysis, go/no-go strategy, prioritization, OKRs/KPIs, personas, PRDs, user research. Use when building ROI projections, competitive analysis, RICE scoring, OKR trees, personas, PRDs or usability tests.",
     "version": "2.0.0",
-    "sha256": "ceb0d6daa81f51eb736fec226e99fe04b9aa5a5fed664d8dcece7b95ae2a5317",
+    "sha256": "1a95eca4498c6ae3d791e9c3218b6802d55acc8703c9d5cb3ac47848bef9e186",
     "author": "OrchestKit",
     "tags": [
       "product",
@@ -2721,14 +2618,12 @@ export const SKILLS: Record<string, SkillMeta> = {
       "ork"
     ],
     "relatedAgents": [
-      "ai-safety-auditor",
       "backend-system-architect",
       "ci-cd-engineer",
       "code-quality-reviewer",
       "infrastructure-architect",
       "llm-integrator",
       "security-auditor",
-      "security-layer-auditor",
       "system-design-reviewer"
     ]
   },

@@ -179,53 +179,6 @@ export const SCENARIOS: Scenario[] = [
 
 export const AGENTS: Agent[] = [
   {
-    "id": "accessibility-specialist",
-    "name": "Accessibility Specialist",
-    "description": "Accessibility expert: WCAG 2.2 audits, screen reader compat, keyboard navigation, ARIA patterns, automated a11y testing. Use when a UI needs an accessibility audit or fix.",
-    "category": "frontend",
-    "model": "sonnet",
-    "taskTypes": [
-      "review",
-      "build"
-    ],
-    "keywords": [
-      "accessibility",
-      "a11y",
-      "wcag",
-      "screen reader",
-      "keyboard",
-      "aria",
-      "focus"
-    ],
-    "examplePrompts": [
-      "Audit the dashboard for WCAG 2.2 AA compliance",
-      "Add keyboard navigation and focus management to the modal"
-    ]
-  },
-  {
-    "id": "ai-safety-auditor",
-    "name": "AI Safety Auditor",
-    "description": "AI safety and security auditor for LLM systems. Red teaming, prompt injection, jailbreak testing, guardrail validation, and OWASP LLM compliance. Use when an LLM feature needs a safety or red-team audit.",
-    "category": "security",
-    "model": "opus",
-    "taskTypes": [
-      "secure",
-      "test"
-    ],
-    "keywords": [
-      "ai safety",
-      "red team",
-      "prompt injection",
-      "jailbreak",
-      "guardrails",
-      "owasp llm"
-    ],
-    "examplePrompts": [
-      "Red team the chatbot for prompt injection vulnerabilities",
-      "Validate guardrails against the OWASP LLM Top 10"
-    ]
-  },
-  {
     "id": "backend-system-architect",
     "name": "Backend System Architect",
     "description": "Backend architect: REST/GraphQL APIs, database schemas, microservice boundaries, distributed systems, clean architecture. Use when designing or building backend services.",
@@ -397,32 +350,6 @@ export const AGENTS: Agent[] = [
     "examplePrompts": [
       "Investigate why the checkout flow fails intermittently",
       "Find the root cause of the memory leak in production"
-    ]
-  },
-  {
-    "id": "demo-producer",
-    "name": "Demo Producer",
-    "description": "Demo video producer for skills, agents, plugins, tutorials, CLI tools and code walkthroughs: VHS terminal recording, Remotion. Use for showcase, marketing or process films.",
-    "category": "frontend",
-    "model": "sonnet",
-    "taskTypes": [
-      "design",
-      "document"
-    ],
-    "keywords": [
-      "demo",
-      "video",
-      "marketing",
-      "showcase",
-      "terminal recording",
-      "remotion",
-      "composition",
-      "polished",
-      "universal"
-    ],
-    "examplePrompts": [
-      "Create a 60-second demo video for the /ork:implement skill",
-      "Produce a marketing showcase for the new plugin features"
     ]
   },
   {
@@ -864,29 +791,6 @@ export const AGENTS: Agent[] = [
     "examplePrompts": [
       "Scan the codebase for OWASP Top 10 vulnerabilities",
       "Audit npm dependencies for known CVEs"
-    ]
-  },
-  {
-    "id": "security-layer-auditor",
-    "name": "Security Layer Auditor",
-    "description": "Security layer auditor who verifies defense-in-depth implementation across 8 security layers, from edge to storage, ensuring comprehensive protection.",
-    "category": "security",
-    "model": "opus",
-    "taskTypes": [
-      "secure",
-      "review"
-    ],
-    "keywords": [
-      "defense in depth",
-      "security layer",
-      "edge",
-      "storage",
-      "network",
-      "application"
-    ],
-    "examplePrompts": [
-      "Audit all 8 security layers before the production release",
-      "Verify defense-in-depth coverage for the API gateway"
     ]
   },
   {
