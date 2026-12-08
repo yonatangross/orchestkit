@@ -178,9 +178,16 @@ function singlePageSkillRedirects(slugs) {
 function pathRedirects(skillSlugs = []) {
 	return [
 		// The ork-extras plugin was removed; its two skills ship in ork.
-		{
-			source: "/docs/getting-started/ork-extras",
+		// Slash and Markdown spellings need their own rules
+		// (skipTrailingSlashRedirect is on).
+		...["", "/"].map((tail) => ({
+			source: `/docs/getting-started/ork-extras${tail}`,
 			destination: "/docs/getting-started/installation",
+			permanent: true,
+		})),
+		{
+			source: "/docs/getting-started/ork-extras.md",
+			destination: "/docs/getting-started/installation.md",
 			permanent: true,
 		},
 		// Agents removed in the lean cut; their reference pages are gone.
