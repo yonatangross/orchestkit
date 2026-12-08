@@ -22,7 +22,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { basename, join, resolve } from 'node:path';
 
 const REPO_ROOT = resolve(__dirname, '..', '..', '..', '..', '..');
 const HOOKS_PKG = join(REPO_ROOT, 'src', 'hooks');
@@ -38,13 +38,16 @@ const scratch: string[] = [];
 interface Dirs {
   data: string;
   proj: string;
+  /** A per-case home dir, so the runner never reads or writes the developer's real ~/.claude. */
+  home: string;
 }
 
 function dirs(): Dirs {
   const data = mkdtempSync(join(tmpdir(), 'ork-nudge-data-'));
   const proj = mkdtempSync(join(tmpdir(), 'ork-nudge-proj-'));
-  scratch.push(data, proj);
-  return { data, proj };
+  const home = mkdtempSync(join(tmpdir(), 'ork-nudge-home-'));
+  scratch.push(data, proj, home);
+  return { data, proj, home };
 }
 
 type Hook = Record<string, unknown>;
@@ -57,7 +60,12 @@ function run(hook: string, input: Hook, d: Dirs, sid: string | undefined): Hook 
     CLAUDE_PLUGIN_DATA: d.data,
     CLAUDE_PROJECT_DIR: d.proj,
     ORK_SESSION_IDENTITY: '0',
+    // run-hook.mjs reads ~/.claude/hook-overrides.json and appends to ~/.claude/analytics/hook-timing.jsonl,
+    // so an unisolated HOME makes the result depend on, and write into, the developer's own config.
+    HOME: d.home,
+    USERPROFILE: d.home,
   };
+  delete env.CLAUDE_CONFIG_DIR;
   // An ambient effort or model in a dev shell changes the prompt budget and the title suffix.
   delete env.CLAUDE_EFFORT;
   delete env.CLAUDE_MODEL;
@@ -90,7 +98,7 @@ function walk(dir: string, out: string[] = []): string[] {
 const spent = (d: Dirs): string[] =>
   walk(d.data)
     .filter((f) => f.endsWith('-task-nudge.sent'))
-    .map((f) => f.slice(f.lastIndexOf('/') + 1).replace(/-task-nudge\.sent$/, ''))
+    .map((f) => basename(f).replace(/-task-nudge\.sent$/, ''))
     .sort();
 
 const agentCall = (type: string, sid: string, event: 'PreToolUse' | 'PostToolUse'): Hook => ({
@@ -126,7 +134,10 @@ afterAll(() => {
   }
 });
 
-describe('the Agent dispatcher spends the nudge only on delivery (real runner)', () => {
+// Each case spawns 1 to 3 runners (58 to 340 ms each); a slow shared runner must not flake it.
+const CASE_TIMEOUT = { timeout: 15_000 };
+
+describe('the Agent dispatcher spends the nudge only on delivery (real runner)', CASE_TIMEOUT, () => {
   it('an ask from a later hook discards the text and leaves the nudge unspent', () => {
     const d = dirs();
     // A bare agent name makes the real agent-registry-validator ask.
@@ -165,7 +176,7 @@ describe('the Agent dispatcher spends the nudge only on delivery (real runner)',
   });
 });
 
-describe('the prompt dispatcher spends the nudge only on delivery (real runner)', () => {
+describe('the prompt dispatcher spends the nudge only on delivery (real runner)', CASE_TIMEOUT, () => {
   it('a qualifying prompt delivers the nudge once and spends it', () => {
     const d = dirs();
     expect(contextOf(prompt(d, QUALIFYING, 'prompt-once'))).toContain('[task-nudge]');
@@ -173,7 +184,9 @@ describe('the prompt dispatcher spends the nudge only on delivery (real runner)'
     expect(contextOf(prompt(d, QUALIFYING, 'prompt-once'))).not.toContain('[task-nudge]');
   });
 
-  it('a prompt with no session id stays silent and writes no shared marker', () => {
+  // An earlier guard in the dispatcher ends the run before the gate's own session-id check, so this
+  // pins the observable result (no nudge, no marker), not the gate line.
+  it('a prompt with no session id gets no nudge and writes no shared marker', () => {
     const d = dirs();
     expect(contextOf(prompt(d, QUALIFYING, undefined))).not.toContain('[task-nudge]');
     expect(spent(d)).toEqual([]);
@@ -190,7 +203,7 @@ describe('the prompt dispatcher spends the nudge only on delivery (real runner)'
     const d = dirs();
     const blocker = join(d.data, 'not-a-directory');
     writeFileSync(blocker, 'x');
-    const broken = { data: join(blocker, 'child'), proj: d.proj };
+    const broken = { ...d, data: join(blocker, 'child') };
     expect(contextOf(prompt(broken, QUALIFYING, 'prompt-broken'))).not.toContain('[task-nudge]');
     expect(contextOf(prompt(broken, QUALIFYING, 'prompt-broken'))).not.toContain('[task-nudge]');
   });
@@ -199,7 +212,7 @@ describe('the prompt dispatcher spends the nudge only on delivery (real runner)'
     const d = dirs();
     const blocker = join(d.data, 'not-a-directory');
     writeFileSync(blocker, 'x');
-    const broken = { data: join(blocker, 'child'), proj: d.proj };
+    const broken = { ...d, data: join(blocker, 'child') };
     expect(contextOf(prompt(broken, EXPLICIT, 'prompt-broken-explicit'))).toContain('[task-nudge]');
   });
 
