@@ -1907,6 +1907,7 @@ export const SKILLS: Record<string, SkillMeta> = {
         "agent-phases.md",
         "agent-teams-full-stack.md",
         "agent-teams-phases.md",
+        "agent-teams-security-audit.md",
         "blast-radius-clarification.md",
         "cc-enhancements.md",
         "claude-code.md",
