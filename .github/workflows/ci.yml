@@ -312,7 +312,7 @@ jobs:
 
       - name: Install Claude Code CLI
         run: |
-          # Pinned to the mod API version (2.1.300), not the 2.1.251 floor
+          # Pinned to the mod API version (2.1.300), not the supported floor
           # used by plugin-validation.yml: hooks modules registered on newer
           # events (session.start) only validate on newer CLIs, and users'
           # installs auto-update, so the gate should match what runs in

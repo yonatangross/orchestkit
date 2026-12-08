@@ -58,7 +58,7 @@ Before any work begins, the skill asks the user to choose a scope:
 
 ### Phase 4: Architecture Design (5 Parallel Agents)
 
-All five agents launch in a single message and run concurrently:
+Up to five agents launch in a single message and run concurrently (the last two rows join only when the feature needs them):
 
 | Agent | Focus |
 |-------|-------|
@@ -66,8 +66,9 @@ All five agents launch in a single message and run concurrently:
 | `backend-system-architect` | API design, services, database models |
 | `frontend-ui-developer` | Component tree, state management, hooks |
 | `llm-integrator` | LLM integration points (if the feature needs AI) |
+| `event-driven-architect` | Queue topologies, event schemas (if the feature is event-shaped) |
 
-Each agent produces a design summary. The orchestrator waits for all five to complete before proceeding to implementation.
+Each agent produces a design summary. The orchestrator waits for every launched agent to complete before proceeding to implementation.
 
 ### Phase 5: Implementation (5 Parallel Agents)
 
