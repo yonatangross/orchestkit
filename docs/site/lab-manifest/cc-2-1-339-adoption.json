@@ -1,0 +1,12 @@
+{
+  "slug": "cc-2-1-339-adoption",
+  "source": "docs/feat--cc-2-1-339-adoption/index.html",
+  "title": "Claude Code 2.1.339 adoption",
+  "description": "latest_known moves from 2.1.335 to 2.1.339, with compatibility notes and one new test for gh-label-enforcer in auto mode.",
+  "tags": [
+    "claude-code",
+    "compatibility",
+    "hooks"
+  ],
+  "date": "2026-12-08"
+}
