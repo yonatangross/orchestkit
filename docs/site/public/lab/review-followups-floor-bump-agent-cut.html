@@ -43,7 +43,7 @@
     {n:"Workflow CLI pins", b:"Five workflows install Claude Code 2.1.328, below the 2.1.336 floor.", a:"All five install 2.1.336, a version that is published on npm."},
     {n:"Floor comments", b:"ci.yml cites a 2.1.251 floor. Two elicitation comments call 2.1.332 the floor.", a:"The comments point at the supported floor, 2.1.336."},
     {n:"Version test literal", b:"cc-version-check.test.ts hardcodes the version string.", a:"The test builds the line from MIN_CC_VERSION."},
-    {n:"Support policy", b:"The policy does not say whether an unpublished version counts in the window.", a:"A version that never reached npm is not a window slot and is never a floor or a pin."},
+    {n:"Support policy", b:"The policy does not say whether an unpublished version counts in the window.", a:"The window counts patch numbers, so a number that never reached npm still takes a slot. Only the floor and CI pins must exist on npm."},
     {n:"Agent count text", b:"One heading says six agents, three pages say five above a four-row table.", a:"The heading says five. The tables list the conditional event-driven-architect row."},
     {n:"Dead agent maps", b:"Attribution, category and verb maps still name removed agents.", a:"The dead entries are removed. Tests still pass."}
   ];
