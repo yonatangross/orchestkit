@@ -18,7 +18,7 @@ name: "Eval: Routing Accuracy"
 
 on:
   pull_request:
-    branches: [main, dev]
+    branches: [main]
     paths:
       - 'src/skills/auto/**'
       - 'scripts/eval/route-check.mjs'

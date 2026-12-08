@@ -1523,7 +1523,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "github-operations",
     "description": "gh CLI and REST patterns for issues, PRs, milestones and Projects v2. Use when managing GitHub issues, PRs or projects.",
     "version": "1.1.0",
-    "sha256": "ae72455fc6498073247d6e73c885cd240ab23e4c8aa2f5e656735593b2d84648",
+    "sha256": "3126d2ba9a7ac423e1126357cfbe0be90af3b44b09bc0f0e0ff128ac05358f7d",
     "author": "OrchestKit",
     "tags": [
       "github",

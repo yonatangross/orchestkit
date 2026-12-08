@@ -2,9 +2,9 @@ name: "Validate: Plugins"
 
 on:
   push:
-    branches: [main, dev, 'feature/**']
+    branches: [main, 'feature/**']
   pull_request:
-    branches: [main, dev]
+    branches: [main]
   merge_group:
   workflow_dispatch:
 

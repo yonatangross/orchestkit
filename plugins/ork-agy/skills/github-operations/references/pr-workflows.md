@@ -15,7 +15,6 @@ gh pr create --fill
 gh pr create \
   --title "feat(#123): Add hybrid search with PGVector" \
   --body "Description..." \
-  --base dev \
   --head feature/pgvector-search
 ```
 
@@ -45,7 +44,6 @@ Closes #372
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 EOF
 )" \
-  --base dev \
   --label "enhancement,backend" \
   --assignee "@me" \
   --reviewer "teammate"
@@ -327,7 +325,7 @@ gh pr diff 456 -- path/to/file.py
 ```bash
 # Push and create PR in one flow
 git push -u origin $(git branch --show-current) && \
-gh pr create --fill --base dev
+gh pr create --fill
 ```
 
 ### Find Stale PRs
