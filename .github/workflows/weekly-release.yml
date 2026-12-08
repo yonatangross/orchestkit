@@ -6,7 +6,8 @@
 # rejected trigger never reaches the Release Bot token.
 #
 # release-please.yml tags merged release PRs and heals the open one; this
-# workflow dispatches it for the healing. Nothing here merges.
+# workflow dispatches it for the healing. Nothing here merges, and nothing here
+# enforces who may: see docs/release-approval-settings.md.
 #
 # Hotfix: `gh workflow run weekly-release.yml -f hotfix_reason="..."`, then
 # approve and merge the release PR it opens.

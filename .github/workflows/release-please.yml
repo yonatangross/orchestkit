@@ -13,8 +13,8 @@
 #    of an open one.
 # 3. A dispatch (the train sends one) also heals the Release PR: derived files
 #    and hook bundles.
-# 4. release-approval.yml keeps a Release PR red until the operator approves its
-#    exact head. Merging stays the operator's. Nothing here merges.
+# 4. Merging is the operator's. Enforcement is repository settings only
+#    (docs/release-approval-settings.md). Nothing here merges.
 #
 # Configuration lives in:
 # - .release-please-config.json (changelog sections, extra-files)

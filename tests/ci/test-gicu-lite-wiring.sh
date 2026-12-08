@@ -57,7 +57,7 @@ while IFS= read -r job; do
 done < "$TMP/jobs"
 if [[ "$count" -gt 10 && -z "$missing" ]]; then ok "all $count jobs aggregated"; else bad "not aggregated ($count jobs):$missing"; fi
 if grep -qF 'group: ci-${{ github.event_name }}-${{ github.ref }}' "$CI"; then ok "a push cannot cancel the nightly"; else bad "event missing from the concurrency group"; fi
-if grep -qE 'gh pr merge|enable-pull-request-automerge' "$ROOT/.github/workflows/weekly-release.yml" "$ROOT/.github/workflows/release-please.yml" "$ROOT/.github/workflows/release-approval.yml"; then bad "a release workflow merges"; else ok "no release workflow merges"; fi
+if grep -qE 'gh pr merge|enable-pull-request-automerge' "$ROOT/.github/workflows/weekly-release.yml" "$ROOT/.github/workflows/release-please.yml"; then bad "a release workflow merges"; else ok "no release workflow merges"; fi
 if grep -qE '^  schedule:' "$ROOT/.github/workflows/release-please.yml"; then bad "release-please.yml has its own cron"; else ok "one cron owner"; fi
 if grep -qF "cron: '0 6 * * 0'" "$ROOT/.github/workflows/weekly-release.yml"; then ok "Sunday 06:00 UTC"; else bad "cron moved"; fi
 
@@ -94,11 +94,6 @@ sys.exit(1) if old not in s else p.write_text(s.replace(old,new,1))' "$copy/$fil
 echo "4. mutation arms"
 RP=.github/workflows/release-please.yml
 TRAIN=.github/workflows/weekly-release.yml
-GATE=.github/workflows/release-approval.yml
-SIGNAL=.github/workflows/release-approval-signal.yml
-APPROVAL=scripts/ci/release-approval.sh
-REFRESH=.github/workflows/release-approval-refresh.yml
-REFRESHER=scripts/ci/release-approval-refresh.sh
 mutate "the engine may open a release PR" "$RP" 'skip-github-pull-request: true' 'skip-github-pull-request: false'
 mutate "a blank hotfix reason is accepted" "$TRAIN" '-lt 10 ]' '-lt 0 ]'
 mutate "a rejected trigger still opens" "$TRAIN" '    needs: validate' '    needs: validate
@@ -115,55 +110,6 @@ mutate "ratchet fails open, old text kept in a comment" .github/workflows/ci.yml
 mutate "coverage exempted on the release PR again" .github/workflows/ci.yml \
   "needs.security-tests.result == 'success' && !(needs.heavy-scope.result == 'success' && needs.heavy-scope.outputs.hooks == 'false')" \
   "needs.security-tests.result == 'success' && needs.rp-gate.outputs.skip != 'true' && !(needs.heavy-scope.result == 'success' && needs.heavy-scope.outputs.hooks == 'false')"
-mutate "an old-sha approval releases" "$APPROVAL" '"APPROVED $HEAD_SHA" ]]' '"APPROVED $HEAD_SHA" || "$decision" == APPROVED* ]]'
-mutate "a dismissal is ignored" "$APPROVAL" ' or .state == "DISMISSED"' ''
-mutate "another account can approve" "$APPROVAL" 'select(.user.login == $who)' 'select(.user.login != "")'
-mutate "armed auto-merge is let through" "$APPROVAL" '"$armed" == "no" ]]' '"$armed" != "never" ]]'
-mutate "a shared sha is allowed" "$APPROVAL" '"$total" -eq 1 ]]' '"$total" -ge 1 ]]'
-mutate "only the triggering PR is judged" "$APPROVAL" 'per_page=100" > "$tmp/prs.json"' 'per_page=100" > "$tmp/unused.json"'
-mutate "PRs at any sha are mixed in" "$APPROVAL" ' and .head.sha == $sha' ''
-mutate "one page of open PRs is read" "$APPROVAL" 'gh api --paginate "repos/${GITHUB_REPOSITORY}/pulls?' 'gh api "repos/${GITHUB_REPOSITORY}/pulls?'
-mutate "one page of reviews is read" "$APPROVAL" 'gh api --paginate "repos/${GITHUB_REPOSITORY}/pulls/' 'gh api "repos/${GITHUB_REPOSITORY}/pulls/'
-mutate "the open list read is swallowed" "$APPROVAL" '> "$tmp/prs.json"
-gh' '> "$tmp/prs.json" || true
-gh'
-mutate "the single PR read is swallowed" "$APPROVAL" '>> "$tmp/prs.json"' '>> "$tmp/prs.json" || true'
-mutate "the reviews read is swallowed" "$APPROVAL" '> "$tmp/reviews.json"
-#' '> "$tmp/reviews.json" || true
-#'
-mutate "the check writes a status instead" "$GATE" '      pull-requests: read' '      pull-requests: read
-      statuses: write'
-mutate "another job reports as release-approval" "$SIGNAL" '    name: Review changed' '    name: release-approval'
-mutate "arming no longer runs the check" "$GATE" 'auto_merge_enabled, ' ''
-mutate "the check takes the PR's own definition" "$GATE" '  pull_request_target:' '  pull_request:
-  pull_request_target:'
-mutate "the check checks out the PR head" "$GATE" \
-  'ref: ${{ github.event.repository.default_branch }}' 'ref: ${{ github.event.pull_request.head.sha }}'
-mutate "the check is skipped" "$GATE" '    name: release-approval' '    name: release-approval
-    if: false'
-mutate "the zizmor exception goes inline again" "$GATE" '  pull_request_target:' '  pull_request_target: # zizmor: ignore[dangerous-triggers]'
-mutate "the check step continues on error" "$GATE" '      - name: Judge this head' '      - name: Judge this head
-        continue-on-error: true'
-mutate "the check job continues on error" "$GATE" '    name: release-approval' '    name: release-approval
-    continue-on-error: true'
-mutate "the check gains a secret" "$GATE" '          OPERATOR: yonatangross' '          OPERATOR: yonatangross
-          EXTRA: ${{ secrets.RELEASE_BOT_PRIVATE_KEY }}'
-mutate "the check watches another branch" "$GATE" 'branches: [main]' 'branches: [dev]'
-mutate "another login is the approver" "$GATE" 'OPERATOR: yonatangross' 'OPERATOR: someone-else'
-mutate "a look-alike login can approve" "$APPROVAL" 'select(.user.login == $who)' 'select(.user.login | test($who))'
-mutate "workflow_run gains a branch filter" "$REFRESH" '    types: [completed]' '    types: [completed]
-    branches: [main]'
-mutate "a dismissal no longer signals" "$SIGNAL" 'types: [submitted, dismissed]' 'types: [submitted]'
-mutate "the PR-controlled signal gains a write token" "$SIGNAL" 'permissions: {}' 'permissions:
-  actions: write'
-mutate "a review no longer refreshes release heads" "$REFRESH" "github.event_name == 'workflow_run' }}" "false }}"
-mutate "a closed PR no longer refreshes" "$REFRESH" 'synchronize, closed]' 'synchronize]'
-mutate "the re-run is not retried" "$REFRESHER" 'for _ in 1 2 3 4 5 6 7 8; do' 'for _ in 1; do'
-mutate "a failed re-run is silent" "$REFRESHER" 'failed=1
-    fi' 'failed=0
-    fi'
-mutate "the refresh continues on error" "$REFRESH" '    name: Re-run release-approval' '    name: Re-run release-approval
-    continue-on-error: true'
 mutate "the validate job continues on error" "$TRAIN" '    name: Validate the trigger' '    name: Validate the trigger
     continue-on-error: true'
 mutate "the validate step continues on error" "$TRAIN" '      - name: Only the cron or a reasoned hotfix from main' '      - name: Only the cron or a reasoned hotfix from main
@@ -176,6 +122,15 @@ mutate "heavy-scope runs the PR head copy" .github/workflows/ci.yml \
 mutate "a healing lookup trusts forks again" "$RP" ' | select(.isCrossRepository != true)' ''
 mutate "the train updates a fork branch" "$TRAIN" 'select(.isCrossRepository != true) | ' ''
 mutate "a lookup drops the 500 limit" "$RP" ' --limit 500' ''
+mutate "the train gains a push trigger" "$TRAIN" '  schedule:' '  push:
+  schedule:'
+mutate "ci.yml puts required checks behind on.paths" .github/workflows/ci.yml '  pull_request:
+    branches: [main]' '  pull_request:
+    branches: [main]
+    paths: [src/**]'
+mutate "the version check goes behind on.paths" .github/workflows/version-check.yml '    branches: [main]' '    branches: [main]
+    paths-ignore: [docs/**]'
+mutate "a required check loses its job name" .github/workflows/ci.yml '    name: CI Summary' '    name: Summary'
 mutate "a catch-all owner returns" .github/CODEOWNERS '/.github/ @yonatangross' '* @yonatangross
 /.github/ @yonatangross'
 

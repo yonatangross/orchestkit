@@ -265,325 +265,46 @@ check(
 )
 check(not accepted("push", "broken hook release"), "no other event is accepted")
 
-# 6. release-approval ---------------------------------------------------------
+# 6. What branch protection waits on -----------------------------------------
 R = "release-please--branches--main"
-SHA = "abc"
 log = tmp / "gh.log"
 
-
-def pr(
-    number: int,
-    head: str,
-    armed: bool = False,
-    state: str = "open",
-    sha: str = SHA,
-    base: str = "main",
-) -> dict:
-    return {
-        "number": number,
-        "state": state,
-        "base": {"ref": base},
-        "head": {"ref": head, "sha": sha},
-        "auto_merge": {"merge_method": "squash"} if armed else None,
-    }
-
-
-def review(state: str, who: str = "yonatangross", sha: str = SHA) -> dict:
-    return {"state": state, "user": {"login": who}, "commit_id": sha}
-
-
-def judge(
-    open_prs: list,
-    reviews: list,
-    this: dict | None = None,
-    pages: tuple[list, list] = ([], []),
-    fail_read: str = "",
-) -> int:
-    """Exit code of the check. A failing read still prints a usable body."""
-    d = Path(tempfile.mkdtemp(dir=tmp))
-    (d / "list0.json").write_text(json.dumps(open_prs))
-    (d / "list1.json").write_text(json.dumps(pages[0]))
-    (d / "one.json").write_text(
-        json.dumps(
-            this
-            or (open_prs[0] if open_prs else {"state": "closed", "head": {"sha": ""}, "number": 0})
-        )
-    )
-    (d / "rev0.json").write_text(json.dumps(reviews))
-    (d / "rev1.json").write_text(json.dumps(pages[1]))
-    broke = {"list": "pulls?state=open", "one": "/pulls/", "reviews": "/reviews"}
-    bail = {k: ("exit 1" if fail_read == k else ":") for k in broke}
-    stub = fake_gh(
-        'case "$*" in\n'
-        f"  *--paginate*pulls\\?state=open*) cat {d}/list0.json {d}/list1.json; {bail['list']} ;;\n"
-        f"  *pulls\\?state=open*) cat {d}/list0.json; {bail['list']} ;;\n"
-        f"  *--paginate*/reviews*) cat {d}/rev0.json {d}/rev1.json; {bail['reviews']} ;;\n"
-        f"  */reviews*) cat {d}/rev0.json; {bail['reviews']} ;;\n"
-        f"  */pulls/*) cat {d}/one.json; {bail['one']} ;;\n"
-        "  *) exit 9 ;;\n"
-        "esac"
-    )
-    number = str((this or (open_prs[0] if open_prs else {"number": 0}))["number"])
-    env = {
-        "OPERATOR": "yonatangross",
-        "HEAD_SHA": SHA,
-        "PR_NUMBER": number,
-        "GITHUB_REPOSITORY": "o/r",
-        "GH_TOKEN": "x",
-    }
-    return run(f"bash {root}/scripts/ci/release-approval.sh", env, stub)[0]
-
-
-rel, plain, ok_review = pr(2, R), pr(1, "feat/x"), review("APPROVED")
-check(judge([rel], [ok_review]) == 0, "operator approval of this head passes")
-check(judge([rel], []) != 0, "no review fails")
-check(judge([rel], [review("APPROVED", sha="old")]) != 0, "approval on an old sha fails")
-check(judge([rel], [review("DISMISSED")]) != 0, "dismissal: the approval is gone, the check fails")
-check(
-    judge([rel], [ok_review, review("DISMISSED")]) != 0, "dismissal: a later dismissed review fails"
-)
-check(judge([rel], [review("DISMISSED"), ok_review]) == 0, "re-approval: passes again")
-check(judge([rel], [ok_review, review("CHANGES_REQUESTED")]) != 0, "a later change request fails")
-check(
-    judge([rel], [review("CHANGES_REQUESTED"), ok_review]) == 0,
-    "re-approval after a change request passes",
-)
-check(judge([rel], [ok_review, review("COMMENTED")]) == 0, "a later comment keeps the approval")
-check(
-    judge([rel], [review("APPROVED", who="someone")]) != 0, "an approval from another account fails"
-)
-check(
-    judge([rel], [review("APPROVED", who="orchestkit-release-bot[bot]")]) != 0,
-    "a bot approval fails",
-)
-check(judge([pr(2, R, armed=True)], [ok_review]) != 0, "armed auto-merge fails even when approved")
-check(judge([pr(3, "release/9.8.x")], []) != 0, "a release/* head needs approval too")
-check(judge([pr(1, "feat/x", armed=True)], []) == 0, "an ordinary PR passes")
-
-check(judge([plain, rel], [ok_review], this=plain) != 0, "shared sha: the ordinary PR's run fails")
-check(
-    judge([plain, rel], [ok_review], this=rel) != 0,
-    "shared sha: the release PR's run fails, even approved",
-)
-check(
-    judge([plain, rel], [], this=plain) != 0, "shared sha: ordinary then release, unapproved, fails"
-)
-check(
-    judge([rel, pr(4, "feat/y", base="dev")], [ok_review], this=rel) != 0,
-    "shared sha: a PR into another branch counts",
-)
-check(
-    judge([plain, pr(2, R, sha="other")], [], this=plain) == 0,
-    "a release PR at another sha is irrelevant",
-)
-check(
-    judge([plain, pr(2, R, state="closed")], [], this=plain) == 0,
-    "a closed release PR no longer shares the sha",
-)
-check(
-    judge([plain], [], this=plain, pages=([rel], [])) != 0,
-    "a release PR on page two of the open list is found",
-)
-check(
-    judge([rel], [ok_review], pages=([], [review("DISMISSED")])) != 0,
-    "a dismissal on page two of reviews counts",
-)
-check(judge([], [], this=rel) != 0, "a lagging list cannot hide the triggering release PR")
-for name, kwargs in (("open list", "list"), ("single PR", "one")):
-    check(
-        judge([plain], [], this=plain, fail_read=kwargs) != 0, f"a failed live read fails: {name}"
-    )
-check(judge([rel], [ok_review], fail_read="reviews") != 0, "a failed live read fails: reviews")
-check(
-    judge(
-        [],
-        [],
-        this={
-            "number": 1,
-            "state": "closed",
-            "base": {"ref": "main"},
-            "head": {"ref": "x", "sha": SHA},
-        },
-    )
-    != 0,
-    "no open PR at the sha fails",
-)
-
-# 6a. The check and what re-runs it -------------------------------------------
-doc = yaml.safe_load((root / ".github/workflows/release-approval.yml").read_text())
-gate = doc["jobs"]["approval"]
-fresh = yaml.safe_load((root / ".github/workflows/release-approval-refresh.yml").read_text())
-again = fresh["jobs"]["refresh"]
-signal = yaml.safe_load((root / ".github/workflows/release-approval-signal.yml").read_text())
-
-check(gate["name"] == "release-approval", "the required check is this job, named release-approval")
-check(
-    set(doc[True]) == {"pull_request_target"},
-    "the check only ever comes from a PR event, taken from main",
-)
-types = set(doc[True]["pull_request_target"]["types"])
-check(
-    {"opened", "synchronize", "reopened", "auto_merge_enabled", "auto_merge_disabled"} <= types,
-    "open, new commits, reopen and arming run it",
-)
-check("closed" not in types, "no run on close, which could only skip")
-check(
-    doc[True]["pull_request_target"].get("branches") == ["main"], "the check covers PRs into main"
-)
-check(
-    gate["permissions"] == {"contents": "read", "pull-requests": "read"},
-    "the check's token cannot write",
-)
-for path in sorted((root / ".github/workflows").glob("release-approval*.yml")):
-    text = path.read_text()
-    check(
-        "/statuses/" not in text and "statuses:" not in text, f"{path.name} writes no commit status"
-    )
-check(
-    "/statuses/" not in (root / "scripts/ci/release-approval.sh").read_text(),
-    "the script writes no commit status",
-)
-others = [
-    f"{wf.name}:{key}"
-    for wf in (root / ".github/workflows").glob("*.yml")
-    for key, job in (yaml.safe_load(wf.read_text()).get("jobs") or {}).items()
-    if "release-approval" in (key, job.get("name")) and wf.name != "release-approval.yml"
+soft = [
+    s.get("name", "step")
+    for s in [jobs("weekly-release.yml")["validate"], *jobs("weekly-release.yml")["validate"]["steps"]]
+    if "continue-on-error" in s
 ]
-check(not others, f"no other job reports under the name release-approval (found {others})")
-check(
-    [s["run"].strip() for s in gate["steps"] if "run" in s]
-    == ["bash scripts/ci/release-approval.sh"],
-    "the job's conclusion is the script's exit code",
-)
-for label, job in (
-    ("check", gate),
-    ("refresh", again),
-    ("train validate", jobs("weekly-release.yml")["validate"]),
-):
-    soft = [s.get("name", "step") for s in [job, *job["steps"]] if "continue-on-error" in s]
-    check(not soft, f"no continue-on-error on the {label} job or its steps")
-for label, job in (("check", gate), ("refresh", again)):
-    check(
-        "if" not in job and all("if" not in s for s in job["steps"]), f"the {label} job never skips"
-    )
-    check("secrets." not in yaml.safe_dump(job), f"the {label} job references no secret")
-    check(
-        [s["with"] for s in job["steps"] if str(s.get("uses", "")).startswith("actions/checkout@")]
-        == [
-            {
-                "ref": "${{ github.event.repository.default_branch }}",
-                "sparse-checkout": "scripts/ci",
-                "persist-credentials": False,
-            }
-        ],
-        f"the {label} job checks out the default branch's scripts/ci, never the PR head",
-    )
-zz = yaml.safe_load((root / ".github/zizmor.yml").read_text())
-for name in ("release-approval.yml", "release-approval-refresh.yml"):
-    check(
-        "zizmor: ignore" not in (root / ".github/workflows" / name).read_text(),
-        f"{name}: no inline zizmor ignore",
-    )
-    check(
-        name in zz["rules"]["dangerous-triggers"]["ignore"],
-        f"{name}: audited exception in zizmor.yml",
-    )
+check(not soft, "no continue-on-error on the train validate job or its steps")
 
-check(
-    gate["steps"][-1]["env"].get("OPERATOR") == "yonatangross",
-    "the approver is the operator's login",
-)
-check(judge([rel], [review("APPROVED", who="yonatangross2")]) != 0, "a look-alike login fails")
-check(
-    set(fresh[True]["workflow_run"]) == {"workflows", "types"},
-    "no branch filter on workflow_run: a review run's branch is the PR's",
-)
-check(
-    set(signal[True]["pull_request_review"]["types"]) == {"submitted", "dismissed"},
-    "dismissal and re-approval both signal",
-)
-check(
-    signal["permissions"] == {} and all("permissions" not in j for j in signal["jobs"].values()),
-    "the signal, which the PR controls, holds no permission",
-)
-check(set(fresh[True]) == {"workflow_run", "pull_request_target"}, "the refresh is taken from main")
-check(
-    fresh[True]["workflow_run"]["workflows"] == [signal["name"]],
-    "the refresh listens to that signal",
-)
-check(
-    {"opened", "reopened", "synchronize", "closed"}
-    <= set(fresh[True]["pull_request_target"]["types"]),
-    "a sha gaining or losing a PR refreshes it",
-)
-check(
-    again["permissions"]
-    == {"actions": "write", "checks": "read", "contents": "read", "pull-requests": "read"},
-    "the refresh can re-run a job and nothing else",
-)
-
-env_of = again["steps"][-1]["env"]
-check(
-    env_of["REFRESH_RELEASE_HEADS"] == "${{ github.event_name == 'workflow_run' }}",
-    "a review refreshes every release head",
-)
-check(
-    "github.event.before" in env_of["REFRESH_SHA"] and "synchronize" in env_of["REFRESH_SHA"],
-    "a moved PR refreshes the sha it left",
-)
-
-
-def refreshed(
-    heads: bool, sha: str = "", minimum: str = "1", jobs_at: int = 1, failures: int = 0
-) -> tuple[int, list[str]]:
-    d = Path(tempfile.mkdtemp(dir=tmp))
-    (d / "prs.json").write_text(json.dumps([pr(2, R, sha="relsha"), pr(1, "feat/x", sha="other")]))
-    runs = [{"id": 100 + i, "app": {"slug": "github-actions"}} for i in range(jobs_at)]
-    (d / "checks.json").write_text(
-        json.dumps({"check_runs": runs + [{"id": 999, "app": {"slug": "intruder"}}]})
-    )
-    log.write_text("")
-    stub = fake_gh(
-        f'printf "%s\\n" "$*" >> {log}\n'
-        'case "$*" in\n'
-        f"  *pulls\\?state=open*) cat {d}/prs.json ;;\n"
-        f"  *check-runs*) cat {d}/checks.json ;;\n"
-        f'  *rerun*) n=$(cat {d}/n 2>/dev/null || echo 0); echo $((n+1)) > {d}/n; [ "$n" -ge {failures} ] ;;\n'
-        "esac"
-    )
-    env = {
-        "GITHUB_REPOSITORY": "o/r",
-        "GH_TOKEN": "x",
-        "REFRESH_SHA": sha,
-        "REFRESH_RELEASE_HEADS": "true" if heads else "false",
-        "MIN_CHECKS": minimum,
-        "RETRY_SECONDS": "0",
-    }
-    rc, _ = run(f"bash {root}/scripts/ci/release-approval-refresh.sh", env, stub)
-    lines = log.read_text().splitlines()
-    seen = [re.search(r"commits/(\w+)/check-runs", x).group(1) for x in lines if "check-runs" in x]
-    posts = [re.search(r"jobs/(\d+)/rerun", x).group(1) for x in lines if "rerun" in x]
-    return rc, [f"{s}" for s in seen] + posts
-
-
-check(
-    refreshed(True) == (0, ["relsha", "100"]),
-    "dismissal and re-approval re-run the release head's check",
-)
-check(
-    refreshed(False, "gone") == (0, ["gone", "100"]), "a closed or moved PR re-runs the sha it left"
-)
-check(refreshed(False, "new", "2", jobs_at=1) == (0, ["new"]), "a lone new PR is not re-run")
-check(
-    refreshed(False, "new", "2", jobs_at=2) == (0, ["new", "100", "101"]),
-    "shared sha: a second PR re-runs every check there",
-)
-check(
-    refreshed(True, failures=2) == (0, ["relsha", "100", "100", "100"]),
-    "a job still running is retried",
-)
-rc, calls = refreshed(True, failures=99)
-check(rc != 0 and calls.count("100") == 8, "a re-run that never succeeds fails the refresh")
+# The required checks on main, as read on 2026-12-08. A required check behind
+# on.paths never reports on an unmatched PR and blocks it for good.
+REQUIRED = [
+    "Check Version Bump & Changelog", "Build", "Static Analysis", "Dependency Audit", "Secret Scanning",
+    "Security Tests", "Unit Tests (node 22)", "TypeScript Tests (node 22, shard 1/4)",
+    "TypeScript Tests (node 22, shard 2/4)", "TypeScript Tests (node 22, shard 3/4)",
+    "TypeScript Tests (node 22, shard 4/4)", "Validation Summary", "CI Summary", "Agents & Skills",
+    "CC Plugin Validate", "Manifests & Schemas", "PR Playground", "Validate Renderer", "Build (CI)",
+    "Build (Plugin Validation)", "Mods", "Docs Site Build", "standards gate (base scripts, head as data)",
+]  # fmt: skip
+reporters: dict[str, list[str]] = {name: [] for name in REQUIRED}
+filtered: list[str] = []
+for wf in sorted((root / ".github/workflows").glob("*.yml")):
+    doc = yaml.safe_load(wf.read_text())
+    events = doc.get(True) or {}
+    pr_events = {k: v for k, v in events.items() if k in ("pull_request", "pull_request_target")} if isinstance(events, dict) else {}
+    if not pr_events:
+        continue
+    for key, job in (doc.get("jobs") or {}).items():
+        template = str(job.get("name", key))
+        pattern = ".+".join(re.escape(part) for part in re.split(r"\$\{\{.*?\}\}", template))
+        for name in REQUIRED:
+            if re.fullmatch(pattern, name):
+                reporters[name].append(wf.name)
+                if any(set(v or {}) & {"paths", "paths-ignore"} for v in pr_events.values()):
+                    filtered.append(f"{wf.name}: {name}")
+missing = [name for name, found in reporters.items() if not found]
+check(not missing, f"every required check has a job that reports it (missing {missing})")
+check(not filtered, f"no required check sits behind on.paths (found {filtered})")
 
 # 6b. Release PR lookups -----------------------------------------------------
 LOOKUP = "--base main --head release-please--branches--main --limit 500"

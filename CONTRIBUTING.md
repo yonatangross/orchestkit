@@ -357,7 +357,7 @@ CI enforces this via `.github/workflows/release-please-guard.yml` — non-bot PR
 
 Only `weekly-release.yml` can open a release PR. Policy: only the maintainer approves it and only the maintainer merges it, by hand. No other person, bot, lane or watchdog merges it or arms auto-merge on it.
 
-What enforces the approval, once the repository settings are applied: code-owner review on the release files (`.github/CODEOWNERS`), checked by GitHub at merge time, plus the required `release-approval` check, which passes on a release PR only when the maintainer's approving review is on its current head and no other open PR has that head. The check is re-run after a review or dismissal, so it lags the review by a short while. Nothing enforces who presses merge after the approval: that part is policy. Merging is what ships a version.
+The only enforcement is GitHub's code-owner review on the release files, set up in [docs/release-approval-settings.md](docs/release-approval-settings.md). **Until those settings are applied, nothing enforces it.** No workflow does, and no setting limits who presses merge after the approval. Merging is what ships a version.
 
 The release PR, the nightly run and PRs that touch their inputs carry the heavy gates: the full-suite warnings ratchet, the dependency audit and hook coverage (`scripts/ci/heavy-scope.sh`). Secret scanning runs on every PR.
 
