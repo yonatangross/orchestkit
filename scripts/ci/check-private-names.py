@@ -48,6 +48,7 @@ import argparse
 import functools
 import hashlib
 import json
+import os
 import re
 import secrets
 import subprocess
@@ -63,13 +64,30 @@ LONG_RUN = 40
 # "/" and "+" cut it into short runs that can spell a word by chance. It is skipped only
 # as the value of an `integrity` field in a lockfile, with the exact base64 length of
 # its digest, and never in a path, title, branch, body or any other file.
-LOCKFILES = frozenset({"package-lock.json", "npm-shrinkwrap.json", "pnpm-lock.yaml", "yarn.lock"})
-INTEGRITY = re.compile(
-    r"""(\bintegrity["']?\s*[:=]?\s*["']?)"""
+_DIGEST_B64 = (
     r"(?:sha1-[A-Za-z0-9+/]{27}=|sha256-[A-Za-z0-9+/]{43}=|sha384-[A-Za-z0-9+/]{64}"
     r"|sha512-[A-Za-z0-9+/]{86}==)"
-    r"""(?=["',}\s]|$)"""
 )
+# Each form is anchored at the start of the line, at field position. Only the digest value
+# is cut out; the rest of the line is still scanned. A line that does not fit its format
+# exactly (text inside another string, a comment, a key such as "integrity2", a malformed
+# line) is scanned in full.
+INTEGRITY_FORMS = {
+    # package-lock.json, npm-shrinkwrap.json:  "integrity": "sha512-..."
+    "json": re.compile(r'^(\s*"integrity"\s*:\s*")' + _DIGEST_B64 + r'(?=")'),
+    # pnpm-lock.yaml:  resolution: {integrity: sha512-...}  (or the key on its own line)
+    "yaml": re.compile(
+        r"^(\s*(?:resolution:\s*\{\s*)?integrity:\s*)" + _DIGEST_B64 + r"(?=\s*(?:[,}]|$))"
+    ),
+    # yarn.lock:  integrity sha512-...
+    "yarn": re.compile(r"^(\s*integrity\s+)" + _DIGEST_B64 + r"(?=\s*$)"),
+}
+LOCKFILES = {
+    "package-lock.json": "json",
+    "npm-shrinkwrap.json": "json",
+    "pnpm-lock.yaml": "yaml",
+    "yarn.lock": "yarn",
+}
 HUNK = re.compile(rb"^@@ -\S+ \+(\d+)(?:,(\d+))? @@")
 
 
@@ -113,8 +131,9 @@ class Matcher:
         return any(self._word(w) for w in words(text))
 
     def line_has_name(self, path: str, line: str) -> bool:
-        if path.rsplit("/", 1)[-1] in LOCKFILES:
-            line = INTEGRITY.sub(r"\1 ", line)
+        form = LOCKFILES.get(path.rsplit("/", 1)[-1])
+        if form:
+            line = INTEGRITY_FORMS[form].sub(r"\1", line, count=1)
         return self.has_name(line)
 
 
@@ -126,33 +145,37 @@ class Git:
     def __init__(self, repo: str) -> None:
         self.base = ["git", "--literal-pathspecs", "-C", repo, "-c", "core.quotePath=false"]
 
-    def run(self, *args: str) -> bytes:
-        done = subprocess.run([*self.base, *args], capture_output=True, check=False)
+    def run(self, *args: str | bytes) -> bytes:
+        """Every argument goes to git as raw bytes: a path with an invalid UTF-8 byte must
+        reach git unchanged, or git would look up a different path."""
+        argv = [os.fsencode(a) for a in (*self.base, *args)]
+        done = subprocess.run(argv, capture_output=True, check=False)
         if done.returncode != 0:
-            raise RuntimeError(f"git {args[0]} failed")
+            raise RuntimeError("git failed")
         return done.stdout
 
 
-def changed_paths(git: Git, span: str) -> list[tuple[str, str]]:
-    """(old path, new path) for every added, copied, modified, renamed or type-changed path."""
+def changed_paths(git: Git, span: str) -> list[tuple[bytes, bytes]]:
+    """(old path, new path) as raw bytes for every added, copied, modified, renamed or
+    type-changed path. Decode (with replacement) only to match words."""
     raw = git.run(
         "diff", "--name-status", "-z", "-M", "--no-ext-diff", "--diff-filter=ACMRT", span
     ).split(b"\0")
-    out: list[tuple[str, str]] = []
+    out: list[tuple[bytes, bytes]] = []
     i = 0
     while i < len(raw) and raw[i]:
         status = raw[i].decode("ascii", errors="replace")
         if status[0] in "RC":
-            old, new = decode(raw[i + 1]), decode(raw[i + 2])
+            old, new = raw[i + 1], raw[i + 2]
             i += 3
         else:
-            old = new = decode(raw[i + 1])
+            old = new = raw[i + 1]
             i += 2
         out.append((old, new))
     return out
 
 
-def added_lines(git: Git, span: str, old: str, new: str) -> list[tuple[int, str]]:
+def added_lines(git: Git, span: str, old: bytes, new: bytes) -> list[tuple[int, str]]:
     """Added lines of one path. Every line after the first hunk header that starts with
     '+' is content, so a content line that reads like a file header cannot blind it."""
     paths = [new] if old == new else [old, new]
@@ -207,10 +230,11 @@ def scan_pr(args: argparse.Namespace, matcher: Matcher, git: Git) -> list[str]:
     span = f"{args.base}...{args.head}"
     for index, (old, new) in enumerate(changed_paths(git, span), 1):
         place = label(index)
-        if matcher.has_name(new) or (old != new and matcher.has_name(old)):
+        new_text = decode(new)
+        if matcher.has_name(new_text) or (old != new and matcher.has_name(decode(old))):
             hits.append(f"{place}:0")
         for lineno, text in added_lines(git, span, old, new):
-            if matcher.line_has_name(new, text):
+            if matcher.line_has_name(new_text, text):
                 hits.append(f"{place}:{lineno}")
     return hits
 
@@ -270,6 +294,9 @@ def main() -> int:
         print(f"::stop-commands::{token}", flush=True)
     try:
         return run_check(args)
+    except Exception:  # noqa: BLE001 (any failure is a fixed code, never a traceback)
+        print("COULD NOT RUN: internal-error", file=sys.stderr, flush=True)
+        return 2
     finally:
         if args.stop_commands:
             print(f"::{token}::", flush=True)

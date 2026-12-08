@@ -128,6 +128,22 @@ expect "a branch starting with sha1- is checked" "1|a private name was found at 
 change new.txt "see sha512 and ${WORD} here\n"
 expect "the word next to the text 'sha512' still fails (negative control)" "1|a private name was found at file #1:1" "$(run "$TMP/hashes")"
 
+# 4c. The integrity form must be exact at field position (hold 3, MUST 1); anything else is scanned in full.
+change package-lock.json "      \"description\": \"see \\\\\"integrity\\\\\": \\\\\"${SRI512}\\\\\"\"\n"
+expect "integrity text inside another string value is scanned" "1|a private name was found at file #1:1" "$(run "$TMP/hashes")"
+change package-lock.json "      \"integrity2\": \"${SRI512}\",\n"
+expect "a key named integrity2 is scanned" "1|a private name was found at file #1:1" "$(run "$TMP/hashes")"
+change package-lock.json "      \"integrity\": \"${SRI512},\n"
+expect "a malformed lockfile line (no closing quote) is scanned" "1|a private name was found at file #1:1" "$(run "$TMP/hashes")"
+change yarn.lock "# integrity ${SRI512}\n"
+expect "a yarn.lock comment is scanned" "1|a private name was found at file #1:1" "$(run "$TMP/hashes")"
+change yarn.lock "  resolved \"x\" integrity ${SRI512}\n"
+expect "a yarn.lock line with the field not at its start is scanned" "1|a private name was found at file #1:1" "$(run "$TMP/hashes")"
+change pnpm-lock.yaml "    resolution: {integrity: ${SRI512}, tarball: ${WORD}}\n"
+expect "text after the digest in a pnpm-lock line is still scanned" "1|a private name was found at file #1:1" "$(run "$TMP/hashes")"
+change pnpm-lock.yaml "    resolution: {integrity: ${SRI512}}\n"
+expect "the exact pnpm-lock form still passes (positive control)" "0|" "$(run "$TMP/hashes")"
+
 # 5. Only what a PR adds counts: a removed line does not.
 change old.txt 'rewritten\n'
 expect "a removed line with the word passes" "0|" "$(run "$TMP/hashes")"
@@ -290,6 +306,47 @@ fresh
 printf '%s\n' "$WORD" > "$REPO/:colon.txt"
 commit colon
 expect "a file with a leading colon is still scanned" "1|a private name was found at file #1:1" "$(run "$TMP/hashes")"
+
+# 16e. A path with an invalid UTF-8 byte reaches git unchanged, and its lines are scanned (hold 3, MUST 2).
+# The index holds raw bytes, so the file is made with plumbing (a filesystem may refuse the name).
+fresh
+BADBLOB="$(printf '%s\n' "$WORD" | "${G[@]}" -C "$REPO" hash-object -w --stdin)"
+"${G[@]}" -C "$REPO" update-index --add --cacheinfo "100644,${BADBLOB},bad"$'\xff'"name.txt"
+"${G[@]}" -C "$REPO" commit -q -m badbyte
+expect "a file with an invalid UTF-8 byte in its name is scanned" "1|a private name was found at file #1:1" "$(run "$TMP/hashes")"
+CLEANBLOB="$(printf 'clean\n' | "${G[@]}" -C "$REPO" hash-object -w --stdin)"
+fresh
+"${G[@]}" -C "$REPO" update-index --add --cacheinfo "100644,${CLEANBLOB},bad"$'\xff'"name.txt"
+"${G[@]}" -C "$REPO" commit -q -m badbyte-clean
+expect "the same name with clean text passes (negative control)" "0|" "$(run "$TMP/hashes")"
+"${G[@]}" -C "$REPO" reset -q main
+
+# 16f. Any exception ends as one fixed code, printed before commands resume (hold 3, SHOULD).
+cat > "$TMP/boom.py" <<'PY'
+import importlib.util
+import sys
+
+spec = importlib.util.spec_from_file_location("cpn", sys.argv[1])
+mod = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(mod)
+
+
+def boom(*args, **kwargs):
+    raise ZeroDivisionError("secret text from an exception")
+
+
+mod.scan_pr = boom
+sys.argv = [sys.argv[1], "--repo", sys.argv[2], "--base", "main", "--head", "work",
+            "--hashes", sys.argv[3], "--stop-commands"]
+sys.exit(mod.main())
+PY
+rc=0
+python3 "$TMP/boom.py" "$CHECK" "$REPO" "$TMP/hashes" > "$TMP/out" 2> "$TMP/err" || rc=$?
+expect "an injected exception prints only the fixed code" "2|COULD NOT RUN: internal-error" "$rc|$(cat "$TMP/err")"
+first="$(sed -n 1p "$TMP/out")"
+last="$(tail -n 1 "$TMP/out")"
+token="${first#::stop-commands::}"
+if [[ "$first" == "::stop-commands::"* && "$last" == "::${token}::" && "$(wc -l < "$TMP/out" | tr -d ' ')" == 2 ]]; then ok "the resume marker still closes the output after an exception"; else bad "no resume marker after an exception"; fi
 
 # 17. Wiring of the job: base-trusted, head as data only (MUST 1).
 wf="$(cat "$WORKFLOW")"
