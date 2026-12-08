@@ -233,6 +233,20 @@ jobs:
             echo "Release branch: hook bundles match a fresh build."
             exit 0
           fi
+          # One-time exemption: the hook cut changes which handlers hooks.json registers, and
+          # the ork-alpha channel installs plugins/ork straight from main, so the committed
+          # bundles must carry the new handlers in the same merge. This branch may author
+          # dist only if every committed bundle equals a fresh build (a stale or hand-edited
+          # bundle still fails). Remove this block after the PR merges.
+          if [[ "$HEAD_REF" == refactor/brutal-hook-cut ]]; then
+            if ! git diff --quiet -- "${DIST[@]}"; then
+              echo "::error::The committed hook bundles differ from a fresh build of this head."
+              git diff --stat -- "${DIST[@]}"
+              exit 1
+            fi
+            echo "Hook cut: committed bundles match a fresh build (one-time exemption)."
+            exit 0
+          fi
           # Compare against the CURRENT base tip, not the event's frozen
           # base.sha: a bundle rebuild landing on main after the PR opened
           # showed as "the PR changed dist" and red-ed every open hooks PR for
@@ -378,6 +392,13 @@ jobs:
       # ghost references, and on count drift in the hooks.json description.
       - name: Hook registry closure
         run: cd src/hooks && node scripts/validate-registry.mjs
+
+      # Manifest-to-bundle gate: every handler a hooks.json registers must exist in the
+      # bundle committed beside it (plugins/*/hooks/dist) and in the source build. A
+      # registered handler the bundle lacks is a guard that is silently off, and the
+      # ork-alpha channel installs plugins/ork straight from main.
+      - name: Hook manifest matches shipped bundles
+        run: cd src/hooks && node scripts/check-committed-bundles.mjs
 
       # FH-ready handler policy (anthropics/claude-code#91870): new handlers take
       # their I/O through HookContext or injected deps, never node:fs,

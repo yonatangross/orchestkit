@@ -80,6 +80,9 @@ function getBundleName(hookName) {
   const bundleMap = {
     pretool: 'pretool',
     posttool: 'posttool',
+    // The review gate and the elicitation guard ship inside the pretool bundle.
+    skill: 'pretool',
+    elicitation: 'pretool',
   };
   return bundleMap[prefix] || null;
 }
@@ -213,7 +216,19 @@ const SILENT_OK = JSON.stringify({ continue: true, suppressOutput: true });
 const SECURITY_HOOKS = new Set([
   // #4220 AF-12: an override file must not turn the guards into a no-op.
   'pretool/guards',
+  'skill/review-post-gate',
+  'elicitation/elicitation-guard',
 ]);
+
+/**
+ * A security check that cannot run must block, not allow: exit 2 is the only
+ * non-zero code Claude Code treats as a block (exit 1 is non-blocking).
+ * Same set as SECURITY_HOOKS, by construction.
+ */
+function failClosed(reason) {
+  process.stderr.write(`[orchestkit] BLOCKED: ${reason}\n`);
+  process.exit(2);
+}
 
 /**
  * Load hook overrides from the USER scope only (~/.claude/hook-overrides.json).
@@ -377,8 +392,8 @@ async function loadBundleFallback(hookName) {
  * was exactly that for every hook. Three outputs, in order: one stderr line
  * naming the file and the error, a hook-timing row with its own verdict
  * (`bundle-error`, written synchronously so it lands before exit), and a
- * non-zero exit. Exit 1 (non-blocking,
- * shown to the user): a guard that cannot run allows. Nothing is written to stdout.
+ * non-zero exit. Exit 2 for a security hook (blocks), exit 1 for the rest (non-blocking,
+ * shown to the user). Nothing is written to stdout.
  * No session event is recorded: stdin has not been read, so the session id
  * is unknown, and the timing row carries no session id anyway.
  */
@@ -402,6 +417,7 @@ function failBundleLoad(failedHookName, err, tAfterImport) {
   } catch {
     // The stderr line and the exit code are the load-bearing signals; telemetry is best-effort.
   }
+  if (SECURITY_HOOKS.has(failedHookName)) process.exit(2);
   process.exit(1);
 }
 
@@ -423,7 +439,15 @@ if (bundleLoadError) {
 
 if (!hooks) {
   // Bundle file absent: not built yet, or a stale cache with no dist anywhere.
+  if (SECURITY_HOOKS.has(hookName)) {
+    failClosed(`security hook "${hookName}" has no bundle in ${effectiveDistDir}. Reinstall the plugin or rebuild (cd src/hooks && npm run build).`);
+  }
   silentExit();
+}
+
+// A guard must not run from another version's cached bundle (it may lack the handler).
+if (SECURITY_HOOKS.has(hookName) && effectiveDistDir !== distDir) {
+  failClosed(`security hook "${hookName}" would run from a different plugin version's bundle (${effectiveDistDir}).`);
 }
 
 // Get the hook function from the registry
@@ -431,6 +455,9 @@ const hookFn = hooks.hooks?.[hookName];
 
 // If hook not found (not migrated yet), output silent success
 if (!hookFn) {
+  if (SECURITY_HOOKS.has(hookName)) {
+    failClosed(`security hook "${hookName}" is registered but the bundle has no handler for it. Rebuild (cd src/hooks && npm run build).`);
+  }
   silentExit();
 }
 

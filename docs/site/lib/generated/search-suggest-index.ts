@@ -1893,6 +1893,11 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
     ]
   },
   {
+    "url": "/docs/reference/hooks/elicitation",
+    "title": "Elicitation",
+    "headings": []
+  },
+  {
     "url": "/docs/reference/hooks",
     "title": "OrchestKit Hooks Reference",
     "headings": []

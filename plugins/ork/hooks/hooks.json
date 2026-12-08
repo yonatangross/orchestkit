@@ -1,5 +1,5 @@
 {
-  "description": "OrchestKit hooks - 3 global + 0 agent-scoped + 0 skill-scoped = 3 total hooks. Two guards (secrets, destructive commands with no undo) and output redaction. A guard that cannot read a call allows it. Agent-scoped is 0 by design since #3461: CC's plugin-agent loader ignores `hooks:` in frontmatter. Registry history lives in README.md (Registry changelog) - do not append changelog prose here, only re-stamp the counts.",
+  "description": "OrchestKit hooks - 4 global + 0 agent-scoped + 2 skill-scoped = 6 total hooks. One PreToolUse process (secrets, destructive commands, fetched-code and exfiltration, clean-install symlink, headless deferral), the elicitation secret guard, the review-pr post gate and output redaction. A guard that cannot read a call allows it; a guard that cannot run blocks. Agent-scoped is 0 by design since #3461: CC's plugin-agent loader ignores `hooks:` in frontmatter. Registry history lives in README.md (Registry changelog) - do not append changelog prose here, only re-stamp the counts.",
   "hooks": {
     "PreToolUse": [
       {
@@ -9,10 +9,26 @@
             "type": "command",
             "command": "node",
             "timeout": 10,
-            "statusMessage": "Checking for secrets and destructive commands...",
+            "statusMessage": "Checking for secrets, destructive and network commands...",
             "args": [
               "${CLAUDE_PLUGIN_ROOT}/hooks/bin/run-hook.mjs",
               "pretool/guards"
+            ]
+          }
+        ]
+      }
+    ],
+    "Elicitation": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node",
+            "timeout": 5,
+            "statusMessage": "Checking elicitation safety...",
+            "args": [
+              "${CLAUDE_PLUGIN_ROOT}/hooks/bin/run-hook.mjs",
+              "elicitation/elicitation-guard"
             ]
           }
         ]

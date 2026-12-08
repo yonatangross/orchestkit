@@ -20,7 +20,8 @@ const SECRET_VAR = /(?:SECRET|TOKEN|PASSWORD|PASSWD|API_?KEY|PRIVATE_KEY|ACCESS_
 const SKIPPED = /(?:^|\/)(?:fixtures|__tests__|test-data|testdata)\//i;
 // The same rule the earlier scanner applied: a header alone is enough in a file.
 const PEM_HEADER = /-{5}BEGIN\s{1,8}(?:(?:RSA|DSA|EC|OPENSSH|PGP)\s{1,8})?PRIVATE KEY-{5}/;
-const DOCS = new Set(['.md', '.mdx', '.txt', '.rst', '.adoc']);
+// MDX is scanned like source: real keys land in it.
+const DOCS = new Set(['.md', '.txt', '.rst', '.adoc']);
 
 const knownKey = (text: string): string | null =>
   WRITE_SECRET_PATTERNS.find((p) => p.regex.test(text))?.name ??
@@ -38,7 +39,7 @@ function judgeCommand(command: string): string | null {
       if (key) return `A literal ${key} is being echoed`;
     }
     // Printed to the terminal: not piped into another program, not redirected.
-    if (seg.piped || seg.writes.length > 0 || />\s*&/.test(command)) continue;
+    if (seg.piped || seg.writes.length > 0) continue;
     const printed = prints
       ? args.flatMap((a) => [...a.matchAll(/\$(?:([A-Za-z_]\w*)|\{([A-Za-z_]\w*)\})/g)].map((m) => m[1] ?? m[2]))
       : program === 'printenv'

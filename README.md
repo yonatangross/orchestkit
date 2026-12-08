@@ -3,7 +3,7 @@
 
 <img src="docs/banner.png" alt="OrchestKit - Stop explaining your stack. Start shipping." width="100%" />
 
-**<!--ork:skills-->67<!--/ork--> skills · <!--ork:agents-->33<!--/ork--> agents · <!--ork:hooks-->3<!--/ork--> hooks**
+**<!--ork:skills-->67<!--/ork--> skills · <!--ork:agents-->33<!--/ork--> agents · <!--ork:hooks-->6<!--/ork--> hooks**
 
 [![Claude Code](https://img.shields.io/badge/Claude_Code-≥2.1.332-7C3AED?style=for-the-badge&logo=anthropic)](https://claude.ai/claude-code)
 [![License](https://img.shields.io/badge/License-MIT-yellow?style=for-the-badge)](./LICENSE)
@@ -65,10 +65,10 @@ Measured 2026-09-08 on pi 0.85, Codex CLI and cursor-agent. Details, commands an
 
 | Host | Skills | Agents | Hooks | Install | Needs |
 |---|---|---|---|---|---|
-| Claude Code | 67 | 33 | 3 | plugin (CLI) | Claude Code 2.1.332 or newer |
+| Claude Code | 67 | 33 | 6 | plugin (CLI) | Claude Code 2.1.332 or newer |
 | Cursor | 67 | 33 | not yet (#4004) | plugin (Settings) |  |
 | Codex | 9 | 4 roles | not yet (#4004) | ork-codex pack |  |
-| Devin | 67 | 33 | 3 of 3 | plugin (git) |  |
+| Devin | 67 | 33 | 3 of 4 | plugin (git) |  |
 | OpenCode | 8 | none | none | skills.sh |  |
 | Muse Code | 67 | none | none | plugin (muse) |  |
 | Pi | 67 | ? | not yet (#4004) | pi manifest |  |
@@ -138,7 +138,7 @@ OrchestKit gives Claude **persistent knowledge** of production patterns that wor
 |-----------|---------|
 | **<!--ork:skills-->67<!--/ork--> Skills** | Workflows, FastAPI, React 19, testing, security, database design, loaded on-demand with zero overhead |
 | **<!--ork:agents-->33<!--/ork--> Agents** | Specialized personas (backend-architect, frontend-dev, security-auditor) — route tasks to the right expert |
-| **<!--ork:hooks-->3<!--/ork--> Hooks** | Two guards (secrets, destructive commands) and output redaction. No nudges, no injected context |
+| **<!--ork:hooks-->6<!--/ork--> Hooks** | Harm prevention only: secrets, destructive commands, fetched code, output redaction. No nudges, no injected context |
 
 `/plugin install ork@orchestkit` gives the core skills, every agent and every hook. Add the reference skills with `/plugin install ork-extras@orchestkit` ([what moved](https://orchestkit.dev/docs/getting-started/ork-extras)). Skills load on-demand. Hooks work automatically.
 
@@ -211,16 +211,22 @@ Skills install as files on your disk, but **don't hand-edit the installed copy**
 
 ## What OrchestKit observes
 
-OrchestKit registers <!--ork:hooks-->3<!--/ork--> hooks: one runs the two guards that can refuse a
-call, two only rewrite output. Nothing runs at session start, on your prompts or when a
+OrchestKit registers <!--ork:hooks-->6<!--/ork--> hooks, all harm prevention: one process runs the
+checks that can refuse a Bash, Write or Edit call, one guards MCP forms that ask for secrets, one is the
+review-pr post gate, and two rewrite output. Nothing runs at session start, on your prompts or when a
 session stops, and no hook adds text to your conversation unless it is refusing
 or holding an action.
-A guard that cannot read a command allows it. These are a backstop for mistakes, not a sandbox: a determined command can get past them.
+A command a guard cannot read (an unbalanced quote) asks before it runs. A guard that cannot run (a missing or broken hook bundle) blocks the call. These are a backstop for mistakes, not a sandbox: a determined command can get past them.
 
 | Hook | When it runs | What it does |
 |---|---|---|
 | Secret guard | before Bash, Write, Edit | denies a known key format written into a source file or echoed, and printing a secret variable; denies a private key header or a `secret_key = "..."` line in a source file |
 | Destructive guard | before Bash, Write, Edit | denies recursive `rm` outside the worktree and temp folders, `terraform destroy`, `op item delete` and removing a production env file; asks before editing one |
+| Network guard | before Bash | denies fetched code piped into a shell, a reverse shell, and executing fetched content; asks before an upload to a host that is not on the list |
+| Clean-install guard | before Bash | denies `npm ci` where `node_modules` is a symlink to a shared tree (it would empty it) |
+| Headless deferral | before Bash, only in headless runs | holds force pushes, publishes and deploys for a person to approve |
+| Elicitation guard | on an MCP elicitation | declines forms that ask for a secret |
+| Review post gate | inside the review-pr skill | keeps the review to its write paths and to posts you asked for |
 | Secret masker | after Read, Bash, Grep, Glob | replaces known key formats with `[REDACTED:...]` before the model reads them; `ORK_SECRET_HOOK=OFF` or `AUDIT` |
 | MCP redactor | after an MCP tool call | replaces emails and phone numbers with `[REDACTED]` and truncates results between 2K and 50K characters; exempt a tool with `ORK_MCP_REDACT_EXEMPT_TOOLS` |
 
@@ -466,7 +472,7 @@ which neither
 path surfaces through `devin plugins info`. That subpath is what this repo's own
 `.claude-plugin/marketplace.json` already points Claude Code at.
 
-OrchestKit's plugin hooks work under Claude Code only today; none of the <!--ork:hooks-->3<!--/ork-->
+OrchestKit's plugin hooks work under Claude Code only today; none of the <!--ork:hooks-->6<!--/ork-->
 fire under Devin. Two reasons. Location: OrchestKit ships hooks at
 `plugins/ork/hooks/hooks.json`, while Devin's own plugin format reads a bare
 `hooks.json` at the plugin root instead. Shape and tool names: OrchestKit's
@@ -514,7 +520,7 @@ as the workspace and needs no flag.
 
 Two honest gaps. `npx skills add -g` lands in `~/.agents/skills`, which agy
 does not read; user scope lives at `~/.gemini/config/skills` (or
-`~/.gemini/skills`). And none of ork's <!--ork:hooks-->3<!--/ork--> hooks port: agy's `hooks.json` uses
+`~/.gemini/skills`). And none of ork's <!--ork:hooks-->6<!--/ork--> hooks port: agy's `hooks.json` uses
 its own event names and payload shape, and `agy plugin validate plugins/ork`
 reports hooks skipped because ork keeps them at `hooks/hooks.json`, not the
 plugin-root `hooks.json` agy looks for.

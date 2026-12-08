@@ -131,12 +131,47 @@ export function readCommand(command: string): Segment[] | null {
   return segments;
 }
 
-const WRAPPERS = new Set(['sudo', 'env', 'nohup', 'time', 'command', 'nice', 'exec']);
+/**
+ * Wrappers that run the rest of the line: the options that take a value and
+ * how many plain arguments come before the command (timeout DURATION).
+ */
+const WRAPPER_ARGS: Record<string, { valued: string[]; positional: number }> = {
+  sudo: { valued: ['-u', '-g', '-C', '-h', '-p', '-r', '-t', '-U', '-D', '-R'], positional: 0 },
+  doas: { valued: ['-u', '-C'], positional: 0 },
+  env: { valued: ['-u', '-C', '-S'], positional: 0 },
+  nohup: { valued: [], positional: 0 },
+  time: { valued: ['-f', '-o'], positional: 0 },
+  command: { valued: [], positional: 0 },
+  nice: { valued: ['-n'], positional: 0 },
+  exec: { valued: ['-a'], positional: 0 },
+  timeout: { valued: ['-s', '-k'], positional: 1 },
+  stdbuf: { valued: ['-i', '-o', '-e'], positional: 0 },
+  ionice: { valued: ['-c', '-n', '-p', '-t'], positional: 0 },
+};
 
 /** The program and its arguments, past assignments and wrappers like sudo. */
 export function programOf(words: string[]): { program: string; args: string[] } {
   let i = 0;
-  while (i < words.length && (/^[A-Za-z_][A-Za-z0-9_]*=/.test(words[i]) || WRAPPERS.has(words[i]) || (i > 0 && words[i].startsWith('-') && WRAPPERS.has(words[i - 1])))) i++;
+  for (;;) {
+    while (i < words.length && /^[A-Za-z_][A-Za-z0-9_]*=/.test(words[i])) i++;
+    const spec = WRAPPER_ARGS[words[i] ?? ''];
+    if (!spec) break;
+    i++;
+    let positional = spec.positional;
+    while (i < words.length) {
+      const w = words[i];
+      if (w === '--') {
+        i++;
+        break;
+      }
+      if (w.startsWith('-') && w.length > 1) {
+        i += spec.valued.includes(w) ? 2 : 1;
+      } else if (positional > 0) {
+        positional--;
+        i++;
+      } else break;
+    }
+  }
   const program = (words[i] ?? '').split('/').pop() ?? '';
   return { program, args: words.slice(i + 1) };
 }

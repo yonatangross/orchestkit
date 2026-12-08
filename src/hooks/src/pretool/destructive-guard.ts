@@ -60,6 +60,9 @@ function judgeSegment(seg: Segment, scope: Scope, depth: number): Verdict {
   if (program === 'vercel' && operands[0] === 'env' && ['add', 'rm', 'remove', 'update'].includes(operands[1] ?? '')) {
     return operands.includes('production') ? { decision: 'ask', reason: 'This changes a Vercel production variable.' } : null;
   }
+  if (program === 'eval' && depth < 2) {
+    return args.length > 0 ? judgeCommand(args.join(' '), { ...scope }, depth + 1) : null;
+  }
   if (SHELLS.has(program) && depth < 2) {
     const at = args.findIndex((a) => /^-[a-z]*c$/.test(a));
     return at >= 0 && args[at + 1] !== undefined ? judgeCommand(args[at + 1], { ...scope }, depth + 1) : null;
@@ -74,15 +77,29 @@ function judgeSegment(seg: Segment, scope: Scope, depth: number): Verdict {
   return prod ? askEdit(prod) : null;
 }
 
+// A shell fed a heredoc runs the body: `bash <<EOF ... EOF`.
+const SHELL_HEREDOC = /\b(?:ba|z|da)?sh\b[^\n<]*<<-?\s*(['"]?)(\w+)\1[^\n]*\n([\s\S]*?)\n\s*\2\s*(?:\n|$)/g;
+// The one thing worth refusing even when the line cannot be read: a recursive
+// remove aimed straight at the root or the home directory.
+const CATASTROPHIC_RM = /\brm\s+(?:-[a-zA-Z]*\s+|--recursive\s+|--force\s+)*(?:--\s+)?(?:\/|~|\$HOME|\$\{HOME\})\/?\*?(?=\s|$|;|&|\|)/;
+
 function judgeCommand(command: string, scope: Scope, depth = 0): Verdict {
   const segments = readCommand(command);
-  if (segments === null) return null;
-  // A subshell makes the directory after it uncertain.
-  const subshell = /(^|[;&|\n]\s*)\(/.test(command);
+  if (segments === null) {
+    const recursive = /\brm\s+(?:\S+\s+)*?(?:-[a-zA-Z]*[rR][a-zA-Z]*|--recursive)(?=\s)/.test(command);
+    return recursive && CATASTROPHIC_RM.test(command) ? deny('Recursive delete of the root or home directory') : null;
+  }
   let asked: Verdict = null;
+  if (depth < 2) {
+    for (const m of command.matchAll(SHELL_HEREDOC)) {
+      const verdict = judgeCommand(m[3], { ...scope }, depth + 1);
+      if (verdict?.decision === 'deny') return verdict;
+      asked ??= verdict;
+    }
+  }
+  // A cd inside a subshell is kept for the segments after it, so `(cd / && rm -rf etc)` is read.
   for (const seg of segments) {
     const verdict = judgeSegment(seg, scope, depth);
-    if (subshell) scope.cwd = null;
     if (verdict?.decision === 'deny') return verdict;
     asked ??= verdict;
   }

@@ -15,6 +15,6 @@ PreToolUse
 
 | Hook | Matcher | Behavior | Description |
 |------|---------|----------|-------------|
-| <span id="hook-bash-write-edit-pretool-guards"></span>`guards` | `Bash\|Write\|Edit` | Silent | The one PreToolUse process: secret guard, then destructive guard. A deny wins over an ask. A guard that throws allows the call. |
+| <span id="hook-bash-write-edit-pretool-guards"></span>`guards` | `Bash\|Write\|Edit` | Blocks | The one PreToolUse process: every harm-prevention check for Bash, Write and Edit. Order: secret guard, destructive guard, network egress guard, clean-install symlink guard, headless deferral. A deny wins over a defer, a defer over an ask. |
 
-Next: [PostToolUse](/docs/reference/hooks/post-tool-use)
+Next: [Elicitation](/docs/reference/hooks/elicitation)

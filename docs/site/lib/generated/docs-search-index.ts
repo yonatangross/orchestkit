@@ -541,9 +541,14 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
     "description": "Multi-agent workflow: LangGraph pipelines, supervisor-worker patterns, state/checkpointing, RAG orchestration"
   },
   {
+    "url": "/docs/reference/hooks/elicitation",
+    "title": "Elicitation",
+    "description": "Hooks triggered on Elicitation events (1 hooks)."
+  },
+  {
     "url": "/docs/reference/hooks",
     "title": "OrchestKit Hooks Reference",
-    "description": "Complete reference for all 3 global lifecycle hook entries across 2 event categories."
+    "description": "Complete reference for all 4 global lifecycle hook entries across 3 event categories."
   },
   {
     "url": "/docs/reference/hooks/post-tool-use",
@@ -813,7 +818,7 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
   {
     "url": "/docs/reference/skills/doctor/references/hook-validation",
     "title": "Doctor: Hook Validation",
-    "description": "OrchestKit uses 3 global hook entries across 32 event types, compiled into 10 bundles."
+    "description": "OrchestKit uses 4 global hook entries across 32 event types, compiled into 10 bundles."
   },
   {
     "url": "/docs/reference/skills/doctor/references/mcp-pinning-check",

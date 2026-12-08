@@ -25,8 +25,13 @@ export function worktreeRoot(start: string): string {
  * the shell sits in when that is a real repo. The home directory and the file
  * system root are never a worktree, wherever the shell has gone.
  */
+const PROJECT_MARKERS = ['.git', 'package.json', 'pyproject.toml', 'go.mod', 'Cargo.toml'];
+const isProject = (dir: string): boolean => PROJECT_MARKERS.some((m) => existsSync(join(dir, m)));
+
 export function deleteRoots(launchDir: string, cwd: string, added: string[]): string[] {
-  const roots = [worktreeRoot(launchDir), ...added];
+  // A launch directory that is no project (a folder of many repos, /Users) is not a delete root.
+  const launch = worktreeRoot(launchDir);
+  const roots = [...(isProject(launch) ? [launch] : []), ...added];
   const here = worktreeRoot(cwd);
   if (existsSync(join(here, '.git'))) roots.push(here);
   return roots.map((r) => resolve(r)).filter((r) => r !== resolve(homedir()) && r !== sep);

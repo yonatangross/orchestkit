@@ -529,7 +529,7 @@ export const LIBRARY_STATIONS: LibraryStation[] = [
     "line": "A plain request comes in; the front door picks the skill.",
     "skills": 9,
     "agents": 0,
-    "hooks": 0
+    "hooks": 1
   },
   {
     "key": "plan",
@@ -582,12 +582,12 @@ export const LIBRARY_STATIONS: LibraryStation[] = [
 ];
 
 export const LIBRARY_COUNTS: LibraryCounts = {
-  "items": 103,
+  "items": 104,
   "skills": 67,
   "agents": 33,
-  "hooks": 3,
-  "skillScopedHooks": 0,
-  "skillsWithHooks": 0
+  "hooks": 4,
+  "skillScopedHooks": 2,
+  "skillsWithHooks": 1
 };
 
 export const LIBRARY_ITEMS: LibraryItem[] = [
@@ -1066,7 +1066,7 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "station": "check",
     "description": "Reviews a PR, branch or diff range with parallel agents (quality, security, tests, architecture, performance) and gives an approve or request-changes verdict. Use before merging. Not for design scores (use assess).",
     "command": true,
-    "scopedHooks": 0
+    "scopedHooks": 2
   },
   {
     "id": "skill:scope-appropriate-architecture",
@@ -1782,6 +1782,15 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "event": "PreToolUse",
     "matcher": "Bash|Write|Edit",
     "script": "pretool/guards"
+  },
+  {
+    "id": "hook:Elicitation::elicitation/elicitation-guard",
+    "kind": "hook",
+    "name": "elicitation-guard",
+    "station": "ask",
+    "event": "Elicitation",
+    "matcher": "",
+    "script": "elicitation/elicitation-guard"
   },
   {
     "id": "hook:PostToolUse:mcp__*:posttool/mcp-output-transform",

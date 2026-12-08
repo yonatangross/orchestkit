@@ -445,6 +445,10 @@ export const RELATED_GRAPH: RelatedGraphData = {
       "title": "OrchestKit Hooks Reference",
       "inbound": 1
     },
+    "/docs/reference/hooks/elicitation": {
+      "title": "Elicitation",
+      "inbound": 3
+    },
     "/docs/reference/hooks/post-tool-use": {
       "title": "PostToolUse",
       "inbound": 2
@@ -1584,14 +1588,19 @@ export const RELATED_GRAPH: RelatedGraphData = {
       "/docs/reference/agents/multimodal-specialist"
     ],
     "/docs/reference/hooks": [
+      "/docs/reference/hooks/elicitation",
+      "/docs/reference/hooks/post-tool-use",
+      "/docs/reference/hooks/pre-tool-use"
+    ],
+    "/docs/reference/hooks/elicitation": [
       "/docs/reference/hooks/post-tool-use",
       "/docs/reference/hooks/pre-tool-use"
     ],
     "/docs/reference/hooks/post-tool-use": [
-      "/docs/reference/hooks/pre-tool-use"
+      "/docs/reference/hooks/elicitation"
     ],
     "/docs/reference/hooks/pre-tool-use": [
-      "/docs/reference/hooks/post-tool-use"
+      "/docs/reference/hooks/elicitation"
     ],
     "/docs/reference/hooks/spotlights/memory-validator": [
       "/docs/hooks/overview"

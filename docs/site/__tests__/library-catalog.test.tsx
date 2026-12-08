@@ -89,7 +89,7 @@ describe("LibraryCatalog (server component)", () => {
       (el) => el.textContent ?? "",
     );
     const hookItems = LIBRARY_ITEMS.filter((item) => item.kind === "hook");
-    expect(hookItems).toHaveLength(3);
+    expect(hookItems).toHaveLength(4);
     const expected = hookItems
       .filter((item) => item.matcher && item.matcher !== "*")
       .map((item) => `${item.name} · ${item.matcher}`)

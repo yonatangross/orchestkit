@@ -43,7 +43,7 @@ echo "hooks.json"
 HOOKS_JSON="$HOOKS_DIR/hooks.json"
 if jq empty "$HOOKS_JSON"; then ok "valid JSON"; else bad "invalid JSON"; fi
 REGISTERED="$(jq -r '[.hooks[][] | .hooks[] | .args[-1]] | sort | join(" ")' "$HOOKS_JSON")"
-WANT="posttool/mcp-output-transform posttool/secret-handler pretool/guards"
+WANT="elicitation/elicitation-guard posttool/mcp-output-transform posttool/secret-handler pretool/guards"
 if [[ "$REGISTERED" == "$WANT" ]]; then ok "registers exactly: $WANT"; else bad "registers '$REGISTERED', want '$WANT'"; fi
 
 # run_ts_hook <hook> <json>: stdout of a run that exited 0, else the token ERROR.

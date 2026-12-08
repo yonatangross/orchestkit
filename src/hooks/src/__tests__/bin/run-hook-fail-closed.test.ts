@@ -1,0 +1,55 @@
+import { spawnSync } from 'node:child_process';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+
+// A security hook that cannot run must block (exit 2), not allow. Exit 1 is
+// non-blocking in Claude Code. Real runner, a private dist directory per case.
+
+const RUN_HOOK = join(__dirname, '../../../bin/run-hook.mjs');
+const PAYLOAD = JSON.stringify({
+  hook_event_name: 'PreToolUse',
+  session_id: '00000000-0000-4000-8000-000000000000',
+  tool_name: 'Bash',
+  tool_input: { command: 'ls' },
+});
+
+let dir: string;
+beforeEach(() => {
+  dir = mkdtempSync(join(tmpdir(), 'fail-closed.'));
+});
+afterEach(() => {
+  rmSync(dir, { recursive: true, force: true });
+});
+
+function run(hook: string): { code: number | null; stderr: string } {
+  const r = spawnSync('node', [RUN_HOOK, hook], {
+    input: PAYLOAD,
+    encoding: 'utf8',
+    env: { ...process.env, HOME: dir, CLAUDE_PROJECT_DIR: dir, ORK_TEST_MODE: '1', ORK_HOOKS_DIST_DIR: dir },
+  });
+  return { code: r.status, stderr: r.stderr };
+}
+
+describe.each(['pretool/guards', 'skill/review-post-gate', 'elicitation/elicitation-guard'])('%s', (hook) => {
+  it('blocks when the bundle is missing', () => {
+    expect(run(hook).code).toBe(2);
+  });
+  it('blocks when the bundle cannot be loaded', () => {
+    writeFileSync(join(dir, 'pretool.mjs'), 'throw new Error("boom");\n');
+    expect(run(hook).code).toBe(2);
+  });
+  it('blocks when the bundle has no handler for the hook', () => {
+    writeFileSync(join(dir, 'pretool.mjs'), 'export const hooks = {};\n');
+    const r = run(hook);
+    expect(r.code).toBe(2);
+    expect(r.stderr).toContain('no handler');
+  });
+});
+
+describe('a hook that is not a security hook', () => {
+  it('still allows when its bundle is missing', () => {
+    expect(run('posttool/secret-handler').code).toBe(0);
+  });
+});

@@ -2,15 +2,17 @@
 
 ## Overview
 
-Two guards can refuse a call: secrets, and destructive commands with no undo. Two more hooks only rewrite output. Nothing else is registered: advice, context injection, nudges, telemetry and style checks belong in a skill.
+Only harm prevention is registered: checks that can refuse a call (secrets, destructive commands with no undo, fetched code and exfiltration, a clean install through a symlinked tree), a headless deferral, an elicitation guard, the review-pr post gate, and two hooks that rewrite output. Advice, context injection, nudges, telemetry and style checks belong in a skill.
 
 | Event | Matcher | Hook id | What it does |
 |---|---|---|---|
-| PreToolUse | Bash, Write, Edit | `pretool/guards` | `secret-guard` then `destructive-guard`, one process |
+| PreToolUse | Bash, Write, Edit | `pretool/guards` | `secret-guard`, `destructive-guard`, then for Bash `network-egress-guard`, `npm-ci-symlink-guard` and `headless-defer`, one process |
+| Elicitation | all | `elicitation/elicitation-guard` | declines MCP forms that request secrets |
 | PostToolUse | Read, Bash, Grep, Glob | `posttool/secret-handler` | masks secrets in place, keeping the tool's output shape |
 | PostToolUse | `mcp__*` | `posttool/mcp-output-transform` | redacts emails and phone numbers, truncates long results |
+| PreToolUse (review-pr skill frontmatter, two entries) | Bash, Monitor; Write, Edit, NotebookEdit, MCP | `skill/review-post-gate` | keeps a review to its write paths and to posts the user asked for |
 
-A guard denies only what it has read. Anything it cannot parse is allowed.
+A guard denies only what it has read: a Bash line it cannot parse asks before it runs, never silently allows. A guard that cannot run (bundle missing, broken, or without its handler) blocks, exit 2.
 
 ## Layout
 
@@ -32,13 +34,13 @@ src/lib             shared code, plus a few data modules repo scripts read
 
 `continueOnBlock` is valid on `type: "prompt"` hooks only. CC drops it on command hooks, and Claude Desktop refuses the whole plugin for it (#4684).
 
-Refuse with `outputDeny` or `outputAsk`, never `continue:false`. `bin/run-hook.mjs` keeps `SECURITY_HOOKS`: a user override cannot disable those. A bundle that cannot load exits 1 and the call goes through. Keep a guard's own work under 50 ms.
+Refuse with `outputDeny` or `outputAsk`, never `continue:false`. `bin/run-hook.mjs` keeps `SECURITY_HOOKS`: a user override cannot disable those. A security hook whose bundle is missing, cannot load, or lacks its handler exits 2 and blocks the call. Keep a guard's own work under 50 ms.
 
-`dist/` is release-owned (#3578): build it for tests, do not commit it.
+The committed bundles (`dist/`, `plugins/ork/hooks/dist/`) must carry every handler `hooks.json` registers, because the `ork-alpha` channel installs `plugins/ork` straight from main. `node scripts/check-committed-bundles.mjs` fails CI when they do not. A change to `hooks.json` or a handler is rebuilt (`npm run build`) and committed with its bundles.
 
 ## Registry changelog (archived from hooks.json description, 2026-07-18)
 
-(count 129 to 3, 2026-12-08, brutal cut): registered: `pretool/guards` (new `secret-guard` and `destructive-guard`), `posttool/secret-handler` (now masks by default and keeps the tool's output shape; the old plain string replacement did not match it) and `posttool/mcp-output-transform`. Removed: every SessionStart, SessionEnd, Stop, subagent, prompt, permission, elicitation and task hook, the `review-pr` post gate, the network egress and npm ci guards, headless defer, the telemetry forwarder, the context loaders and the one-process tool dispatchers. A guard that cannot load or parse now allows.
+(count 129 to 6, 2026-12-08, brutal cut): registered: `pretool/guards` (new `secret-guard` and `destructive-guard`, plus the kept `network-egress-guard`, `npm-ci-symlink-guard` and `headless-defer` run in the same process), `elicitation/elicitation-guard`, `skill/review-post-gate` (review-pr frontmatter, two entries), `posttool/secret-handler` (now masks by default and keeps the tool's output shape; the old plain string replacement did not match it) and `posttool/mcp-output-transform`. Removed: every SessionStart, SessionEnd, Stop, subagent, prompt, permission and task hook, the telemetry forwarder, the context loaders, the one-process tool dispatchers, the advisory and nudge members of the Bash and Write dispatchers, `task/fable-spend-consent`, `mcp/memory-validator`, `write-edit/content-secret-scanner` (replaced by `secret-guard`, same patterns, MDX scanned) and the PermissionRequest auto-approvers. A command a guard cannot read still allows; a security hook whose bundle is missing, broken or without its handler now blocks (exit 2). `scripts/check-committed-bundles.mjs` gates the committed bundles against `hooks.json`.
 
 (count unchanged, 2026-12-07, #5571): ork no longer writes `.claude/rules/antipatterns.md` into projects. `prompt/antipattern-warning` and its `materializeAntipatternRules` call in `lifecycle/sync-session-dispatcher` are deleted, with `ORK_NO_RULE_SEED` and the `rulesFileMatches`/`rulesFileExists` helpers only it used. Existing copies stay on disk and CC keeps loading them until the user deletes them; hooks never delete rules files. No hooks.json registration moved: the materializer ran inside the SessionStart dispatcher.
 

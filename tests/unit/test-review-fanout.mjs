@@ -34,7 +34,7 @@
 //      never moves a verdict, a refuter vote or a kill; the refuter stays blind.
 //  10. Proof tier follow-ups: the result carries allowRuns and with runs off a
 //      claimed run is unverified, never proven; SKILL.md says in three places
-//      that a command the skill does not run is quoted as the reviewer's claim; the
+//      that a command the gate denies is quoted as the reviewer's claim; the
 //      zero-width strip is written as escapes; an output that is the word null,
 //      None, undefined or empty counts when the intent names that word.
 //
@@ -742,13 +742,13 @@ await test('control: a stub that labels a runs-off finding PROVEN fails the allo
 const SKILL_MD = readFileSync(path.join(REPO, 'src', 'skills', 'review-pr', 'SKILL.md'), 'utf8');
 const skillLine = (start) => SKILL_MD.split('\n').find((l) => l.startsWith(start)) || '';
 const CLAIM_RULE = /as the reviewer's claim, not as seen/;
-await test('SKILL.md: step 5, the CI paragraph and the posting paragraph all say a command the skill does not run is quoted as the reviewer claim', () => {
-  for (const [name, start] of [['step 5', '5. Report `proof`'], ['CI paragraph', 'CI is the only test evidence'], ['posting paragraph', 'No hook enforces this']]) {
+await test('SKILL.md: step 5, the CI paragraph and the gate paragraph all say a command the gate denies is quoted as the reviewer claim', () => {
+  for (const [name, start] of [['step 5', '5. Report `proof`'], ['CI paragraph', 'CI is the only test evidence'], ['gate paragraph', "The skill's `skill/review-post-gate` hook enforces"]]) {
     const l = skillLine(start);
     assert.ok(l, `${name}: line not found`);
-    assert.match(l, CLAIM_RULE, `${name} must say an unrun command is quoted as the reviewer's claim, not as seen`);
+    assert.match(l, CLAIM_RULE, `${name} must say a denied command is quoted as the reviewer's claim, not as seen`);
   }
-  assert.doesNotMatch(skillLine('5. Report `proof`'), /re-run a proven finding's command before quoting its output as seen/, 'step 5 must not tell the reader to re-run what the skill does not run');
+  assert.doesNotMatch(skillLine('5. Report `proof`'), /re-run a proven finding's command before quoting its output as seen/, 'step 5 must not tell the reader to re-run what the gate denies');
 });
 await test('SKILL.md: step 5 and the returned list name allowRuns and the unverified list', () => {
   assert.match(skillLine('5. Report `proof`'), /`proof\.unverified`/);

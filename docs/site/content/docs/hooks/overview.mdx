@@ -6,7 +6,7 @@ description: "The few hooks OrchestKit registers on Claude Code events: what eac
 
 import { Count } from "@/components/count";
 
-OrchestKit registers <Count k="hooks.total" /> hooks. Two guards can refuse a call; two hooks only rewrite output. Nothing runs at session start, on your prompts or when a session stops, and no hook adds advice to your conversation.
+OrchestKit registers <Count k="hooks.total" /> hooks, all harm prevention. One process runs the checks that can refuse a Bash, Write or Edit call; one guards MCP forms that ask for secrets; one is the review-pr post gate; two only rewrite output. Nothing runs at session start, on your prompts or when a session stops, and no hook adds advice to your conversation.
 
 ## Lifecycle
 
@@ -14,12 +14,17 @@ OrchestKit registers <Count k="hooks.total" /> hooks. Two guards can refuse a ca
 |---|---|---|
 | Secret guard | before Bash, Write, Edit | denies a known key format written into a source file or echoed, and printing a secret variable; denies a private key header or a `secret_key = "..."` line in a source file |
 | Destructive guard | before Bash, Write, Edit | denies recursive `rm` outside the worktree and temp folders, `terraform destroy`, `op item delete` and removing a production env file; asks before editing one |
+| Network guard | before Bash | denies fetched code piped into a shell, a reverse shell, and executing fetched content; asks before an upload to a host that is not on the list |
+| Clean-install guard | before Bash | denies `npm ci` where `node_modules` is a symlink to a shared tree (it would empty it) |
+| Headless deferral | before Bash, only in headless runs | holds force pushes, publishes and deploys for a person to approve |
+| Elicitation guard | on an MCP elicitation | declines forms that ask for a secret |
+| Review post gate | inside the review-pr skill | keeps the review to its write paths and to posts you asked for |
 | Secret masker | after Read, Bash, Grep, Glob | replaces known key formats with `[REDACTED:...]` before the model reads them; `ORK_SECRET_HOOK=OFF` or `AUDIT` |
 | MCP redactor | after an MCP tool call | replaces emails and phone numbers with `[REDACTED]` and truncates results between 2K and 50K characters; exempt a tool with `ORK_MCP_REDACT_EXEMPT_TOOLS` |
 
 ## Turning hooks off
 
-The guards cannot be disabled by an override file. The secret masker follows `ORK_SECRET_HOOK` (masking is the default, `AUDIT` only logs, `OFF`). A guard that cannot read a command allows it. These are a backstop for mistakes, not a sandbox: a determined command can get past them. To remove all of them, disable the plugin.
+The guards cannot be disabled by an override file. The secret masker follows `ORK_SECRET_HOOK` (masking is the default, `AUDIT` only logs, `OFF`). A command a guard cannot read (an unbalanced quote) asks before it runs; a guard that cannot run (a missing or broken hook bundle) blocks the call. These are a backstop for mistakes, not a sandbox: a determined command can get past them. To remove all of them, disable the plugin.
 
 ## Your own deny rules
 

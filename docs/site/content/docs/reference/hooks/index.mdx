@@ -1,13 +1,14 @@
 ---
 title: OrchestKit Hooks Reference
-description: "Complete reference for all 3 global lifecycle hook entries across 2 event categories."
+description: "Complete reference for all 4 global lifecycle hook entries across 3 event categories."
 ---
 
 # OrchestKit Hooks Reference
 
-OrchestKit includes **3 global lifecycle hook entries** across **2 lifecycle event categories**, listed below by event. These are the *global* hooks that fire on Claude Code lifecycle events; agent- and skill-scoped hooks ship with their respective agents and skills, so the plugin's total hook count is higher than the number here.
+OrchestKit includes **4 global lifecycle hook entries** across **3 lifecycle event categories**, listed below by event. These are the *global* hooks that fire on Claude Code lifecycle events; agent- and skill-scoped hooks ship with their respective agents and skills, so the plugin's total hook count is higher than the number here.
 
 | Category | Hooks | Description |
 |----------|-------|-------------|
 | [PreToolUse](/docs/reference/hooks/pre-tool-use) | 1 | Hooks for `PreToolUse` events |
+| [Elicitation](/docs/reference/hooks/elicitation) | 1 | Hooks for `Elicitation` events |
 | [PostToolUse](/docs/reference/hooks/post-tool-use) | 2 | Hooks for `PostToolUse` events |

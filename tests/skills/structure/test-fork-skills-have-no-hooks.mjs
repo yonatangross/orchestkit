@@ -82,6 +82,8 @@ const hookFailures = (name, text) => {
     out.push(`src/skills/${name}/SKILL.md: context: fork with a hooks: block; a fork never runs them (#4683)`);
   } else if (block !== null) {
     for (const h of commandHooks(block)) {
+      // The post gate must run on every write; this exception grants no loader.
+      if (name === 'review-pr' && h.command.includes('run-hook.mjs skill/review-post-gate')) continue;
       if (!h.once) out.push(`src/skills/${name}/SKILL.md: inline hook without once: true stays live for the session: ${h.command}`);
     }
   }

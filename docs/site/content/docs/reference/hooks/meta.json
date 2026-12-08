@@ -4,6 +4,7 @@
   "pages": [
     "index",
     "pre-tool-use",
+    "elicitation",
     "post-tool-use",
     "spotlights"
   ]

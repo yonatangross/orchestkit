@@ -10,8 +10,8 @@ export type HookPhase = {
 };
 
 /**
- * Hook event pages grouped by phase. After the hook cut only two events keep
- * a page (PreToolUse and PostToolUse), so there is one phase. Every hook event
+ * Hook event pages grouped by phase. After the hook cut only three events keep
+ * a page (PreToolUse, Elicitation and PostToolUse), so there is one phase. Every hook event
  * page (except index/spotlights) must land in one phase.
  */
 export const HOOK_PHASES: readonly HookPhase[] = [
@@ -19,7 +19,7 @@ export const HOOK_PHASES: readonly HookPhase[] = [
 		id: "tools",
 		label: "Tools",
 		blurb: "Guards before a tool runs, output handling after.",
-		slugs: ["pre-tool-use", "post-tool-use"],
+		slugs: ["pre-tool-use", "elicitation", "post-tool-use"],
 	},
 ];
 
