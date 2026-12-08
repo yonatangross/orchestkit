@@ -3,28 +3,28 @@
 
 export const SITE_FACTS = {
   "skills": {
-    "total": 61,
+    "total": 58,
     "invocable": 37
   },
   "agents": {
-    "total": 33,
+    "total": 29,
     "byModel": {
-      "opus": 6,
-      "sonnet": 20,
+      "opus": 4,
+      "sonnet": 18,
       "haiku": 3,
       "inherit": 4
     }
   },
   "mcpGrant": {
     "21st-dev-magic": 2,
-    "context7": 28,
+    "context7": 25,
     "memory": 1,
     "stitch": 1,
     "storybook-mcp": 3,
-    "tavily": 5
+    "tavily": 4
   },
   "mcpOnly": {
-    "context7": 21,
+    "context7": 19,
     "tavily": 2
   },
   "hooks": {
@@ -76,12 +76,12 @@ export const SITE_FACTS = {
 
 // Flat dotted keys for <Count k="..." />.
 export const FACT_VALUES = {
-  "agents": 33,
+  "agents": 29,
   "agents.byModel.haiku": 3,
   "agents.byModel.inherit": 4,
-  "agents.byModel.opus": 6,
-  "agents.byModel.sonnet": 20,
-  "agents.total": 33,
+  "agents.byModel.opus": 4,
+  "agents.byModel.sonnet": 18,
+  "agents.total": 29,
   "commands": 37,
   "hooks": 129,
   "hooks.agent": 0,
@@ -122,18 +122,18 @@ export const FACT_VALUES = {
   "hooks.skill": 10,
   "hooks.total": 129,
   "mcpGrant.21st-dev-magic": 2,
-  "mcpGrant.context7": 28,
+  "mcpGrant.context7": 25,
   "mcpGrant.memory": 1,
   "mcpGrant.stitch": 1,
   "mcpGrant.storybook-mcp": 3,
-  "mcpGrant.tavily": 5,
-  "mcpOnly.context7": 21,
+  "mcpGrant.tavily": 4,
+  "mcpOnly.context7": 19,
   "mcpOnly.tavily": 2,
-  "ork": 61,
-  "references": 24,
-  "skills": 61,
+  "ork": 58,
+  "references": 21,
+  "skills": 58,
   "skills.invocable": 37,
-  "skills.total": 61
+  "skills.total": 58
 } as const;
 
 export type FactKey = keyof typeof FACT_VALUES;

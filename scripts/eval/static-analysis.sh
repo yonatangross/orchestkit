@@ -210,7 +210,7 @@ PERM_OUTPUT=$(awk '
       }
     }
     # Check 3: Named auditors must not have Write/Edit
-    if (agent_name == "security-auditor" || agent_name == "code-quality-reviewer" || agent_name == "ai-safety-auditor") {
+    if (agent_name == "security-auditor" || agent_name == "code-quality-reviewer") {
       for (t = 1; t <= tc; t++) {
         if (tools[t] == "Write" || tools[t] == "Edit" || tools[t] == "MultiEdit") {
           printf "FAIL\t%s\tauditor must not have '"'"'%s'"'"' in tools\n", agent_name, tools[t]

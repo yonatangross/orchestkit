@@ -49,7 +49,7 @@ Hide unavailable options from the AskUserQuestion list and add a one-line instal
 >
 > **Decision-router variant.** When the board is a *backlog the user must both prioritize and dispatch*
 > (issues to triage, PRD phases to schedule, a wave to route), use the **execution-router** board: each
-> card routes to an ork strategy (single/workflow/nested/teams/swarm) over the full 33-agent registry and
+> card routes to an ork strategy (single/workflow/nested/teams/swarm) over the full 29-agent registry and
 > emits a **plan-only** invocation. Seeding recipe + strategy→tooling map: `Read("${CLAUDE_PLUGIN_ROOT}/skills/visualize-plan/references/decision-router.md")`.
 
 ## Mermaid inside tabs

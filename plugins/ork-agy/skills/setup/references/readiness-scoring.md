@@ -23,7 +23,7 @@ OrchestKit Readiness Score: 7.2 / 10  (stable channel, v7.0.0)
   MCP Enhancement ██████░░░░  6/10  2/3 recommended MCPs active
   Memory Depth    ████░░░░░░  4/10  12 entities (target: 50+)
   Custom Skills   ██░░░░░░░░  2/10  0/3 suggested skills created
-  Agent Utilization ████████░░  8/10  32 agents available
+  Agent Utilization ████████░░  8/10  29 agents available
 
   Top improvement: Add /ork:memory remember patterns → +1.5 points
 ```

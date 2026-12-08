@@ -31,7 +31,7 @@ const SKILL_STATION = invert({
   plan: [
     'brainstorm', 'explore', 'assess',
     'write-prd', 'visualize-plan', 'scope-appropriate-architecture',
-    'business-case', 'competitive-analysis', 'market-sizing', 
+    'business-case',
     'product-frameworks', 'quality-gates',
   ],
   guard: ['security-patterns', 'paired-probe'],
@@ -41,7 +41,7 @@ const SKILL_STATION = invert({
   ],
   ship: [
     'commit', 'create-pr', 'ci-debug', 'release-sync', 'devops-deployment',
-    'github-operations', 'issue-progress-tracking', 'swarm-migrate', 'fix-issue', 'disk-cleanup',
+    'github-operations', 'swarm-migrate', 'fix-issue', 'disk-cleanup',
   ],
   remember: [
     'memory', 'analytics', 'telemetry-inspect', 
@@ -51,8 +51,8 @@ const SKILL_STATION = invert({
 
 const AGENT_STATION = invert({
   plan: ['product-strategist', 'market-intelligence', 'system-design-reviewer', 'workflow-architect', 'web-research-analyst'],
-  guard: ['security-auditor', 'ai-safety-auditor'],
-  check: ['code-quality-reviewer', 'test-generator', 'expect-agent', 'eval-runner', 'debug-investigator', 'accessibility-specialist'],
+  guard: ['security-auditor'],
+  check: ['code-quality-reviewer', 'test-generator', 'expect-agent', 'eval-runner', 'debug-investigator'],
   ship: ['ci-cd-engineer', 'deployment-manager', 'release-engineer', 'git-operations-engineer', 'infrastructure-architect', 'monitoring-engineer'],
 });
 

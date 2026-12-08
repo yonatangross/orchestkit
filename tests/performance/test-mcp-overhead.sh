@@ -10,7 +10,7 @@
 # Asserts, per src/agents/*.md:
 #   1. The file has YAML frontmatter and a `tools:` list
 #   2. Haiku agents grant tools from <= 5 MCP servers
-#   3. notebooklm-mcp is granted only to release-engineer and demo-producer
+#   3. notebooklm-mcp is granted only to release-engineer
 #   4. Every granted server is listed in tests/agents/mcp-servers.manifest.json
 #   5. No agent re-adds the dead `mcpServers:` key
 #

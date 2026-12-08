@@ -83,7 +83,7 @@ the script:
 | **Fan-out-synthesize** | split → parallel agent per piece → merge (barrier) | `explore`; the drift re-audit |
 | **Adversarial verification** | a separate, blind agent refutes each finding | `assess` Ph 2.5, `review-pr` Ph 4.5; `shared/rules/adversarial-refutation.md` |
 | **Generate-and-filter** | generate N ideas → filter by rubric/verify → dedup | `brainstorm` (divergent → keep/discard) |
-| **Tournament** | pairwise comparison beats absolute scoring | *gap* — `competitive-analysis` uses absolute scores |
+| **Tournament** | pairwise comparison beats absolute scoring | *gap* — no skill uses it yet |
 | **Loop-until-done** | spawn until a stop condition (K dry rounds) | `cover` (bounded heal); `ci-sentinel` could loop-until-dry |
 
 ## Who holds the plan

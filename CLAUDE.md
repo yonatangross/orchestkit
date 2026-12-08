@@ -24,8 +24,8 @@ For component counts (skills / agents / hooks / per-session token cost) run `cla
 
 ```
 src/                    ← SOURCE (edit here!)
-├── skills/<name>/SKILL.md    # 61 skills (YAML frontmatter + Markdown)
-├── agents/<name>.md          # 33 agents (CC 2.1.78 format)
+├── skills/<name>/SKILL.md    # 58 skills (YAML frontmatter + Markdown)
+├── agents/<name>.md          # 29 agents (CC 2.1.78 format)
 ├── settings/<plugin>.settings.json  # Plugin settings (permissions only; CC ignores most keys)
 └── hooks/                    # TypeScript hooks (hooks.json + src/ + dist/)
 manifests/                    # Plugin definitions (JSON)

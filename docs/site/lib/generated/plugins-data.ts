@@ -6,12 +6,12 @@ import type { Plugin } from "./types";
 export const PLUGINS: Plugin[] = [
   {
     "name": "ork",
-    "description": "The complete AI development toolkit — 61 skills, 33 agents, 129 hooks.",
+    "description": "The complete AI development toolkit — 58 skills, 29 agents, 129 hooks.",
     "fullDescription": "The complete OrchestKit toolkit. Includes all workflow skills (implement, explore, verify, review-pr, commit), all memory skills (remember, memory, mem0, fabric), product/UX skills, accessibility, specialized patterns for Python (FastAPI, SQLAlchemy, Celery), React (RSC, TanStack, Zustand), LLM integration, RAG retrieval, and all specialized agents.",
     "category": "development",
     "version": "10.25.5", // x-release-please-version
-    "skillCount": 61,
-    "agentCount": 33,
+    "skillCount": 58,
+    "agentCount": 29,
     "hooks": 129,
     "commandCount": 37,
     "color": "#06b6d4",
@@ -29,7 +29,6 @@ export const PLUGINS: Plugin[] = [
       "ci-debug",
       "code-review-playbook",
       "commit",
-      "competitive-analysis",
       "component-search",
       "configure",
       "cover",
@@ -41,11 +40,10 @@ export const PLUGINS: Plugin[] = [
       "dev",
       "devops-deployment",
       "disk-cleanup",
-      "distributed-systems"
+      "distributed-systems",
+      "doctor"
     ],
     "agents": [
-      "accessibility-specialist",
-      "ai-safety-auditor",
       "backend-system-architect",
       "ci-cd-engineer",
       "code-quality-reviewer",
@@ -53,7 +51,6 @@ export const PLUGINS: Plugin[] = [
       "data-pipeline-engineer",
       "database-engineer",
       "debug-investigator",
-      "demo-producer",
       "deployment-manager",
       "design-system-architect",
       "emulate-engineer",
@@ -72,7 +69,6 @@ export const PLUGINS: Plugin[] = [
       "python-performance-engineer",
       "release-engineer",
       "security-auditor",
-      "security-layer-auditor",
       "system-design-reviewer",
       "test-generator",
       "web-research-analyst",

@@ -24,7 +24,7 @@ export const verifyTerminalFlowConfig: TerminalFlowProps = {
       completionFrame: 45,
     },
     {
-      name: "accessibility-specialist",
+      name: "frontend-ui-developer",
       color: "#a855f7",
       statusText: "Auditing WCAG 2.2 AA...",
       completedText: "1 violation — missing aria-label",

@@ -40,12 +40,12 @@ const MAX_DELAY_MS = 30000;
 const ALTERNATIVE_AGENTS: Record<string, string[]> = {
   // If backend architect fails, try these
   'backend-system-architect': ['database-engineer', 'api-designer'],
-  // If frontend fails, try UI designer first
-  'frontend-ui-developer': ['accessibility-specialist'],
+  // If frontend fails, try the design system architect
+  'frontend-ui-developer': ['design-system-architect'],
   // If test generator fails, try debug investigator
   'test-generator': ['debug-investigator', 'code-quality-reviewer'],
-  // If security auditor fails, try layer auditor
-  'security-auditor': ['security-layer-auditor'],
+  // If security auditor fails, try the code quality reviewer
+  'security-auditor': ['code-quality-reviewer'],
   // If workflow architect fails, try LLM integrator
   'workflow-architect': ['llm-integrator', 'data-pipeline-engineer'],
 };

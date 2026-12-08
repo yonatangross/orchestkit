@@ -266,7 +266,6 @@ When `TAVILY_API_KEY` is set and the Tavily MCP is enabled, agents gain access t
 | `web-research-analyst` | Agent | Primary research tool — search, extract, crawl |
 | `market-intelligence` | Agent | Market analysis with `"topic": "finance"` search |
 | `product-strategist` | Agent | Competitive landscape with `include_domains` filtering |
-| `ai-safety-auditor` | Agent | Content extraction with injection detection |
 | `web-research-workflow` | Skill | 3-tier decision tree: WebFetch → Tavily → agent-browser |
 
 ### Setup

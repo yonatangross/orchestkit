@@ -15,7 +15,7 @@ isolated-spawn rules. This file only supplies what's review-pr-specific.
 |----------------|-------------------|
 | "finding" | a Phase 3 conventional comment classified `issue` (especially a **request-changes blocker**) or a decision-bearing `suggestion`, from the 6-agent JSON |
 | rubric | `code-review-playbook` + the producing agent's domain rubric (security→OWASP, perf→Core Web Vitals, tests→coverage-gap) |
-| refuter agent | the **same** `subagent_type` that produced the finding (code-quality-reviewer / security-auditor / test-generator / backend-system-architect / frontend-performance-engineer / accessibility-specialist), spawned blind |
+| refuter agent | the **same** `subagent_type` that produced the finding (code-quality-reviewer / security-auditor / test-generator / backend-system-architect / frontend-performance-engineer), spawned blind |
 | code artifact | the `CHANGED_FILES` diff slice for the cited `file:line` (Phase 1 scope) — the refuter re-reads the diff itself, never the producer's quoted snippet |
 | ledger | `refutation-ledger.json` in the review job dir (`$CLAUDE_JOB_DIR`) |
 | revised output | a `refuted` + `original_severity` field on each finding object + a "Refuted?" note in the Phase 5 report; the Phase 6 verdict honors **no-auto-flip** (§7) |

@@ -186,7 +186,6 @@ Score: 9/10 ⭐`,
       "• 🔒 security-auditor → PCI-DSS scan",
       "• ⚡ performance-engineer → Load test",
       "• 🌐 e2e-tester → 12 scenarios",
-      "• ♿ accessibility-specialist → WCAG 2.2",
     ],
     codeSnippet: `VERIFICATION RESULTS
 ────────────────────

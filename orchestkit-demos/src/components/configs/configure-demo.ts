@@ -177,7 +177,6 @@ Technical Agents (Selected 6):
   [x] backend-system-architect
   [x] database-engineer
   [x] security-auditor
-  [x] security-layer-auditor
   [x] test-generator
   [x] code-quality-reviewer
 
@@ -231,7 +230,6 @@ Location: ~/.claude/plugins/orchestkit/config.json
     "backend-system-architect": true,
     "database-engineer": true,
     "security-auditor": true,
-    "security-layer-auditor": true,
     "test-generator": true,
     "code-quality-reviewer": true
   },
@@ -347,7 +345,6 @@ Technical Agents (14):
   [x] test-generator
   [x] code-quality-reviewer
   [x] security-auditor
-  [x] security-layer-auditor
   [x] debug-investigator
   [x] metrics-architect
   [x] rapid-ui-designer

@@ -31,7 +31,6 @@ export const LIBRARY_HOSTS: Record<"claude" | "cursor" | "codex" | "devin" | "op
       "ci-debug",
       "code-review-playbook",
       "commit",
-      "competitive-analysis",
       "component-search",
       "configure",
       "cover",
@@ -54,8 +53,6 @@ export const LIBRARY_HOSTS: Record<"claude" | "cursor" | "codex" | "devin" | "op
       "glyph",
       "help",
       "implement",
-      "issue-progress-tracking",
-      "market-sizing",
       "mcp-visual-output",
       "memory",
       "page-serve",
@@ -83,8 +80,6 @@ export const LIBRARY_HOSTS: Record<"claude" | "cursor" | "codex" | "devin" | "op
       "write-prd"
     ],
     "agents": [
-      "accessibility-specialist",
-      "ai-safety-auditor",
       "backend-system-architect",
       "ci-cd-engineer",
       "code-quality-reviewer",
@@ -92,7 +87,6 @@ export const LIBRARY_HOSTS: Record<"claude" | "cursor" | "codex" | "devin" | "op
       "data-pipeline-engineer",
       "database-engineer",
       "debug-investigator",
-      "demo-producer",
       "deployment-manager",
       "design-system-architect",
       "emulate-engineer",
@@ -111,7 +105,6 @@ export const LIBRARY_HOSTS: Record<"claude" | "cursor" | "codex" | "devin" | "op
       "python-performance-engineer",
       "release-engineer",
       "security-auditor",
-      "security-layer-auditor",
       "system-design-reviewer",
       "test-generator",
       "web-research-analyst",
@@ -153,7 +146,6 @@ export const LIBRARY_HOSTS: Record<"claude" | "cursor" | "codex" | "devin" | "op
       "ci-debug",
       "code-review-playbook",
       "commit",
-      "competitive-analysis",
       "component-search",
       "configure",
       "cover",
@@ -176,8 +168,6 @@ export const LIBRARY_HOSTS: Record<"claude" | "cursor" | "codex" | "devin" | "op
       "glyph",
       "help",
       "implement",
-      "issue-progress-tracking",
-      "market-sizing",
       "mcp-visual-output",
       "memory",
       "page-serve",
@@ -205,8 +195,6 @@ export const LIBRARY_HOSTS: Record<"claude" | "cursor" | "codex" | "devin" | "op
       "write-prd"
     ],
     "agents": [
-      "accessibility-specialist",
-      "ai-safety-auditor",
       "backend-system-architect",
       "ci-cd-engineer",
       "code-quality-reviewer",
@@ -214,7 +202,6 @@ export const LIBRARY_HOSTS: Record<"claude" | "cursor" | "codex" | "devin" | "op
       "data-pipeline-engineer",
       "database-engineer",
       "debug-investigator",
-      "demo-producer",
       "deployment-manager",
       "design-system-architect",
       "emulate-engineer",
@@ -233,7 +220,6 @@ export const LIBRARY_HOSTS: Record<"claude" | "cursor" | "codex" | "devin" | "op
       "python-performance-engineer",
       "release-engineer",
       "security-auditor",
-      "security-layer-auditor",
       "system-design-reviewer",
       "test-generator",
       "web-research-analyst",
@@ -268,7 +254,6 @@ export const LIBRARY_HOSTS: Record<"claude" | "cursor" | "codex" | "devin" | "op
       "ci-debug",
       "code-review-playbook",
       "commit",
-      "competitive-analysis",
       "component-search",
       "configure",
       "cover",
@@ -291,8 +276,6 @@ export const LIBRARY_HOSTS: Record<"claude" | "cursor" | "codex" | "devin" | "op
       "glyph",
       "help",
       "implement",
-      "issue-progress-tracking",
-      "market-sizing",
       "mcp-visual-output",
       "memory",
       "page-serve",
@@ -335,7 +318,6 @@ export const LIBRARY_HOSTS: Record<"claude" | "cursor" | "codex" | "devin" | "op
       "ci-debug",
       "code-review-playbook",
       "commit",
-      "competitive-analysis",
       "component-search",
       "configure",
       "cover",
@@ -358,8 +340,6 @@ export const LIBRARY_HOSTS: Record<"claude" | "cursor" | "codex" | "devin" | "op
       "glyph",
       "help",
       "implement",
-      "issue-progress-tracking",
-      "market-sizing",
       "mcp-visual-output",
       "memory",
       "page-serve",
@@ -402,7 +382,6 @@ export const LIBRARY_HOSTS: Record<"claude" | "cursor" | "codex" | "devin" | "op
       "ci-debug",
       "code-review-playbook",
       "commit",
-      "competitive-analysis",
       "component-search",
       "configure",
       "cover",
@@ -425,8 +404,6 @@ export const LIBRARY_HOSTS: Record<"claude" | "cursor" | "codex" | "devin" | "op
       "glyph",
       "help",
       "implement",
-      "issue-progress-tracking",
-      "market-sizing",
       "mcp-visual-output",
       "memory",
       "page-serve",
@@ -454,8 +431,6 @@ export const LIBRARY_HOSTS: Record<"claude" | "cursor" | "codex" | "devin" | "op
       "write-prd"
     ],
     "agents": [
-      "accessibility-specialist",
-      "ai-safety-auditor",
       "backend-system-architect",
       "ci-cd-engineer",
       "code-quality-reviewer",
@@ -463,7 +438,6 @@ export const LIBRARY_HOSTS: Record<"claude" | "cursor" | "codex" | "devin" | "op
       "data-pipeline-engineer",
       "database-engineer",
       "debug-investigator",
-      "demo-producer",
       "deployment-manager",
       "design-system-architect",
       "emulate-engineer",
@@ -482,7 +456,6 @@ export const LIBRARY_HOSTS: Record<"claude" | "cursor" | "codex" | "devin" | "op
       "python-performance-engineer",
       "release-engineer",
       "security-auditor",
-      "security-layer-auditor",
       "system-design-reviewer",
       "test-generator",
       "web-research-analyst",
@@ -505,7 +478,7 @@ export const LIBRARY_STATIONS: LibraryStation[] = [
     "key": "plan",
     "label": "Plan",
     "line": "Research and plan before code: options, scores, a written plan.",
-    "skills": 11,
+    "skills": 9,
     "agents": 5,
     "hooks": 0
   },
@@ -514,7 +487,7 @@ export const LIBRARY_STATIONS: LibraryStation[] = [
     "label": "Build",
     "line": "Agents work in parallel, each with the pattern skills it loads.",
     "skills": 15,
-    "agents": 14,
+    "agents": 12,
     "hooks": 16
   },
   {
@@ -522,7 +495,7 @@ export const LIBRARY_STATIONS: LibraryStation[] = [
     "label": "Guard",
     "line": "Hooks check every tool call before it runs.",
     "skills": 2,
-    "agents": 2,
+    "agents": 1,
     "hooks": 27
   },
   {
@@ -530,14 +503,14 @@ export const LIBRARY_STATIONS: LibraryStation[] = [
     "label": "Check",
     "line": "Review, tests and browser checks grade the work.",
     "skills": 10,
-    "agents": 6,
+    "agents": 5,
     "hooks": 26
   },
   {
     "key": "ship",
     "label": "Ship",
     "line": "Commit, PR, CI and release.",
-    "skills": 10,
+    "skills": 9,
     "agents": 6,
     "hooks": 11
   },
@@ -552,9 +525,9 @@ export const LIBRARY_STATIONS: LibraryStation[] = [
 ];
 
 export const LIBRARY_COUNTS: LibraryCounts = {
-  "items": 213,
-  "skills": 61,
-  "agents": 33,
+  "items": 206,
+  "skills": 58,
+  "agents": 29,
   "hooks": 119,
   "skillScopedHooks": 10,
   "skillsWithHooks": 8
@@ -659,15 +632,6 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "description": "Creates Conventional Commits with scope detection, co-author lines and hook compliance; blocks secrets and generated-only files. Use when asked to commit, save progress or write a commit message, not for incidental commits.",
     "command": true,
     "scopedHooks": 1
-  },
-  {
-    "id": "skill:competitive-analysis",
-    "kind": "skill",
-    "name": "competitive-analysis",
-    "station": "plan",
-    "description": "Porter's Five Forces, SWOT, competitor profiles, feature gaps and battlecards. Use when analyzing market position or building sales battlecards.",
-    "command": false,
-    "scopedHooks": 0
   },
   {
     "id": "skill:component-search",
@@ -865,24 +829,6 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "station": "build",
     "description": "Builds a new feature with parallel backend, frontend, test and security agents in worktrees, then verifies. Use when asked to build, add or scaffold a feature, endpoint or component. Not for fixing, reviewing or testing existing code.",
     "command": true,
-    "scopedHooks": 0
-  },
-  {
-    "id": "skill:issue-progress-tracking",
-    "kind": "skill",
-    "name": "issue-progress-tracking",
-    "station": "ship",
-    "description": "GitHub issue workflow ceremony using gh CLI, labels issues as in-progress, creates feature branches (issue/N-description), commits with issue references, posts progress comments, and links PRs with Closes #N. Keeps issues in sync with development work. Use when starting work on an issue, tracking progress, or completing work with a PR.",
-    "command": false,
-    "scopedHooks": 0
-  },
-  {
-    "id": "skill:market-sizing",
-    "kind": "skill",
-    "name": "market-sizing",
-    "station": "plan",
-    "description": "TAM, SAM and SOM with top-down and bottom-up estimates and cross-checked assumptions. Use when sizing a market or preparing pitch market slides.",
-    "command": false,
     "scopedHooks": 0
   },
   {
@@ -1111,39 +1057,6 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "scopedHooks": 0
   },
   {
-    "id": "agent:accessibility-specialist",
-    "kind": "agent",
-    "name": "accessibility-specialist",
-    "station": "check",
-    "description": "Accessibility expert: WCAG 2.2 audits, screen reader compat, keyboard navigation, ARIA patterns, automated a11y testing. Use when a UI needs an accessibility audit or fix.",
-    "keywords": [
-      "accessibility",
-      "a11y",
-      "wcag",
-      "screen reader",
-      "keyboard",
-      "aria",
-      "focus"
-    ],
-    "model": "sonnet"
-  },
-  {
-    "id": "agent:ai-safety-auditor",
-    "kind": "agent",
-    "name": "ai-safety-auditor",
-    "station": "guard",
-    "description": "AI safety and security auditor for LLM systems. Red teaming, prompt injection, jailbreak testing, guardrail validation, and OWASP LLM compliance. Use when an LLM feature needs a safety or red-team audit.",
-    "keywords": [
-      "ai safety",
-      "red team",
-      "prompt injection",
-      "jailbreak",
-      "guardrails",
-      "owasp llm"
-    ],
-    "model": "opus"
-  },
-  {
     "id": "agent:backend-system-architect",
     "kind": "agent",
     "name": "backend-system-architect",
@@ -1267,25 +1180,6 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
       "flaky",
       "systematic root cause analysis",
       "execution path tracing"
-    ],
-    "model": "sonnet"
-  },
-  {
-    "id": "agent:demo-producer",
-    "kind": "agent",
-    "name": "demo-producer",
-    "station": "build",
-    "description": "Demo video producer for skills, agents, plugins, tutorials, CLI tools and code walkthroughs: VHS terminal recording, Remotion. Use for showcase, marketing or process films.",
-    "keywords": [
-      "demo",
-      "video",
-      "marketing",
-      "showcase",
-      "terminal recording",
-      "remotion",
-      "composition",
-      "polished",
-      "universal"
     ],
     "model": "sonnet"
   },
@@ -1609,22 +1503,6 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
       "xss",
       "csrf",
       "secrets"
-    ],
-    "model": "opus"
-  },
-  {
-    "id": "agent:security-layer-auditor",
-    "kind": "agent",
-    "name": "security-layer-auditor",
-    "station": "build",
-    "description": "Security layer auditor who verifies defense-in-depth implementation across 8 security layers, from edge to storage, ensuring comprehensive protection.",
-    "keywords": [
-      "defense in depth",
-      "security layer",
-      "edge",
-      "storage",
-      "network",
-      "application"
     ],
     "model": "opus"
   },
