@@ -1,0 +1,8 @@
+{
+  "slug": "testdiet-5670-followup-home-guard",
+  "source": "docs/chore--testdiet-5670-followup/index.html",
+  "title": "The home dir guard and the 5670 follow-ups",
+  "description": "Pick a follow-up check and see what a test could do before it, and what stops it now.",
+  "tags": ["testing", "ci", "hooks"],
+  "date": "2026-12-08"
+}
