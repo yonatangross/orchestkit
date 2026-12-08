@@ -8,14 +8,14 @@
 # auto_merge_enabled starts a new run, so the required check goes back to
 # pending, then red. The seconds before GitHub queues that run are not covered.
 #
-# zizmor dangerous-triggers: accepted. pull_request_target takes this file from
-# main, so the PR being judged cannot rewrite it. No PR code is checked out or
-# run, the token is read-only and no secret is referenced.
+# pull_request_target takes this file from main, so the PR being judged cannot
+# rewrite it. No PR code is checked out or run, the token is read-only and no
+# secret is referenced. The audited zizmor exception is in .github/zizmor.yml.
 
 name: Release Guard
 
 on:
-  pull_request_target: # zizmor: ignore[dangerous-triggers]
+  pull_request_target:
     types: [opened, synchronize, reopened, ready_for_review, edited, auto_merge_enabled, auto_merge_disabled]
     branches: [main]
 

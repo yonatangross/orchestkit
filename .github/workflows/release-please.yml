@@ -151,7 +151,7 @@ jobs:
           # or a network blip all produced an empty string and the step reported
           # "No open release PR" and exited 0 green. Separate the two outcomes:
           # a failed query is an error, an empty result is a notice.
-          if ! PR_LIST=$(gh pr list --state open --base main --head release-please--branches--main --json headRefName,author,number,isCrossRepository 2>&1); then
+          if ! PR_LIST=$(gh pr list --state open --base main --head release-please--branches--main --limit 500 --json headRefName,author,number,isCrossRepository 2>&1); then
             echo "::error::gh pr list failed while looking for the release PR: ${PR_LIST}"
             exit 1
           fi
@@ -280,7 +280,7 @@ jobs:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
         run: |
           set -uo pipefail
-          if ! PR_LIST=$(gh pr list --state open --base main --head release-please--branches--main --json headRefName,author,number,isCrossRepository 2>&1); then
+          if ! PR_LIST=$(gh pr list --state open --base main --head release-please--branches--main --limit 500 --json headRefName,author,number,isCrossRepository 2>&1); then
             echo "::error::gh pr list failed while looking for the release PR: ${PR_LIST}"
             exit 1
           fi

@@ -1080,6 +1080,12 @@ jobs:
           # Base branch's policy on a PR; the fetch step above provides the ref.
           script=scripts/ci/heavy-scope.sh
           if [ "$EVENT_NAME" = "pull_request" ]; then
+            # Fail closed: an unreadable base is not the same as a base that
+            # has no script, and must never fall back to the PR's own copy.
+            git rev-parse --verify --quiet "origin/${BASE_REF}^{commit}" > /dev/null || {
+              echo "::error::origin/${BASE_REF} is not readable; refusing the PR's scope script."
+              exit 1
+            }
             if git cat-file -e "origin/${BASE_REF}:${script}"; then
               git show "origin/${BASE_REF}:${script}" > "${RUNNER_TEMP}/heavy-scope.sh"
               script="${RUNNER_TEMP}/heavy-scope.sh"

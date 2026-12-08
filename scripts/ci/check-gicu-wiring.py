@@ -210,9 +210,15 @@ for wf in sorted((root / ".github/workflows").glob("*.yml")):
     for job_name, job in (yaml.safe_load(wf.read_text()).get("jobs") or {}).items():
         for s in job.get("steps") or []:
             if str(s.get("uses", "")).startswith(ACTION):
-                if str(s.get("with", {}).get("skip-github-pull-request", "false")).lower() != "true":
+                if (
+                    str(s.get("with", {}).get("skip-github-pull-request", "false")).lower()
+                    != "true"
+                ):
                     openers.append(f"{wf.name}:{job_name}")
-check(openers == ["weekly-release.yml:open"], f"only the train can open a release PR (found {openers})")
+check(
+    openers == ["weekly-release.yml:open"],
+    f"only the train can open a release PR (found {openers})",
+)
 
 engine = jobs("release-please.yml")["release-please"]
 for name in (
@@ -226,15 +232,25 @@ for name in (
 
 # 5. The weekly train --------------------------------------------------------
 train_doc = yaml.safe_load((root / ".github/workflows/weekly-release.yml").read_text())
-check(set(train_doc[True]) == {"schedule", "workflow_dispatch"}, "the train has exactly two triggers")
+check(
+    set(train_doc[True]) == {"schedule", "workflow_dispatch"}, "the train has exactly two triggers"
+)
 train = train_doc["jobs"]
-check(train["open"].get("needs") == "validate" and "if" not in train["open"], "a rejected trigger skips `open`")
+check(
+    train["open"].get("needs") == "validate" and "if" not in train["open"],
+    "a rejected trigger skips `open`",
+)
 check("secrets." not in yaml.safe_dump(train["validate"]), "validation holds no secret")
 validate = train["validate"]["steps"][0]["run"]
 
 
 def accepted(event: str, reason: str, ref: str = "refs/heads/main") -> bool:
-    env = {"EVENT_NAME": event, "HOTFIX_REASON": reason, "REF": ref, "GITHUB_STEP_SUMMARY": str(tmp / "sum")}
+    env = {
+        "EVENT_NAME": event,
+        "HOTFIX_REASON": reason,
+        "REF": ref,
+        "GITHUB_STEP_SUMMARY": str(tmp / "sum"),
+    }
     return run(validate, env)[0] == 0
 
 
@@ -243,7 +259,10 @@ check(accepted("workflow_dispatch", "broken hook release"), "a reasoned hotfix i
 check(not accepted("workflow_dispatch", ""), "an empty reason is refused")
 check(not accepted("workflow_dispatch", " "), "a blank reason is refused")
 check(not accepted("workflow_dispatch", "x  y   z"), "a token reason is refused")
-check(not accepted("workflow_dispatch", "broken hook release", "refs/heads/topic"), "a hotfix off main is refused")
+check(
+    not accepted("workflow_dispatch", "broken hook release", "refs/heads/topic"),
+    "a hotfix off main is refused",
+)
 check(not accepted("push", "broken hook release"), "no other event is accepted")
 
 # 6. release-guard (defense in depth) ----------------------------------------
@@ -285,10 +304,187 @@ check(guard(None, []) != 0, "an unreadable PR is red")
 doc = yaml.safe_load((root / ".github/workflows/release-guard.yml").read_text())
 check(set(doc[True]) == {"pull_request_target"}, "the guard's definition only comes from main")
 types = set(doc[True]["pull_request_target"]["types"])
-check({"auto_merge_enabled", "auto_merge_disabled", "synchronize"} <= types, "arming and disarming rerun the guard")
+check(
+    {"auto_merge_enabled", "auto_merge_disabled", "synchronize"} <= types,
+    "arming and disarming rerun the guard",
+)
 gate = doc["jobs"]["guard"]
-check(gate["name"] == "release-guard" and "if" not in gate, "the required check is release-guard and never skips")
+check(
+    gate["name"] == "release-guard" and "if" not in gate,
+    "the required check is release-guard and never skips",
+)
 check(set(gate["permissions"].values()) == {"read"}, "the guard token cannot write")
+checkouts = [
+    s["with"] for s in gate["steps"] if str(s.get("uses", "")).startswith("actions/checkout@")
+]
+check(
+    checkouts
+    == [
+        {
+            "ref": "${{ github.event.repository.default_branch }}",
+            "sparse-checkout": "scripts/ci",
+            "persist-credentials": False,
+        }
+    ],
+    "the one checkout is the default branch's scripts/ci, never the PR head",
+)
+runs = [s for s in gate["steps"] if "run" in s]
+check(
+    [s["run"].strip() for s in runs] == ["bash scripts/ci/release-guard.sh"]
+    and "if" not in runs[0],
+    "the one run step is the guard script, unconditionally",
+)
+check(
+    "zizmor: ignore" not in (root / ".github/workflows/release-guard.yml").read_text(),
+    "no inline zizmor ignore",
+)
+zz = yaml.safe_load((root / ".github/zizmor.yml").read_text())
+check(
+    "release-guard.yml" in zz["rules"]["dangerous-triggers"]["ignore"],
+    "the audited exception is in zizmor.yml",
+)
+
+# The two API reads: the list of PRs at the sha is paginated.
+log = tmp / "gh.log"
+log.write_text("")
+first = [pr(1, "feat/x", False)]
+second = [pr(2, R, True)]
+(tmp / "page1.json").write_text(json.dumps(first))
+(tmp / "page2.json").write_text(json.dumps(second))
+stub = fake_gh(
+    f'printf "%s\\n" "$*" >> {log}\n'
+    f'case "$*" in\n'
+    f"  *--paginate*commits/abc/pulls*) cat {tmp}/page1.json {tmp}/page2.json ;;\n"
+    f"  *commits/abc/pulls*) cat {tmp}/page1.json ;;\n"
+    f'  *) printf \'{{"number":1,"state":"open","base":{{"ref":"main"}},"head":{{"ref":"feat/x"}},"auto_merge":null}}\' ;;\n'
+    f"esac"
+)
+rc, _ = run(
+    f"bash {root}/scripts/ci/release-guard.sh",
+    {"GITHUB_REPOSITORY": "o/r", "PR_NUMBER": "1", "HEAD_SHA": "abc", "GH_TOKEN": "x"},
+    stub,
+)
+check(rc == 1, "an armed release PR on page two of the sha's PRs is found")
+
+# 6b. Release PR lookups -----------------------------------------------------
+LOOKUP = "--base main --head release-please--branches--main --limit 500"
+found_prs = [
+    {
+        "number": 9,
+        "headRefName": R,
+        "isCrossRepository": True,
+        "mergeStateStatus": "BEHIND",
+        "author": {"login": "app/orchestkit-release-bot"},
+    },
+    {
+        "number": 7,
+        "headRefName": R,
+        "isCrossRepository": False,
+        "mergeStateStatus": "BEHIND",
+        "author": {"login": "app/orchestkit-release-bot"},
+    },
+]
+engine_text = (root / ".github/workflows/release-please.yml").read_text()
+listings = [
+    line
+    for line in engine_text.splitlines()
+    if "gh pr list --state open" in line and "PR_LIST=" in line
+]
+check(
+    len(listings) == 2 and all(LOOKUP in line for line in listings),
+    "both healing lookups ask for the exact branch, limit 500",
+)
+filters = re.findall(r"jq -c '(\[\.\[\][^']*\]\[0\])'", engine_text)
+check(len(filters) == 2, "both healing lookups have a filter")
+for i, expr in enumerate(filters):
+    picked = subprocess.run(
+        ["jq", "-c", expr], input=json.dumps(found_prs), capture_output=True, text=True, check=True
+    )
+    check(json.loads(picked.stdout)["number"] == 7, f"healing lookup {i + 1} ignores a fork PR")
+
+keep = step(jobs("weekly-release.yml")["open"], "name", "Keep open release PR up to date")
+check(
+    LOOKUP.split()[-1] == "500" and "--limit 500" in keep["run"],
+    "the train lookup has the 500 limit",
+)
+
+
+def updated(prs: list) -> str:
+    log.write_text("")
+    (tmp / "prs.json").write_text(json.dumps(prs))
+    # `gh pr list --jq X` is emulated with the real jq.
+    stub = fake_gh(
+        f'printf "%s\\n" "$*" >> {log}\n'
+        'if [ "$2" = list ]; then\n'
+        '  while [ "$#" -gt 0 ]; do [ "$1" = --jq ] && expr="$2"; shift; done\n'
+        f'  jq -c "$expr" {tmp}/prs.json\n'
+        "fi"
+    )
+    run(keep["run"], {"GH_TOKEN": "x", "GH_REPO": "o/r"}, stub)
+    return " ".join(line for line in log.read_text().splitlines() if "update-branch" in line)
+
+
+check(updated(found_prs) == "pr update-branch 7", "the train updates only the bot's own branch")
+check(updated(found_prs[:1]) == "", "a fork-only match updates nothing")
+
+# 6c. The base branch's scope policy decides ---------------------------------
+
+
+def scope_step(job: str, base_has_script: bool, base_readable: bool = True) -> tuple[int, str]:
+    """Run a job's scope step in a scratch clone; report which script ran."""
+    work = Path(tempfile.mkdtemp(dir=tmp))
+    git = [
+        "git",
+        "-c",
+        "user.name=t",
+        "-c",
+        "user.email=t@t",
+        "-c",
+        "commit.gpgsign=false",
+        "-c",
+        "core.hooksPath=/dev/null",
+    ]
+
+    def sh(*args: str, cwd: Path) -> None:
+        subprocess.run([*git, *args], cwd=cwd, check=True, capture_output=True)
+
+    def write(repo: Path, who: str) -> None:
+        (repo / "scripts/ci").mkdir(parents=True, exist_ok=True)
+        (repo / "scripts/ci/heavy-scope.sh").write_text(f"echo ran={who}\n")
+
+    origin = work / "origin"
+    origin.mkdir()
+    sh("init", "-q", "-b", "main", cwd=origin)
+    if base_has_script:
+        write(origin, "base")
+    (origin / "f").write_text("x")
+    sh("add", "-A", cwd=origin)
+    sh("commit", "-qm", "base", cwd=origin)
+    head = work / "head"
+    sh("clone", "-q", str(origin), str(head), cwd=work)
+    write(head, "head")
+    steps = ci[job]["steps"]
+    script = next(s["run"] for s in steps if s.get("id") == "scope")
+    out = work / "output"
+    env = {
+        **BASE_ENV,
+        "EVENT_NAME": "pull_request",
+        "BASE_REF": "main" if base_readable else "gone",
+        "RUNNER_TEMP": str(work),
+        "GITHUB_OUTPUT": str(out),
+    }
+    done = subprocess.run(["bash", "-c", script], cwd=head, env=env, capture_output=True, text=True)
+    return done.returncode, out.read_text().strip() if out.exists() else ""
+
+
+for job in ("heavy-scope", "agent-skill-tests"):
+    check(scope_step(job, True) == (0, "ran=base"), f"{job}: the base branch's script decides")
+    check(
+        scope_step(job, False) == (0, "ran=head"),
+        f"{job}: the head copy only while the base has none",
+    )
+    rc, out = scope_step(job, True, base_readable=False)
+    check(rc != 0 and out == "", f"{job}: an unreadable base fails closed")
 
 # 7. CODEOWNERS --------------------------------------------------------------
 rows = [

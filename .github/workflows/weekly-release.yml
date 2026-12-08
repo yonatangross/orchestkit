@@ -97,7 +97,7 @@ jobs:
         run: |
           set -uo pipefail
           if ! PR=$(gh pr list --state open --base main --head release-please--branches--main \
-                 --json number,mergeStateStatus,isCrossRepository,author \
+                 --limit 500 --json number,mergeStateStatus,isCrossRepository,author \
                  --jq '[.[] | select(.isCrossRepository != true) | select(.author.login | test("orchestkit-release-bot"))][0]'); then
             echo "::warning::Could not look up the release PR; not updated."
             exit 0

@@ -75,7 +75,7 @@ mutate() {
   rm -rf "$copy"
   mkdir -p "$copy/.github" "$copy/scripts"
   cp -R "$ROOT/.github/workflows" "$copy/.github/workflows"
-  cp "$ROOT/.github/CODEOWNERS" "$copy/.github/CODEOWNERS"
+  cp "$ROOT/.github/CODEOWNERS" "$ROOT/.github/zizmor.yml" "$copy/.github/"
   cp -R "$ROOT/scripts/ci" "$copy/scripts/ci"
   if ! python3 -c 'import sys,pathlib
 p=pathlib.Path(sys.argv[1]); s=p.read_text(); old,new=sys.argv[2],sys.argv[3]
@@ -114,8 +114,21 @@ mutate "coverage exempted on the release PR again" .github/workflows/ci.yml \
 mutate "armed auto-merge is let through" scripts/ci/release-guard.sh 'select(.auto_merge != null)' 'select(.auto_merge == "never")'
 mutate "only the triggering PR is judged" scripts/ci/release-guard.sh '"$tmp/pr.json" "$tmp/at-sha.json")' '"$tmp/pr.json")'
 mutate "arming no longer reruns the guard" "$GUARD" 'auto_merge_enabled, ' ''
-mutate "the guard gains an untrusted trigger" "$GUARD" '  pull_request_target: # zizmor' '  pull_request_review:
-  pull_request_target: # zizmor'
+mutate "the guard gains an untrusted trigger" "$GUARD" '  pull_request_target:' '  pull_request_review:
+  pull_request_target:'
+mutate "the guard checks out the PR head" "$GUARD" \
+  'ref: ${{ github.event.repository.default_branch }}' 'ref: ${{ github.event.pull_request.head.sha }}'
+mutate "the guard step is skipped" "$GUARD" '    name: release-guard' '    name: release-guard
+    if: false'
+mutate "the zizmor exception goes inline again" "$GUARD" '  pull_request_target:' '  pull_request_target: # zizmor: ignore[dangerous-triggers]'
+mutate "the guard reads one page of PRs" scripts/ci/release-guard.sh 'gh api --paginate' 'gh api'
+mutate "an unreadable base falls back to the PR script" .github/workflows/ci.yml \
+  'git rev-parse --verify --quiet "origin/${BASE_REF}^{commit}" > /dev/null || {' 'true || {'
+mutate "heavy-scope runs the PR head copy" .github/workflows/ci.yml \
+  'script="${RUNNER_TEMP}/heavy-scope.sh"' 'script=scripts/ci/heavy-scope.sh'
+mutate "a healing lookup trusts forks again" "$RP" ' | select(.isCrossRepository != true)' ''
+mutate "the train updates a fork branch" "$TRAIN" 'select(.isCrossRepository != true) | ' ''
+mutate "a lookup drops the 500 limit" "$RP" ' --limit 500' ''
 mutate "a catch-all owner returns" .github/CODEOWNERS '/.github/ @yonatangross' '* @yonatangross
 /.github/ @yonatangross'
 
