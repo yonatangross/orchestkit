@@ -5,6 +5,19 @@ All notable changes to the OrchestKit Claude Code Plugin will be documented in t
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [10.25.4](https://github.com/yonatangross/orchestkit/compare/v10.25.3...v10.25.4) (2026-12-08)
+
+
+### Bug Fixes
+
+* **ci:** link playgrounds at a commit sha until /lab/ is live ([#5648](https://github.com/yonatangross/orchestkit/issues/5648)) ([46a6fae](https://github.com/yonatangross/orchestkit/commit/46a6faeb9ae388476b7727e59cd950aa7005520a))
+* **docs:** rewrite relative links in generated skill pages ([#5652](https://github.com/yonatangross/orchestkit/issues/5652)) ([01be566](https://github.com/yonatangross/orchestkit/commit/01be56650d28cb814c93ec483a31e6890403a7dc))
+
+
+### Miscellaneous
+
+* **deps:** weekly upstream pin sync ([#5645](https://github.com/yonatangross/orchestkit/issues/5645)) ([971291e](https://github.com/yonatangross/orchestkit/commit/971291ef7910b38f33ff2f8d18d5aa63cf94a369))
+
 ## [10.25.3](https://github.com/yonatangross/orchestkit/compare/v10.25.2...v10.25.3) (2026-12-07)
 
 

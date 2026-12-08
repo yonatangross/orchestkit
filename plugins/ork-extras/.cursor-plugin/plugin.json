@@ -1,6 +1,6 @@
 {
   "name": "ork-extras",
-  "version": "10.25.3",
+  "version": "10.25.4",
   "description": "Opt-in OrchestKit skills: distributed-systems (reference) and swarm-migrate (slash-only migration tool). Skills only, no agents or hooks. Install next to ork.",
   "author": {
     "name": "Yonatan Gross",
