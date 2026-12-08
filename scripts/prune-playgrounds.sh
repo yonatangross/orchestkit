@@ -88,7 +88,7 @@ archive_copy() {
 # head), empty if none. The branch name carries a timestamp, so a lookup by the
 # new branch can never find it; a re-run before merge would open a duplicate.
 find_open_prune_pr() {
-  gh pr list --state open --base main --json url,headRefName \
+  gh pr list --state open --base main --limit 1000 --json url,headRefName \
     --jq '[.[] | select(.headRefName | startswith("chore/prune-playgrounds-"))][0].url // empty'
 }
 
