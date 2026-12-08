@@ -2,20 +2,22 @@ name: Tests & Security
 
 on:
   push:
-    branches: [main, dev]
+    branches: [main]
   pull_request:
-    branches: [main, dev]
+    branches: [main]
   merge_group:
   workflow_dispatch:
   schedule:
-    # Nightly at 2 AM UTC
+    # Nightly at 2 AM UTC. Owns the heavy gates that PRs and pushes skip
+    # (see the heavy-scope job).
     - cron: '0 2 * * *'
 
 permissions: {}
 
-# Cancel in-progress runs on new commits to same branch
+# Cancel in-progress runs on new commits to same branch. The event is part of
+# the group so a push to main cannot cancel the nightly run on the same ref.
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 
 env:
@@ -32,6 +34,60 @@ jobs:
     permissions:
       contents: read
       pull-requests: read
+
+  # Which heavy gates this run owes (lean-ci). Policy and file lists live in
+  # scripts/ci/heavy-scope.sh. Consumers skip only on a successful, explicit
+  # "false", and CI Summary fails when this job does not succeed.
+  heavy-scope:
+    name: Heavy Scope
+    permissions:
+      contents: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    outputs:
+      deps: ${{ steps.scope.outputs.deps }}
+      hooks: ${{ steps.scope.outputs.hooks }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts/ci
+
+      - name: Decide
+        id: scope
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          HEAD_REF: ${{ github.head_ref }}
+          BASE_REF: ${{ github.base_ref }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          # On a PR the BASE branch's policy decides, so a PR cannot rewrite
+          # its own scope (the rp-diff-gate pattern). While the base has no
+          # script, no head script runs at all and the run owes everything.
+          script=scripts/ci/heavy-scope.sh
+          if [ "$EVENT_NAME" = "pull_request" ]; then
+            # The event's base commit, not the branch tip: the tip can move
+            # after the event and would change the policy or the "no script" answer.
+            if [ -z "$BASE_SHA" ] || ! git fetch --no-tags --depth=1 origin "$BASE_SHA"; then
+              echo "::error::The event's base commit is missing or cannot be fetched."
+              exit 1
+            fi
+            if git cat-file -e "${BASE_SHA}:${script}"; then
+              git show "${BASE_SHA}:${script}" > "${RUNNER_TEMP}/heavy-scope.sh"
+              script="${RUNNER_TEMP}/heavy-scope.sh"
+            else
+              echo "::notice::The base branch has no heavy-scope.sh yet; every gate is owed."
+              printf 'deps=true\nhooks=true\nfull=true\n' > scope.txt
+              cat scope.txt
+              cat scope.txt >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+          fi
+          bash "$script" > scope.txt
+          cat scope.txt
+          cat scope.txt >> "$GITHUB_OUTPUT"
 
   # ============================================================================
   # STAGE 0: Build + Artifacts (< 1m)
@@ -427,6 +483,9 @@ jobs:
     name: Dependency Audit
     permissions:
       contents: read
+    # PRs that touch dependency files, release PRs, nightly and dispatch.
+    needs: heavy-scope
+    if: ${{ !cancelled() && !(needs.heavy-scope.result == 'success' && needs.heavy-scope.outputs.deps == 'false') }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -442,8 +501,8 @@ jobs:
       # On a pull request this row judges the CHANGE through the one gate script the pre-push hook and
       # "Security Tests" use (orchestkit row 10, part 2): advisories in packages the PR adds or changes,
       # and high or critical anywhere in any lockfile. It diffs against the base tip, so the base must
-      # be fetched (the Performance job's step is the model); a missing base fails closed. On push to
-      # main the two whole-tree steps below run exactly as before, and the scheduled workflow owns the rest.
+      # be fetched (the Performance job's step is the model); a missing base fails closed. The job runs
+      # only when heavy-scope owes it; the two whole-tree steps below cover nightly, dispatch and merge queues.
       - name: Fetch the base branch for the change audit
         if: github.event_name == 'pull_request'
         env:
@@ -1185,8 +1244,11 @@ jobs:
     name: Hook Coverage
     permissions:
       contents: read
-    needs: [unit-tests, security-tests, rp-gate]
-    if: ${{ !cancelled() && needs.unit-tests.result == 'success' && needs.security-tests.result == 'success' && !(needs.rp-gate.result == 'success' && needs.rp-gate.outputs.skip == 'true') }}
+    needs: [unit-tests, security-tests, heavy-scope]
+    # Release PRs, hooks-touching PRs, nightly and dispatch (lean-ci).
+    # Deliberately NOT exempted by rp-gate: that gate skips Unit Tests on the
+    # release PR, so a skipped unit-tests is accepted here and coverage runs.
+    if: ${{ !cancelled() && (needs.unit-tests.result == 'success' || needs.unit-tests.result == 'skipped') && needs.security-tests.result == 'success' && !(needs.heavy-scope.result == 'success' && needs.heavy-scope.outputs.hooks == 'false') }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -1246,75 +1308,96 @@ jobs:
     name: CI Summary
     permissions:
       contents: read
-    needs: [rp-gate, build-plugins, lint, security-audit, secret-scanning, playground-check, unit-tests, hook-typescript-tests, security-tests, integration-tests, performance-tests, compliance-tests, agent-skill-tests, manifest-schema-tests, eval-static, system-tests, coverage-report]
+    needs: [rp-gate, heavy-scope, build-plugins, mods-validation, lint, security-audit, secret-scanning, playground-check, unit-tests, hook-typescript-tests, security-tests, integration-tests, performance-tests, compliance-tests, agent-skill-tests, manifest-schema-tests, eval-static, system-tests, coverage-report]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     if: always()
     steps:
       - name: Check all jobs
+        # Every value reaches the shell through env: nothing is expanded into
+        # the script text, so a job output can never become shell source.
+        env:
+          RP_GATE: ${{ needs.rp-gate.result }}
+          HEAVY_SCOPE: ${{ needs.heavy-scope.result }}
+          OWES_DEPS: ${{ needs.heavy-scope.outputs.deps }}
+          OWES_HOOKS: ${{ needs.heavy-scope.outputs.hooks }}
+          BUILD: ${{ needs.build-plugins.result }}
+          MODS: ${{ needs.mods-validation.result }}
+          PLAYGROUND: ${{ needs.playground-check.result }}
+          LINT: ${{ needs.lint.result }}
+          DEPENDENCY_AUDIT: ${{ needs.security-audit.result }}
+          SECRET_SCAN: ${{ needs.secret-scanning.result }}
+          UNIT: ${{ needs.unit-tests.result }}
+          HOOK_TS: ${{ needs.hook-typescript-tests.result }}
+          SECURITY_TESTS: ${{ needs.security-tests.result }}
+          INTEGRATION: ${{ needs.integration-tests.result }}
+          PERFORMANCE: ${{ needs.performance-tests.result }}
+          COMPLIANCE: ${{ needs.compliance-tests.result }}
+          AGENTS_SKILLS: ${{ needs.agent-skill-tests.result }}
+          MANIFESTS: ${{ needs.manifest-schema-tests.result }}
+          EVAL_STATIC: ${{ needs.eval-static.result }}
+          SYSTEM: ${{ needs.system-tests.result }}
+          COVERAGE: ${{ needs.coverage-report.result }}
         run: |
           echo "=== CI Summary ==="
-          echo "Release-please gate: ${{ needs.rp-gate.result }}  (any non-success result turns this summary red: a gate that could not decide must never read as green)"
-          echo "Build: ${{ needs.build-plugins.result }}"
-          echo "Lint: ${{ needs.lint.result }}"
-          echo "Security Audit: ${{ needs.security-audit.result }}"
-          echo "Secret Scanning: ${{ needs.secret-scanning.result }}"
-          echo "PR Playground: ${{ needs.playground-check.result }}  (required check — gates merge on its own; not re-aggregated here)"
-          echo "Unit Tests: ${{ needs.unit-tests.result }}"
-          echo "Hook TS Tests: ${{ needs.hook-typescript-tests.result }}"
-          echo "Security Tests: ${{ needs.security-tests.result }}"
-          echo "Integration Tests: ${{ needs.integration-tests.result }}"
-          echo "Performance Tests: ${{ needs.performance-tests.result }}"
-          echo "Compliance Tests: ${{ needs.compliance-tests.result }}"
-          echo "Agent & Skill Tests: ${{ needs.agent-skill-tests.result }}"
-          echo "Manifests & Schemas: ${{ needs.manifest-schema-tests.result }}"
-          echo "Static Analysis Pipeline: ${{ needs.eval-static.result }}"
-          echo "System Tests: ${{ needs.system-tests.result }}"
-          echo "Coverage Report: ${{ needs.coverage-report.result }}"
+          RESULTS=(BUILD MODS PLAYGROUND LINT DEPENDENCY_AUDIT SECRET_SCAN UNIT HOOK_TS SECURITY_TESTS INTEGRATION PERFORMANCE COMPLIANCE AGENTS_SKILLS MANIFESTS EVAL_STATIC SYSTEM COVERAGE)
+          for name in RP_GATE HEAVY_SCOPE "${RESULTS[@]}"; do
+            echo "${name}: ${!name}"
+          done
 
-          # ADVISORY jobs are reported above but MUST NOT fail this summary.
-          #
-          # playground-check asks for a hand-authored HTML playground per PR.
-          # It IS in the repo's required-status-checks list, so a red
-          # playground-check already makes the PR unmergeable on its own.
-          # This summary is ALSO required, so counting playground-check in the
-          # blocking loop below would fail the same PR twice for one cause and
-          # obscure which gate actually needs attention. It is therefore
-          # reported here but deliberately NOT re-aggregated.
-          #
-          # Do not describe this gate as "advisory" — it blocks. The exemptions
-          # are branch-based (bot PRs, and the dependabot/ release-please/
-          # renovate/ chore-cc-snapshot-/ ci/ prefixes), not severity-based.
-          if [[ "${{ needs.playground-check.result }}" == "failure" ]]; then
-            echo "::warning title=PR Playground::No playground found for this PR. The PR Playground check is REQUIRED and will block merge until this is resolved (this summary does not re-aggregate it). Add docs/<branch-slug>/*.html, or use a documented exempt branch prefix if the change has no user-visible surface."
+          # This summary is the one fan-in for ci.yml (lean-ci): it aggregates
+          # EVERY job here, so branch protection can require it alone for this
+          # workflow. playground-check blocks; its exemptions are branch-based
+          # (bot PRs and the dependabot/ release-please/ renovate/
+          # chore-cc-snapshot-/ ci/ prefixes), not severity-based.
+          if [[ "$PLAYGROUND" == "failure" ]]; then
+            echo "::error title=PR Playground::No playground found for this PR. Add docs/<branch-slug>/*.html, or use a documented exempt branch prefix if the change has no user-visible surface."
           fi
 
-          # Fail only on explicit failures (skipped jobs are OK - they use path filters)
+          # Fail only on explicit failures (skipped jobs are OK - they are scoped by job-level if)
           FAILED=0
           # The release-please gate is the one job a "skipped" result cannot
           # excuse: a gate that failed, cancelled or skipped means the heavy
           # suites ran (or should have) and this summary must not read green
           # off an undecided gate (#5470).
-          if [[ "${{ needs.rp-gate.result }}" != "success" ]]; then
-            echo "::error::rp-gate result is ${{ needs.rp-gate.result }}, not success: the release-please diff gate could not decide"
+          if [[ "$RP_GATE" != "success" ]]; then
+            echo "::error::rp-gate result is ${RP_GATE}, not success: the release-please diff gate could not decide"
             FAILED=1
           fi
-          for result in \
-            "${{ needs.build-plugins.result }}" \
-            "${{ needs.lint.result }}" \
-            "${{ needs.security-audit.result }}" \
-            "${{ needs.secret-scanning.result }}" \
-            "${{ needs.unit-tests.result }}" \
-            "${{ needs.hook-typescript-tests.result }}" \
-            "${{ needs.security-tests.result }}" \
-            "${{ needs.integration-tests.result }}" \
-            "${{ needs.performance-tests.result }}" \
-            "${{ needs.compliance-tests.result }}" \
-            "${{ needs.agent-skill-tests.result }}" \
-            "${{ needs.manifest-schema-tests.result }}" \
-            "${{ needs.eval-static.result }}" \
-            "${{ needs.system-tests.result }}" \
-            "${{ needs.coverage-report.result }}"; do
+          if [[ "$HEAVY_SCOPE" != "success" ]]; then
+            echo "::error::heavy-scope result is ${HEAVY_SCOPE}, not success: the heavy gate scope was not decided"
+            FAILED=1
+          elif [[ "$OWES_DEPS" != "true" && "$OWES_DEPS" != "false" ]] || [[ "$OWES_HOOKS" != "true" && "$OWES_HOOKS" != "false" ]]; then
+            echo "::error::heavy-scope printed something other than true or false"
+            FAILED=1
+          fi
+          # Secret Scanning runs on every event: skipped is as bad as failed.
+          if [[ "$SECRET_SCAN" != "success" ]]; then
+            echo "::error::Secret Scanning ended ${SECRET_SCAN}; it must succeed on every run"
+            FAILED=1
+          fi
+          # Jobs with no job-level `if` run on every event: skipped is as bad as
+          # failed for them. Only the jobs with a declared scope (Dependency
+          # Audit, Hook Coverage, and the ones the release-please diff gate
+          # skips) may report skipped, and the two checks below cover the first
+          # two of those.
+          for name in BUILD MODS LINT SECURITY_TESTS COMPLIANCE AGENTS_SKILLS MANIFESTS; do
+            if [[ "${!name}" != "success" ]]; then
+              echo "::error::${name} ended ${!name}; it has no scope condition and must succeed on every run"
+              FAILED=1
+            fi
+          done
+          # A gate this run owes must have RUN, not merely not failed.
+          if [[ "$OWES_DEPS" == "true" && "$DEPENDENCY_AUDIT" != "success" ]]; then
+            echo "::error::Dependency Audit was owed and ended ${DEPENDENCY_AUDIT}"
+            FAILED=1
+          fi
+          if [[ "$OWES_HOOKS" == "true" && "$COVERAGE" != "success" ]]; then
+            echo "::error::Hook Coverage was owed and ended ${COVERAGE}"
+            FAILED=1
+          fi
+          for name in "${RESULTS[@]}"; do
+            result="${!name}"
             if [[ "$result" == "failure" || "$result" == "cancelled" ]]; then
               FAILED=1
             fi
