@@ -6,6 +6,10 @@ description: "Frontend developer: React 19/TypeScript components, optimistic upd
 <span className="badge badge-gray">inherit</span>
  <span className="badge badge-gray">frontend</span>
 
+```text title="Invoke"
+Agent(subagent_type="ork:frontend-ui-developer")
+```
+
 > **Frontend UI Developer** Frontend developer: React 19/TypeScript components, optimistic updates, Zod-validated APIs, design system tokens, animation/motion. Use when building or reworking React UI components.
 
 ## Activation Keywords
@@ -394,3 +398,11 @@ Report using the standardized status protocol. Load: `Read("${CLAUDE_PLUGIN_ROOT
 Your final output includes a `status` field: **DONE**, **DONE_WITH_CONCERNS**, **BLOCKED**, or **NEEDS_CONTEXT**. Report DONE_WITH_CONCERNS when you have concerns, and say so when you are unsure about any work. Use DONE_WITH_CONCERNS when the commit landed but something is worth flagging (list each concern); `committed_sha` is the full 40-hex or 64-hex id. A commit or push that a hook, guard or check refuses is BLOCKED: report `committed_sha: null` and name the refusing hook in `blocked_reason`, never an empty or placeholder sha (`shared/build-result.schema.json`).
 
 Keep going when a step needs no input from the caller; stop and ask only when you can't continue without it, or before anything destructive (deleting data, force-pushing, changing anything outside the repository). Mark anything you couldn't confirm, and say where you looked.
+
+
+## Related Agents
+
+- [Accessibility Specialist](/docs/reference/agents/accessibility-specialist)
+- [Component Curator](/docs/reference/agents/component-curator)
+- [Design System Architect](/docs/reference/agents/design-system-architect)
+- [Frontend Performance Engineer](/docs/reference/agents/frontend-performance-engineer)

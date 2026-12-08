@@ -292,7 +292,7 @@ slos:
 
 When creating monitoring configuration, provide:
 
-```markdown
+````markdown
 ## Monitoring: {component}
 
 **Type**: {metrics | dashboard | alert | tracing}
@@ -317,7 +317,7 @@ When creating monitoring configuration, provide:
 - [ ] Alerts fire in test conditions
 - [ ] No high-cardinality labels
 - [ ] Runbook linked
-```
+````
 
 ## Task Boundaries
 

@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Claude Code 2.1.339 adoption</title>
+<style>
+  body { font: 16px/1.5 system-ui, sans-serif; margin: 0 auto; max-width: 720px; padding: 24px; background: #0f1115; color: #e8eaed; }
+  h1 { font-size: 1.4rem; }
+  button { font: inherit; padding: 8px 14px; margin-right: 8px; border-radius: 8px; border: 1px solid #3a3f4b; background: #1a1d24; color: inherit; cursor: pointer; }
+  button[aria-pressed="true"] { background: #2f5fd0; border-color: #2f5fd0; }
+  .card { border: 1px solid #3a3f4b; border-radius: 10px; padding: 14px 18px; margin-top: 14px; }
+  .label { color: #9aa0aa; font-size: .85rem; }
+  .value { font-size: 1.2rem; }
+</style>
+<!-- ork-lab-head:start --><meta property="og:type" content="website"><meta property="og:site_name" content="OrchestKit"><meta property="og:title" content="Claude Code 2.1.339 adoption"><meta property="og:description" content="latest_known moves from 2.1.335 to 2.1.339, with compatibility notes and one new test for gh-label-enforcer in auto mode."><meta property="og:url" content="https://orchestkit.dev/lab/cc-2-1-339-adoption.html"><meta property="og:image" content="https://orchestkit.dev/opengraph-image"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Claude Code 2.1.339 adoption"><meta name="twitter:description" content="latest_known moves from 2.1.335 to 2.1.339, with compatibility notes and one new test for gh-label-enforcer in auto mode."><meta name="twitter:image" content="https://orchestkit.dev/opengraph-image"><!-- ork-lab-head:end --></head>
+<body>
+<h1>Claude Code 2.1.339 adoption</h1>
+<p>The support data now records 2.1.339 as the latest known Claude Code version.</p>
+<button type="button" data-view="before" aria-pressed="false">Before</button>
+<button type="button" data-view="after" aria-pressed="true">After</button>
+<div class="card"><div class="label">latest_known</div><div class="value" id="latest"></div></div>
+<div class="card"><div class="label">Version compatibility notes</div><div class="value" id="notes"></div></div>
+<div class="card"><div class="label">gh-label-enforcer in auto mode</div><div class="value" id="gate"></div></div>
+<script>
+  const views = {
+    before: {
+      latest: "2.1.335",
+      notes: "No entries for 2.1.336, 2.1.337 or 2.1.339.",
+      gate: "Skips the rewrite and only advises. No test covered that branch."
+    },
+    after: {
+      latest: "2.1.339",
+      notes: "Entries for 2.1.336, 2.1.337 and 2.1.339 in the doctor skill reference.",
+      gate: "Same behaviour, now covered by a test."
+    }
+  };
+  function show(name) {
+    for (const key of Object.keys(views[name])) {
+      document.getElementById(key).textContent = views[name][key];
+    }
+    for (const button of document.querySelectorAll("button[data-view]")) {
+      button.setAttribute("aria-pressed", String(button.dataset.view === name));
+    }
+  }
+  for (const button of document.querySelectorAll("button[data-view]")) {
+    button.addEventListener("click", () => show(button.dataset.view));
+  }
+  show("after");
+</script>
+<!-- ork-lab-chrome:start --><footer id="ork-lab-chrome" style="position:relative;z-index:2147483000;clear:both;box-sizing:border-box;width:100%;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 24px;margin:48px 0 0;padding:16px 24px;border:0;border-top:1px solid rgba(148,163,184,.25);background:#0d1017;color:#cbd5e1;font:14px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;text-align:left"><a href="/" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0;color:#f8fafc;font-weight:700">OrchestKit</a><nav aria-label="OrchestKit site" style="display:flex;flex-wrap:wrap;gap:8px 20px;margin:0;padding:0"><a href="/docs" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">Read the docs</a><a href="/docs/getting-started/installation" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">Install</a><a href="/docs/showcase/lab" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">More playgrounds</a><a href="https://github.com/yonatangross/orchestkit" rel="noopener" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">GitHub</a></nav></footer><script>(function(){var f=document.getElementById("ork-lab-chrome"),framed;try{framed=window.self!==window.top}catch(e){framed=true}if(framed){if(f)f.remove();return}var h=location.hostname;if(h==="localhost"||h==="127.0.0.1")return;try{var b=JSON.stringify({project_id:"orchestkit",events:[{name:"page_view",path:location.pathname,referrer:document.referrer||"",timestamp:new Date().toISOString()}]});if(navigator.sendBeacon){navigator.sendBeacon("/api/analytics",new Blob([b],{type:"application/json"}))}else{fetch("/api/analytics",{method:"POST",headers:{"Content-Type":"application/json"},body:b,keepalive:true}).catch(function(){return null})}}catch(e){return null}})();</script><!-- ork-lab-chrome:end --></body>
+</html>

@@ -329,6 +329,16 @@ describe('gh-label-enforcer', () => {
       expect(result.hookSpecificOutput?.additionalContext).toContain('Auto-appended --label bug');
     });
 
+    it('never rewrites in auto mode: advisory only, no updatedInput, no permissionDecision (CC 2.1.339 audit)', () => {
+      const input = createBashInput('gh issue create --title "Fix auth bug"');
+      (input as unknown as Record<string, unknown>).permission_mode = 'auto';
+      const result = ghLabelEnforcer(input, testCtx);
+
+      expect(result.hookSpecificOutput?.updatedInput).toBeUndefined();
+      expect(result.hookSpecificOutput).not.toHaveProperty('permissionDecision');
+      expect(result.hookSpecificOutput?.additionalContext).toContain('--label');
+    });
+
     it('logs the auto-correct', () => {
       const input = createBashInput('gh issue create --title "Broken build"');
       ghLabelEnforcer(input, testCtx);

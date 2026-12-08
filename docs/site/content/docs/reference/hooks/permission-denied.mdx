@@ -3,11 +3,19 @@ title: "PermissionDenied"
 description: "Hooks triggered on PermissionDenied events (2 hooks)."
 ---
 
+<span className="badge badge-gray">hook event</span>
+
 # PermissionDenied Hooks
 
 **2 hooks** registered for the `PermissionDenied` lifecycle event.
+
+```text title="Fires on"
+PermissionDenied
+```
 
 | Hook | Matcher | Behavior | Description |
 |------|---------|----------|-------------|
 | <span id="hook--permission-denied-unified-dispatcher"></span>`unified-dispatcher` | `*` | Silent | Consolidates all PermissionDenied hooks into a single process spawn. |
 | <span id="hook--lifecycle-webhook-forwarder"></span>`webhook-forwarder` | `*` | Fire-and-forget | Registered for every CC event type in hooks.json (async: true). Delegates to telemetry.emit() which fans out to pluggable sinks (JSONL local + HTTP remote). No-op when no sinks are active. |
+
+Previous: [ConfigChange](/docs/reference/hooks/config-change)

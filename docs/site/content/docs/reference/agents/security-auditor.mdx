@@ -6,6 +6,10 @@ description: "Security auditor: vulnerability scanning, dependency audits, OWASP
 <span className="badge badge-purple">opus</span>
  <span className="badge badge-gray">security</span>
 
+```text title="Invoke"
+Agent(subagent_type="ork:security-auditor")
+```
+
 > **Security Auditor** Security auditor: vulnerability scanning, dependency audits, OWASP Top 10 compliance, secrets detection, remediation. Use for a whole-codebase or dependency audit; for pending changes only, the built-in /security-review is lighter.
 
 ## Tools Available
@@ -243,3 +247,9 @@ Report using the standardized status protocol. Load: `Read("${CLAUDE_PLUGIN_ROOT
 Your final output includes a `status` field: **DONE**, **DONE_WITH_CONCERNS**, **BLOCKED**, or **NEEDS_CONTEXT**. Report DONE_WITH_CONCERNS when you have concerns, and say so when you are unsure about any work.
 
 Keep going when a step needs no input from the caller; stop and ask only when you can't continue without it, or before anything destructive (deleting data, force-pushing, changing anything outside the repository). Mark anything you couldn't confirm, and say where you looked.
+
+
+## Related Agents
+
+- [AI Safety Auditor](/docs/reference/agents/ai-safety-auditor)
+- [Security Layer Auditor](/docs/reference/agents/security-layer-auditor)

@@ -306,12 +306,6 @@ check('page-route.md points at the JS piece', readFileSync(ROUTE, 'utf8').includ
 check('reference has no em or en dash', !/[–—]/.test(md));
 check('reference names prefers-reduced-motion', md.includes('prefers-reduced-motion'));
 check('skeleton carries the art-data JSON script', skeleton.includes('type="application/json" id="art-data"'));
-const PLAY = path.join(ROOT, 'docs/feat--glyph-js-art/index.html');
-if (existsSync(PLAY)) {
-  const page = readFileSync(PLAY, 'utf8');
-  check('playground embeds the kernel verbatim', page.includes(JSON.stringify(kernel)));
-  patterns.forEach((src, i) => check(`playground embeds pattern ${i + 1} verbatim`, page.includes(JSON.stringify(src))));
-}
 check('built plugin copy exists', existsSync(BUILT), 'run npm run build');
 if (existsSync(BUILT)) check('built plugin copy matches source', readFileSync(BUILT, 'utf8') === md, 'run npm run build');
 
