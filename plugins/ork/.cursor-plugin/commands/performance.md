@@ -204,7 +204,6 @@ export default async function Page() {
 
 ## Related Skills
 
-- `ork:react-server-components-framework` - Server-first rendering
 - `browser-tools` - Visual profiling with agent-browser + Portless
 - `caching` - Cache strategies for responses
 - `ork:database-patterns` - Query and index optimization

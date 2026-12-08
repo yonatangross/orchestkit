@@ -30,15 +30,14 @@ const SKILL_STATION = invert({
   ask: ['auto', 'help', 'setup', 'doctor', 'configure', 'prd-to-goal', 'dev', 'page-serve', 'glyph'],
   plan: [
     'brainstorm', 'explore', 'assess',
-    'write-prd', 'visualize-plan', 'architecture-decision-record', 'scope-appropriate-architecture',
+    'write-prd', 'visualize-plan', 'scope-appropriate-architecture',
     'business-case',
     'product-frameworks', 'quality-gates',
   ],
   guard: ['security-patterns', 'paired-probe'],
   check: [
     'review-pr', 'verify', 'expect', 'cover', 'code-review-playbook', 'testing-unit', 'testing-integration',
-    'testing-e2e', 'testing-llm', 'testing-perf', 'error-analysis', 
-    'errors',
+    'testing-e2e', 'testing-llm', 'testing-perf',
   ],
   ship: [
     'commit', 'create-pr', 'ci-debug', 'release-sync', 'devops-deployment',

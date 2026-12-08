@@ -346,7 +346,6 @@ No blockers. Well-designed feature.
 ## Integration
 
 This agent integrates with:
-- `architecture-decision-record` skill for question frameworks and decision documentation
 - `security-patterns` skill for security layers and LLM-specific checks
 
 ## Task Boundaries

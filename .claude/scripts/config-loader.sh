@@ -197,7 +197,7 @@ get_skill_category() {
     local backend_skills="fastapi-advanced|clean-architecture|api-design-framework|api-versioning|rate-limiting|background-jobs|caching-strategies|database-schema-designer|resilience-patterns|streaming-api-patterns|mcp-server-building|observability-monitoring|error-handling-rfc9457|pgvector-search"
     
     # Frontend skills
-    local frontend_skills="react-server-components-framework|edge-computing-patterns|design-system-starter|motion-animation-patterns|i18n-date-patterns|type-safety-validation|performance-optimization|browser-content-capture"
+    local frontend_skills="edge-computing-patterns|design-system-starter|motion-animation-patterns|i18n-date-patterns|type-safety-validation|performance-optimization|browser-content-capture"
     
     # Testing skills
     local testing_skills="unit-testing|integration-testing|e2e-testing|performance-testing|webapp-testing|msw-mocking|vcr-http-recording|test-data-management|test-standards-enforcer|evidence-verification|quality-gates|golden-dataset-curation|golden-dataset-management|golden-dataset-validation"
@@ -209,7 +209,7 @@ get_skill_category() {
     local devops_skills="devops-deployment|worktree-coordination|github-cli"
     
     # Planning skills
-    local planning_skills="brainstorming|system-design-interrogation|architecture-decision-record|ascii-visualizer|project-structure-enforcer|code-review-playbook"
+    local planning_skills="brainstorming|system-design-interrogation|ascii-visualizer|project-structure-enforcer|code-review-playbook"
     
     if echo "$skill_id" | grep -qE "^($ai_ml_skills)$"; then
         echo "ai_ml"

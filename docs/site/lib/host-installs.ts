@@ -5,7 +5,7 @@ import type { LibraryTab } from "@/lib/library-tab";
 /** Starter 12. Never the bare `npx skills add yonatangross/orchestkit` firehose.
  *  Mix: top measured skills.sh installs + ork skills we retain (see README Install). */
 export const SKILLS_SH_STARTER =
-	"npx skills add yonatangross/orchestkit -s devops-deployment -s architecture-decision-record -s brainstorm -s expect -s auto -s review-pr -s fix-issue -s commit";
+	"npx skills add yonatangross/orchestkit -s devops-deployment -s verify -s brainstorm -s expect -s auto -s review-pr -s fix-issue -s commit";
 
 export type HostInstallSpec = {
 	id: HostId;
@@ -180,14 +180,14 @@ export const STACK_HINTS: readonly {
 		id: "frontend",
 		label: "Frontend",
 		description: "React, UI, design systems",
-		extras: ["react-server-components-framework", "ui-components", "accessibility"],
+		extras: ["performance", "component-search", "design-to-code"],
 		setupBias: "React and UI skills",
 	},
 	{
 		id: "fullstack",
 		label: "Full-Stack",
 		description: "Both backend and frontend",
-		extras: ["api-design", "react-server-components-framework"],
+		extras: ["api-design", "performance"],
 		setupBias: "API plus React skills",
 	},
 	{

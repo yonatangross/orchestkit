@@ -145,7 +145,6 @@ echo -e "${CYAN}Test 2: \$ARGUMENTS Substitution${NC}"
 echo "────────────────────────────────────────────────────────────────────────────"
 
 SUBSTITUTION_TESTS=(
-    "architecture-decision-record/scripts/create-adr.md:ADR-001"
     "code-review-playbook/scripts/review-pr.md:123"
     "python-backend/scripts/create-fastapi-app.md:my-api"
 )
@@ -205,7 +204,6 @@ CONTENT_INVALID=0
 # Test a sample of skills
 SAMPLE_SKILLS=(
     "code-review-playbook/scripts/review-pr.md"
-    "architecture-decision-record/scripts/create-adr.md"
     "quality-gates/scripts/assess-complexity.md"
 )
 
