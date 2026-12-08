@@ -18,6 +18,28 @@ export interface ChangelogEntry {
 
 export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
   {
+    "version": "10.25.4",
+    "date": "2026-12-08",
+    "compareUrl": "https://github.com/yonatangross/orchestkit/compare/v10.25.3...v10.25.4",
+    "sections": [
+      {
+        "type": "fixed",
+        "heading": "Bug Fixes",
+        "items": [
+          "**ci:** link playgrounds at a commit sha until /lab/ is live ([#5648](https://github.com/yonatangross/orchestkit/issues/5648)) ([46a6fae](https://github.com/yonatangross/orchestkit/commit/46a6faeb9ae388476b7727e59cd950aa7005520a))",
+          "**docs:** rewrite relative links in generated skill pages ([#5652](https://github.com/yonatangross/orchestkit/issues/5652)) ([01be566](https://github.com/yonatangross/orchestkit/commit/01be56650d28cb814c93ec483a31e6890403a7dc))"
+        ]
+      },
+      {
+        "type": "changed",
+        "heading": "Miscellaneous",
+        "items": [
+          "**deps:** weekly upstream pin sync ([#5645](https://github.com/yonatangross/orchestkit/issues/5645)) ([971291e](https://github.com/yonatangross/orchestkit/commit/971291ef7910b38f33ff2f8d18d5aa63cf94a369))"
+        ]
+      }
+    ]
+  },
+  {
     "version": "10.25.3",
     "date": "2026-12-07",
     "compareUrl": "https://github.com/yonatangross/orchestkit/compare/v10.25.2...v10.25.3",

@@ -190,7 +190,7 @@ for finding in qualifying_findings_ranked:            # engine §8 dedup + rank 
 
 A cross-model vote that fails to parse, times out, or returns no citation → treated as **UPHELD** (engine §3). A flaky alternate model can never *weaken* a finding.
 
-**Parser contract.** `ORK_ALT_MODEL_CMD` must emit exactly the `ork-cross-model-refuter/1.0` shape, `{verdict, independent_band, citation}`, pinned in [`cross-model-output.schema.json`](./cross-model-output.schema.json) so `parse_refuter_json` never improvises the shape (#2556). `verdict ∈ {UPHELD, DOWNGRADE, OVERTURN, KILL}`; `independent_band` is the model's own blind `lo-hi` band on 0-10 (engine §1); `citation` is a `file:line` or `null`. Anything off-contract (extra keys, bad verdict, non-JSON) is parse-failure → UPHELD. A stub implementation for tests lives at `tests/fixtures/cross-model-refuter/stub-alt-model.sh`.
+**Parser contract.** `ORK_ALT_MODEL_CMD` must emit exactly the `ork-cross-model-refuter/1.0` shape, `{verdict, independent_band, citation}`, pinned in `cross-model-output.schema.json` so `parse_refuter_json` never improvises the shape (#2556). `verdict ∈ {UPHELD, DOWNGRADE, OVERTURN, KILL}`; `independent_band` is the model's own blind `lo-hi` band on 0-10 (engine §1); `citation` is a `file:line` or `null`. Anything off-contract (extra keys, bad verdict, non-JSON) is parse-failure → UPHELD. A stub implementation for tests lives at `tests/fixtures/cross-model-refuter/stub-alt-model.sh`.
 
 ## Decision / reset rules
 

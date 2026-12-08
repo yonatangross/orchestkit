@@ -363,7 +363,7 @@ export const RELATED_GRAPH: RelatedGraphData = {
     },
     "/docs/reference/agents/emulate-engineer": {
       "title": "Emulate Engineer",
-      "inbound": 6
+      "inbound": 8
     },
     "/docs/reference/agents/eval-runner": {
       "title": "Eval Runner",
@@ -511,7 +511,7 @@ export const RELATED_GRAPH: RelatedGraphData = {
     },
     "/docs/reference/hooks/pre-tool-use": {
       "title": "PreToolUse",
-      "inbound": 2
+      "inbound": 4
     },
     "/docs/reference/hooks/session-end": {
       "title": "SessionEnd",
@@ -723,7 +723,7 @@ export const RELATED_GRAPH: RelatedGraphData = {
     },
     "/docs/reference/skills/design-to-code": {
       "title": "Design To Code",
-      "inbound": 5
+      "inbound": 6
     },
     "/docs/reference/skills/dev": {
       "title": "Dev",
@@ -775,7 +775,7 @@ export const RELATED_GRAPH: RelatedGraphData = {
     },
     "/docs/reference/skills/doctor/references/memory-health": {
       "title": "Doctor: Memory Health",
-      "inbound": 1
+      "inbound": 2
     },
     "/docs/reference/skills/doctor/references/permission-rules": {
       "title": "Doctor: Permission Rules Analysis",
@@ -811,7 +811,7 @@ export const RELATED_GRAPH: RelatedGraphData = {
     },
     "/docs/reference/skills/doctor/references/version-compatibility/00-overview": {
       "title": "Doctor: Version Compatibility: Overview",
-      "inbound": 5
+      "inbound": 6
     },
     "/docs/reference/skills/doctor/references/version-compatibility/01-feature-matrix-part-1": {
       "title": "Doctor: Version Compatibility: Feature Matrix (part 1 of 3)",
@@ -887,7 +887,7 @@ export const RELATED_GRAPH: RelatedGraphData = {
     },
     "/docs/reference/skills/implement/references/agent-teams-full-stack": {
       "title": "Implement: Agent Teams: Full-Stack Feature Pipeline",
-      "inbound": 1
+      "inbound": 3
     },
     "/docs/reference/skills/implement/references/agent-teams-phases": {
       "title": "Implement: Agent Teams Phase Alternatives",
@@ -947,11 +947,11 @@ export const RELATED_GRAPH: RelatedGraphData = {
     },
     "/docs/reference/skills/implement/references/scope-creep-detection": {
       "title": "Implement: Scope Creep Detection",
-      "inbound": 1
+      "inbound": 2
     },
     "/docs/reference/skills/implement/references/team-worktree-setup": {
       "title": "Implement: Team Worktree Setup",
-      "inbound": 1
+      "inbound": 4
     },
     "/docs/reference/skills/implement/references/test-requirements-matrix": {
       "title": "Implement: Test Requirements Matrix",
@@ -967,7 +967,7 @@ export const RELATED_GRAPH: RelatedGraphData = {
     },
     "/docs/reference/skills/implement/references/worktree-workflow": {
       "title": "Implement: Git Worktree Workflow",
-      "inbound": 1
+      "inbound": 2
     },
     "/docs/reference/skills/implement/rules": {
       "title": "Implement: Rules",
@@ -1099,7 +1099,7 @@ export const RELATED_GRAPH: RelatedGraphData = {
     },
     "/docs/reference/skills/verify/references": {
       "title": "Verify: References",
-      "inbound": 1
+      "inbound": 2
     },
     "/docs/reference/skills/verify/rules": {
       "title": "Verify: Rules",
@@ -1293,7 +1293,8 @@ export const RELATED_GRAPH: RelatedGraphData = {
     ],
     "/docs/cookbook/claude-design-handoff": [
       "/docs/cookbook/implement-feature",
-      "/docs/cookbook/review-pr"
+      "/docs/cookbook/review-pr",
+      "/docs/reference/skills/design-to-code"
     ],
     "/docs/cookbook/create-demo-video": [
       "/docs/cookbook/security-audit",
@@ -1521,7 +1522,9 @@ export const RELATED_GRAPH: RelatedGraphData = {
     ],
     "/docs/hooks/safety-hooks": [],
     "/docs/hooks/spotlights/memory-validator": [],
-    "/docs/hooks/spotlights/pattern-consistency-enforcer": [],
+    "/docs/hooks/spotlights/pattern-consistency-enforcer": [
+      "/docs/reference/hooks/pre-tool-use"
+    ],
     "/docs/hooks/spotlights/stop-pipeline": [
       "/docs/hooks/spotlights/unified-dispatchers"
     ],
@@ -1883,7 +1886,9 @@ export const RELATED_GRAPH: RelatedGraphData = {
       "/docs/reference/hooks/user-prompt-submit"
     ],
     "/docs/reference/hooks/spotlights/memory-validator": [],
-    "/docs/reference/hooks/spotlights/pattern-consistency-enforcer": [],
+    "/docs/reference/hooks/spotlights/pattern-consistency-enforcer": [
+      "/docs/reference/hooks/pre-tool-use"
+    ],
     "/docs/reference/hooks/spotlights/stop-pipeline": [
       "/docs/hooks/spotlights/unified-dispatchers"
     ],
@@ -2190,10 +2195,14 @@ export const RELATED_GRAPH: RelatedGraphData = {
       "/docs/reference/skills/doctor/references/version-compatibility/03-feature-matrix-part-3"
     ],
     "/docs/reference/skills/doctor/rules": [
-      "/docs/reference/skills/doctor"
+      "/docs/reference/skills/doctor",
+      "/docs/reference/skills/doctor/references/memory-health",
+      "/docs/reference/skills/doctor/references/version-compatibility/00-overview"
     ],
     "/docs/reference/skills/dream": [],
-    "/docs/reference/skills/emulate-seed": [],
+    "/docs/reference/skills/emulate-seed": [
+      "/docs/reference/agents/emulate-engineer"
+    ],
     "/docs/reference/skills/error-analysis": [],
     "/docs/reference/skills/errors": [],
     "/docs/reference/skills/expect": [],
@@ -2235,13 +2244,19 @@ export const RELATED_GRAPH: RelatedGraphData = {
       "/docs/reference/skills/implement"
     ],
     "/docs/reference/skills/implement/references/agent-phases": [
-      "/docs/reference/skills/implement"
+      "/docs/reference/skills/implement",
+      "/docs/reference/skills/implement/references/agent-teams-full-stack",
+      "/docs/reference/skills/implement/references/scope-creep-detection",
+      "/docs/reference/skills/implement/references/team-worktree-setup"
     ],
     "/docs/reference/skills/implement/references/agent-teams-full-stack": [
-      "/docs/reference/skills/implement"
+      "/docs/reference/skills/implement",
+      "/docs/reference/skills/implement/references/team-worktree-setup"
     ],
     "/docs/reference/skills/implement/references/agent-teams-phases": [
-      "/docs/reference/skills/implement"
+      "/docs/reference/skills/implement",
+      "/docs/reference/skills/implement/references/agent-teams-full-stack",
+      "/docs/reference/skills/implement/references/team-worktree-setup"
     ],
     "/docs/reference/skills/implement/references/agent-teams-security-audit": [
       "/docs/reference/skills/implement"
@@ -2286,7 +2301,8 @@ export const RELATED_GRAPH: RelatedGraphData = {
       "/docs/reference/skills/implement"
     ],
     "/docs/reference/skills/implement/references/team-worktree-setup": [
-      "/docs/reference/skills/implement"
+      "/docs/reference/skills/implement",
+      "/docs/reference/skills/implement/references/worktree-workflow"
     ],
     "/docs/reference/skills/implement/references/test-requirements-matrix": [
       "/docs/reference/skills/implement"
@@ -2345,7 +2361,9 @@ export const RELATED_GRAPH: RelatedGraphData = {
     "/docs/reference/skills/swarm-migrate": [],
     "/docs/reference/skills/telemetry-inspect": [],
     "/docs/reference/skills/testing-e2e": [],
-    "/docs/reference/skills/testing-integration": [],
+    "/docs/reference/skills/testing-integration": [
+      "/docs/reference/agents/emulate-engineer"
+    ],
     "/docs/reference/skills/testing-llm": [],
     "/docs/reference/skills/testing-perf": [],
     "/docs/reference/skills/testing-unit": [],
@@ -2361,7 +2379,8 @@ export const RELATED_GRAPH: RelatedGraphData = {
       "/docs/reference/skills/verify"
     ],
     "/docs/reference/skills/verify/rules": [
-      "/docs/reference/skills/verify"
+      "/docs/reference/skills/verify",
+      "/docs/reference/skills/verify/references"
     ],
     "/docs/reference/skills/visualize-plan": [],
     "/docs/reference/skills/web-research-workflow": [],

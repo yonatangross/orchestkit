@@ -18,7 +18,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 // opens two fail-open paths the per-handler hooks.json did not have.
 
 const BIN_DIR = join(__dirname, '../../../bin');
-const RUNNER_FILES = ['run-hook.mjs', 'output-guard.mjs', 'analytics-rotate.mjs', 'cc-output-keys.generated.mjs'];
+const RUNNER_FILES = ['run-hook.mjs', 'output-guard.mjs', 'analytics-rotate.mjs', 'project-dir.mjs', 'cc-output-keys.generated.mjs'];
 const DISPATCHERS = [
   { hook: 'pretool/tool-dispatcher', bundle: 'pretool', event: 'PreToolUse' },
   { hook: 'posttool/tool-dispatcher', bundle: 'posttool', event: 'PostToolUse' },

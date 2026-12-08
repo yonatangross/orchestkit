@@ -995,7 +995,7 @@ leftovers. The fix
 branch is created fresh from base in Phase 6, so the lead merges the
 test-planner's branch (`REGRESSION_TEST_BRANCH=issue/{number}-regression-test`)
 as the FIRST step after `git checkout -b issue/N-fix`
-([fix-phases.md](fix-phases.md) Phase 6), before any fix is written.
+([fix-phases.md](#fix-phases) Phase 6), before any fix is written.
 
 **Team teardown** after fix is implemented and validated:
 ```python
@@ -1247,7 +1247,7 @@ gh issue view $ARGUMENTS --comments
 
 ## Phase 2: Similar Issue Detection
 
-See [Similar Issue Search](similar-issue-search.md) for patterns.
+See [Similar Issue Search](#similar-issue-search) for patterns.
 
 ```bash
 gh issue list --search "[key error message]" --state all
@@ -1264,7 +1264,7 @@ mcp__memory__search_nodes(query="issue [error type] fix")
 
 ## Phase 3: Hypothesis Formation
 
-See [Hypothesis-Based RCA](hypothesis-rca.md) for confidence scoring.
+See [Hypothesis-Based RCA](#hypothesis-rca) for confidence scoring.
 
 ```markdown
 ## Hypothesis 1: [Brief name]
@@ -1397,7 +1397,7 @@ the failing regression test in the tree the fix is verified against.
 
 ### Agent Teams Alternative
 
-> See [agent-teams-rca.md](agent-teams-rca.md) for Agent Teams root cause analysis workflow.
+> See [agent-teams-rca.md](#agent-teams-rca) for Agent Teams root cause analysis workflow.
 
 ---
 
@@ -1486,7 +1486,7 @@ npm run lint && npm run typecheck && npm run test
 2. **Validation rule** - Schema/lint rule prevents bad state
 3. **Process check** - Review checklist item
 
-See [Prevention Patterns](prevention-patterns.md) for full template.
+See [Prevention Patterns](#prevention-patterns) for full template.
 
 | Category | Examples | Effectiveness |
 |----------|----------|---------------|

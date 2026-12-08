@@ -1,0 +1,8 @@
+{
+  "slug": "site-dead-relative-links-5632",
+  "source": "docs/fix--site-dead-relative-links-5632/index.html",
+  "title": "Docs site: relative skill links no longer 404",
+  "description": "Skill sources link to siblings with relative paths that 404ed on the generated pages. 98 dead links before the fix, 0 after.",
+  "tags": ["bug", "docs", "links"],
+  "date": "2026-12-08"
+}
