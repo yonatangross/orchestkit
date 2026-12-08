@@ -25,7 +25,7 @@ PROJECT_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 
 # ── Compute canonical counts ────────────────────────────────────────────────
 
-SKILLS=$(find "$PROJECT_ROOT/src/skills" -mindepth 1 -maxdepth 1 -type d -not -name shared | wc -l | tr -d ' ')
+SKILLS=$(find "$PROJECT_ROOT/src/skills" -mindepth 2 -maxdepth 2 -type f -name SKILL.md | wc -l | tr -d ' ')
 # The ork-extras split (#5220): core ork ships every skill except the ones ork-extras takes.
 SKILLS_EXTRAS=$(jq '.skills | length' "$PROJECT_ROOT/manifests/ork-extras.json")
 SKILLS_CORE=$((SKILLS - $(jq '.skillsExclude | length' "$PROJECT_ROOT/manifests/ork.json")))
