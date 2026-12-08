@@ -8,11 +8,6 @@
       "name": "ork",
       "source": "plugins/ork",
       "description": "The full OrchestKit plugin for Cursor: the same skills, commands, and agents Claude Code gets. Claude hook scripts are not registered (they need CLAUDE_PLUGIN_ROOT). No plugin MCP servers."
-    },
-    {
-      "name": "ork-extras",
-      "source": "plugins/ork-extras",
-      "description": "Opt-in OrchestKit skills: distributed-systems resilience patterns and the swarm-migrate operator command. No agents. Install next to ork."
     }
   ]
 }

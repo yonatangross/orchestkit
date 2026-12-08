@@ -76,9 +76,8 @@ See [Hook Debugging](/docs/troubleshooting/hook-debugging) for deeper investigat
 # Verify skill exists in source
 ls src/skills/your-skill/SKILL.md
 
-# manifests/ork.json sets "skills": "all", so a skill ships unless it is
-# listed in skillsExclude (those move to the ork-extras plugin)
-grep "your-skill" manifests/ork.json && echo "excluded from the core plugin"
+# manifests/ork.json sets "skills": "all", so every src/skills folder ships
+grep '"skills": "all"' manifests/ork.json
 
 # Validate skill structure
 npm run test:skills

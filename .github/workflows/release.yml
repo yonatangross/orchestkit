@@ -155,13 +155,9 @@ jobs:
 
   # Advance the PINNED stable marketplace channel to this tag — GA tags only.
   #
-  # Since #4936 the stable channel is two entries, `ork` and `ork-extras`,
-  # pinned together by the script below.
-  #
-  # The pin (.claude-plugin/marketplace.json, the `ork` and `ork-extras`
-  # entries) must carry version X.Y.Z and source.ref vX.Y.Z together on each
-  # entry; CC validates that agreement at
-  # plugin load, so a half-bump is a broken install for every stable user rather
+  # The pin (.claude-plugin/marketplace.json, the `ork` entry) must carry
+  # version X.Y.Z and source.ref vX.Y.Z together; CC validates that agreement
+  # at plugin load, so a half-bump is a broken install for every stable user rather
   # than a red CI job. Nothing wrote it before #3350: release-please stamps the
   # ALPHA entry by index, and stamp-counts.sh deliberately stamps only the entry
   # tracking main (its comment at :274 records the incident from doing otherwise).
@@ -177,8 +173,8 @@ jobs:
   # author is orchestkit-release-bot[bot], which the guard exempts at its bot
   # check, and the pin writes nothing release-please governs. release-please
   # governs two jsonpaths on this file ($.version and $.plugins[1].version, the
-  # `ork-alpha` entry, see .release-please-config.json). The pin writes `ork` and
-  # `ork-extras`, both pinned, which release-please must not stamp.
+  # `ork-alpha` entry, see .release-please-config.json). The pin writes `ork`,
+  # which release-please must not stamp.
   bump-stable-pin:
     needs: create-release
     if: github.event_name == 'push'
@@ -264,7 +260,7 @@ jobs:
           # Deliberately NO `Closes #3350`. This PR is opened on every GA tag;
           # the issue is closed once, by the PR that adds this automation.
           printf '%s\n\n%s\n' \
-            "Advances the stable marketplace entries (\`ork\` and \`ork-extras\`) to version \`$VERSION\` with \`source.ref\` \`$TAG\`, both fields in one write, so CC's load-time agreement check holds." \
+            "Advances the stable marketplace entry (\`ork\`) to version \`$VERSION\` with \`source.ref\` \`$TAG\`, both fields in one write, so CC's load-time agreement check holds." \
             "Opened automatically by \`.github/workflows/release.yml\` on the \`$TAG\` tag. \`ork-alpha\` is untouched: it tracks \`main\`." \
             > /tmp/pin-pr-body.md
 

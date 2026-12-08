@@ -209,51 +209,10 @@ if [[ "$agent_desc_violations" -eq 0 ]]; then
 fi
 echo ""
 
-# ============================================================================
-# Split population (#4936): what core ships vs what only ork-extras lists
-# ============================================================================
-# Skills named in manifests/ork.json skillsExclude ship in the opt-in ork-extras
-# plugin, so a core install never lists them. The always-loaded budgets below
-# measure what CORE ships (src/skills minus skillsExclude); ork-extras has its own
-# down-only ceiling. The list is read from the manifest, never typed here.
-# SKILL_EXCLUDE_MANIFEST and MOVED_MANIFEST let the controls (and a reviewer)
-# point the same code at a planted copy; the defaults are the real manifests.
-EXCLUDE_MANIFEST="${SKILL_EXCLUDE_MANIFEST:-$PROJECT_ROOT/manifests/ork.json}"
-MOVED_MANIFEST="${MOVED_MANIFEST:-$PROJECT_ROOT/manifests/ork-extras.json}"
-
-# names_of FILE KEY: the sorted string array at .KEY of a JSON file, one per line
-names_of() { jq -r --arg k "$2" '.[$k][]?' "$1" | LC_ALL=C sort; }
-
-EXCLUDED_NAMES="$(names_of "$EXCLUDE_MANIFEST" skillsExclude)"
-MOVED_NAMES="$(names_of "$MOVED_MANIFEST" skills)"
-if [[ -z "$EXCLUDED_NAMES" || -z "$MOVED_NAMES" ]]; then
-    # An unreadable or empty list would put every skill in core and still pass.
-    fail "Split lists unreadable: skillsExclude in ${EXCLUDE_MANIFEST##*/} has '${EXCLUDED_NAMES:+ok}', skills in ${MOVED_MANIFEST##*/} has '${MOVED_NAMES:+ok}' (both must be non-empty)"
-    echo "  Results: ${PASS_COUNT} passed, ${FAIL_COUNT} failed"
-    exit 1
-fi
-
-# names_spaced NAMES: " a b c " so a membership test is a single glob match
-names_spaced() { printf ' %s ' "$(printf '%s' "$1" | tr '\n' ' ')"; }
-
-# split_population NAMES: fills CORE_FILES and EXTRAS_FILES from SKILLS_DIR
-split_population() {
-    local excluded f d
-    excluded="$(names_spaced "$1")"
-    CORE_FILES=()
-    EXTRAS_FILES=()
-    for f in "$SKILLS_DIR"/*/SKILL.md; do
-        [[ -f "$f" ]] || continue
-        d="$(basename "$(dirname "$f")")"
-        if [[ "$excluded" == *" $d "* ]]; then
-            EXTRAS_FILES+=("$f")
-        else
-            CORE_FILES+=("$f")
-        fi
-    done
-}
-split_population "$EXCLUDED_NAMES"
-EXCLUDED_SPACED="$(names_spaced "$EXCLUDED_NAMES")"
+CORE_FILES=()
+for f in "$SKILLS_DIR"/*/SKILL.md; do
+    [[ -f "$f" ]] && CORE_FILES+=("$f")
+done
 
 # ============================================================================
 # Test 4: Skill Index Overhead (model-facing) + slash-command sprawl
@@ -270,27 +229,18 @@ echo "────────────────────────�
 # `name` + `description` frontmatter fields, not a per-skill guess.
 # One awk pass over every SKILL.md emits:
 #   <model-facing count> <index bytes> <user-invocable count> <slash-only count> <slash-only AND user-invocable>
-# The slash cap counts CORE only (ork-extras is opt-in, as Test 4b splits the
-# listing), so a skill whose directory is in the excluded list is not counted in
-# <user-invocable count> or <slash-only AND user-invocable>. <slash-only count>
-# stays a count of every slash-only skill.
-# scan_skills EXCLUDED_SPACED FILE...: the awk pass, a function so Test 4f runs
-# the very same logic on a planted directory.
+# scan_skills FILE...: the awk pass, a function so Test 4f runs the very same
+# logic on a planted directory.
 scan_skills() {
-  local excluded_spaced="$1"
-  shift
-  awk -v excl="$excluded_spaced" '
-    function emit(   p, n, d, isx) {
+  awk '
+    function emit() {
       if (!seen) return
-      n = split(cur, p, "/"); d = p[n-1]
-      isx = index(excl, " " d " ")
-      if (ui && !isx) invocable++
-      if (dmi) { slash_only++; if (ui && !isx) slash_ui++; return }
-      if (isx) { xmf++; xbytes += length(nm) + length(ds); return }
+      if (ui) invocable++
+      if (dmi) { slash_only++; if (ui) slash_ui++; return }
       mf++
       bytes += length(nm) + length(ds)
     }
-    FNR==1 { emit(); seen=1; cur=FILENAME; infm=0; closed=0; dmi=0; ui=0; nm=""; ds=""; inds=0 }
+    FNR==1 { emit(); seen=1; infm=0; closed=0; dmi=0; ui=0; nm=""; ds=""; inds=0 }
     closed { next }
     /^---[[:space:]]*$/ { if (infm) closed=1; else infm=1; inds=0; next }
     !infm { next }
@@ -306,17 +256,16 @@ scan_skills() {
     # folded / block-scalar continuation lines still belong to the description
     inds && /^[[:space:]]+[^[:space:]]/ { s=$0; sub(/^[[:space:]]+/,"",s); ds = ds " " s; next }
     { inds=0 }
-    END { emit(); printf "%d %d %d %d %d %d %d\n", mf, bytes, invocable, slash_only, slash_ui, xmf, xbytes }
+    END { emit(); printf "%d %d %d %d %d\n", mf, bytes, invocable, slash_only, slash_ui }
   ' "$@"
 }
 
-read -r mf_count index_bytes invocable_count slash_only_count slash_only_invocable extras_mf_count extras_index_bytes < <(
-  scan_skills "$EXCLUDED_SPACED" "$SKILLS_DIR"/*/SKILL.md
+read -r mf_count index_bytes invocable_count slash_only_count slash_only_invocable < <(
+  scan_skills "$SKILLS_DIR"/*/SKILL.md
 )
 
 skill_index_t=$(estimate_tokens "$index_bytes")
 
-info "Population: core ${#CORE_FILES[@]} skills (${mf_count} model-facing, ${index_bytes} B) · excluded names $(printf '%s\n' "$EXCLUDED_NAMES" | wc -l | tr -d ' ') · extras ${#EXTRAS_FILES[@]} skills (${extras_mf_count:-0} model-facing, ${extras_index_bytes:-0} B)"
 info "Model-facing core skills: ${mf_count} · slash-only (zero index cost): ${slash_only_count}"
 info "user-invocable (core): ${invocable_count}, of which ${slash_only_invocable} are slash-only and cost 0 index tokens"
 
@@ -331,7 +280,7 @@ if [[ "$invocable_count" -le "$MAX_USER_INVOCABLE_SKILLS" ]]; then
     pass "User-invocable CORE skills (slash sprawl): ${invocable_count} ≤ ${MAX_USER_INVOCABLE_SKILLS}"
 else
     fail "User-invocable CORE skills (slash sprawl): ${invocable_count} exceeds ${MAX_USER_INVOCABLE_SKILLS} limit"
-    info "This caps the core /ork: menu size (ork-extras is opt-in and not counted). It is NOT the index-token budget (that is the check above)."
+    info "This caps the /ork: menu size. It is NOT the index-token budget (that is the check above)."
 fi
 echo ""
 
@@ -366,8 +315,8 @@ measure_listing() {
     python3 "$SCRIPT_DIR/skill-listing-measure.py" --cap "$SKILL_DESC_MAX_BYTES" "$@"
 }
 
-if [[ "${#CORE_FILES[@]}" -eq 0 || "${#EXTRAS_FILES[@]}" -eq 0 ]]; then
-    fail "Split population is empty: core ${#CORE_FILES[@]} skills, extras ${#EXTRAS_FILES[@]} skills (both must be non-empty)"
+if [[ "${#CORE_FILES[@]}" -eq 0 ]]; then
+    fail "Skill population is empty: 0 SKILL.md files under ${SKILLS_DIR}"
     echo "  Results: ${PASS_COUNT} passed, ${FAIL_COUNT} failed"
     exit 1
 fi
@@ -382,19 +331,7 @@ fi
 listing_total=$(awk '$1=="TOTAL"{print $2}' "$listing_report_file")
 listing_over=$(awk '$1=="TOTAL"{print $3}' "$listing_report_file")
 
-# EXTRAS listing: the same hard per-skill cap as core, plus its own down-only ceiling.
-extras_report_file="$(mktemp "${TMPDIR:-/tmp}/ork-listing-extras.XXXXXX")"
-trap 'rm -f "$listing_report_file" "$extras_report_file"' EXIT
-if ! measure_listing "${EXTRAS_FILES[@]}" > "$extras_report_file"; then
-    fail "Could not measure the ork-extras skill listing (PyYAML missing or a SKILL.md frontmatter failed to parse, see stderr above)"
-    echo "  Results: ${PASS_COUNT} passed, ${FAIL_COUNT} failed"
-    exit 1
-fi
-extras_total=$(awk '$1=="TOTAL"{print $2}' "$extras_report_file")
-extras_over=$(awk '$1=="TOTAL"{print $3}' "$extras_report_file")
-
-RATCHET_FILE_EXTRAS="$SCRIPT_DIR/skill-listing-ratchet-extras.txt"
-info "Listing: core ${#CORE_FILES[@]} skills ${listing_total} B (ceiling $(awk 'NR==1 && $1 ~ /^[0-9]+$/ {print $1}' "$RATCHET_FILE" || echo '?') B) · extras ${#EXTRAS_FILES[@]} skills ${extras_total} B (ceiling $(awk 'NR==1 && $1 ~ /^[0-9]+$/ {print $1}' "$RATCHET_FILE_EXTRAS" || echo '?') B, ${extras_over} over the ${SKILL_DESC_MAX_BYTES} B cap)"
+info "Listing: core ${#CORE_FILES[@]} skills ${listing_total} B (ceiling $(awk 'NR==1 && $1 ~ /^[0-9]+$/ {print $1}' "$RATCHET_FILE" || echo '?') B)"
 
 if [[ "$listing_over" -eq 0 ]]; then
     pass "Every model-facing core skill: description + when_to_use ≤ ${SKILL_DESC_MAX_BYTES} bytes"
@@ -417,31 +354,6 @@ else
         fail "Skill listing total: ${listing_total} bytes is more than ${RATCHET_SLACK_BYTES} under the ratchet ceiling ${ratchet_ceiling}: lower ${RATCHET_FILE##*/} to ${listing_total}"
     else
         pass "Skill listing total: ${listing_total} bytes ≤ ratchet ceiling ${ratchet_ceiling}"
-    fi
-fi
-
-if [[ "$extras_over" -eq 0 ]]; then
-    pass "Every model-facing ork-extras skill: description + when_to_use ≤ ${SKILL_DESC_MAX_BYTES} bytes"
-else
-    fail "${extras_over} model-facing ork-extras skill(s) over the ${SKILL_DESC_MAX_BYTES}-byte description + when_to_use cap"
-    awk '$1=="OVER"{print $2, $3}' "$extras_report_file" | sort -k1,1nr | while read -r b n; do
-        info "  ${n}: ${b} bytes"
-    done
-fi
-
-# ork-extras ceiling: same down-only rule and slack as the core ceiling, own file.
-if [[ ! -f "$RATCHET_FILE_EXTRAS" ]]; then
-    fail "Extras ratchet file missing: ${RATCHET_FILE_EXTRAS}"
-else
-    extras_ceiling=$(awk 'NR==1 && $1 ~ /^[0-9]+$/ {print $1}' "$RATCHET_FILE_EXTRAS")
-    if [[ -z "$extras_ceiling" ]]; then
-        fail "Extras ratchet file has no ceiling number on its first line"
-    elif [[ "$extras_total" -gt "$extras_ceiling" ]]; then
-        fail "ork-extras listing total: ${extras_total} bytes exceeds ratchet ceiling ${extras_ceiling} (ceiling only moves down)"
-    elif [[ $((extras_ceiling - extras_total)) -gt "$RATCHET_SLACK_BYTES" ]]; then
-        fail "ork-extras listing total: ${extras_total} bytes is more than ${RATCHET_SLACK_BYTES} under the ratchet ceiling ${extras_ceiling}: lower ${RATCHET_FILE_EXTRAS##*/} to ${extras_total}"
-    else
-        pass "ork-extras listing total: ${extras_total} bytes ≤ ratchet ceiling ${extras_ceiling}"
     fi
 fi
 echo ""
@@ -547,131 +459,32 @@ check_down_only() {
 }
 
 check_down_only "$RATCHET_REL" "$RATCHET_FILE"
-check_down_only "tests/performance/skill-listing-ratchet-extras.txt" "$RATCHET_FILE_EXTRAS"
 echo ""
 
 # ============================================================================
-# Test 4e: Split controls (the exclusion can neither hide core growth nor drift)
+# Test 4f: Slash cap control
 # ============================================================================
-# Both controls are planted: they run on in-memory copies of the exclusion list,
-# never on the real manifest, and they must come out RED. A control that comes
-# back clean means the gate is blind and this test fails.
-#   1. A skill taken out of skillsExclude counts toward core again, so core
-#      grows past its ceiling. The exclusion cannot hide core growth.
-#   2. The excluded set equals exactly the list the split moves (the "skills"
-#      array of manifests/ork-extras.json, the same source the split test reads).
-#      Compared as SETS, and the failure names the offending skill.
-echo "▶ Test 4e: Split Controls"
-echo "────────────────────────────────────────"
-
-# set_diff EXCLUDED MOVED: sets SET_DIFF_MSG to the offending names, empty when equal
-set_diff() {
-    local only_excluded only_moved
-    only_excluded="$(comm -23 <(printf '%s\n' "$1") <(printf '%s\n' "$2") | tr '\n' ' ')"
-    only_moved="$(comm -13 <(printf '%s\n' "$1") <(printf '%s\n' "$2") | tr '\n' ' ')"
-    # Kept apart as " name name " so a control can test one name as a whole word.
-    SET_ONLY_EXCLUDED=" ${only_excluded}"
-    SET_ONLY_MOVED=" ${only_moved}"
-    SET_DIFF_MSG=""
-    [[ -z "$only_excluded" ]] || SET_DIFF_MSG="in skillsExclude but not moved: ${only_excluded}"
-    [[ -z "$only_moved" ]] || SET_DIFF_MSG="${SET_DIFF_MSG:+${SET_DIFF_MSG}; }moved but not in skillsExclude: ${only_moved}"
-}
-
-# Positive control: the real lists are the same set.
-set_diff "$EXCLUDED_NAMES" "$MOVED_NAMES"
-if [[ -z "$SET_DIFF_MSG" ]]; then
-    pass "Control 2 (real tree): skillsExclude equals the ork-extras move list ($(printf '%s\n' "$EXCLUDED_NAMES" | wc -l | tr -d ' ') names, set compare)"
-else
-    fail "Control 2 (real tree): skillsExclude differs from the ork-extras move list: ${SET_DIFF_MSG}"
-fi
-
-# Planted: a name with no matching move, and a move with no exclusion.
-# Pick the planted names so they stay valid even when the lists already disagree:
-# a core skill that is not in the move list, and a name that is in both lists.
-moved_spaced="$(names_spaced "$MOVED_NAMES")"
-first_core_name=""
-for f in "${CORE_FILES[@]}"; do
-    n="$(basename "$(dirname "$f")")"
-    if [[ "$moved_spaced" != *" $n "* ]]; then
-        first_core_name="$n"
-        break
-    fi
-done
-first_excluded_name="$(comm -12 <(printf '%s\n' "$EXCLUDED_NAMES") <(printf '%s\n' "$MOVED_NAMES") | head -1)"
-if [[ -z "$first_core_name" || -z "$first_excluded_name" ]]; then
-    fail "Control 2 cannot plant: no core skill outside the move list ('${first_core_name}') or no name in both lists ('${first_excluded_name}')"
-fi
-set_diff "$(printf '%s\n%s\n' "$EXCLUDED_NAMES" "$first_core_name" | LC_ALL=C sort)" "$MOVED_NAMES"
-if [[ "$SET_ONLY_EXCLUDED" == *" ${first_core_name} "* ]]; then
-    pass "Control 2 (planted extra name) caught and named: ${SET_DIFF_MSG}"
-else
-    fail "Control 2 (planted extra name '${first_core_name}') was NOT caught; message: '${SET_DIFF_MSG}'"
-fi
-set_diff "$(printf '%s\n' "$EXCLUDED_NAMES" | grep -vx "$first_excluded_name")" "$MOVED_NAMES"
-if [[ "$SET_ONLY_MOVED" == *" ${first_excluded_name} "* ]]; then
-    pass "Control 2 (planted missing name) caught and named: ${SET_DIFF_MSG}"
-else
-    fail "Control 2 (planted missing name '${first_excluded_name}') was NOT caught; message: '${SET_DIFF_MSG}'"
-fi
-
-# Control 1: take one MODEL-FACING excluded skill out of the list (a copy, not
-# the manifest) and measure core again. It must grow past the core ceiling.
-victim=""
-for name in $EXCLUDED_NAMES; do
-    if ! grep -Eq '^disable-model-invocation:[[:space:]]*true' "$SKILLS_DIR/$name/SKILL.md"; then
-        victim="$name"
-        break
-    fi
-done
-if [[ -z "$victim" ]]; then
-    fail "Control 1 cannot run: no model-facing skill in skillsExclude to plant"
-else
-    split_population "$(printf '%s\n' "$EXCLUDED_NAMES" | grep -vx "$victim")"
-    measure_listing "${CORE_FILES[@]}" > "$listing_report_file"
-    planted_core_total=$(awk '$1=="TOTAL"{print $2}' "$listing_report_file")
-    split_population "$EXCLUDED_NAMES"
-    if [[ "$planted_core_total" -gt "$listing_total" && "$planted_core_total" -gt "${ratchet_ceiling:-0}" ]]; then
-        pass "Control 1 caught: with ${victim} back in core the core listing is ${planted_core_total} B > ${ratchet_ceiling} B ceiling (real core ${listing_total} B)"
-    else
-        fail "Control 1 NOT caught: with ${victim} back in core the core listing is ${planted_core_total} B, real core ${listing_total} B, ceiling ${ratchet_ceiling:-?} B; the exclusion could hide core growth"
-    fi
-fi
-echo ""
-
+# This control runs the same scan_skills awk on a planted directory in TMPDIR
+# (never the real tree): MAX_USER_INVOCABLE_SKILLS + 1 user-invocable skills.
+# The count must come out over the cap, so the Test 4 gate cannot go blind.
 # ============================================================================
-# Test 4f: Slash cap control (core counts, ork-extras does not)
-# ============================================================================
-# The slash cap in Test 4 counts user-invocable CORE skills only. This control
-# runs the same scan_skills awk on a planted directory in TMPDIR (never the real
-# tree): MAX_USER_INVOCABLE_SKILLS + 1 core skills and one excluded skill, all
-# user-invocable. The count must come out exactly cap + 1: over the cap (so a
-# core skill pushing past the cap turns Test 4 red, and the gate cannot go blind to
-# core) and without the extras skill (so the exclusion cannot stop applying).
 echo "▶ Test 4f: Slash Cap Control"
 echo "────────────────────────────────────────"
 
 slash_dir="$(mktemp -d "${TMPDIR:-/tmp}/ork-slash-cap.XXXXXX")"
-trap 'rm -rf "$slash_dir"; rm -f "$listing_report_file" "$extras_report_file"' EXIT
+trap 'rm -rf "$slash_dir"; rm -f "$listing_report_file"' EXIT
 planted_core_n=$((MAX_USER_INVOCABLE_SKILLS + 1))
 for i in $(seq 1 "$planted_core_n"); do
     mkdir "$slash_dir/planted-core-$i"
     printf -- '---\nname: planted-core-%s\ndescription: planted core skill\nuser-invocable: true\n---\n' "$i" > "$slash_dir/planted-core-$i/SKILL.md"
 done
-mkdir "$slash_dir/planted-extras"
-printf -- '---\nname: planted-extras\ndescription: planted extras skill\nuser-invocable: true\n---\n' > "$slash_dir/planted-extras/SKILL.md"
-
-read -r _ _ planted_invocable _ _ _ _ < <(scan_skills " planted-extras " "$slash_dir"/*/SKILL.md)
+read -r _ _ planted_invocable _ _ < <(scan_skills "$slash_dir"/*/SKILL.md)
 rm -rf "$slash_dir"
 
 if [[ "$planted_invocable" -gt "$MAX_USER_INVOCABLE_SKILLS" ]]; then
     pass "Control (planted ${planted_core_n} core skills): slash cap would fail, counted ${planted_invocable} > ${MAX_USER_INVOCABLE_SKILLS}"
 else
     fail "Control NOT caught: ${planted_core_n} planted core user-invocable skills counted ${planted_invocable}, not over ${MAX_USER_INVOCABLE_SKILLS}; the slash cap is blind to core"
-fi
-if [[ "$planted_invocable" -eq "$planted_core_n" ]]; then
-    pass "Control (planted extras skill): not counted, total ${planted_invocable} = ${planted_core_n} core only"
-else
-    fail "Control FAILED: counted ${planted_invocable} for ${planted_core_n} core + 1 extras user-invocable skills; the extras skill must not be counted"
 fi
 echo ""
 
