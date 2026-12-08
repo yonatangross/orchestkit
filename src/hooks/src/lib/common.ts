@@ -68,7 +68,5 @@ export {
   logHook,
   logPermissionFeedback,
   writeRulesFile,
-  rulesFileMatches,
-  rulesFileExists,
   readHookInput,
 } from './log.js';

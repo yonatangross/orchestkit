@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ork no longer writes a rules file into your project</title>
+<style>
+  :root { color-scheme: light dark; --line: #8884; --on: #1a7f37; --off: #b35900; }
+  body { font: 16px/1.6 system-ui, sans-serif; max-width: 640px; margin: 0 auto; padding: 32px 20px; }
+  h1 { font-size: 1.5rem; line-height: 1.3; }
+  button { font: inherit; padding: 6px 14px; margin-inline-end: 8px; border: 1px solid var(--line); border-radius: 6px; background: transparent; color: inherit; cursor: pointer; }
+  button[aria-pressed="true"] { border-color: currentColor; font-weight: 600; }
+  pre { border: 1px solid var(--line); border-radius: 8px; padding: 14px; overflow-x: auto; }
+  #note { font-weight: 600; }
+</style>
+</head>
+<body>
+<h1>ork no longer writes a rules file into your project</h1>
+<p>Before this change, SessionStart wrote <code>.claude/rules/antipatterns.md</code> (seven generic lines) into projects. Claude Code loads rules files into every prompt.</p>
+<p><button id="before" aria-pressed="false">Before</button><button id="after" aria-pressed="true">After</button></p>
+<pre id="tree" aria-live="polite"></pre>
+<p id="note"></p>
+<h2>Already have the file?</h2>
+<p>ork does not delete it. If you did not edit it, remove it yourself:</p>
+<pre>rm .claude/rules/antipatterns.md</pre>
+<script>
+  const states = {
+    before: ['your-project/\n  .claude/\n    rules/\n      antipatterns.md   written by ork at SessionStart', 'Loaded into every prompt, once per copy.'],
+    after: ['your-project/\n  (ork writes nothing here)', 'Your rules folder holds only what you put in it.']
+  };
+  function show(key) {
+    document.getElementById('tree').textContent = states[key][0];
+    document.getElementById('note').textContent = states[key][1];
+    for (const k of Object.keys(states)) document.getElementById(k).setAttribute('aria-pressed', String(k === key));
+  }
+  for (const k of Object.keys(states)) document.getElementById(k).addEventListener('click', () => show(k));
+  show('after');
+</script>
+</body>
+</html>

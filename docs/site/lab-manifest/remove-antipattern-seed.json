@@ -1,0 +1,12 @@
+{
+  "slug": "remove-antipattern-seed",
+  "source": "docs/refactor--remove-antipattern-seed/index.html",
+  "title": "ork no longer writes a rules file into your project",
+  "description": "SessionStart used to write .claude/rules/antipatterns.md into projects, and Claude Code loaded every copy into every prompt. The seeder is removed. Existing copies can be deleted by hand.",
+  "tags": [
+    "hooks",
+    "rules",
+    "session-start"
+  ],
+  "date": "2026-12-07"
+}

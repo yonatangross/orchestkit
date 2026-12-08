@@ -8,14 +8,14 @@ context: inherit
 metadata:
   category: mcp
   upstream-package: "@json-render/mcp"
-  upstream-version-tested: "0.21.3"
+  upstream-version-tested: "0.23.2"
   version: "1.1.0"
   author: "OrchestKit"
   complexity: "medium"
   tags: "mcp, json-render, visual-output, dashboard, iframe, sandbox, interactive-ui, genui"
 ---
 
-Upstream version reference: `@json-render/mcp` 0.21.3 (2026-10-24).
+Upstream version reference: `@json-render/mcp` 0.23.2 (pin bumped 2026-12-08 by the weekly watch; last exercised on 0.21.3, so 0.22 to 0.23 changes are unverified here and the upstream release notes are the source).
 
 Protocol target: the MCP Apps extension, spec revision `2026-01-26` (`LATEST_PROTOCOL_VERSION` in `@modelcontextprotocol/ext-apps`), extension id `io.modelcontextprotocol/ui`, UI resources served as `text/html;profile=mcp-app`. It is an extension negotiated at initialize, separate from the MCP core spec revision your transport uses.
 

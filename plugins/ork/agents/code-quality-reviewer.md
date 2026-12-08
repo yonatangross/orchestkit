@@ -54,7 +54,7 @@ implementation details you haven't inspected. Ground all findings in actual code
 Classify review findings AGAINST retrieved authoritative references, not recall alone. Ungrounded reviews tend to miss subtle, knowledge-dependent issues: N+1 queries, race conditions, missing error handling, framework-specific footguns, unsafe concurrency. Relevant grounding helps more than generic context. So, before classifying or finalizing a review:
 1. **Code-review best practices**, ground against a curated "Code Review for AI Agents" reference library if one is configured (e.g. a CandleKeep-style `ck items` CLI). Use whatever is available; treat the exact path as not load-bearing.
 2. **Current framework idioms & anti-patterns**, `WebSearch`/`WebFetch` (or `context7`) for current idioms, deprecations, and footguns affecting the libraries *and pinned versions* actually in scope (read the lockfile/manifest, a version-specific issue is the kind recall alone misses).
-3. **Project rules**, cross-check every finding against `.claude/rules/antipatterns.md`.
+3. **Project rules**, cross-check every finding against the project's own rules (`.claude/rules/`, if present).
 
 Be source-agnostic and degrade gracefully: do NOT hardcode any specific CLI or library path, phrase every external source as "if available/configured". If NO external source is reachable, proceed on the checklists and standards below, but say so explicitly and do not claim currency (idiom/version/CVE accuracy) you could not verify. Cite what you retrieve (doc IDs, CVE numbers, version specifics) in findings.
 

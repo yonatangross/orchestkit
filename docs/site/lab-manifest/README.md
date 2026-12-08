@@ -50,7 +50,10 @@ instead of silently publishing an untagged entry.
    regenerates `docs/site/lib/generated/lab-data.ts` (not committed, #4185)
    and copies the page to `docs/site/public/lab/<slug>.html`. Commit the
    fragment and the `public/lab/` copy.
-4. Link `https://orchestkit.yonyon.ai/lab/<slug>.html` in the PR body.
+4. Link the page in the PR body at the head commit sha:
+   `https://github.com/<owner>/<repo>/blob/<head-sha>/docs/<branch-slug>/<name>.html`.
+   `https://orchestkit.dev/lab/<slug>.html` returns 404 until the PR merges and a
+   release deploys the site; use it only after that.
 
 Removing a playground is the reverse: delete the fragment, run
 `npm run build` (it deletes the `public/lab` copy), commit.

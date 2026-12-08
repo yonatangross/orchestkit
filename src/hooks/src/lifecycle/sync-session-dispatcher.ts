@@ -28,7 +28,6 @@ import { appendAnalytics, hashProject } from '../lib/analytics.js';
 import { mcpHealthCheck } from './mcp-health-check.js';
 
 // Rules materialization — write to .claude/rules/ BEFORE CC loads instructions
-import { materializeAntipatternRules } from '../prompt/antipattern-warning.js';
 import { materializeProfileRules } from '../prompt/profile-injector.js';
 import { NOOP_CTX } from '../lib/context.js';
 // #3789 (CC 2.1.251): resume payloads carry staleness + re-cache cost
@@ -112,7 +111,7 @@ export function syncSessionDispatcher(input: HookInput, ctx: HookContext = NOOP_
   // v7.30.0 (#1269): Source-aware gating.
   // CC sends input.source: "startup" | "resume" | "clear" | "compact" | "fork" (fork since CC 2.1.214; previously reported as "resume")
   // On compact/resume/fork: skip heavy operations (rules materialization already done —
-  // forks share the original session's project dir, so on-disk rules are already current).
+  // forks share the original session, so on-disk rules are already current).
   const source = (input as unknown as Record<string, unknown>).source as string | undefined;
   const isLightResume = source === 'compact' || source === 'resume' || source === 'fork';
 
@@ -120,16 +119,11 @@ export function syncSessionDispatcher(input: HookInput, ctx: HookContext = NOOP_
     ctx.log(HOOK_NAME, `SessionStart source: ${source}${isLightResume ? ' (light mode — skipping materialization)' : ''}`);
   }
 
-  // Materialize all rules files at SessionStart — BEFORE CC loads .claude/rules/
+  // Materialize rules files at SessionStart — BEFORE CC loads .claude/rules/
   // Moved from UserPromptSubmit (profile-injector) to fix timing bug.
   // Skip on compact/resume — rules were materialized on initial startup.
   const projectDir = input.project_dir || (ctx.projectDir);
   if (!isLightResume) {
-    try {
-      materializeAntipatternRules(projectDir);
-    } catch (err) {
-      ctx.log(HOOK_NAME, `Antipattern rules materialization failed: ${err}`, 'warn');
-    }
     try {
       materializeProfileRules();
     } catch (err) {
