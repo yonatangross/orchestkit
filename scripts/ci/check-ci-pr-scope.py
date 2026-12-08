@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""PR runs carry only what a PR needs (GICU-style CI diet, 2026-11-09).
+"""PR runs carry only what a PR needs (lean-CI style CI diet, 2026-11-09).
 
 1. Quality Report (ci-report.yml, job generate-report) is not a required check.
    On pull_request it runs only when its coverage inputs change (src/hooks, the
