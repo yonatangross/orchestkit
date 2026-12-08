@@ -17,7 +17,7 @@
   "plugins": [
     {
       "name": "ork",
-      "version": "10.25.3",
+      "version": "10.25.4",
       "description": "Complete AI development toolkit covering AI/LLM, backend, frontend, security, and testing patterns, with specialized agents, commands, and lifecycle hooks.",
       "author": {
         "name": "Yonatan Gross",
@@ -28,7 +28,7 @@
         "source": "git-subdir",
         "url": "https://github.com/yonatangross/orchestkit.git",
         "path": "plugins/ork",
-        "ref": "v10.25.3"
+        "ref": "v10.25.4"
       }
     },
     {

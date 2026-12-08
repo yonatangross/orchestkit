@@ -1,0 +1,8 @@
+{
+  "slug": "hook-state-nested-cwd",
+  "source": "docs/fix--5614-skill-count-stray-state/index.html",
+  "title": "Where a hook writes its state after you cd",
+  "description": "Pick where the shell sits and see which folder the hook runner treats as the project, before and after the fix.",
+  "tags": ["bug", "hooks"],
+  "date": "2026-12-08"
+}
