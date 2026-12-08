@@ -973,13 +973,13 @@ jobs:
           export CLAUDE_PROJECT_DIR="${{ github.workspace }}"
           bash scripts/ci/ratchet-run.sh Skills bash scripts/ci/run-tests.sh tests/skills --verbose
 
-      # HISTORY, do not re-add explicit .mjs lines here: run-tests.sh once
-      # globbed only `test-*.sh`, so two .mjs structure tests were invoked
-      # explicitly at this spot to make upstream drift block merges (#2699).
-      # The runner's default glob has covered `test-*.mjs` since #3228, which
-      # made those explicit lines run the same tests twice in this job — they
-      # were removed 2026-08-01. The glob above is now the single execution
-      # path, and the tests still block merges through it.
+      # Test diet waves 0 and 2 meet here. Wave 0 (#5668) removed these three explicit steps because
+      # the full run (tests/run-all-tests.sh) at the end of this job ran the same suites again. Wave 2
+      # removed that full run (each job holds its own category to its own warnings line through
+      # scripts/ci/ratchet-run.sh), so these steps are now the ONLY execution path for tests/agents,
+      # tests/skills and tests/subagents and must stay. Do not remove them again unless the suites are
+      # run some other way in this job. tests/ci/test-discover-tests.mjs pins the tests/skills step.
+      # Do not re-add explicit .mjs lines: run-tests.sh globs `test-*.mjs` too (#3228).
 
       - name: Run subagent definition tests
         shell: bash
@@ -993,7 +993,7 @@ jobs:
       # above its line, below it, no line, a count that cannot be read, or a failing test blocks
       # the merge in THAT job's required check. This job used to run the full suite (about 587 s)
       # only to count warnings for all 25 categories, which re-ran the unit, security, integration and
-      # performance suites that their own jobs already run. tests/ci/test-ratchet-run.sh asserts
+      # performance suites that their own jobs already run. tests/ci/test-ratchet-run.mjs asserts
       # that each category of tests/run-all-tests.sh is wrapped in exactly one job step here, so a
       # category cannot lose its ratchet, and that nothing re-runs the full suite. The scorecard
       # below is advisory in the runner too: its failure is only a warning, its count is held.
