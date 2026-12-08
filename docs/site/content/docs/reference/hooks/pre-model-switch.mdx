@@ -3,11 +3,19 @@ title: "PreModelSwitch"
 description: "Hooks triggered on PreModelSwitch events (2 hooks)."
 ---
 
+<span className="badge badge-gray">hook event</span>
+
 # PreModelSwitch Hooks
 
 **2 hooks** registered for the `PreModelSwitch` lifecycle event.
+
+```text title="Fires on"
+PreModelSwitch
+```
 
 | Hook | Matcher | Behavior | Description |
 |------|---------|----------|-------------|
 | <span id="hook--lifecycle-model-switch-consent"></span>`model-switch-consent` | `*` | Silent | The standing rule "no Fable spend without consent" had one enforcement point before this hook: fable-spend-consent, a PreToolUse[Agent] gate that asks before an agent SPAWN pins a Fable id. |
 | <span id="hook--lifecycle-webhook-forwarder"></span>`webhook-forwarder` | `*` | Fire-and-forget | Registered for every CC event type in hooks.json (async: true). Delegates to telemetry.emit() which fans out to pluggable sinks (JSONL local + HTTP remote). No-op when no sinks are active. |
+
+Previous: [WorktreeRemove](/docs/reference/hooks/worktree-remove) | Next: [PostModelSwitch](/docs/reference/hooks/post-model-switch)

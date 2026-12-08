@@ -1,0 +1,11 @@
+{
+  "slug": "context-frame-agent-hook-pages",
+  "source": "docs/feat--context-frame-agent-hook-pages/context-frame.html",
+  "title": "Context frame on agent and hook reference pages",
+  "description": "Before and after view of the invoke block, related agents and hook event frame added to generated reference pages.",
+  "tags": [
+    "docs",
+    "reference"
+  ],
+  "date": "2026-12-08"
+}

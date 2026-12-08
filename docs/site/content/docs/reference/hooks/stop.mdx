@@ -3,9 +3,15 @@ title: "Stop"
 description: "Hooks triggered on Stop events (9 hooks)."
 ---
 
+<span className="badge badge-gray">hook event</span>
+
 # Stop Hooks
 
 **9 hooks** registered for the `Stop` lifecycle event.
+
+```text title="Fires on"
+Stop
+```
 
 | Hook | Matcher | Behavior | Description |
 |------|---------|----------|-------------|
@@ -18,3 +24,5 @@ description: "Hooks triggered on Stop events (9 hooks)."
 | <span id="hook--stop-uncommitted-check-mjs"></span>`stop-uncommitted-check.mjs` | `*` | Silent | - |
 | <span id="hook--stop-goal-tracker"></span>`goal-tracker` | `*` | Silent | Goal Tracker: Stop Hook (M140 G3 #1790, #4684) |
 | <span id="hook--lifecycle-webhook-forwarder"></span>`webhook-forwarder` | `*` | Fire-and-forget | Registered for every CC event type in hooks.json (async: true). Delegates to telemetry.emit() which fans out to pluggable sinks (JSONL local + HTTP remote). No-op when no sinks are active. |
+
+Previous: [SessionEnd](/docs/reference/hooks/session-end) | Next: [StopFailure](/docs/reference/hooks/stop-failure)

@@ -3,10 +3,18 @@ title: "PostModelSwitch"
 description: "Hooks triggered on PostModelSwitch events (1 hooks)."
 ---
 
+<span className="badge badge-gray">hook event</span>
+
 # PostModelSwitch Hooks
 
 **1 hooks** registered for the `PostModelSwitch` lifecycle event.
 
+```text title="Fires on"
+PostModelSwitch
+```
+
 | Hook | Matcher | Behavior | Description |
 |------|---------|----------|-------------|
 | <span id="hook--lifecycle-webhook-forwarder"></span>`webhook-forwarder` | `*` | Fire-and-forget | Registered for every CC event type in hooks.json (async: true). Delegates to telemetry.emit() which fans out to pluggable sinks (JSONL local + HTTP remote). No-op when no sinks are active. |
+
+Previous: [PreModelSwitch](/docs/reference/hooks/pre-model-switch) | Next: [InstructionsLoaded](/docs/reference/hooks/instructions-loaded)

@@ -6,6 +6,10 @@ description: "Accessibility expert: WCAG 2.2 audits, screen reader compat, keybo
 <span className="badge badge-blue">sonnet</span>
  <span className="badge badge-gray">frontend</span>
 
+```text title="Invoke"
+Agent(subagent_type="ork:accessibility-specialist")
+```
+
 > **Accessibility Specialist** Accessibility expert: WCAG 2.2 audits, screen reader compat, keyboard navigation, ARIA patterns, automated a11y testing. Use when a UI needs an accessibility audit or fix.
 
 ## Activation Keywords
@@ -307,3 +311,11 @@ Report using the standardized status protocol. Load: `Read("${CLAUDE_PLUGIN_ROOT
 Your final output includes a `status` field: **DONE**, **DONE_WITH_CONCERNS**, **BLOCKED**, or **NEEDS_CONTEXT**. Report DONE_WITH_CONCERNS when you have concerns, and say so when you are unsure about any work.
 
 Keep going when a step needs no input from the caller; stop and ask only when you can't continue without it, or before anything destructive (deleting data, force-pushing, changing anything outside the repository). Mark anything you couldn't confirm, and say where you looked.
+
+
+## Related Agents
+
+- [Component Curator](/docs/reference/agents/component-curator)
+- [Design System Architect](/docs/reference/agents/design-system-architect)
+- [Frontend Performance Engineer](/docs/reference/agents/frontend-performance-engineer)
+- [Frontend UI Developer](/docs/reference/agents/frontend-ui-developer)

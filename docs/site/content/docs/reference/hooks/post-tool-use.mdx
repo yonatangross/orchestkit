@@ -3,9 +3,15 @@ title: "PostToolUse"
 description: "Hooks triggered on PostToolUse events (23 hooks)."
 ---
 
+<span className="badge badge-gray">hook event</span>
+
 # PostToolUse Hooks
 
 **23 hooks** registered for the `PostToolUse` lifecycle event.
+
+```text title="Fires on"
+PostToolUse
+```
 
 | Hook | Matcher | Behavior | Description |
 |------|---------|----------|-------------|
@@ -32,3 +38,5 @@ description: "Hooks triggered on PostToolUse events (23 hooks)."
 | <span id="hook-bash-write-edit-agent-taskupdate-taskcreate-skill-notebookedit-posttool-heartbeat"></span>`heartbeat` | `Bash\|Write\|Edit\|Agent\|TaskUpdate\|TaskCreate\|Skill\|NotebookEdit` | Fire-and-forget | Updates sessions.last_heartbeat for the current sid on every PostToolUse, rate-limited to once per 5 seconds via a module-level cache. Keeps the DB pressure bounded, even a hot tool-use loop touches at most one row per session every 5s. |
 | <span id="hook-bash-write-edit-agent-taskupdate-taskcreate-skill-notebookedit-posttool-metrics-dispatcher"></span>`metrics-dispatcher` | `Bash\|Write\|Edit\|Agent\|TaskUpdate\|TaskCreate\|Skill\|NotebookEdit` | Injects | Collapses the async hooks that fire on the PostToolUse catchall matcher into a single subprocess invocation: one node cold-start per event instead of one per handler. |
 | <span id="hook-read-grep-glob-webfetch-websearch-posttool-context-crossing-warn"></span>`context-crossing-warn` | `Read\|Grep\|Glob\|WebFetch\|WebSearch` | Injects | Context-Crossing Warn, Issue #1470 (extended by M119 dogfood cluster) |
+
+Previous: [PreToolUse](/docs/reference/hooks/pre-tool-use) | Next: [PostToolUseFailure](/docs/reference/hooks/post-tool-use-failure)
