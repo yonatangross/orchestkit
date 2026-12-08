@@ -73,7 +73,7 @@ vi.mock("@/lib/generated/skills-data", () => {
       agent: "security-auditor",
       structure: {},
       plugins: ["ork"],
-      relatedAgents: ["security-auditor", "ai-safety-auditor"],
+      relatedAgents: ["security-auditor"],
     },
     "e2e-testing": {
       name: "e2e-testing",
