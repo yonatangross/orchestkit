@@ -23,6 +23,7 @@ const wrapper = path.join(root, 'scripts/ci/ratchet-run.sh');
 const work = mkdtempSync(path.join(tmpdir(), 'ork-ratchet-run.'));
 let passed = 0;
 
+const escapeRegExp = text => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const strip = text => text.replace(/\x1b\[[0-9;]*m/g, '');
 const baselinesFile = (name, body) => {
   const file = path.join(work, name);
@@ -31,7 +32,7 @@ const baselinesFile = (name, body) => {
 };
 // Run the wrapper on a command that prints `output` (and exits with `exit`).
 const run = ({ label, output, exit = 0, advisory = false, baselines, env = {} }) => {
-  const args = [wrapper, ...(advisory ? ['--advisory'] : []), label, 'bash', '-c', `printf '%b' "$1"; exit ${exit}`, 'cmd', output];
+  const args = [wrapper, ...(advisory ? ['--advisory'] : []), label, 'bash', '-c', 'printf \'%b\' "$1"; exit "$2"', 'cmd', output, String(exit)];
   const r = spawnSync('bash', args, { encoding: 'utf8', env: { ...process.env, ORK_WARNINGS_BASELINES_FILE: baselines, ...env } });
   return { status: r.status, out: strip(r.stdout + r.stderr) };
 };
@@ -92,12 +93,15 @@ try {
     assert.equal(grown.status, 1, grown.out);
   });
   check('A10 Skills floor: too few tests, and zero warnings counted, both fail', () => {
-    const ok = run({ label: 'Skills', output: `${runLines(100)}Warnings: 2\\n`, baselines: fx });
+    const ok = run({ label: 'Skills', output: `${runLines(101)}Warnings: 2\\n`, baselines: fx });
     assert.equal(ok.status, 0, ok.out);
+    const edge = run({ label: 'Skills', output: `${runLines(100)}Warnings: 2\\n`, baselines: fx });
+    assert.equal(edge.status, 1, edge.out);
+    assert.match(edge.out, /Skills run floor: only 100 tests ran \(expected at least 101\)/);
     const few = run({ label: 'Skills', output: `${runLines(5)}Warnings: 2\\n`, baselines: fx });
     assert.equal(few.status, 1, few.out);
     assert.match(few.out, /Skills run floor: only 5 tests ran/);
-    const none = run({ label: 'Skills', output: `${runLines(100)}Warnings: 0\\n`, baselines: fxSkills0 });
+    const none = run({ label: 'Skills', output: `${runLines(101)}Warnings: 0\\n`, baselines: fxSkills0 });
     assert.equal(none.status, 1, none.out);
     assert.match(none.out, /0 warnings were counted/);
   });
@@ -114,12 +118,12 @@ try {
   const realFile = path.join(root, 'tests/warnings-baselines.txt');
   check(`B1 each of the ${real.length} real categories: at its line passes, one above fails, one below fails`, () => {
     for (const [label, base] of real) {
-      const body = n => `${label === 'Skills' ? runLines(100) : ''}Warnings: ${n}\\n`;
+      const body = n => `${label === 'Skills' ? runLines(101) : ''}Warnings: ${n}\\n`;
       const at = run({ label, output: body(base), baselines: realFile });
       assert.equal(at.status, 0, `${label} at its line (${base}) must pass:\n${at.out}`);
       const up = run({ label, output: body(base + 1), baselines: realFile });
       assert.equal(up.status, 1, `${label} one above its line must fail:\n${up.out}`);
-      assert.match(up.out, new RegExp(`GREW in category ${label.replace(/[()]/g, '\\$&')}`));
+      assert.match(up.out, new RegExp(`GREW in category ${escapeRegExp(label)}`));
       if (base > 0) {
         const down = run({ label, output: body(base - 1), baselines: realFile });
         assert.equal(down.status, 1, `${label} one below its line must fail:\n${down.out}`);

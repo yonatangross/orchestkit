@@ -15,10 +15,11 @@ const workflow = readFileSync(path.join(root, '.github/workflows/ci.yml'), 'utf8
 // warnings line), these steps are the only CI path for the three suites, so the steps are pinned
 // here, exact lines and not a truthy match. The full runner (tests/run-all-tests.sh, the local
 // `npm test`) must keep running the same three suites through the same CI engine.
+const escapeRegExp = text => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const CI_ENGINE = 'scripts/ci/run-tests.sh';
 const SKILLS_DIR = 'tests/skills';
 for (const [label, dir] of [['Skills', 'skills'], ['Agents', 'agents'], ['Subagents', 'subagents']]) {
-  const step = new RegExp(`^\\s+bash scripts/ci/ratchet-run\\.sh ${label} bash ${CI_ENGINE.replace(/\./g, '\\.')} tests/${dir} --verbose$`, 'm');
+  const step = new RegExp(`^\\s+bash scripts/ci/ratchet-run\\.sh ${label} bash ${escapeRegExp(CI_ENGINE)} tests/${dir} --verbose$`, 'm');
   assert.match(workflow, step, `ci.yml must run tests/${dir} as a ratchet-wrapped step`);
 }
 assert.doesNotMatch(workflow, /^\s+bash tests\/run-all-tests\.sh\b/m, 'ci.yml no longer runs the full suite (wave 2)');

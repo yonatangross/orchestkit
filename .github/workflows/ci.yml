@@ -997,8 +997,9 @@ jobs:
       # that each category of tests/run-all-tests.sh is wrapped in exactly one job step here, so a
       # category cannot lose its ratchet, and that nothing re-runs the full suite. The scorecard
       # below is advisory in the runner too: its failure is only a warning, its count is held.
-      # Never set ORK_WARNINGS_BASELINE or ORK_WARNINGS_BASELINES_FILE here: that would let a
-      # workflow raise a baseline.
+      # Never set ORK_WARNINGS_BASELINE, ORK_WARNINGS_BASELINES_FILE, ORK_RATCHET_SOURCE or
+      # ORK_SKILLS_CATEGORY_MIN_TESTS here: that would let a workflow raise a baseline, swap the
+      # counter or lower the floor.
       - name: Run skill efficiency scorecard (advisory)
         shell: bash
         run: |
@@ -1081,6 +1082,14 @@ jobs:
           # needs the 20-skill product decision in #3313.
           ORK_UNREACHABLE_SKILLS_ADVISORY: '1'
         run: bash scripts/ci/ratchet-run.sh Orphans bash scripts/ci/run-tests.sh tests/orphans --verbose
+
+      # tests/ci/test-warnings-baselines-down-only.mjs compares tests/warnings-baselines.txt with the
+      # base branch and fails closed on a pull_request run when the base ref is missing.
+      - name: Fetch the base branch for the warnings baselines check
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: git fetch --no-tags --depth=1 origin "+refs/heads/${BASE_REF}:refs/remotes/origin/${BASE_REF}"
 
       - name: Run build, ci, worktree, external tests
         run: |
