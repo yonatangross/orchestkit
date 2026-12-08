@@ -232,9 +232,9 @@ npx shadcn@latest init --preset b2D0xPaDb  # Luma + Emerald + Geist
 
 | Resource | Description |
 |----------|-------------|
-| [references/w3c-token-spec.md](references/w3c-token-spec.md) | W3C DTCG specification overview |
-| [references/style-dictionary-config.md](references/style-dictionary-config.md) | Style Dictionary 5.x configuration guide |
-| [references/token-naming-conventions.md](references/token-naming-conventions.md) | Naming patterns and conventions |
+| [references/w3c-token-spec.md](#w3c-token-spec) | W3C DTCG specification overview |
+| [references/style-dictionary-config.md](#style-dictionary-config) | Style Dictionary 5.x configuration guide |
+| [references/token-naming-conventions.md](#token-naming-conventions) | Naming patterns and conventions |
 
 ## Agent Integration
 
@@ -345,7 +345,7 @@ Process:
 - The CI gate runs `style-dictionary build`; contrast failures block the build
 - Review the generated contrast table in pull requests alongside visual diffs
 
-Reference: [references/w3c-token-spec.md](../references/w3c-token-spec.md)
+Reference: [references/w3c-token-spec.md](#w3c-token-spec)
 
 
 ### Define colors in OKLCH for perceptual uniformity: HIGH
@@ -406,7 +406,7 @@ Use OKLCH (Oklab Lightness, Chroma, Hue) for all color token definitions. OKLCH 
 - Use CSS `color-mix(in oklch, ...)` for runtime blending if needed
 - All modern browsers support OKLCH natively (Chrome 111+, Safari 15.4+, Firefox 113+)
 
-Reference: [references/w3c-token-spec.md](../references/w3c-token-spec.md)
+Reference: [references/w3c-token-spec.md](#w3c-token-spec)
 
 
 ### Define elevation and spacing as explicit token scales: HIGH
@@ -488,7 +488,7 @@ Flat depth (no shadows needed):
 - Overlap elements deliberately to imply z-order
 - Accent borders (left or top, 2px, brand color) add depth cues without full borders
 
-Reference: [references/token-naming-conventions.md](../references/token-naming-conventions.md)
+Reference: [references/token-naming-conventions.md](#token-naming-conventions)
 
 
 ### Use Style Dictionary 4.x to transform W3C tokens: HIGH
@@ -554,7 +554,7 @@ await sd.buildAllPlatforms();
 - Custom transforms go in `config.mjs`, never patch generated output files
 - Separate source files by tier: `tokens/global/`, `tokens/alias/`, `tokens/component/`
 
-Reference: [references/style-dictionary-config.md](../references/style-dictionary-config.md)
+Reference: [references/style-dictionary-config.md](#style-dictionary-config)
 
 
 ### Implement theme switching via alias token remapping: HIGH
@@ -631,7 +631,7 @@ function setTheme(theme) {
 - In dark themes, raise surface lightness slightly for elevated elements (cards, modals)
 - Test all themes against WCAG AA contrast requirements (4.5:1 text, 3:1 UI elements)
 
-Reference: [references/w3c-token-spec.md](../references/w3c-token-spec.md)
+Reference: [references/w3c-token-spec.md](#w3c-token-spec)
 
 
 ### Organize tokens in global, alias, and component tiers: HIGH
@@ -701,7 +701,7 @@ Organize tokens into three layers: global (raw values), alias (semantic meaning)
 - Keep global palette complete (all shades); keep alias layer minimal (only used semantics)
 - A component token referencing a global directly is a code smell, add an alias
 
-Reference: [references/token-naming-conventions.md](../references/token-naming-conventions.md)
+Reference: [references/token-naming-conventions.md](#token-naming-conventions)
 
 
 ### Version token packages with semver and deprecation annotations: HIGH
@@ -775,7 +775,7 @@ function migrateCSS(source) {
 - Run a CI check that flags usage of deprecated tokens in consuming repos
 - Publish tokens as an npm package (e.g., `@myorg/design-tokens`) for versioned consumption
 
-Reference: [references/token-naming-conventions.md](../references/token-naming-conventions.md)
+Reference: [references/token-naming-conventions.md](#token-naming-conventions)
 
 
 ### Use W3C DTCG token format with $type and $value: CRITICAL

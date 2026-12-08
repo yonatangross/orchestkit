@@ -386,7 +386,7 @@ After report generation:
 ExitWorktree(action="keep")
 ```
 
-> **Fallback:** If team formation fails, use standard Agent tool spawns. See [exploration-agents.md](exploration-agents.md).
+> **Fallback:** If team formation fails, use standard Agent tool spawns. See [exploration-agents.md](#spawn-parallel-exploration-agents-using-agent-tool-for-concurrent-codebase-analysis-high).
 
 **Incorrect, Sequential exploration without coordination:**
 ```python
@@ -416,7 +416,7 @@ Agent(subagent_type="Explore", name="data-flow-explorer",
 
 # Code Health Assessment
 
-Rate found code quality 0-10 with specific dimensions. See [code-health-rubric.md](../references/code-health-rubric.md) for scoring criteria.
+Rate found code quality 0-10 with specific dimensions. See [code-health-rubric.md](#code-health-rubric) for scoring criteria.
 
 ```python
 Agent(
@@ -507,7 +507,7 @@ Maybe add more tests.
 
 # Dependency Hotspot Analysis
 
-Identify highly-coupled code and dependency bottlenecks. See [dependency-analysis.md](../references/dependency-analysis.md) for metrics and formulas.
+Identify highly-coupled code and dependency bottlenecks. See [dependency-analysis.md](#dependency-analysis) for metrics and formulas.
 
 ```python
 Agent(
@@ -693,7 +693,7 @@ Agent(subagent_type="ork:frontend-ui-developer", prompt="Frontend: Find auth com
 
 # Product Perspective
 
-Add business context and findability suggestions. See [findability-patterns.md](../references/findability-patterns.md) for discoverability best practices.
+Add business context and findability suggestions. See [findability-patterns.md](#findability-patterns) for discoverability best practices.
 
 ```python
 Agent(

@@ -11,6 +11,7 @@ Generates skills, agents, and hooks reference pages.
 
 import json
 import os
+import posixpath
 import re
 import shutil
 from pathlib import Path
@@ -386,7 +387,79 @@ def build_answer_block(name: str, description: str) -> str:
 SKILL_SUBDIRS = ["rules", "references", "checklists", "examples"]
 
 
-def read_subdirectory_files(skill_dir: Path, subdir_name: str) -> list[dict]:
+_MD_LINK = re.compile(r"(?<!\!)\[([^\]]*)\]\(\s*<?([^)\s>]+)>?((?:\s+\"[^\"]*\")?)\s*\)")
+
+
+def anchor_slug(text: str) -> str:
+    """Heading anchor the way fumadocs (github-slugger) builds it."""
+    return re.sub(r"[^\w\- ]", "", text.lower()).replace(" ", "-")
+
+
+def rewrite_relative_links(
+    body: str,
+    base_rel: str,
+    targets: dict[str, str],
+    skill_slugs: set[str],
+    agent_slugs: set[str] = frozenset(),
+) -> str:
+    """Point a skill source file's relative links at the page that now holds them.
+
+    Skill sources link to siblings (`references/x.md`, `../references/x.md`).
+    The generated page lives at /docs/reference/skills/<slug>, so a browser
+    resolves those against /docs/reference/skills/ and 404s (#5632). A link to
+    a file the page carries becomes that file's anchor or part page; a link to
+    another skill becomes that skill's page; anything else (a file not
+    published, a repo path outside the skill) keeps its text and drops the
+    dead link. `base_rel` is the linking file's directory inside the skill dir.
+    """
+
+    def fix(m: "re.Match[str]") -> str:
+        text, target = m.group(1), m.group(2)
+        if target.startswith(("#", "/")) or re.match(r"[a-zA-Z][a-zA-Z0-9+.-]*:", target):
+            return m.group(0)
+        path, _, frag = target.partition("#")
+        path = path.split("?")[0]
+        if not path:
+            return m.group(0)
+        resolved = posixpath.normpath(posixpath.join(base_rel, path))
+        if resolved in targets:
+            url = targets[resolved]
+            if frag and "#" not in url:
+                url = f"{url}#{frag}"
+            return f"[{text}]({url}){m.group(3)}"
+        other = re.match(r"\.\./([^/]+)(?:/SKILL\.md|/)?$", resolved)
+        if other and other.group(1) in skill_slugs:
+            return f"[{text}](/docs/reference/skills/{other.group(1)})"
+        agent = re.match(r"\.\./\.\./agents/([^/]+)\.md$", resolved)
+        if agent and agent.group(1) in agent_slugs:
+            return f"[{text}](/docs/reference/agents/{agent.group(1)})"
+        return text
+
+    def relink(line: str) -> str:
+        # Mask inline code so a literal `[a](b)` is left alone while a link
+        # whose text holds code, [`x`](y), still matches as a whole.
+        spans: list[str] = []
+
+        def mask(m: "re.Match[str]") -> str:
+            spans.append(m.group(0))
+            return f"\x00{len(spans) - 1}\x00"
+
+        masked = _MD_LINK.sub(fix, _INLINE_CODE.sub(mask, line))
+        return re.sub(r"\x00(\d+)\x00", lambda m: spans[int(m.group(1))], masked)
+
+    out, in_code = [], False
+    for line in body.split("\n"):
+        if line.strip().startswith("```"):
+            in_code = not in_code
+            out.append(line)
+        elif in_code:
+            out.append(line)
+        else:
+            out.append(relink(line))
+    return "\n".join(out)
+
+
+def read_subdirectory_files(skill_dir: Path, subdir_name: str, rewrite=None) -> list[dict]:
     """Read all .md files from a skill subdirectory.
 
     Skips files starting with '_' (e.g. _sections.md).
@@ -402,6 +475,8 @@ def read_subdirectory_files(skill_dir: Path, subdir_name: str) -> list[dict]:
             continue
         text = md_file.read_text(encoding="utf-8")
         frontmatter, body = parse_frontmatter(text)
+        if rewrite:
+            body = rewrite(body, subdir_name)
         title = frontmatter.get("title", "") or title_case(md_file.stem)
         results.append(
             {
@@ -414,7 +489,7 @@ def read_subdirectory_files(skill_dir: Path, subdir_name: str) -> list[dict]:
     return results
 
 
-def featured_examples(skill_dir: Path) -> str:
+def featured_examples(skill_dir: Path, rewrite=None) -> str:
     """Return the curated examples block for a skill, or "" (#3901).
 
     Source: ``<skill>/examples/_featured.md``. Frontmatter is dropped; the body
@@ -425,6 +500,8 @@ def featured_examples(skill_dir: Path) -> str:
     if not f.is_file():
         return ""
     _, body = parse_frontmatter(f.read_text(encoding="utf-8"))
+    if rewrite:
+        body = rewrite(body, "examples")
     return sanitize_mdx_body(body).strip()
 
 
@@ -455,12 +532,12 @@ def format_subdir_section(subdir_name: str, files: list[dict]) -> list[str]:
     return lines
 
 
-def format_subdir_sections(skill_dir: Path) -> list[str]:
+def format_subdir_sections(skill_dir: Path, rewrite=None) -> list[str]:
     """Generate MDX details/summary sections for skill subdirectory content."""
     all_lines: list[str] = []
 
     for subdir_name in SKILL_SUBDIRS:
-        files = read_subdirectory_files(skill_dir, subdir_name)
+        files = read_subdirectory_files(skill_dir, subdir_name, rewrite)
         if not files:
             continue
         all_lines.extend(format_subdir_section(subdir_name, files))
@@ -496,7 +573,16 @@ def format_subdir_sections(skill_dir: Path) -> list[str]:
 # part page. Opt-in per skill for now: the split changes where the bottom of a
 # page lives, so widen SPLIT_SKILLS deliberately rather than by size alone.
 SPLIT_OVER_BYTES = 90_000
-SPLIT_SKILLS = {"configure", "doctor", "implement", "verify", "brainstorm", "review-pr", "api-design", "performance"}
+SPLIT_SKILLS = {
+    "configure",
+    "doctor",
+    "implement",
+    "verify",
+    "brainstorm",
+    "review-pr",
+    "api-design",
+    "performance",
+}
 
 # The part-page wrapper (frontmatter, part-of note) and the `### <title>`
 # heading add bytes on top of the measured content. Every split decision
@@ -707,9 +793,21 @@ def write_part_page(
 
 
 def write_split_skill(
-    out_dir: Path, skill_dir: Path, slug: str, title: str, head_lines: list[str]
+    out_dir: Path,
+    skill_dir: Path,
+    slug: str,
+    title: str,
+    head_lines: list[str],
+    rewrite=None,
+    targets_out: dict[str, str] | None = None,
 ) -> list[Path]:
-    """Write an oversized skill as index + companion pages. Returns written files."""
+    """Write an oversized skill as index + companion pages. Returns written files.
+
+    `targets_out`, when given, is filled with source path -> page URL so a
+    second call can pass a link `rewrite` built from it (#5632).
+    """
+    if targets_out is None:
+        targets_out = {}
     skill_url = f"/docs/reference/skills/{slug}"
     skill_out = out_dir / slug
     skill_out.mkdir(parents=True, exist_ok=True)
@@ -717,7 +815,7 @@ def write_split_skill(
     parts: list[tuple[str, str, str]] = []  # (url, label, blurb)
 
     for subdir_name in SKILL_SUBDIRS:
-        files = read_subdirectory_files(skill_dir, subdir_name)
+        files = read_subdirectory_files(skill_dir, subdir_name, rewrite)
         if not files:
             continue
         heading = title_case(subdir_name)
@@ -732,6 +830,10 @@ def write_split_skill(
             write_part_page(out_file, title, skill_url, heading, blurb, section_lines[3:])
             written.append(out_file)
             parts.append((f"{skill_url}/{subdir_name}", heading, blurb))
+            for e in files:
+                targets_out[f"{subdir_name}/{e['filename']}"] = (
+                    f"{skill_url}/{subdir_name}#{anchor_slug(subdir_entry_title(e))}"
+                )
             continue
 
         # Subdir alone is over budget: one page per file, and a file that is
@@ -753,6 +855,9 @@ def write_split_skill(
                 parts.append(
                     (f"{skill_url}/{subdir_name}/{stem}", f"{heading}: {page_title}", blurb)
                 )
+                targets_out[f"{subdir_name}/{entry['filename']}"] = (
+                    f"{skill_url}/{subdir_name}/{stem}"
+                )
                 continue
 
             chunk_dir = skill_out / subdir_name / stem
@@ -761,6 +866,8 @@ def write_split_skill(
             chunk_urls = [
                 f"{skill_url}/{subdir_name}/{stem}/{i:02d}-{c[1]}" for i, c in enumerate(chunks)
             ]
+            if chunk_urls:
+                targets_out[f"{subdir_name}/{entry['filename']}"] = chunk_urls[0]
 
             def short(page_title: str) -> str:
                 prefix = f"{file_title}: "
@@ -833,6 +940,9 @@ def generate_skills(skills_src: str, skills_out: str) -> int:
     # shared-helpers dir with no SKILL.md and must not inflate the published count.
     skill_dirs = sorted(d for d in skills_dir.iterdir() if d.is_dir() and (d / "SKILL.md").exists())
     count = len(skill_dirs)
+    skill_slugs = {d.name for d in skill_dirs}
+    agents_dir = skills_dir.parent / "agents"
+    agent_slugs = {f.stem for f in agents_dir.glob("*.md")} if agents_dir.is_dir() else set()
     print(f"Generating {count} skill pages...")
 
     for skill_dir in skill_dirs:
@@ -922,25 +1032,49 @@ def generate_skills(skills_src: str, skills_out: str) -> int:
         # it out of the bottom "Examples (N)" dump that format_subdir_sections
         # builds, and this placement puts it before the SKILL.md body, where a
         # reader who was sent the URL lands. The heading anchors as #examples.
-        featured = featured_examples(skill_dir)
-        if featured:
-            lines.append("## Examples")
-            lines.append("")
-            lines.append(featured)
-            lines.append("")
-            lines.append("---")
-            lines.append("")
+        def assemble(rewrite, head=list(lines), body=body, skill_dir=skill_dir):
+            out = list(head)
+            featured = featured_examples(skill_dir, rewrite)
+            if featured:
+                out.append("## Examples")
+                out.append("")
+                out.append(featured)
+                out.append("")
+                out.append("---")
+                out.append("")
+            out.append(sanitize_mdx_body(rewrite(body, "") if rewrite else body))
+            return out
 
-        lines.append(sanitize_mdx_body(body))
+        def make_rewriter(targets, slug=slug):
+            targets = {**targets, "SKILL.md": f"/docs/reference/skills/{slug}"}
+            return lambda text, base: rewrite_relative_links(
+                text, base, targets, skill_slugs, agent_slugs
+            )
 
-        # Surface subdirectory content (rules, references, checklists, examples)
+        # Surface subdirectory content (rules, references, checklists, examples).
+        # The size decision reads the source as written; links are rewritten
+        # after it, because where a target lands depends on the decision (#5632).
+        lines = assemble(None)
         subdir_lines = format_subdir_sections(skill_dir)
         page_bytes = len("\n".join(lines + subdir_lines).encode("utf-8"))
+        skill_url = f"/docs/reference/skills/{slug}"
 
         if slug in SPLIT_SKILLS and page_bytes > SPLIT_OVER_BYTES:
             # Over the page token budget: folder with index + companion pages.
-            write_split_skill(out_dir, skill_dir, slug, title, lines)
+            # First pass learns where each file lands, second pass writes links.
+            split_targets: dict[str, str] = {}
+            write_split_skill(out_dir, skill_dir, slug, title, lines, targets_out=split_targets)
+            rewrite = make_rewriter(split_targets)
+            write_split_skill(out_dir, skill_dir, slug, title, assemble(rewrite), rewrite=rewrite)
         else:
+            flat_targets = {
+                f"{sub}/{e['filename']}": f"#{anchor_slug(subdir_entry_title(e))}"
+                for sub in SKILL_SUBDIRS
+                for e in read_subdirectory_files(skill_dir, sub)
+            }
+            rewrite = make_rewriter(flat_targets)
+            lines = assemble(rewrite)
+            subdir_lines = format_subdir_sections(skill_dir, rewrite)
             if subdir_lines:
                 lines.extend(subdir_lines)
             out_file = out_dir / f"{slug}.mdx"
