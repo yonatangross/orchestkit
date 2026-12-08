@@ -192,6 +192,16 @@ jobs:
           npm run --workspace=orchestkit build
           npm test --workspace=orchestkit
 
+      # People get these packages with `npx orchestkit` and `npm i @orchestkit/hook-contract`.
+      # This packs both, installs the tarballs with npm into a clean directory and runs the bins
+      # and every export from there. It stays on npm whatever tool the repo itself installs with.
+      - name: Published npm install path (pack, npm install, run the bin)
+        timeout-minutes: 5
+        run: |
+          npm ci --workspace=orchestkit --workspace=@orchestkit/hook-contract --ignore-scripts --no-audit --no-fund --fetch-retries=2
+          npm run --workspace=@orchestkit/hook-contract build
+          bash scripts/ci/npm-published-install.sh
+
       - name: Check hook bundles are release-owned (#3578)
         if: github.event_name == 'pull_request'
         env:
