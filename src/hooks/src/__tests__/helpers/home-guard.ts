@@ -26,7 +26,7 @@
  * Enforced by src/__tests__/home-guard.test.ts, which plants each violation and a clean control.
  */
 import { createHash } from 'node:crypto';
-import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
+import { type Stats, existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
 export interface HomeSnapshot {
@@ -47,7 +47,7 @@ function walk(root: string, rel: string, out: Map<string, number>): void {
   }
   for (const name of entries) {
     const next = rel ? `${rel}/${name}` : name;
-    let st;
+    let st: Stats;
     try {
       st = statSync(join(root, next));
     } catch {
