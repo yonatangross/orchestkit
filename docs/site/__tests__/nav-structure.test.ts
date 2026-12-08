@@ -62,14 +62,20 @@ describe("sidebar IA structure", () => {
   // and made reference leaves render an unrelated sidebar section. Crowding is
   // handled by defaultOpen/defaultOpenLevel — never by emptying `pages`.
   it("generated catalog leaves stay IN the page tree", () => {
+    // Hooks were cut to three handlers on two events (PreToolUse, PostToolUse),
+    // so that section lists the index, two event pages and the spotlights folder.
+    const floor: Record<string, number> = { skills: 5, agents: 5, hooks: 3 };
     for (const sub of ["skills", "agents", "hooks"]) {
       const pages: string[] = content(`reference/${sub}/meta.json`).pages;
       expect(
         pages.length,
         `reference/${sub} must list its leaf pages (emptying it breaks prev/next + section context)`,
-      ).toBeGreaterThan(5);
+      ).toBeGreaterThan(floor[sub]);
       expect(pages, `reference/${sub} must keep its index entry`).toContain("index");
     }
+    expect(content("reference/hooks/meta.json").pages).toEqual(
+      expect.arrayContaining(["pre-tool-use", "post-tool-use"]),
+    );
     expect(content("reference/meta.json").pages).toContain("index");
   });
 });

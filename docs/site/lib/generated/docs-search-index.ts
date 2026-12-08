@@ -308,7 +308,7 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
   {
     "url": "/docs/hooks/overview",
     "title": "Hooks: What Fires When",
-    "description": "The few hooks OrchestKit registers, what each one blocks, and how to turn them off."
+    "description": "The few hooks OrchestKit registers on Claude Code events: what each one blocks, what it never touches, and how to turn them off if they get in your way."
   },
   {
     "url": "/docs/hooks/safety-hooks",

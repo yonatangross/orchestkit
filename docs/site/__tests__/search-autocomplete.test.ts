@@ -87,16 +87,17 @@ describe("anchorFor", () => {
 	});
 
 	it("links a real docs heading to its rendered id", () => {
-		const page = SEARCH_SUGGEST_INDEX.find((entry) => entry.url === "/docs/hooks/overview")!;
-		const heading = "SubagentStart / SubagentStop";
+		const page = SEARCH_SUGGEST_INDEX.find((entry) => entry.url === "/docs/hooks/writing-hooks")!;
+		const heading = "The HookInput / HookResult Types";
 		expect(page.headings).toContain(heading);
-		expect(suggestCompletions("subagentstart", [page])[0].url).toBe(`${page.url}#subagentstart--subagentstop`);
+		expect(suggestCompletions("hookinput hookresult types", [page])[0].url).toBe(`${page.url}#the-hookinput--hookresult-types`);
 	});
 
 	it("preserves inline code in the autocomplete index and heading href", () => {
-		const page = SEARCH_SUGGEST_INDEX.find((entry) => entry.url === "/docs/hooks/spotlights/memory-validator")!;
-		expect(page.headings).toContain("Bulk Entity Deletion (mcp__memory__delete_entities)");
-		expect(suggestCompletions("bulk entity", [page])[0].url).toBe(`${page.url}#bulk-entity-deletion-mcp__memory__delete_entities`);
+		// The source heading is "## The `.claude/memory/` Directory": the code span's text must survive.
+		const page = SEARCH_SUGGEST_INDEX.find((entry) => entry.url === "/docs/memory/local-memory")!;
+		expect(page.headings).toContain("The .claude/memory/ Directory");
+		expect(suggestCompletions("memory directory", [page])[0].url).toBe(`${page.url}#the-claudememory-directory`);
 	});
 
 	it("deduplicates preceding heading slugs independently per call", () => {

@@ -17,7 +17,7 @@ const STATION_LABEL = Object.fromEntries(
 
 /**
  * Runs before the terminal paints: motion allowed means `html.term-anim`, and
- * CSS then keeps lines 10 to 20 and the done line invisible but in place (no
+ * CSS then keeps the lines after the first nine and the done line invisible but in place (no
  * layout jump). If the client has not marked itself ready after 3 s the class
  * is removed, so a failed bundle never hides content.
  */
@@ -27,7 +27,7 @@ const NO_FLASH = `(function(){try{var d=document.documentElement;if(window.match
 export const TERM_STATIC_LINES = 9;
 
 /**
- * The live terminal, as server HTML: all 20 lines are links and the done line
+ * The live terminal, as server HTML: every run line is a link and the done line
  * is present. `LibraryEnhancer` replays it by typing; it never removes a line.
  */
 export function LibraryTerminal() {

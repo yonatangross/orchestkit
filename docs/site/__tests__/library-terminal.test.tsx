@@ -5,14 +5,15 @@ import { createRunPlayer } from "@/lib/library-player";
 import { RUN, RUN_DONE, resolveRunLine } from "@/lib/library-run";
 
 describe("run data", () => {
-  it("has 20 lines: 7 skills, 4 agents, 9 hooks", () => {
-    expect(RUN).toHaveLength(20);
+  it("has 14 lines: 7 skills, 4 agents, one per registered hook (3)", () => {
+    expect(RUN).toHaveLength(14);
     expect(RUN.filter((l) => l.kind === "skill")).toHaveLength(7);
     expect(RUN.filter((l) => l.kind === "agent")).toHaveLength(4);
-    expect(RUN.filter((l) => l.kind === "hook")).toHaveLength(9);
+    expect(RUN.filter((l) => l.kind === "hook")).toHaveLength(3);
   });
 
   it("drift: every run line is a real library item at the station the line shows", () => {
+    expect(RUN.length).toBeGreaterThan(0);
     for (const line of RUN) {
       const item = resolveRunLine(line);
       expect(item, `${line.kind} ${line.name}`).toBeDefined();
@@ -27,8 +28,9 @@ describe("LibraryTerminal (server HTML)", () => {
     "text/html",
   );
 
-  it("renders all 20 lines as links and the done line, with no JS", () => {
-    expect(doc.querySelectorAll(".term-line a[href]")).toHaveLength(20);
+  it("renders all 14 lines as links and the done line, with no JS", () => {
+    expect(RUN).toHaveLength(14);
+    expect(doc.querySelectorAll(".term-line a[href]")).toHaveLength(RUN.length);
     expect(doc.querySelector("[data-term-done]")?.textContent).toContain(RUN_DONE);
   });
 

@@ -15,15 +15,15 @@ describe("per-host line (generated from the manifests)", () => {
 
   it("Cursor: all 7 skills and 4 agents of the run ship, hooks do not load", () => {
     expect(hostLine("cursor")).toBe(
-      "On Cursor: all 7 skills and 4 agents of this run ship; this run's 9 hooks do not load on Cursor.",
+      "On Cursor: all 7 skills and 4 agents of this run ship; this run's 3 hooks do not load on Cursor.",
     );
   });
 
-  it("Codex: 4 of 7 skills with their $ork- names, 4 roles, and the 9 hooks do not load", () => {
+  it("Codex: 4 of 7 skills with their $ork- names, 4 roles, and the 3 hooks do not load", () => {
     const line = hostLine("codex") ?? "";
     expect(line).toContain("4 of this run's 7 skills ship ($ork-implement, $ork-explore, $ork-verify, $ork-commit)");
     expect(line).toContain("agents run as 4 roles");
-    expect(line).toContain("this run's 9 hooks do not load on Codex");
+    expect(line).toContain("this run's 3 hooks do not load on Codex");
     expect(line).not.toContain("Claude Code only");
   });
 
@@ -31,7 +31,7 @@ describe("per-host line (generated from the manifests)", () => {
     expect(LIBRARY_HOSTS.devin.skills).not.toBeNull();
     const line = hostLine("devin") ?? "";
     expect(line).toContain("all 7 skills and 4 agents of this run ship");
-    expect(line).toContain("only some of this run's 9 hooks run on Devin");
+    expect(line).toContain("only some of this run's 3 hooks run on Devin");
   });
 
   it("the starter hosts and Pi each get a generated line", () => {
