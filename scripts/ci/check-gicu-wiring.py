@@ -265,106 +265,134 @@ check(
 )
 check(not accepted("push", "broken hook release"), "no other event is accepted")
 
-# 6. release-guard (defense in depth) ----------------------------------------
+# 6. release-approval ---------------------------------------------------------
+R = "release-please--branches--main"
+SHA = "abc"
+log = tmp / "gh.log"
 
 
-def pr(number: int, head: str, armed: bool, state: str = "open") -> dict:
+def pr(number: int, head: str, armed: bool = False, state: str = "open", sha: str = SHA) -> dict:
     return {
         "number": number,
         "state": state,
         "base": {"ref": "main"},
-        "head": {"ref": head},
+        "head": {"ref": head, "sha": sha},
         "auto_merge": {"merge_method": "squash"} if armed else None,
     }
 
 
-def guard(this: dict | None, at_sha: list | None) -> int:
-    one, many = tmp / "one.json", tmp / "many.json"
-    for path, data in ((one, this), (many, at_sha)):
-        path.unlink(missing_ok=True)
-        if data is not None:
-            path.write_text(json.dumps(data))
-    return subprocess.run(
-        ["bash", str(root / "scripts/ci/release-guard.sh")],
-        env={**BASE_ENV, "RELEASE_GUARD_PR": str(one), "RELEASE_GUARD_SHA_PRS": str(many)},
-        capture_output=True,
-        text=True,
-    ).returncode
+def review(state: str, who: str = "yonatangross", sha: str = SHA) -> dict:
+    return {"state": state, "user": {"login": who}, "commit_id": sha}
 
 
-R = "release-please--branches--main"
-plain = pr(1, "feat/x", True)
-check(guard(plain, [plain]) == 0, "auto-merge on an ordinary PR passes")
-check(guard(pr(2, R, False), []) == 0, "an unarmed release PR passes")
-check(guard(pr(2, R, True), []) == 1, "an armed release PR is red")
-check(guard(plain, [plain, pr(2, R, True)]) == 1, "another PR at the same sha cannot turn it green")
-check(guard(pr(2, R, True, "closed"), []) == 0, "a closed PR is not judged")
-check(guard(None, []) != 0, "an unreadable PR is red")
+def api(pr_pages: list, review_pages: list | None) -> Path:
+    """A gh stub. Without --paginate it serves page one only, like the real one."""
+    d = Path(tempfile.mkdtemp(dir=tmp))
+    for kind, pages in (("prs", pr_pages), ("reviews", review_pages or [])):
+        for i, page in enumerate(pages):
+            (d / f"{kind}{i}.json").write_text(json.dumps(page))
+    fail_reviews = "exit 1" if review_pages is None else ":"
+    return fake_gh(
+        f'printf "%s\\n" "$*" >> {log}\n'
+        'case "$*" in\n'
+        "  *-X\\ POST*) : ;;\n"
+        f"  *--paginate*commits/*/pulls*) cat {d}/prs*.json ;;\n"
+        f"  *commits/*/pulls*) cat {d}/prs0.json ;;\n"
+        f"  *--paginate*/reviews*) {fail_reviews}; cat {d}/reviews*.json ;;\n"
+        f"  */reviews*) {fail_reviews}; cat {d}/reviews0.json ;;\n"
+        "  *) echo '[]' ;;\n"
+        "esac"
+    )
 
-doc = yaml.safe_load((root / ".github/workflows/release-guard.yml").read_text())
-check(set(doc[True]) == {"pull_request_target"}, "the guard's definition only comes from main")
+
+def verdict(prs: list, reviews: list | None, more_prs: list = [], more_reviews: list = []) -> str:  # noqa: B006
+    pr_pages = [prs] + ([more_prs] if more_prs else [])
+    review_pages = None if reviews is None else [reviews] + ([more_reviews] if more_reviews else [])
+    log.write_text("")
+    rc, out = run(
+        f"bash {root}/scripts/ci/release-approval.sh",
+        {"OPERATOR": "yonatangross", "HEAD_SHA": SHA, "GITHUB_REPOSITORY": "o/r", "GH_TOKEN": "x"},
+        api(pr_pages, review_pages),
+    )
+    found = re.search(r"^state=(\w+)$", out, re.M)
+    return found.group(1) if rc == 0 and found else "no verdict"
+
+
+rel = [pr(2, R)]
+ok_review = review("APPROVED")
+check(verdict(rel, [ok_review]) == "success", "operator approval of this head is green")
+check(verdict(rel, []) == "failure", "no review is red")
+check(verdict(rel, [review("APPROVED", sha="old")]) == "failure", "approval on an old sha is red")
+check(verdict(rel, [review("DISMISSED")]) == "failure", "a dismissed review is red")
+check(verdict(rel, [ok_review, review("DISMISSED")]) == "failure", "a later dismissed review is red")
+check(verdict(rel, [review("APPROVED", who="someone")]) == "failure", "an approval from another account is red")
+check(verdict(rel, [review("APPROVED", who="orchestkit-release-bot[bot]")]) == "failure", "a bot approval is red")
+check(verdict(rel, [ok_review, review("CHANGES_REQUESTED")]) == "failure", "a later change request is red")
+check(verdict(rel, [ok_review, review("COMMENTED")]) == "success", "a later comment keeps the approval")
+check(verdict([pr(2, R, armed=True)], [ok_review]) == "failure", "armed auto-merge is red even when approved")
+check(verdict([pr(3, "release/9.8.x")], []) == "failure", "a release/* head needs approval too")
+check(verdict([pr(1, "feat/x", armed=True)], []) == "success", "an ordinary PR is green")
+check(verdict([pr(1, "feat/x"), pr(2, R)], []) == "failure", "an ordinary PR at the same sha cannot turn it green")
+check(verdict([pr(1, "feat/x"), pr(2, R, sha="other")], []) == "success", "a PR that only contains the commit is not judged")
+check(verdict([pr(1, "feat/x")], [], more_prs=[pr(2, R)]) == "failure", "a release PR on page two of PRs is found")
+check(verdict(rel, [ok_review], more_reviews=[review("DISMISSED")]) == "failure", "a dismissal on page two of reviews counts")
+check(verdict(rel, None) == "no verdict", "unreadable reviews give no verdict")
+check(verdict([], []) == "no verdict", "no PR at the sha gives no verdict")
+
+# 6a. The publisher, executed -------------------------------------------------
+doc = yaml.safe_load((root / ".github/workflows/release-approval.yml").read_text())
+check(set(doc[True]) == {"pull_request_target", "workflow_run"}, "the publisher is only ever taken from main")
 types = set(doc[True]["pull_request_target"]["types"])
 check(
-    {"auto_merge_enabled", "auto_merge_disabled", "synchronize"} <= types,
-    "arming and disarming rerun the guard",
+    {"opened", "synchronize", "reopened", "auto_merge_enabled", "auto_merge_disabled"} <= types,
+    "open, new commits, reopen and arming re-evaluate",
 )
-gate = doc["jobs"]["guard"]
+signal = yaml.safe_load((root / ".github/workflows/release-approval-signal.yml").read_text())
+check(set(signal[True]["pull_request_review"]["types"]) == {"submitted", "dismissed"}, "a review or a dismissal signals")
+check(doc[True]["workflow_run"]["workflows"] == [signal["name"]], "the publisher listens to that signal")
 check(
-    gate["name"] == "release-guard" and "if" not in gate,
-    "the required check is release-guard and never skips",
+    signal["permissions"] == {} and all("permissions" not in j for j in signal["jobs"].values()),
+    "the signal, which the PR controls, holds no permission",
 )
-check(set(gate["permissions"].values()) == {"read"}, "the guard token cannot write")
-checkouts = [
-    s["with"] for s in gate["steps"] if str(s.get("uses", "")).startswith("actions/checkout@")
-]
+gate = doc["jobs"]["status"]
+check("if" not in gate and all("if" not in s for s in gate["steps"]), "the publisher never skips")
 check(
-    checkouts
-    == [
-        {
-            "ref": "${{ github.event.repository.default_branch }}",
-            "sparse-checkout": "scripts/ci",
-            "persist-credentials": False,
-        }
-    ],
+    [s["with"] for s in gate["steps"] if str(s.get("uses", "")).startswith("actions/checkout@")]
+    == [{"ref": "${{ github.event.repository.default_branch }}", "sparse-checkout": "scripts/ci", "persist-credentials": False}],
     "the one checkout is the default branch's scripts/ci, never the PR head",
 )
-runs = [s for s in gate["steps"] if "run" in s]
 check(
-    [s["run"].strip() for s in runs] == ["bash scripts/ci/release-guard.sh"]
-    and "if" not in runs[0],
-    "the one run step is the guard script, unconditionally",
+    gate["permissions"] == {"contents": "read", "pull-requests": "read", "statuses": "write"},
+    "the publisher can write statuses and nothing else",
 )
 check(
-    "zizmor: ignore" not in (root / ".github/workflows/release-guard.yml").read_text(),
-    "no inline zizmor ignore",
+    gate["env"]["HEAD_SHA"] == "${{ github.event.pull_request.head.sha || github.event.workflow_run.head_sha }}",
+    "the status goes on the PR head, for both events",
 )
+check("zizmor: ignore" not in (root / ".github/workflows/release-approval.yml").read_text(), "no inline zizmor ignore")
 zz = yaml.safe_load((root / ".github/zizmor.yml").read_text())
-check(
-    "release-guard.yml" in zz["rules"]["dangerous-triggers"]["ignore"],
-    "the audited exception is in zizmor.yml",
-)
+check("release-approval.yml" in zz["rules"]["dangerous-triggers"]["ignore"], "the audited exception is in zizmor.yml")
 
-# The two API reads: the list of PRs at the sha is paginated.
-log = tmp / "gh.log"
-log.write_text("")
-first = [pr(1, "feat/x", False)]
-second = [pr(2, R, True)]
-(tmp / "page1.json").write_text(json.dumps(first))
-(tmp / "page2.json").write_text(json.dumps(second))
-stub = fake_gh(
-    f'printf "%s\\n" "$*" >> {log}\n'
-    f'case "$*" in\n'
-    f"  *--paginate*commits/abc/pulls*) cat {tmp}/page1.json {tmp}/page2.json ;;\n"
-    f"  *commits/abc/pulls*) cat {tmp}/page1.json ;;\n"
-    f'  *) printf \'{{"number":1,"state":"open","base":{{"ref":"main"}},"head":{{"ref":"feat/x"}},"auto_merge":null}}\' ;;\n'
-    f"esac"
-)
-rc, _ = run(
-    f"bash {root}/scripts/ci/release-guard.sh",
-    {"GITHUB_REPOSITORY": "o/r", "PR_NUMBER": "1", "HEAD_SHA": "abc", "GH_TOKEN": "x"},
-    stub,
-)
-check(rc == 1, "an armed release PR on page two of the sha's PRs is found")
+check(gate["steps"][0].get("run") is not None, "the first step is a script")
+
+
+def published(reviews: list | None) -> list[str]:
+    """Run the job's run steps in order, stopping at the first failure."""
+    log.write_text("")
+    stub = api([rel], None if reviews is None else [reviews])
+    work = Path(tempfile.mkdtemp(dir=tmp))
+    (work / "scripts").symlink_to(root / "scripts")
+    env = {**BASE_ENV, "PATH": f"{stub}:{BASE_ENV['PATH']}", "GH_TOKEN": "x", "GITHUB_REPOSITORY": "o/r", "HEAD_SHA": SHA, "OPERATOR": "yonatangross"}
+    for s in gate["steps"]:
+        if "run" in s and subprocess.run(["bash", "-e", "-c", s["run"]], cwd=work, env=env, capture_output=True).returncode:
+            break
+    posts = [line for line in log.read_text().splitlines() if "-X POST" in line]
+    return [m.group(1) for line in posts if f"statuses/{SHA} " in line and "context=release-approval" in line for m in [re.search(r"state=(\w+)", line)] if m]
+
+
+check(published([ok_review]) == ["pending", "success"], "approved head: pending, then success")
+check(published([]) == ["pending", "failure"], "unapproved head: pending, then failure")
+check(published(None) == ["pending"], "a broken run leaves pending, never an old success")
 
 # 6b. Release PR lookups -----------------------------------------------------
 LOOKUP = "--base main --head release-please--branches--main --limit 500"

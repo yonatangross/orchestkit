@@ -36,11 +36,13 @@ rules:
       # pull-requests: write, uses no third-party action and no secret beyond
       # GITHUB_TOKEN, and passes PR metadata through env, never the shell body.
       - first-contribution-welcome.yml
-      # release-guard.yml uses pull_request_target so the PR being judged cannot
-      # rewrite the guard. It checks out only scripts/ci from the default
-      # branch, runs no PR code, holds contents and pull-requests read, and
-      # references no secret.
-      - release-guard.yml
+      # release-approval.yml uses pull_request_target and workflow_run so the PR
+      # being judged cannot rewrite the publisher of its own approval status. It
+      # checks out only scripts/ci from the default branch, runs no PR code,
+      # reads nothing from the triggering run but its head sha, writes only
+      # commit statuses and references no secret
+      # (tests/ci/test-gicu-lite-wiring.sh enforces the shape).
+      - release-approval.yml
 
   # Same workflow: the `github.actor == 'dependabot[bot]'` gate. zizmor flags actor
   # checks as spoofable in general, but github.actor on pull_request_target is set

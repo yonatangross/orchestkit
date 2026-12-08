@@ -57,7 +57,7 @@ while IFS= read -r job; do
 done < "$TMP/jobs"
 if [[ "$count" -gt 10 && -z "$missing" ]]; then ok "all $count jobs aggregated"; else bad "not aggregated ($count jobs):$missing"; fi
 if grep -qF 'group: ci-${{ github.event_name }}-${{ github.ref }}' "$CI"; then ok "a push cannot cancel the nightly"; else bad "event missing from the concurrency group"; fi
-if grep -qE 'gh pr merge|enable-pull-request-automerge' "$ROOT/.github/workflows/weekly-release.yml" "$ROOT/.github/workflows/release-please.yml" "$ROOT/.github/workflows/release-guard.yml"; then bad "a release workflow merges"; else ok "no release workflow merges"; fi
+if grep -qE 'gh pr merge|enable-pull-request-automerge' "$ROOT/.github/workflows/weekly-release.yml" "$ROOT/.github/workflows/release-please.yml" "$ROOT/.github/workflows/release-approval.yml"; then bad "a release workflow merges"; else ok "no release workflow merges"; fi
 if grep -qE '^  schedule:' "$ROOT/.github/workflows/release-please.yml"; then bad "release-please.yml has its own cron"; else ok "one cron owner"; fi
 if grep -qF "cron: '0 6 * * 0'" "$ROOT/.github/workflows/weekly-release.yml"; then ok "Sunday 06:00 UTC"; else bad "cron moved"; fi
 
@@ -94,7 +94,9 @@ sys.exit(1) if old not in s else p.write_text(s.replace(old,new,1))' "$copy/$fil
 echo "4. mutation arms"
 RP=.github/workflows/release-please.yml
 TRAIN=.github/workflows/weekly-release.yml
-GUARD=.github/workflows/release-guard.yml
+GATE=.github/workflows/release-approval.yml
+SIGNAL=.github/workflows/release-approval-signal.yml
+APPROVAL=scripts/ci/release-approval.sh
 mutate "the engine may open a release PR" "$RP" 'skip-github-pull-request: true' 'skip-github-pull-request: false'
 mutate "a blank hotfix reason is accepted" "$TRAIN" '-lt 10 ]' '-lt 0 ]'
 mutate "a rejected trigger still opens" "$TRAIN" '    needs: validate' '    needs: validate
@@ -111,17 +113,26 @@ mutate "ratchet fails open, old text kept in a comment" .github/workflows/ci.yml
 mutate "coverage exempted on the release PR again" .github/workflows/ci.yml \
   "needs.security-tests.result == 'success' && !(needs.heavy-scope.result == 'success' && needs.heavy-scope.outputs.hooks == 'false')" \
   "needs.security-tests.result == 'success' && needs.rp-gate.outputs.skip != 'true' && !(needs.heavy-scope.result == 'success' && needs.heavy-scope.outputs.hooks == 'false')"
-mutate "armed auto-merge is let through" scripts/ci/release-guard.sh 'select(.auto_merge != null)' 'select(.auto_merge == "never")'
-mutate "only the triggering PR is judged" scripts/ci/release-guard.sh '"$tmp/pr.json" "$tmp/at-sha.json")' '"$tmp/pr.json")'
-mutate "arming no longer reruns the guard" "$GUARD" 'auto_merge_enabled, ' ''
-mutate "the guard gains an untrusted trigger" "$GUARD" '  pull_request_target:' '  pull_request_review:
+mutate "an old-sha approval releases" "$APPROVAL" '"APPROVED $HEAD_SHA" ]]' '"APPROVED $HEAD_SHA" && "$decision" != APPROVED* ]]'
+mutate "a dismissal is ignored" "$APPROVAL" ' or .state == "DISMISSED"' ''
+mutate "another account can approve" "$APPROVAL" 'select(.user.login == $who)' 'select(.user.login != "")'
+mutate "armed auto-merge is let through" "$APPROVAL" '"$armed" == "yes"' '"$armed" == "never"'
+mutate "a PR containing the commit is judged" "$APPROVAL" ' and .head.sha == $sha' ''
+mutate "one page of PRs is read" "$APPROVAL" 'gh api --paginate "repos/${GITHUB_REPOSITORY}/commits' 'gh api "repos/${GITHUB_REPOSITORY}/commits'
+mutate "one page of reviews is read" "$APPROVAL" 'gh api --paginate "repos/${GITHUB_REPOSITORY}/pulls' 'gh api "repos/${GITHUB_REPOSITORY}/pulls'
+mutate "pending is no longer posted first" "$GATE" '-f state=pending' '-f state=success'
+mutate "the verdict is hard coded" "$GATE" '-f state="$state"' '-f state=success'
+mutate "arming no longer re-evaluates" "$GATE" 'auto_merge_enabled, ' ''
+mutate "the publisher takes the PR's own definition" "$GATE" '  pull_request_target:' '  pull_request:
   pull_request_target:'
-mutate "the guard checks out the PR head" "$GUARD" \
+mutate "the publisher checks out the PR head" "$GATE" \
   'ref: ${{ github.event.repository.default_branch }}' 'ref: ${{ github.event.pull_request.head.sha }}'
-mutate "the guard step is skipped" "$GUARD" '    name: release-guard' '    name: release-guard
+mutate "the publisher is skipped" "$GATE" '    name: Publish release-approval' '    name: Publish release-approval
     if: false'
-mutate "the zizmor exception goes inline again" "$GUARD" '  pull_request_target:' '  pull_request_target: # zizmor: ignore[dangerous-triggers]'
-mutate "the guard reads one page of PRs" scripts/ci/release-guard.sh 'gh api --paginate' 'gh api'
+mutate "the zizmor exception goes inline again" "$GATE" '  pull_request_target:' '  pull_request_target: # zizmor: ignore[dangerous-triggers]'
+mutate "a dismissal no longer signals" "$SIGNAL" 'types: [submitted, dismissed]' 'types: [submitted]'
+mutate "the PR-controlled signal gains a write token" "$SIGNAL" 'permissions: {}' 'permissions:
+  statuses: write'
 mutate "an unreadable base falls back to the PR script" .github/workflows/ci.yml \
   'git rev-parse --verify --quiet "origin/${BASE_REF}^{commit}" > /dev/null || {' 'true || {'
 mutate "heavy-scope runs the PR head copy" .github/workflows/ci.yml \
