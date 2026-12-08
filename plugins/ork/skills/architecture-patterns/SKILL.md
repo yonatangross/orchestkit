@@ -1,7 +1,7 @@
 ---
 name: architecture-patterns
 license: MIT
-compatibility: "Claude Code 2.1.332+."
+compatibility: "Claude Code 2.1.336+."
 description: "Clean and layered architecture: layers, project structure, test standards. Use when designing system boundaries or enforcing structure. For tier sizing, use scope-appropriate-architecture."
 user-invocable: false
 disable-model-invocation: true
