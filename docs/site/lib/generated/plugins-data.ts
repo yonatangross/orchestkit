@@ -6,11 +6,11 @@ import type { Plugin } from "./types";
 export const PLUGINS: Plugin[] = [
   {
     "name": "ork",
-    "description": "The complete AI development toolkit — 64 skills, 29 agents, 6 hooks.",
+    "description": "The complete AI development toolkit — 58 skills, 29 agents, 6 hooks.",
     "fullDescription": "The complete OrchestKit toolkit. Includes all workflow skills (implement, explore, verify, review-pr, commit), all memory skills (remember, memory, mem0, fabric), product/UX skills, accessibility, specialized patterns for Python (FastAPI, SQLAlchemy, Celery), React (RSC, TanStack, Zustand), LLM integration, RAG retrieval, and all specialized agents.",
     "category": "development",
     "version": "10.25.5", // x-release-please-version
-    "skillCount": 64,
+    "skillCount": 58,
     "agentCount": 29,
     "hooks": 6,
     "commandCount": 37,
@@ -20,8 +20,6 @@ export const PLUGINS: Plugin[] = [
     "skills": [
       "analytics",
       "api-design",
-      "architecture-decision-record",
-      "architecture-patterns",
       "assess",
       "auto",
       "brainstorm",
@@ -38,10 +36,12 @@ export const PLUGINS: Plugin[] = [
       "database-patterns",
       "demo-producer",
       "design-context-extract",
-      "design-system-tokens",
       "design-to-code",
       "dev",
-      "devops-deployment"
+      "devops-deployment",
+      "disk-cleanup",
+      "distributed-systems",
+      "doctor"
     ],
     "agents": [
       "backend-system-architect",

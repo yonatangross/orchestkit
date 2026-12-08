@@ -78,7 +78,6 @@ echo "────────────────────────�
 
 # Expected script-enhanced skills (updated after skill consolidation #536)
 EXPECTED_SCRIPTS=(
-    "architecture-decision-record/scripts/create-adr.md"
     "code-review-playbook/scripts/review-pr.md"
     "brainstorm/scripts/create-design-doc.md"
     "quality-gates/scripts/assess-complexity.md"
@@ -89,7 +88,6 @@ EXPECTED_SCRIPTS=(
     "testing-e2e/scripts/create-page-object.md"
     "testing-unit/scripts/create-test-case.md"
     "testing-unit/scripts/create-msw-handler.md"
-    "react-server-components-framework/scripts/create-server-component.md"
     "api-design/scripts/create-openapi-spec.md"
     "devops-deployment/scripts/create-ci-pipeline.md"
     "devops-deployment/scripts/create-docker-compose.md"
@@ -125,7 +123,6 @@ echo "────────────────────────�
 
 # Markdown skills should have static commands (no $ARGUMENTS in !command)
 MARKDOWN_SCRIPTS=(
-    "architecture-decision-record/scripts/create-adr.md"
     "code-review-playbook/scripts/review-pr.md"
     "brainstorm/scripts/create-design-doc.md"
     "quality-gates/scripts/assess-complexity.md"

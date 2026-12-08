@@ -26,7 +26,7 @@ REPO_ROOT="$(cd "$SCRIPT_DIR/../../.." && pwd)"
 # claim that the skill body is a procedure a fork can carry out alone.
 # audit-full left this list in #4672: it calls Workflow, which a fork does
 # not have, so it runs inline (tests/skills/structure/test-workflow-skills-run-inline.mjs).
-TASK_SKILLS=" error-analysis "
+TASK_SKILLS=" "
 
 FAILED=0
 CHECKED=0

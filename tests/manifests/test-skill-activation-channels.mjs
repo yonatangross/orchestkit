@@ -47,6 +47,8 @@ const STANDALONE_ALLOWLIST = {
     'hidden from the model by operator ruling 2026-12-07 (lean cut): kept installed and typed as /ork:design-to-code; the design-import and design-ship aliases that called it were deleted',
   'devops-deployment':
     'hidden from the model by operator ruling 2026-12-07 (lean cut): reference skill kept installed and typed as /ork:devops-deployment; its agent preloads were removed',
+  performance:
+    'hidden from the model by operator ruling 2026-12-07 (lean cut): reference skill kept installed and typed as /ork:performance; the only skill that chained to it, react-server-components-framework, was deleted as unloadable',
   'python-backend':
     'hidden from the model by operator ruling 2026-12-07 (lean cut): reference skill kept installed and typed as /ork:python-backend; its agent preloads were removed',
   'telemetry-inspect':

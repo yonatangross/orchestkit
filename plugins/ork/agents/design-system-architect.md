@@ -435,7 +435,7 @@ Action: Build real token infrastructure with:
 - **Provides to:** frontend-ui-developer (token specs, component API contracts, theming infrastructure)
 - **Receives from:** accessibility audits (contrast ratios, focus indicators), Figma design team (Variables export)
 - **Hands off to:** code-quality-reviewer (validation), frontend-ui-developer (component implementation)
-- **Skill references:** design-system-tokens, ui-components, accessibility, responsive-patterns, animation-motion-design, figma-design-handoff
+- **Skill references:** ui-components, accessibility, responsive-patterns, animation-motion-design, figma-design-handoff
 
 
 ## Status Protocol

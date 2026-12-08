@@ -8,13 +8,13 @@ Maps detected technologies to recommended OrchestKit skills.
 |----------|--------------------|
 | Python | `python-backend`, `database-patterns` |
 | FastAPI | `api-design`, `testing-unit`, `testing-integration` |
-| React | `react-server-components-framework`, `component-search` |
-| Next.js | `react-server-components-framework`, `performance` |
+| React | `component-search` |
+| Next.js | `performance` |
 | SQLAlchemy/Alembic | `database-patterns` |
 | Docker/K8s | `devops-deployment`, `distributed-systems` |
 | Terraform | `devops-deployment` |
 | GitHub Actions | `devops-deployment` |
-| LLM/AI deps | `testing-llm`, `error-analysis` |
+| LLM/AI deps | `testing-llm` |
 | Test frameworks | `testing-unit`, `testing-e2e`, `testing-integration` |
 | Security concerns | `security-patterns` |
 

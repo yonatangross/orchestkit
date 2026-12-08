@@ -32,7 +32,7 @@ export const RUN: readonly RunLine[] = [
   { kind: "agent", name: "backend-system-architect", note: "dispatched, model inherit", station: "build" },
   { kind: "agent", name: "test-generator", note: "dispatched, model sonnet", station: "check" },
   { kind: "agent", name: "security-auditor", note: "dispatched, model opus", station: "guard" },
-  { kind: "skill", name: "design-system-tokens", note: "preloaded by frontend-ui-developer", station: "build" },
+  { kind: "skill", name: "component-search", note: "preloaded by frontend-ui-developer", station: "build" },
   { kind: "hook", name: "guards", event: "PreToolUse", label: "PreToolUse · Bash|Write|Edit", note: "blocks secrets and commands with no undo", station: "guard" },
   { kind: "hook", name: "secret-handler", event: "PostToolUse", label: "PostToolUse · Read|Bash|Grep|Glob", note: "redacts secrets in tool output", station: "check" },
   { kind: "hook", name: "mcp-output-transform", event: "PostToolUse", label: "PostToolUse · mcp__*", note: "trims large MCP results", station: "check" },

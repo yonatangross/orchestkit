@@ -9,7 +9,7 @@ export const COMPAT_ROWS: CompatRow[] = [
     "minVersion": "2.1.336",
     "roles": null,
     "hooksIssue": null,
-    "skills": 64,
+    "skills": 58,
     "agents": 29,
     "hooks": 6,
     "issues": null
@@ -21,7 +21,7 @@ export const COMPAT_ROWS: CompatRow[] = [
     "minVersion": null,
     "roles": null,
     "hooksIssue": 4004,
-    "skills": 64,
+    "skills": 58,
     "agents": 29,
     "hooks": "not yet",
     "issues": null
@@ -45,7 +45,7 @@ export const COMPAT_ROWS: CompatRow[] = [
     "minVersion": null,
     "roles": null,
     "hooksIssue": null,
-    "skills": 64,
+    "skills": 58,
     "agents": 29,
     "hooks": "3 of 4",
     "issues": null
@@ -69,7 +69,7 @@ export const COMPAT_ROWS: CompatRow[] = [
     "minVersion": null,
     "roles": null,
     "hooksIssue": null,
-    "skills": 64,
+    "skills": 58,
     "agents": "none",
     "hooks": "none",
     "issues": null
@@ -81,7 +81,7 @@ export const COMPAT_ROWS: CompatRow[] = [
     "minVersion": null,
     "roles": null,
     "hooksIssue": 4004,
-    "skills": 64,
+    "skills": 58,
     "agents": null,
     "hooks": "not yet",
     "issues": null
@@ -93,7 +93,7 @@ export const COMPAT_ROWS: CompatRow[] = [
     "minVersion": null,
     "roles": null,
     "hooksIssue": null,
-    "skills": 64,
+    "skills": 58,
     "agents": 29,
     "hooks": "none",
     "issues": null

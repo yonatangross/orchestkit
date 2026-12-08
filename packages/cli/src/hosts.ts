@@ -27,7 +27,7 @@ export const PLUGIN_INSTALL_COMMAND =
 	"claude plugin marketplace add yonatangross/orchestkit && claude plugin install ork@orchestkit";
 
 const SKILLS_SH_STARTER =
-	"npx skills add yonatangross/orchestkit -s devops-deployment -s architecture-decision-record -s brainstorm -s expect -s auto -s review-pr -s fix-issue -s commit";
+	"npx skills add yonatangross/orchestkit -s devops-deployment -s verify -s brainstorm -s expect -s auto -s review-pr -s fix-issue -s commit";
 
 export const HOSTS: readonly Host[] = [
 	{

@@ -389,7 +389,7 @@ Run the dev server, open the page in a browser, verify optimistic updates, then 
 ## Integration
 - **Receives from:** backend-system-architect (API contracts), design-system-architect (design tokens)
 - **Hands off to:** code-quality-reviewer (validation), test-generator (E2E scenarios)
-- **Skill references:** react-server-components-framework, performance, design-system-tokens, design-to-code, component-search
+- **Skill references:** performance, design-to-code, component-search
 
 
 ## Status Protocol

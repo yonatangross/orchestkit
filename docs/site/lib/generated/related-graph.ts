@@ -485,14 +485,6 @@ export const RELATED_GRAPH: RelatedGraphData = {
       "title": "API Design: Rules",
       "inbound": 1
     },
-    "/docs/reference/skills/architecture-decision-record": {
-      "title": "Architecture Decision Record",
-      "inbound": 2
-    },
-    "/docs/reference/skills/architecture-patterns": {
-      "title": "Architecture Patterns",
-      "inbound": 2
-    },
     "/docs/reference/skills/assess": {
       "title": "Assess",
       "inbound": 5
@@ -596,10 +588,6 @@ export const RELATED_GRAPH: RelatedGraphData = {
     "/docs/reference/skills/design-context-extract": {
       "title": "Design Context Extract",
       "inbound": 5
-    },
-    "/docs/reference/skills/design-system-tokens": {
-      "title": "Design System Tokens",
-      "inbound": 2
     },
     "/docs/reference/skills/design-to-code": {
       "title": "Design To Code",
@@ -721,14 +709,6 @@ export const RELATED_GRAPH: RelatedGraphData = {
       "title": "Emulate Seed",
       "inbound": 3
     },
-    "/docs/reference/skills/error-analysis": {
-      "title": "Error Analysis",
-      "inbound": 3
-    },
-    "/docs/reference/skills/errors": {
-      "title": "Errors",
-      "inbound": 2
-    },
     "/docs/reference/skills/expect": {
       "title": "Expect",
       "inbound": 5
@@ -816,10 +796,6 @@ export const RELATED_GRAPH: RelatedGraphData = {
     "/docs/reference/skills/quality-gates": {
       "title": "Quality Gates",
       "inbound": 2
-    },
-    "/docs/reference/skills/react-server-components-framework": {
-      "title": "React Server Components Framework",
-      "inbound": 3
     },
     "/docs/reference/skills/release-sync": {
       "title": "Release Sync",
@@ -1561,8 +1537,6 @@ export const RELATED_GRAPH: RelatedGraphData = {
     "/docs/reference/skills": [
       "/docs/reference/skills/analytics",
       "/docs/reference/skills/api-design",
-      "/docs/reference/skills/architecture-decision-record",
-      "/docs/reference/skills/architecture-patterns",
       "/docs/reference/skills/assess",
       "/docs/reference/skills/auto",
       "/docs/reference/skills/brainstorm",
@@ -1579,7 +1553,6 @@ export const RELATED_GRAPH: RelatedGraphData = {
       "/docs/reference/skills/database-patterns",
       "/docs/reference/skills/demo-producer",
       "/docs/reference/skills/design-context-extract",
-      "/docs/reference/skills/design-system-tokens",
       "/docs/reference/skills/design-to-code",
       "/docs/reference/skills/dev",
       "/docs/reference/skills/devops-deployment",
@@ -1588,8 +1561,6 @@ export const RELATED_GRAPH: RelatedGraphData = {
       "/docs/reference/skills/doctor",
       "/docs/reference/skills/dream",
       "/docs/reference/skills/emulate-seed",
-      "/docs/reference/skills/error-analysis",
-      "/docs/reference/skills/errors",
       "/docs/reference/skills/expect",
       "/docs/reference/skills/explore",
       "/docs/reference/skills/fix-issue",
@@ -1606,7 +1577,6 @@ export const RELATED_GRAPH: RelatedGraphData = {
       "/docs/reference/skills/product-frameworks",
       "/docs/reference/skills/python-backend",
       "/docs/reference/skills/quality-gates",
-      "/docs/reference/skills/react-server-components-framework",
       "/docs/reference/skills/release-sync",
       "/docs/reference/skills/review-pr",
       "/docs/reference/skills/scope-appropriate-architecture",
@@ -1639,8 +1609,6 @@ export const RELATED_GRAPH: RelatedGraphData = {
     "/docs/reference/skills/api-design/rules": [
       "/docs/reference/skills/api-design"
     ],
-    "/docs/reference/skills/architecture-decision-record": [],
-    "/docs/reference/skills/architecture-patterns": [],
     "/docs/reference/skills/assess": [],
     "/docs/reference/skills/auto": [],
     "/docs/reference/skills/brainstorm": [
@@ -1699,7 +1667,6 @@ export const RELATED_GRAPH: RelatedGraphData = {
     "/docs/reference/skills/database-patterns": [],
     "/docs/reference/skills/demo-producer": [],
     "/docs/reference/skills/design-context-extract": [],
-    "/docs/reference/skills/design-system-tokens": [],
     "/docs/reference/skills/design-to-code": [],
     "/docs/reference/skills/dev": [],
     "/docs/reference/skills/devops-deployment": [],
@@ -1821,8 +1788,6 @@ export const RELATED_GRAPH: RelatedGraphData = {
     "/docs/reference/skills/emulate-seed": [
       "/docs/reference/agents/emulate-engineer"
     ],
-    "/docs/reference/skills/error-analysis": [],
-    "/docs/reference/skills/errors": [],
     "/docs/reference/skills/expect": [],
     "/docs/reference/skills/explore": [],
     "/docs/reference/skills/fix-issue": [],
@@ -1868,7 +1833,6 @@ export const RELATED_GRAPH: RelatedGraphData = {
     "/docs/reference/skills/product-frameworks": [],
     "/docs/reference/skills/python-backend": [],
     "/docs/reference/skills/quality-gates": [],
-    "/docs/reference/skills/react-server-components-framework": [],
     "/docs/reference/skills/release-sync": [],
     "/docs/reference/skills/review-pr": [
       "/docs/reference/skills/review-pr/references",
@@ -1942,7 +1906,6 @@ export const RELATED_GRAPH: RelatedGraphData = {
       "/docs/reference/skills/dream",
       "/docs/reference/skills/mcp-visual-output",
       "/docs/reference/skills/memory",
-      "/docs/reference/skills/react-server-components-framework",
       "/docs/reference/skills/setup",
       "/docs/reference/skills/testing-llm",
       "/docs/reference/skills/visualize-plan"
@@ -1953,8 +1916,6 @@ export const RELATED_GRAPH: RelatedGraphData = {
       "/docs/reference/agents/event-driven-architect",
       "/docs/reference/agents/python-performance-engineer",
       "/docs/reference/skills/api-design",
-      "/docs/reference/skills/architecture-decision-record",
-      "/docs/reference/skills/architecture-patterns",
       "/docs/reference/skills/database-patterns",
       "/docs/reference/skills/distributed-systems",
       "/docs/reference/skills/explore",
@@ -1988,10 +1949,8 @@ export const RELATED_GRAPH: RelatedGraphData = {
       "/docs/reference/agents/frontend-ui-developer",
       "/docs/reference/skills/component-search",
       "/docs/reference/skills/design-context-extract",
-      "/docs/reference/skills/design-system-tokens",
       "/docs/reference/skills/design-to-code",
-      "/docs/reference/skills/performance",
-      "/docs/reference/skills/react-server-components-framework"
+      "/docs/reference/skills/performance"
     ],
     "/docs/skills/by-category/product": [
       "/docs/reference/agents/market-intelligence",
@@ -2019,8 +1978,6 @@ export const RELATED_GRAPH: RelatedGraphData = {
       "/docs/reference/skills/cover",
       "/docs/reference/skills/create-pr",
       "/docs/reference/skills/emulate-seed",
-      "/docs/reference/skills/error-analysis",
-      "/docs/reference/skills/errors",
       "/docs/reference/skills/expect",
       "/docs/reference/skills/fix-issue",
       "/docs/reference/skills/paired-probe",
@@ -2204,7 +2161,6 @@ export const RELATED_GRAPH: RelatedGraphData = {
       "/docs/reference/skills/assess",
       "/docs/reference/skills/cover",
       "/docs/reference/skills/create-pr",
-      "/docs/reference/skills/error-analysis",
       "/docs/reference/skills/page-serve",
       "/docs/reference/skills/review-pr",
       "/docs/reference/skills/verify"

@@ -596,16 +596,6 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
     "description": "14 rules for the API Design skill: Design agent-facing error responses with RFC 9457 + operational extensions for deterministic AI agent control flow; Keep OpenAPI specifications complete and up-to-date as the API provider-consumer contract; Model REST resources with proper nesting and filters to minimize client round-trips; Follow REST conventions for naming, HTTP methods, and status codes consistently; GraphQL Schema Patterns and FastAPI Integration; Design type-safe GraphQL schemas with Strawberry to prevent N+1 query problems; Define and implement gRPC services with compile-time type safety for microservices; Implement gRPC streaming patterns and interceptors for real-time data and observability; Integrate messaging platforms securely with webhook validation and delivery guarantees; Configure Payload CMS 3.0 collections and access control patterns for Next.js; Stream server-sent events with auto-reconnect for LLM responses and notifications; Implement WebSocket bidirectional streaming with async generator cleanup for resource safety; Implement header-based API versioning with clean URLs and content negotiation; Implement URL path versioning for public APIs without routing conflicts or code duplication"
   },
   {
-    "url": "/docs/reference/skills/architecture-decision-record",
-    "title": "Architecture Decision Record",
-    "description": "Nygard-format ADRs: context, decision, consequences, alternatives. Use when writing an ADR or recording an architectural decision."
-  },
-  {
-    "url": "/docs/reference/skills/architecture-patterns",
-    "title": "Architecture Patterns",
-    "description": "Clean and layered architecture: layers, project structure, test standards. Use when designing system boundaries or enforcing structure. For tier sizing, use scope-appropriate-architecture."
-  },
-  {
     "url": "/docs/reference/skills/assess",
     "title": "Assess",
     "description": "Rates code, designs or approaches 0-10 across quality dimensions with pros, cons and fixes. Use when evaluating or comparing options. Not for fixing or building (use implement or fix-issue), PR review (use review-pr) or running tests (use verify)."
@@ -736,11 +726,6 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
     "description": "Extracts design DNA (colors, type, spacing, components, motion) from screenshots, URLs or recordings as tokens or Tailwind config. Use to match a visual identity."
   },
   {
-    "url": "/docs/reference/skills/design-system-tokens",
-    "title": "Design System Tokens",
-    "description": "W3C design tokens: global, alias and component tiers, OKLCH color, Style Dictionary, dark mode. Use when creating token files or theme systems."
-  },
-  {
     "url": "/docs/reference/skills/design-to-code",
     "title": "Design To Code",
     "description": "Turns a Claude Design export (zip or standalone HTML), a mockup or a screenshot into React components that reuse existing ones; ship mode adds tests and a PR. Use when a design should become code, or for Storybook MCP tools."
@@ -848,7 +833,7 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
   {
     "url": "/docs/reference/skills/doctor/references/skills-validation",
     "title": "Doctor: Skills Validation",
-    "description": "OrchestKit includes 64 skills validated against frontmatter requirements and content standards."
+    "description": "OrchestKit includes 58 skills validated against frontmatter requirements and content standards."
   },
   {
     "url": "/docs/reference/skills/doctor/references/version-compatibility/00-overview",
@@ -889,16 +874,6 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
     "url": "/docs/reference/skills/emulate-seed",
     "title": "Emulate Seed",
     "description": "Seed configs for Vercel emulate: stateful GitHub, Vercel, Google, Slack, Stripe, AWS and more, not mocks. Use when setting up test environments, CI or offline development."
-  },
-  {
-    "url": "/docs/reference/skills/error-analysis",
-    "title": "Error Analysis",
-    "description": "Clusters real LLM traces (Langfuse or JSONL) into a confirmed failure taxonomy with counts, then proposes pass/fail evals. Use to learn what to measure before writing evals. Not for CI failures."
-  },
-  {
-    "url": "/docs/reference/skills/errors",
-    "title": "Errors",
-    "description": "Claude Code session error triage: categorizes network, auth, model, tool and permission errors, finds prior occurrences, suggests recovery. Use when a session hits errors or failures."
   },
   {
     "url": "/docs/reference/skills/expect",
@@ -953,7 +928,7 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
   {
     "url": "/docs/reference/skills",
     "title": "OrchestKit Skills Reference",
-    "description": "Complete reference for all 64 OrchestKit skills: workflows, patterns and quality gates a coding agent loads on demand, each with its command and examples."
+    "description": "Complete reference for all 58 OrchestKit skills: workflows, patterns and quality gates a coding agent loads on demand, each with its command and examples."
   },
   {
     "url": "/docs/reference/skills/mcp-visual-output",
@@ -1014,11 +989,6 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
     "url": "/docs/reference/skills/quality-gates",
     "title": "Quality Gates",
     "description": "Task complexity scoring (1-5), escalation when stuck, and best-practice checks. Use before complex tasks or after repeated failed attempts."
-  },
-  {
-    "url": "/docs/reference/skills/react-server-components-framework",
-    "title": "React Server Components Framework",
-    "description": "Next.js 16+ with React Server Components: App Router, Cache Components, streaming SSR, Server Actions. Use when building server-first Next.js apps."
   },
   {
     "url": "/docs/reference/skills/release-sync",
@@ -1203,7 +1173,7 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
   {
     "url": "/docs/skills/dependency-graph",
     "title": "Skill Dependency Graph",
-    "description": "Interactive visualization of how OrchestKit's 64 skills connect through dependency relationships."
+    "description": "Interactive visualization of how OrchestKit's 58 skills connect through dependency relationships."
   },
   {
     "url": "/docs/skills",
@@ -1218,7 +1188,7 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
   {
     "url": "/docs/skills/reference-skills",
     "title": "Reference Skills",
-    "description": "The 27 user-invocable:false skills auto-injected into agent context, the knowledge library behind OrchestKit agents."
+    "description": "The 21 user-invocable:false skills auto-injected into agent context, the knowledge library behind OrchestKit agents."
   },
   {
     "url": "/docs/skills/skill-composition",

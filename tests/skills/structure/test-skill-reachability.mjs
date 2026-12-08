@@ -85,8 +85,8 @@
 //   tests/performance/test-token-overhead.sh (+2638t on EVERY session, forever).
 //
 //   So #3216 un-flagged only the SIX skills that are actually preload targets
-//   (chain-patterns, code-review-playbook, architecture-decision-record,
-//   scope-appropriate-architecture, browser-tools, configure). Those six carry
+//   (chain-patterns, code-review-playbook, architecture-decision-record
+//   (deleted since), scope-appropriate-architecture, browser-tools, configure). Those six carry
 //   all 32 dead edges, and cost ~405t. The other 30 are unreachable but nothing
 //   depends on them, so un-flagging them would buy zero repaired edges for
 //   ~2233t per session.
@@ -256,7 +256,7 @@ function loadAgents(dir) {
 // lines in the agent body, which is the mechanism that actually delivers the
 // skill's rules/ and references/ rather than just its table of contents.
 // Agent bodies are in no token budget, so the conversion cost nothing.
-const UNREACHABLE_BASELINE = 21;
+const UNREACHABLE_BASELINE = 13;
 const AGENT_DEAD_EDGE_BASELINE = 0;
 
 const skills = loadSkills(SKILLS_DIR);

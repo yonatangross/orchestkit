@@ -109,100 +109,6 @@ export const SKILLS: Record<string, SkillMeta> = {
     ],
     "relatedAgents": []
   },
-  "architecture-decision-record": {
-    "name": "architecture-decision-record",
-    "description": "Nygard-format ADRs: context, decision, consequences, alternatives. Use when writing an ADR or recording an architectural decision.",
-    "version": "2.0.0",
-    "sha256": "b5aba059e006c1da3fc4ea93bed807b1fa8b0e5a615760cf4cfbfd5eb5ab08d5",
-    "author": "OrchestKit",
-    "tags": [
-      "architecture",
-      "documentation",
-      "decision-making",
-      "backend"
-    ],
-    "userInvocable": false,
-    "context": "fork",
-    "allowedTools": [
-      "Read",
-      "Glob",
-      "Grep",
-      "WebFetch",
-      "WebSearch"
-    ],
-    "skills": [],
-    "agent": "backend-system-architect",
-    "complexity": "medium",
-    "structure": {
-      "references": [
-        "adr-best-practices.md"
-      ],
-      "assets": [
-        "adr-template.md"
-      ],
-      "scripts": [
-        "adr-frontmatter.yaml",
-        "adr-manager.py",
-        "create-adr.md",
-        "list-adrs.py"
-      ],
-      "checklists": [
-        "adr-review-checklist.md"
-      ]
-    },
-    "plugins": [
-      "ork"
-    ],
-    "relatedAgents": []
-  },
-  "architecture-patterns": {
-    "name": "architecture-patterns",
-    "description": "Clean and layered architecture: layers, project structure, test standards. Use when designing system boundaries or enforcing structure. For tier sizing, use scope-appropriate-architecture.",
-    "version": "2.1.0",
-    "sha256": "8acc39b312cdcf87df24e1fd24c96dfe43cc768f63095b719112cad65f80a8ae",
-    "author": "OrchestKit",
-    "tags": [
-      "architecture",
-      "clean-architecture",
-      "validation",
-      "structure",
-      "enforcement",
-      "testing-standards",
-      "right-sizing",
-      "over-engineering",
-      "context-aware"
-    ],
-    "userInvocable": false,
-    "context": "fork",
-    "allowedTools": [
-      "Read",
-      "Glob",
-      "Grep",
-      "WebFetch",
-      "WebSearch"
-    ],
-    "skills": [],
-    "agent": "backend-system-architect",
-    "complexity": "high",
-    "structure": {
-      "references": [
-        "naming-conventions.md",
-        "ork-delta.md",
-        "structure-import-direction.md",
-        "testing-naming-conventions.md"
-      ],
-      "scripts": [
-        "domain-entity-template.py"
-      ],
-      "checklists": [
-        "solid-checklist.md"
-      ]
-    },
-    "plugins": [
-      "ork"
-    ],
-    "relatedAgents": []
-  },
   "assess": {
     "name": "assess",
     "description": "Rates code, designs or approaches 0-10 across quality dimensions with pros, cons and fixes. Use when evaluating or comparing options. Not for fixing or building (use implement or fix-issue), PR review (use review-pr) or running tests (use verify).",
@@ -313,7 +219,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "brainstorm",
     "description": "Design ideation with parallel agents: 10+ ideas, feasibility filter, devil's-advocate scoring, trade-offs. Use when brainstorming or comparing alternatives. Not for building or fixing code (use implement or fix-issue) or scoring a design (use assess).",
     "version": "4.10.0",
-    "sha256": "e218bb0a473a136b5038cabd376a643f9d68b5f424df4b577b4d330a60c20cde",
+    "sha256": "461f2e1269640c7b4ca04181bef9f36f1fdd1a14aceb353316dc74ec0c99caf7",
     "author": "OrchestKit",
     "tags": [
       "planning",
@@ -543,7 +449,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "code-review-playbook",
     "description": "Review process, conventional comments, language checklists and feedback templates. Use when reviewing code or standardizing review practice. To review a PR end to end, use review-pr.",
     "version": "2.0.0",
-    "sha256": "ab4db04b5111397572e8c1a438b598ae419c89cdb633c4dd1963b66c6dd0f9e1",
+    "sha256": "4346715bf1f266fc6d4e938ba77db79f4256b7745aad4a82110f95d80342ad9b",
     "author": "OrchestKit",
     "tags": [
       "code-review",
@@ -628,7 +534,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "component-search",
     "description": "Searches the 21st.dev registry for production React components, ranked with install steps. Use when looking for a UI component or an alternative to one.",
     "version": "1.1.0",
-    "sha256": "0d49759b006ef30b1e8d3341253bd53eb91592e4e610fc8bfeb7e0988ef94028",
+    "sha256": "a8c130c524d4daf1db6bb92c671de66edd23e8ae87391bb2e2e27a1b86b66fe6",
     "author": "OrchestKit",
     "tags": [
       "components",
@@ -944,7 +850,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "design-context-extract",
     "description": "Extracts design DNA (colors, type, spacing, components, motion) from screenshots, URLs or recordings as tokens or Tailwind config. Use to match a visual identity.",
     "version": "1.0.1",
-    "sha256": "888af140b51e305a4f1c55e6924b6c14ae5edf376302cb3a2f6e4ce38b01f266",
+    "sha256": "872f16bf161836db6487e9c20426da5dba4eb26d9327356b239ececdac90152c",
     "author": "OrchestKit",
     "tags": [
       "design-context",
@@ -989,53 +895,11 @@ export const SKILLS: Record<string, SkillMeta> = {
     ],
     "relatedAgents": []
   },
-  "design-system-tokens": {
-    "name": "design-system-tokens",
-    "description": "W3C design tokens: global, alias and component tiers, OKLCH color, Style Dictionary, dark mode. Use when creating token files or theme systems.",
-    "version": "1.1.0",
-    "sha256": "95c45e912cf715fb6f129183db1dbe8d656d1a4bd9ae844ee694d77098033cd6",
-    "author": "OrchestKit",
-    "tags": [
-      "design-tokens",
-      "w3c-tokens",
-      "oklch",
-      "style-dictionary",
-      "theming",
-      "dark-mode",
-      "css-variables",
-      "tailwind-theme",
-      "design-system",
-      "color-spaces"
-    ],
-    "userInvocable": false,
-    "context": "fork",
-    "allowedTools": [
-      "Read",
-      "Glob",
-      "Grep",
-      "WebFetch",
-      "WebSearch"
-    ],
-    "skills": [],
-    "agent": "frontend-ui-developer",
-    "complexity": "medium",
-    "structure": {
-      "references": [
-        "style-dictionary-config.md",
-        "token-naming-conventions.md",
-        "w3c-token-spec.md"
-      ]
-    },
-    "plugins": [
-      "ork"
-    ],
-    "relatedAgents": []
-  },
   "design-to-code": {
     "name": "design-to-code",
     "description": "Turns a Claude Design export (zip or standalone HTML), a mockup or a screenshot into React components that reuse existing ones; ship mode adds tests and a PR. Use when a design should become code, or for Storybook MCP tools.",
     "version": "2.0.0",
-    "sha256": "40659a189c43e42ed9d56596943ba0a9a6a062c879796905a02cfe4a78bcab4b",
+    "sha256": "47c2bc6f44cbf7ec4e777bf46ef298dd1eaf20cc11a1a36e74dfe9ebd0cd8801",
     "author": "OrchestKit",
     "tags": [
       "design-to-code",
@@ -1439,85 +1303,6 @@ export const SKILLS: Record<string, SkillMeta> = {
     ],
     "relatedAgents": []
   },
-  "error-analysis": {
-    "name": "error-analysis",
-    "description": "Clusters real LLM traces (Langfuse or JSONL) into a confirmed failure taxonomy with counts, then proposes pass/fail evals. Use to learn what to measure before writing evals. Not for CI failures.",
-    "version": "1.0.0",
-    "sha256": "b255662fc4e047c910f4ad4679e55410b302dccff1cf9f3958e043738df4bc28",
-    "author": "OrchestKit",
-    "tags": [
-      "error-analysis",
-      "evaluation",
-      "llm-testing",
-      "testing",
-      "langfuse",
-      "traces",
-      "failure-taxonomy",
-      "evals",
-      "debugging"
-    ],
-    "userInvocable": false,
-    "context": "fork",
-    "allowedTools": [
-      "AskUserQuestion",
-      "Bash",
-      "Read",
-      "Write",
-      "Edit",
-      "Grep",
-      "Glob",
-      "Agent",
-      "TaskCreate",
-      "TaskUpdate",
-      "TaskList",
-      "TaskGet",
-      "TaskStop",
-      "WebFetch",
-      "WebSearch"
-    ],
-    "skills": [],
-    "agent": null,
-    "complexity": "high",
-    "structure": {
-      "references": [
-        "judge-alignment.md",
-        "langfuse-traces.md",
-        "method.md"
-      ]
-    },
-    "plugins": [
-      "ork"
-    ],
-    "relatedAgents": []
-  },
-  "errors": {
-    "name": "errors",
-    "description": "Claude Code session error triage: categorizes network, auth, model, tool and permission errors, finds prior occurrences, suggests recovery. Use when a session hits errors or failures.",
-    "version": "1.0.0",
-    "sha256": "b88c0614a39a05f0f96ae6eda3d957e67b9fc547f92b1cebabebb35c767c6418",
-    "author": "OrchestKit",
-    "tags": [
-      "errors",
-      "debugging",
-      "troubleshooting",
-      "patterns"
-    ],
-    "userInvocable": false,
-    "context": "inherit",
-    "allowedTools": [
-      "Read",
-      "Bash",
-      "Grep"
-    ],
-    "skills": [],
-    "agent": null,
-    "complexity": "low",
-    "structure": {},
-    "plugins": [
-      "ork"
-    ],
-    "relatedAgents": []
-  },
   "expect": {
     "name": "expect",
     "description": "Diff-aware browser testing: maps the git diff to affected pages, plans and runs targeted checks via agent-browser. Use when testing UI changes before merge. Not for writing tests (use cover), grading a suite (use verify) or unit tests.",
@@ -1786,7 +1571,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "glyph",
     "description": "Renders an answer as inline ASCII art with emojis, verdict first, one render per reply. Use for status, inventories, comparisons, rankings, pipelines or show-me-visually asks. Not for definitions. For a full plan playground, use visualize-plan.",
     "version": "3.2.0",
-    "sha256": "47f6b2b14e784d853ed1ea78a7bf569f8047d979e4615ab66c32703b380c6a49",
+    "sha256": "f8e702339d0890f4cd02dcec5357c5588cc0612682d377179322721be7a42535",
     "author": "OrchestKit",
     "tags": [
       "ascii",
@@ -2109,7 +1894,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "performance",
     "description": "Performance patterns: Core Web Vitals, React renders, lazy loading, images, backend profiling, LLM inference. Use when improving page speed, slow renders, bundle size or backend latency.",
     "version": "2.1.0",
-    "sha256": "2c8f4d5e76f4b667f24b6f86a982a24e5b0dd206e5ed8fbbafcc884f77642eff",
+    "sha256": "1470255949f2e06113bbaebce66db541f37d31b99bef941e4b32f5284997c045",
     "author": "OrchestKit",
     "tags": [
       "performance",
@@ -2287,7 +2072,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "python-backend",
     "description": "Async Python: asyncio TaskGroup, FastAPI dependencies and middleware, SQLAlchemy 2.0 async sessions, pool tuning. Not for the API contract (use api-design).",
     "version": "2.0.0",
-    "sha256": "a90433a8f004886ac57a26ad9b5219a4225c530a996097c2f7c73bfed6e2e0fb",
+    "sha256": "7e6de3d7b0d8f248e5e4a88f1fab63c428b8ec51c9baeec965c37a6005cc4499",
     "author": "OrchestKit",
     "tags": [
       "python",
@@ -2335,7 +2120,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "quality-gates",
     "description": "Task complexity scoring (1-5), escalation when stuck, and best-practice checks. Use before complex tasks or after repeated failed attempts.",
     "version": "1.3.0",
-    "sha256": "0a115f7b2a0173823a9ec69c46743a289507df0cea6966c27a05e9b4918f8349",
+    "sha256": "879796e6bbe3273df39ee5252f72eb60802bd6f2c9b01b734759d65ac08af2c0",
     "author": "OrchestKit",
     "tags": [
       "quality",
@@ -2369,52 +2154,6 @@ export const SKILLS: Record<string, SkillMeta> = {
         "analyze-codebase.sh",
         "assess-complexity.md",
         "count-dependencies.py"
-      ]
-    },
-    "plugins": [
-      "ork"
-    ],
-    "relatedAgents": []
-  },
-  "react-server-components-framework": {
-    "name": "react-server-components-framework",
-    "description": "Next.js 16+ with React Server Components: App Router, Cache Components, streaming SSR, Server Actions. Use when building server-first Next.js apps.",
-    "version": "1.5.0",
-    "sha256": "bb02faa9ff7697206fef2e8986abe25641c05bc4c6afcfcad612cdc57a31c58b",
-    "author": "OrchestKit",
-    "tags": [
-      "frontend",
-      "react",
-      "react-19.2",
-      "nextjs-16",
-      "server-components",
-      "streaming",
-      "cache-components",
-      "turbopack"
-    ],
-    "userInvocable": false,
-    "context": "fork",
-    "allowedTools": [
-      "Read",
-      "Glob",
-      "Grep",
-      "WebFetch",
-      "WebSearch"
-    ],
-    "skills": [],
-    "agent": "frontend-ui-developer",
-    "complexity": "medium",
-    "structure": {
-      "references": [
-        "capability-details.md",
-        "ork-delta.md",
-        "tanstack-router-patterns.md"
-      ],
-      "scripts": [
-        "client-component-template.tsx",
-        "create-server-component.md",
-        "server-action-template.ts",
-        "server-component-template.tsx"
       ]
     },
     "plugins": [
@@ -2521,7 +2260,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "scope-appropriate-architecture",
     "description": "Classifies a project into 6 tiers to right-size its architecture and prevent over-engineering. Use when choosing patterns for a project's scope.",
     "version": "1.0.0",
-    "sha256": "2b51770bac7a0a55fa8d45e5f4abd922b7cff233589e543ba534524f96c088ec",
+    "sha256": "1632560dbb7996b8cb1537271c120480813c00375a56f7224288c113739e1f55",
     "author": "OrchestKit",
     "tags": [
       "architecture",
