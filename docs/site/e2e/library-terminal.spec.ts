@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-const DONE = "Done. 20 library items took part in this run.";
+const DONE = "Done. 14 library items took part in this run.";
 
 test.describe("library terminal", () => {
   test("reduced motion: the finished run is there at load, nothing typed", async ({ browser }) => {
@@ -8,13 +8,13 @@ test.describe("library terminal", () => {
     const page = await context.newPage();
     await page.goto("/");
     await expect(page.locator("html.term-anim")).toHaveCount(0);
-    await expect(page.locator("#library [data-term-line]:visible")).toHaveCount(20);
+    await expect(page.locator("#library [data-term-line]:visible")).toHaveCount(14);
     await expect(page.locator("#library [data-term-done]")).toBeVisible();
     await expect(page.locator("#library [data-term-done]")).toContainText(DONE);
     await context.close();
   });
 
-  test("first paint: lines 1 to 9 are shown at load, lines 10 to 20 and the done line are not", async ({ page }) => {
+  test("first paint: lines 1 to 9 are shown at load, lines 10 to 14 and the done line are not", async ({ page }) => {
     // A short viewport keeps the terminal under half visible, so nothing types yet.
     await page.setViewportSize({ width: 1440, height: 500 });
     await page.goto("/");
@@ -23,11 +23,11 @@ test.describe("library terminal", () => {
       els.map((el) => getComputedStyle(el).visibility),
     );
     expect(state.slice(0, 9)).toEqual(Array(9).fill("visible"));
-    expect(state.slice(9)).toEqual(Array(11).fill("hidden"));
+    expect(state.slice(9)).toEqual(Array(5).fill("hidden"));
     await expect(page.locator("#library [data-term-done]")).toHaveCSS("visibility", "hidden");
     // The space of the hidden lines is kept: no layout jump when they type in.
     const box = await page.locator("#library .term-lines").boundingBox();
-    expect(box?.height ?? 0).toBeGreaterThan(20 * 40);
+    expect(box?.height ?? 0).toBeGreaterThan(14 * 40);
   });
 
   test("a full run announces the done line once", async ({ page }) => {
@@ -38,7 +38,7 @@ test.describe("library terminal", () => {
     await page.getByRole("button", { name: "Skip to end" }).click();
     await expect(live).toHaveText(DONE);
     await expect(page.getByRole("button", { name: "Pause" })).toBeDisabled();
-    await expect(page.locator("#library [data-term-line]:visible")).toHaveCount(20);
+    await expect(page.locator("#library [data-term-line]:visible")).toHaveCount(14);
   });
 
   test("Replay starts a new run", async ({ page }) => {
