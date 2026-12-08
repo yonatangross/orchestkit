@@ -9,8 +9,16 @@ import { spawnSync } from 'node:child_process';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const discover = path.join(root, 'scripts/ci/discover-tests.sh');
 const workflow = readFileSync(path.join(root, '.github/workflows/ci.yml'), 'utf8');
-const invocation = workflow.match(/bash (scripts\/ci\/run-tests\.sh) (tests\/skills) --verbose/);
-assert.ok(invocation, 'CI skill runner invocation must be found');
+// The skill roster is selected by the full run (tests/run-all-tests.sh, run_dir "Skills" "skills"),
+// which the required "Agents & Skills" job runs. The explicit tests/skills step that used to sit
+// beside it ran the same roster twice and was removed (test diet wave 0), so this test follows the
+// real execution path: CI runs the full runner, and the full runner calls the CI engine on tests/skills.
+assert.match(workflow, /^\s+bash tests\/run-all-tests\.sh$/m, 'ci.yml must run tests/run-all-tests.sh');
+const runAll = readFileSync(path.join(root, 'tests/run-all-tests.sh'), 'utf8');
+assert.match(runAll, /^RUNNER="\$PROJECT_ROOT\/scripts\/ci\/run-tests\.sh"$/m, 'full run must use the CI engine');
+assert.match(runAll, /^\s+run_dir "Skills" "skills"$/m, 'full run must execute tests/skills');
+assert.match(runAll, /bash "\$RUNNER" "\$SCRIPT_DIR\/\$dir" --verbose/, 'run_dir must call the engine with --verbose');
+const invocation = [null, 'scripts/ci/run-tests.sh', 'tests/skills'];
 const work = mkdtempSync(path.join(tmpdir(), 'ork-discover-tests.'));
 const run = (script, args, cwd = root) => spawnSync('bash', [script, ...args], { cwd, encoding: 'utf8' });
 const strip = text => text.replace(/\x1b\[[0-9;]*m/g, '');
