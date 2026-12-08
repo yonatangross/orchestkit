@@ -73,7 +73,7 @@ gh issue edit 123 --add-label "high" --milestone "v2.0"
 
 ```bash
 # Create PR with reviewers
-gh pr create --title "feat: Add search" --body "..." --base dev --reviewer @teammate
+gh pr create --title "feat: Add search" --body "..." --reviewer @teammate
 
 # Watch CI status and auto-merge
 gh pr checks 456 --watch

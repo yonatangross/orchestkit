@@ -1,0 +1,11 @@
+{
+  "slug": "gicu-lite-what-runs-when",
+  "source": "docs/gicu-lite--ork-0812/gicu-lite.html",
+  "title": "GICU-lite: what runs when",
+  "description": "Pick an event (PR, push, release PR, nightly) and see which heavy CI gates run under the lean release model.",
+  "tags": [
+    "ci",
+    "release"
+  ],
+  "date": "2026-12-08"
+}

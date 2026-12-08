@@ -349,12 +349,15 @@ CI enforces this via `.github/workflows/release-please-guard.yml` — non-bot PR
 
 ### Release Cadence
 
-Release PRs are driven by two triggers:
+`main` is the only long-lived branch. Releases go out on a weekly train:
 
-1. **On every push to `main`** — release-please analyzes new conventional-commit types since the last tag. A `feat:` or `fix:` opens / updates the `chore(main): release X.Y.Z` PR.
-2. **Weekly cron (Mondays 09:00 UTC)** — forces a release-please run even if no push has landed since the last tag. Prevents "release drought" when feat commits sit on `main` without triggering an update.
+1. **Sundays 06:00 UTC**, `weekly-release.yml` opens or refreshes the `chore(main): release X.Y.Z` PR (version bump and changelog). Nothing to release means no PR.
+2. **Hotfix**: run `gh workflow run weekly-release.yml -f hotfix_reason="..."` to get the release PR now.
+3. **Pushes to `main`** keep an already open release PR current, and tag a release PR that was just merged. They do not open a new one.
 
-Release-please skips creating a PR when there's nothing to release, so the cron never produces empty or noisy release PRs. The cron is a *floor*, not a ceiling — bursty feat cadence (multiple releases per day) is still supported and expected.
+Only the maintainer merges the release PR. Merging it is what ships a version.
+
+The release PR, the nightly run and PRs that touch their inputs carry the heavy gates: the full-suite warnings ratchet, the dependency audit and hook coverage (`scripts/ci/heavy-scope.sh`). Secret scanning runs on every PR.
 
 ## Testing
 
