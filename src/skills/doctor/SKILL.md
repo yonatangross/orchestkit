@@ -11,13 +11,6 @@ allowed-tools: "Bash Read Grep Glob AskUserQuestion Write"
 skills: [configure]
 effort: low
 model: haiku
-hooks:
-  PreToolUse:
-    - matcher: "Bash"
-      hooks:
-        - type: command
-          command: "${CLAUDE_PLUGIN_ROOT}/hooks/bin/run-hook.mjs skill/doctor-env-snapshot"
-          once: true
 metadata:
   category: document-asset-creation
   version: "3.3.0"
@@ -35,7 +28,7 @@ triggers:
 
 # OrchestKit Health Diagnostics
 
-Host-neutral workflow. Invoke by skill name (`doctor`). Claude Code slash routing, YAML hook loaders, and `.claude/chain` live in `references/claude-code.md`.
+Host-neutral workflow. Invoke by skill name (`doctor`). Claude Code slash routing and `.claude/chain` live in `references/claude-code.md`.
 
 ## Argument Resolution
 

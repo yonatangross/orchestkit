@@ -1,5 +1,7 @@
 # OrchestKit Telemetry File Inventory
 
+> Since the 2026-12-08 hook cut, ork writes only `hook-timing.jsonl` (from the hook runner). The agent, skill and session files below stop growing; read them as history.
+
 Single source of truth listing every file that OrchestKit hooks write to. The `telemetry-inspect` skill reads this inventory to distinguish "expected" files from orphans.
 
 Last updated: 2026-07-15 (dead-hook triage — see changelog at bottom)

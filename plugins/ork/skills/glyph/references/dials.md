@@ -73,7 +73,7 @@ what happens next, never as a nicer way to print a list.
   2026-10-06, one tester). Earlier builds lost arrow keys in preview mode
   (`brainstorm/SKILL.md`, "Picker fallback"), so keep each preview short and
   never put the only copy of a fact in it.
-- With `ORK_ASK_FALLBACK=text` set, ask the same options as a numbered text list.
+- If the user asks for text instead of a picker, ask the same options as a numbered text list.
 - After the answer, render the picked branch. Do not ask again.
 
 ## --decide

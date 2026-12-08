@@ -241,47 +241,6 @@ else
     FAILED=$((FAILED + 1))
 fi
 
-# =============================================================================
-# Test 6: Context hooks exist as TypeScript bundles
-# =============================================================================
-echo ""
-echo -e "${CYAN}Test 6: Context Hook Bundles${NC}"
-echo "----------------------------------------"
-
-RUN_HOOK="$HOOKS_DIR/bin/run-hook.mjs"
-
-echo -n "  context-loader hook (lifecycle bundle)... "
-if [[ -f "$RUN_HOOK" ]] && node "$RUN_HOOK" 2>&1 | grep -q "Usage\|hook-name" || [[ -f "$HOOKS_DIR/dist/lifecycle.mjs" ]]; then
-    # session-context-loader was consolidated into sync-session-dispatcher (P0-3)
-    if jq -e '.. | objects | select(has("command")) | ((.command // "") + " " + ((.args // []) | join(" "))) | select(test("sync-session-dispatcher"))' "$HOOKS_DIR/hooks.json" >/dev/null 2>&1; then
-        echo -e "${GREEN}PASS${NC} (registered via sync-session-dispatcher in hooks.json)"
-        PASSED=$((PASSED + 1))
-    else
-        echo -e "${RED}FAIL${NC} (sync-session-dispatcher not registered in hooks.json)"
-        FAILED=$((FAILED + 1))
-    fi
-else
-    echo -e "${RED}FAIL${NC} (lifecycle bundle missing)"
-    FAILED=$((FAILED + 1))
-fi
-
-# The legacy PostToolUse dispatcher was deleted in the dead-hook triage
-# (#2561/PR #2889) — PostToolUse hooks are individually registered now.
-# Verify a live posttool hook is wired in hooks.json instead.
-echo -n "  metrics-dispatcher hook (posttool bundle)... "
-if [[ -f "$HOOKS_DIR/dist/posttool.mjs" ]]; then
-    if jq -e '.. | objects | select(has("command")) | ((.command // "") + " " + ((.args // []) | join(" "))) | select(test("posttool/metrics-dispatcher"))' "$HOOKS_DIR/hooks.json" >/dev/null 2>&1; then
-        echo -e "${GREEN}PASS${NC} (registered in hooks.json)"
-        PASSED=$((PASSED + 1))
-    else
-        echo -e "${RED}FAIL${NC} (not registered in hooks.json)"
-        FAILED=$((FAILED + 1))
-    fi
-else
-    echo -e "${RED}FAIL${NC} (posttool bundle missing)"
-    FAILED=$((FAILED + 1))
-fi
-
 echo ""
 echo "=========================================="
 echo "  Results: $PASSED passed, $FAILED failed"

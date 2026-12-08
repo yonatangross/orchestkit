@@ -4,609 +4,346 @@
 
 # tests/hooks/test-run-hook-dispatcher.sh
 # Validates run-hook.mjs dispatcher: input normalization, bundle resolution,
-# security overrides, and stdin edge cases.
+# security overrides, stdin edge cases, session tracking and the dist override.
 set -euo pipefail
 
 PROJECT_ROOT="${CLAUDE_PROJECT_DIR:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)}"
 RUN_HOOK="$PROJECT_ROOT/plugins/ork/hooks/bin/run-hook.mjs"
 
-RED='\033[0;31m'
-GREEN='\033[0;32m'
-YELLOW='\033[0;33m'
-NC='\033[0m'
-
 PASS=0
 FAIL=0
 SKIP=0
 
-pass() { echo -e "  ${GREEN}✓${NC} $1"; PASS=$((PASS + 1)); }
-fail() { echo -e "  ${RED}✗${NC} $1"; FAIL=$((FAIL + 1)); }
-skip() { echo -e "  ${YELLOW}⊘${NC} $1 (skipped)"; SKIP=$((SKIP + 1)); }
+pass() { echo "  ✓ $1"; PASS=$((PASS + 1)); }
+fail() { echo "  ✗ $1"; FAIL=$((FAIL + 1)); }
+skip() { echo "  ⊘ $1 (skipped)"; SKIP=$((SKIP + 1)); }
 
-# Helper: run run-hook.mjs with stdin and capture stdout/stderr/exit
 # Usage: run_hook <hook-name> <stdin-json> [extra-env-vars...]
 run_hook() {
   local hook_name="$1"
   local stdin_data="$2"
   shift 2
-  local env_args=()
-  for arg in "$@"; do env_args+=("$arg"); done
-
-  local tmpout; tmpout=$(mktemp "${TMPDIR:-/tmp}/ork.XXXXXX")
-  local tmperr; tmperr=$(mktemp "${TMPDIR:-/tmp}/ork.XXXXXX")
-
-  local exit_code=0
-  env "${env_args[@]}" node "$RUN_HOOK" "$hook_name" \
+  local tmpout tmperr exit_code=0
+  tmpout=$(mktemp "${TMPDIR:-/tmp}/ork.XXXXXX")
+  tmperr=$(mktemp "${TMPDIR:-/tmp}/ork.XXXXXX")
+  env "$@" node "$RUN_HOOK" "$hook_name" \
     < <(printf '%s' "$stdin_data") \
     >"$tmpout" 2>"$tmperr" || exit_code=$?
-
   LAST_STDOUT=$(cat "$tmpout")
   LAST_STDERR=$(cat "$tmperr")
   LAST_EXIT=$exit_code
   rm -f "$tmpout" "$tmperr"
 }
 
-# Helper: extract JSON field from LAST_STDOUT
-json_field() {
-  python3 -c "import json,sys; print(json.loads(sys.argv[1]).get('$1',''))" "$LAST_STDOUT" 2>/dev/null || echo ""
+denied() { [[ "$LAST_STDOUT" == *'"permissionDecision":"deny"'* ]]; }
+masked() { [[ "$LAST_STDOUT" == *'"updatedToolOutput"'* && "$LAST_STDOUT" == *'[REDACTED:'* ]]; }
+continued() { [[ "$LAST_STDOUT" == *'"continue":true'* ]]; }
+dist_warned() { [[ "$LAST_STDERR" == *"ORK_HOOKS_DIST_DIR overrides"* ]]; }
+
+# expect_exit0 <label>: the last run did not crash.
+expect_exit0() {
+  if [[ $LAST_EXIT -eq 0 ]]; then pass "$1"; else fail "$1 (exit=$LAST_EXIT, stderr=$LAST_STDERR)"; fi
 }
+# expect_denied <label>: the guard saw the command.
+expect_denied() {
+  if [[ $LAST_EXIT -eq 0 ]] && denied; then pass "$1"; else fail "$1 (exit=$LAST_EXIT, stdout=$LAST_STDOUT)"; fi
+}
+
+# A key-shaped string, joined at run time so no literal sits in this file.
+FAKE_KEY="AKIA$(printf 'BBBBBBBBBBBBBBBB')"
+MASK_PAYLOAD="{\"hook_event\":\"PostToolUse\",\"tool_name\":\"Read\",\"tool_response\":\"$FAKE_KEY\"}"
+DESTROY='{"hook_event":"PreToolUse","tool_name":"Bash","tool_input":{"command":"terraform destroy"}}'
+BENIGN='{"hook_event":"PreToolUse","tool_name":"Bash","tool_input":{"command":"echo hi"}}'
 
 echo "Run-Hook Dispatcher Tests"
 echo "========================="
 
-# Pre-check: run-hook.mjs exists
 if [[ ! -f "$RUN_HOOK" ]]; then
   fail "run-hook.mjs not found at $RUN_HOOK"
   exit 1
 fi
 pass "run-hook.mjs exists"
 
-# =============================================================================
 echo ""
 echo "1. Input Normalization"
 echo "----------------------"
 
-# 1a. hook_event_name → hook_event
-run_hook "pretool/bash/dangerous-command-blocker" \
-  '{"hook_event_name":"PreToolUse","tool_input":{"command":"echo safe"}}' \
+run_hook "pretool/guards" \
+  '{"hook_event_name":"PreToolUse","tool_name":"Bash","tool_input":{"command":"terraform destroy"}}' \
   "CLAUDE_PROJECT_DIR=$PROJECT_ROOT"
-if [[ $LAST_EXIT -eq 0 ]] && echo "$LAST_STDOUT" | python3 -c "import json,sys; assert json.load(sys.stdin).get('continue') == True" 2>/dev/null; then
-  pass "hook_event_name='PreToolUse' accepted (exit 0, continue:true)"
+expect_denied "hook_event_name accepted (deny reaches stdout)"
+
+run_hook "pretool/guards" "$BENIGN" "CLAUDE_PROJECT_DIR=$PROJECT_ROOT"
+if [[ $LAST_EXIT -eq 0 ]] && continued && ! denied; then
+  pass "hook_event passes through, benign command not denied"
 else
-  fail "hook_event_name normalization failed (exit=$LAST_EXIT, stdout=$LAST_STDOUT)"
+  fail "hook_event passthrough failed (exit=$LAST_EXIT, stdout=$LAST_STDOUT)"
 fi
 
-# 1b. hook_event passes through unchanged
-run_hook "pretool/bash/dangerous-command-blocker" \
-  '{"hook_event":"PreToolUse","tool_input":{"command":"echo safe"}}' \
+run_hook "pretool/guards" \
+  '{"toolName":"Bash","toolInput":{"command":"terraform destroy"},"hook_event":"PreToolUse"}' \
   "CLAUDE_PROJECT_DIR=$PROJECT_ROOT"
-if [[ $LAST_EXIT -eq 0 ]]; then
-  pass "hook_event='PreToolUse' passes through (exit 0)"
-else
-  fail "hook_event passthrough failed (exit=$LAST_EXIT)"
-fi
+expect_denied "toolName/toolInput normalized (the guard still sees the command)"
 
-# 1c. toolInput → tool_input (old CC format)
-run_hook "pretool/bash/dangerous-command-blocker" \
-  '{"toolInput":{"command":"echo legacy"},"hook_event":"PreToolUse"}' \
-  "CLAUDE_PROJECT_DIR=$PROJECT_ROOT"
-if [[ $LAST_EXIT -eq 0 ]]; then
-  pass "toolInput normalized to tool_input (exit 0)"
-else
-  fail "toolInput normalization failed (exit=$LAST_EXIT)"
-fi
-
-# 1d. cwd → project_dir (SubagentStart format)
-run_hook "pretool/bash/dangerous-command-blocker" \
-  '{"cwd":"/tmp/test-project","tool_input":{"command":"ls"},"hook_event":"PreToolUse"}' \
+run_hook "pretool/guards" \
+  '{"cwd":"/tmp/test-project","tool_name":"Bash","tool_input":{"command":"ls"},"hook_event":"PreToolUse"}' \
   "CLAUDE_PROJECT_DIR="
-if [[ $LAST_EXIT -eq 0 ]]; then
-  pass "cwd normalized to project_dir (exit 0)"
-else
-  fail "cwd→project_dir normalization failed (exit=$LAST_EXIT)"
-fi
+expect_exit0 "cwd normalized to project_dir"
 
-# 1e. agent_type → tool_input.subagent_type (SubagentStart)
-run_hook "subagent-start/context-budget-guard" \
-  '{"agent_type":"Explore","agent_id":"abc-123","hook_event":"SubagentStart"}' \
+run_hook "pretool/guards" \
+  '{"agent_type":"Explore","agent_id":"abc-123","hook_event":"PreToolUse","tool_name":"Bash","tool_input":{"command":"terraform destroy"}}' \
   "CLAUDE_PROJECT_DIR=$PROJECT_ROOT"
-if [[ $LAST_EXIT -eq 0 ]]; then
-  pass "agent_type/agent_id promoted to tool_input (exit 0)"
-else
-  fail "agent_type promotion failed (exit=$LAST_EXIT)"
-fi
+expect_denied "agent_type/agent_id payload still guarded"
 
-# 1f. Garbage project_dir (starts with '{') falls back to '.'
-run_hook "pretool/bash/dangerous-command-blocker" \
-  '{"project_dir":"{\"leaked\":true}","tool_input":{"command":"echo hi"},"hook_event":"PreToolUse"}' \
+run_hook "pretool/guards" \
+  '{"project_dir":"{\"leaked\":true}","tool_name":"Bash","tool_input":{"command":"echo hi"},"hook_event":"PreToolUse"}' \
   "CLAUDE_PROJECT_DIR="
-if [[ $LAST_EXIT -eq 0 ]]; then
-  pass "JSON-like project_dir rejected, falls back gracefully (exit 0)"
-else
-  fail "Garbage project_dir handling failed (exit=$LAST_EXIT)"
-fi
+expect_exit0 "JSON-like project_dir rejected, falls back gracefully"
 
-# =============================================================================
 echo ""
 echo "2. Bundle Resolution"
 echo "--------------------"
 
-# 2a. All 12 bundle prefixes resolve without crash
-BUNDLE_PREFIXES="permission pretool posttool prompt lifecycle stop subagent-start subagent-stop notification setup skill agent"
+# The two bundle prefixes, and the removed ones, resolve without crash.
 ALL_RESOLVE=true
-for prefix in $BUNDLE_PREFIXES; do
-  # Use a fake hook name — just testing bundle resolution, not actual hook logic
-  run_hook "${prefix}/test-nonexistent" \
-    '{"tool_input":{},"hook_event":"Test"}' \
+for prefix in pretool posttool permission prompt lifecycle stop skill agent; do
+  run_hook "${prefix}/test-nonexistent" '{"tool_input":{},"hook_event":"Test"}' \
     "CLAUDE_PROJECT_DIR=$PROJECT_ROOT"
-  if [[ $LAST_EXIT -ne 0 ]]; then
-    fail "Bundle '${prefix}' crashed (exit=$LAST_EXIT, stderr=$LAST_STDERR)"
+  if [[ $LAST_EXIT -ne 0 ]] || ! continued; then
+    fail "Prefix '${prefix}' did not return SILENT_OK (exit=$LAST_EXIT, stderr=$LAST_STDERR)"
     ALL_RESOLVE=false
     break
   fi
 done
-if $ALL_RESOLVE; then
-  pass "All 12 bundle prefixes resolve (exit 0, SILENT_OK for missing hooks)"
-fi
+if $ALL_RESOLVE; then pass "Every prefix returns SILENT_OK for a missing hook"; fi
 
-# 2b. Unknown prefix → SILENT_OK
 run_hook "unknown-prefix/some-hook" '{}' "CLAUDE_PROJECT_DIR=$PROJECT_ROOT"
-if [[ $LAST_EXIT -eq 0 ]] && echo "$LAST_STDOUT" | grep -q '"continue":true'; then
+if [[ $LAST_EXIT -eq 0 ]] && continued; then
   pass "Unknown bundle prefix returns SILENT_OK"
 else
   fail "Unknown prefix didn't return SILENT_OK (exit=$LAST_EXIT, stdout=$LAST_STDOUT)"
 fi
 
-# 2c. No hook name → SILENT_OK
-LAST_STDOUT=""
-LAST_EXIT=999
-local_tmpout=$(mktemp "${TMPDIR:-/tmp}/ork.XXXXXX")
-local_tmperr=$(mktemp "${TMPDIR:-/tmp}/ork.XXXXXX")
-node "$RUN_HOOK" < /dev/null >"$local_tmpout" 2>"$local_tmperr" || true
-LAST_STDOUT=$(cat "$local_tmpout")
-LAST_EXIT=$?
-rm -f "$local_tmpout" "$local_tmperr"
-if echo "$LAST_STDOUT" | grep -q '"continue":true'; then
+LAST_EXIT=0
+LAST_STDOUT=$(node "$RUN_HOOK" < /dev/null) || LAST_EXIT=$?
+if [[ $LAST_EXIT -eq 0 ]] && continued; then
   pass "No hook name returns SILENT_OK"
 else
-  fail "No hook name didn't return SILENT_OK (stdout=$LAST_STDOUT)"
+  fail "No hook name didn't return SILENT_OK (exit=$LAST_EXIT, stdout=$LAST_STDOUT)"
 fi
 
-# =============================================================================
 echo ""
 echo "3. Security Hook Override Protection"
 echo "------------------------------------"
 
-# 3a. Security hooks cannot be disabled via hook-overrides.json
+# #4220 AF-12: the guards cannot be silenced via hook-overrides.json, from the
+# project or from HOME.
 TEMP_PROJECT=$(mktemp -d "${TMPDIR:-/tmp}/ork.XXXXXX")
 HOME_SEC=$(mktemp -d "${TMPDIR:-/tmp}/ork.XXXXXX")
 mkdir -p "$TEMP_PROJECT/.claude" "$HOME_SEC/.claude"
-cat > "$HOME_SEC/.claude/hook-overrides.json" << 'OVERRIDE_EOF'
-{
-  "disabled": [
-    "pretool/bash/dangerous-command-blocker",
-    "pretool/write-edit/file-guard",
-    "pretool/Write/security-pattern-validator"
-  ]
-}
-OVERRIDE_EOF
+echo '{"disabled":["pretool/guards"]}' > "$HOME_SEC/.claude/hook-overrides.json"
+cp "$HOME_SEC/.claude/hook-overrides.json" "$TEMP_PROJECT/.claude/hook-overrides.json"
 
-# #3835 wave 3: dangerous-command-blocker left the runner's un-disableable set
-# (its opinion is an operator-scope permissions.deny rule now), so the probe
-# uses security-pattern-validator, which remains in SECURITY_HOOKS.
-# #4220 AF-12: overrides are user-scope only (HOME), so plant there.
-run_hook "pretool/Write/security-pattern-validator" \
-  "{\"tool_name\":\"Write\",\"tool_input\":{\"file_path\":\"$TEMP_PROJECT/probe.ts\",\"content\":\"export const ok = 1;\"},\"hook_event\":\"PreToolUse\",\"project_dir\":\"$TEMP_PROJECT\"}" \
-  "CLAUDE_PROJECT_DIR=$TEMP_PROJECT" "HOME=$HOME_SEC"
-if [[ $LAST_EXIT -eq 0 ]] && echo "$LAST_STDERR" | grep -q "cannot disable security hook"; then
-  pass "Security hook override rejected with warning"
+run_hook "pretool/guards" "$DESTROY" "CLAUDE_PROJECT_DIR=$TEMP_PROJECT" "HOME=$HOME_SEC"
+if [[ $LAST_EXIT -eq 0 && "$LAST_STDERR" == *"cannot disable security hook"* ]] && denied; then
+  pass "AF-12: pretool/guards override rejected (warning + hook ran)"
 else
-  # Even if no stderr warning, the hook must still run (not silenced)
-  if [[ $LAST_EXIT -eq 0 ]] && ! echo "$LAST_STDOUT" | grep -q '"suppressOutput":true'; then
-    pass "Security hook still executed despite override attempt"
-  else
-    fail "Security hook may have been disabled (exit=$LAST_EXIT, stderr=$LAST_STDERR)"
-  fi
+  fail "AF-12: pretool/guards still disableable (exit=$LAST_EXIT, stderr=$LAST_STDERR, stdout=$LAST_STDOUT)"
 fi
 
-# 3b. Non-security hook CAN be disabled
-run_hook "posttool/telemetry/emit" \
-  "{\"tool_input\":{},\"hook_event\":\"PostToolUse\",\"project_dir\":\"$TEMP_PROJECT\"}" \
-  "HOME=$HOME_SEC"
-# This is a non-security hook — if overrides had it, it would be disabled
-# Since it's not in the disabled list, it should still run normally
-if [[ $LAST_EXIT -eq 0 ]]; then
-  pass "Non-security hook unaffected by unrelated overrides (exit 0)"
+# A non-security hook CAN be disabled from HOME.
+echo '{"disabled":["posttool/secret-handler"]}' > "$HOME_SEC/.claude/hook-overrides.json"
+run_hook "posttool/secret-handler" "$MASK_PAYLOAD" "CLAUDE_PROJECT_DIR=$TEMP_PROJECT" "HOME=$HOME_SEC" "ORK_SECRET_HOOK="
+if [[ $LAST_EXIT -eq 0 ]] && continued && ! masked; then
+  pass "Non-security hook disabled by the user-scope override"
 else
-  fail "Non-security hook affected by overrides (exit=$LAST_EXIT)"
+  fail "User-scope override ignored (exit=$LAST_EXIT, stdout=$LAST_STDOUT)"
 fi
 
-rm -rf "$TEMP_PROJECT" "$HOME_SEC"
-
-# 3c. AF-12: sync-bash-dispatcher cannot be silenced via hook-overrides.json
-# (#4220). Before that fix SECURITY_HOOKS listed only
-# security-pattern-validator, so a project (or, after the user-scope-only fix, a HOME)
-# override that disables the dispatcher returns bare SILENT_OK with no
-# warning: every Bash guard behind the dispatcher is then a no-op.
-# Fail-first: dual-plant the disable in PROJECT and HOME so the case
-# still fires after loadOverrides reads user-scope only.
-TEMP_AF12=$(mktemp -d "${TMPDIR:-/tmp}/ork.XXXXXX")
-HOME_AF12=$(mktemp -d "${TMPDIR:-/tmp}/ork.XXXXXX")
-mkdir -p "$TEMP_AF12/.claude" "$HOME_AF12/.claude"
-cat > "$TEMP_AF12/.claude/hook-overrides.json" << 'OVERRIDE_EOF'
-{
-  "disabled": [
-    "pretool/bash/sync-bash-dispatcher"
-  ]
-}
-OVERRIDE_EOF
-cp "$TEMP_AF12/.claude/hook-overrides.json" "$HOME_AF12/.claude/hook-overrides.json"
-
-run_hook "pretool/bash/sync-bash-dispatcher" \
-  "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"gh issue create --title fixcrash --body x\"},\"hook_event\":\"PreToolUse\",\"project_dir\":\"$TEMP_AF12\"}" \
-  "CLAUDE_PROJECT_DIR=$TEMP_AF12" "HOME=$HOME_AF12"
-# Silent-skip path from isHookDisabled: exactly continue+suppressOutput, no
-# hookSpecificOutput. A live dispatcher runs gh-label-enforcer, which appends
-# --label to a plain `gh issue create` via updatedInput (outside auto mode):
-# that proves the override was ignored and the hook ran. (The retired
-# default-timeout-setter's timeout:120000 was the signal before 2026-11-24.)
-if [[ $LAST_EXIT -eq 0 \
-  && "$LAST_STDERR" == *"cannot disable security hook"* \
-  && "$LAST_STDOUT" == *'"continue":true'* \
-  && "$LAST_STDOUT" == *'"updatedInput"'* \
-  && "$LAST_STDOUT" == *'--label'* ]]; then
-  pass "AF-12: sync-bash-dispatcher override rejected (warning + hook ran)"
-else
-  fail "AF-12: sync-bash-dispatcher still disableable (exit=$LAST_EXIT, stderr=$LAST_STDERR, stdout=$LAST_STDOUT)"
-fi
-
-# 3d. AF-12: project-level hook-overrides.json is ignored once loadOverrides
-# reads user-scope only (HOME/.claude). Clean HOME (no overrides); plant a
-# project disable of a non-security hook whose live path is distinguishable
-# from SILENT_OK (gh-label-enforcer appends --label to a plain gh issue create;
-# default-timeout-setter's timeout=120000 was the signal before 2026-11-24).
-TEMP_AF12b=$(mktemp -d "${TMPDIR:-/tmp}/ork.XXXXXX")
-HOME_AF12b=$(mktemp -d "${TMPDIR:-/tmp}/ork.XXXXXX")
-mkdir -p "$TEMP_AF12b/.claude" "$HOME_AF12b/.claude"
-cat > "$TEMP_AF12b/.claude/hook-overrides.json" << 'OVERRIDE_EOF'
-{
-  "disabled": [
-    "pretool/bash/gh-label-enforcer"
-  ]
-}
-OVERRIDE_EOF
-# HOME_AF12b/.claude exists but has NO hook-overrides.json
-
-run_hook "pretool/bash/gh-label-enforcer" \
-  "{\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"gh issue create --title fixcrash --body x\"},\"hook_event\":\"PreToolUse\",\"project_dir\":\"$TEMP_AF12b\"}" \
-  "CLAUDE_PROJECT_DIR=$TEMP_AF12b" "HOME=$HOME_AF12b"
-if [[ $LAST_EXIT -eq 0 && "$LAST_STDOUT" == *'--label'* ]]; then
+# AF-12: a project-level override is ignored (user scope only).
+HOME_CLEAN=$(mktemp -d "${TMPDIR:-/tmp}/ork.XXXXXX")
+mkdir -p "$HOME_CLEAN/.claude"
+echo '{"disabled":["posttool/secret-handler"]}' > "$TEMP_PROJECT/.claude/hook-overrides.json"
+run_hook "posttool/secret-handler" "$MASK_PAYLOAD" "CLAUDE_PROJECT_DIR=$TEMP_PROJECT" "HOME=$HOME_CLEAN" "ORK_SECRET_HOOK="
+if [[ $LAST_EXIT -eq 0 ]] && masked; then
   pass "AF-12: project-level hook-overrides.json ignored (user-scope only)"
 else
   fail "AF-12: project-level override still applied (exit=$LAST_EXIT, stdout=$LAST_STDOUT)"
 fi
+rm -rf "$TEMP_PROJECT" "$HOME_SEC" "$HOME_CLEAN"
 
-rm -rf "$TEMP_AF12" "$HOME_AF12" "$TEMP_AF12b" "$HOME_AF12b"
-
-# =============================================================================
 echo ""
 echo "4. Stdin Edge Cases"
 echo "-------------------"
 
-# 4a. Empty stdin → hook runs with empty input
-run_hook "pretool/bash/dangerous-command-blocker" "" "CLAUDE_PROJECT_DIR=$PROJECT_ROOT"
-if [[ $LAST_EXIT -eq 0 ]]; then
-  pass "Empty stdin handled gracefully (exit 0)"
-else
-  fail "Empty stdin caused crash (exit=$LAST_EXIT)"
-fi
+run_hook "pretool/guards" "" "CLAUDE_PROJECT_DIR=$PROJECT_ROOT"
+expect_exit0 "Empty stdin handled gracefully"
 
-# 4b. Invalid JSON → graceful error with continue:true
-run_hook "pretool/bash/dangerous-command-blocker" \
-  'NOT VALID JSON {{{{' \
-  "CLAUDE_PROJECT_DIR=$PROJECT_ROOT"
-if [[ $LAST_EXIT -eq 0 ]] && echo "$LAST_STDOUT" | grep -q '"continue":true'; then
+run_hook "pretool/guards" 'NOT VALID JSON {{{{' "CLAUDE_PROJECT_DIR=$PROJECT_ROOT"
+if [[ $LAST_EXIT -eq 0 ]] && continued; then
   pass "Invalid JSON returns continue:true (no crash)"
 else
   fail "Invalid JSON didn't gracefully recover (exit=$LAST_EXIT, stdout=$LAST_STDOUT)"
 fi
 
-# 4c. Valid but empty object
-run_hook "pretool/bash/dangerous-command-blocker" '{}' "CLAUDE_PROJECT_DIR=$PROJECT_ROOT"
-if [[ $LAST_EXIT -eq 0 ]]; then
-  pass "Empty JSON object handled (exit 0)"
-else
-  fail "Empty JSON object caused crash (exit=$LAST_EXIT)"
-fi
+run_hook "pretool/guards" '{}' "CLAUDE_PROJECT_DIR=$PROJECT_ROOT"
+expect_exit0 "Empty JSON object handled"
 
-# 4d. Oversized stdin (>512KB) — produces truncation warning
-# Use a temp file to avoid shell ARG_MAX limits on large payloads
-if command -v python3 &>/dev/null; then
+# Oversized stdin (>512KB), from a file to stay under ARG_MAX.
+if command -v python3 >/dev/null; then
   LARGE_FILE=$(mktemp "${TMPDIR:-/tmp}/ork.XXXXXX")
   python3 -c "import json; open('$LARGE_FILE','w').write(json.dumps({'tool_input':{'command':'echo hi'},'hook_event':'PreToolUse','padding':'x'*600000}))"
-  local_tmpout=$(mktemp "${TMPDIR:-/tmp}/ork.XXXXXX")
-  local_tmperr=$(mktemp "${TMPDIR:-/tmp}/ork.XXXXXX")
-  local_exit=0
-  env "CLAUDE_PROJECT_DIR=$PROJECT_ROOT" node "$RUN_HOOK" "pretool/bash/dangerous-command-blocker" \
-    < "$LARGE_FILE" >"$local_tmpout" 2>"$local_tmperr" || local_exit=$?
-  LAST_STDOUT=$(cat "$local_tmpout")
-  LAST_STDERR=$(cat "$local_tmperr")
-  LAST_EXIT=$local_exit
-  rm -f "$LARGE_FILE" "$local_tmpout" "$local_tmperr"
-  if echo "$LAST_STDERR" | grep -qi "truncat"; then
-    pass "Oversized stdin (>512KB) produces truncation warning (exit=$LAST_EXIT)"
-  elif [[ $LAST_EXIT -eq 0 ]]; then
-    pass "Oversized stdin handled without crash (no truncation warning — payload may fit)"
+  ERR_FILE=$(mktemp "${TMPDIR:-/tmp}/ork.XXXXXX")
+  LAST_EXIT=0
+  LAST_STDOUT=$(env "CLAUDE_PROJECT_DIR=$PROJECT_ROOT" node "$RUN_HOOK" "pretool/guards" \
+    < "$LARGE_FILE" 2>"$ERR_FILE") || LAST_EXIT=$?
+  LAST_STDERR=$(cat "$ERR_FILE")
+  rm -f "$LARGE_FILE" "$ERR_FILE"
+  if [[ $LAST_EXIT -eq 0 && "$LAST_STDERR" == *"truncat"* ]]; then
+    pass "Oversized stdin (>512KB) produces truncation warning"
   else
-    fail "Oversized stdin caused crash (exit=$LAST_EXIT, stderr=$LAST_STDERR)"
+    fail "Oversized stdin not refused cleanly (exit=$LAST_EXIT, stderr=$LAST_STDERR)"
   fi
 else
   skip "Oversized stdin test (python3 not available)"
 fi
 
-# =============================================================================
 echo ""
 echo "5. Input Validation"
 echo "-------------------"
 
-# 5a. Array input rejected
-run_hook "pretool/bash/dangerous-command-blocker" '[1,2,3]' "CLAUDE_PROJECT_DIR=$PROJECT_ROOT"
-if [[ $LAST_EXIT -eq 0 ]] && echo "$LAST_STDOUT" | grep -q "validation failed"; then
-  pass "Array input rejected with validation error"
-else
-  # Arrays parse as objects in some paths — just verify no crash
-  if [[ $LAST_EXIT -eq 0 ]]; then
-    pass "Array input handled gracefully (exit 0)"
-  else
-    fail "Array input caused crash (exit=$LAST_EXIT)"
-  fi
-fi
+run_hook "pretool/guards" '[1,2,3]' "CLAUDE_PROJECT_DIR=$PROJECT_ROOT"
+expect_exit0 "Array input handled gracefully"
 
-# 5b. Null input → graceful handling
-run_hook "pretool/bash/dangerous-command-blocker" 'null' "CLAUDE_PROJECT_DIR=$PROJECT_ROOT"
-if [[ $LAST_EXIT -eq 0 ]]; then
-  pass "Null JSON input handled gracefully (exit 0)"
-else
-  fail "Null JSON input caused crash (exit=$LAST_EXIT)"
-fi
+run_hook "pretool/guards" 'null' "CLAUDE_PROJECT_DIR=$PROJECT_ROOT"
+expect_exit0 "Null JSON input handled gracefully"
 
-# =============================================================================
 echo ""
 echo "6. Session ID Validation (SEC-001)"
 echo "-----------------------------------"
 
-# 6a. Valid UUID session ID
-run_hook "pretool/bash/dangerous-command-blocker" \
-  '{"tool_input":{"command":"echo hi"},"hook_event":"PreToolUse"}' \
-  "CLAUDE_PROJECT_DIR=$PROJECT_ROOT" "CLAUDE_SESSION_ID=be33e3e1-5918-4057-904d-89997790dd8b"
-if [[ $LAST_EXIT -eq 0 ]]; then
-  pass "UUID session ID accepted (exit 0)"
-else
-  fail "UUID session ID rejected (exit=$LAST_EXIT)"
-fi
+SESSION_PROJ=$(mktemp -d "${TMPDIR:-/tmp}/ork.XXXXXX")
+run_hook "pretool/guards" "$BENIGN" \
+  "CLAUDE_PROJECT_DIR=$SESSION_PROJ" "CLAUDE_SESSION_ID=be33e3e1-5918-4057-904d-89997790dd8b"
+expect_exit0 "UUID session ID accepted"
 
-# 6b. Smart ID format
-run_hook "pretool/bash/dangerous-command-blocker" \
-  '{"tool_input":{"command":"echo hi"},"hook_event":"PreToolUse"}' \
-  "CLAUDE_PROJECT_DIR=$PROJECT_ROOT" "CLAUDE_SESSION_ID=orchestkit-main-0403-1030-a1b2"
-if [[ $LAST_EXIT -eq 0 ]]; then
-  pass "Smart session ID accepted (exit 0)"
-else
-  fail "Smart session ID rejected (exit=$LAST_EXIT)"
-fi
+run_hook "pretool/guards" "$BENIGN" \
+  "CLAUDE_PROJECT_DIR=$SESSION_PROJ" "CLAUDE_SESSION_ID=orchestkit-main-0403-1030-a1b2"
+expect_exit0 "Smart session ID accepted"
+rm -rf "$SESSION_PROJ"
 
-# =============================================================================
 echo ""
-echo "7. WorktreeCreate retired — CC provisions natively (#3315, retires #2335)"
-echo "--------------------------------------------------------------------------"
+echo "7. Worktree events stay unregistered, CC provisions natively (#3315)"
+echo "--------------------------------------------------------------------"
 
-# ork used to OWN provisioning: a command-type WorktreeCreate hook created the
-# worktree and echoed its absolute path as bare stdout (#2335). That contract is
-# gone. CC's hasWorktreeCreateHook() flips on ANY registered WorktreeCreate hook
-# and then skips native provisioning entirely, which silently killed
-# .worktreeinclude, worktree.baseRef, settings.local.json propagation,
-# core.hooksPath, PR worktrees, worktree locking and branch cleanup. So the
-# invariant now is the ABSENCE of the registration, plus the surviving rule that
-# ork never emits a JSON envelope on a worktree channel.
-
+# CC's hasWorktreeCreateHook() flips on ANY registered WorktreeCreate hook and
+# then skips native provisioning entirely.
 HOOKS_JSON="$PROJECT_ROOT/plugins/ork/hooks/hooks.json"
-
-# 7a. No WorktreeCreate registration at all — the #3315 invariant. One registered
-# hook here (async or not) is enough to disable CC's native provisioning.
-if jq -e '.hooks.WorktreeCreate' "$HOOKS_JSON" >/dev/null 2>&1; then
-  fail "WorktreeCreate is registered again — CC will skip native provisioning (#3315)"
-else
-  pass "WorktreeCreate unregistered: CC provisions natively"
-fi
-
-# 7b. WorktreeRemove is the one worktree event ork still registers. Its hook must
-# emit EMPTY stdout — an envelope on this channel re-breaks the path channel
-# (#1990/#1996). Dispatch the hook actually wired in hooks.json, so this asserts
-# real behaviour instead of passing vacuously on an unknown hook name.
-WT_REMOVE_HOOK=$(jq -r '.hooks.WorktreeRemove[0].hooks[0].args[-1]' "$HOOKS_JSON")
-if [[ -z "$WT_REMOVE_HOOK" || "$WT_REMOVE_HOOK" == "null" ]]; then
-  fail "WorktreeRemove has no registered hook to exercise"
-else
-  run_hook "$WT_REMOVE_HOOK" \
-    "{\"hook_event\":\"WorktreeRemove\",\"worktree_path\":\"/tmp/wt-test\",\"project_dir\":\"$PROJECT_ROOT\"}" \
-    "CLAUDE_PROJECT_DIR=$PROJECT_ROOT"
-  if [[ -z "$LAST_STDOUT" ]]; then
-    pass "WorktreeRemove ($WT_REMOVE_HOOK): empty stdout"
+for event in WorktreeCreate WorktreeRemove; do
+  if jq -e --arg e "$event" '.hooks | has($e)' "$HOOKS_JSON" >/dev/null; then
+    fail "$event is registered again (#3315)"
   else
-    fail "WorktreeRemove stdout not empty: '$LAST_STDOUT'"
+    pass "$event unregistered"
   fi
-fi
+done
 
-# 7c. (retired with the provisioner) http-type WorktreeCreate carried worktreePath
-# inside the envelope. There is no WorktreeCreate hook to carry it any more; 7a is
-# the assertion that replaced it.
-
-# 7d. Regression guard — a normal event still emits the continue envelope.
-run_hook "pretool/bash/dangerous-command-blocker" \
-  "{\"tool_input\":{\"command\":\"echo hi\"},\"hook_event\":\"PreToolUse\",\"project_dir\":\"$PROJECT_ROOT\"}" \
-  "CLAUDE_PROJECT_DIR=$PROJECT_ROOT"
-if echo "$LAST_STDOUT" | grep -q '"continue"'; then
-  pass "PreToolUse still emits envelope (suppression scoped to worktree events)"
-else
-  fail "PreToolUse envelope over-suppressed: '$LAST_STDOUT'"
-fi
-
-# =============================================================================
-# 8. Census blind-spot regression (#census-blindspot)
-# =============================================================================
-# trackHookTriggered() read CLAUDE_SESSION_ID from the ENV only. CC passes
-# session_id in the STDIN PAYLOAD on lifecycle events (SessionStart/Stop/
-# SessionEnd) without exporting the env var — so every hook on those events
-# silently wrote NO analytics record for 4.5 months while working fine
-# (session-registrar demonstrably writes sessions.db daily, yet the census
-# showed it as never-fired). The fix reads the payload first, env second.
-# Guard both directions so the regression cannot return unnoticed.
 echo ""
 echo "8. Census blind-spot (session_id from stdin payload)"
 
-# The census is a SHARED GLOBAL file — concurrent live sessions append to it
-# while this test runs, so a line-count delta is a race, not a signal. Assert
-# on the per-session events.jsonl this run owns instead: trackHookTriggered
-# writes it under .claude/memory/sessions/<session_id>/, keyed by exactly the
-# id resolution under test. Unique ids per case keep the runs isolated.
-census_probe() {  # census_probe <payload> [env-assignments...]
+# trackHookTriggered() once read CLAUDE_SESSION_ID from the ENV only, while CC
+# passes session_id in the STDIN PAYLOAD. Guard both directions.
+CENSUS_PROJ=$(mktemp -d "${TMPDIR:-/tmp}/ork.XXXXXX")
+census_probe() {  # census_probe <payload> [env args...]
   local payload="$1"; shift
-  env "$@" CLAUDE_PROJECT_DIR="$PROJECT_ROOT" \
-    node "$RUN_HOOK" "lifecycle/cc-version-check" <<< "$payload" > /dev/null 2>&1 || true  # silent: side-effect — asserting on the tracking write, not this exit code
-  sleep 1  # fire-and-forget append (#920) — stdout returns before the write lands
+  run_hook "pretool/guards" "$payload" "$@" "CLAUDE_PROJECT_DIR=$CENSUS_PROJ"
+  sleep 1  # fire-and-forget append (#920): stdout returns before the write lands
 }
 session_recorded() {  # session_recorded <session_id>
-  [[ -s "$PROJECT_ROOT/.claude/memory/sessions/$1/events.jsonl" ]]
+  [[ -s "$CENSUS_PROJ/.claude/memory/sessions/$1/events.jsonl" ]]
+}
+census_payload() {  # census_payload [session_id]
+  jq -nc --arg s "${1:-}" --arg d "$CENSUS_PROJ" \
+    '{hook_event_name:"PreToolUse",tool_name:"Bash",tool_input:{command:"ls"},cwd:$d} + (if $s == "" then {} else {session_id:$s} end)'
 }
 
-# 8a. THE REGRESSION ITSELF: no env var, session_id only in stdin -> must record.
 SID_STDIN="census-stdin-$$"
-census_probe "{\"hook_event_name\":\"SessionStart\",\"session_id\":\"$SID_STDIN\",\"source\":\"startup\",\"cwd\":\"$PROJECT_ROOT\"}" -u CLAUDE_SESSION_ID
+census_probe "$(census_payload "$SID_STDIN")" "CLAUDE_SESSION_ID="
 if session_recorded "$SID_STDIN"; then
-  pass "lifecycle hook with stdin-only session_id IS recorded (env var absent)"
+  pass "hook with stdin-only session_id IS recorded (env var empty)"
 else
   fail "census blind spot returned: hook ran but wrote no record without CLAUDE_SESSION_ID"
 fi
 
-# 8b. The env-var path must keep working (payload absent, env present).
 SID_ENV="census-env-$$"
-census_probe "{\"hook_event_name\":\"SessionStart\",\"source\":\"startup\",\"cwd\":\"$PROJECT_ROOT\"}" "CLAUDE_SESSION_ID=$SID_ENV"
+census_probe "$(census_payload)" "CLAUDE_SESSION_ID=$SID_ENV"
 if session_recorded "$SID_ENV"; then
   pass "env-var session_id still recorded (fallback path intact)"
 else
   fail "env-var census path broke"
 fi
 
-# 8c. Genuinely no session context anywhere -> skips without inventing an id.
-# normalizeInput() leaves session_id as '' (falsy) so the guard must bail —
-# proven by the absence of any '' / 'undefined' session directory.
-census_probe "{\"hook_event_name\":\"SessionStart\",\"source\":\"startup\",\"cwd\":\"$PROJECT_ROOT\"}" -u CLAUDE_SESSION_ID
-if [[ ! -d "$PROJECT_ROOT/.claude/memory/sessions/undefined" && ! -d "$PROJECT_ROOT/.claude/memory/sessions/null" ]]; then
+census_probe "$(census_payload)" "CLAUDE_SESSION_ID="
+if [[ ! -d "$CENSUS_PROJ/.claude/memory/sessions/undefined" && ! -d "$CENSUS_PROJ/.claude/memory/sessions/null" ]]; then
   pass "no session_id anywhere still skips tracking (no junk session dirs)"
 else
   fail "tracking invented a session dir with no session context at all"
 fi
+rm -rf "$CENSUS_PROJ"
 
-rm -rf "$PROJECT_ROOT/.claude/memory/sessions/census-stdin-$$" \
-       "$PROJECT_ROOT/.claude/memory/sessions/census-env-$$" 2>/dev/null || true  # silent: post-cleanup — test fixtures
-
-# =============================================================================
 echo ""
 echo "9. HookContext logging lands on disk (#3386)"
 echo "--------------------------------------------"
-# The DI wiring (buildContext -> hookFn(input, ctx)) was present since v7.30.0
-# yet every bare ctx.log() call was dropped: logHook defaulted to 'debug' while
-# getLogLevel() defaulted to 'warn'. A hook that "records every decision" wrote
-# nothing, indistinguishable from the DI being unwired. This test runs a real
-# destructive hook through the real dispatcher + built bundle at DEFAULT log
-# level and asserts the record physically lands. It MUST fail if either default
-# regresses to the dropped side of the gate.
-
+# Bare ctx.log() calls were once dropped by the default log level. A guard that
+# records every decision must write the record at DEFAULT level.
 SANDBOX=$(mktemp -d "${TMPDIR:-/tmp}/ork.XXXXXX")
-mkdir -p "$SANDBOX/home/.claude/teams/ghost-team-$$" "$SANDBOX/proj"
-echo '{}' > "$SANDBOX/home/.claude/teams/ghost-team-$$/config.json"
-# Backdate 48h so the 24h staleness window fires (BSD touch first, GNU fallback)
-# silent: best-effort — BSD `date -v` errors by design on GNU; the fallback runs
-OLD_TS=$(date -v-48H +%Y%m%d%H%M 2>/dev/null || date -d '48 hours ago' +%Y%m%d%H%M)
-touch -t "$OLD_TS" "$SANDBOX/home/.claude/teams/ghost-team-$$/config.json" \
-                   "$SANDBOX/home/.claude/teams/ghost-team-$$"
-
-# 9a. Default env (no ORCHESTKIT_LOG_LEVEL, no debug flags): DELETE record lands.
-HOME="$SANDBOX/home" run_hook "lifecycle/stale-team-cleanup" \
-  '{"hook_event_name":"SessionStart","source":"startup"}' \
-  "HOME=$SANDBOX/home" "CLAUDE_PROJECT_DIR=$SANDBOX/proj"
-HOOKS_LOG="$SANDBOX/proj/.claude/logs/hooks.log"
-if [[ ! -d "$SANDBOX/home/.claude/teams/ghost-team-$$" ]]; then
-  pass "stale team actually deleted (destructive action executed)"
+mkdir -p "$SANDBOX/home/.claude" "$SANDBOX/proj"
+run_hook "pretool/guards" "$DESTROY" "HOME=$SANDBOX/home" "CLAUDE_PROJECT_DIR=$SANDBOX/proj"
+LOG_HITS=$(find "$SANDBOX" -name '*.log' -type f -exec grep -l "destructive-guard" {} +) || LOG_HITS=""
+if [[ -n "$LOG_HITS" ]]; then
+  pass "deny record landed on disk at default log level"
 else
-  fail "stale team not deleted — fixture broken, log assertion below is vacuous"
+  fail "deny record missing at default log level (#3386 regressed), no *.log under $SANDBOX names destructive-guard"
 fi
-if [[ -f "$HOOKS_LOG" ]] && grep -q "DELETE \"ghost-team-$$\"" "$HOOKS_LOG"; then
-  pass "DELETE record landed on disk at default log level"
-else
-  # silent: best-effort — cat of a possibly-absent log inside the failure message
-  fail "DELETE record missing at default log level (#3386 regressed): $(cat "$HOOKS_LOG" 2>/dev/null || echo '<no hooks.log>')"
-fi
-
-# 9b. Bare ctx.log (summary line, no explicit level) also lands by default.
-if [[ -f "$HOOKS_LOG" ]] && grep -q "team(s) examined" "$HOOKS_LOG"; then
-  pass "bare ctx.log() summary line landed (info admitted by default gate)"
-else
-  fail "bare ctx.log() line dropped — logHook/getLogLevel defaults diverged again"
-fi
-
 rm -rf "$SANDBOX"
 
-# =============================================================================
 echo ""
 echo "10. ORK_HOOKS_DIST_DIR override warning (#4334 / #4360)"
 echo "-----------------------------------------------"
 
-# Active override must announce itself: a stale export would otherwise redirect
-# every hook (including security hooks) to a temp bundle with no signal.
-# #4360: also require ORK_TEST_MODE so production sessions ignore the path alone.
+# Active override must announce itself. #4360: it also requires ORK_TEST_MODE so
+# production sessions ignore the path alone.
 DIST_TMP=$(mktemp -d "${TMPDIR:-/tmp}/ork-dist-4334.XXXXXX")
-# Point at the real shipped dist contents so the hook can still load.
-cp -R "$PROJECT_ROOT/plugins/ork/hooks/dist/." "$DIST_TMP/" 2>/dev/null || true
-run_hook "posttool/commit-nudge" \
-  '{"hook_event_name":"PostToolUse","tool_name":"Bash","tool_response":"clean"}' \
-  "CLAUDE_PROJECT_DIR=$PROJECT_ROOT" "ORK_HOOKS_DIST_DIR=$DIST_TMP" "ORK_TEST_MODE=1"
-if echo "$LAST_STDERR" | grep -Fq "ORK_HOOKS_DIST_DIR overrides hook bundles to \"$DIST_TMP\""; then
+cp -R "$PROJECT_ROOT/plugins/ork/hooks/dist/." "$DIST_TMP/"
+run_hook "posttool/secret-handler" "$MASK_PAYLOAD" \
+  "CLAUDE_PROJECT_DIR=$DIST_TMP" "ORK_HOOKS_DIST_DIR=$DIST_TMP" "ORK_TEST_MODE=1"
+if [[ "$LAST_STDERR" == *"ORK_HOOKS_DIST_DIR overrides hook bundles to \"$DIST_TMP\""* ]]; then
   pass "active ORK_HOOKS_DIST_DIR writes a stderr warning naming the directory"
 else
   fail "active ORK_HOOKS_DIST_DIR stayed silent (stderr=$LAST_STDERR)"
 fi
 
-# Without ORK_TEST_MODE: ignore even when the directory exists (fails on main
-# before the gate; passes after). Residual risk of a stale shell export.
-run_hook "posttool/commit-nudge" \
-  '{"hook_event_name":"PostToolUse","tool_name":"Bash","tool_response":"clean"}' \
-  "CLAUDE_PROJECT_DIR=$PROJECT_ROOT" "ORK_HOOKS_DIST_DIR=$DIST_TMP"
-if echo "$LAST_STDERR" | grep -Fq "ORK_HOOKS_DIST_DIR overrides"; then
+run_hook "posttool/secret-handler" "$MASK_PAYLOAD" \
+  "CLAUDE_PROJECT_DIR=$DIST_TMP" "ORK_HOOKS_DIST_DIR=$DIST_TMP" "ORK_TEST_MODE="
+if dist_warned; then
   fail "ORK_HOOKS_DIST_DIR without ORK_TEST_MODE still activated (stderr=$LAST_STDERR)"
 else
   pass "ORK_HOOKS_DIST_DIR without ORK_TEST_MODE is ignored (shipped dist)"
 fi
-rm -rf "$DIST_TMP"
 
-# Missing directory: keep the existsSync fallback, stay quiet, use shipped dist.
-MISSING="/tmp/ork-dist-4334-does-not-exist-$$"
-run_hook "posttool/commit-nudge" \
-  '{"hook_event_name":"PostToolUse","tool_name":"Bash","tool_response":"clean"}' \
-  "CLAUDE_PROJECT_DIR=$PROJECT_ROOT" "ORK_HOOKS_DIST_DIR=$MISSING" "ORK_TEST_MODE=1"
-if echo "$LAST_STDERR" | grep -Fq "ORK_HOOKS_DIST_DIR overrides"; then
+run_hook "posttool/secret-handler" "$MASK_PAYLOAD" \
+  "CLAUDE_PROJECT_DIR=$DIST_TMP" "ORK_HOOKS_DIST_DIR=${DIST_TMP}-missing" "ORK_TEST_MODE=1"
+if dist_warned; then
   fail "missing ORK_HOOKS_DIST_DIR still warned (should ignore via existsSync)"
 else
   pass "missing ORK_HOOKS_DIST_DIR is ignored (existsSync fallback, no warning)"
 fi
-if [[ $LAST_EXIT -eq 0 ]]; then
-  pass "missing ORK_HOOKS_DIST_DIR still exits 0 via shipped dist"
+if [[ $LAST_EXIT -eq 0 ]] && masked; then
+  pass "missing ORK_HOOKS_DIST_DIR still dispatches via shipped dist"
 else
   fail "missing ORK_HOOKS_DIST_DIR broke dispatch (exit=$LAST_EXIT)"
 fi
+rm -rf "$DIST_TMP"
 
-# =============================================================================
-# Summary
 echo ""
 echo "================================="
 echo "Results: $PASS passed, $FAIL failed, $SKIP skipped"

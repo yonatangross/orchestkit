@@ -19,8 +19,7 @@ house delta and the pointers.
 
 Full rules with rationale: [ork-delta.md](ork-delta.md).
 
-1. **`--label` is mandatory.** `src/hooks/src/pretool/bash/gh-label-enforcer.ts`
-   denies a bare `gh issue create`. A seeding loop without it dies partway.
+1. **Pass `--label`.** No ork hook enforces it.
 2. **Never `gh issue close`.** Issues close only when their linked PR merges to the
    default branch. Comment progress with `gh issue comment` instead.
 3. **Milestones go in by NAME, never by number.** The identifier mapping stays in

@@ -7,16 +7,6 @@ argument-hint: "[pr-number-or-branch] [--post] [--post-verdict]"
 user-invocable: true
 allowed-tools: "SendMessage AskUserQuestion Bash Read Write Edit Grep Glob Agent Workflow TaskCreate TaskUpdate TaskStop mcp__memory__search_nodes mcp__memory__create_entities mcp__memory__add_observations ToolSearch Monitor"
 skills: [testing-unit, chain-patterns]
-hooks:
-  PreToolUse:
-    - matcher: "Bash|Monitor"
-      hooks:
-        - type: command
-          command: "${CLAUDE_PLUGIN_ROOT}/hooks/bin/run-hook.mjs skill/review-post-gate"
-    - matcher: "Write|Edit|NotebookEdit|mcp__.*"
-      hooks:
-        - type: command
-          command: "${CLAUDE_PLUGIN_ROOT}/hooks/bin/run-hook.mjs skill/review-post-gate"
 metadata:
   category: workflow-automation
   mcp-server: memory
@@ -54,7 +44,7 @@ review-pr feature-branch
 
 A pronoun target (`this`, `them`, `the above`) is read back from the conversation, announced in one line, and used: `Read("../../shared/rules/target-resolution.md")`, inline half.
 
-Resolve the target with the script first, then review exactly that target (#3892). Read the mode and opt-in flags (`--rules`, `--standards`, `--post`, `--post-verdict`) from the arguments yourself and drop them, then run the script as one plain command (the post gate allows only simple read-only commands, so no assignment, loop or `$(...)`):
+Resolve the target with the script first, then review exactly that target (#3892). Read the mode and opt-in flags (`--rules`, `--standards`, `--post`, `--post-verdict`) from the arguments yourself and drop them, then run the script as one plain command (no assignment, loop or `$(...)`):
 
 ```bash
 bash ${CLAUDE_SKILL_DIR}/scripts/resolve-target.sh <the arguments without the four flags>   # prints one JSON object: TARGET
@@ -99,9 +89,9 @@ AskUserQuestion(
 
 ### "Ultra" mode runs outside this skill
 
-If the user asks for an "ultra" / "deep" / "thorough" review, do not run it from here: the post gate denies `claude ultrareview` like every command off its read list, and an ultra review is user-triggered and billed. Tell the user to type `/code-review ultra <PR>` (or run `claude ultrareview <PR> --json` in their own shell), and stop. Use this skill for focused modes (security-only, perf-only), project context and the KG writeback.
+If the user asks for an "ultra" / "deep" / "thorough" review, do not run it from here: an ultra review is user-triggered and billed. Tell the user to type `/code-review ultra <PR>` (or run `claude ultrareview <PR> --json` in their own shell), and stop. Use this skill for focused modes (security-only, perf-only), project context and the KG writeback.
 
-> **vs built-in `/code-review`:** quick pass at a chosen depth is `/code-review <level> <pr#>` (alias `/review`); the deep project-aware audit is this skill. See "vs. the built-in `/review` and `/code-review`" below. This skill runs inline (no `context: fork`) because Claude Code drops a forked skill's frontmatter hooks (measured on 2.1.294). (#1940)
+> **vs built-in `/code-review`:** quick pass at a chosen depth is `/code-review <level> <pr#>` (alias `/review`); the deep project-aware audit is this skill. See "vs. the built-in `/review` and `/code-review`" below. This skill runs inline (no `context: fork`) so its Workflow fan-out has the Workflow tool (#4672). (#1940)
 
 ---
 
@@ -201,7 +191,7 @@ Identify: total files changed, lines added/removed, affected domains (frontend, 
 | Read file content | `Read(file_path="...")` | `bash cat` |
 | Check CI status | `Bash: gh pr checks` | Polling APIs |
 
-**What the post gate guards.** The boundary is post and write: no GitHub post from Bash, Monitor or an MCP tool without `--post`, and no Write, Edit or NotebookEdit outside the temp dir, `<cwd>/.claude/chain/` and `$CLAUDE_JOB_DIR`, and never into another `.claude` dir. The Skill, SendMessage, Agent and Workflow tools are not matched, so a post another skill or a spawned agent makes is out of scope. Reads are not a boundary. The Bash read rules (which paths `cat`, `grep` and `rg` may name) are defense in depth only. The Read, Grep and Glob tools, and a recursive `grep -r`, `rg` or `ls -R` through a parent dir, are out of scope, so a token file the model can name is readable; that includes `<repo>/.git/config`, where actions/checkout can keep the CI token. The fail-closed layer is no gh write credential in the run (#4677).
+**What this skill may change.** Nothing on GitHub without `--post`, and no file outside the temp dir, `<cwd>/.claude/chain/` and `$CLAUDE_JOB_DIR`. No hook enforces this: you do.
 
 <use_parallel_tool_calls>
 When gathering PR context, run independent operations in parallel:
@@ -300,7 +290,7 @@ Fallback modes only: progressive output, partial results and CI streaming, `Read
 
 ## Phase 4: Read CI (ground truth)
 
-CI is the only test evidence this skill has: the post gate denies local tests, lint and builds, so a proven finding's command is quoted as the reviewer's claim, not as seen. Read the PR's checks:
+CI is the only test evidence this skill has: do not run local tests, lint or builds here, so a proven finding's command is quoted as the reviewer's claim, not as seen. Read the PR's checks:
 
 ```bash
 gh pr checks <PR_NUMBER> --required
@@ -308,7 +298,7 @@ gh pr view <PR_NUMBER> --json statusCheckRollup
 gh run view <RUN_ID> --log-failed
 ```
 
-`<RUN_ID>` comes from a failed check's `detailsUrl`. Run each line as it stands: the gate denies a `#` comment.
+`<RUN_ID>` comes from a failed check's `detailsUrl`. Run each line as it stands.
 
 Failing required checks go in as `failingChecks`; a red found after the call caps both verdicts at request-changes here in the shell. A pending check is "not seen yet", never green. Ground truth is never refuted, and the report says CI is its only test evidence.
 
@@ -322,7 +312,7 @@ A separate **blind refuter** verifies decision-bearing findings before they reac
 2. For each `confirmationNeeded` entry, re-open every cited `file:line` (engine section 3). A citation that does not hold keeps the blocker.
 3. Only then `AskUserQuestion` whether to adopt `postRefutationVerdict`. Refutation alone never flips `request-changes` to `approve` (engine section 7).
 4. List `manualReview` findings in the report as "not independently refuted, manual review required", and surface every `advisory` overturn at high effort.
-5. Report `proof` as separate lists. **Proven by a run** (`proof.proven`, only when `allowRuns` is true): a critical or high finding that carries the command it ran, its output and the output the intent requires. **Unverified** (`proof.unverified`, `allowRuns` not true): the same three parts, but runs were off, so it was a read, not a run; never call it proven. **Only unrefuted** (`proof.onlyUnrefuted`): a critical or high finding that is still standing, with no run behind it (at low and medium effort no refuter ran, so "unrefuted" there means never tested). List `proof.groundTruth` apart as failing checks. A finding refuted or downgraded below high is in neither list. The tier labels; it never moves the verdict, a refuter vote or a kill. The script reads the three parts as text and does not re-run the command, and the post gate denies project tests: quote a command's output as the reviewer's claim, not as seen, unless you re-ran it read-only. Strip any secret from it. The Agent-tool fallback path has no proof fields, so every critical or high finding from it is only unrefuted.
+5. Report `proof` as separate lists. **Proven by a run** (`proof.proven`, only when `allowRuns` is true): a critical or high finding that carries the command it ran, its output and the output the intent requires. **Unverified** (`proof.unverified`, `allowRuns` not true): the same three parts, but runs were off, so it was a read, not a run; never call it proven. **Only unrefuted** (`proof.onlyUnrefuted`): a critical or high finding that is still standing, with no run behind it (at low and medium effort no refuter ran, so "unrefuted" there means never tested). List `proof.groundTruth` apart as failing checks. A finding refuted or downgraded below high is in neither list. The tier labels; it never moves the verdict, a refuter vote or a kill. The script reads the three parts as text and does not re-run the command, and this skill does not run project tests: quote a command's output as the reviewer's claim, not as seen, unless you re-ran it read-only. Strip any secret from it. The Agent-tool fallback path has no proof fields, so every critical or high finding from it is only unrefuted.
 
 Protocol and review-pr bindings, and the fallback path that spawns refuters by hand: `Read("references/adversarial-refutation.md")` (loads the shared engine `../../shared/rules/adversarial-refutation.md`). Producer findings must first pass the evidence-replay gate before entering any verdict or report: `Read("../../shared/rules/evidence-replay.md")`.
 
@@ -339,14 +329,14 @@ Refuters are ALWAYS isolated spawns with no `team_name`, and ground truth (faili
 Runs when `RULES_MODE` or `STANDARDS_MODE` is true, or the user asks to check the change against their CLAUDE.md or rules. One verifier per rule over the diff at effort low, then one skeptic per violation that must cite the diff to refute it; only survivors reach the report. Run it after the Phase 3 call returns:
 
 ```python
-REPO = Bash("node ${CLAUDE_SKILL_DIR}/scripts/git-read.mjs rev-parse --show-toplevel")  # run first; pass the printed path, never $(...); the gate passes --repo only when it is the cwd
+REPO = Bash("node ${CLAUDE_SKILL_DIR}/scripts/git-read.mjs rev-parse --show-toplevel")  # run first; pass the printed path, never $(...)
 SOURCES = Bash("node ${CLAUDE_SKILL_DIR}/scripts/collect-rules.mjs --repo <REPO>")  # project + ~/.claude CLAUDE.md and rules/*.md
 Workflow(name="ork:rule-check",
          args={"target": TARGET_LABEL, "diffCommand": "gh pr diff <PR_NUMBER> (or node ${CLAUDE_SKILL_DIR}/scripts/git-read.mjs diff base...head)",
                "sources": SOURCES.sources, "changedFiles": CHANGED_FILES, "modelOverride": MODEL_OVERRIDE})
 ```
 
-**Standards pass (`--standards`, two-pass review).** For `--standards`, do not run the block above. Source is ONLY `.github/review-standards.md`, which builders never load, read from the repo's DEFAULT branch so a PR cannot rewrite or pick its own rules: `collect-rules.mjs --standards --default-branch <default> --github-repo <owner>/<repo> --pr-base <baseRefName>`, which reads the file with one `gh api` contents GET at that branch (never `git fetch`: the post gate refuses it, since a git transport can run a configured program) (`<default>` and `<owner>/<repo>` from `gh repo view --json defaultBranchRef,nameWithOwner`, `baseRefName` from `gh pr view --json baseRefName`). Print any `notes` line. If the result has `skip`, print that one line and stop. Otherwise skip Phases 2 to 4 and call the same workflow with `"mode": "standards"`: by default ONE agent checks every rule and refutes its own findings (measured 107,832 tokens on #4667 against 1,099,909 for the fan-out, same finding); add `"strategy": "fanout"` only when `--rules` is also given. Print `findingLines` as is (`S<n> (.github/review-standards.md:<line>) broken at <file>:<line>`). The pass gives no LAND or HOLD verdict and never commits: findings go to a separate fix lane.
+**Standards pass (`--standards`, two-pass review).** For `--standards`, do not run the block above. Source is ONLY `.github/review-standards.md`, which builders never load, read from the repo's DEFAULT branch so a PR cannot rewrite or pick its own rules: `collect-rules.mjs --standards --default-branch <default> --github-repo <owner>/<repo> --pr-base <baseRefName>`, which reads the file with one `gh api` contents GET at that branch (never `git fetch`: a git transport can run a configured program) (`<default>` and `<owner>/<repo>` from `gh repo view --json defaultBranchRef,nameWithOwner`, `baseRefName` from `gh pr view --json baseRefName`). Print any `notes` line. If the result has `skip`, print that one line and stop. Otherwise skip Phases 2 to 4 and call the same workflow with `"mode": "standards"`: by default ONE agent checks every rule and refutes its own findings (measured 107,832 tokens on #4667 against 1,099,909 for the fan-out, same finding); add `"strategy": "fanout"` only when `--rules` is also given. Print `findingLines` as is (`S<n> (.github/review-standards.md:<line>) broken at <file>:<line>`). The pass gives no LAND or HOLD verdict and never commits: findings go to a separate fix lane.
 
 Report `survivors` as `issue (rule)` findings citing the rule's file:line; any survivor floors the verdict at comment. List `unverified` and `unchecked` as "not checked, manual review required", `outOfScope` with each row's `why` (a violation that was not counted is never silent), `skipped` only as a count, and every import the collector refused (`SOURCES.skipped`) with its reason. Protocol, ceilings and the survivor filter: `Read("references/rule-check-mode.md")`.
 
@@ -376,7 +366,7 @@ node ${CLAUDE_SKILL_DIR}/scripts/post-review.mjs --pr 4668 --event comment --bod
 # --event approve or request-changes, or a verdict line (LAND, HOLD or XREVIEW anywhere, or any case in the first four words), also needs --post-verdict, and only when the user typed it.
 ```
 
-The skill's `skill/review-post-gate` hook enforces this in code. While the skill runs, Bash is an ALLOWLIST (#4678): a call passes only as simple read-only commands (gh pr view, diff, checks or list, gh run view or list and the other gh reads, gh api GET, git reads only as one plain `node ${CLAUDE_SKILL_DIR}/scripts/git-read.mjs <verb> ...` (log, diff, show, status, rev-parse, blame, ls-files, merge-base, grep, cat-file; raw `git` always denies; no git fetch; none while the repo's own git config (local, worktree or `-c` scope, includes followed) names core.fsmonitor, diff.external, a diff driver program, a filter driver, log.showSignature=true, a signing program or a config hook, or the hooks dir holds a `post-index-change` hook; a repo with `git lfs install --local` is refused by design), jq, ls, cat, head, tail, wc, grep, rg, sed -n 'N,Mp', test, sort, uniq, cut, tr, nl, an awk field print, and the skill scripts by their pinned path), each with only the flags on its list, on paths in the repo or the temp dir. Everything else denies: project tests and builds (quote a proven command as the reviewer's claim, not as seen), cd, assignments, subshells and `sh -c`, inline interpreter programs, any expansion but a quoted `"$NAME"` after `--`, a git path outside the repo, a jq program that reads `env` or `$ENV`, a glob in a path (use `rg -g`), a flag that follows links (`rg -L`, `grep -R`), a heredoc, and a redirect but `2>/dev/null` and `2>&1`. Common reads this denies: `gh auth status`, `grep -f <file>`, `cat src/*.ts` (use `rg -g`), `jq -n`. Write the review body with the Write tool. `post-review.mjs` passes only as the plugin's own copy by its exact `node` call, when the user's own `/ork:review-pr` line carries `--post` and the same PR token (and `--post-verdict` for an approve or a verdict line); raw `gh pr review`, `gh pr comment` and API writes always deny. Write, Edit and NotebookEdit pass only in the temp dir, `.claude/chain/` and `$CLAUDE_JOB_DIR`, by real path; every other file denies, since any of them can be one a later step runs (git config, a project hook script, `~/.ssh/config`). Reads need a cwd inside a git repo, and the hook runner blocks when the hook cannot load or its input is bad. The script refuses a body file outside a temp dir, over 64 KB, or holding a secret shape. Residual: the hook reads command text, so it stops an over-eager post, not a determined one; removing the write credential (#4677) is the fail-closed layer. It is a skill-scoped hook, so it runs only because this skill runs inline: Claude Code drops a forked skill's frontmatter hooks. If a call is denied, do not retry another way.
+No hook enforces this (the post gate was removed with the 2026-12-08 hook cut), so keep to it yourself: while the skill runs, use Bash only for read commands (`gh pr view`, `diff`, `checks`, `list`, `gh run view`, `gh run list`, and git reads through `scripts/git-read.mjs`), and post only through `scripts/post-review.mjs` with `--post` from the user. Project tests and builds are not run here: quote a proven command as the reviewer's claim, not as seen.
 
 git-read.mjs runs git with global and system git config off and every program key overridden, so git-lfs filters do not run inside the skill (an LFS file reads as its pointer): `Read("references/git-read-wrapper.md")`.
 

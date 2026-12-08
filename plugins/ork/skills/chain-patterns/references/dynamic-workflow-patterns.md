@@ -155,8 +155,7 @@ both ways, Δ0) — the authoring default is.
 | Genuinely cross-domain, mixed, or glue stages | omit — with a comment saying why |
 
 Use the namespaced registry name (`ork:x`) — bare names fail to resolve at dispatch (#2371).
-The `workflow-agenttype-advisor` hook nudges any inline script whose stages are not fully
-typed (partial typing no longer mutes it), and flags typed names that do not resolve.
+Nothing checks this for you: set `agentType` on every stage of an inline script.
 
 Committed example: `heal-loop.js` runs both its test-run and repair stages as
 `ork:test-generator`.

@@ -59,7 +59,7 @@ Run a script only when this prints `ORK_PLUGIN_DIR=<dir>`, and use that `<dir>` 
 
 # OrchestKit Health Diagnostics
 
-Host-neutral workflow. Invoke by skill name (`doctor`). Claude Code slash routing, YAML hook loaders, and `.claude/chain` live in `skills/doctor/references/claude-code.md`.
+Host-neutral workflow. Invoke by skill name (`doctor`). Claude Code slash routing and `.claude/chain` live in `skills/doctor/references/claude-code.md`.
 
 ## Argument Resolution
 

@@ -207,16 +207,12 @@ if [[ -d "$HOOKS_MDX" ]]; then
     echo "generated hook tables still emit mute emoji" >&2
     exit 1
   fi
-  if ! grep -q "HTTP hooks can't provide" "$HOOKS_MDX/session-end.mdx"; then
-    echo "usage-summary-reporter description missing joined JSDoc" >&2
+  if ! grep -q '`guards`' "$HOOKS_MDX/pre-tool-use.mdx"; then
+    echo "pre-tool-use reference does not name the guards hook" >&2
     exit 1
   fi
   if grep -R --include='*.mdx' '<system-reminder>' "$HOOKS_MDX"; then
     echo "hook tables still contain raw JSX-like tags; escape them in _ref_table_cell" >&2
-    exit 1
-  fi
-  if grep -q '| `coverage-threshold-gate` | `*` | Fire-and-forget |' "$HOOKS_MDX/stop.mdx"; then
-    echo "coverage-threshold-gate should be Blocks (uses outputStopBlock), not Fire-and-forget" >&2
     exit 1
   fi
 fi

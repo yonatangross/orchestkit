@@ -17,6 +17,8 @@ metadata:
   tags: "analytics, metrics, usage, teams, agents, skills, hooks, data-visualization, dashboard, recharts, charts, widgets, session, cost, tokens, model-delegation"
 ---
 
+> Since the 2026-12-08 hook cut, ork writes only `hook-timing.jsonl` (from the hook runner). The agent, skill and session files below stop growing; read them as history.
+
 # Cross-Project Analytics
 
 Query local analytics data from `~/.claude/analytics/`. All data is local-only, privacy-safe (hashed project IDs, no PII).

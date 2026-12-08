@@ -35,7 +35,7 @@ describe('shipped bundle sourcemaps', () => {
   });
 
   it('loads a shipped bundle through the test runner', async () => {
-    await expect(import(/* @vite-ignore */ pathToFileURL(join(dist, 'notification.mjs')).href))
+    await expect(import(/* @vite-ignore */ pathToFileURL(join(dist, 'posttool.mjs')).href))
       .resolves.toBeDefined();
   });
 });

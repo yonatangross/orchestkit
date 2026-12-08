@@ -21,8 +21,6 @@ import { join, relative } from 'node:path';
 const SRC = join(__dirname, '..');
 const TAG = '<system-reminder';
 
-// Files that read the tag out of incoming text and never put it in output.
-const DETECTORS = new Set(['prompt/cache-break-detector.ts']);
 
 function walk(dir: string, out: string[] = []): string[] {
   for (const name of readdirSync(dir)) {
@@ -47,20 +45,13 @@ describe('hook output carries no literal system-reminder tag (CC 2.1.292, #4689)
   const files = walk(SRC);
 
   it('scans the handler tree', () => {
-    expect(files.length).toBeGreaterThan(50);
+    expect(files.length).toBeGreaterThan(10);
   });
 
-  it('no non-detector source has the tag in code', () => {
+  it('no source has the tag in code', () => {
     const hits = files
       .map((f) => relative(SRC, f))
-      .filter((rel) => !DETECTORS.has(rel))
       .filter((rel) => stripComments(readFileSync(join(SRC, rel), 'utf8')).includes(TAG));
     expect(hits).toEqual([]);
-  });
-
-  it('every listed detector still exists and still matches the tag', () => {
-    for (const rel of DETECTORS) {
-      expect(stripComments(readFileSync(join(SRC, rel), 'utf8'))).toContain(TAG);
-    }
   });
 });

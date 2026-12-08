@@ -92,7 +92,7 @@ The browser-tools skill is the source of truth for `agent-browser` commands and 
 
 - Verify UI in a real browser before marking work complete: `agent-browser open <url>`, `agent-browser snapshot -i`, interact through `@e1`-style refs, and `agent-browser screenshot <path>` for evidence.
 - Use `agent-browser diff screenshot --baseline <img>` for visual regressions and `agent-browser --color-scheme dark open <url>` to check dark mode.
-- When `/ork:dev` is live, saving a `.tsx` or `.css` file emits a nudge to run `/ork:expect <route>`. Follow it for non-trivial UI changes. Skip it for typo fixes by writing `SKIP` to `.claude/state/expect-skip.<sessionId>`, or set `ORK_EXPECT_AUTO=0` to disable it globally.
+- When `/ork:dev` is live, run `/ork:expect <route>` after non-trivial UI changes to `.tsx` or `.css` files. Skip it for typo fixes.
 
 ## Concrete Objectives
 1. Build React 19 components with hooks and concurrent features

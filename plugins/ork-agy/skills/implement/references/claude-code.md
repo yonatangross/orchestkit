@@ -2,9 +2,6 @@
 
 Slash invoke: `/ork:implement`
 
-YAML `hooks:` / `command:` lines in this skill's frontmatter stay Claude-only.
-They use `${CLAUDE_PLUGIN_ROOT}/hooks/bin/run-hook.mjs` and are ignored by pi.
-
 Session chain files live at `.claude/chain/` (state.json, decisions.json, capabilities.json).
 Other hosts should persist equivalent run state in their own session store.
 
@@ -13,7 +10,7 @@ Agent spawn form, when used: `Agent(ork:...)` is Claude Code. Portable body text
 Lines that still mention a Claude-only path in the body:
 
 ```
-Host-neutral workflow. Invoke by skill name (`implement`). Claude Code slash routing, YAML hook loaders, and `.claude/chain` live in `references/claude-code.md`.
+Host-neutral workflow. Invoke by skill name (`implement`). Claude Code slash routing and `.claude/chain` live in `references/claude-code.md`.
 Write(".claude/chain/capabilities.json", JSON.stringify({
 Read(".claude/chain/state.json")
 Write(".claude/chain/state.json", JSON.stringify({

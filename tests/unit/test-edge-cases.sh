@@ -39,11 +39,8 @@ test_typescript_bundles_exist() {
     log_section "Test: TypeScript Hook Bundles Exist"
 
     local bundles=(
-        "permission.mjs"
         "pretool.mjs"
         "posttool.mjs"
-        "prompt.mjs"
-        "lifecycle.mjs"
     )
 
     for bundle in "${bundles[@]}"; do
@@ -60,11 +57,8 @@ test_typescript_source_structure() {
     log_section "Test: TypeScript Source Structure"
 
     local required_dirs=(
-        "src/hooks/src/prompt"
         "src/hooks/src/pretool"
         "src/hooks/src/posttool"
-        "src/hooks/src/lifecycle"
-        "src/hooks/src/permission"
         "src/hooks/src/lib"
     )
 
@@ -177,7 +171,9 @@ test_lib_utilities() {
 
     local expected_libs=(
         "common.ts"
-        "guards.ts"
+        "secret-patterns.ts"
+        "shell-words.ts"
+        "delete-scope.ts"
     )
 
     for lib in "${expected_libs[@]}"; do

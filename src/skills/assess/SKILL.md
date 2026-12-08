@@ -9,13 +9,6 @@ skills: [chain-patterns]
 argument-hint: "[code-path-or-topic] [--render=markdown|json-render|both] [--effort=low|medium|high|xhigh]"
 effort: high
 model: sonnet
-hooks:
-  PreToolUse:
-    - matcher: "Read"
-      hooks:
-        - type: command
-          command: "${CLAUDE_PLUGIN_ROOT}/hooks/bin/run-hook.mjs skill/assessment-baseline-loader"
-          once: true
 metadata:
   category: document-asset-creation
   mcp-server: memory
@@ -34,7 +27,7 @@ triggers:
 
 # Assess
 
-Host-neutral workflow. Invoke by skill name (`assess`). Claude Code slash routing, YAML hook loaders, and `.claude/chain` live in `references/claude-code.md`.
+Host-neutral workflow. Invoke by skill name (`assess`). Claude Code slash routing and `.claude/chain` live in `references/claude-code.md`.
 
 Comprehensive assessment skill for answering "is this good?" with structured evaluation, scoring, and actionable recommendations.
 

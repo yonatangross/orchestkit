@@ -42,6 +42,7 @@ function classify(result) {
   if (pd === 'deny' || pd === 'ask' || pd === 'allow' || pd === 'defer') return pd;
   if (result.continue === false) return 'block';
   if (result.decision === 'block') return 'block';
+  if (hso && typeof hso === 'object' && hso.updatedToolOutput !== undefined) return 'rewrite';
   if (hso && typeof hso === 'object' && (hso.additionalContext || hso.updatedInput)) return 'context';
   if (result.systemMessage || result.additionalContext) return 'context';
   return 'silent';
@@ -56,6 +57,10 @@ function materialize(value) {
 
 function substitute(obj, dir) {
   if (typeof obj === 'string') return obj.split('$DIR').join(dir);
+  // {fromFixture}: secret-shaped probe input lives in fixtures/, not in the JSON.
+  if (obj && typeof obj === 'object' && typeof obj.fromFixture === 'string') {
+    return fs.readFileSync(path.join(HERE, 'fixtures', obj.fromFixture), 'utf8');
+  }
   // {repeat, times} is bulk content wherever it appears: fixture files AND
   // payload fields. The first cut expanded it only for files, so file-guard
   // received an object as `content`, projected nothing and stayed silent,

@@ -1,4 +1,8 @@
 ---
+
+> 2026-12-08 hook cut: every KEEP row below that names a hook other than `pretool/guards`, the secret masker or the
+> MCP redactor is history.
+
 title: "CC-Native-First (Don't Drift From Claude Code)"
 impact: HIGH
 impactDescription: "Governs ork's relationship to Claude Code internals — every parallel mechanism is a maintenance tax; adoption is as much deletion as addition"

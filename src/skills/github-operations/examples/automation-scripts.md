@@ -59,8 +59,7 @@ Two more constraints that bite inside bulk loops:
 
 - **Never bulk `gh issue close`.** Issues close only when their linked PR merges;
   a close loop strips the PR link from history.
-- **Every `gh issue create` needs `--label`.** The `gh-label-enforcer` hook denies
-  it otherwise, mid-batch.
+- **Pass `--label` on every `gh issue create`.** No ork hook enforces it.
 
 ## Related
 

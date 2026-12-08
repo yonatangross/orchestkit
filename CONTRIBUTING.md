@@ -222,13 +222,13 @@ src/
 │       ├── assets/            # Optional: Templates and copyable files
 │       └── checklists/        # Optional: Implementation checklists
 ├── agents/               # <!--ork:agents-->33<!--/ork--> specialized AI personas
-└── hooks/                # <!--ork:hooks-->129<!--/ork--> TypeScript hooks in 10 split bundles
+└── hooks/                # <!--ork:hooks-->3<!--/ork--> TypeScript hooks in 10 split bundles
 
 manifests/                # Plugin definition
-└── ork.json              # Single plugin (<!--ork:skills-->67<!--/ork--> skills, <!--ork:agents-->33<!--/ork--> agents, <!--ork:hooks-->129<!--/ork--> hooks)
+└── ork.json              # Single plugin (<!--ork:skills-->67<!--/ork--> skills, <!--ork:agents-->33<!--/ork--> agents, <!--ork:hooks-->3<!--/ork--> hooks)
 ```
 
-The hook count comes from `bin/count-hooks.sh`: <!--ork:hooks-global-->119<!--/ork--> entries in `src/hooks/hooks.json` plus <!--ork:hooks-skill-->10<!--/ork--> `type: command` or `type: http` handlers in skill frontmatter, <!--ork:hooks-->129<!--/ork--> in total. Write any count in docs as a marker, so `scripts/stamp-counts.sh` keeps it current.
+The hook count comes from `bin/count-hooks.sh`: <!--ork:hooks-global-->3<!--/ork--> entries in `src/hooks/hooks.json` plus <!--ork:hooks-skill-->0<!--/ork--> `type: command` or `type: http` handlers in skill frontmatter, <!--ork:hooks-->3<!--/ork--> in total. Write any count in docs as a marker, so `scripts/stamp-counts.sh` keeps it current.
 
 ### Generated Files (Do Not Edit, But Do Commit)
 

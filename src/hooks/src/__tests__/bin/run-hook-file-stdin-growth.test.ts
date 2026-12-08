@@ -10,8 +10,8 @@ import { describe, expect, it } from 'vitest';
 // #4770 (Codex XREVIEW P2). run-hook.mjs reads a regular-file stdin whole when
 // fstatSync(0) says it is <= 512KB. If the file grows between that fstat and the
 // read, the unbounded readFileSync(0) hands the whole payload to the hook and the
-// 512KB guard is bypassed. The stream path refuses an oversized input; for the
-// fail-closed gate skill/review-post-gate that refusal is exit 2.
+// 512KB guard is bypassed. The stream path cuts an oversized input and warns;
+// the file path must do the same.
 //
 // grow-stdin-after-stat.mjs grows the file right after the first fstatSync(0).
 // The control arm runs the same small file without the growth, so the refusal
@@ -19,9 +19,9 @@ import { describe, expect, it } from 'vitest';
 
 const RUN_HOOK = join(__dirname, '../../../bin/run-hook.mjs');
 const GROW_PRELOAD = join(__dirname, 'grow-stdin-after-stat.mjs');
-const GATE = 'skill/review-post-gate';
+const HOOK = 'pretool/guards';
 const MAX_STDIN_BYTES = 512 * 1024;
-const SIZE_REFUSAL = /over the size limit/;
+const SIZE_REFUSAL = /stdin truncated at/;
 const SMALL = JSON.stringify({ tool_name: 'Bash', tool_input: { command: 'echo hi' } });
 
 function runFileStdin(grow: boolean): Promise<{ code: number | null; stderr: string; fileSize: number }> {
@@ -30,7 +30,7 @@ function runFileStdin(grow: boolean): Promise<{ code: number | null; stderr: str
     const payloadPath = join(dir, 'payload.json');
     writeFileSync(payloadPath, SMALL);
     const fd = openSync(payloadPath, 'r');
-    const child = spawn('node', ['--import', GROW_PRELOAD, RUN_HOOK, GATE], {
+    const child = spawn('node', ['--import', GROW_PRELOAD, RUN_HOOK, HOOK], {
       stdio: [fd, 'pipe', 'pipe'],
       env: {
         ...process.env,
@@ -55,11 +55,11 @@ describe('#4770 a regular-file stdin that grows after the fstat keeps the 512KB 
     expect(stderr).not.toMatch(SIZE_REFUSAL);
   });
 
-  it('blocks (exit 2) a fail-closed gate when the file grows past 512KB after the fstat', async () => {
+  it('cuts the input and allows when the file grows past 512KB after the fstat', async () => {
     const { code, stderr, fileSize } = await runFileStdin(true);
     // The preload really grew the file; otherwise the assertions below prove nothing.
     expect(fileSize).toBeGreaterThan(MAX_STDIN_BYTES);
     expect(stderr).toMatch(SIZE_REFUSAL);
-    expect(code).toBe(2);
+    expect(code).toBe(0);
   });
 });

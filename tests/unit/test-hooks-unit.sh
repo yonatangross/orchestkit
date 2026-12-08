@@ -7,7 +7,8 @@
 #
 # IMPORTANT: Every test entry here MUST correspond to an existing hook.
 # If a hook is removed, its test MUST be removed too.
-# A suite with 0 passed and 0 failed is a FAILURE — always run real tests.
+# An unknown key answers silent success, so each hook is checked against the
+# entries map and asserted on a verdict only that hook can produce.
 
 set -euo pipefail
 
@@ -20,228 +21,80 @@ RUN_HOOK="$HOOKS_DIR/bin/run-hook.mjs"
 VERBOSE="${1:-}"
 FAILED=0
 PASSED=0
-SKIPPED=0
 
-# Colors
-RED='\033[0;31m'
-GREEN='\033[0;32m'
-YELLOW='\033[1;33m'
-CYAN='\033[0;36m'
-NC='\033[0m'
-
-# Setup test environment
-export CLAUDE_PROJECT_DIR="$PROJECT_ROOT"
-export CLAUDE_SESSION_ID="test-session-$(date +%s)"
+TEST_TMP=$(mktemp -d "${TMPDIR:-/tmp}/ork.XXXXXX")
+trap 'rm -rf "$TEST_TMP"' EXIT
+export CLAUDE_PROJECT_DIR="$TEST_TMP"
 export CLAUDE_PLUGIN_ROOT="$PROJECT_ROOT/plugins/ork"
 
-# Temp directory for test outputs
-TEST_TMP=$(mktemp -d "${TMPDIR:-/tmp}/ork.XXXXXX")
-trap "rm -rf $TEST_TMP" EXIT
+ok() { echo "  PASS $1"; PASSED=$((PASSED + 1)); }
+bad() { echo "  FAIL $1"; FAILED=$((FAILED + 1)); }
 
 echo "=========================================="
 echo "  Hook Unit Tests"
 echo "=========================================="
-echo ""
 
-# Load fixtures
-FIXTURES=$(cat "$FIXTURES_DIR/hook-inputs.json")
-get_fixture() {
-    echo "$FIXTURES" | jq -c ".$1"
-}
-
-# Test helper: run hook via run-hook.mjs with JSON input
-# Returns 0 on success, 1 on failure
-run_ts_hook() {
-    local hook_name="$1"
-    local input_json="$2"
-    local expected_exit="${3:-0}"
-
-    local output_file="$TEST_TMP/output.txt"
-    local error_file="$TEST_TMP/error.txt"
-
-    local actual_exit=0
-    # macOS has no `timeout`; fall through to a bare run. The budget honours
-    # ORK_HOOK_TIMEOUT (#4085); this file's default was and stays 15 s.
-    if command -v timeout &>/dev/null; then
-        echo "$input_json" | timeout "${ORK_HOOK_TIMEOUT:-15}" node "$RUN_HOOK" "$hook_name" > "$output_file" 2> "$error_file" || actual_exit=$?
-    elif command -v gtimeout &>/dev/null; then
-        echo "$input_json" | gtimeout "${ORK_HOOK_TIMEOUT:-15}" node "$RUN_HOOK" "$hook_name" > "$output_file" 2> "$error_file" || actual_exit=$?
-    else
-        echo "$input_json" | node "$RUN_HOOK" "$hook_name" > "$output_file" 2> "$error_file" || actual_exit=$?
-    fi
-
-    if [[ $actual_exit -eq $expected_exit ]]; then
-        return 0
-    else
-        if [[ "$VERBOSE" == "--verbose" ]]; then
-            echo ""
-            echo "    Expected exit $expected_exit, got $actual_exit"
-            echo "    STDOUT: $(cat "$output_file" | head -5)"
-            echo "    STDERR: $(cat "$error_file" | head -5)"
-        fi
-        return 1
-    fi
-}
-
-# =====================================================================
-# Test: Hook bundle existence and loadability
-# =====================================================================
-echo -e "${CYAN}Testing Hook Bundle Existence${NC}"
-echo "----------------------------------------"
-
-BUNDLES=(
-    "dist/pretool.mjs"
-    "dist/posttool.mjs"
-    "dist/permission.mjs"
-    "dist/prompt.mjs"
-    "dist/lifecycle.mjs"
-    "dist/agent.mjs"
-    "dist/notification.mjs"
-    "dist/skill.mjs"
-    "dist/stop.mjs"
-    "dist/subagent.mjs"
-)
-
-for bundle in "${BUNDLES[@]}"; do
-    echo -n "  $bundle... "
-    if [[ -f "$HOOKS_DIR/$bundle" && -s "$HOOKS_DIR/$bundle" ]]; then
-        echo -e "${GREEN}PASS${NC}"
-        PASSED=$((PASSED + 1))
-    else
-        echo -e "${RED}FAIL${NC} (not found or empty)"
-        FAILED=$((FAILED + 1))
-    fi
+echo "Hook bundles"
+for bundle in dist/pretool.mjs dist/posttool.mjs; do
+    if [[ -s "$HOOKS_DIR/$bundle" ]]; then ok "$bundle"; else bad "$bundle (not found or empty)"; fi
 done
 
-# =====================================================================
-# Test: hooks.json integrity
-# =====================================================================
-echo ""
-echo -e "${CYAN}Testing hooks.json Integrity${NC}"
-echo "----------------------------------------"
-
+echo "hooks.json"
 HOOKS_JSON="$HOOKS_DIR/hooks.json"
-echo -n "  hooks.json valid JSON... "
-if jq empty "$HOOKS_JSON" 2>/dev/null; then
-    echo -e "${GREEN}PASS${NC}"
-    PASSED=$((PASSED + 1))
-else
-    echo -e "${RED}FAIL${NC}"
-    FAILED=$((FAILED + 1))
-fi
+if jq empty "$HOOKS_JSON"; then ok "valid JSON"; else bad "invalid JSON"; fi
+REGISTERED="$(jq -r '[.hooks[][] | .hooks[] | .args[-1]] | sort | join(" ")' "$HOOKS_JSON")"
+WANT="posttool/mcp-output-transform posttool/secret-handler pretool/guards"
+if [[ "$REGISTERED" == "$WANT" ]]; then ok "registers exactly: $WANT"; else bad "registers '$REGISTERED', want '$WANT'"; fi
 
-echo -n "  hooks.json has hooks... "
-HOOK_COUNT=$(jq '[.hooks | to_entries[] | .value[] | if .hooks then .hooks[] else . end] | length' "$HOOKS_JSON" 2>/dev/null || echo 0)
-if [[ $HOOK_COUNT -gt 0 ]]; then
-    echo -e "${GREEN}PASS${NC} ($HOOK_COUNT hook entries)"
-    PASSED=$((PASSED + 1))
-else
-    echo -e "${RED}FAIL${NC} (no hooks found)"
-    FAILED=$((FAILED + 1))
-fi
+# run_ts_hook <hook> <json>: stdout of a run that exited 0, else the token ERROR.
+run_ts_hook() {
+    local rc=0 out
+    printf '%s' "$2" >"$TEST_TMP/input.json"
+    out=$(node "$RUN_HOOK" "$1" <"$TEST_TMP/input.json" 2>"$TEST_TMP/error.txt") || rc=$?
+    if [[ $rc -ne 0 ]]; then
+        [[ "$VERBOSE" == "--verbose" ]] && cat "$TEST_TMP/error.txt" >&2
+        echo "ERROR"
+        return 0
+    fi
+    printf '%s' "$out"
+}
 
-# =====================================================================
-# Test: PreToolUse hooks (dangerous command blocker)
-# =====================================================================
-echo ""
-echo -e "${CYAN}Testing PreToolUse Hooks${NC}"
-echo "----------------------------------------"
+# expect <label> <hook output> <wanted>: reads the one fact each hook answers
+# with. The jq program is a literal; nothing is interpolated into it.
+expect() {
+    local got
+    printf '%s' "$2" >"$TEST_TMP/out.json"
+    got=$(jq -r '
+        .hookSpecificOutput as $h
+        | if $h.permissionDecision then $h.permissionDecision
+          elif $h.updatedToolOutput then ($h.updatedToolOutput | tojson)
+          elif .continue then "no-decision"
+          else "unknown" end' "$TEST_TMP/out.json") || got="ERROR"
+    if [[ "$got" == *"$3"* ]]; then ok "$1"; else bad "$1: wanted $3, got $got"; fi
+}
 
-echo -n "  dangerous-command-blocker (safe cmd)... "
-if run_ts_hook "pretool/bash/dangerous-command-blocker" "$(get_fixture pretool_bash_safe)" 0; then
-    echo -e "${GREEN}PASS${NC}"
-    PASSED=$((PASSED + 1))
-else
-    echo -e "${RED}FAIL${NC}"
-    FAILED=$((FAILED + 1))
-fi
+SAFE_BASH="$(jq -c '.pretool_bash_safe' "$FIXTURES_DIR/hook-inputs.json")"
+FAKE_KEY="AKIA$(printf 'BBBBBBBBBBBBBBBB')"
 
-# compound-command-validator case removed 2026-08-31 (#3835 wave 1): hook deleted,
-# CC decomposes compound commands itself. Tripwire lives in test-context-deferral.sh.
+echo "pretool/guards"
+expect "safe command: no decision" "$(run_ts_hook pretool/guards "$SAFE_BASH")" \
+    'no-decision'
+expect "terraform destroy: deny" \
+    "$(run_ts_hook pretool/guards '{"tool_name":"Bash","tool_input":{"command":"terraform destroy"}}')" \
+    'deny'
 
-# =====================================================================
-# Test: Permission hooks (auto-approve safe reads)
-# =====================================================================
-echo ""
-echo -e "${CYAN}Testing Permission Hooks${NC}"
-echo "----------------------------------------"
+echo "posttool/secret-handler"
+expect "masks a key and keeps the output shape" \
+    "$(run_ts_hook posttool/secret-handler "{\"tool_name\":\"Bash\",\"tool_response\":{\"stdout\":\"$FAKE_KEY\",\"stderr\":\"\"}}")" \
+    '{"stdout":"[REDACTED:aws-access-key-id]","stderr":""}'
 
-echo -n "  auto-approve-safe-bash (git status)... "
-if run_ts_hook "permission/auto-approve-safe-bash" "$(get_fixture pretool_bash_safe)" 0; then
-    echo -e "${GREEN}PASS${NC}"
-    PASSED=$((PASSED + 1))
-else
-    echo -e "${RED}FAIL${NC}"
-    FAILED=$((FAILED + 1))
-fi
-
-echo -n "  auto-approve-project-writes (Read)... "
-if run_ts_hook "permission/auto-approve-project-writes" "$(get_fixture permission_read)" 0; then
-    echo -e "${GREEN}PASS${NC}"
-    PASSED=$((PASSED + 1))
-else
-    echo -e "${RED}FAIL${NC}"
-    FAILED=$((FAILED + 1))
-fi
-
-# =====================================================================
-# Test: PostToolUse hooks (failure handler, metrics dispatcher)
-# The legacy PostToolUse error-handler dispatcher was deleted in the
-# dead-hook triage (#2561/PR #2889) — children are individually registered now.
-# =====================================================================
-echo ""
-echo -e "${CYAN}Testing PostToolUse Hooks${NC}"
-echo "----------------------------------------"
-
-echo -n "  failure-handler (success)... "
-if run_ts_hook "posttool/failure-handler" "$(get_fixture posttool_success)" 0; then
-    echo -e "${GREEN}PASS${NC}"
-    PASSED=$((PASSED + 1))
-else
-    echo -e "${RED}FAIL${NC}"
-    FAILED=$((FAILED + 1))
-fi
-
-echo -n "  metrics-dispatcher (success)... "
-if run_ts_hook "posttool/metrics-dispatcher" "$(get_fixture posttool_success)" 0; then
-    echo -e "${GREEN}PASS${NC}"
-    PASSED=$((PASSED + 1))
-else
-    echo -e "${RED}FAIL${NC}"
-    FAILED=$((FAILED + 1))
-fi
-
-# =====================================================================
-# Test: Lifecycle hooks (session context loader)
-# =====================================================================
-echo ""
-echo -e "${CYAN}Testing Lifecycle Hooks${NC}"
-echo "----------------------------------------"
-
-echo -n "  session-context-loader... "
-if run_ts_hook "lifecycle/session-context-loader" '{"session_id":"test"}' 0; then
-    echo -e "${GREEN}PASS${NC}"
-    PASSED=$((PASSED + 1))
-else
-    echo -e "${RED}FAIL${NC}"
-    FAILED=$((FAILED + 1))
-fi
+echo "posttool/mcp-output-transform"
+expect "redacts an email from an MCP result" \
+    "$(run_ts_hook posttool/mcp-output-transform '{"tool_name":"mcp__probe__x","tool_response":"mail someone@example.com"}')" \
+    '[REDACTED_EMAIL]'
 
 echo ""
 echo "=========================================="
-echo "  Results: $PASSED passed, $FAILED failed, $SKIPPED skipped"
+echo "  Results: $PASSED passed, $FAILED failed"
 echo "=========================================="
-
-# CRITICAL: A test suite that runs zero tests is a failure
-if [[ $PASSED -eq 0 && $FAILED -eq 0 ]]; then
-    echo -e "${RED}FAILED: No tests ran — test suite is broken${NC}"
-    exit 1
-fi
-
-if [[ $FAILED -gt 0 ]]; then
-    echo -e "${RED}FAILED: Some hook tests failed${NC}"
-    exit 1
-else
-    echo -e "${GREEN}SUCCESS: All hook tests passed${NC}"
-    exit 0
-fi
+[[ $FAILED -eq 0 ]]

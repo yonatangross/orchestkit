@@ -386,13 +386,6 @@ jobs:
       - name: FH-ready handler policy
         run: cd src/hooks && node scripts/fh-ready-check.mjs
 
-      # Hook spawn ratchet (yellow-refactor M1): processes started per Bash,
-      # Edit, Write and Read call, counted from hooks.json. Baseline in
-      # src/hooks/scripts/spawn-ratchet-baseline.json only falls; the
-      # success-path target is 2 per call.
-      - name: Hook spawn ratchet
-        run: cd src/hooks && node scripts/spawn-ratchet.mjs
-
       # The 51 Python scripts shipped under src/skills/**/scripts/ had zero CI
       # coverage: hook-contract-py.yml and orchestkit-py.yml lint only their own
       # packages. compileall catches syntax errors; ruff runs under the repo
@@ -690,6 +683,13 @@ jobs:
         with:
           node-version: ${{ matrix.node-version }}
           build-plugins: 'false'
+          install-hooks-deps: 'true'
+
+      # The committed hook bundles are release-owned (#3578) and lag the source on
+      # a feature branch; the tests run src/hooks/bin/run-hook.mjs, so build first.
+      - name: Build hook bundles from source
+        working-directory: src/hooks
+        run: npm run build
 
       # tests/unit/test-workflows-open-prs-unarmed.sh runs
       # scripts/ci/check-workflow-self-merge.py, which parses each workflow
@@ -766,6 +766,13 @@ jobs:
         uses: ./.github/actions/setup
         with:
           build-plugins: 'false'
+          install-hooks-deps: 'true'
+
+      # The committed hook bundles are release-owned (#3578) and lag the source on
+      # a feature branch; the tests run src/hooks/bin/run-hook.mjs, so build first.
+      - name: Build hook bundles from source
+        working-directory: src/hooks
+        run: npm run build
 
       # No extra installs needed for the npm audit gate: it now audits every tree
       # --package-lock-only, so it reads lockfiles instead of requiring node_modules.
@@ -830,6 +837,11 @@ jobs:
         uses: ./.github/actions/setup
         with:
           build-plugins: 'false'
+          install-hooks-deps: 'true'
+
+      - name: Build hook bundles from source
+        working-directory: src/hooks
+        run: npm run build
 
       - name: Run integration tests
         shell: bash
@@ -870,6 +882,11 @@ jobs:
         uses: ./.github/actions/setup
         with:
           build-plugins: 'false'
+          install-hooks-deps: 'true'
+
+      - name: Build hook bundles from source
+        working-directory: src/hooks
+        run: npm run build
 
       # The skill-listing gate parses SKILL.md frontmatter with PyYAML and
       # fails closed (exit 2) without it (orchestkit#5044).

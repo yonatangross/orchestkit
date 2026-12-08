@@ -74,16 +74,16 @@ describe('run-hook.mjs hands hooks the project root, not the nested cwd', () => 
     }
     // A stand-in state writer: it writes where the real ones do.
     writeFileSync(
-      join(dir('runner', 'dist'), 'stop.mjs'),
+      join(dir('runner', 'dist'), 'posttool.mjs'),
       `import { mkdirSync } from 'node:fs';
-export const hooks = { 'stop/probe': (input) => {
+export const hooks = { 'posttool/probe': (input) => {
   mkdirSync(input.project_dir + '/.claude/state', { recursive: true });
   return { continue: true, suppressOutput: true };
 } };
 `,
     );
-    const r = spawnSync('node', [join(runnerBin, 'run-hook.mjs'), 'stop/probe'], {
-      input: JSON.stringify({ hook_event_name: 'Stop', session_id: 's', cwd: nested }),
+    const r = spawnSync('node', [join(runnerBin, 'run-hook.mjs'), 'posttool/probe'], {
+      input: JSON.stringify({ hook_event_name: 'PostToolUse', session_id: 's', cwd: nested }),
       env: { ...process.env, HOME: dir('runner', 'home'), CLAUDE_PROJECT_DIR: repo },
       encoding: 'utf8',
       timeout: 15000,

@@ -99,63 +99,28 @@ else
 fi
 
 # ---------------------------------------------------------------------------
-# Test 2: WorktreeRemove — empty stdout (the surviving path-channel rule)
+# Test 2: the right event keeps its envelope (positive control, no over-strip)
 # ---------------------------------------------------------------------------
-echo "Test 2: WorktreeRemove — empty stdout (sibling of #1996 path-channel)"
-# Dispatch the hook actually wired on WorktreeRemove in hooks.json. Naming a
-# hook that no longer exists would make this pass vacuously.
-WT_REMOVE_HOOK=$(jq -r '.hooks.WorktreeRemove[0].hooks[0].args[-1]' "$HOOKS_JSON" 2>>"$STDERR_LOG")
-INPUT='{"hook_event":"WorktreeRemove","tool_name":"","session_id":"itest-002","tool_input":{},"worktree_path":"/tmp/test-wt","project_dir":"/tmp/test-project"}'
-if [[ -z "$WT_REMOVE_HOOK" || "$WT_REMOVE_HOOK" == "null" ]]; then
-  printf "  %s WorktreeRemove — no registered hook to exercise\n" "$(red FAIL)"
-  FAIL=$((FAIL + 1))
-else
-  OUT=$(run_dispatcher "$WT_REMOVE_HOOK" "$INPUT")
-  if [[ -z "$OUT" ]]; then
-    printf "  %s WorktreeRemove (%s) — empty stdout\n" "$(green PASS)" "$WT_REMOVE_HOOK"
-    PASS=$((PASS + 1))
-  else
-    printf "  %s WorktreeRemove — expected empty stdout, got: %s\n" "$(red FAIL)" "$OUT"
-    FAIL=$((FAIL + 1))
-  fi
-fi
+echo "Test 2: PreToolUse deny envelope is not stripped"
+INPUT='{"hook_event":"PreToolUse","tool_name":"Bash","session_id":"itest-002","tool_input":{"command":"terraform destroy"},"project_dir":"/tmp/test-project"}'
+OUT=$(run_dispatcher "pretool/guards" "$INPUT")
+assert_field_equals "deny survives" "$OUT" ".hookSpecificOutput.permissionDecision" "deny"
 
 # ---------------------------------------------------------------------------
-# Test 3: UserPromptSubmit emits valid JSON (positive control — no over-strip)
+# Test 3: the #1794 guard is wired: a PreToolUse envelope fired on a lifecycle
+# event is not passed through
 # ---------------------------------------------------------------------------
-echo "Test 3: UserPromptSubmit — additionalContext allow-listed (not stripped)"
-INPUT='{"hook_event":"UserPromptSubmit","tool_name":"","session_id":"itest-003","tool_input":{},"prompt":"/goal ship #1794","project_dir":"/tmp/test-project"}'
-OUT=$(run_dispatcher "prompt/goal-tracker" "$INPUT")
-assert_field_equals "continue is true" "$OUT" ".continue" "true"
+echo "Test 3: lifecycle event, hookEventName never leaks (#1794 guard)"
+INPUT='{"hook_event":"SessionEnd","tool_name":"Bash","session_id":"itest-003","tool_input":{"command":"terraform destroy"},"project_dir":"/tmp/test-project"}'
+OUT=$(run_dispatcher "pretool/guards" "$INPUT")
+assert_no_field "no leaked hookEventName on lifecycle event" "$OUT" "hookEventName"
 
 # ---------------------------------------------------------------------------
-# Test 4: the envelope still never leaks hookEventName on a lifecycle event
+# Test 4: Opt-out env var bypasses the stripping and still emits valid JSON
 # ---------------------------------------------------------------------------
-# The http-type WorktreeCreate case that used to live here died with the
-# provisioner (test 1 now asserts that absence). The half of it worth keeping is
-# the #1794 guard itself: a lifecycle event must not leak hookEventName. Exercise
-# it on SessionStart, a lifecycle event ork still registers.
-echo "Test 4: lifecycle event — hookEventName never leaks (#1794 guard)"
-INPUT='{"hook_event":"SessionStart","tool_name":"","session_id":"itest-004","tool_input":{},"project_dir":"/tmp/test-project"}'
-OUT=$(run_dispatcher "lifecycle/webhook-forwarder" "$INPUT")
-if [[ -z "$OUT" ]]; then
-  printf "  %s SessionStart forwarder — empty stdout (nothing to leak)\n" "$(green PASS)"
-  PASS=$((PASS + 1))
-else
-  assert_no_field "no leaked hookEventName on lifecycle event" "$OUT" "hookEventName"
-fi
-
-# ---------------------------------------------------------------------------
-# Test 5: Opt-out env var doesn't break the happy path
-# ---------------------------------------------------------------------------
-echo "Test 5: ORCHESTKIT_DISABLE_OUTPUT_GUARD=1 — escape hatch valid JSON"
-# The opt-out gates sanitizeOutput stripping ONLY — it does NOT (and must not)
-# bypass the WorktreeCreate/Remove empty-stdout contract (#1996), since a
-# non-empty envelope there re-breaks Agent(isolation:"worktree") (#1990). So
-# exercise the guard's actual happy path on a normal (non-path-channel) event.
-INPUT='{"hook_event":"UserPromptSubmit","tool_name":"","session_id":"itest-005","tool_input":{},"prompt":"/goal ship #1794","project_dir":"/tmp/test-project"}'
-OUT=$(ORCHESTKIT_DISABLE_OUTPUT_GUARD=1 run_dispatcher "prompt/goal-tracker" "$INPUT")
-assert_field_equals "opt-out still emits valid JSON" "$OUT" ".continue" "true"
+echo "Test 4: ORCHESTKIT_DISABLE_OUTPUT_GUARD=1 passes the envelope through"
+OUT=$(ORCHESTKIT_DISABLE_OUTPUT_GUARD=1 run_dispatcher "pretool/guards" "$INPUT")
+assert_field_equals "opt-out keeps the unsanitized envelope" "$OUT" ".hookSpecificOutput.hookEventName" "PreToolUse"
 
 # ---------------------------------------------------------------------------
 # Summary

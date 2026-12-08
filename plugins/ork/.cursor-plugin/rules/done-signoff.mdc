@@ -63,6 +63,6 @@ Then the gate above, with `<grade line>` = `11 of 12 checks passed` (or, from `v
 - Non-interactive runs (`claude -p`, a `Workflow` script, a background subagent)
   cannot call `AskUserQuestion`. Return the verdict as data
   (`{passed, total, findings[]}`) and let the main thread ask.
-- `ORK_ASK_FALLBACK=text` is set: ask the same three options as a numbered text
-  list with the same labels.
+- The user asked for text instead of a picker: ask the same three options as a
+  numbered text list with the same labels.
 - Pure conversation or a one-line doc edit: no gate.

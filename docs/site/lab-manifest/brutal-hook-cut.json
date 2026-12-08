@@ -1,0 +1,11 @@
+{
+  "slug": "brutal-hook-cut",
+  "source": "docs/refactor--brutal-hook-cut/index.html",
+  "title": "129 hooks to 3",
+  "description": "What OrchestKit kept when it cut its hooks: two guards, two redactors, and the measured cost before and after.",
+  "tags": [
+    "hooks",
+    "performance"
+  ],
+  "date": "2026-12-08"
+}

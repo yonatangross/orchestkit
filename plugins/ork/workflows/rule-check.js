@@ -54,8 +54,8 @@ const cfg = RAW && typeof RAW === "object" && !Array.isArray(RAW) ? RAW : {};
 const reasons = [];
 
 const TARGET = String(cfg.target || "the resolved review target");
-// The review-pr post gate denies raw git (#5015): a local diff runs through
-// the skill's scripts/git-read.mjs, whose path the skill passes in diffCommand.
+// A local diff runs through the skill's scripts/git-read.mjs, not raw git
+// (#5015); the skill passes its path in diffCommand.
 const DIFF_CMD = String(cfg.diffCommand || "gh pr diff for the target, or the skill's scripts/git-read.mjs diff for a range");
 const MODEL = cfg.modelOverride ? String(cfg.modelOverride) : undefined;
 // Standards mode (`/ork:review-pr --standards`): the only source is the repo's

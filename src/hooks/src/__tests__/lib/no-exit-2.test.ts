@@ -151,7 +151,7 @@ const EXIT_2 = /process\.exit\(\s*2\s*\)/;
 describe('hook sources never exit 2 (#4561)', () => {
   test('the scan covers the hook source tree', () => {
     const files = listSourceFiles(SRC_ROOT);
-    expect(files.length).toBeGreaterThan(50);
+    expect(files.length).toBeGreaterThan(10);
     expect(files.some((f) => f.endsWith(join('lib', 'log.ts')))).toBe(true);
   });
 

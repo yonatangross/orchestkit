@@ -1,12 +1,9 @@
 #!/usr/bin/env bash
 # ============================================================================
-# Skill Analytics Unit Tests (TypeScript Architecture)
+# Skill Analytics Unit Tests
 # ============================================================================
-# Tests for hooks/src/skill/skill-tracker.ts
 # Tests for .claude/scripts/skill-analyzer.sh
 # Part of Phase 4: Skill Usage Analytics (#56)
-#
-# Updated for TypeScript hook architecture (v5.1.0+)
 # ============================================================================
 
 set -euo pipefail
@@ -14,76 +11,7 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "$SCRIPT_DIR/../fixtures/test-helpers.sh"
 
-TS_SKILL_TRACKER="$PROJECT_ROOT/src/hooks/src/pretool/skill/skill-tracker.ts"
 SKILL_ANALYZER="$PROJECT_ROOT/.claude/scripts/skill-analyzer.sh"
-DIST_DIR="$PROJECT_ROOT/src/hooks/dist"
-
-# ============================================================================
-# SKILL TRACKER TESTS (TypeScript)
-# ============================================================================
-
-describe "Skill Tracker Hook: TypeScript Source"
-
-test_skill_tracker_exists() {
-    assert_file_exists "$TS_SKILL_TRACKER"
-}
-
-test_skill_tracker_exports_handler() {
-    assert_file_contains "$TS_SKILL_TRACKER" "export"
-}
-
-test_skill_tracker_has_function() {
-    if grep -qE "function|async|=>|const.*=" "$TS_SKILL_TRACKER" 2>/dev/null; then
-        return 0
-    fi
-    fail "skill-tracker.ts should have function definition"
-}
-
-it "exists" test_skill_tracker_exists
-it "exports handler" test_skill_tracker_exports_handler
-it "has function definition" test_skill_tracker_has_function
-
-describe "Skill Tracker Hook: Feedback Integration"
-
-test_tracker_has_logging() {
-    if grep -qiE "log|feedback|track" "$TS_SKILL_TRACKER" 2>/dev/null; then
-        return 0
-    fi
-    fail "skill-tracker.ts should have logging functionality"
-}
-
-test_tracker_logs_usage() {
-    if grep -qiE "skill|usage|log" "$TS_SKILL_TRACKER" 2>/dev/null; then
-        return 0
-    fi
-    fail "skill-tracker.ts should log skill usage"
-}
-
-test_tracker_has_analytics() {
-    if grep -qiE "analytics|jsonl|metric" "$TS_SKILL_TRACKER" 2>/dev/null; then
-        return 0
-    fi
-    fail "skill-tracker.ts should have analytics"
-}
-
-it "has logging functionality" test_tracker_has_logging
-it "logs skill usage" test_tracker_logs_usage
-it "has analytics" test_tracker_has_analytics
-
-describe "Skill Tracker Hook: CC 2.1.6 Compliance"
-
-test_tracker_has_hook_result() {
-    if grep -qE "HookResult|continue|suppressOutput" "$TS_SKILL_TRACKER" 2>/dev/null; then
-        return 0
-    fi
-    # Check types file
-    if grep -qE "HookResult|continue|suppressOutput" "$PROJECT_ROOT/src/hooks/src/types.ts" 2>/dev/null; then
-        return 0
-    fi
-    fail "skill-tracker.ts should use HookResult type"
-}
-
-it "uses HookResult type" test_tracker_has_hook_result
 
 # ============================================================================
 # SKILL ANALYZER TESTS
@@ -184,25 +112,6 @@ it "has get_skill_metrics function" test_has_get_skill_metrics
 it "has get_recent_skills function" test_has_get_recent_skills
 it "has calc_efficiency function" test_has_calc_efficiency
 it "has suggest_optimizations function" test_has_suggest_optimizations
-
-# ============================================================================
-# BUNDLE TESTS
-# ============================================================================
-
-describe "Bundle Integration"
-
-test_skill_hooks_bundle_exists() {
-    # Skill hooks may be in pretool bundle or main hooks bundle
-    if [[ -f "$DIST_DIR/pretool.mjs" ]]; then
-        return 0
-    fi
-    if [[ -f "$DIST_DIR/hooks.mjs" ]]; then
-        return 0
-    fi
-    fail "Skill hooks bundle should exist"
-}
-
-it "skill hooks bundle exists" test_skill_hooks_bundle_exists
 
 # ============================================================================
 # INTEGRATION TESTS

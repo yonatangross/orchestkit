@@ -29,10 +29,6 @@
 //   5g. --event request-changes without --post-verdict: refused.  (9f9bae3e)
 //   6. SKILL.md has no raw `gh pr review` / `gh pr comment` line, names
 //      post-review.mjs, --post and --post-verdict.   (main: Phase 6 is raw gh)
-//   7. SKILL.md frontmatter wires skill/review-post-gate on Bash.
-//                                                       (main: no such hook)
-//   7b. The frontmatter wires the gate AND review-pr does not fork.
-//                                        (6fed4bae: context: fork)
 //   8. Control: POST_REVIEW_SCRIPT=<stub that always posts> fails test 1.
 // ============================================================================
 
@@ -294,21 +290,6 @@ test('6. SKILL.md routes every post through post-review.mjs', () => {
   assert.match(SKILL, /scripts\/post-review\.mjs/);
   assert.match(SKILL, /--post-verdict/);
   assert.match(SKILL, /never posts unless/i);
-});
-
-test('7b. the gate is skill-scoped, so review-pr must not fork (a fork drops frontmatter hooks)', () => {
-  // Measured on CC 2.1.294: run 913b0ab4 (context: fork) left no record of
-  // this hook on a Bash call; run c6fae215 (inline) ran it and it denied.
-  const fm = SKILL.split(/^---\s*$/m)[1] ?? '';
-  assert.match(fm, /run-hook\.mjs skill\/review-post-gate/);
-  assert.doesNotMatch(fm, /^context:\s*["']?fork["']?\s*(?:#.*)?$/m, 'review-pr sets context: fork, so the post gate never runs');
-  assert.match(fm, /matcher:\s*"Bash\|Monitor"/, 'Monitor runs commands too, so the gate must match it');
-  assert.match(fm, /matcher:\s*"[^"]*mcp__\.\*[^"]*"/, 'MCP tools must reach the gate (a GitHub MCP server holds its own token)');
-});
-
-test('7. SKILL.md frontmatter wires skill/review-post-gate on Bash', () => {
-  const fm = SKILL.split(/^---\s*$/m)[1] ?? '';
-  assert.match(fm, /matcher:\s*"Bash\|Monitor"\s*\n\s*hooks:\s*\n\s*-\s*type:\s*command\s*\n\s*command:\s*"[^"]*run-hook\.mjs skill\/review-post-gate"/);
 });
 
 rmSync(work, { recursive: true, force: true });

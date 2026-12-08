@@ -483,7 +483,7 @@ export const SKILL_FLOWS: Record<string, SkillFlow> = {
           {
             "num": "STEP 0",
             "label": "Project Context Discovery",
-            "does": "Context already loaded. Claude Code ran these loaders when it opened this skill (a fork never runs frontmatter hooks, and a body step can be skipped, #4683). Keep each additionalContext below in mind; there is nothing to run. A blank line means that loader had nothing to add. If you see [shell command execution disabled by policy] instead, run skill/prior-decisions-loader and skill/brainstorm-instructions-loader yourself, each as echo '{\"hook_event_name\":\"PreToolUse\",\"tool_name\":\"Bash\",\"tool_input\":{}}' | node \"${CLAUDE_PLUGIN_ROOT}/hooks/bin/run-hook.mjs\" <loader>:",
+            "does": "Before creating tasks or selecting agents, detect the project tier. This becomes the complexity ceiling for all downstream decisions.",
             "out": null,
             "tag": null
           },
@@ -3832,7 +3832,7 @@ export const SKILL_FLOWS: Record<string, SkillFlow> = {
           {
             "num": "4",
             "label": "Read CI",
-            "does": "CI is the only test evidence this skill has: the post gate denies local tests, lint and builds, so a proven finding's command is quoted as the reviewer's claim, not as seen. Read the PR's checks:",
+            "does": "CI is the only test evidence this skill has: do not run local tests, lint or builds here, so a proven finding's command is quoted as the reviewer's claim, not as seen. Read the PR's checks:",
             "out": null,
             "tag": null
           },

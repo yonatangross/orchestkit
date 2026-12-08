@@ -10,13 +10,6 @@ disable-model-invocation: false
 allowed-tools: "Bash Read Write AskUserQuestion"
 skills: [chain-patterns]
 effort: low
-hooks:
-  PreToolUse:
-    - matcher: "Bash"
-      hooks:
-        - type: command
-          command: "${CLAUDE_PLUGIN_ROOT}/hooks/bin/run-hook.mjs skill/commit-convention-loader"
-          once: true
 metadata:
   category: workflow-automation
   version: "1.2.0"
@@ -29,7 +22,7 @@ invocation_hooks:
 
 # Smart Commit
 
-Host-neutral workflow. Invoke by skill name (`commit`). Claude Code slash routing, YAML hook loaders, and `.claude/chain` live in `references/claude-code.md`.
+Host-neutral workflow. Invoke by skill name (`commit`). Claude Code slash routing and `.claude/chain` live in `references/claude-code.md`.
 
 Simple, validated commit creation. Run checks locally, no agents needed for standard commits.
 

@@ -30,7 +30,7 @@ log_pass() { echo "  PASS: $1"; PASS=$((PASS + 1)); }
 log_fail() { echo "  FAIL: $1"; FAIL=$((FAIL + 1)); }
 log_skip() { echo "  SKIP: $1"; SKIP=$((SKIP + 1)); }
 
-HOOK='pretool/bash/network-egress-guard'
+HOOK='pretool/guards'
 PAYLOAD='{"tool_name":"Bash","tool_input":{"command":"ls -la"}}'
 
 echo "=== hook_decision timeout reporting (#4085) ==="
@@ -64,14 +64,22 @@ else
 fi
 
 # 3. With a real budget the same call still reaches the hook and gets a verdict.
-# `ls -la` carries no egress, so the guard abstains; that is the measured value
-# and the point is only that the wrapper did not break the normal path.
+# `ls -la` destroys nothing, so the guards abstain; `terraform destroy` must
+# still be denied, so the wrapper did not break the normal path.
 ORK_HOOK_BUDGET=30
+# silent: best-effort, a failed run answers ERROR and fails the assertion
 got=$(hook_decision "$HOOK" "$PAYLOAD" 2>/dev/null)
 if [[ "$got" == "abstain" ]]; then
     log_pass "under a 30 s budget the hook runs and answers abstain for a benign command"
 else
     log_fail "under a 30 s budget expected abstain, got [$got]"
+fi
+# silent: best-effort, a failed run answers ERROR and fails the assertion
+got=$(hook_decision "$HOOK" '{"tool_name":"Bash","tool_input":{"command":"terraform destroy"}}' 2>/dev/null)
+if [[ "$got" == "deny" ]]; then
+    log_pass "under a 30 s budget terraform destroy is denied"
+else
+    log_fail "under a 30 s budget expected deny for terraform destroy, got [$got]"
 fi
 
 echo ""

@@ -136,8 +136,8 @@ const ceilArg = Number(cfg.maxRefuters);
 const MAX_REFUTERS = cfg.maxRefuters !== undefined && cfg.maxRefuters !== null && Number.isFinite(ceilArg) ? Math.max(0, Math.min(CEILING, Math.floor(ceilArg))) : CEILING;
 
 const TARGET = String(cfg.target || "the resolved review target");
-// How a refuter reads the diff. The review-pr post gate denies raw git
-// (#5015), so a local diff runs through the skill's scripts/git-read.mjs.
+// How a refuter reads the diff. A local diff runs through the skill's
+// scripts/git-read.mjs, not raw git (#5015).
 const DIFF_CMD = String(cfg.diffCommand || "gh pr diff for the target, or the skill's scripts/git-read.mjs diff for a range");
 const MODEL = cfg.modelOverride ? String(cfg.modelOverride) : undefined;
 // Reviewers may run code only when the caller says the checkout is isolated and the PR trusted

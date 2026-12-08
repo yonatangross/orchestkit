@@ -58,7 +58,7 @@ NC='\033[0m'
 # the point: a new security test must be either mutation-provable or explicitly
 # declared static on the day it is written.
 declare -A STATIC_ONLY=(
-  [test-secret-scanning.sh]="greps the repo for committed secrets; no hook in the loop"
+  [test-secret-scanning.sh]="grades pretool/guards with its own harness-error helpers, not expect_decision; starved and crashed arms are proved by tests/unit/test-security-starved-stdin-harness-error.sh"
   [test-packaging-leaks.sh]="inspects the built plugin payload on disk"
   [test-public-surface-names.sh]="greps tracked files for deployment-specific 1Password paths and real home directories; no hook in the loop"
   [test-announce-release-token-ref.sh]="greps announce-release.mjs for the token-reference identifier in output calls; no hook in the loop"
@@ -85,9 +85,9 @@ declare -A STATIC_ONLY=(
 # Number of candidate files that are NOT mutation-provable today. It may fall,
 # never rise. A new security test lands as a candidate, so shipping one that
 # cannot fail pushes this over the line and breaks the build.
-# 2026-08-05: test-jq-injection.sh and test-sqlite-injection.sh reach no
-# verdict-bearing assertion. Lower this the moment they do.
-MUTATION_BASELINE=2
+# test-jq-injection.sh reaches no verdict-bearing assertion. Lower this the
+# moment it does.
+MUTATION_BASELINE=1
 
 TARGET_DIR="$SCRIPT_DIR"
 MAX_JOBS=8

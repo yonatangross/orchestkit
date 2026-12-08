@@ -6,13 +6,6 @@ description: "Task complexity scoring (1-5), escalation when stuck, and best-pra
 user-invocable: false
 disable-model-invocation: true
 effort: high
-hooks:
-  PreToolUse:
-    - matcher: "Read"
-      hooks:
-        - type: command
-          command: "${CLAUDE_PLUGIN_ROOT}/hooks/bin/run-hook.mjs skill/quality-baseline-loader"
-          once: true
 metadata:
   owner-agent: "code-quality-reviewer"
   category: document-asset-creation

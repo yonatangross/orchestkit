@@ -7,7 +7,7 @@
  */
 
 import { build, context } from 'esbuild';
-import { writeFileSync, mkdirSync, readdirSync, copyFileSync } from 'node:fs';
+import { writeFileSync, mkdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
 const isWatch = process.argv.includes('--watch');
@@ -25,16 +25,8 @@ const OUT_DIR = resolve(process.env.ORK_HOOKS_OUT_DIR || './dist');
  * Each entry point produces a separate bundle containing only hooks for that event type
  */
 const entryPoints = {
-  // Core event-based bundles (CC hook events)
-  permission: './src/entries/permission.ts', // PreToolUse (permission decisions)
-  pretool: './src/entries/pretool.ts', // PreToolUse (validation)
-  posttool: './src/entries/posttool.ts', // PostToolUse
-  prompt: './src/entries/prompt.ts', // UserPromptSubmit
-  lifecycle: './src/entries/lifecycle.ts', // SessionStart/SessionEnd
-  stop: './src/entries/stop.ts', // Stop
-  subagent: './src/entries/subagent.ts', // SubagentStart/SubagentStop
-  notification: './src/entries/notification.ts', // Notification
-  skill: './src/entries/skill.ts', // Skill-specific hooks
+  pretool: './src/entries/pretool.ts', // the two guards
+  posttool: './src/entries/posttool.ts', // output redaction
 };
 
 const commonBuildOptions = {
@@ -120,26 +112,6 @@ async function buildSplitBundles() {
   console.log(`Split bundles: ${stats.totalSizeKB} KB (${Object.keys(entryPoints).length} bundles)`);
 }
 
-/**
- * Ship migration SQL next to the bundles (#2012). The migration runner reads
- * .sql from its own directory (import.meta.url) at runtime; in the distributed
- * plugin that directory is dist/, and build-plugins.sh rsyncs dist/ into the
- * plugin. The source .sql live under src/lib/sqlite-migrations/, which rsync
- * EXCLUDES (--exclude='src') — so without this copy runMigrations() finds zero
- * files and NO tables are ever created in the installed plugin (silent no-op).
- */
-function copyMigrations() {
-  const srcDir = './src/lib/sqlite-migrations';
-  let copied = 0;
-  for (const f of readdirSync(srcDir)) {
-    if (/^\d{3}-.+\.sql$/.test(f)) {
-      copyFileSync(join(srcDir, f), join(OUT_DIR, f));
-      copied++;
-    }
-  }
-  console.log(`Copied ${copied} migration .sql → dist/ (ship next to bundles, #2012)`);
-}
-
 async function main() {
   mkdirSync(OUT_DIR, { recursive: true });
 
@@ -161,9 +133,6 @@ async function main() {
   } else {
     await buildSplitBundles();
   }
-
-  // #2012: migrations must travel with the bundles (see copyMigrations).
-  copyMigrations();
 }
 
 main().catch((err) => {

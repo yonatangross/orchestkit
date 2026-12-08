@@ -14,7 +14,6 @@
 # 3. Agent descriptions — ALL 38 listed in Task tool system prompt
 # 4. Skill index: name+description of every MODEL-FACING skill, always loaded
 #    (plus a separate slash-command sprawl cap on user-invocable skills)
-# 5. Hook dispatcher budget — per-turn context injection cap
 # 6. Total session overhead — combined budget for all vectors
 #
 # Usage: ./test-token-overhead.sh [--verbose]
@@ -80,7 +79,6 @@ MEMORY_MD_MAX_BYTES=5000       # ~1,250 tokens — auto-memory (trim the bloat)
 AGENT_DESC_TOTAL_MAX_BYTES=6000  # ~1,500 tokens — all 38 agent descriptions combined
 AGENT_DESC_SINGLE_MAX_BYTES=250  # ~62 tokens — no single agent description > 250 bytes
 MAX_USER_INVOCABLE_SKILLS=39   # Slash-command sprawl cap ONLY (size of the /ork:<name> menu). This is NOT an index-token budget: `user-invocable` controls whether a slash command exists, and 10 of these 35 skills are also `disable-model-invocation: true`, so they cost ZERO always-loaded tokens. Real index cost is measured separately by SKILL_INDEX_MAX_BYTES below. History (23→25: +design-import, +design-ship, Bet A #113; 25→26: +telemetry-inspect, M121 #1491; 26→27: +dev, M125 Lane B #1525; 27→28: +agents-view, M137 #1768; 28→29: +prd-to-goal, M140 #1792; 29→33: reconciling cap with reality — current count is 32 from pre-existing #1855 drift, +1 headroom; #1865; 33→34: +audit-activation made user-invocable, P3-A2 activation unbolting; 34→35: glyph — the repurposed ascii-visualizer, flipped from inert to invocable so there is a CHEAP inline viz on-ramp next to visualize-plan's full pipeline. Paid from the ~325t of real headroom under TOTAL_SESSION_MAX_TOKENS, not by demoting a skill: 18 of the 34 invocable skills show zero use across a 5-month window, so demotion candidates exist and should be spent deliberately via analytics, not opportunistically to fund one flip; 35->36: +page-serve, milestone 166 #3899, the hand-a-human-a-URL primitive that glyph and visualize-plan now chain through; the same 18 zero-use candidates are still the right place to buy this back.; 36->38: +careful, +freeze, skill-scoped guard hooks (claude.dev skills-10), both disable-model-invocation so they add zero always-loaded index tokens, slash menu only; 38->43: +create-plan, +iterate-plan, +create-research, +iterate-research, +review-artifact-comments, the L6 artifact-pair commands, each typed with a task or file argument; their index bytes are charged by SKILL_INDEX_MAX_BYTES, not here; 43->44: +disk-cleanup, 2026-11-11, an operator types it when the disk fills (dry run first, --apply after a yes); matches EXPECTED_USER_INVOCABLE in tests/skills/structure/test-skill-md.sh, no other skill demoted to fund it; 44->39 on 2026-11-17: the cap counts CORE skills only (ork-extras is opt-in and not on the default menu) and is set to the measured core count; s1c moved audit-activation, careful, freeze and swarm-migrate to ork-extras; Test 4f is the control.)
-HOOK_BUDGET_MAX_TOKENS=800     # Per-turn dispatcher cap
 
 # Always-loaded skill index. The set that costs tokens is every skill whose
 # `disable-model-invocation` is NOT true, and its cost is the actual bytes of
@@ -114,7 +112,6 @@ echo "  ├─ Agent descs (total): < ${AGENT_DESC_TOTAL_MAX_BYTES} bytes (~$(es
 echo "  ├─ Agent desc (each):   < ${AGENT_DESC_SINGLE_MAX_BYTES} bytes (~$(estimate_tokens $AGENT_DESC_SINGLE_MAX_BYTES)t)"
 echo "  ├─ Skill index:         < ${SKILL_INDEX_MAX_BYTES} bytes (~$(estimate_tokens $SKILL_INDEX_MAX_BYTES)t)"
 echo "  ├─ User-invocable:      ≤ ${MAX_USER_INVOCABLE_SKILLS} skills (slash sprawl, not index cost)"
-echo "  ├─ Hook budget/turn:    ≤ ${HOOK_BUDGET_MAX_TOKENS} tokens"
 echo "  └─ Total session:       < ${TOTAL_SESSION_MAX_TOKENS} tokens"
 echo ""
 
@@ -675,28 +672,6 @@ if [[ "$planted_invocable" -eq "$planted_core_n" ]]; then
     pass "Control (planted extras skill): not counted, total ${planted_invocable} = ${planted_core_n} core only"
 else
     fail "Control FAILED: counted ${planted_invocable} for ${planted_core_n} core + 1 extras user-invocable skills; the extras skill must not be counted"
-fi
-echo ""
-
-# ============================================================================
-# Test 5: Hook Dispatcher Budget Constant
-# ============================================================================
-echo "▶ Test 5: Hook Dispatcher Budget Cap"
-echo "────────────────────────────────────────"
-
-dispatcher_file="$PROJECT_ROOT/src/hooks/src/prompt/unified-dispatcher.ts"
-if [[ -f "$dispatcher_file" ]]; then
-    # Extract MAX_OUTPUT_TOKENS constant value
-    budget_value=$(grep 'MAX_OUTPUT_TOKENS' "$dispatcher_file" | grep -o '[0-9]\+' | head -1)
-    if [[ -n "$budget_value" ]] && [[ "$budget_value" -le "$HOOK_BUDGET_MAX_TOKENS" ]]; then
-        pass "Hook dispatcher budget: ${budget_value} tokens ≤ ${HOOK_BUDGET_MAX_TOKENS}"
-    elif [[ -n "$budget_value" ]]; then
-        fail "Hook dispatcher budget: ${budget_value} tokens exceeds ${HOOK_BUDGET_MAX_TOKENS} limit"
-    else
-        fail "Could not find MAX_OUTPUT_TOKENS in dispatcher"
-    fi
-else
-    fail "Dispatcher not found at ${dispatcher_file}"
 fi
 echo ""
 
