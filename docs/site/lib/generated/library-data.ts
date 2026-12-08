@@ -249,7 +249,8 @@ export const LIBRARY_HOSTS: Record<"claude" | "cursor" | "codex" | "devin" | "op
       "devops-deployment",
       "expect",
       "fix-issue",
-      "review-pr"
+      "review-pr",
+      "verify"
     ],
     "agents": [],
     "hooks": "none"
