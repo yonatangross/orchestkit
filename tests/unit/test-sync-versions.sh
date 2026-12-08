@@ -225,6 +225,19 @@ else
 fi
 echo ""
 
+# ─── Test 3b: folders with no SKILL.md are not skills (#5614) ───────
+echo "▶ Test 3b: stray folders under src/skills do not change the count"
+echo "────────────────────────────────────────────────────────────────"
+
+mkdir -p "$SANDBOX/src/skills/.claude/state" "$SANDBOX/src/skills/empty"
+if ( cd "$SANDBOX" && bash scripts/stamp-counts.sh --check >/dev/null 2>&1 ); then
+  pass "a dot-directory and an empty directory leave every count as it was"
+else
+  fail "a stray folder under src/skills changed a stamped count"
+fi
+rm -rf "$SANDBOX/src/skills/.claude" "$SANDBOX/src/skills/empty"
+echo ""
+
 # ─── Test 4: the live tree was never written to ─────────────────────
 # The guarantee this rewrite exists to provide, asserted rather than assumed.
 echo "▶ Test 4: the live working tree is untouched"

@@ -16,6 +16,7 @@ import { homedir } from 'node:os';
 import { createHash } from 'node:crypto';
 import { sanitizeOutput } from './output-guard.mjs';
 import { rotateAnalyticsIfNeeded } from './analytics-rotate.mjs';
+import { projectDirFromCwd } from './project-dir.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -163,7 +164,11 @@ function normalizeInput(input) {
   input.hook_event = input.hook_event || input.hook_event_name || 'unknown';
   // SubagentStart/SubagentStop send `cwd` instead of `project_dir`
   // Validate each candidate — reject JSON strings that leak from hook stdout (#1250)
-  const candidates = [input.project_dir, input.projectDir, input.cwd, process.env.CLAUDE_PROJECT_DIR];
+  // `cwd` follows every `cd`, so it is resolved up to its project root (#5614).
+  const fromCwd = isValidPath(input.cwd)
+    ? projectDirFromCwd(input.cwd, process.env.CLAUDE_PROJECT_DIR)
+    : undefined;
+  const candidates = [input.project_dir, input.projectDir, fromCwd, process.env.CLAUDE_PROJECT_DIR];
   input.project_dir = candidates.find(isValidPath) || '.';
   input.plugin_root = pluginRoot;
   // SubagentStart/SubagentStop send `agent_type` at top level (not in tool_input)

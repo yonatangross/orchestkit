@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Where a hook writes its state after you cd</title>
+<meta name="description" content="Pick where the shell sits and see which folder the hook runner treats as the project, before and after #5614.">
+<style>
+  :root{--pg-bg:oklch(19% .012 265);--pg-panel:oklch(23% .014 265);--pg-edge:oklch(32% .016 265);--pg-ink:oklch(94% .006 265);--pg-dim:oklch(72% .02 265);--pg-accent:oklch(83% .09 225);--pg-well:oklch(16% .01 265);--status-ok:#4ade80;--status-bad:#f87171;--mono:ui-monospace,SFMono-Regular,Menlo,monospace}
+  *{box-sizing:border-box}
+  body{margin:0;padding:2.5rem 1.25rem;background:var(--pg-bg);color:var(--pg-ink);font-family:var(--mono);line-height:1.6}
+  main{max-width:56rem;margin-inline:auto}
+  h1{font-size:1.35rem;margin:0 0 .3rem}
+  .sub{color:var(--pg-dim);margin:0 0 2rem;font-size:.85rem}
+  section{background:var(--pg-panel);border:1px solid var(--pg-edge);border-radius:10px;padding:1.2rem 1.4rem;margin-block:1.1rem}
+  h2{font-size:.9rem;margin:0 0 .9rem;color:var(--pg-accent);text-transform:uppercase;letter-spacing:.06em}
+  label{display:block;color:var(--pg-dim);font-size:.8rem}
+  select,button{background:var(--pg-well);color:var(--pg-ink);border:1px solid var(--pg-edge);border-radius:6px;padding:.35rem .5rem;font-family:inherit}
+  select{width:100%}
+  button{margin-top:1rem;cursor:pointer}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:.8rem;margin-top:1rem}
+  @media (max-width:640px){.grid{grid-template-columns:1fr}}
+  .out{padding:.6rem .8rem;background:var(--pg-well);border:1px solid var(--pg-edge);border-radius:6px;font-size:.8rem;min-height:4rem;overflow-wrap:anywhere}
+  .ok{color:var(--status-ok)} .bad{color:var(--status-bad)}
+  h3{font-size:.75rem;margin:0 0 .3rem;color:var(--pg-dim);font-weight:400}
+</style>
+</head>
+<body><main>
+<h1>Where a hook writes its state after you cd</h1>
+<p class="sub">Branch fix/5614-skill-count-stray-state, 2026-12-08. Launch project: /work/repo.</p>
+<section><h2>Pick where the shell sits</h2>
+<label for="pick">cwd</label>
+<select id="pick"></select>
+<div class="grid">
+  <div><h3>Before: project_dir</h3><div class="out" id="before"></div></div>
+  <div><h3>Now: project_dir</h3><div class="out ok" id="after"></div></div>
+</div>
+<p class="sub" id="why"></p>
+<button id="copy" type="button">Copy prompt</button>
+</section>
+<script>
+const cases = [
+  ["/work/repo/src/skills", "/work/repo", "A nested folder resolves to the launch project, so no .claude folder appears under src/skills."],
+  ["/work/repo/.worktrees/x/src", "/work/repo/.worktrees/x", "A linked worktree inside the project stays its own project."],
+  ["/work/other/lib", "/work/other/lib", "Outside the launch project nothing changes, because write auto-approval trusts this value."],
+  ["/work/repo", "/work/repo", "At the project root nothing changes."]
+];
+const $ = (id) => document.getElementById(id);
+cases.forEach((c, i) => $("pick").add(new Option(c[0], i)));
+function show() {
+  const [cwd, now, why] = cases[$("pick").value];
+  $("before").textContent = cwd;
+  $("before").className = "out " + (cwd === now ? "ok" : "bad");
+  $("after").textContent = now;
+  $("why").textContent = why;
+}
+$("pick").addEventListener("change", show);
+$("copy").addEventListener("click", () => {
+  navigator.clipboard.writeText("Check src/hooks/bin/project-dir.mjs for cwd " + cases[$("pick").value][0] + " with CLAUDE_PROJECT_DIR=/work/repo.");
+});
+show();
+</script>
+</main></body>
+</html>
