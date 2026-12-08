@@ -5,7 +5,7 @@ import type { LibraryTab } from "@/lib/library-tab";
 /** Starter 12. Never the bare `npx skills add yonatangross/orchestkit` firehose.
  *  Mix: top measured skills.sh installs + ork skills we retain (see README Install). */
 export const SKILLS_SH_STARTER =
-	"npx skills add yonatangross/orchestkit -s devops-deployment -s brainstorm -s expect -s auto -s review-pr -s fix-issue -s commit";
+	"npx skills add yonatangross/orchestkit -s devops-deployment -s implement -s brainstorm -s expect -s auto -s review-pr -s fix-issue -s commit";
 
 export type HostInstallSpec = {
 	id: HostId;

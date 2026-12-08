@@ -35,7 +35,7 @@ export const RUN: readonly RunLine[] = [
   { kind: "agent", name: "test-generator", note: "dispatched, model sonnet", station: "check" },
   { kind: "agent", name: "security-auditor", note: "dispatched, model opus", station: "guard" },
   { kind: "hook", name: "agent-view-titler", event: "SubagentStart", label: "SubagentStart", note: "names each agent view", station: "build" },
-  { kind: "skill", name: "design-system-tokens", note: "preloaded by frontend-ui-developer", station: "build" },
+  { kind: "skill", name: "component-search", note: "preloaded by frontend-ui-developer", station: "build" },
   { kind: "hook", name: "sync-write-edit-dispatcher", event: "PreToolUse", label: "PreToolUse · Write|Edit", note: "checks every edit before it lands", station: "guard" },
   { kind: "hook", name: "auto-lint", event: "PostToolUse", label: "PostToolUse · Write|Edit", note: "lints the changed file", station: "check" },
   { kind: "hook", name: "ui-change-detector", event: "PostToolUse", label: "PostToolUse · Write|Edit", note: "flags the UI change", station: "check" },

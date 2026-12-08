@@ -109,7 +109,7 @@ Settings → Plugins / marketplaces → add `yonatangross/orchestkit` → enable
 Starter 12 from measured installs plus the ork skills we retain (full why table under [Install](#install)):
 
 ```bash
-npx skills add yonatangross/orchestkit -s devops-deployment -s architecture-decision-record -s brainstorm -s expect -s auto -s review-pr -s fix-issue -s commit
+npx skills add yonatangross/orchestkit -s devops-deployment -s implement -s brainstorm -s expect -s auto -s review-pr -s fix-issue -s commit
 ```
 
 Full catalog: `npx skills add yonatangross/orchestkit` (hundreds of SKILL.md files; do not treat that as unique users). Live install totals stay on the skills.sh badge above.
@@ -369,7 +369,7 @@ Not on Claude Code? Pull the **starter set** below into any agent (Cursor, Codex
 | `commit` | ship-loop commit (has a with/without receipt) |
 
 ```bash
-npx skills add yonatangross/orchestkit -s devops-deployment -s architecture-decision-record -s brainstorm -s expect -s auto -s review-pr -s fix-issue -s commit
+npx skills add yonatangross/orchestkit -s devops-deployment -s implement -s brainstorm -s expect -s auto -s review-pr -s fix-issue -s commit
 ```
 
 All skills: `npx skills add yonatangross/orchestkit`. Live install totals stay on the [skills.sh badge](https://www.skills.sh/yonatangross/orchestkit) above, not hard-coded here.
@@ -601,7 +601,7 @@ manifest) instead:
 ### Antigravity
 
 ```bash
-npx skills add yonatangross/orchestkit -s devops-deployment -s architecture-decision-record -s brainstorm -s expect -s auto -s review-pr -s fix-issue -s commit
+npx skills add yonatangross/orchestkit -s devops-deployment -s implement -s brainstorm -s expect -s auto -s review-pr -s fix-issue -s commit
 ```
 
 Antigravity (`agy`, Google's agentic CLI) reads Agent Skills from a workspace
