@@ -236,7 +236,7 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "Scenario",
       "What You'll Use",
       "Step 1: Start the Review",
-      "Step 2: Six Parallel Agents Analyze the Diff",
+      "Step 2: Five Parallel Agents Analyze the Diff",
       "Step 3: Review Results",
       "Step 4: Post to GitHub",
       "Behind the Scenes",

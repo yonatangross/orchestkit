@@ -64,7 +64,7 @@ export function elicitationGuard(input: HookInput, ctx: HookContext = NOOP_CTX):
     );
     // decision:'block' declines the MCP elicitation and overrides any `action`
     // (hooks reference, "Other ways to decline an elicitation"); CC honours it
-    // from 2.1.284, below the 2.1.332 floor. The old continue:false half is
+    // from 2.1.284, below the 2.1.336 floor. The old continue:false half is
     // gone: CC discards `continue` from Elicitation output, so it never acted.
     const reason =
       `Blocked: MCP server "${server}" attempted to collect "${secretField}" via an ` +

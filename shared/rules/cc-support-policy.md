@@ -9,7 +9,7 @@ tags: [policy, claude-code, versioning, support-window]
 
 ## Rule
 
-OrchestKit supports the **latest released Claude Code minor version plus the previous three**.
+OrchestKit supports the **latest Claude Code patch plus the previous three patch numbers**.
 
 If `latest = 2.1.126`, then:
 
@@ -18,14 +18,27 @@ If `latest = 2.1.126`, then:
 | 2.1.126  | latest (fully supported, all features adopted) |
 | 2.1.125  | supported |
 | 2.1.124  | supported |
-| 2.1.123  | supported |
-| 2.1.122  | **floor** (minimum required) |
-| 2.1.121  | dropped — not tested, not supported |
-| ≤ 2.1.120 | dropped |
+| 2.1.123  | **floor** (minimum required, latest minus 3) |
+| 2.1.122  | dropped — not tested, not supported |
+| ≤ 2.1.121 | dropped |
+
+## Unpublished versions
+
+The window is counted in **patch numbers**, not in published releases.
+`cc-support-window-bump.yml` takes the latest patch and subtracts 3 (`latest 2.1.339`
+gives floor `2.1.336`, `drop_after` `2.1.335`). A number that never reached npm (for
+example 2.1.338, which sits between 2.1.337 and 2.1.339) still takes a slot, so the
+window can cover fewer than four published versions.
+
+Only a version someone installs has to exist on npm: the floor, and every CI install
+pin. If the subtraction lands on a number npm does not list, that number cannot be the
+floor or a pin; use the next published version above it. The workflow does not check
+this today, so confirm with `npm view @anthropic-ai/claude-code@<version> version`
+before merging a floor-bump PR.
 
 ## When this triggers
 
-Whenever a new CC version lands in `src/hooks/src/lib/cc-version-matrix.ts`, the GitHub Action `cc-support-window-bump.yml` recomputes the floor as `max - 3 minors` and opens a PR if it differs from the current `shared/cc-support.json` declaration.
+Whenever a new CC version lands in `src/hooks/src/lib/cc-version-matrix.ts`, the GitHub Action `cc-support-window-bump.yml` recomputes the floor as the latest patch minus 3 and opens a PR if it differs from the current `shared/cc-support.json` declaration.
 
 ## What the auto-bump PR does
 

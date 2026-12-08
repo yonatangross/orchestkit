@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Review follow-ups for the floor bump and the agent cut</title>
+<meta name="description" content="Pick a follow-up item and see what it was before and what it is now.">
+<style>
+  :root{--pg-bg:oklch(19% .012 265);--pg-panel:oklch(23% .014 265);--pg-edge:oklch(32% .016 265);--pg-ink:oklch(94% .006 265);--pg-dim:oklch(72% .02 265);--pg-accent:oklch(83% .09 225);--pg-well:oklch(16% .01 265);--status-ok:#4ade80;--status-bad:#f87171;--mono:ui-monospace,SFMono-Regular,Menlo,monospace}
+  *{box-sizing:border-box}
+  body{margin:0;padding:2.5rem 1.25rem;background:var(--pg-bg);color:var(--pg-ink);font-family:var(--mono);line-height:1.6}
+  main{max-width:56rem;margin-inline:auto}
+  h1{font-size:1.35rem;margin:0 0 .3rem}
+  .sub{color:var(--pg-dim);margin:0 0 2rem;font-size:.85rem}
+  section{background:var(--pg-panel);border:1px solid var(--pg-edge);border-radius:10px;padding:1.2rem 1.4rem;margin-block:1.1rem}
+  h2{font-size:.9rem;margin:0 0 .9rem;color:var(--pg-accent);text-transform:uppercase;letter-spacing:.06em}
+  label{display:block;color:var(--pg-dim);font-size:.8rem;margin-top:.6rem}
+  select,button{background:var(--pg-well);color:var(--pg-ink);border:1px solid var(--pg-edge);border-radius:6px;padding:.35rem .5rem;font-family:inherit}
+  select{width:100%}
+  button{margin-top:1rem;cursor:pointer}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:.8rem;margin-top:1rem}
+  @media (max-width:640px){.grid{grid-template-columns:1fr}}
+  .out{padding:.6rem .8rem;background:var(--pg-well);border:1px solid var(--pg-edge);border-radius:6px;font-size:.8rem;min-height:5rem}
+  .ok{color:var(--status-ok)} .bad{color:var(--status-bad)}
+  h3{font-size:.75rem;margin:0 0 .3rem;color:var(--pg-dim);font-weight:400}
+  @media (prefers-reduced-motion:reduce){*{transition:none;animation:none}}
+</style>
+</head>
+<body><main>
+<h1>Review follow-ups for the floor bump and the agent cut</h1>
+<p class="sub">Branch chore/review-followups-0812, 2026-12-08. Small fixes only: CI pins, comments, docs counts and dead map entries.</p>
+<section><h2>Pick an item</h2>
+<label for="pick">Item</label>
+<select id="pick"></select>
+<div class="grid">
+  <div><h3>Before</h3><div class="out bad" id="before"></div></div>
+  <div><h3>Now</h3><div class="out ok" id="after"></div></div>
+</div>
+<button id="copy" type="button">Copy as prompt</button>
+</section>
+<script>
+  var items = [
+    {n:"Workflow CLI pins", b:"Five workflows install Claude Code 2.1.328, below the 2.1.336 floor.", a:"All five install 2.1.336, a version that is published on npm."},
+    {n:"Floor comments", b:"ci.yml cites a 2.1.251 floor. Two elicitation comments call 2.1.332 the floor.", a:"The comments point at the supported floor, 2.1.336."},
+    {n:"Version test literal", b:"cc-version-check.test.ts hardcodes the version string.", a:"The test builds the line from MIN_CC_VERSION."},
+    {n:"Support policy", b:"The policy does not say whether an unpublished version counts in the window.", a:"The window counts patch numbers, so a number that never reached npm still takes a slot. Only the floor and CI pins must exist on npm."},
+    {n:"Agent count text", b:"One heading says six agents, three pages say five above a four-row table.", a:"The heading says five. The tables list the conditional event-driven-architect row."},
+    {n:"Dead agent maps", b:"Attribution, category and verb maps still name removed agents.", a:"The dead entries are removed. Tests still pass."}
+  ];
+  var pick = document.getElementById("pick");
+  items.forEach(function (it, i) { var o = document.createElement("option"); o.value = i; o.textContent = it.n; pick.appendChild(o); });
+  function show() { var it = items[pick.value]; document.getElementById("before").textContent = it.b; document.getElementById("after").textContent = it.a; }
+  pick.addEventListener("change", show); show();
+  document.getElementById("copy").addEventListener("click", function () {
+    var it = items[pick.value];
+    var text = "Review follow-up: " + it.n + ". Before: " + it.b + " Now: " + it.a;
+    if (navigator.clipboard) { navigator.clipboard.writeText(text); }
+  });
+</script>
+</main></body>
+</html>
