@@ -225,6 +225,20 @@ const SECURITY_HOOKS = new Set([
  * non-zero code Claude Code treats as a block (exit 1 is non-blocking).
  * Same set as SECURITY_HOOKS, by construction.
  */
+/**
+ * A security hook that cannot read its input (not JSON, or over the size cap) cannot judge
+ * the call: answer with one JSON block object and exit 0. Never the parse message, which can
+ * quote the payload. Same set as SECURITY_HOOKS, by construction.
+ */
+function answerBlocked(why) {
+  const reason = `The security check ${why}, so the call was blocked.`;
+  process.stderr.write(`[orchestkit] BLOCKED: security hook "${hookName}" ${why}.\n`);
+  console.log(JSON.stringify(hookName.startsWith('elicitation/')
+    ? { continue: true, decision: 'block', reason }
+    : { continue: true, hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'deny', permissionDecisionReason: reason } }));
+  process.exit(0);
+}
+
 function failClosed(reason) {
   process.stderr.write(`[orchestkit] BLOCKED: ${reason}\n`);
   process.exit(2);
@@ -595,16 +609,7 @@ function finishInput() {
       // #4678: [] or {} carries no tool call; the gate would see nothing and allow.
       runHook(normalizeInput(parsedInput));
     } catch (err) {
-      // A security hook that cannot read its input cannot judge the call: answer with a block
-      // (one JSON object, never the parse message, which can quote the payload).
-      if (SECURITY_HOOKS.has(hookName)) {
-        const reason = 'The security check could not read this hook input, so the call was blocked.';
-        process.stderr.write(`[orchestkit] BLOCKED: security hook "${hookName}" could not read its input.\n`);
-        console.log(JSON.stringify(hookName.startsWith('elicitation/')
-          ? { continue: true, decision: 'block', reason }
-          : { continue: true, hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'deny', permissionDecisionReason: reason } }));
-        process.exit(0);
-      }
+      if (SECURITY_HOOKS.has(hookName)) answerBlocked('could not read its input');
       // JSON parse error - output error message but continue
       console.log(JSON.stringify({
         continue: true,

@@ -30,7 +30,25 @@ describe('headless-defer', () => {
     vi.clearAllMocks();
     delete process.env.CLAUDE_HEADLESS;
     delete process.env.CLAUDE_NONINTERACTIVE;
+    delete process.env.CLAUDE_CODE_ENTRYPOINT;
     delete process.env.ORCHESTKIT_DEFER_TOOLS;
+  });
+
+  // Claude Code 2.1.339 sets neither flag in a plain `claude -p` run; it sets
+  // CLAUDE_CODE_ENTRYPOINT=sdk-cli there and "cli" in an interactive session.
+  describe('plain claude -p (entrypoint only, no flags)', () => {
+    it('defers when the entrypoint is sdk-cli', () => {
+      process.env.CLAUDE_CODE_ENTRYPOINT = 'sdk-cli';
+      headlessDefer(makeInput('Bash', 'git push --force origin main'), testCtx);
+      expect(mockOutputDefer).toHaveBeenCalled();
+    });
+
+    it('does not defer in an interactive session (entrypoint cli)', () => {
+      process.env.CLAUDE_CODE_ENTRYPOINT = 'cli';
+      headlessDefer(makeInput('Bash', 'git push --force origin main'), testCtx);
+      expect(mockOutputDefer).not.toHaveBeenCalled();
+      expect(mockOutputSilentSuccess).toHaveBeenCalled();
+    });
   });
 
   describe('non-headless mode (interactive)', () => {

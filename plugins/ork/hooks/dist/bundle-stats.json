@@ -2,8 +2,8 @@
   "mode": "split",
   "bundles": {
     "pretool": {
-      "size": 116984,
-      "sizeKB": "114.24",
+      "size": 117043,
+      "sizeKB": "114.30",
       "exports": 4
     },
     "posttool": {
@@ -12,8 +12,8 @@
       "exports": 4
     }
   },
-  "totalSize": 132476,
-  "totalSizeKB": "129.37",
+  "totalSize": 132535,
+  "totalSizeKB": "129.43",
   "inputs": 30,
-  "avgBundleSizeKB": "64.69"
+  "avgBundleSizeKB": "64.71"
 }

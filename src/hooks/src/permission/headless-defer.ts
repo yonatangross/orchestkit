@@ -73,9 +73,19 @@ function matchesPattern(toolName: string, command: string, pattern: string): boo
   return regex.test(command);
 }
 
+/**
+ * True for a headless (`claude -p`) run. Claude Code 2.1.339 sets neither flag below in
+ * a plain `-p` run (measured: PreToolUse saw both unset), but it does set
+ * CLAUDE_CODE_ENTRYPOINT=sdk-cli there, and "cli" in an interactive session. The entrypoint
+ * is not in the public hook docs, so the two flags stay as extra triggers.
+ */
+export function isHeadless(env: NodeJS.ProcessEnv = process.env): boolean {
+  return Boolean(env.CLAUDE_HEADLESS) || Boolean(env.CLAUDE_NONINTERACTIVE) || env.CLAUDE_CODE_ENTRYPOINT === 'sdk-cli';
+}
+
 export function headlessDefer(input: HookInput, ctx: HookContext = NOOP_CTX): HookResult {
   // Only active in headless -p mode
-  if (!process.env.CLAUDE_HEADLESS && !process.env.CLAUDE_NONINTERACTIVE) {
+  if (!isHeadless()) {
     return outputSilentSuccess();
   }
 
