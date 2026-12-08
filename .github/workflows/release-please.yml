@@ -6,13 +6,15 @@
 # - GitHub Release creation
 #
 # How it works (weekly train, GICU-lite 2026-12-08):
-# 1. weekly-release.yml dispatches this on Sundays 06:00 UTC, or on dispatch for a
-#    hotfix, to open or refresh the "Release PR" (version bump + changelog)
-# 2. A push to main tags a just-merged Release PR. It never opens or rewrites
-#    one: a Release PR is a cut, refreshed only by another train dispatch.
-# 3. release-approval.yml holds the Release PR red until the operator approves
-#    its current head. Merging it creates the GitHub Release + tag. Nothing
-#    here merges it.
+# 1. weekly-release.yml (Sunday cron or hotfix) is the ONLY workflow that opens
+#    or regenerates the "Release PR". This one cannot: the action below always
+#    skips that step, for a push and for a dispatch alike.
+# 2. A push to main only tags a just-merged Release PR. It never moves the head
+#    of an open one.
+# 3. A dispatch (the train sends one) also heals the Release PR: derived files
+#    and hook bundles.
+# 4. Merging is the operator's: repository settings require their code-owner
+#    review, release-guard.yml is a second line. Nothing here merges.
 #
 # Configuration lives in:
 # - .release-please-config.json (changelog sections, extra-files)
@@ -32,14 +34,9 @@ on:
   push:
     branches:
       - main
-  # The weekly cron lives in weekly-release.yml, which dispatches this
-  # workflow. See CONTRIBUTING.md "Release Cadence".
+  # Tag and heal only. The weekly cron and the PR step live in
+  # weekly-release.yml. See CONTRIBUTING.md "Release Cadence".
   workflow_dispatch:
-    inputs:
-      train_reason:
-        description: 'Why a release PR may be opened now. Empty: tag and heal only.'
-        required: false
-        type: string
 
 permissions: read-all
 
@@ -78,30 +75,12 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
-      # Weekly train: only a dispatch that carries a train_reason may run the
-      # release-PR step, which is the step that can open one. weekly-release.yml
-      # sends it on its Sunday cron and on a hotfix. A push NEVER runs it, not
-      # even to refresh: the action has no update-only mode, so any "is one
-      # open?" test could open a new one if that PR closed in between. A push
-      # still tags a merged release PR (release creation is a separate step).
-      - name: Decide whether this run may open a release PR
-        id: mode
-        env:
-          EVENT_NAME: ${{ github.event_name }}
-          TRAIN_REASON: ${{ inputs.train_reason }}
-        run: |
-          set -euo pipefail
-          skip_pr=true
-          if [ "$EVENT_NAME" = "workflow_dispatch" ] && [ -n "$TRAIN_REASON" ]; then
-            skip_pr=false
-          fi
-          echo "skip_pr=${skip_pr}" >> "$GITHUB_OUTPUT"
-          echo "::notice::event=${EVENT_NAME} skip_release_pr=${skip_pr}"
-
+      # Release creation only. The release-PR step is always skipped here: no
+      # event or input of this workflow can open or rewrite one.
       - id: release
         uses: googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7  # v5.0.0
         with:
-          skip-github-pull-request: ${{ steps.mode.outputs.skip_pr }}
+          skip-github-pull-request: true
           config-file: .release-please-config.json
           manifest-file: .release-please-manifest.json
           token: ${{ steps.app-token.outputs.token }}
@@ -128,51 +107,8 @@ jobs:
             echo "::notice::claude CLI not present on runner — skipping plugin tag validation"
           fi
 
-      # Keep an open release PR mergeable (#3062).
-      #
-      # `.release-please-config.json` excludes prose directories (adr, audits,
-      # catalog-currency-audit), but includes shipped docs/site code (#4066).
-      # Prose-only merges there are a no-op for the release ("PR #N remained
-      # the same") and release-please does NOT force-push the release branch.
-      # main moves on regardless, so the release PR drifts BEHIND — and main
-      # requires up-to-date branches, which silently strands the release until
-      # someone runs update-branch by hand. A run of excluded prose merges can hold
-      # a release indefinitely with nothing surfacing why.
-      #
-      # Idempotent and self-limiting: it only acts when the PR is actually
-      # BEHIND, and whenever release-please does regenerate the branch it
-      # force-pushes anyway, harmlessly discarding this merge.
-      - name: Keep open release PR up to date
-        # Never on a push: merging main into the release branch without
-        # regenerating its changelog would ship commits the changelog omits.
-        # A PR left BEHIND is refreshed by the hotfix dispatch.
-        if: github.event_name != 'push'
-        # justify: best-effort https://github.com/yonatangross/orchestkit/issues/3062
-        # Convenience only — it must never fail a release run. The outcome is
-        # always announced via ::notice/::warning below, so a no-op is visible
-        # in the log rather than silent.
-        continue-on-error: true
-        env:
-          GH_TOKEN: ${{ steps.app-token.outputs.token }}
-        run: |
-          set -uo pipefail
-          PR=$(gh pr list --state open \
-                 --base main --limit 500 --json number,headRefName,mergeStateStatus,isCrossRepository \
-                 --jq '[.[] | select(.headRefName | startswith("release-please--")) | select(.isCrossRepository != true)][0]' 2>/dev/null || echo "")
-          if [ -z "$PR" ] || [ "$PR" = "null" ]; then
-            echo "::notice::No open release PR — nothing to update."
-            exit 0
-          fi
-          NUM=$(printf '%s' "$PR" | jq -r '.number')
-          STATE=$(printf '%s' "$PR" | jq -r '.mergeStateStatus')
-          echo "::notice::Open release PR #${NUM} is ${STATE}"
-          if [ "$STATE" = "BEHIND" ]; then
-            echo "::notice::Release PR #${NUM} is BEHIND main — bringing it up to date."
-            gh pr update-branch "$NUM" \
-              || echo "::warning::update-branch failed for #${NUM}; update it manually before merging."
-          else
-            echo "::notice::Release PR #${NUM} is not BEHIND — no update needed."
-          fi
+      # The two healing steps below commit to the release branch, so they never
+      # run on a push: a moved head would void the operator's approval.
 
       # Regenerate the README "What's New" block on the release branch. The
       # release PR adds the new CHANGELOG entry but cannot run a script, so the
@@ -188,6 +124,7 @@ jobs:
       # never skips it. Skipped refreshes that are benign (no PR, non-bot
       # author, files already current) still exit 0 with a notice or warning.
       - name: Refresh CHANGELOG-derived files on the release PR
+        if: github.event_name != 'push'
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
         run: |
@@ -214,7 +151,7 @@ jobs:
           # or a network blip all produced an empty string and the step reported
           # "No open release PR" and exited 0 green. Separate the two outcomes:
           # a failed query is an error, an empty result is a notice.
-          if ! PR_LIST=$(gh pr list --state open --base main --limit 500 --json headRefName,author,number,isCrossRepository 2>&1); then
+          if ! PR_LIST=$(gh pr list --state open --base main --head release-please--branches--main --json headRefName,author,number,isCrossRepository 2>&1); then
             echo "::error::gh pr list failed while looking for the release PR: ${PR_LIST}"
             exit 1
           fi
@@ -321,7 +258,7 @@ jobs:
       # any other path refuses the build. The App token is stripped from the
       # build's environment.
       - name: Setup Node.js for the bundle rebuild
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && github.event_name != 'push' }}
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1  # v7.1.0
         with:
           node-version-file: .nvmrc
@@ -334,7 +271,7 @@ jobs:
         # Runs even when the CHANGELOG refresh above failed (#5054): the two
         # steps own different files, and a failed refresh must not also skip
         # the bundle rebuild.
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && github.event_name != 'push' }}
         # This step fails closed (#4174): a rebuild that did not happen must
         # not report success. Every hard failure below is an ::error:: + exit 1;
         # only the benign outcomes (no open PR, non-bot author, bundles already
@@ -343,7 +280,7 @@ jobs:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
         run: |
           set -uo pipefail
-          if ! PR_LIST=$(gh pr list --state open --base main --limit 500 --json headRefName,author,number,isCrossRepository 2>&1); then
+          if ! PR_LIST=$(gh pr list --state open --base main --head release-please--branches--main --json headRefName,author,number,isCrossRepository 2>&1); then
             echo "::error::gh pr list failed while looking for the release PR: ${PR_LIST}"
             exit 1
           fi

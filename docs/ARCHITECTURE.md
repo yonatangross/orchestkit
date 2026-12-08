@@ -327,7 +327,7 @@ npm and PyPI publishing use OIDC trusted publishing, not a stored token. VERIFIE
 
 ## 11. Owners, risks, verification
 
-- Owners in the repo: `* @yonatangross`, with `.github/`, `src/hooks/`, `manifests/` and `CLAUDE.md` called out. VERIFIED `.github/CODEOWNERS:5-11`.
+- Code owners in the repo are deliberately narrow: `.github/` and the three release files, so a code-owner review rule gates release PRs and workflow changes only. VERIFIED `.github/CODEOWNERS`.
 - Owners outside the repo: the maintainer. CLAIMED.
 - Open risks:
   1. **The full test run no longer runs on every PR.** `main` is the only long-lived branch. The full-suite warnings ratchet, the dependency audit and hook coverage run on the release PR, nightly, and PRs that touch their inputs (`scripts/ci/heavy-scope.sh`). A grown warning count on another PR surfaces in the nightly run and blocks the release PR, not the PR that caused it. VERIFIED `.github/workflows/ci.yml` (GICU-lite, 2026-12-08).

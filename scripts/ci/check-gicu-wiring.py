@@ -204,162 +204,102 @@ for full, runs in (("true", True), ("", True), ("false", False)):
     check(got_run == runs, f"ratchet {'runs' if runs else 'skips'} when full='{full}'")
 
 # 4. Who may open a release PR -----------------------------------------------
+ACTION = "googleapis/release-please-action@"
+openers = []
+for wf in sorted((root / ".github/workflows").glob("*.yml")):
+    for job_name, job in (yaml.safe_load(wf.read_text()).get("jobs") or {}).items():
+        for s in job.get("steps") or []:
+            if str(s.get("uses", "")).startswith(ACTION):
+                if str(s.get("with", {}).get("skip-github-pull-request", "false")).lower() != "true":
+                    openers.append(f"{wf.name}:{job_name}")
+check(openers == ["weekly-release.yml:open"], f"only the train can open a release PR (found {openers})")
+
 engine = jobs("release-please.yml")["release-please"]
-mode = step(engine, "id", "mode")
-check(
-    mode["env"].get("TRAIN_REASON") == "${{ inputs.train_reason }}",
-    "mode reads the train_reason input",
-)
-check(
-    step(engine, "id", "release")["with"].get("skip-github-pull-request")
-    == "${{ steps.mode.outputs.skip_pr }}",
-    "the action obeys the mode step",
-)
-PRS = {
-    "no release PR": [],
-    "bot release PR": [
-        {"headRefName": "release-please--branches--main", "isCrossRepository": False}
-    ],
-    "fork look-alike": [
-        {"headRefName": "release-please--branches--main", "isCrossRepository": True}
-    ],
-}
-
-
-def skip_pr(event: str, reason: str, prs: list) -> str:
-    out = tmp / "out"
-    out.write_text("")
-    listing = tmp / "prs.json"
-    listing.write_text(json.dumps(prs))
-    # A lookup added later would see these PRs: count them the way gh --jq would.
-    stub = fake_gh(f"jq length {listing}")
-    rc, _ = run(
-        mode["run"],
-        {"EVENT_NAME": event, "TRAIN_REASON": reason, "GITHUB_OUTPUT": str(out), "GH_TOKEN": "x"},
-        stub,
-    )
-    found = re.search(r"^skip_pr=(\w+)$", out.read_text(), re.M)
-    return found.group(1) if rc == 0 and found else "error"
-
-
-for label, prs in PRS.items():
-    check(skip_pr("push", "", prs) == "true", f"push with {label}: no release PR step")
-check(
-    skip_pr("workflow_dispatch", "", []) == "true", "dispatch without a reason: no release PR step"
-)
-check(
-    skip_pr("workflow_dispatch", "hotfix: x", []) == "false", "dispatch with a reason may open one"
-)
-
-keep = step(engine, "name", "Keep open release PR up to date")
-check(
-    not evaluate(keep["if"], {"github.event_name": "push"}),
-    "a push does not update the release branch",
-)
-check(evaluate(keep["if"], {"github.event_name": "workflow_dispatch"}), "a dispatch does")
+for name in (
+    "Refresh CHANGELOG-derived files on the release PR",
+    "Setup Node.js for the bundle rebuild",
+    "Rebuild hook bundles on the release PR",
+):
+    cond = step(engine, "name", name).get("if", "true")
+    check(not evaluate(cond, {"github.event_name": "push"}), f"a push does not run: {name}")
+    check(evaluate(cond, {"github.event_name": "workflow_dispatch"}), f"a dispatch runs: {name}")
 
 # 5. The weekly train --------------------------------------------------------
-train = jobs("weekly-release.yml")["release"]["steps"][0]["run"]
+train_doc = yaml.safe_load((root / ".github/workflows/weekly-release.yml").read_text())
+check(set(train_doc[True]) == {"schedule", "workflow_dispatch"}, "the train has exactly two triggers")
+train = train_doc["jobs"]
+check(train["open"].get("needs") == "validate" and "if" not in train["open"], "a rejected trigger skips `open`")
+check("secrets." not in yaml.safe_dump(train["validate"]), "validation holds no secret")
+validate = train["validate"]["steps"][0]["run"]
 
 
-def train_call(event: str, reason: str) -> tuple[int, str]:
-    log = tmp / "gh.log"
-    log.write_text("")
-    stub = fake_gh(f'printf "%s\\n" "$*" >> {log}')
-    rc, _ = run(
-        train,
-        {
-            "EVENT_NAME": event,
-            "HOTFIX_REASON": reason,
-            "GITHUB_REPOSITORY": "o/r",
-            "GITHUB_STEP_SUMMARY": str(tmp / "sum"),
-            "GH_TOKEN": "x",
-        },
-        stub,
-    )
-    return rc, log.read_text()
+def accepted(event: str, reason: str, ref: str = "refs/heads/main") -> bool:
+    env = {"EVENT_NAME": event, "HOTFIX_REASON": reason, "REF": ref, "GITHUB_STEP_SUMMARY": str(tmp / "sum")}
+    return run(validate, env)[0] == 0
 
 
-rc, call = train_call("schedule", "")
-check(rc == 0 and "train_reason=weekly train" in call, "the cron opens the train")
-rc, call = train_call("workflow_dispatch", "broken release")
-check(
-    rc == 0 and "train_reason=hotfix: broken release" in call, "a hotfix dispatch passes its reason"
-)
-rc, call = train_call("workflow_dispatch", "  ")
-check(rc != 0 and not call, "a manual run without a reason opens nothing")
+check(accepted("schedule", ""), "the cron is accepted")
+check(accepted("workflow_dispatch", "broken hook release"), "a reasoned hotfix is accepted")
+check(not accepted("workflow_dispatch", ""), "an empty reason is refused")
+check(not accepted("workflow_dispatch", " "), "a blank reason is refused")
+check(not accepted("workflow_dispatch", "x  y   z"), "a token reason is refused")
+check(not accepted("workflow_dispatch", "broken hook release", "refs/heads/topic"), "a hotfix off main is refused")
+check(not accepted("push", "broken hook release"), "no other event is accepted")
 
-# 6. Operator approval -------------------------------------------------------
+# 6. release-guard (defense in depth) ----------------------------------------
 
 
-def approval(head: str, reviews: list | None, auto_merge: dict | None = None) -> str:
-    pr = tmp / "pr.json"
-    pr.write_text(json.dumps({"head": {"ref": head, "sha": "abc"}, "auto_merge": auto_merge}))
-    rv = tmp / "reviews.json"
-    if reviews is None:
-        rv = tmp / "absent.json"
-    else:
-        rv.write_text(json.dumps(reviews))
-    done = subprocess.run(
-        ["bash", str(root / "scripts/ci/release-approval.sh")],
-        env={
-            **BASE_ENV,
-            "OPERATOR": "op",
-            "RELEASE_APPROVAL_PR": str(pr),
-            "RELEASE_APPROVAL_REVIEWS": str(rv),
-        },
+def pr(number: int, head: str, armed: bool, state: str = "open") -> dict:
+    return {
+        "number": number,
+        "state": state,
+        "base": {"ref": "main"},
+        "head": {"ref": head},
+        "auto_merge": {"merge_method": "squash"} if armed else None,
+    }
+
+
+def guard(this: dict | None, at_sha: list | None) -> int:
+    one, many = tmp / "one.json", tmp / "many.json"
+    for path, data in ((one, this), (many, at_sha)):
+        path.unlink(missing_ok=True)
+        if data is not None:
+            path.write_text(json.dumps(data))
+    return subprocess.run(
+        ["bash", str(root / "scripts/ci/release-guard.sh")],
+        env={**BASE_ENV, "RELEASE_GUARD_PR": str(one), "RELEASE_GUARD_SHA_PRS": str(many)},
         capture_output=True,
         text=True,
-    )
-    found = re.search(r"^state=(\w+)$", done.stdout, re.M)
-    return found.group(1) if done.returncode == 0 and found else "error"
-
-
-def review(state: str, who: str = "op", sha: str = "abc") -> dict:
-    return {"state": state, "user": {"login": who}, "commit_id": sha}
+    ).returncode
 
 
 R = "release-please--branches--main"
-check(approval("feat/x", None) == "success", "an ordinary PR passes")
-check(approval(R, []) == "failure", "an unreviewed release PR is red")
-check(approval(R, [review("APPROVED")]) == "success", "operator approval of this head passes")
-check(
-    approval(R, [review("APPROVED"), review("COMMENTED")]) == "success", "a later comment keeps it"
-)
-check(
-    approval(R, [review("APPROVED", sha="old")]) == "failure",
-    "approval of an older head does not count",
-)
-check(
-    approval(R, [review("APPROVED", who="bot")]) == "failure",
-    "someone else's approval does not count",
-)
-check(
-    approval(R, [review("APPROVED"), review("CHANGES_REQUESTED")]) == "failure",
-    "a later change request wins",
-)
-check(approval(R, None) == "error", "unreadable reviews give no verdict")
-armed = {"merge_method": "squash"}
-check(
-    approval(R, [review("APPROVED")], armed) == "failure",
-    "armed auto-merge is red even when approved",
-)
-check(
-    approval("feat/x", None, armed) == "success",
-    "auto-merge on an ordinary PR is not this gate's business",
-)
-types = yaml.safe_load((root / ".github/workflows/release-approval.yml").read_text())[True][
-    "pull_request_target"
-]["types"]
-check(
-    {"auto_merge_enabled", "auto_merge_disabled"} <= set(types),
-    "arming and disarming rerun the gate",
-)
+plain = pr(1, "feat/x", True)
+check(guard(plain, [plain]) == 0, "auto-merge on an ordinary PR passes")
+check(guard(pr(2, R, False), []) == 0, "an unarmed release PR passes")
+check(guard(pr(2, R, True), []) == 1, "an armed release PR is red")
+check(guard(plain, [plain, pr(2, R, True)]) == 1, "another PR at the same sha cannot turn it green")
+check(guard(pr(2, R, True, "closed"), []) == 0, "a closed PR is not judged")
+check(guard(None, []) != 0, "an unreadable PR is red")
 
-gate = jobs("release-approval.yml")["status"]
-posted = gate["steps"][-1]
-check("context=release-approval" in posted["run"], "the status context is release-approval")
-check(posted["env"].get("OPERATOR") == "yonatangross", "the operator login is the code owner")
+doc = yaml.safe_load((root / ".github/workflows/release-guard.yml").read_text())
+check(set(doc[True]) == {"pull_request_target"}, "the guard's definition only comes from main")
+types = set(doc[True]["pull_request_target"]["types"])
+check({"auto_merge_enabled", "auto_merge_disabled", "synchronize"} <= types, "arming and disarming rerun the guard")
+gate = doc["jobs"]["guard"]
+check(gate["name"] == "release-guard" and "if" not in gate, "the required check is release-guard and never skips")
+check(set(gate["permissions"].values()) == {"read"}, "the guard token cannot write")
+
+# 7. CODEOWNERS --------------------------------------------------------------
+rows = [
+    line.split()
+    for line in (root / ".github/CODEOWNERS").read_text().splitlines()
+    if line.strip() and not line.startswith("#")
+]
+owned = {r[0]: r[1:] for r in rows}
+for path in ("/version.txt", "/.release-please-manifest.json", "/CHANGELOG.md", "/.github/"):
+    check(owned.get(path) == ["@yonatangross"], f"code owner of {path} is the operator alone")
+check("*" not in owned, "no catch-all owner: ordinary PRs need no code-owner review")
 
 print(f"\nResults: {passes} passed, {fails} failed")
 sys.exit(1 if fails else 0)

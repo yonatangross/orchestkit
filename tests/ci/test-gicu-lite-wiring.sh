@@ -57,7 +57,7 @@ while IFS= read -r job; do
 done < "$TMP/jobs"
 if [[ "$count" -gt 10 && -z "$missing" ]]; then ok "all $count jobs aggregated"; else bad "not aggregated ($count jobs):$missing"; fi
 if grep -qF 'group: ci-${{ github.event_name }}-${{ github.ref }}' "$CI"; then ok "a push cannot cancel the nightly"; else bad "event missing from the concurrency group"; fi
-if grep -qE 'gh pr merge|enable-pull-request-automerge' "$ROOT/.github/workflows/weekly-release.yml" "$ROOT/.github/workflows/release-please.yml" "$ROOT/.github/workflows/release-approval.yml"; then bad "a release workflow merges"; else ok "no release workflow merges"; fi
+if grep -qE 'gh pr merge|enable-pull-request-automerge' "$ROOT/.github/workflows/weekly-release.yml" "$ROOT/.github/workflows/release-please.yml" "$ROOT/.github/workflows/release-guard.yml"; then bad "a release workflow merges"; else ok "no release workflow merges"; fi
 if grep -qE '^  schedule:' "$ROOT/.github/workflows/release-please.yml"; then bad "release-please.yml has its own cron"; else ok "one cron owner"; fi
 if grep -qF "cron: '0 6 * * 0'" "$ROOT/.github/workflows/weekly-release.yml"; then ok "Sunday 06:00 UTC"; else bad "cron moved"; fi
 
@@ -75,6 +75,7 @@ mutate() {
   rm -rf "$copy"
   mkdir -p "$copy/.github" "$copy/scripts"
   cp -R "$ROOT/.github/workflows" "$copy/.github/workflows"
+  cp "$ROOT/.github/CODEOWNERS" "$copy/.github/CODEOWNERS"
   cp -R "$ROOT/scripts/ci" "$copy/scripts/ci"
   if ! python3 -c 'import sys,pathlib
 p=pathlib.Path(sys.argv[1]); s=p.read_text(); old,new=sys.argv[2],sys.argv[3]
@@ -92,7 +93,13 @@ sys.exit(1) if old not in s else p.write_text(s.replace(old,new,1))' "$copy/$fil
 
 echo "4. mutation arms"
 RP=.github/workflows/release-please.yml
-mutate "a push may open a release PR" "$RP" 'skip_pr=true' 'skip_pr=false'
+TRAIN=.github/workflows/weekly-release.yml
+GUARD=.github/workflows/release-guard.yml
+mutate "the engine may open a release PR" "$RP" 'skip-github-pull-request: true' 'skip-github-pull-request: false'
+mutate "a blank hotfix reason is accepted" "$TRAIN" '-lt 10 ]' '-lt 0 ]'
+mutate "a rejected trigger still opens" "$TRAIN" '    needs: validate' '    needs: validate
+    if: always()'
+mutate "a push heals the release branch again" "$RP" "if: \${{ !cancelled() && github.event_name != 'push' }}" 'if: ${{ !cancelled() }}'
 mutate "audit job gets a false conjunct" .github/workflows/ci.yml \
   "needs.heavy-scope.outputs.deps == 'false') }}" "needs.heavy-scope.outputs.deps == 'false') && false }}"
 mutate "audit fails open, old text kept in a comment" .github/workflows/ci.yml \
@@ -104,9 +111,13 @@ mutate "ratchet fails open, old text kept in a comment" .github/workflows/ci.yml
 mutate "coverage exempted on the release PR again" .github/workflows/ci.yml \
   "needs.security-tests.result == 'success' && !(needs.heavy-scope.result == 'success' && needs.heavy-scope.outputs.hooks == 'false')" \
   "needs.security-tests.result == 'success' && needs.rp-gate.outputs.skip != 'true' && !(needs.heavy-scope.result == 'success' && needs.heavy-scope.outputs.hooks == 'false')"
-mutate "anyone's approval releases" scripts/ci/release-approval.sh 'select(.user.login == $who)' 'select(.user.login != "")'
-mutate "armed auto-merge is let through" scripts/ci/release-approval.sh '"$armed" == "yes"' '"$armed" == "never"'
-mutate "a stale approval releases" scripts/ci/release-approval.sh '"APPROVED $head_sha"' '"APPROVED $head_sha" || "$decision" == APPROVED*'
+mutate "armed auto-merge is let through" scripts/ci/release-guard.sh 'select(.auto_merge != null)' 'select(.auto_merge == "never")'
+mutate "only the triggering PR is judged" scripts/ci/release-guard.sh '"$tmp/pr.json" "$tmp/at-sha.json")' '"$tmp/pr.json")'
+mutate "arming no longer reruns the guard" "$GUARD" 'auto_merge_enabled, ' ''
+mutate "the guard gains an untrusted trigger" "$GUARD" '  pull_request_target: # zizmor' '  pull_request_review:
+  pull_request_target: # zizmor'
+mutate "a catch-all owner returns" .github/CODEOWNERS '/.github/ @yonatangross' '* @yonatangross
+/.github/ @yonatangross'
 
 echo
 echo "Results: $PASS passed, $FAIL failed"

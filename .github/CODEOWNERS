@@ -1,11 +1,14 @@
 # CODEOWNERS — OrchestKit
 # https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-code-owners
+#
+# Deliberately narrow: with "Require review from Code Owners" on main, only a PR
+# touching one of these paths needs the operator's review. Every release PR
+# changes the three release files. .github/ is owned so a PR cannot loosen this
+# file or the release workflows without that same review.
+#
+# Do not add a `*` line: it would require that review on every PR.
 
-# Default owner for everything
-* @yonatangross
-
-# Critical paths (require explicit review)
-.github/ @yonatangross
-src/hooks/ @yonatangross
-manifests/ @yonatangross
-CLAUDE.md @yonatangross
+/.github/ @yonatangross
+/version.txt @yonatangross
+/.release-please-manifest.json @yonatangross
+/CHANGELOG.md @yonatangross

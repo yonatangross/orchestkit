@@ -1,0 +1,49 @@
+# Release guard (GICU-lite, 2026-12-08). DEFENSE IN DEPTH, not the control.
+#
+# The control on shipping is repository settings: a code-owner review on the
+# release files, no bypass for apps, auto-merge off. This job only turns the
+# required check `release-guard` red while auto-merge is armed on a release PR.
+# It cannot see who presses merge and does not judge approvals.
+#
+# auto_merge_enabled starts a new run, so the required check goes back to
+# pending, then red. The seconds before GitHub queues that run are not covered.
+#
+# zizmor dangerous-triggers: accepted. pull_request_target takes this file from
+# main, so the PR being judged cannot rewrite it. No PR code is checked out or
+# run, the token is read-only and no secret is referenced.
+
+name: Release Guard
+
+on:
+  pull_request_target: # zizmor: ignore[dangerous-triggers]
+    types: [opened, synchronize, reopened, ready_for_review, edited, auto_merge_enabled, auto_merge_disabled]
+    branches: [main]
+
+permissions: {}
+
+concurrency:
+  group: release-guard-${{ github.event.pull_request.number }}
+  cancel-in-progress: false
+
+jobs:
+  guard:
+    name: release-guard
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - name: Trusted gate code (default branch)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          sparse-checkout: scripts/ci
+          persist-credentials: false
+
+      - name: Refuse an armed release PR
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: bash scripts/ci/release-guard.sh
