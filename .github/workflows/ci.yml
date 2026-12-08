@@ -2,20 +2,22 @@ name: Tests & Security
 
 on:
   push:
-    branches: [main, dev]
+    branches: [main]
   pull_request:
-    branches: [main, dev]
+    branches: [main]
   merge_group:
   workflow_dispatch:
   schedule:
-    # Nightly at 2 AM UTC
+    # Nightly at 2 AM UTC. Owns the heavy gates that PRs and pushes skip
+    # (see the heavy-scope job).
     - cron: '0 2 * * *'
 
 permissions: {}
 
-# Cancel in-progress runs on new commits to same branch
+# Cancel in-progress runs on new commits to same branch. The event is part of
+# the group so a push to main cannot cancel the nightly run on the same ref.
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 
 env:
@@ -32,6 +34,38 @@ jobs:
     permissions:
       contents: read
       pull-requests: read
+
+  # Which heavy gates this run owes (GICU-lite). Policy and file lists live in
+  # scripts/ci/heavy-scope.sh. Consumers skip only on a successful, explicit
+  # "false", and CI Summary fails when this job does not succeed.
+  heavy-scope:
+    name: Heavy Scope
+    permissions:
+      contents: read
+      pull-requests: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    outputs:
+      deps: ${{ steps.scope.outputs.deps }}
+      hooks: ${{ steps.scope.outputs.hooks }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts/ci
+
+      - name: Decide
+        id: scope
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT_NAME: ${{ github.event_name }}
+          HEAD_REF: ${{ github.head_ref }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+          bash scripts/ci/heavy-scope.sh > scope.txt
+          cat scope.txt
+          cat scope.txt >> "$GITHUB_OUTPUT"
 
   # ============================================================================
   # STAGE 0: Build + Artifacts (< 1m)
@@ -417,6 +451,9 @@ jobs:
     name: Dependency Audit
     permissions:
       contents: read
+    # PRs that touch dependency files, release PRs, nightly and dispatch.
+    needs: heavy-scope
+    if: ${{ !cancelled() && !(needs.heavy-scope.result == 'success' && needs.heavy-scope.outputs.deps == 'false') }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -941,6 +978,7 @@ jobs:
     name: Agents & Skills
     permissions:
       contents: read
+      pull-requests: read  # the scope step reads the PR's file list
     needs: [build-plugins]
     runs-on: ubuntu-latest
     timeout-minutes: 45  # was 20: the warnings ratchet step below runs the full suite (about 12 minutes on a runner)
@@ -1007,7 +1045,30 @@ jobs:
       # sibling workflow, which would only report. Never set ORK_WARNINGS_BASELINE or
       # ORK_WARNINGS_BASELINES_FILE here: that would let a workflow raise a baseline.
       # It is the full run (the same one `npm test` does): the baselines were measured on it.
+      #
+      # GICU-lite 2026-12-08: the full run took about 12 of this job's 13 minutes on
+      # every PR. It now runs on the release PR, nightly, dispatch, and PRs that
+      # touch the runner, the baselines, scripts/ci or ci.yml. A warning that grows
+      # on another PR shows in the nightly run and blocks the release PR. The scope
+      # is decided in THIS job, not read from heavy-scope: a `needs:` that failed
+      # would skip the whole required job, and a skipped required check passes.
+      - name: Decide whether the full run is owed
+        id: scope
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT_NAME: ${{ github.event_name }}
+          HEAD_REF: ${{ github.head_ref }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+          bash scripts/ci/heavy-scope.sh > scope.txt
+          cat scope.txt
+          cat scope.txt >> "$GITHUB_OUTPUT"
+          rm scope.txt
+
       - name: Warnings ratchet (every category)
+        if: steps.scope.outputs.full != 'false'
         shell: bash
         run: |
           export CLAUDE_PROJECT_DIR="${{ github.workspace }}"
@@ -1183,8 +1244,9 @@ jobs:
     name: Hook Coverage
     permissions:
       contents: read
-    needs: [unit-tests, security-tests, rp-gate]
-    if: ${{ !cancelled() && needs.unit-tests.result == 'success' && needs.security-tests.result == 'success' && !(needs.rp-gate.result == 'success' && needs.rp-gate.outputs.skip == 'true') }}
+    needs: [unit-tests, security-tests, rp-gate, heavy-scope]
+    # Also hooks-touching PRs, nightly and dispatch only (GICU-lite).
+    if: ${{ !cancelled() && needs.unit-tests.result == 'success' && needs.security-tests.result == 'success' && !(needs.rp-gate.result == 'success' && needs.rp-gate.outputs.skip == 'true') && !(needs.heavy-scope.result == 'success' && needs.heavy-scope.outputs.hooks == 'false') }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -1244,7 +1306,7 @@ jobs:
     name: CI Summary
     permissions:
       contents: read
-    needs: [rp-gate, build-plugins, lint, security-audit, secret-scanning, playground-check, unit-tests, hook-typescript-tests, security-tests, integration-tests, performance-tests, compliance-tests, agent-skill-tests, manifest-schema-tests, eval-static, system-tests, coverage-report]
+    needs: [rp-gate, heavy-scope, build-plugins, mods-validation, lint,security-audit, secret-scanning, playground-check, unit-tests, hook-typescript-tests, security-tests, integration-tests, performance-tests, compliance-tests, agent-skill-tests, manifest-schema-tests, eval-static, system-tests, coverage-report]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     if: always()
@@ -1257,7 +1319,9 @@ jobs:
           echo "Lint: ${{ needs.lint.result }}"
           echo "Security Audit: ${{ needs.security-audit.result }}"
           echo "Secret Scanning: ${{ needs.secret-scanning.result }}"
-          echo "PR Playground: ${{ needs.playground-check.result }}  (required check — gates merge on its own; not re-aggregated here)"
+          echo "PR Playground: ${{ needs.playground-check.result }}"
+          echo "Mods: ${{ needs.mods-validation.result }}"
+          echo "Heavy Scope: ${{ needs.heavy-scope.result }}"
           echo "Unit Tests: ${{ needs.unit-tests.result }}"
           echo "Hook TS Tests: ${{ needs.hook-typescript-tests.result }}"
           echo "Security Tests: ${{ needs.security-tests.result }}"
@@ -1270,24 +1334,16 @@ jobs:
           echo "System Tests: ${{ needs.system-tests.result }}"
           echo "Coverage Report: ${{ needs.coverage-report.result }}"
 
-          # ADVISORY jobs are reported above but MUST NOT fail this summary.
-          #
-          # playground-check asks for a hand-authored HTML playground per PR.
-          # It IS in the repo's required-status-checks list, so a red
-          # playground-check already makes the PR unmergeable on its own.
-          # This summary is ALSO required, so counting playground-check in the
-          # blocking loop below would fail the same PR twice for one cause and
-          # obscure which gate actually needs attention. It is therefore
-          # reported here but deliberately NOT re-aggregated.
-          #
-          # Do not describe this gate as "advisory" — it blocks. The exemptions
-          # are branch-based (bot PRs, and the dependabot/ release-please/
-          # renovate/ chore-cc-snapshot-/ ci/ prefixes), not severity-based.
+          # This summary is the one fan-in for ci.yml (GICU-lite): it aggregates
+          # EVERY job here, so branch protection can require it alone for this
+          # workflow. playground-check blocks; its exemptions are branch-based
+          # (bot PRs and the dependabot/ release-please/ renovate/
+          # chore-cc-snapshot-/ ci/ prefixes), not severity-based.
           if [[ "${{ needs.playground-check.result }}" == "failure" ]]; then
-            echo "::warning title=PR Playground::No playground found for this PR. The PR Playground check is REQUIRED and will block merge until this is resolved (this summary does not re-aggregate it). Add docs/<branch-slug>/*.html, or use a documented exempt branch prefix if the change has no user-visible surface."
+            echo "::error title=PR Playground::No playground found for this PR. Add docs/<branch-slug>/*.html, or use a documented exempt branch prefix if the change has no user-visible surface."
           fi
 
-          # Fail only on explicit failures (skipped jobs are OK - they use path filters)
+          # Fail only on explicit failures (skipped jobs are OK - they are scoped by job-level if)
           FAILED=0
           # The release-please gate is the one job a "skipped" result cannot
           # excuse: a gate that failed, cancelled or skipped means the heavy
@@ -1297,8 +1353,14 @@ jobs:
             echo "::error::rp-gate result is ${{ needs.rp-gate.result }}, not success: the release-please diff gate could not decide"
             FAILED=1
           fi
+          if [[ "${{ needs.heavy-scope.result }}" != "success" ]]; then
+            echo "::error::heavy-scope result is ${{ needs.heavy-scope.result }}, not success: the heavy gate scope was not decided"
+            FAILED=1
+          fi
           for result in \
             "${{ needs.build-plugins.result }}" \
+            "${{ needs.mods-validation.result }}" \
+            "${{ needs.playground-check.result }}" \
             "${{ needs.lint.result }}" \
             "${{ needs.security-audit.result }}" \
             "${{ needs.secret-scanning.result }}" \

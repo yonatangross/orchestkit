@@ -5,10 +5,13 @@
 # - CHANGELOG.md generation
 # - GitHub Release creation
 #
-# How it works:
-# 1. On every push to main, release-please analyzes commits
-# 2. It creates/updates a "Release PR" with version bump and changelog
-# 3. When you merge the Release PR, it creates a GitHub Release + tag
+# How it works (weekly train, GICU-lite 2026-12-08):
+# 1. weekly-release.yml dispatches this on Sundays 06:00 UTC, or on dispatch for a
+#    hotfix, to open or refresh the "Release PR" (version bump + changelog)
+# 2. A push to main tags a just-merged Release PR and keeps an already open one
+#    current. It never opens a new one.
+# 3. The operator merging the Release PR creates the GitHub Release + tag.
+#    Nothing here merges it.
 #
 # Configuration lives in:
 # - .release-please-config.json (changelog sections, extra-files)
@@ -28,12 +31,8 @@ on:
   push:
     branches:
       - main
-  # Weekly cron floor — prevents release drought when feat commits sit on main
-  # without triggering a release-please PR update. Runs Mondays 09:00 UTC.
-  # Release-please skips when there's nothing to release, so no empty PRs.
-  # See #1451 / CONTRIBUTING.md "Release Cadence".
-  schedule:
-    - cron: '0 9 * * 1'
+  # The weekly cron lives in weekly-release.yml, which dispatches this
+  # workflow. See CONTRIBUTING.md "Release Cadence".
   workflow_dispatch:
 
 permissions: read-all
@@ -73,9 +72,30 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
+      # Weekly train: only a dispatch (by hand or from
+      # weekly-release.yml) opens a release PR. A push refreshes one that is
+      # already open, so its changelog matches what merging it would ship.
+      # A failed lookup fails the job: guessing either way is wrong.
+      - name: Decide whether this run may open a release PR
+        id: mode
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          set -euo pipefail
+          skip_pr=false
+          if [ "$EVENT_NAME" = "push" ]; then
+            open=$(gh pr list --state open --json headRefName \
+                     --jq '[.[] | select(.headRefName | startswith("release-please--"))] | length')
+            if [ "$open" = "0" ]; then skip_pr=true; fi
+          fi
+          echo "skip_pr=${skip_pr}" >> "$GITHUB_OUTPUT"
+          echo "::notice::event=${EVENT_NAME} skip_release_pr=${skip_pr}"
+
       - id: release
         uses: googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7  # v5.0.0
         with:
+          skip-github-pull-request: ${{ steps.mode.outputs.skip_pr }}
           config-file: .release-please-config.json
           manifest-file: .release-please-manifest.json
           token: ${{ steps.app-token.outputs.token }}

@@ -2,11 +2,11 @@ name: Quality Report
 
 on:
   push:
-    branches: [main, dev]
+    branches: [main]
   pull_request:
-    branches: [main, dev]
+    branches: [main]
     # Not a required check. On PRs it runs only when its coverage inputs
-    # change; push to main/dev, merge queues and the nightly run cover the
+    # change; push to main, merge queues and the nightly run cover the
     # rest (tests/unit/test-ci-pr-scope.sh).
     paths:
       - 'src/hooks/**'
