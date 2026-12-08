@@ -2,39 +2,39 @@
   "mode": "split",
   "bundles": {
     "permission": {
-      "size": 34355,
-      "sizeKB": "33.55",
-      "exports": 77
+      "size": 34172,
+      "sizeKB": "33.37",
+      "exports": 75
     },
     "pretool": {
-      "size": 177217,
-      "sizeKB": "173.06",
-      "exports": 93
+      "size": 177032,
+      "sizeKB": "172.88",
+      "exports": 91
     },
     "posttool": {
-      "size": 151349,
-      "sizeKB": "147.80",
-      "exports": 75
+      "size": 151164,
+      "sizeKB": "147.62",
+      "exports": 73
     },
     "prompt": {
-      "size": 94515,
-      "sizeKB": "92.30",
-      "exports": 164
+      "size": 94330,
+      "sizeKB": "92.12",
+      "exports": 162
     },
     "lifecycle": {
-      "size": 111886,
-      "sizeKB": "109.26",
-      "exports": 75
+      "size": 110129,
+      "sizeKB": "107.55",
+      "exports": 73
     },
     "stop": {
-      "size": 40246,
-      "sizeKB": "39.30",
-      "exports": 59
+      "size": 40063,
+      "sizeKB": "39.12",
+      "exports": 57
     },
     "subagent": {
-      "size": 62913,
-      "sizeKB": "61.44",
-      "exports": 93
+      "size": 62731,
+      "sizeKB": "61.26",
+      "exports": 91
     },
     "notification": {
       "size": 11948,
@@ -42,13 +42,13 @@
       "exports": 4
     },
     "skill": {
-      "size": 88816,
-      "sizeKB": "86.73",
-      "exports": 75
+      "size": 88634,
+      "sizeKB": "86.56",
+      "exports": 73
     }
   },
-  "totalSize": 773245,
-  "totalSizeKB": "755.12",
+  "totalSize": 770203,
+  "totalSizeKB": "752.15",
   "inputs": 96,
-  "avgBundleSizeKB": "83.90"
+  "avgBundleSizeKB": "83.57"
 }

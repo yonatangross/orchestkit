@@ -187,7 +187,7 @@ Here is what OrchestKit actually wires for memory today (verified against `src/h
 
 ### On Session Start
 
-`lifecycle/sync-session-dispatcher` materializes profile and antipattern rules into `.claude/rules/`. Claude Code itself loads project `MEMORY.md` at session start. There is no OrchestKit UserPromptSubmit hook that injects recent JSONL decisions on every prompt.
+`lifecycle/sync-session-dispatcher` materializes the user profile rules file. It writes nothing into your project's `.claude/rules/`. Claude Code itself loads project `MEMORY.md` at session start. There is no OrchestKit UserPromptSubmit hook that injects recent JSONL decisions on every prompt.
 
 ### On MCP Memory Calls
 

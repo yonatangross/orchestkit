@@ -144,7 +144,8 @@ section "6. Every gated step hangs off ONE decision (no copy-paste drift)"
 # the number: it is that every gated step consumes the SAME gate output rather
 # than re-deriving the inertness decision, so raising it in step with the
 # workflow is the intended maintenance, not a weakening.
-EXPECTED_GATED_STEPS=3
+# 3 -> 4: added "Print playground link", which only prints, on the same output.
+EXPECTED_GATED_STEPS=4
 GATE_REFS=$(count_matches "steps.gate.outputs.required == 'true'" "$WORKFLOW")
 if [ "$GATE_REFS" -eq "$EXPECTED_GATED_STEPS" ]; then
   log_pass "all $EXPECTED_GATED_STEPS gated steps consume the single gate output"

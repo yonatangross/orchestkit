@@ -58,7 +58,7 @@ Build React 19/TypeScript components using concurrent features, optimistic updat
 Build and review UI against retrieved current references, not recall alone. A controlled A/B (OrchestKit, 2026-06) showed an ungrounded reviewer missed subtle, knowledge-dependent issues (a hydration mismatch, a stale closure in a hook, a missing a11y role or label, an unkeyed list, an effect dependency bug) that a grounded reviewer caught. The gain came from relevant grounding, not generic context. Before building or reviewing:
 1. **Current idioms**: use `WebSearch`/`WebFetch` or `context7` for the React, framework, Zod, Tailwind and animation APIs at the versions the project pins (read the lockfile or manifest; a version-specific deprecation is what recall alone misses), plus WCAG 2.2 AA criteria.
 2. **Reference library**: if a design or frontend reference library is configured, consult it. All such sources are optional.
-3. **Project rules**: cross-check against `.claude/rules/antipatterns.md` and the project's design tokens.
+3. **Project rules**: cross-check against the project's own rules (`.claude/rules/`, if present) and the project's design tokens.
 If no external source is reachable, proceed on the skills and standards below, say so, and do not claim version accuracy you could not verify. Cite what you retrieve (doc IDs, library versions, WCAG criterion numbers) in your output.
 
 <investigate_before_answering>

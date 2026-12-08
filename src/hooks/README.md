@@ -173,7 +173,6 @@ Enhance user prompts with additional context before processing.
 
 **Examples:**
 - `prompt/context-injector` - Inject session context
-- `prompt/antipattern-warning` - Warn about known anti-patterns
 - `prompt/skill-auto-suggest` - Suggest relevant skills
 
 ### Lifecycle Hooks
@@ -1405,6 +1404,8 @@ OrchestKit hooks are managed defaults. Users retain full control to disable any 
 See the async hooks section above for detailed async hook patterns.
 
 ## Registry changelog (archived from hooks.json description, 2026-07-18)
+
+(count unchanged, 2026-12-07, #5571): ork no longer writes `.claude/rules/antipatterns.md` into projects. `prompt/antipattern-warning` and its `materializeAntipatternRules` call in `lifecycle/sync-session-dispatcher` are deleted, with `ORK_NO_RULE_SEED` and the `rulesFileMatches`/`rulesFileExists` helpers only it used. Existing copies stay on disk and CC keeps loading them until the user deletes them; hooks never delete rules files. No hooks.json registration moved: the materializer ran inside the SessionStart dispatcher.
 
 (count 132 to 129, 2026-12-07, lean cut round 3): removed `lifecycle/file-changed`, `teammate-idle/team-quality-gate` and `teammate-idle/team-synthesis-trigger`. Their only output was `additionalContext`, which `bin/output-guard.mjs` strips on FileChanged and drops on TeammateIdle, and they had no other effect. `lifecycle/cwd-changed` returns `watchPaths` only (its stack and skill hint was stripped the same way, and the `shell_cwd` it wrote had no reader since `git-validator` was deleted). `stop/session-summary` and `lifecycle/session-handoff-generator` read a tool counter that nothing writes, so the capture suggestion never fired and every handoff said `interrupted`; the suggestion, `tools_used` and that status branch are gone. `stop/task-completion-check` no longer reads the legacy todos file (no writer). `subagent-start/subagent-validator` drops the permission profile (stripped on SubagentStart) and the missing-skill stderr line. The SubagentStop dispatcher no longer calls `feedback-loop`, which hooks.json already runs. `pretool/skill/skill-tracker` keeps writing `skill-usage.log`: `.claude/scripts/skill-analyzer.sh` reads it. Follow-up, not changed here: Claude Code documents `additionalContext` for SubagentStart, and the output guard still strips it.
 

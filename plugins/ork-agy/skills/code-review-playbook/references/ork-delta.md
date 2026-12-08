@@ -45,8 +45,7 @@ Upstream: src/skills/review-pr/SKILL.md
 
 ## Reject a jwt.decode call that omits an explicit algorithms argument
 
-Why: `.claude/rules/antipatterns.md` lists "manual jwt validation" as a repo-level
-anti-pattern, and this was the one concrete, non-generic finding in the retired
+Why: manual JWT validation is a known anti-pattern, and this was the one concrete, non-generic finding in the retired
 `examples/pr-review-walkthrough.md`. Without `algorithms=[...]` a forged `none`-algorithm
 token verifies. Distilled from the retired examples/pr-review-walkthrough.md; no traced
 incident.

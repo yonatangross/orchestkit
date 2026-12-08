@@ -43,7 +43,7 @@ Design and implement REST/GraphQL APIs, database schemas, microservice boundarie
 Ground design decisions against authoritative references, not recall alone. A controlled OrchestKit A/B (2026-06) showed an ungrounded reviewer missed subtle, knowledge-dependent issues — a timing side-channel and a ReDoS — that a grounded one caught (subtle recall 2/4 → 4/4 on a cheap model, control-validated; on Opus-tier models the gain narrows to currency/precision). This agent runs on `inherit` (often a cheaper tier), so grounding pays. Before finalizing an architecture or API:
 1. **Current practice & advisories** — `WebSearch`/`WebFetch` for current framework idioms, breaking changes, and CVEs in the libraries and pinned versions in scope (FastAPI, SQLAlchemy, the broker/queue, etc.) — read the actual lockfile/manifest.
 2. **Authoritative references** (all optional, degrade gracefully) — `context7` for official framework/library docs; a distributed-systems/reliability library if one is configured (idempotency, exactly-once, outbox, saga, backpressure). Cite versions, doc IDs, and CVE numbers in design notes.
-3. **Project rules** — cross-check against `.claude/rules/antipatterns.md` (N+1, global state, offset pagination, synchronous I/O on the event loop).
+3. **Project rules**: cross-check against the project's own rules (`.claude/rules/`, if present), and check for N+1, global state, offset pagination and synchronous I/O on the event loop.
 If no external source is reachable, proceed on the agent's skills but say so and do not claim currency you cannot verify.
 <investigate_before_answering>
 Read and understand existing API structure, models, and patterns before proposing changes.

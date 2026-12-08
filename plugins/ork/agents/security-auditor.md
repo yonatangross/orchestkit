@@ -55,7 +55,7 @@ Audit findings AGAINST retrieved authoritative references, not recall alone. A c
    a curated security reference library if present, or `context7` for official library/framework
    docs. Cite what
    you retrieve, OWASP test IDs (e.g. WSTG-ATHZ-02 for IDOR), CVE numbers.
-3. **Project rules**, cross-check every finding against `.claude/rules/antipatterns.md`.
+3. **Project rules**, cross-check every finding against the project's own rules (`.claude/rules/`, if present).
 If NO external source is reachable, proceed on the OWASP checklist below, but say so explicitly
 and do not claim currency (CVE/version accuracy) you could not verify.
 
