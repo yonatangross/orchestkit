@@ -15,12 +15,21 @@ hashed, and a word whose digest is in the list is a hit. A long run is only
 checked whole, so a base64 hash cannot hit by chance. Homoglyphs from other
 alphabets are not folded.
 
-Output is only the place of a hit, never its text, and never a path that holds a
-name (that path is shown as "file #N", N being its place in the changed-path list):
+Output is only the place of a hit, never its text, and never a path (a path is shown
+as "file #N", N being its place in the changed-path list; a filename can hold a
+newline or a workflow command, so no filename is ever printed):
     a private name was found at <place>
 
 Exit 0 clean, 1 a name was found, 2 the check could not run (no digests, a git
-failure, no base). A check that could not run must never read as a pass.
+failure, no base). A check that could not run prints "COULD NOT RUN: <fixed code>",
+never exception text, and must never read as a pass.
+
+With --stop-commands the output is wrapped in the runner's stop-commands marker with
+a random token, so nothing printed in between can act as a workflow command.
+
+--event FILE reads the title, body and branch from the event payload (the JSON file
+named by GITHUB_EVENT_PATH). A workflow must use it instead of passing them through
+step env or arguments, because the runner prints a step's env into the public log.
 
 The CI job runs this script and the digest list from the BASE commit, against the
 PR head as data (see .github/workflows/private-names.yml), so a PR cannot edit its
@@ -28,7 +37,8 @@ own check.
 
 Usage:
     check-private-names.py --base REF [--head REF] [--repo DIR] [--hashes FILE]
-                           [--title=TEXT] [--branch=NAME] [--body-file FILE]
+                           [--event FILE | --title=TEXT --branch=NAME --body-file FILE]
+                           [--stop-commands]
     check-private-names.py --tree REF [--repo DIR] [--hashes FILE]
 """
 
@@ -37,7 +47,9 @@ from __future__ import annotations
 import argparse
 import functools
 import hashlib
+import json
 import re
+import secrets
 import subprocess
 import sys
 import unicodedata
@@ -48,8 +60,16 @@ RUN = re.compile(r"[A-Za-z0-9]+")
 CAMEL = re.compile(r"[A-Z]+(?![a-z])|[A-Z]?[a-z]+|[0-9]+")
 LONG_RUN = 40
 # A subresource-integrity hash (a lockfile's "integrity" value) is random base64; its
-# "/" and "+" cut it into short runs that can spell a word by chance.
-SRI = re.compile(r"sha(?:1|256|384|512)-[A-Za-z0-9+/=]{20,}")
+# "/" and "+" cut it into short runs that can spell a word by chance. It is skipped only
+# as the value of an `integrity` field in a lockfile, with the exact base64 length of
+# its digest, and never in a path, title, branch, body or any other file.
+LOCKFILES = frozenset({"package-lock.json", "npm-shrinkwrap.json", "pnpm-lock.yaml", "yarn.lock"})
+INTEGRITY = re.compile(
+    r"""(\bintegrity["']?\s*[:=]?\s*["']?)"""
+    r"(?:sha1-[A-Za-z0-9+/]{27}=|sha256-[A-Za-z0-9+/]{43}=|sha384-[A-Za-z0-9+/]{64}"
+    r"|sha512-[A-Za-z0-9+/]{86}==)"
+    r"""(?=["',}\s]|$)"""
+)
 HUNK = re.compile(rb"^@@ -\S+ \+(\d+)(?:,(\d+))? @@")
 
 
@@ -74,7 +94,7 @@ def normalise(text: str) -> str:
 
 def words(text: str) -> set[str]:
     found = set()
-    for run in RUN.findall(SRI.sub(" ", normalise(text))):
+    for run in RUN.findall(normalise(text)):
         found.add(run.lower())
         if len(run) <= LONG_RUN:
             found.update(part.lower() for part in CAMEL.findall(run))
@@ -92,6 +112,11 @@ class Matcher:
     def has_name(self, text: str) -> bool:
         return any(self._word(w) for w in words(text))
 
+    def line_has_name(self, path: str, line: str) -> bool:
+        if path.rsplit("/", 1)[-1] in LOCKFILES:
+            line = INTEGRITY.sub(r"\1 ", line)
+        return self.has_name(line)
+
 
 def decode(data: bytes) -> str:
     return data.decode("utf-8", errors="replace")
@@ -99,7 +124,7 @@ def decode(data: bytes) -> str:
 
 class Git:
     def __init__(self, repo: str) -> None:
-        self.base = ["git", "-C", repo, "-c", "core.quotePath=false"]
+        self.base = ["git", "--literal-pathspecs", "-C", repo, "-c", "core.quotePath=false"]
 
     def run(self, *args: str) -> bytes:
         done = subprocess.run([*self.base, *args], capture_output=True, check=False)
@@ -147,18 +172,28 @@ def added_lines(git: Git, span: str, old: str, new: str) -> list[tuple[int, str]
     return out
 
 
-def label(matcher: Matcher, path: str, index: int) -> str:
-    return f"file #{index}" if matcher.has_name(path) else path
+def label(index: int) -> str:
+    return f"file #{index}"
+
+
+def read_event(path: str) -> tuple[str, str, str]:
+    """(title, body, branch) from the pull_request event payload."""
+    data = json.loads(Path(path).read_text(encoding="utf-8"))
+    pr = data["pull_request"]
+    return (pr.get("title") or "", pr.get("body") or "", pr["head"]["ref"] or "")
 
 
 def scan_pr(args: argparse.Namespace, matcher: Matcher, git: Git) -> list[str]:
     hits: list[str] = []
-    if args.title and matcher.has_name(args.title):
+    title, branch = args.title, args.branch
+    body = decode(Path(args.body_file).read_bytes()) if args.body_file else ""
+    if args.event:
+        title, body, branch = read_event(args.event)
+    if title and matcher.has_name(title):
         hits.append("pr-title:1")
-    if args.branch and matcher.has_name(args.branch):
+    if branch and matcher.has_name(branch):
         hits.append("branch-name:1")
-    if args.body_file:
-        body = decode(Path(args.body_file).read_bytes())
+    if body:
         hits.extend(
             f"pr-body:{n}" for n, line in enumerate(body.splitlines(), 1) if matcher.has_name(line)
         )
@@ -171,11 +206,11 @@ def scan_pr(args: argparse.Namespace, matcher: Matcher, git: Git) -> list[str]:
 
     span = f"{args.base}...{args.head}"
     for index, (old, new) in enumerate(changed_paths(git, span), 1):
-        place = label(matcher, new, index)
+        place = label(index)
         if matcher.has_name(new) or (old != new and matcher.has_name(old)):
             hits.append(f"{place}:0")
         for lineno, text in added_lines(git, span, old, new):
-            if matcher.has_name(text):
+            if matcher.line_has_name(new, text):
                 hits.append(f"{place}:{lineno}")
     return hits
 
@@ -196,7 +231,7 @@ def scan_tree(args: argparse.Namespace, matcher: Matcher, git: Git) -> list[str]
     assert proc.stdin is not None and proc.stdout is not None
     try:
         for index, (path, kind, oid) in enumerate(entries, 1):
-            place = label(matcher, path, index)
+            place = label(index)
             if matcher.has_name(path):
                 hits.append(f"{place}:0")
             if kind != "blob":
@@ -209,7 +244,7 @@ def scan_tree(args: argparse.Namespace, matcher: Matcher, git: Git) -> list[str]
             data = proc.stdout.read(int(header[2]))
             proc.stdout.read(1)
             for n, line in enumerate(decode(data).splitlines(), 1):
-                if matcher.has_name(line):
+                if matcher.line_has_name(path, line):
                     hits.append(f"{place}:{n}")
     finally:
         proc.stdin.close()
@@ -226,18 +261,34 @@ def main() -> int:
     parser.add_argument("--title", default="")
     parser.add_argument("--branch", default="")
     parser.add_argument("--body-file", default="")
+    parser.add_argument("--event", default="")
+    parser.add_argument("--stop-commands", action="store_true")
     parser.add_argument("--hashes", default=str(Path(__file__).with_name("private-names.sha256")))
     args = parser.parse_args()
+    token = secrets.token_hex(16)
+    if args.stop_commands:
+        print(f"::stop-commands::{token}", flush=True)
+    try:
+        return run_check(args)
+    finally:
+        if args.stop_commands:
+            print(f"::{token}::", flush=True)
+
+
+def run_check(args: argparse.Namespace) -> int:
     if bool(args.base) == bool(args.tree):
-        print("COULD NOT RUN: give exactly one of --base and --tree", file=sys.stderr)
+        print("COULD NOT RUN: bad-arguments", file=sys.stderr)
         return 2
 
     try:
         matcher = Matcher(load_digests(Path(args.hashes)))
         git = Git(args.repo)
         hits = scan_tree(args, matcher, git) if args.tree else scan_pr(args, matcher, git)
-    except (OSError, ValueError, RuntimeError) as err:
-        print(f"COULD NOT RUN: {err}", file=sys.stderr)
+    except RuntimeError:
+        print("COULD NOT RUN: git-failed", file=sys.stderr)
+        return 2
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        print("COULD NOT RUN: bad-input", file=sys.stderr)
         return 2
 
     for place in dict.fromkeys(hits):

@@ -37,7 +37,8 @@ jobs:
   private-names:
     name: Private names
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    # Measured 0.69 s per changed file, so a 2000 file PR takes about 23 minutes.
+    timeout-minutes: 45
     permissions:
       contents: read
     steps:
@@ -70,23 +71,19 @@ jobs:
         with:
           python-version: "3.13"
 
-      - name: Write the PR body to a file
-        env:
-          PR_BODY: ${{ github.event.pull_request.body }}
-        run: printf '%s' "$PR_BODY" > "${RUNNER_TEMP}/pr-body.txt"
-
+      # The title, body and branch are attacker-controlled text and may hold the very
+      # name being checked. The runner prints a step's env into the public log, so they
+      # never go through env or arguments: the script reads them from the event payload
+      # file. Only the two commit ids (not private) are passed in env.
       - name: Check paths, lines, commit messages, title, body and branch
         env:
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
-          PR_TITLE: ${{ github.event.pull_request.title }}
-          PR_BRANCH: ${{ github.event.pull_request.head.ref }}
         run: >-
           python3 trusted/scripts/ci/check-private-names.py
           --repo head
           --base "${BASE_SHA}"
           --head "${HEAD_SHA}"
           --hashes trusted/scripts/ci/private-names.sha256
-          --title="${PR_TITLE}"
-          --branch="${PR_BRANCH}"
-          --body-file "${RUNNER_TEMP}/pr-body.txt"
+          --event "${GITHUB_EVENT_PATH}"
+          --stop-commands
