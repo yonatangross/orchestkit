@@ -221,14 +221,9 @@ const SECURITY_HOOKS = new Set([
 ]);
 
 /**
- * A security check that cannot run must block, not allow: exit 2 is the only
- * non-zero code Claude Code treats as a block (exit 1 is non-blocking).
- * Same set as SECURITY_HOOKS, by construction.
- */
-/**
- * A security hook that cannot read its input (not JSON, or over the size cap) cannot judge
- * the call: answer with one JSON block object and exit 0. Never the parse message, which can
- * quote the payload. Same set as SECURITY_HOOKS, by construction.
+ * A security hook that cannot read its input (not JSON, or an oversized Bash call) cannot
+ * judge the call: answer with one JSON block object and exit 0. Never the parse message,
+ * which can quote the payload. Callers test SECURITY_HOOKS.has(hookName) first.
  */
 function answerBlocked(why) {
   const reason = `The security check ${why}, so the call was blocked.`;
@@ -239,6 +234,11 @@ function answerBlocked(why) {
   process.exit(0);
 }
 
+/**
+ * A security hook that cannot run (no bundle, load error, no handler, another version's
+ * bundle) must block, not allow: exit 2 is the only non-zero code Claude Code treats as a
+ * block (exit 1 is non-blocking). Callers test SECURITY_HOOKS.has(hookName) first.
+ */
 function failClosed(reason) {
   process.stderr.write(`[orchestkit] BLOCKED: ${reason}\n`);
   process.exit(2);
@@ -587,6 +587,15 @@ function refuseOversized() {
     // printing. It sits outside the try/catch below, so the >512KB guard added
     // for an image paste (#620) crashed the hook rather than degrading it (#3415).
     process.stderr.write(`[orchestkit] WARNING: stdin truncated at ${truncKB}KB (max ${MAX_STDIN_BYTES / 1024}KB) for hook "${hookName}" - large payload (image paste?)\n`);
+    // The tool guards cannot judge a Bash call they could not read in full, and padding is
+    // the obvious way to push one past the cap. Block it. Any other tool (a Write or Edit
+    // with a large body) keeps the old pass-through, and so does an unnamed tool_name that
+    // is not Bash. The first real "tool_name" key is read from what arrived; a quoted copy
+    // inside a string is backslash-escaped and does not match.
+    if (hookName === 'pretool/guards') {
+      const named = /"tool_name"\s*:\s*"([^"\\]*)"/.exec(input);
+      if (!named || named[1] === 'Bash') answerBlocked('could not read a Bash call over the size limit');
+    }
     try {
       // Try to parse what we have — likely incomplete JSON, so fall back to empty
       const parsedInput = input.trim() ? JSON.parse(input) : {};

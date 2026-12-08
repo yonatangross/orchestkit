@@ -11,8 +11,8 @@
  * Use case: CI pipelines that need human approval for destructive ops
  * (e.g., database migrations, production deploys, force pushes).
  *
- * Only fires when CLAUDE_HEADLESS=1 (set by -p mode).
- * Configurable via ORCHESTKIT_DEFER_TOOLS env var (comma-separated tool patterns).
+ * Only fires in a headless run (see isHeadless below: an SDK entrypoint, or one of two flags).
+ * ORCHESTKIT_DEFER_TOOLS (comma-separated tool patterns) adds patterns, never removes one.
  *
  * @hook PreToolUse
  * @since CC 2.1.89
@@ -74,13 +74,18 @@ function matchesPattern(toolName: string, command: string, pattern: string): boo
 }
 
 /**
- * True for a headless (`claude -p`) run. Claude Code 2.1.339 sets neither flag below in
- * a plain `-p` run (measured: PreToolUse saw both unset), but it does set
- * CLAUDE_CODE_ENTRYPOINT=sdk-cli there, and "cli" in an interactive session. The entrypoint
- * is not in the public hook docs, so the two flags stay as extra triggers.
+ * True for a headless run. Claude Code 2.1.339 sets neither flag below in a plain
+ * `claude -p` run (measured: PreToolUse saw both unset), but it does set
+ * CLAUDE_CODE_ENTRYPOINT=sdk-cli there, and "cli" in an interactive session (measured).
+ * The 2.1.339 binary lists exactly three SDK host values together: sdk-cli, sdk-ts and
+ * sdk-py. sdk-ts and sdk-py are matched on that listing, not on a run (not measured).
+ * Any other value, including unset and "cli", is not headless. The entrypoint is not in
+ * the public hook docs, so the two flags stay as extra triggers.
  */
+const HEADLESS_ENTRYPOINTS = new Set(['sdk-cli', 'sdk-ts', 'sdk-py']);
+
 export function isHeadless(env: NodeJS.ProcessEnv = process.env): boolean {
-  return Boolean(env.CLAUDE_HEADLESS) || Boolean(env.CLAUDE_NONINTERACTIVE) || env.CLAUDE_CODE_ENTRYPOINT === 'sdk-cli';
+  return Boolean(env.CLAUDE_HEADLESS) || Boolean(env.CLAUDE_NONINTERACTIVE) || HEADLESS_ENTRYPOINTS.has(env.CLAUDE_CODE_ENTRYPOINT ?? '');
 }
 
 export function headlessDefer(input: HookInput, ctx: HookContext = NOOP_CTX): HookResult {

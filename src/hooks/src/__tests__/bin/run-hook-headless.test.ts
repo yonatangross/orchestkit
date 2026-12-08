@@ -53,6 +53,14 @@ describe('headless deferral through the real runner, no flags set', () => {
     expect(decision(run('cli', CONFIGURED))).not.toBe('defer');
   });
 
+  it.each(['sdk-ts', 'sdk-py'])('defers for the SDK entrypoint %s', (value) => {
+    expect(decision(run(value, CONFIGURED))).toBe('defer');
+  });
+
+  it('does not defer for an entrypoint that only starts with sdk', () => {
+    expect(decision(run('sdk-other', CONFIGURED))).not.toBe('defer');
+  });
+
   it('does not defer when the entrypoint is absent', () => {
     expect(decision(run(undefined, CONFIGURED))).not.toBe('defer');
   });

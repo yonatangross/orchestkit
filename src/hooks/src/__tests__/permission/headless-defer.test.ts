@@ -49,6 +49,19 @@ describe('headless-defer', () => {
       expect(mockOutputDefer).not.toHaveBeenCalled();
       expect(mockOutputSilentSuccess).toHaveBeenCalled();
     });
+
+    // The 2.1.339 binary lists sdk-cli, sdk-ts and sdk-py together; only sdk-cli was run.
+    it.each(['sdk-cli', 'sdk-ts', 'sdk-py'])('defers for the SDK entrypoint %s', (value) => {
+      process.env.CLAUDE_CODE_ENTRYPOINT = value;
+      headlessDefer(makeInput('Bash', 'git push --force origin main'), testCtx);
+      expect(mockOutputDefer).toHaveBeenCalled();
+    });
+
+    it.each(['cli', 'sdk', 'sdk-', 'sdk-other', 'SDK-CLI', ''])('does not defer for the entrypoint "%s"', (value) => {
+      process.env.CLAUDE_CODE_ENTRYPOINT = value;
+      headlessDefer(makeInput('Bash', 'git push --force origin main'), testCtx);
+      expect(mockOutputDefer).not.toHaveBeenCalled();
+    });
   });
 
   describe('non-headless mode (interactive)', () => {

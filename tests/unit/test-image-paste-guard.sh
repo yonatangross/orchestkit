@@ -8,7 +8,8 @@
 # ============================================================================
 # The surviving layer: run-hook.mjs caps stdin at 512KB (MAX_STDIN_BYTES), so a
 # huge payload cannot make a hook scan megabytes. An oversized call is refused
-# with a warning and ONE envelope, and the hook runs on nothing (allows).
+# with a warning and ONE envelope. An oversized Bash call is blocked (the guard cannot
+# judge what it could not read); an oversized Write or Edit passes with no verdict.
 # ============================================================================
 
 set -euo pipefail
@@ -29,12 +30,20 @@ WORK="$(mktemp -d "${TMPDIR:-/tmp}/ork.XXXXXX")"
 trap 'rm -rf "$WORK"' EXIT
 export CLAUDE_PROJECT_DIR="$WORK"
 
-# make_payload <padding bytes> <file>: a destructive command plus padding.
+# make_payload <padding bytes> <file> [tool] [late]: a destructive command plus padding.
+# With "late" the tool_name key comes after the padding, past the 512KB cap.
 make_payload() {
+    local tool="${3:-Bash}"
     {
-        printf '{"tool_name":"Bash","tool_input":{"command":"terraform destroy"},"padding":"'
-        head -c "$1" /dev/zero | tr '\0' 'A'
-        printf '"}'
+        if [[ "${4:-}" == late ]]; then
+            printf '{"padding":"'
+            head -c "$1" /dev/zero | tr '\0' 'A'
+            printf '","tool_name":"%s","tool_input":{"command":"terraform destroy"}}' "$tool"
+        else
+            printf '{"tool_name":"%s","tool_input":{"command":"terraform destroy"},"padding":"' "$tool"
+            head -c "$1" /dev/zero | tr '\0' 'A'
+            printf '"}'
+        fi
     } >"$2"
 }
 
@@ -61,17 +70,29 @@ else
     log_fail "control: an in-budget payload is read and judged" "rc=$RC out=$OUT"
 fi
 
+make_payload 600000 "$WORK/big-write.json" Write
+make_payload 600000 "$WORK/big-late.json" Bash late
+
+blocked() { [[ $RC -eq 0 && "$ERR" == *"stdin truncated"* && "$(envelopes)" == "1" && "$OUT" == *'"permissionDecision":"deny"'* ]]; }
+
 for mode in file pipe; do
     run_payload "$WORK/big.json" "$mode"
-    if [[ $RC -eq 0 && "$ERR" == *"stdin truncated"* ]]; then
-        log_pass "oversized payload ($mode) is refused with a warning"
+    if blocked; then
+        log_pass "oversized Bash payload ($mode) is blocked with one envelope"
     else
-        log_fail "oversized payload ($mode) is refused with a warning" "rc=$RC err=$ERR"
+        log_fail "oversized Bash payload ($mode) is blocked with one envelope" "rc=$RC err=$ERR out=${OUT:0:300}"
     fi
-    if [[ "$(envelopes)" == "1" && "$OUT" != *'"permissionDecision"'* ]]; then
-        log_pass "oversized payload ($mode) yields exactly one envelope with no verdict"
+    run_payload "$WORK/big-late.json" "$mode"
+    if blocked; then
+        log_pass "oversized payload with tool_name past the cap ($mode) is blocked"
     else
-        log_fail "oversized payload ($mode) yields exactly one envelope with no verdict" "out=${OUT:0:400}"
+        log_fail "oversized payload with tool_name past the cap ($mode) is blocked" "rc=$RC err=$ERR out=${OUT:0:300}"
+    fi
+    run_payload "$WORK/big-write.json" "$mode"
+    if [[ $RC -eq 0 && "$ERR" == *"stdin truncated"* && "$(envelopes)" == "1" && "$OUT" != *'"permissionDecision"'* ]]; then
+        log_pass "oversized Write payload ($mode) passes with one envelope and no verdict"
+    else
+        log_fail "oversized Write payload ($mode) passes with one envelope and no verdict" "out=${OUT:0:400}"
     fi
 done
 
