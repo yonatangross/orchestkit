@@ -289,6 +289,11 @@ for label, job in [("CI Summary", ci["summary"])] + [
 for wf in ("release-please.yml", "weekly-release.yml"):
     for key, job in jobs(wf).items():
         cond = job.get("if", "true")
+        if (wf, key) == ("weekly-release.yml", "validate"):
+            # No job-level if: its step runs on any ref and fails red off main,
+            # so an off-main dispatch is an error and never a silent skip.
+            check(cond == "true", "weekly-release.yml:validate runs on every ref")
+            continue
         for ref, runs in (
             ("refs/heads/main", True),
             ("refs/heads/topic", False),

@@ -1338,7 +1338,7 @@ jobs:
     name: CI Summary
     permissions:
       contents: read
-    needs: [rp-gate, heavy-scope, build-plugins, mods-validation, lint,security-audit, secret-scanning, playground-check, unit-tests, hook-typescript-tests, security-tests, integration-tests, performance-tests, compliance-tests, agent-skill-tests, manifest-schema-tests, eval-static, system-tests, coverage-report]
+    needs: [rp-gate, heavy-scope, build-plugins, mods-validation, lint, security-audit, secret-scanning, playground-check, unit-tests, hook-typescript-tests, security-tests, integration-tests, performance-tests, compliance-tests, agent-skill-tests, manifest-schema-tests, eval-static, system-tests, coverage-report]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     if: always()

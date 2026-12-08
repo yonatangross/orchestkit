@@ -33,7 +33,6 @@ concurrency:
 jobs:
   validate:
     name: Validate the trigger
-    if: github.ref == 'refs/heads/main'
     permissions: {}
     runs-on: ubuntu-latest
     timeout-minutes: 2

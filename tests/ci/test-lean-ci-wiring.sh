@@ -104,8 +104,8 @@ mutate "a rejected trigger still opens" "$TRAIN" "    needs: validate
     if: github.ref == 'refs/heads/main'" '    needs: validate
     if: always()'
 mutate "the engine runs on any ref" "$RP" "    if: github.ref == 'refs/heads/main'" "    if: github.ref != ''"
-mutate "the train validate runs on any ref" "$TRAIN" "    name: Validate the trigger
-    if: github.ref == 'refs/heads/main'" '    name: Validate the trigger'
+mutate "the train validate is skipped off main" "$TRAIN" '    name: Validate the trigger' "    name: Validate the trigger
+    if: github.ref == 'refs/heads/main'"
 mutate "the engine checks out the dispatch ref" "$RP" '          ref: refs/heads/main
 ' ''
 mutate "the rebuild builds on the release branch" "$RP" 'git checkout --quiet --force --detach origin/main' 'git checkout --quiet --force --detach "origin/${BRANCH}"'
