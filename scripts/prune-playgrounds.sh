@@ -84,6 +84,14 @@ archive_copy() {
   cp -R "${src}/." "${dest}/"
 }
 
+# URL of an open removal PR from an earlier run (any chore/prune-playgrounds-*
+# head), empty if none. The branch name carries a timestamp, so a lookup by the
+# new branch can never find it; a re-run before merge would open a duplicate.
+find_open_prune_pr() {
+  gh pr list --state open --base main --json url,headRefName \
+    --jq '[.[] | select(.headRefName | startswith("chore/prune-playgrounds-"))][0].url // empty'
+}
+
 # Open the removal PR for branch $1 (count $2) against main. A PR that already
 # exists for the branch is fine. A failure is fatal: the log must not claim a PR
 # that does not exist (#5641).
@@ -113,6 +121,13 @@ main() {
 
   [ "${MODE}" = "scan" ] && return 0
   [ "${count}" = "0" ] && { echo "Nothing to prune."; return 0; }
+
+  local existing
+  existing="$(find_open_prune_pr)"
+  if [ -n "${existing}" ]; then
+    echo "Removal PR already open: ${existing} (merge or close it before another run)."
+    return 0
+  fi
 
   echo "Applying: archiving ${count} dir(s) to ${ARCHIVE_BRANCH}, then opening a removal PR."
 
