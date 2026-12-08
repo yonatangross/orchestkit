@@ -18,6 +18,20 @@ export interface ChangelogEntry {
 
 export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
   {
+    "version": "10.25.5",
+    "date": "2026-12-08",
+    "compareUrl": "https://github.com/yonatangross/orchestkit/compare/v10.25.4...v10.25.5",
+    "sections": [
+      {
+        "type": "fixed",
+        "heading": "Bug Fixes",
+        "items": [
+          "**hooks:** keep hook state out of a nested cwd ([#5647](https://github.com/yonatangross/orchestkit/issues/5647)) ([f0f9204](https://github.com/yonatangross/orchestkit/commit/f0f9204b1d90becdd9ff3f842c4eeac0cbf647ca))"
+        ]
+      }
+    ]
+  },
+  {
     "version": "10.25.4",
     "date": "2026-12-08",
     "compareUrl": "https://github.com/yonatangross/orchestkit/compare/v10.25.3...v10.25.4",
