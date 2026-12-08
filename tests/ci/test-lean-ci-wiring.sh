@@ -48,6 +48,50 @@ rc=0
 EVENT_NAME=pull_request HEAD_REF=fix/x HEAVY_SCOPE_FILES="$TMP/absent" bash "$SCOPE" > "$TMP/out" 2> "$TMP/err" || rc=$?
 if [[ "$rc" -ne 0 && ! -s "$TMP/out" ]]; then ok "an unreadable file list gives no verdict"; else bad "unreadable list: rc=$rc"; fi
 
+# A NUL-delimited list: a blank or whitespace-only name is not a real path, and
+# a name with a newline stays one name.
+scope_nul() {
+  printf "$1" > "$TMP/nul"
+  EVENT_NAME=pull_request HEAD_REF=fix/n HEAVY_SCOPE_FILES_NUL="$TMP/nul" bash "$SCOPE" 2> "$TMP/nul.err" \
+    | sed 's/^[a-z]*=//' | tr '\n' ' ' | sed 's/ $//'
+}
+got="$(scope_nul ' \0')"
+if [[ "$got" == "true true true" ]]; then ok "a whitespace-only filename owes all"; else bad "whitespace-only filename: '$got'"; fi
+got="$(scope_nul '\0\0')"
+if [[ "$got" == "true true true" ]]; then ok "empty records owe all"; else bad "empty records: '$got'"; fi
+got="$(scope_nul 'docs/a.md\0 \0')"
+if [[ "$got" == "false false false" ]]; then ok "a real docs path next to a blank record owes none"; else bad "docs plus blank: '$got'"; fi
+got="$(scope_nul 'docs/a\nsrc/hooks/x.ts.md\0')"
+if [[ "$got" == "false false false" ]]; then ok "a newline inside one name stays one docs path"; else bad "newline name: '$got'"; fi
+got="$(scope_nul 'docs/a.md\0src/hooks/x.ts\0')"
+if [[ "$got" == "false true false" ]]; then ok "NUL list with a hooks path owes coverage"; else bad "NUL hooks: '$got'"; fi
+
+# The real path: git, between the two commit ids the event names.
+G=(git -c user.name=t -c user.email=t@t -c commit.gpgsign=false -c core.hooksPath=/dev/null)
+mkdir "$TMP/o" "$TMP/w"
+"${G[@]}" -C "$TMP/o" init -q -b main
+printf 'x' > "$TMP/o/f"
+"${G[@]}" -C "$TMP/o" add -A
+"${G[@]}" -C "$TMP/o" commit -qm base
+BASE="$("${G[@]}" -C "$TMP/o" rev-parse HEAD)"
+mkdir -p "$TMP/o/docs"
+printf 'y' > "$TMP/o/docs/a.md"
+"${G[@]}" -C "$TMP/o" add -A
+"${G[@]}" -C "$TMP/o" commit -qm head
+HEADSHA="$("${G[@]}" -C "$TMP/o" rev-parse HEAD)"
+"${G[@]}" -C "$TMP/w" init -q -b main
+"${G[@]}" -C "$TMP/w" remote add origin "$TMP/o"
+gitscope() {
+  (cd "$TMP/w" && EVENT_NAME=pull_request HEAD_REF=fix/g BASE_SHA="$1" HEAD_SHA="$2" bash "$SCOPE" 2> "$TMP/git.err" \
+    | sed 's/^[a-z]*=//' | tr '\n' ' ' | sed 's/ $//')
+}
+got="$(gitscope "$BASE" "$HEADSHA")"
+if [[ "$got" == "false false false" ]]; then ok "git range: a docs change owes none"; else bad "git range: '$got'"; fi
+got="$(gitscope "$BASE" "0000000000000000000000000000000000000001")"
+if [[ "$got" == "true true true" ]]; then ok "a head commit that cannot be resolved owes all"; else bad "moved head: '$got'"; fi
+got="$(gitscope "" "")"
+if [[ "$got" == "true true true" ]]; then ok "no commit ids in the event owes all"; else bad "no ids: '$got'"; fi
+
 echo "2. one fan-in: CI Summary needs every ci.yml job"
 awk '/^jobs:/{on=1; next} on && /^  [A-Za-z0-9_-]+:$/ {sub(/:$/, ""); sub(/^  /, ""); print}' "$CI" > "$TMP/jobs"
 awk '$0 == "  summary:" {on=1} on && /^    needs:/ {print; exit}' "$CI" \

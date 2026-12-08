@@ -42,7 +42,6 @@ jobs:
     name: Heavy Scope
     permissions:
       contents: read
-      pull-requests: read
     runs-on: ubuntu-latest
     timeout-minutes: 3
     outputs:
@@ -57,16 +56,16 @@ jobs:
       - name: Decide
         id: scope
         env:
-          GH_TOKEN: ${{ github.token }}
           EVENT_NAME: ${{ github.event_name }}
           HEAD_REF: ${{ github.head_ref }}
-          PR_NUMBER: ${{ github.event.pull_request.number }}
           BASE_REF: ${{ github.base_ref }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
           set -euo pipefail
           # On a PR the BASE branch's policy decides, so a PR cannot rewrite
-          # its own scope (the rp-diff-gate pattern). The head copy runs only
-          # while the base has none.
+          # its own scope (the rp-diff-gate pattern). While the base has no
+          # script, no head script runs at all and the run owes everything.
           script=scripts/ci/heavy-scope.sh
           if [ "$EVENT_NAME" = "pull_request" ]; then
             git fetch --no-tags --depth=1 origin "$BASE_REF"
@@ -74,7 +73,11 @@ jobs:
               git show "FETCH_HEAD:${script}" > "${RUNNER_TEMP}/heavy-scope.sh"
               script="${RUNNER_TEMP}/heavy-scope.sh"
             else
-              echo "::notice::The base branch has no heavy-scope.sh yet; running the PR head copy."
+              echo "::notice::The base branch has no heavy-scope.sh yet; every gate is owed."
+              printf 'deps=true\nhooks=true\nfull=true\n' > scope.txt
+              cat scope.txt
+              cat scope.txt >> "$GITHUB_OUTPUT"
+              exit 0
             fi
           fi
           bash "$script" > scope.txt
@@ -1052,11 +1055,11 @@ jobs:
         id: scope
         shell: bash
         env:
-          GH_TOKEN: ${{ github.token }}
           EVENT_NAME: ${{ github.event_name }}
           HEAD_REF: ${{ github.head_ref }}
-          PR_NUMBER: ${{ github.event.pull_request.number }}
           BASE_REF: ${{ github.base_ref }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
           set -euo pipefail
           # Base branch's policy on a PR; the fetch step above provides the ref.
@@ -1072,7 +1075,11 @@ jobs:
               git show "origin/${BASE_REF}:${script}" > "${RUNNER_TEMP}/heavy-scope.sh"
               script="${RUNNER_TEMP}/heavy-scope.sh"
             else
-              echo "::notice::The base branch has no heavy-scope.sh yet; running the PR head copy."
+              echo "::notice::The base branch has no heavy-scope.sh yet; every gate is owed."
+              printf 'deps=true\nhooks=true\nfull=true\n' > "${RUNNER_TEMP}/scope.txt"
+              cat "${RUNNER_TEMP}/scope.txt"
+              cat "${RUNNER_TEMP}/scope.txt" >> "$GITHUB_OUTPUT"
+              exit 0
             fi
           fi
           bash "$script" > "${RUNNER_TEMP}/scope.txt"
@@ -1388,6 +1395,17 @@ jobs:
             echo "::error::Secret Scanning ended ${SECRET_SCAN}; it must succeed on every run"
             FAILED=1
           fi
+          # Jobs with no job-level `if` run on every event: skipped is as bad as
+          # failed for them. Only the jobs with a declared scope (Dependency
+          # Audit, Hook Coverage, and the ones the release-please diff gate
+          # skips) may report skipped, and the two checks below cover the first
+          # two of those.
+          for name in BUILD MODS LINT SECURITY_TESTS COMPLIANCE AGENTS_SKILLS MANIFESTS; do
+            if [[ "${!name}" != "success" ]]; then
+              echo "::error::${name} ended ${!name}; it has no scope condition and must succeed on every run"
+              FAILED=1
+            fi
+          done
           # A gate this run owes must have RUN, not merely not failed.
           if [[ "$OWES_DEPS" == "true" && "$DEPENDENCY_AUDIT" != "success" ]]; then
             echo "::error::Dependency Audit was owed and ended ${DEPENDENCY_AUDIT}"

@@ -212,6 +212,19 @@ check(
     summary_rc(dep, **{"needs__secret-scanning__result": "failure"}) == 1,
     "summary red when Secret Scanning failed",
 )
+for needs_name, label in (
+    ("security-tests", "Security Tests"),
+    ("mods-validation", "Mods"),
+    ("build-plugins", "Build"),
+    ("lint", "Lint"),
+    ("compliance-tests", "Compliance Tests"),
+    ("agent-skill-tests", "Agents & Skills"),
+    ("manifest-schema-tests", "Manifests & Schemas"),
+):
+    check(
+        summary_rc(dep, **{f"needs__{needs_name}__result": "skipped"}) == 1,
+        f"summary red when {label} (no scope condition) was skipped",
+    )
 check(
     summary_rc(dep, **{"needs__heavy-scope__outputs__deps": 'x"; exit 0; "'}) == 1,
     "summary red on a scope output that is not true or false",
@@ -541,9 +554,11 @@ def scope_step(job: str, base_has_script: bool, base_readable: bool = True) -> t
 
 for job in ("heavy-scope", "agent-skill-tests"):
     check(scope_step(job, True) == (0, "ran=base"), f"{job}: the base branch's script decides")
+    # The PR that introduces the script must not decide its own scope: no head
+    # script runs, and every gate is owed.
     check(
-        scope_step(job, False) == (0, "ran=head"),
-        f"{job}: the head copy only while the base has none",
+        scope_step(job, False) == (0, "deps=true\nhooks=true\nfull=true"),
+        f"{job}: a base with no script owes every gate and runs no head script",
     )
     rc, out = scope_step(job, True, base_readable=False)
     check(rc != 0 and out == "", f"{job}: an unreadable base fails closed")
