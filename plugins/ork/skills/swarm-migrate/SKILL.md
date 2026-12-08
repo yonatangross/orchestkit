@@ -1,7 +1,7 @@
 ---
 name: swarm-migrate
 license: MIT
-compatibility: "Claude Code 2.1.332+. Uses isolated git worktrees (one per repo) and the Agent tool for parallel dispatch."
+compatibility: "Claude Code 2.1.336+. Uses isolated git worktrees (one per repo) and the Agent tool for parallel dispatch."
 description: "Cross-repo migration swarm: a coordinator and one subagent per repo apply one change, open GitHub PRs, wait for CI, keep a ledger. Use for org-wide bumps or codemods. Not for one repo (use implement)."
 argument-hint: "<spec-file.yaml> [--dry-run] [--max-parallel=N]"
 context: fork
