@@ -149,6 +149,10 @@ mutate "the check job continues on error" "$GATE" '    name: release-approval' '
 mutate "the check gains a secret" "$GATE" '          OPERATOR: yonatangross' '          OPERATOR: yonatangross
           EXTRA: ${{ secrets.RELEASE_BOT_PRIVATE_KEY }}'
 mutate "the check watches another branch" "$GATE" 'branches: [main]' 'branches: [dev]'
+mutate "another login is the approver" "$GATE" 'OPERATOR: yonatangross' 'OPERATOR: someone-else'
+mutate "a look-alike login can approve" "$APPROVAL" 'select(.user.login == $who)' 'select(.user.login | test($who))'
+mutate "workflow_run gains a branch filter" "$REFRESH" '    types: [completed]' '    types: [completed]
+    branches: [main]'
 mutate "a dismissal no longer signals" "$SIGNAL" 'types: [submitted, dismissed]' 'types: [submitted]'
 mutate "the PR-controlled signal gains a write token" "$SIGNAL" 'permissions: {}' 'permissions:
   actions: write'

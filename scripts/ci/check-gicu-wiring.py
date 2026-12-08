@@ -490,6 +490,15 @@ for name in ("release-approval.yml", "release-approval-refresh.yml"):
     )
 
 check(
+    gate["steps"][-1]["env"].get("OPERATOR") == "yonatangross",
+    "the approver is the operator's login",
+)
+check(judge([rel], [review("APPROVED", who="yonatangross2")]) != 0, "a look-alike login fails")
+check(
+    set(fresh[True]["workflow_run"]) == {"workflows", "types"},
+    "no branch filter on workflow_run: a review run's branch is the PR's",
+)
+check(
     set(signal[True]["pull_request_review"]["types"]) == {"submitted", "dismissed"},
     "dismissal and re-approval both signal",
 )
