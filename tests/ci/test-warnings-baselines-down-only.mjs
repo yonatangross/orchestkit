@@ -16,8 +16,11 @@
 // read from GITHUB_EVENT_PATH, fetched by the ci.yml step), never the branch tip, and RATCHET_BASE_REF
 // is IGNORED there (a workflow setting it to HEAD would compare the file with itself). Anywhere else it is
 // RATCHET_BASE_REF, else origin/$GITHUB_BASE_REF, else origin/main. A base that cannot be read fails closed
-// on a pull request in CI and is skipped (said out loud) everywhere else. merge_group runs skip the check:
-// the pull_request run of the same change already enforced it.
+// on a pull request in CI and is skipped (said out loud) everywhere else. A merge_group run has no
+// pull_request event, so it falls back to origin/main and compares when that ref exists in the checkout,
+// skipping only when it does not; the pull_request run of the same change is what enforces the gate.
+// A label may appear on exactly one line: the ratchet reads the first line of a label, this check once
+// read the last, so a repeated label is rejected outright.
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
@@ -37,7 +40,11 @@ export const parseBaselines = text => {
     assert.ok(i > 0, `unreadable baselines line: ${line}`);
     const value = Number(line.slice(i + 1));
     assert.ok(Number.isInteger(value) && value >= 0, `unreadable baselines count: ${line}`);
-    map.set(line.slice(0, i), value);
+    const label = line.slice(0, i);
+    // The ratchet (category_baseline in tests/run-all-tests.sh) reads the FIRST line of a label and this
+    // check would read the LAST, so a repeated label lets a head hide a raise above the old line.
+    assert.ok(!map.has(label), `repeated baselines label "${label}": a label must have exactly one line`);
+    map.set(label, value);
   }
   return map;
 };
@@ -118,6 +125,16 @@ try {
   check('a label read by its last =, and an unreadable count throws', () => {
     assert.deepEqual(loosened('Scorecard (advisory)=2\n', 'Scorecard (advisory)=1\n').length, 2);
     assert.throws(() => parseBaselines('Unit=many\n'));
+  });
+  check('a repeated label is rejected, in either order and in either file, with a clean control', () => {
+    // The reviewer's plant: a higher line above the real one. The ratchet reads the first (500), this
+    // check used to read the last (0) and pass.
+    const plant = 'Static Analysis Suite=500\nStatic Analysis Suite=0\nE2E=57\n';
+    const clean = 'Static Analysis Suite=0\nE2E=57\n';
+    assert.throws(() => loosened(plant, clean), /repeated baselines label "Static Analysis Suite"/);
+    assert.throws(() => loosened('Static Analysis Suite=0\nStatic Analysis Suite=500\nE2E=57\n', clean), /repeated baselines label/);
+    assert.throws(() => loosened(clean, plant), /repeated baselines label/);
+    assert.deepEqual(loosened(clean, clean), []);
   });
 
   // Which base is used. RATCHET_BASE_REF must not decide anything on a pull_request run in CI.

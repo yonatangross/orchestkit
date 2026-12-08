@@ -21,6 +21,8 @@
  *     live Claude session on a dev machine appends to analytics/hook-timing.jsonl and rewrites other
  *     files under ~/.claude, so growth there cannot be pinned on a test. The one local flake path is
  *     someone editing hook-overrides.json during a run; no hook code writes it at runtime.
+ *   - Strict mode follows symlinks and has no size or depth cap: free on a runner, but a local
+ *     ORK_HOME_GUARD=strict on a real ~/.claude walks the plugin cache and every project log.
  *   - The property and bench configs share vitest.setup.ts, so they get the isolation (layer 1) but not
  *     the detection (layer 2), which is wired in the main config only.
  * Enforced by src/__tests__/home-guard.test.ts, which plants each violation and a clean control.

@@ -1087,8 +1087,9 @@ jobs:
 
       # tests/ci/test-warnings-baselines-down-only.mjs compares tests/warnings-baselines.txt with the
       # event's base sha (not the branch tip, so a rerun reads the same base) and fails closed on a
-      # pull_request run when that sha is missing. merge_group runs skip it: the pull_request run of
-      # the same change already enforced it.
+      # pull_request run when that sha is missing. A merge_group run has no such step here: the check
+      # falls back to origin/main and skips when that ref is absent; the pull_request run of the same
+      # change is what enforces the gate.
       - name: Fetch the base commit for the warnings baselines check
         if: github.event_name == 'pull_request'
         env:
