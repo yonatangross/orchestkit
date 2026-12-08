@@ -94,7 +94,7 @@ export function HostInstallGrid({ hosts }: { hosts?: HostId[] }) {
 	return (
 		// Columns by the space the grid actually has, not the viewport: beside the
 		// docs sidebar at 768 to 860px, two columns left 186px cards, narrower
-		// than the unbreakable "architecture-decision-record" in the skills.sh
+		// than the longest unbreakable skill name in the skills.sh
 		// command. A second column appears only when each card gets 19rem.
 		<div className="not-prose grid gap-3 grid-cols-[repeat(auto-fit,minmax(min(100%,19rem),1fr))]">
 			{list.map((spec) => (

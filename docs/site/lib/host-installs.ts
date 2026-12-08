@@ -180,14 +180,14 @@ export const STACK_HINTS: readonly {
 		id: "frontend",
 		label: "Frontend",
 		description: "React, UI, design systems",
-		extras: ["react-server-components-framework", "ui-components", "accessibility"],
+		extras: ["performance", "component-search", "design-to-code"],
 		setupBias: "React and UI skills",
 	},
 	{
 		id: "fullstack",
 		label: "Full-Stack",
 		description: "Both backend and frontend",
-		extras: ["api-design", "react-server-components-framework"],
+		extras: ["api-design", "performance"],
 		setupBias: "API plus React skills",
 	},
 	{

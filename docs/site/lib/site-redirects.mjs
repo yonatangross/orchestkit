@@ -104,7 +104,7 @@ const RETIRED_SKILL_PAGES = [
 	["ci-sentinel", "ci-debug"],
 	// Removed, not merged (2026-12-06): nothing used it. Older lab pages still
 	// print its reference URL, so it answers with the closest guide that remains.
-	["documentation-patterns", "architecture-decision-record"],
+	["documentation-patterns", "scope-appropriate-architecture"],
 	// Removed in the lean cut (2026-12-07): unused skills. Each lands on the
 	// closest skill page that remains.
 	["accessibility", "testing-e2e"],
@@ -121,12 +121,12 @@ const RETIRED_SKILL_PAGES = [
 	["design-import", "design-to-code"],
 	["design-ship", "design-to-code"],
 	["design-stylecards", "design-to-code"],
-	["domain-driven-design", "architecture-patterns"],
+	["domain-driven-design", "scope-appropriate-architecture"],
 	["figma-design-handoff", "design-to-code"],
 	["freeze", "disk-cleanup"],
 	["golden-dataset", "testing-llm"],
-	["i18n-date-patterns", "react-server-components-framework"],
-	["interaction-patterns", "design-system-tokens"],
+	["i18n-date-patterns", "performance"],
+	["interaction-patterns", "design-to-code"],
 	["iterate-plan", "implement"],
 	["iterate-research", "explore"],
 	["json-render-catalog", "design-to-code"],
@@ -144,13 +144,21 @@ const RETIRED_SKILL_PAGES = [
 	["prompt-focus", "analytics"],
 	["rag-retrieval", "database-patterns"],
 	["release-management", "release-sync"],
-	["responsive-patterns", "design-system-tokens"],
+	["responsive-patterns", "design-to-code"],
 	["review-artifact-comments", "review-pr"],
 	["storybook-testing", "testing-e2e"],
 	["ui-components", "component-search"],
 	["user-research", "write-prd"],
 	["vite-advanced", "performance"],
-	["zustand-patterns", "react-server-components-framework"],
+	["zustand-patterns", "performance"],
+	// Removed (2026-12-08): hidden skills nothing loaded. Each lands on the closest
+	// skill page that remains; older pages still link their reference URLs.
+	["architecture-decision-record", "scope-appropriate-architecture"],
+	["architecture-patterns", "scope-appropriate-architecture"],
+	["design-system-tokens", "design-to-code"],
+	["error-analysis", "testing-llm"],
+	["errors", "ci-debug"],
+	["react-server-components-framework", "performance"],
 ];
 
 // Sub-URLs of the skill reference pages the build wrote as ONE file. The docs

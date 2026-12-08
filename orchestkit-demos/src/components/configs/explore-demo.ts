@@ -102,7 +102,7 @@ Insights:
     ],
     references: [
       { name: "codebase-mapping", status: "loaded", category: "analysis" },
-      { name: "architecture-patterns", status: "loaded", category: "design" },
+      { name: "scope-appropriate-architecture", status: "loaded", category: "design" },
       { name: "database-patterns", status: "loading", category: "data" },
     ],
     claudeResponse: [
@@ -237,7 +237,7 @@ Patterns Detected:
     ],
     references: [
       { name: "codebase-mapping", status: "loaded", category: "analysis" },
-      { name: "architecture-patterns", status: "loaded", category: "design" },
+      { name: "scope-appropriate-architecture", status: "loaded", category: "design" },
       { name: "oauth-patterns", status: "loaded", category: "security" },
       { name: "payment-integration", status: "loading", category: "payments" },
       { name: "dependency-injection", status: "pending", category: "patterns" },
