@@ -22,6 +22,8 @@
 # warning is gone. LOWERED E2E 102 -> 101 (CI run 47337837732 measured 101).
 # 2026-12-06 ideal pass (#5611): two skill warnings are gone. LOWERED Skills 254 -> 252 and the
 # runner's WARNINGS_BASELINE 255 -> 253 (CI job 146005155205 measured 252 and 253).
+# 2026-12-08 hidden skills deleted (#5656): their E2E warnings are gone. LOWERED E2E 66 -> 60 (CI job
+# 147346751200 measured 60).
 Static Analysis Suite=0
 CI Meta=0
 Indexes=0
@@ -36,7 +38,7 @@ Security=0
 Integration=0
 External Installation=0
 Feedback System=0
-E2E=66
+E2E=60
 Skills=190
 Agents=0
 Subagents=0
