@@ -432,27 +432,6 @@ test_best_practices_skill_has_warnings_flag() {
 # .claude/schemas/feedback.schema.json survives and is still covered below.
 
 # ============================================================================
-# HOOK TESTS (TypeScript - migrated from bash in v5.1.0)
-# ============================================================================
-
-describe "Best Practice Library: Hooks"
-
-test_antipattern_hook_exists() {
-    # Hooks migrated to TypeScript in v5.1.0
-    assert_file_exists "$PROJECT_ROOT/src/hooks/src/prompt/antipattern-warning.ts"
-}
-
-test_antipattern_hook_compiled() {
-    # TypeScript hooks compile to prompt.mjs bundle
-    assert_file_exists "$PROJECT_ROOT/src/hooks/dist/prompt.mjs"
-}
-
-test_antipattern_hook_has_export() {
-    # TypeScript hook should export the handler function (antipatternWarning)
-    grep -qi "export.*function.*antipattern" "$PROJECT_ROOT/src/hooks/src/prompt/antipattern-warning.ts" 2>/dev/null || fail "Hook should export antipattern handler"
-}
-
-# ============================================================================
 # SCHEMA TESTS
 # ============================================================================
 

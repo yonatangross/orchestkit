@@ -9,7 +9,7 @@ export const PLUGINS: Plugin[] = [
     "description": "The complete AI development toolkit — 65 skills, 33 agents, 129 hooks.",
     "fullDescription": "The complete OrchestKit toolkit. Includes all workflow skills (implement, explore, verify, review-pr, commit), all memory skills (remember, memory, mem0, fabric), product/UX skills, accessibility, specialized patterns for Python (FastAPI, SQLAlchemy, Celery), React (RSC, TanStack, Zustand), LLM integration, RAG retrieval, and all specialized agents.",
     "category": "development",
-    "version": "10.25.2", // x-release-please-version
+    "version": "10.25.3", // x-release-please-version
     "skillCount": 65,
     "agentCount": 33,
     "hooks": 129,
@@ -121,7 +121,7 @@ export const PLUGINS: Plugin[] = [
     "description": "Opt-in reference skills split out of ork: 2 skills, no agents or hooks.",
     "fullDescription": "Opt-in OrchestKit skills: distributed-systems (reference) and swarm-migrate (slash-only migration tool). Skills only, no agents or hooks. Install next to ork.",
     "category": "development",
-    "version": "10.25.2", // x-release-please-version
+    "version": "10.25.3", // x-release-please-version
     "skillCount": 2,
     "agentCount": 0,
     "hooks": 0,

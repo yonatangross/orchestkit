@@ -14,6 +14,9 @@
  * v7.30.0: appendAnalytics removed — data flows via emit() to yonatan-hq (#1266)
  */
 
+import { existsSync, mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import type { HookInput } from '../../types.js';
 
@@ -39,8 +42,8 @@ vi.mock('../../lifecycle/mcp-health-check.js', () => ({
   mcpHealthCheck: vi.fn(() => ({ continue: true, suppressOutput: true })),
 }));
 
-vi.mock('../../prompt/antipattern-warning.js', () => ({
-  materializeAntipatternRules: vi.fn(),
+vi.mock('../../prompt/profile-injector.js', () => ({
+  materializeProfileRules: vi.fn(),
 }));
 
 vi.mock('../../lib/analytics.js', () => ({
@@ -56,7 +59,7 @@ vi.mock('../../lib/core-bare-flip.js', async () => {
 import { syncSessionDispatcher } from '../../lifecycle/sync-session-dispatcher.js';
 import { findCoreBareFlip } from '../../lib/core-bare-flip.js';
 import { mcpHealthCheck } from '../../lifecycle/mcp-health-check.js';
-import { materializeAntipatternRules } from '../../prompt/antipattern-warning.js';
+import { materializeProfileRules } from '../../prompt/profile-injector.js';
 
 import { createTestContext } from '../fixtures/test-context.js';
 
@@ -98,7 +101,6 @@ describe('lifecycle/sync-session-dispatcher', () => {
     vi.resetAllMocks();
     // Re-establish default silent passing implementations after reset
     vi.mocked(mcpHealthCheck).mockReturnValue({ continue: true, suppressOutput: true });
-    vi.mocked(materializeAntipatternRules).mockReturnValue(undefined);
     vi.mocked(findCoreBareFlip).mockReturnValue(null);
   });
 
@@ -265,27 +267,13 @@ describe('lifecycle/sync-session-dispatcher', () => {
   // -------------------------------------------------------------------------
 
   describe('rules materialization', () => {
-    it('calls materializeAntipatternRules at session start', () => {
-      const input = createSessionStartInput({ project_dir: '/my/project' });
-      syncSessionDispatcher(input, testCtx);
-
-      expect(materializeAntipatternRules).toHaveBeenCalledWith('/my/project');
-    });
-
-    it('uses getProjectDir when project_dir not in input', () => {
-      const input = createSessionStartInput({ project_dir: undefined });
-      syncSessionDispatcher(input, testCtx);
-
-      expect(materializeAntipatternRules).toHaveBeenCalledWith('/test/project');
-    });
-
     it.each(['compact', 'resume', 'fork'])(
       'skips rules materialization on light-mode source %s',
       (source) => {
         const input = createSessionStartInput({ source } as Partial<HookInput>);
         syncSessionDispatcher(input, testCtx);
 
-        expect(materializeAntipatternRules).not.toHaveBeenCalled();
+        expect(materializeProfileRules).not.toHaveBeenCalled();
       },
     );
 
@@ -295,32 +283,38 @@ describe('lifecycle/sync-session-dispatcher', () => {
         const input = createSessionStartInput({ source } as Partial<HookInput>);
         syncSessionDispatcher(input, testCtx);
 
-        expect(materializeAntipatternRules).toHaveBeenCalled();
+        expect(materializeProfileRules).toHaveBeenCalled();
       },
     );
 
-    it('continues even if materializeAntipatternRules throws', () => {
-      vi.mocked(materializeAntipatternRules).mockImplementation(() => {
-        throw new Error('rules file write failed');
-      });
-
-      const input = createSessionStartInput();
-      expect(() => syncSessionDispatcher(input, testCtx)).not.toThrow();
-    });
-
-    it('logs warning when rules materialization fails', () => {
-      vi.mocked(materializeAntipatternRules).mockImplementation(() => {
+    it('logs a warning and continues when rules materialization fails', () => {
+      vi.mocked(materializeProfileRules).mockImplementation(() => {
         throw new Error('disk full');
       });
 
       const input = createSessionStartInput();
-      syncSessionDispatcher(input, testCtx);
+      expect(() => syncSessionDispatcher(input, testCtx)).not.toThrow();
 
       expect(testCtx.log).toHaveBeenCalledWith(
         'sync-session-dispatcher',
         expect.stringContaining('materialization failed'),
         'warn',
       );
+    });
+
+    // #5571: ork no longer seeds .claude/rules/ into the user's project
+    it('writes no rules file into the project directory', () => {
+      const projectDir = mkdtempSync(join(tmpdir(), 'ork-no-seed-'));
+      try {
+        syncSessionDispatcher(
+          createSessionStartInput({ project_dir: projectDir, source: 'startup' } as Partial<HookInput>),
+          testCtx,
+        );
+
+        expect(existsSync(join(projectDir, '.claude', 'rules'))).toBe(false);
+      } finally {
+        rmSync(projectDir, { recursive: true, force: true });
+      }
     });
   });
 
