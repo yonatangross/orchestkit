@@ -6,6 +6,8 @@ export default defineConfig({
     globals: false,
     environment: 'node',
     setupFiles: ['./vitest.setup.ts'],
+    // Fails the run when any test changed the real ~/.claude (see vitest.home-guard.ts).
+    globalSetup: ['./vitest.global-setup.ts'],
     include: ['src/__tests__/**/*.test.ts'],
     // Property tests run via vitest.property.config.ts in their own CI job — see #1452.
     exclude: ['**/node_modules/**', '**/dist/**', 'src/__tests__/property/**'],

@@ -9,7 +9,23 @@
  * while the source code uses the buffered API.
  */
 
-import { vi } from 'vitest';
+import { afterAll, vi } from 'vitest';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+// Home dir isolation (layer 1 of vitest.home-guard.ts, from the PR #5671 review): no test file may
+// read or write the real ~/.claude. os.homedir() and every spawned child (run-hook.mjs reads
+// hook-overrides.json and appends hook-timing.jsonl there) resolve HOME at call time, so one temp dir per
+// test file is enough. A test that stubs HOME itself still works; one that needs a file under the
+// home dir creates it there. vitest.global-setup.ts fails the run if the real dir changed anyway.
+const sandboxHome = mkdtempSync(join(tmpdir(), 'ork-vitest-home-'));
+process.env.HOME = sandboxHome;
+process.env.USERPROFILE = sandboxHome;
+delete process.env.CLAUDE_CONFIG_DIR;
+afterAll(() => {
+  rmSync(sandboxHome, { recursive: true, force: true });
+});
 
 vi.mock('./src/lib/analytics-buffer.js', async () => {
   const fs = await import('node:fs');
