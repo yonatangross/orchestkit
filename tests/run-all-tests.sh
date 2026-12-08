@@ -123,9 +123,11 @@ TOTAL_FAILED=0
 # category's count is above its line in tests/warnings-baselines.txt, BELOW it (a line with
 # slack under it lets warnings grow back unseen, so the same change must lower the line),
 # has no line, or cannot be read (ratchet_check below). The skills block also keeps the
-# aggregate WARNINGS_BASELINE, held to the same rule. The required "Agents & Skills" CI row
-# runs the FULL `bash tests/run-all-tests.sh` (all 25 categories, not --skills), so a failing
-# test in any category or a count off its line blocks the merge.
+# aggregate WARNINGS_BASELINE, held to the same rule. This full run is what `npm test` does
+# locally. CI no longer runs it (test diet wave 2): every job wraps the category it runs in
+# scripts/ci/ratchet-run.sh, which reads the counting and ratchet functions out of the marked
+# blocks below and checks that job's transcript against its own line, so no job re-runs
+# another job's tests. tests/ci/test-ratchet-run.mjs holds the wiring.
 # Ratchet DOWN as sections get cleaned; never raise a line to quiet the run.
 RATCHET_RAN="false"
 RATCHET_FAILED="false"

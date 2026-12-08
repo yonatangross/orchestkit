@@ -183,39 +183,52 @@ fi
 rc="$(run_fixture "$TMP/u5" '' 0)"
 if [[ "$rc" -ne 0 ]]; then ok "an empty transcript fails"; else bad "an empty transcript should fail (rc=$rc)"; fi
 
-echo "3. enforcing: the gate runs in a job the required CI Summary needs"
+echo "3. enforcing: every job that runs a category holds it to its line, in a job the required CI Summary needs"
+# Test diet wave 2: the full run is gone from ci.yml. Each job wraps the category it runs in
+# scripts/ci/ratchet-run.sh (tests/ci/test-ratchet-run.mjs holds the category-to-step wiring).
 awk '$0 == "  agent-skill-tests:" {on=1; next} on && /^  [A-Za-z0-9_-]+:$/ {exit} on {print}' "$CI_YML" > "$TMP/job.txt"
 awk '$0 == "  summary:" {on=1} on && /^    needs:/ {print; exit}' "$CI_YML" > "$TMP/needs.txt"
+awk '/^  [A-Za-z0-9_-]+:$/ {job=$1; sub(":", "", job)} /ratchet-run\.sh/ && $0 !~ /^[[:space:]]*#/ {print job}' "$CI_YML" | sort -u > "$TMP/wrapped_jobs.txt"
 if grep --quiet --extended-regexp '^          bash tests/run-all-tests\.sh$' "$TMP/job.txt"; then
-    ok "ci.yml agent-skill-tests (Agents & Skills) runs the full tests/run-all-tests.sh"
+    bad "ci.yml agent-skill-tests runs the full tests/run-all-tests.sh again (wave 2 removed it: each job holds its own category)"
 else
-    bad "ci.yml agent-skill-tests has no step running the full tests/run-all-tests.sh"
+    ok "ci.yml agent-skill-tests does not re-run the full suite"
 fi
+for wrapped in agent-skill-tests lint unit-tests security-tests integration-tests performance-tests compliance-tests manifest-schema-tests system-tests; do
+    if grep --quiet --line-regexp --fixed-strings "$wrapped" "$TMP/wrapped_jobs.txt"; then
+        ok "job $wrapped wraps its categories in ratchet-run.sh"
+    else
+        bad "job $wrapped has no ratchet-run.sh step (a category could grow warnings unseen)"
+    fi
+done
+while IFS= read -r wrapped; do
+    if grep --quiet --word-regexp --fixed-strings "$wrapped" "$TMP/needs.txt"; then
+        ok "CI Summary needs $wrapped"
+    else
+        bad "CI Summary does not need $wrapped, so its ratchet would not block a merge"
+    fi
+done < "$TMP/wrapped_jobs.txt"
 if grep --quiet --extended-regexp '^    name: Agents & Skills$' "$TMP/job.txt"; then
     ok "the job keeps its check name, Agents & Skills"
 else
     bad "the job must keep the name Agents & Skills (branch protection waits on it)"
-fi
-if grep --quiet --fixed-strings 'agent-skill-tests' "$TMP/needs.txt"; then
-    ok "CI Summary needs agent-skill-tests"
-else
-    bad "CI Summary does not need agent-skill-tests"
 fi
 if grep --quiet --regexp='^    if:' "$TMP/job.txt"; then
     bad "agent-skill-tests carries an if: condition, the gate could be skipped"
 else
     ok "agent-skill-tests has no job-level if: (no path filter can skip the gate)"
 fi
-# The full run includes the Performance category, whose down-only check needs origin/<base> (#5231).
-fetch_line="$(grep --line-number --fixed-strings 'name: Fetch the base branch for the ratchet check' "$TMP/job.txt" | head -n 1 | cut -d: -f1)"
-gate_line="$(grep --line-number --fixed-strings 'name: Warnings ratchet (every category)' "$TMP/job.txt" | head -n 1 | cut -d: -f1)"
+# The Performance category's down-only check needs origin/<base> (#5231): its own job fetches it first.
+awk '$0 == "  performance-tests:" {on=1; next} on && /^  [A-Za-z0-9_-]+:$/ {exit} on {print}' "$CI_YML" > "$TMP/perf.txt"
+fetch_line="$(grep --line-number --fixed-strings 'name: Fetch the base branch for the ratchet check' "$TMP/perf.txt" | head -n 1 | cut -d: -f1)"
+gate_line="$(grep --line-number --fixed-strings 'ratchet-run.sh Performance' "$TMP/perf.txt" | head -n 1 | cut -d: -f1)"
 if [[ -n "$fetch_line" && -n "$gate_line" && "$fetch_line" -lt "$gate_line" ]]; then
-    ok "agent-skill-tests fetches the base branch before the full run"
+    ok "performance-tests fetches the base branch before its ratchet step"
 else
-    bad "agent-skill-tests must fetch the base branch before the full run (fetch line '$fetch_line', gate line '$gate_line')"
+    bad "performance-tests must fetch the base branch before its ratchet step (fetch line '$fetch_line', gate line '$gate_line')"
 fi
-if grep --quiet --fixed-strings 'BASE_REF: ${{ github.base_ref }}' "$TMP/job.txt" \
-    && grep --quiet --fixed-strings 'refs/remotes/origin/${BASE_REF}' "$TMP/job.txt"; then
+if grep --quiet --fixed-strings 'BASE_REF: ${{ github.base_ref }}' "$TMP/perf.txt" \
+    && grep --quiet --fixed-strings 'refs/remotes/origin/${BASE_REF}' "$TMP/perf.txt"; then
     ok "the base fetch takes the ref through env BASE_REF, not inline"
 else
     bad "the base fetch must read github.base_ref through env BASE_REF"

@@ -9,22 +9,25 @@ import { spawnSync } from 'node:child_process';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const discover = path.join(root, 'scripts/ci/discover-tests.sh');
 const workflow = readFileSync(path.join(root, '.github/workflows/ci.yml'), 'utf8');
-// The skill roster is selected by the full run (tests/run-all-tests.sh, run_dir "Skills" "skills"),
-// which the required "Agents & Skills" job runs. The explicit tests/skills step that used to sit
-// beside it ran the same roster twice and was removed (test diet wave 0), so this test follows the
-// real execution path: CI runs the full runner, and the full runner calls the CI engine on tests/skills.
-assert.match(workflow, /^\s+bash tests\/run-all-tests\.sh$/m, 'ci.yml must run tests/run-all-tests.sh');
-const runAll = readFileSync(path.join(root, 'tests/run-all-tests.sh'), 'utf8');
-assert.match(runAll, /^RUNNER="\$PROJECT_ROOT\/scripts\/ci\/run-tests\.sh"$/m, 'full run must use the CI engine');
-assert.match(runAll, /^\s+run_dir "Skills" "skills"$/m, 'full run must execute tests/skills');
-assert.match(runAll, /bash "\$RUNNER" "\$SCRIPT_DIR\/\$dir" --verbose/, 'run_dir must call the engine with --verbose');
-// Each of these suites is selected by its own run_dir line of the full runner, the only path left
-// in CI now that the explicit steps are gone. Exact lines, not a truthy match.
-for (const [label, dir] of [['Agents', 'agents'], ['Subagents', 'subagents']]) {
-  assert.match(runAll, new RegExp(`^\\s+run_dir "${label}" "${dir}"$`, 'm'), `full run must execute tests/${dir}`);
-}
+// CI selects the skill, agent and subagent rosters through explicit steps of the required
+// "Agents & Skills" job, each wrapped in scripts/ci/ratchet-run.sh with its category label. Since
+// test diet wave 2 removed the full run from that job (each job holds its own category to its own
+// warnings line), these steps are the only CI path for the three suites, so the steps are pinned
+// here, exact lines and not a truthy match. The full runner (tests/run-all-tests.sh, the local
+// `npm test`) must keep running the same three suites through the same CI engine.
 const CI_ENGINE = 'scripts/ci/run-tests.sh';
 const SKILLS_DIR = 'tests/skills';
+for (const [label, dir] of [['Skills', 'skills'], ['Agents', 'agents'], ['Subagents', 'subagents']]) {
+  const step = new RegExp(`^\\s+bash scripts/ci/ratchet-run\\.sh ${label} bash ${CI_ENGINE.replace(/\./g, '\\.')} tests/${dir} --verbose$`, 'm');
+  assert.match(workflow, step, `ci.yml must run tests/${dir} as a ratchet-wrapped step`);
+}
+assert.doesNotMatch(workflow, /^\s+bash tests\/run-all-tests\.sh\b/m, 'ci.yml no longer runs the full suite (wave 2)');
+const runAll = readFileSync(path.join(root, 'tests/run-all-tests.sh'), 'utf8');
+assert.match(runAll, /^RUNNER="\$PROJECT_ROOT\/scripts\/ci\/run-tests\.sh"$/m, 'full run must use the CI engine');
+assert.match(runAll, /bash "\$RUNNER" "\$SCRIPT_DIR\/\$dir" --verbose/, 'run_dir must call the engine with --verbose');
+for (const [label, dir] of [['Skills', 'skills'], ['Agents', 'agents'], ['Subagents', 'subagents']]) {
+  assert.match(runAll, new RegExp(`^\\s+run_dir "${label}" "${dir}"$`, 'm'), `full run must execute tests/${dir}`);
+}
 const work = mkdtempSync(path.join(tmpdir(), 'ork-discover-tests.'));
 const run = (script, args, cwd = root) => spawnSync('bash', [script, ...args], { cwd, encoding: 'utf8' });
 const strip = text => text.replace(/\x1b\[[0-9;]*m/g, '');
