@@ -1,0 +1,8 @@
+{
+  "slug": "review-followups-floor-bump-agent-cut",
+  "source": "docs/chore--review-followups-0812/index.html",
+  "title": "Review follow-ups for the floor bump and the agent cut",
+  "description": "Pick a follow-up item and see what it was before and what it is now.",
+  "tags": ["ci", "docs", "hooks"],
+  "date": "2026-12-08"
+}

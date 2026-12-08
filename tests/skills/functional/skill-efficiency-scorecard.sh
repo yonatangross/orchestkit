@@ -36,7 +36,7 @@ mkdir -p "$RESULTS_DIR"
 TOOL_NAMES="TaskCreate|TaskUpdate|TaskList|TaskGet|Task|Grep|Glob|Read|Edit|Write|AskUserQuestion|WebSearch|WebFetch|Bash|EnterPlanMode|ExitPlanMode"
 
 # Agent types available in the system
-AGENT_TYPES="backend-system-architect|test-generator|frontend-ui-developer|workflow-architect|llm-integrator|ux-researcher|security-auditor|code-quality-reviewer|rapid-ui-designer|database-engineer|data-pipeline-engineer|debug-investigator|documentation-specialist|deployment-manager|ci-cd-engineer|monitoring-engineer|prompt-engineer|infrastructure-architect|release-engineer|python-performance-engineer|frontend-performance-engineer|git-operations-engineer|general-purpose|Explore|Plan"
+AGENT_TYPES="backend-system-architect|test-generator|frontend-ui-developer|workflow-architect|llm-integrator|security-auditor|code-quality-reviewer|database-engineer|data-pipeline-engineer|debug-investigator|deployment-manager|ci-cd-engineer|monitoring-engineer|infrastructure-architect|release-engineer|python-performance-engineer|frontend-performance-engineer|git-operations-engineer|general-purpose|Explore|Plan"
 
 echo "============================================================================"
 echo "  Skill Efficiency Scorecard"
