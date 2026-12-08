@@ -4,6 +4,8 @@ seoTitle: "OrchestKit Hooks: What Fires on Each Claude Code Event"
 description: "The few hooks OrchestKit registers, what each one blocks, and how to turn them off."
 ---
 
+import { Count } from "@/components/count";
+
 OrchestKit registers <Count k="hooks.total" /> hooks. Two guards can refuse a call; two hooks only rewrite output. Nothing runs at session start, on your prompts or when a session stops, and no hook adds advice to your conversation.
 
 ## Lifecycle
