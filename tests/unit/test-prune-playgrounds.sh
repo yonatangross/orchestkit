@@ -21,9 +21,11 @@ cat > "${T}/bin/gh" <<'EOF'
 #!/usr/bin/env bash
 if [ "$1 $2" = "pr view" ]; then exit 1; fi
 if [ "$1 $2" = "pr list" ]; then
-  # Run the script's own --jq filter over the fake PR list.
+  # Run the script's own --jq filter over the fake PR list. The filter goes to
+  # jq as a program file, never as an expanded argument.
   while [ $# -gt 1 ] && [ "$1" != "--jq" ]; do shift; done
-  printf '%s' "${GH_PR_JSON:-[]}" | jq -r "$2"
+  printf '%s' "$2" > "$0.jq"
+  printf '%s' "${GH_PR_JSON:-[]}" | jq -r -f "$0.jq"
   exit
 fi
 printf '%s\n' "$*" >> "${GH_LOG}"
