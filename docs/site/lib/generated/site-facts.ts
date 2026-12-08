@@ -4,9 +4,7 @@
 export const SITE_FACTS = {
   "skills": {
     "total": 61,
-    "core": 59,
-    "extras": 2,
-    "invocable": 36
+    "invocable": 37
   },
   "agents": {
     "total": 33,
@@ -84,7 +82,7 @@ export const FACT_VALUES = {
   "agents.byModel.opus": 6,
   "agents.byModel.sonnet": 20,
   "agents.total": 33,
-  "commands": 36,
+  "commands": 37,
   "hooks": 129,
   "hooks.agent": 0,
   "hooks.async": 82,
@@ -131,13 +129,10 @@ export const FACT_VALUES = {
   "mcpGrant.tavily": 5,
   "mcpOnly.context7": 21,
   "mcpOnly.tavily": 2,
-  "ork": 59,
-  "ork-extras": 2,
-  "references": 25,
+  "ork": 61,
+  "references": 24,
   "skills": 61,
-  "skills.core": 59,
-  "skills.extras": 2,
-  "skills.invocable": 36,
+  "skills.invocable": 37,
   "skills.total": 61
 } as const;
 

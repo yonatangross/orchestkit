@@ -206,7 +206,7 @@ const TOOLS = [
 	{
 		name: "orchestkit_skill_get",
 		description:
-			"Show one OrchestKit skill as a card: what it does, which plugin ships it (ork or ork-extras), and the Claude Code install line. Use when a person asks about a skill by name. Input: the skill name, e.g. 'brainstorm'. An unknown name returns a 'no such skill' card with the nearest names.",
+			"Show one OrchestKit skill as a card: what it does, which plugin ships it, and the Claude Code install line. Use when a person asks about a skill by name. Input: the skill name, e.g. 'brainstorm'. An unknown name returns a 'no such skill' card with the nearest names.",
 		inputSchema: {
 			type: "object",
 			properties: {
@@ -226,7 +226,7 @@ const TOOLS = [
 				description: { type: "string" },
 				summary: { type: "string" },
 				useWhen: { type: ["string", "null"] },
-				plugin: { type: "string", enum: ["ork", "ork-extras"] },
+				plugin: { type: "string", enum: ["ork"] },
 				version: { type: "string" },
 				invoke: { type: ["string", "null"] },
 				installCommand: { type: "string" },

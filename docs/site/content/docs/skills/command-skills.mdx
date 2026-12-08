@@ -1,5 +1,5 @@
 ---
-title: "36 Commands You Can Invoke"
+title: "37 Commands You Can Invoke"
 description: "Every /ork: command skill in OrchestKit, grouped by task, with what it does and the arguments it takes."
 ---
 
@@ -7,7 +7,7 @@ description: "Every /ork: command skill in OrchestKit, grouped by task, with wha
 
 ## What Are Command Skills?
 
-Command skills are the **36 skills** with `user-invocable: true` in their frontmatter. You trigger them by typing `/ork:<name>` in Claude Code. Each one is a structured workflow that guides Claude through a multi-step process, often spawning parallel agents and pulling in reference skills automatically.
+Command skills are the **37 skills** with `user-invocable: true` in their frontmatter. You trigger them by typing `/ork:<name>` in Claude Code. Each one is a structured workflow that guides Claude through a multi-step process, often spawning parallel agents and pulling in reference skills automatically.
 
 Command skills differ from reference skills in three ways:
 
@@ -31,7 +31,7 @@ Plan, build, and fix features, from a plain-English goal to working code.
 | [`/ork:assess`](/docs/reference/skills/assess) | Rates code, designs or approaches 0-10 across quality dimensions with pros, cons and fixes. | high | `/ork:assess [code-path-or-topic] [--render=markdown\|json-render\|both] [--effort=low\|medium\|high\|xhigh]` |
 | [`/ork:write-prd`](/docs/reference/skills/write-prd) | Product Requirements Documents: 8-section template, user stories, acceptance criteria, go/no-go. | medium | `/ork:write-prd product name or feature` |
 | [`/ork:prd-to-goal`](/docs/reference/skills/prd-to-goal) | Turns a PRD, issue or spec into one copy-paste /goal line of AND-joined boolean checks. | low | `/ork:prd-to-goal [prd-text \| issue#N \| path/to/spec.md]` |
-| [`/ork-extras:swarm-migrate`](/docs/reference/skills/swarm-migrate) | Cross-repo migration swarm: a coordinator and one subagent per repo apply one change, open GitHub PRs, wait for CI, keep a ledger. | high | `/ork-extras:swarm-migrate <spec-file.yaml> [--dry-run] [--max-parallel=N]` |
+| [`/ork:swarm-migrate`](/docs/reference/skills/swarm-migrate) | Cross-repo migration swarm: a coordinator and one subagent per repo apply one change, open GitHub PRs, wait for CI, keep a ledger. | high | `/ork:swarm-migrate <spec-file.yaml> [--dry-run] [--max-parallel=N]` |
 
 ---
 
@@ -118,6 +118,7 @@ Commands not yet filed under a task above.
 | [`/ork:api-design`](/docs/reference/skills/api-design) | API wire contracts for REST and GraphQL: resource shape, versioning and deprecation, RFC 9457 errors, OpenAPI. | medium | `/ork:api-design [topic or question]` |
 | [`/ork:devops-deployment`](/docs/reference/skills/devops-deployment) | CI/CD, containers and infrastructure as code: GitHub Actions, Docker, Kubernetes, Helm, Terraform. | medium | `/ork:devops-deployment [topic or question]` |
 | [`/ork:disk-cleanup`](/docs/reference/skills/disk-cleanup) | Frees the disk that agents and worktrees leave behind: caches, merged worktrees, Docker build cache, old logs. | low | `/ork:disk-cleanup [--apply] [--only ID] [--tier safe\|regenerable] [--root DIR] [--json]` |
+| [`/ork:distributed-systems`](/docs/reference/skills/distributed-systems) | Distributed systems patterns for locking, resilience, idempotency, and rate limiting. | medium | `/ork:distributed-systems [topic or question]` |
 | [`/ork:dream`](/docs/reference/skills/dream) | Formerly dream, now memory dream. | low | `/ork:dream [--dry-run]` |
 | [`/ork:performance`](/docs/reference/skills/performance) | Performance patterns: Core Web Vitals, React renders, lazy loading, images, backend profiling, LLM inference. | high | `/ork:performance [topic or question]` |
 | [`/ork:python-backend`](/docs/reference/skills/python-backend) | Async Python: asyncio TaskGroup, FastAPI dependencies and middleware, SQLAlchemy 2.0 async sessions, pool tuning. | medium | `/ork:python-backend [topic or question]` |
@@ -155,7 +156,7 @@ You do not need to remember which reference skills exist. The command skill know
 
 ## What's Next
 
-- [25 Reference Skills](/docs/skills/reference-skills): the knowledge library that command skills pull from.
+- [24 Reference Skills](/docs/skills/reference-skills): the knowledge library that command skills pull from.
 - [Composing Skills Into Workflows](/docs/skills/skill-composition): how these commands orchestrate agents and skills together.
 - [How Skills Work](/docs/skills/overview): the fundamentals of the skill system.
 

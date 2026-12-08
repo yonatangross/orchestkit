@@ -133,7 +133,7 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
   {
     "url": "/docs/foundations/choosing-a-plugin",
     "title": "Plugin Architecture",
-    "description": "OrchestKit ships as core ork plus the opt-in ork-extras reference skills: everything loads on-demand with zero overhead."
+    "description": "OrchestKit ships as one plugin, ork: everything loads on-demand with zero overhead."
   },
   {
     "url": "/docs/foundations",
@@ -224,11 +224,6 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
     "url": "/docs/getting-started/navigating",
     "title": "Find What You Need",
     "description": "Hub-and-spoke navigation: find the right skills and agents for your role and task."
-  },
-  {
-    "url": "/docs/getting-started/ork-extras",
-    "title": "ork-extras, the opt-in plugin",
-    "description": "ork-extras ships two opt-in skills: swarm-migrate and distributed-systems. How to install it, what each host gets, and where the removed reference skills went."
   },
   {
     "url": "/docs/getting-started/sandbox",
@@ -1432,7 +1427,7 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
   },
   {
     "url": "/docs/skills/command-skills",
-    "title": "36 Commands You Can Invoke",
+    "title": "37 Commands You Can Invoke",
     "description": "Every /ork: command skill in OrchestKit, grouped by task, with what it does and the arguments it takes."
   },
   {
@@ -1453,7 +1448,7 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
   {
     "url": "/docs/skills/reference-skills",
     "title": "Reference Skills",
-    "description": "The 25 user-invocable:false skills auto-injected into agent context, the knowledge library behind OrchestKit agents."
+    "description": "The 24 user-invocable:false skills auto-injected into agent context, the knowledge library behind OrchestKit agents."
   },
   {
     "url": "/docs/skills/skill-composition",

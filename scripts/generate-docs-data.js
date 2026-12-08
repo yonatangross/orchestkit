@@ -373,9 +373,7 @@ function readManifest(manifestPath) {
  */
 function getManifestSkills(manifest, allSkillNames) {
   if (manifest.skills === 'all') {
-    // skillsExclude (#4936): skills that ship in another plugin (ork-extras).
-    const excluded = new Set(manifest.skillsExclude || []);
-    return allSkillNames.filter(name => !excluded.has(name));
+    return allSkillNames;
   }
   return manifest.skills || [];
 }
@@ -865,8 +863,6 @@ function generateSplitModules(data) {
     'export interface Totals {',
     '  plugins: number;',
     '  skills: number;',
-    '  coreSkills: number;',
-    '  extrasSkills: number;',
     '  agents: number;',
     '  hooks: number;',
     '  commands: number;',
@@ -899,7 +895,7 @@ function generateSplitModules(data) {
 
   // 3. plugins-data.ts — PLUGINS
   // Serialize, then tag EVERY plugin's version line so release-please bumps each
-  // in place. Tagging only the first one left ork-extras behind on the 10.13.0
+  // in place. Tagging only the first one left the second plugin behind on the 10.13.0
   // release PR and failed its build on drift (#5218).
   const pluginsJson = tagPluginVersions(JSON.stringify(plugins, null, 2));
   const pluginsContent = [
@@ -1352,16 +1348,9 @@ function generate() {
   const orkSkills = getManifestSkills(manifestData['ork'], allSkillNames);
 
   // Build totals
-  // #4936: skills is every skill OrchestKit publishes (core ork plus the
-  // opt-in ork-extras); coreSkills is what installing ork alone gives you.
-  const extrasSkills = manifestData['ork-extras']
-    ? getManifestSkills(manifestData['ork-extras'], allSkillNames)
-    : [];
   const totals = {
-    plugins: manifestData['ork-extras'] ? 2 : 1,
+    plugins: 1,
     skills: allSkillNames.length,
-    coreSkills: orkSkills.length,
-    extrasSkills: extrasSkills.length,
     agents: agentFiles.length,
     hooks: hookCounts.total,
     commands: userInvocableCount,
@@ -1392,27 +1381,6 @@ function generate() {
         .sort()
     }
   ];
-  if (extrasSkills.length > 0) {
-    const extrasManifest = manifestData['ork-extras'];
-    plugins.push({
-      name: "ork-extras",
-      description: `Opt-in reference skills split out of ork: ${extrasSkills.length} skills, no agents or hooks.`,
-      fullDescription: extrasManifest.description,
-      category: "development",
-      version: extrasManifest.version || manifestData['ork'].version,
-      skillCount: extrasSkills.length,
-      agentCount: 0,
-      hooks: 0,
-      commandCount: extrasSkills.filter(name => skillsDetailed[name] && skillsDetailed[name].userInvocable).length,
-      color: "#a78bfa",
-      required: false,
-      recommended: false,
-      skills: extrasSkills.slice(0, 24),
-      agents: [],
-      commands: extrasSkills.filter(name => skillsDetailed[name] && skillsDetailed[name].userInvocable).sort()
-    });
-  }
-
   // Build agents array for display (category read from frontmatter)
   const agents = Object.entries(agentsData).map(([name, data]) => {
     // Determine which plugins contain this agent

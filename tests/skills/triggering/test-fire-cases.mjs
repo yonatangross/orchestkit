@@ -90,12 +90,11 @@ function frontmatter(path) {
 const unquote = (s) => s.replace(/^"|"$/g, '');
 
 function listing() {
-  const excl = new Set(JSON.parse(readFileSync(join(ROOT, 'manifests', 'ork.json'), 'utf8')).skillsExclude);
   const dir = join(ROOT, 'src', 'skills');
   const out = new Map();
   for (const d of readdirSync(dir).sort()) {
     const f = join(dir, d, 'SKILL.md');
-    if (!existsSync(f) || excl.has(d)) continue;
+    if (!existsSync(f)) continue;
     let name = '';
     let desc = '';
     let hidden = false;

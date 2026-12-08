@@ -185,10 +185,6 @@ export const RELATED_GRAPH: RelatedGraphData = {
       "title": "Find What You Need",
       "inbound": 2
     },
-    "/docs/getting-started/ork-extras": {
-      "title": "ork-extras, the opt-in plugin",
-      "inbound": 2
-    },
     "/docs/getting-started/sandbox": {
       "title": "OrchestKit Sandbox and Test Mode: Try It Safely",
       "inbound": 3
@@ -727,7 +723,7 @@ export const RELATED_GRAPH: RelatedGraphData = {
     },
     "/docs/reference/skills/distributed-systems": {
       "title": "Distributed Systems",
-      "inbound": 2
+      "inbound": 4
     },
     "/docs/reference/skills/doctor": {
       "title": "Doctor",
@@ -1154,7 +1150,7 @@ export const RELATED_GRAPH: RelatedGraphData = {
       "inbound": 0
     },
     "/docs/skills/command-skills": {
-      "title": "36 Commands You Can Invoke",
+      "title": "37 Commands You Can Invoke",
       "inbound": 11
     },
     "/docs/skills/dependency-graph": {
@@ -1329,8 +1325,7 @@ export const RELATED_GRAPH: RelatedGraphData = {
     "/docs/foundations/agent-attribution": [],
     "/docs/foundations/choosing-a-plugin": [
       "/docs/getting-started/first-10-minutes",
-      "/docs/getting-started/installation",
-      "/docs/getting-started/ork-extras"
+      "/docs/getting-started/installation"
     ],
     "/docs/foundations/mcp-servers": [
       "/docs/foundations/choosing-a-plugin",
@@ -1414,7 +1409,6 @@ export const RELATED_GRAPH: RelatedGraphData = {
     "/docs/getting-started/installation": [
       "/docs/getting-started/configuration",
       "/docs/getting-started/hosts",
-      "/docs/getting-started/ork-extras",
       "/docs/getting-started/sandbox",
       "/docs/getting-started/superpowers",
       "/docs/guides/orchestkit-on-pi-codex-cursor"
@@ -1429,7 +1423,6 @@ export const RELATED_GRAPH: RelatedGraphData = {
       "/docs/skills/command-skills",
       "/docs/skills/overview"
     ],
-    "/docs/getting-started/ork-extras": [],
     "/docs/getting-started/sandbox": [
       "/docs/foundations/mcp-servers",
       "/docs/getting-started/installation"
@@ -2486,6 +2479,7 @@ export const RELATED_GRAPH: RelatedGraphData = {
       "/docs/reference/skills/dev",
       "/docs/reference/skills/devops-deployment",
       "/docs/reference/skills/disk-cleanup",
+      "/docs/reference/skills/distributed-systems",
       "/docs/reference/skills/doctor",
       "/docs/reference/skills/dream",
       "/docs/reference/skills/expect",
@@ -2525,6 +2519,7 @@ export const RELATED_GRAPH: RelatedGraphData = {
       "/docs/reference/skills/dev",
       "/docs/reference/skills/devops-deployment",
       "/docs/reference/skills/disk-cleanup",
+      "/docs/reference/skills/distributed-systems",
       "/docs/reference/skills/doctor",
       "/docs/reference/skills/dream",
       "/docs/reference/skills/expect",

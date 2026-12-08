@@ -182,7 +182,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "auto",
     "description": "Default front door for goal-shaped requests: classifies a plain-English goal and routes it to the right skill. Use for do this, figure out, I want, help me, fix, build, improve. Not for browsing skills (use help).",
     "version": "1.0.0",
-    "sha256": "203353060949295ee9fb71d04a7201a89d1c38876ab211a05ee37264e98eeca7",
+    "sha256": "60f17619dad10be4163da922676099bf136fe6a8986858330e115b7f17aa2b50",
     "author": "OrchestKit",
     "tags": [
       "router",
@@ -1150,7 +1150,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "distributed-systems",
     "description": "Distributed systems patterns for locking, resilience, idempotency, and rate limiting. Use when implementing distributed locks, circuit breakers, retry policies, idempotency keys, token bucket rate limiters, or fault tolerance patterns.",
     "version": "2.0.0",
-    "sha256": "4b94fd63105c7da5028324ea704e016996166910ac00bd1c6eb8896f29dbddf4",
+    "sha256": "3819c4bbaac53e41bdfd730018eec5244aa07b8f701351dde0784baaf726df9b",
     "author": "OrchestKit",
     "tags": [
       "distributed-systems",
@@ -1171,7 +1171,7 @@ export const SKILLS: Record<string, SkillMeta> = {
       "message-queue",
       "kafka"
     ],
-    "userInvocable": false,
+    "userInvocable": true,
     "context": "fork",
     "allowedTools": [
       "Read",
@@ -1199,7 +1199,7 @@ export const SKILLS: Record<string, SkillMeta> = {
       ]
     },
     "plugins": [
-      "ork-extras"
+      "ork"
     ],
     "relatedAgents": []
   },
@@ -2571,7 +2571,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "complexity": "high",
     "structure": {},
     "plugins": [
-      "ork-extras"
+      "ork"
     ],
     "relatedAgents": []
   },

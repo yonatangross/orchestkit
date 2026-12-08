@@ -73,8 +73,6 @@ function computeFacts(root, { lenient = false } = {}) {
     .readdirSync(skillsDir, { withFileTypes: true })
     .filter((d) => d.isDirectory() && fs.existsSync(path.join(skillsDir, d.name, 'SKILL.md')))
     .map((d) => d.name);
-  const extras = readJson(root, 'manifests/ork-extras.json').skills || [];
-  const coreExclude = readJson(root, 'manifests/ork.json').skillsExclude || [];
   const skillFm = skillNames.map((s) => frontmatter(fs.readFileSync(path.join(skillsDir, s, 'SKILL.md'), 'utf8')));
   const invocable = skillFm.filter((fm) => /^user-invocable:\s*true\s*$/m.test(fm)).length;
 
@@ -130,8 +128,6 @@ function computeFacts(root, { lenient = false } = {}) {
   const facts = {
     skills: {
       total: skillNames.length,
-      core: skillNames.length - coreExclude.length,
-      extras: extras.length,
       invocable,
     },
     agents: { total: agentFiles.length, byModel: agentsByModel },
@@ -168,7 +164,7 @@ function computeFacts(root, { lenient = false } = {}) {
 
 /**
  * Flat dotted keys, the vocabulary pages use: <Count k="agents.byModel.sonnet" />.
- * The short legacy keys (skills, agents, hooks, commands, references, ork, ork-extras) map onto
+ * The short legacy keys (skills, agents, hooks, commands, references, ork) map onto
  * the same facts so existing pages keep working.
  */
 function flatFacts(facts) {
@@ -187,8 +183,7 @@ function flatFacts(facts) {
     hooks: facts.hooks.total,
     commands: facts.skills.invocable,
     references: facts.skills.total - facts.skills.invocable,
-    ork: facts.skills.core,
-    'ork-extras': facts.skills.extras,
+    ork: facts.skills.total,
   });
   return Object.fromEntries(Object.entries(flat).sort(([a], [b]) => a.localeCompare(b)));
 }

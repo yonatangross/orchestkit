@@ -15,7 +15,7 @@
 #   1. src/skills/<name>/SKILL.md exists
 #   2. src frontmatter has `name:` matching the directory
 #   3. src frontmatter has `user-invocable: true`
-#   4. a manifest includes it (skills: "all" minus skillsExclude, or explicit list)
+#   4. a manifest includes it (skills: "all", or explicit list)
 #   5. built copy plugins/<plugin>/skills/<name>/SKILL.md exists (build not skipped)
 #   6. built frontmatter user-invocable matches src (build not STALE)
 #
@@ -59,9 +59,7 @@ for path in paths:
         print(f"ERROR: could not read manifest {path}: {error}", file=sys.stderr)
         sys.exit(2)
     skills = manifest.get("skills")
-    if (skills == "all" and name not in manifest.get("skillsExclude", [])) or (
-        isinstance(skills, list) and name in skills
-    ):
+    if skills == "all" or (isinstance(skills, list) and name in skills):
         owners.append(manifest["name"])
 
 if len(owners) != 1:

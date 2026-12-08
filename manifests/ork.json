@@ -20,10 +20,6 @@
     "plugin"
   ],
   "skills": "all",
-  "skillsExclude": [
-    "distributed-systems",
-    "swarm-migrate"
-  ],
   "agents": "all",
   "hooks": "all",
   "workflows": [
