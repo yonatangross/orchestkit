@@ -105,6 +105,7 @@ mutate "coverage exempted on the release PR again" .github/workflows/ci.yml \
   "needs.security-tests.result == 'success' && !(needs.heavy-scope.result == 'success' && needs.heavy-scope.outputs.hooks == 'false')" \
   "needs.security-tests.result == 'success' && needs.rp-gate.outputs.skip != 'true' && !(needs.heavy-scope.result == 'success' && needs.heavy-scope.outputs.hooks == 'false')"
 mutate "anyone's approval releases" scripts/ci/release-approval.sh 'select(.user.login == $who)' 'select(.user.login != "")'
+mutate "armed auto-merge is let through" scripts/ci/release-approval.sh '"$armed" == "yes"' '"$armed" == "never"'
 mutate "a stale approval releases" scripts/ci/release-approval.sh '"APPROVED $head_sha"' '"APPROVED $head_sha" || "$decision" == APPROVED*'
 
 echo

@@ -355,7 +355,7 @@ CI enforces this via `.github/workflows/release-please-guard.yml` — non-bot PR
 2. **Hotfix**: run `gh workflow run weekly-release.yml -f hotfix_reason="..."` to get the release PR now.
 3. **Pushes to `main`** only tag a release PR that was just merged. They never open or rewrite one. A release PR is a cut: if `main` has moved and you want those commits in it, run the hotfix dispatch to regenerate it.
 
-The maintainer approves the release PR. `release-approval.yml` posts the `release-approval` status, which stays red on a release PR until the operator's approving review is on its current head; with that status required on `main`, neither a hand merge nor auto-merge can ship without it. Merging is what ships a version.
+Only the maintainer approves and merges the release PR, by hand. No other person, bot, lane or watchdog merges it or arms auto-merge on it. `release-approval.yml` posts the `release-approval` status, which stays red on a release PR until the maintainer's approving review is on its current head, and red while auto-merge is armed. It takes effect once that status is required on `main`. Merging is what ships a version.
 
 The release PR, the nightly run and PRs that touch their inputs carry the heavy gates: the full-suite warnings ratchet, the dependency audit and hook coverage (`scripts/ci/heavy-scope.sh`). Secret scanning runs on every PR.
 

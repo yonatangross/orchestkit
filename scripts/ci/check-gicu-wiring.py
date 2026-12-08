@@ -292,9 +292,9 @@ check(rc != 0 and not call, "a manual run without a reason opens nothing")
 # 6. Operator approval -------------------------------------------------------
 
 
-def approval(head: str, reviews: list | None) -> str:
+def approval(head: str, reviews: list | None, auto_merge: dict | None = None) -> str:
     pr = tmp / "pr.json"
-    pr.write_text(json.dumps({"head": {"ref": head, "sha": "abc"}}))
+    pr.write_text(json.dumps({"head": {"ref": head, "sha": "abc"}, "auto_merge": auto_merge}))
     rv = tmp / "reviews.json"
     if reviews is None:
         rv = tmp / "absent.json"
@@ -339,6 +339,22 @@ check(
     "a later change request wins",
 )
 check(approval(R, None) == "error", "unreadable reviews give no verdict")
+armed = {"merge_method": "squash"}
+check(
+    approval(R, [review("APPROVED")], armed) == "failure",
+    "armed auto-merge is red even when approved",
+)
+check(
+    approval("feat/x", None, armed) == "success",
+    "auto-merge on an ordinary PR is not this gate's business",
+)
+types = yaml.safe_load((root / ".github/workflows/release-approval.yml").read_text())[True][
+    "pull_request_target"
+]["types"]
+check(
+    {"auto_merge_enabled", "auto_merge_disabled"} <= set(types),
+    "arming and disarming rerun the gate",
+)
 
 gate = jobs("release-approval.yml")["status"]
 posted = gate["steps"][-1]

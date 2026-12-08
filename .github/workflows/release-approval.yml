@@ -1,9 +1,10 @@
 # Release approval gate (GICU-lite, 2026-12-08)
 #
 # Posts the commit status `release-approval` on a PR's head. A release PR is red
-# until the operator approves that exact head; every other PR is green. Make
-# `release-approval` a required status check on main and neither a hand merge
-# nor an armed auto-merge can ship a release the operator has not approved.
+# until the operator approves that exact head, and red while auto-merge is armed
+# on it; every other PR is green. Make `release-approval` a required status check
+# on main and no release ships unapproved or on auto-merge. Who presses merge
+# after the approval is not something a status check can see: operator only.
 #
 # A commit status, not the job's own check: two events (the PR and the review)
 # report here, and the latest status for a context wins.
@@ -16,7 +17,7 @@ name: Release Approval
 
 on:
   pull_request_target: # zizmor: ignore[dangerous-triggers]
-    types: [opened, synchronize, reopened, ready_for_review, edited]
+    types: [opened, synchronize, reopened, ready_for_review, edited, auto_merge_enabled, auto_merge_disabled]
     branches: [main]
   pull_request_review:
     types: [submitted, dismissed, edited]

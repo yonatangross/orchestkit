@@ -34,6 +34,14 @@ if [[ "$head_ref" != release-please--* ]]; then
   exit 0
 fi
 
+# Only the operator merges a release PR, by hand. An armed auto-merge would do
+# it for whoever armed it, so it is red whatever the reviews say.
+armed="$(jq -r 'if .auto_merge == null then "no" else "yes" end' "$tmp/pr.json")"
+if [[ "$armed" == "yes" ]]; then
+  verdict failure "Auto-merge is armed on a release PR: disable it, $OPERATOR merges by hand"
+  exit 0
+fi
+
 if [[ -n "${RELEASE_APPROVAL_REVIEWS:-}" ]]; then
   cat "$RELEASE_APPROVAL_REVIEWS" > "$tmp/reviews.json"
 else

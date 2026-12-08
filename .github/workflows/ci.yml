@@ -483,8 +483,8 @@ jobs:
       # On a pull request this row judges the CHANGE through the one gate script the pre-push hook and
       # "Security Tests" use (orchestkit row 10, part 2): advisories in packages the PR adds or changes,
       # and high or critical anywhere in any lockfile. It diffs against the base tip, so the base must
-      # be fetched (the Performance job's step is the model); a missing base fails closed. On push to
-      # main the two whole-tree steps below run exactly as before, and the scheduled workflow owns the rest.
+      # be fetched (the Performance job's step is the model); a missing base fails closed. The job runs
+      # only when heavy-scope owes it; the two whole-tree steps below cover nightly, dispatch and merge queues.
       - name: Fetch the base branch for the change audit
         if: github.event_name == 'pull_request'
         env:
