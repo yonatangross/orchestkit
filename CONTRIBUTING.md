@@ -349,12 +349,17 @@ CI enforces this via `.github/workflows/release-please-guard.yml` — non-bot PR
 
 ### Release Cadence
 
-Release PRs are driven by two triggers:
+`main` is the only long-lived branch. Releases go out on a weekly train:
 
-1. **On every push to `main`** — release-please analyzes new conventional-commit types since the last tag. A `feat:` or `fix:` opens / updates the `chore(main): release X.Y.Z` PR.
-2. **Weekly cron (Mondays 09:00 UTC)** — forces a release-please run even if no push has landed since the last tag. Prevents "release drought" when feat commits sit on `main` without triggering an update.
+1. **Sundays 06:00 UTC**, `weekly-release.yml` opens or refreshes the `chore(main): release X.Y.Z` PR (version bump and changelog). Nothing to release means no PR.
+2. **Hotfix**: run `gh workflow run weekly-release.yml -f hotfix_reason="..."` to get the release PR now.
+3. **Pushes to `main`** only tag a release PR that was just merged. They never open one or move its head. A release PR is a cut: if `main` has moved and you want those commits in it, run the hotfix dispatch to regenerate it. `release-please.yml` can heal an open release PR when dispatched, which adds commits and voids an approval.
 
-Release-please skips creating a PR when there's nothing to release, so the cron never produces empty or noisy release PRs. The cron is a *floor*, not a ceiling — bursty feat cadence (multiple releases per day) is still supported and expected.
+Only `weekly-release.yml` can open a release PR. Policy: only the maintainer approves it and only the maintainer merges it, by hand. No other person, bot, lane or watchdog merges it or arms auto-merge on it.
+
+The only enforcement is GitHub's code-owner review on the release files, set up in [docs/release-approval-settings.md](docs/release-approval-settings.md). **Until those settings are applied, nothing enforces it.** No workflow does, and no setting limits who presses merge after the approval. Merging is what ships a version.
+
+The release PR, the nightly run and PRs that touch their inputs carry the heavy gates: the full-suite warnings ratchet, the dependency audit and hook coverage (`scripts/ci/heavy-scope.sh`). Secret scanning runs on every PR.
 
 ## Testing
 

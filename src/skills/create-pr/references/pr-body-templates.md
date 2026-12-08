@@ -96,7 +96,7 @@ Generated with [Claude Code](https://claude.com/claude-code)
 Always use HEREDOC to avoid shell escaping issues:
 
 ```bash
-gh pr create --base dev \
+gh pr create \
   --title "feat(#123): add user profile page" \
   --body "$(cat <<'EOF'
 ## Summary
