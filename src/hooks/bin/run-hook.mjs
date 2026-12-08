@@ -595,6 +595,8 @@ function finishInput() {
       // #4678: [] or {} carries no tool call; the gate would see nothing and allow.
       runHook(normalizeInput(parsedInput));
     } catch (err) {
+      // A security hook that cannot read its input cannot judge the call: block (exit 2).
+      if (SECURITY_HOOKS.has(hookName)) failClosed(`security hook "${hookName}" could not read its input (${err.message}).`);
       // JSON parse error - output error message but continue
       console.log(JSON.stringify({
         continue: true,

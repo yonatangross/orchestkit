@@ -14,22 +14,25 @@ export interface Segment {
   writes: string[];
   /** True when stdout goes into a pipe. */
   piped: boolean;
+  /** Words given to the segment as a here-string (`<<<`). */
+  hereStrings: string[];
 }
 
 const SEPARATORS = new Set([';', '\n', '&', '|', '(', ')']);
 
 export function readCommand(command: string): Segment[] | null {
   const segments: Segment[] = [];
-  let seg: Segment = { words: [], writes: [], piped: false };
+  let seg: Segment = { words: [], writes: [], piped: false, hereStrings: [] };
   let word = '';
   let hasWord = false;
-  let redirect: 'write' | 'read' | 'heredoc' | null = null;
+  let redirect: 'write' | 'read' | 'heredoc' | 'other' | 'herestring' | null = null;
   const heredocs: string[] = [];
 
   const endWord = (): void => {
     if (!hasWord) return;
     if (redirect === 'write') seg.writes.push(word);
     else if (redirect === 'heredoc') heredocs.push(word);
+    else if (redirect === 'herestring') seg.hereStrings.push(word);
     else if (redirect === null) seg.words.push(word);
     redirect = null;
     word = '';
@@ -38,8 +41,8 @@ export function readCommand(command: string): Segment[] | null {
   const endSegment = (piped: boolean): void => {
     endWord();
     seg.piped = piped;
-    if (seg.words.length > 0 || seg.writes.length > 0) segments.push(seg);
-    seg = { words: [], writes: [], piped: false };
+    if (seg.words.length > 0 || seg.writes.length > 0 || seg.hereStrings.length > 0) segments.push(seg);
+    seg = { words: [], writes: [], piped: false, hereStrings: [] };
   };
 
   for (let i = 0; i < command.length; i++) {
@@ -93,6 +96,8 @@ export function readCommand(command: string): Segment[] | null {
       hasWord = true;
       i = j;
     } else if (c === '>') {
+      // fd N> is that descriptor's file, not stdout: 2>/dev/null leaves stdout where it was.
+      const fd = /^\d$/.test(word) ? word : '1';
       if (/^\d$/.test(word)) {
         word = '';
         hasWord = false;
@@ -103,7 +108,7 @@ export function readCommand(command: string): Segment[] | null {
         i++;
         redirect = 'read';
       } else {
-        redirect = 'write';
+        redirect = fd === '1' ? 'write' : 'other';
       }
     } else if (c === '<') {
       endWord();
@@ -112,8 +117,9 @@ export function readCommand(command: string): Segment[] | null {
         if (command[i + 1] === '-') i++;
         redirect = 'heredoc';
       } else {
+        const here = command[i + 1] === '<' && command[i + 2] === '<';
         while (command[i + 1] === '<') i++;
-        redirect = 'read';
+        redirect = here ? 'herestring' : 'read';
       }
     } else if (c === ' ' || c === '\t') {
       endWord();
@@ -139,6 +145,9 @@ export function readCommand(command: string): Segment[] | null {
   return segments;
 }
 
+/** Shell words that stand before a command: `if true; then rm -rf x` runs rm. */
+const COMMAND_OPENERS = new Set(['if', 'then', 'else', 'elif', 'do', 'while', 'until', '!', '{']);
+
 /**
  * Wrappers that run the rest of the line: the options that take a value and
  * how many plain arguments come before the command (timeout DURATION).
@@ -161,7 +170,8 @@ const WRAPPER_ARGS: Record<string, { valued: string[]; positional: number }> = {
 export function programOf(words: string[]): { program: string; args: string[] } {
   let i = 0;
   for (;;) {
-    while (i < words.length && /^[A-Za-z_][A-Za-z0-9_]*=/.test(words[i])) i++;
+    // Assignments, and the words that open a command in if, while and { } bodies.
+    while (i < words.length && (/^[A-Za-z_][A-Za-z0-9_]*=/.test(words[i]) || COMMAND_OPENERS.has(words[i]))) i++;
     const spec = WRAPPER_ARGS[words[i] ?? ''];
     if (!spec) break;
     i++;

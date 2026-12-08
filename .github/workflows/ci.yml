@@ -364,6 +364,15 @@ jobs:
         with:
           persist-credentials: false
 
+      # Manifest-to-bundle gate. It runs FIRST, on the checked-out files: the next steps
+      # replace plugins/ with a fresh build and rebuild src/hooks/dist, and a fresh
+      # bundle always has every handler. Every handler a hooks.json (or a skill's
+      # frontmatter) registers must exist in the bundle COMMITTED beside it, because
+      # the ork-alpha channel installs plugins/ork straight from main. The bundles
+      # are plain ESM with no dependencies, so no install is needed.
+      - name: Hook manifest matches committed bundles
+        run: node src/hooks/scripts/check-committed-bundles.mjs
+
       - name: Download built plugins
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
         with:
@@ -392,13 +401,6 @@ jobs:
       # ghost references, and on count drift in the hooks.json description.
       - name: Hook registry closure
         run: cd src/hooks && node scripts/validate-registry.mjs
-
-      # Manifest-to-bundle gate: every handler a hooks.json registers must exist in the
-      # bundle committed beside it (plugins/*/hooks/dist) and in the source build. A
-      # registered handler the bundle lacks is a guard that is silently off, and the
-      # ork-alpha channel installs plugins/ork straight from main.
-      - name: Hook manifest matches shipped bundles
-        run: cd src/hooks && node scripts/check-committed-bundles.mjs
 
       # FH-ready handler policy (anthropics/claude-code#91870): new handlers take
       # their I/O through HookContext or injected deps, never node:fs,

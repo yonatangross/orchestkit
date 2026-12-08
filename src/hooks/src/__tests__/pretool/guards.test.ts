@@ -191,3 +191,57 @@ describe('a parenthesis inside quotes in a substitution is text', () => {
     expect(bash('x=$(printf "oops); echo ok')).toBe('deny');
   });
 });
+
+describe('review findings: if/then bodies and print shapes', () => {
+  it.each([
+    'if true; then rm -rf ~; fi',
+    'for x in 1; do rm -rf ~; done',
+    'while true; do rm -rf ~; done',
+    '{ rm -rf ~; }',
+    '! rm -rf ~',
+    'if false; then echo no; else rm -rf ~; fi',
+  ])('denies a recursive delete of home inside %j', (command) => {
+    expect(bash(command)).toBe('deny');
+  });
+
+  it('allows the same control flow around a delete inside the worktree', () => {
+    expect(bash('if true; then rm -rf build; fi')).toBe('allow');
+    expect(bash('for x in 1; do echo $x; done')).toBe('allow');
+  });
+
+  it.each([
+    'echo $GITHUB_TOKEN 2>/dev/null',
+    'echo $GITHUB_TOKEN >/dev/stderr',
+    'echo $GITHUB_TOKEN | cat',
+    'echo $GITHUB_TOKEN | base64',
+    'cat <<< $GITHUB_TOKEN',
+    'echo $OPENAI_KEY',
+    'printenv OPENAI_KEY',
+  ])('denies printing a secret variable: %s', (command) => {
+    expect(bash(command)).toBe('deny');
+  });
+
+  it.each([
+    'echo $GITHUB_TOKEN > /tmp/token.txt',
+    'echo $GITHUB_TOKEN | sha256sum',
+    'echo $GITHUB_TOKEN | wc -c',
+    'echo $PATH 2>/dev/null',
+    'echo $HOME',
+  ])('allows %s', (command) => {
+    expect(bash(command)).toBe('allow');
+  });
+});
+
+describe('the elicitation guard fails closed', () => {
+  it('declines a form when the guard throws', async () => {
+    const { vi: viLocal } = await import('vitest');
+    const mod = await import('../../elicitation/elicitation-guard.js');
+    const spy = viLocal.spyOn(mod, 'elicitationGuard').mockImplementation(() => {
+      throw new Error('boom');
+    });
+    const { hooks } = await import('../../entries/pretool.js');
+    const result = hooks['elicitation/elicitation-guard']({ hook_event: 'Elicitation', tool_input: {} } as unknown as HookInput, undefined as never);
+    spy.mockRestore();
+    expect(JSON.stringify(result)).toContain('declined');
+  });
+});

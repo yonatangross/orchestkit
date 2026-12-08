@@ -9,15 +9,18 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 const SCRIPT = join(__dirname, '../../../scripts/check-committed-bundles.mjs');
 
+let base: string;
 let dir: string;
 beforeEach(() => {
-  dir = mkdtempSync(join(tmpdir(), 'bundle-check.'));
-  mkdirSync(join(dir, 'dist'));
+  // <base>/hooks holds hooks.json and dist; <base>/skills holds skill frontmatter, as in plugins/ork.
+  base = mkdtempSync(join(tmpdir(), 'bundle-check.'));
+  dir = join(base, 'hooks');
+  mkdirSync(join(dir, 'dist'), { recursive: true });
   const hook = (id: string) => ({ hooks: [{ type: 'command', command: 'node', args: ['${CLAUDE_PLUGIN_ROOT}/hooks/bin/run-hook.mjs', id] }] });
   writeFileSync(join(dir, 'hooks.json'), JSON.stringify({ hooks: { PreToolUse: [hook('pretool/guards')], Elicitation: [hook('elicitation/elicitation-guard')] } }));
 });
 afterEach(() => {
-  rmSync(dir, { recursive: true, force: true });
+  rmSync(base, { recursive: true, force: true });
 });
 
 const run = () => spawnSync('node', [SCRIPT, dir], { encoding: 'utf8' });
@@ -28,6 +31,20 @@ describe('check-committed-bundles', () => {
     const r = run();
     expect(r.status).toBe(1);
     expect(r.stderr).toContain('no handler for pretool/guards');
+  });
+
+  it('fails when a skill frontmatter handler is missing from the bundle', () => {
+    mkdirSync(join(base, 'skills', 'x'), { recursive: true });
+    writeFileSync(
+      join(base, 'skills', 'x', 'SKILL.md'),
+      '---\nname: x\nhooks:\n  PreToolUse:\n    - hooks:\n        - type: command\n          command: "${CLAUDE_PLUGIN_ROOT}/hooks/bin/run-hook.mjs skill/review-post-gate"\n---\nbody\n',
+    );
+    writeFileSync(join(dir, 'dist', 'pretool.mjs'), 'export const hooks = { "pretool/guards": () => ({}), "elicitation/elicitation-guard": () => ({}) };\n');
+    const r = run();
+    expect(r.status).toBe(1);
+    expect(r.stderr).toContain('no handler for skill/review-post-gate');
+    writeFileSync(join(dir, 'dist', 'pretool.mjs'), 'export const hooks = { "pretool/guards": () => ({}), "elicitation/elicitation-guard": () => ({}), "skill/review-post-gate": () => ({}) };\n');
+    expect(run().status).toBe(0);
   });
 
   it('fails when the bundle file is missing', () => {

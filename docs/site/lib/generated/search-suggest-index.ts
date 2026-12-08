@@ -7670,7 +7670,7 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "Git Read Wrapper",
       "1. Environment and overrides",
       "2. Verbs and arguments",
-      "3. Who checks the call",
+      "3. How the gate recognises it",
       "4. Fail closed",
       "5. git-lfs",
       "Known limits",

@@ -23,9 +23,9 @@ afterEach(() => {
   rmSync(dir, { recursive: true, force: true });
 });
 
-function run(hook: string): { code: number | null; stderr: string } {
+function run(hook: string, input: string = PAYLOAD): { code: number | null; stderr: string } {
   const r = spawnSync('node', [RUN_HOOK, hook], {
-    input: PAYLOAD,
+    input,
     encoding: 'utf8',
     env: { ...process.env, HOME: dir, CLAUDE_PROJECT_DIR: dir, ORK_TEST_MODE: '1', ORK_HOOKS_DIST_DIR: dir },
   });
@@ -45,6 +45,15 @@ describe.each(['pretool/guards', 'skill/review-post-gate', 'elicitation/elicitat
     const r = run(hook);
     expect(r.code).toBe(2);
     expect(r.stderr).toContain('no handler');
+  });
+});
+
+describe.each(['pretool/guards', 'skill/review-post-gate', 'elicitation/elicitation-guard'])('%s with input that is not JSON', (hook) => {
+  it('blocks', () => {
+    writeFileSync(join(dir, 'pretool.mjs'), `export const hooks = { "${hook}": () => ({ continue: true }) };\n`);
+    const r = run(hook, '{"tool_name": "Bash", "tool_input": {');
+    expect(r.code).toBe(2);
+    expect(r.stderr).toContain('could not read its input');
   });
 });
 

@@ -11,14 +11,16 @@
  *
  * Reads plugins/<name>/hooks/hooks.json and plugins/<name>/hooks/dist/*.mjs (the
  * COMMITTED files, no rebuild), and the source manifest src/hooks/hooks.json
- * against src/hooks/dist when that directory exists. Exits 1 and names every
+ * against src/hooks/dist when that directory exists. Handlers a skill registers
+ * in its own frontmatter (skills/<name>/SKILL.md beside the hooks dir) count too.
+ * In CI it runs right after checkout, before any build or artifact download, so
+ * it reads what is committed. Exits 1 and names every
  * handler that is registered but absent.
  *
  * Usage: node scripts/check-committed-bundles.mjs [pluginHooksDir ...]
  */
 
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -42,12 +44,26 @@ export function handlerIds(manifest) {
   return [...ids];
 }
 
+/** Handler ids a skill registers in its own frontmatter (skills/<name>/SKILL.md beside the hooks dir). */
+export function skillHandlerIds(skillsDir) {
+  const ids = new Set();
+  if (!existsSync(skillsDir)) return [];
+  for (const e of readdirSync(skillsDir, { withFileTypes: true })) {
+    const file = join(skillsDir, e.name, 'SKILL.md');
+    if (!e.isDirectory() || !existsSync(file)) continue;
+    const front = /^---\n([\s\S]*?)\n---\n/.exec(readFileSync(file, 'utf8'));
+    for (const m of (front?.[1] ?? '').matchAll(/run-hook\.mjs\s+([\w/-]+)/g)) ids.add(m[1]);
+  }
+  return [...ids];
+}
+
 async function check(hooksDir) {
   const manifestPath = join(hooksDir, 'hooks.json');
   const distDir = join(hooksDir, 'dist');
   const problems = [];
-  const ids = handlerIds(JSON.parse(readFileSync(manifestPath, 'utf8')));
-  if (ids.length === 0) problems.push(`${manifestPath}: no handlers found (the check would pass on nothing)`);
+  const fromManifest = handlerIds(JSON.parse(readFileSync(manifestPath, 'utf8')));
+  const ids = [...new Set([...fromManifest, ...skillHandlerIds(join(hooksDir, '..', 'skills'))])];
+  if (fromManifest.length === 0) problems.push(`${manifestPath}: no handlers found (the check would pass on nothing)`);
   const loaded = new Map();
   for (const id of ids) {
     const bundle = BUNDLE_OF[id.split('/')[0]];

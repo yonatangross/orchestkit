@@ -20,7 +20,8 @@
 //   - when the body file has a second hard link, or the opened file is not
 //     the file the checked path names (dev and inode differ), so a link to a
 //     file outside the temp root, or a swapped parent dir, is never posted.
-// Exit 1 is a usage error, also for a flag given twice. No hook gates this script.
+// Exit 1 is a usage error, also for a flag given twice. The skill's PreToolUse gate (skill/review-post-gate)
+// also checks that the user typed the flags this call passes.
 
 import { execFileSync } from 'node:child_process';
 import { closeSync, constants, fstatSync, openSync, readFileSync, realpathSync, statSync } from 'node:fs';
@@ -101,7 +102,7 @@ const argv = process.argv.slice(2);
 const given = new Set();
 for (let i = 0; i < argv.length; i += 1) {
   const a = argv[i];
-  // One value per flag, so a second cannot quietly override the first.
+  // One value per flag: the gate reads the first, so a second could differ.
   if (a.startsWith('--')) {
     if (given.has(a)) usage(`${a} is given twice`);
     given.add(a);
@@ -123,7 +124,7 @@ for (let i = 0; i < argv.length; i += 1) {
 
 if (!opts.pr) usage('--pr is required');
 // gh takes --pr as written, so only a number or a full github.com pull URL.
-// gh resolves a bare number against the cwd's repo; the check below reads the PR
+// gh resolves a bare number against the cwd's repo; the gate checks the PR
 // equals what the user typed and, for a number, that the shell is at the
 // session project root.
 if (!/^\d+$/.test(opts.pr) && !/^https:\/\/github\.com\/[^/\s]+\/[^/\s]+\/pull\/\d+$/.test(opts.pr)) {
