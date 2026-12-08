@@ -1113,8 +1113,11 @@ jobs:
       # that each category of tests/run-all-tests.sh is wrapped in exactly one job step here, so a
       # category cannot lose its ratchet, and that nothing re-runs the full suite. The scorecard
       # below is advisory in the runner too: its failure is only a warning, its count is held.
-      # Never set ORK_WARNINGS_BASELINE or ORK_WARNINGS_BASELINES_FILE here: that would let a
-      # workflow raise a baseline.
+      # Never set ORK_WARNINGS_BASELINE, ORK_WARNINGS_BASELINES_FILE, ORK_RATCHET_SOURCE,
+      # ORK_SKILLS_CATEGORY_MIN_TESTS, RATCHET_BASE_REF or ORK_VITEST_REAL_HOME in any job: that would
+      # let a workflow raise a baseline, swap the counter, lower the floor, point the down-only check
+      # at the head itself or aim the home dir guard at an empty dir. The last two are also ignored
+      # by their own code on a CI runner (test-warnings-baselines-down-only.mjs, home-guard.ts).
       - name: Run skill efficiency scorecard (advisory)
         shell: bash
         run: |
@@ -1197,6 +1200,17 @@ jobs:
           # needs the 20-skill product decision in #3313.
           ORK_UNREACHABLE_SKILLS_ADVISORY: '1'
         run: bash scripts/ci/ratchet-run.sh Orphans bash scripts/ci/run-tests.sh tests/orphans --verbose
+
+      # tests/ci/test-warnings-baselines-down-only.mjs compares tests/warnings-baselines.txt with the
+      # event's base sha (not the branch tip, so a rerun reads the same base) and fails closed on a
+      # pull_request run when that sha is missing. A merge_group run has no such step here: the check
+      # falls back to origin/main and skips when that ref is absent; the pull_request run of the same
+      # change is what enforces the gate.
+      - name: Fetch the base commit for the warnings baselines check
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: git fetch --no-tags --depth=1 origin "${BASE_SHA}"
 
       - name: Run build, ci, worktree, external tests
         run: |

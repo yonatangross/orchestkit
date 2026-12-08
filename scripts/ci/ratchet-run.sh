@@ -24,8 +24,10 @@
 # same blocks tests/unit/test-count-warnings.sh extracts, so the full local run and every CI job
 # share one definition. If the blocks cannot be read, this script fails rather than pass.
 #
-# Never set ORK_WARNINGS_BASELINES_FILE in a workflow: that would let a workflow pick its own
-# baseline. It exists so tests/ci/test-ratchet-run.sh can use a fixture file.
+# Never set ORK_WARNINGS_BASELINES_FILE, ORK_RATCHET_SOURCE or ORK_SKILLS_CATEGORY_MIN_TESTS in a
+# workflow: that would let a workflow pick its own baseline, counter or floor. They exist so
+# tests/ci/test-ratchet-run.mjs can use fixtures. (RATCHET_BASE_REF and ORK_VITEST_REAL_HOME, the
+# overrides of the two checks that came out of the same review, are on the same never-set list in ci.yml.)
 
 set -euo pipefail
 
@@ -95,9 +97,12 @@ else
 fi
 
 # Undercount floor (row 11, kept for the Skills category): the count only means something if the
-# run really looked at the skills. Raise the floor as tests are added, never lower it to quiet a run.
+# run really looked at the skills. 101 is the number of [RUN] lines CI measured for tests/skills
+# (tests/ci/test-discover-tests.mjs pins the same roster). Raise it as tests are added, never lower
+# it to quiet a run. ORK_SKILLS_CATEGORY_MIN_TESTS is this floor only; the full local run's floor
+# over the whole skills block is the separate ORK_SKILLS_MIN_TESTS in tests/run-all-tests.sh.
 if [[ "$LABEL" == "Skills" && $ratchet_rc -eq 0 && $cmd_rc -eq 0 ]]; then
-  min_tests="${ORK_SKILLS_MIN_TESTS:-90}"
+  min_tests="${ORK_SKILLS_CATEGORY_MIN_TESTS:-101}"
   if [[ "$tests_run" -lt "$min_tests" ]]; then
     msg="Skills run floor: only $tests_run tests ran (expected at least $min_tests). The warning count cannot be trusted."
     ratchet_rc=5
