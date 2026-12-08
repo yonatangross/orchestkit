@@ -690,6 +690,10 @@ See [CONTRIBUTING.md](./CONTRIBUTING.md) for details.
 <!-- AUTO-GENERATED from CHANGELOG.md by scripts/stamp-whats-new.mjs — do not hand-edit between the ork:whats-new markers. -->
 <!-- Regenerated on `npm run build`; CI (`--check`) fails if this is stale. Full history: [CHANGELOG.md](CHANGELOG.md). -->
 
+**[v10.25.5](https://github.com/yonatangross/orchestkit/compare/v10.25.4...v10.25.5)** · 2026-12-08
+
+- **hooks:** keep hook state out of a nested cwd (#5647)
+
 **[v10.25.4](https://github.com/yonatangross/orchestkit/compare/v10.25.3...v10.25.4)** · 2026-12-08
 
 - **ci:** link playgrounds at a commit sha until /lab/ is live (#5648)
@@ -726,10 +730,6 @@ See [CONTRIBUTING.md](./CONTRIBUTING.md) for details.
 **[v10.24.4](https://github.com/yonatangross/orchestkit/compare/v10.24.3...v10.24.4)** · 2026-12-06
 
 - **hooks:** remove the hooks that produce nothing anyone uses (#5618)
-
-**[v10.24.3](https://github.com/yonatangross/orchestkit/compare/v10.24.2...v10.24.3)** · 2026-12-06
-
-- **skills:** remove documentation-patterns, an unused extras skill (#5615)
 
 _See [CHANGELOG.md](CHANGELOG.md) for the full release history._
 <!--/ork-->
