@@ -14,6 +14,14 @@ Only harm prevention is registered: checks that can refuse a call (secrets, dest
 
 A guard denies only what it has read: a Bash line it cannot parse is blocked, never silently allowed. A guard that cannot run (bundle missing, broken, or without its handler) blocks, exit 2.
 
+## Threat model
+
+The security hooks defend against tool input, model output and fetched content. They do not defend against a repository that controls its own Claude settings. A project `.claude/settings.json` can set `env` (including `NODE_OPTIONS` and `PATH`, which the hook process inherits, so code can run before the runner starts) and can define its own project hooks. A plugin cannot close that.
+
+Claude Code's own help says of `-p`: "The workspace trust dialog is skipped when Claude is run in non-interactive mode (via -p, or when stdout is not a TTY, e.g. piped or redirected output). Only use this in directories you trust." So run unattended jobs (`-p`, the SDK, CI) on a repository you do not trust with `--setting-sources user`, which loads user settings only, so the project and local settings, with their env and hooks, are not loaded. Do not use `--bare` for this: it skips hooks, including this plugin's guards.
+
+What the runner does close: it takes no bundle directory from env, a security hook takes its plugin root from where the runner was loaded, `ORCHESTKIT_DEFER_TOOLS` only adds deferral patterns, and a guard that times out or cannot run blocks (`onFailure: block`, Claude Code 2.1.295 and later). It does not refuse a `NODE_OPTIONS` preload: by the time the runner starts the preload has already run, and `--require` or `--import` in `NODE_OPTIONS` is common on developer machines, so a refusal would block every call for them.
+
 ## Layout
 
 ```

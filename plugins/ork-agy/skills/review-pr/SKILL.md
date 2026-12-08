@@ -13,10 +13,12 @@ hooks:
       hooks:
         - type: command
           command: "${CLAUDE_PLUGIN_ROOT}/hooks/bin/run-hook.mjs skill/review-post-gate"
+          onFailure: block
     - matcher: "Write|Edit|NotebookEdit|mcp__.*"
       hooks:
         - type: command
           command: "${CLAUDE_PLUGIN_ROOT}/hooks/bin/run-hook.mjs skill/review-post-gate"
+          onFailure: block
 metadata:
   category: workflow-automation
   mcp-server: memory

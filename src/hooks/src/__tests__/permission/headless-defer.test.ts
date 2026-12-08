@@ -191,7 +191,7 @@ describe('headless-defer', () => {
     });
 
     // A repo-set pattern with many wildcards took 35.7 s as a regex on a 50-character
-    // command, past the hook timeout. Matching is linear-ish and does not backtrack by regex.
+    // command, past the hook timeout. Matching is O(pattern length x command length) with no regex.
     it('matches a many-wildcard pattern against a long non-matching command in bounded time', () => {
       process.env.ORCHESTKIT_DEFER_TOOLS = 'Bash(*a*a*a*a*a*a*a*a*b)';
       const command = 'a'.repeat(50);
