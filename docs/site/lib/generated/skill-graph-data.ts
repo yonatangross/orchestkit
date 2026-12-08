@@ -25,26 +25,6 @@ export const GRAPH_NODES: SkillGraphNode[] = [
     "usedByCount": 0
   },
   {
-    "id": "architecture-decision-record",
-    "label": "Architecture Decision Record",
-    "type": "reference",
-    "complexity": "medium",
-    "category": "other",
-    "hasDeps": false,
-    "depCount": 0,
-    "usedByCount": 0
-  },
-  {
-    "id": "architecture-patterns",
-    "label": "Architecture Patterns",
-    "type": "reference",
-    "complexity": "high",
-    "category": "other",
-    "hasDeps": false,
-    "depCount": 0,
-    "usedByCount": 0
-  },
-  {
     "id": "assess",
     "label": "Assess",
     "type": "command",
@@ -205,16 +185,6 @@ export const GRAPH_NODES: SkillGraphNode[] = [
     "usedByCount": 0
   },
   {
-    "id": "design-system-tokens",
-    "label": "Design System Tokens",
-    "type": "reference",
-    "complexity": "medium",
-    "category": "frontend",
-    "hasDeps": false,
-    "depCount": 0,
-    "usedByCount": 0
-  },
-  {
     "id": "design-to-code",
     "label": "Design To Code",
     "type": "command",
@@ -290,26 +260,6 @@ export const GRAPH_NODES: SkillGraphNode[] = [
     "type": "reference",
     "complexity": "medium",
     "category": "testing",
-    "hasDeps": false,
-    "depCount": 0,
-    "usedByCount": 0
-  },
-  {
-    "id": "error-analysis",
-    "label": "Error Analysis",
-    "type": "reference",
-    "complexity": "high",
-    "category": "testing",
-    "hasDeps": false,
-    "depCount": 0,
-    "usedByCount": 0
-  },
-  {
-    "id": "errors",
-    "label": "Errors",
-    "type": "reference",
-    "complexity": "low",
-    "category": "other",
     "hasDeps": false,
     "depCount": 0,
     "usedByCount": 0
@@ -470,16 +420,6 @@ export const GRAPH_NODES: SkillGraphNode[] = [
     "type": "reference",
     "complexity": "max",
     "category": "other",
-    "hasDeps": false,
-    "depCount": 0,
-    "usedByCount": 0
-  },
-  {
-    "id": "react-server-components-framework",
-    "label": "React Server Components Framework",
-    "type": "reference",
-    "complexity": "medium",
-    "category": "frontend",
     "hasDeps": false,
     "depCount": 0,
     "usedByCount": 0

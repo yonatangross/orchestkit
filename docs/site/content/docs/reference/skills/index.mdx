@@ -1,6 +1,6 @@
 ---
 title: OrchestKit Skills Reference
-description: "Complete reference for all 64 OrchestKit skills: workflows, patterns and quality gates a coding agent loads on demand, each with its command and examples."
+description: "Complete reference for all 58 OrchestKit skills: workflows, patterns and quality gates a coding agent loads on demand, each with its command and examples."
 ---
 
 import { SkillAtlas } from '@/components/world/skill-atlas';
@@ -9,14 +9,12 @@ import { SkillAtlas } from '@/components/world/skill-atlas';
 
 # OrchestKit Skills Reference
 
-OrchestKit includes **64 skills**, reusable knowledge modules that provide patterns, frameworks, and workflows.
+OrchestKit includes **58 skills**, reusable knowledge modules that provide patterns, frameworks, and workflows.
 
 | Skill | Type | Complexity | Description |
 |-------|------|------------|-------------|
 | [Analytics](/docs/reference/skills/analytics) | Reference | low | Local OrchestKit usage analytics: agent and skill frequency, hook timing, session replay, cost estimates, model delegation trends. Use when reviewing usage, performance or costs. |
 | [API Design](/docs/reference/skills/api-design) | Command | medium | API wire contracts for REST and GraphQL: resource shape, versioning and deprecation, RFC 9457 errors, OpenAPI. Use when designing an endpoint contract. Not for runtime code (use python-backend). |
-| [Architecture Decision Record](/docs/reference/skills/architecture-decision-record) | Reference | medium | Nygard-format ADRs: context, decision, consequences, alternatives. Use when writing an ADR or recording an architectural decision. |
-| [Architecture Patterns](/docs/reference/skills/architecture-patterns) | Reference | high | Clean and layered architecture: layers, project structure, test standards. Use when designing system boundaries or enforcing structure. For tier sizing, use scope-appropriate-architecture. |
 | [Assess](/docs/reference/skills/assess) | Command | high | Rates code, designs or approaches 0-10 across quality dimensions with pros, cons and fixes. Use when evaluating or comparing options. Not for fixing or building (use implement or fix-issue), PR review (use review-pr) or running tests (use verify). |
 | [Auto](/docs/reference/skills/auto) | Command | medium | Default front door for goal-shaped requests: classifies a plain-English goal and routes it to the right skill. Use for do this, figure out, I want, help me, fix, build, improve. Not for browsing skills (use help). |
 | [Brainstorm](/docs/reference/skills/brainstorm) | Command | medium | Design ideation with parallel agents: 10+ ideas, feasibility filter, devil's-advocate scoring, trade-offs. Use when brainstorming or comparing alternatives. Not for building or fixing code (use implement or fix-issue) or scoring a design (use assess). |
@@ -33,7 +31,6 @@ OrchestKit includes **64 skills**, reusable knowledge modules that provide patte
 | [Database Patterns](/docs/reference/skills/database-patterns) | Reference | medium | Schema design, Alembic migrations and database versioning. Use when creating migrations, designing or normalizing schemas, or fixing schema drift. |
 | [Demo Producer](/docs/reference/skills/demo-producer) | Reference | low | Demo videos for skills, plugins, CLIs and code walkthroughs: scripts, storyboards, VHS terminal recordings, Remotion. Use when producing a showcase or marketing video. |
 | [Design Context Extract](/docs/reference/skills/design-context-extract) | Command | medium | Extracts design DNA (colors, type, spacing, components, motion) from screenshots, URLs or recordings as tokens or Tailwind config. Use to match a visual identity. |
-| [Design System Tokens](/docs/reference/skills/design-system-tokens) | Reference | medium | W3C design tokens: global, alias and component tiers, OKLCH color, Style Dictionary, dark mode. Use when creating token files or theme systems. |
 | [Design To Code](/docs/reference/skills/design-to-code) | Command | complex | Turns a Claude Design export (zip or standalone HTML), a mockup or a screenshot into React components that reuse existing ones; ship mode adds tests and a PR. Use when a design should become code, or for Storybook MCP tools. |
 | [Dev](/docs/reference/skills/dev) | Command | medium | One-command dev loop: portless HTTPS subdomain, emulate API mocks, dev server and an agent-browser session keyed to the git branch. Use when starting a branch, switching worktrees or resuming a project. |
 | [Devops Deployment](/docs/reference/skills/devops-deployment) | Command | medium | CI/CD, containers and infrastructure as code: GitHub Actions, Docker, Kubernetes, Helm, Terraform. Use when setting up pipelines or deployments. |
@@ -42,8 +39,6 @@ OrchestKit includes **64 skills**, reusable knowledge modules that provide patte
 | [Doctor](/docs/reference/skills/doctor) | Command | low | Diagnoses OrchestKit and project health: manifests, hooks, skills, agents, MCP servers, CC version and permissions, with severity and remedies. Use for doctor checks or pre-release health. Not CC's built-in /doctor. |
 | [Dream](/docs/reference/skills/dream) | Command | low | Formerly dream, now memory dream. Use when /ork:dream is typed to tidy and prune memory entries. Removed 2027-01-31. |
 | [Emulate Seed](/docs/reference/skills/emulate-seed) | Reference | medium | Seed configs for Vercel emulate: stateful GitHub, Vercel, Google, Slack, Stripe, AWS and more, not mocks. Use when setting up test environments, CI or offline development. |
-| [Error Analysis](/docs/reference/skills/error-analysis) | Reference | high | Clusters real LLM traces (Langfuse or JSONL) into a confirmed failure taxonomy with counts, then proposes pass/fail evals. Use to learn what to measure before writing evals. Not for CI failures. |
-| [Errors](/docs/reference/skills/errors) | Reference | low | Claude Code session error triage: categorizes network, auth, model, tool and permission errors, finds prior occurrences, suggests recovery. Use when a session hits errors or failures. |
 | [Expect](/docs/reference/skills/expect) | Command | high | Diff-aware browser testing: maps the git diff to affected pages, plans and runs targeted checks via agent-browser. Use when testing UI changes before merge. Not for writing tests (use cover), grading a suite (use verify) or unit tests. |
 | [Explore](/docs/reference/skills/explore) | Command | high | Multi-angle codebase exploration by parallel agents: structure, data flow, architecture, health. Use to map an unfamiliar repo. NOT for task research files (use create-research). |
 | [Fix Issue](/docs/reference/skills/fix-issue) | Command | medium | Triages and fixes a GitHub issue given its number or URL: root cause and culprit (stack trace, blame), a fix with tests, a linked PR, prevention notes. Use for issue #N or a URL; it stops without one. |
@@ -60,7 +55,6 @@ OrchestKit includes **64 skills**, reusable knowledge modules that provide patte
 | [Product Frameworks](/docs/reference/skills/product-frameworks) | Reference | medium | Product management frameworks: business cases, market analysis, go/no-go strategy, prioritization, OKRs/KPIs, personas, PRDs, user research. Use when building ROI projections, competitive analysis, RICE scoring, OKR trees, personas, PRDs or usability tests. |
 | [Python Backend](/docs/reference/skills/python-backend) | Command | medium | Async Python: asyncio TaskGroup, FastAPI dependencies and middleware, SQLAlchemy 2.0 async sessions, pool tuning. Not for the API contract (use api-design). |
 | [Quality Gates](/docs/reference/skills/quality-gates) | Reference | max | Task complexity scoring (1-5), escalation when stuck, and best-practice checks. Use before complex tasks or after repeated failed attempts. |
-| [React Server Components Framework](/docs/reference/skills/react-server-components-framework) | Reference | medium | Next.js 16+ with React Server Components: App Router, Cache Components, streaming SSR, Server Actions. Use when building server-first Next.js apps. |
 | [Release Sync](/docs/reference/skills/release-sync) | Command | low | After a version tag, syncs CHANGELOG and release notes to NotebookLM and the knowledge base, optionally a podcast. Use after tagging a release. |
 | [Review Pr](/docs/reference/skills/review-pr) | Command | medium | Reviews a PR, branch or diff range with parallel agents (quality, security, tests, architecture, performance) and gives an approve or request-changes verdict. Use before merging. Not for design scores (use assess). |
 | [Scope Appropriate Architecture](/docs/reference/skills/scope-appropriate-architecture) | Reference | low | Classifies a project into 6 tiers to right-size its architecture and prevent over-engineering. Use when choosing patterns for a project's scope. |
