@@ -1,70 +1,66 @@
 #!/usr/bin/env bash
-# Decide the `release-approval` commit status for one head sha.
+# The verdict of the `release-approval` check, as an exit code: 0 pass, 1 fail.
 #
-# A release PR (head release-please--* or release/*) is green ONLY when the
-# operator's latest decisive review is APPROVED and was given on this exact
-# head. No review, an older head, a dismissed review, a change request or
-# anyone else's approval is red. An armed auto-merge is red as well. A head with
-# no release PR is green.
+# A check run belongs to a commit, so the rule is a function of the head sha,
+# whichever PR's event started the run:
+#   - no open release PR into main (head release-please--* or release/*) has
+#     this head: pass;
+#   - a release PR has it and any other open PR has it too: fail;
+#   - otherwise the release PR passes ONLY when the operator's latest decisive
+#     review on it is APPROVED at this sha and auto-merge is not armed.
 #
-# A status belongs to a commit, so the verdict is computed from every open PR
-# into main whose head is this sha: all runs for a sha agree.
+# Fails closed: an unreadable API, or no open PR found at the sha, is a failure.
 #
-# Fails closed: unreadable input, or no open PR found at the sha, exits 1 with
-# no verdict, and the caller has already posted `pending`.
-#
-# Prints `state=success|failure` and `description=...`.
-# Env: OPERATOR, HEAD_SHA, GITHUB_REPOSITORY, GH_TOKEN, optional PR_NUMBER.
+# Env: OPERATOR, HEAD_SHA, PR_NUMBER, GITHUB_REPOSITORY, GH_TOKEN.
 set -euo pipefail
 
-: "${OPERATOR:?}" "${HEAD_SHA:?}" "${GITHUB_REPOSITORY:?}"
+: "${OPERATOR:?}" "${HEAD_SHA:?}" "${PR_NUMBER:?}" "${GITHUB_REPOSITORY:?}"
 tmp="$(mktemp -d "${TMPDIR:-/tmp}/ork-approval.XXXXXX")"
 trap 'rm -rf "$tmp"' EXIT
 
-gh api --paginate "repos/${GITHUB_REPOSITORY}/commits/${HEAD_SHA}/pulls" > "$tmp/prs.json"
-if [[ -n "${PR_NUMBER:-}" ]]; then
-  gh api "repos/${GITHUB_REPOSITORY}/pulls/${PR_NUMBER}" >> "$tmp/prs.json"
-fi
+fail() {
+  echo "::error::$1"
+  exit 1
+}
 
-# -s joins every page and the single PR. head.sha matters: the commits endpoint
-# also lists PRs that merely contain this commit.
+# Every open PR, not the commit's association list: that one also holds PRs that
+# only contain the commit and can miss forks. The triggering PR is read again on
+# its own, so a lagging list cannot hide it.
+gh api --paginate "repos/${GITHUB_REPOSITORY}/pulls?state=open&per_page=100" > "$tmp/prs.json"
+gh api "repos/${GITHUB_REPOSITORY}/pulls/${PR_NUMBER}" >> "$tmp/prs.json"
+
 jq -s --arg sha "$HEAD_SHA" '
   [ .[] | if type == "array" then .[] else . end
-    | select(.state == "open" and .base.ref == "main" and .head.sha == $sha) ]
+    | select(.state == "open" and .head.sha == $sha) ]
   | unique_by(.number)' "$tmp/prs.json" > "$tmp/at-head.json"
 
-if [[ "$(jq 'length' "$tmp/at-head.json")" -eq 0 ]]; then
-  echo "release-approval: no open PR into main at ${HEAD_SHA}; no verdict" >&2
-  exit 1
-fi
+total="$(jq 'length' "$tmp/at-head.json")"
+[[ "$total" -gt 0 ]] || fail "No open PR has head ${HEAD_SHA}; nothing can be judged."
 
-verdict() { printf 'state=%s\ndescription=%s\n' "$1" "$2"; }
-
-jq -r '.[] | select(.head.ref | startswith("release-please--") or startswith("release/"))
+jq -r '.[] | select(.base.ref == "main")
+  | select(.head.ref | startswith("release-please--") or startswith("release/"))
   | "\(.number) \(if .auto_merge == null then "no" else "yes" end)"' "$tmp/at-head.json" > "$tmp/release"
 
 if [[ ! -s "$tmp/release" ]]; then
-  verdict success "Not a release PR"
+  echo "No release PR at this head."
   exit 0
 fi
 
-while read -r number armed; do
-  if [[ "$armed" == "yes" ]]; then
-    verdict failure "Auto-merge is armed on release PR #${number}: disable it"
-    exit 0
-  fi
-  gh api --paginate "repos/${GITHUB_REPOSITORY}/pulls/${number}/reviews" > "$tmp/reviews.json"
-  # COMMENTED and PENDING do not change a reviewer's decision.
-  decision="$(jq -sr --arg who "$OPERATOR" '
-    [ .[][]
-      | select(.user.login == $who)
-      | select(.state == "APPROVED" or .state == "CHANGES_REQUESTED" or .state == "DISMISSED") ]
-    | last
-    | if . == null then "none none" else "\(.state) \(.commit_id)" end' "$tmp/reviews.json")"
-  if [[ "$decision" != "APPROVED $HEAD_SHA" ]]; then
-    verdict failure "Release PR #${number} needs an approval from ${OPERATOR} on this head"
-    exit 0
-  fi
-done < "$tmp/release"
+read -r number armed < "$tmp/release"
+[[ "$total" -eq 1 ]] ||
+  fail "Release PR #${number} shares head ${HEAD_SHA} with another open PR. Close the other one."
+[[ "$armed" == "no" ]] ||
+  fail "Auto-merge is armed on release PR #${number}. Disable it; ${OPERATOR} merges by hand."
 
-verdict success "Release approved by ${OPERATOR}"
+gh api --paginate "repos/${GITHUB_REPOSITORY}/pulls/${number}/reviews" > "$tmp/reviews.json"
+# COMMENTED and PENDING do not change a reviewer's decision.
+decision="$(jq -sr --arg who "$OPERATOR" '
+  [ .[][]
+    | select(.user.login == $who)
+    | select(.state == "APPROVED" or .state == "CHANGES_REQUESTED" or .state == "DISMISSED") ]
+  | last
+  | if . == null then "none none" else "\(.state) \(.commit_id)" end' "$tmp/reviews.json")"
+
+[[ "$decision" == "APPROVED $HEAD_SHA" ]] ||
+  fail "Release PR #${number} needs an approval from ${OPERATOR} on head ${HEAD_SHA}."
+echo "Release PR #${number} approved by ${OPERATOR} at this head."

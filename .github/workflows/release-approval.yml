@@ -1,19 +1,16 @@
 # Release approval gate (GICU-lite, 2026-12-08)
 #
-# Publishes the commit status `release-approval`. Required on main, it means a
-# release PR cannot merge, by hand or by auto-merge and whenever that was armed,
-# until the operator has approved its exact head: red or absent is the default,
-# so there is no event to race.
+# The required check `release-approval` is THIS job's own conclusion on a PR
+# event. No commit status is written, by this or any other job. The rule is in
+# scripts/ci/release-approval.sh: a head shared with a release PR passes only
+# when that is the sole PR on it and the operator approved that exact sha.
 #
-# Both triggers take this file from main, so the PR being judged cannot rewrite
-# the publisher. Reviews arrive through release-approval-signal.yml and
-# workflow_run: pull_request_review itself would run the PR's own copy with a
-# write token. A commit status (not this job's check) because two events feed
-# one context and the latest status wins.
+# A review or dismissal does not start a second check: release-approval-refresh
+# re-runs this one.
 #
-# `pending` is posted first, so a run that breaks never leaves an old success.
-# No PR code is checked out or run and no secret is referenced. The audited
-# zizmor exceptions are in .github/zizmor.yml.
+# pull_request_target takes this file from main, so the PR being judged cannot
+# rewrite it. No PR code is checked out or run, the token is read-only and no
+# secret is referenced. The audited zizmor exception is in .github/zizmor.yml.
 
 name: Release Approval
 
@@ -21,34 +18,22 @@ on:
   pull_request_target:
     types: [opened, synchronize, reopened, ready_for_review, edited, auto_merge_enabled, auto_merge_disabled]
     branches: [main]
-  workflow_run:
-    workflows: [Release Approval Signal]
-    types: [completed]
 
 permissions: {}
 
 concurrency:
-  group: release-approval-${{ github.event.pull_request.head.sha || github.event.workflow_run.head_sha }}
+  group: release-approval-${{ github.event.pull_request.number }}
   cancel-in-progress: false
 
 jobs:
-  status:
-    name: Publish release-approval
+  approval:
+    name: release-approval
     runs-on: ubuntu-latest
     timeout-minutes: 3
     permissions:
       contents: read
       pull-requests: read
-      statuses: write  # publish the release-approval status; nothing else
-    env:
-      GH_TOKEN: ${{ github.token }}
-      HEAD_SHA: ${{ github.event.pull_request.head.sha || github.event.workflow_run.head_sha }}
     steps:
-      - name: Hold the head as pending
-        run: |
-          gh api -X POST "repos/${GITHUB_REPOSITORY}/statuses/${HEAD_SHA}" \
-            -f context=release-approval -f state=pending -f description="Evaluating"
-
       - name: Trusted gate code (default branch)
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
@@ -56,15 +41,10 @@ jobs:
           sparse-checkout: scripts/ci
           persist-credentials: false
 
-      - name: Decide and publish
+      - name: Judge this head
         env:
+          GH_TOKEN: ${{ github.token }}
           OPERATOR: yonatangross
           PR_NUMBER: ${{ github.event.pull_request.number }}
-        run: |
-          set -euo pipefail
-          bash scripts/ci/release-approval.sh > verdict.txt
-          cat verdict.txt
-          state="$(sed -n 's/^state=//p' verdict.txt)"
-          description="$(sed -n 's/^description=//p' verdict.txt)"
-          gh api -X POST "repos/${GITHUB_REPOSITORY}/statuses/${HEAD_SHA}" \
-            -f context=release-approval -f state="$state" -f description="$description"
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: bash scripts/ci/release-approval.sh

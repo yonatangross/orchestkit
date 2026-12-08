@@ -97,6 +97,8 @@ TRAIN=.github/workflows/weekly-release.yml
 GATE=.github/workflows/release-approval.yml
 SIGNAL=.github/workflows/release-approval-signal.yml
 APPROVAL=scripts/ci/release-approval.sh
+REFRESH=.github/workflows/release-approval-refresh.yml
+REFRESHER=scripts/ci/release-approval-refresh.sh
 mutate "the engine may open a release PR" "$RP" 'skip-github-pull-request: true' 'skip-github-pull-request: false'
 mutate "a blank hotfix reason is accepted" "$TRAIN" '-lt 10 ]' '-lt 0 ]'
 mutate "a rejected trigger still opens" "$TRAIN" '    needs: validate' '    needs: validate
@@ -113,39 +115,55 @@ mutate "ratchet fails open, old text kept in a comment" .github/workflows/ci.yml
 mutate "coverage exempted on the release PR again" .github/workflows/ci.yml \
   "needs.security-tests.result == 'success' && !(needs.heavy-scope.result == 'success' && needs.heavy-scope.outputs.hooks == 'false')" \
   "needs.security-tests.result == 'success' && needs.rp-gate.outputs.skip != 'true' && !(needs.heavy-scope.result == 'success' && needs.heavy-scope.outputs.hooks == 'false')"
-mutate "an old-sha approval releases" "$APPROVAL" '"APPROVED $HEAD_SHA" ]]' '"APPROVED $HEAD_SHA" && "$decision" != APPROVED* ]]'
+mutate "an old-sha approval releases" "$APPROVAL" '"APPROVED $HEAD_SHA" ]]' '"APPROVED $HEAD_SHA" || "$decision" == APPROVED* ]]'
 mutate "a dismissal is ignored" "$APPROVAL" ' or .state == "DISMISSED"' ''
 mutate "another account can approve" "$APPROVAL" 'select(.user.login == $who)' 'select(.user.login != "")'
-mutate "armed auto-merge is let through" "$APPROVAL" '"$armed" == "yes"' '"$armed" == "never"'
-mutate "a PR containing the commit is judged" "$APPROVAL" ' and .head.sha == $sha' ''
-mutate "one page of PRs is read" "$APPROVAL" 'gh api --paginate "repos/${GITHUB_REPOSITORY}/commits' 'gh api "repos/${GITHUB_REPOSITORY}/commits'
-mutate "one page of reviews is read" "$APPROVAL" 'gh api --paginate "repos/${GITHUB_REPOSITORY}/pulls' 'gh api "repos/${GITHUB_REPOSITORY}/pulls'
-mutate "pending is no longer posted first" "$GATE" '-f state=pending' '-f state=success'
-mutate "the verdict is hard coded" "$GATE" '-f state="$state"' '-f state=success'
-mutate "arming no longer re-evaluates" "$GATE" 'auto_merge_enabled, ' ''
-mutate "the publisher takes the PR's own definition" "$GATE" '  pull_request_target:' '  pull_request:
+mutate "armed auto-merge is let through" "$APPROVAL" '"$armed" == "no" ]]' '"$armed" != "never" ]]'
+mutate "a shared sha is allowed" "$APPROVAL" '"$total" -eq 1 ]]' '"$total" -ge 1 ]]'
+mutate "only the triggering PR is judged" "$APPROVAL" 'per_page=100" > "$tmp/prs.json"' 'per_page=100" > "$tmp/unused.json"'
+mutate "PRs at any sha are mixed in" "$APPROVAL" ' and .head.sha == $sha' ''
+mutate "one page of open PRs is read" "$APPROVAL" 'gh api --paginate "repos/${GITHUB_REPOSITORY}/pulls?' 'gh api "repos/${GITHUB_REPOSITORY}/pulls?'
+mutate "one page of reviews is read" "$APPROVAL" 'gh api --paginate "repos/${GITHUB_REPOSITORY}/pulls/' 'gh api "repos/${GITHUB_REPOSITORY}/pulls/'
+mutate "the open list read is swallowed" "$APPROVAL" '> "$tmp/prs.json"
+gh' '> "$tmp/prs.json" || true
+gh'
+mutate "the single PR read is swallowed" "$APPROVAL" '>> "$tmp/prs.json"' '>> "$tmp/prs.json" || true'
+mutate "the reviews read is swallowed" "$APPROVAL" '> "$tmp/reviews.json"
+#' '> "$tmp/reviews.json" || true
+#'
+mutate "the check writes a status instead" "$GATE" '      pull-requests: read' '      pull-requests: read
+      statuses: write'
+mutate "another job reports as release-approval" "$SIGNAL" '    name: Review changed' '    name: release-approval'
+mutate "arming no longer runs the check" "$GATE" 'auto_merge_enabled, ' ''
+mutate "the check takes the PR's own definition" "$GATE" '  pull_request_target:' '  pull_request:
   pull_request_target:'
-mutate "the publisher checks out the PR head" "$GATE" \
+mutate "the check checks out the PR head" "$GATE" \
   'ref: ${{ github.event.repository.default_branch }}' 'ref: ${{ github.event.pull_request.head.sha }}'
-mutate "the publisher is skipped" "$GATE" '    name: Publish release-approval' '    name: Publish release-approval
+mutate "the check is skipped" "$GATE" '    name: release-approval' '    name: release-approval
     if: false'
 mutate "the zizmor exception goes inline again" "$GATE" '  pull_request_target:' '  pull_request_target: # zizmor: ignore[dangerous-triggers]'
+mutate "the check step continues on error" "$GATE" '      - name: Judge this head' '      - name: Judge this head
+        continue-on-error: true'
+mutate "the check job continues on error" "$GATE" '    name: release-approval' '    name: release-approval
+    continue-on-error: true'
+mutate "the check gains a secret" "$GATE" '          OPERATOR: yonatangross' '          OPERATOR: yonatangross
+          EXTRA: ${{ secrets.RELEASE_BOT_PRIVATE_KEY }}'
+mutate "the check watches another branch" "$GATE" 'branches: [main]' 'branches: [dev]'
 mutate "a dismissal no longer signals" "$SIGNAL" 'types: [submitted, dismissed]' 'types: [submitted]'
 mutate "the PR-controlled signal gains a write token" "$SIGNAL" 'permissions: {}' 'permissions:
-  statuses: write'
-mutate "the publisher step continues on error" "$GATE" '      - name: Decide and publish' '      - name: Decide and publish
-        continue-on-error: true'
-mutate "the publisher job continues on error" "$GATE" '    name: Publish release-approval' '    name: Publish release-approval
+  actions: write'
+mutate "a review no longer refreshes release heads" "$REFRESH" "github.event_name == 'workflow_run' }}" "false }}"
+mutate "a closed PR no longer refreshes" "$REFRESH" 'synchronize, closed]' 'synchronize]'
+mutate "the re-run is not retried" "$REFRESHER" 'for _ in 1 2 3 4 5 6 7 8; do' 'for _ in 1; do'
+mutate "a failed re-run is silent" "$REFRESHER" 'failed=1
+    fi' 'failed=0
+    fi'
+mutate "the refresh continues on error" "$REFRESH" '    name: Re-run release-approval' '    name: Re-run release-approval
     continue-on-error: true'
 mutate "the validate job continues on error" "$TRAIN" '    name: Validate the trigger' '    name: Validate the trigger
     continue-on-error: true'
 mutate "the validate step continues on error" "$TRAIN" '      - name: Only the cron or a reasoned hotfix from main' '      - name: Only the cron or a reasoned hotfix from main
         continue-on-error: true'
-mutate "the PRs-at-sha read is swallowed" "$APPROVAL" '/pulls" > "$tmp/prs.json"' '/pulls" > "$tmp/prs.json" || true'
-mutate "the single PR read is swallowed" "$APPROVAL" '>> "$tmp/prs.json"' '>> "$tmp/prs.json" || true'
-mutate "the publisher gains a secret" "$GATE" '      GH_TOKEN: ${{ github.token }}' '      GH_TOKEN: ${{ github.token }}
-      EXTRA: ${{ secrets.RELEASE_BOT_PRIVATE_KEY }}'
-mutate "the publisher watches another branch" "$GATE" 'branches: [main]' 'branches: [dev]'
 mutate "the train updates a person's branch" "$TRAIN" ' | select(.author.login | test("orchestkit-release-bot"))' ''
 mutate "an unreadable base falls back to the PR script" .github/workflows/ci.yml \
   'git rev-parse --verify --quiet "origin/${BASE_REF}^{commit}" > /dev/null || {' 'true || {'
