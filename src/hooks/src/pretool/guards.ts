@@ -3,11 +3,11 @@
  * Order: secret guard, destructive guard, network egress guard, clean-install
  * symlink guard, headless deferral. A deny wins over a defer, a defer over an ask.
  * A guard that throws blocks the call (it could not decide). A Bash line that
- * cannot be read at all asks before it runs.
+ * cannot be read at all is denied (neither guard could judge it).
  */
 
 import type { HookContext, HookInput, HookResult } from '../types.js';
-import { outputAsk, outputDeny, outputSilentSuccess } from '../lib/common.js';
+import { outputDeny, outputSilentSuccess } from '../lib/common.js';
 import { readCommand } from '../lib/shell-words.js';
 import { NOOP_CTX } from '../lib/context.js';
 import { headlessDefer } from '../permission/headless-defer.js';
@@ -43,10 +43,9 @@ export function guards(input: HookInput, ctx: HookContext = NOOP_CTX): HookResul
       return outputDeny(`The ${guard.name} check could not run (${message}). Blocked because a security check that cannot decide must not allow the call.`);
     }
   }
-  // A Bash line the reader cannot parse (an unbalanced quote) was not judged: ask, never allow silently.
-  // Ask is not a deny: a person confirms it, and it stays out of the way of a line they meant.
-  if (input.tool_name === 'Bash' && !deferred && !asked && readCommand(input.tool_input?.command || '') === null) {
-    return outputAsk('This command could not be read (an unbalanced quote or similar), so the security checks could not judge it. Check it, then confirm or fix the quoting.');
+  // A Bash line the reader cannot parse (an unbalanced quote) was not judged by either guard: block it.
+  if (input.tool_name === 'Bash' && readCommand(input.tool_input?.command || '') === null) {
+    return outputDeny('This command could not be read (an unbalanced quote or similar), so the secret and destructive checks could not judge it. Fix the quoting and run it again.');
   }
   return deferred ?? asked ?? outputSilentSuccess();
 }

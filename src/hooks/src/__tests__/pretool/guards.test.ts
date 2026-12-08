@@ -130,11 +130,11 @@ describe('shell shapes the guard reads past (wrappers, eval, heredoc, subshell)'
     expect(bash('timeout 5 rm -rf build')).toBe('allow');
   });
 
-  it('denies a recursive delete of home even when the line cannot be read, and asks on any other unreadable line', () => {
+  it('denies a recursive delete of home even when the line cannot be read, and denies any other unreadable line', () => {
     expect(bash("rm -rf ~ 'oops")).toBe('deny');
-    expect(bash("echo 'oops")).toBe('ask');
-    expect(bash("echo $GITHUB_TOKEN 'x")).toBe('ask');
-    expect(bash('echo "unterminated')).toBe('ask');
+    expect(bash("echo 'oops")).toBe('deny');
+    expect(bash("echo $GITHUB_TOKEN 'x")).toBe('deny');
+    expect(bash('echo "unterminated')).toBe('deny');
     // A readable line is unaffected.
     expect(bash("echo 'fine'")).toBe('allow');
   });
@@ -179,5 +179,15 @@ describe('the restored Bash guards run through the one process', () => {
     expect(bash('git push --force origin main')).toBe('defer');
     vi.unstubAllEnvs();
     vi.stubEnv('CLAUDE_PROJECT_DIR', repo);
+  });
+});
+
+describe('a parenthesis inside quotes in a substitution is text', () => {
+  it('reads $(printf ")") and still judges the rest of the line', () => {
+    expect(bash('x=$(printf ")"); echo ok')).toBe('allow');
+    expect(bash('x=$(printf ")"); rm -rf ~')).toBe('deny');
+    expect(bash("x=$(printf '(' ); echo ok")).toBe('allow');
+    // An unclosed quote inside the substitution is still unreadable, so it is blocked.
+    expect(bash('x=$(printf "oops); echo ok')).toBe('deny');
   });
 });

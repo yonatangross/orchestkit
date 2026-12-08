@@ -3,7 +3,7 @@ title: "Security Gates and Operator Deny Rules"
 description: "How OrchestKit blocks dangerous commands, protects sensitive files, and auto-approves safe operations: the defense-in-depth hooks that run before every tool use."
 ---
 
-Safety hooks are the only hooks OrchestKit ships. A command a guard cannot read (an unbalanced quote) asks before it runs; a guard that cannot run (a missing or broken hook bundle) blocks the call. These are a backstop for mistakes, not a sandbox: a determined command can get past them.
+Safety hooks are the only hooks OrchestKit ships. A command a guard cannot read (an unbalanced quote) is blocked; a guard that cannot run (a missing or broken hook bundle) blocks the call. These are a backstop for mistakes, not a sandbox: a determined command can get past them.
 
 | Hook | When it runs | What it does |
 |---|---|---|

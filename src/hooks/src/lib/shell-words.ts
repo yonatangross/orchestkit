@@ -77,8 +77,16 @@ export function readCommand(command: string): Segment[] | null {
       let depth = 0;
       let j = i + 1;
       for (; j < command.length; j++) {
-        if (command[j] === '(') depth++;
-        else if (command[j] === ')' && --depth === 0) break;
+        const ch = command[j];
+        // A parenthesis inside quotes is text, not nesting: $(printf ")").
+        if (ch === "'" || ch === '"') {
+          let k = j + 1;
+          while (k < command.length && command[k] !== ch) k += ch === '"' && command[k] === '\\' ? 2 : 1;
+          if (k >= command.length) return null;
+          j = k;
+        } else if (ch === '\\') j++;
+        else if (ch === '(') depth++;
+        else if (ch === ')' && --depth === 0) break;
       }
       if (j >= command.length) return null;
       word += command.slice(i, j + 1);

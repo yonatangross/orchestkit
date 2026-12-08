@@ -24,7 +24,7 @@ OrchestKit registers <Count k="hooks.total" /> hooks, all harm prevention. One p
 
 ## Turning hooks off
 
-The guards cannot be disabled by an override file. The secret masker follows `ORK_SECRET_HOOK` (masking is the default, `AUDIT` only logs, `OFF`). A command a guard cannot read (an unbalanced quote) asks before it runs; a guard that cannot run (a missing or broken hook bundle) blocks the call. These are a backstop for mistakes, not a sandbox: a determined command can get past them. To remove all of them, disable the plugin.
+The guards cannot be disabled by an override file. The secret masker follows `ORK_SECRET_HOOK` (masking is the default, `AUDIT` only logs, `OFF`). A command a guard cannot read (an unbalanced quote) is blocked; a guard that cannot run (a missing or broken hook bundle) blocks the call. These are a backstop for mistakes, not a sandbox: a determined command can get past them. To remove all of them, disable the plugin.
 
 ## Your own deny rules
 

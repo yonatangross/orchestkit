@@ -216,7 +216,7 @@ checks that can refuse a Bash, Write or Edit call, one guards MCP forms that ask
 review-pr post gate, and two rewrite output. Nothing runs at session start, on your prompts or when a
 session stops, and no hook adds text to your conversation unless it is refusing
 or holding an action.
-A command a guard cannot read (an unbalanced quote) asks before it runs. A guard that cannot run (a missing or broken hook bundle) blocks the call. These are a backstop for mistakes, not a sandbox: a determined command can get past them.
+A command a guard cannot read (an unbalanced quote) is blocked. A guard that cannot run (a missing or broken hook bundle) blocks the call. These are a backstop for mistakes, not a sandbox: a determined command can get past them.
 
 | Hook | When it runs | What it does |
 |---|---|---|
