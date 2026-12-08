@@ -1,0 +1,74 @@
+# Release approval gate (GICU-lite, 2026-12-08)
+#
+# Posts the commit status `release-approval` on a PR's head. A release PR is red
+# until the operator approves that exact head; every other PR is green. Make
+# `release-approval` a required status check on main and neither a hand merge
+# nor an armed auto-merge can ship a release the operator has not approved.
+#
+# A commit status, not the job's own check: two events (the PR and the review)
+# report here, and the latest status for a context wins.
+#
+# zizmor dangerous-triggers: accepted by design. pull_request_target is what
+# lets a fork PR receive the status; no PR code is checked out or run, only the
+# default branch's script.
+
+name: Release Approval
+
+on:
+  pull_request_target: # zizmor: ignore[dangerous-triggers]
+    types: [opened, synchronize, reopened, ready_for_review, edited]
+    branches: [main]
+  pull_request_review:
+    types: [submitted, dismissed, edited]
+  merge_group:
+
+permissions: {}
+
+concurrency:
+  group: release-approval-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  status:
+    name: Post release-approval status
+    # A fork's review event has a read-only token and a fork is never the bot's
+    # release PR; pull_request_target already posted its status.
+    if: ${{ github.event_name != 'pull_request_review' || github.event.pull_request.head.repo.full_name == github.repository }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      contents: read
+      pull-requests: read
+      statuses: write  # post the release-approval status; nothing else
+    steps:
+      - name: Trusted gate code (default branch)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          sparse-checkout: scripts/ci
+          persist-credentials: false
+
+      - name: Decide and post
+        env:
+          GH_TOKEN: ${{ github.token }}
+          OPERATOR: yonatangross
+          EVENT_NAME: ${{ github.event_name }}
+          PR_FROM_EVENT: ${{ github.event.pull_request.number }}
+          QUEUE_REF: ${{ github.event.merge_group.head_ref }}
+          QUEUE_SHA: ${{ github.event.merge_group.head_sha }}
+        run: |
+          set -euo pipefail
+          PR_NUMBER="$PR_FROM_EVENT"
+          if [ "$EVENT_NAME" = "merge_group" ]; then
+            # refs/heads/gh-readonly-queue/<base>/pr-<n>-<sha>
+            PR_NUMBER="$(printf '%s' "$QUEUE_REF" | sed -n 's|.*/pr-\([0-9][0-9]*\)-.*|\1|p')"
+          fi
+          export PR_NUMBER
+          bash scripts/ci/release-approval.sh > verdict.txt
+          cat verdict.txt
+          state="$(sed -n 's/^state=//p' verdict.txt)"
+          description="$(sed -n 's/^description=//p' verdict.txt)"
+          sha="$(sed -n 's/^sha=//p' verdict.txt)"
+          if [ "$EVENT_NAME" = "merge_group" ]; then sha="$QUEUE_SHA"; fi
+          gh api -X POST "repos/${GITHUB_REPOSITORY}/statuses/${sha}" \
+            -f context=release-approval -f state="$state" -f description="$description"

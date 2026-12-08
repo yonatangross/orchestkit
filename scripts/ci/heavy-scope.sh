@@ -32,7 +32,7 @@ if [[ "${HEAD_REF:-}" == release-please--* ]]; then
   exit 0
 fi
 
-list="$(mktemp)"
+list="$(mktemp "${TMPDIR:-/tmp}/ork-scope.XXXXXX")"
 trap 'rm -f "$list"' EXIT
 if [[ -n "${HEAVY_SCOPE_FILES:-}" ]]; then
   cat "$HEAVY_SCOPE_FILES" > "$list"

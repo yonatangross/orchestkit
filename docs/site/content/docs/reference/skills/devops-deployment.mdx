@@ -247,7 +247,7 @@ feature/*  ─────────┘─────┘─────┘
 ```
 main branch:
   - Require pull request before merging
-  - Required approving reviews: match team size (at least 1)
+  - Required approving reviews: 2
   - Require one fan-in status check that needs every CI job
   - Require branches to be up to date before merging
   - Do not allow force pushes
@@ -255,7 +255,7 @@ main branch:
 ```
 
 **Key rules:**
-- `main` is the one long-lived branch: PR + review + passing checks before merge
+- `main` is the one long-lived branch: PR + 2 approvals + passing checks before merge
 - Never allow direct commits or force pushes to the trunk
 - Feature branches are cut from `main`, stay short, and merge back via PR
 - Gate the release, not a second branch: a release PR that a person merges

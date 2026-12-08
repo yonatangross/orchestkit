@@ -8,10 +8,11 @@
 # How it works (weekly train, GICU-lite 2026-12-08):
 # 1. weekly-release.yml dispatches this on Sundays 06:00 UTC, or on dispatch for a
 #    hotfix, to open or refresh the "Release PR" (version bump + changelog)
-# 2. A push to main tags a just-merged Release PR and keeps an already open one
-#    current. It never opens a new one.
-# 3. The operator merging the Release PR creates the GitHub Release + tag.
-#    Nothing here merges it.
+# 2. A push to main tags a just-merged Release PR. It never opens or rewrites
+#    one: a Release PR is a cut, refreshed only by another train dispatch.
+# 3. release-approval.yml holds the Release PR red until the operator approves
+#    its current head. Merging it creates the GitHub Release + tag. Nothing
+#    here merges it.
 #
 # Configuration lives in:
 # - .release-please-config.json (changelog sections, extra-files)
@@ -34,6 +35,11 @@ on:
   # The weekly cron lives in weekly-release.yml, which dispatches this
   # workflow. See CONTRIBUTING.md "Release Cadence".
   workflow_dispatch:
+    inputs:
+      train_reason:
+        description: 'Why a release PR may be opened now. Empty: tag and heal only.'
+        required: false
+        type: string
 
 permissions: read-all
 
@@ -72,22 +78,22 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
-      # Weekly train: only a dispatch (by hand or from
-      # weekly-release.yml) opens a release PR. A push refreshes one that is
-      # already open, so its changelog matches what merging it would ship.
-      # A failed lookup fails the job: guessing either way is wrong.
+      # Weekly train: only a dispatch that carries a train_reason may run the
+      # release-PR step, which is the step that can open one. weekly-release.yml
+      # sends it on its Sunday cron and on a hotfix. A push NEVER runs it, not
+      # even to refresh: the action has no update-only mode, so any "is one
+      # open?" test could open a new one if that PR closed in between. A push
+      # still tags a merged release PR (release creation is a separate step).
       - name: Decide whether this run may open a release PR
         id: mode
         env:
-          GH_TOKEN: ${{ steps.app-token.outputs.token }}
           EVENT_NAME: ${{ github.event_name }}
+          TRAIN_REASON: ${{ inputs.train_reason }}
         run: |
           set -euo pipefail
-          skip_pr=false
-          if [ "$EVENT_NAME" = "push" ]; then
-            open=$(gh pr list --state open --json headRefName \
-                     --jq '[.[] | select(.headRefName | startswith("release-please--"))] | length')
-            if [ "$open" = "0" ]; then skip_pr=true; fi
+          skip_pr=true
+          if [ "$EVENT_NAME" = "workflow_dispatch" ] && [ -n "$TRAIN_REASON" ]; then
+            skip_pr=false
           fi
           echo "skip_pr=${skip_pr}" >> "$GITHUB_OUTPUT"
           echo "::notice::event=${EVENT_NAME} skip_release_pr=${skip_pr}"
@@ -137,6 +143,10 @@ jobs:
       # BEHIND, and whenever release-please does regenerate the branch it
       # force-pushes anyway, harmlessly discarding this merge.
       - name: Keep open release PR up to date
+        # Never on a push: merging main into the release branch without
+        # regenerating its changelog would ship commits the changelog omits.
+        # A PR left BEHIND is refreshed by the hotfix dispatch.
+        if: github.event_name != 'push'
         # justify: best-effort https://github.com/yonatangross/orchestkit/issues/3062
         # Convenience only — it must never fail a release run. The outcome is
         # always announced via ::notice/::warning below, so a no-op is visible
@@ -147,8 +157,8 @@ jobs:
         run: |
           set -uo pipefail
           PR=$(gh pr list --state open \
-                 --json number,headRefName,mergeStateStatus \
-                 --jq '[.[] | select(.headRefName | startswith("release-please--"))][0]' 2>/dev/null || echo "")
+                 --base main --limit 500 --json number,headRefName,mergeStateStatus,isCrossRepository \
+                 --jq '[.[] | select(.headRefName | startswith("release-please--")) | select(.isCrossRepository != true)][0]' 2>/dev/null || echo "")
           if [ -z "$PR" ] || [ "$PR" = "null" ]; then
             echo "::notice::No open release PR — nothing to update."
             exit 0
@@ -204,12 +214,12 @@ jobs:
           # or a network blip all produced an empty string and the step reported
           # "No open release PR" and exited 0 green. Separate the two outcomes:
           # a failed query is an error, an empty result is a notice.
-          if ! PR_LIST=$(gh pr list --state open --json headRefName,author,number 2>&1); then
+          if ! PR_LIST=$(gh pr list --state open --base main --limit 500 --json headRefName,author,number,isCrossRepository 2>&1); then
             echo "::error::gh pr list failed while looking for the release PR: ${PR_LIST}"
             exit 1
           fi
           PR_JSON=$(printf '%s' "$PR_LIST" \
-                      | jq -c '[.[] | select(.headRefName | startswith("release-please--"))][0]')
+                      | jq -c '[.[] | select(.headRefName | startswith("release-please--")) | select(.isCrossRepository != true)][0]')
           if [ -z "$PR_JSON" ] || [ "$PR_JSON" = "null" ]; then
             echo "::notice::No open release PR — nothing to refresh."
             exit 0
@@ -333,12 +343,12 @@ jobs:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
         run: |
           set -uo pipefail
-          if ! PR_LIST=$(gh pr list --state open --json headRefName,author,number 2>&1); then
+          if ! PR_LIST=$(gh pr list --state open --base main --limit 500 --json headRefName,author,number,isCrossRepository 2>&1); then
             echo "::error::gh pr list failed while looking for the release PR: ${PR_LIST}"
             exit 1
           fi
           PR_JSON=$(printf '%s' "$PR_LIST" \
-                      | jq -c '[.[] | select(.headRefName | startswith("release-please--"))][0]')
+                      | jq -c '[.[] | select(.headRefName | startswith("release-please--")) | select(.isCrossRepository != true)][0]')
           if [ -z "$PR_JSON" ] || [ "$PR_JSON" = "null" ]; then
             echo "::notice::No open release PR; nothing to rebuild."
             exit 0

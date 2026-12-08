@@ -1,18 +1,17 @@
 # Weekly release train (GICU-lite, 2026-12-08)
 #
-# Opens or refreshes the release PR (version bump + changelog) once a week, and
-# on demand for a hotfix. It never merges: merging the release PR is the
-# operator's approval and the only thing that ships a version.
+# Opens or refreshes the release PR (version bump + changelog) on its Sunday
+# cron, and on an explicit hotfix dispatch. These are the only two ways a
+# release PR gets opened. It never merges: release-approval.yml holds the PR
+# until the operator approves it.
 #
-# The engine is release-please.yml, started here with workflow_dispatch. It is
-# not called as a reusable workflow: that would put the Release Bot key behind
-# workflow_call, which the #4747 credentials gate refuses. This job holds only
-# the built-in token with actions: write. A push to main in the engine still
-# tags a merged release PR at once and keeps an open one current, but does not
-# open a new one: that is this workflow's job.
+# The engine is release-please.yml, started here with workflow_dispatch and a
+# train_reason. It is not called as a reusable workflow: that would put the
+# Release Bot key behind workflow_call, which the #4747 credentials gate
+# refuses. This job holds only the built-in token with actions: write.
 #
 # Hotfix: `gh workflow run weekly-release.yml -f hotfix_reason="..."`, then
-# merge the release PR it opens.
+# approve and merge the release PR it opens.
 
 name: Weekly Release
 
@@ -22,8 +21,8 @@ on:
   workflow_dispatch:
     inputs:
       hotfix_reason:
-        description: 'Why this release cannot wait for Sunday (leave empty for a normal refresh)'
-        required: false
+        description: 'Why this release cannot wait for Sunday (also used to refresh an open release PR)'
+        required: true
         type: string
 
 permissions: {}
@@ -43,9 +42,14 @@ jobs:
           HOTFIX_REASON: ${{ inputs.hotfix_reason }}
         run: |
           set -euo pipefail
-          if [ -n "$HOTFIX_REASON" ]; then
-            printf 'Hotfix release requested: %s\n' "$HOTFIX_REASON" >> "$GITHUB_STEP_SUMMARY"
+          if [ "$EVENT_NAME" = "schedule" ]; then
+            reason="weekly train"
+          elif [ -n "${HOTFIX_REASON//[[:space:]]/}" ]; then
+            reason="hotfix: ${HOTFIX_REASON}"
           else
-            printf 'Release train run (%s).\n' "$EVENT_NAME" >> "$GITHUB_STEP_SUMMARY"
+            echo "::error::A manual run is a hotfix and needs a hotfix_reason."
+            exit 1
           fi
-          gh workflow run release-please.yml --repo "$GITHUB_REPOSITORY" --ref main
+          printf 'Release PR requested: %s\n' "$reason" >> "$GITHUB_STEP_SUMMARY"
+          gh workflow run release-please.yml --repo "$GITHUB_REPOSITORY" --ref main \
+            -f train_reason="$reason"

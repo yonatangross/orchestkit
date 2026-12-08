@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
-# GICU-lite wiring: the heavy-gate scope decision, the fail-closed consumers in
-# ci.yml, the one fan-in, and the weekly release train.
+# GICU-lite wiring: the heavy-gate scope table, the behaviour checker on the
+# real workflows, and mutation arms proving the checker goes red on each
+# regression it exists for.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 SCOPE="$ROOT/scripts/ci/heavy-scope.sh"
+CHECK="$ROOT/scripts/ci/check-gicu-wiring.py"
 CI="$ROOT/.github/workflows/ci.yml"
-WEEKLY="$ROOT/.github/workflows/weekly-release.yml"
-RP="$ROOT/.github/workflows/release-please.yml"
-TMP="$(mktemp -d)"
+TMP="$(mktemp -d "${TMPDIR:-/tmp}/ork-gicu.XXXXXX")"
 trap 'rm -rf "$TMP"' EXIT
 
 PASS=0
@@ -27,9 +27,6 @@ expect() {
   got="$(scope "$3" "$4" "$5")"
   if [[ "$got" == "$want" ]]; then ok "$label"; else bad "$label (want '$want', got '$got')"; fi
 }
-has() {
-  if grep -qF -- "$2" "$1"; then ok "$3"; else bad "$3"; fi
-}
 
 echo "1. scope decision (deps hooks full)"
 expect "false false false" "push to main owes no heavy gate" push "" package.json
@@ -43,18 +40,11 @@ expect "false true false" "a hooks PR owes coverage" pull_request fix/hook src/h
 expect "true true true" "a ci.yml PR owes all" pull_request ci/x .github/workflows/ci.yml
 expect "true true true" "a baseline PR owes all" pull_request fix/w tests/warnings-baselines.txt
 expect "true true true" "an empty file list owes all" pull_request fix/e ""
-
-echo "2. fails closed when the file list cannot be read"
 rc=0
 EVENT_NAME=pull_request HEAD_REF=fix/x HEAVY_SCOPE_FILES="$TMP/absent" bash "$SCOPE" > "$TMP/out" 2> "$TMP/err" || rc=$?
-if [[ "$rc" -ne 0 && ! -s "$TMP/out" ]]; then ok "non-zero exit and no verdict"; else bad "rc=$rc"; fi
+if [[ "$rc" -ne 0 && ! -s "$TMP/out" ]]; then ok "an unreadable file list gives no verdict"; else bad "unreadable list: rc=$rc"; fi
 
-echo "3. ci.yml consumers run unless scope positively said false"
-has "$CI" "!(needs.heavy-scope.result == 'success' && needs.heavy-scope.outputs.deps == 'false')" "audit fails closed"
-has "$CI" "!(needs.heavy-scope.result == 'success' && needs.heavy-scope.outputs.hooks == 'false')" "coverage fails closed"
-has "$CI" "if: steps.scope.outputs.full != 'false'" "ratchet fails closed"
-
-echo "4. one fan-in: CI Summary needs every ci.yml job"
+echo "2. one fan-in: CI Summary needs every ci.yml job"
 awk '/^jobs:/{on=1; next} on && /^  [A-Za-z0-9_-]+:$/ {sub(/:$/, ""); sub(/^  /, ""); print}' "$CI" > "$TMP/jobs"
 awk '$0 == "  summary:" {on=1} on && /^    needs:/ {print; exit}' "$CI" \
   | sed 's/.*\[//; s/\].*//' | tr ',' '\n' | tr -d ' ' > "$TMP/needs"
@@ -66,21 +56,56 @@ while IFS= read -r job; do
   grep -qxF -- "$job" "$TMP/needs" || missing="$missing $job"
 done < "$TMP/jobs"
 if [[ "$count" -gt 10 && -z "$missing" ]]; then ok "all $count jobs aggregated"; else bad "not aggregated ($count jobs):$missing"; fi
-for job in mods-validation playground-check; do
-  has "$CI" "\"\${{ needs.${job}.result }}\" \\" "$job can turn the summary red"
-done
+if grep -qF 'group: ci-${{ github.event_name }}-${{ github.ref }}' "$CI"; then ok "a push cannot cancel the nightly"; else bad "event missing from the concurrency group"; fi
+if grep -qE 'gh pr merge|enable-pull-request-automerge' "$ROOT/.github/workflows/weekly-release.yml" "$ROOT/.github/workflows/release-please.yml" "$ROOT/.github/workflows/release-approval.yml"; then bad "a release workflow merges"; else ok "no release workflow merges"; fi
+if grep -qE '^  schedule:' "$ROOT/.github/workflows/release-please.yml"; then bad "release-please.yml has its own cron"; else ok "one cron owner"; fi
+if grep -qF "cron: '0 6 * * 0'" "$ROOT/.github/workflows/weekly-release.yml"; then ok "Sunday 06:00 UTC"; else bad "cron moved"; fi
 
-echo "5. a push to main cannot cancel the nightly run"
-has "$CI" 'group: ci-${{ github.event_name }}-${{ github.ref }}' "event is in the concurrency group"
+echo "3. behaviour of the real workflows"
+if python3 "$CHECK" "$ROOT" > "$TMP/real.log" 2>&1; then
+  ok "checker green on this tree"
+else
+  bad "checker red on this tree"
+fi
+cat "$TMP/real.log"
 
-echo "6. weekly release train"
-has "$WEEKLY" "cron: '0 6 * * 0'" "Sunday 06:00 UTC"
-has "$WEEKLY" 'hotfix_reason:' "hotfix dispatch"
-has "$WEEKLY" 'gh workflow run release-please.yml' "dispatches the engine"
-if grep -qE '^  workflow_call:|secrets\.' "$WEEKLY"; then bad "the train holds a stored secret"; else ok "the train holds no stored secret"; fi
-has "$RP" 'skip-github-pull-request: ${{ steps.mode.outputs.skip_pr }}' "a push opens no new release PR"
-if grep -qE 'gh pr merge|enable-pull-request-automerge' "$WEEKLY" "$RP"; then bad "a release workflow merges"; else ok "no release workflow merges"; fi
-if grep -qE '^  schedule:' "$RP"; then bad "release-please.yml still has its own cron"; else ok "one cron owner"; fi
+# mutate <label> <file> <old> <new>: the checker must go red on a broken copy.
+mutate() {
+  local label="$1" file="$2" copy="$TMP/mut" rc=0
+  rm -rf "$copy"
+  mkdir -p "$copy/.github" "$copy/scripts"
+  cp -R "$ROOT/.github/workflows" "$copy/.github/workflows"
+  cp -R "$ROOT/scripts/ci" "$copy/scripts/ci"
+  if ! python3 -c 'import sys,pathlib
+p=pathlib.Path(sys.argv[1]); s=p.read_text(); old,new=sys.argv[2],sys.argv[3]
+sys.exit(1) if old not in s else p.write_text(s.replace(old,new,1))' "$copy/$file" "$3" "$4"; then
+    bad "$label: mutation did not apply (anchor text gone)"
+    return
+  fi
+  python3 "$CHECK" "$copy" > "$TMP/mut.log" 2>&1 || rc=$?
+  if [[ "$rc" -eq 1 ]] && grep -q 'FAIL:' "$TMP/mut.log"; then
+    ok "$label: checker went red"
+  else
+    bad "$label: survived (rc=$rc)"
+  fi
+}
+
+echo "4. mutation arms"
+RP=.github/workflows/release-please.yml
+mutate "a push may open a release PR" "$RP" 'skip_pr=true' 'skip_pr=false'
+mutate "audit job gets a false conjunct" .github/workflows/ci.yml \
+  "needs.heavy-scope.outputs.deps == 'false') }}" "needs.heavy-scope.outputs.deps == 'false') && false }}"
+mutate "audit fails open, old text kept in a comment" .github/workflows/ci.yml \
+  "!(needs.heavy-scope.result == 'success' && needs.heavy-scope.outputs.deps == 'false') }}" \
+  "needs.heavy-scope.outputs.deps == 'true' }} # !(needs.heavy-scope.result == 'success' && needs.heavy-scope.outputs.deps == 'false')"
+mutate "ratchet fails open, old text kept in a comment" .github/workflows/ci.yml \
+  "if: steps.scope.outputs.full != 'false'" \
+  "if: steps.scope.outputs.full == 'true' # if: steps.scope.outputs.full != 'false'"
+mutate "coverage exempted on the release PR again" .github/workflows/ci.yml \
+  "needs.security-tests.result == 'success' && !(needs.heavy-scope.result == 'success' && needs.heavy-scope.outputs.hooks == 'false')" \
+  "needs.security-tests.result == 'success' && needs.rp-gate.outputs.skip != 'true' && !(needs.heavy-scope.result == 'success' && needs.heavy-scope.outputs.hooks == 'false')"
+mutate "anyone's approval releases" scripts/ci/release-approval.sh 'select(.user.login == $who)' 'select(.user.login != "")'
+mutate "a stale approval releases" scripts/ci/release-approval.sh '"APPROVED $head_sha"' '"APPROVED $head_sha" || "$decision" == APPROVED*'
 
 echo
 echo "Results: $PASS passed, $FAIL failed"

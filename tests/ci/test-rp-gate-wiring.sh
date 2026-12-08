@@ -77,10 +77,18 @@ for wf in codeql.yml eval-index-effectiveness.yml eval-routing.yml plugin-eval.y
   fi
 done
 ci_gated=$(grep -cF "$NEGATED_TERM" "$WF_DIR/ci.yml")
-if [[ $ci_gated -ge 8 ]]; then
+# 7, not 8, since GICU-lite (2026-12-08): coverage-report left the exempt set on
+# purpose so it runs on the release PR. The check below pins that.
+if [[ $ci_gated -ge 7 ]]; then
   log_pass "ci.yml: $ci_gated gated consumer ifs"
 else
-  log_fail "ci.yml: only $ci_gated gated ifs, expected >= 8 consumers"
+  log_fail "ci.yml: only $ci_gated gated ifs, expected >= 7 consumers"
+fi
+awk '/^  coverage-report:/{on=1; next} on && /^  [A-Za-z0-9_-]+:$/ {exit} on && /^    if:/ {print}' "$WF_DIR/ci.yml" > "$WORK_DIR/cov.txt"
+if [[ -s "$WORK_DIR/cov.txt" ]] && ! grep -qF 'rp-gate' "$WORK_DIR/cov.txt"; then
+  log_pass "coverage-report is not exempted on the release PR"
+else
+  log_fail "coverage-report has no if:, or rp-gate exempts it again"
 fi
 
 section "4. ci.yml non-gate needs are required as success, not merely present"
