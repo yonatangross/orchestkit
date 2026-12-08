@@ -2,7 +2,7 @@
 name: github-operations
 disable-model-invocation: true
 license: MIT
-compatibility: "Claude Code 2.1.332+. Requires gh CLI."
+compatibility: "Claude Code 2.1.336+. Requires gh CLI."
 description: "gh CLI and REST patterns for issues, PRs, milestones and Projects v2. Use when managing GitHub issues, PRs or projects."
 user-invocable: false
 metadata:

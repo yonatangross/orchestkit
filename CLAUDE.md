@@ -59,7 +59,7 @@ cd src/hooks && npm run build    # Compile TypeScript hooks
 
 ## Before Committing
 
-Work on a feature branch off `main`, the only long-lived branch (protected). Run `npm test`, and `npm run typecheck` if you touched hooks.
+Work on a feature branch; `main` and `dev` are protected. Run `npm test`, and `npm run typecheck` if you touched hooks.
 
 `bin/git-hooks/pre-push` runs `tests/security/run-security-tests.sh` and the `Run gitleaks` step in `.github/workflows/ci.yml` scans for secrets, so `--no-verify` only moves a security or secret failure to CI.
 
@@ -81,6 +81,6 @@ Single plugin `ork`. User-invocable skills surface as `/ork:<skillname>`. Counts
 
 ## Version
 
-- **Current**: 10.25.5 · **Claude Code**: >= 2.1.332 <!-- x-release-please-version -->
+- **Current**: 10.25.5 · **Claude Code**: >= 2.1.336 <!-- x-release-please-version -->
 
 See `CHANGELOG.md` for history. See `src/hooks/README.md` for hook architecture.

@@ -2,7 +2,7 @@
 name: design-context-extract
 disable-model-invocation: true
 license: MIT
-compatibility: "Claude Code 2.1.332+. Optional: stitch (official Google Stitch) MCP server."
+compatibility: "Claude Code 2.1.336+. Optional: stitch (official Google Stitch) MCP server."
 description: "Extracts design DNA (colors, type, spacing, components, motion) from screenshots, URLs or recordings as tokens or Tailwind config. Use to match a visual identity."
 argument-hint: "[screenshot-path | video-path | url | 'current project']"
 context: fork
