@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hidden skills: what was deleted and what stays</title>
+<meta name="description" content="Of 31 hidden skills, 6 nothing loads were deleted, 15 stay because a live skill, agent or script names them, 10 are model-invocable. Filter the list by verdict.">
+<style>
+  body { font: 15px/1.5 system-ui, sans-serif; margin: 0; padding: 24px; background: #111; color: #eee; max-width: 760px; margin-inline: auto; }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  p.sub { color: #aaa; margin: 0 0 16px; }
+  .bar { display: flex; height: 22px; border-radius: 4px; overflow: hidden; margin-bottom: 16px; }
+  .bar div { display: flex; align-items: center; justify-content: center; font-size: 12px; color: #111; }
+  .del { background: #e5534b; } .keep { background: #d4a72c; } .inv { background: #3fb950; }
+  .controls { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+  button { background: #222; color: #eee; border: 1px solid #444; border-radius: 4px; padding: 6px 12px; cursor: pointer; }
+  button[aria-pressed="true"] { border-color: #58a6ff; color: #58a6ff; }
+  ul { list-style: none; padding: 0; margin: 0; }
+  li { padding: 6px 0; border-bottom: 1px solid #2a2a2a; display: flex; justify-content: space-between; gap: 12px; }
+  li span.tag { font-size: 12px; padding: 2px 8px; border-radius: 10px; color: #111; white-space: nowrap; }
+  #copy { margin-top: 16px; }
+</style>
+</head>
+<body>
+<h1>Hidden skills: delete what nothing loads</h1>
+<p class="sub">31 skills have <code>user-invocable: false</code>. Counts: 67 skills before, 61 after.</p>
+<div class="bar" aria-label="verdict split">
+  <div class="del" style="flex:6">6 deleted</div>
+  <div class="keep" style="flex:15">15 kept (named)</div>
+  <div class="inv" style="flex:10">10 model-invocable</div>
+</div>
+<div class="controls" id="filters">
+  <button data-f="all" aria-pressed="true">All</button>
+  <button data-f="del" aria-pressed="false">Deleted</button>
+  <button data-f="keep" aria-pressed="false">Kept</button>
+</div>
+<ul id="list"></ul>
+<button id="copy">Copy deleted list as prompt</button>
+<script>
+var deleted = ["architecture-decision-record","architecture-patterns","design-system-tokens","error-analysis","errors","react-server-components-framework"];
+var kept = ["database-patterns","issue-progress-tracking","code-review-playbook"];
+var rows = deleted.map(function (n) { return {n: n, v: "del", t: "deleted"}; })
+  .concat(kept.map(function (n) { return {n: n, v: "keep", t: "kept: still named"}; }));
+var cur = "all";
+function draw() {
+  var ul = document.getElementById("list");
+  ul.textContent = "";
+  rows.filter(function (r) { return cur === "all" || r.v === cur; }).forEach(function (r) {
+    var li = document.createElement("li");
+    var a = document.createElement("code"); a.textContent = r.n;
+    var s = document.createElement("span"); s.className = "tag " + r.v; s.textContent = r.t;
+    li.appendChild(a); li.appendChild(s); ul.appendChild(li);
+  });
+}
+document.getElementById("filters").addEventListener("click", function (e) {
+  var f = e.target.getAttribute("data-f"); if (!f) return;
+  cur = f;
+  Array.prototype.forEach.call(this.children, function (b) { b.setAttribute("aria-pressed", String(b === e.target)); });
+  draw();
+});
+document.getElementById("copy").addEventListener("click", function () {
+  navigator.clipboard.writeText("Delete these hidden skills from manifests/ork.json and src/skills/: " + deleted.join(", "));
+});
+draw();
+</script>
+</body>
+</html>

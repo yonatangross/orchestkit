@@ -483,5 +483,4 @@ Done means all of these hold:
 
 - `component-search`: search the 21st.dev registry standalone
 - `design-context-extract`: extract design DNA from screenshots
-- `design-system-tokens`: token architecture and management
 - `cover`, `expect`, `create-pr`: the test, browser-check and PR steps that ship mode runs

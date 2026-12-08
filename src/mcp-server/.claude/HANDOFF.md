@@ -29,7 +29,6 @@ Morning status. ☀️ 05:22 UTC.
 - docs/site/content/docs/reference/skills/ai-ui-generation.mdx
 - docs/site/content/docs/reference/skills/analytics.mdx
 - docs/site/content/docs/reference/skills/api-design.mdx
-- docs/site/content/docs/reference/skills/architecture-patterns.mdx
 - docs/site/content/docs/reference/skills/audit-full.mdx
 - docs/site/content/docs/reference/skills/code-review-playbook.mdx
 - docs/site/content/docs/reference/skills/design-context-extract.mdx

@@ -157,7 +157,7 @@ Phase 5: Storybook Coverage (if MCP available)
 ## Integration
 - **Provides to:** frontend-ui-developer (upgrade recommendations), design-system-architect (token compliance report)
 - **Receives from:** project component files, design tokens
-- **Skill references:** component-search, design-system-tokens, ui-components
+- **Skill references:** component-search, ui-components
 
 
 ## Status Protocol

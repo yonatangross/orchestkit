@@ -217,7 +217,7 @@ RECOMMENDATION:
       { name: "quality-gates", status: "loaded", category: "qa" },
       { name: "brainstorming", status: "loaded", category: "planning" },
       { name: "recall", status: "loaded", category: "memory" },
-      { name: "architecture-decision-record", status: "loading", category: "docs" },
+      { name: "write-prd", status: "loading", category: "docs" },
     ],
     claudeResponse: [
       "Assessing enterprise payment service:",

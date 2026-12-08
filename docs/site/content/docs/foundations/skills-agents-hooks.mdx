@@ -55,8 +55,8 @@ Agents activate from **keywords in your prompt**. You don't need to name them:
 | You Say | Agent Spawned | Skills Loaded |
 |---|---|---|
 | "review this PR" | `code-quality-reviewer` | code-review-playbook, testing-unit, testing-e2e |
-| "design the API" | `backend-system-architect` | api-design, architecture-patterns |
-| "find the bug" | `debug-investigator` | errors, monitoring-observability |
+| "design the API" | `backend-system-architect` | api-design, python-backend |
+| "find the bug" | `debug-investigator` | fix-issue |
 | "optimize performance" | `frontend-performance-engineer` | performance, vite-advanced |
 | "scan for vulnerabilities" | `security-auditor` | security-patterns, mcp-patterns |
 
@@ -70,7 +70,6 @@ tools: [Read, Write, Bash, Grep, Glob]
 skills:                        # 31 skills auto-injected
   - api-design
   - database-patterns
-  - architecture-patterns
   # ...
 ---
 ```
@@ -141,7 +140,7 @@ Here's what happens when you say **"Add user auth to the API"**:
   </Step>
   <Step>
     ### Skills injected
-    The agent auto-loads `security-patterns`, `api-design`, `python-backend`, and `architecture-patterns`.
+    The agent auto-loads `security-patterns`, `api-design`, and `python-backend`.
   </Step>
   <Step>
     ### Agent writes code

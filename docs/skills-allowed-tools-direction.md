@@ -49,7 +49,7 @@ the doing and carries its own tools; the skill is the briefing.
 | `agent-orchestration` | read-only | `Create /backend/app/.../run_scenario.py` | **NARROW** ✅ done | A reference on orchestration patterns. The path is an illustrative example from a worked scenario, not a file this skill writes. |
 | `ai-ui-generation` | read-only | `Run tsc --noEmit` | **NARROW** ✅ done | The hit is in `rules/ai-ci-gate.md`, describing what a CI gate should do. Reword as a gate requirement, not a step. |
 | `browser-tools` | read-only | `Run agent-browser skills list` | **NARROW** ✅ done | The hit is in `references/upstream.md`, documenting the upstream CLI surface. Reword as a description of the command. |
-| `design-system-tokens` | read-only | `Run style-dictionary build` | **NARROW** ✅ done | A token-architecture reference. It explains the build step; it does not run it. |
+| `design-system-tokens` (deleted since) | read-only | `Run style-dictionary build` | **NARROW** ✅ done | A token-architecture reference. It explains the build step; it does not run it. |
 | `devops-deployment` | read-only | `Run npm ci` | **NARROW** ✅ done | The hit is inside `rules/docker-multistage.md`, describing a Dockerfile stage. Reword to describe the layer. |
 | `storybook-testing` | read-only | `Run vitest` | **NARROW** ✅ done | An integration-patterns reference. Reword as what the integration does. |
 

@@ -97,7 +97,7 @@ describe("derived SKILL_FLOWS data", () => {
   const entries = Object.entries(SKILL_FLOWS);
 
   it("covers the shipped skills", () => {
-    expect(entries.length).toBeGreaterThan(60);
+    expect(entries.length).toBeGreaterThan(55);
   });
 
   // Regression: assess has a "| Phase | Handoff File | Contents |" lookup table
