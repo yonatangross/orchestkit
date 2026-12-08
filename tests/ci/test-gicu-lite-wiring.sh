@@ -133,6 +133,20 @@ mutate "the zizmor exception goes inline again" "$GATE" '  pull_request_target:'
 mutate "a dismissal no longer signals" "$SIGNAL" 'types: [submitted, dismissed]' 'types: [submitted]'
 mutate "the PR-controlled signal gains a write token" "$SIGNAL" 'permissions: {}' 'permissions:
   statuses: write'
+mutate "the publisher step continues on error" "$GATE" '      - name: Decide and publish' '      - name: Decide and publish
+        continue-on-error: true'
+mutate "the publisher job continues on error" "$GATE" '    name: Publish release-approval' '    name: Publish release-approval
+    continue-on-error: true'
+mutate "the validate job continues on error" "$TRAIN" '    name: Validate the trigger' '    name: Validate the trigger
+    continue-on-error: true'
+mutate "the validate step continues on error" "$TRAIN" '      - name: Only the cron or a reasoned hotfix from main' '      - name: Only the cron or a reasoned hotfix from main
+        continue-on-error: true'
+mutate "the PRs-at-sha read is swallowed" "$APPROVAL" '/pulls" > "$tmp/prs.json"' '/pulls" > "$tmp/prs.json" || true'
+mutate "the single PR read is swallowed" "$APPROVAL" '>> "$tmp/prs.json"' '>> "$tmp/prs.json" || true'
+mutate "the publisher gains a secret" "$GATE" '      GH_TOKEN: ${{ github.token }}' '      GH_TOKEN: ${{ github.token }}
+      EXTRA: ${{ secrets.RELEASE_BOT_PRIVATE_KEY }}'
+mutate "the publisher watches another branch" "$GATE" 'branches: [main]' 'branches: [dev]'
+mutate "the train updates a person's branch" "$TRAIN" ' | select(.author.login | test("orchestkit-release-bot"))' ''
 mutate "an unreadable base falls back to the PR script" .github/workflows/ci.yml \
   'git rev-parse --verify --quiet "origin/${BASE_REF}^{commit}" > /dev/null || {' 'true || {'
 mutate "heavy-scope runs the PR head copy" .github/workflows/ci.yml \
