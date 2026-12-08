@@ -53,6 +53,8 @@ const STANDALONE_ALLOWLIST = {
     'hidden from the model by operator ruling 2026-12-07 (lean cut): reference skill kept installed and typed as /ork:telemetry-inspect; its agent preload was removed',
   'testing-e2e':
     'hidden from the model by operator ruling 2026-12-07 (lean cut): reference skill kept installed and typed as /ork:testing-e2e; its agent preloads were removed',
+  'distributed-systems':
+    'moved from the removed ork-extras plugin into ork as a hidden reference skill, typed as /ork:distributed-systems; devops-deployment and the setup stack map name it',
   dream:
     'typed-only alias of the dream verb of memory (disable-model-invocation: true by design, ruling 2026-11-17); the model reaches the verb through the memory skill',
   // setup and swarm-migrate left this list in #4981: ork:auto now routes to both
@@ -108,7 +110,7 @@ const skillSet = new Set(skillDirs);
 const chainedBy = new Map(skillDirs.map((n) => [n, new Set()]));
 for (const [src, t] of Object.entries(skillText)) {
   const refs = new Set();
-  // Both plugin namespaces: moved skills are referenced as /ork-extras:<skill> (#4936).
+  // Both spellings: older text may still say /ork-extras:<skill> (plugin removed).
   for (const m of t.matchAll(/\/(?:ork(?:-extras)?:)?([a-z][a-z0-9-]{2,})/g)) refs.add(m[1]);
   for (const s of frontmatterSkills(t)) refs.add(s);
   for (const r of refs) if (skillSet.has(r) && r !== src) chainedBy.get(r).add(src);

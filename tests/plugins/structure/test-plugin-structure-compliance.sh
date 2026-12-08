@@ -244,8 +244,7 @@ fi
 echo ""
 echo "Test 9: src/ vs plugins/ sync validation"
 
-# Compare skill NAME sets, not counts (#4936). Core ships src minus the
-# manifest's skillsExclude; ork-extras ships exactly the excluded skills.
+# Compare skill NAME sets, not counts (#4936). Core ships all of src/skills.
 skill_names() {
     local dir="$1" d
     for d in "$dir"/*/; do
@@ -255,35 +254,19 @@ skill_names() {
 count_lines() { printf '%s\n' "$1" | sed '/^$/d' | wc -l | tr -d ' '; }
 SRC_NAMES=$(skill_names "$PROJECT_ROOT/src/skills")
 PLUGIN_NAMES=$(skill_names "$PROJECT_ROOT/plugins/ork/skills")
-EXTRAS_NAMES=$(skill_names "$PROJECT_ROOT/plugins/ork-extras/skills")
-EXCLUDED_NAMES=$(jq -r '.skillsExclude[]?' "$PROJECT_ROOT/manifests/ork.json" | LC_ALL=C sort)
 SRC_SKILLS=$(count_lines "$SRC_NAMES")
 PLUGIN_SKILLS=$(count_lines "$PLUGIN_NAMES")
 
-if [[ -z "$SRC_NAMES" || -z "$PLUGIN_NAMES" || -z "$EXCLUDED_NAMES" ]]; then
+if [[ -z "$SRC_NAMES" || -z "$PLUGIN_NAMES" ]]; then
     # A failed read must not look like an empty-equals-empty pass.
-    fail "Skill sync could not read its inputs: src=$SRC_SKILLS plugins/ork=$PLUGIN_SKILLS skillsExclude=$(count_lines "$EXCLUDED_NAMES")"
+    fail "Skill sync could not read its inputs: src=$SRC_SKILLS plugins/ork=$PLUGIN_SKILLS"
 else
-    EXPECTED_CORE=$(comm -23 <(printf '%s\n' "$SRC_NAMES") <(printf '%s\n' "$EXCLUDED_NAMES"))
-    MISSING_CORE=$(comm -23 <(printf '%s\n' "$EXPECTED_CORE") <(printf '%s\n' "$PLUGIN_NAMES") | tr '\n' ' ')
-    EXTRA_CORE=$(comm -13 <(printf '%s\n' "$EXPECTED_CORE") <(printf '%s\n' "$PLUGIN_NAMES") | tr '\n' ' ')
-    UNKNOWN_EXCLUDED=$(comm -13 <(printf '%s\n' "$SRC_NAMES") <(printf '%s\n' "$EXCLUDED_NAMES") | tr '\n' ' ')
+    MISSING_CORE=$(comm -23 <(printf '%s\n' "$SRC_NAMES") <(printf '%s\n' "$PLUGIN_NAMES") | tr '\n' ' ')
+    EXTRA_CORE=$(comm -13 <(printf '%s\n' "$SRC_NAMES") <(printf '%s\n' "$PLUGIN_NAMES") | tr '\n' ' ')
     if [[ -z "$MISSING_CORE" && -z "$EXTRA_CORE" ]]; then
-        pass "Skills in sync: plugins/ork/ ($PLUGIN_SKILLS) = src/ ($SRC_SKILLS) minus skillsExclude"
+        pass "Skills in sync: plugins/ork/ ($PLUGIN_SKILLS) = src/ ($SRC_SKILLS)"
     else
         fail "Skills out of sync: plugins/ork/ lacks [${MISSING_CORE}] and wrongly ships [${EXTRA_CORE}] - run 'npm run build'"
-    fi
-    if [[ -z "$UNKNOWN_EXCLUDED" ]]; then
-        pass "skillsExclude names only skills that exist in src/"
-    else
-        fail "skillsExclude names unknown skills: [${UNKNOWN_EXCLUDED}]"
-    fi
-    ONLY_EXTRAS=$(comm -23 <(printf '%s\n' "$EXTRAS_NAMES") <(printf '%s\n' "$EXCLUDED_NAMES") | tr '\n' ' ')
-    ONLY_EXCLUDE=$(comm -13 <(printf '%s\n' "$EXTRAS_NAMES") <(printf '%s\n' "$EXCLUDED_NAMES") | tr '\n' ' ')
-    if [[ -z "$ONLY_EXTRAS" && -z "$ONLY_EXCLUDE" ]]; then
-        pass "plugins/ork-extras/ ships exactly the skillsExclude set"
-    else
-        fail "plugins/ork-extras/ differs from skillsExclude: only in extras [${ONLY_EXTRAS}], only in exclude [${ONLY_EXCLUDE}]"
     fi
 fi
 

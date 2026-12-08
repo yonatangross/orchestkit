@@ -4,13 +4,11 @@
 import type { Totals, AgentSummary, CategoryMeta } from "./types";
 
 export const TOTALS: Totals = {
-  "plugins": 2,
+  "plugins": 1,
   "skills": 67,
-  "coreSkills": 65,
-  "extrasSkills": 2,
   "agents": 33,
   "hooks": 129,
-  "commands": 36,
+  "commands": 37,
   "compositions": 14
 };
 
@@ -443,10 +441,10 @@ export const SKILLS_SUMMARY = {
       "architecture-decision-record",
       "architecture-patterns",
       "browser-tools",
+      "distributed-systems",
       "emulate-seed",
       "explore",
-      "github-operations",
-      "python-backend"
+      "github-operations"
     ]
   }
 };

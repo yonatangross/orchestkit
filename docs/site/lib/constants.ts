@@ -47,11 +47,7 @@ export const BRAND = {
 } as const;
 
 export const COUNTS = {
-  // Every skill OrchestKit publishes, core ork plus the opt-in ork-extras.
   skills: TOTALS.skills,
-  // What installing ork alone gives you, and what ork-extras adds (#4936).
-  coreSkills: TOTALS.coreSkills,
-  extrasSkills: TOTALS.extrasSkills,
   agents: TOTALS.agents,
   hooks: TOTALS.hooks,
   commands: TOTALS.commands,
@@ -177,7 +173,7 @@ export const SAME_AS = [
   "https://pypi.org/project/orchestkit-hook-contract/",
 ] as const;
 
-export const BANNER_TEXT = `OrchestKit v${SITE.version} · ${COUNTS.skills} skills (${COUNTS.extrasSkills} opt-in), ${COUNTS.agents} agents, ${COUNTS.hooks} hooks · works in ${SITE_HOSTS.length} agents`;
+export const BANNER_TEXT = `OrchestKit v${SITE.version} · ${COUNTS.skills} skills, ${COUNTS.agents} agents, ${COUNTS.hooks} hooks · works in ${SITE_HOSTS.length} agents`;
 
 // Providers OrchestKit or this docs site genuinely integrates with — each entry
 // below is backed by a real dependency or documented integration, not a

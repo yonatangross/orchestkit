@@ -160,17 +160,13 @@ describe("orchestkit_skill_get", () => {
 		expect(r.content[0].text).toContain("brainstorm");
 	});
 
-	it("names ork-extras and its own install line for a skill that ships there", async () => {
-		const extras = Object.values(SKILLS).find((s) => s.plugins.includes("ork-extras"));
-		expect(extras).toBeDefined();
+	it("resolves the old ork-extras: name to the skill in ork", async () => {
 		const r = await rpc("tools/call", {
 			name: "orchestkit_skill_get",
-			arguments: { name: extras!.name },
+			arguments: { name: "ork-extras:swarm-migrate" },
 		});
-		expect(r.structuredContent.plugin).toBe("ork-extras");
-		expect(r.structuredContent.installCommand).toBe(
-			"claude plugin marketplace add yonatangross/orchestkit && claude plugin install ork-extras@orchestkit",
-		);
+		expect(r.structuredContent.plugin).toBe("ork");
+		expect(r.structuredContent.installCommand).toBe(SITE.installCommand);
 	});
 
 	it("an unknown name is a 'no such skill' card with the nearest names, not an error or an empty frame", async () => {

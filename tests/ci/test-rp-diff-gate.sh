@@ -35,7 +35,8 @@ trap 'rm -rf "$WORK_DIR"' EXIT
 OUT="$WORK_DIR/out.txt"
 
 # The real event data of release PR #5463, fetched from the API: 39
-# changed files, 3 commits all authored by the release bot, head sha aaa*.
+# changed files, 35 here because the 4 files of the removed ork-extras plugin
+# were dropped from the fixture; 3 commits all authored by the release bot, head sha aaa*.
 FILES_5463="$SCRIPT_DIR/fixtures/rp-diff-gate-files-5463.json"
 COMMITS_5463="$SCRIPT_DIR/fixtures/rp-diff-gate-commits-5463.json"
 PR_5463="$SCRIPT_DIR/fixtures/rp-diff-gate-pr-5463.json"
@@ -74,7 +75,7 @@ fi
 section "2. An ordinary plugin source file stops the skip"
 MIXED="$WORK_DIR/files-mixed.json"
 jq '. + [{filename: "plugins/ork/skills/npm-ci-symlink-guard/SKILL.md"}]' "$FILES_5463" > "$MIXED"
-decide "$MIXED" "release-please--branches--main" "orchestkit-release-bot[bot]" "5463" "" "" "$(mk_pr 40 3 "$HEAD_5463")"
+decide "$MIXED" "release-please--branches--main" "orchestkit-release-bot[bot]" "5463" "" "" "$(mk_pr 36 3 "$HEAD_5463")"
 if grep -qx 'skip=false' "$OUT" && grep -qF 'non-release-owned file: plugins/ork/skills/npm-ci-symlink-guard/SKILL.md' "$OUT"; then
   log_pass "plugin source is not release-owned"
 else
@@ -144,7 +145,7 @@ fi
 
 section "10. An incomplete commits list fails closed"
 printf '[]\n' > "$WORK_DIR/commits-empty.json"
-decide "$FILES_5463" "release-please--branches--main" "orchestkit-release-bot[bot]" "5463" "" "$WORK_DIR/commits-empty.json" "$(mk_pr 39 1 "$HEAD_5463")"
+decide "$FILES_5463" "release-please--branches--main" "orchestkit-release-bot[bot]" "5463" "" "$WORK_DIR/commits-empty.json" "$(mk_pr 35 1 "$HEAD_5463")"
 if grep -qx 'skip=false' "$OUT" && grep -qF 'commit list incomplete' "$OUT"; then
   log_pass "a short commits list does not skip"
 else
@@ -152,8 +153,8 @@ else
 fi
 
 section "11. An incomplete changed-file list fails closed"
-decide "$FILES_5463" "release-please--branches--main" "orchestkit-release-bot[bot]" "5463" "" "" "$(mk_pr 40 3 "$HEAD_5463")"
-if grep -qx 'skip=false' "$OUT" && grep -qF 'changed-file list incomplete (39 objects, PR reports 40)' "$OUT"; then
+decide "$FILES_5463" "release-please--branches--main" "orchestkit-release-bot[bot]" "5463" "" "" "$(mk_pr 36 3 "$HEAD_5463")"
+if grep -qx 'skip=false' "$OUT" && grep -qF 'changed-file list incomplete (35 objects, PR reports 36)' "$OUT"; then
   log_pass "a truncated files list does not skip"
 else
   log_fail "incomplete files list skipped: $(cat "$OUT")"
@@ -178,13 +179,13 @@ else
 fi
 
 section "13. The decision binds to the triggering head sha"
-decide "$FILES_5463" "release-please--branches--main" "orchestkit-release-bot[bot]" "5463" "" "" "$(mk_pr 39 3 "deadbeefdeadbeefdeadbeefdeadbeefdeadbeef")"
+decide "$FILES_5463" "release-please--branches--main" "orchestkit-release-bot[bot]" "5463" "" "" "$(mk_pr 35 3 "deadbeefdeadbeefdeadbeefdeadbeefdeadbeef")"
 if grep -qx 'skip=false' "$OUT" && grep -qF 'pull head moved since the trigger sha' "$OUT"; then
   log_pass "a pull head newer than the trigger does not skip"
 else
   log_fail "a moved pull head skipped: $(cat "$OUT")"
 fi
-decide "$FILES_5463" "release-please--branches--main" "orchestkit-release-bot[bot]" "5463" "" "" "$(mk_pr 39 3 "deadbeefdeadbeefdeadbeefdeadbeefdeadbeef")" "deadbeefdeadbeefdeadbeefdeadbeefdeadbeef"
+decide "$FILES_5463" "release-please--branches--main" "orchestkit-release-bot[bot]" "5463" "" "" "$(mk_pr 35 3 "deadbeefdeadbeefdeadbeefdeadbeefdeadbeef")" "deadbeefdeadbeefdeadbeefdeadbeefdeadbeef"
 if grep -qx 'skip=false' "$OUT" && grep -qF 'different head than the trigger sha' "$OUT"; then
   log_pass "a commits list ending at a stale head does not skip"
 else

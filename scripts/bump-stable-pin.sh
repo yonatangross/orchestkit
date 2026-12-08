@@ -90,20 +90,17 @@ fi
 # PINNED_JSON keeps the filter defined in exactly one place without putting a
 # shell variable inside the program text.
 #
-# THE STABLE SET (#4936). Since the ork-extras split the stable channel is two
-# entries, ork and ork-extras, and a GA release pins BOTH to the same tag in
-# one write; pinning only ork would leave stable users with a core and an
-# extras plugin from different releases. The set is explicit (passed as data
-# with --argjson, never as program text). ork-extras tracked main for a while
-# (#5220) because no tag contained it yet; v10.13.0 is the first that does, and
-# from then on it is pinned next to ork. release-please does not stamp it.
+# THE STABLE SET (#4936). The stable channel is the entries named below, pinned
+# to one tag in one write. It is a list so a second stable plugin joins by name
+# (passed as data with --argjson, never as program text). Today it is ork
+# alone: ork-extras was removed and its two skills moved into ork.
 #
 # Refusals, each exit 1 with the file untouched:
 #   - a stable-set entry is missing from the marketplace (a half pin is skew);
 #   - no stable-set entry is pinned (this is not a stable channel layout);
 #   - an entry OUTSIDE the stable set is pinned (refusing to guess, as before);
 #   - the already-pinned stable entries disagree on their ref.
-STABLE_NAMES='["ork","ork-extras"]'
+STABLE_NAMES='["ork"]'
 
 STATE=$(jq -c --argjson names "$STABLE_NAMES" '
   def pinned: (.source.ref // "") | (. != "" and . != "main" and . != "HEAD");
@@ -161,4 +158,4 @@ jq --arg v "$VERSION" --argjson names "$STABLE_NAMES" '
 ' "$MARKETPLACE" > "$tmp"
 mv "$tmp" "$MARKETPLACE"
 
-echo "bump-stable-pin: stable set (ork, ork-extras) ${cur_ver} @ ${cur_ref} -> ${VERSION} @ v${VERSION}"
+echo "bump-stable-pin: stable set (ork) ${cur_ver} @ ${cur_ref} -> ${VERSION} @ v${VERSION}"

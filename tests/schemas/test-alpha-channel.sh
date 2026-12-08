@@ -19,11 +19,8 @@
 # `ref`. `ork` pins the last stable tag; `ork-alpha` tracks main. Opting in is
 # an install, not a config edit.
 #
-# Since the ork-extras split (#4936) the stable channel is TWO pinned entries,
-# `ork` and `ork-extras`, moved together by scripts/bump-stable-pin.sh after
-# each GA tag. ork-extras tracked main for a while (#5220) only because no tag
-# contained plugins/ork-extras yet; v10.13.0 is the first that does, so it is
-# pinned again and `ork-alpha` is the only plugins/ entry that tracks main.
+# The stable channel is the pinned `ork` entry, moved by
+# scripts/bump-stable-pin.sh after each GA tag.
 #
 # WHAT MAKES THIS FRAGILE, AND WHY THE TEST IS INDEX-AWARE
 # --------------------------------------------------------
@@ -165,62 +162,7 @@ fi
 
 echo ""
 
-# ---------------------------------------------------------------------------
-# 2b. ork-extras is part of the pinned stable set (#4936).
-# ---------------------------------------------------------------------------
-# bump-stable-pin.sh moves ork and ork-extras to the same tag in one write, and
-# release-please must not stamp either. A floating ork-extras would read the
-# plugin.json release-please bumps on main while no stamp moves its entry, so
-# CC would reject the install after the next release. A pin to a tag that does
-# not contain plugins/ork-extras (anything before v10.13.0) is a broken install
-# too, so the tag must carry the plugin.
-echo "▶ ork-extras is pinned next to ork"
-echo "──────────────────────────────────────"
-
-# Prints the problem with the ork-extras entry of marketplace file $1, or
-# nothing when it is pinned to the same tag as ork with an agreeing version.
-extras_pin_problem() {
-    local mk="$1" eref ever oref
-    if [[ "$(jq '[.plugins[] | select(.name == "ork-extras")] | length' "$mk")" != "1" ]]; then
-        echo "expected exactly one 'ork-extras' entry"
-        return
-    fi
-    eref=$(jq -r '[.plugins[] | select(.name == "ork-extras")][0].source.ref // ""' "$mk")
-    ever=$(jq -r '[.plugins[] | select(.name == "ork-extras")][0].version // ""' "$mk")
-    oref=$(jq -r '[.plugins[] | select(.name == "ork")][0].source.ref // ""' "$mk")
-    if [[ -z "$eref" || "$eref" == "main" || "$eref" == "HEAD" ]]; then
-        echo "'ork-extras' ref is '$eref', not a pin; it belongs to the stable set"
-    elif [[ "$eref" != "$oref" ]]; then
-        echo "'ork-extras' is pinned to '$eref' but 'ork' to '$oref'; the stable set moves together"
-    elif [[ "$eref" != "v$ever" ]]; then
-        echo "'ork-extras' version '$ever' does not match its pin '$eref'"
-    fi
-}
-
-extras_problem=$(extras_pin_problem "$MARKETPLACE")
-if [[ -n "$extras_problem" ]]; then
-    bad "$extras_problem"
-else
-    extras_ref=$(jq -r '[.plugins[] | select(.name == "ork-extras")][0].source.ref' "$MARKETPLACE")
-    ok "'ork-extras' pinned to '$extras_ref', the same tag as 'ork'"
-    # Same tag as ork, so section 2 already fetched it when it could.
-    if git -C "$ROOT_DIR" rev-parse --verify --quiet "${extras_ref}:plugins/ork-extras/.claude-plugin/plugin.json" >/dev/null; then
-        ok "tag $extras_ref contains plugins/ork-extras"
-    else
-        bad "tag $extras_ref has no plugins/ork-extras/.claude-plugin/plugin.json; the pin installs nothing"
-    fi
-fi
-
-# Control: the same check must refuse a floating ork-extras (the #5220 state).
 ctl_dir=$(mktemp -d "${TMPDIR:-/tmp}/ork-ctl.XXXXXX")
-jq '(.plugins[] | select(.name == "ork-extras") | .source.ref) = "main"' "$MARKETPLACE" > "$ctl_dir/marketplace.json"
-if [[ -n "$(extras_pin_problem "$ctl_dir/marketplace.json")" ]]; then
-    ok "control: a main-tracking ork-extras is refused"
-else
-    bad "control failed: a main-tracking ork-extras passed the stable-set check"
-fi
-
-echo ""
 
 # ---------------------------------------------------------------------------
 # 3. release-please stamps the ALPHA entry, never the pinned one.
@@ -232,10 +174,9 @@ echo "────────────────────────�
 # plugin.json that release-please bumps on main, so its marketplace version
 # must be bumped in the same release or CC refuses the install at load
 # (plugin.json and the entry must agree). Every such entry needs a stamp at
-# its OWN index, found by name. Today that is ork-alpha alone: ork-extras
-# tracked main from #5220 until v10.13.0 existed, and is pinned again (2b).
-# The reverse check below refuses any stamp on a pinned entry, so a stamp
-# left behind on ork-extras (#5240 went red on exactly that) cannot ship.
+# its OWN index, found by name. Today that is ork-alpha alone.
+# The reverse check below refuses any stamp on a pinned entry (#5240 went red
+# on a stamp left on a pinned entry).
 #
 # Scope: entries under plugins/ only. The mods/* entries (promote-lights,
 # secrets-veil, memory-lens, prompt-enhancer) also track main but version
@@ -295,26 +236,25 @@ else
         fi
     done < <(stamp_verdicts "$MARKETPLACE" "$RP_CONFIG")
 
-    # Control: replay the #5240 shape, a stamp on the pinned ork-extras entry.
+    # Control: replay the #5240 shape, a stamp on the pinned ork entry.
     # The check above must refuse it, or it could pass on anything.
-    ctl_extras_idx=$(jq -r '[.plugins[].name] | index("ork-extras") // "none"' "$MARKETPLACE")
-    if [[ "$ctl_extras_idx" == "none" ]]; then
-        bad "control: no ork-extras entry to replay a stamp onto"
+    ctl_idx=$(jq -r '[.plugins[].name] | index("ork") // "none"' "$MARKETPLACE")
+    if [[ "$ctl_idx" == "none" ]]; then
+        bad "control: no ork entry to replay a stamp onto"
     else
-        jq --arg jp "\$.plugins[${ctl_extras_idx}].version" \
+        jq --arg jp "\$.plugins[${ctl_idx}].version" \
             '.packages["."]["extra-files"] += [{"type": "json", "path": ".claude-plugin/marketplace.json", "jsonpath": $jp}]' \
             "$RP_CONFIG" > "$ctl_dir/rp.json"
-        jq '(.plugins[] | select(.name == "ork-extras") | .source.ref) = "v1.0.0"' "$MARKETPLACE" > "$ctl_dir/pinned.json"
         ctl_refused=0
         while IFS= read -r verdict; do
-            if [[ "$verdict" == "bad "*"'ork-extras'"* ]]; then
+            if [[ "$verdict" == "bad "*"'ork'"* ]]; then
                 ctl_refused=1
             fi
-        done < <(stamp_verdicts "$ctl_dir/pinned.json" "$ctl_dir/rp.json")
+        done < <(stamp_verdicts "$MARKETPLACE" "$ctl_dir/rp.json")
         if [[ "$ctl_refused" -eq 1 ]]; then
-            ok "control: a stamp on the pinned 'ork-extras' entry is refused"
+            ok "control: a stamp on the pinned 'ork' entry is refused"
         else
-            bad "control failed: a stamp on the pinned 'ork-extras' entry was not refused"
+            bad "control failed: a stamp on the pinned 'ork' entry was not refused"
         fi
     fi
 fi
@@ -406,16 +346,6 @@ else
             bad "GA bump touched the tracking channel: version='$alpha_ver' ref='$alpha_ref'"
         fi
 
-        # #4936: ork-extras is part of the stable set. A GA bump that pins ork
-        # alone leaves stable users with core and extras from different
-        # releases, so it must move to the same tag in the same write.
-        extras_ref=$(jq -r '[.plugins[] | select(.name == "ork-extras")] | .[0].source.ref // ""' "$fixture")
-        extras_ver=$(jq -r '[.plugins[] | select(.name == "ork-extras")] | .[0].version // ""' "$fixture")
-        if [[ "$extras_ref" == "v99.0.0" && "$extras_ver" == "99.0.0" ]]; then
-            ok "GA bump pins 'ork-extras' to the same tag (99.0.0 @ v99.0.0)"
-        else
-            bad "GA bump left 'ork-extras' at version='$extras_ver' ref='$extras_ref' (expected 99.0.0 @ v99.0.0)"
-        fi
     fi
 
     # --- Prerelease: refuses, and changes nothing ---

@@ -38,7 +38,9 @@ function check(name, fn) {
 check('committed plugins-data.ts tags every plugin version line', () => {
   const text = readFileSync(join(root, 'docs/site/lib/generated/plugins-data.ts'), 'utf8');
   const versionLines = text.split('\n').filter((l) => /^ {4}"version": /.test(l));
-  assert.ok(versionLines.length >= 2, `expected at least 2 plugin version lines, found ${versionLines.length}`);
+  const nameLines = text.split('\n').filter((l) => /^ {4}"name": /.test(l));
+  assert.ok(nameLines.length >= 1, 'no plugin entries found in plugins-data.ts');
+  assert.equal(versionLines.length, nameLines.length, 'one version line per plugin');
   const untagged = versionLines.filter((l) => !l.endsWith(MARKER));
   assert.deepEqual(untagged, [], 'version lines without the release-please marker');
 });
