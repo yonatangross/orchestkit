@@ -8,14 +8,14 @@ context: inherit
 metadata:
   category: testing
   upstream-package: emulate
-  upstream-version-tested: "0.12.0"
+  upstream-version-tested: "0.15.0"
   version: "1.3.0"
   author: "OrchestKit"
   complexity: "medium"
   tags: "emulate, testing, api-emulation, github, vercel, google, stripe, resend, okta, clerk, mongodb, seed, ci, stateful-testing"
 ---
 
-Upstream version reference: `emulate` 0.12.0 (2026-09-30).
+Upstream version reference: `emulate` 0.15.0 (pin bumped 2026-12-08 by the weekly watch; the examples below were last exercised on 0.12.0, so treat 0.13 to 0.15 changes as unverified here and read the upstream release notes).
 
 # Emulate Seed Configs
 
