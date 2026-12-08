@@ -44,7 +44,7 @@ For large features touching 5+ files, OrchestKit can set up a git worktree to is
 
 ### Phase 4: Architecture Design (5 Parallel Agents)
 
-Five specialized agents run simultaneously:
+Up to five specialized agents run simultaneously (the last two rows join only when the feature needs them):
 
 | Agent | Focus |
 |-------|-------|
@@ -52,6 +52,7 @@ Five specialized agents run simultaneously:
 | `backend-system-architect` | API, services, database schema |
 | `frontend-ui-developer` | Components, state management, hooks |
 | `llm-integrator` | LLM integration (if the feature involves AI) |
+| `event-driven-architect` | Queue topologies, event schemas (if the feature is event-shaped) |
 
 Each agent produces a design spec. The specs are synthesized into a coherent architecture before implementation begins.
 

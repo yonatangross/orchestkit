@@ -10,9 +10,6 @@
     "src/skills/api-design/SKILL.md": [
       "house-key:path_patterns"
     ],
-    "src/skills/architecture-patterns/SKILL.md": [
-      "unknown-key:skills"
-    ],
     "src/skills/assess/SKILL.md": [
       "house-key:triggers",
       "unknown-key:skills"
@@ -66,9 +63,6 @@
       "house-key:triggers",
       "unknown-key:skills"
     ],
-    "src/skills/design-system-tokens/SKILL.md": [
-      "house-key:targets"
-    ],
     "src/skills/design-to-code/SKILL.md": [
       "house-key:triggers",
       "unknown-key:skills"
@@ -81,10 +75,6 @@
       "house-key:path_patterns"
     ],
     "src/skills/doctor/SKILL.md": [
-      "house-key:triggers",
-      "unknown-key:skills"
-    ],
-    "src/skills/error-analysis/SKILL.md": [
       "house-key:triggers",
       "unknown-key:skills"
     ],
@@ -149,10 +139,6 @@
     ],
     "src/skills/rag-retrieval/SKILL.md": [
       "house-key:path_patterns"
-    ],
-    "src/skills/react-server-components-framework/SKILL.md": [
-      "house-key:path_patterns",
-      "house-key:targets"
     ],
     "src/skills/release-sync/SKILL.md": [
       "house-key:triggers"

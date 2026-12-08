@@ -18,7 +18,7 @@
 # section heading in a typical 400-line SKILL.md — more than that usually
 # indicates boilerplate repetition rather than genuine hard constraints.
 #
-# Pattern-library skills (architecture-patterns, database-patterns,
+# Pattern-library skills (database-patterns, security-patterns,
 # python-backend, etc.) legitimately use NEVER to teach anti-patterns.
 # They can opt out by including this HTML comment in the SKILL.md:
 #     <!-- directive-density: intentional (teaches anti-patterns) -->

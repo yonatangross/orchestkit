@@ -21,7 +21,7 @@ scan = glob_results  # {"next.config.js": True, "package.json": True}
 stack = []
 if scan.get("next.config.js"):
     stack.append("Next.js")  # No check if Next.js is an actual dependency
-    recommend_skills(["react-server-components-framework", "vite-advanced"])
+    recommend_skills(["component-search", "vite-advanced"])
 ```
 
 **Correct -- cross-reference with dependency manifests:**

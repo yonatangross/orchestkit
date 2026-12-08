@@ -1,0 +1,8 @@
+{
+  "slug": "delete-hidden-skills",
+  "source": "docs/refactor--delete-hidden-skills/index.html",
+  "title": "Hidden skills: what was deleted and what stays",
+  "description": "Of 31 hidden skills, 6 that nothing loads were deleted, 15 stay because something names them, 10 are model-invocable.",
+  "tags": ["skills", "cleanup"],
+  "date": "2026-12-08"
+}

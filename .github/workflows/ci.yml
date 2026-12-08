@@ -346,7 +346,7 @@ jobs:
 
       - name: Install Claude Code CLI
         run: |
-          # Pinned to the mod API version (2.1.300), not the 2.1.251 floor
+          # Pinned to the mod API version (2.1.300), not the supported floor
           # used by plugin-validation.yml: hooks modules registered on newer
           # events (session.start) only validate on newer CLIs, and users'
           # installs auto-update, so the gate should match what runs in
@@ -1013,31 +1013,13 @@ jobs:
           build-plugins: 'false'
           install-hooks-deps: 'true'  # the full-suite ratchet step runs the hook structure tests
 
-      - name: Run agent tests
-        shell: bash
-        run: |
-          export CLAUDE_PROJECT_DIR="${{ github.workspace }}"
-          bash scripts/ci/run-tests.sh tests/agents --verbose
-
-      - name: Run skill tests
-        shell: bash
-        run: |
-          export CLAUDE_PROJECT_DIR="${{ github.workspace }}"
-          bash scripts/ci/run-tests.sh tests/skills --verbose
-
-      # HISTORY, do not re-add explicit .mjs lines here: run-tests.sh once
-      # globbed only `test-*.sh`, so two .mjs structure tests were invoked
-      # explicitly at this spot to make upstream drift block merges (#2699).
-      # The runner's default glob has covered `test-*.mjs` since #3228, which
-      # made those explicit lines run the same tests twice in this job — they
-      # were removed 2026-08-01. The glob above is now the single execution
-      # path, and the tests still block merges through it.
-
-      - name: Run subagent definition tests
-        shell: bash
-        run: |
-          export CLAUDE_PROJECT_DIR="${{ github.workspace }}"
-          bash scripts/ci/run-tests.sh tests/subagents --verbose
+      # Test diet wave 0: this job used to run tests/agents, tests/skills and
+      # tests/subagents here and then again inside the full run below (tests/run-all-tests.sh
+      # run_dir "Skills", "Agents", "Subagents"). The full run fails the job on any failing
+      # test in any category, so the three explicit steps only repeated work: about 140 s per
+      # pull request, measured over 5 green runs of this job. The job name, the required check
+      # name and the set of tests that gate a merge are unchanged. Do not re-add the explicit
+      # steps; add a new test directory to tests/run-all-tests.sh instead.
 
       # The full run below includes tests/performance/test-token-overhead.sh, whose Test 4d compares
       # skill-listing-ratchet.txt with the base branch and fails closed on a pull_request run when
