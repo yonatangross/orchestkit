@@ -1,7 +1,15 @@
 /**
  * A task-tracking nudge is spent only when its text actually leaves a
- * dispatcher (HOLD on PR 5349 at e6698598). These tests run the real prompt and
- * Agent dispatchers, with their sibling hooks stubbed.
+ * dispatcher (HOLD on PR 5349 at e6698598). These tests run the real prompt
+ * dispatcher in process, with its sibling hooks stubbed.
+ *
+ * Only the cases that need a hook interleaved inside one process stay here: a
+ * lost claim, a task recorded between the two checks, and the prompt token
+ * budget dropping a nudge. A spawned process cannot be interleaved or fed an
+ * oversized sibling. Every other case (the Agent dispatcher, delivery once,
+ * explicit asks, unwritable marker, no session id, a session with a task) is
+ * driven through the real runner with nothing mocked in
+ * integration/task-nudge-delivery-spawn.test.ts.
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -11,7 +19,6 @@ import { join } from 'node:path';
 import type { HookInput, HookResult } from '../../types.js';
 
 const stubs = vi.hoisted(() => ({
-  validator: { continue: true, suppressOutput: true } as Record<string, unknown>,
   executor: { continue: true, suppressOutput: true } as Record<string, unknown>,
   // Runs right after the prompt hook checked the gate, before the dispatcher claims.
   afterPromptCheck: (() => undefined) as () => void,
@@ -30,31 +37,6 @@ vi.mock('../../prompt/multi-step-task-nudge.js', async (importOriginal) => {
   };
 });
 
-vi.mock('../../lib/task-integration.js', () => ({
-  getTaskByAgent: vi.fn().mockReturnValue(undefined),
-  registerTask: vi.fn(),
-  generateTaskCreateInstruction: vi.fn().mockReturnValue({
-    subject: 'Subject',
-    activeForm: 'Doing',
-    description: 'd',
-    metadata: {},
-  }),
-}));
-vi.mock('../../pretool/task/spawn-intent-logger.js', () => ({
-  spawnIntentLogger: () => ({ continue: true, suppressOutput: true }),
-}));
-vi.mock('../../pretool/task/fable-spend-consent.js', () => ({
-  fableSpendConsent: () => ({ continue: true, suppressOutput: true }),
-}));
-vi.mock('../../pretool/task/task-agent-advisor.js', () => ({
-  taskAgentAdvisor: () => ({ continue: true, suppressOutput: true }),
-}));
-vi.mock('../../pretool/task/agent-registry-validator.js', () => ({
-  agentRegistryValidator: () => stubs.validator,
-}));
-vi.mock('../../pretool/tool-invocation-linter.js', () => ({
-  toolInvocationLinter: () => ({ continue: true, suppressOutput: true }),
-}));
 vi.mock('../../prompt/cache-break-detector.js', () => ({
   cacheBreakDetector: () => ({ continue: true, suppressOutput: true }),
 }));
@@ -72,9 +54,7 @@ vi.mock('../../lib/session-identity-state.js', () => ({
   resolveTranscriptPath: () => null,
 }));
 
-import { syncTaskDispatcher } from '../../pretool/task/sync-task-dispatcher.js';
 import { unifiedPromptDispatcher } from '../../prompt/unified-dispatcher.js';
-import { agentTaskAutoRegister } from '../../posttool/task/agent-task-auto-register.js';
 import { getSessionStorageDir } from '../../lib/paths.js';
 import { claimTaskNudge } from '../../lib/task-nudge-gate.js';
 
@@ -95,7 +75,6 @@ beforeEach(() => {
   vi.stubEnv('ORK_SESSION_IDENTITY', '0');
   vi.stubEnv('CLAUDE_EFFORT', undefined);
   vi.stubEnv('CLAUDE_MODEL', undefined);
-  stubs.validator = silent();
   stubs.executor = silent();
   stubs.afterPromptCheck = () => undefined;
 });
@@ -110,16 +89,6 @@ const contextOf = (r: HookResult): string =>
   (r.hookSpecificOutput as { additionalContext?: string } | undefined)?.additionalContext ?? '';
 const marker = (id = sid) => join(getSessionStorageDir(), `${id}-task-nudge.sent`);
 
-function agent(extra: Record<string, unknown> = {}): HookInput {
-  return {
-    hook_event: 'PreToolUse',
-    tool_name: 'Agent',
-    session_id: sid,
-    project_dir: projectDir,
-    tool_input: { subagent_type: 'security-auditor', description: 'x' },
-    ...extra,
-  } as unknown as HookInput;
-}
 function promptInput(prompt: string, sessionId: string | undefined = sid): HookInput {
   return {
     hook_event: 'UserPromptSubmit',
@@ -130,43 +99,8 @@ function promptInput(prompt: string, sessionId: string | undefined = sid): HookI
     prompt,
   } as unknown as HookInput;
 }
-const ASK = {
-  continue: true,
-  hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'ask', permissionDecisionReason: 'unknown agent' },
-};
 
-describe('the Agent dispatcher spends the nudge only on delivery', () => {
-  it('an ask from a later hook discards the text and leaves the nudge unspent', () => {
-    stubs.validator = ASK;
-    const result = syncTaskDispatcher(agent());
-    expect((result.hookSpecificOutput as { permissionDecision?: string }).permissionDecision).toBe('ask');
-    expect(contextOf(result)).toBe('');
-    expect(existsSync(marker())).toBe(false);
-  });
-
-  it('the post hook can still deliver after that undelivered pre hook', () => {
-    stubs.validator = ASK;
-    syncTaskDispatcher(agent());
-    expect(contextOf(agentTaskAutoRegister(agent({ hook_event: 'PostToolUse' })))).toContain('[Auto-Task]');
-  });
-
-  it('a delivered nudge is spent, so the next spawn and the post hook stay quiet', () => {
-    expect(contextOf(syncTaskDispatcher(agent()))).toContain('[Task Tracking]');
-    expect(existsSync(marker())).toBe(true);
-    expect(contextOf(syncTaskDispatcher(agent()))).toBe('');
-    expect(contextOf(agentTaskAutoRegister(agent({ hook_event: 'PostToolUse' })))).toBe('');
-  });
-
-  it('both agent reminders are conditional on the tool being available', () => {
-    expect(contextOf(syncTaskDispatcher(agent()))).toContain("If TaskCreate is in this session's tool set");
-    sid = `${sid}-post`;
-    expect(contextOf(agentTaskAutoRegister(agent({ hook_event: 'PostToolUse' })))).toContain(
-      "If TaskCreate is in this session's tool set",
-    );
-  });
-});
-
-describe('the prompt dispatcher spends the nudge only on delivery', () => {
+describe('the prompt dispatcher spends the nudge only on delivery (cases that need interleaving)', () => {
   it('a nudge dropped by the turn budget stays unspent and is sent on a later prompt', () => {
     vi.stubEnv('CLAUDE_EFFORT', 'low');
     stubs.executor = {
@@ -187,18 +121,6 @@ describe('the prompt dispatcher spends the nudge only on delivery', () => {
     expect(existsSync(marker())).toBe(true);
   });
 
-  it('a prompt with no session id stays silent and writes no shared marker', () => {
-    expect(contextOf(unifiedPromptDispatcher(promptInput(QUALIFYING, '')))).not.toContain('[task-nudge]');
-    expect(existsSync(marker('unknown-session'))).toBe(false);
-  });
-
-  it('an explicit todo-list ask still gets an answer after the one nudge', () => {
-    expect(contextOf(unifiedPromptDispatcher(promptInput(QUALIFYING)))).toContain('[task-nudge]');
-    expect(contextOf(unifiedPromptDispatcher(promptInput(QUALIFYING)))).not.toContain('[task-nudge]');
-    // Same text as the first nudge, so this also proves the delta skip cannot drop it.
-    expect(contextOf(unifiedPromptDispatcher(promptInput(EXPLICIT)))).toContain('[task-nudge]');
-  });
-
   it('losing the claim to another hook drops only the reminder and keeps other context', () => {
     stubs.executor = {
       continue: true,
@@ -211,21 +133,6 @@ describe('the prompt dispatcher spends the nudge only on delivery', () => {
     const context = contextOf(unifiedPromptDispatcher(promptInput(QUALIFYING)));
     expect(context).toContain('[other context]');
     expect(context).not.toContain('[task-nudge]');
-  });
-
-  it('an unwritable marker never repeats the reminder on ordinary prompts', () => {
-    const blocker = join(data, 'not-a-directory');
-    writeFileSync(blocker, 'x');
-    vi.stubEnv('CLAUDE_PLUGIN_DATA', join(blocker, 'child'));
-    expect(contextOf(unifiedPromptDispatcher(promptInput(QUALIFYING)))).not.toContain('[task-nudge]');
-    expect(contextOf(unifiedPromptDispatcher(promptInput(QUALIFYING)))).not.toContain('[task-nudge]');
-  });
-
-  it('an explicit ask is still answered when the marker cannot be written', () => {
-    const blocker = join(data, 'not-a-directory');
-    writeFileSync(blocker, 'x');
-    vi.stubEnv('CLAUDE_PLUGIN_DATA', join(blocker, 'child'));
-    expect(contextOf(unifiedPromptDispatcher(promptInput(EXPLICIT)))).toContain('[task-nudge]');
   });
 
   it('a first task recorded between the checks removes a stale explicit reminder', () => {
@@ -245,15 +152,5 @@ describe('the prompt dispatcher spends the nudge only on delivery', () => {
     const context = contextOf(unifiedPromptDispatcher(promptInput(EXPLICIT)));
     expect(context).toContain('[other context]');
     expect(context).not.toContain('[task-nudge]');
-  });
-
-  it('an explicit ask stays silent once the session has a task', () => {
-    const logDir = join(projectDir, '.claude', 'logs');
-    mkdirSync(logDir, { recursive: true });
-    writeFileSync(
-      join(logDir, 'task-creations.jsonl'),
-      `${JSON.stringify({ event: 'task_created', session_id: sid })}\n`,
-    );
-    expect(contextOf(unifiedPromptDispatcher(promptInput(EXPLICIT)))).not.toContain('[task-nudge]');
   });
 });
