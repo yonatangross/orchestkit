@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "ork-extras",
-  "version": "10.25.4",
+  "version": "10.25.5",
   "description": "Opt-in OrchestKit skills: distributed-systems (reference) and swarm-migrate (slash-only migration tool). Skills only, no agents or hooks. Install next to ork.",
   "author": {
     "name": "Yonatan Gross",

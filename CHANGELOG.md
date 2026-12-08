@@ -5,6 +5,13 @@ All notable changes to the OrchestKit Claude Code Plugin will be documented in t
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [10.25.5](https://github.com/yonatangross/orchestkit/compare/v10.25.4...v10.25.5) (2026-12-08)
+
+
+### Bug Fixes
+
+* **hooks:** keep hook state out of a nested cwd ([#5647](https://github.com/yonatangross/orchestkit/issues/5647)) ([f0f9204](https://github.com/yonatangross/orchestkit/commit/f0f9204b1d90becdd9ff3f842c4eeac0cbf647ca))
+
 ## [10.25.4](https://github.com/yonatangross/orchestkit/compare/v10.25.3...v10.25.4) (2026-12-08)
 
 
