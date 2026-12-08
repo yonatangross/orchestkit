@@ -45,8 +45,8 @@ export const SITE_FACTS = {
     }
   },
   "cc": {
-    "floor": "2.1.332",
-    "latest": "2.1.335"
+    "floor": "2.1.336",
+    "latest": "2.1.339"
   }
 } as const;
 

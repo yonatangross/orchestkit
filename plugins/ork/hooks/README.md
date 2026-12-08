@@ -12,7 +12,7 @@ Only harm prevention is registered: checks that can refuse a call (secrets, dest
 | PostToolUse | `mcp__*` | `posttool/mcp-output-transform` | redacts emails and phone numbers, truncates long results |
 | PreToolUse (review-pr skill frontmatter, two entries) | Bash, Monitor; Write, Edit, NotebookEdit, MCP | `skill/review-post-gate` | keeps a review to its write paths and to posts the user asked for |
 
-A guard denies only what it has read: a command it cannot parse is allowed. A guard that cannot run (bundle missing, broken, or without its handler) blocks, exit 2.
+A guard denies only what it has read: a Bash line it cannot parse asks before it runs, never silently allows. A guard that cannot run (bundle missing, broken, or without its handler) blocks, exit 2.
 
 ## Layout
 
