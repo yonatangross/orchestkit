@@ -1,7 +1,7 @@
 ---
 name: quality-gates
 license: MIT
-compatibility: "Claude Code 2.1.332+."
+compatibility: "Claude Code 2.1.336+."
 description: "Task complexity scoring (1-5), escalation when stuck, and best-practice checks. Use before complex tasks or after repeated failed attempts."
 user-invocable: false
 disable-model-invocation: true

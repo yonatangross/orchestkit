@@ -1,7 +1,7 @@
 ---
 name: product-frameworks
 license: MIT
-compatibility: "Claude Code 2.1.332+."
+compatibility: "Claude Code 2.1.336+."
 description: "Product management frameworks: business cases, market analysis, go/no-go strategy, prioritization, OKRs/KPIs, personas, PRDs, user research. Use when building ROI projections, competitive analysis, RICE scoring, OKR trees, personas, PRDs or usability tests."
 user-invocable: false
 disable-model-invocation: true

@@ -5,7 +5,7 @@
 
 **<!--ork:skills-->61<!--/ork--> skills · <!--ork:agents-->33<!--/ork--> agents · <!--ork:hooks-->129<!--/ork--> hooks**
 
-[![Claude Code](https://img.shields.io/badge/Claude_Code-≥2.1.332-7C3AED?style=for-the-badge&logo=anthropic)](https://claude.ai/claude-code)
+[![Claude Code](https://img.shields.io/badge/Claude_Code-≥2.1.336-7C3AED?style=for-the-badge&logo=anthropic)](https://claude.ai/claude-code)
 [![License](https://img.shields.io/badge/License-MIT-yellow?style=for-the-badge)](./LICENSE)
 [![GitHub Stars](https://img.shields.io/github/stars/yonatangross/orchestkit?style=for-the-badge&logo=github)](https://github.com/yonatangross/orchestkit)
 [![Community](https://img.shields.io/badge/Community-WhatsApp-25D366?style=for-the-badge&logo=whatsapp)](https://platform.yonyon.ai/circle?ref=readme)
@@ -65,7 +65,7 @@ Measured 2026-09-08 on pi 0.85, Codex CLI and cursor-agent. Details, commands an
 
 | Host | Skills | Agents | Hooks | Install | Needs |
 |---|---|---|---|---|---|
-| Claude Code | 61 | 33 | 129 | plugin (CLI) | Claude Code 2.1.332 or newer |
+| Claude Code | 61 | 33 | 129 | plugin (CLI) | Claude Code 2.1.336 or newer |
 | Cursor | 61 | 33 | not yet (#4004) | plugin (Settings) |  |
 | Codex | 9 | 4 roles | not yet (#4004) | ork-codex pack |  |
 | Devin | 61 | 33 | 46 of 78 | plugin (git) |  |
@@ -360,7 +360,7 @@ Not on Claude Code? Pull the **starter set** below into any agent (Cursor, Codex
 | skill | why |
 |---|---|
 | `devops-deployment` | most-installed cloud skill on our listing |
-| `architecture-decision-record` | writing-bucket install leader |
+| `verify` | grades work for merge before it ships |
 | `brainstorm` | our most-retained ork skill |
 | `expect` | browser verification we run day to day |
 | `auto` | front-door router we actually invoke |
@@ -658,7 +658,7 @@ Run `/ork:doctor` to diagnose.
 <details>
 <summary><strong>Claude Code version?</strong></summary>
 
-Requires **≥2.1.332** (supported floor; Opus 5 as the default Opus, Opus 5.5 from 2.1.280, `xhigh` effort, dynamic workflows, `sandbox.network.strictAllowlist`, native binary, hardened `Bash(rm:*)`/`Bash(find:*)` rules). Check with `claude --version`.
+Requires **≥2.1.336** (supported floor; Opus 5 as the default Opus, Opus 5.5 from 2.1.280, `xhigh` effort, dynamic workflows, `sandbox.network.strictAllowlist`, native binary, hardened `Bash(rm:*)`/`Bash(find:*)` rules). Check with `claude --version`.
 
 Raising this floor is a breaking change and ships as a major release. See [STABILITY.md](STABILITY.md) for the full contract, and `shared/cc-support.json` for the authoritative window.
 </details>
