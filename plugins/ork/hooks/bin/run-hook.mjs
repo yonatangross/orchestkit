@@ -36,8 +36,9 @@ const __dirname = dirname(__filename);
  * This closes the bundle directory only. A repo env block can still set NODE_OPTIONS and
  * PATH and preload code before this file runs; that is outside what the hooks defend
  * against (Threat model in src/hooks/README.md). A security hook refuses to answer when
- * NODE_OPTIONS names a preload, so it never emits an allow from a runtime a preload may
- * have tampered with.
+ * NODE_OPTIONS still names a preload. That catches a preload left in the environment, not
+ * a hostile one: a preload can clear NODE_OPTIONS before the check reads it. The defence
+ * against an untrusted repo is to launch with --setting-sources user.
  */
 const distOverride = globalThis.__ORK_TEST_DIST_DIR__;
 const distOverrideActive = typeof distOverride === 'string' && distOverride !== '' && existsSync(distOverride);
@@ -226,13 +227,68 @@ const SECURITY_HOOKS = new Set([
  * judge the call: answer with one JSON block object and exit 0. Never the parse message,
  * which can quote the payload. Callers test SECURITY_HOOKS.has(hookName) first.
  */
-function answerBlocked(why) {
+function printBlock(why) {
   const reason = `The security check ${why}, so the call was blocked.`;
   process.stderr.write(`[orchestkit] BLOCKED: security hook "${hookName}" ${why}.\n`);
   console.log(JSON.stringify(hookName.startsWith('elicitation/')
     ? { continue: true, decision: 'block', reason }
     : { continue: true, hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'deny', permissionDecisionReason: reason } }));
+}
+
+function answerBlocked(why) {
+  printBlock(why);
   process.exit(0);
+}
+
+/**
+ * Split a NODE_OPTIONS value the way Node does (node.cc ParseNodeOptionsEnvVar, documented
+ * under NODE_OPTIONS in https://nodejs.org/api/cli.html): arguments are separated by a space;
+ * a double quote toggles a quoted run and is dropped, in the middle of an argument too; inside
+ * a quoted run a backslash escapes the next character. Single quotes are ordinary characters.
+ * An unterminated quote or a trailing backslash is an error in Node (it refuses to start), so
+ * the tokens read so far are returned.
+ */
+function splitNodeOptions(value) {
+  const args = [];
+  let inString = false;
+  let startNew = true;
+  for (let i = 0; i < value.length; i++) {
+    let c = value[i];
+    if (c === '\\' && inString) {
+      if (i + 1 === value.length) break;
+      c = value[++i];
+    } else if (c === ' ' && !inString) {
+      startNew = true;
+      continue;
+    } else if (c === '"') {
+      inString = !inString;
+      continue;
+    }
+    if (startNew) {
+      args.push(c);
+      startNew = false;
+    } else {
+      args[args.length - 1] += c;
+    }
+  }
+  return args;
+}
+
+const PRELOAD_FLAGS = new Set(['--require', '--import', '--loader', '--experimental-loader']);
+
+/**
+ * True when a NODE_OPTIONS value names a code preload: -r, --require, --import, --loader or
+ * --experimental-loader, as `--flag value` or `--flag=value`. Matched on the tokens Node
+ * sees, after quotes are removed. Node reads an underscore in a flag name as a hyphen, so
+ * both spellings count. Measured on Node: "--require"=x and --re"qui"re x preload; a
+ * single-quoted '--require' does not (the quotes stay in the name and Node rejects it).
+ */
+function hasPreload(nodeOptions) {
+  if (!nodeOptions) return false;
+  return splitNodeOptions(nodeOptions).some((arg) => {
+    const name = arg.split('=')[0].replace(/_/g, '-');
+    return name === '-r' || PRELOAD_FLAGS.has(name);
+  });
 }
 
 /**
@@ -240,16 +296,6 @@ function answerBlocked(why) {
  * bundle) must block, not allow: exit 2 is the only non-zero code Claude Code treats as a
  * block (exit 1 is non-blocking). Callers test SECURITY_HOOKS.has(hookName) first.
  */
-/**
- * True when a NODE_OPTIONS value names a code preload: -r, --require, --import, --loader or
- * --experimental-loader, with the value after a space or an equals sign. Node reads an
- * underscore in a flag name as a hyphen, so both spellings count.
- */
-function hasPreload(nodeOptions) {
-  if (!nodeOptions) return false;
-  return /(^|\s)(-r|--require|--import|--loader|--experimental-loader)(=|\s|$)/.test(nodeOptions.replace(/_/g, '-'));
-}
-
 function failClosed(reason) {
   process.stderr.write(`[orchestkit] BLOCKED: ${reason}\n`);
   process.exit(2);
@@ -302,7 +348,8 @@ if (SECURITY_HOOKS.has(hookName)) {
   // --require, --import or loader preload has already run by the time this line does, so
   // this cannot stop it, and a repo that controls its own settings is outside what these
   // hooks defend against (see the Threat model in src/hooks/README.md). What it can do is
-  // refuse to emit an allow from a runtime a preload may have tampered with.
+  // refuse when a preload is still named in NODE_OPTIONS. A hostile preload can clear the
+  // variable first, so this is not a defence against an untrusted repo.
   if (hasPreload(process.env.NODE_OPTIONS)) {
     answerBlocked('will not run with a code preload in NODE_OPTIONS (--require, --import or a loader)');
   }
@@ -982,15 +1029,21 @@ async function runHook(parsedInput) {
     /** t3: captured even on error so timing is always recorded */
     t3 = process.hrtime.bigint();
     success = false;
-    // On any error, output silent success to not block Claude Code
-    // Error path: the synthetic error result has no hookSpecificOutput so
-    // sanitizeOutput is a no-op here — but we call it consistently so that
-    // any future mutation of the error shape is also guarded.
-    const firingEvent = parsedInput?.hook_event || '';
-    emitHookResult({
-      continue: true,
-      systemMessage: `Hook error (${hookName}): ${err.message}`,
-    }, firingEvent, parsedInput?.type, parsedInput?.__orkEmptyPayload === true);
+    // A hook that is not a security hook outputs a success envelope on error, so a broken
+    // helper never blocks Claude Code. Error path: the synthetic error result has no
+    // hookSpecificOutput so sanitizeOutput is a no-op here, but it is called consistently
+    // so that any future mutation of the error shape is also guarded.
+    if (SECURITY_HOOKS.has(hookName)) {
+      // A security hook that threw has not judged the call: block, never a success envelope.
+      // The error text is not echoed (it can quote the payload).
+      printBlock('failed while judging this call');
+    } else {
+      const firingEvent = parsedInput?.hook_event || '';
+      emitHookResult({
+        continue: true,
+        systemMessage: `Hook error (${hookName}): ${err.message}`,
+      }, firingEvent, parsedInput?.type, parsedInput?.__orkEmptyPayload === true);
+    }
   } finally {
     // Track hook execution (Issue #245)
     const durationMs = Date.now() - startTime;

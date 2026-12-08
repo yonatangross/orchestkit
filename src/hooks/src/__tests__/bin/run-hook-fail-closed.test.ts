@@ -63,6 +63,33 @@ describe.each(['pretool/guards', 'skill/review-post-gate', 'elicitation/elicitat
   });
 });
 
+// A handler that throws has not judged the call. A security hook answers a block (exit 0,
+// the payload text is not echoed); any other hook keeps the success envelope.
+describe.each(['pretool/guards', 'skill/review-post-gate', 'elicitation/elicitation-guard'])('%s that throws', (hook) => {
+  it('answers with one block object and never echoes the error text', () => {
+    writeFileSync(join(dir, 'pretool.mjs'), `export const hooks = { "${hook}": () => { throw new Error('CANARY_7C1D'); } };\n`);
+    const r = run(hook);
+    expect(r.code).toBe(0);
+    const out = JSON.parse(r.stdout) as Record<string, unknown>;
+    const blocked = hook.startsWith('elicitation/')
+      ? out.decision === 'block'
+      : (out.hookSpecificOutput as { permissionDecision?: string } | undefined)?.permissionDecision === 'deny';
+    expect(blocked).toBe(true);
+    expect(r.stdout).not.toContain('CANARY_7C1D');
+  });
+});
+
+describe('a hook that is not a security hook, when it throws', () => {
+  it('keeps the success envelope', () => {
+    writeFileSync(join(dir, 'pretool.mjs'), `export const hooks = { "pretool/not-a-guard": () => { throw new Error('boom'); } };\n`);
+    const r = run('pretool/not-a-guard');
+    expect(r.code).toBe(0);
+    const out = JSON.parse(r.stdout) as Record<string, unknown>;
+    expect(out.continue).toBe(true);
+    expect(out.hookSpecificOutput).toBeUndefined();
+  });
+});
+
 describe('a hook that is not a security hook', () => {
   it('still allows when its bundle is missing', () => {
     expect(run('posttool/secret-handler').code).toBe(0);

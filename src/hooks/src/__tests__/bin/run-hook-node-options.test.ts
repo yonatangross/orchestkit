@@ -64,8 +64,39 @@ describe('NODE_OPTIONS with a code preload', () => {
     expect(denied(r.stdout)).toBe(true);
   });
 
-  it('the elicitation guard refuses too', () => {
-    const r = run(`--require ${join(dir, 'pre.cjs')}`, 'elicitation/elicitation-guard');
+  // Node splits NODE_OPTIONS on spaces, a double quote groups and is dropped (also in the
+  // middle of an argument), a backslash inside quotes escapes the next character, and single
+  // quotes are ordinary (https://nodejs.org/api/cli.html, NODE_OPTIONS; node.cc
+  // ParseNodeOptionsEnvVar). Each form below was run on Node and does preload.
+  it.each([
+    ['quoted flag with =', () => `"--import"=${pathToFileURL(join(dir, 'pre.mjs')).href}`],
+    ['quoted flag, separate value', () => `"--require" ${join(dir, 'pre.cjs')}`],
+    ['quote in the middle of the flag', () => `--re"qui"re ${join(dir, 'pre.cjs')}`],
+    ['escape inside quotes', () => `--re"\\qui"re ${join(dir, 'pre.cjs')}`],
+    ['quoted -r', () => `"-r" "${join(dir, 'pre.cjs')}"`],
+    ['whole flag=value quoted', () => `"--require=${join(dir, 'pre.cjs')}"`],
+    ['quoted flag and quoted value', () => `"--import" "${pathToFileURL(join(dir, 'pre.mjs')).href}"`],
+    ['empty quotes inside the flag', () => `--imp""ort=${pathToFileURL(join(dir, 'pre.mjs')).href}`],
+    ['after a harmless flag', () => `--max-old-space-size=4096 --require ${join(dir, 'pre.cjs')}`],
+  ])('%s is refused', (_name, opts) => {
+    const r = run(opts());
+    expect(existsSync(marker)).toBe(true);
+    expect(denied(r.stdout)).toBe(true);
+  });
+
+  // A loader runs in its own thread, so a marker is not asserted for these; the block is.
+  it.each([
+    ['--loader=', () => `--loader=${pathToFileURL(join(dir, 'pre.mjs')).href}`],
+    ['--loader value', () => `--loader ${pathToFileURL(join(dir, 'pre.mjs')).href}`],
+    ['--experimental-loader=', () => `--experimental-loader=${pathToFileURL(join(dir, 'pre.mjs')).href}`],
+    ['--experimental-loader quoted', () => `"--experimental-loader" ${pathToFileURL(join(dir, 'pre.mjs')).href}`],
+    ['underscore spelling (Node reads _ as -)', () => `--experimental_loader=${pathToFileURL(join(dir, 'pre.mjs')).href}`],
+  ])('%s is refused', (_name, opts) => {
+    expect(denied(run(opts()).stdout)).toBe(true);
+  });
+
+  it.each(['elicitation/elicitation-guard', 'skill/review-post-gate'])('the %s hook refuses too', (hook) => {
+    const r = run(`--require ${join(dir, 'pre.cjs')}`, hook);
     expect(denied(r.stdout)).toBe(true);
   });
 });
@@ -75,6 +106,10 @@ describe('NODE_OPTIONS without a code preload', () => {
     ['unset', undefined],
     ['a heap flag', '--max-old-space-size=256'],
     ['a warnings flag', '--no-warnings'],
+    ['a large heap flag', '--max-old-space-size=4096'],
+    ['a value that contains the word import', '--title=import'],
+    ['a quoted harmless flag', '"--no-warnings"'],
+    ['a quoted value that names a preload flag', '--title="--require"'],
     ['--experimental-require-module', '--experimental-require-module'],
   ])('%s: the guard judges the call as before', (_name, value) => {
     const r = run(value);
