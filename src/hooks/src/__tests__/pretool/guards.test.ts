@@ -11,9 +11,15 @@ const base = mkdtempSync(join(process.cwd(), '.guard-test-'));
 const repo = join(base, 'repo');
 mkdirSync(join(repo, '.git'), { recursive: true });
 mkdirSync(join(repo, 'build'), { recursive: true });
-beforeAll(() => {
+// vitest.setup.ts points HOME at a temp dir per test file, and the guard treats a temp dir as
+// scratch, so `rm -rf ~` would be allowed. These tests need a home that is outside every temp dir
+// and outside every repo, as a real one is: the real home path, which the global setup exports as
+// ORK_VITEST_REAL_HOME. The guard only reads the path here (nothing is deleted or written).
+function stubBaseEnv(): void {
   vi.stubEnv('CLAUDE_PROJECT_DIR', repo);
-});
+  if (process.env.ORK_VITEST_REAL_HOME) vi.stubEnv('HOME', process.env.ORK_VITEST_REAL_HOME);
+}
+beforeAll(stubBaseEnv);
 afterAll(() => rmSync(base, { recursive: true, force: true }));
 
 // Joined at run time so this file holds no secret shaped literal.
@@ -178,7 +184,7 @@ describe('the restored Bash guards run through the one process', () => {
     vi.stubEnv('CLAUDE_HEADLESS', '1');
     expect(bash('git push --force origin main')).toBe('defer');
     vi.unstubAllEnvs();
-    vi.stubEnv('CLAUDE_PROJECT_DIR', repo);
+    stubBaseEnv();
   });
 });
 
