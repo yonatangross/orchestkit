@@ -31,6 +31,9 @@ cleanup() {
 trap cleanup EXIT
 
 # 1. stub API: zero spend, logs every request
+# The model asks to Read a file once, so the plugin's PostToolUse secret masker has a
+# call to run on: with only 3 hooks left, a tool-free reply fires none of them.
+STUB_TOOL_USE="{\"name\":\"Read\",\"input\":{\"file_path\":\"$REPO_ROOT/LICENSE\"}}" \
 STUB_LOG="$SCRATCH/requests.jsonl" STUB_PORT_FILE="$SCRATCH/port" \
   node "$HERE/stub-anthropic-api.mjs" > "$SCRATCH/stub.log" 2>&1 &
 STUB_PID=$!
@@ -51,7 +54,7 @@ env -u CLAUDECODE -u CLAUDE_CODE_OAUTH_TOKEN -u CLAUDE_CONFIG_DIR \
   HOME="$FAKE_HOME" ANTHROPIC_BASE_URL="http://127.0.0.1:$PORT" ANTHROPIC_API_KEY="restricted-smoke-stub" \
   DISABLE_TELEMETRY=1 DISABLE_ERROR_REPORTING=1 CLAUDE_PROJECT_DIR="$REPO_ROOT" \
   "$CLAUDE_BIN" -p "reply ok" --restricted --plugin-dir "$PLUGIN_DIR" \
-    --output-format json --max-turns 1 \
+    --output-format json --max-turns 3 \
     > "$SCRATCH/result.json" 2> "$SCRATCH/stderr.txt" < /dev/null
 RC=$?
 set -e
@@ -103,6 +106,9 @@ const expected = fs.readFileSync(expectedFile, 'utf8').split('\n').map((s) => s.
 // the -s guard above and then matched the (empty) expected set. Zero hooks
 // fired means the plugin did not load, which is never a pass
 // (gate-fault-arm audit 2026-09-06, guard added unexercised: see the audit).
+// The Read above must have fired the kept PostToolUse hook, by name. Counting rows
+// is not enough: any one hook's row would pass it.
+if (!ran.includes('posttool/secret-handler')) { console.log(`FAIL: posttool/secret-handler did not run after the scripted Read; ran: ${ran.join(' ')}`); process.exit(1); }
 if (ran.length === 0) { console.log('FAIL: zero plugin hooks parsed from hook-timing.jsonl; the plugin did not load or the log is corrupt'); process.exit(1); }
 console.log(`PASS: ${ran.length} distinct plugin hooks fired under --restricted (${rows.length} entries)`);
 console.log('hooks: ' + ran.join(' '));

@@ -752,40 +752,14 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "One answer, three surfaces",
       "Operator or novice",
       "Done sign-off",
-      "Display env vars",
+      "Hook env vars",
       "Copy as prompt"
     ]
   },
   {
     "url": "/docs/hooks/architecture",
     "title": "Hook Architecture",
-    "headings": [
-      "The Bundle System",
-      "Bundle Map",
-      "Bundle Inventory",
-      "Entry Points",
-      "Execution Modes",
-      "Blocking (run-hook.mjs / stop-uncommitted-check.mjs)",
-      "Async (run-hook.mjs with \"async\": true)",
-      "Async with Rewake (\"async\": true, \"asyncRewake\": true, \"--rewake\")",
-      "The Stop Pipeline",
-      "Claude finishes responding (Stop)",
-      "stop-uncommitted-check.mjs runs synchronously",
-      "8 async Stop hooks run via run-hook.mjs",
-      "Scope Types",
-      "Global Hooks",
-      "Agent-Scoped Hooks",
-      "Skill-Scoped Hooks",
-      "Hook I/O Contract",
-      "Input (stdin)",
-      "Output (stdout)",
-      "Output Builders",
-      "Native HTTP Hooks (CC 2.1.69+)",
-      "The once:true Pattern (CC 2.1.69+)",
-      "statusMessage for Spinner UX (CC 2.1.69+)",
-      "Hook Overrides",
-      "Execution Tracking"
-    ]
+    "headings": []
   },
   {
     "url": "/docs/hooks",
@@ -795,165 +769,53 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
   {
     "url": "/docs/hooks/lifecycle-hooks",
     "title": "Session Start to Stop",
-    "headings": [
-      "The Session Lifecycle",
-      "SessionStart Hooks",
-      "Unified Dispatcher (fire-and-forget)",
-      "Session Context Loader",
-      "Analytics Consent Check",
-      "PR Status Enricher",
-      "Prefill Guard",
-      "SessionEnd Hooks",
-      "Coordination Cleanup in Detail",
-      "PreCompact Hook",
-      "The Fire-and-Forget Pattern",
-      "The Stop Hooks",
-      "Background Worker Safeguards",
-      "Multi-Instance Coordination",
-      "Unified Dispatchers"
-    ]
+    "headings": []
   },
   {
     "url": "/docs/hooks/memory-hooks",
     "title": "Memory Bridge and Context Injection",
-    "headings": [
-      "The Memory Pipeline",
-      "Memory Validator (MCP PreToolUse)",
-      "Session Summary (Stop)",
-      "How It Works",
-      "Handoff Writer (Stop)",
-      "MEMORY.md Budget Guard",
-      "What Was Removed",
-      "Storage Surfaces (Public Model)",
-      "Profile Rules (SessionStart)",
-      "Summary: Which Hooks Touch Memory?"
-    ]
+    "headings": []
   },
   {
     "url": "/docs/hooks/overview",
     "title": "Hooks: What Fires When",
     "headings": [
-      "What Is a Hook?",
-      "By the Numbers",
-      "Hook Events: The Full Timeline",
-      "SessionStart",
-      "UserPromptSubmit",
-      "PermissionRequest",
-      "PreToolUse",
-      "PostToolUse",
-      "PostToolUseFailure",
-      "SubagentStart / SubagentStop",
-      "Notification",
-      "PreCompact",
-      "ConfigChange",
-      "InstructionsLoaded",
-      "TeammateIdle / TaskCompleted",
-      "WorktreeCreate / WorktreeRemove",
-      "Stop",
-      "SessionEnd",
-      "Architecture: Split Bundles",
-      "How a Hook Executes",
-      "Hook Types",
-      "Special Hook Flags",
-      "Mental Model: Invisible Guardians"
+      "Lifecycle",
+      "Turning hooks off",
+      "Your own deny rules"
     ]
   },
   {
     "url": "/docs/hooks/safety-hooks",
     "title": "Security Gates and Operator Deny Rules",
     "headings": [
-      "Defense in Depth",
-      "Destructive Commands: Operator Deny Rules",
-      "What the Rules Deny",
-      "What Still Runs as a Hook",
-      "Protected Files: Operator Deny Rules",
-      "Git Safety",
-      "Permission Auto-Approve Hooks",
-      "Auto-Approve Safe Bash",
-      "Auto-Approve Project Writes",
-      "Auto-Approve Read Operations",
-      "Learning Tracker",
-      "Additional PreToolUse Safety Hooks",
-      "Write and Edit",
-      "Agent spawns (Task hooks)",
-      "PostToolUse Safety",
-      "Secret Handler",
-      "Failure Handler",
-      "Customizing Safety Hooks",
-      "Hook Overrides",
-      "Permission Mode: dontAsk",
-      "Audit Trail"
+      "What hooks do not cover"
     ]
   },
   {
     "url": "/docs/hooks/spotlights/memory-validator",
     "title": "Memory Validator",
-    "headings": [
-      "When It Fires",
-      "What It Does",
-      "Validated Operations",
-      "Bulk Entity Deletion (mcp__memory__delete_entities)",
-      "Bulk Relation Deletion (mcp__memory__delete_relations)",
-      "Entity Creation Validation (mcp__memory__create_entities)",
-      "Relation Creation Validation (mcp__memory__create_relations)",
-      "Read Operations",
-      "Configuration",
-      "Related Hooks"
-    ]
+    "headings": []
   },
   {
     "url": "/docs/hooks/spotlights/pattern-consistency-enforcer",
     "title": "Pattern Consistency Enforcer",
-    "headings": [
-      "When It Fires",
-      "What It Does",
-      "Enforced Patterns",
-      "Backend (Python)",
-      "Frontend (TypeScript/JavaScript)",
-      "Testing",
-      "AI Integration",
-      "Configuration",
-      "Related Hooks"
-    ]
+    "headings": []
   },
   {
     "url": "/docs/hooks/spotlights/stop-pipeline",
     "title": "Stop Pipeline",
-    "headings": [
-      "When It Fires",
-      "What It Does",
-      "1. Entry Point (stop-fire-and-forget.mjs)",
-      "2. Background Worker (background-worker.mjs)",
-      "Hooks in the Stop Dispatcher",
-      "Configuration",
-      "Related Hooks"
-    ]
+    "headings": []
   },
   {
     "url": "/docs/hooks/spotlights/unified-advisory-dispatcher",
     "title": "Unified Advisory Dispatcher",
-    "headings": [
-      "When It Fires",
-      "What It Does",
-      "Consolidated Hooks",
-      "Token Budget",
-      "Configuration",
-      "Related Hooks"
-    ]
+    "headings": []
   },
   {
     "url": "/docs/hooks/spotlights/unified-dispatchers",
     "title": "Unified Dispatchers",
-    "headings": [
-      "The Pattern",
-      "Dispatcher Registry",
-      "Execution Modes",
-      "Synchronous (PreToolUse, UserPromptSubmit)",
-      "Fire-and-Forget (Stop, PostToolUse, Lifecycle, SubagentStop, Notification)",
-      "Why Not One Giant Dispatcher?",
-      "Configuration",
-      "Related Hooks"
-    ]
+    "headings": []
   },
   {
     "url": "/docs/hooks/writing-hooks",
@@ -2031,68 +1893,8 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
     ]
   },
   {
-    "url": "/docs/reference/hooks/config-change",
-    "title": "ConfigChange",
-    "headings": []
-  },
-  {
-    "url": "/docs/reference/hooks/cwd-changed",
-    "title": "CwdChanged",
-    "headings": []
-  },
-  {
-    "url": "/docs/reference/hooks/elicitation-result",
-    "title": "ElicitationResult",
-    "headings": []
-  },
-  {
-    "url": "/docs/reference/hooks/elicitation",
-    "title": "Elicitation",
-    "headings": []
-  },
-  {
-    "url": "/docs/reference/hooks/file-changed",
-    "title": "FileChanged",
-    "headings": []
-  },
-  {
     "url": "/docs/reference/hooks",
     "title": "OrchestKit Hooks Reference",
-    "headings": []
-  },
-  {
-    "url": "/docs/reference/hooks/instructions-loaded",
-    "title": "InstructionsLoaded",
-    "headings": []
-  },
-  {
-    "url": "/docs/reference/hooks/notification",
-    "title": "Notification",
-    "headings": []
-  },
-  {
-    "url": "/docs/reference/hooks/permission-denied",
-    "title": "PermissionDenied",
-    "headings": []
-  },
-  {
-    "url": "/docs/reference/hooks/permission-request",
-    "title": "PermissionRequest",
-    "headings": []
-  },
-  {
-    "url": "/docs/reference/hooks/post-compact",
-    "title": "PostCompact",
-    "headings": []
-  },
-  {
-    "url": "/docs/reference/hooks/post-model-switch",
-    "title": "PostModelSwitch",
-    "headings": []
-  },
-  {
-    "url": "/docs/reference/hooks/post-tool-use-failure",
-    "title": "PostToolUseFailure",
     "headings": []
   },
   {
@@ -2101,143 +1903,33 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
     "headings": []
   },
   {
-    "url": "/docs/reference/hooks/pre-compact",
-    "title": "PreCompact",
-    "headings": []
-  },
-  {
-    "url": "/docs/reference/hooks/pre-model-switch",
-    "title": "PreModelSwitch",
-    "headings": []
-  },
-  {
     "url": "/docs/reference/hooks/pre-tool-use",
     "title": "PreToolUse",
     "headings": []
   },
   {
-    "url": "/docs/reference/hooks/session-end",
-    "title": "SessionEnd",
-    "headings": []
-  },
-  {
-    "url": "/docs/reference/hooks/session-start",
-    "title": "SessionStart",
-    "headings": []
-  },
-  {
     "url": "/docs/reference/hooks/spotlights/memory-validator",
     "title": "Memory Validator",
-    "headings": [
-      "When It Fires",
-      "What It Does",
-      "Validated Operations",
-      "Bulk Entity Deletion (mcp__memory__delete_entities)",
-      "Bulk Relation Deletion (mcp__memory__delete_relations)",
-      "Entity Creation Validation (mcp__memory__create_entities)",
-      "Relation Creation Validation (mcp__memory__create_relations)",
-      "Read Operations",
-      "Configuration",
-      "Related Hooks"
-    ]
+    "headings": []
   },
   {
     "url": "/docs/reference/hooks/spotlights/pattern-consistency-enforcer",
     "title": "Pattern Consistency Enforcer",
-    "headings": [
-      "When It Fires",
-      "What It Does",
-      "Enforced Patterns",
-      "Backend (Python)",
-      "Frontend (TypeScript/JavaScript)",
-      "Testing",
-      "AI Integration",
-      "Configuration",
-      "Related Hooks"
-    ]
+    "headings": []
   },
   {
     "url": "/docs/reference/hooks/spotlights/stop-pipeline",
     "title": "Stop Pipeline",
-    "headings": [
-      "When It Fires",
-      "What It Does",
-      "1. Entry Point (stop-fire-and-forget.mjs)",
-      "2. Background Worker (background-worker.mjs)",
-      "Hooks in the Stop Dispatcher",
-      "Configuration",
-      "Related Hooks"
-    ]
+    "headings": []
   },
   {
     "url": "/docs/reference/hooks/spotlights/unified-advisory-dispatcher",
     "title": "Unified Advisory Dispatcher",
-    "headings": [
-      "When It Fires",
-      "What It Does",
-      "Consolidated Hooks",
-      "Token Budget",
-      "Configuration",
-      "Related Hooks"
-    ]
+    "headings": []
   },
   {
     "url": "/docs/reference/hooks/spotlights/unified-dispatchers",
     "title": "Unified Dispatchers",
-    "headings": [
-      "The Pattern",
-      "Dispatcher Registry",
-      "Execution Modes",
-      "Synchronous (PreToolUse, UserPromptSubmit)",
-      "Fire-and-Forget (Stop, PostToolUse, Lifecycle, SubagentStop, Notification)",
-      "Why Not One Giant Dispatcher?",
-      "Configuration",
-      "Related Hooks"
-    ]
-  },
-  {
-    "url": "/docs/reference/hooks/stop-failure",
-    "title": "StopFailure",
-    "headings": []
-  },
-  {
-    "url": "/docs/reference/hooks/stop",
-    "title": "Stop",
-    "headings": []
-  },
-  {
-    "url": "/docs/reference/hooks/subagent-start",
-    "title": "SubagentStart",
-    "headings": []
-  },
-  {
-    "url": "/docs/reference/hooks/subagent-stop",
-    "title": "SubagentStop",
-    "headings": []
-  },
-  {
-    "url": "/docs/reference/hooks/task-completed",
-    "title": "TaskCompleted",
-    "headings": []
-  },
-  {
-    "url": "/docs/reference/hooks/task-created",
-    "title": "TaskCreated",
-    "headings": []
-  },
-  {
-    "url": "/docs/reference/hooks/teammate-idle",
-    "title": "TeammateIdle",
-    "headings": []
-  },
-  {
-    "url": "/docs/reference/hooks/user-prompt-submit",
-    "title": "UserPromptSubmit",
-    "headings": []
-  },
-  {
-    "url": "/docs/reference/hooks/worktree-remove",
-    "title": "WorktreeRemove",
     "headings": []
   },
   {
@@ -6384,9 +6076,11 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
     ]
   },
   {
-    "url": "/docs/reference/skills/implement/references/agent-phases",
-    "title": "Implement: Agent Phases Reference",
+    "url": "/docs/reference/skills/implement/references",
+    "title": "Implement: References",
     "headings": [
+      "References (21)",
+      "Agent Phases",
       "128K Output Token Strategy",
       "Phase 4: Architecture Design (5 Agents)",
       "Agent 1: Workflow Architect",
@@ -6417,13 +6111,8 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "Phase 9: Documentation",
       "Phase 10: Post-Implementation Reflection & Cleanup",
       "Worktree Cleanup (CC 2.1.72)",
-      "Reflection"
-    ]
-  },
-  {
-    "url": "/docs/reference/skills/implement/references/agent-teams-full-stack",
-    "title": "Implement: Agent Teams: Full-Stack Feature Pipeline",
-    "headings": [
+      "Reflection",
+      "Agent Teams Full Stack",
       "Team Formation",
       "Team Name Pattern",
       "Teammate Spawn Prompts",
@@ -6438,26 +6127,16 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "Per-Teammate Worktree Setup",
       "Lead Synthesis Protocol",
       "Cost Comparison",
-      "When to Use"
-    ]
-  },
-  {
-    "url": "/docs/reference/skills/implement/references/agent-teams-phases",
-    "title": "Implement: Agent Teams Phase Alternatives",
-    "headings": [
+      "When to Use",
+      "Agent Teams Phases",
       "Phase 4: Agent Teams Architecture Design",
       "Phase 5: Agent Teams Implementation",
       "Phase 6: Agent Teams Integration",
       "Phase 6b: Team Teardown (Agent Teams Only)",
       "1. Merge Worktrees",
       "2. Shut Down Teammates",
-      "3. Clean Up"
-    ]
-  },
-  {
-    "url": "/docs/reference/skills/implement/references/agent-teams-security-audit",
-    "title": "Implement: Agent Teams: Security Audit Pipeline",
-    "headings": [
+      "3. Clean Up",
+      "Agent Teams Security Audit",
       "Team Formation",
       "Team Name Pattern",
       "Teammate Spawn Prompts",
@@ -6466,86 +6145,41 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "3. ai-safety-auditor (LLM Security)",
       "Lead Synthesis Protocol",
       "Cost Comparison Baseline",
-      "When to Use"
-    ]
-  },
-  {
-    "url": "/docs/reference/skills/implement/references/blast-radius-clarification",
-    "title": "Implement: Blast-Radius Clarification (ask \\\"what\\\" before \\\"how\\\")",
-    "headings": [
+      "When to Use",
+      "Blast Radius Clarification",
       "When to run",
       "Blast-radius order (ask highest first; skip any tier already unambiguous)",
       "Protocol",
       "Decisions table (written to state + PR body)",
       "Why (the failure classes this closes)",
-      "Anti-patterns"
-    ]
-  },
-  {
-    "url": "/docs/reference/skills/implement/references/cc-enhancements",
-    "title": "Implement: CC 2.1.30+ Enhancements",
-    "headings": [
+      "Anti-patterns",
+      "Cc Enhancements",
       "Task Metrics",
       "Tool Usage Guidance (CC 2.1.31)",
-      "Session Resume Hints (CC 2.1.31)"
-    ]
-  },
-  {
-    "url": "/docs/reference/skills/implement/references/claude-code",
-    "title": "Implement: Claude Code adapter: implement",
-    "headings": [
-      "Session recovery"
-    ]
-  },
-  {
-    "url": "/docs/reference/skills/implement/references/dispatch-envelope",
-    "title": "Implement: Dispatch envelope",
-    "headings": [
-      "Dispatch envelope (CC 2.1.142+ flags , M146-6 / #1849)"
-    ]
-  },
-  {
-    "url": "/docs/reference/skills/implement/references/e2e-verification",
-    "title": "Implement: E2E Verification Guide",
-    "headings": [
+      "Session Resume Hints (CC 2.1.31)",
+      "Claude Code",
+      "Session recovery",
+      "Dispatch Envelope",
+      "Dispatch envelope (CC 2.1.142+ flags , M146-6 / #1849)",
+      "E2E Verification",
       "Browser Testing (UI features)",
       "API Testing (Backend features)",
       "Full-Stack Verification",
       "What to Check",
-      "When to Skip"
-    ]
-  },
-  {
-    "url": "/docs/reference/skills/implement/references/effort-ladder",
-    "title": "Implement: Effort Ladder: when implement runs at low",
-    "headings": [
+      "When to Skip",
+      "Effort Ladder",
       "The ladder",
       "Low is right when ALL of these hold",
       "Medium (the default) when ANY of these hold",
       "High for implement itself",
-      "How to apply it"
-    ]
-  },
-  {
-    "url": "/docs/reference/skills/implement/references/feedback-loop",
-    "title": "Implement: Continuous Feedback Loop",
-    "headings": [
+      "How to apply it",
+      "Feedback Loop",
       "After Each Task Completion",
-      "Feedback Triggers"
-    ]
-  },
-  {
-    "url": "/docs/reference/skills/implement/references/interview-mode",
-    "title": "Implement: Interview / Take-Home Mode",
-    "headings": [
+      "Feedback Triggers",
+      "Interview Mode",
       "Constraints",
-      "README Template"
-    ]
-  },
-  {
-    "url": "/docs/reference/skills/implement/references/manual-worktree-pattern",
-    "title": "Implement: Manual Pre-Create Worktree Pattern",
-    "headings": [
+      "README Template",
+      "Manual Worktree Pattern",
       "TL;DR",
       "The bug",
       "The fix (Wave 2 / 3 pattern from M164)",
@@ -6554,13 +6188,8 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "Constraints on the agent prompt",
       "What this DOESN'T fix",
       "Cleanup",
-      "References"
-    ]
-  },
-  {
-    "url": "/docs/reference/skills/implement/references/micro-planning-guide",
-    "title": "Implement: Micro-Planning Guide",
-    "headings": [
+      "References",
+      "Micro Planning Guide",
       "What to Include",
       "Planning Process",
       "Step 1: Define Scope Boundaries",
@@ -6569,27 +6198,12 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "Time-Boxing Techniques",
       "At Break Point",
       "When to Break Down Further",
-      "Anti-Patterns"
-    ]
-  },
-  {
-    "url": "/docs/reference/skills/implement/references/orchestration-modes",
-    "title": "Implement: Orchestration Mode Selection",
-    "headings": [
+      "Anti-Patterns",
+      "Orchestration Modes",
       "Decision Logic",
       "Comparison Table",
-      "Fallback"
-    ]
-  },
-  {
-    "url": "/docs/reference/skills/implement/references/phase-6-pattern-check",
-    "title": "Implement: Phase 6 pattern check (fork-safe)",
-    "headings": []
-  },
-  {
-    "url": "/docs/reference/skills/implement/references/scope-creep-detection",
-    "title": "Implement: Scope Creep Detection",
-    "headings": [
+      "Fallback",
+      "Scope Creep Detection",
       "Warning Signs",
       "Detection Checklist",
       "Files Changed vs Planned",
@@ -6601,13 +6215,8 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "If Score 3-5 (Moderate)",
       "If Score 6-8 (Significant)",
       "If Score 9-10 (Major)",
-      "Prevention Tips"
-    ]
-  },
-  {
-    "url": "/docs/reference/skills/implement/references/team-worktree-setup",
-    "title": "Implement: Team Worktree Setup",
-    "headings": [
+      "Prevention Tips",
+      "Team Worktree Setup",
       "Branch Naming Convention",
       "Worktree Setup Commands",
       "Teammate Assignment",
@@ -6617,35 +6226,20 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "Cleanup",
       "When to Skip Worktrees",
       "Config Sharing (CC 2.1.63+)",
-      "Worktree + Agent Teams Checklist"
-    ]
-  },
-  {
-    "url": "/docs/reference/skills/implement/references/test-requirements-matrix",
-    "title": "Implement: Test Requirements Matrix",
-    "headings": [
+      "Worktree + Agent Teams Checklist",
+      "Test Requirements Matrix",
       "Required Tests by Change Type",
       "Real-Service Detection (Phase 6)",
       "Phase 9 Gate",
       "Test Coverage Expectations",
-      "Test Runner Detection"
-    ]
-  },
-  {
-    "url": "/docs/reference/skills/implement/references/tier-classification",
-    "title": "Implement: Tier Classification & Workflow Mapping",
-    "headings": [
+      "Test Runner Detection",
+      "Tier Classification",
       "Auto-Detection Signals",
       "Tier Classification",
       "Tier → Workflow Mapping",
       "Orchestration Mode",
-      "Tier Override"
-    ]
-  },
-  {
-    "url": "/docs/reference/skills/implement/references/worktree-isolation-mode",
-    "title": "Implement: Worktree Isolation Mode",
-    "headings": [
+      "Tier Override",
+      "Worktree Isolation Mode",
       "When to Use",
       "Workflow",
       "1. Enter Worktree",
@@ -6654,13 +6248,8 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "4. Conflict Resolution",
       "Config Sharing (CC 2.1.63+)",
       "CLI Alternative",
-      "Limitations"
-    ]
-  },
-  {
-    "url": "/docs/reference/skills/implement/references/worktree-workflow",
-    "title": "Implement: Git Worktree Workflow",
-    "headings": [
+      "Limitations",
+      "Worktree Workflow",
       "When to Use Worktrees",
       "Setup Commands",
       "Workflow",
@@ -8076,7 +7665,7 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "Git Read Wrapper",
       "1. Environment and overrides",
       "2. Verbs and arguments",
-      "3. How the gate recognises it",
+      "3. Who checks the call",
       "4. Fail closed",
       "5. git-lfs",
       "Known limits",
