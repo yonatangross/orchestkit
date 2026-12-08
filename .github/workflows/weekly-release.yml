@@ -33,6 +33,7 @@ concurrency:
 jobs:
   validate:
     name: Validate the trigger
+    if: github.ref == 'refs/heads/main'
     permissions: {}
     runs-on: ubuntu-latest
     timeout-minutes: 2
@@ -62,6 +63,7 @@ jobs:
   open:
     name: Open or regenerate the release PR
     needs: validate
+    if: github.ref == 'refs/heads/main'
     permissions: {}  # the Release Bot App token does the writing
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -99,7 +101,7 @@ jobs:
           set -uo pipefail
           if ! PR=$(gh pr list --state open --base main --head release-please--branches--main \
                  --limit 500 --json number,mergeStateStatus,isCrossRepository,author \
-                 --jq '[.[] | select(.isCrossRepository != true) | select(.author.login | test("orchestkit-release-bot"))][0]'); then
+                 --jq '[.[] | select(.isCrossRepository != true) | select(.author.login | test("^(app/)?orchestkit-release-bot(\\[bot\\])?$"))][0]'); then
             echo "::warning::Could not look up the release PR; not updated."
             exit 0
           fi
@@ -118,6 +120,7 @@ jobs:
   heal:
     name: Heal the release PR
     needs: open
+    if: github.ref == 'refs/heads/main'
     permissions:
       actions: write  # start release-please.yml; nothing else is written
     runs-on: ubuntu-latest

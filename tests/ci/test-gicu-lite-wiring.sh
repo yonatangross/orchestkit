@@ -96,8 +96,41 @@ RP=.github/workflows/release-please.yml
 TRAIN=.github/workflows/weekly-release.yml
 mutate "the engine may open a release PR" "$RP" 'skip-github-pull-request: true' 'skip-github-pull-request: false'
 mutate "a blank hotfix reason is accepted" "$TRAIN" '-lt 10 ]' '-lt 0 ]'
-mutate "a rejected trigger still opens" "$TRAIN" '    needs: validate' '    needs: validate
+mutate "a rejected trigger still opens" "$TRAIN" "    needs: validate
+    if: github.ref == 'refs/heads/main'" '    needs: validate
     if: always()'
+mutate "the engine runs on any ref" "$RP" "    if: github.ref == 'refs/heads/main'" "    if: github.ref != ''"
+mutate "the train validate runs on any ref" "$TRAIN" "    name: Validate the trigger
+    if: github.ref == 'refs/heads/main'" '    name: Validate the trigger'
+mutate "the engine checks out the dispatch ref" "$RP" '          ref: refs/heads/main
+' ''
+mutate "the rebuild builds on the release branch" "$RP" 'git checkout --quiet --force --detach origin/main' 'git checkout --quiet --force --detach "origin/${BRANCH}"'
+mutate "any bot's PR is rebuilt" "$RP" '"app/orchestkit-release-bot"|"orchestkit-release-bot[bot]"|"orchestkit-release-bot")
+              ;;
+            *)
+              echo "::warning::Release PR #${NUM} on ${BRANCH} is authored by '\''${AUTHOR}'\'', not the release bot. Refusing to touch it."' '*)
+              ;;
+            nobody)
+              echo "::warning::unused"'
+mutate "an unreadable diff reads as allowed" "$RP" 'if ! CHANGED=$(git diff --name-only "origin/main...origin/${BRANCH}"); then' 'if ! CHANGED=$(git diff --name-only "origin/main...origin/${BRANCH}" || true); then'
+CIY=.github/workflows/ci.yml
+mutate "Secret Scanning is disabled" "$CIY" '    name: Secret Scanning' '    name: Secret Scanning
+    if: false'
+mutate "Secret Scanning continues on error" "$CIY" '      - name: Run gitleaks' '      - name: Run gitleaks
+        continue-on-error: true'
+mutate "gitleaks is removed" "$CIY" 'uses: gitleaks/gitleaks-action@' 'uses: actions/cache@'
+mutate "the summary forgets a skipped secret scan" "$CIY" 'if [[ "$SECRET_SCAN" != "success" ]]; then' 'if [[ "$SECRET_SCAN" == "never" ]]; then'
+mutate "Dependency Audit is disabled" "$CIY" "!(needs.heavy-scope.result == 'success' && needs.heavy-scope.outputs.deps == 'false') }}" 'false }}'
+mutate "the dependency audit script is dropped" "$CIY" 'run: bash .github/scripts/audit-gate.sh' 'run: true'
+mutate "Dependency Audit continues on error" "$CIY" '      - name: Audit the change (pull request)' '      - name: Audit the change (pull request)
+        continue-on-error: true'
+mutate "the summary forgets an owed audit" "$CIY" 'if [[ "$OWES_DEPS" == "true" && "$DEPENDENCY_AUDIT" != "success" ]]; then' 'if [[ "$OWES_DEPS" == "never" ]]; then'
+mutate "Security Tests are disabled" "$CIY" '    name: Security Tests' '    name: Security Tests
+    if: false'
+mutate "Hook Coverage is disabled" "$CIY" "!(needs.heavy-scope.result == 'success' && needs.heavy-scope.outputs.hooks == 'false') }}" 'false }}'
+mutate "the summary forgets owed coverage" "$CIY" 'if [[ "$OWES_HOOKS" == "true" && "$COVERAGE" != "success" ]]; then' 'if [[ "$OWES_HOOKS" == "never" ]]; then'
+mutate "the full ratchet no longer runs the suite" "$CIY" '          bash tests/run-all-tests.sh' '          true'
+mutate "the summary expands an output into the script" "$CIY" 'if [[ "$RP_GATE" != "success" ]]; then' 'if [[ "${{ needs.rp-gate.result }}" != "success" ]]; then'
 mutate "a push heals the release branch again" "$RP" "if: \${{ !cancelled() && github.event_name != 'push' }}" 'if: ${{ !cancelled() }}'
 mutate "audit job gets a false conjunct" .github/workflows/ci.yml \
   "needs.heavy-scope.outputs.deps == 'false') }}" "needs.heavy-scope.outputs.deps == 'false') && false }}"
@@ -114,7 +147,7 @@ mutate "the validate job continues on error" "$TRAIN" '    name: Validate the tr
     continue-on-error: true'
 mutate "the validate step continues on error" "$TRAIN" '      - name: Only the cron or a reasoned hotfix from main' '      - name: Only the cron or a reasoned hotfix from main
         continue-on-error: true'
-mutate "the train updates a person's branch" "$TRAIN" ' | select(.author.login | test("orchestkit-release-bot"))' ''
+mutate "the train updates a person's branch" "$TRAIN" ' | select(.author.login | test("^(app/)?orchestkit-release-bot(\\[bot\\])?$"))' ''
 mutate "an unreadable base falls back to the PR script" .github/workflows/ci.yml \
   'git rev-parse --verify --quiet "origin/${BASE_REF}^{commit}" > /dev/null || {' 'true || {'
 mutate "heavy-scope runs the PR head copy" .github/workflows/ci.yml \

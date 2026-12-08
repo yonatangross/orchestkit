@@ -52,7 +52,7 @@ To stop workflow tokens approving anything at all: Settings > Actions > General,
 | C2 | approve from another account | still blocked |
 | C3 | approve as `@yonatangross` | the review requirement is met |
 | C4 | dismiss that approval | blocked again |
-| C5 | re-approve, then add a commit to the PR | the approval is dismissed, blocked again |
+| C5 | re-approve, then add a commit that changes the PR's diff (an empty commit proves nothing) | the approval is dismissed, blocked again |
 | C6 | try to merge it unapproved with a lane or bot identity | refused, no bypass offered |
 | C7 | open a second PR whose head is the release PR's exact commit | it cannot be merged without the maintainer's approval either |
 
