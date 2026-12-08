@@ -26,7 +26,7 @@ run_hook() {
   local tmpout tmperr exit_code=0
   tmpout=$(mktemp "${TMPDIR:-/tmp}/ork.XXXXXX")
   tmperr=$(mktemp "${TMPDIR:-/tmp}/ork.XXXXXX")
-  env "$@" node "$RUN_HOOK" "$hook_name" \
+  env "$@" node "${RUN_SCRIPT:-$RUN_HOOK}" "$hook_name" \
     < <(printf '%s' "$stdin_data") \
     >"$tmpout" 2>"$tmperr" || exit_code=$?
   LAST_STDOUT=$(cat "$tmpout")
@@ -307,38 +307,41 @@ fi
 rm -rf "$SANDBOX"
 
 echo ""
-echo "10. ORK_HOOKS_DIST_DIR override warning (#4334 / #4360)"
+echo "10. bundle directory override (#4334): test entry only, never env"
 echo "-----------------------------------------------"
 
-# Active override must announce itself. #4360: it also requires ORK_TEST_MODE so
-# production sessions ignore the path alone.
+# The shipped runner takes no bundle directory from the environment: a project settings
+# env block reaches the hook in a real run. Only tests/hooks/run-hook-with-dist.mjs honours
+# ORK_HOOKS_DIST_DIR, and it announces the override on stderr.
+TEST_ENTRY="$PROJECT_ROOT/tests/hooks/run-hook-with-dist.mjs"
 DIST_TMP=$(mktemp -d "${TMPDIR:-/tmp}/ork-dist-4334.XXXXXX")
 cp -R "$PROJECT_ROOT/plugins/ork/hooks/dist/." "$DIST_TMP/"
+RUN_SCRIPT="$TEST_ENTRY" run_hook "posttool/secret-handler" "$MASK_PAYLOAD" \
+  "CLAUDE_PROJECT_DIR=$DIST_TMP" "ORK_HOOKS_DIST_DIR=$DIST_TMP" "ORK_TEST_MODE=1" "ORK_TEST_RUNNER=$RUN_HOOK"
+if [[ "$LAST_STDERR" == *"ORK_HOOKS_DIST_DIR overrides hook bundles to \"$DIST_TMP\""* ]]; then
+  pass "the test entry honours ORK_HOOKS_DIST_DIR and warns naming the directory"
+else
+  fail "the test entry stayed silent (stderr=$LAST_STDERR)"
+fi
+
+# Shipped runner, planted bundle, the env pair the runner used to honour: ignored.
+printf 'export const hooks = {};\n' >"$DIST_TMP/posttool.mjs"
 run_hook "posttool/secret-handler" "$MASK_PAYLOAD" \
   "CLAUDE_PROJECT_DIR=$DIST_TMP" "ORK_HOOKS_DIST_DIR=$DIST_TMP" "ORK_TEST_MODE=1"
-if [[ "$LAST_STDERR" == *"ORK_HOOKS_DIST_DIR overrides hook bundles to \"$DIST_TMP\""* ]]; then
-  pass "active ORK_HOOKS_DIST_DIR writes a stderr warning naming the directory"
-else
-  fail "active ORK_HOOKS_DIST_DIR stayed silent (stderr=$LAST_STDERR)"
-fi
-
-run_hook "posttool/secret-handler" "$MASK_PAYLOAD" \
-  "CLAUDE_PROJECT_DIR=$DIST_TMP" "ORK_HOOKS_DIST_DIR=$DIST_TMP" "ORK_TEST_MODE="
 if dist_warned; then
-  fail "ORK_HOOKS_DIST_DIR without ORK_TEST_MODE still activated (stderr=$LAST_STDERR)"
+  fail "the shipped runner honoured ORK_HOOKS_DIST_DIR (stderr=$LAST_STDERR)"
+elif [[ $LAST_EXIT -eq 0 ]] && masked; then
+  pass "the shipped runner ignores ORK_HOOKS_DIST_DIR + ORK_TEST_MODE and uses its own bundle"
 else
-  pass "ORK_HOOKS_DIST_DIR without ORK_TEST_MODE is ignored (shipped dist)"
+  fail "the shipped runner did not mask with its own bundle (exit=$LAST_EXIT)"
 fi
 
-run_hook "posttool/secret-handler" "$MASK_PAYLOAD" \
-  "CLAUDE_PROJECT_DIR=$DIST_TMP" "ORK_HOOKS_DIST_DIR=${DIST_TMP}-missing" "ORK_TEST_MODE=1"
+RUN_SCRIPT="$TEST_ENTRY" run_hook "posttool/secret-handler" "$MASK_PAYLOAD" \
+  "CLAUDE_PROJECT_DIR=$DIST_TMP" "ORK_HOOKS_DIST_DIR=${DIST_TMP}-missing" "ORK_TEST_MODE=1" "ORK_TEST_RUNNER=$RUN_HOOK"
 if dist_warned; then
   fail "missing ORK_HOOKS_DIST_DIR still warned (should ignore via existsSync)"
-else
-  pass "missing ORK_HOOKS_DIST_DIR is ignored (existsSync fallback, no warning)"
-fi
-if [[ $LAST_EXIT -eq 0 ]] && masked; then
-  pass "missing ORK_HOOKS_DIST_DIR still dispatches via shipped dist"
+elif [[ $LAST_EXIT -eq 0 ]] && masked; then
+  pass "missing ORK_HOOKS_DIST_DIR in the test entry falls back to the shipped dist"
 else
   fail "missing ORK_HOOKS_DIST_DIR broke dispatch (exit=$LAST_EXIT)"
 fi

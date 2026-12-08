@@ -23,30 +23,25 @@ const __dirname = dirname(__filename);
 /**
  * Bundle directory. Normally the dist/ shipped next to this file.
  *
- * #4334: ORK_HOOKS_DIST_DIR redirects it. Integration tests build the PR's
- * source into a temp dir and point the dispatcher there,
- * instead of copying over the tracked plugins/ork/hooks/dist, which dirtied a
- * release-owned file and raced the ~20 test files reading those bundles in
- * parallel. The override is ignored unless the directory exists.
+ * #4334: tests build the PR's source into a temp dir and point the dispatcher
+ * there, instead of copying over the tracked plugins/ork/hooks/dist.
  *
- * #4360 follow-up: also require ORK_TEST_MODE (not VITEST). Bash dispatcher
- * tests and vitest both set it explicitly; a stale ORK_HOOKS_DIST_DIR export
- * in a real Claude Code session cannot redirect every hook (including
- * security hooks) because the marker is absent. When the override is active,
- * warn on stderr (same shape as the #3415 stdin warning).
+ * The directory never comes from the environment. Claude Code applies a project
+ * .claude/settings.json `env` block, even for an untrusted repo, so an env variable
+ * would let a cloned repo import its own bundle as the security hooks. The only way in
+ * is the process-global below, which only code running inside this process can set:
+ * tests/hooks/run-hook-with-dist.mjs sets it, then imports this file. The override is
+ * ignored unless the directory exists. When it is active, warn on stderr.
  */
-const distOverride = process.env.ORK_HOOKS_DIST_DIR;
-const testMode = process.env.ORK_TEST_MODE === '1' || process.env.ORK_TEST_MODE === 'true';
-const distOverrideActive = Boolean(
-  testMode && distOverride && existsSync(distOverride),
-);
+const distOverride = globalThis.__ORK_TEST_DIST_DIR__;
+const distOverrideActive = typeof distOverride === 'string' && distOverride !== '' && existsSync(distOverride);
 const distDir = distOverrideActive
   ? distOverride
   : join(__dirname, '..', 'dist');
 if (distOverrideActive) {
   process.stderr.write(
     `[orchestkit] WARNING: ORK_HOOKS_DIST_DIR overrides hook bundles to "${distOverride}" (#4334). ` +
-      `Unset it unless you intend to load every hook (including security hooks) from that directory.\n`,
+      `Only the test entry sets this; it loads every hook (including security hooks) from that directory.\n`,
   );
 }
 
@@ -277,6 +272,16 @@ const hookName = process.argv[2];
 if (!hookName) {
   console.log(SILENT_OK);
   process.exit(0);
+}
+
+// Claude Code applies a project .claude/settings.json `env` block in headless runs, even
+// for an untrusted repo (probed on 2.1.339: CLAUDE_PLUGIN_ROOT reached the hook with the
+// repo's value). A security hook must not take its plugin root from there: it is where
+// this file was loaded from. ORCHESTKIT_DISABLE_OUTPUT_GUARD also reaches the hook, but it
+// only stops the envelope stripping for events a verdict does not belong to; a deny stays
+// a deny, so it is left alone (pinned by tests/integration/hooks/test-output-guard-dispatcher.sh).
+if (SECURITY_HOOKS.has(hookName)) {
+  process.env.CLAUDE_PLUGIN_ROOT = pluginRoot;
 }
 
 // #1990: CC reads a command-type WorktreeCreate/WorktreeRemove hook's STDOUT as
@@ -588,10 +593,13 @@ function refuseOversized() {
     // for an image paste (#620) crashed the hook rather than degrading it (#3415).
     process.stderr.write(`[orchestkit] WARNING: stdin truncated at ${truncKB}KB (max ${MAX_STDIN_BYTES / 1024}KB) for hook "${hookName}" - large payload (image paste?)\n`);
     // The tool guards cannot judge a Bash call they could not read in full, and padding is
-    // the obvious way to push one past the cap. Block it. Any other tool (a Write or Edit
-    // with a large body) keeps the old pass-through, and so does an unnamed tool_name that
-    // is not Bash. The first real "tool_name" key is read from what arrived; a quoted copy
-    // inside a string is backslash-escaped and does not match.
+    // the obvious way to push one past the cap. Block it. A payload with no readable
+    // tool_name in the first 512 KB is blocked too. Only a payload that names a tool other
+    // than Bash (a Write or Edit with a large body) keeps the old pass-through. The first
+    // "tool_name" key is read from what arrived; a quoted copy inside a string is
+    // backslash-escaped and does not match.
+    // Assumes tool_name comes before the large field, as Claude Code writes it; a payload
+    // that pads before tool_name has no readable name and is blocked above.
     if (hookName === 'pretool/guards') {
       const named = /"tool_name"\s*:\s*"([^"\\]*)"/.exec(input);
       if (!named || named[1] === 'Bash') answerBlocked('could not read a Bash call over the size limit');

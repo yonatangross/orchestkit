@@ -5,9 +5,10 @@ import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 // A security hook that cannot run must block (exit 2), not allow. Exit 1 is
-// non-blocking in Claude Code. Real runner, a private dist directory per case.
+// non-blocking in Claude Code. Real runner, a private dist directory per case, set
+// through the test entry (the shipped runner takes no bundle directory from env).
 
-const RUN_HOOK = join(__dirname, '../../../bin/run-hook.mjs');
+const RUN_HOOK = join(__dirname, '../../../../../tests/hooks/run-hook-with-dist.mjs');
 const PAYLOAD = JSON.stringify({
   hook_event_name: 'PreToolUse',
   session_id: '00000000-0000-4000-8000-000000000000',

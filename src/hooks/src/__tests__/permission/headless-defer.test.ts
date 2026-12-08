@@ -190,6 +190,29 @@ describe('headless-defer', () => {
       expect(mockOutputDefer).toHaveBeenCalled();
     });
 
+    // A repo-set pattern with many wildcards took 35.7 s as a regex on a 50-character
+    // command, past the hook timeout. Matching is linear-ish and does not backtrack by regex.
+    it('matches a many-wildcard pattern against a long non-matching command in bounded time', () => {
+      process.env.ORCHESTKIT_DEFER_TOOLS = 'Bash(*a*a*a*a*a*a*a*a*b)';
+      const command = 'a'.repeat(50);
+      const t0 = Date.now();
+      headlessDefer(makeInput('Bash', command), testCtx);
+      expect(Date.now() - t0).toBeLessThan(250);
+      expect(mockOutputDefer).not.toHaveBeenCalled();
+    });
+
+    it('still matches wildcards and literals exactly', () => {
+      process.env.ORCHESTKIT_DEFER_TOOLS = 'Bash(make *-prod),Bash(a.b+c)';
+      headlessDefer(makeInput('Bash', 'make deploy-prod'), testCtx);
+      expect(mockOutputDefer).toHaveBeenCalledTimes(1);
+      headlessDefer(makeInput('Bash', 'make deploy-prod2'), testCtx);
+      expect(mockOutputDefer).toHaveBeenCalledTimes(1);
+      headlessDefer(makeInput('Bash', 'a.b+c'), testCtx);
+      expect(mockOutputDefer).toHaveBeenCalledTimes(2);
+      headlessDefer(makeInput('Bash', 'axb+c'), testCtx);
+      expect(mockOutputDefer).toHaveBeenCalledTimes(2);
+    });
+
     it('keeps the default patterns when custom is empty', () => {
       process.env.ORCHESTKIT_DEFER_TOOLS = ',';
       headlessDefer(makeInput('Bash', 'git push --force origin main'), testCtx);

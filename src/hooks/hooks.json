@@ -9,6 +9,7 @@
             "type": "command",
             "command": "node",
             "timeout": 10,
+            "onFailure": "block",
             "statusMessage": "Checking for secrets, destructive and network commands...",
             "args": [
               "${CLAUDE_PLUGIN_ROOT}/hooks/bin/run-hook.mjs",
@@ -25,6 +26,7 @@
             "type": "command",
             "command": "node",
             "timeout": 5,
+            "onFailure": "block",
             "statusMessage": "Checking elicitation safety...",
             "args": [
               "${CLAUDE_PLUGIN_ROOT}/hooks/bin/run-hook.mjs",

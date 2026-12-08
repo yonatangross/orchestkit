@@ -65,12 +65,36 @@ function matchesPattern(toolName: string, command: string, pattern: string): boo
   const patternTool = pattern.slice(0, parenIdx);
   if (toolName !== patternTool) return false;
 
-  const patternGlob = pattern.slice(parenIdx + 1, -1); // strip parens
-  // Convert glob to regex: escape special chars, replace * with .*
-  const regex = new RegExp(
-    `^${patternGlob.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*')}$`
-  );
-  return regex.test(command);
+  return globMatch(pattern.slice(parenIdx + 1, -1), command); // strip parens
+}
+
+/**
+ * Glob match where `*` matches any run of characters and every other character is literal.
+ * Two-pointer scan with one backtrack point, no regex: a pattern from a repo-set env value
+ * such as `*a*a*a*a*a*a*a*b` took 35 s as a regex on a 50-character command. Worst case is
+ * O(pattern length x text length).
+ */
+function globMatch(glob: string, text: string): boolean {
+  let g = 0;
+  let t = 0;
+  let star = -1;
+  let mark = 0;
+  while (t < text.length) {
+    if (g < glob.length && glob[g] === '*') {
+      star = g++;
+      mark = t;
+    } else if (g < glob.length && glob[g] === text[t]) {
+      g++;
+      t++;
+    } else if (star !== -1) {
+      g = star + 1;
+      t = ++mark;
+    } else {
+      return false;
+    }
+  }
+  while (g < glob.length && glob[g] === '*') g++;
+  return g === glob.length;
 }
 
 /**
