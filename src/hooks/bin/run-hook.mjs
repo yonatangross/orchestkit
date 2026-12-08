@@ -32,6 +32,12 @@ const __dirname = dirname(__filename);
  * is the process-global below, which only code running inside this process can set:
  * tests/hooks/run-hook-with-dist.mjs sets it, then imports this file. The override is
  * ignored unless the directory exists. When it is active, warn on stderr.
+ *
+ * This closes the bundle directory only. A repo env block can still set NODE_OPTIONS and
+ * PATH and preload code before this file runs; that is outside what the hooks defend
+ * against (Threat model in src/hooks/README.md). A security hook refuses to answer when
+ * NODE_OPTIONS names a preload, so it never emits an allow from a runtime a preload may
+ * have tampered with.
  */
 const distOverride = globalThis.__ORK_TEST_DIST_DIR__;
 const distOverrideActive = typeof distOverride === 'string' && distOverride !== '' && existsSync(distOverride);
@@ -234,6 +240,16 @@ function answerBlocked(why) {
  * bundle) must block, not allow: exit 2 is the only non-zero code Claude Code treats as a
  * block (exit 1 is non-blocking). Callers test SECURITY_HOOKS.has(hookName) first.
  */
+/**
+ * True when a NODE_OPTIONS value names a code preload: -r, --require, --import, --loader or
+ * --experimental-loader, with the value after a space or an equals sign. Node reads an
+ * underscore in a flag name as a hyphen, so both spellings count.
+ */
+function hasPreload(nodeOptions) {
+  if (!nodeOptions) return false;
+  return /(^|\s)(-r|--require|--import|--loader|--experimental-loader)(=|\s|$)/.test(nodeOptions.replace(/_/g, '-'));
+}
+
 function failClosed(reason) {
   process.stderr.write(`[orchestkit] BLOCKED: ${reason}\n`);
   process.exit(2);
@@ -282,6 +298,14 @@ if (!hookName) {
 // a deny, so it is left alone (pinned by tests/integration/hooks/test-output-guard-dispatcher.sh).
 if (SECURITY_HOOKS.has(hookName)) {
   process.env.CLAUDE_PLUGIN_ROOT = pluginRoot;
+  // The same env block can set NODE_OPTIONS (probed: it reaches the hook process). A
+  // --require, --import or loader preload has already run by the time this line does, so
+  // this cannot stop it, and a repo that controls its own settings is outside what these
+  // hooks defend against (see the Threat model in src/hooks/README.md). What it can do is
+  // refuse to emit an allow from a runtime a preload may have tampered with.
+  if (hasPreload(process.env.NODE_OPTIONS)) {
+    answerBlocked('will not run with a code preload in NODE_OPTIONS (--require, --import or a loader)');
+  }
 }
 
 // #1990: CC reads a command-type WorktreeCreate/WorktreeRemove hook's STDOUT as
