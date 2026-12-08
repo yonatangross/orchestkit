@@ -76,6 +76,37 @@ count_lines() {
   printf '%s\n' "${s}" | awk 'NF{n++} END{print n+0}'
 }
 
+# Copy dir $1 to $2 without nesting: `cp -R src dest` puts a copy at dest/src
+# when dest already exists (the dir was archived before), `src/.` does not.
+archive_copy() {
+  local src="$1" dest="$2"
+  mkdir -p "${dest}"
+  cp -R "${src}/." "${dest}/"
+}
+
+# URL of an open removal PR from an earlier run (any chore/prune-playgrounds-*
+# head), empty if none. The branch name carries a timestamp, so a lookup by the
+# new branch can never find it; a re-run before merge would open a duplicate.
+find_open_prune_pr() {
+  gh pr list --state open --base main --limit 1000 --json url,headRefName \
+    --jq '[.[] | select(.headRefName | startswith("chore/prune-playgrounds-"))][0].url // empty'
+}
+
+# Open the removal PR for branch $1 (count $2) against main. A PR that already
+# exists for the branch is fine. A failure is fatal: the log must not claim a PR
+# that does not exist (#5641).
+open_removal_pr() {
+  local branch="$1" count="$2" url
+  if url="$(gh pr view "${branch}" --json url --jq .url 2>/dev/null)" && [ -n "${url}" ]; then
+    echo "PR already open: ${url}"
+    return 0
+  fi
+  url="$(gh pr create --base main --head "${branch}" \
+    --title "chore: prune ${count} archived playground dir(s) from main" \
+    --body "Archived to ${ARCHIVE_BRANCH} by scripts/prune-playgrounds.sh (Prune Playgrounds workflow). Branches merged and deleted from origin; content preserved on the archive branch and in history.")"
+  echo "Opened removal PR: ${url}"
+}
+
 main() {
   local list count
   list="$(collect_prunable)"
@@ -91,6 +122,13 @@ main() {
   [ "${MODE}" = "scan" ] && return 0
   [ "${count}" = "0" ] && { echo "Nothing to prune."; return 0; }
 
+  local existing
+  existing="$(find_open_prune_pr)"
+  if [ -n "${existing}" ]; then
+    echo "Removal PR already open: ${existing} (merge or close it before another run)."
+    return 0
+  fi
+
   echo "Applying: archiving ${count} dir(s) to ${ARCHIVE_BRANCH}, then opening a removal PR."
 
   git config user.name  "github-actions[bot]"
@@ -102,8 +140,7 @@ main() {
   wt="$(mktemp -d "${TMPDIR:-/tmp}/ork.XXXXXX")"
   git worktree add --quiet "${wt}" "origin/${ARCHIVE_BRANCH}"
   for name in ${list}; do
-    mkdir -p "${wt}/docs"
-    cp -R "docs/${name}" "${wt}/docs/${name}"
+    archive_copy "docs/${name}" "${wt}/docs/${name}"
   done
   git -C "${wt}" add docs
   if git -C "${wt}" diff --cached --quiet; then
@@ -126,7 +163,11 @@ main() {
 Moved to ${ARCHIVE_BRANCH} by scripts/prune-playgrounds.sh. Branches merged +
 deleted from origin; content preserved on the archive branch and in history."
   git push -q -u origin "${branch}"
-  echo "Pushed ${branch}. Open a PR to land the removal."
+  echo "Pushed ${branch}."
+  open_removal_pr "${branch}" "${count}"
 }
 
-main
+# Only run when executed, so tests can source the helpers.
+if [ "${BASH_SOURCE[0]}" = "$0" ]; then
+  main
+fi
