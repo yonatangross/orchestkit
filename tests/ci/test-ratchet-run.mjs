@@ -19,7 +19,9 @@ import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
-const wrapper = path.join(root, 'scripts/ci/ratchet-run.sh');
+// A fixed repo-relative path run with cwd at the repo root: nothing here is an absolute path that
+// an environment variable could change (CodeQL js/shell-command-injection-from-environment, alert 465).
+const wrapper = 'scripts/ci/ratchet-run.sh';
 const work = mkdtempSync(path.join(tmpdir(), 'ork-ratchet-run.'));
 let passed = 0;
 
@@ -33,7 +35,7 @@ const baselinesFile = (name, body) => {
 // Run the wrapper on a command that prints `output` (and exits with `exit`).
 const run = ({ label, output, exit = 0, advisory = false, baselines, env = {} }) => {
   const args = [wrapper, ...(advisory ? ['--advisory'] : []), label, 'bash', '-c', 'printf \'%b\' "$1"; exit "$2"', 'cmd', output, String(exit)];
-  const r = spawnSync('bash', args, { encoding: 'utf8', env: { ...process.env, ORK_WARNINGS_BASELINES_FILE: baselines, ...env } });
+  const r = spawnSync('bash', args, { cwd: root, encoding: 'utf8', env: { ...process.env, ORK_WARNINGS_BASELINES_FILE: baselines, ...env } });
   return { status: r.status, out: strip(r.stdout + r.stderr) };
 };
 const check = (name, fn) => {

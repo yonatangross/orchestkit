@@ -47,7 +47,8 @@
 <table>
   <thead><tr><th>Run</th><th>Test result</th><th>Run exit</th></tr></thead>
   <tbody>
-    <tr><td>control, no plant, strict</td><td>7 passed</td><td class="ok">0</td></tr>
+    <tr><td>control, no plant, strict</td><td>8 passed</td><td class="ok">0</td></tr>
+    <tr><td>plant rewrites settings.json and creates agent-usage.jsonl, strict</td><td>1 passed</td><td class="bad">1 (both files named)</td></tr>
     <tr><td>plant edits hook-overrides.json</td><td>1 passed</td><td class="bad">1 (a test touched the real home dir)</td></tr>
     <tr><td>plant appends a timing row, strict</td><td>1 passed</td><td class="bad">1 (13 to 32 bytes)</td></tr>
     <tr><td>plant appends a timing row, not strict</td><td>1 passed</td><td class="ok">0 (live sessions write there, tolerated)</td></tr>
@@ -60,9 +61,9 @@
     {n:"CodeQL alerts 465, 466, 467", b:"Regex input escaped only parentheses or dots, and the fixture command was built as a shell string.", a:"One escapeRegExp helper escapes every metacharacter. The exit status travels as an argument."},
     {n:"Skills undercount floor", b:"The wrapper floor was 90 and shared the name ORK_SKILLS_MIN_TESTS with the local floor of 150.", a:"The floor is 101, the measured count, under ORK_SKILLS_CATEGORY_MIN_TESTS. 100 tests fail, 101 pass."},
     {n:"Override comment in ci.yml", b:"The comment named two overrides and missed ORK_RATCHET_SOURCE.", a:"The comment names all four overrides a workflow must never set."},
-    {n:"Baselines only move down", b:"A PR could add warnings and raise its own line in the same diff. Nothing compared the file with the base.", a:"A CI Meta test compares each category with the base ref and fails on any rise. It fails closed on a pull request when the base is missing."},
+    {n:"Baselines only move down", b:"A PR could add warnings and raise its own line in the same diff. Nothing compared the file with the base.", a:"A CI Meta test compares each category and the total with the event base sha and fails on any rise, so a renamed or new category cannot add headroom. It fails closed on a pull request when the base is missing."},
     {n:"Home dir isolation", b:"A hook spawn test passed the real home dir to the runner: it read hook-overrides.json and added 21 rows per run to the real hook-timing.jsonl.", a:"Every hooks test file runs with HOME, USERPROFILE and CLAUDE_CONFIG_DIR pointed at a temp dir."},
-    {n:"Real home dir guard", b:"A test that used an absolute path to the real ~/.claude passed silently.", a:"Global setup fingerprints the real files and fails the run if they changed. The timing log is checked in CI or with ORK_HOME_GUARD=strict."}
+    {n:"Real home dir guard", b:"A test that used an absolute path to the real ~/.claude passed silently.", a:"Global setup fingerprints the real ~/.claude and fails the run if it changed. In CI, or with ORK_HOME_GUARD=strict, every file under it is checked. Locally only hook-overrides.json is, because live sessions write to the rest."}
   ];
   var pick = document.getElementById("pick");
   items.forEach(function (it, i) { var o = document.createElement("option"); o.value = i; o.textContent = it.n; pick.appendChild(o); });
