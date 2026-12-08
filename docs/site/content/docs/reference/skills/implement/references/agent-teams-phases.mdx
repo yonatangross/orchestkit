@@ -47,7 +47,7 @@ Agent(subagent_type="ork:code-quality-reviewer", name="code-reviewer",
      prompt="Review architecture decisions as they're shared. Flag issues to author directly.")
 ```
 
-See [Agent Teams Full-Stack Pipeline](agent-teams-full-stack.md) for complete spawn prompts and messaging templates.
+See [Agent Teams Full-Stack Pipeline](/docs/reference/skills/implement/references/agent-teams-full-stack) for complete spawn prompts and messaging templates.
 
 > **Fallback:** If team formation fails, fall back to 5 independent Task spawns (standard Phase 4).
 
@@ -80,7 +80,7 @@ SendMessage(to="backend-architect",
             "Commit to feat/{feature}-backend.")
 ```
 
-See [Team Worktree Setup](team-worktree-setup.md) for complete worktree guide.
+See [Team Worktree Setup](/docs/reference/skills/implement/references/team-worktree-setup) for complete worktree guide.
 
 > **Fallback:** If teammate coordination breaks down, shut down the team and fall back to 5 independent Task spawns (standard Phase 5).
 

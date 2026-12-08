@@ -292,7 +292,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "browser-tools",
     "description": "Safety rules over the upstream agent-browser skill: scraping ethics, auth, request pacing, local URLs. Use for browser automation.",
     "version": "6.1.0",
-    "sha256": "8add2014ff5ff4c24e73a8cfd18fc699da8792824485a2a35f94415f8a79a910",
+    "sha256": "e892d15cdfb60a60a743038856bd73d0908298138d63cf72eded0e663646b4fb",
     "author": "OrchestKit",
     "tags": [
       "browser",
@@ -1298,7 +1298,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "emulate-seed",
     "description": "Seed configs for Vercel emulate: stateful GitHub, Vercel, Google, Slack, Stripe, AWS and more, not mocks. Use when setting up test environments, CI or offline development.",
     "version": "1.3.0",
-    "sha256": "db30d550d8e3c01aa8c2d833a1e306c47b52db6bcce9d6eb9deee2276b26f189",
+    "sha256": "3f9e3a54c0f7e828a8eb3b271ec57850af9713e9122587e6bbfc87ab5bde9544",
     "author": "OrchestKit",
     "tags": [
       "emulate",
@@ -1346,7 +1346,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "expect",
     "description": "Diff-aware browser testing: maps the git diff to affected pages, plans and runs targeted checks via agent-browser. Use when testing UI changes before merge. Not for writing tests (use cover), grading a suite (use verify) or unit tests.",
     "version": "1.2.0",
-    "sha256": "345d7d1c055485300cbd1f198c6ccec310d6ff3fd97268d51e254e4729be029f",
+    "sha256": "1e97eaf3ab2a238bacf49fd531f31b4c99f174d5384f876028aac930a9916ee8",
     "author": "OrchestKit",
     "tags": [
       "testing",
@@ -1834,7 +1834,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "mcp-visual-output",
     "description": "Renders MCP tool JSON results as dashboards via @json-render/mcp (stat grids, tables, badges). Use when a result reads better visually. Not for building the server.",
     "version": "1.1.0",
-    "sha256": "569a66f0fafc100e53826c644d0a196a88cc26d43f8dcb13fe787de36130c043",
+    "sha256": "f00f4791a7da41b57b82776d55d7c4e9a2fdfc0e2ebbc4b0db8ca5c2c61b22e1",
     "author": "OrchestKit",
     "tags": [
       "mcp",

@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<title>Docs site: relative skill links no longer 404</title>
+<meta name="description" content="Skill sources link to siblings with relative paths. The generator copied them into pages served at a different depth, so they 404ed. 98 dead links before, 0 after.">
+<style>
+:root{color-scheme:dark;--bg:#101820;--panel:#192631;--edge:#354958;--ink:#eef5f9;--dim:#b1c4d1;--accent:#83d7ed}
+*{box-sizing:border-box}body{margin:0;padding:2.5rem 1.25rem;background:var(--bg);color:var(--ink);font:16px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace}main{max-width:68rem;margin:auto}h1{font-size:clamp(1.5rem,4vw,2.4rem);line-height:1.2}h2{font-size:1rem;color:var(--accent)}p{color:var(--dim)}section{padding:1.25rem;background:var(--panel);border:1px solid var(--edge);border-radius:10px;margin:1rem 0}.grid{display:grid;grid-template-columns:1fr 1fr;gap:1rem}.grid section{min-width:0}pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:.85rem}code{overflow-wrap:anywhere}.bad{color:#ffadad}.good{color:#9de3b0}.label{text-transform:uppercase;font-size:.75rem;letter-spacing:.12em;color:var(--accent)}@media(max-width:640px){.grid{grid-template-columns:1fr}body{padding:1.25rem 1rem}}
+</style>
+</head>
+<body><main>
+<p class="label">OrchestKit / docs site</p>
+<h1>Relative skill links no longer 404.</h1>
+<p>Skill sources link to their siblings with paths like <code>references/x.md</code>. The generator copied those links into pages served at <code>/docs/reference/skills/&lt;slug&gt;</code>, where they point nowhere.</p>
+<div class="grid">
+<section><h2>Before</h2><pre><span class="bad">98 dead links in site content
+references/x.md -&gt; 404
+../references/x.md -&gt; 404</span></pre></section>
+<section><h2>After</h2><pre><span class="good">0 dead links
+flat skill page -&gt; heading anchor
+split skill page -&gt; part page
+other skill or agent -&gt; its page
+no target -&gt; text kept, link dropped</span></pre></section>
+</div>
+<section><h2>Proof</h2><p>The offline test <code>tests/ci/test-site-content-links.mjs</code> walks the site content and checks every internal link. It failed with 98 dead links before the fix and passes after.</p></section>
+</main></body>
+</html>

@@ -1039,14 +1039,14 @@ house delta and the pointers.
 
 ## Our delta
 
-Full rules with rationale: [ork-delta.md](ork-delta.md).
+Full rules with rationale: [ork-delta.md](#ork-delta).
 
 1. **`--label` is mandatory.** `src/hooks/src/pretool/bash/gh-label-enforcer.ts`
    denies a bare `gh issue create`. A seeding loop without it dies partway.
 2. **Never `gh issue close`.** Issues close only when their linked PR merges to the
    default branch. Comment progress with `gh issue comment` instead.
 3. **Milestones go in by NAME, never by number.** The identifier mapping stays in
-   this skill: [cli-vs-api-identifiers.md](cli-vs-api-identifiers.md).
+   this skill: [cli-vs-api-identifiers.md](#cli-vs-api-identifiers).
 4. **Sub-issues are native.** Do not install `yahsan2/gh-sub-issue`.
 
 House pattern worth keeping, capture the number at creation so the issue can be
@@ -1079,14 +1079,14 @@ list, payload fields, and query parameters are not restated here.
 
 ## Our delta
 
-Full rules with rationale: [ork-delta.md](ork-delta.md).
+Full rules with rationale: [ork-delta.md](#ork-delta).
 
 1. **Close, never DELETE.** `DELETE .../milestones/:number` detaches the milestone
    from every issue that carried it and the progress history is unrecoverable.
    Use `-f state=closed`.
 2. **NAME for the CLI, NUMBER for the API.** The full identifier mapping and the
    name-to-number lookup helper stay in this skill:
-   [cli-vs-api-identifiers.md](cli-vs-api-identifiers.md).
+   [cli-vs-api-identifiers.md](#cli-vs-api-identifiers).
 3. **ISO 8601 for `due_on`** (`YYYY-MM-DDTHH:MM:SSZ`). Anything else is accepted
    and then silently misread.
 
@@ -1546,12 +1546,12 @@ documented upstream and are not restated here.
 
 ## Our delta
 
-Full rules with rationale: [ork-delta.md](ork-delta.md).
+Full rules with rationale: [ork-delta.md](#ork-delta).
 
 1. **Two identifiers, one project.** `gh project` subcommands take the project
    NUMBER from the URL; every GraphQL mutation needs the `PVT_...` node_id. Mixing
    them fails without a useful error. Mapping stays in this skill:
-   [cli-vs-api-identifiers.md](cli-vs-api-identifiers.md).
+   [cli-vs-api-identifiers.md](#cli-vs-api-identifiers).
 2. **Field IDs are per project, never hardcode them across repos.** Resolve
    `field-list` output at run time, or the mutation silently writes the wrong field.
 3. **Order matters:** create the issue, capture its URL, `item-add` to get the item
@@ -1593,7 +1593,7 @@ to behave inside a long `gh` loop.
 
 ## Our delta: rate-limit discipline
 
-Full rules with rationale: [../references/ork-delta.md](../references/ork-delta.md).
+Full rules with rationale: [../references/ork-delta.md](#ork-delta).
 
 On Claude Code 2.1.116+ the Bash tool surfaces a rate-limit hint in the transcript
 whenever a `gh` invocation takes a 403 rate-limit response. **That hint is the
@@ -1637,9 +1637,9 @@ Two more constraints that bite inside bulk loops:
 
 ## Related
 
-- [Issue Management](../references/issue-management.md)
-- [Milestone API](../references/milestone-api.md)
-- [GraphQL API](../references/graphql-api.md)
+- [Issue Management](#issue-management)
+- [Milestone API](#milestone-api)
+- [GraphQL API](#graphql-api)
 - PR merge-gating (`statusCheckRollup` is an array, fold it before comparing):
-  [PR Workflows](../references/pr-workflows.md)
+  [PR Workflows](#pr-workflows)
 
