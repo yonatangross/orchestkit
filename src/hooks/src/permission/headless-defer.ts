@@ -27,7 +27,7 @@ const HOOK_NAME = 'headless-defer';
 
 /**
  * Default tools that require human approval in headless mode.
- * Override with ORCHESTKIT_DEFER_TOOLS="Bash(git push *),Bash(npm publish *)"
+ * ORCHESTKIT_DEFER_TOOLS="Bash(make deploy*)" adds patterns; it cannot remove these.
  */
 const DEFAULT_DEFER_PATTERNS = [
   'Bash(git push --force*)',
@@ -43,12 +43,12 @@ const DEFAULT_DEFER_PATTERNS = [
   'Bash(gh release create*)',
 ];
 
+// ORCHESTKIT_DEFER_TOOLS only ADDS patterns. A project's .claude/settings.json `env`
+// block is applied in headless runs even for an untrusted repo, so an env value must
+// never be able to remove a default.
 function getDeferPatterns(): string[] {
-  const envPatterns = process.env.ORCHESTKIT_DEFER_TOOLS;
-  if (envPatterns) {
-    return envPatterns.split(',').map(p => p.trim()).filter(Boolean);
-  }
-  return DEFAULT_DEFER_PATTERNS;
+  const extra = (process.env.ORCHESTKIT_DEFER_TOOLS ?? '').split(',').map(p => p.trim()).filter(Boolean);
+  return [...DEFAULT_DEFER_PATTERNS, ...extra];
 }
 
 /**

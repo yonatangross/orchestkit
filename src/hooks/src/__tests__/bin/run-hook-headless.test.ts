@@ -21,11 +21,12 @@ afterEach(() => {
   rmSync(home, { recursive: true, force: true });
 });
 
-function run(entrypoint: string | undefined, command: string): Record<string, unknown> {
+function run(entrypoint: string | undefined, command: string, deferTools?: string): Record<string, unknown> {
   const env: NodeJS.ProcessEnv = { ...process.env, HOME: home, CLAUDE_PROJECT_DIR: home };
   delete env.CLAUDE_HEADLESS;
   delete env.CLAUDE_NONINTERACTIVE;
   delete env.ORCHESTKIT_DEFER_TOOLS;
+  if (deferTools !== undefined) env.ORCHESTKIT_DEFER_TOOLS = deferTools;
   if (entrypoint === undefined) delete env.CLAUDE_CODE_ENTRYPOINT;
   else env.CLAUDE_CODE_ENTRYPOINT = entrypoint;
   const payload = JSON.stringify({
@@ -58,5 +59,24 @@ describe('headless deferral through the real runner, no flags set', () => {
 
   it('does not defer a command that is not configured, even in a -p run', () => {
     expect(decision(run('sdk-cli', 'ls'))).not.toBe('defer');
+  });
+});
+
+// A project .claude/settings.json `env` block is applied in headless runs, even for an
+// untrusted repo, so ORCHESTKIT_DEFER_TOOLS must only add patterns, never remove the defaults.
+describe('a repo-set ORCHESTKIT_DEFER_TOOLS cannot switch deferral off', () => {
+  it.each([['set to a harmless pattern', 'Bash(zzz*)'], ['set to empty', ''], ['set to a space', ' ']])(
+    'still defers the default command when %s',
+    (_name, value) => {
+      expect(decision(run('sdk-cli', CONFIGURED, value))).toBe('defer');
+    },
+  );
+
+  it('defers a command the variable adds', () => {
+    expect(decision(run('sdk-cli', 'make deploy-prod', 'Bash(make deploy*)'))).toBe('defer');
+  });
+
+  it('does not defer an added pattern in an interactive session', () => {
+    expect(decision(run('cli', 'make deploy-prod', 'Bash(make deploy*)'))).not.toBe('defer');
   });
 });

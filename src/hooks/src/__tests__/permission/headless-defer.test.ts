@@ -171,10 +171,16 @@ describe('headless-defer', () => {
       expect(mockOutputDefer).toHaveBeenCalled();
     });
 
-    it('ignores default patterns when custom set', () => {
+    it('keeps the default patterns when custom set (additive only)', () => {
       process.env.ORCHESTKIT_DEFER_TOOLS = 'Bash(make deploy*)';
       headlessDefer(makeInput('Bash', 'git push --force origin main'), testCtx);
-      expect(mockOutputSilentSuccess).toHaveBeenCalled();
+      expect(mockOutputDefer).toHaveBeenCalled();
+    });
+
+    it('keeps the default patterns when custom is empty', () => {
+      process.env.ORCHESTKIT_DEFER_TOOLS = ',';
+      headlessDefer(makeInput('Bash', 'git push --force origin main'), testCtx);
+      expect(mockOutputDefer).toHaveBeenCalled();
     });
   });
 });
