@@ -735,6 +735,13 @@ jobs:
           run-ci-setup: 'false'
           install-hooks-deps: 'true'
 
+      # The committed bundles are release-owned (#3578) and lag the source on a
+      # feature branch; the runner tests execute them, so build first.
+      - name: Build hook bundles from source
+        shell: bash
+        working-directory: src/hooks
+        run: npm run build
+
       - name: Run vitest
         shell: bash
         working-directory: src/hooks
@@ -1220,6 +1227,13 @@ jobs:
         with:
           build-plugins: 'false'
           install-hooks-deps: 'true'  # vitest coverage run below needs src/hooks/node_modules
+
+      # The committed bundles are release-owned (#3578) and lag the source on a
+      # feature branch; the runner tests execute them, so build first.
+      - name: Build hook bundles from source
+        shell: bash
+        working-directory: src/hooks
+        run: npm run build
 
       # Produce coverage/coverage-summary.json so hook-coverage-report.sh takes
       # its real-JSON path instead of silently falling back to the filename-grep
