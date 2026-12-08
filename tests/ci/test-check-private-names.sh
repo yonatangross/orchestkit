@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Tests for scripts/ci/check-private-names.py.
+# Tests for scripts/ci/check-private-names.py and .github/workflows/private-names.yml.
 # A made-up word stands in for a private name; its digest is made here, in the test,
 # and never stored. The shipped digest file is only checked for being non-empty and
 # for not matching the dummy word (a negative control).
@@ -7,6 +7,7 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 CHECK="$ROOT/scripts/ci/check-private-names.py"
+WORKFLOW="$ROOT/.github/workflows/private-names.yml"
 REAL_HASHES="$ROOT/scripts/ci/private-names.sha256"
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
@@ -22,6 +23,8 @@ OTHER="$(printf '%s' "qqplugh" | shasum -a 256 | cut -d' ' -f1)"
 printf '# test digests\n%s\n' "$DIGEST" > "$TMP/hashes"
 printf '# other word only\n%s\n' "$OTHER" > "$TMP/other-hashes"
 : > "$TMP/empty-hashes"
+printf 'clean body\nsecond line\n' > "$TMP/body-clean"
+printf 'clean body\nsays %s here\n' "$WORD" > "$TMP/body-hit"
 
 G=(git -c user.name=t -c user.email=t@t -c commit.gpgsign=false -c core.hooksPath=/dev/null)
 REPO="$TMP/repo"
@@ -29,30 +32,42 @@ mkdir "$REPO"
 "${G[@]}" -C "$REPO" init -q -b main
 printf 'one\ntwo\n' > "$REPO/keep.txt"
 printf 'before %s after\n' "$WORD" > "$REPO/old.txt"
+printf 'moved\n' > "$REPO/mv.txt"
 "${G[@]}" -C "$REPO" add -A
 "${G[@]}" -C "$REPO" commit -qm base
 
-# run <hashes> [extra args]: print "<rc>|<stdout>" for HEAD against main.
+# run <hashes> [extra args]: print "<rc>|<stdout>" for branch work against main.
 run() {
   local hashes="$1" rc=0 out
   shift
-  out="$(cd "$REPO" && python3 "$CHECK" --base main --hashes "$hashes" "$@" 2> "$TMP/err")" || rc=$?
+  out="$(python3 "$CHECK" --repo "$REPO" --base main --head work --hashes "$hashes" "$@" 2> "$TMP/err")" || rc=$?
   printf '%s|%s' "$rc" "$out"
 }
 
-# change <file> <content>: a fresh branch from main with one changed file.
-change() {
+# fresh <message>: a new branch "work" from main, ready for changes. commit <message> ends it.
+fresh() {
   "${G[@]}" -C "$REPO" checkout -q main
   "${G[@]}" -C "$REPO" checkout -q -B work
+}
+commit() {
+  "${G[@]}" -C "$REPO" add -A
+  "${G[@]}" -C "$REPO" commit -q --allow-empty -m "$1"
+}
+# change <file> <content>: one changed file on a fresh branch.
+change() {
+  fresh
   mkdir -p "$(dirname "$REPO/$1")"
   printf '%b' "$2" > "$REPO/$1"
-  "${G[@]}" -C "$REPO" add -A
-  "${G[@]}" -C "$REPO" commit -qm change
+  commit "${3:-change}"
 }
 
 expect() {
   local label="$1" want="$2" got="$3"
   if [[ "$got" == "$want" ]]; then ok "$label"; else bad "$label: wanted '$want', got '$got'"; fi
+}
+expect_no_word() {
+  local label="$1" got="$2"
+  if [[ "$got" == *"$WORD"* ]]; then bad "$label: the output repeats the word"; else ok "$label: the output never repeats the word"; fi
 }
 
 # 0. The shipped list is not empty, and the dummy word is not in it (negative control).
@@ -61,16 +76,17 @@ if grep -q "$DIGEST" "$REAL_HASHES"; then bad "the dummy word is in the shipped 
 
 # 1. Clean change.
 change new.txt 'nothing to see\n'
-expect "a clean change passes" "0|" "$(run "$TMP/hashes" --title 'fix a thing' --branch 'fix/a-thing')"
+expect "a clean change passes" "0|" "$(run "$TMP/hashes" --title 'fix a thing' --branch 'fix/a-thing' --body-file "$TMP/body-clean")"
 
 # 2. A hit in an added line, reported by place only.
 change new.txt "line one\nuses $WORD here\n"
 got="$(run "$TMP/hashes")"
 expect "an added line with the word fails, place only" "1|a private name was found at new.txt:2" "$got"
-if [[ "$got" == *"$WORD"* ]]; then bad "the output repeats the word"; else ok "the output never repeats the word"; fi
+expect_no_word "added line" "$got"
 
-# 3. Spellings.
-for spelling in "Zzyzxquux" "ZZYZXQUUX" "zzyzxquux-lite" "ZzyzxquuxLite" "my_zzyzxquux_name" "x.zzyzxquux.y"; do
+# 3. Spellings, including the invisible and wide forms.
+for spelling in "Zzyzxquux" "ZZYZXQUUX" "zzyzxquux-lite" "ZzyzxquuxLite" "my_zzyzxquux_name" "x.zzyzxquux.y" \
+  "ｚｚｙｚｘｑｕｕｘ" "zzyz‍xquux" "zzyz­xquux"; do
   change new.txt "a $spelling b\n"
   expect "spelling '$spelling' is caught" "1|a private name was found at new.txt:1" "$(run "$TMP/hashes")"
 done
@@ -81,29 +97,132 @@ expect "a longer word that only contains it passes" "0|" "$(run "$TMP/hashes")"
 change new.txt "sha512-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa${WORD}bbbbbbbbbbbbbbbbbbbb==\n"
 expect "a long run (a hash) containing it passes" "0|" "$(run "$TMP/hashes")"
 
-# 5. Only what a PR adds counts: a removed line and untouched context do not.
+change new.txt "\"integrity\": \"sha512-AbCd/${WORD}/Ef+GhIjKlMnOpQrStUvWxYz0123456789==\"\n"
+expect "a lockfile integrity hash whose slashes cut out the word passes" "0|" "$(run "$TMP/hashes")"
+change new.txt "see sha512 and ${WORD} here\n"
+expect "the word next to the text 'sha512' still fails (negative control)" "1|a private name was found at new.txt:1" "$(run "$TMP/hashes")"
+
+# 5. Only what a PR adds counts: a removed line does not.
 change old.txt 'rewritten\n'
 expect "a removed line with the word passes" "0|" "$(run "$TMP/hashes")"
 
-# 6. An added path.
+# 6. An added path with the name: reported as "file #N", never printed (MUST 2).
 change "dir/${WORD}-notes.md" 'clean text\n'
-expect "an added path with the word fails" "1|a private name was found at dir/${WORD}-notes.md:0" "$(run "$TMP/hashes")"
+got="$(run "$TMP/hashes")"
+expect "an added path with the word fails as file #1" "1|a private name was found at file #1:0" "$got"
+expect_no_word "added path" "$got"
+change "dir/${WORD}-notes.md" "clean\n${WORD}\n"
+got="$(run "$TMP/hashes")"
+expect "a line hit inside such a file is masked too" "1|a private name was found at file #1:0
+a private name was found at file #1:2" "$got"
+expect_no_word "line in a named path" "$got"
 
-# 7. Title and branch.
+# 7. A content line that reads like a diff file header cannot blind the parser (MUST 3).
+change new.txt "++ decoy\n${WORD}\n"
+expect "a '++ ' content line does not hide the next line" "1|a private name was found at new.txt:2" "$(run "$TMP/hashes")"
+change new.txt "++ b/other.txt\n${WORD}\n"
+expect "a fake header line does not move the report" "1|a private name was found at new.txt:2" "$(run "$TMP/hashes")"
+
+# 8. Quoted and non-ASCII paths are scanned (MUST 3).
+change "café.txt" "${WORD}\n"
+expect "a non-ASCII path is scanned" "1|a private name was found at café.txt:1" "$(run "$TMP/hashes")"
+change 'q"uote.txt' "${WORD}\n"
+expect "a path with a quote is scanned" '1|a private name was found at q"uote.txt:1' "$(run "$TMP/hashes")"
+
+# 9. Added paths that carry no content lines: binary, empty, pure rename (MUST 4).
+fresh
+printf 'a\0b\0c' > "$REPO/${WORD}.bin"
+commit binary
+expect "a binary file with the word in its path fails" "1|a private name was found at file #1:0" "$(run "$TMP/hashes")"
+fresh
+: > "$REPO/${WORD}-empty.md"
+commit empty
+expect "an empty file with the word in its path fails" "1|a private name was found at file #1:0" "$(run "$TMP/hashes")"
+fresh
+"${G[@]}" -C "$REPO" mv mv.txt "${WORD}-notes.txt"
+commit rename
+expect "a pure rename to a path with the word fails" "1|a private name was found at file #1:0" "$(run "$TMP/hashes")"
+
+# 10. Title, body, branch (the title may start with a dash).
 change new.txt 'clean\n'
-expect "the PR title is checked" "1|a private name was found at pr-title:1" "$(run "$TMP/hashes" --title "rename ${WORD} jobs")"
-expect "the branch name is checked" "1|a private name was found at branch-name:1" "$(run "$TMP/hashes" --branch "ci/${WORD}-lite")"
+expect "the PR title is checked" "1|a private name was found at pr-title:1" "$(run "$TMP/hashes" "--title=rename ${WORD} jobs")"
+expect "a title starting with a dash is checked" "1|a private name was found at pr-title:1" "$(run "$TMP/hashes" "--title=-${WORD}")"
+expect "a clean title starting with a dash passes" "0|" "$(run "$TMP/hashes" "--title=--help")"
+expect "the branch name is checked" "1|a private name was found at branch-name:1" "$(run "$TMP/hashes" "--branch=ci/${WORD}-lite")"
+expect "the PR body is checked" "1|a private name was found at pr-body:2" "$(run "$TMP/hashes" --body-file "$TMP/body-hit")"
 
-# 8. Negative control: the same hit with a list that does not hold the word.
+# 11. Commit messages (they land on main through a squash).
+change new.txt 'clean\n' "tidy up ${WORD} things"
+expect "a commit message is checked" "1|a private name was found at commit #1:1" "$(run "$TMP/hashes")"
+
+# 12. Non-UTF-8 text is scanned, not a failure.
+fresh
+printf 'caf\xe9 clean\n' > "$REPO/latin.txt"
+commit latin
+expect "a latin-1 file without the word passes" "0|" "$(run "$TMP/hashes")"
+fresh
+printf 'caf\xe9 %s\n' "$WORD" > "$REPO/latin.txt"
+commit latin
+expect "a latin-1 file with the word fails" "1|a private name was found at latin.txt:1" "$(run "$TMP/hashes")"
+
+# 13. A PR cannot swap the list it is judged by: the list comes from outside the head.
+fresh
+mkdir -p "$REPO/scripts/ci"
+printf '%s\n' "$OTHER" > "$REPO/scripts/ci/private-names.sha256"
+printf 'uses %s\n' "$WORD" > "$REPO/new.txt"
+commit swap
+expect "a head that swaps its own digest list still fails against the base list" \
+  "1|a private name was found at new.txt:1" "$(run "$TMP/hashes")"
+expect "the same head passes against the swapped list (negative control)" "0|" "$(run "$REPO/scripts/ci/private-names.sha256")"
+
+# 14. Negative control: the same hit with a list that does not hold the word.
 change new.txt "uses $WORD here\n"
 expect "a list without the word passes the same change" "0|" "$(run "$TMP/other-hashes")"
 
-# 9. Fail closed: no digests, a missing file, a base that does not exist.
+# 15. Fail closed: no digests, a missing file, an unknown base, no mode.
 expect "an empty digest list could not run" "2|" "$(run "$TMP/empty-hashes")"
 expect "a missing digest file could not run" "2|" "$(run "$TMP/no-such-file")"
 rc=0
-(cd "$REPO" && python3 "$CHECK" --base no-such-ref --hashes "$TMP/hashes" > "$TMP/out" 2> "$TMP/err") || rc=$?
-if [[ "$rc" -eq 2 && ! -s "$TMP/out" ]]; then ok "an unknown base could not run"; else bad "unknown base: rc=$rc"; fi
+python3 "$CHECK" --repo "$REPO" --base no-such-ref --head work --hashes "$TMP/hashes" > "$TMP/out" 2> "$TMP/err" || rc=$?
+expect "an unknown base could not run (rc, empty stdout)" "2|0" "$rc|$(wc -c < "$TMP/out" | tr -d ' ')"
+rc=0
+python3 "$CHECK" --repo "$REPO" --hashes "$TMP/hashes" > "$TMP/out" 2> "$TMP/err" || rc=$?
+expect "no mode could not run" "2" "$rc"
+
+# 16. Whole-tree mode: the same rules over every path and line of one commit.
+"${G[@]}" -C "$REPO" checkout -q main
+rc=0
+python3 "$CHECK" --repo "$REPO" --tree main --hashes "$TMP/hashes" > "$TMP/out" 2> "$TMP/err" || rc=$?
+expect "a tree with the word in a file fails, place only" "1|a private name was found at old.txt:1" "$rc|$(cat "$TMP/out")"
+rc=0
+python3 "$CHECK" --repo "$REPO" --tree main --hashes "$TMP/other-hashes" > "$TMP/out" 2> "$TMP/err" || rc=$?
+expect "the same tree passes with a list that lacks the word" "0|" "$rc|$(cat "$TMP/out")"
+fresh
+mkdir -p "$REPO/d"
+printf 'x\n' > "$REPO/d/${WORD}.md"
+commit treepath
+rc=0
+python3 "$CHECK" --repo "$REPO" --tree work --hashes "$TMP/hashes" > "$TMP/out" 2> "$TMP/err" || rc=$?
+got="$rc|$(cat "$TMP/out")"
+expect_no_word "tree path hit" "$got"
+expect "a tree path with the word is masked as file #N" "1|a private name was found at file #1:0
+a private name was found at old.txt:1" "$got"
+
+# 17. Wiring of the job: base-trusted, head as data only (MUST 1).
+wf="$(cat "$WORKFLOW")"
+has() { [[ "$wf" == *"$1"* ]]; }
+lacks() { ! has "$1"; }
+if has "pull_request_target:"; then ok "the job runs on pull_request_target"; else bad "the job does not use pull_request_target"; fi
+if has "edited"; then ok "a title or body edit re-runs the job"; else bad "no edited type"; fi
+if has "ref: \${{ github.sha }}" && has "path: trusted"; then ok "the script comes from the base branch tip"; else bad "no trusted checkout"; fi
+if has "trusted/scripts/ci/check-private-names.py" && has "--hashes trusted/scripts/ci/private-names.sha256"; then ok "the script and the list are the trusted copies"; else bad "script or list not from trusted"; fi
+if lacks "github.event.pull_request.head.sha }}
+          path:" && lacks "ref: \${{ github.event.pull_request.head"; then ok "the PR head is never checked out"; else bad "the PR head is checked out"; fi
+if lacks "  pull_request:"; then ok "no pull_request trigger (a PR cannot supply its own workflow)"; else bad "a pull_request trigger exists"; fi
+if lacks "continue-on-error"; then ok "the job cannot fail softly"; else bad "continue-on-error present"; fi
+if has "--title=\"\${PR_TITLE}\""; then ok "the title goes in as --title=VALUE"; else bad "title is not passed as --title=VALUE"; fi
+owners="$(cat "$ROOT/.github/CODEOWNERS")"
+if [[ "$owners" == *"/scripts/ci/private-names.sha256 "* && "$owners" == *"/scripts/ci/check-private-names.py "* && "$owners" == *"/.github/workflows/private-names.yml "* ]]; then ok "the script, list and workflow have an owner"; else bad "CODEOWNERS lacks an entry"; fi
 
 printf '\nResults: %d passed, %d failed\n' "$PASS" "$FAIL"
 [[ "$FAIL" -eq 0 ]]

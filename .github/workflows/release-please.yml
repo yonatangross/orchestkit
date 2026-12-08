@@ -5,10 +5,16 @@
 # - CHANGELOG.md generation
 # - GitHub Release creation
 #
-# How it works:
-# 1. On every push to main, release-please analyzes commits
-# 2. It creates/updates a "Release PR" with version bump and changelog
-# 3. When you merge the Release PR, it creates a GitHub Release + tag
+# How it works (weekly train, lean-ci 2026-12-08):
+# 1. weekly-release.yml (Sunday cron or hotfix) is the ONLY workflow that opens
+#    or regenerates the "Release PR". This one cannot: the action below always
+#    skips that step, for a push and for a dispatch alike.
+# 2. A push to main only tags a just-merged Release PR. It never moves the head
+#    of an open one.
+# 3. A dispatch (the train sends one) also heals the Release PR: derived files
+#    and hook bundles.
+# 4. Merging is the operator's. Enforcement is repository settings only
+#    (docs/release-approval-settings.md). Nothing here merges.
 #
 # Configuration lives in:
 # - .release-please-config.json (changelog sections, extra-files)
@@ -28,18 +34,17 @@ on:
   push:
     branches:
       - main
-  # Weekly cron floor — prevents release drought when feat commits sit on main
-  # without triggering a release-please PR update. Runs Mondays 09:00 UTC.
-  # Release-please skips when there's nothing to release, so no empty PRs.
-  # See #1451 / CONTRIBUTING.md "Release Cadence".
-  schedule:
-    - cron: '0 9 * * 1'
+  # Tag and heal only. The weekly cron and the PR step live in
+  # weekly-release.yml. See CONTRIBUTING.md "Release Cadence".
   workflow_dispatch:
 
 permissions: read-all
 
 jobs:
   release-please:
+    # main only, before any token is minted: a dispatch can name any ref, and
+    # that ref's files would run with the Release Bot token.
+    if: github.ref == 'refs/heads/main'
     # GITHUB_TOKEN is never used by this job — release-please-action authenticates
     # via the OrchestKit Release Bot App installation token (see app-token step).
     # An empty permissions block is the honest declaration of that.
@@ -70,12 +75,16 @@ jobs:
       # (or any script from a checked-out branch) could read it.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
+          ref: refs/heads/main
           fetch-depth: 0
           persist-credentials: false
 
+      # Release creation only. The release-PR step is always skipped here: no
+      # event or input of this workflow can open or rewrite one.
       - id: release
         uses: googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7  # v5.0.0
         with:
+          skip-github-pull-request: true
           config-file: .release-please-config.json
           manifest-file: .release-please-manifest.json
           token: ${{ steps.app-token.outputs.token }}
@@ -94,55 +103,19 @@ jobs:
         # Dry-run validation only; the tag itself is created by release-please's
         # GitHub Release step, so a runner without the claude CLI must not fail
         # an otherwise-good release.
+        # silent: best-effort dry run, see the justification above (#3062)
         continue-on-error: true
+        env:
+          VERSION: ${{ steps.release.outputs.version }}
         run: |
           if command -v claude >/dev/null 2>&1; then
-            claude plugin tag "${{ steps.release.outputs.version }}" --dry-run
+            claude plugin tag "$VERSION" --dry-run
           else
             echo "::notice::claude CLI not present on runner — skipping plugin tag validation"
           fi
 
-      # Keep an open release PR mergeable (#3062).
-      #
-      # `.release-please-config.json` excludes prose directories (adr, audits,
-      # catalog-currency-audit), but includes shipped docs/site code (#4066).
-      # Prose-only merges there are a no-op for the release ("PR #N remained
-      # the same") and release-please does NOT force-push the release branch.
-      # main moves on regardless, so the release PR drifts BEHIND — and main
-      # requires up-to-date branches, which silently strands the release until
-      # someone runs update-branch by hand. A run of excluded prose merges can hold
-      # a release indefinitely with nothing surfacing why.
-      #
-      # Idempotent and self-limiting: it only acts when the PR is actually
-      # BEHIND, and whenever release-please does regenerate the branch it
-      # force-pushes anyway, harmlessly discarding this merge.
-      - name: Keep open release PR up to date
-        # justify: best-effort https://github.com/yonatangross/orchestkit/issues/3062
-        # Convenience only — it must never fail a release run. The outcome is
-        # always announced via ::notice/::warning below, so a no-op is visible
-        # in the log rather than silent.
-        continue-on-error: true
-        env:
-          GH_TOKEN: ${{ steps.app-token.outputs.token }}
-        run: |
-          set -uo pipefail
-          PR=$(gh pr list --state open \
-                 --json number,headRefName,mergeStateStatus \
-                 --jq '[.[] | select(.headRefName | startswith("release-please--"))][0]' 2>/dev/null || echo "")
-          if [ -z "$PR" ] || [ "$PR" = "null" ]; then
-            echo "::notice::No open release PR — nothing to update."
-            exit 0
-          fi
-          NUM=$(printf '%s' "$PR" | jq -r '.number')
-          STATE=$(printf '%s' "$PR" | jq -r '.mergeStateStatus')
-          echo "::notice::Open release PR #${NUM} is ${STATE}"
-          if [ "$STATE" = "BEHIND" ]; then
-            echo "::notice::Release PR #${NUM} is BEHIND main — bringing it up to date."
-            gh pr update-branch "$NUM" \
-              || echo "::warning::update-branch failed for #${NUM}; update it manually before merging."
-          else
-            echo "::notice::Release PR #${NUM} is not BEHIND — no update needed."
-          fi
+      # The two healing steps below commit to the release branch, so they never
+      # run on a push: a moved head would void the operator's approval.
 
       # Regenerate the README "What's New" block on the release branch. The
       # release PR adds the new CHANGELOG entry but cannot run a script, so the
@@ -158,6 +131,7 @@ jobs:
       # never skips it. Skipped refreshes that are benign (no PR, non-bot
       # author, files already current) still exit 0 with a notice or warning.
       - name: Refresh CHANGELOG-derived files on the release PR
+        if: github.event_name != 'push'
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
         run: |
@@ -184,12 +158,12 @@ jobs:
           # or a network blip all produced an empty string and the step reported
           # "No open release PR" and exited 0 green. Separate the two outcomes:
           # a failed query is an error, an empty result is a notice.
-          if ! PR_LIST=$(gh pr list --state open --json headRefName,author,number 2>&1); then
+          if ! PR_LIST=$(gh pr list --state open --base main --head release-please--branches--main --limit 500 --json headRefName,author,number,isCrossRepository 2>&1); then
             echo "::error::gh pr list failed while looking for the release PR: ${PR_LIST}"
             exit 1
           fi
           PR_JSON=$(printf '%s' "$PR_LIST" \
-                      | jq -c '[.[] | select(.headRefName | startswith("release-please--"))][0]')
+                      | jq -c '[.[] | select(.headRefName | startswith("release-please--")) | select(.isCrossRepository != true)][0]')
           if [ -z "$PR_JSON" ] || [ "$PR_JSON" = "null" ]; then
             echo "::notice::No open release PR — nothing to refresh."
             exit 0
@@ -206,7 +180,7 @@ jobs:
           # Verified 2026-07-31: gh reports #3212's author as
           # "app/orchestkit-release-bot".
           case "$AUTHOR" in
-            "app/orchestkit-release-bot"|*"[bot]"|"orchestkit-release-bot"|"github-actions")
+            "app/orchestkit-release-bot"|"orchestkit-release-bot[bot]"|"orchestkit-release-bot")
               ;;
             *)
               echo "::warning::Release PR #${NUM} on ${BRANCH} is authored by '${AUTHOR}', not the release bot. Refusing to check it out."
@@ -284,14 +258,11 @@ jobs:
       # re-healed on the next run; ci.yml fails the release PR red with the
       # reason if that has not happened yet, so a skip here is never silent.
       #
-      # Trust: unlike the step above, this one EXECUTES code from the checked
-      # out branch (npm ci, the build scripts). The branch-name prefix and the
-      # bot-author check are not enough for that, so the branch must differ
-      # from origin/main only in files release-please or these bot steps own;
-      # any other path refuses the build. The App token is stripped from the
-      # build's environment.
+      # Trust: this job holds the Release Bot token, so the build runs from
+      # main's checkout only. The release branch is data: it must differ from
+      # main only in release-owned files, and receives the built bundles.
       - name: Setup Node.js for the bundle rebuild
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && github.event_name != 'push' }}
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1  # v7.1.0
         with:
           node-version-file: .nvmrc
@@ -304,7 +275,7 @@ jobs:
         # Runs even when the CHANGELOG refresh above failed (#5054): the two
         # steps own different files, and a failed refresh must not also skip
         # the bundle rebuild.
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && github.event_name != 'push' }}
         # This step fails closed (#4174): a rebuild that did not happen must
         # not report success. Every hard failure below is an ::error:: + exit 1;
         # only the benign outcomes (no open PR, non-bot author, bundles already
@@ -313,12 +284,14 @@ jobs:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
         run: |
           set -uo pipefail
-          if ! PR_LIST=$(gh pr list --state open --json headRefName,author,number 2>&1); then
+          # No repository git hook runs in this step, from any checkout.
+          export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=core.hooksPath GIT_CONFIG_VALUE_0=/dev/null
+          if ! PR_LIST=$(gh pr list --state open --base main --head release-please--branches--main --limit 500 --json headRefName,author,number,isCrossRepository 2>&1); then
             echo "::error::gh pr list failed while looking for the release PR: ${PR_LIST}"
             exit 1
           fi
           PR_JSON=$(printf '%s' "$PR_LIST" \
-                      | jq -c '[.[] | select(.headRefName | startswith("release-please--"))][0]')
+                      | jq -c '[.[] | select(.headRefName | startswith("release-please--")) | select(.isCrossRepository != true)][0]')
           if [ -z "$PR_JSON" ] || [ "$PR_JSON" = "null" ]; then
             echo "::notice::No open release PR; nothing to rebuild."
             exit 0
@@ -326,11 +299,12 @@ jobs:
           BRANCH=$(printf '%s' "$PR_JSON" | jq -r '.headRefName')
           AUTHOR=$(printf '%s' "$PR_JSON" | jq -r '.author.login')
           NUM=$(printf '%s' "$PR_JSON" | jq -r '.number')
+          # The Release Bot by name. "any [bot]" would admit every other App.
           case "$AUTHOR" in
-            "app/orchestkit-release-bot"|*"[bot]"|"orchestkit-release-bot"|"github-actions")
+            "app/orchestkit-release-bot"|"orchestkit-release-bot[bot]"|"orchestkit-release-bot")
               ;;
             *)
-              echo "::warning::Release PR #${NUM} on ${BRANCH} is authored by '${AUTHOR}', not the release bot. Refusing to build it."
+              echo "::warning::Release PR #${NUM} on ${BRANCH} is authored by '${AUTHOR}', not the release bot. Refusing to touch it."
               exit 0
               ;;
           esac
@@ -339,15 +313,8 @@ jobs:
             echo "::error::git fetch of main and ${BRANCH} failed; hook bundles not rebuilt."
             exit 1
           fi
-          if ! git checkout --quiet -B "$BRANCH" "origin/${BRANCH}"; then
-            echo "::error::git checkout of ${BRANCH} failed; hook bundles not rebuilt."
-            exit 1
-          fi
-          # The sha this run checked out. If the push later fails, a different
-          # remote head means a newer run owns the rebuild, not this one.
-          CHECKED_SHA="$(git rev-parse HEAD)"
 
-          # Only release-owned paths may differ from main before branch code runs.
+          # Only release-owned paths may differ from main.
           # The two plugin.json mirrors are what skill-autobuild regenerates on the
           # release branch after the version bump (seen on #3879, 22227583a); they
           # are data, not code, so they are allowed alongside release-please's own.
@@ -355,25 +322,59 @@ jobs:
           # 2026-09-06 (#2528 close-out): they sat at 9.5.4 for 40 releases
           # because nothing stamped them, and the build now restamps them too.
           ALLOWED='^(CHANGELOG\.md|\.release-please-manifest\.json|version\.txt|package\.json|package-lock\.json|\.claude-plugin/marketplace\.json|manifests/ork\.json|plugins/ork/\.claude-plugin/plugin\.json|plugins/ork/plugin\.json|plugins/ork-agy/plugin\.json|plugin\.json|\.devin-plugin/plugin\.json|server\.json|pyproject\.toml|CLAUDE\.md|README\.md|docs/site/lib/generated/(plugins-data|changelog-data)\.ts|plugins/ork/hooks/bin/stop-uncommitted-check\.mjs|plugins/ork-codex/\.codex-plugin/plugin\.json|plugins/ork/\.cursor-plugin/plugin\.json|manifests/codex/ork-codex\.json|src/codex/ork-codex/\.codex-plugin/plugin\.json|src/hooks/dist/.*|plugins/ork/hooks/dist/.*)$'
+          # An unreadable diff is a failure, never an empty (allowed) one.
+          if ! CHANGED=$(git diff --name-only "origin/main...origin/${BRANCH}"); then
+            echo "::error::Could not diff ${BRANCH} against main; hook bundles not rebuilt."
+            exit 1
+          fi
           # silent: known-noise (grep -v returns 1 when every changed path is allowed; that is the pass case)
-          OUTSIDE=$(git diff --name-only "origin/main...${BRANCH}" | grep -Ev "$ALLOWED" || true)
+          OUTSIDE=$(printf '%s\n' "$CHANGED" | awk 'NF' | grep -Ev "$ALLOWED" || true)
           if [ -n "$OUTSIDE" ]; then
-            echo "::error::Release branch ${BRANCH} differs from main outside release-owned paths; refusing to execute its build:"
+            echo "::error::Release branch ${BRANCH} differs from main outside release-owned paths; refusing to rebuild onto it:"
             printf '%s\n' "$OUTSIDE"
             exit 1
           fi
+          # The bundles are built from main's sources, so the branch must carry
+          # the same ones. A cut that is behind on src/hooks is refreshed first.
+          if ! git diff --quiet origin/main "origin/${BRANCH}" -- src/hooks ':(exclude)src/hooks/dist'; then
+            echo "::error::src/hooks on ${BRANCH} differs from main (or cannot be compared). Regenerate the release PR, then re-run."
+            exit 1
+          fi
 
+          # ONLY main's code runs: this job holds the Release Bot token, so
+          # nothing from the release branch is installed, built or executed.
+          if ! git checkout --quiet --force --detach origin/main; then
+            echo "::error::git checkout of main failed; hook bundles not rebuilt."
+            exit 1
+          fi
           # Minimal command set (#4183, measured 2026-09-16): the src/hooks
           # build alone (npm ci + esbuild) plus the dist rsync reproduces both
           # dist dirs byte-identically to the full root build, so the step no
           # longer pays for the root install (and its npm prepare hooks) or the
           # full plugin build. The release PR's own CI re-verifies everything.
           if ! (cd src/hooks && env -u GH_TOKEN npm ci); then
-            echo "::error::npm ci (src/hooks) failed on ${BRANCH}; hook bundles not rebuilt."
+            echo "::error::npm ci (src/hooks) failed; hook bundles not rebuilt."
             exit 1
           fi
           if ! (cd src/hooks && env -u GH_TOKEN npm run build); then
-            echo "::error::npm run build failed on ${BRANCH}; hook bundles not rebuilt."
+            echo "::error::npm run build failed; hook bundles not rebuilt."
+            exit 1
+          fi
+          BUILT="$(mktemp -d "${TMPDIR:-/tmp}/ork-dist.XXXXXX")"
+          if ! cp -R src/hooks/dist/. "$BUILT/"; then
+            echo "::error::Could not keep the built bundles; hook bundles not rebuilt."
+            exit 1
+          fi
+          # The release branch is only where the built files land.
+          if ! git checkout --quiet --force -B "$BRANCH" "origin/${BRANCH}"; then
+            echo "::error::git checkout of ${BRANCH} failed; hook bundles not rebuilt."
+            exit 1
+          fi
+          # The sha this run checked out. If the push later fails, a different
+          # remote head means a newer run owns the rebuild, not this one.
+          CHECKED_SHA="$(git rev-parse HEAD)"
+          if ! cp -R "$BUILT/." src/hooks/dist/; then
+            echo "::error::Could not copy the built bundles onto ${BRANCH}; hook bundles not rebuilt."
             exit 1
           fi
           if ! rsync -a --checksum --exclude='*.map' --exclude='*.d.mts' --exclude='*.d.ts' src/hooks/dist/ plugins/ork/hooks/dist/; then

@@ -70,7 +70,7 @@ EOF
 # Push and create PR
 git push -u origin issue/123-fix
 
-gh pr create --base dev \
+gh pr create \
   --title "fix(#123): Resolve null pointer in user authentication" \
   --body "$(cat <<'EOF'
 ## Summary

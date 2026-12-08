@@ -2,7 +2,7 @@
 # OrchestKit Golden Test Structural Validation
 # =============================================================================
 # Validates golden test YAML schemas, scaffold integrity, and file expectations.
-# Runs on PR to main/dev. Manual trigger available.
+# Runs on PR to main. Manual trigger available.
 #
 # NOTE: Agent routing evaluation requires Claude CLI on the runner.
 # Without Claude CLI (GitHub Actions default), this runs in dry-run mode
@@ -22,7 +22,7 @@ name: "Eval: Golden Tests"
 on:
   # Run on PRs that touch index-related files
   pull_request:
-    branches: [main, dev]
+    branches: [main]
     paths:
       - 'scripts/generate-indexes.sh'
       - 'src/skills/**/SKILL.md'

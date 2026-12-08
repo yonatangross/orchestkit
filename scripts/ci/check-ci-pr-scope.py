@@ -4,7 +4,7 @@
 1. Quality Report (ci-report.yml, job generate-report) is not a required check.
    On pull_request it runs only when its coverage inputs change (src/hooks, the
    report generator, the workflow itself). It still runs on every push to main
-   and dev, in merge queues, nightly and on dispatch.
+   in merge queues, nightly and on dispatch.
 2. Unit Tests runs node 22 only on pull_request. "Unit Tests (node 22)" is a
    required check, so node 22 stays on every event. Node 20 keeps running on
    push, merge_group, schedule and dispatch.
@@ -72,8 +72,8 @@ push = mapping(on.get("push"))
 branches = push.get("branches") or []
 assert isinstance(branches, list)
 check(
-    "paths" not in push and set(branches) == {"main", "dev"},
-    "ci-report push to main and dev is unfiltered",
+    "paths" not in push and set(branches) == {"main"},
+    "ci-report push to main is unfiltered",
 )
 check("merge_group" in on, "ci-report still runs in merge queues")
 check("workflow_dispatch" in on, "ci-report can still be dispatched")

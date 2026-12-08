@@ -32,11 +32,9 @@ on:
 ```
 Branch strategy with protection rules:
 
-main (production) ─────●────────●──────>
-                       |        |
-dev (staging)  ─────●──●────●──●──────>
-                    |        |
-feature/*  ─────────●────────┘
+main (trunk)   ─────●─────●─────●─────>  release tag, human approved
+                    |     |     |
+feature/*  ─────────┘─────┘─────┘
                     ^
                     └─ PR required, CI checks, code review
 ```
@@ -46,22 +44,18 @@ feature/*  ─────────●────────┘
 main branch:
   - Require pull request before merging
   - Required approving reviews: 2
-  - Require status checks to pass (lint, test, security)
+  - Require one fan-in status check that needs every CI job
   - Require branches to be up to date before merging
   - Do not allow force pushes
   - Do not allow deletions
-
-dev branch:
-  - Require pull request before merging
-  - Required approving reviews: 1
-  - Require status checks to pass (lint, test)
 ```
 
 **Key rules:**
-- `main` requires PR + 2 approvals + all status checks passing before merge
-- `dev` requires PR + 1 approval + all status checks passing
-- Never allow direct commits or force pushes to `main` or `dev`
-- Feature branches must be created from `dev` and merged back via PR
+- `main` is the one long-lived branch: PR + 2 approvals + passing checks before merge
+- Never allow direct commits or force pushes to the trunk
+- Feature branches are cut from `main`, stay short, and merge back via PR
+- Gate the release, not a second branch: a release PR that a person merges
+- A repo that already runs a staging branch protects it with the same rules
 - Require branches to be up-to-date before merging to prevent integration gaps
 - Enable "Require linear history" to keep the commit graph clean and auditable
 
