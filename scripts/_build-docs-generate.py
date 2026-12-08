@@ -309,12 +309,27 @@ def sanitize_mdx_body(body: str) -> str:
     lines = body.split("\n")
     out = []
     in_code_block = False
+    long_fence = ""
 
     for line in lines:
         stripped = line.strip()
 
+        # A fence of four or more backticks holds shorter fences as text.
+        if long_fence:
+            if stripped.startswith(long_fence) and not stripped.strip("`"):
+                long_fence = ""
+                in_code_block = False
+            out.append(line)
+            continue
+
         # Track code fences
         if stripped.startswith("```"):
+            ticks = len(stripped) - len(stripped.lstrip("`"))
+            if not in_code_block and ticks >= 4:
+                in_code_block = True
+                long_fence = "`" * ticks
+                out.append(line)
+                continue
             if not in_code_block:
                 in_code_block = True
                 # Check for unsupported language
