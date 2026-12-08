@@ -1,16 +1,14 @@
 ---
 title: OrchestKit Agents Reference
-description: "Complete reference for all 33 OrchestKit agents: specialist subagents for code review, testing, security and architecture, with the tools each one uses."
+description: "Complete reference for all 29 OrchestKit agents: specialist subagents for code review, testing, security and architecture, with the tools each one uses."
 ---
 
 # OrchestKit Agents Reference
 
-OrchestKit includes **33 specialized agents**, AI personas with curated tools, skills, and behavioral directives.
+OrchestKit includes **29 specialized agents**, AI personas with curated tools, skills, and behavioral directives.
 
 | Agent | Model | Description |
 |-------|-------|-------------|
-| [Accessibility Specialist](/docs/reference/agents/accessibility-specialist) | sonnet | Accessibility expert: WCAG 2.2 audits, screen reader compat, keyboard navigation, ARIA patterns, automated a11y testing |
-| [AI Safety Auditor](/docs/reference/agents/ai-safety-auditor) | opus | AI safety and security auditor for LLM systems. Red teaming, prompt injection, jailbreak testing, guardrail validation, and OWASP LLM compliance |
 | [Backend System Architect](/docs/reference/agents/backend-system-architect) | inherit | Backend architect: REST/GraphQL APIs, database schemas, microservice boundaries, distributed systems, clean architecture |
 | [CI/CD Engineer](/docs/reference/agents/ci-cd-engineer) | sonnet | CI/CD specialist: GitHub Actions, GitLab CI pipelines, deployment automation, build optimization, caching, security scanning |
 | [Code Quality Reviewer](/docs/reference/agents/code-quality-reviewer) | opus | Code quality reviewer: bug detection, security vulnerabilities, performance issues, linting, type checking, test coverage |
@@ -18,7 +16,6 @@ OrchestKit includes **33 specialized agents**, AI personas with curated tools, s
 | [Data Pipeline Engineer](/docs/reference/agents/data-pipeline-engineer) | sonnet | Data pipeline specialist: embeddings, chunking strategies, vector indexes, data transformation for AI consumption |
 | [Database Engineer](/docs/reference/agents/database-engineer) | sonnet | PostgreSQL, MySQL and MariaDB specialist: schema design, migrations, query optimization, pgvector/full-text search, Alembic and plain-SQL migrations |
 | [Debug Investigator](/docs/reference/agents/debug-investigator) | sonnet | Debug specialist: root cause, execution path, log and stack trace analysis. Use for bugs, crashes and flaky tests; changes no code |
-| [Demo Producer](/docs/reference/agents/demo-producer) | sonnet | Demo video producer for skills, agents, plugins, tutorials, CLI tools and code walkthroughs: VHS terminal recording, Remotion. Use for showcase, marketing or process films |
 | [Deployment Manager](/docs/reference/agents/deployment-manager) | sonnet | Deployment specialist: production releases, rollback procedures, feature flags, blue-green/zero-downtime deployments |
 | [Design System Architect](/docs/reference/agents/design-system-architect) | sonnet | Design system architect: token hierarchies, theming strategies, component library design, Figma-to-code pipelines, and design governance |
 | [Emulate Engineer](/docs/reference/agents/emulate-engineer) | haiku | Stateful API emulation via Vercel emulate: GitHub, Google, Slack, Apple, Entra, AWS, MongoDB, Okta, Resend, Stripe, Clerk, Linear, webhooks, port isolation, Next.js. Use to replace flaky API mocks |
@@ -37,7 +34,6 @@ OrchestKit includes **33 specialized agents**, AI personas with curated tools, s
 | [Python Performance Engineer](/docs/reference/agents/python-performance-engineer) | sonnet | Python performance: profiling, memory optimization, async performance, database query optimization, caching, load testing |
 | [Release Engineer](/docs/reference/agents/release-engineer) | haiku | Release and versioning specialist for GitHub releases, milestones, changelogs, semantic versioning and release automation. Needs a git repository cwd; spawn it from inside the target repo (it runs in its own worktree) |
 | [Security Auditor](/docs/reference/agents/security-auditor) | opus | Security auditor: vulnerability scanning, dependency audits, OWASP Top 10 compliance, secrets detection, remediation. Use for a whole-codebase or dependency audit; for pending changes only, the built-in /security-review is lighter |
-| [Security Layer Auditor](/docs/reference/agents/security-layer-auditor) | opus | Security layer auditor who verifies defense-in-depth implementation across 8 security layers, from edge to storage, ensuring comprehensive protection |
 | [System Design Reviewer](/docs/reference/agents/system-design-reviewer) | opus | System design reviewer who evaluates implementation plans against scale, data, security, UX, and coherence criteria before code is written |
 | [Test Generator](/docs/reference/agents/test-generator) | sonnet | Test specialist: coverage gap analysis, unit/integration test generation, fixtures, API mocking (MSW), HTTP recording |
 | [Web Research Analyst](/docs/reference/agents/web-research-analyst) | sonnet | Web research: browser automation, Tavily API, competitive intelligence, documentation capture, technical recon |

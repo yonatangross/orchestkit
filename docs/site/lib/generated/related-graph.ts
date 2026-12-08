@@ -309,14 +309,6 @@ export const RELATED_GRAPH: RelatedGraphData = {
       "title": "OrchestKit Agents Reference",
       "inbound": 1
     },
-    "/docs/reference/agents/accessibility-specialist": {
-      "title": "Accessibility Specialist",
-      "inbound": 6
-    },
-    "/docs/reference/agents/ai-safety-auditor": {
-      "title": "AI Safety Auditor",
-      "inbound": 4
-    },
     "/docs/reference/agents/backend-system-architect": {
       "title": "Backend System Architect",
       "inbound": 5
@@ -331,7 +323,7 @@ export const RELATED_GRAPH: RelatedGraphData = {
     },
     "/docs/reference/agents/component-curator": {
       "title": "Component Curator",
-      "inbound": 6
+      "inbound": 5
     },
     "/docs/reference/agents/data-pipeline-engineer": {
       "title": "Data Pipeline Engineer",
@@ -345,17 +337,13 @@ export const RELATED_GRAPH: RelatedGraphData = {
       "title": "Debug Investigator",
       "inbound": 6
     },
-    "/docs/reference/agents/demo-producer": {
-      "title": "Demo Producer",
-      "inbound": 2
-    },
     "/docs/reference/agents/deployment-manager": {
       "title": "Deployment Manager",
       "inbound": 6
     },
     "/docs/reference/agents/design-system-architect": {
       "title": "Design System Architect",
-      "inbound": 6
+      "inbound": 5
     },
     "/docs/reference/agents/emulate-engineer": {
       "title": "Emulate Engineer",
@@ -375,11 +363,11 @@ export const RELATED_GRAPH: RelatedGraphData = {
     },
     "/docs/reference/agents/frontend-performance-engineer": {
       "title": "Frontend Performance Engineer",
-      "inbound": 6
+      "inbound": 5
     },
     "/docs/reference/agents/frontend-ui-developer": {
       "title": "Frontend UI Developer",
-      "inbound": 6
+      "inbound": 5
     },
     "/docs/reference/agents/git-operations-engineer": {
       "title": "Git Operations Engineer",
@@ -419,15 +407,11 @@ export const RELATED_GRAPH: RelatedGraphData = {
     },
     "/docs/reference/agents/security-auditor": {
       "title": "Security Auditor",
-      "inbound": 4
-    },
-    "/docs/reference/agents/security-layer-auditor": {
-      "title": "Security Layer Auditor",
-      "inbound": 3
+      "inbound": 2
     },
     "/docs/reference/agents/system-design-reviewer": {
       "title": "System Design Reviewer",
-      "inbound": 2
+      "inbound": 1
     },
     "/docs/reference/agents/test-generator": {
       "title": "Test Generator",
@@ -657,10 +641,6 @@ export const RELATED_GRAPH: RelatedGraphData = {
       "title": "Commit",
       "inbound": 3
     },
-    "/docs/reference/skills/competitive-analysis": {
-      "title": "Competitive Analysis",
-      "inbound": 2
-    },
     "/docs/reference/skills/component-search": {
       "title": "Component Search",
       "inbound": 7
@@ -707,7 +687,7 @@ export const RELATED_GRAPH: RelatedGraphData = {
     },
     "/docs/reference/skills/demo-producer": {
       "title": "Demo Producer",
-      "inbound": 3
+      "inbound": 2
     },
     "/docs/reference/skills/design-context-extract": {
       "title": "Design Context Extract",
@@ -969,14 +949,6 @@ export const RELATED_GRAPH: RelatedGraphData = {
       "title": "Implement: Rules",
       "inbound": 1
     },
-    "/docs/reference/skills/issue-progress-tracking": {
-      "title": "Issue Progress Tracking",
-      "inbound": 3
-    },
-    "/docs/reference/skills/market-sizing": {
-      "title": "Market Sizing",
-      "inbound": 2
-    },
     "/docs/reference/skills/mcp-visual-output": {
       "title": "MCP Visual Output",
       "inbound": 2
@@ -1051,7 +1023,7 @@ export const RELATED_GRAPH: RelatedGraphData = {
     },
     "/docs/reference/skills/security-patterns": {
       "title": "Security Patterns",
-      "inbound": 11
+      "inbound": 9
     },
     "/docs/reference/skills/setup": {
       "title": "Setup",
@@ -1562,8 +1534,6 @@ export const RELATED_GRAPH: RelatedGraphData = {
       "/docs/reference/skills"
     ],
     "/docs/reference/agents": [
-      "/docs/reference/agents/accessibility-specialist",
-      "/docs/reference/agents/ai-safety-auditor",
       "/docs/reference/agents/backend-system-architect",
       "/docs/reference/agents/ci-cd-engineer",
       "/docs/reference/agents/code-quality-reviewer",
@@ -1571,7 +1541,6 @@ export const RELATED_GRAPH: RelatedGraphData = {
       "/docs/reference/agents/data-pipeline-engineer",
       "/docs/reference/agents/database-engineer",
       "/docs/reference/agents/debug-investigator",
-      "/docs/reference/agents/demo-producer",
       "/docs/reference/agents/deployment-manager",
       "/docs/reference/agents/design-system-architect",
       "/docs/reference/agents/emulate-engineer",
@@ -1590,22 +1559,10 @@ export const RELATED_GRAPH: RelatedGraphData = {
       "/docs/reference/agents/python-performance-engineer",
       "/docs/reference/agents/release-engineer",
       "/docs/reference/agents/security-auditor",
-      "/docs/reference/agents/security-layer-auditor",
       "/docs/reference/agents/system-design-reviewer",
       "/docs/reference/agents/test-generator",
       "/docs/reference/agents/web-research-analyst",
       "/docs/reference/agents/workflow-architect"
-    ],
-    "/docs/reference/agents/accessibility-specialist": [
-      "/docs/reference/agents/component-curator",
-      "/docs/reference/agents/design-system-architect",
-      "/docs/reference/agents/frontend-performance-engineer",
-      "/docs/reference/agents/frontend-ui-developer"
-    ],
-    "/docs/reference/agents/ai-safety-auditor": [
-      "/docs/reference/agents/security-auditor",
-      "/docs/reference/agents/security-layer-auditor",
-      "/docs/reference/skills/security-patterns"
     ],
     "/docs/reference/agents/backend-system-architect": [
       "/docs/reference/agents/database-engineer",
@@ -1630,7 +1587,6 @@ export const RELATED_GRAPH: RelatedGraphData = {
       "/docs/reference/skills/testing-unit"
     ],
     "/docs/reference/agents/component-curator": [
-      "/docs/reference/agents/accessibility-specialist",
       "/docs/reference/agents/design-system-architect",
       "/docs/reference/agents/frontend-performance-engineer",
       "/docs/reference/agents/frontend-ui-developer",
@@ -1650,10 +1606,6 @@ export const RELATED_GRAPH: RelatedGraphData = {
       "/docs/reference/agents/test-generator",
       "/docs/reference/skills/fix-issue"
     ],
-    "/docs/reference/agents/demo-producer": [
-      "/docs/reference/agents/system-design-reviewer",
-      "/docs/reference/skills/demo-producer"
-    ],
     "/docs/reference/agents/deployment-manager": [
       "/docs/reference/agents/ci-cd-engineer",
       "/docs/reference/agents/infrastructure-architect",
@@ -1661,7 +1613,6 @@ export const RELATED_GRAPH: RelatedGraphData = {
       "/docs/reference/agents/release-engineer"
     ],
     "/docs/reference/agents/design-system-architect": [
-      "/docs/reference/agents/accessibility-specialist",
       "/docs/reference/agents/component-curator",
       "/docs/reference/agents/frontend-performance-engineer",
       "/docs/reference/agents/frontend-ui-developer",
@@ -1697,13 +1648,11 @@ export const RELATED_GRAPH: RelatedGraphData = {
       "/docs/reference/skills/expect"
     ],
     "/docs/reference/agents/frontend-performance-engineer": [
-      "/docs/reference/agents/accessibility-specialist",
       "/docs/reference/agents/component-curator",
       "/docs/reference/agents/design-system-architect",
       "/docs/reference/agents/frontend-ui-developer"
     ],
     "/docs/reference/agents/frontend-ui-developer": [
-      "/docs/reference/agents/accessibility-specialist",
       "/docs/reference/agents/component-curator",
       "/docs/reference/agents/design-system-architect",
       "/docs/reference/agents/frontend-performance-engineer",
@@ -1752,17 +1701,9 @@ export const RELATED_GRAPH: RelatedGraphData = {
       "/docs/reference/agents/monitoring-engineer"
     ],
     "/docs/reference/agents/security-auditor": [
-      "/docs/reference/agents/ai-safety-auditor",
-      "/docs/reference/agents/security-layer-auditor",
-      "/docs/reference/skills/security-patterns"
-    ],
-    "/docs/reference/agents/security-layer-auditor": [
-      "/docs/reference/agents/ai-safety-auditor",
-      "/docs/reference/agents/security-auditor",
       "/docs/reference/skills/security-patterns"
     ],
     "/docs/reference/agents/system-design-reviewer": [
-      "/docs/reference/agents/demo-producer",
       "/docs/reference/skills/security-patterns",
       "/docs/reference/skills/visualize-plan"
     ],
@@ -1943,7 +1884,6 @@ export const RELATED_GRAPH: RelatedGraphData = {
       "/docs/reference/skills/ci-debug",
       "/docs/reference/skills/code-review-playbook",
       "/docs/reference/skills/commit",
-      "/docs/reference/skills/competitive-analysis",
       "/docs/reference/skills/component-search",
       "/docs/reference/skills/configure",
       "/docs/reference/skills/cover",
@@ -1969,8 +1909,6 @@ export const RELATED_GRAPH: RelatedGraphData = {
       "/docs/reference/skills/glyph",
       "/docs/reference/skills/help",
       "/docs/reference/skills/implement",
-      "/docs/reference/skills/issue-progress-tracking",
-      "/docs/reference/skills/market-sizing",
       "/docs/reference/skills/mcp-visual-output",
       "/docs/reference/skills/memory",
       "/docs/reference/skills/page-serve",
@@ -2041,7 +1979,6 @@ export const RELATED_GRAPH: RelatedGraphData = {
     "/docs/reference/skills/ci-debug": [],
     "/docs/reference/skills/code-review-playbook": [],
     "/docs/reference/skills/commit": [],
-    "/docs/reference/skills/competitive-analysis": [],
     "/docs/reference/skills/component-search": [],
     "/docs/reference/skills/configure": [
       "/docs/reference/skills/configure/references/cc-version-settings",
@@ -2312,8 +2249,6 @@ export const RELATED_GRAPH: RelatedGraphData = {
     "/docs/reference/skills/implement/rules": [
       "/docs/reference/skills/implement"
     ],
-    "/docs/reference/skills/issue-progress-tracking": [],
-    "/docs/reference/skills/market-sizing": [],
     "/docs/reference/skills/mcp-visual-output": [],
     "/docs/reference/skills/memory": [],
     "/docs/reference/skills/page-serve": [],
@@ -2445,13 +2380,11 @@ export const RELATED_GRAPH: RelatedGraphData = {
       "/docs/reference/skills/emulate-seed",
       "/docs/reference/skills/fix-issue",
       "/docs/reference/skills/github-operations",
-      "/docs/reference/skills/issue-progress-tracking",
       "/docs/reference/skills/setup",
       "/docs/reference/skills/telemetry-inspect",
       "/docs/reference/skills/web-research-workflow"
     ],
     "/docs/skills/by-category/frontend": [
-      "/docs/reference/agents/accessibility-specialist",
       "/docs/reference/agents/component-curator",
       "/docs/reference/agents/design-system-architect",
       "/docs/reference/agents/frontend-performance-engineer",
@@ -2467,15 +2400,12 @@ export const RELATED_GRAPH: RelatedGraphData = {
       "/docs/reference/agents/market-intelligence",
       "/docs/reference/agents/product-strategist",
       "/docs/reference/skills/business-case",
-      "/docs/reference/skills/competitive-analysis",
       "/docs/reference/skills/demo-producer",
-      "/docs/reference/skills/market-sizing",
       "/docs/reference/skills/prd-to-goal",
       "/docs/reference/skills/product-frameworks",
       "/docs/reference/skills/write-prd"
     ],
     "/docs/skills/by-category/security": [
-      "/docs/reference/agents/ai-safety-auditor",
       "/docs/reference/agents/security-auditor",
       "/docs/reference/skills/browser-tools",
       "/docs/reference/skills/design-context-extract",
@@ -2531,7 +2461,6 @@ export const RELATED_GRAPH: RelatedGraphData = {
       "/docs/reference/skills/glyph",
       "/docs/reference/skills/help",
       "/docs/reference/skills/implement",
-      "/docs/reference/skills/issue-progress-tracking",
       "/docs/reference/skills/memory",
       "/docs/reference/skills/page-serve",
       "/docs/reference/skills/performance",

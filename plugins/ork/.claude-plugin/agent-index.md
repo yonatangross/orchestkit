@@ -10,15 +10,12 @@
 |event-driven-architect:{event-driven-architect.md}|designing messaging or async workflows
 |python-performance-engineer:{python-performance-engineer.md}|Python
 |# Frontend & UI
-|accessibility-specialist:{accessibility-specialist.md}|a UI needs an accessibility audit or fix
 |component-curator:{component-curator.md}|Component,Use
 |design-system-architect:{design-system-architect.md}|Design
 |frontend-performance-engineer:{frontend-performance-engineer.md}|Core,Performance,RUM,Vitals,Web
 |frontend-ui-developer:{frontend-ui-developer.md}|building or reworking React UI components
 |# Security
-|ai-safety-auditor:{ai-safety-auditor.md}|an LLM feature needs a safety or red-team audit
 |security-auditor:{security-auditor.md}|a whole-codebase or dependency audit; for pending changes only,the built-in /security-review is lighter
-|security-layer-auditor:{security-layer-auditor.md}|Security
 |# DevOps & Infrastructure
 |ci-cd-engineer:{ci-cd-engineer.md}|Actions,CI
 |deployment-manager:{deployment-manager.md}|Deployment
@@ -44,7 +41,6 @@
 |# Git Operations
 |git-operations-engineer:{git-operations-engineer.md}|Git,Needs
 |# Design & Architecture
-|demo-producer:{demo-producer.md}|showcase,marketing or process films
 |system-design-reviewer:{system-design-reviewer.md}|System,UX
 |# Research & Analysis
 |web-research-analyst:{web-research-analyst.md}|API,Tavily,Web

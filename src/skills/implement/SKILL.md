@@ -379,7 +379,7 @@ else:
 
 ### Issue Tracking
 
-If working on a GitHub issue, run the Start Work ceremony from `issue-progress-tracking` and post progress comments after major phases.
+If working on a GitHub issue, move it to in-progress, comment on it, and post progress comments after major phases.
 
 ### Feedback Loop
 
@@ -473,7 +473,6 @@ Done means all of these hold:
 
 - `ork:explore`: Explore codebase before implementing
 - `ork:verify`: Verify implementations work correctly
-- `ork:issue-progress-tracking`: Auto-updates GitHub issues with commit progress
 
 ## References
 

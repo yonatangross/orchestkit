@@ -31,7 +31,7 @@ Channel: alpha (v7.0.0-alpha.1)
 
 ```
 Installed Plugins: 1
-- ork: 67 skills, 32 agents, 218 hook entries
+- ork: 64 skills, 29 agents, 218 hook entries
 ```
 
 ## Skills Validation

@@ -108,11 +108,8 @@ export const SPECIALIST_DOMAINS: ReadonlyArray<{ agent: string; pattern: RegExp 
  * new agent cannot land unclassified (#4630). Exported for that test.
  */
 export const NOT_ROUTED: Readonly<Record<string, string>> = {
-  'ork:accessibility-specialist': 'WCAG words also appear in frontend tasks; frontend row owns them',
-  'ork:ai-safety-auditor': 'overlaps security-auditor, which owns security phrasing',
   'ork:component-curator': 'spawned by the component-search skill, not from free text',
   'ork:data-pipeline-engineer': 'embedding and chunking words overlap llm-integrator; no narrow phrase',
-  'ork:demo-producer': 'no skill spawns it (the demo-producer skill runs inline); reached by a direct Task call only',
   'ork:design-system-architect': 'design token words overlap frontend tasks',
   'ork:emulate-engineer': 'spawned by the emulate-seed skill',
   'ork:eval-runner': 'spawned by eval skills, not from free text',
@@ -125,7 +122,6 @@ export const NOT_ROUTED: Readonly<Record<string, string>> = {
   'ork:multimodal-specialist': 'no narrow phrase that does not overlap other rows',
   'ork:product-strategist': 'product phrasing is too broad for an ask prompt',
   'ork:python-performance-engineer': 'slow query phrasing is owned by database-engineer',
-  'ork:security-layer-auditor': 'security phrasing is owned by security-auditor',
   'ork:system-design-reviewer': 'review phrasing is owned by code-quality-reviewer',
   'ork:workflow-architect': 'the mixed-concern fallback; general-purpose tasks are its domain',
 };
