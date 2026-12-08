@@ -1,0 +1,12 @@
+{
+  "slug": "remove-ork-extras",
+  "source": "docs/refactor--remove-ork-extras/index.html",
+  "title": "ork-extras is removed: what happens to your install",
+  "description": "The opt-in ork-extras plugin is gone and its two skills, distributed-systems and swarm-migrate, ship in ork. Pick what you had installed to see what Claude Code does with the old plugin and what you need to do.",
+  "tags": [
+    "plugins",
+    "skills",
+    "marketplace"
+  ],
+  "date": "2026-12-07"
+}

@@ -5,7 +5,7 @@
 // Sources:
 //   hosts, order, names   docs/site/lib/host-installs.ts (HOST_INSTALLS)
 //   per-host sets         scripts/lib/library-hosts.js (the pack manifests)
-//   Claude Code skills    plugins/ork/skills, plus plugins/ork-extras/skills as extraSkills
+//   Claude Code skills    plugins/ork/skills
 //   Claude Code agents    plugins/ork/agents/*.md
 //   Claude Code hooks     the README's stamped ork:hooks marker (bin/count-hooks.sh via stamp-counts.sh)
 //   minimum version       shared/cc-support.json supported_floor (Claude Code only)
@@ -87,7 +87,7 @@ const size = (set) => (Array.isArray(set) ? set.length : null);
 const HOOKS_NOT_YET = { cursor: 4004, codex: 4004, pi: 4004 };
 const HOOKS_MEASURED_NONE = new Set(['muse', 'agy', 'opencode']);
 const AGENTS_MEASURED_NONE = new Set(['muse', 'opencode']);
-// Agents: Cursor's marketplace (ork, ork-extras), Codex's roles, Devin's and Antigravity's
+// Agents: Cursor's marketplace (ork), Codex's roles, Devin's and Antigravity's
 // claude-code plugin import all come from a pack. Devin is read in its own branch below.
 const AGENTS_READ = new Set(['cursor', 'codex', 'agy']);
 
@@ -117,25 +117,14 @@ function devinHooks(root) {
   }
 }
 
-function skillNames(dir) {
-  try {
-    return fs.readdirSync(dir, { withFileTypes: true }).filter((e) => e.isDirectory() && !e.name.startsWith('.')).map((e) => e.name);
-  } catch {
-    return [];
-  }
-}
-
-// skills is what the host's core install gives; extraSkills is what the opt-in ork-extras plugin
-// adds on top (null where the host has no ork-extras), so a core install is never shown the total.
+// skills is what the host's install gives.
 function buildCompatRows(root) {
   const sets = buildLibraryHosts(root);
-  const extrasNames = new Set(skillNames(path.join(root, 'plugins/ork-extras/skills')));
   return hostOrder(root).map(({ id, name }) => {
     const s = sets[id] || { skills: null, agents: null, hooks: 'unknown' };
-    const row = { id, name, route: ROUTE[id] || '?', minVersion: null, roles: null, hooksIssue: null, extraSkills: null };
+    const row = { id, name, route: ROUTE[id] || '?', minVersion: null, roles: null, hooksIssue: null };
     if (id === 'claude') {
       row.skills = countDirs(path.join(root, 'plugins/ork/skills'));
-      row.extraSkills = extrasNames.size || null;
       row.agents = countFiles(path.join(root, 'plugins/ork/agents'), '.md');
       row.hooks = stampedHooks(root);
       row.minVersion = ccFloor(root);
@@ -152,10 +141,7 @@ function buildCompatRows(root) {
       row.agents = countFiles(path.join(root, 'plugins/ork/agents'), '.md');
       row.hooks = devinHooks(root);
     } else {
-      // Only Cursor installs ork-extras as its own plugin; a skills.sh starter is one install.
-      const extra = id === 'cursor' && Array.isArray(s.skills) ? s.skills.filter((n) => extrasNames.has(n)).length : 0;
-      row.skills = Array.isArray(s.skills) ? s.skills.length - extra : null;
-      row.extraSkills = extra || null;
+      row.skills = Array.isArray(s.skills) ? s.skills.length : null;
       row.roles = Array.isArray(s.roles) && s.roles.length ? s.roles.length : null;
       row.agents = AGENTS_READ.has(id) && !row.roles ? size(s.agents) : AGENTS_MEASURED_NONE.has(id) ? 'none' : null;
       row.hooks = HOOKS_NOT_YET[id] ? 'not yet' : HOOKS_MEASURED_NONE.has(id) ? 'none' : null;
@@ -170,10 +156,6 @@ function cell(v) {
   return String(v);
 }
 
-function skillsCell(r) {
-  return r.extraSkills ? `${cell(r.skills)} + ${r.extraSkills} ork-extras` : cell(r.skills);
-}
-
 function hooksCell(r) {
   return r.hooks === 'not yet' && r.hooksIssue ? `not yet (#${r.hooksIssue})` : cell(r.hooks);
 }
@@ -186,10 +168,10 @@ function renderCompatMarkdown(rows) {
   for (const r of rows) {
     const agents = r.roles ? `${r.roles} roles` : cell(r.agents);
     const needs = r.minVersion ? `${r.name} ${r.minVersion} or newer` : '';
-    lines.push(`| ${r.name} | ${skillsCell(r)} | ${agents} | ${hooksCell(r)} | ${r.route} | ${needs} |`);
+    lines.push(`| ${r.name} | ${cell(r.skills)} | ${agents} | ${hooksCell(r)} | ${r.route} | ${needs} |`);
   }
   lines.push('');
-  lines.push('`+ N ork-extras` is the opt-in second plugin, installed on its own. `?` means not measured yet, never zero. `none` is a measured zero: the host was read and the pack registers nothing there. `not yet` means a tracked issue will bring it. Devin hooks are the hooks.json entries that land on the events Devin fires.');
+  lines.push('`?` means not measured yet, never zero. `none` is a measured zero: the host was read and the pack registers nothing there. `not yet` means a tracked issue will bring it. Devin hooks are the hooks.json entries that land on the events Devin fires.');
   return lines.join('\n');
 }
 

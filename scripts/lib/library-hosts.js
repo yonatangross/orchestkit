@@ -10,7 +10,7 @@
 //
 //   claude    every skill, agent and hook of the library (the source of the data)
 //   cursor    .cursor-plugin/marketplace.json: the skills and agents of each listed plugin
-//             (ork and ork-extras). Hook scripts are not registered there.
+//             (ork). Hook scripts are not registered there.
 //   codex     plugins/ork-codex/skills (ork-<name>) and plugins/ork-codex/roles (4 roles).
 //   pi        package.json pi.skills (plugins/ork/skills)
 //   muse, agy   plugins/ork sets: both import the Claude Code plugin (measured

@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ork-extras is removed: what happens to your install</title>
+<meta name="description" content="Pick what you had installed and see what changes after the ork-extras plugin is removed from the OrchestKit marketplace.">
+<style>
+:root{color-scheme:light dark;--line:#8884;--accent:#0e7c86}
+body{font:16px/1.5 system-ui,sans-serif;max-width:44rem;margin:0 auto;padding:1.5rem 1rem}
+h1{font-size:1.4rem}
+button{font:inherit;padding:.45rem .8rem;margin:0 .4rem .4rem 0;border:1px solid var(--line);border-radius:.4rem;background:transparent;color:inherit;cursor:pointer}
+button[aria-pressed="true"]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+dl{border:1px solid var(--line);border-radius:.5rem;padding:1rem}
+dt{font-weight:600}
+dd{margin:0 0 .8rem}
+code{font-size:.92em}
+</style>
+<!-- ork-lab-head:start --><meta property="og:type" content="website"><meta property="og:site_name" content="OrchestKit"><meta property="og:title" content="ork-extras is removed: what happens to your install"><meta property="og:description" content="The opt-in ork-extras plugin is gone and its two skills, distributed-systems and swarm-migrate, ship in ork. Pick what you had installed to see what Claude Code does with the old plugin and what you need to do."><meta property="og:url" content="https://orchestkit.dev/lab/remove-ork-extras.html"><meta property="og:image" content="https://orchestkit.dev/opengraph-image"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="ork-extras is removed: what happens to your install"><meta name="twitter:description" content="The opt-in ork-extras plugin is gone and its two skills, distributed-systems and swarm-migrate, ship in ork. Pick what you had installed to see what Claude Code does with the old plugin and what you need to do."><meta name="twitter:image" content="https://orchestkit.dev/opengraph-image"><!-- ork-lab-head:end --></head>
+<body>
+<h1>ork-extras is removed: what happens to your install</h1>
+<p>The plugin carried two skills, <code>distributed-systems</code> and <code>swarm-migrate</code>. Both now ship in <code>ork</code>, typed by you and not listed to the model.</p>
+<div role="group" aria-label="What you had installed">
+  <button type="button" data-k="both" aria-pressed="true">ork and ork-extras</button>
+  <button type="button" data-k="alpha" aria-pressed="false">ork-alpha and ork-extras</button>
+  <button type="button" data-k="alone" aria-pressed="false">ork-extras only</button>
+  <button type="button" data-k="core" aria-pressed="false">ork only</button>
+</div>
+<dl aria-live="polite">
+  <dt>The old plugin</dt><dd id="plugin"></dd>
+  <dt>The two skills</dt><dd id="skills"></dd>
+  <dt>What you do</dt><dd id="action"></dd>
+</dl>
+<script>
+const GONE = "The marketplace maps ork-extras to null, so Claude Code drops the old key and shows a Removed notice.";
+const CASES = {
+  both: [GONE, "In ork, as /ork:distributed-systems and /ork:swarm-migrate, once the next stable release is out.", "Nothing, apart from typing the new names."],
+  alpha: [GONE, "In ork-alpha as soon as this merges, since it tracks main.", "Nothing, apart from typing the new names."],
+  alone: [GONE, "In ork only.", "Install it: /plugin install ork@orchestkit"],
+  core: ["You never had it.", "New in your ork install after the next stable release.", "Nothing."],
+};
+const buttons = [...document.querySelectorAll("button[data-k]")];
+function show(key) {
+  const [plugin, skills, action] = CASES[key];
+  document.getElementById("plugin").textContent = plugin;
+  document.getElementById("skills").textContent = skills;
+  document.getElementById("action").textContent = action;
+  for (const b of buttons) b.setAttribute("aria-pressed", String(b.dataset.k === key));
+}
+for (const b of buttons) b.addEventListener("click", () => show(b.dataset.k));
+show("both");
+</script>
+<!-- ork-lab-chrome:start --><footer id="ork-lab-chrome" style="position:relative;z-index:2147483000;clear:both;box-sizing:border-box;width:100%;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 24px;margin:48px 0 0;padding:16px 24px;border:0;border-top:1px solid rgba(148,163,184,.25);background:#0d1017;color:#cbd5e1;font:14px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;text-align:left"><a href="/" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0;color:#f8fafc;font-weight:700">OrchestKit</a><nav aria-label="OrchestKit site" style="display:flex;flex-wrap:wrap;gap:8px 20px;margin:0;padding:0"><a href="/docs" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">Read the docs</a><a href="/docs/getting-started/installation" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">Install</a><a href="/docs/showcase/lab" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">More playgrounds</a><a href="https://github.com/yonatangross/orchestkit" rel="noopener" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">GitHub</a></nav></footer><script>(function(){var f=document.getElementById("ork-lab-chrome"),framed;try{framed=window.self!==window.top}catch(e){framed=true}if(framed){if(f)f.remove();return}var h=location.hostname;if(h==="localhost"||h==="127.0.0.1")return;try{var b=JSON.stringify({project_id:"orchestkit",events:[{name:"page_view",path:location.pathname,referrer:document.referrer||"",timestamp:new Date().toISOString()}]});if(navigator.sendBeacon){navigator.sendBeacon("/api/analytics",new Blob([b],{type:"application/json"}))}else{fetch("/api/analytics",{method:"POST",headers:{"Content-Type":"application/json"},body:b,keepalive:true}).catch(function(){return null})}}catch(e){return null}})();</script><!-- ork-lab-chrome:end --></body>
+</html>

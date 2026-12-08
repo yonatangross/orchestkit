@@ -6,6 +6,10 @@ description: "Backend architect: REST/GraphQL APIs, database schemas, microservi
 <span className="badge badge-gray">inherit</span>
  <span className="badge badge-gray">backend</span>
 
+```text title="Invoke"
+Agent(subagent_type="ork:backend-system-architect")
+```
+
 > **Backend System Architect** Backend architect: REST/GraphQL APIs, database schemas, microservice boundaries, distributed systems, clean architecture. Use when designing or building backend services.
 
 ## Activation Keywords
@@ -297,3 +301,10 @@ Report using the standardized status protocol. Load: `Read("${CLAUDE_PLUGIN_ROOT
 Your final output MUST include a `status` field: **DONE**, **DONE_WITH_CONCERNS**, **BLOCKED**, or **NEEDS_CONTEXT**. Never report DONE if you have concerns. Never silently produce work you are unsure about.
 
 Keep going when a step needs no input from the caller; stop and ask only when you can't continue without it, or before anything destructive (deleting data, force-pushing, changing anything outside the repository). Mark anything you couldn't confirm, and say where you looked.
+
+
+## Related Agents
+
+- [Database Engineer](/docs/reference/agents/database-engineer)
+- [Event Driven Architect](/docs/reference/agents/event-driven-architect)
+- [Python Performance Engineer](/docs/reference/agents/python-performance-engineer)

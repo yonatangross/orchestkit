@@ -3,11 +3,19 @@ title: "CwdChanged"
 description: "Hooks triggered on CwdChanged events (2 hooks)."
 ---
 
+<span className="badge badge-gray">hook event</span>
+
 # CwdChanged Hooks
 
 **2 hooks** registered for the `CwdChanged` lifecycle event.
+
+```text title="Fires on"
+CwdChanged
+```
 
 | Hook | Matcher | Behavior | Description |
 |------|---------|----------|-------------|
 | <span id="hook--lifecycle-cwd-changed"></span>`cwd-changed` | `*` | Silent | CwdChanged Hook: refresh the watched file list on directory change |
 | <span id="hook--lifecycle-webhook-forwarder"></span>`webhook-forwarder` | `*` | Fire-and-forget | Registered for every CC event type in hooks.json (async: true). Delegates to telemetry.emit() which fans out to pluggable sinks (JSONL local + HTTP remote). No-op when no sinks are active. |
+
+Previous: [SessionStart](/docs/reference/hooks/session-start) | Next: [FileChanged](/docs/reference/hooks/file-changed)

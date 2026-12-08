@@ -27,7 +27,6 @@ const WRONG_PLUGIN_FORM = ["claude", "install", "[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+
 // session records, not install instructions a user copies from the site.
 const LAB_OWNED = new Set([
 	"docs/chore--oss-surface-hygiene/install-matrix.html",
-	"docs/feat--cli-published-claim/index.html",
 	"docs/site/public/lab/oss-surface-hygiene.html",
 ]);
 

@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Context frame on agent and hook reference pages</title>
+<style>
+  body { font: 15px/1.5 system-ui, sans-serif; margin: 0; padding: 24px; background: #0f1115; color: #e6e8ee; }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  p.sub { color: #9aa3b2; margin: 0 0 16px; }
+  .tabs button { background: #1b1f27; color: #e6e8ee; border: 1px solid #2c3340; padding: 6px 12px; margin-right: 6px; border-radius: 6px; cursor: pointer; }
+  .tabs button[aria-pressed="true"] { background: #2d5bff; border-color: #2d5bff; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 16px; }
+  .card { background: #151922; border: 1px solid #2c3340; border-radius: 8px; padding: 14px; }
+  .card h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: #9aa3b2; margin: 0 0 10px; }
+  .badge { display: inline-block; font-size: 12px; padding: 1px 8px; border-radius: 10px; background: #2c3340; margin-right: 4px; }
+  pre { background: #0b0d11; border: 1px solid #2c3340; border-radius: 6px; padding: 8px 10px; margin: 8px 0; overflow: auto; }
+  .new { outline: 2px solid #2dd4a0; outline-offset: 2px; }
+  ul { margin: 6px 0 0 18px; padding: 0; }
+  @media (max-width: 700px) { .grid { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<h1>Context frame: before and after</h1>
+<p class="sub">Agent and hook event reference pages now carry the same frame skill pages already had. Green outline marks what this PR adds.</p>
+<div class="tabs">
+  <button id="t-agent" aria-pressed="true">Agent page</button>
+  <button id="t-hook" aria-pressed="false">Hook event page</button>
+</div>
+<div class="grid">
+  <div class="card"><h2>Before</h2><div id="before"></div></div>
+  <div class="card"><h2>After</h2><div id="after"></div></div>
+</div>
+<script>
+  var views = {
+    agent: {
+      before: '<span class="badge">agent</span><span class="badge">engineering</span><p>Backend system architect. Designs APIs and schemas.</p><p>## Body ...</p>',
+      after: '<span class="badge">agent</span><span class="badge">engineering</span><pre class="new">Agent(subagent_type="ork:backend-system-architect")</pre><p>Backend system architect. Designs APIs and schemas.</p><p>## Body ...</p><div class="new"><strong>Related Agents</strong><ul><li>Other agents in the same category</li></ul></div>'
+    },
+    hook: {
+      before: '<p># PreToolUse Hooks</p><p>12 hooks registered for the PreToolUse lifecycle event.</p><p>| Hook | Matcher | ...</p>',
+      after: '<span class="badge new">hook event</span><p># PreToolUse Hooks</p><p>12 hooks registered for the PreToolUse lifecycle event.</p><pre class="new">PreToolUse</pre><p>| Hook | Matcher | ...</p><p class="new">Previous / Next event links</p>'
+    }
+  };
+  function show(k) {
+    document.getElementById('before').innerHTML = views[k].before;
+    document.getElementById('after').innerHTML = views[k].after;
+    document.getElementById('t-agent').setAttribute('aria-pressed', String(k === 'agent'));
+    document.getElementById('t-hook').setAttribute('aria-pressed', String(k === 'hook'));
+  }
+  document.getElementById('t-agent').onclick = function () { show('agent'); };
+  document.getElementById('t-hook').onclick = function () { show('hook'); };
+  show('agent');
+</script>
+</body>
+</html>

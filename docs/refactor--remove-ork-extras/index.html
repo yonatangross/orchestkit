@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ork-extras is removed: what happens to your install</title>
+<meta name="description" content="Pick what you had installed and see what changes after the ork-extras plugin is removed from the OrchestKit marketplace.">
+<style>
+:root{color-scheme:light dark;--line:#8884;--accent:#0e7c86}
+body{font:16px/1.5 system-ui,sans-serif;max-width:44rem;margin:0 auto;padding:1.5rem 1rem}
+h1{font-size:1.4rem}
+button{font:inherit;padding:.45rem .8rem;margin:0 .4rem .4rem 0;border:1px solid var(--line);border-radius:.4rem;background:transparent;color:inherit;cursor:pointer}
+button[aria-pressed="true"]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+dl{border:1px solid var(--line);border-radius:.5rem;padding:1rem}
+dt{font-weight:600}
+dd{margin:0 0 .8rem}
+code{font-size:.92em}
+</style>
+</head>
+<body>
+<h1>ork-extras is removed: what happens to your install</h1>
+<p>The plugin carried two skills, <code>distributed-systems</code> and <code>swarm-migrate</code>. Both now ship in <code>ork</code>, typed by you and not listed to the model.</p>
+<div role="group" aria-label="What you had installed">
+  <button type="button" data-k="both" aria-pressed="true">ork and ork-extras</button>
+  <button type="button" data-k="alpha" aria-pressed="false">ork-alpha and ork-extras</button>
+  <button type="button" data-k="alone" aria-pressed="false">ork-extras only</button>
+  <button type="button" data-k="core" aria-pressed="false">ork only</button>
+</div>
+<dl aria-live="polite">
+  <dt>The old plugin</dt><dd id="plugin"></dd>
+  <dt>The two skills</dt><dd id="skills"></dd>
+  <dt>What you do</dt><dd id="action"></dd>
+</dl>
+<script>
+const GONE = "The marketplace maps ork-extras to null, so Claude Code drops the old key and shows a Removed notice.";
+const CASES = {
+  both: [GONE, "In ork, as /ork:distributed-systems and /ork:swarm-migrate, once the next stable release is out.", "Nothing, apart from typing the new names."],
+  alpha: [GONE, "In ork-alpha as soon as this merges, since it tracks main.", "Nothing, apart from typing the new names."],
+  alone: [GONE, "In ork only.", "Install it: /plugin install ork@orchestkit"],
+  core: ["You never had it.", "New in your ork install after the next stable release.", "Nothing."],
+};
+const buttons = [...document.querySelectorAll("button[data-k]")];
+function show(key) {
+  const [plugin, skills, action] = CASES[key];
+  document.getElementById("plugin").textContent = plugin;
+  document.getElementById("skills").textContent = skills;
+  document.getElementById("action").textContent = action;
+  for (const b of buttons) b.setAttribute("aria-pressed", String(b.dataset.k === key));
+}
+for (const b of buttons) b.addEventListener("click", () => show(b.dataset.k));
+show("both");
+</script>
+</body>
+</html>

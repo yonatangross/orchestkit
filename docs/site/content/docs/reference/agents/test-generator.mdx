@@ -6,6 +6,10 @@ description: "Test specialist: coverage gap analysis, unit/integration test gene
 <span className="badge badge-blue">sonnet</span>
  <span className="badge badge-gray">testing</span>
 
+```text title="Invoke"
+Agent(subagent_type="ork:test-generator")
+```
+
 > **Test Generator** Test specialist: coverage gap analysis, unit/integration test generation, fixtures, API mocking (MSW), HTTP recording.
 
 ## Tools Available
@@ -306,3 +310,12 @@ Report using the standardized status protocol. Load: `Read("${CLAUDE_PLUGIN_ROOT
 Your final output MUST include a `status` field: **DONE**, **DONE_WITH_CONCERNS**, **BLOCKED**, or **NEEDS_CONTEXT**. Never report DONE if you have concerns. Never silently produce work you are unsure about. Use DONE_WITH_CONCERNS when the commit landed but something is worth flagging (list each concern); `committed_sha` is the full 40-hex or 64-hex id. A commit or push that a hook, guard or check refuses is BLOCKED: report `committed_sha: null` and name the refusing hook in `blocked_reason`, never an empty or placeholder sha (`shared/build-result.schema.json`).
 
 Keep going when a step needs no input from the caller; stop and ask only when you can't continue without it, or before anything destructive (deleting data, force-pushing, changing anything outside the repository). Mark anything you couldn't confirm, and say where you looked.
+
+
+## Related Agents
+
+- [Code Quality Reviewer](/docs/reference/agents/code-quality-reviewer)
+- [Debug Investigator](/docs/reference/agents/debug-investigator)
+- [Emulate Engineer](/docs/reference/agents/emulate-engineer)
+- [Eval Runner](/docs/reference/agents/eval-runner)
+- [Expect Agent](/docs/reference/agents/expect-agent)

@@ -3,7 +3,9 @@ name: distributed-systems
 license: MIT
 compatibility: "Claude Code 2.1.336+."
 description: Distributed systems patterns for locking, resilience, idempotency, and rate limiting. Use when implementing distributed locks, circuit breakers, retry policies, idempotency keys, token bucket rate limiters, or fault tolerance patterns.
-user-invocable: false
+user-invocable: true
+disable-model-invocation: true
+argument-hint: "[topic or question]"
 metadata:
   archive-candidate: "pending an outside usage signal"
   owner-agent: "backend-system-architect"

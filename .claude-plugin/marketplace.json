@@ -11,10 +11,13 @@
     "description": "AI-assisted development plugin with built-in best practices, security patterns, quality gates, and multi-agent orchestration for Claude Code.",
     "pluginRoot": "./plugins"
   },
+  "renames": {
+    "ork-extras": null
+  },
   "plugins": [
     {
       "name": "ork",
-      "version": "10.25.4",
+      "version": "10.25.5",
       "description": "Complete AI development toolkit covering AI/LLM, backend, frontend, security, and testing patterns, with specialized agents, commands, and lifecycle hooks.",
       "author": {
         "name": "Yonatan Gross",
@@ -25,7 +28,7 @@
         "source": "git-subdir",
         "url": "https://github.com/yonatangross/orchestkit.git",
         "path": "plugins/ork",
-        "ref": "v10.25.4"
+        "ref": "v10.25.5"
       }
     },
     {
@@ -42,22 +45,6 @@
         "url": "https://github.com/yonatangross/orchestkit.git",
         "path": "plugins/ork",
         "ref": "main"
-      }
-    },
-    {
-      "name": "ork-extras",
-      "version": "10.25.4",
-      "description": "Opt-in OrchestKit skills: distributed-systems (reference) and swarm-migrate (slash-only migration tool). Skills only, no agents or hooks. Install next to ork.",
-      "author": {
-        "name": "Yonatan Gross",
-        "email": "yonaigross@gmail.com"
-      },
-      "category": "development",
-      "source": {
-        "source": "git-subdir",
-        "url": "https://github.com/yonatangross/orchestkit.git",
-        "path": "plugins/ork-extras",
-        "ref": "v10.25.4"
       }
     },
     {

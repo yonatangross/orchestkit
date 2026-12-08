@@ -41,8 +41,7 @@ const facts = computeFacts(ROOT);
 
 // Skills
 eq('skills.total = tracked src/skills/<name>/SKILL.md', facts.skills.total, git('ls-files', 'src/skills/*/SKILL.md').filter((p) => p.split('/').length === 4).length);
-eq('skills.core = skill directories in plugins/ork/skills', facts.skills.core, dirsIn('plugins/ork/skills'));
-eq('skills.extras = skill directories in plugins/ork-extras/skills', facts.skills.extras, dirsIn('plugins/ork-extras/skills'));
+eq('skills.total = skill directories in plugins/ork/skills', facts.skills.total, dirsIn('plugins/ork/skills'));
 
 // Agents
 const agentFiles = git('ls-files', 'src/agents/*.md').filter((p) => !/\/(README|INDEX|CONTRIBUTING)\.md$/.test(p));

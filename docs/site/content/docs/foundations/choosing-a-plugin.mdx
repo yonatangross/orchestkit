@@ -1,13 +1,13 @@
 ---
 title: Plugin Architecture
-description: "OrchestKit ships as core ork plus the opt-in ork-extras reference skills: everything loads on-demand with zero overhead."
+description: "OrchestKit ships as one plugin, ork: everything loads on-demand with zero overhead."
 ---
 
 import { Count } from '@/components/count';
 
-## Core Plugin, Opt-in Extras
+## One Plugin
 
-OrchestKit ships its workflows, agents and hooks as one plugin: **ork**. Library and domain reference skills ship separately, in the opt-in **ork-extras** plugin.
+OrchestKit ships its skills, agents and hooks as one plugin: **ork**.
 
 Inside a Claude Code session:
 
@@ -22,7 +22,7 @@ Or from a terminal:
 claude plugin marketplace add yonatangross/orchestkit && claude plugin install ork@orchestkit
 ```
 
-No choices, no configuration required. Core `ork` installs <Count k="ork" /> skills, <Count k="agents" /> agents, and <Count k="hooks" /> hooks together. The other <Count k="ork-extras" /> reference skills are in the opt-in [ork-extras](/docs/getting-started/ork-extras) plugin: `/plugin install ork-extras@orchestkit`.
+No choices, no configuration required. `ork` installs <Count k="ork" /> skills, <Count k="agents" /> agents, and <Count k="hooks" /> hooks together.
 
 ## What Loads When
 
@@ -35,14 +35,16 @@ Not everything runs at once. OrchestKit uses **on-demand loading** to stay fast:
 | **Skills** | Injected into agent context when relevant | Zero until matched |
 | **Commands** | Available immediately via `/ork:skillname` | Listing only (~80 tokens/skill) |
 
-## Why One Core Plugin
+## Why One Plugin
 
 Early versions split functionality into multiple plugins (`orkl`, `ork-creative`). This caused:
 - Version conflicts between plugins
 - Duplicate hook registrations
 - Confusing install instructions
 
-Since v7.0, every agent, hook and workflow skill is consolidated into `ork`. `ork-extras` adds skills only (no agents, hooks or settings), so none of those problems come back. Skills you don't use have zero token cost.
+Since v7.0, every skill, agent and hook is consolidated into `ork`. Skills you don't use have zero token cost.
+
+An opt-in `ork-extras` plugin existed for a while for reference skills. It was removed; the two skills it still carried, `distributed-systems` and `swarm-migrate`, ship in `ork`.
 
 ## Next Steps
 

@@ -340,20 +340,8 @@ def _plugin_and_src(tmp: Path) -> tuple[Path, Path]:
     return plugin, src
 
 
-def test_no_rules_flag_emits_no_rules_and_clears_stale_ones() -> None:
-    """#4936: a skills-only add-on must not ship the rules ork already ships."""
-    with tempfile.TemporaryDirectory() as td:
-        plugin, src = _plugin_and_src(Path(td))
-        stale = plugin / ".cursor-plugin" / "rules"
-        stale.mkdir()
-        (stale / "old.mdc").write_text("x", encoding="utf-8")
-        rc = CE.main(["_cursor-export.py", "--no-rules", str(plugin), str(src)])
-        assert rc == 0, rc
-        assert not stale.exists(), "rules dir survived --no-rules"
-
-
-def test_without_no_rules_flag_rules_are_emitted() -> None:
-    """Control for the case above: the same fixture without the flag emits the rule."""
+def test_main_emits_rules() -> None:
+    """The entry point emits the shared rule into the plugin."""
     with tempfile.TemporaryDirectory() as td:
         plugin, src = _plugin_and_src(Path(td))
         rc = CE.main(["_cursor-export.py", str(plugin), str(src)])

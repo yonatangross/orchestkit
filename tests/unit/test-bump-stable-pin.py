@@ -1,16 +1,14 @@
-"""scripts/bump-stable-pin.sh pins the stable set, ork and ork-extras, together (#4936).
+"""scripts/bump-stable-pin.sh pins the stable set, today ork alone (#4936).
 
 Runs the real script on fixture copies under TMPDIR and reads the file it
 wrote, so the gate checks the rendered marketplace, not two records agreeing.
 
 Cases:
-1. Bump to 1.1.0: ork and ork-extras both end at version 1.1.0 and ref
-   v1.1.0 (the intended tag, not merely each other); ork-alpha and the mod
-   entry are byte-for-byte untouched; exit 0.
+1. Bump to 1.1.0: ork ends at version 1.1.0 and ref v1.1.0; ork-alpha and the
+   mod entry are byte-for-byte untouched; exit 0.
 2. Rerun at 1.1.0: exit 3, file unchanged.
-3. ork-extras missing from the marketplace: exit 1, file unchanged.
-4. ork and ork-extras already pinned to different tags: exit 1, file
-   unchanged (skew must not be papered over).
+3. ork missing from the marketplace: exit 1, file unchanged.
+4. An entry outside the stable set is pinned: exit 1, file unchanged.
 5. Prerelease 1.2.0-alpha.1: exit 3, file unchanged.
 
 Case 1 is the positive control: a harness that refuses everything fails it.
@@ -52,7 +50,6 @@ BASE = {
     "plugins": [
         entry("ork", "plugins/ork", "v1.0.0", "1.0.0"),
         entry("ork-alpha", "plugins/ork", "main", "1.0.0"),
-        entry("ork-extras", "plugins/ork-extras", "main", "1.0.0"),
         entry("a-mod", "mods/a-mod", "main", "0.0.1"),
     ],
 }
@@ -89,11 +86,11 @@ def expect(cond: bool, msg: str) -> None:
         failures.append(msg)
 
 
-def case_bump_both() -> None:
+def case_bump_stable() -> None:
     rc, out, log = run(BASE, "1.1.0")
     expect(rc == 0, f"bump both: exit {rc}, want 0 ({log})")
     got = by_name(out)
-    for name in ("ork", "ork-extras"):
+    for name in ("ork",):
         e = got.get(name, {})
         expect(
             e.get("version") == "1.1.0", f"bump both: {name} version {e.get('version')}, want 1.1.0"
@@ -110,7 +107,7 @@ def case_bump_both() -> None:
 def case_rerun_noop() -> None:
     pinned = copy.deepcopy(BASE)
     for p in pinned["plugins"]:
-        if p["name"] in ("ork", "ork-extras"):
+        if p["name"] == "ork":
             p["version"] = "1.1.0"
             p["source"]["ref"] = "v1.1.0"
     rc, out, log = run(pinned, "1.1.0")
@@ -118,23 +115,20 @@ def case_rerun_noop() -> None:
     expect(out == pinned, "rerun: file changed on a no-op")
 
 
-def case_extras_missing() -> None:
+def case_stable_missing() -> None:
     fixture = copy.deepcopy(BASE)
-    fixture["plugins"] = [p for p in fixture["plugins"] if p["name"] != "ork-extras"]
+    fixture["plugins"] = [p for p in fixture["plugins"] if p["name"] != "ork"]
     rc, out, log = run(fixture, "1.1.0")
-    expect(rc == 1, f"extras missing: exit {rc}, want 1 ({log})")
-    expect(out == fixture, "extras missing: file changed on a refusal")
+    expect(rc == 1, f"ork missing: exit {rc}, want 1 ({log})")
+    expect(out == fixture, "ork missing: file changed on a refusal")
 
 
-def case_pins_disagree() -> None:
+def case_other_pinned() -> None:
     fixture = copy.deepcopy(BASE)
-    for p in fixture["plugins"]:
-        if p["name"] == "ork-extras":
-            p["source"]["ref"] = "v0.9.0"
-            p["version"] = "0.9.0"
+    fixture["plugins"].append(entry("another", "plugins/another", "v0.9.0", "0.9.0"))
     rc, out, log = run(fixture, "1.1.0")
-    expect(rc == 1, f"pins disagree: exit {rc}, want 1 ({log})")
-    expect(out == fixture, "pins disagree: file changed on a refusal")
+    expect(rc == 1, f"other pinned: exit {rc}, want 1 ({log})")
+    expect(out == fixture, "other pinned: file changed on a refusal")
 
 
 def case_prerelease() -> None:
@@ -151,10 +145,10 @@ def main() -> int:
         print(f"FAIL test-bump-stable-pin: missing {SCRIPT}")
         return 1
     os.environ.setdefault("TMPDIR", tempfile.gettempdir())
-    case_bump_both()
+    case_bump_stable()
     case_rerun_noop()
-    case_extras_missing()
-    case_pins_disagree()
+    case_stable_missing()
+    case_other_pinned()
     case_prerelease()
     expect(ran == 5, f"harness: ran the script {ran} times, want 5")
     if failures:
@@ -162,7 +156,7 @@ def main() -> int:
         for f in failures:
             print(f"  - {f}")
         return 1
-    print(f"PASS test-bump-stable-pin: {ran} runs, ork and ork-extras pinned together")
+    print(f"PASS test-bump-stable-pin: {ran} runs, stable set pinned")
     return 0
 
 
