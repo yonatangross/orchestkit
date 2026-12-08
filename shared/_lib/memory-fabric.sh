@@ -51,7 +51,6 @@ readonly FABRIC_KNOWN_AGENTS=(
     "infrastructure-architect"
     "ci-cd-engineer"
     "deployment-manager"
-    "accessibility-specialist"
 )
 
 # Known technologies for entity extraction
