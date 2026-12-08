@@ -23,6 +23,13 @@ If `latest = 2.1.126`, then:
 | 2.1.121  | dropped — not tested, not supported |
 | ≤ 2.1.120 | dropped |
 
+## Unpublished versions
+
+The window counts **published** versions only. A version number that never reached npm
+(for example 2.1.338, which sits between 2.1.337 and 2.1.339) is not a window slot, so it
+neither widens nor narrows the window and is never a floor or an install pin. Count back
+over the versions npm lists, and pin CI installs to a version `npm view` resolves.
+
 ## When this triggers
 
 Whenever a new CC version lands in `src/hooks/src/lib/cc-version-matrix.ts`, the GitHub Action `cc-support-window-bump.yml` recomputes the floor as `max - 3 minors` and opens a PR if it differs from the current `shared/cc-support.json` declaration.

@@ -33,7 +33,7 @@ vi.mock('node:fs', () => ({
 vi.mock('../../lib/common.js', () => mockCommonBasic());
 
 import { ccVersionCheck } from '../../lifecycle/cc-version-check.js';
-import { LATEST_KNOWN_CC } from '../../lib/cc-version-matrix.js';
+import { LATEST_KNOWN_CC, MIN_CC_VERSION } from '../../lib/cc-version-matrix.js';
 import { existsSync, openSync, readFileSync, readSync, writeFileSync } from 'node:fs';
 import type { HookInput } from '../../types.js';
 import { createTestContext } from '../fixtures/test-context.js';
@@ -149,7 +149,7 @@ describe('cc-version-check', () => {
     });
     vi.mocked(openSync).mockReturnValue(7 as never);
     vi.mocked(readSync).mockImplementation(((_fd: number, buf: Buffer) => {
-      const line = '{"type":"user","sessionId":"x"}\n{"type":"assistant","version":"2.1.336"}\n';
+      const line = '{"type":"user","sessionId":"x"}\n{"type":"assistant","version":"' + MIN_CC_VERSION + '"}\n';
       return buf.write(line, 0, 'utf8');
     }) as never);
 

@@ -119,7 +119,6 @@ function getActiveFormForAgent(agent: string, description: string): string {
     'product-strategist': 'Strategizing',
     'debug-investigator': 'Investigating',
     'frontend-performance-engineer': 'Optimizing',
-    'accessibility-specialist': 'Auditing accessibility for',
     'infrastructure-architect': 'Designing infrastructure for',
     'data-pipeline-engineer': 'Building pipeline for',
   };
