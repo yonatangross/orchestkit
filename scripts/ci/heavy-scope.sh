@@ -4,7 +4,7 @@
 # Prints three lines to stdout:
 #   deps=true|false    Dependency Audit job
 #   hooks=true|false   Hook Coverage job
-#   full=true|false    the full-suite warnings ratchet step in "Agents & Skills"
+#   full=true|false    no job reads it now: the per-job ratchet replaced the full-suite run
 #
 # Policy:
 #   push to main       none: the nightly run and the release PR own the heavy gates
@@ -66,16 +66,27 @@ else
     || all "the diff between base and head failed"
 fi
 
-# Count NUL records that hold a real path (a record of only whitespace is not
-# one). awk exits 0 on zero, where grep -c would exit 1.
-count="$(tr '\0' '\n' < "$list" | awk 'NF { n++ } END { print n + 0 }')"
-# Zero real paths cannot clear a gate, and 3000 or more is the old cap.
-if [[ "$count" -eq 0 || "$count" -ge 3000 ]]; then
+# Count every NUL record once, a record of only whitespace included: a bad
+# record must not lower the count under the cap. The stream must end in a NUL, or
+# the last record is unterminated and cannot be trusted.
+count="$(tr -cd '\0' < "$list" | wc -c | tr -d '[:space:]')"
+if [[ "$count" -eq 0 ]]; then
+  all "no changed files"
+fi
+if [[ "$(tail -c 1 "$list" | od -An -tx1 | tr -d '[:space:]')" != "00" ]]; then
+  all "the changed-file list ends in an unterminated record"
+fi
+# 3000 or more records is the old cap.
+if [[ "$count" -ge 3000 ]]; then
   all "$count changed files"
 fi
 
 deps=false hooks=false full=false
 while IFS= read -r -d '' f; do
+  # An empty or whitespace-only record is not a path: unsure, owe everything.
+  if [[ "$f" =~ ^[[:space:]]*$ ]]; then
+    all "the changed-file list holds an empty or whitespace-only record"
+  fi
   # The gate's own wiring: a change here runs everything it gates.
   case "$f" in
     .github/workflows/ci.yml|.github/actions/*|scripts/ci/*|tests/run-all-tests.sh|tests/warnings-baselines.txt)

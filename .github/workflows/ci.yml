@@ -68,9 +68,14 @@ jobs:
           # script, no head script runs at all and the run owes everything.
           script=scripts/ci/heavy-scope.sh
           if [ "$EVENT_NAME" = "pull_request" ]; then
-            git fetch --no-tags --depth=1 origin "$BASE_REF"
-            if git cat-file -e "FETCH_HEAD:${script}"; then
-              git show "FETCH_HEAD:${script}" > "${RUNNER_TEMP}/heavy-scope.sh"
+            # The event's base commit, not the branch tip: the tip can move
+            # after the event and would change the policy or the "no script" answer.
+            if [ -z "$BASE_SHA" ] || ! git fetch --no-tags --depth=1 origin "$BASE_SHA"; then
+              echo "::error::The event's base commit is missing or cannot be fetched."
+              exit 1
+            fi
+            if git cat-file -e "${BASE_SHA}:${script}"; then
+              git show "${BASE_SHA}:${script}" > "${RUNNER_TEMP}/heavy-scope.sh"
               script="${RUNNER_TEMP}/heavy-scope.sh"
             else
               echo "::notice::The base branch has no heavy-scope.sh yet; every gate is owed."
@@ -414,7 +419,7 @@ jobs:
           ci-setup-flags: '--with-shellcheck'
 
       - name: Run lint checks
-        run: bash tests/ci/lint.sh
+        run: bash scripts/ci/ratchet-run.sh "Static Analysis Suite" bash tests/ci/lint.sh
 
       - name: Biome lint
         run: cd src/hooks && npx biome check src/
@@ -755,7 +760,7 @@ jobs:
         shell: bash
         run: |
           export CLAUDE_PROJECT_DIR="${{ github.workspace }}"
-          bash scripts/ci/run-tests.sh tests/unit --verbose
+          bash scripts/ci/ratchet-run.sh Unit bash scripts/ci/run-tests.sh tests/unit --verbose
 
   # ============================================================================
   # STAGE 2b: TypeScript Hook Tests (vitest)
@@ -841,7 +846,7 @@ jobs:
         shell: bash
         run: |
           export CLAUDE_PROJECT_DIR="${{ github.workspace }}"
-          bash scripts/ci/run-tests.sh tests/security --verbose
+          bash scripts/ci/ratchet-run.sh Security bash scripts/ci/run-tests.sh tests/security --verbose
 
       # A green security suite is not evidence: 47 of 103 functions could not
       # fail and it stayed green for months. This inverts one deny/ask
@@ -889,13 +894,13 @@ jobs:
         shell: bash
         run: |
           export CLAUDE_PROJECT_DIR="${{ github.workspace }}"
-          bash scripts/ci/run-tests.sh tests/integration --verbose
+          bash scripts/ci/ratchet-run.sh Integration bash scripts/ci/run-tests.sh tests/integration --verbose
 
       - name: Run e2e tests
         shell: bash
         run: |
           export CLAUDE_PROJECT_DIR="${{ github.workspace }}"
-          bash scripts/ci/run-tests.sh tests/e2e --verbose
+          bash scripts/ci/ratchet-run.sh E2E bash scripts/ci/run-tests.sh tests/e2e --verbose
 
   # ============================================================================
   # STAGE 5: Performance Tests (< 2m)
@@ -942,7 +947,7 @@ jobs:
         shell: bash
         run: |
           export CLAUDE_PROJECT_DIR="${{ github.workspace }}"
-          bash scripts/ci/run-tests.sh tests/performance --verbose
+          bash scripts/ci/ratchet-run.sh Performance bash scripts/ci/run-tests.sh tests/performance --verbose
 
   # ============================================================================
   # STAGE 6: Compliance Tests
@@ -975,7 +980,7 @@ jobs:
         shell: bash
         run: |
           export CLAUDE_PROJECT_DIR="${{ github.workspace }}"
-          bash scripts/ci/run-tests.sh tests/compliance --verbose
+          bash scripts/ci/ratchet-run.sh Compliance bash scripts/ci/run-tests.sh tests/compliance --verbose
 
       # tests/evals was never in this list, so its four guards (quality-index,
       # dead-generation #3036, eval-coverage, effective-recall) all passed
@@ -985,7 +990,7 @@ jobs:
         shell: bash
         run: |
           export CLAUDE_PROJECT_DIR="${{ github.workspace }}"
-          bash scripts/ci/run-tests.sh tests/evals --verbose
+          bash scripts/ci/ratchet-run.sh "Evals (deterministic)" bash scripts/ci/run-tests.sh tests/evals --verbose
 
   # ============================================================================
   # STAGE 7: Agent & Skill Validation
@@ -995,10 +1000,9 @@ jobs:
     name: Agents & Skills
     permissions:
       contents: read
-      pull-requests: read  # the scope step reads the PR's file list
     needs: [build-plugins]
     runs-on: ubuntu-latest
-    timeout-minutes: 45  # was 20: the warnings ratchet step below runs the full suite (about 12 minutes on a runner)
+    timeout-minutes: 20  # back to 20: the per-job ratchet no longer re-runs the full suite (that run took about 10 minutes)
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
@@ -1014,84 +1018,51 @@ jobs:
         uses: ./.github/actions/setup
         with:
           build-plugins: 'false'
-          install-hooks-deps: 'true'  # the full-suite ratchet step runs the hook structure tests
+          install-hooks-deps: 'true'  # kept: tests/skills (test-test-discovery, test-placeholder-validity) may use src/hooks tooling; drop only after a run proves it
 
-      # Test diet wave 0: this job used to run tests/agents, tests/skills and
-      # tests/subagents here and then again inside the full run below (tests/run-all-tests.sh
-      # run_dir "Skills", "Agents", "Subagents"). The full run fails the job on any failing
-      # test in any category, so the three explicit steps only repeated work: about 140 s per
-      # pull request, measured over 5 green runs of this job. The job name, the required check
-      # name and the set of tests that gate a merge are unchanged. Do not re-add the explicit
-      # steps; add a new test directory to tests/run-all-tests.sh instead.
-
-      # The full run below includes tests/performance/test-token-overhead.sh, whose Test 4d compares
-      # skill-listing-ratchet.txt with the base branch and fails closed on a pull_request run when
-      # the base ref is missing. Same fetch as the Performance Tests job (row 12, #5231 first run).
-      - name: Fetch the base branch for the ratchet check
-        if: github.event_name == 'pull_request'
-        env:
-          BASE_REF: ${{ github.base_ref }}
-        run: git fetch --no-tags --depth=1 origin "+refs/heads/${BASE_REF}:refs/remotes/origin/${BASE_REF}"
-
-      # Advisory-warnings ratchet gate (row 12, 2026-11-13). Every category has its own baseline
-      # in tests/warnings-baselines.txt, and the skills block keeps WARNINGS_BASELINE in
-      # tests/run-all-tests.sh; all of them only fall. Until now the ratchet printed "GREW" and
-      # exited 0, and no PR job called the script, so warnings could grow unseen (375 against a
-      # baseline of 267 on main). This step lives in the "Agents & Skills" job on purpose: that
-      # job is a required check and "CI Summary" needs it, so a category above its baseline, below
-      # it (strict: the message prints the line to write), one with no baseline, a count that cannot
-      # be read, or any failing test in any of the 25 categories blocks the merge. Do not move it to a
-      # sibling workflow, which would only report. Never set ORK_WARNINGS_BASELINE or
-      # ORK_WARNINGS_BASELINES_FILE here: that would let a workflow raise a baseline.
-      # It is the full run (the same one `npm test` does): the baselines were measured on it.
-      #
-      # lean-ci 2026-12-08: the full run took about 12 of this job's 13 minutes on
-      # every PR. It now runs on the release PR, nightly, dispatch, and PRs that
-      # touch the runner, the baselines, scripts/ci or ci.yml. A warning that grows
-      # on another PR shows in the nightly run and blocks the release PR. The scope
-      # is decided in THIS job, not read from heavy-scope: a `needs:` that failed
-      # would skip the whole required job, and a skipped required check passes.
-      - name: Decide whether the full run is owed
-        id: scope
-        shell: bash
-        env:
-          EVENT_NAME: ${{ github.event_name }}
-          HEAD_REF: ${{ github.head_ref }}
-          BASE_REF: ${{ github.base_ref }}
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-        run: |
-          set -euo pipefail
-          # Base branch's policy on a PR; the fetch step above provides the ref.
-          script=scripts/ci/heavy-scope.sh
-          if [ "$EVENT_NAME" = "pull_request" ]; then
-            # Fail closed: an unreadable base is not the same as a base that
-            # has no script, and must never fall back to the PR's own copy.
-            git rev-parse --verify --quiet "origin/${BASE_REF}^{commit}" > /dev/null || {
-              echo "::error::origin/${BASE_REF} is not readable; refusing the PR's scope script."
-              exit 1
-            }
-            if git cat-file -e "origin/${BASE_REF}:${script}"; then
-              git show "origin/${BASE_REF}:${script}" > "${RUNNER_TEMP}/heavy-scope.sh"
-              script="${RUNNER_TEMP}/heavy-scope.sh"
-            else
-              echo "::notice::The base branch has no heavy-scope.sh yet; every gate is owed."
-              printf 'deps=true\nhooks=true\nfull=true\n' > "${RUNNER_TEMP}/scope.txt"
-              cat "${RUNNER_TEMP}/scope.txt"
-              cat "${RUNNER_TEMP}/scope.txt" >> "$GITHUB_OUTPUT"
-              exit 0
-            fi
-          fi
-          bash "$script" > "${RUNNER_TEMP}/scope.txt"
-          cat "${RUNNER_TEMP}/scope.txt"
-          cat "${RUNNER_TEMP}/scope.txt" >> "$GITHUB_OUTPUT"
-
-      - name: Warnings ratchet (every category)
-        if: steps.scope.outputs.full != 'false'
+      - name: Run agent tests
         shell: bash
         run: |
           export CLAUDE_PROJECT_DIR="${{ github.workspace }}"
-          bash tests/run-all-tests.sh
+          bash scripts/ci/ratchet-run.sh Agents bash scripts/ci/run-tests.sh tests/agents --verbose
+
+      - name: Run skill tests
+        shell: bash
+        run: |
+          export CLAUDE_PROJECT_DIR="${{ github.workspace }}"
+          bash scripts/ci/ratchet-run.sh Skills bash scripts/ci/run-tests.sh tests/skills --verbose
+
+      # Test diet waves 0 and 2 meet here. Wave 0 (#5668) removed these three explicit steps because
+      # the full run (tests/run-all-tests.sh) at the end of this job ran the same suites again. Wave 2
+      # removed that full run (each job holds its own category to its own warnings line through
+      # scripts/ci/ratchet-run.sh), so these steps are now the ONLY execution path for tests/agents,
+      # tests/skills and tests/subagents and must stay. Do not remove them again unless the suites are
+      # run some other way in this job. tests/ci/test-discover-tests.mjs pins the tests/skills step.
+      # Do not re-add explicit .mjs lines: run-tests.sh globs `test-*.mjs` too (#3228).
+
+      - name: Run subagent definition tests
+        shell: bash
+        run: |
+          export CLAUDE_PROJECT_DIR="${{ github.workspace }}"
+          bash scripts/ci/ratchet-run.sh Subagents bash scripts/ci/run-tests.sh tests/subagents --verbose
+
+      # Advisory-warnings ratchet (row 12, 2026-11-13), now per job (test diet wave 2). Every
+      # category has its own line in tests/warnings-baselines.txt and every job holds the
+      # categories it runs to their lines through scripts/ci/ratchet-run.sh <Category label> <command>:
+      # above its line, below it, no line, a count that cannot be read, or a failing test blocks
+      # the merge in THAT job's required check. This job used to run the full suite (about 587 s)
+      # only to count warnings for all 25 categories, which re-ran the unit, security, integration and
+      # performance suites that their own jobs already run. tests/ci/test-ratchet-run.mjs asserts
+      # that each category of tests/run-all-tests.sh is wrapped in exactly one job step here, so a
+      # category cannot lose its ratchet, and that nothing re-runs the full suite. The scorecard
+      # below is advisory in the runner too: its failure is only a warning, its count is held.
+      # Never set ORK_WARNINGS_BASELINE or ORK_WARNINGS_BASELINES_FILE here: that would let a
+      # workflow raise a baseline.
+      - name: Run skill efficiency scorecard (advisory)
+        shell: bash
+        run: |
+          export CLAUDE_PROJECT_DIR="${{ github.workspace }}"
+          bash scripts/ci/ratchet-run.sh --advisory "Skill Efficiency Scorecard (advisory)" bash tests/skills/functional/skill-efficiency-scorecard.sh
 
   # ============================================================================
   # STAGE 7b: Manifest, Schema & Hook Compliance
@@ -1128,16 +1099,16 @@ jobs:
         run: python3 -c 'import yaml' 2>/dev/null || python3 -m pip install --user --break-system-packages 'PyYAML==6.0.3'
 
       - name: Run manifest tests
-        run: bash scripts/ci/run-tests.sh tests/manifests --verbose
+        run: bash scripts/ci/ratchet-run.sh Manifests bash scripts/ci/run-tests.sh tests/manifests --verbose
 
       - name: Run schema tests
-        run: bash scripts/ci/run-tests.sh tests/schemas --verbose
+        run: bash scripts/ci/ratchet-run.sh Schemas bash scripts/ci/run-tests.sh tests/schemas --verbose
 
       - name: Run hook compliance tests
-        run: bash scripts/ci/run-tests.sh tests/hooks --verbose
+        run: bash scripts/ci/ratchet-run.sh "Hook Structure" bash scripts/ci/run-tests.sh tests/hooks --verbose
 
       - name: Run index tests
-        run: bash scripts/ci/run-tests.sh tests/indexes --verbose
+        run: bash scripts/ci/ratchet-run.sh Indexes bash scripts/ci/run-tests.sh tests/indexes --verbose
 
       # The five dirs below had ZERO blocking coverage until 2026-08-02: they sat
       # outside every run-tests.sh glob, so their gates could go red on main with
@@ -1147,7 +1118,7 @@ jobs:
       # test-helpers.sh is a sourced helper library whose standalone exit 0 would
       # read as fake coverage.
       - name: Run plugin structure tests
-        run: bash scripts/ci/run-tests.sh tests/plugins --verbose
+        run: bash scripts/ci/ratchet-run.sh Plugins bash scripts/ci/run-tests.sh tests/plugins --verbose
 
       # tests/quality gates the playground visual standard. Exemplars are BLOCKING
       # (they are what every artifact is copied from); shipped artifacts are advisory
@@ -1157,7 +1128,7 @@ jobs:
       # tests/run-all-tests.sh — a dir in one roster but not the other is the
       # silently-dead-gate class this comment block already documents.
       - name: Run quality tests
-        run: bash scripts/ci/run-tests.sh tests/quality --verbose
+        run: bash scripts/ci/ratchet-run.sh Quality bash scripts/ci/run-tests.sh tests/quality --verbose
 
       - name: Run orphan tests
         env:
@@ -1168,14 +1139,14 @@ jobs:
           # skill, so this env can only drop once the count reaches 0, which
           # needs the 20-skill product decision in #3313.
           ORK_UNREACHABLE_SKILLS_ADVISORY: '1'
-        run: bash scripts/ci/run-tests.sh tests/orphans --verbose
+        run: bash scripts/ci/ratchet-run.sh Orphans bash scripts/ci/run-tests.sh tests/orphans --verbose
 
       - name: Run build, ci, worktree, external tests
         run: |
-          bash scripts/ci/run-tests.sh tests/build --verbose
-          bash scripts/ci/run-tests.sh tests/ci --verbose
-          bash scripts/ci/run-tests.sh tests/worktree --verbose
-          bash scripts/ci/run-tests.sh tests/external --verbose
+          bash scripts/ci/ratchet-run.sh Build bash scripts/ci/run-tests.sh tests/build --verbose
+          bash scripts/ci/ratchet-run.sh "CI Meta" bash scripts/ci/run-tests.sh tests/ci --verbose
+          bash scripts/ci/ratchet-run.sh Worktree bash scripts/ci/run-tests.sh tests/worktree --verbose
+          bash scripts/ci/ratchet-run.sh "External Installation" bash scripts/ci/run-tests.sh tests/external --verbose
 
   # ============================================================================
   # STAGE 7c: Static Analysis Pipeline (eval:static)
@@ -1247,13 +1218,13 @@ jobs:
         shell: bash
         run: |
           export CLAUDE_PROJECT_DIR="${{ github.workspace }}"
-          bash scripts/ci/run-tests.sh tests/config --verbose
+          bash scripts/ci/ratchet-run.sh Config bash scripts/ci/run-tests.sh tests/config --verbose
 
       - name: Run feedback tests
         shell: bash
         run: |
           export CLAUDE_PROJECT_DIR="${{ github.workspace }}"
-          bash scripts/ci/run-tests.sh tests/feedback --verbose
+          bash scripts/ci/ratchet-run.sh "Feedback System" bash scripts/ci/run-tests.sh tests/feedback --verbose
 
 
   # ============================================================================

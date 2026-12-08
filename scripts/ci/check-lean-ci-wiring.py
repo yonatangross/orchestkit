@@ -266,7 +266,7 @@ GATES = {
     "security-audit": "bash .github/scripts/audit-gate.sh",
     "security-tests": "bash scripts/ci/run-tests.sh tests/security",
     "coverage-report": "npx vitest run --coverage",
-    "agent-skill-tests": "bash tests/run-all-tests.sh",
+    "agent-skill-tests": "bash scripts/ci/ratchet-run.sh Agents bash scripts/ci/run-tests.sh tests/agents",
 }
 for name, tool in GATES.items():
     job = ci[name]
@@ -324,10 +324,26 @@ checkout = next(
 check(checkout["with"].get("ref") == "refs/heads/main", "the engine checks out main")
 
 # 3. Warnings ratchet step ---------------------------------------------------
-ratchet = step(ci["agent-skill-tests"], "name", "Warnings ratchet (every category)")
-for full, runs in (("true", True), ("", True), ("false", False)):
-    got_run = evaluate(ratchet["if"], {"steps.scope.outputs.full": full})
-    check(got_run == runs, f"ratchet {'runs' if runs else 'skips'} when full='{full}'")
+# Since the per-job ratchet (#5670) the Agents & Skills job holds each category to
+# its own line on every PR, with no scope condition, and no job re-runs the full suite.
+agents_steps = ci["agent-skill-tests"]["steps"]
+for label in ("Agents", "Skills", "Subagents"):
+    check(
+        any(
+            f"ratchet-run.sh {label} " in str(s.get("run", "")) and "if" not in s
+            for s in agents_steps
+        ),
+        f"Agents & Skills holds {label} to its own warnings line on every PR",
+    )
+check(
+    not any(
+        "tests/run-all-tests.sh" in str(s.get("run", ""))
+        for j in ci.values()
+        for s in j.get("steps", [])
+    ),
+    "no job re-runs the full suite",
+)
+check("if" not in ci["agent-skill-tests"], "Agents & Skills has no scope condition")
 
 # 4. Who may open a release PR -----------------------------------------------
 ACTION = "googleapis/release-please-action@"
@@ -505,7 +521,9 @@ check(updated([human]) == "", "a person's PR on the release branch is not update
 # 6c. The base branch's scope policy decides ---------------------------------
 
 
-def scope_step(job: str, base_has_script: bool, base_readable: bool = True) -> tuple[int, str]:
+def scope_step(
+    job: str, base_has_script: bool, base_readable: bool = True, tip_advanced: bool = False
+) -> tuple[int, str]:
     """Run a job's scope step in a scratch clone; report which script ran."""
     work = Path(tempfile.mkdtemp(dir=tmp))
     git = [
@@ -535,16 +553,26 @@ def scope_step(job: str, base_has_script: bool, base_readable: bool = True) -> t
     (origin / "f").write_text("x")
     sh("add", "-A", cwd=origin)
     sh("commit", "-qm", "base", cwd=origin)
+    base_sha = subprocess.run(
+        ["git", "rev-parse", "HEAD"], cwd=origin, check=True, capture_output=True, text=True
+    ).stdout.strip()
     head = work / "head"
     sh("clone", "-q", str(origin), str(head), cwd=work)
     write(head, "head")
+    if tip_advanced:
+        # The branch moves after the event: its tip now has a script the event's
+        # base commit never had.
+        write(origin, "tip")
+        sh("add", "-A", cwd=origin)
+        sh("commit", "-qm", "tip", cwd=origin)
     steps = ci[job]["steps"]
     script = next(s["run"] for s in steps if s.get("id") == "scope")
     out = work / "output"
     env = {
         **BASE_ENV,
         "EVENT_NAME": "pull_request",
-        "BASE_REF": "main" if base_readable else "gone",
+        "BASE_REF": "main",
+        "BASE_SHA": base_sha if base_readable else "0" * 40,
         "RUNNER_TEMP": str(work),
         "GITHUB_OUTPUT": str(out),
     }
@@ -552,7 +580,7 @@ def scope_step(job: str, base_has_script: bool, base_readable: bool = True) -> t
     return done.returncode, out.read_text().strip() if out.exists() else ""
 
 
-for job in ("heavy-scope", "agent-skill-tests"):
+for job in ("heavy-scope",):
     check(scope_step(job, True) == (0, "ran=base"), f"{job}: the base branch's script decides")
     # The PR that introduces the script must not decide its own scope: no head
     # script runs, and every gate is owed.
@@ -562,6 +590,15 @@ for job in ("heavy-scope", "agent-skill-tests"):
     )
     rc, out = scope_step(job, True, base_readable=False)
     check(rc != 0 and out == "", f"{job}: an unreadable base fails closed")
+    # The policy comes from the event's base commit, not the branch tip.
+    check(
+        scope_step(job, False, tip_advanced=True) == (0, "deps=true\nhooks=true\nfull=true"),
+        f"{job}: a branch tip that gained the script later does not change the answer",
+    )
+    check(
+        scope_step(job, True, tip_advanced=True) == (0, "ran=base"),
+        f"{job}: the event's base commit script wins over a newer tip",
+    )
 
 # 6d. The privileged rebuild, executed ----------------------------------------
 rebuild = step(engine, "name", "Rebuild hook bundles on the release PR")["run"]

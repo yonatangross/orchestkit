@@ -60,7 +60,26 @@ if [[ "$got" == "true true true" ]]; then ok "a whitespace-only filename owes al
 got="$(scope_nul '\0\0')"
 if [[ "$got" == "true true true" ]]; then ok "empty records owe all"; else bad "empty records: '$got'"; fi
 got="$(scope_nul 'docs/a.md\0 \0')"
-if [[ "$got" == "false false false" ]]; then ok "a real docs path next to a blank record owes none"; else bad "docs plus blank: '$got'"; fi
+if [[ "$got" == "true true true" ]]; then ok "a real docs path next to a blank record owes all"; else bad "docs plus blank: '$got'"; fi
+# Every NUL record counts once, so a bad record cannot lower the count under the cap.
+nul_records() { awk -v n="$1" 'BEGIN { for (i = 1; i <= n; i++) printf "docs/f%d.md%c", i, 0 }'; }
+run_nul_file() {
+  EVENT_NAME=pull_request HEAD_REF=fix/n HEAVY_SCOPE_FILES_NUL="$1" bash "$SCOPE" 2> "$TMP/nul.err" \
+    | sed 's/^[a-z]*=//' | tr '\n' ' ' | sed 's/ $//'
+}
+nul_records 2999 > "$TMP/nul2999"
+got="$(run_nul_file "$TMP/nul2999")"
+if [[ "$got" == "false false false" ]]; then ok "2999 clean NUL records owe none (negative control)"; else bad "2999 NUL records: '$got'"; fi
+{ nul_records 2999; printf ' \0'; } > "$TMP/nul3000"
+got="$(run_nul_file "$TMP/nul3000")"
+if [[ "$got" == "true true true" ]]; then ok "a whitespace name among 3000 records owes all"; else bad "3000 with blank: '$got'"; fi
+{ nul_records 2998; printf ' \0'; } > "$TMP/nul2999b"
+got="$(run_nul_file "$TMP/nul2999b")"
+if [[ "$got" == "true true true" ]]; then ok "a whitespace name among 2999 records owes all"; else bad "2999 with blank: '$got'"; fi
+got="$(scope_nul 'docs/a.md\0docs/b.md')"
+if [[ "$got" == "true true true" ]]; then ok "an unterminated final record owes all"; else bad "unterminated: '$got'"; fi
+got="$(scope_nul 'docs/a.md')"
+if [[ "$got" == "true true true" ]]; then ok "a single unterminated record owes all"; else bad "single unterminated: '$got'"; fi
 got="$(scope_nul 'docs/a\nsrc/hooks/x.ts.md\0')"
 if [[ "$got" == "false false false" ]]; then ok "a newline inside one name stays one docs path"; else bad "newline name: '$got'"; fi
 got="$(scope_nul 'docs/a.md\0src/hooks/x.ts\0')"
@@ -177,7 +196,11 @@ mutate "Security Tests are disabled" "$CIY" '    name: Security Tests' '    name
     if: false'
 mutate "Hook Coverage is disabled" "$CIY" "!(needs.heavy-scope.result == 'success' && needs.heavy-scope.outputs.hooks == 'false') }}" 'false }}'
 mutate "the summary forgets owed coverage" "$CIY" 'if [[ "$OWES_HOOKS" == "true" && "$COVERAGE" != "success" ]]; then' 'if [[ "$OWES_HOOKS" == "never" ]]; then'
-mutate "the full ratchet no longer runs the suite" "$CIY" '          bash tests/run-all-tests.sh' '          true'
+mutate "the Agents ratchet wrapper is dropped" "$CIY" 'ratchet-run.sh Agents bash scripts/ci/run-tests.sh tests/agents' 'run-tests.sh tests/agents'
+mutate "Agents & Skills is disabled" "$CIY" '    name: Agents & Skills' '    name: Agents & Skills
+    if: false'
+mutate "a job re-runs the full suite" "$CIY" 'ratchet-run.sh Subagents bash scripts/ci/run-tests.sh tests/subagents --verbose' 'ratchet-run.sh Subagents bash scripts/ci/run-tests.sh tests/subagents --verbose
+          bash tests/run-all-tests.sh'
 mutate "the summary expands an output into the script" "$CIY" 'if [[ "$RP_GATE" != "success" ]]; then' 'if [[ "${{ needs.rp-gate.result }}" != "success" ]]; then'
 mutate "a push heals the release branch again" "$RP" "if: \${{ !cancelled() && github.event_name != 'push' }}" 'if: ${{ !cancelled() }}'
 mutate "audit job gets a false conjunct" .github/workflows/ci.yml \
@@ -185,9 +208,6 @@ mutate "audit job gets a false conjunct" .github/workflows/ci.yml \
 mutate "audit fails open, old text kept in a comment" .github/workflows/ci.yml \
   "!(needs.heavy-scope.result == 'success' && needs.heavy-scope.outputs.deps == 'false') }}" \
   "needs.heavy-scope.outputs.deps == 'true' }} # !(needs.heavy-scope.result == 'success' && needs.heavy-scope.outputs.deps == 'false')"
-mutate "ratchet fails open, old text kept in a comment" .github/workflows/ci.yml \
-  "if: steps.scope.outputs.full != 'false'" \
-  "if: steps.scope.outputs.full == 'true' # if: steps.scope.outputs.full != 'false'"
 mutate "coverage exempted on the release PR again" .github/workflows/ci.yml \
   "needs.security-tests.result == 'success' && !(needs.heavy-scope.result == 'success' && needs.heavy-scope.outputs.hooks == 'false')" \
   "needs.security-tests.result == 'success' && needs.rp-gate.outputs.skip != 'true' && !(needs.heavy-scope.result == 'success' && needs.heavy-scope.outputs.hooks == 'false')"
@@ -197,7 +217,10 @@ mutate "the validate step continues on error" "$TRAIN" '      - name: Only the c
         continue-on-error: true'
 mutate "the train updates a person's branch" "$TRAIN" ' | select(.author.login | test("^(app/)?orchestkit-release-bot(\\[bot\\])?$"))' ''
 mutate "an unreadable base falls back to the PR script" .github/workflows/ci.yml \
-  'git rev-parse --verify --quiet "origin/${BASE_REF}^{commit}" > /dev/null || {' 'true || {'
+  'if [ -z "$BASE_SHA" ] || ! git fetch --no-tags --depth=1 origin "$BASE_SHA"; then' 'if false; then'
+mutate "the missing-script decision reads the branch tip" .github/workflows/ci.yml \
+  'if git cat-file -e "${BASE_SHA}:${script}"; then' \
+  'if git fetch -q origin "$BASE_REF" && git cat-file -e "FETCH_HEAD:${script}"; then'
 mutate "heavy-scope runs the PR head copy" .github/workflows/ci.yml \
   'script="${RUNNER_TEMP}/heavy-scope.sh"' 'script=scripts/ci/heavy-scope.sh'
 mutate "a healing lookup trusts forks again" "$RP" ' | select(.isCrossRepository != true)' ''
@@ -225,7 +248,7 @@ mutate "Security Tests skip pull requests" "$CIY" '    name: Security Tests' "  
 mutate "the security test step skips pull requests" "$CIY" '      - name: Run security tests' "      - name: Run security tests
         if: github.event_name != 'pull_request'"
 mutate "a gate script loses its owner" .github/CODEOWNERS '/scripts/ci/heavy-scope.sh @yonatangross' ''
-mutate "the 3000-file guard is dropped" scripts/ci/heavy-scope.sh '|| "$count" -ge 3000' ''
+mutate "the 3000-file guard is dropped" scripts/ci/heavy-scope.sh 'if [[ "$count" -ge 3000 ]]; then' 'if false; then'
 mutate "a catch-all owner returns" .github/CODEOWNERS '/.github/ @yonatangross' '* @yonatangross
 /.github/ @yonatangross'
 
