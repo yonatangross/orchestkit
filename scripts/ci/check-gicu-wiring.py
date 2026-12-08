@@ -144,6 +144,12 @@ def simulate(out: dict[str, str], release: bool, scope_result: str = "success") 
 
 
 RELEASE = scope("pull_request", "release-please--branches--main", "CHANGELOG.md")
+# The files endpoint truncates at 3000: such a list cannot clear a gate.
+full_page = "\n".join(f"docs/f{i}.md" for i in range(3000))
+check(
+    set(scope("pull_request", "fix/big", full_page).values()) == {"true"},
+    "a 3000-file list owes all",
+)
 CASES = [
     ("release PR", simulate(RELEASE, True), "success", "success"),
     (
@@ -211,6 +217,36 @@ check(
     "summary red on a scope output that is not true or false",
 )
 
+# CI Summary is to become the only required check for ci.yml, so its contents
+# are pinned: every job's result is in the loop, it always runs, and a failed
+# or cancelled job turns it red.
+top = ci["summary"]
+check(str(top.get("if")) == "always()", "CI Summary always runs")
+check(all("if" not in s for s in top["steps"]), "no CI Summary step can be skipped")
+variables = {
+    expr.strip()[3:-2].strip().removeprefix("needs.").removesuffix(".result"): name
+    for name, expr in top["steps"][0]["env"].items()
+    if expr.strip()[3:-2].strip().endswith(".result")
+}
+loop = re.search(r"^\s*RESULTS=\(([^)]*)\)\s*$", summary, re.M)
+listed = set(loop.group(1).split()) if loop else set()
+wanted = {
+    variables.get(job, f"<no env for {job}>")
+    for job in top["needs"]
+    if job not in ("rp-gate", "heavy-scope")
+}
+check(listed == wanted, f"the result loop holds every job (missing {sorted(wanted - listed)})")
+check(
+    {"SECRET_SCAN", "SECURITY_TESTS"} <= listed, "the loop holds Secret Scanning and Security Tests"
+)
+healthy = CASES[3][1]
+for job in top["needs"]:
+    for outcome in ("failure", "cancelled"):
+        check(
+            summary_rc(healthy, **{f"needs__{job}__result": outcome}) == 1,
+            f"summary red when {job} ends {outcome}",
+        )
+
 # Every heavy gate: wired, running its tool, and not allowed to fail softly.
 GATES = {
     "secret-scanning": "gitleaks/gitleaks-action@",
@@ -226,8 +262,17 @@ for name, tool in GATES.items():
     soft = [s.get("name", "step") for s in [job, *job["steps"]] if s.get("continue-on-error")]
     check(not soft, f"{name}: no continue-on-error")
     check(name in ci["summary"]["needs"], f"{name}: CI Summary waits for it")
-for name in ("secret-scanning", "security-tests"):
-    check("if" not in ci[name] and "needs" in ci["summary"], f"{name}: runs on every event")
+for name, tool in (
+    ("secret-scanning", GATES["secret-scanning"]),
+    ("security-tests", GATES["security-tests"]),
+):
+    runners = [
+        s for s in ci[name]["steps"] if tool in str(s.get("uses", "")) + str(s.get("run", ""))
+    ]
+    check(
+        "if" not in ci[name] and bool(runners) and all("if" not in s for s in runners),
+        f"{name}: no pull_request skip, on the job or on the step that runs it",
+    )
 check(
     all("if" not in s for s in ci["secret-scanning"]["steps"]),
     "secret-scanning: no step can be skipped",
@@ -597,7 +642,18 @@ rows = [
     if line.strip() and not line.startswith("#")
 ]
 owned = {r[0]: r[1:] for r in rows}
-for path in ("/version.txt", "/.release-please-manifest.json", "/CHANGELOG.md", "/.github/"):
+OWNED = (
+    "/version.txt",
+    "/.release-please-manifest.json",
+    "/CHANGELOG.md",
+    "/.github/",
+    # They decide which gates run, or check that deciding: unowned, one
+    # unreviewed PR could switch a gate off.
+    "/scripts/ci/heavy-scope.sh",
+    "/scripts/ci/rp-diff-gate-decision.sh",
+    "/scripts/ci/check-gicu-wiring.py",
+)
+for path in OWNED:
     check(owned.get(path) == ["@yonatangross"], f"code owner of {path} is the operator alone")
 check("*" not in owned, "no catch-all owner: ordinary PRs need no code-owner review")
 

@@ -40,6 +40,10 @@ expect "false true false" "a hooks PR owes coverage" pull_request fix/hook src/h
 expect "true true true" "a ci.yml PR owes all" pull_request ci/x .github/workflows/ci.yml
 expect "true true true" "a baseline PR owes all" pull_request fix/w tests/warnings-baselines.txt
 expect "true true true" "an empty file list owes all" pull_request fix/e ""
+# The files endpoint truncates at 3000: a full page set cannot clear a gate.
+big() { awk -v n="$1" 'BEGIN { for (i = 1; i <= n; i++) print "docs/f" i ".md" }'; }
+expect "true true true" "a 3000-file list owes all" pull_request fix/big "$(big 3000)"
+expect "false false false" "2999 docs files owe none (negative control)" pull_request fix/big "$(big 2999)"
 rc=0
 EVENT_NAME=pull_request HEAD_REF=fix/x HEAVY_SCOPE_FILES="$TMP/absent" bash "$SCOPE" > "$TMP/out" 2> "$TMP/err" || rc=$?
 if [[ "$rc" -ne 0 && ! -s "$TMP/out" ]]; then ok "an unreadable file list gives no verdict"; else bad "unreadable list: rc=$rc"; fi
@@ -164,6 +168,20 @@ mutate "ci.yml puts required checks behind on.paths" .github/workflows/ci.yml ' 
 mutate "the version check goes behind on.paths" .github/workflows/version-check.yml '    branches: [main]' '    branches: [main]
     paths-ignore: [docs/**]'
 mutate "a required check loses its job name" .github/workflows/ci.yml '    name: CI Summary' '    name: Summary'
+mutate "the loop drops Secret Scanning" "$CIY" 'DEPENDENCY_AUDIT SECRET_SCAN UNIT' 'DEPENDENCY_AUDIT UNIT'
+mutate "the loop drops Security Tests" "$CIY" 'HOOK_TS SECURITY_TESTS INTEGRATION' 'HOOK_TS INTEGRATION'
+mutate "the summary ignores cancelled" "$CIY" '|| "$result" == "cancelled" ]]; then' ']]; then'
+mutate "the summary runs only on success" "$CIY" '    timeout-minutes: 5
+    if: always()' '    timeout-minutes: 5
+    if: success()'
+mutate "Secret Scanning skips pull requests" "$CIY" '    name: Secret Scanning' "    name: Secret Scanning
+    if: github.event_name != 'pull_request'"
+mutate "Security Tests skip pull requests" "$CIY" '    name: Security Tests' "    name: Security Tests
+    if: github.event_name != 'pull_request'"
+mutate "the security test step skips pull requests" "$CIY" '      - name: Run security tests' "      - name: Run security tests
+        if: github.event_name != 'pull_request'"
+mutate "a gate script loses its owner" .github/CODEOWNERS '/scripts/ci/heavy-scope.sh @yonatangross' ''
+mutate "the 3000-file guard is dropped" scripts/ci/heavy-scope.sh '|| "$count" -ge 3000' ''
 mutate "a catch-all owner returns" .github/CODEOWNERS '/.github/ @yonatangross' '* @yonatangross
 /.github/ @yonatangross'
 
