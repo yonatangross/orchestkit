@@ -7,7 +7,7 @@ icon: Siren
 import { Callout } from 'fumadocs-ui/components/callout';
 
 <Callout type="info">
-**Claude Code only.** See the [version rule](/docs/getting-started/claude-code/mods#version-rule). This mod needs Claude Code 2.1.266 or later.
+**Claude Code only.** See the [version rule](/docs/getting-started/claude-code/mods#version-rule). This mod needs Claude Code <MinCC /> or later.
 </Callout>
 
 promote-lights shows CI status lights above the prompt while a promote PR (base `main`, or the base in `PROMOTE_BASE`) is open.
@@ -53,7 +53,7 @@ One summary line: the PR, the head, the merge state, and the green, yellow and r
 
 ## Version rule
 
-Claude Code 2.1.287 or later: on by default. 2.1.266 to 2.1.286: set `CLAUDE_CODE_ENABLE_FUNCTION_HOOKS=1`. Older builds install it and it silently does nothing.
+On every supported build (Claude Code <MinCC /> or later) mods are on by default, so there is no flag to set. A build older than the floor can install it and it silently does nothing.
 
 ## What it sees, keeps and sends
 

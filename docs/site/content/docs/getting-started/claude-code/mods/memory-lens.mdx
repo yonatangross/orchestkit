@@ -7,7 +7,7 @@ icon: Brain
 import { Callout } from 'fumadocs-ui/components/callout';
 
 <Callout type="info">
-**Claude Code only.** See the [version rule](/docs/getting-started/claude-code/mods#version-rule). The marketplace entry says Claude Code 2.1.266 or later and the mod's README says 2.1.283 or later.
+**Claude Code only.** See the [version rule](/docs/getting-started/claude-code/mods#version-rule). It needs Claude Code <MinCC /> or later, the floor OrchestKit supports.
 </Callout>
 
 memory-lens recalls the few memories related to each prompt. The model gets them as one context entry. Your pane shows nothing. Run `/memory-lens show <n>` to print a recalled memory when you want to read it.
@@ -37,7 +37,7 @@ Measured on 20 real prompts: 24 of 48 shown memories were useful (50 percent), 1
 
 ## Version rule
 
-Claude Code 2.1.287 or later: on by default. 2.1.266 to 2.1.286: set `CLAUDE_CODE_ENABLE_FUNCTION_HOOKS=1`. The README measured the prompt answer shape on 2.1.283. Older builds install it and it silently does nothing.
+On every supported build (Claude Code <MinCC /> or later) mods are on by default, so there is no flag to set. The mod's README measured the prompt answer shape on an earlier build. A build older than the floor can install it and it silently does nothing.
 
 ## What it sees, keeps and sends
 
