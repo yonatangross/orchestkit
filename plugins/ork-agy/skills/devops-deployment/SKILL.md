@@ -121,6 +121,9 @@ Key topics covered:
 - Trivy vulnerability scanning
 - Docker Compose development setup
 
+### Alembic schema drift
+**Load: `Read("references/alembic-rescue.md")`** when alembic_version is at head but tables or columns are missing (stamp without DDL): audit, idempotent catch-up SQL, backup, apply, close the loop. Background: `references/alembic-stamp-without-ddl.md`. Scripts: `scripts/alembic-rescue/`.
+
 ### OrchestKit Delta (house rules)
 **Load: `Read("references/ork-delta.md")`**
 

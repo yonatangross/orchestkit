@@ -451,6 +451,19 @@ jobs:
           build-plugins: 'false'
           ci-setup-flags: '--with-shellcheck'
 
+      # Playgrounds (html files under a playgrounds/ directory) added or changed in this
+      # PR must carry the OrchestKit generated-by header. Only the PR diff is checked, so
+      # older playgrounds do not fail main. The step lives in this job so it sits inside
+      # the required aggregate. This job has no path filter, so a PR that only edits the
+      # script still runs it.
+      - name: Playground header lint (PR diff)
+        if: ${{ github.event_name == 'pull_request' }}
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          git fetch --no-tags --depth=200 origin "+refs/heads/${BASE_REF}:refs/remotes/origin/${BASE_REF}"
+          python3 scripts/ci/check-playground-tag.py --base "origin/${BASE_REF}"
+
       - name: Run lint checks
         run: bash scripts/ci/ratchet-run.sh "Static Analysis Suite" bash tests/ci/lint.sh
 

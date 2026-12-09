@@ -112,8 +112,8 @@ export const SKILLS: Record<string, SkillMeta> = {
   "assess": {
     "name": "assess",
     "description": "Rates code, designs or approaches 0-10 across quality dimensions with pros, cons and fixes. Use when evaluating or comparing options. Not for fixing or building (use implement or fix-issue), PR review (use review-pr) or running tests (use verify).",
-    "version": "1.9.0",
-    "sha256": "8eac71ccdc613ef395a26f9ddb121cd253d49948cd27ab1a4cc2b8ab6f3acdfc",
+    "version": "1.10.0",
+    "sha256": "12610fa36e7a5197fbd5f3301480f53a6ee65be3c4e11daa7d0b9cc8dc2ee373",
     "author": "OrchestKit",
     "tags": [
       "assessment",
@@ -154,6 +154,7 @@ export const SKILLS: Record<string, SkillMeta> = {
         "claude-code.md",
         "dashboard-example.json",
         "dashboard-spec.md",
+        "decision-mode.md",
         "improvement-prioritization.md",
         "langfuse-v4.md",
         "orchestration-mode.md",
@@ -168,6 +169,7 @@ export const SKILLS: Record<string, SkillMeta> = {
         "comparison-table.md"
       ],
       "scripts": [
+        "decision",
         "memory_writeback.py",
         "render-spec.mjs"
       ],
@@ -971,7 +973,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "devops-deployment",
     "description": "CI/CD, containers and infrastructure as code: GitHub Actions, Docker, Kubernetes, Helm, Terraform. Use when setting up pipelines or deployments.",
     "version": "1.0.0",
-    "sha256": "5656f8da19f11ea1fd73ce3bd5d6f016fc9217573862e85bb01de2839258bde5",
+    "sha256": "e3ae249ce8ec5664d3dcc873cf55ef3bd19e7894d62276032156a80bdb0ce533",
     "author": "OrchestKit",
     "tags": [
       "devops",
@@ -994,6 +996,8 @@ export const SKILLS: Record<string, SkillMeta> = {
     "complexity": "medium",
     "structure": {
       "references": [
+        "alembic-rescue.md",
+        "alembic-stamp-without-ddl.md",
         "capability-details.md",
         "checklists-and-templates.md",
         "deployment-strategies.md",
@@ -1005,6 +1009,7 @@ export const SKILLS: Record<string, SkillMeta> = {
       ],
       "scripts": [
         "Dockerfile",
+        "alembic-rescue",
         "argocd-application.yaml",
         "create-ci-pipeline.md",
         "create-docker-compose.md",
