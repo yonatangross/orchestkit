@@ -30,7 +30,7 @@ describe("the site Referrer-Policy", () => {
 // browser: the sandbox is how a browser snippet is run in a test without evaluating it in this process.
 function labChromeScript(): string {
 	const html = readFileSync(resolve(SITE, "public/lab/headless-deferral-split.html"), "utf8");
-	const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]);
+	const scripts = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script\s*>/gi)].map((m) => m[1]);
 	const found = scripts.find((s) => s.includes("ork-lab-chrome"));
 	if (!found) throw new Error("no Lab footer script in the generated page");
 	return found;
