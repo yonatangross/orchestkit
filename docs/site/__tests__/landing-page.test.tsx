@@ -88,11 +88,8 @@ vi.mock("..//lib/constants", () => ({
     domain: "https://orchestkit.dev",
     github: "https://github.com/yonatangross/orchestkit",
     installCommand:
-      "claude plugin marketplace add yonatangross/orchestkit && claude plugin install ork@orchestkit",
-    installSlashCommands: [
-      "/plugin marketplace add yonatangross/orchestkit",
-      "/plugin install ork@orchestkit",
-    ],
+      "claude plugin install ork --marketplace yonatangross/orchestkit",
+    installSlashCommands: ["/plugin install ork --marketplace yonatangross/orchestkit"],
     communityUrl: "/community",
     ccVersion: "2.1.148+",
   },
@@ -370,7 +367,7 @@ describe("landing page content", () => {
     // Exactly one install copy button in the hero, and no second Claude-only box.
     expect(container.querySelectorAll("[data-hero-install]").length).toBe(1);
     expect(
-      within(box).getAllByRole("button", { name: /copy claude plugin marketplace add/i }),
+      within(box).getAllByRole("button", { name: /copy claude plugin install ork --marketplace/i }),
     ).toHaveLength(1);
     // The old "For Claude Code. On Cursor..." sentence is gone.
     expect(copyCol.textContent).not.toMatch(/Pick your host below/);
@@ -448,7 +445,7 @@ describe("landing page content", () => {
     // The picker is the hero now, so it prints the default host's command once.
     expect(
       within(nav).getAllByRole("button", {
-        name: /copy claude plugin marketplace add yonatangross\/orchestkit/i,
+        name: /copy claude plugin install ork --marketplace yonatangross\/orchestkit/i,
       }),
     ).toHaveLength(1);
     // The /ork:setup follow-up is genuinely extra, so it stays copyable.

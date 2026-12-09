@@ -65,7 +65,7 @@ describe("SetupWizard", () => {
 			screen.getByRole("button", { name: /^Claude Code$/ }),
 		).toHaveAttribute("aria-pressed", "true");
 		expect(
-			getCommand(/claude plugin marketplace add yonatangross\/orchestkit/),
+			getCommand(/claude plugin install ork --marketplace yonatangross\/orchestkit/),
 		).toBeInTheDocument();
 	});
 
