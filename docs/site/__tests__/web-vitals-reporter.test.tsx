@@ -79,7 +79,7 @@ describe("WebVitalsReporter", () => {
 
 		expect(sendBeacon).toHaveBeenCalledTimes(1);
 		const [endpoint, blob] = sendBeacon.mock.calls[0] as [string, Blob];
-		expect(endpoint).toBe("/api/analytics");
+		expect(endpoint).toBe("/api/analytics?consent=1");
 		expect(blob).toBeInstanceOf(Blob);
 		expect(blob.type).toBe("application/json");
 		return blob.text().then((text: string) => {
@@ -188,7 +188,7 @@ describe("WebVitalsReporter", () => {
 			string,
 			RequestInit & { keepalive?: boolean },
 		];
-		expect(endpoint).toBe("/api/analytics");
+		expect(endpoint).toBe("/api/analytics?consent=1");
 		expect(init.method).toBe("POST");
 		expect(init.keepalive).toBe(true);
 	});

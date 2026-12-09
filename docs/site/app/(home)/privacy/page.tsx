@@ -64,7 +64,8 @@ export default function PrivacyPage() {
 				nothing on your device for either tool.
 			</p>
 			<p>
-				The Decline button controls PostHog only. It does not turn these two
+				The Decline button stops PostHog and keeps the site&apos;s own counts
+				(next section) anonymous. It does not turn these two
 				tools off, because they are aggregate counts that identify no one and
 				are part of how this site is hosted and measured. Our legitimate
 				interest in keeping the documentation fast and in knowing which pages
@@ -84,6 +85,53 @@ export default function PrivacyPage() {
 				The homepage fetches the public GitHub star count from the GitHub API at
 				request time. No data about you is sent to GitHub in that request beyond
 				what your browser normally includes.
+			</p>
+
+			<h3>The site&apos;s own usage counts (our database)</h3>
+			<p>
+				Separate from PostHog and Vercel, the site counts a few of its own
+				events, such as a click on an install command, a search, a click on the
+				GitHub link or a page error. They are sent to this site&apos;s own
+				address (<code>/api/analytics</code>) and stored in our own database,
+				not at a third party. The purpose is to count installs and clicks and to
+				see how often a search finds nothing.
+			</p>
+			<p>
+				<strong>Before you choose, and after Decline:</strong> each event
+				carries only its name, plain labels such as the host you picked (for
+				example claude) and the place on the page it came from (for example
+				hero), counts such as the number of search results, and the page
+				address, including any campaign tag in the link you arrived by. Your IP
+				address, country and browser string are removed before they are hashed
+				or stored, no identifier is stored on your device, and nothing in the
+				event links two of your events to each other. What you typed in a
+				search stays in your browser. Vercel, which hosts the site, still sees
+				each request as any host does.
+			</p>
+			<p>
+				<strong>After you allow analytics:</strong> the event also carries a
+				salted hash of your IP address (the same visitor gets the same hash,
+				the address itself is not stored), your country, your browser string,
+				the campaign tag from the link you arrived by (kept 30 days in a cookie
+				named <code>hq_ref</code>) and the text of a search. To stop this,
+				press Decline (or use the button below, then Decline): events go back
+				to the anonymous form at once.
+			</p>
+			<p>
+				Two kinds of event do not follow that split today. Page error reports
+				(the error message, a trimmed stack and the referring page) are sent in
+				the same two forms, so they also leave your browser before you choose,
+				and they carry more than the labels above. Requests for the site&apos;s
+				machine-readable files and the MCP endpoint, and requests for pages
+				that do not exist, are counted on the server, which cannot see your
+				banner choice: those carry the salted IP hash, country and browser
+				string.
+			</p>
+			<p>
+				Retention: the code that stores these counts does not state a period,
+				so none is promised here. The legal basis for the anonymous form is our
+				legitimate interest in knowing which parts of the site are used; the
+				fuller form rests on your Allow.
 			</p>
 
 			<h2>The OrchestKit plugin</h2>

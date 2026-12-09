@@ -2,7 +2,7 @@
 
 import { useCallback, useRef } from "react";
 import { useReportWebVitals } from "next/web-vitals";
-import { getAnalyticsConsent } from "@/lib/analytics-consent";
+import { analyticsEndpoint, getAnalyticsConsent } from "@/lib/analytics-consent";
 
 // CWV beacon. Collects Core Web Vitals + FCP/TTFB, samples at 10% per session,
 // and flushes to the existing first-party proxy at /api/analytics (which enriches
@@ -13,7 +13,7 @@ import { getAnalyticsConsent } from "@/lib/analytics-consent";
 // visibilitychange-hidden / pagehide. Fail-open everywhere — never throws.
 
 const PROJECT_ID = "orchestkit";
-const ENDPOINT = "/api/analytics";
+
 const SAMPLE_RATE = 0.1;
 const SAMPLE_KEY = "hq-cwv-sampled";
 const TRACKED = new Set(["LCP", "CLS", "INP", "TTFB", "FCP"]);
@@ -91,11 +91,11 @@ export function WebVitalsReporter() {
 				typeof navigator.sendBeacon === "function"
 			) {
 				navigator.sendBeacon(
-					ENDPOINT,
+					analyticsEndpoint(),
 					new Blob([body], { type: "application/json" }),
 				);
 			} else {
-				void fetch(ENDPOINT, {
+				void fetch(analyticsEndpoint(), {
 					method: "POST",
 					headers: { "Content-Type": "application/json" },
 					body,

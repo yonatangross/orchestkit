@@ -6,8 +6,11 @@
 // made here takes effect without any extra wiring. A same-tab localStorage write
 // emits no "storage" event, which is why every write also dispatches the event.
 //
-// First-party /api/analytics is not gated by this choice: it sets no cookie and
-// is the site's own system of record. Only PostHog is.
+// First-party /api/analytics is anonymous until Allow (analyticsEndpoint below and
+// lib/analytics-consent-gate.ts): without an accepted choice an event carries only
+// what the browser put in the body (name, host, surface, page path), and the
+// server-side route removes the IP, country and user agent before they are
+// hashed or stamped. PostHog loads only after Allow.
 
 export const CONSENT_KEY = "cookie-consent";
 export const CONSENT_EVENT = "cookie-consent-change";
@@ -48,4 +51,9 @@ export function setAnalyticsConsent(value: AnalyticsConsent | null): void {
 		storageFailed = true;
 	}
 	window.dispatchEvent(new Event(CONSENT_EVENT));
+}
+
+/** The first-party endpoint for a beacon sent now. `?consent=1` is added only after Allow; without it the server route sends the event anonymously. */
+export function analyticsEndpoint(): string {
+	return getAnalyticsConsent() === "accepted" ? "/api/analytics?consent=1" : "/api/analytics";
 }

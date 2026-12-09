@@ -16,11 +16,12 @@
 //
 // Fail-open everywhere: a beacon must never throw or block the dialog.
 
+import { analyticsEndpoint, getAnalyticsConsent } from "@/lib/analytics-consent";
 import { mirrorToPostHog } from "@/lib/posthog-mirror";
 import { truncateQuery } from "@/lib/search-relevance";
 
 const PROJECT_ID = "orchestkit";
-const ENDPOINT = "/api/analytics";
+
 
 type EventProps = Record<string, string | number | boolean>;
 
@@ -33,9 +34,13 @@ type EventProps = Record<string, string | number | boolean>;
  * input and users paste tokens, hostnames and email addresses into it, and
  * truncateQuery is a length cap, NOT a redactor.
  */
-function send(name: string, props: EventProps, mirrorProps: EventProps = props) {
+function send(name: string, allProps: EventProps, mirrorProps: EventProps = allProps) {
 	try {
 		if (process.env.NODE_ENV === "development") return;
+		// Free text a visitor typed can hold anything, so it leaves the browser only
+		// after Allow. Everything else on a beacon is a name, a count or a docs path.
+		const props: EventProps = { ...allProps };
+		if (getAnalyticsConsent() !== "accepted") delete props.query;
 		const body = JSON.stringify({
 			project_id: PROJECT_ID,
 			events: [
@@ -57,11 +62,11 @@ function send(name: string, props: EventProps, mirrorProps: EventProps = props) 
 			typeof navigator.sendBeacon === "function"
 		) {
 			navigator.sendBeacon(
-				ENDPOINT,
+				analyticsEndpoint(),
 				new Blob([body], { type: "application/json" }),
 			);
 		} else {
-			void fetch(ENDPOINT, {
+			void fetch(analyticsEndpoint(), {
 				method: "POST",
 				headers: { "Content-Type": "application/json" },
 				body,
@@ -195,5 +200,13 @@ export function firstTouchCampaign(): string {
  * rules as the search beacons; safe to call anywhere client-side.
  */
 export function track(name: string, props: EventProps = {}): void {
+	// The first-touch cookie (hq_ref) lives 30 days and links visits, so it is
+	// read and written only after Allow. Without consent the event carries no
+	// campaign property; the page path in the envelope still holds the URL's own
+	// ?utm_campaign when the visitor arrived with one.
+	if (getAnalyticsConsent() !== "accepted") {
+		send(name, props);
+		return;
+	}
 	send(name, { utm_campaign: firstTouchCampaign(), ...props });
 }
