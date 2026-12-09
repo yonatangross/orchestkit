@@ -25,7 +25,7 @@ OrchestKit is free and open source (MIT, no account): skills and agents for Clau
 claude plugin marketplace add yonatangross/orchestkit && claude plugin install ork@orchestkit
 ```
 
-[Docs](https://orchestkit.dev/docs) · [What's new in v10](https://orchestkit.dev/docs/whats-new-v10) · [yonyon.ai](https://yonyon.ai)
+[Docs](https://orchestkit.dev/docs) · [What's new in v11](https://orchestkit.dev/docs/whats-new-v11) · [yonyon.ai](https://yonyon.ai)
 <!-- X account link: add it here when the account exists. -->
 
 ---
@@ -139,6 +139,8 @@ OrchestKit gives Claude **persistent knowledge** of production patterns that wor
 | **<!--ork:skills-->58<!--/ork--> Skills** | Workflows, FastAPI, React 19, testing, security, database design, loaded on-demand with zero overhead |
 | **<!--ork:agents-->29<!--/ork--> Agents** | Specialized personas (backend-architect, frontend-dev, security-auditor) — route tasks to the right expert |
 | **<!--ork:hooks-->6<!--/ork--> Hooks** | Harm prevention only: secrets, destructive commands, fetched code, output redaction. No nudges, no injected context |
+
+**Mods:** four optional Claude Code mods (promote-lights, secrets-veil, memory-lens, prompt-enhancer) install separately from the same marketplace. [Read about mods](https://orchestkit.dev/docs/getting-started/claude-code/mods).
 
 `/plugin install ork@orchestkit` gives every skill, agent and hook. Skills load on-demand. Hooks work automatically.
 

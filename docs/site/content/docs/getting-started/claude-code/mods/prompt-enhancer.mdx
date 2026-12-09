@@ -1,0 +1,55 @@
+---
+title: prompt-enhancer
+description: A beta Claude Code mod with a band above the prompt that rewrites your draft into a short prompt with the haiku model. Each Enhance click uses your model quota.
+icon: Sparkles
+---
+
+import { Callout } from 'fumadocs-ui/components/callout';
+
+<Callout type="info">
+**Claude Code only.** See the [version rule](/docs/getting-started/claude-code/mods#version-rule). This mod needs Claude Code 2.1.300 or later.
+</Callout>
+
+prompt-enhancer is a band above the prompt box. Type a draft and press Enhance, or end a prompt with `++` and press Enter. The mod holds the prompt and puts the rewrite in the box. Edit it, then press Send or Enter.
+
+```bash
+/plugin install prompt-enhancer@orchestkit
+```
+
+<Callout type="warn">
+Beta, version 0.x. Each Enhance click costs model usage on your own account: one Haiku call with a 1024 token cap.
+</Callout>
+
+## What you get
+
+The rewrite stays close to your draft:
+
+- Fixes typos and fast typing slips.
+- Decodes English typed on a Hebrew keyboard layout.
+- Adds at most 3 lines, and ends with one `Done when:` line that names a check you can observe.
+- Never asks questions. An ambiguous draft gets its most likely meaning.
+- With a local catalog, it names at most 3 of your real tools (a subagent, a skill or slash command, an MCP server), copied exactly from the catalog and only when they clearly fit. Without one it names no tools.
+
+| Key | Action |
+|---|---|
+| `ctrl+x` then `tab` | Move focus to the band |
+| `e` | Enhance |
+| `u` | Undo, which puts back the exact original text |
+| `s` | Send the current box as your own words |
+| `Esc` | Back to the prompt |
+
+A click reaches the buttons only where the terminal reports clicks to Claude Code (`"tui": "fullscreen"`). In the default terminal mode, use the keys.
+
+## Version rule
+
+This mod needs Claude Code 2.1.300 or later, which is past the 2.1.287 point where mods are on by default, so it needs no flag. On an older build it installs and silently does nothing.
+
+## What it sees, keeps and sends
+
+- **Sees:** the text in your prompt box, and an optional local catalog. Run `npm run catalog:local` in the mod's directory to write `~/.claude/prompt-enhancer/catalog.md` from your agents, skills, commands and MCP servers. Only names and one-line purposes are written. An MCP server's command, arguments, environment and URL are never read. The catalog is cut at 24,000 characters.
+- **Keeps:** it uses the mod state calls (`$.state.get`, `$.state.set`) for the band; what is stored: not stated. Text in `~/.claude/prompt-enhancer/notes.md` (up to 2,000 characters) is added to the catalog and sent with every Enhance call, so never put a secret there.
+- **Network:** one model call per Enhance click, through the session model client with the `haiku` alias, a 12 second timeout and a 1024 token cap. The system prompt and the catalog form one cached prefix, so only the draft is new input. If the call fails, your original stays in the box and a toast appears. Other network use: not stated.
+
+Slash commands, attachments and prompts from other sources pass through without enhancement.
+
+Source: `mods/prompt-enhancer` in the repository.

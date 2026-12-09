@@ -1,0 +1,24 @@
+APPROVED PLACEMENT NOTE: mods on orchestkit.dev
+Operator pick, 2026-12-09 about 11:10, relayed by ork conductor 3.
+
+Where
+  Mods live under the Claude Code getting-started page:
+    /docs/getting-started/claude-code                  (existing URL, kept, now claude-code/index.mdx)
+    /docs/getting-started/claude-code/mods             Claude Code extras: mods (index of 4 published mods)
+    /docs/getting-started/claude-code/mods/<mod>       one page per published mod
+  The Claude Code page carries one line linking to the mods page.
+  The Claude Code host mark comes from HOST_PAGE_ICONS in components/host-marks.tsx.
+
+Where they are NOT
+  Not in the Primitives sidebar group.
+  Not in the top menu.
+  Not in the cross-host banner counts (mods run only in Claude Code).
+
+Each mod page, in order
+  1. Claude Code only notice
+  2. What you get
+  3. Version rule: 2.1.287 and later on by default; 2.1.266 to 2.1.286 needs
+     CLAUDE_CODE_ENABLE_FUNCTION_HOOKS=1; older builds install and silently do nothing
+  4. What it sees, keeps and sends over the network (only from the mod's README, else "not stated")
+
+lesson-cards: in the repo, not published, one line on the mods index.
