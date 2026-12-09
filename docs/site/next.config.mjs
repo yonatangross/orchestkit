@@ -259,9 +259,10 @@ const config = {
 				{ key: "Vary", value: "Accept, Accept-Encoding, User-Agent" },
 				{ key: "X-Frame-Options", value: "DENY" },
 				{ key: "X-Content-Type-Options", value: "nosniff" },
-				// Origin only, same-origin requests too: a search in the address (/docs?q=x) must not
-				// ride along in a Referer header or in document.referrer on the next page.
-				{ key: "Referrer-Policy", value: "strict-origin" },
+				// The base policy. A response header cannot depend on consent, and a stricter one would also
+				// cut document.referrer after a same-origin navigation for visitors who allowed analytics.
+				// Anonymous beacons set their own request policy instead (lib/search-beacon.ts).
+				{ key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
 				{
 					key: "Permissions-Policy",
 					value: "camera=(), microphone=(), geolocation=()",

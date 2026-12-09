@@ -280,6 +280,17 @@ describe("anonymousAddress keeps utm_source, utm_medium and utm_campaign slugs a
 		expect(anonymousAddress("/docs?utm_campaign=a&utm_campaign=b")).toBe("/docs?utm_campaign=a");
 	});
 
+	// Only the first value of a key is read. A first value that is not a slug drops the key: the later value, even a
+	// good one, is not looked at, so a bad value cannot be skipped to reach another one.
+	it.each([
+		["a bad value first, then a good one", "/docs?utm_campaign=has%20space&utm_campaign=ok", "/docs"],
+		["a too long value first, then a good one", `/docs?utm_source=${"a".repeat(65)}&utm_source=ok`, "/docs"],
+		["a good value first, then a bad one", "/docs?utm_medium=email&utm_medium=has%20space", "/docs?utm_medium=email"],
+		["a bad value of one key does not drop another key", "/docs?utm_campaign=has%20space&utm_source=news", "/docs?utm_source=news"],
+	])("repeated key: %s", (_name, input, expected) => {
+		expect(anonymousAddress(input)).toBe(expected);
+	});
+
 	it("an anonymous body: a note key never reaches the handler, a campaign slug does", async () => {
 		const { seen, handler } = recorder();
 		const body = JSON.stringify({

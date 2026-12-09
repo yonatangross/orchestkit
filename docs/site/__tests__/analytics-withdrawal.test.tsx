@@ -30,11 +30,17 @@ describe("withdrawal is one click and total", () => {
 			configurable: true,
 			writable: true,
 		});
+		// After Stop a beacon is anonymous and goes out with fetch; this test reads it from the same recorder.
+		vi.stubGlobal("fetch", (url: string, init: RequestInit) => {
+			navigator.sendBeacon(url, new Blob([String(init.body)], { type: "application/json" }));
+			return Promise.resolve(new Response(null, { status: 204 }));
+		});
 	});
 	afterEach(() => {
 		cleanup();
 		setAnalyticsConsent(null);
 		vi.unstubAllEnvs();
+		vi.unstubAllGlobals();
 	});
 
 	it("the control is absent before a choice and after Decline", () => {

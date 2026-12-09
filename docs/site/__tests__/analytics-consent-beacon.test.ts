@@ -33,6 +33,10 @@ describe("first-party beacons are anonymous until Allow", () => {
 			configurable: true,
 			writable: true,
 		});
+		vi.stubGlobal("fetch", (url: string, init: RequestInit) => {
+			sendBeacon(url, new Blob([String(init.body)], { type: "application/json" }));
+			return Promise.resolve(new Response(null, { status: 204 }));
+		});
 		Object.defineProperty(window, "location", {
 			value: { ...window.location, pathname: "/", search: "?utm_campaign=readme" },
 			configurable: true,
@@ -41,6 +45,7 @@ describe("first-party beacons are anonymous until Allow", () => {
 	});
 	afterEach(() => {
 		vi.unstubAllEnvs();
+		vi.unstubAllGlobals();
 		setChoice(null);
 		document.cookie = "hq_ref=; Max-Age=0; Path=/";
 	});
@@ -105,9 +110,13 @@ describe("first-party beacons are anonymous until Allow", () => {
 		},
 	);
 
-	it.each([null, "declined", "accepted"] as const)(
-		"choice %s: the fetch fallback tells the browser to send no Referer",
-		async (choice) => {
+	it.each([
+		[null, "no-referrer"],
+		["declined", "no-referrer"],
+		["accepted", undefined],
+	] as const)(
+		"choice %s: the keepalive fetch carries the request policy %s (accepted keeps the default)",
+		async (choice, policy) => {
 			setChoice(choice);
 			Object.defineProperty(navigator, "sendBeacon", { value: undefined, configurable: true, writable: true });
 			const fetched = vi.fn(() => Promise.resolve(new Response(null, { status: 204 })));
@@ -116,7 +125,7 @@ describe("first-party beacons are anonymous until Allow", () => {
 				track("install_copied", { host: "claude", surface: "hero" });
 				expect(fetched).toHaveBeenCalledTimes(1);
 				const init = (fetched.mock.calls[0] as unknown as [string, RequestInit])[1];
-				expect(init.referrerPolicy).toBe("no-referrer");
+				expect(init.referrerPolicy).toBe(policy);
 			} finally {
 				vi.unstubAllGlobals();
 			}
@@ -202,6 +211,10 @@ describe("Do Not Track and Global Privacy Control keep the anonymous form after 
 		document.cookie = "hq_ref=; Max-Age=0; Path=/";
 		sendBeacon = vi.fn(() => true);
 		Object.defineProperty(navigator, "sendBeacon", { value: sendBeacon, configurable: true, writable: true });
+		vi.stubGlobal("fetch", (url: string, init: RequestInit) => {
+			sendBeacon(url, new Blob([String(init.body)], { type: "application/json" }));
+			return Promise.resolve(new Response(null, { status: 204 }));
+		});
 		Object.defineProperty(window, "location", {
 			value: { ...window.location, pathname: "/", search: "?utm_campaign=readme", protocol: "https:" },
 			configurable: true,
@@ -213,6 +226,7 @@ describe("Do Not Track and Global Privacy Control keep the anonymous form after 
 		setSignal(null);
 		setChoice(null);
 		vi.unstubAllEnvs();
+		vi.unstubAllGlobals();
 	});
 
 	it.each(["dnt", "gpc"] as const)("%s on, Allow pressed: no consent flag, no campaign, no query", async (kind) => {

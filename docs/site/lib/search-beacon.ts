@@ -60,10 +60,21 @@ function send(name: string, allProps: EventProps, mirrorProps: EventProps = allP
 				},
 			],
 		});
-		// sendBeacon survives the page unload that a result click starts. The
-		// keepalive fetch is the fallback for browsers without it, for the same
-		// reason: a plain fetch would be cancelled mid-navigation.
-		if (
+		// Both transports survive the page unload that a result click starts.
+		// Anonymous (no choice, Decline, Do Not Track, Global Privacy Control): a fetch
+		// with keepalive and a request referrerPolicy of no-referrer, never sendBeacon,
+		// because sendBeacon takes no policy option and would carry the document's
+		// Referer, query string included (/docs?q=x). Allowed: exactly as before, a
+		// sendBeacon where there is one, else a plain keepalive fetch, default policy.
+		if (!fullConsent) {
+			void fetch(analyticsEndpoint(), {
+				method: "POST",
+				headers: { "Content-Type": "application/json" },
+				body,
+				keepalive: true,
+				referrerPolicy: "no-referrer",
+			}).catch(() => {});
+		} else if (
 			typeof navigator !== "undefined" &&
 			typeof navigator.sendBeacon === "function"
 		) {
@@ -77,7 +88,6 @@ function send(name: string, allProps: EventProps, mirrorProps: EventProps = allP
 				headers: { "Content-Type": "application/json" },
 				body,
 				keepalive: true,
-				referrerPolicy: "no-referrer",
 			}).catch(() => {});
 		}
 		// Mirror AFTER the first-party send, so PostHog can never be the reason
