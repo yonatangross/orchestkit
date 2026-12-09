@@ -907,7 +907,7 @@ test_shared_load_backoff_fixture() {
 _run_pre_push_for_exit_status() {
     local hook="$1" rc=0 out
     out=$(env -u HQ_CI_ONLY ORK_PRE_PUSH_MODE=full /bin/bash "$hook" origin "https://example.invalid/repo.git" \
-        <<<'refs/heads/chore/exit-status 0000000000000000000000000000000000000000 refs/heads/chore/exit-status 0000000000000000000000000000000000000000') || rc=$?
+        <<<'refs/heads/chore/exit-status 1111111111111111111111111111111111111111 refs/heads/chore/exit-status 0000000000000000000000000000000000000000') || rc=$?
     printf '%s\n' "$out"
     return "$rc"
 }
@@ -1178,7 +1178,7 @@ _prepush_stubbed_run() {
         cd "$repo" &&
         env -u CI -u GITHUB_ACTIONS -u ORK_PRE_PUSH_MODE -u HQ_CI_ONLY "${env_args[@]}" \
             /bin/bash "$hook" origin "https://example.invalid/repo.git" \
-            <<<'refs/heads/l 0000000000000000000000000000000000000000 refs/heads/chore/lane 1111111111111111111111111111111111111111'
+            <<<'refs/heads/l 2222222222222222222222222222222222222222 refs/heads/chore/lane 1111111111111111111111111111111111111111'
     ) || rc=$?
 
     PP_RUN_OUT="$out"
