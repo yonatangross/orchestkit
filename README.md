@@ -597,6 +597,15 @@ See [CONTRIBUTING.md](./CONTRIBUTING.md) for details.
 <!-- AUTO-GENERATED from CHANGELOG.md by scripts/stamp-whats-new.mjs — do not hand-edit between the ork:whats-new markers. -->
 <!-- Regenerated on `npm run build`; CI (`--check`) fails if this is stale. Full history: [CHANGELOG.md](CHANGELOG.md). -->
 
+**[v11.0.0](https://github.com/yonatangross/orchestkit/compare/v10.25.5...v11.0.0)** · 2026-12-09
+
+- **cc:** the Claude Code support floor rises from 2.1.332 to 2.1.336. Sessions on Claude Code older than 2.1.336 are no longer supported.
+- **cc:** adopt Claude Code 2.1.339 (latest_known 2.1.339) (#5653)
+- **cc:** raise the support floor from 2.1.332 to 2.1.336 (#5662)
+- **scripts:** prune-playgrounds opens the PR, no nested copy (#5651)
+- review follow-ups for the floor bump and the agent cut (#5669)
+- …and 9 more (see [CHANGELOG.md](CHANGELOG.md))
+
 **[v10.25.5](https://github.com/yonatangross/orchestkit/compare/v10.25.4...v10.25.5)** · 2026-12-08
 
 - **hooks:** keep hook state out of a nested cwd (#5647)
@@ -633,10 +642,6 @@ See [CONTRIBUTING.md](./CONTRIBUTING.md) for details.
 - **deps-dev:** bump fast-check (#5622)
 - **deps:** bump @rive-app/react-canvas (#5623)
 - **deps:** bump the npm-minor-patch group in /docs/site with 2 updates (#5624)
-
-**[v10.24.4](https://github.com/yonatangross/orchestkit/compare/v10.24.3...v10.24.4)** · 2026-12-06
-
-- **hooks:** remove the hooks that produce nothing anyone uses (#5618)
 
 _See [CHANGELOG.md](CHANGELOG.md) for the full release history._
 <!--/ork-->
