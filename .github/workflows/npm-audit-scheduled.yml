@@ -164,6 +164,23 @@ jobs:
             --label security \
             --run-url "$AUDIT_RUN_URL"
 
+      # The bun.lock side (Bun move, step 2): npm audit does not read bun.lock, so every tracked
+      # bun.lock is scanned with osv-scanner here, same level, same allowlist file, with a planted
+      # control that must come back red. A hit opens (or updates) the issue for its advisory set and
+      # a scan that could not complete opens the cannot-audit issue, through the same script as the
+      # npm side; either way this step fails, so the job is red. It runs whatever the npm steps did.
+      - name: Install osv-scanner (pinned release, checksum verified)
+        if: always()
+        run: bash .github/scripts/install-osv-scanner.sh
+
+      - name: OSV scan of every bun.lock
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          AUDIT_RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: bash .github/scripts/osv-bun-scheduled.sh
+
       - name: Fail the job when the audit was not clean
         if: always() && (steps.audit.outputs.status != '0' || steps.audit.outputs.hits != '0' || steps.advisories.outcome == 'failure' || steps.cannot.outcome == 'failure')
         env:

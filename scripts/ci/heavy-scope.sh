@@ -96,6 +96,12 @@ while IFS= read -r -d '' f; do
     package.json|*/package.json|*package-lock.json|*npm-shrinkwrap.json|*pnpm-lock.yaml|*yarn.lock|.npmrc|*/.npmrc|*pyproject.toml|*requirements*.txt|*uv.lock|*poetry.lock|.github/scripts/*audit*|.claude/audit-allowlist.json)
       deps=true ;;
   esac
+  # The bun.lock side of the same job (Bun move, step 2): the lock, the Renovate config, and the
+  # scan's own files. .github/scripts/check-lockfile-coverage.sh proves each of these owes the job.
+  case "$f" in
+    bun.lock|*/bun.lock|bun.lockb|*/bun.lockb|bunfig.toml|*/bunfig.toml|renovate.json|.github/scripts/*osv*|.github/scripts/check-lockfile-coverage.sh|tests/security/fixtures/bun-osv-planted/*)
+      deps=true ;;
+  esac
   case "$f" in
     src/hooks/*|tests/coverage/*) hooks=true ;;
   esac

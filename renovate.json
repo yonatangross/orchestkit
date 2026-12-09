@@ -1,0 +1,39 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "description": [
+    "Renovate covers the bun.lock trees of this repository, and only those (Bun move, step 2).",
+    "Dependabot has no security updates for the bun ecosystem and GitHub's dependency graph does not read bun.lock, so a tree that moves from package-lock.json to bun.lock gets its update and vulnerability pull requests from here.",
+    "enabledManagers is bun alone on purpose: .github/dependabot.yml still owns every package-lock.json tree, GitHub Actions, pip and docker. A tree's Dependabot npm entry is removed in the same pull request that swaps its lock, so no tree is covered twice or not at all.",
+    "Self-contained on purpose: this repository is public under a personal account, and the org preset (github>Yonatan-HQ/.github) is a private repository in another account that a Renovate run here cannot read. A preset that does not resolve stops the whole run, so the settings that matter are written here: the 14 day release age floor, the weekly schedule, the labels, no automerge.",
+    "ignorePaths is set here so it replaces the list config:recommended brings (which skips **/examples/** and **/tests/**): packages/hook-contract/examples/generic-client is a real dependency tree.",
+    "constraints.bun is the Bun that writes the locks.",
+    ".github/scripts/check-lockfile-coverage.sh fails CI when this file stops covering a tracked bun.lock."
+  ],
+  "extends": [
+    "config:recommended",
+    ":dependencyDashboard",
+    ":semanticCommits",
+    ":separateMajorReleases",
+    ":timezone(Asia/Jerusalem)"
+  ],
+  "enabledManagers": ["bun"],
+  "constraints": {
+    "bun": "1.4.5"
+  },
+  "ignorePaths": ["**/node_modules/**", "**/dist/**", "**/.next/**"],
+  "schedule": ["before 9am on monday"],
+  "prConcurrentLimit": 5,
+  "prHourlyLimit": 2,
+  "labels": ["dependencies"],
+  "commitMessagePrefix": "chore(deps):",
+  "rangeStrategy": "bump",
+  "automerge": false,
+  "platformAutomerge": false,
+  "internalChecksFilter": "strict",
+  "minimumReleaseAge": "14 days",
+  "osvVulnerabilityAlerts": true,
+  "vulnerabilityAlerts": {
+    "enabled": true,
+    "labels": ["security"]
+  }
+}
