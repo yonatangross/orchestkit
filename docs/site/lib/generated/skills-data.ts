@@ -3151,7 +3151,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "llm-integration",
     "description": "LLM integration patterns for function calling, streaming responses, local inference with Ollama, and fine-tuning customization. Use when implementing tool use, SSE streaming, local model deployment, LoRA/QLoRA fine-tuning, or multi-provider LLM APIs.",
     "version": "2.0.0",
-    "sha256": "05cede76f7746a97f677390812db00e7539aa78d49da453347c710205465749c",
+    "sha256": "e495dc8ee8247a19b0d9d40a45516dc827d432440286f3c1912c3178a3d6dff4",
     "author": "OrchestKit",
     "tags": [
       "llm",
