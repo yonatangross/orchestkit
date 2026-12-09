@@ -531,6 +531,72 @@ describe('headless-defer', () => {
       expect(JSON.stringify(vi.mocked(testCtx.log).mock.calls)).not.toContain('fake-secret-value');
     });
 
+    // Devin review of #5679. A backslash-newline is a line continuation: bash joins the lines, so a value
+    // split by one is still one value, and every part of it must stay out of the reason and the log.
+    it.each([
+      ['an unquoted value split by a line continuation', 'TOKEN=fakeone\\\nfaketwo terraform apply'],
+      ['a double quoted value split by a line continuation', 'TOKEN="fakeone\\\nfaketwo" terraform apply'],
+    ])('keeps a value split across a line continuation out of the reason and the log: %s', (_name, command) => {
+      headlessDefer(makeInput('Bash', command), testCtx);
+      const reason = mockOutputDefer.mock.calls[0]?.[0] as string;
+      expect(reason).toContain('terraform apply');
+      expect(reason).not.toMatch(/fakeone|faketwo/);
+      expect(JSON.stringify(vi.mocked(testCtx.log).mock.calls)).not.toMatch(/fakeone|faketwo/);
+    });
+
+    // A heredoc or here-string reaches a shell through the whole pipeline, not only the next program. A
+    // program in the middle that is not cat or tee may rewrite the text, so the command is held.
+    it.each([
+      ['two hops through sed', "cat <<'EOF' | sed s/x/y/ | bash\nterraform apply\nEOF"],
+      ['a here-string through cat to sh', "cat <<< 'terraform apply' | cat | sh"],
+      ['three hops through tee and cat', "cat <<'EOF' | tee /dev/null | cat | bash\nterraform apply\nEOF"],
+      ['a middle program that may rewrite the text', "cat <<'EOF' | sed s/hi/rm/ | bash\necho hi\nEOF"],
+    ])('holds a heredoc that reaches a shell through %s', (_name, command) => {
+      headlessDefer(makeInput('Bash', command), testCtx);
+      expect(mockOutputDefer).toHaveBeenCalledTimes(1);
+    });
+
+    it('does not hold a heredoc that goes down a pipeline with no shell in it', () => {
+      headlessDefer(makeInput('Bash', "cat <<'EOF' | sed s/x/y/ | grep a\nterraform apply\nEOF"), testCtx);
+      expect(mockOutputDefer).not.toHaveBeenCalled();
+    });
+
+    // xargs runs its child as an argument vector. Only a shell's -c argument is shell source.
+    it.each([
+      ['sh -c with a deferred script', "echo x | xargs sh -c 'git push --force origin main'"],
+      ['bash -c with options and a placeholder', "echo x | xargs -I{} bash -c 'npm publish {}'"],
+      ['find into xargs bash -c', "find . -print0 | xargs -0 bash -c 'git push --force origin main'"],
+      ['xargs -n1 sh -c', "echo 1 | xargs -n1 sh -c 'gh pr merge 1'"],
+    ])('holds %s', (_name, command) => {
+      headlessDefer(makeInput('Bash', command), testCtx);
+      expect(mockOutputDefer).toHaveBeenCalledTimes(1);
+    });
+
+    it.each([
+      ['a quoted regex that contains a pipe and a deferred command', "find . -name '*.txt' -print0 | xargs -0 grep -nE 'foo|terraform apply'"],
+      ['a quoted argument that spells a deferred command', "echo x | xargs echo 'git push --force origin main'"],
+    ])('does not hold %s', (_name, command) => {
+      headlessDefer(makeInput('Bash', command), testCtx);
+      expect(mockOutputDefer).not.toHaveBeenCalled();
+    });
+
+    // -c is a shell option only before the script operand; after it, it belongs to the script.
+    it.each([
+      ['a -c that belongs to the script', 'bash script.sh -c "$CONFIG"'],
+      ['a -c after a script and an argument', 'sh run.sh arg -c "git push --force origin main"'],
+    ])('does not hold %s', (_name, command) => {
+      headlessDefer(makeInput('Bash', command), testCtx);
+      expect(mockOutputDefer).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ['an option with a value before -c', 'bash -o pipefail -c "git push --force origin main"'],
+      ['options after the shell, then -c', 'bash -e -x -c "git push --force origin main"'],
+    ])('still holds %s', (_name, command) => {
+      headlessDefer(makeInput('Bash', command), testCtx);
+      expect(mockOutputDefer).toHaveBeenCalledTimes(1);
+    });
+
     it('lets a wildcard span lines in an added pattern', () => {
       process.env.ORCHESTKIT_DEFER_TOOLS = 'Bash(make *-prod)';
       headlessDefer(makeInput('Bash', 'make deploy\n-prod'), testCtx);

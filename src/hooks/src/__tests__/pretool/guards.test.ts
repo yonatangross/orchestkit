@@ -197,6 +197,39 @@ describe('a near-miss heredoc terminator does not hide the rest of the command',
   });
 });
 
+// Devin review of #5679. A shell recognised by the guard returned before its own redirects were checked,
+// so a shell writing a production env file got no prompt. A nested deny still comes first.
+describe('a shell that writes a production env file', () => {
+  it.each(['dash render.sh > .env.production', "bash -c 'echo A=1' > .env.production", 'sh x.sh >> .env.production'])('asks for %s', (command) => {
+    expect(bash(command)).toBe('ask');
+  });
+
+  it('denies a nested delete before it asks about the redirect', () => {
+    expect(bash("bash -c 'rm -rf ~' > .env.production")).toBe('deny');
+  });
+
+  it('still asks for a plain write, and allows a shell that writes elsewhere', () => {
+    expect(bash('echo A=1 > .env.production')).toBe('ask');
+    expect(bash("bash -c 'echo A=1' > out.txt")).toBe('allow');
+  });
+});
+
+// With -c or a script operand, the shell's stdin is data for that script, not shell source.
+describe('a shell reads its stdin as a script only when it has no -c and no script operand', () => {
+  it.each([
+    "bash -c 'cat > example.sh' <<< 'echo $GITHUB_TOKEN'",
+    "bash -c 'cat > example.sh' <<< 'rm -rf /'",
+    "bash script.sh <<< 'rm -rf ~'",
+    "sh -c 'cat > example.sh' <<EOF\nrm -rf ~\nEOF",
+  ])('allows %j', (command) => {
+    expect(bash(command)).toBe('allow');
+  });
+
+  it.each(["bash <<< 'echo $GITHUB_TOKEN'", "bash <<< 'rm -rf ~'", "bash -x <<< 'rm -rf ~'", 'bash <<EOF\nrm -rf ~\nEOF'])('still denies %j', (command) => {
+    expect(bash(command)).toBe('deny');
+  });
+});
+
 describe('a launch directory that is no project', () => {
   it('is not a delete root, and a real project is', () => {
     const outside = mkdtempSync(join(tmpdir(), 'many-repos.'));
