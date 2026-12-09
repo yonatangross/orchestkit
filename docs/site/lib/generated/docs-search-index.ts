@@ -711,6 +711,11 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
     "description": "Searches the 21st.dev registry for production React components, ranked with install steps. Use when looking for a UI component or an alternative to one."
   },
   {
+    "url": "/docs/reference/skills/conduct",
+    "title": "Conduct",
+    "description": "Runs a small team of coding agents (lanes) for one person: briefs, one lane per worktree, ROLL reports, one rolling PR a day, review legs, live verification, handoff. Use when coordinating several agents or lanes. Not for one task in one session."
+  },
+  {
     "url": "/docs/reference/skills/configure",
     "title": "Configure",
     "description": "Interactive wizard for OrchestKit settings: MCP servers, hook permissions, keybindings, presets. Use when customizing plugin behavior."
@@ -878,7 +883,7 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
   {
     "url": "/docs/reference/skills/doctor/references/skills-validation",
     "title": "Doctor: Skills Validation",
-    "description": "OrchestKit includes 58 skills validated against frontmatter requirements and content standards."
+    "description": "OrchestKit includes 59 skills validated against frontmatter requirements and content standards."
   },
   {
     "url": "/docs/reference/skills/doctor/references/version-compatibility/00-overview",
@@ -973,7 +978,7 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
   {
     "url": "/docs/reference/skills",
     "title": "OrchestKit Skills Reference",
-    "description": "Complete reference for all 58 OrchestKit skills: workflows, patterns and quality gates a coding agent loads on demand, each with its command and examples."
+    "description": "Complete reference for all 59 OrchestKit skills: workflows, patterns and quality gates a coding agent loads on demand, each with its command and examples."
   },
   {
     "url": "/docs/reference/skills/mcp-visual-output",
@@ -1212,13 +1217,13 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
   },
   {
     "url": "/docs/skills/command-skills",
-    "title": "37 Commands You Can Invoke",
+    "title": "38 Commands You Can Invoke",
     "description": "Every /ork: command skill in OrchestKit, grouped by task, with what it does and the arguments it takes."
   },
   {
     "url": "/docs/skills/dependency-graph",
     "title": "Skill Dependency Graph",
-    "description": "Interactive visualization of how OrchestKit's 58 skills connect through dependency relationships."
+    "description": "Interactive visualization of how OrchestKit's 59 skills connect through dependency relationships."
   },
   {
     "url": "/docs/skills",

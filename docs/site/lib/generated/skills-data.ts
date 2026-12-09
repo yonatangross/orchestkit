@@ -369,7 +369,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "chain-patterns",
     "description": "Multi-phase pipeline patterns: MCP detection, handoff files, checkpoint-resume, worktree agents, cron monitoring. Use when building or debugging a pipeline skill.",
     "version": "1.0.0",
-    "sha256": "01c0f2c604d77d3bcb6f93c4943e6672ab6a2dfbf747aa5a11dd0c74a197119a",
+    "sha256": "96a3fa0291a3f063ebe475486caaeff0673af741b40cb79137858f532993799b",
     "author": "OrchestKit",
     "tags": [
       "pipeline",
@@ -577,6 +577,50 @@ export const SKILLS: Record<string, SkillMeta> = {
       "design-system-architect",
       "frontend-ui-developer"
     ]
+  },
+  "conduct": {
+    "name": "conduct",
+    "description": "Runs a small team of coding agents (lanes) for one person: briefs, one lane per worktree, ROLL reports, one rolling PR a day, review legs, live verification, handoff. Use when coordinating several agents or lanes. Not for one task in one session.",
+    "version": "1.0.0",
+    "sha256": "122038973a71ba775abd95edebb63a27f43344a5cbc5e7616b264cc4b89a99d2",
+    "author": "OrchestKit",
+    "tags": [
+      "conductor",
+      "lanes",
+      "orchestration",
+      "worktrees",
+      "review",
+      "handoff"
+    ],
+    "userInvocable": true,
+    "context": "inherit",
+    "allowedTools": [
+      "Read",
+      "Write",
+      "Edit",
+      "Grep",
+      "Glob",
+      "Bash",
+      "AskUserQuestion"
+    ],
+    "skills": [],
+    "agent": null,
+    "complexity": "high",
+    "structure": {
+      "references": [
+        "architecture.md",
+        "method.md",
+        "one-job.md",
+        "review-legs.md",
+        "rolling-pr.md",
+        "templates",
+        "verify-live.md"
+      ]
+    },
+    "plugins": [
+      "ork"
+    ],
+    "relatedAgents": []
   },
   "configure": {
     "name": "configure",

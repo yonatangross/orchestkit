@@ -1,6 +1,6 @@
 ---
 title: OrchestKit Skills Reference
-description: "Complete reference for all 58 OrchestKit skills: workflows, patterns and quality gates a coding agent loads on demand, each with its command and examples."
+description: "Complete reference for all 59 OrchestKit skills: workflows, patterns and quality gates a coding agent loads on demand, each with its command and examples."
 ---
 
 import { SkillAtlas } from '@/components/world/skill-atlas';
@@ -9,7 +9,7 @@ import { SkillAtlas } from '@/components/world/skill-atlas';
 
 # OrchestKit Skills Reference
 
-OrchestKit includes **58 skills**, reusable knowledge modules that provide patterns, frameworks, and workflows.
+OrchestKit includes **59 skills**, reusable knowledge modules that provide patterns, frameworks, and workflows.
 
 | Skill | Type | Complexity | Description |
 |-------|------|------------|-------------|
@@ -25,6 +25,7 @@ OrchestKit includes **58 skills**, reusable knowledge modules that provide patte
 | [Code Review Playbook](/docs/reference/skills/code-review-playbook) | Reference | low | Review process, conventional comments, language checklists and feedback templates. Use when reviewing code or standardizing review practice. To review a PR end to end, use review-pr. |
 | [Commit](/docs/reference/skills/commit) | Command | low | Creates Conventional Commits with scope detection, co-author lines and hook compliance; blocks secrets and generated-only files. Use when asked to commit, save progress or write a commit message, not for incidental commits. |
 | [Component Search](/docs/reference/skills/component-search) | Command | simple | Searches the 21st.dev registry for production React components, ranked with install steps. Use when looking for a UI component or an alternative to one. |
+| [Conduct](/docs/reference/skills/conduct) | Command | high | Runs a small team of coding agents (lanes) for one person: briefs, one lane per worktree, ROLL reports, one rolling PR a day, review legs, live verification, handoff. Use when coordinating several agents or lanes. Not for one task in one session. |
 | [Configure](/docs/reference/skills/configure) | Reference | low | Interactive wizard for OrchestKit settings: MCP servers, hook permissions, keybindings, presets. Use when customizing plugin behavior. |
 | [Cover](/docs/reference/skills/cover) | Command | high | Writes tests that do not exist yet across unit, integration and end-to-end tiers, healing failures up to 3 times. Use when code lacks tests. Not for grading existing tests (use verify) or running a suite. |
 | [Create Pr](/docs/reference/skills/create-pr) | Command | medium | Opens a PR after pre-flight checks (tests, lint, types, security) with a conventional title and body. Use only when asked for this skill; an everyday gh pr create stays plain tooling. |
