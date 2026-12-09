@@ -1,2 +1,4 @@
 # sha256 of lowercased private words, one per line. Digests only: never add a name here.
 65a6c739f255a90f9e6416380fc362ae6ee7bf0b5e371889658f47dbfbc327b0
+# canary, invented, safe to publish
+52d1deb3a007de7b1beb3fe3b5144decc9954697501556d9ba1f2ba857bf18cb
