@@ -116,7 +116,7 @@ code { font-family: var(--mono); font-size: 0.92em; background: var(--raised); p
   </nav>
 
   <main>
-    <p class="note">This page is a model of <code>src/hooks/src/permission/headless-defer.ts</code>, <code>src/hooks/src/permission/defer-candidates.ts</code> and the shell reader in <code>src/hooks/src/lib/shell-words.ts</code>. They were last changed in commit <code>83ec0b6ddd</code> (nested commands are read, heredocs end exactly). It is a copy of the logic in plain JavaScript, not the hook itself: if those files change, this page can fall behind and nothing checks it.</p>
+    <p class="note">This page is a model of <code>src/hooks/src/permission/headless-defer.ts</code>, <code>src/hooks/src/permission/defer-candidates.ts</code> and the shell reader in <code>src/hooks/src/lib/shell-words.ts</code>. They were last changed in commit <code>b6df500b08</code> (a heredoc is tied to its recipient, and assignment values are left out of the reason). It is a copy of the logic in plain JavaScript, not the hook itself: if those files change, this page can fall behind and nothing checks it.</p>
 
     <section id="try">
       <h2><span class="n">01</span>Try a command</h2>
@@ -155,6 +155,8 @@ git push --force origin main</textarea>
       <div class="presets" id="free"></div>
       <div class="group-title">Nested commands, held (added by the review fixes)</div>
       <div class="presets" id="nestedHeld"></div>
+      <div class="group-title">Heredoc recipient and the reason text (extra pattern: printf marker)</div>
+      <div class="presets" id="recipients"></div>
       <div class="group-title">Only mentions a command, not held</div>
       <div class="presets" id="nestedFree"></div>
       <div class="group-title">Runs text the command does not contain, held (fails closed)</div>
@@ -198,7 +200,7 @@ git push --force origin main</textarea>
 const LITERAL_DOLLAR = '\u0000';
 const SEPARATORS = new Set([';', '\n', '&', '|', '(', ')']);
 
-const newSegment = () => ({ words: [], writes: [], piped: false, hereStrings: [], heredocBodies: [], start: 0, end: 0 });
+const newSegment = () => ({ words: [], writes: [], piped: false, hereStrings: [], heredocBodies: [], heredocExpands: [], start: 0, end: 0 });
 
 function readCommand(command) {
   const segments = [];
@@ -208,17 +210,19 @@ function readCommand(command) {
   let redirect = null;
   let heredocDash = false;
   let segStart = -1;
+  let wordQuoted = false;
   const heredocs = [];
 
   const endWord = () => {
     if (!hasWord) return;
     if (redirect === 'write') seg.writes.push(word);
-    else if (redirect === 'heredoc') heredocs.push({ delimiter: word, dash: heredocDash, seg });
+    else if (redirect === 'heredoc') heredocs.push({ delimiter: word, dash: heredocDash, quoted: wordQuoted, seg });
     else if (redirect === 'herestring') seg.hereStrings.push(word);
     else if (redirect === null) seg.words.push(word);
     redirect = null;
     word = '';
     hasWord = false;
+    wordQuoted = false;
   };
   const endSegment = (piped, end) => {
     endWord();
@@ -238,6 +242,7 @@ function readCommand(command) {
       if (end < 0) return null;
       word += command.slice(i + 1, end).replaceAll('$', LITERAL_DOLLAR);
       hasWord = true;
+      wordQuoted = true;
       i = end;
     } else if (c === '"') {
       let j = i + 1;
@@ -251,12 +256,14 @@ function readCommand(command) {
       }
       if (j >= command.length) return null;
       hasWord = true;
+      wordQuoted = true;
       i = j;
     } else if (c === '\\') {
       const next = command[++i];
       if (next !== undefined && next !== '\n') {
         word += next === '$' ? LITERAL_DOLLAR : next;
         hasWord = true;
+        wordQuoted = true;
       }
     } else if (c === '#' && !hasWord) {
       const end = command.indexOf('\n', i);
@@ -284,6 +291,7 @@ function readCommand(command) {
       if (/^\d$/.test(word)) {
         word = '';
         hasWord = false;
+        wordQuoted = false;
       }
       endWord();
       if (command[i + 1] === '>' || command[i + 1] === '|') i++;
@@ -320,6 +328,7 @@ function readCommand(command) {
           const ends = (line) => (heredoc.dash ? line.replace(/^\t+/, '') : line) === heredoc.delimiter;
           while (used < lines.length && !ends(lines[used])) used++;
           heredoc.seg.heredocBodies.push(lines.slice(first, used).join('\n'));
+          heredoc.seg.heredocExpands.push(!heredoc.quoted);
           used++;
         }
         i += lines.slice(0, used).join('\n').length + 1;
@@ -426,8 +435,14 @@ function matchesPattern(toolName, command, pattern) {
 const SHELLS = new Set(['bash', 'sh', 'zsh', 'dash', 'ksh', 'ash']);
 const XARGS_VALUED = new Set(['-I', '-n', '-P', '-L', '-d', '-E', '-s', '-a', '-J', '-S']);
 const MAX_DEPTH = 5;
-const BARE_EXPANSION = /^(?:\$\{[^}]*\}|\$[A-Za-z_][A-Za-z0-9_]*|\$\([^]*\))$/;
+const BARE_EXPANSION = /^(?:\$\{[^}]*\}|\$[A-Za-z_][A-Za-z0-9_]*|\$\([\s\S]*\))$/;
 const plain = (text) => text.replaceAll(LITERAL_DOLLAR, '$');
+// An assignment NAME=value at the start of a word; the value may be quoted, escaped or a substitution.
+const ASSIGNMENT = /(^|[\s;&|(])([A-Za-z_][A-Za-z0-9_]*)=(?:'[^']*'|"(?:[^"\\]|\\.)*"|\$\((?:[^()]|\([^()]*\))*\)|\\.|[^\s;&|()'"\\])*/g;
+// What the approver and the log see: every assignment value is replaced. Matching reads the real text.
+const redact = (text) => text.replace(ASSIGNMENT, '$1$2=***');
+// What a shell expands in an unquoted heredoc body: an escaped dollar or backtick is literal.
+const liveBody = (body) => body.replaceAll('\\$', LITERAL_DOLLAR).replaceAll('\\`', '\u0001');
 
 function substitutionBodies(word) {
   const bodies = [];
@@ -481,9 +496,9 @@ function isLookup(skipped) {
 
 function scan(command, depth, nested, out, via) {
   const whole = command.trim();
-  if (whole) out.found.push({ text: whole, source: whole, via: nested ? 'inside ' + via : 'the whole command' });
+  if (whole) out.found.push({ text: whole, source: redact(whole), via: nested ? 'inside ' + via : 'the whole command' });
   if (depth >= MAX_DEPTH) {
-    out.opaque ??= whole;
+    out.opaque ??= redact(whole);
     return;
   }
   for (const body of backtickBodies(command)) scan(body, depth + 1, true, out, 'backticks');
@@ -492,24 +507,31 @@ function scan(command, depth, nested, out, via) {
   if (!segments) {
     for (const part of command.split(/\n|;|&&|\|\||\|/)) {
       const trimmed = part.trim();
-      if (trimmed) out.found.push({ text: trimmed, source: trimmed, via: 'split on separators (could not parse)' });
+      if (trimmed) out.found.push({ text: trimmed, source: redact(trimmed), via: 'split on separators (could not parse)' });
     }
     return;
   }
 
-  const runsShell = segments.some((segment) => SHELLS.has(programOf(segment.words).program));
-  for (const segment of segments) {
+  for (const [at, segment] of segments.entries()) {
     for (const word of [...segment.words, ...segment.writes, ...segment.hereStrings]) {
       for (const body of substitutionBodies(word)) scan(body, depth + 1, true, out, 'a command substitution');
     }
-    if (runsShell) {
+    // The shell that reads the command expands an unquoted heredoc body, whoever the recipient is.
+    segment.heredocBodies.forEach((body, i) => {
+      if (!segment.heredocExpands[i]) return;
+      const live = liveBody(body);
+      for (const inner of [...substitutionBodies(live), ...backtickBodies(live)]) scan(inner, depth + 1, true, out, 'an unquoted heredoc (the shell expands it)');
+    });
+    // The recipient runs the text only when it is a shell reading its stdin: this segment's program, or the one it is piped into.
+    const next = segments[at + 1];
+    if (SHELLS.has(programOf(segment.words).program) || (segment.piped && next !== undefined && SHELLS.has(programOf(next.words).program))) {
       for (const text of segment.hereStrings) scan(plain(text), depth + 1, true, out, 'a here-string to a shell');
       for (const text of segment.heredocBodies) scan(text, depth + 1, true, out, 'a heredoc to a shell');
     }
 
     const { program, args } = programOf(segment.words);
     if (!program) continue;
-    const source = command.slice(segment.start, segment.end).trim();
+    const source = redact(command.slice(segment.start, segment.end).trim());
     const programAt = segment.words.length - args.length - 1;
     if (isLookup(segment.words.slice(0, programAt))) continue;
     out.found.push({ text: plain([program, ...args].join(' ')), source, via: nested ? 'inside ' + via + ': one command' : 'one command of the line' });
@@ -615,6 +637,14 @@ const NESTED_FREE = [
   ['bash -c with a harmless script', "bash -c 'echo hi; ls'"],
   ['xargs of a harmless command', 'ls | xargs wc -l'],
 ];
+const MARK = 'Bash(printf marker*)';
+const RECIPIENTS = [
+  ['an unquoted heredoc to cat: the substitution runs', 'cat <<EOF\n$(printf marker)\nEOF', MARK, true],
+  ['a quoted heredoc to cat: the text stays literal', "cat <<'EOF'\n$(printf marker)\nEOF", MARK, false],
+  ['a quoted heredoc to a shell: its stdin runs the body', "bash <<'EOF'\nprintf marker\nEOF", MARK, true],
+  ['an unrelated shell later does not run the cat heredoc', "cat <<'EOF'\nprintf marker\nEOF\nsh -c 'true'", MARK, false],
+  ['an assignment value is left out of the reason', 'REVIEW_LABEL=fake-secret-value printf marker', MARK, true],
+];
 const OPAQUE = [
   ['eval of a substitution', 'eval "$(ssh-agent -s)"'],
   ['eval of a variable', 'eval "$CMD"'],
@@ -707,7 +737,8 @@ function presets(target, list, expectHeld) {
     const name = document.createElement('span');
     name.textContent = item[0];
     b.append(name);
-    if (expectHeld !== null) b.append(tag(expectHeld ? 'held' : 'not held', expectHeld ? 'bad' : 'good'));
+    const want = item.length > 3 ? item[3] : expectHeld;
+    if (want !== null) b.append(tag(want ? 'held' : 'not held', want ? 'bad' : 'good'));
     b.addEventListener('click', () => load(item[1], item[2]));
     $(target).append(b);
   }
@@ -717,6 +748,7 @@ presets('free', FREE, false);
 presets('nestedHeld', NESTED_HELD, true);
 presets('nestedFree', NESTED_FREE, false);
 presets('opaque', OPAQUE, true);
+presets('recipients', RECIPIENTS, null);
 presets('gaps', GAPS, false);
 presets('caps', CAPS, null);
 
@@ -729,13 +761,13 @@ $('suite').addEventListener('click', () => {
   const out = $('suiteOut');
   out.replaceChildren();
   const original = [...HELD.map((c) => [c, true]), ...FREE.map((c) => [c, false])];
-  const newer = [...NESTED_HELD.map((c) => [c, true]), ...NESTED_FREE.map((c) => [c, false]), ...OPAQUE.map((c) => [c, true]), ...GAPS.map((c) => [c, false])];
+  const newer = [...NESTED_HELD.map((c) => [c, true]), ...NESTED_FREE.map((c) => [c, false]), ...OPAQUE.map((c) => [c, true]), ...GAPS.map((c) => [c, false]), ...RECIPIENTS.map((c) => [c, c[3]])];
   const ul = document.createElement('ul');
   ul.className = 'folds';
   const run = (list) => {
     let agree = 0;
     for (const [c, want] of list) {
-      const got = evaluate(c[1], '', true).held;
+      const got = evaluate(c[1], c[2] || '', true).held;
       if (got === want) agree++;
       const li = document.createElement('li');
       li.append(tag(got === want ? 'agrees' : 'DIFFERS', got === want ? 'good' : 'bad'), ' ' + c[0] + ': expected ' + (want ? 'held' : 'not held') + ', model says ' + (got ? 'held' : 'not held'));
@@ -754,7 +786,7 @@ $('copy').addEventListener('click', async () => {
   if (!last) render();
   const r = last.r;
   const lines = [
-    "I am looking at OrchestKit's headless deferral: src/hooks/src/permission/headless-defer.ts, src/hooks/src/permission/defer-candidates.ts and the shell reader in src/hooks/src/lib/shell-words.ts (last changed in 83ec0b6ddd).",
+    "I am looking at OrchestKit's headless deferral: src/hooks/src/permission/headless-defer.ts, src/hooks/src/permission/defer-candidates.ts and the shell reader in src/hooks/src/lib/shell-words.ts (last changed in b6df500b08).",
     'On the deferral playground I tried this Bash command' + (last.extra ? ' with these extra patterns: ' + last.extra : '') + ':',
     '```',
     last.command,
