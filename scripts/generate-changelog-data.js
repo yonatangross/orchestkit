@@ -172,6 +172,8 @@ export interface ReleaseMetric {
 export interface ReleaseNotes {
   version: string;
   reviewed: true;
+  /** PR key of the headline entry: shown first in its tier and on the activity card. */
+  lead?: string;
   summary?: { label: string; text: string }[];
   breaking?: ReleaseBreaking[];
   counts?: { source: string; beforeLabel: string; afterLabel: string; metrics: ReleaseMetric[] };

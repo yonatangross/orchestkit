@@ -276,6 +276,8 @@ export function groupByImpact(entry: ChangelogEntry): Record<ReleaseImpact, Impa
       });
     }
   }
+  const lead = entry.notes?.lead;
+  if (lead) for (const rows of Object.values(out)) rows.sort((a, b) => Number(b.pr === lead) - Number(a.pr === lead));
   return out;
 }
 

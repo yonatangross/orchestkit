@@ -51,6 +51,7 @@ export function checkNotes({ version, changelogMd, notes }) {
   const prs = new Set(section.items.map((i) => i.pr).filter(Boolean));
   for (const pr of prs) if (!entries[pr]) problems.push(`#${pr} is in the changelog but has no entry`);
   for (const pr of Object.keys(entries)) if (!prs.has(pr)) problems.push(`entry #${pr} is not in the changelog for ${version}`);
+  if (notes.lead != null && !entries[notes.lead]) problems.push(`lead #${notes.lead} is not an entry`);
   for (const [pr, e] of Object.entries(entries)) {
     if (!IMPACTS.has(e.impact)) problems.push(`#${pr} has impact "${e.impact}"`);
     if (e.impact === "notice" || e.impact === "compat") {

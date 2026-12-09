@@ -30,7 +30,7 @@ export function ImpactLegend() {
   return (
     <ul
       aria-label="Release impact tiers"
-      className="m-0 flex list-none flex-wrap gap-x-6 gap-y-2 p-0 text-[13px]"
+      className="flex list-none flex-wrap gap-x-6 gap-y-2 p-0 text-[13px]"
     >
       {IMPACT_ORDER.map((k) => (
         <li key={k} className="flex items-center gap-2">

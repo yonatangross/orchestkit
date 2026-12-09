@@ -15,6 +15,21 @@ import {
   type ImpactRow,
 } from "@/lib/changelog-format";
 
+/** Splits a string on backticks so a command renders as code. */
+function Inline({ text }: { text: string }) {
+  return (
+    <>
+      {text.split("`").map((part, i) =>
+        i % 2 ? (
+          <code key={i} className="rounded bg-fd-muted px-1 text-[12px]">{part}</code>
+        ) : (
+          <span key={i}>{part}</span>
+        ),
+      )}
+    </>
+  );
+}
+
 const PR_URL = "https://github.com/yonatangross/orchestkit/pull/";
 const MUTED = "var(--color-fd-muted-foreground)";
 const PRIMARY = "var(--color-fd-primary)";
@@ -76,7 +91,7 @@ function HookCutHero({ from, to, label }: { from: number; to: number; label: str
   const W = cols * (cell + gap) + 8;
   const H = rows * (cell + gap) + 8;
   return (
-    <figure data-changelog-hero className="m-0">
+    <figure data-changelog-hero>
       <div className="flex flex-wrap items-baseline gap-x-4 gap-y-2">
         <span className="font-mono text-5xl font-bold leading-none text-fd-muted-foreground">{from}</span>
         <span aria-hidden="true">→</span>
@@ -139,16 +154,16 @@ function BreakingCallout({ item }: { item: ReleaseBreaking }) {
     <dl
       role="note"
       data-changelog-breaking
-      className="m-0 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 rounded-lg border border-fd-error p-4 text-[14px]"
+      className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 rounded-lg border border-fd-error p-4 text-[14px]"
       style={{ background: "color-mix(in oklch, var(--color-fd-error) 10%, transparent)" }}
     >
       <h4 className="col-span-2 m-0 text-[14px] font-semibold text-fd-error">🚨 Breaking</h4>
       <dt className="text-fd-muted-foreground">What</dt>
-      <dd className="m-0">{item.what}</dd>
+      <dd className="m-0"><Inline text={item.what} /></dd>
       <dt className="text-fd-muted-foreground">Do</dt>
-      <dd className="m-0">{item.do}</dd>
+      <dd className="m-0"><Inline text={item.do} /></dd>
       <dt className="text-fd-muted-foreground">Check</dt>
-      <dd className="m-0">{item.check}</dd>
+      <dd className="m-0"><Inline text={item.check} /></dd>
       {item.links.length ? (
         <>
           <dt className="text-fd-muted-foreground">Read next</dt>
@@ -177,7 +192,7 @@ function UpgradeFlow({ flow }: { flow: NonNullable<ReleaseBreaking["flow"]> }) {
   const gap = 40;
   const W = 4 + 4 * bw + 3 * gap + 4;
   return (
-    <figure data-changelog-flow className="m-0">
+    <figure data-changelog-flow>
       <svg viewBox={`0 0 ${W} 96`} role="img" aria-labelledby="flow-title" className="w-full">
         <title id="flow-title">{`Upgrade path: check version, run ${flow.updateCommand}, restart, verify version`}</title>
         {steps.map(([n, a, b], i) => {
@@ -213,7 +228,7 @@ function BeforeAfterBars({ metrics, beforeLabel, afterLabel, source }: { metrics
   const span = 380;
   const H = metrics.length * rowH + 36;
   return (
-    <figure data-changelog-bars className="m-0">
+    <figure data-changelog-bars>
       <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-labelledby="bars-title" className="w-full">
         <title id="bars-title">{`Before and after at ${beforeLabel} and ${afterLabel}, one scale per row`}</title>
         <rect x={x0} y={6} width={12} height={12} rx={3} fill={MUTED} opacity={0.55} />
@@ -316,11 +331,11 @@ function ImpactTier({ impact, rows }: { impact: keyof typeof RELEASE_IMPACT; row
                 {r.title}
                 <PrLink pr={r.pr} />
               </p>
-              {r.note?.note ? <p className="col-start-1 m-0 text-[13px] leading-[1.55]">{r.note.note}</p> : null}
+              {r.note?.note ? <p className="col-start-1 m-0 text-[13px] leading-[1.55]"><Inline text={r.note.note} /></p> : null}
               {r.note?.do ? (
                 <p className="col-start-1 m-0 text-[13px] leading-[1.55]">
                   <b className="text-fd-primary">Do: </b>
-                  {r.note.do}
+                  <Inline text={r.note.do} />
                 </p>
               ) : null}
               {r.note?.viz ? <div className="col-start-2 row-span-3 row-start-1 self-center"><EntryViz viz={r.note.viz} /></div> : null}

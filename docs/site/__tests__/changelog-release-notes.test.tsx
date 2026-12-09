@@ -54,6 +54,10 @@ describe("release kind and impact join", () => {
     expect(g.hood).toHaveLength(7);
     expect(g.notice.find((r) => r.pr === "5665")?.title).toBe("Hooks cut to the ones that prevent harm");
   });
+  it("the lead entry comes first in its tier", () => {
+    const g = groupByImpact(entry("11.0.0"));
+    expect(g.notice[0].pr).toBe("5665");
+  });
   it("a bullet with no note keeps its own title and has no prose", () => {
     const base = entry("10.25.5");
     const g = groupByImpact({ ...base, notes: { ...base.notes!, entries: {} } });

@@ -42,6 +42,7 @@ fault('breaking item without check', (n) => { n.breaking[0].check = ''; }, /chec
 fault('major summary short', (n) => { n.summary.pop(); }, /summary/);
 fault('hooks count not measured', (n) => { n.counts.metrics[0].status = 'not-measured'; }, /measured counts/);
 fault('em dash in prose', (n) => { n.entries['5665'].note = 'a — b'; }, /dash/);
+fault('lead names no entry', (n) => { n.lead = '1'; }, /lead #1/);
 fault('bad impact word', (n) => { n.entries['5665'].impact = 'loud'; }, /impact/);
 
 t('draft script: parses the 11.0.0 section, guesses impact, never publishes', () => {

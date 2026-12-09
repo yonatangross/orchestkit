@@ -44,6 +44,8 @@ export interface ReleaseMetric {
 export interface ReleaseNotes {
   version: string;
   reviewed: true;
+  /** PR key of the headline entry: shown first in its tier and on the activity card. */
+  lead?: string;
   summary?: { label: string; text: string }[];
   breaking?: ReleaseBreaking[];
   counts?: { source: string; beforeLabel: string; afterLabel: string; metrics: ReleaseMetric[] };
@@ -120,6 +122,7 @@ export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
     "notes": {
       "version": "11.0.0",
       "reviewed": true,
+      "lead": "5665",
       "summary": [
         {
           "label": "Smaller",
@@ -137,8 +140,8 @@ export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
       "breaking": [
         {
           "what": "Claude Code older than 2.1.336 is no longer supported.",
-          "do": "Run claude update, then restart the session.",
-          "check": "claude -v prints 2.1.336 or higher.",
+          "do": "Run `claude update`, then restart the session.",
+          "check": "`claude -v` prints 2.1.336 or higher.",
           "flow": {
             "floor": "2.1.336",
             "checkCommand": "claude -v",
@@ -214,7 +217,7 @@ export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
           "impact": "notice",
           "title": "ork-extras plugin removed",
           "note": "swarm-migrate and distributed-systems now live in ork.",
-          "do": "With ork or ork-alpha: nothing. Only ork-extras: run /plugin install ork@orchestkit. Stable users get them at the next stable pin.",
+          "do": "With ork or ork-alpha: nothing. Only ork-extras: run `/plugin install ork@orchestkit`. Stable users get them at the next stable pin.",
           "viz": {
             "kind": "bars",
             "from": 7,
@@ -248,7 +251,7 @@ export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
           "impact": "notice",
           "title": "Hooks cut to the ones that prevent harm",
           "note": "Secret, destructive, network egress and clean-install guards stay, with the elicitation guard and the review-pr post gate. Advice, nudges, context injection and telemetry hooks are gone.",
-          "do": "Nothing, unless a script reads .claude/HANDOFF.md: nothing writes it any more.",
+          "do": "Nothing, unless a script reads `.claude/HANDOFF.md`: nothing writes it any more.",
           "viz": {
             "kind": "bars",
             "from": 119,

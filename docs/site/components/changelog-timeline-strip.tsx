@@ -25,7 +25,11 @@ export function ReleaseTimelineStrip({
             <li key={e.version} className="relative flex-1 pb-4 pl-8 sm:pb-0 sm:pl-0 sm:pt-6 sm:text-center">
               <span
                 aria-hidden="true"
-                className="absolute left-0 top-1 h-4 w-4 rounded-full border-2 sm:left-[calc(50%-8px)] sm:top-0"
+                className={`absolute top-[7px] hidden h-0 border-t-2 border-fd-border sm:block ${i === 0 ? "left-1/2" : "left-0"} ${i === items.length - 1 && !upcoming ? "right-1/2" : "right-0"}`}
+              />
+              <span
+                aria-hidden="true"
+                className="absolute left-0 top-1 z-10 h-4 w-4 rounded-full border-2 sm:left-[calc(50%-8px)] sm:top-0"
                 style={{
                   background: major ? "var(--color-fd-error)" : "var(--color-fd-card)",
                   borderColor: major ? "var(--color-fd-error)" : "var(--color-fd-muted-foreground)",
@@ -50,7 +54,8 @@ export function ReleaseTimelineStrip({
         })}
         {upcoming ? (
           <li className="relative flex-1 pl-8 sm:pl-0 sm:pt-6 sm:text-center">
-            <span aria-hidden="true" className="absolute left-0 top-1 h-4 w-4 rounded-full border-2 border-dashed border-fd-muted-foreground sm:left-[calc(50%-8px)] sm:top-0" />
+            <span aria-hidden="true" className="absolute left-0 right-1/2 top-[7px] hidden h-0 border-t-2 border-dashed border-fd-border sm:block" />
+            <span aria-hidden="true" className="absolute left-0 top-1 z-10 h-4 w-4 rounded-full border-2 border-dashed border-fd-muted-foreground sm:left-[calc(50%-8px)] sm:top-0" />
             <span className="block p-1 text-[11px] text-fd-muted-foreground">
               {upcoming}
               <br />

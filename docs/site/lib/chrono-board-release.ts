@@ -70,7 +70,7 @@ export function buildReleaseChronoCards({
     const pr = changelogItemPr(row.item);
     return {
       id: `${entry.version}-${index}`,
-      title: parsed.title,
+      title: (pr && entry.notes?.entries[pr]?.title) || parsed.title,
       description: (pr && entry.notes?.entries[pr]?.note) || "",
       date: formatChangelogDate(entry.date),
       status: CHRONO_STATUS_LABEL[row.type],
@@ -99,7 +99,14 @@ export function buildVersionChronoCards(
     const mix = releaseSectionMix(entry);
     const tone: ChronoTone = index === 0 ? "live" : (lead?.type ?? "changed");
     const category: ChangelogCategory = lead?.category ?? "changed";
-    const description = lead
+    const reviewedLead =
+      (entry.notes?.lead && entry.notes.entries[entry.notes.lead]?.title) ||
+      Object.values(entry.notes?.entries ?? {}).find(
+        (e) => (e.impact === "notice" || e.impact === "breaking") && e.title,
+      )?.title;
+    const description = reviewedLead
+      ? reviewedLead
+      : lead
       ? entryHeadline([lead.item])
       : mix.map((item) => `${item.count} ${item.label}`).join(" · ") ||
         "Release notes";
