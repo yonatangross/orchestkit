@@ -137,11 +137,13 @@ export default function PrivacyPage() {
 				text of a search that found nothing is dropped from them.
 			</p>
 			<p>
-				Retention: 13 months, then deleted. This is the rule being applied to
-				the database that holds these counts; the scheduled deletion is rolling
-				out. The legal basis for the anonymous form is our legitimate interest
-				in knowing which parts of the site are used; the fuller form rests on
-				your Allow.
+				Retention: the analytics data is kept in PostHog and in our own
+				database, and there is no automatic deletion yet. You can ask for
+				deletion at the address under Questions below; counts in the anonymous
+				form cannot be matched to you, so we can only delete what we can find
+				from what you tell us. The legal basis for the anonymous form is our
+				legitimate interest in knowing which parts of the site are used; the
+				fuller form rests on your Allow.
 			</p>
 
 			<h2>The OrchestKit plugin</h2>

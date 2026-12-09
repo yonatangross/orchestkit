@@ -53,9 +53,13 @@ describe("/privacy names the first-party stream", () => {
 		expect(t).toContain("The text of a search that found nothing is dropped from them");
 	});
 
-	it("states the retention rule", () => {
+	it("states the retention as it is: kept, no automatic deletion yet, deletion on request", () => {
 		const t = pageText();
-		expect(t).toContain("Retention: 13 months, then deleted");
+		expect(t).toContain("kept in PostHog and in our own database, and there is no automatic deletion yet");
+		expect(t).toContain("You can ask for deletion at the address under Questions below");
+		// The 13 month promise is not true yet and must not come back before the job is live.
+		expect(t).not.toContain("13 months");
+		expect(t).not.toContain("then deleted");
 		expect(t).not.toContain("does not state a period");
 	});
 
