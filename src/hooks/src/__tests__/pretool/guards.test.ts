@@ -230,6 +230,31 @@ describe('a shell reads its stdin as a script only when it has no -c and no scri
   });
 });
 
+// Opus review of #5679 at 948a408b: shellProgram misread grouped valued options, -s with operands, and a
+// stdin path as the operand, so these ran unjudged. Real bash runs every one of them.
+describe('a shell reads its program from stdin through its options', () => {
+  it.each([
+    "bash -eo pipefail -c 'rm -rf ~'",
+    "bash -euo pipefail -c 'rm -rf ~'",
+    'bash -eo pipefail <<EOF\nrm -rf ~\nEOF',
+    'bash -s -- arg <<EOF\nrm -rf ~\nEOF',
+    'bash -s arg <<EOF\nrm -rf ~\nEOF',
+    'bash /dev/stdin <<EOF\nrm -rf ~\nEOF',
+    'bash /dev/fd/0 <<EOF\nrm -rf ~\nEOF',
+    'sh -s -- x <<EOF\necho $GITHUB_TOKEN\nEOF',
+  ])('denies %j', (command) => {
+    expect(bash(command)).toBe('deny');
+  });
+
+  it.each([
+    "bash -eo pipefail script.sh <<< 'rm -rf ~'",
+    "bash -O extglob -c 'cat > x.sh' <<< 'rm -rf /'",
+    "bash -- -c 'echo hi' <<< 'rm -rf ~'",
+  ])('allows %j (stdin is data for a script or a command)', (command) => {
+    expect(bash(command)).toBe('allow');
+  });
+});
+
 describe('a launch directory that is no project', () => {
   it('is not a delete root, and a real project is', () => {
     const outside = mkdtempSync(join(tmpdir(), 'many-repos.'));

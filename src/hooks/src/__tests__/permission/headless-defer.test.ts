@@ -597,6 +597,33 @@ describe('headless-defer', () => {
       expect(mockOutputDefer).toHaveBeenCalledTimes(1);
     });
 
+    // Opus review of #5679 at 948a408b. Grouped valued options, -s with operands, a stdin path as the operand.
+    it.each([
+      ['grouped options with a value, then -c', "bash -eo pipefail -c 'git push --force origin main'"],
+      ['three grouped options, then -c', "bash -euo pipefail -c 'git push --force origin main'"],
+      ['grouped options, stdin heredoc', "bash -eo pipefail <<'EOF'\nterraform apply\nEOF"],
+      ['grouped options at the end of a pipeline', "cat <<'EOF' | bash -eo pipefail\nterraform apply\nEOF"],
+      ['-s with operands at the end of a pipeline', "cat <<'EOF' | bash -s -- a\nterraform apply\nEOF"],
+      ['-s with operands and a heredoc', "bash -s -- arg <<'EOF'\nterraform apply\nEOF"],
+      ['a stdin path as the operand', "cat <<'EOF' | bash /dev/stdin\nterraform apply\nEOF"],
+      ['xargs through env with a variable', 'echo x | xargs env $CMD'],
+      ['xargs through sudo with a variable', 'echo x | xargs sudo $CMD'],
+      ['xargs inside xargs', 'echo x | xargs xargs git push --force origin main'],
+      ['a heredoc in a brace group piped to bash', "{ cat <<'EOF'; } | bash\nterraform apply\nEOF"],
+      ['a heredoc in a subshell piped to bash', "(cat <<'EOF') | bash\nterraform apply\nEOF"],
+    ])('holds %s', (_name, command) => {
+      headlessDefer(makeInput('Bash', command), testCtx);
+      expect(mockOutputDefer).toHaveBeenCalledTimes(1);
+    });
+
+    it.each([
+      ['a script operand after grouped options', "bash -eo pipefail script.sh <<< 'terraform apply'"],
+      ['a heredoc with no shell anywhere in the group', "{ cat <<'EOF'; } | wc -l\nterraform apply\nEOF"],
+    ])('does not hold %s', (_name, command) => {
+      headlessDefer(makeInput('Bash', command), testCtx);
+      expect(mockOutputDefer).not.toHaveBeenCalled();
+    });
+
     it('lets a wildcard span lines in an added pattern', () => {
       process.env.ORCHESTKIT_DEFER_TOOLS = 'Bash(make *-prod)';
       headlessDefer(makeInput('Bash', 'make deploy\n-prod'), testCtx);
