@@ -30,7 +30,7 @@ Gaps that are known and not closed. Each is a limit of what the hooks read, not 
 
 - The destructive and secret guards are a backstop. A delete through a variable, `xargs`, `find -delete` or a script file is not seen.
 - The fetched-code denial does not see `sh -c` or `python3 -c` around a fetch, `env sh`, an interactive shell on `/dev/tcp`, a `mkfifo` plus `nc` reverse shell or `socat`.
-- Headless deferral matches the command from its first character, so `cd dir` followed by a deferred command, a deferred command on a later line of a multi-line command, or `terraform -chdir=dir apply`, is not held.
+- Headless deferral tries each pattern against the whole command and against every command in it (each line and each `;`, `&&`, `||` or `|` part, past assignments and wrappers such as `sudo`), so a deferred command on a later line or after `cd dir &&` is held. It does not read inside `bash -c`, `eval` or a script file, and a flag between the program and its subcommand (`terraform -chdir=dir apply`) is not matched by a pattern written without it.
 - The elicitation guard reads top-level properties only and misses `github_pat`, `pat`, `otp` and `pin` field names.
 - A Write or Edit with a body over 512 KB passes the tool guards with no verdict, because the runner reads only the first 512 KB. An oversized Bash call is blocked.
 - Headless detection reads `CLAUDE_CODE_ENTRYPOINT`, which is not in the public hook docs: a plain `claude -p` run on 2.1.339 sets `sdk-cli` (measured) and an interactive session sets `cli`. `sdk-ts` and `sdk-py` are matched because the binary lists them with `sdk-cli`; they were not run. `CLAUDE_HEADLESS` and `CLAUDE_NONINTERACTIVE` still count when set.

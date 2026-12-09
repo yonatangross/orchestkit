@@ -247,23 +247,43 @@ describe('headless-defer', () => {
       expect(mockOutputDefer).toHaveBeenCalledTimes(2);
     });
 
-    // The command can span lines: `*` matches a newline, and a pattern is matched against the
-    // whole command string. A deferred command that starts the command is held whatever follows;
-    // one that starts a later line is not (known gap, listed in the hooks README).
+    // The command can span lines and chain commands. Patterns are tried against the whole
+    // command and against each command in it, so a deferred command is held wherever it sits.
     it('holds a deferred command that starts a multi-line command', () => {
       headlessDefer(makeInput('Bash', 'git push --force origin main\necho done\nls'), testCtx);
       expect(mockOutputDefer).toHaveBeenCalledTimes(1);
+    });
+
+    it.each([
+      ['a later line', 'echo start\ngit push --force origin main'],
+      ['after a semicolon', 'echo ok; git push --force origin main'],
+      ['after &&', 'cd /tmp && terraform apply -auto-approve'],
+      ['after ||', 'false || kubectl delete deployment my-app'],
+      ['after a pipe', 'echo y | gh pr merge 42 --squash'],
+      ['behind sudo', 'sudo npm publish --access public'],
+      ['behind env and an assignment', 'FOO=1 env BAR=2 docker push myrepo/myimage'],
+      ['inside an if body', 'if true; then git push --force origin main; fi'],
+      ['a path to the program', '/usr/bin/git push --force origin main'],
+      ['an unparseable line, split on separators', 'echo "oops\ngit push --force origin main'],
+    ])('holds a deferred command %s', (_name, command) => {
+      headlessDefer(makeInput('Bash', command), testCtx);
+      expect(mockOutputDefer).toHaveBeenCalledTimes(1);
+    });
+
+    it.each([
+      ['a deferred command inside an echo', 'echo "git push --force origin main"'],
+      ['a deferred command as an argument', 'grep terraform apply notes.txt'],
+      ['plain commands on several lines', 'echo start\nls -la\ngit status'],
+      ['a plain push on a later line', 'echo start\ngit push origin feature'],
+    ])('does not hold %s', (_name, command) => {
+      headlessDefer(makeInput('Bash', command), testCtx);
+      expect(mockOutputDefer).not.toHaveBeenCalled();
     });
 
     it('lets a wildcard span lines in an added pattern', () => {
       process.env.ORCHESTKIT_DEFER_TOOLS = 'Bash(make *-prod)';
       headlessDefer(makeInput('Bash', 'make deploy\n-prod'), testCtx);
       expect(mockOutputDefer).toHaveBeenCalledTimes(1);
-    });
-
-    it('does not hold a deferred command that only starts a later line (known gap)', () => {
-      headlessDefer(makeInput('Bash', 'echo start\ngit push --force origin main'), testCtx);
-      expect(mockOutputDefer).not.toHaveBeenCalled();
     });
 
     it('keeps the default patterns when custom is empty', () => {
