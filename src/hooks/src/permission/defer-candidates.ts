@@ -132,10 +132,11 @@ function scanXargs(args: string[], depth: number, out: Candidates): void {
 /**
  * A shell later in the command that reads a script from stdin and was given no text of its own. The text may
  * reach it through a group (`{ cat <<EOF; } | bash`, `(cat <<EOF) | bash`), which the segments do not record,
- * so it is treated as reaching it (fail closed).
+ * so it is treated as reaching it (fail closed). Returns the position of that shell, or -1.
  */
-function laterStdinShell(segments: Segment[], at: number): boolean {
-  return segments.slice(at + 1).some((s) => {
+function laterStdinShell(segments: Segment[], at: number): number {
+  return segments.findIndex((s, k) => {
+    if (k <= at) return false;
     const { program, args } = programOf(s.words);
     return SHELLS.has(program) && readsScriptFromStdin(args) && s.heredocBodies.length === 0 && s.hereStrings.length === 0;
   });
@@ -143,6 +144,9 @@ function laterStdinShell(segments: Segment[], at: number): boolean {
 
 /** Programs that pass their input through unchanged. Any other program in a pipeline may rewrite it. */
 const PASSTHROUGH = new Set(['cat', 'tee']);
+
+/** A program that carries text on unchanged, or the `}` that closes a brace group (a segment of its own). */
+const isCarrier = (program: string): boolean => PASSTHROUGH.has(program) || program === '}';
 
 /** Whether a shell later in the same pipeline reads this segment's output as its script, and whether a program on the way may rewrite it. */
 function pipelineToShell(segments: Segment[], at: number): { shell: boolean; rewritten: boolean } {
@@ -191,8 +195,12 @@ function scan(command: string, depth: number, nested: boolean, out: Candidates):
     // or tee may rewrite the text, so the command is held (fail closed).
     const own = programOf(segment.words);
     const piped = SHELLS.has(own.program) && readsScriptFromStdin(own.args) ? { shell: true, rewritten: false } : pipelineToShell(segments, at);
-    const grouped = !piped.shell && (segment.hereStrings.length > 0 || segment.heredocBodies.length > 0) && laterStdinShell(segments, at);
-    const route = grouped ? { shell: true, rewritten: false } : piped;
+    const shellAt = !piped.shell && (segment.hereStrings.length > 0 || segment.heredocBodies.length > 0) ? laterStdinShell(segments, at) : -1;
+    // A group hides the pipe, so every segment from this one up to the shell may have rewritten the text.
+    const route =
+      shellAt >= 0
+        ? { shell: true, rewritten: segments.slice(at, shellAt).some((s) => !isCarrier(programOf(s.words).program)) }
+        : piped;
     if (route.shell) {
       // A `$` that was single quoted here is live in the shell that reads this text.
       for (const text of segment.hereStrings) scan(plain(text), depth + 1, true, out);

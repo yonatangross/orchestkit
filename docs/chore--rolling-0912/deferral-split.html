@@ -550,11 +550,13 @@ function isLookup(skipped) {
 
 const PASSTHROUGH = new Set(['cat', 'tee']);
 function laterStdinShell(segments, at) {
-  return segments.slice(at + 1).some((s) => {
+  return segments.findIndex((s, k) => {
+    if (k <= at) return false;
     const { program, args } = programOf(s.words);
     return SHELLS.has(program) && readsScriptFromStdin(args) && s.heredocBodies.length === 0 && s.hereStrings.length === 0;
   });
 }
+const isCarrier = (program) => PASSTHROUGH.has(program) || program === '}';
 function pipelineToShell(segments, at) {
   let rewritten = !PASSTHROUGH.has(programOf(segments[at].words).program);
   for (let k = at + 1; k < segments.length && segments[k - 1].piped; k++) {
@@ -597,8 +599,8 @@ function scan(command, depth, nested, out, via) {
     // the same pipeline. A program on the way that is not cat or tee may rewrite the text, so the command is held.
     const own = programOf(segment.words);
     const piped = SHELLS.has(own.program) && readsScriptFromStdin(own.args) ? { shell: true, rewritten: false } : pipelineToShell(segments, at);
-    const grouped = !piped.shell && (segment.hereStrings.length > 0 || segment.heredocBodies.length > 0) && laterStdinShell(segments, at);
-    const route = grouped ? { shell: true, rewritten: false } : piped;
+    const shellAt = !piped.shell && (segment.hereStrings.length > 0 || segment.heredocBodies.length > 0) ? laterStdinShell(segments, at) : -1;
+    const route = shellAt >= 0 ? { shell: true, rewritten: segments.slice(at, shellAt).some((s) => !isCarrier(programOf(s.words).program)) } : piped;
     if (route.shell) {
       for (const text of segment.hereStrings) scan(plain(text), depth + 1, true, out, 'a here-string to a shell');
       for (const text of segment.heredocBodies) scan(text, depth + 1, true, out, 'a heredoc to a shell');

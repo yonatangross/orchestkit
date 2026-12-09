@@ -636,6 +636,28 @@ describe('headless-defer', () => {
       expect(mockOutputDefer).toHaveBeenCalledWith(expect.stringContaining('not in the command'));
     });
 
+    // Codex review of #5679 at f467ee80: a group sets no rewritten flag, so a program in it that is not cat or tee
+    // (or one between the group and the shell) rewrites the text and the command must still be held.
+    it.each([
+      ['sort in a brace group', "{ sort <<'EOF'; } | sh\necho hi\nEOF"],
+      ['sed in a brace group', "{ sed s/hi/rm/ <<'EOF'; } | bash\necho hi\nEOF"],
+      ['sed in a subshell', "(sed s/hi/rm/ <<'EOF') | bash\necho hi\nEOF"],
+      ['a here-string to sed in a group', "{ sed s/hi/rm/ <<< 'echo hi'; } | bash"],
+      ['cat in a group, a transformer between it and the shell', "{ cat <<'EOF'; } | sed s/hi/rm/ | bash\necho hi\nEOF"],
+    ])('holds %s as running text that is not in the command', (_name, command) => {
+      headlessDefer(makeInput('Bash', command), testCtx);
+      expect(mockOutputDefer).toHaveBeenCalledTimes(1);
+      expect(mockOutputDefer).toHaveBeenCalledWith(expect.stringContaining('not in the command'));
+    });
+
+    it.each([
+      ['cat in a brace group', "{ cat <<'EOF'; } | bash\necho hi\nEOF"],
+      ['tee in a subshell', "(tee /dev/null <<'EOF') | bash\necho hi\nEOF"],
+    ])('does not hold a harmless heredoc: %s', (_name, command) => {
+      headlessDefer(makeInput('Bash', command), testCtx);
+      expect(mockOutputDefer).not.toHaveBeenCalled();
+    });
+
     it('does not hold a harmless heredoc that goes through cat to bash', () => {
       headlessDefer(makeInput('Bash', "cat <<'EOF' | bash\necho hi\nEOF"), testCtx);
       expect(mockOutputDefer).not.toHaveBeenCalled();
