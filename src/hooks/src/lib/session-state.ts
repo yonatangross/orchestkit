@@ -81,7 +81,7 @@ export interface SessionState {
   /**
    * The Bash tool's persistent shell working directory, recorded by the
    * CwdChanged hook (#2363). Lets directory-sensitive validators (e.g.
-   * git-validator branch protection) judge commands by where they will
+   * a branch-protection check) judge commands by where they will
    * actually run — a linked worktree on a feature branch is not "main"
    * just because the session's project dir is. Optional: absent on
    * states written before this field existed.
