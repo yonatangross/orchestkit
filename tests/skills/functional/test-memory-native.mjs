@@ -163,11 +163,11 @@ t('directory order: --dir, then ORK_MEMORY_DIR, then autoMemoryDirectory, then t
   writeFileSync(path.join(home, '.claude', 'settings.json'), JSON.stringify({ autoMemoryDirectory: '~/mem' }));
   assert.equal(resolveMemoryDir({ env: {}, home, cwd }), path.join(home, 'mem'));
   writeFileSync(path.join(home, '.claude', 'settings.json'), '{}');
-  assert.equal(resolveMemoryDir({ env: {}, home, cwd, topLevel: '/Users/a.b/repo' }), path.join(home, '.claude', 'projects', '-Users-a-b-repo', 'memory'));
+  assert.equal(resolveMemoryDir({ env: {}, home, cwd, topLevel: '/Users/me/my.repo' }), path.join(home, '.claude', 'projects', '-Users-me-my-repo', 'memory'));
   assert.equal(resolveMemoryDir({ global: true, env: {}, home }), path.join(home, '.claude', 'memory'));
 });
 t('the project slug matches a real Claude Code folder name', () => {
-  assert.equal(projectSlug('/Users/yonatangross/coding/yonatangross/orchestkit'), '-Users-yonatangross-coding-yonatangross-orchestkit');
+  assert.equal(projectSlug('/Users/me/coding/acme/widgets'), '-Users-me-coding-acme-widgets');
 });
 
 // ---- the CLI end to end, no server anywhere ----
