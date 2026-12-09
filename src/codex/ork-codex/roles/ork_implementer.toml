@@ -1,6 +1,6 @@
 name = "ork_implementer"
 description = "Scoped implementation agent that makes an approved change and proves the affected behavior."
-model = "gpt-5.6-terra"
+model = "gpt-6.2-astra"
 model_reasoning_effort = "high"
 sandbox_mode = "workspace-write"
 developer_instructions = """

@@ -241,7 +241,7 @@ def create_research_crew(topic: str) -> tuple[Crew, list[Task]]:
         agents=[manager, researcher, analyst, writer],
         tasks=tasks,
         process=Process.hierarchical,
-        manager_llm="gpt-5.5",  # Manager uses GPT-5.5 for coordination
+        manager_llm="gpt-6.2-astra",  # Manager uses GPT-6.2 Astra for coordination
         memory=True,  # Enable shared memory
         verbose=True,
         max_rpm=20,  # Rate limit API calls
