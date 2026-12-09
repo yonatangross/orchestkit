@@ -19,7 +19,7 @@ any more and glyph hands off to a page instead.
 
 Both picks are announced in one line before the render (`→ chat · operator`), so you can
 override with a word or a flag. See every mode side by side on the
-[output modes page](/docs/guides/output-modes).
+[output modes page](https://orchestkit.dev/docs/guides/output-modes).
 
 ### The reference render: an inventory
 

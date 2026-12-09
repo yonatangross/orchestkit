@@ -1,0 +1,8 @@
+{
+  "slug": "4622-dead-links",
+  "source": "docs/docs--4622-dead-links/index.html",
+  "title": "Dead-link audit: what the sweep actually found",
+  "description": "Verdict table for the #4622 readme-link audit: 13 dead relative links fixed across 7 files, 2 inline-code false positives, and the deepwiki 429 parked in .lycheeignore.",
+  "tags": ["docs", "links", "audit"],
+  "date": "2026-11-29"
+}

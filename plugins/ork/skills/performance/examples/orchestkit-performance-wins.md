@@ -722,8 +722,8 @@ MAX_STRING_LENGTH = 500  # Increased from 200
 
 ## References
 
-- [OrchestKit Quality Initiative](../../../../docs/QUALITY_INITIATIVE_FIXES.md)
-- [Redis Connection Keepalive](../../../../backend/app/shared/services/cache/redis_connection.py)
-- [Hybrid Search Constants](../../../../backend/app/core/constants.py)
+- OrchestKit Quality Initiative (`docs/QUALITY_INITIATIVE_FIXES.md` in the platform repo)
+- Redis Connection Keepalive (`backend/app/shared/services/cache/redis_connection.py` in the platform repo)
+- Hybrid Search Constants (`backend/app/core/constants.py` in the platform repo)
 - Template: `../scripts/caching-patterns.ts`
 - Template: `../scripts/database-optimization.ts`

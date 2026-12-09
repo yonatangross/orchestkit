@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dead-link audit #4622</title>
+<style>
+  :root { color-scheme: dark; --bg:#0d1117; --card:#161b22; --line:#30363d;
+          --fg:#e6edf3; --dim:#8b949e; --ok:#3fb950; --fix:#58a6ff; --rm:#f85149; --skip:#d29922; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:15px/1.55 ui-monospace,SFMono-Regular,Menlo,monospace;
+         background:var(--bg); color:var(--fg); padding:32px 20px; }
+  main { max-width:880px; margin:0 auto; }
+  h1 { font-size:22px; margin:0 0 4px; }
+  .sub { color:var(--dim); margin-bottom:24px; }
+  .stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr));
+           gap:10px; margin-bottom:24px; }
+  .stat { background:var(--card); border:1px solid var(--line); border-radius:8px;
+          padding:14px; text-align:center; }
+  .stat b { display:block; font-size:28px; }
+  .filters { display:flex; gap:8px; margin-bottom:14px; flex-wrap:wrap; }
+  .filters button { background:var(--card); border:1px solid var(--line); color:var(--fg);
+                    border-radius:6px; padding:6px 14px; cursor:pointer; font:inherit; }
+  .filters button.on { border-color:var(--fix); color:var(--fix); }
+  table { width:100%; border-collapse:collapse; }
+  th,td { text-align:left; padding:8px 10px; border-bottom:1px solid var(--line);
+          vertical-align:top; }
+  th { color:var(--dim); font-weight:normal; }
+  .tag { display:inline-block; border-radius:4px; padding:1px 8px; font-size:12px; }
+  .tag.fix { background:rgba(88,166,255,.15); color:var(--fix); }
+  .tag.rm { background:rgba(248,81,73,.15); color:var(--rm); }
+  .tag.skip { background:rgba(210,153,34,.15); color:var(--skip); }
+  code { color:var(--ok); font-size:13px; word-break:break-all; }
+  .hide { display:none; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Dead-link audit, issue #4622</h1>
+  <p class="sub">Every relative markdown link in hand-written <code>*.md</code> under the repo root,
+  <code>docs/</code> and <code>src/</code> (2291 files), checked against the tree.
+  Fenced code blocks excluded; external URLs not fetched.</p>
+
+  <div class="stats">
+    <div class="stat"><b id="s-total">2291</b>files scanned</div>
+    <div class="stat"><b id="s-raw">36</b>raw link misses</div>
+    <div class="stat"><b>15</b>outside fences</div>
+    <div class="stat"><b style="color:var(--fix)">13</b>dead links fixed</div>
+    <div class="stat"><b style="color:var(--skip)">2</b>inline-code false positives</div>
+  </div>
+
+  <div class="filters" id="filters">
+    <button data-v="all" class="on">all</button>
+    <button data-v="fix">retargeted</button>
+    <button data-v="rm">link removed</button>
+    <button data-v="skip">skipped (inline code)</button>
+  </div>
+
+  <table id="t">
+    <thead><tr><th>verdict</th><th>file:line</th><th>old target</th><th>evidence</th></tr></thead>
+    <tbody></tbody>
+  </table>
+</main>
+<script>
+const ROWS = [
+  ["fix","src/skills/verify/references/verification-manifest.md:13","../../shared/rules/verification-gate.md","../../../shared/rules/verification-gate.md (src/shared exists)"],
+  ["fix","src/skills/verify/references/verification-manifest.md:14","../../shared/rules/anti-sycophancy.md","../../../shared/rules/anti-sycophancy.md"],
+  ["fix","src/skills/glyph/examples/_featured.md:22","/docs/guides/output-modes","https://orchestkit.dev/docs/guides/output-modes (page exists at docs/site/content)"],
+  ["rm","src/skills/architecture-decision-record/examples/adr-0002-choose-postgresql.md:234","internal-wiki/benchmarks","fictional citation inside an example ADR; link unwrapped"],
+  ["rm","src/skills/browser-tools/references/upstream-dogfood.md:90","references/issue-taxonomy.md","upstream file never synced; kept as code span"],
+  ["rm","src/skills/browser-tools/references/upstream-dogfood.md:212","references/issue-taxonomy.md","same, references table row"],
+  ["rm","src/skills/browser-tools/references/upstream-dogfood.md:218","templates/dogfood-report-template.md","upstream file never synced; kept as code span"],
+  ["rm","src/skills/portless/references/upstream-oauth.md:168","../../examples/google-oauth","points into upstream portless repo; kept as code span"],
+  ["rm","src/skills/monitoring-observability/examples/orchestkit-monitoring-dashboard.md:581","../../../../backend/app/.../redis_connection.py","platform repo path, not this repo; kept as code span"],
+  ["rm","src/skills/monitoring-observability/examples/orchestkit-monitoring-dashboard.md:582","../../../../docs/QUALITY_INITIATIVE_FIXES.md","same"],
+  ["rm","src/skills/performance/examples/orchestkit-performance-wins.md:725","../../../../docs/QUALITY_INITIATIVE_FIXES.md","same"],
+  ["rm","src/skills/performance/examples/orchestkit-performance-wins.md:726","../../../../backend/app/.../redis_connection.py","same"],
+  ["rm","src/skills/performance/examples/orchestkit-performance-wins.md:727","../../../../backend/app/core/constants.py","same"],
+  ["skip","src/skills/CONTRIBUTING-SKILLS.md:211","rules/area-name.md","inside backticks: syntax example, not a link"],
+  ["skip","src/skills/architecture-decision-record/references/adr-best-practices.md:431","adr-0015-graphql-gateway.md","inside backticks: syntax example, not a link"],
+];
+const NAMES = { fix:"retargeted", rm:"link removed", skip:"skipped" };
+const tbody = document.querySelector("#t tbody");
+function render(v) {
+  tbody.innerHTML = "";
+  for (const [tag, loc, old, ev] of ROWS) {
+    if (v !== "all" && tag !== v) continue;
+    const tr = document.createElement("tr");
+    tr.innerHTML = `<td><span class="tag ${tag}">${NAMES[tag]}</span></td>` +
+      `<td>${loc}</td><td><code>${old}</code></td><td>${ev}</td>`;
+    tbody.appendChild(tr);
+  }
+}
+document.getElementById("filters").addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return;
+  document.querySelectorAll("#filters button").forEach(x => x.classList.toggle("on", x === b));
+  render(b.dataset.v);
+});
+render("all");
+</script>
+</body>
+</html>
