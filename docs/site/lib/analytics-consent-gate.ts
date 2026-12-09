@@ -76,6 +76,16 @@ export function anonymousAddress(address: string): string {
 	return query ? `${noFragment.slice(0, mark)}?${query}` : noFragment.slice(0, mark);
 }
 
+/** An address without its query string and without its fragment (no campaign tag kept): for senders that need none. */
+export function addressWithoutQuery(address: string): string {
+	return address.split(/[?#]/)[0];
+}
+
+/** True when an address carries a query mark or a fragment, empty ones included. */
+export function hasQueryOrFragment(address: string): boolean {
+	return /[?#]/.test(address);
+}
+
 function withoutSearchText(value: unknown): unknown {
 	if (Array.isArray(value)) return value.map(withoutSearchText);
 	if (value !== null && typeof value === "object") {
