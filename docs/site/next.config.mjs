@@ -259,7 +259,9 @@ const config = {
 				{ key: "Vary", value: "Accept, Accept-Encoding, User-Agent" },
 				{ key: "X-Frame-Options", value: "DENY" },
 				{ key: "X-Content-Type-Options", value: "nosniff" },
-				{ key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+				// Origin only, same-origin requests too: a search in the address (/docs?q=x) must not
+				// ride along in a Referer header or in document.referrer on the next page.
+				{ key: "Referrer-Policy", value: "strict-origin" },
 				{
 					key: "Permissions-Policy",
 					value: "camera=(), microphone=(), geolocation=()",

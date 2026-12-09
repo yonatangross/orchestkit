@@ -166,6 +166,29 @@ describe("anonymous until consent", () => {
 		expect(JSON.parse(seen[0].body).events[0].path).toBe("/docs?q=review%20sample");
 	});
 
+	// The package page-view tracker (HQAnalytics in app/layout.tsx) copies document.referrer into its body; a visitor
+	// who came from a page with a search in its address would carry that query, with or without consent.
+	const REFERRING = "https://example.org/docs?q=review%20sample&filter=y#f";
+	it.each([
+		["no choice yet", "https://orchestkit.dev/api/analytics"],
+		["full consent", "https://orchestkit.dev/api/analytics?consent=1"],
+	])("%s: a referrer in the body loses its query string and fragment", async (_name, url) => {
+		const { seen, handler } = recorder();
+		await withConsentGate(handler)(pathPost(url, "/docs", { referrer: REFERRING }));
+		expect(seen[0].body).not.toContain("review");
+		expect(JSON.parse(seen[0].body).events[0].referrer).toBe("https://example.org/docs");
+	});
+
+	it("full consent: the campaign tag of a referrer stays", async () => {
+		const { seen, handler } = recorder();
+		await withConsentGate(handler)(
+			pathPost("https://orchestkit.dev/api/analytics?consent=1", "/docs", {
+				referrer: "https://example.org/a?utm_source=news&q=x",
+			}),
+		);
+		expect(JSON.parse(seen[0].body).events[0].referrer).toBe("https://example.org/a?utm_source=news");
+	});
+
 	it("full consent keeps the search text", async () => {
 		const { seen, handler } = recorder();
 		await withConsentGate(handler)(searchPost("https://orchestkit.dev/api/analytics?consent=1"));

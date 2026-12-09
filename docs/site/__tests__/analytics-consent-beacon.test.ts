@@ -105,6 +105,24 @@ describe("first-party beacons are anonymous until Allow", () => {
 		},
 	);
 
+	it.each([null, "declined", "accepted"] as const)(
+		"choice %s: the fetch fallback tells the browser to send no Referer",
+		async (choice) => {
+			setChoice(choice);
+			Object.defineProperty(navigator, "sendBeacon", { value: undefined, configurable: true, writable: true });
+			const fetched = vi.fn(() => Promise.resolve(new Response(null, { status: 204 })));
+			vi.stubGlobal("fetch", fetched);
+			try {
+				track("install_copied", { host: "claude", surface: "hero" });
+				expect(fetched).toHaveBeenCalledTimes(1);
+				const init = (fetched.mock.calls[0] as unknown as [string, RequestInit])[1];
+				expect(init.referrerPolicy).toBe("no-referrer");
+			} finally {
+				vi.unstubAllGlobals();
+			}
+		},
+	);
+
 	it("accepted: the address keeps its query string, as before", async () => {
 		setChoice("accepted");
 		Object.defineProperty(window, "location", {

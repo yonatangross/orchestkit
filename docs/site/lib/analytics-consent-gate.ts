@@ -90,9 +90,46 @@ function anonymousBody(text: string): string {
 	}
 }
 
-/** The request the handler should see: without identifying headers and search text unless consent was given. */
+/** Fields that hold the address of the page a visitor came from. They lose their query string and fragment even with consent. */
+const REFERRER_KEYS = new Set(["referrer", "referer"]);
+
+function withoutReferrerQuery(value: unknown): unknown {
+	if (Array.isArray(value)) return value.map(withoutReferrerQuery);
+	if (value !== null && typeof value === "object") {
+		const out: Record<string, unknown> = {};
+		for (const [key, inner] of Object.entries(value)) {
+			out[key] = REFERRER_KEYS.has(key.toLowerCase()) && typeof inner === "string" ? anonymousAddress(inner) : withoutReferrerQuery(inner);
+		}
+		return out;
+	}
+	return value;
+}
+
+/** A consented body with its referrer fields cut; the text itself when it is not JSON or nothing changed. */
+function consentedBody(text: string): string {
+	try {
+		const parsed: unknown = JSON.parse(text);
+		const cut = JSON.stringify(withoutReferrerQuery(parsed));
+		return cut === JSON.stringify(parsed) ? text : cut;
+	} catch {
+		return text;
+	}
+}
+
+/**
+ * The request the handler should see: without identifying headers and search text unless consent was given.
+ * The package page-view tracker copies document.referrer into its body, so a referrer loses its query string
+ * and fragment in every request.
+ */
 export async function anonymiseRequest(request: Request): Promise<Request> {
-	if (hasConsent(request)) return request;
+	if (hasConsent(request)) {
+		if (request.method !== "POST") return request;
+		return new Request(request.url, {
+			method: request.method,
+			headers: request.headers,
+			body: consentedBody(await request.text()),
+		});
+	}
 	const headers = new Headers(request.headers);
 	for (const name of IDENTIFYING_HEADERS) headers.delete(name);
 	return new Request(request.url, {

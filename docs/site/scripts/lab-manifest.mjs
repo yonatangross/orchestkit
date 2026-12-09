@@ -309,9 +309,9 @@ const CHROME_SCRIPT =
   "if(framed){if(f)f.remove();return}" +
   'var h=location.hostname;if(h==="localhost"||h==="127.0.0.1")return;' +
   "try{" +
-  'var b=JSON.stringify({project_id:"orchestkit",events:[{name:"page_view",path:location.pathname,referrer:document.referrer||"",timestamp:new Date().toISOString()}]});' +
+  'var b=JSON.stringify({project_id:"orchestkit",events:[{name:"page_view",path:location.pathname,referrer:(document.referrer||"").split(/[?#]/)[0],timestamp:new Date().toISOString()}]});' +
   'if(navigator.sendBeacon){navigator.sendBeacon("/api/analytics",new Blob([b],{type:"application/json"}))}' +
-  'else{fetch("/api/analytics",{method:"POST",headers:{"Content-Type":"application/json"},body:b,keepalive:true}).catch(function(){return null})}' +
+  'else{fetch("/api/analytics",{method:"POST",headers:{"Content-Type":"application/json"},body:b,keepalive:true,referrerPolicy:"no-referrer"}).catch(function(){return null})}' +
   "}catch(e){return null}" +
   "})();";
 

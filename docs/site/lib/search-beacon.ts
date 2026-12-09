@@ -77,6 +77,7 @@ function send(name: string, allProps: EventProps, mirrorProps: EventProps = allP
 				headers: { "Content-Type": "application/json" },
 				body,
 				keepalive: true,
+				referrerPolicy: "no-referrer",
 			}).catch(() => {});
 		}
 		// Mirror AFTER the first-party send, so PostHog can never be the reason
