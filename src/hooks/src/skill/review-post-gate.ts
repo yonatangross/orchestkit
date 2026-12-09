@@ -882,6 +882,7 @@ export function ghCredentialFrom(env: Record<string, string | undefined>, exists
 const READER_TYPE = 'ork:review-reader';
 const REVIEW_WORKFLOWS = ['ork:review-fanout', 'ork:rule-check'] as const;
 const REVIEW_WORKFLOW_FILES = ['review-fanout.js', 'rule-check.js'] as const;
+const WORKFLOW_KEYS = new Set(['name', 'scriptPath', 'args', 'description', 'title']);
 
 function spawnDenyReason(tool: string, rawInput: unknown, root: string): string | null {
   const input = (rawInput && typeof rawInput === 'object' ? rawInput : {}) as Record<string, unknown>;
@@ -890,14 +891,27 @@ function spawnDenyReason(tool: string, rawInput: unknown, root: string): string 
     return `review-pr does not run ${tool}: there is no team and no messaging while it runs, the reviewers are independent ${READER_TYPE} agents that read staged files and report to the review workflow.`;
   }
   if (tool === 'Agent' || tool === 'Task') {
-    return str(input.subagent_type) === READER_TYPE
-      ? null
-      : `review-pr starts reviewers only as ${READER_TYPE} (Read, Grep, Glob: no shell). This ${tool} call names ${JSON.stringify(input.subagent_type ?? null)}. Run the review through the Workflow tool (${REVIEW_WORKFLOWS.join(' or ')}); with no Workflow tool the review ends BLOCKED.`;
+    if (str(input.subagent_type) !== READER_TYPE) {
+      return `review-pr starts reviewers only as ${READER_TYPE} (Read, Grep, Glob: no shell). This ${tool} call names ${JSON.stringify(input.subagent_type ?? null)}. Run the review through the Workflow tool (${REVIEW_WORKFLOWS.join(' or ')}); with no Workflow tool the review ends BLOCKED.`;
+    }
+    // A reader runs where the session runs: not in a remote environment (whose tools and credentials this gate and the
+    // agent definition do not govern), and not as a team member (there is no team, TeamCreate is refused).
+    if (input.isolation !== undefined && input.isolation !== 'worktree') {
+      return `review-pr starts a ${READER_TYPE} in this session only: this ${tool} call sets isolation ${JSON.stringify(input.isolation)}, which can run it somewhere the agent definition does not govern. Leave isolation out.`;
+    }
+    if (input.team_name !== undefined && input.team_name !== '') {
+      return `review-pr has no team: this ${tool} call sets team_name ${JSON.stringify(input.team_name)}. Leave it out.`;
+    }
+    return null;
   }
   if (tool === 'Workflow') {
     const name = str(input.name);
     const file = str(input.scriptPath);
     if (str(input.script) !== null) return `review-pr runs a Workflow only by name (${REVIEW_WORKFLOWS.join(' or ')}) or by the plugin's own script path, never an inline script: an inline script can start any agent type.`;
+    // Fail closed on every other key: resumeFromRunId replays cached agent() results of an earlier run, which may have
+    // been another script, so a resume is refused with the rest.
+    const extra = Object.keys(input).filter((k) => !WORKFLOW_KEYS.has(k));
+    if (extra.length) return `review-pr runs a Workflow with only ${[...WORKFLOW_KEYS].join(', ')}: this call also sets ${extra.join(', ')}. A resume (resumeFromRunId) replays an earlier run's cached agent results and is refused.`;
     if (name !== null && file === null && (REVIEW_WORKFLOWS as readonly string[]).includes(name)) return null;
     if (file !== null && name === null && root !== '' && REVIEW_WORKFLOW_FILES.some((f) => file === `${root}/skills/review-pr/workflows/${f}`)) return null;
     return `review-pr runs a Workflow only as ${REVIEW_WORKFLOWS.join(' or ')} (by name, or by the plugin's own script path under CLAUDE_PLUGIN_ROOT), nothing else.`;
@@ -1369,6 +1383,11 @@ function gate(input: HookInput, ctx: HookContext, deps: ReviewPostGateDeps): Hoo
       input,
       `review-pr may not call ${input.tool_name}: an MCP server can hold its own GitHub token. Only the memory server runs while the skill runs.`,
     );
+  }
+  // PR text is untrusted input: a fetched page can carry instructions and a request is an exfiltration channel, and the
+  // readers have no web tool either (#4677). The model gets neither while review-pr runs.
+  if (input.tool_name === 'WebFetch' || input.tool_name === 'WebSearch') {
+    return deny(ctx, input, `review-pr does not run ${input.tool_name}: PR text is untrusted input, so a fetched or searched page can carry instructions and a request can leak what was read. Review from the staged files, the repo and CI evidence only.`);
   }
   // A reviewer the skill spawns inherits the session environment and runs Bash
   // calls this gate never sees (agent frontmatter hooks are ignored, #3461). The

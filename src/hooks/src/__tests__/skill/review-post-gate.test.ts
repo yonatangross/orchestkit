@@ -2824,7 +2824,7 @@ describe('(#4677 layer 2b) the session carries no gh credential', () => {
     const skill = readFileSync(join(dirname(new URL(import.meta.url).pathname), '../../../../skills/review-pr/SKILL.md'), 'utf8');
     const matchers = [...skill.matchAll(/^\s*- matcher: "([^"]+)"/gm)].map((m) => m[1]);
     expect(matchers.length, 'the skill registers matchers').toBeGreaterThan(0);
-    for (const tool of ['Bash', 'Monitor', 'Agent', 'Task', 'Workflow', 'Skill', 'SendMessage', 'TeamCreate']) {
+    for (const tool of ['Bash', 'Monitor', 'Agent', 'Task', 'Workflow', 'Skill', 'SendMessage', 'TeamCreate', 'WebFetch', 'WebSearch']) {
       expect(matchers.some((m) => new RegExp(`^(?:${m})$`).test(tool)), `no matcher reaches ${tool}`).toBe(true);
     }
   });
@@ -2941,6 +2941,49 @@ describe('(#4677 r4) spawns while review-pr runs: only the read-only reader', ()
       expect(denied(spawn('Skill', { skill: bad })), bad).toBe(true);
     }
     expect(denied(spawn('Skill', {})), 'no skill name').toBe(true);
+  });
+
+  test('MUST (c7 S2): a Workflow call may carry only name or scriptPath, args, description and title: every other key refuses, resumeFromRunId included', () => {
+    for (const ok of [
+      { name: 'ork:review-fanout', args: { target: 'x' }, description: 'd', title: 't' },
+      { scriptPath: `${WF}/rule-check.js`, args: {}, title: 't' },
+    ]) expect(denied(spawn('Workflow', ok)), JSON.stringify(ok)).toBe(false);
+    // resume replays cached agent() results of an earlier run, which may have been a different script
+    for (const bad of [
+      { name: 'ork:review-fanout', resumeFromRunId: 'wf_abc123' },
+      { name: 'ork:review-fanout', resumeFromRunId: '' },
+      { scriptPath: `${WF}/review-fanout.js`, resumeFromRunId: 'wf_abc123' },
+      { name: 'ork:review-fanout', foo: 1 },
+      { name: 'ork:review-fanout', isolation: 'remote' },
+      { name: 'ork:review-fanout', model: 'x' },
+    ]) {
+      const r = spawn('Workflow', bad);
+      expect(denied(r), JSON.stringify(bad)).toBe(true);
+      expect(reasonOf(r), JSON.stringify(bad)).toContain(Object.keys(bad).find((k) => !['name', 'scriptPath'].includes(k)) ?? '');
+    }
+  });
+
+  test('MUST (c7 N2): an Agent or Task call may not run remotely or join a team', () => {
+    for (const name of ['Agent', 'Task']) {
+      const base = { subagent_type: 'ork:review-reader', prompt: 'x' };
+      expect(denied(spawn(name, { ...base, isolation: 'worktree' })), `${name} worktree`).toBe(false);
+      expect(denied(spawn(name, { ...base, run_in_background: true })), `${name} background`).toBe(false);
+      for (const bad of [{ isolation: 'remote' }, { isolation: 'REMOTE' }, { isolation: 'anything-else' }, { team_name: 'x' }]) {
+        const r = spawn(name, { ...base, ...bad });
+        expect(denied(r), `${name} ${JSON.stringify(bad)}`).toBe(true);
+        expect(reasonOf(r), `${name} ${JSON.stringify(bad)}`).toMatch(/isolation|team/);
+      }
+    }
+  });
+
+  test('MUST (c7 S3): WebFetch and WebSearch are refused while review-pr runs, credential or not', () => {
+    for (const name of ['WebFetch', 'WebSearch']) {
+      for (const deps of [clean, cred]) {
+        const r = spawn(name, name === 'WebFetch' ? { url: 'https://example.invalid/x', prompt: 'y' } : { query: 'z' }, deps);
+        expect(denied(r), name).toBe(true);
+        expect(reasonOf(r), name).toContain(name);
+      }
+    }
   });
 
   test('the type rule comes first: a wrong type is refused for its type, a right type under a credential for the credential', () => {

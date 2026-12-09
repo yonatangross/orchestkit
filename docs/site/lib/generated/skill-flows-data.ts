@@ -3251,7 +3251,7 @@ export const SKILL_FLOWS: Record<string, SkillFlow> = {
           {
             "num": "STEP 0b",
             "label": "Orchestration",
-            "does": "Phase 3 and Phase 4.5 run only through the Workflow tool (ork:review-fanout, and ork:rule-check for rule-check mode). Every reviewer, refuter and checker the workflows start is the read-only ork:review-reader agent (Read, Grep, Glob: no shell). There is no Agent tool mode and no Agent Teams mode: the post gate refuses an Agent or Task call that does not name ork:review-reader, refuses TeamCreate and SendMessage, and refuses a Workflow call that is not one of the two. If the Workflow tool is unavailable or refused, end the run as BLOCKED: the Workflow tool is not available, so /ork:review-pr cannot start its read-only reviewers and say why. A single pass is never a substitute.",
+            "does": "Phase 3 and Phase 4.5 run only through the Workflow tool (ork:review-fanout, and ork:rule-check for rule-check mode). Every reviewer, refuter and checker the workflows start is the read-only ork:review-reader agent (Read, Grep, Glob: no shell). There is no Agent tool mode and no Agent Teams mode: the post gate refuses an Agent or Task call that does not name ork:review-reader, refuses TeamCreate and SendMessage, and refuses a Workflow call that is not one of the two. If the Workflow tool is unavailable or refused, end the run as BLOCKED: the Workflow tool is not available, so /ork:review-pr cannot start its read-only reviewers and say why.",
             "out": null,
             "tag": null
           }
