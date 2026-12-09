@@ -13,6 +13,8 @@ import { addressWithoutQuery } from "@/lib/analytics-consent-gate";
 import { sendAnalytics } from "@/lib/analytics-transport";
 
 const FLUSH_INTERVAL_MS = 5000;
+/** The endpoint the package tracker always used, in every consent state (no consent flag: consented unchanged). */
+const PAGE_VIEW_ENDPOINT = "/api/analytics";
 
 type PageView = { name: "page_view"; path: string; referrer: string; timestamp: string };
 
@@ -23,7 +25,7 @@ export function PageViewTracker({ projectId }: { projectId: string }) {
 	const flush = useCallback(() => {
 		const events = queueRef.current.splice(0);
 		if (events.length === 0) return;
-		sendAnalytics(JSON.stringify({ project_id: projectId, events }));
+		sendAnalytics(JSON.stringify({ project_id: projectId, events }), hasFullConsent(), PAGE_VIEW_ENDPOINT);
 	}, [projectId]);
 
 	useEffect(() => {

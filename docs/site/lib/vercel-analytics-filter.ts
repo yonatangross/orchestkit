@@ -8,6 +8,9 @@
 //
 // The price: anonymous visits that arrive from, or sit on, an address with a query are not counted by Vercel until
 // the visitor allows analytics. The first-party and PostHog counts are unaffected (they send a clean address).
+// The referrer check is on every event, not only the first page view (Vercel adds r= only to that one, and only for
+// a cross-origin referrer), so a query in the address the visitor landed from drops every anonymous Vercel event for
+// that page load, even after the address in the bar is clean. Safe, and it loses more counts than the first page view.
 
 import { hasFullConsent } from "@/lib/analytics-consent";
 import { hasQueryOrFragment } from "@/lib/analytics-consent-gate";

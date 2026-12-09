@@ -53,6 +53,17 @@ describe("/privacy names the first-party stream", () => {
 		expect(t).toContain("The text of a search that found nothing is dropped from them");
 	});
 
+	it("says what PostHog, Vercel and the site's own page views carry before you choose", () => {
+		const t = pageText();
+		// PostHog: the address and the referring page, both without query or fragment, and no campaign properties.
+		expect(t).toContain("both without any query string or fragment, and with no campaign properties");
+		// Vercel: nothing is sent when the address or the referrer has a query or a fragment.
+		expect(t).toContain("is not sent at all when the page address, the event address or the referrer has a query string or a fragment");
+		// The site's own page-view and web-vitals events.
+		expect(t).toContain("page-view event also carries the address of the page you came from, with its path and without its query string or fragment");
+		expect(t).toContain("page-speed (web vitals) events");
+	});
+
 	it("says exactly which part of the address is kept before you choose", () => {
 		const t = pageText();
 		expect(t).toContain("the page address without its query string or fragment");

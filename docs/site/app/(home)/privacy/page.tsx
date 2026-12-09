@@ -31,8 +31,9 @@ export default function PrivacyPage() {
 				replay. It sends page views (on a page that does not exist, one
 				page_not_found event with the address instead) and nothing else: no
 				clicks, no errors, no time on page, no heatmaps, no performance data and none of the site's
-				own usage events. Each page view carries the page address, the referring
-				page, your browser and device type, and the screen size. A full page
+				own usage events. Each page view carries the page address and the referring
+				page, both without any query string or fragment, and with no campaign properties; your browser and
+				device type; and the screen size. A full page
 				reload starts a new, unrelated count.
 			</p>
 			<p>
@@ -61,8 +62,11 @@ export default function PrivacyPage() {
 				It sets no cookie: a visit is told apart by a hash of the request, which
 				Vercel discards after 24 hours, and each count carries the page
 				address, the referrer, your country and region, and your browser,
-				operating system and device type. Vercel Speed Insights measures how
-				fast pages load (Core Web Vitals). The site&apos;s own code stores
+				operating system and device type. Before you allow analytics, a page
+				view or a Speed Insights metric is not sent at all when the page
+				address, the event address or the referrer has a query string or a
+				fragment, so those visits are not counted until you allow analytics.
+				Vercel Speed Insights measures how fast pages load (Core Web Vitals). The site&apos;s own code stores
 				nothing on your device for either tool.
 			</p>
 			<p>
@@ -111,7 +115,10 @@ export default function PrivacyPage() {
 				address, country and browser string are removed before they are hashed
 				or stored, no identifier is stored on your device, and nothing in the
 				event links two of your events to each other. What you typed in a
-				search stays in your browser. Vercel, which hosts the site, still sees
+				search stays in your browser. The page-view event also carries the
+				address of the page you came from, with its path and without its query
+				string or fragment, and the site&apos;s page-speed (web vitals) events
+				carry the page path and timings. Vercel, which hosts the site, still sees
 				each request as any host does.
 			</p>
 			<p>

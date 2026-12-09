@@ -72,19 +72,22 @@ describe("PageViewTracker", () => {
 		const init = (fetched.mock.calls[0] as unknown as [string, RequestInit])[1];
 		expect(init.keepalive).toBe(true);
 		expect(init.referrerPolicy).toBe("no-referrer");
+		expect(fetched.mock.calls[0][0]).toBe("/api/analytics");
 		const event = await sentEvent();
 		expect(event).toMatchObject({ name: "page_view", path: "/docs", referrer: "https://from.test/entry" });
 		expect(JSON.stringify(event)).not.toContain("PREVIOUS");
 		expect(JSON.stringify(event)).not.toContain("utm_campaign");
 	});
 
-	it("accepted: sendBeacon and the referrer exactly as the package sent it", async () => {
+	it("accepted: sendBeacon to the same endpoint, with no consent flag, and the referrer exactly as the package sent it", async () => {
 		applyState({ choice: "accepted", signal: null });
 		render(<PageViewTracker projectId="orchestkit" />);
 		leave();
 		expect(fetched).not.toHaveBeenCalled();
 		expect(sendBeacon).toHaveBeenCalledTimes(1);
-		expect(sendBeacon.mock.calls[0][0]).toBe("/api/analytics?consent=1");
+		// The package always posted to /api/analytics. A consent flag would make the server keep the IP hash, the user
+		// agent and the country and the referrer's query for a page view that never had them.
+		expect(sendBeacon.mock.calls[0][0]).toBe("/api/analytics");
 		expect(await sentEvent()).toMatchObject({ name: "page_view", path: "/docs", referrer: REFERRER });
 	});
 

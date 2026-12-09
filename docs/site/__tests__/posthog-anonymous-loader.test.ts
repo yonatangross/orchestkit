@@ -65,6 +65,36 @@ describe("PostHog before_send and the anonymous rule", () => {
 		expect(out?.properties?.$current_url).toBe("https://review.test/docs");
 	});
 
+	// sendBeacon takes no referrer policy, so the queue that posthog-js flushes on pagehide would carry the page's
+	// Referer (the query string included) to /ingest, which the site rewrites to PostHog.
+	it("cookieless: no sendBeacon, and the SDK fetch carries no Referer", async () => {
+		const { startPostHog } = await import("@/lib/posthog-loader");
+		startPostHog(KEY, {});
+		await beforeSend();
+		expect(initOpts.disable_beacon).toBe(true);
+		expect(initOpts.fetch_options).toEqual({ referrerPolicy: "no-referrer" });
+	});
+
+	it("a client that starts consented keeps the SDK transport as it was", async () => {
+		localStorage.setItem("cookie-consent", "accepted");
+		const { startPostHog } = await import("@/lib/posthog-loader");
+		startPostHog(KEY, {});
+		await beforeSend();
+		expect(initOpts.disable_beacon).not.toBe(true);
+		expect(initOpts.fetch_options).toBeUndefined();
+	});
+
+	it("the cookieless client upgraded after Allow gets the SDK transport back", async () => {
+		const { startPostHog } = await import("@/lib/posthog-loader");
+		startPostHog(KEY, {});
+		await beforeSend();
+		const ph = (await import("posthog-js")).default as unknown as { set_config: ReturnType<typeof vi.fn> };
+		localStorage.setItem("cookie-consent", "accepted");
+		window.dispatchEvent(new Event(CONSENT_EVENT));
+		await vi.waitFor(() => expect(ph.set_config).toHaveBeenCalled());
+		expect(ph.set_config).toHaveBeenCalledWith(expect.objectContaining({ disable_beacon: false, fetch_options: {} }));
+	});
+
 	it("a client that starts consented sends the page view as it is", async () => {
 		localStorage.setItem("cookie-consent", "accepted");
 		const { startPostHog } = await import("@/lib/posthog-loader");

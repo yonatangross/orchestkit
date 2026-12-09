@@ -11,10 +11,17 @@ import { analyticsEndpoint, hasFullConsent } from "@/lib/analytics-consent";
 
 const JSON_HEADERS = { "Content-Type": "application/json" };
 
-/** Send a JSON body to the first-party analytics endpoint. Fail-open: it never throws. */
-export function sendAnalytics(body: string, fullConsent: boolean = hasFullConsent()): void {
+/**
+ * Send a JSON body to the first-party analytics endpoint. Fail-open: it never throws. `endpoint` defaults to
+ * analyticsEndpoint() (which carries ?consent=1 after Allow); the page-view tracker passes its own, because the
+ * package it replaced always posted to /api/analytics and a consent flag changes what the server keeps.
+ */
+export function sendAnalytics(
+	body: string,
+	fullConsent: boolean = hasFullConsent(),
+	endpoint: string = analyticsEndpoint(),
+): void {
 	try {
-		const endpoint = analyticsEndpoint();
 		if (!fullConsent) {
 			if (typeof fetch !== "function") return;
 			void fetch(endpoint, {

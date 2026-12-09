@@ -134,6 +134,11 @@ const CONSENTED_DEFAULTS: Record<PageviewOnlyKey, unknown> = {
 // turn on storage, person profiles, replay or non-pageview events before
 // consent.
 const COOKIELESS_OVERRIDES: PostHogInitOptions = {
+	// sendBeacon takes no referrer policy, so the queue posthog-js flushes on pagehide would carry the page's Referer
+	// (the query string included) to /ingest. With the beacon off the SDK uses fetch, and fetch_options sets the
+	// request policy to no-referrer (the SDK default is strict-origin). Both are undone on the upgrade after Allow.
+	disable_beacon: true,
+	fetch_options: { referrerPolicy: "no-referrer" },
 	persistence: "memory",
 	person_profiles: "never",
 	disable_session_recording: true,
@@ -263,6 +268,9 @@ export function startPostHog(
 			client.set_config({
 				...capture.set,
 				persistence: CONSENTED_PERSISTENCE,
+				// The SDK transport as it was for the consented client: beacons on, the SDK's own fetch policy.
+				disable_beacon: false,
+				fetch_options: {},
 				// What instrumentation-client.ts passes for the consented client.
 				person_profiles: "identified_only",
 			});
