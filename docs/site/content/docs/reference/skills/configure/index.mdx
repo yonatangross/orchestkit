@@ -209,9 +209,9 @@ Set ORCHESTKIT_HOOK_TOKEN in your environment (never in config files):
 
 Load `Read("references/http-hooks.md")` for the channel history and the CC URL-validation constraint.
 
-## Step 10b: Share Skill Results (Optional, Off By Default)
+## Step 10b: Record Skill Results (Optional, Off By Default)
 
-Show the current value and never change it for the user: run `node "${CLAUDE_PLUGIN_ROOT}/skills/analytics/scripts/outcomes.mjs" setting get`. The value is `off` unless the user turned it on. To turn it on, the user runs `setting set seats --yes` themselves after reading the consent text that `setting set seats` prints. `setting set off` withdraws. Nothing is sent by this setting alone; recording is local. See `Read("../analytics/references/outcomes.md")`.
+Show the current value and never change it for the user: run `node "${CLAUDE_PLUGIN_ROOT}/skills/analytics/scripts/outcomes.mjs" setting get`. The value is `off` unless a person turned it on. Turning it on needs a person at an interactive terminal (`setting set seats` prints the consent text and asks for a typed `YES`); a script or an agent cannot do it. While it is off nothing is recorded or written. `setting set off` stops recording and deletes the records made under consent. See `Read("../analytics/references/outcomes.md")`.
 
 ## Step 11: Preview & Save
 

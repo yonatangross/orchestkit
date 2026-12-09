@@ -37,7 +37,7 @@ Parse the user's argument to determine which report to show. If no argument prov
 | `cost` | Token cost estimation with cache savings | `stats-cache.json` | `references/cost-estimation.md` |
 | `trends` | Daily activity, model delegation, peak hours | `stats-cache.json` | `references/trends-analysis.md` |
 | `summary` | Unified view of all categories | All files | `references/jq-queries.md` |
-| `outcomes` | Grade one finished run of `commit`, `review-pr`, `create-pr` or `write-prd` on the artifact it left; write one local record. Local only, no network | `skill-outcomes.jsonl` | `references/outcomes.md` |
+| `outcomes` | Grade one finished run of `commit`, `review-pr`, `create-pr` or `write-prd` on the artifact it left. Prints the grade; stores a local row only when a person turned sharing on. No network | `skill-outcomes.jsonl` | `references/outcomes.md` |
 | `otel` | CC 2.1.117 + 2.1.122 + 2.1.126 OTEL enrichments: top slash commands (user vs model), per-effort cost, effort-vs-success correlation, skill activation by trigger type, most-mentioned `@` targets | `~/.claude/otel/*.jsonl`, or user-named Loki + Prometheus endpoints after schema discovery | `references/otel-fields.md`, `references/otel-gateway-source.md` |
 
 ### Quick Start Example
@@ -69,7 +69,7 @@ jq -s 'group_by(.hook) | map({hook: .[0].hook, avg_ms: (map(.duration_ms) | add 
 
 **`otel`**: Render the OTEL panels: 3 from CC 2.1.117 (top slash commands user-vs-model, per-effort cost, effort-vs-success correlation), 3 from CC 2.1.119 (oversized inputs, pre/post latency, see `otel-fields.md`), 1 from CC 2.1.122 (most-mentioned `@` targets), and 1 from CC 2.1.126 (skill activation by trigger type). See `Read("references/otel-fields.md")` for queries, graceful-fallback rules, and panel semantics. Each panel falls back cleanly to "no OTEL data available (upgrade to CC ≥ X)" when its specific file is absent or empty, render only the panels with data.
 
-**`outcomes`**: run `node "${CLAUDE_SKILL_DIR}/scripts/outcomes.mjs"` as `record --skill <name> ...`, `setting get|set`, or `show`. It grades the artifact, never the agent's account, writes one line to `~/.claude/analytics/skill-outcomes.jsonl`, and makes no network call. Sharing is off by default and is turned on only by `setting set seats --yes`. Load `Read("references/outcomes.md")` for the arguments, the four graders and the record fields.
+**`outcomes`**: run `node "${CLAUDE_SKILL_DIR}/scripts/outcomes.mjs"` as `record --skill <name> ...`, `setting get|set`, or `show`. It grades the artifact, never the agent's account, and makes no network call. With the setting off (the default) it prints the grade and writes nothing; it stores a row in `~/.claude/analytics/skill-outcomes.jsonl` only after a person at a terminal ran `setting set seats`. Load `Read("references/outcomes.md")` for the arguments, the four graders, the record fields and what withdrawal does.
 
 ## Data-Quality Caveats: read before reporting any number
 
@@ -1180,38 +1180,48 @@ present: per lane and per harness. Label the source line `source: gateway
 
 # outcomes: grade a finished skill run on what it left behind
 
-`scripts/outcomes.mjs` grades one run of `commit`, `review-pr`, `create-pr` or `write-prd` by looking at the artifact, never at the agent's own account of the run, and appends one record to `~/.claude/analytics/skill-outcomes.jsonl`. It has no network code and no hook calls it. Set `ORK_ANALYTICS_DIR` to use another directory.
+`scripts/outcomes.mjs` grades one run of `commit`, `review-pr`, `create-pr` or `write-prd` by looking at the artifact, never at the agent's own account of the run. It has no network code and no hook calls it. Set `ORK_ANALYTICS_DIR` to use another directory.
+
+**Nothing is written unless a person turned the setting on.** With the setting `off` (the default), unset, or unreadable, `record` prints the graded result on stdout and creates no file and no directory. With `seats`, it also appends one line to `~/.claude/analytics/skill-outcomes.jsonl`. Everything the recorder creates is readable by its owner only (directory 0700, files 0600).
 
 ## Commands
 
 ```bash
-node "${CLAUDE_SKILL_DIR}/scripts/outcomes.mjs" record --skill commit --repo .
+node "${CLAUDE_SKILL_DIR}/scripts/outcomes.mjs" record --skill commit --repo . --since <sha before the run>
 node "${CLAUDE_SKILL_DIR}/scripts/outcomes.mjs" record --skill review-pr --verdict verdict.md --diff pr.diff
 node "${CLAUDE_SKILL_DIR}/scripts/outcomes.mjs" record --skill create-pr --pr-json pr.json
 node "${CLAUDE_SKILL_DIR}/scripts/outcomes.mjs" record --skill write-prd --prd PRD-name.md
 node "${CLAUDE_SKILL_DIR}/scripts/outcomes.mjs" show
 ```
 
-Optional flags on `record`: `--started-ms` and `--ended-ms` (bucketed, never stored raw), `--cc-version 2.1.340`, `--model-family opus|sonnet|haiku|fable|other`, `--harness claude-code|other`, `--seat <label>` (kept only in `seats` mode).
+Optional flags on `record`: `--started-ms` and `--ended-ms` (bucketed, never stored raw), `--cc-version 2.1.340` (kept only if it looks like a Claude Code version), `--model-family opus|sonnet|haiku|fable|other`, `--harness claude-code|other`.
 
 ## The four graders (code, not a model)
 
 | Skill | Input | pass when | fail when | unknown when |
 |:-|:-|:-|:-|:-|
-| `commit` | a git repo | the last commit subject is a Conventional Commit and its patch has no token-shaped secret | the subject does not parse, or a token shape is in the patch | not a repo, or no commit |
-| `review-pr` | a verdict file and the diff | a line holds `verdict` plus `approve` or `request changes`, and every finding line (issue, suggestion, nitpick, question, thought, todo, chore, typo, polish) names `file:line` inside a hunk of the diff | no verdict word, a finding with no location, or a location outside the diff | either file is missing, empty or unreadable |
-| `create-pr` | a JSON file with `title` | the title is a Conventional Commit of at most 72 characters | it is not, or is longer | file missing, not JSON, or no title |
-| `write-prd` | the PRD file | the 8 headings `## 1. Summary` to `## 8. Release` appear in order | any is missing or out of order | file missing or empty |
+| `commit` | a git repo and the sha before the run | HEAD is a new commit that descends from that sha, its subject is a Conventional Commit, and its patch has no token-shaped string | HEAD is the start sha, is not a descendant, the subject does not parse, or a token shape is in the patch | no start sha, a sha the repo does not have, not a repo, or a patch git cannot read offline (a partial clone is never fetched) |
+| `review-pr` | a verdict file and the diff | a verdict line (`Verdict: approve` or `request-changes`, any markdown dress), at least one finding or praise line, and every `file:line` and every finding names a place inside a hunk of the diff | no verdict line, no content, a finding with no location, or a location outside the diff | either file is missing or empty, or the diff has no `diff --git` header and `@@` hunk |
+| `create-pr` | a JSON file with `title`, `number`, `state` | a Conventional Commit title of at most 72 characters | the title is not, or is longer | file missing, not JSON, no title, no whole-number `number`, or a `state` other than OPEN, CLOSED, MERGED |
+| `write-prd` | the PRD file | the 8 headings `## 1. Summary` to `## 8. Release` appear in order, each with at least 20 characters of body, outside code fences | any is missing, out of order, empty, or only inside a code fence | file missing or empty |
 
-A missing or unreadable artifact is always `unknown`, never `pass`. Whether a finding was good stays in the offline eval set. Note: `review-pr` does not write a verdict file by itself today; the caller saves the printed review to a file and passes it in.
+A missing or unreadable artifact is always `unknown`, never `pass`. The commit grader runs git with lazy fetch off, no textconv and no external diff program, so grading never reaches a network or runs a program named in repo config. The token check looks for four shapes (`ghp_`, `github_pat_`, `sk-`, `AKIA`); it is not a secret scan. Whether a finding was good stays in the offline eval set.
+
+The `create-pr` record is a file the caller supplies; the recorder makes no network call to fetch a PR, so its `basis` is `caller_supplied`, not `artifact_check`. `review-pr` does not write a verdict file by itself today: the caller saves the printed review and passes it in.
 
 ## The record
 
-One JSON line, a closed shape built from named fields only: `record_id`, `day`, `skill`, `version`, `channel`, `outcome`, `basis`, `grader`, `grader_version`, `failure_class`, `duration_bucket`, `harness`, `cc_version`, `model_family`, `consent_version`, and `seat` in `seats` mode. It never holds a prompt, a path, a repository or branch name, a commit sha, an error text or an account id. `failure_class` is `unknown` on a fail: sorting a failure into missing tool, context, constraint or unclear task is a human step.
+One JSON line, a closed shape built from named fields only: `record_id`, `day`, `skill`, `version`, `channel`, `outcome`, `basis`, `grader`, `grader_version`, `failure_class`, `duration_bucket`, `harness`, `cc_version`, `model_family`, `consent_version`, and `seat` in `seats` mode. It never holds a prompt, a path, a repository or branch name, a commit sha, an error text or an account id. Nothing is copied from an argument or a file as free text: the plugin version comes from the plugin manifest and only if it is a plain version (`11.0.1`, or `11.1.0-alpha.3`), the Claude Code version must look like one, and the seat label is the one the person typed at consent. `failure_class` is `unknown` on a fail: sorting a failure into missing tool, context, constraint or unclear task is a human step.
 
-## The setting
+## The setting, consent and withdrawal
 
-`setting get` prints `{"share":"off"}` by default. `setting set seats --yes` is the only way to turn it on: without `--yes` it prints the consent text and changes nothing. Turning it on writes one receipt row (`granted`) to `outcomes-consent.jsonl` with a random install id, the time, the consent text version, the purpose `skill-outcomes` and the method. `setting set off` writes a `withdrawn` row. `public` is not available. This setting only gates a later sender; recording stays local in every mode and runs only when someone runs the command.
+`setting get` prints `{"share":"off"}` by default.
+
+`setting set seats` needs an interactive terminal with a person at it. It prints the consent text, asks for `YES` typed, then for a seat label (2 to 6 lowercase letters or digits). A flag cannot give consent and neither can a shell with no terminal: from a script it prints the text, changes nothing and exits 2. It writes the consent receipt first (a random install id, the time, the consent text version, the purpose, the method `tty_typed`), then the setting; if the receipt cannot be written, sharing stays off and the command fails. Every grant gets a new install id.
+
+`setting set off` stops recording at once, deletes every row recorded under consent from `skill-outcomes.jsonl`, and then writes a `withdrawn` receipt. The consent receipts stay as an audit trail. If the receipt cannot be written the command exits non-zero, but recording is already off and the rows are gone; running it again writes the receipt. Running it when the setting is already off changes nothing and adds no receipt. A later sender must send only rows that carry a `consent_version`, and only while the setting is `seats`.
+
+`public` is not available. This setting only gates what is stored; nothing is sent anywhere by this file.
 
 
 ### Session Replay

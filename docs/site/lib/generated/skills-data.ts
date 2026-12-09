@@ -8,7 +8,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "analytics",
     "description": "Local OrchestKit usage analytics: agent and skill frequency, hook timing, session replay, cost estimates, model delegation trends. Use when reviewing usage, performance or costs.",
     "version": "2.1.0",
-    "sha256": "009f44bbda8385d74deb436b242c49264fabf89d0cf917e57728439f3a417503",
+    "sha256": "f8bc069d66293f5510a12f36cae51afbc053549b7a67c6eda548fce682075db7",
     "author": "OrchestKit",
     "tags": [
       "analytics",
@@ -586,7 +586,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "configure",
     "description": "Interactive wizard for OrchestKit settings: MCP servers, hook permissions, keybindings, presets. Use when customizing plugin behavior.",
     "version": "1.0.1",
-    "sha256": "f9e83445518e079a9a7a9c6207e37190b3cabf96b06336bd9457db68324b5cbe",
+    "sha256": "7ef6ced5eb5831480c224130485cc99d66b9639347af0fe4d206970429124973",
     "author": "OrchestKit",
     "tags": [
       "configuration",

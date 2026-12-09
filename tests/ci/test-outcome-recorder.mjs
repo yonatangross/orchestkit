@@ -8,7 +8,7 @@
 // branch name or sha must never reach the file.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -57,16 +57,58 @@ function git(dir, ...args) {
     cwd: dir, encoding: "utf8",
   });
   assert.equal(result.status, 0, `git ${args.join(" ")}: ${result.stderr}`);
+  return result.stdout.trim();
 }
 
+const starts = new Map();
+const sinceOf = (repo) => starts.get(repo) ?? "0".repeat(40);
 function repoWithCommit(message, file = "a.txt", content = "hello\n") {
   const dir = scratch("repo");
   git(dir, "init", "-q", "-b", "planted-branch-name");
+  writeFileSync(join(dir, "start.txt"), "start\n");
+  git(dir, "add", ".");
+  git(dir, "commit", "-q", "-m", "chore: start");
+  starts.set(dir, git(dir, "rev-parse", "HEAD"));
   writeFileSync(join(dir, file), content);
   git(dir, "add", ".");
   git(dir, "commit", "-q", "-m", message);
   return dir;
 }
+
+// Consent needs a person at a terminal. The recorder checks isTTY on stdin and stdout, so the grant is driven
+// through a real pseudo terminal (python3 pty), typing the answer when the prompt appears.
+const PTY_DRIVER = [
+  "import os, pty, select, sys",
+  "argv = sys.argv[1:]",
+  "answer = os.environ.get('TTY_ANSWER', 'YES').encode() + b'\\n'",
+  "seat = os.environ.get('TTY_SEAT', 'abc').encode() + b'\\n'",
+  "seat_sent = False",
+  "pid, fd = pty.fork()",
+  "if pid == 0:",
+  "    os.execv(argv[0], argv)",
+  "buf = b''; sent = False",
+  "while True:",
+  "    ready, _, _ = select.select([fd], [], [], 10)",
+  "    if not ready: break",
+  "    try: chunk = os.read(fd, 4096)",
+  "    except OSError: break",
+  "    if not chunk: break",
+  "    buf += chunk",
+  "    if not sent and b'Type YES' in buf:",
+  "        os.write(fd, answer); sent = True",
+  "    if sent and not seat_sent and b'Seat label' in buf:",
+  "        os.write(fd, seat); seat_sent = True",
+  "_, status = os.waitpid(pid, 0)",
+  "sys.stdout.write(buf.decode(errors='replace'))",
+  "sys.exit(os.waitstatus_to_exitcode(status))",
+].join("\n");
+function runTty(args, { analytics = scratch("analytics"), answer = "YES", seat = "abc" } = {}) {
+  const result = spawnSync("python3", ["-c", PTY_DRIVER, process.execPath, SCRIPT, ...args], {
+    encoding: "utf8", env: { ...process.env, ORK_ANALYTICS_DIR: analytics, TTY_ANSWER: answer, TTY_SEAT: seat },
+  });
+  return { status: result.status, stdout: result.stdout, stderr: result.stderr, analytics };
+}
+const grant = (analytics, seat = "abc") => runTty(["setting", "set", "seats"], { analytics, seat });
 
 const DIFF = [
   "diff --git a/src/app.js b/src/app.js",
@@ -88,7 +130,7 @@ function write(dir, name, text) {
 // ---- commit ----
 check("commit: a Conventional Commit with a clean patch passes", () => {
   const repo = repoWithCommit("feat(core): add the thing");
-  const { status, record } = run(["record", "--skill", "commit", "--repo", repo]);
+  const { status, record } = run(["record", "--skill", "commit", "--repo", repo, "--since", sinceOf(repo)]);
   assert.equal(status, 0);
   assert.equal(record.outcome, "pass");
   assert.equal(record.basis, "artifact_check");
@@ -97,13 +139,13 @@ check("commit: a Conventional Commit with a clean patch passes", () => {
 
 check("commit: a message that is not a Conventional Commit fails", () => {
   const repo = repoWithCommit("wip stuff");
-  assert.equal(run(["record", "--skill", "commit", "--repo", repo]).record.outcome, "fail");
+  assert.equal(run(["record", "--skill", "commit", "--repo", repo, "--since", sinceOf(repo)]).record.outcome, "fail");
 });
 
 check("commit: a token shape in the patch fails the secret scan", () => {
   const planted = "ghp_" + "a".repeat(36);
   const repo = repoWithCommit("feat: add config", "cfg.txt", `key=${planted}\n`);
-  assert.equal(run(["record", "--skill", "commit", "--repo", repo]).record.outcome, "fail");
+  assert.equal(run(["record", "--skill", "commit", "--repo", repo, "--since", sinceOf(repo)]).record.outcome, "fail");
 });
 
 check("commit: a directory that is not a repository is unknown, never pass", () => {
@@ -170,19 +212,19 @@ check("review-pr: no diff to check the findings against is unknown", () => {
 // ---- create-pr ----
 check("create-pr: a PR record with a conventional title passes", () => {
   const dir = scratch("pr");
-  const record = run(["record", "--skill", "create-pr", "--pr-json", write(dir, "pr.json", JSON.stringify({ title: "feat(core): add the thing", state: "OPEN" }))]).record;
+  const record = run(["record", "--skill", "create-pr", "--pr-json", write(dir, "pr.json", JSON.stringify({ title: "feat(core): add the thing", state: "OPEN", number: 1 }))]).record;
   assert.equal(record.outcome, "pass");
 });
 
 check("create-pr: a title over 72 characters fails", () => {
   const dir = scratch("pr");
   const title = "feat: " + "x".repeat(80);
-  assert.equal(run(["record", "--skill", "create-pr", "--pr-json", write(dir, "pr.json", JSON.stringify({ title, state: "OPEN" }))]).record.outcome, "fail");
+  assert.equal(run(["record", "--skill", "create-pr", "--pr-json", write(dir, "pr.json", JSON.stringify({ title, state: "OPEN", number: 1 }))]).record.outcome, "fail");
 });
 
 check("create-pr: a title that is not conventional fails", () => {
   const dir = scratch("pr");
-  assert.equal(run(["record", "--skill", "create-pr", "--pr-json", write(dir, "pr.json", JSON.stringify({ title: "Update stuff", state: "OPEN" }))]).record.outcome, "fail");
+  assert.equal(run(["record", "--skill", "create-pr", "--pr-json", write(dir, "pr.json", JSON.stringify({ title: "Update stuff", state: "OPEN", number: 1 }))]).record.outcome, "fail");
 });
 
 check("create-pr: a missing PR record is unknown", () => {
@@ -196,7 +238,7 @@ check("create-pr: a record that is not JSON is unknown", () => {
 
 // ---- write-prd ----
 const HEADINGS = ["Summary", "Contacts", "Background", "Objective", "Market Segments", "Value Propositions", "Solution", "Release"];
-const prd = (names) => names.map((name, index) => `## ${index + 1}. ${name}\ntext\n`).join("\n");
+const prd = (names) => names.map((name, index) => `## ${index + 1}. ${name}\nThis section holds real content for the grader.\n`).join("\n");
 
 check("write-prd: a document with all 8 headings passes", () => {
   const dir = scratch("prd");
@@ -222,7 +264,8 @@ check("a record holds only the allowed fields, and never a prompt, path, branch 
   const planted = "PLANTED-PROMPT-TEXT-7731";
   const repo = repoWithCommit(`feat: ${planted}`);
   const analytics = scratch("analytics");
-  const result = run(["record", "--skill", "commit", "--repo", repo], { analytics });
+  grant(analytics);
+  const result = run(["record", "--skill", "commit", "--repo", repo, "--since", sinceOf(repo)], { analytics });
   const file = readFileSync(join(analytics, "skill-outcomes.jsonl"), "utf8");
   for (const key of Object.keys(JSON.parse(file.trim().split("\n")[0]))) {
     assert.ok(ALLOWED.has(key), `unexpected field ${key}`);
@@ -238,8 +281,9 @@ check("a record holds only the allowed fields, and never a prompt, path, branch 
 check("a record is appended, one line per run", () => {
   const analytics = scratch("analytics");
   const repo = repoWithCommit("feat: one");
-  run(["record", "--skill", "commit", "--repo", repo], { analytics });
-  run(["record", "--skill", "commit", "--repo", repo], { analytics });
+  grant(analytics);
+  run(["record", "--skill", "commit", "--repo", repo, "--since", sinceOf(repo)], { analytics });
+  run(["record", "--skill", "commit", "--repo", repo, "--since", sinceOf(repo)], { analytics });
   assert.equal(readFileSync(join(analytics, "skill-outcomes.jsonl"), "utf8").trim().split("\n").length, 2);
 });
 
@@ -252,14 +296,14 @@ check("a skill outside the four graded ones is refused and writes nothing", () =
 
 check("the duration is bucketed, never the raw time", () => {
   const repo = repoWithCommit("feat: one");
-  const record = run(["record", "--skill", "commit", "--repo", repo, "--started-ms", "1000", "--ended-ms", "31000"]).record;
+  const record = run(["record", "--skill", "commit", "--repo", repo, "--since", sinceOf(repo), "--started-ms", "1000", "--ended-ms", "31000"]).record;
   assert.equal(record.duration_bucket, "<1m");
   assert.equal("duration_ms" in record, false);
 });
 
 check("a cc version that is not a plain version is dropped, not stored", () => {
   const repo = repoWithCommit("feat: one");
-  const record = run(["record", "--skill", "commit", "--repo", repo, "--cc-version", "2.1.340 /Users/me/secret"]).record;
+  const record = run(["record", "--skill", "commit", "--repo", repo, "--since", sinceOf(repo), "--cc-version", "2.1.340 /Users/me/secret"]).record;
   assert.equal(record.cc_version, null);
 });
 
@@ -269,31 +313,33 @@ check("the share setting is off by default", () => {
   assert.equal(result.record.share, "off");
 });
 
-check("turning sharing on without the explicit confirm flag changes nothing and writes no receipt", () => {
+check("turning sharing on from a non-interactive shell changes nothing, with or without the yes flag", () => {
   const analytics = scratch("analytics");
   const result = run(["setting", "set", "seats"], { analytics });
   assert.equal(result.status, 2);
-  assert.match(result.stderr, /Share skill results with OrchestKit/);
+  assert.equal(run(["setting", "set", "seats", "--yes"], { analytics }).status, 2, "the yes flag must not replace a terminal");
+  assert.match(result.stderr, /interactive terminal/);
+  assert.match(result.stderr, /Record skill results on this machine/);
   assert.equal(run(["setting", "get"], { analytics }).record.share, "off");
   assert.equal(existsSync(join(analytics, "outcomes-consent.jsonl")), false);
 });
 
-check("turning sharing on with --yes writes the setting and one consent receipt", () => {
+check("turning sharing on at a terminal, typing YES, writes the setting and one consent receipt", () => {
   const analytics = scratch("analytics");
-  const result = run(["setting", "set", "seats", "--yes"], { analytics });
-  assert.equal(result.status, 0);
+  const result = grant(analytics);
+  assert.equal(result.status, 0, result.stdout);
   assert.equal(run(["setting", "get"], { analytics }).record.share, "seats");
   const receipts = readFileSync(join(analytics, "outcomes-consent.jsonl"), "utf8").trim().split("\n").map((line) => JSON.parse(line));
   assert.equal(receipts.length, 1);
   assert.equal(receipts[0].event, "granted");
   assert.equal(receipts[0].purpose, "skill-outcomes");
-  assert.equal(receipts[0].method, "setting");
+  assert.equal(receipts[0].method, "tty_typed");
   assert.match(receipts[0].consent_version, /^[0-9a-f]{16}$/);
 });
 
 check("turning sharing off writes a withdrawal row and the setting reads off", () => {
   const analytics = scratch("analytics");
-  run(["setting", "set", "seats", "--yes"], { analytics });
+  grant(analytics);
   assert.equal(run(["setting", "set", "off"], { analytics }).status, 0);
   assert.equal(run(["setting", "get"], { analytics }).record.share, "off");
   const events = readFileSync(join(analytics, "outcomes-consent.jsonl"), "utf8").trim().split("\n").map((line) => JSON.parse(line).event);
@@ -306,15 +352,26 @@ check("the public value is refused (not designed yet)", () => {
   assert.equal(run(["setting", "get"], { analytics: result.analytics }).record.share, "off");
 });
 
-check("the seat label is stored only in seats mode", () => {
+check("the seat label comes from the person at the terminal, never from an argument", () => {
   const repo = repoWithCommit("feat: one");
-  const off = run(["record", "--skill", "commit", "--repo", repo, "--seat", "abc"]).record;
-  assert.equal("seat" in off, false);
+  const args = ["record", "--skill", "commit", "--repo", repo, "--since", sinceOf(repo)];
+  const off = run([...args, "--seat", "zzz"]).record;
+  assert.equal("seat" in off, false, "no seat in off mode");
   const analytics = scratch("analytics");
-  run(["setting", "set", "seats", "--yes"], { analytics });
-  const on = run(["record", "--skill", "commit", "--repo", repo, "--seat", "abc"], { analytics }).record;
-  assert.equal(on.seat, "abc");
+  grant(analytics, "abc");
+  const on = run([...args, "--seat", "zzz"], { analytics }).record;
+  assert.equal(on.seat, "abc", "the argument must not override the typed label");
   assert.match(on.consent_version, /^[0-9a-f]{16}$/);
+});
+
+check("a seat label that is not 2 to 6 lowercase letters or digits is refused and nothing changes", () => {
+  for (const bad of ["a", "Abc", "abc/def", "has space", "toolongname", "123456789"]) {
+    const analytics = scratch("analytics");
+    const result = grant(analytics, bad);
+    assert.equal(result.status, 2, `seat ${bad} was accepted`);
+    assert.equal(run(["setting", "get"], { analytics }).record.share, "off");
+    assert.equal(existsSync(join(analytics, "outcomes-consent.jsonl")), false);
+  }
 });
 
 // ---- no network code, and none reached at run time ----
@@ -325,17 +382,16 @@ check("the recorder source imports no network module", () => {
   }
 });
 
-check("every grader runs with the network blocked and makes no attempt", () => {
+check("every command runs with in-process network calls blocked and none is attempted (child processes: see the PATH shim check)", () => {
   const repo = repoWithCommit("feat: one");
   const dir = scratch("net");
   const analytics = scratch("analytics");
   const argsList = [
-    ["record", "--skill", "commit", "--repo", repo],
+    ["record", "--skill", "commit", "--repo", repo, "--since", sinceOf(repo)],
     ["record", "--skill", "review-pr", "--verdict", write(dir, "v.md", GOOD_VERDICT), "--diff", write(dir, "d.diff", DIFF)],
-    ["record", "--skill", "create-pr", "--pr-json", write(dir, "pr.json", JSON.stringify({ title: "feat: x", state: "OPEN" }))],
+    ["record", "--skill", "create-pr", "--pr-json", write(dir, "pr.json", JSON.stringify({ title: "feat: x", state: "OPEN", number: 1 }))],
     ["record", "--skill", "write-prd", "--prd", write(dir, "PRD-x.md", prd(HEADINGS))],
     ["setting", "get"],
-    ["setting", "set", "seats", "--yes"],
     ["setting", "set", "off"],
     ["show"],
   ];
@@ -353,6 +409,377 @@ check("the network block really blocks (control: a fetch from the preload contex
   const probe = write(dir, "probe.mjs", "try { await fetch('http://127.0.0.1:9/'); } catch {}\n");
   spawnSync(process.execPath, ["--import", BLOCK_NETWORK, probe], { env: { ...process.env, ORK_TEST_NETWORK_MARKER: marker } });
   assert.equal(existsSync(marker), true, "the blocker did not record a planted fetch, so the check above proves nothing");
+});
+
+
+// ---- review round 1 (Opus privacy HOLD on c011d7d2) ----
+// MUST 3: the git child must not reach a network or run repo-configured programs.
+const gitVersion = (() => {
+  const match = /(\d+)\.(\d+)/.exec(spawnSync("git", ["--version"], { encoding: "utf8" }).stdout);
+  return match ? Number(match[1]) * 1000 + Number(match[2]) : 0;
+})();
+
+function shellScript(dir, name, body) {
+  const path = join(dir, name);
+  writeFileSync(path, `#!/bin/sh\n${body}\n`);
+  chmodSync(path, 0o755);
+  return path;
+}
+
+function partialClone(marker) {
+  const dir = scratch("partial");
+  const origin = join(dir, "origin");
+  mkdirSync(origin);
+  git(origin, "init", "-q", "-b", "main");
+  git(origin, "config", "uploadpack.allowFilter", "true");
+  git(origin, "config", "uploadpack.allowAnySHA1InWant", "true");
+  writeFileSync(join(origin, "a.txt"), "one\n");
+  git(origin, "add", ".");
+  git(origin, "commit", "-q", "-m", "chore: start");
+  const since = git(origin, "rev-parse", "HEAD");
+  writeFileSync(join(origin, "a.txt"), "one\ntwo\n");
+  git(origin, "commit", "-q", "-am", "feat: second");
+  const clone = join(dir, "clone");
+  const cloned = spawnSync("git", ["clone", "-q", "--filter=blob:none", "--no-checkout", `file://${origin}`, clone], { encoding: "utf8" });
+  assert.equal(cloned.status, 0, cloned.stderr);
+  const hook = shellScript(dir, "upload-pack-marker.sh", `echo fetch >> "${marker}"\nexec git upload-pack "$@"`);
+  git(clone, "config", "remote.origin.uploadpack", hook);
+  return { clone, since };
+}
+
+check("a partial clone is graded without a lazy fetch (control: plain git show does fetch)", () => {
+  if (gitVersion < 2045) { console.log("  (git older than 2.45 has no GIT_NO_LAZY_FETCH; the recorder must treat such a clone as unknown)"); }
+  const dir = scratch("lazy");
+  const controlMarker = join(dir, "control-marker");
+  const control = partialClone(controlMarker);
+  spawnSync("git", ["show", "HEAD", "--format=", "--patch"], { cwd: control.clone, encoding: "utf8" });
+  assert.equal(existsSync(controlMarker), true, "the detector never saw a lazy fetch, so the check below proves nothing");
+
+  const marker = join(dir, "marker");
+  const target = partialClone(marker);
+  const record = run(["record", "--skill", "commit", "--repo", target.clone, "--since", target.since]).record;
+  assert.equal(existsSync(marker), false, "the recorder triggered a lazy fetch");
+  assert.equal(record.outcome, "unknown", "an unreadable patch must be unknown, never pass");
+});
+
+check("a repo-configured textconv program is not run (control: plain git show runs it)", () => {
+  const make = (marker) => {
+    const dir = scratch("textconv");
+    git(dir, "init", "-q", "-b", "main");
+    const driver = shellScript(dir, "driver.sh", `echo ran >> "${marker}"\ncat "$1"`);
+    git(dir, "config", "diff.evil.textconv", driver);
+    writeFileSync(join(dir, ".gitattributes"), "*.txt diff=evil\n");
+    writeFileSync(join(dir, "start.txt"), "start\n");
+    git(dir, "add", ".");
+    git(dir, "commit", "-q", "-m", "chore: start");
+    const since = git(dir, "rev-parse", "HEAD");
+    writeFileSync(join(dir, "a.txt"), "hello\n");
+    git(dir, "add", ".");
+    git(dir, "commit", "-q", "-m", "feat: add a");
+    return { dir, since };
+  };
+  const controlMarker = join(scratch("tm"), "control");
+  const control = make(controlMarker);
+  spawnSync("git", ["show", "HEAD", "--format=", "--patch"], { cwd: control.dir, encoding: "utf8" });
+  assert.equal(existsSync(controlMarker), true, "the control never ran the driver, so the check below proves nothing");
+
+  const marker = join(scratch("tm"), "run");
+  const target = make(marker);
+  const record = run(["record", "--skill", "commit", "--repo", target.dir, "--since", target.since]).record;
+  assert.equal(existsSync(marker), false, "the recorder ran a textconv program from repo config");
+  assert.equal(record.outcome, "pass");
+});
+
+check("no network tool on PATH is ever started by any command (curl, wget, nc, ssh shims; control: a shim fires)", () => {
+  const dir = scratch("shim");
+  const marker = join(dir, "marker");
+  for (const tool of ["curl", "wget", "nc", "ssh", "scp"]) shellScript(dir, tool, `echo ${tool} >> "${marker}"`);
+  const env = { PATH: `${dir}:${process.env.PATH}` };
+  spawnSync("curl", ["http://127.0.0.1:9/"], { env: { ...process.env, ...env } });
+  assert.equal(existsSync(marker), true, "the shim does not fire, so the check below proves nothing");
+  rmSync(marker);
+
+  const repo = repoWithCommit("feat: one");
+  const work = scratch("shim-work");
+  const analytics = scratch("analytics");
+  const argsList = [
+    ["record", "--skill", "commit", "--repo", repo, "--since", sinceOf(repo)],
+    ["record", "--skill", "review-pr", "--verdict", write(work, "v.md", GOOD_VERDICT), "--diff", write(work, "d.diff", DIFF)],
+    ["record", "--skill", "create-pr", "--pr-json", write(work, "pr.json", JSON.stringify({ title: "feat: x", state: "OPEN", number: 1 }))],
+    ["record", "--skill", "write-prd", "--prd", write(work, "PRD-x.md", prd(HEADINGS))],
+    ["setting", "get"], ["setting", "set", "off"], ["show"],
+  ];
+  for (const args of argsList) run(args, { analytics, env });
+  assert.equal(existsSync(marker), false, `a network tool was started: ${existsSync(marker) ? readFileSync(marker, "utf8") : ""}`);
+});
+
+check("the recorder starts only git: one child_process import, every call names git", () => {
+  const source = readFileSync(SCRIPT, "utf8");
+  const imports = [...source.matchAll(/import\s*\{([^}]*)\}\s*from\s*"node:child_process"/g)].flatMap((m) => m[1].split(",").map((n) => n.trim()).filter(Boolean));
+  assert.deepEqual(imports, ["execFileSync"], "only execFileSync may be imported from node:child_process");
+  const calls = [...source.matchAll(/execFileSync\(\s*([^,)]+)/g)].map((m) => m[1].trim());
+  assert.ok(calls.length >= 1);
+  for (const first of calls) assert.equal(first, '"git"', `execFileSync starts ${first}`);
+  assert.equal(/\bchild_process\b/.test(source.replace(/import[^;]*node:child_process";/g, "")), false, "child_process used another way");
+});
+
+// MUST 2: what withdrawal does to old rows.
+const rowsOf = (analytics) => {
+  const file = join(analytics, "skill-outcomes.jsonl");
+  return existsSync(file) ? readFileSync(file, "utf8").trim().split("\n").filter(Boolean).map((line) => JSON.parse(line)) : [];
+};
+
+check("withdrawal deletes every row recorded under consent and keeps the receipts", () => {
+  const analytics = scratch("analytics");
+  const repo = repoWithCommit("feat: one");
+  const args = ["record", "--skill", "commit", "--repo", repo, "--since", sinceOf(repo)];
+  run(args, { analytics });
+  assert.equal(rowsOf(analytics).length, 0, "off mode wrote a row");
+  grant(analytics);
+  run(args, { analytics });
+  run(args, { analytics });
+  assert.equal(rowsOf(analytics).filter((r) => r.consent_version !== null).length, 2);
+  assert.equal(run(["setting", "set", "off"], { analytics }).status, 0);
+  assert.equal(rowsOf(analytics).length, 0, "a row recorded under consent survived the withdrawal");
+  const events = readFileSync(join(analytics, "outcomes-consent.jsonl"), "utf8").trim().split("\n").map((line) => JSON.parse(line).event);
+  assert.deepEqual(events, ["granted", "withdrawn"], "the audit trail is kept");
+  run(args, { analytics });
+  assert.equal(rowsOf(analytics).length, 0, "recording continued after the withdrawal");
+});
+
+check("a later grant gets a new install id (two consent periods are not linked)", () => {
+  const analytics = scratch("analytics");
+  grant(analytics);
+  const first = JSON.parse(readFileSync(join(analytics, "outcomes-setting.json"), "utf8")).install_id;
+  run(["setting", "set", "off"], { analytics });
+  grant(analytics);
+  const second = JSON.parse(readFileSync(join(analytics, "outcomes-setting.json"), "utf8")).install_id;
+  assert.match(first, /^[0-9a-f-]{36}$/);
+  assert.notEqual(first, second);
+});
+
+// SHOULD 2: consent needs a person.
+check("a wrong typed answer changes nothing and writes no receipt", () => {
+  const analytics = scratch("analytics");
+  const result = runTty(["setting", "set", "seats"], { analytics, answer: "yes please" });
+  assert.equal(result.status, 2);
+  assert.equal(run(["setting", "get"], { analytics }).record.share, "off");
+  assert.equal(existsSync(join(analytics, "outcomes-consent.jsonl")), false);
+});
+
+// SHOULD 1: the grader bypasses found in review.
+const reviewOutcome = (verdict, diff = DIFF) => {
+  const dir = scratch("rp");
+  return run(["record", "--skill", "review-pr", "--verdict", write(dir, "v.md", verdict), "--diff", write(dir, "d.diff", diff)]).record.outcome;
+};
+
+check("review-pr: each bypass the review found now fails", () => {
+  const bypasses = {
+    "approve with no findings": "Verdict: approve\n",
+    "no verdict yet, could not approve": "No verdict yet, I could not approve or reject without reading.\n- praise: ok\n",
+    "bold finding at a line outside the diff": "## Verdict: approve\n- **Issue**: src/nowhere.js:999 made up\n",
+    "numbered finding with no location": "## Verdict: approve\n1. issue: no location at all\n",
+    "heading finding with no location": "## Verdict: approve\n### Issue: also none\n",
+    "bullet under Blockers with no location": "## Verdict: approve\n## Blockers\n- the guard is missing in the handler\n",
+  };
+  for (const [name, text] of Object.entries(bypasses)) assert.equal(reviewOutcome(text), "fail", name);
+});
+
+check("review-pr: real shapes still pass (bold verdict line, bold finding in the diff, Blockers bullets with locations)", () => {
+  assert.equal(reviewOutcome("**Verdict:** request-changes\n- **issue**: src/app.js:11 the guard is missing\n"), "pass");
+  assert.equal(reviewOutcome("## Verdict: approve\n## Blockers\n- src/app.js:12 rename this\n- praise: tests are clear\n"), "pass");
+});
+
+check("create-pr: the basis says the caller supplied the record (the recorder did not fetch it)", () => {
+  const dir = scratch("pr");
+  const record = run(["record", "--skill", "create-pr", "--pr-json", write(dir, "pr.json", JSON.stringify({ title: "feat: x", state: "OPEN", number: 1 }))]).record;
+  assert.equal(record.outcome, "pass");
+  assert.equal(record.basis, "caller_supplied");
+});
+
+check("commit: needs a start sha, and HEAD must be a new commit that descends from it", () => {
+  const repo = repoWithCommit("feat: one");
+  const outcome = (...extra) => run(["record", "--skill", "commit", "--repo", repo, ...extra]).record.outcome;
+  assert.equal(outcome(), "unknown", "no start sha: HEAD cannot be tied to the run");
+  assert.equal(outcome("--since", "0".repeat(40)), "unknown", "a start sha this repo does not have");
+  assert.equal(outcome("--since", git(repo, "rev-parse", "HEAD")), "fail", "HEAD is the start sha: no new commit");
+  git(repo, "checkout", "-q", "-b", "elsewhere", sinceOf(repo));
+  writeFileSync(join(repo, "other.txt"), "x\n");
+  git(repo, "add", ".");
+  git(repo, "commit", "-q", "-m", "feat: on another branch");
+  const sibling = git(repo, "rev-parse", "HEAD");
+  git(repo, "checkout", "-q", "planted-branch-name");
+  assert.equal(outcome("--since", sibling), "fail", "HEAD does not descend from the start sha");
+  assert.equal(outcome("--since", sinceOf(repo)), "pass");
+});
+
+check("write-prd: eight bare headings with no body fail", () => {
+  const dir = scratch("prd");
+  const bare = HEADINGS.map((name, index) => `## ${index + 1}. ${name}\n`).join("\n");
+  assert.equal(run(["record", "--skill", "write-prd", "--prd", write(dir, "PRD-x.md", bare)]).record.outcome, "fail");
+});
+
+// NIT 3: a no-op withdrawal.
+check("turning an already-off setting off is a no-op with no receipt row", () => {
+  const analytics = scratch("analytics");
+  assert.equal(run(["setting", "set", "off"], { analytics }).status, 0);
+  assert.equal(existsSync(join(analytics, "outcomes-consent.jsonl")), false);
+});
+
+
+// ---- operator decision on MUST 1, and Codex review of c011d7d2 ----
+const emptyHome = () => scratch("home");
+const inHome = (home) => ({ ORK_ANALYTICS_DIR: "", HOME: home });
+
+check("off or unset: every grader prints its result and writes nothing under HOME", () => {
+  const home = emptyHome();
+  const repo = repoWithCommit("feat: one");
+  const work = scratch("off-work");
+  const cases = [
+    ["record", "--skill", "commit", "--repo", repo, "--since", sinceOf(repo)],
+    ["record", "--skill", "review-pr", "--verdict", write(work, "v.md", GOOD_VERDICT), "--diff", write(work, "d.diff", DIFF)],
+    ["record", "--skill", "create-pr", "--pr-json", write(work, "pr.json", JSON.stringify({ title: "feat: x", state: "OPEN", number: 7 }))],
+    ["record", "--skill", "write-prd", "--prd", write(work, "PRD-x.md", prd(HEADINGS))],
+    ["record", "--skill", "write-prd", "--prd", join(work, "absent.md")],
+  ];
+  for (const args of cases) {
+    const result = run(args, { env: inHome(home) });
+    assert.equal(result.status, 0, result.stderr);
+    assert.ok(["pass", "fail", "unknown"].includes(result.record.outcome), "the grade must still be printed");
+    assert.equal(result.record.consent_version, null);
+  }
+  assert.deepEqual(readdirSync(home), [], "something was created under HOME in off mode");
+});
+
+check("after a withdrawal the same inputs write nothing again, and the file did not grow", () => {
+  const home = emptyHome();
+  const repo = repoWithCommit("feat: one");
+  const args = ["record", "--skill", "commit", "--repo", repo, "--since", sinceOf(repo)];
+  const env = inHome(home);
+  const analytics = join(home, ".claude", "analytics");
+  runTty(["setting", "set", "seats"], { analytics });
+  run(args, { analytics });
+  assert.equal(rowsOf(analytics).length, 1);
+  run(["setting", "set", "off"], { analytics });
+  const before = existsSync(join(analytics, "skill-outcomes.jsonl")) ? readFileSync(join(analytics, "skill-outcomes.jsonl"), "utf8") : "";
+  run(args, { analytics });
+  const after = existsSync(join(analytics, "skill-outcomes.jsonl")) ? readFileSync(join(analytics, "skill-outcomes.jsonl"), "utf8") : "";
+  assert.equal(after, before);
+  assert.equal(before, "");
+  void env;
+});
+
+check("an unreadable setting file counts as off: nothing is written", () => {
+  const analytics = scratch("analytics");
+  writeFileSync(join(analytics, "outcomes-setting.json"), "{ not json");
+  const repo = repoWithCommit("feat: one");
+  run(["record", "--skill", "commit", "--repo", repo, "--since", sinceOf(repo)], { analytics });
+  assert.equal(existsSync(join(analytics, "skill-outcomes.jsonl")), false);
+});
+
+// MUST 4: nothing untrusted is copied into a row.
+check("the plugin version comes from the manifest and only if it is a plain release or prerelease version", () => {
+  const versionFor = (version) => {
+    const root = scratch("plugin");
+    mkdirSync(join(root, ".claude-plugin"), { recursive: true });
+    writeFileSync(join(root, ".claude-plugin", "plugin.json"), JSON.stringify({ version }));
+    const repo = repoWithCommit("feat: one");
+    return run(["record", "--skill", "commit", "--repo", repo, "--since", sinceOf(repo)], { env: { CLAUDE_PLUGIN_ROOT: root } }).record;
+  };
+  assert.equal(versionFor("11.0.1").version, "11.0.1");
+  assert.equal(versionFor("11.0.1").channel, "stable");
+  assert.equal(versionFor("11.1.0-alpha.3").channel, "alpha");
+  for (const hostile of ["1.2.3-" + "ghp_" + "a".repeat(36), "1.2.3-/Users/me/x", "1.2.3+build.secret", "1.2.3-alpha.1.extra"]) {
+    const record = versionFor(hostile);
+    assert.equal(record.version, null, `version ${hostile} was copied`);
+    assert.equal(record.channel, null);
+  }
+});
+
+check("a Claude Code version must look like one: odd shapes are dropped", () => {
+  const repo = repoWithCommit("feat: one");
+  const cc = (value) => run(["record", "--skill", "commit", "--repo", repo, "--since", sinceOf(repo), "--cc-version", value]).record.cc_version;
+  assert.equal(cc("2.1.340"), "2.1.340");
+  for (const odd of ["20261209.123456.1", "123.456.7890", "2.1", "2.1.340-secret"]) assert.equal(cc(odd), null, odd);
+});
+
+// MUST 5: the receipt is durable before consent takes effect.
+check("a failed receipt write leaves sharing off, exits non-zero, and a retry recovers the receipt", () => {
+  const analytics = scratch("analytics");
+  mkdirSync(join(analytics, "outcomes-consent.jsonl"));
+  const failed = grant(analytics);
+  assert.notEqual(failed.status, 0);
+  assert.equal(run(["setting", "get"], { analytics }).record.share, "off", "sharing was left on without a receipt");
+  rmSync(join(analytics, "outcomes-consent.jsonl"), { recursive: true });
+  assert.equal(grant(analytics).status, 0);
+  assert.equal(run(["setting", "get"], { analytics }).record.share, "seats");
+  const receipts = readFileSync(join(analytics, "outcomes-consent.jsonl"), "utf8").trim().split("\n");
+  assert.equal(receipts.length, 1);
+});
+
+check("a failed receipt write on withdrawal still stops recording and deletes the rows; a retry writes the receipt", () => {
+  const analytics = scratch("analytics");
+  const repo = repoWithCommit("feat: one");
+  const args = ["record", "--skill", "commit", "--repo", repo, "--since", sinceOf(repo)];
+  grant(analytics);
+  run(args, { analytics });
+  const receiptFile = join(analytics, "outcomes-consent.jsonl");
+  const saved = readFileSync(receiptFile, "utf8");
+  rmSync(receiptFile);
+  mkdirSync(receiptFile);
+  const failed = run(["setting", "set", "off"], { analytics });
+  assert.notEqual(failed.status, 0);
+  assert.equal(run(["setting", "get"], { analytics }).record.share, "off", "recording must stop even if the receipt fails");
+  assert.equal(rowsOf(analytics).length, 0, "consented rows must be deleted even if the receipt fails");
+  rmSync(receiptFile, { recursive: true });
+  writeFileSync(receiptFile, saved);
+  assert.equal(run(["setting", "set", "off"], { analytics }).status, 0);
+  const events = readFileSync(receiptFile, "utf8").trim().split("\n").map((line) => JSON.parse(line).event);
+  assert.deepEqual(events, ["granted", "withdrawn"]);
+  assert.equal(run(["setting", "set", "off"], { analytics }).status, 0);
+  assert.equal(readFileSync(receiptFile, "utf8").trim().split("\n").length, 2, "a second off must not add a receipt");
+});
+
+// SHOULD: owner-only files.
+check("files and the directory this recorder creates are owner-only (0700 and 0600)", () => {
+  const home = emptyHome();
+  const analytics = join(home, ".claude", "analytics");
+  const repo = repoWithCommit("feat: one");
+  runTty(["setting", "set", "seats"], { analytics });
+  run(["record", "--skill", "commit", "--repo", repo, "--since", sinceOf(repo)], { analytics });
+  const mode = (path) => statSync(path).mode & 0o777;
+  assert.equal(mode(analytics), 0o700);
+  for (const name of ["outcomes-setting.json", "outcomes-consent.jsonl", "skill-outcomes.jsonl"]) assert.equal(mode(join(analytics, name)), 0o600, name);
+});
+
+check("the consent text describes the local record, the seat label, how it is kept and what withdrawal does", () => {
+  const { stderr } = run(["setting", "set", "seats"]);
+  for (const needle of [/skill-outcomes\.jsonl/, /seat label/i, /model family/i, /stops recording/i, /deletes the records/i, /receipts stay/i, /nothing is sent/i]) {
+    assert.match(stderr, needle);
+  }
+});
+
+// Codex MUST 3: the artifact must be evidence, not a claim.
+check("review-pr: a diff that is not a diff is unknown, never a pass or a fail", () => {
+  const dir = scratch("rp");
+  const verdict = "**Verdict:** approve\n- **issue**: absent.txt:900 made up\n";
+  const record = run(["record", "--skill", "review-pr", "--verdict", write(dir, "v.md", verdict), "--diff", write(dir, "d.diff", "no diff available\n")]).record;
+  assert.equal(record.outcome, "unknown");
+});
+
+check("write-prd: eight headings inside a fenced code block are not a PRD", () => {
+  const dir = scratch("prd");
+  const fenced = "Here is an example.\n\n```markdown\n" + prd(HEADINGS) + "```\n";
+  assert.equal(run(["record", "--skill", "write-prd", "--prd", write(dir, "PRD-x.md", fenced)]).record.outcome, "fail");
+});
+
+check("create-pr: a record with no PR number or no known state is unknown", () => {
+  const dir = scratch("pr");
+  const outcome = (body) => run(["record", "--skill", "create-pr", "--pr-json", write(dir, "pr.json", JSON.stringify(body))]).record.outcome;
+  assert.equal(outcome({ title: "feat: x", state: "OPEN", number: 12 }), "pass");
+  assert.equal(outcome({ title: "feat: x" }), "unknown");
+  assert.equal(outcome({ title: "feat: x", state: "WHATEVER", number: 12 }), "unknown");
+  assert.equal(outcome({ title: "feat: x", state: "OPEN", number: "12" }), "unknown");
 });
 
 console.log(`\n${failed === 0 ? "all" : "not all"} outcome-recorder checks passed (${failed} failed)`);
