@@ -7,6 +7,7 @@
 
 [![Claude Code](https://img.shields.io/badge/Claude_Code-≥2.1.336-7C3AED?style=for-the-badge&logo=anthropic)](https://claude.ai/claude-code)
 [![License](https://img.shields.io/badge/License-MIT-yellow?style=for-the-badge)](./LICENSE)
+[![Guards](https://img.shields.io/endpoint?url=https%3A%2F%2Forchestkit.yonyon.ai%2Fscorecard%2Fbadge.json&style=for-the-badge)](https://orchestkit.yonyon.ai/docs/hooks/guard-scorecard)
 [![GitHub Stars](https://img.shields.io/github/stars/yonatangross/orchestkit?style=for-the-badge&logo=github)](https://github.com/yonatangross/orchestkit)
 [![Community](https://img.shields.io/badge/Community-WhatsApp-25D366?style=for-the-badge&logo=whatsapp)](https://platform.yonyon.ai/circle?ref=readme)
 [![Ask DeepWiki](https://img.shields.io/badge/Ask-DeepWiki-1A1A2E?style=for-the-badge&logo=bookstack&logoColor=4F9CF9)](https://deepwiki.com/yonatangross/orchestkit)

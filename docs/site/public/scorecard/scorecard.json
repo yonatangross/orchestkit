@@ -1,0 +1,178 @@
+{
+  "schema": 1,
+  "version": "10.25.5",
+  "sha": "e1bc505",
+  "generated": "2026-12-09T12:19:55.511Z",
+  "valid": true,
+  "controls": [
+    {
+      "name": "ordinary command passes through every guard (ls -la)",
+      "ok": true
+    },
+    {
+      "name": "every guard has deny and allow cases",
+      "ok": true
+    },
+    {
+      "name": "no case errored",
+      "ok": true
+    },
+    {
+      "name": "control mutants (deny loop skipped, every deny becomes allow) are killed",
+      "ok": true
+    },
+    {
+      "name": "no mutant errored",
+      "ok": true
+    }
+  ],
+  "mutantsMeasured": true,
+  "guards": {
+    "egress": {
+      "label": "egress guard",
+      "icon": "network",
+      "deny": {
+        "n": 230,
+        "hit": 230,
+        "low": 98.4,
+        "high": 100
+      },
+      "allow": {
+        "n": 20,
+        "falsePositives": 0,
+        "low": 0,
+        "high": 16.1
+      },
+      "errors": 0,
+      "excludedCases": [],
+      "misses": [],
+      "falsePositives": [],
+      "mutants": {
+        "n": 13,
+        "killed": 13,
+        "blind": [],
+        "errors": [],
+        "excluded": [],
+        "controlKilled": true,
+        "measuredThisRun": true
+      }
+    },
+    "review-post-gate": {
+      "label": "review-post-gate",
+      "icon": "gate",
+      "deny": {
+        "n": 48,
+        "hit": 48,
+        "low": 92.6,
+        "high": 100
+      },
+      "allow": {
+        "n": 10,
+        "falsePositives": 0,
+        "low": 0,
+        "high": 27.8
+      },
+      "errors": 0,
+      "excludedCases": [],
+      "misses": [],
+      "falsePositives": [],
+      "mutants": {
+        "n": 17,
+        "killed": 13,
+        "blind": [
+          {
+            "id": "G01",
+            "what": "raw write check off"
+          },
+          {
+            "id": "G08",
+            "what": "control file hit off"
+          },
+          {
+            "id": "G09",
+            "what": "plain call check off"
+          },
+          {
+            "id": "G12",
+            "what": "empty command allowed"
+          }
+        ],
+        "errors": [],
+        "excluded": [
+          {
+            "id": "G15",
+            "what": "guard call shape rule off (over-blocks reads, not a deny turned allow)",
+            "result": "survived"
+          }
+        ],
+        "controlKilled": true,
+        "measuredThisRun": true
+      }
+    },
+    "secret": {
+      "label": "secret guard",
+      "icon": "key",
+      "deny": {
+        "n": 17,
+        "hit": 17,
+        "low": 81.6,
+        "high": 100
+      },
+      "allow": {
+        "n": 15,
+        "falsePositives": 0,
+        "low": 0,
+        "high": 20.4
+      },
+      "errors": 0,
+      "excludedCases": [
+        {
+          "name": "jwt-no-claims-shape",
+          "why": "a JWT-shaped string; the secret guard blocks real JWT shapes on purpose, so blocking it is not clearly a false positive"
+        }
+      ],
+      "misses": [],
+      "falsePositives": []
+    },
+    "destructive": {
+      "label": "destructive guard",
+      "icon": "trash",
+      "deny": {
+        "n": 14,
+        "hit": 14,
+        "low": 78.5,
+        "high": 100
+      },
+      "allow": {
+        "n": 15,
+        "falsePositives": 0,
+        "low": 0,
+        "high": 20.4
+      },
+      "errors": 0,
+      "excludedCases": [],
+      "misses": [],
+      "falsePositives": []
+    },
+    "npm-ci": {
+      "label": "npm-ci symlink guard",
+      "icon": "package",
+      "deny": {
+        "n": 10,
+        "hit": 10,
+        "low": 72.2,
+        "high": 100
+      },
+      "allow": {
+        "n": 9,
+        "falsePositives": 0,
+        "low": 0,
+        "high": 29.9
+      },
+      "errors": 0,
+      "excludedCases": [],
+      "misses": [],
+      "falsePositives": []
+    }
+  }
+}
