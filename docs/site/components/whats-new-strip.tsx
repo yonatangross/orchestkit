@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { ChronoBoard } from "@/components/ui/chrono-board";
 import { CHANGELOG_ENTRIES } from "@/lib/generated/changelog-data";
+import { COMPAT_ROWS } from "@/lib/generated/compat-data";
 import { COUNTS, SITE } from "@/lib/constants";
 import { buildReleaseChronoCards } from "@/lib/chrono-board-release";
 
@@ -11,6 +12,7 @@ export function WhatsNewStrip() {
     counts: COUNTS,
     latestVersion: SITE.version,
     itemLimit: 3,
+    floor: COMPAT_ROWS.find((row) => row.id === "claude")?.minVersion ?? undefined,
   });
   if (cards.length === 0) return null;
 

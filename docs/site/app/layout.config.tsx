@@ -75,6 +75,8 @@ export const baseOptions: BaseLayoutProps = {
         { text: "Skills", url: "/docs/reference/skills" },
         { text: "Agents", url: "/docs/reference/agents" },
         { text: "Hooks", url: "/docs/reference/hooks" },
+        { text: "Slash commands", url: "/docs/commands", description: "The user-invocable skills, by name." },
+        { text: "MCP server", url: "/docs/mcp", description: "Search and read the docs from your agent." },
       ],
     },
     {

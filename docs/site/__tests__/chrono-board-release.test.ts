@@ -98,4 +98,22 @@ describe("buildVersionChronoCards", () => {
     expect(cards[1]?.title).toBe("10.0.0-beta.11");
     expect(cards[1]?.description).toMatch(/relative paths/i);
   });
+
+  it("names the Claude Code floor on the live card when one is given, and only then", () => {
+    const withFloor = buildReleaseChronoCards({
+      entries: ENTRIES,
+      counts: { skills: 58, agents: 29, hooks: 6 },
+      latestVersion: "11.0.0",
+      itemLimit: 3,
+      floor: "2.1.336",
+    });
+    expect(withFloor[0]?.description).toBe("58 skills · 29 agents · 6 hooks · Claude Code 2.1.336+");
+    const without = buildReleaseChronoCards({
+      entries: ENTRIES,
+      counts: { skills: 58, agents: 29, hooks: 6 },
+      latestVersion: "11.0.0",
+      itemLimit: 3,
+    });
+    expect(without[0]?.description).toBe("58 skills · 29 agents · 6 hooks");
+  });
 });

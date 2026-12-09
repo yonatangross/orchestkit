@@ -31,6 +31,17 @@ Then run `/ork:setup`. That is the in-bot wizard (scan, skills, MCP, project kno
 
 Project settings (protected branches, commit scope, localhost browser, log level, optional webhook) are documented in [Configuration](/docs/getting-started/configuration#project-settings-wizard).
 
+## Prerelease channel (Claude Code)
+
+The same marketplace lists a second plugin, `ork-alpha`. It tracks `main`, so it carries alpha and beta builds ahead of the stable `ork` plugin. Install it only if you want unreleased changes.
+
+```bash
+claude plugin marketplace add yonatangross/orchestkit
+claude plugin install ork-alpha@orchestkit
+```
+
+`ork@orchestkit` stays the default. Breaking changes reach it only in a major release (see the [stability policy](https://github.com/yonatangross/orchestkit/blob/main/STABILITY.md)).
+
 ## Interactive install picker
 
 <LazySetupWizard />

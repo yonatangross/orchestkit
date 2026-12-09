@@ -14,7 +14,8 @@ const byText = (t: string) => links.find((l) => l.text === t);
 function docsPageExists(url: string): boolean {
 	const rel = url.replace(/^\/docs\/?/, "");
 	const base = join(__dirname, "..", "content", "docs", rel);
-	return existsSync(`${base}.mdx`) || existsSync(join(base, "index.mdx"));
+	const route = join(__dirname, "..", "app", "docs", rel, "page.tsx");
+	return existsSync(`${base}.mdx`) || existsSync(join(base, "index.mdx")) || existsSync(route);
 }
 
 describe("top nav", () => {
