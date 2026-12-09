@@ -544,7 +544,10 @@ if [[ "$SKILL_FILTER" == "__all__" ]]; then
     for f in "$SKILLS_EVAL_DIR"/*.eval.yaml; do
         [[ -f "$f" ]] || continue
         if [[ -n "$TAG_FILTER" ]]; then
-            if yq -r ".tags[]" "$f" 2>/dev/null | grep -q "$TAG_FILTER"; then
+            # Capture first: `yq | grep -q` under pipefail drops a spec when grep
+            # exits early and yq dies of SIGPIPE (the memory spec went missing, #3000).
+            spec_tags="$(yq -r ".tags[]" "$f" 2>/dev/null)"
+            if grep -qxF "$TAG_FILTER" <<< "$spec_tags"; then
                 eval_files+=("$f")
             fi
         else
