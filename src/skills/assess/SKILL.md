@@ -2,7 +2,7 @@
 name: assess
 license: MIT
 compatibility: "Claude Code 2.1.336+. Requires memory MCP server."
-description: "Rates code, designs or approaches 0-10 across quality dimensions with pros, cons and fixes. Use when evaluating or comparing options. The first word "decision" instead builds a scored decision playground page (spec.json, share.html, decision, issue and memory stubs) for choosing between options. Not for fixing or building (use implement or fix-issue), PR review (use review-pr) or running tests (use verify)."
+description: "Rates code, designs or approaches 0-10 across quality dimensions with pros, cons and fixes. Use when evaluating or comparing options. The first word decision instead builds a scored decision playground page (spec.json, share.html, decision, issue and memory stubs) for choosing between options. Not for fixing or building (use implement or fix-issue), PR review (use review-pr) or running tests (use verify)."
 user-invocable: true
 allowed-tools: "AskUserQuestion Read Write Grep Glob Agent Workflow TaskCreate TaskUpdate TaskList ToolSearch mcp__memory__search_nodes Bash"
 skills: [chain-patterns]

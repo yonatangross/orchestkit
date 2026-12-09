@@ -111,9 +111,9 @@ export const SKILLS: Record<string, SkillMeta> = {
   },
   "assess": {
     "name": "assess",
-    "description": "Rates code, designs or approaches 0-10 across quality dimensions with pros, cons and fixes. Use when evaluating or comparing options. The first word \"decision\" instead builds a scored decision playground page (spec.json, share.html, decision, issue and memory stubs) for choosing between options. Not for fixing or building (use implement or fix-issue), PR review (use review-pr) or running tests (use verify).",
+    "description": "Rates code, designs or approaches 0-10 across quality dimensions with pros, cons and fixes. Use when evaluating or comparing options. The first word decision instead builds a scored decision playground page (spec.json, share.html, decision, issue and memory stubs) for choosing between options. Not for fixing or building (use implement or fix-issue), PR review (use review-pr) or running tests (use verify).",
     "version": "1.10.0",
-    "sha256": "529c47375255495474666fc4836b414141ad7853a47b155127c0a5747495f56a",
+    "sha256": "0cbfc79872b805f2c45936e0b1f3b1545d1038f6849f388153e5d79249936521",
     "author": "OrchestKit",
     "tags": [
       "assessment",
