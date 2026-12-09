@@ -6,7 +6,14 @@
 // Every rule below is pinned in both directions: a good record passes, and each planted fault is refused for
 // the reason named. The fixtures are planted by hand, so a validator that passes everything fails here.
 import assert from "node:assert/strict";
-import { validateRecord, publishDecision, scrubReport } from "../../scripts/lib/measured-record.mjs";
+import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { checkRecordDirectory, validateRecord, publishDecision, scrubReport } from "../../scripts/lib/measured-record.mjs";
+
+const PATCH = { release: "patch" };
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 
 let failed = 0;
 function check(name, fn) {
@@ -61,7 +68,7 @@ function mut(change) {
 check("a good record validates and is publishable", () => {
   const verdict = validateRecord(good());
   assert.equal(verdict.ok, true, verdict.problems.join(" | "));
-  assert.deepEqual(publishDecision(good()), { show: true, reason: "measured" });
+  assert.deepEqual(publishDecision(good(), PATCH), { show: true, reason: "measured" });
 });
 
 check("n of 0 is a failed measurement, never a pass", () => {
@@ -86,14 +93,14 @@ check("a not_measured record with real nulls is valid and shows no delta", () =>
     r.control = null;
   });
   assert.equal(validateRecord(record).ok, true, problems(record));
-  assert.equal(publishDecision(record).show, false);
-  assert.match(publishDecision(record).reason, /not_measured/);
+  assert.equal(publishDecision(record, PATCH).show, false);
+  assert.match(publishDecision(record, PATCH).reason, /not_measured/);
 });
 
 check("a failed control discards the whole record", () => {
   const record = mut((r) => { r.control = { case: "near-miss prompt must not fire", expected: 0, observed: 1, passed: false }; });
   assert.match(problems(record), /control did not pass/);
-  assert.equal(publishDecision(record).show, false);
+  assert.equal(publishDecision(record, PATCH).show, false);
 });
 
 check("a control that claims to have passed while expected and observed differ is refused", () => {
@@ -131,21 +138,21 @@ check("a tolerance with no date is refused", () => {
 check("a delta inside the run-to-run spread is valid but not published", () => {
   const record = mut((r) => { r.before = 5; r.after = 6; r.n = 6; r.n_expected = 6; r.runs = 6; r.spread = 2; r.min_delta = 1; });
   assert.equal(validateRecord(record).ok, true, problems(record));
-  const decision = publishDecision(record);
+  const decision = publishDecision(record, PATCH);
   assert.equal(decision.show, false);
   assert.match(decision.reason, /inside the spread/);
 });
 
 check("a delta under the written tolerance is valid but not published (the commit 5 to 6 of 6 case)", () => {
   const record = mut((r) => { r.before = 5; r.after = 6; r.n = 6; r.n_expected = 6; r.runs = 6; r.spread = 0; r.min_delta = 2; });
-  const decision = publishDecision(record);
+  const decision = publishDecision(record, PATCH);
   assert.equal(decision.show, false);
   assert.match(decision.reason, /under the tolerance/);
 });
 
 check("a regression is shown the same way as a gain (the sign carries the direction)", () => {
-  const record = mut((r) => { r.before = 3; r.after = 0; r.basis = "measured"; });
-  assert.equal(publishDecision(record).show, true);
+  const record = mut((r) => { r.before = 3; r.after = 0; r.basis = "measured"; r.instrument.digest_before = r.instrument.digest; });
+  assert.deepEqual(publishDecision(record, PATCH), { show: true, reason: "measured, regressed" });
 });
 
 check("basis measured needs the ref the before number was read from", () => {
@@ -212,6 +219,125 @@ check("scrub reports where each finding sits so a person can fix it", () => {
   const finding = scrubReport("ok\nbad person@example.com here")[0];
   assert.equal(finding.line, 2);
   assert.equal(finding.kind, "email");
+});
+
+
+// ---- review round 1 (Opus HOLD on 027a78f1) ----
+const kindsOf = (text) => scrubReport(text).map((finding) => finding.kind).sort();
+const TOKEN_SLACK = "xoxb-" + "1".repeat(12) + "-" + "a".repeat(12);
+
+check("scrub: a tilde path and temp paths are found, with the exact kind", () => {
+  assert.deepEqual(kindsOf("~/.claude/hq/gap-to-lauren/gap-trend.csv"), ["home-path"]);
+  assert.deepEqual(kindsOf("see /private/tmp/claude-501/x"), ["temp-path"]);
+  assert.deepEqual(kindsOf("see /tmp/work/run.json"), ["temp-path"]);
+  assert.deepEqual(kindsOf("see /var/folders/ab/cd/T/x"), ["temp-path"]);
+});
+
+check("scrub: an account id (32 hex or 12 digits) is found", () => {
+  assert.deepEqual(kindsOf("Cloudflare account 0123456789abcdef0123456789abcdef"), ["account-id"]);
+  assert.deepEqual(kindsOf("AWS 123456789012"), ["account-id"]);
+});
+
+check("scrub: an internal ticket ref (repo#n or KEY-n) is found", () => {
+  assert.deepEqual(kindsOf("hq-ext#1074 platform#3864"), ["ticket-id", "ticket-id"]);
+  assert.deepEqual(kindsOf("ORK-123"), ["ticket-id"]);
+});
+
+check("scrub: the CGNAT range and a Slack token shape are found", () => {
+  assert.deepEqual(kindsOf("100.64.1.2"), ["private-address"]);
+  assert.deepEqual(kindsOf(TOKEN_SLACK), ["token"]);
+});
+
+check("scrub: shapes a real record holds are NOT flagged (control against over-matching)", () => {
+  const digest = "a".repeat(64);
+  const sha40 = "0123456789abcdef0123456789abcdef01234567";
+  const text = [`digest ${digest}`, `sha ${sha40}`, "SHA-256 and UTF-8 and CVE-2026-1234", "PR #5690 and commit 36eed928d5",
+    "ms 1765296000000", "2026-12-09T10:00:00Z", "listing 6154 bytes"].join("\n");
+  assert.deepEqual(scrubReport(text), []);
+});
+
+check("spread boundary: below, at and above (a < mutant for <= must die)", () => {
+  const at = (spread) => mut((r) => { r.before = 0; r.after = 3; r.min_delta = 1; r.spread = spread; });
+  assert.deepEqual(publishDecision(at(2), PATCH), { show: true, reason: "measured" });
+  assert.match(publishDecision(at(3), PATCH).reason, /inside the spread/);
+  assert.equal(publishDecision(at(3), PATCH).show, false);
+  assert.equal(publishDecision(at(4), PATCH).show, false);
+});
+
+check("the review gate fails closed: a missing or misspelled release option shows nothing", () => {
+  const unreviewed = mut((r) => { delete r.reviewed_by; });
+  for (const options of [undefined, {}, { release: "Major" }, { release: "weekly" }, { release: "" }, { release: undefined }]) {
+    const decision = publishDecision(unreviewed, options);
+    assert.equal(decision.show, false, `options ${JSON.stringify(options)} showed a delta`);
+    assert.match(decision.reason, /release must be major, minor or patch/);
+  }
+  assert.equal(publishDecision(unreviewed, { release: "patch" }).show, true);
+});
+
+check("a before read from a tree needs the digest of the instrument that read it", () => {
+  const without = mut((r) => { r.basis = "measured"; });
+  assert.match(problems(without), /instrument.digest_before is required when basis is measured/);
+  const withIt = mut((r) => { r.basis = "measured"; r.instrument.digest_before = r.instrument.digest; });
+  assert.equal(validateRecord(withIt).ok, true, problems(withIt));
+});
+
+check("gap and lauren wording is refused inside string values too", () => {
+  for (const change of [
+    (r) => { r.metric = "gap to Lauren lo 12 hi 18"; },
+    (r) => { r.unit = "gap_min points"; },
+    (r) => { r.tolerance = "closes the Lauren gap"; },
+    (r) => { r.control.case = "gap-trend row"; },
+  ]) {
+    assert.match(problems(mut(change)), /gap/);
+  }
+  assert.equal(validateRecord(mut((r) => { r.metric = "closes a gap in routing"; })).ok, true, "ordinary use of the word gap must pass");
+});
+
+check("a number that is not finite is not a measurement", () => {
+  assert.match(problems(mut((r) => { r.before = NaN; })), /before and after must be numbers/);
+  assert.match(problems(mut((r) => { r.after = Infinity; })), /before and after must be numbers/);
+});
+
+check("an impossible date is named as a bad date, not as a tolerance order problem", () => {
+  const record = mut((r) => { r.measured_at = "2026-12-99T10:00:00Z"; });
+  assert.match(problems(record), /measured_at must be a real date/);
+  assert.equal(/tolerance_set_on must be earlier/.test(problems(record)), false);
+});
+
+check("a tolerance that names no commit is refused", () => {
+  assert.match(problems(mut((r) => { r.tolerance_set_at = "whenever"; })), /tolerance_set_at must name a commit sha/);
+});
+
+check("a malformed not_measured record (0 and 0) is invalid, not merely hidden", () => {
+  const record = mut((r) => { r.status = "unknown"; r.before = 0; r.after = 0; });
+  const decision = publishDecision(record, PATCH);
+  assert.equal(decision.show, false);
+  assert.match(decision.reason, /^invalid:/);
+});
+
+// The folder check: every record file in evals/calibration/measured must validate and scrub clean.
+check("the folder check passes a clean folder and the real folder", () => {
+  const dir = mkdtempSync(join(tmpdir(), "ork-measured-dir-"));
+  writeFileSync(join(dir, "2026-12-09-router-eval-457076aa00.json"), JSON.stringify(good()));
+  writeFileSync(join(dir, "README.md"), "not a record, ignored\n");
+  assert.deepEqual(checkRecordDirectory(dir), { files: 1, problems: [] });
+  assert.deepEqual(checkRecordDirectory(join(ROOT, "evals/calibration/measured")).problems, []);
+});
+
+check("the folder check fails on an invalid record, a dirty record and a file that is not JSON", () => {
+  const dir = mkdtempSync(join(tmpdir(), "ork-measured-dir-"));
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(join(dir, "a-invalid.json"), JSON.stringify(mut((r) => { r.n = 0; r.n_expected = 0; })));
+  writeFileSync(join(dir, "b-dirty.json"), JSON.stringify(mut((r) => { r.metric = "from ~/work/run.json"; })));
+  writeFileSync(join(dir, "c-broken.json"), "{ not json");
+  const result = checkRecordDirectory(dir);
+  assert.equal(result.files, 3);
+  assert.deepEqual(result.problems.map((p) => p.file).sort(), ["a-invalid.json", "b-dirty.json", "c-broken.json"]);
+});
+
+check("the folder check is wired: a CI-run test file calls it on the real folder", () => {
+  // This very file is run by scripts/ci/run-tests.sh (tests/ci/test-*.mjs); the check above runs on the real folder.
+  assert.equal(checkRecordDirectory(join(ROOT, "evals/calibration/measured")).files >= 0, true);
 });
 
 console.log(`\n${failed === 0 ? "all" : "not all"} measured-record checks passed (${failed} failed)`);

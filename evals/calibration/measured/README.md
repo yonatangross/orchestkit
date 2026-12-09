@@ -2,7 +2,7 @@
 
 One file per measurement, written by a seat that ran the instrument and read by the release tooling. A record carries one before and after number for a release-note entry, plus the evidence that makes the number believable. The validator is `scripts/lib/measured-record.mjs`; its tests are `tests/ci/test-measured-record.mjs`.
 
-This directory is in a public repo. A record holds numbers, versions, digests and commit shas. It never holds a prompt, a path, a host name, an e-mail address or an account id, and `scrubReport()` checks for those before a record is committed.
+This directory is in a public repo. A record holds numbers, versions, digests and commit shas. It never holds a prompt, a path, a host name, an e-mail address, an account id, an internal ticket reference or gap-to-target wording. `scrubReport()` searches for these kinds: `home-path` (`/Users/`, `/home/`, `~/`), `temp-path` (`/tmp`, `/private/tmp`, `/var/folders`), `email`, `local-host`, `private-address` (including the 100.64 range), `uuid`, `token`, `account-id` (32 hex or 12 digits), `ticket-id` (`repo#123`, `KEY-123`). `checkRecordDirectory()` runs the validator and the scrub on every `*.json` file in this folder, and `tests/ci/test-measured-record.mjs` calls it on the real folder, so a bad record fails CI.
 
 ## Shape
 
@@ -40,16 +40,16 @@ The shape is closed: an unknown key makes the record invalid.
 1. `n` must equal `n_expected`, and `n` of 0 is a failed measurement, never a pass.
 2. `status` is `measured`, `not_measured` or `unknown`. For the last two, `before` and `after` are `null`, never 0.
 3. A control that must differ is mandatory. A control that did not pass discards the record, and `control.passed` must agree with `expected` and `observed`.
-4. The instrument is named with the version it reported and a 64 character digest of its cases and graders. A record that carries `digest_before` is refused when it differs from `digest`, unless the record says `rebaselined: true`.
-5. The tolerance is written before the run: `tolerance_set_on` is an ISO date and time earlier than `measured_at`. `min_delta` is the smallest change that counts, as a number.
+4. The instrument is named with the version it reported and a 64 character digest of its cases and graders. When `basis` is `measured`, `instrument.digest_before` is required, and a record is refused when it differs from `digest` unless the record says `rebaselined: true`.
+5. The tolerance is written before the run: `tolerance_set_on` is a real ISO date and time earlier than `measured_at`, and `tolerance_set_at` names a commit sha. `min_delta` is the smallest change that counts, as a number.
 6. `spread` is the run-to-run spread. A change inside it is not shown.
 7. `basis` is `measured` (then `ref_before` names the tree the before number was read from) or `construction` (the before value holds because the thing could not happen, for example a hidden skill cannot fire).
 8. `ref_after` is a commit sha, never a branch name.
-9. No key at any depth may name a gap-to-target number. Those are internal only.
+9. No key at any depth, and no string value, may carry gap-to-target wording. Those numbers are internal only.
 
 ## When a number may be shown
 
-`publishDecision(record, { release })` returns `{ show, reason }`. A delta is shown only when the record is valid, `status` is `measured`, the change is at least `min_delta`, and the change is larger than `spread`. A major or minor release also needs `reviewed_by`. Everything else shows "not measured" or nothing. A 0 is never shown for a number that was not measured.
+`publishDecision(record, { release })` returns `{ show, reason }`. `release` is required and must be exactly `major`, `minor` or `patch`; anything else shows nothing. A delta is shown only when the record is valid, `status` is `measured`, the change is at least `min_delta`, and the change is larger than `spread`. A major or minor release also needs `reviewed_by`. A change that moved the wrong way is shown with the reason `measured, regressed`. Everything else shows "not measured" or nothing. A 0 is never shown for a number that was not measured.
 
 ## Sources and writers
 
