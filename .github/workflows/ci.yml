@@ -451,6 +451,19 @@ jobs:
           build-plugins: 'false'
           ci-setup-flags: '--with-shellcheck'
 
+      # Playgrounds added or changed in this PR must carry a df-meta tag (moved in
+      # from the hq-ext guard). Only the PR diff is checked: the existing tree has no
+      # tags yet, so a whole-tree run would fail main. The step lives in this job so
+      # it sits inside the required aggregate. This job has no path filter, so a PR that
+      # only edits the script still runs it.
+      - name: Playground tag lint (PR diff)
+        if: ${{ github.event_name == 'pull_request' }}
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          git fetch --no-tags --depth=200 origin "+refs/heads/${BASE_REF}:refs/remotes/origin/${BASE_REF}"
+          python3 scripts/ci/check-playground-tag.py --base "origin/${BASE_REF}"
+
       - name: Run lint checks
         run: bash scripts/ci/ratchet-run.sh "Static Analysis Suite" bash tests/ci/lint.sh
 
