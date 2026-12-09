@@ -3,8 +3,8 @@ name: memory
 disable-model-invocation: true
 license: MIT
 compatibility: "Claude Code 2.1.336+. Remember and search need a memory MCP server."
-description: "Memory in three verbs: remember (store a decision or pattern), search (search, load, history, viz, status) and dream (consolidate stale memory files). Use when storing, finding or cleaning up what was learned or decided."
-argument-hint: "[remember|search|dream] [text, query or flags]"
+description: "Memory in five verbs: remember (store a decision or pattern), search (search, load, history, viz, status), dream (consolidate stale memory files), handoff (add a note to the automatic session handoff) and resume (check that handoff against live state). Use when storing, finding, cleaning up or resuming."
+argument-hint: "[remember|search|dream|handoff|resume] [text, query or flags]"
 context: inherit
 user-invocable: true
 allowed-tools: "Read Write Edit Grep Glob Bash AskUserQuestion mcp__memory__search_nodes mcp__memory__read_graph mcp__memory__open_nodes mcp__memory__create_entities mcp__memory__create_relations mcp__memory__add_observations"
@@ -32,9 +32,9 @@ paths:
   - ".claude/projects/**/memory/**"
 ---
 
-# Memory - Remember, Search, Dream
+# Memory - Remember, Search, Dream, Handoff, Resume
 
-Three verbs: `remember` (store, "Verb: remember" below), `search` (read, the subcommands below), `dream` (consolidate, `Read("references/verb-dream.md")`). Formerly the skill `dream`: `/ork:dream` is now `/ork:memory dream`.
+Five verbs: `remember` (store, "Verb: remember" below), `search` (read, the subcommands below), `dream` (consolidate, `Read("references/verb-dream.md")`), `handoff` and `resume` (the session handoff, `Read("references/verb-handoff.md")`). Formerly the skill `dream`: `/ork:dream` is now `/ork:memory dream`.
 
 > **Cross-session read strategy (Opus 5.5 / CC 2.1.111+):** Opus 5.5 reads filesystem memory reliably across sessions. When loading context at session start, prefer the layered read order:
 > 1. `~/.claude/projects/<slug>/memory/MEMORY.md` (durable index — load first, always)
@@ -46,18 +46,20 @@ Three verbs: `remember` (store, "Verb: remember" below), `search` (read, the sub
 ## Argument Resolution
 
 ```python
-SUBCOMMAND = "$ARGUMENTS[0]"  # First token: remember, dream, or search, load, history, viz, status
+SUBCOMMAND = "$ARGUMENTS[0]"  # First token: remember, dream, handoff, resume, or search, load, history, viz, status
 QUERY = "$ARGUMENTS[1]"       # Second token onward: search query, text to remember, or flags
 # $ARGUMENTS is the full string (CC 2.1.59 indexed access)
 ```
 
-`remember`: follow "Verb: remember" below. `dream`: `Read("references/verb-dream.md")` (flag `--dry-run`). Anything else is a search subcommand.
+`remember`: follow "Verb: remember" below. `dream`: `Read("references/verb-dream.md")` (flag `--dry-run`). `handoff` and `resume`: `Read("references/verb-handoff.md")`. Anything else is a search subcommand.
 
 ## Usage
 
 ```bash
 memory remember <text> # Store a decision or pattern (flags below)
 memory dream            # Consolidate memory files (--dry-run)
+memory handoff <note>   # Add a human note to the automatic session handoff
+memory resume           # Read the handoff and re-check each claim: LIVE, STALE or GONE
 memory search <query>  # Search knowledge graph
 memory load             # Load context at session start
 memory history          # View decision timeline
@@ -356,6 +358,7 @@ Load on demand with `Read("references/<file>")`:
 
 | File | Content |
 |------|---------|
+| `verb-handoff.md` | Handoff and resume: what the hooks write, the LIVE/STALE/GONE re-check, what else already covers continuity |
 | `verb-dream.md`, `housekeeping.md`, `index-budget.md`, `safe-deletes.md` | Dream: the full verb, housekeeping, MEMORY.md budget, safe deletes |
 | `category-detection.md`, `graph-operations.md`, `confirmation-templates.md`, `entity-extraction-workflow.md`, `examples.md` | Remember: category rules, graph operations, output templates, extraction, examples |
 | `memory-commands.md`, `mermaid-patterns.md`, `session-resume-patterns.md` | Search: subcommands, Mermaid, resume |

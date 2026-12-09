@@ -1766,9 +1766,9 @@ export const SKILLS: Record<string, SkillMeta> = {
   },
   "memory": {
     "name": "memory",
-    "description": "Memory in three verbs: remember (store a decision or pattern), search (search, load, history, viz, status) and dream (consolidate stale memory files). Use when storing, finding or cleaning up what was learned or decided.",
+    "description": "Memory in five verbs: remember (store a decision or pattern), search (search, load, history, viz, status), dream (consolidate stale memory files), handoff (add a note to the automatic session handoff) and resume (check that handoff against live state). Use when storing, finding, cleaning up or resuming.",
     "version": "3.0.0",
-    "sha256": "e18802b5f10a3afede910be1821647f837465fd7bc26c74bae419e226cb7ede7",
+    "sha256": "4c76ba0cd9be02524053a50fb6c6c246bb9382dc534e88d70cf6710f94649d75",
     "author": "OrchestKit",
     "tags": [
       "memory",
@@ -1813,10 +1813,12 @@ export const SKILLS: Record<string, SkillMeta> = {
         "mermaid-patterns.md",
         "safe-deletes.md",
         "session-resume-patterns.md",
-        "verb-dream.md"
+        "verb-dream.md",
+        "verb-handoff.md"
       ],
       "scripts": [
         "graph-utils.mjs",
+        "handoff.mjs",
         "index-budget.mjs",
         "playground-template.html",
         "render-graph.mjs",

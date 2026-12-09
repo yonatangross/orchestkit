@@ -2,7 +2,7 @@
   "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
   "name": "orchestkit",
   "version": "11.0.0",
-  "description": "The Complete AI Development Toolkit - 58 skills, 29 agents, 6 hooks for full-stack development",
+  "description": "The Complete AI Development Toolkit - 58 skills, 29 agents, 10 hooks for full-stack development",
   "owner": {
     "name": "Yonatan Gross",
     "email": "yonaigross@gmail.com"
