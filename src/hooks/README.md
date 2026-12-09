@@ -40,6 +40,12 @@ Gaps that are known and not closed. Each is a limit of what the hooks read, not 
 - `ORCHESTKIT_DEFER_TOOLS` only adds deferral patterns. A pattern over 256 characters or with more than 16 wildcards is ignored, with a warning in the hook log. Matching is O(pattern length x command length).
 - The review gate reads path variables (`XDG_CONFIG_HOME`, `GIT_CONFIG_*`, `ZDOTDIR`, `BASH_ENV`) to decide where a review command may read or write; they were not probed for a repo-set value.
 
+## Node version
+
+The hooks run on the user's own `node`. The floor is Node 16 (`MIN_NODE_MAJOR` in `bin/run-hook.mjs`, `engines.node` in `package.json`, and the CI step that runs `tests/hooks/node-floor-smoke.mjs` on it; `src/__tests__/bin/run-hook-node-floor.test.ts` fails when they disagree). Measured 2026-12-09 (#5682): every registered hook decides correctly on Node 16.0.0, 16.20.2, 18.0.0, 20 and 22, and all 229 egress deny commands deny on 16, 18 and 22. Node 16 is the lowest version tried (Node 14 has no build for the measuring machine), and the hook suite itself runs on 22 because vitest needs a newer Node. The old claim of Node 22.5 came from `node:sqlite`, which the current bundles do not import.
+
+On a Node below the floor the runner prints one message and a security hook blocks the call (exit 2, the same fail-closed rule as a missing bundle); a hook that is not a guard is skipped. Check a machine with `node tests/hooks/node-floor-smoke.mjs`.
+
 ## Layout
 
 ```
