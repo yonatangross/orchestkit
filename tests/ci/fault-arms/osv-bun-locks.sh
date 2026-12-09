@@ -18,6 +18,14 @@
 #   fault10  a hit whose allowlist entry has expired
 #   fault11  the installer is handed a download whose checksum is wrong (nothing is installed)
 #   fault12  the scanner exits 1 but its report lists no vulnerability
+#   (r2, Codex MUST 1) zero real bun.lock with package-lock.json files tracked is clean ONLY when the
+#   planted control was scanned (packages > 0) and came back red in the SAME run:
+#   proof_control  that clean run printed the control's package count (> 0) and its advisories
+#   fault16  the same tree run WITHOUT --prove-red: nothing was scanned, so it is cannot audit
+#   fault17  the same tree with a blind scanner: the control came back clean, cannot audit
+#   (r2, Codex MUST 2) a tracked lockfile in an excluded directory is never silently dropped:
+#   fault18  app/bun.lock is scanned, app/node_modules/dep/bun.lock is tracked beside it
+#   fault19  only a package-lock.json is tracked, plus a node_modules/x/bun.lock
 # The scheduled wrapper (.github/scripts/osv-bun-scheduled.sh), with a stub gh behind ORK_GH:
 #   sched_control    a clean scan: exit 0 and gh is never called
 #   fault13  a hit: the step is red and ONE advisory issue is created
@@ -110,6 +118,32 @@ printf '{"GHSA-test-0000-0001":{"reason":"fault arm","until":"2020-01-01"}}\n' >
 fault10_rc=$(run fault10 hit)
 make_repo fault12 bun;  fault12_rc=$(run fault12 cutshort)
 
+# run_noproof ARM MODE: the same, but WITHOUT --prove-red (nothing proves the scanner can see a red).
+run_noproof() {
+  local arm="$1" mode="$2"; shift 2
+  STUB_MODE="$mode" ORK_OSV_SCANNER="$F/stub-osv" ORK_OSV_RETRY_SLEEP=0 \
+    bash "$G" --root "$F/$arm" --allowlist "$F/$arm.allow.json" "$@" > "$F/out.$arm.txt" 2>&1
+  echo $?
+}
+
+# MUST 1: zero real bun.lock, package-lock.json tracked.
+proof_control=0
+grep -E -q 'fixture: scanned lodash 4\.17\.20 \([1-9][0-9]* package\(s\)\), advisories: GHSA' "$F/out.nolock_control.txt" || proof_control=1
+make_repo fault16 npm;  fault16_rc=$(run_noproof fault16 clean)
+make_repo fault17 npm;  fault17_rc=$(run fault17 blind)
+
+# MUST 2: a tracked lockfile in an excluded directory.
+make_repo fault18 bun
+mkdir -p "$F/fault18/app/node_modules/dep"
+cp "$F/fault18/app/bun.lock" "$F/fault18/app/node_modules/dep/bun.lock"
+commit "$F/fault18"
+fault18_rc=$(run fault18 clean)
+make_repo fault19 npm
+mkdir -p "$F/fault19/node_modules/x"
+cp "$REPO/tests/security/fixtures/bun-osv-planted/bun.lock.fixture" "$F/fault19/node_modules/x/bun.lock"
+commit "$F/fault19"
+fault19_rc=$(run fault19 clean)
+
 # The scheduled wrapper. A shim stands in for the scan script so the wrapper's own call (no
 # arguments beyond --prove-red and --summary-out) reaches the real scan on a fixture repo.
 cat > "$F/stub-gh" <<'STUB'
@@ -159,11 +193,12 @@ ORK_OSV_DOWNLOAD_URL="file://$F/garbage.bin" GITHUB_PATH='' \
 installed_control=0
 [ -e "$F/install-dest/osv-scanner" ] && installed_control=1
 
-for a in control nolock_control allow_control fault fault2 fault3 fault4 fault5 fault6 fault7 fault8 fault9 fault10 fault11 fault12 sched_control fault13 fault14 fault15; do
+for a in control nolock_control allow_control fault16 fault17 fault18 fault19 fault fault2 fault3 fault4 fault5 fault6 fault7 fault8 fault9 fault10 fault11 fault12 sched_control fault13 fault14 fault15; do
   echo "--- $a:"; grep -E '✗|RESULT|install-osv-scanner|::error|osv-bun-scheduled' "$F/out.$a.txt" | head -3
 done >&2
 
-printf 'RESULT gate=%s control=%s nolock_control=%s allow_control=%s installed_control=%s sched_control=%s issue_control=%s cannot_control=%s fault=%s fault2=%s fault3=%s fault4=%s fault5=%s fault6=%s fault7=%s fault8=%s fault9=%s fault10=%s fault11=%s fault12=%s fault13=%s fault14=%s fault15=%s\n' \
-  osv-bun-locks "$control_rc" "$nolock_control_rc" "$allow_control_rc" "$installed_control" "$sched_control_rc" "$issue_control" "$cannot_control" \
+printf 'RESULT gate=%s control=%s nolock_control=%s allow_control=%s installed_control=%s sched_control=%s issue_control=%s cannot_control=%s proof_control=%s fault=%s fault2=%s fault3=%s fault4=%s fault5=%s fault6=%s fault7=%s fault8=%s fault9=%s fault10=%s fault11=%s fault12=%s fault13=%s fault14=%s fault15=%s fault16=%s fault17=%s fault18=%s fault19=%s\n' \
+  osv-bun-locks "$control_rc" "$nolock_control_rc" "$allow_control_rc" "$installed_control" "$sched_control_rc" "$issue_control" "$cannot_control" "$proof_control" \
   "$fault_rc" "$fault2_rc" "$fault3_rc" "$fault4_rc" "$fault5_rc" "$fault6_rc" "$fault7_rc" "$fault8_rc" \
-  "$fault9_rc" "$fault10_rc" "$fault11_rc" "$fault12_rc" "$fault13_rc" "$fault14_rc" "$fault15_rc"
+  "$fault9_rc" "$fault10_rc" "$fault11_rc" "$fault12_rc" "$fault13_rc" "$fault14_rc" "$fault15_rc" \
+  "$fault16_rc" "$fault17_rc" "$fault18_rc" "$fault19_rc"

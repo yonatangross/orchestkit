@@ -23,6 +23,18 @@
 #   fault15  renovate.json extends a repository-hosted preset (github>Yonatan-HQ/.github is private
 #            and this repository is public under another account: the run would stop)
 #   fault16  renovate.json drops its own ignorePaths (config:recommended would skip **/examples/**)
+#   (r2, Codex MUST 2) fault17  a bun.lock is tracked under node_modules (both gates used to drop it)
+#   (r2, Codex MUST 3) a package.json that MOVED (git rename) while its package-lock.json was deleted:
+#   fault18  nothing at the destination holds a lock, an unrelated bun tree remains
+#   moved_control    the destination carries a bun.lock
+#   deleted_control  the whole tree is deleted (manifest and lock), no rename: a real deletion
+#   (r2, Codex SHOULD) the scheduled workflow's two OSV steps must keep `if: always()`:
+#   fault19  the scan step lost it      fault20  the install step lost it
+#   (r2, Opus SHOULD 3 and the ci.yml comment) none of the three new ci.yml steps may be conditional:
+#   fault21  the guard step gains continue-on-error   fault22  the install step gains an `if:`
+#   (r2, Codex MUST 4) renovate.json must not claim fix PRs it cannot open:
+#   fault23  the description claims update and vulnerability pull requests for a moved tree
+#   fault24  the description no longer says what covers transitive and range-declared dependencies
 set -uo pipefail
 H="${H:?set by the fault-arms runner}"
 REPO="${REPO:?set by the fault-arms runner}"
@@ -153,6 +165,69 @@ jq 'del(.ignorePaths)' "$REPO/renovate.json" > "$F/fault16/renovate.json"
 commit "$F/fault16" planted
 fault16_rc=$(run fault16)
 
+# MUST 2: a tracked bun.lock under node_modules.
+make_repo fault17
+mkdir -p "$F/fault17/mods/x/node_modules/dep"
+cp "$F/fault17/mods/x/bun.lock" "$F/fault17/mods/x/node_modules/dep/bun.lock"
+commit "$F/fault17" planted
+fault17_rc=$(run fault17)
+
+# MUST 3: a moved package. The base commit has root package.json + package-lock.json and the bun
+# tree mods/x. Git sees the manifest as a 100% rename to packages/moved/package.json.
+make_repo fault18
+mkdir -p "$F/fault18/packages/moved"
+git -C "$F/fault18" mv package.json packages/moved/package.json
+git -C "$F/fault18" rm -q package-lock.json
+commit "$F/fault18" moved
+fault18_rc=$(run fault18 --base HEAD~1)
+
+make_repo moved_control
+mkdir -p "$F/moved_control/packages/moved"
+git -C "$F/moved_control" mv package.json packages/moved/package.json
+git -C "$F/moved_control" rm -q package-lock.json
+cp "$REPO/tests/security/fixtures/bun-osv-planted/bun.lock.fixture" "$F/moved_control/packages/moved/bun.lock"
+commit "$F/moved_control" moved
+moved_control_rc=$(run moved_control --base HEAD~1)
+
+make_repo deleted_control
+git -C "$F/deleted_control" rm -q package.json package-lock.json
+commit "$F/deleted_control" deleted
+deleted_control_rc=$(run deleted_control --base HEAD~1)
+
+# SHOULD: the scheduled workflow's `if: always()` on both OSV steps.
+make_repo fault19
+awk '/^      - name: OSV scan of every bun\.lock$/ {print; skip = 1; next} skip && /^        if: always\(\)$/ {skip = 0; next} {print}' \
+  "$REPO/.github/workflows/npm-audit-scheduled.yml" > "$F/fault19/.github/workflows/npm-audit-scheduled.yml"
+commit "$F/fault19" planted
+fault19_rc=$(run fault19)
+make_repo fault20
+awk '/^      - name: Install osv-scanner \(pinned release, checksum verified\)$/ {print; skip = 1; next} skip && /^        if: always\(\)$/ {skip = 0; next} {print}' \
+  "$REPO/.github/workflows/npm-audit-scheduled.yml" > "$F/fault20/.github/workflows/npm-audit-scheduled.yml"
+commit "$F/fault20" planted
+fault20_rc=$(run fault20)
+
+# Opus SHOULD 3: the other two new ci.yml steps are held to the same rule as the scan step.
+make_repo fault21
+awk '{print} /^      - name: Lockfile coverage guard \(bun\.lock, Renovate, handover from package-lock\.json\)$/ {print "        continue-on-error: true"}' \
+  "$REPO/.github/workflows/ci.yml" > "$F/fault21/.github/workflows/ci.yml"
+commit "$F/fault21" planted
+fault21_rc=$(run fault21)
+make_repo fault22
+awk '{print} /^      - name: Install osv-scanner \(pinned release, checksum verified\)$/ && !done {print "        if: github.event_name != '"'"'pull_request'"'"'"; done = 1}' \
+  "$REPO/.github/workflows/ci.yml" > "$F/fault22/.github/workflows/ci.yml"
+commit "$F/fault22" planted
+fault22_rc=$(run fault22)
+
+# MUST 4: the Renovate claims.
+make_repo fault23
+jq '.description += ["A tree that moves to bun.lock gets its update and vulnerability pull requests from here."]' "$REPO/renovate.json" > "$F/fault23/renovate.json"
+commit "$F/fault23" planted
+fault23_rc=$(run fault23)
+make_repo fault24
+jq '.description |= map(select((test("transitive"; "i")) | not))' "$REPO/renovate.json" > "$F/fault24/renovate.json"
+commit "$F/fault24" planted
+fault24_rc=$(run fault24)
+
 # A planted fault that did not change the file proves nothing: say so instead of passing by luck.
 planted=ok
 cmp -s "$REPO/.github/workflows/ci.yml" "$F/fault3/.github/workflows/ci.yml" && planted=fault3-not-planted
@@ -162,14 +237,21 @@ cmp -s "$REPO/.github/workflows/ci.yml" "$F/fault11/.github/workflows/ci.yml" &&
 cmp -s "$REPO/.github/scripts/osv-bun-scheduled.sh" "$F/fault12/.github/scripts/osv-bun-scheduled.sh" && planted=fault12-not-planted
 cmp -s "$REPO/.github/scripts/osv-bun-scheduled.sh" "$F/fault13/.github/scripts/osv-bun-scheduled.sh" && planted=fault13-not-planted
 cmp -s "$REPO/.github/workflows/npm-audit-scheduled.yml" "$F/fault14/.github/workflows/npm-audit-scheduled.yml" && planted=fault14-not-planted
+cmp -s "$REPO/.github/workflows/npm-audit-scheduled.yml" "$F/fault19/.github/workflows/npm-audit-scheduled.yml" && planted=fault19-not-planted
+cmp -s "$REPO/.github/workflows/npm-audit-scheduled.yml" "$F/fault20/.github/workflows/npm-audit-scheduled.yml" && planted=fault20-not-planted
+cmp -s "$REPO/.github/workflows/ci.yml" "$F/fault21/.github/workflows/ci.yml" && planted=fault21-not-planted
+cmp -s "$REPO/.github/workflows/ci.yml" "$F/fault22/.github/workflows/ci.yml" && planted=fault22-not-planted
+cmp -s "$REPO/renovate.json" "$F/fault23/renovate.json" && planted=fault23-not-planted
+cmp -s "$REPO/renovate.json" "$F/fault24/renovate.json" && planted=fault24-not-planted
 planted_control=0
 [ "$planted" = ok ] || planted_control=1
 
-for a in control covered_control handover_control fault fault2 fault3 fault4 fault5 fault6 fault7 fault8 fault9 fault10 fault11 fault12 fault13 fault14 fault15 fault16; do
+for a in control covered_control handover_control moved_control deleted_control fault17 fault18 fault19 fault20 fault21 fault22 fault23 fault24 fault fault2 fault3 fault4 fault5 fault6 fault7 fault8 fault9 fault10 fault11 fault12 fault13 fault14 fault15 fault16; do
   echo "--- $a:"; grep -E '✗|RESULT' "$F/out.$a.txt" | head -4
 done >&2
 
-printf 'RESULT gate=%s control=%s covered_control=%s handover_control=%s planted_control=%s fault=%s fault2=%s fault3=%s fault4=%s fault5=%s fault6=%s fault7=%s fault8=%s fault9=%s fault10=%s fault11=%s fault12=%s fault13=%s fault14=%s fault15=%s fault16=%s planted=%s\n' \
-  lockfile-coverage "$control_rc" "$covered_control_rc" "$handover_control_rc" "$planted_control" \
+printf 'RESULT gate=%s control=%s covered_control=%s handover_control=%s moved_control=%s deleted_control=%s planted_control=%s fault=%s fault2=%s fault3=%s fault4=%s fault5=%s fault6=%s fault7=%s fault8=%s fault9=%s fault10=%s fault11=%s fault12=%s fault13=%s fault14=%s fault15=%s fault16=%s fault17=%s fault18=%s fault19=%s fault20=%s fault21=%s fault22=%s fault23=%s fault24=%s planted=%s\n' \
+  lockfile-coverage "$control_rc" "$covered_control_rc" "$handover_control_rc" "$moved_control_rc" "$deleted_control_rc" "$planted_control" \
   "$fault_rc" "$fault2_rc" "$fault3_rc" "$fault4_rc" "$fault5_rc" "$fault6_rc" "$fault7_rc" "$fault8_rc" \
-  "$fault9_rc" "$fault10_rc" "$fault11_rc" "$fault12_rc" "$fault13_rc" "$fault14_rc" "$fault15_rc" "$fault16_rc" "$planted"
+  "$fault9_rc" "$fault10_rc" "$fault11_rc" "$fault12_rc" "$fault13_rc" "$fault14_rc" "$fault15_rc" "$fault16_rc" \
+  "$fault17_rc" "$fault18_rc" "$fault19_rc" "$fault20_rc" "$fault21_rc" "$fault22_rc" "$fault23_rc" "$fault24_rc" "$planted"
