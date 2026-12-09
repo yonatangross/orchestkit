@@ -1,0 +1,146 @@
+name: Alpha Bundles
+
+# The ork-alpha marketplace entry installs plugins/ork from the branch `alpha`.
+# The hook bundles under plugins/ork/hooks/dist are rebuilt only when a release
+# PR merges (#3578), so main's copy lags the hook source between releases. This
+# workflow keeps `alpha` equal to main with a FRESH build of the bundles:
+# scripts/ci/alpha-sync.mjs writes one signed commit per main commit through the
+# Git Data API, fast-forward only, never forced.
+#
+# Three ways it runs, because a push trigger alone can silently never fire:
+#   push to main    sync alpha for that commit (paths below)
+#   schedule        reconcile: build main, compare with alpha, and when alpha has
+#                   drifted heal it AND fail the run, so a missed push is seen
+#   workflow_dispatch  a manual rerun
+# The alarm job opens (or comments on) one issue whenever the sync job fails or
+# is cancelled.
+#
+# The token is the Release Bot App token, never GITHUB_TOKEN: an API commit made
+# with GITHUB_TOKEN would not trigger other workflows, and the App's commits come
+# back verified. A 401 or 403 from GitHub means the App has no contents write on
+# this repository. That is an infra setting, not a code fault: the job fails, it
+# is never read as success, and it is not retried.
+#
+# Rollback: alpha only moves forward. To go back to a known good alpha, an
+# operator moves the branch to that commit by hand (a deliberate force on a
+# generated branch); the next sync moves it forward again from there.
+# Tests: tests/ci/test-alpha-sync.mjs and tests/ci/test-alpha-workflow.mjs.
+
+on:
+  push:
+    branches: [main]
+    # Alpha carries main's whole plugins/ork plus bundles built from src/hooks.
+    paths:
+      - 'plugins/**'
+      - 'src/hooks/**'
+      - 'scripts/ci/alpha-sync.mjs'
+      - '.github/workflows/alpha-bundles.yml'
+  schedule:
+    - cron: '17 */6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: alpha-bundles
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    name: Sync alpha bundles
+    if: github.repository == 'yonatangross/orchestkit'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      # The default branch, at the commit that triggered the run. A scheduled run
+      # checks out the current head of main.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1  # v7.0.0  # zizmor: ignore[cache-poisoning] the bundles are built from main on a token-less step; nothing is cached
+        with:
+          node-version-file: .nvmrc
+
+      # The same build the release PR runs (release-please.yml, rebuild step).
+      - name: Build the hook bundles
+        working-directory: src/hooks
+        run: |
+          set -euo pipefail
+          env -u GH_TOKEN npm ci --no-audit --no-fund
+          env -u GH_TOKEN npm run build
+
+      - name: Mint Release Bot token
+        id: token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc  # v3.4.0
+        with:
+          app-id: ${{ secrets.RELEASE_BOT_APP_ID }}
+          private-key: ${{ secrets.RELEASE_BOT_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+          repositories: ${{ github.event.repository.name }}
+          permission-contents: write
+
+      # Reconcile (schedule): read only first. Exit 3 is drift, exit 1 is a failure
+      # (a 403 included), and neither reads as success.
+      - name: Compare alpha with a fresh build (scheduled)
+        id: check
+        if: github.event_name == 'schedule'
+        env:
+          GH_TOKEN: ${{ steps.token.outputs.token }}
+        run: |
+          set -uo pipefail
+          SHA="$(git rev-parse HEAD)"
+          node scripts/ci/alpha-sync.mjs --repo "$GITHUB_REPOSITORY" --source-sha "$SHA" --dist-dir src/hooks/dist --check
+          CODE=$?
+          echo "code=$CODE" >> "$GITHUB_OUTPUT"
+          if [ "$CODE" -ne 0 ] && [ "$CODE" -ne 3 ]; then exit "$CODE"; fi
+
+      - name: Sync alpha
+        if: github.event_name != 'schedule' || steps.check.outputs.code == '3'
+        env:
+          GH_TOKEN: ${{ steps.token.outputs.token }}
+        run: |
+          set -euo pipefail
+          SHA="$(git rev-parse HEAD)"
+          node scripts/ci/alpha-sync.mjs --repo "$GITHUB_REPOSITORY" --source-sha "$SHA" --dist-dir src/hooks/dist
+
+      # A drift found by the scheduled run was healed above, and the run still
+      # fails: a push that should have synced alpha did not.
+      - name: Fail on drift (scheduled)
+        if: github.event_name == 'schedule' && steps.check.outputs.code == '3'
+        run: |
+          echo "::error::alpha had drifted from a fresh build of main and was healed by this run. The push-triggered sync did not run or did not finish for a main commit; look at the Alpha Bundles runs for that commit."
+          exit 1
+
+  alarm:
+    name: Alarm
+    needs: [sync]
+    if: failure() || cancelled()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - name: Open or update the alarm issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          set -euo pipefail
+          TITLE="ork-alpha bundles are not being kept fresh (Alpha Bundles workflow)"
+          BODY="The Alpha Bundles workflow failed or was cancelled on a ${EVENT} run: ${RUN_URL}
+
+          Until it succeeds, the alpha branch (what the ork-alpha channel installs) can hold hook bundles older than main's source. A 403 in the log means the OrchestKit Release Bot has no contents write on this repository: that grant is an operator setting. Rollback and the meaning of each trigger are in the header of .github/workflows/alpha-bundles.yml."
+          EXISTING="$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "\"$TITLE\" in:title" --json number --jq '.[0].number // empty')"
+          if [ -n "$EXISTING" ]; then
+            gh issue comment "$EXISTING" --repo "$GITHUB_REPOSITORY" --body "Failed again: ${RUN_URL}"
+          else
+            gh issue create --repo "$GITHUB_REPOSITORY" --title "$TITLE" --body "$BODY"
+          fi
