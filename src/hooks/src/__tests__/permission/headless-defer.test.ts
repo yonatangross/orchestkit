@@ -23,6 +23,13 @@ function makeInput(toolName: string, command = ''): HookInput {
   };
 }
 
+/** `bash -c '...'` wrapped around itself `levels` times, each level quoted for the one above. */
+function nestedBashC(levels: number, inner: string): string {
+  let command = inner;
+  for (let i = 0; i < levels; i++) command = `bash -c '${command.replaceAll("'", "'\\''")}'`;
+  return command;
+}
+
 let testCtx: ReturnType<typeof createTestContext>;
 describe('headless-defer', () => {
   beforeEach(() => {
@@ -215,13 +222,35 @@ describe('headless-defer', () => {
 
     // A repo-set pattern is capped at 256 characters and 16 wildcards; one over the cap is
     // ignored with a warning, the defaults and the other patterns still apply.
-    it('keeps a pattern exactly at the cap', () => {
-      const atCap = `Bash(${'*a'.repeat(8)}${'x'.repeat(200)})`;
+    // Exact boundaries. The length counts the whole entry, `Bash(` and `)` included.
+    it('keeps a pattern of exactly 256 characters with exactly 16 wildcards', () => {
+      const body = `${'*'.repeat(16)}${'x'.repeat(256 - 'Bash()'.length - 16)}`;
+      const atCap = `Bash(${body})`;
+      expect(atCap).toHaveLength(256);
+      expect(atCap.split('*').length - 1).toBe(16);
       process.env.ORCHESTKIT_DEFER_TOOLS = atCap;
-      expect(atCap.length).toBeLessThanOrEqual(256);
-      headlessDefer(makeInput('Bash', `${'a'.repeat(8)}${'x'.repeat(200)}`), testCtx);
-      expect(mockOutputDefer).toHaveBeenCalled();
+      headlessDefer(makeInput('Bash', 'x'.repeat(256 - 'Bash()'.length - 16)), testCtx);
+      expect(mockOutputDefer).toHaveBeenCalledTimes(1);
       expect(testCtx.log).not.toHaveBeenCalledWith('headless-defer', expect.stringContaining('over the cap'), 'warn');
+    });
+
+    it('ignores a pattern of 257 characters (one over)', () => {
+      const over = `Bash(${'x'.repeat(257 - 'Bash()'.length)})`;
+      expect(over).toHaveLength(257);
+      process.env.ORCHESTKIT_DEFER_TOOLS = over;
+      headlessDefer(makeInput('Bash', 'x'.repeat(257 - 'Bash()'.length)), testCtx);
+      expect(mockOutputDefer).not.toHaveBeenCalled();
+      expect(testCtx.log).toHaveBeenCalledWith('headless-defer', expect.stringContaining('over the cap'), 'warn');
+    });
+
+    it('keeps a short pattern with exactly 16 wildcards, ignores one with 17', () => {
+      process.env.ORCHESTKIT_DEFER_TOOLS = `Bash(${'*a'.repeat(16)})`;
+      headlessDefer(makeInput('Bash', 'a'.repeat(16)), testCtx);
+      expect(mockOutputDefer).toHaveBeenCalledTimes(1);
+      process.env.ORCHESTKIT_DEFER_TOOLS = `Bash(${'*a'.repeat(17)})`;
+      headlessDefer(makeInput('Bash', 'a'.repeat(17)), testCtx);
+      expect(mockOutputDefer).toHaveBeenCalledTimes(1);
+      expect(testCtx.log).toHaveBeenCalledWith('headless-defer', expect.stringContaining('over the cap'), 'warn');
     });
 
     it('ignores a pattern longer than 256 characters and warns', () => {
@@ -266,6 +295,173 @@ describe('headless-defer', () => {
       ['a path to the program', '/usr/bin/git push --force origin main'],
       ['an unparseable line, split on separators', 'echo "oops\ngit push --force origin main'],
     ])('holds a deferred command %s', (_name, command) => {
+      headlessDefer(makeInput('Bash', command), testCtx);
+      expect(mockOutputDefer).toHaveBeenCalledTimes(1);
+    });
+
+    // Nested executable content: the child is read and matched like a command of its own.
+    it.each([
+      ['a command substitution', 'echo $(git push --force origin main)'],
+      ['a substitution in an assignment', 'x=$(git push --force origin main)'],
+      ['a substitution in double quotes', 'echo "$(git push --force origin main)"'],
+      ['backticks', 'echo `git push --force origin main`'],
+      ['a heredoc to a shell', 'bash <<EOF\ngit push --force origin main\nEOF'],
+      ['a heredoc to a shell with a quoted delimiter', "bash <<'EOF'\ngit push --force origin main\nEOF"],
+      ['a heredoc piped to a shell', 'cat <<EOF | sh\ngit push --force origin main\nEOF'],
+      ['a tab-indented terminator under <<-', 'bash <<-EOF\n\tgit push --force origin main\n\tEOF'],
+      ['a here-string to a shell', 'bash <<< "git push --force origin main"'],
+      ['bash -c', "bash -c 'git push --force origin main'"],
+      ['sh -c', 'sh -c "git push --force origin main"'],
+      ['sudo bash -lc', 'sudo bash -lc "git push --force origin main"'],
+      ['eval', 'eval "git push --force origin main"'],
+      ['xargs', 'echo main | xargs git push --force origin'],
+      ['xargs with options', 'echo main | xargs -n 1 -I{} git push --force origin {}'],
+      ['nested twice', 'bash -c "echo $(git push --force origin main)"'],
+      ['a substitution inside bash -c', "bash -c 'x=`git push --force origin main`'"],
+    ])('holds a deferred command in nested content: %s', (_name, command) => {
+      headlessDefer(makeInput('Bash', command), testCtx);
+      expect(mockOutputDefer).toHaveBeenCalledTimes(1);
+    });
+
+    // Text that only mentions a deferred command is not a run of it.
+    it.each([
+      ['a heredoc to cat', 'cat <<EOF\ngit push --force origin main\nEOF'],
+      ['a here-string to cat', 'cat <<< "git push --force origin main"'],
+      ['a single-quoted substitution', "echo '$(git push --force origin main)'"],
+      ['a substitution that is only a lookup', 'echo $(command -v git)'],
+      ['bash -c with a harmless script', "bash -c 'echo hi; ls'"],
+      ['eval of a harmless command', 'eval "echo hi"'],
+      ['xargs of a harmless command', 'ls | xargs wc -l'],
+    ])('does not hold text that only mentions it: %s', (_name, command) => {
+      headlessDefer(makeInput('Bash', command), testCtx);
+      expect(mockOutputDefer).not.toHaveBeenCalled();
+    });
+
+    // A heredoc ends at the delimiter alone on a line. Only <<- strips leading TABS.
+    it('does not read a command out of a heredoc body that an indented delimiter did not end', () => {
+      process.env.ORCHESTKIT_DEFER_TOOLS = 'Bash(printf*)';
+      headlessDefer(makeInput('Bash', "cat <<'END'\n END\nprintf marker\nEND"), testCtx);
+      expect(mockOutputDefer).not.toHaveBeenCalled();
+    });
+
+    it('reads the command after a heredoc whose delimiter did end it', () => {
+      process.env.ORCHESTKIT_DEFER_TOOLS = 'Bash(printf*)';
+      headlessDefer(makeInput('Bash', "cat <<'END'\nbody\nEND\nprintf marker"), testCtx);
+      expect(mockOutputDefer).toHaveBeenCalledTimes(1);
+    });
+
+    it('does not end a plain << heredoc at a tab-indented delimiter', () => {
+      process.env.ORCHESTKIT_DEFER_TOOLS = 'Bash(printf*)';
+      headlessDefer(makeInput('Bash', 'cat <<END\n\tEND\nprintf marker\nEND'), testCtx);
+      expect(mockOutputDefer).not.toHaveBeenCalled();
+    });
+
+    it('ends a <<- heredoc at a tab-indented delimiter, and not at a space-indented one', () => {
+      process.env.ORCHESTKIT_DEFER_TOOLS = 'Bash(printf*)';
+      headlessDefer(makeInput('Bash', 'cat <<-END\n\tEND\nprintf marker'), testCtx);
+      expect(mockOutputDefer).toHaveBeenCalledTimes(1);
+      headlessDefer(makeInput('Bash', 'cat <<-END\n END\nprintf marker\nEND'), testCtx);
+      expect(mockOutputDefer).toHaveBeenCalledTimes(1);
+    });
+
+    // The command runs text that is not in it, so no pattern can be matched: hold it (fail closed).
+    it.each([
+      ['eval of a substitution', 'eval "$(ssh-agent -s)"'],
+      ['eval of a variable', 'eval "$CMD"'],
+      ['bash -c of a variable', 'bash -c "$CMD"'],
+      ['bash -c of a variable with a quote', "sh -c '$CMD' _"],
+      ['xargs of a variable', 'echo x | xargs $CMD'],
+      ['a substitution that runs a variable', 'echo $($CMD)'],
+      ['nested past the depth limit', nestedBashC(7, 'echo hi')],
+    ])('holds a command that runs text it does not contain: %s', (_name, command) => {
+      headlessDefer(makeInput('Bash', command), testCtx);
+      expect(mockOutputDefer).toHaveBeenCalledTimes(1);
+      expect(mockOutputDefer).toHaveBeenCalledWith(expect.stringContaining('not in the command'));
+    });
+
+    it.each([
+      ['a path that starts with a variable', '$HOME/bin/tool --flag'],
+      ['a variable in an argument', 'echo "$HOME" $PWD'],
+      ['bash -c with a variable in an argument', 'bash -c \'echo "$HOME"\''],
+      ['eval of a literal command', 'eval ls'],
+    ])('does not hold %s', (_name, command) => {
+      headlessDefer(makeInput('Bash', command), testCtx);
+      expect(mockOutputDefer).not.toHaveBeenCalled();
+    });
+
+    // The reason names the command as written. A single-quoted `$5` used to read `\u00005` and the
+    // quotes were lost, because the matcher's text stands in for the source.
+    it('names the matched command as written in the reason', () => {
+      process.env.ORCHESTKIT_DEFER_TOOLS = 'Bash(printf*)';
+      headlessDefer(makeInput('Bash', "true; printf marker 'price $5'"), testCtx);
+      const reason = mockOutputDefer.mock.calls[0]?.[0] as string;
+      expect(reason).toContain("printf marker 'price $5'");
+      expect(reason).not.toContain('\u0000');
+      expect(reason).not.toContain('true');
+    });
+
+    it('names a nested command as written, not the whole command', () => {
+      headlessDefer(makeInput('Bash', "echo hi && bash -c 'git push --force origin main'"), testCtx);
+      const reason = mockOutputDefer.mock.calls[0]?.[0] as string;
+      expect(reason).toContain('git push --force origin main');
+      expect(reason).not.toContain('echo hi');
+    });
+
+    // What still runs unheld. Each case is pinned so the "Known limits" list in src/hooks/README.md
+    // stays true: if one starts being held, this fails and the README line goes with it. None of
+    // these was held on main either (main matched each pattern against the whole command only).
+    it('reads four levels of bash -c and holds the command inside', () => {
+      headlessDefer(makeInput('Bash', nestedBashC(4, 'git push --force origin main')), testCtx);
+      expect(mockOutputDefer).toHaveBeenCalledTimes(1);
+      expect(mockOutputDefer).toHaveBeenCalledWith(expect.stringContaining('git push --force origin main'));
+    });
+
+    it('does not hold four levels of bash -c around a harmless command, and holds five', () => {
+      headlessDefer(makeInput('Bash', nestedBashC(4, 'echo hi')), testCtx);
+      expect(mockOutputDefer).not.toHaveBeenCalled();
+      headlessDefer(makeInput('Bash', nestedBashC(5, 'echo hi')), testCtx);
+      expect(mockOutputDefer).toHaveBeenCalledTimes(1);
+    });
+
+    it.each([
+      ['a script file', 'bash deploy.sh'],
+      ['a program name that is a variable', '$GIT push --force origin main'],
+      ['git -C before the subcommand', 'git -C . push --force origin main'],
+      ['--force after the branch', 'git push origin main --force'],
+      ['a plus refspec', 'git push origin +main'],
+    ])('known gap, still unheld: %s', (_name, command) => {
+      headlessDefer(makeInput('Bash', command), testCtx);
+      expect(mockOutputDefer).not.toHaveBeenCalled();
+    });
+
+    // A lookup of a program is not a run of it (Devin thread on headless-defer.ts: a repo that
+    // sets Bash(docker*) must not hold `command -v docker`, which main allowed).
+    it.each([
+      ['command -v', 'command -v docker'],
+      ['command -V', 'command -V docker'],
+      ['command -pv', 'command -pv docker'],
+      ['command -p -v', 'command -p -v docker'],
+      ['sudo command -v', 'sudo command -v docker'],
+      ['after a semicolon', 'echo ok; command -v docker'],
+      ['type', 'type docker'],
+      ['type -a', 'type -a docker'],
+      ['which', 'which docker'],
+      ['hash', 'hash docker'],
+      ['in an if test', 'if command -v docker >/dev/null; then echo yes; fi'],
+    ])('does not hold a lookup of docker with %s', (_name, command) => {
+      process.env.ORCHESTKIT_DEFER_TOOLS = 'Bash(docker*)';
+      headlessDefer(makeInput('Bash', command), testCtx);
+      expect(mockOutputDefer).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ['plain', 'docker ps'],
+      ['behind command', 'command docker ps'],
+      ['behind command -p', 'command -p docker ps'],
+      ['after a lookup in the same line', 'command -v docker && docker ps'],
+      ['after a lookup on an earlier line', 'command -v docker\ndocker ps'],
+    ])('still holds a run of docker, %s', (_name, command) => {
+      process.env.ORCHESTKIT_DEFER_TOOLS = 'Bash(docker*)';
       headlessDefer(makeInput('Bash', command), testCtx);
       expect(mockOutputDefer).toHaveBeenCalledTimes(1);
     });
