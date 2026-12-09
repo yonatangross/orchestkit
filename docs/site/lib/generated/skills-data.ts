@@ -745,7 +745,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "database-patterns",
     "description": "Schema design, Alembic migrations and database versioning. Use when creating migrations, designing or normalizing schemas, or fixing schema drift.",
     "version": "2.0.0",
-    "sha256": "6d099dfd57733de2cf82519f54fbf1718eec0bec822c02ee21417e782ef78dfe",
+    "sha256": "173f999ab92d4f53488571c5dfce8a91f44a8b2686982ec99946bcb7221c1717",
     "author": "OrchestKit",
     "tags": [
       "database",
@@ -771,6 +771,8 @@ export const SKILLS: Record<string, SkillMeta> = {
     "complexity": "medium",
     "structure": {
       "references": [
+        "alembic-rescue.md",
+        "alembic-stamp-without-ddl.md",
         "cost-comparison.md",
         "db-migration-paths.md",
         "migration-testing.md",
@@ -779,6 +781,7 @@ export const SKILLS: Record<string, SkillMeta> = {
         "storage-and-cms.md"
       ],
       "scripts": [
+        "alembic-rescue",
         "create-migration.md",
         "detect-model-changes.py",
         "migration-template.py"

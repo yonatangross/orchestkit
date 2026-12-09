@@ -226,6 +226,7 @@ def downgrade():
 - **Receives from:** backend-system-architect (model requirements)
 - **Hands off to:** code-quality-reviewer (migration review)
 - **Skill references:** database-patterns, rag-retrieval
+- **Schema drift (alembic_version at head, tables missing):** follow `database-patterns/references/alembic-rescue.md`; production apply needs explicit operator confirmation
 
 
 ## Status Protocol
