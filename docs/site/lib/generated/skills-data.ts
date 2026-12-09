@@ -6,9 +6,9 @@ import type { SkillMeta } from "./types";
 export const SKILLS: Record<string, SkillMeta> = {
   "analytics": {
     "name": "analytics",
-    "description": "Local OrchestKit usage analytics: agent and skill frequency, hook timing, session replay, cost estimates, model delegation trends. Use when reviewing usage, performance or costs.",
+    "description": "Local OrchestKit usage analytics: agent and skill frequency, hook timing, session replay, cost estimates. Use when reviewing usage, performance or costs.",
     "version": "2.1.0",
-    "sha256": "be21609f6177dd651149423dd9d93d0fb862fd07b0589b192e983e5abd34530c",
+    "sha256": "f14a7e49d5d78b352b56e9a50f3ea46606d4bd6a2b148367e2891ffef958818b",
     "author": "OrchestKit",
     "tags": [
       "analytics",
@@ -1070,9 +1070,9 @@ export const SKILLS: Record<string, SkillMeta> = {
   },
   "disk-cleanup": {
     "name": "disk-cleanup",
-    "description": "Frees the disk that agents and worktrees leave behind: caches, merged worktrees, Docker build cache, old logs. Dry run lists safe, regenerable and ask-first items with sizes; --apply after you confirm. Use when the disk is nearly full. Never deletes branches.",
+    "description": "Frees the disk that agents and worktrees leave behind: caches, merged worktrees, Docker build cache, old logs. Dry run first, --apply after you confirm. Use when the disk is nearly full. Never deletes branches.",
     "version": "1.0.0",
-    "sha256": "1b581a2cc86250eea5c068930dc86c4ed6e39c52aa116d407428b7c9a2ec89fe",
+    "sha256": "18dded536cbc0e94b6ed710bd3077e6e0c5fcbb6f6926c6ec23913b524eee0f7",
     "author": "OrchestKit",
     "tags": [
       "disk",
@@ -1166,9 +1166,9 @@ export const SKILLS: Record<string, SkillMeta> = {
   },
   "doctor": {
     "name": "doctor",
-    "description": "Diagnoses OrchestKit and project health: manifests, hooks, skills, agents, MCP servers, CC version and permissions, with severity and remedies. Use for doctor checks or pre-release health. Not CC's built-in /doctor.",
+    "description": "Diagnoses OrchestKit and project health: manifests, hooks, skills, agents, MCP servers, CC version and permissions. Use for doctor checks or pre-release health. Not CC's built-in /doctor.",
     "version": "3.3.0",
-    "sha256": "b82def9a0021a7c612411ba0410de9544aee73ddc7dba1c07a728f84cce02c33",
+    "sha256": "ca801520a9df44c553daee9c7922c4104724af051595a986bfba0c06841080e8",
     "author": "OrchestKit",
     "tags": [
       "health-check",
@@ -1569,9 +1569,9 @@ export const SKILLS: Record<string, SkillMeta> = {
   },
   "glyph": {
     "name": "glyph",
-    "description": "Renders an answer as inline ASCII art with emojis, verdict first, one render per reply. Use for status, inventories, comparisons, rankings, pipelines or show-me-visually asks. Not for definitions. For a full plan playground, use visualize-plan.",
+    "description": "Renders an answer as inline ASCII art with emojis. Use for status, inventories, comparisons, rankings, pipelines or show-me-visually asks. Not for definitions. For a full plan playground, use visualize-plan.",
     "version": "3.2.0",
-    "sha256": "f8e702339d0890f4cd02dcec5357c5588cc0612682d377179322721be7a42535",
+    "sha256": "602551bb3b56d6709a7717a45bad5a125e8a979d4c47b3e0894fe6c76e914544",
     "author": "OrchestKit",
     "tags": [
       "ascii",
@@ -1865,9 +1865,9 @@ export const SKILLS: Record<string, SkillMeta> = {
   },
   "paired-probe": {
     "name": "paired-probe",
-    "description": "Refuses a verdict a check did not earn: runs it with the fault present and absent and blocks when both agree; catches zero-sample sweeps and swallowed errors. Use before reporting any status, audit or nothing-found result.",
+    "description": "Refuses a verdict a check did not earn: runs it with the fault present and absent and blocks when both agree. Use before reporting any status, audit or nothing-found result.",
     "version": "1.0.0",
-    "sha256": "6e0c920f8ed3c1f9262a71282b7bf5a2dca10051894a53b9d8f5b9c631caa874",
+    "sha256": "d1a6a72ed922275828a5b19cd5c910ff20a11cbba44ab873d85c89ae24ed6243",
     "author": "yonatangross",
     "tags": [
       "verification",
@@ -2941,9 +2941,9 @@ export const SKILLS: Record<string, SkillMeta> = {
   },
   "write-prd": {
     "name": "write-prd",
-    "description": "Product Requirements Documents: 8-section template, user stories, acceptance criteria, go/no-go. Use when writing a PRD or user stories.",
+    "description": "Writes a PRD: 8-section template, user stories, acceptance criteria. Use when asked to write a PRD or user stories. Not for a business case (use business-case).",
     "version": "2.0.1",
-    "sha256": "8cbc709b4a4390a937530727f6a014993c76ab8aa118bc234d8b22c25f9233de",
+    "sha256": "dbfe14cc1d3b554fdc78f25ba5c35243dfb4f84588daa8ebf80b9fa8356baa67",
     "author": "OrchestKit",
     "tags": [
       "prd",

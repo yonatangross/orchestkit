@@ -29,7 +29,7 @@ Plan, build, and fix features, from a plain-English goal to working code.
 | [`/ork:explore`](/docs/reference/skills/explore) | Multi-angle codebase exploration by parallel agents: structure, data flow, architecture, health. | high | `/ork:explore [topic-or-feature] [--render=markdown\|json-render\|both] [--effort=low\|medium\|high]` |
 | [`/ork:brainstorm`](/docs/reference/skills/brainstorm) | Design ideation with parallel agents: 10+ ideas, feasibility filter, devil's-advocate scoring, trade-offs. | medium | `/ork:brainstorm [topic-or-idea]` |
 | [`/ork:assess`](/docs/reference/skills/assess) | Rates code, designs or approaches 0-10 across quality dimensions with pros, cons and fixes. | high | `/ork:assess [code-path-or-topic] [--render=markdown\|json-render\|both] [--effort=low\|medium\|high\|xhigh]` |
-| [`/ork:write-prd`](/docs/reference/skills/write-prd) | Product Requirements Documents: 8-section template, user stories, acceptance criteria, go/no-go. | medium | `/ork:write-prd product name or feature` |
+| [`/ork:write-prd`](/docs/reference/skills/write-prd) | Writes a PRD: 8-section template, user stories, acceptance criteria. | medium | `/ork:write-prd product name or feature` |
 | [`/ork:prd-to-goal`](/docs/reference/skills/prd-to-goal) | Turns a PRD, issue or spec into one copy-paste /goal line of AND-joined boolean checks. | low | `/ork:prd-to-goal [prd-text \| issue#N \| path/to/spec.md]` |
 | [`/ork:swarm-migrate`](/docs/reference/skills/swarm-migrate) | Cross-repo migration swarm: a coordinator and one subagent per repo apply one change, open GitHub PRs, wait for CI, keep a ledger. | high | `/ork:swarm-migrate <spec-file.yaml> [--dry-run] [--max-parallel=N]` |
 
@@ -91,7 +91,7 @@ Local dev URLs, served pages, and visual answers in chat.
 |---------|--------------|------------|-------|
 | [`/ork:dev`](/docs/reference/skills/dev) | One-command dev loop: portless HTTPS subdomain, emulate API mocks, dev server and an agent-browser session keyed to the git branch. | medium | `/ork:dev [start\|stop\|status] [--share\|--funnel\|--live H]` |
 | [`/ork:page-serve`](/docs/reference/skills/page-serve) | Serves a static HTML page at a stable https://NAME.localhost/ URL via portless, never a port, and stops it on request. | low | `/ork:page-serve [path] [--name slug] [--screenshot\|--no-screenshot] \| stop [name\|--all] \| status [--json]` |
-| [`/ork:glyph`](/docs/reference/skills/glyph) | Renders an answer as inline ASCII art with emojis, verdict first, one render per reply. | low | `/ork:glyph [--chat\|--ask\|--page] [--eli5] [--decide] [--signoff] [topic-to-render]` |
+| [`/ork:glyph`](/docs/reference/skills/glyph) | Renders an answer as inline ASCII art with emojis. | low | `/ork:glyph [--chat\|--ask\|--page] [--eli5] [--decide] [--signoff] [topic-to-render]` |
 | [`/ork:visualize-plan`](/docs/reference/skills/visualize-plan) | Renders planned changes as before/after architecture, risk heat maps, execution order and dependency graphs in ASCII, HTML or NotebookLM. | medium | `/ork:visualize-plan [plan-or-issue]` |
 
 ---
@@ -103,7 +103,7 @@ Set up, diagnose, and inspect OrchestKit itself.
 | Command | What it does | Complexity | Usage |
 |---------|--------------|------------|-------|
 | [`/ork:setup`](/docs/reference/skills/setup) | Onboarding wizard: scans the codebase and stack, recommends skills and MCP servers, scores readiness. | medium | `/ork:setup [--rescan] [--score-only] [--plan-only] [--channel] [--configure]` |
-| [`/ork:doctor`](/docs/reference/skills/doctor) | Diagnoses OrchestKit and project health: manifests, hooks, skills, agents, MCP servers, CC version and permissions, with severity and remedies. | low | `/ork:doctor [--verbose]` |
+| [`/ork:doctor`](/docs/reference/skills/doctor) | Diagnoses OrchestKit and project health: manifests, hooks, skills, agents, MCP servers, CC version and permissions. | low | `/ork:doctor [--verbose]` |
 | [`/ork:help`](/docs/reference/skills/help) | OrchestKit skill directory by category. | low | `/ork:help [category]` |
 | [`/ork:telemetry-inspect`](/docs/reference/skills/telemetry-inspect) | Read-only check of this project's OrchestKit telemetry files: write counts, sizes, schema locks, growth and orphans. | low | `/ork:telemetry-inspect [--session <id>] [--json]` |
 

@@ -2,7 +2,7 @@
 name: glyph
 license: MIT
 compatibility: "Claude Code 2.1.336+."
-description: "Renders an answer as inline ASCII art with emojis, verdict first, one render per reply. Use for status, inventories, comparisons, rankings, pipelines or show-me-visually asks. Not for definitions. For a full plan playground, use visualize-plan."
+description: "Renders an answer as inline ASCII art with emojis. Use for status, inventories, comparisons, rankings, pipelines or show-me-visually asks. Not for definitions. For a full plan playground, use visualize-plan."
 user-invocable: true
 disable-model-invocation: false
 context: inherit
