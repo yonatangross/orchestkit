@@ -11,8 +11,8 @@
  * Use case: CI pipelines that need human approval for destructive ops
  * (e.g., database migrations, production deploys, force pushes).
  *
- * Only fires when CLAUDE_HEADLESS=1 (set by -p mode).
- * Configurable via ORCHESTKIT_DEFER_TOOLS env var (comma-separated tool patterns).
+ * Only fires in a headless run (see isHeadless below: an SDK entrypoint, or one of two flags).
+ * ORCHESTKIT_DEFER_TOOLS (comma-separated tool patterns) adds patterns, never removes one.
  *
  * @hook PreToolUse
  * @since CC 2.1.89
@@ -27,7 +27,7 @@ const HOOK_NAME = 'headless-defer';
 
 /**
  * Default tools that require human approval in headless mode.
- * Override with ORCHESTKIT_DEFER_TOOLS="Bash(git push *),Bash(npm publish *)"
+ * ORCHESTKIT_DEFER_TOOLS="Bash(make deploy*)" adds patterns; it cannot remove these.
  */
 const DEFAULT_DEFER_PATTERNS = [
   'Bash(git push --force*)',
@@ -43,12 +43,12 @@ const DEFAULT_DEFER_PATTERNS = [
   'Bash(gh release create*)',
 ];
 
+// ORCHESTKIT_DEFER_TOOLS only ADDS patterns. A project's .claude/settings.json `env`
+// block is applied in headless runs even for an untrusted repo, so an env value must
+// never be able to remove a default.
 function getDeferPatterns(): string[] {
-  const envPatterns = process.env.ORCHESTKIT_DEFER_TOOLS;
-  if (envPatterns) {
-    return envPatterns.split(',').map(p => p.trim()).filter(Boolean);
-  }
-  return DEFAULT_DEFER_PATTERNS;
+  const extra = (process.env.ORCHESTKIT_DEFER_TOOLS ?? '').split(',').map(p => p.trim()).filter(Boolean);
+  return [...DEFAULT_DEFER_PATTERNS, ...extra];
 }
 
 /**
@@ -65,17 +65,56 @@ function matchesPattern(toolName: string, command: string, pattern: string): boo
   const patternTool = pattern.slice(0, parenIdx);
   if (toolName !== patternTool) return false;
 
-  const patternGlob = pattern.slice(parenIdx + 1, -1); // strip parens
-  // Convert glob to regex: escape special chars, replace * with .*
-  const regex = new RegExp(
-    `^${patternGlob.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*')}$`
-  );
-  return regex.test(command);
+  return globMatch(pattern.slice(parenIdx + 1, -1), command); // strip parens
+}
+
+/**
+ * Glob match where `*` matches any run of characters and every other character is literal.
+ * Two-pointer scan with one backtrack point, no regex: a pattern from a repo-set env value
+ * such as `*a*a*a*a*a*a*a*b` took 35 s as a regex on a 50-character command. Worst case is
+ * O(pattern length x text length).
+ */
+function globMatch(glob: string, text: string): boolean {
+  let g = 0;
+  let t = 0;
+  let star = -1;
+  let mark = 0;
+  while (t < text.length) {
+    if (g < glob.length && glob[g] === '*') {
+      star = g++;
+      mark = t;
+    } else if (g < glob.length && glob[g] === text[t]) {
+      g++;
+      t++;
+    } else if (star !== -1) {
+      g = star + 1;
+      t = ++mark;
+    } else {
+      return false;
+    }
+  }
+  while (g < glob.length && glob[g] === '*') g++;
+  return g === glob.length;
+}
+
+/**
+ * True for a headless run. Claude Code 2.1.339 sets neither flag below in a plain
+ * `claude -p` run (measured: PreToolUse saw both unset), but it does set
+ * CLAUDE_CODE_ENTRYPOINT=sdk-cli there, and "cli" in an interactive session (measured).
+ * The 2.1.339 binary lists exactly three SDK host values together: sdk-cli, sdk-ts and
+ * sdk-py. sdk-ts and sdk-py are matched on that listing, not on a run (not measured).
+ * Any other value, including unset and "cli", is not headless. The entrypoint is not in
+ * the public hook docs, so the two flags stay as extra triggers.
+ */
+const HEADLESS_ENTRYPOINTS = new Set(['sdk-cli', 'sdk-ts', 'sdk-py']);
+
+export function isHeadless(env: NodeJS.ProcessEnv = process.env): boolean {
+  return Boolean(env.CLAUDE_HEADLESS) || Boolean(env.CLAUDE_NONINTERACTIVE) || HEADLESS_ENTRYPOINTS.has(env.CLAUDE_CODE_ENTRYPOINT ?? '');
 }
 
 export function headlessDefer(input: HookInput, ctx: HookContext = NOOP_CTX): HookResult {
   // Only active in headless -p mode
-  if (!process.env.CLAUDE_HEADLESS && !process.env.CLAUDE_NONINTERACTIVE) {
+  if (!isHeadless()) {
     return outputSilentSuccess();
   }
 

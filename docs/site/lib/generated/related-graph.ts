@@ -207,7 +207,7 @@ export const RELATED_GRAPH: RelatedGraphData = {
     },
     "/docs/guides/ask-fallback": {
       "title": "AskUserQuestion picker fallback (ORK_ASK_FALLBACK=text)",
-      "inbound": 2
+      "inbound": 1
     },
     "/docs/guides/cc-adoption": {
       "title": "How we adopt every Claude Code release",
@@ -239,23 +239,23 @@ export const RELATED_GRAPH: RelatedGraphData = {
     },
     "/docs/hooks/architecture": {
       "title": "Hook Architecture",
-      "inbound": 1
+      "inbound": 0
     },
     "/docs/hooks/lifecycle-hooks": {
       "title": "Session Start to Stop",
-      "inbound": 3
+      "inbound": 0
     },
     "/docs/hooks/memory-hooks": {
       "title": "Memory Bridge and Context Injection",
-      "inbound": 3
+      "inbound": 0
     },
     "/docs/hooks/overview": {
       "title": "Hooks: What Fires When",
-      "inbound": 6
+      "inbound": 14
     },
     "/docs/hooks/safety-hooks": {
       "title": "Security Gates and Operator Deny Rules",
-      "inbound": 4
+      "inbound": 3
     },
     "/docs/hooks/spotlights/memory-validator": {
       "title": "Memory Validator",
@@ -267,19 +267,19 @@ export const RELATED_GRAPH: RelatedGraphData = {
     },
     "/docs/hooks/spotlights/stop-pipeline": {
       "title": "Stop Pipeline",
-      "inbound": 2
+      "inbound": 0
     },
     "/docs/hooks/spotlights/unified-advisory-dispatcher": {
       "title": "Unified Advisory Dispatcher",
-      "inbound": 2
+      "inbound": 0
     },
     "/docs/hooks/spotlights/unified-dispatchers": {
       "title": "Unified Dispatchers",
-      "inbound": 4
+      "inbound": 0
     },
     "/docs/hooks/writing-hooks": {
       "title": "Create Your Own Hook",
-      "inbound": 3
+      "inbound": 1
     },
     "/docs/memory": {
       "title": "Memory",
@@ -429,77 +429,17 @@ export const RELATED_GRAPH: RelatedGraphData = {
       "title": "OrchestKit Hooks Reference",
       "inbound": 1
     },
-    "/docs/reference/hooks/config-change": {
-      "title": "ConfigChange",
-      "inbound": 3
-    },
-    "/docs/reference/hooks/cwd-changed": {
-      "title": "CwdChanged",
-      "inbound": 3
-    },
     "/docs/reference/hooks/elicitation": {
       "title": "Elicitation",
       "inbound": 3
     },
-    "/docs/reference/hooks/elicitation-result": {
-      "title": "ElicitationResult",
-      "inbound": 3
-    },
-    "/docs/reference/hooks/file-changed": {
-      "title": "FileChanged",
-      "inbound": 3
-    },
-    "/docs/reference/hooks/instructions-loaded": {
-      "title": "InstructionsLoaded",
-      "inbound": 3
-    },
-    "/docs/reference/hooks/notification": {
-      "title": "Notification",
-      "inbound": 3
-    },
-    "/docs/reference/hooks/permission-denied": {
-      "title": "PermissionDenied",
-      "inbound": 2
-    },
-    "/docs/reference/hooks/permission-request": {
-      "title": "PermissionRequest",
-      "inbound": 3
-    },
-    "/docs/reference/hooks/post-compact": {
-      "title": "PostCompact",
-      "inbound": 3
-    },
-    "/docs/reference/hooks/post-model-switch": {
-      "title": "PostModelSwitch",
-      "inbound": 3
-    },
     "/docs/reference/hooks/post-tool-use": {
       "title": "PostToolUse",
-      "inbound": 3
-    },
-    "/docs/reference/hooks/post-tool-use-failure": {
-      "title": "PostToolUseFailure",
-      "inbound": 3
-    },
-    "/docs/reference/hooks/pre-compact": {
-      "title": "PreCompact",
-      "inbound": 3
-    },
-    "/docs/reference/hooks/pre-model-switch": {
-      "title": "PreModelSwitch",
-      "inbound": 3
+      "inbound": 2
     },
     "/docs/reference/hooks/pre-tool-use": {
       "title": "PreToolUse",
-      "inbound": 4
-    },
-    "/docs/reference/hooks/session-end": {
-      "title": "SessionEnd",
-      "inbound": 3
-    },
-    "/docs/reference/hooks/session-start": {
-      "title": "SessionStart",
-      "inbound": 3
+      "inbound": 2
     },
     "/docs/reference/hooks/spotlights/memory-validator": {
       "title": "Memory Validator",
@@ -520,42 +460,6 @@ export const RELATED_GRAPH: RelatedGraphData = {
     "/docs/reference/hooks/spotlights/unified-dispatchers": {
       "title": "Unified Dispatchers",
       "inbound": 0
-    },
-    "/docs/reference/hooks/stop": {
-      "title": "Stop",
-      "inbound": 3
-    },
-    "/docs/reference/hooks/stop-failure": {
-      "title": "StopFailure",
-      "inbound": 3
-    },
-    "/docs/reference/hooks/subagent-start": {
-      "title": "SubagentStart",
-      "inbound": 3
-    },
-    "/docs/reference/hooks/subagent-stop": {
-      "title": "SubagentStop",
-      "inbound": 3
-    },
-    "/docs/reference/hooks/task-completed": {
-      "title": "TaskCompleted",
-      "inbound": 3
-    },
-    "/docs/reference/hooks/task-created": {
-      "title": "TaskCreated",
-      "inbound": 3
-    },
-    "/docs/reference/hooks/teammate-idle": {
-      "title": "TeammateIdle",
-      "inbound": 3
-    },
-    "/docs/reference/hooks/user-prompt-submit": {
-      "title": "UserPromptSubmit",
-      "inbound": 3
-    },
-    "/docs/reference/hooks/worktree-remove": {
-      "title": "WorktreeRemove",
-      "inbound": 3
     },
     "/docs/reference/skills": {
       "title": "OrchestKit Skills Reference",
@@ -831,99 +735,15 @@ export const RELATED_GRAPH: RelatedGraphData = {
     },
     "/docs/reference/skills/implement": {
       "title": "Implement",
-      "inbound": 27
+      "inbound": 6
     },
     "/docs/reference/skills/implement/checklists": {
       "title": "Implement: Checklists",
       "inbound": 1
     },
-    "/docs/reference/skills/implement/references/agent-phases": {
-      "title": "Implement: Agent Phases Reference",
+    "/docs/reference/skills/implement/references": {
+      "title": "Implement: References",
       "inbound": 1
-    },
-    "/docs/reference/skills/implement/references/agent-teams-full-stack": {
-      "title": "Implement: Agent Teams: Full-Stack Feature Pipeline",
-      "inbound": 3
-    },
-    "/docs/reference/skills/implement/references/agent-teams-phases": {
-      "title": "Implement: Agent Teams Phase Alternatives",
-      "inbound": 1
-    },
-    "/docs/reference/skills/implement/references/agent-teams-security-audit": {
-      "title": "Implement: Agent Teams: Security Audit Pipeline",
-      "inbound": 1
-    },
-    "/docs/reference/skills/implement/references/blast-radius-clarification": {
-      "title": "Implement: Blast-Radius Clarification (ask \\\"what\\\" before \\\"how\\\")",
-      "inbound": 1
-    },
-    "/docs/reference/skills/implement/references/cc-enhancements": {
-      "title": "Implement: CC 2.1.30+ Enhancements",
-      "inbound": 1
-    },
-    "/docs/reference/skills/implement/references/claude-code": {
-      "title": "Implement: Claude Code adapter: implement",
-      "inbound": 1
-    },
-    "/docs/reference/skills/implement/references/dispatch-envelope": {
-      "title": "Implement: Dispatch envelope",
-      "inbound": 1
-    },
-    "/docs/reference/skills/implement/references/e2e-verification": {
-      "title": "Implement: E2E Verification Guide",
-      "inbound": 1
-    },
-    "/docs/reference/skills/implement/references/effort-ladder": {
-      "title": "Implement: Effort Ladder: when implement runs at low",
-      "inbound": 1
-    },
-    "/docs/reference/skills/implement/references/feedback-loop": {
-      "title": "Implement: Continuous Feedback Loop",
-      "inbound": 1
-    },
-    "/docs/reference/skills/implement/references/interview-mode": {
-      "title": "Implement: Interview / Take-Home Mode",
-      "inbound": 1
-    },
-    "/docs/reference/skills/implement/references/manual-worktree-pattern": {
-      "title": "Implement: Manual Pre-Create Worktree Pattern",
-      "inbound": 1
-    },
-    "/docs/reference/skills/implement/references/micro-planning-guide": {
-      "title": "Implement: Micro-Planning Guide",
-      "inbound": 1
-    },
-    "/docs/reference/skills/implement/references/orchestration-modes": {
-      "title": "Implement: Orchestration Mode Selection",
-      "inbound": 1
-    },
-    "/docs/reference/skills/implement/references/phase-6-pattern-check": {
-      "title": "Implement: Phase 6 pattern check (fork-safe)",
-      "inbound": 1
-    },
-    "/docs/reference/skills/implement/references/scope-creep-detection": {
-      "title": "Implement: Scope Creep Detection",
-      "inbound": 2
-    },
-    "/docs/reference/skills/implement/references/team-worktree-setup": {
-      "title": "Implement: Team Worktree Setup",
-      "inbound": 4
-    },
-    "/docs/reference/skills/implement/references/test-requirements-matrix": {
-      "title": "Implement: Test Requirements Matrix",
-      "inbound": 1
-    },
-    "/docs/reference/skills/implement/references/tier-classification": {
-      "title": "Implement: Tier Classification & Workflow Mapping",
-      "inbound": 1
-    },
-    "/docs/reference/skills/implement/references/worktree-isolation-mode": {
-      "title": "Implement: Worktree Isolation Mode",
-      "inbound": 1
-    },
-    "/docs/reference/skills/implement/references/worktree-workflow": {
-      "title": "Implement: Git Worktree Workflow",
-      "inbound": 2
     },
     "/docs/reference/skills/implement/rules": {
       "title": "Implement: Rules",
@@ -1435,47 +1255,35 @@ export const RELATED_GRAPH: RelatedGraphData = {
     "/docs/guides/orchestkit-with-python-fastapi": [
       "/docs/reference/skills"
     ],
-    "/docs/guides/output-modes": [
-      "/docs/guides/ask-fallback"
-    ],
+    "/docs/guides/output-modes": [],
     "/docs/hooks": [
-      "/docs/hooks/architecture",
-      "/docs/hooks/lifecycle-hooks",
-      "/docs/hooks/memory-hooks",
       "/docs/hooks/overview",
       "/docs/hooks/safety-hooks",
       "/docs/hooks/writing-hooks"
     ],
-    "/docs/hooks/architecture": [
-      "/docs/hooks/lifecycle-hooks",
-      "/docs/hooks/memory-hooks",
-      "/docs/hooks/overview",
-      "/docs/hooks/safety-hooks",
-      "/docs/hooks/writing-hooks"
+    "/docs/hooks/architecture": [],
+    "/docs/hooks/lifecycle-hooks": [
+      "/docs/hooks/overview"
     ],
-    "/docs/hooks/lifecycle-hooks": [],
     "/docs/hooks/memory-hooks": [],
     "/docs/hooks/overview": [
-      "/docs/hooks/lifecycle-hooks",
-      "/docs/hooks/memory-hooks",
-      "/docs/hooks/safety-hooks",
-      "/docs/hooks/writing-hooks"
+      "/docs/hooks/safety-hooks"
     ],
     "/docs/hooks/safety-hooks": [],
-    "/docs/hooks/spotlights/memory-validator": [],
+    "/docs/hooks/spotlights/memory-validator": [
+      "/docs/hooks/overview"
+    ],
     "/docs/hooks/spotlights/pattern-consistency-enforcer": [
-      "/docs/reference/hooks/pre-tool-use"
+      "/docs/hooks/overview"
     ],
     "/docs/hooks/spotlights/stop-pipeline": [
-      "/docs/hooks/spotlights/unified-dispatchers"
+      "/docs/hooks/overview"
     ],
     "/docs/hooks/spotlights/unified-advisory-dispatcher": [
-      "/docs/hooks/spotlights/unified-dispatchers"
+      "/docs/hooks/overview"
     ],
     "/docs/hooks/spotlights/unified-dispatchers": [
-      "/docs/hooks/overview",
-      "/docs/hooks/spotlights/stop-pipeline",
-      "/docs/hooks/spotlights/unified-advisory-dispatcher"
+      "/docs/hooks/overview"
     ],
     "/docs/hooks/writing-hooks": [],
     "/docs/memory": [
@@ -1697,154 +1505,34 @@ export const RELATED_GRAPH: RelatedGraphData = {
       "/docs/reference/agents/multimodal-specialist"
     ],
     "/docs/reference/hooks": [
-      "/docs/reference/hooks/config-change",
-      "/docs/reference/hooks/cwd-changed",
       "/docs/reference/hooks/elicitation",
-      "/docs/reference/hooks/elicitation-result",
-      "/docs/reference/hooks/file-changed",
-      "/docs/reference/hooks/instructions-loaded",
-      "/docs/reference/hooks/notification",
-      "/docs/reference/hooks/permission-denied",
-      "/docs/reference/hooks/permission-request",
-      "/docs/reference/hooks/post-compact",
-      "/docs/reference/hooks/post-model-switch",
       "/docs/reference/hooks/post-tool-use",
-      "/docs/reference/hooks/post-tool-use-failure",
-      "/docs/reference/hooks/pre-compact",
-      "/docs/reference/hooks/pre-model-switch",
-      "/docs/reference/hooks/pre-tool-use",
-      "/docs/reference/hooks/session-end",
-      "/docs/reference/hooks/session-start",
-      "/docs/reference/hooks/stop",
-      "/docs/reference/hooks/stop-failure",
-      "/docs/reference/hooks/subagent-start",
-      "/docs/reference/hooks/subagent-stop",
-      "/docs/reference/hooks/task-completed",
-      "/docs/reference/hooks/task-created",
-      "/docs/reference/hooks/teammate-idle",
-      "/docs/reference/hooks/user-prompt-submit",
-      "/docs/reference/hooks/worktree-remove"
-    ],
-    "/docs/reference/hooks/config-change": [
-      "/docs/reference/hooks/instructions-loaded",
-      "/docs/reference/hooks/permission-denied"
-    ],
-    "/docs/reference/hooks/cwd-changed": [
-      "/docs/reference/hooks/file-changed",
-      "/docs/reference/hooks/session-start"
+      "/docs/reference/hooks/pre-tool-use"
     ],
     "/docs/reference/hooks/elicitation": [
-      "/docs/reference/hooks/elicitation-result",
-      "/docs/reference/hooks/post-compact"
-    ],
-    "/docs/reference/hooks/elicitation-result": [
-      "/docs/reference/hooks/elicitation",
-      "/docs/reference/hooks/teammate-idle"
-    ],
-    "/docs/reference/hooks/file-changed": [
-      "/docs/reference/hooks/cwd-changed",
-      "/docs/reference/hooks/session-end"
-    ],
-    "/docs/reference/hooks/instructions-loaded": [
-      "/docs/reference/hooks/config-change",
-      "/docs/reference/hooks/post-model-switch"
-    ],
-    "/docs/reference/hooks/notification": [
-      "/docs/reference/hooks/pre-compact",
-      "/docs/reference/hooks/subagent-stop"
-    ],
-    "/docs/reference/hooks/permission-denied": [
-      "/docs/reference/hooks/config-change"
-    ],
-    "/docs/reference/hooks/permission-request": [
-      "/docs/reference/hooks/post-tool-use-failure",
-      "/docs/reference/hooks/user-prompt-submit"
-    ],
-    "/docs/reference/hooks/post-compact": [
-      "/docs/reference/hooks/elicitation",
-      "/docs/reference/hooks/pre-compact"
-    ],
-    "/docs/reference/hooks/post-model-switch": [
-      "/docs/reference/hooks/instructions-loaded",
-      "/docs/reference/hooks/pre-model-switch"
+      "/docs/reference/hooks/post-tool-use",
+      "/docs/reference/hooks/pre-tool-use"
     ],
     "/docs/reference/hooks/post-tool-use": [
-      "/docs/reference/hooks/post-tool-use-failure",
-      "/docs/reference/hooks/pre-tool-use"
-    ],
-    "/docs/reference/hooks/post-tool-use-failure": [
-      "/docs/reference/hooks/permission-request",
-      "/docs/reference/hooks/post-tool-use"
-    ],
-    "/docs/reference/hooks/pre-compact": [
-      "/docs/reference/hooks/notification",
-      "/docs/reference/hooks/post-compact"
-    ],
-    "/docs/reference/hooks/pre-model-switch": [
-      "/docs/reference/hooks/post-model-switch",
-      "/docs/reference/hooks/worktree-remove"
+      "/docs/reference/hooks/elicitation"
     ],
     "/docs/reference/hooks/pre-tool-use": [
-      "/docs/reference/hooks/post-tool-use"
+      "/docs/reference/hooks/elicitation"
     ],
-    "/docs/reference/hooks/session-end": [
-      "/docs/reference/hooks/file-changed",
-      "/docs/reference/hooks/stop"
+    "/docs/reference/hooks/spotlights/memory-validator": [
+      "/docs/hooks/overview"
     ],
-    "/docs/reference/hooks/session-start": [
-      "/docs/reference/hooks/cwd-changed",
-      "/docs/reference/hooks/user-prompt-submit"
-    ],
-    "/docs/reference/hooks/spotlights/memory-validator": [],
     "/docs/reference/hooks/spotlights/pattern-consistency-enforcer": [
-      "/docs/reference/hooks/pre-tool-use"
+      "/docs/hooks/overview"
     ],
     "/docs/reference/hooks/spotlights/stop-pipeline": [
-      "/docs/hooks/spotlights/unified-dispatchers"
+      "/docs/hooks/overview"
     ],
     "/docs/reference/hooks/spotlights/unified-advisory-dispatcher": [
-      "/docs/hooks/spotlights/unified-dispatchers"
+      "/docs/hooks/overview"
     ],
     "/docs/reference/hooks/spotlights/unified-dispatchers": [
-      "/docs/hooks/overview",
-      "/docs/hooks/spotlights/stop-pipeline",
-      "/docs/hooks/spotlights/unified-advisory-dispatcher"
-    ],
-    "/docs/reference/hooks/stop": [
-      "/docs/reference/hooks/session-end",
-      "/docs/reference/hooks/stop-failure"
-    ],
-    "/docs/reference/hooks/stop-failure": [
-      "/docs/reference/hooks/stop",
-      "/docs/reference/hooks/subagent-start"
-    ],
-    "/docs/reference/hooks/subagent-start": [
-      "/docs/reference/hooks/stop-failure",
-      "/docs/reference/hooks/subagent-stop"
-    ],
-    "/docs/reference/hooks/subagent-stop": [
-      "/docs/reference/hooks/notification",
-      "/docs/reference/hooks/subagent-start"
-    ],
-    "/docs/reference/hooks/task-completed": [
-      "/docs/reference/hooks/task-created",
-      "/docs/reference/hooks/worktree-remove"
-    ],
-    "/docs/reference/hooks/task-created": [
-      "/docs/reference/hooks/task-completed",
-      "/docs/reference/hooks/teammate-idle"
-    ],
-    "/docs/reference/hooks/teammate-idle": [
-      "/docs/reference/hooks/elicitation-result",
-      "/docs/reference/hooks/task-created"
-    ],
-    "/docs/reference/hooks/user-prompt-submit": [
-      "/docs/reference/hooks/permission-request",
-      "/docs/reference/hooks/session-start"
-    ],
-    "/docs/reference/hooks/worktree-remove": [
-      "/docs/reference/hooks/pre-model-switch",
-      "/docs/reference/hooks/task-completed"
+      "/docs/hooks/overview"
     ],
     "/docs/reference/skills": [
       "/docs/reference/skills/analytics",
@@ -2111,104 +1799,13 @@ export const RELATED_GRAPH: RelatedGraphData = {
     "/docs/reference/skills/help": [],
     "/docs/reference/skills/implement": [
       "/docs/reference/skills/implement/checklists",
-      "/docs/reference/skills/implement/references/agent-phases",
-      "/docs/reference/skills/implement/references/agent-teams-full-stack",
-      "/docs/reference/skills/implement/references/agent-teams-phases",
-      "/docs/reference/skills/implement/references/agent-teams-security-audit",
-      "/docs/reference/skills/implement/references/blast-radius-clarification",
-      "/docs/reference/skills/implement/references/cc-enhancements",
-      "/docs/reference/skills/implement/references/claude-code",
-      "/docs/reference/skills/implement/references/dispatch-envelope",
-      "/docs/reference/skills/implement/references/e2e-verification",
-      "/docs/reference/skills/implement/references/effort-ladder",
-      "/docs/reference/skills/implement/references/feedback-loop",
-      "/docs/reference/skills/implement/references/interview-mode",
-      "/docs/reference/skills/implement/references/manual-worktree-pattern",
-      "/docs/reference/skills/implement/references/micro-planning-guide",
-      "/docs/reference/skills/implement/references/orchestration-modes",
-      "/docs/reference/skills/implement/references/phase-6-pattern-check",
-      "/docs/reference/skills/implement/references/scope-creep-detection",
-      "/docs/reference/skills/implement/references/team-worktree-setup",
-      "/docs/reference/skills/implement/references/test-requirements-matrix",
-      "/docs/reference/skills/implement/references/tier-classification",
-      "/docs/reference/skills/implement/references/worktree-isolation-mode",
-      "/docs/reference/skills/implement/references/worktree-workflow",
+      "/docs/reference/skills/implement/references",
       "/docs/reference/skills/implement/rules"
     ],
     "/docs/reference/skills/implement/checklists": [
       "/docs/reference/skills/implement"
     ],
-    "/docs/reference/skills/implement/references/agent-phases": [
-      "/docs/reference/skills/implement",
-      "/docs/reference/skills/implement/references/agent-teams-full-stack",
-      "/docs/reference/skills/implement/references/scope-creep-detection",
-      "/docs/reference/skills/implement/references/team-worktree-setup"
-    ],
-    "/docs/reference/skills/implement/references/agent-teams-full-stack": [
-      "/docs/reference/skills/implement",
-      "/docs/reference/skills/implement/references/team-worktree-setup"
-    ],
-    "/docs/reference/skills/implement/references/agent-teams-phases": [
-      "/docs/reference/skills/implement",
-      "/docs/reference/skills/implement/references/agent-teams-full-stack",
-      "/docs/reference/skills/implement/references/team-worktree-setup"
-    ],
-    "/docs/reference/skills/implement/references/agent-teams-security-audit": [
-      "/docs/reference/skills/implement"
-    ],
-    "/docs/reference/skills/implement/references/blast-radius-clarification": [
-      "/docs/reference/skills/implement"
-    ],
-    "/docs/reference/skills/implement/references/cc-enhancements": [
-      "/docs/reference/skills/implement"
-    ],
-    "/docs/reference/skills/implement/references/claude-code": [
-      "/docs/reference/skills/implement"
-    ],
-    "/docs/reference/skills/implement/references/dispatch-envelope": [
-      "/docs/reference/skills/implement"
-    ],
-    "/docs/reference/skills/implement/references/e2e-verification": [
-      "/docs/reference/skills/implement"
-    ],
-    "/docs/reference/skills/implement/references/effort-ladder": [
-      "/docs/reference/skills/implement"
-    ],
-    "/docs/reference/skills/implement/references/feedback-loop": [
-      "/docs/reference/skills/implement"
-    ],
-    "/docs/reference/skills/implement/references/interview-mode": [
-      "/docs/reference/skills/implement"
-    ],
-    "/docs/reference/skills/implement/references/manual-worktree-pattern": [
-      "/docs/reference/skills/implement"
-    ],
-    "/docs/reference/skills/implement/references/micro-planning-guide": [
-      "/docs/reference/skills/implement"
-    ],
-    "/docs/reference/skills/implement/references/orchestration-modes": [
-      "/docs/reference/skills/implement"
-    ],
-    "/docs/reference/skills/implement/references/phase-6-pattern-check": [
-      "/docs/reference/skills/implement"
-    ],
-    "/docs/reference/skills/implement/references/scope-creep-detection": [
-      "/docs/reference/skills/implement"
-    ],
-    "/docs/reference/skills/implement/references/team-worktree-setup": [
-      "/docs/reference/skills/implement",
-      "/docs/reference/skills/implement/references/worktree-workflow"
-    ],
-    "/docs/reference/skills/implement/references/test-requirements-matrix": [
-      "/docs/reference/skills/implement"
-    ],
-    "/docs/reference/skills/implement/references/tier-classification": [
-      "/docs/reference/skills/implement"
-    ],
-    "/docs/reference/skills/implement/references/worktree-isolation-mode": [
-      "/docs/reference/skills/implement"
-    ],
-    "/docs/reference/skills/implement/references/worktree-workflow": [
+    "/docs/reference/skills/implement/references": [
       "/docs/reference/skills/implement"
     ],
     "/docs/reference/skills/implement/rules": [

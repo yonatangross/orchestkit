@@ -23,11 +23,9 @@ import * as fc from 'fast-check';
 import type { HookInput, HookResult, ToolInput } from '../../types.js';
 import { NOOP_CTX } from '../../lib/context.js';
 
-import { securityPatternValidator } from '../../pretool/Write/security-pattern-validator.js';
-import { contentSecretScanner } from '../../pretool/write-edit/content-secret-scanner.js';
-import { tldrSummary } from '../../pretool/read/tldr-summary.js';
-import { failureHandler } from '../../posttool/failure-handler.js';
-import { validateHookInput } from '../../lib/input-validator.js';
+import { guards } from '../../pretool/guards.js';
+import { secretHandler } from '../../posttool/secret-handler.js';
+import { mcpOutputTransform } from '../../posttool/mcp-output-transform.js';
 
 // =============================================================================
 // Arbitraries — generators for HookInput shapes
@@ -126,10 +124,9 @@ const HOOKS: Array<{
   name: string;
   fn: (input: HookInput, ctx?: typeof NOOP_CTX) => HookResult | Promise<HookResult>;
 }> = [
-  { name: 'pretool/Write/security-pattern-validator', fn: securityPatternValidator },
-  { name: 'pretool/write-edit/content-secret-scanner', fn: contentSecretScanner },
-  { name: 'pretool/read/tldr-summary', fn: tldrSummary },
-  { name: 'posttool/failure-handler', fn: failureHandler },
+  { name: 'pretool/guards', fn: guards },
+  { name: 'posttool/secret-handler', fn: secretHandler },
+  { name: 'posttool/mcp-output-transform', fn: mcpOutputTransform },
 ];
 
 // =============================================================================
@@ -150,29 +147,26 @@ describe('property: hooks never throw on arbitrary HookInput', () => {
   }
 });
 
-describe('property: validateHookInput is total over arbitrary unknowns', () => {
-  // The input validator is the gatekeeper — must accept arbitrary unknown
-  // values (not just well-typed HookInputs) and never crash.
-  test('returns ValidationResult for any input', () => {
+describe('property: the guards only refuse what they have read', () => {
+  // Lower case words and spaces hold no dangerous program, key shape, redirect or
+  // quote, so an unreadable or harmless command must be allowed, never denied.
+  test('plain words are always allowed', () => {
     fc.assert(
-      fc.property(fc.anything(), (anyValue) => {
-        const r = validateHookInput(anyValue, 'pretool/bash/property-test');
-        expect(typeof r.valid).toBe('boolean');
-        expect(Array.isArray(r.errors)).toBe(true);
+      fc.property(fc.stringMatching(/^[a-z ]{0,60}$/), (command) => {
+        const input = { tool_name: 'Bash', session_id: 's', tool_input: { command } } as HookInput;
+        const r = guards(input, NOOP_CTX);
+        expect(r.hookSpecificOutput?.permissionDecision).toBeUndefined();
       }),
       { numRuns: NUM_RUNS },
     );
   });
 
-  test('valid HookInputs pass with errors:[]', () => {
+  test('arbitrary text never throws and never denies without a reason', () => {
     fc.assert(
-      fc.property(hookInputArb, (input) => {
-        const r = validateHookInput(input, 'pretool/bash/property-test');
-        // Note: validateHookInput may flag specific shape issues even for our
-        // generated inputs (e.g., array-typed command on Bash). We only assert
-        // the result shape is consistent — never that valid is forced true.
-        expect(typeof r.valid).toBe('boolean');
-        if (!r.valid) expect(r.errors.length).toBeGreaterThan(0);
+      fc.property(fc.string({ maxLength: 300 }), (command) => {
+        const r = guards({ tool_name: 'Bash', session_id: 's', tool_input: { command } } as HookInput, NOOP_CTX);
+        const d = r.hookSpecificOutput?.permissionDecision;
+        if (d === 'deny' || d === 'ask') expect(String(r.hookSpecificOutput?.permissionDecisionReason ?? '').length).toBeGreaterThan(0);
       }),
       { numRuns: NUM_RUNS },
     );

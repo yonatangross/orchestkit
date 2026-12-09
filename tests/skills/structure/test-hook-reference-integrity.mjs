@@ -40,10 +40,10 @@
 //   reachability. "Found nothing" and "looked at nothing" are indistinguishable
 //   from the outside.
 //
-//   So this file refuses to pass on an empty reading. If the bundle map, the
-//   registry, or the reference scan comes back empty, or any single entries
-//   file contributes no names, it FAILS rather than reporting success. A gate
-//   that cannot prove it read something is worth less than no gate.
+//   So this file refuses to pass on a blind reading. If the bundle map or the
+//   registry comes back empty, no skill or agent file is scanned, the reference
+//   reader misses a planted reference, or any single entries file contributes no
+//   names, it FAILS rather than reporting success.
 //
 // SOURCES OF TRUTH, NOT COPIES
 //   The prefix list is parsed out of run-hook.mjs and the hook names out of
@@ -101,11 +101,15 @@ function loadRegistered() {
   return { names, perFile };
 }
 
+const REFERENCE = /run-hook\.mjs\s+([a-z0-9/._-]+)/g;
+let scannedFiles = 0;
+
 /** Every run-hook.mjs reference in skill and agent frontmatter. */
 function loadReferences() {
   const refs = new Map(); // name -> [source files]
   const add = (file, fm) => {
-    for (const m of fm.matchAll(/run-hook\.mjs\s+([a-z0-9/._-]+)/g)) {
+    scannedFiles++;
+    for (const m of fm.matchAll(REFERENCE)) {
       if (!refs.has(m[1])) refs.set(m[1], []);
       refs.get(m[1]).push(file);
     }
@@ -150,7 +154,12 @@ console.log(`  UNREGISTERED       : ${unregistered.length} (must be 0)`);
 // --- self-check: refuse to pass on an empty reading -------------------------
 if (prefixes.size === 0) fail('read 0 bundleMap prefixes; the scan is blind, not clean');
 if (registered.size === 0) fail('read 0 registered hooks; the scan is blind, not clean');
-if (refs.size === 0) fail('read 0 frontmatter references; the scan is blind, not clean');
+// The 2026-12-08 hook cut left no frontmatter reference, so an empty reading is
+// the expected one. A planted block proves the reader still sees a reference.
+const planted = frontmatter('---\ncommand: "x/run-hook.mjs skill/planted-probe"\n---\nbody run-hook.mjs skill/in-body\n');
+const seen = [...planted.matchAll(REFERENCE)].map((m) => m[1]);
+if (seen.join(',') !== 'skill/planted-probe') fail(`the reference reader is blind: planted block read as [${seen}]`);
+if (scannedFiles === 0) fail('scanned 0 skill and agent files; the scan is blind, not clean');
 const blind = perFile.filter((e) => !e.matched || e.count === 0);
 if (blind.length) {
   console.log('\n== BLIND ENTRY BUNDLES ==');

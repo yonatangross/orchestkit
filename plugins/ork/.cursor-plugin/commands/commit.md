@@ -15,7 +15,7 @@ allowed-tools: "Bash Read Write AskUserQuestion"
 
 # Smart Commit
 
-Host-neutral workflow. Invoke by skill name (`commit`). Claude Code slash routing, YAML hook loaders, and `.claude/chain` live in `skills/commit/references/claude-code.md`.
+Host-neutral workflow. Invoke by skill name (`commit`). Claude Code slash routing and `.claude/chain` live in `skills/commit/references/claude-code.md`.
 
 Simple, validated commit creation. Run checks locally, no agents needed for standard commits.
 

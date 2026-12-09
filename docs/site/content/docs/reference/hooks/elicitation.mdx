@@ -1,13 +1,13 @@
 ---
 title: "Elicitation"
-description: "Hooks triggered on Elicitation events (2 hooks)."
+description: "Hooks triggered on Elicitation events (1 hooks)."
 ---
 
 <span className="badge badge-gray">hook event</span>
 
 # Elicitation Hooks
 
-**2 hooks** registered for the `Elicitation` lifecycle event.
+**1 hooks** registered for the `Elicitation` lifecycle event.
 
 ```text title="Fires on"
 Elicitation
@@ -16,6 +16,5 @@ Elicitation
 | Hook | Matcher | Behavior | Description |
 |------|---------|----------|-------------|
 | <span id="hook--elicitation-elicitation-guard"></span>`elicitation-guard` | `*` | Blocks | Elicitation Guard, Blocks MCP elicitation forms that request secrets Fires on the CC `Elicitation` event (before the form is shown to the user). |
-| <span id="hook--lifecycle-webhook-forwarder"></span>`webhook-forwarder` | `*` | Fire-and-forget | Registered for every CC event type in hooks.json (async: true). Delegates to telemetry.emit() which fans out to pluggable sinks (JSONL local + HTTP remote). No-op when no sinks are active. |
 
-Previous: [PostCompact](/docs/reference/hooks/post-compact) | Next: [ElicitationResult](/docs/reference/hooks/elicitation-result)
+Previous: [PreToolUse](/docs/reference/hooks/pre-tool-use) | Next: [PostToolUse](/docs/reference/hooks/post-tool-use)

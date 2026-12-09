@@ -135,6 +135,13 @@ jobs:
         uses: ./.github/actions/setup
         with:
           build-plugins: 'false'
+          install-hooks-deps: 'true'
+
+      # The committed hook bundles are release-owned (#3578) and lag the source on
+      # a feature branch, so build them before running the hooks.
+      - name: Build hook bundles from source
+        working-directory: src/hooks
+        run: npm run build
 
       - name: Run Hook Unit Tests
         shell: bash
@@ -163,6 +170,11 @@ jobs:
         uses: ./.github/actions/setup
         with:
           build-plugins: 'false'
+          install-hooks-deps: 'true'
+
+      - name: Build hook bundles from source
+        working-directory: src/hooks
+        run: npm run build
 
       - name: Run Hook Chain Tests
         shell: bash

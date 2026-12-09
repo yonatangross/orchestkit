@@ -3,7 +3,7 @@
 Bridges lessons that live in CC-native user memory (`feedback_*.md`) into the
 runtime tool-invocation linter (#1883) **without a PR per lesson**. A
 `feedback_*.md` file can declare lint rules in a fenced JSON block; the
-PreToolUse linter (`pretool/tool-invocation-linter`) loads them, merges them
+PreToolUse linter (removed with the 2026-12-08 hook cut) loaded them, merges them
 with the static TypeScript registry, and emits a non-blocking advisory when a
 tool call matches.
 

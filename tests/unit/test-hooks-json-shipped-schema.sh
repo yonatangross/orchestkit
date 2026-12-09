@@ -16,7 +16,7 @@
 #   top-level: description, hooks, modules
 #   matcher-group / event array entry: matcher, hooks
 #   hook handler entry (union of documented command/http/mcp/prompt/agent fields):
-#     type, if, timeout, statusMessage, once,
+#     type, if, timeout, statusMessage, once, onFailure (CC 2.1.295, command and http hooks),
 #     command, args, async, asyncRewake, shell, continueOnBlock,
 #     url, headers, allowedEnvVars, server, tool, input, prompt, model
 #   (per-hook `if` is documented by CC; matcher-group `if` is NOT, see #4060/#4062)
@@ -51,7 +51,7 @@ const rel = process.argv[2];
 const TOP = new Set(["description", "hooks", "modules"]);
 const GROUP = new Set(["matcher", "hooks"]);
 const HOOK = new Set([
-  "type", "if", "timeout", "statusMessage", "once",
+  "type", "if", "timeout", "statusMessage", "once", "onFailure",
   "command", "args", "async", "asyncRewake", "shell", "continueOnBlock",
   "url", "headers", "allowedEnvVars", "server", "tool", "input",
   "prompt", "model",

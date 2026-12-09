@@ -91,12 +91,11 @@ else
 fi
 
 # 3. Negative control, #4060 shape: the exact "if" key CC reported, injected
-# at the exact group (PreToolUse[7]) the issue names. Must FAIL, and the
-# failure must name event, index, and key.
+# on a matcher group. Must FAIL, and the failure must name event, index, and key.
 node -e '
   const fs = require("fs");
   const d = JSON.parse(fs.readFileSync(process.argv[1], "utf8"));
-  d.hooks.PreToolUse[7].if = "AskUserQuestion(*)";
+  d.hooks.PreToolUse[0].if = "AskUserQuestion(*)";
   fs.writeFileSync(process.argv[2], JSON.stringify(d, null, 2));
 ' "$HOOKS_JSON" "$TMP/if-key.json"
 node "$VALIDATOR" "$TMP/if-key.json" > "$OUT" 2>&1 && rc=0 || rc=$?
@@ -109,8 +108,8 @@ else
   FAILED=$((FAILED + 1))
 fi
 CHECKED=$((CHECKED + 1))
-if grep -Fq 'hooks.PreToolUse[7] carries unknown key(s) "if"' "$OUT"; then
-  echo "PASS: failure names the if key at PreToolUse[7]"
+if grep -Fq 'hooks.PreToolUse[0] carries unknown key(s) "if"' "$OUT"; then
+  echo "PASS: failure names the if key at PreToolUse[0]"
 else
   echo "FAIL: SCHEMA KEYS failure missing the named event/index/key"
   grep "SCHEMA KEYS" "$OUT" | sed 's/^/    /' || echo "    (no SCHEMA KEYS line at all)"
@@ -122,13 +121,13 @@ fi
 node -e '
   const fs = require("fs");
   const d = JSON.parse(fs.readFileSync(process.argv[1], "utf8"));
-  const pr = d.hooks.PermissionRequest.findIndex(g => g.matcher === "Bash");
-  d.hooks.PermissionRequest[pr].conditions = ["Bash(git push*)"];
+  const at = d.hooks.PostToolUse.findIndex(g => g.matcher === "mcp__*");
+  d.hooks.PostToolUse[at].conditions = ["Bash(git push*)"];
   fs.writeFileSync(process.argv[2], JSON.stringify(d, null, 2));
 ' "$HOOKS_JSON" "$TMP/generic-key.json"
 node "$VALIDATOR" "$TMP/generic-key.json" > "$OUT" 2>&1 && rc=0 || rc=$?
 CHECKED=$((CHECKED + 1))
-if [[ "$rc" -eq 1 ]] && grep -Fq "Result: FAIL" "$OUT" && grep -Eq "PermissionRequest\[[0-9]+\] carries unknown key" "$OUT"; then
+if [[ "$rc" -eq 1 ]] && grep -Fq "Result: FAIL" "$OUT" && grep -Eq "PostToolUse\[[0-9]+\] carries unknown key" "$OUT"; then
   echo "PASS: fixture with generic unknown key fails validation, naming the entry"
 else
   echo "FAIL: validator did not fail on the generic-unknown-key fixture (exit $rc)"

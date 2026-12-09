@@ -31,8 +31,7 @@ HMAC format is verified end-to-end by the platform consumer.
 | Delivery | Batched, retry with exponential backoff and jitter, circuit breaker |
 | Extra sinks | `telemetry.sinks[]` in `.claude/settings.local.json`: `{ "type": "http", "url", "token", "hmacSecret"? }` |
 
-The SessionEnd `lifecycle/usage-summary-reporter` hook POSTs the enriched session summary
-to the same `webhookUrl` with the same token.
+ork ships no hook that POSTs a session summary. Wire your own HTTP hook if you need one.
 
 ## Quick Start
 

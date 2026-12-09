@@ -57,7 +57,7 @@ Run a script only when this prints `ORK_PLUGIN_DIR=<dir>`, and use that `<dir>` 
 
 # Verify Feature
 
-Host-neutral workflow. Invoke by skill name (`verify`). Claude Code slash routing, YAML hook loaders, and `.claude/chain` live in `skills/verify/references/claude-code.md`.
+Host-neutral workflow. Invoke by skill name (`verify`). Claude Code slash routing and `.claude/chain` live in `skills/verify/references/claude-code.md`.
 
 Comprehensive verification using parallel specialized agents with nuanced grading (0-10 scale) and improvement suggestions.
 

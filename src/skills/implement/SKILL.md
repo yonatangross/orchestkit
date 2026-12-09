@@ -35,7 +35,7 @@ paths:
 
 # Implement Feature
 
-Host-neutral workflow. Invoke by skill name (`implement`). Claude Code slash routing, YAML hook loaders, and `.claude/chain` live in `references/claude-code.md`.
+Host-neutral workflow. Invoke by skill name (`implement`). Claude Code slash routing and `.claude/chain` live in `references/claude-code.md`.
 
 Parallel subagent execution for feature implementation with scope control and reflection.
 
@@ -162,14 +162,6 @@ Scan codebase signals and classify into tiers 1-6 (Interview through Open Source
 
 Load tier details, workflow mapping, and orchestration mode: `Read("references/tier-classification.md")`
 
-**Project context, already loaded.** Claude Code ran these loaders when it opened this skill (a fork never runs frontmatter hooks, and a body step can be skipped, #4683). Keep each `additionalContext` below in mind. A blank line means that loader had nothing to add. If you see `[shell command execution disabled by policy]` instead, run `skill/project-convention-loader` and `skill/implement-standards-loader` yourself, each as `echo '{"hook_event_name":"PreToolUse","tool_name":"Bash","tool_input":{}}' | node "${CLAUDE_PLUGIN_ROOT}/hooks/bin/run-hook.mjs" <loader>`, and take the start sha from `git rev-parse HEAD`:
-
-!`echo '{"hook_event_name":"PreToolUse","tool_name":"Bash","tool_input":{}}' | node "${CLAUDE_SKILL_DIR}/../../hooks/bin/run-hook.mjs" skill/project-convention-loader 2>/dev/null || true`
-
-!`echo '{"hook_event_name":"PreToolUse","tool_name":"Bash","tool_input":{}}' | node "${CLAUDE_SKILL_DIR}/../../hooks/bin/run-hook.mjs" skill/implement-standards-loader 2>/dev/null || true`
-
-Start sha for the Phase 6 pattern check (`none` outside a repository or before the first commit): !`git rev-parse HEAD 2>/dev/null || echo none`
-
 ### Worktree Isolation (CC 2.1.49)
 
 For features touching 5+ files, offer worktree isolation to prevent conflicts with the main working tree:
@@ -284,8 +276,6 @@ TaskUpdate(taskId="2", status="completed")    # When done — repeat for each su
 | **10. Reflection** | Lessons learned, estimation accuracy | workflow-architect |
 
 Load agent prompts: `Read("references/agent-phases.md")`
-
-**Phase 6 pattern check.** The fork cannot run the enforcer per Write/Edit (#4683); pipe each changed file into `node "${CLAUDE_PLUGIN_ROOT}/hooks/bin/run-hook.mjs" skill/pattern-consistency-enforcer` once, as `Read("references/phase-6-pattern-check.md")` shows.
 
 For Agent Teams mode: `Read("references/agent-teams-phases.md")`
 > **Nested delegation (CC 2.1.172+):** Phase 4-6 specialist agents MAY be instructed to delegate a bounded sub-problem to their own declared sub-agents (e.g. backend-system-architect → database-engineer for schema design) instead of doing everything inline. Keep chains ≤ 3 levels deep; when sub-tasks are independent, flatten to parallel dispatch from this orchestrator. See chain-patterns Pattern 9 (CC 2.1.172+).

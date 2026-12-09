@@ -6,701 +6,96 @@
 # Image Paste Guard Tests
 # Issue #620: Image paste kills context window
 # ============================================================================
-# Behavioral tests for the 3-layer defense against oversized/binary prompts:
-#   Layer 1: run-hook.mjs MAX_STDIN_BYTES (512KB stdin cap)
-#   Layer 2: unified-dispatcher MAX_PROMPT_LENGTH + isImageOrBinaryPrompt()
-#
-# Tests verify that hooks:
-#   1. Return silent success for oversized prompts
-#   2. Return silent success for base64 image data
-#   3. Return silent success for data URI prompts
-#   4. Still work normally for regular text prompts
-#   5. Handle edge cases (just under limit, just over limit)
+# The surviving layer: run-hook.mjs caps stdin at 512KB (MAX_STDIN_BYTES), so a
+# huge payload cannot make a hook scan megabytes. An oversized call is refused
+# with a warning and ONE envelope. An oversized Bash call is blocked (the guard cannot
+# judge what it could not read); an oversized Write or Edit passes with no verdict.
 # ============================================================================
 
 set -euo pipefail
 
-export ORK_SESSION_IDENTITY=0
-
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_ROOT="$(cd "${SCRIPT_DIR}/../.." && pwd)"
-
 RUN_HOOK="$PROJECT_ROOT/src/hooks/bin/run-hook.mjs"
-
-# Colors
-RED='\033[0;31m'
-GREEN='\033[0;32m'
-YELLOW='\033[1;33m'
-CYAN='\033[0;36m'
-NC='\033[0m'
+HOOK='pretool/guards'
 
 TESTS_PASSED=0
 TESTS_FAILED=0
+log_pass() { echo "  ○ $1... PASS"; TESTS_PASSED=$((TESTS_PASSED + 1)); }
+log_fail() { echo "  ✗ $1... FAIL"; echo "    $2"; TESTS_FAILED=$((TESTS_FAILED + 1)); }
 
-log_pass() {
-    echo -e "  ${GREEN}○${NC} $1... ${GREEN}PASS${NC}"
-    TESTS_PASSED=$((TESTS_PASSED + 1))
-}
+[[ -f "$RUN_HOOK" ]] || { echo "FAIL: run-hook.mjs not found at $RUN_HOOK"; exit 1; }
 
-log_fail() {
-    echo -e "  ${RED}✗${NC} $1... ${RED}FAIL${NC}"
-    echo -e "    ${RED}$2${NC}"
-    TESTS_FAILED=$((TESTS_FAILED + 1))
-}
+WORK="$(mktemp -d "${TMPDIR:-/tmp}/ork.XXXXXX")"
+trap 'rm -rf "$WORK"' EXIT
+export CLAUDE_PROJECT_DIR="$WORK"
 
-# One-minute load average per online CPU, or empty when the host will not say.
-# Linux reads /proc/loadavg; macOS answers "sysctl -n vm.loadavg" with braces
-# around the triple, so strip them. getconf reports the online CPU count on
-# both. A missing or malformed reading returns empty and the caller keeps the
-# strict wall-clock budget instead of skipping on data it does not have.
-host_load_per_cpu() {
-    local load1 cpus
-    if [[ -r /proc/loadavg ]]; then
-        load1=$(cut -d' ' -f1 /proc/loadavg)
-    else
-        load1=$(sysctl -n vm.loadavg 2>/dev/null | awk '{gsub(/[{}]/, ""); print $1}' || true)
-    fi
-    cpus=$(getconf _NPROCESSORS_ONLN 2>/dev/null || true)
-    if [[ ! "$load1" =~ ^[0-9]+([.][0-9]+)?$ ]] || [[ ! "$cpus" =~ ^[0-9]+$ ]] || [[ "$cpus" -eq 0 ]]; then
-        echo ""
-        return 0
-    fi
-    awk -v l="$load1" -v c="$cpus" 'BEGIN { printf "%.2f\n", l / c }'
-}
-
-# Run a hook with given JSON input and return stdout.
-#
-# The per-hook budget honours ORK_HOOK_TIMEOUT (#4085). The default stays 5 s:
-# it is a real bound on hook latency, not a knob to loosen. Under pre-push's
-# parallel runner at 1-minute load 37, node did not answer inside 5 s and the
-# timeout produced an empty output that the assertions read as a wrong verdict.
-# Raise the env for one run on a loaded machine; do not raise the default.
-#
-# A budget kill is its OWN verdict (#4087, the shape #4086 gave hook_decision).
-# The old `|| true` threw the exit code away, so rc 124 surfaced as empty
-# output that read as a wrong guard verdict (QA, 2026-09-13: 3 cases reported
-# as "normal prompt processes without error ... FAIL" under a 2 s hook with
-# ORK_HOOK_TIMEOUT=1, with no line naming the timeout). On 124 the helper
-# answers ERROR on stdout, which fails every assertion shape in this file (it
-# is neither JSON nor silent success), and names the cause on stderr:
-#   hook '<name>' timed out after Ns (ORK_HOOK_TIMEOUT); no verdict was produced
-# The verdict is echoed rather than log_fail'ed because callers capture this
-# helper's stdout inside $( ): a counter increment there would run in a
-# subshell and never reach the summary. Returning 0 keeps `set -e` out of the
-# way; the caller's assertion decides. Partial output a killed process flushed
-# is likewise not a verdict, so ERROR replaces it. The 100 ms stdin watchdog
-# (#4085's other timeout shape) needs no handling here: this file feeds the
-# hook through a builtin echo, whose bytes are in the pipe before node spawns,
-# so the watchdog has no producer-side boot to race.
-run_hook_with_input() {
-    local hook_name="$1"
-    local json_input="$2"
-    local timeout_sec="${3:-${ORK_HOOK_TIMEOUT:-5}}"
-
-    local out rc=0
-    out=$(echo "$json_input" | timeout "${timeout_sec}" node "$RUN_HOOK" "$hook_name" 2>/dev/null) || rc=$?
-    if (( rc == 124 )); then
-        echo "hook '$hook_name' timed out after ${timeout_sec}s (ORK_HOOK_TIMEOUT); no verdict was produced" >&2
-        echo "ERROR"
-        return 0
-    fi
-    printf '%s' "$out"
-    return 0
-}
-
-# Check if output indicates silent success (continue=true, suppressOutput=true)
-is_silent_success() {
-    local output="$1"
-    if [[ -z "$output" ]]; then
-        return 1
-    fi
-    local cont suppress
-    cont=$(echo "$output" | jq -r '.continue' 2>/dev/null)
-    suppress=$(echo "$output" | jq -r '.suppressOutput' 2>/dev/null)
-    [[ "$cont" == "true" && "$suppress" == "true" ]]
-}
-
-# Check if output has additionalContext (hook actually processed the prompt)
-has_additional_context() {
-    local output="$1"
-    local ctx
-    ctx=$(echo "$output" | jq -r '.hookSpecificOutput.additionalContext // empty' 2>/dev/null)
-    [[ -n "$ctx" ]]
-}
-
-# Generate a string of N characters
-generate_string() {
-    local length="$1"
-    local char="${2:-a}"
-    printf '%0.s'"$char" $(seq 1 "$length")
-}
-
-# Generate fake base64 content (continuous A-Za-z0-9+/= chars)
-generate_base64_block() {
-    local length="$1"
-    # Use a repeating base64-like pattern
-    local pattern="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
-    local result=""
-    while [[ ${#result} -lt "$length" ]]; do
-        result="${result}${pattern}"
-    done
-    echo "${result:0:$length}"
-}
-
-echo ""
-echo -e "${CYAN}════════════════════════════════════════════════════════════════${NC}"
-echo -e "${CYAN}  Image Paste Guard Tests (Issue #620)${NC}"
-echo -e "${CYAN}════════════════════════════════════════════════════════════════${NC}"
-
-# Check prerequisites
-if [[ ! -f "$RUN_HOOK" ]]; then
-    echo -e "${RED}SKIP: run-hook.mjs not found at $RUN_HOOK${NC}"
-    exit 0
-fi
-
-if ! command -v timeout >/dev/null 2>&1 && ! command -v gtimeout >/dev/null 2>&1; then
-    # macOS without coreutils — redefine timeout as direct exec
-    timeout() { shift; "$@"; }
-fi
-
-# Redefine timeout to use gtimeout on macOS if available
-if ! command -v timeout >/dev/null 2>&1 && command -v gtimeout >/dev/null 2>&1; then
-    timeout() { gtimeout "$@"; }
-fi
-
-# ============================================================================
-# Layer 2: unified-dispatcher prompt guard tests
-# ============================================================================
-
-echo ""
-echo -e "  ${CYAN}Layer 2: unified-dispatcher prompt guards${NC}"
-echo ""
-
-# Test 1: Normal text prompt processes normally
-test_normal_prompt() {
-    local input='{"prompt":"implement a new login feature using JWT","tool_name":"","session_id":"test","tool_input":{}}'
-    local output
-    output=$(run_hook_with_input "prompt/unified-dispatcher" "$input")
-    if [[ -n "$output" ]] && echo "$output" | jq -e '.continue' >/dev/null 2>&1; then
-        log_pass "normal text prompt processes without error"
-    else
-        log_fail "normal text prompt processes without error" "Got: $output"
-    fi
-}
-test_normal_prompt
-
-# Test 2: Oversized prompt (>50K chars) returns silent success
-test_oversized_prompt() {
-    local big_text
-    big_text=$(generate_string 60000)
-    local input
-    input=$(jq -n --arg p "$big_text" '{"prompt":$p,"tool_name":"","session_id":"test","tool_input":{}}')
-    local output
-    output=$(run_hook_with_input "prompt/unified-dispatcher" "$input" 10)
-    if is_silent_success "$output"; then
-        log_pass "oversized prompt (60K chars) returns silent success"
-    else
-        log_fail "oversized prompt (60K chars) returns silent success" "Got: $output"
-    fi
-}
-test_oversized_prompt
-
-# Test 3: Base64 image data returns silent success
-test_base64_prompt() {
-    local b64_data
-    b64_data=$(generate_base64_block 2000)
-    local input
-    input=$(jq -n --arg p "$b64_data" '{"prompt":$p,"tool_name":"","session_id":"test","tool_input":{}}')
-    local output
-    output=$(run_hook_with_input "prompt/unified-dispatcher" "$input")
-    if is_silent_success "$output"; then
-        log_pass "base64 image data (2KB) returns silent success"
-    else
-        log_fail "base64 image data (2KB) returns silent success" "Got: $output"
-    fi
-}
-test_base64_prompt
-
-# Test 4: Data URI prompt returns silent success
-test_data_uri_prompt() {
-    local b64_block
-    b64_block=$(generate_base64_block 2000)
-    local data_uri="data:image/png;base64,${b64_block}"
-    local input
-    input=$(jq -n --arg p "$data_uri" '{"prompt":$p,"tool_name":"","session_id":"test","tool_input":{}}')
-    local output
-    output=$(run_hook_with_input "prompt/unified-dispatcher" "$input")
-    if is_silent_success "$output"; then
-        log_pass "data:image/png URI returns silent success"
-    else
-        log_fail "data:image/png URI returns silent success" "Got: $output"
-    fi
-}
-test_data_uri_prompt
-
-# Test 5: Short base64 (under 500 chars) is NOT blocked (could be normal text)
-test_short_base64_not_blocked() {
-    local short_b64
-    short_b64=$(generate_base64_block 200)
-    local input
-    input=$(jq -n --arg p "$short_b64" '{"prompt":$p,"tool_name":"","session_id":"test","tool_input":{}}')
-    local output
-    output=$(run_hook_with_input "prompt/unified-dispatcher" "$input")
-    # Should NOT be blocked — short base64 could be normal text
-    if [[ -n "$output" ]] && echo "$output" | jq -e '.continue' >/dev/null 2>&1; then
-        log_pass "short base64 (200 chars) is not blocked"
-    else
-        log_fail "short base64 (200 chars) is not blocked" "Got: $output"
-    fi
-}
-test_short_base64_not_blocked
-
-# Test 6: Prompt with non-printable chars (binary data) returns silent success
-test_binary_prompt() {
-    # Create a prompt that's >30% non-printable (simulate binary)
-    # Use a mix of printable and non-printable chars
-    local binary_prompt
-    binary_prompt=$(python3 -c "
-import sys, json
-# 70% non-printable (null bytes), 30% printable
-data = '\\x00' * 700 + 'a' * 300 + '\\x00' * 500
-print(data)
-" 2>/dev/null || echo "")
-    if [[ -z "$binary_prompt" ]]; then
-        log_pass "binary prompt detection (skipped - python3 unavailable)"
-        return
-    fi
-    local input
-    input=$(jq -n --arg p "$binary_prompt" '{"prompt":$p,"tool_name":"","session_id":"test","tool_input":{}}')
-    local output
-    output=$(run_hook_with_input "prompt/unified-dispatcher" "$input")
-    if is_silent_success "$output"; then
-        log_pass "binary (non-printable) prompt returns silent success"
-    else
-        log_fail "binary (non-printable) prompt returns silent success" "Got: $output"
-    fi
-}
-test_binary_prompt
-
-# ============================================================================
-# Layer 1: run-hook.mjs stdin cap tests
-# ============================================================================
-
-echo ""
-echo -e "  ${CYAN}Layer 1: run-hook.mjs stdin size cap${NC}"
-echo ""
-
-# Test 11: Verify MAX_STDIN_BYTES constant exists in run-hook.mjs
-test_stdin_cap_exists() {
-    if grep -q "MAX_STDIN_BYTES" "$RUN_HOOK"; then
-        log_pass "MAX_STDIN_BYTES constant defined in run-hook.mjs"
-    else
-        log_fail "MAX_STDIN_BYTES constant defined in run-hook.mjs" "Constant not found"
-    fi
-}
-test_stdin_cap_exists
-
-# Test 12: Verify stdin cap triggers process.stdin.destroy()
-test_stdin_destroy_on_cap() {
-    if grep -q "process.stdin.destroy" "$RUN_HOOK"; then
-        log_pass "stdin.destroy() called when cap exceeded"
-    else
-        log_fail "stdin.destroy() called when cap exceeded" "Pattern not found"
-    fi
-}
-test_stdin_destroy_on_cap
-
-# Test 13: Verify incremental byte counter (not recalculating full input each chunk)
-test_byte_length_check() {
-    if grep -q "inputBytes" "$RUN_HOOK" && grep -q "Buffer.byteLength" "$RUN_HOOK"; then
-        log_pass "uses incremental byte counter for accurate size check"
-    else
-        log_fail "uses incremental byte counter for accurate size check" "Pattern not found"
-    fi
-}
-test_byte_length_check
-
-# ============================================================================
-# Source code guard verification
-# ============================================================================
-
-echo ""
-echo -e "  ${CYAN}Source code guard verification${NC}"
-echo ""
-
-# Test 14: unified-dispatcher imports MAX_PROMPT_LENGTH from shared lib
-test_dispatcher_has_max_length() {
-    if grep -q "MAX_PROMPT_LENGTH" "$PROJECT_ROOT/src/hooks/src/prompt/unified-dispatcher.ts"; then
-        log_pass "unified-dispatcher uses MAX_PROMPT_LENGTH"
-    else
-        log_fail "unified-dispatcher uses MAX_PROMPT_LENGTH" "Constant not found"
-    fi
-}
-test_dispatcher_has_max_length
-
-# Test 15: unified-dispatcher imports isImageOrBinaryPrompt from shared lib
-test_dispatcher_has_image_detect() {
-    if grep -q "isImageOrBinaryPrompt" "$PROJECT_ROOT/src/hooks/src/prompt/unified-dispatcher.ts"; then
-        log_pass "unified-dispatcher uses isImageOrBinaryPrompt()"
-    else
-        log_fail "unified-dispatcher uses isImageOrBinaryPrompt()" "Function not found"
-    fi
-}
-test_dispatcher_has_image_detect
-
-# Test 16: shared lib defines isImageOrBinaryPrompt with data URI check
-test_image_detect_checks_data_uri() {
-    if grep -q 'data:image' "$PROJECT_ROOT/src/hooks/src/lib/prompt-guards.ts"; then
-        log_pass "isImageOrBinaryPrompt checks data:image/ URI"
-    else
-        log_fail "isImageOrBinaryPrompt checks data:image/ URI" "Pattern not found"
-    fi
-}
-test_image_detect_checks_data_uri
-
-# Test 19: shared lib checks base64 blocks
-test_image_detect_checks_base64() {
-    if grep -q 'A-Za-z0-9+/=' "$PROJECT_ROOT/src/hooks/src/lib/prompt-guards.ts"; then
-        log_pass "isImageOrBinaryPrompt checks base64 character blocks"
-    else
-        log_fail "isImageOrBinaryPrompt checks base64 character blocks" "Pattern not found"
-    fi
-}
-test_image_detect_checks_base64
-
-# Test 20: shared lib checks non-printable ratio
-test_image_detect_checks_nontext() {
-    if grep -q 'nonText' "$PROJECT_ROOT/src/hooks/src/lib/prompt-guards.ts"; then
-        log_pass "isImageOrBinaryPrompt checks non-text content ratio"
-    else
-        log_fail "isImageOrBinaryPrompt checks non-text content ratio" "Pattern not found"
-    fi
-}
-test_image_detect_checks_nontext
-
-# ============================================================================
-# Performance regression test
-# ============================================================================
-
-echo ""
-echo -e "  ${CYAN}Performance: oversized prompt latency${NC}"
-echo ""
-
-# Test 21: Oversized prompt completes in under 500ms
-test_oversized_prompt_latency() {
-    local big_text
-    big_text=$(generate_string 60000)
-    local input
-    input=$(jq -n --arg p "$big_text" '{"prompt":$p,"tool_name":"","session_id":"test","tool_input":{}}')
-    # SIZE-DELTA bound, not a ratio (#4024, corrected after review).
-    #
-    # This began as a hard `< 500ms`, which failed under load for reasons the
-    # test does not care about. My first fix divided by a baseline run, and that
-    # was WRONG: process startup is ADDITIVE, not multiplicative. With a 100ms
-    # startup-dominated baseline, `baseline * 3 + 150` is a 450ms budget, so a
-    # regression that genuinely scans all 60K in 120ms sails through. That
-    # traded a flaky test for a weak one.
-    #
-    # Startup cancels under SUBTRACTION, not division. Run the same hook twice
-    # in the same regime, once on a tiny prompt and once on the 60K one, and
-    # bound the DIFFERENCE. Identical spawn cost appears in both terms and
-    # disappears from the delta, leaving only work that scales with payload
-    # size, which is exactly what "does the guard short-circuit" means.
-    # GH-4130 samples three alternating small then big rounds because host
-    # scheduling noise can inflate either side of a single pair. The minimum
-    # delta keeps the least-interfered observation because noise only adds cost.
-    local small_input
-    small_input=$(jq -n '{"prompt":"hello","tool_name":"","session_id":"test","tool_input":{}}')
-
-    local round s0 s1 small_ms b0 b1 big_ms delta_ms delta_budget_ms
-    local small_out big_out minimum_delta_ms
-    local deltas=()
-    for round in 1 2 3; do
-        s0=$(python3 -c "import time; print(int(time.time()*1000))")
-        small_out=$(run_hook_with_input "prompt/unified-dispatcher" "$small_input" 5)
-        s1=$(python3 -c "import time; print(int(time.time()*1000))")
-        small_ms=$((s1 - s0))
-
-        b0=$(python3 -c "import time; print(int(time.time()*1000))")
-        big_out=$(run_hook_with_input "prompt/unified-dispatcher" "$input" 5)
-        b1=$(python3 -c "import time; print(int(time.time()*1000))")
-        big_ms=$((b1 - b0))
-
-        # A budget kill answers the ERROR token (GH-4087). The old form sent the
-        # helper's stdout to /dev/null, so that verdict never reached an assertion:
-        # with both runs killed the wall-clock delta floors near 0 and this case
-        # logged PASS on a hook that never answered. A timeout here is a FAIL that
-        # names which run timed out, never a skip; the delta below is judged only
-        # when both runs actually answered.
-        if [[ "$small_out" == "ERROR" || "$big_out" == "ERROR" ]]; then
-            local timed_out=""
-            [[ "$small_out" == "ERROR" ]] && timed_out="trivial (small) run"
-            [[ "$big_out" == "ERROR" ]] && timed_out="${timed_out:+${timed_out} and }oversized (big) run"
-            log_fail "oversized prompt latency run hit the hook budget" \
-                     "hook timed out after 5s in the ${timed_out}; no delta is measurable"
-            return
+# make_payload <padding bytes> <file> [tool] [late]: a destructive command plus padding.
+# With "late" the tool_name key comes after the padding, past the 512KB cap.
+make_payload() {
+    local tool="${3:-Bash}"
+    {
+        if [[ "${4:-}" == late ]]; then
+            printf '{"padding":"'
+            head -c "$1" /dev/zero | tr '\0' 'A'
+            printf '","tool_name":"%s","tool_input":{"command":"terraform destroy"}}' "$tool"
+        else
+            printf '{"tool_name":"%s","tool_input":{"command":"terraform destroy"},"padding":"' "$tool"
+            head -c "$1" /dev/zero | tr '\0' 'A'
+            printf '"}'
         fi
-
-        delta_ms=$((big_ms - small_ms))
-        # Scheduler jitter between two spawns can make the delta slightly negative;
-        # that is still a short-circuit, so floor it at zero.
-        [[ "$delta_ms" -lt 0 ]] && delta_ms=0
-        deltas[$((round - 1))]=$delta_ms
-    done
-
-    minimum_delta_ms=${deltas[0]}
-    for delta_ms in "${deltas[@]}"; do
-        [[ "$delta_ms" -lt "$minimum_delta_ms" ]] && minimum_delta_ms=$delta_ms
-    done
-
-    # Load gate (#4416 pre-push follow-up). Sustained CPU saturation inflates
-    # even short-circuit wall clock, and no quiet-machine bound can absorb it:
-    # on 2026-09-25 pre-push measured +322ms for the least-interfered delta at
-    # a sustained 1-minute load of 47.75. Above 1.5 runnable tasks per online
-    # CPU the wall clock measures the scheduler, not the guard, so the delta
-    # verdict below is skipped and reported with its observations instead of
-    # failing. Everything functional stays: the rounds above ran, the ERROR
-    # check above still fails loud when the hook misses its 5s budget, and the
-    # observed deltas land in the log either way. A quiet host (CI runner,
-    # idle dev box) sits far below the threshold and keeps the strict bound.
-    local load_per_cpu load_gate
-    load_gate=1.50
-    load_per_cpu=$(host_load_per_cpu)
-    if [[ -n "$load_per_cpu" ]] && [[ "$(awk -v l="$load_per_cpu" -v g="$load_gate" 'BEGIN { print (l > g) ? 1 : 0 }')" == "1" ]]; then
-        log_pass "oversized prompt latency delta skipped under sustained load (${load_per_cpu} runnable tasks per CPU over the ${load_gate} gate); the hook answered every round; observed deltas: +${deltas[0]}ms, +${deltas[1]}ms, +${deltas[2]}ms"
-        return
-    fi
-
-    # 120ms of ADDITIONAL time for 60K more input. A guard that short-circuits
-    # lands within a few ms; one that scans the payload does not. The bound is
-    # about payload work only, and the load gate above decides whether this
-    # host's wall clock is quiet enough to judge it.
-    delta_budget_ms=120
-    if [[ "$minimum_delta_ms" -lt "$delta_budget_ms" ]]; then
-        log_pass "oversized prompt costs +${minimum_delta_ms}ms over trivial (budget +${delta_budget_ms}ms)"
-    else
-        log_fail "oversized prompt costs +${minimum_delta_ms}ms over trivial (budget +${delta_budget_ms}ms)" \
-                 "60K of extra input should be short-circuited, not scanned; observed deltas: +${deltas[0]}ms, +${deltas[1]}ms, +${deltas[2]}ms"
-    fi
-}
-test_oversized_prompt_latency
-
-# ============================================================================
-# Edge case tests (Issue #620 PR improvements)
-# ============================================================================
-
-echo ""
-echo -e "  ${CYAN}Edge Cases: additional boundary tests${NC}"
-echo ""
-
-# Test 22: Mixed base64+text should block (base64 block >1KB embedded in text)
-test_mixed_base64_text() {
-    local b64_block
-    b64_block=$(generate_base64_block 2000)
-    local mixed_prompt="implement auth with ${b64_block} using JWT"
-    local input
-    input=$(jq -n --arg p "$mixed_prompt" '{"prompt":$p,"tool_name":"","session_id":"test","tool_input":{}}')
-    local output
-    output=$(run_hook_with_input "prompt/unified-dispatcher" "$input")
-    if is_silent_success "$output"; then
-        log_pass "mixed base64+text (2KB base64 embedded) returns silent success"
-    else
-        log_fail "mixed base64+text (2KB base64 embedded) returns silent success" "Got: $output"
-    fi
-}
-test_mixed_base64_text
-
-# Test 23: Exactly 50,000 chars — boundary test (> not >=, should process)
-test_exact_boundary() {
-    local boundary_text
-    boundary_text=$(generate_string 50000)
-    local input
-    input=$(jq -n --arg p "$boundary_text" '{"prompt":$p,"tool_name":"","session_id":"test","tool_input":{}}')
-    local output
-    output=$(run_hook_with_input "prompt/unified-dispatcher" "$input" 10)
-    # Exactly 50K should NOT be blocked (guard is > not >=)
-    if [[ -n "$output" ]] && echo "$output" | jq -e '.continue' >/dev/null 2>&1; then
-        log_pass "exactly 50,000 chars processes normally (boundary: > not >=)"
-    else
-        log_fail "exactly 50,000 chars processes normally (boundary: > not >=)" "Got: $output"
-    fi
-}
-test_exact_boundary
-
-# Test 24: Unicode/emoji-heavy prompt should NOT trigger binary detection
-test_unicode_emoji() {
-    # Build a prompt with lots of 4-byte UTF-8 emoji — should be treated as text
-    local emoji_prompt
-    emoji_prompt=$(python3 -c "print('Check this out ' + '🎉🚀💡🔥✨' * 100 + ' and implement it')" 2>/dev/null || echo "")
-    if [[ -z "$emoji_prompt" ]]; then
-        log_pass "unicode/emoji prompt (skipped — python3 unavailable)"
-        return
-    fi
-    local input
-    input=$(jq -n --arg p "$emoji_prompt" '{"prompt":$p,"tool_name":"","session_id":"test","tool_input":{}}')
-    local output
-    output=$(run_hook_with_input "prompt/unified-dispatcher" "$input")
-    # Emoji is valid text — should NOT be blocked
-    if [[ -n "$output" ]] && echo "$output" | jq -e '.continue' >/dev/null 2>&1; then
-        log_pass "unicode/emoji-heavy prompt is not blocked"
-    else
-        log_fail "unicode/emoji-heavy prompt is not blocked" "Got: $output"
-    fi
-}
-test_unicode_emoji
-
-# Test 25: Malformed data URI (no slash) should NOT trigger data URI check
-test_malformed_data_uri() {
-    local b64_block
-    b64_block=$(generate_base64_block 200)
-    local malformed="data:imagepng;base64,${b64_block}"
-    local input
-    input=$(jq -n --arg p "$malformed" '{"prompt":$p,"tool_name":"","session_id":"test","tool_input":{}}')
-    local output
-    output=$(run_hook_with_input "prompt/unified-dispatcher" "$input")
-    # Malformed data URI (no slash) should NOT match ^data:image/
-    if [[ -n "$output" ]] && echo "$output" | jq -e '.continue' >/dev/null 2>&1; then
-        log_pass "malformed data URI (no slash) is not blocked by data URI check"
-    else
-        log_fail "malformed data URI (no slash) is not blocked by data URI check" "Got: $output"
-    fi
-}
-test_malformed_data_uri
-
-# Test 26: Base64 at position 5001+ is NOT detected (validates .slice(0,5000) boundary)
-test_base64_beyond_slice() {
-    local prefix
-    prefix=$(generate_string 5100 "x")
-    local b64_tail
-    b64_tail=$(generate_base64_block 2000)
-    local prompt_text="${prefix}${b64_tail}"
-    local input
-    input=$(jq -n --arg p "$prompt_text" '{"prompt":$p,"tool_name":"","session_id":"test","tool_input":{}}')
-    local output
-    output=$(run_hook_with_input "prompt/unified-dispatcher" "$input" 10)
-    # Base64 starts at position 5100, beyond the .slice(0, 5000) — should NOT be detected
-    if [[ -n "$output" ]] && echo "$output" | jq -e '.continue' >/dev/null 2>&1; then
-        log_pass "base64 beyond .slice(0,5000) boundary is not detected"
-    else
-        log_fail "base64 beyond .slice(0,5000) boundary is not detected" "Got: $output"
-    fi
-}
-test_base64_beyond_slice
-
-# ============================================================================
-# Shared lib verification
-# ============================================================================
-
-echo ""
-echo -e "  ${CYAN}Shared lib: prompt-guards.ts${NC}"
-echo ""
-
-# Test 27: prompt-guards.ts exists and exports both guard functions
-test_shared_lib_exists() {
-    local lib_path="$PROJECT_ROOT/src/hooks/src/lib/prompt-guards.ts"
-    if [[ -f "$lib_path" ]] && grep -q "export function isImageOrBinaryPrompt" "$lib_path" && grep -q "export const MAX_PROMPT_LENGTH" "$lib_path"; then
-        log_pass "prompt-guards.ts exports isImageOrBinaryPrompt + MAX_PROMPT_LENGTH"
-    else
-        log_fail "prompt-guards.ts exports isImageOrBinaryPrompt + MAX_PROMPT_LENGTH" "File or exports not found"
-    fi
-}
-test_shared_lib_exists
-
-# Test 28: unified-dispatcher imports from shared lib (no local definition)
-test_dispatcher_uses_shared_lib() {
-    local file="$PROJECT_ROOT/src/hooks/src/prompt/unified-dispatcher.ts"
-    if grep -q "from '../lib/prompt-guards" "$file" && ! grep -q "function isImageOrBinaryPrompt" "$file"; then
-        log_pass "unified-dispatcher imports from prompt-guards (no local dupe)"
-    else
-        log_fail "unified-dispatcher imports from prompt-guards (no local dupe)" "Still has local definition"
-    fi
-}
-test_dispatcher_uses_shared_lib
-
-# ============================================================================
-# Hook budget: a timeout is its own verdict (GH-4087)
-# ============================================================================
-
-echo ""
-echo -e "  ${CYAN}Hook budget: timeout verdict (GH-4087)${NC}"
-echo ""
-
-# The budget needs a REAL timeout binary. The shims above paper over their
-# absence by running hooks bare, and a hook that never answers would hang this
-# suite forever instead of failing it, so the case below reports SKIP on such
-# a box, the same trade test-hook-decision-timeout.sh makes (#4086).
-# `type -t` answers "file" for a binary on PATH, "function" for the shims.
-have_real_timeout() {
-    [[ "$(type -t timeout 2>/dev/null)" == "file" || "$(type -t gtimeout 2>/dev/null)" == "file" ]]
+    } >"$2"
 }
 
-# Fake a hanging hook: point RUN_HOOK at a script whose event loop never
-# drains and run under a 1 s budget. The helper must answer ERROR with the
-# cause naming the budget, not a guard verdict and not a swallowed empty
-# output (the #4087 defect read those as "normal prompt processes ... FAIL").
-test_hanging_hook_timeout() {
-    if ! have_real_timeout; then
-        log_pass "hanging hook is reported as a timeout (skipped - no timeout binary on this box)"
-        return
-    fi
-    # BSD mktemp randomizes only trailing X's, so a ".mjs" suffix after them
-    # made one fixed path that concurrent runs collided on. Renaming a reserved
-    # file to "$base.mjs" instead left that derived path unreserved in a shared
-    # TMPDIR, where another local user could swap it before node ran it (Vercel
-    # Security Review, row 16 finding 2). The runner and the stderr capture live in
-    # a private directory (mktemp -d, mode 0700); under `set -e` a failed mktemp
-    # or write stops the test.
-    local hang_dir hang_runner
-    hang_dir=$(mktemp -d "${TMPDIR:-/tmp}/ork-hang.XXXXXX")
-    hang_runner="$hang_dir/hang-runner.mjs"
-    printf 'setInterval(() => {}, 1000);\n' > "$hang_runner"
-    local saved_run_hook="$RUN_HOOK"
-    RUN_HOOK="$hang_runner"
-    local err_file output
-    err_file="$hang_dir/stderr.txt"
-    output=$(run_hook_with_input "prompt/unified-dispatcher" '{"prompt":"hello","tool_name":"","session_id":"test","tool_input":{}}' 1 2>"$err_file")
-    RUN_HOOK="$saved_run_hook"
-    if [[ "$output" == "ERROR" ]]; then
-        log_pass "hanging hook answers ERROR, not a guard verdict (got [$output])"
+# run_payload <file> <mode: file|pipe>: sets OUT, ERR, RC.
+run_payload() {
+    RC=0
+    if [[ "$2" == pipe ]]; then
+        OUT=$(cat "$1" | node "$RUN_HOOK" "$HOOK" 2>"$WORK/err") || RC=$?
     else
-        log_fail "hanging hook answers ERROR, not a guard verdict" "Got: $output"
+        OUT=$(node "$RUN_HOOK" "$HOOK" <"$1" 2>"$WORK/err") || RC=$?
     fi
-    if grep -qF "timed out after 1s (ORK_HOOK_TIMEOUT)" "$err_file"; then
-        log_pass "stderr names the cause: $(grep -o 'timed out after [0-9]*s[^;]*' "$err_file" | head -1)"
-    else
-        log_fail "stderr names the timeout cause" "Got: $(tr '\n' ' ' <"$err_file")"
-    fi
-    rm -rf "$hang_dir"
+    ERR=$(cat "$WORK/err")
 }
-test_hanging_hook_timeout
 
-# And the same payload under a real budget still reaches the REAL hook, so the
-# ERROR path did not leave the helper unable to deliver a normal verdict.
-test_normal_verdict_after_timeout_path() {
-    local input='{"prompt":"hello","tool_name":"","session_id":"test","tool_input":{}}'
-    local output
-    output=$(run_hook_with_input "prompt/unified-dispatcher" "$input" 10)
-    if [[ -n "$output" ]] && echo "$output" | jq -e '.continue' >/dev/null 2>&1; then
-        log_pass "normal verdict still delivered after the ERROR path exists"
-    else
-        log_fail "normal verdict still delivered after the ERROR path exists" "Got: $output"
-    fi
-}
-test_normal_verdict_after_timeout_path
+envelopes() { printf '%s\n' "$OUT" | jq -s 'length'; }
 
-# ============================================================================
-# SUMMARY
-# ============================================================================
+make_payload 1000 "$WORK/small.json"
+make_payload 600000 "$WORK/big.json"
 
-echo ""
-echo -e "${CYAN}════════════════════════════════════════════════════════════════${NC}"
-echo -e "  Total: $((TESTS_PASSED + TESTS_FAILED))  |  Passed: ${GREEN}${TESTS_PASSED}${NC}  |  Failed: ${RED}${TESTS_FAILED}${NC}"
-echo -e "${CYAN}════════════════════════════════════════════════════════════════${NC}"
-
-if [[ $TESTS_FAILED -gt 0 ]]; then
-    echo -e "  ${RED}FAIL${NC}: Image paste guard tests failed"
-    exit 1
+run_payload "$WORK/small.json" file
+if [[ $RC -eq 0 && "$OUT" == *'"permissionDecision":"deny"'* ]]; then
+    log_pass "control: an in-budget payload is read and judged"
 else
-    echo -e "  ${GREEN}ALL TESTS PASSED!${NC}"
-    exit 0
+    log_fail "control: an in-budget payload is read and judged" "rc=$RC out=$OUT"
 fi
+
+make_payload 600000 "$WORK/big-write.json" Write
+make_payload 600000 "$WORK/big-late.json" Bash late
+
+blocked() { [[ $RC -eq 0 && "$ERR" == *"stdin truncated"* && "$(envelopes)" == "1" && "$OUT" == *'"permissionDecision":"deny"'* ]]; }
+
+for mode in file pipe; do
+    run_payload "$WORK/big.json" "$mode"
+    if blocked; then
+        log_pass "oversized Bash payload ($mode) is blocked with one envelope"
+    else
+        log_fail "oversized Bash payload ($mode) is blocked with one envelope" "rc=$RC err=$ERR out=${OUT:0:300}"
+    fi
+    run_payload "$WORK/big-late.json" "$mode"
+    if blocked; then
+        log_pass "oversized payload with tool_name past the cap ($mode) is blocked"
+    else
+        log_fail "oversized payload with tool_name past the cap ($mode) is blocked" "rc=$RC err=$ERR out=${OUT:0:300}"
+    fi
+    run_payload "$WORK/big-write.json" "$mode"
+    if [[ $RC -eq 0 && "$ERR" == *"stdin truncated"* && "$(envelopes)" == "1" && "$OUT" != *'"permissionDecision"'* ]]; then
+        log_pass "oversized Write payload ($mode) passes with one envelope and no verdict"
+    else
+        log_fail "oversized Write payload ($mode) passes with one envelope and no verdict" "out=${OUT:0:400}"
+    fi
+done
+
+echo ""
+echo "  Total: $((TESTS_PASSED + TESTS_FAILED))  |  Passed: $TESTS_PASSED  |  Failed: $TESTS_FAILED"
+[[ $TESTS_FAILED -eq 0 ]]

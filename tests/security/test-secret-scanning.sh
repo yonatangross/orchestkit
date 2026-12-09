@@ -33,7 +33,7 @@ log_section() { echo -e "\n${YELLOW}$1${NC}"; }
 # ORK_HOOK_RUNNER swaps the runner for a stub; only
 # tests/unit/test-security-starved-stdin-harness-error.sh sets it.
 RUNNER="${ORK_HOOK_RUNNER:-$PROJECT_ROOT/src/hooks/bin/run-hook.mjs}"
-SCANNER_KEY='pretool/write-edit/content-secret-scanner'
+SCANNER_KEY='pretool/guards'
 
 # Printed instead of the hook's answer when the run-hook.mjs stdin watchdog
 # fired: the hook ran on {} and its answer is not a verdict (#3415, #4352).

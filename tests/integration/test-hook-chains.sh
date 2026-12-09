@@ -67,7 +67,7 @@ run_hook_chain() {
     local hooks=$(get_hooks_for_event "$event" "$matcher")
     if [[ -z "$hooks" ]]; then
         echo "  No hooks configured for this chain"
-        return 0
+        return 1
     fi
 
     local chain_input="$input"
@@ -134,19 +134,10 @@ run_hook_chain() {
 echo -e "${CYAN}Testing PreToolUse Chains${NC}"
 echo "=========================================="
 
-# Test Read chain
-echo ""
-read_input='{"tool_name":"Read","tool_input":{"file_path":"'"$PROJECT_ROOT"'/README.md"},"session_id":"test"}'
-if run_hook_chain "PreToolUse" "Read|Write|Edit|Glob|Grep" "$read_input" 0; then
-    PASSED=$((PASSED + 1))
-else
-    FAILED=$((FAILED + 1))
-fi
-
-# Test Bash chain (safe command)
+# Test the guard chain (safe command)
 echo ""
 bash_input='{"tool_name":"Bash","tool_input":{"command":"git status"},"session_id":"test"}'
-if run_hook_chain "PreToolUse" "Bash" "$bash_input" 0; then
+if run_hook_chain "PreToolUse" "Bash|Write|Edit" "$bash_input" 0; then
     PASSED=$((PASSED + 1))
 else
     FAILED=$((FAILED + 1))
@@ -156,10 +147,17 @@ echo ""
 echo -e "${CYAN}Testing PostToolUse Chains${NC}"
 echo "=========================================="
 
-# Test universal PostToolUse chain
+# Test both PostToolUse chains
 echo ""
-post_input='{"tool_name":"Read","tool_output":"test content","exit_code":0,"session_id":"test"}'
-if run_hook_chain "PostToolUse" "*" "$post_input" 0; then
+post_input='{"tool_name":"Read","tool_response":"test content","session_id":"test"}'
+if run_hook_chain "PostToolUse" "Read|Bash|Grep|Glob" "$post_input" 0; then
+    PASSED=$((PASSED + 1))
+else
+    FAILED=$((FAILED + 1))
+fi
+echo ""
+mcp_input='{"tool_name":"mcp__probe__x","tool_response":"test content","session_id":"test"}'
+if run_hook_chain "PostToolUse" "mcp__*" "$mcp_input" 0; then
     PASSED=$((PASSED + 1))
 else
     FAILED=$((FAILED + 1))

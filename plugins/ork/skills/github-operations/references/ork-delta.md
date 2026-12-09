@@ -8,19 +8,11 @@ linked per entry.
 
 ## Pass `--label` on every `gh issue create`
 
-Why: `src/hooks/src/pretool/bash/gh-label-enforcer.ts`, registered in
-`src/hooks/src/entries/pretool.ts`, returns a `deny` permission decision for a bare
-`gh issue create`. A label-less create inside a seeding loop does not warn, it is
-blocked, and the batch dies partway with issues already filed.
-Upstream: https://cli.github.com/manual/gh_issue_create
+Why: project convention. No ork hook enforces it.
 
 ## Treat the missing-`--milestone` message as advisory, not a failure
 
-Why: `src/hooks/src/pretool/bash/gh-milestone-enforcer.ts` is registered in the same
-entries map but only emits context ("No --milestone set. Consider assigning to a
-milestone for sprint tracking."). It never blocks. Do not abort or retry a create
-because that line appeared in the transcript.
-Upstream: https://cli.github.com/manual/gh_issue_create
+Why: project convention. No ork hook enforces it.
 
 ## Never close an issue by hand; let the merged PR close it
 

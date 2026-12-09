@@ -1,6 +1,6 @@
 # `.claude/state/dev-stack.json` schema
 
-Written atomically by `scripts/boot.sh`. Read by `scripts/status.sh`, `scripts/stop.sh`, and the `posttool/ui-change-detector` hook (for `baseUrl` injection into the auto-expect nudge).
+Written atomically by `scripts/boot.sh`. Read by `scripts/status.sh` and `scripts/stop.sh`.
 
 ## Shape
 
@@ -57,7 +57,6 @@ A "live" stack has the `portlessWrapper.pid` responding to `process.kill(pid, 0)
 
 External consumers (other hooks, skills, the user via `cat`) MUST treat the file as read-only and tolerate it not existing. Writers go through `scripts/boot.sh` and `scripts/stop.sh`.
 
-The hook `posttool/ui-change-detector` reads `baseUrl` to inject the dev URL into the auto-expect nudge — if the file is missing or malformed, the hook silently skips (graceful no-op).
 
 ## Worktree isolation
 

@@ -790,9 +790,7 @@ or any character that requires a non-default monospace font.
 
 ## Triggering
 
-- The `visual-style-nudge` hook is opt-in (`ORK_VISUAL_STYLE_NUDGE=1`). When on,
-  it fires on qualifying prompts and means "if this answer has shape, render
-  it", not "draw something every turn".
+- No hook nudges this. The rule is applied by the model.
 - `/ork:glyph` is the reference implementation; use it unprompted whenever
   rule 1 applies. Once it is loaded, render in place and
   do not invoke the other name (`glyph`, `/glyph`, `/ork:glyph`): a second
@@ -1001,7 +999,7 @@ what happens next, never as a nicer way to print a list.
   2026-10-06, one tester). Earlier builds lost arrow keys in preview mode
   (`brainstorm/SKILL.md`, "Picker fallback"), so keep each preview short and
   never put the only copy of a fact in it.
-- With `ORK_ASK_FALLBACK=text` set, ask the same options as a numbered text list.
+- If the user asks for text instead of a picker, ask the same options as a numbered text list.
 - After the answer, render the picked branch. Do not ask again.
 
 ## --decide

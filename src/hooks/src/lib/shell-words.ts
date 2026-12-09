@@ -1,0 +1,195 @@
+/**
+ * A small reader for shell commands, for the two PreToolUse guards.
+ *
+ * It reads quoting, separators, redirects, comments and heredocs. Anything it
+ * cannot read gives null, and a guard that gets null allows the call.
+ */
+
+/** Stands in for a `$` that is single quoted or escaped, so it never expands. */
+export const LITERAL_DOLLAR = '\u0000';
+
+export interface Segment {
+  words: string[];
+  /** Files the segment writes with `>` or `>>`. */
+  writes: string[];
+  /** True when stdout goes into a pipe. */
+  piped: boolean;
+  /** Words given to the segment as a here-string (`<<<`). */
+  hereStrings: string[];
+}
+
+const SEPARATORS = new Set([';', '\n', '&', '|', '(', ')']);
+
+export function readCommand(command: string): Segment[] | null {
+  const segments: Segment[] = [];
+  let seg: Segment = { words: [], writes: [], piped: false, hereStrings: [] };
+  let word = '';
+  let hasWord = false;
+  let redirect: 'write' | 'read' | 'heredoc' | 'other' | 'herestring' | null = null;
+  const heredocs: string[] = [];
+
+  const endWord = (): void => {
+    if (!hasWord) return;
+    if (redirect === 'write') seg.writes.push(word);
+    else if (redirect === 'heredoc') heredocs.push(word);
+    else if (redirect === 'herestring') seg.hereStrings.push(word);
+    else if (redirect === null) seg.words.push(word);
+    redirect = null;
+    word = '';
+    hasWord = false;
+  };
+  const endSegment = (piped: boolean): void => {
+    endWord();
+    seg.piped = piped;
+    if (seg.words.length > 0 || seg.writes.length > 0 || seg.hereStrings.length > 0) segments.push(seg);
+    seg = { words: [], writes: [], piped: false, hereStrings: [] };
+  };
+
+  for (let i = 0; i < command.length; i++) {
+    const c = command[i];
+    if (c === "'") {
+      const end = command.indexOf("'", i + 1);
+      if (end < 0) return null;
+      word += command.slice(i + 1, end).replaceAll('$', LITERAL_DOLLAR);
+      hasWord = true;
+      i = end;
+    } else if (c === '"') {
+      let j = i + 1;
+      for (; j < command.length && command[j] !== '"'; j++) {
+        if (command[j] === '\\' && '"\\$`\n'.includes(command[j + 1] ?? '')) {
+          j++;
+          word += command[j] === '$' ? LITERAL_DOLLAR : command[j];
+        } else {
+          word += command[j];
+        }
+      }
+      if (j >= command.length) return null;
+      hasWord = true;
+      i = j;
+    } else if (c === '\\') {
+      const next = command[++i];
+      if (next !== undefined && next !== '\n') {
+        word += next === '$' ? LITERAL_DOLLAR : next;
+        hasWord = true;
+      }
+    } else if (c === '#' && !hasWord) {
+      const end = command.indexOf('\n', i);
+      i = end < 0 ? command.length : end - 1;
+    } else if (c === '$' && command[i + 1] === '(') {
+      // A substitution: keep it inside the word so the word reads as unknown.
+      let depth = 0;
+      let j = i + 1;
+      for (; j < command.length; j++) {
+        const ch = command[j];
+        // A parenthesis inside quotes is text, not nesting: $(printf ")").
+        if (ch === "'" || ch === '"') {
+          let k = j + 1;
+          while (k < command.length && command[k] !== ch) k += ch === '"' && command[k] === '\\' ? 2 : 1;
+          if (k >= command.length) return null;
+          j = k;
+        } else if (ch === '\\') j++;
+        else if (ch === '(') depth++;
+        else if (ch === ')' && --depth === 0) break;
+      }
+      if (j >= command.length) return null;
+      word += command.slice(i, j + 1);
+      hasWord = true;
+      i = j;
+    } else if (c === '>') {
+      // fd N> is that descriptor's file, not stdout: 2>/dev/null leaves stdout where it was.
+      const fd = /^\d$/.test(word) ? word : '1';
+      if (/^\d$/.test(word)) {
+        word = '';
+        hasWord = false;
+      }
+      endWord();
+      if (command[i + 1] === '>' || command[i + 1] === '|') i++;
+      if (command[i + 1] === '&') {
+        i++;
+        redirect = 'read';
+      } else {
+        redirect = fd === '1' ? 'write' : 'other';
+      }
+    } else if (c === '<') {
+      endWord();
+      if (command[i + 1] === '<' && command[i + 2] !== '<') {
+        i++;
+        if (command[i + 1] === '-') i++;
+        redirect = 'heredoc';
+      } else {
+        const here = command[i + 1] === '<' && command[i + 2] === '<';
+        while (command[i + 1] === '<') i++;
+        redirect = here ? 'herestring' : 'read';
+      }
+    } else if (c === ' ' || c === '\t') {
+      endWord();
+    } else if (SEPARATORS.has(c)) {
+      const doubled = (c === '|' || c === '&') && command[i + 1] === c;
+      endSegment(c === '|' && !doubled);
+      if (doubled) i++;
+      if (c === '\n' && heredocs.length > 0) {
+        const lines = command.slice(i + 1).split('\n');
+        let used = 0;
+        for (const delimiter of heredocs.splice(0)) {
+          while (used < lines.length && lines[used].trim() !== delimiter) used++;
+          used++;
+        }
+        i += lines.slice(0, used).join('\n').length + 1;
+      }
+    } else {
+      word += c;
+      hasWord = true;
+    }
+  }
+  endSegment(false);
+  return segments;
+}
+
+/** Shell words that stand before a command: `if true; then rm -rf x` runs rm. */
+const COMMAND_OPENERS = new Set(['if', 'then', 'else', 'elif', 'do', 'while', 'until', '!', '{']);
+
+/**
+ * Wrappers that run the rest of the line: the options that take a value and
+ * how many plain arguments come before the command (timeout DURATION).
+ */
+const WRAPPER_ARGS: Record<string, { valued: string[]; positional: number }> = {
+  sudo: { valued: ['-u', '-g', '-C', '-h', '-p', '-r', '-t', '-U', '-D', '-R'], positional: 0 },
+  doas: { valued: ['-u', '-C'], positional: 0 },
+  env: { valued: ['-u', '-C', '-S'], positional: 0 },
+  nohup: { valued: [], positional: 0 },
+  time: { valued: ['-f', '-o'], positional: 0 },
+  command: { valued: [], positional: 0 },
+  nice: { valued: ['-n'], positional: 0 },
+  exec: { valued: ['-a'], positional: 0 },
+  timeout: { valued: ['-s', '-k'], positional: 1 },
+  stdbuf: { valued: ['-i', '-o', '-e'], positional: 0 },
+  ionice: { valued: ['-c', '-n', '-p', '-t'], positional: 0 },
+};
+
+/** The program and its arguments, past assignments and wrappers like sudo. */
+export function programOf(words: string[]): { program: string; args: string[] } {
+  let i = 0;
+  for (;;) {
+    // Assignments, and the words that open a command in if, while and { } bodies.
+    while (i < words.length && (/^[A-Za-z_][A-Za-z0-9_]*=/.test(words[i]) || COMMAND_OPENERS.has(words[i]))) i++;
+    const spec = WRAPPER_ARGS[words[i] ?? ''];
+    if (!spec) break;
+    i++;
+    let positional = spec.positional;
+    while (i < words.length) {
+      const w = words[i];
+      if (w === '--') {
+        i++;
+        break;
+      }
+      if (w.startsWith('-') && w.length > 1) {
+        i += spec.valued.includes(w) ? 2 : 1;
+      } else if (positional > 0) {
+        positional--;
+        i++;
+      } else break;
+    }
+  }
+  const program = (words[i] ?? '').split('/').pop() ?? '';
+  return { program, args: words.slice(i + 1) };
+}

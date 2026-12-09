@@ -288,17 +288,17 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
   {
     "url": "/docs/hooks/architecture",
     "title": "Hook Architecture",
-    "description": "How OrchestKit's hook registration system works: bundles, runners, execution modes, and the stop pipeline."
+    "description": "How an OrchestKit hook call reaches its handler."
   },
   {
     "url": "/docs/hooks",
     "title": "Hooks",
-    "description": "Hooks are deterministic TypeScript checks on Claude Code lifecycle events, from session start to tool calls. They block unsafe commands and save memory."
+    "description": "Hooks are deterministic TypeScript checks on Claude Code events. OrchestKit ships only the ones that block unsafe commands and secret leaks."
   },
   {
     "url": "/docs/hooks/lifecycle-hooks",
     "title": "Session Start to Stop",
-    "description": "How OrchestKit manages the full session lifecycle, from environment setup and context loading through metrics, compaction, and fire-and-forget cleanup."
+    "description": "OrchestKit no longer registers session or stop hooks."
   },
   {
     "url": "/docs/hooks/memory-hooks",
@@ -308,7 +308,7 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
   {
     "url": "/docs/hooks/overview",
     "title": "Hooks: What Fires When",
-    "description": "Every Claude Code lifecycle event in order, and the OrchestKit hooks that fire on it: unsafe command blocks, context injection, memory sync and quality gates."
+    "description": "The few hooks OrchestKit registers on Claude Code events: what each one blocks, what it never touches, and how to turn them off if they get in your way."
   },
   {
     "url": "/docs/hooks/safety-hooks",
@@ -318,27 +318,27 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
   {
     "url": "/docs/hooks/spotlights/memory-validator",
     "title": "Memory Validator",
-    "description": "Validates MCP memory operations to prevent accidental data loss"
+    "description": "memory-validator was removed from OrchestKit."
   },
   {
     "url": "/docs/hooks/spotlights/pattern-consistency-enforcer",
     "title": "Pattern Consistency Enforcer",
-    "description": "The only skill-scoped hook --- enforces established code patterns during review"
+    "description": "pattern-consistency-enforcer was removed from OrchestKit."
   },
   {
     "url": "/docs/hooks/spotlights/stop-pipeline",
     "title": "Stop Pipeline",
-    "description": "Runs 7 cleanup hooks in a detached background process after session exit"
+    "description": "stop-pipeline was removed from OrchestKit."
   },
   {
     "url": "/docs/hooks/spotlights/unified-advisory-dispatcher",
     "title": "Unified Advisory Dispatcher",
-    "description": "Consolidates 8 advisory hooks into a single process with budget-capped context injection"
+    "description": "unified-advisory-dispatcher was removed from OrchestKit."
   },
   {
     "url": "/docs/hooks/spotlights/unified-dispatchers",
     "title": "Unified Dispatchers",
-    "description": "How one hooks.json entry fans out to many internal hooks, event by event"
+    "description": "unified-dispatchers was removed from OrchestKit."
   },
   {
     "url": "/docs/hooks/writing-hooks",
@@ -521,169 +521,49 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
     "description": "Multi-agent workflow: LangGraph pipelines, supervisor-worker patterns, state/checkpointing, RAG orchestration"
   },
   {
-    "url": "/docs/reference/hooks/config-change",
-    "title": "ConfigChange",
-    "description": "Hooks triggered on ConfigChange events (2 hooks)."
-  },
-  {
-    "url": "/docs/reference/hooks/cwd-changed",
-    "title": "CwdChanged",
-    "description": "Hooks triggered on CwdChanged events (2 hooks)."
-  },
-  {
-    "url": "/docs/reference/hooks/elicitation-result",
-    "title": "ElicitationResult",
-    "description": "Hooks triggered on ElicitationResult events (1 hooks)."
-  },
-  {
     "url": "/docs/reference/hooks/elicitation",
     "title": "Elicitation",
-    "description": "Hooks triggered on Elicitation events (2 hooks)."
-  },
-  {
-    "url": "/docs/reference/hooks/file-changed",
-    "title": "FileChanged",
-    "description": "Hooks triggered on FileChanged events (1 hooks)."
+    "description": "Hooks triggered on Elicitation events (1 hooks)."
   },
   {
     "url": "/docs/reference/hooks",
     "title": "OrchestKit Hooks Reference",
-    "description": "Complete reference for all 119 global lifecycle hook entries across 27 event categories."
-  },
-  {
-    "url": "/docs/reference/hooks/instructions-loaded",
-    "title": "InstructionsLoaded",
-    "description": "Hooks triggered on InstructionsLoaded events (2 hooks)."
-  },
-  {
-    "url": "/docs/reference/hooks/notification",
-    "title": "Notification",
-    "description": "Hooks triggered on Notification events (2 hooks)."
-  },
-  {
-    "url": "/docs/reference/hooks/permission-denied",
-    "title": "PermissionDenied",
-    "description": "Hooks triggered on PermissionDenied events (2 hooks)."
-  },
-  {
-    "url": "/docs/reference/hooks/permission-request",
-    "title": "PermissionRequest",
-    "description": "Hooks triggered on PermissionRequest events (4 hooks)."
-  },
-  {
-    "url": "/docs/reference/hooks/post-compact",
-    "title": "PostCompact",
-    "description": "Hooks triggered on PostCompact events (1 hooks)."
-  },
-  {
-    "url": "/docs/reference/hooks/post-model-switch",
-    "title": "PostModelSwitch",
-    "description": "Hooks triggered on PostModelSwitch events (1 hooks)."
-  },
-  {
-    "url": "/docs/reference/hooks/post-tool-use-failure",
-    "title": "PostToolUseFailure",
-    "description": "Hooks triggered on PostToolUseFailure events (2 hooks)."
+    "description": "Complete reference for all 4 global lifecycle hook entries across 3 event categories."
   },
   {
     "url": "/docs/reference/hooks/post-tool-use",
     "title": "PostToolUse",
-    "description": "Hooks triggered on PostToolUse events (23 hooks)."
-  },
-  {
-    "url": "/docs/reference/hooks/pre-compact",
-    "title": "PreCompact",
-    "description": "Hooks triggered on PreCompact events (2 hooks)."
-  },
-  {
-    "url": "/docs/reference/hooks/pre-model-switch",
-    "title": "PreModelSwitch",
-    "description": "Hooks triggered on PreModelSwitch events (2 hooks)."
+    "description": "Hooks triggered on PostToolUse events (2 hooks)."
   },
   {
     "url": "/docs/reference/hooks/pre-tool-use",
     "title": "PreToolUse",
-    "description": "Hooks triggered on PreToolUse events (21 hooks)."
-  },
-  {
-    "url": "/docs/reference/hooks/session-end",
-    "title": "SessionEnd",
-    "description": "Hooks triggered on SessionEnd events (6 hooks)."
-  },
-  {
-    "url": "/docs/reference/hooks/session-start",
-    "title": "SessionStart",
-    "description": "Hooks triggered on SessionStart events (13 hooks)."
+    "description": "Hooks triggered on PreToolUse events (1 hooks)."
   },
   {
     "url": "/docs/reference/hooks/spotlights/memory-validator",
     "title": "Memory Validator",
-    "description": "Validates MCP memory operations to prevent accidental data loss"
+    "description": "memory-validator was removed from OrchestKit."
   },
   {
     "url": "/docs/reference/hooks/spotlights/pattern-consistency-enforcer",
     "title": "Pattern Consistency Enforcer",
-    "description": "The only skill-scoped hook --- enforces established code patterns during review"
+    "description": "pattern-consistency-enforcer was removed from OrchestKit."
   },
   {
     "url": "/docs/reference/hooks/spotlights/stop-pipeline",
     "title": "Stop Pipeline",
-    "description": "Runs 7 cleanup hooks in a detached background process after session exit"
+    "description": "stop-pipeline was removed from OrchestKit."
   },
   {
     "url": "/docs/reference/hooks/spotlights/unified-advisory-dispatcher",
     "title": "Unified Advisory Dispatcher",
-    "description": "Consolidates 8 advisory hooks into a single process with budget-capped context injection"
+    "description": "unified-advisory-dispatcher was removed from OrchestKit."
   },
   {
     "url": "/docs/reference/hooks/spotlights/unified-dispatchers",
     "title": "Unified Dispatchers",
-    "description": "How one hooks.json entry fans out to many internal hooks, event by event"
-  },
-  {
-    "url": "/docs/reference/hooks/stop-failure",
-    "title": "StopFailure",
-    "description": "Hooks triggered on StopFailure events (2 hooks)."
-  },
-  {
-    "url": "/docs/reference/hooks/stop",
-    "title": "Stop",
-    "description": "Hooks triggered on Stop events (9 hooks)."
-  },
-  {
-    "url": "/docs/reference/hooks/subagent-start",
-    "title": "SubagentStart",
-    "description": "Hooks triggered on SubagentStart events (3 hooks)."
-  },
-  {
-    "url": "/docs/reference/hooks/subagent-stop",
-    "title": "SubagentStop",
-    "description": "Hooks triggered on SubagentStop events (6 hooks)."
-  },
-  {
-    "url": "/docs/reference/hooks/task-completed",
-    "title": "TaskCompleted",
-    "description": "Hooks triggered on TaskCompleted events (2 hooks)."
-  },
-  {
-    "url": "/docs/reference/hooks/task-created",
-    "title": "TaskCreated",
-    "description": "Hooks triggered on TaskCreated events (2 hooks)."
-  },
-  {
-    "url": "/docs/reference/hooks/teammate-idle",
-    "title": "TeammateIdle",
-    "description": "Hooks triggered on TeammateIdle events (2 hooks)."
-  },
-  {
-    "url": "/docs/reference/hooks/user-prompt-submit",
-    "title": "UserPromptSubmit",
-    "description": "Hooks triggered on UserPromptSubmit events (3 hooks)."
-  },
-  {
-    "url": "/docs/reference/hooks/worktree-remove",
-    "title": "WorktreeRemove",
-    "description": "Hooks triggered on WorktreeRemove events (1 hooks)."
+    "description": "unified-dispatchers was removed from OrchestKit."
   },
   {
     "url": "/docs/reference",
@@ -898,7 +778,7 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
   {
     "url": "/docs/reference/skills/doctor/references/hook-validation",
     "title": "Doctor: Hook Validation",
-    "description": "OrchestKit uses 119 global hook entries across 32 event types, compiled into 10 bundles."
+    "description": "OrchestKit uses 4 global hook entries across 32 event types, compiled into 10 bundles."
   },
   {
     "url": "/docs/reference/skills/doctor/references/mcp-pinning-check",
@@ -1036,114 +916,9 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
     "description": "Builds a new feature with parallel backend, frontend, test and security agents in worktrees, then verifies. Use when asked to build, add or scaffold a feature, endpoint or component. Not for fixing, reviewing or testing existing code."
   },
   {
-    "url": "/docs/reference/skills/implement/references/agent-phases",
-    "title": "Implement: Agent Phases Reference",
-    "description": "With 128K output tokens available, each agent produces complete artifacts in a single pass."
-  },
-  {
-    "url": "/docs/reference/skills/implement/references/agent-teams-full-stack",
-    "title": "Implement: Agent Teams: Full-Stack Feature Pipeline",
-    "description": "Team formation template for Pipeline 2, Full-Stack Feature using CC Agent Teams."
-  },
-  {
-    "url": "/docs/reference/skills/implement/references/agent-teams-phases",
-    "title": "Implement: Agent Teams Phase Alternatives",
-    "description": "This reference consolidates Agent Teams mode instructions for Phases 4, 5, 6, and 6b of the implement workflow."
-  },
-  {
-    "url": "/docs/reference/skills/implement/references/agent-teams-security-audit",
-    "title": "Implement: Agent Teams: Security Audit Pipeline",
-    "description": "Team formation template for Pipeline 4, Security Audit using CC Agent Teams."
-  },
-  {
-    "url": "/docs/reference/skills/implement/references/blast-radius-clarification",
-    "title": "Implement: Blast-Radius Clarification (ask \\\"what\\\" before \\\"how\\\")",
-    "description": "Before Phase 1, find the unknowns whose answers would change the architecture and resolve them in blast-radius order, biggest consequence first."
-  },
-  {
-    "url": "/docs/reference/skills/implement/references/cc-enhancements",
-    "title": "Implement: CC 2.1.30+ Enhancements",
-    "description": "Agent tool results now include tokencount, tooluses, and durationms."
-  },
-  {
-    "url": "/docs/reference/skills/implement/references/claude-code",
-    "title": "Implement: Claude Code adapter: implement",
-    "description": "Slash invoke: /ork:implement"
-  },
-  {
-    "url": "/docs/reference/skills/implement/references/dispatch-envelope",
-    "title": "Implement: Dispatch envelope",
-    "description": "When dispatching subagents , whether via the in-session Agent tool or a headless claude -p --bare from a wrapper script , set explicit --permission-mode and..."
-  },
-  {
-    "url": "/docs/reference/skills/implement/references/e2e-verification",
-    "title": "Implement: E2E Verification Guide",
-    "description": "Concrete steps for Phase 8 end-to-end verification."
-  },
-  {
-    "url": "/docs/reference/skills/implement/references/effort-ladder",
-    "title": "Implement: Effort Ladder: when implement runs at low",
-    "description": "Source: claude.dev, \\\"Spending your effort\\\"."
-  },
-  {
-    "url": "/docs/reference/skills/implement/references/feedback-loop",
-    "title": "Implement: Continuous Feedback Loop",
-    "description": "Maintain a feedback loop throughout implementation."
-  },
-  {
-    "url": "/docs/reference/skills/implement/references/interview-mode",
-    "title": "Implement: Interview / Take-Home Mode",
-    "description": "When project tier is detected as Interview (STEP 0), apply these constraints"
-  },
-  {
-    "url": "/docs/reference/skills/implement/references/manual-worktree-pattern",
-    "title": "Implement: Manual Pre-Create Worktree Pattern",
-    "description": "behavior in CC ≤ 2.1.153."
-  },
-  {
-    "url": "/docs/reference/skills/implement/references/micro-planning-guide",
-    "title": "Implement: Micro-Planning Guide",
-    "description": "Create detailed task-level plans before writing code to prevent scope creep and improve estimates."
-  },
-  {
-    "url": "/docs/reference/skills/implement/references/orchestration-modes",
-    "title": "Implement: Orchestration Mode Selection",
-    "description": "If Agent Teams mode encounters issues (teammate failures, messaging problems), fall back to Agent tool mode for remaining phases."
-  },
-  {
-    "url": "/docs/reference/skills/implement/references/phase-6-pattern-check",
-    "title": "Implement: Phase 6 pattern check (fork-safe)",
-    "description": "The fork cannot run pattern-consistency-enforcer on each Write/Edit (#4683), so run it once over every changed file."
-  },
-  {
-    "url": "/docs/reference/skills/implement/references/scope-creep-detection",
-    "title": "Implement: Scope Creep Detection",
-    "description": "Identify when implementation exceeds original scope and take corrective action."
-  },
-  {
-    "url": "/docs/reference/skills/implement/references/team-worktree-setup",
-    "title": "Implement: Team Worktree Setup",
-    "description": "Per-teammate git worktree management for Agent Teams."
-  },
-  {
-    "url": "/docs/reference/skills/implement/references/test-requirements-matrix",
-    "title": "Implement: Test Requirements Matrix",
-    "description": "Phase 5 test-generator MUST produce tests matching the change type."
-  },
-  {
-    "url": "/docs/reference/skills/implement/references/tier-classification",
-    "title": "Implement: Tier Classification & Workflow Mapping",
-    "description": "Project complexity tiers determine architecture ceilings and workflow phases."
-  },
-  {
-    "url": "/docs/reference/skills/implement/references/worktree-isolation-mode",
-    "title": "Implement: Worktree Isolation Mode",
-    "description": "This creates (or switches into): - New branch feat-feature-slug from HEAD (or reuses existing worktree) - Working directory at .claude/worktrees/feat-feature..."
-  },
-  {
-    "url": "/docs/reference/skills/implement/references/worktree-workflow",
-    "title": "Implement: Git Worktree Workflow",
-    "description": "Isolate feature work in dedicated worktrees for clean development and easy rollback."
+    "url": "/docs/reference/skills/implement/references",
+    "title": "Implement: References",
+    "description": "21 references for the Implement skill: Agent Phases; Agent Teams Full Stack; Agent Teams Phases; Agent Teams Security Audit; Blast Radius Clarification; Cc Enhancements; Claude Code; Dispatch Envelope; E2E Verification; Effort Ladder; Feedback Loop; Interview Mode; Manual Worktree Pattern; Micro Planning Guide; Orchestration Modes; Scope Creep Detection; Team Worktree Setup; Test Requirements Matrix; Tier Classification; Worktree Isolation Mode; Worktree Workflow"
   },
   {
     "url": "/docs/reference/skills/implement/rules",

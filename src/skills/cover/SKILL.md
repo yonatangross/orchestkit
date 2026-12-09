@@ -9,13 +9,6 @@ allowed-tools: "SendMessage AskUserQuestion Bash Read Write Edit Grep Glob Agent
 skills: [testing-unit, chain-patterns]
 effort: high
 model: sonnet
-hooks:
-  PreToolUse:
-    - matcher: "Bash"
-      hooks:
-        - type: command
-          command: "${CLAUDE_PLUGIN_ROOT}/hooks/bin/run-hook.mjs skill/test-framework-detector"
-          once: true
 metadata:
   category: workflow-automation
   mcp-server: memory, context7
@@ -37,7 +30,7 @@ invocation_hooks:
 
 # Cover: Test Suite Generator
 
-Host-neutral workflow. Invoke by skill name (`cover`). Claude Code slash routing, YAML hook loaders, and `.claude/chain` live in `references/claude-code.md`.
+Host-neutral workflow. Invoke by skill name (`cover`). Claude Code slash routing and `.claude/chain` live in `references/claude-code.md`.
 
 Generate comprehensive test suites for existing code with real-service integration testing and automated failure healing.
 

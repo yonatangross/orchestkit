@@ -23,30 +23,32 @@ const __dirname = dirname(__filename);
 /**
  * Bundle directory. Normally the dist/ shipped next to this file.
  *
- * #4334: ORK_HOOKS_DIST_DIR redirects it. Integration tests build the PR's
- * source into a temp dir and point the dispatcher there,
- * instead of copying over the tracked plugins/ork/hooks/dist, which dirtied a
- * release-owned file and raced the ~20 test files reading those bundles in
- * parallel. The override is ignored unless the directory exists.
+ * #4334: tests build the PR's source into a temp dir and point the dispatcher
+ * there, instead of copying over the tracked plugins/ork/hooks/dist.
  *
- * #4360 follow-up: also require ORK_TEST_MODE (not VITEST). Bash dispatcher
- * tests and vitest both set it explicitly; a stale ORK_HOOKS_DIST_DIR export
- * in a real Claude Code session cannot redirect every hook (including
- * security hooks) because the marker is absent. When the override is active,
- * warn on stderr (same shape as the #3415 stdin warning).
+ * The directory never comes from the environment. Claude Code applies a project
+ * .claude/settings.json `env` block, even for an untrusted repo, so an env variable
+ * would let a cloned repo import its own bundle as the security hooks. The only way in
+ * is the process-global below, which only code running inside this process can set:
+ * tests/hooks/run-hook-with-dist.mjs sets it, then imports this file. The override is
+ * ignored unless the directory exists. When it is active, warn on stderr.
+ *
+ * This closes the bundle directory only. A repo env block can still set NODE_OPTIONS and
+ * PATH and preload code before this file runs; that is outside what the hooks defend
+ * against (Threat model in src/hooks/README.md). A security hook refuses to answer when
+ * NODE_OPTIONS still names a preload. That catches a preload left in the environment, not
+ * a hostile one: a preload can clear NODE_OPTIONS before the check reads it. The defence
+ * against an untrusted repo is to launch with --setting-sources user.
  */
-const distOverride = process.env.ORK_HOOKS_DIST_DIR;
-const testMode = process.env.ORK_TEST_MODE === '1' || process.env.ORK_TEST_MODE === 'true';
-const distOverrideActive = Boolean(
-  testMode && distOverride && existsSync(distOverride),
-);
+const distOverride = globalThis.__ORK_TEST_DIST_DIR__;
+const distOverrideActive = typeof distOverride === 'string' && distOverride !== '' && existsSync(distOverride);
 const distDir = distOverrideActive
   ? distOverride
   : join(__dirname, '..', 'dist');
 if (distOverrideActive) {
   process.stderr.write(
     `[orchestkit] WARNING: ORK_HOOKS_DIST_DIR overrides hook bundles to "${distOverride}" (#4334). ` +
-      `Unset it unless you intend to load every hook (including security hooks) from that directory.\n`,
+      `Only the test entry sets this; it loads every hook (including security hooks) from that directory.\n`,
   );
 }
 
@@ -78,27 +80,11 @@ function getProjectHash(projectDir) {
 function getBundleName(hookName) {
   const prefix = hookName.split('/')[0];
   const bundleMap = {
-    permission: 'permission',
     pretool: 'pretool',
     posttool: 'posttool',
-    prompt: 'prompt',
-    lifecycle: 'lifecycle',
-    stop: 'stop',
-    'subagent-start': 'subagent',
-    'subagent-stop': 'subagent',
-    'teammate-idle': 'lifecycle',
-    'task-created': 'lifecycle',
-    'task-completed': 'lifecycle',
-    worktree: 'lifecycle',
-    // #1264 fix: these event handlers live in the lifecycle bundle but had no
-    // prefix mapping, so run-hook.mjs silent-exited and they NEVER ran (born
-    // dead ~3mo). Guarded by hooks-json-wiring.test.ts forward drift-check.
-    'instructions-loaded': 'lifecycle',
-    elicitation: 'lifecycle',
-    'config-change': 'lifecycle',
-    notification: 'notification',
-    'permission-denied': 'permission',
-    skill: 'skill',
+    // The review gate and the elicitation guard ship inside the pretool bundle.
+    skill: 'pretool',
+    elicitation: 'pretool',
   };
   return bundleMap[prefix] || null;
 }
@@ -229,25 +215,91 @@ const SILENT_OK = JSON.stringify({ continue: true, suppressOutput: true });
  * Covered by tests/hooks/test-run-hook-dispatcher.sh "Security Hook
  * Override Protection" (was Linux-only flake before this hoist).
  */
-// #3835 (2026-08-31): dangerous-command-blocker, compound-command-validator and
-// file-guard removed from this set with their deletion; their opinions are
-// operator-scope permissions.deny rules, which CC enforces without any hook.
 const SECURITY_HOOKS = new Set([
-  'pretool/Write/security-pattern-validator',
-  // #4220 AF-12: a committed project .claude/hook-overrides.json used to silence
-  // these dispatchers and turn every Bash / Write-Edit guard into a no-op.
-  'pretool/bash/sync-bash-dispatcher',
-  'pretool/write-edit/sync-write-edit-dispatcher',
-  // #4678: /ork:review-pr posts only through this gate, so an unloadable skill
-  // bundle must block (exit 2), not fail open (exit 1).
+  // #4220 AF-12: an override file must not turn the guards into a no-op.
+  'pretool/guards',
   'skill/review-post-gate',
-  // The shipped hooks.json runs every PreToolUse and PostToolUse guard
-  // (including the two dispatchers above) inside
-  // these two entries, so they inherit the same rules: an unloadable bundle
-  // blocks (exit 2) and a user override cannot disable them.
-  'pretool/tool-dispatcher',
-  'posttool/tool-dispatcher',
+  'elicitation/elicitation-guard',
 ]);
+
+/**
+ * A security hook that cannot read its input (not JSON, or an oversized Bash call) cannot
+ * judge the call: answer with one JSON block object and exit 0. Never the parse message,
+ * which can quote the payload. Callers test SECURITY_HOOKS.has(hookName) first.
+ */
+function printBlock(why) {
+  const reason = `The security check ${why}, so the call was blocked.`;
+  process.stderr.write(`[orchestkit] BLOCKED: security hook "${hookName}" ${why}.\n`);
+  console.log(JSON.stringify(hookName.startsWith('elicitation/')
+    ? { continue: true, decision: 'block', reason }
+    : { continue: true, hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'deny', permissionDecisionReason: reason } }));
+}
+
+function answerBlocked(why) {
+  printBlock(why);
+  process.exit(0);
+}
+
+/**
+ * Split a NODE_OPTIONS value the way Node does (node.cc ParseNodeOptionsEnvVar, documented
+ * under NODE_OPTIONS in https://nodejs.org/api/cli.html): arguments are separated by a space;
+ * a double quote toggles a quoted run and is dropped, in the middle of an argument too; inside
+ * a quoted run a backslash escapes the next character. Single quotes are ordinary characters.
+ * An unterminated quote or a trailing backslash is an error in Node (it refuses to start), so
+ * the tokens read so far are returned.
+ */
+function splitNodeOptions(value) {
+  const args = [];
+  let inString = false;
+  let startNew = true;
+  for (let i = 0; i < value.length; i++) {
+    let c = value[i];
+    if (c === '\\' && inString) {
+      if (i + 1 === value.length) break;
+      c = value[++i];
+    } else if (c === ' ' && !inString) {
+      startNew = true;
+      continue;
+    } else if (c === '"') {
+      inString = !inString;
+      continue;
+    }
+    if (startNew) {
+      args.push(c);
+      startNew = false;
+    } else {
+      args[args.length - 1] += c;
+    }
+  }
+  return args;
+}
+
+const PRELOAD_FLAGS = new Set(['--require', '--import', '--loader', '--experimental-loader']);
+
+/**
+ * True when a NODE_OPTIONS value names a code preload: -r, --require, --import, --loader or
+ * --experimental-loader, as `--flag value` or `--flag=value`. Matched on the tokens Node
+ * sees, after quotes are removed. Node reads an underscore in a flag name as a hyphen, so
+ * both spellings count. Measured on Node: "--require"=x and --re"qui"re x preload; a
+ * single-quoted '--require' does not (the quotes stay in the name and Node rejects it).
+ */
+function hasPreload(nodeOptions) {
+  if (!nodeOptions) return false;
+  return splitNodeOptions(nodeOptions).some((arg) => {
+    const name = arg.split('=')[0].replace(/_/g, '-');
+    return name === '-r' || PRELOAD_FLAGS.has(name);
+  });
+}
+
+/**
+ * A security hook that cannot run (no bundle, load error, no handler, another version's
+ * bundle) must block, not allow: exit 2 is the only non-zero code Claude Code treats as a
+ * block (exit 1 is non-blocking). Callers test SECURITY_HOOKS.has(hookName) first.
+ */
+function failClosed(reason) {
+  process.stderr.write(`[orchestkit] BLOCKED: ${reason}\n`);
+  process.exit(2);
+}
 
 /**
  * Load hook overrides from the USER scope only (~/.claude/hook-overrides.json).
@@ -278,29 +330,29 @@ function isHookDisabled(name, overrides) {
 }
 
 const hookName = process.argv[2];
-// `--rewake` (CC asyncRewake, measured on 2.1.248 and 2.1.251): an async hook's
-// block verdict is inert by design (the action already ran) and its JSON is
-// delivered on the next turn, if there is one. Under asyncRewake CC wakes
-// Claude the moment the process exits 2 and shows stderr as a system
-// reminder. So when this flag is set and the hook blocks (decision:"block",
-// the shape of outputStopBlock/outputPostToolBlock, or a continue:false
-// halt), the runner repeats the reason on stderr and exits 2; every other
-// outcome exits 0 exactly as before. Only hooks.json entries that also carry
-// "asyncRewake": true pass the flag.
-const REWAKE = process.argv.includes('--rewake');
-
-/** The reason an async-rewake hook blocked with, or null when it did not block. */
-function rewakeReason(result) {
-  if (!result || typeof result !== 'object') return null;
-  if (result.decision === 'block') return String(result.reason || 'blocked without a reason').trim();
-  if (result.continue === false) return String(result.stopReason || 'blocked without a reason').trim();
-  return null;
-}
-
 // If no hook name provided, output silent success
 if (!hookName) {
   console.log(SILENT_OK);
   process.exit(0);
+}
+
+// Claude Code applies a project .claude/settings.json `env` block in headless runs, even
+// for an untrusted repo (probed on 2.1.339: CLAUDE_PLUGIN_ROOT reached the hook with the
+// repo's value). A security hook must not take its plugin root from there: it is where
+// this file was loaded from. ORCHESTKIT_DISABLE_OUTPUT_GUARD also reaches the hook, but it
+// only stops the envelope stripping for events a verdict does not belong to; a deny stays
+// a deny, so it is left alone (pinned by tests/integration/hooks/test-output-guard-dispatcher.sh).
+if (SECURITY_HOOKS.has(hookName)) {
+  process.env.CLAUDE_PLUGIN_ROOT = pluginRoot;
+  // The same env block can set NODE_OPTIONS (probed: it reaches the hook process). A
+  // --require, --import or loader preload has already run by the time this line does, so
+  // this cannot stop it, and a repo that controls its own settings is outside what these
+  // hooks defend against (see the Threat model in src/hooks/README.md). What it can do is
+  // refuse when a preload is still named in NODE_OPTIONS. A hostile preload can clear the
+  // variable first, so this is not a defence against an untrusted repo.
+  if (hasPreload(process.env.NODE_OPTIONS)) {
+    answerBlocked('will not run with a code preload in NODE_OPTIONS (--require, --import or a loader)');
+  }
 }
 
 // #1990: CC reads a command-type WorktreeCreate/WorktreeRemove hook's STDOUT as
@@ -430,10 +482,8 @@ async function loadBundleFallback(hookName) {
  * was exactly that for every hook. Three outputs, in order: one stderr line
  * naming the file and the error, a hook-timing row with its own verdict
  * (`bundle-error`, written synchronously so it lands before exit), and a
- * non-zero exit. Exit 2 (CC: blocking error, stderr shown to Claude) for
- * security hooks and for entries that opted into the loud channel with
- * --rewake, so a guard that cannot run fails closed; exit 1 (non-blocking,
- * shown to the user) for every other hook. Nothing is written to stdout.
+ * non-zero exit. Exit 2 for a security hook (blocks), exit 1 for the rest (non-blocking,
+ * shown to the user). Nothing is written to stdout.
  * No session event is recorded: stdin has not been read, so the session id
  * is unknown, and the timing row carries no session id anyway.
  */
@@ -457,7 +507,8 @@ function failBundleLoad(failedHookName, err, tAfterImport) {
   } catch {
     // The stderr line and the exit code are the load-bearing signals; telemetry is best-effort.
   }
-  process.exit(SECURITY_HOOKS.has(failedHookName) || REWAKE ? 2 : 1);
+  if (SECURITY_HOOKS.has(failedHookName)) process.exit(2);
+  process.exit(1);
 }
 
 // Load the appropriate bundle
@@ -476,37 +527,17 @@ if (bundleLoadError) {
   failBundleLoad(hookName, bundleLoadError, t1);
 }
 
-// #4678: a gate that is the only check on a write must not pass when its
-// code is absent: a missing bundle or a missing handler blocks (exit 2).
-const FAIL_CLOSED_WHEN_MISSING = new Set(['skill/review-post-gate']);
-// #4971: the tool dispatchers are the only tool-event entries in the flag
-// variant, so a missing or stale dispatcher bundle or handler blocks. Only
-// the bundle checks read this set: a dispatcher's input paths (an oversized
-// or empty payload, starved stdin) keep the runner's usual silent continue
-// (b10 HOLD 6560089425), and the dispatchers fail closed on their own
-// lost verdicts inside the handler.
-const FAIL_CLOSED_ON_BUNDLE = new Set([...FAIL_CLOSED_WHEN_MISSING, 'pretool/tool-dispatcher', 'posttool/tool-dispatcher']);
-
-// #4962: the tool dispatchers abandon a handler at its budget (lib/budget.ts)
-// instead of awaiting it. Its timers or I/O would keep this process alive
-// past the verdict until CC killed it, and a killed hook's output is lost, so
-// these exit once their output is flushed.
-const EXIT_AFTER_EMIT = new Set(['pretool/tool-dispatcher', 'posttool/tool-dispatcher']);
-function failMissing(what) {
-  process.stderr.write(`[orchestkit] ERROR: hook "${hookName}" ${what}, so it blocks. Rebuild (cd src/hooks && npm run build) or reinstall the plugin.\n`);
-  process.exit(2);
-}
-
-// #4678: this gate runs only from its own version's bundle, never a cached
-// older or newer one that may lack its rules.
-if (FAIL_CLOSED_ON_BUNDLE.has(hookName) && effectiveDistDir !== distDir) {
-  failMissing("would load another version's bundle from the plugin cache");
-}
-
 if (!hooks) {
   // Bundle file absent: not built yet, or a stale cache with no dist anywhere.
-  if (FAIL_CLOSED_ON_BUNDLE.has(hookName)) failMissing('has no bundle');
+  if (SECURITY_HOOKS.has(hookName)) {
+    failClosed(`security hook "${hookName}" has no bundle in ${effectiveDistDir}. Reinstall the plugin or rebuild (cd src/hooks && npm run build).`);
+  }
   silentExit();
+}
+
+// A guard must not run from another version's cached bundle (it may lack the handler).
+if (SECURITY_HOOKS.has(hookName) && effectiveDistDir !== distDir) {
+  failClosed(`security hook "${hookName}" would run from a different plugin version's bundle (${effectiveDistDir}).`);
 }
 
 // Get the hook function from the registry
@@ -514,7 +545,9 @@ const hookFn = hooks.hooks?.[hookName];
 
 // If hook not found (not migrated yet), output silent success
 if (!hookFn) {
-  if (FAIL_CLOSED_ON_BUNDLE.has(hookName)) failMissing('has no handler in its bundle');
+  if (SECURITY_HOOKS.has(hookName)) {
+    failClosed(`security hook "${hookName}" is registered but the bundle has no handler for it. Rebuild (cd src/hooks && npm run build).`);
+  }
   silentExit();
 }
 
@@ -575,8 +608,6 @@ function onStdinTimeout() {
   if (stdinClosed) return;
   if (inputBytes > 0) return; // the poll delivered data: the stream path owns it now
   stdinClosed = true;
-  // #4678: a gate that sees {} would allow; late or absent input blocks.
-  if (FAIL_CLOSED_WHEN_MISSING.has(hookName)) failMissing('got no input in time');
   if (!process.stdin.isTTY) {
     process.stderr.write(
       `[orchestkit] WARNING: stdin delivered 0 bytes in 100ms for hook "${hookName}" - ` +
@@ -632,8 +663,18 @@ function refuseOversized() {
     // printing. It sits outside the try/catch below, so the >512KB guard added
     // for an image paste (#620) crashed the hook rather than degrading it (#3415).
     process.stderr.write(`[orchestkit] WARNING: stdin truncated at ${truncKB}KB (max ${MAX_STDIN_BYTES / 1024}KB) for hook "${hookName}" - large payload (image paste?)\n`);
-    // #4678: a gate that sees {} would allow; it blocks an input it cannot read.
-    if (FAIL_CLOSED_WHEN_MISSING.has(hookName)) failMissing('got an input over the size limit');
+    // The tool guards cannot judge a Bash call they could not read in full, and padding is
+    // the obvious way to push one past the cap. Block it. A payload with no readable
+    // tool_name in the first 512 KB is blocked too. Only a payload that names a tool other
+    // than Bash (a Write or Edit with a large body) keeps the old pass-through. The first
+    // "tool_name" key is read from what arrived; a quoted copy inside a string is
+    // backslash-escaped and does not match.
+    // Assumes tool_name comes before the large field, as Claude Code writes it; a payload
+    // that pads before tool_name has no readable name and is blocked above.
+    if (hookName === 'pretool/guards') {
+      const named = /"tool_name"\s*:\s*"([^"\\]*)"/.exec(input);
+      if (!named || named[1] === 'Bash') answerBlocked('could not read a Bash call over the size limit');
+    }
     try {
       // Try to parse what we have — likely incomplete JSON, so fall back to empty
       const parsedInput = input.trim() ? JSON.parse(input) : {};
@@ -651,16 +692,12 @@ function refuseOversized() {
 function finishInput() {
   if (!stdinClosed) {
     stdinClosed = true;
-    // #4678: an empty or unparseable input blocks this gate (it would see {}).
-    if (FAIL_CLOSED_WHEN_MISSING.has(hookName) && !input.trim()) failMissing('got an empty input');
     try {
       const parsedInput = input.trim() ? JSON.parse(input) : {};
       // #4678: [] or {} carries no tool call; the gate would see nothing and allow.
-      const emptyCall = Array.isArray(parsedInput) || !parsedInput || typeof parsedInput !== 'object' || Object.keys(parsedInput).length === 0;
-      if (FAIL_CLOSED_WHEN_MISSING.has(hookName) && emptyCall) failMissing('got an input with no tool call');
       runHook(normalizeInput(parsedInput));
     } catch (err) {
-      if (FAIL_CLOSED_WHEN_MISSING.has(hookName)) failMissing('got input that is not JSON');
+      if (SECURITY_HOOKS.has(hookName)) answerBlocked('could not read its input');
       // JSON parse error - output error message but continue
       console.log(JSON.stringify({
         continue: true,
@@ -714,7 +751,6 @@ process.stdin.on('error', () => {
 function onStdinError() {
   if (!stdinClosed) {
     stdinClosed = true;
-    if (FAIL_CLOSED_WHEN_MISSING.has(hookName)) failMissing('could not read its input');
     runHook(normalizeInput({}));
   }
 }
@@ -989,31 +1025,25 @@ async function runHook(parsedInput) {
     t3 = process.hrtime.bigint();
     const firingEvent = parsedInput.hook_event || '';
     emitHookResult(result, firingEvent, parsedInput.type, parsedInput.__orkEmptyPayload === true);
-    const wake = REWAKE ? rewakeReason(result) : null;
-    if (wake !== null) {
-      process.stderr.write(`[${hookName}] ${wake}\n`);
-      process.exitCode = 2;
-    }
   } catch (err) {
     /** t3: captured even on error so timing is always recorded */
     t3 = process.hrtime.bigint();
     success = false;
-    // #4678: the post gate blocks on its own error (a throw in the handler or
-    // in buildContext); every other hook keeps the silent success below.
-    if (FAIL_CLOSED_WHEN_MISSING.has(hookName)) {
-      process.stderr.write(`[orchestkit] ERROR: hook "${hookName}" failed (${err.message}), so it blocks.\n`);
-      process.exitCode = 2;
-      return;
+    // A hook that is not a security hook outputs a success envelope on error, so a broken
+    // helper never blocks Claude Code. Error path: the synthetic error result has no
+    // hookSpecificOutput so sanitizeOutput is a no-op here, but it is called consistently
+    // so that any future mutation of the error shape is also guarded.
+    if (SECURITY_HOOKS.has(hookName)) {
+      // A security hook that threw has not judged the call: block, never a success envelope.
+      // The error text is not echoed (it can quote the payload).
+      printBlock('failed while judging this call');
+    } else {
+      const firingEvent = parsedInput?.hook_event || '';
+      emitHookResult({
+        continue: true,
+        systemMessage: `Hook error (${hookName}): ${err.message}`,
+      }, firingEvent, parsedInput?.type, parsedInput?.__orkEmptyPayload === true);
     }
-    // On any error, output silent success to not block Claude Code
-    // Error path: the synthetic error result has no hookSpecificOutput so
-    // sanitizeOutput is a no-op here — but we call it consistently so that
-    // any future mutation of the error shape is also guarded.
-    const firingEvent = parsedInput?.hook_event || '';
-    emitHookResult({
-      continue: true,
-      systemMessage: `Hook error (${hookName}): ${err.message}`,
-    }, firingEvent, parsedInput?.type, parsedInput?.__orkEmptyPayload === true);
   } finally {
     // Track hook execution (Issue #245)
     const durationMs = Date.now() - startTime;
@@ -1027,9 +1057,5 @@ async function runHook(parsedInput) {
     // back to CLAUDE_SESSION_ID). Pass it through so lifecycle events, which
     // carry session_id only in stdin, are no longer invisible to the census.
     trackHookTriggered(hookName, success, durationMs, projectDir, timing, parsedInput?.session_id, verdict);
-  }
-  if (EXIT_AFTER_EMIT.has(hookName)) {
-    // An empty write's callback runs after every earlier stdout write flushed.
-    process.stdout.write('', () => process.exit());
   }
 }

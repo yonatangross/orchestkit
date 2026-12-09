@@ -19,6 +19,8 @@ metadata:
   tags: "telemetry, observability, diagnostics, metrics, session, health, schema, inspection"
 ---
 
+> Since the 2026-12-08 hook cut, ork writes only `hook-timing.jsonl` (from the hook runner). The agent, skill and session files below stop growing; read them as history.
+
 # telemetry-inspect
 
 One-shot health check for OrchestKit's telemetry pipeline. Reports writer activity, file sizes, schema lock coverage, orphan files, and growth warnings. Use when verifying the pipeline is flowing correctly or debugging a missing writer.

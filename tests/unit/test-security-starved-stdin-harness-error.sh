@@ -45,7 +45,7 @@ run_suite_crash() { # run_suite_crash <suite> <crash-key>
 }
 
 # 1. Secret scanner starved: no "NOT blocked", a HARNESS ERROR, a failed suite.
-run_suite "$SECRET_SUITE" 'pretool/write-edit/content-secret-scanner'
+run_suite "$SECRET_SUITE" 'pretool/guards'
 if grep -q 'NOT blocked' "$OUT"; then
   grep -E 'NOT blocked' "$OUT" | head -3
   fail "secret scanning graded a starved run as 'NOT blocked'"
@@ -61,7 +61,7 @@ if grep -q 'HARNESS ERROR' "$OUT"; then fail "control arm: HARNESS ERROR with no
 ok "secret scanning: control arm through the stub passes"
 
 # 3. session_id probe starved: the well-formed id reports a HARNESS ERROR.
-run_suite "$ADDITIONAL_SUITE" 'instructions-loaded/instructions-loaded-dispatcher'
+run_suite "$ADDITIONAL_SUITE" 'posttool/mcp-output-transform'
 if ! grep -aq 'well-formed session_id used verbatim' "$OUT"; then
   tail -15 "$OUT"
   fail "session_id probe printed no line for the well-formed id"
@@ -77,8 +77,8 @@ ok "session_id probe: starved run is a HARNESS ERROR and fails the suite"
 
 # 4. Same starved run, the traversal escape assert: a starved hook must read
 # as a HARNESS ERROR there too, never as "did not escape the temp root"
-# (HOLD 6108285674 must 1: with "$ESCAPE_ERR" removed from the call at
-# test-additional-security.sh:329 the pass line appears and this arm fails).
+# (HOLD 6108285674 must 1: with "$ESCAPE_ERR" removed from the escape call in
+# test-additional-security.sh the pass line appears and this arm fails).
 if grep -aq 'traversal session_id did not escape the temp root' "$OUT"; then
   fail "traversal session_id graded a starved run as a pass"
 fi
@@ -88,7 +88,7 @@ ok "traversal session_id: starved run reports HARNESS ERROR, never a pass"
 # 5. Runner CRASH (not starve) on the traversal suite: the escape assert must
 # name the exit, never "did not escape the temp root" (CodeRabbit 4241672752:
 # `|| true` let a crashed runner read as a pass).
-run_suite_crash "$ADDITIONAL_SUITE" 'instructions-loaded/instructions-loaded-dispatcher'
+run_suite_crash "$ADDITIONAL_SUITE" 'posttool/mcp-output-transform'
 if grep -aq 'traversal session_id did not escape the temp root' "$OUT"; then
   fail "traversal session_id graded a crashed run as a pass"
 fi
@@ -99,7 +99,7 @@ ok "traversal session_id: crashed runner reports its exit and fails the suite"
 # 6. Runner CRASH on the secret scanner: a nonzero exit is a HARNESS ERROR,
 # never an "allowed" or "NOT blocked" verdict (CodeRabbit 4241672755: empty
 # stdout used to read as a result).
-run_suite_crash "$SECRET_SUITE" 'pretool/write-edit/content-secret-scanner'
+run_suite_crash "$SECRET_SUITE" 'pretool/guards'
 if grep -aq 'NOT blocked' "$OUT"; then
   grep -aE 'NOT blocked' "$OUT" | head -3
   fail "secret scanning graded a crashed run as 'NOT blocked'"

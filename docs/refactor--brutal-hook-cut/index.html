@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>129 hooks to 3</title>
+<style>
+  :root { color-scheme: light dark; --ink: #17191c; --paper: #fbfaf7; --rule: #d9d6cc; --old: #a8a59b; --new: #1f6f52; }
+  @media (prefers-color-scheme: dark) { :root { --ink: #ecebe6; --paper: #141516; --rule: #34363a; --old: #6d6b66; --new: #5cc79c; } }
+  body { margin: 0 auto; max-width: 760px; padding: 32px 20px 64px; background: var(--paper); color: var(--ink); font: 16px/1.55 system-ui, sans-serif; }
+  h1 { font-size: 34px; margin: 0 0 4px; }
+  h2 { margin: 36px 0 12px; font-size: 18px; border-top: 1px solid var(--rule); padding-top: 16px; }
+  .row { display: grid; grid-template-columns: 170px 1fr 90px; gap: 10px; align-items: center; margin: 6px 0; }
+  .bar { height: 10px; border-radius: 5px; background: var(--old); }
+  .bar.after { background: var(--new); }
+  input { width: 100%; box-sizing: border-box; padding: 10px; font: 14px ui-monospace, monospace; background: transparent; color: inherit; border: 1px solid var(--rule); border-radius: 6px; }
+  output { display: block; margin-top: 8px; font-weight: 600; }
+</style>
+</head>
+<body>
+<h1>129 hooks to 3</h1>
+<p>OrchestKit keeps two guards that can refuse a call and two hooks that only redact output. Grey is v10.25.2, green is this change.</p>
+
+<h2>Cost, measured on one machine</h2>
+<div id="bars"></div>
+
+<h2>Try the destructive rule</h2>
+<p>A simplified picture of one rule (recursive delete). The real guard reads quoting, redirects and heredocs too.</p>
+<input id="cmd" value="rm -rf ~/Documents" aria-label="shell command">
+<output id="verdict"></output>
+
+<script>
+  const data = [
+    ["Session start, processes", 13, 0, ""],
+    ["Session start, blocking", 447, 0, " ms"],
+    ["Prompt, injected bytes", 614, 0, " B"],
+    ["Stop, processes", 9, 0, ""],
+    ["Before a Bash call", 321, 137, " ms"]
+  ];
+  const bars = document.getElementById("bars");
+  for (const [label, before, after, unit] of data) {
+    for (const [value, cls, name] of [[before, "", label], [after, "after", ""]]) {
+      const row = document.createElement("div");
+      row.className = "row";
+      const bar = document.createElement("div");
+      bar.className = "bar " + cls;
+      bar.style.width = Math.max(1, (value / before) * 100) + "%";
+      for (const [tag, text] of [["span", name], [null, null], ["span", value + unit]]) {
+        if (!tag) { row.appendChild(bar); continue; }
+        const el = document.createElement(tag);
+        el.textContent = text;
+        row.appendChild(el);
+      }
+      bars.appendChild(row);
+    }
+  }
+  const cmd = document.getElementById("cmd");
+  const out = document.getElementById("verdict");
+  function judge() {
+    const m = cmd.value.trim().match(/^rm\s+-\w*[rR]\w*\s+(\S+)$/);
+    if (!m) { out.textContent = "allowed (not a recursive delete this page can read)"; return; }
+    const t = m[1];
+    if (t.includes("$")) out.textContent = "allowed (the target cannot be known)";
+    else if (/^(\/tmp\/.+|(\.\/)?[\w-][\w./-]*)$/.test(t) && !t.includes("..")) out.textContent = "allowed (inside the worktree or a temp folder)";
+    else out.textContent = "denied (outside the worktree, no undo)";
+  }
+  cmd.addEventListener("input", judge);
+  judge();
+</script>
+</body>
+</html>

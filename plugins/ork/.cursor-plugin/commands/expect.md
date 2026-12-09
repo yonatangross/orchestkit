@@ -326,14 +326,7 @@ Run with: `expect --flow login`
 
 ## Auto-trigger after UI edits (M125 #2)
 
-When the dev stack is live (`dev`), saving any `.tsx`, `.jsx`, `.css`, or `.scss` file (and Next.js route files like `app/**/page.tsx`, `pages/**/*.tsx`) emits a nudge to run `expect <route>`. The hook (`posttool/ui-change-detector`) is **default-on** and:
-
-- skips silently if `dev` hasn't booted (no agent-browser session to attach to);
-- enforces a 30-second cooldown per route to prevent spam on rapid saves;
-- honors `.claude/state/expect-skip.<sessionId>` as a per-session opt-out (write any content);
-- honors `ORK_EXPECT_AUTO=0` for an env-level kill switch.
-
-Route resolution: `app/dashboard/page.tsx` → `/dashboard`, `pages/settings.tsx` → `/settings`, component / global-style edits → `/` (home as proxy). Route groups like `app/(marketing)/pricing/page.tsx` strip to `/pricing`.
+ork ships no hook that watches saves. Run `expect <route>` yourself after a UI edit.
 
 ## Jev step judge (opt-in, three modes)
 

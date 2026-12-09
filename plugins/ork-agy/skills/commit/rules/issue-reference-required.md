@@ -69,4 +69,4 @@ Fixes #42"
 
 ### Soft Rule
 
-This is a soft rule enforced by the `issue-reference-checker` hook, which nudges the developer to add the reference. The commit will not be blocked if the reference is missing.
+This is a soft rule. No hook enforces it, and a commit without the reference is not blocked.

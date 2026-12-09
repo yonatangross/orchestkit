@@ -85,7 +85,7 @@ if [[ -f "$PROJECT_ROOT/src/hooks/hooks.json" ]]; then
     fi
 
     # Check for required hook types
-    for hook_type in PreToolUse PostToolUse SessionStart Stop UserPromptSubmit; do
+    for hook_type in PreToolUse PostToolUse; do
         if jq -e ".hooks.$hook_type" "$PROJECT_ROOT/src/hooks/hooks.json" >/dev/null 2>&1; then
             pass "src/hooks/hooks.json has $hook_type hooks"
         else

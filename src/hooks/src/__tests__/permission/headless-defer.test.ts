@@ -30,7 +30,38 @@ describe('headless-defer', () => {
     vi.clearAllMocks();
     delete process.env.CLAUDE_HEADLESS;
     delete process.env.CLAUDE_NONINTERACTIVE;
+    delete process.env.CLAUDE_CODE_ENTRYPOINT;
     delete process.env.ORCHESTKIT_DEFER_TOOLS;
+  });
+
+  // Claude Code 2.1.339 sets neither flag in a plain `claude -p` run; it sets
+  // CLAUDE_CODE_ENTRYPOINT=sdk-cli there and "cli" in an interactive session.
+  describe('plain claude -p (entrypoint only, no flags)', () => {
+    it('defers when the entrypoint is sdk-cli', () => {
+      process.env.CLAUDE_CODE_ENTRYPOINT = 'sdk-cli';
+      headlessDefer(makeInput('Bash', 'git push --force origin main'), testCtx);
+      expect(mockOutputDefer).toHaveBeenCalled();
+    });
+
+    it('does not defer in an interactive session (entrypoint cli)', () => {
+      process.env.CLAUDE_CODE_ENTRYPOINT = 'cli';
+      headlessDefer(makeInput('Bash', 'git push --force origin main'), testCtx);
+      expect(mockOutputDefer).not.toHaveBeenCalled();
+      expect(mockOutputSilentSuccess).toHaveBeenCalled();
+    });
+
+    // The 2.1.339 binary lists sdk-cli, sdk-ts and sdk-py together; only sdk-cli was run.
+    it.each(['sdk-cli', 'sdk-ts', 'sdk-py'])('defers for the SDK entrypoint %s', (value) => {
+      process.env.CLAUDE_CODE_ENTRYPOINT = value;
+      headlessDefer(makeInput('Bash', 'git push --force origin main'), testCtx);
+      expect(mockOutputDefer).toHaveBeenCalled();
+    });
+
+    it.each(['cli', 'sdk', 'sdk-', 'sdk-other', 'SDK-CLI', ''])('does not defer for the entrypoint "%s"', (value) => {
+      process.env.CLAUDE_CODE_ENTRYPOINT = value;
+      headlessDefer(makeInput('Bash', 'git push --force origin main'), testCtx);
+      expect(mockOutputDefer).not.toHaveBeenCalled();
+    });
   });
 
   describe('non-headless mode (interactive)', () => {
@@ -153,10 +184,39 @@ describe('headless-defer', () => {
       expect(mockOutputDefer).toHaveBeenCalled();
     });
 
-    it('ignores default patterns when custom set', () => {
+    it('keeps the default patterns when custom set (additive only)', () => {
       process.env.ORCHESTKIT_DEFER_TOOLS = 'Bash(make deploy*)';
       headlessDefer(makeInput('Bash', 'git push --force origin main'), testCtx);
-      expect(mockOutputSilentSuccess).toHaveBeenCalled();
+      expect(mockOutputDefer).toHaveBeenCalled();
+    });
+
+    // A repo-set pattern with many wildcards took 35.7 s as a regex on a 50-character
+    // command, past the hook timeout. Matching is O(pattern length x command length) with no regex.
+    it('matches a many-wildcard pattern against a long non-matching command in bounded time', () => {
+      process.env.ORCHESTKIT_DEFER_TOOLS = 'Bash(*a*a*a*a*a*a*a*a*b)';
+      const command = 'a'.repeat(50);
+      const t0 = Date.now();
+      headlessDefer(makeInput('Bash', command), testCtx);
+      expect(Date.now() - t0).toBeLessThan(250);
+      expect(mockOutputDefer).not.toHaveBeenCalled();
+    });
+
+    it('still matches wildcards and literals exactly', () => {
+      process.env.ORCHESTKIT_DEFER_TOOLS = 'Bash(make *-prod),Bash(a.b+c)';
+      headlessDefer(makeInput('Bash', 'make deploy-prod'), testCtx);
+      expect(mockOutputDefer).toHaveBeenCalledTimes(1);
+      headlessDefer(makeInput('Bash', 'make deploy-prod2'), testCtx);
+      expect(mockOutputDefer).toHaveBeenCalledTimes(1);
+      headlessDefer(makeInput('Bash', 'a.b+c'), testCtx);
+      expect(mockOutputDefer).toHaveBeenCalledTimes(2);
+      headlessDefer(makeInput('Bash', 'axb+c'), testCtx);
+      expect(mockOutputDefer).toHaveBeenCalledTimes(2);
+    });
+
+    it('keeps the default patterns when custom is empty', () => {
+      process.env.ORCHESTKIT_DEFER_TOOLS = ',';
+      headlessDefer(makeInput('Bash', 'git push --force origin main'), testCtx);
+      expect(mockOutputDefer).toHaveBeenCalled();
     });
   });
 });

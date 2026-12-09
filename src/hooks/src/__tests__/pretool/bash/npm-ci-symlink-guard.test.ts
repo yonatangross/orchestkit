@@ -12,7 +12,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { HookInput } from '../../../types.js';
 import { NOOP_CTX } from '../../../lib/context.js';
 import { npmCiDirShaky, npmCiSymlinkGuard, npmCiTargetDir, npmCiUnsupportedForm, type NpmCiSymlinkGuardDeps } from '../../../pretool/bash/npm-ci-symlink-guard.js';
-import { syncBashDispatcher } from '../../../pretool/bash/sync-bash-dispatcher.js';
+import { guards as syncBashDispatcher } from '../../../pretool/guards.js';
 
 function bash(command: string, cwd = '/wt'): HookInput {
   return { hook_event: 'PreToolUse', tool_name: 'Bash', session_id: 's', cwd, tool_input: { command } } as HookInput;

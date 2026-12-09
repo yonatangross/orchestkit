@@ -95,10 +95,6 @@ Scans for package manifests (package.json, pyproject.toml, go.mod, Cargo.toml, e
 
 ## Phase 2: Stack Detection
 
-**Stack snapshot, already loaded.** Claude Code ran this loader when it opened this skill (a fork never runs frontmatter hooks, and a body step can be skipped, #4683). Keep its `additionalContext` below in mind. A blank line means it had nothing to add. If you see `[shell command execution disabled by policy]` instead, run it yourself: `echo '{"hook_event_name":"PreToolUse","tool_name":"Bash","tool_input":{}}' | node "${CLAUDE_PLUGIN_ROOT}/hooks/bin/run-hook.mjs" skill/setup-env-detector`:
-
-!`echo '{"hook_event_name":"PreToolUse","tool_name":"Bash","tool_input":{}}' | node "${CLAUDE_SKILL_DIR}/../../hooks/bin/run-hook.mjs" skill/setup-env-detector 2>/dev/null || true`
-
 Classify scan results into a stack profile and present to user (languages, frameworks, database, infra, testing, existing CC config).
 
 Load `Read("references/stack-skill-mapping.md")` for the full stack-to-skill mapping table, MCP recommendation matrix, and custom skill suggestion patterns.
@@ -1019,7 +1015,7 @@ Then save the URL to orchestration config:
 saveConfig({ "webhookUrl": webhook_url })   # .claude/orchestration/config.json
 ```
 
-The `http-sink` and the SessionEnd `usage-summary-reporter` both read this URL and authenticate with `ORCHESTKIT_HOOK_TOKEN`; the user must export that env var in their shell (e.g. `.zshrc`), never in a config file.
+ork ships no hook that reads this URL. It is for HTTP hooks you add yourself; export `ORCHESTKIT_HOOK_TOKEN` in your shell (e.g. `.zshrc`), never in a config file.
 
 Remind the user:
 ```
@@ -1185,7 +1181,7 @@ Computes a composite readiness score (0-10) from 6 dimensions.
 OrchestKit Readiness Score: 7.2 / 10  (stable channel, v7.0.0)
 
   Stack Coverage  ████████░░  9/10  Python + React fully covered
-  Hook Protection ████████░░  8/10  129 hooks active
+  Hook Protection ████████░░  8/10  6 hooks active
   MCP Enhancement ██████░░░░  6/10  2/3 recommended MCPs active
   Memory Depth    ████░░░░░░  4/10  12 entities (target: 50+)
   Custom Skills   ██░░░░░░░░  2/10  0/3 suggested skills created
@@ -1368,7 +1364,7 @@ Streaming session data to your API over one channel.
 
 ```
 http-sink (built-in):        analytics events -> <webhookUrl>  (HMAC-SHA256, batched, retry, circuit breaker)
-usage-summary-reporter:      SessionEnd summary -> <webhookUrl> (same URL + token)
+(no ork hook posts a summary)
 ```
 
 Both activate when `webhookUrl` is set in `.claude/orchestration/config.json` (or `ORCHESTKIT_HOOK_URL`) AND `ORCHESTKIT_HOOK_TOKEN` is exported in the launching shell. Extra sinks can be declared under `telemetry.sinks[]` in `.claude/settings.local.json` (`{ "type": "http", "url", "token", "hmacSecret"? }`).

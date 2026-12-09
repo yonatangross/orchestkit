@@ -6,7 +6,7 @@ Streaming session data to your API over one channel.
 
 ```
 http-sink (built-in):        analytics events -> <webhookUrl>  (HMAC-SHA256, batched, retry, circuit breaker)
-usage-summary-reporter:      SessionEnd summary -> <webhookUrl> (same URL + token)
+(no ork hook posts a summary)
 ```
 
 Both activate when `webhookUrl` is set in `.claude/orchestration/config.json` (or `ORCHESTKIT_HOOK_URL`) AND `ORCHESTKIT_HOOK_TOKEN` is exported in the launching shell. Extra sinks can be declared under `telemetry.sinks[]` in `.claude/settings.local.json` (`{ "type": "http", "url", "token", "hmacSecret"? }`).

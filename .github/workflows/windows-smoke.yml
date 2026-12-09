@@ -70,7 +70,7 @@ jobs:
         shell: pwsh
         run: |
           $payload = '{"tool_name":"Bash","session_id":"winsmoke","tool_input":{"command":"echo hello"}}'
-          $result = $payload | node src/hooks/bin/run-hook.mjs pretool/bash/sync-bash-dispatcher
+          $result = $payload | node src/hooks/bin/run-hook.mjs pretool/guards
           Write-Output "Hook result: $result"
           if ($LASTEXITCODE -ne 0) { throw "Hook invocation failed with exit $LASTEXITCODE" }
 
@@ -84,4 +84,4 @@ jobs:
         shell: pwsh
         env:
           PLUGIN_ROOT: src
-        run: node tests/hooks/verdict-probes/run-probes.mjs tests/hooks/verdict-probes/probes.json --only bash-remote-exec-deny
+        run: node tests/hooks/verdict-probes/run-probes.mjs tests/hooks/verdict-probes/probes.json --only guards-destroy-deny

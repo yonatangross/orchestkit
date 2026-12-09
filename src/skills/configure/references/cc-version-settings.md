@@ -1076,7 +1076,7 @@ export CLAUDE_CODE_SUBAGENT_MODEL=sonnet CLAUDE_CODE_SUBAGENT_MODEL_FORCE=1
 **Action for OrchestKit**: the 23 explicit `model:` pins in `src/agents/` (7 haiku, 10 sonnet,
 6 opus) remain the authoring policy and are still validated, but they are inert while FORCE is set.
 Do not set FORCE without `CLAUDE_CODE_SUBAGENT_MODEL`: with a Fable main model that routes every
-haiku-tier agent to Fable. The `fable-spend-consent` hook still prompts on an explicit fable pin that
+haiku-tier agent to Fable. No ork hook prompts on an explicit fable pin that
 CC would ignore under FORCE; a short-circuit is tracked as a follow-up.
 
 ### `defaultMode: "bypassPermissions"` no longer honored in project settings
@@ -1275,7 +1275,7 @@ unconfirmed; measure that before adding it to any agent.
 CC 2.1.296 adds an `allow_large` option to the Read tool, so Claude can read a text file past the
 usual size limits in one call when it needs the whole file and the context has room.
 
-**Action for OrchestKit**: none in settings. The `pretool/read/tldr-summary` hook still injects a
+**Action for OrchestKit**: none in settings. ork ships no Read hook that injects a
 summary on such a read; skipping it is a hook change tracked outside this adoption.
 
 ## CC 2.1.299 to 2.1.309 Settings

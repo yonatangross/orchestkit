@@ -256,14 +256,6 @@ function pathRedirects(skillSlugs = []) {
 			permanent: false,
 		})),
 		...singlePageSkillRedirects(skillSlugs),
-		// Implement's combined references page was split into one page per
-		// reference; the folder has no index, so the old URL lands on the skill.
-		// Temporary, so a later index page is not shadowed by a cached 308.
-		{
-			source: "/docs/reference/skills/implement/references",
-			destination: "/docs/reference/skills/implement",
-			permanent: false,
-		},
 		// Predictable aliases for the developer resources (orank "Developer
 		// resource discoverability": use predictable URLs). Each lands on the
 		// existing product-titled page; no page moves. Temporary for the same

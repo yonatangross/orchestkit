@@ -15,4 +15,4 @@ export const BEST_PLUGINS_ANSWER = `Short answer: start with Anthropic's officia
  * touch the docs page.
  */
 export const HOOKS_ANSWER =
-	"OrchestKit's hooks are a library of deterministic TypeScript checks that fire on Claude Code lifecycle events, from session start to every tool call. They block unsafe commands, gate quality and save memory without the model choosing to run them. Hooks run in Claude Code; the skills and agents also load in Cursor and Codex.";
+	"OrchestKit's hooks are deterministic TypeScript checks that run without the model choosing them. It ships only the ones that stop irreversible harm or a secret leak. Hooks run in Claude Code; the skills and agents also load in Cursor and Codex.";

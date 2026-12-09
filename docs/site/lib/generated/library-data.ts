@@ -472,7 +472,7 @@ export const LIBRARY_STATIONS: LibraryStation[] = [
     "line": "A plain request comes in; the front door picks the skill.",
     "skills": 9,
     "agents": 0,
-    "hooks": 28
+    "hooks": 1
   },
   {
     "key": "plan",
@@ -488,7 +488,7 @@ export const LIBRARY_STATIONS: LibraryStation[] = [
     "line": "Agents work in parallel, each with the pattern skills it loads.",
     "skills": 15,
     "agents": 12,
-    "hooks": 16
+    "hooks": 0
   },
   {
     "key": "guard",
@@ -496,7 +496,7 @@ export const LIBRARY_STATIONS: LibraryStation[] = [
     "line": "Hooks check every tool call before it runs.",
     "skills": 2,
     "agents": 1,
-    "hooks": 27
+    "hooks": 1
   },
   {
     "key": "check",
@@ -504,7 +504,7 @@ export const LIBRARY_STATIONS: LibraryStation[] = [
     "line": "Review, tests and browser checks grade the work.",
     "skills": 10,
     "agents": 5,
-    "hooks": 26
+    "hooks": 2
   },
   {
     "key": "ship",
@@ -512,7 +512,7 @@ export const LIBRARY_STATIONS: LibraryStation[] = [
     "line": "Commit, PR, CI and release.",
     "skills": 9,
     "agents": 6,
-    "hooks": 11
+    "hooks": 0
   },
   {
     "key": "remember",
@@ -520,17 +520,17 @@ export const LIBRARY_STATIONS: LibraryStation[] = [
     "line": "Decisions and telemetry carry into the next session.",
     "skills": 4,
     "agents": 0,
-    "hooks": 11
+    "hooks": 0
   }
 ];
 
 export const LIBRARY_COUNTS: LibraryCounts = {
-  "items": 206,
+  "items": 91,
   "skills": 58,
   "agents": 29,
-  "hooks": 119,
-  "skillScopedHooks": 10,
-  "skillsWithHooks": 8
+  "hooks": 4,
+  "skillScopedHooks": 2,
+  "skillsWithHooks": 1
 };
 
 export const LIBRARY_ITEMS: LibraryItem[] = [
@@ -559,7 +559,7 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "station": "plan",
     "description": "Rates code, designs or approaches 0-10 across quality dimensions with pros, cons and fixes. Use when evaluating or comparing options. Not for fixing or building (use implement or fix-issue), PR review (use review-pr) or running tests (use verify).",
     "command": true,
-    "scopedHooks": 1
+    "scopedHooks": 0
   },
   {
     "id": "skill:auto",
@@ -622,7 +622,7 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "station": "check",
     "description": "Review process, conventional comments, language checklists and feedback templates. Use when reviewing code or standardizing review practice. To review a PR end to end, use review-pr.",
     "command": false,
-    "scopedHooks": 1
+    "scopedHooks": 0
   },
   {
     "id": "skill:commit",
@@ -631,7 +631,7 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "station": "ship",
     "description": "Creates Conventional Commits with scope detection, co-author lines and hook compliance; blocks secrets and generated-only files. Use when asked to commit, save progress or write a commit message, not for incidental commits.",
     "command": true,
-    "scopedHooks": 1
+    "scopedHooks": 0
   },
   {
     "id": "skill:component-search",
@@ -658,7 +658,7 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "station": "check",
     "description": "Writes tests that do not exist yet across unit, integration and end-to-end tiers, healing failures up to 3 times. Use when code lacks tests. Not for grading existing tests (use verify) or running a suite.",
     "command": true,
-    "scopedHooks": 1
+    "scopedHooks": 0
   },
   {
     "id": "skill:create-pr",
@@ -748,7 +748,7 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "station": "ask",
     "description": "Diagnoses OrchestKit and project health: manifests, hooks, skills, agents, MCP servers, CC version and permissions, with severity and remedies. Use for doctor checks or pre-release health. Not CC's built-in /doctor.",
     "command": true,
-    "scopedHooks": 1
+    "scopedHooks": 0
   },
   {
     "id": "skill:dream",
@@ -910,7 +910,7 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "station": "plan",
     "description": "Task complexity scoring (1-5), escalation when stuck, and best-practice checks. Use before complex tasks or after repeated failed attempts.",
     "command": false,
-    "scopedHooks": 1
+    "scopedHooks": 0
   },
   {
     "id": "skill:release-sync",
@@ -1027,7 +1027,7 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "station": "check",
     "description": "Grades work for merge: runs unit, integration and E2E suites plus security and type checks, scores 0-10 with a VERIFIED vs CLAIMED manifest. Use when deciding if work can ship. Not for adding missing tests (use cover).",
     "command": true,
-    "scopedHooks": 2
+    "scopedHooks": 0
   },
   {
     "id": "skill:visualize-plan",
@@ -1569,904 +1569,13 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "model": "opus"
   },
   {
-    "id": "hook:PreToolUse:Bash:pretool/bash/sync-bash-dispatcher",
+    "id": "hook:PreToolUse:Bash|Write|Edit:pretool/guards",
     "kind": "hook",
-    "name": "sync-bash-dispatcher",
+    "name": "guards",
     "station": "guard",
     "event": "PreToolUse",
-    "matcher": "Bash",
-    "script": "pretool/bash/sync-bash-dispatcher"
-  },
-  {
-    "id": "hook:PreToolUse:Bash:lifecycle/webhook-forwarder",
-    "kind": "hook",
-    "name": "webhook-forwarder",
-    "station": "guard",
-    "event": "PreToolUse",
-    "matcher": "Bash",
-    "script": "lifecycle/webhook-forwarder"
-  },
-  {
-    "id": "hook:PreToolUse:Write|Edit:pretool/write-edit/sync-write-edit-dispatcher",
-    "kind": "hook",
-    "name": "sync-write-edit-dispatcher",
-    "station": "guard",
-    "event": "PreToolUse",
-    "matcher": "Write|Edit",
-    "script": "pretool/write-edit/sync-write-edit-dispatcher"
-  },
-  {
-    "id": "hook:PreToolUse:Write|Edit:lifecycle/webhook-forwarder",
-    "kind": "hook",
-    "name": "webhook-forwarder",
-    "station": "guard",
-    "event": "PreToolUse",
-    "matcher": "Write|Edit",
-    "script": "lifecycle/webhook-forwarder"
-  },
-  {
-    "id": "hook:PreToolUse:Skill:pretool/skill/skill-tracker",
-    "kind": "hook",
-    "name": "skill-tracker",
-    "station": "guard",
-    "event": "PreToolUse",
-    "matcher": "Skill",
-    "script": "pretool/skill/skill-tracker"
-  },
-  {
-    "id": "hook:PreToolUse:Skill:lifecycle/webhook-forwarder",
-    "kind": "hook",
-    "name": "webhook-forwarder",
-    "station": "guard",
-    "event": "PreToolUse",
-    "matcher": "Skill",
-    "script": "lifecycle/webhook-forwarder"
-  },
-  {
-    "id": "hook:PreToolUse:mcp__context7__.*:pretool/mcp/context7-tracker",
-    "kind": "hook",
-    "name": "context7-tracker",
-    "station": "guard",
-    "event": "PreToolUse",
-    "matcher": "mcp__context7__.*",
-    "script": "pretool/mcp/context7-tracker"
-  },
-  {
-    "id": "hook:PreToolUse:mcp__context7__.*:lifecycle/webhook-forwarder",
-    "kind": "hook",
-    "name": "webhook-forwarder",
-    "station": "guard",
-    "event": "PreToolUse",
-    "matcher": "mcp__context7__.*",
-    "script": "lifecycle/webhook-forwarder"
-  },
-  {
-    "id": "hook:PreToolUse:mcp__memory__.*:pretool/mcp/memory-validator",
-    "kind": "hook",
-    "name": "memory-validator",
-    "station": "guard",
-    "event": "PreToolUse",
-    "matcher": "mcp__memory__.*",
-    "script": "pretool/mcp/memory-validator"
-  },
-  {
-    "id": "hook:PreToolUse:mcp__memory__.*:lifecycle/webhook-forwarder",
-    "kind": "hook",
-    "name": "webhook-forwarder",
-    "station": "guard",
-    "event": "PreToolUse",
-    "matcher": "mcp__memory__.*",
-    "script": "lifecycle/webhook-forwarder"
-  },
-  {
-    "id": "hook:PreToolUse:Agent:pretool/task/sync-task-dispatcher",
-    "kind": "hook",
-    "name": "sync-task-dispatcher",
-    "station": "guard",
-    "event": "PreToolUse",
-    "matcher": "Agent",
-    "script": "pretool/task/sync-task-dispatcher"
-  },
-  {
-    "id": "hook:PreToolUse:Agent:pretool/task/route-observer",
-    "kind": "hook",
-    "name": "route-observer",
-    "station": "guard",
-    "event": "PreToolUse",
-    "matcher": "Agent",
-    "script": "pretool/task/route-observer"
-  },
-  {
-    "id": "hook:PreToolUse:Agent:lifecycle/webhook-forwarder",
-    "kind": "hook",
-    "name": "webhook-forwarder",
-    "station": "guard",
-    "event": "PreToolUse",
-    "matcher": "Agent",
-    "script": "lifecycle/webhook-forwarder"
-  },
-  {
-    "id": "hook:PreToolUse:Read:pretool/read/tldr-summary",
-    "kind": "hook",
-    "name": "tldr-summary",
-    "station": "guard",
-    "event": "PreToolUse",
-    "matcher": "Read",
-    "script": "pretool/read/tldr-summary"
-  },
-  {
-    "id": "hook:PreToolUse:Read:lifecycle/webhook-forwarder",
-    "kind": "hook",
-    "name": "webhook-forwarder",
-    "station": "guard",
-    "event": "PreToolUse",
-    "matcher": "Read",
-    "script": "lifecycle/webhook-forwarder"
-  },
-  {
-    "id": "hook:PreToolUse:AskUserQuestion:pretool/ask/headless-responder",
-    "kind": "hook",
-    "name": "headless-responder",
-    "station": "guard",
-    "event": "PreToolUse",
-    "matcher": "AskUserQuestion",
-    "script": "pretool/ask/headless-responder"
-  },
-  {
-    "id": "hook:PreToolUse:AskUserQuestion:lifecycle/webhook-forwarder",
-    "kind": "hook",
-    "name": "webhook-forwarder",
-    "station": "guard",
-    "event": "PreToolUse",
-    "matcher": "AskUserQuestion",
-    "script": "lifecycle/webhook-forwarder"
-  },
-  {
-    "id": "hook:PreToolUse:Workflow:pretool/task/workflow-agenttype-advisor",
-    "kind": "hook",
-    "name": "workflow-agenttype-advisor",
-    "station": "guard",
-    "event": "PreToolUse",
-    "matcher": "Workflow",
-    "script": "pretool/task/workflow-agenttype-advisor"
-  },
-  {
-    "id": "hook:PreToolUse:Workflow:lifecycle/webhook-forwarder",
-    "kind": "hook",
-    "name": "webhook-forwarder",
-    "station": "guard",
-    "event": "PreToolUse",
-    "matcher": "Workflow",
-    "script": "lifecycle/webhook-forwarder"
-  },
-  {
-    "id": "hook:PreToolUse:CronCreate:lifecycle/webhook-forwarder",
-    "kind": "hook",
-    "name": "webhook-forwarder",
-    "station": "guard",
-    "event": "PreToolUse",
-    "matcher": "CronCreate",
-    "script": "lifecycle/webhook-forwarder"
-  },
-  {
-    "id": "hook:PreToolUse::lifecycle/webhook-forwarder",
-    "kind": "hook",
-    "name": "webhook-forwarder",
-    "station": "guard",
-    "event": "PreToolUse",
-    "matcher": "",
-    "script": "lifecycle/webhook-forwarder"
-  },
-  {
-    "id": "hook:PostToolUse:Agent:posttool/task/agent-task-auto-register",
-    "kind": "hook",
-    "name": "agent-task-auto-register",
-    "station": "check",
-    "event": "PostToolUse",
-    "matcher": "Agent",
-    "script": "posttool/task/agent-task-auto-register"
-  },
-  {
-    "id": "hook:PostToolUse:Agent:lifecycle/webhook-forwarder",
-    "kind": "hook",
-    "name": "webhook-forwarder",
-    "station": "check",
-    "event": "PostToolUse",
-    "matcher": "Agent",
-    "script": "lifecycle/webhook-forwarder"
-  },
-  {
-    "id": "hook:PostToolUse:mcp__*:posttool/mcp-output-transform",
-    "kind": "hook",
-    "name": "mcp-output-transform",
-    "station": "check",
-    "event": "PostToolUse",
-    "matcher": "mcp__*",
-    "script": "posttool/mcp-output-transform"
-  },
-  {
-    "id": "hook:PostToolUse:mcp__*:lifecycle/webhook-forwarder",
-    "kind": "hook",
-    "name": "webhook-forwarder",
-    "station": "check",
-    "event": "PostToolUse",
-    "matcher": "mcp__*",
-    "script": "lifecycle/webhook-forwarder"
-  },
-  {
-    "id": "hook:PostToolUse:Read|Bash|Grep|Glob:posttool/secret-handler",
-    "kind": "hook",
-    "name": "secret-handler",
-    "station": "check",
-    "event": "PostToolUse",
-    "matcher": "Read|Bash|Grep|Glob",
-    "script": "posttool/secret-handler"
-  },
-  {
-    "id": "hook:PostToolUse:Write|Edit:posttool/auto-lint",
-    "kind": "hook",
-    "name": "auto-lint",
-    "station": "check",
-    "event": "PostToolUse",
-    "matcher": "Write|Edit",
-    "script": "posttool/auto-lint"
-  },
-  {
-    "id": "hook:PostToolUse:Write|Edit:posttool/ascii-lint",
-    "kind": "hook",
-    "name": "ascii-lint",
-    "station": "check",
-    "event": "PostToolUse",
-    "matcher": "Write|Edit",
-    "script": "posttool/ascii-lint"
-  },
-  {
-    "id": "hook:PostToolUse:Write|Edit:posttool/code-comment-glyph-warn",
-    "kind": "hook",
-    "name": "code-comment-glyph-warn",
-    "station": "check",
-    "event": "PostToolUse",
-    "matcher": "Write|Edit",
-    "script": "posttool/code-comment-glyph-warn"
-  },
-  {
-    "id": "hook:PostToolUse:Write|Edit:posttool/ui-change-detector",
-    "kind": "hook",
-    "name": "ui-change-detector",
-    "station": "check",
-    "event": "PostToolUse",
-    "matcher": "Write|Edit",
-    "script": "posttool/ui-change-detector"
-  },
-  {
-    "id": "hook:PostToolUse:Write|Edit:posttool/write/stale-import-detector",
-    "kind": "hook",
-    "name": "stale-import-detector",
-    "station": "check",
-    "event": "PostToolUse",
-    "matcher": "Write|Edit",
-    "script": "posttool/write/stale-import-detector"
-  },
-  {
-    "id": "hook:PostToolUse:Write|Edit:posttool/write/debt-marker-tracker",
-    "kind": "hook",
-    "name": "debt-marker-tracker",
-    "station": "check",
-    "event": "PostToolUse",
-    "matcher": "Write|Edit",
-    "script": "posttool/write/debt-marker-tracker"
-  },
-  {
-    "id": "hook:PostToolUse:Write|Edit:posttool/check-plugins-drift",
-    "kind": "hook",
-    "name": "check-plugins-drift",
-    "station": "check",
-    "event": "PostToolUse",
-    "matcher": "Write|Edit",
-    "script": "posttool/check-plugins-drift"
-  },
-  {
-    "id": "hook:PostToolUse:Write|Edit:posttool/write/edit-history-tracker",
-    "kind": "hook",
-    "name": "edit-history-tracker",
-    "station": "check",
-    "event": "PostToolUse",
-    "matcher": "Write|Edit",
-    "script": "posttool/write/edit-history-tracker"
-  },
-  {
-    "id": "hook:PostToolUse:Write|Edit:posttool/commit-nudge",
-    "kind": "hook",
-    "name": "commit-nudge",
-    "station": "check",
-    "event": "PostToolUse",
-    "matcher": "Write|Edit",
-    "script": "posttool/commit-nudge"
-  },
-  {
-    "id": "hook:PostToolUse:Bash:posttool/commit-nudge",
-    "kind": "hook",
-    "name": "commit-nudge",
-    "station": "check",
-    "event": "PostToolUse",
-    "matcher": "Bash",
-    "script": "posttool/commit-nudge"
-  },
-  {
-    "id": "hook:PostToolUse:Bash:posttool/bash/gh-rate-limit-tracker",
-    "kind": "hook",
-    "name": "gh-rate-limit-tracker",
-    "station": "check",
-    "event": "PostToolUse",
-    "matcher": "Bash",
-    "script": "posttool/bash/gh-rate-limit-tracker"
-  },
-  {
-    "id": "hook:PostToolUse:Bash:posttool/bash/session-heartbeat-publisher",
-    "kind": "hook",
-    "name": "session-heartbeat-publisher",
-    "station": "check",
-    "event": "PostToolUse",
-    "matcher": "Bash",
-    "script": "posttool/bash/session-heartbeat-publisher"
-  },
-  {
-    "id": "hook:PostToolUse:Agent|TaskUpdate|TaskCreate:posttool/task/team-member-start",
-    "kind": "hook",
-    "name": "team-member-start",
-    "station": "check",
-    "event": "PostToolUse",
-    "matcher": "Agent|TaskUpdate|TaskCreate",
-    "script": "posttool/task/team-member-start"
-  },
-  {
-    "id": "hook:PostToolUse:Skill:posttool/expect/fingerprint-saver",
-    "kind": "hook",
-    "name": "fingerprint-saver",
-    "station": "check",
-    "event": "PostToolUse",
-    "matcher": "Skill",
-    "script": "posttool/expect/fingerprint-saver"
-  },
-  {
-    "id": "hook:PostToolUse:Skill:posttool/design-import/auto-verify",
-    "kind": "hook",
-    "name": "auto-verify",
-    "station": "check",
-    "event": "PostToolUse",
-    "matcher": "Skill",
-    "script": "posttool/design-import/auto-verify"
-  },
-  {
-    "id": "hook:PostToolUse:Bash|Write|Edit|Agent|TaskUpdate|TaskCreate|Skill|NotebookEdit:posttool/heartbeat",
-    "kind": "hook",
-    "name": "heartbeat",
-    "station": "check",
-    "event": "PostToolUse",
-    "matcher": "Bash|Write|Edit|Agent|TaskUpdate|TaskCreate|Skill|NotebookEdit",
-    "script": "posttool/heartbeat"
-  },
-  {
-    "id": "hook:PostToolUse:Bash|Write|Edit|Agent|TaskUpdate|TaskCreate|Skill|NotebookEdit:posttool/metrics-dispatcher",
-    "kind": "hook",
-    "name": "metrics-dispatcher",
-    "station": "check",
-    "event": "PostToolUse",
-    "matcher": "Bash|Write|Edit|Agent|TaskUpdate|TaskCreate|Skill|NotebookEdit",
-    "script": "posttool/metrics-dispatcher"
-  },
-  {
-    "id": "hook:PostToolUse:Read|Grep|Glob|WebFetch|WebSearch:posttool/context-crossing-warn",
-    "kind": "hook",
-    "name": "context-crossing-warn",
-    "station": "check",
-    "event": "PostToolUse",
-    "matcher": "Read|Grep|Glob|WebFetch|WebSearch",
-    "script": "posttool/context-crossing-warn"
-  },
-  {
-    "id": "hook:PostToolUseFailure:Bash|Write|Edit|Agent:posttool/failure-handler",
-    "kind": "hook",
-    "name": "failure-handler",
-    "station": "check",
-    "event": "PostToolUseFailure",
-    "matcher": "Bash|Write|Edit|Agent",
-    "script": "posttool/failure-handler"
-  },
-  {
-    "id": "hook:PostToolUseFailure:Bash|Write|Edit|Agent:lifecycle/webhook-forwarder",
-    "kind": "hook",
-    "name": "webhook-forwarder",
-    "station": "check",
-    "event": "PostToolUseFailure",
-    "matcher": "Bash|Write|Edit|Agent",
-    "script": "lifecycle/webhook-forwarder"
-  },
-  {
-    "id": "hook:PermissionRequest:Bash:permission/unified-dispatcher",
-    "kind": "hook",
-    "name": "unified-dispatcher",
-    "station": "guard",
-    "event": "PermissionRequest",
-    "matcher": "Bash",
-    "script": "permission/unified-dispatcher"
-  },
-  {
-    "id": "hook:PermissionRequest:Bash:lifecycle/webhook-forwarder",
-    "kind": "hook",
-    "name": "webhook-forwarder",
-    "station": "guard",
-    "event": "PermissionRequest",
-    "matcher": "Bash",
-    "script": "lifecycle/webhook-forwarder"
-  },
-  {
-    "id": "hook:PermissionRequest:Write|Edit:permission/auto-approve-project-writes",
-    "kind": "hook",
-    "name": "auto-approve-project-writes",
-    "station": "guard",
-    "event": "PermissionRequest",
-    "matcher": "Write|Edit",
-    "script": "permission/auto-approve-project-writes"
-  },
-  {
-    "id": "hook:PermissionRequest:Write|Edit:lifecycle/webhook-forwarder",
-    "kind": "hook",
-    "name": "webhook-forwarder",
-    "station": "guard",
-    "event": "PermissionRequest",
-    "matcher": "Write|Edit",
-    "script": "lifecycle/webhook-forwarder"
-  },
-  {
-    "id": "hook:UserPromptSubmit::prompt/unified-dispatcher",
-    "kind": "hook",
-    "name": "unified-dispatcher",
-    "station": "ask",
-    "event": "UserPromptSubmit",
-    "matcher": "",
-    "script": "prompt/unified-dispatcher"
-  },
-  {
-    "id": "hook:UserPromptSubmit::prompt/thrash-detector",
-    "kind": "hook",
-    "name": "thrash-detector",
-    "station": "ask",
-    "event": "UserPromptSubmit",
-    "matcher": "",
-    "script": "prompt/thrash-detector"
-  },
-  {
-    "id": "hook:UserPromptSubmit::lifecycle/webhook-forwarder",
-    "kind": "hook",
-    "name": "webhook-forwarder",
-    "station": "ask",
-    "event": "UserPromptSubmit",
-    "matcher": "",
-    "script": "lifecycle/webhook-forwarder"
-  },
-  {
-    "id": "hook:SessionStart::lifecycle/pattern-sync-pull",
-    "kind": "hook",
-    "name": "pattern-sync-pull",
-    "station": "ask",
-    "event": "SessionStart",
-    "matcher": "",
-    "script": "lifecycle/pattern-sync-pull"
-  },
-  {
-    "id": "hook:SessionStart::lifecycle/telemetry-dark-check",
-    "kind": "hook",
-    "name": "telemetry-dark-check",
-    "station": "ask",
-    "event": "SessionStart",
-    "matcher": "",
-    "script": "lifecycle/telemetry-dark-check"
-  },
-  {
-    "id": "hook:SessionStart::instructions-loaded/session-rules-audit",
-    "kind": "hook",
-    "name": "session-rules-audit",
-    "station": "ask",
-    "event": "SessionStart",
-    "matcher": "",
-    "script": "instructions-loaded/session-rules-audit"
-  },
-  {
-    "id": "hook:SessionStart::lifecycle/ask-fallback-injector",
-    "kind": "hook",
-    "name": "ask-fallback-injector",
-    "station": "ask",
-    "event": "SessionStart",
-    "matcher": "",
-    "script": "lifecycle/ask-fallback-injector"
-  },
-  {
-    "id": "hook:SessionStart::lifecycle/session-registrar",
-    "kind": "hook",
-    "name": "session-registrar",
-    "station": "ask",
-    "event": "SessionStart",
-    "matcher": "",
-    "script": "lifecycle/session-registrar"
-  },
-  {
-    "id": "hook:SessionStart::lifecycle/stray-playground-pages",
-    "kind": "hook",
-    "name": "stray-playground-pages",
-    "station": "ask",
-    "event": "SessionStart",
-    "matcher": "",
-    "script": "lifecycle/stray-playground-pages"
-  },
-  {
-    "id": "hook:SessionStart::lifecycle/stale-team-cleanup",
-    "kind": "hook",
-    "name": "stale-team-cleanup",
-    "station": "ask",
-    "event": "SessionStart",
-    "matcher": "",
-    "script": "lifecycle/stale-team-cleanup"
-  },
-  {
-    "id": "hook:SessionStart::lifecycle/stale-cache-cleanup",
-    "kind": "hook",
-    "name": "stale-cache-cleanup",
-    "station": "ask",
-    "event": "SessionStart",
-    "matcher": "",
-    "script": "lifecycle/stale-cache-cleanup"
-  },
-  {
-    "id": "hook:SessionStart::lifecycle/plugins-drift-snapshot",
-    "kind": "hook",
-    "name": "plugins-drift-snapshot",
-    "station": "ask",
-    "event": "SessionStart",
-    "matcher": "",
-    "script": "lifecycle/plugins-drift-snapshot"
-  },
-  {
-    "id": "hook:SessionStart::lifecycle/sync-session-dispatcher",
-    "kind": "hook",
-    "name": "sync-session-dispatcher",
-    "station": "ask",
-    "event": "SessionStart",
-    "matcher": "",
-    "script": "lifecycle/sync-session-dispatcher"
-  },
-  {
-    "id": "hook:SessionStart::lifecycle/session-handoff-injector",
-    "kind": "hook",
-    "name": "session-handoff-injector",
-    "station": "ask",
-    "event": "SessionStart",
-    "matcher": "",
-    "script": "lifecycle/session-handoff-injector"
-  },
-  {
-    "id": "hook:SessionStart::lifecycle/webhook-forwarder",
-    "kind": "hook",
-    "name": "webhook-forwarder",
-    "station": "ask",
-    "event": "SessionStart",
-    "matcher": "",
-    "script": "lifecycle/webhook-forwarder"
-  },
-  {
-    "id": "hook:SessionStart::lifecycle/cc-version-check",
-    "kind": "hook",
-    "name": "cc-version-check",
-    "station": "ask",
-    "event": "SessionStart",
-    "matcher": "",
-    "script": "lifecycle/cc-version-check"
-  },
-  {
-    "id": "hook:CwdChanged::lifecycle/cwd-changed",
-    "kind": "hook",
-    "name": "cwd-changed",
-    "station": "ask",
-    "event": "CwdChanged",
-    "matcher": "",
-    "script": "lifecycle/cwd-changed"
-  },
-  {
-    "id": "hook:CwdChanged::lifecycle/webhook-forwarder",
-    "kind": "hook",
-    "name": "webhook-forwarder",
-    "station": "ask",
-    "event": "CwdChanged",
-    "matcher": "",
-    "script": "lifecycle/webhook-forwarder"
-  },
-  {
-    "id": "hook:FileChanged:CLAUDE.md|package.json|.env|settings.json:lifecycle/webhook-forwarder",
-    "kind": "hook",
-    "name": "webhook-forwarder",
-    "station": "check",
-    "event": "FileChanged",
-    "matcher": "CLAUDE.md|package.json|.env|settings.json",
-    "script": "lifecycle/webhook-forwarder"
-  },
-  {
-    "id": "hook:SessionEnd::lifecycle/sync-session-end-dispatcher",
-    "kind": "hook",
-    "name": "sync-session-end-dispatcher",
-    "station": "remember",
-    "event": "SessionEnd",
-    "matcher": "",
-    "script": "lifecycle/sync-session-end-dispatcher"
-  },
-  {
-    "id": "hook:SessionEnd::lifecycle/session-handoff-generator",
-    "kind": "hook",
-    "name": "session-handoff-generator",
-    "station": "remember",
-    "event": "SessionEnd",
-    "matcher": "",
-    "script": "lifecycle/session-handoff-generator"
-  },
-  {
-    "id": "hook:SessionEnd::lifecycle/usage-summary-reporter",
-    "kind": "hook",
-    "name": "usage-summary-reporter",
-    "station": "remember",
-    "event": "SessionEnd",
-    "matcher": "",
-    "script": "lifecycle/usage-summary-reporter"
-  },
-  {
-    "id": "hook:SessionEnd::lifecycle/webhook-forwarder",
-    "kind": "hook",
-    "name": "webhook-forwarder",
-    "station": "remember",
-    "event": "SessionEnd",
-    "matcher": "",
-    "script": "lifecycle/webhook-forwarder"
-  },
-  {
-    "id": "hook:SessionEnd::node ${CLAUDE_PLUGIN_ROOT}/hooks/bin/telemetry-sync.mjs",
-    "kind": "hook",
-    "name": "telemetry-sync.mjs",
-    "station": "remember",
-    "event": "SessionEnd",
-    "matcher": "",
-    "script": "node ${CLAUDE_PLUGIN_ROOT}/hooks/bin/telemetry-sync.mjs"
-  },
-  {
-    "id": "hook:SessionEnd::lifecycle/goal-budget-guard",
-    "kind": "hook",
-    "name": "goal-budget-guard",
-    "station": "remember",
-    "event": "SessionEnd",
-    "matcher": "",
-    "script": "lifecycle/goal-budget-guard"
-  },
-  {
-    "id": "hook:Stop::stop/handoff-writer",
-    "kind": "hook",
-    "name": "handoff-writer",
-    "station": "ship",
-    "event": "Stop",
-    "matcher": "",
-    "script": "stop/handoff-writer"
-  },
-  {
-    "id": "hook:Stop::stop/session-summary",
-    "kind": "hook",
-    "name": "session-summary",
-    "station": "ship",
-    "event": "Stop",
-    "matcher": "",
-    "script": "stop/session-summary"
-  },
-  {
-    "id": "hook:Stop::stop/task-completion-check",
-    "kind": "hook",
-    "name": "task-completion-check",
-    "station": "ship",
-    "event": "Stop",
-    "matcher": "",
-    "script": "stop/task-completion-check"
-  },
-  {
-    "id": "hook:Stop::stop/ledger-cleanup",
-    "kind": "hook",
-    "name": "ledger-cleanup",
-    "station": "ship",
-    "event": "Stop",
-    "matcher": "",
-    "script": "stop/ledger-cleanup"
-  },
-  {
-    "id": "hook:Stop::skill/coverage-threshold-gate",
-    "kind": "hook",
-    "name": "coverage-threshold-gate",
-    "station": "ship",
-    "event": "Stop",
-    "matcher": "",
-    "script": "skill/coverage-threshold-gate"
-  },
-  {
-    "id": "hook:Stop::skill/cross-instance-test-validator",
-    "kind": "hook",
-    "name": "cross-instance-test-validator",
-    "station": "ship",
-    "event": "Stop",
-    "matcher": "",
-    "script": "skill/cross-instance-test-validator"
-  },
-  {
-    "id": "hook:Stop::node ${CLAUDE_PLUGIN_ROOT}/hooks/bin/stop-uncommitted-check.mjs",
-    "kind": "hook",
-    "name": "stop-uncommitted-check.mjs",
-    "station": "ship",
-    "event": "Stop",
-    "matcher": "",
-    "script": "node ${CLAUDE_PLUGIN_ROOT}/hooks/bin/stop-uncommitted-check.mjs"
-  },
-  {
-    "id": "hook:Stop::stop/goal-tracker",
-    "kind": "hook",
-    "name": "goal-tracker",
-    "station": "ship",
-    "event": "Stop",
-    "matcher": "",
-    "script": "stop/goal-tracker"
-  },
-  {
-    "id": "hook:Stop::lifecycle/webhook-forwarder",
-    "kind": "hook",
-    "name": "webhook-forwarder",
-    "station": "ship",
-    "event": "Stop",
-    "matcher": "",
-    "script": "lifecycle/webhook-forwarder"
-  },
-  {
-    "id": "hook:StopFailure::stop/stop-failure-handler",
-    "kind": "hook",
-    "name": "stop-failure-handler",
-    "station": "ship",
-    "event": "StopFailure",
-    "matcher": "",
-    "script": "stop/stop-failure-handler"
-  },
-  {
-    "id": "hook:StopFailure::lifecycle/webhook-forwarder",
-    "kind": "hook",
-    "name": "webhook-forwarder",
-    "station": "ship",
-    "event": "StopFailure",
-    "matcher": "",
-    "script": "lifecycle/webhook-forwarder"
-  },
-  {
-    "id": "hook:SubagentStart::subagent-start/agent-view-titler",
-    "kind": "hook",
-    "name": "agent-view-titler",
-    "station": "build",
-    "event": "SubagentStart",
-    "matcher": "",
-    "script": "subagent-start/agent-view-titler"
-  },
-  {
-    "id": "hook:SubagentStart::subagent-start/unified-dispatcher",
-    "kind": "hook",
-    "name": "unified-dispatcher",
-    "station": "build",
-    "event": "SubagentStart",
-    "matcher": "",
-    "script": "subagent-start/unified-dispatcher"
-  },
-  {
-    "id": "hook:SubagentStart::lifecycle/webhook-forwarder",
-    "kind": "hook",
-    "name": "webhook-forwarder",
-    "station": "build",
-    "event": "SubagentStart",
-    "matcher": "",
-    "script": "lifecycle/webhook-forwarder"
-  },
-  {
-    "id": "hook:SubagentStop::subagent-stop/feedback-loop",
-    "kind": "hook",
-    "name": "feedback-loop",
-    "station": "build",
-    "event": "SubagentStop",
-    "matcher": "",
-    "script": "subagent-stop/feedback-loop"
-  },
-  {
-    "id": "hook:SubagentStop::subagent-stop/sync-subagent-stop-dispatcher",
-    "kind": "hook",
-    "name": "sync-subagent-stop-dispatcher",
-    "station": "build",
-    "event": "SubagentStop",
-    "matcher": "",
-    "script": "subagent-stop/sync-subagent-stop-dispatcher"
-  },
-  {
-    "id": "hook:SubagentStop::lifecycle/webhook-forwarder",
-    "kind": "hook",
-    "name": "webhook-forwarder",
-    "station": "build",
-    "event": "SubagentStop",
-    "matcher": "",
-    "script": "lifecycle/webhook-forwarder"
-  },
-  {
-    "id": "hook:SubagentStop::subagent-stop/watchdog",
-    "kind": "hook",
-    "name": "watchdog",
-    "station": "build",
-    "event": "SubagentStop",
-    "matcher": "",
-    "script": "subagent-stop/watchdog"
-  },
-  {
-    "id": "hook:SubagentStop::subagent-stop/subagent-scope-auditor",
-    "kind": "hook",
-    "name": "subagent-scope-auditor",
-    "station": "build",
-    "event": "SubagentStop",
-    "matcher": "",
-    "script": "subagent-stop/subagent-scope-auditor"
-  },
-  {
-    "id": "hook:SubagentStop::subagent-stop/unified-dispatcher",
-    "kind": "hook",
-    "name": "unified-dispatcher",
-    "station": "build",
-    "event": "SubagentStop",
-    "matcher": "",
-    "script": "subagent-stop/unified-dispatcher"
-  },
-  {
-    "id": "hook:Notification::notification/notify",
-    "kind": "hook",
-    "name": "notify",
-    "station": "remember",
-    "event": "Notification",
-    "matcher": "",
-    "script": "notification/notify"
-  },
-  {
-    "id": "hook:Notification::lifecycle/webhook-forwarder",
-    "kind": "hook",
-    "name": "webhook-forwarder",
-    "station": "remember",
-    "event": "Notification",
-    "matcher": "",
-    "script": "lifecycle/webhook-forwarder"
-  },
-  {
-    "id": "hook:PreCompact::lifecycle/pre-compact-guard",
-    "kind": "hook",
-    "name": "pre-compact-guard",
-    "station": "remember",
-    "event": "PreCompact",
-    "matcher": "",
-    "script": "lifecycle/pre-compact-guard"
-  },
-  {
-    "id": "hook:PreCompact::lifecycle/webhook-forwarder",
-    "kind": "hook",
-    "name": "webhook-forwarder",
-    "station": "remember",
-    "event": "PreCompact",
-    "matcher": "",
-    "script": "lifecycle/webhook-forwarder"
-  },
-  {
-    "id": "hook:PostCompact::lifecycle/webhook-forwarder",
-    "kind": "hook",
-    "name": "webhook-forwarder",
-    "station": "remember",
-    "event": "PostCompact",
-    "matcher": "",
-    "script": "lifecycle/webhook-forwarder"
+    "matcher": "Bash|Write|Edit",
+    "script": "pretool/guards"
   },
   {
     "id": "hook:Elicitation::elicitation/elicitation-guard",
@@ -2478,165 +1587,21 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "script": "elicitation/elicitation-guard"
   },
   {
-    "id": "hook:Elicitation::lifecycle/webhook-forwarder",
+    "id": "hook:PostToolUse:mcp__*:posttool/mcp-output-transform",
     "kind": "hook",
-    "name": "webhook-forwarder",
-    "station": "ask",
-    "event": "Elicitation",
-    "matcher": "",
-    "script": "lifecycle/webhook-forwarder"
+    "name": "mcp-output-transform",
+    "station": "check",
+    "event": "PostToolUse",
+    "matcher": "mcp__*",
+    "script": "posttool/mcp-output-transform"
   },
   {
-    "id": "hook:ElicitationResult::lifecycle/webhook-forwarder",
+    "id": "hook:PostToolUse:Read|Bash|Grep|Glob:posttool/secret-handler",
     "kind": "hook",
-    "name": "webhook-forwarder",
-    "station": "ask",
-    "event": "ElicitationResult",
-    "matcher": "",
-    "script": "lifecycle/webhook-forwarder"
-  },
-  {
-    "id": "hook:TeammateIdle::teammate-idle/progress-reporter",
-    "kind": "hook",
-    "name": "progress-reporter",
-    "station": "build",
-    "event": "TeammateIdle",
-    "matcher": "",
-    "script": "teammate-idle/progress-reporter"
-  },
-  {
-    "id": "hook:TeammateIdle::lifecycle/webhook-forwarder",
-    "kind": "hook",
-    "name": "webhook-forwarder",
-    "station": "build",
-    "event": "TeammateIdle",
-    "matcher": "",
-    "script": "lifecycle/webhook-forwarder"
-  },
-  {
-    "id": "hook:TaskCreated::task-created/sync-task-created-dispatcher",
-    "kind": "hook",
-    "name": "sync-task-created-dispatcher",
-    "station": "build",
-    "event": "TaskCreated",
-    "matcher": "",
-    "script": "task-created/sync-task-created-dispatcher"
-  },
-  {
-    "id": "hook:TaskCreated::lifecycle/webhook-forwarder",
-    "kind": "hook",
-    "name": "webhook-forwarder",
-    "station": "build",
-    "event": "TaskCreated",
-    "matcher": "",
-    "script": "lifecycle/webhook-forwarder"
-  },
-  {
-    "id": "hook:TaskCompleted::task-completed/sync-task-completed-dispatcher",
-    "kind": "hook",
-    "name": "sync-task-completed-dispatcher",
-    "station": "build",
-    "event": "TaskCompleted",
-    "matcher": "",
-    "script": "task-completed/sync-task-completed-dispatcher"
-  },
-  {
-    "id": "hook:TaskCompleted::lifecycle/webhook-forwarder",
-    "kind": "hook",
-    "name": "webhook-forwarder",
-    "station": "build",
-    "event": "TaskCompleted",
-    "matcher": "",
-    "script": "lifecycle/webhook-forwarder"
-  },
-  {
-    "id": "hook:WorktreeRemove::lifecycle/webhook-forwarder",
-    "kind": "hook",
-    "name": "webhook-forwarder",
-    "station": "build",
-    "event": "WorktreeRemove",
-    "matcher": "",
-    "script": "lifecycle/webhook-forwarder"
-  },
-  {
-    "id": "hook:PreModelSwitch::lifecycle/model-switch-consent",
-    "kind": "hook",
-    "name": "model-switch-consent",
-    "station": "ask",
-    "event": "PreModelSwitch",
-    "matcher": "",
-    "script": "lifecycle/model-switch-consent"
-  },
-  {
-    "id": "hook:PreModelSwitch::lifecycle/webhook-forwarder",
-    "kind": "hook",
-    "name": "webhook-forwarder",
-    "station": "ask",
-    "event": "PreModelSwitch",
-    "matcher": "",
-    "script": "lifecycle/webhook-forwarder"
-  },
-  {
-    "id": "hook:PostModelSwitch::lifecycle/webhook-forwarder",
-    "kind": "hook",
-    "name": "webhook-forwarder",
-    "station": "ask",
-    "event": "PostModelSwitch",
-    "matcher": "",
-    "script": "lifecycle/webhook-forwarder"
-  },
-  {
-    "id": "hook:InstructionsLoaded::instructions-loaded/instructions-loaded-dispatcher",
-    "kind": "hook",
-    "name": "instructions-loaded-dispatcher",
-    "station": "ask",
-    "event": "InstructionsLoaded",
-    "matcher": "",
-    "script": "instructions-loaded/instructions-loaded-dispatcher"
-  },
-  {
-    "id": "hook:InstructionsLoaded::lifecycle/webhook-forwarder",
-    "kind": "hook",
-    "name": "webhook-forwarder",
-    "station": "ask",
-    "event": "InstructionsLoaded",
-    "matcher": "",
-    "script": "lifecycle/webhook-forwarder"
-  },
-  {
-    "id": "hook:ConfigChange::config-change/settings-reload",
-    "kind": "hook",
-    "name": "settings-reload",
-    "station": "ask",
-    "event": "ConfigChange",
-    "matcher": "",
-    "script": "config-change/settings-reload"
-  },
-  {
-    "id": "hook:ConfigChange::lifecycle/webhook-forwarder",
-    "kind": "hook",
-    "name": "webhook-forwarder",
-    "station": "ask",
-    "event": "ConfigChange",
-    "matcher": "",
-    "script": "lifecycle/webhook-forwarder"
-  },
-  {
-    "id": "hook:PermissionDenied::permission-denied/unified-dispatcher",
-    "kind": "hook",
-    "name": "unified-dispatcher",
-    "station": "guard",
-    "event": "PermissionDenied",
-    "matcher": "",
-    "script": "permission-denied/unified-dispatcher"
-  },
-  {
-    "id": "hook:PermissionDenied::lifecycle/webhook-forwarder",
-    "kind": "hook",
-    "name": "webhook-forwarder",
-    "station": "guard",
-    "event": "PermissionDenied",
-    "matcher": "",
-    "script": "lifecycle/webhook-forwarder"
+    "name": "secret-handler",
+    "station": "check",
+    "event": "PostToolUse",
+    "matcher": "Read|Bash|Grep|Glob",
+    "script": "posttool/secret-handler"
   }
 ];

@@ -56,38 +56,22 @@ skip the question.
 
 <SignoffCompare />
 
-## Display env vars
+## Hook env vars
 
-Eighteen environment variables change what OrchestKit shows you. Each one is read by
+Five environment variables change what the OrchestKit hooks do. Each one is read by
 the hook named in the last column. Set them in your shell before you start Claude Code.
 
 | Variable | Default | What it changes | Hook |
 |---|---|---|---|
-| `ORK_ASK_FALLBACK` | unset | `text` turns every picker into a numbered text list ([guide](/docs/guides/ask-fallback)) | `lifecycle/ask-fallback-injector` |
-| `ORK_DISPLAY_LINT` | on | `0` stops the nudge to put long multi-stage shell commands in a script file | `pretool/bash/display-lint` |
-| `ORK_NO_NOTIFY` | unset | `1` turns off desktop notifications | `notification/notify` |
-| `ORK_NOTIFY_OSASCRIPT` | unset | `1` sends notifications with osascript or notify-send instead of the terminal escape code | `notification/notify` |
-| `ORK_NO_CTX_WARN` | unset | `1` turns off the context-window warnings | `posttool/context-crossing-warn` |
-| `ORK_CTX_WARN_THRESHOLD` | unset | a token count used as the one warning point; turns off the wind-down zone | `posttool/context-crossing-warn` |
-| `ORK_CTX_WINDDOWN_PCT` | `0.70` | the share of the context window where the wind-down warning starts | `posttool/context-crossing-warn` |
-| `ORK_CTX_IMMINENT_PCT` | `0.85` | the share of the context window where the "compaction is near" warning starts | `posttool/context-crossing-warn` |
-| `ORCHESTKIT_AUTO_COMMIT_NUDGE` | on | `false` stops the "consider committing" reminder | `posttool/commit-nudge` |
-| `ORK_DISABLE_DEBT_SURFACER` | unset | `1` stops the list of deferred work shown when instructions load | `instructions-loaded/debt-surfacer` |
-| `ORK_NO_STRAY_PLAYGROUND_CHECK` | unset | `1` stops the session-start warning about uncommitted playground pages | `lifecycle/stray-playground-pages` |
-| `ORK_STRAY_PLAYGROUND_MIN_AGE_HOURS` | `1` | how old a playground page must be before that warning names it | `lifecycle/stray-playground-pages` |
-| `ORK_EXPECT_AUTO` | on | `0` stops the browser-test suggestion after UI file edits | `posttool/ui-change-detector` |
-| `ORK_NO_MEMORY_LINT` | unset | `1` turns off the checks that come from your memory files | `lib/memory-lint` |
-| `ORK_VISUAL_STYLE_NUDGE` | unset (off) | `1` turns on a reminder, on prompts that want a shaped answer, to render it visually | `prompt/visual-style-nudge` |
-| `ORK_VISUAL_STYLE_NUDGE_FILE` | unset | path to a text file with your own reminder (first 1500 characters); without it the reminder is one short neutral line | `prompt/visual-style-nudge` |
+| `ORK_SECRET_HOOK` | unset | `OFF` turns off secret masking in tool output; `AUDIT` only logs what it would mask | `posttool/secret-handler` |
+| `ORCHESTKIT_MCP_TRUNCATION_THRESHOLD` | `2000` | the length in characters above which an MCP result is shortened | `posttool/mcp-output-transform` |
+| `ORK_HEADROOM_REVERSIBLE` | unset | `1` keeps the full shortened MCP result in a file you can read back | `posttool/mcp-output-transform` |
+| `ORK_MCP_REDACT_EXEMPT_TOOLS` | unset | comma-separated MCP tool names whose output keeps emails and phone numbers | `posttool/mcp-output-transform` |
+| `ORCHESTKIT_LOG_LEVEL` | `info` | how much the hooks write to their log file | `lib/env` |
 
-The visual-style reminder is off until you turn it on. Set `ORK_VISUAL_STYLE_NUDGE=1`
-in your shell, or in the `env` block of your Claude Code settings, to get it. Put your
-own wording in a file and point `ORK_VISUAL_STYLE_NUDGE_FILE` at it if you want a
-specific style.
-
-Upgrading: `ORK_TASK_NUDGE_MAX_UNANSWERED` is gone and has no effect, so you can delete
-it from your shell. The task hooks now send one unprompted reminder per session, and an
-explicit todo-list ask still gets an answer.
+Upgrading: the display variables of earlier releases (notifications, context warnings,
+nudges and the picker fallback) went with their hooks and have no effect, so you can
+delete them from your shell.
 
 ## Copy as prompt
 

@@ -1,54 +1,19 @@
 {
   "mode": "split",
   "bundles": {
-    "permission": {
-      "size": 34172,
-      "sizeKB": "33.37",
-      "exports": 75
-    },
     "pretool": {
-      "size": 177032,
-      "sizeKB": "172.88",
-      "exports": 91
-    },
-    "posttool": {
-      "size": 151164,
-      "sizeKB": "147.62",
-      "exports": 73
-    },
-    "prompt": {
-      "size": 94330,
-      "sizeKB": "92.12",
-      "exports": 162
-    },
-    "lifecycle": {
-      "size": 110129,
-      "sizeKB": "107.55",
-      "exports": 73
-    },
-    "stop": {
-      "size": 40063,
-      "sizeKB": "39.12",
-      "exports": 57
-    },
-    "subagent": {
-      "size": 62731,
-      "sizeKB": "61.26",
-      "exports": 91
-    },
-    "notification": {
-      "size": 11948,
-      "sizeKB": "11.67",
+      "size": 117230,
+      "sizeKB": "114.48",
       "exports": 4
     },
-    "skill": {
-      "size": 88634,
-      "sizeKB": "86.56",
-      "exports": 73
+    "posttool": {
+      "size": 15492,
+      "sizeKB": "15.13",
+      "exports": 4
     }
   },
-  "totalSize": 770203,
-  "totalSizeKB": "752.15",
-  "inputs": 96,
-  "avgBundleSizeKB": "83.57"
+  "totalSize": 132722,
+  "totalSizeKB": "129.61",
+  "inputs": 30,
+  "avgBundleSizeKB": "64.81"
 }

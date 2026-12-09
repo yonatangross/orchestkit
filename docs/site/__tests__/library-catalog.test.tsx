@@ -88,7 +88,18 @@ describe("LibraryCatalog (server component)", () => {
     const names = Array.from(doc.querySelectorAll("#library-list .lib-name")).map(
       (el) => el.textContent ?? "",
     );
-    expect(names.filter((n) => n.startsWith("webhook-forwarder · "))).not.toHaveLength(0);
+    const hookItems = LIBRARY_ITEMS.filter((item) => item.kind === "hook");
+    expect(hookItems).toHaveLength(4);
+    const expected = hookItems
+      .filter((item) => item.matcher && item.matcher !== "*")
+      .map((item) => `${item.name} · ${item.matcher}`)
+      .sort();
+    expect(expected).toEqual([
+      "guards · Bash|Write|Edit",
+      "mcp-output-transform · mcp__*",
+      "secret-handler · Read|Bash|Grep|Glob",
+    ]);
+    expect(names.filter((n) => n.includes(" · ") && expected.includes(n)).sort()).toEqual(expected);
   });
 
   it("draws All stations as a chip and puts the terminal mark in the title bar", () => {

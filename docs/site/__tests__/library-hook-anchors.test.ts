@@ -14,8 +14,15 @@ const HOOKS_DIR = join(process.cwd(), "content/docs/reference/hooks");
 describe("library hook anchors", () => {
   const hooks = LIBRARY_ITEMS.filter((item) => item.kind === "hook");
 
-  it("finds all 119 hooks", () => {
-    expect(hooks).toHaveLength(119);
+  it("finds exactly the hooks registered in src/hooks/hooks.json", () => {
+    const registry = JSON.parse(
+      readFileSync(join(process.cwd(), "../../src/hooks/hooks.json"), "utf8"),
+    ) as { hooks: Record<string, { hooks: unknown[] }[]> };
+    const registered = Object.values(registry.hooks)
+      .flat()
+      .reduce((n, group) => n + group.hooks.length, 0);
+    expect(registered).toBe(4);
+    expect(hooks).toHaveLength(registered);
   });
 
   it("has the anchor of every hook href on its event page", () => {

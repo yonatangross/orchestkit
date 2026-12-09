@@ -1,5 +1,7 @@
 # Data Sources & File Locations
 
+> Since the 2026-12-08 hook cut, ork writes only `hook-timing.jsonl` (from the hook runner). The agent, skill and session files below stop growing; read them as history.
+
 All analytics data sources used by the analytics skill.
 
 ## OrchestKit Analytics Files

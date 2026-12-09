@@ -2,7 +2,7 @@
 // Created: 2026-08-11
 
 import { spawn } from 'node:child_process';
-import { closeSync, mkdtempSync, openSync, readFileSync, writeFileSync } from 'node:fs';
+import { closeSync, mkdtempSync, openSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -18,7 +18,7 @@ import { describe, expect, it } from 'vitest';
 // the way a fix like this goes wrong.
 
 const RUN_HOOK = join(__dirname, '../../../bin/run-hook.mjs');
-const HOOK = 'pretool/bash/network-egress-guard'; // #3835: surviving Bash fixture
+const HOOK = 'pretool/guards';
 const WARNING = /stdin delivered 0 bytes in 100ms/;
 // #4136: test-only wrapper that holds run-hook.mjs back by SLOW_BOOT_MS, so a
 // test can make child startup deterministically slower than its own delay.
@@ -299,177 +299,11 @@ describe('run-hook.mjs emits exactly one envelope on stdout', () => {
   }, 15000);
 });
 
-// ---------------------------------------------------------------------------
-// The malformed-envelope CONSEQUENCE of the same race (sc34).
-//
-// When the watchdog fires, runHook runs on normalizeInput({}) — the hook
-// measured nothing. The retired default-timeout-setter still emitted an
-// updatedInput for it. Before the output-guard fix, that reached stdout as
-//   {"continue":true,"suppressOutput":true,
-//    "hookSpecificOutput":{"updatedInput":{"command":"","timeout":120000}}}
-// — the guard stripped hookEventName ('unknown' is not allow-listed) and
-// kept the body, which is the exact envelope CC rejects with "hookSpecificOutput
-// is missing required field hookEventName". The empty-payload rule now drops
-// the envelope wholesale; a verdict computed on no input is noise. That rule
-// is pinned on its own input by output-guard-cc-contract.test.ts ("drops the
-// whole envelope when the hook ran on an empty payload"). Here the runner path
-// is driven through gh-label-enforcer, the Bash hook left that builds an
-// updatedInput.
-// ---------------------------------------------------------------------------
-
-const REWRITE_HOOK = 'pretool/bash/gh-label-enforcer';
-const ISSUE_PAYLOAD = JSON.stringify({
-  hook_event_name: 'PreToolUse',
-  session_id: '00000000-0000-4000-8000-000000000000',
-  cwd: '/tmp',
-  tool_name: 'Bash',
-  permission_mode: 'default',
-  tool_input: { command: 'gh issue create --title "fix crash" --body "Repro attached"' },
-});
-
-/**
- * Spawn HOOK, hold stdin silent past the 100ms watchdog, then deliver the
- * payload. Anchored on the warning itself — the same readiness signal
- * runWithDelay uses — so the write provably lands AFTER the hook already ran
- * on the empty payload (stdinClosed is set; the write is discarded).
- */
-function runWatchdogRepro(hookKey: string): Promise<{ stdout: string; stderr: string }> {
-  return new Promise((resolve) => {
-    const child = spawn('node', [RUN_HOOK, hookKey], {
-      stdio: ['pipe', 'pipe', 'pipe'],
-      env: { ...process.env, CLAUDE_PROJECT_DIR: '/tmp' },
-    });
-    let stdout = '';
-    let stderr = '';
-    child.stdout.on('data', (c) => {
-      stdout += String(c);
-    });
-    child.stderr.on('data', (c) => {
-      stderr += String(c);
-      if (WARNING.test(stderr)) {
-        child.stdin.write(ISSUE_PAYLOAD);
-        child.stdin.end();
-      }
-    });
-    child.stdin.on('error', () => {
-      /* EPIPE if the child already exited — expected */
-    });
-    child.on('close', () => resolve({ stdout, stderr }));
-  });
-}
-
-/** Spawn HOOK and deliver ISSUE_PAYLOAD immediately — the in-time control. */
-function runInTime(hookKey: string): Promise<{ stdout: string; stderr: string }> {
-  return new Promise((resolve) => {
-    const child = spawn('node', [RUN_HOOK, hookKey], {
-      stdio: ['pipe', 'pipe', 'pipe'],
-      env: { ...process.env, CLAUDE_PROJECT_DIR: '/tmp' },
-    });
-    let stdout = '';
-    let stderr = '';
-    child.stdout.on('data', (c) => {
-      stdout += String(c);
-    });
-    child.stderr.on('data', (c) => {
-      stderr += String(c);
-    });
-    child.stdin.on('error', () => {
-      /* EPIPE if the child already exited */
-    });
-    child.stdin.write(ISSUE_PAYLOAD);
-    child.stdin.end();
-    child.on('close', () => resolve({ stdout, stderr }));
-  });
-}
-
-describe('the watchdog path never emits a nameless hookSpecificOutput', () => {
-  // The rewrite hook ran on {} (the payload landed after the watchdog), so
-  // whatever it built is a verdict on nothing and must not reach stdout.
-  it('emits no hookSpecificOutput when the hook ran on an empty payload', async () => {
-    const { stdout, stderr } = await runWatchdogRepro(REWRITE_HOOK);
-    // The race actually happened — otherwise the assertion below measured
-    // the in-time path and proved nothing (paired-probe discipline).
-    expect(stderr).toMatch(WARNING);
-    const envelope = JSON.parse(stdout.trim()) as {
-      hookSpecificOutput?: { hookEventName?: unknown; updatedInput?: unknown };
-    };
-    expect(envelope.hookSpecificOutput).toBeUndefined();
-  }, 15000);
-
-  // Negative control: the same hook with a real payload keeps its
-  // self-describing envelope — the drop is scoped to empty payloads, not a
-  // blanket suppression of updatedInput.
-  it('keeps the labeled updatedInput when a real payload arrives in time', async () => {
-    const { stdout, stderr } = await runInTime(REWRITE_HOOK);
-    expect(stderr).not.toMatch(WARNING);
-    const envelope = JSON.parse(stdout.trim()) as {
-      hookSpecificOutput?: {
-        hookEventName?: string;
-        updatedInput?: { command?: string; timeout?: number };
-      };
-    };
-    expect(envelope.hookSpecificOutput?.hookEventName).toBe('PreToolUse');
-    expect(envelope.hookSpecificOutput?.updatedInput?.command).toContain('--label bug');
-    // Nothing adds a timeout any more: Claude Code's own default applies.
-    expect(envelope.hookSpecificOutput?.updatedInput?.timeout).toBeUndefined();
-  }, 15000);
-});
-
-// ---------------------------------------------------------------------------
-// The internal __orkEmptyPayload marker must not leak into hook input.
-//
-// normalizeInput marks the normalized payload so output-guard can drop
-// verdicts computed on an empty stdin. When it was an ordinary enumerable
-// assignment, every hook received it in its input view — stop-failure-handler
-// logs Object.keys(input) verbatim on an unknown Stop reason, so the marker
-// landed in hooks.log. It is now defined non-enumerable: still readable by
-// run-hook.mjs, invisible to Object.keys / JSON.stringify / spread.
-// ---------------------------------------------------------------------------
-
-describe('the __orkEmptyPayload marker stays internal', () => {
-  it('does not appear in the input keys a hook enumerates', async () => {
-    const projectDir = mkdtempSync(join(tmpdir(), 'ork-log-'));
-    const code = await new Promise<number | null>((resolve) => {
-      const child = spawn('node', [RUN_HOOK, 'stop/stop-failure-handler'], {
-        stdio: ['pipe', 'pipe', 'pipe'],
-        env: {
-          ...process.env,
-          CLAUDE_PROJECT_DIR: projectDir,
-          // getLogDir() prefers ~/.claude/logs/ork when CLAUDE_PLUGIN_ROOT is
-          // set; clearing it keeps hooks.log inside the temp project dir.
-          CLAUDE_PLUGIN_ROOT: '',
-        },
-      });
-      child.stdout.resume();
-      child.stderr.resume();
-      child.stdin.on('error', () => {
-        /* EPIPE if the child already exited */
-      });
-      child.stdin.write(
-        JSON.stringify({
-          hook_event_name: 'Stop',
-          session_id: '00000000-0000-4000-8000-000000000000',
-          cwd: projectDir,
-          // No error/reason fields: the handler resolves 'unknown' and logs
-          // the enumerated input keys — the leak channel under test.
-        }),
-      );
-      child.stdin.end();
-      child.on('close', resolve);
-    });
-    expect(code).toBe(0);
-    const log = readFileSync(join(projectDir, '.claude', 'logs', 'hooks.log'), 'utf8');
-    // The probe actually fired — an absent marker asserts nothing otherwise.
-    expect(log).toContain('available keys');
-    expect(log).not.toContain('__orkEmptyPayload');
-  }, 15000);
-});
-
 // #4769. A payload redirected from a regular file (`node run-hook.mjs key <file`,
 // how tests/security feeds the runner) still raced the 100ms timer: on a loaded
 // runner a long synchronous block after the timer is set lets the timers phase
-// run before the read callback, the hook runs on {}, and the auto-approve
-// control in Security Tests read passthrough instead of allow. A regular file
+// run before the read callback, the hook runs on {}, and the guard answers
+// passthrough instead of its verdict. A regular file
 // is complete when the process starts, so the runner reads it synchronously and
 // never arms the timer for it.
 //
@@ -479,23 +313,26 @@ describe('the __orkEmptyPayload marker stays internal', () => {
 // #4825: a pipe lost the same race. The parent writes the payload at spawn, so
 // it sits in the pipe before the timer fires, yet the timers phase ran first and
 // the hook ran on {}. The runner now defers once past a poll before it treats the
-// pipe as empty, so the pipe arm must ALLOW too. 'pipe-silent' is the hang-guard
+// pipe as empty, so the pipe arm must DENY too. 'pipe-silent' is the hang-guard
 // control: a pipe that never delivers must still warn and run on {}.
 const EXPIRE_TIMER = join(__dirname, 'expire-stdin-timer.mjs');
-const APPROVE_HOOK = 'permission/auto-approve-safe-bash';
-const SAFE_BASH = JSON.stringify({ tool_name: 'Bash', tool_input: { command: 'git status' } });
+const DENY_BASH = JSON.stringify({
+  hook_event_name: 'PreToolUse',
+  tool_name: 'Bash',
+  tool_input: { command: 'terraform destroy' },
+});
 
-function runApprove(
+function runGuard(
   stdinMode: 'file' | 'pipe' | 'pipe-silent',
 ): Promise<{ stdout: string; stderr: string }> {
   return new Promise((resolve) => {
     const dir = mkdtempSync(join(tmpdir(), 'ork-4769-'));
     const payloadPath = join(dir, 'payload.json');
-    writeFileSync(payloadPath, SAFE_BASH);
+    writeFileSync(payloadPath, DENY_BASH);
     const fd = stdinMode === 'file' ? openSync(payloadPath, 'r') : null;
-    const child = spawn('node', ['--import', EXPIRE_TIMER, RUN_HOOK, APPROVE_HOOK], {
+    const child = spawn('node', ['--import', EXPIRE_TIMER, RUN_HOOK, HOOK], {
       stdio: [fd ?? 'pipe', 'pipe', 'pipe'],
-      env: { ...process.env, CLAUDE_PROJECT_DIR: dir, ORK_PERMISSION_AUTO_APPROVE: '1' },
+      env: { ...process.env, CLAUDE_PROJECT_DIR: dir },
     });
     if (fd !== null) closeSync(fd);
     let stdout = '';
@@ -520,7 +357,7 @@ function runApprove(
         child.stderr?.once('data', () => stdin.end());
         child.on('close', () => stdin.end());
       } else {
-        stdin.end(SAFE_BASH);
+        stdin.end(DENY_BASH);
       }
     }
     child.on('close', () => resolve({ stdout, stderr }));
@@ -530,27 +367,27 @@ function runApprove(
 function behavior(stdout: string): string {
   const line = stdout.trim().split('\n').filter(Boolean).pop() ?? '';
   try {
-    return JSON.parse(line)?.hookSpecificOutput?.decision?.behavior ?? 'passthrough';
+    return JSON.parse(line)?.hookSpecificOutput?.permissionDecision ?? 'passthrough';
   } catch {
     return 'unparsable';
   }
 }
 
 describe('#4769 a regular-file stdin cannot lose the 100ms race', () => {
-  it('allows a safe command read from a file even when the timer fires first', async () => {
-    const { stdout, stderr } = await runApprove('file');
+  it('denies a command read from a file even when the timer fires first', async () => {
+    const { stdout, stderr } = await runGuard('file');
     expect(stderr).not.toMatch(WARNING);
-    expect(behavior(stdout)).toBe('allow');
+    expect(behavior(stdout)).toBe('deny');
   }, 15000);
 
-  it('#4825: allows a safe command already in a pipe even when the timer fires first', async () => {
-    const { stdout, stderr } = await runApprove('pipe');
+  it('#4825: denies a command already in a pipe even when the timer fires first', async () => {
+    const { stdout, stderr } = await runGuard('pipe');
     expect(stderr).not.toMatch(WARNING);
-    expect(behavior(stdout)).toBe('allow');
+    expect(behavior(stdout)).toBe('deny');
   }, 15000);
 
   it('control: a pipe that never delivers still warns and runs on the empty payload', async () => {
-    const { stdout, stderr } = await runApprove('pipe-silent');
+    const { stdout, stderr } = await runGuard('pipe-silent');
     expect(stderr).toMatch(WARNING);
     expect(behavior(stdout)).toBe('passthrough');
   }, 15000);

@@ -45,7 +45,7 @@ Agent(
 
 - `SubagentStart` → `unified-dispatcher` (logs agent spawn)
 - `SubagentStop` → `unified-dispatcher` (logs completion)
-- `WorktreeRemove` → `lifecycle/webhook-forwarder` (async telemetry only)
+- `WorktreeRemove` → no ork hook
 
 **ork registers nothing on `WorktreeCreate`, deliberately (#3366).** CC treats
 that event as all-or-nothing: if *any* hook is registered on it, CC hands the

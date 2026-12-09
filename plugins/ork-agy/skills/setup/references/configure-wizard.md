@@ -201,7 +201,7 @@ Then save the URL to orchestration config:
 saveConfig({ "webhookUrl": webhook_url })   # .claude/orchestration/config.json
 ```
 
-The `http-sink` and the SessionEnd `usage-summary-reporter` both read this URL and authenticate with `ORCHESTKIT_HOOK_TOKEN`; the user must export that env var in their shell (e.g. `.zshrc`), never in a config file.
+ork ships no hook that reads this URL. It is for HTTP hooks you add yourself; export `ORCHESTKIT_HOOK_TOKEN` in your shell (e.g. `.zshrc`), never in a config file.
 
 Remind the user:
 ```

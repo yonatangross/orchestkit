@@ -64,10 +64,7 @@ const session = signCookie(userId);
 
 Two hooks maintain the ledger for you in the background:
 
-- `posttool/write/debt-marker-tracker` confirms capture the moment you write a
-  marker.
-- `instructions-loaded/debt-surfacer` greps the repo and injects a compact
-  ledger summary into context at session start.
+- No hook tracks or surfaces markers. Grep the repository for them before you plan.
 
 Opt out per hook with `ORK_DISABLE_DEBT_TRACKER=1` / `ORK_DISABLE_DEBT_SURFACER=1`.
 

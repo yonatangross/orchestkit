@@ -13,10 +13,12 @@ hooks:
       hooks:
         - type: command
           command: "${CLAUDE_PLUGIN_ROOT}/hooks/bin/run-hook.mjs skill/review-post-gate"
+          onFailure: block
     - matcher: "Write|Edit|NotebookEdit|mcp__.*"
       hooks:
         - type: command
           command: "${CLAUDE_PLUGIN_ROOT}/hooks/bin/run-hook.mjs skill/review-post-gate"
+          onFailure: block
 metadata:
   category: workflow-automation
   mcp-server: memory
@@ -36,14 +38,12 @@ triggers:
 # Review PR
 
 Host-neutral workflow. Invoke by skill name (`review-pr`). Claude Code slash routing, YAML hook loaders, and `.claude/chain` live in `references/claude-code.md`.
-
 Deep code review using 6-7 parallel specialized agents.
 
 ## Quick Start
 
 ```bash
-review-pr 123
-review-pr feature-branch
+review-pr 123   # or a branch name, e.g. review-pr feature-branch
 ```
 
 > **Opus 5.5**: Parallel agents use native adaptive thinking for deeper analysis. Complexity-aware routing matches agent model to review difficulty.

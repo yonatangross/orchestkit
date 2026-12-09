@@ -6,12 +6,6 @@ compatibility: "Claude Code 2.1.336+."
 description: "Review process, conventional comments, language checklists and feedback templates. Use when reviewing code or standardizing review practice. To review a PR end to end, use review-pr."
 context: inherit
 user-invocable: false
-hooks:
-  PostToolUse:
-    - matcher: "Write|Edit"
-      hooks:
-        - type: command
-          command: "${CLAUDE_PLUGIN_ROOT}/hooks/bin/run-hook.mjs skill/pattern-consistency-enforcer"
 effort: low
 model: haiku
 metadata:

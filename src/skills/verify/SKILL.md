@@ -9,18 +9,6 @@ allowed-tools: "SendMessage AskUserQuestion Bash Read Write Edit Grep Glob Agent
 skills: [testing-unit, chain-patterns]
 effort: high
 model: sonnet
-hooks:
-  PreToolUse:
-    - matcher: "Bash"
-      hooks:
-        - type: command
-          command: "${CLAUDE_PLUGIN_ROOT}/hooks/bin/run-hook.mjs skill/test-framework-detector"
-          once: true
-    - matcher: "Agent"
-      hooks:
-        - type: command
-          command: "${CLAUDE_PLUGIN_ROOT}/hooks/bin/run-hook.mjs skill/verify-scoring-rubric-loader"
-          once: true
 metadata:
   category: workflow-automation
   mcp-server: memory
@@ -39,7 +27,7 @@ triggers:
 
 # Verify Feature
 
-Host-neutral workflow. Invoke by skill name (`verify`). Claude Code slash routing, YAML hook loaders, and `.claude/chain` live in `references/claude-code.md`.
+Host-neutral workflow. Invoke by skill name (`verify`). Claude Code slash routing and `.claude/chain` live in `references/claude-code.md`.
 
 Comprehensive verification using parallel specialized agents with nuanced grading (0-10 scale) and improvement suggestions.
 

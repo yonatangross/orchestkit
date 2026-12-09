@@ -63,7 +63,7 @@ Work on a feature branch; `main` and `dev` are protected. Run `npm test`, and `n
 
 `bin/git-hooks/pre-push` runs `tests/security/run-security-tests.sh` and the `Run gitleaks` step in `.github/workflows/ci.yml` scans for secrets, so `--no-verify` only moves a security or secret failure to CI.
 
-Use TaskCreate for 3+ step work. Enforcement is layered: `task-existence-gate` runs live inside `sync-task-dispatcher` (advisory nudge for un-tasked agent spawns, never blocking); `multi-step-task-nudge` covers 3+ step prompts. Non-agent work stays your judgement call.
+Use TaskCreate for 3+ step work. No hook enforces it.
 
 ## Session Resilience
 

@@ -84,10 +84,13 @@ fi
 # Output modes guide: env var table matches the hook sources.
 if [[ -f "$GUIDE" ]]; then
   mapfile -t vars < <(grep -oE '^\| `(ORK|ORCHESTKIT)_[A-Z_]+' "$GUIDE" | tr -d '|` ' | sort -u)
-  # 16 -> 18: ORK_VISUAL_STYLE_NUDGE and ORK_VISUAL_STYLE_NUDGE_FILE (prompt/visual-style-nudge), documented in the guide.
-  # 18 -> 17: ORK_TASK_NUDGE_MAX_UNANSWERED removed; the task nudge is now once per session.
-  # 17 -> 16: ORK_NO_PRECOMPACT_PROMPT removed with the pre-compact nudge hook (#4694).
-  if [[ "${#vars[@]}" -eq 16 ]]; then ok "guide lists 16 display env vars"; else bad "guide lists ${#vars[@]} display env vars, want 16"; fi
+  # 16 -> 5: the 2026-12-08 hook cut removed the display hooks; these are the
+  # variables the three remaining hooks and their logger read.
+  if [[ "${#vars[@]}" -eq 5 ]]; then ok "guide lists 5 hook env vars"; else bad "guide lists ${#vars[@]} hook env vars, want 5"; fi
+  # A skill must not name a dial that no hook reads any more.
+  for f in "$DIALS" "$SIGNOFF" "$GLYPH"; do
+    if grep -qE 'ORK_(ASK_FALLBACK|VISUAL_STYLE)' "$f"; then bad "${f#"$ROOT"/} names a removed env dial"; else ok "${f#"$ROOT"/} names no removed env dial"; fi
+  done
   for v in "${vars[@]}"; do
     if grep -rqF --include='*.ts' -- "$v" "$HOOKS_SRC"; then ok "$v is read by a hook"; else bad "$v is not read by any hook in src/hooks/src"; fi
   done

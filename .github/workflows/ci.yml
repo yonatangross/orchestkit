@@ -299,6 +299,20 @@ jobs:
             echo "Release branch: hook bundles match a fresh build."
             exit 0
           fi
+          # One-time exemption: the hook cut changes which handlers hooks.json registers, and
+          # the ork-alpha channel installs plugins/ork straight from main, so the committed
+          # bundles must carry the new handlers in the same merge. This branch may author
+          # dist only if every committed bundle equals a fresh build (a stale or hand-edited
+          # bundle still fails). Remove this block after the PR merges.
+          if [[ "$HEAD_REF" == refactor/brutal-hook-cut ]]; then
+            if ! git diff --quiet -- "${DIST[@]}"; then
+              echo "::error::The committed hook bundles differ from a fresh build of this head."
+              git diff --stat -- "${DIST[@]}"
+              exit 1
+            fi
+            echo "Hook cut: committed bundles match a fresh build (one-time exemption)."
+            exit 0
+          fi
           # Compare against the CURRENT base tip, not the event's frozen
           # base.sha: a bundle rebuild landing on main after the PR opened
           # showed as "the PR changed dist" and red-ed every open hooks PR for
@@ -416,6 +430,15 @@ jobs:
         with:
           persist-credentials: false
 
+      # Manifest-to-bundle gate. It runs FIRST, on the checked-out files: the next steps
+      # replace plugins/ with a fresh build and rebuild src/hooks/dist, and a fresh
+      # bundle always has every handler. Every handler a hooks.json (or a skill's
+      # frontmatter) registers must exist in the bundle COMMITTED beside it, because
+      # the ork-alpha channel installs plugins/ork straight from main. The bundles
+      # are plain ESM with no dependencies, so no install is needed.
+      - name: Hook manifest matches committed bundles
+        run: node src/hooks/scripts/check-committed-bundles.mjs
+
       - name: Download built plugins
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
         with:
@@ -451,13 +474,6 @@ jobs:
       # src/hooks/scripts/fh-ready-baseline.json only shrinks.
       - name: FH-ready handler policy
         run: cd src/hooks && node scripts/fh-ready-check.mjs
-
-      # Hook spawn ratchet (yellow-refactor M1): processes started per Bash,
-      # Edit, Write and Read call, counted from hooks.json. Baseline in
-      # src/hooks/scripts/spawn-ratchet-baseline.json only falls; the
-      # success-path target is 2 per call.
-      - name: Hook spawn ratchet
-        run: cd src/hooks && node scripts/spawn-ratchet.mjs
 
       # The 51 Python scripts shipped under src/skills/**/scripts/ had zero CI
       # coverage: hook-contract-py.yml and orchestkit-py.yml lint only their own
@@ -759,6 +775,13 @@ jobs:
         with:
           node-version: ${{ matrix.node-version }}
           build-plugins: 'false'
+          install-hooks-deps: 'true'
+
+      # The committed hook bundles are release-owned (#3578) and lag the source on
+      # a feature branch; the tests run src/hooks/bin/run-hook.mjs, so build first.
+      - name: Build hook bundles from source
+        working-directory: src/hooks
+        run: npm run build
 
       # tests/unit/test-workflows-open-prs-unarmed.sh runs
       # scripts/ci/check-workflow-self-merge.py, which parses each workflow
@@ -804,6 +827,13 @@ jobs:
           run-ci-setup: 'false'
           install-hooks-deps: 'true'
 
+      # The committed bundles are release-owned (#3578) and lag the source on a
+      # feature branch; the runner tests execute them, so build first.
+      - name: Build hook bundles from source
+        shell: bash
+        working-directory: src/hooks
+        run: npm run build
+
       - name: Run vitest
         shell: bash
         working-directory: src/hooks
@@ -835,6 +865,13 @@ jobs:
         uses: ./.github/actions/setup
         with:
           build-plugins: 'false'
+          install-hooks-deps: 'true'
+
+      # The committed hook bundles are release-owned (#3578) and lag the source on
+      # a feature branch; the tests run src/hooks/bin/run-hook.mjs, so build first.
+      - name: Build hook bundles from source
+        working-directory: src/hooks
+        run: npm run build
 
       # No extra installs needed for the npm audit gate: it now audits every tree
       # --package-lock-only, so it reads lockfiles instead of requiring node_modules.
@@ -899,6 +936,11 @@ jobs:
         uses: ./.github/actions/setup
         with:
           build-plugins: 'false'
+          install-hooks-deps: 'true'
+
+      - name: Build hook bundles from source
+        working-directory: src/hooks
+        run: npm run build
 
       - name: Run integration tests
         shell: bash
@@ -939,6 +981,11 @@ jobs:
         uses: ./.github/actions/setup
         with:
           build-plugins: 'false'
+          install-hooks-deps: 'true'
+
+      - name: Build hook bundles from source
+        working-directory: src/hooks
+        run: npm run build
 
       # The skill-listing gate parses SKILL.md frontmatter with PyYAML and
       # fails closed (exit 2) without it (orchestkit#5044).
@@ -1281,6 +1328,13 @@ jobs:
         with:
           build-plugins: 'false'
           install-hooks-deps: 'true'  # vitest coverage run below needs src/hooks/node_modules
+
+      # The committed bundles are release-owned (#3578) and lag the source on a
+      # feature branch; the runner tests execute them, so build first.
+      - name: Build hook bundles from source
+        shell: bash
+        working-directory: src/hooks
+        run: npm run build
 
       # Produce coverage/coverage-summary.json so hook-coverage-report.sh takes
       # its real-JSON path instead of silently falling back to the filename-grep

@@ -59,7 +59,7 @@ Run a script only when this prints `ORK_PLUGIN_DIR=<dir>`, and use that `<dir>` 
 
 # Codebase Exploration
 
-Host-neutral workflow. Invoke by skill name (`explore`). Claude Code slash routing, YAML hook loaders, and `.claude/chain` live in `skills/explore/references/claude-code.md`.
+Host-neutral workflow. Invoke by skill name (`explore`). Claude Code slash routing and `.claude/chain` live in `skills/explore/references/claude-code.md`.
 
 Multi-angle codebase exploration using 3-5 parallel agents.
 
@@ -230,10 +230,6 @@ For Phase 3 parallel agents, output each agent's findings **as soon as it return
 
 
 ### Phase 1: Initial Search
-
-**Repo map, already loaded.** Claude Code ran this loader when it opened this skill (a fork never runs frontmatter hooks, and a body step can be skipped, #4683). Keep its `additionalContext` below in mind. A blank line means it had nothing to add. If you see `[shell command execution disabled by policy]` instead, run it yourself: `echo '{"hook_event_name":"PreToolUse","tool_name":"Bash","tool_input":{}}' | node "<ORK_PLUGIN_DIR>/hooks/bin/run-hook.mjs" skill/repo-structure-indexer`:
-
-!`echo '{"hook_event_name":"PreToolUse","tool_name":"Bash","tool_input":{}}' | node "<ORK_PLUGIN_DIR>/hooks/bin/run-hook.mjs" skill/repo-structure-indexer 2>/dev/null || true`
 
 ```python
 # PARALLEL - Quick searches

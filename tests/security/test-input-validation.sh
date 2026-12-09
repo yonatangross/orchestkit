@@ -10,7 +10,7 @@
 # (skills/setup phase 3.6 writes it, skills/doctor audits it), enforced by CC
 # before any hook runs, including under --dangerously-skip-permissions
 # (measured by tests/ci/restricted-smoke/probe-permission-deny.sh, a CI step
-# that reads REGRESSED on failure). RCE shapes (bash <(curl), eval $(curl), nc -e) remain denied by network-egress-guard's DENY tier, covered in test-egress-guard.sh.
+# that reads REGRESSED on failure). No ork hook denies RCE shapes (bash <(curl), eval $(curl), nc -e) any more: network-egress-guard was removed with the 2026-12-08 hook cut.
 #
 # This file is the #3807-shaped tripwire: the hook must stay gone AND the
 # payload must keep every pattern it denied AND the canary probe must be wired
