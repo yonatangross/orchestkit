@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ContentPage } from "@/components/content-page";
 import { COUNTS, SITE } from "@/lib/constants";
-import { SKILLS } from "@/lib/generated/skills-data";
+import { SLASH_COMMANDS } from "@/lib/slash-commands";
 import {
 	StructuredData,
 	organizationNode,
@@ -10,10 +10,6 @@ import {
 	techArticleNode,
 	breadcrumbNode,
 } from "@/components/structured-data";
-
-const COMMANDS = Object.values(SKILLS)
-	.filter((skill) => skill.userInvocable)
-	.sort((a, b) => a.name.localeCompare(b.name));
 
 export const metadata: Metadata = {
 	title: `OrchestKit slash commands: ${COUNTS.commands} skills you call by name`,
@@ -50,7 +46,7 @@ export default function DocsCommandsPage() {
 				new command shows here after the next site build.
 			</p>
 			<ul>
-				{COMMANDS.map((skill) => (
+				{SLASH_COMMANDS.map((skill) => (
 					<li key={skill.name}>
 						<Link href={`/docs/reference/skills/${skill.name}`}>
 							<code>/ork:{skill.name}</code>
