@@ -98,8 +98,9 @@ function loadReplacements() {
 	return JSON.parse(readFileSync(REPLACEMENTS, "utf8"));
 }
 
+// A backslash is escaped first, so a cell holding "\|" cannot leave a live column separator (CodeQL js/incomplete-sanitization).
 function cell(text) {
-	return String(text).replace(/\|/g, "\\|");
+	return String(text).replace(/\\/g, "\\\\").replace(/\|/g, "\\|");
 }
 
 function table(title, head, rows) {
