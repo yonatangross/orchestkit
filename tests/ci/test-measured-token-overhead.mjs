@@ -111,15 +111,22 @@ check("two refs become one valid record with the hand-computed totals", () => {
 
 check("a listing that shrank past the written tolerance is publishable", () => {
   const { dir } = fixture();
-  assert.deepEqual(publishDecision(run(dir).record), { show: true, reason: "measured" });
+  assert.deepEqual(publishDecision(run(dir).record, { release: "patch" }), { show: true, reason: "measured" });
 });
 
 check("a change under the written tolerance is recorded but not published", () => {
   const { dir } = fixture();
   const { record } = run(dir, ["--min-delta", "100"]);
   assert.equal(record.before, 159);
-  assert.equal(publishDecision(record).show, false);
-  assert.match(publishDecision(record).reason, /under the tolerance/);
+  assert.equal(publishDecision(record, { release: "patch" }).show, false);
+  assert.match(publishDecision(record, { release: "patch" }).reason, /under the tolerance/);
+});
+
+check("digest_before is always written, so a measured record can be checked against its two instruments", () => {
+  const { dir } = fixture();
+  const { instrument } = run(dir).record;
+  assert.match(instrument.digest_before, /^[0-9a-f]{64}$/);
+  assert.equal(instrument.digest_before, instrument.digest, "the measurer did not change between the refs");
 });
 
 check("a hidden skill (disable-model-invocation) is not counted", () => {

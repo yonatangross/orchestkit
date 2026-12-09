@@ -129,7 +129,13 @@ export function validateRecord(record) {
 
   // Rule 5: the tolerance was written before the run.
   const isoShaped = (value) => ISO_TIME.test(String(value ?? ""));
-  const realDate = (value) => isoShaped(value) && !Number.isNaN(Date.parse(value));
+  // Date.parse rolls 2026-02-31 over to March, so the calendar day is checked on its own.
+  const calendarDay = (value) => {
+    const [, year, month, day] = /^(\d{4})-(\d{2})-(\d{2})/.exec(value) ?? [];
+    const probe = new Date(Date.UTC(Number(year), Number(month) - 1, Number(day)));
+    return probe.getUTCFullYear() === Number(year) && probe.getUTCMonth() === Number(month) - 1 && probe.getUTCDate() === Number(day);
+  };
+  const realDate = (value) => isoShaped(value) && !Number.isNaN(Date.parse(value)) && calendarDay(value);
   for (const key of ["tolerance_set_on", "measured_at"]) {
     if (!isoShaped(record[key])) problems.push(`${key} must be an ISO date and time`);
     else if (!realDate(record[key])) problems.push(`${key} must be a real date`);

@@ -4,6 +4,17 @@ One file per measurement, written by a seat that ran the instrument and read by 
 
 This directory is in a public repo. A record holds numbers, versions, digests and commit shas. It never holds a prompt, a path, a host name, an e-mail address, an account id, an internal ticket reference or gap-to-target wording. `scrubReport()` searches for these kinds: `home-path` (`/Users/`, `/home/`, `~/`), `temp-path` (`/tmp`, `/private/tmp`, `/var/folders`), `email`, `local-host`, `private-address` (including the 100.64 range), `uuid`, `token`, `account-id` (32 hex or 12 digits), `ticket-id` (`repo#123`, `KEY-123`). `checkRecordDirectory()` runs the validator and the scrub on every `*.json` file in this folder, and `tests/ci/test-measured-record.mjs` calls it on the real folder, so a bad record fails CI.
 
+The scrub is fail closed on purpose: a private string that leaks is worse than a record that has to be reworded. So ordinary text of the same shape is refused too, and `tests/ci/test-measured-record.mjs` pins each case. Write them another way:
+
+| Refused | Because | Write instead |
+|:-|:-|:-|
+| `GPT-4`, `TOP-3`, `ES-2015` | looks like a ticket key (`KEY-123`) | `GPT 4`, `top 3` |
+| `PR#12`, `issue#5`, `F#1` | looks like `repo#123` | `PR #12` (with a space) |
+| a 32 character hex string such as an md5, or any 12 digit number | looks like an account id | split it: `d41d8cd9 8f00b204`, `123 456 789 012` |
+| `10.0.0.1`, `172.16.0.1` used as a version | looks like a private address | spell the version out |
+
+Known gaps, not checked by shape: `localhost:3000`, `127.0.0.1`, `$HOME/x`, `%USERPROFILE%`, provider ids such as `acct_...`, and a bare machine name. Keep those out of a record by hand.
+
 ## Shape
 
 ```json
@@ -40,8 +51,8 @@ The shape is closed: an unknown key makes the record invalid.
 1. `n` must equal `n_expected`, and `n` of 0 is a failed measurement, never a pass.
 2. `status` is `measured`, `not_measured` or `unknown`. For the last two, `before` and `after` are `null`, never 0.
 3. A control that must differ is mandatory. A control that did not pass discards the record, and `control.passed` must agree with `expected` and `observed`.
-4. The instrument is named with the version it reported and a 64 character digest of its cases and graders. When `basis` is `measured`, `instrument.digest_before` is required, and a record is refused when it differs from `digest` unless the record says `rebaselined: true`.
-5. The tolerance is written before the run: `tolerance_set_on` is a real ISO date and time earlier than `measured_at`, and `tolerance_set_at` names a commit sha. `min_delta` is the smallest change that counts, as a number.
+4. The instrument is named with the version it reported and a 64 character digest of its cases and graders. When `basis` is `measured`, `instrument.digest_before` is required (the writers always write it), and a record is refused when it differs from `digest` unless the record says `rebaselined: true`.
+5. The tolerance is written before the run: `tolerance_set_on` is a real ISO date and time (a day that does not exist, such as Feb 31, is refused) earlier than `measured_at`, and `tolerance_set_at` names a commit sha. `min_delta` is the smallest change that counts, as a number.
 6. `spread` is the run-to-run spread. A change inside it is not shown.
 7. `basis` is `measured` (then `ref_before` names the tree the before number was read from) or `construction` (the before value holds because the thing could not happen, for example a hidden skill cannot fire).
 8. `ref_after` is a commit sha, never a branch name.

@@ -340,5 +340,35 @@ check("the folder check is wired: a CI-run test file calls it on the real folder
   assert.equal(checkRecordDirectory(join(ROOT, "evals/calibration/measured")).files >= 0, true);
 });
 
+
+// ---- round 2 (LAND with SHOULD 1 and NIT 1 carried into the writer slice) ----
+check("a calendar date that does not exist is refused, not rolled over (Feb 31, Apr 31, Feb 29 in a common year)", () => {
+  for (const day of ["2026-02-31T08:00:00Z", "2026-04-31T08:00:00Z", "2026-02-29T08:00:00Z", "2026-13-01T08:00:00Z"]) {
+    const record = mut((r) => { r.tolerance_set_on = day; r.measured_at = "2027-03-05T10:00:00Z"; });
+    assert.match(problems(record), /tolerance_set_on must be a real date/, day);
+  }
+  const leap = mut((r) => { r.tolerance_set_on = "2028-02-29T08:00:00Z"; r.measured_at = "2028-03-05T10:00:00Z"; });
+  assert.equal(validateRecord(leap).ok, true, problems(leap));
+});
+
+// The scrub is fail closed on purpose: a private string leaking is worse than a record that must be reworded.
+// These ordinary-looking strings ARE refused, and the README says how to write them. Pinned so that a change
+// to the rules is a visible decision.
+check("documented over-matches are refused (fail closed): model names, PR#n, md5, a version that looks like an address", () => {
+  for (const [text, kind] of [
+    ["GPT-4 routing", "ticket-id"], ["TOP-3 accuracy", "ticket-id"], ["PR#12", "ticket-id"],
+    ["md5 d41d8cd98f00b204e9800998ecf8427e", "account-id"], ["tokens 123456789012", "account-id"],
+    ["semver 10.0.0.1", "private-address"],
+  ]) {
+    assert.deepEqual(kindsOf(text), [kind], text);
+  }
+});
+
+check("the documented ways to write them pass: GPT 4, PR #12, a split hex string, a spelled-out version", () => {
+  for (const text of ["GPT 4 routing", "PR #12", "digest d41d8cd9 8f00b204", "version ten point zero point zero point one", "tokens 123 456 789 012"]) {
+    assert.deepEqual(scrubReport(text), [], text);
+  }
+});
+
 console.log(`\n${failed === 0 ? "all" : "not all"} measured-record checks passed (${failed} failed)`);
 process.exit(failed === 0 ? 0 : 1);

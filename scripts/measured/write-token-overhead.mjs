@@ -151,7 +151,7 @@ function main() {
         name: "skill-listing-measure.py",
         version_reported: `sha256:${digest.slice(0, 12)}`,
         digest,
-        ...(digestBefore === digest ? {} : { digest_before: digestBefore }),
+        digest_before: digestBefore,
         ...(options.rebaselined === true ? { rebaselined: true } : {}),
       },
       status: "measured",
