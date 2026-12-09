@@ -127,6 +127,27 @@ else
   fail "poster: rc=$RC calls=$(calls) out=$OUT"
 fi
 
+# the same path rule at both ends (Codex SHOULD): what the poster would refuse, the launcher refuses before claude starts
+for badcfg in "/Users/me/work login" "/Users/me/../x" "/Users/me/a;b" "/Users/me/\$HOME" "/"; do
+  reset
+  set +e
+  OUT="$(ambient GH_CONFIG_DIR="$badcfg" ORK_REVIEW_READ_TOKEN=read-only-token "$LAUNCH" 2>&1)"
+  RC=$?
+  set -e
+  if [ "$RC" -eq 2 ] && [ "$(calls)" -eq 0 ] && has 'GH_CONFIG_DIR'; then
+    pass "poster path: '$badcfg' is refused by the launcher, claude never starts"
+  else
+    fail "poster path: '$badcfg' rc=$RC calls=$(calls) out=$OUT"
+  fi
+done
+reset
+OUT="$(ambient GH_CONFIG_DIR=/Users/me/.config/gh-work ORK_REVIEW_READ_TOKEN=read-only-token "$LAUNCH" 2>&1)"
+if [ "$(calls)" -eq 1 ] && grep -q '^ORK_POST_GH_CONFIG_DIR=/Users/me/.config/gh-work$' "$TMP/calls/call-0.env"; then
+  pass "poster path: a plain absolute dir with a dot and a dash is accepted and recorded"
+else
+  fail "poster path: plain dir rc calls=$(calls) out=$OUT"
+fi
+
 # token: from a configured ref through a helper
 reset
 OUT="$(ambient ORK_REVIEW_READ_TOKEN_REF="op://<vault>/<item>/credential" ORK_OP_READ="$TMP/bin/fake-op-read" "$LAUNCH" 2>&1)"

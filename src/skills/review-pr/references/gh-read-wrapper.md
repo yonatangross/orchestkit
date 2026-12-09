@@ -10,7 +10,7 @@ does not show. This wrapper removes the credential from the reads instead.
 
 | Variable | Value |
 |---|---|
-| `HOME`, `GH_CONFIG_DIR` | a fresh empty directory, so gh finds no logged-in user |
+| `HOME`, `GH_CONFIG_DIR` | a fresh empty directory, so gh reads no login from a config dir |
 | `GH_TOKEN` | `ORK_REVIEW_READ_TOKEN` only, a token the user made for reading |
 | `GH_HOST` | the caller's value, only when it is a plain host name |
 | everything else | not passed (`GITHUB_TOKEN`, `GH_ENTERPRISE_TOKEN`, `XDG_CONFIG_HOME`, ...) |
@@ -75,50 +75,84 @@ fine-grained permissions `gh pr checks` and `gh run view` need is not verified h
 
 ## Read-only reviewers
 
-The reviewers and refuters the workflows start (`review-fanout.js`, `rule-check.js`)
-are all the `ork:review-reader` agent type: tools Read, Grep and Glob, no Bash, no
-Agent, no SendMessage, no web or MCP tool. The workflow `agent()` call takes an
-`agentType` and no tools option, so the agent definition is the only handle, and
-`tests/skills/structure/test-review-pr-reviewers-readonly.mjs` fails if any
-`agent()` call has no type or a type with a tool outside that list. The reviewers
-read the diff from a file the gated main thread stages:
+Every reviewer, refuter and checker the review starts is the `ork:review-reader` agent
+type, and only the two workflows (`review-fanout.js`, `rule-check.js`) start it.
+There is no Agent tool mode and no Agent Teams mode, and no other agent type anywhere
+in the skill. Its tools are Read, Grep and Glob; it cannot run anything, start or
+message another agent, or post. The workflow `agent()` call takes an `agentType` and no
+tools option, so the agent definition is the only handle, and
+`tests/skills/structure/test-review-pr-reviewers-readonly.mjs` fails if any file under
+the skill names another type, if any Agent or Task call written anywhere in the skill does not name this one, if
+the definition grants a tool outside the three or stops naming the others in
+`disallowedTools` (Bash, Write, Edit, MultiEdit, NotebookEdit, Agent, Task, SendMessage,
+Skill, WebFetch, WebSearch, ToolSearch and `mcp__*`), or if a document makes a claim
+this section does not support. Whether a workflow agent really gets no `ToolSearch`
+under that definition is the live check below.
 
-- `gh-read.mjs pr diff <n> --stage` or `git-read.mjs diff <range> --stage` writes
-  the diff to `<CLAUDE_JOB_DIR>/review-input/diff.patch` (dir 0700, file 0600, never
-  through a symlink) and prints only the path, which goes to the workflow as
-  `diffFile`. `CLAUDE_JOB_DIR` must be an absolute path to an existing directory.
-- `allowRuns` is ignored and always false: no reviewer runs anything. A command
-  result the review needs (CI status, a scanner) is run in the main thread through
-  the gated scripts and passed in (`failingChecks`).
+The reviewers read files the gated main thread staged, each printed as a path and
+passed to the workflow:
+
+- the diff: `gh-read.mjs pr diff <n> --stage` or `git-read.mjs diff <range> --stage`
+  writes `diff.patch` and prints only the path, passed as `diffFile`. With no
+  `diffFile` the workflows start nothing: `review-fanout` returns `not-reviewed` and
+  `rule-check` returns `unchecked` with every rule listed.
+- CI evidence: `gh-read.mjs pr checks <n> --stage` writes `checks.txt` (also when gh
+  exits 1 for a failed check or 8 for a pending one; the exit code is passed on) and
+  `gh-read.mjs run view <id> --log-failed --stage` writes `ci-log.txt`. The paths go
+  in `evidence`, and every producer and refuter prompt lists them by file name. A
+  prompt mentions CI evidence only when some was staged.
+- Where the files go: under `CLAUDE_JOB_DIR` when it is set (an absolute path to an
+  existing directory, else nothing is staged), in a `review-input` dir 0700 with files
+  0600 and never through a symlink; when it is unset or empty (an ordinary foreground
+  session) each stage call gets its own fresh directory under the temp dir made by
+  `mkdtemp` (0700). Those directories are not removed afterwards.
+- `allowRuns` is ignored and always false: no reviewer runs anything. A command result
+  the review needs is run in the main thread through the gated scripts and staged or
+  passed in (`failingChecks` names the failing checks for the verdict floor).
+
+A reader can still READ any file the Read tool can open, including `~/.netrc`, a key
+file or a token file, because Read is not confined to the repo; "stay inside the repo"
+in its definition is an instruction, not a control. What it reads can leave only
+through the review body, which `post-review.mjs` checks for gh tokens, personal access
+tokens and private key headers; it is not a complete secret scanner.
 
 ## Known limits
 
 What holds, and what does not:
 
-- Spawned reviewers have no shell, so they have no route to a keychain login, a git
-  credential helper, an SSH key or `~/.netrc`. That is the layer for spawned agents.
-  The gate does not see their tool calls (agent frontmatter hooks are ignored,
+- Readers cannot USE a keychain login, a git credential helper or an SSH key: they
+  have no shell and cannot start or message another agent. That is the layer for spawned
+  agents. The gate does not see their tool calls (agent frontmatter hooks are ignored,
   #3461); the structure test above is what holds their tool list.
-- The gate's precondition refuses Bash, Monitor and the spawn tools (Agent, Task,
-  Workflow, Skill, SendMessage, TeamCreate) while the session holds a credential it
-  can see: the four token variables, or a `hosts.yml` login in the effective gh
-  config dir. It does not see a keyring-only login (the default on macOS: `hosts.yml`
-  names only the user and the token is in the keychain), a git credential helper,
-  SSH keys, `~/.netrc`, or a variable that only the Bash shell's startup files
-  export. A hook cannot take a variable out of a running session, so it refuses
-  the run instead.
-- The skill's own scripts scrub what they start: `resolve-target.sh` starts git
-  with the tokens removed and `GH_CONFIG_DIR` at an empty dir, `gh-read.mjs` and
-  `collect-rules.mjs` start gh from an empty environment, `git-read.mjs` builds its
-  environment from nothing.
+- The gate restricts spawns by name, with or without a credential: an Agent or Task
+  call must name `ork:review-reader`, a Workflow call is one of the two workflows by
+  name or exact path (never an inline script), a Skill call is one of those two
+  workflow skills, and TeamCreate and SendMessage are refused.
+- On top of that the gate refuses Bash, Monitor and the spawn tools while the session
+  holds a credential it can see: the four token variables, or a `hosts.yml` login in the
+  effective gh config dir. It does not see a keyring-only login (the default on macOS:
+  `hosts.yml` names only the user and the token is in the keychain), a git credential
+  helper, SSH keys, `~/.netrc`, or a variable that only the Bash shell's startup files
+  export. A hook cannot take a variable out of a running session, so it refuses the run
+  instead. The gate cannot stop a model set on getting around it; it reads command text.
+- The skill's own scripts limit what they start: `resolve-target.sh` starts git with
+  the four token variables removed and `GH_CONFIG_DIR` at an empty dir (a credential
+  helper could still use a login the keychain holds, and the commands run there start
+  none), `gh-read.mjs` and `collect-rules.mjs` start gh from an empty environment,
+  `git-read.mjs` builds its environment from nothing.
 - Posting: `post-review.mjs` starts gh bound to the user's login, only after
-  `--post`. The launcher records the dir the user had in `ORK_POST_GH_CONFIG_DIR`
-  (an absolute plain path) and gh gets exactly that as `GH_CONFIG_DIR`; with nothing
-  recorded `GH_CONFIG_DIR` is removed so gh uses its default dir.
+  `--post`. The launcher records the dir the user had in `ORK_POST_GH_CONFIG_DIR` and
+  gh gets exactly that as `GH_CONFIG_DIR`; with nothing recorded `GH_CONFIG_DIR` is
+  removed so gh uses its default dir. The dir must be an absolute plain path (letters,
+  digits and `_ . / -`, no `..`): the launcher and the poster apply the same rule, so
+  a dir with a space is refused before claude starts. Which account gh picks within
+  that dir was not measured.
 - The wrapper and the gate agree on plain words: no `@`, no bare `-`.
 - `GH_HOST` for GitHub Enterprise has to be set before the session starts.
-- gh is found on absolute `PATH` entries only. An absolute entry can still point
-  inside the checkout under review; the check does not cover that.
-- Not checked live: a Claude Code session in which a spawned reviewer tries a
-  shell, and a real post from a launcher session. #4677 stays open until a live
-  check of a spawned reviewer is done.
+- gh and claude are found on absolute `PATH` entries only. An absolute entry can still
+  point inside the checkout under review; the check does not cover that.
+- The release bundle (`hooks/dist`) is rebuilt at release, so a plugin installed from
+  a commit before that carries the previous gate.
+- Not checked live: a Claude Code session in which a spawned `review-reader` tries a
+  shell or `ToolSearch` and an MCP tool, and a real post from a launcher session.
+  #4677 stays open until a live check of a spawned reader is done.

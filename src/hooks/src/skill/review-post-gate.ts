@@ -64,16 +64,24 @@
  *      repo's own config is still read first (gitConfigPrograms), as the
  *      second layer: a program key there refuses the read.
  *
- * Credential precondition (#4677). The reviewers the skill spawns are the
- * read-only ork:review-reader type (Read, Grep, Glob: no shell), checked by
- * tests/skills/structure/test-review-pr-reviewers-readonly.mjs, so a spawned
- * reviewer has no route to a keychain login, a git credential helper, an SSH
- * key or ~/.netrc. That is the layer for spawned agents, whose own Bash calls
- * this gate never sees (agent frontmatter hooks are ignored, #3461).
+ * Spawns (#4677). Every reviewer, refuter and checker is the read-only
+ * ork:review-reader agent (Read, Grep, Glob: no shell), started by the two
+ * review workflows only; tests/skills/structure/test-review-pr-reviewers-readonly.mjs
+ * fails if any workflow call or skill document names another type. A reader
+ * can read files, including ~/.netrc or a key file, because Read is not
+ * confined to the repo; it cannot run anything, start or message another
+ * agent, or post, so it cannot use a keychain login, a git credential helper
+ * or an SSH key. That is the layer for spawned agents, whose own tool calls
+ * this gate never sees (agent frontmatter hooks are ignored, #3461). This gate
+ * keeps the rest of the spawn surface to that: an Agent or Task call must name
+ * ork:review-reader, a Workflow call is one of the two workflows by name or
+ * exact path (never an inline script), a Skill call is one of those two, and
+ * TeamCreate and SendMessage are refused. These hold with or without a
+ * credential in sight.
  *
- * On top of that, Bash, Monitor and the spawn tools (Agent, Task, Workflow,
- * Skill, SendMessage, TeamCreate) are refused while the session carries a gh
- * credential the hook can see: GH_TOKEN, GITHUB_TOKEN, GH_ENTERPRISE_TOKEN,
+ * Credential precondition (#4677). On top of that, Bash, Monitor and the
+ * spawn tools (Agent, Task, Workflow, Skill, SendMessage, TeamCreate) are
+ * refused while the session carries a gh credential the hook can see: GH_TOKEN, GITHUB_TOKEN, GH_ENTERPRISE_TOKEN,
  * GITHUB_ENTERPRISE_TOKEN, or a login (hosts.yml) in the effective gh config
  * dir. Posting uses the user's login only inside post-review.mjs, after --post.
  *
@@ -865,6 +873,44 @@ export function ghCredentialFrom(env: Record<string, string | undefined>, exists
   return null;
 }
 
+// What a spawn tool may start while review-pr runs (#4677). Every reviewer, refuter and checker is the
+// read-only ork:review-reader type (Read, Grep, Glob), so an Agent or Task call must name it exactly (a
+// missing type is the default agent, which has every tool); the two review workflows start only readers
+// (tests/skills/structure/test-review-pr-reviewers-readonly.mjs), so a Workflow call is one of them by name
+// or by exact path and never an inline script, and a Skill call is one of the two workflow skills; there is
+// no team and no messaging, so TeamCreate and SendMessage are never allowed.
+const READER_TYPE = 'ork:review-reader';
+const REVIEW_WORKFLOWS = ['ork:review-fanout', 'ork:rule-check'] as const;
+const REVIEW_WORKFLOW_FILES = ['review-fanout.js', 'rule-check.js'] as const;
+
+function spawnDenyReason(tool: string, rawInput: unknown, root: string): string | null {
+  const input = (rawInput && typeof rawInput === 'object' ? rawInput : {}) as Record<string, unknown>;
+  const str = (v: unknown): string | null => (typeof v === 'string' ? v : null);
+  if (tool === 'TeamCreate' || tool === 'SendMessage') {
+    return `review-pr does not run ${tool}: there is no team and no messaging while it runs, the reviewers are independent ${READER_TYPE} agents that read staged files and report to the review workflow.`;
+  }
+  if (tool === 'Agent' || tool === 'Task') {
+    return str(input.subagent_type) === READER_TYPE
+      ? null
+      : `review-pr starts reviewers only as ${READER_TYPE} (Read, Grep, Glob: no shell). This ${tool} call names ${JSON.stringify(input.subagent_type ?? null)}. Run the review through the Workflow tool (${REVIEW_WORKFLOWS.join(' or ')}); with no Workflow tool the review ends BLOCKED.`;
+  }
+  if (tool === 'Workflow') {
+    const name = str(input.name);
+    const file = str(input.scriptPath);
+    if (str(input.script) !== null) return `review-pr runs a Workflow only by name (${REVIEW_WORKFLOWS.join(' or ')}) or by the plugin's own script path, never an inline script: an inline script can start any agent type.`;
+    if (name !== null && file === null && (REVIEW_WORKFLOWS as readonly string[]).includes(name)) return null;
+    if (file !== null && name === null && root !== '' && REVIEW_WORKFLOW_FILES.some((f) => file === `${root}/skills/review-pr/workflows/${f}`)) return null;
+    return `review-pr runs a Workflow only as ${REVIEW_WORKFLOWS.join(' or ')} (by name, or by the plugin's own script path under CLAUDE_PLUGIN_ROOT), nothing else.`;
+  }
+  if (tool === 'Skill') {
+    const skill = str(input.skill);
+    return skill !== null && (REVIEW_WORKFLOWS as readonly string[]).includes(skill)
+      ? null
+      : `review-pr runs only ${REVIEW_WORKFLOWS.join(' and ')} as skills: another skill can start agents that have a shell. Read another skill's SKILL.md with the Read tool instead.`;
+  }
+  return null;
+}
+
 const CREDENTIAL_DENY = (why: string, root: string): string =>
   `review-pr does not run in a session that holds a gh credential (${why}): every reviewer and script it starts would inherit it. Restart the session with none${root ? `: \`bash ${root}/${REVIEW_CLEAN_REL}\` (it reads ORK_REVIEW_READ_TOKEN, or the op:// ref in ORK_REVIEW_READ_TOKEN_REF through the helper in ORK_OP_READ)` : ''}, which is the same as \`GH_CONFIG_DIR="$(mktemp -d)" env -u GH_TOKEN -u GITHUB_TOKEN -u GH_ENTERPRISE_TOKEN -u GITHUB_ENTERPRISE_TOKEN claude\`. Reads then use ORK_REVIEW_READ_TOKEN through gh-read.mjs, and posting (--post) uses your login only inside post-review.mjs.`;
 
@@ -1328,6 +1374,10 @@ function gate(input: HookInput, ctx: HookContext, deps: ReviewPostGateDeps): Hoo
   // calls this gate never sees (agent frontmatter hooks are ignored, #3461). The
   // credential must not be in the session when the spawn happens (#4677).
   if (['Agent', 'Task', 'Workflow', 'Skill', 'SendMessage', 'TeamCreate'].includes(input.tool_name ?? '')) {
+    // The type rules come first and hold with no credential in sight: the keychain case is the one the
+    // credential check cannot see, so what a spawn may start is restricted by name (#4677).
+    const spawnWhy = spawnDenyReason(input.tool_name ?? '', input.tool_input, deps.pluginRoot());
+    if (spawnWhy) return deny(ctx, input, spawnWhy);
     const spawnCredential = deps.ghCredential?.() ?? null;
     return spawnCredential ? deny(ctx, input, CREDENTIAL_DENY(spawnCredential, deps.pluginRoot())) : outputSilentSuccess();
   }
@@ -1875,9 +1925,9 @@ function gitReadArgsReason(words: Word[], ctx: AllowContext): string | null {
 export const GH_READ_FLAGS: Record<string, FlagSpec> = {
   'pr view': spec('', {}, ['comments'], { json: TEXT }),
   'pr diff': spec('', {}, ['name-only', 'patch', 'stage']),
-  'pr checks': spec('', {}, ['required'], { json: TEXT }),
+  'pr checks': spec('', {}, ['required', 'stage'], { json: TEXT }),
   'pr list': spec('', {}, [], { state: TEXT, limit: NUM, json: TEXT, base: TEXT, head: TEXT, author: TEXT }),
-  'run view': spec('', {}, ['log-failed', 'log'], { json: TEXT, job: NUM }),
+  'run view': spec('', {}, ['log-failed', 'log', 'stage'], { json: TEXT, job: NUM }),
   'run list': spec('', {}, [], { limit: NUM, json: TEXT, branch: TEXT, workflow: TEXT, status: TEXT }),
   'issue view': spec('', {}, ['comments'], { json: TEXT }),
   'issue list': spec('', {}, [], { state: TEXT, limit: NUM, json: TEXT, label: TEXT }),

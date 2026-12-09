@@ -48,10 +48,12 @@ valid_ref_name() {
   [[ -n "$r" && "$r" =~ $REF_CHARS && "$r" != -* && "$r" != .* && "$r" != *. ]]
 }
 
-# No gh credential reaches a git child whatever the caller holds (#4677): the
-# tokens are removed and GH_CONFIG_DIR points at an empty dir, so a gh credential
-# helper a git child starts finds no login (unsetting it would send gh back to the
-# user's default login dir).
+# What this does and does not do (#4677): the four gh token variables are removed
+# from every git child, and GH_CONFIG_DIR points at an empty dir, so a gh a git child
+# starts does not read the user's login dir (unsetting the variable would send it
+# there). It does NOT stop a credential helper from using a login the keychain holds:
+# the commands run here (rev-parse, remote get-url) start no helper, and nothing
+# below claims otherwise.
 EMPTY_GH_CFG="$(mktemp -d "${TMPDIR:-/tmp}/ork-resolve-gh.XXXXXX")"
 trap 'rm -rf "$EMPTY_GH_CFG"' EXIT
 git() { command env -u GH_TOKEN -u GITHUB_TOKEN -u GH_ENTERPRISE_TOKEN -u GITHUB_ENTERPRISE_TOKEN GH_CONFIG_DIR="$EMPTY_GH_CFG" git "$@"; }

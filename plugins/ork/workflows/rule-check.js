@@ -412,6 +412,33 @@ function classify(v, r) {
 
 log(`${SOURCES.length} source(s), ${rules.length} rule(s), ${skipped.length} skipped, ${batches.length} verifier(s), skeptic ceiling ${MAX_SKEPTICS}`);
 
+// No staged diff, no check: a verifier with no diff would read the working tree, which for a PR number need not be the
+// PR head (#4677). Nothing is started and every rule is listed unchecked, never reported as checked.
+if (!DIFF_FILE && rules.length) {
+	log("no staged diff path (diffFile): no verifier started");
+	reasons.push(`unchecked: no staged diff path (diffFile) was passed, so no verifier or skeptic was started and none of the ${rules.length} rule(s) was checked`);
+	return {
+		status: "unchecked",
+		strategy: STANDARDS ? (SINGLE ? "single" : "fanout") : "rules",
+		target: TARGET,
+		rulesFound: rules.length,
+		rules,
+		skipped,
+		verifiers: 0,
+		batched: false,
+		survivors: [],
+		refuted: [],
+		outOfScope: [],
+		unverified: [],
+		unchecked: rules.map((r) => ({ id: r.id, source: r.source, line: r.line, text: r.text, status: "no staged diff path" })),
+		notApplicable,
+		skepticsSpawned: 0,
+		findingLines: [],
+		unknownRuleIds: [],
+		reasons,
+	};
+}
+
 phase("Verify");
 await pipeline(
 	batches,

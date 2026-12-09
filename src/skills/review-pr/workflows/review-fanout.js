@@ -18,9 +18,9 @@
 //             survive the gate: PROVEN only when the finding carries the command
 //             it ran, the output it printed and the output the intent requires.
 //             The result lists proven and only-unrefuted findings apart, and carries
-//             allowRuns: with runs off a claimed run is labelled unverified, never
-//             proven. The tier labels; it never moves a verdict, a refuter vote or
-//             a quorum.
+//             allowRuns (always false now, #4677: the reviewers have no shell, so no
+//             run is ever PROVEN; a command a reviewer quotes is labelled unverified).
+//             The tier labels; it never moves a verdict, a refuter vote or a quorum.
 //             The rule "a finding counts as proven only when a run shows it" is
 //             adapted from the interrogate skill of pstack by Lauren Tan,
 //             https://github.com/cursor/plugins, MIT License, Copyright (c) 2026
@@ -32,9 +32,11 @@
 // truth (failing CI, tests, lint, audit output) is never refuted (section 6).
 //
 // Run it via the Workflow tool from SKILL.md Phase 3:
-//   Workflow({ scriptPath: "<this file>", args: { target, effort, focus, domains,
-//              changedFiles, projectContext, modelOverride, failingChecks,
-//              allowRuns } })   (allowRuns: default off, see ALLOW_RUNS)
+//   the Workflow tool, called by the name ork:review-fanout, with args { target, effort,
+//   focus, domains, changedFiles, projectContext, modelOverride, failingChecks,
+//   diffFile, evidence }
+//   diffFile: the staged diff path (required: with none nothing is started and the
+//             result status is "not-reviewed"); evidence: staged CI file paths.
 //
 // It returns data and never posts: every question to the user (STEP 0 focus, the
 // /ultrareview ask, confirming a kill) and every outward write (Phase 6 gh pr
@@ -78,7 +80,7 @@ const raiseFloor = (to, why) => {
 	reasons.push(`${to}: ${why}`);
 };
 
-// rules/agent-prompts-task-tool.md, in dispatch priority order: security first.
+// The review roles, in dispatch priority order: security first. Every role is the same read-only reader (#4677); the role is the prompt.
 const ROLES = [
 	{ role: "security", agentType: "ork:review-reader", prefix: "SEC", title: "SECURITY REVIEW", checklist: ["Secrets or credentials in code", "Injection (SQL, XSS, command)", "Authentication and authorization checks", "Dependency vulnerabilities", "Fail-closed auth (reject when config is missing)", "SSRF on user-controlled URLs", "Rate limiting on auth endpoints"] },
 	{ role: "readability", agentType: "ork:review-reader", prefix: "MAINT", title: "CODE QUALITY REVIEW", checklist: ["Naming and clarity", "Function complexity (cyclomatic under 10)", "DRY violations and duplication", "SOLID adherence"] },
@@ -144,6 +146,13 @@ const DIFF_FILE = String(cfg.diffFile || "").trim();
 const DIFF_READ = DIFF_FILE
 	? `Read the staged diff at ${DIFF_FILE} with the Read tool`
 	: "No staged diff path was passed: read the changed files with the Read tool";
+// Evidence the main thread staged (checks.txt from `gh-read.mjs pr checks --stage`, ci-log.txt from `run view --stage`): the
+// reviewers read it with the Read tool. Only absolute plain paths reach a prompt; anything else is dropped and said so.
+const PLAIN_PATH = /^\/[A-Za-z0-9_./-]+$/;
+const evidenceRaw = parseMaybeJson(cfg.evidence, "evidence");
+const evidenceIn = Array.isArray(evidenceRaw) ? evidenceRaw : evidenceRaw === undefined || evidenceRaw === null ? [] : [evidenceRaw];
+const EVIDENCE = evidenceIn.filter((p) => typeof p === "string" && PLAIN_PATH.test(p) && !p.split("/").includes("..")).slice(0, 8);
+const EVIDENCE_LINES = EVIDENCE.length ? ["Staged evidence from CI (read each with the Read tool; the file name says what it is):", ...EVIDENCE.map((p) => `- ${p.split("/").pop()}: ${p}`)] : [];
 const MODEL = cfg.modelOverride ? String(cfg.modelOverride) : undefined;
 // Reviewers have no shell (#4677), so no reviewer runs anything: allowRuns is ignored and always false.
 // A command result the review needs (CI status, a scanner) is run in the gated main thread and passed in.
@@ -153,13 +162,15 @@ const PROJECT_CONTEXT = String(cfg.projectContext || "No project-specific review
 const filesRaw = typeof cfg.changedFiles === "string" && cfg.changedFiles.trim().startsWith("[") ? parseMaybeJson(cfg.changedFiles, "changedFiles") : cfg.changedFiles;
 const CHANGED = (Array.isArray(filesRaw) ? filesRaw.map(String) : typeof filesRaw === "string" ? filesRaw.split("\n") : []).map((f) => f.trim()).filter(Boolean);
 if (!CHANGED.length) raiseFloor("comment", "no changed files were passed, the review scope is unknown");
-if (!DIFF_FILE) raiseFloor("comment", "no staged diff path was passed, the reviewers could not read the diff");
+if (!DIFF_FILE) raiseFloor("comment", "no staged diff path was passed (diffFile), so no reviewer was started");
 
 // Ground truth (engine section 6): a failing required check is never refuted and
 // caps the verdict at request-changes (SKILL.md Quality Bar).
 const failRaw = parseMaybeJson(cfg.failingChecks, "failingChecks");
 const FAILING = Array.isArray(failRaw) ? failRaw.map(String).filter((s) => s.trim()) : [];
 if (FAILING.length) raiseFloor("request-changes", `failing required check(s): ${FAILING.join(", ")}`);
+if (evidenceIn.length > EVIDENCE.length) reasons.push(`note: ${evidenceIn.length - EVIDENCE.length} evidence entr${evidenceIn.length - EVIDENCE.length === 1 ? "y was" : "ies were"} dropped (not an absolute plain path, or over the limit of 8), not given to any reviewer`);
+if (FAILING.length && !EVIDENCE.length) reasons.push("note: failing checks were passed without evidence files (stage them with gh-read.mjs pr checks --stage and run view --stage), so no reviewer was given the CI output");
 
 const SEVS = ["critical", "high", "medium", "low", "info"];
 const SRANK = { info: 0, low: 1, medium: 2, high: 3, critical: 4 };
@@ -228,6 +239,7 @@ function reviewPrompt(r) {
 		"Set ground_truth=true only when a finding restates failing CI, test, lint, type-check or audit output you ran. For a multi-file flow, list every file in traced_files.",
 		"You have no shell and run nothing: you read files with Read, Grep and Glob only. Leave command, output and required_output empty; never write output you did not see and never include a secret. A critical or high finding is still reported, but is listed as only unrefuted, not proven.",
 		`${DIFF_READ}, and the code around each change.`,
+		...EVIDENCE_LINES,
 		"status is DONE, DONE_WITH_CONCERNS, BLOCKED or NEEDS_CONTEXT.",
 		"",
 		`Target: ${TARGET}`,
@@ -246,6 +258,7 @@ function refutePrompt(f, vote, planned) {
 		`Claim to check: a ${f.category} defect at ${loc}.`,
 		cross ? `The claim spans these files: ${f.traced.join(", ")}. If you cannot reproduce the flow across them, answer exists=true.` : "",
 		`${DIFF_READ}, then the diff for that location and the code around it with Read and Grep. You have no shell.`,
+		...EVIDENCE_LINES,
 		"Form your own severity from the rubric: critical = exploitable, data loss or merge-blocking; high = likely bug or security weakness; medium = real but bounded; low = style or minor.",
 		"Answer exists=false only when code at a file:line you cite shows there is no such defect. Put that file:line in citation and the Read or Grep you used to read it in command.",
 		"If you cannot establish that, answer exists=true. Do not argue from reading the claim alone.",
@@ -404,6 +417,32 @@ function admit(batch) {
 		jobs.push(refuteFinding(f, planned));
 	}
 	return Promise.all(jobs);
+}
+
+// No staged diff, no review: a reviewer with no diff would read the working tree, which for a PR number need not be
+// the PR head (#4677). Nothing is started; the shell ends the run as not reviewed.
+if (!DIFF_FILE) {
+	log("no staged diff path (diffFile): no reviewer started");
+	return {
+		status: "not-reviewed",
+		target: TARGET,
+		focus: FOCUS_SEL,
+		effort: EFFORT,
+		verdict: "comment",
+		postRefutationVerdict: "comment",
+		confirmationNeeded: [],
+		manualReview: [],
+		advisory: [],
+		allowRuns: false,
+		proof: { proven: [], unverified: [], onlyUnrefuted: [], groundTruth: [] },
+		reviewerDisagreement: false,
+		reasons,
+		reviewers: SELECTED.map((r) => ({ role: r.role, agentType: r.agentType, outcome: "NOT-REVIEWED", status: null, verdict: null, findings: 0 })),
+		findings: [],
+		ledger: [],
+		refutersSpawned: 0,
+		refuterCeiling: MAX_REFUTERS,
+	};
 }
 
 log(`focus=${FOCUS_SEL}, effort=${EFFORT}, ${SELECTED.length} reviewer(s), refuter ceiling ${MAX_REFUTERS}`);

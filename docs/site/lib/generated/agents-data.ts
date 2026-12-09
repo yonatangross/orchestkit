@@ -771,7 +771,7 @@ export const AGENTS: Agent[] = [
   {
     "id": "review-reader",
     "name": "Review Reader",
-    "description": "Read-only reviewer for /ork:review-pr: reads the staged diff and the repo with Read, Grep and Glob, runs nothing. Use only through the review workflows.",
+    "description": "Read-only reviewer for /ork:review-pr: reads the staged diff and CI evidence files and the repo with Read, Grep and Glob, runs nothing. Use only through the review workflows.",
     "category": "testing",
     "model": "inherit",
     "taskTypes": [

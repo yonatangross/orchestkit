@@ -2804,10 +2804,16 @@ describe('(#4677 layer 2b) the session carries no gh credential', () => {
   // skill-scoped gate does not see their calls. A spawned child inherits the session
   // environment, so the run is refused at the spawn: with a credential in the session
   // no reviewer is ever started; with none, every reviewer inherits none.
-  test('MUST: spawning a reviewer (Agent, Task, Workflow) is refused while the session carries a credential', () => {
-    // Skill starts the review workflows, SendMessage resumes an agent started before the skill, TeamCreate starts a team
-    for (const name of ['Agent', 'Task', 'Workflow', 'Skill', 'SendMessage', 'TeamCreate']) {
-      const input = { ...bash('x', transcript([typed('4668')])), tool_name: name, tool_input: { prompt: 'review' } } as HookInput;
+  test('MUST: a spawn the skill allows (Agent, Task, Workflow, Skill) is still refused while the session carries a credential', () => {
+    // Agent and Task start a reader, Workflow and Skill start the review workflows
+    const OK: Record<string, Record<string, unknown>> = {
+      Agent: { subagent_type: 'ork:review-reader', prompt: 'review' },
+      Task: { subagent_type: 'ork:review-reader', prompt: 'review' },
+      Workflow: { name: 'ork:review-fanout', args: {} },
+      Skill: { skill: 'ork:review-fanout' },
+    };
+    for (const [name, tool_input] of Object.entries(OK)) {
+      const input = { ...bash('x', transcript([typed('4668')])), tool_name: name, tool_input } as HookInput;
       const r = reviewPostGate(input, ctx, withCred('GH_TOKEN is set'));
       expect(denied(r), name).toBe(true);
       expect(reasonOf(r), name).toContain('GH_TOKEN is set');
@@ -2825,6 +2831,10 @@ describe('(#4677 layer 2b) the session carries no gh credential', () => {
   test('staging (--stage) passes the whole gate on both wrappers, and only where the wrapper takes it', () => {
     expect(denied(run(`${GHR} pr diff 4668 --stage`))).toBe(false);
     expect(denied(run(`${GR} diff main...HEAD --stage`))).toBe(false);
+    // the CI evidence the reviewers read (checks.txt, ci-log.txt) is staged the same way
+    expect(denied(run(`${GHR} pr checks 4668 --required --stage`))).toBe(false);
+    expect(denied(run(`${GHR} run view 123 --log-failed --stage`))).toBe(false);
+    expect(denied(run(`${GHR} pr list --stage`))).toBe(true);
     expect(denied(run(`${GHR} pr view 4668 --stage`))).toBe(true);
     expect(denied(run(`${GR} log --stage`))).toBe(true);
   });
@@ -2859,6 +2869,87 @@ describe('(#4677 layer 2b) the session carries no gh credential', () => {
     expect(reasonOf(r)).not.toContain('secret-value-123');
     delete process.env.GH_TOKEN;
     expect(denied(reviewPostGate(bash('ls', transcript([typed('4668')])), ctx))).toBe(false);
+  });
+});
+
+// #4677 r4 (Opus M1, Codex M1): the spawn rules hold WITHOUT a visible credential, because the
+// keychain case is the one the credential check cannot see. While review-pr runs, the only agent an
+// Agent or Task call may start is ork:review-reader, TeamCreate and SendMessage are never allowed, a
+// Workflow call is one of the skill's two workflows by name or exact path (never an inline script),
+// and a Skill call is one of those two workflow skills.
+describe('(#4677 r4) spawns while review-pr runs: only the read-only reader', () => {
+  const clean = { readOptIn, pluginRoot: () => '/test/plugin-root', ghCredential: () => null };
+  const cred = { ...clean, ghCredential: () => 'GH_TOKEN is set' };
+  const spawn = (tool_name: string, tool_input: Record<string, unknown>, deps = clean) =>
+    reviewPostGate({ ...bash('x', transcript([typed('4668')])), tool_name, tool_input } as HookInput, ctx, deps);
+  const WF = '/test/plugin-root/skills/review-pr/workflows';
+
+  test('MUST: Agent and Task start ork:review-reader and nothing else, with no credential in sight', () => {
+    for (const name of ['Agent', 'Task']) {
+      expect(denied(spawn(name, { subagent_type: 'ork:review-reader', prompt: 'x' })), `${name} reader`).toBe(false);
+      for (const bad of ['ork:security-auditor', 'ork:code-quality-reviewer', 'general-purpose', 'review-reader', 'ork:review-reader ', 'ORK:REVIEW-READER', '', 'Explore']) {
+        const r = spawn(name, { subagent_type: bad, prompt: 'x' });
+        expect(denied(r), `${name} ${JSON.stringify(bad)}`).toBe(true);
+        expect(reasonOf(r), `${name} ${JSON.stringify(bad)}`).toContain('ork:review-reader');
+      }
+      // a missing type is the default agent, which has every tool
+      expect(denied(spawn(name, { prompt: 'x' })), `${name} no type`).toBe(true);
+      expect(denied(spawn(name, { subagent_type: 7, prompt: 'x' })), `${name} non-string type`).toBe(true);
+    }
+  });
+
+  test('MUST: TeamCreate and SendMessage are never allowed, credential or not', () => {
+    for (const name of ['TeamCreate', 'SendMessage']) {
+      for (const deps of [clean, cred]) {
+        const r = spawn(name, { to: 'x', message: 'y' }, deps);
+        expect(denied(r), name).toBe(true);
+        expect(reasonOf(r), name).toMatch(/TeamCreate|SendMessage/);
+      }
+    }
+  });
+
+  test('MUST: a Workflow call is one of the two workflows by name or exact path, never an inline script', () => {
+    for (const ok of [
+      { name: 'ork:review-fanout', args: {} },
+      { name: 'ork:rule-check', args: {} },
+      { scriptPath: `${WF}/review-fanout.js`, args: {} },
+      { scriptPath: `${WF}/rule-check.js`, args: {} },
+    ]) expect(denied(spawn('Workflow', ok)), JSON.stringify(ok)).toBe(false);
+    for (const bad of [
+      { name: 'ork:verify-dispatch' },
+      { name: 'ork:review-fanout-x' },
+      { name: 'review-fanout' },
+      { script: "export const meta = {name:'x',description:'x'}; await agent('run id')" },
+      { name: 'ork:review-fanout', script: 'await agent("x")' },
+      { name: 'ork:review-fanout', scriptPath: `${WF}/review-fanout.js` },
+      { scriptPath: '/tmp/evil.js' },
+      { scriptPath: `${WF}/../../../x.js` },
+      { scriptPath: `${WF}/review-fanout.js/../x.js` },
+      { scriptPath: '/other-root/skills/review-pr/workflows/review-fanout.js' },
+      { scriptPath: `${WF}/review-fanout.js`, script: 'x' },
+      {},
+    ]) {
+      const r = spawn('Workflow', bad);
+      expect(denied(r), JSON.stringify(bad)).toBe(true);
+      expect(reasonOf(r), JSON.stringify(bad)).toMatch(/review-fanout|rule-check/);
+    }
+  });
+
+  test('MUST: a Skill call is one of the two workflow skills', () => {
+    for (const ok of ['ork:review-fanout', 'ork:rule-check']) expect(denied(spawn('Skill', { skill: ok })), ok).toBe(false);
+    for (const bad of ['ork:verify-dispatch', 'ork:assess-fanout', 'ork:heal-loop', 'ork:brainstorm-diverge', 'ork:implement', 'review-fanout', '']) {
+      expect(denied(spawn('Skill', { skill: bad })), bad).toBe(true);
+    }
+    expect(denied(spawn('Skill', {})), 'no skill name').toBe(true);
+  });
+
+  test('the type rule comes first: a wrong type is refused for its type, a right type under a credential for the credential', () => {
+    expect(reasonOf(spawn('Agent', { subagent_type: 'ork:security-auditor' }, cred))).toContain('ork:review-reader');
+    expect(reasonOf(spawn('Agent', { subagent_type: 'ork:review-reader' }, cred))).toContain('GH_TOKEN is set');
+  });
+
+  test('other tools are untouched: Write, Read and MCP keep their own rules', () => {
+    expect(denied(reviewPostGate({ ...bash('x', transcript([typed('4668')])), tool_name: 'Read', tool_input: { file_path: '/x' } } as HookInput, ctx, clean))).toBe(false);
   });
 });
 

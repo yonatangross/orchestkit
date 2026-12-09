@@ -2190,7 +2190,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "review-pr",
     "description": "Reviews a PR, branch or diff range with parallel agents (quality, security, tests, architecture, performance) and gives an approve or request-changes verdict. Use before merging. Not for design scores (use assess).",
     "version": "1.9.0",
-    "sha256": "87bd14577e754410ea1162f15d7ba16cf5e98d2e5ba4eda7c131a055a4d5b4c8",
+    "sha256": "9fdbf2159ec86965c3965854618a604361f9c39ffa1f5cdcc9c00604aaf53f7b",
     "author": "OrchestKit",
     "tags": [
       "code-review",
@@ -2202,7 +2202,6 @@ export const SKILLS: Record<string, SkillMeta> = {
     "userInvocable": true,
     "context": "fork",
     "allowedTools": [
-      "SendMessage",
       "AskUserQuestion",
       "Bash",
       "Read",
@@ -2210,7 +2209,6 @@ export const SKILLS: Record<string, SkillMeta> = {
       "Edit",
       "Grep",
       "Glob",
-      "Agent",
       "Workflow",
       "TaskCreate",
       "TaskUpdate",
@@ -2236,8 +2234,6 @@ export const SKILLS: Record<string, SkillMeta> = {
         "gh-read-wrapper.md",
         "git-read-wrapper.md",
         "memory-persistence.md",
-        "orchestration-mode-selection.md",
-        "progressive-and-partial-results.md",
         "review-report-template.md",
         "review-template.md",
         "rule-check-mode.md",

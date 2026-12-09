@@ -1496,7 +1496,7 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "kind": "agent",
     "name": "review-reader",
     "station": "build",
-    "description": "Read-only reviewer for /ork:review-pr: reads the staged diff and the repo with Read, Grep and Glob, runs nothing. Use only through the review workflows.",
+    "description": "Read-only reviewer for /ork:review-pr: reads the staged diff and CI evidence files and the repo with Read, Grep and Glob, runs nothing. Use only through the review workflows.",
     "keywords": [
       "review",
       "read-only",

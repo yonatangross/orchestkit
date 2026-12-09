@@ -498,7 +498,7 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
   {
     "url": "/docs/reference/agents/review-reader",
     "title": "Review Reader",
-    "description": "Read-only reviewer for /ork:review-pr: reads the staged diff and the repo with Read, Grep and Glob, runs nothing. Use only through the review workflows"
+    "description": "Read-only reviewer for /ork:review-pr: reads the staged diff and CI evidence files and the repo with Read, Grep and Glob, runs nothing. Use only through the review workflows"
   },
   {
     "url": "/docs/reference/agents/security-auditor",
@@ -1008,12 +1008,7 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
   {
     "url": "/docs/reference/skills/review-pr/references",
     "title": "Review Pr: References",
-    "description": "13 references for the Review Pr skill: Adversarial Refutation; Claude Code; Cross Model Refuter; Gh Read Wrapper; Git Read Wrapper; Memory Persistence; Orchestration Mode Selection; Progressive And Partial Results; Review Report Template; Review Template; Rule Check Mode; Task Metrics Template; Ultrareview Gate"
-  },
-  {
-    "url": "/docs/reference/skills/review-pr/rules",
-    "title": "Review Pr: Rules",
-    "description": "3 rules for the Review Pr skill: Agent Prompts: Agent Teams Mode; Agent Prompts: Agent Tool Mode; Configure an AI code review agent for prompt injection and token limit checks"
+    "description": "11 references for the Review Pr skill: Adversarial Refutation; Claude Code; Cross Model Refuter; Gh Read Wrapper; Git Read Wrapper; Memory Persistence; Review Report Template; Review Template; Rule Check Mode; Task Metrics Template; Ultrareview Gate"
   },
   {
     "url": "/docs/reference/skills/scope-appropriate-architecture",

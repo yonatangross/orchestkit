@@ -35,13 +35,16 @@ const NUM = 'num';
 const TEXT = 'text';
 const spec = (none, arg = {}, positional = 1, min = positional) => ({ none, arg, positional, min });
 
+/** The file --stage writes, by read: the diff, the CI check table, the failed-run log. */
+export const STAGE_NAMES = { 'pr diff': 'diff.patch', 'pr checks': 'checks.txt', 'run view': 'ci-log.txt' };
+
 /** The reads, keyed `noun verb`. `none` flags take no value, `arg` flags take the next word. */
 export const VERBS = {
   'pr view': spec(['comments'], { json: TEXT }, 1, 0), // no target = the current branch's PR
   'pr diff': spec(['name-only', 'patch', 'stage'], {}), // --stage writes the diff to the job dir for the read-only reviewers
-  'pr checks': spec(['required'], { json: TEXT }),
+  'pr checks': spec(['required', 'stage'], { json: TEXT }),
   'pr list': spec([], { state: TEXT, limit: NUM, json: TEXT, base: TEXT, head: TEXT, author: TEXT }, 0),
-  'run view': spec(['log-failed', 'log'], { json: TEXT, job: NUM }),
+  'run view': spec(['log-failed', 'log', 'stage'], { json: TEXT, job: NUM }),
   'run list': spec([], { limit: NUM, json: TEXT, branch: TEXT, workflow: TEXT, status: TEXT }, 0),
   'issue view': spec(['comments'], { json: TEXT }),
   'issue list': spec([], { state: TEXT, limit: NUM, json: TEXT, label: TEXT }, 0),
@@ -143,13 +146,15 @@ function main(argv) {
     process.stderr.write('gh-read: refused: gh was not found on an absolute PATH entry\n');
     return 2;
   }
-  // --stage (pr diff only): the diff goes to a file under CLAUDE_JOB_DIR and only its path is printed,
-  // for reviewers that have no shell. The dir is checked before gh starts.
+  // --stage (pr diff, pr checks, run view): the output goes to a file and only its path is printed,
+  // for reviewers that have no shell. The dir is made, or refused, before gh starts.
   const stage = argv.includes('--stage');
   const ghArgs = argv.filter((w) => w !== '--stage');
+  const stageName = STAGE_NAMES[`${argv[0]} ${argv[1]}`];
+  let stageTo = null;
   if (stage) {
     try {
-      stageDir();
+      stageTo = stageDir();
     } catch (err) {
       if (err instanceof StageRefused) {
         process.stderr.write(`gh-read: refused: ${err.message}\n`);
@@ -166,8 +171,17 @@ function main(argv) {
       process.stderr.write(`gh-read: refused: gh did not start (${r.error.message})\n`);
       return 2;
     }
-    if (stage && r.status === 0) {
-      process.stdout.write(`${stageFile('diff.patch', r.stdout.toString('utf8'))}\n`);
+    // gh pr checks exits 1 when a check failed and 8 when one is pending: that is the evidence the reviewers
+    // need, so its table is staged with the exit code passed on. For the other verbs a non-zero exit is an
+    // error, and an error is not staged.
+    const evidence = r.status === 0 || (`${argv[0]} ${argv[1]}` === 'pr checks' && (r.status === 1 || r.status === 8));
+    if (stage && evidence && r.stdout.length > 0) {
+      try {
+        process.stdout.write(`${stageFile(stageName, r.stdout.toString('utf8'), stageTo)}\n`);
+      } catch (err) {
+        process.stderr.write(`gh-read: refused: ${err instanceof StageRefused ? err.message : `could not stage the output (${err.code ?? err.message})`}\n`);
+        return 2;
+      }
     }
     return r.status ?? 2;
   } finally {

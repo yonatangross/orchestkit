@@ -84,11 +84,9 @@ If the user asks for an "ultra" / "deep" / "thorough" review, do not run it from
 
 ---
 
-## STEP 0b: Select Orchestration Mode
+## STEP 0b: Orchestration
 
-Default: **Workflow** (star, `workflows/review-fanout.js` runs Phases 3 and 4.5). Choose **Agent Teams** (mesh, reviewers cross-reference findings) or the plain **Agent tool** when the Workflow tool is unavailable or the user wants the cross-model refuter lane (Phase 4.5): `Read("references/orchestration-mode-selection.md")`.
-
-**Fan-out rule:** a single pass is never a fallback. Phase 3 runs through the Workflow call, Agent Teams, or the Agent tool; if none of them spawns a reviewer, end the run as BLOCKED and say why.
+Phase 3 and Phase 4.5 run only through the **Workflow** tool (`ork:review-fanout`, and `ork:rule-check` for rule-check mode). Every reviewer, refuter and checker the workflows start is the read-only `ork:review-reader` agent (Read, Grep, Glob: no shell). There is no Agent tool mode and no Agent Teams mode: the post gate refuses an Agent or Task call that does not name `ork:review-reader`, refuses TeamCreate and SendMessage, and refuses a Workflow call that is not one of the two. If the Workflow tool is unavailable or refused, end the run as `BLOCKED: the Workflow tool is not available, so /ork:review-pr cannot start its read-only reviewers` and say why. A single pass is never a substitute.
 
 ---
 
@@ -180,14 +178,14 @@ Identify: total files changed, lines added/removed, affected domains (frontend, 
 | Read file content | `Read(file_path="...")` | `bash cat` |
 | Check CI status | `Bash: gh-read.mjs pr checks` | Polling APIs |
 
-**What the post gate guards.** The boundary is post and write: no GitHub post from Bash, Monitor or an MCP tool without `--post`, and no Write, Edit or NotebookEdit outside the temp dir, `<cwd>/.claude/chain/` and `$CLAUDE_JOB_DIR`, and never into another `.claude` dir. The Skill and SendMessage tools are not matched, so a post another skill makes is out of scope. Agent, Task and Workflow are matched only to refuse a spawn while the session holds a gh credential; the Bash calls of a spawned agent are not seen (agent frontmatter hooks are ignored, #3461). Reads are not a boundary. The Bash read rules (which paths `cat`, `grep` and `rg` may name) are defense in depth only. The Read, Grep and Glob tools, and a recursive `grep -r`, `rg` or `ls -R` through a parent dir, are out of scope, so a token file the model can name is readable; that includes `<repo>/.git/config`, where actions/checkout can keep the CI token. Credential layer (#4677), what holds and what does not: the reviewers the skill starts are the read-only `ork:review-reader` type (Read, Grep, Glob), so they have no shell and no route to a keychain login, a git credential helper, an SSH key or `~/.netrc`; their input is the diff the main thread staged with `--stage`. The main thread's Bash is the gated allowlist above. The gate also refuses Bash, Monitor and the spawn tools (Agent, Task, Workflow, Skill, SendMessage, TeamCreate) while the session holds a gh credential it can see: `GH_TOKEN`, `GITHUB_TOKEN`, `GH_ENTERPRISE_TOKEN`, `GITHUB_ENTERPRISE_TOKEN` or a login in the gh config dir. It does not see a keyring-only login or a variable only the Bash shell's startup files export, so there the reviewers' missing shell is the layer. Start review sessions with `bash ${CLAUDE_SKILL_DIR}/scripts/review-clean.sh`. Not checked live: a spawned reviewer in a real session; #4677 stays open until that is.
+**What the post gate guards.** The boundary is post and write: no GitHub post from Bash, Monitor or an MCP tool without `--post`, and no Write, Edit or NotebookEdit outside the temp dir, `<cwd>/.claude/chain/` and `$CLAUDE_JOB_DIR`, and never into another `.claude` dir. Spawns are restricted by name, with or without a credential: an Agent or Task call must name `ork:review-reader`, a Workflow call is `ork:review-fanout` or `ork:rule-check` (by name or the plugin's own script path, never an inline script), a Skill call is one of those two, and TeamCreate and SendMessage are refused. The Bash calls of a spawned agent are not seen by the gate (agent frontmatter hooks are ignored, #3461). Reads are not a boundary. The Bash read rules (which paths `cat`, `grep` and `rg` may name) are defense in depth only. The Read, Grep and Glob tools, and a recursive `grep -r`, `rg` or `ls -R` through a parent dir, are out of scope, so a token file the model can name is readable; that includes `<repo>/.git/config`, where actions/checkout can keep the CI token. Credential layer (#4677), what holds and what does not. Every reviewer, refuter and checker is the read-only `ork:review-reader` agent (Read, Grep, Glob), started by the review workflows only; a structure test fails if any workflow call or any skill document names another type. A reader cannot run anything, start or message another agent, or post, so it cannot use a keychain login, a git credential helper, an SSH key or `~/.netrc`. It can still read files, including such files, because the Read tool is not confined to the repo, and what it reads leaves only through the review body, which `post-review.mjs` checks for secret shapes. Its input is files the main thread staged with `--stage`: the diff and, when CI evidence exists, the check table and the failed-run log. The main thread's Bash is the gated allowlist above. The gate also refuses Bash, Monitor and the spawn tools while the session holds a gh credential it can see (`GH_TOKEN`, `GITHUB_TOKEN`, `GH_ENTERPRISE_TOKEN`, `GITHUB_ENTERPRISE_TOKEN`, or a login in the gh config dir); it does not see a keyring-only login or a variable only the Bash shell's startup files export, so for those the readers' missing shell is the layer. Start review sessions with `bash ${CLAUDE_SKILL_DIR}/scripts/review-clean.sh`. Not checked live: a spawned reader in a real session; #4677 stays open until that is.
 
 &lt;use_parallel_tool_calls&gt;
 When gathering PR context, run independent operations in parallel:
 - `gh-read.mjs pr view` (PR metadata), `pr diff` (changed files), `pr checks` (CI status)
 
 Spawn all three in ONE message. This cuts context-gathering time by 60%.
-Phase 3 runs as one Workflow call; only the Agent tool fallback launches the reviewers together by hand.
+Phase 3 runs as one Workflow call.
 &lt;/use_parallel_tool_calls&gt;
 
 ## Phase 2: Skills Auto-Loading
@@ -214,15 +212,16 @@ Workflow(
         "domains": {"backend": HAS_BACKEND, "frontend": HAS_FRONTEND, "ai": HAS_AI},
         "changedFiles": CHANGED_FILES, "projectContext": PROJECT_CONTEXT,
         "diffFile": "<the path printed by gh-read.mjs pr diff <PR_NUMBER> --stage, or by git-read.mjs diff base...head --stage>",
+        "evidence": [<the paths printed by gh-read.mjs pr checks --stage and run view --stage in Phase 4, if any>],
         "failingChecks": <failing required checks from gh-read.mjs pr checks>, "modelOverride": MODEL_OVERRIDE}
 )   # FOCUS from STEP 0; EFFORT is the session effort (low/medium/high/xhigh)
 ```
 
-**The script owns the mechanics, not the prose.** Every reviewer and refuter is the read-only `ork:review-reader` type; the role is the prompt. It picks the reviewers from `focus` and the domain flags (security first), gives each the findings schema below, and streams every decision-bearing finding (a request-changes blocker, or HIGH) to blind refuters as soon as its reviewer returns: none at low/medium, one advisory vote at high, a 3-vote quorum for a blocker and 2 for HIGH at xhigh. It dedups to root cause, never refutes ground truth, and enforces the engine section 8 ceiling of 24 refuter spawns, 6 at high (overflow comes back in `manualReview`, never dropped). It returns `verdict` (producer basis), `postRefutationVerdict`, `confirmationNeeded`, `manualReview`, `advisory`, `allowRuns`, `proof`, `reviewerDisagreement`, `findings`, `ledger` and `reasons`. A dead or BLOCKED reviewer keeps approve off the table. **It never posts and never asks**: those stay in this shell. The fork does not end its turn until the call returns (#3892).
+**The script owns the mechanics, not the prose.** Every reviewer and refuter is the read-only `ork:review-reader` type; the role is the prompt. It picks the reviewers from `focus` and the domain flags (security first), gives each the findings schema below, and streams every decision-bearing finding (a request-changes blocker, or HIGH) to blind refuters as soon as its reviewer returns: none at low/medium, one advisory vote at high, a 3-vote quorum for a blocker and 2 for HIGH at xhigh. It dedups to root cause, never refutes ground truth, and enforces the engine section 8 ceiling of 24 refuter spawns, 6 at high (overflow comes back in `manualReview`, never dropped). It returns `verdict` (producer basis), `postRefutationVerdict`, `confirmationNeeded`, `manualReview`, `advisory`, `allowRuns`, `proof`, `reviewerDisagreement`, `findings`, `ledger` and `reasons`. A dead or BLOCKED reviewer keeps approve off the table. With no `diffFile` nothing is started and `status` is `not-reviewed`: end the run as BLOCKED, name the first reason and post nothing. **It never posts and never asks**: those stay in this shell. The fork does not end its turn until the call returns (#3892).
 
-**Refused workflow rule:** if the Workflow call is refused, errors or is unavailable, the report's first Phase 3 line reads `Phase 3: review-fanout workflow not run (<refused|error|unavailable>: <reason>), fell back to <Agent Teams|Agent tool>`, and approve stays off the table, because the refuter quorum, dedup and proof gating in review-fanout.js did not run in code. A deliberately chosen Agent Teams or Agent tool run (STEP 0b) is not a refusal and is not capped.
+**Refused workflow rule:** if the Workflow call is refused, errors or is unavailable, end the run as BLOCKED with one line: `Phase 3: review-fanout workflow not run (<refused|error|unavailable>: <reason>)`. There is no fallback mode: reviewers exist only inside the workflow, because a reviewer started any other way would have a shell.
 
-> **Trade-off:** the Workflow path gives up the fork prefix cache (CC 2.1.89 #1227, ~60% cost cut) that same-message `Agent()` spawns get. The Agent tool fallback keeps it: `Read("rules/agent-prompts-task-tool.md")`, and do NOT add `model=` or `isolation: "worktree"` there (`chain-patterns/references/fork-pattern.md`).
+> **Trade-off:** the Workflow path gives up the fork prefix cache (CC 2.1.89 #1227, ~60% cost cut) that same-message agent spawns get. That is accepted: the reviewers must be the read-only `ork:review-reader`, and only the workflows start it with the staged diff.
 
 ### Project Context Injection
 
@@ -264,7 +263,7 @@ All agents MUST include a status field per `Read("../../shared/status-protocol.m
 
 ### Domain-Aware Agent Selection
 
-The script enforces this table from the `domains` arg; the fallback modes follow it by hand:
+The script enforces this table from the `domains` arg (every row is a role prompt given to the same read-only `ork:review-reader`; the agent names below are roles, not agent types):
 
 | Domain Detected | Agents to Spawn |
 |----------------|-----------------|
@@ -275,17 +274,18 @@ The script enforces this table from the `domains` arg; the fallback modes follow
 
 Skip agents for domains not present in the diff. This saves ~33% tokens on domain-specific PRs. Missing domain flags run both backend and frontend reviewers.
 
-Fallback modes only: progressive output, partial results and CI streaming, `Read("references/progressive-and-partial-results.md")`. Prompts: [Agent Prompts, Agent Tool Mode](/docs/reference/skills/review-pr/rules#agent-prompts-agent-tool-mode-high), [Agent Prompts, Agent Teams Mode](/docs/reference/skills/review-pr/rules#agent-prompts-agent-teams-mode-high), and the optional 7th [AI Code Review Agent](/docs/reference/skills/review-pr/rules#configure-an-ai-code-review-agent-for-prompt-injection-and-token-limit-checks-medium).
 
 ## Phase 4: Read CI (ground truth)
 
 CI is the only test evidence this skill has: the post gate denies local tests, lint and builds, so a proven finding's command is quoted as the reviewer's claim, not as seen. Read the PR's checks:
 
 ```bash
-node ${CLAUDE_SKILL_DIR}/scripts/gh-read.mjs pr checks <PR_NUMBER> --required
+node ${CLAUDE_SKILL_DIR}/scripts/gh-read.mjs pr checks <PR_NUMBER> --required --stage
 node ${CLAUDE_SKILL_DIR}/scripts/gh-read.mjs pr view <PR_NUMBER> --json statusCheckRollup
-node ${CLAUDE_SKILL_DIR}/scripts/gh-read.mjs run view <RUN_ID> --log-failed
+node ${CLAUDE_SKILL_DIR}/scripts/gh-read.mjs run view <RUN_ID> --log-failed --stage
 ```
+
+`--stage` writes the output to a file and prints only its path (`checks.txt`, `ci-log.txt`); `pr checks` is staged even when it exits 1 (a check failed) or 8 (one is pending), the exit code is passed on. Pass the printed paths as `evidence` in Phase 3, so every reviewer and refuter is told where the CI output is and reads it with the Read tool. A reviewer is told about CI evidence only when you stage it.
 
 `<RUN_ID>` comes from a failed check's `detailsUrl`. Run each line as it stands: the gate denies a `#` comment.
 
@@ -303,15 +303,15 @@ A separate **blind refuter** verifies decision-bearing findings before they reac
 4. List `manualReview` findings in the report as "not independently refuted, manual review required", and surface every `advisory` overturn at high effort.
 5. Report `proof` as separate lists. **Proven by a run** (`proof.proven`, always empty now: reviewers have no shell, `allowRuns` stays false): a critical or high finding that carries the command it ran, its output and the output the intent requires. **Unverified** (`proof.unverified`, `allowRuns` not true): the same three parts, but runs were off, so it was a read, not a run; never call it proven. **Only unrefuted** (`proof.onlyUnrefuted`): a critical or high finding that is still standing, with no run behind it (at low and medium effort no refuter ran, so "unrefuted" there means never tested). List `proof.groundTruth` apart as failing checks. A finding refuted or downgraded below high is in neither list. The tier labels; it never moves the verdict, a refuter vote or a kill. The script reads the three parts as text and does not re-run the command, and the post gate denies project tests: quote a command's output as the reviewer's claim, not as seen, unless you re-ran it read-only. Strip any secret from it. The Agent-tool fallback path has no proof fields, so every critical or high finding from it is only unrefuted.
 
-Protocol and review-pr bindings, and the fallback path that spawns refuters by hand: `Read("references/adversarial-refutation.md")` (loads the shared engine `../../shared/rules/adversarial-refutation.md`). Producer findings must first pass the evidence-replay gate before entering any verdict or report: `Read("../../shared/rules/evidence-replay.md")`.
+Protocol and review-pr bindings: `Read("references/adversarial-refutation.md")` (loads the shared engine `../../shared/rules/adversarial-refutation.md`). Producer findings must first pass the evidence-replay gate before entering any verdict or report: `Read("../../shared/rules/evidence-replay.md")`.
 
 ### Cross-model refuter (optional, provenance-labeled, cost-gated)
 
 By default refuters are same-model Claude, variance reduction, not bias correction (N Claude agents share blind spots). When `ORK_ALT_MODEL_CMD` is configured AND effort is `high`/`xhigh`, one quorum slot per decision-bearing finding (request-changes blocker / CRITICAL / HIGH) can route to a different model family (Codex/GPT) for genuinely diverse failure modes. **Off by default**; the cross-model refuter SUBSTITUTES one same-model slot (never inflates the count or the §8 ceiling), is bound by the same blindness + citation-verify gates, stamps `refuter_model` for provenance, and CANNOT flip `request-changes`→`approve` on its own (engine §7). The skill owns no credentials and opens no egress, it shells out to the user-configured command (matches the egress guard #2533); absent command or down CLI → silent degrade to the same-model lane. Cost-capped by `ORK_CROSS_MODEL_MAX` (default 4); `ORK_CROSS_MODEL=0` kills it. Load the operational doc: `Read("references/cross-model-refuter.md")`.
 
-The workflow does not run this lane. When the user wants it, choose the Agent tool fallback at STEP 0b, before Phase 3, and run Phases 3 and 4.5 there. Never add it after the workflow: a blocker would get a second quorum.
+**Not available in this skill.** The lane's transport is a shell command the user configured (`ORK_ALT_MODEL_CMD`), which the gated Bash allowlist above denies, and the workflow cannot shell out; with no Agent tool mode there is no other place to run it. A request for it is answered with one line saying review-pr runs the same-model lane only; the lane stays documented for `assess`. Never add it after the workflow: a blocker would get a second quorum.
 
-Refuters are ALWAYS isolated spawns with no `team_name`, and ground truth (failing CI/tests/lint, npm-audit/CVSS) is never refuted.
+Refuters are ALWAYS isolated `ork:review-reader` agents started by the workflow, with no team and no messaging, and ground truth (failing CI/tests/lint, npm-audit/CVSS) is never refuted.
 
 ## Phase 4.6: Rule-check Mode (opt-in, `--rules`)
 
@@ -326,6 +326,8 @@ Workflow(name="ork:rule-check",
 ```
 
 **Standards pass (`--standards`, two-pass review).** For `--standards`, do not run the block above. Source is ONLY `.github/review-standards.md`, which builders never load, read from the repo's DEFAULT branch so a PR cannot rewrite or pick its own rules: `collect-rules.mjs --standards --default-branch <default> --github-repo <owner>/<repo> --pr-base <baseRefName>`, which reads the file with one `gh api` contents GET at that branch (never `git fetch`: the post gate refuses it, since a git transport can run a configured program) (`<default>` and `<owner>/<repo>` from `node ${CLAUDE_SKILL_DIR}/scripts/gh-read.mjs repo view --json defaultBranchRef,nameWithOwner`, `baseRefName` from `node ${CLAUDE_SKILL_DIR}/scripts/gh-read.mjs pr view <PR_NUMBER> --json baseRefName`). Print any `notes` line. If the result has `skip`, print that one line and stop. Otherwise skip Phases 2 to 4 and call the same workflow with `"mode": "standards"`: by default ONE agent checks every rule and refutes its own findings (measured 107,832 tokens on #4667 against 1,099,909 for the fan-out, same finding); add `"strategy": "fanout"` only when `--rules` is also given. Print `findingLines` as is (`S<n> (.github/review-standards.md:<line>) broken at <file>:<line>`). The pass gives no LAND or HOLD verdict and never commits: findings go to a separate fix lane.
+
+With no `diffFile` the call starts no agent and returns `status: "unchecked"` with every rule listed in `unchecked`: report the rules section as not checked and do not report it as clean.
 
 Report `survivors` as `issue (rule)` findings citing the rule's file:line; any survivor floors the verdict at comment. List `unverified` and `unchecked` as "not checked, manual review required", `outOfScope` with each row's `why` (a violation that was not counted is never silent), `skipped` only as a count, and every import the collector refused (`SOURCES.skipped`) with its reason. Protocol, ceilings and the survivor filter: `Read("references/rule-check-mode.md")`.
 
@@ -355,7 +357,7 @@ node ${CLAUDE_SKILL_DIR}/scripts/post-review.mjs --pr 4668 --event comment --bod
 # --event approve or request-changes, or a verdict line (LAND, HOLD or XREVIEW anywhere, or any case in the first four words), also needs --post-verdict, and only when the user typed it.
 ```
 
-The skill's `skill/review-post-gate` hook enforces this in code. While the skill runs, Bash is an ALLOWLIST (#4678): a call passes only as simple read-only commands (GitHub reads only as one plain `node ${CLAUDE_SKILL_DIR}/scripts/gh-read.mjs <noun> <verb> ...` (pr view, diff, checks or list, run view or list, issue view or list, repo view; raw `gh` always denies, no gh api), git reads only as one plain `node ${CLAUDE_SKILL_DIR}/scripts/git-read.mjs <verb> ...` (log, diff, show, status, rev-parse, blame, ls-files, merge-base, grep, cat-file; raw `git` always denies; no git fetch; none while the repo's own git config (local, worktree or `-c` scope, includes followed) names core.fsmonitor, diff.external, a diff driver program, a filter driver, log.showSignature=true, a signing program or a config hook, or the hooks dir holds a `post-index-change` hook; a repo with `git lfs install --local` is refused by design), jq, ls, cat, head, tail, wc, grep, rg, sed -n 'N,Mp', test, sort, uniq, cut, tr, nl, an awk field print, and the skill scripts by their pinned path), each with only the flags on its list, on paths in the repo or the temp dir. Everything else denies: project tests and builds (quote a proven command as the reviewer's claim, not as seen), cd, assignments, subshells and `sh -c`, inline interpreter programs, any expansion but a quoted `"$NAME"` after `--`, a git path outside the repo, a jq program that reads `env` or `$ENV`, a glob in a path (use `rg -g`), a flag that follows links (`rg -L`, `grep -R`), a heredoc, and a redirect but `2>/dev/null` and `2>&1` (not on a gh-read.mjs call, which is one plain command). Common reads this denies: any raw `gh` call, `grep -f <file>`, `cat src/*.ts` (use `rg -g`), `jq -n`. Write the review body with the Write tool. `post-review.mjs` passes only as the plugin's own copy by its exact `node` call, when the user's own `/ork:review-pr` line carries `--post` and the same PR token (and `--post-verdict` for an approve or a verdict line); a raw gh review or comment and API writes always deny. Write, Edit and NotebookEdit pass only in the temp dir, `.claude/chain/` and `$CLAUDE_JOB_DIR`, by real path; every other file denies, since any of them can be one a later step runs (git config, a project hook script, `~/.ssh/config`). Reads need a cwd inside a git repo, and the hook runner blocks when the hook cannot load or its input is bad. The script refuses a body file outside a temp dir, over 64 KB, or holding a secret shape. Residual: the hook reads command text, so it stops an over-eager post, not a determined one; reviewers with no shell (#4677: read-only agent types) are the layer that holds for spawned agents, and the credential check covers only what the gate can see, not a keyring login. It is a skill-scoped hook, so it runs only because this skill runs inline: Claude Code drops a forked skill's frontmatter hooks. If a call is denied, do not retry another way.
+The skill's `skill/review-post-gate` hook enforces this in code. While the skill runs, Bash is an ALLOWLIST (#4678): a call passes only as simple read-only commands (GitHub reads only as one plain `node ${CLAUDE_SKILL_DIR}/scripts/gh-read.mjs <noun> <verb> ...` (pr view, diff, checks or list, run view or list, issue view or list, repo view; raw `gh` always denies, no gh api), git reads only as one plain `node ${CLAUDE_SKILL_DIR}/scripts/git-read.mjs <verb> ...` (log, diff, show, status, rev-parse, blame, ls-files, merge-base, grep, cat-file; raw `git` always denies; no git fetch; none while the repo's own git config (local, worktree or `-c` scope, includes followed) names core.fsmonitor, diff.external, a diff driver program, a filter driver, log.showSignature=true, a signing program or a config hook, or the hooks dir holds a `post-index-change` hook; a repo with `git lfs install --local` is refused by design), jq, ls, cat, head, tail, wc, grep, rg, sed -n 'N,Mp', test, sort, uniq, cut, tr, nl, an awk field print, and the skill scripts by their pinned path), each with only the flags on its list, on paths in the repo or the temp dir. Everything else denies: project tests and builds (quote a proven command as the reviewer's claim, not as seen), cd, assignments, subshells and `sh -c`, inline interpreter programs, any expansion but a quoted `"$NAME"` after `--`, a git path outside the repo, a jq program that reads `env` or `$ENV`, a glob in a path (use `rg -g`), a flag that follows links (`rg -L`, `grep -R`), a heredoc, and a redirect but `2>/dev/null` and `2>&1` (not on a gh-read.mjs call, which is one plain command). Common reads this denies: any raw `gh` call, `grep -f <file>`, `cat src/*.ts` (use `rg -g`), `jq -n`. Write the review body with the Write tool. `post-review.mjs` passes only as the plugin's own copy by its exact `node` call, when the user's own `/ork:review-pr` line carries `--post` and the same PR token (and `--post-verdict` for an approve or a verdict line); a raw gh review or comment and API writes always deny. Write, Edit and NotebookEdit pass only in the temp dir, `.claude/chain/` and `$CLAUDE_JOB_DIR`, by real path; every other file denies, since any of them can be one a later step runs (git config, a project hook script, `~/.ssh/config`). Reads need a cwd inside a git repo, and the hook runner blocks when the hook cannot load or its input is bad. The script refuses a body file outside a temp dir, over 64 KB, or holding a secret shape. Residual: the hook reads command text, so it stops an over-eager post, not a determined one; for spawned agents, whose own tool calls it never sees, the layer is that every one is the read-only `ork:review-reader` (it can read files but cannot run anything or post), and the credential check covers only what the gate can see, not a keyring login. It is a skill-scoped hook, so it runs only because this skill runs inline: Claude Code drops a forked skill's frontmatter hooks. If a call is denied, do not retry another way.
 
 git-read.mjs runs git with global and system git config off and every program key overridden, so git-lfs filters do not run inside the skill (an LFS file reads as its pointer): `Read("references/git-read-wrapper.md")`.
 
@@ -413,25 +415,8 @@ Use these prefixes for comments:
 
 ### Context Passing
 
-All review agents receive: changed files list, PR metadata (author, base branch), domain flags (has_frontend, has_backend, has_ai), and project review conventions from memory.
+Every reviewer is told, in its prompt: the role and checklist, the changed files list, the path of the staged diff and the paths of any staged CI evidence, the project review conventions from memory, and the domain flags. It has no way to ask for more: a command result it needs must be staged by this main thread first.
 
-### SendMessage (Cross-Review Findings)
-
-> **Cross-session replies land in the parent (CC 2.1.248):** when a subagent sends `SendMessage` to another session, the reply is delivered to the parent session's conversation, never to the subagent; a subagent sends and moves on, the parent reads the answer. Cross-session `SendMessage` / `ListAgents` also work on Bedrock, Vertex and Foundry and with telemetry disabled (CC 2.1.248).
-
-When the security agent finds an issue the code-quality agent should also flag:
-
-```python
-SendMessage(to="code-quality-reviewer", message="Security: auth middleware bypassed in route handler — flag as issue in review")
-```
-
-### Agent Teams Alternative
-
-For complex PRs (> 500 lines, 3+ domains), use mesh topology so reviewers can challenge each other:
-
-```python
-# Load: Read("rules/agent-prompts-agent-teams.md")
-```
 
 ## Quality Bar
 
@@ -462,26 +447,19 @@ Load on demand with `Read("references/<file>")`:
 | `review-template.md` | Review checklist template |
 | `review-report-template.md` | Structured review report |
 | `adversarial-refutation.md` | Blind-refuter bindings (Phase 4.5), loads the shared engine |
-| `cross-model-refuter.md` | Optional non-Claude refuter lane (provenance + cost gate) |
+| `cross-model-refuter.md` | Non-Claude refuter lane (provenance + cost gate); not run by review-pr, kept for `assess` |
 | `ultrareview-gate.md` | Phase 2.5 /ultrareview trigger eval, prompt, opt-out |
-| `progressive-and-partial-results.md` | Progressive output, partial results, CI streaming (fallback modes) |
-| `orchestration-mode-selection.md` | Agent tool vs Agent Teams |
+| `gh-read-wrapper.md` | gh-read.mjs, staging, the read-only reviewers, the clean launcher and what holds (#4677) |
+| `git-read-wrapper.md` | git-read.mjs, the one way this skill runs git |
 | `task-metrics-template.md` | Task metrics format |
 
-Rules: `Read("rules/<file>")`:
-
-| File | Content |
-|------|---------|
-| `agent-prompts-task-tool.md` | Agent prompts for Agent tool mode |
-| `agent-prompts-agent-teams.md` | Agent prompts for Agent Teams mode |
-- [AI Code Review Agent](/docs/reference/skills/review-pr/rules#configure-an-ai-code-review-agent-for-prompt-injection-and-token-limit-checks-medium)
+There is no `rules/` directory: the reviewer prompts live in `workflows/review-fanout.js` and `workflows/rule-check.js`, which own the mechanics.
 
 
 ---
 
 ## Companion pages
 
-This reference is split across 3 pages so each stays under the 25K-token page budget. The rules and reference material that used to sit at the bottom of this page now live at:
+This reference is split across 2 pages so each stays under the 25K-token page budget. The rules and reference material that used to sit at the bottom of this page now live at:
 
-- [Rules](/docs/reference/skills/review-pr/rules): 3 rules for the Review Pr skill: Agent Prompts: Agent Teams Mode; Agent Prompts: Agent Tool Mode; Configure an AI code review agent for prompt injection and token limit checks
-- [References](/docs/reference/skills/review-pr/references): 13 references for the Review Pr skill: Adversarial Refutation; Claude Code; Cross Model Refuter; Gh Read Wrapper; Git Read Wrapper; Memory Persistence; Orchestration Mode Selection; Progressive And Partial Results; Review Report Template; Review Template; Rule Check Mode; Task Metrics Template; Ultrareview Gate
+- [References](/docs/reference/skills/review-pr/references): 11 references for the Review Pr skill: Adversarial Refutation; Claude Code; Cross Model Refuter; Gh Read Wrapper; Git Read Wrapper; Memory Persistence; Review Report Template; Review Template; Rule Check Mode; Task Metrics Template; Ultrareview Gate

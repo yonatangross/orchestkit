@@ -112,7 +112,8 @@ async function run(args, answer) {
     calls.push({ prompt, opts });
     return answer(opts, prompt);
   };
-  return body(args, agent, () => {}, () => {}, pipeline);
+  // The workflow starts nothing without a staged diff path (#4677); a case that is not about that passes one.
+  return body({ diffFile: '/tmp/job/review-input/diff.patch', ...args }, agent, () => {}, () => {}, pipeline);
 }
 
 let passed = 0;

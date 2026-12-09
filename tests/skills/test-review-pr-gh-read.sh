@@ -41,7 +41,7 @@ printf '%s\n' '#!/usr/bin/env bash' \
   'printf "%s\n" "$@" > "$f.args"' \
   'env | sort > "$f.env"' \
   'if [ -n "${GH_CONFIG_DIR:-}" ] && [ -d "$GH_CONFIG_DIR" ]; then ls -A "$GH_CONFIG_DIR" > "$f.cfg"; else echo "NO-DIR" > "$f.cfg"; fi' \
-  'if [ "$*" = "pr view --json number" ]; then echo "{\"number\":77}"; elif [ "$1 $2" = "pr diff" ]; then echo "diff --git a/x b/x"; else echo "fake gh ok"; fi' > "$TMP/bin/gh"
+  'if [ "$*" = "pr view --json number" ]; then echo "{\"number\":77}"; elif [ "$1 $2" = "pr diff" ]; then if [ -f "'"$TMP"'/diff.exit" ]; then echo "broken"; exit "$(cat "'"$TMP"'/diff.exit")"; fi; echo "diff --git a/x b/x"; elif [ "$1 $2" = "pr checks" ]; then printf "build\tfail\t1m\n"; exit "$(cat "'"$TMP"'/checks.exit" 2>/dev/null || echo 0)"; elif [ "$1 $2" = "run view" ]; then echo "ERROR scanner found a problem"; else echo "fake gh ok"; fi' > "$TMP/bin/gh"
 chmod +x "$TMP/bin/gh"
 
 ambient() {
@@ -138,7 +138,7 @@ if [ "$(calls)" -eq 1 ] && [ "$(cat "$TMP/calls/call-0.args")" = "$(printf 'pr\n
 else
   fail "stage: calls=$(calls) args=$(cat "$TMP/calls/call-0.args" 2>&1)"
 fi
-for bad in "" "relative/dir" "." "$TMP/does-not-exist"; do
+for bad in "relative/dir" "." "$TMP/does-not-exist"; do
   reset
   set +e
   ambient ORK_REVIEW_READ_TOKEN=read-only-token CLAUDE_JOB_DIR="$bad" node "$WRAP" pr diff 12 --stage > /dev/null 2>&1
@@ -151,7 +151,82 @@ set +e
 ambient ORK_REVIEW_READ_TOKEN=read-only-token CLAUDE_JOB_DIR="$TMP/job" node "$WRAP" pr view 12 --stage > /dev/null 2>&1
 RC=$?
 set -e
-if [ "$RC" -eq 2 ] && [ "$(calls)" -eq 0 ]; then pass "stage: --stage is on pr diff only"; else fail "stage: pr view --stage rc=$RC calls=$(calls)"; fi
+if [ "$RC" -eq 2 ] && [ "$(calls)" -eq 0 ]; then pass "stage: --stage is not on pr view"; else fail "stage: pr view --stage rc=$RC calls=$(calls)"; fi
+
+# stage: the CI evidence the reviewers read (Codex M2): pr checks and run view, with the exit code gh gives
+reset
+printf '1\n' > "$TMP/checks.exit"
+set +e
+OUT="$(ambient ORK_REVIEW_READ_TOKEN=read-only-token CLAUDE_JOB_DIR="$TMP/job" node "$WRAP" pr checks 12 --required --stage 2>&1)"
+RC=$?
+set -e
+CHECKS="$(cd "$TMP/job" && pwd)/review-input/checks.txt"
+if [ "$RC" -eq 1 ] && [ "$OUT" = "$CHECKS" ] && grep -q 'build' "$CHECKS"; then
+  pass "stage: pr checks --stage stages the table even when gh exits 1 (a failing check), prints the path, passes the exit code on"
+else
+  fail "stage: pr checks rc=$RC out=$OUT file=$([ -f "$CHECKS" ] && cat "$CHECKS" || echo missing)"
+fi
+printf '8\n' > "$TMP/checks.exit"
+set +e
+ambient ORK_REVIEW_READ_TOKEN=read-only-token CLAUDE_JOB_DIR="$TMP/job" node "$WRAP" pr checks 12 --stage > /dev/null 2>&1
+RC=$?
+set -e
+if [ "$RC" -eq 8 ]; then pass "stage: pr checks exit 8 (pending) is passed on"; else fail "stage: pending rc=$RC"; fi
+rm -f "$TMP/checks.exit"
+reset
+set +e
+OUT="$(ambient ORK_REVIEW_READ_TOKEN=read-only-token CLAUDE_JOB_DIR="$TMP/job" node "$WRAP" run view 99 --log-failed --stage 2>&1)"
+RC=$?
+set -e
+CILOG="$(cd "$TMP/job" && pwd)/review-input/ci-log.txt"
+if [ "$RC" -eq 0 ] && [ "$OUT" = "$CILOG" ] && grep -q 'scanner found a problem' "$CILOG"; then
+  pass "stage: run view --log-failed --stage stages the failed-run log as ci-log.txt"
+else
+  fail "stage: run view rc=$RC out=$OUT"
+fi
+# a failing pr diff stages nothing: an error is not a diff
+printf '4\n' > "$TMP/diff.exit"
+rm -f "$TMP/job/review-input/diff.patch"
+set +e
+OUT="$(ambient ORK_REVIEW_READ_TOKEN=read-only-token CLAUDE_JOB_DIR="$TMP/job" node "$WRAP" pr diff 12 --stage 2>&1)"
+RC=$?
+set -e
+rm -f "$TMP/diff.exit"
+if [ "$RC" -eq 4 ] && [ ! -e "$TMP/job/review-input/diff.patch" ] && [[ "$OUT" != *review-input* ]]; then
+  pass "stage: a failing pr diff stages nothing and prints no path"
+else
+  fail "stage: failing diff rc=$RC out=$OUT staged=$([ -e "$TMP/job/review-input/diff.patch" ] && echo yes || echo no)"
+fi
+
+# stage: no CLAUDE_JOB_DIR (a foreground session): a fresh private dir under the temp dir (Opus S1, Codex M3)
+mkdir -p "$TMP/tmpd"
+for unset_form in unset empty; do
+  reset
+  set +e
+  if [ "$unset_form" = unset ]; then
+    OUT="$(ambient TMPDIR="$TMP/tmpd" ORK_REVIEW_READ_TOKEN=read-only-token node "$WRAP" pr diff 12 --stage 2>&1)"
+  else
+    OUT="$(ambient TMPDIR="$TMP/tmpd" CLAUDE_JOB_DIR= ORK_REVIEW_READ_TOKEN=read-only-token node "$WRAP" pr diff 12 --stage 2>&1)"
+  fi
+  RC=$?
+  set -e
+  FB_DIR="$(dirname "$OUT")"
+  case "$OUT" in "$(cd "$TMP/tmpd" && pwd)"/ork-review-input-*/diff.patch) UNDER_TMP=yes ;; *) UNDER_TMP=no ;; esac
+  if [ "$RC" -eq 0 ] && [ "$UNDER_TMP" = yes ] && [ -f "$OUT" ] && [ "$(cat "$OUT")" = "diff --git a/x b/x" ] \
+     && [ "$(stat -f '%Lp' "$OUT" 2>&1 || stat -c '%a' "$OUT")" = "600" ] && [ "$(stat -f '%Lp' "$FB_DIR" 2>&1 || stat -c '%a' "$FB_DIR")" = "700" ]; then
+    pass "stage ($unset_form job dir): a fresh 0700 dir under the temp dir, the file 0600, only the path printed"
+  else
+    fail "stage ($unset_form job dir): rc=$RC out=$OUT"
+  fi
+done
+reset
+ambient TMPDIR="$TMP/tmpd" ORK_REVIEW_READ_TOKEN=read-only-token node "$WRAP" pr diff 12 --stage > "$TMP/fb1.out" 2>&1
+ambient TMPDIR="$TMP/tmpd" ORK_REVIEW_READ_TOKEN=read-only-token node "$WRAP" pr diff 12 --stage > "$TMP/fb2.out" 2>&1
+if [ "$(cat "$TMP/fb1.out")" != "$(cat "$TMP/fb2.out")" ]; then
+  pass "stage (fallback): each stage call gets its own fresh dir, so a path cannot be one another run left"
+else
+  fail "stage (fallback): two calls shared a dir"
+fi
 
 # resolve-target.sh: the current-branch lookup is a gh read too
 RT="$ROOT/src/skills/review-pr/scripts/resolve-target.sh"

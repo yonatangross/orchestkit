@@ -6,8 +6,9 @@
 # The post gate refuses a review in a session that holds a gh credential, because
 # every reviewer the skill spawns would inherit it. This starts a session with none:
 #   - GH_TOKEN, GITHUB_TOKEN, GH_ENTERPRISE_TOKEN and GITHUB_ENTERPRISE_TOKEN removed;
-#   - GH_CONFIG_DIR at a fresh empty directory, so gh finds no login (removed again
-#     when claude exits). HOME is kept, and the dir the user had (if GH_CONFIG_DIR was
+#   - GH_CONFIG_DIR at a fresh empty directory, so gh reads no login from its config
+#     dir (removed again when claude exits). A login the keychain holds is NOT hidden by
+#     this: that is why the reviewers have no shell, see references/gh-read-wrapper.md. HOME is kept, and the dir the user had (if GH_CONFIG_DIR was
 #     set) is recorded in ORK_POST_GH_CONFIG_DIR, so post-review.mjs, the only process
 #     that may post and only after --post, starts gh bound to exactly that login;
 #   - ORK_REVIEW_READ_TOKEN set, the token gh-read.mjs reads with.
@@ -61,10 +62,15 @@ for dir in "${dirs[@]}"; do
 done
 [ -n "$claude" ] || refuse "claude was not found on an absolute PATH entry."
 
-# The login dir the user had, recorded for the poster. A relative one cannot be bound.
+# The login dir the user had, recorded for the poster. The poster (post-review.mjs) accepts only an
+# absolute plain path: letters, digits and _ . / - with no .. component. The same rule is applied here,
+# so a dir the poster would refuse is refused before claude starts, not after a review.
 post_cfg="${GH_CONFIG_DIR:-}"
 if [ -n "$post_cfg" ]; then
-  case "$post_cfg" in /*) ;; *) refuse "GH_CONFIG_DIR is a relative path ($post_cfg), so the login the poster must use cannot be bound. Set it to an absolute path or unset it." ;; esac
+  plain='^/[A-Za-z0-9_./-]+$'
+  if ! [[ "$post_cfg" =~ $plain ]] || [[ "/$post_cfg/" == */../* ]]; then
+    refuse "GH_CONFIG_DIR ($post_cfg) is not an absolute plain path (letters, digits and _ . / - only, no .. component), so the login the poster must use cannot be bound. Set it to such a path or unset it."
+  fi
 fi
 
 cfg="$(mktemp -d "${TMPDIR:-/tmp}/ork-review-gh.XXXXXX")"

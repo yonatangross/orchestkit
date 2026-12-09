@@ -132,6 +132,27 @@ const idsIn = (prompt) => [...prompt.matchAll(/- (R\d+) \(/g)].map((m) => m[1]);
 const NONE = (o, p) => (o.phase === 'Verify' ? { status: 'DONE', results: idsIn(p).map((ruleId) => ({ ruleId, applies: false, violations: [] })) } : { refuted: false, reason: 'n/a' });
 
 // --------------------------------------------------------------------------
+// #4677 r4 (Codex M3): no patch path, no dispatch
+// --------------------------------------------------------------------------
+await test('no staged diff: no verifier and no skeptic start, every rule is unchecked, the status is not "checked"', async () => {
+  for (const diffFile of [undefined, '', '  ']) {
+    const calls = [];
+    const { result } = await run({ ...BASE, diffFile }, (o, p) => {
+      calls.push(o.label);
+      return NONE(o, p);
+    });
+    assert.equal(calls.length, 0, `diffFile=${JSON.stringify(diffFile)}: an agent was started: ${calls.join(', ')}`);
+    assert.equal(result.status, 'unchecked');
+    assert.equal(result.survivors.length, 0);
+    assert.equal(result.unchecked.length, result.rulesFound, 'every rule is listed unchecked');
+    assert.ok(result.rulesFound > 0, 'there were rules to check');
+    assert.equal(result.verifiers, 0);
+    assert.equal(result.skepticsSpawned, 0);
+    assert.ok(result.reasons.some((r) => /staged diff|diffFile/i.test(r)), result.reasons.join('\n'));
+  }
+});
+
+// --------------------------------------------------------------------------
 // 1. Splitting
 // --------------------------------------------------------------------------
 await test('splits list items, table rows, directive paragraphs and quotes', async () => {

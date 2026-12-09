@@ -349,9 +349,10 @@ function main(argv) {
   // diff --stage (#4677): the diff goes to a file under CLAUDE_JOB_DIR and only its path is printed, for the
   // reviewers that have no shell. The dir is checked before git runs.
   const stage = argv[0] === 'diff' && argv.includes('--stage');
+  let stageTo = null;
   if (stage) {
     try {
-      stageDir();
+      stageTo = stageDir();
     } catch (err) {
       if (err instanceof StageRefused) {
         process.stderr.write(`git-read: refused: ${err.message}\n`);
@@ -369,7 +370,7 @@ function main(argv) {
   if (stage && r.status !== 0 && r.stderr) process.stderr.write(r.stderr);
   if (stage && r.status === 0) {
     try {
-      process.stdout.write(`${stageFile('diff.patch', r.stdout)}\n`);
+      process.stdout.write(`${stageFile('diff.patch', r.stdout, stageTo)}\n`);
     } catch (err) {
       process.stderr.write(`git-read: refused: ${err instanceof StageRefused ? err.message : `could not stage the diff (${err.code ?? err.message})`}\n`);
       return 2;

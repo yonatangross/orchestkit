@@ -63,12 +63,30 @@ else
 fi
 
 # refused before git runs
-for bad in "" "relative/dir" "." "$TMP/does-not-exist"; do
+for bad in "relative/dir" "." "$TMP/does-not-exist"; do
   set +e
   OUT="$(gr CLAUDE_JOB_DIR="$bad" 2>&1)"
   RC=$?
   set -e
   if [ "$RC" -eq 2 ] && [[ "$OUT" != *"+two"* ]]; then pass "refused: job dir '${bad:-unset}'"; else fail "refused: job dir '${bad:-unset}' rc=$RC out=$OUT"; fi
+done
+
+# no CLAUDE_JOB_DIR (a foreground session): a fresh private dir under the temp dir
+mkdir -p "$TMP/tmpd"
+for form in unset empty; do
+  EXTRA=(--stage)
+  set +e
+  if [ "$form" = unset ]; then OUT="$(gr TMPDIR="$TMP/tmpd" 2>&1)"; else OUT="$(gr TMPDIR="$TMP/tmpd" CLAUDE_JOB_DIR= 2>&1)"; fi
+  RC=$?
+  set -e
+  FB_DIR="$(dirname "$OUT")"
+  case "$OUT" in "$(cd "$TMP/tmpd" && pwd)"/ork-review-input-*/diff.patch) UNDER=yes ;; *) UNDER=no ;; esac
+  if [ "$RC" -eq 0 ] && [ "$UNDER" = yes ] && grep -q '^+two$' "$OUT" \
+     && [ "$(stat -f '%Lp' "$OUT" 2>&1 || stat -c '%a' "$OUT")" = "600" ] && [ "$(stat -f '%Lp' "$FB_DIR" 2>&1 || stat -c '%a' "$FB_DIR")" = "700" ]; then
+    pass "fallback ($form job dir): a fresh 0700 dir under the temp dir, the file 0600, only the path printed"
+  else
+    fail "fallback ($form job dir): rc=$RC out=$OUT"
+  fi
 done
 
 # a symlink at the target is never followed

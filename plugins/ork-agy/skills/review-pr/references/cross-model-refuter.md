@@ -2,6 +2,8 @@
 
 Operational doc for the optional **cross-model** lane of the adversarial-refutation engine, used by `review-pr` (Phase 4.5) and `assess` (Phase 2.5). Loads on top of the engine (`${CLAUDE_PLUGIN_ROOT}/shared/rules/adversarial-refutation.md`) and the skill's bindings adapter — this file only adds the alternate-model wiring.
 
+> **Not run by `/ork:review-pr`.** Its transport is a shell command the user configured (`ORK_ALT_MODEL_CMD`), which review-pr's gated Bash allowlist denies, and the review workflow cannot shell out; review-pr has no Agent tool mode to run it in. It stays documented for `assess` (Phase 2.5).
+
 > Pseudocode below is **illustrative prompt-doc**, not a real API — function names (`build_neutral_claim()`, `run()`, etc.) name the steps Claude performs, not symbols to import.
 
 ## Why a different model at all

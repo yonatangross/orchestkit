@@ -324,7 +324,7 @@ test('9b. (#4677) the poster is bound to the login the launcher recorded: both c
   assert.equal(two.r.status, 0, two.r.stderr);
   assert.ok(!/^GH_CONFIG_DIR=/m.test(two.seen), 'gh got the session empty dir instead of the default login');
   // a recorded value that is not an absolute path is refused, gh never runs
-  for (const bad of ['relative/dir', '~/x', '../x', 'a b']) {
+  for (const bad of ['relative/dir', '~/x', '../x', 'a b', '/Users/me/work login', '/Users/me/../x', '/Users/me/a;b', '/']) {
     const r = post({ ...base, ORK_POST_GH_CONFIG_DIR: bad });
     assert.notEqual(r.r.status, 0, `${bad} must be refused`);
     assert.equal(r.seen, null, `${bad}: gh ran`);
