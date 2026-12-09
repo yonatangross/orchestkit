@@ -131,7 +131,7 @@ OrchestKit gives Claude **persistent knowledge** of production patterns that wor
 
 ## What You Get
 
-**Core `ork`, plus opt-in `ork-extras` reference skills, from one marketplace.**
+**Core `ork`, from one marketplace.**
 
 | Component | Details |
 |-----------|---------|
@@ -139,7 +139,7 @@ OrchestKit gives Claude **persistent knowledge** of production patterns that wor
 | **<!--ork:agents-->29<!--/ork--> Agents** | Specialized personas (backend-architect, frontend-dev, security-auditor) — route tasks to the right expert |
 | **<!--ork:hooks-->6<!--/ork--> Hooks** | Harm prevention only: secrets, destructive commands, fetched code, output redaction. No nudges, no injected context |
 
-`/plugin install ork@orchestkit` gives the core skills, every agent and every hook. Add the reference skills with `/plugin install ork-extras@orchestkit` ([what moved](https://orchestkit.dev/docs/getting-started/ork-extras)). Skills load on-demand. Hooks work automatically.
+`/plugin install ork --marketplace yonatangross/orchestkit` gives the core skills, every agent and every hook. Skills load on-demand. Hooks work automatically.
 
 **[Browse everything in the Docs →](https://orchestkit.dev/docs/skills/overview)**
 
@@ -254,7 +254,7 @@ anything.
 ## Install
 
 ```bash
-/plugin install ork@orchestkit
+/plugin install ork --marketplace yonatangross/orchestkit
 ```
 
 No tiering. No version confusion. Just one powerful plugin.
@@ -549,6 +549,7 @@ It installs as `ork`, namespaced `ork:<name>`, which matches the
 
 ```bash
 /plugin list
+# Reinstall (assumes the marketplace is already added by the install above)
 /plugin uninstall ork@orchestkit && /plugin install ork@orchestkit
 ```
 </details>
