@@ -33,6 +33,7 @@ Only the write-prd change, paid for by trims of disk-cleanup (-49 bytes), paired
 - The shipped state is not the exact measured plugin: the measured candidate also held the re-fit review-pr and commit texts and three more trims. The write-prd result does not depend on them (the write-prd prompt and its negative never touch those skills), but this was not re-run on the shipped tree.
 - The trims to disk-cleanup, paired-probe, glyph, doctor and analytics are checked only by the lexical gates (fire-cases, size). Their routing is NOT measured. Each trim removed a feature clause, not a "Use when" trigger or a "Not for" boundary.
 - review-pr: the round-1 text (381 bytes) routed 6 of 6 on the round-1 held-out prompts; the 256-byte re-fit routes 0 of 6 on the round-2 prompts, and so does the origin/main text. The prompts differ, so this does not show the short text is worse than the long one; it shows the short text does not rescue these prompts. What did the lifting in round 1 (the length, the wording, or the prompts) is not separated.
+- review-pr is PARKED (conductor word, 2026-12-09): it needs a trigger-phrase study, not another wording pass.
 - commit: ceiling effect. Both sets together, the commit baseline is 2 of 6 (round 1) and 5 of 6 (round 2): the prompts, not the text, move the baseline most. n is small (6 runs).
 - write-prd baseline is by construction (flag set means the Skill tool cannot list it), not measured. One held-out case (3 runs) is thin for an accept; the budget guard allowed one.
 - Per-spawn cost: not part of this change.
