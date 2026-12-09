@@ -228,7 +228,9 @@ mkdir -p "$R/.github/codeql"; printf 'name: x\n' > "$R/.github/codeql/codeql-con
 : > "$T/codeql-args.log"
 STUB_LOG="$T/codeql-args.log" STUB_REAL="$T/stub-codeql" STUB_SARIF="$T/clean.sarif" CODEQL_BIN="$T/stub-codeql-log" \
   "$BASH" "$P" --root "$R" --files-from "$T/touched-a.txt" --cmd true > "$T/out.txt" 2>&1
-expect_in "database create gets the CI config file" "--codescanning-config=$R/.github/codeql/codeql-config.yml" "$T/codeql-args.log"
+# ci-parity resolves its root (cd and pwd), so a TMPDIR that ends in a slash (macOS) does not leave // in the path it passes.
+R_RESOLVED="$(cd "$R" && pwd)"
+expect_in "database create gets the CI config file" "--codescanning-config=$R_RESOLVED/.github/codeql/codeql-config.yml" "$T/codeql-args.log"
 expect_in "analyze runs the default code-scanning suite CI uses" "javascript-code-scanning.qls" "$T/codeql-args.log"
 if grep -q "security-and-quality" "$T/codeql-args.log"; then echo "  ✗ the security-and-quality suite CI does not run was used"; FAIL=$((FAIL + 1)); else echo "  ✓ the security-and-quality suite was not used"; PASS=$((PASS + 1)); fi
 rm -rf "$R/.github/codeql"
