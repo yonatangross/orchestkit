@@ -73,6 +73,32 @@ if [[ -n "${ANTHROPIC_API_KEY:-}" ]]; then
 fi
 
 # ---------------------------------------------------------------------------
+# Lean keyless calls (#3000). Without a key --bare is unavailable, so a plain
+# `claude -p` loads the whole interactive context (MCP servers, every installed
+# skill, hooks, CLAUDE.md): measured 105k cache tokens and 0.07 to 0.106 USD per
+# classifier call. These flags plus an empty working directory cut that to 4k
+# tokens and 0.0009 USD per call with the same answer. Use them ONLY on calls
+# that classify or grade a fixed input and need no tools, skills or repo files;
+# generation calls that must run skills or tools keep the full context.
+# ---------------------------------------------------------------------------
+LEAN_FLAGS=()
+LEAN_CWD=""
+if [[ "$BARE_MODE" != "true" ]]; then
+    LEAN_FLAGS=(--strict-mcp-config --disable-slash-commands --setting-sources "" --tools "")
+    LEAN_CWD=$(mktemp -d "${TMPDIR:-/tmp}/ork-lean.XXXXXX")
+    CLEANUP_DIRS+=("$LEAN_CWD")
+fi
+
+# Run a command from the empty LEAN_CWD (no project CLAUDE.md or settings), or
+# from the current dir when bare mode is on.
+run_lean() {
+    (
+        if [[ -n "$LEAN_CWD" ]]; then cd "$LEAN_CWD" || exit 1; fi
+        "$@"
+    )
+}
+
+# ---------------------------------------------------------------------------
 # Grading model: Haiku is 12x cheaper than Sonnet for PASS/FAIL grading.
 # Override with EVAL_GRADING_MODEL env var.
 # ---------------------------------------------------------------------------

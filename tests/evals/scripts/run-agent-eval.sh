@@ -219,8 +219,10 @@ $output_text"
     local -a grade_flags=()
     if [[ "$BARE_MODE" == "true" ]]; then grade_flags+=(--bare); fi
     grade_flags+=(--model "$GRADING_MODEL")
+    # Grading a fixed prompt needs no tools, skills or repo files (#3000).
+    grade_flags+=(${LEAN_FLAGS[@]+"${LEAN_FLAGS[@]}"})
 
-    run_with_timeout "$GRADE_TIMEOUT" claude -p "$grading_prompt" \
+    run_lean run_with_timeout "$GRADE_TIMEOUT" claude -p "$grading_prompt" \
         "${grade_flags[@]}" \
         --max-turns 1 \
         --output-format text \
@@ -259,8 +261,10 @@ $output_text"
     local -a grade_flags=()
     if [[ "$BARE_MODE" == "true" ]]; then grade_flags+=(--bare); fi
     grade_flags+=(--model "$GRADING_MODEL")
+    # Grading a fixed prompt needs no tools, skills or repo files (#3000).
+    grade_flags+=(${LEAN_FLAGS[@]+"${LEAN_FLAGS[@]}"})
 
-    run_with_timeout "$GRADE_TIMEOUT" claude -p "$grading_prompt" \
+    run_lean run_with_timeout "$GRADE_TIMEOUT" claude -p "$grading_prompt" \
         "${grade_flags[@]}" \
         --max-turns 1 \
         --output-format text \

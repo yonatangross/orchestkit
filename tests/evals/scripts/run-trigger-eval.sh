@@ -202,8 +202,9 @@ $(echo -e "$SKILLS_CATALOG")"
         # The exit code is deliberately not the signal: `claude` can exit
         # non-zero and still emit a usable envelope, and can exit 0 with a dead
         # one. The structured_output probe below is strictly stronger.
-        run_with_timeout "$GEN_TIMEOUT" claude -p "$classification_prompt" \
+        run_lean run_with_timeout "$GEN_TIMEOUT" claude -p "$classification_prompt" \
             "${BARE_FLAG[@]}" \
+            ${LEAN_FLAGS[@]+"${LEAN_FLAGS[@]}"} \
             --model haiku \
             --system-prompt "$CLASSIFIER_SYSTEM_PROMPT" \
             --output-format json \
