@@ -387,6 +387,7 @@ describe('review-post-gate through the real runner', { timeout: 280_000 }, () =>
       { name: 'empty command string', call: { command: '', transcript: t }, deny: true, reason: /with no command is denied/ },
       { name: 'command is not a string', call: { toolInput: { command: 7 }, transcript: t }, deny: true, reason: /with no command is denied/ },
       { name: 'Monitor with no command', call: { tool: 'Monitor', toolInput: {}, transcript: t }, deny: true, reason: /with no command is denied/ },
+      { name: 'a command of only spaces and newlines', call: { command: ' \n\t ', transcript: t }, deny: true },
     ];
     await expectVerdicts(s);
   });
