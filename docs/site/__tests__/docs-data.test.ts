@@ -45,7 +45,7 @@ describe("docs-data", () => {
       const registered = Object.values(registry.hooks)
         .flat()
         .reduce((n, group) => n + group.hooks.length, 0);
-      expect(registered).toBe(4);
+      expect(registered).toBe(8);
       // The total also counts the hooks a skill registers in its own frontmatter (review-pr: two).
       const skill = readFileSync(join(__dirname, "../../../src/skills/review-pr/SKILL.md"), "utf8");
       const skillScoped = (skill.match(/run-hook\.mjs skill\/review-post-gate/g) ?? []).length;

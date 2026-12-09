@@ -437,8 +437,20 @@ export const RELATED_GRAPH: RelatedGraphData = {
       "title": "PostToolUse",
       "inbound": 2
     },
+    "/docs/reference/hooks/pre-compact": {
+      "title": "PreCompact",
+      "inbound": 3
+    },
     "/docs/reference/hooks/pre-tool-use": {
       "title": "PreToolUse",
+      "inbound": 3
+    },
+    "/docs/reference/hooks/session-end": {
+      "title": "SessionEnd",
+      "inbound": 3
+    },
+    "/docs/reference/hooks/session-start": {
+      "title": "SessionStart",
       "inbound": 2
     },
     "/docs/reference/hooks/spotlights/memory-validator": {
@@ -460,6 +472,10 @@ export const RELATED_GRAPH: RelatedGraphData = {
     "/docs/reference/hooks/spotlights/unified-dispatchers": {
       "title": "Unified Dispatchers",
       "inbound": 0
+    },
+    "/docs/reference/hooks/stop": {
+      "title": "Stop",
+      "inbound": 3
     },
     "/docs/reference/skills": {
       "title": "OrchestKit Skills Reference",
@@ -1507,7 +1523,11 @@ export const RELATED_GRAPH: RelatedGraphData = {
     "/docs/reference/hooks": [
       "/docs/reference/hooks/elicitation",
       "/docs/reference/hooks/post-tool-use",
-      "/docs/reference/hooks/pre-tool-use"
+      "/docs/reference/hooks/pre-compact",
+      "/docs/reference/hooks/pre-tool-use",
+      "/docs/reference/hooks/session-end",
+      "/docs/reference/hooks/session-start",
+      "/docs/reference/hooks/stop"
     ],
     "/docs/reference/hooks/elicitation": [
       "/docs/reference/hooks/post-tool-use",
@@ -1516,8 +1536,20 @@ export const RELATED_GRAPH: RelatedGraphData = {
     "/docs/reference/hooks/post-tool-use": [
       "/docs/reference/hooks/elicitation"
     ],
+    "/docs/reference/hooks/pre-compact": [
+      "/docs/reference/hooks/session-end",
+      "/docs/reference/hooks/stop"
+    ],
     "/docs/reference/hooks/pre-tool-use": [
-      "/docs/reference/hooks/elicitation"
+      "/docs/reference/hooks/elicitation",
+      "/docs/reference/hooks/stop"
+    ],
+    "/docs/reference/hooks/session-end": [
+      "/docs/reference/hooks/pre-compact",
+      "/docs/reference/hooks/session-start"
+    ],
+    "/docs/reference/hooks/session-start": [
+      "/docs/reference/hooks/session-end"
     ],
     "/docs/reference/hooks/spotlights/memory-validator": [
       "/docs/hooks/overview"
@@ -1533,6 +1565,10 @@ export const RELATED_GRAPH: RelatedGraphData = {
     ],
     "/docs/reference/hooks/spotlights/unified-dispatchers": [
       "/docs/hooks/overview"
+    ],
+    "/docs/reference/hooks/stop": [
+      "/docs/reference/hooks/pre-compact",
+      "/docs/reference/hooks/pre-tool-use"
     ],
     "/docs/reference/skills": [
       "/docs/reference/skills/analytics",

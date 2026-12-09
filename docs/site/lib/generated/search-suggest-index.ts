@@ -1772,8 +1772,23 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
     "headings": []
   },
   {
+    "url": "/docs/reference/hooks/pre-compact",
+    "title": "PreCompact",
+    "headings": []
+  },
+  {
     "url": "/docs/reference/hooks/pre-tool-use",
     "title": "PreToolUse",
+    "headings": []
+  },
+  {
+    "url": "/docs/reference/hooks/session-end",
+    "title": "SessionEnd",
+    "headings": []
+  },
+  {
+    "url": "/docs/reference/hooks/session-start",
+    "title": "SessionStart",
     "headings": []
   },
   {
@@ -1799,6 +1814,11 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
   {
     "url": "/docs/reference/hooks/spotlights/unified-dispatchers",
     "title": "Unified Dispatchers",
+    "headings": []
+  },
+  {
+    "url": "/docs/reference/hooks/stop",
+    "title": "Stop",
     "headings": []
   },
   {
@@ -5789,7 +5809,7 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "Correct: specific failure context:",
       "Rewriting Guide",
       "Key Rules",
-      "References (12)",
+      "References (13)",
       "Category Detection",
       "Detection Rules (Priority Order)",
       "Case Insensitive Matching",
@@ -5875,7 +5895,13 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "STEPs 7-8: Housekeeping",
       "STEP 9: Cross-Repo Promotion Candidates (#3295)",
       "When NOT to Use",
-      "Related Skills"
+      "Related Skills",
+      "Verb Handoff",
+      "What writes it (automatic, no model call)",
+      "What reads it",
+      "Verb: resume",
+      "Verb: handoff",
+      "What already covers the rest"
     ]
   },
   {
