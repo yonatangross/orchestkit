@@ -2,7 +2,7 @@
 
 Round 1 (`routing-tune-2026-12-09.md`) met its routing criteria for review-pr and commit but its texts broke the repo token budget (260 bytes per model-facing description, listing total at most 6154 and down-only). Round 2 re-fits both texts to the cap, pays for any growth by trimming other descriptions, checks the free gates before any model run, and measures on a new sealed held-out set. It also tests the operator pick to make `write-prd` model-callable (removing `disable-model-invocation`).
 
-Harness: `claude plugin eval` 2.1.340, `--ablation none`, agent claude-sonnet-5-5, 3 runs per case, deterministic graders (tool_used and a trace regex), no model judge, seat y2g. Booked USD 3.94 of the USD 5 guard.
+Harness: `claude plugin eval` 2.1.340, `--ablation none`, agent claude-sonnet-5-5, 3 runs per case, deterministic graders (tool_used and a trace regex), no model judge, run on a subscription seat.
 
 New held-out cases 130 to 135, sealed by sha256 before any model run (`routing-tune-heldout2-seal-2026-12-09.json` for 130 to 133, `routing-tune-heldout2b-writeprd-seal-2026-12-09.json` for 134 and 135), committed in 36eed928d5 before the first run.
 

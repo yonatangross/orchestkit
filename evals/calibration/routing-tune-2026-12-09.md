@@ -2,7 +2,7 @@
 
 Question: can the descriptions of the four skills that missed in the 2026-12-09 pilot (review-pr, auto, commit, brainstorm) be tuned so the Skill tool fires for realistic prompts, without new false fires?
 
-Harness: `claude plugin eval` 2.1.340, `--ablation none`, agent claude-sonnet-5-5, 3 runs per case, deterministic graders only (tool_used and regex on the trace, so no model judge), seat y2g (subscription, no API key). Base plugin: `plugins/ork` at origin/main 2953d98503 (ork 11.0.0). Booked cost USD 14.02 of the USD 15 quota guard.
+Harness: `claude plugin eval` 2.1.340, `--ablation none`, agent claude-sonnet-5-5, 3 runs per case, deterministic graders only (tool_used and regex on the trace, so no model judge), run on a subscription seat (no API key). Base plugin: `plugins/ork` at origin/main 2953d98503 (ork 11.0.0).
 
 Cases: `evals/110` to `evals/128` (19 cases: per skill 2 train prompts and 2 held-out prompts, plus 3 near-miss negatives) and the existing `12-commit-should-not-fire`. The held-out prompts are sealed by hash in `routing-tune-heldout-seal-2026-12-09.json` (sha256 c28cdc89499c928e...); their transcripts were never read, only pass counts.
 
@@ -46,4 +46,4 @@ The measured texts, for the next attempt (kept on the local branch `routing-desc
 - review-pr (381 bytes): "Vets a PR or a release range: reads the diff itself, runs parallel reviewers (quality, security, tests, architecture, performance) and gives ranked findings with an approve or request-changes verdict. Use when asked to review, vet, go through or sign off on a PR number or link before shipping; no checkout needed. Not for design scores (use assess) or running suites (use verify)."
 - commit (447 bytes): "Creates the git commit: reads the staged diff, picks a Conventional Commits type and scope, writes the message, blocks secrets and generated-only files, and runs the commit hooks. Use when asked to commit, make or create the commit, save my progress, write the commit message for staged changes, or commit what is staged, even when you cannot run git yourself and only need the exact message. Not for explaining commit conventions or git concepts."
 
-To ship, either the cap and ceiling change (a policy call: +391 bytes, about 98 tokens), or each text is re-fitted to at most 260 bytes with the total at or under 6154 and re-measured at 3 runs on the held-out prompts (about USD 3; this task's quota guard is spent, 14.02 of 15). A re-fitted text is a new candidate, and the held-out set has been used for it before.
+To ship, either the cap and ceiling change (a policy call: +391 bytes, about 98 tokens), or each text is re-fitted to at most 260 bytes with the total at or under 6154 and re-measured at 3 runs on the held-out prompts (this task's quota guard is spent). A re-fitted text is a new candidate, and the held-out set has been used for it before.
