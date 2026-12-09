@@ -33,6 +33,10 @@ Print the output as it is. The script reads the file and re-checks every claim a
 
 Trust only the LIVE lines. For each STALE or GONE line, say what changed and do not act on the old claim. The PR lookup runs `gh pr list --head <branch>` here, never in a hook.
 
+### Conductor In flight table
+
+When the note names a conductor `STATE.md` (a path ending in `STATE.md`) or `ORK_CONDUCT_STATE` points at one, `resume` also reads its `## In flight` table and checks each row against `origin`: the branch must exist there and sit at the recorded sha. LIVE means it does; STALE means origin moved on (or the remote could not be read); GONE means no such branch on origin. Rows still holding template placeholders are skipped. The conduct skill writes that table.
+
 ## Verb: handoff
 
 ```bash
