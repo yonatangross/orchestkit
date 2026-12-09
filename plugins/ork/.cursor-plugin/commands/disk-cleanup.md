@@ -1,5 +1,5 @@
 ---
-description: "Frees the disk that agents and worktrees leave behind: caches, merged worktrees, Docker build cache, old logs. Dry run lists safe, regenerable and ask-first items with sizes; --apply after you confirm. Use when the disk is nearly full. Never deletes branches."
+description: "Frees the disk that agents and worktrees leave behind: caches, merged worktrees, Docker build cache, old logs. Dry run first, --apply after you confirm. Use when the disk is nearly full. Never deletes branches."
 argument-hint: "[--apply] [--only ID] [--tier safe|regenerable] [--root DIR] [--json]"
 disable-model-invocation: false
 effort: low
