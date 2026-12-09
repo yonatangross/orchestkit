@@ -26,6 +26,16 @@ Breaking change: the Claude Code support floor rises from 2.1.332 to 2.1.336. Se
 - Hidden skills that nothing loads are deleted (#5656).
 - A review follow-up pass covers the floor bump and the agent cut (#5669).
 
+## Upgrading from 10.24.5
+
+Between 10.24.5 and 11.0.0 the `ork` plugin went from 81 to 58 skills, from 36 to 29 agents, from 8 to 6 workflows, and from 28 to 3 hook events. The plugin now carries the full list: [REMOVED.md](https://github.com/yonatangross/orchestkit/blob/main/plugins/ork/REMOVED.md) names every skill, agent, workflow and hook event that went away, the pull request that removed it, and a replacement where one is stated. It is generated from the two release tags by `scripts/generate-removed.mjs`.
+
+### The session handoff hooks are gone, and nothing replaces them
+
+10.24.5 registered three handoff hooks: `session-handoff-injector` on SessionStart, `session-handoff-generator` on SessionEnd and `handoff-writer` on Stop. The hooks cut in 11.0 (#5665) removed them, and no skill or hook in 11.0.0 takes over. Nothing writes or injects `.claude/HANDOFF.md` any more. If your setup reads that file to answer "what is waiting", it now reads a file frozen at its last content. Write your own handoff note if you still want one.
+
+Only three hook events remain: PreToolUse (the guards), PostToolUse (the secret masker and the MCP redactor) and Elicitation (the secret-asking form guard). Every one of them prevents harm.
+
 ## Fixes and docs
 
 - The `prune-playgrounds` script opens the PR itself, with no nested copy (#5651).

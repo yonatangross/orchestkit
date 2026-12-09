@@ -389,6 +389,13 @@ for manifest in "$MANIFESTS_DIR"/*.json; do
         fi
     done < <(jq -r '.workflows[]?' "$manifest")
 
+    # Ship the removed-items list with the plugin (#5681). src/REMOVED.md is
+    # written by scripts/generate-removed.mjs from two release tags.
+    if [[ "$PLUGIN_NAME" == "ork" && -f "$SRC_DIR/REMOVED.md" ]]; then
+        cp "$SRC_DIR/REMOVED.md" "$PLUGIN_DIR/REMOVED.md"
+        echo -e "    ${GREEN}Copied REMOVED.md${NC}"
+    fi
+
     # Copy plugin settings.json (CC 2.1.49 managed defaults)
     SETTINGS_FILE="$SRC_DIR/settings/${PLUGIN_NAME}.settings.json"
     if [[ -f "$SETTINGS_FILE" ]]; then

@@ -602,11 +602,11 @@ See [CONTRIBUTING.md](./CONTRIBUTING.md) for details.
 **[v11.0.0](https://github.com/yonatangross/orchestkit/compare/v10.25.5...v11.0.0)** · 2026-12-09
 
 - **cc:** the Claude Code support floor rises from 2.1.332 to 2.1.336. Sessions on Claude Code older than 2.1.336 are no longer supported.
+- **Session handoff hooks are gone, with no replacement.** 10.24.5 registered `session-handoff-injector` (SessionStart), `session-handoff-generator` (SessionEnd) and `handoff-writer` (Stop). The hooks cut (#5665) removed them and nothing in 11.0.0 takes over, so nothing writes or injects `.claude/HANDOFF.md` any more. An existing file stays frozen at its last content (#5680).
+- **What else was removed.** Hook events went from 28 to 3, skills from 81 to 58, agents from 36 to 29 and workflows from 8 to 6. `plugins/ork/REMOVED.md` lists each one with the pull request that removed it (#5681). Regenerate it for the next major with `node scripts/generate-removed.mjs --from <old tag> --to <new tag>`.
 - **cc:** adopt Claude Code 2.1.339 (latest_known 2.1.339) (#5653)
 - **cc:** raise the support floor from 2.1.332 to 2.1.336 (#5662)
-- **scripts:** prune-playgrounds opens the PR, no nested copy (#5651)
-- review follow-ups for the floor bump and the agent cut (#5669)
-- …and 9 more (see [CHANGELOG.md](CHANGELOG.md))
+- …and 11 more (see [CHANGELOG.md](CHANGELOG.md))
 
 **[v10.25.5](https://github.com/yonatangross/orchestkit/compare/v10.25.4...v10.25.5)** · 2026-12-08
 
