@@ -61,21 +61,29 @@ export const UNIFIED_POSTTOOL_HANDLER = 'posttool/tool-dispatcher';
 export const PRETOOL_ENTRY_TIMEOUT_S = 60;
 export const POSTTOOL_ENTRY_TIMEOUT_S = 60;
 
-function command(handler, timeout) {
-  return {
+function command(handler, timeout, onFailure) {
+  const entry = {
     type: 'command',
     command: 'node',
     timeout,
     args: ['${CLAUDE_PLUGIN_ROOT}/hooks/bin/run-hook.mjs', handler],
   };
+  if (onFailure !== undefined) entry.onFailure = onFailure;
+  return entry;
 }
 
-/** Return a copy of hooksDoc with PreToolUse collapsed to one dispatcher entry. */
+/**
+ * Return a copy of hooksDoc with PreToolUse collapsed to one dispatcher entry.
+ * The deny-carrying dispatcher gets `onFailure: 'block'` (CC 2.1.295+): without
+ * it a hook that fails to start, times out or exits oddly lets the call run,
+ * which fails every PreToolUse guard open (measured in the Code Mode pilot on
+ * CC 2.1.334: a missing hook script ran the call; with the key CC refused it).
+ */
 export function unifiedPretoolHooks(hooksDoc) {
   const doc = structuredClone(hooksDoc);
   const groups = doc.hooks?.PreToolUse ?? [];
   doc.hooks.PreToolUse = [
-    { hooks: [command(UNIFIED_PRETOOL_HANDLER, PRETOOL_ENTRY_TIMEOUT_S)] },
+    { hooks: [command(UNIFIED_PRETOOL_HANDLER, PRETOOL_ENTRY_TIMEOUT_S, 'block')] },
   ];
   return doc;
 }
