@@ -34,6 +34,14 @@
 #   fault21  the guard step gains continue-on-error   fault22  the install step gains an `if:`
 #   (r2, Codex MUST 4) renovate.json must not claim fix PRs it cannot open:
 #   fault23  the description claims update and vulnerability pull requests for a moved tree
+#   (r3, Codex round 3) git quotes non-ASCII paths unless told not to; the guard reads them raw:
+#   fault25  a package-lock.json tracked under café/node_modules/ (the gate skips node_modules)
+#   fault26  café/package-lock.json deleted while café/package.json MOVED, no lock at the destination
+#   unicode_control  an accented directory with a manifest and a lock, nothing wrong: stays covered
+#   fault27  an npm manifest and its lock moved together into packages/node_modules-tools/: the
+#            npm audit scripts skip every path that CONTAINS node_modules, so no gate reads it
+#   fault28  a lockfile whose path holds a character git still quotes (a double quote): cannot check
+#   retired_control  package.json renamed to a non-manifest name and its lock deleted: a retired package
 #   fault24  the description no longer says what covers transitive and range-declared dependencies
 set -uo pipefail
 H="${H:?set by the fault-arms runner}"
@@ -228,6 +236,52 @@ jq '.description |= map(select((test("transitive"; "i")) | not))' "$REPO/renovat
 commit "$F/fault24" planted
 fault24_rc=$(run fault24)
 
+# r3: paths git quotes. The base commit gets an extra tree, the move is the second commit.
+add_tree() { # add_tree ARM DIR: a committed npm tree (package.json + package-lock.json) in DIR
+  mkdir -p "$F/$1/$2"
+  printf '{"name":"%s","version":"1.0.0"}\n' "tree" > "$F/$1/$2/package.json"
+  printf '{"name":"tree","lockfileVersion":3,"packages":{}}\n' > "$F/$1/$2/package-lock.json"
+  commit "$F/$1" base2
+}
+
+make_repo fault25
+mkdir -p "$F/fault25/café/node_modules/dep"
+printf '{"name":"dep","lockfileVersion":3,"packages":{}}\n' > "$F/fault25/café/node_modules/dep/package-lock.json"
+commit "$F/fault25" planted
+fault25_rc=$(run fault25)
+
+make_repo fault26
+add_tree fault26 café
+mkdir -p "$F/fault26/packages/moved"
+git -C "$F/fault26" mv café/package.json packages/moved/package.json
+git -C "$F/fault26" rm -q café/package-lock.json
+commit "$F/fault26" moved
+fault26_rc=$(run fault26 --base HEAD~1)
+
+make_repo unicode_control
+add_tree unicode_control café
+unicode_control_rc=$(run unicode_control --base HEAD)
+
+make_repo fault27
+add_tree fault27 other
+mkdir -p "$F/fault27/packages/node_modules-tools"
+git -C "$F/fault27" mv package.json package-lock.json packages/node_modules-tools/
+commit "$F/fault27" moved
+fault27_rc=$(run fault27 --base HEAD~1)
+
+make_repo fault28
+mkdir -p "$F/fault28/we\"ird"
+printf '{"name":"weird","lockfileVersion":3,"packages":{}}\n' > "$F/fault28/we\"ird/package-lock.json"
+commit "$F/fault28" planted
+fault28_rc=$(run fault28)
+
+make_repo retired_control
+mkdir -p "$F/retired_control/packages/moved"
+git -C "$F/retired_control" mv package.json packages/moved/manifest.example.json
+git -C "$F/retired_control" rm -q package-lock.json
+commit "$F/retired_control" retired
+retired_control_rc=$(run retired_control --base HEAD~1)
+
 # A planted fault that did not change the file proves nothing: say so instead of passing by luck.
 planted=ok
 cmp -s "$REPO/.github/workflows/ci.yml" "$F/fault3/.github/workflows/ci.yml" && planted=fault3-not-planted
@@ -246,12 +300,13 @@ cmp -s "$REPO/renovate.json" "$F/fault24/renovate.json" && planted=fault24-not-p
 planted_control=0
 [ "$planted" = ok ] || planted_control=1
 
-for a in control covered_control handover_control moved_control deleted_control fault17 fault18 fault19 fault20 fault21 fault22 fault23 fault24 fault fault2 fault3 fault4 fault5 fault6 fault7 fault8 fault9 fault10 fault11 fault12 fault13 fault14 fault15 fault16; do
+for a in control covered_control handover_control moved_control deleted_control unicode_control retired_control fault25 fault26 fault27 fault28 fault17 fault18 fault19 fault20 fault21 fault22 fault23 fault24 fault fault2 fault3 fault4 fault5 fault6 fault7 fault8 fault9 fault10 fault11 fault12 fault13 fault14 fault15 fault16; do
   echo "--- $a:"; grep -E '✗|RESULT' "$F/out.$a.txt" | head -4
 done >&2
 
-printf 'RESULT gate=%s control=%s covered_control=%s handover_control=%s moved_control=%s deleted_control=%s planted_control=%s fault=%s fault2=%s fault3=%s fault4=%s fault5=%s fault6=%s fault7=%s fault8=%s fault9=%s fault10=%s fault11=%s fault12=%s fault13=%s fault14=%s fault15=%s fault16=%s fault17=%s fault18=%s fault19=%s fault20=%s fault21=%s fault22=%s fault23=%s fault24=%s planted=%s\n' \
-  lockfile-coverage "$control_rc" "$covered_control_rc" "$handover_control_rc" "$moved_control_rc" "$deleted_control_rc" "$planted_control" \
+printf 'RESULT gate=%s control=%s covered_control=%s handover_control=%s moved_control=%s deleted_control=%s unicode_control=%s retired_control=%s planted_control=%s fault=%s fault2=%s fault3=%s fault4=%s fault5=%s fault6=%s fault7=%s fault8=%s fault9=%s fault10=%s fault11=%s fault12=%s fault13=%s fault14=%s fault15=%s fault16=%s fault17=%s fault18=%s fault19=%s fault20=%s fault21=%s fault22=%s fault23=%s fault24=%s fault25=%s fault26=%s fault27=%s fault28=%s planted=%s\n' \
+  lockfile-coverage "$control_rc" "$covered_control_rc" "$handover_control_rc" "$moved_control_rc" "$deleted_control_rc" "$unicode_control_rc" "$retired_control_rc" "$planted_control" \
   "$fault_rc" "$fault2_rc" "$fault3_rc" "$fault4_rc" "$fault5_rc" "$fault6_rc" "$fault7_rc" "$fault8_rc" \
   "$fault9_rc" "$fault10_rc" "$fault11_rc" "$fault12_rc" "$fault13_rc" "$fault14_rc" "$fault15_rc" "$fault16_rc" \
-  "$fault17_rc" "$fault18_rc" "$fault19_rc" "$fault20_rc" "$fault21_rc" "$fault22_rc" "$fault23_rc" "$fault24_rc" "$planted"
+  "$fault17_rc" "$fault18_rc" "$fault19_rc" "$fault20_rc" "$fault21_rc" "$fault22_rc" "$fault23_rc" "$fault24_rc" \
+  "$fault25_rc" "$fault26_rc" "$fault27_rc" "$fault28_rc" "$planted"

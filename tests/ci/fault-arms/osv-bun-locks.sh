@@ -26,6 +26,8 @@
 #   (r2, Codex MUST 2) a tracked lockfile in an excluded directory is never silently dropped:
 #   fault18  app/bun.lock is scanned, app/node_modules/dep/bun.lock is tracked beside it
 #   fault19  only a package-lock.json is tracked, plus a node_modules/x/bun.lock
+#   (r3) unicode_control  a bun.lock under an accented directory (café/) is scanned, not misread
+#        because git quotes non-ASCII paths: the run is clean and examines the lock
 # The scheduled wrapper (.github/scripts/osv-bun-scheduled.sh), with a stub gh behind ORK_GH:
 #   sched_control    a clean scan: exit 0 and gh is never called
 #   fault13  a hit: the step is red and ONE advisory issue is created
@@ -132,6 +134,15 @@ grep -E -q 'fixture: scanned lodash 4\.17\.20 \([1-9][0-9]* package\(s\)\), advi
 make_repo fault16 npm;  fault16_rc=$(run_noproof fault16 clean)
 make_repo fault17 npm;  fault17_rc=$(run fault17 blind)
 
+# r3: a bun.lock under an accented directory.
+d="$F/unicode_control"; mkdir -p "$d/café"
+printf '{"name":"cafe","version":"1.0.0"}\n' > "$d/café/package.json"
+cp "$REPO/tests/security/fixtures/bun-osv-planted/bun.lock.fixture" "$d/café/bun.lock"
+git init -q "$d"; commit "$d"
+unicode_control_rc=$(run unicode_control clean)
+unicode_examined=0
+grep -q 'examined 1 package(s) in 1 bun.lock file(s)' "$F/out.unicode_control.txt" || unicode_examined=1
+
 # MUST 2: a tracked lockfile in an excluded directory.
 make_repo fault18 bun
 mkdir -p "$F/fault18/app/node_modules/dep"
@@ -193,12 +204,12 @@ ORK_OSV_DOWNLOAD_URL="file://$F/garbage.bin" GITHUB_PATH='' \
 installed_control=0
 [ -e "$F/install-dest/osv-scanner" ] && installed_control=1
 
-for a in control nolock_control allow_control fault16 fault17 fault18 fault19 fault fault2 fault3 fault4 fault5 fault6 fault7 fault8 fault9 fault10 fault11 fault12 sched_control fault13 fault14 fault15; do
+for a in control nolock_control allow_control unicode_control fault16 fault17 fault18 fault19 fault fault2 fault3 fault4 fault5 fault6 fault7 fault8 fault9 fault10 fault11 fault12 sched_control fault13 fault14 fault15; do
   echo "--- $a:"; grep -E '✗|RESULT|install-osv-scanner|::error|osv-bun-scheduled' "$F/out.$a.txt" | head -3
 done >&2
 
-printf 'RESULT gate=%s control=%s nolock_control=%s allow_control=%s installed_control=%s sched_control=%s issue_control=%s cannot_control=%s proof_control=%s fault=%s fault2=%s fault3=%s fault4=%s fault5=%s fault6=%s fault7=%s fault8=%s fault9=%s fault10=%s fault11=%s fault12=%s fault13=%s fault14=%s fault15=%s fault16=%s fault17=%s fault18=%s fault19=%s\n' \
-  osv-bun-locks "$control_rc" "$nolock_control_rc" "$allow_control_rc" "$installed_control" "$sched_control_rc" "$issue_control" "$cannot_control" "$proof_control" \
+printf 'RESULT gate=%s control=%s nolock_control=%s allow_control=%s installed_control=%s sched_control=%s issue_control=%s cannot_control=%s proof_control=%s unicode_control=%s unicode_examined_control=%s fault=%s fault2=%s fault3=%s fault4=%s fault5=%s fault6=%s fault7=%s fault8=%s fault9=%s fault10=%s fault11=%s fault12=%s fault13=%s fault14=%s fault15=%s fault16=%s fault17=%s fault18=%s fault19=%s\n' \
+  osv-bun-locks "$control_rc" "$nolock_control_rc" "$allow_control_rc" "$installed_control" "$sched_control_rc" "$issue_control" "$cannot_control" "$proof_control" "$unicode_control_rc" "$unicode_examined" \
   "$fault_rc" "$fault2_rc" "$fault3_rc" "$fault4_rc" "$fault5_rc" "$fault6_rc" "$fault7_rc" "$fault8_rc" \
   "$fault9_rc" "$fault10_rc" "$fault11_rc" "$fault12_rc" "$fault13_rc" "$fault14_rc" "$fault15_rc" \
   "$fault16_rc" "$fault17_rc" "$fault18_rc" "$fault19_rc"
