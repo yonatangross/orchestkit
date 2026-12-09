@@ -1,0 +1,11 @@
+name: bad workflow-level permissions
+on: workflow_dispatch
+permissions:
+  id-token: write
+jobs:
+  classify:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          echo "classifying"
+          claude -p --max-turns 1 "classify this log" > out.json

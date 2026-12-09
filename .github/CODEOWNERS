@@ -18,6 +18,10 @@
 /scripts/ci/rp-diff-gate-decision.sh @yonatangross
 /scripts/ci/check-lean-ci-wiring.py @yonatangross
 
+# The model-job privilege check and its test: a gate script owns its own path.
+/scripts/ci/check-model-job-privileges.py @yonatangross
+/tests/ci/test-model-job-privileges.sh @yonatangross
+
 # The private-names check: its script, its digest list and its workflow.
 /scripts/ci/check-private-names.py @yonatangross
 /scripts/ci/private-names.sha256 @yonatangross
