@@ -116,7 +116,7 @@ code { font-family: var(--mono); font-size: 0.92em; background: var(--raised); p
   </nav>
 
   <main>
-    <p class="note">This page is a model of <code>src/hooks/src/permission/headless-defer.ts</code> and the shell reader in <code>src/hooks/src/lib/shell-words.ts</code>. Both files were last changed in commit <code>4c67e1e4e5</code> (a command is now held on any line). It is a copy of the logic in plain JavaScript, not the hook itself: if those files change, this page can fall behind and nothing checks it.</p>
+    <p class="note">This page is a model of <code>src/hooks/src/permission/headless-defer.ts</code>, <code>src/hooks/src/permission/defer-candidates.ts</code> and the shell reader in <code>src/hooks/src/lib/shell-words.ts</code>. They were last changed in commit <code>83ec0b6ddd</code> (nested commands are read, heredocs end exactly). It is a copy of the logic in plain JavaScript, not the hook itself: if those files change, this page can fall behind and nothing checks it.</p>
 
     <section id="try">
       <h2><span class="n">01</span>Try a command</h2>
@@ -153,6 +153,14 @@ git push --force origin main</textarea>
       <div class="presets" id="held"></div>
       <div class="group-title">Not held</div>
       <div class="presets" id="free"></div>
+      <div class="group-title">Nested commands, held (added by the review fixes)</div>
+      <div class="presets" id="nestedHeld"></div>
+      <div class="group-title">Only mentions a command, not held</div>
+      <div class="presets" id="nestedFree"></div>
+      <div class="group-title">Runs text the command does not contain, held (fails closed)</div>
+      <div class="presets" id="opaque"></div>
+      <div class="group-title">Known gaps, still not held</div>
+      <div class="presets" id="gaps"></div>
       <div class="group-title">Pattern caps (extra patterns)</div>
       <div class="presets" id="caps"></div>
       <div class="row"><button type="button" id="suite">Run all 14 and compare with the test file</button></div>
@@ -166,7 +174,7 @@ git push --force origin main</textarea>
           <li><b>fix/review-post-gate-flake</b>: the slow <code>core.hooksPath</code> test gets a 15 s timeout (3.99 s measured on its own, against the 5 s default).</li>
           <li><b>fix/readme-ork-extras</b>: the README no longer tells people to install the removed <code>ork-extras</code> plugin.</li>
           <li><b>chore/lean-ci-followups</b>: updates the heavy-scope script, the lean-CI wiring checker and its test, and the workflow that uses them.</li>
-          <li><b>fix/hook-cut-followups</b>: the deferral you just tried, plus a fail-closed runner test and a README entry.</li>
+          <li><b>fix/hook-cut-followups</b>: the deferral you just tried, with the review fixes: commands nested in <code>$(...)</code>, backticks, <code>bash -c</code>, <code>eval</code>, <code>xargs</code> and heredocs are read, a lookup like <code>command -v</code> is not a run, and a command that runs text it does not contain is held. Also a fail-closed runner test and a README entry.</li>
           <li><b>chore/testdiet-convert-wave1b, wave1c, wave1d</b>: hook tests move to the real runner; the dead cost estimator and the old hook toggle test are removed, and a test pins the gates whose loss would loosen CI.</li>
           <li><b>models.vocab.json comment</b>: stops naming the deleted cost estimator and says what really reads the table.</li>
         </ul>
@@ -190,33 +198,41 @@ git push --force origin main</textarea>
 const LITERAL_DOLLAR = '\u0000';
 const SEPARATORS = new Set([';', '\n', '&', '|', '(', ')']);
 
+const newSegment = () => ({ words: [], writes: [], piped: false, hereStrings: [], heredocBodies: [], start: 0, end: 0 });
+
 function readCommand(command) {
   const segments = [];
-  let seg = { words: [], writes: [], piped: false, hereStrings: [] };
+  let seg = newSegment();
   let word = '';
   let hasWord = false;
   let redirect = null;
+  let heredocDash = false;
+  let segStart = -1;
   const heredocs = [];
 
   const endWord = () => {
     if (!hasWord) return;
     if (redirect === 'write') seg.writes.push(word);
-    else if (redirect === 'heredoc') heredocs.push(word);
+    else if (redirect === 'heredoc') heredocs.push({ delimiter: word, dash: heredocDash, seg });
     else if (redirect === 'herestring') seg.hereStrings.push(word);
     else if (redirect === null) seg.words.push(word);
     redirect = null;
     word = '';
     hasWord = false;
   };
-  const endSegment = (piped) => {
+  const endSegment = (piped, end) => {
     endWord();
     seg.piped = piped;
+    seg.start = segStart < 0 ? end : segStart;
+    seg.end = end;
     if (seg.words.length > 0 || seg.writes.length > 0 || seg.hereStrings.length > 0) segments.push(seg);
-    seg = { words: [], writes: [], piped: false, hereStrings: [] };
+    seg = newSegment();
+    segStart = -1;
   };
 
   for (let i = 0; i < command.length; i++) {
     const c = command[i];
+    if (segStart < 0 && c !== ' ' && c !== '\t' && !SEPARATORS.has(c)) segStart = i;
     if (c === "'") {
       const end = command.indexOf("'", i + 1);
       if (end < 0) return null;
@@ -281,7 +297,8 @@ function readCommand(command) {
       endWord();
       if (command[i + 1] === '<' && command[i + 2] !== '<') {
         i++;
-        if (command[i + 1] === '-') i++;
+        heredocDash = command[i + 1] === '-';
+        if (heredocDash) i++;
         redirect = 'heredoc';
       } else {
         const here = command[i + 1] === '<' && command[i + 2] === '<';
@@ -292,13 +309,17 @@ function readCommand(command) {
       endWord();
     } else if (SEPARATORS.has(c)) {
       const doubled = (c === '|' || c === '&') && command[i + 1] === c;
-      endSegment(c === '|' && !doubled);
+      endSegment(c === '|' && !doubled, i);
       if (doubled) i++;
       if (c === '\n' && heredocs.length > 0) {
         const lines = command.slice(i + 1).split('\n');
         let used = 0;
-        for (const delimiter of heredocs.splice(0)) {
-          while (used < lines.length && lines[used].trim() !== delimiter) used++;
+        for (const heredoc of heredocs.splice(0)) {
+          const first = used;
+          // The terminator is the delimiter alone on its line. Only <<- strips leading tabs.
+          const ends = (line) => (heredoc.dash ? line.replace(/^\t+/, '') : line) === heredoc.delimiter;
+          while (used < lines.length && !ends(lines[used])) used++;
+          heredoc.seg.heredocBodies.push(lines.slice(first, used).join('\n'));
           used++;
         }
         i += lines.slice(0, used).join('\n').length + 1;
@@ -308,7 +329,7 @@ function readCommand(command) {
       hasWord = true;
     }
   }
-  endSegment(false);
+  endSegment(false, command.length);
   return segments;
 }
 
@@ -400,22 +421,117 @@ function matchesPattern(toolName, command, pattern) {
   return globMatch(pattern.slice(parenIdx + 1, -1), command);
 }
 
-// Same candidates as commandCandidates in headless-defer.ts, plus where each came from.
-function commandCandidates(command) {
-  const found = [{ text: command.trim(), origin: 'the whole command' }];
+// Port of src/hooks/src/permission/defer-candidates.ts. The logic is the same; the only addition is
+// `via`, a display label saying where a candidate came from. It is never read by the decision.
+const SHELLS = new Set(['bash', 'sh', 'zsh', 'dash', 'ksh', 'ash']);
+const XARGS_VALUED = new Set(['-I', '-n', '-P', '-L', '-d', '-E', '-s', '-a', '-J', '-S']);
+const MAX_DEPTH = 5;
+const BARE_EXPANSION = /^(?:\$\{[^}]*\}|\$[A-Za-z_][A-Za-z0-9_]*|\$\([^]*\))$/;
+const plain = (text) => text.replaceAll(LITERAL_DOLLAR, '$');
+
+function substitutionBodies(word) {
+  const bodies = [];
+  let from = 0;
+  for (;;) {
+    const at = word.indexOf('$(', from);
+    if (at < 0) return bodies;
+    let depth = 0;
+    let j = at + 1;
+    for (; j < word.length; j++) {
+      const ch = word[j];
+      if (ch === "'" || ch === '"') {
+        const close = word.indexOf(ch, j + 1);
+        if (close < 0) {
+          j = word.length;
+          break;
+        }
+        j = close;
+      } else if (ch === '\\') j++;
+      else if (ch === '(') depth++;
+      else if (ch === ')' && --depth === 0) break;
+    }
+    bodies.push(word.slice(at + 2, j));
+    if (j >= word.length) return bodies;
+    from = j + 1;
+  }
+}
+
+function backtickBodies(command) {
+  return [...command.matchAll(/`((?:[^`\\]|\\.)*)`/g)].map((match) => match[1]);
+}
+
+function xargsChild(args) {
+  let i = 0;
+  while (i < args.length) {
+    const word = args[i];
+    if (word === '--') {
+      i++;
+      break;
+    }
+    if (!word.startsWith('-') || word.length === 1) break;
+    i += XARGS_VALUED.has(word) ? 2 : 1;
+  }
+  return args.slice(i);
+}
+
+function isLookup(skipped) {
+  const at = skipped.indexOf('command');
+  return at >= 0 && skipped.slice(at + 1).some((word) => /^-[A-Za-z]*[vV][A-Za-z]*$/.test(word));
+}
+
+function scan(command, depth, nested, out, via) {
+  const whole = command.trim();
+  if (whole) out.found.push({ text: whole, source: whole, via: nested ? 'inside ' + via : 'the whole command' });
+  if (depth >= MAX_DEPTH) {
+    out.opaque ??= whole;
+    return;
+  }
+  for (const body of backtickBodies(command)) scan(body, depth + 1, true, out, 'backticks');
+
   const segments = readCommand(command);
-  if (segments) {
-    segments.forEach((segment, n) => {
-      const { program, args } = programOf(segment.words);
-      if (program) found.push({ text: [program, ...args].join(' '), origin: 'command ' + (n + 1) + ' of ' + segments.length });
-    });
-  } else {
+  if (!segments) {
     for (const part of command.split(/\n|;|&&|\|\||\|/)) {
       const trimmed = part.trim();
-      if (trimmed) found.push({ text: trimmed, origin: 'split on separators (could not parse)' });
+      if (trimmed) out.found.push({ text: trimmed, source: trimmed, via: 'split on separators (could not parse)' });
+    }
+    return;
+  }
+
+  const runsShell = segments.some((segment) => SHELLS.has(programOf(segment.words).program));
+  for (const segment of segments) {
+    for (const word of [...segment.words, ...segment.writes, ...segment.hereStrings]) {
+      for (const body of substitutionBodies(word)) scan(body, depth + 1, true, out, 'a command substitution');
+    }
+    if (runsShell) {
+      for (const text of segment.hereStrings) scan(plain(text), depth + 1, true, out, 'a here-string to a shell');
+      for (const text of segment.heredocBodies) scan(text, depth + 1, true, out, 'a heredoc to a shell');
+    }
+
+    const { program, args } = programOf(segment.words);
+    if (!program) continue;
+    const source = command.slice(segment.start, segment.end).trim();
+    const programAt = segment.words.length - args.length - 1;
+    if (isLookup(segment.words.slice(0, programAt))) continue;
+    out.found.push({ text: plain([program, ...args].join(' ')), source, via: nested ? 'inside ' + via + ': one command' : 'one command of the line' });
+
+    if (nested && BARE_EXPANSION.test(segment.words[programAt])) out.opaque ??= source;
+
+    if (SHELLS.has(program)) {
+      const at = args.findIndex((arg) => /^-[A-Za-z]*c[A-Za-z]*$/.test(arg));
+      if (at >= 0 && args[at + 1] !== undefined) scan(plain(args[at + 1]), depth + 1, true, out, 'the script of a shell -c');
+    } else if (program === 'eval' && args.length > 0) {
+      scan(plain(args.join(' ')), depth + 1, true, out, 'the arguments of eval');
+    } else if (program === 'xargs') {
+      const child = xargsChild(args);
+      if (child.length > 0) scan(child.join(' '), depth + 1, true, out, 'the command xargs runs');
     }
   }
-  return { found, parsed: segments !== null };
+}
+
+function commandCandidates(command) {
+  const out = { found: [], opaque: null };
+  scan(command, 0, false, out, '');
+  return { found: out.found, opaque: out.opaque, parsed: readCommand(command) !== null };
 }
 
 function patternRows(extraEnv) {
@@ -436,15 +552,24 @@ function patternRows(extraEnv) {
 
 // The same decision as headlessDefer for a Bash call: patterns in order, first pattern with a hit wins.
 function evaluate(command, extraEnv, headless) {
-  const { found, parsed } = commandCandidates(command);
+  const { found, opaque, parsed } = commandCandidates(command);
   const rows = patternRows(extraEnv);
   for (const row of rows) {
     row.hit = row.kept ? found.find((c) => matchesPattern('Bash', c.text, row.pattern)) : undefined;
   }
-  if (!headless) return { held: false, reason: 'Not a headless run: the hook returns silent success.', found, parsed, rows, winner: null };
+  if (!headless) return { held: false, reason: 'Not a headless run: the hook returns silent success.', found, opaque, parsed, rows, winner: null, failClosed: false };
   const winner = rows.find((row) => row.kept && row.hit);
-  const reason = winner ? 'Deferred for human approval: Bash(' + winner.hit.text.slice(0, 80) + ')' : '';
-  return { held: Boolean(winner), reason, found, parsed, rows, winner: winner ?? null };
+  if (winner) {
+    // The source as written, not the matcher's normalised text.
+    const reason = 'Deferred for human approval: Bash(' + winner.hit.source.slice(0, 80) + ')';
+    return { held: true, reason, found, opaque, parsed, rows, winner, failClosed: false };
+  }
+  // The command runs text that is not in it (eval "$(...)", bash -c "$CMD", xargs $CMD): hold it, fail closed.
+  if (opaque !== null) {
+    const reason = 'Deferred for human approval: Bash(' + opaque.slice(0, 80) + ') runs text that is not in the command';
+    return { held: true, reason, found, opaque, parsed, rows, winner: null, failClosed: true };
+  }
+  return { held: false, reason: '', found, opaque, parsed, rows, winner: null, failClosed: false };
 }
 </script>
 
@@ -468,6 +593,40 @@ const FREE = [
   ['a deferred command as an argument', 'grep terraform apply notes.txt'],
   ['plain commands on several lines', 'echo start\nls -la\ngit status'],
   ['a plain push on a later line', 'echo start\ngit push origin feature'],
+];
+const PUSH = 'git push --force origin main';
+const NESTED_HELD = [
+  ['a command substitution', 'echo $(' + PUSH + ')'],
+  ['a substitution in an assignment', 'x=$(' + PUSH + ')'],
+  ['backticks', 'echo `' + PUSH + '`'],
+  ['a heredoc to a shell', 'bash <<EOF\n' + PUSH + '\nEOF'],
+  ['a heredoc piped to a shell', 'cat <<EOF | sh\n' + PUSH + '\nEOF'],
+  ['a here-string to a shell', 'bash <<< "' + PUSH + '"'],
+  ['bash -c', "bash -c '" + PUSH + "'"],
+  ['sudo bash -lc', 'sudo bash -lc "' + PUSH + '"'],
+  ['eval', 'eval "' + PUSH + '"'],
+  ['xargs', 'echo main | xargs git push --force origin'],
+  ['nested twice', 'bash -c "echo $(' + PUSH + ')"'],
+];
+const NESTED_FREE = [
+  ['a heredoc to cat', 'cat <<EOF\n' + PUSH + '\nEOF'],
+  ['a single-quoted substitution', "echo '$(" + PUSH + ")'"],
+  ['a lookup, not a run', 'echo $(command -v git)'],
+  ['bash -c with a harmless script', "bash -c 'echo hi; ls'"],
+  ['xargs of a harmless command', 'ls | xargs wc -l'],
+];
+const OPAQUE = [
+  ['eval of a substitution', 'eval "$(ssh-agent -s)"'],
+  ['eval of a variable', 'eval "$CMD"'],
+  ['bash -c of a variable', 'bash -c "$CMD"'],
+  ['xargs of a variable', 'echo x | xargs $CMD'],
+];
+const GAPS = [
+  ['a script file', 'bash deploy.sh'],
+  ['a program name that is a variable', '$GIT push --force origin main'],
+  ['git -C before the subcommand', 'git -C . push --force origin main'],
+  ['--force after the branch', 'git push origin main --force'],
+  ['a plus refspec', 'git push origin +main'],
 ];
 const CAPS = [
   ['256-character pattern (kept)', 'x'.repeat(250), 'Bash(' + 'x'.repeat(250) + ')'],
@@ -503,13 +662,17 @@ function render() {
   $('parse').textContent = r.parsed
     ? 'The reader parsed the command (quotes, separators, redirects) into its commands.'
     : 'The reader could not parse this command (an unterminated quote or substitution), so it splits on newline, semicolon, && , || and a pipe instead.';
+  if (r.opaque !== null) {
+    $('parse').textContent += ' A nested command runs text that is not in the command (' + shown(r.opaque.slice(0, 80)) + '), so no pattern can be matched against it.' + (r.failClosed ? ' The hook holds the command: it fails closed.' : '');
+  }
   const cands = $('cands');
   cands.replaceChildren();
   r.found.forEach((c, i) => {
     const tr = document.createElement('tr');
     const first = r.rows.find((row) => row.kept && row.hit === c);
     if (r.winner && r.winner.hit === c) tr.className = 'win';
-    tr.append(cell(String(i + 1), 'mono'), cell(shown(c.text), 'cand'), cell(c.origin));
+    const asWritten = c.source !== c.text ? '\n(as written: ' + c.source + ')' : '';
+    tr.append(cell(String(i + 1), 'mono'), cell(shown(c.text) + asWritten, 'cand'), cell(c.via));
     const last = document.createElement('td');
     if (first) last.append(tag(first.pattern, 'bad'));
     else last.append(tag('none', ''));
@@ -551,6 +714,10 @@ function presets(target, list, expectHeld) {
 }
 presets('held', HELD, true);
 presets('free', FREE, false);
+presets('nestedHeld', NESTED_HELD, true);
+presets('nestedFree', NESTED_FREE, false);
+presets('opaque', OPAQUE, true);
+presets('gaps', GAPS, false);
 presets('caps', CAPS, null);
 
 $('run').addEventListener('click', render);
@@ -561,19 +728,25 @@ $('headless').addEventListener('change', render);
 $('suite').addEventListener('click', () => {
   const out = $('suiteOut');
   out.replaceChildren();
-  let agree = 0;
-  const all = [...HELD.map((c) => [c, true]), ...FREE.map((c) => [c, false])];
+  const original = [...HELD.map((c) => [c, true]), ...FREE.map((c) => [c, false])];
+  const newer = [...NESTED_HELD.map((c) => [c, true]), ...NESTED_FREE.map((c) => [c, false]), ...OPAQUE.map((c) => [c, true]), ...GAPS.map((c) => [c, false])];
   const ul = document.createElement('ul');
   ul.className = 'folds';
-  for (const [c, want] of all) {
-    const got = evaluate(c[1], '', true).held;
-    if (got === want) agree++;
-    const li = document.createElement('li');
-    li.append(tag(got === want ? 'agrees' : 'DIFFERS', got === want ? 'good' : 'bad'), ' ' + c[0] + ': expected ' + (want ? 'held' : 'not held') + ', model says ' + (got ? 'held' : 'not held'));
-    ul.append(li);
-  }
+  const run = (list) => {
+    let agree = 0;
+    for (const [c, want] of list) {
+      const got = evaluate(c[1], '', true).held;
+      if (got === want) agree++;
+      const li = document.createElement('li');
+      li.append(tag(got === want ? 'agrees' : 'DIFFERS', got === want ? 'good' : 'bad'), ' ' + c[0] + ': expected ' + (want ? 'held' : 'not held') + ', model says ' + (got ? 'held' : 'not held'));
+      ul.append(li);
+    }
+    return agree;
+  };
+  const a = run(original);
+  const b = run(newer);
   const head = document.createElement('p');
-  head.textContent = agree + ' of ' + all.length + ' agree with the expectations in headless-defer.test.ts.';
+  head.textContent = a + ' of ' + original.length + ' original cases and ' + b + ' of ' + newer.length + ' newer cases agree with the expectations in headless-defer.test.ts.';
   out.append(head, ul);
 });
 
@@ -581,12 +754,12 @@ $('copy').addEventListener('click', async () => {
   if (!last) render();
   const r = last.r;
   const lines = [
-    "I am looking at OrchestKit's headless deferral: src/hooks/src/permission/headless-defer.ts and the shell reader in src/hooks/src/lib/shell-words.ts (both last changed in 4c67e1e4e5).",
+    "I am looking at OrchestKit's headless deferral: src/hooks/src/permission/headless-defer.ts, src/hooks/src/permission/defer-candidates.ts and the shell reader in src/hooks/src/lib/shell-words.ts (last changed in 83ec0b6ddd).",
     'On the deferral playground I tried this Bash command' + (last.extra ? ' with these extra patterns: ' + last.extra : '') + ':',
     '```',
     last.command,
     '```',
-    'The model says: ' + (r.held ? 'HELD. ' + shown(r.reason) : 'NOT HELD.'),
+    'The model says: ' + (r.held ? 'HELD' + (r.failClosed ? ' (fails closed, a nested command runs text that is not in the command)' : '') + '. ' + shown(r.reason) : 'NOT HELD.'),
     'Candidates the hook would try: ' + r.found.map((c) => '"' + shown(c.text) + '"').join(', ') + '.',
     'Check this against the real hook (not the playground copy) and tell me if the verdict is right. If it is wrong, point to the line in shell-words.ts or headless-defer.ts and propose a fix with a test case.',
   ];
