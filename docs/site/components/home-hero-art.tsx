@@ -13,6 +13,10 @@ import Image from "next/image";
  * The theme switch crossfades the two layers (.home-hero-art-layer).
  * Phone: edge to edge above the headline (operator, 2026-12-01).
  * `sizes` is the drawn image width: object-cover draws it wider than a phone.
+ * Both layers carry `priority` (preload + fetchpriority=high): Lighthouse on
+ * 2026-12-09 picked the light layer as the mobile LCP element and reported
+ * "fetchpriority=high should be applied" (LCP 3.7 s, local mobile run). Two
+ * high-priority images is within the one-to-two budget for the hero.
  */
 export function HomeHeroArt() {
   return (
@@ -33,7 +37,7 @@ export function HomeHeroArt() {
         src="/brand/hero-conductor-plum-light.webp"
         alt=""
         fill
-        loading="eager"
+        priority
         sizes="(max-width: 900px) 130vw, (max-width: 1600px) 60vw, 920px"
         className="home-hero-art-layer home-hero-art-light object-cover"
       />
