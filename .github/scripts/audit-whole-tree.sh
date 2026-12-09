@@ -97,7 +97,11 @@ record_error() {
 # ─── which lockfiles ───────────────────────────────────────────────────────
 if [[ "${#DIRS[@]}" -eq 0 ]]; then
   # Every tracked lockfile, so a new workspace is covered the day it is added.
-  git -C "$ROOT" ls-files '*package-lock.json' > "$WORK/locks.txt"
+  # core.quotePath=false: git writes cafe-accented paths as "caf\303\251/..." with quotes by default,
+  # which this script then could not open (CANNOT AUDIT) while the coverage guard, which reads raw
+  # paths, counted the lock as covered. Both read raw paths so they agree (tests/ci/fault-arms/
+  # lockfile-coverage.sh, agree_unicode_control, runs the guard and both audits on one tree).
+  git -c core.quotePath=false -C "$ROOT" ls-files '*package-lock.json' > "$WORK/locks.txt"
   while IFS= read -r lock; do
     case "$lock" in
       ''|*node_modules*) continue ;;

@@ -68,7 +68,7 @@ done
 # path) cannot be matched either, so a lock or manifest path like that is CANNOT CHECK, never a pass.
 git_raw() { git -c core.quotePath=false "$@"; }
 reject_quoted_paths() { # reject_quoted_paths FILE LABEL
-  if grep -E '(^|\t)"' "$1" | grep -q -E '(bun\.lockb?|package-lock\.json|package\.json|pnpm-lock\.yaml|yarn\.lock|npm-shrinkwrap\.json)"'; then
+  if grep -E $'(^|\t)"' "$1" | grep -q -E '(bun\.lockb?|package-lock\.json|package\.json|pnpm-lock\.yaml|yarn\.lock|npm-shrinkwrap\.json)"'; then
     cannot "$2 holds a lockfile or manifest path with a double quote, a backslash or a control character, which git quotes and this guard cannot match"
   fi
 }
@@ -280,8 +280,11 @@ reject_quoted_paths "$WORK/tracked.txt" "the tracked file list"
 } | sort -u > "$WORK/nm-locks.txt"
 grep -v -E '(^|/)node_modules/' "$WORK/tracked.txt" > "$WORK/files.txt" || true
 grep -E '(^|/)bun\.lock$' "$WORK/files.txt" > "$WORK/bun.txt" || true
-# npm.txt is what the npm audit gate really audits: no "node_modules" anywhere in the path.
-grep -E '(^|/)package-lock\.json$' "$WORK/files.txt" | grep -v 'node_modules' > "$WORK/npm.txt" || true
+# npm-all.txt is every tracked package-lock.json outside a node_modules directory (what "is this lock
+# still tracked" is asked against); npm.txt is what the npm audit gate really audits, with no
+# "node_modules" anywhere in the path (what "does this lock give coverage" is asked against).
+grep -E '(^|/)package-lock\.json$' "$WORK/files.txt" > "$WORK/npm-all.txt" || true
+grep -v 'node_modules' "$WORK/npm-all.txt" > "$WORK/npm.txt" || true
 grep -E '(^|/)(bun\.lockb|pnpm-lock\.yaml|yarn\.lock|npm-shrinkwrap\.json)$' "$WORK/files.txt" > "$WORK/unread.txt" || true
 BUN_N="$(grep -c . "$WORK/bun.txt" || true)"
 NPM_N="$(grep -c . "$WORK/npm.txt" || true)"
@@ -399,8 +402,9 @@ if [[ -n "$BASE" ]]; then
   git_raw -C "$ROOT" ls-tree -r --name-only "$BASE" > "$WORK/base-all.txt" 2> "$WORK/git.err" \
     || cannot "git could not list the files at $BASE: $(head -n 1 "$WORK/git.err")"
   reject_quoted_paths "$WORK/base-all.txt" "the file list at $BASE"
-  # The npm gate audited a base lock only if no "node_modules" sat anywhere in its path.
-  grep -E '(^|/)package-lock\.json$' "$WORK/base-all.txt" | grep -v 'node_modules' > "$WORK/base-npm.txt" || true
+  # Every base lock outside a node_modules directory, whether or not the npm gate could audit it: a
+  # lock the base had and this tree lost is a removal to account for even at a path the audit skips.
+  grep -E '(^|/)package-lock\.json$' "$WORK/base-all.txt" | grep -v -E '(^|/)node_modules/' > "$WORK/base-npm.txt" || true
   # git's own rename detection, base against this tree: old path <TAB> new path.
   git_raw -C "$ROOT" diff -M --name-status "$BASE" > "$WORK/name-status.txt" 2> "$WORK/git.err" \
     || cannot "git could not compare $BASE with the tree: $(head -n 1 "$WORK/git.err")"
@@ -409,7 +413,7 @@ if [[ -n "$BASE" ]]; then
   GONE=0
   while IFS= read -r lock; do
     [[ -n "$lock" ]] || continue
-    grep -q -x -F "$lock" "$WORK/npm.txt" && continue
+    grep -q -x -F "$lock" "$WORK/npm-all.txt" && continue
     GONE=$((GONE + 1))
     dir="$(dirname "$lock")"
     bun="bun.lock"; manifest="package.json"
