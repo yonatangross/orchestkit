@@ -1895,7 +1895,7 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "All-Time Model Usage Query",
       "Daily Costs (Last 7 Days)",
       "Presentation Format",
-      "Pricing Precedence (#3878)",
+      "Pricing Source and Overrides",
       "Data Locations",
       "OrchestKit Analytics Files",
       "CC Native Data Sources",
