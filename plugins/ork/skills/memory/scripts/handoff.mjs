@@ -13,6 +13,10 @@
  *   STALE it held when written and has moved on, or it could not be checked
  *   GONE  what it names no longer exists
  *
+ * A conductor's STATE.md carries an `## In flight` table (job id, branch, sha). When the note or
+ * ORK_CONDUCT_STATE names that file, resume re-checks each row against the remote too: the
+ * branch must exist on origin and sit at the recorded sha. See /ork:conduct.
+ *
  * Node 16 syntax only. Read-only except `note`.
  */
 
@@ -118,6 +122,51 @@ export function checkClaims(h, live) {
   return out;
 }
 
+/** The conductor STATE.md to re-check: ORK_CONDUCT_STATE, else a path ending in STATE.md inside the note. */
+export function findStatePath(note, env = process.env, exists = existsSync) {
+  const m = String(note || '').match(/(~?\/[^\s"'`]*STATE\.md)/);
+  const cands = [env.ORK_CONDUCT_STATE, m && m[1]].filter(Boolean)
+    .map((p) => (p.startsWith('~/') ? join(homedir(), p.slice(2)) : p));
+  return cands.find((p) => exists(p)) || null;
+}
+
+/** Rows of the `## In flight` table of a STATE.md: [{ job, branch, sha }]. Template placeholder rows are skipped. */
+export function parseInFlight(text) {
+  const lines = String(text || '').split('\n');
+  const start = lines.findIndex((l) => /^##\s+In flight\s*$/i.test(l));
+  if (start === -1) return [];
+  const cells = (l) => l.trim().replace(/^\||\|$/g, '').split('|').map((c) => c.trim().replace(/^`|`$/g, ''));
+  const rows = [];
+  let cols = null;
+  for (const l of lines.slice(start + 1)) {
+    if (/^##\s/.test(l)) break;
+    if (!l.trim().startsWith('|')) continue;
+    const c = cells(l);
+    if (c.every((x) => /^:?-{3,}:?$/.test(x))) continue;
+    if (!cols) {
+      cols = { job: c.findIndex((x) => /^job/i.test(x)), branch: c.findIndex((x) => /^branch/i.test(x)), sha: c.findIndex((x) => /^sha/i.test(x)) };
+      if (cols.branch === -1 || cols.sha === -1) return [];
+      continue;
+    }
+    const row = { job: cols.job === -1 ? '' : c[cols.job], branch: c[cols.branch] || '', sha: (c[cols.sha] || '').replace(/[^0-9a-f]/gi, '').toLowerCase() };
+    if (!row.branch || /[<>]/.test(row.branch) || /[<>]/.test(c[cols.sha] || '') || row.sha.length < 7) continue;
+    rows.push(row);
+  }
+  return rows;
+}
+
+/** Re-check each In flight row against the remote. LIVE: branch at the recorded sha. STALE: moved on, or not checkable. GONE: no such branch on origin. */
+export function checkInFlight(rows, live) {
+  return rows.map((r) => {
+    const label = `in flight ${r.job || r.branch}: ${r.branch} at ${r.sha.slice(0, 10)}`;
+    const out = live.git(['ls-remote', '--heads', 'origin', r.branch]);
+    if (out === null) return L('STALE', `${label} (not checked: no remote or offline)`);
+    const tip = out.trim().split(/\s+/)[0] || '';
+    if (!tip) return L('GONE', `${label} (branch not on origin)`);
+    return tip.startsWith(r.sha) || r.sha.startsWith(tip) ? L('LIVE', label) : L('STALE', `${label} (origin is at ${tip.slice(0, 10)})`);
+  });
+}
+
 export function report(h, claims, branchNow, now = Date.now()) {
   const mins = Math.max(Math.floor((now - h.ts) / 60000), 0);
   const age = mins < 60 ? `${mins} min` : mins < 2880 ? `${Math.floor(mins / 60)} h` : `${Math.floor(mins / 1440)} days`;
@@ -154,7 +203,14 @@ async function main() {
     const h = hook.parseHandoff(text);
     const live = liveEnv(cwd);
     const branchNow = (live.git(['rev-parse', '--abbrev-ref', 'HEAD']) || '').trim();
-    console.log(report(h, checkClaims(h, live), branchNow));
+    const claims = checkClaims(h, live);
+    const statePath = findStatePath(h.note);
+    if (statePath) {
+      let stateText = '';
+      try { stateText = readFileSync(statePath, 'utf8'); } catch { /* unreadable: nothing to add */ }
+      claims.push(...checkInFlight(parseInFlight(stateText), live));
+    }
+    console.log(report(h, claims, branchNow));
   } else if (cmd === 'note') {
     const note = rest.join(' ').trim();
     if (!note) { console.log('Usage: handoff.mjs note <text>'); return; }
