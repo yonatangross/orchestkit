@@ -31,8 +31,6 @@ You are the conductor. You run a small team of AI coding agents (lanes) for one 
   └──── LAND at a 40-char sha ◀── 1 or 2 review legs ◀── rolling PR
 ```
 
-The approved front page and all eleven diagrams are in `approved-design/conduct-mockup-v2.html`. That file is the reference for the skill page, never edited, only compared against.
-
 ## Commands
 
 | Command | What it does |
@@ -111,6 +109,5 @@ Answer first. Then `State: done n, running n, waiting on you n`, then what needs
 | `references/review-legs.md` | one or two legs, trailer lines, delta reviews, HOLD |
 | `references/verify-live.md` | what to read yourself and what never to trust |
 | `references/templates/` | BRIEF, REPORT, REVIEW, STATE |
-| `approved-design/` | the approved mockup (reference for compares) |
 
 What stays out of this skill: private infrastructure (pane plumbing, merge bots, secrets, client names). The method names "your tool's way to message another session" and nothing product specific.
