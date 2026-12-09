@@ -5,6 +5,15 @@
  * Tests for Analytics Write Buffer
  * Issue #688: Buffer analytics writes and flush on process exit
  *
+ * No module is mocked: every case writes real files under a temp dir and reads them back, and the
+ * two failure cases use real filesystem errors (a parent that is a file, a target that is a
+ * directory). That the batch is flushed as the process exits, and that a second run appends, is
+ * driven through the real hook runner in integration/runner-hook-overrides.test.ts and
+ * integration/runner-session-id-and-log-dir.test.ts.
+ *
+ * Not observable from files, and no longer pinned: that entries for one path go out in one
+ * appendFileSync call rather than several (the file content is identical).
+ *
  * Validates:
  * - bufferWrite queues entries without writing to disk
  * - flush writes all buffered entries grouped by file path
@@ -13,99 +22,111 @@
  * - _resetForTesting clears buffer
  */
 
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 
 // Override global setup mock — test the real analytics-buffer module
 vi.unmock('../../lib/analytics-buffer.js');
 
-vi.mock('node:fs', async () => {
-  const actual = await vi.importActual('node:fs');
-  return {
-    ...actual,
-    appendFileSync: vi.fn(),
-    mkdirSync: vi.fn(),
-  };
-});
-
-import { appendFileSync, mkdirSync } from 'node:fs';
 import { bufferWrite, flush, pendingCount, _resetForTesting } from '../../lib/analytics-buffer.js';
 
 describe('analytics-buffer', () => {
+  let dir: string;
+  const at = (...p: string[]): string => join(dir, ...p);
+
   beforeEach(() => {
-    vi.clearAllMocks();
     _resetForTesting();
+    dir = mkdtempSync(join(tmpdir(), 'analytics-buffer-'));
+  });
+
+  afterEach(() => {
+    _resetForTesting();
+    rmSync(dir, { recursive: true, force: true });
   });
 
   describe('bufferWrite', () => {
     it('queues entries without writing to disk', () => {
-      bufferWrite('/tmp/test.log', 'line1\n');
-      expect(appendFileSync).not.toHaveBeenCalled();
+      bufferWrite(at('test.log'), 'line1\n');
+      expect(existsSync(at('test.log'))).toBe(false);
       expect(pendingCount()).toBe(1);
     });
 
     it('accumulates multiple entries', () => {
-      bufferWrite('/tmp/a.log', 'a1\n');
-      bufferWrite('/tmp/b.log', 'b1\n');
-      bufferWrite('/tmp/a.log', 'a2\n');
+      bufferWrite(at('a.log'), 'a1\n');
+      bufferWrite(at('b.log'), 'b1\n');
+      bufferWrite(at('a.log'), 'a2\n');
       expect(pendingCount()).toBe(3);
-      expect(appendFileSync).not.toHaveBeenCalled();
+      expect(existsSync(at('a.log'))).toBe(false);
+      expect(existsSync(at('b.log'))).toBe(false);
     });
   });
 
   describe('flush', () => {
     it('writes all buffered entries grouped by file path', () => {
-      bufferWrite('/tmp/a.log', 'a1\n');
-      bufferWrite('/tmp/b.log', 'b1\n');
-      bufferWrite('/tmp/a.log', 'a2\n');
+      bufferWrite(at('a.log'), 'a1\n');
+      bufferWrite(at('b.log'), 'b1\n');
+      bufferWrite(at('a.log'), 'a2\n');
 
       flush();
 
-      expect(mkdirSync).toHaveBeenCalledTimes(2);
-      expect(appendFileSync).toHaveBeenCalledTimes(2);
+      // Entries for a.log are concatenated, in the order they were queued
+      expect(readFileSync(at('a.log'), 'utf8')).toBe('a1\na2\n');
+      expect(readFileSync(at('b.log'), 'utf8')).toBe('b1\n');
+    });
 
-      // Entries for /tmp/a.log are concatenated
-      expect(appendFileSync).toHaveBeenCalledWith('/tmp/a.log', 'a1\na2\n');
-      expect(appendFileSync).toHaveBeenCalledWith('/tmp/b.log', 'b1\n');
+    it('appends to a file that already has content', () => {
+      writeFileSync(at('test.log'), 'old\n');
+      bufferWrite(at('test.log'), 'new\n');
+      flush();
+      expect(readFileSync(at('test.log'), 'utf8')).toBe('old\nnew\n');
     });
 
     it('clears buffer after flush', () => {
-      bufferWrite('/tmp/test.log', 'data\n');
+      bufferWrite(at('test.log'), 'data\n');
       flush();
       expect(pendingCount()).toBe(0);
+    });
+
+    it('writes a second batch after a first flush', () => {
+      bufferWrite(at('test.log'), 'one\n');
+      flush();
+      bufferWrite(at('test.log'), 'two\n');
+      flush();
+      expect(readFileSync(at('test.log'), 'utf8')).toBe('one\ntwo\n');
     });
 
     it('is no-op when buffer is empty', () => {
       flush();
-      expect(appendFileSync).not.toHaveBeenCalled();
-      expect(mkdirSync).not.toHaveBeenCalled();
+      expect(readdirSync(dir)).toEqual([]);
     });
 
     it('handles write errors gracefully', () => {
-      vi.mocked(appendFileSync).mockImplementation(() => {
-        throw new Error('disk full');
-      });
+      // The target path is a directory, so appendFileSync fails with EISDIR.
+      mkdirSync(at('is-a-dir'));
+      bufferWrite(at('is-a-dir'), 'data\n');
+      bufferWrite(at('fine.log'), 'ok\n');
 
-      bufferWrite('/tmp/test.log', 'data\n');
+      // Should not throw, and one bad path must not lose the other file's batch
+      expect(() => flush()).not.toThrow();
+      expect(pendingCount()).toBe(0);
+      expect(readFileSync(at('fine.log'), 'utf8')).toBe('ok\n');
+    });
 
-      // Should not throw
+    it('handles mkdirSync errors gracefully', () => {
+      // The parent of the target is a regular file, so mkdirSync fails with ENOTDIR or EEXIST.
+      writeFileSync(at('a-file'), 'x');
+      bufferWrite(at('a-file', 'nested', 'test.log'), 'data\n');
       expect(() => flush()).not.toThrow();
       expect(pendingCount()).toBe(0);
     });
 
-    it('handles mkdirSync errors gracefully', () => {
-      vi.mocked(mkdirSync).mockImplementation(() => {
-        throw new Error('permission denied');
-      });
-
-      bufferWrite('/tmp/test.log', 'data\n');
-      expect(() => flush()).not.toThrow();
-    });
-
     it('creates parent directories with recursive option', () => {
-      bufferWrite('/deep/nested/dir/file.log', 'content\n');
+      bufferWrite(at('deep', 'nested', 'dir', 'file.log'), 'content\n');
       flush();
 
-      expect(mkdirSync).toHaveBeenCalledWith('/deep/nested/dir', { recursive: true });
+      expect(readFileSync(at('deep', 'nested', 'dir', 'file.log'), 'utf8')).toBe('content\n');
     });
   });
 
@@ -115,18 +136,19 @@ describe('analytics-buffer', () => {
     });
 
     it('reflects buffer size', () => {
-      bufferWrite('/tmp/a.log', 'x');
-      bufferWrite('/tmp/b.log', 'y');
+      bufferWrite(at('a.log'), 'x');
+      bufferWrite(at('b.log'), 'y');
       expect(pendingCount()).toBe(2);
     });
   });
 
   describe('_resetForTesting', () => {
     it('clears buffer without writing', () => {
-      bufferWrite('/tmp/test.log', 'data\n');
+      bufferWrite(at('test.log'), 'data\n');
       _resetForTesting();
       expect(pendingCount()).toBe(0);
-      expect(appendFileSync).not.toHaveBeenCalled();
+      expect(existsSync(at('test.log'))).toBe(false);
     });
   });
+
 });
