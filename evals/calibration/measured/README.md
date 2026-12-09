@@ -51,6 +51,10 @@ The shape is closed: an unknown key makes the record invalid.
 
 `publishDecision(record, { release })` returns `{ show, reason }`. A delta is shown only when the record is valid, `status` is `measured`, the change is at least `min_delta`, and the change is larger than `spread`. A major or minor release also needs `reviewed_by`. Everything else shows "not measured" or nothing. A 0 is never shown for a number that was not measured.
 
-## Sources
+## Sources and writers
 
-`source` is one of `router-eval`, `token-overhead`, `guard-scorecard`. Writers for the three sources come in the next slice (`feat/measured-records`); this slice is the schema and the checks only.
+`source` is one of `router-eval`, `token-overhead`, `guard-scorecard`.
+
+- `token-overhead`: `node scripts/measured/write-token-overhead.mjs --before-ref <ref> --after-ref <ref> --out-dir evals/calibration/measured --tolerance "<text>" --min-delta <bytes> --tolerance-set-on <ISO time> --tolerance-set-at "commit <sha>"`. It exports each ref with `git archive` (a commit, never the live tree), runs `tests/performance/skill-listing-measure.py`, and uses the gate's planted must-fail case as its control. It writes `<date>-token-overhead-<after sha>.json`, never overwrites, and writes nothing when the control, the validator or the scrub objects. Add `--rebaselined` only when the measurer itself changed between the two refs.
+- `router-eval`: not written yet. It needs a finished `run.json` to read against, and the per-run grader result fields have not been confirmed from a real file.
+- `guard-scorecard`: not written yet. It reads `scorecard.json` and needs the scorecard branch on main first.
