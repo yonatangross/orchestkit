@@ -30,6 +30,7 @@ export function HomeHeroArt() {
         alt=""
         fill
         priority
+        fetchPriority="high"
         sizes="(max-width: 900px) 130vw, (max-width: 1600px) 60vw, 920px"
         className="home-hero-art-layer home-hero-art-dark object-cover"
       />
@@ -38,6 +39,7 @@ export function HomeHeroArt() {
         alt=""
         fill
         priority
+        fetchPriority="high"
         sizes="(max-width: 900px) 130vw, (max-width: 1600px) 60vw, 920px"
         className="home-hero-art-layer home-hero-art-light object-cover"
       />
