@@ -599,6 +599,12 @@ See [CONTRIBUTING.md](./CONTRIBUTING.md) for details.
 <!-- AUTO-GENERATED from CHANGELOG.md by scripts/stamp-whats-new.mjs — do not hand-edit between the ork:whats-new markers. -->
 <!-- Regenerated on `npm run build`; CI (`--check`) fails if this is stale. Full history: [CHANGELOG.md](CHANGELOG.md). -->
 
+**[v11.0.1](https://github.com/yonatangross/orchestkit/compare/v11.0.0...v11.0.1)** · 2026-12-09
+
+- **ci:** add an invented canary digest to the private-names list (#5677)
+- rolling 2026-12-09 (hook-cut and lean-CI follow-ups, test diet 1b-1d, Claude Code mods docs) [deploy] (#5679)
+- scan bun.lock with OSV and Renovate before any npm lock goes (#5685)
+
 **[v11.0.0](https://github.com/yonatangross/orchestkit/compare/v10.25.5...v11.0.0)** · 2026-12-09
 
 - **cc:** the Claude Code support floor rises from 2.1.332 to 2.1.336. Sessions on Claude Code older than 2.1.336 are no longer supported.
@@ -638,12 +644,6 @@ See [CONTRIBUTING.md](./CONTRIBUTING.md) for details.
 - **agents:** remove the agents nothing uses (#5620)
 - **hooks:** remove the hooks nothing reads, merge paired ones (#5627)
 - **skills:** hide reference skills and delete the unused ones (#5621)
-
-**[v10.24.5](https://github.com/yonatangross/orchestkit/compare/v10.24.4...v10.24.5)** · 2026-12-07
-
-- **deps-dev:** bump fast-check (#5622)
-- **deps:** bump @rive-app/react-canvas (#5623)
-- **deps:** bump the npm-minor-patch group in /docs/site with 2 updates (#5624)
 
 _See [CHANGELOG.md](CHANGELOG.md) for the full release history._
 <!--/ork-->
