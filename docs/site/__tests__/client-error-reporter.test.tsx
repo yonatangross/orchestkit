@@ -15,6 +15,25 @@ function lastBody(fetchMock: ReturnType<typeof vi.fn>): { project_id: string; ev
 	return JSON.parse((call?.[1] as RequestInit).body as string);
 }
 
+const ANONYMOUS_STATES = [
+	["no choice yet", { choice: null, signal: null }],
+	["Decline", { choice: "declined", signal: null }],
+	["Allow with Do Not Track", { choice: "accepted", signal: "dnt" }],
+	["Allow with Global Privacy Control", { choice: "accepted", signal: "gpc" }],
+] as const;
+
+function applyState(state: { choice: "accepted" | "declined" | null; signal: "dnt" | "gpc" | null }) {
+	if (state.choice) localStorage.setItem("cookie-consent", state.choice);
+	else localStorage.removeItem("cookie-consent");
+	Object.defineProperty(navigator, "doNotTrack", { value: state.signal === "dnt" ? "1" : undefined, configurable: true });
+	Object.defineProperty(navigator, "globalPrivacyControl", { value: state.signal === "gpc" ? true : undefined, configurable: true });
+}
+function clearState() {
+	localStorage.removeItem("cookie-consent");
+	Object.defineProperty(navigator, "doNotTrack", { value: undefined, configurable: true });
+	Object.defineProperty(navigator, "globalPrivacyControl", { value: undefined, configurable: true });
+}
+
 describe("client-error-reporter", () => {
 	let fetchMock: ReturnType<typeof vi.fn>;
 
@@ -28,6 +47,7 @@ describe("client-error-reporter", () => {
 	});
 
 	afterEach(() => {
+		localStorage.removeItem("cookie-consent");
 		vi.unstubAllEnvs();
 		vi.unstubAllGlobals();
 		vi.restoreAllMocks();
@@ -92,7 +112,28 @@ describe("client-error-reporter", () => {
 		expect(fetchMock).toHaveBeenCalledTimes(25);
 	});
 
+	// An anonymous error report must not carry the page's Referer: fetch keepalive with referrerPolicy no-referrer,
+	// never sendBeacon, in each of the four anonymous states.
+	it.each(ANONYMOUS_STATES)("%s: reports with a keepalive fetch and no Referer, never sendBeacon", async (_name, state) => {
+		applyState(state);
+		const sendBeacon = vi.fn().mockReturnValue(true);
+		Object.defineProperty(navigator, "sendBeacon", { value: sendBeacon, configurable: true });
+		try {
+			const { reportClientError } = await load();
+			reportClientError(new Error("anonymous-path"));
+			expect(sendBeacon).not.toHaveBeenCalled();
+			expect(fetchMock).toHaveBeenCalledTimes(1);
+			const init = (fetchMock.mock.calls[0] as unknown as [string, RequestInit])[1];
+			expect(init.keepalive).toBe(true);
+			expect(init.referrerPolicy).toBe("no-referrer");
+		} finally {
+			clearState();
+		}
+	});
+
 	it("uses sendBeacon instead of fetch when navigator.sendBeacon is available", async () => {
+		// Allow: exactly as before this change, sendBeacon where there is one.
+		localStorage.setItem("cookie-consent", "accepted");
 		const sendBeacon = vi.fn().mockReturnValue(true);
 		Object.defineProperty(navigator, "sendBeacon", {
 			value: sendBeacon,
@@ -104,7 +145,7 @@ describe("client-error-reporter", () => {
 		expect(sendBeacon).toHaveBeenCalledTimes(1);
 		expect(fetchMock).not.toHaveBeenCalled();
 		const [endpoint, blob] = sendBeacon.mock.calls[0] as [string, Blob];
-		expect(endpoint).toBe("/api/analytics");
+		expect(endpoint).toBe("/api/analytics?consent=1");
 		expect(blob).toBeInstanceOf(Blob);
 		expect(blob.type).toBe("application/json");
 	});

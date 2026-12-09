@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import { analyticsEndpoint } from "@/lib/analytics-consent";
+import { sendAnalytics } from "@/lib/analytics-transport";
 import { reloadOnceOnChunkError } from "@/lib/chunk-reload";
 
 // Sovereign client-error beacon. Captures uncaught errors + unhandled promise
@@ -55,19 +55,7 @@ function beacon(properties: Record<string, unknown>): void {
 				},
 			],
 		});
-		if (
-			typeof navigator !== "undefined" &&
-			typeof navigator.sendBeacon === "function"
-		) {
-			navigator.sendBeacon(analyticsEndpoint(), new Blob([body], { type: "application/json" }));
-		} else {
-			void fetch(analyticsEndpoint(), {
-				method: "POST",
-				headers: { "Content-Type": "application/json" },
-				body,
-				keepalive: true,
-			}).catch(() => {});
-		}
+		sendAnalytics(body);
 	} catch {
 		// fail-open — a beacon must never surface an error
 	}
