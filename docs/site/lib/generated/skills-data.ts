@@ -8,7 +8,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "accessibility",
     "description": "WCAG 2.2 accessibility patterns: keyboard focus management, React Aria, cognitive inclusion, native HTML-first. Use when implementing screen reader support, keyboard navigation, ARIA patterns, focus traps, accessible components, or reduced motion.",
     "version": "2.1.0",
-    "sha256": "a6b18754e2d0119bbb02e805743d46b00342d3d699408536b80eaf0134a3a16e",
+    "sha256": "9ad2fa866b46eadb72338f58cda5ab3297359e009dfdb511defcd4e818747988",
     "author": "OrchestKit",
     "tags": [
       "accessibility",
@@ -52,7 +52,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "agent-orchestration",
     "description": "Agent orchestration patterns for agentic loops, multi-agent coordination, and alternative frameworks. Use when building autonomous agent loops, coordinating multiple agents, evaluating CrewAI/AutoGen/Swarm, or orchestrating multi-step scenarios.",
     "version": "2.0.0",
-    "sha256": "9d0219fe70bcb3a552620154550fe79fdf6b027379acc3ca4b6207cc9559c5dc",
+    "sha256": "13155ff658f143e09df8bcd496a913db697c7206489db7b97a62a88bc2bc880b",
     "author": "OrchestKit",
     "tags": [
       "agents",
@@ -101,7 +101,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "ai-ui-generation",
     "description": "AI UI generation with json-render, v0.app, Stitch, Bolt, and Cursor: prompt engineering, review checklists, design system conformance, CI gates. Use when generating UI components with AI tools, reviewing AI-generated code, or rendering MCP visual output.",
     "version": "1.1.0",
-    "sha256": "2ab1cc51b481612a8870b32e79d2c77268a112a2df996488fb0a232228eb569e",
+    "sha256": "32a92137dad08dfd8b0f5ef06d297e77664e42c79b99d14da44d2246313aa4cc",
     "author": "OrchestKit",
     "tags": [
       "ai-ui",
@@ -203,7 +203,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "animation-motion-design",
     "description": "Animation patterns with Motion (formerly Framer Motion) and the View Transitions API. Use when implementing component animations, page transitions, micro-interactions, gesture-driven UIs, or prefers-reduced-motion support.",
     "version": "1.0.0",
-    "sha256": "977386817a1c60d4dcbeb84a179de9a16e4437d5374403cdc7c765583f062b4d",
+    "sha256": "8ad349b6ecb1e25cdc1595caa266695c5e8ca82d79c0af3eb9aa280a226d89ee",
     "author": "OrchestKit",
     "tags": [
       "animation",
@@ -481,7 +481,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "async-jobs",
     "description": "Async job processing patterns for background tasks, Celery workflows, task scheduling, retry strategies, and distributed task execution. Use when implementing background job processing, task queues, or scheduled task systems.",
     "version": "2.0.0",
-    "sha256": "6f75497b4373eeb7bdfce7458d7244c6323eeea446c73fb47219cd6b7b2c96af",
+    "sha256": "855b7b6dd808d7bd2684a7a0a26313e974a4340168d699a714daee5a1d2160ae",
     "author": "OrchestKit",
     "tags": [
       "async",
@@ -1959,7 +1959,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "distributed-systems",
     "description": "Distributed systems patterns for locking, resilience, idempotency, and rate limiting. Use when implementing distributed locks, circuit breakers, retry policies, idempotency keys, token bucket rate limiters, or fault tolerance patterns.",
     "version": "2.0.0",
-    "sha256": "e3655a4faee50e44ccbbec2e4d1b241e0ea3147fd90884ca249982c05cf00c99",
+    "sha256": "a081771a825253773142e89ff6fdd044228bb66fa5f296da09ad8f09f039f320",
     "author": "OrchestKit",
     "tags": [
       "distributed-systems",
@@ -2082,7 +2082,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "documentation-patterns",
     "description": "Technical documentation patterns for READMEs, ADRs, API docs (OpenAPI 3.1), changelogs, and writing style guides. Use when creating project documentation, writing architecture decisions, documenting APIs, or maintaining changelogs.",
     "version": "1.0.0",
-    "sha256": "3523f503a4a7684fcf5aa04f9bdc9be1ca4b01c5972c521e698de71218aa7824",
+    "sha256": "55171d815e834e2ad834c3dcd60d3475763c898d8803024d50dfa9bdfeaa0379",
     "author": "OrchestKit",
     "tags": [
       "documentation",
@@ -2115,7 +2115,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "domain-driven-design",
     "description": "DDD tactical patterns: entities, value objects, aggregates, domain services, repositories, specifications, bounded contexts (Python, TypeScript). Use when building rich domain models, enforcing invariants, or separating domain logic from infrastructure.",
     "version": "1.0.0",
-    "sha256": "7d6c3dab476563f83d7df36856a274cf1fe18123a556e5c6a5205318967a7e6a",
+    "sha256": "a5c0a190e6df500bca5ff5f659cc49a5bc1048e6201fe46916465444c9cccca7",
     "author": "OrchestKit",
     "tags": [
       "ddd",
@@ -2459,7 +2459,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "figma-design-handoff",
     "description": "Figma-to-code handoff: Variables to design tokens, component specs, Dev Mode, Auto Layout to Flexbox/Grid, Applitools visual regression. Use when converting Figma designs to code, documenting component specs, or comparing production UI against Figma.",
     "version": "1.1.0",
-    "sha256": "c7cc08bbdbef184529065c5ccafe05fffec4b0b22d899d6a70d31a962cec1bee",
+    "sha256": "abe5ca110919864b29aa269aabd9d816c8b46ffd51920778551b6095eb0bb8ac",
     "author": "OrchestKit",
     "tags": [
       "figma",
@@ -2710,7 +2710,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "golden-dataset",
     "description": "Golden dataset lifecycle patterns for curation, versioning, quality validation, and CI integration. Use when building evaluation datasets, managing dataset versions, validating quality scores, or integrating golden tests into pipelines.",
     "version": "2.0.0",
-    "sha256": "b251194613db0e0688825cdcd35f59861bf24b56270e1f6f8cb603a64d615eab",
+    "sha256": "186b8ab83474387a9edbde7927eb69b5bfd3cb1226f952738de0823eed78cb4c",
     "author": "OrchestKit",
     "tags": [
       "golden-dataset",
@@ -2787,7 +2787,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "i18n-date-patterns",
     "description": "Implements internationalization (i18n) in React applications. Covers user-facing strings, date/time handling, locale-aware formatting, ICU MessageFormat, and RTL support. Use when building multilingual UIs or formatting dates/currency.",
     "version": "1.2.0",
-    "sha256": "d6cd58d61afbe3ba0a28c7aa1c8db7445e14adb341ad31a079c9b8158c369182",
+    "sha256": "dac7dfbb39ac7d02fd38f214e200cbdefae99c47a50d50482590d977a05f49c1",
     "author": "Yonatan Gross",
     "tags": [
       "i18n",
@@ -2928,7 +2928,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "interaction-patterns",
     "description": "UI interaction patterns: skeleton loading, infinite scroll, progressive disclosure, modal/drawer/inline selection, drag-and-drop, tab overflow, toasts. Use when implementing loading states, pagination, overlays, reorderable lists, or notifications.",
     "version": "1.0.0",
-    "sha256": "0b7ffc393fc62295140f06d8827129b9a2057867175aaaf5a9ca7dde6ad1dfda",
+    "sha256": "d7716b0d6bd33668d8bda2fabfe8ebba9f4034fff87e15ba45571d486b045c44",
     "author": "OrchestKit",
     "tags": [
       "interaction-design",
@@ -3108,7 +3108,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "langgraph",
     "description": "LangGraph 1.x Python workflow patterns: state, routing, parallel, supervisor-worker, tool calling, checkpointing, human-in-loop, streaming, subgraphs, functional API. Use when building LangGraph pipelines, multi-agent systems, or AI workflows.",
     "version": "2.3.0",
-    "sha256": "e56f579125ddf10c25fe5e75e6765678ab3383565540fe0a6243da83d34cf49c",
+    "sha256": "db16c17f6e31f37fbbea77ff4a5bc2b5c7963c64eb792e8bb08f2cc94c59efbd",
     "author": "OrchestKit",
     "tags": [
       "langgraph",
@@ -3151,7 +3151,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "llm-integration",
     "description": "LLM integration patterns for function calling, streaming responses, local inference with Ollama, and fine-tuning customization. Use when implementing tool use, SSE streaming, local model deployment, LoRA/QLoRA fine-tuning, or multi-provider LLM APIs.",
     "version": "2.0.0",
-    "sha256": "05cede76f7746a97f677390812db00e7539aa78d49da453347c710205465749c",
+    "sha256": "bebff21b1cd0ab545d2c7982b4c871660b4f25d7c04c6a364f55f0df29372a8b",
     "author": "OrchestKit",
     "tags": [
       "llm",
@@ -3238,7 +3238,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "mcp-patterns",
     "description": "MCP server building, advanced patterns, and security hardening. Use when building MCP servers, implementing tool handlers, choosing a transport, adding OAuth, wiring MCP Apps UI with @mcp-ui, hardening MCP security, or debugging MCP integrations.",
     "version": "3.1.0",
-    "sha256": "d9c04b74b34eb900f7ab69faa1e4ab5460d2268e64c9db9799f2dce1999eb66a",
+    "sha256": "2be651c61cd43edab6d37906e2af984db0112e34370f084174f44772536b0eb3",
     "author": "OrchestKit",
     "tags": [
       "mcp",
@@ -3458,7 +3458,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "monitoring-observability",
     "description": "Observability patterns for Prometheus metrics, Grafana dashboards, Langfuse v4 LLM tracing, and drift detection. Use when adding logging, metrics, distributed tracing, LLM cost tracking, or quality drift monitoring.",
     "version": "3.0.0",
-    "sha256": "bbb351b05220fc1c1b9f04115b20b586cf11249cea19836c832a2174d4b36411",
+    "sha256": "8ca90fa571964de30948811245ae27a94fa84bea2d28b4fe03e8bd9b34a9f65c",
     "author": "OrchestKit",
     "tags": [
       "monitoring",
@@ -3555,7 +3555,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "multimodal-llm",
     "description": "Vision, audio, video generation, and multimodal LLM patterns. Use when processing images, transcribing audio, generating speech, generating AI video (Kling v3, Sora 2, Veo 3.1, Runway Gen-4.5), or building multimodal AI pipelines.",
     "version": "2.1.1",
-    "sha256": "2c76cbba9a3827db26dbc00f0a7a0bb8d9374da6b476d1013facc168e0f4fab6",
+    "sha256": "e777cda627348fe106b1d0aae5ed1b3279b6c2ee1ccf60b14e24d25cebe6343a",
     "author": "OrchestKit",
     "tags": [
       "vision",
@@ -4137,7 +4137,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "rag-retrieval",
     "description": "Retrieval-Augmented Generation patterns for grounded LLM responses. Use when building RAG pipelines, embedding documents, implementing hybrid search, contextual retrieval, HyDE, agentic RAG, multimodal RAG, query decomposition, reranking, or pgvector search.",
     "version": "2.0.0",
-    "sha256": "3967090b7882985c0a29e9a896f281c7cc6f54e8270d93c1a6e661ef4d463540",
+    "sha256": "626c743b0dc988b1d15d48ac09c7738e9265115ecf2fc0c3bbb0d341eb5a6bac",
     "author": "OrchestKit",
     "tags": [
       "rag",
@@ -4232,7 +4232,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "release-management",
     "description": "Automates GitHub releases with semantic versioning, changelog generation from merged PRs, and gh CLI integration. Supports draft, prerelease, and standard release workflows with task-tracked multi-phase execution. Use when creating releases, tagging versions, or publishing changelogs.",
     "version": "1.0.0",
-    "sha256": "b47ec3a9cb22b179637a2a21945d7b3f68819293e01dd2f2332b3d52467e0cc9",
+    "sha256": "8c680efd001111f3232e238b7a79089185694a440d9bbde0bf4a699d6df157cf",
     "author": "OrchestKit",
     "tags": [
       "git",
@@ -4331,7 +4331,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "responsive-patterns",
     "description": "Responsive design with Container Queries, fluid typography, cqi/cqb units, subgrid, intrinsic layouts, foldable devices, and mobile-first patterns for React applications. Use when building responsive layouts or container queries.",
     "version": "1.1.0",
-    "sha256": "f48c2bb6f55f089301962cd95664e3fdd7dfafc84abb7c37c31af0a04de5ff2d",
+    "sha256": "4b9016503887e2721d93ae9e202e4701c44dd061b3e658073df07afeb89e8a78",
     "author": "OrchestKit",
     "tags": [
       "responsive",
@@ -4667,7 +4667,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "storybook-testing",
     "description": "Storybook 10 testing: Vitest integration, CSF3 factories, play() interaction tests, Chromatic TurboSnap, automocking, a11y addon, autodocs. Use when writing component stories, setting up visual regression, Storybook CI, or migrating from Storybook 9.",
     "version": "2.0.0",
-    "sha256": "bb41093873fbd438b35885184f3ae189c87ed06f561fad142b572f84e6d5ee84",
+    "sha256": "68e26fc0be28137b055295821bcbedc6f970c935167e6fb27b64757382a43975",
     "author": "OrchestKit",
     "tags": [
       "storybook",
@@ -5097,7 +5097,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "ui-components",
     "description": "UI component library patterns for shadcn/ui and Radix Primitives. Use when building accessible component libraries, customizing shadcn components, using Radix unstyled primitives, or creating design system foundations.",
     "version": "2.1.0",
-    "sha256": "7fc63e0b4216ff75b47f640789161803c7ad5c4c295062f9f52179b7bede9a0e",
+    "sha256": "81812590a22775d894956665ce072f232c1e58c8e64c7d10cad8ad3f1c8849d0",
     "author": "OrchestKit",
     "tags": [
       "ui-components",
@@ -5353,7 +5353,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "vite-advanced",
     "description": "Advanced Vite 8 patterns: Rolldown builds, advancedChunks, Environment API, plugin development, SSR, library mode, build optimization. Use when customizing build pipelines, creating plugins, or configuring multi-environment builds.",
     "version": "2.0.0",
-    "sha256": "4d7b573b145b6242ca192231eddd0d515606302ab6fa5dd27596ef1dfd467133",
+    "sha256": "bc76c21c133f38d564f4c0e5c095617cc12e286445d66663e2e5a60094848b40",
     "author": "OrchestKit",
     "tags": [
       "vite",
@@ -5491,7 +5491,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "zustand-patterns",
     "description": "Zustand 5.x state management reference: slices, middleware, Immer, useShallow, persistence, selectors, devtools, with TypeScript examples. Use when building React state management with Zustand instead of Redux.",
     "version": "1.0.0",
-    "sha256": "c0957488ed1923bee34632c9a2354467aa4e9db0f5b0f14797312e46807fcdf8",
+    "sha256": "5b9c52c942d8ebe1d7dee3ef18e3b63da16435af1438da527a8fd5dd023c7e47",
     "author": "OrchestKit",
     "tags": [
       "zustand",

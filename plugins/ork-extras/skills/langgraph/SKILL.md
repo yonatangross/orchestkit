@@ -13,7 +13,6 @@ targets:
     version: ">=1.2.0"
 upstream-version-tested: "1.2.12"
 metadata:
-  archive-candidate: "pending an outside usage signal"
   owner-agent: "workflow-architect"
   category: document-asset-creation
   version: "2.3.0"

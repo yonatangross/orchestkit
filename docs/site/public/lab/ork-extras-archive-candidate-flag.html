@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>25 ork-extras skills flagged as archive candidates, nothing moved</title>
-<meta name="description" content="Which 25 skills of the opt-in ork-extras pack carry the archive-candidate flag, what the flag does and does not do, and the 16 and 9 split if only the library skills should carry it.">
+<title>ork-extras archive-candidate flag after ork-1130 (30.11.2026)</title>
+<meta name="description" content="After ork-1130 item 4 (30.11.2026): 24 ork-extras skills cleared the archive-candidate flag because skills.sh shows 100+ installs; portless (76 installs) keeps the flag. Nothing moved.">
 <style>
   :root{--pg-bg:oklch(19% .012 265);--pg-panel:oklch(23% .014 265);--pg-edge:oklch(32% .016 265);--pg-ink:oklch(94% .006 265);--pg-dim:oklch(72% .02 265);--pg-accent:oklch(83% .09 225);--pg-well:oklch(16% .01 265);--status-ok:#4ade80;--status-warn:#fbbf24;--mono:ui-monospace,SFMono-Regular,Menlo,monospace}
   *{box-sizing:border-box}
@@ -23,52 +23,77 @@
   .chip{background:var(--pg-well);border:1px solid var(--pg-edge);border-radius:999px;padding:.1rem .6rem;font-size:.75rem}
   .warn{color:var(--status-warn)} .ok{color:var(--status-ok)}
   code{background:var(--pg-well);padding:.05rem .3rem;border-radius:4px}
+  table{width:100%;border-collapse:collapse;font-size:.78rem;margin-top:.6rem}
+  th,td{border:1px solid var(--pg-edge);padding:.35rem .5rem;text-align:left}
+  th{color:var(--pg-dim);font-weight:600}
   @media (prefers-reduced-motion:reduce){*{transition:none;animation:none}}
 </style>
-<!-- ork-lab-head:start --><meta property="og:type" content="website"><meta property="og:site_name" content="OrchestKit"><meta property="og:title" content="25 ork-extras skills flagged as archive candidates, nothing moved"><meta property="og:description" content="Which 25 skills of the opt-in ork-extras pack carry the archive-candidate flag, what the flag does and does not do, and the 16 and 9 split if only the library skills should carry it."><meta property="og:url" content="https://orchestkit.dev/lab/ork-extras-archive-candidate-flag.html"><meta property="og:image" content="https://orchestkit.dev/opengraph-image"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="25 ork-extras skills flagged as archive candidates, nothing moved"><meta name="twitter:description" content="Which 25 skills of the opt-in ork-extras pack carry the archive-candidate flag, what the flag does and does not do, and the 16 and 9 split if only the library skills should carry it."><meta name="twitter:image" content="https://orchestkit.dev/opengraph-image"><!-- ork-lab-head:end --></head>
+<!-- ork-lab-head:start --><meta property="og:type" content="website"><meta property="og:site_name" content="OrchestKit"><meta property="og:title" content="ork-extras archive-candidate flag after ork-1130 (30.11.2026)"><meta property="og:description" content="After ork-1130 item 4: 24 ork-extras skills cleared the archive-candidate flag at 100+ skills.sh installs; portless (76) keeps it. Nothing moved."><meta property="og:url" content="https://orchestkit.dev/lab/ork-extras-archive-candidate-flag.html"><meta property="og:image" content="https://orchestkit.dev/opengraph-image"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="ork-extras archive-candidate flag after ork-1130 (30.11.2026)"><meta name="twitter:description" content="After ork-1130 item 4: 24 ork-extras skills cleared the archive-candidate flag at 100+ skills.sh installs; portless (76) keeps it. Nothing moved."><meta name="twitter:image" content="https://orchestkit.dev/opengraph-image"><!-- ork-lab-head:end --></head>
 <body><main>
-<h1>25 ork-extras skills flagged as archive candidates, nothing moved</h1>
-<p class="sub">One frontmatter field is added to 25 skills of the opt-in ork-extras pack. It is a flag only: no skill is moved, renamed, removed or hidden, no description changes, and the pack manifest is unchanged.</p>
+<h1>ork-extras archive-candidate flag after ork-1130 (30.11.2026)</h1>
+<p class="sub">Operator pick on ork-1130 (measured 30.11.2026): keep all 25 skills in ork-extras; remove the archive-candidate flag from the 24 with 100+ skills.sh installs; portless (76 installs) keeps it. No skill moved, renamed, removed or hidden.</p>
 
-<section><h2>1 / The flag</h2>
+<section><h2>1 / The flag (unchanged semantics)</h2>
 <div class="out">metadata:
   archive-candidate: "pending an outside usage signal"</div>
-<p>A skill is archived, if ever, only after a usage signal from outside this repository exists. Until then the flag changes nothing at run time. The core listing total is unchanged, since the field is not part of the listed description, and no skill count changes.</p>
+<p>Still a metadata field only. A skill is archived, if ever, only after a usage signal from outside this repository. skills.sh cumulative installs counted as the outside signal for the 24 cleared skills.</p>
 </section>
 
-<section><h2>2 / Which skills carry it</h2>
-<label for="group">Group</label>
-<select id="group">
-  <option value="all">All 25 flagged</option>
-  <option value="lib">Library patterns (the first 16 in the pack manifest)</option>
-  <option value="dom">Domain guides (the other 9)</option>
-</select>
-<div class="chips" id="chips"></div>
-<p id="tally"></p>
-<p>Not flagged: <code>design-stylecards</code>, the 26th skill of the pack, which has logged use.</p>
+<section><h2>2 / All 25 originally flagged (skills.sh installs, action)</h2>
+<table id="rows">
+<thead><tr><th>Skill</th><th>skills.sh installs</th><th>Action</th></tr></thead>
+<tbody></tbody>
+</table>
+<p>Not flagged (before or after): <code>design-stylecards</code>, the 26th pack skill with logged local use.</p>
 </section>
 
-<section><h2>3 / Why a flag and not a move</h2>
-<p>The pack shipped inside the core plugin until it was split out, and it is now an opt-in install. Usage logs on one machine therefore cannot see it, so a count of zero there is not evidence the skills are unused. The flag records that these are the first candidates to review and states the bar for acting on it, without removing anything an outside user may rely on.</p>
-<p class="warn">Not verified: which skills have outside users. No usage signal from outside the repository was available, which is the point of the flag. The group is read as all pack skills except design-stylecards. If only the library skills should carry the flag, drop the 9 domain guides.</p>
+<section><h2>3 / Still flagged</h2>
+<div class="chips" id="chips"><span class="chip">portless</span></div>
+<p id="tally">1 skill still carries archive-candidate (76 installs on skills.sh, under the 100 threshold).</p>
+</section>
+
+<section><h2>4 / Prompt</h2>
 <div class="out" id="cp"></div>
 <button id="copy" type="button">Copy as prompt</button>
 </section>
 
 <script>
-const LIB = ['ai-ui-generation','animation-motion-design','async-jobs','figma-design-handoff','i18n-date-patterns','langgraph','llm-integration','mcp-patterns','monitoring-observability','multimodal-llm','portless','rag-retrieval','storybook-testing','ui-components','vite-advanced','zustand-patterns'];
-const DOM = ['accessibility','agent-orchestration','distributed-systems','documentation-patterns','domain-driven-design','golden-dataset','interaction-patterns','release-management','responsive-patterns'];
-const sel = document.getElementById('group');
-function render() {
-  const names = sel.value === 'lib' ? LIB : sel.value === 'dom' ? DOM : LIB.concat(DOM);
-  document.getElementById('chips').replaceChildren(...names.map((n) => { const s = document.createElement('span'); s.className = 'chip'; s.textContent = n; return s; }));
-  document.getElementById('tally').textContent = names.length + ' shown of 25 (' + LIB.length + ' library patterns + ' + DOM.length + ' domain guides).';
-}
-sel.addEventListener('change', render);
-render();
-const PROMPT = 'In the orchestkit repo, list the skills whose SKILL.md carries metadata archive-candidate, and confirm design-stylecards is not one of them and that the count is 25.';
-document.getElementById('cp').textContent = PROMPT;
-document.getElementById('copy').addEventListener('click', () => navigator.clipboard.writeText(PROMPT));
+const ROWS = [
+  ["responsive-patterns",1534,"remove flag"],
+  ["rag-retrieval",1532,"remove flag"],
+  ["ui-components",1516,"remove flag"],
+  ["zustand-patterns",1496,"remove flag"],
+  ["agent-orchestration",1416,"remove flag"],
+  ["domain-driven-design",1308,"remove flag"],
+  ["langgraph",383,"remove flag"],
+  ["distributed-systems",302,"remove flag"],
+  ["monitoring-observability",262,"remove flag"],
+  ["multimodal-llm",248,"remove flag"],
+  ["vite-advanced",229,"remove flag"],
+  ["release-management",225,"remove flag"],
+  ["llm-integration",223,"remove flag"],
+  ["animation-motion-design",222,"remove flag"],
+  ["storybook-testing",219,"remove flag"],
+  ["accessibility",215,"remove flag"],
+  ["mcp-patterns",196,"remove flag"],
+  ["async-jobs",188,"remove flag"],
+  ["golden-dataset",187,"remove flag"],
+  ["i18n-date-patterns",181,"remove flag"],
+  ["interaction-patterns",155,"remove flag"],
+  ["documentation-patterns",142,"remove flag"],
+  ["figma-design-handoff",130,"remove flag"],
+  ["ai-ui-generation",117,"remove flag"],
+  ["portless",76,"keep flag"]
+];
+const tbody = document.querySelector("#rows tbody");
+tbody.replaceChildren(...ROWS.map((r) => {
+  const tr = document.createElement("tr");
+  tr.innerHTML = "<td><code>" + r[0] + "</code></td><td>" + r[1] + "</td><td>" + r[2] + "</td>";
+  return tr;
+}));
+const PROMPT = 'In the orchestkit repo, list skills whose SKILL.md carries metadata archive-candidate. Confirm design-stylecards is not one of them, that exactly one skill (portless) still has the flag among the original 25, and that the other 24 cleared skills do not.';
+document.getElementById("cp").textContent = PROMPT;
+document.getElementById("copy").addEventListener("click", () => navigator.clipboard.writeText(PROMPT));
 </script>
 </main><!-- ork-lab-chrome:start --><footer id="ork-lab-chrome" style="position:relative;z-index:2147483000;clear:both;box-sizing:border-box;width:100%;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 24px;margin:48px 0 0;padding:16px 24px;border:0;border-top:1px solid rgba(148,163,184,.25);background:#0d1017;color:#cbd5e1;font:14px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;text-align:left"><a href="/" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0;color:#f8fafc;font-weight:700">OrchestKit</a><nav aria-label="OrchestKit site" style="display:flex;flex-wrap:wrap;gap:8px 20px;margin:0;padding:0"><a href="/docs" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">Read the docs</a><a href="/docs/getting-started/installation" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">Install</a><a href="/docs/showcase/lab" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">More playgrounds</a><a href="https://github.com/yonatangross/orchestkit" rel="noopener" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">GitHub</a></nav></footer><script>(function(){var f=document.getElementById("ork-lab-chrome"),framed;try{framed=window.self!==window.top}catch(e){framed=true}if(framed){if(f)f.remove();return}var h=location.hostname;if(h==="localhost"||h==="127.0.0.1")return;try{var b=JSON.stringify({project_id:"orchestkit",events:[{name:"page_view",path:location.pathname,referrer:document.referrer||"",timestamp:new Date().toISOString()}]});if(navigator.sendBeacon){navigator.sendBeacon("/api/analytics",new Blob([b],{type:"application/json"}))}else{fetch("/api/analytics",{method:"POST",headers:{"Content-Type":"application/json"},body:b,keepalive:true}).catch(function(){return null})}}catch(e){return null}})();</script><!-- ork-lab-chrome:end --></body>
 </html>

@@ -6,7 +6,6 @@ description: Retrieval-Augmented Generation patterns for grounded LLM responses.
 user-invocable: false
 effort: high
 metadata:
-  archive-candidate: "pending an outside usage signal"
   owner-agent: "data-pipeline-engineer"
   category: mcp-enhancement
   version: "2.0.0"
