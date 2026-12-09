@@ -56,6 +56,10 @@ fi
 # this gate protects, it is stable regardless of what the suite does, and it
 # still goes red if the pattern file stops being honoured.
 SKIP_MARKER='Skipping version check for'
+# A non-zero local sha: an all-zero local sha is a branch DELETE, and the hook
+# (fix/prepush-skip-deletes) exits on a delete-only push before the version
+# gate runs, so a 0000 local sha would never reach the decision this arm reads.
+LOCAL_SHA=1111111111111111111111111111111111111111
 
 run_hook() {  # $1 = repo root to run in, $2 = branch (default RP_BRANCH)
     local out br="${2:-$RP_BRANCH}"
@@ -65,7 +69,7 @@ run_hook() {  # $1 = repo root to run in, $2 = branch (default RP_BRANCH)
     # inside the pre-commit lint step, and in a sandboxed worktree that hung
     # every commit touching src/hooks or src/skills for 5+ minutes (2026-09-12,
     # isolated by a 25s-alarm bisect of 19 lint scripts then 12 probes).
-    out=$(printf 'refs/heads/%s 0000 refs/heads/%s 0000\n' "$br" "$br" \
+    out=$(printf 'refs/heads/%s %s refs/heads/%s 0000\n' "$br" "$LOCAL_SHA" "$br" \
         | ( cd "$1" && ORK_PRE_PUSH_VERSION_GATE_ONLY=1 bash bin/git-hooks/pre-push origin https://example.invalid/x.git ) 2>&1)
     printf '%s\n' "$out" >&2
     # 0 = the version gate stood down for this branch, which is the contract.

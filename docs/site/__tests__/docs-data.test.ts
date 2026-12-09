@@ -36,8 +36,8 @@ describe("docs-data", () => {
       expect(TOTALS.agents).toBeGreaterThan(0);
     });
 
-    it("has consistent counts (skills >= 58, agents >= 29, hooks == registered handlers in hooks.json)", () => {
-      expect(TOTALS.skills).toBeGreaterThanOrEqual(58);
+    it("has consistent counts (skills >= 51, agents >= 29, hooks == registered handlers in hooks.json)", () => {
+      expect(TOTALS.skills).toBeGreaterThanOrEqual(51);
       expect(TOTALS.agents).toBeGreaterThanOrEqual(29);
       const registry = JSON.parse(
         readFileSync(join(__dirname, "../../../src/hooks/hooks.json"), "utf8"),

@@ -93,9 +93,9 @@ describe("approved visuals, numbered", () => {
     expect(container.querySelector('svg[role="img"]')).not.toBeNull(); // V5 path mark
   });
   it("V6 timeline links each release and marks the current one", () => {
-    const { container } = render(<ReleaseTimelineStrip entries={CHANGELOG_ENTRIES.slice(0, 3)} upcoming="11.0.1" />);
+    const { container } = render(<ReleaseTimelineStrip entries={CHANGELOG_ENTRIES.slice(0, 3)} upcoming="11.0.2" />);
     expect(container.querySelectorAll("a")).toHaveLength(3);
-    expect(container.querySelector('a[aria-current="true"]')?.textContent).toContain("11.0.0");
+    expect(container.querySelector('a[aria-current="true"]')?.textContent).toContain("11.0.1");
     expect(container.textContent).toContain("not released");
   });
   it("V4 legend names four tiers with emoji and word", () => {
