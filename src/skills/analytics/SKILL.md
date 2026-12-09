@@ -3,7 +3,7 @@ name: analytics
 license: MIT
 compatibility: "Claude Code 2.1.336+."
 description: "Local OrchestKit usage analytics: agent and skill frequency, hook timing, session replay, cost estimates, model delegation trends. Use when reviewing usage, performance or costs."
-argument-hint: "[agents|models|skills|hooks|teams|session|cost|trends|summary]"
+argument-hint: "[agents|models|skills|hooks|teams|session|cost|trends|summary|outcomes]"
 context: inherit
 user-invocable: false
 allowed-tools: "Bash Read Grep Glob AskUserQuestion"
@@ -42,6 +42,7 @@ Parse the user's argument to determine which report to show. If no argument prov
 | `cost` | Token cost estimation with cache savings | `stats-cache.json` | `references/cost-estimation.md` |
 | `trends` | Daily activity, model delegation, peak hours | `stats-cache.json` | `references/trends-analysis.md` |
 | `summary` | Unified view of all categories | All files | `references/jq-queries.md` |
+| `outcomes` | Grade one finished run of `commit`, `review-pr`, `create-pr` or `write-prd` on the artifact it left; write one local record. Local only, no network | `skill-outcomes.jsonl` | `references/outcomes.md` |
 | `otel` | CC 2.1.117 + 2.1.122 + 2.1.126 OTEL enrichments: top slash commands (user vs model), per-effort cost, effort-vs-success correlation, skill activation by trigger type, most-mentioned `@` targets | `~/.claude/otel/*.jsonl`, or user-named Loki + Prometheus endpoints after schema discovery | `references/otel-fields.md`, `references/otel-gateway-source.md` |
 
 ### Quick Start Example
@@ -73,6 +74,8 @@ jq -s 'group_by(.hook) | map({hook: .[0].hook, avg_ms: (map(.duration_ms) | add 
 
 **`otel`** — Render the OTEL panels: 3 from CC 2.1.117 (top slash commands user-vs-model, per-effort cost, effort-vs-success correlation), 3 from CC 2.1.119 (oversized inputs, pre/post latency, see `otel-fields.md`), 1 from CC 2.1.122 (most-mentioned `@` targets), and 1 from CC 2.1.126 (skill activation by trigger type). See `Read("references/otel-fields.md")` for queries, graceful-fallback rules, and panel semantics. Each panel falls back cleanly to "no OTEL data available (upgrade to CC ≥ X)" when its specific file is absent or empty — render only the panels with data.
 
+**`outcomes`**: run `node "${CLAUDE_SKILL_DIR}/scripts/outcomes.mjs"` as `record --skill <name> ...`, `setting get|set`, or `show`. It grades the artifact, never the agent's account, writes one line to `~/.claude/analytics/skill-outcomes.jsonl`, and makes no network call. Sharing is off by default and is turned on only by `setting set seats --yes`. Load `Read("references/outcomes.md")` for the arguments, the four graders and the record fields.
+
 ## Data-Quality Caveats — read before reporting any number
 
 Two measured defects in `agent-usage.jsonl` change what this file can honestly answer. Verified against 11,249 real rows on 2026-07-20.
@@ -91,6 +94,7 @@ Load `Read("references/data-locations.md")` for complete data source documentati
 |------|----------|
 | `agent-usage.jsonl` | Agent spawns — usable fields are `ts`, `pid`, `agent`, `success` only. `model`/`agent_name`/`output_len`/`duration_ms` are dead (#3034) and ~38% of rows are phantoms (#3035) |
 | `skill-usage.jsonl` | Skill invocations |
+| `skill-outcomes.jsonl` | One graded record per `outcomes record` run (pass, fail or unknown) |
 | `hook-timing.jsonl` | Hook execution timing and failure rates |
 | `session-summary.jsonl` | Session end summaries |
 | `task-usage.jsonl` | Task completions |
@@ -119,6 +123,7 @@ Each category has individual rule files in `rules/` loaded on-demand:
 | `references/cost-estimation.md` | Pricing table, cost formula, daily cost queries |
 | `references/trends-analysis.md` | Daily activity, model delegation, peak hours queries |
 | `references/data-locations.md` | All data sources, file formats, CC session structure |
+| `references/outcomes.md` | The `outcomes` subcommand: arguments, graders, record fields, setting and consent |
 | `references/otel-fields.md` | CC 2.1.117 OTEL fields (command_name, command_source, effort), queries, and dashboard panels |
 
 ## Important Notes
