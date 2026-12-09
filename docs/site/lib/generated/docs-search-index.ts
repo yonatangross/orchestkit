@@ -598,7 +598,7 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
   {
     "url": "/docs/reference/skills/assess",
     "title": "Assess",
-    "description": "Rates code, designs or approaches 0-10 across quality dimensions with pros, cons and fixes. Use when evaluating or comparing options. Not for fixing or building (use implement or fix-issue), PR review (use review-pr) or running tests (use verify)."
+    "description": "Rates code, designs or approaches 0-10 across quality dimensions with pros, cons and fixes. Use when evaluating or comparing options. The first word \\\"decision\\\" instead builds a scored decision playground page (spec.json, share.html, decision, issue and memory stubs) for choosing between options. Not for fixing or building (use implement or fix-issue), PR review (use review-pr) or running tests (use verify)."
   },
   {
     "url": "/docs/reference/skills/auto",

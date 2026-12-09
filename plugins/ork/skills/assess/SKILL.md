@@ -2,17 +2,17 @@
 name: assess
 license: MIT
 compatibility: "Claude Code 2.1.336+. Requires memory MCP server."
-description: "Rates code, designs or approaches 0-10 across quality dimensions with pros, cons and fixes. Use when evaluating or comparing options. Not for fixing or building (use implement or fix-issue), PR review (use review-pr) or running tests (use verify)."
+description: "Rates code, designs or approaches 0-10 across quality dimensions with pros, cons and fixes. Use when evaluating or comparing options. The first word "decision" instead builds a scored decision playground page (spec.json, share.html, decision, issue and memory stubs) for choosing between options. Not for fixing or building (use implement or fix-issue), PR review (use review-pr) or running tests (use verify)."
 user-invocable: true
 allowed-tools: "AskUserQuestion Read Write Grep Glob Agent Workflow TaskCreate TaskUpdate TaskList ToolSearch mcp__memory__search_nodes Bash"
 skills: [chain-patterns]
-argument-hint: "[code-path-or-topic] [--render=markdown|json-render|both] [--effort=low|medium|high|xhigh]"
+argument-hint: "[code-path-or-topic] [--render=markdown|json-render|both] [--effort=low|medium|high|xhigh] | decision <new|from-brainstorm|validate|stubs|share|build|update|list>"
 effort: high
 model: sonnet
 metadata:
   category: document-asset-creation
   mcp-server: memory
-  version: "1.9.0"
+  version: "1.10.0"
   author: "OrchestKit"
   complexity: "high"
   tags: "assessment, evaluation, quality, comparison, pros-cons, rating"
@@ -44,6 +44,10 @@ assess frontend/src/components/Dashboard
 > `xhigh` silently falls back to `high` on a model that does not implement it: no error, no log line. `doctor` Category 14 reports this, and only when it can positively prove the active model lacks the tier.
 
 ---
+
+## Decision mode
+
+When the first word of `$ARGUMENTS` is `decision`, skip the rating workflow below and build a decision playground instead: a scored side-by-side page for comparing options, with the stubs to log and file the choice. Subcommands: `new`, `from-brainstorm`, `validate`, `stubs`, `share`, `build`, `update`, `list`. Load `Read("references/decision-mode.md")` for the spec format, the rules and the files written, then run `python3 "${CLAUDE_SKILL_DIR}/scripts/decision/decision.py" <subcommand>`. The mode runs inline, and `jsonschema` must be installed (`pip install jsonschema`).
 
 ## Argument Resolution
 

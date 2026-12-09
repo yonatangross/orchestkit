@@ -111,9 +111,9 @@ export const SKILLS: Record<string, SkillMeta> = {
   },
   "assess": {
     "name": "assess",
-    "description": "Rates code, designs or approaches 0-10 across quality dimensions with pros, cons and fixes. Use when evaluating or comparing options. Not for fixing or building (use implement or fix-issue), PR review (use review-pr) or running tests (use verify).",
-    "version": "1.9.0",
-    "sha256": "f9d2d2d8a94211186036b0011dfe40e5ecb66c77cb49ad0bd0af2dc179c77e10",
+    "description": "Rates code, designs or approaches 0-10 across quality dimensions with pros, cons and fixes. Use when evaluating or comparing options. The first word \"decision\" instead builds a scored decision playground page (spec.json, share.html, decision, issue and memory stubs) for choosing between options. Not for fixing or building (use implement or fix-issue), PR review (use review-pr) or running tests (use verify).",
+    "version": "1.10.0",
+    "sha256": "529c47375255495474666fc4836b414141ad7853a47b155127c0a5747495f56a",
     "author": "OrchestKit",
     "tags": [
       "assessment",
@@ -154,6 +154,7 @@ export const SKILLS: Record<string, SkillMeta> = {
         "claude-code.md",
         "dashboard-example.json",
         "dashboard-spec.md",
+        "decision-mode.md",
         "improvement-prioritization.md",
         "orchestration-mode.md",
         "phase-templates.md",
@@ -166,6 +167,7 @@ export const SKILLS: Record<string, SkillMeta> = {
         "comparison-table.md"
       ],
       "scripts": [
+        "decision",
         "memory_writeback.py",
         "render-spec.mjs"
       ],
