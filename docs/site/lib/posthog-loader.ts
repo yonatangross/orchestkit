@@ -75,6 +75,11 @@ function isIngestRequest(input: unknown): boolean {
  * is pending or queued did not stop it in a real browser. So every request to /ingest is checked here, when it is made:
  * after a withdrawal it is answered locally as sent, so the SDK drops it instead of retrying it, and nothing leaves.
  * Only /ingest is touched. Installed once, around whatever fetch and sendBeacon the page has at that moment.
+ *
+ * ORDER MATTERS: posthog-js copies globalThis.fetch into a module constant when it is first evaluated, and its batch
+ * sender calls that copy. So the SDK must be evaluated after this runs, which holds because the dynamic import in load()
+ * is the only runtime import of it. A static import anywhere else would evaluate it first and the batch flush after a
+ * Decline would go through the unwrapped fetch. Enforced by __tests__/posthog-import-scan.test.ts.
  */
 function installIngestGuard(): void {
 	if (guardInstalled || typeof window === "undefined") return;
@@ -393,7 +398,10 @@ export function startPostHog(
 			// The SDK fetches its remote config at init and asks for flags when it arrives. A Decline while that is
 			// pending must not let the flags request (distinct id, device id) start afterwards: it is read from the
 			// config when it is made, so switching it off here stops it.
-			client.set_config({ advanced_disable_flags: true });
+			// The remote config can also start extension scripts (surveys, dead clicks, web vitals), each a script load that
+			// carries the page Referer and that the fetch guard cannot see: the cookieless set switches them off. The
+			// re-Allow below restores the consented value of every one of these keys.
+			client.set_config({ advanced_disable_flags: true, ...PAGEVIEW_ONLY });
 			client.opt_out_capturing();
 			mode = "off";
 			withdrawn = true;

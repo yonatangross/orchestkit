@@ -82,7 +82,10 @@ export function addressWithoutQuery(address: string): string {
 }
 
 /** Punctuation that wraps an address in prose or in a stack frame and is not part of it: closing brackets, quotes, stops. */
-const WRAPPING = /[)'"\]>.,;]+$/;
+const WRAPPING = /[)'"`\]}>.,;]+$/;
+
+/** What may stand right before a path token: the start, a space, a quote, a bracket, a backtick, or = ; : , | < > */
+const BEFORE_PATH = "(^|[\\s(\"'`\\[{<>=;:,|])";
 
 /** The trailing :line:column of a stack frame. */
 const LOCATION = /(?::\d+){1,2}$/;
@@ -102,12 +105,18 @@ function cutAddressToken(token: string): string {
 
 /**
  * Free text (an error message, a stack) with the query string and fragment cut from every address in it: http(s)
- * addresses, and paths that start with a slash after a space, a quote or an opening bracket. A trailing :line:column is
- * kept, so a stack frame still says where the error was: https://x/docs?q=a:12:5 becomes https://x/docs:12:5.
+ * addresses, paths that start with a slash, and a host with a path and no scheme (orchestkit.dev/docs?q=x), whatever
+ * character comes before them. A trailing :line:column is kept, so a stack frame still says where the error was:
+ * https://x/docs?q=a:12:5 becomes https://x/docs:12:5.
  */
 export function stripAddressDetails(text: string): string {
 	const withScheme = text.replace(/https?:\/\/\S+/g, cutAddressToken);
-	return withScheme.replace(/(^|[\s("'\[])(\/\S*[?#]\S*)/g, (_match, before: string, token: string) => before + cutAddressToken(token));
+	const withPath = withScheme.replace(new RegExp(`${BEFORE_PATH}(\\/\\S*[?#]\\S*)`, "g"), (_match, before: string, token: string) => before + cutAddressToken(token));
+	// A host needs a dot and a letter-only top level, so 3/4? and and/or? and v1.2/3? are not addresses.
+	return withPath.replace(
+		new RegExp(`${BEFORE_PATH}([A-Za-z0-9-]+(?:\\.[A-Za-z0-9-]+)*\\.[A-Za-z]{2,}(?::\\d+)?\\/\\S*[?#]\\S*)`, "g"),
+		(_match, before: string, token: string) => before + cutAddressToken(token),
+	);
 }
 
 /** True when an address carries a query mark or a fragment, empty ones included. */

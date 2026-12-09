@@ -327,6 +327,16 @@ describe("stripAddressDetails", () => {
 		["a relative path with a parenthesis inside parentheses", "(see /docs/guide(v2)?q=1)", "(see /docs/guide(v2))"],
 		["a quoted relative path with an apostrophe", "bad '/docs/what's-new?q=1' here", "bad '/docs/what's-new' here"],
 		["a quoted address", 'failed "https://x.test/a?q=1" twice', 'failed "https://x.test/a" twice'],
+		// A path token is cut whatever character comes before it, not only after a space, a quote or "(".
+		["after an equals sign", "url=/docs?q=CURRENT", "url=/docs"],
+		["in square brackets", "[/docs?q=CURRENT#F]", "[/docs]"],
+		["in backticks", "`/docs?q=1` failed", "`/docs` failed"],
+		["after a colon", "path:/docs?q=CURRENT", "path:/docs"],
+		["in a Next.js redirect digest", "NEXT_REDIRECT;replace;/docs?q=CURRENT;307;", "NEXT_REDIRECT;replace;/docs;"],
+		["after a comma in braces", '{from:"x",to:/docs?q=1}', '{from:"x",to:/docs}'],
+		["a host and a path with no scheme", "orchestkit.dev/docs?q=CURRENT", "orchestkit.dev/docs"],
+		["a host, a port and a path with no scheme", "see orchestkit.dev:3000/docs?q=1 now", "see orchestkit.dev:3000/docs now"],
+		["a version and a fraction are not addresses", "v1.2/3? and/or? 3/4?", "v1.2/3? and/or? 3/4?"],
 		["an address at the end of a sentence", "could not open https://x.test/a?q=1.", "could not open https://x.test/a."],
 		["an address with an apostrophe and parentheses in a frame", "at fn (https://x.test/d/it's(v2)?q=9:3:4)", "at fn (https://x.test/d/it's(v2):3:4)"],
 	])("%s", (_name, input, expected) => {

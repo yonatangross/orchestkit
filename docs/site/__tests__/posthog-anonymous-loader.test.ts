@@ -122,6 +122,11 @@ describe("PostHog before_send and the anonymous rule", () => {
 		window.dispatchEvent(new Event(CONSENT_EVENT));
 		await vi.waitFor(() => expect(ph.opt_out_capturing).toHaveBeenCalled());
 		expect(ph.set_config).toHaveBeenCalledWith(expect.objectContaining({ advanced_disable_flags: true }));
+		// The remote config can still start extension scripts (surveys, dead clicks, web vitals); each is a script load
+		// that carries the page Referer, which the fetch guard cannot see. The local config wins over the remote one.
+		expect(ph.set_config).toHaveBeenCalledWith(
+			expect.objectContaining({ disable_surveys: true, capture_dead_clicks: false, capture_performance: false }),
+		);
 	});
 
 	// The withdraw branch switches the flags request off on the live config; a client that started consented has no
