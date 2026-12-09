@@ -37,6 +37,7 @@ import {
 	getAnalyticsConsent,
 } from "@/lib/analytics-consent";
 import { isNotFoundPage, pathnameOf } from "@/lib/page-not-found";
+import { anonymousPostHogEvent } from "@/lib/posthog-anonymous";
 
 export type PostHogInitOptions = Record<string, unknown>;
 
@@ -46,6 +47,16 @@ export const CONSENTED_PERSISTENCE = "localStorage+cookie";
 // "cookieless": capturing page views with nothing stored. "consented":
 // capturing with consent. "off": loaded but not capturing (declined or withdrawn).
 type Mode = "cookieless" | "consented" | "off";
+
+// True from just before the cookieless client starts until the visitor allows analytics. posthog-js captures the
+// first page view inside init(), before `mode` is set, so the rule keys on this flag and not on `mode`.
+let anonymousClient = false;
+
+/** before_send: the 404 rule for every client, and the anonymous rule for the cookieless one. */
+function beforeSend(event: CaptureResult | null): CaptureResult | null {
+	const kept = dropNotFoundPageview(event);
+	return kept && anonymousClient ? anonymousPostHogEvent(kept) : kept;
+}
 
 /** Drop the automatic $pageview while the 404 page is in the document. */
 function dropNotFoundPageview(event: CaptureResult | null): CaptureResult | null {
@@ -84,7 +95,7 @@ const BASE_OPTIONS: PostHogInitOptions = {
 	// A dead link is not a page view: the 404 reports `page_not_found` instead
 	// (capturePageNotFound below). Set here so the cookieless and the consented
 	// client both drop it.
-	before_send: dropNotFoundPageview,
+	before_send: beforeSend,
 };
 
 // Every SDK feature that would send something other than $pageview before
@@ -174,6 +185,7 @@ async function load(
 		const choice: AnalyticsConsent | null = getAnalyticsConsent();
 		if (choice === "declined") return;
 		if (choice === "accepted") {
+			anonymousClient = false;
 			posthog.init(key, {
 				...BASE_OPTIONS,
 				// Safety net: capture starts only through the opt-in below.
@@ -191,6 +203,7 @@ async function load(
 			onConsentChange?.(true);
 			return;
 		}
+		anonymousClient = true;
 		posthog.init(key, { ...BASE_OPTIONS, ...options, ...COOKIELESS_OVERRIDES });
 		client = posthog;
 		mode = "cookieless";
@@ -253,6 +266,7 @@ export function startPostHog(
 				// What instrumentation-client.ts passes for the consented client.
 				person_profiles: "identified_only",
 			});
+			anonymousClient = false;
 			client.opt_in_capturing();
 			mode = "consented";
 			onConsentChange?.(true);
