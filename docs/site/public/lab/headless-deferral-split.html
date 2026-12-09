@@ -1,0 +1,620 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Headless deferral: how a command is split and held</title>
+<meta name="description" content="Type a shell command and see how OrchestKit's headless deferral splits it into commands and whether it holds it for human approval.">
+<style>
+:root {
+  color-scheme: light;
+  --bg: #fffaf0;
+  --surface: #ffffff;
+  --raised: #f6efe0;
+  --ink: #2a2520;
+  --muted: #6b6258;
+  --line: #e3d8c2;
+  --gold: #b3862a;
+  --gold-deep: #8a6415;
+  --gold-wash: #f3e3b8;
+  --held: #b3261e;
+  --held-wash: #fbe3e0;
+  --ok: #1f7a46;
+  --ok-wash: #dff2e6;
+  --radius: 0.625rem;
+  --sans: Geist, ui-sans-serif, system-ui, sans-serif;
+  --mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+:root.dark {
+  color-scheme: dark;
+  --bg: #221b22;
+  --surface: #2b222b;
+  --raised: #342a34;
+  --ink: #f6eff6;
+  --muted: #b9aab9;
+  --line: #4a3d4a;
+  --gold: #e0b45a;
+  --gold-deep: #f0cd85;
+  --gold-wash: #4a3a1c;
+  --held: #ff8c80;
+  --held-wash: #4a2220;
+  --ok: #7fd8a3;
+  --ok-wash: #1d3a2a;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 450 15px/1.55 var(--sans); }
+a { color: var(--gold-deep); }
+:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+header.top { padding: 28px clamp(16px, 4vw, 40px) 8px; display: flex; gap: 16px; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; }
+h1 { margin: 0 0 6px; font-size: clamp(1.6rem, 1.2rem + 1.6vw, 2.2rem); line-height: 1.15; letter-spacing: -0.03em; font-weight: 700; }
+.lead { margin: 0; max-width: 62ch; color: var(--muted); }
+.shell { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 28px; padding: 12px clamp(16px, 4vw, 40px) 64px; max-width: 1180px; margin: 0 auto; }
+nav.rail { position: sticky; top: 16px; align-self: start; display: flex; flex-direction: column; gap: 2px; font-size: 13px; }
+nav.rail a { text-decoration: none; color: var(--muted); padding: 6px 10px; border-left: 3px solid var(--line); }
+nav.rail a:hover, nav.rail a.on { color: var(--ink); border-left-color: var(--gold); background: var(--raised); }
+@media (max-width: 1000px) {
+  .shell { grid-template-columns: 1fr; }
+  nav.rail { position: static; flex-direction: row; flex-wrap: wrap; }
+}
+section { margin: 0 0 36px; scroll-margin-top: 16px; }
+h2 { margin: 0 0 10px; font-size: 1.15rem; letter-spacing: -0.01em; font-weight: 620; }
+h2 .n { display: inline-block; min-width: 2.2em; color: var(--gold); font-family: var(--mono); font-weight: 500; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; }
+label { display: block; font-weight: 500; margin: 0 0 4px; }
+.hint { color: var(--muted); font-size: 13px; margin: 4px 0 0; }
+textarea, input[type=text] { width: 100%; font: 450 14px/1.45 var(--mono); color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; }
+textarea { min-height: 112px; resize: vertical; }
+.row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-top: 12px; }
+button { font: 500 13px var(--sans); color: var(--ink); background: var(--raised); border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; cursor: pointer; min-height: 36px; }
+button:hover { border-color: var(--gold); }
+button.primary { background: var(--gold); color: #1d1608; border-color: var(--gold); font-weight: 620; }
+.badge { display: inline-block; font: 700 13px var(--mono); letter-spacing: 0.06em; padding: 6px 12px; border-radius: 999px; }
+.badge.held { background: var(--held-wash); color: var(--held); border: 1px solid var(--held); }
+.badge.free { background: var(--ok-wash); color: var(--ok); border: 1px solid var(--ok); }
+.badge.idle { background: var(--raised); color: var(--muted); border: 1px solid var(--line); }
+.verdict { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; margin-bottom: 8px; }
+.reason { font-family: var(--mono); font-size: 13px; color: var(--ink); word-break: break-word; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th { text-align: left; font-weight: 500; color: var(--muted); padding: 6px 8px; border-bottom: 1px solid var(--line); }
+td { padding: 7px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+td.mono, .mono { font-family: var(--mono); }
+td.cand { font-family: var(--mono); word-break: break-word; white-space: pre-wrap; }
+tr.win td { background: var(--gold-wash); }
+.tag { font-family: var(--mono); font-size: 11px; padding: 2px 6px; border-radius: 6px; background: var(--raised); border: 1px solid var(--line); color: var(--muted); }
+.tag.bad { color: var(--held); border-color: var(--held); background: var(--held-wash); }
+.tag.good { color: var(--ok); border-color: var(--ok); background: var(--ok-wash); }
+.presets { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px; margin-top: 8px; }
+.presets button { text-align: left; display: flex; gap: 8px; align-items: baseline; justify-content: space-between; }
+.group-title { margin: 16px 0 0; font-weight: 620; font-size: 13px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+.suite { margin-top: 12px; font-size: 13px; }
+.note { border-left: 3px solid var(--gold); background: var(--gold-wash); padding: 10px 12px; border-radius: 0 8px 8px 0; font-size: 13px; margin: 0 0 14px; }
+ul.folds { margin: 0; padding-left: 18px; }
+ul.folds li { margin: 5px 0; }
+code { font-family: var(--mono); font-size: 0.92em; background: var(--raised); padding: 1px 5px; border-radius: 5px; }
+.theme { align-self: center; }
+.sr { position: absolute; left: -9999px; }
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+</style>
+<!-- ork-lab-head:start --><meta property="og:type" content="website"><meta property="og:site_name" content="OrchestKit"><meta property="og:title" content="Headless deferral: how a command is split and held"><meta property="og:description" content="Type a shell command and see which commands the headless deferral finds in it, which pattern holds it, and why."><meta property="og:url" content="https://orchestkit.dev/lab/headless-deferral-split.html"><meta property="og:image" content="https://orchestkit.dev/opengraph-image"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Headless deferral: how a command is split and held"><meta name="twitter:description" content="Type a shell command and see which commands the headless deferral finds in it, which pattern holds it, and why."><meta name="twitter:image" content="https://orchestkit.dev/opengraph-image"><!-- ork-lab-head:end --></head>
+<body>
+<header class="top">
+  <div>
+    <h1>Headless deferral: how a command is split and held</h1>
+    <p class="lead">In a headless run, OrchestKit pauses a command that matches a risky pattern (a force push, a publish, a deploy) until a human approves it. Type a command below and see the commands the hook finds in it, and which pattern holds it.</p>
+  </div>
+  <button class="theme" id="theme" type="button" aria-pressed="false">Dark mode</button>
+</header>
+
+<div class="shell">
+  <nav class="rail" aria-label="Sections">
+    <a href="#try" class="on">1 Try a command</a>
+    <a href="#result">2 What the hook sees</a>
+    <a href="#cases">3 The 14 test cases</a>
+    <a href="#folds">4 Also in this branch</a>
+    <a href="#prompt">5 Copy as prompt</a>
+  </nav>
+
+  <main>
+    <p class="note">This page is a model of <code>src/hooks/src/permission/headless-defer.ts</code> and the shell reader in <code>src/hooks/src/lib/shell-words.ts</code>. Both files were last changed in commit <code>4c67e1e4e5</code> (a command is now held on any line). It is a copy of the logic in plain JavaScript, not the hook itself: if those files change, this page can fall behind and nothing checks it.</p>
+
+    <section id="try">
+      <h2><span class="n">01</span>Try a command</h2>
+      <div class="card">
+        <label for="cmd">Bash command</label>
+        <textarea id="cmd" spellcheck="false" autocomplete="off">echo start
+git push --force origin main</textarea>
+        <label for="extra" style="margin-top:12px">Extra patterns (ORCHESTKIT_DEFER_TOOLS, comma separated, optional)</label>
+        <input type="text" id="extra" spellcheck="false" autocomplete="off" placeholder="Bash(make deploy*),Bash(ansible-playbook*)">
+        <p class="hint">Extra patterns only add to the defaults. One over 256 characters, or with more than 16 wildcards, is ignored.</p>
+        <div class="row">
+          <label style="display:flex;gap:8px;align-items:center;margin:0;font-weight:450"><input type="checkbox" id="headless" checked> Treat this as a headless run</label>
+          <button class="primary" id="run" type="button">Check this command</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="result">
+      <h2><span class="n">02</span>What the hook sees</h2>
+      <div class="card" aria-live="polite">
+        <div class="verdict"><span class="badge idle" id="badge">NOT RUN YET</span><span class="reason" id="reason"></span></div>
+        <p class="hint" id="parse"></p>
+        <h3 style="margin:14px 0 6px;font-size:14px">1. The strings a pattern is tried against</h3>
+        <table><thead><tr><th>#</th><th>Candidate</th><th>Where it came from</th><th>First pattern that holds it</th></tr></thead><tbody id="cands"></tbody></table>
+        <h3 style="margin:18px 0 6px;font-size:14px">2. The patterns, in order (first hit wins)</h3>
+        <table><thead><tr><th>Pattern</th><th>Source</th><th>Status</th><th>Matching candidate</th></tr></thead><tbody id="pats"></tbody></table>
+      </div>
+    </section>
+
+    <section id="cases">
+      <h2><span class="n">03</span>The 14 test cases</h2>
+      <p class="hint" style="margin-top:0">These are the cases in <code>headless-defer.test.ts</code> (10 held, 4 not held). Click one to load it above.</p>
+      <div class="group-title">Held</div>
+      <div class="presets" id="held"></div>
+      <div class="group-title">Not held</div>
+      <div class="presets" id="free"></div>
+      <div class="group-title">Pattern caps (extra patterns)</div>
+      <div class="presets" id="caps"></div>
+      <div class="row"><button type="button" id="suite">Run all 14 and compare with the test file</button></div>
+      <div class="suite" id="suiteOut"></div>
+    </section>
+
+    <section id="folds">
+      <h2><span class="n">04</span>Also in this branch</h2>
+      <div class="card">
+        <ul class="folds">
+          <li><b>fix/review-post-gate-flake</b>: the slow <code>core.hooksPath</code> test gets a 15 s timeout (3.99 s measured on its own, against the 5 s default).</li>
+          <li><b>fix/readme-ork-extras</b>: the README no longer tells people to install the removed <code>ork-extras</code> plugin.</li>
+          <li><b>chore/lean-ci-followups</b>: updates the heavy-scope script, the lean-CI wiring checker and its test, and the workflow that uses them.</li>
+          <li><b>fix/hook-cut-followups</b>: the deferral you just tried, plus a fail-closed runner test and a README entry.</li>
+          <li><b>chore/testdiet-convert-wave1b, wave1c, wave1d</b>: hook tests move to the real runner; the dead cost estimator and the old hook toggle test are removed, and a test pins the gates whose loss would loosen CI.</li>
+          <li><b>models.vocab.json comment</b>: stops naming the deleted cost estimator and says what really reads the table.</li>
+        </ul>
+      </div>
+    </section>
+
+    <section id="prompt">
+      <h2><span class="n">05</span>Copy as prompt</h2>
+      <div class="card">
+        <p class="hint" style="margin-top:0">Copies what you tried and what the model said, as text a session can act on.</p>
+        <div class="row"><button class="primary" id="copy" type="button">Copy as prompt</button><span class="hint" id="copied" role="status"></span></div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script id="model">
+'use strict';
+// Port of src/hooks/src/lib/shell-words.ts and src/hooks/src/permission/headless-defer.ts.
+// The code is the same; only the types are dropped.
+const LITERAL_DOLLAR = '\u0000';
+const SEPARATORS = new Set([';', '\n', '&', '|', '(', ')']);
+
+function readCommand(command) {
+  const segments = [];
+  let seg = { words: [], writes: [], piped: false, hereStrings: [] };
+  let word = '';
+  let hasWord = false;
+  let redirect = null;
+  const heredocs = [];
+
+  const endWord = () => {
+    if (!hasWord) return;
+    if (redirect === 'write') seg.writes.push(word);
+    else if (redirect === 'heredoc') heredocs.push(word);
+    else if (redirect === 'herestring') seg.hereStrings.push(word);
+    else if (redirect === null) seg.words.push(word);
+    redirect = null;
+    word = '';
+    hasWord = false;
+  };
+  const endSegment = (piped) => {
+    endWord();
+    seg.piped = piped;
+    if (seg.words.length > 0 || seg.writes.length > 0 || seg.hereStrings.length > 0) segments.push(seg);
+    seg = { words: [], writes: [], piped: false, hereStrings: [] };
+  };
+
+  for (let i = 0; i < command.length; i++) {
+    const c = command[i];
+    if (c === "'") {
+      const end = command.indexOf("'", i + 1);
+      if (end < 0) return null;
+      word += command.slice(i + 1, end).replaceAll('$', LITERAL_DOLLAR);
+      hasWord = true;
+      i = end;
+    } else if (c === '"') {
+      let j = i + 1;
+      for (; j < command.length && command[j] !== '"'; j++) {
+        if (command[j] === '\\' && '"\\$`\n'.includes(command[j + 1] ?? '')) {
+          j++;
+          word += command[j] === '$' ? LITERAL_DOLLAR : command[j];
+        } else {
+          word += command[j];
+        }
+      }
+      if (j >= command.length) return null;
+      hasWord = true;
+      i = j;
+    } else if (c === '\\') {
+      const next = command[++i];
+      if (next !== undefined && next !== '\n') {
+        word += next === '$' ? LITERAL_DOLLAR : next;
+        hasWord = true;
+      }
+    } else if (c === '#' && !hasWord) {
+      const end = command.indexOf('\n', i);
+      i = end < 0 ? command.length : end - 1;
+    } else if (c === '$' && command[i + 1] === '(') {
+      let depth = 0;
+      let j = i + 1;
+      for (; j < command.length; j++) {
+        const ch = command[j];
+        if (ch === "'" || ch === '"') {
+          let k = j + 1;
+          while (k < command.length && command[k] !== ch) k += ch === '"' && command[k] === '\\' ? 2 : 1;
+          if (k >= command.length) return null;
+          j = k;
+        } else if (ch === '\\') j++;
+        else if (ch === '(') depth++;
+        else if (ch === ')' && --depth === 0) break;
+      }
+      if (j >= command.length) return null;
+      word += command.slice(i, j + 1);
+      hasWord = true;
+      i = j;
+    } else if (c === '>') {
+      const fd = /^\d$/.test(word) ? word : '1';
+      if (/^\d$/.test(word)) {
+        word = '';
+        hasWord = false;
+      }
+      endWord();
+      if (command[i + 1] === '>' || command[i + 1] === '|') i++;
+      if (command[i + 1] === '&') {
+        i++;
+        redirect = 'read';
+      } else {
+        redirect = fd === '1' ? 'write' : 'other';
+      }
+    } else if (c === '<') {
+      endWord();
+      if (command[i + 1] === '<' && command[i + 2] !== '<') {
+        i++;
+        if (command[i + 1] === '-') i++;
+        redirect = 'heredoc';
+      } else {
+        const here = command[i + 1] === '<' && command[i + 2] === '<';
+        while (command[i + 1] === '<') i++;
+        redirect = here ? 'herestring' : 'read';
+      }
+    } else if (c === ' ' || c === '\t') {
+      endWord();
+    } else if (SEPARATORS.has(c)) {
+      const doubled = (c === '|' || c === '&') && command[i + 1] === c;
+      endSegment(c === '|' && !doubled);
+      if (doubled) i++;
+      if (c === '\n' && heredocs.length > 0) {
+        const lines = command.slice(i + 1).split('\n');
+        let used = 0;
+        for (const delimiter of heredocs.splice(0)) {
+          while (used < lines.length && lines[used].trim() !== delimiter) used++;
+          used++;
+        }
+        i += lines.slice(0, used).join('\n').length + 1;
+      }
+    } else {
+      word += c;
+      hasWord = true;
+    }
+  }
+  endSegment(false);
+  return segments;
+}
+
+const COMMAND_OPENERS = new Set(['if', 'then', 'else', 'elif', 'do', 'while', 'until', '!', '{']);
+const WRAPPER_ARGS = {
+  sudo: { valued: ['-u', '-g', '-C', '-h', '-p', '-r', '-t', '-U', '-D', '-R'], positional: 0 },
+  doas: { valued: ['-u', '-C'], positional: 0 },
+  env: { valued: ['-u', '-C', '-S'], positional: 0 },
+  nohup: { valued: [], positional: 0 },
+  time: { valued: ['-f', '-o'], positional: 0 },
+  command: { valued: [], positional: 0 },
+  nice: { valued: ['-n'], positional: 0 },
+  exec: { valued: ['-a'], positional: 0 },
+  timeout: { valued: ['-s', '-k'], positional: 1 },
+  stdbuf: { valued: ['-i', '-o', '-e'], positional: 0 },
+  ionice: { valued: ['-c', '-n', '-p', '-t'], positional: 0 },
+};
+
+function programOf(words) {
+  let i = 0;
+  for (;;) {
+    while (i < words.length && (/^[A-Za-z_][A-Za-z0-9_]*=/.test(words[i]) || COMMAND_OPENERS.has(words[i]))) i++;
+    const spec = Object.hasOwn(WRAPPER_ARGS, words[i] ?? '') ? WRAPPER_ARGS[words[i]] : undefined;
+    if (!spec) break;
+    i++;
+    let positional = spec.positional;
+    while (i < words.length) {
+      const w = words[i];
+      if (w === '--') {
+        i++;
+        break;
+      }
+      if (w.startsWith('-') && w.length > 1) {
+        i += spec.valued.includes(w) ? 2 : 1;
+      } else if (positional > 0) {
+        positional--;
+        i++;
+      } else break;
+    }
+  }
+  const program = (words[i] ?? '').split('/').pop() ?? '';
+  return { program, args: words.slice(i + 1) };
+}
+
+const DEFAULT_DEFER_PATTERNS = [
+  'Bash(git push --force*)',
+  'Bash(git push -f*)',
+  'Bash(npm publish*)',
+  'Bash(npx wrangler deploy*)',
+  'Bash(terraform apply*)',
+  'Bash(kubectl apply*)',
+  'Bash(kubectl delete*)',
+  'Bash(docker push*)',
+  'Bash(alembic upgrade head*)',
+  'Bash(gh pr merge*)',
+  'Bash(gh release create*)',
+];
+const MAX_PATTERN_LENGTH = 256;
+const MAX_PATTERN_WILDCARDS = 16;
+
+function globMatch(glob, text) {
+  let g = 0;
+  let t = 0;
+  let star = -1;
+  let mark = 0;
+  while (t < text.length) {
+    if (g < glob.length && glob[g] === '*') {
+      star = g++;
+      mark = t;
+    } else if (g < glob.length && glob[g] === text[t]) {
+      g++;
+      t++;
+    } else if (star !== -1) {
+      g = star + 1;
+      t = ++mark;
+    } else {
+      return false;
+    }
+  }
+  while (g < glob.length && glob[g] === '*') g++;
+  return g === glob.length;
+}
+
+function matchesPattern(toolName, command, pattern) {
+  const parenIdx = pattern.indexOf('(');
+  if (parenIdx === -1) return toolName === pattern;
+  const patternTool = pattern.slice(0, parenIdx);
+  if (toolName !== patternTool) return false;
+  return globMatch(pattern.slice(parenIdx + 1, -1), command);
+}
+
+// Same candidates as commandCandidates in headless-defer.ts, plus where each came from.
+function commandCandidates(command) {
+  const found = [{ text: command.trim(), origin: 'the whole command' }];
+  const segments = readCommand(command);
+  if (segments) {
+    segments.forEach((segment, n) => {
+      const { program, args } = programOf(segment.words);
+      if (program) found.push({ text: [program, ...args].join(' '), origin: 'command ' + (n + 1) + ' of ' + segments.length });
+    });
+  } else {
+    for (const part of command.split(/\n|;|&&|\|\||\|/)) {
+      const trimmed = part.trim();
+      if (trimmed) found.push({ text: trimmed, origin: 'split on separators (could not parse)' });
+    }
+  }
+  return { found, parsed: segments !== null };
+}
+
+function patternRows(extraEnv) {
+  const rows = DEFAULT_DEFER_PATTERNS.map((pattern) => ({ pattern, source: 'default', kept: true, note: '' }));
+  const extra = extraEnv.split(',').map((p) => p.trim()).filter(Boolean);
+  for (const pattern of extra) {
+    const wildcards = pattern.split('*').length - 1;
+    const ok = pattern.length <= MAX_PATTERN_LENGTH && wildcards <= MAX_PATTERN_WILDCARDS;
+    rows.push({
+      pattern,
+      source: 'extra',
+      kept: ok,
+      note: ok ? '' : 'ignored: ' + pattern.length + ' characters, ' + wildcards + ' wildcards (max ' + MAX_PATTERN_LENGTH + ' and ' + MAX_PATTERN_WILDCARDS + ')',
+    });
+  }
+  return rows;
+}
+
+// The same decision as headlessDefer for a Bash call: patterns in order, first pattern with a hit wins.
+function evaluate(command, extraEnv, headless) {
+  const { found, parsed } = commandCandidates(command);
+  const rows = patternRows(extraEnv);
+  for (const row of rows) {
+    row.hit = row.kept ? found.find((c) => matchesPattern('Bash', c.text, row.pattern)) : undefined;
+  }
+  if (!headless) return { held: false, reason: 'Not a headless run: the hook returns silent success.', found, parsed, rows, winner: null };
+  const winner = rows.find((row) => row.kept && row.hit);
+  const reason = winner ? 'Deferred for human approval: Bash(' + winner.hit.text.slice(0, 80) + ')' : '';
+  return { held: Boolean(winner), reason, found, parsed, rows, winner: winner ?? null };
+}
+</script>
+
+<script id="ui">
+'use strict';
+const shown = (s) => s.replaceAll(LITERAL_DOLLAR, '$');
+const HELD = [
+  ['a later line', 'echo start\ngit push --force origin main'],
+  ['after a semicolon', 'echo ok; git push --force origin main'],
+  ['after &&', 'cd /tmp && terraform apply -auto-approve'],
+  ['after ||', 'false || kubectl delete deployment my-app'],
+  ['after a pipe', 'echo y | gh pr merge 42 --squash'],
+  ['behind sudo', 'sudo npm publish --access public'],
+  ['behind env and an assignment', 'FOO=1 env BAR=2 docker push myrepo/myimage'],
+  ['inside an if body', 'if true; then git push --force origin main; fi'],
+  ['a path to the program', '/usr/bin/git push --force origin main'],
+  ['an unparseable line, split on separators', 'echo "oops\ngit push --force origin main'],
+];
+const FREE = [
+  ['a deferred command inside an echo', 'echo "git push --force origin main"'],
+  ['a deferred command as an argument', 'grep terraform apply notes.txt'],
+  ['plain commands on several lines', 'echo start\nls -la\ngit status'],
+  ['a plain push on a later line', 'echo start\ngit push origin feature'],
+];
+const CAPS = [
+  ['256-character pattern (kept)', 'x'.repeat(250), 'Bash(' + 'x'.repeat(250) + ')'],
+  ['257-character pattern (ignored)', 'x'.repeat(251), 'Bash(' + 'x'.repeat(251) + ')'],
+  ['16 wildcards (kept)', 'a'.repeat(16), 'Bash(' + '*a'.repeat(16) + ')'],
+  ['17 wildcards (ignored)', 'a'.repeat(17), 'Bash(' + '*a'.repeat(17) + ')'],
+];
+const $ = (id) => document.getElementById(id);
+let last = null;
+
+function cell(text, cls) {
+  const td = document.createElement('td');
+  if (cls) td.className = cls;
+  td.textContent = text;
+  return td;
+}
+function tag(text, cls) {
+  const s = document.createElement('span');
+  s.className = 'tag' + (cls ? ' ' + cls : '');
+  s.textContent = text;
+  return s;
+}
+
+function render() {
+  const command = $('cmd').value;
+  const extra = $('extra').value;
+  const r = evaluate(command, extra, $('headless').checked);
+  last = { command, extra, headless: $('headless').checked, r };
+  const badge = $('badge');
+  badge.textContent = r.held ? 'HELD' : 'NOT HELD';
+  badge.className = 'badge ' + (r.held ? 'held' : 'free');
+  $('reason').textContent = r.held ? shown(r.reason) : r.reason;
+  $('parse').textContent = r.parsed
+    ? 'The reader parsed the command (quotes, separators, redirects) into its commands.'
+    : 'The reader could not parse this command (an unterminated quote or substitution), so it splits on newline, semicolon, && , || and a pipe instead.';
+  const cands = $('cands');
+  cands.replaceChildren();
+  r.found.forEach((c, i) => {
+    const tr = document.createElement('tr');
+    const first = r.rows.find((row) => row.kept && row.hit === c);
+    if (r.winner && r.winner.hit === c) tr.className = 'win';
+    tr.append(cell(String(i + 1), 'mono'), cell(shown(c.text), 'cand'), cell(c.origin));
+    const last = document.createElement('td');
+    if (first) last.append(tag(first.pattern, 'bad'));
+    else last.append(tag('none', ''));
+    tr.append(last);
+    cands.append(tr);
+  });
+  const pats = $('pats');
+  pats.replaceChildren();
+  r.rows.forEach((row) => {
+    const tr = document.createElement('tr');
+    if (r.winner === row) tr.className = 'win';
+    tr.append(cell(row.pattern, 'cand'), cell(row.source));
+    const st = document.createElement('td');
+    if (!row.kept) st.append(tag(row.note, 'bad'));
+    else if (row.hit) st.append(tag(r.winner === row ? 'holds the command' : 'also matches, but an earlier pattern won', r.winner === row ? 'bad' : ''));
+    else st.append(tag('no match', ''));
+    tr.append(st, cell(row.hit ? shown(row.hit.text) : '', 'cand'));
+    pats.append(tr);
+  });
+}
+
+function load(command, extra) {
+  $('cmd').value = command;
+  $('extra').value = extra || '';
+  render();
+  location.hash = '#result';
+}
+function presets(target, list, expectHeld) {
+  for (const item of list) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    const name = document.createElement('span');
+    name.textContent = item[0];
+    b.append(name);
+    if (expectHeld !== null) b.append(tag(expectHeld ? 'held' : 'not held', expectHeld ? 'bad' : 'good'));
+    b.addEventListener('click', () => load(item[1], item[2]));
+    $(target).append(b);
+  }
+}
+presets('held', HELD, true);
+presets('free', FREE, false);
+presets('caps', CAPS, null);
+
+$('run').addEventListener('click', render);
+$('cmd').addEventListener('input', render);
+$('extra').addEventListener('input', render);
+$('headless').addEventListener('change', render);
+
+$('suite').addEventListener('click', () => {
+  const out = $('suiteOut');
+  out.replaceChildren();
+  let agree = 0;
+  const all = [...HELD.map((c) => [c, true]), ...FREE.map((c) => [c, false])];
+  const ul = document.createElement('ul');
+  ul.className = 'folds';
+  for (const [c, want] of all) {
+    const got = evaluate(c[1], '', true).held;
+    if (got === want) agree++;
+    const li = document.createElement('li');
+    li.append(tag(got === want ? 'agrees' : 'DIFFERS', got === want ? 'good' : 'bad'), ' ' + c[0] + ': expected ' + (want ? 'held' : 'not held') + ', model says ' + (got ? 'held' : 'not held'));
+    ul.append(li);
+  }
+  const head = document.createElement('p');
+  head.textContent = agree + ' of ' + all.length + ' agree with the expectations in headless-defer.test.ts.';
+  out.append(head, ul);
+});
+
+$('copy').addEventListener('click', async () => {
+  if (!last) render();
+  const r = last.r;
+  const lines = [
+    "I am looking at OrchestKit's headless deferral: src/hooks/src/permission/headless-defer.ts and the shell reader in src/hooks/src/lib/shell-words.ts (both last changed in 4c67e1e4e5).",
+    'On the deferral playground I tried this Bash command' + (last.extra ? ' with these extra patterns: ' + last.extra : '') + ':',
+    '```',
+    last.command,
+    '```',
+    'The model says: ' + (r.held ? 'HELD. ' + shown(r.reason) : 'NOT HELD.'),
+    'Candidates the hook would try: ' + r.found.map((c) => '"' + shown(c.text) + '"').join(', ') + '.',
+    'Check this against the real hook (not the playground copy) and tell me if the verdict is right. If it is wrong, point to the line in shell-words.ts or headless-defer.ts and propose a fix with a test case.',
+  ];
+  try {
+    await navigator.clipboard.writeText(lines.join('\n'));
+    $('copied').textContent = 'Copied.';
+  } catch (e) {
+    $('copied').textContent = 'Copy blocked by the browser. Select the page text instead.';
+  }
+});
+
+const root = document.documentElement;
+$('theme').addEventListener('click', () => {
+  const dark = root.classList.toggle('dark');
+  $('theme').setAttribute('aria-pressed', String(dark));
+  $('theme').textContent = dark ? 'Light mode' : 'Dark mode';
+});
+if (matchMedia('(prefers-color-scheme: dark)').matches) $('theme').click();
+
+const links = [...document.querySelectorAll('nav.rail a')];
+const seen = new IntersectionObserver((entries) => {
+  for (const e of entries) {
+    if (e.isIntersecting) for (const a of links) a.classList.toggle('on', a.getAttribute('href') === '#' + e.target.id);
+  }
+}, { rootMargin: '-20% 0px -70% 0px' });
+document.querySelectorAll('main section').forEach((s) => seen.observe(s));
+
+render();
+</script>
+<!-- ork-lab-chrome:start --><footer id="ork-lab-chrome" style="position:relative;z-index:2147483000;clear:both;box-sizing:border-box;width:100%;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 24px;margin:48px 0 0;padding:16px 24px;border:0;border-top:1px solid rgba(148,163,184,.25);background:#0d1017;color:#cbd5e1;font:14px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;text-align:left"><a href="/" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0;color:#f8fafc;font-weight:700">OrchestKit</a><nav aria-label="OrchestKit site" style="display:flex;flex-wrap:wrap;gap:8px 20px;margin:0;padding:0"><a href="/docs" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">Read the docs</a><a href="/docs/getting-started/installation" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">Install</a><a href="/docs/showcase/lab" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">More playgrounds</a><a href="https://github.com/yonatangross/orchestkit" rel="noopener" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">GitHub</a></nav></footer><script>(function(){var f=document.getElementById("ork-lab-chrome"),framed;try{framed=window.self!==window.top}catch(e){framed=true}if(framed){if(f)f.remove();return}var h=location.hostname;if(h==="localhost"||h==="127.0.0.1")return;try{var b=JSON.stringify({project_id:"orchestkit",events:[{name:"page_view",path:location.pathname,referrer:document.referrer||"",timestamp:new Date().toISOString()}]});if(navigator.sendBeacon){navigator.sendBeacon("/api/analytics",new Blob([b],{type:"application/json"}))}else{fetch("/api/analytics",{method:"POST",headers:{"Content-Type":"application/json"},body:b,keepalive:true}).catch(function(){return null})}}catch(e){return null}})();</script><!-- ork-lab-chrome:end --></body>
+</html>

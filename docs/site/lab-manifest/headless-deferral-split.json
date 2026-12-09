@@ -1,0 +1,8 @@
+{
+  "slug": "headless-deferral-split",
+  "source": "docs/chore--rolling-0912/deferral-split.html",
+  "title": "Headless deferral: how a command is split and held",
+  "description": "Type a shell command and see which commands the headless deferral finds in it, which pattern holds it, and why.",
+  "tags": ["hooks", "security", "headless"],
+  "date": "2026-12-09"
+}
