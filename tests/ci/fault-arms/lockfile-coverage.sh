@@ -46,6 +46,18 @@
 #            while its lock is deleted: only a destination named exactly package.json is a move, so a
 #            retired package whose manifest lives on as a .fixture file must not need a lock
 #   fault29  the same rename to a file named exactly package.json with no lock there: still a move, still red
+#   (r4, Codex review of 4727b2e1) the guard and BOTH npm audit scripts must agree on a tree, so one
+#   arm reads both sides of the boundary: agree_*_control is the SUM of four exit codes (the guard,
+#   audit-whole-tree.sh, audit-gate.sh whole and change mode, each with a stubbed npm audit) and is 0
+#   only when all four exit 0:
+#   agree_ascii_control    manifest and lock moved together into packages/moved/ (proves the harness)
+#   agree_unicode_control  the same move into cafe-accented dir: git quotes it unless told not to, so the
+#                          audits could not open a lock the guard had counted as covered
+#   fault30  a lock under packages/node_modules-tools/ deleted while its manifest stays: uncovered, as it
+#            was on ff9f9eaa (the base inventory must not drop it)
+#   nm_deleted_control  the same directory deleted whole (manifest and lock): a real deletion
+#   fault31  a manifest renamed into a directory whose name holds a double quote: the TAB-separated
+#            comparison line is quoted, so the guard cannot read it (cannot check)
 #   fault24  the description no longer says what covers transitive and range-declared dependencies
 set -uo pipefail
 H="${H:?set by the fault-arms runner}"
@@ -301,6 +313,55 @@ git -C "$F/fault29" rm -q package-lock.json
 commit "$F/fault29" moved
 fault29_rc=$(run fault29 --base HEAD~1)
 
+# r4: one check that reads both sides of the boundary. The audits are the real scripts, run against
+# the fixture with a stub standing in for npm audit (one clean package per lockfile).
+cat > "$F/stub-audit.sh" <<'STUB'
+#!/usr/bin/env bash
+printf '{"auditReportVersion":2,"vulnerabilities":{},"metadata":{"vulnerabilities":{"info":0,"low":0,"moderate":0,"high":0,"critical":0,"total":0},"dependencies":{"prod":1,"dev":0,"optional":0,"peer":0,"peerOptional":0,"total":1}}}\n'
+exit 0
+STUB
+chmod 755 "$F/stub-audit.sh"
+# agree ARM: the SUM of the guard's and the three audit runs' exit codes on one fixture (0 = all agree).
+agree() {
+  local arm="$1" g w gw gc
+  bash "$G" --root "$F/$arm" --base HEAD~1 > "$F/out.$arm.txt" 2>&1; g=$?
+  ORK_AUDIT_WRAPPER="$F/stub-audit.sh" bash "$REPO/.github/scripts/audit-whole-tree.sh" --root "$F/$arm" > "$F/out.$arm.whole.txt" 2>&1; w=$?
+  ORK_AUDIT_WRAPPER="$F/stub-audit.sh" bash "$REPO/.github/scripts/audit-gate.sh" --mode whole --root "$F/$arm" > "$F/out.$arm.gatew.txt" 2>&1; gw=$?
+  ORK_AUDIT_WRAPPER="$F/stub-audit.sh" bash "$REPO/.github/scripts/audit-gate.sh" --mode change --base HEAD~1 --root "$F/$arm" > "$F/out.$arm.gatec.txt" 2>&1; gc=$?
+  echo $((g + w + gw + gc))
+}
+
+make_repo agree_ascii_control
+mkdir -p "$F/agree_ascii_control/packages/moved"
+git -C "$F/agree_ascii_control" mv package.json package-lock.json packages/moved/
+commit "$F/agree_ascii_control" moved
+agree_ascii_control_rc=$(agree agree_ascii_control)
+
+make_repo agree_unicode_control
+mkdir -p "$F/agree_unicode_control/café"
+git -C "$F/agree_unicode_control" mv package.json package-lock.json café/
+commit "$F/agree_unicode_control" moved
+agree_unicode_control_rc=$(agree agree_unicode_control)
+
+make_repo fault30
+add_tree fault30 packages/node_modules-tools
+git -C "$F/fault30" rm -q packages/node_modules-tools/package-lock.json
+commit "$F/fault30" lock-deleted
+fault30_rc=$(run fault30 --base HEAD~1)
+
+make_repo nm_deleted_control
+add_tree nm_deleted_control packages/node_modules-tools
+git -C "$F/nm_deleted_control" rm -q packages/node_modules-tools/package.json packages/node_modules-tools/package-lock.json
+commit "$F/nm_deleted_control" tree-deleted
+nm_deleted_control_rc=$(run nm_deleted_control --base HEAD~1)
+
+make_repo fault31
+mkdir -p "$F/fault31/we\"ird"
+git -C "$F/fault31" mv package.json "we\"ird/package.json"
+git -C "$F/fault31" rm -q package-lock.json
+commit "$F/fault31" moved
+fault31_rc=$(run fault31 --base HEAD~1)
+
 # A planted fault that did not change the file proves nothing: say so instead of passing by luck.
 planted=ok
 cmp -s "$REPO/.github/workflows/ci.yml" "$F/fault3/.github/workflows/ci.yml" && planted=fault3-not-planted
@@ -319,13 +380,13 @@ cmp -s "$REPO/renovate.json" "$F/fault24/renovate.json" && planted=fault24-not-p
 planted_control=0
 [ "$planted" = ok ] || planted_control=1
 
-for a in control covered_control handover_control moved_control deleted_control unicode_control retired_control retired_fixture_control fault29 fault25 fault26 fault27 fault28 fault17 fault18 fault19 fault20 fault21 fault22 fault23 fault24 fault fault2 fault3 fault4 fault5 fault6 fault7 fault8 fault9 fault10 fault11 fault12 fault13 fault14 fault15 fault16; do
+for a in control covered_control handover_control moved_control deleted_control unicode_control retired_control retired_fixture_control nm_deleted_control agree_ascii_control agree_unicode_control fault29 fault30 fault31 fault25 fault26 fault27 fault28 fault17 fault18 fault19 fault20 fault21 fault22 fault23 fault24 fault fault2 fault3 fault4 fault5 fault6 fault7 fault8 fault9 fault10 fault11 fault12 fault13 fault14 fault15 fault16; do
   echo "--- $a:"; grep -E '✗|RESULT' "$F/out.$a.txt" | head -4
 done >&2
 
-printf 'RESULT gate=%s control=%s covered_control=%s handover_control=%s moved_control=%s deleted_control=%s unicode_control=%s retired_control=%s retired_fixture_control=%s planted_control=%s fault=%s fault2=%s fault3=%s fault4=%s fault5=%s fault6=%s fault7=%s fault8=%s fault9=%s fault10=%s fault11=%s fault12=%s fault13=%s fault14=%s fault15=%s fault16=%s fault17=%s fault18=%s fault19=%s fault20=%s fault21=%s fault22=%s fault23=%s fault24=%s fault25=%s fault26=%s fault27=%s fault28=%s fault29=%s planted=%s\n' \
-  lockfile-coverage "$control_rc" "$covered_control_rc" "$handover_control_rc" "$moved_control_rc" "$deleted_control_rc" "$unicode_control_rc" "$retired_control_rc" "$retired_fixture_control_rc" "$planted_control" \
+printf 'RESULT gate=%s control=%s covered_control=%s handover_control=%s moved_control=%s deleted_control=%s unicode_control=%s retired_control=%s retired_fixture_control=%s nm_deleted_control=%s agree_ascii_control=%s agree_unicode_control=%s planted_control=%s fault=%s fault2=%s fault3=%s fault4=%s fault5=%s fault6=%s fault7=%s fault8=%s fault9=%s fault10=%s fault11=%s fault12=%s fault13=%s fault14=%s fault15=%s fault16=%s fault17=%s fault18=%s fault19=%s fault20=%s fault21=%s fault22=%s fault23=%s fault24=%s fault25=%s fault26=%s fault27=%s fault28=%s fault29=%s fault30=%s fault31=%s planted=%s\n' \
+  lockfile-coverage "$control_rc" "$covered_control_rc" "$handover_control_rc" "$moved_control_rc" "$deleted_control_rc" "$unicode_control_rc" "$retired_control_rc" "$retired_fixture_control_rc" "$nm_deleted_control_rc" "$agree_ascii_control_rc" "$agree_unicode_control_rc" "$planted_control" \
   "$fault_rc" "$fault2_rc" "$fault3_rc" "$fault4_rc" "$fault5_rc" "$fault6_rc" "$fault7_rc" "$fault8_rc" \
   "$fault9_rc" "$fault10_rc" "$fault11_rc" "$fault12_rc" "$fault13_rc" "$fault14_rc" "$fault15_rc" "$fault16_rc" \
   "$fault17_rc" "$fault18_rc" "$fault19_rc" "$fault20_rc" "$fault21_rc" "$fault22_rc" "$fault23_rc" "$fault24_rc" \
-  "$fault25_rc" "$fault26_rc" "$fault27_rc" "$fault28_rc" "$fault29_rc" "$planted"
+  "$fault25_rc" "$fault26_rc" "$fault27_rc" "$fault28_rc" "$fault29_rc" "$fault30_rc" "$fault31_rc" "$planted"
