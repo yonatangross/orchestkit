@@ -7,6 +7,7 @@ import { describe, expect, it } from "vitest";
 import {
 	IDENTIFYING_HEADERS,
 	anonymiseRequest,
+	anonymousAddress,
 	hasConsent,
 	withConsentGate,
 } from "@/lib/analytics-consent-gate";
@@ -169,24 +170,36 @@ describe("anonymous until consent", () => {
 	// The package page-view tracker (HQAnalytics in app/layout.tsx) copies document.referrer into its body; a visitor
 	// who came from a page with a search in its address would carry that query, with or without consent.
 	const REFERRING = "https://example.org/docs?q=review%20sample&filter=y#f";
-	it.each([
-		["no choice yet", "https://orchestkit.dev/api/analytics"],
-		["full consent", "https://orchestkit.dev/api/analytics?consent=1"],
-	])("%s: a referrer in the body loses its query string and fragment", async (_name, url) => {
+	it("no choice yet: a referrer in the body loses its query string and fragment", async () => {
 		const { seen, handler } = recorder();
-		await withConsentGate(handler)(pathPost(url, "/docs", { referrer: REFERRING }));
+		await withConsentGate(handler)(pathPost("https://orchestkit.dev/api/analytics", "/docs", { referrer: REFERRING }));
 		expect(seen[0].body).not.toContain("review");
 		expect(JSON.parse(seen[0].body).events[0].referrer).toBe("https://example.org/docs");
 	});
 
-	it("full consent: the campaign tag of a referrer stays", async () => {
+	// Allow is a choice to send the full address and the referrer, as before this change: the gate must hand the
+	// handler the accepted POST byte for byte.
+	it("accepted POST /api/analytics?consent=1 forwards the address and the referrer exactly as sent", async () => {
 		const { seen, handler } = recorder();
-		await withConsentGate(handler)(
-			pathPost("https://orchestkit.dev/api/analytics?consent=1", "/docs", {
-				referrer: "https://example.org/a?utm_source=news&q=x",
-			}),
-		);
-		expect(JSON.parse(seen[0].body).events[0].referrer).toBe("https://example.org/a?utm_source=news");
+		const body = JSON.stringify({
+			project_id: "orchestkit",
+			events: [
+				{
+					name: "page_view",
+					path: "/entry?q=PREVIOUS&utm_note=TAG#FRAG",
+					referrer: "https://from.test/entry?q=PREVIOUS&utm_note=TAG#FRAG",
+					properties: { query: "review sample" },
+				},
+			],
+		});
+		const request = new Request("https://orchestkit.dev/api/analytics?consent=1", {
+			method: "POST",
+			headers: FULL_HEADERS,
+			body,
+		});
+		await withConsentGate(handler)(request);
+		expect(seen[0].body).toBe(body);
+		for (const name of Object.keys(FULL_HEADERS)) expect(seen[0].headers.has(name), name).toBe(true);
 	});
 
 	it("full consent keeps the search text", async () => {
@@ -228,6 +241,56 @@ describe("anonymous until consent", () => {
 		const { seen, handler } = recorder();
 		await handler(post("https://orchestkit.dev/api/analytics"));
 		expect(seen[0].headers.get("user-agent")).toBe("Mozilla/5.0 (test)");
+	});
+});
+
+// Anonymous addresses keep only three named campaign keys with a short slug value, in the one allowlist the
+// browser beacon and the server gate share.
+describe("anonymousAddress keeps utm_source, utm_medium and utm_campaign slugs and nothing else", () => {
+	it.each([
+		["a note key", "/docs?q=CURRENT&utm_note=PRIVATE#FRAG", "/docs"],
+		["the three keys in order", "/docs?utm_source=news&utm_medium=email&utm_campaign=launch&q=x", "/docs?utm_source=news&utm_medium=email&utm_campaign=launch"],
+		["letters, digits, dash and underscore", "/docs?utm_campaign=Spring_2026-sale", "/docs?utm_campaign=Spring_2026-sale"],
+		["a value of exactly 64 characters", `/docs?utm_campaign=${"a".repeat(64)}`, `/docs?utm_campaign=${"a".repeat(64)}`],
+		["no query at all", "/docs", "/docs"],
+		["an absolute address", "https://example.org/a?utm_source=news#f", "https://example.org/a?utm_source=news"],
+	])("keeps: %s", (_name, input, expected) => {
+		expect(anonymousAddress(input)).toBe(expected);
+	});
+
+	it.each([
+		["a value of 65 characters", `/docs?utm_campaign=${"a".repeat(65)}`],
+		["a value with a space", "/docs?utm_campaign=has%20space"],
+		["a value with a slash", "/docs?utm_campaign=a%2Fb"],
+		["a value that looks like an address", "/docs?utm_campaign=bob@example.com"],
+		["a value with a dot", "/docs?utm_source=example.com"],
+		["a value that is not ASCII", "/docs?utm_campaign=%C3%BCn%C3%AF"],
+		["an empty value", "/docs?utm_campaign="],
+		["a key in capitals", "/docs?UTM_CAMPAIGN=launch"],
+		["utm_content", "/docs?utm_content=ad1"],
+		["utm_term", "/docs?utm_term=review"],
+		["utm_id", "/docs?utm_id=7"],
+		["a made-up utm key", "/docs?utm_note=PRIVATE"],
+		["a key that only starts like a campaign key", "/docs?utm_campaign_x=launch"],
+	])("drops: %s", (_name, input) => {
+		expect(anonymousAddress(input)).toBe(input.split("?")[0]);
+	});
+
+	it("keeps only the first value of a repeated key", () => {
+		expect(anonymousAddress("/docs?utm_campaign=a&utm_campaign=b")).toBe("/docs?utm_campaign=a");
+	});
+
+	it("an anonymous body: a note key never reaches the handler, a campaign slug does", async () => {
+		const { seen, handler } = recorder();
+		const body = JSON.stringify({
+			project_id: "orchestkit",
+			events: [{ name: "page_view", path: "/docs?q=CURRENT&utm_note=PRIVATE&utm_campaign=launch#FRAG", properties: {} }],
+		});
+		await withConsentGate(handler)(
+			new Request("https://orchestkit.dev/api/analytics", { method: "POST", headers: FULL_HEADERS, body }),
+		);
+		expect(JSON.parse(seen[0].body).events[0].path).toBe("/docs?utm_campaign=launch");
+		expect(seen[0].body).not.toContain("PRIVATE");
 	});
 });
 

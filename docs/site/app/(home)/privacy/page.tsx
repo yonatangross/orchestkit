@@ -103,7 +103,11 @@ export default function PrivacyPage() {
 				carries only its name, plain labels such as the host you picked (for
 				example claude) and the place on the page it came from (for example
 				hero), counts such as the number of search results, and the page
-				address, including any campaign tag in the link you arrived by. Your IP
+				address without its query string or fragment. The one exception is a
+				campaign tag: only utm_source, utm_medium and utm_campaign are kept, and
+				each only when its value is a short slug (letters, digits, dash and
+				underscore, at most 64 characters); every other part of the address is
+				dropped. Your IP
 				address, country and browser string are removed before they are hashed
 				or stored, no identifier is stored on your device, and nothing in the
 				event links two of your events to each other. What you typed in a

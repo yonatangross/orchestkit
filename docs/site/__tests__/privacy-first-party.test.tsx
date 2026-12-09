@@ -53,6 +53,14 @@ describe("/privacy names the first-party stream", () => {
 		expect(t).toContain("The text of a search that found nothing is dropped from them");
 	});
 
+	it("says exactly which part of the address is kept before you choose", () => {
+		const t = pageText();
+		expect(t).toContain("the page address without its query string or fragment");
+		expect(t).toContain("only utm_source, utm_medium and utm_campaign are kept");
+		expect(t).toContain("letters, digits, dash and underscore, at most 64 characters");
+		expect(t).not.toContain("including any campaign tag in the link you arrived by");
+	});
+
 	it("names the right to ask for erasure and a private contact, with no deletion time promise", () => {
 		const { container } = render(<PrivacyPage />);
 		const t = (container.textContent ?? "").replace(/\s+/g, " ");

@@ -48,22 +48,32 @@ const SEARCH_TEXT_KEYS = new Set(["query", "q", "search", "searchtext", "search_
 /** Fields that hold a page address. The beacon sends pathname + search, so a search can sit in the query string. */
 const ADDRESS_KEYS = new Set(["path", "pathname", "url", "href", "page_url", "location", "referrer", "referer"]);
 
+/** The only query keys an anonymous address keeps: the three campaign keys the privacy page names. */
+const CAMPAIGN_KEYS = ["utm_source", "utm_medium", "utm_campaign"] as const;
+
+/** A short slug: letters, digits, dash and underscore, 1 to 64 characters. Anything else is not a campaign name. */
+const CAMPAIGN_SLUG = /^[A-Za-z0-9_-]{1,64}$/;
+
 /**
- * An address without its query string and fragment, keeping only the utm_* campaign tags: the privacy page lists
- * the campaign tag in the anonymous form and the platform ingest lifts utm_campaign from the path. Every other
- * parameter is dropped, so a term typed into any parameter name leaves nothing behind (allowlist, fails closed).
+ * An address without its query string and fragment, keeping only utm_source, utm_medium and utm_campaign, each
+ * only when its value is a short slug (the first value of a repeated key). Every other key, and every value that
+ * is not a slug, is dropped, so nothing a visitor typed or an address, a note or a free word can ride along. The
+ * privacy page states exactly this, and the platform ingest lifts utm_campaign from the path. One allowlist for
+ * the browser beacon (lib/search-beacon.ts) and for this server gate.
  */
 export function anonymousAddress(address: string): string {
 	const hash = address.indexOf("#");
 	const noFragment = hash < 0 ? address : address.slice(0, hash);
 	const mark = noFragment.indexOf("?");
 	if (mark < 0) return noFragment;
-	const tags = new URLSearchParams();
-	for (const [name, value] of new URLSearchParams(noFragment.slice(mark + 1))) {
-		if (name.toLowerCase().startsWith("utm_")) tags.append(name, value);
+	const found = new URLSearchParams(noFragment.slice(mark + 1));
+	const kept = new URLSearchParams();
+	for (const key of CAMPAIGN_KEYS) {
+		const value = found.get(key);
+		if (value !== null && CAMPAIGN_SLUG.test(value)) kept.append(key, value);
 	}
-	const kept = tags.toString();
-	return kept ? `${noFragment.slice(0, mark)}?${kept}` : noFragment.slice(0, mark);
+	const query = kept.toString();
+	return query ? `${noFragment.slice(0, mark)}?${query}` : noFragment.slice(0, mark);
 }
 
 function withoutSearchText(value: unknown): unknown {
@@ -90,46 +100,13 @@ function anonymousBody(text: string): string {
 	}
 }
 
-/** Fields that hold the address of the page a visitor came from. They lose their query string and fragment even with consent. */
-const REFERRER_KEYS = new Set(["referrer", "referer"]);
-
-function withoutReferrerQuery(value: unknown): unknown {
-	if (Array.isArray(value)) return value.map(withoutReferrerQuery);
-	if (value !== null && typeof value === "object") {
-		const out: Record<string, unknown> = {};
-		for (const [key, inner] of Object.entries(value)) {
-			out[key] = REFERRER_KEYS.has(key.toLowerCase()) && typeof inner === "string" ? anonymousAddress(inner) : withoutReferrerQuery(inner);
-		}
-		return out;
-	}
-	return value;
-}
-
-/** A consented body with its referrer fields cut; the text itself when it is not JSON or nothing changed. */
-function consentedBody(text: string): string {
-	try {
-		const parsed: unknown = JSON.parse(text);
-		const cut = JSON.stringify(withoutReferrerQuery(parsed));
-		return cut === JSON.stringify(parsed) ? text : cut;
-	} catch {
-		return text;
-	}
-}
-
 /**
- * The request the handler should see: without identifying headers and search text unless consent was given.
- * The package page-view tracker copies document.referrer into its body, so a referrer loses its query string
- * and fragment in every request.
+ * The request the handler should see: without identifying headers, search text and address detail unless consent
+ * was given. A request with consent goes through exactly as the browser sent it (Allow sends the full address and
+ * the referrer, as before).
  */
 export async function anonymiseRequest(request: Request): Promise<Request> {
-	if (hasConsent(request)) {
-		if (request.method !== "POST") return request;
-		return new Request(request.url, {
-			method: request.method,
-			headers: request.headers,
-			body: consentedBody(await request.text()),
-		});
-	}
+	if (hasConsent(request)) return request;
 	const headers = new Headers(request.headers);
 	for (const name of IDENTIFYING_HEADERS) headers.delete(name);
 	return new Request(request.url, {
