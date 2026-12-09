@@ -5,9 +5,11 @@
 #
 # Why this gate exists: people get these packages with `npx orchestkit` and `npm i
 # @orchestkit/hook-contract`. The repo's own tests run the source tree and ./dist directly, so a
-# package that packs without its bin target, without the shebang or the exec bit, or with an
-# export that points at a file left out of `files`, is green here and broken for every user. It
-# also pins the user path to npm, whatever tool the repo itself installs with.
+# package that packs without its bin target or its shebang, with an export that points at a file
+# left out of `files`, or with an export, bin or `files` entry dropped on the way into the tarball,
+# is green here and broken for every user. (The exec bit is not checked: npm sets it on every bin
+# target at install, so a tarball without it still runs.) It also pins the user path to npm,
+# whatever tool the repo itself installs with.
 #
 # Usage:
 #   scripts/ci/npm-published-install.sh                 the real packages (the list below)
@@ -21,6 +23,9 @@
 #      not name fails too, so the two lists cannot drift.
 #   4. Every `exports` subpath with an `import` or `require` target must load that way from the
 #      clean project (skipped with --no-exports, or when the package has no exports map).
+#   5. The installed package.json must carry the same `exports`, `bin` and `files` as the SOURCE
+#      package.json, read before the pack, so a pack step that drops an export fails (checks 3
+#      and 4 read the installed manifest and would never see what is missing from it).
 #
 # Fail closed: a package dir with no package.json, a pack that yields no tarball, a package that
 # asks for zero bins AND has zero loadable exports (nothing was checked) all exit 2, never 0.
@@ -40,7 +45,7 @@ while [[ $# -gt 0 ]]; do
     --pkg) PKG_DIRS+=("${2:?--pkg needs a directory}"); shift 2 ;;
     --bin) BINS+=("${2:?--bin needs a name}"); shift 2 ;;
     --no-exports) CHECK_EXPORTS=0; shift ;;
-    -h|--help) sed -n '2,27p' "${BASH_SOURCE[0]}"; exit 0 ;;
+    -h|--help) sed -n '2,32p' "${BASH_SOURCE[0]}"; exit 0 ;;
     *) echo "npm-published-install: unknown argument: $1" >&2; exit 2 ;;
   esac
 done
@@ -60,6 +65,21 @@ FAILED=0
 fail() { echo "  FAIL: $*"; FAILED=1; }
 pass() { echo "  PASS: $*"; }
 
+# shape FILE: the exports, bin and files of a manifest as one canonical JSON line (keys sorted,
+# a string bin turned into its { name: path } map, leading "./" dropped from bin paths).
+shape() {
+  node -e '
+    const pkg = require(process.argv[1]);
+    const sort = (v) => Array.isArray(v) ? v.map(sort)
+      : v && typeof v === "object" ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, sort(v[k])]))
+      : v;
+    let bin = pkg.bin;
+    if (typeof bin === "string") bin = { [pkg.name.split("/").pop()]: bin };
+    if (bin) bin = Object.fromEntries(Object.entries(bin).map(([k, v]) => [k, String(v).replace(/^\.\//, "")]));
+    console.log(JSON.stringify(sort({ exports: pkg.exports ?? null, bin: bin ?? null, files: pkg.files ?? null })));
+  ' "$1"
+}
+
 # check_package DIR CHECK_EXPORTS BIN...
 check_package() {
   local dir="$1" check_exports="$2"; shift 2
@@ -72,6 +92,8 @@ check_package() {
   name="$(node -p 'require(process.argv[1]).name' "$abs/package.json")"
   version="$(node -p 'require(process.argv[1]).version' "$abs/package.json")"
   echo "=== $name@$version ($dir) ==="
+  local expected
+  expected="$(shape "$abs/package.json")" || { echo "CANNOT CHECK: cannot read the manifest of $name" >&2; exit 2; }
 
   local slug out proj tarball
   slug="$(printf '%s' "$name" | tr -c 'A-Za-z0-9' '_')"
@@ -96,6 +118,21 @@ check_package() {
 
   local installed="$proj/node_modules/$name"
   [[ -f "$installed/package.json" ]] || { fail "$name: not present in node_modules after install"; return; }
+
+  local actual field
+  actual="$(shape "$installed/package.json")" || { fail "$name: cannot read the installed manifest"; return; }
+  if [[ "$actual" == "$expected" ]]; then
+    pass "$name: installed exports, bin and files match the source package.json"
+  else
+    for field in exports bin files; do
+      if ! node -e '
+        const [a, b, f] = process.argv.slice(1);
+        process.exit(JSON.stringify(JSON.parse(a)[f]) === JSON.stringify(JSON.parse(b)[f]) ? 0 : 1);
+      ' "$expected" "$actual" "$field"; then
+        fail "$name: installed \"$field\" differs from the source package.json (source $(node -p 'JSON.stringify(JSON.parse(process.argv[1])[process.argv[2]])' "$expected" "$field"), installed $(node -p 'JSON.stringify(JSON.parse(process.argv[1])[process.argv[2]])' "$actual" "$field"))"
+      fi
+    done
+  fi
 
   local checks=0 bin declared got
   # The manifest's bins and the caller's list must be the same set.
