@@ -476,6 +476,61 @@ describe('headless-defer', () => {
       expect(mockOutputDefer).not.toHaveBeenCalled();
     });
 
+    // Two different things happen to a heredoc body. The shell that READS the command expands an
+    // unquoted body (`$(...)`, backticks) whoever the recipient is, and a quoted delimiter keeps it
+    // literal. The RECIPIENT runs the body only when it is a shell reading its stdin.
+    it.each([
+      ['an unquoted heredoc to cat with a substitution', 'cat <<EOF\n$(printf marker)\nEOF'],
+      ['an unquoted heredoc to cat with backticks', 'cat <<EOF\n`printf marker`\nEOF'],
+      ['an unquoted <<- heredoc with a substitution', 'cat <<-EOF\n\t$(printf marker)\n\tEOF'],
+      ['a quoted heredoc to a shell, whose stdin runs the body', "bash <<'EOF'\nprintf marker\nEOF"],
+      ['a quoted heredoc piped into a shell', "cat <<'EOF' | sh\nprintf marker\nEOF"],
+    ])('holds %s', (_name, command) => {
+      process.env.ORCHESTKIT_DEFER_TOOLS = 'Bash(printf marker*)';
+      headlessDefer(makeInput('Bash', command), testCtx);
+      expect(mockOutputDefer).toHaveBeenCalledTimes(1);
+    });
+
+    it.each([
+      ['a quoted heredoc to cat with a substitution', "cat <<'EOF'\n$(printf marker)\nEOF"],
+      ['a double-quoted delimiter', 'cat <<"EOF"\n$(printf marker)\nEOF'],
+      ['a backslash delimiter', 'cat <<\\EOF\n$(printf marker)\nEOF'],
+      ['an escaped substitution in an unquoted heredoc', 'cat <<EOF\n\\$(printf marker)\nEOF'],
+      ['an unrelated shell later in the command, not the recipient', "cat <<'EOF'\nprintf marker\nEOF\nsh -c 'true'"],
+      ['an unquoted heredoc to cat with plain text', 'cat <<EOF\nprintf marker\nEOF'],
+    ])('does not hold %s', (_name, command) => {
+      process.env.ORCHESTKIT_DEFER_TOOLS = 'Bash(printf marker*)';
+      headlessDefer(makeInput('Bash', command), testCtx);
+      expect(mockOutputDefer).not.toHaveBeenCalled();
+    });
+
+    // The reason goes to the approver and the log, so an inline credential in `TOKEN=x cmd` must not
+    // reach either (the base named the command from its program word on).
+    it.each([
+      ['a leading assignment', 'REVIEW_LABEL=fake-secret-value printf marker'],
+      ['two assignments', 'A=1 B=fake-secret-value printf marker'],
+      ['an assignment after env', 'env REVIEW_LABEL=fake-secret-value printf marker'],
+      ['an assignment behind sudo', 'sudo -u root REVIEW_LABEL=fake-secret-value printf marker'],
+      ['a quoted assignment value', "REVIEW_LABEL='fake secret value' printf marker"],
+      ['an assignment inside bash -c', "bash -c 'REVIEW_LABEL=fake-secret-value printf marker'"],
+      ['an assignment inside a substitution', 'echo $(REVIEW_LABEL=fake-secret-value printf marker)'],
+    ])('keeps the value of %s out of the reason and the log', (_name, command) => {
+      process.env.ORCHESTKIT_DEFER_TOOLS = 'Bash(printf marker*)';
+      headlessDefer(makeInput('Bash', command), testCtx);
+      const reason = mockOutputDefer.mock.calls[0]?.[0] as string;
+      expect(reason).toContain('printf marker');
+      expect(reason).not.toMatch(/fake[- ]secret[- ]value/);
+      expect(JSON.stringify(vi.mocked(testCtx.log).mock.calls)).not.toMatch(/fake[- ]secret[- ]value/);
+    });
+
+    it('keeps the value out of the reason of a command held for running text it does not contain', () => {
+      headlessDefer(makeInput('Bash', 'REVIEW_LABEL=fake-secret-value eval "$CMD"'), testCtx);
+      const reason = mockOutputDefer.mock.calls[0]?.[0] as string;
+      expect(reason).toContain('not in the command');
+      expect(reason).not.toContain('fake-secret-value');
+      expect(JSON.stringify(vi.mocked(testCtx.log).mock.calls)).not.toContain('fake-secret-value');
+    });
+
     it('lets a wildcard span lines in an added pattern', () => {
       process.env.ORCHESTKIT_DEFER_TOOLS = 'Bash(make *-prod)';
       headlessDefer(makeInput('Bash', 'make deploy\n-prod'), testCtx);
