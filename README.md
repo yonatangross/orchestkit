@@ -25,7 +25,7 @@ OrchestKit is free and open source (MIT, no account): skills and agents for Clau
 claude plugin marketplace add yonatangross/orchestkit && claude plugin install ork@orchestkit
 ```
 
-[Docs](https://orchestkit.dev/docs) · [What's new in v10](https://orchestkit.dev/docs/whats-new-v10) · [yonyon.ai](https://yonyon.ai)
+[Docs](https://orchestkit.dev/docs) · [What's new in v11](https://orchestkit.dev/docs/whats-new-v11) · [yonyon.ai](https://yonyon.ai)
 <!-- X account link: add it here when the account exists. -->
 
 ---

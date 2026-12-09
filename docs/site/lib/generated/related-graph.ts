@@ -1023,11 +1023,11 @@ export const RELATED_GRAPH: RelatedGraphData = {
     },
     "/docs/whats-new-v10": {
       "title": "What's new in v10",
-      "inbound": 2
+      "inbound": 1
     },
     "/docs/whats-new-v11": {
       "title": "What's new in v11",
-      "inbound": 0
+      "inbound": 1
     }
   },
   "out": {
@@ -1154,7 +1154,7 @@ export const RELATED_GRAPH: RelatedGraphData = {
       "/docs/foundations/skills-agents-hooks",
       "/docs/getting-started/first-10-minutes",
       "/docs/getting-started/installation",
-      "/docs/whats-new-v10"
+      "/docs/whats-new-v11"
     ],
     "/docs/foundations/peer-skills": [
       "/docs/reference/skills/doctor"

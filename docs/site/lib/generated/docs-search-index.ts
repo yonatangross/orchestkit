@@ -176,6 +176,31 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
     "description": "Add the full ork plugin to Claude Code with two commands, check it with /ork:doctor, and connect the context7 MCP server that many agents use for library docs."
   },
   {
+    "url": "/docs/getting-started/claude-code/mods",
+    "title": "Claude Code extras: mods",
+    "description": "Four optional mods for Claude Code: CI lights above the prompt, secret masking, memory recall and a prompt rewriter. They run only in Claude Code."
+  },
+  {
+    "url": "/docs/getting-started/claude-code/mods/memory-lens",
+    "title": "memory-lens",
+    "description": "A Claude Code mod that recalls the few memories related to each prompt you send and gives them to the model as one context entry, with nothing drawn in the pane."
+  },
+  {
+    "url": "/docs/getting-started/claude-code/mods/promote-lights",
+    "title": "promote-lights",
+    "description": "A Claude Code mod that draws CI status lights above the prompt while a promote pull request is open, or for any PR you point it at with /lights watch."
+  },
+  {
+    "url": "/docs/getting-started/claude-code/mods/prompt-enhancer",
+    "title": "prompt-enhancer",
+    "description": "A beta Claude Code mod with a band above the prompt that rewrites your draft into a short prompt with the haiku model. Each Enhance click uses your model quota."
+  },
+  {
+    "url": "/docs/getting-started/claude-code/mods/secrets-veil",
+    "title": "secrets-veil",
+    "description": "A Claude Code mod that masks secret values in tool results before the model reads them. It arms once per session and has no reveal path for the model."
+  },
+  {
     "url": "/docs/getting-started/codex",
     "title": "Codex",
     "description": "Install OrchestKit's Codex pack. codex plugin add ork-codex@orchestkit-codex, $ork-implement, Codex roles, and context7."
@@ -369,31 +394,6 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
     "url": "/docs/memory/overview",
     "title": "3-Tier Memory Architecture",
     "description": "OrchestKit stores your decisions once and brings them back in later Claude Code sessions. See the three memory tiers, the confidence rule and the hooks."
-  },
-  {
-    "url": "/docs/mods",
-    "title": "Mods",
-    "description": "Mods change how Claude Code looks and behaves, with a band above the prompt, masked secrets or recalled memory. Four are published in the OrchestKit marketplace."
-  },
-  {
-    "url": "/docs/mods/memory-lens",
-    "title": "memory-lens",
-    "description": "A Claude Code mod that recalls the few memories related to each prompt you send and gives them to the model as one context entry, with nothing drawn in the pane."
-  },
-  {
-    "url": "/docs/mods/promote-lights",
-    "title": "promote-lights",
-    "description": "A Claude Code mod that draws CI status lights above the prompt while a promote pull request is open, or for any PR you point it at with /lights watch."
-  },
-  {
-    "url": "/docs/mods/prompt-enhancer",
-    "title": "prompt-enhancer",
-    "description": "A beta Claude Code mod with a band above the prompt that rewrites your draft into a short prompt with the haiku model. Each Enhance click uses your model quota."
-  },
-  {
-    "url": "/docs/mods/secrets-veil",
-    "title": "secrets-veil",
-    "description": "A Claude Code mod that masks secret values in tool results before the model reads them. It arms once per session and has no reveal path for the model."
   },
   {
     "url": "/docs/reference/agents/backend-system-architect",
