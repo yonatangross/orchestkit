@@ -16,7 +16,7 @@ import { linkSync, mkdirSync, mkdtempSync, readdirSync, realpathSync, rmSync, st
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import type { HookInput } from '../../types.js';
-import { reviewPostGate, isRawPost, readOptIn, resolveCommand, commandPaths, envConfigDirs, rawWriteReason, allowlistReason, gitConfigPrograms } from '../../skill/review-post-gate.js';
+import { reviewPostGate, isRawPost, readOptIn, resolveCommand, commandPaths, envConfigDirs, rawWriteReason, allowlistReason, gitConfigPrograms , GH_READ_FLAGS, GH_READ_TARGETS } from '../../skill/review-post-gate.js';
 import { execFileSync } from 'node:child_process';
 import { createTestContext } from '../fixtures/test-context.js';
 import { linkCount, realPath } from '../../lib/real-path.js';
@@ -2727,5 +2727,43 @@ describe('(#4677 layer 2) raw gh is denied, gh-read.mjs is pinned', () => {
   test('the gate leaves post-review.mjs alone: the guard call still needs --post', () => {
     expect(denied(run(GUARD))).toBe(true);
     expect(denied(run(GUARD, '4668 --post'))).toBe(false);
+  });
+});
+
+// The gate's gh-read.mjs lists are a copy of the wrapper's own VERBS map, so
+// the claim "kept equal" is enforced here, not by the sentence that says it
+// (.claude/rules/parity-claims.md). A verb added to one side and not the other
+// fails a case below.
+describe('(#4677 layer 2) the gate lists equal the gh-read.mjs wrapper lists', () => {
+  type WrapperVerb = { none: string[]; arg: Record<string, string>; positional: number; min: number };
+  const loadWrapper = async (): Promise<Record<string, WrapperVerb>> => {
+    const file = join(dirname(new URL(import.meta.url).pathname), '../../../../skills/review-pr/scripts/gh-read.mjs');
+    const mod = (await import(/* @vite-ignore */ `file://${file}`)) as { VERBS: Record<string, WrapperVerb> };
+    return mod.VERBS;
+  };
+
+  test('the same verbs, the same flags, the same target counts', async () => {
+    const wrapper = await loadWrapper();
+    expect(Object.keys(wrapper).length, 'the wrapper list is not empty').toBeGreaterThan(0);
+    expect(Object.keys(GH_READ_FLAGS).sort()).toEqual(Object.keys(wrapper).sort());
+    expect(Object.keys(GH_READ_TARGETS).sort()).toEqual(Object.keys(wrapper).sort());
+    for (const [key, w] of Object.entries(wrapper)) {
+      expect([...GH_READ_FLAGS[key].longNone].sort(), `${key} flags without a value`).toEqual([...w.none].sort());
+      expect(GH_READ_FLAGS[key].longArg, `${key} flags with a value`).toEqual(w.arg);
+      expect(GH_READ_FLAGS[key].shortNone, `${key} has no short flag`).toBe('');
+      expect(Object.keys(GH_READ_FLAGS[key].shortArg), `${key} has no short flag with a value`).toEqual([]);
+      expect([...GH_READ_TARGETS[key]], `${key} target words`).toEqual([w.min, w.positional]);
+    }
+  });
+
+  test('every wrapper verb passes the whole gate as a plain call, and a verb off the list does not', async () => {
+    const wrapper = await loadWrapper();
+    const t = transcript([typed('4668')]);
+    for (const [key, w] of Object.entries(wrapper)) {
+      const target = w.positional > 0 ? ' 1' : '';
+      expect(denied(reviewPostGate(bash(`${GHR} ${key}${target}`, t), ctx)), key).toBe(false);
+    }
+    expect(denied(reviewPostGate(bash(`${GHR} release view v1`, t), ctx))).toBe(true);
+    expect(denied(reviewPostGate(bash(`${GHR} workflow list`, t), ctx))).toBe(true);
   });
 });

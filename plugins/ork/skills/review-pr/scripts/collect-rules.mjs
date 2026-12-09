@@ -46,9 +46,25 @@
 
 import { execFileSync } from 'node:child_process';
 import { gitReadSync } from './git-read.mjs';
-import { existsSync, readdirSync, readFileSync, realpathSync, statSync } from 'node:fs';
-import { homedir } from 'node:os';
+import { readEnv } from './gh-read.mjs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, statSync } from 'node:fs';
+import { homedir, tmpdir } from 'node:os';
 import path from 'node:path';
+
+/**
+ * gh runs here as it does in gh-read.mjs (#4677): an empty config dir and the
+ * read-only token from ORK_REVIEW_READ_TOKEN, no other credential. The argv is
+ * built by this script, never typed by the model.
+ */
+function ghRead(args, opts) {
+  const scratch = mkdtempSync(path.join(tmpdir(), 'ork-collect-gh-'));
+  try {
+    mkdirSync(path.join(scratch, 'gh'));
+    return execFileSync('gh', args, { ...opts, env: readEnv(process.env, scratch) });
+  } finally {
+    rmSync(scratch, { recursive: true, force: true });
+  }
+}
 
 const argv = process.argv.slice(2);
 const opt = (name) => {
@@ -167,13 +183,15 @@ if (STANDARDS) {
   if (slug !== null) {
     if (!/^[A-Za-z0-9][A-Za-z0-9-]*\/[A-Za-z0-9._-]+$/.test(slug) || slug.includes('..')) done({ skip: `standards pass skipped: --github-repo ${slug} is not owner/repo` });
     if (def === null) done({ skip: 'standards pass skipped: --github-repo needs --default-branch' });
+    // review-pr runs with no gh write credential (#4677): without the read token gh never starts.
+    if (!process.env.ORK_REVIEW_READ_TOKEN) done({ skip: 'standards pass skipped: no read-only token (set ORK_REVIEW_READ_TOKEN to read the standards file from GitHub)', notes });
     const at = `${slug}@${def}`;
     // The slug must be the repo under review (gh resolves it from --repo's
     // remotes), never one the caller names: a PR author's fork would supply
     // its own standards and reopen #4671 (#5013 b35).
     let reviewed = '';
     try {
-      reviewed = execFileSync('gh', ['repo', 'view', '--json', 'nameWithOwner', '--jq', '.nameWithOwner'], { cwd: REPO, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], timeout: 30000 }).trim();
+      reviewed = ghRead(['repo', 'view', '--json', 'nameWithOwner', '--jq', '.nameWithOwner'], { cwd: REPO, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], timeout: 30000 }).trim();
     } catch {
       done({ skip: `standards pass skipped: gh could not resolve the repo under review in ${REPO}`, notes });
     }
@@ -182,14 +200,14 @@ if (STANDARDS) {
     // never a name the caller (or PR text steering it) chose (#5013 b33).
     let realDefault = '';
     try {
-      realDefault = execFileSync('gh', ['api', `repos/${slug}`, '--jq', '.default_branch'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], timeout: 30000 }).trim();
+      realDefault = ghRead(['api', `repos/${slug}`, '--jq', '.default_branch'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], timeout: 30000 }).trim();
     } catch {
       done({ skip: `standards pass skipped: gh api could not read the default branch of ${slug}`, notes });
     }
     if (realDefault !== def) done({ skip: `standards pass skipped: --default-branch ${def} is not the default branch of ${slug} (${realDefault || '?'})`, notes });
     let meta = null;
     try {
-      meta = JSON.parse(execFileSync('gh', ['api', `repos/${slug}/contents/${STANDARDS_FILE}?ref=${encodeURIComponent(def)}`], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], timeout: 30000 }));
+      meta = JSON.parse(ghRead(['api', `repos/${slug}/contents/${STANDARDS_FILE}?ref=${encodeURIComponent(def)}`], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], timeout: 30000 }));
     } catch {
       missing.push(`${STANDARDS_FILE}@${at}`);
       done({ skip: `standards pass skipped: gh api found no ${STANDARDS_FILE} at ${at}`, notes });

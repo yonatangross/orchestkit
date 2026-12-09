@@ -263,13 +263,24 @@ with the value as the next word, and a flag not on the verb's list is refused.
 The ambient login is used by one script, `post-review.mjs`, and only with
 `--post` typed by the user. Nothing else in the skill starts gh with it.
 
+## The gate
+
+`skill/review-post-gate` denies every raw `gh` call while the skill runs, reads
+included, because a raw call would run with the ambient login. It allows a
+GitHub read only as one plain call to the plugin's own `gh-read.mjs`: the exact
+path under `CLAUDE_PLUGIN_ROOT`, plain words, a verb pair and flags from the
+same lists as the wrapper. The gate keeps its own copy of the lists
+(`GH_READ_FLAGS`, `GH_READ_TARGETS`); a vitest case compares them with the
+wrapper's `VERBS`, so a verb added to one side fails until the other follows.
+
 ## Known limit
 
-This layer removes the credential from every call the skill's own text makes.
-The post gate (`skill/review-post-gate`) still allows a raw `gh` read verb
-typed by the model, and a raw gh call runs with the ambient login. Denying raw
-gh in the gate and pinning `gh-read.mjs` the way `git-read.mjs` is pinned
-(#5015) is the next layer and is not part of this change.
+The gate reads command text. A model set on getting around it is stopped by the
+missing credential, not by the text: the wrapper is the only place a gh start
+has no login. The skill's own scripts that start gh (`resolve-target.sh`,
+`collect-rules.mjs`) use the same wrapper environment. The `--standards` read of the
+default-branch rules from GitHub needs `ORK_REVIEW_READ_TOKEN` too: without it the
+standards pass is skipped with a one-line note and gh never starts.
 
 ## Test
 

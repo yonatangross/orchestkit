@@ -76,7 +76,7 @@
 
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -514,7 +514,7 @@ await test('--github-repo reads the standards with one gh api GET and runs no gi
     writeFileSync(path.join(bin, 'git'), `#!/bin/sh\necho "git $*" >> "${log}"\nexit 2\n`, { mode: 0o755 });
     const run23 = (extra) => JSON.parse(execFileSync('node', [COLLECT, '--repo', repo, '--home', home, '--standards', ...extra], {
       encoding: 'utf8',
-      env: { ...process.env, PATH: `${bin}:${process.env.PATH}` },
+      env: { ...process.env, ORK_REVIEW_READ_TOKEN: 'read-only-token', PATH: `${bin}:${process.env.PATH}` },
     }));
     const args = ['--default-branch', 'main', '--github-repo', 'o/r'];
 
@@ -558,6 +558,50 @@ await test('--github-repo reads the standards with one gh api GET and runs no gi
 });
 
 // 8
+
+await test('--github-repo starts gh with no login: the read token only, an empty config dir, no token means a skip (#4677)', async () => {
+  const root = mkdtempSync(path.join(tmpdir(), 'std-gh-cred-'));
+  try {
+    const repo = path.join(root, 'repo');
+    const home = path.join(root, 'home');
+    const bin = path.join(root, 'bin');
+    for (const d of [repo, home, bin, path.join(root, 'ambient', 'gh')]) mkdirSync(d, { recursive: true });
+    writeFileSync(path.join(root, 'ambient', 'gh', 'hosts.yml'), 'github.com:\n  user: ambient-user\n');
+    const envLog = path.join(root, 'env.log');
+    const calls = path.join(root, 'calls.log');
+    // gh stub: log the call, the env and whether the config dir has any file; answer the three reads.
+    writeFileSync(path.join(bin, 'gh'), `#!/bin/sh\necho "gh $*" >> "${calls}"\nenv | sort >> "${envLog}"\nls -A "$GH_CONFIG_DIR" >> "${envLog}.cfg"\nif [ "$1" = "repo" ]; then echo o/r; exit 0; fi\nif [ "$2" = "repos/o/r" ]; then echo main; exit 0; fi\necho '{"type":"file","encoding":"base64","sha":"a","content":"${Buffer.from(STANDARDS_MD).toString('base64')}"}'\n`, { mode: 0o755 });
+    const ambient = { ...process.env, PATH: `${bin}:${process.env.PATH}`, GH_TOKEN: 'ambient-write-token', GITHUB_TOKEN: 'ambient-github-token', GH_CONFIG_DIR: path.join(root, 'ambient', 'gh') };
+    const run = (env) => JSON.parse(execFileSync('node', [COLLECT, '--repo', repo, '--home', home, '--standards', '--default-branch', 'main', '--github-repo', 'o/r'], { encoding: 'utf8', env }));
+
+    // control: the stub sees the ambient credential when it is started directly under that env
+    execFileSync(path.join(bin, 'gh'), ['repo', 'view'], { env: ambient });
+    assert.match(readFileSync(envLog, 'utf8'), /^GH_TOKEN=ambient-write-token$/m, 'the probe cannot see a credential');
+    rmSync(envLog);
+    rmSync(`${envLog}.cfg`);
+    rmSync(calls);
+
+    // no read token: skipped, gh never starts
+    const none = run(ambient);
+    assert.deepEqual(none.sources, []);
+    assert.match(none.skip, /read-only token/);
+    assert.ok(!existsSync(calls), 'gh started without a read token');
+
+    // with a read token: gh sees that token alone, an empty config dir, none of the ambient ones
+    const ok = run({ ...ambient, ORK_REVIEW_READ_TOKEN: 'read-only-token' });
+    assert.equal(ok.sources.length, 1);
+    const seen = readFileSync(envLog, 'utf8');
+    assert.match(seen, /^GH_TOKEN=read-only-token$/m);
+    assert.ok(!/ambient/.test(seen), 'an ambient credential reached gh');
+    assert.ok(!/^GITHUB_TOKEN=/m.test(seen), 'GITHUB_TOKEN reached gh');
+    assert.ok(!seen.includes(path.join(root, 'ambient')), 'the ambient config dir reached gh');
+    assert.equal(readFileSync(`${envLog}.cfg`, 'utf8').trim(), '', 'gh saw a config dir that holds files');
+    assert.equal(readFileSync(calls, 'utf8').trim().split('\n').length, 3);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
 await test('the repo standards file: at most 20 rules and 3 KB, every bullet a rule', async () => {
   const text = readFileSync(STANDARDS_FILE, 'utf8');
   assert.ok(statSync(STANDARDS_FILE).size <= 3072, `${statSync(STANDARDS_FILE).size} bytes, cap 3072`);
