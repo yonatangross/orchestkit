@@ -18,6 +18,62 @@ export interface ChangelogEntry {
 
 export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
   {
+    "version": "11.0.0",
+    "date": "2026-12-09",
+    "compareUrl": "https://github.com/yonatangross/orchestkit/compare/v10.25.5...v11.0.0",
+    "sections": [
+      {
+        "type": "added",
+        "heading": "Features",
+        "items": [
+          "**cc:** adopt Claude Code 2.1.339 (latest_known 2.1.339) ([#5653](https://github.com/yonatangross/orchestkit/issues/5653)) ([2929872](https://github.com/yonatangross/orchestkit/commit/2929872ff664cf6cadd8027893a3aaf5eaef008d))",
+          "**cc:** raise the support floor from 2.1.332 to 2.1.336 ([#5662](https://github.com/yonatangross/orchestkit/issues/5662)) ([fced0cc](https://github.com/yonatangross/orchestkit/commit/fced0ccaa37328d0c0d071672e3b40e37a984669))"
+        ]
+      },
+      {
+        "type": "fixed",
+        "heading": "Bug Fixes",
+        "items": [
+          "**scripts:** prune-playgrounds opens the PR, no nested copy ([#5651](https://github.com/yonatangross/orchestkit/issues/5651)) ([632f755](https://github.com/yonatangross/orchestkit/commit/632f755b6e66b1b9e08af550eb947049ce1040f6))"
+        ]
+      },
+      {
+        "type": "changed",
+        "heading": "Miscellaneous",
+        "items": [
+          "review follow-ups for the floor bump and the agent cut ([#5669](https://github.com/yonatangross/orchestkit/issues/5669)) ([e8a77b7](https://github.com/yonatangross/orchestkit/commit/e8a77b772f60390687fb7c2e3140d3a2fe144906))"
+        ]
+      },
+      {
+        "type": "changed",
+        "heading": "Documentation",
+        "items": [
+          "**site:** context frame on agent and hook reference pages ([#5655](https://github.com/yonatangross/orchestkit/issues/5655)) ([569622e](https://github.com/yonatangross/orchestkit/commit/569622e1db83f07234a0cb67b57e1e5bed671e0f))"
+        ]
+      },
+      {
+        "type": "changed",
+        "heading": "Code Refactoring",
+        "items": [
+          "cut 3 unused skills and 4 unused agents ([#5666](https://github.com/yonatangross/orchestkit/issues/5666)) ([b3aae93](https://github.com/yonatangross/orchestkit/commit/b3aae9354b6438d04fda7e2edfa35cc3ae1cfcbf))",
+          "**hooks:** brutal cut, keep only harm-prevention hooks ([#5665](https://github.com/yonatangross/orchestkit/issues/5665)) ([ed54656](https://github.com/yonatangross/orchestkit/commit/ed546568addef6270f6e700de11be3fe7413e06b))",
+          "**plugins:** remove the ork-extras plugin ([#5654](https://github.com/yonatangross/orchestkit/issues/5654)) ([526d2ac](https://github.com/yonatangross/orchestkit/commit/526d2acd5cc93f2a9ccbd021098d7369b4776657))",
+          "**skills:** delete hidden skills nothing loads ([#5656](https://github.com/yonatangross/orchestkit/issues/5656)) ([e352533](https://github.com/yonatangross/orchestkit/commit/e35253321bb3ca072249adc30690c84f68cdd113))"
+        ]
+      },
+      {
+        "type": "changed",
+        "heading": "CI/CD",
+        "items": [
+          "fail a PR that adds a private client codename ([#5674](https://github.com/yonatangross/orchestkit/issues/5674)) ([45ec7aa](https://github.com/yonatangross/orchestkit/commit/45ec7aa3424fc95efe43be774ade03389969bd68))",
+          "hold each job to its own warnings line ([#5670](https://github.com/yonatangross/orchestkit/issues/5670)) ([c6f6a61](https://github.com/yonatangross/orchestkit/commit/c6f6a613de36f62c018dd98c75da8e432170f179))",
+          "prove the published npm install path in Build (CI) ([#5672](https://github.com/yonatangross/orchestkit/issues/5672)) ([dfe1add](https://github.com/yonatangross/orchestkit/commit/dfe1add7efea89fbbaa348838b4841c682b8ddb9))",
+          "weekly release train and lean PR gates ([#5667](https://github.com/yonatangross/orchestkit/issues/5667)) ([20de9ce](https://github.com/yonatangross/orchestkit/commit/20de9cee47c67b78ff0ad2f2216689d0bdab1c99))"
+        ]
+      }
+    ]
+  },
+  {
     "version": "10.25.5",
     "date": "2026-12-08",
     "compareUrl": "https://github.com/yonatangross/orchestkit/compare/v10.25.4...v10.25.5",
