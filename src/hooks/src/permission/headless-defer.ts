@@ -22,7 +22,7 @@
 import type { HookInput, HookResult , HookContext} from '../types.js';
 import { outputSilentSuccess, outputDefer } from '../lib/common.js';
 import { NOOP_CTX } from '../lib/context.js';
-import { programOf, readCommand } from '../lib/shell-words.js';
+import { commandCandidates, type Candidate } from './defer-candidates.js';
 
 const HOOK_NAME = 'headless-defer';
 
@@ -112,30 +112,6 @@ function globMatch(glob: string, text: string): boolean {
 }
 
 /**
- * The strings a Bash pattern is tried against: the whole command, and each command of it
- * (every line and every `;`, `&&`, `||` or `|` part, past assignments and wrappers such as
- * sudo), so `echo ok` then `git push --force` on the next line is held like the force push
- * alone. A line the reader cannot parse is split on the same separators instead.
- */
-function commandCandidates(command: string): string[] {
-  const whole = command.trim();
-  const found = [whole];
-  const segments = readCommand(command);
-  if (segments) {
-    for (const segment of segments) {
-      const { program, args } = programOf(segment.words);
-      if (program) found.push([program, ...args].join(' '));
-    }
-  } else {
-    for (const part of command.split(/\n|;|&&|\|\||\|/)) {
-      const trimmed = part.trim();
-      if (trimmed) found.push(trimmed);
-    }
-  }
-  return found;
-}
-
-/**
  * True for a headless run. Claude Code 2.1.339 sets neither flag below in a plain
  * `claude -p` run (measured: PreToolUse saw both unset), but it does set
  * CLAUDE_CODE_ENTRYPOINT=sdk-cli there, and "cli" in an interactive session (measured).
@@ -159,15 +135,26 @@ export function headlessDefer(input: HookInput, ctx: HookContext = NOOP_CTX): Ho
   const toolName = input.tool_name || '';
   const command = input.tool_input?.command || '';
   const patterns = getDeferPatterns(ctx);
-  const candidates = toolName === 'Bash' ? commandCandidates(command) : [command];
+  const { found, opaque } = toolName === 'Bash'
+    ? commandCandidates(command)
+    : { found: [{ text: command, source: command }] satisfies Candidate[], opaque: null };
 
   for (const pattern of patterns) {
-    const hit = candidates.find((candidate) => matchesPattern(toolName, candidate, pattern));
+    const hit = found.find((candidate) => matchesPattern(toolName, candidate.text, pattern));
     if (hit !== undefined) {
-      const reason = `Deferred for human approval: ${toolName}(${hit.slice(0, 80)})`;
+      // The source as written, not the matcher's normalised text: a single-quoted `$5` stays `$5`.
+      const reason = `Deferred for human approval: ${toolName}(${hit.source.slice(0, 80)})`;
       ctx.log(HOOK_NAME, reason);
       return outputDefer(reason);
     }
+  }
+
+  // The command runs text that is not in it (eval "$(...)", bash -c "$CMD", xargs $CMD), so no
+  // pattern can be matched against what will run. Hold it: fail closed.
+  if (opaque !== null) {
+    const reason = `Deferred for human approval: ${toolName}(${opaque.slice(0, 80)}) runs text that is not in the command`;
+    ctx.log(HOOK_NAME, reason);
+    return outputDefer(reason);
   }
 
   return outputSilentSuccess();

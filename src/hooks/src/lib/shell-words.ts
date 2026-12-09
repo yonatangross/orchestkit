@@ -16,37 +16,57 @@ export interface Segment {
   piped: boolean;
   /** Words given to the segment as a here-string (`<<<`). */
   hereStrings: string[];
+  /** The body text of each heredoc given to the segment, in order. */
+  heredocBodies: string[];
+  /** Where the segment sits in the command text: `command.slice(start, end)` is its source. */
+  start: number;
+  end: number;
 }
+
+interface PendingHeredoc {
+  delimiter: string;
+  /** `<<-` strips leading tabs, and only tabs, from the terminator line. */
+  dash: boolean;
+  seg: Segment;
+}
+
+const newSegment = (): Segment => ({ words: [], writes: [], piped: false, hereStrings: [], heredocBodies: [], start: 0, end: 0 });
 
 const SEPARATORS = new Set([';', '\n', '&', '|', '(', ')']);
 
 export function readCommand(command: string): Segment[] | null {
   const segments: Segment[] = [];
-  let seg: Segment = { words: [], writes: [], piped: false, hereStrings: [] };
+  let seg: Segment = newSegment();
   let word = '';
   let hasWord = false;
   let redirect: 'write' | 'read' | 'heredoc' | 'other' | 'herestring' | null = null;
-  const heredocs: string[] = [];
+  let heredocDash = false;
+  let segStart = -1;
+  const heredocs: PendingHeredoc[] = [];
 
   const endWord = (): void => {
     if (!hasWord) return;
     if (redirect === 'write') seg.writes.push(word);
-    else if (redirect === 'heredoc') heredocs.push(word);
+    else if (redirect === 'heredoc') heredocs.push({ delimiter: word, dash: heredocDash, seg });
     else if (redirect === 'herestring') seg.hereStrings.push(word);
     else if (redirect === null) seg.words.push(word);
     redirect = null;
     word = '';
     hasWord = false;
   };
-  const endSegment = (piped: boolean): void => {
+  const endSegment = (piped: boolean, end: number): void => {
     endWord();
     seg.piped = piped;
+    seg.start = segStart < 0 ? end : segStart;
+    seg.end = end;
     if (seg.words.length > 0 || seg.writes.length > 0 || seg.hereStrings.length > 0) segments.push(seg);
-    seg = { words: [], writes: [], piped: false, hereStrings: [] };
+    seg = newSegment();
+    segStart = -1;
   };
 
   for (let i = 0; i < command.length; i++) {
     const c = command[i];
+    if (segStart < 0 && c !== ' ' && c !== '\t' && !SEPARATORS.has(c)) segStart = i;
     if (c === "'") {
       const end = command.indexOf("'", i + 1);
       if (end < 0) return null;
@@ -114,7 +134,8 @@ export function readCommand(command: string): Segment[] | null {
       endWord();
       if (command[i + 1] === '<' && command[i + 2] !== '<') {
         i++;
-        if (command[i + 1] === '-') i++;
+        heredocDash = command[i + 1] === '-';
+        if (heredocDash) i++;
         redirect = 'heredoc';
       } else {
         const here = command[i + 1] === '<' && command[i + 2] === '<';
@@ -125,13 +146,17 @@ export function readCommand(command: string): Segment[] | null {
       endWord();
     } else if (SEPARATORS.has(c)) {
       const doubled = (c === '|' || c === '&') && command[i + 1] === c;
-      endSegment(c === '|' && !doubled);
+      endSegment(c === '|' && !doubled, i);
       if (doubled) i++;
       if (c === '\n' && heredocs.length > 0) {
         const lines = command.slice(i + 1).split('\n');
         let used = 0;
-        for (const delimiter of heredocs.splice(0)) {
-          while (used < lines.length && lines[used].trim() !== delimiter) used++;
+        for (const heredoc of heredocs.splice(0)) {
+          const first = used;
+          // The terminator is the delimiter alone on its line. Only <<- strips leading tabs.
+          const ends = (line: string): boolean => (heredoc.dash ? line.replace(/^\t+/, '') : line) === heredoc.delimiter;
+          while (used < lines.length && !ends(lines[used])) used++;
+          heredoc.seg.heredocBodies.push(lines.slice(first, used).join('\n'));
           used++;
         }
         i += lines.slice(0, used).join('\n').length + 1;
@@ -141,7 +166,7 @@ export function readCommand(command: string): Segment[] | null {
       hasWord = true;
     }
   }
-  endSegment(false);
+  endSegment(false, command.length);
   return segments;
 }
 

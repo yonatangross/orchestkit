@@ -39,5 +39,5 @@ const savings = withoutCache - cost;
 - Cache reads are 10x cheaper than regular input — this is the biggest cost factor
 - Show cache savings prominently — users want to know caching is working
 - When daily data only has total tokens (no split), estimate 70% input / 30% output
-- Use `formatCost()` from `cost-estimator.ts` for consistent formatting
-- Pricing is user-overridable via `~/.claude/orchestkit-pricing.json`; an org's managed `modelPricing` (overrides, then multiplier) wins over both it and the vocab, see `references/cost-estimation.md`
+- Format dollars the same way in every row: two decimals for a total, four for a per-call figure
+- List prices come from the `pricing` table in `src/hooks/src/lib/models.vocab.json`. OrchestKit applies no user or org override, so an org-adjusted figure (managed `modelPricing`) differs from the estimate; say so, and point to `/cost` for the host's own number, see `references/cost-estimation.md`
