@@ -91,6 +91,28 @@ describe("PageViewTracker", () => {
 		expect(await sentEvent()).toMatchObject({ name: "page_view", path: "/docs", referrer: REFERRER });
 	});
 
+	// The referrer is queued while the visitor has allowed analytics. If they Decline before the page is left, the flush
+	// is anonymous and the queued entry must not carry the previous page's query string.
+	it("an entry queued while allowed is cut when the flush happens after Decline", async () => {
+		applyState({ choice: "accepted", signal: null });
+		render(<PageViewTracker projectId="orchestkit" />);
+		applyState({ choice: "declined", signal: null });
+		leave();
+		expect(sendBeacon).not.toHaveBeenCalled();
+		expect(fetched).toHaveBeenCalledTimes(1);
+		const event = await sentEvent();
+		expect(event.referrer).toBe("https://from.test/entry");
+		expect(JSON.stringify(event)).not.toContain("PREVIOUS");
+	});
+
+	it("an entry queued while allowed is cut when Do Not Track comes on before the flush", async () => {
+		applyState({ choice: "accepted", signal: null });
+		render(<PageViewTracker projectId="orchestkit" />);
+		applyState({ choice: "accepted", signal: "dnt" });
+		leave();
+		expect(JSON.stringify(await sentEvent())).not.toContain("PREVIOUS");
+	});
+
 	it("sends one batch with the project id, and nothing when the queue is empty", async () => {
 		applyState({ choice: "accepted", signal: null });
 		render(<PageViewTracker projectId="orchestkit" />);

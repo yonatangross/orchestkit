@@ -76,8 +76,9 @@ export default function PrivacyPage() {
 				are part of how this site is hosted and measured. Our legitimate
 				interest in keeping the documentation fast and in knowing which pages
 				are read is the legal basis. To stop them, block the{" "}
-				<code>/_vercel/insights/</code> requests in your browser or with a
-				content blocker.
+				<code>/_vercel/insights/</code> requests (Web Analytics) and the{" "}
+				<code>/_vercel/speed-insights/</code> requests (Speed Insights) in your
+				browser or with a content blocker.
 			</p>
 			<p>
 				On reference documentation pages under <code>/docs/reference/</code>, the

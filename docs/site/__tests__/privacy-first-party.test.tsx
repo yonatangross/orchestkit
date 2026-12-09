@@ -64,6 +64,12 @@ describe("/privacy names the first-party stream", () => {
 		expect(t).toContain("page-speed (web vitals) events");
 	});
 
+	it("tells the visitor which paths to block to stop each Vercel tool", () => {
+		const t = pageText();
+		expect(t).toContain("/_vercel/insights/");
+		expect(t).toContain("/_vercel/speed-insights/");
+	});
+
 	it("says exactly which part of the address is kept before you choose", () => {
 		const t = pageText();
 		expect(t).toContain("the page address without its query string or fragment");

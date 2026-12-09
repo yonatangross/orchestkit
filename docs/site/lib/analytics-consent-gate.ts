@@ -81,6 +81,19 @@ export function addressWithoutQuery(address: string): string {
 	return address.split(/[?#]/)[0];
 }
 
+/**
+ * Free text (an error message, a stack) with the query string and fragment cut from every http(s) address in it. A
+ * trailing :line:column is kept, so a stack frame still says where the error was: https://x/docs?q=a:12:5 becomes
+ * https://x/docs:12:5.
+ */
+export function stripAddressDetails(text: string): string {
+	return text.replace(/https?:\/\/[^\s)'"]+/g, (found) => {
+		const location = found.match(/(?::\d+){1,2}$/)?.[0] ?? "";
+		const address = location ? found.slice(0, found.length - location.length) : found;
+		return addressWithoutQuery(address) + location;
+	});
+}
+
 /** True when an address carries a query mark or a fragment, empty ones included. */
 export function hasQueryOrFragment(address: string): boolean {
 	return /[?#]/.test(address);

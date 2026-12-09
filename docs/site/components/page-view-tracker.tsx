@@ -23,9 +23,13 @@ export function PageViewTracker({ projectId }: { projectId: string }) {
 	const queueRef = useRef<PageView[]>([]);
 
 	const flush = useCallback(() => {
-		const events = queueRef.current.splice(0);
-		if (events.length === 0) return;
-		sendAnalytics(JSON.stringify({ project_id: projectId, events }), hasFullConsent(), PAGE_VIEW_ENDPOINT);
+		const queued = queueRef.current.splice(0);
+		if (queued.length === 0) return;
+		// An entry queued while the visitor had allowed analytics keeps its full referrer only if they still have at
+		// the moment of the flush; after Decline or a privacy signal it is cut like an anonymous one.
+		const fullConsent = hasFullConsent();
+		const events = fullConsent ? queued : queued.map((e) => ({ ...e, referrer: addressWithoutQuery(e.referrer) }));
+		sendAnalytics(JSON.stringify({ project_id: projectId, events }), fullConsent, PAGE_VIEW_ENDPOINT);
 	}, [projectId]);
 
 	useEffect(() => {

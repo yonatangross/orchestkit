@@ -35,6 +35,7 @@ import {
 	CONSENT_EVENT,
 	CONSENT_KEY,
 	getAnalyticsConsent,
+	privacySignalOn,
 } from "@/lib/analytics-consent";
 import { isNotFoundPage, pathnameOf } from "@/lib/page-not-found";
 import { anonymousPostHogEvent } from "@/lib/posthog-anonymous";
@@ -180,6 +181,9 @@ async function load(
 	onConsentChange?: (capturing: boolean) => void,
 ): Promise<void> {
 	if (loading || client) return;
+	// Do Not Track or Global Privacy Control: respect_dnt makes the SDK capture nothing, but a started client still
+	// fetches its remote config and its exception script (with the page's Referer) and asks for flags. Not started.
+	if (privacySignalOn()) return;
 	loading = true;
 	try {
 		const { default: posthog } = await import("posthog-js");
@@ -188,7 +192,7 @@ async function load(
 		// Decline must stop it here; `loading` resets in finally so a later
 		// Allow loads again.
 		const choice: AnalyticsConsent | null = getAnalyticsConsent();
-		if (choice === "declined") return;
+		if (choice === "declined" || privacySignalOn()) return;
 		if (choice === "accepted") {
 			anonymousClient = false;
 			posthog.init(key, {
@@ -284,6 +288,10 @@ export function startPostHog(
 			// Withdrawn (Decline or a cleared choice): stop any replay in
 			// progress as well as capture.
 			client.stopSessionRecording();
+			// The SDK fetches its remote config at init and asks for flags when it arrives. A Decline while that is
+			// pending must not let the flags request (distinct id, device id) start afterwards: it is read from the
+			// config when it is made, so switching it off here stops it.
+			client.set_config({ advanced_disable_flags: true });
 			client.opt_out_capturing();
 			mode = "off";
 			onConsentChange?.(false);

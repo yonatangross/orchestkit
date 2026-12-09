@@ -75,6 +75,55 @@ describe("PostHog before_send and the anonymous rule", () => {
 		expect(initOpts.fetch_options).toEqual({ referrerPolicy: "no-referrer" });
 	});
 
+	// Stored Allow with Do Not Track or Global Privacy Control: the full client's remote-config and flags requests would
+	// still go out (with a distinct id and the page query in the Referer) although it captures nothing.
+	it.each([
+		["Do Not Track", "doNotTrack", "1"],
+		["Global Privacy Control", "globalPrivacyControl", true],
+	] as const)("stored Allow with %s: PostHog is not initialised at all", async (_name, key, value) => {
+		localStorage.setItem("cookie-consent", "accepted");
+		Object.defineProperty(navigator, key, { value, configurable: true });
+		try {
+			const { startPostHog } = await import("@/lib/posthog-loader");
+			startPostHog(KEY, {});
+			await new Promise((r) => setTimeout(r, 60));
+			const ph = (await import("posthog-js")).default as unknown as { init: ReturnType<typeof vi.fn> };
+			expect(ph.init).not.toHaveBeenCalled();
+		} finally {
+			Object.defineProperty(navigator, key, { value: undefined, configurable: true });
+		}
+	});
+
+	it("no choice with Do Not Track: nothing is initialised either", async () => {
+		Object.defineProperty(navigator, "doNotTrack", { value: "1", configurable: true });
+		try {
+			const { startPostHog } = await import("@/lib/posthog-loader");
+			startPostHog(KEY, {});
+			await new Promise((r) => setTimeout(r, 60));
+			const ph = (await import("posthog-js")).default as unknown as { init: ReturnType<typeof vi.fn> };
+			expect(ph.init).not.toHaveBeenCalled();
+		} finally {
+			Object.defineProperty(navigator, "doNotTrack", { value: undefined, configurable: true });
+		}
+	});
+
+	// posthog-js fetches its remote config at init and asks for flags when the config arrives: a Decline while the config
+	// is still pending must switch the flags request off, or it starts after the visitor said no.
+	it("withdrawing Allow while the config is pending switches the flags request off", async () => {
+		localStorage.setItem("cookie-consent", "accepted");
+		const { startPostHog } = await import("@/lib/posthog-loader");
+		startPostHog(KEY, {});
+		await beforeSend();
+		const ph = (await import("posthog-js")).default as unknown as {
+			set_config: ReturnType<typeof vi.fn>;
+			opt_out_capturing: ReturnType<typeof vi.fn>;
+		};
+		localStorage.setItem("cookie-consent", "declined");
+		window.dispatchEvent(new Event(CONSENT_EVENT));
+		await vi.waitFor(() => expect(ph.opt_out_capturing).toHaveBeenCalled());
+		expect(ph.set_config).toHaveBeenCalledWith(expect.objectContaining({ advanced_disable_flags: true }));
+	});
+
 	it("a client that starts consented keeps the SDK transport as it was", async () => {
 		localStorage.setItem("cookie-consent", "accepted");
 		const { startPostHog } = await import("@/lib/posthog-loader");

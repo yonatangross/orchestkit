@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect } from "react";
+import { hasFullConsent } from "@/lib/analytics-consent";
+import { stripAddressDetails } from "@/lib/analytics-consent-gate";
 import { sendAnalytics } from "@/lib/analytics-transport";
 import { reloadOnceOnChunkError } from "@/lib/chunk-reload";
 
@@ -79,9 +81,13 @@ export function reportClientError(
 		const sig = signature(err.message, err.stack ?? "");
 		if (seen.has(sig)) return; // suppress loops / duplicate signatures
 		seen.add(sig);
+		// Chromium puts the page address, query string included, in a stack frame and in some messages: without
+		// full consent the report carries no query string or fragment of any address.
+		const anonymous = !hasFullConsent();
+		const clean = (text: string) => (anonymous ? stripAddressDetails(text) : text);
 		beacon({
-			message: err.message.slice(0, MESSAGE_MAX),
-			stack: (err.stack ?? "").slice(0, STACK_MAX),
+			message: clean(err.message).slice(0, MESSAGE_MAX),
+			stack: clean(err.stack ?? "").slice(0, STACK_MAX),
 			name: err.name,
 			kind: context?.kind ?? "boundary",
 			component: context?.component ?? null,

@@ -131,6 +131,50 @@ describe("client-error-reporter", () => {
 		}
 	});
 
+	// Chromium puts the address of the page, query string included, in a stack frame of an inline script and in some
+	// messages, so an error report copies the visitor's search into its body.
+	const LEAKY_STACK = [
+		"Error: inline failure at https://orchestkit.dev/docs?q=CURRENT&utm_source=news#F",
+		"    at https://orchestkit.dev/docs?q=CURRENT&utm_source=news:12:5",
+		"    at run (http://localhost:3000/_next/static/a.js?v=PRIVATE:3:4)",
+		"    at https://orchestkit.dev/entry#SECTION:7:1",
+	].join("\n");
+
+	function leakyError(): Error {
+		const err = new Error("inline failure at https://orchestkit.dev/docs?q=CURRENT#F");
+		err.stack = LEAKY_STACK;
+		return err;
+	}
+
+	it.each(ANONYMOUS_STATES)("%s: the message and the stack lose the query string and fragment of any address", async (_name, state) => {
+		applyState(state);
+		try {
+			const { reportClientError } = await load();
+			reportClientError(leakyError());
+			const body = lastBody(fetchMock);
+			const props = body.events[0].properties as { message: string; stack: string };
+			expect(JSON.stringify(body)).not.toMatch(/CURRENT|PRIVATE|SECTION|utm_source|#F/);
+			// What is left still tells where the error was: the address without its query, the line and the column.
+			expect(props.stack).toContain("https://orchestkit.dev/docs:12:5");
+			expect(props.stack).toContain("http://localhost:3000/_next/static/a.js:3:4");
+			expect(props.stack).toContain("https://orchestkit.dev/entry:7:1");
+			expect(props.message).toBe("inline failure at https://orchestkit.dev/docs");
+		} finally {
+			clearState();
+		}
+	});
+
+	it("accepted: the message and the stack are sent as they are", async () => {
+		localStorage.setItem("cookie-consent", "accepted");
+		const sendBeacon = vi.fn().mockReturnValue(true);
+		Object.defineProperty(navigator, "sendBeacon", { value: sendBeacon, configurable: true });
+		const { reportClientError } = await load();
+		reportClientError(leakyError());
+		const text = await (sendBeacon.mock.calls[0][1] as Blob).text();
+		expect(text).toContain("CURRENT");
+		expect(text).toContain("PRIVATE");
+	});
+
 	it("uses sendBeacon instead of fetch when navigator.sendBeacon is available", async () => {
 		// Allow: exactly as before this change, sendBeacon where there is one.
 		localStorage.setItem("cookie-consent", "accepted");
