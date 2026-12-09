@@ -213,6 +213,59 @@ describe('headless-defer', () => {
       expect(mockOutputDefer).toHaveBeenCalledTimes(2);
     });
 
+    // A repo-set pattern is capped at 256 characters and 16 wildcards; one over the cap is
+    // ignored with a warning, the defaults and the other patterns still apply.
+    it('keeps a pattern exactly at the cap', () => {
+      const atCap = `Bash(${'*a'.repeat(8)}${'x'.repeat(200)})`;
+      process.env.ORCHESTKIT_DEFER_TOOLS = atCap;
+      expect(atCap.length).toBeLessThanOrEqual(256);
+      headlessDefer(makeInput('Bash', `${'a'.repeat(8)}${'x'.repeat(200)}`), testCtx);
+      expect(mockOutputDefer).toHaveBeenCalled();
+      expect(testCtx.log).not.toHaveBeenCalledWith('headless-defer', expect.stringContaining('over the cap'), 'warn');
+    });
+
+    it('ignores a pattern longer than 256 characters and warns', () => {
+      const long = `Bash(${'x'.repeat(260)})`;
+      process.env.ORCHESTKIT_DEFER_TOOLS = long;
+      headlessDefer(makeInput('Bash', 'x'.repeat(260)), testCtx);
+      expect(mockOutputDefer).not.toHaveBeenCalled();
+      expect(testCtx.log).toHaveBeenCalledWith('headless-defer', expect.stringContaining('over the cap'), 'warn');
+    });
+
+    it('ignores a pattern with more than 16 wildcards and warns', () => {
+      process.env.ORCHESTKIT_DEFER_TOOLS = `Bash(${'*a'.repeat(17)})`;
+      headlessDefer(makeInput('Bash', 'a'.repeat(40)), testCtx);
+      expect(mockOutputDefer).not.toHaveBeenCalled();
+      expect(testCtx.log).toHaveBeenCalledWith('headless-defer', expect.stringContaining('over the cap'), 'warn');
+    });
+
+    it('an over-cap pattern does not hide the other patterns or the defaults', () => {
+      process.env.ORCHESTKIT_DEFER_TOOLS = `Bash(${'*a'.repeat(17)}),Bash(make deploy*)`;
+      headlessDefer(makeInput('Bash', 'make deploy-prod'), testCtx);
+      expect(mockOutputDefer).toHaveBeenCalledTimes(1);
+      headlessDefer(makeInput('Bash', 'git push --force origin main'), testCtx);
+      expect(mockOutputDefer).toHaveBeenCalledTimes(2);
+    });
+
+    // The command can span lines: `*` matches a newline, and a pattern is matched against the
+    // whole command string. A deferred command that starts the command is held whatever follows;
+    // one that starts a later line is not (known gap, listed in the hooks README).
+    it('holds a deferred command that starts a multi-line command', () => {
+      headlessDefer(makeInput('Bash', 'git push --force origin main\necho done\nls'), testCtx);
+      expect(mockOutputDefer).toHaveBeenCalledTimes(1);
+    });
+
+    it('lets a wildcard span lines in an added pattern', () => {
+      process.env.ORCHESTKIT_DEFER_TOOLS = 'Bash(make *-prod)';
+      headlessDefer(makeInput('Bash', 'make deploy\n-prod'), testCtx);
+      expect(mockOutputDefer).toHaveBeenCalledTimes(1);
+    });
+
+    it('does not hold a deferred command that only starts a later line (known gap)', () => {
+      headlessDefer(makeInput('Bash', 'echo start\ngit push --force origin main'), testCtx);
+      expect(mockOutputDefer).not.toHaveBeenCalled();
+    });
+
     it('keeps the default patterns when custom is empty', () => {
       process.env.ORCHESTKIT_DEFER_TOOLS = ',';
       headlessDefer(makeInput('Bash', 'git push --force origin main'), testCtx);

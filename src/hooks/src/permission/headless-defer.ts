@@ -46,9 +46,22 @@ const DEFAULT_DEFER_PATTERNS = [
 // ORCHESTKIT_DEFER_TOOLS only ADDS patterns. A project's .claude/settings.json `env`
 // block is applied in headless runs even for an untrusted repo, so an env value must
 // never be able to remove a default.
-function getDeferPatterns(): string[] {
+//
+// A repo-set pattern is also capped: a pattern over 256 characters or with more than 16
+// wildcards is ignored (with a warning in the hook log), so a hostile value cannot make
+// matching slow even though matching is O(pattern length x command length).
+export const MAX_PATTERN_LENGTH = 256;
+export const MAX_PATTERN_WILDCARDS = 16;
+
+function getDeferPatterns(ctx: HookContext): string[] {
   const extra = (process.env.ORCHESTKIT_DEFER_TOOLS ?? '').split(',').map(p => p.trim()).filter(Boolean);
-  return [...DEFAULT_DEFER_PATTERNS, ...extra];
+  const kept = extra.filter((pattern) => {
+    const wildcards = pattern.split('*').length - 1;
+    if (pattern.length <= MAX_PATTERN_LENGTH && wildcards <= MAX_PATTERN_WILDCARDS) return true;
+    ctx.log(HOOK_NAME, `ignored an ORCHESTKIT_DEFER_TOOLS pattern over the cap (${pattern.length} characters, ${wildcards} wildcards; max ${MAX_PATTERN_LENGTH} and ${MAX_PATTERN_WILDCARDS})`, 'warn');
+    return false;
+  });
+  return [...DEFAULT_DEFER_PATTERNS, ...kept];
 }
 
 /**
@@ -120,7 +133,7 @@ export function headlessDefer(input: HookInput, ctx: HookContext = NOOP_CTX): Ho
 
   const toolName = input.tool_name || '';
   const command = input.tool_input?.command || '';
-  const patterns = getDeferPatterns();
+  const patterns = getDeferPatterns(ctx);
 
   for (const pattern of patterns) {
     if (matchesPattern(toolName, command, pattern)) {
