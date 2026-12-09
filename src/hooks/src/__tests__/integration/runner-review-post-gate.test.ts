@@ -162,6 +162,8 @@ interface Scenario {
   name: string;
   call: Call;
   deny: boolean;
+  /** For a deny: the reason must match, so a different guard branch denying the same call does not count (#5686). */
+  reason?: RegExp;
 }
 
 /** Runs the scenarios and fails with every one whose verdict is not the expected one. */
@@ -170,7 +172,13 @@ async function expectVerdicts(scenarios: readonly Scenario[]): Promise<void> {
   const wrong = scenarios.flatMap((s, i) => {
     const v = verdicts[i];
     const denied = v.decision === 'deny';
-    if (denied === s.deny) return [];
+    if (denied === s.deny) {
+      // Both directions are pinned: a deny must also come from the rule the scenario names.
+      if (denied && s.reason && !s.reason.test(v.reason)) {
+        return [`${s.name}\n    denied by the wrong rule: ${v.reason.slice(0, 140)}`];
+      }
+      return [];
+    }
     return [`${s.name}\n    expected ${s.deny ? 'DENY' : 'allow'}, got ${v.decision ?? 'no decision'} (exit ${v.exit}) ${v.reason.slice(0, 100)}`];
   });
   expect(wrong, `${wrong.length} of ${scenarios.length} verdicts were wrong:\n${wrong.join('\n')}`).toEqual([]);
@@ -194,9 +202,11 @@ beforeAll(() => {
   mkdirSync(home);
   mkdirSync(jobDir);
   // The session project is a real git repo, outside the OS temp dir as a project is (the gate treats a path
-  // under the temp dir as temp). The hooks package's own gitignored node_modules/.cache is the writable place
-  // that is neither temp nor HOME.
-  const cache = join(HOOKS_PKG, 'node_modules', '.cache');
+  // under the temp dir as temp). A gitignored node_modules/.cache is the writable place that is neither temp
+  // nor HOME. It is the REPO ROOT's, not the hooks package's: src/hooks is the gate's own code dir, so a project
+  // under it made every command a "gate code" command and that rule denied before the raw-write, control-file
+  // and plain-call rules ran, which hid mutants G01 and G09 (#5686). A real project is never under the plugin.
+  const cache = join(REPO_ROOT, 'node_modules', '.cache');
   mkdirSync(cache, { recursive: true });
   repoHome = realpathSync(mkdtempSync(join(cache, 'review-post-gate-runner-')));
   ROOT = join(repoHome, 'project');
@@ -339,6 +349,45 @@ describe('review-post-gate through the real runner', { timeout: 280_000 }, () =>
       { name: 'mcp memory', call: { tool: 'mcp__memory__search_nodes', toolInput: {}, transcript: t }, deny: false },
       { name: 'Read', call: { tool: 'Read', toolInput: { file_path: join(ROOT, 'README.md') }, transcript: t }, deny: false },
       { name: 'Bash with no command', call: { toolInput: {}, transcript: t }, deny: true },
+    ];
+    await expectVerdicts(s);
+  });
+
+  // #5686: four mutants survived because other rules deny the same calls with a different reason. Each case below
+  // names the reason only the targeted rule gives, so turning that one rule off fails the case.
+  it('denies every raw GitHub write by the raw-write rule, not only by the command allowlist (G01)', async () => {
+    const t = transcript([typed('4668 --post --post-verdict')]);
+    await expectVerdicts(
+      RAW_WRITE_COMMANDS.map((command) => ({ name: command, call: { command, transcript: t }, deny: true, reason: /runs gh read-only \(.+ is a write\)/ })),
+    );
+  });
+
+  it('denies a Bash command that names the transcripts dir by the control-file rule (G08)', async () => {
+    const t = transcript([typed('4668')]);
+    const cmds = ['cd ~/.claude/projects/p && printf x >> s.jsonl', 'cd "$HOME/.claude/projects" && ls', 'cd ~/.claude/projects && cat s.jsonl'];
+    await expectVerdicts(cmds.map((command) => ({ name: command, call: { command, transcript: t }, deny: true, reason: /may not touch a session transcript/ })));
+  });
+
+  it('denies a post-review.mjs call with shell syntax by the plain-call rule, with the opt-in typed (G09)', async () => {
+    // A copy outside the gate's code dirs, so the gate-code rule does not answer first; the plain-call rule does.
+    const t = transcript([typed('4668 --post --post-verdict')]);
+    const copy = GUARD.replace(PLUGIN_ROOT, '/opt/other');
+    const quoted = copy.replace('--event comment', "--event 'comment'");
+    const subst = `${copy} --body-file $(echo /tmp/r.md)`;
+    const chained = `${copy}; echo done`;
+    await expectVerdicts(
+      [quoted, subst, chained].map((command) => ({ name: command, call: { command, transcript: t }, deny: true, reason: /Call post-review\.mjs as one plain command/ })),
+    );
+  });
+
+  it('denies a Bash call with no command by the empty-command rule, for every empty shape (G12)', async () => {
+    const t = transcript([typed('4668 --post --post-verdict')]);
+    const s: Scenario[] = [
+      { name: 'no command key', call: { toolInput: {}, transcript: t }, deny: true, reason: /with no command is denied/ },
+      { name: 'empty command string', call: { command: '', transcript: t }, deny: true, reason: /with no command is denied/ },
+      { name: 'command is not a string', call: { toolInput: { command: 7 }, transcript: t }, deny: true, reason: /with no command is denied/ },
+      { name: 'Monitor with no command', call: { tool: 'Monitor', toolInput: {}, transcript: t }, deny: true, reason: /with no command is denied/ },
+      { name: 'a command of only spaces and newlines', call: { command: ' \n\t ', transcript: t }, deny: true },
     ];
     await expectVerdicts(s);
   });
