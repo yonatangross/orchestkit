@@ -3,7 +3,9 @@ import { homedir, tmpdir } from 'node:os';
 import { deleteRoots } from '../../lib/delete-scope.js';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { destructiveGuard } from '../../pretool/destructive-guard.js';
 import { guards } from '../../pretool/guards.js';
+import { secretGuard } from '../../pretool/secret-guard.js';
 import type { HookInput } from '../../types.js';
 
 // A worktree outside every temp directory, so "outside the worktree" is real.
@@ -151,6 +153,47 @@ describe('shell shapes the guard reads past (wrappers, eval, heredoc, subshell)'
 
   it('scans MDX content like source', () => {
     expect(decide('Write', { file_path: '/r/docs/a.mdx', content: KEY })).toBe('deny');
+  });
+});
+
+// A terminator line must be the delimiter alone (only <<- strips tabs), so `  EOF` does not end a
+// heredoc and the rest of the command becomes its body. A shell fed that body RUNS it, and an
+// unquoted heredoc fed to cat is printed with its variables expanded, so neither guard may stop
+// reading at the near miss (review of #5679: each of these was denied before the exact terminator).
+describe('a near-miss heredoc terminator does not hide the rest of the command', () => {
+  const direct = (guard: typeof destructiveGuard, command: string): string => {
+    const input = { tool_name: 'Bash', tool_input: { command }, cwd: repo, project_dir: repo, session_id: 's' } as unknown as HookInput;
+    return guard(input).hookSpecificOutput?.permissionDecision ?? 'allow';
+  };
+
+  it.each([
+    ['indented by two spaces, then a recursive delete of home', 'bash <<EOF\n  EOF\nrm -rf ~'],
+    ['a trailing space, then a recursive delete of home', 'bash <<EOF\nEOF \nrm -rf ~'],
+    ['spaces under <<-, then a recursive delete of home', 'bash <<-EOF\n EOF\nrm -rf ~'],
+    ['a here-string to a shell', 'bash <<< "rm -rf ~"'],
+  ])('the destructive guard denies %s', (_name, command) => {
+    expect(direct(destructiveGuard, command)).toBe('deny');
+    expect(bash(command)).toBe('deny');
+  });
+
+  it.each([
+    ['a shell fed a body that prints a secret', 'sh <<EOF\n EOF\necho $GITHUB_TOKEN'],
+    ['cat printing an unquoted body with a secret', 'cat <<EOF\nx\n EOF\necho $GITHUB_TOKEN'],
+    ['cat printing a properly ended unquoted body', 'cat <<EOF\ntoken: $GITHUB_TOKEN\nEOF'],
+    ['a here-string to a shell', 'sh <<< "echo $GITHUB_TOKEN"'],
+  ])('the secret guard denies %s', (_name, command) => {
+    expect(direct(secretGuard, command)).toBe('deny');
+    expect(bash(command)).toBe('deny');
+  });
+
+  it.each([
+    ['a harmless body after a near miss', 'bash <<EOF\necho hi\n  EOF\nls'],
+    ['a properly ended heredoc to a shell, then a harmless command', 'bash <<EOF\necho hi\nEOF\nls'],
+    ['a quoted heredoc to cat is data, the variable is literal', "cat <<'EOF'\n$GITHUB_TOKEN\nEOF"],
+    ['an unquoted heredoc written to a file is not printed', 'cat > notes.txt <<EOF\n$GITHUB_TOKEN\nEOF'],
+    ['a destructive word in a heredoc to cat is data', 'cat <<EOF\nrm -rf ~\nEOF'],
+  ])('still allows %s', (_name, command) => {
+    expect(bash(command)).toBe('allow');
   });
 });
 
