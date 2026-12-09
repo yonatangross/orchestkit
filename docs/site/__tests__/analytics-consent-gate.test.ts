@@ -105,6 +105,67 @@ describe("anonymous until consent", () => {
 		expect(seen[0].body).toContain("/docs");
 	});
 
+	// The real beacon (lib/search-beacon.ts) sends path = pathname + search, so a search that put the term in the
+	// address (/docs?q=review%20sample) carries it in the path field, not in a search-text key.
+	const pathPost = (url: string, path: string, extra: Record<string, unknown> = {}) =>
+		new Request(url, {
+			method: "POST",
+			headers: FULL_HEADERS,
+			body: JSON.stringify({
+				project_id: "orchestkit",
+				events: [{ name: "page_view", path, referrer: "", properties: { results: 3 }, ...extra }],
+			}),
+		});
+
+	it.each([
+		["a q parameter", "/docs?q=review%20sample"],
+		["any other free-text parameter", "/docs?search=review%20sample&page=2"],
+		["a query that is not a known name", "/docs?find=review%20sample"],
+		["a fragment", "/docs#review%20sample"],
+		["a campaign tag next to the term", "/docs?utm_campaign=launch&q=review%20sample"],
+	])("anonymous: the path field loses %s", async (_name, path) => {
+		const { seen, handler } = recorder();
+		await withConsentGate(handler)(pathPost("https://orchestkit.dev/api/analytics", path));
+		expect(seen[0].body).not.toContain("review");
+		expect(seen[0].body).toContain('"path":"/docs');
+	});
+
+	it("anonymous: the campaign tag stays in the path, because the privacy page says so and the ingest reads it", async () => {
+		const { seen, handler } = recorder();
+		await withConsentGate(handler)(pathPost("https://orchestkit.dev/api/analytics", "/docs?utm_campaign=launch&q=review%20sample"));
+		expect(JSON.parse(seen[0].body).events[0].path).toBe("/docs?utm_campaign=launch");
+	});
+
+	it("anonymous: an address in url, href or referrer loses its query string and fragment too", async () => {
+		const { seen, handler } = recorder();
+		await withConsentGate(handler)(
+			pathPost("https://orchestkit.dev/api/analytics", "/docs", {
+				referrer: "https://orchestkit.dev/docs?q=review%20sample#x",
+				properties: { url: "https://orchestkit.dev/docs?q=review%20sample", href: "/docs?q=review%20sample" },
+			}),
+		);
+		expect(seen[0].body).not.toContain("review");
+	});
+
+	it("Do Not Track on a consented URL: the path loses the search term too", async () => {
+		const { seen, handler } = recorder();
+		class Signalled extends Headers {
+			override get(name: string) {
+				return name.toLowerCase() === "dnt" ? "1" : super.get(name);
+			}
+		}
+		const request = pathPost("https://orchestkit.dev/api/analytics?consent=1", "/docs?q=review%20sample");
+		Object.defineProperty(request, "headers", { value: new Signalled(FULL_HEADERS) });
+		await withConsentGate(handler)(request);
+		expect(seen[0].body).not.toContain("review");
+	});
+
+	it("full consent keeps the path as it was", async () => {
+		const { seen, handler } = recorder();
+		await withConsentGate(handler)(pathPost("https://orchestkit.dev/api/analytics?consent=1", "/docs?q=review%20sample"));
+		expect(JSON.parse(seen[0].body).events[0].path).toBe("/docs?q=review%20sample");
+	});
+
 	it("full consent keeps the search text", async () => {
 		const { seen, handler } = recorder();
 		await withConsentGate(handler)(searchPost("https://orchestkit.dev/api/analytics?consent=1"));

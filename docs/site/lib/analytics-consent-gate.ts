@@ -40,15 +40,38 @@ export function hasConsent(request: Request): boolean {
 	return new URL(request.url).searchParams.get("consent") === "1";
 }
 
-/** Free-text fields that can hold what a visitor typed. They are removed from the body of an anonymous request. */
+/** Free-text fields that can hold what a visitor typed. They are removed from the body of an anonymous request, and the address fields below lose their query string. */
 const SEARCH_TEXT_KEYS = new Set(["query", "q", "search", "searchtext", "search_text", "term"]);
+
+/** Fields that hold a page address. The beacon sends pathname + search, so a search can sit in the query string. */
+const ADDRESS_KEYS = new Set(["path", "pathname", "url", "href", "page_url", "location", "referrer", "referer"]);
+
+/**
+ * An address without its query string and fragment, keeping only the utm_* campaign tags: the privacy page lists
+ * the campaign tag in the anonymous form and the platform ingest lifts utm_campaign from the path. Every other
+ * parameter is dropped, so a term typed into any parameter name leaves nothing behind (allowlist, fails closed).
+ */
+function anonymousAddress(address: string): string {
+	const hash = address.indexOf("#");
+	const noFragment = hash < 0 ? address : address.slice(0, hash);
+	const mark = noFragment.indexOf("?");
+	if (mark < 0) return noFragment;
+	const tags = new URLSearchParams();
+	for (const [name, value] of new URLSearchParams(noFragment.slice(mark + 1))) {
+		if (name.toLowerCase().startsWith("utm_")) tags.append(name, value);
+	}
+	const kept = tags.toString();
+	return kept ? `${noFragment.slice(0, mark)}?${kept}` : noFragment.slice(0, mark);
+}
 
 function withoutSearchText(value: unknown): unknown {
 	if (Array.isArray(value)) return value.map(withoutSearchText);
 	if (value !== null && typeof value === "object") {
 		const out: Record<string, unknown> = {};
 		for (const [key, inner] of Object.entries(value)) {
-			if (!SEARCH_TEXT_KEYS.has(key.toLowerCase())) out[key] = withoutSearchText(inner);
+			const name = key.toLowerCase();
+			if (SEARCH_TEXT_KEYS.has(name)) continue;
+			out[key] = ADDRESS_KEYS.has(name) && typeof inner === "string" ? anonymousAddress(inner) : withoutSearchText(inner);
 		}
 		return out;
 	}
