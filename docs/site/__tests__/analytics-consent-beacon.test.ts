@@ -85,6 +85,55 @@ describe("first-party beacons are anonymous until Allow", () => {
 		},
 	);
 
+	// A search put the term in the address (/docs?q=review%20sample). The beacon sends pathname + search, so
+	// the term would leave the browser in the Blob body unless the path is cut first.
+	it.each([null, "declined"] as const)(
+		"choice %s: a search term in the address never reaches the Blob body",
+		async (choice) => {
+			setChoice(choice);
+			Object.defineProperty(window, "location", {
+				value: { ...window.location, pathname: "/docs", search: "?q=review%20sample&utm_campaign=readme#review%20sample" },
+				configurable: true,
+				writable: true,
+			});
+			track("install_copied", { host: "claude", surface: "hero" });
+			const blob = sendBeacon.mock.calls[0][1] as Blob;
+			const text = await blob.text();
+			expect(text).not.toContain("review");
+			const { event } = await sent();
+			expect(event.path).toBe("/docs?utm_campaign=readme");
+		},
+	);
+
+	it("accepted: the address keeps its query string, as before", async () => {
+		setChoice("accepted");
+		Object.defineProperty(window, "location", {
+			value: { ...window.location, pathname: "/docs", search: "?q=review%20sample" },
+			configurable: true,
+			writable: true,
+		});
+		track("install_copied", { host: "claude", surface: "hero" });
+		const { event } = await sent();
+		expect(event.path).toBe("/docs?q=review%20sample");
+	});
+
+	it("accepted but Do Not Track is on: the address loses its query string", async () => {
+		setChoice("accepted");
+		Object.defineProperty(navigator, "doNotTrack", { value: "1", configurable: true });
+		try {
+			Object.defineProperty(window, "location", {
+				value: { ...window.location, pathname: "/docs", search: "?q=review%20sample" },
+				configurable: true,
+				writable: true,
+			});
+			track("install_copied", { host: "claude", surface: "hero" });
+			const { event } = await sent();
+			expect(event.path).toBe("/docs");
+		} finally {
+			Object.defineProperty(navigator, "doNotTrack", { value: undefined, configurable: true });
+		}
+	});
+
 	it("accepted: the campaign is added and stored, as before", async () => {
 		setChoice("accepted");
 		track("install_copied", { host: "claude", surface: "hero" });

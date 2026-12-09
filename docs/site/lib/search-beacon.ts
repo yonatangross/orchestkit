@@ -17,6 +17,7 @@
 // Fail-open everywhere: a beacon must never throw or block the dialog.
 
 import { REF_COOKIE, analyticsEndpoint, hasFullConsent } from "@/lib/analytics-consent";
+import { anonymousAddress } from "@/lib/analytics-consent-gate";
 import { mirrorToPostHog } from "@/lib/posthog-mirror";
 import { truncateQuery } from "@/lib/search-relevance";
 
@@ -40,7 +41,9 @@ function send(name: string, allProps: EventProps, mirrorProps: EventProps = allP
 		// Free text a visitor typed can hold anything, so it leaves the browser only
 		// after Allow. Everything else on a beacon is a name, a count or a docs path.
 		const props: EventProps = { ...allProps };
-		if (!hasFullConsent()) delete props.query;
+		const fullConsent = hasFullConsent();
+		if (!fullConsent) delete props.query;
+		const address = `${window.location.pathname}${window.location.search || ""}`;
 		const body = JSON.stringify({
 			project_id: PROJECT_ID,
 			events: [
@@ -48,7 +51,10 @@ function send(name: string, allProps: EventProps, mirrorProps: EventProps = allP
 					name,
 					// pathname + search so the platform ingest can lift utm_campaign
 					// from the path (routes/analytics/ingest.py _extract_utm_campaign).
-					path: `${window.location.pathname}${window.location.search || ""}`,
+					// Without full consent only the utm_* tags stay: a search term can sit in
+					// the query string (/docs?q=...), and it must not leave the browser. The same
+					// allowlist the server gate applies (by construction, one function).
+					path: fullConsent ? address : anonymousAddress(address),
 					referrer: "",
 					properties: props,
 				},

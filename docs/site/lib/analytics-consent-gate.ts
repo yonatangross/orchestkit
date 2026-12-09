@@ -32,6 +32,8 @@ export const IDENTIFYING_HEADERS = [
 	"cf-connecting-ip",
 	"forwarded",
 	"user-agent",
+	// The address the visitor was on, query string included (a search term typed into it).
+	"referer",
 ] as const;
 
 /** ?consent=1 from the browser, and no Do Not Track or Global Privacy Control header on the request. */
@@ -51,7 +53,7 @@ const ADDRESS_KEYS = new Set(["path", "pathname", "url", "href", "page_url", "lo
  * the campaign tag in the anonymous form and the platform ingest lifts utm_campaign from the path. Every other
  * parameter is dropped, so a term typed into any parameter name leaves nothing behind (allowlist, fails closed).
  */
-function anonymousAddress(address: string): string {
+export function anonymousAddress(address: string): string {
 	const hash = address.indexOf("#");
 	const noFragment = hash < 0 ? address : address.slice(0, hash);
 	const mark = noFragment.indexOf("?");
