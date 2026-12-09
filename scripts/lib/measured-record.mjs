@@ -4,7 +4,12 @@
 //   publishDecision(record, options)  -> { show, reason }   may a person see the delta
 //   scrubReport(text)                 -> findings           private strings that must not enter a public repo
 //
+//   checkRecordDirectory(dir)         -> { files, problems }   every record file in a folder, validated and scrubbed
+//
 // The schema in prose lives in evals/calibration/measured/README.md. Tests: tests/ci/test-measured-record.mjs.
+
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 
 const SOURCES = ["router-eval", "token-overhead", "guard-scorecard"];
 const STATUSES = ["measured", "not_measured", "unknown"];
@@ -28,12 +33,19 @@ const isObject = (value) => value !== null && typeof value === "object" && !Arra
 const isText = (value) => typeof value === "string" && value.trim() !== "";
 const isCount = (value) => Number.isInteger(value) && value >= 0;
 
-// Gap-to-Lauren numbers are internal only (operator decision). No key at any depth may name them.
+// Gap-to-Lauren numbers are internal only (operator decision). No key at any depth may name them, and no
+// string value may carry the wording (the shape is closed, so free text is the real way in).
+const GAP_WORDING = /\blauren\b|\bgap[\s_-]*(?:to|min|max|trend)\b/i;
 function findGapKeys(value, path, found) {
+  if (typeof value === "string") {
+    if (GAP_WORDING.test(value)) found.push(path || "(value)");
+    return;
+  }
   if (!isObject(value)) return;
   for (const [key, child] of Object.entries(value)) {
-    if (/gap|lauren/i.test(key)) found.push(path ? `${path}.${key}` : key);
-    findGapKeys(child, path ? `${path}.${key}` : key, found);
+    const here = path ? `${path}.${key}` : key;
+    if (/gap|lauren/i.test(key)) found.push(here);
+    findGapKeys(child, here, found);
   }
 }
 
@@ -46,7 +58,7 @@ export function validateRecord(record) {
   }
   const gapKeys = [];
   findGapKeys(record, "", gapKeys);
-  for (const key of gapKeys) problems.push(`gap field ${key} must not appear in a record (gap numbers are internal)`);
+  for (const key of gapKeys) problems.push(`gap wording at ${key} must not appear in a record (gap numbers are internal)`);
 
   if (!isText(record.metric)) problems.push("metric must be a non-empty string");
   if (!isText(record.unit)) problems.push("unit must be a non-empty string");
@@ -68,7 +80,7 @@ export function validateRecord(record) {
 
   // Rule 2: null is its own state, never 0.
   if (measured) {
-    if (typeof record.before !== "number" || typeof record.after !== "number") {
+    if (!Number.isFinite(record.before) || !Number.isFinite(record.after)) {
       problems.push("before and after must be numbers when status is measured");
     }
   } else if (STATUSES.includes(record.status) && (record.before !== null || record.after !== null)) {
@@ -103,6 +115,9 @@ export function validateRecord(record) {
     if (!isText(instrument.name)) problems.push("instrument.name must be a non-empty string");
     if (!isText(instrument.version_reported)) problems.push("instrument.version_reported must be a non-empty string");
     if (!DIGEST.test(String(instrument.digest ?? ""))) problems.push("instrument.digest must be a 64 character hex string");
+    if (record.basis === "measured" && instrument.digest_before === undefined) {
+      problems.push("instrument.digest_before is required when basis is measured (the before number needs the instrument that read it)");
+    }
     if (instrument.digest_before !== undefined) {
       if (!DIGEST.test(String(instrument.digest_before))) {
         problems.push("instrument.digest_before must be a 64 character hex string");
@@ -113,19 +128,19 @@ export function validateRecord(record) {
   }
 
   // Rule 5: the tolerance was written before the run.
-  if (!ISO_TIME.test(String(record.tolerance_set_on ?? ""))) {
-    problems.push("tolerance_set_on must be an ISO date and time");
+  const isoShaped = (value) => ISO_TIME.test(String(value ?? ""));
+  const realDate = (value) => isoShaped(value) && !Number.isNaN(Date.parse(value));
+  for (const key of ["tolerance_set_on", "measured_at"]) {
+    if (!isoShaped(record[key])) problems.push(`${key} must be an ISO date and time`);
+    else if (!realDate(record[key])) problems.push(`${key} must be a real date`);
   }
-  if (!ISO_TIME.test(String(record.measured_at ?? ""))) {
-    problems.push("measured_at must be an ISO date and time");
-  }
-  if (ISO_TIME.test(String(record.tolerance_set_on ?? "")) && ISO_TIME.test(String(record.measured_at ?? ""))
+  if (realDate(record.tolerance_set_on) && realDate(record.measured_at)
       && !(Date.parse(record.tolerance_set_on) < Date.parse(record.measured_at))) {
     problems.push("tolerance_set_on must be earlier than measured_at");
   }
   if (!isText(record.tolerance)) problems.push("tolerance must be a non-empty string");
   if (typeof record.min_delta !== "number" || !(record.min_delta >= 0)) problems.push("min_delta must be a number of 0 or more");
-  if (!isText(record.tolerance_set_at)) problems.push("tolerance_set_at must name the commit that holds the tolerance");
+  if (!/\b[0-9a-f]{7,40}\b/.test(String(record.tolerance_set_at ?? ""))) problems.push("tolerance_set_at must name a commit sha (for example \"commit 36eed928d5\")");
 
   // Rule 6: the spread of the runs is recorded, so a delta inside it can be held back.
   if (typeof record.spread !== "number" || !(record.spread >= 0)) problems.push("spread must be a number of 0 or more");
@@ -149,13 +164,18 @@ export function validateRecord(record) {
 // The publish rule, in one line: show a delta only when status is measured, n equals n_expected, the control
 // passed, the digests match and the change beats both the tolerance and the spread. `release` is "major",
 // "minor" or "patch"; a major or minor release also needs a named reviewer.
-export function publishDecision(record, options = {}) {
+export function publishDecision(record, options) {
+  // The review gate fails closed: a caller that forgets or misspells the release shows nothing.
+  const release = options?.release;
+  if (!["major", "minor", "patch"].includes(release)) {
+    return { show: false, reason: "release must be major, minor or patch (got " + JSON.stringify(release) + ")" };
+  }
   const verdict = validateRecord(record);
-  if (isObject(record) && record.status !== "measured" && STATUSES.includes(record.status)) {
+  if (!verdict.ok) return { show: false, reason: `invalid: ${verdict.problems[0]}` };
+  if (record.status !== "measured") {
     // not_measured and unknown are valid states that show no delta.
     return { show: false, reason: `status is ${record.status}, so no delta is shown` };
   }
-  if (!verdict.ok) return { show: false, reason: `invalid: ${verdict.problems[0]}` };
 
   const delta = Math.abs(record.after - record.before);
   if (delta < record.min_delta) {
@@ -164,20 +184,24 @@ export function publishDecision(record, options = {}) {
   if (delta <= record.spread) {
     return { show: false, reason: `delta ${delta} is inside the spread (${record.spread})` };
   }
-  if ((options.release === "major" || options.release === "minor") && !isText(record.reviewed_by)) {
+  if ((release === "major" || release === "minor") && !isText(record.reviewed_by)) {
     return { show: false, reason: "reviewed_by is missing for a major or minor release" };
   }
-  return { show: true, reason: "measured" };
+  const improved = record.better === "higher" ? record.after > record.before : record.after < record.before;
+  return { show: true, reason: improved ? "measured" : "measured, regressed" };
 }
 
 // Strings that must not enter a public repo. Each finding has a kind, the matched text, and the line (1 based).
 const SCRUB_RULES = [
-  { kind: "home-path", pattern: /(?:\/Users\/|\/home\/|[A-Za-z]:\\Users\\)[^\s"'/\\]+/g },
+  { kind: "home-path", pattern: /(?:\/Users\/|\/home\/|[A-Za-z]:\\Users\\)[^\s"'/\\]+|(?:^|[\s"'(=])~\/[^\s"')]+/g },
+  { kind: "temp-path", pattern: /\/(?:private\/tmp|tmp|var\/folders|var\/tmp)\/[^\s"')]*/g },
   { kind: "email", pattern: /\b[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+\b/g },
   { kind: "local-host", pattern: /\b[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.(?:localhost|local|internal|lan|ts\.net)\b/g },
-  { kind: "private-address", pattern: /\b(?:10\.\d{1,3}\.\d{1,3}\.\d{1,3}|192\.168\.\d{1,3}\.\d{1,3}|172\.(?:1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3})\b/g },
+  { kind: "private-address", pattern: /\b(?:10\.\d{1,3}\.\d{1,3}\.\d{1,3}|100\.(?:6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.\d{1,3}\.\d{1,3}|192\.168\.\d{1,3}\.\d{1,3}|172\.(?:1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3})\b/g },
   { kind: "uuid", pattern: /\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/gi },
-  { kind: "token", pattern: /\b(?:ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|sk-[A-Za-z0-9_-]{20,}|AKIA[0-9A-Z]{16})\b/g },
+  { kind: "token", pattern: /\b(?:ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|sk-[A-Za-z0-9_-]{20,}|AKIA[0-9A-Z]{16}|xox[abprs]-[A-Za-z0-9-]{10,})\b/g },
+  { kind: "account-id", pattern: /(?<![0-9A-Za-z_-])(?:[0-9a-f]{32}|\d{12})(?![0-9A-Za-z_-])/g },
+  { kind: "ticket-id", pattern: /\b[A-Za-z][\w.-]*#\d+\b|\b(?!(?:SHA|UTF|ISO|AES|RSA|MD|CRC|CVE|TLS|IPV|HTTP)-)[A-Z]{2,10}-\d+\b/g },
 ];
 
 export function scrubReport(text) {
@@ -191,4 +215,25 @@ export function scrubReport(text) {
     }
   });
   return findings;
+}
+
+// Every record file in a folder (JSON only; a README or other file is ignored) must validate and scrub clean.
+// Returns { files, problems: [{ file, problem }] }. A file that is not valid JSON is a problem, never skipped.
+export function checkRecordDirectory(dir) {
+  const names = readdirSync(dir).filter((name) => name.endsWith(".json")).sort();
+  const problems = [];
+  for (const name of names) {
+    let text;
+    let parsed;
+    try {
+      text = readFileSync(join(dir, name), "utf8");
+      parsed = JSON.parse(text);
+    } catch (error) {
+      problems.push({ file: name, problem: `not readable JSON: ${error.message}` });
+      continue;
+    }
+    for (const problem of validateRecord(parsed).problems) problems.push({ file: name, problem });
+    for (const finding of scrubReport(text)) problems.push({ file: name, problem: `private string (${finding.kind}) at line ${finding.line}` });
+  }
+  return { files: names.length, problems };
 }
