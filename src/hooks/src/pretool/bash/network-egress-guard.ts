@@ -6,9 +6,9 @@
  *
  * Closes the one present-tense gap in ork's own (policy) lane: there was no
  * guard on the agent's OUTBOUND network commands. Composed into the synchronous
- * blocking lane (sync-bash-dispatcher) right after dangerous-command-blocker.
+ * blocking lane (sync-bash-dispatcher).
  *
- * Scope split (mirrors dangerous-command-blocker's DENY/ASK/ALLOW tiers):
+ * Scope split (three tiers, DENY / ASK / ALLOW):
  *
  *   DENY  - remote code execution via fetched content. Never legitimate for an
  *           agent: `bash <(curl ...)`, `eval $(curl ...)`, `curl ... | sh`,
@@ -2016,7 +2016,7 @@ export function networkEgressGuard(input: HookInput, ctx: HookContext = NOOP_CTX
   // matters here specifically because normalizeSingle collapses newlines, so an
   // unblanked body lets STAGED_RUN_RE's `[^\n]*?` spans run the whole command
   // and pair a body-local curl with an unrelated later `bash <file>`.
-  // Same precedent dangerous-command-blocker applies to its pipe-to-shell check
+  // First done in the since-retired dangerous-command-blocker, for its pipe-to-shell check
   // (#3098). UNQUOTED heredocs are shell-expanded, so they are left untouched.
   const heredocBlanked = blankQuotedHeredocBodies(raw);
   const denyScan = normalizeSingle(egressDenyScanView(heredocBlanked));
