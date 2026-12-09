@@ -204,7 +204,11 @@ export default function PrivacyPage() {
 
 			<h2>Questions</h2>
 			<p>
-				For any privacy question, open an issue at{" "}
+				You can ask for your data to be erased by writing to{" "}
+				<a href="mailto:privacy@yonyon.ai">privacy@yonyon.ai</a>.
+			</p>
+			<p>
+				For any other privacy question, open an issue at{" "}
 				<a href={ORG.supportUrl}>{ORG.supportUrl}</a>. Because the project is
 				open source, you can also inspect exactly what the site and plugin do in
 				the <a href={SITE.github}>source repository</a>.

@@ -53,6 +53,19 @@ describe("/privacy names the first-party stream", () => {
 		expect(t).toContain("The text of a search that found nothing is dropped from them");
 	});
 
+	it("names the right to ask for erasure and a private contact, with no deletion time promise", () => {
+		const { container } = render(<PrivacyPage />);
+		const t = (container.textContent ?? "").replace(/\s+/g, " ");
+		expect(t).toContain("You can ask for your data to be erased by writing to");
+		const mail = container.querySelector('a[href="mailto:privacy@yonyon.ai"]');
+		expect(mail).not.toBeNull();
+		expect(mail?.textContent).toBe("privacy@yonyon.ai");
+		// The public Questions link stays, for other questions only.
+		expect(t).toContain("For any other privacy question, open an issue at");
+		// No period and no time promise for the deletion.
+		expect(t).not.toMatch(/within \d+ (days|hours|weeks)/i);
+	});
+
 	it("states the retention as it is: kept, with no automatic deletion, and no deletion offer on a public channel", () => {
 		const t = pageText();
 		expect(t).toContain("kept in PostHog and in our own database, with no automatic deletion");
