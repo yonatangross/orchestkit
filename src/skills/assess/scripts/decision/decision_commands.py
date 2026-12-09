@@ -21,7 +21,7 @@ import stubs as stubs_mod
 import validate as validate_mod
 
 SLUG_RE = re.compile(r"^[a-z0-9][a-z0-9-]{1,38}[a-z0-9]$")
-TEMPLATE_INDEX = Path(__file__).parent / "templates" / "index.html.tmpl"
+TEMPLATE_INDEX = Path(__file__).parent / "templates" / "index.template.html"
 
 
 def resolve_spec_path(

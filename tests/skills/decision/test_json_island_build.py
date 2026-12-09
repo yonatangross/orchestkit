@@ -72,7 +72,7 @@ def test_fresh_build_mode_page_passes_island_scanner(tmp_path: Path) -> None:
 
 
 def test_shipped_template_has_no_island_violations(tmp_path: Path) -> None:
-    template = Path(__file__).resolve().parents[3] / "src" / "skills" / "assess" / "scripts" / "decision" / "templates" / "index.html.tmpl"
+    template = Path(__file__).resolve().parents[3] / "src" / "skills" / "assess" / "scripts" / "decision" / "templates" / "index.template.html"
     (tmp_path / "index.html").write_text(template.read_text(encoding="utf-8"), encoding="utf-8")
     islands, bad = scan_json_islands(tmp_path)
     assert islands >= 1

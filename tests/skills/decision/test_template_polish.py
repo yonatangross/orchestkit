@@ -5,9 +5,9 @@
 
 3 bugs caught by live demo run on 2026-05-15:
 1. {{.}} current-item reference in mustache.py returned empty for list-of-strings
-2. from_brainstorm.py --milestone wrote to spec.milestone but issue.md.tmpl read
+2. from_brainstorm.py --milestone wrote to spec.milestone but issue.template.md read
    spec.filingPlan.milestone , title rendered with empty leading ' , '
-3. decision.md.tmpl had hardcoded '(see scores)' placeholder text where the
+3. decision.template.md had hardcoded '(see scores)' placeholder text where the
    per-dimension score lookup should have been
 """
 
@@ -33,7 +33,7 @@ def test_mustache_dot_resolves_to_current_string_item():
 
 
 def test_mustache_dot_works_when_pros_is_list_of_strings():
-    """The actual issue.md.tmpl pattern: pros/cons are list-of-strings."""
+    """The actual issue.template.md pattern: pros/cons are list-of-strings."""
     ctx = {"recommended": {"pros": ["fast", "simple", "tested"]}}
     out = render("{{#recommended.pros}}- {{.}}\n{{/recommended.pros}}", ctx)
     assert out == "- fast\n- simple\n- tested\n"
@@ -150,7 +150,7 @@ def test_rendered_issue_md_carries_pros_when_recommended_has_them(tmp_path):
 
 
 # ─── HTML defensive-rendering smoke tests (Bug 4 from share.html demo) ───────
-# These verify the index.html.tmpl JS handles minimal specs (no skillSurface,
+# These verify the index.template.html JS handles minimal specs (no skillSurface,
 # no m163Dependencies, no filingPlan, no devilsAdvocate) without crashing.
 # We don't run real JS , we check the template's render functions are
 # defensively shaped (guard checks on optional fields).
@@ -158,7 +158,7 @@ def test_rendered_issue_md_carries_pros_when_recommended_has_them(tmp_path):
 
 def test_html_template_renderRecommendedDetails_guards_skillSurface():
     """The renderRecommendedDetails function must guard spec.skillSurface."""
-    tmpl = (SKILL_DIR / "templates" / "index.html.tmpl").read_text(encoding="utf-8")
+    tmpl = (SKILL_DIR / "templates" / "index.template.html").read_text(encoding="utf-8")
     # The guard should appear before any direct .name / .location access
     assert "const ss = spec.skillSurface" in tmpl, (
         "renderRecommendedDetails should pull skillSurface into a local"
@@ -169,14 +169,14 @@ def test_html_template_renderRecommendedDetails_guards_skillSurface():
 
 def test_html_template_renderFiling_guards_filingPlan():
     """renderFiling must handle missing filingPlan without crashing."""
-    tmpl = (SKILL_DIR / "templates" / "index.html.tmpl").read_text(encoding="utf-8")
+    tmpl = (SKILL_DIR / "templates" / "index.template.html").read_text(encoding="utf-8")
     assert "spec.filingPlan || {}" in tmpl, "no filingPlan default"
     assert "No filing plan defined" in tmpl, "no placeholder for empty filingPlan"
 
 
 def test_html_template_renderDevils_guards_devilsAdvocate():
     """renderDevils must handle missing devilsAdvocate without crashing."""
-    tmpl = (SKILL_DIR / "templates" / "index.html.tmpl").read_text(encoding="utf-8")
+    tmpl = (SKILL_DIR / "templates" / "index.template.html").read_text(encoding="utf-8")
     assert "Array.isArray(spec.devilsAdvocate)" in tmpl, "no devilsAdvocate guard"
     assert "No devil's-advocate concerns recorded" in tmpl, (
         "missing devilsAdvocate empty-state placeholder"
@@ -185,7 +185,7 @@ def test_html_template_renderDevils_guards_devilsAdvocate():
 
 def test_html_template_cards_have_ids_for_hiding():
     """The 4 optional cards in the Recommended tab need ids so JS can hide them."""
-    tmpl = (SKILL_DIR / "templates" / "index.html.tmpl").read_text(encoding="utf-8")
+    tmpl = (SKILL_DIR / "templates" / "index.template.html").read_text(encoding="utf-8")
     for cid in (
         "card-skill-surface",
         "card-anchor",

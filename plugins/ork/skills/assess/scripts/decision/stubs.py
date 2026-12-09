@@ -75,7 +75,7 @@ def enrich(spec: dict[str, Any]) -> dict[str, Any]:
 
     # Coalesce top-level `milestone` into `filingPlan.milestone` so templates
     # can read either location uniformly. The from_brainstorm CLI's --milestone
-    # writes to spec.milestone (top-level) but issue.md.tmpl reads filingPlan
+    # writes to spec.milestone (top-level) but issue.template.md reads filingPlan
     # , without this, the title would render with an empty leading ",".
     if not filing.get("milestone") and spec.get("milestone"):
         filing["milestone"] = spec["milestone"]
@@ -127,7 +127,8 @@ def render_stubs(spec_path: Path, output_root: Path | None = None) -> dict[str, 
 
     out: dict[str, str] = {}
     for name in TEMPLATE_NAMES:
-        tmpl_path = TEMPLATE_DIR / f"{name}.tmpl"
+        stem, ext = name.rsplit(".", 1)
+        tmpl_path = TEMPLATE_DIR / f"{stem}.template.{ext}"
         if not tmpl_path.is_file():
             raise FileNotFoundError(f"Template not found: {tmpl_path}")
         out[name] = render(tmpl_path.read_text(encoding="utf-8"), ctx)
@@ -135,9 +136,7 @@ def render_stubs(spec_path: Path, output_root: Path | None = None) -> dict[str, 
 
 
 def _main(argv: list[str]) -> int:
-    p = argparse.ArgumentParser(
-        description="Generate decision/issue/memory stubs from spec.json"
-    )
+    p = argparse.ArgumentParser(description="Generate decision/issue/memory stubs from spec.json")
     p.add_argument("spec", type=Path, help="Path to spec.json")
     p.add_argument(
         "--output-root",
@@ -145,9 +144,7 @@ def _main(argv: list[str]) -> int:
         default=None,
         help="Override output folder (default: spec.json's parent directory)",
     )
-    p.add_argument(
-        "--dry-run", action="store_true", help="Print to stdout, do not write files"
-    )
+    p.add_argument("--dry-run", action="store_true", help="Print to stdout, do not write files")
     args = p.parse_args(argv)
 
     if not args.spec.is_file():

@@ -23,7 +23,7 @@ def canonical_spec() -> dict:
 
 
 def test_build_mode_island_is_null():
-    tmpl = (SKILL_DIR / "templates" / "index.html.tmpl").read_text(encoding="utf-8")
+    tmpl = (SKILL_DIR / "templates" / "index.template.html").read_text(encoding="utf-8")
     # Exactly once so .replace(..., 1) is unambiguous.
     assert tmpl.count(NULL_ISLAND) == 1
 
