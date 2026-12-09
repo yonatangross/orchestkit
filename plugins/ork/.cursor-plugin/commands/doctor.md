@@ -257,6 +257,8 @@ Every category reports an explicit **pass / warn / fail** status, and every warn
 > **CC 2.1.152+**: For non-plugin **skills** in a skill directory (`~/.claude/skills/` or `.claude/skills/`), run `/reload-skills` to re-scan without restarting — the skill analogue of `/reload-plugins`.
 >
 > **CC 2.1.268+**: `/plugin` install, enable and disable take effect when the menu closes, so `/reload-plugins` is no longer needed after them.
+>
+> **CC 2.1.339+**: Newly installed plugins load in an open session on their own, including ones installed by `claude plugin install` in another terminal or by a SessionStart hook. Run `/reload-plugins` after an install only on a host older than 2.1.339.
 
 ## Chain: Deeper Audit
 

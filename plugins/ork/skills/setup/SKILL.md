@@ -172,7 +172,7 @@ If CLAUDE.md > 200 lines and no `.claude/rules/` exist, recommend splitting. Sho
 
 ## Post-Setup
 
-> **Tip (CC 2.1.69+):** After setup completes, run `/reload-plugins` to activate all plugin changes without restarting your session.
+> **Tip (CC 2.1.69+):** After setup completes on a host older than 2.1.339, run `/reload-plugins` to activate all plugin changes without restarting your session. Claude Code 2.1.339 and later load newly installed plugins in an open session on their own.
 >
 > **Tip (CC 2.1.90+):** New to Claude Code? Try `/powerup` for interactive lessons with animated demos teaching core features.
 

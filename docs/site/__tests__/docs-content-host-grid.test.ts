@@ -20,10 +20,10 @@ describe("HostInstallGrid in agent-served Markdown", () => {
 			for (const name of ["Claude Code", "Cursor", "Codex"]) {
 				expect(body).toContain(`### ${name}`);
 			}
-			// The Claude Code block is the exact clipboard payload: one chained
+			// The Claude Code block is the exact clipboard payload: one
 			// command, no visual `$` prompt to break a paste.
 			expect(body).toContain(
-				"```\nclaude plugin marketplace add yonatangross/orchestkit && claude plugin install ork@orchestkit\n```",
+				"```\nclaude plugin install ork --marketplace yonatangross/orchestkit\n```",
 			);
 			expect(body).not.toContain("$ claude plugin");
 		},

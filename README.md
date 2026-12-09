@@ -23,7 +23,7 @@
 OrchestKit is free and open source (MIT, no account): skills and agents for Claude Code, Cursor, Codex and five more coding agents, plus hooks in Claude Code, for review, testing, security and memory. [Where it runs](https://orchestkit.dev/docs/compatibility).
 
 ```bash
-claude plugin marketplace add yonatangross/orchestkit && claude plugin install ork@orchestkit
+claude plugin install ork --marketplace yonatangross/orchestkit
 ```
 
 [Docs](https://orchestkit.dev/docs) · [What's new in v11](https://orchestkit.dev/docs/whats-new-v11) · [yonyon.ai](https://yonyon.ai)
@@ -91,13 +91,12 @@ How each host wires the rest (measured, see the dates above):
 ### Claude Code
 
 ```bash
-/plugin marketplace add yonatangross/orchestkit
-/plugin install ork@orchestkit
+/plugin install ork --marketplace yonatangross/orchestkit
 ```
 
 Then `/ork:setup`. The wizard scans the repo, recommends skills, and writes MCP config.
 
-CLI equivalent: `claude plugin marketplace add yonatangross/orchestkit && claude plugin install ork@orchestkit`.
+CLI equivalent: `claude plugin install ork --marketplace yonatangross/orchestkit`. One command since Claude Code 2.1.292 (`--marketplace` adds the marketplace if needed, then installs). On an older host, run `claude plugin marketplace add yonatangross/orchestkit` first, then `claude plugin install ork@orchestkit`.
 
 Channels: `ork` is the stable channel, pinned to the latest release. `ork-alpha` is the same plugin tracking `main`, in the same marketplace (`claude plugin install ork-alpha@orchestkit`); use it only if you want changes before they are released.
 
@@ -133,7 +132,11 @@ OrchestKit gives Claude **persistent knowledge** of production patterns that wor
 
 ## What You Get
 
+<<<<<<< HEAD
 **One plugin, `ork`, from one marketplace.**
+=======
+**Core `ork`, from one marketplace.**
+>>>>>>> origin/docs/install-one-command
 
 | Component | Details |
 |-----------|---------|
@@ -141,9 +144,13 @@ OrchestKit gives Claude **persistent knowledge** of production patterns that wor
 | **<!--ork:agents-->29<!--/ork--> Agents** | Specialized personas (backend-architect, frontend-dev, security-auditor) — route tasks to the right expert |
 | **<!--ork:hooks-->10<!--/ork--> Hooks** | Harm prevention only: secrets, destructive commands, fetched code, output redaction. No nudges, no injected context |
 
+<<<<<<< HEAD
 **Mods:** four optional Claude Code mods (promote-lights, secrets-veil, memory-lens, prompt-enhancer) install separately from the same marketplace. [Read about mods](https://orchestkit.dev/docs/getting-started/claude-code/mods).
 
 `/plugin install ork@orchestkit` gives every skill, agent and hook. Skills load on-demand. Hooks work automatically.
+=======
+`/plugin install ork --marketplace yonatangross/orchestkit` gives the core skills, every agent and every hook. Skills load on-demand. Hooks work automatically.
+>>>>>>> origin/docs/install-one-command
 
 **[Browse everything in the Docs →](https://orchestkit.dev/docs/skills/overview)**
 
@@ -258,7 +265,7 @@ anything.
 ## Install
 
 ```bash
-/plugin install ork@orchestkit
+/plugin install ork --marketplace yonatangross/orchestkit
 ```
 
 No tiering. No version confusion. Just one powerful plugin.
@@ -553,6 +560,7 @@ It installs as `ork`, namespaced `ork:<name>`, which matches the
 
 ```bash
 /plugin list
+# Reinstall (assumes the marketplace is already added by the install above)
 /plugin uninstall ork@orchestkit && /plugin install ork@orchestkit
 ```
 </details>

@@ -17,8 +17,7 @@ Claude Code is the full plugin: <Count k="skills" /> skills, <Count k="agents" /
 Slash-command equivalent, typed inside a Claude Code session:
 
 ```bash
-/plugin marketplace add yonatangross/orchestkit
-/plugin install ork@orchestkit
+/plugin install ork --marketplace yonatangross/orchestkit
 ```
 
 Claude Code also runs four optional mods, installed separately: see [Claude Code extras: mods](/docs/getting-started/claude-code/mods).
@@ -59,7 +58,7 @@ Status: Healthy
 | Status | Meaning | Fix |
 |---|---|---|
 | `✗ Memory: Graph ✗` | MCP memory server not responding | Check Node.js >= 22.5 is installed, restart Claude Code |
-| `✗ Hooks: 0 active` | Hook compilation failed | Run `node --version` (must be >= 22.5). If OK, reinstall: `claude plugin uninstall ork && claude plugin install ork@orchestkit` |
+| `✗ Hooks: 0 active` | Hook compilation failed | Run `node --version` (must be >= 22.5). If OK, reinstall (assumes the marketplace is already added): `claude plugin uninstall ork && claude plugin install ork@orchestkit` |
 | `✗ Skills: 0 loaded` | Plugin not found by Claude Code | Check `claude plugins` shows `ork`. Try closing and reopening Claude Code |
 | `○ tavily ○` | **Not an error**. Tavily is optional | See Tavily below if you want web research |
 
