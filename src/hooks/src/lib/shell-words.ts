@@ -215,6 +215,36 @@ const WRAPPER_ARGS: Record<string, { valued: string[]; positional: number }> = {
   ionice: { valued: ['-c', '-n', '-p', '-t'], positional: 0 },
 };
 
+/** Shell options that take a separate value: bash -o pipefail, +O extglob, --rcfile file. */
+const SHELL_VALUED = new Set(['-o', '+o', '-O', '+O', '--rcfile', '--init-file']);
+
+/**
+ * How a shell given these arguments gets its program: the word after -c, or a script file operand, or
+ * (neither) its stdin. Options are read only up to the first word that is not one, or to \`--\`: after
+ * the script operand, a -c belongs to the script.
+ */
+export function shellProgram(args: string[]): { command: string | null; scriptFile: boolean } {
+  let i = 0;
+  while (i < args.length) {
+    const word = args[i];
+    if (word === '--') {
+      i++;
+      break;
+    }
+    if (word === '-') return { command: null, scriptFile: false };
+    if (!/^[-+]/.test(word)) break;
+    if (/^-[A-Za-z]*c[A-Za-z]*$/.test(word)) return { command: args[i + 1] ?? null, scriptFile: false };
+    i += SHELL_VALUED.has(word) ? 2 : 1;
+  }
+  return { command: null, scriptFile: i < args.length };
+}
+
+/** True when a shell given these arguments reads its program from stdin (no -c, no script file). */
+export const readsScriptFromStdin = (args: string[]): boolean => {
+  const { command, scriptFile } = shellProgram(args);
+  return command === null && !scriptFile;
+};
+
 /** The program and its arguments, past assignments and wrappers like sudo. */
 export function programOf(words: string[]): { program: string; args: string[] } {
   let i = 0;

@@ -12,7 +12,7 @@ import type { HookContext, HookInput, HookResult } from '../types.js';
 import { outputDeny, outputSilentSuccess } from '../lib/common.js';
 import { NOOP_CTX } from '../lib/context.js';
 import { SECRET_PATTERNS } from '../lib/secret-patterns.js';
-import { LITERAL_DOLLAR, programOf, readCommand } from '../lib/shell-words.js';
+import { LITERAL_DOLLAR, programOf, readCommand, readsScriptFromStdin } from '../lib/shell-words.js';
 import { WRITE_SECRET_PATTERNS } from '../lib/write-secret-patterns.js';
 
 const ASSIGNMENT = /(?:api_key|secret_key|api_secret|access_token|auth_token|private_key)\s*[=:]\s*["'][A-Za-z0-9_\-/.+]{16,}["']/i;
@@ -56,7 +56,7 @@ function judgeCommand(command: string, depth = 0): string | null {
     if ((seg.piped && !intoPrinter) || hidden(seg.writes)) continue;
     // A shell fed text on stdin runs it (`sh <<EOF ... EOF`, `sh <<< "..."`), and what it prints is on
     // screen. The body is the one the reader parsed, so a near-miss terminator keeps its rest here.
-    if (depth < 2 && SHELLS.has(program)) {
+    if (depth < 2 && SHELLS.has(program) && readsScriptFromStdin(args)) {
       for (const text of [...seg.heredocBodies, ...seg.hereStrings.map(plain)]) {
         const found = judgeCommand(text, depth + 1);
         if (found) return found;
