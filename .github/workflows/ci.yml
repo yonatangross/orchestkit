@@ -1212,6 +1212,12 @@ jobs:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: git fetch --no-tags --depth=1 origin "${BASE_SHA}"
 
+      # The glob that runs tests/ci/*.mjs cannot notice a deleted test. This step names the one that
+      # watches the gates whose loss would loosen CI silently (tests/ci/pinned-gates.txt), so deleting
+      # it is a red step, and dropping the step is a visible diff to this file.
+      - name: Check the pinned gates are present
+        run: node tests/ci/test-pinned-gates.mjs
+
       - name: Run build, ci, worktree, external tests
         run: |
           bash scripts/ci/ratchet-run.sh Build bash scripts/ci/run-tests.sh tests/build --verbose

@@ -1,0 +1,12 @@
+# Files whose deletion would loosen a CI gate without turning anything red.
+# tests/ci/test-pinned-gates.mjs asserts each one exists, is tracked, and is still wired in.
+# One entry per line: <path> | <what it guards>. No CODEOWNERS needed: removing a line here fails
+# the floor list in the test, and removing the test fails its own named CI step.
+tests/ci/test-warnings-baselines-down-only.mjs | a PR cannot raise a line in tests/warnings-baselines.txt (or the total)
+tests/ci/test-pinned-gates.mjs | this wiring test
+tests/ci/pinned-gates.txt | this list
+src/hooks/src/__tests__/helpers/home-guard.ts | the real-home snapshot and compare behind the hook test home guard
+src/hooks/src/__tests__/helpers/home-guard-global-setup.ts | fails a vitest run that changed the real ~/.claude
+src/hooks/src/__tests__/home-guard.test.ts | proves the guard sees what it must and tolerates what it must
+src/hooks/vitest.setup.ts | points HOME at a temp dir for every hook test file
+src/hooks/vitest.config.ts | registers the global setup and the test include
