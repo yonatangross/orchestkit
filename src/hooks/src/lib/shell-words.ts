@@ -24,8 +24,6 @@ export interface Segment {
    * body literal. Parallel to heredocBodies.
    */
   heredocExpands: boolean[];
-  /** Where each word of `words` starts in the command text, parallel to `words`. */
-  wordStarts: number[];
   /** Where the segment sits in the command text: `command.slice(start, end)` is its source. */
   start: number;
   end: number;
@@ -47,7 +45,6 @@ const newSegment = (): Segment => ({
   hereStrings: [],
   heredocBodies: [],
   heredocExpands: [],
-  wordStarts: [],
   start: 0,
   end: 0,
 });
@@ -62,7 +59,6 @@ export function readCommand(command: string): Segment[] | null {
   let redirect: 'write' | 'read' | 'heredoc' | 'other' | 'herestring' | null = null;
   let heredocDash = false;
   let segStart = -1;
-  let wordStart = -1;
   let wordQuoted = false;
   const heredocs: PendingHeredoc[] = [];
 
@@ -71,14 +67,10 @@ export function readCommand(command: string): Segment[] | null {
     if (redirect === 'write') seg.writes.push(word);
     else if (redirect === 'heredoc') heredocs.push({ delimiter: word, dash: heredocDash, quoted: wordQuoted, seg });
     else if (redirect === 'herestring') seg.hereStrings.push(word);
-    else if (redirect === null) {
-      seg.words.push(word);
-      seg.wordStarts.push(wordStart);
-    }
+    else if (redirect === null) seg.words.push(word);
     redirect = null;
     word = '';
     hasWord = false;
-    wordStart = -1;
     wordQuoted = false;
   };
   const endSegment = (piped: boolean, end: number): void => {
@@ -94,7 +86,6 @@ export function readCommand(command: string): Segment[] | null {
   for (let i = 0; i < command.length; i++) {
     const c = command[i];
     if (segStart < 0 && c !== ' ' && c !== '\t' && !SEPARATORS.has(c)) segStart = i;
-    if (!hasWord && wordStart < 0 && c !== ' ' && c !== '\t' && c !== '#' && c !== '<' && c !== '>' && !SEPARATORS.has(c)) wordStart = i;
     if (c === "'") {
       const end = command.indexOf("'", i + 1);
       if (end < 0) return null;
@@ -122,9 +113,6 @@ export function readCommand(command: string): Segment[] | null {
         word += next === '$' ? LITERAL_DOLLAR : next;
         hasWord = true;
         wordQuoted = true;
-      } else if (!hasWord) {
-        // A line continuation starts no word.
-        wordStart = -1;
       }
     } else if (c === '#' && !hasWord) {
       const end = command.indexOf('\n', i);
@@ -155,7 +143,6 @@ export function readCommand(command: string): Segment[] | null {
       if (/^\d$/.test(word)) {
         word = '';
         hasWord = false;
-        wordStart = -1;
         wordQuoted = false;
       }
       endWord();
