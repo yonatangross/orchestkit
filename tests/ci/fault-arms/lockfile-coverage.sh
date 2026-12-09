@@ -56,8 +56,18 @@
 #   fault30  a lock under packages/node_modules-tools/ deleted while its manifest stays: uncovered, as it
 #            was on ff9f9eaa (the base inventory must not drop it)
 #   nm_deleted_control  the same directory deleted whole (manifest and lock): a real deletion
-#   fault31  a manifest renamed into a directory whose name holds a double quote: the TAB-separated
-#            comparison line is quoted, so the guard cannot read it (cannot check)
+#   fault31  a manifest renamed into a directory whose name holds a double quote: the tracked-file
+#            check refuses it (cannot check) BEFORE the guard reads the rename comparison, so this arm
+#            covers that earlier refusal only; the TAB-separated matcher is tested by tabquote_fault
+#   (r5, Codex and Opus reviews of 78c0f1f4) CI runs this probe under GITHUB_EVENT_NAME=pull_request,
+#   and audit-gate.sh lets the event pick its mode (pull_request is change, anything else is whole,
+#   --mode is ignored). The agree_* arms therefore PIN the event per call, push for the whole-mode
+#   run and pull_request for the change-mode run, and assert the mode each call selected (a wrong
+#   mode adds 1000 to the sum). They give the same result whatever event the caller exports.
+#   tabquote_fault    the guard's own reject_quoted_paths on a TAB-separated rename line whose destination
+#                     is a quoted path: it must refuse (exit 2). fault31 never reaches the matcher (the
+#                     tracked-file check refuses first), so this is the test that does.
+#   tabquote_control  the same shape with nothing quoted: it must not refuse (exit 0)
 #   fault24  the description no longer says what covers transitive and range-declared dependencies
 set -uo pipefail
 H="${H:?set by the fault-arms runner}"
@@ -322,13 +332,23 @@ exit 0
 STUB
 chmod 755 "$F/stub-audit.sh"
 # agree ARM: the SUM of the guard's and the three audit runs' exit codes on one fixture (0 = all agree).
+# The fixture has no origin/main and no pull request. audit-gate.sh picks its mode from the event, so
+# each call PINS the event it wants (push is whole mode, pull_request is change mode) and the rest of
+# the CI environment is dropped; the change-mode call names its base with --base.
 agree() {
-  local arm="$1" g w gw gc
-  bash "$G" --root "$F/$arm" --base HEAD~1 > "$F/out.$arm.txt" 2>&1; g=$?
-  ORK_AUDIT_WRAPPER="$F/stub-audit.sh" bash "$REPO/.github/scripts/audit-whole-tree.sh" --root "$F/$arm" > "$F/out.$arm.whole.txt" 2>&1; w=$?
-  ORK_AUDIT_WRAPPER="$F/stub-audit.sh" bash "$REPO/.github/scripts/audit-gate.sh" --mode whole --root "$F/$arm" > "$F/out.$arm.gatew.txt" 2>&1; gw=$?
-  ORK_AUDIT_WRAPPER="$F/stub-audit.sh" bash "$REPO/.github/scripts/audit-gate.sh" --mode change --base HEAD~1 --root "$F/$arm" > "$F/out.$arm.gatec.txt" 2>&1; gc=$?
-  echo $((g + w + gw + gc))
+  local arm="$1" g w gw gc mode_w mode_c wrong=0
+  local -a base_env=(env -u GITHUB_BASE_REF -u ORK_AUDIT_MODE -u ORK_AUDIT_BASE -u ORK_COVERAGE_BASE "ORK_AUDIT_WRAPPER=$F/stub-audit.sh")
+  local -a whole_env=("${base_env[@]}" GITHUB_EVENT_NAME=push)
+  local -a change_env=("${base_env[@]}" GITHUB_EVENT_NAME=pull_request)
+  mode_w="$("${whole_env[@]}" bash "$REPO/.github/scripts/audit-gate.sh" --mode whole --print-mode --root "$F/$arm" 2> /dev/null)"
+  mode_c="$("${change_env[@]}" bash "$REPO/.github/scripts/audit-gate.sh" --mode change --print-mode --root "$F/$arm" 2> /dev/null)"
+  [ "$mode_w" = whole ] || wrong=$((wrong + 1000))
+  [ "$mode_c" = change ] || wrong=$((wrong + 1000))
+  "${whole_env[@]}" bash "$G" --root "$F/$arm" --base HEAD~1 > "$F/out.$arm.txt" 2>&1; g=$?
+  "${whole_env[@]}" bash "$REPO/.github/scripts/audit-whole-tree.sh" --root "$F/$arm" > "$F/out.$arm.whole.txt" 2>&1; w=$?
+  "${whole_env[@]}" bash "$REPO/.github/scripts/audit-gate.sh" --mode whole --root "$F/$arm" > "$F/out.$arm.gatew.txt" 2>&1; gw=$?
+  "${change_env[@]}" bash "$REPO/.github/scripts/audit-gate.sh" --mode change --base HEAD~1 --root "$F/$arm" > "$F/out.$arm.gatec.txt" 2>&1; gc=$?
+  echo $((g + w + gw + gc + wrong))
 }
 
 make_repo agree_ascii_control
@@ -362,6 +382,18 @@ git -C "$F/fault31" rm -q package-lock.json
 commit "$F/fault31" moved
 fault31_rc=$(run fault31 --base HEAD~1)
 
+# r5: the guard's own reject_quoted_paths, extracted from the guard so a change to it is what is tested,
+# run on a TAB-separated name-status line. GNU grep (the CI runner) does not read \t in an ERE as a TAB,
+# so a matcher written that way misses the tab-separated destination and this arm goes red there.
+tab_probe() { # tab_probe FILE: 2 when the matcher refuses the file, 0 when it lets it through
+  bash -c 'cannot() { exit 2; }; eval "$(sed -n "/^reject_quoted_paths()/,/^}/p" "$1")"; reject_quoted_paths "$2" probe' _ "$G" "$1"
+  echo $?
+}
+printf 'R100\told/package.json\t"we\\"ird/package.json"\n' > "$F/tab-quoted.txt"
+printf 'R100\told/package.json\tnew/package.json\n' > "$F/tab-plain.txt"
+tabquote_fault_rc=$(tab_probe "$F/tab-quoted.txt")
+tabquote_control_rc=$(tab_probe "$F/tab-plain.txt")
+
 # A planted fault that did not change the file proves nothing: say so instead of passing by luck.
 planted=ok
 cmp -s "$REPO/.github/workflows/ci.yml" "$F/fault3/.github/workflows/ci.yml" && planted=fault3-not-planted
@@ -380,13 +412,13 @@ cmp -s "$REPO/renovate.json" "$F/fault24/renovate.json" && planted=fault24-not-p
 planted_control=0
 [ "$planted" = ok ] || planted_control=1
 
-for a in control covered_control handover_control moved_control deleted_control unicode_control retired_control retired_fixture_control nm_deleted_control agree_ascii_control agree_unicode_control fault29 fault30 fault31 fault25 fault26 fault27 fault28 fault17 fault18 fault19 fault20 fault21 fault22 fault23 fault24 fault fault2 fault3 fault4 fault5 fault6 fault7 fault8 fault9 fault10 fault11 fault12 fault13 fault14 fault15 fault16; do
+for a in control covered_control handover_control moved_control deleted_control unicode_control retired_control retired_fixture_control nm_deleted_control agree_ascii_control agree_unicode_control tabquote_control tabquote_fault fault29 fault30 fault31 fault25 fault26 fault27 fault28 fault17 fault18 fault19 fault20 fault21 fault22 fault23 fault24 fault fault2 fault3 fault4 fault5 fault6 fault7 fault8 fault9 fault10 fault11 fault12 fault13 fault14 fault15 fault16; do
   echo "--- $a:"; grep -E '✗|RESULT' "$F/out.$a.txt" | head -4
 done >&2
 
-printf 'RESULT gate=%s control=%s covered_control=%s handover_control=%s moved_control=%s deleted_control=%s unicode_control=%s retired_control=%s retired_fixture_control=%s nm_deleted_control=%s agree_ascii_control=%s agree_unicode_control=%s planted_control=%s fault=%s fault2=%s fault3=%s fault4=%s fault5=%s fault6=%s fault7=%s fault8=%s fault9=%s fault10=%s fault11=%s fault12=%s fault13=%s fault14=%s fault15=%s fault16=%s fault17=%s fault18=%s fault19=%s fault20=%s fault21=%s fault22=%s fault23=%s fault24=%s fault25=%s fault26=%s fault27=%s fault28=%s fault29=%s fault30=%s fault31=%s planted=%s\n' \
-  lockfile-coverage "$control_rc" "$covered_control_rc" "$handover_control_rc" "$moved_control_rc" "$deleted_control_rc" "$unicode_control_rc" "$retired_control_rc" "$retired_fixture_control_rc" "$nm_deleted_control_rc" "$agree_ascii_control_rc" "$agree_unicode_control_rc" "$planted_control" \
+printf 'RESULT gate=%s control=%s covered_control=%s handover_control=%s moved_control=%s deleted_control=%s unicode_control=%s retired_control=%s retired_fixture_control=%s nm_deleted_control=%s agree_ascii_control=%s agree_unicode_control=%s tabquote_control=%s planted_control=%s fault=%s fault2=%s fault3=%s fault4=%s fault5=%s fault6=%s fault7=%s fault8=%s fault9=%s fault10=%s fault11=%s fault12=%s fault13=%s fault14=%s fault15=%s fault16=%s fault17=%s fault18=%s fault19=%s fault20=%s fault21=%s fault22=%s fault23=%s fault24=%s fault25=%s fault26=%s fault27=%s fault28=%s fault29=%s fault30=%s fault31=%s tabquote_fault=%s planted=%s\n' \
+  lockfile-coverage "$control_rc" "$covered_control_rc" "$handover_control_rc" "$moved_control_rc" "$deleted_control_rc" "$unicode_control_rc" "$retired_control_rc" "$retired_fixture_control_rc" "$nm_deleted_control_rc" "$agree_ascii_control_rc" "$agree_unicode_control_rc" "$tabquote_control_rc" "$planted_control" \
   "$fault_rc" "$fault2_rc" "$fault3_rc" "$fault4_rc" "$fault5_rc" "$fault6_rc" "$fault7_rc" "$fault8_rc" \
   "$fault9_rc" "$fault10_rc" "$fault11_rc" "$fault12_rc" "$fault13_rc" "$fault14_rc" "$fault15_rc" "$fault16_rc" \
   "$fault17_rc" "$fault18_rc" "$fault19_rc" "$fault20_rc" "$fault21_rc" "$fault22_rc" "$fault23_rc" "$fault24_rc" \
-  "$fault25_rc" "$fault26_rc" "$fault27_rc" "$fault28_rc" "$fault29_rc" "$fault30_rc" "$fault31_rc" "$planted"
+  "$fault25_rc" "$fault26_rc" "$fault27_rc" "$fault28_rc" "$fault29_rc" "$fault30_rc" "$fault31_rc" "$tabquote_fault_rc" "$planted"
