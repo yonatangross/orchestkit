@@ -333,8 +333,8 @@ function docsPage(r) {
   const excluded = gs.flatMap((g) => (g.excludedCases ?? []).map((e) => `- ${g.label}: ${e.name}, ${e.why}.`)).join('\n');
   return `---
 title: Guard scorecard
-seoTitle: "OrchestKit Guard Scorecard: Measured Block Rate and False Positives"
-description: "How often OrchestKit's guard hooks block a fixed public set of unsafe commands, and how often they block ordinary ones by mistake. Deterministic, no model calls, rerun it yourself."
+seoTitle: "OrchestKit Guard Scorecard: Block Rate and False Positives"
+description: "How often OrchestKit's guard hooks block a fixed public set of unsafe commands, and how often they block ordinary ones by mistake. Rerun it yourself."
 ---
 
 ${denyHit} of ${denyN} unsafe cases blocked, ${fp} false positives in ${allowN} ordinary cases. Measured on ork ${r.version} at \`${r.sha}\`. Every case runs through the real hook runner and the number is the guard's own verdict, not a test's claim.
