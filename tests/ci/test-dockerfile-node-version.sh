@@ -110,9 +110,16 @@ HAS_BUMPER=0
 if [ -f "$DEPENDABOT" ] && grep -qE '^[[:space:]]*-?[[:space:]]*package-ecosystem:[[:space:]]*"?docker"?' "$DEPENDABOT"; then
     HAS_BUMPER=1
     echo "  PASS: dependabot.yml declares the docker ecosystem"
-elif [ -f "$REPO_ROOT/renovate.json" ] || [ -f "$REPO_ROOT/.github/renovate.json" ]; then
-    HAS_BUMPER=1
-    echo "  PASS: renovate config present"
+else
+    # A Renovate config counts only when its dockerfile manager is on. renovate.json here is
+    # bun only (enabledManagers), so its presence alone says nothing about the Dockerfile pin.
+    for rc in "$REPO_ROOT/renovate.json" "$REPO_ROOT/.github/renovate.json"; do
+        [ -f "$rc" ] || continue
+        if jq -e '(.enabled != false) and ((has("enabledManagers") | not) or ((.enabledManagers | index("dockerfile")) != null))' "$rc" > /dev/null 2>&1; then
+            HAS_BUMPER=1
+            echo "  PASS: renovate config present with the dockerfile manager on (${rc#"$REPO_ROOT"/})"
+        fi
+    done
 fi
 if [ "$HAS_BUMPER" -eq 0 ]; then
     echo "  FAIL: nothing is configured to bump the digest."

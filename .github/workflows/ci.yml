@@ -537,6 +537,35 @@ jobs:
         if: github.event_name != 'pull_request'
         run: bash .github/scripts/npm-audit-with-retry.sh src/hooks
 
+      # The bun.lock side of this job (Bun move, step 2). npm audit reads package-lock.json only, and
+      # neither Dependabot's security updates nor the dependency graph read bun.lock, so a tree that
+      # swaps its lock would leave every gate above. Three steps, on every event this job runs for,
+      # none conditional (.github/scripts/check-lockfile-coverage.sh, check 2, fails if any of the
+      # three gains an `if:` or a `continue-on-error:`):
+      #   the guard   every tracked bun.lock is scanned and inside Renovate's reach, the wiring below
+      #               is intact, and on a pull request a package-lock.json that is removed has a
+      #               bun.lock in its place (the base fetched above is the comparison)
+      #   the scan    osv-scanner on every tracked bun.lock, moderate and up, same allowlist file,
+      #               no narrowing to the change. --prove-red adds a planted lodash 4.17.20 lock as a
+      #               control that must come back red, so a scanner that sees nothing is CANNOT AUDIT
+      # With no bun.lock tracked the scan still runs the control and says the npm gate holds the tree.
+      - name: Lockfile coverage guard (bun.lock, Renovate, handover from package-lock.json)
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          args=()
+          if [ "$EVENT_NAME" = "pull_request" ]; then
+            args+=(--base "origin/${BASE_REF}")
+          fi
+          bash .github/scripts/check-lockfile-coverage.sh ${args[@]+"${args[@]}"}
+
+      - name: Install osv-scanner (pinned release, checksum verified)
+        run: bash .github/scripts/install-osv-scanner.sh
+
+      - name: OSV scan of every bun.lock
+        run: bash .github/scripts/osv-bun-locks.sh --prove-red
+
   # ============================================================================
   # STAGE 1c: Secret Scanning
   # ============================================================================

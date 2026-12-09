@@ -135,7 +135,8 @@ fi
 
 # Every tracked lockfile, so a workspace added later is judged the day it appears.
 if [[ "${#DIRS[@]}" -eq 0 ]]; then
-  if ! git -C "$ROOT" ls-files '*package-lock.json' > "$WORK/locks.txt" 2> "$WORK/git.err"; then
+  # core.quotePath=false, as in audit-whole-tree.sh: a quoted accented path could not be opened here.
+  if ! git -c core.quotePath=false -C "$ROOT" ls-files '*package-lock.json' > "$WORK/locks.txt" 2> "$WORK/git.err"; then
     cannot_diff "git could not list the tracked lockfiles in $ROOT: $(head -n 1 "$WORK/git.err")"
   fi
   while IFS= read -r lock; do
@@ -175,7 +176,7 @@ for dir in ${DIRS[@]+"${DIRS[@]}"}; do
     jq -Rnc --arg dir "$label" '[inputs | select(length > 0)] | {($dir): .}' "$WORK/changed.$IDX" >> "$WORK/map.jsonl"
     continue
   fi
-  if ! git -C "$ROOT" ls-tree --name-only "$BASE" -- "$rel" > "$WORK/tree.$IDX" 2> "$WORK/git.err"; then
+  if ! git -c core.quotePath=false -C "$ROOT" ls-tree --name-only "$BASE" -- "$rel" > "$WORK/tree.$IDX" 2> "$WORK/git.err"; then
     cannot_diff "git could not read $rel at $BASE: $(head -n 1 "$WORK/git.err")"
   fi
   : > "$WORK/base.$IDX.pk"
