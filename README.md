@@ -22,7 +22,7 @@
 OrchestKit is free and open source (MIT, no account): skills and agents for Claude Code, Cursor, Codex and five more coding agents, plus hooks in Claude Code, for review, testing, security and memory. [Where it runs](https://orchestkit.dev/docs/compatibility).
 
 ```bash
-claude plugin marketplace add yonatangross/orchestkit && claude plugin install ork@orchestkit
+claude plugin install ork --marketplace yonatangross/orchestkit
 ```
 
 [Docs](https://orchestkit.dev/docs) · [What's new in v10](https://orchestkit.dev/docs/whats-new-v10) · [yonyon.ai](https://yonyon.ai)
@@ -90,13 +90,12 @@ How each host wires the rest (measured, see the dates above):
 ### Claude Code
 
 ```bash
-/plugin marketplace add yonatangross/orchestkit
-/plugin install ork@orchestkit
+/plugin install ork --marketplace yonatangross/orchestkit
 ```
 
 Then `/ork:setup`. The wizard scans the repo, recommends skills, and writes MCP config.
 
-CLI equivalent: `claude plugin marketplace add yonatangross/orchestkit && claude plugin install ork@orchestkit`.
+CLI equivalent: `claude plugin install ork --marketplace yonatangross/orchestkit`. One command since Claude Code 2.1.292 (`--marketplace` adds the marketplace if needed, then installs). On an older host, run `claude plugin marketplace add yonatangross/orchestkit` first, then `claude plugin install ork@orchestkit`.
 
 Channels: `ork` is the stable channel, pinned to the latest release. `ork-alpha` is the same plugin tracking `main`, in the same marketplace (`claude plugin install ork-alpha@orchestkit`); use it only if you want changes before they are released.
 

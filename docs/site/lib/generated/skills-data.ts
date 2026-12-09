@@ -1168,7 +1168,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "doctor",
     "description": "Diagnoses OrchestKit and project health: manifests, hooks, skills, agents, MCP servers, CC version and permissions, with severity and remedies. Use for doctor checks or pre-release health. Not CC's built-in /doctor.",
     "version": "3.3.0",
-    "sha256": "b82def9a0021a7c612411ba0410de9544aee73ddc7dba1c07a728f84cce02c33",
+    "sha256": "03b038860e67df0bafc57a784e993050de5d5c0c9228f7afa76293240b80ddbb",
     "author": "OrchestKit",
     "tags": [
       "health-check",
@@ -2370,7 +2370,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "setup",
     "description": "Onboarding wizard: scans the codebase and stack, recommends skills and MCP servers, scores readiness. Use when setting up OrchestKit in a project or rescanning after big changes.",
     "version": "2.1.0",
-    "sha256": "9995e44aa81c9e66264ac48305ab0fa1df0efa4aac8c92be937c03a9fd0b08cf",
+    "sha256": "d292ccfe84ca50666fcd96154dbfcff9aaa90a378cd1e580f96c14f5044c3197",
     "author": "OrchestKit",
     "tags": [
       "onboarding",
