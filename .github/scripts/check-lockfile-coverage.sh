@@ -25,7 +25,8 @@
 #        and names the OSV scan as what covers them
 #   every tracked lockfile
 #     6. a kind no gate reads (bun.lockb, pnpm-lock.yaml, yarn.lock, npm-shrinkwrap.json) fails, and
-#        so does any lockfile tracked under node_modules (no gate reads that path)
+#        so does a lockfile at a path its own gate skips: any lock under a node_modules directory, and
+#        any package-lock.json whose path contains "node_modules" (the npm audit scripts skip those)
 #     7. every tracked bun.lock is in the list osv-bun-locks.sh says it scans (--list), has a
 #        tracked package.json beside it, and is not under a path Renovate ignores
 #     8. at least one lockfile is tracked (an empty tree is not "covered")
@@ -33,7 +34,11 @@
 #     9. a package-lock.json that the base has and this tree does not must be replaced by a
 #        tracked bun.lock in the same directory, or its package.json must be gone too. A package.json
 #        that git sees as MOVED (a rename) is not gone: its destination directory must hold a
-#        tracked bun.lock or package-lock.json
+#        scanned bun.lock or an audited package-lock.json (a package.json renamed to another file
+#        name is a retired package, not a move). Below git's 50 percent similarity a rewritten
+#        manifest reads as delete plus add and passes as a deletion: a known limit.
+#   paths: git is read with core.quotePath=false so accented directories match; a lock or manifest
+#   path git still quotes (a double quote, a backslash, a control character) is CANNOT CHECK
 #
 # Offline and read-only: it reads tracked files and runs two repo scripts in their list modes.
 #
@@ -56,6 +61,17 @@ while [[ $# -gt 0 ]]; do
     *) echo "check-lockfile-coverage: unknown argument: $1" >&2; exit 2 ;;
   esac
 done
+
+# Every git call below reads paths RAW (core.quotePath=false): by default git writes a path with a
+# non-ASCII byte as "caf\303\251/..." with quotes, and the name matches below would silently miss it.
+# What git still quotes with that setting (a double quote, a backslash, a control character in the
+# path) cannot be matched either, so a lock or manifest path like that is CANNOT CHECK, never a pass.
+git_raw() { git -c core.quotePath=false "$@"; }
+reject_quoted_paths() { # reject_quoted_paths FILE LABEL
+  if grep -E '(^|\t)"' "$1" | grep -q -E '(bun\.lockb?|package-lock\.json|package\.json|pnpm-lock\.yaml|yarn\.lock|npm-shrinkwrap\.json)"'; then
+    cannot "$2 holds a lockfile or manifest path with a double quote, a backslash or a control character, which git quotes and this guard cannot match"
+  fi
+}
 
 cannot() {
   echo "  ✗ cannot check: $1"
@@ -251,13 +267,21 @@ else
 fi
 
 # ─── the tracked lockfiles ─────────────────────────────────────────────────
-git -C "$ROOT" ls-files > "$WORK/tracked.txt" 2> "$WORK/git.err" || cannot "git could not list the tracked files: $(head -n 1 "$WORK/git.err")"
-# A lockfile tracked under node_modules is dropped by every inventory below (and by the scan), so it
-# is counted HERE, before the filter, and fails: no gate reads that path.
-grep -E '(^|/)node_modules/' "$WORK/tracked.txt" | grep -E '(^|/)(bun\.lockb?|package-lock\.json|pnpm-lock\.yaml|yarn\.lock|npm-shrinkwrap\.json)$' > "$WORK/nm-locks.txt" || true
+git_raw -C "$ROOT" ls-files > "$WORK/tracked.txt" 2> "$WORK/git.err" || cannot "git could not list the tracked files: $(head -n 1 "$WORK/git.err")"
+reject_quoted_paths "$WORK/tracked.txt" "the tracked file list"
+# A lockfile tracked where a gate does not look is dropped by every inventory below, so it is counted
+# HERE, before the filter, and fails. Two rules, because the gates differ: the bun.lock scan and the
+# update bot skip a node_modules path COMPONENT; the npm audit scripts (audit-gate.sh,
+# audit-whole-tree.sh) skip any package-lock.json whose path CONTAINS "node_modules" (so
+# packages/node_modules-tools/ is skipped too). The guard holds a lock to the rule of its own gate.
+{
+  grep -E '(^|/)node_modules/' "$WORK/tracked.txt" | grep -E '(^|/)(bun\.lockb?|package-lock\.json|pnpm-lock\.yaml|yarn\.lock|npm-shrinkwrap\.json)$' || true
+  grep -E 'node_modules' "$WORK/tracked.txt" | grep -E '(^|/)package-lock\.json$' || true
+} | sort -u > "$WORK/nm-locks.txt"
 grep -v -E '(^|/)node_modules/' "$WORK/tracked.txt" > "$WORK/files.txt" || true
 grep -E '(^|/)bun\.lock$' "$WORK/files.txt" > "$WORK/bun.txt" || true
-grep -E '(^|/)package-lock\.json$' "$WORK/files.txt" > "$WORK/npm.txt" || true
+# npm.txt is what the npm audit gate really audits: no "node_modules" anywhere in the path.
+grep -E '(^|/)package-lock\.json$' "$WORK/files.txt" | grep -v 'node_modules' > "$WORK/npm.txt" || true
 grep -E '(^|/)(bun\.lockb|pnpm-lock\.yaml|yarn\.lock|npm-shrinkwrap\.json)$' "$WORK/files.txt" > "$WORK/unread.txt" || true
 BUN_N="$(grep -c . "$WORK/bun.txt" || true)"
 NPM_N="$(grep -c . "$WORK/npm.txt" || true)"
@@ -265,7 +289,7 @@ NPM_N="$(grep -c . "$WORK/npm.txt" || true)"
 # ─── 6. kinds no gate reads ────────────────────────────────────────────────
 if [[ -s "$WORK/nm-locks.txt" ]]; then
   while IFS= read -r f; do
-    fail "$f is a lockfile tracked under node_modules: no gate reads that path and the update bot ignores it"
+    fail "$f is a lockfile tracked at a path no gate reads (a node_modules component, or any package-lock.json path that contains node_modules, which the npm audit scripts skip)"
   done < "$WORK/nm-locks.txt"
 else
   pass "no lockfile is tracked under node_modules"
@@ -372,12 +396,15 @@ fi
 if [[ -n "$BASE" ]]; then
   git -C "$ROOT" rev-parse --verify --quiet "${BASE}^{commit}" > /dev/null 2>&1 \
     || cannot "the base ref '$BASE' does not resolve to a commit in $ROOT (fetch it first)"
-  git -C "$ROOT" ls-tree -r --name-only "$BASE" > "$WORK/base-all.txt" 2> "$WORK/git.err" \
+  git_raw -C "$ROOT" ls-tree -r --name-only "$BASE" > "$WORK/base-all.txt" 2> "$WORK/git.err" \
     || cannot "git could not list the files at $BASE: $(head -n 1 "$WORK/git.err")"
-  grep -E '(^|/)package-lock\.json$' "$WORK/base-all.txt" | grep -v -E '(^|/)node_modules/' > "$WORK/base-npm.txt" || true
+  reject_quoted_paths "$WORK/base-all.txt" "the file list at $BASE"
+  # The npm gate audited a base lock only if no "node_modules" sat anywhere in its path.
+  grep -E '(^|/)package-lock\.json$' "$WORK/base-all.txt" | grep -v 'node_modules' > "$WORK/base-npm.txt" || true
   # git's own rename detection, base against this tree: old path <TAB> new path.
-  git -C "$ROOT" diff -M --name-status "$BASE" > "$WORK/name-status.txt" 2> "$WORK/git.err" \
+  git_raw -C "$ROOT" diff -M --name-status "$BASE" > "$WORK/name-status.txt" 2> "$WORK/git.err" \
     || cannot "git could not compare $BASE with the tree: $(head -n 1 "$WORK/git.err")"
+  reject_quoted_paths "$WORK/name-status.txt" "the comparison with $BASE"
   awk -F'\t' '$1 ~ /^R/ {print $2 "\t" $3}' "$WORK/name-status.txt" > "$WORK/renames.txt"
   GONE=0
   while IFS= read -r lock; do
@@ -393,6 +420,8 @@ if [[ -n "$BASE" ]]; then
       moved_to="$(awk -F'\t' -v m="$manifest" '$1 == m {print $2; exit}' "$WORK/renames.txt")"
       if [[ -z "$moved_to" ]]; then
         pass "$lock is gone together with its package.json"
+      elif [[ "$(basename "$moved_to")" != "package.json" ]]; then
+        pass "$lock is gone and its package.json was renamed to $moved_to, which is not a package manifest (a retired package)"
       else
         moved_dir="$(dirname "$moved_to")"
         moved_bun="bun.lock"; moved_npm="package-lock.json"
@@ -400,7 +429,7 @@ if [[ -n "$BASE" ]]; then
         if grep -q -x -F "$moved_bun" "$WORK/bun.txt" || grep -q -x -F "$moved_npm" "$WORK/npm.txt"; then
           pass "$lock is gone, its package.json moved to $moved_to, and a lock is tracked there"
         else
-          fail "$lock is gone and its package.json moved to $moved_to, where no bun.lock or package-lock.json is tracked: the moved package would leave every dependency gate"
+          fail "$lock is gone and its package.json moved to $moved_to, where no bun.lock is scanned and no package-lock.json is audited (a path with node_modules in it is skipped by the npm audit): the moved package would leave every dependency gate"
         fi
       fi
     else

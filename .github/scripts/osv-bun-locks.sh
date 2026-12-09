@@ -124,7 +124,9 @@ record_error() {
 DISCOVERY_FAILED=""
 if [[ "${#DIRS[@]}" -eq 0 ]]; then
   # Every tracked bun.lock, so a tree is covered the day its lock is added.
-  if git -C "$ROOT" ls-files -- 'bun.lock' '*/bun.lock' 'bun.lockb' '*/bun.lockb' > "$WORK/locks.txt" 2> "$WORK/git.err"; then
+  # core.quotePath=false: git writes an accented path as "caf\303\251/..." otherwise, and the lock
+  # would then be looked for under that quoted name and reported as missing.
+  if git -c core.quotePath=false -C "$ROOT" ls-files -- 'bun.lock' '*/bun.lock' 'bun.lockb' '*/bun.lockb' > "$WORK/locks.txt" 2> "$WORK/git.err"; then
     while IFS= read -r lock; do
       case "$lock" in
         '') continue ;;
@@ -138,7 +140,7 @@ if [[ "${#DIRS[@]}" -eq 0 ]]; then
   else
     DISCOVERY_FAILED="git could not list the tracked lockfiles in $ROOT: $(head -n 1 "$WORK/git.err")"
   fi
-  if git -C "$ROOT" ls-files -- 'package-lock.json' '*/package-lock.json' > "$WORK/npm-locks.txt" 2> /dev/null; then
+  if git -c core.quotePath=false -C "$ROOT" ls-files -- 'package-lock.json' '*/package-lock.json' > "$WORK/npm-locks.txt" 2> /dev/null; then
     NPM_LOCKS="$(grep -c -v -E '(^|/)node_modules/' "$WORK/npm-locks.txt" || true)"
   fi
 else
