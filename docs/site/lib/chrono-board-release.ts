@@ -3,6 +3,7 @@ import type { ChangelogEntry, SectionType } from "@/lib/generated/changelog-data
 import {
   CHANGELOG_CATEGORIES,
   type ChangelogCategory,
+  changelogItemPr,
   entryHeadline,
   formatChangelogDate,
   isProductChangelogItem,
@@ -66,10 +67,11 @@ export function buildReleaseChronoCards({
   const items = preview.items.map((row, index) => {
     const parsed = parseChangelogItem(row.item);
     const entry = preview.entry;
+    const pr = changelogItemPr(row.item);
     return {
       id: `${entry.version}-${index}`,
       title: parsed.title,
-      description: parsed.rationale,
+      description: (pr && entry.notes?.entries[pr]?.note) || "",
       date: formatChangelogDate(entry.date),
       status: CHRONO_STATUS_LABEL[row.type],
       tone: row.type,
