@@ -42,6 +42,10 @@
 #            npm audit scripts skip every path that CONTAINS node_modules, so no gate reads it
 #   fault28  a lockfile whose path holds a character git still quotes (a double quote): cannot check
 #   retired_control  package.json renamed to a non-manifest name and its lock deleted: a retired package
+#   (Devin 4857821145) retired_fixture_control  package.json kept as tests/fixtures/demo/package.json.fixture
+#            while its lock is deleted: only a destination named exactly package.json is a move, so a
+#            retired package whose manifest lives on as a .fixture file must not need a lock
+#   fault29  the same rename to a file named exactly package.json with no lock there: still a move, still red
 #   fault24  the description no longer says what covers transitive and range-declared dependencies
 set -uo pipefail
 H="${H:?set by the fault-arms runner}"
@@ -282,6 +286,21 @@ git -C "$F/retired_control" rm -q package-lock.json
 commit "$F/retired_control" retired
 retired_control_rc=$(run retired_control --base HEAD~1)
 
+# Devin 4857821145: a manifest kept as a .fixture file (the repo's own fixtures end in package.json.fixture).
+make_repo retired_fixture_control
+mkdir -p "$F/retired_fixture_control/tests/fixtures/demo"
+git -C "$F/retired_fixture_control" mv package.json tests/fixtures/demo/package.json.fixture
+git -C "$F/retired_fixture_control" rm -q package-lock.json
+commit "$F/retired_fixture_control" retired
+retired_fixture_control_rc=$(run retired_fixture_control --base HEAD~1)
+
+make_repo fault29
+mkdir -p "$F/fault29/tests/fixtures/demo"
+git -C "$F/fault29" mv package.json tests/fixtures/demo/package.json
+git -C "$F/fault29" rm -q package-lock.json
+commit "$F/fault29" moved
+fault29_rc=$(run fault29 --base HEAD~1)
+
 # A planted fault that did not change the file proves nothing: say so instead of passing by luck.
 planted=ok
 cmp -s "$REPO/.github/workflows/ci.yml" "$F/fault3/.github/workflows/ci.yml" && planted=fault3-not-planted
@@ -300,13 +319,13 @@ cmp -s "$REPO/renovate.json" "$F/fault24/renovate.json" && planted=fault24-not-p
 planted_control=0
 [ "$planted" = ok ] || planted_control=1
 
-for a in control covered_control handover_control moved_control deleted_control unicode_control retired_control fault25 fault26 fault27 fault28 fault17 fault18 fault19 fault20 fault21 fault22 fault23 fault24 fault fault2 fault3 fault4 fault5 fault6 fault7 fault8 fault9 fault10 fault11 fault12 fault13 fault14 fault15 fault16; do
+for a in control covered_control handover_control moved_control deleted_control unicode_control retired_control retired_fixture_control fault29 fault25 fault26 fault27 fault28 fault17 fault18 fault19 fault20 fault21 fault22 fault23 fault24 fault fault2 fault3 fault4 fault5 fault6 fault7 fault8 fault9 fault10 fault11 fault12 fault13 fault14 fault15 fault16; do
   echo "--- $a:"; grep -E '✗|RESULT' "$F/out.$a.txt" | head -4
 done >&2
 
-printf 'RESULT gate=%s control=%s covered_control=%s handover_control=%s moved_control=%s deleted_control=%s unicode_control=%s retired_control=%s planted_control=%s fault=%s fault2=%s fault3=%s fault4=%s fault5=%s fault6=%s fault7=%s fault8=%s fault9=%s fault10=%s fault11=%s fault12=%s fault13=%s fault14=%s fault15=%s fault16=%s fault17=%s fault18=%s fault19=%s fault20=%s fault21=%s fault22=%s fault23=%s fault24=%s fault25=%s fault26=%s fault27=%s fault28=%s planted=%s\n' \
-  lockfile-coverage "$control_rc" "$covered_control_rc" "$handover_control_rc" "$moved_control_rc" "$deleted_control_rc" "$unicode_control_rc" "$retired_control_rc" "$planted_control" \
+printf 'RESULT gate=%s control=%s covered_control=%s handover_control=%s moved_control=%s deleted_control=%s unicode_control=%s retired_control=%s retired_fixture_control=%s planted_control=%s fault=%s fault2=%s fault3=%s fault4=%s fault5=%s fault6=%s fault7=%s fault8=%s fault9=%s fault10=%s fault11=%s fault12=%s fault13=%s fault14=%s fault15=%s fault16=%s fault17=%s fault18=%s fault19=%s fault20=%s fault21=%s fault22=%s fault23=%s fault24=%s fault25=%s fault26=%s fault27=%s fault28=%s fault29=%s planted=%s\n' \
+  lockfile-coverage "$control_rc" "$covered_control_rc" "$handover_control_rc" "$moved_control_rc" "$deleted_control_rc" "$unicode_control_rc" "$retired_control_rc" "$retired_fixture_control_rc" "$planted_control" \
   "$fault_rc" "$fault2_rc" "$fault3_rc" "$fault4_rc" "$fault5_rc" "$fault6_rc" "$fault7_rc" "$fault8_rc" \
   "$fault9_rc" "$fault10_rc" "$fault11_rc" "$fault12_rc" "$fault13_rc" "$fault14_rc" "$fault15_rc" "$fault16_rc" \
   "$fault17_rc" "$fault18_rc" "$fault19_rc" "$fault20_rc" "$fault21_rc" "$fault22_rc" "$fault23_rc" "$fault24_rc" \
-  "$fault25_rc" "$fault26_rc" "$fault27_rc" "$fault28_rc" "$planted"
+  "$fault25_rc" "$fault26_rc" "$fault27_rc" "$fault28_rc" "$fault29_rc" "$planted"
