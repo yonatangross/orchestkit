@@ -44,7 +44,7 @@ chmod +x "$TMP/bin/claude"
 
 # A fake op helper: prints a token only for the one ref it is given.
 printf '%s\n' '#!/usr/bin/env bash' \
-  'if [ "${1:-}" = "op://Vault/review-read/credential" ]; then echo from-broker-token; else echo "no such ref" >&2; exit 1; fi' > "$TMP/bin/fake-op-read"
+  'if [ "${1:-}" = "op://<vault>/<item>/credential" ]; then echo from-broker-token; else echo "no such ref" >&2; exit 1; fi' > "$TMP/bin/fake-op-read"
 chmod +x "$TMP/bin/fake-op-read"
 printf '%s\n' '#!/usr/bin/env bash' 'echo "denied" >&2' 'exit 1' > "$TMP/bin/failing-op-read"
 chmod +x "$TMP/bin/failing-op-read"
@@ -129,7 +129,7 @@ fi
 
 # token: from a configured ref through a helper
 reset
-OUT="$(ambient ORK_REVIEW_READ_TOKEN_REF=op://Vault/review-read/credential ORK_OP_READ="$TMP/bin/fake-op-read" "$LAUNCH" 2>&1)"
+OUT="$(ambient ORK_REVIEW_READ_TOKEN_REF="op://<vault>/<item>/credential" ORK_OP_READ="$TMP/bin/fake-op-read" "$LAUNCH" 2>&1)"
 if [ "$(calls)" -eq 1 ] && grep -q '^ORK_REVIEW_READ_TOKEN=from-broker-token$' "$TMP/calls/call-0.env"; then
   pass "token: read through the configured helper and ref"
 else
@@ -151,9 +151,9 @@ for case_name in none failing empty wrongref; do
   reset
   case "$case_name" in
     none) set +e; OUT="$(ambient "$LAUNCH" 2>&1)"; RC=$? ;;
-    failing) set +e; OUT="$(ambient ORK_REVIEW_READ_TOKEN_REF=op://Vault/review-read/credential ORK_OP_READ="$TMP/bin/failing-op-read" "$LAUNCH" 2>&1)"; RC=$? ;;
-    empty) set +e; OUT="$(ambient ORK_REVIEW_READ_TOKEN_REF=op://Vault/review-read/credential ORK_OP_READ="$TMP/bin/empty-op-read" "$LAUNCH" 2>&1)"; RC=$? ;;
-    wrongref) set +e; OUT="$(ambient ORK_REVIEW_READ_TOKEN_REF=op://Vault/other/credential ORK_OP_READ="$TMP/bin/fake-op-read" "$LAUNCH" 2>&1)"; RC=$? ;;
+    failing) set +e; OUT="$(ambient ORK_REVIEW_READ_TOKEN_REF="op://<vault>/<item>/credential" ORK_OP_READ="$TMP/bin/failing-op-read" "$LAUNCH" 2>&1)"; RC=$? ;;
+    empty) set +e; OUT="$(ambient ORK_REVIEW_READ_TOKEN_REF="op://<vault>/<item>/credential" ORK_OP_READ="$TMP/bin/empty-op-read" "$LAUNCH" 2>&1)"; RC=$? ;;
+    wrongref) set +e; OUT="$(ambient ORK_REVIEW_READ_TOKEN_REF="op://<vault>/<other-item>/credential" ORK_OP_READ="$TMP/bin/fake-op-read" "$LAUNCH" 2>&1)"; RC=$? ;;
   esac
   set -e
   if [ "$RC" -eq 2 ] && [ "$(calls)" -eq 0 ] && has 'ORK_REVIEW_READ_TOKEN'; then
