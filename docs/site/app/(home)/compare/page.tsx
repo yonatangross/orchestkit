@@ -220,8 +220,11 @@ export default function ComparePage() {
 			))}
 
 			<p>
-				See also <Link href="/alternatives">alternatives</Link> and{" "}
-				<Link href="/pricing">pricing</Link>.
+				See also <Link href="/alternatives">alternatives</Link>,{" "}
+				<Link href="/claude-code-plugins-marketplace">
+					how to add the {SITE.name} marketplace
+				</Link>{" "}
+				and <Link href="/pricing">pricing</Link>.
 			</p>
 		</ContentPage>
 	);

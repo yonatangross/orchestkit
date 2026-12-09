@@ -29,6 +29,7 @@ export const SERVED_EXACT: ReadonlySet<string> = new Set([
 	"/cli",
 	"/community",
 	"/claude-agent-sdk-vs-claude-code-plugins",
+	"/claude-code-plugins-marketplace",
 	"/compare",
 	"/factory-ride",
 	"/contact",

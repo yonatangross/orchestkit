@@ -194,7 +194,11 @@ export default function BestPluginsPage() {
 					on every tool call) and tests in the plugin&apos;s own CI. This is{" "}
 					{SITE.name}&apos;s lane ({COUNTS.hooks} hooks, security suite gating
 					every release); see{" "}
-					<Link href="/compare">the detailed comparison</Link>.
+					<Link href="/compare">the detailed comparison</Link>, or{" "}
+					<Link href="/claude-code-plugins-marketplace">
+						how to add its marketplace
+					</Link>
+					.
 				</li>
 				<li>
 					<strong>Breadth of integrations</strong>: ComposioHQ&apos;s connector

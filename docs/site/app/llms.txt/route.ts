@@ -125,6 +125,7 @@ export function GET() {
 		"- [About Yonyon, the studio behind OrchestKit](/yonyon) · [as Markdown](/yonyon.md)",
 		"- [Best Claude Code plugins roundup (maintainer-disclosed)](/best-claude-code-plugins)",
 		"- [Claude Agent SDK vs Claude Code plugins](/claude-agent-sdk-vs-claude-code-plugins)",
+		`- [Add the ${SITE.name} plugin marketplace to Claude Code: commands, what it lists, how it is pinned](/claude-code-plugins-marketplace)`,
 		`- [${SITE.name} Docs MCP server (Streamable HTTP)](/api/mcp) · [${SITE.name} MCP server card](/.well-known/mcp/server-card.json) · [${SITE.name} Docs MCP server card (draft spec)](/api/mcp/server-card) · [MCP well-known](/.well-known/mcp)`,
 		`- [${SITE.name} Actions MCP server, read-only product tools (Streamable HTTP)](/api/mcp/actions) · [${SITE.name} Actions MCP server card](/.well-known/mcp/actions-server-card.json) · [${SITE.name} Actions MCP server card (draft spec)](/api/mcp/actions/server-card)`,
 		`- [${SITE.name} API catalog (RFC 9727)](/.well-known/api-catalog)`,
