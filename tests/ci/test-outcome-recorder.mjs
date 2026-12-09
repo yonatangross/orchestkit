@@ -8,13 +8,14 @@
 // branch name or sha must never reach the file.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const SCRIPT = resolve(here, "../../src/skills/analytics/scripts/outcomes.mjs");
+const ROOT_DIR = resolve(here, "../..");
 const BLOCK_NETWORK = join(here, "fixtures/outcome-recorder-block-network.mjs");
 
 let failed = 0;
@@ -38,8 +39,10 @@ function scratch(label) {
 }
 
 // Run the CLI against its own analytics directory so a test never touches a real one.
-function run(args, { analytics = scratch("analytics"), env = {}, nodeArgs = [] } = {}) {
-  const result = spawnSync(process.execPath, [...nodeArgs, SCRIPT, ...args], {
+function run(args, { analytics = scratch("analytics"), env = {}, nodeArgs = [], noStart = false } = {}) {
+  // Every grade needs the start of the run as evidence; a test says so by default, and can leave it out.
+  const withStart = args[0] === "record" && !noStart && !args.includes("--started-ms") ? [...args, "--started-ms", String(Date.now() - 120000)] : args;
+  const result = spawnSync(process.execPath, [...nodeArgs, SCRIPT, ...withStart], {
     encoding: "utf8",
     env: { ...process.env, ORK_ANALYTICS_DIR: analytics, ...env },
   });
@@ -120,6 +123,17 @@ const DIFF = [
   "+added two",
   " context",
 ].join("\n");
+
+// A create-pr call the way a run would make it: a repo whose HEAD is the PR head, the start sha, and the PR record
+// (the fields `gh pr view --json number,title,state,url,headRefOid,createdAt` prints).
+function prCall(overrides = {}, { repo = repoWithCommit("feat: one"), raw } = {}) {
+  const dir = scratch("pr");
+  const head = git(repo, "rev-parse", "HEAD");
+  const body = raw ?? JSON.stringify({
+    title: "feat: x", state: "OPEN", number: 1, url: "https://github.com/o/r/pull/1", headRefOid: head, createdAt: new Date().toISOString(), ...overrides,
+  });
+  return ["record", "--skill", "create-pr", "--pr-json", write(dir, "pr.json", body), "--repo", repo, "--since", sinceOf(repo)];
+}
 
 function write(dir, name, text) {
   const path = join(dir, name);
@@ -212,19 +226,19 @@ check("review-pr: no diff to check the findings against is unknown", () => {
 // ---- create-pr ----
 check("create-pr: a PR record with a conventional title passes", () => {
   const dir = scratch("pr");
-  const record = run(["record", "--skill", "create-pr", "--pr-json", write(dir, "pr.json", JSON.stringify({ title: "feat(core): add the thing", state: "OPEN", number: 1 }))]).record;
+  const record = run(prCall({ title: "feat(core): add the thing" })).record;
   assert.equal(record.outcome, "pass");
 });
 
 check("create-pr: a title over 72 characters fails", () => {
   const dir = scratch("pr");
   const title = "feat: " + "x".repeat(80);
-  assert.equal(run(["record", "--skill", "create-pr", "--pr-json", write(dir, "pr.json", JSON.stringify({ title, state: "OPEN", number: 1 }))]).record.outcome, "fail");
+  assert.equal(run(prCall({ title })).record.outcome, "fail");
 });
 
 check("create-pr: a title that is not conventional fails", () => {
   const dir = scratch("pr");
-  assert.equal(run(["record", "--skill", "create-pr", "--pr-json", write(dir, "pr.json", JSON.stringify({ title: "Update stuff", state: "OPEN", number: 1 }))]).record.outcome, "fail");
+  assert.equal(run(prCall({ title: "Update stuff" })).record.outcome, "fail");
 });
 
 check("create-pr: a missing PR record is unknown", () => {
@@ -389,7 +403,7 @@ check("every command runs with in-process network calls blocked and none is atte
   const argsList = [
     ["record", "--skill", "commit", "--repo", repo, "--since", sinceOf(repo)],
     ["record", "--skill", "review-pr", "--verdict", write(dir, "v.md", GOOD_VERDICT), "--diff", write(dir, "d.diff", DIFF)],
-    ["record", "--skill", "create-pr", "--pr-json", write(dir, "pr.json", JSON.stringify({ title: "feat: x", state: "OPEN", number: 1 }))],
+    prCall(),
     ["record", "--skill", "write-prd", "--prd", write(dir, "PRD-x.md", prd(HEADINGS))],
     ["setting", "get"],
     ["setting", "set", "off"],
@@ -505,7 +519,7 @@ check("no network tool on PATH is ever started by any command (curl, wget, nc, s
   const argsList = [
     ["record", "--skill", "commit", "--repo", repo, "--since", sinceOf(repo)],
     ["record", "--skill", "review-pr", "--verdict", write(work, "v.md", GOOD_VERDICT), "--diff", write(work, "d.diff", DIFF)],
-    ["record", "--skill", "create-pr", "--pr-json", write(work, "pr.json", JSON.stringify({ title: "feat: x", state: "OPEN", number: 1 }))],
+    prCall(),
     ["record", "--skill", "write-prd", "--prd", write(work, "PRD-x.md", prd(HEADINGS))],
     ["setting", "get"], ["setting", "set", "off"], ["show"],
   ];
@@ -575,7 +589,6 @@ const reviewOutcome = (verdict, diff = DIFF) => {
 
 check("review-pr: each bypass the review found now fails", () => {
   const bypasses = {
-    "approve with no findings": "Verdict: approve\n",
     "no verdict yet, could not approve": "No verdict yet, I could not approve or reject without reading.\n- praise: ok\n",
     "bold finding at a line outside the diff": "## Verdict: approve\n- **Issue**: src/nowhere.js:999 made up\n",
     "numbered finding with no location": "## Verdict: approve\n1. issue: no location at all\n",
@@ -592,7 +605,7 @@ check("review-pr: real shapes still pass (bold verdict line, bold finding in the
 
 check("create-pr: the basis says the caller supplied the record (the recorder did not fetch it)", () => {
   const dir = scratch("pr");
-  const record = run(["record", "--skill", "create-pr", "--pr-json", write(dir, "pr.json", JSON.stringify({ title: "feat: x", state: "OPEN", number: 1 }))]).record;
+  const record = run(prCall()).record;
   assert.equal(record.outcome, "pass");
   assert.equal(record.basis, "caller_supplied");
 });
@@ -638,7 +651,7 @@ check("off or unset: every grader prints its result and writes nothing under HOM
   const cases = [
     ["record", "--skill", "commit", "--repo", repo, "--since", sinceOf(repo)],
     ["record", "--skill", "review-pr", "--verdict", write(work, "v.md", GOOD_VERDICT), "--diff", write(work, "d.diff", DIFF)],
-    ["record", "--skill", "create-pr", "--pr-json", write(work, "pr.json", JSON.stringify({ title: "feat: x", state: "OPEN", number: 7 }))],
+    prCall(),
     ["record", "--skill", "write-prd", "--prd", write(work, "PRD-x.md", prd(HEADINGS))],
     ["record", "--skill", "write-prd", "--prd", join(work, "absent.md")],
   ];
@@ -773,13 +786,262 @@ check("write-prd: eight headings inside a fenced code block are not a PRD", () =
   assert.equal(run(["record", "--skill", "write-prd", "--prd", write(dir, "PRD-x.md", fenced)]).record.outcome, "fail");
 });
 
-check("create-pr: a record with no PR number or no known state is unknown", () => {
-  const dir = scratch("pr");
-  const outcome = (body) => run(["record", "--skill", "create-pr", "--pr-json", write(dir, "pr.json", JSON.stringify(body))]).record.outcome;
-  assert.equal(outcome({ title: "feat: x", state: "OPEN", number: 12 }), "pass");
-  assert.equal(outcome({ title: "feat: x" }), "unknown");
-  assert.equal(outcome({ title: "feat: x", state: "WHATEVER", number: 12 }), "unknown");
-  assert.equal(outcome({ title: "feat: x", state: "OPEN", number: "12" }), "unknown");
+check("create-pr: a record with no PR number, no known state or a url for another PR is unknown", () => {
+  const outcome = (overrides) => run(prCall(overrides)).record.outcome;
+  assert.equal(outcome({ number: 12, url: "https://github.com/o/r/pull/12" }), "pass");
+  assert.equal(outcome({ state: "WHATEVER" }), "unknown");
+  assert.equal(outcome({ number: "12", url: "https://github.com/o/r/pull/12" }), "unknown");
+  assert.equal(outcome({ url: "https://github.com/o/r/pull/99" }), "unknown", "the url names another PR");
+  assert.equal(outcome({ url: "http://example.com/pull/1" }), "unknown", "not a github pull url");
+  assert.equal(run(prCall({}, { raw: JSON.stringify({ title: "feat: x" }) })).record.outcome, "unknown");
+});
+
+
+// ---- Codex round 2 on 636b5244 ----
+const rowsIn = (analytics) => rowsOf(analytics);
+const receiptsOf = (analytics) => readFileSync(join(analytics, "outcomes-consent.jsonl"), "utf8").trim().split("\n").map((line) => JSON.parse(line));
+const commitArgs = (repo) => ["record", "--skill", "commit", "--repo", repo, "--since", sinceOf(repo)];
+
+// M1: the git child gets a scrubbed environment, in off mode too.
+check("git runs with a scrubbed environment: trace and config variables from the caller do nothing (control: plain git obeys them)", () => {
+  const dir = scratch("trace");
+  const files = { GIT_TRACE: join(dir, "trace.txt"), GIT_TRACE2_EVENT: join(dir, "t2event.txt"), GIT_TRACE2: join(dir, "t2.txt"), GIT_TRACE_SETUP: join(dir, "setup.txt"), GIT_TRACE_PERFORMANCE: join(dir, "perf.txt") };
+  const env = { ...files, GIT_CONFIG_COUNT: "1", GIT_CONFIG_KEY_0: "trace2.eventTarget", GIT_CONFIG_VALUE_0: join(dir, "cfg-trace.txt") };
+  const control = repoWithCommit("feat: one");
+  spawnSync("git", ["log", "-1"], { cwd: control, env: { ...process.env, ...env } });
+  assert.equal(existsSync(files.GIT_TRACE), true, "the control never wrote a trace, so the check below proves nothing");
+  for (const path of [...Object.values(files), join(dir, "cfg-trace.txt")]) rmSync(path, { force: true });
+
+  const repo = repoWithCommit("feat: one");
+  const off = run(commitArgs(repo), { env });
+  assert.equal(off.record.outcome, "pass");
+  const analytics = scratch("analytics");
+  grant(analytics);
+  run(commitArgs(repo), { analytics, env });
+  for (const path of [...Object.values(files), join(dir, "cfg-trace.txt")]) assert.equal(existsSync(path), false, `git wrote ${path}`);
+});
+
+check("git does not verify signatures or start a signing program (control: plain git log does)", () => {
+  const keygen = spawnSync("ssh-keygen", ["-q", "-t", "ed25519", "-N", "", "-f", join(scratch("key"), "k")], { encoding: "utf8" });
+  if (keygen.error) { console.log("  (ssh-keygen not available, skipped)"); return; }
+  const home = scratch("sighome");
+  const key = join(home, "key");
+  assert.equal(spawnSync("ssh-keygen", ["-q", "-t", "ed25519", "-N", "", "-f", key]).status, 0);
+  const marker = join(home, "ssh-marker");
+  const shim = shellScript(home, "ssh-keygen-shim.sh", `echo called >> "${marker}"\nexec ssh-keygen "$@"`);
+  writeFileSync(join(home, "allowed"), "");
+  const config = join(home, ".gitconfig");
+  writeFileSync(config, `[log]\n\tshowSignature = true\n[gpg]\n\tformat = ssh\n[gpg "ssh"]\n\tprogram = ${shim}\n\tallowedSignersFile = ${join(home, "allowed")}\n[user]\n\tsigningkey = ${key}.pub\n`);
+  const env = { ...process.env, HOME: home, GIT_CONFIG_GLOBAL: config };
+  const repo = scratch("signed");
+  const sh = (args) => { const r = spawnSync("git", ["-c", "user.name=t", "-c", "user.email=t@example.com", ...args], { cwd: repo, env, encoding: "utf8" }); assert.equal(r.status, 0, r.stderr); return r.stdout.trim(); };
+  sh(["init", "-q", "-b", "main"]);
+  writeFileSync(join(repo, "s.txt"), "s\n");
+  sh(["add", "."]);
+  sh(["-c", "commit.gpgsign=false", "commit", "-q", "-m", "chore: start"]);
+  const since = sh(["rev-parse", "HEAD"]);
+  writeFileSync(join(repo, "a.txt"), "a\n");
+  sh(["add", "."]);
+  sh(["commit", "-q", "-S", "-m", "feat: signed"]);
+  rmSync(marker, { force: true });
+  spawnSync("git", ["log", "-1"], { cwd: repo, env, encoding: "utf8" });
+  assert.equal(existsSync(marker), true, "the control never started the signing program, so the check below proves nothing");
+  rmSync(marker);
+  const record = run(["record", "--skill", "commit", "--repo", repo, "--since", since], { env: { HOME: home, GIT_CONFIG_GLOBAL: config } }).record;
+  assert.equal(existsSync(marker), false, "the recorder made git start a signature verifier");
+  assert.equal(record.outcome, "pass");
+});
+
+// M2: a row is appended only under an active grant for this install and this consent text.
+check("a row is stored only with a receipt that matches the install id and the current consent text", () => {
+  const repo = repoWithCommit("feat: one");
+  // a setting with no receipt at all
+  const bare = scratch("analytics");
+  writeFileSync(join(bare, "outcomes-setting.json"), JSON.stringify({ share: "seats", install_id: "x".repeat(36), seat: "abc" }));
+  const noReceipt = run(commitArgs(repo), { analytics: bare }).record;
+  assert.equal(rowsIn(bare).length, 0, "a row was stored with no receipt");
+  assert.equal(noReceipt.consent_version, null, "the record claimed a consent that does not exist");
+  assert.equal(run(["setting", "get"], { analytics: bare }).record.recording, false);
+
+  const edit = (mutate) => {
+    const analytics = scratch("analytics");
+    grant(analytics);
+    const file = join(analytics, "outcomes-consent.jsonl");
+    const lines = receiptsOf(analytics).map((r) => JSON.stringify(mutate(r)));
+    writeFileSync(file, `${lines.join("\n")}\n`);
+    return analytics;
+  };
+  const older = edit((r) => ({ ...r, consent_version: "0123456789abcdef" }));
+  assert.equal(run(commitArgs(repo), { analytics: older }).record.consent_version, null);
+  assert.equal(rowsIn(older).length, 0, "a row was stored under an older consent text");
+  const foreign = edit((r) => ({ ...r, install_id: "y".repeat(36) }));
+  run(commitArgs(repo), { analytics: foreign });
+  assert.equal(rowsIn(foreign).length, 0, "a row was stored under another install id");
+  const withdrawn = edit((r) => ({ ...r, event: "withdrawn" }));
+  run(commitArgs(repo), { analytics: withdrawn });
+  assert.equal(rowsIn(withdrawn).length, 0, "a row was stored after a withdrawal receipt");
+
+  const good = scratch("analytics");
+  grant(good);
+  const stored = run(commitArgs(repo), { analytics: good }).record;
+  assert.equal(rowsIn(good).length, 1);
+  assert.equal(stored.consent_version, receiptsOf(good)[0].consent_version);
+  assert.equal(run(["setting", "get"], { analytics: good }).record.recording, true);
+});
+
+// M3: the consent check, the append and the withdrawal share one lock.
+const raceFixture = join(here, "fixtures/outcome-recorder-lock-race.mjs");
+const race = (analytics, args) => JSON.parse(spawnSync(process.execPath, [raceFixture, analytics, SCRIPT, ...args], { encoding: "utf8" }).stdout);
+
+check("a record waits for the lock and then stores its row", () => {
+  const analytics = scratch("analytics");
+  const repo = repoWithCommit("feat: one");
+  grant(analytics);
+  run(commitArgs(repo), { analytics });
+  const result = race(analytics, [...commitArgs(repo), "--started-ms", String(Date.now() - 120000)]);
+  assert.equal(result.exitedWhileHeld, false, "the record did not wait for the lock");
+  assert.equal(result.rowsWhileHeld, 1, "a row was stored while the lock was held");
+  assert.equal(result.code, 0);
+  assert.equal(result.rowsAfter, 2);
+  assert.equal(result.lockLeft, false);
+});
+
+check("a withdrawal waits for the lock and then completes: setting off, rows gone", () => {
+  const analytics = scratch("analytics");
+  const repo = repoWithCommit("feat: one");
+  grant(analytics);
+  run(commitArgs(repo), { analytics });
+  const result = race(analytics, ["setting", "set", "off"]);
+  assert.equal(result.exitedWhileHeld, false, "the withdrawal did not wait for the lock");
+  assert.equal(result.settingWhileHeld, "seats");
+  assert.equal(result.rowsWhileHeld, 1);
+  assert.equal(result.code, 0);
+  assert.equal(result.settingAfter, "off");
+  assert.equal(result.rowsAfter, 0);
+});
+
+check("a lock that stays held makes the command fail without storing anything; a stale lock is broken", () => {
+  const analytics = scratch("analytics");
+  const repo = repoWithCommit("feat: one");
+  grant(analytics);
+  const lock = join(analytics, "outcomes.lock");
+  writeFileSync(lock, "held\n");
+  const blocked = run(commitArgs(repo), { analytics, env: { ORK_OUTCOMES_LOCK_WAIT_MS: "300" } });
+  assert.notEqual(blocked.status, 0);
+  assert.match(blocked.stderr, /lock/);
+  assert.equal(rowsIn(analytics).length, 0);
+  const old = new Date(Date.now() - 120000);
+  utimesSync(lock, old, old);
+  assert.equal(run(commitArgs(repo), { analytics }).status, 0);
+  assert.equal(rowsIn(analytics).length, 1, "a stale lock must be broken");
+  assert.equal(existsSync(lock), false);
+});
+
+// M4: no pass without evidence from the run.
+check("every grader needs the start of the run: without it the outcome is unknown", () => {
+  const repo = repoWithCommit("feat: one");
+  const work = scratch("nostart");
+  const cases = [
+    commitArgs(repo),
+    ["record", "--skill", "review-pr", "--verdict", write(work, "v.md", GOOD_VERDICT), "--diff", write(work, "d.diff", DIFF)],
+    prCall({}, { repo }),
+    ["record", "--skill", "write-prd", "--prd", write(work, "PRD-x.md", prd(HEADINGS))],
+  ];
+  for (const args of cases) assert.equal(run(args, { noStart: true }).record.outcome, "unknown", args.slice(0, 3).join(" "));
+  for (const args of cases) assert.equal(run(args).record.outcome, "pass", `with the start: ${args.slice(0, 3).join(" ")}`);
+});
+
+check("an artifact older than the run is unknown: a verdict file, a PRD file or a PR record that existed before", () => {
+  const old = new Date(Date.now() - 3600000);
+  const work = scratch("old");
+  const verdict = write(work, "v.md", GOOD_VERDICT);
+  const diff = write(work, "d.diff", DIFF);
+  const doc = write(work, "PRD-x.md", prd(HEADINGS));
+  for (const path of [verdict, diff, doc]) utimesSync(path, old, old);
+  assert.equal(run(["record", "--skill", "review-pr", "--verdict", verdict, "--diff", diff]).record.outcome, "unknown");
+  assert.equal(run(["record", "--skill", "write-prd", "--prd", doc]).record.outcome, "unknown");
+  const args = prCall();
+  utimesSync(args[4], old, old);
+  assert.equal(run(args).record.outcome, "unknown");
+});
+
+check("commit: a HEAD that is older than the run is unknown (an unrelated existing checkout)", () => {
+  const dir = scratch("oldrepo");
+  const env = { ...process.env, GIT_AUTHOR_DATE: "2020-01-01T00:00:00Z", GIT_COMMITTER_DATE: "2020-01-01T00:00:00Z" };
+  const sh = (...args) => { const r = spawnSync("git", ["-c", "commit.gpgsign=false", "-c", "user.name=t", "-c", "user.email=t@example.com", ...args], { cwd: dir, env, encoding: "utf8" }); assert.equal(r.status, 0, r.stderr); return r.stdout.trim(); };
+  sh("init", "-q", "-b", "main");
+  writeFileSync(join(dir, "a.txt"), "1\n");
+  sh("add", ".");
+  sh("commit", "-q", "-m", "chore: start");
+  const since = sh("rev-parse", "HEAD");
+  writeFileSync(join(dir, "b.txt"), "2\n");
+  sh("add", ".");
+  sh("commit", "-q", "-m", "feat: old");
+  assert.equal(run(["record", "--skill", "commit", "--repo", dir, "--since", since]).record.outcome, "unknown");
+});
+
+check("create-pr: a PR record that does not match this run is unknown (other head, created before the run, no new commit)", () => {
+  const repo = repoWithCommit("feat: one");
+  const unknown = (overrides, options) => run(prCall(overrides, { repo, ...options })).record.outcome;
+  assert.equal(unknown({ headRefOid: "f".repeat(40) }), "unknown", "the PR head is not this checkout's HEAD");
+  assert.equal(unknown({ createdAt: new Date(Date.now() - 3600000).toISOString() }), "unknown", "the PR was created before the run");
+  assert.equal(unknown({ createdAt: "yesterday" }), "unknown");
+  assert.equal(unknown({ headRefOid: "abc" }), "unknown");
+  const sameAsStart = ["record", "--skill", "create-pr", "--pr-json", prCall({ headRefOid: sinceOf(repo) }, { repo })[4], "--repo", repo, "--since", git(repo, "rev-parse", "HEAD")];
+  assert.equal(run(sameAsStart).record.outcome, "unknown", "no commit was made after the start sha");
+  assert.equal(unknown({}), "pass");
+});
+
+check("review-pr: a review with no anchor in the diff (praise only, or no findings) is unknown, never a pass", () => {
+  assert.equal(reviewOutcome("**Verdict:** approve\n- praise: looks good\n"), "unknown");
+  assert.equal(reviewOutcome("Verdict: approve\n"), "unknown");
+  assert.equal(reviewOutcome("## Verdict: approve\n- praise: src/app.js:11 nicely done\n"), "pass");
+});
+
+// M5: a repeated withdrawal changes nothing.
+check("a second withdrawal is a real no-op: the outcomes file keeps its inode and mtime, no receipt is added", () => {
+  const analytics = scratch("analytics");
+  const repo = repoWithCommit("feat: one");
+  grant(analytics);
+  run(commitArgs(repo), { analytics });
+  assert.equal(run(["setting", "set", "off"], { analytics }).status, 0);
+  const file = join(analytics, "skill-outcomes.jsonl");
+  const before = statSync(file);
+  const receipts = readFileSync(join(analytics, "outcomes-consent.jsonl"), "utf8");
+  const wait = Date.now() + 30;
+  while (Date.now() < wait) { /* let a rewrite show as a newer mtime */ }
+  assert.equal(run(["setting", "set", "off"], { analytics }).status, 0);
+  const after = statSync(file);
+  assert.equal(after.ino, before.ino, "the outcomes file was replaced");
+  assert.equal(after.mtimeMs, before.mtimeMs, "the outcomes file was rewritten");
+  assert.equal(readFileSync(join(analytics, "outcomes-consent.jsonl"), "utf8"), receipts);
+});
+
+check("withdrawal on a machine that never opted in creates nothing", () => {
+  const home = emptyHome();
+  assert.equal(run(["setting", "set", "off"], { env: inHome(home) }).status, 0);
+  assert.deepEqual(readdirSync(home), []);
+});
+
+// SHOULD: preexisting files.
+check("a preexisting outcomes file with loose permissions is tightened before a row is appended", () => {
+  const analytics = scratch("analytics");
+  chmodSync(analytics, 0o755);
+  grant(analytics);
+  const file = join(analytics, "skill-outcomes.jsonl");
+  writeFileSync(file, "");
+  chmodSync(file, 0o644);
+  const repo = repoWithCommit("feat: one");
+  run(commitArgs(repo), { analytics });
+  assert.equal(statSync(file).mode & 0o777, 0o600);
+  assert.equal(rowsIn(analytics).length, 1);
+});
+
+check("the docs describe the terminal check as friction, not proof of a person", () => {
+  const configure = readFileSync(join(ROOT_DIR, "src/skills/configure/SKILL.md"), "utf8");
+  assert.equal(/cannot do it/i.test(configure), false, "configure still claims an agent cannot opt in");
+  assert.match(configure, /interactive terminal/);
+  assert.match(readFileSync(join(ROOT_DIR, "src/skills/analytics/references/outcomes.md"), "utf8"), /not proof that a person/i);
 });
 
 console.log(`\n${failed === 0 ? "all" : "not all"} outcome-recorder checks passed (${failed} failed)`);

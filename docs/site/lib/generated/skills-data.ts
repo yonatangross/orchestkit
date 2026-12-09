@@ -586,7 +586,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "configure",
     "description": "Interactive wizard for OrchestKit settings: MCP servers, hook permissions, keybindings, presets. Use when customizing plugin behavior.",
     "version": "1.0.1",
-    "sha256": "7ef6ced5eb5831480c224130485cc99d66b9639347af0fe4d206970429124973",
+    "sha256": "6bc13cc503c30b187036ac6924667f3415823c2632625ce510d19ae12e150d48",
     "author": "OrchestKit",
     "tags": [
       "configuration",
