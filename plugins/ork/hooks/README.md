@@ -36,7 +36,7 @@ Gaps that are known and not closed. Each is a limit of what the hooks read, not 
   - a script file (`bash deploy.sh`), a function or alias, and a program name that is a variable outside a nested command (`$GIT push --force`): the text that runs is not read.
 - The elicitation guard reads top-level properties only and misses `github_pat`, `pat`, `otp` and `pin` field names.
 - A Write or Edit with a body over 512 KB passes the tool guards with no verdict, because the runner reads only the first 512 KB. An oversized Bash call is blocked.
-- Headless detection reads `CLAUDE_CODE_ENTRYPOINT`, which is not in the public hook docs: a plain `claude -p` run on 2.1.339 sets `sdk-cli` (measured) and an interactive session sets `cli`. `sdk-ts` and `sdk-py` are matched because the binary lists them with `sdk-cli`; they were not run. `CLAUDE_HEADLESS` and `CLAUDE_NONINTERACTIVE` still count when set.
+- Headless detection reads `CLAUDE_CODE_ENTRYPOINT`, which is not in the public hook docs: a plain `claude -p` run on 2.1.339 and on 2.1.340 sets `sdk-cli` (measured) and an interactive session sets `cli`. `sdk-ts` and `sdk-py` are matched because the binary lists them with `sdk-cli`; they were not run. `CLAUDE_HEADLESS` and `CLAUDE_NONINTERACTIVE` still count when set.
 - `ORCHESTKIT_DEFER_TOOLS` only adds deferral patterns. A pattern over 256 characters or with more than 16 wildcards is ignored, with a warning in the hook log. Matching is O(pattern length x command length).
 - The review gate reads path variables (`XDG_CONFIG_HOME`, `GIT_CONFIG_*`, `ZDOTDIR`, `BASH_ENV`) to decide where a review command may read or write; they were not probed for a repo-set value.
 

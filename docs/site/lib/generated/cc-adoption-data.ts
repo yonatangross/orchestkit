@@ -5053,10 +5053,10 @@ export const ADOPTION_WAVES: AdoptionWave[] = [
 
 export const CC_SUPPORT = {
   latest: "2.1.339",
-  latestKnown: "2.1.339",
+  latestKnown: "2.1.340",
   supportedFloor: "2.1.336",
   policy: "latest + 3 previous minors",
 } as const;
 
 /** sha256 (first 12 hex) of the two source files above, in that order. */
-export const SOURCE_DIGEST = "535741496436" as const;
+export const SOURCE_DIGEST = "04c8d01b89d9" as const;
