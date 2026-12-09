@@ -155,3 +155,38 @@ describe("client-error-reporter", () => {
 		expect(lastBody(fetchMock).events[0].properties.kind).toBe("unhandledrejection");
 	});
 });
+
+describe("referrerOrigin", () => {
+	it("keeps the origin and drops path, query and fragment", async () => {
+		const { referrerOrigin } = await load();
+		expect(referrerOrigin("https://example.com/private/page?token=abc#frag")).toBe("https://example.com");
+		expect(referrerOrigin("http://localhost:3000/a?b=1")).toBe("http://localhost:3000");
+	});
+
+	it("is empty for no referrer, a non-URL or an opaque origin", async () => {
+		const { referrerOrigin } = await load();
+		expect(referrerOrigin("")).toBe("");
+		expect(referrerOrigin("not a url")).toBe("");
+		expect(referrerOrigin("about:blank")).toBe("");
+	});
+
+	it("an error report carries the origin only, with its message and stack", async () => {
+		vi.resetModules();
+		vi.stubEnv("NODE_ENV", "production");
+		Object.defineProperty(navigator, "sendBeacon", { value: undefined, configurable: true });
+		Object.defineProperty(document, "referrer", {
+			value: "https://example.com/search?q=secret",
+			configurable: true,
+		});
+		const fetchMock = vi.fn(() => Promise.resolve(new Response(null, { status: 202 })));
+		vi.stubGlobal("fetch", fetchMock);
+		const { reportClientError } = await load();
+		reportClientError(new Error("boom"), { kind: "fetch" });
+		const body = JSON.parse((fetchMock.mock.calls.at(-1)?.[1] as RequestInit).body as string);
+		expect(body.events[0].referrer).toBe("https://example.com");
+		expect(body.events[0].properties.message).toBe("boom");
+		expect(JSON.stringify(body)).not.toContain("secret");
+		vi.unstubAllEnvs();
+		vi.unstubAllGlobals();
+	});
+});

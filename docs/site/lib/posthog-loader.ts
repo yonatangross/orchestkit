@@ -70,6 +70,13 @@ const BASE_OPTIONS: PostHogInitOptions = {
 	// The app UI, so in-app links resolve (ingest is eu.i.posthog.com).
 	ui_host: "https://eu.posthog.com",
 	defaults: "2026-01-30",
+	// Honour Do Not Track and Global Privacy Control, before and after Allow. In
+	// posthog-js 1.453.1 this one option checks navigator.doNotTrack, msDoNotTrack,
+	// window.doNotTrack and navigator.globalPrivacyControl, and a client that sees
+	// any of them captures nothing, not even the cookieless page view. The privacy
+	// page promises this; lib/analytics-consent.ts privacySignalOn() is the same
+	// rule for the first-party beacons.
+	respect_dnt: true,
 	// Withdrawing consent must also drop the identifying ph_ cookie:
 	// opt_out_capturing() disables SDK persistence only when this is set
 	// (Codex P2, #5098, reproduced on 1.438.19).

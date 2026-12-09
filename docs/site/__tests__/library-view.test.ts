@@ -35,10 +35,13 @@ describe("library-view", () => {
 
   it("the hooks note carries LIBRARY_COUNTS numbers, never typed ones", () => {
     expect(hooksNote(LIBRARY_COUNTS)).toBe(
-      `${LIBRARY_COUNTS.hooks} hooks, plus ${LIBRARY_COUNTS.skillScopedHooks} that run inside ${LIBRARY_COUNTS.skillsWithHooks} skills.`,
+      `${LIBRARY_COUNTS.hooks} hooks, plus ${LIBRARY_COUNTS.skillScopedHooks} that run inside ${LIBRARY_COUNTS.skillsWithHooks} ${LIBRARY_COUNTS.skillsWithHooks === 1 ? "skill" : "skills"}.`,
     );
     expect(hooksNote({ hooks: 151, skillScopedHooks: 12, skillsWithHooks: 10 })).toBe(
       "151 hooks, plus 12 that run inside 10 skills.",
+    );
+    expect(hooksNote({ hooks: 4, skillScopedHooks: 2, skillsWithHooks: 1 })).toBe(
+      "4 hooks, plus 2 that run inside 1 skill.",
     );
   });
 

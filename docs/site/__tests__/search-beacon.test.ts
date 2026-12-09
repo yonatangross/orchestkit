@@ -46,6 +46,9 @@ describe("search beacons", () => {
 	beforeEach(() => {
 		vi.stubEnv("NODE_ENV", "production");
 		order = [];
+		// These tests pin the dual-send contract for a visitor who allowed analytics;
+		// the declined and undecided cases are in analytics-consent-beacon.test.ts.
+		localStorage.setItem("cookie-consent", "accepted");
 		mirrorToPostHog.mockReset();
 		mirrorToPostHog.mockImplementation(() => order.push("mirror"));
 		sendBeacon = vi.fn(() => {
@@ -67,13 +70,14 @@ describe("search beacons", () => {
 	afterEach(() => {
 		vi.restoreAllMocks();
 		vi.unstubAllEnvs();
+		localStorage.removeItem("cookie-consent");
 	});
 
 	it("writes the first-party sink BEFORE the mirror", async () => {
 		reportSearchPerformed({ query: "tavily", resultCount: 4, tag: "all" });
 
 		expect(order).toEqual(["first-party", "mirror"]);
-		expect(sendBeacon).toHaveBeenCalledWith("/api/analytics", expect.any(Blob));
+		expect(sendBeacon).toHaveBeenCalledWith("/api/analytics?consent=1", expect.any(Blob));
 	});
 
 	it("sends ONE name to both sinks, so they cannot drift", async () => {

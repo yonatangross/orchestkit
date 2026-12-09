@@ -1,0 +1,65 @@
+// The privacy notice names the site's own first-party counts and says what each
+// form carries. The facts come from the code (lib/analytics-consent-gate.ts,
+// lib/search-beacon.ts, lib/analytics-server.ts); this pins the page to them.
+
+import { render } from "@testing-library/react";
+import { describe, expect, it } from "vitest";
+import PrivacyPage from "@/app/(home)/privacy/page";
+
+function pageText(): string {
+	const { container } = render(<PrivacyPage />);
+	return (container.textContent ?? "").replace(/\s+/g, " ");
+}
+
+describe("/privacy names the first-party stream", () => {
+	it("has its own section and names the address and the database", () => {
+		const t = pageText();
+		expect(t).toContain("The site's own usage counts (our database)");
+		expect(t).toContain("/api/analytics");
+		expect(t).toContain("stored in our own database");
+	});
+
+	it("says what the anonymous form carries and what it drops", () => {
+		const t = pageText();
+		expect(t).toContain("Before you choose, and after Decline");
+		expect(t).toContain("Your IP address, country and browser string are removed");
+		expect(t).toContain("What you typed in a search stays in your browser");
+	});
+
+	it("says what Allow adds, and how to go back", () => {
+		const t = pageText();
+		expect(t).toContain("After you allow analytics");
+		for (const field of ["salted hash of your IP address", "your country", "your browser string", "hq_ref"]) {
+			expect(t, field).toContain(field);
+		}
+		expect(t).toContain("press Decline in the banner");
+		expect(t).toContain("Stop analytics");
+		expect(t).toContain("the hq_ref cookie is deleted");
+	});
+
+	it("says Do Not Track and Global Privacy Control keep the anonymous form after Allow", () => {
+		const t = pageText();
+		expect(t).toContain("Do Not Track or Global Privacy Control");
+		expect(t).toContain("stay in the anonymous form even after you press Allow");
+		expect(t).toContain("sent only over HTTPS");
+		expect(t).toContain("PostHog counts nothing from it, before or after you press Allow");
+	});
+
+	it("says error reports and server-side counts follow their own rule", () => {
+		const t = pageText();
+		expect(t).toContain("Page error reports");
+		expect(t).toContain("the referring site's name only, never its path or query");
+		expect(t).toContain("counted on the server, which cannot see your banner choice, so they are always in the anonymous form");
+		expect(t).toContain("The text of a search that found nothing is dropped from them");
+	});
+
+	it("states the retention rule", () => {
+		const t = pageText();
+		expect(t).toContain("Retention: 13 months, then deleted");
+		expect(t).not.toContain("does not state a period");
+	});
+
+	it("control: a page without the section fails the same check", () => {
+		expect(() => expect("The documentation site only.").toContain("/api/analytics")).toThrow();
+	});
+});

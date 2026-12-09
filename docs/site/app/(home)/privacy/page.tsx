@@ -41,7 +41,9 @@ export default function PrivacyPage() {
 				&quot;Discard client IP data&quot; turned on, so PostHog drops the
 				address before the page view is stored. Page counts are never matched
 				with the data collected after you allow analytics: allowing starts a
-				fresh identifier and a fresh device id.
+				fresh identifier and a fresh device id. If your browser sends Do Not
+				Track or Global Privacy Control, PostHog counts nothing from it, before or
+				after you press Allow.
 			</p>
 			<p>
 				The legal basis for this page view count, and only for it, is our
@@ -64,7 +66,8 @@ export default function PrivacyPage() {
 				nothing on your device for either tool.
 			</p>
 			<p>
-				The Decline button controls PostHog only. It does not turn these two
+				The Decline button stops PostHog and keeps the site&apos;s own counts
+				(next section) anonymous. It does not turn these two
 				tools off, because they are aggregate counts that identify no one and
 				are part of how this site is hosted and measured. Our legitimate
 				interest in keeping the documentation fast and in knowing which pages
@@ -84,6 +87,61 @@ export default function PrivacyPage() {
 				The homepage fetches the public GitHub star count from the GitHub API at
 				request time. No data about you is sent to GitHub in that request beyond
 				what your browser normally includes.
+			</p>
+
+			<h3>The site&apos;s own usage counts (our database)</h3>
+			<p>
+				Separate from PostHog and Vercel, the site counts a few of its own
+				events, such as a click on an install command, a search, a click on the
+				GitHub link or a page error. They are sent to this site&apos;s own
+				address (<code>/api/analytics</code>) and stored in our own database,
+				not at a third party. The purpose is to count installs and clicks and to
+				see how often a search finds nothing.
+			</p>
+			<p>
+				<strong>Before you choose, and after Decline:</strong> each event
+				carries only its name, plain labels such as the host you picked (for
+				example claude) and the place on the page it came from (for example
+				hero), counts such as the number of search results, and the page
+				address, including any campaign tag in the link you arrived by. Your IP
+				address, country and browser string are removed before they are hashed
+				or stored, no identifier is stored on your device, and nothing in the
+				event links two of your events to each other. What you typed in a
+				search stays in your browser. Vercel, which hosts the site, still sees
+				each request as any host does.
+			</p>
+			<p>
+				<strong>After you allow analytics:</strong> the event also carries a
+				salted hash of your IP address (the same visitor gets the same hash,
+				the address itself is not stored), your country, your browser string,
+				the campaign tag from the link you arrived by (kept 30 days in a cookie
+				named <code>hq_ref</code>, sent only over HTTPS, same site only) and
+				the text of a search. To stop this, press Decline in the banner, or press
+				&quot;Stop analytics&quot; in the footer of any page (one click, shown only
+				while analytics is on): events go back to the anonymous form at once and
+				the <code>hq_ref</code> cookie is deleted. If
+				your browser sends Do Not Track or Global Privacy Control, the events
+				stay in the anonymous form even after you press Allow.
+			</p>
+			<p>
+				Two kinds of event follow their own rule. Page error reports (the error
+				message, a trimmed stack, the page address and the referring
+				site&apos;s name only, never its path or query) are sent in the same two
+				forms as above, so they also leave your browser before you choose, and
+				they carry more than the labels above. Requests for the site&apos;s
+				machine-readable files and the MCP endpoint, and requests for pages
+				that do not exist, are counted on the server, which cannot see your
+				banner choice, so they are always in the anonymous form: the event name,
+				the page address, plain labels (which kind of file, which kind of
+				client, such as a named crawler, and the request method) and counts. The
+				text of a search that found nothing is dropped from them.
+			</p>
+			<p>
+				Retention: 13 months, then deleted. This is the rule being applied to
+				the database that holds these counts; the scheduled deletion is rolling
+				out. The legal basis for the anonymous form is our legitimate interest
+				in knowing which parts of the site are used; the fuller form rests on
+				your Allow.
 			</p>
 
 			<h2>The OrchestKit plugin</h2>

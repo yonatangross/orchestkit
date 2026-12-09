@@ -25,6 +25,7 @@ const REDIRECTED = new Set<string>([
 const DEVELOPER_PAGES = [
   { path: "/docs/mcp", dir: "app/docs/mcp" },
   { path: "/docs/sdk", dir: "app/docs/sdk" },
+  { path: "/docs/commands", dir: "app/docs/commands" },
 ] as const;
 
 // lastmod is the last git commit date of the page's own source, never the
