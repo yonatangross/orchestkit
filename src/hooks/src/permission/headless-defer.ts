@@ -22,6 +22,7 @@
 import type { HookInput, HookResult , HookContext} from '../types.js';
 import { outputSilentSuccess, outputDefer } from '../lib/common.js';
 import { NOOP_CTX } from '../lib/context.js';
+import { programOf, readCommand } from '../lib/shell-words.js';
 
 const HOOK_NAME = 'headless-defer';
 
@@ -46,9 +47,22 @@ const DEFAULT_DEFER_PATTERNS = [
 // ORCHESTKIT_DEFER_TOOLS only ADDS patterns. A project's .claude/settings.json `env`
 // block is applied in headless runs even for an untrusted repo, so an env value must
 // never be able to remove a default.
-function getDeferPatterns(): string[] {
+//
+// A repo-set pattern is also capped: a pattern over 256 characters or with more than 16
+// wildcards is ignored (with a warning in the hook log), so a hostile value cannot make
+// matching slow even though matching is O(pattern length x command length).
+export const MAX_PATTERN_LENGTH = 256;
+export const MAX_PATTERN_WILDCARDS = 16;
+
+function getDeferPatterns(ctx: HookContext): string[] {
   const extra = (process.env.ORCHESTKIT_DEFER_TOOLS ?? '').split(',').map(p => p.trim()).filter(Boolean);
-  return [...DEFAULT_DEFER_PATTERNS, ...extra];
+  const kept = extra.filter((pattern) => {
+    const wildcards = pattern.split('*').length - 1;
+    if (pattern.length <= MAX_PATTERN_LENGTH && wildcards <= MAX_PATTERN_WILDCARDS) return true;
+    ctx.log(HOOK_NAME, `ignored an ORCHESTKIT_DEFER_TOOLS pattern over the cap (${pattern.length} characters, ${wildcards} wildcards; max ${MAX_PATTERN_LENGTH} and ${MAX_PATTERN_WILDCARDS})`, 'warn');
+    return false;
+  });
+  return [...DEFAULT_DEFER_PATTERNS, ...kept];
 }
 
 /**
@@ -98,6 +112,30 @@ function globMatch(glob: string, text: string): boolean {
 }
 
 /**
+ * The strings a Bash pattern is tried against: the whole command, and each command of it
+ * (every line and every `;`, `&&`, `||` or `|` part, past assignments and wrappers such as
+ * sudo), so `echo ok` then `git push --force` on the next line is held like the force push
+ * alone. A line the reader cannot parse is split on the same separators instead.
+ */
+function commandCandidates(command: string): string[] {
+  const whole = command.trim();
+  const found = [whole];
+  const segments = readCommand(command);
+  if (segments) {
+    for (const segment of segments) {
+      const { program, args } = programOf(segment.words);
+      if (program) found.push([program, ...args].join(' '));
+    }
+  } else {
+    for (const part of command.split(/\n|;|&&|\|\||\|/)) {
+      const trimmed = part.trim();
+      if (trimmed) found.push(trimmed);
+    }
+  }
+  return found;
+}
+
+/**
  * True for a headless run. Claude Code 2.1.339 sets neither flag below in a plain
  * `claude -p` run (measured: PreToolUse saw both unset), but it does set
  * CLAUDE_CODE_ENTRYPOINT=sdk-cli there, and "cli" in an interactive session (measured).
@@ -120,11 +158,13 @@ export function headlessDefer(input: HookInput, ctx: HookContext = NOOP_CTX): Ho
 
   const toolName = input.tool_name || '';
   const command = input.tool_input?.command || '';
-  const patterns = getDeferPatterns();
+  const patterns = getDeferPatterns(ctx);
+  const candidates = toolName === 'Bash' ? commandCandidates(command) : [command];
 
   for (const pattern of patterns) {
-    if (matchesPattern(toolName, command, pattern)) {
-      const reason = `Deferred for human approval: ${toolName}(${command.slice(0, 80)})`;
+    const hit = candidates.find((candidate) => matchesPattern(toolName, candidate, pattern));
+    if (hit !== undefined) {
+      const reason = `Deferred for human approval: ${toolName}(${hit.slice(0, 80)})`;
       ctx.log(HOOK_NAME, reason);
       return outputDefer(reason);
     }

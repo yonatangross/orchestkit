@@ -1041,7 +1041,9 @@ async function runHook(parsedInput) {
       const firingEvent = parsedInput?.hook_event || '';
       emitHookResult({
         continue: true,
-        systemMessage: `Hook error (${hookName}): ${err.message}`,
+        // err can be anything a hook throws (null, a string): read .message only from an Error,
+        // or this handler throws and the process exits 1 with no output.
+        systemMessage: `Hook error (${hookName}): ${err instanceof Error ? err.message : String(err)}`,
       }, firingEvent, parsedInput?.type, parsedInput?.__orkEmptyPayload === true);
     }
   } finally {

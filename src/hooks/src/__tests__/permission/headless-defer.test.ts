@@ -213,6 +213,79 @@ describe('headless-defer', () => {
       expect(mockOutputDefer).toHaveBeenCalledTimes(2);
     });
 
+    // A repo-set pattern is capped at 256 characters and 16 wildcards; one over the cap is
+    // ignored with a warning, the defaults and the other patterns still apply.
+    it('keeps a pattern exactly at the cap', () => {
+      const atCap = `Bash(${'*a'.repeat(8)}${'x'.repeat(200)})`;
+      process.env.ORCHESTKIT_DEFER_TOOLS = atCap;
+      expect(atCap.length).toBeLessThanOrEqual(256);
+      headlessDefer(makeInput('Bash', `${'a'.repeat(8)}${'x'.repeat(200)}`), testCtx);
+      expect(mockOutputDefer).toHaveBeenCalled();
+      expect(testCtx.log).not.toHaveBeenCalledWith('headless-defer', expect.stringContaining('over the cap'), 'warn');
+    });
+
+    it('ignores a pattern longer than 256 characters and warns', () => {
+      const long = `Bash(${'x'.repeat(260)})`;
+      process.env.ORCHESTKIT_DEFER_TOOLS = long;
+      headlessDefer(makeInput('Bash', 'x'.repeat(260)), testCtx);
+      expect(mockOutputDefer).not.toHaveBeenCalled();
+      expect(testCtx.log).toHaveBeenCalledWith('headless-defer', expect.stringContaining('over the cap'), 'warn');
+    });
+
+    it('ignores a pattern with more than 16 wildcards and warns', () => {
+      process.env.ORCHESTKIT_DEFER_TOOLS = `Bash(${'*a'.repeat(17)})`;
+      headlessDefer(makeInput('Bash', 'a'.repeat(40)), testCtx);
+      expect(mockOutputDefer).not.toHaveBeenCalled();
+      expect(testCtx.log).toHaveBeenCalledWith('headless-defer', expect.stringContaining('over the cap'), 'warn');
+    });
+
+    it('an over-cap pattern does not hide the other patterns or the defaults', () => {
+      process.env.ORCHESTKIT_DEFER_TOOLS = `Bash(${'*a'.repeat(17)}),Bash(make deploy*)`;
+      headlessDefer(makeInput('Bash', 'make deploy-prod'), testCtx);
+      expect(mockOutputDefer).toHaveBeenCalledTimes(1);
+      headlessDefer(makeInput('Bash', 'git push --force origin main'), testCtx);
+      expect(mockOutputDefer).toHaveBeenCalledTimes(2);
+    });
+
+    // The command can span lines and chain commands. Patterns are tried against the whole
+    // command and against each command in it, so a deferred command is held wherever it sits.
+    it('holds a deferred command that starts a multi-line command', () => {
+      headlessDefer(makeInput('Bash', 'git push --force origin main\necho done\nls'), testCtx);
+      expect(mockOutputDefer).toHaveBeenCalledTimes(1);
+    });
+
+    it.each([
+      ['a later line', 'echo start\ngit push --force origin main'],
+      ['after a semicolon', 'echo ok; git push --force origin main'],
+      ['after &&', 'cd /tmp && terraform apply -auto-approve'],
+      ['after ||', 'false || kubectl delete deployment my-app'],
+      ['after a pipe', 'echo y | gh pr merge 42 --squash'],
+      ['behind sudo', 'sudo npm publish --access public'],
+      ['behind env and an assignment', 'FOO=1 env BAR=2 docker push myrepo/myimage'],
+      ['inside an if body', 'if true; then git push --force origin main; fi'],
+      ['a path to the program', '/usr/bin/git push --force origin main'],
+      ['an unparseable line, split on separators', 'echo "oops\ngit push --force origin main'],
+    ])('holds a deferred command %s', (_name, command) => {
+      headlessDefer(makeInput('Bash', command), testCtx);
+      expect(mockOutputDefer).toHaveBeenCalledTimes(1);
+    });
+
+    it.each([
+      ['a deferred command inside an echo', 'echo "git push --force origin main"'],
+      ['a deferred command as an argument', 'grep terraform apply notes.txt'],
+      ['plain commands on several lines', 'echo start\nls -la\ngit status'],
+      ['a plain push on a later line', 'echo start\ngit push origin feature'],
+    ])('does not hold %s', (_name, command) => {
+      headlessDefer(makeInput('Bash', command), testCtx);
+      expect(mockOutputDefer).not.toHaveBeenCalled();
+    });
+
+    it('lets a wildcard span lines in an added pattern', () => {
+      process.env.ORCHESTKIT_DEFER_TOOLS = 'Bash(make *-prod)';
+      headlessDefer(makeInput('Bash', 'make deploy\n-prod'), testCtx);
+      expect(mockOutputDefer).toHaveBeenCalledTimes(1);
+    });
+
     it('keeps the default patterns when custom is empty', () => {
       process.env.ORCHESTKIT_DEFER_TOOLS = ',';
       headlessDefer(makeInput('Bash', 'git push --force origin main'), testCtx);

@@ -172,6 +172,15 @@ describe('a guard that cannot decide blocks', () => {
     const input = { tool_name: 'Bash', tool_input: null, cwd: repo, session_id: 's' } as unknown as HookInput;
     expect(guards(input).hookSpecificOutput?.permissionDecision).toBe('deny');
   });
+
+  // The error text can quote the payload (here a TypeError names a property), so the reason
+  // is fixed and the text goes to the hook log only.
+  it('gives a fixed reason that carries no error text', () => {
+    const input = { tool_name: 'Bash', tool_input: null, cwd: repo, session_id: 's' } as unknown as HookInput;
+    const reason = guards(input).hookSpecificOutput?.permissionDecisionReason ?? '';
+    expect(reason).toContain('check could not run');
+    expect(reason).not.toMatch(/Cannot read|undefined|null|TypeError/);
+  });
 });
 
 describe('the restored Bash guards run through the one process', () => {

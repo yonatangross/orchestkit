@@ -40,7 +40,9 @@ export function guards(input: HookInput, ctx: HookContext = NOOP_CTX): HookResul
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
       ctx.log('guards', `${guard.name} failed, blocking: ${message}`, 'warn');
-      return outputDeny(`The ${guard.name} check could not run (${message}). Blocked because a security check that cannot decide must not allow the call.`);
+      // A fixed reason, like the runner's outer path: the error text can quote the payload, so it
+      // goes to the hook log only.
+      return outputDeny(`The ${guard.name} check could not run. Blocked because a security check that cannot decide must not allow the call.`);
     }
   }
   // A Bash line the reader cannot parse (an unbalanced quote) was not judged by either guard: block it.
