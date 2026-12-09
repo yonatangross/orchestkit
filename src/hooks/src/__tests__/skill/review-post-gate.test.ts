@@ -2031,7 +2031,11 @@ describe('(HOLD 6095191454) config that runs a command is not writable; git path
     // Control: a write in the same repo does run a hook.
     g('commit', '-q', '-am', 'three');
     expect(readdirSync(marks)).toContain('pre-commit');
-  });
+    // This case is genuinely slow: it spawns about 40 real git processes (every
+    // read form twice, plus init and commits). Measured 3.99 s isolated on main
+    // (50 runs), against the 5 s vitest default, so a loaded pre-push run timed
+    // out. Only this case gets the longer limit; the file default is unchanged.
+  }, 15_000);
   test('must 1 (6095687461): the git config dir follows XDG_CONFIG_HOME', () => {
     const deps = { readOptIn, pluginRoot: () => '/test/plugin-root', home: () => '/Users/me', realpath: realPath, xdgConfig: () => '/opt/xdg' };
     const input = { tool_name: 'Write', session_id: 's', cwd: ROOT, tool_input: { file_path: '/opt/xdg/git/config', content: 'x' }, transcript_path: tr(), tool_use_id: TOOL } as HookInput;
