@@ -8,9 +8,11 @@
 #   wiring (checked on every run, with or without a bun.lock in the tree, so it cannot rot unseen)
 #     1. .github/scripts/osv-bun-locks.sh exists
 #     2. the "Dependency Audit" job of ci.yml runs it on the whole tree: no --dir, no --level, and
-#        the step has no `if:` and no `continue-on-error:`
+#        none of its three new steps (this guard, the installer, the scan) has an `if:` or a
+#        `continue-on-error:`
 #     3. the scheduled audit workflow runs it on the whole tree as well, through
-#        .github/scripts/osv-bun-scheduled.sh, with no arguments on the workflow's call
+#        .github/scripts/osv-bun-scheduled.sh, with no arguments on the workflow's call, and its
+#        installer and scan steps keep `if: always()` (an earlier npm step failing must not skip them)
 #     4. scripts/ci/heavy-scope.sh owes the Dependency Audit job to a pull request that changes
 #        only a bun.lock, renovate.json or one of the scan's own files
 #     5. renovate.json is JSON, keeps the bun manager on, sets constraints.bun, keeps
@@ -18,15 +20,20 @@
 #        (github>..., gitlab>..., local>...: this repository is public under a personal account and
 #        cannot read the org's private preset, and a preset that does not resolve stops the whole
 #        Renovate run), and sets its own ignorePaths (so the list this guard matches bun.lock paths
-#        against is the list Renovate uses, not one a preset brings)
+#        against is the list Renovate uses, not one a preset brings), and its description does not
+#        claim fix pull requests Renovate cannot open (a transitive or range-declared dependency)
+#        and names the OSV scan as what covers them
 #   every tracked lockfile
-#     6. a kind no gate reads (bun.lockb, pnpm-lock.yaml, yarn.lock, npm-shrinkwrap.json) fails
+#     6. a kind no gate reads (bun.lockb, pnpm-lock.yaml, yarn.lock, npm-shrinkwrap.json) fails, and
+#        so does any lockfile tracked under node_modules (no gate reads that path)
 #     7. every tracked bun.lock is in the list osv-bun-locks.sh says it scans (--list), has a
 #        tracked package.json beside it, and is not under a path Renovate ignores
 #     8. at least one lockfile is tracked (an empty tree is not "covered")
 #   the handover (only with a base ref)
 #     9. a package-lock.json that the base has and this tree does not must be replaced by a
-#        tracked bun.lock in the same directory, or its package.json must be gone too
+#        tracked bun.lock in the same directory, or its package.json must be gone too. A package.json
+#        that git sees as MOVED (a rename) is not gone: its destination directory must hold a
+#        tracked bun.lock or package-lock.json
 #
 # Offline and read-only: it reads tracked files and runs two repo scripts in their list modes.
 #
@@ -60,6 +67,13 @@ PASS=0
 FAIL=0
 pass() { echo "  ✓ $1"; PASS=$((PASS + 1)); }
 fail() { echo "  ✗ $1"; FAIL=$((FAIL + 1)); }
+
+# step_block FILE NAME: the YAML step "      - name: NAME" (six-space list item) up to the next step.
+step_block() {
+  awk -v n="      - name: $2" '
+    /^      - / { if (on) exit; on = ($0 == n) }
+    on { print }' "$1"
+}
 
 echo "════════════════════════════════════════════════════════════════"
 echo "  lockfile coverage guard: $ROOT"
@@ -108,6 +122,19 @@ if [[ -f "$CI_YML" ]]; then
   else
     pass "the Dependency Audit job in ci.yml runs the bun.lock scan on the whole tree, unconditionally, with the red control"
   fi
+  # The guard and the installer are held to the same rule as the scan: a condition on either one
+  # skips the check, or leaves the scan with no scanner (which fails closed, but only by accident).
+  for step_name in "Lockfile coverage guard (bun.lock, Renovate, handover from package-lock.json)" \
+                   "Install osv-scanner (pinned release, checksum verified)"; do
+    block="$(step_block "$WORK/job.txt" "$step_name")"
+    if [[ -z "$block" ]]; then
+      fail "the Dependency Audit job in ci.yml has no step \"$step_name\""
+    elif grep -q -E '^        (if|continue-on-error):' <<< "$block"; then
+      fail "the step \"$step_name\" in the Dependency Audit job carries an if: or continue-on-error:, so it can be skipped or ignored"
+    else
+      pass "the step \"$step_name\" in the Dependency Audit job is unconditional"
+    fi
+  done
 else
   fail ".github/workflows/ci.yml is missing"
 fi
@@ -139,6 +166,20 @@ else
   else
     pass "the scheduled audit runs the bun.lock scan on the whole tree, with the red control"
   fi
+  # The npm steps before these two can fail; without `if: always()` that failure skips the bun.lock
+  # scan and the job still reads as one red npm step. The text of the run: line was never enough.
+  for step_name in "Install osv-scanner (pinned release, checksum verified)" "OSV scan of every bun.lock"; do
+    block="$(step_block "$SCHEDULED" "$step_name")"
+    if [[ -z "$block" ]]; then
+      fail "the scheduled audit workflow has no step \"$step_name\""
+    elif grep -q -E '^        continue-on-error:' <<< "$block"; then
+      fail "the scheduled step \"$step_name\" carries continue-on-error:, so a failure there is ignored"
+    elif grep -q -E '^        if: always\(\)[[:space:]]*$' <<< "$block"; then
+      pass "the scheduled step \"$step_name\" keeps if: always()"
+    else
+      fail "the scheduled step \"$step_name\" lost if: always(), so an earlier failing npm step would skip the bun.lock scan"
+    fi
+  done
 fi
 
 # ─── 4. heavy-scope owes the job to a bun.lock change ──────────────────────
@@ -191,10 +232,29 @@ else
   else
     fail "renovate.json sets no ignorePaths, so config:recommended's list (**/examples/**, **/tests/** and more) decides which bun.lock trees Renovate skips"
   fi
+  # What the description promises must be what Renovate can do. Renovate's bun manager reads each
+  # package.json beside a bun.lock and not the lock, so a transitive dependency has no record and a
+  # range such as ^4.17.20 is skipped by the OSV lookup (Renovate 45.24.6, lib/modules/manager/bun/
+  # extract.ts and lib/workers/repository/process/vulnerabilities.ts). The description may not say
+  # otherwise, and it must name what covers those dependencies: the OSV scan of the lock.
+  desc="$(jq -r '(.description // []) | if type == "array" then join(" ") else tostring end' "$RENOVATE")"
+  if grep -q -i -E 'gets its update and vulnerability pull requests|every vulnerability pull request' <<< "$desc"; then
+    fail "renovate.json claims update and vulnerability pull requests for a tree that moves to bun.lock; Renovate opens none for a transitive or range-declared dependency"
+  else
+    pass "renovate.json does not claim vulnerability pull requests for every bun.lock dependency"
+  fi
+  if grep -q -i 'transitive' <<< "$desc" && grep -q -F 'osv-bun-locks.sh' <<< "$desc"; then
+    pass "renovate.json says what covers a transitive or range-declared dependency (the OSV scan)"
+  else
+    fail "renovate.json does not say what covers a transitive or range-declared dependency (it must name transitive and osv-bun-locks.sh)"
+  fi
 fi
 
 # ─── the tracked lockfiles ─────────────────────────────────────────────────
 git -C "$ROOT" ls-files > "$WORK/tracked.txt" 2> "$WORK/git.err" || cannot "git could not list the tracked files: $(head -n 1 "$WORK/git.err")"
+# A lockfile tracked under node_modules is dropped by every inventory below (and by the scan), so it
+# is counted HERE, before the filter, and fails: no gate reads that path.
+grep -E '(^|/)node_modules/' "$WORK/tracked.txt" | grep -E '(^|/)(bun\.lockb?|package-lock\.json|pnpm-lock\.yaml|yarn\.lock|npm-shrinkwrap\.json)$' > "$WORK/nm-locks.txt" || true
 grep -v -E '(^|/)node_modules/' "$WORK/tracked.txt" > "$WORK/files.txt" || true
 grep -E '(^|/)bun\.lock$' "$WORK/files.txt" > "$WORK/bun.txt" || true
 grep -E '(^|/)package-lock\.json$' "$WORK/files.txt" > "$WORK/npm.txt" || true
@@ -203,6 +263,13 @@ BUN_N="$(grep -c . "$WORK/bun.txt" || true)"
 NPM_N="$(grep -c . "$WORK/npm.txt" || true)"
 
 # ─── 6. kinds no gate reads ────────────────────────────────────────────────
+if [[ -s "$WORK/nm-locks.txt" ]]; then
+  while IFS= read -r f; do
+    fail "$f is a lockfile tracked under node_modules: no gate reads that path and the update bot ignores it"
+  done < "$WORK/nm-locks.txt"
+else
+  pass "no lockfile is tracked under node_modules"
+fi
 if [[ -s "$WORK/unread.txt" ]]; then
   while IFS= read -r f; do
     fail "$f is a lockfile no gate reads (the npm gate reads package-lock.json, the OSV scan reads bun.lock)"
@@ -308,6 +375,10 @@ if [[ -n "$BASE" ]]; then
   git -C "$ROOT" ls-tree -r --name-only "$BASE" > "$WORK/base-all.txt" 2> "$WORK/git.err" \
     || cannot "git could not list the files at $BASE: $(head -n 1 "$WORK/git.err")"
   grep -E '(^|/)package-lock\.json$' "$WORK/base-all.txt" | grep -v -E '(^|/)node_modules/' > "$WORK/base-npm.txt" || true
+  # git's own rename detection, base against this tree: old path <TAB> new path.
+  git -C "$ROOT" diff -M --name-status "$BASE" > "$WORK/name-status.txt" 2> "$WORK/git.err" \
+    || cannot "git could not compare $BASE with the tree: $(head -n 1 "$WORK/git.err")"
+  awk -F'\t' '$1 ~ /^R/ {print $2 "\t" $3}' "$WORK/name-status.txt" > "$WORK/renames.txt"
   GONE=0
   while IFS= read -r lock; do
     [[ -n "$lock" ]] || continue
@@ -319,7 +390,19 @@ if [[ -n "$BASE" ]]; then
     if grep -q -x -F "$bun" "$WORK/bun.txt"; then
       pass "$lock is gone and $bun replaces it"
     elif ! grep -q -x -F "$manifest" "$WORK/files.txt"; then
-      pass "$lock is gone together with its package.json"
+      moved_to="$(awk -F'\t' -v m="$manifest" '$1 == m {print $2; exit}' "$WORK/renames.txt")"
+      if [[ -z "$moved_to" ]]; then
+        pass "$lock is gone together with its package.json"
+      else
+        moved_dir="$(dirname "$moved_to")"
+        moved_bun="bun.lock"; moved_npm="package-lock.json"
+        if [[ "$moved_dir" != "." ]]; then moved_bun="$moved_dir/bun.lock"; moved_npm="$moved_dir/package-lock.json"; fi
+        if grep -q -x -F "$moved_bun" "$WORK/bun.txt" || grep -q -x -F "$moved_npm" "$WORK/npm.txt"; then
+          pass "$lock is gone, its package.json moved to $moved_to, and a lock is tracked there"
+        else
+          fail "$lock is gone and its package.json moved to $moved_to, where no bun.lock or package-lock.json is tracked: the moved package would leave every dependency gate"
+        fi
+      fi
     else
       fail "$lock is in $BASE and gone here, with no tracked $bun in its place: the tree would leave every dependency gate"
     fi

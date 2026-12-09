@@ -540,7 +540,8 @@ jobs:
       # The bun.lock side of this job (Bun move, step 2). npm audit reads package-lock.json only, and
       # neither Dependabot's security updates nor the dependency graph read bun.lock, so a tree that
       # swaps its lock would leave every gate above. Three steps, on every event this job runs for,
-      # none conditional (.github/scripts/check-lockfile-coverage.sh fails if one gains an `if:`):
+      # none conditional (.github/scripts/check-lockfile-coverage.sh, check 2, fails if any of the
+      # three gains an `if:` or a `continue-on-error:`):
       #   the guard   every tracked bun.lock is scanned and inside Renovate's reach, the wiring below
       #               is intact, and on a pull request a package-lock.json that is removed has a
       #               bun.lock in its place (the base fetched above is the comparison)
