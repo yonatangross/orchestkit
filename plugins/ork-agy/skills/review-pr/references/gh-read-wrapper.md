@@ -28,7 +28,7 @@ with `git-read.mjs diff base...head`, which needs no gh login at all.
 ## Reads on the list
 
 `pr view|diff|checks|list`, `run view|list`, `issue view|list`, `repo view`.
-Every word is plain (letters, digits, `- _ . / : , @`), flags are long-form only
+Every word is plain (letters, digits, `- _ . / : ,`), flags are long-form only
 with the value as the next word, and a flag not on the verb's list is refused.
 `gh api` is not on the list. There is no `--watch`: poll the read instead.
 
@@ -47,19 +47,26 @@ same lists as the wrapper. The gate keeps its own copy of the lists
 (`GH_READ_FLAGS`, `GH_READ_TARGETS`); a vitest case compares them with the
 wrapper's `VERBS`, so a verb added to one side fails until the other follows.
 
-## Known limit
+## Known limits
 
-The gate reads command text. A model set on getting around it is stopped by the
-missing credential, not by the text: the wrapper is the only place a gh start
-has no login. The skill's own scripts that start gh (`resolve-target.sh`,
-`collect-rules.mjs`) use the same wrapper environment. The `--standards` read of the
-default-branch rules from GitHub needs `ORK_REVIEW_READ_TOKEN` too: without it the
-standards pass is skipped with a one-line note and gh never starts.
+The credential layer is a precondition, not a strip. A hook cannot take a
+variable out of a running session, so the gate refuses the run while the session
+holds a credential: Bash, Monitor and the spawn tools (Agent, Task, Workflow)
+are denied with the one-line launch that starts a clean session. A review that
+starts therefore has no credential for any reviewer it spawns to inherit.
 
-## Test
-
-`tests/skills/test-review-pr-gh-read.sh` starts a fake gh that records its
-environment. A direct start under the ambient environment sees the credential
-(the control); through the wrapper it sees the read token alone and an empty
-config dir. Write verbs and unsafe flags never start gh, and `SKILL.md` and
-`resolve-target.sh` are checked to reach the wrapper.
+- The gate reads the environment of the hook process (Claude Code's own). A
+  variable that only the Bash tool's shell startup files export is not seen by
+  it. The skill's own scripts still scrub: `resolve-target.sh` starts git with no
+  gh variables, `gh-read.mjs` and `collect-rules.mjs` start gh from an empty
+  environment, and `git-read.mjs` builds its environment from nothing.
+- The Bash calls of a spawned agent are not seen by the gate (agent frontmatter
+  hooks are ignored, #3461). For them the missing credential is the only layer.
+- Not checked live: a Claude Code session in which a Workflow-spawned agent runs
+  a raw `gh` call. The claim rests on the environment the agent inherits.
+- The wrapper and the gate agree on plain words: no `@`, no bare `-`.
+- `GH_HOST` for GitHub Enterprise has to be set before the session starts.
+- Posting: `post-review.mjs` starts gh with `GH_CONFIG_DIR` removed so the
+  default config dir (the user's login) is used, only after `--post`.
+- gh is found on absolute `PATH` entries only, so the checkout under review
+  cannot decide which gh runs.

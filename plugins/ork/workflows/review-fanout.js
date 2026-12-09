@@ -144,7 +144,7 @@ const MODEL = cfg.modelOverride ? String(cfg.modelOverride) : undefined;
 // (same-repo author, no fork, no credentials in reach). Off by default: PR code is untrusted input.
 const ALLOW_RUNS = flag(cfg.allowRuns);
 const PROJECT_CONTEXT = String(cfg.projectContext || "No project-specific review context available.");
-// CHANGED_FILES arrives as a JSON array or as the newline list `gh pr diff --name-only` prints.
+// CHANGED_FILES arrives as a JSON array or as the newline list `gh-read.mjs pr diff --name-only` prints.
 const filesRaw = typeof cfg.changedFiles === "string" && cfg.changedFiles.trim().startsWith("[") ? parseMaybeJson(cfg.changedFiles, "changedFiles") : cfg.changedFiles;
 const CHANGED = (Array.isArray(filesRaw) ? filesRaw.map(String) : typeof filesRaw === "string" ? filesRaw.split("\n") : []).map((f) => f.trim()).filter(Boolean);
 if (!CHANGED.length) raiseFloor("comment", "no changed files were passed, the review scope is unknown");

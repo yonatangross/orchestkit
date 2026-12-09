@@ -46,7 +46,7 @@
 
 import { execFileSync } from 'node:child_process';
 import { gitReadSync } from './git-read.mjs';
-import { readEnv } from './gh-read.mjs';
+import { readEnv, resolveGh } from './gh-read.mjs';
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, statSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 import path from 'node:path';
@@ -60,7 +60,9 @@ function ghRead(args, opts) {
   const scratch = mkdtempSync(path.join(tmpdir(), 'ork-collect-gh-'));
   try {
     mkdirSync(path.join(scratch, 'gh'));
-    return execFileSync('gh', args, { ...opts, env: readEnv(process.env, scratch) });
+    const gh = resolveGh(process.env.PATH);
+    if (!gh) throw new Error('gh was not found on an absolute PATH entry');
+    return execFileSync(gh, args, { ...opts, env: readEnv(process.env, scratch) });
   } finally {
     rmSync(scratch, { recursive: true, force: true });
   }

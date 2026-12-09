@@ -12,11 +12,11 @@
  */
 
 import { describe, test, expect, beforeEach, afterEach, vi } from 'vitest';
-import { linkSync, mkdirSync, mkdtempSync, readdirSync, realpathSync, rmSync, statSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs';
+import { linkSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import type { HookInput } from '../../types.js';
-import { reviewPostGate, isRawPost, readOptIn, resolveCommand, commandPaths, envConfigDirs, rawWriteReason, allowlistReason, gitConfigPrograms , GH_READ_FLAGS, GH_READ_TARGETS } from '../../skill/review-post-gate.js';
+import { reviewPostGate, isRawPost, readOptIn, resolveCommand, commandPaths, envConfigDirs, rawWriteReason, allowlistReason, gitConfigPrograms , GH_READ_FLAGS, GH_READ_TARGETS , ghCredentialFrom } from '../../skill/review-post-gate.js';
 import { execFileSync } from 'node:child_process';
 import { createTestContext } from '../fixtures/test-context.js';
 import { linkCount, realPath } from '../../lib/real-path.js';
@@ -35,7 +35,7 @@ const savedXdg = process.env.XDG_CONFIG_HOME;
 // The default deps read these from the runner's env; each test starts with
 // none set and a fixed PATH, so a runner value cannot change a verdict
 // (product-10 at 789ed83e).
-const PINNED = ['GIT_CONFIG_GLOBAL', 'GIT_CONFIG_SYSTEM', 'GH_CONFIG_DIR', 'ZDOTDIR', 'BASH_ENV', 'ENV', 'PYTHONPATH', 'XDG_DATA_HOME', 'XDG_STATE_HOME', 'PATH', 'CLAUDE_JOB_DIR'] as const;
+const PINNED = ['GH_TOKEN', 'GITHUB_TOKEN', 'GH_ENTERPRISE_TOKEN', 'GITHUB_ENTERPRISE_TOKEN', 'GIT_CONFIG_GLOBAL', 'GIT_CONFIG_SYSTEM', 'GH_CONFIG_DIR', 'ZDOTDIR', 'BASH_ENV', 'ENV', 'PYTHONPATH', 'XDG_DATA_HOME', 'XDG_STATE_HOME', 'PATH', 'CLAUDE_JOB_DIR'] as const;
 const savedPinned = Object.fromEntries(PINNED.map((k) => [k, process.env[k]]));
 beforeEach(() => {
   for (const k of PINNED) delete process.env[k];
@@ -2765,5 +2765,90 @@ describe('(#4677 layer 2) the gate lists equal the gh-read.mjs wrapper lists', (
     }
     expect(denied(reviewPostGate(bash(`${GHR} release view v1`, t), ctx))).toBe(true);
     expect(denied(reviewPostGate(bash(`${GHR} workflow list`, t), ctx))).toBe(true);
+  });
+});
+
+// #4677 (Codex HOLD on 8e347d1a): the ambient credential reaches the review before
+// gh-read.mjs is involved, and every reviewer the skill launches inherits the
+// session environment. A hook cannot strip a variable from the session, so the
+// gate refuses the run while the session carries one: the hook process has the
+// session's environment, so what it sees is what every descendant inherits.
+describe('(#4677 layer 2b) the session carries no gh credential', () => {
+  const base = { readOptIn, pluginRoot: () => '/test/plugin-root' };
+  const withCred = (reason: string | null) => ({ ...base, ghCredential: () => reason });
+  const run = (cmd: string, deps = withCred(null), args = '4668') => reviewPostGate(bash(cmd, transcript([typed(args)])), ctx, deps);
+
+  test('MUST: a session with a credential denies every Bash call, the reason names the variable and the clean launch, never a value', () => {
+    for (const cmd of ['ls', `${GR} log --oneline -3`, `${GHR} pr view 4668`, 'bash /test/plugin-root/skills/review-pr/scripts/resolve-target.sh HEAD']) {
+      const r = run(cmd, withCred('GH_TOKEN is set'));
+      expect(denied(r), cmd).toBe(true);
+      expect(reasonOf(r), cmd).toContain('GH_TOKEN is set');
+      expect(reasonOf(r), cmd).toContain('GH_CONFIG_DIR');
+      expect(reasonOf(r), cmd).toContain('env -u GH_TOKEN');
+    }
+  });
+  test('MUST: --post typed by the user does not lift it, and Monitor is gated too', () => {
+    expect(denied(run(GUARD, withCred('GH_TOKEN is set'), '4668 --post'))).toBe(true);
+    const monitor = { ...bash('ls', transcript([typed('4668')])), tool_name: 'Monitor', tool_input: { command: 'ls', description: 'x' } } as HookInput;
+    expect(denied(reviewPostGate(monitor, ctx, withCred('GH_TOKEN is set')))).toBe(true);
+    expect(denied(reviewPostGate(monitor, ctx, withCred(null)))).toBe(false);
+  });
+  test('control: with no credential the same calls pass', () => {
+    for (const cmd of ['ls', `${GR} log --oneline -3`, `${GHR} pr view 4668`]) expect(denied(run(cmd)), cmd).toBe(false);
+  });
+
+  const none = { exists: () => false };
+  // Opus HOLD on 8e347d1a (M1): Workflow and Agent spawned reviewers have Bash and the
+  // skill-scoped gate does not see their calls. A spawned child inherits the session
+  // environment, so the run is refused at the spawn: with a credential in the session
+  // no reviewer is ever started; with none, every reviewer inherits none.
+  test('MUST: spawning a reviewer (Agent, Task, Workflow) is refused while the session carries a credential', () => {
+    for (const name of ['Agent', 'Task', 'Workflow']) {
+      const input = { ...bash('x', transcript([typed('4668')])), tool_name: name, tool_input: { prompt: 'review' } } as HookInput;
+      const r = reviewPostGate(input, ctx, withCred('GH_TOKEN is set'));
+      expect(denied(r), name).toBe(true);
+      expect(reasonOf(r), name).toContain('GH_TOKEN is set');
+      expect(denied(reviewPostGate(input, ctx, withCred(null))), `${name} with no credential`).toBe(false);
+    }
+  });
+  test('wiring: the skill registers the gate for the spawn tools, so the check above is reached', () => {
+    const skill = readFileSync(join(dirname(new URL(import.meta.url).pathname), '../../../../skills/review-pr/SKILL.md'), 'utf8');
+    const matchers = [...skill.matchAll(/^\s*- matcher: "([^"]+)"/gm)].map((m) => m[1]);
+    expect(matchers.length, 'the skill registers matchers').toBeGreaterThan(0);
+    for (const tool of ['Bash', 'Monitor', 'Agent', 'Task', 'Workflow']) {
+      expect(matchers.some((m) => new RegExp(`^(?:${m})$`).test(tool)), `no matcher reaches ${tool}`).toBe(true);
+    }
+  });
+  test('gh-read.mjs takes no bare - as a flag value (the wrapper refuses it, so the gate does too)', () => {
+    expect(denied(run(`${GHR} pr view 1 --json -`))).toBe(true);
+    expect(denied(run(`${GHR} pr view 1 --json title`))).toBe(false);
+  });
+
+  test('ghCredentialFrom: each credential variable denies, naming the variable and never its value', () => {
+    for (const name of ['GH_TOKEN', 'GITHUB_TOKEN', 'GH_ENTERPRISE_TOKEN', 'GITHUB_ENTERPRISE_TOKEN']) {
+      const why = ghCredentialFrom({ [name]: 'secret-value-123' }, none.exists);
+      expect(why, name).toContain(name);
+      expect(why, name).not.toContain('secret-value-123');
+    }
+    expect(ghCredentialFrom({ GH_TOKEN: '' }, none.exists), 'an empty variable is no credential').toBeNull();
+    expect(ghCredentialFrom({}, none.exists)).toBeNull();
+  });
+  test('ghCredentialFrom: a login in the effective gh config dir denies, an empty one does not', () => {
+    const has = (...files: string[]) => (p: string) => files.includes(p);
+    expect(ghCredentialFrom({ GH_CONFIG_DIR: '/c' }, has('/c/hosts.yml'))).toContain('/c/hosts.yml');
+    expect(ghCredentialFrom({ GH_CONFIG_DIR: '/c' }, has())).toBeNull();
+    // GH_CONFIG_DIR wins: a login at the default place does not count when it points elsewhere
+    expect(ghCredentialFrom({ GH_CONFIG_DIR: '/c', HOME: '/h' }, has('/h/.config/gh/hosts.yml'))).toBeNull();
+    expect(ghCredentialFrom({ HOME: '/h' }, has('/h/.config/gh/hosts.yml'))).toContain('/h/.config/gh/hosts.yml');
+    expect(ghCredentialFrom({ HOME: '/h', XDG_CONFIG_HOME: '/x' }, has('/x/gh/hosts.yml'))).toContain('/x/gh/hosts.yml');
+    expect(ghCredentialFrom({ HOME: '/h' }, has())).toBeNull();
+  });
+  test('the default dep reads the real environment', () => {
+    process.env.GH_TOKEN = 'secret-value-123';
+    const r = reviewPostGate(bash('ls', transcript([typed('4668')])), ctx);
+    expect(denied(r)).toBe(true);
+    expect(reasonOf(r)).not.toContain('secret-value-123');
+    delete process.env.GH_TOKEN;
+    expect(denied(reviewPostGate(bash('ls', transcript([typed('4668')])), ctx))).toBe(false);
   });
 });

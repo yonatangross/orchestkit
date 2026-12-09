@@ -282,6 +282,27 @@ test('5f. --pr is a bare number or a github.com pull URL, nothing else', () => {
   assert.match(r.calls[0], /^pr review https:\/\/github\.com\/o\/r\/pull\/4668 /);
 });
 
+test('9. (#4677) the poster gets the user login back: gh starts with GH_CONFIG_DIR removed, and no credential is added', () => {
+  // A review session runs with GH_CONFIG_DIR at an empty dir so nothing it starts has a login.
+  // The poster is the one process that may post, so its gh uses the default config dir.
+  const bin2 = path.join(work, 'bin2');
+  const envLog = path.join(work, 'gh-env.log');
+  spawnSync('mkdir', ['-p', bin2]);
+  writeFileSync(path.join(bin2, 'gh'), `#!/bin/sh\nenv | sort > "${envLog}"\ncat > /dev/null\nexit 0\n`);
+  chmodSync(path.join(bin2, 'gh'), 0o755);
+  const clean = { ...process.env, PATH: `${bin2}:${process.env.PATH}`, GH_CONFIG_DIR: path.join(work, 'empty') };
+  for (const k of ['GH_TOKEN', 'GITHUB_TOKEN', 'GH_ENTERPRISE_TOKEN', 'GITHUB_ENTERPRISE_TOKEN']) delete clean[k];
+  // control: the probe sees GH_CONFIG_DIR when gh is started directly under this env
+  spawnSync(path.join(bin2, 'gh'), ['pr', 'view'], { env: clean, input: '' });
+  assert.match(readFileSync(envLog, 'utf8'), /^GH_CONFIG_DIR=/m, 'the probe cannot see GH_CONFIG_DIR');
+  rmSync(envLog);
+  const res = spawnSync(process.execPath, [SCRIPT, '--pr', '4668', '--event', 'comment', '--body-file', PLAIN, '--post'], { encoding: 'utf8', env: clean });
+  assert.equal(res.status, 0, res.stderr);
+  const seen = readFileSync(envLog, 'utf8');
+  assert.ok(!/^GH_CONFIG_DIR=/m.test(seen), 'the poster passed GH_CONFIG_DIR to gh');
+  assert.ok(!/^(GH_TOKEN|GITHUB_TOKEN|GH_ENTERPRISE_TOKEN|GITHUB_ENTERPRISE_TOKEN)=/m.test(seen), 'the poster added a token');
+});
+
 const SKILL = readFileSync(path.join(SKILL_DIR, 'SKILL.md'), 'utf8');
 
 test('6. SKILL.md routes every post through post-review.mjs', () => {

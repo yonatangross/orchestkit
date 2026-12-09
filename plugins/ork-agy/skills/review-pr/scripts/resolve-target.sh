@@ -48,6 +48,10 @@ valid_ref_name() {
   [[ -n "$r" && "$r" =~ $REF_CHARS && "$r" != -* && "$r" != .* && "$r" != *. ]]
 }
 
+# No gh credential reaches a git child whatever the caller holds (#4677): the
+# review runs with none, and this keeps it so if a caller slipped one in.
+git() { command env -u GH_TOKEN -u GITHUB_TOKEN -u GH_ENTERPRISE_TOKEN -u GITHUB_ENTERPRISE_TOKEN -u GH_CONFIG_DIR git "$@"; }
+
 # rev-parse --quiet prints nothing for an unknown ref; the emptiness test is
 # the verdict, so its exit status is deliberately not the one that decides.
 resolves_to_commit() {

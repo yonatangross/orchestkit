@@ -17,19 +17,19 @@
 //
 // Reads on the list (every other verb is refused, gh never runs):
 //   pr view|diff|checks|list, run view|list, issue view|list, repo view.
-// Every word is plain (letters, digits, - _ . / : , @), so no word is a quoted
+// Every word is plain (letters, digits, - _ . / : ,), so no word is a quoted
 // string, a path to write, a jq program or a template; a flag not on the verb's
 // list is refused. gh api is not on the list.
 // Exit status is gh's own. A refusal exits 2 with one line on stderr.
 // Design: references/gh-read-wrapper.md.
 
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, mkdirSync, realpathSync, rmSync } from 'node:fs';
+import { accessSync, constants, mkdtempSync, mkdirSync, realpathSync, rmSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-export const PLAIN_WORD = /^[A-Za-z0-9_\-./:,@]+$/;
+export const PLAIN_WORD = /^[A-Za-z0-9_\-./:,]+$/;
 const NUM = 'num';
 const TEXT = 'text';
 const spec = (none, arg = {}, positional = 1, min = positional) => ({ none, arg, positional, min });
@@ -46,6 +46,27 @@ export const VERBS = {
   'issue list': spec([], { state: TEXT, limit: NUM, json: TEXT, label: TEXT }, 0),
   'repo view': spec([], { json: TEXT }, 0),
 };
+
+/**
+ * The first executable gh on an ABSOLUTE PATH entry, or null. An empty or
+ * relative entry resolves against the cwd, the checkout under review, so it
+ * never decides which gh runs (it would be code execution, not a credential leak).
+ */
+export function resolveGh(pathVar) {
+  for (const dir of String(pathVar ?? '').split(':')) {
+    if (!dir.startsWith('/')) continue;
+    const file = path.join(dir, 'gh');
+    try {
+      if (statSync(file).isFile()) {
+        accessSync(file, constants.X_OK);
+        return file;
+      }
+    } catch {
+      // not here, try the next entry
+    }
+  }
+  return null;
+}
 
 class Refused extends Error {}
 const refuse = (msg) => {
@@ -116,10 +137,15 @@ function main(argv) {
     );
     return 2;
   }
+  const gh = resolveGh(process.env.PATH);
+  if (!gh) {
+    process.stderr.write('gh-read: refused: gh was not found on an absolute PATH entry\n');
+    return 2;
+  }
   const scratch = mkdtempSync(path.join(tmpdir(), 'ork-gh-read-'));
   try {
     mkdirSync(path.join(scratch, 'gh'));
-    const r = spawnSync('gh', argv, { env: readEnv(process.env, scratch), stdio: 'inherit' });
+    const r = spawnSync(gh, argv, { env: readEnv(process.env, scratch), stdio: 'inherit' });
     if (r.error) {
       process.stderr.write(`gh-read: refused: gh did not start (${r.error.message})\n`);
       return 2;

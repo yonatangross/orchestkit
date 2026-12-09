@@ -24,6 +24,7 @@
 // also checks that the user typed the flags this call passes.
 
 import { execFileSync } from 'node:child_process';
+import { resolveGh } from './gh-read.mjs';
 import { closeSync, constants, fstatSync, openSync, readFileSync, realpathSync, statSync } from 'node:fs';
 import path from 'node:path';
 
@@ -204,8 +205,16 @@ const args =
     ? ['pr', 'review', opts.pr, EVENTS[opts.event], '--body-file', '-']
     : ['pr', 'comment', opts.pr, '--body-file', '-'];
 
+// A review session runs with GH_CONFIG_DIR at an empty dir, so nothing it starts
+// holds a login (#4677; the post gate refuses a session that does). This is the
+// one process that may post, and only after --post, so its gh gets the default
+// config dir back: the user's login. No credential is added here.
+const postEnv = { ...process.env };
+delete postEnv.GH_CONFIG_DIR;
+const ghBin = resolveGh(process.env.PATH);
+if (!ghBin) refuse('gh was not found on an absolute PATH entry.');
 try {
-  execFileSync('gh', args, { input: body, stdio: ['pipe', 'inherit', 'inherit'] });
+  execFileSync(ghBin, args, { input: body, stdio: ['pipe', 'inherit', 'inherit'], env: postEnv });
 } catch (err) {
   process.stderr.write(`post-review: gh failed (exit ${err.status ?? '?'})\n`);
   process.exit(err.status || 1);

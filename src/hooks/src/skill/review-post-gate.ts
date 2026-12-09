@@ -11,14 +11,14 @@
  * scope, so no read-side gate is built for them. The GitHub write surface is an
  * allowlist (#4678 HOLDs at bce3afb6):
  *
- *   1. gh runs only the reads in the Bash allowlist (pr view/diff/checks/list,
- *      issue view/list, repo view, run view/list, label list, release
- *      view/list, workflow view/list, and gh api as a plain GET).
- *      `gh api` runs only as a plain GET: no method flag other than GET, no
- *      -f/-F/--field/--raw-field/--input (also in a short-flag cluster), and
- *      no graphql at all (a GET may carry -f/-F as query fields). Any curl,
- *      wget or httpie/xh call to a GitHub host is denied. Every other gh verb
- *      is denied while the skill runs.
+ *   1. No raw gh runs while the skill does (#4677): a raw call runs with the
+ *      operator's login. GitHub is read only through one plain call to the
+ *      plugin's own scripts/gh-read.mjs (pr view/diff/checks/list, run
+ *      view/list, issue view/list, repo view), pinned like git-read.mjs; no gh
+ *      api at all. The raw-gh checks that remain (write verbs, gh api method,
+ *      field and graphql rules) keep their own, more specific reasons, and a
+ *      clean raw read is then refused as raw gh. Any curl, wget or httpie/xh
+ *      call to a GitHub host is denied.
  *   1b. Every segment that is not a known read (a read verb, or a direct gh
  *      read) is a write when it names a GitHub host, names gh as a word, or
  *      spells a gh write verb pair, read with every non-word character folded
@@ -64,13 +64,22 @@
  *      repo's own config is still read first (gitConfigPrograms), as the
  *      second layer: a program key there refuses the read.
  *
- * Nothing here reads gh auth, so the gate holds with a full gh login.
- * Known limit: it reads the command TEXT and matches only Bash, Monitor,
- * Write, Edit, NotebookEdit and MCP calls. node, python3 and bash run only the
- * skill's own scripts, so a renamed copy or a script the model wrote does not
- * run; a post from the Skill, SendMessage, Agent or Workflow tools is not
- * seen. It stops an over-eager post, not a model set on getting around
- * it; #4677 removes the write credential, which is the fail-closed layer.
+ * Credential precondition (#4677): the hook process has the session's
+ * environment, which every reviewer the skill spawns inherits. Bash, Monitor
+ * and the spawn tools (Agent, Task, Workflow) are refused while the session
+ * carries a gh credential (GH_TOKEN, GITHUB_TOKEN, GH_ENTERPRISE_TOKEN,
+ * GITHUB_ENTERPRISE_TOKEN, or a login in the effective gh config dir), so a
+ * review that starts has none to inherit, spawned agents included. Posting uses
+ * the user's login only inside post-review.mjs, after --post.
+ *
+ * Known limits. The gate reads the command TEXT and matches only Bash, Monitor,
+ * Write, Edit, NotebookEdit, MCP and the spawn tools; it does not see what a
+ * spawned agent's own Bash calls say (agent frontmatter hooks are ignored,
+ * #3461), so for them the missing credential is the only layer. The
+ * precondition reads the environment of the hook process (Claude Code's own);
+ * a variable that only the Bash tool's shell startup files export is not seen
+ * by it. A post from the Skill or SendMessage tools is not seen. It stops an
+ * over-eager post; it is not a boundary against a model set on getting around it.
  */
 
 import type { HookContext, HookInput, HookResult } from '../types.js';
@@ -824,6 +833,35 @@ export function readOptIn(transcriptPath: string | undefined, toolUseId: string 
   return { post: args.includes('--post'), postVerdict: args.includes('--post-verdict'), prs: prTokens(args) };
 }
 
+const GH_CREDENTIAL_VARS = ['GH_TOKEN', 'GITHUB_TOKEN', 'GH_ENTERPRISE_TOKEN', 'GITHUB_ENTERPRISE_TOKEN'] as const;
+
+/**
+ * Why a session carries a gh credential, or null (#4677). The hook process has
+ * the session's environment, so what it sees is what every descendant the skill
+ * starts inherits: the resolver, git, a reviewer agent, a workflow. A hook
+ * cannot take a variable out of the session, so the gate refuses the run
+ * instead of trusting each child to scrub itself. Names the variable or the
+ * file, never a value. A login is a hosts.yml in the effective gh config dir:
+ * GH_CONFIG_DIR when set, else XDG_CONFIG_HOME/gh, else ~/.config/gh.
+ */
+export function ghCredentialFrom(env: Record<string, string | undefined>, exists: (p: string) => boolean): string | null {
+  for (const name of GH_CREDENTIAL_VARS) {
+    if ((env[name] ?? '') !== '') return `${name} is set`;
+  }
+  const dir = env.GH_CONFIG_DIR
+    ? env.GH_CONFIG_DIR.replace(/\/+$/, '')
+    : env.XDG_CONFIG_HOME
+      ? `${env.XDG_CONFIG_HOME.replace(/\/+$/, '')}/gh`
+      : env.HOME
+        ? `${env.HOME.replace(/\/+$/, '')}/.config/gh`
+        : '';
+  if (dir && exists(`${dir}/hosts.yml`)) return `a gh login is in ${dir}/hosts.yml`;
+  return null;
+}
+
+const CREDENTIAL_DENY = (why: string): string =>
+  `review-pr does not run in a session that holds a gh credential (${why}): every reviewer and script it starts would inherit it. Restart the session with none: \`GH_CONFIG_DIR="$(mktemp -d)" env -u GH_TOKEN -u GITHUB_TOKEN -u GH_ENTERPRISE_TOKEN -u GITHUB_ENTERPRISE_TOKEN claude\`. Reads then use ORK_REVIEW_READ_TOKEN through gh-read.mjs, and posting (--post) uses your login only inside post-review.mjs.`;
+
 export interface ReviewPostGateDeps {
   readOptIn: (transcriptPath: string | undefined, toolUseId: string | undefined) => OptIn;
   /** CLAUDE_PLUGIN_ROOT exactly, '' when unset: no fallback to the project dir. */
@@ -848,6 +886,8 @@ export interface ReviewPostGateDeps {
   secretEnv?: () => string[];
   /** The repo's local git config keys that name a program a git read can run (gitConfigPrograms); null when unreadable. */
   gitConfigPrograms?: (cwd: string) => string[] | null;
+  /** Why the session carries a gh credential (ghCredentialFrom), or null; never a value. Unset reads as none. */
+  ghCredential?: () => string | null;
 }
 
 // The git config read (gitConfigPrograms) lives in lib/git-config-programs.ts:
@@ -870,6 +910,7 @@ function memoOnce<T>(fn: () => T): () => T {
 const DEFAULT_DEPS: ReviewPostGateDeps = {
   readOptIn,
   pluginRoot: () => (process.env.CLAUDE_PLUGIN_ROOT ?? '').trim().replace(/\/+$/, ''),
+  ghCredential: () => ghCredentialFrom(process.env, (p) => linkCount(p) > 0),
   home: () => process.env.HOME ?? '',
   cdpath: () => process.env.CDPATH ?? '',
   xdgConfig: () => process.env.XDG_CONFIG_HOME ?? '',
@@ -1277,6 +1318,13 @@ function gate(input: HookInput, ctx: HookContext, deps: ReviewPostGateDeps): Hoo
       `review-pr may not call ${input.tool_name}: an MCP server can hold its own GitHub token. Only the memory server runs while the skill runs.`,
     );
   }
+  // A reviewer the skill spawns inherits the session environment and runs Bash
+  // calls this gate never sees (agent frontmatter hooks are ignored, #3461). The
+  // credential must not be in the session when the spawn happens (#4677).
+  if (input.tool_name === 'Agent' || input.tool_name === 'Task' || input.tool_name === 'Workflow') {
+    const spawnCredential = deps.ghCredential?.() ?? null;
+    return spawnCredential ? deny(ctx, input, CREDENTIAL_DENY(spawnCredential)) : outputSilentSuccess();
+  }
   // Monitor runs a shell command too.
   if (input.tool_name !== 'Bash' && input.tool_name !== 'Monitor') return outputSilentSuccess();
   // bash removes backslash-newline first, so every check reads the joined text
@@ -1284,6 +1332,9 @@ function gate(input: HookInput, ctx: HookContext, deps: ReviewPostGateDeps): Hoo
   const command = typeof input.tool_input?.command === 'string' ? input.tool_input.command.replace(/\\\n/g, '') : '';
   // A Bash or Monitor call with no command string is not a call the gate can read.
   if (!command) return deny(ctx, input, 'review-pr: a Bash or Monitor call with no command is denied (the gate cannot read it).');
+  // Before any other rule: a session that carries a credential runs nothing (#4677).
+  const credential = deps.ghCredential?.() ?? null;
+  if (credential) return deny(ctx, input, CREDENTIAL_DENY(credential));
   if (typeof input.transcript_path === 'string' && pathFold(command).includes(pathFold(input.transcript_path))) {
     return deny(ctx, input, TRANSCRIPT_DENY);
   }
@@ -1846,7 +1897,8 @@ function ghReadArgsReason(words: Word[]): string | null {
   const key = `${words[0]?.text ?? ''} ${words[1]?.text ?? ''}`;
   if (!Object.hasOwn(GH_READ_FLAGS, key)) return `gh-read.mjs ${key.trim() || '(no verb)'} is not a read on its list`;
   if (words.some((w) => w.variable || w.glob)) return 'a variable or glob in a gh-read.mjs call';
-  if (words.some((w) => !/^[A-Za-z0-9_\-./:,@]+$/.test(w.text))) return 'a word in a gh-read.mjs call that is not plain';
+  if (words.some((w) => !/^[A-Za-z0-9_\-./:,]+$/.test(w.text))) return 'a word in a gh-read.mjs call that is not plain';
+  if (words.some((w) => w.text === '-')) return 'a bare - in a gh-read.mjs call (a flag value, not stdin)';
   const p = parseFlags(`gh-read.mjs ${key}`, words.slice(2), GH_READ_FLAGS[key]);
   if (typeof p === 'string') return p;
   // Long flags only, as the wrapper: a short flag or a --flag=value is not on its list.

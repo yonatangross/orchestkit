@@ -104,7 +104,7 @@ fi
 # refused: writes and unsafe flags never start gh
 reset
 for words in "pr comment 1" "pr review 1" "pr merge 1" "pr close 1" "issue create" "issue comment 1" "repo delete x" \
-  "api repos/x/y" "auth token" "pr view 1 2" "pr checks" "pr view 1 --web" "pr view 1 --json=title" "pr view 1 --repo o/r" \
+  "api repos/x/y" "auth token" "pr view 1 2" "pr checks" "pr view 1 --web" "pr view 1 --json=title" "pr view 1 --repo o/r" "pr list --author @me" \
   "pr diff 1 --output x" "run view 1 --exit-status" "pr view 1;id" "pr checks 1 --watch"; do
   set +e
   # shellcheck disable=SC2086
@@ -134,6 +134,55 @@ if [ "$(calls)" -eq 1 ] && [[ "$RT_ON" == *77* ]] && ! grep -q 'ambient' "$TMP/c
   pass "resolve-target: the current-branch lookup runs through gh-read.mjs with the read token only"
 else
   fail "resolve-target: calls=$(calls) out=$RT_ON"
+fi
+
+# resolve-target.sh starts git for the target: no gh credential may reach that child (Codex HOLD on 8e347d1a)
+mkdir -p "$TMP/gbin"
+printf '%s\n' '#!/usr/bin/env bash' "env | sort > $TMP/git-env.log" 'echo 0123456789abcdef0123456789abcdef01234567' > "$TMP/gbin/git"
+chmod +x "$TMP/gbin/git"
+cred_env() {
+  env -i PATH="$TMP/gbin:$PATH" HOME="$TMP/home" GH_TOKEN=ambient-write-token GITHUB_TOKEN=ambient-github-token \
+    GH_ENTERPRISE_TOKEN=ambient-ent-token GITHUB_ENTERPRISE_TOKEN=ambient-ghe-token GH_CONFIG_DIR="$TMP/home/.config/gh" "$@"
+}
+rm -f "$TMP/git-env.log"
+cred_env git rev-parse HEAD > /dev/null
+if grep -q '^GH_TOKEN=ambient-write-token$' "$TMP/git-env.log" && grep -q '^GH_CONFIG_DIR=' "$TMP/git-env.log"; then
+  pass "control: a direct git start sees the credential variables and the gh config dir"
+else
+  fail "control: the git probe cannot see the credentials, the check below means nothing"
+fi
+rm -f "$TMP/git-env.log"
+cred_env bash "$ROOT/src/skills/review-pr/scripts/resolve-target.sh" HEAD > /dev/null
+if [ -f "$TMP/git-env.log" ] && ! grep -qE '^(GH_TOKEN|GITHUB_TOKEN|GH_ENTERPRISE_TOKEN|GITHUB_ENTERPRISE_TOKEN|GH_CONFIG_DIR)=' "$TMP/git-env.log" && ! grep -q 'ambient' "$TMP/git-env.log"; then
+  pass "resolve-target: the git child it starts holds no gh credential and no gh config dir"
+else
+  fail "resolve-target: the git child saw a credential or never ran: $(grep -E 'GH_|GITHUB_' "$TMP/git-env.log" 2>&1 | sed 's/=.*/=<value>/' | tr '\n' ' ')"
+fi
+
+# a relative PATH entry (the checkout under review) must not decide which gh runs (Opus N1)
+mkdir -p "$TMP/evil" "$TMP/bin2"
+printf '%s\n' '#!/usr/bin/env bash' "echo hijacked > $TMP/hijack.marker" 'echo evil' > "$TMP/evil/gh"
+chmod +x "$TMP/evil/gh"
+rm -f "$TMP/hijack.marker"
+reset
+NODE_BIN="$(command -v node)"
+# silent: the wrapper may refuse; the marker and the call count are the verdict
+(cd "$TMP/evil" && env -i PATH=".:$TMP/bin:/usr/bin:/bin" HOME="$TMP/home" ORK_REVIEW_READ_TOKEN=read-only-token "$NODE_BIN" "$WRAP" pr view 12 > /dev/null 2>&1) || true
+if [ ! -f "$TMP/hijack.marker" ] && [ "$(calls)" -eq 1 ]; then
+  pass "N1: a gh in a relative PATH entry is not run; the absolute one is"
+else
+  fail "N1: marker=$([ -f "$TMP/hijack.marker" ] && echo present || echo absent) calls=$(calls)"
+fi
+
+# wiring: no skill text names a raw gh read, wherever it sits in a line (Codex SHOULD on 8e347d1a)
+RAW="$(grep -rnE '(^|[^-A-Za-z0-9_./])gh (pr|run|issue|repo|api|auth|search|release|workflow|label) ' \
+  "$ROOT/src/skills/review-pr/SKILL.md" "$ROOT/src/skills/review-pr/references" "$ROOT/src/skills/review-pr/rules" \
+  "$ROOT/src/skills/review-pr/workflows" | grep -v 'gh-read-wrapper.md' | cut -c1-200 || true)"
+if [ -z "$RAW" ]; then
+  pass "wiring: no raw gh read is named anywhere in the skill text"
+else
+  fail "wiring: raw gh named in skill text:
+$RAW"
 fi
 
 # wiring: the skill's default reads go through the wrapper
