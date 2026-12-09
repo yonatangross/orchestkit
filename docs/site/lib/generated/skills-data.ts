@@ -8,7 +8,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "analytics",
     "description": "Local OrchestKit usage analytics: agent and skill frequency, hook timing, session replay, cost estimates. Use when reviewing usage, performance or costs.",
     "version": "2.1.0",
-    "sha256": "f14a7e49d5d78b352b56e9a50f3ea46606d4bd6a2b148367e2891ffef958818b",
+    "sha256": "ff1cf115fcc6dfdc6d594814fd640bc58f4b98d95595a1f33c616590ed3d6115",
     "author": "OrchestKit",
     "tags": [
       "analytics",
@@ -47,8 +47,12 @@ export const SKILLS: Record<string, SkillMeta> = {
         "jq-queries.md",
         "otel-fields.md",
         "otel-gateway-source.md",
+        "outcomes.md",
         "session-replay.md",
         "trends-analysis.md"
+      ],
+      "scripts": [
+        "outcomes.mjs"
       ]
     },
     "plugins": [
@@ -585,7 +589,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "configure",
     "description": "Interactive wizard for OrchestKit settings: MCP servers, hook permissions, keybindings, presets. Use when customizing plugin behavior.",
     "version": "1.0.1",
-    "sha256": "e0640fb20e4ce2b06a1546574bdc56e8721ffc2deb93bff094372c7d495523fb",
+    "sha256": "f9e83445518e079a9a7a9c6207e37190b3cabf96b06336bd9457db68324b5cbe",
     "author": "OrchestKit",
     "tags": [
       "configuration",
