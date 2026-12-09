@@ -1,0 +1,4 @@
+# Commands scripts/ci-parity.sh runs when the lane passes no --cmd. One per line, run from the repo root
+# under the pull_request event and both TMPDIR forms. Keep these fast (the lane adds its own touched-area
+# tests with --cmd). A command that reads the event (audit-gate.sh picks its mode from it) belongs here.
+bash tests/ci/test-fault-arms.sh
