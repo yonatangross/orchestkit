@@ -215,28 +215,43 @@ const WRAPPER_ARGS: Record<string, { valued: string[]; positional: number }> = {
   ionice: { valued: ['-c', '-n', '-p', '-t'], positional: 0 },
 };
 
-/** Shell options that take a separate value: bash -o pipefail, +O extglob, --rcfile file. */
-const SHELL_VALUED = new Set(['-o', '+o', '-O', '+O', '--rcfile', '--init-file']);
+/** Long shell options that take a separate value: --rcfile file, --init-file file. */
+const SHELL_VALUED_LONG = new Set(['--rcfile', '--init-file']);
+/** Operands that name the shell's own stdin as the script. */
+const STDIN_PATHS = new Set(['-', '/dev/stdin', '/dev/fd/0']);
 
 /**
- * How a shell given these arguments gets its program: the word after -c, or a script file operand, or
- * (neither) its stdin. Options are read only up to the first word that is not one, or to \`--\`: after
- * the script operand, a -c belongs to the script.
+ * How a shell given these arguments gets its program: the first operand after -c, or its stdin (-s, no
+ * operand, or a stdin path as the operand), or a script file operand. Options are read only up to the first
+ * word that is not one, or to `--`: after the script operand, a -c belongs to the script. A short option
+ * cluster takes one value for each o or O letter in it (`-eo pipefail`, `-euo pipefail`, `-oO a b`), and
+ * `+o` and `+O` take one.
  */
 export function shellProgram(args: string[]): { command: string | null; scriptFile: boolean } {
   let i = 0;
+  let wantsCommand = false;
+  let wantsStdin = false;
   while (i < args.length) {
     const word = args[i];
     if (word === '--') {
       i++;
       break;
     }
-    if (word === '-') return { command: null, scriptFile: false };
-    if (!/^[-+]/.test(word)) break;
-    if (/^-[A-Za-z]*c[A-Za-z]*$/.test(word)) return { command: args[i + 1] ?? null, scriptFile: false };
-    i += SHELL_VALUED.has(word) ? 2 : 1;
+    if (word === '-' || !/^[-+]/.test(word)) break;
+    i++;
+    if (word.startsWith('--')) {
+      if (SHELL_VALUED_LONG.has(word)) i++;
+      continue;
+    }
+    const letters = word.slice(1);
+    if (word[0] === '-' && letters.includes('c')) wantsCommand = true;
+    if (word[0] === '-' && letters.includes('s')) wantsStdin = true;
+    i += [...letters].filter((letter) => letter === 'o' || letter === 'O').length;
   }
-  return { command: null, scriptFile: i < args.length };
+  const operand = args[i];
+  if (wantsCommand) return { command: operand ?? null, scriptFile: false };
+  if (wantsStdin || operand === undefined || STDIN_PATHS.has(operand)) return { command: null, scriptFile: false };
+  return { command: null, scriptFile: true };
 }
 
 /** True when a shell given these arguments reads its program from stdin (no -c, no script file). */

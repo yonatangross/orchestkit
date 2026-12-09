@@ -108,6 +108,39 @@ function isLookup(skipped: string[]): boolean {
   return at >= 0 && skipped.slice(at + 1).some((word) => /^-[A-Za-z]*[vV][A-Za-z]*$/.test(word));
 }
 
+/** What xargs runs: its child as an argument vector, not shell text, then the same rules as a command of its own. */
+function scanXargs(args: string[], depth: number, out: Candidates): void {
+  const child = xargsChild(args);
+  const { program, args: childArgs } = programOf(child);
+  // The program word, past env, sudo and the like: `xargs env $CMD` runs whatever $CMD holds.
+  const at = child.length - childArgs.length - 1;
+  if (at >= 0 && BARE_EXPANSION.test(child[at])) out.opaque ??= redact(plain(child.join(' ')));
+  if (!program) return;
+  const text = plain([program, ...childArgs].join(' '));
+  out.found.push({ text, source: redact(text) });
+  if (SHELLS.has(program)) {
+    const script = shellProgram(childArgs).command;
+    if (script !== null) scan(plain(script), depth + 1, true, out);
+  } else if (program === 'eval' && childArgs.length > 0) {
+    scan(plain(childArgs.join(' ')), depth + 1, true, out);
+  } else if (program === 'xargs') {
+    if (depth + 1 >= MAX_DEPTH) out.opaque ??= redact(text);
+    else scanXargs(childArgs, depth + 1, out);
+  }
+}
+
+/**
+ * A shell later in the command that reads a script from stdin and was given no text of its own. The text may
+ * reach it through a group (`{ cat <<EOF; } | bash`, `(cat <<EOF) | bash`), which the segments do not record,
+ * so it is treated as reaching it (fail closed).
+ */
+function laterStdinShell(segments: Segment[], at: number): boolean {
+  return segments.slice(at + 1).some((s) => {
+    const { program, args } = programOf(s.words);
+    return SHELLS.has(program) && readsScriptFromStdin(args) && s.heredocBodies.length === 0 && s.hereStrings.length === 0;
+  });
+}
+
 /** Programs that pass their input through unchanged. Any other program in a pipeline may rewrite it. */
 const PASSTHROUGH = new Set(['cat', 'tee']);
 
@@ -156,7 +189,9 @@ function scan(command: string, depth: number, nested: boolean, out: Candidates):
     // segment's program, or any program later in the same pipeline. A program on the way that is not cat
     // or tee may rewrite the text, so the command is held (fail closed).
     const own = programOf(segment.words);
-    const route = SHELLS.has(own.program) && readsScriptFromStdin(own.args) ? { shell: true, rewritten: false } : pipelineToShell(segments, at);
+    const piped = SHELLS.has(own.program) && readsScriptFromStdin(own.args) ? { shell: true, rewritten: false } : pipelineToShell(segments, at);
+    const grouped = !piped.shell && (segment.hereStrings.length > 0 || segment.heredocBodies.length > 0) && laterStdinShell(segments, at);
+    const route = grouped ? { shell: true, rewritten: false } : piped;
     if (route.shell) {
       // A `$` that was single quoted here is live in the shell that reads this text.
       for (const text of segment.hereStrings) scan(plain(text), depth + 1, true, out);
@@ -184,21 +219,7 @@ function scan(command: string, depth: number, nested: boolean, out: Candidates):
     } else if (program === 'eval' && args.length > 0) {
       scan(plain(args.join(' ')), depth + 1, true, out);
     } else if (program === 'xargs') {
-      // The child runs as an argument vector: its words are not shell text, so they are not parsed again
-      // (`xargs grep -E 'a|terraform apply'` has no pipe). Only a shell's -c argument is shell source.
-      const child = xargsChild(args);
-      if (child.length > 0 && BARE_EXPANSION.test(child[0])) out.opaque ??= redact(plain(child.join(' ')));
-      const { program: childProgram, args: childArgs } = programOf(child);
-      if (childProgram) {
-        const text = plain([childProgram, ...childArgs].join(' '));
-        out.found.push({ text, source: redact(text) });
-        if (SHELLS.has(childProgram)) {
-          const childScript = shellProgram(childArgs).command;
-          if (childScript !== null) scan(plain(childScript), depth + 1, true, out);
-        } else if (childProgram === 'eval' && childArgs.length > 0) {
-          scan(plain(childArgs.join(' ')), depth + 1, true, out);
-        }
-      }
+      scanXargs(args, depth, out);
     }
   }
 }
