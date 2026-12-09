@@ -26,6 +26,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { cell } from "./lib/markdown-cell.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const OUT = join(ROOT, "src", "REMOVED.md");
@@ -96,11 +97,6 @@ function eventRemovedBy(range, event) {
 function loadReplacements() {
 	if (!existsSync(REPLACEMENTS)) return { skills: {}, agents: {}, workflows: {}, hookEvents: {}, notes: [] };
 	return JSON.parse(readFileSync(REPLACEMENTS, "utf8"));
-}
-
-// A backslash is escaped first, so a cell holding "\|" cannot leave a live column separator (CodeQL js/incomplete-sanitization).
-function cell(text) {
-	return String(text).replace(/\\/g, "\\\\").replace(/\|/g, "\\|");
 }
 
 function table(title, head, rows) {

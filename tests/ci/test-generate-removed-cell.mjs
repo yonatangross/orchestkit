@@ -4,17 +4,10 @@
 // pipe alone, a cell holding "\|" keeps its backslash, and the pair reads back as an escaped backslash
 // followed by a live column separator (CodeQL js/incomplete-sanitization, alert 469).
 //
-// The function is read out of the script, so this test cannot drift from the code it checks.
+// cell() lives in scripts/lib/markdown-cell.mjs, which scripts/generate-removed.mjs imports, so this test and
+// the generator run the same function (by construction, one module).
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import path from "node:path";
-import { fileURLToPath } from "node:url";
-
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
-const source = readFileSync(path.join(root, "scripts/generate-removed.mjs"), "utf8");
-const found = source.match(/function cell\(text\) \{[\s\S]*?\n\}/);
-assert.ok(found, "scripts/generate-removed.mjs no longer has a function cell(text) { ... }");
-const cell = new Function(`${found[0]}\nreturn cell;`)();
+import { cell } from "../../scripts/lib/markdown-cell.mjs";
 
 let failed = 0;
 function check(name, fn) {
