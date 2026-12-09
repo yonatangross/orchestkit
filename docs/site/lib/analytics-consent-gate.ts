@@ -6,7 +6,9 @@
 // x-vercel-ip-country and user_agent from user-agent. It has no switch for "do not".
 // So this wrapper removes those request headers before the handler sees them,
 // unless the browser said the visitor allowed analytics (`?consent=1`, added by
-// analyticsEndpoint() in lib/analytics-consent.ts only after Allow).
+// analyticsEndpoint() in lib/analytics-consent.ts only after Allow and with no Do Not
+// Track or Global Privacy Control signal). A DNT: 1 or Sec-GPC: 1 request header
+// also forces the anonymous form, whatever the query says.
 //
 // What the stored row then holds: country null, user_agent null, and a visitor_id
 // that is the hash of the literal "unknown", the same for every anonymous event, so
@@ -32,7 +34,9 @@ export const IDENTIFYING_HEADERS = [
 	"user-agent",
 ] as const;
 
+/** ?consent=1 from the browser, and no Do Not Track or Global Privacy Control header on the request. */
 export function hasConsent(request: Request): boolean {
+	if (request.headers.get("dnt") === "1" || request.headers.get("sec-gpc") === "1") return false;
 	return new URL(request.url).searchParams.get("consent") === "1";
 }
 

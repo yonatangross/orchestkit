@@ -118,3 +118,103 @@ describe("first-party beacons are anonymous until Allow", () => {
 		expect(() => expect(leaky).not.toHaveProperty("utm_campaign")).toThrow();
 	});
 });
+
+describe("Do Not Track and Global Privacy Control keep the anonymous form after Allow", () => {
+	function setSignal(kind: "dnt" | "gpc" | null) {
+		Object.defineProperty(navigator, "doNotTrack", {
+			value: kind === "dnt" ? "1" : null,
+			configurable: true,
+		});
+		Object.defineProperty(navigator, "globalPrivacyControl", {
+			value: kind === "gpc" ? true : undefined,
+			configurable: true,
+		});
+	}
+	beforeEach(() => {
+		vi.stubEnv("NODE_ENV", "production");
+		document.cookie = "hq_ref=; Max-Age=0; Path=/";
+		sendBeacon = vi.fn(() => true);
+		Object.defineProperty(navigator, "sendBeacon", { value: sendBeacon, configurable: true, writable: true });
+		Object.defineProperty(window, "location", {
+			value: { ...window.location, pathname: "/", search: "?utm_campaign=readme", protocol: "https:" },
+			configurable: true,
+			writable: true,
+		});
+		setChoice("accepted");
+	});
+	afterEach(() => {
+		setSignal(null);
+		setChoice(null);
+		vi.unstubAllEnvs();
+	});
+
+	it.each(["dnt", "gpc"] as const)("%s on, Allow pressed: no consent flag, no campaign, no query", async (kind) => {
+		setSignal(kind);
+		expect(analyticsEndpoint()).toBe("/api/analytics");
+		track("install_copied", { host: "claude", surface: "hero" });
+		reportSearchPerformed({ query: "tavily", resultCount: 4, tag: "all" });
+		const first = await sent(0);
+		const second = await sent(1);
+		expect(first.url).toBe("/api/analytics");
+		expect(first.event.properties).toEqual({ host: "claude", surface: "hero" });
+		expect(second.event.properties).not.toHaveProperty("query");
+		expect(document.cookie).not.toMatch(/hq_ref=[^;]+/);
+	});
+
+	it("control: with Allow and no signal the full form is sent", async () => {
+		setSignal(null);
+		expect(analyticsEndpoint()).toBe("/api/analytics?consent=1");
+		track("install_copied", { host: "claude", surface: "hero" });
+		const { event } = await sent();
+		expect(event.properties).toMatchObject({ utm_campaign: "readme" });
+	});
+});
+
+describe("the hq_ref cookie attributes", () => {
+	let cookieWrites: string[];
+	beforeEach(() => {
+		vi.stubEnv("NODE_ENV", "production");
+		cookieWrites = [];
+		Object.defineProperty(document, "cookie", {
+			configurable: true,
+			get: () => "",
+			set: (value: string) => {
+				cookieWrites.splice(cookieWrites.length, 0, value);
+			},
+		});
+		Object.defineProperty(navigator, "sendBeacon", { value: vi.fn(() => true), configurable: true, writable: true });
+		setChoice("accepted");
+	});
+	afterEach(() => {
+		// Drop the own-property spy so the prototype cookie jar is used again.
+		delete (document as unknown as { cookie?: string }).cookie;
+		setChoice(null);
+		vi.unstubAllEnvs();
+	});
+
+	it("https: Max-Age 30 days, Path=/, SameSite=Lax, Secure, no Domain", () => {
+		Object.defineProperty(window, "location", {
+			value: { ...window.location, pathname: "/", search: "?utm_campaign=readme", protocol: "https:" },
+			configurable: true,
+			writable: true,
+		});
+		track("install_copied", { host: "claude", surface: "hero" });
+		const cookie = cookieWrites.find((w) => w.startsWith("hq_ref="));
+		expect(cookie).toBeDefined();
+		expect(cookie).toContain(`Max-Age=${30 * 24 * 60 * 60}`);
+		for (const attr of ["Path=/", "SameSite=Lax", "Secure"]) expect(cookie, attr).toContain(attr);
+		expect(cookie).not.toMatch(/Domain=/i);
+	});
+
+	it("control: over http the Secure attribute is left off (a browser would refuse the cookie)", () => {
+		Object.defineProperty(window, "location", {
+			value: { ...window.location, pathname: "/", search: "?utm_campaign=readme", protocol: "http:" },
+			configurable: true,
+			writable: true,
+		});
+		track("install_copied", { host: "claude", surface: "hero" });
+		const cookie = cookieWrites.find((w) => w.startsWith("hq_ref="));
+		expect(cookie).toBeDefined();
+		expect(cookie).not.toContain("Secure");
+	});
+});

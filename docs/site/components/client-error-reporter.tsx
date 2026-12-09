@@ -23,6 +23,19 @@ const STACK_MAX = 2000;
 let sent = 0;
 const seen = new Set<string>();
 
+/**
+ * The referring site's origin only. The path and query of a referrer can hold
+ * anything (a search, an id, a token), so an error report never carries them.
+ */
+export function referrerOrigin(referrer: string): string {
+	try {
+		const origin = new URL(referrer).origin;
+		return origin === "null" ? "" : origin;
+	} catch {
+		return "";
+	}
+}
+
 type ErrorKind = "onerror" | "unhandledrejection" | "boundary" | "fetch";
 
 function beacon(properties: Record<string, unknown>): void {
@@ -37,7 +50,7 @@ function beacon(properties: Record<string, unknown>): void {
 				{
 					name: "error",
 					path: window.location.pathname,
-					referrer: document.referrer || "",
+					referrer: referrerOrigin(document.referrer),
 					properties,
 				},
 			],

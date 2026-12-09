@@ -35,11 +35,25 @@ describe("/privacy names the first-party stream", () => {
 		expect(t).toContain("press Decline");
 	});
 
-	it("names the two streams that do not follow the split, and the retention gap", () => {
+	it("says Do Not Track and Global Privacy Control keep the anonymous form after Allow", () => {
+		const t = pageText();
+		expect(t).toContain("Do Not Track or Global Privacy Control");
+		expect(t).toContain("stay in the anonymous form even after you press Allow");
+		expect(t).toContain("sent only over HTTPS");
+	});
+
+	it("says error reports and server-side counts follow their own rule", () => {
 		const t = pageText();
 		expect(t).toContain("Page error reports");
-		expect(t).toContain("counted on the server, which cannot see your banner choice");
-		expect(t).toContain("does not state a period");
+		expect(t).toContain("the referring site's name only, never its path or query");
+		expect(t).toContain("counted on the server, which cannot see your banner choice, so they are always in the anonymous form");
+		expect(t).toContain("The text of a search that found nothing is dropped from them");
+	});
+
+	it("states the retention rule", () => {
+		const t = pageText();
+		expect(t).toContain("Retention: 13 months, then deleted");
+		expect(t).not.toContain("does not state a period");
 	});
 
 	it("control: a page without the section fails the same check", () => {

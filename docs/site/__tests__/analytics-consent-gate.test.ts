@@ -98,3 +98,27 @@ describe("anonymous until consent", () => {
 		expect(seen[0].headers.get("user-agent")).toBe("Mozilla/5.0 (test)");
 	});
 });
+
+describe("Do Not Track and Global Privacy Control on the request", () => {
+	// The test DOM's Request refuses to hold forbidden header names (dnt, sec-*), as a
+	// browser's does; the edge runtime that serves the route does not. So the header
+	// lookup is exercised through a minimal request-shaped object.
+	function requestWith(headerValues: Record<string, string>): Request {
+		return {
+			url: "https://orchestkit.dev/api/analytics?consent=1",
+			headers: { get: (name: string) => headerValues[name.toLowerCase()] ?? null },
+		} as unknown as Request;
+	}
+
+	it.each([
+		["dnt", "1"],
+		["sec-gpc", "1"],
+	])("%s: 1 forces the anonymous form even with ?consent=1", (name, value) => {
+		expect(hasConsent(requestWith({ [name]: value }))).toBe(false);
+	});
+
+	it("control: no signal, or dnt: 0, does not block consent", () => {
+		expect(hasConsent(requestWith({}))).toBe(true);
+		expect(hasConsent(requestWith({ dnt: "0" }))).toBe(true);
+	});
+});

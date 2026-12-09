@@ -6,15 +6,20 @@
 // server (middleware + Node route handlers), where `navigator.sendBeacon` and
 // posthog-js do not exist.
 //
+// ANONYMOUS, ALWAYS (operator pick 2026-12-09)
+// The server cannot see the visitor's consent choice (it lives in the browser's
+// localStorage), so a server event is always the anonymous form: event name, path
+// and the properties the caller passes. The body carries NO visitor_id, NO country
+// and NO user_agent, the client IP is never read, and the raw search text of a
+// zero-result MCP call (`query`) is dropped. Nothing links two server events. The
+// sink stores a missing visitor_id as "anonymous" and country and user_agent as
+// null (platform routes/analytics/ingest.py). Callers still pass the request
+// headers for compatibility; this module does not read them.
+//
 // WHY NOT JUST POST TO /api/analytics FROM THE SERVER
-// app/api/analytics is an edge handler that derives `visitor_id` by HMAC-ing the
-// INBOUND request's client IP, then stamps country + user-agent from that same
-// request. A same-origin hop from a route handler makes the inbound IP a
-// Vercel-internal one, so every server-emitted event would collapse onto a
-// single visitor_id with the wrong country and a server user-agent. This module
-// therefore does what the edge handler does — byte-for-byte the same envelope
-// and the same HMAC signature — but reads the ORIGINAL request's headers and
-// posts straight to HQ. One hop, correct visitor_id, no second envelope format.
+// Same-origin hop through the edge route would need that route's consent flag
+// and would add a second signature step for nothing. This module posts the same
+// envelope shape straight to HQ with the same HMAC signature, in one hop.
 //
 // WHY THERE IS NO POSTHOG MIRROR HERE
 // posthog-js is a browser SDK and cannot run in middleware or a route handler,
@@ -42,7 +47,6 @@ const INGEST_TIMEOUT_MS = 3000;
 // response — so they are clamped locally rather than trusted.
 const MAX_EVENT_NAME = 50;
 const MAX_PATH = 500;
-const MAX_USER_AGENT = 500;
 const MAX_EVENTS = 100;
 
 export type ServerEventProps = Record<string, string | number | boolean>;
@@ -71,17 +75,15 @@ async function hmacKey(secret: string): Promise<CryptoKey> {
 	return cachedKey;
 }
 
+/** Typed text never leaves in a server event: the zero-result MCP query is the one such property. */
+function withoutFreeText(properties: ServerEventProps): ServerEventProps {
+	const { query: _query, ...rest } = properties;
+	return rest;
+}
+
 function toHex(buf: ArrayBuffer): string {
 	return Array.from(new Uint8Array(buf), (b) => b.toString(16).padStart(2, "0")).join(
 		"",
-	);
-}
-
-function clientIp(headers: Headers): string {
-	return (
-		headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
-		headers.get("x-real-ip") ||
-		"unknown"
 	);
 }
 
@@ -94,7 +96,7 @@ function clientIp(headers: Headers): string {
  * No-ops when unconfigured, so local dev and CI never emit.
  */
 export async function deliverServerEvents(
-	headers: Headers,
+	_headers: Headers,
 	events: readonly ServerEvent[],
 ): Promise<void> {
 	const hqApiUrl = process.env.HQ_API_URL;
@@ -111,22 +113,16 @@ export async function deliverServerEvents(
 	try {
 		const encoder = new TextEncoder();
 		const key = await hmacKey(secret);
-		const visitorId = toHex(
-			await crypto.subtle.sign("HMAC", key, encoder.encode(clientIp(headers))),
-		);
-		// Key order matches the edge handler's `{...body, visitor_id, country,
-		// user_agent}` spread. The signature is over these exact bytes.
+		// Anonymous envelope: no visitor_id, country or user_agent key at all. The
+		// signature is over these exact bytes.
 		const body = JSON.stringify({
 			project_id: PROJECT_ID,
 			events: safe.map((e) => ({
 				name: e.name,
 				path: e.path.slice(0, MAX_PATH),
 				referrer: "",
-				properties: e.properties,
+				properties: withoutFreeText(e.properties),
 			})),
-			visitor_id: visitorId,
-			country: headers.get("x-vercel-ip-country") || null,
-			user_agent: headers.get("user-agent")?.slice(0, MAX_USER_AGENT) || null,
 		});
 		const sig = toHex(await crypto.subtle.sign("HMAC", key, encoder.encode(body)));
 		await fetch(`${hqApiUrl}/api/analytics/ingest`, {

@@ -16,7 +16,7 @@
 //
 // Fail-open everywhere: a beacon must never throw or block the dialog.
 
-import { analyticsEndpoint, getAnalyticsConsent } from "@/lib/analytics-consent";
+import { analyticsEndpoint, hasFullConsent } from "@/lib/analytics-consent";
 import { mirrorToPostHog } from "@/lib/posthog-mirror";
 import { truncateQuery } from "@/lib/search-relevance";
 
@@ -40,7 +40,7 @@ function send(name: string, allProps: EventProps, mirrorProps: EventProps = allP
 		// Free text a visitor typed can hold anything, so it leaves the browser only
 		// after Allow. Everything else on a beacon is a name, a count or a docs path.
 		const props: EventProps = { ...allProps };
-		if (getAnalyticsConsent() !== "accepted") delete props.query;
+		if (!hasFullConsent()) delete props.query;
 		const body = JSON.stringify({
 			project_id: PROJECT_ID,
 			events: [
@@ -185,7 +185,8 @@ export function firstTouchCampaign(): string {
 		if (CAMPAIGN_RE.test(stored)) return stored;
 		if (CAMPAIGN_RE.test(fromUrl)) {
 			const maxAge = REF_COOKIE_DAYS * 24 * 60 * 60;
-			document.cookie = `${REF_COOKIE}=${fromUrl}; Max-Age=${maxAge}; Path=/; SameSite=Lax`;
+			const secure = window.location.protocol === "https:" ? "; Secure" : "";
+			document.cookie = `${REF_COOKIE}=${fromUrl}; Max-Age=${maxAge}; Path=/; SameSite=Lax${secure}`;
 			return fromUrl;
 		}
 		return "";
@@ -204,7 +205,7 @@ export function track(name: string, props: EventProps = {}): void {
 	// read and written only after Allow. Without consent the event carries no
 	// campaign property; the page path in the envelope still holds the URL's own
 	// ?utm_campaign when the visitor arrived with one.
-	if (getAnalyticsConsent() !== "accepted") {
+	if (!hasFullConsent()) {
 		send(name, props);
 		return;
 	}

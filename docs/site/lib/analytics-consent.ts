@@ -53,7 +53,29 @@ export function setAnalyticsConsent(value: AnalyticsConsent | null): void {
 	window.dispatchEvent(new Event(CONSENT_EVENT));
 }
 
-/** The first-party endpoint for a beacon sent now. `?consent=1` is added only after Allow; without it the server route sends the event anonymously. */
+/**
+ * True when the browser asks not to be tracked: Do Not Track (navigator, window or the
+ * old IE property) or Global Privacy Control. Either one keeps first-party events in
+ * the anonymous form even after Allow.
+ */
+export function privacySignalOn(): boolean {
+	if (typeof navigator === "undefined") return false;
+	const nav = navigator as Navigator & { globalPrivacyControl?: boolean; msDoNotTrack?: string };
+	const win = typeof window === "undefined" ? undefined : (window as Window & { doNotTrack?: string });
+	return (
+		nav.doNotTrack === "1" ||
+		win?.doNotTrack === "1" ||
+		nav.msDoNotTrack === "1" ||
+		nav.globalPrivacyControl === true
+	);
+}
+
+/** Allow was pressed and no privacy signal overrides it: the only state that sends the full first-party fields. */
+export function hasFullConsent(): boolean {
+	return getAnalyticsConsent() === "accepted" && !privacySignalOn();
+}
+
+/** The first-party endpoint for a beacon sent now. `?consent=1` is added only when hasFullConsent(); without it the server route sends the event anonymously. */
 export function analyticsEndpoint(): string {
-	return getAnalyticsConsent() === "accepted" ? "/api/analytics?consent=1" : "/api/analytics";
+	return hasFullConsent() ? "/api/analytics?consent=1" : "/api/analytics";
 }

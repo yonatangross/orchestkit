@@ -63,15 +63,46 @@ describe("deliverServerEvents", () => {
 		expect(fetchMock.mock.calls[0][0]).toBe(`${HQ}/api/analytics/ingest`);
 	});
 
-	it("derives visitor_id from the ORIGINAL client IP, matching the edge handler", async () => {
+	it("is anonymous: no visitor_id, country or user_agent key, whatever the request headers hold", async () => {
 		await deliverServerEvents(headers(), [
 			{ name: "agent:api-request", path: "/llms.txt", properties: {} },
 		]);
 		const body = JSON.parse(fetchMock.mock.calls[0][1].body as string);
-		// First entry of x-forwarded-for, HMAC-SHA256 with the shared secret.
-		expect(body.visitor_id).toBe(hmacHex("203.0.113.7"));
-		expect(body.country).toBe("IL");
-		expect(body.user_agent).toBe("curl/8.7.1");
+		for (const key of ["visitor_id", "country", "user_agent"]) {
+			expect(key in body, key).toBe(false);
+		}
+		// Nothing the request held can be found anywhere in the posted bytes.
+		const sent = fetchMock.mock.calls[0][1].body as string;
+		for (const value of ["203.0.113.7", "IL", "curl/8.7.1", hmacHex("203.0.113.7")]) {
+			expect(sent.includes(`"${value}"`), value).toBe(false);
+		}
+	});
+
+	// Control: the same check must fail on an envelope that does carry one.
+	it("control: the key check fails on a body with a visitor_id", () => {
+		const leaky = { project_id: "orchestkit", events: [], visitor_id: hmacHex("203.0.113.7") };
+		expect(() => expect("visitor_id" in leaky).toBe(false)).toThrow();
+	});
+
+	it("two events from two different clients are indistinguishable", async () => {
+		await deliverServerEvents(headers(), [{ name: "agent:api-request", path: "/a", properties: {} }]);
+		await deliverServerEvents(
+			headers({ "x-forwarded-for": "198.51.100.4", "user-agent": "other/1.0", "x-vercel-ip-country": "US" }),
+			[{ name: "agent:api-request", path: "/a", properties: {} }],
+		);
+		expect(fetchMock.mock.calls[0][1].body).toBe(fetchMock.mock.calls[1][1].body);
+	});
+
+	it("drops the raw search text of a zero-result call, keeps its counts", async () => {
+		await deliverServerEvents(headers(), [
+			{
+				name: "agent:mcp-call",
+				path: "/api/mcp",
+				properties: { tool: "search_docs", query_len: 12, result_count: 0, query: "bob@example.com" },
+			},
+		]);
+		const body = JSON.parse(fetchMock.mock.calls[0][1].body as string);
+		expect(body.events[0].properties).toEqual({ tool: "search_docs", query_len: 12, result_count: 0 });
 	});
 
 	it("signs the exact enriched bytes with the edge handler's scheme", async () => {
@@ -85,18 +116,12 @@ describe("deliverServerEvents", () => {
 		expect(sent).toBe(`sha256=${hmacHex(init.body)}`);
 	});
 
-	it("keeps the envelope key order the signature is computed over", async () => {
+	it("keeps the envelope to project_id and events, the bytes the signature is computed over", async () => {
 		await deliverServerEvents(headers(), [
 			{ name: "agent:api-request", path: "/openapi.json", properties: {} },
 		]);
 		const init = fetchMock.mock.calls[0][1] as { body: string };
-		expect(Object.keys(JSON.parse(init.body))).toEqual([
-			"project_id",
-			"events",
-			"visitor_id",
-			"country",
-			"user_agent",
-		]);
+		expect(Object.keys(JSON.parse(init.body))).toEqual(["project_id", "events"]);
 	});
 
 	it("puts path on the envelope, never duplicated into properties", async () => {
@@ -142,13 +167,12 @@ describe("deliverServerEvents", () => {
 		expect(fetchMock).not.toHaveBeenCalled();
 	});
 
-	it("clamps path and user_agent to the sink's column widths", async () => {
-		await deliverServerEvents(headers({ "user-agent": "u".repeat(900) }), [
+	it("clamps the path to the sink's column width", async () => {
+		await deliverServerEvents(headers(), [
 			{ name: "agent:not-found", path: `/${"p".repeat(900)}`, properties: {} },
 		]);
 		const body = JSON.parse(fetchMock.mock.calls[0][1].body as string);
 		expect(body.events[0].path).toHaveLength(500);
-		expect(body.user_agent).toHaveLength(500);
 	});
 
 	it("no-ops when unconfigured, so local dev and CI never emit", async () => {
@@ -168,19 +192,12 @@ describe("deliverServerEvents", () => {
 		).resolves.toBeUndefined();
 	});
 
-	it("falls back to x-real-ip, then to a constant, without throwing", async () => {
-		await deliverServerEvents(new Headers({ "x-real-ip": "198.51.100.4" }), [
-			{ name: "agent:api-request", path: "/llms.txt", properties: {} },
-		]);
-		let body = JSON.parse(fetchMock.mock.calls[0][1].body as string);
-		expect(body.visitor_id).toBe(hmacHex("198.51.100.4"));
-		expect(body.country).toBeNull();
-
+	it("does not read x-real-ip or any header, so a bare request works", async () => {
 		await deliverServerEvents(new Headers(), [
 			{ name: "agent:api-request", path: "/llms.txt", properties: {} },
 		]);
-		body = JSON.parse(fetchMock.mock.calls[1][1].body as string);
-		expect(body.visitor_id).toBe(hmacHex("unknown"));
+		const body = JSON.parse(fetchMock.mock.calls[0][1].body as string);
+		expect(Object.keys(body)).toEqual(["project_id", "events"]);
 	});
 });
 

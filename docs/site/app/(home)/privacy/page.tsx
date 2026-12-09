@@ -113,25 +113,31 @@ export default function PrivacyPage() {
 				salted hash of your IP address (the same visitor gets the same hash,
 				the address itself is not stored), your country, your browser string,
 				the campaign tag from the link you arrived by (kept 30 days in a cookie
-				named <code>hq_ref</code>) and the text of a search. To stop this,
-				press Decline (or use the button below, then Decline): events go back
-				to the anonymous form at once.
+				named <code>hq_ref</code>, sent only over HTTPS, same site only) and
+				the text of a search. To stop this, press Decline (or use the button
+				below, then Decline): events go back to the anonymous form at once. If
+				your browser sends Do Not Track or Global Privacy Control, the events
+				stay in the anonymous form even after you press Allow.
 			</p>
 			<p>
-				Two kinds of event do not follow that split today. Page error reports
-				(the error message, a trimmed stack and the referring page) are sent in
-				the same two forms, so they also leave your browser before you choose,
-				and they carry more than the labels above. Requests for the site&apos;s
+				Two kinds of event follow their own rule. Page error reports (the error
+				message, a trimmed stack, the page address and the referring
+				site&apos;s name only, never its path or query) are sent in the same two
+				forms as above, so they also leave your browser before you choose, and
+				they carry more than the labels above. Requests for the site&apos;s
 				machine-readable files and the MCP endpoint, and requests for pages
 				that do not exist, are counted on the server, which cannot see your
-				banner choice: those carry the salted IP hash, country and browser
-				string.
+				banner choice, so they are always in the anonymous form: the event name,
+				the page address, plain labels (which kind of file, which kind of
+				client, such as a named crawler, and the request method) and counts. The
+				text of a search that found nothing is dropped from them.
 			</p>
 			<p>
-				Retention: the code that stores these counts does not state a period,
-				so none is promised here. The legal basis for the anonymous form is our
-				legitimate interest in knowing which parts of the site are used; the
-				fuller form rests on your Allow.
+				Retention: 13 months, then deleted. This is the rule being applied to
+				the database that holds these counts; the scheduled deletion is rolling
+				out. The legal basis for the anonymous form is our legitimate interest
+				in knowing which parts of the site are used; the fuller form rests on
+				your Allow.
 			</p>
 
 			<h2>The OrchestKit plugin</h2>
