@@ -598,6 +598,7 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
     "headings": [
       "Choose your host",
       "After you install",
+      "Prerelease channel (Claude Code)",
       "Interactive install picker"
     ]
   },

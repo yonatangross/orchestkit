@@ -10,19 +10,22 @@ import { COUNTS } from "@/lib/constants";
 // aria-hidden, so the list reads the same without it. Nothing sits in an
 // accordion, tab or details element.
 //
-// Facts: desks/conductor-orchestkit-15/SEO-AEO-GEO-STATUS-1115.md and the
-// mockup's data, each checked live or on main on 15 Nov 2026 (the two rows the
-// mockup marked CLAIMED, the MCP registry listing and skills.sh, were read live
-// that day too). A row that can no longer be checked comes out, it does not stay
-// as a claim. Counts in the proof text are as of that date.
+// Facts: the mockup's data, every row re-checked live on 9 Dec 2026: the
+// counts by scripts/measure-agent-surfaces.sh (llms.txt lines, llms-full.txt lines,
+// sitemap URLs), the rest by a request to each path (the two MCP endpoints by a
+// POST initialize, the registry listing and skills.sh read live, robots.txt
+// counted). To re-date the block: run that script, update the numbers below and in
+// __tests__/agents-block-scoreboard.test.tsx, and change CHECKED. A row that can no
+// longer be checked comes out, it does not stay as a claim. Counts in the proof
+// text are as of that date.
 
-const CHECKED = "checked 15 Nov 2026";
+const CHECKED = "checked 9 Dec 2026";
 
 type Surface = { name: string; path: string; href?: string; proof: string };
 
 const SURFACES: readonly Surface[] = [
-	{ name: "llms.txt", path: "/llms.txt", href: "/llms.txt", proof: "Navigation index, 89 lines, live 200" },
-	{ name: "llms-full.txt", path: "/llms-full.txt", href: "/llms-full.txt", proof: "Every doc in one file, 4,155 lines" },
+	{ name: "llms.txt", path: "/llms.txt", href: "/llms.txt", proof: "Navigation index, 102 lines, live 200" },
+	{ name: "llms-full.txt", path: "/llms-full.txt", href: "/llms-full.txt", proof: "Every doc in one file, 4,067 lines" },
 	{
 		name: "Markdown for every page",
 		path: "/docs/getting-started.md",
@@ -34,7 +37,7 @@ const SURFACES: readonly Surface[] = [
 		name: "Sitemap",
 		path: "/sitemap.xml",
 		href: "/sitemap.xml",
-		proof: "352 URLs (one GET, 15 Nov 2026 12:13), 153 of them under /docs/reference/skills/",
+		proof: "264 URLs (one GET, 9 Dec 2026 08:29), 103 of them under /docs/reference/skills/",
 	},
 	{
 		name: "Structured data",
@@ -141,7 +144,7 @@ export function AgentReadinessSection() {
 					<ScoreRing checked={total} total={total} />
 					<p className="m-0 text-[15px] text-fd-foreground">
 						<strong className="text-[22px]">{total} agent surfaces.</strong> {total} checked live or on main
-						on 15 Nov 2026.
+						on 9 Dec 2026.
 					</p>
 				</div>
 
