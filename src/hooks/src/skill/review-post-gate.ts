@@ -109,6 +109,7 @@ const GIT_READ_REL = 'skills/review-pr/scripts/git-read.mjs';
 const GH_READ_SCRIPT = /\bgh-read\.mjs\b/i;
 const GH_READ_CALL = /^node\s+\S*\/gh-read\.mjs(?:\s|$)/;
 const GH_READ_REL = 'skills/review-pr/scripts/gh-read.mjs';
+const REVIEW_CLEAN_REL = 'skills/review-pr/scripts/review-clean.sh';
 // One plain call, as PLAIN_CALL, plus the comma a --json field list needs.
 const GH_PLAIN_CALL = /^[A-Za-z0-9_\-./:, ]+$/;
 // A segment that only reads a file or history (cat the script, grep for
@@ -859,8 +860,8 @@ export function ghCredentialFrom(env: Record<string, string | undefined>, exists
   return null;
 }
 
-const CREDENTIAL_DENY = (why: string): string =>
-  `review-pr does not run in a session that holds a gh credential (${why}): every reviewer and script it starts would inherit it. Restart the session with none: \`GH_CONFIG_DIR="$(mktemp -d)" env -u GH_TOKEN -u GITHUB_TOKEN -u GH_ENTERPRISE_TOKEN -u GITHUB_ENTERPRISE_TOKEN claude\`. Reads then use ORK_REVIEW_READ_TOKEN through gh-read.mjs, and posting (--post) uses your login only inside post-review.mjs.`;
+const CREDENTIAL_DENY = (why: string, root: string): string =>
+  `review-pr does not run in a session that holds a gh credential (${why}): every reviewer and script it starts would inherit it. Restart the session with none${root ? `: \`bash ${root}/${REVIEW_CLEAN_REL}\` (it reads ORK_REVIEW_READ_TOKEN, or the op:// ref in ORK_REVIEW_READ_TOKEN_REF through the helper in ORK_OP_READ)` : ''}, which is the same as \`GH_CONFIG_DIR="$(mktemp -d)" env -u GH_TOKEN -u GITHUB_TOKEN -u GH_ENTERPRISE_TOKEN -u GITHUB_ENTERPRISE_TOKEN claude\`. Reads then use ORK_REVIEW_READ_TOKEN through gh-read.mjs, and posting (--post) uses your login only inside post-review.mjs.`;
 
 export interface ReviewPostGateDeps {
   readOptIn: (transcriptPath: string | undefined, toolUseId: string | undefined) => OptIn;
@@ -1323,7 +1324,7 @@ function gate(input: HookInput, ctx: HookContext, deps: ReviewPostGateDeps): Hoo
   // credential must not be in the session when the spawn happens (#4677).
   if (input.tool_name === 'Agent' || input.tool_name === 'Task' || input.tool_name === 'Workflow') {
     const spawnCredential = deps.ghCredential?.() ?? null;
-    return spawnCredential ? deny(ctx, input, CREDENTIAL_DENY(spawnCredential)) : outputSilentSuccess();
+    return spawnCredential ? deny(ctx, input, CREDENTIAL_DENY(spawnCredential, deps.pluginRoot())) : outputSilentSuccess();
   }
   // Monitor runs a shell command too.
   if (input.tool_name !== 'Bash' && input.tool_name !== 'Monitor') return outputSilentSuccess();
@@ -1334,7 +1335,7 @@ function gate(input: HookInput, ctx: HookContext, deps: ReviewPostGateDeps): Hoo
   if (!command) return deny(ctx, input, 'review-pr: a Bash or Monitor call with no command is denied (the gate cannot read it).');
   // Before any other rule: a session that carries a credential runs nothing (#4677).
   const credential = deps.ghCredential?.() ?? null;
-  if (credential) return deny(ctx, input, CREDENTIAL_DENY(credential));
+  if (credential) return deny(ctx, input, CREDENTIAL_DENY(credential, deps.pluginRoot()));
   if (typeof input.transcript_path === 'string' && pathFold(command).includes(pathFold(input.transcript_path))) {
     return deny(ctx, input, TRANSCRIPT_DENY);
   }

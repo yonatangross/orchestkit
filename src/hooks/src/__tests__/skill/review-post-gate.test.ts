@@ -2785,6 +2785,8 @@ describe('(#4677 layer 2b) the session carries no gh credential', () => {
       expect(reasonOf(r), cmd).toContain('GH_TOKEN is set');
       expect(reasonOf(r), cmd).toContain('GH_CONFIG_DIR');
       expect(reasonOf(r), cmd).toContain('env -u GH_TOKEN');
+      // a launcher nobody is pointed at is not a gate: the refusal names the plugin's own script
+      expect(reasonOf(r), cmd).toContain('/test/plugin-root/skills/review-pr/scripts/review-clean.sh');
     }
   });
   test('MUST: --post typed by the user does not lift it, and Monitor is gated too', () => {
@@ -2850,5 +2852,29 @@ describe('(#4677 layer 2b) the session carries no gh credential', () => {
     expect(reasonOf(r)).not.toContain('secret-value-123');
     delete process.env.GH_TOKEN;
     expect(denied(reviewPostGate(bash('ls', transcript([typed('4668')])), ctx))).toBe(false);
+  });
+});
+
+// The launcher and the gate must agree: the environment review-clean.sh gives claude is the
+// one the gate's precondition accepts, and the ambient one it refuses. The fake claude writes
+// the environment it really received, and ghCredentialFrom judges that file, not a copy of the rules.
+describe('(#4677) review-clean.sh gives claude an environment the gate accepts', () => {
+  const launcher = join(dirname(new URL(import.meta.url).pathname), '../../../../skills/review-pr/scripts/review-clean.sh');
+  const parse = (text: string): Record<string, string> => Object.fromEntries(text.split('\n').filter((l) => l.includes('=')).map((l) => [l.slice(0, l.indexOf('=')), l.slice(l.indexOf('=') + 1)]));
+
+  test('the gate refuses the ambient environment and accepts the one the launcher produces', () => {
+    mkdirSync(join(dir, 'bin'));
+    mkdirSync(join(dir, 'home', '.config', 'gh'), { recursive: true });
+    writeFileSync(join(dir, 'home', '.config', 'gh', 'hosts.yml'), 'github.com:\n  user: ambient-user\n');
+    const out = join(dir, 'claude-env.txt');
+    writeFileSync(join(dir, 'bin', 'claude'), `#!/bin/sh\nenv > "${out}"\n`, { mode: 0o755 });
+    const ambient = { PATH: `${join(dir, 'bin')}:/usr/bin:/bin`, HOME: join(dir, 'home'), GH_TOKEN: 'ambient-write-token', ORK_REVIEW_READ_TOKEN: 'read-only-token' };
+    const exists = (p: string) => linkCount(p) > 0;
+    // control: the ambient environment is refused, so a clean verdict below is not a blind check
+    expect(ghCredentialFrom(ambient, exists), 'the ambient environment').not.toBeNull();
+    execFileSync('bash', [launcher], { env: ambient });
+    const seen = parse(readFileSync(out, 'utf8'));
+    expect(seen.ORK_REVIEW_READ_TOKEN, 'the probe saw the launcher environment').toBe('read-only-token');
+    expect(ghCredentialFrom(seen, exists), 'the launcher environment').toBeNull();
   });
 });
