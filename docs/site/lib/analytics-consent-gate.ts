@@ -40,7 +40,32 @@ export function hasConsent(request: Request): boolean {
 	return new URL(request.url).searchParams.get("consent") === "1";
 }
 
-/** The request the handler should see: the same body, without identifying headers unless consent was given. */
+/** Free-text fields that can hold what a visitor typed. They are removed from the body of an anonymous request. */
+const SEARCH_TEXT_KEYS = new Set(["query", "q", "search", "searchtext", "search_text", "term"]);
+
+function withoutSearchText(value: unknown): unknown {
+	if (Array.isArray(value)) return value.map(withoutSearchText);
+	if (value !== null && typeof value === "object") {
+		const out: Record<string, unknown> = {};
+		for (const [key, inner] of Object.entries(value)) {
+			if (!SEARCH_TEXT_KEYS.has(key.toLowerCase())) out[key] = withoutSearchText(inner);
+		}
+		return out;
+	}
+	return value;
+}
+
+/** The body an anonymous request may carry: no search text, and nothing at all when it is not JSON (fail closed). */
+function anonymousBody(text: string): string {
+	if (text === "") return text;
+	try {
+		return JSON.stringify(withoutSearchText(JSON.parse(text)));
+	} catch {
+		return "";
+	}
+}
+
+/** The request the handler should see: without identifying headers and search text unless consent was given. */
 export async function anonymiseRequest(request: Request): Promise<Request> {
 	if (hasConsent(request)) return request;
 	const headers = new Headers(request.headers);
@@ -48,7 +73,7 @@ export async function anonymiseRequest(request: Request): Promise<Request> {
 	return new Request(request.url, {
 		method: request.method,
 		headers,
-		body: await request.text(),
+		body: anonymousBody(await request.text()),
 	});
 }
 

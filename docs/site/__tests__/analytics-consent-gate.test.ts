@@ -70,6 +70,54 @@ describe("anonymous until consent", () => {
 		}
 	});
 
+	// Codex review of #5679: the gate stripped identifying headers but handed the analytics handler the search
+	// text in the body, so an anonymous request (no choice, Do Not Track or Global Privacy Control) still carried
+	// what the visitor typed. The anonymous form is the event name, the page address and plain labels.
+	const SEARCH_BODY = JSON.stringify({
+		project_id: "orchestkit",
+		events: [{ name: "search_zero_result", path: "/docs", properties: { query: "review sample", results: 0 } }],
+	});
+	const searchPost = (url: string, extra: Record<string, string> = {}) =>
+		new Request(url, { method: "POST", headers: { ...FULL_HEADERS, ...extra }, body: SEARCH_BODY });
+
+	// The test DOM's Request drops forbidden header names (dnt, sec-*), so the signal is added the way the edge
+	// runtime delivers it: the headers object answers for it.
+	const withSignal = (url: string, signal: "dnt" | "sec-gpc"): Request => {
+		class Signalled extends Headers {
+			override get(name: string) {
+				return name.toLowerCase() === signal ? "1" : super.get(name);
+			}
+		}
+		const request = searchPost(url);
+		Object.defineProperty(request, "headers", { value: new Signalled(FULL_HEADERS) });
+		return request;
+	};
+
+	it.each([
+		["no choice yet", () => searchPost("https://orchestkit.dev/api/analytics")],
+		["Do Not Track on a consented URL", () => withSignal("https://orchestkit.dev/api/analytics?consent=1", "dnt")],
+		["Global Privacy Control on a consented URL", () => withSignal("https://orchestkit.dev/api/analytics?consent=1", "sec-gpc")],
+	])("%s: the handler sees no search text in the body, and keeps the rest", async (_name, build) => {
+		const { seen, handler } = recorder();
+		await withConsentGate(handler)(build());
+		expect(seen[0].body).not.toContain("review sample");
+		expect(seen[0].body).toContain("search_zero_result");
+		expect(seen[0].body).toContain("/docs");
+	});
+
+	it("full consent keeps the search text", async () => {
+		const { seen, handler } = recorder();
+		await withConsentGate(handler)(searchPost("https://orchestkit.dev/api/analytics?consent=1"));
+		expect(seen[0].body).toBe(SEARCH_BODY);
+	});
+
+	it("a body that is not JSON is dropped without consent (fail closed)", async () => {
+		const { seen, handler } = recorder();
+		const request = new Request("https://orchestkit.dev/api/analytics", { method: "POST", headers: FULL_HEADERS, body: "query=review sample" });
+		await withConsentGate(handler)(request);
+		expect(seen[0].body).toBe("");
+	});
+
 	it("accepted (?consent=1): the full request reaches the handler", async () => {
 		const { seen, handler } = recorder();
 		await withConsentGate(handler)(post("https://orchestkit.dev/api/analytics?consent=1"));
