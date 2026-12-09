@@ -10,16 +10,12 @@ import { describe, test, expect, vi, beforeEach, afterEach } from 'vitest';
 import { chmodSync, existsSync, mkdtempSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
-import { mockCommonBasic } from '../fixtures/mock-common.js';
 import { getSessionHeadroomDir, hashContent } from '../../lib/headroom-store.js';
 
-vi.mock('../../lib/common.js', () => mockCommonBasic({
-  getProjectDir: vi.fn(() => '/tmp/test-project'),
-}));
-
-vi.mock('../../lib/analytics-buffer.js', () => ({
-  bufferWrite: vi.fn(),
-}));
+// No module mock: the real lib/common.js output builders run (the transform's result is what
+// the runner would print), and vitest.setup.ts already stubs analytics-buffer for every file.
+// The real-runner paths (stdin JSON in, stdout JSON out, a real HOME) are driven from
+// integration/runner-posttool-output.test.ts.
 
 import { mcpOutputTransform, looksSecretBearing } from '../../posttool/mcp-output-transform.js';
 import type { HookInput } from '../../types.js';
