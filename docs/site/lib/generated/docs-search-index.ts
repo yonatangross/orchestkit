@@ -293,7 +293,7 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
   {
     "url": "/docs/hooks/guard-scorecard",
     "title": "Guard scorecard",
-    "description": "How often OrchestKit's guard hooks block a fixed public set of unsafe commands, and how often they block ordinary ones by mistake. Deterministic, no model calls, rerun it yourself."
+    "description": "How often OrchestKit's guard hooks block a fixed public set of unsafe commands, and how often they block ordinary ones by mistake. Rerun it yourself."
   },
   {
     "url": "/docs/hooks",
