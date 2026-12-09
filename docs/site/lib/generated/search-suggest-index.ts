@@ -815,6 +815,17 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
     "headings": []
   },
   {
+    "url": "/docs/hooks/guard-scorecard",
+    "title": "Guard scorecard",
+    "headings": [
+      "Block rate",
+      "False positives",
+      "Mutants",
+      "What this does not say",
+      "Rerun it"
+    ]
+  },
+  {
     "url": "/docs/hooks",
     "title": "Hooks",
     "headings": []

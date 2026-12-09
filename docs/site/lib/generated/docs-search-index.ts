@@ -316,6 +316,11 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
     "description": "How an OrchestKit hook call reaches its handler."
   },
   {
+    "url": "/docs/hooks/guard-scorecard",
+    "title": "Guard scorecard",
+    "description": "How often OrchestKit's guard hooks block a fixed public set of unsafe commands, and how often they block ordinary ones by mistake. Rerun it yourself."
+  },
+  {
     "url": "/docs/hooks",
     "title": "Hooks",
     "description": "Hooks are deterministic TypeScript checks on Claude Code events. OrchestKit ships only the ones that block unsafe commands and secret leaks."

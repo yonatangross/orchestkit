@@ -261,6 +261,10 @@ export const RELATED_GRAPH: RelatedGraphData = {
       "title": "Hook Architecture",
       "inbound": 0
     },
+    "/docs/hooks/guard-scorecard": {
+      "title": "Guard scorecard",
+      "inbound": 0
+    },
     "/docs/hooks/lifecycle-hooks": {
       "title": "Session Start to Stop",
       "inbound": 0
@@ -1321,6 +1325,7 @@ export const RELATED_GRAPH: RelatedGraphData = {
       "/docs/hooks/writing-hooks"
     ],
     "/docs/hooks/architecture": [],
+    "/docs/hooks/guard-scorecard": [],
     "/docs/hooks/lifecycle-hooks": [
       "/docs/hooks/overview"
     ],
