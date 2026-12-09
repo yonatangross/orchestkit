@@ -177,12 +177,15 @@ if [[ "$env_url" =~ /(pull|pulls|merge_requests)/([0-9]+)/?$ ]]; then
   emit_pr "${BASH_REMATCH[2]}" "env"
 fi
 
-if [[ "${ORK_RESOLVE_TARGET_OFFLINE:-0}" != "1" ]] && command -v gh >/dev/null; then
+# The lookup runs through gh-read.mjs (#4677): no gh login, only the read token.
+# Without ORK_REVIEW_READ_TOKEN it is skipped and the fall-through asks for a PR.
+if [[ "${ORK_RESOLVE_TARGET_OFFLINE:-0}" != "1" && -n "${ORK_REVIEW_READ_TOKEN:-}" ]] && command -v gh >/dev/null; then
   # A branch without a PR makes gh exit non-zero with an error message. That
   # is the normal "ask" case, handled by the fall-through below with the
   # reason stated, so the failure is branched on rather than ignored.
-  if current=$(gh pr view --json number -q .number 2>&1) && [[ "$current" =~ ^[0-9]+$ ]]; then
-    emit_pr "$current" "current-branch"
+  gh_read="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/gh-read.mjs"
+  if current_json=$(node "$gh_read" pr view --json number 2>&1) && [[ "$current_json" =~ \"number\":([0-9]+) ]]; then
+    emit_pr "${BASH_REMATCH[1]}" "current-branch"
   fi
 fi
 

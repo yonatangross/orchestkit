@@ -138,7 +138,7 @@ const MAX_REFUTERS = cfg.maxRefuters !== undefined && cfg.maxRefuters !== null &
 const TARGET = String(cfg.target || "the resolved review target");
 // How a refuter reads the diff. A local diff runs through the skill's
 // scripts/git-read.mjs, not raw git (#5015).
-const DIFF_CMD = String(cfg.diffCommand || "gh pr diff for the target, or the skill's scripts/git-read.mjs diff for a range");
+const DIFF_CMD = String(cfg.diffCommand || "the skill's scripts/gh-read.mjs pr diff for the target, or the skill's scripts/git-read.mjs diff for a range");
 const MODEL = cfg.modelOverride ? String(cfg.modelOverride) : undefined;
 // Reviewers may run code only when the caller says the checkout is isolated and the PR trusted
 // (same-repo author, no fork, no credentials in reach). Off by default: PR code is untrusted input.
@@ -227,7 +227,7 @@ function reviewPrompt(r) {
 		"",
 		`Target: ${TARGET}`,
 		"Scope: ONLY review the following changed files:",
-		CHANGED.length ? CHANGED.join("\n") : "(none passed: run gh pr diff --name-only for the target)",
+		CHANGED.length ? CHANGED.join("\n") : "(none passed: run gh-read.mjs pr diff --name-only for the target)",
 	].join("\n");
 }
 

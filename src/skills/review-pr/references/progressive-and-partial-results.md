@@ -31,6 +31,6 @@ A `maxTurns` stop is also partial since CC 2.1.246 (summary: "stopped at its N-t
 **Monitor for CI streaming (CC 2.1.98):** Stream CI check output in Phase 4:
 
 ```python
-Bash(command="gh pr checks $PR_NUMBER --watch 2>&1", run_in_background=true)
+Bash(command="node ${CLAUDE_SKILL_DIR}/scripts/gh-read.mjs pr checks $PR_NUMBER 2>&1", run_in_background=true)  # gh-read.mjs has no --watch: poll this read
 Monitor(pid=ci_watch_id)  # Each status change → notification
 ```

@@ -2190,7 +2190,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "review-pr",
     "description": "Reviews a PR, branch or diff range with parallel agents (quality, security, tests, architecture, performance) and gives an approve or request-changes verdict. Use before merging. Not for design scores (use assess).",
     "version": "1.9.0",
-    "sha256": "aa8465edae9ff4bc2d870aff59399d7f521fd31d2557ed74a1e2aa1d2ebfdc70",
+    "sha256": "e04c4d2f0a8dbddc5eada81c965aef6dddcbf2d2fd2f4eb55f22531d3373fbb5",
     "author": "OrchestKit",
     "tags": [
       "code-review",
@@ -2233,6 +2233,7 @@ export const SKILLS: Record<string, SkillMeta> = {
         "claude-code.md",
         "cross-model-output.schema.json",
         "cross-model-refuter.md",
+        "gh-read-wrapper.md",
         "git-read-wrapper.md",
         "memory-persistence.md",
         "orchestration-mode-selection.md",
@@ -2245,6 +2246,7 @@ export const SKILLS: Record<string, SkillMeta> = {
       ],
       "scripts": [
         "collect-rules.mjs",
+        "gh-read.mjs",
         "git-read.mjs",
         "post-review.mjs",
         "resolve-target.sh",

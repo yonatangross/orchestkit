@@ -56,7 +56,7 @@ const reasons = [];
 const TARGET = String(cfg.target || "the resolved review target");
 // A local diff runs through the skill's scripts/git-read.mjs, not raw git
 // (#5015); the skill passes its path in diffCommand.
-const DIFF_CMD = String(cfg.diffCommand || "gh pr diff for the target, or the skill's scripts/git-read.mjs diff for a range");
+const DIFF_CMD = String(cfg.diffCommand || "the skill's scripts/gh-read.mjs pr diff for the target, or the skill's scripts/git-read.mjs diff for a range");
 const MODEL = cfg.modelOverride ? String(cfg.modelOverride) : undefined;
 // Standards mode (`/ork:review-pr --standards`): the only source is the repo's
 // .github/review-standards.md, which builders never load. Rules are numbered

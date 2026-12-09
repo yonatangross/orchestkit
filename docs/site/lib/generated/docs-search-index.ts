@@ -1003,7 +1003,7 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
   {
     "url": "/docs/reference/skills/review-pr/references",
     "title": "Review Pr: References",
-    "description": "12 references for the Review Pr skill: Adversarial Refutation; Claude Code; Cross Model Refuter; Git Read Wrapper; Memory Persistence; Orchestration Mode Selection; Progressive And Partial Results; Review Report Template; Review Template; Rule Check Mode; Task Metrics Template; Ultrareview Gate"
+    "description": "13 references for the Review Pr skill: Adversarial Refutation; Claude Code; Cross Model Refuter; Gh Read Wrapper; Git Read Wrapper; Memory Persistence; Orchestration Mode Selection; Progressive And Partial Results; Review Report Template; Review Template; Rule Check Mode; Task Metrics Template; Ultrareview Gate"
   },
   {
     "url": "/docs/reference/skills/review-pr/rules",

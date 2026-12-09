@@ -40,7 +40,7 @@ Every agent MUST return a JSON block (fenced with ```json```) at the end of thei
 # Conditional: backend-reviewer (if HAS_BACKEND), frontend-reviewer (if HAS_FRONTEND)
 
 # Capture scope from Phase 1
-CHANGED_FILES = "$(gh pr diff $PR_NUMBER --name-only)"
+CHANGED_FILES = "$(node ${CLAUDE_SKILL_DIR}/scripts/gh-read.mjs pr diff $PR_NUMBER --name-only)"
 
 # CC 2.1.178+: one implicit team per session — no TeamCreate.
 # Spawn teammates directly via Agent(name=...). Requires
