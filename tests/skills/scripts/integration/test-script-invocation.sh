@@ -228,14 +228,10 @@ echo "────────────────────────�
 
 # Test the 18 script-enhanced skills we created
 TEST_SKILLS=(
-    "code-review-playbook/scripts/review-pr.md:123"
     "brainstorm/scripts/create-design-doc.md:user-profile"
-    "quality-gates/scripts/assess-complexity.md:src/components"
     "python-backend/scripts/create-fastapi-app.md:my-api"
-    "database-patterns/scripts/create-migration.md:add_user_table"
     "golden-dataset/scripts/backup-golden-dataset.md:dataset-v1"
     "testing-unit/scripts/create-test-fixture.md:User"
-    "testing-integration/scripts/create-integration-test.md:auth-flow"
     "release-management/scripts/create-release.md:1.2.3"
     "testing-e2e/scripts/create-page-object.md:LoginPage"
     "testing-unit/scripts/create-test-case.md:calculateTotal"

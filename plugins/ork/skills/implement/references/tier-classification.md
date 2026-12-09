@@ -17,7 +17,7 @@ Scan codebase for: README keywords (take-home, interview), `.github/workflows/`,
 | K8s/Terraform, monorepo | **5. Enterprise** | Hexagonal/DDD |
 | CONTRIBUTING.md, LICENSE | **6. Open Source** | Minimal API, exhaustive tests |
 
-If confidence is low, use `AskUserQuestion` to ask the user. Pass detected tier to ALL downstream agents — see `scope-appropriate-architecture`.
+If confidence is low, use `AskUserQuestion` to ask the user. Pass detected tier to ALL downstream agents — see the tier table above.
 
 ## Tier → Workflow Mapping
 

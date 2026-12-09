@@ -240,7 +240,6 @@ Every category reports an explicit **pass / warn / fail** status, and every warn
 
 - `ork:configure` - Configure plugin settings
 - `ork:telemetry-inspect` - Audit the telemetry/analytics pipeline after a clean structural check
-- `ork:quality-gates` - CI/CD integration
 - `security-scanning` - Comprehensive audits
 
 ## References

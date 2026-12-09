@@ -282,4 +282,3 @@ satisfied"). In a non-interactive run, print the verdict and skip the question.
 - `verify`: grades the work, then ends with the same done sign-off
 
 - `brainstorm`: Design exploration where diagrams communicate ideas
-- `code-review-playbook`: Review comments with inline diagrams

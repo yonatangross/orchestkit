@@ -701,11 +701,6 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
     "description": "Diagnoses one failing CI run or PR check against an 11-pattern playbook and proposes the exact fix, never applying it unasked. Use when a GitHub Actions job failed; sweep mode covers all red PRs. Not for app test failures."
   },
   {
-    "url": "/docs/reference/skills/code-review-playbook",
-    "title": "Code Review Playbook",
-    "description": "Review process, conventional comments, language checklists and feedback templates. Use when reviewing code or standardizing review practice. To review a PR end to end, use review-pr."
-  },
-  {
     "url": "/docs/reference/skills/commit",
     "title": "Commit",
     "description": "Creates Conventional Commits with scope detection, co-author lines and hook compliance; blocks secrets and generated-only files. Use when asked to commit, save progress or write a commit message, not for incidental commits."
@@ -764,11 +759,6 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
     "url": "/docs/reference/skills/create-pr",
     "title": "Create Pr",
     "description": "Opens a PR after pre-flight checks (tests, lint, types, security) with a conventional title and body. Use only when asked for this skill; an everyday gh pr create stays plain tooling."
-  },
-  {
-    "url": "/docs/reference/skills/database-patterns",
-    "title": "Database Patterns",
-    "description": "Schema design, Alembic migrations and database versioning. Use when creating migrations, designing or normalizing schemas, or fixing schema drift."
   },
   {
     "url": "/docs/reference/skills/demo-producer",
@@ -888,7 +878,7 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
   {
     "url": "/docs/reference/skills/doctor/references/skills-validation",
     "title": "Doctor: Skills Validation",
-    "description": "OrchestKit includes 59 skills validated against frontmatter requirements and content standards."
+    "description": "OrchestKit includes 51 skills validated against frontmatter requirements and content standards."
   },
   {
     "url": "/docs/reference/skills/doctor/references/version-compatibility/00-overview",
@@ -946,11 +936,6 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
     "description": "Triages and fixes a GitHub issue given its number or URL: root cause and culprit (stack trace, blame), a fix with tests, a linked PR, prevention notes. Use for issue #N or a URL; it stops without one."
   },
   {
-    "url": "/docs/reference/skills/github-operations",
-    "title": "Github Operations",
-    "description": "gh CLI and REST patterns for issues, PRs, milestones and Projects v2. Use when managing GitHub issues, PRs or projects."
-  },
-  {
     "url": "/docs/reference/skills/glyph",
     "title": "Glyph",
     "description": "Renders an answer as inline ASCII art with emojis. Use for status, inventories, comparisons, rankings, pipelines or show-me-visually asks. Not for definitions. For a full plan playground, use visualize-plan."
@@ -983,7 +968,7 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
   {
     "url": "/docs/reference/skills",
     "title": "OrchestKit Skills Reference",
-    "description": "Complete reference for all 59 OrchestKit skills: workflows, patterns and quality gates a coding agent loads on demand, each with its command and examples."
+    "description": "Complete reference for all 51 OrchestKit skills: workflows, patterns and quality gates a coding agent loads on demand, each with its command and examples."
   },
   {
     "url": "/docs/reference/skills/mcp-visual-output",
@@ -1041,11 +1026,6 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
     "description": "Async Python: asyncio TaskGroup, FastAPI dependencies and middleware, SQLAlchemy 2.0 async sessions, pool tuning. Not for the API contract (use api-design)."
   },
   {
-    "url": "/docs/reference/skills/quality-gates",
-    "title": "Quality Gates",
-    "description": "Task complexity scoring (1-5), escalation when stuck, and best-practice checks. Use before complex tasks or after repeated failed attempts."
-  },
-  {
     "url": "/docs/reference/skills/release-sync",
     "title": "Release Sync",
     "description": "After a version tag, syncs CHANGELOG and release notes to NotebookLM and the knowledge base, optionally a podcast. Use after tagging a release."
@@ -1064,11 +1044,6 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
     "url": "/docs/reference/skills/review-pr/rules",
     "title": "Review Pr: Rules",
     "description": "3 rules for the Review Pr skill: Agent Prompts: Agent Teams Mode; Agent Prompts: Agent Tool Mode; Configure an AI code review agent for prompt injection and token limit checks"
-  },
-  {
-    "url": "/docs/reference/skills/scope-appropriate-architecture",
-    "title": "Scope Appropriate Architecture",
-    "description": "Classifies a project into 6 tiers to right-size its architecture and prevent over-engineering. Use when choosing patterns for a project's scope."
   },
   {
     "url": "/docs/reference/skills/security-patterns",
@@ -1096,21 +1071,6 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
     "description": "Playwright E2E patterns: page objects, visual regression, axe-core accessibility, CI. Use when writing E2E tests or setting up Playwright."
   },
   {
-    "url": "/docs/reference/skills/testing-integration",
-    "title": "Testing Integration",
-    "description": "Integration and contract tests: API endpoints, databases, Pact contracts, property-based tests, Zod validation. Use when testing API or service boundaries."
-  },
-  {
-    "url": "/docs/reference/skills/testing-llm",
-    "title": "Testing LLM",
-    "description": "LLM testing patterns: mocked responses, DeepEval and RAGAS evaluation, structured output checks, agentic tests. Use when testing AI features."
-  },
-  {
-    "url": "/docs/reference/skills/testing-perf",
-    "title": "Testing Perf",
-    "description": "Load and performance tests with k6 and Locust, plus pytest speed (xdist). Use when writing load tests or speeding up a test suite."
-  },
-  {
     "url": "/docs/reference/skills/testing-unit",
     "title": "Testing Unit",
     "description": "Unit test patterns: AAA, parametrized tests, fixture scope, MSW or VCR network mocks, data factories, for Vitest, Jest and pytest. Use when writing unit tests or setting up mocks and fixtures."
@@ -1128,7 +1088,7 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
   {
     "url": "/docs/reference/skills/verify/references",
     "title": "Verify: References",
-    "description": "17 references for the Verify skill: Alternative Comparison; Background task contract: never wait unconditionally; Claude Code; Grading Rubric; Orchestration Mode; Policy As Code; Progressive And Partial Results; Quality Model; Reachability Proof; Report Template; Streak Gate; Task Management; Verification Checklist; Verification Manifest; Verification Phases; Versions; Visual Capture"
+    "description": "18 references for the Verify skill: Alternative Comparison; Background task contract: never wait unconditionally; Claude Code; Grading Rubric; Orchestration Mode; Policy As Code; Progressive And Partial Results; Quality Model; Reachability Proof; Report Template; Streak Gate; Task Management; Verification Checklist; Verification Manifest; Verification Phases; Require evidence verification and discover edge cases through property-based testing with Hypothesis; Versions; Visual Capture"
   },
   {
     "url": "/docs/reference/skills/verify/rules",
@@ -1228,7 +1188,7 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
   {
     "url": "/docs/skills/dependency-graph",
     "title": "Skill Dependency Graph",
-    "description": "Interactive visualization of how OrchestKit's 59 skills connect through dependency relationships."
+    "description": "Interactive visualization of how OrchestKit's 51 skills connect through dependency relationships."
   },
   {
     "url": "/docs/skills",
@@ -1243,7 +1203,7 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
   {
     "url": "/docs/skills/reference-skills",
     "title": "Reference Skills",
-    "description": "The 21 user-invocable:false skills auto-injected into agent context, the knowledge library behind OrchestKit agents."
+    "description": "The 13 user-invocable:false skills auto-injected into agent context, the knowledge library behind OrchestKit agents."
   },
   {
     "url": "/docs/skills/skill-composition",

@@ -114,5 +114,5 @@ graceful shutdown handling, circuit breakers and timeouts on every external call
 point-in-time recovery enabled, and multi-AZ deployment. Circuit breakers, retries and
 timeouts are owned by the in-repo `distributed-systems` skill; the rest are checks this
 skill still expects before a release goes out.
-Upstream: the in-repo `ork:testing-perf`, `ork:security-patterns` and
+Upstream: the in-repo `ork:security-patterns` and
 `ork:distributed-systems` skills

@@ -95,16 +95,6 @@ export const GRAPH_NODES: SkillGraphNode[] = [
     "usedByCount": 0
   },
   {
-    "id": "code-review-playbook",
-    "label": "Code Review Playbook",
-    "type": "reference",
-    "complexity": "low",
-    "category": "testing",
-    "hasDeps": false,
-    "depCount": 0,
-    "usedByCount": 0
-  },
-  {
     "id": "commit",
     "label": "Commit",
     "type": "command",
@@ -162,16 +152,6 @@ export const GRAPH_NODES: SkillGraphNode[] = [
     "category": "workflow",
     "hasDeps": true,
     "depCount": 2,
-    "usedByCount": 0
-  },
-  {
-    "id": "database-patterns",
-    "label": "Database Patterns",
-    "type": "reference",
-    "complexity": "medium",
-    "category": "backend",
-    "hasDeps": false,
-    "depCount": 0,
     "usedByCount": 0
   },
   {
@@ -305,16 +285,6 @@ export const GRAPH_NODES: SkillGraphNode[] = [
     "usedByCount": 0
   },
   {
-    "id": "github-operations",
-    "label": "Github Operations",
-    "type": "reference",
-    "complexity": "medium",
-    "category": "other",
-    "hasDeps": false,
-    "depCount": 0,
-    "usedByCount": 0
-  },
-  {
     "id": "glyph",
     "label": "Glyph",
     "type": "command",
@@ -425,16 +395,6 @@ export const GRAPH_NODES: SkillGraphNode[] = [
     "usedByCount": 0
   },
   {
-    "id": "quality-gates",
-    "label": "Quality Gates",
-    "type": "reference",
-    "complexity": "max",
-    "category": "other",
-    "hasDeps": false,
-    "depCount": 0,
-    "usedByCount": 0
-  },
-  {
     "id": "release-sync",
     "label": "Release Sync",
     "type": "command",
@@ -453,16 +413,6 @@ export const GRAPH_NODES: SkillGraphNode[] = [
     "hasDeps": true,
     "depCount": 2,
     "usedByCount": 1
-  },
-  {
-    "id": "scope-appropriate-architecture",
-    "label": "Scope Appropriate Architecture",
-    "type": "reference",
-    "complexity": "low",
-    "category": "other",
-    "hasDeps": false,
-    "depCount": 0,
-    "usedByCount": 0
   },
   {
     "id": "security-patterns",
@@ -508,36 +458,6 @@ export const GRAPH_NODES: SkillGraphNode[] = [
     "id": "testing-e2e",
     "label": "Testing E2E",
     "type": "command",
-    "complexity": "medium",
-    "category": "testing",
-    "hasDeps": false,
-    "depCount": 0,
-    "usedByCount": 0
-  },
-  {
-    "id": "testing-integration",
-    "label": "Testing Integration",
-    "type": "reference",
-    "complexity": "medium",
-    "category": "testing",
-    "hasDeps": false,
-    "depCount": 0,
-    "usedByCount": 0
-  },
-  {
-    "id": "testing-llm",
-    "label": "Testing LLM",
-    "type": "reference",
-    "complexity": "medium",
-    "category": "testing",
-    "hasDeps": false,
-    "depCount": 0,
-    "usedByCount": 0
-  },
-  {
-    "id": "testing-perf",
-    "label": "Testing Perf",
-    "type": "reference",
     "complexity": "medium",
     "category": "testing",
     "hasDeps": false,

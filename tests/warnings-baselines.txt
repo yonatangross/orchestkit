@@ -23,6 +23,8 @@
 # warning is gone. LOWERED E2E 102 -> 101 (CI run 47337837732 measured 101).
 # 2026-12-06 ideal pass (#5611): two skill warnings are gone. LOWERED Skills 254 -> 252 and the
 # runner's WARNINGS_BASELINE 255 -> 253 (CI job 146005155205 measured 252 and 253).
+# 2026-12-09 eight unreachable hidden skills deleted: LOWERED Skills 190 -> 168 and the
+# runner's WARNINGS_BASELINE 190 -> 168 (measured on a local quick run).
 Static Analysis Suite=0
 CI Meta=0
 Indexes=0
@@ -39,7 +41,7 @@ External Installation=0
 Feedback System=0
 # 2026-12-08 hidden skills deleted (#5656) on top of the diet cut: LOWERED E2E 63 -> 57 and Skills 202 -> 190 (full run measured 57 and 190).
 E2E=57
-Skills=190
+Skills=168
 Agents=0
 Subagents=0
 Manifests=0

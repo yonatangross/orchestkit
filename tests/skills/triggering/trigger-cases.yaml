@@ -118,19 +118,6 @@ skills:
       - "commit my changes"
       - "create a PR"
 
-  github-operations:
-    should_trigger:
-      - "set up a branching strategy"
-      - "how should I handle git branches"
-      - "create a milestone for v8"
-      - "list open issues in milestone"
-      - "set up git workflow"
-    should_not_trigger:
-      - "deploy to production"
-      - "write unit tests"
-      - "fix this bug"
-      - "run the linter"
-
   analytics:
     should_trigger:
       - "show me analytics"

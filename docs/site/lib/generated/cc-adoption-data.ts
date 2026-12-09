@@ -2390,9 +2390,7 @@ export const ADOPTION_WAVES: AdoptionWave[] = [
         "category": "new_attr",
         "description": "GitLab merge requests now render as MR !N in the collapsed tool summary and refresh the footer MR badge.",
         "gapScore": 5,
-        "affectedSkills": [
-          "github-operations"
-        ]
+        "affectedSkills": []
       }
     ]
   },
@@ -5059,4 +5057,4 @@ export const CC_SUPPORT = {
 } as const;
 
 /** sha256 (first 12 hex) of the two source files above, in that order. */
-export const SOURCE_DIGEST = "535741496436" as const;
+export const SOURCE_DIGEST = "a6531f5fa5d8" as const;

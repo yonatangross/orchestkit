@@ -44,7 +44,7 @@
     },
     "git_protection": {
       "description": "Git branch protection errors",
-      "related_skills": ["git-workflow", "github-operations"]
+      "related_skills": ["git-workflow"]
     },
     "py_import": {
       "description": "Python import/module errors",
