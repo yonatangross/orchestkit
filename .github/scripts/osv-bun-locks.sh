@@ -12,7 +12,11 @@
 # What it scans: every tracked bun.lock, found with git, so a tree is covered the day its lock is
 # added. A tracked bun.lockb (the old binary lock) is CANNOT AUDIT: osv-scanner cannot read it.
 # With no bun.lock tracked the run is clean only when package-lock.json files are tracked (the npm
-# gate has the tree); with no lockfile of either kind it is CANNOT AUDIT.
+# gate has the tree) AND --prove-red was given AND the planted control was scanned (packages > 0) and
+# came back red in the same run: a pass that scanned no real lock must still show the scanner works.
+# Without --prove-red, or with a control that did not run red, it is CANNOT AUDIT. With no lockfile
+# of either kind it is CANNOT AUDIT. A bun.lock or bun.lockb tracked under node_modules is CANNOT
+# AUDIT too: it is never scanned and the update bot ignores that path, so it must be untracked.
 #
 # No narrowing: every event scans every bun.lock in full, and an advisory at or above the level
 # fails wherever it is. (The npm gate defers a moderate advisory in a package a pull request does
@@ -39,8 +43,9 @@
 #   0  every bun.lock was scanned and no advisory at or above the level is left
 #   1  at least one advisory at or above the level is not allowlisted (a HIT)
 #   2  the scan could not be completed (CANNOT AUDIT): no scanner, a scanner error after retries,
-#      no usable report, zero packages in a lockfile, a bun.lockb, an unreadable allowlist, no
-#      lockfile of any kind, or a planted fixture that came back clean. Never a pass.
+#      no usable report, zero packages in a lockfile, a bun.lockb, a lock tracked under node_modules,
+#      an unreadable allowlist, no lockfile of any kind, no bun.lock without a proven control, or a
+#      planted fixture that came back clean. Never a pass.
 # When both happen, 2 wins, and the summary lists the hits and the errors.
 #
 # Summary JSON (--summary-out), the shape .github/scripts/open-audit-issue.sh reads:
@@ -107,6 +112,7 @@ LOCKS=()            # absolute paths of the bun.lock files to scan
 LABELS=()           # the same files, relative to the root, for output
 BINARY_LOCKS=()
 NPM_LOCKS=0
+ZERO_REAL_OK=0      # 1 when no bun.lock is tracked and the run may pass only on a proven control
 
 # record_error <label> <message>: one CANNOT AUDIT entry, kept for the summary.
 record_error() {
@@ -121,7 +127,10 @@ if [[ "${#DIRS[@]}" -eq 0 ]]; then
   if git -C "$ROOT" ls-files -- 'bun.lock' '*/bun.lock' 'bun.lockb' '*/bun.lockb' > "$WORK/locks.txt" 2> "$WORK/git.err"; then
     while IFS= read -r lock; do
       case "$lock" in
-        ''|node_modules/*|*/node_modules/*) continue ;;
+        '') continue ;;
+        node_modules/*|*/node_modules/*)
+          record_error "$lock" "a lockfile is tracked under node_modules: this scan never reads that path and the update bot ignores it, so the lock would sit outside every gate. Untrack it"
+          ;;
         *.lockb) BINARY_LOCKS+=("$lock") ;;
         *) LOCKS+=("$ROOT/$lock"); LABELS+=("$lock") ;;
       esac
@@ -169,7 +178,13 @@ for b in ${BINARY_LOCKS[@]+"${BINARY_LOCKS[@]}"}; do
 done
 if [[ "${#LOCKS[@]}" -eq 0 && -z "$DISCOVERY_FAILED" ]]; then
   if [[ "${#DIRS[@]}" -eq 0 && "$NPM_LOCKS" -gt 0 ]]; then
-    echo "  no bun.lock is tracked; the $NPM_LOCKS tracked package-lock.json file(s) are judged by the npm audit gate"
+    if [[ "$PROVE_RED" -eq 1 ]]; then
+      ZERO_REAL_OK=1
+      echo "  no bun.lock is tracked; the $NPM_LOCKS tracked package-lock.json file(s) are judged by the npm audit gate."
+      echo "  This run passes only if the planted control below was scanned (packages > 0) and came back red."
+    else
+      record_error "(tree)" "no bun.lock is tracked and --prove-red was not given, so this run scanned nothing and shows nothing about the scanner. Run it with --prove-red"
+    fi
   else
     record_error "(tree)" "no bun.lock and no package-lock.json is tracked under $ROOT, nothing to examine"
   fi
@@ -340,6 +355,16 @@ if [[ -n "$FIXTURE_LOCK" ]]; then
     '{package: $pkg, examined: $n, advisories: ([.[] | select(.dir == $dir) | .id] | unique)}' "$WORK/found.unique.json" > "$WORK/fixture.json"
   if [[ "$SCANNER_OK" -eq 1 && "$FIXTURE_EXAMINED" -gt 0 && "$(jq -r '.advisories | length' "$WORK/fixture.json")" -eq 0 ]]; then
     record_error "$FIXTURE_LABEL" "the planted fixture ($FIXTURE_PACKAGE) produced no advisory, so this run cannot prove the scan still finds a known red"
+  fi
+fi
+
+if [[ "$ZERO_REAL_OK" -eq 1 ]]; then
+  # The vacuity guard: with no real lock the only evidence the scan works is the control. It must
+  # have been read (a package count above zero) and must have produced an advisory in THIS run.
+  control_advisories="$(jq -r '(.advisories // []) | length' "$WORK/fixture.json" 2> /dev/null || echo 0)"
+  case "$control_advisories" in ''|*[!0-9]*) control_advisories=0 ;; esac
+  if [[ "$FIXTURE_EXAMINED" -le 0 || "$control_advisories" -eq 0 ]]; then
+    record_error "$FIXTURE_LABEL" "no bun.lock is tracked and the planted control did not come back red (packages $FIXTURE_EXAMINED, advisories $control_advisories), so nothing in this run shows the scan works"
   fi
 fi
 
