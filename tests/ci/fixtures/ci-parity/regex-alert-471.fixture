@@ -1,0 +1,6 @@
+// The script-tag regex CodeQL flagged as js/bad-tag-filter alert 471 (#5679): it has the i flag, but the
+// end tag is closed right after its name, so it does not match </script\t\n bar>. Kept as a fixture.
+export function inlineScripts(html: string): string[] {
+	const scripts = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script\s*>/gi)].map((m) => m[1]);
+	return scripts;
+}

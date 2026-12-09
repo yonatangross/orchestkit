@@ -1,0 +1,2 @@
+// A script-tag pattern built with new RegExp from a string: no i flag and an end tag closed early.
+export const SCRIPTS = new RegExp("<script>([\\s\\S]*?)</script>", "g");

@@ -1,0 +1,10 @@
+// The form that merged on main (docs/site/__tests__/helpers/lab-footer-script.ts), which CodeQL accepts:
+// any case on the opening tag, attributes allowed, and anything up to the > of the closing tag. Kept as a
+// fixture, with two unrelated regexes and a division that the proxy must not read as a script-tag regex.
+export function inlineScripts(html: string): string[] {
+	const half = html.length / 2 / 1;
+	const tags = html.match(/<div class="x">/);
+	const word = /\bscripts?\b/i.test(html);
+	void half; void tags; void word;
+	return [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script\b[^>]*>/gi)].map((m) => m[1]);
+}

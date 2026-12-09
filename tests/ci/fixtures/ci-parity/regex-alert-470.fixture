@@ -1,0 +1,6 @@
+// The script-tag regex CodeQL flagged as js/bad-tag-filter alert 470 (#5679): no i flag, so it does not
+// match upper case <SCRIPT> tags. Kept as a fixture (not a .ts file) so it is never scanned as source.
+export function inlineScripts(html: string): string[] {
+	const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]);
+	return scripts;
+}
