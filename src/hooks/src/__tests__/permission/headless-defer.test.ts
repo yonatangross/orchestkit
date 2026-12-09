@@ -624,6 +624,23 @@ describe('headless-defer', () => {
       expect(mockOutputDefer).not.toHaveBeenCalled();
     });
 
+    // Codex review of #5679 at 948a408b: the first stage of a pipeline can transform the text just as a
+    // middle one can, so a heredoc or here-string read by a program that is not cat or tee, and sent on to a
+    // shell, is held as running text that is not in the command.
+    it.each([
+      ['a transformer that reads the heredoc', "sed s/hi/rm/ <<'EOF' | bash\necho hi\nEOF"],
+      ['a transformer that reads a here-string', "tr a-z A-Z <<< 'echo hi' | sh"],
+    ])('holds %s', (_name, command) => {
+      headlessDefer(makeInput('Bash', command), testCtx);
+      expect(mockOutputDefer).toHaveBeenCalledTimes(1);
+      expect(mockOutputDefer).toHaveBeenCalledWith(expect.stringContaining('not in the command'));
+    });
+
+    it('does not hold a harmless heredoc that goes through cat to bash', () => {
+      headlessDefer(makeInput('Bash', "cat <<'EOF' | bash\necho hi\nEOF"), testCtx);
+      expect(mockOutputDefer).not.toHaveBeenCalled();
+    });
+
     it('lets a wildcard span lines in an added pattern', () => {
       process.env.ORCHESTKIT_DEFER_TOOLS = 'Bash(make *-prod)';
       headlessDefer(makeInput('Bash', 'make deploy\n-prod'), testCtx);

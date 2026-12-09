@@ -146,7 +146,8 @@ const PASSTHROUGH = new Set(['cat', 'tee']);
 
 /** Whether a shell later in the same pipeline reads this segment's output as its script, and whether a program on the way may rewrite it. */
 function pipelineToShell(segments: Segment[], at: number): { shell: boolean; rewritten: boolean } {
-  let rewritten = false;
+  // The stage that reads the text counts too: `sed s/x/y/ <<EOF | bash` rewrites it before the shell runs it.
+  let rewritten = !PASSTHROUGH.has(programOf(segments[at].words).program);
   for (let k = at + 1; k < segments.length && segments[k - 1].piped; k++) {
     const { program, args } = programOf(segments[k].words);
     if (SHELLS.has(program) && readsScriptFromStdin(args)) return { shell: true, rewritten };
