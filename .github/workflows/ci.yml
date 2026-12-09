@@ -376,6 +376,12 @@ jobs:
         with:
           node-version-file: .nvmrc
 
+      # Bun move, step 3: a mod whose lock is bun.lock installs with Bun, the rest still use npm ci.
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6  # v2.2.0
+        with:
+          bun-version: 1.4.5
+
       - name: Install Claude Code CLI
         run: |
           # Pinned to the mod API version (2.1.300), not the supported floor
@@ -401,7 +407,18 @@ jobs:
             echo "claude plugin validate $dir"
             claude plugin validate "$dir" || status=1
             if [ -f "$dir/package.json" ]; then
-              npm ci --prefix "$dir" --no-audit --no-fund || status=1
+              # Exactly one lock per mod: bun.lock (frozen Bun install) or package-lock.json (npm ci).
+              if [ -f "$dir/bun.lock" ] && [ -f "$dir/package-lock.json" ]; then
+                echo "::error::mod $name has both bun.lock and package-lock.json; keep one"
+                status=1
+              elif [ -f "$dir/bun.lock" ]; then
+                bun install --cwd "$dir" --frozen-lockfile --ignore-scripts || status=1
+              elif [ -f "$dir/package-lock.json" ]; then
+                npm ci --prefix "$dir" --no-audit --no-fund || status=1
+              else
+                echo "::error::mod $name has no lockfile (bun.lock or package-lock.json)"
+                status=1
+              fi
               (cd "$dir" && npx tsc --noEmit) || status=1
               (cd "$dir" && npx vitest run) || status=1
             else
