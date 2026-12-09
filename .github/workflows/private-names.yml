@@ -1,0 +1,89 @@
+# Private names: this repository is public, so a private client codename must
+# not enter it. The check holds sha256 digests of lowercased words only, and
+# prints only where a name was found, never the name and never a path that
+# holds one (that path shows as "file #N").
+#
+# Trigger is pull_request_target, so this YAML, the script and the digest list
+# all come from the BASE branch tip, never from the PR: a PR cannot weaken the
+# check that judges it by editing the script, the list or this job (the
+# standards-gate.yml pattern). The PR head is fetched with git as DATA ONLY,
+# credential-free. Nothing from it is executed, sourced or installed, and no
+# step uses it as a working directory.
+#
+# It reads what a PR adds: added and renamed paths, added lines, every commit
+# message, the PR title and body, and the branch name. `edited` re-runs it when
+# the title or body changes.
+#
+# Bootstrap: a pull_request_target workflow runs from the base, so the PR that
+# adds this file is not checked by it. Its first run is the next PR after it
+# merges. Add "Private names" to the required checks after that.
+#
+# zizmor dangerous-triggers: accepted by design, for the same reason as
+# standards-gate.yml (head as data only, contents: read, no secret).
+name: Private names
+
+on:
+  pull_request_target: # zizmor: ignore[dangerous-triggers]
+    types: [opened, synchronize, reopened, ready_for_review, edited]
+    branches: [main]
+
+permissions: {}
+
+concurrency:
+  group: private-names-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  private-names:
+    name: Private names
+    runs-on: ubuntu-latest
+    # Measured 0.69 s per changed file, so a 2000 file PR takes about 23 minutes.
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    steps:
+      - name: Trusted check (base branch tip, same commit as this YAML)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          path: trusted
+          persist-credentials: false
+
+      - name: PR head as data (commit history, never executed)
+        env:
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PR_NUM: ${{ github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+          git init -q head
+          git -C head remote add origin "https://github.com/${GITHUB_REPOSITORY}"
+          if ! git -C head -c credential.helper= fetch -q --no-tags --filter=blob:none origin "${BASE_SHA}" "${HEAD_SHA}"; then
+            git -C head -c credential.helper= fetch -q --no-tags --filter=blob:none origin "${BASE_SHA}" "refs/pull/${PR_NUM}/head"
+          fi
+          git -C head cat-file -e "${HEAD_SHA}^{commit}" || {
+            echo "::error title=private names::the PR head commit is not available; rerun the check"
+            exit 1
+          }
+          git -C head cat-file -e "${BASE_SHA}^{commit}"
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+
+      # The title, body and branch are attacker-controlled text and may hold the very
+      # name being checked. The runner prints a step's env into the public log, so they
+      # never go through env or arguments: the script reads them from the event payload
+      # file. Only the two commit ids (not private) are passed in env.
+      - name: Check paths, lines, commit messages, title, body and branch
+        env:
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: >-
+          python3 trusted/scripts/ci/check-private-names.py
+          --repo head
+          --base "${BASE_SHA}"
+          --head "${HEAD_SHA}"
+          --hashes trusted/scripts/ci/private-names.sha256
+          --event "${GITHUB_EVENT_PATH}"
+          --stop-commands

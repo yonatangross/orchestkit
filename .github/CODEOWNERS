@@ -17,3 +17,8 @@
 /scripts/ci/heavy-scope.sh @yonatangross
 /scripts/ci/rp-diff-gate-decision.sh @yonatangross
 /scripts/ci/check-lean-ci-wiring.py @yonatangross
+
+# The private-names check: its script, its digest list and its workflow.
+/scripts/ci/check-private-names.py @yonatangross
+/scripts/ci/private-names.sha256 @yonatangross
+/.github/workflows/private-names.yml @yonatangross
