@@ -8,7 +8,7 @@ context: inherit
 metadata:
   category: mcp
   upstream-package: "@json-render/mcp"
-  upstream-version-tested: "0.23.2"
+  upstream-version-tested: "0.24.0"
   version: "1.1.0"
   author: "OrchestKit"
   complexity: "medium"
