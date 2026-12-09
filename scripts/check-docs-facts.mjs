@@ -57,7 +57,7 @@ export const GOVERNED = [
   `${DOCS_REL}/hooks/spotlights/unified-dispatchers.mdx`,
   `${DOCS_REL}/foundations/mcp-servers.mdx`,
   `${DOCS_REL}/troubleshooting/faq.mdx`,
-  `${DOCS_REL}/getting-started/claude-code.mdx`,
+  `${DOCS_REL}/getting-started/claude-code/index.mdx`,
   `${DOCS_REL}/getting-started/configuration.mdx`,
   'README.md',
   // Skill sources are copied into generated MDX, where a stamp marker would break, so they

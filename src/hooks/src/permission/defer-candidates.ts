@@ -37,9 +37,22 @@ const XARGS_VALUED = new Set(['-I', '-n', '-P', '-L', '-d', '-E', '-s', '-a', '-
 /** How deep nested commands are read before the rest is treated as unreadable. */
 const MAX_DEPTH = 5;
 /** A word that is only an expansion: `$CMD`, `${CMD}`, `$(...)`. `$HOME/bin/x` is a path, not this. */
-const BARE_EXPANSION = /^(?:\$\{[^}]*\}|\$[A-Za-z_][A-Za-z0-9_]*|\$\([^]*\))$/;
+const BARE_EXPANSION = /^(?:\$\{[^}]*\}|\$[A-Za-z_][A-Za-z0-9_]*|\$\([\s\S]*\))$/;
 
 const plain = (text: string): string => text.replaceAll(LITERAL_DOLLAR, '$');
+
+/** An assignment `NAME=value` at the start of a word. The value may be quoted, escaped or a substitution. */
+const ASSIGNMENT = /(^|[\s;&|(])([A-Za-z_][A-Za-z0-9_]*)=(?:'[^']*'|"(?:[^"\\]|\\.)*"|\$\((?:[^()]|\([^()]*\))*\)|\\.|[^\s;&|()'"\\])*/g;
+
+/**
+ * What the approver and the hook log see. The value of every assignment is replaced, so an inline
+ * credential (`TOKEN=x cmd`, `env TOKEN=x cmd`, `bash -c 'TOKEN=x cmd'`) never reaches the reason.
+ * Only the shown text is redacted; matching reads the real text.
+ */
+const redact = (text: string): string => text.replace(ASSIGNMENT, '$1$2=***');
+
+/** The text a shell expands in an unquoted heredoc body: `\$` and a backslashed backtick are literal. */
+const liveBody = (body: string): string => body.replaceAll('\\$', LITERAL_DOLLAR).replaceAll('\\`', '\u0001');
 
 /** The bodies of the live `$(...)` in a word, balanced, with quotes read as text. */
 function substitutionBodies(word: string): string[] {
@@ -97,9 +110,9 @@ function isLookup(skipped: string[]): boolean {
 
 function scan(command: string, depth: number, nested: boolean, out: Candidates): void {
   const whole = command.trim();
-  if (whole) out.found.push({ text: whole, source: whole });
+  if (whole) out.found.push({ text: whole, source: redact(whole) });
   if (depth >= MAX_DEPTH) {
-    out.opaque ??= whole;
+    out.opaque ??= redact(whole);
     return;
   }
   for (const body of backtickBodies(command)) scan(body, depth + 1, true, out);
@@ -109,17 +122,26 @@ function scan(command: string, depth: number, nested: boolean, out: Candidates):
     // A line the reader cannot parse: split on the same separators instead.
     for (const part of command.split(/\n|;|&&|\|\||\|/)) {
       const trimmed = part.trim();
-      if (trimmed) out.found.push({ text: trimmed, source: trimmed });
+      if (trimmed) out.found.push({ text: trimmed, source: redact(trimmed) });
     }
     return;
   }
 
-  const runsShell = segments.some((segment) => SHELLS.has(programOf(segment.words).program));
-  for (const segment of segments) {
+  for (const [at, segment] of segments.entries()) {
     for (const word of [...segment.words, ...segment.writes, ...segment.hereStrings]) {
       for (const body of substitutionBodies(word)) scan(body, depth + 1, true, out);
     }
-    if (runsShell) {
+    // The shell that reads this command expands an unquoted heredoc body (`$(...)`, backticks), so what
+    // is inside runs whoever the recipient is. A quoted delimiter keeps the body literal.
+    segment.heredocBodies.forEach((body, i) => {
+      if (!segment.heredocExpands[i]) return;
+      const live = liveBody(body);
+      for (const inner of [...substitutionBodies(live), ...backtickBodies(live)]) scan(inner, depth + 1, true, out);
+    });
+    // The recipient runs the text itself only when it is a shell reading its stdin: this segment's
+    // program, or the program the segment's output is piped into.
+    const next = segments[at + 1];
+    if (SHELLS.has(programOf(segment.words).program) || (segment.piped && next !== undefined && SHELLS.has(programOf(next.words).program))) {
       // A `$` that was single quoted here is live in the shell that reads this text.
       for (const text of segment.hereStrings) scan(plain(text), depth + 1, true, out);
       for (const text of segment.heredocBodies) scan(text, depth + 1, true, out);
@@ -127,7 +149,7 @@ function scan(command: string, depth: number, nested: boolean, out: Candidates):
 
     const { program, args } = programOf(segment.words);
     if (!program) continue;
-    const source = command.slice(segment.start, segment.end).trim();
+    const source = redact(command.slice(segment.start, segment.end).trim());
     const programAt = segment.words.length - args.length - 1;
     if (isLookup(segment.words.slice(0, programAt))) continue;
     out.found.push({ text: plain([program, ...args].join(' ')), source });
