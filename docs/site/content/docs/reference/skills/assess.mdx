@@ -238,7 +238,7 @@ The Phase 2 workflow returns once, so show every dimension's score from its resu
 
 ## Phase 2: Quality Rating (7 Dimensions)
 
-Rate each dimension 0-10 with weighted composite score. Load `Read("../quality-gates/references/unified-scoring-framework.md")` for dimensions, weights, grade interpretation, and per-dimension criteria. Load `Read("references/quality-model.md")` for assess-specific overrides.
+Rate each dimension 0-10 with weighted composite score. Load `Read("references/unified-scoring-framework.md")` for dimensions, weights, grade interpretation, and per-dimension criteria. Load `Read("references/quality-model.md")` for assess-specific overrides.
 
 Do NOT hand-roll the assessors. Run the executor, which owns Phases 2 and 2.5:
 
@@ -420,7 +420,7 @@ Rules:
 
 ## 💡 Grade Interpretation
 
-Load `Read("../quality-gates/references/unified-scoring-framework.md")` for grade thresholds and scoring criteria.
+Load `Read("references/unified-scoring-framework.md")` for grade thresholds and scoring criteria.
 
 ---
 
@@ -455,8 +455,6 @@ Done means all of these hold:
 ## 📜 Related Skills
 
 - `ork:verify` - Post-implementation verification
-- `ork:code-review-playbook` - Code review patterns
-- `ork:quality-gates` - Task complexity assessment, gate patterns
 
 ---
 
@@ -635,7 +633,7 @@ Action: Decompose into subtasks before starting
 
 ---
 
-## References (12)
+## References (14)
 
 ### Adversarial Refutation
 
@@ -653,7 +651,7 @@ isolated-spawn rules. This file only supplies what's assess-specific.
 | Engine concept | assess binding |
 |----------------|----------------|
 | "finding" | a per-dimension 0-10 score from Phase 2 (`02-evaluation.json`) |
-| rubric | `quality-gates/references/unified-scoring-framework.md` + `references/quality-model.md` |
+| rubric | `references/unified-scoring-framework.md` + `references/quality-model.md` |
 | refuter agent | the same `subagent_type` that scored the dimension (code-quality-reviewer / security-auditor / *-performance-engineer / test-generator), spawned blind |
 | code artifact | the Phase 1.5 scoped file list (`references/scope-discovery.md`) + the ≤12-tool-call budget |
 | ledger | `02b-refutation.json` (new Phase Handoffs row) |
@@ -1126,6 +1124,70 @@ Priority <1.0  = Backlog or skip
 ```
 
 
+### Langfuse V4
+
+# Langfuse Python SDK v4 for eval harnesses
+
+Verified against `langfuse-python` `main` (`start_observation`, `run_experiment`, `run_batched_evaluation`). Migration note: v4 removed `Langfuse.client`, `DatasetItem.link()`, and the v2/v3 `langfuse.trace()` / `trace.generation()` / `trace.span()` builders. Failures from those calls were logged at debug and a harness could exit 0 after processing nothing. Do not generate the removed calls except inside a migration note.
+
+## Trace
+
+```python
+from langfuse import get_client, observe, propagate_attributes
+
+@observe(name="eval-item")
+def score_item(item):
+    langfuse = get_client()
+    with propagate_attributes(metadata={"dataset_item": item.id}):
+        with langfuse.start_as_current_observation(name="grade", as_type="evaluator") as obs:
+            obs.update(output={"score": 1})
+            return 1
+```
+
+`start_observation` returns a span object, not a context manager, putting it inside `with` raises `TypeError` ("does not support the context manager protocol" on 3.11+). The `with` form is `start_as_current_observation`. Prefer `@observe` when the function boundary is the span, but never around `run_experiment` itself: it copies one context for every item, so all item spans would share a single trace_id.
+
+## Dataset run
+
+```python
+langfuse = get_client()
+dataset = langfuse.get_dataset("golden")
+
+def task(*, item, **kwargs):
+    return score_item(item)
+
+result = dataset.run_experiment(name="golden-v4", task=task)
+```
+
+Local items, no remote dataset: `langfuse.run_experiment(name="...", data=[...], task=task)`, the kwarg is `data`, not `dataset`.
+
+Existing traces, not a dataset: `langfuse.run_batched_evaluation(scope="traces", mapper=to_inputs, evaluators=[...])`. That reader still talks to the platform v3 traces API. Do not use it as a substitute for `dataset.run_experiment` on a golden set.
+
+## Throughput assertion (required)
+
+A harness that swallows the old API and reports success is worse than a red run. After `run_experiment`, always fail on zero processed items; a remote `dataset.run_experiment` must also have recorded a dataset run:
+
+```python
+items = list(getattr(result, "item_results", None) or [])
+if len(items) == 0:
+    raise RuntimeError("eval no-op: items=0")
+# Remote dataset rows wrap a DatasetItem (dataset_id lives on row.item);
+# the run also records a dataset_run_id on the row. Local
+# run_experiment(data=[...]) rows carry neither. Key on the item shape,
+# not on whether a variable named `dataset` exists: get_dataset raises
+# rather than returning None, a local-only harness has no such variable
+# at all, and a dataset fetched only to build the data= list would
+# false-fail a good run.
+remote_items = [
+    row for row in items if getattr(getattr(row, "item", None), "dataset_id", None)
+]
+run_ids = {row.dataset_run_id for row in remote_items if getattr(row, "dataset_run_id", None)}
+if remote_items and len(run_ids) == 0:
+    raise RuntimeError(f"eval no-op: dataset_runs={len(run_ids)}")
+```
+
+Same bar for `run_batched_evaluation`: the returned processed count must be greater than zero. Zero items is a failed harness, not a quiet pass.
+
+
 ### Orchestration Mode
 
 # Orchestration Mode Selection
@@ -1245,8 +1307,8 @@ See [scoring-rubric.md](#scoring-rubric) for full report template.
 
 Uses the unified scoring framework with 7 base dimensions (no Visual).
 
-> **Canonical source**: `quality-gates/references/unified-scoring-framework.md`
-> Load: `Read("${CLAUDE_PLUGIN_ROOT}/skills/quality-gates/references/unified-scoring-framework.md")`
+> **Canonical source**: `references/unified-scoring-framework.md`
+> Load: `Read("${CLAUDE_PLUGIN_ROOT}/skills/assess/references/unified-scoring-framework.md")`
 
 ## assess-Specific Overrides
 
@@ -1574,6 +1636,159 @@ Detailed scoring guidelines for each quality dimension.
 
 ### Score 0: Broken
 - No tests or tests don't run
+
+
+### Unified Scoring Framework
+
+# Unified Scoring Framework
+
+Canonical scoring reference shared by `assess`, `verify`, and any skill that produces quality scores. Single source of truth, other skills reference this file instead of defining their own.
+
+## Base Dimensions (7)
+
+| Dimension | Base Weight | What It Measures |
+|-----------|-------------|------------------|
+| Correctness | 0.15 | Functional accuracy, edge cases, error handling |
+| Maintainability | 0.15 | Readability, complexity, naming, single responsibility |
+| Performance | 0.12 | Algorithm efficiency, caching, async, latency |
+| Security | 0.20 | OWASP Top 10, input validation, secrets, CVEs |
+| Scalability | 0.10 | Horizontal scaling, statelessness, load patterns |
+| Testability | 0.13 | Coverage, assertion quality, test isolation |
+| Compliance | 0.15 | API contracts, UI contracts, schema validation |
+
+**Base Total: 1.00**
+
+## Extended Dimensions
+
+Skills may add dimensions beyond the base 7. When adding:
+
+1. Define the new dimension with its weight
+2. Scale all weights so total = 1.00
+3. Define scope rules for when the dimension is skipped
+4. When skipped, redistribute weight proportionally: `adjusted_weight = base_weight / (1.0 - skipped_weight)`
+
+### Simplicity Dimension (used by `brainstorm`, `assess`)
+
+| Dimension | Weight | What It Measures |
+|-----------|--------|------------------|
+| Simplicity | 0.10 | Net complexity change, does this simplify or add to the system? |
+
+**Scoring guide:**
+
+| Score | Criteria |
+|-------|----------|
+| 9-10 | Removes code/concepts while improving or maintaining the result |
+| 7-8 | Neutral complexity, replaces existing with equivalent simplicity |
+| 5-6 | Adds moderate complexity proportional to value delivered |
+| 3-4 | Adds significant complexity for marginal gain |
+| 0-2 | Adds ugly complexity, new abstractions, new concepts for little benefit |
+
+**Scope rule:** Active when evaluating design alternatives, architecture decisions, or refactoring approaches. Skip when reviewing existing code that isn't being compared against alternatives.
+
+> Inspired by [autoresearch](https://github.com/karpathy/autoresearch): "A small improvement that adds ugly complexity is not worth it. Removing something and getting equal or better results is a great outcome."
+
+### Visual Dimension (used by `verify`)
+
+| Dimension | Weight | What It Measures |
+|-----------|--------|------------------|
+| Visual | 0.10 | Layout correctness, a11y, content completeness, responsiveness |
+
+When Visual is active, base dimensions scale down by `1.0 / 1.10` factor. When skipped (API-only), base weights stay at 1.00.
+
+### Compliance Scope Rules
+
+| Scope | Compliance Covers |
+|-------|-------------------|
+| Backend-only | API compliance (contracts, schema validation, versioning) |
+| Frontend-only | UI compliance (design system, a11y, responsive) |
+| Full-stack | API + UI compliance (split evenly) |
+
+## Composite Score
+
+```
+composite = sum(dimension_score * adjusted_weight for each dimension)
+```
+
+Each dimension scored **0-10** with decimal precision. Composite is also 0-10.
+
+## Grade Thresholds
+
+| Score | Grade | Verdict | Action |
+|-------|-------|---------|--------|
+| 9.0-10.0 | A+ | EXCELLENT | Ship it |
+| 8.0-8.9 | A | GOOD | Ready for merge |
+| 7.0-7.9 | B | GOOD | Minor improvements optional |
+| 6.0-6.9 | C | ADEQUATE | Consider improvements |
+| 5.0-5.9 | D | NEEDS WORK | Improvements recommended |
+| 0.0-4.9 | F | CRITICAL | Do not merge |
+
+## Per-Dimension Scoring Criteria
+
+### Score Levels (all dimensions)
+
+| Range | Level | Description |
+|-------|-------|-------------|
+| 9-10 | Excellent | Exemplary, reference quality |
+| 7-8 | Good | Ready for merge, minor suggestions |
+| 5-6 | Adequate | Functional but needs improvement |
+| 3-4 | Poor | Significant issues, blocks merge |
+| 1-2 | Critical | Fundamental problems |
+| 0 | Broken | Does not function |
+
+### Scoring Rules
+
+**Incorrect** (no evidence):
+```
+Security: "looks fine" → 8/10
+Performance: "fast enough" → 7/10
+```
+
+**Correct** (evidence-based):
+```
+Security: "11/11 injection tests pass, 0 CVEs" → 9/10
+Performance: "p99 latency 142ms (budget: 300ms), 0 N+1" → 8.5/10
+```
+
+## Improvement Prioritization
+
+### Effort Scale (1-5)
+
+| Points | Effort | Description |
+|--------|--------|-------------|
+| 1 | Trivial | &lt; 15 minutes, single file change |
+| 2 | Low | 15-60 minutes, few files |
+| 3 | Medium | 1-4 hours, moderate scope |
+| 4 | High | 4-8 hours, significant refactoring |
+| 5 | Major | 1+ days, architectural change |
+
+### Impact Scale (1-5)
+
+| Points | Impact | Description |
+|--------|--------|-------------|
+| 1 | Minimal | Cosmetic, no functional change |
+| 2 | Low | Minor improvement, limited scope |
+| 3 | Medium | Noticeable quality improvement |
+| 4 | High | Significant quality or security gain |
+| 5 | Critical | Blocks shipping or fixes major vulnerability |
+
+### Priority Formula
+
+```
+priority = impact / effort
+```
+
+Higher ratio = do first. **Quick Wins**: Effort &lt;= 2 AND Impact &gt;= 4, always highlight at top.
+
+## Blocking Rules
+
+| Condition | Threshold | Action |
+|-----------|-----------|--------|
+| Composite below minimum | &lt; 6.0 (configurable) | BLOCK |
+| Security below minimum | &lt; 9.0 (fixed for every project, operator decision 2026-09-25) | BLOCK |
+| Any critical dimension | &lt; 3.0 | BLOCK |
+| Coverage below minimum | &lt; 70% (configurable) | WARN |
+
+Override via `.claude/policies/verification-policy.json`.
 
 
 

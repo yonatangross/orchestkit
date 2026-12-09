@@ -300,7 +300,7 @@ class TestFeedbackService:
 ## Integration
 - **Triggered by:** code-quality-reviewer (coverage check), CI pipeline
 - **Receives from:** backend-system-architect (new features to test)
-- **Skill references:** testing-unit, testing-e2e, testing-llm, testing-integration, testing-perf
+- **Skill references:** testing-unit, testing-e2e
 
 
 ## Status Protocol

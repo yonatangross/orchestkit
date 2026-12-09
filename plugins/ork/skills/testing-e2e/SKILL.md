@@ -248,7 +248,6 @@ upload, axe scans) now come from the vendor pages in the Upstream coverage table
 ## Related Skills
 
 - `testing-unit` - Unit testing patterns with mocking, fixtures, and data factories
-- `testing-integration` - API boundary and contract testing
 - `cover` - Generates the E2E tier when the suite does not exist yet
 - `verify` - Grades an existing suite and returns a merge verdict
 - `expect` - Diff-aware browser verification via agent-browser

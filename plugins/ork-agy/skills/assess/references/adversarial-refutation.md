@@ -12,7 +12,7 @@ isolated-spawn rules. This file only supplies what's assess-specific.
 | Engine concept | assess binding |
 |----------------|----------------|
 | "finding" | a per-dimension 0-10 score from Phase 2 (`02-evaluation.json`) |
-| rubric | `quality-gates/references/unified-scoring-framework.md` + `references/quality-model.md` |
+| rubric | `references/unified-scoring-framework.md` + `references/quality-model.md` |
 | refuter agent | the same `subagent_type` that scored the dimension (code-quality-reviewer / security-auditor / *-performance-engineer / test-generator), spawned blind |
 | code artifact | the Phase 1.5 scoped file list (`references/scope-discovery.md`) + the ≤12-tool-call budget |
 | ledger | `02b-refutation.json` (new Phase Handoffs row) |

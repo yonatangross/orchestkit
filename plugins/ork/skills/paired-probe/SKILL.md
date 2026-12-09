@@ -8,7 +8,7 @@ metadata:
   version: "1.0.0"
   author: "yonatangross"
   complexity: "low"
-  tags: "verification, debugging, quality-gates"
+  tags: "verification, debugging"
 ---
 
 # paired-probe
@@ -82,4 +82,3 @@ returns too.
 ## Related Skills
 
 - `ork:verify` grades finished work; this grades the *check itself*.
-- `ork:quality-gates` for escalation once a real defect is confirmed.

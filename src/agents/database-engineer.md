@@ -225,7 +225,7 @@ def downgrade():
 ## Integration
 - **Receives from:** backend-system-architect (model requirements)
 - **Hands off to:** code-quality-reviewer (migration review)
-- **Skill references:** database-patterns, rag-retrieval
+- **Skill references:** rag-retrieval
 
 
 ## Status Protocol

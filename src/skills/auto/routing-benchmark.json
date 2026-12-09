@@ -51,7 +51,7 @@
     { "id": "ver-03", "goal": "check that tests, lint, and types are green", "category": "verify", "route": "/ork:verify" },
     { "id": "ver-04", "goal": "validate the build is clean", "category": "verify", "route": "/ork:verify" },
 
-    { "id": "imp-01", "goal": "improve the code-review-playbook skill", "category": "improve-skill", "route": "evolution-gate" },
+    { "id": "imp-01", "goal": "improve the review-pr skill", "category": "improve-skill", "route": "evolution-gate" },
     { "id": "imp-02", "goal": "optimize the prompt for the security-auditor skill", "category": "improve-skill", "route": "evolution-gate" },
     { "id": "imp-03", "goal": "make the brainstorm SKILL.md produce better ideas", "category": "improve-skill", "route": "evolution-gate", "note": "needs benchmark + holdout first" },
 

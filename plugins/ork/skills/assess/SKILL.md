@@ -242,7 +242,7 @@ The Phase 2 workflow returns once, so show every dimension's score from its resu
 
 ## Phase 2: Quality Rating (7 Dimensions)
 
-Rate each dimension 0-10 with weighted composite score. Load `Read("../quality-gates/references/unified-scoring-framework.md")` for dimensions, weights, grade interpretation, and per-dimension criteria. Load `Read("references/quality-model.md")` for assess-specific overrides.
+Rate each dimension 0-10 with weighted composite score. Load `Read("references/unified-scoring-framework.md")` for dimensions, weights, grade interpretation, and per-dimension criteria. Load `Read("references/quality-model.md")` for assess-specific overrides.
 
 Do NOT hand-roll the assessors. Run the executor, which owns Phases 2 and 2.5:
 
@@ -424,7 +424,7 @@ Rules:
 
 ## 💡 Grade Interpretation
 
-Load `Read("../quality-gates/references/unified-scoring-framework.md")` for grade thresholds and scoring criteria.
+Load `Read("references/unified-scoring-framework.md")` for grade thresholds and scoring criteria.
 
 ---
 
@@ -459,8 +459,6 @@ Done means all of these hold:
 ## 📜 Related Skills
 
 - `ork:verify` - Post-implementation verification
-- `ork:code-review-playbook` - Code review patterns
-- `ork:quality-gates` - Task complexity assessment, gate patterns
 
 ---
 

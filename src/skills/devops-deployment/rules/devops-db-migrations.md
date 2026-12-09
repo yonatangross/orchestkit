@@ -73,4 +73,4 @@ ALTER TABLE users ALTER COLUMN email SET NOT NULL;
 - Test rollback procedures regularly — do not assume `downgrade()` works without verification
 - Column renames require a view alias to maintain backward compatibility during rollout
 
-Reference: https://alembic.sqlalchemy.org/en/latest/tutorial.html for revision/upgrade/downgrade mechanics; `ork:database-patterns` for the Python migration workflow.
+Reference: https://alembic.sqlalchemy.org/en/latest/tutorial.html for revision/upgrade/downgrade mechanics.
