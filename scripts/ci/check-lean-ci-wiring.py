@@ -124,6 +124,7 @@ def scope(event: str, head: str, files: str) -> dict[str, str]:
 
 def simulate(out: dict[str, str], release: bool, scope_result: str = "success") -> dict[str, str]:
     v = {
+        "github.event_name": "pull_request",
         "needs.rp-gate.result": "success",
         "needs.rp-gate.outputs.skip": "true" if release else "false",
         "needs.build-plugins.result": "success",
@@ -228,6 +229,40 @@ for needs_name, label in (
 check(
     summary_rc(dep, **{"needs__heavy-scope__outputs__deps": 'x"; exit 0; "'}) == 1,
     "summary red on a scope output that is not true or false",
+)
+
+# A skip is allowed only where the scope says so: the release-please diff gate
+# succeeded and printed skip=true. Anywhere else the suites below must have run.
+for needs_name, label in (
+    ("unit-tests", "Unit Tests"),
+    ("hook-typescript-tests", "TypeScript Tests"),
+    ("integration-tests", "Integration Tests"),
+    ("performance-tests", "Performance Tests"),
+    ("eval-static", "Static Analysis Pipeline"),
+    ("system-tests", "System Tests"),
+    ("playground-check", "PR Playground"),
+):
+    skipped = {f"needs__{needs_name}__result": "skipped"}
+    check(summary_rc(dep, **skipped) == 1, f"summary red when {label} is skipped on a normal PR")
+    check(
+        summary_rc(rel, **skipped) == 0,
+        f"summary green when {label} is skipped on a release PR whose gate said skip",
+    )
+    check(
+        summary_rc(rel, **skipped, **{"needs__rp-gate__result": "failure"}) == 1,
+        f"summary red when {label} is skipped and the gate did not succeed",
+    )
+    check(
+        summary_rc(rel, **skipped, **{"needs__rp-gate__outputs__skip": ""}) == 1,
+        f"summary red when {label} is skipped and the gate printed no skip",
+    )
+check(
+    summary_rc(dep, **{"needs__playground-check__result": "skipped"}, github__event_name="push") == 0,
+    "summary green when PR Playground is skipped on a push (it only runs on pull requests)",
+)
+check(
+    summary_rc(dep, **{"needs__unit-tests__result": "skipped"}, github__event_name="push") == 1,
+    "summary red when Unit Tests is skipped on a push (the gate does not apply)",
 )
 
 # CI Summary is to become the only required check for ci.yml, so its contents
@@ -585,14 +620,14 @@ for job in ("heavy-scope",):
     # The PR that introduces the script must not decide its own scope: no head
     # script runs, and every gate is owed.
     check(
-        scope_step(job, False) == (0, "deps=true\nhooks=true\nfull=true"),
+        scope_step(job, False) == (0, "deps=true\nhooks=true"),
         f"{job}: a base with no script owes every gate and runs no head script",
     )
     rc, out = scope_step(job, True, base_readable=False)
     check(rc != 0 and out == "", f"{job}: an unreadable base fails closed")
     # The policy comes from the event's base commit, not the branch tip.
     check(
-        scope_step(job, False, tip_advanced=True) == (0, "deps=true\nhooks=true\nfull=true"),
+        scope_step(job, False, tip_advanced=True) == (0, "deps=true\nhooks=true"),
         f"{job}: a branch tip that gained the script later does not change the answer",
     )
     check(

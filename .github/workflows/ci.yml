@@ -79,7 +79,7 @@ jobs:
               script="${RUNNER_TEMP}/heavy-scope.sh"
             else
               echo "::notice::The base branch has no heavy-scope.sh yet; every gate is owed."
-              printf 'deps=true\nhooks=true\nfull=true\n' > scope.txt
+              printf 'deps=true\nhooks=true\n' > scope.txt
               cat scope.txt
               cat scope.txt >> "$GITHUB_OUTPUT"
               exit 0
@@ -1386,6 +1386,8 @@ jobs:
         # the script text, so a job output can never become shell source.
         env:
           RP_GATE: ${{ needs.rp-gate.result }}
+          RP_SKIP: ${{ needs.rp-gate.outputs.skip }}
+          EVENT_NAME: ${{ github.event_name }}
           HEAVY_SCOPE: ${{ needs.heavy-scope.result }}
           OWES_DEPS: ${{ needs.heavy-scope.outputs.deps }}
           OWES_HOOKS: ${{ needs.heavy-scope.outputs.hooks }}
@@ -1455,6 +1457,27 @@ jobs:
               FAILED=1
             fi
           done
+          # The release-please diff gate is the only thing that may skip the suites below,
+          # and only when it succeeded and said skip=true. Any other skip (a broken
+          # `if`, a dropped dependency, a gate that did not decide) is an unexpected skip
+          # and must not read green.
+          RP_SKIPPED=false
+          if [[ "$RP_GATE" == "success" && "$RP_SKIP" == "true" ]]; then
+            RP_SKIPPED=true
+          fi
+          if [[ "$RP_SKIPPED" != "true" ]]; then
+            for name in UNIT HOOK_TS INTEGRATION PERFORMANCE EVAL_STATIC SYSTEM; do
+              if [[ "${!name}" == "skipped" ]]; then
+                echo "::error::${name} was skipped, but the scope does not allow a skip here"
+                FAILED=1
+              fi
+            done
+            # PR Playground also does not run outside pull_request events.
+            if [[ "$PLAYGROUND" == "skipped" && "$EVENT_NAME" == "pull_request" ]]; then
+              echo "::error::PR Playground was skipped on a pull request, but the scope does not allow a skip here"
+              FAILED=1
+            fi
+          fi
           # A gate this run owes must have RUN, not merely not failed.
           if [[ "$OWES_DEPS" == "true" && "$DEPENDENCY_AUDIT" != "success" ]]; then
             echo "::error::Dependency Audit was owed and ended ${DEPENDENCY_AUDIT}"
