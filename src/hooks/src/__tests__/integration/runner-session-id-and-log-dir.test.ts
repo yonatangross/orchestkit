@@ -24,7 +24,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { tmpdir, userInfo } from 'node:os';
 import { join, resolve } from 'node:path';
 
 const REPO_ROOT = resolve(__dirname, '..', '..', '..', '..', '..');
@@ -67,10 +67,16 @@ function project(c: Case, name: string, head?: string): string {
 }
 
 interface RunOpts {
-  home?: string | null;
-  userprofile?: string | null;
+  /** USERPROFILE for the child; HOME is always the case's own temp dir. */
+  userprofile?: string;
   claudeSessionId?: string;
 }
+
+// The runner reads ~/.claude/hook-overrides.json and appends ~/.claude/analytics/hook-timing.jsonl from
+// os.homedir(), which falls back to the account's real home when HOME is unset or empty. So no case here
+// may start the child without HOME, and the HOME and USERPROFILE fallback order is tested in process
+// (lib/paths.test.ts), not by running the runner without a HOME.
+const REAL_HOME = userInfo().homedir;
 
 function run(c: Case, proj: string, o: RunOpts = {}): void {
   const env: NodeJS.ProcessEnv = {
@@ -79,15 +85,15 @@ function run(c: Case, proj: string, o: RunOpts = {}): void {
     ORK_HOOKS_DIST_DIR: distDir,
     ORK_SESSION_IDENTITY: '0',
     CLAUDE_PROJECT_DIR: proj,
+    HOME: c.home,
+    USERPROFILE: o.userprofile ?? c.home,
   };
   // Nothing may reach the developer's own session, branch cache or config.
   for (const k of ['CLAUDE_SESSION_ID', 'ORCHESTKIT_SESSION_BRANCH', 'CLAUDE_CONFIG_DIR', 'CLAUDE_PLUGIN_ROOT']) delete env[k];
-  const home = o.home === undefined ? c.home : o.home;
-  const userprofile = o.userprofile === undefined ? c.home : o.userprofile;
-  if (home === null) delete env.HOME;
-  else env.HOME = home;
-  if (userprofile === null) delete env.USERPROFILE;
-  else env.USERPROFILE = userprofile;
+  // Guard: the child's home is the case's own temp dir, never unset, empty or the account's real home.
+  expect(env.HOME, 'the runner child must have an isolated HOME').toBe(c.home);
+  expect(c.home).not.toBe('');
+  expect(c.home.startsWith(REAL_HOME), `the case home ${c.home} must be outside the real home ${REAL_HOME}`).toBe(false);
   if (o.claudeSessionId) env.CLAUDE_SESSION_ID = o.claudeSessionId;
   const r = spawnSync('node', [TEST_ENTRY, 'pretool/guards'], {
     input: JSON.stringify(DENY),
@@ -194,6 +200,30 @@ describe('the session id a hook gets when CC sends none (real runner)', CASE_TIM
     expect(cachedId(proj)).toBe(fresh);
   });
 
+  // The two failure cases the unit file had (a corrupt cache, a cache that cannot be written): the runner still
+  // answers the call and the hook still gets a generated id; the cache is best effort.
+  it('replaces a cache file holding invalid JSON with a fresh id, and still answers the call', () => {
+    const c = mkCase();
+    const proj = project(c, 'badjson-proj', 'ref: refs/heads/main\n');
+    mkdirSync(join(proj, '.instance'));
+    writeFileSync(cachePath(proj), 'invalid json');
+    run(c, proj);
+    const [id] = loggedIds(c.home);
+    expect(id).toMatch(/^badjson-proj-main-\d{4}-\d{4}-[0-9a-f]{4}$/);
+    expect(cachedId(proj)).toBe(id);
+  });
+
+  it('still answers the call and generates an id when the cache cannot be written', () => {
+    const c = mkCase();
+    const proj = project(c, 'nowrite-proj', 'ref: refs/heads/main\n');
+    // .instance is a regular file, so neither the dir nor the cache file under it can be created.
+    writeFileSync(join(proj, '.instance'), 'not a directory');
+    run(c, proj);
+    const [id] = loggedIds(c.home);
+    expect(id).toMatch(/^nowrite-proj-main-\d{4}-\d{4}-[0-9a-f]{4}$/);
+    expect(readFileSync(join(proj, '.instance'), 'utf8')).toBe('not a directory');
+  });
+
   // The runner copies CLAUDE_SESSION_ID into the input, so the log line alone cannot tell the env
   // id from a generated one. The cache can: an id from CC is never generated, so none is cached.
   it('is the CLAUDE_SESSION_ID CC provides, and generates and caches nothing then', () => {
@@ -228,33 +258,15 @@ describe('the session id a hook gets when CC sends none (real runner)', CASE_TIM
   });
 });
 
-describe('the dir a hook logs into follows HOME, then USERPROFILE (real runner)', CASE_TIMEOUT, () => {
+describe('the dir a hook logs into follows HOME (real runner)', CASE_TIMEOUT, () => {
   const logged = (dir: string): boolean => existsSync(join(dir, '.claude', 'logs', 'ork', 'permission-feedback.log'));
 
-  it('uses HOME when both are set', () => {
+  it('uses HOME when USERPROFILE names another dir', () => {
     const c = mkCase();
     const other = join(c.root, 'profile');
     mkdirSync(other);
-    run(c, project(c, 'home-proj', 'ref: refs/heads/main\n'), { home: c.home, userprofile: other });
+    run(c, project(c, 'home-proj', 'ref: refs/heads/main\n'), { userprofile: other });
     expect(loggedIds(c.home)).toHaveLength(1);
     expect(logged(other)).toBe(false);
-  });
-
-  it('falls back to USERPROFILE when HOME is unset', () => {
-    const c = mkCase();
-    const profile = join(c.root, 'profile');
-    mkdirSync(profile);
-    run(c, project(c, 'profile-proj', 'ref: refs/heads/main\n'), { home: null, userprofile: profile });
-    expect(loggedIds(profile)).toHaveLength(1);
-    expect(logged(c.home)).toBe(false);
-  });
-
-  it('treats an empty HOME like an unset one', () => {
-    const c = mkCase();
-    const profile = join(c.root, 'profile');
-    mkdirSync(profile);
-    run(c, project(c, 'empty-home-proj', 'ref: refs/heads/main\n'), { home: '', userprofile: profile });
-    expect(loggedIds(profile)).toHaveLength(1);
-    expect(logged(c.home)).toBe(false);
   });
 });
