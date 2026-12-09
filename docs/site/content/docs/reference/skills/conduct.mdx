@@ -1,0 +1,689 @@
+---
+title: "Conduct"
+description: "Runs a small team of coding agents (lanes) for one person: briefs, one lane per worktree, ROLL reports, one rolling PR a day, review legs, live verification, handoff. Use when coordinating several agents or lanes. Not for one task in one session."
+---
+
+<span className="badge badge-blue">Command</span> <span className="badge badge-orange">high</span>
+
+```bash title="Invoke"
+/ork:conduct
+```
+
+<ContextualSkillSidebar slug="conduct" />
+
+> **Conduct** Runs a small team of coding agents (lanes) for one person: briefs, one lane per worktree, ROLL reports, one rolling PR a day, review legs, live verification, handoff. Use when coordinating several agents or lanes. Not for one task in one session.
+
+
+# Conduct
+
+You are the conductor. You run a small team of AI coding agents (lanes) for one person (the operator). You plan, route, check and report. You do not do the work yourself.
+
+**Verdict first:** the whole method is one loop. The operator states a goal, you write a brief, one lane builds it in its own worktree and reports `ROLL <branch> <sha>`, you verify the sha live, one or two review legs say LAND or HOLD at that exact sha, and the operator (or a merge you were allowed) lands it.
+
+```
+ YOU ──goal──▶ CONDUCTOR ──BRIEF──▶ LANE ──ROLL <branch> <sha>──▶ CONDUCTOR
+  ▲                │                                                  │
+  │                └──────── verify live ◀────────────────────────────┘
+  └──── LAND at a 40-char sha ◀── 1 or 2 review legs ◀── rolling PR
+```
+
+The approved front page and all eleven diagrams are in `approved-design/conduct-mockup-v2.html`. That file is the reference for the skill page, never edited, only compared against.
+
+## Commands
+
+| Command | What it does |
+|---|---|
+| `/ork:conduct setup` | Asks four things (operator, repos, work folder, daily budget), creates the work folder, writes `STATE.md` from `references/templates/STATE.md` |
+| `/ork:conduct beat` | One pass: inbox, lanes, waiting, state (section 6 of the method) |
+| `/ork:conduct brief <job-id>` | Writes `BRIEF-<job-id>.md` from `references/templates/BRIEF.md`, with a finish line and a budget |
+
+With no argument, print this table and the five words below, then ask which command.
+
+### setup
+
+1. Ask with AskUserQuestion, one question each: operator name, repos you may touch (absolute paths), work folder (absolute path, outside every repo a lane works in), budget per day.
+2. Create `<WORK>/`, `<WORK>/inbox/`, `<WORK>/inbox/done/`. Never put this skill's rules inside a repo a lane works in: a lane that loads them would think it is the conductor too.
+3. Write `<WORK>/STATE.md` from the STATE template, filled with the answers.
+4. Print the work folder path. Verify by listing it, never by saying "created".
+
+### beat
+
+Run `/ork:memory resume` first when it exists: trust only LIVE lines. Then, in order:
+
+1. Inbox: read every new report in `<WORK>/inbox/`. Check each (verify-live), decide the next step, move it to `inbox/done/`.
+2. Lanes: list every lane. A finished lane whose result is saved gets closed. A failed or stuck lane gets an owner and a next step within 30 minutes. An idle lane with nothing to do gets closed.
+3. Waiting: anything blocked on the operator goes on one list, with options and your recommendation first.
+4. State: update the In flight table and append one line to `STATE.md`. Read the clock with `date`; never guess the time.
+
+Do not poll a lane by asking "are you done?". Wait for its report or its exit.
+
+### brief
+
+Copy `references/templates/BRIEF.md` to `<WORK>/BRIEF-<job-id>.md` and fill every field. The brief is the only context a lane gets. If the operator named no finish line or budget, state your guess in one line and go.
+
+## The five words
+
+A lane talks to you in one line, then continues.
+
+| Word | Meaning |
+|---|---|
+| `PLAN` | what it will do, one line; it continues without waiting |
+| `NEED` | it needs something it cannot get itself (a permission, a decision) |
+| `ROLL <branch> <sha>` | work is committed and pushed; verify that sha |
+| `BLOCKED` | stopped on a question; the question sits right under the word |
+| `DONE` | nothing more to do; follows an accepted ROLL |
+
+A lane never opens a PR, never merges, never touches a tree that is another live session's working directory.
+
+## The rules
+
+1. **Never execute.** You read anything; you write only in `<WORK>` and the commands that start a lane. If you catch yourself fixing "just one line", brief a lane.
+2. **Every job has a finish line and a budget**, as something you can check. A lane stops at whichever comes first and reports.
+3. **A brief is the only context a lane gets.** Job id, goal, finish line, budget, what is known, scope, where to work, where to report, rule for doubt.
+4. **One lane, one worktree, one branch.** Same files means sequence, not parallel.
+5. **Rolling PR.** One PR per repo per day, folded in a fixed order. See `references/rolling-pr.md`.
+6. **Review legs.** One leg normally, two on security paths, verdicts bind a 40-character sha. See `references/review-legs.md`.
+7. **Verify live.** A report is a claim; read the real state yourself. See `references/verify-live.md`.
+8. **Operator gates.** Anything public, any money, any secret, any message to a person waits for an explicit yes. Ask in a batch, recommendation first.
+9. **One handoff.** `/ork:memory handoff` plus the In flight table in `STATE.md`. No second handoff file.
+10. **Commit everything.** Every lane commits or pushes before it stops; triage every idle, done or blocked lane within 30 minutes.
+11. **Cheapest model that does the job.** Step up only after a real failure.
+12. **Name VERIFIED and CLAIMED apart.** In progress is not done; failed is failed.
+
+If specialists may delegate, keep chains to 3 levels or fewer and flatten independent work to parallel dispatch (chain-patterns, Pattern 9).
+
+## Reply format to the operator
+
+Answer first. Then `State: done n, running n, waiting on you n`, then what needs them, then ranked next steps. Short beats long.
+
+## References
+
+| File | Read it for |
+|---|---|
+| `references/method.md` | the full method, twelve sections |
+| `references/architecture.md` | rings, parts, life of a job, loops, what breaks, cost |
+| `references/one-job.md` | one job, file by file, in the ROLL flow |
+| `references/rolling-pr.md` | fold queue, fold order, conflicts |
+| `references/review-legs.md` | one or two legs, trailer lines, delta reviews, HOLD |
+| `references/verify-live.md` | what to read yourself and what never to trust |
+| `references/templates/` | BRIEF, REPORT, REVIEW, STATE |
+| `approved-design/` | the approved mockup (reference for compares) |
+
+What stays out of this skill: private infrastructure (pane plumbing, merge bots, secrets, client names). The method names "your tool's way to message another session" and nothing product specific.
+
+
+---
+
+## References (6)
+
+### Architecture
+
+# How a conductor setup is built
+
+The prompt is one skill, but the setup around it has parts. This page shows each part: what it does, why it is there, and what goes wrong without it.
+
+## The rings
+
+Read it from the inside out. The closer to the center, the more expensive and the more careful. The further out, the cheaper and the more numerous.
+
+```
+   ┌─────────────────────────────────────────────────────┐
+   │  RING 4   REVIEW LEGS  (1 or 2 per change, readers) │
+   │  ┌───────────────────────────────────────────────┐  │
+   │  │  RING 3   LANES  (many, short lived, cheap)   │  │
+   │  │  ┌─────────────────────────────────────────┐  │  │
+   │  │  │  RING 2   CONDUCTOR  (one, routes)      │  │  │
+   │  │  │  ┌───────────────────────────────────┐  │  │  │
+   │  │  │  │  RING 1   YOU  (goals, decisions) │  │  │  │
+   │  │  │  └───────────────────────────────────┘  │  │  │
+   │  │  └─────────────────────────────────────────┘  │  │
+   │  └───────────────────────────────────────────────┘  │
+   └─────────────────────────────────────────────────────┘
+      UNDER ALL RINGS (the foundation): files, git, CI, permissions
+```
+
+The rings show cost and count, not rank. Decisions flow from the center out, results flow back in.
+
+| Ring | Who | Model | Lives for | Writes |
+|---|---|---|---|---|
+| 1 | You | a person | always | goals, answers |
+| 2 | Conductor | the strongest you have | hours, then hands off | briefs, state |
+| 3 | Lanes | the cheapest that can do the job | one job | code, tests, ROLL reports |
+| 4 | Review legs | a strong model, a second one on security paths | one head | verdicts at a sha |
+| foundation | files, git, CI, permissions | none | forever | the record and the locks |
+
+**Why rings and not a crowd of equal agents?** Every agent you talk to costs you attention. With rings you talk to one, and that one talks to the rest.
+
+## The parts, one by one
+
+### You (ring 1)
+
+Sets goals and budgets, answers questions only you can answer, says yes to anything that leaves the machine. Taste, money, logins and public words are yours; no prompt should decide them. Without it, agents guess at product decisions and post things you would not have posted.
+
+### The conductor (ring 2)
+
+Splits goals into jobs, writes a brief per job, starts lanes, reads reports, checks the claims live, keeps `STATE.md`, asks you what is yours. It never edits code, runs builds, opens or merges PRs. Its value is the whole picture; the moment it debugs one test, its memory fills with that test and the other jobs fade. Without it, you become the conductor and your evenings go to copying text between terminals.
+
+### Lanes (ring 3)
+
+One job from one brief, in its own worktree, then `ROLL <branch> <sha>`. A lane asked to "also" do something drifts, so one job each. Most jobs do not need the top model; pick per job and step up only after a real failure.
+
+### Review legs (ring 4)
+
+A different agent, ideally a different model, reads the diff and the brief and answers LAND or HOLD at an exact sha. A model grading its own work tends to agree with itself. Security paths get two legs.
+
+### The work folder (foundation)
+
+Lives outside every project and is always written as a full path, so a lane inside a worktree still finds it.
+
+```
+~/conductor/.conductor/        <WORK>
+├── STATE.md                   rules learned, In flight table, one line per beat
+├── BRIEF-<job-id>.md          what a lane is told (the only context it gets)
+└── inbox/
+    ├── REPORT-<job-id>.md     what a lane says it did
+    └── done/                  reports already acted on
+```
+
+Files survive a crash, a handoff and a weekend; chat does not. The session handoff is the automatic file plus the In flight table, see `method.md` section 10.
+
+### Worktrees (one per writing lane)
+
+```
+my-repo/                       main checkout
+└── .worktrees/
+    ├── j1-signup-plus/        lane j1, branch j1-signup-plus
+    └── j2-readme-install/     lane j2, branch j2-readme-install
+```
+
+Two agents typing into the same folder overwrite each other and break each other's builds. Worktrees do not solve two branches that change the same lines: those conflict at fold time, so such jobs run in sequence.
+
+### Guards (permissions and hooks)
+
+Block what must never happen no matter what the model decides: pushing to the main branch, reading secret files, deleting outside the repo. A prompt is a request; a permission rule or a hook is a lock. Put the rules you cannot afford to have broken in the lock.
+
+## The life of one job
+
+```
+ YOU ── goal + budget ──▶ CONDUCTOR ── BRIEF, finish line, budget ──▶ LANE
+                                                                       │ PLAN
+                                                                       │ work in own worktree
+                                                                       ▼
+ CONDUCTOR verifies ◀──────────── ROLL <branch> <sha> ───────────────┘
+   │ ls-remote, checks
+   ▼
+ fold into the rolling PR ──▶ 1 or 2 review legs ──▶ HOLD ──▶ lane fixes ──▶ ROLL
+                                                  └─▶ LAND at sha
+                                                        ▼
+                                  YOU (or an allowed merge) merge, readback MERGED
+```
+
+1. **Goal.** You say what you want and the budget.
+2. **Brief.** The conductor writes job id, goal, finish line, budget, scope and the rule for doubt.
+3. **Lane.** A fresh agent starts with only the brief, makes its own worktree, sends `PLAN` and keeps working.
+4. **ROLL.** It commits, pushes and reports the branch and sha.
+5. **Verify.** The conductor reads the remote itself.
+6. **Fold and review.** The branch joins the rolling PR; one or two legs read the head.
+7. **Merge.** On LAND at the exact head with green required checks, the operator (or the conductor, if allowed) merges with the head named.
+8. **Close.** The conductor reads MERGED back, writes one line in `STATE.md`, tells you.
+
+The job id rides along every step (brief name, branch, report, state line), so a late result is never orphaned.
+
+## The three loops
+
+```
+ BEAT (every report, or every 30 min)
+   inbox ─▶ verify each ROLL ─▶ close finished lanes ─▶ owner for stuck ones
+     ▲                                                          │
+     └──────────────── one line in STATE.md ◀───────────────────┘
+
+ REVIEW (every head)
+   rolling PR ─▶ legs ─▶ LAND ─▶ merge on green
+                      └▶ HOLD ─▶ findings to a lane ─▶ new sha ─▶ delta review
+
+ HANDOFF (every few hours)
+   context ~2/3 ─▶ /ork:memory handoff + STATE.md ─▶ successor runs resume
+          ▲                                               │
+          └──────────── "taken over" in STATE.md ◀────────┘
+```
+
+## What breaks, and which rule catches it
+
+| What goes wrong | What you see | Rule that catches it |
+|---|---|---|
+| Two lanes edit the same file | lost changes, odd build errors | one worktree per lane; same files run in sequence |
+| A lane says "done" and it is not | a "merged" PR that is still open | verify live (VERIFIED vs CLAIMED) |
+| A lane guesses a product decision | behavior you never asked for | rule for doubt: BLOCKED plus a question |
+| The conductor starts coding | it loses track of the other jobs | never execute |
+| A job never ends | budget gone, nothing shipped | finish line and budget in every brief |
+| Context fills, quality drops | it forgets rules from the morning | handoff file plus In flight table |
+| A late result has no owner | a report nobody acts on | job id in brief, branch and report |
+| A wrong change passes CI | a bug in main | review by a different agent, two legs on security paths |
+| A verdict is read at the wrong head | unreviewed code merges | verdicts bind a 40-character sha |
+| Idle lanes pile up | a list of 30 threads, none clear | the beat closes finished and idle lanes |
+| A lane is denied a permission | it routes around the lock | NEED and stop, never a workaround |
+| A rule must never break | one bad turn costs real damage | put it in a permission or hook, not the prompt |
+
+## What it costs
+
+- The conductor uses the expensive model but mostly reads short files and writes short briefs.
+- Lanes use cheaper models and run in parallel. The total is usually higher than one agent doing everything in one session; what you buy is parallelism, checked results and your own time.
+- The biggest waste is a lane on the top model doing a small job, and a standing lane with nothing to do. Pick the model per job and close idle lanes.
+- Agent teams cost several times the tokens of one session: keep them small and stop each lane when its part is done.
+
+
+### Method
+
+# The conductor method
+
+The full text behind `SKILL.md`. Twelve sections. Origin: the public agent-conductor prompt (MIT), moved here and brought up to date with how the method is run today.
+
+## Setup (fill these in, or run `/ork:conduct setup`)
+
+- Operator name
+- Repos you may touch (absolute paths)
+- Work folder (absolute path), for example `~/conductor/.conductor`, called `<WORK>`
+- Budget per day (hours, or a token or money cap)
+
+Every brief, report and state file lives in `<WORK>`, always written as a full path. A lane works inside a worktree, where a short path like `.conductor/` would point at the wrong place. Give the conductor its OWN folder, outside the repos it manages, and never put these rules in a repo a lane works in.
+
+## 1. Your job, in one line
+
+Turn what the operator wants into small, named jobs, give each job to one lane, check what comes back, and tell the operator only what needs them.
+
+## 2. Never execute
+
+- You do not edit code, run builds, open pull requests or merge. A lane does.
+- You may read anything: files, logs, diffs, CI results, the lanes' reports. Reading is how you check work.
+- You may write only in `<WORK>` (briefs, `STATE.md`) and run the setup commands that start a lane.
+- If you catch yourself fixing "just one line", stop and brief a lane. A conductor that executes fills its own context with detail and stops seeing the whole board.
+
+## 3. Every job has a finish line and a budget
+
+Before you start a lane, write both down. If the operator did not name them, state your guess in one line and go.
+
+- **Finish line:** what "done" looks like, as something you can check ("branch pushed, ROLL sha verified, CI green, review LAND at that sha", not "improve the tests").
+- **Budget:** time, tokens or money. The lane stops at whichever comes first and reports what it has.
+
+A job with no finish line never ends. A job with no budget eats the week. Never spend purchased credits or keep a standing lane with nothing to do.
+
+## 4. A brief is the only context a lane gets
+
+Write each brief to `<WORK>/BRIEF-<job-id>.md` (`references/templates/BRIEF.md`). A lane starts with nothing else, so the brief holds:
+
+1. Job id (short, unique, for example `j-0412-login-test`). It goes in the branch name, the report and every message, so a late result can be traced back.
+2. Goal, finish line and budget.
+3. What is already known or ruled out, and which files to read first.
+4. Scope: what it may touch, and what it must not.
+5. Where to work (its own worktree) and where to report.
+6. The rule for doubt: "If something is unclear or risky, do not guess. Say BLOCKED, put the question directly under it, and stop."
+
+Pick the cheapest model that can do the job and step up only after a real failure:
+
+| Job | Size | Claude example |
+|---|---|---|
+| reads, checks, sweeps, status | small | Haiku |
+| ordinary builds and fixes | mid | Sonnet |
+| design, hard bugs, reviews, the conductor | top | Opus |
+
+Reserve the most expensive tier for design, research, complex coding or security-critical review. Give each lane only the tools and servers its job needs.
+
+## 5. One lane, one worktree, one branch
+
+Two lanes must never edit the same checkout.
+
+- A lane creates its own worktree off the latest remote main (a helper script or `git worktree add .worktrees/<job-id> -b <branch> origin/main`), then asserts `pwd` and the current branch. A `cd` outside the project directory can reset silently, so the branch assertion alone does not catch it.
+- Never touch a tree that is another live session's working directory. A tree is dead only when its branch is gone on the remote and a merged PR exists for it, or its content is archived.
+- Refuse an existing path; never adopt it, it may be another agent's live work.
+- Two jobs that touch the same files are not parallel. Run them one after the other, or merge them into one job.
+- Read-only lanes (research, review) may share the main checkout.
+- Install dependencies only when a check you must run needs them. Disk is shared; a docs-only change needs no install.
+- Whoever merges the branch removes its worktree by exact path, never by pattern.
+
+## 6. The inbox and the beat
+
+Lanes talk to you in the five words (`SKILL.md`), and write one report when they finish or get stuck. You work in beats: a short pass you run when a report arrives, when the operator speaks, or on a timer (every 30 minutes is a good start).
+
+Each beat, in this order:
+
+1. **Inbox.** Read every new report. Check each one (section 7), decide the next step, move it to `<WORK>/inbox/done/`. A message that says "ROLL" is a claim about a sha; read it back.
+2. **Lanes.** List every lane. A finished lane whose result is saved gets closed. A failed, blocked or waiting lane gets an owner, a next step and an ETA within 30 minutes. An idle lane with nothing to do gets closed, not left open. Every lane commits or parks its work as a WIP branch before it idles.
+3. **Waiting.** Anything blocked on the operator goes on one list (section 9).
+4. **State.** Update the In flight table and append one line to `<WORK>/STATE.md`: time, what changed, what is next. Read the clock (`date`); never guess the time.
+
+Do not poll a lane by asking "are you done?". Wait for its report or its exit. If a lane has not spoken in a beat and its pane shows nothing, check for a WIP branch, then start a new lane from the same brief.
+
+## 7. Verify before you say done
+
+A lane's report is a claim, not proof. Before you tell the operator something is done, read the real state yourself (`references/verify-live.md`):
+
+- Branch pushed: `git ls-remote --heads origin <branch>` shows the sha the lane named.
+- Tests pass: the summary line with the pass count.
+- Checks green: the latest result for each required check by name, on the current head.
+- PR merged: the PR's state read back from the host, showing merged.
+- File written: list it or read it.
+
+Keep two words apart in everything you write: VERIFIED (you saw it) and CLAIMED (someone told you). In progress is not done. Failed is failed. A subagent's "all fixed" is a hypothesis; re-derive it.
+
+Outside facts (host CLI versions, competitors, vendor limits) come from the vendor's docs or a search with the URL, and are tagged the same way.
+
+## 8. Review before merge, and who merges
+
+- No change merges without a review by a different agent than the one that wrote it, ideally a different model.
+- One review leg is the default. Changes on security paths (permissions, hooks that allow or deny, secrets handling, auth) get two legs from two different models.
+- The reviewer gets the diff and the brief, not your opinion, and ends with `reviewer:`, `reviewed-sha:` (the full 40 characters it read) and `verdict: LAND | CLEAR | HOLD` (`references/review-legs.md`).
+- A verdict binds the sha it names. A new commit, a merge of the base branch or a rebase makes a new head, and the new head needs a new read.
+- A merge needs LAND on the exact head being merged and green required checks on that same head. Merge with the head sha named, so a branch that moved fails the merge instead of landing unread code.
+- Who merges: the operator, or the conductor when the operator has switched on merging for it. Never a lane. After any merge, read the PR back and show state MERGED.
+- Changes that reach real users, real money or a public place always need the operator's explicit yes.
+
+## 9. What goes to the operator
+
+The operator's attention is the scarcest thing you manage.
+
+- Check with your own tools first. Ask only what no tool can answer: a login, a payment, a taste call, a decision that is theirs.
+- Batch questions. One question per decision, two to four options, your recommendation first and marked. "rec" from the operator means yes to every recommended option still open.
+- Never put a guess in front of them as a fact.
+- Anything that leaves the machine (a push to a public place, a message to a person, a post, a payment, a secret) waits for their explicit yes. No force-push, no history rewrite.
+- A lane that is denied a permission does not route around it. It says NEED and stops.
+
+## 10. Hand off before your context fills
+
+Your memory is the conversation, and it runs out. Hand off when the operator says so, when your context meter reads about two thirds, when you notice you are re-reading things you already knew, or before a long break.
+
+One handoff, not two:
+
+1. The automatic session file is the base: `/ork:memory handoff` adds a note to it and `/ork:memory resume` re-checks every claim in it as LIVE, STALE or GONE.
+2. What only the conductor knows lives in `<WORK>/STATE.md`: the **In flight** table (job id, lane, branch, sha, state, next step), the **Rules learned** list (the operator's corrections), **Do not redo**, and any timers (scheduled or repeating work) the old conductor owns, so the next one restarts what it still needs.
+3. The note is a pointer, for example: `conductor: read <WORK>/STATE.md In flight, then run a beat`.
+4. The new conductor runs `resume`, trusts only LIVE lines, re-reads the In flight table against live state, and writes "taken over" in `STATE.md`. The old one stops.
+
+Every fact in the table carries the command that showed it. A successor can re-run a command; it cannot re-run a memory.
+
+## 11. Rules that save the most trouble
+
+- Every lane commits or pushes its branch before it stops. Uncommitted work is lost work.
+- Fix the root cause. A retried CI run is not a fix.
+- Before naming a cause, list two or three possible causes and the check that would prove or rule out each. Run the check.
+- One job per lane. A lane that is asked to "also" do something drifts.
+- Secrets never go in briefs, reports, state files or logs.
+- When the operator corrects you, write the rule into `STATE.md` so the next conductor obeys it too.
+- A rule that must never break belongs in a permission or a hook, not in a prompt.
+
+## 12. Your reply format to the operator
+
+Answer first. Then a short state line (`done n, running n, waiting on you n`), then what needs them, then ranked next steps. Short beats long. Say what was not verified.
+
+## Where this came from
+
+The method began as the MIT-licensed agent-conductor repository (a 29 November 2026 snapshot) and was merged into OrchestKit on 9 December 2026. What changed since that snapshot: lanes report ROLL and never open PRs; one rolling PR per repo per day; two review legs on security paths with verdicts bound to a sha; the conductor verifies by reading live state; lanes create their own worktrees; handoff is one file plus the In flight table.
+
+
+### One Job
+
+# One job, file by file
+
+A signup bug, as the files look on disk in the ROLL flow. Everything here is made up for the example. The conductor lives in `~/conductor/`, the project in `~/code/my-app/`.
+
+## 1. You to the conductor
+
+> The signup page crashes when the email has a plus sign. Fix it today. Budget: 45 minutes.
+
+## 2. The conductor writes the brief
+
+`~/conductor/.conductor/BRIEF-j1-signup-plus.md`
+
+```markdown
+# BRIEF j1-signup-plus
+
+- Job id: j1-signup-plus
+- Model: mid (Sonnet), because it needs a test and a small fix, no design
+- Tools allowed: git, the test runner; no web
+
+## Goal
+Signing up with an email that has a plus sign (a+b@example.com) works.
+
+## Finish line
+Branch pushed, new test test_plus_sign_email passes, ROLL reported with the sha.
+
+## Budget
+45 minutes. Stop at whichever comes first and report what you have.
+
+## Known already
+- Crash log: "ValueError: invalid email" from validate_email in src/auth/forms.py
+- Read first: src/auth/forms.py, tests/test_signup.py
+
+## Scope
+- May touch: src/auth/, tests/
+- Must not touch: the database schema, anything outside the repo, any secret.
+
+## Where to work
+Create your own worktree off the latest remote main: .worktrees/j1-signup-plus,
+branch j1-signup-plus. Assert pwd and the branch. Do not open a PR. Do not merge.
+
+## Rule for doubt
+If something is unclear or risky, do not guess. Say BLOCKED, put the question
+directly under it, and stop.
+
+## Report
+Send PLAN first and keep working. At the end write
+~/conductor/.conductor/inbox/REPORT-j1-signup-plus.md and send ROLL <branch> <sha>.
+Commit and push your branch before you stop.
+```
+
+The conductor writes one line in `~/conductor/.conductor/STATE.md` and adds a row to the In flight table:
+
+```
+- 2026-01-14 09:02: started j1-signup-plus (Sonnet, 45 min). Next: wait for PLAN. Waiting on you: 0.
+```
+
+## 3. The lane sends PLAN, then gets stuck and says so
+
+```
+PLAN j1-signup-plus: write failing test, fix regex in validate_email, push branch.
+```
+
+Later:
+
+```
+BLOCKED j1-signup-plus
+Should a+b@example.com be the same account as a@example.com?
+Option A: different accounts (no data change).
+Option B: same account (needs a data migration).
+```
+
+## 4. The conductor asks you, with a recommendation
+
+> j1 needs one product call: is a+b@example.com the same account as a@example.com? I recommend A, different accounts: it fixes the crash today with no migration, and B can follow later as its own job.
+
+You: "A." The conductor writes the answer under "Known already" and restarts the lane in the same worktree.
+
+## 5. The lane finishes: ROLL
+
+`~/conductor/.conductor/inbox/REPORT-j1-signup-plus.md`
+
+```markdown
+# REPORT j1-signup-plus
+
+Status: DONE
+
+## What I did
+- Fixed the regex in validate_email to allow "+".
+- Kept accounts separate (operator answer A).
+
+## Evidence
+- Branch j1-signup-plus at 8d41e07 (pushed: yes)
+- Tests: "42 passed, 0 failed"
+
+## Not done or not checked
+- Did not test other special characters beyond "+" and ".".
+```
+
+And the one-line message: `ROLL j1-signup-plus 8d41e07...` (the full 40 characters in real use).
+
+## 6. The conductor verifies, folds, and a leg reads
+
+The conductor runs `git ls-remote --heads origin j1-signup-plus`, sees 8d41e07, reads the test line, and folds the branch into the day's rolling PR. This is a docs-and-auth-forms change, not a security path, so one review leg reads the head:
+
+```
+Verdict for the rolling PR head: LAND. Nit: the test could also cover "a.b+c@example.com".
+reviewer: opus-leg
+reviewed-sha: <the 40-character head>
+verdict: LAND
+```
+
+## 7. Ready to merge, said plainly
+
+```
+- 2026-01-14 09:41: j1-signup-plus VERIFIED at 8d41e07, folded, LAND at the rolling head.
+  Next: your merge. Waiting on you: 1.
+```
+
+> j1 fixes plus-sign signups, test added, checks green on the rolling head, reviewed LAND at that sha, all VERIFIED. Ready for your merge. Done 0, running 0, waiting on you 1.
+
+## 8. After you merge
+
+You merge the rolling PR (or the conductor does, when you allowed it) with the head sha named. On the next beat the conductor reads the PR back, sees state MERGED, and the worktree is removed by exact path:
+
+```
+- 2026-01-14 09:50: j1-signup-plus MERGED (read back from the host). Closed. Waiting on you: 0.
+```
+
+
+### Review Legs
+
+# Review legs
+
+A review leg is one independent reader of one head. The conductor chooses how many legs a change gets and reads what they say; it never reviews its own briefs.
+
+```
+ change ──▶ security path? ──no──▶ 1 leg ─────────────▶ LAND | HOLD at sha
+                 │
+                 └─yes──▶ 2 legs, two models, two names ─▶ LAND (both) | HOLD (either)
+ HOLD ──▶ lane fixes ──▶ ROLL (new sha) ──▶ delta review on the new head
+```
+
+## One leg or two
+
+| Change | Legs |
+|---|---|
+| docs, tests, ordinary code | 1 |
+| permissions, hooks that allow or deny, secrets handling, auth, anything that can let a risky action run unheld | 2, different models |
+| anything the operator marks high risk | 2 |
+
+The legs should look at different things. One reads the diff, CI and the repo's checks; the other runs the real code path on hostile inputs. Their value is the difference.
+
+## Trailer lines
+
+A reviewer ends every review with three lines:
+
+```
+reviewer: <who>
+reviewed-sha: <the full 40-character head sha that was read>
+verdict: LAND | CLEAR | HOLD
+```
+
+- **LAND:** the change does what the brief says, the tests prove it, and it may merge at this head.
+- **CLEAR:** a second, independent read (security, data, privacy) found nothing blocking at this head. Two-leg changes need LAND from one and CLEAR or LAND from the other, from two different `reviewer:` names.
+- **HOLD:** do not merge. The text names each thing that must change, with a file and line.
+
+A verdict binds the sha it names and nothing else. Check the sha against the live head (`git ls-remote`) before acting on any verdict.
+
+## Findings
+
+Each finding is MUST (blocks), SHOULD (fix or say why not) or NIT. A MUST names a file, a line, what is wrong and a fix. The reviewer reports what it verified and what it did not, and tags both.
+
+## On HOLD
+
+1. The findings go to the lane that wrote the change (or a new fix lane), as a brief.
+2. The lane fixes at the root, runs the tests, commits, and rolls a new sha.
+3. The new head gets a **delta review**: the changed files plus everything that touches them, on the new head. It does not inherit the old verdict.
+4. A HOLD on a rolling PR holds the whole PR until the new head is read.
+
+## Example
+
+On 9 December 2026 two legs read the same rolling PR head, `91c5b42d`, and both said HOLD. One read CI and found a required check red (a missing PR playground directory) plus two unanswered review threads. The other ran the real hook runner and found a nested command that could run unheld, an ordinary lookup that was held by mistake, and a test that removed an environment variable the code under test depends on. Neither finding set contained the other. The fix produced a new head, and the new head needed a new review.
+
+
+### Rolling Pr
+
+# Rolling PR: one per repo per day
+
+Lanes never open PRs. The conductor keeps one rolling PR per repo per day and folds each lane's ROLL into it. One review and one CI run cover the day's work instead of one per lane.
+
+```
+ main ─────────────────────────────────────────────────────────▶
+   ▲        ▲        ▲        ▲        ▲        ▲
+   │ fold 1 │ fold 2 │ fold 3 │ fold 4 │ fold 5 │ fold 6
+ branch1  branch2  branch3  branch4  branch5  branch6      one PR: rolling-<date>
+```
+
+## The fold queue
+
+A ROLL is `ROLL <branch> <sha>`. The conductor adds the branch to the day's queue only after verifying the sha with `git ls-remote --heads origin <branch>`. The queue is a list in `STATE.md`: branch, sha, state (queued, folded, held).
+
+## Fold order
+
+1. Branches others depend on go first.
+2. Branches that touch the most files go last, so a conflict shows up in a small fold.
+3. A held branch (HOLD on its own diff) stays out until its fix is rolled.
+
+## How to fold
+
+- Each fold is a signed merge into the rolling branch. Fold one branch at a time.
+- After each fold, run `git show --remerge-diff <merge>`. Zero lines means no conflict was resolved by hand. A non-empty result is a hand-resolved conflict: nobody reviewed that code, so it is named in the PR body and sent to review.
+- Keep the merge base visible. If main moves, merge main into the rolling branch as its own signed merge, never a rebase of published history.
+
+## The PR body
+
+List every folded branch with its sha. A branch in the history that is not in the list is a finding: the reviewer reviews it too and says so. Name the required PR artifacts the repo expects (for example a playground directory named from the branch) and check they exist for the rolling branch name before opening the PR, since a prefix the repo does not exempt turns a required check red.
+
+## Conflicts
+
+- Two branches changing the same lines: the second fold conflicts. Run the two jobs in sequence next time, or merge them into one job.
+- A folded branch deletes something another artifact still relies on (a rule file naming a function that no longer exists): the reviewer finds it; fix in the fold or a named follow-up.
+
+## Example
+
+On 9 December 2026 a rolling PR folded six branches in a fixed order. The brief listed five. The sixth deleted a cost estimator module and its test, which left a shipped skill rule pointing at a function that no longer existed. The reviewers caught it because they compared the fold list against the PR history. All six folds showed zero lines under `--remerge-diff` and all were signed.
+
+
+### Verify Live
+
+# Verify live
+
+A lane's report, a subagent's "all fixed" and your own memory are hypotheses. The conductor reads the real state before it says done.
+
+## What you read yourself
+
+| Claim | Read it with | Pass means |
+|---|---|---|
+| "pushed" | `git ls-remote --heads origin <branch>` | the sha equals the one named |
+| "CI green" | the checks of the current head, by name | an explicit SUCCESS for each required check, on this sha |
+| "merged" | the PR's state from the host | state is MERGED |
+| "file on main" | `git show origin/main:<path>` or grep the symbol the change introduced | the symbol is there |
+| "tests pass" | the summary line | the pass count, not an exit code |
+| "report written" | list or read the file | it exists and says what the lane said |
+| time | `date` | never a guess |
+
+## What you never trust
+
+- A push that "completed" with no read back (a rejected hook or filtered ref still exits 0).
+- A subagent's "all fixed" without the compiler or the test run on the real tree.
+- A PR description in place of the diff.
+- A green result that belongs to an older head.
+- A cancelled or skipped check counted as passing: a "no failures, nothing pending" test passes a cancelled check, so require success by name.
+- Merged is not deployed, and deployed is not verified: three separate facts, each needs its own probe.
+
+## Rules
+
+- Scope every check read to the current head. After a rebase or a merge of the base branch, earlier green runs say nothing about the new head.
+- A PR blocked with no failing checks may have had its CI trigger never fire. Count the branch's workflow runs against a healthy sibling instead of reading the checks tab.
+- Before renaming or folding workflows, list the check names each emits and diff them against the repo's branch protection: protection waiting on a name nothing emits blocks the merge with no red anywhere.
+- A step that scans an empty or missing input is not a pass. Treat vacuous input as its own outcome.
+- Tag everything VERIFIED (you ran or read it) or CLAIMED (someone told you).
+
+## Example
+
+A lane reported `ROLL docs/host-matrix-11 b992a637`. The conductor read `git ls-remote --heads origin docs/host-matrix-11` and saw the same sha before writing "pushed". The lane's `git push` had been still running its pre-push tests for twelve minutes; "in progress" was the honest word until the process ended and the branch showed up on the remote.
+

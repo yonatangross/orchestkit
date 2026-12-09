@@ -1,0 +1,508 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>/ork:conduct מוקאפ v2: כל השיטה</title>
+<style>
+:root{--bg:#0f1115;--card:#161a21;--ink:#e8eaf0;--mute:#9aa3b2;--line:#262b36;--acc:#c792ea;--ok:#3fb27f;--warn:#e0a63a;--bad:#e25c5c;--blue:#6aa9ff}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.65 system-ui,-apple-system,"Segoe UI",sans-serif}
+.wrap{display:flex;gap:28px;max-width:1240px;margin:0 auto;padding:20px 18px 80px}
+nav#rail{position:sticky;top:16px;align-self:flex-start;width:210px;flex:none;max-height:calc(100vh - 32px);overflow:auto;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px}
+nav#rail h3{margin:2px 6px 8px;font-size:12px;color:var(--mute);letter-spacing:.04em}
+nav#rail a{display:block;color:var(--mute);text-decoration:none;padding:5px 8px;border-radius:8px;font-size:13px;border-inline-start:3px solid transparent}
+nav#rail a:hover{color:var(--ink);background:#1d222b}
+nav#rail a.on{color:var(--ink);background:#222838;border-inline-start-color:var(--acc)}
+nav#rail a b{display:inline-block;width:30px;color:var(--acc);direction:ltr}
+#railbtn{display:none;position:fixed;top:10px;inset-inline-start:10px;z-index:20;background:var(--acc);color:#14101a;border:0;border-radius:10px;padding:8px 12px;font-weight:700}
+main{flex:1;min-width:0}
+h1{font-size:26px;margin:4px 0 10px}
+h2{font-size:20px;margin:0 0 4px;display:flex;gap:10px;align-items:baseline}
+h2 .n{color:var(--acc);font:700 14px ui-monospace,monospace;direction:ltr}
+section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 20px;margin:0 0 22px;scroll-margin-top:16px}
+.verdict{border-inline-start:4px solid var(--acc);padding:8px 14px;font-size:17px;background:#1a1722;border-radius:6px;margin:6px 0 14px}
+.rule{color:var(--mute);margin:2px 0 12px}
+.ex{border:1px dashed #3a4256;border-radius:10px;padding:10px 14px;margin:12px 0 4px;background:#12151b}
+.ex .t{font-size:12px;color:var(--warn);font-weight:700;margin-bottom:4px}
+.tag{display:inline-block;font:600 11px ui-monospace,monospace;padding:1px 7px;border-radius:999px;border:1px solid var(--line);color:var(--mute);direction:ltr;margin-inline-end:4px}
+.tag.real{color:var(--ok);border-color:#2c5a46}
+.tag.plan{color:var(--blue);border-color:#2c4468}
+code,.l{font-family:ui-monospace,Menlo,monospace;font-size:12.5px;direction:ltr;unicode-bidi:isolate;background:#0d1015;border:1px solid var(--line);border-radius:5px;padding:0 5px}
+svg{display:block;width:100%;height:auto;margin:6px 0}
+svg text{font:12px ui-monospace,Menlo,monospace;fill:#e8eaf0;unicode-bidi:plaintext}
+svg .h{font:700 13px system-ui,sans-serif}
+svg .m{fill:#9aa3b2}
+svg .box{fill:#1b2029;stroke:#3a4256;stroke-width:1.2}
+svg .acc{stroke:#c792ea}svg .ok{stroke:#3fb27f}svg .bad{stroke:#e25c5c}svg .warn{stroke:#e0a63a}svg .blue{stroke:#6aa9ff}
+svg .ln{stroke:#5b6578;stroke-width:1.4;fill:none}
+pre.glyph{direction:ltr;text-align:left;background:#0b0d11;border:1px solid #2a2f3a;border-radius:10px;padding:14px;font-size:13px;line-height:1.35;overflow:auto;margin:10px 0}
+table{border-collapse:collapse;width:100%;font-size:13.5px}
+th,td{border:1px solid var(--line);padding:6px 9px;text-align:start;vertical-align:top}
+th{background:#1d222b;color:var(--mute);font-weight:600}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.col{border:1px solid var(--line);border-radius:10px;padding:10px 14px;background:#12151b}
+.col h4{margin:0 0 6px;font-size:14px}
+.col.g h4{color:var(--ok)}.col.r h4{color:var(--bad)}
+.dec{border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin:10px 0;background:#12151b}
+.dec h4{margin:0 0 6px;font-size:14px}
+.dec label{display:block;padding:3px 0;cursor:pointer}
+.dec .rec{color:var(--ok);font-size:12px;font-weight:700}
+button.cp{background:var(--acc);color:#14101a;border:0;border-radius:10px;padding:10px 16px;font-weight:700;font-size:15px;cursor:pointer}
+#out{direction:ltr;text-align:left;white-space:pre-wrap;background:#0b0d11;border:1px solid #2a2f3a;border-radius:8px;padding:10px;margin-top:10px;font:12.5px/1.4 ui-monospace,monospace;display:none}
+.top{display:flex;gap:12px;flex-wrap:wrap;margin:8px 0 18px}
+.pill{background:#1a1f28;border:1px solid var(--line);border-radius:999px;padding:4px 12px;font-size:13px}
+.pill b{color:var(--acc)}
+@media(max-width:1000px){
+  .wrap{display:block}
+  nav#rail{display:none;position:fixed;top:50px;inset-inline-start:10px;z-index:19;width:240px}
+  nav#rail.open{display:block}
+  #railbtn{display:block}
+  .cols{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<button id="railbtn" type="button">סעיפים</button>
+<div class="wrap">
+<nav id="rail"><h3>סעיפים</h3></nav>
+<main>
+<h1>/ork:conduct: כל השיטה, מוקאפ v2</h1>
+<div class="verdict">השיטה של המנצח נכנסת לתוך ork כ-skill אחד, <span class="l">/ork:conduct</span>. כאן 11 פרקים, בכל אחד שרטוט ודוגמה אמיתית מהיום (9.12), ובסוף מפת הקבצים ו-5 החלטות שמחכות לך. כלום לא נבנה עד שתאשר.</div>
+<div class="top">
+  <span class="pill">🔥 מחכה לך: <b>5 החלטות</b> <a href="#decide" style="color:var(--acc)">למטה</a></span>
+  <span class="pill">⏸ בנייה: <b>לא התחילה</b></span>
+  <span class="pill">📜 תכנית מלאה: <span class="l">/tmp/conductor-c458/c4ork/conductor-into-ork-plan.md</span></span>
+</div>
+<p class="rule"><span class="tag real">אמיתי מהיום</span> אומר שעובדה נקראה מקובץ או מפקודה בסשן הזה. <span class="tag plan">תכנון</span> אומר שזה כלל שבנוי לשיטה אבל לא קרה היום. אין כאן ניחוש שמוצג כעובדה.</p>
+
+<!-- 0 front page -->
+<section id="s0">
+  <h2><span class="n">00</span> עמוד הפתיחה של ה-skill (גליף, 76 תאים)</h2>
+  <div class="verdict">זה מה שמשתמש רואה כשהוא מריץ <span class="l">/ork:conduct</span>. אותו עמוד כמו v1, עכשיו עם הפרקים שמאחוריו.</div>
+<pre class="glyph" id="glyph"> /ork:conduct                          run a team of agents, one at a time
+ ──────────────────────────────────────────────────────────────────────────
+ You plan, route, check and report.  A lane does the work.   🎯 never execute
+
+ 01 / THE LOOP ───────────────────────────────────────────────────────────
+  ┌───────┐  brief   ┌──────┐  ROLL &lt;branch&gt; &lt;sha&gt;  ┌──────────┐
+  │ YOU   │ ──────▶  │ LANE │ ────────────────────▶ │CONDUCTOR │
+  └───────┘          └──────┘                       └────┬─────┘
+      ▲                                                  │ verify live
+      │      LAND at 40-char sha       ┌─────────────┐   ▼
+      └────────────────────────────────│  1-2 LEGS   │◀── review
+                                       └─────────────┘
+ 02 / THE FIVE WORDS ─────────────────────────────────────────────────────
+  PLAN   NEED   ROLL   BLOCKED   DONE        one line each, a lane never
+                                             opens a PR, never merges
+ 03 / THE ELEVEN PARTS ───────────────────────────────────────────────────
+  rings  lane life  rolling PR  review legs  verify live  merge gate
+  operator gates  takeover  failures  budgets  what stays out
+ 04 / START ──────────────────────────────────────────────────────────────
+  /ork:conduct setup      work folder + STATE.md
+  /ork:conduct beat       inbox, lanes, waiting, state
+  /ork:conduct brief &lt;id&gt; write a BRIEF from the template
+ ◆ YOU APPROVE   merges, anything public, anything that costs money</pre>
+  <p class="rule" id="glyphcount"></p>
+</section>
+
+<!-- 1 rings -->
+<section id="s1">
+  <h2><span class="n">01</span> תפקידים וטבעות עלות</h2>
+  <div class="verdict">ארבע טבעות. כל טבעת קטנה יותר יקרה לכל שעה ופחות מוגבלת בהחלטות. המודל הזול ביותר שעושה את העבודה, ועולים רק אחרי כישלון אמיתי.</div>
+  <svg id="d1" viewBox="0 0 900 360"></svg>
+  <p>כלל הסף: מנצח <b>לא מבצע</b>. הוא קורא כל דבר ורושם רק בתיקיית העבודה. מי שמתקן "שורה אחת" בעצמו ממלא את ההקשר שלו בפרטים ומפסיק לראות את הלוח.</p>
+  <div class="ex"><div class="t"><span class="tag real">אמיתי מהיום</span> מי עשה מה</div>
+  המפעיל אמר "update all to one, ork gets all of those inside". מנצח 4 (Opus) פירק את זה ללין HOSTS (Sonnet), נתן לו קובץ הוראות, ושלח "PLAN ok" באמצע העבודה. את #5679 בדקו שני סוקרים עצמאיים (Opus ו-Codex), לא הכותב.</div>
+</section>
+
+<!-- 2 lane life -->
+<section id="s2">
+  <h2><span class="n">02</span> חיי ליין</h2>
+  <div class="verdict">ליין אחד, עבודה אחת, עץ עבודה אחד, ענף אחד. הוא מדווח במילים קבועות, דוחף ענף חתום, ועומד במקום. הוא לא פותח PR ולא ממזג.</div>
+  <svg id="d2" viewBox="0 0 900 250"></svg>
+  <div class="ex"><div class="t"><span class="tag real">אמיתי מהיום</span> ליין HOSTS</div>
+  קיבל <span class="l">hosts.txt</span> (בריף עם קו סיום ותקציב). שלח PLAN. עבד בעץ <span class="l">.worktrees/host-matrix-11</span> על ענף <span class="l">docs/host-matrix-11</span>. דחף וקרא בחזרה את ה-sha מהמרוחק: <span class="l">b992a637</span>. שלח ROLL, קיבל "you are done: idle". את ה-<span class="l">node_modules</span> שהתקין לא הצליח למחוק (נדחה), אז העביר ל-HYGIENE.</div>
+</section>
+
+<!-- 3 rolling PR -->
+<section id="s3">
+  <h2><span class="n">03</span> PR מתגלגל אחד לכל repo ליום</h2>
+  <div class="verdict">ליינים לא פותחים PR. המנצח מקפל כל ROLL לענף יומי אחד, בסדר קבוע, ומעביר אותו בדיקה אחת במקום עשר.</div>
+  <svg id="d3" viewBox="0 0 900 300"></svg>
+  <table>
+    <tr><th>כלל</th><th>למה</th></tr>
+    <tr><td>סדר קיפול: קודם מה שאחרים תלויים בו, אחרון מה שנוגע בהכי הרבה קבצים</td><td>קונפליקט מתגלה מוקדם, בקיפול הקטן</td></tr>
+    <tr><td>כל קיפול הוא merge חתום. אחרי כל קיפול בודקים <span class="l">git show --remerge-diff</span>: 0 שורות = לא נפתר שום קונפליקט בשקט</td><td>נעילה: קונפליקט שנפתר ידנית הוא קוד שאף אחד לא סקר</td></tr>
+    <tr><td>הבריף של ה-PR מונה כל ענף שקופל. ענף שלא ברשימה הוא ממצא</td><td>סוקר שמצא ענף שישי "בלי בריף" חייב לסקור גם אותו</td></tr>
+    <tr><td>ענף ה-PR צריך תיקיית playground לפי שם הענף</td><td>בלי זה ה-CI אדום</td></tr>
+  </table>
+  <div class="ex"><div class="t"><span class="tag real">אמיתי מהיום</span> #5679, ענף chore/rolling-0912</div>
+  ראש 91c5b42d קיפל <b>6</b> ענפים, בסדר: 1f747e569, 4f7e62c74, 5d0e758b2, 28f5f007e, c32eea184, 91c5b42d5. הבריף ציין 5. השישי, <span class="l">chore/testdiet-convert-wave1c</span>, מחק את <span class="l">cost-estimator.ts</span> ולכן שבר הוראות של skill ה-analytics. <span class="l">remerge-diff</span>: 0 שורות על כל שישה הקיפולים, וכולם חתומים.</div>
+</section>
+
+<!-- 4 review legs -->
+<section id="s4">
+  <h2><span class="n">04</span> רגלי סקירה</h2>
+  <div class="verdict">שינוי רגיל מקבל רגל אחת. שינוי בנתיב אבטחה מקבל שתיים, ממודלים שונים. פסק הדין נקשר ל-sha אחד של 40 תווים, וקומיט חדש דורש קריאה חדשה.</div>
+  <svg id="d4" viewBox="0 0 900 330"></svg>
+  <table>
+    <tr><th>שורת סיום של כל סוקר</th><th>משמעות</th></tr>
+    <tr><td><span class="l">reviewer: &lt;מי&gt;</span></td><td>שני שמות שונים בשתי רגליים. השוואה לפי שם בלבד</td></tr>
+    <tr><td><span class="l">reviewed-sha: &lt;40 תווים&gt;</span></td><td>הראש שנקרא. לא ענף, לא "האחרון"</td></tr>
+    <tr><td><span class="l">verdict: LAND | CLEAR | HOLD</span></td><td>LAND נכון לשינוי. CLEAR קריאה שנייה בלתי תלויה. HOLD ממצא חוסם בקובץ ובשורה</td></tr>
+  </table>
+  <div class="ex"><div class="t"><span class="tag real">אמיתי מהיום</span> #5679 בראש 91c5b42d, שתי רגליים, שתיהן HOLD</div>
+  <b>Opus:</b> HOLD כי ה-CI אדום. השלב Check playground exists נכשל: <span class="l">docs/chore--rolling-0912/</span> חסרה (התחילית chore/ לא פטורה), ושני תגובות של Devin בלי מענה. <b>Codex:</b> HOLD על שלושה MUST, בהם פקודה מקוננת שנכנסת בלי עצירה, ו-<span class="l">command -v printf marker</span> שנעצרת בטעות. ההבדל בין הרגליים הוא הערך: Opus קרא CI, Codex הריץ את ה-runner האמיתי. התיקון יוצר ראש חדש, וראש חדש מקבל ביקורת דלתא חדשה.</div>
+</section>
+
+<!-- 5 verify live -->
+<section id="s5">
+  <h2><span class="n">05</span> אימות חי</h2>
+  <div class="verdict">דיווח של ליין או של תת-סוכן הוא השערה, לא ראיה. המנצח קורא את המצב החי בעצמו. "נדחף" בלי קריאה בחזרה הוא "בתהליך".</div>
+  <svg id="d5" viewBox="0 0 900 270"></svg>
+  <div class="ex"><div class="t"><span class="tag real">אמיתי מהיום</span> מה נקרא במקום להאמין</div>
+  ליין HOSTS דיווח "ROLL b992a637". המנצח (וגם הליין עצמו) הריצו <span class="l">git ls-remote --heads origin docs/host-matrix-11</span> וראו את אותו sha על המרוחק. הסוקר של #5679 אישר את הראש עם <span class="l">git ls-remote</span> ולא מהתיאור ב-PR. כשה-push נשאר "רץ" 12 דקות, המנצח לא כתב "הושלם" עד שהתהליך נגמר והענף הופיע.</div>
+</section>
+
+<!-- 6 merge gate -->
+<section id="s6">
+  <h2><span class="n">06</span> שער מיזוג ושחרור</h2>
+  <div class="verdict">ממזגים רק LAND על הראש המדויק, כל הבדיקות הנדרשות ירוקות על אותו ראש, ובסוף קוראים MERGED בחזרה. אחרי מיזוג: קריאת שחרור.</div>
+  <svg id="d6" viewBox="0 0 900 230"></svg>
+  <ul>
+    <li><b>הבדיקות הנדרשות:</b> רשימה סגורה (23 ב-ork לפי ההעברה של 8.12). הבדיקה האחרונה לכל שם נספרת, לא כל ריצה ישנה.</li>
+    <li><b>match-head:</b> המיזוג מציין את ה-sha. אם הענף זז, המיזוג נכשל ולא ממזג דבר שלא נסקר.</li>
+    <li><b>מי ממזג:</b> המפעיל אחרי LAND, או המנצח אחרי LAND כשהמפעיל כיבה לו את שומר הכתיבה. תמיד squash, תמיד קריאה בחזרה.</li>
+    <li><b>שחרור:</b> PR השחרור (release-please) ממוזג אחרון, ואחריו קובעים שה-tag והקבוע היציב עודכנו.</li>
+  </ul>
+  <div class="ex"><div class="t"><span class="tag real">אמיתי מהיום</span> ממוזגים ב-8.12 וראיה</div>
+  #5662, #5666, #5656, #5668 מוזגו אחרי LAND. #5663 (release 11.0.0) מוזג אחרון, ואז #5676 קבע את הערוץ היציב ל-v11.0.0. #5679 עדיין לא עומד בשער: שתי HOLD על 91c5b42d.</div>
+</section>
+
+<!-- 7 operator gates -->
+<section id="s7">
+  <h2><span class="n">07</span> שערי המפעיל</h2>
+  <div class="verdict">רק מה שאף כלי לא יכול לענות מגיע אליך: החלטה, תשלום, מפתח, כל דבר ציבורי. שאלות מגיעות בקבוצה, עם אפשרויות והמלצה ראשונה.</div>
+  <svg id="d7" viewBox="0 0 900 250"></svg>
+  <div class="ex"><div class="t"><span class="tag real">אמיתי מהיום</span> שער שנסגר</div>
+  ליין HOSTS ניסה <span class="l">rm -rf node_modules</span> בעץ של עצמו כדי לפנות דיסק (15 GiB פנויים). ההרשאות סירבו פעמיים. הוא לא עקף. הוא כתב NEED, וה-HYGIENE קיבל את העבודה. וגם: מחיקת ענפים מרוחקים נחסמה בשומר, והמנצח לא עקף גם שם (46 ענפים מוכנים למחיקה, 0 נמחקו).</div>
+</section>
+
+<!-- 8 takeover -->
+<section id="s8">
+  <h2><span class="n">08</span> מסירה למנצח הבא</h2>
+  <div class="verdict">מסירה אחת, לא שתיים: הקובץ האוטומטי של BOARD הוא העמוד, ומה שחי רק אצל המנצח (מה בתהליך, כללים שנלמדו) נכתב בטבלה בתוך STATE.md ומקבל אימות אותו כלי.</div>
+  <svg id="d8" viewBox="0 0 900 290"></svg>
+  <table>
+    <tr><th>סימון של <span class="l">resume</span></th><th>משמעות</th><th>מה עושה היורש</th></tr>
+    <tr><td><span class="l">LIVE</span></td><td>עדיין נכון: הראש הוא ה-sha, הקובץ קיים, ה-PR פתוח על אותו ראש</td><td>סומך</td></tr>
+    <tr><td><span class="l">STALE</span></td><td>היה נכון והשתנה, או שלא ניתן היה לבדוק</td><td>קורא מחדש, לא פועל לפי הישן</td></tr>
+    <tr><td><span class="l">GONE</span></td><td>מה שנקרא כבר לא קיים</td><td>מסיר מהטבלה</td></tr>
+  </table>
+  <div class="ex"><div class="t"><span class="tag real">אמיתי מהיום</span> מנצח 1 למנצח 2</div>
+  ב-8.12 בשעה 18:00 המנצח כתב <span class="l">HANDOFF-ork-conductor-0812-1800.md</span>: טבלת PR (מה ממוזג, מה HOLD), מה רץ, מה לא לעשות מחדש, ו"Successor": מנצח 2 נפתח בחלון חדש ב-19:10. זו בדיוק התבנית שהופכת ל-STATE.md + <span class="l">/ork:memory handoff</span>. היורש התחיל בבדיקת מצב חי ולא באמון בקובץ.</div>
+</section>
+
+<!-- 9 failures -->
+<section id="s9">
+  <h2><span class="n">09</span> מקרי כשל</h2>
+  <div class="verdict">לכל כשל יש סימן שרואים אותו וכלל שתופס אותו. חמישה מקרים, שלושה מהם קרו היום.</div>
+  <svg id="d9" viewBox="0 0 900 340"></svg>
+</section>
+
+<!-- 10 budgets -->
+<section id="s10">
+  <h2><span class="n">10</span> תקציבים, כללי עצירה ופקודות</h2>
+  <div class="verdict">כל עבודה מקבלת קו סיום ותקציב לפני שהיא מתחילה. הליין עוצר במה שיגיע ראשון ומדווח מה יש לו.</div>
+  <svg id="d10" viewBox="0 0 900 270"></svg>
+  <div class="ex"><div class="t"><span class="tag real">אמיתי מהיום</span> תקציב שעבד</div>
+  ללין HOSTS נאמר: מדידה בלי קריאה למודל, Cursor בוטל ולכן לא מוציאים עליו, pi נעצר. התוצאה: ארבע שורות נמדדו, שלוש קופאות עם תאריך. לא נקנה דבר. כשהדיסק ירד ל-15 GiB התקבלה פקודה: בלי התקנות חדשות. הליין עצר במקום להמשיך.</div>
+</section>
+
+<!-- 11 stays out -->
+<section id="s11">
+  <h2><span class="n">11</span> מה נשאר מחוץ ל-ork, ולמה</h2>
+  <div class="verdict">ork ציבורי. נכנסת השיטה. לא נכנס שום דבר ששייך לתשתית הפרטית שלך או ללקוחות.</div>
+  <div class="cols">
+    <div class="col g"><h4>נכנס (שיטה)</h4>
+      <ul style="margin:0;padding-inline-start:18px">
+        <li>תפקידים, בריף, דיווח, סקירה, מנצח לא מבצע</li>
+        <li>PR מתגלגל, רגליים, LAND/HOLD על sha</li>
+        <li>אימות חי, שערי מפעיל, מסירה</li>
+        <li>תקציב, כללי כשל, תבניות</li>
+      </ul></div>
+    <div class="col r"><h4>לא נכנס (תשתית פרטית)</h4>
+      <ul style="margin:0;padding-inline-start:18px">
+        <li>צנרת חלונות ו-T3, שמות חלונות ומזהי בלוקים</li>
+        <li>שומר המיזוג והבוט שמפרסם</li>
+        <li>1Password וכל סוד</li>
+        <li>שמות לקוחות וכל מה שמגיע מ-KB</li>
+      </ul></div>
+  </div>
+  <p>למה: ל-ork יש כבר בדיקת CI שמפילה PR שמוסיף שם קוד של לקוח פרטי (#5674, #5677). הקבצים החדשים יעברו אותה, ואני גם אסרוק בחיפוש ידני לנתיבי מערכת ושמות חלונות. כל משפט על "איך שולחים הודעה" יכתוב "הכלי שלך להודעה לסשן אחר", בלי שם מוצר.</p>
+</section>
+
+<!-- 12 file map -->
+<section id="s12">
+  <h2><span class="n">12</span> מפת קבצים: agent-conductor אל ork</h2>
+  <div class="verdict">שבעה קבצים עוברים, אחד נעלם לתוך <span class="l">/ork:memory handoff</span>, והשאר נשארים מאחור. אחרי הנחיתה: README הופך להפניה והריפו נארז בארכיון.</div>
+  <svg id="d12" viewBox="0 0 900 400"></svg>
+  <p class="rule">כלל מהספר של ה-skills: שמות תיקייה ב-kebab-case, הקובץ בדיוק <span class="l">SKILL.md</span>, ואין README בתוך תיקיית skill. לכן ה-README של agent-conductor לא מועתק.</p>
+</section>
+
+<!-- 13 decisions -->
+<section id="decide">
+  <h2><span class="n">13</span> 5 החלטות, עם המלצה</h2>
+  <div class="verdict">ברירת המחדל בכל שאלה היא ההמלצה. בחר, לחץ "העתק כפרומפט", והדבק למנצח.</div>
+  <div id="decs"></div>
+  <p><button class="cp" id="cp" type="button">העתק כפרומפט</button> <span id="cpmsg" class="rule"></span></p>
+  <div id="out"></div>
+  <p class="rule">עד האישור לא נבנה כלום ולא נארכב כלום. כל צעד פרישה (סעיף 12) מחכה לאישור משלו.</p>
+</section>
+</main>
+
+</div>
+
+<script>
+(function(){
+var NS='http://www.w3.org/2000/svg';
+function el(p,t,a,txt){var e=document.createElementNS(NS,t);for(var k in a||{})e.setAttribute(k,a[k]);if(txt!=null)e.textContent=txt;p.appendChild(e);return e}
+function box(s,x,y,w,h,lines,cls,hcls){
+  el(s,'rect',{x:x,y:y,width:w,height:h,rx:9,class:'box '+(cls||'')});
+  var n=lines.length,ty=y+h/2-(n-1)*8+4;
+  lines.forEach(function(t,i){el(s,'text',{x:x+w/2,y:ty+i*16,'text-anchor':'middle',class:i===0&&hcls!==false?'h':'m'},t)});
+}
+function txt(s,x,y,t,cls,anchor){return el(s,'text',{x:x,y:y,'text-anchor':anchor||'middle',class:cls||'m'},t)}
+function arrow(s,x1,y1,x2,y2,cls){
+  el(s,'line',{x1:x1,y1:y1,x2:x2,y2:y2,class:'ln '+(cls||'')});
+  var a=Math.atan2(y2-y1,x2-x1),L=9;
+  el(s,'path',{d:'M'+x2+' '+y2+' L'+(x2-L*Math.cos(a-0.45))+' '+(y2-L*Math.sin(a-0.45))+' M'+x2+' '+y2+' L'+(x2-L*Math.cos(a+0.45))+' '+(y2-L*Math.sin(a+0.45)),class:'ln'});
+}
+function S(id){return document.getElementById(id)}
+
+/* 1 rings */
+(function(){var s=S('d1');
+  var cx=190,cy=180;
+  [[165,'acc'],[125,'blue'],[85,'ok'],[45,'warn']].forEach(function(r){el(s,'circle',{cx:cx,cy:cy,r:r[0],class:'box '+r[1],'fill-opacity':.5})});
+  txt(s,cx,cy+5,'YOU','h');
+  txt(s,cx,cy-55,'conductor','h');
+  txt(s,cx,cy-95,'lanes','h');
+  txt(s,cx,cy-140,'review legs','h');
+  var rows=[
+    ['1 operator','החלטה, תשלום, ציבורי, מיזוג','אין מודל. הקשב שלך הוא המשאב הנדיר','acc'],
+    ['2 conductor','מתכנן, מנתב, בודק, מדווח. לא מבצע','Opus. קורא הרבה, כותב מעט','blue'],
+    ['3 lanes','עבודה אחת, עץ אחד, ענף אחד','Haiku: בדיקות וסריקות. Sonnet: בנייה','ok'],
+    ['4 review legs','קורא את ה-diff ואת הבריף, לא את דעתך','Opus. בנתיב אבטחה גם מודל שני (Codex)','warn']
+  ];
+  rows.forEach(function(r,i){var y=40+i*78;
+    box(s,400,y,470,62,[r[0]+'   '+r[1],r[2]],r[3],true);
+  });
+  txt(s,635,350,'Fable רק לעיצוב, מחקר, קוד מורכב או סקירת אבטחה קריטית','m');
+})();
+
+/* 2 lane life */
+(function(){var s=S('d2');
+  var steps=[['BRIEF','קו סיום + תקציב'],['PLAN','שורה אחת, ממשיך'],['WORK','עץ משלו'],['ROLL','branch + sha'],['IDLE','אין דבר שמחכה'],['REAP','HYGIENE מנקה']];
+  var w=128,g=22,x0=14;
+  steps.forEach(function(p,i){var x=x0+i*(w+g);
+    box(s,x,40,w,64,[p[0],p[1]],i===3?'ok':i===5?'warn':'');
+    if(i<steps.length-1)arrow(s,x+w+2,72,x+w+g-2,72);
+  });
+  var real=['hosts.txt','PLAN: 5 hosts','host-matrix-11','b992a637','idle','node_modules NEED'];
+  real.forEach(function(r,i){txt(s,x0+i*(w+g)+w/2,128,r,'m')});
+  txt(s,450,168,'חוק: דוחפים או שומרים כענף WIP לפני שהליין עוצר. שום דבר לא נשאר לא שמור','m');
+  txt(s,450,190,'חוק: ליין אינו פותח PR, אינו ממזג, ואינו נוגע בעץ של סשן חי אחר','m');
+  arrow(s,380,100,380,212,'warn'); txt(s,380,226,'BLOCKED / NEED: עוצר ושואל, לא מנחש','m');
+})();
+
+/* 3 rolling PR */
+(function(){var s=S('d3');
+  var y=60;
+  el(s,'line',{x1:30,y1:y,x2:870,y2:y,class:'ln'});
+  txt(s,50,y-14,'main','m','start');
+  var folds=['1f747e5','4f7e62c','5d0e758','28f5f00','c32eea1','91c5b42'];
+  var lanes=['ענף 1','ענף 2','ענף 3','ענף 4','ענף 5','testdiet-wave1c'];
+  folds.forEach(function(f,i){var x=140+i*118;
+    el(s,'circle',{cx:x,cy:y+110,r:9,class:'box '+(i===5?'bad':'ok')});
+    txt(s,x,y+112+3,String(i+1),'h');
+    txt(s,x,y+142,f,'m');
+    txt(s,x,y+160,lanes[i],'m');
+    arrow(s,x,y+98,x,y+8,i===5?'bad':'ok');
+  });
+  el(s,'line',{x1:140,y1:y+110,x2:140+5*118,y2:y+110,class:'ln ok'});
+  box(s,610,236,260,56,['PR #5679 chore/rolling-0912','head 91c5b42d, 6 folds'],'acc');
+  txt(s,300,268,'ענף יומי אחד, קיפול אחרי קיפול','m');
+  txt(s,440,288,'הקיפול השישי (אדום) לא היה בבריף','m');
+  arrow(s,140+5*118+20,y+118,740,234,'bad');
+})();
+
+/* 4 review legs */
+(function(){var s=S('d4');
+  box(s,20,20,170,56,['שינוי חדש','ראש = sha'],'');
+  arrow(s,192,48,238,48);
+  box(s,240,16,180,64,['נתיב אבטחה?','hooks, permission, secrets'],'warn');
+  arrow(s,422,34,470,34); txt(s,446,24,'לא','m');
+  box(s,472,14,170,40,['רגל אחת: Opus',''],'ok');
+  arrow(s,422,66,470,92); txt(s,438,90,'כן','m');
+  box(s,472,66,180,60,['שתי רגליים','Opus + Codex, שמות שונים'],'blue');
+  arrow(s,654,70,700,48);arrow(s,654,110,700,130);
+  box(s,702,14,176,56,['LAND at sha','כל הרגליים'],'ok');
+  box(s,702,104,176,56,['HOLD at sha','ממצא + קובץ + שורה'],'bad');
+  arrow(s,790,162,790,206,'bad');
+  box(s,610,208,268,60,['הליין מתקן, ROLL חדש','ראש חדש, sha חדש'],'warn');
+  arrow(s,608,238,540,238,'warn');
+  box(s,260,208,278,60,['ביקורת דלתא על הראש החדש','רק מה שהשתנה + מה שנגע בו'],'blue');
+  arrow(s,258,238,200,238,'ok');
+  box(s,20,208,178,60,['LAND חדש','או HOLD חדש'],'ok');
+  txt(s,450,300,'פסק דין קשור ל-sha. קומיט חדש, מיזוג של הבסיס או rebase = ראש חדש = קריאה חדשה','m');
+})();
+
+/* 5 verify live */
+(function(){var s=S('d5');
+  box(s,20,16,420,40,['המנצח קורא בעצמו'],'ok');
+  var l=['git ls-remote: הראש האמיתי של הענף','בדיקות: האחרונה לכל שם, על הראש הזה','gh pr view: MERGED או לא, קריאה בחזרה','הקובץ קיים ב-main (ls / git show)','date: השעה מהשעון, לא מניחוש'];
+  l.forEach(function(t,i){box(s,20,66+i*38,420,32,[t],'ok',false)});
+  box(s,460,16,420,40,['המנצח לא סומך'],'bad');
+  var r=['"דחפתי" בלי קריאה בחזרה','דוח של תת-סוכן: "הכל תוקן"','תיאור ב-PR במקום ה-diff','זיכרון או ליין "הערה מהסשן הקודם"','ירוק על ראש ישן'];
+  r.forEach(function(t,i){box(s,460,66+i*38,420,32,[t],'bad',false)});
+})();
+
+/* 6 merge gate */
+(function(){var s=S('d6');
+  var st=[['required checks','כולם ירוקים, על הראש'],['LAND at sha','כל הרגליים'],['match-head','sha בפקודת המיזוג'],['squash merge','המפעיל או המנצח'],['readback','state=MERGED'],['release','PR שחרור אחרון']];
+  var w=130,g=22,x0=12;
+  st.forEach(function(p,i){var x=x0+i*(w+g);box(s,x,50,w,70,[p[0],p[1]],i===4?'ok':'');if(i<st.length-1)arrow(s,x+w+2,85,x+w+g-2,85)});
+  txt(s,450,160,'ענף זז בזמן המיזוג? match-head נכשל, חוזרים לסקירה','m');
+  txt(s,450,184,'ציבורי, כסף או סוד בשינוי: שער המפעיל, לא רק LAND','m');
+  txt(s,450,208,'הקריאה בחזרה הופכת "ביקשתי" ל"קרה"','m');
+})();
+
+/* 7 operator gates */
+(function(){var s=S('d7');
+  var rows=[['מיזוג של שינוי רגיל','מפעיל, או מנצח בהרשאה','gate'],['מיזוג של שינוי ציבורי / כסף','תמיד המפעיל','gate'],['סוד, מפתח, חשבון','רק המפעיל','gate'],['הודעה לאדם, פרסום, תשלום','רק המפעיל','gate'],['קריאה, בדיקה, ענף WIP','אף אחד, ממשיכים','free']];
+  rows.forEach(function(r,i){var y=14+i*46;
+    box(s,20,y,300,38,[r[0]],'',false);
+    box(s,340,y,240,38,[r[1]],r[2]==='gate'?'warn':'ok',false);
+    arrow(s,322,y+19,338,y+19);
+  });
+  box(s,610,14,270,224,['איך שואלים','1 שאלה = 1 החלטה','אפשרויות 2-4','ההמלצה ראשונה','בקבוצה, לא טפטוף','"rec" = כן לכל ההמלצות'],'acc');
+})();
+
+/* 8 takeover */
+(function(){var s=S('d8');
+  box(s,20,20,200,80,['מנצח N','הקשב ב-2/3'],'');
+  box(s,680,20,200,80,['מנצח N+1','סשן חדש'],'ok');
+  box(s,260,10,380,50,['.git/ork-handoff.md','hooks כותבים. שמות ו-id בלבד'],'blue');
+  box(s,260,70,380,50,['STATE.md: In flight + Rules + Do not redo','הטבלה שרק המנצח יודע'],'acc');
+  arrow(s,222,45,258,35,'blue');arrow(s,222,75,258,95,'acc');
+  arrow(s,642,35,678,45,'blue');arrow(s,642,95,678,75,'acc');
+  box(s,260,150,380,60,['/ork:memory resume','LIVE / STALE / GONE'],'ok');
+  arrow(s,450,122,450,148,'ok');
+  txt(s,450,240,'1 קובץ + 1 פועל. אין HANDOFF-n.md שני','m');
+  txt(s,450,262,'הודעת הפתיחה של היורש: "קרא STATE.md, הרץ resume, הרץ beat"','m');
+})();
+
+/* 9 failures */
+(function(){var s=S('d9');
+  var rows=[
+    ['ליין מת','אין ROLL, אין פעימה 30 דק','beat מוצא ליין שקט. בודקים ענף WIP, ליין חדש','plan'],
+    ['תקרת מכסה','חשבון אדום ב-tower','עוברים לחשבון אחר או עוצרים. לא קונים קרדיט','plan'],
+    ['דיסק מלא','15 GiB, אין התקנות','בלי npm install לשינוי docs. מחיקה בעזרת HYGIENE','real'],
+    ['עובדה ישנה','46 ענפים "מוכנים למחיקה"','מאמתים tip ו-PR מחדש לפני כל פעולה','real'],
+    ['דוח בנתיב לא נכון','הליין כתב לתיקייה שהמנצח לא קורא','כל בריף נותן נתיב מלא. המנצח לא מתרגם נתיב קצר','real']
+  ];
+  txt(s,104,16,'כשל','h');txt(s,350,16,'סימן','h');txt(s,698,16,'כלל','h');
+  rows.forEach(function(r,i){var y=28+i*62;
+    box(s,16,y,176,52,[r[0]],r[3]==='real'?'ok':'blue');
+    box(s,200,y,300,52,[r[1]],'',false);
+    box(s,508,y,380,52,[r[2]],'',false);
+  });
+  txt(s,450,338,'ירוק = קרה היום. כחול = כלל בשיטה, לא נבדק היום','m');
+})();
+
+/* 10 budgets */
+(function(){var s=S('d10');
+  var bars=[['בנייה, שלב 1-3 (תכנון)','2 שעות','100%','warn'],['פרישה, שלב 4 (תכנון)','30 דקות','25%','ok']];
+  bars.forEach(function(b,i){var y=20+i*40;
+    txt(s,20,y+16,b[0],'m','start');
+    el(s,'rect',{x:210,y:y,width:360,height:22,rx:5,class:'box'});
+    el(s,'rect',{x:210,y:y,width:360*parseInt(b[2])/100,height:22,rx:5,fill:b[3]==='ok'?'#3fb27f':'#e0a63a'});
+    txt(s,580,y+16,b[1],'m','start');
+  });
+  txt(s,20,128,'התקציבים מהתכנית, לא מדידה. הסרגל יחסי ל-2 שעות','m','start');
+txt(s,20,150,'עוצרים במה שמגיע ראשון: זמן, טוקנים או כסף. מדווחים מה יש','m','start');
+  var cmds=[['setup','יוצר תיקיית עבודה + STATE.md'],['beat','inbox, ליינים, מחכים, שורת state'],['brief &lt;id&gt;','כותב BRIEF מהתבנית']];
+  cmds.forEach(function(c,i){var x=20+i*290;
+    box(s,x,170,270,76,['/ork:conduct '+c[0].replace('&lt;','<').replace('&gt;','>'),c[1]],'acc');
+  });
+})();
+
+/* 12 file map */
+(function(){var s=S('d12');
+  var m=[
+    ['CONDUCTOR.md','SKILL.md + references/method.md','ok'],
+    ['docs/ARCHITECTURE.md','references/architecture.md','ok'],
+    ['examples/one-job.md','references/one-job.md','ok'],
+    ['templates/BRIEF.md','references/templates/BRIEF.md','ok'],
+    ['templates/REPORT.md','references/templates/REPORT.md','ok'],
+    ['templates/REVIEW.md','references/templates/REVIEW.md','ok'],
+    ['templates/STATE.md','references/templates/STATE.md','ok'],
+    ['templates/HANDOFF.md','/ork:memory handoff + STATE.md','warn'],
+    ['README.md','pointer, אחר כך ארכיון','warn'],
+    ['(חדש)','rolling-pr.md, review-legs.md, verify-live.md','blue']
+  ];
+  m.forEach(function(r,i){var y=10+i*38;
+    box(s,16,y,300,30,[r[0]],'',false);
+    arrow(s,318,y+15,402,y+15,r[2]);
+    box(s,404,y,480,30,[r[1]],r[2],false);
+  });
+})();
+
+/* glyph count */
+var g=S('glyph').textContent.split('\n');
+var max=0;g.forEach(function(l){var n=Array.from(l).length;if(n>max)max=n});
+S('glyphcount').textContent='גליף: '+g.length+' שורות, השורה הארוכה ביותר '+max+' תווים';
+
+/* decisions */
+var D=[
+ ['צורת ה-handoff',['v1: הערת הפניה + טבלת In flight ב-STATE.md, בלי שינוי בקוד של BOARD (מומלץ)','v2: גם resume קורא את הטבלה (דורש ש-feat/memory-handoff ימוזג קודם)']],
+ ['אתר Pages של agent-conductor',['להפנות (redirect) לעמוד ה-skill ב-ork ולסגור 3 ענפי צד לא ממוזגים (מומלץ)','להשאיר את האתר הישן']],
+ ['גוף agent-conductor אחרי ההפניה',['למחוק, ההיסטוריה ב-git נשמרת (מומלץ)','להשאיר בתיקיית archive/']],
+ ['שם ה-skill',['/ork:conduct (מומלץ)','/ork:conductor']],
+ ['סדר נחיתה',['אחרי שה-feat/memory-handoff ממוזג (מומלץ)','לפניו, ולחבר אחר כך']]
+];
+var host=S('decs');
+D.forEach(function(d,i){var div=document.createElement('div');div.className='dec';
+  var h=document.createElement('h4');h.textContent=(i+1)+'. '+d[0];div.appendChild(h);
+  d[1].forEach(function(o,j){var lab=document.createElement('label');
+    var r=document.createElement('input');r.type='radio';r.name='d'+i;r.value=String(j);if(j===0)r.checked=true;
+    lab.appendChild(r);lab.appendChild(document.createTextNode(' '+o));
+    if(j===0){var sp=document.createElement('span');sp.className='rec';sp.textContent='  (המלצה)';lab.appendChild(sp)}
+    div.appendChild(lab)});
+  host.appendChild(div)});
+S('cp').addEventListener('click',function(){
+  var out=['Operator decisions on /ork:conduct (mockup v2), reply to conductor 4:'];
+  D.forEach(function(d,i){var sel=document.querySelector('input[name=d'+i+']:checked');out.push((i+1)+'. '+d[0]+': '+d[1][+sel.value].replace(/\s*\(מומלץ\)/,''))});
+  out.push('Approved: build /ork:conduct per the plan, retire steps each need their own yes.');
+  var t=out.join('\n');var o=S('out');o.style.display='block';o.textContent=t;
+  (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(function(){S('cpmsg').textContent='הועתק'}).catch(function(){S('cpmsg').textContent='סמן והעתק ידנית מהתיבה למטה'});
+});
+
+/* rail */
+var rail=S('rail');var secs=document.querySelectorAll('main section');
+secs.forEach(function(sec){var a=document.createElement('a');a.href='#'+sec.id;
+  var n=sec.querySelector('.n');var h=sec.querySelector('h2');
+  var b=document.createElement('b');b.textContent=n?n.textContent:'';
+  a.appendChild(b);a.appendChild(document.createTextNode(h.textContent.replace(n?n.textContent:'','').trim()));
+  rail.appendChild(a)});
+var links=rail.querySelectorAll('a');
+var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){links.forEach(function(l){l.classList.toggle('on',l.getAttribute('href')==='#'+e.target.id)})}})},{rootMargin:'-20% 0px -70% 0px'});
+secs.forEach(function(s){io.observe(s)});
+S('railbtn').addEventListener('click',function(){rail.classList.toggle('open')});
+links.forEach(function(l){l.addEventListener('click',function(){rail.classList.remove('open')})});
+})();
+</script>
+</body>
+</html>

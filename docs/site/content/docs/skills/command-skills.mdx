@@ -1,5 +1,5 @@
 ---
-title: "37 Commands You Can Invoke"
+title: "38 Commands You Can Invoke"
 description: "Every /ork: command skill in OrchestKit, grouped by task, with what it does and the arguments it takes."
 ---
 
@@ -7,7 +7,7 @@ description: "Every /ork: command skill in OrchestKit, grouped by task, with wha
 
 ## What Are Command Skills?
 
-Command skills are the **37 skills** with `user-invocable: true` in their frontmatter. You trigger them by typing `/ork:<name>` in Claude Code. Each one is a structured workflow that guides Claude through a multi-step process, often spawning parallel agents and pulling in reference skills automatically.
+Command skills are the **38 skills** with `user-invocable: true` in their frontmatter. You trigger them by typing `/ork:<name>` in Claude Code. Each one is a structured workflow that guides Claude through a multi-step process, often spawning parallel agents and pulling in reference skills automatically.
 
 Command skills differ from reference skills in three ways:
 
@@ -116,6 +116,7 @@ Commands not yet filed under a task above.
 | Command | What it does | Complexity | Usage |
 |---------|--------------|------------|-------|
 | [`/ork:api-design`](/docs/reference/skills/api-design) | API wire contracts for REST and GraphQL: resource shape, versioning and deprecation, RFC 9457 errors, OpenAPI. | medium | `/ork:api-design [topic or question]` |
+| [`/ork:conduct`](/docs/reference/skills/conduct) | Runs a small team of coding agents (lanes) for one person: briefs, one lane per worktree, ROLL reports, one rolling PR a day, review legs, live verification, handoff. | high | `/ork:conduct [setup \| beat \| brief <job-id>]` |
 | [`/ork:devops-deployment`](/docs/reference/skills/devops-deployment) | CI/CD, containers and infrastructure as code: GitHub Actions, Docker, Kubernetes, Helm, Terraform. | medium | `/ork:devops-deployment [topic or question]` |
 | [`/ork:disk-cleanup`](/docs/reference/skills/disk-cleanup) | Frees the disk that agents and worktrees leave behind: caches, merged worktrees, Docker build cache, old logs. | low | `/ork:disk-cleanup [--apply] [--only ID] [--tier safe\|regenerable] [--root DIR] [--json]` |
 | [`/ork:distributed-systems`](/docs/reference/skills/distributed-systems) | Distributed systems patterns for locking, resilience, idempotency, and rate limiting. | medium | `/ork:distributed-systems [topic or question]` |

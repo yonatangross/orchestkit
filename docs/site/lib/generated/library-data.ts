@@ -32,6 +32,7 @@ export const LIBRARY_HOSTS: Record<"claude" | "cursor" | "codex" | "devin" | "op
       "code-review-playbook",
       "commit",
       "component-search",
+      "conduct",
       "configure",
       "cover",
       "create-pr",
@@ -147,6 +148,7 @@ export const LIBRARY_HOSTS: Record<"claude" | "cursor" | "codex" | "devin" | "op
       "code-review-playbook",
       "commit",
       "component-search",
+      "conduct",
       "configure",
       "cover",
       "create-pr",
@@ -255,6 +257,7 @@ export const LIBRARY_HOSTS: Record<"claude" | "cursor" | "codex" | "devin" | "op
       "code-review-playbook",
       "commit",
       "component-search",
+      "conduct",
       "configure",
       "cover",
       "create-pr",
@@ -319,6 +322,7 @@ export const LIBRARY_HOSTS: Record<"claude" | "cursor" | "codex" | "devin" | "op
       "code-review-playbook",
       "commit",
       "component-search",
+      "conduct",
       "configure",
       "cover",
       "create-pr",
@@ -383,6 +387,7 @@ export const LIBRARY_HOSTS: Record<"claude" | "cursor" | "codex" | "devin" | "op
       "code-review-playbook",
       "commit",
       "component-search",
+      "conduct",
       "configure",
       "cover",
       "create-pr",
@@ -486,7 +491,7 @@ export const LIBRARY_STATIONS: LibraryStation[] = [
     "key": "build",
     "label": "Build",
     "line": "Agents work in parallel, each with the pattern skills it loads.",
-    "skills": 15,
+    "skills": 16,
     "agents": 12,
     "hooks": 0
   },
@@ -525,8 +530,8 @@ export const LIBRARY_STATIONS: LibraryStation[] = [
 ];
 
 export const LIBRARY_COUNTS: LibraryCounts = {
-  "items": 91,
-  "skills": 58,
+  "items": 92,
+  "skills": 59,
   "agents": 29,
   "hooks": 4,
   "skillScopedHooks": 2,
@@ -639,6 +644,15 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "name": "component-search",
     "station": "build",
     "description": "Searches the 21st.dev registry for production React components, ranked with install steps. Use when looking for a UI component or an alternative to one.",
+    "command": true,
+    "scopedHooks": 0
+  },
+  {
+    "id": "skill:conduct",
+    "kind": "skill",
+    "name": "conduct",
+    "station": "build",
+    "description": "Runs a small team of coding agents (lanes) for one person: briefs, one lane per worktree, ROLL reports, one rolling PR a day, review legs, live verification, handoff. Use when coordinating several agents or lanes. Not for one task in one session.",
     "command": true,
     "scopedHooks": 0
   },

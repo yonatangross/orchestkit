@@ -125,6 +125,16 @@ export const GRAPH_NODES: SkillGraphNode[] = [
     "usedByCount": 2
   },
   {
+    "id": "conduct",
+    "label": "Conduct",
+    "type": "command",
+    "complexity": "high",
+    "category": "workflow",
+    "hasDeps": false,
+    "depCount": 0,
+    "usedByCount": 0
+  },
+  {
     "id": "configure",
     "label": "Configure",
     "type": "reference",
