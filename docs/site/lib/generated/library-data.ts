@@ -472,7 +472,7 @@ export const LIBRARY_STATIONS: LibraryStation[] = [
     "line": "A plain request comes in; the front door picks the skill.",
     "skills": 9,
     "agents": 0,
-    "hooks": 1
+    "hooks": 2
   },
   {
     "key": "plan",
@@ -512,7 +512,7 @@ export const LIBRARY_STATIONS: LibraryStation[] = [
     "line": "Commit, PR, CI and release.",
     "skills": 9,
     "agents": 6,
-    "hooks": 0
+    "hooks": 1
   },
   {
     "key": "remember",
@@ -520,15 +520,15 @@ export const LIBRARY_STATIONS: LibraryStation[] = [
     "line": "Decisions and telemetry carry into the next session.",
     "skills": 4,
     "agents": 0,
-    "hooks": 0
+    "hooks": 2
   }
 ];
 
 export const LIBRARY_COUNTS: LibraryCounts = {
-  "items": 91,
+  "items": 95,
   "skills": 58,
   "agents": 29,
-  "hooks": 4,
+  "hooks": 8,
   "skillScopedHooks": 2,
   "skillsWithHooks": 1
 };
@@ -845,7 +845,7 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "kind": "skill",
     "name": "memory",
     "station": "remember",
-    "description": "Memory in three verbs: remember (store a decision or pattern), search (search, load, history, viz, status) and dream (consolidate stale memory files). Use when storing, finding or cleaning up what was learned or decided.",
+    "description": "Memory in five verbs: remember (store a decision or pattern), search (search, load, history, viz, status), dream (consolidate stale memory files), handoff (add a note to the automatic session handoff) and resume (check that handoff against live state). Use when storing, finding, cleaning up or resuming.",
     "command": true,
     "scopedHooks": 0
   },
@@ -1567,6 +1567,42 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
       "multi-agent"
     ],
     "model": "opus"
+  },
+  {
+    "id": "hook:SessionStart::node ${CLAUDE_PLUGIN_ROOT}/hooks/bin/handoff.mjs inject",
+    "kind": "hook",
+    "name": "handoff.mjs inject",
+    "station": "ask",
+    "event": "SessionStart",
+    "matcher": "",
+    "script": "node ${CLAUDE_PLUGIN_ROOT}/hooks/bin/handoff.mjs inject"
+  },
+  {
+    "id": "hook:SessionEnd::node ${CLAUDE_PLUGIN_ROOT}/hooks/bin/handoff.mjs write",
+    "kind": "hook",
+    "name": "handoff.mjs write",
+    "station": "remember",
+    "event": "SessionEnd",
+    "matcher": "",
+    "script": "node ${CLAUDE_PLUGIN_ROOT}/hooks/bin/handoff.mjs write"
+  },
+  {
+    "id": "hook:PreCompact::node ${CLAUDE_PLUGIN_ROOT}/hooks/bin/handoff.mjs write",
+    "kind": "hook",
+    "name": "handoff.mjs write",
+    "station": "remember",
+    "event": "PreCompact",
+    "matcher": "",
+    "script": "node ${CLAUDE_PLUGIN_ROOT}/hooks/bin/handoff.mjs write"
+  },
+  {
+    "id": "hook:Stop::node ${CLAUDE_PLUGIN_ROOT}/hooks/bin/handoff.mjs write",
+    "kind": "hook",
+    "name": "handoff.mjs write",
+    "station": "ship",
+    "event": "Stop",
+    "matcher": "",
+    "script": "node ${CLAUDE_PLUGIN_ROOT}/hooks/bin/handoff.mjs write"
   },
   {
     "id": "hook:PreToolUse:Bash|Write|Edit:pretool/guards",

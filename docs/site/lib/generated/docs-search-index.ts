@@ -553,7 +553,7 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
   {
     "url": "/docs/reference/hooks",
     "title": "OrchestKit Hooks Reference",
-    "description": "Complete reference for all 4 global lifecycle hook entries across 3 event categories."
+    "description": "Complete reference for all 8 global lifecycle hook entries across 7 event categories."
   },
   {
     "url": "/docs/reference/hooks/post-tool-use",
@@ -561,9 +561,24 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
     "description": "Hooks triggered on PostToolUse events (2 hooks)."
   },
   {
+    "url": "/docs/reference/hooks/pre-compact",
+    "title": "PreCompact",
+    "description": "Hooks triggered on PreCompact events (1 hooks)."
+  },
+  {
     "url": "/docs/reference/hooks/pre-tool-use",
     "title": "PreToolUse",
     "description": "Hooks triggered on PreToolUse events (1 hooks)."
+  },
+  {
+    "url": "/docs/reference/hooks/session-end",
+    "title": "SessionEnd",
+    "description": "Hooks triggered on SessionEnd events (1 hooks)."
+  },
+  {
+    "url": "/docs/reference/hooks/session-start",
+    "title": "SessionStart",
+    "description": "Hooks triggered on SessionStart events (1 hooks)."
   },
   {
     "url": "/docs/reference/hooks/spotlights/memory-validator",
@@ -589,6 +604,11 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
     "url": "/docs/reference/hooks/spotlights/unified-dispatchers",
     "title": "Unified Dispatchers",
     "description": "unified-dispatchers was removed from OrchestKit."
+  },
+  {
+    "url": "/docs/reference/hooks/stop",
+    "title": "Stop",
+    "description": "Hooks triggered on Stop events (1 hooks)."
   },
   {
     "url": "/docs/reference",
@@ -803,7 +823,7 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
   {
     "url": "/docs/reference/skills/doctor/references/hook-validation",
     "title": "Doctor: Hook Validation",
-    "description": "OrchestKit uses 4 global hook entries across 32 event types, compiled into 10 bundles."
+    "description": "OrchestKit uses 8 global hook entries across 32 event types, compiled into 10 bundles."
   },
   {
     "url": "/docs/reference/skills/doctor/references/mcp-pinning-check",
@@ -963,7 +983,7 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
   {
     "url": "/docs/reference/skills/memory",
     "title": "Memory",
-    "description": "Memory in three verbs: remember (store a decision or pattern), search (search, load, history, viz, status) and dream (consolidate stale memory files). Use when storing, finding or cleaning up what was learned or decided."
+    "description": "Memory in five verbs: remember (store a decision or pattern), search (search, load, history, viz, status), dream (consolidate stale memory files), handoff (add a note to the automatic session handoff) and resume (check that handoff against live state). Use when storing, finding, cleaning up or resuming."
   },
   {
     "url": "/docs/reference/skills/page-serve",
