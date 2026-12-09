@@ -16,7 +16,7 @@
  * will run is not in the command.
  */
 
-import { LITERAL_DOLLAR, programOf, readCommand } from '../lib/shell-words.js';
+import { LITERAL_DOLLAR, programOf, readCommand, readsScriptFromStdin, shellProgram, type Segment } from '../lib/shell-words.js';
 
 export interface Candidate {
   /** What a pattern is matched against. */
@@ -42,7 +42,7 @@ const BARE_EXPANSION = /^(?:\$\{[^}]*\}|\$[A-Za-z_][A-Za-z0-9_]*|\$\([\s\S]*\))$
 const plain = (text: string): string => text.replaceAll(LITERAL_DOLLAR, '$');
 
 /** An assignment `NAME=value` at the start of a word. The value may be quoted, escaped or a substitution. */
-const ASSIGNMENT = /(^|[\s;&|(])([A-Za-z_][A-Za-z0-9_]*)=(?:'[^']*'|"(?:[^"\\]|\\.)*"|\$\((?:[^()]|\([^()]*\))*\)|\\.|[^\s;&|()'"\\])*/g;
+const ASSIGNMENT = /(^|[\s;&|(])([A-Za-z_][A-Za-z0-9_]*)=(?:'[^']*'|"(?:[^"\\]|\\[\s\S])*"|\$\((?:[^()]|\([^()]*\))*\)|\\[\s\S]|[^\s;&|()'"\\])*/g;
 
 /**
  * What the approver and the hook log see. The value of every assignment is replaced, so an inline
@@ -108,6 +108,20 @@ function isLookup(skipped: string[]): boolean {
   return at >= 0 && skipped.slice(at + 1).some((word) => /^-[A-Za-z]*[vV][A-Za-z]*$/.test(word));
 }
 
+/** Programs that pass their input through unchanged. Any other program in a pipeline may rewrite it. */
+const PASSTHROUGH = new Set(['cat', 'tee']);
+
+/** Whether a shell later in the same pipeline reads this segment's output as its script, and whether a program on the way may rewrite it. */
+function pipelineToShell(segments: Segment[], at: number): { shell: boolean; rewritten: boolean } {
+  let rewritten = false;
+  for (let k = at + 1; k < segments.length && segments[k - 1].piped; k++) {
+    const { program, args } = programOf(segments[k].words);
+    if (SHELLS.has(program) && readsScriptFromStdin(args)) return { shell: true, rewritten };
+    if (!PASSTHROUGH.has(program)) rewritten = true;
+  }
+  return { shell: false, rewritten };
+}
+
 function scan(command: string, depth: number, nested: boolean, out: Candidates): void {
   const whole = command.trim();
   if (whole) out.found.push({ text: whole, source: redact(whole) });
@@ -138,13 +152,18 @@ function scan(command: string, depth: number, nested: boolean, out: Candidates):
       const live = liveBody(body);
       for (const inner of [...substitutionBodies(live), ...backtickBodies(live)]) scan(inner, depth + 1, true, out);
     });
-    // The recipient runs the text itself only when it is a shell reading its stdin: this segment's
-    // program, or the program the segment's output is piped into.
-    const next = segments[at + 1];
-    if (SHELLS.has(programOf(segment.words).program) || (segment.piped && next !== undefined && SHELLS.has(programOf(next.words).program))) {
+    // The recipient runs the text itself only when it is a shell reading its stdin as the script: this
+    // segment's program, or any program later in the same pipeline. A program on the way that is not cat
+    // or tee may rewrite the text, so the command is held (fail closed).
+    const own = programOf(segment.words);
+    const route = SHELLS.has(own.program) && readsScriptFromStdin(own.args) ? { shell: true, rewritten: false } : pipelineToShell(segments, at);
+    if (route.shell) {
       // A `$` that was single quoted here is live in the shell that reads this text.
       for (const text of segment.hereStrings) scan(plain(text), depth + 1, true, out);
       for (const text of segment.heredocBodies) scan(text, depth + 1, true, out);
+      if (route.rewritten && (segment.hereStrings.length > 0 || segment.heredocBodies.length > 0)) {
+        out.opaque ??= redact(command.slice(segment.start, segment.end).trim());
+      }
     }
 
     const { program, args } = programOf(segment.words);
@@ -160,13 +179,26 @@ function scan(command: string, depth: number, nested: boolean, out: Candidates):
     if (nested && BARE_EXPANSION.test(segment.words[programAt])) out.opaque ??= source;
 
     if (SHELLS.has(program)) {
-      const at = args.findIndex((arg) => /^-[A-Za-z]*c[A-Za-z]*$/.test(arg));
-      if (at >= 0 && args[at + 1] !== undefined) scan(plain(args[at + 1]), depth + 1, true, out);
+      const script = shellProgram(args).command;
+      if (script !== null) scan(plain(script), depth + 1, true, out);
     } else if (program === 'eval' && args.length > 0) {
       scan(plain(args.join(' ')), depth + 1, true, out);
     } else if (program === 'xargs') {
+      // The child runs as an argument vector: its words are not shell text, so they are not parsed again
+      // (`xargs grep -E 'a|terraform apply'` has no pipe). Only a shell's -c argument is shell source.
       const child = xargsChild(args);
-      if (child.length > 0) scan(child.join(' '), depth + 1, true, out);
+      if (child.length > 0 && BARE_EXPANSION.test(child[0])) out.opaque ??= redact(plain(child.join(' ')));
+      const { program: childProgram, args: childArgs } = programOf(child);
+      if (childProgram) {
+        const text = plain([childProgram, ...childArgs].join(' '));
+        out.found.push({ text, source: redact(text) });
+        if (SHELLS.has(childProgram)) {
+          const childScript = shellProgram(childArgs).command;
+          if (childScript !== null) scan(plain(childScript), depth + 1, true, out);
+        } else if (childProgram === 'eval' && childArgs.length > 0) {
+          scan(plain(childArgs.join(' ')), depth + 1, true, out);
+        }
+      }
     }
   }
 }

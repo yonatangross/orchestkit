@@ -11,7 +11,7 @@ import type { HookContext, HookInput, HookResult } from '../types.js';
 import { outputAsk, outputDeny, outputSilentSuccess } from '../lib/common.js';
 import { NOOP_CTX } from '../lib/context.js';
 import { deleteRoots, isDisposableOrInside, resolveTarget } from '../lib/delete-scope.js';
-import { LITERAL_DOLLAR, programOf, readCommand, type Segment } from '../lib/shell-words.js';
+import { LITERAL_DOLLAR, programOf, readCommand, readsScriptFromStdin, shellProgram, type Segment } from '../lib/shell-words.js';
 
 const PROD_ENV = /(?:^|\/)(?:\.env(?:\.[\w-]+)*\.(?:prod|production)(?:\.local)?|(?:prod|production)\.env)$/i;
 const SHELLS = new Set(['bash', 'sh', 'zsh', 'dash', 'ksh', 'ash']);
@@ -66,8 +66,12 @@ function judgeSegment(seg: Segment, scope: Scope, depth: number): Verdict {
     return args.length > 0 ? judgeCommand(args.join(' '), { ...scope }, depth + 1) : null;
   }
   if (SHELLS.has(program) && depth < 2) {
-    const at = args.findIndex((a) => /^-[a-z]*c$/.test(a));
-    return at >= 0 && args[at + 1] !== undefined ? judgeCommand(args[at + 1], { ...scope }, depth + 1) : null;
+    // A shell checks its own redirects too: `dash x > .env.production`. A nested deny still comes first.
+    const script = shellProgram(args).command;
+    const nested = script !== null ? judgeCommand(script, { ...scope }, depth + 1) : null;
+    if (nested?.decision === 'deny') return nested;
+    const written = seg.writes.find((a) => PROD_ENV.test(a));
+    return written ? askEdit(written) : nested;
   }
 
   const written = [...seg.writes];
@@ -98,7 +102,8 @@ function judgeCommand(command: string, scope: Scope, depth = 0): Verdict {
     // A shell fed text on stdin runs it: `bash <<EOF ... EOF` or `bash <<< "..."`. The body is the one
     // the reader parsed, so a near-miss terminator (`  EOF`) that keeps the rest of the line in the
     // body is judged here and does not stop the guard reading (it is not its own heredoc pattern).
-    if (depth < 2 && SHELLS.has(programOf(seg.words).program)) {
+    const shell = programOf(seg.words);
+    if (depth < 2 && SHELLS.has(shell.program) && readsScriptFromStdin(shell.args)) {
       for (const text of [...seg.heredocBodies, ...seg.hereStrings.map(plain)]) {
         const inner = judgeCommand(text, { ...scope }, depth + 1);
         if (inner?.decision === 'deny') return inner;

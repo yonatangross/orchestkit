@@ -116,7 +116,7 @@ code { font-family: var(--mono); font-size: 0.92em; background: var(--raised); p
   </nav>
 
   <main>
-    <p class="note">This page is a model of <code>src/hooks/src/permission/headless-defer.ts</code>, <code>src/hooks/src/permission/defer-candidates.ts</code> and the shell reader in <code>src/hooks/src/lib/shell-words.ts</code>. They were last changed in commit <code>b6df500b08</code> (a heredoc is tied to its recipient, and assignment values are left out of the reason). It is a copy of the logic in plain JavaScript, not the hook itself: if those files change, this page can fall behind and nothing checks it.</p>
+    <p class="note">This page is a model of <code>src/hooks/src/permission/headless-defer.ts</code>, <code>src/hooks/src/permission/defer-candidates.ts</code> and the shell reader in <code>src/hooks/src/lib/shell-words.ts</code>. They were last changed in commit <code>529df5f66a</code> (a heredoc follows the whole pipeline to a shell, xargs runs its child as an argument vector, a credential split by a line continuation stays hidden). It is a copy of the logic in plain JavaScript, not the hook itself: if those files change, this page can fall behind and nothing checks it.</p>
 
     <section id="try">
       <h2><span class="n">01</span>Try a command</h2>
@@ -155,7 +155,7 @@ git push --force origin main</textarea>
       <div class="presets" id="free"></div>
       <div class="group-title">Nested commands, held (added by the review fixes)</div>
       <div class="presets" id="nestedHeld"></div>
-      <div class="group-title">Heredoc recipient and the reason text (extra pattern: printf marker)</div>
+      <div class="group-title">Recipients, pipelines, xargs and the reason text</div>
       <div class="presets" id="recipients"></div>
       <div class="group-title">Only mentions a command, not held</div>
       <div class="presets" id="nestedFree"></div>
@@ -383,6 +383,28 @@ function programOf(words) {
   return { program, args: words.slice(i + 1) };
 }
 
+// Port of shellProgram and readsScriptFromStdin in src/hooks/src/lib/shell-words.ts.
+const SHELL_VALUED = new Set(['-o', '+o', '-O', '+O', '--rcfile', '--init-file']);
+function shellProgram(args) {
+  let i = 0;
+  while (i < args.length) {
+    const word = args[i];
+    if (word === '--') {
+      i++;
+      break;
+    }
+    if (word === '-') return { command: null, scriptFile: false };
+    if (!/^[-+]/.test(word)) break;
+    if (/^-[A-Za-z]*c[A-Za-z]*$/.test(word)) return { command: args[i + 1] ?? null, scriptFile: false };
+    i += SHELL_VALUED.has(word) ? 2 : 1;
+  }
+  return { command: null, scriptFile: i < args.length };
+}
+const readsScriptFromStdin = (args) => {
+  const { command, scriptFile } = shellProgram(args);
+  return command === null && !scriptFile;
+};
+
 const DEFAULT_DEFER_PATTERNS = [
   'Bash(git push --force*)',
   'Bash(git push -f*)',
@@ -438,7 +460,7 @@ const MAX_DEPTH = 5;
 const BARE_EXPANSION = /^(?:\$\{[^}]*\}|\$[A-Za-z_][A-Za-z0-9_]*|\$\([\s\S]*\))$/;
 const plain = (text) => text.replaceAll(LITERAL_DOLLAR, '$');
 // An assignment NAME=value at the start of a word; the value may be quoted, escaped or a substitution.
-const ASSIGNMENT = /(^|[\s;&|(])([A-Za-z_][A-Za-z0-9_]*)=(?:'[^']*'|"(?:[^"\\]|\\.)*"|\$\((?:[^()]|\([^()]*\))*\)|\\.|[^\s;&|()'"\\])*/g;
+const ASSIGNMENT = /(^|[\s;&|(])([A-Za-z_][A-Za-z0-9_]*)=(?:'[^']*'|"(?:[^"\\]|\\[\s\S])*"|\$\((?:[^()]|\([^()]*\))*\)|\\[\s\S]|[^\s;&|()'"\\])*/g;
 // What the approver and the log see: every assignment value is replaced. Matching reads the real text.
 const redact = (text) => text.replace(ASSIGNMENT, '$1$2=***');
 // What a shell expands in an unquoted heredoc body: an escaped dollar or backtick is literal.
@@ -494,6 +516,17 @@ function isLookup(skipped) {
   return at >= 0 && skipped.slice(at + 1).some((word) => /^-[A-Za-z]*[vV][A-Za-z]*$/.test(word));
 }
 
+const PASSTHROUGH = new Set(['cat', 'tee']);
+function pipelineToShell(segments, at) {
+  let rewritten = false;
+  for (let k = at + 1; k < segments.length && segments[k - 1].piped; k++) {
+    const { program, args } = programOf(segments[k].words);
+    if (SHELLS.has(program) && readsScriptFromStdin(args)) return { shell: true, rewritten };
+    if (!PASSTHROUGH.has(program)) rewritten = true;
+  }
+  return { shell: false, rewritten };
+}
+
 function scan(command, depth, nested, out, via) {
   const whole = command.trim();
   if (whole) out.found.push({ text: whole, source: redact(whole), via: nested ? 'inside ' + via : 'the whole command' });
@@ -522,11 +555,16 @@ function scan(command, depth, nested, out, via) {
       const live = liveBody(body);
       for (const inner of [...substitutionBodies(live), ...backtickBodies(live)]) scan(inner, depth + 1, true, out, 'an unquoted heredoc (the shell expands it)');
     });
-    // The recipient runs the text only when it is a shell reading its stdin: this segment's program, or the one it is piped into.
-    const next = segments[at + 1];
-    if (SHELLS.has(programOf(segment.words).program) || (segment.piped && next !== undefined && SHELLS.has(programOf(next.words).program))) {
+    // The recipient runs the text only when it is a shell reading its stdin as the script: this segment's program, or any program later in
+    // the same pipeline. A program on the way that is not cat or tee may rewrite the text, so the command is held.
+    const own = programOf(segment.words);
+    const route = SHELLS.has(own.program) && readsScriptFromStdin(own.args) ? { shell: true, rewritten: false } : pipelineToShell(segments, at);
+    if (route.shell) {
       for (const text of segment.hereStrings) scan(plain(text), depth + 1, true, out, 'a here-string to a shell');
       for (const text of segment.heredocBodies) scan(text, depth + 1, true, out, 'a heredoc to a shell');
+      if (route.rewritten && (segment.hereStrings.length > 0 || segment.heredocBodies.length > 0)) {
+        out.opaque ??= redact(command.slice(segment.start, segment.end).trim());
+      }
     }
 
     const { program, args } = programOf(segment.words);
@@ -539,13 +577,25 @@ function scan(command, depth, nested, out, via) {
     if (nested && BARE_EXPANSION.test(segment.words[programAt])) out.opaque ??= source;
 
     if (SHELLS.has(program)) {
-      const at = args.findIndex((arg) => /^-[A-Za-z]*c[A-Za-z]*$/.test(arg));
-      if (at >= 0 && args[at + 1] !== undefined) scan(plain(args[at + 1]), depth + 1, true, out, 'the script of a shell -c');
+      const script = shellProgram(args).command;
+      if (script !== null) scan(plain(script), depth + 1, true, out, 'the script of a shell -c');
     } else if (program === 'eval' && args.length > 0) {
       scan(plain(args.join(' ')), depth + 1, true, out, 'the arguments of eval');
     } else if (program === 'xargs') {
+      // The child runs as an argument vector: its words are not shell text, so they are not parsed again.
       const child = xargsChild(args);
-      if (child.length > 0) scan(child.join(' '), depth + 1, true, out, 'the command xargs runs');
+      if (child.length > 0 && BARE_EXPANSION.test(child[0])) out.opaque ??= redact(plain(child.join(' ')));
+      const { program: childProgram, args: childArgs } = programOf(child);
+      if (childProgram) {
+        const text = plain([childProgram, ...childArgs].join(' '));
+        out.found.push({ text, source: redact(text), via: nested ? 'inside ' + via + ': the command xargs runs' : 'the command xargs runs' });
+        if (SHELLS.has(childProgram)) {
+          const childScript = shellProgram(childArgs).command;
+          if (childScript !== null) scan(plain(childScript), depth + 1, true, out, 'the script of a shell -c run by xargs');
+        } else if (childProgram === 'eval' && childArgs.length > 0) {
+          scan(plain(childArgs.join(' ')), depth + 1, true, out, 'the arguments of eval run by xargs');
+        }
+      }
     }
   }
 }
@@ -644,6 +694,11 @@ const RECIPIENTS = [
   ['a quoted heredoc to a shell: its stdin runs the body', "bash <<'EOF'\nprintf marker\nEOF", MARK, true],
   ['an unrelated shell later does not run the cat heredoc', "cat <<'EOF'\nprintf marker\nEOF\nsh -c 'true'", MARK, false],
   ['an assignment value is left out of the reason', 'REVIEW_LABEL=fake-secret-value printf marker', MARK, true],
+  ['a value split by a line continuation is left out too', 'TOKEN=fakeone\\\nfaketwo terraform apply', '', true],
+  ['a heredoc through two pipes still reaches bash', "cat <<'EOF' | sed s/x/y/ | bash\nterraform apply\nEOF", '', true],
+  ['xargs sh -c runs a deferred script', "echo x | xargs sh -c 'git push --force origin main'", '', true],
+  ['xargs with a quoted regex is not a pipeline', "find . -print0 | xargs -0 grep -nE 'foo|terraform apply'", '', false],
+  ['the -c after a script name belongs to the script', 'bash script.sh -c "$CONFIG"', '', false],
 ];
 const OPAQUE = [
   ['eval of a substitution', 'eval "$(ssh-agent -s)"'],
@@ -786,12 +841,13 @@ $('copy').addEventListener('click', async () => {
   if (!last) render();
   const r = last.r;
   const lines = [
-    "I am looking at OrchestKit's headless deferral: src/hooks/src/permission/headless-defer.ts, src/hooks/src/permission/defer-candidates.ts and the shell reader in src/hooks/src/lib/shell-words.ts (last changed in b6df500b08).",
+    "I am looking at OrchestKit's headless deferral: src/hooks/src/permission/headless-defer.ts, src/hooks/src/permission/defer-candidates.ts and the shell reader in src/hooks/src/lib/shell-words.ts (last changed in 529df5f66a).",
     'On the deferral playground I tried this Bash command' + (last.extra ? ' with these extra patterns: ' + last.extra : '') + ':',
     '```',
     last.command,
     '```',
-    'The model says: ' + (r.held ? 'HELD' + (r.failClosed ? ' (fails closed, a nested command runs text that is not in the command)' : '') + '. ' + shown(r.reason) : 'NOT HELD.'),
+    'Run mode: ' + (last.headless ? 'headless run' : 'interactive, not a headless run (the hook does nothing outside a headless run)') + '.',
+    'The model says: ' + (r.held ? 'HELD' + (r.failClosed ? ' (fails closed, a nested command runs text that is not in the command)' : '') + '. ' + shown(r.reason) : 'NOT HELD' + (r.reason ? '. ' + shown(r.reason) : '.')),
     'Candidates the hook would try: ' + r.found.map((c) => '"' + shown(c.text) + '"').join(', ') + '.',
     'Check this against the real hook (not the playground copy) and tell me if the verdict is right. If it is wrong, point to the line in shell-words.ts or headless-defer.ts and propose a fix with a test case.',
   ];
