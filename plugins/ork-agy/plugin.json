@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "ork",
-  "version": "11.0.0",
+  "version": "11.0.1",
   "description": "A Claude Code plugin library: 58 skills, 29 agents and 6 hooks for planning, building, reviewing and shipping software. Open source, MIT.",
   "author": {
     "name": "Yonatan Gross",
