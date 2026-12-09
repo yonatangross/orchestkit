@@ -810,8 +810,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # node:sqlite (M168 session registry, #2005) requires Node >= 22.5, so
-        # hooks no longer support Node 20. Matrix dropped to 22+ accordingly.
+        # The hook suite runs on 22 (vitest needs a newer Node than the hooks do). The hooks' own floor is
+        # MIN_NODE_MAJOR in src/hooks/bin/run-hook.mjs (#5682, Node 18): the "Runner smoke on the floor Node"
+        # steps below run the runner on it. The old note here said node:sqlite needed 22.5; the current
+        # bundles import no sqlite.
         node-version: ['22']
         shard: ['1/4', '2/4', '3/4', '4/4']
     steps:
@@ -838,6 +840,20 @@ jobs:
         shell: bash
         working-directory: src/hooks
         run: npx vitest run --reporter=verbose --shard=${{ matrix.shard }} --retry 2
+
+      # The hooks run on the user's own Node, not the suite's. Once, on shard 1: install the floor Node and
+      # start the real runner for every registered hook against the bundles built above (no vitest, no
+      # dependency). src/__tests__/bin/run-hook-node-floor.test.ts pins this step's Node to MIN_NODE_MAJOR.
+      - name: Runner smoke on the floor Node (install)
+        if: matrix.shard == '1/4'
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1  # v7.1.0
+        with:
+          node-version: '18'
+
+      - name: Runner smoke on the floor Node (run)
+        if: matrix.shard == '1/4'
+        shell: bash
+        run: node tests/hooks/node-floor-smoke.mjs
 
   # ============================================================================
   # STAGE 3: Security Tests (< 3m)

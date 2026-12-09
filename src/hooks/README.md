@@ -24,6 +24,12 @@ What the runner does close: it takes no bundle directory from env (a repo cannot
 
 A preload cannot be stopped from inside the runner: `--require`, `--import` or a loader in `NODE_OPTIONS` has run before the runner's first line. The security hooks therefore refuse to answer when `NODE_OPTIONS` still names one (`-r`, `--require`, `--import`, `--loader`, `--experimental-loader`). That catches a preload left in the environment, not a hostile one: a preload can clear `NODE_OPTIONS` before the check reads it, so this is not a defence against an untrusted repository. The defence is `--setting-sources user`. `NODE_OPTIONS` is split the way Node splits it (spaces separate arguments, double quotes group and are dropped, a backslash inside quotes escapes), so `"--import"=x` and `--re"qui"re x` are caught. A guard that throws also blocks: an exception that reaches the runner's outer handler answers a block for a security hook (other hooks keep a success envelope). The cost is that a developer who keeps such a preload in `NODE_OPTIONS` globally sees the guarded tools (Bash, Write, Edit, elicitation) blocked until they unset it for Claude Code runs.
 
+## Node version
+
+The hooks run on the user's own `node`. The floor is Node 18 (`MIN_NODE_MAJOR` in `bin/run-hook.mjs`, `engines.node` in `package.json`, and the CI step that runs `tests/hooks/node-floor-smoke.mjs` on it; `src/__tests__/bin/run-hook-node-floor.test.ts` fails when they disagree). Measured 2026-12-09 (#5682): every registered hook decides correctly on Node 16.0.0, 18.0.0, 20 and 22, and all 229 egress deny commands deny on 16, 18 and 22; Node 16 is not gated, so it is not claimed. The old claim of Node 22.5 came from `node:sqlite`, which the current bundles do not import.
+
+On a Node below the floor the runner prints one message and a security hook blocks the call (exit 2, the same fail-closed rule as a missing bundle); a hook that is not a guard is skipped. Check a machine with `node tests/hooks/node-floor-smoke.mjs`.
+
 ## Layout
 
 ```
