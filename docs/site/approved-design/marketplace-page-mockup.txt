@@ -91,3 +91,13 @@ Citations (full URLs in marketplace-research.md):
 [A3] .../plugins/marketplace-reference            [A4] .../plugins/loading
 [A5] .../plugins/anthropic-marketplaces           [A6] .../plugins/cli-reference
 [A7] .../plugin-marketplaces (create a marketplace)
+
+COMPARE (built page vs this mockup, local build 2026-12-09, shots in compare/)
+Same: answer first, commands, contents table from marketplace.json, official vs
+orchestkit table with citations, six question H2s, mods version rule (fix a),
+ork-alpha links the install section (fix b), sources list.
+Different, on purpose: no emoji glyphs on the web page; the kind (Plugin or
+Mod) sits under the entry name, so the table has 3 columns and stays readable
+at 390; the answer block is the page lead, not a box.
+Fixed after the first compare: the shell one-liner was clipped at 1440 and the
+4-column table squeezed "What it is" at 390 (v1 shots replaced by v2).
