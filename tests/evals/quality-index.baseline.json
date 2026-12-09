@@ -1,5 +1,16 @@
 {
-  "generated_from": "no committed results at 2026-07-18; seed with a real (paid) eval run via check-eval-regression.sh --update-baseline",
-  "overall": { "count": 0, "index": null },
-  "components": {}
+  "generated": "2026-12-09T16:31:46Z",
+  "overall": {
+    "count": 1,
+    "index": 1
+  },
+  "components": {
+    "commit": {
+      "score": 1.0000,
+      "effective_precision": 1.0000,
+      "effective_recall": 1.0000,
+      "quality_pass_rate": null
+    }
+  },
+  "generated_from": "seeded 2026-12-09 from a real haiku trigger eval, commit spec only (smoke seed, #3000); other components are not measured yet"
 }
