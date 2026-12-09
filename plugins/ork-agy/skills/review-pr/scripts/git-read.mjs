@@ -44,6 +44,7 @@ import { spawnSync } from 'node:child_process';
 import { accessSync, constants, realpathSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { StageRefused, stageDir, stageFile } from './stage-input.mjs';
 
 export const PLAIN_WORD = /^[A-Za-z0-9_\-./:]+$/;
 
@@ -54,7 +55,7 @@ const spec = (shortNone, shortArg, longNone, longArg = {}, numeric = false) => (
 /** The read verbs and their flags. A flag value is the next word (or glued to a short flag). */
 export const VERBS = {
   log: spec('p', { n: NUM, U: NUM, S: TEXT, G: TEXT }, ['oneline', 'graph', 'stat', 'shortstat', 'numstat', 'name-only', 'name-status', 'no-merges', 'merges', 'first-parent', 'reverse', 'all', 'patch', 'follow', 'no-color', 'abbrev-commit', 'decorate', 'no-decorate', 'no-ext-diff', 'no-textconv'], { 'max-count': NUM, skip: NUM, since: TEXT, until: TEXT, after: TEXT, before: TEXT, author: TEXT, grep: TEXT, unified: NUM, 'diff-filter': TEXT }, true),
-  diff: spec('pwbMR', { U: NUM }, ['stat', 'shortstat', 'numstat', 'name-only', 'name-status', 'cached', 'staged', 'no-color', 'patch', 'merge-base', 'ignore-all-space', 'ignore-space-change', 'find-renames', 'check', 'minimal', 'no-renames', 'no-ext-diff', 'no-textconv'], { unified: NUM, 'diff-filter': TEXT }),
+  diff: spec('pwbMR', { U: NUM }, ['stage', 'stat', 'shortstat', 'numstat', 'name-only', 'name-status', 'cached', 'staged', 'no-color', 'patch', 'merge-base', 'ignore-all-space', 'ignore-space-change', 'find-renames', 'check', 'minimal', 'no-renames', 'no-ext-diff', 'no-textconv'], { unified: NUM, 'diff-filter': TEXT }),
   show: spec('ps', { U: NUM }, ['stat', 'shortstat', 'numstat', 'name-only', 'name-status', 'oneline', 'no-patch', 'patch', 'no-color', 'abbrev-commit', 'no-ext-diff', 'no-textconv'], { unified: NUM }),
   status: spec('sb', {}, ['short', 'branch', 'porcelain', 'long', 'no-renames']),
   'rev-parse': spec('q', {}, ['abbrev-ref', 'short', 'verify', 'show-toplevel', 'git-dir', 'git-common-dir', 'is-inside-work-tree', 'quiet', 'symbolic-full-name', 'show-prefix']),
@@ -345,10 +346,34 @@ function main(argv) {
     }
     throw err;
   }
-  const r = runGit(setup.gitBin, setup.env, process.cwd(), finalArgs(argv), false, setup.top);
+  // diff --stage (#4677): the diff goes to a file under CLAUDE_JOB_DIR and only its path is printed, for the
+  // reviewers that have no shell. The dir is checked before git runs.
+  const stage = argv[0] === 'diff' && argv.includes('--stage');
+  if (stage) {
+    try {
+      stageDir();
+    } catch (err) {
+      if (err instanceof StageRefused) {
+        process.stderr.write(`git-read: refused: ${err.message}\n`);
+        return 2;
+      }
+      throw err;
+    }
+  }
+  const gitArgs = stage ? finalArgs(argv.filter((w) => w !== '--stage')) : finalArgs(argv);
+  const r = runGit(setup.gitBin, setup.env, process.cwd(), gitArgs, stage, setup.top);
   if (r.error) {
     process.stderr.write(`git-read: refused: git did not start (${r.error.message})\n`);
     return 2;
+  }
+  if (stage && r.status !== 0 && r.stderr) process.stderr.write(r.stderr);
+  if (stage && r.status === 0) {
+    try {
+      process.stdout.write(`${stageFile('diff.patch', r.stdout)}\n`);
+    } catch (err) {
+      process.stderr.write(`git-read: refused: ${err instanceof StageRefused ? err.message : `could not stage the diff (${err.code ?? err.message})`}\n`);
+      return 2;
+    }
   }
   return r.status ?? 2;
 }

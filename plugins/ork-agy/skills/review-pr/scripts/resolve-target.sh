@@ -49,8 +49,12 @@ valid_ref_name() {
 }
 
 # No gh credential reaches a git child whatever the caller holds (#4677): the
-# review runs with none, and this keeps it so if a caller slipped one in.
-git() { command env -u GH_TOKEN -u GITHUB_TOKEN -u GH_ENTERPRISE_TOKEN -u GITHUB_ENTERPRISE_TOKEN -u GH_CONFIG_DIR git "$@"; }
+# tokens are removed and GH_CONFIG_DIR points at an empty dir, so a gh credential
+# helper a git child starts finds no login (unsetting it would send gh back to the
+# user's default login dir).
+EMPTY_GH_CFG="$(mktemp -d "${TMPDIR:-/tmp}/ork-resolve-gh.XXXXXX")"
+trap 'rm -rf "$EMPTY_GH_CFG"' EXIT
+git() { command env -u GH_TOKEN -u GITHUB_TOKEN -u GH_ENTERPRISE_TOKEN -u GITHUB_ENTERPRISE_TOKEN GH_CONFIG_DIR="$EMPTY_GH_CFG" git "$@"; }
 
 # rev-parse --quiet prints nothing for an unknown ref; the emptiness test is
 # the verdict, so its exit status is deliberately not the one that decides.

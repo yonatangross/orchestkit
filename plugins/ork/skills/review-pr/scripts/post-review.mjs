@@ -207,10 +207,19 @@ const args =
 
 // A review session runs with GH_CONFIG_DIR at an empty dir, so nothing it starts
 // holds a login (#4677; the post gate refuses a session that does). This is the
-// one process that may post, and only after --post, so its gh gets the default
-// config dir back: the user's login. No credential is added here.
+// one process that may post, and only after --post, so its gh gets the user's login
+// back, bound explicitly: the launcher records the dir the user had in
+// ORK_POST_GH_CONFIG_DIR (an absolute plain path), and gh gets exactly that as
+// GH_CONFIG_DIR. Nothing recorded means the user's login is at gh's default dir, so
+// GH_CONFIG_DIR is removed. No credential is added here.
 const postEnv = { ...process.env };
+const recorded = process.env.ORK_POST_GH_CONFIG_DIR ?? '';
+delete postEnv.ORK_POST_GH_CONFIG_DIR;
 delete postEnv.GH_CONFIG_DIR;
+if (recorded !== '') {
+  if (!/^\/[A-Za-z0-9_./-]+$/.test(recorded) || recorded.split('/').includes('..')) refuse('ORK_POST_GH_CONFIG_DIR must be an absolute plain path.');
+  postEnv.GH_CONFIG_DIR = recorded;
+}
 const ghBin = resolveGh(process.env.PATH);
 if (!ghBin) refuse('gh was not found on an absolute PATH entry.');
 try {

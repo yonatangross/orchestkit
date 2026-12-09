@@ -28,6 +28,7 @@ import { accessSync, constants, mkdtempSync, mkdirSync, realpathSync, rmSync, st
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { StageRefused, stageDir, stageFile } from './stage-input.mjs';
 
 export const PLAIN_WORD = /^[A-Za-z0-9_\-./:,]+$/;
 const NUM = 'num';
@@ -37,7 +38,7 @@ const spec = (none, arg = {}, positional = 1, min = positional) => ({ none, arg,
 /** The reads, keyed `noun verb`. `none` flags take no value, `arg` flags take the next word. */
 export const VERBS = {
   'pr view': spec(['comments'], { json: TEXT }, 1, 0), // no target = the current branch's PR
-  'pr diff': spec(['name-only', 'patch'], {}),
+  'pr diff': spec(['name-only', 'patch', 'stage'], {}), // --stage writes the diff to the job dir for the read-only reviewers
   'pr checks': spec(['required'], { json: TEXT }),
   'pr list': spec([], { state: TEXT, limit: NUM, json: TEXT, base: TEXT, head: TEXT, author: TEXT }, 0),
   'run view': spec(['log-failed', 'log'], { json: TEXT, job: NUM }),
@@ -142,13 +143,31 @@ function main(argv) {
     process.stderr.write('gh-read: refused: gh was not found on an absolute PATH entry\n');
     return 2;
   }
+  // --stage (pr diff only): the diff goes to a file under CLAUDE_JOB_DIR and only its path is printed,
+  // for reviewers that have no shell. The dir is checked before gh starts.
+  const stage = argv.includes('--stage');
+  const ghArgs = argv.filter((w) => w !== '--stage');
+  if (stage) {
+    try {
+      stageDir();
+    } catch (err) {
+      if (err instanceof StageRefused) {
+        process.stderr.write(`gh-read: refused: ${err.message}\n`);
+        return 2;
+      }
+      throw err;
+    }
+  }
   const scratch = mkdtempSync(path.join(tmpdir(), 'ork-gh-read-'));
   try {
     mkdirSync(path.join(scratch, 'gh'));
-    const r = spawnSync(gh, argv, { env: readEnv(process.env, scratch), stdio: 'inherit' });
+    const r = spawnSync(gh, ghArgs, { env: readEnv(process.env, scratch), stdio: ['inherit', stage ? 'pipe' : 'inherit', 'inherit'], maxBuffer: 64 * 1024 * 1024 });
     if (r.error) {
       process.stderr.write(`gh-read: refused: gh did not start (${r.error.message})\n`);
       return 2;
+    }
+    if (stage && r.status === 0) {
+      process.stdout.write(`${stageFile('diff.patch', r.stdout.toString('utf8'))}\n`);
     }
     return r.status ?? 2;
   } finally {

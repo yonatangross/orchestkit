@@ -303,6 +303,34 @@ test('9. (#4677) the poster gets the user login back: gh starts with GH_CONFIG_D
   assert.ok(!/^(GH_TOKEN|GITHUB_TOKEN|GH_ENTERPRISE_TOKEN|GITHUB_ENTERPRISE_TOKEN)=/m.test(seen), 'the poster added a token');
 });
 
+test('9b. (#4677) the poster is bound to the login the launcher recorded: both cases', () => {
+  const bin2 = path.join(work, 'bin2');
+  const envLog = path.join(work, 'gh-env.log');
+  const base = { ...process.env, PATH: `${bin2}:${process.env.PATH}`, GH_CONFIG_DIR: path.join(work, 'empty') };
+  for (const k of ['GH_TOKEN', 'GITHUB_TOKEN', 'GH_ENTERPRISE_TOKEN', 'GITHUB_ENTERPRISE_TOKEN', 'ORK_POST_GH_CONFIG_DIR']) delete base[k];
+  const post = (env) => {
+    rmSync(envLog, { force: true });
+    const r = spawnSync(process.execPath, [SCRIPT, '--pr', '4668', '--event', 'comment', '--body-file', PLAIN, '--post'], { encoding: 'utf8', env });
+    return { r, seen: existsSync(envLog) ? readFileSync(envLog, 'utf8') : null };
+  };
+  // case 1: the user logged in at a custom dir, the launcher recorded it: gh gets exactly that dir
+  const custom = path.join(work, 'custom-login');
+  const one = post({ ...base, ORK_POST_GH_CONFIG_DIR: custom });
+  assert.equal(one.r.status, 0, one.r.stderr);
+  assert.match(one.seen, new RegExp(`^GH_CONFIG_DIR=${custom}$`, 'm'), 'gh did not get the recorded login dir');
+  assert.ok(!/^ORK_POST_GH_CONFIG_DIR=/m.test(one.seen), 'the record variable reached gh');
+  // case 2: nothing recorded (the user logged in at the default dir): gh gets no GH_CONFIG_DIR, so the default is used
+  const two = post(base);
+  assert.equal(two.r.status, 0, two.r.stderr);
+  assert.ok(!/^GH_CONFIG_DIR=/m.test(two.seen), 'gh got the session empty dir instead of the default login');
+  // a recorded value that is not an absolute path is refused, gh never runs
+  for (const bad of ['relative/dir', '~/x', '../x', 'a b']) {
+    const r = post({ ...base, ORK_POST_GH_CONFIG_DIR: bad });
+    assert.notEqual(r.r.status, 0, `${bad} must be refused`);
+    assert.equal(r.seen, null, `${bad}: gh ran`);
+  }
+});
+
 const SKILL = readFileSync(path.join(SKILL_DIR, 'SKILL.md'), 'utf8');
 
 test('6. SKILL.md routes every post through post-review.mjs', () => {

@@ -20,7 +20,7 @@
 //              unchecked rules, each listed, never silently dropped.
 //
 // Run it via the Workflow tool from SKILL.md "Rule-check mode":
-//   Workflow({ scriptPath: "<this file>", args: { target, diffCommand, sources,
+//   Workflow({ scriptPath: "<this file>", args: { target, diffFile, sources,
 //              changedFiles, maxVerifiers, maxSkeptics, modelOverride } })
 // `sources` is the JSON scripts/collect-rules.mjs prints: [{ path, text }].
 //
@@ -55,8 +55,12 @@ const reasons = [];
 
 const TARGET = String(cfg.target || "the resolved review target");
 // A local diff runs through the skill's scripts/git-read.mjs, not raw git
-// (#5015); the skill passes its path in diffCommand.
-const DIFF_CMD = String(cfg.diffCommand || "the skill's scripts/gh-read.mjs pr diff for the target, or the skill's scripts/git-read.mjs diff for a range");
+// (#5015); the skill stages the diff and passes the printed path in diffFile.
+const DIFF_FILE = String(cfg.diffFile || "").trim();
+// The checkers have no shell (#4677): the main thread stages the diff and passes the printed path in diffFile.
+const DIFF_READ = DIFF_FILE
+	? `Read the staged diff at ${DIFF_FILE} with the Read tool`
+	: "No staged diff path was passed: read the changed files with the Read tool";
 const MODEL = cfg.modelOverride ? String(cfg.modelOverride) : undefined;
 // Standards mode (`/ork:review-pr --standards`): the only source is the repo's
 // .github/review-standards.md, which builders never load. Rules are numbered
@@ -289,7 +293,7 @@ const inScope = (rule, file) => !rule.scope || globRe(rule.scope).test(file);
 function verifyPrompt(batch) {
 	return [
 		`RULE ADHERENCE CHECK for ${TARGET}.`,
-		`Read the diff yourself: ${DIFF_CMD}`,
+		`${DIFF_READ}. You have no shell.`,
 		"Changed files:",
 		CHANGED.length ? CHANGED.join("\n") : "(none passed: list them from the diff)",
 		"",
@@ -309,7 +313,7 @@ function skepticPrompt(v) {
 		`Skeptic for a rule-adherence check on ${TARGET}. Your job is to REFUTE the claim below if it is wrong.`,
 		`Rule (${v.ruleSource}): ${v.ruleText}`,
 		`Claim: the diff breaks this rule at ${loc}, in the line: ${v.quote}`,
-		`Read the diff yourself (${DIFF_CMD}) and the code around that location.`,
+		`${DIFF_READ}, and the code around that location with Read and Grep. You have no shell.`,
 		"Answer refuted=true when the line is not added or changed by the diff, when it does not break the rule as written, or when the rule does not govern that file. Put the file:line that shows it in citation and say why in reason.",
 		"If you cannot show that from the code, answer refuted=false. Do not argue from reading the claim alone.",
 	].join("\n");
@@ -412,7 +416,7 @@ phase("Verify");
 await pipeline(
 	batches,
 	(b, _item, i) =>
-		agent(verifyPrompt(b), withModel({ label: SINGLE ? "standards-pass" : `verify:${b.length === 1 ? b[0].id : `batch-${i + 1}`}`, phase: "Verify", schema: VERIFY_SCHEMA, ...(SINGLE ? {} : { effort: "low" }) })).catch((e) => {
+		agent(verifyPrompt(b), withModel({ label: SINGLE ? "standards-pass" : `verify:${b.length === 1 ? b[0].id : `batch-${i + 1}`}`, phase: "Verify", agentType: "ork:review-reader", schema: VERIFY_SCHEMA, ...(SINGLE ? {} : { effort: "low" }) })).catch((e) => {
 			log(`verifier ${i + 1} failed: ${e && e.message ? e.message : e}`);
 			return null;
 		}),
@@ -429,7 +433,7 @@ let skeptics = 0;
 const verdicts = await Promise.all(
 	toCheck.map((v) => {
 		skeptics += 1;
-		return agent(skepticPrompt(v), withModel({ label: `skeptic:${v.ruleId}@${v.file}:${v.line === null ? "" : v.line}`, phase: "Skeptic", schema: SKEPTIC_SCHEMA }))
+		return agent(skepticPrompt(v), withModel({ label: `skeptic:${v.ruleId}@${v.file}:${v.line === null ? "" : v.line}`, phase: "Skeptic", agentType: "ork:review-reader", schema: SKEPTIC_SCHEMA }))
 			.then((r) => r || null)
 			.catch((e) => {
 				log(`skeptic for ${v.ruleId} failed (violation stands): ${e && e.message ? e.message : e}`);

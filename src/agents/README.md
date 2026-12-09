@@ -29,7 +29,7 @@ Explore codebase?              → Explore (built-in)
 Unsure OR mixed concerns?      → workflow-architect
 ```
 
-### Agent registry (29 agents)
+### Agent registry (30 agents)
 
 | Agent | Category | Model | Effort | When to spawn |
 |---|---|---|---|---|
@@ -57,6 +57,7 @@ Unsure OR mixed concerns?      → workflow-architect
 | `web-research-analyst` | research | sonnet | medium | Web research: browser automation, Tavily API, competitive intelligence, documentation capture, technical re… |
 | `security-auditor` | security | opus | high | Security auditor: vulnerability scanning, dependency audits, OWASP Top 10 compliance, secrets detection, re… |
 | `code-quality-reviewer` | testing | opus | high | Code quality reviewer: bug detection, security vulnerabilities, performance issues, linting, type checking,… |
+| `review-reader` | testing | inherit | high | Read-only reviewer for /ork:review-pr: reads the staged diff and the repo with Read, Grep and Glob, runs nothing. Use only through the review workflows. |
 | `debug-investigator` | testing | sonnet | medium | Debug specialist: systematic root cause analysis, execution path tracing, log and stack trace analysis. |
 | `emulate-engineer` | testing | haiku | medium | Stateful API emulation via Vercel emulate. Seeds GitHub/Vercel/Google/Slack/Apple/Entra/AWS/MongoDB/Okta/Re… |
 | `eval-runner` | testing | haiku | low | LLM evaluation specialist who runs structured eval datasets, computes quality metrics using DeepEval/RAGAS,… |

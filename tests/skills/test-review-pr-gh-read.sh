@@ -41,7 +41,7 @@ printf '%s\n' '#!/usr/bin/env bash' \
   'printf "%s\n" "$@" > "$f.args"' \
   'env | sort > "$f.env"' \
   'if [ -n "${GH_CONFIG_DIR:-}" ] && [ -d "$GH_CONFIG_DIR" ]; then ls -A "$GH_CONFIG_DIR" > "$f.cfg"; else echo "NO-DIR" > "$f.cfg"; fi' \
-  'if [ "$*" = "pr view --json number" ]; then echo "{\"number\":77}"; else echo "fake gh ok"; fi' > "$TMP/bin/gh"
+  'if [ "$*" = "pr view --json number" ]; then echo "{\"number\":77}"; elif [ "$1 $2" = "pr diff" ]; then echo "diff --git a/x b/x"; else echo "fake gh ok"; fi' > "$TMP/bin/gh"
 chmod +x "$TMP/bin/gh"
 
 ambient() {
@@ -115,6 +115,44 @@ for words in "pr comment 1" "pr review 1" "pr merge 1" "pr close 1" "issue creat
 done
 if [ "$(calls)" -eq 0 ]; then pass "refused: 18 write verbs, unsafe flags and bad words never started gh"; else fail "refused: gh started $(calls) time(s)"; fi
 
+# stage: the read-only reviewers read the diff from a file the gated main thread stages
+mkdir -p "$TMP/job"
+reset
+set +e
+OUT="$(ambient ORK_REVIEW_READ_TOKEN=read-only-token CLAUDE_JOB_DIR="$TMP/job" node "$WRAP" pr diff 12 --stage 2>&1)"
+RC=$?
+set -e
+STAGED="$(cd "$TMP/job" && pwd)/review-input/diff.patch"
+if [ "$RC" -eq 0 ] && [ "$OUT" = "$STAGED" ] && [ -f "$STAGED" ] && [ "$(cat "$STAGED")" = "diff --git a/x b/x" ]; then
+  pass "stage: pr diff --stage writes the diff to the job dir and prints only the path"
+else
+  fail "stage: rc=$RC out=$OUT file=$([ -f "$STAGED" ] && cat "$STAGED" || echo missing)"
+fi
+if [ "$(stat -f '%Lp' "$STAGED" 2>&1 || stat -c '%a' "$STAGED")" = "600" ] && [ "$(stat -f '%Lp' "$TMP/job/review-input" 2>&1 || stat -c '%a' "$TMP/job/review-input")" = "700" ]; then
+  pass "stage: the file is 0600 and its dir 0700"
+else
+  fail "stage: modes are not 0600 and 0700"
+fi
+if [ "$(calls)" -eq 1 ] && [ "$(cat "$TMP/calls/call-0.args")" = "$(printf 'pr\ndiff\n12')" ] && ! grep -q 'ambient' "$TMP/calls/call-0.env"; then
+  pass "stage: gh gets the plain read (no --stage) with the read token only"
+else
+  fail "stage: calls=$(calls) args=$(cat "$TMP/calls/call-0.args" 2>&1)"
+fi
+for bad in "" "relative/dir" "." "$TMP/does-not-exist"; do
+  reset
+  set +e
+  ambient ORK_REVIEW_READ_TOKEN=read-only-token CLAUDE_JOB_DIR="$bad" node "$WRAP" pr diff 12 --stage > /dev/null 2>&1
+  RC=$?
+  set -e
+  if [ "$RC" -eq 2 ] && [ "$(calls)" -eq 0 ]; then pass "stage: job dir '${bad:-unset}' is refused before gh starts"; else fail "stage: job dir '${bad:-unset}' rc=$RC calls=$(calls)"; fi
+done
+reset
+set +e
+ambient ORK_REVIEW_READ_TOKEN=read-only-token CLAUDE_JOB_DIR="$TMP/job" node "$WRAP" pr view 12 --stage > /dev/null 2>&1
+RC=$?
+set -e
+if [ "$RC" -eq 2 ] && [ "$(calls)" -eq 0 ]; then pass "stage: --stage is on pr diff only"; else fail "stage: pr view --stage rc=$RC calls=$(calls)"; fi
+
 # resolve-target.sh: the current-branch lookup is a gh read too
 RT="$ROOT/src/skills/review-pr/scripts/resolve-target.sh"
 reset
@@ -138,7 +176,7 @@ fi
 
 # resolve-target.sh starts git for the target: no gh credential may reach that child (Codex HOLD on 8e347d1a)
 mkdir -p "$TMP/gbin"
-printf '%s\n' '#!/usr/bin/env bash' "env | sort > $TMP/git-env.log" 'echo 0123456789abcdef0123456789abcdef01234567' > "$TMP/gbin/git"
+printf '%s\n' '#!/usr/bin/env bash' "env | sort > $TMP/git-env.log" "if [ -n \"\${GH_CONFIG_DIR:-}\" ] && [ -d \"\$GH_CONFIG_DIR\" ]; then ls -A \"\$GH_CONFIG_DIR\" > $TMP/git-cfg.log; else echo NO-DIR > $TMP/git-cfg.log; fi" 'echo 0123456789abcdef0123456789abcdef01234567' > "$TMP/gbin/git"
 chmod +x "$TMP/gbin/git"
 cred_env() {
   env -i PATH="$TMP/gbin:$PATH" HOME="$TMP/home" GH_TOKEN=ambient-write-token GITHUB_TOKEN=ambient-github-token \
@@ -153,8 +191,10 @@ else
 fi
 rm -f "$TMP/git-env.log"
 cred_env bash "$ROOT/src/skills/review-pr/scripts/resolve-target.sh" HEAD > /dev/null
-if [ -f "$TMP/git-env.log" ] && ! grep -qE '^(GH_TOKEN|GITHUB_TOKEN|GH_ENTERPRISE_TOKEN|GITHUB_ENTERPRISE_TOKEN|GH_CONFIG_DIR)=' "$TMP/git-env.log" && ! grep -q 'ambient' "$TMP/git-env.log"; then
-  pass "resolve-target: the git child it starts holds no gh credential and no gh config dir"
+GIT_CFG="$(sed -n 's/^GH_CONFIG_DIR=//p' "$TMP/git-env.log")"
+if [ -f "$TMP/git-env.log" ] && ! grep -qE '^(GH_TOKEN|GITHUB_TOKEN|GH_ENTERPRISE_TOKEN|GITHUB_ENTERPRISE_TOKEN)=' "$TMP/git-env.log" && ! grep -q 'ambient' "$TMP/git-env.log" \
+   && [ -n "$GIT_CFG" ] && [ "$GIT_CFG" != "$TMP/home/.config/gh" ] && [ ! -s "$TMP/git-cfg.log" ]; then
+  pass "resolve-target: the git child holds no gh token and GH_CONFIG_DIR is an empty dir, not the user's login dir (Codex M2)"
 else
   fail "resolve-target: the git child saw a credential or never ran: $(grep -E 'GH_|GITHUB_' "$TMP/git-env.log" 2>&1 | sed 's/=.*/=<value>/' | tr '\n' ' ')"
 fi

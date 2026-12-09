@@ -100,6 +100,33 @@ else
 fi
 if [ -n "$CFG" ] && [ ! -e "$CFG" ]; then pass "clean: the temp config dir is removed after claude exits"; else fail "clean: $CFG still exists"; fi
 
+# the poster binding: the dir the user had is recorded for post-review.mjs, never used by the session
+reset
+OUT="$(ambient GH_CONFIG_DIR=/Users/me/custom-gh ORK_REVIEW_READ_TOKEN=read-only-token "$LAUNCH" 2>&1)"
+CFG2="$(sed -n 's/^GH_CONFIG_DIR=//p' "$TMP/calls/call-0.env")"
+if grep -q '^ORK_POST_GH_CONFIG_DIR=/Users/me/custom-gh$' "$TMP/calls/call-0.env" && [ "$CFG2" != "/Users/me/custom-gh" ] && [ -n "$CFG2" ]; then
+  pass "poster: a custom login dir is recorded in ORK_POST_GH_CONFIG_DIR and the session gets an empty one"
+else
+  fail "poster: record=$(grep ORK_POST_GH_CONFIG_DIR "$TMP/calls/call-0.env" 2>&1) cfg=$CFG2"
+fi
+reset
+OUT="$(ambient ORK_REVIEW_READ_TOKEN=read-only-token "$LAUNCH" 2>&1)"
+if ! grep -q '^ORK_POST_GH_CONFIG_DIR=' "$TMP/calls/call-0.env"; then
+  pass "poster: with no custom dir nothing is recorded (the login is at gh's default dir)"
+else
+  fail "poster: a record was made with no custom dir"
+fi
+reset
+set +e
+OUT="$(ambient GH_CONFIG_DIR=relative/gh ORK_REVIEW_READ_TOKEN=read-only-token "$LAUNCH" 2>&1)"
+RC=$?
+set -e
+if [ "$RC" -eq 2 ] && [ "$(calls)" -eq 0 ] && has 'GH_CONFIG_DIR'; then
+  pass "poster: a relative GH_CONFIG_DIR cannot be bound and is refused before claude starts"
+else
+  fail "poster: rc=$RC calls=$(calls) out=$OUT"
+fi
+
 # token: from a configured ref through a helper
 reset
 OUT="$(ambient ORK_REVIEW_READ_TOKEN_REF=op://Vault/review-read/credential ORK_OP_READ="$TMP/bin/fake-op-read" "$LAUNCH" 2>&1)"

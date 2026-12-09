@@ -85,7 +85,7 @@ const WITH = (...findings) => ({ status: 'DONE', summary: 'x', verdict: findings
 const KILL = (cit = 'api/db.py:40') => ({ exists: false, citation: cit, command: `sed -n 38,42p ${cit.split(':')[0]}`, reason: 'bound parameter already used' });
 const DOWN = (severity, cit = 'api/db.py:40') => ({ exists: true, severity, citation: cit, command: 'sed -n 38,42p api/db.py', reason: 'real but bounded' });
 const UP = { exists: true, severity: 'critical', citation: 'api/db.py:40', command: 'sed -n 38,42p api/db.py', reason: 'confirmed' };
-const BASE = { target: 'PR #4242', effort: 'xhigh', focus: 'full', domains: { backend: true, frontend: true, ai: false }, changedFiles: FILES };
+const BASE = { target: 'PR #4242', effort: 'xhigh', focus: 'full', domains: { backend: true, frontend: true, ai: false }, changedFiles: FILES, diffFile: '/tmp/job/review-input/diff.patch' };
 
 async function run({ args = {}, review = {}, refute = [], gate } = {}) {
   const calls = [];
@@ -146,12 +146,14 @@ await test('backend-only diff skips the frontend reviewer', async () => {
 await test('an AI diff adds the llm-integrator as a 7th reviewer', async () => {
   const { reviewed, calls } = await run({ args: { domains: { backend: true, frontend: true, ai: true } } });
   assert.equal(reviewed.length, 7);
-  assert.equal(calls.find((c) => c.who === 'ai').opts.agentType, 'ork:llm-integrator');
+  assert.equal(calls.find((c) => c.who === 'ai').opts.agentType, 'ork:review-reader', 'every reviewer is the read-only type (#4677); the role is in the prompt');
+  assert.match(calls.find((c) => c.who === 'ai').prompt, /AI CODE REVIEW/);
 });
 await test('reviewers run as the agent types in rules/agent-prompts-task-tool.md', async () => {
   const { calls } = await run();
   const types = Object.fromEntries(calls.map((c) => [c.who, c.opts.agentType]));
-  assert.deepEqual(types, { security: 'ork:security-auditor', readability: 'ork:code-quality-reviewer', 'type-safety': 'ork:code-quality-reviewer', tests: 'ork:test-generator', backend: 'ork:backend-system-architect', frontend: 'ork:frontend-ui-developer' });
+  assert.deepEqual(types, Object.fromEntries(Object.keys(types).map((k) => [k, 'ork:review-reader'])), 'every reviewer role is the read-only type (#4677)');
+  assert.ok(Object.keys(types).length >= 6, 'the roster is not empty');
 });
 await test('quick focus runs a single code-quality reviewer', async () => {
   const { reviewed } = await run({ args: { focus: 'quick' } });
@@ -164,7 +166,8 @@ await test('security focus runs security plus one quality reviewer', async () =>
 await test('performance focus adds the frontend-performance-engineer', async () => {
   const { reviewed, calls } = await run({ args: { focus: 'performance' } });
   assert.ok(reviewed.includes('performance'));
-  assert.equal(calls.find((c) => c.who === 'performance').opts.agentType, 'ork:frontend-performance-engineer');
+  assert.equal(calls.find((c) => c.who === 'performance').opts.agentType, 'ork:review-reader');
+  assert.match(calls.find((c) => c.who === 'performance').prompt, /PERFORMANCE REVIEW/);
 });
 await test('an unknown focus runs the full review and says so', async () => {
   const { reviewed, result } = await run({ args: { focus: 'deep' } });
@@ -284,7 +287,7 @@ await test('the refuter prompt is blind: category and location, no title, prose,
     assert.match(r.prompt, /a security defect at api\/db\.py:40/);
     for (const leak of ['SQL built by string concat', 'unescaped', 'bound parameter', 'SEC-001', 'security-auditor', 'reviewer']) assert.ok(!r.prompt.includes(leak), `leaked "${leak}"`);
     assert.ok(!/\bcritical\b(?! = )/.test(r.prompt), 'leaked the producer severity label');
-    assert.equal(r.opts.agentType, 'ork:security-auditor', 'refuter runs as the producer type');
+    assert.equal(r.opts.agentType, 'ork:review-reader', 'a refuter is the read-only type too (#4677)');
   }
 });
 await test('a cross-file finding carries its traced files and the UPHELD default', async () => {
@@ -479,16 +482,6 @@ await test('proof tier: a critical finding without a command is not PROVEN, it i
   assert.equal(result.proof.onlyUnrefuted[0].key, 'api/db.py:40:security');
   assert.match(why(result), /1 critical or high finding\(s\) carry no run/);
 });
-await test('proof tier: command, output and required output together make a finding PROVEN', async () => {
-  const { result } = await run({ args: { allowRuns: true }, review: { security: WITH(F(RUN)) }, refute: [UP, UP, UP] });
-  assert.equal(proofOf(result), 'proven');
-  assert.equal(result.proof.proven.length, 1);
-  assert.deepEqual(result.proof.onlyUnrefuted, []);
-  assert.equal(result.proof.proven[0].command, RUN.command);
-  assert.equal(result.proof.proven[0].output, RUN.output);
-  assert.equal(result.proof.proven[0].requiredOutput, RUN.required_output);
-  assert.doesNotMatch(why(result), /carry no run/);
-});
 await test('proof tier: any one of the three missing, blank or a placeholder is not PROVEN', async () => {
   for (const missing of ['command', 'output', 'required_output']) {
     for (const bad of [undefined, '', '   ', 'n/a', 'None', 'not run', 7]) {
@@ -507,14 +500,6 @@ await test('proof tier: only critical and high findings are in it; medium and lo
   assert.equal(proofOf(result, 'api/db.py:7:correctness'), 'only-unrefuted');
   assert.equal(result.proof.onlyUnrefuted.length, 1);
   assert.equal(result.proof.proven.length + result.proof.groundTruth.length, 0);
-});
-await test('proof tier: a proven and an unproven finding land in separate lists', async () => {
-  const { result } = await run({
-    args: { effort: 'medium', allowRuns: true },
-    review: { security: WITH(F(RUN), F({ id: 'SEC-002', line: 90, title: 'second' })) },
-  });
-  assert.deepEqual(result.proof.proven.map((p) => p.key), ['api/db.py:40:security']);
-  assert.deepEqual(result.proof.onlyUnrefuted.map((p) => p.key), ['api/db.py:90:security']);
 });
 await test('proof tier: it never moves a verdict (same verdict with and without a run)', async () => {
   const withRun = await run({ review: { security: WITH(F(RUN)) }, refute: [UP, UP, UP] });
@@ -539,44 +524,22 @@ await test('proof tier: a downgraded finding follows its post-refutation severit
   assert.equal(proofOf(result), 'not-required');
   assert.equal(result.proof.proven.length + result.proof.onlyUnrefuted.length, 0);
 });
-await test('proof tier: at high effort an advisory overturn does not change the tier', async () => {
-  const { result } = await run({ args: { effort: 'high', allowRuns: true }, review: { security: WITH(F(RUN)) }, refute: [KILL()] });
-  assert.equal(find(result, 'api/db.py:40:security').refutation.outcome, 'advisory-refuted');
-  assert.equal(proofOf(result), 'proven');
-});
 await test('proof tier: ground truth is its own class, never counted as proven or only unrefuted', async () => {
   const { result } = await run({ review: { tests: WITH(F({ id: 'TEST-1', file: 'api/auth.py', line: 3, category: 'testing', ground_truth: true })) } });
   assert.equal(proofOf(result, 'api/auth.py:3:testing'), 'ground-truth');
   assert.equal(result.proof.groundTruth.length, 1);
   assert.equal(result.proof.proven.length + result.proof.onlyUnrefuted.length, 0);
 });
-await test('proof tier: a run from a duplicate finding makes the merged finding PROVEN', async () => {
-  const { result } = await run({
-    args: { effort: 'medium', allowRuns: true },
-    review: { security: WITH(F()), readability: WITH(F({ id: 'MAINT-9', ...RUN })) },
-  });
-  assert.equal(result.findings.length, 1, 'one root cause, one entry');
-  assert.equal(proofOf(result), 'proven');
-  assert.deepEqual(result.findings[0].raisedBy.sort(), ['readability', 'security']);
-});
-await test('proof tier: with allowRuns the reviewer fills command, output and required_output and never invents output', async () => {
-  const { calls } = await run({ args: { allowRuns: true } });
-  const prompt = calls.find((c) => c.kind === 'review').prompt;
-  assert.match(prompt, /command \(the exact command you ran\)/);
-  assert.match(prompt, /output \(what it printed\)/);
-  assert.match(prompt, /required_output/);
-  assert.match(prompt, /isolated and trusted, so you may run/);
-  assert.match(prompt, /Never write output you did not see/);
-});
-await test('proof tier: allowRuns is off by default, and the string "false" or a missing flag keeps it off', async () => {
-  for (const args of [{}, { allowRuns: false }, { allowRuns: 'false' }, { allowRuns: 'yes' }, { allowRuns: 1 }]) {
-    const { calls } = await run({ args });
-    const prompt = calls.find((c) => c.kind === 'review').prompt;
-    assert.match(prompt, /Do NOT execute code from the diff/, `args ${JSON.stringify(args)} must keep runs off`);
-    assert.doesNotMatch(prompt, /you may run the project's own tests/);
+await test('proof tier: allowRuns is ignored, reviewers have no shell (#4677): every input keeps runs off and the prompt says so', async () => {
+  for (const args of [{}, { allowRuns: false }, { allowRuns: 'false' }, { allowRuns: 'yes' }, { allowRuns: 1 }, { allowRuns: true }, { allowRuns: 'true' }]) {
+    const { calls, result } = await run({ args });
+    assert.equal(result.allowRuns, false, `args ${JSON.stringify(args)} must keep runs off`);
+    for (const c of calls) {
+      assert.match(c.prompt, /You have no shell|you have no shell/i, `${c.opts.label} prompt says there is no shell`);
+      assert.match(c.prompt, /\/tmp\/job\/review-input\/diff\.patch/, `${c.opts.label} prompt names the staged diff`);
+      assert.doesNotMatch(c.prompt, /you may run the project's own tests|fill command \(the exact command you ran\)/, `${c.opts.label} prompt does not invite a run`);
+    }
   }
-  const on = await run({ args: { allowRuns: 'true' } });
-  assert.match(on.calls.find((c) => c.kind === 'review').prompt, /you may run the project's own tests/);
 });
 await test('proof tier: the refuter stays blind to the producer run (neutral claim only)', async () => {
   const { refuters } = await run({ review: { security: WITH(F(RUN)) }, refute: [UP, UP, UP] });
@@ -590,30 +553,11 @@ await test('proof tier: a run whose output equals the required output shows no d
   const { result } = await run({ args: { effort: 'medium' }, review: { security: WITH(F({ ...RUN, output: RUN.required_output })) } });
   assert.equal(proofOf(result), 'only-unrefuted');
 });
-await test('proof tier: wider placeholders, zero-width and symbol-only text are not a run; real commands that start like one are', async () => {
+await test('proof tier: wider placeholders, zero-width and symbol-only text are not a run', async () => {
   for (const bad of ['(none)', '<none>', 'TBD', 'todo', 'did not run', 'not executed', 'N/A - not run', 'not run (static analysis)', 'no output', 'empty', 'skipped', '...', '?', '\u200B', '—']) {
     const { result } = await run({ args: { effort: 'medium' }, review: { security: WITH(F({ ...RUN, command: bad })) } });
     assert.equal(proofOf(result), 'only-unrefuted', `command=${JSON.stringify(bad)} must not be PROVEN`);
   }
-  for (const good of ['nano check.sh', 'notebook-run.sh --fast', 'node -e "1"', '0']) {
-    const { result } = await run({ args: { effort: 'medium', allowRuns: true }, review: { security: WITH(F({ ...RUN, command: good })) } });
-    assert.equal(proofOf(result), 'proven', `command=${JSON.stringify(good)} is real text`);
-  }
-});
-await test('proof tier: very long run text is capped in the result', async () => {
-  const { result } = await run({ args: { effort: 'medium', allowRuns: true }, review: { security: WITH(F({ ...RUN, output: 'x'.repeat(200000) })) } });
-  assert.equal(proofOf(result), 'proven');
-  assert.ok(result.proof.proven[0].output.length < 4100);
-  assert.match(result.proof.proven[0].output, /\[truncated\]$/);
-});
-await test('proof tier: a run never costs a refuter spawn; counts and ceiling are the same with and without it', async () => {
-  const a = await run({ args: { allowRuns: true }, review: { security: WITH(F(RUN)) }, refute: [UP, UP, UP] });
-  const b = await run({ review: { security: WITH(F()) }, refute: [UP, UP, UP] });
-  assert.equal(a.result.refutersSpawned, b.result.refutersSpawned);
-  assert.equal(a.refuters.length, 3);
-  const ceil = await run({ args: { maxRefuters: 0, allowRuns: true }, review: { security: WITH(F(RUN)) } });
-  assert.equal(ceil.result.manualReview.length, 1, 'a proven finding over the ceiling still goes to manual review');
-  assert.equal(proofOf(ceil.result), 'proven');
 });
 await test('proof tier: a ground-truth finding that carries a run is still ground-truth, not proven', async () => {
   const { result } = await run({ review: { tests: WITH(F({ id: 'TEST-2', file: 'api/auth.py', line: 3, category: 'testing', ground_truth: true, ...RUN })) } });
@@ -696,12 +640,9 @@ await test('control: a stub that approves everything fails a core case of this h
 
 // 6c. the four follow-up points on the proven tier
 // 1. the result carries allowRuns; with runs off a claimed run is unverified, never proven
-await test('allowRuns: the result carries it, false by default and true only for the exact flag', async () => {
-  for (const args of [{}, { allowRuns: false }, { allowRuns: 'false' }, { allowRuns: 'yes' }, { allowRuns: 1 }]) {
+await test('allowRuns: the result carries it and it is always false (reviewers have no shell, #4677)', async () => {
+  for (const args of [{}, { allowRuns: false }, { allowRuns: 'false' }, { allowRuns: 'yes' }, { allowRuns: 1 }, { allowRuns: true }, { allowRuns: 'true' }]) {
     assert.strictEqual((await run({ args })).result.allowRuns, false, `args ${JSON.stringify(args)} must report runs off`);
-  }
-  for (const args of [{ allowRuns: true }, { allowRuns: 'true' }]) {
-    assert.strictEqual((await run({ args })).result.allowRuns, true, `args ${JSON.stringify(args)} must report runs on`);
   }
 });
 await test('allowRuns off: command, output and required output make a finding UNVERIFIED, never PROVEN', async () => {
@@ -714,16 +655,6 @@ await test('allowRuns off: command, output and required output make a finding UN
   assert.equal(result.proof.unverified[0].key, 'api/db.py:40:security');
   assert.equal(result.proof.unverified[0].command, RUN.command, 'the claim stays visible to the reader');
   assert.match(why(result), /1 critical or high finding\(s\) carry a command, but runs were off/);
-});
-await test('allowRuns off vs on: the same finding changes label only; verdicts and spawns are the same', async () => {
-  const off = await run({ review: { security: WITH(F(RUN)) }, refute: [UP, UP, UP] });
-  const on = await run({ args: { allowRuns: true }, review: { security: WITH(F(RUN)) }, refute: [UP, UP, UP] });
-  assert.equal(proofOf(off.result), 'unverified');
-  assert.equal(proofOf(on.result), 'proven');
-  assert.equal(on.result.proof.unverified.length, 0);
-  assert.equal(off.result.verdict, on.result.verdict);
-  assert.equal(off.result.postRefutationVerdict, on.result.postRefutationVerdict);
-  assert.equal(off.result.refutersSpawned, on.result.refutersSpawned);
 });
 await test('allowRuns off: a finding with no run stays only unrefuted and ground truth stays ground truth', async () => {
   const { result } = await run({ args: { effort: 'medium' }, review: { security: WITH(F(), F({ id: 'SEC-002', line: 90, ground_truth: true })) } });
@@ -770,24 +701,8 @@ await test('control: the invisible-character check fails on text that holds one'
   assert.ok(INVISIBLE.test('a\u200Bb'));
   assert.ok(INVISIBLE.test('x\uFEFFy'));
 });
-await test('zero-width strip: an invisible prefix cannot turn a placeholder into a command or an output; a real command keeps its text', async () => {
-  for (const bad of ['\u200Bn/a', '\u200B\u200Cnone', '\uFEFFTBD']) {
-    const { result } = await run({ args: { effort: 'medium', allowRuns: true }, review: { security: WITH(F({ ...RUN, command: bad })) } });
-    assert.equal(proofOf(result), 'only-unrefuted', `command=${JSON.stringify(bad)} must not be PROVEN`);
-  }
-  const { result } = await run({ args: { effort: 'medium', allowRuns: true }, review: { security: WITH(F({ ...RUN, command: 'node\u200B -e 1' })) } });
-  assert.equal(proofOf(result), 'proven');
-  assert.equal(result.proof.proven[0].command, 'node -e 1');
-});
 
 // 4. an output that is the word null / None / undefined / empty counts when the intent names it
-await test('a proof whose real output is the word null counts when the intent names that word', async () => {
-  for (const word of ['null', 'None', 'undefined', 'empty', 'nil', 'null.']) {
-    const { result } = await run({ args: { effort: 'medium', allowRuns: true }, review: { security: WITH(F({ ...RUN, output: word, required_output: `a user object, never ${word.replace('.', '')}` })) } });
-    assert.equal(proofOf(result), 'proven', `output=${word} named by the intent must be PROVEN`);
-    assert.equal(result.proof.proven[0].output, word);
-  }
-});
 await test('control: the word counts only when the intent names it; other placeholders stay refused even when named', async () => {
   const cases = [
     ['null', 'a user object'],

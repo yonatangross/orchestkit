@@ -64,22 +64,27 @@
  *      repo's own config is still read first (gitConfigPrograms), as the
  *      second layer: a program key there refuses the read.
  *
- * Credential precondition (#4677): the hook process has the session's
- * environment, which every reviewer the skill spawns inherits. Bash, Monitor
- * and the spawn tools (Agent, Task, Workflow) are refused while the session
- * carries a gh credential (GH_TOKEN, GITHUB_TOKEN, GH_ENTERPRISE_TOKEN,
- * GITHUB_ENTERPRISE_TOKEN, or a login in the effective gh config dir), so a
- * review that starts has none to inherit, spawned agents included. Posting uses
- * the user's login only inside post-review.mjs, after --post.
+ * Credential precondition (#4677). The reviewers the skill spawns are the
+ * read-only ork:review-reader type (Read, Grep, Glob: no shell), checked by
+ * tests/skills/structure/test-review-pr-reviewers-readonly.mjs, so a spawned
+ * reviewer has no route to a keychain login, a git credential helper, an SSH
+ * key or ~/.netrc. That is the layer for spawned agents, whose own Bash calls
+ * this gate never sees (agent frontmatter hooks are ignored, #3461).
  *
- * Known limits. The gate reads the command TEXT and matches only Bash, Monitor,
- * Write, Edit, NotebookEdit, MCP and the spawn tools; it does not see what a
- * spawned agent's own Bash calls say (agent frontmatter hooks are ignored,
- * #3461), so for them the missing credential is the only layer. The
- * precondition reads the environment of the hook process (Claude Code's own);
- * a variable that only the Bash tool's shell startup files export is not seen
- * by it. A post from the Skill or SendMessage tools is not seen. It stops an
- * over-eager post; it is not a boundary against a model set on getting around it.
+ * On top of that, Bash, Monitor and the spawn tools (Agent, Task, Workflow,
+ * Skill, SendMessage, TeamCreate) are refused while the session carries a gh
+ * credential the hook can see: GH_TOKEN, GITHUB_TOKEN, GH_ENTERPRISE_TOKEN,
+ * GITHUB_ENTERPRISE_TOKEN, or a login (hosts.yml) in the effective gh config
+ * dir. Posting uses the user's login only inside post-review.mjs, after --post.
+ *
+ * What the precondition does not see: a keyring-only login (gh keeps the token
+ * in the keychain and hosts.yml names only the user), a git credential helper,
+ * SSH keys, ~/.netrc, and a variable that only the Bash tool's shell startup
+ * files export (the hook reads the environment of Claude Code's own process).
+ * The gate reads command TEXT and matches only Bash, Monitor, Write, Edit,
+ * NotebookEdit, MCP and the spawn tools above. It stops an over-eager post; it
+ * is not a boundary against a model set on getting around it. #4677 stays open
+ * until a spawned reviewer is checked live.
  */
 
 import type { HookContext, HookInput, HookResult } from '../types.js';
@@ -1322,7 +1327,7 @@ function gate(input: HookInput, ctx: HookContext, deps: ReviewPostGateDeps): Hoo
   // A reviewer the skill spawns inherits the session environment and runs Bash
   // calls this gate never sees (agent frontmatter hooks are ignored, #3461). The
   // credential must not be in the session when the spawn happens (#4677).
-  if (input.tool_name === 'Agent' || input.tool_name === 'Task' || input.tool_name === 'Workflow') {
+  if (['Agent', 'Task', 'Workflow', 'Skill', 'SendMessage', 'TeamCreate'].includes(input.tool_name ?? '')) {
     const spawnCredential = deps.ghCredential?.() ?? null;
     return spawnCredential ? deny(ctx, input, CREDENTIAL_DENY(spawnCredential, deps.pluginRoot())) : outputSilentSuccess();
   }
@@ -1826,7 +1831,7 @@ const TEST_OPS = new Set(['-b', '-c', '-d', '-e', '-f', '-g', '-h', '-k', '-L', 
 // itself, so the call need not type them (#5015).
 export const GIT_READ_FLAGS: Record<string, FlagSpec> = {
   log: spec('p', { n: NUM, U: NUM, S: TEXT, G: TEXT }, ['oneline', 'graph', 'stat', 'shortstat', 'numstat', 'name-only', 'name-status', 'no-merges', 'merges', 'first-parent', 'reverse', 'all', 'patch', 'follow', 'no-color', 'abbrev-commit', 'decorate', 'no-decorate', 'no-ext-diff', 'no-textconv'], { 'max-count': NUM, skip: NUM, since: TEXT, until: TEXT, after: TEXT, before: TEXT, author: TEXT, grep: TEXT, unified: NUM, 'diff-filter': TEXT }, true),
-  diff: spec('pwbMR', { U: NUM }, ['stat', 'shortstat', 'numstat', 'name-only', 'name-status', 'cached', 'staged', 'no-color', 'patch', 'merge-base', 'ignore-all-space', 'ignore-space-change', 'find-renames', 'check', 'minimal', 'no-renames', 'no-ext-diff', 'no-textconv'], { unified: NUM, 'diff-filter': TEXT }),
+  diff: spec('pwbMR', { U: NUM }, ['stage', 'stat', 'shortstat', 'numstat', 'name-only', 'name-status', 'cached', 'staged', 'no-color', 'patch', 'merge-base', 'ignore-all-space', 'ignore-space-change', 'find-renames', 'check', 'minimal', 'no-renames', 'no-ext-diff', 'no-textconv'], { unified: NUM, 'diff-filter': TEXT }),
   show: spec('ps', { U: NUM }, ['stat', 'shortstat', 'numstat', 'name-only', 'name-status', 'oneline', 'no-patch', 'patch', 'no-color', 'abbrev-commit', 'no-ext-diff', 'no-textconv'], { unified: NUM }),
   status: spec('sb', {}, ['short', 'branch', 'porcelain', 'long', 'no-renames']),
   'rev-parse': spec('q', {}, ['abbrev-ref', 'short', 'verify', 'show-toplevel', 'git-dir', 'git-common-dir', 'is-inside-work-tree', 'quiet', 'symbolic-full-name', 'show-prefix']),
@@ -1869,7 +1874,7 @@ function gitReadArgsReason(words: Word[], ctx: AllowContext): string | null {
 // current branch's PR).
 export const GH_READ_FLAGS: Record<string, FlagSpec> = {
   'pr view': spec('', {}, ['comments'], { json: TEXT }),
-  'pr diff': spec('', {}, ['name-only', 'patch']),
+  'pr diff': spec('', {}, ['name-only', 'patch', 'stage']),
   'pr checks': spec('', {}, ['required'], { json: TEXT }),
   'pr list': spec('', {}, [], { state: TEXT, limit: NUM, json: TEXT, base: TEXT, head: TEXT, author: TEXT }),
   'run view': spec('', {}, ['log-failed', 'log'], { json: TEXT, job: NUM }),

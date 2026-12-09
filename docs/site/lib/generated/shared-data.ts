@@ -6,7 +6,7 @@ import type { Totals, AgentSummary, CategoryMeta } from "./types";
 export const TOTALS: Totals = {
   "plugins": 1,
   "skills": 58,
-  "agents": 29,
+  "agents": 30,
   "hooks": 6,
   "commands": 37,
   "compositions": 14
@@ -231,6 +231,15 @@ export const AGENTS: AgentSummary[] = [
     ],
     "model": "haiku",
     "category": "devops"
+  },
+  {
+    "name": "review-reader",
+    "description": "Read-only reviewer for /ork:review-pr: reads the staged diff and the repo with Read, Grep and Glob, runs nothing. Use only through the review workflows.",
+    "plugins": [
+      "ork"
+    ],
+    "model": "inherit",
+    "category": "testing"
   },
   {
     "name": "security-auditor",

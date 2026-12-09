@@ -2805,7 +2805,8 @@ describe('(#4677 layer 2b) the session carries no gh credential', () => {
   // environment, so the run is refused at the spawn: with a credential in the session
   // no reviewer is ever started; with none, every reviewer inherits none.
   test('MUST: spawning a reviewer (Agent, Task, Workflow) is refused while the session carries a credential', () => {
-    for (const name of ['Agent', 'Task', 'Workflow']) {
+    // Skill starts the review workflows, SendMessage resumes an agent started before the skill, TeamCreate starts a team
+    for (const name of ['Agent', 'Task', 'Workflow', 'Skill', 'SendMessage', 'TeamCreate']) {
       const input = { ...bash('x', transcript([typed('4668')])), tool_name: name, tool_input: { prompt: 'review' } } as HookInput;
       const r = reviewPostGate(input, ctx, withCred('GH_TOKEN is set'));
       expect(denied(r), name).toBe(true);
@@ -2817,9 +2818,15 @@ describe('(#4677 layer 2b) the session carries no gh credential', () => {
     const skill = readFileSync(join(dirname(new URL(import.meta.url).pathname), '../../../../skills/review-pr/SKILL.md'), 'utf8');
     const matchers = [...skill.matchAll(/^\s*- matcher: "([^"]+)"/gm)].map((m) => m[1]);
     expect(matchers.length, 'the skill registers matchers').toBeGreaterThan(0);
-    for (const tool of ['Bash', 'Monitor', 'Agent', 'Task', 'Workflow']) {
+    for (const tool of ['Bash', 'Monitor', 'Agent', 'Task', 'Workflow', 'Skill', 'SendMessage', 'TeamCreate']) {
       expect(matchers.some((m) => new RegExp(`^(?:${m})$`).test(tool)), `no matcher reaches ${tool}`).toBe(true);
     }
+  });
+  test('staging (--stage) passes the whole gate on both wrappers, and only where the wrapper takes it', () => {
+    expect(denied(run(`${GHR} pr diff 4668 --stage`))).toBe(false);
+    expect(denied(run(`${GR} diff main...HEAD --stage`))).toBe(false);
+    expect(denied(run(`${GHR} pr view 4668 --stage`))).toBe(true);
+    expect(denied(run(`${GR} log --stage`))).toBe(true);
   });
   test('gh-read.mjs takes no bare - as a flag value (the wrapper refuses it, so the gate does too)', () => {
     expect(denied(run(`${GHR} pr view 1 --json -`))).toBe(true);

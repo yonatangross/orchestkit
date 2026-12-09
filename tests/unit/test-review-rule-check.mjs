@@ -127,7 +127,7 @@ const SOURCES = [
   { path: '.claude/rules/antipatterns.md', text: RULES_MD },
 ];
 const FILES = ['src/api.ts', 'README.md'];
-const BASE = { target: 'PR #4242', diffCommand: 'gh pr diff 4242', sources: SOURCES, changedFiles: FILES };
+const BASE = { target: 'PR #4242', diffFile: '/tmp/job/review-input/diff.patch', sources: SOURCES, changedFiles: FILES };
 const idsIn = (prompt) => [...prompt.matchAll(/- (R\d+) \(/g)].map((m) => m[1]);
 const NONE = (o, p) => (o.phase === 'Verify' ? { status: 'DONE', results: idsIn(p).map((ruleId) => ({ ruleId, applies: false, violations: [] })) } : { refuted: false, reason: 'n/a' });
 
@@ -185,7 +185,9 @@ await test('one verifier per rule, each at effort low, each prompt carries one r
     assert.equal(c.opts.effort, 'low');
     assert.equal(idsIn(c.prompt).length, 1);
     assert.match(c.prompt, /Check this ONE rule/);
-    assert.match(c.prompt, /gh pr diff 4242/);
+    assert.match(c.prompt, /review-input\/diff\.patch/);
+    assert.match(c.prompt, /You have no shell/);
+    assert.equal(c.opts.agentType, 'ork:review-reader', 'a verifier is the read-only type (#4677)');
   }
   assert.equal(result.batched, false);
 });

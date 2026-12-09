@@ -7,8 +7,9 @@
 # every reviewer the skill spawns would inherit it. This starts a session with none:
 #   - GH_TOKEN, GITHUB_TOKEN, GH_ENTERPRISE_TOKEN and GITHUB_ENTERPRISE_TOKEN removed;
 #   - GH_CONFIG_DIR at a fresh empty directory, so gh finds no login (removed again
-#     when claude exits). HOME is kept, so the user's own login is still where
-#     post-review.mjs finds it for a post, which is the only process that may use it;
+#     when claude exits). HOME is kept, and the dir the user had (if GH_CONFIG_DIR was
+#     set) is recorded in ORK_POST_GH_CONFIG_DIR, so post-review.mjs, the only process
+#     that may post and only after --post, starts gh bound to exactly that login;
 #   - ORK_REVIEW_READ_TOKEN set, the token gh-read.mjs reads with.
 #
 # The read token comes from, in order:
@@ -60,6 +61,12 @@ for dir in "${dirs[@]}"; do
 done
 [ -n "$claude" ] || refuse "claude was not found on an absolute PATH entry."
 
+# The login dir the user had, recorded for the poster. A relative one cannot be bound.
+post_cfg="${GH_CONFIG_DIR:-}"
+if [ -n "$post_cfg" ]; then
+  case "$post_cfg" in /*) ;; *) refuse "GH_CONFIG_DIR is a relative path ($post_cfg), so the login the poster must use cannot be bound. Set it to an absolute path or unset it." ;; esac
+fi
+
 cfg="$(mktemp -d "${TMPDIR:-/tmp}/ork-review-gh.XXXXXX")"
 cleanup() { rm -rf "$cfg"; }
 trap cleanup EXIT
@@ -68,8 +75,15 @@ trap cleanup EXIT
 # any command line. env then drops what the review must not inherit, including the
 # ref and helper names this script used.
 status=0
-GH_CONFIG_DIR="$cfg" ORK_REVIEW_READ_TOKEN="$token" /usr/bin/env \
-  -u GH_TOKEN -u GITHUB_TOKEN -u GH_ENTERPRISE_TOKEN -u GITHUB_ENTERPRISE_TOKEN \
-  -u ORK_REVIEW_READ_TOKEN_REF -u ORK_OP_READ \
-  "$claude" "$@" || status=$?
+if [ -n "$post_cfg" ]; then
+  ORK_POST_GH_CONFIG_DIR="$post_cfg" GH_CONFIG_DIR="$cfg" ORK_REVIEW_READ_TOKEN="$token" /usr/bin/env \
+    -u GH_TOKEN -u GITHUB_TOKEN -u GH_ENTERPRISE_TOKEN -u GITHUB_ENTERPRISE_TOKEN \
+    -u ORK_REVIEW_READ_TOKEN_REF -u ORK_OP_READ \
+    "$claude" "$@" || status=$?
+else
+  GH_CONFIG_DIR="$cfg" ORK_REVIEW_READ_TOKEN="$token" /usr/bin/env \
+    -u GH_TOKEN -u GITHUB_TOKEN -u GH_ENTERPRISE_TOKEN -u GITHUB_ENTERPRISE_TOKEN \
+    -u ORK_REVIEW_READ_TOKEN_REF -u ORK_OP_READ -u ORK_POST_GH_CONFIG_DIR \
+    "$claude" "$@" || status=$?
+fi
 exit "$status"

@@ -453,7 +453,7 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
   {
     "url": "/docs/reference/agents",
     "title": "OrchestKit Agents Reference",
-    "description": "Complete reference for all 29 OrchestKit agents: specialist subagents for code review, testing, security and architecture, with the tools each one uses."
+    "description": "Complete reference for all 30 OrchestKit agents: specialist subagents for code review, testing, security and architecture, with the tools each one uses."
   },
   {
     "url": "/docs/reference/agents/infrastructure-architect",
@@ -494,6 +494,11 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
     "url": "/docs/reference/agents/release-engineer",
     "title": "Release Engineer",
     "description": "Release and versioning specialist for GitHub releases, milestones, changelogs, semantic versioning and release automation. Needs a git repository cwd; spawn it from inside the target repo (it runs in its own worktree)"
+  },
+  {
+    "url": "/docs/reference/agents/review-reader",
+    "title": "Review Reader",
+    "description": "Read-only reviewer for /ork:review-pr: reads the staged diff and the repo with Read, Grep and Glob, runs nothing. Use only through the review workflows"
   },
   {
     "url": "/docs/reference/agents/security-auditor",

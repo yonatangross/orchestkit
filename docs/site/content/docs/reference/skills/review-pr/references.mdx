@@ -236,18 +236,22 @@ does not show. This wrapper removes the credential from the reads instead.
 
 | Variable | Value |
 |---|---|
-| `HOME`, `GH_CONFIG_DIR` | a fresh empty directory, so gh finds no logged-in user and no keyring entry |
+| `HOME`, `GH_CONFIG_DIR` | a fresh empty directory, so gh finds no logged-in user |
 | `GH_TOKEN` | `ORK_REVIEW_READ_TOKEN` only, a token the user made for reading |
 | `GH_HOST` | the caller's value, only when it is a plain host name |
 | everything else | not passed (`GITHUB_TOKEN`, `GH_ENTERPRISE_TOKEN`, `XDG_CONFIG_HOME`, ...) |
 
-Unsetting `GH_TOKEN` alone is not enough: gh falls back to the keyring entry its
-config names. The empty config dir is what makes the read fail closed.
+Unsetting `GH_TOKEN` alone is not enough: gh falls back to the login its config
+dir names. The empty config dir is what makes these reads fail closed. It does
+not hide a login the keychain holds from other gh verbs (`gh auth token`) or from
+a git credential helper: those are why the reviewers have no shell (below).
 
 ## The read token
 
 Make a fine-grained token with Pull requests: read, Contents: read and Actions:
 read on the repo, and export it as `ORK_REVIEW_READ_TOKEN` before the review.
+It must be fine-grained and read-only: the variable is in the session environment,
+and a classic `repo` token there would be a write credential everything inherits.
 Without it the wrapper refuses and says so. The review can still run on a range
 with `git-read.mjs diff base...head`, which needs no gh login at all.
 
@@ -295,29 +299,55 @@ well for the CI reads), with an expiry of 30 days or less and a rotation date. W
 fine-grained permissions `gh pr checks` and `gh run view` need is not verified here.
 `claude` is found on absolute `PATH` entries only.
 
+## Read-only reviewers
+
+The reviewers and refuters the workflows start (`review-fanout.js`, `rule-check.js`)
+are all the `ork:review-reader` agent type: tools Read, Grep and Glob, no Bash, no
+Agent, no SendMessage, no web or MCP tool. The workflow `agent()` call takes an
+`agentType` and no tools option, so the agent definition is the only handle, and
+`tests/skills/structure/test-review-pr-reviewers-readonly.mjs` fails if any
+`agent()` call has no type or a type with a tool outside that list. The reviewers
+read the diff from a file the gated main thread stages:
+
+- `gh-read.mjs pr diff <n> --stage` or `git-read.mjs diff <range> --stage` writes
+  the diff to `<CLAUDE_JOB_DIR>/review-input/diff.patch` (dir 0700, file 0600, never
+  through a symlink) and prints only the path, which goes to the workflow as
+  `diffFile`. `CLAUDE_JOB_DIR` must be an absolute path to an existing directory.
+- `allowRuns` is ignored and always false: no reviewer runs anything. A command
+  result the review needs (CI status, a scanner) is run in the main thread through
+  the gated scripts and passed in (`failingChecks`).
+
 ## Known limits
 
-The credential layer is a precondition, not a strip. A hook cannot take a
-variable out of a running session, so the gate refuses the run while the session
-holds a credential: Bash, Monitor and the spawn tools (Agent, Task, Workflow)
-are denied with the one-line launch that starts a clean session. A review that
-starts therefore has no credential for any reviewer it spawns to inherit.
+What holds, and what does not:
 
-- The gate reads the environment of the hook process (Claude Code's own). A
-  variable that only the Bash tool's shell startup files export is not seen by
-  it. The skill's own scripts still scrub: `resolve-target.sh` starts git with no
-  gh variables, `gh-read.mjs` and `collect-rules.mjs` start gh from an empty
-  environment, and `git-read.mjs` builds its environment from nothing.
-- The Bash calls of a spawned agent are not seen by the gate (agent frontmatter
-  hooks are ignored, #3461). For them the missing credential is the only layer.
-- Not checked live: a Claude Code session in which a Workflow-spawned agent runs
-  a raw `gh` call. The claim rests on the environment the agent inherits.
+- Spawned reviewers have no shell, so they have no route to a keychain login, a git
+  credential helper, an SSH key or `~/.netrc`. That is the layer for spawned agents.
+  The gate does not see their tool calls (agent frontmatter hooks are ignored,
+  #3461); the structure test above is what holds their tool list.
+- The gate's precondition refuses Bash, Monitor and the spawn tools (Agent, Task,
+  Workflow, Skill, SendMessage, TeamCreate) while the session holds a credential it
+  can see: the four token variables, or a `hosts.yml` login in the effective gh
+  config dir. It does not see a keyring-only login (the default on macOS: `hosts.yml`
+  names only the user and the token is in the keychain), a git credential helper,
+  SSH keys, `~/.netrc`, or a variable that only the Bash shell's startup files
+  export. A hook cannot take a variable out of a running session, so it refuses
+  the run instead.
+- The skill's own scripts scrub what they start: `resolve-target.sh` starts git
+  with the tokens removed and `GH_CONFIG_DIR` at an empty dir, `gh-read.mjs` and
+  `collect-rules.mjs` start gh from an empty environment, `git-read.mjs` builds its
+  environment from nothing.
+- Posting: `post-review.mjs` starts gh bound to the user's login, only after
+  `--post`. The launcher records the dir the user had in `ORK_POST_GH_CONFIG_DIR`
+  (an absolute plain path) and gh gets exactly that as `GH_CONFIG_DIR`; with nothing
+  recorded `GH_CONFIG_DIR` is removed so gh uses its default dir.
 - The wrapper and the gate agree on plain words: no `@`, no bare `-`.
 - `GH_HOST` for GitHub Enterprise has to be set before the session starts.
-- Posting: `post-review.mjs` starts gh with `GH_CONFIG_DIR` removed so the
-  default config dir (the user's login) is used, only after `--post`.
-- gh is found on absolute `PATH` entries only, so the checkout under review
-  cannot decide which gh runs.
+- gh is found on absolute `PATH` entries only. An absolute entry can still point
+  inside the checkout under review; the check does not cover that.
+- Not checked live: a Claude Code session in which a spawned reviewer tries a
+  shell, and a real post from a launcher session. #4677 stays open until a live
+  check of a spawned reviewer is done.
 
 
 ### Git Read Wrapper

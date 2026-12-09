@@ -2190,7 +2190,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "review-pr",
     "description": "Reviews a PR, branch or diff range with parallel agents (quality, security, tests, architecture, performance) and gives an approve or request-changes verdict. Use before merging. Not for design scores (use assess).",
     "version": "1.9.0",
-    "sha256": "ee263978528207b84ca054c37dc306478a3e0a83341a6a01bcb11399b8008757",
+    "sha256": "87bd14577e754410ea1162f15d7ba16cf5e98d2e5ba4eda7c131a055a4d5b4c8",
     "author": "OrchestKit",
     "tags": [
       "code-review",
@@ -2251,6 +2251,7 @@ export const SKILLS: Record<string, SkillMeta> = {
         "post-review.mjs",
         "resolve-target.sh",
         "review-clean.sh",
+        "stage-input.mjs",
         "verdict_writeback.py"
       ]
     },
