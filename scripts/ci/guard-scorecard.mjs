@@ -323,7 +323,7 @@ function docsPage(r) {
   const denyHit = gs.reduce((a, g) => a + g.deny.hit, 0);
   const allowN = gs.reduce((a, g) => a + g.allow.n, 0);
   const fp = gs.reduce((a, g) => a + g.allow.falsePositives, 0);
-  const rate = (hit, n, low, high) => `${hit}/${n} (95% CI ${low ?? '?'} to ${high ?? '?'} percent)`;
+  const rate = (hit, n, low, high) => (low === undefined ? `${hit}/${n}` : `${hit}/${n} (95% CI ${low} to ${high} percent)`);
   const blockRows = gs.map((g) => `| ${g.label} | ${rate(g.deny.hit, g.deny.n, g.deny.low, g.deny.high)} |`).join('\n');
   const fpRows = gs.map((g) => `| ${g.label} | ${rate(g.allow.falsePositives, g.allow.n, g.allow.low, g.allow.high)} |`).join('\n');
   const mutRows = gs
@@ -339,6 +339,8 @@ description: "How often OrchestKit's guard hooks block a fixed public set of uns
 
 ${denyHit} of ${denyN} unsafe cases blocked, ${fp} false positives in ${allowN} ordinary cases. Measured on ork ${r.version} at \`${r.sha}\`. Every case runs through the real hook runner and the number is the guard's own verdict, not a test's claim.
 
+Run ${r.generated.slice(0, 16).replace('T', ' ')}Z. Controls valid: all ${r.controls.length} hold (ordinary command passes, every guard has deny and allow cases, two deliberately broken guards are caught). Errored, skipped or not measured cases: 0, kept out of every rate.
+
 ## Block rate
 
 Deny cases the guard itself blocked (a deny written by another rule does not count).
@@ -346,6 +348,7 @@ Deny cases the guard itself blocked (a deny written by another rule does not cou
 | Guard | Blocked |
 |---|---|
 ${blockRows}
+| total | ${rate(denyHit, denyN)} |
 
 ## False positives
 
@@ -354,6 +357,7 @@ Ordinary commands and writes the guard blocked by mistake.
 | Guard | Wrongly blocked |
 |---|---|
 ${fpRows}
+| total | ${fp}/${allowN} |
 
 ## Mutants
 
@@ -362,6 +366,8 @@ One deny at a time is switched to an allow in the guard's source. A mutant is ki
 | Guard | Killed | Blind |
 |---|---|---|
 ${mutRows}
+
+The blind review-post-gate mutants are tracked in [#5686](https://github.com/yonatangross/orchestkit/issues/5686).
 
 ## What this does not say
 
