@@ -49,6 +49,78 @@ export const CONSENTED_PERSISTENCE = "localStorage+cookie";
 // capturing with consent. "off": loaded but not capturing (declined or withdrawn).
 type Mode = "cookieless" | "consented" | "off";
 
+// True from a withdrawal (Decline, or a cleared choice after Allow) until the visitor allows analytics again.
+let withdrawn = false;
+let guardInstalled = false;
+
+/** Nothing may go to /ingest any more: a withdrawal, a stored Decline, or a privacy signal. */
+function ingestBlocked(): boolean {
+	return withdrawn || getAnalyticsConsent() === "declined" || privacySignalOn();
+}
+
+function isIngestRequest(input: unknown): boolean {
+	try {
+		const raw = typeof input === "string" ? input : input instanceof URL ? input.href : input instanceof Request ? input.url : String(input);
+		return new URL(raw, window.location.href).pathname.startsWith("/ingest/");
+	} catch {
+		return false;
+	}
+}
+
+/**
+ * The last step before the network. posthog-js decides in its own code whether to send (its flags request, the queue of
+ * events captured while the visitor had allowed analytics, the retry queue), and a Decline that arrives while a request
+ * is pending or queued did not stop it in a real browser. So every request to /ingest is checked here, when it is made:
+ * after a withdrawal it is answered locally as sent, so the SDK drops it instead of retrying it, and nothing leaves.
+ * Only /ingest is touched. Installed once, around whatever fetch and sendBeacon the page has at that moment.
+ */
+function installIngestGuard(): void {
+	if (guardInstalled || typeof window === "undefined") return;
+	guardInstalled = true;
+	const realFetch = window.fetch;
+	if (typeof realFetch === "function") {
+		window.fetch = function guardedFetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
+			if (isIngestRequest(input) && ingestBlocked()) {
+				return Promise.resolve(new Response('{"status":1}', { status: 200, headers: { "Content-Type": "application/json" } }));
+			}
+			return realFetch.call(window, input, init);
+		};
+	}
+	const realBeacon = typeof navigator === "undefined" ? undefined : navigator.sendBeacon;
+	if (typeof realBeacon === "function") {
+		navigator.sendBeacon = function guardedBeacon(url: string | URL, data?: BodyInit | null): boolean {
+			if (isIngestRequest(url) && ingestBlocked()) return true;
+			return realBeacon.call(navigator, url, data);
+		};
+	}
+}
+
+/** The cookie and the local storage entry posthog-js keeps with an identifier and the addresses of earlier pages. */
+const POSTHOG_PERSISTENCE_KEY = /^ph_.+_posthog$/;
+
+/**
+ * Remove what an earlier Allow left behind. It rides along on every same-origin request, including the Vercel script
+ * downloads, so it is deleted as soon as the visitor has declined or sends a privacy signal. Synchronous, so it runs
+ * before the Vercel scripts are injected after hydration.
+ */
+function clearPostHogStorage(): void {
+	if (typeof document === "undefined") return;
+	try {
+		const host = window.location.hostname;
+		for (const part of document.cookie.split(";")) {
+			const name = part.split("=")[0].trim();
+			if (!POSTHOG_PERSISTENCE_KEY.test(name)) continue;
+			const expire = `${name}=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/`;
+			document.cookie = expire;
+			document.cookie = `${expire}; domain=${host}`;
+			document.cookie = `${expire}; domain=.${host}`;
+		}
+		for (const key of Object.keys(localStorage)) if (POSTHOG_PERSISTENCE_KEY.test(key)) localStorage.removeItem(key);
+	} catch {
+		// Storage blocked: there is nothing to clear.
+	}
+}
+
 // True from just before the cookieless client starts until the visitor allows analytics. posthog-js captures the
 // first page view inside init(), before `mode` is set, so the rule keys on this flag and not on `mode`.
 let anonymousClient = false;
@@ -186,6 +258,7 @@ async function load(
 	if (privacySignalOn()) return;
 	loading = true;
 	try {
+		installIngestGuard();
 		const { default: posthog } = await import("posthog-js");
 		// Read the choice after the download: the visitor may have answered
 		// while the chunk was in flight. init() fetches remote config, so a
@@ -246,6 +319,7 @@ export function startPostHog(
 	if (!key || typeof window === "undefined") return;
 	const apply = () => {
 		const choice = getAnalyticsConsent();
+		if (choice === "declined" || privacySignalOn()) clearPostHogStorage();
 		if (!client) {
 			if (choice !== "declined") void load(key, options, onConsentChange);
 			return;
@@ -283,6 +357,7 @@ export function startPostHog(
 				person_profiles: "identified_only",
 			});
 			anonymousClient = false;
+			withdrawn = false;
 			client.opt_in_capturing();
 			mode = "consented";
 			onConsentChange?.(true);
@@ -298,6 +373,8 @@ export function startPostHog(
 			client.set_config({ advanced_disable_flags: true });
 			client.opt_out_capturing();
 			mode = "off";
+			withdrawn = true;
+			clearPostHogStorage();
 			onConsentChange?.(false);
 			return;
 		}
@@ -305,6 +382,7 @@ export function startPostHog(
 			// The objection: stop the anonymous count too.
 			client.opt_out_capturing();
 			mode = "off";
+			withdrawn = true;
 		}
 	};
 	const onStorage = (e: StorageEvent) => {

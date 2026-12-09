@@ -64,6 +64,12 @@ describe("/privacy names the first-party stream", () => {
 		expect(t).toContain("page-speed (web vitals) events");
 	});
 
+	it("says what Decline and the privacy signals really do to PostHog", () => {
+		const t = pageText();
+		expect(t).toContain("PostHog then stops in that browser, nothing it had queued is sent, and the PostHog cookie from an earlier visit is deleted");
+		expect(t).toContain("also deleted when Do Not Track or Global Privacy Control is on");
+	});
+
 	it("says the Vercel drop also applies with Do Not Track or Global Privacy Control after Allow", () => {
 		const t = pageText();
 		expect(t).toContain("Before you allow analytics, or with Do Not Track or Global Privacy Control on");

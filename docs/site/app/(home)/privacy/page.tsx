@@ -52,8 +52,10 @@ export default function PrivacyPage() {
 				can keep them useful. Clicks, errors and the other events above are sent
 				only after you allow analytics. To
 				object, press Decline in the banner (or use the button below, then
-				Decline): PostHog then stops in that browser and is not loaded on later
-				visits.
+				Decline): PostHog then stops in that browser, nothing it had queued is
+				sent, and the PostHog cookie from an earlier visit is deleted; it is not
+				loaded on later visits. That cookie is also deleted when Do Not Track or
+				Global Privacy Control is on.
 			</p>
 			<h3>Vercel Web Analytics and Speed Insights, before you choose</h3>
 			<p>

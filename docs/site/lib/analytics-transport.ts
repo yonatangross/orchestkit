@@ -30,6 +30,8 @@ export function sendAnalytics(
 				body,
 				keepalive: true,
 				referrerPolicy: "no-referrer",
+				// A returning visitor still has the PostHog cookie of an earlier Allow (device id, full addresses): never send it.
+				credentials: "omit",
 			}).catch(() => {});
 			return;
 		}
