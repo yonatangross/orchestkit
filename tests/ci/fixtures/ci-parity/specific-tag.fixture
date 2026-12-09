@@ -1,0 +1,6 @@
+// The line of src/skills/memory/scripts/render-playground.mjs (320) that matches ONE specific tag, a pinned
+// CDN script element. It has no i flag and its end tag is closed early, and CodeQL has never alerted on it:
+// it is not a general script-tag filter. Kept as a fixture, not a .mjs file, so it is never scanned as source.
+export const CDN = [
+	/<script src="https:\/\/unpkg\.com\/vis-network@[^"]+"><\/script>/,
+];

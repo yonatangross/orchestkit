@@ -1,0 +1,9 @@
+/** The shells whose `-c <script>` argument is parsed as shell, and /<script>(.*)<\/script>/ here is only prose. */
+export const a = 1;
+// a line comment: /<script>x<\/script>/g
+/*
+ * a block comment spanning lines: /<script>([\s\S]*?)<\/script>/g
+ */
+export const s = "a string with /<script>(.*)<\/script>/g in quotes";
+export const t = `a template with /<script>.*<\/script>/ ${a} and more`;
+export const half = a / 2 / 3;
