@@ -12,11 +12,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 * **cc:** the Claude Code support floor rises from 2.1.332 to 2.1.336. Sessions on Claude Code older than 2.1.336 are no longer supported.
 
-### Upgrading to 11
-
-* **Session handoff hooks are gone, with no replacement.** 10.24.5 registered `session-handoff-injector` (SessionStart), `session-handoff-generator` (SessionEnd) and `handoff-writer` (Stop). The hooks cut ([#5665](https://github.com/yonatangross/orchestkit/issues/5665)) removed them and nothing in 11.0.0 takes over, so nothing writes or injects `.claude/HANDOFF.md` any more. An existing file stays frozen at its last content ([#5680](https://github.com/yonatangross/orchestkit/issues/5680)).
-* **What else was removed.** Hook events went from 28 to 3, skills from 81 to 58, agents from 36 to 29 and workflows from 8 to 6. `plugins/ork/REMOVED.md` lists each one with the pull request that removed it ([#5681](https://github.com/yonatangross/orchestkit/issues/5681)). Regenerate it for the next major with `node scripts/generate-removed.mjs --from <old tag> --to <new tag>`.
-
 ### Features
 
 * **cc:** adopt Claude Code 2.1.339 (latest_known 2.1.339) ([#5653](https://github.com/yonatangross/orchestkit/issues/5653)) ([2929872](https://github.com/yonatangross/orchestkit/commit/2929872ff664cf6cadd8027893a3aaf5eaef008d))
