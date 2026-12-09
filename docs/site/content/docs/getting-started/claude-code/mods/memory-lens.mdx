@@ -1,0 +1,52 @@
+---
+title: memory-lens
+description: A Claude Code mod that recalls the few memories related to each prompt you send and gives them to the model as one context entry, with nothing drawn in the pane.
+icon: Brain
+---
+
+import { Callout } from 'fumadocs-ui/components/callout';
+
+<Callout type="info">
+**Claude Code only.** See the [version rule](/docs/getting-started/claude-code/mods#version-rule). The marketplace entry says Claude Code 2.1.266 or later and the mod's README says 2.1.283 or later.
+</Callout>
+
+memory-lens recalls the few memories related to each prompt. The model gets them as one context entry. Your pane shows nothing. Run `/memory-lens show <n>` to print a recalled memory when you want to read it.
+
+```bash
+/plugin install memory-lens@orchestkit
+```
+
+## What you get
+
+- **Index at session start.** It reads the memory files in `~/.claude/projects/<project>/memory/` in the background. A worktree under `<repo>/.worktrees/<name>` maps to its parent repo's folder. `MEMORY.md` index files are never recalled.
+- **Recall on each prompt.** BM25 search over each memory's name, description and the start of its body. At most 3 memories, and only above a score floor, so a vague prompt such as "fix all" recalls nothing.
+- **Only your turns.** Recall runs on a prompt you sent. Task notifications, peer messages, schedules and slash commands recall nothing, and file tool calls are not treated as queries.
+- **Fresh after a write.** A Write or Edit under the memory folder re-indexes that file, so the next prompt can find it.
+
+The model's context entry is about 250 tokens, capped near 600, with each memory's name, description and path.
+
+Measured on 20 real prompts: 24 of 48 shown memories were useful (50 percent), 13 of 20 prompts got at least one, and the 2 prompts where it stayed quiet were vague. The query took 2.5 ms at p50 and 3.4 ms at p95.
+
+## Commands
+
+| Command | What it does |
+|---|---|
+| `/memory-lens` or `/memory-lens stats` | Index size, memories recalled this session, query p50 and p95 |
+| `/memory-lens reload` | Rebuild the index |
+| `/memory-lens show <n>` | Print memory n from the last prompt in full |
+
+## Version rule
+
+Claude Code 2.1.287 or later: on by default. 2.1.266 to 2.1.286: set `CLAUDE_CODE_ENABLE_FUNCTION_HOOKS=1`. The README measured the prompt answer shape on 2.1.283. Older builds install it and it silently does nothing.
+
+## What it sees, keeps and sends
+
+- **Sees:** your memory files, your prompts (to query the index), and two optional local files in `~/.claude/memory-lens/`: `private.json` (`clientTerms`, words that mark a memory as client data, so its title is hidden on screen) and `mirror-<project>.json` (titles of remote knowledge that a job outside this mod writes). Secret-shaped text reaches neither the screen nor the model.
+- **Keeps:** nothing. The index lives in memory for the session. It has no store.
+- **Network:** none. It has no `process.run`, no `http.fetch` and no store. The recalled memories go to the model as part of your turn, like any other context.
+
+## Roll back
+
+Disable the plugin with `claude plugin disable memory-lens`. On 2.1.266 to 2.1.286 also unset `CLAUDE_CODE_ENABLE_FUNCTION_HOOKS`.
+
+Source: `mods/memory-lens` in the repository.

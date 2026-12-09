@@ -371,6 +371,31 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
     "description": "OrchestKit stores your decisions once and brings them back in later Claude Code sessions. See the three memory tiers, the confidence rule and the hooks."
   },
   {
+    "url": "/docs/mods",
+    "title": "Mods",
+    "description": "Mods change how Claude Code looks and behaves, with a band above the prompt, masked secrets or recalled memory. Four are published in the OrchestKit marketplace."
+  },
+  {
+    "url": "/docs/mods/memory-lens",
+    "title": "memory-lens",
+    "description": "A Claude Code mod that recalls the few memories related to each prompt you send and gives them to the model as one context entry, with nothing drawn in the pane."
+  },
+  {
+    "url": "/docs/mods/promote-lights",
+    "title": "promote-lights",
+    "description": "A Claude Code mod that draws CI status lights above the prompt while a promote pull request is open, or for any PR you point it at with /lights watch."
+  },
+  {
+    "url": "/docs/mods/prompt-enhancer",
+    "title": "prompt-enhancer",
+    "description": "A beta Claude Code mod with a band above the prompt that rewrites your draft into a short prompt with the haiku model. Each Enhance click uses your model quota."
+  },
+  {
+    "url": "/docs/mods/secrets-veil",
+    "title": "secrets-veil",
+    "description": "A Claude Code mod that masks secret values in tool results before the model reads them. It arms once per session and has no reveal path for the model."
+  },
+  {
     "url": "/docs/reference/agents/backend-system-architect",
     "title": "Backend System Architect",
     "description": "Backend architect: REST/GraphQL APIs, database schemas, microservice boundaries, distributed systems, clean architecture"
@@ -1249,5 +1274,10 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
     "url": "/docs/whats-new-v10",
     "title": "What's new in v10",
     "description": "The launch summary for OrchestKit v10.0: new hosts, Claude 5.5 models, a stronger PR review, test and eval skills, and safety guards you turn on."
+  },
+  {
+    "url": "/docs/whats-new-v11",
+    "title": "What's new in v11",
+    "description": "OrchestKit v11.0.0 raises the Claude Code support floor to 2.1.336, cuts unused skills, agents and hooks, and moves releases to a weekly train."
   }
 ];

@@ -1,0 +1,41 @@
+---
+title: "What's new in v11"
+description: "OrchestKit v11.0.0 raises the Claude Code support floor to 2.1.336, cuts unused skills, agents and hooks, and moves releases to a weekly train."
+icon: Sparkles
+---
+
+import { Callout } from 'fumadocs-ui/components/callout';
+import { MinCC } from '@/components/count';
+
+This page summarizes OrchestKit v11.0.0, released on 2026-12-09. Every item comes from the 11.0.0 entry of the [changelog](/changelog). The earlier launch summary is [What's new in v10](/docs/whats-new-v10).
+
+<Callout type="warn">
+Breaking change: the Claude Code support floor rises from 2.1.332 to 2.1.336. Sessions on Claude Code older than 2.1.336 are no longer supported. The current floor is <MinCC />.
+</Callout>
+
+## Claude Code
+
+- The support floor rises from 2.1.332 to 2.1.336 (#5662).
+- OrchestKit adopts Claude Code 2.1.339 as the latest known release (#5653).
+
+## A smaller kit
+
+- 3 unused skills and 4 unused agents are cut (#5666).
+- The hooks get a brutal cut. Only the hooks that prevent harm stay (#5665). See [Hooks](/docs/hooks).
+- The `ork-extras` plugin is removed (#5654).
+- Hidden skills that nothing loads are deleted (#5656).
+- A review follow-up pass covers the floor bump and the agent cut (#5669).
+
+## Fixes and docs
+
+- The `prune-playgrounds` script opens the PR itself, with no nested copy (#5651).
+- The agent and hook reference pages on this site get a context frame (#5655).
+
+## Release process
+
+- Releases run on a weekly train, and the PR gates are lean (#5667).
+- The Build check proves the published npm install path (#5672).
+- Each job is held to its own warnings line (#5670).
+- A PR that adds a private client codename now fails CI (#5674).
+
+Read the [full changelog](/changelog) for every release.

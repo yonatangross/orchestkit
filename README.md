@@ -140,6 +140,8 @@ OrchestKit gives Claude **persistent knowledge** of production patterns that wor
 | **<!--ork:agents-->29<!--/ork--> Agents** | Specialized personas (backend-architect, frontend-dev, security-auditor) — route tasks to the right expert |
 | **<!--ork:hooks-->6<!--/ork--> Hooks** | Harm prevention only: secrets, destructive commands, fetched code, output redaction. No nudges, no injected context |
 
+**Mods:** four optional Claude Code mods (promote-lights, secrets-veil, memory-lens, prompt-enhancer) install separately from the same marketplace. [Read about mods](https://orchestkit.dev/docs/getting-started/claude-code/mods).
+
 `/plugin install ork@orchestkit` gives the core skills, every agent and every hook. Add the reference skills with `/plugin install ork-extras@orchestkit` ([what moved](https://orchestkit.dev/docs/getting-started/ork-extras)). Skills load on-demand. Hooks work automatically.
 
 **[Browse everything in the Docs →](https://orchestkit.dev/docs/skills/overview)**

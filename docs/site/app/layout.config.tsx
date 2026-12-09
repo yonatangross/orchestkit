@@ -48,7 +48,7 @@ export const baseOptions: BaseLayoutProps = {
         { text: "Hooks", url: "/docs/hooks", description: "Gates that run on every tool call." },
         { text: "Memory", url: "/docs/memory", description: "What carries over between sessions." },
         { text: "Guides", url: "/docs/guides", description: "Stack and host specific walkthroughs." },
-        { text: "What's new in v10", url: "/docs/whats-new-v10", description: "The changes in this release." },
+        { text: "What's new in v11", url: "/docs/whats-new-v11", description: "The changes in this release." },
         { text: "Troubleshooting", url: "/docs/troubleshooting", description: "Fixes for common problems." },
       ],
     },

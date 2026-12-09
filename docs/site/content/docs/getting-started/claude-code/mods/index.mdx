@@ -1,0 +1,60 @@
+---
+title: "Claude Code extras: mods"
+description: "Four optional mods for Claude Code: CI lights above the prompt, secret masking, memory recall and a prompt rewriter. They run only in Claude Code."
+icon: Puzzle
+---
+
+import { Callout } from 'fumadocs-ui/components/callout';
+import { Card, Cards } from 'fumadocs-ui/components/card';
+
+<Callout type="info">
+**Claude Code only.** Mods run only in Claude Code. They do not run in Cursor, Codex or the other agents OrchestKit supports, and installing `ork` does not install them.
+</Callout>
+
+A mod is a Claude Code plugin that changes Claude Code itself: a band above the prompt, a masked tool result, a slash command. Four are published in the OrchestKit marketplace.
+
+<Cards>
+  <Card
+    title="promote-lights"
+    description="CI status lights above the prompt while a promote PR is open."
+    href="/docs/getting-started/claude-code/mods/promote-lights"
+  />
+  <Card
+    title="secrets-veil"
+    description="Masks secret values in tool results before the model reads them."
+    href="/docs/getting-started/claude-code/mods/secrets-veil"
+  />
+  <Card
+    title="memory-lens"
+    description="Recalls the few memories related to each prompt you send."
+    href="/docs/getting-started/claude-code/mods/memory-lens"
+  />
+  <Card
+    title="prompt-enhancer"
+    description="Beta. A band above the prompt rewrites your draft into a short prompt."
+    href="/docs/getting-started/claude-code/mods/prompt-enhancer"
+  />
+</Cards>
+
+## Version rule
+
+| Claude Code | What happens |
+|---|---|
+| 2.1.287 or later | Mods are on by default. |
+| 2.1.266 to 2.1.286 | Set `CLAUDE_CODE_ENABLE_FUNCTION_HOOKS=1` in your shell profile or personal settings. |
+| Older than the mod's minimum | The mod installs and silently does nothing. |
+
+Each mod also names its own minimum in the marketplace entry: 2.1.266 for promote-lights, secrets-veil and memory-lens (the memory-lens README says 2.1.283), and 2.1.300 for prompt-enhancer.
+
+## Install
+
+```bash
+/plugin marketplace add yonatangross/orchestkit
+/plugin install promote-lights@orchestkit
+```
+
+Replace `promote-lights` with `secrets-veil`, `memory-lens` or `prompt-enhancer`.
+
+## In the repo, not published
+
+`lesson-cards` is in the repository under `mods/lesson-cards`. It is not in the marketplace, so you cannot install it with the command above.
