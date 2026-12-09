@@ -1,8 +1,8 @@
 {
-  "generated": "2026-12-09T17:01:38Z",
+  "generated": "2026-12-09T17:18:22Z",
   "overall": {
     "count": 16,
-    "index": 0.9238437500000001
+    "index": 0.9459375000000001
   },
   "components": {
     "assess": {
@@ -30,9 +30,9 @@
       "quality_pass_rate": null
     },
     "create-pr": {
-      "score": 0.5410,
-      "effective_precision": 1.0000,
-      "effective_recall": 0.0820,
+      "score": 0.8945,
+      "effective_precision": 0.7890,
+      "effective_recall": 1.0000,
       "quality_pass_rate": null
     },
     "doctor": {
@@ -102,5 +102,5 @@
       "quality_pass_rate": null
     }
   },
-  "generated_from": "seeded 2026-12-09 from real haiku trigger evals, all 16 --tag core specs, 3 reps, lean keyless runner (#3000); the other 47 specs are not measured yet"
+  "generated_from": "seeded 2026-12-09 from real haiku trigger evals, all 16 --tag core specs, 3 reps, lean keyless runner (#3000); create-pr spec rewritten 2026-12-09 (plain PR asks are should-not-trigger); the other 47 specs are not measured yet"
 }

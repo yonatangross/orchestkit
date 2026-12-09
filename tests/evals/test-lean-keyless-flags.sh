@@ -46,15 +46,18 @@ ln -s "$PROJECT_ROOT/plugins/ork/skills" "$TREE/plugins/ork/skills"
 FAKE="$TMP/bin/claude"
 printf '%s\n' \
     '#!/bin/bash' \
-    'printf "%s\n" "$PWD" >> "$FAKE_LOG.cwd"' \
+    'printf "%s\n" "$PWD" > "$FAKE_LOG.d/$$.cwd"' \
     'line="$(printf "%s " "$@" | tr "\n" " ")"' \
-    'printf "%s\n" "$line" >> "$FAKE_LOG.args"' \
+    'printf "%s\n" "$line" > "$FAKE_LOG.d/$$.args"' \
     'printf "%s" "{\"structured_output\":{\"skill_triggered\":true,\"skill_name\":\"ork:commit\",\"confidence\":0.9}}"' \
     > "$FAKE"
 chmod +x "$FAKE"
 
+# One file per call: parallel workers appending multi-KB lines to a shared file interleave.
 export FAKE_LOG="$TMP/calls"
-: > "$FAKE_LOG.args"; : > "$FAKE_LOG.cwd"
+mkdir -p "$FAKE_LOG.d"
+read_args() { cat "$FAKE_LOG.d"/*.args 2>/dev/null; }
+read_cwd() { cat "$FAKE_LOG.d"/*.cwd 2>/dev/null; }
 
 (
     cd "$TREE" || exit 1
@@ -66,7 +69,7 @@ export FAKE_LOG="$TMP/calls"
 # ---------------------------------------------------------------------------
 section "1. The harness really called claude (non-vacuity)"
 # ---------------------------------------------------------------------------
-CALLS=$(grep -c . "$FAKE_LOG.args" 2>/dev/null || true)
+CALLS=$(read_args | grep -c . || true)
 if [[ "${CALLS:-0}" -ge 5 ]]; then
     log_pass "fake claude saw $CALLS classifier calls"
 else
@@ -77,7 +80,7 @@ fi
 section "2. Every keyless call carries the lean flag set"
 # ---------------------------------------------------------------------------
 for flag in "--strict-mcp-config" "--disable-slash-commands" "--setting-sources" "--tools"; do
-    MISSING=$(grep -vc -- "$flag" "$FAKE_LOG.args" 2>/dev/null || true)
+    MISSING=$(read_args | grep -vc -- "$flag" || true)
     if [[ "${CALLS:-0}" -ge 1 && "${MISSING:-1}" -eq 0 ]]; then
         log_pass "every call has $flag"
     else
@@ -88,27 +91,27 @@ done
 # ---------------------------------------------------------------------------
 section "3. Calls run outside the repo (no project CLAUDE.md or settings)"
 # ---------------------------------------------------------------------------
-CWD_LINES=$(grep -c . "$FAKE_LOG.cwd" 2>/dev/null || true)
+CWD_LINES=$(read_cwd | grep -c . || true)
 # Match on the unique mktemp name: TMPDIR may end in a slash and macOS resolves /var to /private/var.
-INSIDE=$(grep -c -F "/$(basename "$TMP")/tree" "$FAKE_LOG.cwd" 2>/dev/null || true)
+INSIDE=$(read_cwd | grep -c -F "/$(basename "$TMP")/tree" || true)
 if [[ "${CALLS:-0}" -ge 1 && "${CWD_LINES:-0}" -eq "${CALLS:-0}" && "${INSIDE:-1}" -eq 0 ]]; then
     log_pass "all $CWD_LINES calls ran outside the harness tree"
 else
-    log_fail "${INSIDE:-?} of ${CWD_LINES:-0} recorded calls ran inside the harness tree (calls: ${CALLS:-0}, first cwd: $(head -1 "$FAKE_LOG.cwd"))"
+    log_fail "${INSIDE:-?} of ${CWD_LINES:-0} recorded calls ran inside the harness tree (calls: ${CALLS:-0}, first cwd: $(read_cwd | head -1))"
 fi
 
 # ---------------------------------------------------------------------------
 section "4. With a key set the bare path is untouched (no lean flags)"
 # ---------------------------------------------------------------------------
-: > "$FAKE_LOG.args"; : > "$FAKE_LOG.cwd"
+rm -f "$FAKE_LOG.d"/*
 (
     cd "$TREE" || exit 1
     env "$KEY_VAR=placeholder" PATH="$TMP/bin:$PATH" EVAL_MAX_PARALLEL=2 \
         bash tests/evals/scripts/run-trigger-eval.sh commit --reps 1 --force \
         > "$TMP/run-bare.log" 2>&1 < /dev/null
 )
-BARE_CALLS=$(grep -c -- "--bare" "$FAKE_LOG.args" 2>/dev/null || true)
-LEAN_IN_BARE=$(grep -c -- "--strict-mcp-config" "$FAKE_LOG.args" 2>/dev/null || true)
+BARE_CALLS=$(read_args | grep -c -- "--bare" || true)
+LEAN_IN_BARE=$(read_args | grep -c -- "--strict-mcp-config" || true)
 if [[ "${BARE_CALLS:-0}" -ge 1 && "${LEAN_IN_BARE:-1}" -eq 0 ]]; then
     log_pass "keyed run uses --bare only"
 else

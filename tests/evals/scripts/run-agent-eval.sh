@@ -13,7 +13,7 @@
 #   npm run eval:agent -- --grade-only              # re-grade captured outputs
 #   npm run eval:agent -- --dry-run                 # validate YAML only
 #   npm run eval:agent -- --reps N                  # repeat grading N times
-#   npm run eval:agent -- --tag TAG                 # filter by tag
+#   npm run eval:agent -- --all --tag TAG             # filter by tag (needs --all)
 #   npm run eval:agent -- --max-turns N             # override max turns (default 15)
 #   npm run eval:agent -- --timeout N               # override timeout (default 300s)
 #   npm run eval:agent -- --model MODEL             # model override
@@ -81,7 +81,7 @@ while [[ $# -gt 0 ]]; do
             if [[ $# -lt 2 ]]; then echo -e "${RED}Error: --budget requires a value${NC}"; exit 1; fi
             MAX_BUDGET="$2"; shift 2 ;;
         --help|-h)
-            echo "Usage: $0 [agent-name|--all] [--capture-only] [--grade-only] [--dry-run] [--reps N] [--tag TAG] [--max-turns N] [--timeout N] [--model MODEL] [--budget USD]"
+            echo "Usage: $0 [agent-name|--all] [--capture-only] [--grade-only] [--dry-run] [--reps N] [--tag TAG (needs --all)] [--max-turns N] [--timeout N] [--model MODEL] [--budget USD]"
             exit 0 ;;
         -*) echo -e "${RED}Unknown option: $1${NC}"; exit 1 ;;
         *) AGENT_FILTER="$1"; shift ;;
@@ -94,7 +94,7 @@ if [[ "$GRADE_ONLY" == "true" && "$CAPTURE_ONLY" == "true" ]]; then
 fi
 if [[ -z "$AGENT_FILTER" ]]; then
     echo -e "${RED}Error: specify an agent name or --all${NC}"
-    echo "Usage: $0 [agent-name|--all] [--capture-only] [--grade-only] [--dry-run] [--reps N] [--tag TAG] [--max-turns N] [--timeout N]"
+    echo "Usage: $0 [agent-name|--all] [--capture-only] [--grade-only] [--dry-run] [--reps N] [--tag TAG (needs --all)] [--max-turns N] [--timeout N]"
     exit 1
 fi
 # Agent names use same pattern as skills
@@ -612,7 +612,10 @@ if [[ "$AGENT_FILTER" == "__all__" ]]; then
         local_eval_count=$(yq -r '.agent_evals | length' "$f" 2>/dev/null)
         if [[ "$local_eval_count" != "null" && "$local_eval_count" -gt 0 ]]; then
             if [[ -n "$TAG_FILTER" ]]; then
-                if yq -r ".tags[]" "$f" 2>/dev/null | grep -q "$TAG_FILTER"; then
+                # Capture first: `yq | grep -q` under pipefail drops a spec when grep
+                # exits early and yq dies of SIGPIPE (#3000).
+                spec_tags="$(yq -r ".tags[]" "$f" 2>/dev/null)"
+                if grep -qxF "$TAG_FILTER" <<< "$spec_tags"; then
                     eval_files+=("$f")
                 fi
             else

@@ -12,7 +12,7 @@
 # Usage:
 #   npm run eval:trigger -- commit           # one skill
 #   npm run eval:trigger -- --all            # all skills with .eval.yaml
-#   npm run eval:trigger -- --tag core       # filter by tag
+#   npm run eval:trigger -- --all --tag core   # filter by tag (needs --all)
 #   npm run eval:trigger -- --reps 3         # override repetitions
 #   npm run eval:trigger -- --max-turns N    # override max turns (default 2)
 #   npm run eval:trigger -- --timeout N      # override timeout (seconds)
@@ -95,7 +95,7 @@ while [[ $# -gt 0 ]]; do
         --dry-run) DRY_RUN=true; shift ;;
         --force) FORCE_EVAL=true; shift ;;
         --help|-h)
-            echo "Usage: $0 [skill-name|--all] [--tag TAG] [--reps N] [--max-turns N] [--timeout N] [--dry-run] [--force]"
+            echo "Usage: $0 [skill-name|--all] [--tag TAG (needs --all)] [--reps N] [--max-turns N] [--timeout N] [--dry-run] [--force]"
             exit 0
             ;;
         -*) echo -e "${RED}Unknown option: $1${NC}"; exit 1 ;;
@@ -105,7 +105,7 @@ done
 
 if [[ -z "$SKILL_FILTER" ]]; then
     echo -e "${RED}Error: specify a skill name or --all${NC}"
-    echo "Usage: $0 [skill-name|--all] [--tag TAG] [--reps N] [--max-turns N] [--timeout N] [--dry-run]"
+    echo "Usage: $0 [skill-name|--all] [--tag TAG (needs --all)] [--reps N] [--max-turns N] [--timeout N] [--dry-run]"
     exit 1
 fi
 
