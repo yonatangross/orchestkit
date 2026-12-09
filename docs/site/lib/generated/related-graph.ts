@@ -149,6 +149,26 @@ export const RELATED_GRAPH: RelatedGraphData = {
       "title": "Claude Code",
       "inbound": 6
     },
+    "/docs/getting-started/claude-code/mods": {
+      "title": "Claude Code extras: mods",
+      "inbound": 5
+    },
+    "/docs/getting-started/claude-code/mods/memory-lens": {
+      "title": "memory-lens",
+      "inbound": 1
+    },
+    "/docs/getting-started/claude-code/mods/promote-lights": {
+      "title": "promote-lights",
+      "inbound": 1
+    },
+    "/docs/getting-started/claude-code/mods/prompt-enhancer": {
+      "title": "prompt-enhancer",
+      "inbound": 1
+    },
+    "/docs/getting-started/claude-code/mods/secrets-veil": {
+      "title": "secrets-veil",
+      "inbound": 1
+    },
     "/docs/getting-started/codex": {
       "title": "Codex",
       "inbound": 3
@@ -235,7 +255,7 @@ export const RELATED_GRAPH: RelatedGraphData = {
     },
     "/docs/hooks": {
       "title": "Hooks",
-      "inbound": 0
+      "inbound": 1
     },
     "/docs/hooks/architecture": {
       "title": "Hook Architecture",
@@ -1004,6 +1024,10 @@ export const RELATED_GRAPH: RelatedGraphData = {
     "/docs/whats-new-v10": {
       "title": "What's new in v10",
       "inbound": 1
+    },
+    "/docs/whats-new-v11": {
+      "title": "What's new in v11",
+      "inbound": 1
     }
   },
   "out": {
@@ -1130,7 +1154,7 @@ export const RELATED_GRAPH: RelatedGraphData = {
       "/docs/foundations/skills-agents-hooks",
       "/docs/getting-started/first-10-minutes",
       "/docs/getting-started/installation",
-      "/docs/whats-new-v10"
+      "/docs/whats-new-v11"
     ],
     "/docs/foundations/peer-skills": [
       "/docs/reference/skills/doctor"
@@ -1155,9 +1179,28 @@ export const RELATED_GRAPH: RelatedGraphData = {
     "/docs/getting-started/claude-code": [
       "/docs/cookbook/setup-memory",
       "/docs/foundations/mcp-servers",
+      "/docs/getting-started/claude-code/mods",
       "/docs/getting-started/configuration",
       "/docs/getting-started/first-10-minutes",
       "/docs/getting-started/hosts"
+    ],
+    "/docs/getting-started/claude-code/mods": [
+      "/docs/getting-started/claude-code/mods/memory-lens",
+      "/docs/getting-started/claude-code/mods/promote-lights",
+      "/docs/getting-started/claude-code/mods/prompt-enhancer",
+      "/docs/getting-started/claude-code/mods/secrets-veil"
+    ],
+    "/docs/getting-started/claude-code/mods/memory-lens": [
+      "/docs/getting-started/claude-code/mods"
+    ],
+    "/docs/getting-started/claude-code/mods/promote-lights": [
+      "/docs/getting-started/claude-code/mods"
+    ],
+    "/docs/getting-started/claude-code/mods/prompt-enhancer": [
+      "/docs/getting-started/claude-code/mods"
+    ],
+    "/docs/getting-started/claude-code/mods/secrets-veil": [
+      "/docs/getting-started/claude-code/mods"
     ],
     "/docs/getting-started/codex": [
       "/docs/getting-started/hosts",
@@ -2164,6 +2207,10 @@ export const RELATED_GRAPH: RelatedGraphData = {
       "/docs/reference/skills/page-serve",
       "/docs/reference/skills/review-pr",
       "/docs/reference/skills/verify"
+    ],
+    "/docs/whats-new-v11": [
+      "/docs/hooks",
+      "/docs/whats-new-v10"
     ]
   }
 };

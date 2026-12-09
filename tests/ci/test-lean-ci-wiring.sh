@@ -16,7 +16,7 @@ FAIL=0
 ok() { PASS=$((PASS + 1)); echo "  PASS: $1"; }
 bad() { FAIL=$((FAIL + 1)); echo "  FAIL: $1"; }
 
-# scope <event> <head ref> <file>  ->  "deps hooks full"
+# scope <event> <head ref> <file>  ->  "deps hooks"
 scope() {
   printf '%s\n' "$3" > "$TMP/files"
   EVENT_NAME="$1" HEAD_REF="$2" HEAVY_SCOPE_FILES="$TMP/files" bash "$SCOPE" \
@@ -28,22 +28,22 @@ expect() {
   if [[ "$got" == "$want" ]]; then ok "$label"; else bad "$label (want '$want', got '$got')"; fi
 }
 
-echo "1. scope decision (deps hooks full)"
-expect "false false false" "push to main owes no heavy gate" push "" package.json
-expect "true true true" "nightly owes all" schedule "" x
-expect "true true true" "dispatch owes all" workflow_dispatch "" x
-expect "true true true" "merge queue owes all" merge_group "" x
-expect "true true true" "release PR owes all" pull_request release-please--branches--main CHANGELOG.md
-expect "false false false" "a docs PR owes none" pull_request fix/docs README.md
-expect "true false false" "a lockfile PR owes the audit" pull_request fix/dep docs/site/package-lock.json
-expect "false true false" "a hooks PR owes coverage" pull_request fix/hook src/hooks/src/lib/a.ts
-expect "true true true" "a ci.yml PR owes all" pull_request ci/x .github/workflows/ci.yml
-expect "true true true" "a baseline PR owes all" pull_request fix/w tests/warnings-baselines.txt
-expect "true true true" "an empty file list owes all" pull_request fix/e ""
+echo "1. scope decision (deps hooks)"
+expect "false false" "push to main owes no heavy gate" push "" package.json
+expect "true true" "nightly owes all" schedule "" x
+expect "true true" "dispatch owes all" workflow_dispatch "" x
+expect "true true" "merge queue owes all" merge_group "" x
+expect "true true" "release PR owes all" pull_request release-please--branches--main CHANGELOG.md
+expect "false false" "a docs PR owes none" pull_request fix/docs README.md
+expect "true false" "a lockfile PR owes the audit" pull_request fix/dep docs/site/package-lock.json
+expect "false true" "a hooks PR owes coverage" pull_request fix/hook src/hooks/src/lib/a.ts
+expect "true true" "a ci.yml PR owes all" pull_request ci/x .github/workflows/ci.yml
+expect "true true" "a baseline PR owes all" pull_request fix/w tests/warnings-baselines.txt
+expect "true true" "an empty file list owes all" pull_request fix/e ""
 # The files endpoint truncates at 3000: a full page set cannot clear a gate.
 big() { awk -v n="$1" 'BEGIN { for (i = 1; i <= n; i++) print "docs/f" i ".md" }'; }
-expect "true true true" "a 3000-file list owes all" pull_request fix/big "$(big 3000)"
-expect "false false false" "2999 docs files owe none (negative control)" pull_request fix/big "$(big 2999)"
+expect "true true" "a 3000-file list owes all" pull_request fix/big "$(big 3000)"
+expect "false false" "2999 docs files owe none (negative control)" pull_request fix/big "$(big 2999)"
 rc=0
 EVENT_NAME=pull_request HEAD_REF=fix/x HEAVY_SCOPE_FILES="$TMP/absent" bash "$SCOPE" > "$TMP/out" 2> "$TMP/err" || rc=$?
 if [[ "$rc" -ne 0 && ! -s "$TMP/out" ]]; then ok "an unreadable file list gives no verdict"; else bad "unreadable list: rc=$rc"; fi
@@ -56,11 +56,11 @@ scope_nul() {
     | sed 's/^[a-z]*=//' | tr '\n' ' ' | sed 's/ $//'
 }
 got="$(scope_nul ' \0')"
-if [[ "$got" == "true true true" ]]; then ok "a whitespace-only filename owes all"; else bad "whitespace-only filename: '$got'"; fi
+if [[ "$got" == "true true" ]]; then ok "a whitespace-only filename owes all"; else bad "whitespace-only filename: '$got'"; fi
 got="$(scope_nul '\0\0')"
-if [[ "$got" == "true true true" ]]; then ok "empty records owe all"; else bad "empty records: '$got'"; fi
+if [[ "$got" == "true true" ]]; then ok "empty records owe all"; else bad "empty records: '$got'"; fi
 got="$(scope_nul 'docs/a.md\0 \0')"
-if [[ "$got" == "true true true" ]]; then ok "a real docs path next to a blank record owes all"; else bad "docs plus blank: '$got'"; fi
+if [[ "$got" == "true true" ]]; then ok "a real docs path next to a blank record owes all"; else bad "docs plus blank: '$got'"; fi
 # Every NUL record counts once, so a bad record cannot lower the count under the cap.
 nul_records() { awk -v n="$1" 'BEGIN { for (i = 1; i <= n; i++) printf "docs/f%d.md%c", i, 0 }'; }
 run_nul_file() {
@@ -69,21 +69,21 @@ run_nul_file() {
 }
 nul_records 2999 > "$TMP/nul2999"
 got="$(run_nul_file "$TMP/nul2999")"
-if [[ "$got" == "false false false" ]]; then ok "2999 clean NUL records owe none (negative control)"; else bad "2999 NUL records: '$got'"; fi
+if [[ "$got" == "false false" ]]; then ok "2999 clean NUL records owe none (negative control)"; else bad "2999 NUL records: '$got'"; fi
 { nul_records 2999; printf ' \0'; } > "$TMP/nul3000"
 got="$(run_nul_file "$TMP/nul3000")"
-if [[ "$got" == "true true true" ]]; then ok "a whitespace name among 3000 records owes all"; else bad "3000 with blank: '$got'"; fi
+if [[ "$got" == "true true" ]]; then ok "a whitespace name among 3000 records owes all"; else bad "3000 with blank: '$got'"; fi
 { nul_records 2998; printf ' \0'; } > "$TMP/nul2999b"
 got="$(run_nul_file "$TMP/nul2999b")"
-if [[ "$got" == "true true true" ]]; then ok "a whitespace name among 2999 records owes all"; else bad "2999 with blank: '$got'"; fi
+if [[ "$got" == "true true" ]]; then ok "a whitespace name among 2999 records owes all"; else bad "2999 with blank: '$got'"; fi
 got="$(scope_nul 'docs/a.md\0docs/b.md')"
-if [[ "$got" == "true true true" ]]; then ok "an unterminated final record owes all"; else bad "unterminated: '$got'"; fi
+if [[ "$got" == "true true" ]]; then ok "an unterminated final record owes all"; else bad "unterminated: '$got'"; fi
 got="$(scope_nul 'docs/a.md')"
-if [[ "$got" == "true true true" ]]; then ok "a single unterminated record owes all"; else bad "single unterminated: '$got'"; fi
+if [[ "$got" == "true true" ]]; then ok "a single unterminated record owes all"; else bad "single unterminated: '$got'"; fi
 got="$(scope_nul 'docs/a\nsrc/hooks/x.ts.md\0')"
-if [[ "$got" == "false false false" ]]; then ok "a newline inside one name stays one docs path"; else bad "newline name: '$got'"; fi
+if [[ "$got" == "false false" ]]; then ok "a newline inside one name stays one docs path"; else bad "newline name: '$got'"; fi
 got="$(scope_nul 'docs/a.md\0src/hooks/x.ts\0')"
-if [[ "$got" == "false true false" ]]; then ok "NUL list with a hooks path owes coverage"; else bad "NUL hooks: '$got'"; fi
+if [[ "$got" == "false true" ]]; then ok "NUL list with a hooks path owes coverage"; else bad "NUL hooks: '$got'"; fi
 
 # The real path: git, between the two commit ids the event names.
 G=(git -c user.name=t -c user.email=t@t -c commit.gpgsign=false -c core.hooksPath=/dev/null)
@@ -105,11 +105,11 @@ gitscope() {
     | sed 's/^[a-z]*=//' | tr '\n' ' ' | sed 's/ $//')
 }
 got="$(gitscope "$BASE" "$HEADSHA")"
-if [[ "$got" == "false false false" ]]; then ok "git range: a docs change owes none"; else bad "git range: '$got'"; fi
+if [[ "$got" == "false false" ]]; then ok "git range: a docs change owes none"; else bad "git range: '$got'"; fi
 got="$(gitscope "$BASE" "0000000000000000000000000000000000000001")"
-if [[ "$got" == "true true true" ]]; then ok "a head commit that cannot be resolved owes all"; else bad "moved head: '$got'"; fi
+if [[ "$got" == "true true" ]]; then ok "a head commit that cannot be resolved owes all"; else bad "moved head: '$got'"; fi
 got="$(gitscope "" "")"
-if [[ "$got" == "true true true" ]]; then ok "no commit ids in the event owes all"; else bad "no ids: '$got'"; fi
+if [[ "$got" == "true true" ]]; then ok "no commit ids in the event owes all"; else bad "no ids: '$got'"; fi
 
 echo "2. one fan-in: CI Summary needs every ci.yml job"
 awk '/^jobs:/{on=1; next} on && /^  [A-Za-z0-9_-]+:$/ {sub(/:$/, ""); sub(/^  /, ""); print}' "$CI" > "$TMP/jobs"
@@ -251,6 +251,13 @@ mutate "a gate script loses its owner" .github/CODEOWNERS '/scripts/ci/heavy-sco
 mutate "the 3000-file guard is dropped" scripts/ci/heavy-scope.sh 'if [[ "$count" -ge 3000 ]]; then' 'if false; then'
 mutate "a catch-all owner returns" .github/CODEOWNERS '/.github/ @yonatangross' '* @yonatangross
 /.github/ @yonatangross'
+mutate "the unexpected-skip check is dropped" "$CIY" 'if [[ "$RP_SKIPPED" != "true" ]]; then' 'if [[ "$RP_SKIPPED" == "never" ]]; then'
+
+# The scope prints exactly two lines: the unused full= output is gone.
+printf '%s\n' "README.md" > "$TMP/files"
+lines="$(EVENT_NAME=pull_request HEAD_REF=fix/x HEAVY_SCOPE_FILES="$TMP/files" bash "$SCOPE" | wc -l | tr -d ' ')"
+if [[ "$lines" == "2" ]]; then ok "heavy-scope prints two lines, no full= output"; else bad "heavy-scope prints $lines lines"; fi
+if grep -q 'full=' "$SCOPE" "$CI"; then bad "a full= output is still named"; else ok "no full= output is named in the scope script or ci.yml"; fi
 
 echo
 echo "Results: $PASS passed, $FAIL failed"

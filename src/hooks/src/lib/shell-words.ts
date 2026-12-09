@@ -16,42 +16,82 @@ export interface Segment {
   piped: boolean;
   /** Words given to the segment as a here-string (`<<<`). */
   hereStrings: string[];
+  /** The body text of each heredoc given to the segment, in order. */
+  heredocBodies: string[];
+  /**
+   * Whether the shell that reads each heredoc expands its body (`$(...)`, backticks, `$VAR`): true
+   * when the delimiter was not quoted. A quoted delimiter (`<<'EOF'`, `<<"EOF"`, `<<\EOF`) keeps the
+   * body literal. Parallel to heredocBodies.
+   */
+  heredocExpands: boolean[];
+  /** Where the segment sits in the command text: `command.slice(start, end)` is its source. */
+  start: number;
+  end: number;
 }
+
+interface PendingHeredoc {
+  delimiter: string;
+  /** `<<-` strips leading tabs, and only tabs, from the terminator line. */
+  dash: boolean;
+  /** The delimiter word held a quote or a backslash. */
+  quoted: boolean;
+  seg: Segment;
+}
+
+const newSegment = (): Segment => ({
+  words: [],
+  writes: [],
+  piped: false,
+  hereStrings: [],
+  heredocBodies: [],
+  heredocExpands: [],
+  start: 0,
+  end: 0,
+});
 
 const SEPARATORS = new Set([';', '\n', '&', '|', '(', ')']);
 
 export function readCommand(command: string): Segment[] | null {
   const segments: Segment[] = [];
-  let seg: Segment = { words: [], writes: [], piped: false, hereStrings: [] };
+  let seg: Segment = newSegment();
   let word = '';
   let hasWord = false;
   let redirect: 'write' | 'read' | 'heredoc' | 'other' | 'herestring' | null = null;
-  const heredocs: string[] = [];
+  let heredocDash = false;
+  let segStart = -1;
+  let wordQuoted = false;
+  const heredocs: PendingHeredoc[] = [];
 
   const endWord = (): void => {
     if (!hasWord) return;
     if (redirect === 'write') seg.writes.push(word);
-    else if (redirect === 'heredoc') heredocs.push(word);
+    else if (redirect === 'heredoc') heredocs.push({ delimiter: word, dash: heredocDash, quoted: wordQuoted, seg });
     else if (redirect === 'herestring') seg.hereStrings.push(word);
     else if (redirect === null) seg.words.push(word);
     redirect = null;
     word = '';
     hasWord = false;
+    wordQuoted = false;
   };
-  const endSegment = (piped: boolean): void => {
+  const endSegment = (piped: boolean, end: number): void => {
     endWord();
     seg.piped = piped;
+    seg.start = segStart < 0 ? end : segStart;
+    seg.end = end;
     if (seg.words.length > 0 || seg.writes.length > 0 || seg.hereStrings.length > 0) segments.push(seg);
-    seg = { words: [], writes: [], piped: false, hereStrings: [] };
+    seg = newSegment();
+    segStart = -1;
   };
 
   for (let i = 0; i < command.length; i++) {
     const c = command[i];
+    if (segStart < 0 && c !== ' ' && c !== '\t' && !SEPARATORS.has(c)) segStart = i;
     if (c === "'") {
       const end = command.indexOf("'", i + 1);
       if (end < 0) return null;
       word += command.slice(i + 1, end).replaceAll('$', LITERAL_DOLLAR);
       hasWord = true;
+      wordQuoted = true;
       i = end;
     } else if (c === '"') {
       let j = i + 1;
@@ -65,12 +105,14 @@ export function readCommand(command: string): Segment[] | null {
       }
       if (j >= command.length) return null;
       hasWord = true;
+      wordQuoted = true;
       i = j;
     } else if (c === '\\') {
       const next = command[++i];
       if (next !== undefined && next !== '\n') {
         word += next === '$' ? LITERAL_DOLLAR : next;
         hasWord = true;
+        wordQuoted = true;
       }
     } else if (c === '#' && !hasWord) {
       const end = command.indexOf('\n', i);
@@ -101,6 +143,7 @@ export function readCommand(command: string): Segment[] | null {
       if (/^\d$/.test(word)) {
         word = '';
         hasWord = false;
+        wordQuoted = false;
       }
       endWord();
       if (command[i + 1] === '>' || command[i + 1] === '|') i++;
@@ -114,7 +157,8 @@ export function readCommand(command: string): Segment[] | null {
       endWord();
       if (command[i + 1] === '<' && command[i + 2] !== '<') {
         i++;
-        if (command[i + 1] === '-') i++;
+        heredocDash = command[i + 1] === '-';
+        if (heredocDash) i++;
         redirect = 'heredoc';
       } else {
         const here = command[i + 1] === '<' && command[i + 2] === '<';
@@ -125,13 +169,18 @@ export function readCommand(command: string): Segment[] | null {
       endWord();
     } else if (SEPARATORS.has(c)) {
       const doubled = (c === '|' || c === '&') && command[i + 1] === c;
-      endSegment(c === '|' && !doubled);
+      endSegment(c === '|' && !doubled, i);
       if (doubled) i++;
       if (c === '\n' && heredocs.length > 0) {
         const lines = command.slice(i + 1).split('\n');
         let used = 0;
-        for (const delimiter of heredocs.splice(0)) {
-          while (used < lines.length && lines[used].trim() !== delimiter) used++;
+        for (const heredoc of heredocs.splice(0)) {
+          const first = used;
+          // The terminator is the delimiter alone on its line. Only <<- strips leading tabs.
+          const ends = (line: string): boolean => (heredoc.dash ? line.replace(/^\t+/, '') : line) === heredoc.delimiter;
+          while (used < lines.length && !ends(lines[used])) used++;
+          heredoc.seg.heredocBodies.push(lines.slice(first, used).join('\n'));
+          heredoc.seg.heredocExpands.push(!heredoc.quoted);
           used++;
         }
         i += lines.slice(0, used).join('\n').length + 1;
@@ -141,7 +190,7 @@ export function readCommand(command: string): Segment[] | null {
       hasWord = true;
     }
   }
-  endSegment(false);
+  endSegment(false, command.length);
   return segments;
 }
 
@@ -164,6 +213,51 @@ const WRAPPER_ARGS: Record<string, { valued: string[]; positional: number }> = {
   timeout: { valued: ['-s', '-k'], positional: 1 },
   stdbuf: { valued: ['-i', '-o', '-e'], positional: 0 },
   ionice: { valued: ['-c', '-n', '-p', '-t'], positional: 0 },
+};
+
+/** Long shell options that take a separate value: --rcfile file, --init-file file. */
+const SHELL_VALUED_LONG = new Set(['--rcfile', '--init-file']);
+/** Operands that name the shell's own stdin as the script. */
+const STDIN_PATHS = new Set(['-', '/dev/stdin', '/dev/fd/0']);
+
+/**
+ * How a shell given these arguments gets its program: the first operand after -c, or its stdin (-s, no
+ * operand, or a stdin path as the operand), or a script file operand. Options are read only up to the first
+ * word that is not one, or to `--`: after the script operand, a -c belongs to the script. A short option
+ * cluster takes one value for each o or O letter in it (`-eo pipefail`, `-euo pipefail`, `-oO a b`), and
+ * `+o` and `+O` take one.
+ */
+export function shellProgram(args: string[]): { command: string | null; scriptFile: boolean } {
+  let i = 0;
+  let wantsCommand = false;
+  let wantsStdin = false;
+  while (i < args.length) {
+    const word = args[i];
+    if (word === '--') {
+      i++;
+      break;
+    }
+    if (word === '-' || !/^[-+]/.test(word)) break;
+    i++;
+    if (word.startsWith('--')) {
+      if (SHELL_VALUED_LONG.has(word)) i++;
+      continue;
+    }
+    const letters = word.slice(1);
+    if (word[0] === '-' && letters.includes('c')) wantsCommand = true;
+    if (word[0] === '-' && letters.includes('s')) wantsStdin = true;
+    i += [...letters].filter((letter) => letter === 'o' || letter === 'O').length;
+  }
+  const operand = args[i];
+  if (wantsCommand) return { command: operand ?? null, scriptFile: false };
+  if (wantsStdin || operand === undefined || STDIN_PATHS.has(operand)) return { command: null, scriptFile: false };
+  return { command: null, scriptFile: true };
+}
+
+/** True when a shell given these arguments reads its program from stdin (no -c, no script file). */
+export const readsScriptFromStdin = (args: string[]): boolean => {
+  const { command, scriptFile } = shellProgram(args);
+  return command === null && !scriptFile;
 };
 
 /** The program and its arguments, past assignments and wrappers like sudo. */

@@ -1,0 +1,240 @@
+/**
+ * The commands a Bash deferral pattern is tried against, for permission/headless-defer.
+ *
+ * A pattern used to be matched against the whole command only, so a deferred command that
+ * did not start the line ran unheld. Candidates are now the whole command plus every command
+ * inside it:
+ *  - each line and each `;`, `&&`, `||` or `|` part, past assignments and wrappers such as sudo;
+ *  - the body of `$(...)` and of backticks;
+ *  - the script of `bash -c` (and sh, zsh, dash, ksh, ash), the arguments of `eval`, and the
+ *    command `xargs` runs;
+ *  - a heredoc or here-string, when the command also runs a shell (it may be the shell's input).
+ * A lookup (`command -v docker`) is not a run and gives no candidate.
+ *
+ * Where the child cannot be read (`eval "$(ssh-agent -s)"`, `bash -c "$CMD"`, `xargs $CMD`) the
+ * scan reports it as opaque, and the caller holds the command: fail closed, because the text that
+ * will run is not in the command.
+ */
+
+import { LITERAL_DOLLAR, programOf, readCommand, readsScriptFromStdin, shellProgram, type Segment } from '../lib/shell-words.js';
+
+export interface Candidate {
+  /** What a pattern is matched against. */
+  text: string;
+  /** The original source text of that command, quotes and `$` as written, for a log line. */
+  source: string;
+}
+
+export interface Candidates {
+  found: Candidate[];
+  /** Source of the first nested command whose program cannot be read, or null. */
+  opaque: string | null;
+}
+
+const SHELLS = new Set(['bash', 'sh', 'zsh', 'dash', 'ksh', 'ash']);
+/** xargs options that take a separate value. */
+const XARGS_VALUED = new Set(['-I', '-n', '-P', '-L', '-d', '-E', '-s', '-a', '-J', '-S']);
+/** How deep nested commands are read before the rest is treated as unreadable. */
+const MAX_DEPTH = 5;
+/** A word that is only an expansion: `$CMD`, `${CMD}`, `$(...)`. `$HOME/bin/x` is a path, not this. */
+const BARE_EXPANSION = /^(?:\$\{[^}]*\}|\$[A-Za-z_][A-Za-z0-9_]*|\$\([\s\S]*\))$/;
+
+const plain = (text: string): string => text.replaceAll(LITERAL_DOLLAR, '$');
+
+/** An assignment `NAME=value` at the start of a word. The value may be quoted, escaped or a substitution. */
+const ASSIGNMENT = /(^|[\s;&|(])([A-Za-z_][A-Za-z0-9_]*)=(?:'[^']*'|"(?:[^"\\]|\\[\s\S])*"|\$\((?:[^()]|\([^()]*\))*\)|\\[\s\S]|[^\s;&|()'"\\])*/g;
+
+/**
+ * What the approver and the hook log see. The value of every assignment is replaced, so an inline
+ * credential (`TOKEN=x cmd`, `env TOKEN=x cmd`, `bash -c 'TOKEN=x cmd'`) never reaches the reason.
+ * Only the shown text is redacted; matching reads the real text.
+ */
+const redact = (text: string): string => text.replace(ASSIGNMENT, '$1$2=***');
+
+/** The text a shell expands in an unquoted heredoc body: `\$` and a backslashed backtick are literal. */
+const liveBody = (body: string): string => body.replaceAll('\\$', LITERAL_DOLLAR).replaceAll('\\`', '\u0001');
+
+/** The bodies of the live `$(...)` in a word, balanced, with quotes read as text. */
+function substitutionBodies(word: string): string[] {
+  const bodies: string[] = [];
+  let from = 0;
+  for (;;) {
+    const at = word.indexOf('$(', from);
+    if (at < 0) return bodies;
+    let depth = 0;
+    let j = at + 1;
+    for (; j < word.length; j++) {
+      const ch = word[j];
+      if (ch === "'" || ch === '"') {
+        const close = word.indexOf(ch, j + 1);
+        if (close < 0) {
+          j = word.length;
+          break;
+        }
+        j = close;
+      } else if (ch === '\\') j++;
+      else if (ch === '(') depth++;
+      else if (ch === ')' && --depth === 0) break;
+    }
+    bodies.push(word.slice(at + 2, j));
+    if (j >= word.length) return bodies;
+    from = j + 1;
+  }
+}
+
+/** The text between backticks. Over-reads a backtick inside single quotes, which only adds a candidate. */
+function backtickBodies(command: string): string[] {
+  return [...command.matchAll(/`((?:[^`\\]|\\.)*)`/g)].map((match) => match[1]);
+}
+
+/** What xargs runs: its arguments past its own options. */
+function xargsChild(args: string[]): string[] {
+  let i = 0;
+  while (i < args.length) {
+    const word = args[i];
+    if (word === '--') {
+      i++;
+      break;
+    }
+    if (!word.startsWith('-') || word.length === 1) break;
+    i += XARGS_VALUED.has(word) ? 2 : 1;
+  }
+  return args.slice(i);
+}
+
+/** True when a `command` wrapper in the skipped prefix carries -v or -V: a lookup, not a run. */
+function isLookup(skipped: string[]): boolean {
+  const at = skipped.indexOf('command');
+  return at >= 0 && skipped.slice(at + 1).some((word) => /^-[A-Za-z]*[vV][A-Za-z]*$/.test(word));
+}
+
+/** What xargs runs: its child as an argument vector, not shell text, then the same rules as a command of its own. */
+function scanXargs(args: string[], depth: number, out: Candidates): void {
+  const child = xargsChild(args);
+  const { program, args: childArgs } = programOf(child);
+  // The program word, past env, sudo and the like: `xargs env $CMD` runs whatever $CMD holds.
+  const at = child.length - childArgs.length - 1;
+  if (at >= 0 && BARE_EXPANSION.test(child[at])) out.opaque ??= redact(plain(child.join(' ')));
+  if (!program) return;
+  const text = plain([program, ...childArgs].join(' '));
+  out.found.push({ text, source: redact(text) });
+  if (SHELLS.has(program)) {
+    const script = shellProgram(childArgs).command;
+    if (script !== null) scan(plain(script), depth + 1, true, out);
+  } else if (program === 'eval' && childArgs.length > 0) {
+    scan(plain(childArgs.join(' ')), depth + 1, true, out);
+  } else if (program === 'xargs') {
+    if (depth + 1 >= MAX_DEPTH) out.opaque ??= redact(text);
+    else scanXargs(childArgs, depth + 1, out);
+  }
+}
+
+/**
+ * A shell later in the command that reads a script from stdin and was given no text of its own. The text may
+ * reach it through a group (`{ cat <<EOF; } | bash`, `(cat <<EOF) | bash`), which the segments do not record,
+ * so it is treated as reaching it (fail closed). Returns the position of that shell, or -1.
+ */
+function laterStdinShell(segments: Segment[], at: number): number {
+  return segments.findIndex((s, k) => {
+    if (k <= at) return false;
+    const { program, args } = programOf(s.words);
+    return SHELLS.has(program) && readsScriptFromStdin(args) && s.heredocBodies.length === 0 && s.hereStrings.length === 0;
+  });
+}
+
+/** Programs that pass their input through unchanged. Any other program in a pipeline may rewrite it. */
+const PASSTHROUGH = new Set(['cat', 'tee']);
+
+/** A program that carries text on unchanged, or the `}` that closes a brace group (a segment of its own). */
+const isCarrier = (program: string): boolean => PASSTHROUGH.has(program) || program === '}';
+
+/** Whether a shell later in the same pipeline reads this segment's output as its script, and whether a program on the way may rewrite it. */
+function pipelineToShell(segments: Segment[], at: number): { shell: boolean; rewritten: boolean } {
+  // The stage that reads the text counts too: `sed s/x/y/ <<EOF | bash` rewrites it before the shell runs it.
+  let rewritten = !PASSTHROUGH.has(programOf(segments[at].words).program);
+  for (let k = at + 1; k < segments.length && segments[k - 1].piped; k++) {
+    const { program, args } = programOf(segments[k].words);
+    if (SHELLS.has(program) && readsScriptFromStdin(args)) return { shell: true, rewritten };
+    if (!PASSTHROUGH.has(program)) rewritten = true;
+  }
+  return { shell: false, rewritten };
+}
+
+function scan(command: string, depth: number, nested: boolean, out: Candidates): void {
+  const whole = command.trim();
+  if (whole) out.found.push({ text: whole, source: redact(whole) });
+  if (depth >= MAX_DEPTH) {
+    out.opaque ??= redact(whole);
+    return;
+  }
+  for (const body of backtickBodies(command)) scan(body, depth + 1, true, out);
+
+  const segments = readCommand(command);
+  if (!segments) {
+    // A line the reader cannot parse: split on the same separators instead.
+    for (const part of command.split(/\n|;|&&|\|\||\|/)) {
+      const trimmed = part.trim();
+      if (trimmed) out.found.push({ text: trimmed, source: redact(trimmed) });
+    }
+    return;
+  }
+
+  for (const [at, segment] of segments.entries()) {
+    for (const word of [...segment.words, ...segment.writes, ...segment.hereStrings]) {
+      for (const body of substitutionBodies(word)) scan(body, depth + 1, true, out);
+    }
+    // The shell that reads this command expands an unquoted heredoc body (`$(...)`, backticks), so what
+    // is inside runs whoever the recipient is. A quoted delimiter keeps the body literal.
+    segment.heredocBodies.forEach((body, i) => {
+      if (!segment.heredocExpands[i]) return;
+      const live = liveBody(body);
+      for (const inner of [...substitutionBodies(live), ...backtickBodies(live)]) scan(inner, depth + 1, true, out);
+    });
+    // The recipient runs the text itself only when it is a shell reading its stdin as the script: this
+    // segment's program, or any program later in the same pipeline. A program on the way that is not cat
+    // or tee may rewrite the text, so the command is held (fail closed).
+    const own = programOf(segment.words);
+    const piped = SHELLS.has(own.program) && readsScriptFromStdin(own.args) ? { shell: true, rewritten: false } : pipelineToShell(segments, at);
+    const shellAt = !piped.shell && (segment.hereStrings.length > 0 || segment.heredocBodies.length > 0) ? laterStdinShell(segments, at) : -1;
+    // A group hides the pipe, so every segment from this one up to the shell may have rewritten the text.
+    const route =
+      shellAt >= 0
+        ? { shell: true, rewritten: segments.slice(at, shellAt).some((s) => !isCarrier(programOf(s.words).program)) }
+        : piped;
+    if (route.shell) {
+      // A `$` that was single quoted here is live in the shell that reads this text.
+      for (const text of segment.hereStrings) scan(plain(text), depth + 1, true, out);
+      for (const text of segment.heredocBodies) scan(text, depth + 1, true, out);
+      if (route.rewritten && (segment.hereStrings.length > 0 || segment.heredocBodies.length > 0)) {
+        out.opaque ??= redact(command.slice(segment.start, segment.end).trim());
+      }
+    }
+
+    const { program, args } = programOf(segment.words);
+    if (!program) continue;
+    const source = redact(command.slice(segment.start, segment.end).trim());
+    const programAt = segment.words.length - args.length - 1;
+    if (isLookup(segment.words.slice(0, programAt))) continue;
+    out.found.push({ text: plain([program, ...args].join(' ')), source });
+
+    // Inside a command that is itself read from text (eval, -c, xargs, a substitution, a heredoc),
+    // a program that is only an expansion is not in the text. Tested on the word as written:
+    // programOf keeps only the last path part.
+    if (nested && BARE_EXPANSION.test(segment.words[programAt])) out.opaque ??= source;
+
+    if (SHELLS.has(program)) {
+      const script = shellProgram(args).command;
+      if (script !== null) scan(plain(script), depth + 1, true, out);
+    } else if (program === 'eval' && args.length > 0) {
+      scan(plain(args.join(' ')), depth + 1, true, out);
+    } else if (program === 'xargs') {
+      scanXargs(args, depth, out);
+    }
+  }
+}
+
+export function commandCandidates(command: string): Candidates {
+  const out: Candidates = { found: [], opaque: null };
+  scan(command, 0, false, out);
+  return out;
+}

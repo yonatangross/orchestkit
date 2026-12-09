@@ -24,6 +24,22 @@ What the runner does close: it takes no bundle directory from env (a repo cannot
 
 A preload cannot be stopped from inside the runner: `--require`, `--import` or a loader in `NODE_OPTIONS` has run before the runner's first line. The security hooks therefore refuse to answer when `NODE_OPTIONS` still names one (`-r`, `--require`, `--import`, `--loader`, `--experimental-loader`). That catches a preload left in the environment, not a hostile one: a preload can clear `NODE_OPTIONS` before the check reads it, so this is not a defence against an untrusted repository. The defence is `--setting-sources user`. `NODE_OPTIONS` is split the way Node splits it (spaces separate arguments, double quotes group and are dropped, a backslash inside quotes escapes), so `"--import"=x` and `--re"qui"re x` are caught. A guard that throws also blocks: an exception that reaches the runner's outer handler answers a block for a security hook (other hooks keep a success envelope). The cost is that a developer who keeps such a preload in `NODE_OPTIONS` globally sees the guarded tools (Bash, Write, Edit, elicitation) blocked until they unset it for Claude Code runs.
 
+## Known limits
+
+Gaps that are known and not closed. Each is a limit of what the hooks read, not a promise they keep.
+
+- The destructive and secret guards are a backstop. A delete through a variable, `xargs`, `find -delete` or a script file is not seen.
+- The fetched-code denial does not see `sh -c` or `python3 -c` around a fetch, `env sh`, an interactive shell on `/dev/tcp`, a `mkfifo` plus `nc` reverse shell or `socat`.
+- Headless deferral tries each pattern against the whole command and against every command in it: each line and each `;`, `&&`, `||` or `|` part, past assignments and wrappers such as `sudo`, plus the nested content it can read, so a deferred command on a later line, after `cd dir &&`, or inside `$(...)`, backticks, `bash -c` (also `sh`, `zsh`, `dash`, `ksh`, `ash`), `eval` arguments, an `xargs` child, or a heredoc or here-string when the command also runs a shell, is held. A lookup (`command -v docker`, `type`, `which`, `hash`) is not a run and is not held. A command that runs text which is not in it (`eval "$(ssh-agent -s)"`, `bash -c "$CMD"`, `xargs $CMD`, or `bash -c` nested five levels deep) is held as a whole: nothing can be matched against what will run, so it fails closed, and a headless run that does this needs a person. All of this was unheld on main, where a pattern was matched against the whole command only. These still run unheld, each pinned by a test in `src/__tests__/permission/headless-defer.test.ts` ("known gap, still unheld"):
+  - a flag between the program and its subcommand, so `git -C . push --force origin main` and `terraform -chdir=dir apply` are not matched by a pattern written without the flag;
+  - an option after the arguments that the default patterns expect first: `git push origin main --force`, and a plus refspec such as `git push origin +main`;
+  - a script file (`bash deploy.sh`), a function or alias, and a program name that is a variable outside a nested command (`$GIT push --force`): the text that runs is not read.
+- The elicitation guard reads top-level properties only and misses `github_pat`, `pat`, `otp` and `pin` field names.
+- A Write or Edit with a body over 512 KB passes the tool guards with no verdict, because the runner reads only the first 512 KB. An oversized Bash call is blocked.
+- Headless detection reads `CLAUDE_CODE_ENTRYPOINT`, which is not in the public hook docs: a plain `claude -p` run on 2.1.339 sets `sdk-cli` (measured) and an interactive session sets `cli`. `sdk-ts` and `sdk-py` are matched because the binary lists them with `sdk-cli`; they were not run. `CLAUDE_HEADLESS` and `CLAUDE_NONINTERACTIVE` still count when set.
+- `ORCHESTKIT_DEFER_TOOLS` only adds deferral patterns. A pattern over 256 characters or with more than 16 wildcards is ignored, with a warning in the hook log. Matching is O(pattern length x command length).
+- The review gate reads path variables (`XDG_CONFIG_HOME`, `GIT_CONFIG_*`, `ZDOTDIR`, `BASH_ENV`) to decide where a review command may read or write; they were not probed for a repo-set value.
+
 ## Layout
 
 ```

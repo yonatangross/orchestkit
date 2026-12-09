@@ -4,6 +4,7 @@ import { ArrowRight } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { baseOptions } from "@/app/layout.config";
+import { AnalyticsChoiceControl } from "@/components/analytics-choice-control";
 import { HostMark, HOST_PAGE_ICONS } from "@/components/host-marks";
 import { getSectionGlyph } from "@/components/world/station-glyphs";
 import { source } from "@/lib/source";
@@ -97,6 +98,9 @@ export default function Layout({ children }: { children: ReactNode }) {
       sidebar={{
         defaultOpenLevel: 0,
         collapsible: true,
+        // Withdrawal as easy as Allow: the docs layout has no site footer, so the
+        // one-click Stop analytics control sits at the foot of the sidebar.
+        footer: <AnalyticsChoiceControl />,
         // Reference is the only root folder, so its switcher only ever held one
         // option and repeated the "Reference" link right below it (QA N07).
         tabs: false,

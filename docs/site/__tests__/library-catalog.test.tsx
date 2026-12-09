@@ -76,7 +76,7 @@ describe("LibraryCatalog (server component)", () => {
   it("explains the hooks count next to it, from LIBRARY_COUNTS", () => {
     const doc = new DOMParser().parseFromString(html, "text/html");
     expect(doc.querySelector("[data-lib-hooks-note]")?.textContent).toBe(
-      `${LIBRARY_COUNTS.hooks} hooks, plus ${LIBRARY_COUNTS.skillScopedHooks} that run inside ${LIBRARY_COUNTS.skillsWithHooks} skills.`,
+      `${LIBRARY_COUNTS.hooks} hooks, plus ${LIBRARY_COUNTS.skillScopedHooks} that run inside ${LIBRARY_COUNTS.skillsWithHooks} ${LIBRARY_COUNTS.skillsWithHooks === 1 ? "skill" : "skills"}.`,
     );
   });
 

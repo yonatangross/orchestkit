@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { AnalyticsChoiceControl } from "@/components/analytics-choice-control";
 import { SITE, YONYON } from "@/lib/constants";
 
 /**
@@ -98,6 +99,7 @@ export function SiteFooter() {
           <Link href="/accessibility" className="hover:text-fd-foreground">
             Accessibility
           </Link>
+          <AnalyticsChoiceControl />
         </nav>
       </div>
     </footer>

@@ -10,7 +10,10 @@ import { SITE } from "@/lib/constants";
 // third-party bulk-scrape aggregators with no accountable product behind them
 // (CCBot = Common Crawl, resold to unknown downstream buyers; Bytespider =
 // ByteDance's crawler, widely blocked for ignoring crawl-rate limits). The
-// schemamap directive points at the NLWeb Schema Feeds map.
+// NLWeb Schema Feeds map is named in a comment, not a directive: Lighthouse's
+// robots.txt audit flagged `schemamap:` as "Unknown directive" on 2026-12-09
+// (SEO score 92, 1 error), and RFC 9309 says crawlers ignore unknown lines, so
+// the directive reached no crawler that the comment does not.
 export const revalidate = false;
 
 // Named AI crawlers we explicitly welcome — search, assistant, or opt-in
@@ -68,7 +71,7 @@ export function GET() {
 	lines.push(
 		"",
 		`Sitemap: ${SITE.domain}/sitemap.xml`,
-		`schemamap: ${SITE.domain}/schema-map.xml`,
+		`# NLWeb schema feeds map: ${SITE.domain}/schema-map.xml`,
 		"",
 	);
 

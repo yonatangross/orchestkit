@@ -73,7 +73,7 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
   {
     "url": "/docs/cookbook",
     "title": "Cookbook",
-    "description": "Step-by-step workflow walkthroughs for common development tasks with OrchestKit."
+    "description": "Step-by-step recipes for common development tasks with OrchestKit: implement a feature, fix a GitHub issue, review a PR, run a security audit and more."
   },
   {
     "url": "/docs/cookbook/review-pr",
@@ -176,6 +176,31 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
     "description": "Add the full ork plugin to Claude Code with two commands, check it with /ork:doctor, and connect the context7 MCP server that many agents use for library docs."
   },
   {
+    "url": "/docs/getting-started/claude-code/mods",
+    "title": "Claude Code extras: mods",
+    "description": "Four optional mods for Claude Code: CI lights above the prompt, secret masking, memory recall and a prompt rewriter. They run only in Claude Code."
+  },
+  {
+    "url": "/docs/getting-started/claude-code/mods/memory-lens",
+    "title": "memory-lens",
+    "description": "A Claude Code mod that recalls the few memories related to each prompt you send and gives them to the model as one context entry, with nothing drawn in the pane."
+  },
+  {
+    "url": "/docs/getting-started/claude-code/mods/promote-lights",
+    "title": "promote-lights",
+    "description": "A Claude Code mod that draws CI status lights above the prompt while a promote pull request is open, or for any PR you point it at with /lights watch."
+  },
+  {
+    "url": "/docs/getting-started/claude-code/mods/prompt-enhancer",
+    "title": "prompt-enhancer",
+    "description": "A beta Claude Code mod with a band above the prompt that rewrites your draft into a short prompt with the haiku model. Each Enhance click uses your model quota."
+  },
+  {
+    "url": "/docs/getting-started/claude-code/mods/secrets-veil",
+    "title": "secrets-veil",
+    "description": "A Claude Code mod that masks secret values in tool results before the model reads them. It arms once per session and has no reveal path for the model."
+  },
+  {
     "url": "/docs/getting-started/codex",
     "title": "Codex",
     "description": "Install OrchestKit's Codex pack. codex plugin add ork-codex@orchestkit-codex, $ork-implement, Codex roles, and context7."
@@ -218,7 +243,7 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
   {
     "url": "/docs/getting-started/muse",
     "title": "Muse Code",
-    "description": "Install OrchestKit skills in Meta's Muse Code. Agent Skills via skills.sh and .agents/skills. No native ork-muse plugin pack yet."
+    "description": "Install OrchestKit skills in Meta's Muse Code. Agent Skills via skills.sh and .agents/skills. No native ork-muse plugin pack yet. Free and open source."
   },
   {
     "url": "/docs/getting-started/navigating",
@@ -1249,5 +1274,10 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
     "url": "/docs/whats-new-v10",
     "title": "What's new in v10",
     "description": "The launch summary for OrchestKit v10.0: new hosts, Claude 5.5 models, a stronger PR review, test and eval skills, and safety guards you turn on."
+  },
+  {
+    "url": "/docs/whats-new-v11",
+    "title": "What's new in v11",
+    "description": "OrchestKit v11.0.0 raises the Claude Code support floor to 2.1.336, cuts unused skills, agents and hooks, and moves releases to a weekly train."
   }
 ];

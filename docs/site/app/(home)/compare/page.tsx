@@ -10,7 +10,7 @@ import {
 import { COUNTS, SITE } from "@/lib/constants";
 
 export const metadata: Metadata = {
-	title: "Compare: best Claude Code plugin",
+	title: "OrchestKit vs Claude Code plugins and Copilot",
 	description: `How ${SITE.name} compares to Claude Code's built-in features, other plugins and GitHub Copilot: ${COUNTS.skills} skills, ${COUNTS.agents} agents, ${COUNTS.hooks} hooks. MIT, no dependencies.`,
 	alternates: { canonical: `${SITE.domain}/compare` },
 };
@@ -22,7 +22,7 @@ export const metadata: Metadata = {
 const COMPARE_FAQS = [
 	{
 		question: "What is the best Claude Code plugin?",
-		answer: `It depends on scope. ${SITE.name} is the broadest single open-source plugin. It bundles ${COUNTS.skills} skills, ${COUNTS.agents} specialized agents, and ${COUNTS.hooks} lifecycle hooks (security and quality gates) in one MIT-licensed, dependency-free install, where most plugins cover a single capability area.`,
+		answer: `There is no single best one; it depends on what you need. Start with Anthropic's official catalog, claude-plugins-official. If you want one install that bundles skills, agents and hooks, ${SITE.name} is one option: ${COUNTS.skills} skills, ${COUNTS.agents} agents and ${COUNTS.hooks} hooks, MIT licensed. Our survey of the others is at /best-claude-code-plugins.`,
 	},
 	{
 		question: "Do I need a plugin if I already use Claude Code?",
@@ -121,14 +121,17 @@ export default function ComparePage() {
 
 			<h2>OrchestKit vs. other Claude Code plugins</h2>
 			<p>
-				Most Claude Code plugins cover a single capability (a set of slash
-				commands, one MCP server, or a handful of agents). OrchestKit&apos;s
-				differentiators are breadth and independence:
+				Some Claude Code plugins cover a single capability (a set of slash
+				commands, one MCP server, or a handful of agents); others bundle many.
+				What OrchestKit offers:
 			</p>
 			<ul>
 				<li>
-					<strong>Most components in one plugin:</strong> {COUNTS.skills} skills,{" "}
-					{COUNTS.agents} agents, and {COUNTS.hooks} hooks in a single install.
+					<strong>Skills, agents and hooks in one plugin:</strong>{" "}
+					{COUNTS.skills} skills, {COUNTS.agents} agents, and {COUNTS.hooks}{" "}
+					hooks in a single install. Some community marketplaces list more
+					skills; see{" "}
+					<Link href="/best-claude-code-plugins">the roundup</Link>.
 				</li>
 				<li>
 					<strong>Dependency-free:</strong> no external SaaS account or API key.
@@ -163,35 +166,35 @@ export default function ComparePage() {
 					<tr>
 						<td>Where it runs</td>
 						<td>Inside the host you installed (CLI/IDE/web)</td>
-						<td>VS Code / JetBrains</td>
+						<td>Editors such as VS Code and JetBrains</td>
 					</tr>
 					<tr>
-						<td>Reusable skills</td>
-						<td>{COUNTS.skills} built-in</td>
-						<td>Limited</td>
+						<td>Skills, agents, hooks</td>
+						<td>
+							{COUNTS.skills} skills, {COUNTS.agents} agents, {COUNTS.hooks}{" "}
+							hooks (hooks on Claude Code)
+						</td>
+						<td>See GitHub&apos;s docs</td>
 					</tr>
 					<tr>
-						<td>Specialized agents</td>
-						<td>{COUNTS.agents} personas</td>
-						<td>Agent mode</td>
-					</tr>
-					<tr>
-						<td>Lifecycle guardrail hooks</td>
-						<td>{COUNTS.hooks} hooks (Claude Code host)</td>
-						<td>No</td>
-					</tr>
-					<tr>
-						<td>Price</td>
+						<td>Price and license</td>
 						<td>Free (MIT)</td>
-						<td>Paid tiers</td>
-					</tr>
-					<tr>
-						<td>Open source</td>
-						<td>Yes</td>
-						<td>No</td>
+						<td>See GitHub&apos;s plans page</td>
 					</tr>
 				</tbody>
 			</table>
+			<p>
+				Copilot&apos;s features and plans change often, so we link to the
+				source instead of restating them:{" "}
+				<a
+					href="https://docs.github.com/copilot"
+					target="_blank"
+					rel="noopener noreferrer"
+				>
+					GitHub Copilot docs
+				</a>
+				.
+			</p>
 
 			<h2>When OrchestKit is the right fit</h2>
 			<p>
@@ -217,8 +220,11 @@ export default function ComparePage() {
 			))}
 
 			<p>
-				See also <Link href="/alternatives">alternatives</Link> and{" "}
-				<Link href="/pricing">pricing</Link>.
+				See also <Link href="/alternatives">alternatives</Link>,{" "}
+				<Link href="/claude-code-plugins-marketplace">
+					how to add the {SITE.name} marketplace
+				</Link>{" "}
+				and <Link href="/pricing">pricing</Link>.
 			</p>
 		</ContentPage>
 	);

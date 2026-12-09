@@ -11,10 +11,12 @@ import type { HookContext, HookInput, HookResult } from '../types.js';
 import { outputAsk, outputDeny, outputSilentSuccess } from '../lib/common.js';
 import { NOOP_CTX } from '../lib/context.js';
 import { deleteRoots, isDisposableOrInside, resolveTarget } from '../lib/delete-scope.js';
-import { programOf, readCommand, type Segment } from '../lib/shell-words.js';
+import { LITERAL_DOLLAR, programOf, readCommand, readsScriptFromStdin, shellProgram, type Segment } from '../lib/shell-words.js';
 
 const PROD_ENV = /(?:^|\/)(?:\.env(?:\.[\w-]+)*\.(?:prod|production)(?:\.local)?|(?:prod|production)\.env)$/i;
-const SHELLS = new Set(['bash', 'sh', 'zsh']);
+const SHELLS = new Set(['bash', 'sh', 'zsh', 'dash', 'ksh', 'ash']);
+/** A `$` that was single quoted stands in as a NUL; a shell that reads the text expands it. */
+const plain = (text: string): string => text.replaceAll(LITERAL_DOLLAR, '$');
 
 type Verdict = { decision: 'deny' | 'ask'; reason: string } | null;
 
@@ -64,8 +66,12 @@ function judgeSegment(seg: Segment, scope: Scope, depth: number): Verdict {
     return args.length > 0 ? judgeCommand(args.join(' '), { ...scope }, depth + 1) : null;
   }
   if (SHELLS.has(program) && depth < 2) {
-    const at = args.findIndex((a) => /^-[a-z]*c$/.test(a));
-    return at >= 0 && args[at + 1] !== undefined ? judgeCommand(args[at + 1], { ...scope }, depth + 1) : null;
+    // A shell checks its own redirects too: `dash x > .env.production`. A nested deny still comes first.
+    const script = shellProgram(args).command;
+    const nested = script !== null ? judgeCommand(script, { ...scope }, depth + 1) : null;
+    if (nested?.decision === 'deny') return nested;
+    const written = seg.writes.find((a) => PROD_ENV.test(a));
+    return written ? askEdit(written) : nested;
   }
 
   const written = [...seg.writes];
@@ -77,8 +83,6 @@ function judgeSegment(seg: Segment, scope: Scope, depth: number): Verdict {
   return prod ? askEdit(prod) : null;
 }
 
-// A shell fed a heredoc runs the body: `bash <<EOF ... EOF`.
-const SHELL_HEREDOC = /\b(?:ba|z|da)?sh\b[^\n<]*<<-?\s*(['"]?)(\w+)\1[^\n]*\n([\s\S]*?)\n\s*\2\s*(?:\n|$)/g;
 // The one thing worth refusing even when the line cannot be read: a recursive
 // remove aimed straight at the root or the home directory.
 const CATASTROPHIC_RM = /\brm\s+(?:-[a-zA-Z]*\s+|--recursive\s+|--force\s+)*(?:--\s+)?(?:\/|~|\$HOME|\$\{HOME\})\/?\*?(?=\s|$|;|&|\|)/;
@@ -90,18 +94,22 @@ function judgeCommand(command: string, scope: Scope, depth = 0): Verdict {
     return recursive && CATASTROPHIC_RM.test(command) ? deny('Recursive delete of the root or home directory') : null;
   }
   let asked: Verdict = null;
-  if (depth < 2) {
-    for (const m of command.matchAll(SHELL_HEREDOC)) {
-      const verdict = judgeCommand(m[3], { ...scope }, depth + 1);
-      if (verdict?.decision === 'deny') return verdict;
-      asked ??= verdict;
-    }
-  }
   // A cd inside a subshell is kept for the segments after it, so `(cd / && rm -rf etc)` is read.
   for (const seg of segments) {
     const verdict = judgeSegment(seg, scope, depth);
     if (verdict?.decision === 'deny') return verdict;
     asked ??= verdict;
+    // A shell fed text on stdin runs it: `bash <<EOF ... EOF` or `bash <<< "..."`. The body is the one
+    // the reader parsed, so a near-miss terminator (`  EOF`) that keeps the rest of the line in the
+    // body is judged here and does not stop the guard reading (it is not its own heredoc pattern).
+    const shell = programOf(seg.words);
+    if (depth < 2 && SHELLS.has(shell.program) && readsScriptFromStdin(shell.args)) {
+      for (const text of [...seg.heredocBodies, ...seg.hereStrings.map(plain)]) {
+        const inner = judgeCommand(text, { ...scope }, depth + 1);
+        if (inner?.decision === 'deny') return inner;
+        asked ??= inner;
+      }
+    }
   }
   return asked;
 }

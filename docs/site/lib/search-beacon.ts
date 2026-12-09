@@ -16,11 +16,13 @@
 //
 // Fail-open everywhere: a beacon must never throw or block the dialog.
 
+import { REF_COOKIE, analyticsEndpoint, hasFullConsent } from "@/lib/analytics-consent";
+import { anonymousAddress } from "@/lib/analytics-consent-gate";
 import { mirrorToPostHog } from "@/lib/posthog-mirror";
 import { truncateQuery } from "@/lib/search-relevance";
 
 const PROJECT_ID = "orchestkit";
-const ENDPOINT = "/api/analytics";
+
 
 type EventProps = Record<string, string | number | boolean>;
 
@@ -33,9 +35,15 @@ type EventProps = Record<string, string | number | boolean>;
  * input and users paste tokens, hostnames and email addresses into it, and
  * truncateQuery is a length cap, NOT a redactor.
  */
-function send(name: string, props: EventProps, mirrorProps: EventProps = props) {
+function send(name: string, allProps: EventProps, mirrorProps: EventProps = allProps) {
 	try {
 		if (process.env.NODE_ENV === "development") return;
+		// Free text a visitor typed can hold anything, so it leaves the browser only
+		// after Allow. Everything else on a beacon is a name, a count or a docs path.
+		const props: EventProps = { ...allProps };
+		const fullConsent = hasFullConsent();
+		if (!fullConsent) delete props.query;
+		const address = `${window.location.pathname}${window.location.search || ""}`;
 		const body = JSON.stringify({
 			project_id: PROJECT_ID,
 			events: [
@@ -43,25 +51,39 @@ function send(name: string, props: EventProps, mirrorProps: EventProps = props) 
 					name,
 					// pathname + search so the platform ingest can lift utm_campaign
 					// from the path (routes/analytics/ingest.py _extract_utm_campaign).
-					path: `${window.location.pathname}${window.location.search || ""}`,
+					// Without full consent only the utm_* tags stay: a search term can sit in
+					// the query string (/docs?q=...), and it must not leave the browser. The same
+					// allowlist the server gate applies (by construction, one function).
+					path: fullConsent ? address : anonymousAddress(address),
 					referrer: "",
 					properties: props,
 				},
 			],
 		});
-		// sendBeacon survives the page unload that a result click starts. The
-		// keepalive fetch is the fallback for browsers without it, for the same
-		// reason: a plain fetch would be cancelled mid-navigation.
-		if (
+		// Both transports survive the page unload that a result click starts.
+		// Anonymous (no choice, Decline, Do Not Track, Global Privacy Control): a fetch
+		// with keepalive and a request referrerPolicy of no-referrer, never sendBeacon,
+		// because sendBeacon takes no policy option and would carry the document's
+		// Referer, query string included (/docs?q=x). Allowed: exactly as before, a
+		// sendBeacon where there is one, else a plain keepalive fetch, default policy.
+		if (!fullConsent) {
+			void fetch(analyticsEndpoint(), {
+				method: "POST",
+				headers: { "Content-Type": "application/json" },
+				body,
+				keepalive: true,
+				referrerPolicy: "no-referrer",
+			}).catch(() => {});
+		} else if (
 			typeof navigator !== "undefined" &&
 			typeof navigator.sendBeacon === "function"
 		) {
 			navigator.sendBeacon(
-				ENDPOINT,
+				analyticsEndpoint(),
 				new Blob([body], { type: "application/json" }),
 			);
 		} else {
-			void fetch(ENDPOINT, {
+			void fetch(analyticsEndpoint(), {
 				method: "POST",
 				headers: { "Content-Type": "application/json" },
 				body,
@@ -160,7 +182,6 @@ export function reportSearchResultClicked(input: {
 // ---------------------------------------------------------------------------
 
 const CAMPAIGN_RE = /^[a-z0-9_-]{1,64}$/;
-const REF_COOKIE = "hq_ref";
 const REF_COOKIE_DAYS = 30;
 
 /**
@@ -180,7 +201,8 @@ export function firstTouchCampaign(): string {
 		if (CAMPAIGN_RE.test(stored)) return stored;
 		if (CAMPAIGN_RE.test(fromUrl)) {
 			const maxAge = REF_COOKIE_DAYS * 24 * 60 * 60;
-			document.cookie = `${REF_COOKIE}=${fromUrl}; Max-Age=${maxAge}; Path=/; SameSite=Lax`;
+			const secure = window.location.protocol === "https:" ? "; Secure" : "";
+			document.cookie = `${REF_COOKIE}=${fromUrl}; Max-Age=${maxAge}; Path=/; SameSite=Lax${secure}`;
 			return fromUrl;
 		}
 		return "";
@@ -195,5 +217,13 @@ export function firstTouchCampaign(): string {
  * rules as the search beacons; safe to call anywhere client-side.
  */
 export function track(name: string, props: EventProps = {}): void {
+	// The first-touch cookie (hq_ref) lives 30 days and links visits, so it is
+	// read and written only after Allow. Without consent the event carries no
+	// campaign property; the page path in the envelope still holds the URL's own
+	// ?utm_campaign when the visitor arrived with one.
+	if (!hasFullConsent()) {
+		send(name, props);
+		return;
+	}
 	send(name, { utm_campaign: firstTouchCampaign(), ...props });
 }

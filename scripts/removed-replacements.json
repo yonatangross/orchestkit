@@ -1,0 +1,22 @@
+{
+  "_comment": "Replacement notes for scripts/generate-removed.mjs. Only what a merged PR or the 11.0.0 tree states; anything missing renders as 'none stated'. Source in brackets.",
+  "skills": {},
+  "agents": {
+    "claude-design-orchestrator": "design-to-code import mode reads the export itself in its fork [#5620]",
+    "design-context-extractor": "the design-context-extract skill runs as a plain fork [#5620]",
+    "demo-producer": "the demo-producer skill stays [#5666]"
+  },
+  "workflows": {},
+  "hookEvents": {
+    "PermissionRequest": "none; the auto-approvers are gone and Claude Code asks exactly as your settings say [#5665]",
+    "SessionStart": "none; the session handoff injector (lifecycle/session-handoff-injector) went with it [#5665, #5680]",
+    "SessionEnd": "none; the session handoff generator (lifecycle/session-handoff-generator) went with it [#5665, #5680]",
+    "Stop": "none; the handoff writer (stop/handoff-writer) went with it [#5665, #5680]"
+  },
+  "notes": [
+    "Session handoff: nothing replaces the three handoff hooks. In 11.0.0 nothing writes or injects `.claude/HANDOFF.md`, so an existing file stays frozen at its last content [#5665, #5680].",
+    "Hooks: 129 registry handlers became 6 registered entries, all harm prevention. The kept events are PreToolUse (guards), PostToolUse (secret masker, MCP redactor) and Elicitation (elicitation guard) [#5665].",
+    "`swarm-migrate` and `distributed-systems` were not deleted. They moved from the removed `ork-extras` plugin into core `ork` [#5654].",
+    "`ork-extras` is removed from the marketplace. If you only had `ork-extras`, run `/plugin install ork@orchestkit` [#5654]."
+  ]
+}

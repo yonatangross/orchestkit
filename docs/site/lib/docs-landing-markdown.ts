@@ -1,14 +1,15 @@
 import { SITE } from "@/lib/constants";
 import { withFrontmatter } from "@/lib/md-frontmatter";
+import { SLASH_COMMANDS } from "@/lib/slash-commands";
 
 // Markdown bodies for the hand-authored /docs/mcp and /docs/sdk landing pages.
 // These are NOT fumadocs MDX pages, so app/api/md must synthesize them when
 // middleware rewrites AI-bot / Accept: text/markdown traffic to /api/md/*.
 
-export type DocsLandingSlug = "mcp" | "sdk";
+export type DocsLandingSlug = "mcp" | "sdk" | "commands";
 
 export function isDocsLandingSlug(slug: string): slug is DocsLandingSlug {
-	return slug === "mcp" || slug === "sdk";
+	return slug === "mcp" || slug === "sdk" || slug === "commands";
 }
 
 const MCP_TITLE = "OrchestKit MCP server";
@@ -67,8 +68,25 @@ function sdkMarkdown(): string {
 	].join("\n");
 }
 
+const COMMANDS_TITLE = "OrchestKit slash commands";
+const COMMANDS_LEAD =
+	"The user-invocable OrchestKit skills. In Claude Code each one runs as /ork:<name>.";
+
+function commandsMarkdown(): string {
+	return [
+		`# ${COMMANDS_TITLE}`,
+		"",
+		`> ${COMMANDS_LEAD}`,
+		"",
+		...SLASH_COMMANDS.map((skill) => `- /ork:${skill.name}: ${skill.description}`),
+		"",
+	].join("\n");
+}
+
 function landingBody(slug: DocsLandingSlug): string {
-	return slug === "mcp" ? mcpMarkdown() : sdkMarkdown();
+	if (slug === "mcp") return mcpMarkdown();
+	if (slug === "sdk") return sdkMarkdown();
+	return commandsMarkdown();
 }
 
 const FRONTMATTER: Record<
@@ -84,6 +102,11 @@ const FRONTMATTER: Record<
 		title: SDK_TITLE,
 		description: SDK_LEAD,
 		canonical: `${SITE.domain}/docs/sdk`,
+	},
+	commands: {
+		title: COMMANDS_TITLE,
+		description: COMMANDS_LEAD,
+		canonical: `${SITE.domain}/docs/commands`,
 	},
 };
 

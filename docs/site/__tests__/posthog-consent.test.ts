@@ -137,6 +137,33 @@ describe("PostHog consent gate", () => {
 		expect(phMock().opt_out_capturing).not.toHaveBeenCalled();
 	});
 
+
+	it("honours Do Not Track and Global Privacy Control: respect_dnt is on before and after Allow", async () => {
+		await import("@/instrumentation-client");
+		await vi.waitFor(() => expect(initKeys).toEqual([KEY]));
+		// One option covers navigator.doNotTrack, msDoNotTrack, window.doNotTrack and
+		// navigator.globalPrivacyControl in the installed posthog-js, so a visitor whose
+		// browser sends either signal is not counted, not even as a cookieless page view.
+		expect(lastInitOpts?.respect_dnt).toBe(true);
+	});
+
+	it("the consented client honours them too", async () => {
+		localStorage.setItem(CONSENT_KEY, "accepted");
+		await import("@/instrumentation-client");
+		await vi.waitFor(() => expect(initKeys).toEqual([KEY]));
+		expect(lastInitOpts?.respect_dnt).toBe(true);
+	});
+
+	it("the installed posthog-js really checks the GPC and DNT properties under that option", async () => {
+		const { readFileSync } = await import("node:fs");
+		const { join } = await import("node:path");
+		const source = readFileSync(join(__dirname, "..", "node_modules", "posthog-js", "dist", "module.js"), "utf8");
+		const check = source.match(/respect_dnt&&\[[^\]]*\]/)?.[0] ?? "";
+		for (const property of ["doNotTrack", "msDoNotTrack", "globalPrivacyControl"]) {
+			expect(check, property).toContain(property);
+		}
+	});
+
 	it("before consent init makes no /flags or remote config call (b136, #5180)", async () => {
 		await import("@/instrumentation-client");
 		await vi.waitFor(() => expect(initKeys).toEqual([KEY]));

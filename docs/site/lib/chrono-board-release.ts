@@ -41,18 +41,21 @@ export function buildReleaseChronoCards({
   counts = COUNTS,
   latestVersion = SITE.version,
   itemLimit = 3,
+  floor,
 }: {
   entries: ChangelogEntry[];
   counts?: { skills: number; agents: number; hooks: number };
   latestVersion?: string;
   itemLimit?: number;
+  /** Lowest Claude Code version the release supports; shown on the live card so a raised floor is visible. */
+  floor?: string;
 }): ChronoBoardCardModel[] {
   const latest = entries[0];
   const preview = pickWhatsNewPreview(entries, itemLimit);
   const live: ChronoBoardCardModel = {
     id: `live-${latestVersion}`,
     title: `OrchestKit ${latestVersion} live`,
-    description: `${counts.skills} skills · ${counts.agents} agents · ${counts.hooks} hooks`,
+    description: `${counts.skills} skills · ${counts.agents} agents · ${counts.hooks} hooks${floor ? ` · Claude Code ${floor}+` : ""}`,
     date: latest ? formatChangelogDate(latest.date) : "",
     status: CHRONO_STATUS_LABEL.live,
     tone: "live",

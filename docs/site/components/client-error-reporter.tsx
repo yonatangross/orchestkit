@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { analyticsEndpoint } from "@/lib/analytics-consent";
 import { reloadOnceOnChunkError } from "@/lib/chunk-reload";
 
 // Sovereign client-error beacon. Captures uncaught errors + unhandled promise
@@ -12,7 +13,7 @@ import { reloadOnceOnChunkError } from "@/lib/chunk-reload";
 // deduped by signature + session-capped so an error loop can never flood ingest.
 
 const PROJECT_ID = "orchestkit";
-const ENDPOINT = "/api/analytics";
+
 const MAX_PER_SESSION = 25;
 const MESSAGE_MAX = 500;
 const STACK_MAX = 2000;
@@ -21,6 +22,19 @@ const STACK_MAX = 2000;
 // client-side navigation) — the idiomatic shape for a beacon volume guard.
 let sent = 0;
 const seen = new Set<string>();
+
+/**
+ * The referring site's origin only. The path and query of a referrer can hold
+ * anything (a search, an id, a token), so an error report never carries them.
+ */
+export function referrerOrigin(referrer: string): string {
+	try {
+		const origin = new URL(referrer).origin;
+		return origin === "null" ? "" : origin;
+	} catch {
+		return "";
+	}
+}
 
 type ErrorKind = "onerror" | "unhandledrejection" | "boundary" | "fetch";
 
@@ -36,7 +50,7 @@ function beacon(properties: Record<string, unknown>): void {
 				{
 					name: "error",
 					path: window.location.pathname,
-					referrer: document.referrer || "",
+					referrer: referrerOrigin(document.referrer),
 					properties,
 				},
 			],
@@ -45,9 +59,9 @@ function beacon(properties: Record<string, unknown>): void {
 			typeof navigator !== "undefined" &&
 			typeof navigator.sendBeacon === "function"
 		) {
-			navigator.sendBeacon(ENDPOINT, new Blob([body], { type: "application/json" }));
+			navigator.sendBeacon(analyticsEndpoint(), new Blob([body], { type: "application/json" }));
 		} else {
-			void fetch(ENDPOINT, {
+			void fetch(analyticsEndpoint(), {
 				method: "POST",
 				headers: { "Content-Type": "application/json" },
 				body,

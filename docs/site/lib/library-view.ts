@@ -113,7 +113,7 @@ export function hooksNote(counts: {
   skillScopedHooks: number;
   skillsWithHooks: number;
 }): string {
-  return `${counts.hooks} hooks, plus ${counts.skillScopedHooks} that run inside ${counts.skillsWithHooks} skills.`;
+  return `${counts.hooks} hooks, plus ${counts.skillScopedHooks} that run inside ${counts.skillsWithHooks} ${counts.skillsWithHooks === 1 ? "skill" : "skills"}.`;
 }
 
 export type LibraryFilter = {

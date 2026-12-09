@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { ChronoBoard } from "@/components/ui/chrono-board";
 import { CHANGELOG_ENTRIES } from "@/lib/generated/changelog-data";
+import { COMPAT_ROWS } from "@/lib/generated/compat-data";
 import { COUNTS, SITE } from "@/lib/constants";
 import { buildReleaseChronoCards } from "@/lib/chrono-board-release";
 
@@ -11,6 +12,7 @@ export function WhatsNewStrip() {
     counts: COUNTS,
     latestVersion: SITE.version,
     itemLimit: 3,
+    floor: COMPAT_ROWS.find((row) => row.id === "claude")?.minVersion ?? undefined,
   });
   if (cards.length === 0) return null;
 
@@ -35,10 +37,10 @@ export function WhatsNewStrip() {
           </div>
           <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
             <Link
-              href="/docs/whats-new-v10"
+              href="/docs/whats-new-v11"
               className="inline-flex items-center gap-1.5 font-mono text-[13px] text-fd-primary underline-offset-2 transition-colors hover:underline"
             >
-              What&apos;s new in v10
+              What&apos;s new in v11
               <ArrowRight className="h-3 w-3" aria-hidden="true" />
             </Link>
             <Link

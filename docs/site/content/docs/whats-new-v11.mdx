@@ -1,0 +1,51 @@
+---
+title: "What's new in v11"
+description: "OrchestKit v11.0.0 raises the Claude Code support floor to 2.1.336, cuts unused skills, agents and hooks, and moves releases to a weekly train."
+icon: Sparkles
+---
+
+import { Callout } from 'fumadocs-ui/components/callout';
+import { Count, MinCC } from '@/components/count';
+
+This page summarizes OrchestKit v11.0.0, released on 2026-12-09. Every item comes from the 11.0.0 entry of the [changelog](/changelog). The earlier launch summary is [What's new in v10](/docs/whats-new-v10).
+
+<Callout type="warn">
+Breaking change: the Claude Code support floor rises from 2.1.332 to 2.1.336. Sessions on Claude Code older than 2.1.336 are no longer supported. The current floor is <MinCC />.
+</Callout>
+
+## Claude Code
+
+- The support floor rises from 2.1.332 to 2.1.336 (#5662).
+- OrchestKit adopts Claude Code 2.1.339 as the latest known release (#5653).
+
+## A smaller kit
+
+- Unused skills and agents are cut (#5666). The plugin now ships <Count k="skills" /> skills and <Count k="agents" /> agents.
+- The hooks get a brutal cut. Only the hooks that prevent harm stay (#5665). See [Hooks](/docs/hooks).
+- The `ork-extras` plugin is removed (#5654).
+- Hidden skills that nothing loads are deleted (#5656).
+- A review follow-up pass covers the floor bump and the agent cut (#5669).
+
+## Upgrading from 10.24.5
+
+Between 10.24.5 and 11.0.0 the `ork` plugin got much smaller. It went from 8 to 6 workflows and registers only three hook events, and it now ships <Count k="skills" /> skills and <Count k="agents" /> agents. The plugin now carries the full list: [REMOVED.md](https://github.com/yonatangross/orchestkit/blob/main/plugins/ork/REMOVED.md) names every skill, agent, workflow and hook event that went away, the pull request that removed it, and a replacement where one is stated. It is generated from the two release tags by `scripts/generate-removed.mjs`.
+
+### The session handoff hooks are gone, and nothing replaces them
+
+10.24.5 registered three handoff hooks: `session-handoff-injector` on SessionStart, `session-handoff-generator` on SessionEnd and `handoff-writer` on Stop. The hooks cut in 11.0 (#5665) removed them, and no skill or hook in 11.0.0 takes over. Nothing writes or injects `.claude/HANDOFF.md` any more. If your setup reads that file to answer "what is waiting", it now reads a file frozen at its last content. Write your own handoff note if you still want one.
+
+Only three hook events remain: PreToolUse (the guards), PostToolUse (the secret masker and the MCP redactor) and Elicitation (the secret-asking form guard). Every one of them prevents harm.
+
+## Fixes and docs
+
+- The `prune-playgrounds` script opens the PR itself, with no nested copy (#5651).
+- The agent and hook reference pages on this site get a context frame (#5655).
+
+## Release process
+
+- Releases run on a weekly train, and the PR gates are lean (#5667).
+- The Build check proves the published npm install path (#5672).
+- Each job is held to its own warnings line (#5670).
+- A PR that adds a private client codename now fails CI (#5674).
+
+Read the [full changelog](/changelog) for every release.

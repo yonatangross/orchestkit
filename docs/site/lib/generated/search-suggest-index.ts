@@ -520,6 +520,58 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
     ]
   },
   {
+    "url": "/docs/getting-started/claude-code/mods",
+    "title": "Claude Code extras: mods",
+    "headings": [
+      "Version rule",
+      "Install",
+      "In the repo, not published"
+    ]
+  },
+  {
+    "url": "/docs/getting-started/claude-code/mods/memory-lens",
+    "title": "memory-lens",
+    "headings": [
+      "What you get",
+      "Commands",
+      "Version rule",
+      "What it sees, keeps and sends",
+      "Roll back"
+    ]
+  },
+  {
+    "url": "/docs/getting-started/claude-code/mods/promote-lights",
+    "title": "promote-lights",
+    "headings": [
+      "What you get",
+      "Commands",
+      "Settings",
+      "Version rule",
+      "What it sees, keeps and sends",
+      "Roll back"
+    ]
+  },
+  {
+    "url": "/docs/getting-started/claude-code/mods/prompt-enhancer",
+    "title": "prompt-enhancer",
+    "headings": [
+      "What you get",
+      "Version rule",
+      "What it sees, keeps and sends"
+    ]
+  },
+  {
+    "url": "/docs/getting-started/claude-code/mods/secrets-veil",
+    "title": "secrets-veil",
+    "headings": [
+      "What you get",
+      "What it skips",
+      "Version rule",
+      "What it sees, keeps and sends",
+      "What it does not do"
+    ]
+  },
+  {
     "url": "/docs/getting-started/codex",
     "title": "Codex",
     "headings": [
@@ -598,6 +650,7 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
     "headings": [
       "Choose your host",
       "After you install",
+      "Prerelease channel (Claude Code)",
       "Interactive install picker"
     ]
   },
@@ -1843,7 +1896,7 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "All-Time Model Usage Query",
       "Daily Costs (Last 7 Days)",
       "Presentation Format",
-      "Pricing Precedence (#3878)",
+      "Pricing Source and Overrides",
       "Data Locations",
       "OrchestKit Analytics Files",
       "CC Native Data Sources",
@@ -8936,6 +8989,18 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "9. Guards that you turn on: careful and freeze",
       "10. Output modes and pages you can share",
       "The move to orchestkit.dev"
+    ]
+  },
+  {
+    "url": "/docs/whats-new-v11",
+    "title": "What's new in v11",
+    "headings": [
+      "Claude Code",
+      "A smaller kit",
+      "Upgrading from 10.24.5",
+      "The session handoff hooks are gone, and nothing replaces them",
+      "Fixes and docs",
+      "Release process"
     ]
   }
 ];

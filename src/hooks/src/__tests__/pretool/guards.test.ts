@@ -3,7 +3,9 @@ import { homedir, tmpdir } from 'node:os';
 import { deleteRoots } from '../../lib/delete-scope.js';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { destructiveGuard } from '../../pretool/destructive-guard.js';
 import { guards } from '../../pretool/guards.js';
+import { secretGuard } from '../../pretool/secret-guard.js';
 import type { HookInput } from '../../types.js';
 
 // A worktree outside every temp directory, so "outside the worktree" is real.
@@ -154,6 +156,105 @@ describe('shell shapes the guard reads past (wrappers, eval, heredoc, subshell)'
   });
 });
 
+// A terminator line must be the delimiter alone (only <<- strips tabs), so `  EOF` does not end a
+// heredoc and the rest of the command becomes its body. A shell fed that body RUNS it, and an
+// unquoted heredoc fed to cat is printed with its variables expanded, so neither guard may stop
+// reading at the near miss (review of #5679: each of these was denied before the exact terminator).
+describe('a near-miss heredoc terminator does not hide the rest of the command', () => {
+  const direct = (guard: typeof destructiveGuard, command: string): string => {
+    const input = { tool_name: 'Bash', tool_input: { command }, cwd: repo, project_dir: repo, session_id: 's' } as unknown as HookInput;
+    return guard(input).hookSpecificOutput?.permissionDecision ?? 'allow';
+  };
+
+  it.each([
+    ['indented by two spaces, then a recursive delete of home', 'bash <<EOF\n  EOF\nrm -rf ~'],
+    ['a trailing space, then a recursive delete of home', 'bash <<EOF\nEOF \nrm -rf ~'],
+    ['spaces under <<-, then a recursive delete of home', 'bash <<-EOF\n EOF\nrm -rf ~'],
+    ['a here-string to a shell', 'bash <<< "rm -rf ~"'],
+  ])('the destructive guard denies %s', (_name, command) => {
+    expect(direct(destructiveGuard, command)).toBe('deny');
+    expect(bash(command)).toBe('deny');
+  });
+
+  it.each([
+    ['a shell fed a body that prints a secret', 'sh <<EOF\n EOF\necho $GITHUB_TOKEN'],
+    ['cat printing an unquoted body with a secret', 'cat <<EOF\nx\n EOF\necho $GITHUB_TOKEN'],
+    ['cat printing a properly ended unquoted body', 'cat <<EOF\ntoken: $GITHUB_TOKEN\nEOF'],
+    ['a here-string to a shell', 'sh <<< "echo $GITHUB_TOKEN"'],
+  ])('the secret guard denies %s', (_name, command) => {
+    expect(direct(secretGuard, command)).toBe('deny');
+    expect(bash(command)).toBe('deny');
+  });
+
+  it.each([
+    ['a harmless body after a near miss', 'bash <<EOF\necho hi\n  EOF\nls'],
+    ['a properly ended heredoc to a shell, then a harmless command', 'bash <<EOF\necho hi\nEOF\nls'],
+    ['a quoted heredoc to cat is data, the variable is literal', "cat <<'EOF'\n$GITHUB_TOKEN\nEOF"],
+    ['an unquoted heredoc written to a file is not printed', 'cat > notes.txt <<EOF\n$GITHUB_TOKEN\nEOF'],
+    ['a destructive word in a heredoc to cat is data', 'cat <<EOF\nrm -rf ~\nEOF'],
+  ])('still allows %s', (_name, command) => {
+    expect(bash(command)).toBe('allow');
+  });
+});
+
+// Devin review of #5679. A shell recognised by the guard returned before its own redirects were checked,
+// so a shell writing a production env file got no prompt. A nested deny still comes first.
+describe('a shell that writes a production env file', () => {
+  it.each(['dash render.sh > .env.production', "bash -c 'echo A=1' > .env.production", 'sh x.sh >> .env.production'])('asks for %s', (command) => {
+    expect(bash(command)).toBe('ask');
+  });
+
+  it('denies a nested delete before it asks about the redirect', () => {
+    expect(bash("bash -c 'rm -rf ~' > .env.production")).toBe('deny');
+  });
+
+  it('still asks for a plain write, and allows a shell that writes elsewhere', () => {
+    expect(bash('echo A=1 > .env.production')).toBe('ask');
+    expect(bash("bash -c 'echo A=1' > out.txt")).toBe('allow');
+  });
+});
+
+// With -c or a script operand, the shell's stdin is data for that script, not shell source.
+describe('a shell reads its stdin as a script only when it has no -c and no script operand', () => {
+  it.each([
+    "bash -c 'cat > example.sh' <<< 'echo $GITHUB_TOKEN'",
+    "bash -c 'cat > example.sh' <<< 'rm -rf /'",
+    "bash script.sh <<< 'rm -rf ~'",
+    "sh -c 'cat > example.sh' <<EOF\nrm -rf ~\nEOF",
+  ])('allows %j', (command) => {
+    expect(bash(command)).toBe('allow');
+  });
+
+  it.each(["bash <<< 'echo $GITHUB_TOKEN'", "bash <<< 'rm -rf ~'", "bash -x <<< 'rm -rf ~'", 'bash <<EOF\nrm -rf ~\nEOF'])('still denies %j', (command) => {
+    expect(bash(command)).toBe('deny');
+  });
+});
+
+// Opus review of #5679 at 948a408b: shellProgram misread grouped valued options, -s with operands, and a
+// stdin path as the operand, so these ran unjudged. Real bash runs every one of them.
+describe('a shell reads its program from stdin through its options', () => {
+  it.each([
+    "bash -eo pipefail -c 'rm -rf ~'",
+    "bash -euo pipefail -c 'rm -rf ~'",
+    'bash -eo pipefail <<EOF\nrm -rf ~\nEOF',
+    'bash -s -- arg <<EOF\nrm -rf ~\nEOF',
+    'bash -s arg <<EOF\nrm -rf ~\nEOF',
+    'bash /dev/stdin <<EOF\nrm -rf ~\nEOF',
+    'bash /dev/fd/0 <<EOF\nrm -rf ~\nEOF',
+    'sh -s -- x <<EOF\necho $GITHUB_TOKEN\nEOF',
+  ])('denies %j', (command) => {
+    expect(bash(command)).toBe('deny');
+  });
+
+  it.each([
+    "bash -eo pipefail script.sh <<< 'rm -rf ~'",
+    "bash -O extglob -c 'cat > x.sh' <<< 'rm -rf /'",
+    "bash -- -c 'echo hi' <<< 'rm -rf ~'",
+  ])('allows %j (stdin is data for a script or a command)', (command) => {
+    expect(bash(command)).toBe('allow');
+  });
+});
+
 describe('a launch directory that is no project', () => {
   it('is not a delete root, and a real project is', () => {
     const outside = mkdtempSync(join(tmpdir(), 'many-repos.'));
@@ -171,6 +272,15 @@ describe('a guard that cannot decide blocks', () => {
   it('denies when a guard throws (tool_input missing)', () => {
     const input = { tool_name: 'Bash', tool_input: null, cwd: repo, session_id: 's' } as unknown as HookInput;
     expect(guards(input).hookSpecificOutput?.permissionDecision).toBe('deny');
+  });
+
+  // The error text can quote the payload (here a TypeError names a property), so the reason
+  // is fixed and the text goes to the hook log only.
+  it('gives a fixed reason that carries no error text', () => {
+    const input = { tool_name: 'Bash', tool_input: null, cwd: repo, session_id: 's' } as unknown as HookInput;
+    const reason = guards(input).hookSpecificOutput?.permissionDecisionReason ?? '';
+    expect(reason).toContain('check could not run');
+    expect(reason).not.toMatch(/Cannot read|undefined|null|TypeError/);
   });
 });
 

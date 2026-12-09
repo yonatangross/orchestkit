@@ -1,0 +1,92 @@
+// The privacy notice names the site's own first-party counts and says what each
+// form carries. The facts come from the code (lib/analytics-consent-gate.ts,
+// lib/search-beacon.ts, lib/analytics-server.ts); this pins the page to them.
+
+import { render } from "@testing-library/react";
+import { describe, expect, it } from "vitest";
+import PrivacyPage from "@/app/(home)/privacy/page";
+
+function pageText(): string {
+	const { container } = render(<PrivacyPage />);
+	return (container.textContent ?? "").replace(/\s+/g, " ");
+}
+
+describe("/privacy names the first-party stream", () => {
+	it("has its own section and names the address and the database", () => {
+		const t = pageText();
+		expect(t).toContain("The site's own usage counts (our database)");
+		expect(t).toContain("/api/analytics");
+		expect(t).toContain("stored in our own database");
+	});
+
+	it("says what the anonymous form carries and what it drops", () => {
+		const t = pageText();
+		expect(t).toContain("Before you choose, and after Decline");
+		expect(t).toContain("Your IP address, country and browser string are removed");
+		expect(t).toContain("What you typed in a search stays in your browser");
+	});
+
+	it("says what Allow adds, and how to go back", () => {
+		const t = pageText();
+		expect(t).toContain("After you allow analytics");
+		for (const field of ["salted hash of your IP address", "your country", "your browser string", "hq_ref"]) {
+			expect(t, field).toContain(field);
+		}
+		expect(t).toContain("press Decline in the banner");
+		expect(t).toContain("Stop analytics");
+		expect(t).toContain("the hq_ref cookie is deleted");
+	});
+
+	it("says Do Not Track and Global Privacy Control keep the anonymous form after Allow", () => {
+		const t = pageText();
+		expect(t).toContain("Do Not Track or Global Privacy Control");
+		expect(t).toContain("stay in the anonymous form even after you press Allow");
+		expect(t).toContain("sent only over HTTPS");
+		expect(t).toContain("PostHog counts nothing from it, before or after you press Allow");
+	});
+
+	it("says error reports and server-side counts follow their own rule", () => {
+		const t = pageText();
+		expect(t).toContain("Page error reports");
+		expect(t).toContain("the referring site's name only, never its path or query");
+		expect(t).toContain("counted on the server, which cannot see your banner choice, so they are always in the anonymous form");
+		expect(t).toContain("The text of a search that found nothing is dropped from them");
+	});
+
+	it("says exactly which part of the address is kept before you choose", () => {
+		const t = pageText();
+		expect(t).toContain("the page address without its query string or fragment");
+		expect(t).toContain("only utm_source, utm_medium and utm_campaign are kept");
+		expect(t).toContain("letters, digits, dash and underscore, at most 64 characters");
+		expect(t).not.toContain("including any campaign tag in the link you arrived by");
+	});
+
+	it("names the right to ask for erasure and a private contact, with no deletion time promise", () => {
+		const { container } = render(<PrivacyPage />);
+		const t = (container.textContent ?? "").replace(/\s+/g, " ");
+		expect(t).toContain("You can ask for your data to be erased by writing to");
+		const mail = container.querySelector('a[href="mailto:privacy@yonyon.ai"]');
+		expect(mail).not.toBeNull();
+		expect(mail?.textContent).toBe("privacy@yonyon.ai");
+		// The public Questions link stays, for other questions only.
+		expect(t).toContain("For any other privacy question, open an issue at");
+		// No period and no time promise for the deletion.
+		expect(t).not.toMatch(/within \d+ (days|hours|weeks)/i);
+	});
+
+	it("states the retention as it is: kept, with no automatic deletion, and no deletion offer on a public channel", () => {
+		const t = pageText();
+		expect(t).toContain("kept in PostHog and in our own database, with no automatic deletion");
+		// "yet" promised a deletion job, and the Questions address is the public issue tracker.
+		expect(t).not.toContain("no automatic deletion yet");
+		expect(t).not.toContain("You can ask for deletion at the address under Questions below");
+		// The 13 month promise is not true yet and must not come back before the job is live.
+		expect(t).not.toContain("13 months");
+		expect(t).not.toContain("then deleted");
+		expect(t).not.toContain("does not state a period");
+	});
+
+	it("control: a page without the section fails the same check", () => {
+		expect(() => expect("The documentation site only.").toContain("/api/analytics")).toThrow();
+	});
+});

@@ -50,7 +50,7 @@ describe("agents block, look 05 scoreboard", () => {
 
 	it("states the score as text", () => {
 		expect(text()).toContain(`${SURFACES.length} agent surfaces.`);
-		expect(text()).toContain(`${SURFACES.length} checked live or on main on 15 Nov 2026`);
+		expect(text()).toContain(`${SURFACES.length} checked live or on main on 9 Dec 2026`);
 	});
 
 	it("lists every surface in an ordered list, each with proof and its check date", () => {
@@ -59,16 +59,16 @@ describe("agents block, look 05 scoreboard", () => {
 		SURFACES.forEach((name, i) => {
 			const li = items[i].textContent ?? "";
 			expect(li, name).toContain(name);
-			expect(li, name).toContain("checked 15 Nov 2026");
+			expect(li, name).toContain("checked 9 Dec 2026");
 		});
 	});
 
 	it("carries the proof facts from the status file", () => {
 		const t = text();
 		for (const fact of [
-			"89 lines",
-			"4,155 lines",
-			"352 URLs",
+			"102 lines",
+			"4,067 lines",
+			"264 URLs",
 			"Streamable HTTP, read-only tools",
 			"11 named AI bots allowed",
 			"io.github.yonatangross/orchestkit",

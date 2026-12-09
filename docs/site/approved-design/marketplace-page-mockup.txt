@@ -1,0 +1,103 @@
+APPROVED MOCKUP (operator, 2026-12-09 ~11:3x, with 2 fixes)
+/claude-code-plugins-marketplace          (docs/marketplace-page-0912)
+Fix a: mods version line follows the mods pages rule.
+Fix b: ork-alpha links the install-page section, it is not described as new.
+
+Pipeline: QUERY ──▶ ANSWER BLOCK ──▶ COMMANDS ──▶ CONTENTS ──▶ COMPARE ──▶ FAQ
+
+<title>   Claude Code plugins marketplace: add OrchestKit      (47 + suffix = 60)
+<meta>    How to add the OrchestKit plugin marketplace to Claude Code with one
+          command, what it lists (ork, ork-alpha, 4 mods) and how it is pinned.
+          (draft; final copy must pass the 140 to 160 limit in seo-metadata test)
+canonical https://orchestkit.dev/claude-code-plugins-marketplace
+JSON-LD   TechArticle + BreadcrumbList + FAQPage (same text as the visible FAQ)
+
+01 / ANSWER BLOCK  (H1 then 52 words, no "it depends")
+┌──────────────────────────────────────────────────────────────────────────┐
+│ H1  Add the OrchestKit plugin marketplace to Claude Code                 │
+│                                                                          │
+│ OrchestKit runs its own Claude Code plugin marketplace from the GitHub   │
+│ repository yonatangross/orchestkit. Add it with one command, then        │
+│ install ork@orchestkit. It lists the ork plugin, an ork-alpha            │
+│ prerelease channel and four mods. Anthropic's official marketplace is    │
+│ a separate catalog that Claude Code adds by itself.        [A1] [A2]     │
+└──────────────────────────────────────────────────────────────────────────┘
+
+02 / H2  How do I add this marketplace?
+┌ COMMANDS ───────────────────────────────────────────────────────────────┐
+│ In a session:  /plugin marketplace add yonatangross/orchestkit          │
+│                /plugin install ork@orchestkit                           │
+│ From a shell:  claude plugin marketplace add yonatangross/orchestkit    │
+│                && claude plugin install ork@orchestkit                  │
+│ Pin a tag:     /plugin marketplace add yonatangross/orchestkit#v11.0.0  │
+│ Refresh:       claude plugin marketplace update orchestkit              │
+└──────────────────────────────────────────────────────────────────────────┘
+  `owner/repo#ref` pins a branch or tag [A3]. Third-party marketplaces do not
+  auto-update unless you turn it on [A4]. Source of the install line: the
+  site's own SITE.installCommand, pinned by install-command.test.ts.
+
+03 / H2  What does this marketplace list?     (read from marketplace.json)
+┌ PLUGIN          KIND       SOURCE REF   WHAT IT IS ─────────────────────┐
+│ 📦 ork          plugin     v11.0.0      stable: 58 skills, 29 agents,    │
+│                                         6 hooks (hooks: Claude Code)     │
+│ 📦 ork-alpha    plugin     main         prerelease channel. Install      │
+│                                         commands: link to install page   │
+│ ⚡ promote-lights mod      main         CI lights above the prompt       │
+│ ⚡ secrets-veil   mod      main         masks secrets in tool results    │
+│ ⚡ memory-lens    mod      main         recalls related memories         │
+│ ⚡ prompt-enhancer mod     main         beta: rewrites your draft        │
+└──────────────────────────────────────────────────────────────────────────┘
+  FIX a: "Mods are on by default in Claude Code 2.1.287 or later. On 2.1.266 to
+  2.1.286 set CLAUDE_CODE_ENABLE_FUNCTION_HOOKS=1. Older builds install them
+  and they do nothing."  Mods run on Claude Code only. Link: mods pages.
+  FIX b: the ork-alpha row ends "Install commands" and links
+  /docs/getting-started/installation#prerelease-channel-claude-code
+  (section added by docs/site-gaps-0912, G9, 54c32909).
+  Counts come from COUNTS and the plugin list from marketplace.json.
+
+04 / H2  How is this different from the official marketplace?
+  Two-column table, every cell cited:
+  ┌────────────────────┬─────────────────────────┬───────────────────────┐
+  │                    │ claude-plugins-official │ orchestkit            │
+  ├────────────────────┼─────────────────────────┼───────────────────────┤
+  │ Run by             │ Anthropic        [A5]   │ OrchestKit            │
+  │ How you get it     │ added on first          │ you add it, one       │
+  │                    │ interactive session [A5]│ command               │
+  │ Auto-update        │ on by default    [A4]   │ off by default   [A4] │
+  │ Community cousin   │ claude-community  [A5]  │ none                  │
+  └────────────────────┴─────────────────────────┴───────────────────────┘
+  Link out: /best-claude-code-plugins for the wider survey.
+
+05 / FAQ  (question H2s, 40 to 60 word answers, same text in FAQPage)
+  • What is a Claude Code plugin marketplace?          [A1]
+  • How do I install a plugin from a marketplace?      [A2]
+  • Can I pin a version of this marketplace?           [A3] [A6]
+  • What is ork-alpha and should I install it?   (answer points to install page)
+  • Do the mods work in Cursor or Codex?  (no: Claude Code only)
+  • How do I make my own marketplace?  (link Anthropic docs, one line)  [A7]
+
+06 / WHAT IT DOES NOT SAY (kept off the page on purpose)
+  ✗ no install counts, ratings or "most popular"  ✗ no ranking claims
+  ✗ no comparison of other marketplaces' contents (that is /best-...)
+
+◆ YOU APPROVE this layout before any code is written.
+├── approved-design/marketplace-page-mockup.txt   (saved on approval)
+├── docs/site/app/(home)/claude-code-plugins-marketplace/page.tsx
+├── sitemap entry via STATIC_PAGES, internal links from /best, /compare, home
+└── tests: seo-metadata limits, structured-data parity, no em dashes
+
+Citations (full URLs in marketplace-research.md):
+[A1] code.claude.com/docs/en/plugin-marketplaces   [A2] .../plugins/install
+[A3] .../plugins/marketplace-reference            [A4] .../plugins/loading
+[A5] .../plugins/anthropic-marketplaces           [A6] .../plugins/cli-reference
+[A7] .../plugin-marketplaces (create a marketplace)
+
+COMPARE (built page vs this mockup, local build 2026-12-09, shots in compare/)
+Same: answer first, commands, contents table from marketplace.json, official vs
+orchestkit table with citations, six question H2s, mods version rule (fix a),
+ork-alpha links the install section (fix b), sources list.
+Different, on purpose: no emoji glyphs on the web page; the kind (Plugin or
+Mod) sits under the entry name, so the table has 3 columns and stays readable
+at 390; the answer block is the page lead, not a box.
+Fixed after the first compare: the shell one-liner was clipped at 1440 and the
+4-column table squeezed "What it is" at 390 (v1 shots replaced by v2).

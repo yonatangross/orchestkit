@@ -90,6 +90,23 @@ describe('a hook that is not a security hook, when it throws', () => {
   });
 });
 
+// A hook can throw anything. A null or a string has no .message, and reading it threw inside
+// the handler, so the process exited 1 with no output. It must still answer the envelope.
+describe.each([
+  ['null', 'null'],
+  ['a string', "'plain string'"],
+  ['an object without a message', '{ code: 7 }'],
+])('a hook that is not a security hook, when it throws %s', (_name, thrown) => {
+  it('answers the success envelope, exit 0', () => {
+    writeFileSync(join(dir, 'pretool.mjs'), `export const hooks = { "pretool/not-a-guard": () => { throw ${thrown}; } };\n`);
+    const r = run('pretool/not-a-guard');
+    expect(r.code).toBe(0);
+    const out = JSON.parse(r.stdout) as Record<string, unknown>;
+    expect(out.continue).toBe(true);
+    expect(out.hookSpecificOutput).toBeUndefined();
+  });
+});
+
 describe('a hook that is not a security hook', () => {
   it('still allows when its bundle is missing', () => {
     expect(run('posttool/secret-handler').code).toBe(0);

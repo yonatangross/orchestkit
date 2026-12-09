@@ -11,7 +11,11 @@
  */
 
 import { describe, it, expect, afterEach } from 'vitest';
+import { homedir } from 'node:os';
+import { join } from 'node:path';
 import {
+  getHomeDir,
+  getLogDir,
   getPluginDataDir,
   getSessionStorageDir,
   getAnalyticsStorageDir,
@@ -198,5 +202,71 @@ describe('getSessionTempDir envelope guard (#1826)', () => {
   it('collapses path-separator-containing sessionId into "invalid"', () => {
     const dir = getSessionTempDir('../escape');
     expect(dir.endsWith('claude-session-invalid')).toBe(true);
+  });
+});
+
+// ============================================================================
+// getHomeDir and getLogDir: HOME, then USERPROFILE, then os.homedir()
+//
+// Tested here, in process, and not by starting the hook runner without a HOME: with no HOME the child
+// resolves os.homedir() to the account's real home and the runner would read and write ~/.claude there
+// (integration/runner-session-id-and-log-dir.test.ts keeps HOME isolated in every case). os.homedir() is
+// only compared as a string; nothing is read from it.
+// ============================================================================
+
+describe('getHomeDir and getLogDir fallback order', () => {
+  const saved = {
+    HOME: process.env.HOME,
+    USERPROFILE: process.env.USERPROFILE,
+    CLAUDE_PLUGIN_ROOT: process.env.CLAUDE_PLUGIN_ROOT,
+    CLAUDE_PROJECT_DIR: process.env.CLAUDE_PROJECT_DIR,
+  };
+  afterEach(() => {
+    for (const [k, v] of Object.entries(saved)) {
+      if (v === undefined) delete process.env[k];
+      else process.env[k] = v;
+    }
+  });
+
+  it('uses HOME when it is set, even with USERPROFILE set', () => {
+    process.env.HOME = '/home/testuser';
+    process.env.USERPROFILE = 'C:\\Users\\other';
+    expect(getHomeDir()).toBe('/home/testuser');
+  });
+
+  it('falls back to USERPROFILE when HOME is unset', () => {
+    delete process.env.HOME;
+    process.env.USERPROFILE = 'C:\\Users\\testuser';
+    expect(getHomeDir()).toBe('C:\\Users\\testuser');
+  });
+
+  it('treats an empty HOME like an unset one (the empty string is falsy)', () => {
+    process.env.HOME = '';
+    process.env.USERPROFILE = 'C:\\Users\\testuser';
+    expect(getHomeDir()).toBe('C:\\Users\\testuser');
+  });
+
+  it('falls back to os.homedir() when neither is set, or both are empty', () => {
+    delete process.env.HOME;
+    delete process.env.USERPROFILE;
+    expect(getHomeDir()).toBe(homedir());
+    process.env.HOME = '';
+    process.env.USERPROFILE = '';
+    expect(getHomeDir()).toBe(homedir());
+  });
+
+  it('puts the log dir under the home dir when CLAUDE_PLUGIN_ROOT is set', () => {
+    process.env.CLAUDE_PLUGIN_ROOT = '/some/plugin/root';
+    process.env.HOME = '/home/testuser';
+    expect(getLogDir()).toBe(join('/home/testuser', '.claude', 'logs', 'ork'));
+    delete process.env.HOME;
+    process.env.USERPROFILE = 'C:\\Users\\testuser';
+    expect(getLogDir()).toBe(join('C:\\Users\\testuser', '.claude', 'logs', 'ork'));
+  });
+
+  it('puts the log dir under the project dir when CLAUDE_PLUGIN_ROOT is unset', () => {
+    delete process.env.CLAUDE_PLUGIN_ROOT;
+    process.env.CLAUDE_PROJECT_DIR = '/my/project';
+    expect(getLogDir()).toBe(join('/my/project', '.claude', 'logs'));
   });
 });

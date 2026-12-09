@@ -96,8 +96,8 @@ export function siteRedirects(skillSlugs = []) {
 	];
 }
 
-// Reference pages of skills that merged into another skill (stage 1 of the
-// catalog trim). The old URL answers a temporary redirect to the merged page.
+// Reference pages of skills that merged into or were removed from the catalog
+// (the lean cuts). The old URL answers a permanent redirect to the closest page.
 const RETIRED_SKILL_PAGES = [
 	["remember", "memory"],
 	["dream", "memory"],
@@ -199,6 +199,12 @@ function pathRedirects(skillSlugs = []) {
 			permanent: true,
 		},
 		// Agents removed in the lean cut; their reference pages are gone.
+		// Removed with the lean cut too: a 404 in Search Console (18 impressions).
+		{
+			source: "/docs/reference/agents/accessibility-specialist",
+			destination: "/docs/reference/agents",
+			permanent: true,
+		},
 		{
 			source: "/docs/reference/agents/claude-design-orchestrator",
 			destination: "/docs/reference/agents",
@@ -250,10 +256,13 @@ function pathRedirects(skillSlugs = []) {
 			destination: "/docs/getting-started/installation",
 			permanent: false,
 		},
+		// Permanent: these skills are removed for good, and Search Console showed
+		// the old URLs still drawing impressions on 2026-12-09 (six of the ten
+		// most-shown pages in 90 days). A 307 tells Google to keep the old URL.
 		...RETIRED_SKILL_PAGES.map(([from, to]) => ({
 			source: `/docs/reference/skills/${from}`,
 			destination: `/docs/reference/skills/${to}`,
-			permanent: false,
+			permanent: true,
 		})),
 		...singlePageSkillRedirects(skillSlugs),
 		// Predictable aliases for the developer resources (orank "Developer

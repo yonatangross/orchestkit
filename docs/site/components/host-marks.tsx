@@ -64,6 +64,7 @@ export function HostHeading({
 
 export const HOST_PAGE_ICONS: Record<string, HostId> = {
 	"/docs/getting-started/claude-code": "claude",
+	"/docs/getting-started/claude-code/mods": "claude",
 	"/docs/getting-started/cursor": "cursor",
 	"/docs/getting-started/codex": "codex",
 	"/docs/getting-started/muse": "muse",

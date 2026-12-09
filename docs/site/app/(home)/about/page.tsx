@@ -7,7 +7,7 @@ import { PRODUCT_LINE } from "@/lib/host-support";
 import contributorsData from "@/lib/contributors-data.json";
 
 export const metadata: Metadata = {
-	title: "About",
+	title: "About OrchestKit, a library for coding agents",
 	description: `${SITE.name} is ${PRODUCT_LINE}: ${COUNTS.skills} skills, ${COUNTS.agents} agents, and ${COUNTS.hooks} lifecycle hooks on Claude Code.`,
 	alternates: { canonical: `${SITE.domain}/about` },
 };
