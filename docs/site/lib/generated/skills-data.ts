@@ -1212,7 +1212,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "doctor",
     "description": "Diagnoses OrchestKit and project health: manifests, hooks, skills, agents, MCP servers, CC version and permissions, with severity and remedies. Use for doctor checks or pre-release health. Not CC's built-in /doctor.",
     "version": "3.3.0",
-    "sha256": "03b038860e67df0bafc57a784e993050de5d5c0c9228f7afa76293240b80ddbb",
+    "sha256": "cb4138d7c10f60e8424c8d0db95028808a853906687c409c63e8b8bb35a8bb2d",
     "author": "OrchestKit",
     "tags": [
       "health-check",
@@ -1267,7 +1267,8 @@ export const SKILLS: Record<string, SkillMeta> = {
         "check-operator-permissions.sh",
         "check-peer-skill.py",
         "check-plugin-health.sh",
-        "check-sandbox-violations.sh"
+        "check-sandbox-violations.sh",
+        "check-update-leftovers.sh"
       ]
     },
     "plugins": [
