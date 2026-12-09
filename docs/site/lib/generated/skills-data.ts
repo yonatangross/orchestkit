@@ -1768,7 +1768,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "memory",
     "description": "Memory in three verbs: remember (store a decision or pattern), search (search, load, history, viz, status) and dream (consolidate stale memory files). Use when storing, finding or cleaning up what was learned or decided.",
     "version": "3.0.0",
-    "sha256": "e7e4cdad54d1da6e36a2d1d2db3da162e5eebf61ecf5539ad980900481b92631",
+    "sha256": "3418606f6981f1a5247b9f3d54eb030586f4af6aa943f4c24b57079e66fe6378",
     "author": "OrchestKit",
     "tags": [
       "memory",
