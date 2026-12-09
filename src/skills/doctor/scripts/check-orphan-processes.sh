@@ -6,7 +6,7 @@
 # well-behaved background app). One pattern, MCP_RE, is used both to count and
 # to list, so the two can never disagree.
 #
-#   sessions=N mcp=M expected=E   live claude --session-id processes, live MCP
+#   sessions=N mcp=M expected=E   live claude sessions (--session-id or --resume), live MCP
 #                                 server processes, declared servers x sessions
 #   LEAK ratio R                  mcp / expected is above --threshold (default 1.5)
 #   RECLAIMABLE PID ...           an MCP-family process whose parent is init
@@ -64,7 +64,7 @@ fi
 # One pattern for count and list. Paths are anchored to path separators or word
 # starts so ~/Library/pnpm/... node binaries never match as GUI apps.
 MCP_RE='(@modelcontextprotocol/|mcp-server-|/server-memory|yg-mcp-|context7-mcp|@upstash/context7)'
-SESSION_RE='(^|/)claude( .*)? --session-id '
+SESSION_RE='(^|/)claude( .*)? --(session-id|resume)[= ]'
 
 awk -v mcp_re="$MCP_RE" -v sess_re="$SESSION_RE" -v declared="$DECLARED" \
     -v thr="$THRESHOLD" -v min_age="$((MIN_AGE_MIN * 60))" -v max_cpu="$MAX_CPU_SEC" '
@@ -92,6 +92,7 @@ END {
   expected = declared * sessions
   printf "sessions=%d mcp=%d expected=%d\n", sessions, mcp, expected
   found = 0
+  if (declared == 0) print "NOTE: ratio not checked, no declared MCP servers found (pass --mcp-json with the project .mcp.json)"
   if (expected > 0 && mcp / expected > thr) {
     printf "LEAK ratio %.1f (mcp %d against expected %d, threshold %s)\n", mcp / expected, mcp, expected, thr
     found = 1

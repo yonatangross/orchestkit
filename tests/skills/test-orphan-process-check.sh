@@ -74,6 +74,25 @@ row 200 100 05:00:00 00:00:03 "$EVR"
 run
 if ! has 'RECLAIMABLE 100'; then ok "live claude session never reclaimable"; else bad "session listed: $OUT"; fi
 
+# real sessions on this machine use --session-id=UUID and --resume (VERIFIED with ps, 2026-12-09)
+reset
+row 100 1 05:00:00 01:00:00 'claude --output-format stream-json --session-id=5297c1e2-3644'
+row 101 1 05:00:00 01:00:00 'claude --output-format stream-json --resume=71e93394-963f'
+row 102 1 05:00:00 01:00:00 'claude --output-format stream-json --resume f6317fab-cd11'
+row 200 100 05:00:00 00:00:03 "$EVR"
+row 201 100 05:00:00 00:00:03 "$MEM"
+run
+if has 'sessions=3' && has 'mcp=2'; then ok "session-id=UUID and resume forms both count as sessions"; else bad "forms rc=$RC out=$OUT"; fi
+
+# no declared servers (missing .mcp.json): the ratio is NOT checked and the output says so
+reset
+row 100 1 05:00:00 01:00:00 'claude --session-id=aaa'
+row 200 100 05:00:00 00:00:03 "$EVR"
+set +e
+OUT=$("$CHECK" --ps-file "$TMP/ps.txt" --mcp-json "$TMP/does-not-exist.json")
+set -e
+if has 'ratio not checked'; then ok "missing mcp json says the ratio was not checked"; else bad "silent skip: $OUT"; fi
+
 # empty listing: could not observe, never clean
 reset
 run
