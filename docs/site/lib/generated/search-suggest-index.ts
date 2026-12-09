@@ -8997,6 +8997,8 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
     "headings": [
       "Claude Code",
       "A smaller kit",
+      "Upgrading from 10.24.5",
+      "The session handoff hooks are gone, and nothing replaces them",
       "Fixes and docs",
       "Release process"
     ]
