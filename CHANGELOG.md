@@ -5,6 +5,19 @@ All notable changes to the OrchestKit Claude Code Plugin will be documented in t
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [11.0.1](https://github.com/yonatangross/orchestkit/compare/v11.0.0...v11.0.1) (2026-12-09)
+
+
+### Miscellaneous
+
+* **ci:** add an invented canary digest to the private-names list ([#5677](https://github.com/yonatangross/orchestkit/issues/5677)) ([2953d98](https://github.com/yonatangross/orchestkit/commit/2953d9850390d4b1da6a30f7058e4070fba52ad5))
+* rolling 2026-12-09 (hook-cut and lean-CI follow-ups, test diet 1b-1d, Claude Code mods docs) [deploy] ([#5679](https://github.com/yonatangross/orchestkit/issues/5679)) ([bf1f9f3](https://github.com/yonatangross/orchestkit/commit/bf1f9f3c29dc7c53783e897516d821cfdaad09ed))
+
+
+### CI/CD
+
+* scan bun.lock with OSV and Renovate before any npm lock goes ([#5685](https://github.com/yonatangross/orchestkit/issues/5685)) ([5b46454](https://github.com/yonatangross/orchestkit/commit/5b464543a8605a9096e5fe91ac1291524ba5567a))
+
 ## [11.0.0](https://github.com/yonatangross/orchestkit/compare/v10.25.5...v11.0.0) (2026-12-09)
 
 
