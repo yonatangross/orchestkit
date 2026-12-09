@@ -132,11 +132,7 @@ OrchestKit gives Claude **persistent knowledge** of production patterns that wor
 
 ## What You Get
 
-<<<<<<< HEAD
 **One plugin, `ork`, from one marketplace.**
-=======
-**Core `ork`, from one marketplace.**
->>>>>>> origin/docs/install-one-command
 
 | Component | Details |
 |-----------|---------|
@@ -144,13 +140,9 @@ OrchestKit gives Claude **persistent knowledge** of production patterns that wor
 | **<!--ork:agents-->29<!--/ork--> Agents** | Specialized personas (backend-architect, frontend-dev, security-auditor) — route tasks to the right expert |
 | **<!--ork:hooks-->10<!--/ork--> Hooks** | Harm prevention only: secrets, destructive commands, fetched code, output redaction. No nudges, no injected context |
 
-<<<<<<< HEAD
 **Mods:** four optional Claude Code mods (promote-lights, secrets-veil, memory-lens, prompt-enhancer) install separately from the same marketplace. [Read about mods](https://orchestkit.dev/docs/getting-started/claude-code/mods).
 
-`/plugin install ork@orchestkit` gives every skill, agent and hook. Skills load on-demand. Hooks work automatically.
-=======
-`/plugin install ork --marketplace yonatangross/orchestkit` gives the core skills, every agent and every hook. Skills load on-demand. Hooks work automatically.
->>>>>>> origin/docs/install-one-command
+`/plugin install ork --marketplace yonatangross/orchestkit` gives every skill, agent and hook. Skills load on-demand. Hooks work automatically.
 
 **[Browse everything in the Docs →](https://orchestkit.dev/docs/skills/overview)**
 
