@@ -138,10 +138,8 @@ export default function PrivacyPage() {
 			</p>
 			<p>
 				Retention: the analytics data is kept in PostHog and in our own
-				database, and there is no automatic deletion yet. You can ask for
-				deletion at the address under Questions below; counts in the anonymous
-				form cannot be matched to you, so we can only delete what we can find
-				from what you tell us. The legal basis for the anonymous form is our
+				database, with no automatic deletion. Counts in the anonymous form
+				cannot be matched to you. The legal basis for the anonymous form is our
 				legitimate interest in knowing which parts of the site are used; the
 				fuller form rests on your Allow.
 			</p>
