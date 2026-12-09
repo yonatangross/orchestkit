@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Tests for the alembic-rescue scripts moved into the database-patterns skill.
+// Tests for the alembic-rescue scripts moved into the devops-deployment skill.
 // Covers the idempotent rewrite (positive and negative cases), the migration
 // generator, the map script's refusal when alembic fails, and a mutation run.
 import assert from 'node:assert/strict';
@@ -10,7 +10,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
-const DIR = join(ROOT, 'src/skills/database-patterns/scripts/alembic-rescue');
+const DIR = join(ROOT, 'src/skills/devops-deployment/scripts/alembic-rescue');
 const GEN = join(DIR, 'generate-idempotent-sql.py');
 const MIG = join(DIR, 'sql-to-migration.py');
 const MAP = join(DIR, 'map-tables-to-migrations.sh');
@@ -122,7 +122,7 @@ ok('map script refuses (exit 5) when alembic history fails', () => assert.equal(
 ok('map script names the failure', () => assert.match(mp.stderr, /alembic history FAILED/));
 
 // Scrub: no HQ-only names left in the moved files.
-for (const f of [GEN, MIG, MAP, join(ROOT, 'src/skills/database-patterns/references/alembic-rescue.md')]) {
+for (const f of [GEN, MIG, MAP, join(ROOT, 'src/skills/devops-deployment/references/alembic-rescue.md')]) {
   ok(`no HQ-only names in ${f.split('/').pop()}`, () =>
     assert.doesNotMatch(readFileSync(f, 'utf8'), /hq-ext|hetzner|yonatan|—/i));
 }

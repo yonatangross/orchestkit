@@ -180,8 +180,6 @@ command.stamp(alembic_config, "head")
 |----------|-------------|
 | `references/ork-delta.md` | Our corrections and house conventions. Read this first |
 | `references/migration-testing.md` | Upgrade/downgrade cycle and data-integrity test harnesses |
-| `references/alembic-rescue.md` | Read when alembic_version is at head but tables or columns are missing (stamp without DDL): audit, idempotent catch-up SQL, backup, apply, close the loop |
-| `references/alembic-stamp-without-ddl.md` | How a stamp past failed DDL happens and compounds |
 | `references/postgres-vs-mongodb.md` | Head-to-head comparison behind the PostgreSQL-first default |
 | `references/db-migration-paths.md` | Cross-engine migration risk matrix |
 | `references/cost-comparison.md` | Managed database cost analysis |

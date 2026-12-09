@@ -747,7 +747,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "database-patterns",
     "description": "Schema design, Alembic migrations and database versioning. Use when creating migrations, designing or normalizing schemas, or fixing schema drift.",
     "version": "2.0.0",
-    "sha256": "173f999ab92d4f53488571c5dfce8a91f44a8b2686982ec99946bcb7221c1717",
+    "sha256": "6d099dfd57733de2cf82519f54fbf1718eec0bec822c02ee21417e782ef78dfe",
     "author": "OrchestKit",
     "tags": [
       "database",
@@ -773,8 +773,6 @@ export const SKILLS: Record<string, SkillMeta> = {
     "complexity": "medium",
     "structure": {
       "references": [
-        "alembic-rescue.md",
-        "alembic-stamp-without-ddl.md",
         "cost-comparison.md",
         "db-migration-paths.md",
         "migration-testing.md",
@@ -783,7 +781,6 @@ export const SKILLS: Record<string, SkillMeta> = {
         "storage-and-cms.md"
       ],
       "scripts": [
-        "alembic-rescue",
         "create-migration.md",
         "detect-model-changes.py",
         "migration-template.py"
@@ -1023,7 +1020,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "devops-deployment",
     "description": "CI/CD, containers and infrastructure as code: GitHub Actions, Docker, Kubernetes, Helm, Terraform. Use when setting up pipelines or deployments.",
     "version": "1.0.0",
-    "sha256": "2778d15fac4aa8e011443b1e8455f8da3fde5dbbcdfbe892c71a84137564b234",
+    "sha256": "3af4825325dadf0f8f2e1725891c778695d7a9f6ad7493f0c4c12814f8c61c72",
     "author": "OrchestKit",
     "tags": [
       "devops",
@@ -1046,6 +1043,8 @@ export const SKILLS: Record<string, SkillMeta> = {
     "complexity": "medium",
     "structure": {
       "references": [
+        "alembic-rescue.md",
+        "alembic-stamp-without-ddl.md",
         "capability-details.md",
         "checklists-and-templates.md",
         "deployment-strategies.md",
@@ -1057,6 +1056,7 @@ export const SKILLS: Record<string, SkillMeta> = {
       ],
       "scripts": [
         "Dockerfile",
+        "alembic-rescue",
         "argocd-application.yaml",
         "create-ci-pipeline.md",
         "create-docker-compose.md",
