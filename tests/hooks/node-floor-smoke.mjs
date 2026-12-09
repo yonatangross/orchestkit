@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Runner smoke on whatever Node runs this script (#5682). CI runs it on the floor Node (18) after the hook
+// Runner smoke on whatever Node runs this script (#5682). CI runs it on the floor Node (16) after the hook
 // bundles are built; run it by hand on any other Node to see where a hook stops working.
 //
 // Starts the real runner (src/hooks/bin/run-hook.mjs, or the path in argv[2]) once per registered hook with

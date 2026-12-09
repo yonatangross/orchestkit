@@ -26,7 +26,7 @@ A preload cannot be stopped from inside the runner: `--require`, `--import` or a
 
 ## Node version
 
-The hooks run on the user's own `node`. The floor is Node 18 (`MIN_NODE_MAJOR` in `bin/run-hook.mjs`, `engines.node` in `package.json`, and the CI step that runs `tests/hooks/node-floor-smoke.mjs` on it; `src/__tests__/bin/run-hook-node-floor.test.ts` fails when they disagree). Measured 2026-12-09 (#5682): every registered hook decides correctly on Node 16.0.0, 18.0.0, 20 and 22, and all 229 egress deny commands deny on 16, 18 and 22; Node 16 is not gated, so it is not claimed. The old claim of Node 22.5 came from `node:sqlite`, which the current bundles do not import.
+The hooks run on the user's own `node`. The floor is Node 16 (`MIN_NODE_MAJOR` in `bin/run-hook.mjs`, `engines.node` in `package.json`, and the CI step that runs `tests/hooks/node-floor-smoke.mjs` on it; `src/__tests__/bin/run-hook-node-floor.test.ts` fails when they disagree). Measured 2026-12-09 (#5682): every registered hook decides correctly on Node 16.0.0, 16.20.2, 18.0.0, 20 and 22, and all 229 egress deny commands deny on 16, 18 and 22. Node 16 is the lowest version tried (Node 14 has no build for the measuring machine), and the hook suite itself runs on 22 because vitest needs a newer Node. The old claim of Node 22.5 came from `node:sqlite`, which the current bundles do not import.
 
 On a Node below the floor the runner prints one message and a security hook blocks the call (exit 2, the same fail-closed rule as a missing bundle); a hook that is not a guard is skipped. Check a machine with `node tests/hooks/node-floor-smoke.mjs`.
 

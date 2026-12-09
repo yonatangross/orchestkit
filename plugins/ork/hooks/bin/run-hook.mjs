@@ -344,11 +344,12 @@ if (!hookName) {
  *
  * Measured on 2026-12-09, all six registered hooks (pretool/guards, the review gate, the elicitation guard, the
  * secret masker, the MCP transform) and all 229 egress deny commands: they run and decide correctly on Node 16.0.0,
- * 18.0.0, 18.20.8, 20 and 22. Nothing the bundles import needs more than Node 16 (the current build has no
- * node:sqlite). 18 is declared because it is the oldest line CI can gate (vitest needs a newer Node, so the hook
- * suite runs on 22 and the runner smoke runs on this one); Node 16 passes the same smoke but is not gated.
+ * 16.20.2, 18.0.0, 18.20.8, 20 and 22. Nothing the bundles import needs more than Node 16 (the current build has no
+ * node:sqlite). 16 is the lowest Node tried, so it is the floor: Node 14 has no build for the machine the
+ * measuring ran on and was not tried. Vitest needs a newer Node, so the hook suite runs on 22 and the runner
+ * smoke runs on this one, in CI.
  */
-const MIN_NODE_MAJOR = 18;
+const MIN_NODE_MAJOR = 16;
 // The version read is the process one. Only code running inside this process can fake it, through the
 // process-global that tests/hooks/run-hook-with-dist.mjs sets: a project .claude/settings.json env block, which
 // Claude Code applies even for an untrusted repo, cannot make the runner think its Node is older or newer.

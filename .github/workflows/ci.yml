@@ -811,7 +811,7 @@ jobs:
       fail-fast: false
       matrix:
         # The hook suite runs on 22 (vitest needs a newer Node than the hooks do). The hooks' own floor is
-        # MIN_NODE_MAJOR in src/hooks/bin/run-hook.mjs (#5682, Node 18): the "Runner smoke on the floor Node"
+        # MIN_NODE_MAJOR in src/hooks/bin/run-hook.mjs (#5682, Node 16): the "Runner smoke on the floor Node"
         # steps below run the runner on it. The old note here said node:sqlite needed 22.5; the current
         # bundles import no sqlite.
         node-version: ['22']
@@ -848,7 +848,7 @@ jobs:
         if: matrix.shard == '1/4'
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1  # v7.1.0
         with:
-          node-version: '18'
+          node-version: '16'
 
       - name: Runner smoke on the floor Node (run)
         if: matrix.shard == '1/4'

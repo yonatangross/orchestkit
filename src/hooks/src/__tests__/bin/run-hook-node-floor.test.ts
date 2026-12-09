@@ -100,6 +100,9 @@ afterAll(() => {
   }
 });
 
+// Each case spawns 1 to 4 runners (about 100 to 400 ms each); a loaded shared runner must not flake it.
+const CASE_TIMEOUT = { timeout: 30_000 };
+
 describe('one floor, said in three places', () => {
   const floor = (): number => Number(/^const MIN_NODE_MAJOR = (\d+);$/m.exec(readFileSync(RUN_HOOK, 'utf8'))?.[1]);
 
@@ -122,25 +125,25 @@ describe('one floor, said in three places', () => {
   });
 });
 
-describe('a Node below the floor (faked)', () => {
+describe('a Node below the floor (faked)', CASE_TIMEOUT, () => {
   it.each(['pretool/guards', 'skill/review-post-gate', 'elicitation/elicitation-guard'])('%s blocks the call (exit 2) with one clear message', (hook) => {
-    const r = run(hook, DENY_PAYLOAD, '16.20.2');
+    const r = run(hook, DENY_PAYLOAD, '15.14.0');
     expect(r.exit).toBe(2);
     expect(r.stdout).toBe('');
     const lines = r.stderr.split('\n').filter((l) => l.includes('Node'));
     expect(lines).toHaveLength(1);
     expect(lines[0]).toContain('BLOCKED');
-    expect(lines[0]).toContain('needs Node 18 or newer');
-    expect(lines[0]).toContain('this is Node 16.20.2');
+    expect(lines[0]).toContain('needs Node 16 or newer');
+    expect(lines[0]).toContain('this is Node 15.14.0');
     expect(lines[0]).toContain('call is blocked');
   });
 
   it('a hook that is not a guard is skipped with the same message, and the tool call goes on', () => {
-    const r = run('posttool/secret-handler', MASK_PAYLOAD, '17.9.1');
+    const r = run('posttool/secret-handler', MASK_PAYLOAD, '14.21.3');
     expect(r.exit).toBe(0);
     expect(rewritten(r)).toBe(false);
     expect(JSON.parse(r.stdout)).toEqual({ continue: true, suppressOutput: true });
-    expect(r.stderr).toContain('needs Node 18 or newer');
+    expect(r.stderr).toContain('needs Node 16 or newer');
     expect(r.stderr).toContain('This hook is skipped');
   });
 
@@ -148,13 +151,13 @@ describe('a Node below the floor (faked)', () => {
     for (const bad of ['abc', 'v', '.', 'NaN.1.2']) {
       const r = run('pretool/guards', DENY_PAYLOAD, bad);
       expect(r.exit, bad).toBe(2);
-      expect(r.stderr, bad).toContain('needs Node 18 or newer');
+      expect(r.stderr, bad).toContain('needs Node 16 or newer');
     }
   });
 });
 
-describe('the floor and above (faked, so the check is what is under test)', () => {
-  it.each(['18.0.0', '18.20.8', '20.11.1', '22.5.0', '24.1.0'])('node %s: the guard denies, the masker masks', (v) => {
+describe('the floor and above (faked, so the check is what is under test)', CASE_TIMEOUT, () => {
+  it.each(['16.0.0', '16.20.2', '18.0.0', '18.20.8', '20.11.1', '22.5.0', '24.1.0'])('node %s: the guard denies, the masker masks', (v) => {
     const guard = run('pretool/guards', DENY_PAYLOAD, v);
     expect(guard.exit).toBe(0);
     expect(decision(guard)).toBe('deny');
@@ -171,7 +174,7 @@ describe('the floor and above (faked, so the check is what is under test)', () =
   });
 });
 
-describe('the environment cannot fake the version', () => {
+describe('the environment cannot fake the version', CASE_TIMEOUT, () => {
   it('the shipped runner ignores ORK_NODE_VERSION_FOR_TEST: a guard still runs and denies', () => {
     // Started directly, not through the test entry that turns the variable into the process-global.
     const r = run('pretool/guards', DENY_PAYLOAD, undefined, RUN_HOOK, { ORK_NODE_VERSION_FOR_TEST: '12.0.0', ORK_TEST_MODE: '0' });
