@@ -28,6 +28,9 @@ const DEVELOPER_PAGES = [
   { path: "/docs/commands", dir: "app/docs/commands" },
 ] as const;
 
+// Only <loc> and <lastmod> are written. Google ignores <changefreq> and
+// <priority> (Search Central, sitemaps overview), and a flat 0.5 on every page
+// says nothing to Bing. The audit of 2026-12-09 found 528 such tags.
 // lastmod is the last git commit date of the page's own source, never the
 // build time. A URL with no known date (no git, or a file whose only visible
 // commit is a shallow clone boundary) gets no lastmod at all.
@@ -40,26 +43,18 @@ export default function sitemap(): MetadataRoute.Sitemap {
     {
       url: SITE.domain,
       lastModified: dates.get(join(site, "app/(home)/page.tsx")),
-      changeFrequency: "weekly",
-      priority: 1,
     },
     ...STATIC_PAGES.map((path) => ({
       url: `${SITE.domain}${path}`,
       lastModified: dirDate(`app/(home)${path}`),
-      changeFrequency: "monthly" as const,
-      priority: 0.5,
     })),
     ...DEVELOPER_PAGES.map(({ path, dir }) => ({
       url: `${SITE.domain}${path}`,
       lastModified: dirDate(dir),
-      changeFrequency: "monthly" as const,
-      priority: 0.3,
     })),
     ...source.getPages().map((page) => ({
       url: docsHtmlCanonical(page.slugs),
       lastModified: dates.get(join(site, "content/docs", page.path)),
-      changeFrequency: "weekly" as const,
-      priority: 0.7,
     })),
   ];
 

@@ -119,7 +119,7 @@ export default async function HomePage() {
 
               <h1 id="hero-heading" data-speakable-headline className="home-hero-h1">
                 <span className="sr-only">OrchestKit, the skill and agent library for coding agents. </span>
-                Stop explaining your stack.
+                Stop explaining your stack.{" "}
                 <br />
                 <em className="home-hero-em">Start shipping.</em>
               </h1>
@@ -133,7 +133,7 @@ export default async function HomePage() {
                   <span className="whitespace-nowrap">{COUNTS.hooks} hooks</span>
                 </span>
                 <span className="home-hero-sub">
-                  Skills and agents for Claude Code, Cursor, Codex and more. Search it, install it, ship.
+                  {SITE.name} is a free, open-source library of {COUNTS.skills} skills and {COUNTS.agents} agents for Claude Code, Cursor, Codex and more.
                 </span>
               </p>
             </div>

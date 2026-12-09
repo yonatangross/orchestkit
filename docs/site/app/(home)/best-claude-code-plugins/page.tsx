@@ -35,28 +35,28 @@ const OFFICIAL: Entry[] = [
 		url: "https://github.com/anthropics/claude-plugins-official",
 		by: "Anthropic",
 		what: "The vetted official plugin catalog, auto-registered in Claude Code at startup, and the de facto default marketplace.",
-		signal: "~30k stars · Apache-2.0",
+		signal: "~49k stars · Apache-2.0",
 	},
 	{
 		name: "anthropics/skills",
 		url: "https://github.com/anthropics/skills",
 		by: "Anthropic",
 		what: "Reference open-source skills and the home of the SKILL.md standard (since adopted by OpenAI Codex). More a standards repo than a catalog, but the root of the ecosystem.",
-		signal: "~149k stars",
+		signal: "~206k stars",
 	},
 	{
 		name: "knowledge-work-plugins",
 		url: "https://github.com/anthropics/knowledge-work-plugins",
 		by: "Anthropic",
 		what: "Role-oriented plugins for non-engineering knowledge work: sales, legal, finance, and similar.",
-		signal: "~20k stars",
+		signal: "~38k stars · Apache-2.0",
 	},
 	{
 		name: "claude-plugins-community",
 		url: "https://github.com/anthropics/claude-plugins-community",
 		by: "Anthropic (community-reviewed)",
 		what: "Community submissions mirrored after review.",
-		signal: "newer, smaller",
+		signal: "~5k stars · Apache-2.0",
 	},
 ];
 
@@ -73,35 +73,35 @@ const COMMUNITY: Entry[] = [
 		url: "https://github.com/alirezarezvani/claude-skills",
 		by: "alirezarezvani",
 		what: "The most prolific community marketplace by skill count: 338 skills and 13 agents across many domains.",
-		signal: "~18k stars · MIT",
+		signal: "~31k stars · MIT",
 	},
 	{
 		name: "claude-code-skills",
 		url: "https://github.com/daymade/claude-code-skills",
 		by: "daymade",
 		what: "A curated set of ~61 deeper, narrower skills with a quality-over-quantity philosophy.",
-		signal: "~1.2k stars · MIT",
+		signal: "~1.6k stars · MIT",
 	},
 	{
 		name: "awesome-claude-plugins",
-		url: "https://github.com/ComposioHQ/awesome-claude-plugins",
-		by: "ComposioHQ",
+		url: "https://github.com/composio-community/awesome-claude-plugins",
+		by: "composio-community (formerly ComposioHQ)",
 		what: "40+ plugins including a connector plugin that bridges to ~500 external apps.",
-		signal: "~1.7k stars",
+		signal: "~2k stars",
 	},
 	{
 		name: "claude-code-marketplace",
-		url: "https://github.com/netresearch/claude-code-marketplace",
-		by: "netresearch",
+		url: "https://github.com/lufox-digital/claude-code-marketplace",
+		by: "lufox-digital (the old netresearch URL redirects here)",
 		what: "Enterprise-flavored marketplace with a TYPO3/PHP focus.",
 		signal: "MIT",
 	},
 	{
-		name: "claudecode-marketplace",
-		url: "https://github.com/henkisdabro/claudecode-marketplace",
-		by: "henkisdabro",
+		name: "wookstar-claude-plugins",
+		url: "https://github.com/henkisdabro/wookstar-claude-plugins",
+		by: "henkisdabro (renamed from claudecode-marketplace)",
 		what: "An opinionated pack oriented at Shopify, go-to-market, and LSP workflows.",
-		signal: "smaller, focused",
+		signal: "~95 stars",
 	},
 ];
 
@@ -136,6 +136,7 @@ export default function BestPluginsPage() {
 						description: "An honest roundup of Claude Code plugins and plugin marketplaces: Anthropic's official catalogs, the biggest community marketplaces, and where OrchestKit fits. Maintainer-disclosed.",
 						path: "/best-claude-code-plugins",
 						datePublished: "2026-06-11",
+						dateModified: "2026-12-09",
 					}),
 					breadcrumbNode([
 						{ name: "OrchestKit", url: SITE.domain },
@@ -147,9 +148,10 @@ export default function BestPluginsPage() {
 			<p>
 				<strong>Disclosure:</strong> this page lives on the {SITE.name} docs
 				site and we maintain {SITE.name}, one of the entries below. Every other
-				entry links to its own repository, was verified live in June 2026, and
-				is described in its own README&apos;s terms. Star counts are
-				approximate. If we got something wrong,{" "}
+				entry links to its own repository and
+				is described in its own README&apos;s terms. Descriptions were
+				checked in June 2026. Star counts and repository names were
+				re-read from the GitHub API on 9 December 2026 and are rounded. If we got something wrong,{" "}
 				<Link href="/contact">tell us and we will fix it</Link>.
 			</p>
 			<h2>Official (Anthropic)</h2>
@@ -192,7 +194,11 @@ export default function BestPluginsPage() {
 					on every tool call) and tests in the plugin&apos;s own CI. This is{" "}
 					{SITE.name}&apos;s lane ({COUNTS.hooks} hooks, security suite gating
 					every release); see{" "}
-					<Link href="/compare">the detailed comparison</Link>.
+					<Link href="/compare">the detailed comparison</Link>, or{" "}
+					<Link href="/claude-code-plugins-marketplace">
+						how to add its marketplace
+					</Link>
+					.
 				</li>
 				<li>
 					<strong>Breadth of integrations</strong>: ComposioHQ&apos;s connector

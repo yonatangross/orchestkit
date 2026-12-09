@@ -102,6 +102,7 @@ describe("Markdown alternate is advertised only where a twin exists", () => {
 			"alternatives",
 			"best-claude-code-plugins",
 			"claude-agent-sdk-vs-claude-code-plugins",
+			"claude-code-plugins-marketplace",
 			"compare",
 			"changelog",
 			"contact",

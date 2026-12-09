@@ -17,6 +17,7 @@ export const STATIC_PAGES = [
   "/cli",
   "/community",
   "/claude-agent-sdk-vs-claude-code-plugins",
+  "/claude-code-plugins-marketplace",
   "/compare",
   "/factory-ride",
   "/contact",

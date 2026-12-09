@@ -73,7 +73,7 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
   {
     "url": "/docs/cookbook",
     "title": "Cookbook",
-    "description": "Step-by-step workflow walkthroughs for common development tasks with OrchestKit."
+    "description": "Step-by-step recipes for common development tasks with OrchestKit: implement a feature, fix a GitHub issue, review a PR, run a security audit and more."
   },
   {
     "url": "/docs/cookbook/review-pr",
@@ -243,7 +243,7 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
   {
     "url": "/docs/getting-started/muse",
     "title": "Muse Code",
-    "description": "Install OrchestKit skills in Meta's Muse Code. Agent Skills via skills.sh and .agents/skills. No native ork-muse plugin pack yet."
+    "description": "Install OrchestKit skills in Meta's Muse Code. Agent Skills via skills.sh and .agents/skills. No native ork-muse plugin pack yet. Free and open source."
   },
   {
     "url": "/docs/getting-started/navigating",
