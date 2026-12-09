@@ -8,6 +8,7 @@ import {
 	IDENTIFYING_HEADERS,
 	anonymiseRequest,
 	anonymousAddress,
+	stripAddressDetails,
 	hasConsent,
 	withConsentGate,
 } from "@/lib/analytics-consent-gate";
@@ -302,6 +303,25 @@ describe("anonymousAddress keeps utm_source, utm_medium and utm_campaign slugs a
 		);
 		expect(JSON.parse(seen[0].body).events[0].path).toBe("/docs?utm_campaign=launch");
 		expect(seen[0].body).not.toContain("PRIVATE");
+	});
+});
+
+// Error messages and stacks hold page addresses (lib/analytics-consent-gate.ts stripAddressDetails). Chromium does not
+// percent-encode ")" in a query, and some messages name a path with no scheme.
+describe("stripAddressDetails", () => {
+	it.each([
+		["a plain frame", "at fn (https://x.test/docs?q=a:12:5)", "at fn (https://x.test/docs:12:5)"],
+		["a bare frame", "at https://x.test/docs?q=a:12:5", "at https://x.test/docs:12:5"],
+		["a query that holds a closing parenthesis", "at fn (https://x.test/docs?q=CUR)RENT:1:2)", "at fn (https://x.test/docs:1:2)"],
+		["a query with parentheses on both sides", "at https://x.test/docs?q=(a)(b)#F", "at https://x.test/docs"],
+		["a fragment", "at fn (https://x.test/docs#SECRET:7:1)", "at fn (https://x.test/docs:7:1)"],
+		["a path with no scheme", "failed to fetch /api/search?q=CURRENT&z=1", "failed to fetch /api/search"],
+		["a path with no scheme and a fragment", "bad link /docs/page#SECRET here", "bad link /docs/page here"],
+		["a message with two addresses", "from https://a.test/x?q=1 to /b?q=2", "from https://a.test/x to /b"],
+		["no address at all", "TypeError: x is undefined", "TypeError: x is undefined"],
+		["a ratio that is not an address", "took 3/4 of the time?", "took 3/4 of the time?"],
+	])("%s", (_name, input, expected) => {
+		expect(stripAddressDetails(input)).toBe(expected);
 	});
 });
 

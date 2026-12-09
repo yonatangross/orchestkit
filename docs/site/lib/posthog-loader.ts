@@ -272,6 +272,10 @@ export function startPostHog(
 			client.set_config({
 				...capture.set,
 				persistence: CONSENTED_PERSISTENCE,
+				// A withdrawal switched the flags request off on the live config (below); a client that started consented
+				// has no init value to override that, so the re-Allow puts it back. The cookieless client is pinned by
+				// its init config and is not affected.
+				advanced_disable_flags: false,
 				// The SDK transport as it was for the consented client: beacons on, the SDK's own fetch policy.
 				disable_beacon: false,
 				fetch_options: {},

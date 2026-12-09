@@ -82,15 +82,25 @@ export function addressWithoutQuery(address: string): string {
 }
 
 /**
- * Free text (an error message, a stack) with the query string and fragment cut from every http(s) address in it. A
- * trailing :line:column is kept, so a stack frame still says where the error was: https://x/docs?q=a:12:5 becomes
- * https://x/docs:12:5.
+ * Free text (an error message, a stack) with the query string and fragment cut from every address in it: http(s)
+ * addresses, and paths that start with a slash after a space, a quote or an opening parenthesis. A trailing :line:column
+ * is kept, so a stack frame still says where the error was: https://x/docs?q=a:12:5 becomes https://x/docs:12:5. An
+ * address runs to the next space or quote, so a query that holds a closing parenthesis (Chromium does not encode it) is
+ * cut whole; the one or more closing parentheses that end the frame are kept.
  */
 export function stripAddressDetails(text: string): string {
-	return text.replace(/https?:\/\/[^\s)'"]+/g, (found) => {
-		const location = found.match(/(?::\d+){1,2}$/)?.[0] ?? "";
-		const address = location ? found.slice(0, found.length - location.length) : found;
-		return addressWithoutQuery(address) + location;
+	const withScheme = text.replace(/https?:\/\/[^\s'"]+/g, (found) => {
+		const closing = found.match(/\)+$/)?.[0] ?? "";
+		const body = closing ? found.slice(0, found.length - closing.length) : found;
+		const location = body.match(/(?::\d+){1,2}$/)?.[0] ?? "";
+		const address = location ? body.slice(0, body.length - location.length) : body;
+		return addressWithoutQuery(address) + location + closing;
+	});
+	return withScheme.replace(/(^|[\s("'])(\/[^\s'")?#]*)[?#]([^\s'"]*)/g, (_match, before: string, path: string, rest: string) => {
+		const closing = rest.match(/\)+$/)?.[0] ?? "";
+		const body = closing ? rest.slice(0, rest.length - closing.length) : rest;
+		const location = body.match(/(?::\d+){1,2}$/)?.[0] ?? "";
+		return before + path + location + closing;
 	});
 }
 

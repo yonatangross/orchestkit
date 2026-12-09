@@ -62,10 +62,10 @@ export default function PrivacyPage() {
 				It sets no cookie: a visit is told apart by a hash of the request, which
 				Vercel discards after 24 hours, and each count carries the page
 				address, the referrer, your country and region, and your browser,
-				operating system and device type. Before you allow analytics, a page
+				operating system and device type. Before you allow analytics, or with Do Not Track or Global Privacy Control on, a page
 				view or a Speed Insights metric is not sent at all when the page
 				address, the event address or the referrer has a query string or a
-				fragment, so those visits are not counted until you allow analytics.
+				fragment, so those visits are not counted.
 				Vercel Speed Insights measures how fast pages load (Core Web Vitals). The site&apos;s own code stores
 				nothing on your device for either tool.
 			</p>
@@ -128,7 +128,7 @@ export default function PrivacyPage() {
 				the address itself is not stored), your country, your browser string,
 				the campaign tag from the link you arrived by (kept 30 days in a cookie
 				named <code>hq_ref</code>, sent only over HTTPS, same site only) and
-				the text of a search. To stop this, press Decline in the banner, or press
+				the text of a search. The page-view event never carries these: it is sent in the same anonymous form before and after you choose. To stop this, press Decline in the banner, or press
 				&quot;Stop analytics&quot; in the footer of any page (one click, shown only
 				while analytics is on): events go back to the anonymous form at once and
 				the <code>hq_ref</code> cookie is deleted. If

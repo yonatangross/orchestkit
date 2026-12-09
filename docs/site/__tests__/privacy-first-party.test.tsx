@@ -64,6 +64,16 @@ describe("/privacy names the first-party stream", () => {
 		expect(t).toContain("page-speed (web vitals) events");
 	});
 
+	it("says the Vercel drop also applies with Do Not Track or Global Privacy Control after Allow", () => {
+		const t = pageText();
+		expect(t).toContain("Before you allow analytics, or with Do Not Track or Global Privacy Control on");
+	});
+
+	it("says a page view never carries the IP hash, the country or the browser string", () => {
+		const t = pageText();
+		expect(t).toContain("The page-view event never carries these");
+	});
+
 	it("tells the visitor which paths to block to stop each Vercel tool", () => {
 		const t = pageText();
 		expect(t).toContain("/_vercel/insights/");

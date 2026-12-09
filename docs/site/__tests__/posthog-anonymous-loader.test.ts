@@ -124,6 +124,28 @@ describe("PostHog before_send and the anonymous rule", () => {
 		expect(ph.set_config).toHaveBeenCalledWith(expect.objectContaining({ advanced_disable_flags: true }));
 	});
 
+	// The withdraw branch switches the flags request off on the live config; a client that started consented has no
+	// init value to override it, so the re-Allow must put it back or that client never asks for flags again.
+	it("Decline then Allow again on the same page load: the flags request is back on", async () => {
+		localStorage.setItem("cookie-consent", "accepted");
+		const { startPostHog } = await import("@/lib/posthog-loader");
+		startPostHog(KEY, {});
+		await beforeSend();
+		const ph = (await import("posthog-js")).default as unknown as {
+			set_config: ReturnType<typeof vi.fn>;
+			opt_out_capturing: ReturnType<typeof vi.fn>;
+			opt_in_capturing: ReturnType<typeof vi.fn>;
+		};
+		localStorage.setItem("cookie-consent", "declined");
+		window.dispatchEvent(new Event(CONSENT_EVENT));
+		await vi.waitFor(() => expect(ph.opt_out_capturing).toHaveBeenCalled());
+		expect(ph.set_config).toHaveBeenLastCalledWith(expect.objectContaining({ advanced_disable_flags: true }));
+		localStorage.setItem("cookie-consent", "accepted");
+		window.dispatchEvent(new Event(CONSENT_EVENT));
+		await vi.waitFor(() => expect(ph.opt_in_capturing).toHaveBeenCalled());
+		expect(ph.set_config).toHaveBeenLastCalledWith(expect.objectContaining({ advanced_disable_flags: false }));
+	});
+
 	it("a client that starts consented keeps the SDK transport as it was", async () => {
 		localStorage.setItem("cookie-consent", "accepted");
 		const { startPostHog } = await import("@/lib/posthog-loader");
