@@ -61,7 +61,9 @@ function ingestBlocked(): boolean {
 function isIngestRequest(input: unknown): boolean {
 	try {
 		const raw = typeof input === "string" ? input : input instanceof URL ? input.href : input instanceof Request ? input.url : String(input);
-		return new URL(raw, window.location.href).pathname.startsWith("/ingest/");
+		const url = new URL(raw, window.location.href);
+		// Ours only: another origin's /ingest is not ours to drop.
+		return url.origin === window.location.origin && url.pathname.startsWith("/ingest/");
 	} catch {
 		return false;
 	}
@@ -95,6 +97,21 @@ function installIngestGuard(): void {
 	}
 }
 
+/**
+ * Flush what the withdrawn client had queued (its request queue and its retry queue) through the guard, which answers
+ * it as sent: it is discarded, and cannot go out later under a new opt-in (Stop analytics, then Allow again, then leave).
+ * posthog-js runs this same method on pagehide. Called after opt_out_capturing, so it captures no `$pageleave`, and
+ * after `withdrawn` is set, so the guard is closed. If the SDK renames it, the guard still drops everything sent while
+ * withdrawn; only the old queue could then outlive the withdrawal.
+ */
+function discardPendingEvents(ph: PostHog): void {
+	try {
+		(ph as unknown as { _handle_unload?: () => void })._handle_unload?.();
+	} catch {
+		// The SDK changed or the flush threw: nothing more to do here.
+	}
+}
+
 /** The cookie and the local storage entry posthog-js keeps with an identifier and the addresses of earlier pages. */
 const POSTHOG_PERSISTENCE_KEY = /^ph_.+_posthog$/;
 
@@ -112,8 +129,14 @@ function clearPostHogStorage(): void {
 			if (!POSTHOG_PERSISTENCE_KEY.test(name)) continue;
 			const expire = `${name}=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/`;
 			document.cookie = expire;
-			document.cookie = `${expire}; domain=${host}`;
-			document.cookie = `${expire}; domain=.${host}`;
+			// The SDK sets the cookie on the parent domain when the site runs on a subdomain: try every parent (never
+			// the last label alone, which is a public suffix).
+			const labels = host.split(".");
+			for (let i = 0; i < labels.length - 1; i++) {
+				const domain = labels.slice(i).join(".");
+				document.cookie = `${expire}; domain=${domain}`;
+				document.cookie = `${expire}; domain=.${domain}`;
+			}
 		}
 		for (const key of Object.keys(localStorage)) if (POSTHOG_PERSISTENCE_KEY.test(key)) localStorage.removeItem(key);
 	} catch {
@@ -374,6 +397,7 @@ export function startPostHog(
 			client.opt_out_capturing();
 			mode = "off";
 			withdrawn = true;
+			discardPendingEvents(client);
 			clearPostHogStorage();
 			onConsentChange?.(false);
 			return;
@@ -383,6 +407,7 @@ export function startPostHog(
 			client.opt_out_capturing();
 			mode = "off";
 			withdrawn = true;
+			discardPendingEvents(client);
 		}
 	};
 	const onStorage = (e: StorageEvent) => {

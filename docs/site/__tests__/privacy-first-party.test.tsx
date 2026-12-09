@@ -75,6 +75,13 @@ describe("/privacy names the first-party stream", () => {
 		expect(t).toContain("Before you allow analytics, or with Do Not Track or Global Privacy Control on");
 	});
 
+	it("says how the page view and its referrer travel after Allow", () => {
+		const t = pageText();
+		expect(t).toContain("After you allow analytics the browser sends the address of the page you came from in full");
+		expect(t).toContain("our server removes its query string and fragment");
+		expect(t).not.toContain("it is sent in the same anonymous form before and after you choose");
+	});
+
 	it("says a page view never carries the IP hash, the country or the browser string", () => {
 		const t = pageText();
 		expect(t).toContain("The page-view event never carries these");

@@ -17,6 +17,8 @@ function bootMock() {
 			init: vi.fn(),
 			opt_in_capturing: vi.fn(),
 			opt_out_capturing: vi.fn(),
+			// What posthog-js runs on pagehide: it flushes the request queue and the retry queue through fetch or sendBeacon.
+			_handle_unload: vi.fn(),
 			set_config: vi.fn(),
 			reset: vi.fn(),
 			stopSessionRecording: vi.fn(),
@@ -91,7 +93,31 @@ describe("ingest requests after a withdrawal", () => {
 		await vi.waitFor(() => expect(ph.opt_out_capturing).toHaveBeenCalled());
 		await window.fetch("/api/analytics", { method: "POST" });
 		await window.fetch("https://orchestkit.dev/ingest-not/x");
-		expect(underlying).toHaveBeenCalledTimes(2);
+		// Another origin's /ingest is not ours to drop.
+		await window.fetch("https://other.test/ingest/control");
+		expect(navigator.sendBeacon("https://other.test/ingest/control", "x")).toBe(true);
+		expect(underlying).toHaveBeenCalledTimes(3);
+		expect(beacon).toHaveBeenCalledTimes(1);
+	});
+
+	// The queue the consented client had is flushed through the guard at the moment of withdrawal, so it is answered as
+	// sent and gone: it is never left to go out under a later opt-in (Stop analytics, then Allow again, then leave).
+	it("withdrawal flushes the old queue into the guard, after opting out, and nothing of it reaches the network", async () => {
+		const ph = await startedWith("accepted");
+		ph._handle_unload.mockImplementation(() => {
+			void window.fetch("/ingest/e/", { method: "POST", body: "queued" });
+			navigator.sendBeacon("/ingest/e/", "queued");
+		});
+		decline();
+		await vi.waitFor(() => expect(ph._handle_unload).toHaveBeenCalledTimes(1));
+		expect(ph.opt_out_capturing.mock.invocationCallOrder[0]).toBeLessThan(ph._handle_unload.mock.invocationCallOrder[0]);
+		expect(underlying).not.toHaveBeenCalled();
+		expect(beacon).not.toHaveBeenCalled();
+	});
+
+	it("a client that is not withdrawn is not flushed", async () => {
+		const ph = await startedWith("accepted");
+		expect(ph._handle_unload).not.toHaveBeenCalled();
 	});
 
 	it("a client that is dropped after Allow is withdrawn does not send again when Allow is pressed later", async () => {
@@ -137,6 +163,27 @@ describe("the PostHog cookie of an earlier Allow", () => {
 		decline();
 		await vi.waitFor(() => expect(ph.opt_out_capturing).toHaveBeenCalled());
 		expect(hasCookie(COOKIE)).toBe(false);
+	});
+
+	// The SDK sets its cookie on the parent domain when the site runs on a subdomain; every parent is tried.
+	it("tries every parent domain of the host", async () => {
+		const writes: string[] = [];
+		const original = Object.getOwnPropertyDescriptor(Document.prototype, "cookie");
+		Object.defineProperty(document, "cookie", {
+			configurable: true,
+			get: () => "ph_phc_withdrawal_test_posthog=1",
+			set: (value: string) => void writes.push(value),
+		});
+		Object.defineProperty(window, "location", { value: { ...window.location, hostname: "docs.review.test" }, configurable: true, writable: true });
+		try {
+			await startedWith("declined");
+			expect(writes.some((w) => w.includes("domain=.review.test"))).toBe(true);
+			expect(writes.some((w) => w.includes("domain=.docs.review.test"))).toBe(true);
+			expect(writes.some((w) => /domain=\.?test$/.test(w))).toBe(false);
+		} finally {
+			delete (document as unknown as { cookie?: string }).cookie;
+			if (original) Object.defineProperty(Document.prototype, "cookie", original);
+		}
 	});
 
 	it("control: Allow with no signal keeps the cookie", async () => {

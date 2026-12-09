@@ -130,7 +130,7 @@ export default function PrivacyPage() {
 				the address itself is not stored), your country, your browser string,
 				the campaign tag from the link you arrived by (kept 30 days in a cookie
 				named <code>hq_ref</code>, sent only over HTTPS, same site only) and
-				the text of a search. The page-view event never carries these: it is sent in the same anonymous form before and after you choose. To stop this, press Decline in the banner, or press
+				the text of a search. The page-view event never carries these. Before you choose, the browser sends the address of the page you came from without its query string or fragment. After you allow analytics the browser sends the address of the page you came from in full, and our server removes its query string and fragment (keeping only the campaign tags described above) and the identifying headers before anything is stored. To stop this, press Decline in the banner, or press
 				&quot;Stop analytics&quot; in the footer of any page (one click, shown only
 				while analytics is on): events go back to the anonymous form at once and
 				the <code>hq_ref</code> cookie is deleted. If

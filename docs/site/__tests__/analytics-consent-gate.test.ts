@@ -320,6 +320,15 @@ describe("stripAddressDetails", () => {
 		["a message with two addresses", "from https://a.test/x?q=1 to /b?q=2", "from https://a.test/x to /b"],
 		["no address at all", "TypeError: x is undefined", "TypeError: x is undefined"],
 		["a ratio that is not an address", "took 3/4 of the time?", "took 3/4 of the time?"],
+		// Chromium does not encode an apostrophe or a parenthesis in a path: the cut is from the start of the address to
+		// the end of the token (a space), not at the first punctuation mark.
+		["an apostrophe in the path, in a stack frame", "Error: inline failure\n    at https://x.test/docs/what's-new?q=CURRENT&utm_source=news#F:12:5", "Error: inline failure\n    at https://x.test/docs/what's-new:12:5"],
+		["a parenthesis in a relative path, in a message", "Cannot load /docs/guide(v2)?q=CURRENT&utm_source=news#F", "Cannot load /docs/guide(v2)"],
+		["a relative path with a parenthesis inside parentheses", "(see /docs/guide(v2)?q=1)", "(see /docs/guide(v2))"],
+		["a quoted relative path with an apostrophe", "bad '/docs/what's-new?q=1' here", "bad '/docs/what's-new' here"],
+		["a quoted address", 'failed "https://x.test/a?q=1" twice', 'failed "https://x.test/a" twice'],
+		["an address at the end of a sentence", "could not open https://x.test/a?q=1.", "could not open https://x.test/a."],
+		["an address with an apostrophe and parentheses in a frame", "at fn (https://x.test/d/it's(v2)?q=9:3:4)", "at fn (https://x.test/d/it's(v2):3:4)"],
 	])("%s", (_name, input, expected) => {
 		expect(stripAddressDetails(input)).toBe(expected);
 	});

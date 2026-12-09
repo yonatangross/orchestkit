@@ -81,27 +81,33 @@ export function addressWithoutQuery(address: string): string {
 	return address.split(/[?#]/)[0];
 }
 
+/** Punctuation that wraps an address in prose or in a stack frame and is not part of it: closing brackets, quotes, stops. */
+const WRAPPING = /[)'"\]>.,;]+$/;
+
+/** The trailing :line:column of a stack frame. */
+const LOCATION = /(?::\d+){1,2}$/;
+
+/**
+ * Cut the query string and fragment from one address token, keeping the wrapping punctuation at its end and the
+ * :line:column of a stack frame. The token is everything up to the next space, so an apostrophe, a parenthesis or a
+ * quote inside the path or the query (Chromium encodes none of them) cannot end it early.
+ */
+function cutAddressToken(token: string): string {
+	const wrapping = token.match(WRAPPING)?.[0] ?? "";
+	const body = wrapping ? token.slice(0, token.length - wrapping.length) : token;
+	const location = body.match(LOCATION)?.[0] ?? "";
+	const address = location ? body.slice(0, body.length - location.length) : body;
+	return addressWithoutQuery(address) + location + wrapping;
+}
+
 /**
  * Free text (an error message, a stack) with the query string and fragment cut from every address in it: http(s)
- * addresses, and paths that start with a slash after a space, a quote or an opening parenthesis. A trailing :line:column
- * is kept, so a stack frame still says where the error was: https://x/docs?q=a:12:5 becomes https://x/docs:12:5. An
- * address runs to the next space or quote, so a query that holds a closing parenthesis (Chromium does not encode it) is
- * cut whole; the one or more closing parentheses that end the frame are kept.
+ * addresses, and paths that start with a slash after a space, a quote or an opening bracket. A trailing :line:column is
+ * kept, so a stack frame still says where the error was: https://x/docs?q=a:12:5 becomes https://x/docs:12:5.
  */
 export function stripAddressDetails(text: string): string {
-	const withScheme = text.replace(/https?:\/\/[^\s'"]+/g, (found) => {
-		const closing = found.match(/\)+$/)?.[0] ?? "";
-		const body = closing ? found.slice(0, found.length - closing.length) : found;
-		const location = body.match(/(?::\d+){1,2}$/)?.[0] ?? "";
-		const address = location ? body.slice(0, body.length - location.length) : body;
-		return addressWithoutQuery(address) + location + closing;
-	});
-	return withScheme.replace(/(^|[\s("'])(\/[^\s'")?#]*)[?#]([^\s'"]*)/g, (_match, before: string, path: string, rest: string) => {
-		const closing = rest.match(/\)+$/)?.[0] ?? "";
-		const body = closing ? rest.slice(0, rest.length - closing.length) : rest;
-		const location = body.match(/(?::\d+){1,2}$/)?.[0] ?? "";
-		return before + path + location + closing;
-	});
+	const withScheme = text.replace(/https?:\/\/\S+/g, cutAddressToken);
+	return withScheme.replace(/(^|[\s("'\[])(\/\S*[?#]\S*)/g, (_match, before: string, token: string) => before + cutAddressToken(token));
 }
 
 /** True when an address carries a query mark or a fragment, empty ones included. */
