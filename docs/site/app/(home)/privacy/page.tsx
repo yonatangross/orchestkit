@@ -41,7 +41,9 @@ export default function PrivacyPage() {
 				&quot;Discard client IP data&quot; turned on, so PostHog drops the
 				address before the page view is stored. Page counts are never matched
 				with the data collected after you allow analytics: allowing starts a
-				fresh identifier and a fresh device id.
+				fresh identifier and a fresh device id. If your browser sends Do Not
+				Track or Global Privacy Control, PostHog counts nothing from it, before or
+				after you press Allow.
 			</p>
 			<p>
 				The legal basis for this page view count, and only for it, is our
@@ -114,8 +116,10 @@ export default function PrivacyPage() {
 				the address itself is not stored), your country, your browser string,
 				the campaign tag from the link you arrived by (kept 30 days in a cookie
 				named <code>hq_ref</code>, sent only over HTTPS, same site only) and
-				the text of a search. To stop this, press Decline (or use the button
-				below, then Decline): events go back to the anonymous form at once. If
+				the text of a search. To stop this, press Decline in the banner, or press
+				&quot;Stop analytics&quot; in the footer of any page (one click, shown only
+				while analytics is on): events go back to the anonymous form at once and
+				the <code>hq_ref</code> cookie is deleted. If
 				your browser sends Do Not Track or Global Privacy Control, the events
 				stay in the anonymous form even after you press Allow.
 			</p>

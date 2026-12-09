@@ -13,6 +13,8 @@
 // hashed or stamped. PostHog loads only after Allow.
 
 export const CONSENT_KEY = "cookie-consent";
+/** The first-touch campaign cookie (lib/search-beacon.ts writes it, only after Allow). */
+export const REF_COOKIE = "hq_ref";
 export const CONSENT_EVENT = "cookie-consent-change";
 
 export type AnalyticsConsent = "accepted" | "declined";
@@ -40,9 +42,18 @@ export function getAnalyticsConsent(): AnalyticsConsent | null {
 }
 
 /** Store a choice, or clear it with null so the banner asks again. */
+/** Delete the first-touch cookie: same name and path it was set with, Max-Age 0. */
+export function clearFirstTouchCookie(): void {
+	if (typeof document === "undefined") return;
+	const secure = window.location.protocol === "https:" ? "; Secure" : "";
+	document.cookie = `${REF_COOKIE}=; Max-Age=0; Path=/; SameSite=Lax${secure}`;
+}
+
 export function setAnalyticsConsent(value: AnalyticsConsent | null): void {
 	if (typeof window === "undefined") return;
 	memoryChoice = value;
+	// Withdrawing (Decline, or clearing the choice) also removes what Allow stored.
+	if (value !== "accepted") clearFirstTouchCookie();
 	try {
 		if (value === null) localStorage.removeItem(CONSENT_KEY);
 		else localStorage.setItem(CONSENT_KEY, value);

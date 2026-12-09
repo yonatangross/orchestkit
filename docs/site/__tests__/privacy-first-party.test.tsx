@@ -32,7 +32,9 @@ describe("/privacy names the first-party stream", () => {
 		for (const field of ["salted hash of your IP address", "your country", "your browser string", "hq_ref"]) {
 			expect(t, field).toContain(field);
 		}
-		expect(t).toContain("press Decline");
+		expect(t).toContain("press Decline in the banner");
+		expect(t).toContain("Stop analytics");
+		expect(t).toContain("the hq_ref cookie is deleted");
 	});
 
 	it("says Do Not Track and Global Privacy Control keep the anonymous form after Allow", () => {
@@ -40,6 +42,7 @@ describe("/privacy names the first-party stream", () => {
 		expect(t).toContain("Do Not Track or Global Privacy Control");
 		expect(t).toContain("stay in the anonymous form even after you press Allow");
 		expect(t).toContain("sent only over HTTPS");
+		expect(t).toContain("PostHog counts nothing from it, before or after you press Allow");
 	});
 
 	it("says error reports and server-side counts follow their own rule", () => {

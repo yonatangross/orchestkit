@@ -16,7 +16,7 @@
 //
 // Fail-open everywhere: a beacon must never throw or block the dialog.
 
-import { analyticsEndpoint, hasFullConsent } from "@/lib/analytics-consent";
+import { REF_COOKIE, analyticsEndpoint, hasFullConsent } from "@/lib/analytics-consent";
 import { mirrorToPostHog } from "@/lib/posthog-mirror";
 import { truncateQuery } from "@/lib/search-relevance";
 
@@ -165,7 +165,6 @@ export function reportSearchResultClicked(input: {
 // ---------------------------------------------------------------------------
 
 const CAMPAIGN_RE = /^[a-z0-9_-]{1,64}$/;
-const REF_COOKIE = "hq_ref";
 const REF_COOKIE_DAYS = 30;
 
 /**
