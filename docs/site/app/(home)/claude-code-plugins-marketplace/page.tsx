@@ -78,13 +78,13 @@ export default function MarketplacePage() {
 			<p>
 				In a Claude Code session, add it and install the stable plugin:
 			</p>
-			<pre className="my-4 overflow-x-auto rounded-lg bg-fd-muted p-4 text-sm">
+			<pre className="my-4 overflow-x-auto whitespace-pre-wrap break-words rounded-lg bg-fd-muted p-4 text-sm">
 				<code>{SITE.installSlashCommands.join("\n")}</code>
 			</pre>
 			<p>
 				From a shell the same two steps are one line:
 			</p>
-			<pre className="my-4 overflow-x-auto rounded-lg bg-fd-muted p-4 text-sm">
+			<pre className="my-4 overflow-x-auto whitespace-pre-wrap break-words rounded-lg bg-fd-muted p-4 text-sm">
 				<code>{SITE.installCommand}</code>
 			</pre>
 			<ul>
@@ -118,7 +118,6 @@ export default function MarketplacePage() {
 				<thead>
 					<tr>
 						<th>Entry</th>
-						<th>Kind</th>
 						<th>Fetched from</th>
 						<th>What it is</th>
 					</tr>
@@ -128,8 +127,9 @@ export default function MarketplacePage() {
 						<tr key={p.name}>
 							<td>
 								<code>{p.name}</code>
+								<br />
+								<span className="text-xs">{kindLabel(p.kind)}</span>
 							</td>
-							<td>{kindLabel(p.kind)}</td>
 							<td>
 								<code>{p.ref}</code>
 							</td>
