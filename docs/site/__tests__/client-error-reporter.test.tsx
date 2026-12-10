@@ -62,7 +62,8 @@ describe("client-error-reporter", () => {
 		const body = lastBody(fetchMock);
 		expect(body.project_id).toBe("orchestkit");
 		expect(body.events[0].name).toBe("error");
-		expect(body.events[0].properties.message).toBe("boom");
+		// No choice yet: the report carries a hash of the message for grouping, not the message.
+		expect(body.events[0].properties.message).toMatch(/^msg:[0-9a-f]{8}$/);
 		expect(body.events[0].properties.kind).toBe("fetch");
 		expect(body.events[0].properties.component).toBe("Foo");
 	});
@@ -146,26 +147,25 @@ describe("client-error-reporter", () => {
 		return err;
 	}
 
-	it.each(ANONYMOUS_STATES)("%s: the message and the stack lose the query string and fragment of any address", async (_name, state) => {
+	// c9, #5716: an anonymous report sends no free text. The message is a hash, the name is an error type and the stack is
+	// file:line frames, so an address in any of them (query, fragment, path) cannot leave.
+	it.each(ANONYMOUS_STATES)("%s: the message is a hash and the stack is file:line frames, with no address", async (_name, state) => {
 		applyState(state);
 		try {
 			const { reportClientError } = await load();
 			reportClientError(leakyError());
 			const body = lastBody(fetchMock);
 			const props = body.events[0].properties as { message: string; stack: string };
-			expect(JSON.stringify(body)).not.toMatch(/CURRENT|PRIVATE|SECTION|utm_source|#F/);
-			// What is left still tells where the error was: the address without its query, the line and the column.
-			expect(props.stack).toContain("https://orchestkit.dev/docs:12:5");
-			expect(props.stack).toContain("http://localhost:3000/_next/static/a.js:3:4");
-			expect(props.stack).toContain("https://orchestkit.dev/entry:7:1");
-			expect(props.message).toBe("inline failure at https://orchestkit.dev/docs");
+			expect(JSON.stringify(body)).not.toMatch(/CURRENT|PRIVATE|SECTION|utm_source|#F|orchestkit\.dev|localhost/);
+			expect(props.stack).toBe("a.js:3:4");
+			expect(props.message).toMatch(/^msg:[0-9a-f]{8}$/);
 		} finally {
 			clearState();
 		}
 	});
 
 	// err.name is free text too: a custom error class or a thrown object can carry an address in it.
-	it.each(ANONYMOUS_STATES)("%s: the name loses the query string and fragment of any address", async (_name, state) => {
+	it.each(ANONYMOUS_STATES)("%s: a name that is not a plain identifier becomes Error", async (_name, state) => {
 		applyState(state);
 		try {
 			const { reportClientError } = await load();
@@ -173,8 +173,8 @@ describe("client-error-reporter", () => {
 			err.name = "Load /docs?q=sample#F";
 			reportClientError(err);
 			const events = lastBody(fetchMock).events;
-			expect(JSON.stringify(events)).not.toMatch(/sample|#F/);
-			expect((events[0].properties as { name?: string }).name).toBe("Load /docs");
+			expect(JSON.stringify(events)).not.toMatch(/sample|#F|docs/);
+			expect((events[0].properties as { name?: string }).name).toBe("Error");
 		} finally {
 			clearState();
 		}
@@ -214,7 +214,7 @@ describe("client-error-reporter", () => {
 		}
 	});
 
-	it.each(ANONYMOUS_STATES)("%s: a 100000 character message is cut to size before it is cleaned, so it is fast", async (_name, state) => {
+	it.each(ANONYMOUS_STATES)("%s: a 100000 character message is hashed in linear time", async (_name, state) => {
 		applyState(state);
 		try {
 			const { reportClientError } = await load();
@@ -222,7 +222,7 @@ describe("client-error-reporter", () => {
 			reportClientError(new Error("=/".repeat(50000)));
 			expect(performance.now() - start).toBeLessThan(150);
 			const message = (lastBody(fetchMock).events[0].properties as { message: string }).message;
-			expect(message.length).toBeLessThanOrEqual(500);
+			expect(message).toMatch(/^msg:[0-9a-f]{8}$/);
 		} finally {
 			clearState();
 		}
@@ -333,7 +333,7 @@ describe("referrerOrigin", () => {
 		reportClientError(new Error("boom"), { kind: "fetch" });
 		const body = JSON.parse((fetchMock.mock.calls.at(-1)?.[1] as RequestInit).body as string);
 		expect(body.events[0].referrer).toBe("https://example.com");
-		expect(body.events[0].properties.message).toBe("boom");
+		expect(body.events[0].properties.message).toMatch(/^msg:[0-9a-f]{8}$/);
 		expect(JSON.stringify(body)).not.toContain("secret");
 		vi.unstubAllEnvs();
 		vi.unstubAllGlobals();

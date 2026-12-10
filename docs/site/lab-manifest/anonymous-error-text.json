@@ -1,8 +1,8 @@
 {
   "slug": "anonymous-error-text",
-  "source": "docs/fix--privacy-token-cut-before-path/anonymous-error-text.html",
-  "title": "What an anonymous error report keeps of an address",
-  "description": "Every whitespace token of an anonymous error report is cut at its first ? or #, and credentials are removed. Real inputs run through the shipped function.",
+  "source": "docs/fix--privacy-preexisting-leaks-main/anonymous-error-text.html",
+  "title": "What an anonymous error report keeps",
+  "description": "An anonymous error report sends no free text: the error type, a short hash of the message and the stack as file:line frames. The shipped functions run in this page.",
   "tags": [
     "privacy",
     "analytics"
