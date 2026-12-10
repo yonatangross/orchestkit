@@ -54,7 +54,7 @@ function send(name: string, allProps: EventProps, mirrorProps: EventProps = allP
 					name,
 					// pathname + search so the platform ingest can lift utm_campaign
 					// from the path (routes/analytics/ingest.py _extract_utm_campaign).
-					// Without full consent only the utm_* tags stay: a search term can sit in
+					// Without full consent only a listed utm_source and utm_medium stay (anonymousAddress): a search term can sit in
 					// the query string (/docs?q=...), and it must not leave the browser. The same
 					// allowlist the server gate applies (by construction, one function).
 					path: fullConsent ? address : anonymousAddress(address),

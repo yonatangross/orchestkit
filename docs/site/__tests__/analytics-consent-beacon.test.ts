@@ -72,7 +72,7 @@ describe("first-party beacons are anonymous until Allow", () => {
 			const { event } = await sent();
 			expect(event.name).toBe("install_copied");
 			expect(event.properties).toEqual({ host: "claude", surface: "hero" });
-			expect(event.path).toBe("/?utm_campaign=readme");
+			expect(event.path).toBe("/");
 			expect("utm_campaign" in event.properties).toBe(false);
 		},
 	);
@@ -106,7 +106,7 @@ describe("first-party beacons are anonymous until Allow", () => {
 			const text = await blob.text();
 			expect(text).not.toContain("review");
 			const { event } = await sent();
-			expect(event.path).toBe("/docs?utm_campaign=readme");
+			expect(event.path).toBe("/docs");
 		},
 	);
 

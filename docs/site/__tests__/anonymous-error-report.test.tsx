@@ -1,8 +1,8 @@
-// c9's decision on #5716 (re-cut of 52c148d8): an anonymous error report sends NO free text. It carries the error type
-// (TypeError), a short hash of the message for grouping, and the stack frames as file:line with no query and no path
-// values. Anonymous means no choice, Decline, Do Not Track or Global Privacy Control; a consented report is untouched.
-// Also here: a path whose percent escapes do not decode is cut at its first % (decoding must never leave an e-mail
-// address behind, and never create a query).
+// c9's decision on #5716 (re-cut of 52c148d8): an anonymous error report sends NO free text. It carries a closed-set error
+// type (TypeError, else Error), a short hash of the message for grouping, and the stack frames as file:line:column with no
+// query and no path values. Anonymous means no choice, Decline, Do Not Track or Global Privacy Control; a consented report
+// is untouched. Also here: a path segment whose percent escapes do not decode is dropped whole as :bad, and an encoded ? or
+// # (%3F, %23, at any decode depth) ends the path exactly like a literal one: nothing after it is kept.
 
 import { cleanup, render } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -131,11 +131,23 @@ describe("anonymousPath: a segment that does not decode is dropped whole as :bad
 		["Codex: a literal e-mail and a trailing percent", "/u/me@example.test%", "/u/:bad"],
 		["six rounds of encoding", "/u/me%252525252540example.test", "/u/:bad"],
 		["seven rounds of encoding", "/u/me%25252525252540example.test", "/u/:bad"],
-		["a decoded query mark never makes a query", "/people/me%40example.test%3Ftoken%3Dfixture", "/people/example.test%3Ftoken=fixture"],
+		// Codex on fdcd8f5b: an encoded ? or # ends the path like a literal one. Keeping the decoded suffix (as %3Ftoken=fixture)
+		// kept a credential value. Main sent /u/Example.test%3Ftoken=fixture here too.
+		["Codex: an encoded query mark ends the path", "/u/me%40Example.test%3Ftoken%3Dfixture", "/u/Example.test"],
+		["a double-encoded query mark ends the path", "/u/me%40Example.test%253Ftoken%253Dfixture", "/u/Example.test"],
+		["an encoded number sign ends the path", "/u/me%40Example.test%23frag", "/u/Example.test"],
+		["a double-encoded number sign ends the path", "/u/me%40Example.test%2523frag", "/u/Example.test"],
+		["three rounds deep", "/u/me%40Example.test%25253Ftoken", "/u/Example.test"],
+		["the later segments are dropped too", "/u/me%40a%3Fx/more/stuff", "/u/a"],
+		["an encoded query mark with no user name", "/docs/a%3Fb=c", "/docs/a"],
+		["an encoded number sign before the user name", "/u/x%23y@z", "/u/x"],
+		["a literal e-mail then an encoded query mark", "/u/me@Example.test%3Ftoken%3Dfixture", "/u/Example.test"],
+		["an encoded slash is still escaped", "/u/me%40a%2Fb", "/u/a%2Fb"],
 		["the control: a good escape and an e-mail", "/people/me%40example.test", "/people/example.test"],
 		["the control: a literal e-mail", "/people/me@example.test", "/people/example.test"],
 		["the control: an encoded percent sign", "/docs/100%2525", "/docs/100%2525"],
 		["the control: a plain encoded space", "/docs/a%20b", "/docs/a%20b"],
+		["the control: an encoded percent and no mark", "/docs/a%25b", "/docs/a%25b"],
 		["the control: a lone alias", "/@scope/pkg", "/@scope/pkg"],
 	])("%s", (_label, path, expected) => {
 		expect(anonymousPath(path)).toBe(expected);

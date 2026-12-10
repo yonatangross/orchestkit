@@ -108,8 +108,8 @@ function anonymousStack(stack) {
 }
 const ERROR_TEXT = { message: anonymousMessageHash, stack: anonymousStack, name: anonymousErrorType };
 const ADDRESS_KEYS = /* @__PURE__ */ new Set(["path", "pathname", "url", "href", "page_url", "location", "referrer", "referer"]);
-const CAMPAIGN_KEYS = ["utm_source", "utm_medium", "utm_campaign"];
-const CAMPAIGN_SLUG = /^[A-Za-z0-9_-]{1,64}$/;
+const UTM_SOURCES = /* @__PURE__ */ new Set(["google", "bing", "duckduckgo", "linkedin", "x", "twitter", "facebook", "instagram", "reddit", "hn", "github", "newsletter", "email", "youtube"]);
+const UTM_MEDIUMS = /* @__PURE__ */ new Set(["cpc", "social", "email", "referral", "organic", "newsletter", "display", "video"]);
 function anonymousAddress(address) {
   const hash = address.indexOf("#");
   const noFragment = hash < 0 ? address : address.slice(0, hash);
@@ -117,9 +117,9 @@ function anonymousAddress(address) {
   if (mark < 0) return anonymousPath(noFragment);
   const found = new URLSearchParams(noFragment.slice(mark + 1));
   const kept = new URLSearchParams();
-  for (const key of CAMPAIGN_KEYS) {
+  for (const [key, known] of [["utm_source", UTM_SOURCES], ["utm_medium", UTM_MEDIUMS]]) {
     const value = found.get(key);
-    if (value !== null && CAMPAIGN_SLUG.test(value)) kept.append(key, value);
+    if (value !== null) kept.append(key, known.has(value.toLowerCase()) ? value.toLowerCase() : "other");
   }
   const query = kept.toString();
   const path = anonymousPath(noFragment.slice(0, mark));
@@ -159,17 +159,30 @@ function decodedForAt(piece) {
   return decoded.replace(AT_LOOKALIKE, "@");
 }
 const BAD_SEGMENT = ":bad";
-function withoutUser(piece) {
-  if (!/[@%\uFF20\uFE6B]/.test(piece)) return piece;
-  if (piece.includes("%") && hasBadEscape(piece)) return BAD_SEGMENT;
+function cleanSegment(piece) {
+  if (!/[@%\uFF20\uFE6B]/.test(piece)) return { text: piece, ended: false };
+  if (piece.includes("%") && hasBadEscape(piece)) return { text: BAD_SEGMENT, ended: false };
   const decoded = decodedForAt(piece);
-  if (decoded === null) return BAD_SEGMENT;
-  const at = decoded.lastIndexOf("@");
-  return at > 0 ? decoded.slice(at + 1).replace(/[?#/]/g, (c) => encodeURIComponent(c)) : piece;
+  if (decoded === null) return { text: BAD_SEGMENT, ended: false };
+  const mark = decoded.search(/[?#]/);
+  const head = mark >= 0 ? decoded.slice(0, mark) : decoded;
+  const at = head.lastIndexOf("@");
+  if (at <= 0 && mark < 0) return { text: piece, ended: false };
+  const kept = at > 0 ? head.slice(at + 1) : head;
+  return { text: kept.replace(/\//g, "%2F"), ended: mark >= 0 };
+}
+function withoutUser(piece) {
+  return cleanSegment(piece).text;
 }
 function anonymousPath(path) {
   if (!/[@%\uFF20\uFE6B]/.test(path)) return path;
-  return path.split("/").map(withoutUser).join("/");
+  const out = [];
+  for (const piece of path.split("/")) {
+    const segment = cleanSegment(piece);
+    out.push(segment.text);
+    if (segment.ended) break;
+  }
+  return out.join("/");
 }
 function anonymousReferrer(referrer) {
   try {

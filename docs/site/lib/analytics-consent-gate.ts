@@ -143,18 +143,16 @@ const ERROR_TEXT: Record<string, (text: string) => string> = { message: anonymou
 
 const ADDRESS_KEYS = new Set(["path", "pathname", "url", "href", "page_url", "location", "referrer", "referer"]);
 
-/** The only query keys an anonymous address keeps: the three campaign keys the privacy page names. */
-const CAMPAIGN_KEYS = ["utm_source", "utm_medium", "utm_campaign"] as const;
-
-/** A short slug: letters, digits, dash and underscore, 1 to 64 characters. Anything else is not a campaign name. */
-const CAMPAIGN_SLUG = /^[A-Za-z0-9_-]{1,64}$/;
+/** The values an anonymous address may carry in utm_source and in utm_medium (compared in lower case). Any other value is sent as "other". */
+const UTM_SOURCES = new Set(["google", "bing", "duckduckgo", "linkedin", "x", "twitter", "facebook", "instagram", "reddit", "hn", "github", "newsletter", "email", "youtube"]);
+const UTM_MEDIUMS = new Set(["cpc", "social", "email", "referral", "organic", "newsletter", "display", "video"]);
 
 /**
- * An address without its query string and fragment, keeping only utm_source, utm_medium and utm_campaign, each
- * only when its value is a short slug (the first value of a repeated key). Every other key, and every value that
- * is not a slug, is dropped, so nothing a visitor typed or an address, a note or a free word can ride along. The
- * privacy page states exactly this, and the platform ingest lifts utm_campaign from the path. One allowlist for
- * the browser beacon (lib/search-beacon.ts) and for this server gate.
+ * An address without its query string and fragment, keeping only utm_source and utm_medium, each with the first value of the
+ * key: a value on the short known list (lower case) stays, any other value, an address, a name or a free word, becomes
+ * "other". utm_campaign, utm_content, utm_term and every other key are dropped, so nothing a visitor typed or an address, a
+ * note or a free word can ride along. The privacy page states exactly this. One rule for the browser beacon
+ * (lib/search-beacon.ts) and for this server gate; a consented request is not touched.
  */
 export function anonymousAddress(address: string): string {
 	const hash = address.indexOf("#");
@@ -163,9 +161,9 @@ export function anonymousAddress(address: string): string {
 	if (mark < 0) return anonymousPath(noFragment);
 	const found = new URLSearchParams(noFragment.slice(mark + 1));
 	const kept = new URLSearchParams();
-	for (const key of CAMPAIGN_KEYS) {
+	for (const [key, known] of [["utm_source", UTM_SOURCES], ["utm_medium", UTM_MEDIUMS]] as const) {
 		const value = found.get(key);
-		if (value !== null && CAMPAIGN_SLUG.test(value)) kept.append(key, value);
+		if (value !== null) kept.append(key, known.has(value.toLowerCase()) ? value.toLowerCase() : "other");
 	}
 	const query = kept.toString();
 	const path = anonymousPath(noFragment.slice(0, mark));
@@ -225,18 +223,31 @@ function decodedForAt(piece: string): string | null {
 /** What a path segment that does not decode becomes: nothing of it is kept, not its start, not its local part. */
 const BAD_SEGMENT = ":bad";
 
-/** The piece without a user name: what follows the last @ when something stands before it; a piece with no @ and a lone leading @ (the @/ alias) are returned as they are. */
-function withoutUser(piece: string): string {
-	if (!/[@%\uFF20\uFE6B]/.test(piece)) return piece;
-	// A piece whose escapes do not decode (or decode through more than five rounds) cannot be read for an @: it is dropped
-	// whole. Cutting it at the first % kept a literal e-mail written before it, and its local part when encoded.
-	if (piece.includes("%") && hasBadEscape(piece)) return BAD_SEGMENT;
+/**
+ * One path segment cleaned, and whether a ? or # in it (literal after decoding, so %3F, %23, %253F at any depth) ended the
+ * path: what follows such a mark is a query or a fragment and is never kept, this segment's tail and every later segment.
+ * Without a mark: what follows the last @ when something stands before it; a segment with no @ and a lone leading @ (the @/
+ * alias) are returned as they are. A segment that does not decode is :bad.
+ */
+function cleanSegment(piece: string): { text: string; ended: boolean } {
+	if (!/[@%\uFF20\uFE6B]/.test(piece)) return { text: piece, ended: false };
+	// A piece whose escapes do not decode (or decode through more than five rounds) cannot be read for an @ or a mark: it is
+	// dropped whole. Cutting it at the first % kept a literal e-mail written before it, and its local part when encoded.
+	if (piece.includes("%") && hasBadEscape(piece)) return { text: BAD_SEGMENT, ended: false };
 	const decoded = decodedForAt(piece);
-	if (decoded === null) return BAD_SEGMENT;
-	const at = decoded.lastIndexOf("@");
-	// What stays was decoded to look for the @: a ? # or / that came from a %3F %23 %2F is written as an escape again, so the
-	// cleaned piece cannot turn into a query, a fragment or another path segment.
-	return at > 0 ? decoded.slice(at + 1).replace(/[?#/]/g, (c) => encodeURIComponent(c)) : piece;
+	if (decoded === null) return { text: BAD_SEGMENT, ended: false };
+	const mark = decoded.search(/[?#]/);
+	const head = mark >= 0 ? decoded.slice(0, mark) : decoded;
+	const at = head.lastIndexOf("@");
+	if (at <= 0 && mark < 0) return { text: piece, ended: false };
+	// What stays was decoded: a / that came from %2F is written as an escape again, so it cannot become another segment.
+	const kept = at > 0 ? head.slice(at + 1) : head;
+	return { text: kept.replace(/\//g, "%2F"), ended: mark >= 0 };
+}
+
+/** The piece without a user name or a query (see cleanSegment). */
+function withoutUser(piece: string): string {
+	return cleanSegment(piece).text;
 }
 
 /**
@@ -246,7 +257,13 @@ function withoutUser(piece: string): string {
  */
 export function anonymousPath(path: string): string {
 	if (!/[@%\uFF20\uFE6B]/.test(path)) return path;
-	return path.split("/").map(withoutUser).join("/");
+	const out: string[] = [];
+	for (const piece of path.split("/")) {
+		const segment = cleanSegment(piece);
+		out.push(segment.text);
+		if (segment.ended) break;
+	}
+	return out.join("/");
 }
 
 /**

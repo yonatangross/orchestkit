@@ -53,7 +53,7 @@ const REFERRERS = [
 	"https://r.test/u/me%252525252540example.test",
 ];
 
-const PATHS = ["/lab/x", "/u/me%40Example.test%3Ftoken%3Dfixture", "/u/me%40Example.test%23frag", "/u/me%40a%2Fb", "/u/me%2540Example.test%253Ftoken", "/people/me%40%E0%A4example.test", "/people/me%40example.test%", "/people/me%40example.test%E0%A4", "/people/me%zz%2540example.test", "/people/me\uFF20example.test", "/people/me\uFE6Bexample.test", "/people/me%EF%B9%ABexample.test", "/docs/%E2%9C%93-done", "/people/me%2540example.test", "/people/me%252540example.test", "/docs/100%2525", "/lab/people/me@example.test", "/lab/people/me%40example.test", "/@scope/pkg", "/a%20b/100%", "/people/jane.roe@example.test%", "/people/jane.roe@example.test%zz", "/people/jane.roe@example.test%E0%A4", "/people/jane.roe%40example.test%zz", "/people/jane.roe%2540example.test%", "/u/me%252525252540example.test", "/u/me%25252525252540example.test", "/people/me%"];
+const PATHS = ["/lab/x", "/u/me%40Example.test%3Ftoken%3Dfixture", "/u/me%40Example.test%23frag", "/u/me%40a%2Fb", "/u/me%2540Example.test%253Ftoken", "/people/me%40%E0%A4example.test", "/people/me%40example.test%", "/people/me%40example.test%E0%A4", "/people/me%zz%2540example.test", "/people/me\uFF20example.test", "/people/me\uFE6Bexample.test", "/people/me%EF%B9%ABexample.test", "/docs/%E2%9C%93-done", "/people/me%2540example.test", "/people/me%252540example.test", "/docs/100%2525", "/lab/people/me@example.test", "/lab/people/me%40example.test", "/@scope/pkg", "/a%20b/100%", "/people/jane.roe@example.test%", "/people/jane.roe@example.test%zz", "/people/jane.roe@example.test%E0%A4", "/people/jane.roe%40example.test%zz", "/people/jane.roe%2540example.test%", "/u/me%252525252540example.test", "/u/me%25252525252540example.test", "/people/me%", "/u/me%40Example.test%3Ftoken%3Dfixture", "/u/me%40Example.test%253Ftoken", "/u/me%40a%3Fx/more/stuff", "/docs/a%3Fb=c"];
 
 describe("the Lab footer page view carries the same referrer and path as the library cleans", () => {
 	it.each(REFERRERS)("referrer %j", (referrer) => {
@@ -70,6 +70,9 @@ describe("the Lab footer page view carries the same referrer and path as the lib
 		["/u/me@example.test%", "/u/:bad"],
 		["/u/me%25252525252540example.test", "/u/:bad"],
 		["/people/jane.roe@example.test%zz", "/people/:bad"],
+		["/u/me%40Example.test%3Ftoken%3Dfixture", "/u/Example.test"],
+		["/u/me%40Example.test%253Ftoken", "/u/Example.test"],
+		["/u/me%40a%3Fx/more/stuff", "/u/a"],
 	])("path %j is sent as %j", (pathname, expected) => {
 		expect(posted("", pathname).path).toBe(expected);
 	});

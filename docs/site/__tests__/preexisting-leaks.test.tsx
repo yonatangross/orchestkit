@@ -132,6 +132,11 @@ describe("leak 1: the cookieless PostHog event carries no user name in its path 
 		["a double-encoded user name in $current_url", { $current_url: "https://orchestkit.dev/people/me%2540Example.test" }, { $current_url: "https://orchestkit.dev/people/Example.test" }],
 		["a double-encoded user name in $pathname", { $pathname: "/people/me%2540Example.test" }, { $pathname: "/people/Example.test" }],
 		["the session-entry URL is dropped", { $session_entry_url: "https://orchestkit.dev/people/me%40Example.test?q=1" }, {}],
+		// Codex on fdcd8f5b: an encoded ? ends the path, in every address property of the cookieless SDK too.
+		["an encoded query mark in $pathname", { $pathname: "/u/me%40Example.test%3Ftoken%3Dfixture" }, { $pathname: "/u/Example.test" }],
+		["an encoded query mark in path", { path: "/u/me%40Example.test%3Ftoken%3Dfixture" }, { path: "/u/Example.test" }],
+		["an encoded query mark in $current_url", { $current_url: "https://orchestkit.dev/u/me%40Example.test%3Ftoken%3Dfixture" }, { $current_url: "https://orchestkit.dev/u/Example.test" }],
+		["a double-encoded query mark in $pathname", { $pathname: "/u/me%40Example.test%253Ftoken" }, { $pathname: "/u/Example.test" }],
 		["the control: a plain URL loses only its query", { $current_url: "https://orchestkit.dev/docs?q=1" }, { $current_url: "https://orchestkit.dev/docs" }],
 		["the control: a path with no user name", { $pathname: "/docs/skills" }, { $pathname: "/docs/skills" }],
 		["the control: a host is not a path", { $host: "me@example.test" }, { $host: "me@example.test" }],
@@ -158,10 +163,10 @@ describe("leak 2: an encoded user name in a path", () => {
 		["a truncated UTF-8 escape after the e-mail: dropped whole as :bad", "/people/me%40example.test%E0%A4", "/people/:bad"],
 		["an encoded @ in the same run as a truncated escape: dropped whole as :bad", "/people/me%40%E0%A4example.test", "/people/:bad"],
 		// Codex on 52c148d8, MUST 2: what stays after the user name must not turn into a query, a fragment or a slash.
-		["an encoded question mark after the e-mail", "/u/me%40Example.test%3Ftoken%3Dfixture", "/u/Example.test%3Ftoken=fixture"],
-		["an encoded number sign after the e-mail", "/u/me%40Example.test%23frag", "/u/Example.test%23frag"],
+		["an encoded question mark after the e-mail", "/u/me%40Example.test%3Ftoken%3Dfixture", "/u/Example.test"],
+		["an encoded number sign after the e-mail", "/u/me%40Example.test%23frag", "/u/Example.test"],
 		["an encoded slash after the e-mail", "/u/me%40a%2Fb", "/u/a%2Fb"],
-		["a double-encoded question mark after the e-mail", "/u/me%2540Example.test%253Ftoken", "/u/Example.test%3Ftoken"],
+		["a double-encoded question mark after the e-mail", "/u/me%2540Example.test%253Ftoken", "/u/Example.test"],
 		["a malformed escape before a double-encoded e-mail: dropped whole as :bad", "/people/%zzme%2540example.test", "/people/:bad"],
 		// Opus NIT: the fullwidth and the small commercial at sign, literal and encoded, are read as an at sign.
 		["a fullwidth at sign", "/people/me\uFF20example.test", "/people/example.test"],

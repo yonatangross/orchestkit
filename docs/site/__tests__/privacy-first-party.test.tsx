@@ -101,8 +101,14 @@ describe("/privacy names the first-party stream", () => {
 	it("says exactly which part of the address is kept before you choose", () => {
 		const t = pageText();
 		expect(t).toContain("the page address without its query string or fragment");
-		expect(t).toContain("only utm_source, utm_medium and utm_campaign are kept");
-		expect(t).toContain("letters, digits, dash and underscore, at most 64 characters");
+		expect(t).toContain("only utm_source and utm_medium are kept");
+		expect(t).toContain("each only when its value is on a short list");
+		expect(t).toContain("utm_campaign, utm_content, utm_term and every other part of the address are dropped");
+		expect(t).not.toContain("utm_campaign are kept");
+		expect(t).toContain("sources: google, bing, duckduckgo, linkedin, x, twitter, facebook, instagram, reddit, hn, github, newsletter, email, youtube");
+		expect(t).toContain("media: cpc, social, email, referral, organic, newsletter, display, video");
+		expect(t).toContain('any other value is sent as "other"');
+		expect(t).not.toContain("letters, digits, dash and underscore, at most 64 characters");
 		expect(t).not.toContain("including any campaign tag in the link you arrived by");
 	});
 
