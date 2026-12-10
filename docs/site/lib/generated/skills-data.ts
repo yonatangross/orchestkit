@@ -1730,8 +1730,8 @@ export const SKILLS: Record<string, SkillMeta> = {
   "mcp-visual-output": {
     "name": "mcp-visual-output",
     "description": "Renders MCP tool JSON results as dashboards via @json-render/mcp (stat grids, tables, badges). Use when a result reads better visually. Not for building the server.",
-    "version": "1.1.0",
-    "sha256": "17232b2d90635ccc772e67148cf3b7ee23a498b0dab54797dbfeea967c9cac2a",
+    "version": "1.1.1",
+    "sha256": "d5436feac0aa1ff6f5bc69638b014be2ecce633395204485639baff0a5661e8e",
     "author": "OrchestKit",
     "tags": [
       "mcp",
