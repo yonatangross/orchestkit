@@ -125,7 +125,9 @@ export function stripAddressDetails(text: string): string {
 		const firstSlash = token.indexOf("/");
 		for (let mark = token.search(/[?#]/); mark >= 0; ) {
 			const before = token.slice(0, mark);
-			const addressLike = (firstSlash >= 0 && firstSlash < mark) || DOTTED_HOST.test(before.slice(-300));
+			// A dotted host ends in a letter or digit, so the regex only runs when the character before the mark is one.
+			const addressLike =
+				(firstSlash >= 0 && firstSlash < mark) || (/[A-Za-z0-9]/.test(token[mark - 1] ?? "") && DOTTED_HOST.test(before.slice(-300)));
 			const rest = token.slice(mark + 1);
 			if (addressLike && trailingWrapping(rest).length !== rest.length) return cutAddressToken(token);
 			const next = rest.search(/[?#]/);
