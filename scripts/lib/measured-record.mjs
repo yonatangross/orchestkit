@@ -162,7 +162,7 @@ export function validateRecord(record) {
   // Rule 8: the after value names the ref that shipped, a sha and not a branch name.
   if (!SHA.test(String(record.ref_after ?? ""))) problems.push("ref_after must be a hex commit sha");
 
-  if (record.reviewed_by !== undefined && !isText(record.reviewed_by)) problems.push("reviewed_by must be a non-empty string");
+  if (record.reviewed_by !== undefined && !/^[A-Za-z0-9][A-Za-z0-9-]{0,38}$/.test(String(record.reviewed_by))) problems.push("reviewed_by must be a handle (letters, digits and hyphens, no spaces)");
 
   return { ok: problems.length === 0, problems };
 }

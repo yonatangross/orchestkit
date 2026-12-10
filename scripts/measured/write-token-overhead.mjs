@@ -25,10 +25,17 @@ const MEASURER = "tests/performance/skill-listing-measure.py";
 const CAP = 260;
 const CONTROL_CASE = "a 300 byte description must be counted as over the 260 byte cap";
 
-function fail(message, code = 1) {
-  process.stderr.write(`write-token-overhead: ${message}\n`);
-  process.exit(code);
+// A refusal is thrown, not exited, so main can clean up its scratch directories before the process ends.
+class Refusal extends Error {
+  constructor(message, code) {
+    super(message);
+    this.code = code;
+  }
 }
+function fail(message, code = 1) {
+  throw new Refusal(message, code);
+}
+const scratchDirs = [];
 
 function parseArgs(argv) {
   const options = {};
@@ -66,11 +73,11 @@ function resolveSha(repo, ref) {
 // Export the two paths we need from a commit into a fresh scratch directory.
 function exportRef(repo, sha) {
   const dir = mkdtempSync(join(tmpdir(), "ork-token-measure-"));
+  scratchDirs.push(dir);
   try {
     const tar = git(repo, ["archive", "--format=tar", sha, "src/skills", MEASURER]);
     execFileSync("tar", ["-x", "-C", dir], { input: tar, stdio: ["pipe", "ignore", "pipe"] });
   } catch (error) {
-    rmSync(dir, { recursive: true, force: true });
     return fail(`cannot export ${sha.slice(0, 10)}: ${String(error.stderr ?? error.message).trim().split("\n")[0]}`);
   }
   return dir;
@@ -110,7 +117,7 @@ function digestOf(dir) {
   return createHash("sha256").update(readFileSync(join(dir, MEASURER))).digest("hex");
 }
 
-function main() {
+function build() {
   const options = parseArgs(process.argv.slice(2));
   for (const key of Object.keys(options)) if (!KNOWN.has(key)) fail(`unknown option --${key}`, 2);
   for (const key of ["before-ref", "after-ref", "out-dir", "tolerance", "min-delta", "tolerance-set-on", "tolerance-set-at"]) {
@@ -122,52 +129,63 @@ function main() {
 
   const beforeDir = exportRef(repo, beforeSha);
   const afterDir = exportRef(repo, afterSha);
-  let record;
-  try {
-    const before = measure(beforeDir, listSkillFiles(beforeDir));
-    const after = measure(afterDir, listSkillFiles(afterDir));
-    const observed = runControl(afterDir);
-    const digestBefore = digestOf(beforeDir);
-    const digest = digestOf(afterDir);
+  const before = measure(beforeDir, listSkillFiles(beforeDir));
+  const after = measure(afterDir, listSkillFiles(afterDir));
+  // The control runs on the measurer at BOTH refs: a before measurer that cannot see the planted fault would
+  // publish a drop it invented, and that is exactly the case where --rebaselined lets the two measurers differ.
+  const controlBefore = runControl(beforeDir);
+  const controlAfter = runControl(afterDir);
+  if (controlBefore !== 1) fail(`control failed on the before measurer: it counted ${controlBefore} over-cap skills in the planted case, expected 1. No record written.`);
+  if (controlAfter !== 1) fail(`control failed on the after measurer: it counted ${controlAfter} over-cap skills in the planted case, expected 1. No record written.`);
+  const digestBefore = digestOf(beforeDir);
+  const digest = digestOf(afterDir);
 
-    record = {
-      metric: typeof options.metric === "string" ? options.metric : "skill listing size",
-      unit: "bytes",
-      before: before.total,
-      after: after.total,
-      better: "lower",
-      basis: "measured",
-      source: "token-overhead",
-      n: 1,
-      n_expected: 1,
-      runs: 1,
-      spread: 0,
-      control: { case: CONTROL_CASE, expected: 1, observed, passed: observed === 1 },
-      tolerance: options.tolerance,
-      min_delta: Number(options["min-delta"]),
-      tolerance_set_on: options["tolerance-set-on"],
-      tolerance_set_at: options["tolerance-set-at"],
-      instrument: {
-        name: "skill-listing-measure.py",
-        version_reported: `sha256:${digest.slice(0, 12)}`,
-        digest,
-        digest_before: digestBefore,
-        ...(options.rebaselined === true ? { rebaselined: true } : {}),
-      },
-      status: "measured",
-      measured_at: new Date().toISOString().replace(/\.\d+Z$/, "Z"),
-      ref_before: beforeSha.slice(0, 10),
-      ref_after: afterSha.slice(0, 10),
-      ...(typeof options["reviewed-by"] === "string" ? { reviewed_by: options["reviewed-by"] } : {}),
-    };
-  } finally {
-    rmSync(beforeDir, { recursive: true, force: true });
-    rmSync(afterDir, { recursive: true, force: true });
+  const measuredAt = new Date().toISOString().replace(/\.\d+Z$/, "Z");
+  // The tolerance commit must exist and be older than the run: rule 5 is checked here, not only claimed.
+  const named = /\b([0-9a-f]{7,40})\b/.exec(options["tolerance-set-at"]);
+  let toleranceCommit = null;
+  if (named) {
+    try {
+      toleranceCommit = git(repo, ["rev-parse", "--verify", "--quiet", `${named[1]}^{commit}`], { encoding: "utf8" }).trim();
+    } catch {
+      toleranceCommit = null;
+    }
   }
+  if (!toleranceCommit) fail(`--tolerance-set-at does not resolve to a commit in this repository (${options["tolerance-set-at"]}). No record written.`);
+  const committedAt = Number(git(repo, ["log", "-1", "--format=%ct", toleranceCommit], { encoding: "utf8" }).trim()) * 1000;
+  if (!Number.isFinite(committedAt) || committedAt > Date.parse(measuredAt)) fail("the --tolerance-set-at commit is not older than the run. No record written.");
 
-  if (record.control.passed !== true) {
-    fail(`control failed: the measurer counted ${record.control.observed} over-cap skills in the planted case, expected 1. No record written.`);
-  }
+  const record = {
+    metric: typeof options.metric === "string" ? options.metric : "skill listing size",
+    unit: "bytes",
+    before: before.total,
+    after: after.total,
+    better: "lower",
+    basis: "measured",
+    source: "token-overhead",
+    n: 1,
+    n_expected: 1,
+    runs: 1,
+    spread: 0,
+    control: { case: `${CONTROL_CASE}, by the measurer at each ref`, expected: [1, 1], observed: [controlBefore, controlAfter], passed: controlBefore === 1 && controlAfter === 1 },
+    tolerance: options.tolerance,
+    min_delta: Number(options["min-delta"]),
+    tolerance_set_on: options["tolerance-set-on"],
+    tolerance_set_at: options["tolerance-set-at"],
+    instrument: {
+      name: "skill-listing-measure.py",
+      version_reported: `sha256:${digest.slice(0, 12)}`,
+      digest,
+      digest_before: digestBefore,
+      ...(options.rebaselined === true ? { rebaselined: true } : {}),
+    },
+    status: "measured",
+    measured_at: measuredAt,
+    ref_before: beforeSha.slice(0, 10),
+    ref_after: afterSha.slice(0, 10),
+    ...(typeof options["reviewed-by"] === "string" ? { reviewed_by: options["reviewed-by"] } : {}),
+  };
+
   const verdict = validateRecord(record);
   if (!verdict.ok) fail(`the record is invalid, so nothing was written: ${verdict.problems.join("; ")}`);
 
@@ -177,10 +195,22 @@ function main() {
 
   const outDir = resolve(options["out-dir"]);
   mkdirSync(outDir, { recursive: true });
-  const file = join(outDir, `${record.measured_at.slice(0, 10)}-token-overhead-${record.ref_after}.json`);
+  const file = join(outDir, `${record.measured_at.slice(0, 10)}-token-overhead-${record.ref_before}-${record.ref_after}.json`);
   if (existsSync(file)) fail(`${file.split("/").pop()} already exists; a record is never overwritten`);
   writeFileSync(file, text, { flag: "wx" });
   process.stdout.write(`${file.split("/").pop()}\n`);
+}
+
+function main() {
+  try {
+    build();
+  } catch (error) {
+    if (!(error instanceof Refusal)) throw error;
+    process.stderr.write(`write-token-overhead: ${error.message}\n`);
+    process.exitCode = error.code;
+  } finally {
+    for (const dir of scratchDirs) rmSync(dir, { recursive: true, force: true });
+  }
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main();

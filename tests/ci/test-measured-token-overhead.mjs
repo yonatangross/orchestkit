@@ -82,17 +82,19 @@ function fixture({ measurer = "real" } = {}) {
   return { dir, before, after };
 }
 
-function run(dir, extra = [], { out = join(work, `out-${(counter += 1)}`) } = {}) {
+function run(dir, extra = [], { out = join(work, `out-${(counter += 1)}`), tmp = join(work, `tmp-${(counter += 1)}`) } = {}) {
+  mkdirSync(tmp, { recursive: true });
   const args = [
     WRITER, "--repo", dir, "--before-ref", "HEAD~1", "--after-ref", "HEAD", "--out-dir", out,
     "--tolerance", "listing shrinks by at least 20 bytes", "--min-delta", "20",
-    "--tolerance-set-on", "2026-12-09T08:00:00Z", "--tolerance-set-at", "commit 36eed928d5",
+    "--tolerance-set-on", "2026-12-09T08:00:00Z", "--tolerance-set-at", `commit ${git(dir, "rev-parse", "HEAD~1")}`,
     ...extra,
   ];
-  const result = spawnSync(process.execPath, args, { encoding: "utf8" });
+  const result = spawnSync(process.execPath, args, { encoding: "utf8", env: { ...process.env, TMPDIR: tmp } });
+  const leftovers = existsSync(tmp) ? readdirSync(tmp) : [];
   const files = existsSync(out) ? readdirSync(out) : [];
   const record = files.length === 1 ? JSON.parse(readFileSync(join(out, files[0]), "utf8")) : null;
-  return { status: result.status, stdout: result.stdout, stderr: result.stderr, out, files, record };
+  return { status: result.status, stdout: result.stdout, stderr: result.stderr, out, files, record, leftovers };
 }
 
 check("two refs become one valid record with the hand-computed totals", () => {
@@ -151,7 +153,7 @@ check("the number comes from the commit, not from the working tree", () => {
 check("the control passes and is recorded: a planted over-cap description is counted as over", () => {
   const { dir } = fixture();
   const { record } = run(dir);
-  assert.deepEqual(record.control, { case: "a 300 byte description must be counted as over the 260 byte cap", expected: 1, observed: 1, passed: true });
+  assert.deepEqual(record.control, { case: "a 300 byte description must be counted as over the 260 byte cap, by the measurer at each ref", expected: [1, 1], observed: [1, 1], passed: true });
 });
 
 check("a measurer that cannot see the planted fault is refused and nothing is written", () => {
@@ -161,6 +163,22 @@ check("a measurer that cannot see the planted fault is refused and nothing is wr
   assert.notEqual(status, 0);
   assert.match(stderr, /control failed/);
   assert.deepEqual(files, []);
+});
+
+check("a BEFORE measurer that cannot see the planted fault is refused even with --rebaselined (Opus MUST)", () => {
+  const blind = "import sys\nprint('TOTAL ' + str(159 * 10) + ' 0')\n";
+  const { dir } = fixture({ measurer: blind });
+  // put the real measurer at HEAD: before (HEAD~1) is blind, after (HEAD) is good, and the digests differ
+  put(dir, "tests/performance/skill-listing-measure.py", readFileSync(REAL_MEASURER, "utf8"));
+  git(dir, "add", ".");
+  git(dir, "commit", "-q", "-m", "good measurer");
+  const refused = run(dir, ["--before-ref", "HEAD~1", "--after-ref", "HEAD", "--rebaselined", "--tolerance-set-at", `commit ${git(dir, "rev-parse", "HEAD~2")}`]);
+  assert.notEqual(refused.status, 0, "a broken before measurer produced a record");
+  assert.match(refused.stderr, /control failed.*before/i);
+  assert.deepEqual(refused.files, []);
+  const converse = run(dir, ["--before-ref", "HEAD", "--after-ref", "HEAD~1", "--rebaselined", "--tolerance-set-at", `commit ${git(dir, "rev-parse", "HEAD~2")}`]);
+  assert.notEqual(converse.status, 0);
+  assert.match(converse.stderr, /control failed.*after/i);
 });
 
 check("a measurer that changed between the two refs is refused unless the run says it re-baselined", () => {
@@ -184,18 +202,62 @@ check("an unknown ref is refused and writes nothing (no zero is invented)", () =
   assert.deepEqual(files, []);
 });
 
+check("--tolerance-set-at must resolve to a real commit that is older than the run", () => {
+  const { dir } = fixture();
+  const unknown = run(dir, ["--tolerance-set-at", "commit deadbeefde"]);
+  assert.notEqual(unknown.status, 0);
+  assert.match(unknown.stderr, /tolerance-set-at.*does not resolve/i);
+  assert.deepEqual(unknown.files, []);
+  // a commit dated in the future is not older than the run
+  writeFileSync(join(dir, "future.txt"), "x\n");
+  const env = { ...process.env, GIT_COMMITTER_DATE: "2090-01-01T00:00:00Z", GIT_AUTHOR_DATE: "2090-01-01T00:00:00Z" };
+  assert.equal(spawnSync("git", ["add", "."], { cwd: dir }).status, 0);
+  assert.equal(spawnSync("git", ["-c", "commit.gpgsign=false", "-c", "user.name=t", "-c", "user.email=t@example.com", "commit", "-q", "-m", "future"], { cwd: dir, env }).status, 0);
+  const future = run(dir, ["--before-ref", "HEAD~2", "--after-ref", "HEAD~1", "--tolerance-set-at", `commit ${git(dir, "rev-parse", "HEAD")}`]);
+  assert.notEqual(future.status, 0);
+  assert.match(future.stderr, /not older than the run/i);
+  assert.deepEqual(future.files, []);
+  assert.equal(run(dir, ["--before-ref", "HEAD~2", "--after-ref", "HEAD~1"]).status, 0);
+});
+
+check("a refusal leaves no scratch directory behind", () => {
+  const { dir } = fixture();
+  const refused = run(dir, ["--after-ref", "HEAD~1", "--before-ref", "no-such-ref"]);
+  assert.notEqual(refused.status, 0);
+  assert.deepEqual(refused.leftovers, [], "a scratch dir was left in TMPDIR");
+  const blind = fixture({ measurer: "import sys\nprint('TOTAL 159 0')\n" });
+  const second = run(blind.dir);
+  assert.notEqual(second.status, 0);
+  assert.deepEqual(second.leftovers, [], "a scratch dir was left after a failed control");
+  // the failing export of the second ref happens after the first ref was already exported
+  const { dir: third } = fixture();
+  writeFileSync(join(third, "marker.txt"), "x\n");
+  git(third, "rm", "-q", "-r", "src/skills");
+  git(third, "commit", "-q", "-m", "drop skills");
+  const exportFail = run(third, ["--before-ref", "HEAD~2", "--after-ref", "HEAD"]);
+  assert.notEqual(exportFail.status, 0);
+  assert.deepEqual(exportFail.leftovers, [], "a scratch dir was left after a failing export");
+});
+
+check("a reviewer must look like a handle, not a machine or seat name with spaces", () => {
+  const { dir } = fixture();
+  assert.notEqual(run(dir, ["--reviewed-by", "y2g conductor 7"]).status, 0);
+  assert.equal(run(dir, ["--reviewed-by", "yonatan"]).status, 0);
+});
+
 check("a tolerance written after the run is refused and writes nothing", () => {
   const { dir } = fixture();
-  const { status, files, stderr } = run(dir, ["--tolerance-set-on", "2999-01-01T00:00:00Z"]);
+  const { status, files, stderr } = run(dir, ["--tolerance-set-on", "2090-01-01T00:00:00Z"]);
   assert.notEqual(status, 0);
   assert.match(stderr, /tolerance_set_on must be earlier than measured_at/);
   assert.deepEqual(files, []);
 });
 
-check("the file name carries the date, the source and the after sha", () => {
+check("the file name carries the date, the source and both shas, so two before refs for one after sha do not collide", () => {
   const { dir, after } = fixture();
   const { files } = run(dir);
-  assert.match(files[0], new RegExp(`^\\d{4}-\\d{2}-\\d{2}-token-overhead-${after.slice(0, 10)}\\.json$`));
+  const before = git(dir, "rev-parse", "HEAD~1");
+  assert.match(files[0], new RegExp(`^\\d{4}-\\d{2}-\\d{2}-token-overhead-${before.slice(0, 10)}-${after.slice(0, 10)}\\.json$`));
 });
 
 check("an existing record is never overwritten", () => {
