@@ -19,7 +19,15 @@ function kebab(event: string): string {
 describe("hook phases", () => {
   it("has one event page per registered hook event (non-empty floor)", () => {
     const events = registeredEvents().map(kebab).sort();
-    expect(events).toEqual(["elicitation", "post-tool-use", "pre-tool-use"]);
+    expect(events).toEqual([
+      "elicitation",
+      "post-tool-use",
+      "pre-compact",
+      "pre-tool-use",
+      "session-end",
+      "session-start",
+      "stop",
+    ]);
     expect(HOOK_EVENT_PAGES.map((e) => e.slug).sort()).toEqual(events);
   });
 
@@ -38,7 +46,7 @@ describe("hook phases", () => {
     const declared = HOOK_PHASES.flatMap((phase) => [...phase.slugs]);
     expect(declared.length).toBeGreaterThan(0);
     expect(declared.sort()).toEqual(HOOK_EVENT_PAGES.map((e) => e.slug).sort());
-    expect(HOOK_PHASES).toHaveLength(1);
+    expect(HOOK_PHASES).toHaveLength(2);
   });
 });
 
@@ -47,7 +55,8 @@ describe("isHookEventPage", () => {
     expect(isHookEventPage(["reference", "hooks", "pre-tool-use"])).toBe(true);
     expect(isHookEventPage(["reference", "hooks", "post-tool-use"])).toBe(true);
     expect(isHookEventPage(["reference", "hooks", "elicitation"])).toBe(true);
-    expect(isHookEventPage(["reference", "hooks", "session-end"])).toBe(false);
+    expect(isHookEventPage(["reference", "hooks", "session-end"])).toBe(true);
+    expect(isHookEventPage(["reference", "hooks", "user-prompt-submit"])).toBe(false);
     expect(isHookEventPage(["reference", "hooks"])).toBe(false);
     expect(isHookEventPage(["reference", "hooks", "spotlights"])).toBe(false);
     expect(isHookEventPage(["reference", "skills", "tdd"])).toBe(false);

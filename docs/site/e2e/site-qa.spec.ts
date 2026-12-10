@@ -124,7 +124,7 @@ test.describe("Site QA", () => {
 	test("the Installation page never breaks a command mid-word", async ({ page }) => {
 		await page.goto(DOCS_ROUTES[1]);
 		await expect(page.getByText("Click a chip")).toHaveCount(0);
-		const card = page.getByRole("button", { name: /^Copy claude plugin marketplace add/ }).first();
+		const card = page.getByRole("button", { name: /^Copy claude plugin install ork/ }).first();
 		await expect(card).toBeVisible();
 		expect(await card.evaluate(tokensSplitAcrossLines)).toEqual([]);
 		// And no card's command runs past its card, at every width where the

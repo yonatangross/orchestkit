@@ -242,12 +242,12 @@ Completed: 12/14 repos · paused: 2 · duration: 47 min
 
 - **Upstream**, `brainstorm` to design the spec, `visualize-plan` to ASCII-preview the DAG before dispatch.
 - **Downstream**, `verify` per repo after merge, `/status` for org-wide sweep, `/ci-debug` if a worker hits a CI red.
-- **Composes with**, `create-pr` (each worker calls into it), `github-operations` (bulk-update labels/milestones post-swarm).
+- **Composes with**, `create-pr` (each worker calls into it).
 
 ## What this skill does NOT do
 
 - Does not invent the spec. You write the spec; the skill executes it.
-- Does not perform schema migrations across DBs (use a single-repo skill plus `database-patterns`).
+- Does not perform schema migrations across DBs (use a single-repo skill).
 - Does not orchestrate **production deploys**, open PRs only; deploy is a separate gate (your deploy tooling).
 - Does not bypass repo PR gates: if a repo requires something in the PR body (for example a playground reference), the worker adds it.
 

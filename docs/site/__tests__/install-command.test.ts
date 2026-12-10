@@ -66,23 +66,17 @@ describe("plugin install command", () => {
 		expect(offenders).toEqual([]);
 	});
 
-	it("SITE.installCommand is the marketplace add + plugin install form", () => {
+	it("SITE.installCommand is the one-command --marketplace install form", () => {
 		expect(marketplace.plugins.map((p) => p.name)).toContain("ork");
-		expect(
-			SITE.installCommand.startsWith(
-				"claude plugin marketplace add yonatangross/orchestkit",
-			),
-		).toBe(true);
-		expect(SITE.installCommand).toContain(
-			`claude plugin install ork@${marketplace.name}`,
+		expect(SITE.installCommand).toBe(
+			"claude plugin install ork --marketplace yonatangross/orchestkit",
 		);
 		expect(SITE.installCommand).not.toMatch(/^claude install\b/);
 	});
 
 	it("the in-session slash commands match the documented flow", () => {
 		expect(SITE.installSlashCommands).toEqual([
-			"/plugin marketplace add yonatangross/orchestkit",
-			"/plugin install ork@orchestkit",
+			"/plugin install ork --marketplace yonatangross/orchestkit",
 		]);
 	});
 

@@ -370,9 +370,7 @@ describe("HostInstallPicker", () => {
 		expect(box).toBeTruthy();
 		// Labelled with the host, so a Cursor reader never mistakes it for theirs.
 		expect(within(box).getByText("Claude Code")).toBeTruthy();
-		// Two display lines, not one wrapped line with the $ in the middle.
-		expect(box.textContent).toContain("claude plugin marketplace add yonatangross/orchestkit");
-		expect(box.textContent).toContain("claude plugin install ork@orchestkit");
+		expect(box.textContent).toContain("claude plugin install ork --marketplace yonatangross/orchestkit");
 		const copy = within(box).getByRole("button", {
 			name: new RegExp(`copy ${SITE.installCommand.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`, "i"),
 		});
@@ -469,7 +467,7 @@ describe("HostInstallPicker", () => {
 
 	it("does not carry Copied over to the next host", async () => {
 		render(<HostInstallPicker />);
-		fireEvent.click(await screen.findByRole("button", { name: /^copy claude plugin marketplace add/i }));
+		fireEvent.click(await screen.findByRole("button", { name: /^copy claude plugin install ork --marketplace/i }));
 		await screen.findByRole("button", { name: /^copied /i });
 		fireEvent.click(screen.getByRole("link", { name: "Cursor" }));
 		const next = await screen.findByRole("button", { name: /copy yonatangross\/orchestkit to clipboard/i });

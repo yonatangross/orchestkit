@@ -468,6 +468,23 @@ jobs:
           build-plugins: 'false'
           ci-setup-flags: '--with-shellcheck'
 
+      # Playgrounds (html files under a playgrounds/ directory) added or changed in this
+      # PR must carry the OrchestKit generated-by header. Only the PR diff is checked, so
+      # older playgrounds do not fail main. The step lives in this job so it sits inside
+      # the required aggregate. This job has no path filter, so a PR that only edits the
+      # script still runs it.
+      - name: Playground header lint (PR diff)
+        if: ${{ github.event_name == 'pull_request' }}
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          # The checkout is a depth-1 merge commit whose two parents are cut off by the
+          # shallow boundary, so `origin/main...HEAD` finds no merge base until HEAD is
+          # fetched deeper too. One fetch with both refspecs: two back-to-back shallow
+          # fetches race git's auto maintenance ("shallow file has changed").
+          git fetch --no-tags --depth=200 origin "+refs/heads/${BASE_REF}:refs/remotes/origin/${BASE_REF}" "$(git rev-parse HEAD)"
+          python3 scripts/ci/check-playground-tag.py --base "origin/${BASE_REF}"
+
       - name: Run lint checks
         run: bash scripts/ci/ratchet-run.sh "Static Analysis Suite" bash tests/ci/lint.sh
 
@@ -856,8 +873,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # node:sqlite (M168 session registry, #2005) requires Node >= 22.5, so
-        # hooks no longer support Node 20. Matrix dropped to 22+ accordingly.
+        # The hook suite runs on 22 (vitest needs a newer Node than the hooks do). The hooks' own floor is
+        # MIN_NODE_MAJOR in src/hooks/bin/run-hook.mjs (#5682, Node 16): the "Runner smoke on the floor Node"
+        # steps below run the runner on it. The old note here said node:sqlite needed 22.5; the current
+        # bundles import no sqlite.
         node-version: ['22']
         shard: ['1/4', '2/4', '3/4', '4/4']
     steps:
@@ -884,6 +903,20 @@ jobs:
         shell: bash
         working-directory: src/hooks
         run: npx vitest run --reporter=verbose --shard=${{ matrix.shard }} --retry 2
+
+      # The hooks run on the user's own Node, not the suite's. Once, on shard 1: install the floor Node and
+      # start the real runner for every registered hook against the bundles built above (no vitest, no
+      # dependency). src/__tests__/bin/run-hook-node-floor.test.ts pins this step's Node to MIN_NODE_MAJOR.
+      - name: Runner smoke on the floor Node (install)
+        if: matrix.shard == '1/4'
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1  # v7.1.0
+        with:
+          node-version: '16'
+
+      - name: Runner smoke on the floor Node (run)
+        if: matrix.shard == '1/4'
+        shell: bash
+        run: node tests/hooks/node-floor-smoke.mjs
 
   # ============================================================================
   # STAGE 3: Security Tests (< 3m)

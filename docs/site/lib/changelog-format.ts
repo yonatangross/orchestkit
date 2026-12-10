@@ -1,6 +1,8 @@
 import type {
   ChangelogEntry,
   ChangelogSection,
+  ReleaseImpact,
+  ReleaseNoteEntry,
   SectionType,
 } from "@/lib/generated/changelog-data";
 
@@ -156,23 +158,6 @@ export function entryHeadline(items: string[]): string {
   return line.length > 96 ? `${line.slice(0, 93)}…` : line;
 }
 
-const DEFAULT_RATIONALE =
-  "Shipped in this release. Open the linked PR if you need the full rationale.";
-
-/** Rationale copy per commit scope. Icons come from the section category, never the scope. */
-const SCOPE_RATIONALE: Record<string, string> = {
-  build: "Release plumbing. Does not change plugin runtime behavior.",
-  ci: "CI gates. Protects the next push, not an already-open session.",
-  chore: "Housekeeping. No user-facing behavior change.",
-  docs: "Documentation only. Runtime behavior is unchanged.",
-  cc: "Claude Code version triage. Compatibility notes unless the bullet says otherwise.",
-  skills:
-    "A skill you invoke with /ork: changed. Re-read that skill page if you use it.",
-  hooks: "A lifecycle hook changed. Affects matching tool calls in every session.",
-  agents: "A specialist agent prompt or wiring changed.",
-  readme: "README or community copy. No runtime change.",
-};
-
 /** A commit's own leading emoji would compete with the legend glyph, so it is dropped. */
 const LEADING_EMOJI = /^(?:[\p{Extended_Pictographic}\u{1F1E6}-\u{1F1FF}][\u{FE0F}\u{200D}]*)+\s*/u;
 
@@ -181,7 +166,6 @@ export type ChangelogRef = { label: string; href: string };
 export type ParsedChange = {
   scope: string | null;
   title: string;
-  rationale: string;
   issues: ChangelogRef[];
   shas: ChangelogRef[];
 };
@@ -212,8 +196,7 @@ export function parseChangelogItem(raw: string): ParsedChange {
   const scopeMatch = titlePlain.match(/^([a-z][a-z0-9-]*)(?:\([^)]+\))?:\s*(.+)$/i);
   const scope = scopeMatch ? scopeMatch[1].toLowerCase() : null;
   const title = (scopeMatch ? scopeMatch[2] : titlePlain).replace(LEADING_EMOJI, "");
-  const rationale = (scope && SCOPE_RATIONALE[scope]) || DEFAULT_RATIONALE;
-  return { scope, title, rationale, issues, shas };
+  return { scope, title, issues, shas };
 }
 
 export type ReleaseMixItem = {
@@ -237,3 +220,71 @@ export function releaseItemCount(entry: ChangelogEntry): number {
 export const HOW_TO_READ = (
   Object.entries(CHANGELOG_CATEGORIES) as [ChangelogCategory, CategoryMeta][]
 ).map(([category, meta]) => ({ category, ...meta }));
+
+/**
+ * The impact tiers of a release with reviewed notes. Closed status set: each
+ * tier is a color token, an emoji and a word, never color alone.
+ */
+export const RELEASE_IMPACT: Record<
+  ReleaseImpact,
+  { emoji: string; label: string; textClass: string; swatch: string }
+> = {
+  breaking: { emoji: "🚨", label: "Breaking", textClass: "text-fd-error", swatch: "var(--color-fd-error)" },
+  notice: { emoji: "🔥", label: "You will notice", textClass: "text-fd-warning", swatch: "var(--color-fd-warning)" },
+  compat: { emoji: "⚠️", label: "Compatibility", textClass: "text-fd-info", swatch: "var(--color-fd-info)" },
+  hood: { emoji: "ℹ️", label: "Under the hood", textClass: "text-fd-muted-foreground", swatch: "var(--color-fd-muted-foreground)" },
+};
+
+export const IMPACT_ORDER: ReleaseImpact[] = ["breaking", "notice", "compat", "hood"];
+
+/** The first PR or issue number a changelog bullet links to, or null. */
+export function changelogItemPr(raw: string): string | null {
+  const ref = parseChangelogItem(raw).issues[0];
+  const m = ref?.label.match(/^#?(\d+)$/);
+  return m ? m[1] : null;
+}
+
+export type ImpactRow = {
+  pr: string | null;
+  title: string;
+  href: string | null;
+  note: ReleaseNoteEntry | null;
+};
+
+/**
+ * Joins a release's changelog bullets to its reviewed notes by PR number and
+ * groups them by impact. A bullet with no note keeps its own title and shows
+ * no prose. A bullet that has a PR but no key in the notes is grouped as
+ * "hood" when its commit prefix is plumbing, else as "notice".
+ */
+export function groupByImpact(entry: ChangelogEntry): Record<ReleaseImpact, ImpactRow[]> {
+  const out: Record<ReleaseImpact, ImpactRow[]> = { breaking: [], notice: [], compat: [], hood: [] };
+  const notes = entry.notes?.entries ?? {};
+  for (const section of entry.sections) {
+    for (const raw of section.items) {
+      const parsed = parseChangelogItem(raw);
+      const pr = changelogItemPr(raw);
+      const note = pr ? (notes[pr] ?? null) : null;
+      const impact: ReleaseImpact = note
+        ? note.impact
+        : isProductChangelogItem(raw) ? "notice" : "hood";
+      out[impact].push({
+        pr,
+        title: note?.title ?? parsed.title,
+        href: parsed.issues[0]?.href ?? null,
+        note,
+      });
+    }
+  }
+  const lead = entry.notes?.lead;
+  if (lead) for (const rows of Object.values(out)) rows.sort((a, b) => Number(b.pr === lead) - Number(a.pr === lead));
+  return out;
+}
+
+/** "major" for X.0.0, "minor" for X.Y.0, else "patch". */
+export function releaseKind(version: string): "major" | "minor" | "patch" {
+  const m = version.match(/^(\d+)\.(\d+)\.(\d+)/);
+  if (!m) return "patch";
+  if (m[2] === "0" && m[3] === "0") return "major";
+  return m[3] === "0" ? "minor" : "patch";
+}

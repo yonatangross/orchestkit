@@ -1,0 +1,351 @@
+{
+  "schemaVersion": 1,
+  "slug": "decision-skill-design",
+  "topic": "Fork playground:playground into a structured /ork:decision skill",
+  "category": "infra",
+  "createdAt": "2026-05-13",
+  "status": "open",
+  "owner": "yonatan",
+  "milestone": "M170 (proposed)",
+  "issues": [],
+  "supersedes": null,
+  "options": [
+    {
+      "id": "A",
+      "name": "Template + Generator (locked HTML)",
+      "summary": "Skill bundles one HTML template with placeholder slots, takes JSON input, renders a single .html file into the correct root. Pure file emission.",
+      "pros": [
+        "Simple",
+        "One file output",
+        "Easy to mental-model"
+      ],
+      "cons": [
+        "HTML is locked: re-running for schema-v2 re-renders all artifacts",
+        "Hard to hand-edit without breaking",
+        "Data and view coupled"
+      ]
+    },
+    {
+      "id": "B",
+      "name": "Markdown-first + Mermaid radar",
+      "summary": "Drop HTML entirely. Emit a single .md file with score tables + Mermaid radar chart. The catalog already indexes .md.",
+      "pros": [
+        "Renders on GitHub",
+        "Trivial to hand-edit",
+        "CMS-friendly long-term"
+      ],
+      "cons": [
+        "No tabs , single-scroll only",
+        "Glance-quality lower than HTML",
+        "Mermaid radar awkward"
+      ]
+    },
+    {
+      "id": "L",
+      "name": "Markdown + ASCII heat-map (visualize-plan reuse)",
+      "summary": "Reuse /ork:visualize-plan ASCII output. Emit single .md with heat maps + score table.",
+      "pros": [
+        "Leans on existing skill",
+        "Reversible",
+        "Hand-edit safe"
+      ],
+      "cons": [
+        "Less visual than HTML",
+        "Limited interactivity",
+        "Re-open rate lower"
+      ]
+    },
+    {
+      "id": "M",
+      "name": "Hybrid: JSON spec + thin HTML shell (RECOMMENDED)",
+      "summary": "Skill emits a <slug>/ folder: spec.json (data) + index.html (thin shell reading the JSON) + decision/issue/memory stubs. JSON is hand-editable; HTML re-renders defensively. Shareable mode embeds JSON inline as <script type=application/json>.",
+      "pros": [
+        "Data decoupled from view , schema v2 only touches JSON consumers",
+        "JSON is universal handoff for ork:brainstorm + CMS + NotebookLM",
+        "Hand-editable JSON in <80 lines for typical 4-option decision",
+        "CMS-ready: Phase (#3074) uploads spec.json directly",
+        "Shareable mode (inline JSON) for single-file portability"
+      ],
+      "cons": [
+        "Two files per decision = more drift surface (mitigate: validate together on emit)",
+        "JSON editing more tedious than direct HTML (mitigate: flat schema, doc fields)",
+        "Slight overhead vs single-file"
+      ]
+    },
+    {
+      "id": "N",
+      "name": "Pure SKILL.md prompt template (no code)",
+      "summary": "Comprehensive SKILL.md with structured prompts. Agent reads brainstorm output, writes the artifact. Zero code, max reversibility.",
+      "pros": [
+        "Tomorrow-ship",
+        "Most reversible",
+        "Zero maintenance"
+      ],
+      "cons": [
+        "Output drifts across model versions",
+        "No schema validation",
+        "Inconsistent over 6 months"
+      ]
+    },
+    {
+      "id": "C",
+      "name": "Storybook page (Patterns/Decisions/)",
+      "summary": "Make decision a Storybook story. React component + args. Sync via Storybook MCP, not file sync.",
+      "pros": [
+        "Real type safety",
+        "Reuses design system"
+      ],
+      "cons": [
+        "Heavy: cross-stack changes",
+        "Breaks 4-root sync convention",
+        "Storybook coupling"
+      ]
+    },
+    {
+      "id": "F",
+      "name": "Merge with /ork:brainstorm (--emit-playground flag)",
+      "summary": "No new skill. /ork:brainstorm gains --emit-playground that produces the decision artifact.",
+      "pros": [
+        "No new skill to maintain",
+        "Tightest coupling to brainstorm output"
+      ],
+      "cons": [
+        "Couples two unrelated concerns",
+        "Brainstorm becomes monolithic",
+        "Can't emit decision without brainstorming"
+      ]
+    }
+  ],
+  "dimensions": [
+    {
+      "id": "ttm",
+      "name": "TTM (ship tomorrow?)",
+      "weight": 1.0
+    },
+    {
+      "id": "reuse",
+      "name": "Reuses existing infra",
+      "weight": 1.0
+    },
+    {
+      "id": "compose",
+      "name": "Composability w/ ork:brainstorm",
+      "weight": 1.0
+    },
+    {
+      "id": "trail",
+      "name": "Decision-trail integrity",
+      "weight": 1.0
+    },
+    {
+      "id": "revers",
+      "name": "Reversibility (hand-edit safe)",
+      "weight": 1.0
+    },
+    {
+      "id": "drift",
+      "name": "Drift resistance @ 6mo",
+      "weight": 1.0
+    },
+    {
+      "id": "ergo",
+      "name": "Personal-ergonomic fit",
+      "weight": 1.0
+    },
+    {
+      "id": "maint",
+      "name": "Maintenance @ 6mo (v2 cost)",
+      "weight": 1.0
+    }
+  ],
+  "scores": {
+    "A": {
+      "ttm": 9,
+      "reuse": 8,
+      "compose": 8,
+      "trail": 9,
+      "revers": 6,
+      "drift": 7,
+      "ergo": 9,
+      "maint": 6
+    },
+    "B": {
+      "ttm": 9,
+      "reuse": 9,
+      "compose": 7,
+      "trail": 7,
+      "revers": 9,
+      "drift": 8,
+      "ergo": 6,
+      "maint": 8
+    },
+    "L": {
+      "ttm": 9,
+      "reuse": 9,
+      "compose": 7,
+      "trail": 7,
+      "revers": 9,
+      "drift": 7,
+      "ergo": 7,
+      "maint": 8
+    },
+    "M": {
+      "ttm": 8,
+      "reuse": 8,
+      "compose": 9,
+      "trail": 9,
+      "revers": 9,
+      "drift": 9,
+      "ergo": 9,
+      "maint": 9
+    },
+    "N": {
+      "ttm": 10,
+      "reuse": 7,
+      "compose": 8,
+      "trail": 8,
+      "revers": 10,
+      "drift": 5,
+      "ergo": 6,
+      "maint": 4
+    },
+    "C": {
+      "ttm": 5,
+      "reuse": 8,
+      "compose": 6,
+      "trail": 7,
+      "revers": 5,
+      "drift": 8,
+      "ergo": 7,
+      "maint": 6
+    },
+    "F": {
+      "ttm": 8,
+      "reuse": 9,
+      "compose": 10,
+      "trail": 8,
+      "revers": 7,
+      "drift": 6,
+      "ergo": 7,
+      "maint": 5
+    }
+  },
+  "composite": {
+    "A": 7.75,
+    "B": 7.88,
+    "L": 7.88,
+    "M": 8.75,
+    "N": 7.25,
+    "C": 6.5,
+    "F": 7.5
+  },
+  "recommended": "M",
+  "rationale": "M wins by decoupling data (JSON, hand-editable, machine-parsable, CMS-ready) from view (HTML shell, defensive read, shareable). Schema v2 only touches JSON consumers , the HTML shell stays the same. Composes natively with /ork:brainstorm Phase 5 output (already a scored-options table). Auto-anchors to the correct the playground index root based on category. Progressively unlocks Phase without v1 rework.",
+  "skillSurface": {
+    "name": "/ork:decision",
+    "location": "plugins/ork/skills/decision/",
+    "argsExamples": [
+      "/ork:decision new <slug> --category infra",
+      "/ork:decision from-brainstorm $CLAUDE_JOB_DIR/brainstorm.json",
+      "/ork:decision update <slug> --status decided --recommend M",
+      "/ork:decision share <slug>  # rebuilds inline-JSON variant for single-file send"
+    ],
+    "autoAnchorTable": [
+      {
+        "category": "infra",
+        "root": "docs/playgrounds/infra/<slug>/",
+        "syncSource": "docs"
+      },
+      {
+        "category": "dev",
+        "root": "docs/playgrounds/dev/<slug>/",
+        "syncSource": "docs"
+      },
+      {
+        "category": "client",
+        "root": "clients/<clientSlug>/playgrounds/<slug>/",
+        "syncSource": "clients"
+      },
+      {
+        "category": "finance",
+        "root": "finance/playgrounds/<slug>/",
+        "syncSource": "finance"
+      },
+      {
+        "category": "product",
+        "root": "docs/playgrounds/product/<slug>/",
+        "syncSource": "docs"
+      },
+      {
+        "category": "ops",
+        "root": "docs/playgrounds/ops/<slug>/",
+        "syncSource": "docs"
+      }
+    ],
+    "outputArtifacts": [
+      "<root>/spec.json         , canonical decision data",
+      "<root>/index.html        , thin HTML shell reading spec.json (or inline JSON in share mode)",
+      "<root>/decision.md       , stub for .claude/rules/decisions/YYYY-MM-DD-<slug>.md",
+      "<root>/issue.md          , GH issue body draft",
+      "<root>/memory.md         , one-line MEMORY.md entry stub"
+    ]
+  },
+  "filingPlan": {
+    "milestone": "M170 , Decision Playground Skill",
+    "totalHours": 14,
+    "issues": [
+      {
+        "id": "M170.1",
+        "title": "Skill skeleton: SKILL.md + templates/ + examples/",
+        "hours": 3
+      },
+      {
+        "id": "M170.2",
+        "title": "Schema v1 + JSON Schema validator (references/schema-v1.md)",
+        "hours": 2
+      },
+      {
+        "id": "M170.3",
+        "title": "index.html shell: tab tokens mined from cc-hooks-flag.html + defensive JSON loader",
+        "hours": 3
+      },
+      {
+        "id": "M170.4",
+        "title": "/ork:brainstorm composition: consume Phase 5 scored-options JSON",
+        "hours": 2
+      },
+      {
+        "id": "M170.5",
+        "title": "Decision/issue/memory stubs + auto-anchor router (category → root)",
+        "hours": 3
+      },
+      {
+        "id": "M170.6",
+        "title": "Dogfood on next real brainstorm; iterate on friction",
+        "hours": 1
+      }
+    ]
+  },
+  "devilsAdvocate": [
+    {
+      "concern": "Schema v2 requires backfill",
+      "mitigation": "Tag spec with schemaVersion; write migrator as part of v2 ship"
+    },
+    {
+      "concern": "Two files = drift surface",
+      "mitigation": "Skill validates both on emit; HTML shows error if JSON missing"
+    },
+    {
+      "concern": "JSON editing tedious",
+      "mitigation": "Flat schema, ≤80 lines typical; inline doc fields; --edit flag opens $EDITOR"
+    },
+    {
+      "concern": "Sharing requires bundle",
+      "mitigation": "--inline flag embeds JSON inside HTML for single-file portability"
+    },
+    {
+      "concern": "Design tokens drift",
+      "mitigation": "Shell uses CSS-token reset matching design/tokens/colors.css; refactor lands as one PR touching template only"
+    }
+  ]
+}

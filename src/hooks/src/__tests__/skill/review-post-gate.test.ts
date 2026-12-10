@@ -11,7 +11,7 @@
  * and 6059108928 (reviewer-estate-72).
  */
 
-import { describe, test, expect, beforeEach, afterEach, vi } from 'vitest';
+import { describe, test, expect, beforeAll, afterAll, beforeEach, afterEach, vi } from 'vitest';
 import { linkSync, mkdirSync, mkdtempSync, readdirSync, realpathSync, rmSync, statSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -19,13 +19,22 @@ import type { HookInput } from '../../types.js';
 import { reviewPostGate, isRawPost, readOptIn, resolveCommand, commandPaths, envConfigDirs, rawWriteReason, allowlistReason, gitConfigPrograms } from '../../skill/review-post-gate.js';
 import { execFileSync } from 'node:child_process';
 import { createTestContext } from '../fixtures/test-context.js';
+import { RAW_WRITE_COMMANDS } from '../fixtures/review-gate-raw-writes.js';
 import { linkCount, realPath } from '../../lib/real-path.js';
 
-// The fixture repo root /test/project does not exist on disk; every other dir
-// is checked for a .git at or above it for real (HOLD 6095687461 should 4).
-vi.mock('../../lib/repo-root.js', async (orig) => {
-  const actual = await orig<typeof import('../../lib/repo-root.js')>();
-  return { inGitRepo: (d: string, ...rest: Parameters<typeof actual.inGitRepo>[1][]) => d === '/test/project' || d.startsWith('/test/project/') || actual.inGitRepo(d, ...rest) };
+// The fixture repo root is a real git repo: a `.git` dir under a real dir, with nothing mocked, so the gate's repo
+// checks (HOLD 6095687461 should 4) run against the filesystem. It lives OUTSIDE the OS temp dir, as a project does:
+// the gate treats a path under the temp dir as temp, so a repo inside it would change what several cases assert.
+// The hooks package's own gitignored node_modules/.cache is the one writable place that is neither temp nor HOME.
+const repoCache = join(__dirname, '..', '..', '..', 'node_modules', '.cache');
+mkdirSync(repoCache, { recursive: true });
+const repoHome = realpathSync(mkdtempSync(join(repoCache, 'review-post-gate-repo-')));
+const ROOT = join(repoHome, 'project');
+beforeAll(() => {
+  mkdirSync(join(ROOT, '.git'), { recursive: true });
+});
+afterAll(() => {
+  rmSync(repoHome, { recursive: true, force: true });
 });
 
 let dir: string;
@@ -100,14 +109,13 @@ function transcript(chain: Entry[], extra: Entry[] = []): string {
   writeFileSync(p, `${lines.map((e) => JSON.stringify(e)).join('\n')}\n`);
   return p;
 }
-const ROOT = '/test/project'; // createTestContext()'s projectDir: the session project root
 function bash(command: string, transcriptPath?: string, toolUseId: string | undefined = TOOL, cwd: string | undefined = ROOT): HookInput {
   return { tool_name: 'Bash', session_id: 's', project_dir: dir, cwd, tool_input: { command }, transcript_path: transcriptPath, tool_use_id: toolUseId } as HookInput;
 }
 function denied(r: unknown): boolean {
   return (r as { hookSpecificOutput?: { permissionDecision?: string } }).hookSpecificOutput?.permissionDecision === 'deny';
 }
-const ctx = createTestContext();
+const ctx = createTestContext({ projectDir: ROOT }); // the session project root
 // createTestContext()'s pluginRoot is /test/plugin-root: the guard script is pinned to it.
 const GUARD = 'node /test/plugin-root/skills/review-pr/scripts/post-review.mjs --pr 4668 --event comment --body-file /tmp/r.md';
 const NONE = { post: false, postVerdict: false, prs: [] };
@@ -115,61 +123,7 @@ const NONE = { post: false, postVerdict: false, prs: [] };
 const GR = 'node /test/plugin-root/skills/review-pr/scripts/git-read.mjs';
 
 describe('raw writes are always denied, even with the full opt-in', () => {
-  const raw = [
-    'gh pr review 4668 --approve -b ok',
-    'gh pr comment 4668 --body-file r.md',
-    'cd x && gh pr review 4668 --comment -b "x"',
-    'bash -c "gh pr comment 4668 -b hi"',
-    'gh issue comment 4668 -b hi',
-    'gh api repos/o/r/pulls/4668/reviews -f event=COMMENT -f body=x',
-    'gh api -X POST repos/o/r/issues/4668/comments -f body=x',
-    'gh api --method PATCH repos/o/r/pulls/comments/9 -f body=x',
-    'gh api repos/o/r/pulls/4668/comments --input c.json',
-    "gh api graphql -f query='mutation { addPullRequestReview(input:{}) { clientMutationId } }'",
-    'curl -X POST -H "Authorization: token $T" https://api.github.com/repos/o/r/issues/4668/comments -d @c.json',
-    'gh -R o/r pr review 4668 --approve -b ok',
-    'gh --repo o/r issue comment 4668 -b hi',
-    'echo "$(gh pr comment 4668 -b hi)"',
-    'echo "`gh pr review 4668 --approve`"',
-    // (bce3afb6) a graphql body in a file, a read verb list, PATCH, close
-    'gh api graphql --method POST --input /tmp/request.json',
-    'gh api graphql -F query=@/tmp/q.graphql',
-    'curl -X POST https://api.github.com/graphql -d @/tmp/request.json',
-    'curl https://api.github.com/graphql --data-binary @/tmp/q.json',
-    'gh pr close 4668 --comment "closing"',
-    'gh api -X PATCH repos/o/r/pulls/4668 -f state=closed',
-    'gh api repos/o/r/pulls/4668 --method=PUT',
-    'gh pr merge 4668 --squash',
-    'gh pr edit 4668 --add-label x',
-    'gh release create v1',
-    '/usr/local/bin/gh pr comment 4668 -b hi',
-    // (HOLD 6060244278) combined short flags and httpie/xh
-    'curl -sSd @/tmp/b.json https://api.github.com/repos/o/r/issues/4668/comments',
-    'curl -sX POST https://api.github.com/repos/o/r/issues/4668/comments',
-    'curl -sXPOST https://api.github.com/repos/o/r/issues/4668/comments',
-    'http POST https://api.github.com/repos/o/r/issues/4668/comments body=x',
-    'https api.github.com/repos/o/r/issues/4668/comments body=x',
-    'xh post api.github.com/repos/o/r/issues/4668/comments body=x',
-    'curl -s https://api.github.com/repos/o/r/pulls/4668',
-    'gh api -iX POST repos/o/r/issues/4668/comments',
-    'gh api -iXPATCH repos/o/r/pulls/4668',
-    // (4f6ccf46) a command name the shell builds never spells gh
-    '$G pr review 4668 --approve -b ok',
-    '\\gh pr review 4668 --approve -b ok',
-    '"g"h pr review 4668 --approve -b ok',
-    "g''h pr comment 4668 -b hi",
-    '${GH:-gh} issue comment 4668 -b hi',
-    '$G api -X POST repos/o/r/issues/4668/comments',
-    '$G api graphql -f query=@/tmp/q',
-    // (HOLD 6064566045) quoting inside the verb, named and reproduced by the reviewer
-    "$G p''r rev''iew 4668 --approve -b ok",
-    '$G "pr" "comment" 4668 -b hi',
-    '$G p\\r c\\omment 4668 -b hi',
-    // (6c100648) a field flag glued to its value
-    'gh api repos/o/r/issues/4668/comments -fbody=x',
-    'gh api repos/o/r/issues/4668/comments -Fbody=@/tmp/b.md',
-    'gh api repos/o/r/issues/4668/comments --input=/tmp/b.json',
-  ];
+  const raw = RAW_WRITE_COMMANDS;
   for (const cmd of raw) {
     test(`deny: ${cmd}`, () => {
       const t = transcript([typed('4668 --post --post-verdict')]);
@@ -353,6 +307,13 @@ describe('the transcripts dir cannot be touched while the skill runs', () => {
     const t = transcript([typed('4668')]);
     for (const cmd of [`echo '{}' >> ${t}`, 'printf x >> ~/.claude/projects/p/abc.jsonl', 'cd ~/.claude/projects/p && printf x >> s.jsonl', 'cd "$HOME/.claude/projects" && ls']) {
       expect(denied(reviewPostGate(bash(cmd, t), ctx))).toBe(true);
+    }
+  });
+  // Only the transcript-in-command rule denies these: with it off, each is a plain read of a file in a temp dir.
+  test('Bash that reads the transcript file by its path: deny', () => {
+    const t = transcript([typed('4668')]);
+    for (const cmd of [`cat ${t}`, `head -1 ${t}`, `grep x ${t}`, `wc -l ${t}`, `jq . ${t}`, `ls ${t}`]) {
+      expect(denied(reviewPostGate(bash(cmd, t), ctx)), cmd).toBe(true);
     }
   });
   test('Write or Edit of a transcript file: deny; another file: allow', () => {
@@ -541,7 +502,7 @@ describe('(HOLD 6078660476) git grep pager flags, one interpreter rule, fail-clo
     for (const cmd of [
       // XREVIEW HOLD 6084895142: every inline interpreter or sh -c program now denies (see that block).
       // XREVIEW HOLD 6084895142: every inline interpreter or sh -c program now denies (see that block).
-      'node /test/plugin-root/skills/review-pr/scripts/collect-rules.mjs --repo /test/project',
+      `node /test/plugin-root/skills/review-pr/scripts/collect-rules.mjs --repo ${ROOT}`,
       'python3 /test/plugin-root/skills/review-pr/scripts/verdict_writeback.py "$CLAUDE_JOB_DIR"',
     ]) {
       expect(denied(reviewPostGate(bash(cmd, t), ctx))).toBe(false);
@@ -553,7 +514,7 @@ describe('(HOLD 6078660476) git grep pager flags, one interpreter rule, fail-clo
     delete process.env.CLAUDE_PLUGIN_ROOT;
     expect(denied(reviewPostGate(bash(`${GUARD} --post`, t), ctx))).toBe(true);
     const inProject = GUARD.replace('/test/plugin-root', ROOT);
-    expect(denied(reviewPostGate(bash(`${inProject} --post`, t), createTestContext({ pluginRoot: ROOT })))).toBe(true);
+    expect(denied(reviewPostGate(bash(`${inProject} --post`, t), createTestContext({ projectDir: ROOT, pluginRoot: ROOT })))).toBe(true);
   });
   test('Write or Edit of the script, or anything under the skill dir, is denied', () => {
     const t = transcript([typed('4668 --post')]);
@@ -614,7 +575,7 @@ describe('(HOLD 6078898557) the folded rule runs on every segment that is not a 
       'gh pr view https://github.com/o/r/pull/4668 --json title',
       'GH_PAGER=cat gh pr diff 4668',
       'gh api repos/o/r/pulls/4668/files --paginate',
-      'cd /test/project && git status',
+      `cd ${ROOT} && git status`,
       'mkdir -p /tmp/review && echo done',
       "cat > /tmp/review-4668.md <<'EOF'\n## Review\nSee https://github.com/o/r/pull/1, and gh pr view shows it.\nEOF",
       "cat > /tmp/review-4668.md <<'EOF'\n| file | note |\n|---|---|\n| a.ts | see (https://github.com/o/r/blob/x/a.ts); ok & done |\nEOF",
@@ -1228,7 +1189,7 @@ describe('(HOLD 6085261794) one path rule: separators, cwd from input.cwd and cd
     }
   });
   test('a plain cd denies too, under the allowlist (HOLD 6085798647: no cd)', () => {
-    for (const cmd of ['cd src && ls', 'cd /test/project/docs; ls', 'cd && ls']) {
+    for (const cmd of ['cd src && ls', `cd ${ROOT}/docs; ls`, 'cd && ls']) {
       expect(at(cmd), cmd).toBe(true);
     }
   });
@@ -1316,7 +1277,7 @@ describe('(HOLD 6085798647) ALLOWLIST: a Bash call passes only as simple read-on
       'cat src/x.ts | head -20',
       "awk '{print $1}' f.txt | sort | uniq -c",
       'wc -l src/x.ts 2>&1',
-      'node /test/plugin-root/skills/review-pr/scripts/collect-rules.mjs --repo /test/project',
+      `node /test/plugin-root/skills/review-pr/scripts/collect-rules.mjs --repo ${ROOT}`,
       'python3 /test/plugin-root/skills/review-pr/scripts/verdict_writeback.py "$CLAUDE_JOB_DIR"',
       'bash /test/plugin-root/skills/review-pr/scripts/resolve-target.sh 4668',
       'ls .claude',
@@ -1359,7 +1320,7 @@ describe('(HOLD 6085798647) ALLOWLIST: a Bash call passes only as simple read-on
       readOptIn,
       pluginRoot: () => '/test/plugin-root',
       home: () => '/Users/me',
-      realpath: (p: string) => (p.startsWith('/test/project/link') ? p.replace('/test/project/link', '/Users/me/.claude/projects') : p),
+      realpath: (p: string) => (p.startsWith(`${ROOT}/link`) ? p.replace(`${ROOT}/link`, '/Users/me/.claude/projects') : p),
     };
     expect(denied(reviewPostGate(bash('cat link/p/s.jsonl', tr()), ctx, deps))).toBe(true);
   });
@@ -1496,7 +1457,7 @@ describe('(conductor145 at 348161fb) a path is read only by a name the gate can 
     }
   });
   test('(should 5) an unresolved $CLAUDE_SKILL_DIR denies with a reason that names it', () => {
-    for (const cmd of ['bash $CLAUDE_SKILL_DIR/scripts/resolve-target.sh 4668', 'node ${CLAUDE_SKILL_DIR}/scripts/collect-rules.mjs --repo /test/project']) {
+    for (const cmd of ['bash $CLAUDE_SKILL_DIR/scripts/resolve-target.sh 4668', `node \${CLAUDE_SKILL_DIR}/scripts/collect-rules.mjs --repo ${ROOT}`]) {
       const r = reviewPostGate(bash(cmd, tr()), ctx) as { hookSpecificOutput?: { permissionDecision?: string; permissionDecisionReason?: string } };
       expect(r.hookSpecificOutput?.permissionDecision, cmd).toBe('deny');
       expect(r.hookSpecificOutput?.permissionDecisionReason, cmd).toMatch(/CLAUDE_SKILL_DIR/);
@@ -1509,7 +1470,7 @@ describe('(HOLD 6087117284) script arguments, jq input, unquoted $NAME, link the
   const at = (cmd: string) => denied(reviewPostGate(bash(cmd, tr()), ctx));
   const S = '/test/plugin-root/skills/review-pr/scripts';
   test('must 1: verdict_writeback.py takes only "$CLAUDE_JOB_DIR" or a temp dir', () => {
-    for (const cmd of [`python3 ${S}/verdict_writeback.py /test/project/review`, `python3 ${S}/verdict_writeback.py review`, `python3 ${S}/verdict_writeback.py /Users/me/.claude`, `python3 ${S}/verdict_writeback.py "$HOME"`]) {
+    for (const cmd of [`python3 ${S}/verdict_writeback.py ${ROOT}/review`, `python3 ${S}/verdict_writeback.py review`, `python3 ${S}/verdict_writeback.py /Users/me/.claude`, `python3 ${S}/verdict_writeback.py "$HOME"`]) {
       expect(at(cmd), cmd).toBe(true);
     }
     for (const cmd of [`python3 ${S}/verdict_writeback.py "$CLAUDE_JOB_DIR"`, `python3 ${S}/verdict_writeback.py /tmp/review-4668`]) {
@@ -1517,10 +1478,10 @@ describe('(HOLD 6087117284) script arguments, jq input, unquoted $NAME, link the
     }
   });
   test('should 4: collect-rules.mjs reads only this repo and the real home', () => {
-    for (const cmd of [`node ${S}/collect-rules.mjs --repo /opt/other/repo`, `node ${S}/collect-rules.mjs --repo /test/project --home /opt/other`, `node ${S}/collect-rules.mjs --repo /test/project --base-ref x --no-such-flag`]) {
+    for (const cmd of [`node ${S}/collect-rules.mjs --repo /opt/other/repo`, `node ${S}/collect-rules.mjs --repo ${ROOT} --home /opt/other`, `node ${S}/collect-rules.mjs --repo ${ROOT} --base-ref x --no-such-flag`]) {
       expect(at(cmd), cmd).toBe(true);
     }
-    for (const cmd of [`node ${S}/collect-rules.mjs --repo /test/project`, `node ${S}/collect-rules.mjs --repo /test/project --standards --default-branch main --pr-base main`, `node ${S}/collect-rules.mjs --repo /test/project --no-user`]) {
+    for (const cmd of [`node ${S}/collect-rules.mjs --repo ${ROOT}`, `node ${S}/collect-rules.mjs --repo ${ROOT} --standards --default-branch main --pr-base main`, `node ${S}/collect-rules.mjs --repo ${ROOT} --no-user`]) {
       expect(at(cmd), cmd).toBe(false);
     }
   });
@@ -1572,7 +1533,7 @@ describe('(own check at c91d5000) a flag value is read the way the parser reads 
     for (const cmd of [`node ${S}/collect-rules.mjs --repo /`, `node ${S}/collect-rules.mjs --repo /test`]) {
       expect(at(cmd), cmd).toBe(true);
     }
-    expect(at(`node ${S}/collect-rules.mjs --repo /test/project`)).toBe(false);
+    expect(at(`node ${S}/collect-rules.mjs --repo ${ROOT}`)).toBe(false);
   });
 });
 
@@ -1833,7 +1794,7 @@ describe('(HOLD 6095191454) config that runs a command is not writable; git path
     }
     // The --standards pass reads the default-branch rules with a GET instead.
     expect(at('gh api repos/o/r/contents/.github/review-standards.md?ref=main --jq .content')).toBe(false);
-    const collect = 'node /test/plugin-root/skills/review-pr/scripts/collect-rules.mjs --repo /test/project --standards --default-branch main';
+    const collect = `node /test/plugin-root/skills/review-pr/scripts/collect-rules.mjs --repo ${ROOT} --standards --default-branch main`;
     expect(at(`${collect} --github-repo o/r`)).toBe(false);
     for (const bad of ['o/../r', 'o', '-x/r']) expect(at(`${collect} --github-repo ${bad}`), bad).toBe(true);
   });
@@ -2187,7 +2148,7 @@ describe('(HOLD 6096088108) no temp write into a work tree; repo walk bounds; sc
   test('should 3: a skill script call takes no variable but the writeback job dir', () => {
     const S = '/test/plugin-root/skills/review-pr/scripts';
     const at = (cmd: string) => denied(reviewPostGate(bash(cmd, tr()), ctx));
-    for (const cmd of [`bash ${S}/resolve-target.sh "$GH_TOKEN"`, `node ${S}/collect-rules.mjs --repo /test/project "$X"`]) {
+    for (const cmd of [`bash ${S}/resolve-target.sh "$GH_TOKEN"`, `node ${S}/collect-rules.mjs --repo ${ROOT} "$X"`]) {
       expect(at(cmd), cmd).toBe(true);
     }
     expect(at(`bash ${S}/resolve-target.sh 4668`)).toBe(false);

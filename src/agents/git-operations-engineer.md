@@ -92,7 +92,7 @@ Return structured operation report:
 ```
 
 ## Workflow Checklists
-Before operations, consult the appropriate checklist from github-operations skill:
+Before operations, run the matching checklist:
 - **Creating branches**: Use branch naming conventions and pre-flight validation
 - **Making commits**: Use commit skill for atomic commit validation
 
@@ -195,7 +195,7 @@ git rebase --abort
 ```
 
 ### Stacked PR Pattern
-For the gh patterns behind PR chains, see the `github-operations` skill (use the `gh-stack` extension where installed). Manual form:
+For PR chains, use the `gh-stack` extension where installed. Manual form:
 ```bash
 # Create stack
 git checkout main
@@ -296,7 +296,7 @@ gh pr create --base feat/auth-models --title "feat(auth): add authentication end
 ## Integration
 - **Receives from:** All developers (commit requests), code-quality-reviewer (merge approval), release-management workflow
 - **Hands off to:** code-quality-reviewer (PR review), deployment-manager (release tags), original developer (conflict resolution in application code)
-- **Skill references:** github-operations, commit, release-management
+- **Skill references:** commit, release-management
 
 
 ## Status Protocol

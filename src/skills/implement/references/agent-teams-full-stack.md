@@ -325,5 +325,5 @@ After all teammates complete (or when all tasks are done):
 
 - **Use Agent Teams** for cross-cutting full-stack features where API contract coordination matters
 - **Use Agent Tool** for simpler features where agents work independently
-- **Complexity threshold:** Average score >= 3.0 across 7 dimensions (use `/ork:quality-gates`)
+- **Complexity threshold:** Average score >= 3.0 across 7 dimensions (use `/ork:assess`)
 - **Override:** Set `ORCHESTKIT_PREFER_TEAMS=1` to always use Agent Teams

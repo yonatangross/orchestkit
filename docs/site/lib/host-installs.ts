@@ -16,8 +16,7 @@ export type HostInstallSpec = {
 	commands: string[];
 	/**
 	 * Clipboard payload when it should differ from the displayed lines. Claude
-	 * Code shows its two commands one per line but copies the `&&` one-liner,
-	 * so a failed marketplace add stops before the install runs.
+	 * Code is one command now, so display and copy match.
 	 */
 	copy?: string;
 	/** Show a `$` prefix. Off for marketplace slugs and slash commands. */
@@ -37,7 +36,7 @@ export const HOST_INSTALLS: readonly HostInstallSpec[] = [
 		href: "/docs/getting-started/claude-code",
 		what: "Full ork plugin: skills, agents, hooks.",
 		where: "Paste in a terminal.",
-		commands: SITE.installCommand.split(" && "),
+		commands: [SITE.installCommand],
 		copy: SITE.installCommand,
 		prompt: true,
 		then: { label: "Then run", commands: ["/ork:setup"], prompt: false },

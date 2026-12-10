@@ -2,7 +2,7 @@
 name: doctor
 license: MIT
 compatibility: "Claude Code 2.1.336+. The xhigh effort warning (Category 14) needs 2.1.111+, which the floor covers."
-description: "Diagnoses OrchestKit and project health: manifests, hooks, skills, agents, MCP servers, CC version and permissions, with severity and remedies. Use for doctor checks or pre-release health. Not CC's built-in /doctor."
+description: "Diagnoses OrchestKit and project health: manifests, hooks, skills, agents, MCP servers, CC version and permissions. Use for doctor checks or pre-release health. Not CC's built-in /doctor."
 argument-hint: "[--verbose]"
 context: inherit
 user-invocable: true
@@ -162,6 +162,10 @@ doctor --json    # Machine-readable for CI
 | **15. Sandbox Posture** | CC Bash-sandbox on/off across all four settings scopes + `/sandbox` nudge (opt-in, Bash-only; info-level). **15b**: bounded read-only query of the macOS unified log for recent `Sandbox` deny events via `scripts/check-sandbox-violations.sh` (warn-level; fail-closed when the log query itself is denied; explicit skip off macOS) | load `references/sandbox-posture.md` |
 | **16. Operator Settings Posture** | Controls a plugin bundle **cannot** carry, so they exist only if the operator wrote them: credential-read `permissions.deny` rules (defence in depth: `pretool/read/credential-read-guard` already covers the `Read` tool), the `sandbox` block incl. `network.deniedDomains` (the egress guard only `ask`s on the upload shape; a plain GET abstains), and `CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS` (ork's own `agent-teams.ts` gates on it). Since CC 2.1.257 it also reports `permissions.blockReadsOutsideWorkingDirectories` and warns when it is true without `~/.claude` in `additionalDirectories` (the reads ork skills make outside the project would be refused, not prompted). Since #3877 it also names a project-scope `sandbox.enabled: false` that overrides a user-scope `true` (`sandbox_override`, project file:line and user file:line; the project file wins and Bash runs unsandboxed). Since CC 2.1.299 to 2.1.305 it also reports unattended-lane posture under `unattended`: an `idleCompaction: false` scope (warned) and, with `CLAUDE_CODE_RETRY_WATCHDOG` on, each missing watchdog cap (offered). Since #3835 the audit is a script: `bash ${CLAUDE_SKILL_DIR}/scripts/check-operator-permissions.sh <project_dir> --json` (exit 0 all payload rules enforced, 1 missing with the remedy, 2 could-not-observe); the remedy is setup phase 3.6, consent-gated. Warn-level; prints the JSON to paste | load `references/settings-posture.md` |
 
+> **Update leftovers (sub-check of Environment, #5683):** after an update, `bash ${CLAUDE_SKILL_DIR}/scripts/check-update-leftovers.sh` lists what stayed behind, read only: `ORK_*` keys in the user settings `env` block that the current version no longer mentions (`DEAD-ENV`), older cached ork versions with sizes (`OLD-VERSION`, marked HELD when a running process names the folder), and `~/.claude/rules/antipatterns.md` (`STALE-RULE`: older versions wrote it, none does since #5646). It removes nothing; offer the list as "safe to remove" and say a version not marked HELD can still be in use by a session the check cannot see. Exit 0 clean, 1 findings, 2 could not observe.
+
+> **Orphaned processes (sub-check of Environment, #3198):** `bash ${CLAUDE_SKILL_DIR}/scripts/check-orphan-processes.sh --mcp-json .mcp.json` counts live `claude` sessions (`--session-id` or `--resume`) and MCP server processes, compares them with declared servers times sessions, flags a ratio above 1.5 (`LEAK`), and lists `RECLAIMABLE` MCP-family processes whose parent is init, older than 30 minutes, with under 5 s of CPU. It targets a process family by one shared pattern, never age plus idleness alone, never lists a claude session, and kills nothing: report the lines and let the operator end them. Exit 0 clean, 1 findings, 2 could not observe.
+
 > **Why Check 16 exists at all:** `plugins-reference.md:858` says "Only the `agent` and `subagentStatusLine` keys are currently supported" in a plugin's bundled `settings.json`. Everything else ork used to declare there was inert, so the protection it looked like it shipped was never in force. Check 16 is the replacement: detect the gap in a scope CC really reads, then hand the operator the exact JSON. The `ork:configure` skill, section *Operator-Scope Settings*, carries the paste-ready blocks, staged loose-then-strict per #3424; the full JSON is in `../configure/references/operator-scope-settings.md`.
 
 ### Category 14: Effort/Model Compatibility (CC 2.1.111+)
@@ -226,6 +230,8 @@ Every category reports an explicit **pass / warn / fail** status, and every warn
 > **CC 2.1.152+**: For non-plugin **skills** in a skill directory (`~/.claude/skills/` or `.claude/skills/`), run `/reload-skills` to re-scan without restarting — the skill analogue of `/reload-plugins`.
 >
 > **CC 2.1.268+**: `/plugin` install, enable and disable take effect when the menu closes, so `/reload-plugins` is no longer needed after them.
+>
+> **CC 2.1.339+**: Newly installed plugins load in an open session on their own, including ones installed by `claude plugin install` in another terminal or by a SessionStart hook. Run `/reload-plugins` after an install only on a host older than 2.1.339.
 
 ## Chain: Deeper Audit
 
@@ -241,7 +247,6 @@ Every category reports an explicit **pass / warn / fail** status, and every warn
 
 - `ork:configure` - Configure plugin settings
 - `ork:telemetry-inspect` - Audit the telemetry/analytics pipeline after a clean structural check
-- `ork:quality-gates` - CI/CD integration
 - `security-scanning` - Comprehensive audits
 
 ## References

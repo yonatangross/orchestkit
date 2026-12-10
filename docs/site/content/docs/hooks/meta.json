@@ -6,6 +6,7 @@
     "architecture",
     "lifecycle-hooks",
     "safety-hooks",
+    "guard-scorecard",
     "memory-hooks",
     "writing-hooks",
     "...spotlights"

@@ -1,0 +1,175 @@
+{
+  "version": "11.0.0",
+  "reviewed": true,
+  "lead": "5665",
+  "summary": [
+    {
+      "label": "Smaller",
+      "text": "4 hooks in hooks.json (was 119), 58 skills (was 67), 29 agents (was 33), one plugin fewer."
+    },
+    {
+      "label": "Safer",
+      "text": "What stays is harm prevention. Nudges, context and telemetry hooks are gone."
+    },
+    {
+      "label": "Newer floor",
+      "text": "Claude Code 2.1.336 or later."
+    }
+  ],
+  "breaking": [
+    {
+      "what": "Claude Code older than 2.1.336 is no longer supported.",
+      "do": "Run `claude update`, then restart the session.",
+      "check": "`claude -v` prints 2.1.336 or higher.",
+      "flow": {
+        "floor": "2.1.336",
+        "checkCommand": "claude -v",
+        "updateCommand": "claude update"
+      },
+      "links": [
+        {
+          "label": "Upgrade notes",
+          "href": "/docs/whats-new-v11"
+        },
+        {
+          "label": "Removed list",
+          "href": "https://github.com/yonatangross/orchestkit/blob/main/plugins/ork/REMOVED.md"
+        }
+      ]
+    }
+  ],
+  "counts": {
+    "source": "git tags v10.25.5 and v11.0.0",
+    "beforeLabel": "v10.25.5",
+    "afterLabel": "v11.0.0",
+    "metrics": [
+      {
+        "key": "hooks",
+        "label": "Hooks (hooks.json)",
+        "before": 119,
+        "after": 4,
+        "status": "measured"
+      },
+      {
+        "key": "skills",
+        "label": "Skills",
+        "before": 67,
+        "after": 58,
+        "status": "measured"
+      },
+      {
+        "key": "agents",
+        "label": "Agents",
+        "before": 33,
+        "after": 29,
+        "status": "measured"
+      },
+      {
+        "key": "plugins",
+        "label": "Plugins (marketplace)",
+        "before": 7,
+        "after": 6,
+        "status": "measured"
+      },
+      {
+        "key": "tokens",
+        "label": "Always-on tokens",
+        "before": null,
+        "after": null,
+        "status": "not-measured"
+      }
+    ]
+  },
+  "measured": null,
+  "entries": {
+    "5665": {
+      "impact": "notice",
+      "title": "Hooks cut to the ones that prevent harm",
+      "note": "Secret, destructive, network egress and clean-install guards stay, with the elicitation guard and the review-pr post gate. Advice, nudges, context injection and telemetry hooks are gone.",
+      "do": "Nothing, unless a script reads `.claude/HANDOFF.md`: nothing writes it any more.",
+      "viz": {
+        "kind": "bars",
+        "from": 119,
+        "to": 4,
+        "unit": "hooks"
+      }
+    },
+    "5654": {
+      "impact": "notice",
+      "title": "ork-extras plugin removed",
+      "note": "swarm-migrate and distributed-systems now live in ork.",
+      "do": "With ork or ork-alpha: nothing. Only ork-extras: run `/plugin install ork@orchestkit`. Stable users get them at the next stable pin.",
+      "viz": {
+        "kind": "bars",
+        "from": 7,
+        "to": 6,
+        "unit": "plugins"
+      }
+    },
+    "5666": {
+      "impact": "notice",
+      "title": "3 skills and 4 agents cut",
+      "note": "Skills: competitive-analysis, issue-progress-tracking, market-sizing. Agents: accessibility-specialist, ai-safety-auditor, security-layer-auditor, demo-producer (the demo-producer skill stays).",
+      "do": "Use a kept agent instead. About 500 tokens less always-on context.",
+      "viz": {
+        "kind": "chips",
+        "items": [
+          "-3 skills",
+          "-4 agents"
+        ]
+      }
+    },
+    "5656": {
+      "impact": "notice",
+      "title": "6 hidden skills deleted",
+      "note": "architecture-decision-record, architecture-patterns, design-system-tokens, error-analysis, errors, react-server-components-framework. No agent, hook or router could load them.",
+      "do": "Nothing.",
+      "viz": {
+        "kind": "chips",
+        "items": [
+          "-6 skills"
+        ]
+      }
+    },
+    "5655": {
+      "impact": "notice",
+      "title": "Agent and hook pages show how to call them",
+      "note": "Agent pages get an Invoke block and Related Agents. Hook event pages get a Fires on block and Previous and Next links.",
+      "do": "Nothing."
+    },
+    "5653": {
+      "impact": "compat",
+      "title": "Claude Code 2.1.339 adopted",
+      "note": "No hook change needed. One hook (headless-responder) is not verified on 2.1.339.",
+      "do": "Nothing."
+    },
+    "5662": {
+      "impact": "hood",
+      "title": "Support floor bump 2.1.332 to 2.1.336 (see Breaking)"
+    },
+    "5651": {
+      "impact": "hood",
+      "title": "prune-playgrounds opens its PR and no longer nests copies"
+    },
+    "5669": {
+      "impact": "hood",
+      "title": "CI installs Claude Code 2.1.336, stale floor comments fixed"
+    },
+    "5674": {
+      "impact": "hood",
+      "title": "PR check fails on a private client codename"
+    },
+    "5670": {
+      "impact": "hood",
+      "title": "Each CI job holds its own warnings baseline"
+    },
+    "5672": {
+      "impact": "hood",
+      "title": "Build (CI) installs the packed npm tarballs"
+    },
+    "5667": {
+      "impact": "hood",
+      "title": "Weekly release train (Sunday 06:00 UTC), leaner PR gates"
+    }
+  }
+}

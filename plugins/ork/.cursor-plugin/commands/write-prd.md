@@ -1,7 +1,6 @@
 ---
-description: "Product Requirements Documents: 8-section template, user stories, acceptance criteria, go/no-go. Use when writing a PRD or user stories."
+description: "Writes a PRD: 8-section template, user stories, acceptance criteria. Use when asked to write a PRD or user stories. Not for a business case (use business-case)."
 argument-hint: "product name or feature"
-disable-model-invocation: true
 context: fork
 agent: product-strategist
 user-invocable: true

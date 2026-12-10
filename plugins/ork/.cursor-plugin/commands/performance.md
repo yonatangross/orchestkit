@@ -206,7 +206,6 @@ export default async function Page() {
 
 - `browser-tools` - Visual profiling with agent-browser + Portless
 - `caching` - Cache strategies for responses
-- `ork:database-patterns` - Query and index optimization
 
 ## Capability Details
 

@@ -206,7 +206,7 @@ Task: "Set up CI/CD for FastAPI backend"
 ## Integration
 - **Receives from:** backend-system-architect (build requirements), infrastructure-architect (deployment targets)
 - **Hands off to:** deployment-manager (for releases), security-auditor (scan results)
-- **Skill references:** devops-deployment, security-patterns, github-operations
+- **Skill references:** devops-deployment, security-patterns
 
 ## Delegation (CC 2.1.172+)
 

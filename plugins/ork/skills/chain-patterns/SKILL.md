@@ -346,3 +346,4 @@ Load on demand with `Read("references/<file>")`:
 - `ork:fix-issue` — Issue debugging and resolution pipeline
 - `ork:verify` — Post-implementation verification
 - `ork:brainstorm` — Design exploration pipeline
+- `/ork:conduct` — Run several lanes at once: briefs, ROLL reports, one rolling PR, review legs, handoff

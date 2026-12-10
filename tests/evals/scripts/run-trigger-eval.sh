@@ -12,7 +12,7 @@
 # Usage:
 #   npm run eval:trigger -- commit           # one skill
 #   npm run eval:trigger -- --all            # all skills with .eval.yaml
-#   npm run eval:trigger -- --tag core       # filter by tag
+#   npm run eval:trigger -- --all --tag core   # filter by tag (needs --all)
 #   npm run eval:trigger -- --reps 3         # override repetitions
 #   npm run eval:trigger -- --max-turns N    # override max turns (default 2)
 #   npm run eval:trigger -- --timeout N      # override timeout (seconds)
@@ -95,7 +95,7 @@ while [[ $# -gt 0 ]]; do
         --dry-run) DRY_RUN=true; shift ;;
         --force) FORCE_EVAL=true; shift ;;
         --help|-h)
-            echo "Usage: $0 [skill-name|--all] [--tag TAG] [--reps N] [--max-turns N] [--timeout N] [--dry-run] [--force]"
+            echo "Usage: $0 [skill-name|--all] [--tag TAG (needs --all)] [--reps N] [--max-turns N] [--timeout N] [--dry-run] [--force]"
             exit 0
             ;;
         -*) echo -e "${RED}Unknown option: $1${NC}"; exit 1 ;;
@@ -105,7 +105,7 @@ done
 
 if [[ -z "$SKILL_FILTER" ]]; then
     echo -e "${RED}Error: specify a skill name or --all${NC}"
-    echo "Usage: $0 [skill-name|--all] [--tag TAG] [--reps N] [--max-turns N] [--timeout N] [--dry-run]"
+    echo "Usage: $0 [skill-name|--all] [--tag TAG (needs --all)] [--reps N] [--max-turns N] [--timeout N] [--dry-run]"
     exit 1
 fi
 
@@ -202,8 +202,9 @@ $(echo -e "$SKILLS_CATALOG")"
         # The exit code is deliberately not the signal: `claude` can exit
         # non-zero and still emit a usable envelope, and can exit 0 with a dead
         # one. The structured_output probe below is strictly stronger.
-        run_with_timeout "$GEN_TIMEOUT" claude -p "$classification_prompt" \
+        run_lean run_with_timeout "$GEN_TIMEOUT" claude -p "$classification_prompt" \
             "${BARE_FLAG[@]}" \
+            ${LEAN_FLAGS[@]+"${LEAN_FLAGS[@]}"} \
             --model haiku \
             --system-prompt "$CLASSIFIER_SYSTEM_PROMPT" \
             --output-format json \
@@ -543,7 +544,10 @@ if [[ "$SKILL_FILTER" == "__all__" ]]; then
     for f in "$SKILLS_EVAL_DIR"/*.eval.yaml; do
         [[ -f "$f" ]] || continue
         if [[ -n "$TAG_FILTER" ]]; then
-            if yq -r ".tags[]" "$f" 2>/dev/null | grep -q "$TAG_FILTER"; then
+            # Capture first: `yq | grep -q` under pipefail drops a spec when grep
+            # exits early and yq dies of SIGPIPE (the memory spec went missing, #3000).
+            spec_tags="$(yq -r ".tags[]" "$f" 2>/dev/null)"
+            if grep -qxF "$TAG_FILTER" <<< "$spec_tags"; then
                 eval_files+=("$f")
             fi
         else
