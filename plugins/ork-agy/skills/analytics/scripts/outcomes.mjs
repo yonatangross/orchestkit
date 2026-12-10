@@ -179,10 +179,11 @@ export function gradeCommit(repo, since, started) {
     if (subjects.length === 0 || subjects.length > 50) return unknown;
     // Each commit's own patch is scanned for token shapes in the lines it ADDS. The endpoint diff would let a
     // token added in one commit and removed in the next cancel out; a commit that only removes one is not a fail.
-    for (const sha of git(repo, ["rev-list", "--no-merges", `${since}..HEAD`]).split("\n").filter(Boolean)) {
-      const added = git(repo, ["show", sha, "--format=", "--patch", "--no-textconv", "--no-ext-diff", "--no-show-signature"])
-        .split("\n").filter((line) => line.startsWith("+") && !line.startsWith("+++")).join("\n");
-      if (TOKEN_SHAPE.test(added)) patch = "token";
+    // Merge commits are scanned too: their combined diff holds the lines the merge itself introduced (in no parent).
+    for (const sha of git(repo, ["rev-list", `${since}..HEAD`]).split("\n").filter(Boolean)) {
+      const parents = Math.max(1, git(repo, ["rev-list", "--parents", "-n", "1", sha]).split(" ").length - 1);
+      const shown = git(repo, ["show", sha, "--format=", "--cc", "--patch", "--no-textconv", "--no-ext-diff", "--no-show-signature"]);
+      if (TOKEN_SHAPE.test(addedLines(shown, parents))) patch = "token";
     }
   } catch {
     return unknown;
@@ -192,22 +193,60 @@ export function gradeCommit(repo, since, started) {
   return pass;
 }
 
-// New-side line ranges per file from a unified diff.
+// The lines a patch adds, read hunk by hunk. A file header (`+++ b/x`) can only stand OUTSIDE a hunk, so a source
+// line that begins with `++` (shown as `+++...`) is content, not a header. `columns` is the number of parents:
+// a combined diff of a merge puts one marker column per parent, and a line counts as added only when every column
+// says `+` (the line is in no parent). A plain diff has one column.
+function addedLines(patch, columns = 1) {
+  const added = [];
+  let inHunk = false;
+  for (const line of patch.split("\n")) {
+    if (/^diff /.test(line)) {
+      inHunk = false;
+      continue;
+    }
+    if (/^@@/.test(line)) {
+      inHunk = true;
+      continue;
+    }
+    if (!inHunk) continue;
+    if (line.slice(0, columns) === "+".repeat(columns)) added.push(line.slice(columns));
+  }
+  return added.join("\n");
+}
+
+// New-side line ranges per file from a unified diff. Each hunk header says how many lines the hunk holds, and
+// exactly that many lines are skipped, so a content line that looks like a file header is never read as one.
 function diffRanges(diff) {
   const ranges = new Map();
   let file = null;
+  let oldLeft = 0;
+  let newLeft = 0;
   for (const line of diff.split("\n")) {
-    const target = /^\+\+\+ b\/(.+)$/.exec(line);
-    if (target) {
-      file = target[1];
-      if (!ranges.has(file)) ranges.set(file, []);
+    if (oldLeft > 0 || newLeft > 0) {
+      if (line.startsWith("\\")) continue;
+      if (line.startsWith("-")) oldLeft -= 1;
+      else if (line.startsWith("+")) newLeft -= 1;
+      else {
+        oldLeft -= 1;
+        newLeft -= 1;
+      }
       continue;
     }
-    const hunk = /^@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@/.exec(line);
-    if (hunk && file) {
-      const start = Number(hunk[1]);
-      const count = hunk[2] === undefined ? 1 : Number(hunk[2]);
-      ranges.get(file).push([start, start + Math.max(count, 1) - 1]);
+    const target = /^\+\+\+ (?:b\/(.+)|\/dev\/null)$/.exec(line);
+    if (target) {
+      file = target[1] ?? null;
+      if (file && !ranges.has(file)) ranges.set(file, []);
+      continue;
+    }
+    const hunk = /^@@ -\d+(?:,(\d+))? \+(\d+)(?:,(\d+))? @@/.exec(line);
+    if (hunk) {
+      oldLeft = hunk[1] === undefined ? 1 : Number(hunk[1]);
+      newLeft = hunk[3] === undefined ? 1 : Number(hunk[3]);
+      if (file) {
+        const start = Number(hunk[2]);
+        ranges.get(file).push([start, start + Math.max(newLeft, 1) - 1]);
+      }
     }
   }
   return ranges;
@@ -334,10 +373,13 @@ export function gradeWritePrd(prdPath, started) {
 }
 
 // ---- the record: a closed shape built from named fields ----
-// A time in milliseconds since the epoch is exactly 13 digits (2001 to 2286). A flag with no value, an empty
-// string, seconds, a tiny number or an exponent is rejected BEFORE any conversion, so it can never become 0 or 1 ms.
+// A time in milliseconds since the epoch is exactly 13 digits with no leading zero (2001 to 2286). A flag with no
+// value, an empty string, seconds, a tiny number, thirteen zeros or an exponent is rejected BEFORE any conversion,
+// so it can never become 0 or 1 ms; the converted value is checked against the same range as well.
 function strictMs(value) {
-  return typeof value === "string" && /^\d{13}$/.test(value) ? Number(value) : Number.NaN;
+  if (typeof value !== "string" || !/^[1-9]\d{12}$/.test(value)) return Number.NaN;
+  const ms = Number(value);
+  return ms >= 1e12 && ms < 1e13 ? ms : Number.NaN;
 }
 
 function bucket(startedMs, endedMs) {
@@ -444,9 +486,11 @@ function usage(message) {
 
 // One lock around "is consent active, then append" and around withdrawal, so a record cannot read `seats`, pause,
 // and append after another process withdrew and deleted the rows. The lock file holds its owner's pid and a
-// random token. It is broken only when that owner process is gone; a LIVE owner is never robbed, however old the
-// lock is. A lock with no readable owner (written an instant ago, or by something else) is broken by age alone,
-// after 30 seconds. On release only a lock that still carries this process's own token is removed.
+// random token (the previous release wrote the bare pid; both forms name an owner). It is broken only when that
+// owner process is gone; a LIVE owner is never robbed, however old the lock is. Age is used for one case only: an
+// EMPTY lock file, which no owner ever claimed. A lock with content but no readable owner is never broken, the
+// command fails after the wait and nothing is changed. A reused pid keeps a dead owner's lock held (it fails
+// closed, it never steals). On release only a lock that still carries this process's own token is removed.
 // Waiting longer than ORK_OUTCOMES_LOCK_WAIT_MS (default 5000) fails the command.
 function pidAlive(pid) {
   try {
@@ -477,11 +521,13 @@ export function withLock(dir, fn) {
       if (error.code !== "EEXIST") throw error;
       const seen = readLock(lock);
       if (seen === null) continue;
-      const owner = Number(/^(\d+):/.exec(seen)?.[1]);
-      let stale;
-      if (Number.isInteger(owner) && owner > 0) {
+      // The owner is a pid, alone (the previous release) or followed by `:token`.
+      const owner = Number(/^(\d+)(?::|\n|$)/.exec(seen)?.[1]);
+      let stale = false;
+      if (Number.isSafeInteger(owner) && owner > 0) {
         stale = !pidAlive(owner);
-      } else {
+      } else if (seen === "") {
+        // A lock file with no content was never claimed by an owner (a crash between create and write).
         try {
           stale = Date.now() - statSync(lock).mtimeMs > 30000;
         } catch {
@@ -572,6 +618,9 @@ function commandRecord(options) {
       process.stdout.write(`${JSON.stringify(buildRecord(skill, graded, options, null))}\n`);
       throw error;
     }
+  }
+  if (graded.basis === "caller_supplied") {
+    process.stderr.write("note: basis caller_supplied. The recorder did not verify that the PR or review exists; it checked the supplied file and local git only.\n");
   }
   process.stdout.write(`${JSON.stringify(record)}\n`);
 }

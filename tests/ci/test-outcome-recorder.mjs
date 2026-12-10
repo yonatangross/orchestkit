@@ -925,7 +925,7 @@ check("a withdrawal waits for the lock and then completes: setting off, rows gon
   assert.equal(result.rowsAfter, 0);
 });
 
-check("a lock that stays held makes the command fail without storing anything; a stale lock is broken", () => {
+check("a lock that stays held makes the command fail without storing anything; an old EMPTY lock is broken", () => {
   const analytics = scratch("analytics");
   const repo = repoWithCommit("feat: one");
   grant(analytics);
@@ -937,8 +937,13 @@ check("a lock that stays held makes the command fail without storing anything; a
   assert.equal(rowsIn(analytics).length, 0);
   const old = new Date(Date.now() - 120000);
   utimesSync(lock, old, old);
+  assert.notEqual(run(commitArgs(repo), { analytics, env: { ORK_OUTCOMES_LOCK_WAIT_MS: "300" } }).status, 0, "a lock with content but no readable owner was broken by age");
+  assert.equal(readFileSync(lock, "utf8"), "held\n");
+  // A lock file with no content was never claimed by an owner (a crash between create and write): age may break it.
+  writeFileSync(lock, "");
+  utimesSync(lock, old, old);
   assert.equal(run(commitArgs(repo), { analytics }).status, 0);
-  assert.equal(rowsIn(analytics).length, 1, "a stale lock must be broken");
+  assert.equal(rowsIn(analytics).length, 1, "an old empty lock must be broken");
   assert.equal(existsSync(lock), false);
 });
 
@@ -1331,6 +1336,124 @@ check("release removes only a lock this process wrote: a lock replaced by anothe
   withLock(dir, () => writeFileSync(lock, "999999999:someone-else\n"));
   assert.equal(existsSync(lock), true, "release removed a lock that belongs to another owner");
   assert.equal(readFileSync(lock, "utf8"), "999999999:someone-else\n");
+});
+
+// ---- Codex round 4 on 0bfb33df ----
+const PLANTED = "ghp_" + "a".repeat(36);
+
+// M1: the previous release wrote the owner as a bare pid. That is an owner too, and a live one is never robbed.
+check("a lock written by the previous release (bare pid, live owner) is never broken, however old it is", () => {
+  for (const content of [`${process.pid}\n`, `${process.pid}`]) {
+    const analytics = scratch("analytics");
+    const repo = repoWithCommit("feat: one");
+    grant(analytics);
+    const lock = join(analytics, "outcomes.lock");
+    writeFileSync(lock, content);
+    const old = new Date(Date.now() - 3600000);
+    utimesSync(lock, old, old);
+    const blocked = run(commitArgs(repo), { analytics, env: { ORK_OUTCOMES_LOCK_WAIT_MS: "300" } });
+    assert.notEqual(blocked.status, 0, `a live bare-pid lock ${JSON.stringify(content)} was broken`);
+    assert.equal(rowsIn(analytics).length, 0);
+    assert.equal(readFileSync(lock, "utf8"), content, "the lock was removed or replaced");
+  }
+});
+
+check("a bare-pid lock whose owner is gone is broken at once (control)", () => {
+  const analytics = scratch("analytics");
+  const repo = repoWithCommit("feat: one");
+  grant(analytics);
+  const dead = spawnSync(process.execPath, ["-e", "process.stdout.write(String(process.pid))"], { encoding: "utf8" }).stdout.trim();
+  writeFileSync(join(analytics, "outcomes.lock"), `${dead}\n`);
+  assert.equal(run(commitArgs(repo), { analytics, env: { ORK_OUTCOMES_LOCK_WAIT_MS: "2000" } }).status, 0);
+  assert.equal(rowsIn(analytics).length, 1);
+});
+
+// M3: thirteen digits is the shape; the value must also be a real time (not epoch zero).
+check("a start of thirteen zeros, or any 13 digits below the year 2001, is rejected", () => {
+  const dir = scratch("oldrepo3");
+  const env = { ...process.env, GIT_AUTHOR_DATE: "2020-01-01T00:00:00Z", GIT_COMMITTER_DATE: "2020-01-01T00:00:00Z" };
+  const sh = (...args) => { const r = spawnSync("git", ["-c", "commit.gpgsign=false", "-c", "user.name=t", "-c", "user.email=t@example.com", ...args], { cwd: dir, env, encoding: "utf8" }); assert.equal(r.status, 0, r.stderr); return r.stdout.trim(); };
+  sh("init", "-q", "-b", "main");
+  writeFileSync(join(dir, "a.txt"), "1\n");
+  sh("add", ".");
+  sh("commit", "-q", "-m", "chore: start");
+  const since = sh("rev-parse", "HEAD");
+  writeFileSync(join(dir, "b.txt"), "2\n");
+  sh("add", ".");
+  sh("commit", "-q", "-m", "feat: old");
+  const base = ["record", "--skill", "commit", "--repo", dir, "--since", since];
+  assert.equal(run([...base, "--started-ms", "0000000000000"]).record.outcome, "unknown", "epoch zero was accepted");
+  assert.equal(run([...base, "--started-ms", "0000000000001"]).record.outcome, "unknown");
+  assert.equal(run([...base, "--started-ms", "0999999999999"]).record.outcome, "unknown", "a 13 digit number below 1e12");
+  assert.equal(run([...base, "--started-ms", "1577836800000"]).record.outcome, "pass", "control: a real start before the commit");
+});
+
+// M4: parse the patch by hunk, not by line prefix, and look inside merge commits.
+check("commit: a source line that starts with ++ and holds a token is still a fail", () => {
+  const repo = repoWithCommit("feat: one");
+  writeFileSync(join(repo, "k.js"), `++counter; const key = "${PLANTED}";\n`);
+  git(repo, "add", ".");
+  git(repo, "commit", "-q", "-m", "feat: add counter");
+  assert.equal(run(["record", "--skill", "commit", "--repo", repo, "--since", sinceOf(repo)]).record.outcome, "fail", "the ++ line was read as a patch header");
+  const plain = repoWithCommit("feat: one");
+  writeFileSync(join(plain, "k.js"), "++counter; const key = 1;\n");
+  git(plain, "add", ".");
+  git(plain, "commit", "-q", "-m", "feat: add counter");
+  assert.equal(run(["record", "--skill", "commit", "--repo", plain, "--since", sinceOf(plain)]).record.outcome, "pass", "control: the same line without a token");
+});
+
+function mergeRepo(resolution) {
+  const repo = repoWithCommit("feat: one");
+  git(repo, "checkout", "-q", "-b", "side");
+  writeFileSync(join(repo, "side.txt"), "side\n");
+  git(repo, "add", ".");
+  git(repo, "commit", "-q", "-m", "feat: side work");
+  git(repo, "checkout", "-q", "planted-branch-name");
+  writeFileSync(join(repo, "main.txt"), "main\n");
+  git(repo, "add", ".");
+  git(repo, "commit", "-q", "-m", "feat: main work");
+  git(repo, "merge", "-q", "--no-ff", "--no-commit", "side");
+  if (resolution) writeFileSync(join(repo, "k.txt"), resolution);
+  git(repo, "add", ".");
+  git(repo, "commit", "-q", "-m", "feat: merge side work");
+  return repo;
+}
+check("commit: a token that first appears in a merge commit is a fail", () => {
+  const repo = mergeRepo(`key=${PLANTED}\n`);
+  assert.equal(run(["record", "--skill", "commit", "--repo", repo, "--since", sinceOf(repo)]).record.outcome, "fail", "a merge commit's own change was not scanned");
+  const clean = mergeRepo("key=ok\n");
+  assert.equal(run(["record", "--skill", "commit", "--repo", clean, "--since", sinceOf(clean)]).record.outcome, "pass", "control: a merge with clean content");
+  const bare = mergeRepo(null);
+  assert.equal(run(["record", "--skill", "commit", "--repo", bare, "--since", sinceOf(bare)]).record.outcome, "pass", "control: a merge with no resolution");
+});
+
+// M2: the grade says what it did not check.
+check("create-pr and review-pr grades say the PR or review was not verified; a commit grade does not", () => {
+  const repo = repoWithCommit("feat: one");
+  const commit = run(commitArgs(repo));
+  assert.doesNotMatch(commit.stderr, /caller_supplied/);
+  const pr = run(prCall({}));
+  assert.equal(pr.record.outcome, "pass");
+  assert.match(pr.stderr, /caller_supplied.*(not verified|did not verify)/i);
+  const doc = readFileSync(join(ROOT_DIR, "src/skills/analytics/references/outcomes.md"), "utf8");
+  assert.match(doc, /nonexistent PR|PR that does not exist|does not prove (that )?the PR exists/i, "outcomes.md does not state that a pass does not prove the PR exists");
+});
+
+check("review-pr: an added source line that looks like a file header does not move the later hunks to another file", () => {
+  const diff = [
+    "diff --git a/src/app.js b/src/app.js",
+    "--- a/src/app.js",
+    "+++ b/src/app.js",
+    "@@ -10,2 +10,3 @@ function x() {",
+    " context",
+    "+++ b/docs/x.md",
+    " context",
+    "@@ -30,1 +31,2 @@ function y() {",
+    " context",
+    "+added",
+  ].join("\n");
+  assert.equal(reviewOutcome("## Verdict: request-changes\n- issue (blocking): src/app.js:32 the guard is missing\n", diff), "pass", "a later hunk was attributed to the wrong file");
+  assert.equal(reviewOutcome("## Verdict: request-changes\n- issue (blocking): docs/x.md:32 the guard is missing\n", diff), "fail", "the fake header was believed");
 });
 
 console.log(`\n${failed === 0 ? "all" : "not all"} outcome-recorder checks passed (${failed} failed)`);
