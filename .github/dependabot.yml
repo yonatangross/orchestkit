@@ -88,9 +88,10 @@ updates:
     open-pull-requests-limit: 5
 
   # src/hooks moved to bun.lock (Bun move, step 4a): Renovate owns it (renovate.json).
-  # Dependabot cannot read a bun.lock. The vitest + @vitest/coverage-v8 pairing the old
-  # entry grouped (#3976) is NOT carried over by renovate.json yet: a split major would
-  # fail the frozen install with a resolver error.
+  # Dependabot cannot read a bun.lock. The old entry grouped vitest and @vitest/coverage-v8
+  # so a major moved them together (#3976). renovate.json has no rule for that, but Renovate's
+  # config:recommended groups monorepo packages of one upstream repository, which both of
+  # these are. Not observed on a live Renovate run yet.
 
   # ── npm: docs/site (Next.js docs site) ──────────────────────────────
   - package-ecosystem: "npm"

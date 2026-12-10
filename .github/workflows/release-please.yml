@@ -275,6 +275,7 @@ jobs:
       # node. Pinned by full SHA, same pin as ci.yml. No cache for the same reason
       # as the Node step above: a restored cache could be poisoned by a branch run.
       - name: Setup Bun for the bundle rebuild
+        id: setup-bun
         if: ${{ !cancelled() && github.event_name != 'push' }}
         uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6  # v2.2.0
         with:
@@ -284,8 +285,10 @@ jobs:
       - name: Rebuild hook bundles on the release PR
         # Runs even when the CHANGELOG refresh above failed (#5054): the two
         # steps own different files, and a failed refresh must not also skip
-        # the bundle rebuild.
-        if: ${{ !cancelled() && github.event_name != 'push' }}
+        # the bundle rebuild. It does NOT run when Setup Bun failed: another bun
+        # on PATH could otherwise build and push the bundles (Codex SHOULD, #5728);
+        # the failed setup step already fails the job, so the skip is never silent.
+        if: ${{ !cancelled() && github.event_name != 'push' && steps.setup-bun.outcome == 'success' }}
         # This step fails closed (#4174): a rebuild that did not happen must
         # not report success. Every hard failure below is an ::error:: + exit 1;
         # only the benign outcomes (no open PR, non-bot author, bundles already

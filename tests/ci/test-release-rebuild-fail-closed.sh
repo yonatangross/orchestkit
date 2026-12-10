@@ -46,6 +46,33 @@ PASS=0; FAIL=0
 ok()  { echo "  PASS: $1"; PASS=$((PASS + 1)); }
 bad() { echo "  FAIL: $1"; FAIL=$((FAIL + 1)); }
 
+# ----------------------------- 0b. the rebuild needs a successful Bun setup
+# Codex SHOULD on #5728. The rebuild step runs under !cancelled(), so a failed
+# Setup Bun step would not stop it, and a different bun on PATH could then build
+# and push bundles. The step must also require the setup's own outcome, and
+# Setup Bun must carry the id that condition reads.
+GATE="$(python3 - "$WF/release-please.yml" <<'PY'
+import sys, yaml
+wf = yaml.safe_load(open(sys.argv[1]))
+setup_id, cond = None, None
+for job in (wf.get("jobs") or {}).values():
+    for st in (job.get("steps") or []):
+        if not isinstance(st, dict):
+            continue
+        if str(st.get("uses", "")).startswith("oven-sh/setup-bun@"):
+            setup_id = st.get("id")
+        if st.get("name") == "Rebuild hook bundles on the release PR":
+            cond = str(st.get("if") or "")
+ok = bool(setup_id) and ("steps.%s.outcome == 'success'" % setup_id) in cond
+print("ok" if ok else "no|id=%s|if=%s" % (setup_id, cond))
+PY
+)"
+if [ "$GATE" = "ok" ]; then
+    ok "the rebuild step requires the Setup Bun step's outcome to be success"
+else
+    bad "the rebuild step does not require a successful Setup Bun (a failed setup could fall back to another bun on PATH): $GATE"
+fi
+
 # ------------------------------------------------ 0. no continue-on-error
 # The step's original failure mode was continue-on-error:true, which turned a
 # failed rebuild into a warning nobody reads. Assert the property
