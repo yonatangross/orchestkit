@@ -1,6 +1,6 @@
 // Builds anonymous-error-text.html: the shipped anonymousErrorType, anonymousMessageHash and anonymousStack (lib/analytics-consent-gate.ts) transpiled and
 // embedded in the page, so every output cell is the function's own answer, run in the browser. Run from docs/site:
-//   node ../fix--privacy-token-cut-before-path/build-page.mjs
+//   node ../fix--privacy-preexisting-leaks-main/build-page.mjs
 // enforced by docs/site/__tests__/playground-anonymous-error-text.test.ts: it fails when the embedded copy and the
 // source diverge.
 import fs from "node:fs";
@@ -32,8 +32,8 @@ const html = `<!doctype html>
 <meta charset="utf-8">
 <meta name="ork-lab-analytics" content="off">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>What an anonymous error report keeps of an address</title>
-<meta name="description" content="Every whitespace token of an anonymous error report is cut at its first ? or #, and credentials are removed. The shipped function runs in this page.">
+<title>What an anonymous error report keeps</title>
+<meta name="description" content="An anonymous error report sends no free text: the error type, a short hash of the message and the stack as file:line frames. The shipped functions run in this page.">
 <style>
 :root { color-scheme: light dark; --line: #8884; }
 body { font: 16px/1.5 ui-sans-serif, system-ui, sans-serif; max-width: 62rem; margin: 2rem auto; padding: 0 1rem; }

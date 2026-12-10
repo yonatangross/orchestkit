@@ -20,7 +20,7 @@ vi.mock("next/web-vitals", () => ({
 
 import { PageViewTracker } from "@/components/page-view-tracker";
 import { WebVitalsReporter } from "@/components/web-vitals-reporter";
-import { anonymousMessageHash, anonymousPath, stripAddressDetails, withConsentGate } from "@/lib/analytics-consent-gate";
+import { anonymousMessageHash, anonymousPath, withConsentGate } from "@/lib/analytics-consent-gate";
 import { anonymousPostHogEvent } from "@/lib/posthog-anonymous";
 
 const ANONYMOUS_STATES = [
@@ -287,22 +287,9 @@ describe("leak 4: a header-only privacy signal cleans the error text at the gate
 	});
 });
 
-// Opus on 52c148d8, MUST 2: the error text (message, stack) is cleaned like the path field is: an e-mail address written
-// %40 or %2540 inside a stack frame or a message is removed, in the browser and at the gate.
+// Opus on 52c148d8, MUST 2: an e-mail address written %40 or %2540 inside error text must not leave. An anonymous report
+// sends no free text at all now, so the gate row is the proof; the path rows above cover the decoding.
 describe("an encoded e-mail address in anonymous error text", () => {
-	it.each([
-		["a stack frame with an encoded e-mail", "at https://orchestkit.dev/people/me%40example.test:12:5", "at https://orchestkit.dev/people/example.test:12:5"],
-		["a message with a double-encoded e-mail", "Failed to load /people/me%2540example.test", "Failed to load /people/example.test"],
-		["a literal e-mail in a stack frame (as before)", "at https://orchestkit.dev/people/me@example.test:12:5", "at https://orchestkit.dev/people/example.test:12:5"],
-		["a fullwidth at sign in a message", "Failed to load /people/me\uFF20example.test", "Failed to load /people/example.test"],
-		["a malformed escape after the e-mail: cut at the first %", "at /people/me%40example.test%zz:1:2", "at /people/me"],
-		["a message with an encoded e-mail", "a /people/me%40Example.test", "a /people/Example.test"],
-		["the control: a percent sign that hides no e-mail", "took 100%25 of the time", "took 100%25 of the time"],
-		["the control: a plain stack frame", "at https://orchestkit.dev/docs:12:5", "at https://orchestkit.dev/docs:12:5"],
-	])("%s", (_name, input, expected) => {
-		expect(stripAddressDetails(input)).toBe(expected);
-	});
-
 	it("the gate sends no text of it for a header-only privacy signal", async () => {
 		const body = { project_id: "orchestkit", events: [{ name: "error", path: "/docs", referrer: "", properties: { message: "Failed to load /people/me%2540example.test", stack: "at https://orchestkit.dev/people/me%40example.test:12:5", name: "Error" } }] };
 		const seen = await handlerSees(body, { dnt: "1" }, "https://orchestkit.dev/api/analytics?consent=1");
