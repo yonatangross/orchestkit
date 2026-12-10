@@ -271,7 +271,13 @@ updates:
   # lockfile and break `npm ci`.
   - package-ecosystem: "npm"
     directories:
-      - "/mods/*"
+      # Listed one by one (Bun move, step 3): a mod that moves to bun.lock leaves this list in the
+      # same pull request. Renovate (renovate.json, bun manager) is the chosen owner of bun trees, so
+      # one bot owns each tree. mods/memory-lens moved first.
+      - "/mods/lesson-cards"
+      - "/mods/promote-lights"
+      - "/mods/prompt-enhancer"
+      - "/mods/secrets-veil"
     cooldown:
       default-days: 14
     schedule:
