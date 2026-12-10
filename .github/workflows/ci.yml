@@ -567,9 +567,10 @@ jobs:
         if: github.event_name != 'pull_request'
         run: bash .github/scripts/npm-audit-with-retry.sh .
 
-      - name: Audit hooks dependencies
-        if: github.event_name != 'pull_request'
-        run: bash .github/scripts/npm-audit-with-retry.sh src/hooks
+      # src/hooks moved to bun.lock (Bun move, step 4a): it has no package-lock.json, so an npm
+      # audit of it exits 1 ENOLOCK and stops this path before the OSV scan. The OSV scan below
+      # reads its bun.lock. tests/ci/test-ci-audit-non-pr-path.sh fails if a step here names a
+      # tree without a package-lock.json.
 
       # The bun.lock side of this job (Bun move, step 2). npm audit reads package-lock.json only, and
       # neither Dependabot's security updates nor the dependency graph read bun.lock, so a tree that
