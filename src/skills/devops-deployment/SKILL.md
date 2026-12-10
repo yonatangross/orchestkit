@@ -143,6 +143,14 @@ Key topics covered:
 - Multi-service setups, Railway CLI workflows
 - References: `references/railway-json-config.md`, `references/nixpacks-customization.md`, `references/multi-service-setup.md`
 
+### Floo Deployment
+**Load: `Read("references/floo-deployment.md")`**
+
+Key topics covered:
+- Deploying apps and managed Postgres to Floo through its remote MCP server (`https://api.getfloo.com/mcp`, OAuth or `FLOO_KEY` Bearer token)
+- Environment variables and secrets, scheduled jobs, file storage, sign-in
+- Post-deploy verification: health endpoint and logs before calling a deploy done
+
 ### Deployment Strategies
 **Load: `Read("references/deployment-strategies.md")`**
 
@@ -184,6 +192,7 @@ threshold, config or ordering decision, not the vendor tutorial.
 | Trivy severity filtering and scan configuration | https://trivy.dev/latest/docs/configuration/filtering/ (the house image-scan CI wiring stays in `references/docker-patterns.md`, the weekly-scan schedule and severity floor in `references/ork-delta.md`) |
 | CloudFront invalidation semantics and cost | https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/Invalidation.html (the sync-then-invalidate order stays in `references/ork-delta.md`) |
 | Pre-launch security, load-testing and monitoring checklists | `ork:security-patterns` (the deploy-day checklist stays in `references/checklists-and-templates.md`) |
+| Floo MCP server tools, auth and deploy mechanics | https://getfloo.com/docs/guides/mcp (the house deploy flow stays in `references/floo-deployment.md`) |
 
 ---
 
