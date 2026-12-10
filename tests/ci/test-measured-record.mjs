@@ -120,6 +120,18 @@ check("instrument digests that differ are refused unless the record says it re-b
   assert.equal(validateRecord(rebaselined).ok, true, problems(rebaselined));
 });
 
+check("a re-baselined record shows no delta: the digests differ, so one instrument did not read both sides (round 2 MUST)", () => {
+  const control = good();
+  assert.equal(publishDecision(control, PATCH).show, true, "control: the same record with matching digests must show its delta");
+  const rebaselined = mut((r) => { r.instrument.digest_before = "b".repeat(64); r.instrument.rebaselined = true; });
+  assert.equal(validateRecord(rebaselined).ok, true, problems(rebaselined));
+  const decision = publishDecision(rebaselined, PATCH);
+  assert.equal(decision.show, false, "a delta made by changing the instrument was shown");
+  assert.match(decision.reason, /digests differ/);
+  assert.match(decision.reason, /new baseline/);
+  for (const release of ["minor", "major"]) assert.equal(publishDecision({ ...rebaselined, reviewed_by: "reviewer-one" }, { release }).show, false, release);
+});
+
 check("an instrument with no digest is refused", () => {
   const record = mut((r) => { delete r.instrument.digest; });
   assert.match(problems(record), /instrument.digest must be a 64 character hex string/);

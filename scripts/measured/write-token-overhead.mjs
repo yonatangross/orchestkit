@@ -154,6 +154,9 @@ function build() {
   if (!toleranceCommit) fail(`--tolerance-set-at does not resolve to a commit in this repository (${options["tolerance-set-at"]}). No record written.`);
   const committedAt = Number(git(repo, ["log", "-1", "--format=%ct", toleranceCommit], { encoding: "utf8" }).trim()) * 1000;
   if (!Number.isFinite(committedAt) || committedAt > Date.parse(measuredAt)) fail("the --tolerance-set-at commit is not older than the run. No record written.");
+  // The two fields must agree: a commit made on a later day than --tolerance-set-on cannot be where it was set.
+  const setOnDay = /^(\d{4}-\d{2}-\d{2})/.exec(options["tolerance-set-on"]);
+  if (setOnDay && new Date(committedAt).toISOString().slice(0, 10) > setOnDay[1]) fail(`the --tolerance-set-at commit is dated after --tolerance-set-on (${setOnDay[1]}), so the two disagree. No record written.`);
 
   const record = {
     metric: typeof options.metric === "string" ? options.metric : "skill listing size",

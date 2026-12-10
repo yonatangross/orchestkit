@@ -87,7 +87,7 @@ function run(dir, extra = [], { out = join(work, `out-${(counter += 1)}`), tmp =
   const args = [
     WRITER, "--repo", dir, "--before-ref", "HEAD~1", "--after-ref", "HEAD", "--out-dir", out,
     "--tolerance", "listing shrinks by at least 20 bytes", "--min-delta", "20",
-    "--tolerance-set-on", "2026-12-09T08:00:00Z", "--tolerance-set-at", `commit ${git(dir, "rev-parse", "HEAD~1")}`,
+    "--tolerance-set-on", `${new Date().toISOString().slice(0, 10)}T00:00:00Z`, "--tolerance-set-at", `commit ${git(dir, "rev-parse", "HEAD~1")}`,
     ...extra,
   ];
   const result = spawnSync(process.execPath, args, { encoding: "utf8", env: { ...process.env, TMPDIR: tmp } });
@@ -193,6 +193,39 @@ check("a measurer that changed between the two refs is refused unless the run sa
   const allowed = run(dir, ["--before-ref", "HEAD~2", "--after-ref", "HEAD", "--rebaselined"]);
   assert.equal(allowed.status, 0, allowed.stderr);
   assert.equal(allowed.record.instrument.rebaselined, true);
+});
+
+check("a rebaselined run whose before measurer reads a different total passes the control but shows no delta (round 2 MUST, the reviewer's input)", () => {
+  // The before measurer counts the over-cap case correctly (so the planted control passes) but adds 5000 to the
+  // total. Without the publish rule this would publish a 5000 byte drop made entirely by the instrument change.
+  const inflated = readFileSync(REAL_MEASURER, "utf8").replace('print("TOTAL %d %d" % (total, over))', 'print("TOTAL %d %d" % (total + 5000, over))');
+  assert.notEqual(inflated, readFileSync(REAL_MEASURER, "utf8"), "the planted measurer was not planted");
+  const { dir } = fixture({ measurer: inflated });
+  put(dir, "tests/performance/skill-listing-measure.py", readFileSync(REAL_MEASURER, "utf8"));
+  git(dir, "add", ".");
+  git(dir, "commit", "-q", "-m", "real measurer");
+  const refused = run(dir, ["--before-ref", "HEAD~2", "--after-ref", "HEAD"]);
+  assert.notEqual(refused.status, 0, "the default path must still refuse a measurer change");
+  const written = run(dir, ["--before-ref", "HEAD~2", "--after-ref", "HEAD", "--rebaselined"]);
+  assert.equal(written.status, 0, written.stderr);
+  assert.equal(written.record.before, 159 + 5000, "the planted measurer did not inflate the before total");
+  assert.deepEqual(written.record.control.observed, [1, 1], "the planted control must pass on both measurers");
+  const decision = publishDecision(written.record, { release: "patch" });
+  assert.equal(decision.show, false, "a 5000 byte drop made by the instrument change was shown");
+  assert.match(decision.reason, /digests differ/);
+  // control: the same two trees read by ONE measurer (no change) still show the real 60 byte drop
+  const plain = fixture();
+  const shown = run(plain.dir);
+  assert.equal(publishDecision(shown.record, { release: "patch" }).show, true, "control: an honest delta must still show");
+});
+
+check("--tolerance-set-at must not name a commit dated after tolerance_set_on (round 2 NIT 1)", () => {
+  const { dir } = fixture();
+  const refused = run(dir, ["--tolerance-set-on", "2026-11-01T00:00:00Z"]);
+  assert.notEqual(refused.status, 0, "a record said the tolerance was set before the commit that set it existed");
+  assert.match(refused.stderr, /tolerance-set-at.*after.*tolerance-set-on/i);
+  assert.deepEqual(refused.files, []);
+  assert.equal(run(dir).status, 0, "control: the same run with a consistent date must still write");
 });
 
 check("an unknown ref is refused and writes nothing (no zero is invented)", () => {

@@ -183,6 +183,12 @@ export function publishDecision(record, options) {
     return { show: false, reason: `status is ${record.status}, so no delta is shown` };
   }
 
+  // Design rule: a delta is shown only when ONE instrument read both sides. A re-baselined record (the digest of
+  // the instrument at the before ref differs from the one at the after ref) is a new baseline, never a delta.
+  if (record.instrument?.digest_before !== undefined && record.instrument.digest_before !== record.instrument.digest) {
+    return { show: false, reason: "instrument digests differ (re-baselined), so this run is a new baseline and shows no delta" };
+  }
+
   const delta = Math.abs(record.after - record.before);
   if (delta < record.min_delta) {
     return { show: false, reason: `delta ${delta} is under the tolerance (${record.min_delta})` };
