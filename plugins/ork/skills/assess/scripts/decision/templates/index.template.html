@@ -383,10 +383,12 @@
   render(spec);
 })();
 
+const HTML_ESCAPES = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
 function esc(s) {
-  return String(s ?? "")
-    .replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;").replaceAll("'", "&#39;");
+  // One global regex replace: the form CodeQL's js/xss-through-dom recognises as an
+  // HTML escape. A chain of string replaceAll calls escapes the same characters but is
+  // not modelled as a barrier, so every spec value reached innerHTML as an alert.
+  return String(s ?? "").replace(/[&<>"']/g, (c) => HTML_ESCAPES[c]);
 }
 
 function render(spec) {

@@ -462,6 +462,10 @@ jobs:
           BASE_REF: ${{ github.base_ref }}
         run: |
           git fetch --no-tags --depth=200 origin "+refs/heads/${BASE_REF}:refs/remotes/origin/${BASE_REF}"
+          # The checkout is a depth-1 merge commit with no parents, so main and HEAD share
+          # no history yet and `origin/main...HEAD` dies with "no merge base". Re-fetch
+          # HEAD itself at the same depth so both parents are present.
+          git fetch --no-tags --depth=200 origin "$(git rev-parse HEAD)"
           python3 scripts/ci/check-playground-tag.py --base "origin/${BASE_REF}"
 
       - name: Run lint checks
