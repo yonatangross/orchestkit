@@ -268,8 +268,18 @@ jobs:
           node-version-file: .nvmrc
           # No dependency cache in a release job: a cache restored here could be
           # poisoned by any branch run, and the bundles built from it get pushed
-          # to the release PR. npm ci below installs cleanly without it.
+          # to the release PR. The bun install below installs cleanly without it.
           package-manager-cache: false
+
+      # Bun is the installer only (Bun move, step 4a): the bundle is still built by
+      # node. Pinned by full SHA, same pin as ci.yml. No cache for the same reason
+      # as the Node step above: a restored cache could be poisoned by a branch run.
+      - name: Setup Bun for the bundle rebuild
+        if: ${{ !cancelled() && github.event_name != 'push' }}
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6  # v2.2.0
+        with:
+          bun-version: 1.4.5
+          no-cache: true
 
       - name: Rebuild hook bundles on the release PR
         # Runs even when the CHANGELOG refresh above failed (#5054): the two
@@ -348,12 +358,12 @@ jobs:
             exit 1
           fi
           # Minimal command set (#4183, measured 2026-09-16): the src/hooks
-          # build alone (npm ci + esbuild) plus the dist rsync reproduces both
+          # build alone (bun install + esbuild) plus the dist rsync reproduces both
           # dist dirs byte-identically to the full root build, so the step no
           # longer pays for the root install (and its npm prepare hooks) or the
           # full plugin build. The release PR's own CI re-verifies everything.
-          if ! (cd src/hooks && env -u GH_TOKEN npm ci); then
-            echo "::error::npm ci (src/hooks) failed; hook bundles not rebuilt."
+          if ! (cd src/hooks && env -u GH_TOKEN bun install --frozen-lockfile --ignore-scripts); then
+            echo "::error::bun install (src/hooks) failed; hook bundles not rebuilt."
             exit 1
           fi
           if ! (cd src/hooks && env -u GH_TOKEN npm run build); then

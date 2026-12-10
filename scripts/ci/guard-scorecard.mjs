@@ -380,7 +380,7 @@ ${excluded || '- nothing'}
 ## Rerun it
 
 \`\`\`bash
-cd src/hooks && npm install && cd ../..
+cd src/hooks && bun install --frozen-lockfile && cd ../..
 node scripts/ci/guard-scorecard.mjs            # cases only, about 10 seconds
 node scripts/ci/guard-scorecard.mjs --mutants  # also the mutants, slow
 \`\`\`

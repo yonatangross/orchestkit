@@ -10,7 +10,7 @@
 # LIVE from the workflow YAML by step name, so this test drifts with the
 # shipped step rather than with a pasted copy, and runs under `bash -e` (what
 # GitHub uses when no shell: key is set). The step's externals are replaced by
-# PATH shims: gh (PR lookup), npm (ci + build), git (push and ls-remote only;
+# PATH shims: gh (PR lookup), bun (install), npm (run build), git (push and ls-remote only;
 # every other git subcommand delegates to the real binary), rsync (partial
 # transfer when RRFC_RSYNC_FAIL=1).
 #
@@ -18,8 +18,9 @@
 #   guard refusal            rc 1  ::error::   (branch differs outside release-owned paths)
 #   build failure            rc 1  ::error::   (npm run build fails)
 #   fetch failure            rc 1  ::error::   (git fetch of main and the branch fails)
-#   root npm ci never run    rc 0  rebuilt      (#4183 minimal set: no root install exists)
-#   hooks npm ci failure     rc 1  ::error::   (npm ci inside src/hooks fails)
+#   bun install shape       rc 0  args         (frozen-lockfile, ignore-scripts, cwd src/hooks, GH_TOKEN unset in the child)
+#   npm ci never run        rc 0  absent       (Bun move: the install is bun; paired with the shape row above)
+#   hooks bun install fails rc 1  ::error::   (bun install inside src/hooks fails)
 #   push fail, head moved    rc 0  ::notice::  (a newer run owns the rebuild)
 #   push fail, head same     rc 1  ::error::   (rebuild genuinely did not land)
 #   already current          rc 0  ::notice::  (dist matches, nothing to push)
@@ -109,24 +110,21 @@ echo "gh shim: unexpected call: $*" >&2
 exit 64
 EOF
 
-# npm: ci always succeeds; build writes src/hooks/dist only with
+# npm: build writes src/hooks/dist only with
 # $RRFC_BUILD_CONTENT (set RRFC_BUILD_FAIL=1 to make the build itself fail).
 # The plugin copy is NOT pre-written: since #4183 the step produces
 # plugins/ork/hooks/dist by rsyncing src/hooks/dist, and pre-writing it here
 # would hide a broken rsync from every arm below. Paths go through RRFC_ROOT
 # because the step runs the build with cwd=src/hooks.
-# RRFC_NPM_CI_FAIL=root fails the ci outside src/hooks only; =hooks fails
-# the ci inside src/hooks only, told apart by the directory the shim runs
-# in. With the #4183 minimal set no root ci runs, so =root is a no-op the
-# root arm below asserts stays that way.
+# Bun move (step 4a): src/hooks installs with bun, so an npm ci or npm install
+# call is a violation. The shim records it and fails, which turns a workflow
+# that still runs npm ci red in every arm that gets that far.
 cat > "$SHIMS/npm" <<'EOF'
 #!/usr/bin/env bash
-if [ "${1:-}" = "ci" ]; then
-  case "${RRFC_NPM_CI_FAIL:-}" in
-    root)  case "$PWD" in */src/hooks) exit 0 ;; *) exit 1 ;; esac ;;
-    hooks) case "$PWD" in */src/hooks) exit 1 ;; *) exit 0 ;; esac ;;
-  esac
-  exit 0
+if [ "${1:-}" = "ci" ] || [ "${1:-}" = "install" ]; then
+  printf '%s\n' "$*" >> "${RRFC_ROOT}/.rrfc-npm-install-called"
+  echo "npm shim: npm $1 must not run, src/hooks installs with bun" >&2
+  exit 70
 fi
 if [ "${1:-}" = "run" ] && [ "${2:-}" = "build" ]; then
   if [ "${RRFC_BUILD_FAIL:-0}" = "1" ]; then
@@ -138,6 +136,22 @@ if [ "${1:-}" = "run" ] && [ "${2:-}" = "build" ]; then
   exit 0
 fi
 echo "npm shim: unexpected call: $*" >&2
+exit 64
+EOF
+
+# bun: records its argv, its cwd and whether GH_TOKEN reached it.
+# RRFC_BUN_FAIL=1 fails the install.
+cat > "$SHIMS/bun" <<'EOF'
+#!/usr/bin/env bash
+printf '%s|%s|%s\n' "$*" "$PWD" "${GH_TOKEN:-unset}" >> "${RRFC_ROOT}/.rrfc-bun-called"
+if [ "${1:-}" = "install" ]; then
+  if [ "${RRFC_BUN_FAIL:-0}" = "1" ]; then
+    echo "bun shim: simulated install failure" >&2
+    exit 1
+  fi
+  exit 0
+fi
+echo "bun shim: unexpected call: $*" >&2
 exit 64
 EOF
 
@@ -178,7 +192,7 @@ if [ "\${RRFC_RSYNC_FAIL:-0}" = "1" ]; then
 fi
 exec "$REAL_RSYNC" "\$@"
 EOF
-chmod +x "$SHIMS/gh" "$SHIMS/npm" "$SHIMS/git" "$SHIMS/rsync"
+chmod +x "$SHIMS/gh" "$SHIMS/npm" "$SHIMS/bun" "$SHIMS/git" "$SHIMS/rsync"
 
 # ---- fixture ----------------------------------------------------------
 # make_fixture <dir> [poison-file]: bare origin + clone; main holds dist files
@@ -260,26 +274,38 @@ else
     bad "fetch failure: rc=$rc want 1 with ::error:: $(tail -2 "$D/step.out")"
 fi
 
-# ------------------------------------ root npm ci removed (minimal set)
-# The #4183 minimal set deleted the root npm ci (root has zero runtime
-# dependencies; its npm prepare hooks were part of the widened window), so a
-# ci failure outside src/hooks cannot fire and must not: the arm asserts the
-# step still rebuilds normally with the shim's root-fail branch armed.
-D="$WORK/ciroot"; make_fixture "$D"
-rc=$(run_arm "$D" RRFC_NPM_CI_FAIL=root RRFC_BUILD_CONTENT=b RRFC_PUSH_OK=1)
+# ----------------------- bun install runs, npm ci never does (Bun move)
+# A normal rebuild must call bun install exactly once, from src/hooks, with a
+# frozen lockfile and scripts ignored and GH_TOKEN unset in the child, and must
+# never call npm ci or npm install. The absence row is paired with the
+# presence rows in the same arm, so an arm that built nothing cannot pass.
+D="$WORK/bunshape"; make_fixture "$D"
+rc=$(run_arm "$D" RRFC_BUILD_CONTENT=b RRFC_PUSH_OK=1)
+BUN_CALLS="$D/repo/.rrfc-bun-called"
 if [ "$rc" = "0" ] && grep -q "::notice::Rebuilt hook bundles" "$D/step.out"; then
-    ok "root npm ci never run (minimal set): root-fail branch is a no-op, rebuilt rc=0"
+    ok "bun shape: the rebuild completed rc=0 (presence row for the rows below)"
 else
-    bad "root npm ci arm: rc=$rc want 0 with rebuilt notice $(tail -2 "$D/step.out")"
+    bad "bun shape: rebuild did not complete: rc=$rc $(tail -2 "$D/step.out")"
+fi
+if [ -f "$BUN_CALLS" ] && [ "$(wc -l < "$BUN_CALLS" | tr -d ' ')" = "1" ] \
+   && grep -qE '^install --frozen-lockfile --ignore-scripts\|.*/src/hooks\|unset$' "$BUN_CALLS"; then
+    ok "bun install ran once: frozen-lockfile, ignore-scripts, cwd src/hooks, GH_TOKEN unset in the child"
+else
+    bad "bun install call shape wrong: $(cat "$BUN_CALLS" 2>/dev/null || echo 'never called')"
+fi
+if [ ! -f "$D/repo/.rrfc-npm-install-called" ]; then
+    ok "npm ci and npm install were never called"
+else
+    bad "npm install path still runs: $(cat "$D/repo/.rrfc-npm-install-called")"
 fi
 
-# ------------------------------------------- src/hooks npm ci failure
+# ------------------------------------------- src/hooks bun install failure
 D="$WORK/cihooks"; make_fixture "$D"
-rc=$(run_arm "$D" RRFC_NPM_CI_FAIL=hooks)
-if [ "$rc" = "1" ] && grep -q "::error::npm ci (src/hooks) failed" "$D/step.out"; then
-    ok "src/hooks npm ci failure rc=1 ::error::"
+rc=$(run_arm "$D" RRFC_BUN_FAIL=1)
+if [ "$rc" = "1" ] && grep -q "::error::bun install (src/hooks) failed" "$D/step.out"; then
+    ok "src/hooks bun install failure rc=1 ::error::"
 else
-    bad "src/hooks npm ci failure: rc=$rc want 1 with ::error:: $(tail -2 "$D/step.out")"
+    bad "src/hooks bun install failure: rc=$rc want 1 with ::error:: $(tail -2 "$D/step.out")"
 fi
 
 # --------------------------------- 3. push failure, remote head moved

@@ -19,7 +19,7 @@ inputs:
     required: false
     default: ''
   install-hooks-deps:
-    description: 'Whether to install src/hooks npm dependencies'
+    description: 'Whether to install src/hooks dependencies (bun install from bun.lock)'
     required: false
     default: 'false'
   use-cache:
@@ -60,10 +60,11 @@ runs:
       with:
         path: |
           ~/.npm
+          ~/.bun/install/cache
           node_modules
           src/hooks/node_modules
           plugins/ork-core/hooks/node_modules
-        key: ${{ runner.os }}-node-${{ inputs.node-version || hashFiles('.nvmrc') }}-${{ hashFiles('**/package-lock.json', 'src/hooks/package-lock.json') }}
+        key: ${{ runner.os }}-node-${{ inputs.node-version || hashFiles('.nvmrc') }}-${{ hashFiles('**/package-lock.json', 'src/hooks/bun.lock') }}
         restore-keys: |
           ${{ runner.os }}-node-${{ inputs.node-version || hashFiles('.nvmrc') }}-
           ${{ runner.os }}-node-
@@ -74,7 +75,7 @@ runs:
       with:
         path: |
           src/hooks/node_modules/.vitest
-        key: ${{ runner.os }}-vitest-${{ inputs.node-version || hashFiles('.nvmrc') }}-${{ hashFiles('src/hooks/package-lock.json') }}
+        key: ${{ runner.os }}-vitest-${{ inputs.node-version || hashFiles('.nvmrc') }}-${{ hashFiles('src/hooks/bun.lock') }}
         restore-keys: |
           ${{ runner.os }}-vitest-${{ inputs.node-version || hashFiles('.nvmrc') }}-
           ${{ runner.os }}-vitest-
@@ -84,11 +85,19 @@ runs:
     # stale dist is committed. Running this after the build (the previous order)
     # meant CI always skipped the rebuild → plugins/ork/hooks/dist diverged →
     # test-run-hook-dispatcher.sh failed on every PR. See #2003.
+    # Bun is the installer only (Bun move, step 4a); the hooks still build and
+    # test on node. Same pin as ci.yml and release-please.yml.
+    - name: Setup Bun
+      if: inputs.install-hooks-deps == 'true'
+      uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6  # v2.2.0
+      with:
+        bun-version: 1.4.5
+
     - name: Install hook dependencies
       if: inputs.install-hooks-deps == 'true'
       shell: bash
       working-directory: src/hooks
-      run: npm ci
+      run: bun install --frozen-lockfile --ignore-scripts
 
     - name: Build plugins
       if: inputs.build-plugins == 'true'
