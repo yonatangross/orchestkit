@@ -113,20 +113,16 @@ def _make_idempotent(sql: str) -> str:
         )
 
         stripped = line.strip()
-        # CREATE TYPE enum, wrap
-        if re.match(r"^CREATE TYPE \w+ AS ENUM.*;$", stripped):
+        # CREATE TYPE enum, or ALTER TABLE ADD CONSTRAINT: wrap, a repeat is a no-op
+        if re.match(r"^CREATE TYPE \w+ AS ENUM.*;$", stripped) or re.match(
+            r"^ALTER TABLE \w+ ADD (?:FOREIGN KEY|CONSTRAINT)", stripped
+        ):
             body = stripped.rstrip(";")
             line = f"DO $$ BEGIN {body}; EXCEPTION WHEN duplicate_object THEN NULL; END $$;"
-        # ALTER TABLE ADD CONSTRAINT, wrap
-        elif re.match(r"^ALTER TABLE \w+ ADD (?:FOREIGN KEY|CONSTRAINT)", stripped):
-            body = stripped.rstrip(";")
-            line = f"DO $$ BEGIN {body}; EXCEPTION WHEN duplicate_object THEN NULL; END $$;"
-        # ALTER TABLE ALTER COLUMN SET NOT NULL, wrap
-        elif re.match(r"^ALTER TABLE \w+ ALTER COLUMN \w+ SET NOT NULL", stripped):
-            body = stripped.rstrip(";")
-            line = f"DO $$ BEGIN {body}; EXCEPTION WHEN others THEN NULL; END $$;"
-        # ALTER TABLE ALTER COLUMN TYPE, wrap
-        elif re.match(r"^ALTER TABLE \w+ ALTER COLUMN \w+ TYPE", stripped):
+        # ALTER TABLE ALTER COLUMN SET NOT NULL or TYPE: wrap, a failure is skipped
+        elif re.match(r"^ALTER TABLE \w+ ALTER COLUMN \w+ SET NOT NULL", stripped) or re.match(
+            r"^ALTER TABLE \w+ ALTER COLUMN \w+ TYPE", stripped
+        ):
             body = stripped.rstrip(";")
             line = f"DO $$ BEGIN {body}; EXCEPTION WHEN others THEN NULL; END $$;"
 
@@ -137,13 +133,12 @@ def _make_idempotent(sql: str) -> str:
 
 def main() -> int:
     parser = argparse.ArgumentParser()
-    work_dir = os.environ.get("ALEMBIC_RESCUE_DIR") or os.path.join(
-        os.environ.get("TMPDIR") or "/tmp", "alembic-rescue"
+    work_dir = Path(
+        os.environ.get("ALEMBIC_RESCUE_DIR")
+        or Path(os.environ.get("TMPDIR") or "/tmp") / "alembic-rescue"
     )
-    parser.add_argument(
-        "--migrations", default=os.path.join(work_dir, "02-migration-map.txt")
-    )
-    parser.add_argument("--output", default=os.path.join(work_dir, "03-replay.sql"))
+    parser.add_argument("--migrations", default=str(work_dir / "02-migration-map.txt"))
+    parser.add_argument("--output", default=str(work_dir / "03-replay.sql"))
     parser.add_argument("--alembic-dir", default=".")
     parser.add_argument("--versions-dir", default="alembic/versions")
     args = parser.parse_args()
