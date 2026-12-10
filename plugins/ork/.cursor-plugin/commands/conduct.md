@@ -3,7 +3,7 @@ description: "Runs a small team of coding agents (lanes) for one person: briefs,
 argument-hint: "[setup | beat | brief <job-id>]"
 disable-model-invocation: true
 model: opus
-effort: medium
+effort: low
 context: inherit
 user-invocable: true
 name: conduct

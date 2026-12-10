@@ -67,13 +67,14 @@ else
 fi
 
 # 4. All command hooks reference a known dispatcher script.
+# handoff.mjs is the session-handoff script (memory-handoff): a plain node script, no dispatcher, fail-safe, 2s timeout.
 # Supports both legacy string form ("command": "node ... run-hook.mjs path") and
 # CC 2.1.139 args[] exec form ("command": "node", "args": [".../run-hook.mjs", "path"]).
 # silent: best-effort  — python3 -c block is a self-contained validator; we want its
 # stderr surfaced to the caller, but the surrounding test runner re-asserts via $BAD_COMMANDS.
 BAD_COMMANDS=$(python3 -c "
 import json
-KNOWN_DISPATCHERS = ['run-hook.mjs', 'run-hook-silent.mjs', 'stop-fire-and-forget.mjs', 'stop-uncommitted-check.mjs', 'telemetry-sync.mjs']
+KNOWN_DISPATCHERS = ['run-hook.mjs', 'run-hook-silent.mjs', 'stop-fire-and-forget.mjs', 'stop-uncommitted-check.mjs', 'telemetry-sync.mjs', 'handoff.mjs']
 data = json.load(open('$HOOKS_JSON'))
 bad = []
 for event, entries in data.get('hooks', {}).items():

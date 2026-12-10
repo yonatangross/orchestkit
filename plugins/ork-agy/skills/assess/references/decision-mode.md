@@ -31,6 +31,10 @@ Optional: `createdAt`, `status` (`open`, `decided`, `superseded`), `owner`, `mil
 
 `composite` is computed as the unweighted mean per option when absent.
 
+## Stub templates
+
+`scripts/decision/stubs.py` renders three markdown stubs from the spec. Their templates are data, so they live in `references/decision-templates/`, not under `scripts/`: `decision.template.md` (the decision record), `issue.template.md` (the GitHub issue body) and `memory.template.md` (the memory note). The HTML page template stays beside the scripts as `scripts/decision/templates/index.template.html`.
+
 ## Validation rules (scripts/validate.py)
 
 - The spec must satisfy `templates/spec.schema.json`.

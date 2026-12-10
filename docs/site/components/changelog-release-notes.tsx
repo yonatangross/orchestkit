@@ -151,32 +151,34 @@ function HookCutHero({ from, to, label }: { from: number; to: number; label: str
 /* B: the breaking call-out. */
 function BreakingCallout({ item }: { item: ReleaseBreaking }) {
   return (
-    <dl
+    <div
       role="note"
       data-changelog-breaking
-      className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 rounded-lg border border-fd-error p-4 text-[14px]"
+      className="rounded-lg border border-fd-error p-4 text-[14px]"
       style={{ background: "color-mix(in oklch, var(--color-fd-error) 10%, transparent)" }}
     >
-      <h4 className="col-span-2 m-0 text-[14px] font-semibold text-fd-error">🚨 Breaking</h4>
-      <dt className="text-fd-muted-foreground">What</dt>
-      <dd className="m-0"><Inline text={item.what} /></dd>
-      <dt className="text-fd-muted-foreground">Do</dt>
-      <dd className="m-0"><Inline text={item.do} /></dd>
-      <dt className="text-fd-muted-foreground">Check</dt>
-      <dd className="m-0"><Inline text={item.check} /></dd>
-      {item.links.length ? (
-        <>
-          <dt className="text-fd-muted-foreground">Read next</dt>
-          <dd className="m-0 flex flex-wrap gap-x-3">
-            {item.links.map((l) => (
-              <a key={l.href} href={l.href} className="text-fd-primary underline underline-offset-2">
-                {l.label}
-              </a>
-            ))}
-          </dd>
-        </>
-      ) : null}
-    </dl>
+      <h4 className="m-0 mb-1 text-[14px] font-semibold text-fd-error">🚨 Breaking</h4>
+      <dl className="m-0 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
+        <dt className="text-fd-muted-foreground">What</dt>
+        <dd className="m-0"><Inline text={item.what} /></dd>
+        <dt className="text-fd-muted-foreground">Do</dt>
+        <dd className="m-0"><Inline text={item.do} /></dd>
+        <dt className="text-fd-muted-foreground">Check</dt>
+        <dd className="m-0"><Inline text={item.check} /></dd>
+        {item.links.length ? (
+          <>
+            <dt className="text-fd-muted-foreground">Read next</dt>
+            <dd className="m-0 flex flex-wrap gap-x-3">
+              {item.links.map((l) => (
+                <a key={l.href} href={l.href} className="text-fd-primary underline underline-offset-2">
+                  {l.label}
+                </a>
+              ))}
+            </dd>
+          </>
+        ) : null}
+      </dl>
+    </div>
   );
 }
 

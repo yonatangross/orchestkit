@@ -19,7 +19,7 @@ metadata:
   complexity: "medium"
   tags: "git, github, pull-request, pr, code-review"
 triggers:
-  keywords: ["create pr", "create a pr", "crate a", "pull request", "open pr", "open a pr", "make a pr", "submit pr", "push and pr", "push this up", "coderabbit harvest"]
+  keywords: ["create pr", "create a pr", "crate a", "pull request", "open pr", "open a pr", "make a pr", "submit pr", "push and pr", "push this up", "coderabbit harvest", "create-pr"]
   examples:
     - "create a pull request for this feature"
     - "open a PR against the default branch"

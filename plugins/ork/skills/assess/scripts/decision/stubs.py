@@ -20,7 +20,14 @@ sys.path.insert(0, str(Path(__file__).parent))
 from mustache import render  # noqa: E402  (path bootstrap)
 
 TEMPLATE_NAMES = ("decision.md", "issue.md", "memory.md")
+# The template file behind each stub, named in full so a reader (and the
+# orphan check) can find them: references/decision-templates/<name>.
+TEMPLATE_FILES = ("decision.template.md", "issue.template.md", "memory.template.md")
 TEMPLATE_DIR = Path(__file__).parent / "templates"
+# The three markdown stub templates live under references/, not scripts/: the
+# script-structure test reads every .md under scripts/ as a script doc, and the
+# packaging allowlist has no extension for a template. They are data, not code.
+MD_TEMPLATE_DIR = Path(__file__).resolve().parents[2] / "references" / "decision-templates"
 
 
 def enrich(spec: dict[str, Any]) -> dict[str, Any]:
@@ -128,7 +135,9 @@ def render_stubs(spec_path: Path, output_root: Path | None = None) -> dict[str, 
     out: dict[str, str] = {}
     for name in TEMPLATE_NAMES:
         stem, ext = name.rsplit(".", 1)
-        tmpl_path = TEMPLATE_DIR / f"{stem}.template.{ext}"
+        tmpl_path = (MD_TEMPLATE_DIR if ext == "md" else TEMPLATE_DIR) / f"{stem}.template.{ext}"
+        if tmpl_path.name not in TEMPLATE_FILES and ext == "md":
+            raise FileNotFoundError(f"Unknown stub template: {tmpl_path.name}")
         if not tmpl_path.is_file():
             raise FileNotFoundError(f"Template not found: {tmpl_path}")
         out[name] = render(tmpl_path.read_text(encoding="utf-8"), ctx)

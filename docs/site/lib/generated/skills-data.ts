@@ -155,6 +155,7 @@ export const SKILLS: Record<string, SkillMeta> = {
         "dashboard-example.json",
         "dashboard-spec.md",
         "decision-mode.md",
+        "decision-templates",
         "improvement-prioritization.md",
         "langfuse-v4.md",
         "orchestration-mode.md",
@@ -541,7 +542,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "conduct",
     "description": "Runs a small team of coding agents (lanes) for one person: briefs, one lane per worktree, ROLL reports, one rolling PR a day, review legs, live verification, handoff. Use when coordinating several agents or lanes. Not for one task in one session.",
     "version": "1.0.0",
-    "sha256": "122038973a71ba775abd95edebb63a27f43344a5cbc5e7616b264cc4b89a99d2",
+    "sha256": "2c712b8d68a71247b2d4ec4cc2c25ee3feb0574420111174450e7eed6724b34e",
     "author": "OrchestKit",
     "tags": [
       "conductor",
@@ -690,7 +691,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "create-pr",
     "description": "Opens a PR after pre-flight checks (tests, lint, types, security) with a conventional title and body. Use only when asked for this skill; an everyday gh pr create stays plain tooling.",
     "version": "2.7.0",
-    "sha256": "7530002e883d54b66a7d240e204f0f3b4291b18db49ca9a24507d16e8be614fa",
+    "sha256": "5918df0b9d924020645d084c2b084e776ffbf3820dde1d999973590260427c4d",
     "author": "OrchestKit",
     "tags": [
       "git",

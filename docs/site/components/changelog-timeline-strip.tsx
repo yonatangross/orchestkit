@@ -42,12 +42,12 @@ export function ReleaseTimelineStrip({
               <a
                 href={`#${e.version}`}
                 aria-current={e.version === latest ? "true" : undefined}
-                aria-label={`${e.version} ${releaseKind(e.version)}, ${formatChangelogDate(e.date)}`}
                 className={`block p-1 text-[13px] no-underline text-fd-foreground ${e.version === latest ? "font-bold" : ""}`}
               >
                 {e.version}
                 <br />
                 <span className="text-[11px] font-normal text-fd-muted-foreground">{formatChangelogDate(e.date)}</span>
+                <span className="sr-only"> ({releaseKind(e.version)} release)</span>
               </a>
             </li>
           );

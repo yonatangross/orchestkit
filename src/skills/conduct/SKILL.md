@@ -8,7 +8,7 @@ disable-model-invocation: true
 context: inherit
 allowed-tools: "Read Write Edit Grep Glob Bash AskUserQuestion"
 argument-hint: "[setup | beat | brief <job-id>]"
-effort: medium
+effort: low
 model: opus
 metadata:
   category: workflow-automation

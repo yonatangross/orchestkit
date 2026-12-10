@@ -396,7 +396,7 @@ function render(spec) {
   document.getElementById("lede").innerHTML =
     `Brainstorm output for: <strong>${esc(spec.topic)}</strong>. ` +
     `Recommended: <strong>Option ${esc(spec.recommended)}</strong> ` +
-    `(composite ${spec.composite[spec.recommended].toFixed(2)}).`;
+    `(composite ${esc(spec.composite[spec.recommended].toFixed(2))}).`;
 
   document.getElementById("meta").innerHTML =
     `<span>slug: <code>${esc(spec.slug)}</code></span>` +
@@ -435,8 +435,8 @@ function renderBars(spec, ordered) {
     return `
       <div class="bar-row${rec}" data-opt="${esc(id)}">
         <div class="bar-label"><span class="opt-id">${esc(id)}</span>${esc(o.name)}</div>
-        <div class="bar-track"><div class="bar-fill" style="--w:${pct}%; transform: scaleX(${(v/10).toFixed(3)});" title="${esc(o.name)}: ${v.toFixed(2)}/10"></div></div>
-        <div class="bar-value">${v.toFixed(2)}</div>
+        <div class="bar-track"><div class="bar-fill" style="--w:${esc(pct)}%; transform: scaleX(${esc((v/10).toFixed(3))});" title="${esc(o.name)}: ${esc(v.toFixed(2))}/10"></div></div>
+        <div class="bar-value">${esc(v.toFixed(2))}</div>
       </div>`;
   }).join("");
   // SR-only equivalent
@@ -444,7 +444,7 @@ function renderBars(spec, ordered) {
     "<caption>Composite scores</caption><tr><th>Option</th><th>Composite</th></tr>" +
     ordered.map(id => {
       const o = spec.options.find(x => x.id === id);
-      return `<tr><td>${esc(id)} , ${esc(o ? o.name : "")}</td><td>${spec.composite[id].toFixed(2)}</td></tr>`;
+      return `<tr><td>${esc(id)} , ${esc(o ? o.name : "")}</td><td>${esc(spec.composite[id].toFixed(2))}</td></tr>`;
     }).join("");
 }
 
@@ -458,8 +458,8 @@ function renderSpotlight(spec, recId, runId) {
   const weakDims = [...dims].sort((a, b) => (recScores[a.id] ?? 0) - (recScores[b.id] ?? 0)).slice(0, 1);
 
   const chips =
-    topDims.map(d => `<span class="chip strong">${esc(d.name)}: ${recScores[d.id]}</span>`).join("") +
-    weakDims.map(d => `<span class="chip weak">weakest , ${esc(d.name)}: ${recScores[d.id]}</span>`).join("");
+    topDims.map(d => `<span class="chip strong">${esc(d.name)}: ${esc(recScores[d.id])}</span>`).join("") +
+    weakDims.map(d => `<span class="chip weak">weakest , ${esc(d.name)}: ${esc(recScores[d.id])}</span>`).join("");
 
   let vs = "";
   if (runScores) {
@@ -470,11 +470,11 @@ function renderSpotlight(spec, recId, runId) {
       const diff = a - b;
       const cls = diff > 0 ? "pos" : diff < 0 ? "neg" : "eq";
       const sign = diff > 0 ? "+" : "";
-      return `<div class="vs-delta"><span class="vs-delta-name">${esc(d.name)}</span><span class="vs-delta-value ${cls}">${sign}${diff}</span></div>`;
+      return `<div class="vs-delta"><span class="vs-delta-name">${esc(d.name)}</span><span class="vs-delta-value ${esc(cls)}">${esc(sign)}${esc(diff)}</span></div>`;
     }).join("");
     vs = `
       <div class="vs-runner">
-        <div class="vs-runner-head">vs runner-up <strong>Option ${esc(runId)} , ${esc(runOpt.name)}</strong> (composite ${spec.composite[runId].toFixed(2)}, Δ <strong>+${delta}</strong>)</div>
+        <div class="vs-runner-head">vs runner-up <strong>Option ${esc(runId)} , ${esc(runOpt.name)}</strong> (composite ${esc(spec.composite[runId].toFixed(2))}, Δ <strong>+${esc(delta)}</strong>)</div>
         <div class="vs-deltas">${rows}</div>
       </div>`;
   }
@@ -488,8 +488,8 @@ function renderSpotlight(spec, recId, runId) {
       ${vs}
     </div>
     <div class="spotlight-score-wrap">
-      <div class="spotlight-score">${spec.composite[recId].toFixed(2)}<span class="denom"> / 10</span></div>
-      <div class="spotlight-score-label">composite · ${spec.dimensions.length} dims</div>
+      <div class="spotlight-score">${esc(spec.composite[recId].toFixed(2))}<span class="denom"> / 10</span></div>
+      <div class="spotlight-score-label">composite · ${esc(spec.dimensions.length)} dims</div>
     </div>`;
 }
 
@@ -503,7 +503,7 @@ function renderRadar(spec, ordered) {
   // Concentric rings (2, 4, 6, 8, 10)
   const rings = [2, 4, 6, 8, 10].map(v => {
     const r = (v / 10) * R;
-    return `<circle class="radar-axis-ring" cx="${cx}" cy="${cy}" r="${r.toFixed(2)}" />`;
+    return `<circle class="radar-axis-ring" cx="${esc(cx)}" cy="${esc(cy)}" r="${esc(r.toFixed(2))}" />`;
   }).join("");
 
   // Axes lines + labels
@@ -514,8 +514,8 @@ function renderRadar(spec, ordered) {
     let anchor = "middle";
     if (lx < cx - 8) anchor = "end";
     else if (lx > cx + 8) anchor = "start";
-    return `<line class="radar-axis-line" x1="${cx}" y1="${cy}" x2="${x.toFixed(2)}" y2="${y.toFixed(2)}" />` +
-           `<text class="radar-axis-label" x="${lx.toFixed(2)}" y="${ly.toFixed(2)}" text-anchor="${anchor}" dominant-baseline="middle">${esc(d.name).replace(/ \(.+\)$/, "")}</text>`;
+    return `<line class="radar-axis-line" x1="${esc(cx)}" y1="${esc(cy)}" x2="${esc(x.toFixed(2))}" y2="${esc(y.toFixed(2))}" />` +
+           `<text class="radar-axis-label" x="${esc(lx.toFixed(2))}" y="${esc(ly.toFixed(2))}" text-anchor="${esc(anchor)}" dominant-baseline="middle">${esc(d.name).replace(/ \(.+\)$/, "")}</text>`;
   }).join("");
 
   // Polygons , recommended LAST so it draws on top
@@ -525,13 +525,13 @@ function renderRadar(spec, ordered) {
     const isRec = id === spec.recommended;
     const color = isRec ? "" : palette[idx % palette.length];
     const pts = dims.map((d, i) => point(i, ((spec.scores[id][d.id] ?? 0) / 10) * R));
-    const pathD = pts.map(([x, y], i) => `${i === 0 ? "M" : "L"} ${x.toFixed(2)} ${y.toFixed(2)}`).join(" ") + " Z";
+    const pathD = pts.map(([x, y], i) => `${i === 0 ? "M" : "L"} ${esc(x.toFixed(2))} ${esc(y.toFixed(2))}`).join(" ") + " Z";
     const vertexes = isRec
-      ? pts.map(([x, y]) => `<circle class="radar-vertex" cx="${x.toFixed(2)}" cy="${y.toFixed(2)}" r="2.5" />`).join("")
+      ? pts.map(([x, y]) => `<circle class="radar-vertex" cx="${esc(x.toFixed(2))}" cy="${esc(y.toFixed(2))}" r="2.5" />`).join("")
       : "";
-    const style = isRec ? "" : ` style="stroke:${color}; fill:${color}; fill-opacity:0.05;"`;
+    const style = isRec ? "" : ` style="stroke:${esc(color)}; fill:${esc(color)}; fill-opacity:0.05;"`;
     return `<g class="radar-group" data-opt="${esc(id)}">
-              <path class="radar-poly${isRec ? " rec" : ""}" d="${pathD}"${style}><title>${esc(id)}: composite ${spec.composite[id].toFixed(2)}</title></path>
+              <path class="radar-poly${isRec ? " rec" : ""}" d="${esc(pathD)}"${style}><title>${esc(id)}: composite ${esc(spec.composite[id].toFixed(2))}</title></path>
               ${vertexes}
             </g>`;
   }).join("");
@@ -550,9 +550,9 @@ function renderRadar(spec, ordered) {
     const isRec = id === spec.recommended;
     const swatchColor = isRec ? "var(--purple)" : palette[order.indexOf(id) % palette.length];
     return `<div class="radar-legend-row${isRec ? " rec" : ""}" data-opt="${esc(id)}">
-              <div class="radar-legend-swatch" style="background:${swatchColor};"></div>
+              <div class="radar-legend-swatch" style="background:${esc(swatchColor)};"></div>
               <div class="radar-legend-name">${isRec ? "★ " : ""}${esc(id)} , ${esc(o ? o.name : "")}</div>
-              <div class="radar-legend-score">${spec.composite[id].toFixed(2)}</div>
+              <div class="radar-legend-score">${esc(spec.composite[id].toFixed(2))}</div>
             </div>`;
   }).join("");
   document.getElementById("radar-legend").innerHTML = legend;
@@ -583,7 +583,7 @@ function renderRadar(spec, ordered) {
     ordered.map(id => {
       const o = spec.options.find(x => x.id === id);
       return `<tr><td>${esc(id)} , ${esc(o ? o.name : "")}</td>` +
-        dims.map(d => `<td>${spec.scores[id][d.id]}</td>`).join("") +
+        dims.map(d => `<td>${esc(spec.scores[id][d.id])}</td>`).join("") +
         "</tr>";
     }).join("");
 }
@@ -602,9 +602,9 @@ function renderHeatmap(spec, ordered) {
     cells.push(`<div class="h-row-label" data-rec="${isRec}"><span class="opt-id">${isRec ? "★ " : ""}${esc(id)}</span><span class="opt-name">${esc(o.name)}</span></div>`);
     dims.forEach(d => {
       const v = spec.scores[id][d.id] ?? 0;
-      cells.push(`<div class="h-cell s${v}" title="${esc(o.name)} · ${esc(d.name)}: ${v}/10">${v}</div>`);
+      cells.push(`<div class="h-cell s${esc(v)}" title="${esc(o.name)} · ${esc(d.name)}: ${esc(v)}/10">${esc(v)}</div>`);
     });
-    cells.push(`<div class="h-composite">${spec.composite[id].toFixed(2)}</div>`);
+    cells.push(`<div class="h-composite">${esc(spec.composite[id].toFixed(2))}</div>`);
   });
 
   // Wrap rows so we can target .h-row.rec for the breath animation
@@ -626,8 +626,8 @@ function renderHeatmap(spec, ordered) {
     ordered.map(id => {
       const o = spec.options.find(x => x.id === id);
       return `<tr><td>${esc(id)} , ${esc(o ? o.name : "")}</td>` +
-        dims.map(d => `<td>${spec.scores[id][d.id]}</td>`).join("") +
-        `<td>${spec.composite[id].toFixed(2)}</td></tr>`;
+        dims.map(d => `<td>${esc(spec.scores[id][d.id])}</td>`).join("") +
+        `<td>${esc(spec.composite[id].toFixed(2))}</td></tr>`;
     }).join("");
 }
 
@@ -637,7 +637,7 @@ function renderOptions(spec) {
       <h3>Option ${esc(o.id)} , ${esc(o.name)}</h3>
       <p>${esc(o.summary)}</p>
       <p style="color: var(--text-mute); font-size: 11px;">
-        Composite: <strong style="color: var(--text)">${(spec.composite[o.id] ?? 0).toFixed(2)}</strong>
+        Composite: <strong style="color: var(--text)">${esc((spec.composite[o.id] ?? 0).toFixed(2))}</strong>
       </p>
       <div class="pros-cons">
         <div class="pros"><h4>Pros</h4><ul>${o.pros.map(p => `<li>${esc(p)}</li>`).join("")}</ul></div>
@@ -724,7 +724,7 @@ function renderFiling(spec) {
     ? ` , ~${fp.totalHours}hr total`
     : "";
   document.getElementById("filing-summary").innerHTML =
-    `<strong>${esc(milestone || "(unspecified milestone)")}</strong>${hoursLabel}.`;
+    `<strong>${esc(milestone || "(unspecified milestone)")}</strong>${esc(hoursLabel)}.`;
 
   if (issues.length === 0) {
     document.getElementById("filing-table").innerHTML = "";
@@ -732,7 +732,7 @@ function renderFiling(spec) {
   }
   document.getElementById("filing-table").innerHTML =
     `<tr><th>ID</th><th>Title</th><th style="text-align: right">hr</th></tr>` +
-    issues.map(i => `<tr><td><code>${esc(i.id || "")}</code></td><td>${esc(i.title || "")}</td><td class="composite">${i.hours !== undefined ? i.hours : ","}</td></tr>`).join("");
+    issues.map(i => `<tr><td><code>${esc(i.id || "")}</code></td><td>${esc(i.title || "")}</td><td class="composite">${esc(i.hours !== undefined ? i.hours : ",")}</td></tr>`).join("");
 }
 
 // Tab switching with aria
