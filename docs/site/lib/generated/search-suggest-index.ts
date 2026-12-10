@@ -540,18 +540,6 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
     ]
   },
   {
-    "url": "/docs/getting-started/claude-code/mods/promote-lights",
-    "title": "promote-lights",
-    "headings": [
-      "What you get",
-      "Commands",
-      "Settings",
-      "Version rule",
-      "What it sees, keeps and sends",
-      "Roll back"
-    ]
-  },
-  {
     "url": "/docs/getting-started/claude-code/mods/prompt-enhancer",
     "title": "prompt-enhancer",
     "headings": [
@@ -1919,7 +1907,7 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "Dashboard Layout & Widgets",
       "Configure Recharts with ResponsiveContainer and animation control for stable rendering: HIGH",
       "Recharts Chart Components",
-      "References (7)",
+      "References (8)",
       "Cost Estimation",
       "Pricing Table (Sep 2026)",
       "Cost Formula",
@@ -1972,6 +1960,11 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "Step 2: queries",
       "Output",
       "Graceful fallback",
+      "Outcomes",
+      "Commands",
+      "The four graders (code, not a model)",
+      "The record",
+      "The setting, consent and withdrawal",
       "Session Replay",
       "Usage",
       "Step 1: Locate the Session File",
@@ -3243,6 +3236,7 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "CC 2.1.119: prUrlTemplate (M122)",
       "Step 10: Webhook & Telemetry Configuration",
       "If \"Stream to a webhook\"",
+      "Step 10b: Record Skill Results (Optional, Off By Default)",
       "Step 11: Preview & Save",
       "Operator-Scope Settings",
       "VSCode: Remote Control (CC 2.1.79+)",

@@ -1,6 +1,6 @@
 ---
 title: "Claude Code extras: mods"
-description: "Four optional mods for Claude Code: CI lights above the prompt, secret masking, memory recall and a prompt rewriter. They run only in Claude Code."
+description: "Three optional mods for Claude Code: secret masking, memory recall and a prompt rewriter. They run only in Claude Code."
 icon: Puzzle
 ---
 
@@ -11,14 +11,9 @@ import { Card, Cards } from 'fumadocs-ui/components/card';
 **Claude Code only.** Mods run only in Claude Code. They do not run in Cursor, Codex or the other agents OrchestKit supports, and installing `ork` does not install them.
 </Callout>
 
-A mod is a Claude Code plugin that changes Claude Code itself: a band above the prompt, a masked tool result, a slash command. Four are published in the OrchestKit marketplace.
+A mod is a Claude Code plugin that changes Claude Code itself: a band above the prompt, a masked tool result, a slash command. Three are published in the OrchestKit marketplace.
 
 <Cards>
-  <Card
-    title="promote-lights"
-    description="CI status lights above the prompt while a promote PR is open."
-    href="/docs/getting-started/claude-code/mods/promote-lights"
-  />
   <Card
     title="secrets-veil"
     description="Masks secret values in tool results before the model reads them."
@@ -44,16 +39,16 @@ A mod is a Claude Code plugin that changes Claude Code itself: a band above the 
 | 2.1.266 to 2.1.286 | Set `CLAUDE_CODE_ENABLE_FUNCTION_HOOKS=1` in your shell profile or personal settings. |
 | Older than the mod's minimum | The mod installs and silently does nothing. |
 
-Each mod also names its own minimum in the marketplace entry: 2.1.266 for promote-lights, secrets-veil and memory-lens (the memory-lens README says 2.1.283), and 2.1.300 for prompt-enhancer.
+Each mod also names its own minimum in the marketplace entry: 2.1.266 for secrets-veil and memory-lens (the memory-lens README says 2.1.283), and 2.1.300 for prompt-enhancer.
 
 ## Install
 
 ```bash
 /plugin marketplace add yonatangross/orchestkit
-/plugin install promote-lights@orchestkit
+/plugin install secrets-veil@orchestkit
 ```
 
-Replace `promote-lights` with `secrets-veil`, `memory-lens` or `prompt-enhancer`.
+Replace `secrets-veil` with `memory-lens` or `prompt-enhancer`.
 
 ## In the repo, not published
 

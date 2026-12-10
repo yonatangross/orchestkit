@@ -178,8 +178,8 @@ echo "────────────────────────�
 # The reverse check below refuses any stamp on a pinned entry (#5240 went red
 # on a stamp left on a pinned entry).
 #
-# Scope: entries under plugins/ only. The mods/* entries (promote-lights,
-# secrets-veil, memory-lens, prompt-enhancer) also track main but version
+# Scope: entries under plugins/ only. The mods/* entries (secrets-veil,
+# memory-lens, prompt-enhancer) also track main but version
 # themselves (0.x), independent of the repo release, so the repo-wide stamp
 # must NOT touch them.
 tracking_count=$(jq '[.plugins[] | select(.source.ref == "main" and (.source.path | startswith("plugins/")))] | length' "$MARKETPLACE")
