@@ -356,6 +356,13 @@ describe("stripAddressDetails", () => {
 		["a host with no path", "orchestkit.dev?q=CURRENT", "orchestkit.dev"],
 		["localhost with a port and a path", "localhost:3000/docs?q=CURRENT", "localhost:3000/docs"],
 		["a plain word with a question mark is not an address", "why?now it fails", "why?now it fails"],
+		// A first ? or # that comes before the path: the token is an address when ANY mark in it follows a slash or a dotted
+		// host, and it is cut from its first mark (Opus round 5 SHOULD 1).
+		["a query that carries a path in its value", "x?next=/docs?q=CURRENT&utm_source=news#F", "x"],
+		["a redirect parameter", "redirect?to=/docs?q=CURRENT&utm_source=news#F", "redirect"],
+		["a token that starts with the mark", "?next=/docs?q=CURRENT&utm_source=news#F", ""],
+		["a host in the first query value", "login?r=orchestkit.dev/docs?q=CURRENT&utm_source=news#F", "login"],
+		["the control: a word with a mark and a value that is no address", "why?now=1 and why?later", "why?now=1 and why?later"],
 		["an address at the end of a sentence", "could not open https://x.test/a?q=1.", "could not open https://x.test/a."],
 		["an address with an apostrophe and parentheses in a frame", "at fn (https://x.test/d/it's(v2)?q=9:3:4)", "at fn (https://x.test/d/it's(v2):3:4)"],
 	])("%s", (_name, input, expected) => {
@@ -370,6 +377,9 @@ describe("stripAddressDetails on long input", () => {
 		["a run of /: in a path", "https://x.test/" + "/:".repeat(16000)],
 		["a run of (/", "(/".repeat(16000)],
 		["a run of ./?", "./?".repeat(10000)],
+		["a run of a?/", "a?/".repeat(10000)],
+		["a run of ?", "?".repeat(32000)],
+		["a run of ?a", "?a".repeat(16000)],
 	])("%s (32000 characters) is cut in well under 100 ms", (_name, input) => {
 		const start = performance.now();
 		stripAddressDetails(input);

@@ -120,13 +120,18 @@ function cutAddressToken(token: string): string {
 export function stripAddressDetails(text: string): string {
 	const withScheme = text.replace(/https?:\/\/\S+/g, cutAddressToken);
 	return withScheme.replace(/\S+/g, (token) => {
-		const mark = token.search(/[?#]/);
-		if (mark <= 0) return token;
-		const before = token.slice(0, mark);
-		const addressLike = before.includes("/") || DOTTED_HOST.test(before.slice(-300));
-		const rest = token.slice(mark + 1);
-		if (!addressLike || trailingWrapping(rest).length === rest.length) return token;
-		return cutAddressToken(token);
+		// Decide on the whole token: the first ? or # may come before the path (x?next=/docs?q=a), so an address-like
+		// mark is ANY mark with a slash or a dotted host before it, and the cut is from the token's first mark.
+		const firstSlash = token.indexOf("/");
+		for (let mark = token.search(/[?#]/); mark >= 0; ) {
+			const before = token.slice(0, mark);
+			const addressLike = (firstSlash >= 0 && firstSlash < mark) || DOTTED_HOST.test(before.slice(-300));
+			const rest = token.slice(mark + 1);
+			if (addressLike && trailingWrapping(rest).length !== rest.length) return cutAddressToken(token);
+			const next = rest.search(/[?#]/);
+			mark = next < 0 ? -1 : mark + 1 + next;
+		}
+		return token;
 	});
 }
 
