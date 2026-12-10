@@ -120,15 +120,15 @@ describe("the path of an anonymous event carries no user name", () => {
 });
 
 describe("an error report is cleaned before it is clipped", () => {
-	// The reporter looks at four times its limit (2000 characters of a message or a name, 8000 of a stack) and keeps
-	// the limit after cleaning. A first token that is one long query string shrinks to a single letter when it is cut,
-	// so a URL that stands across the 4x line then lands inside the kept text. Old order: the line cuts the URL before
-	// its @, nothing is left to remove, and "https://demo:sample" survives.
+	// The reporter cleans at most 100000 characters, whole tokens only, and keeps the limit (500 or 2000) after cleaning.
+	// A first token that is one long query string shrinks to a single letter when it is cut, so a URL that stands across
+	// the 100000 line then lands inside the kept text. A plain cut at the line leaves "https://demo:sample" without its @,
+	// nothing is left to remove, and the start of the credentials survives.
 	const shrink = (limit: number) => `a?${"b".repeat(limit - 22)} https://demo:sample@example.test/a`;
 
 	it.each([
-		["message", (text: string) => new Error(text), 2000],
-		["name", (text: string) => Object.assign(new Error("x"), { name: text }), 2000],
+		["message", (text: string) => new Error(text), 100000],
+		["name", (text: string) => Object.assign(new Error("x"), { name: text }), 100000],
 	] as const)("a clipped credentialed URL in the %s keeps no part of the user name", async (_label, make, limit) => {
 		applyState({ choice: null, signal: null });
 		await report(make(shrink(limit)));
@@ -138,7 +138,7 @@ describe("an error report is cleaned before it is clipped", () => {
 	it("a clipped credentialed URL in the stack keeps no part of the user name", async () => {
 		applyState({ choice: null, signal: null });
 		const err = new Error("x");
-		err.stack = shrink(8000);
+		err.stack = shrink(100000);
 		await report(err);
 		expect((await bodies()).join("\n")).not.toMatch(/demo|sample/);
 	});

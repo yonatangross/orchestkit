@@ -19,6 +19,8 @@ const PROJECT_ID = "orchestkit";
 const MAX_PER_SESSION = 25;
 const MESSAGE_MAX = 500;
 const STACK_MAX = 2000;
+/** How much of an error's text the cleaning looks at: the text of an error is not bounded by the site, and cleaning is linear. */
+const CLEAN_LOOK = 100_000;
 
 // Module-scoped per-session counters (reset on full page load, persist across
 // client-side navigation) — the idiomatic shape for a beacon volume guard.
@@ -95,13 +97,14 @@ export function reportClientError(
 		// Chromium puts the page address, query string included, in a stack frame and in some messages: without
 		// full consent the report carries no query string or fragment of any address.
 		const anonymous = !hasFullConsent();
-		const clean = (text: string) => (anonymous ? stripAddressDetails(text) : text);
+		// The text is cleaned before it is clipped, and without full consent only. A visitor who allowed analytics gets the
+		// text as it is, cut to the limit. Otherwise the cleaning looks at up to CLEAN_LOOK characters, whole tokens only
+		// (a token cut in half could keep the start of a password), then the limit is kept.
+		const keep = (text: string, max: number) => (anonymous ? stripAddressDetails(clip(text, CLEAN_LOOK)).slice(0, max) : text.slice(0, max));
 		beacon({
-			// Look at a few times the limit, whole tokens only, then clean, then keep the limit: the text of an error is not
-			// bounded by the site, and a token cut in half could keep the start of a password.
-			message: clean(clip(err.message, MESSAGE_MAX * 4)).slice(0, MESSAGE_MAX),
-			stack: clean(clip(err.stack ?? "", STACK_MAX * 4)).slice(0, STACK_MAX),
-			name: clean(clip(String(err.name), MESSAGE_MAX * 4)).slice(0, MESSAGE_MAX),
+			message: keep(err.message, MESSAGE_MAX),
+			stack: keep(err.stack ?? "", STACK_MAX),
+			name: keep(String(err.name), MESSAGE_MAX),
 			kind: context?.kind ?? "boundary",
 			component: context?.component ?? null,
 		});

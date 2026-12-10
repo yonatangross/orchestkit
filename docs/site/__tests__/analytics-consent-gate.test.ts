@@ -358,8 +358,8 @@ describe("stripAddressDetails", () => {
 		["a host with no path", "orchestkit.dev?q=CURRENT", "orchestkit.dev"],
 		["localhost with a port and a path", "localhost:3000/docs?q=CURRENT", "localhost:3000/docs"],
 		["a plain word with a question mark is cut too", "why?now it fails", "why it fails"],
-		// A first ? or # that comes before the path: the token is an address when ANY mark in it follows a slash or a dotted
-		// host, and it is cut from its first mark (Opus round 5 SHOULD 1).
+		// A first ? or # that comes before the path: every token is cut at its first mark, whatever stands before or after it
+		// (Opus round 5 SHOULD 1).
 		["a query that carries a path in its value", "x?next=/docs?q=CURRENT&utm_source=news#F", "x"],
 		["a redirect parameter", "redirect?to=/docs?q=CURRENT&utm_source=news#F", "redirect"],
 		["a token that starts with the mark", "?next=/docs?q=CURRENT&utm_source=news#F", ""],
@@ -380,7 +380,7 @@ describe("stripAddressDetails", () => {
 		["a lone @ alias is kept", "@/docs?q=CURRENT", "@/docs"],
 		["regex text is over-cut, accepted: a group", "(?:yes/no)?$", "("],
 		["regex text is over-cut, accepted: a literal", "bad /(?:yes/no)?$/ here", "bad /( here"],
-		// Opus round 7 M1: only real regex syntax is exempt. A query that starts with $ (OData) or a mark after ( is a query.
+		// Opus round 7 M1: nothing is exempt. A query that starts with $ (OData) or a mark after ( is cut like any other.
 		["an OData query that starts with $", "https://x.test/odata/Users?$filter=SECRET", "https://x.test/odata/Users"],
 		["a $ query with a fragment", "https://x.test/a?$q=SECRET#frag", "https://x.test/a"],
 		["a query after an open parenthesis", "https://x.test/a(?q=SECRET", "https://x.test/a("],
