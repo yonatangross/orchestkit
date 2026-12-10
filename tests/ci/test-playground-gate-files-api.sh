@@ -147,6 +147,35 @@ else
   log_fail "unreadable changed_files total did not fail closed: $(message)"
 fi
 
+section "7. Renames are judged on both paths (Codex XREVIEW, #5714)"
+# One record per changed file; a rename carries previous_filename. The gate
+# asks for "new<TAB>old" per record, so a rename is one record (the
+# changed_files count still matches) and both paths are classified.
+TAB=$'\t'
+rename_case() { # label expected new old
+  local list="$WORK_DIR/rename.txt"
+  printf '%s%s%s\n' "$3" "$TAB" "$4" > "$list"
+  decide_live "$list"
+  if grep -qx "required=$2" "$OUT"; then
+    log_pass "$1: required=$2 ($(message))"
+  else
+    log_fail "$1: expected required=$2, got: $(message)"
+  fi
+}
+rename_case "source moved INTO a mod lockfile" true "mods/x/bun.lock" "src/skills/glyph/SKILL.md"
+rename_case "mod lockfile moved OUT to source (reverse)" true "src/skills/glyph/SKILL.md" "mods/x/bun.lock"
+rename_case "mod lockfile renamed to a mod lockfile (inert to inert)" false "mods/x/bun.lock" "mods/x/package-lock.json"
+rename_case "inert doc renamed to inert doc" false "docs/audits/b.md" "docs/audits/a.md"
+# A plain, non-rename record still decides from its one path.
+PLAIN="$WORK_DIR/plain-lock.txt"
+echo "mods/x/bun.lock" > "$PLAIN"
+decide_live "$PLAIN"
+if grep -qx 'required=false' "$OUT"; then
+  log_pass "a lockfile-only edit with no rename stays exempt"
+else
+  log_fail "plain lockfile edit now requires a playground: $(message)"
+fi
+
 echo
 echo "=========================================="
 echo "  Passed: ${GREEN}${PASS}${NC}  Failed: ${RED}${FAIL}${NC}"

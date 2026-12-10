@@ -94,7 +94,12 @@ if [ -z "$FILES" ] && [ -n "$PR_NUMBER" ]; then
   paginate="${pair}paginate"
   jq_flag="${pair}jq"
   api_err="$(mktemp "${TMPDIR:-/tmp}/ork-gate-api.XXXXXX")"
-  if ! FILES=$(gh api "$paginate" "repos/${repo}/pulls/${PR_NUMBER}/files?per_page=100" "$jq_flag" '.[].filename' 2>"$api_err"); then
+  # One line per changed-file record: the path, plus a tab and the old path
+  # when the record is a rename. A rename must be judged on BOTH paths: a
+  # move from a path that needs a playground into an exempt one (a mod
+  # lockfile) would otherwise look like an exempt edit. The record count
+  # below stays one per record, so it still matches changed_files.
+  if ! FILES=$(gh api "$paginate" "repos/${repo}/pulls/${PR_NUMBER}/files?per_page=100" "$jq_flag" '.[] | .filename + (if (.previous_filename // "") != "" then "\t" + .previous_filename else "" end)' 2>"$api_err"); then
     printf '::warning::PR files API read failed: %s\n' "$(head -c 300 "$api_err" | tr '\n' ' ')"
     FILES=""
   fi
@@ -117,6 +122,9 @@ if [ -z "$FILES" ] && [ -n "$PR_NUMBER" ]; then
     fi
   fi
   rm -f "$api_err"
+  # Split each record into its paths (new and, for a rename, old); every
+  # path is classified below, so a rename is inert only if both are.
+  FILES=$(printf '%s\n' "$FILES" | tr '\t' '\n')
 fi
 
 # gh name-only output ends in a newline, and a here-string adds another.
