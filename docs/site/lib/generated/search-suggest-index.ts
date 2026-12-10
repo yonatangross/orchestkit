@@ -2274,6 +2274,7 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "Subcommands",
       "Categories",
       "spec.json (schema v1)",
+      "Stub templates",
       "Validation rules (scripts/validate.py)",
       "Files written per decision",
       "Composition",
