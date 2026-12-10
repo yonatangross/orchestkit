@@ -109,8 +109,69 @@ function withoutUserinfo(head) {
   }
   return out;
 }
-function stripAddressDetails(text) {
+const REDACTED = "[redacted]";
+const PREFIXED_SECRET = /(?<![A-Za-z0-9])(?:ghp_|gho_|ghs_|ghu_|ghr_|github_pat_|npm_|sk-|sk_live_|sk_test_|xox[baprs]-)[A-Za-z0-9_-]{16,}/g;
+const KEY_PARTS = /* @__PURE__ */ new Set(["token", "key", "secret", "password", "passwd", "pwd", "auth", "authorization", "credential", "credentials", "apikey"]);
+const AUTH_SCHEMES = /* @__PURE__ */ new Set(["bearer", "basic", "digest", "negotiate", "token"]);
+const CREDENTIAL_LIKE = /^[A-Za-z0-9+/=._~-]{8,}$/;
+const NAME_CHAR = /[A-Za-z0-9_-]/;
+function isKeyName(word) {
+  for (const part of word.toLowerCase().split(/[_-]/)) if (KEY_PARTS.has(part)) return true;
+  return false;
+}
+function redactAssignments(token) {
+  let out = "";
+  let from = 0;
+  for (let i = 0; i < token.length; i++) {
+    const c = token[i];
+    if (c !== "=" && c !== ":") continue;
+    let end = i;
+    if (end > 0 && (token[end - 1] === '"' || token[end - 1] === "'")) end--;
+    let start = end;
+    while (start > 0 && end - start < 40 && NAME_CHAR.test(token[start - 1])) start--;
+    if (start === end || !isKeyName(token.slice(start, end))) continue;
+    let value = i + 1;
+    if (token[value] === '"' || token[value] === "'") value++;
+    let stop = value;
+    while (stop < token.length && !` 	,;&"'}]>)`.includes(token[stop])) stop++;
+    if (stop === value) continue;
+    out += token.slice(from, value) + REDACTED;
+    from = stop;
+    i = stop - 1;
+  }
+  return from === 0 ? token : out + token.slice(from);
+}
+function redactCredentials(text, next) {
+  let pending = "none";
   return text.replace(/\S+/g, (token) => {
+    const wrapping = trailingWrapping(token);
+    const core = token.slice(0, token.length - wrapping.length);
+    let start = 0;
+    while (start < core.length && `("'[{<`.includes(core[start])) start++;
+    const word = core.slice(start);
+    const lower = word.toLowerCase();
+    const state = pending;
+    pending = "none";
+    if (state === "scheme") {
+      if (AUTH_SCHEMES.has(lower)) {
+        pending = "credential";
+        return next(token);
+      }
+      return core.slice(0, start) + REDACTED + wrapping;
+    }
+    if (state === "credential" || state === "value") return core.slice(0, start) + REDACTED + wrapping;
+    if (state === "maybe" && CREDENTIAL_LIKE.test(word)) return core.slice(0, start) + REDACTED + wrapping;
+    if (lower === "authorization:" || lower === "proxy-authorization:") pending = "scheme";
+    else if (lower === "bearer" || lower === "basic") pending = "maybe";
+    else if (word.endsWith(":") && word.length > 1 && isKeyName(word.slice(0, -1))) pending = "value";
+    return redactAssignments(next(token));
+  });
+}
+function stripAddressDetails(text) {
+  return redactCredentials(text.replace(PREFIXED_SECRET, REDACTED), cutToken);
+}
+function cutToken(token) {
+  {
     let mark = -1;
     for (let i = 0; i < token.length; i++) {
       if (token[i] === "?" || token[i] === "#") {
@@ -124,7 +185,7 @@ function stripAddressDetails(text) {
     const found = body.slice(-14).match(LOCATION)?.[0] ?? "";
     const location = found && body.length - found.length > mark ? found : "";
     return withoutUserinfo(token.slice(0, mark)) + location + wrapping;
-  });
+  }
 }
 function hasQueryOrFragment(address) {
   return /[?#]/.test(address);

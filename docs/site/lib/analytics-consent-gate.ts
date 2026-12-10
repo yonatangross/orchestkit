@@ -155,6 +155,89 @@ export function withoutUserinfo(head: string): string {
 	return out;
 }
 
+const REDACTED = "[redacted]";
+
+/** Well-known secret prefixes (GitHub, npm, OpenAI-style, Slack) with at least 16 token characters, not inside a longer word. */
+const PREFIXED_SECRET = /(?<![A-Za-z0-9])(?:ghp_|gho_|ghs_|ghu_|ghr_|github_pat_|npm_|sk-|sk_live_|sk_test_|xox[baprs]-)[A-Za-z0-9_-]{16,}/g;
+
+/** The words that make a name a credential name: token, key, secret, password, auth. A name is split on _ and - (api_key). */
+const KEY_PARTS = new Set(["token", "key", "secret", "password", "passwd", "pwd", "auth", "authorization", "credential", "credentials", "apikey"]);
+
+/** The authentication schemes whose credential follows them. */
+const AUTH_SCHEMES = new Set(["bearer", "basic", "digest", "negotiate", "token"]);
+
+/** What a Bearer or Basic credential looks like: eight or more base64 or token characters. */
+const CREDENTIAL_LIKE = /^[A-Za-z0-9+/=._~-]{8,}$/;
+
+const NAME_CHAR = /[A-Za-z0-9_-]/;
+
+function isKeyName(word: string): boolean {
+	for (const part of word.toLowerCase().split(/[_-]/)) if (KEY_PARTS.has(part)) return true;
+	return false;
+}
+
+/**
+ * The token with the value of every name=value, name:value, "name":"value" assignment whose name is a credential name
+ * replaced (token=abc, api_key=x, {"secret":"y"}). The name is read back at most 40 characters from the separator and the
+ * value runs to a space, comma, semicolon, ampersand, quote or closing bracket, so one pass over the token is enough.
+ */
+function redactAssignments(token: string): string {
+	let out = "";
+	let from = 0;
+	for (let i = 0; i < token.length; i++) {
+		const c = token[i];
+		if (c !== "=" && c !== ":") continue;
+		let end = i;
+		if (end > 0 && (token[end - 1] === '"' || token[end - 1] === "'")) end--;
+		let start = end;
+		while (start > 0 && end - start < 40 && NAME_CHAR.test(token[start - 1])) start--;
+		if (start === end || !isKeyName(token.slice(start, end))) continue;
+		let value = i + 1;
+		if (token[value] === '"' || token[value] === "'") value++;
+		let stop = value;
+		while (stop < token.length && !" \t,;&\"'}]>)".includes(token[stop])) stop++;
+		if (stop === value) continue;
+		out += token.slice(from, value) + REDACTED;
+		from = stop;
+		i = stop - 1;
+	}
+	return from === 0 ? token : out + token.slice(from);
+}
+
+/**
+ * Redacts credential-shaped text token by token, handing each token to `next` (the address cut) first. An Authorization
+ * header loses its credential (Authorization: Bearer x gives Authorization: Bearer [redacted]); a Bearer or Basic word
+ * followed by a credential-like token loses that token; a credential name ending in : (password: x) loses the next token;
+ * a name=value assignment loses its value. A bare word such as bearer or basic with an ordinary word after it is not touched.
+ */
+function redactCredentials(text: string, next: (token: string) => string): string {
+	let pending: "none" | "scheme" | "credential" | "maybe" | "value" = "none";
+	return text.replace(/\S+/g, (token) => {
+		const wrapping = trailingWrapping(token);
+		const core = token.slice(0, token.length - wrapping.length);
+		let start = 0;
+		while (start < core.length && "(\"'[{<".includes(core[start])) start++;
+		const word = core.slice(start);
+		const lower = word.toLowerCase();
+		const state = pending;
+		pending = "none";
+		if (state === "scheme") {
+			if (AUTH_SCHEMES.has(lower)) {
+				pending = "credential";
+				return next(token);
+			}
+			return core.slice(0, start) + REDACTED + wrapping;
+		}
+		if (state === "credential" || state === "value") return core.slice(0, start) + REDACTED + wrapping;
+		if (state === "maybe" && CREDENTIAL_LIKE.test(word)) return core.slice(0, start) + REDACTED + wrapping;
+		if (lower === "authorization:" || lower === "proxy-authorization:") pending = "scheme";
+		else if (lower === "bearer" || lower === "basic") pending = "maybe";
+		else if (word.endsWith(":") && word.length > 1 && isKeyName(word.slice(0, -1))) pending = "value";
+		// Cut first: a query or fragment is gone whole, and only what survives is looked at for name=value assignments.
+		return redactAssignments(next(token));
+	});
+}
+
 /**
  * Free text (an error message, a stack) with every query string and fragment cut. No token is classified as an address:
  * each token (the text up to the next space) is cut at its FIRST ? or #, so a regex, a ratio or a bare word with a mark
@@ -162,10 +245,15 @@ export function withoutUserinfo(head: string): string {
  * data, and no rule about what an address looks like can be bypassed. The wrapping punctuation at the end of the token
  * and a trailing :line:column are kept, so a stack frame still says where the error was: https://x/docs?q=a:12:5
  * becomes https://x/docs:12:5. The user and password of any URL, and a bare user@ before a host, are removed wherever
- * they stand before the cut. Linear in the length of the text: one pass over the tokens, one over each token.
+ * they stand before the cut. Credential-shaped text is redacted first (see redactCredentials). Linear in the length of the
+ * text: one pass over the tokens, one over each token.
  */
 export function stripAddressDetails(text: string): string {
-	return text.replace(/\S+/g, (token) => {
+	return redactCredentials(text.replace(PREFIXED_SECRET, REDACTED), cutToken);
+}
+
+function cutToken(token: string): string {
+	{
 		let mark = -1;
 		for (let i = 0; i < token.length; i++) {
 			if (token[i] === "?" || token[i] === "#") {
@@ -180,7 +268,7 @@ export function stripAddressDetails(text: string): string {
 		const found = body.slice(-14).match(LOCATION)?.[0] ?? "";
 		const location = found && body.length - found.length > mark ? found : "";
 		return withoutUserinfo(token.slice(0, mark)) + location + wrapping;
-	});
+	}
 }
 
 /** True when an address carries a query mark or a fragment, empty ones included. */
