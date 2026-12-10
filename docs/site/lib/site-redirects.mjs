@@ -208,6 +208,18 @@ function pathRedirects(skillSlugs = []) {
 			destination: "/docs/getting-started/installation.md",
 			permanent: true,
 		},
+		// The promote-lights mod was removed; its docs page is gone. Same three
+		// spellings as ork-extras above, to the mods index.
+		...["", "/"].map((tail) => ({
+			source: `/docs/getting-started/claude-code/mods/promote-lights${tail}`,
+			destination: "/docs/getting-started/claude-code/mods",
+			permanent: true,
+		})),
+		{
+			source: "/docs/getting-started/claude-code/mods/promote-lights.md",
+			destination: "/docs/getting-started/claude-code/mods.md",
+			permanent: true,
+		},
 		// Agents removed in the lean cut; their reference pages are gone.
 		// Removed with the lean cut too: a 404 in Search Console (18 impressions).
 		{
