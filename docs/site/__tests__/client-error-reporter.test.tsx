@@ -157,7 +157,7 @@ describe("client-error-reporter", () => {
 			const body = lastBody(fetchMock);
 			const props = body.events[0].properties as { message: string; stack: string };
 			expect(JSON.stringify(body)).not.toMatch(/CURRENT|PRIVATE|SECTION|utm_source|#F|orchestkit\.dev|localhost/);
-			expect(props.stack).toBe("a.js:3");
+			expect(props.stack).toBe("a.js:3:4");
 			expect(props.message).toMatch(/^msg:[0-9a-f]{8}$/);
 		} finally {
 			clearState();

@@ -49,9 +49,9 @@ function hasConsent(request) {
 }
 const SEARCH_TEXT_KEYS = /* @__PURE__ */ new Set(["query", "q", "search", "searchtext", "search_text", "term"]);
 const ERROR_TEXT_KEYS = /* @__PURE__ */ new Set(["message", "stack", "name"]);
-const ERROR_TYPE = /^[A-Za-z][A-Za-z0-9_]{0,39}$/;
+const ERROR_TYPES = /* @__PURE__ */ new Set(["Error", "TypeError", "RangeError", "SyntaxError", "ReferenceError", "EvalError", "URIError", "AggregateError", "DOMException", "ChunkLoadError"]);
 function anonymousErrorType(name) {
-  return ERROR_TYPE.test(name) ? name : "Error";
+  return ERROR_TYPES.has(name) ? name : "Error";
 }
 const MESSAGE_HASH = /^msg:[0-9a-f]{8}$/;
 function anonymousMessageHash(message) {
@@ -63,22 +63,46 @@ function anonymousMessageHash(message) {
   }
   return `msg:${hash.toString(16).padStart(8, "0")}`;
 }
-const FRAME_LOCATION = /:(\d{1,6})(?::\d{1,6})?$/;
+const FRAME_LOCATION = /:(\d{1,6}):(\d{1,6})$/;
 const FRAME_FILE = /^[A-Za-z0-9_][A-Za-z0-9._~-]{0,79}\.(?:m?js|cjs|jsx|tsx?)$/;
+const CLEAN_FRAME = /^[A-Za-z0-9_][A-Za-z0-9._~-]{0,79}\.(?:m?js|cjs|jsx|tsx?):\d{1,6}:\d{1,6}$/;
 const MAX_FRAMES = 50;
+function frameAddress(line) {
+  let text = line.trimEnd();
+  let paren = false;
+  if (/^\s*at\s/.test(text)) {
+    text = text.replace(/^\s*at\s+/, "");
+    paren = text.endsWith(")");
+    if (paren) text = text.slice(0, -1);
+  } else {
+    const at = text.indexOf("@");
+    if (at < 0 || /\s/.test(text.slice(0, at))) return null;
+    text = text.slice(at + 1);
+  }
+  const location = FRAME_LOCATION.exec(text);
+  if (!location) return null;
+  let address = text.slice(0, location.index);
+  if (paren) {
+    const open = address.lastIndexOf(" (");
+    if (open >= 0) address = address.slice(open + 2);
+  }
+  return { address, location: location[0] };
+}
 function anonymousStack(stack) {
   const frames = [];
   for (const line of stack.slice(0, 2e4).split("\n")) {
     if (frames.length >= MAX_FRAMES) break;
-    const token = line.trimEnd().split(/\s+/).at(-1) ?? "";
-    const body = token.slice(0, token.length - trailingWrapping(token).length);
-    const location = FRAME_LOCATION.exec(body);
-    if (!location) continue;
-    let rest = body.slice(0, location.index);
-    const mark = rest.search(/[?#]/);
-    if (mark >= 0) rest = rest.slice(0, mark);
-    const file = rest.slice(rest.lastIndexOf("/") + 1);
-    if (FRAME_FILE.test(file)) frames.push(`${file}:${location[1]}`);
+    if (CLEAN_FRAME.test(line)) {
+      frames.push(line);
+      continue;
+    }
+    const frame = frameAddress(line);
+    if (!frame) continue;
+    let address = frame.address;
+    const mark = address.search(/[?#]/);
+    if (mark >= 0) address = address.slice(0, mark);
+    const file = address.slice(address.lastIndexOf("/") + 1);
+    if (FRAME_FILE.test(file)) frames.push(`${file}${frame.location}`);
   }
   return frames.join("\n");
 }
@@ -171,11 +195,13 @@ function withoutSearchText(value) {
   if (Array.isArray(value)) return value.map(withoutSearchText);
   if (value !== null && typeof value === "object") {
     const out = {};
+    const errorLike = Object.keys(value).some((k) => ERROR_TEXT_KEYS.has(k.toLowerCase()) && k.toLowerCase() !== "name");
     for (const [key, inner] of Object.entries(value)) {
       const name = key.toLowerCase();
       if (SEARCH_TEXT_KEYS.has(name)) continue;
-      if (ERROR_TEXT_KEYS.has(name) && inner !== null && typeof inner === "object") continue;
-      if (typeof inner === "string" && ERROR_TEXT_KEYS.has(name)) out[key] = ERROR_TEXT[name](inner);
+      const errorText = ERROR_TEXT_KEYS.has(name) && (name !== "name" || errorLike);
+      if (errorText && inner !== null && typeof inner === "object") continue;
+      if (errorText && typeof inner === "string") out[key] = ERROR_TEXT[name](inner);
       else out[key] = ADDRESS_KEYS.has(name) && typeof inner === "string" ? anonymousAddress(inner) : withoutSearchText(inner);
     }
     return out;

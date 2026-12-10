@@ -64,6 +64,16 @@ describe("the Lab footer page view carries the same referrer and path as the lib
 		expect(posted("", pathname).path).toBe(anonymousPath(pathname));
 	});
 
+	// Codex NIT: the rows above compare the footer with the library, so both could leak and still pass. These two have their
+	// own expected strings.
+	it.each([
+		["/u/me@example.test%", "/u/:bad"],
+		["/u/me%25252525252540example.test", "/u/:bad"],
+		["/people/jane.roe@example.test%zz", "/people/:bad"],
+	])("path %j is sent as %j", (pathname, expected) => {
+		expect(posted("", pathname).path).toBe(expected);
+	});
+
 	it("the review's case: a same-origin referrer with an e-mail address in its path", () => {
 		expect(posted("https://review.test/people/me@example.test?q=test", "/lab/x").referrer).toBe("https://review.test/people/example.test");
 	});

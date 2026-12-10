@@ -142,7 +142,7 @@ export default function PrivacyPage() {
 				forms as above, so they also leave your browser before you choose. In
 				the anonymous form they carry no error text: the kind of error (such as
 				TypeError), a short code made from the message so that the same error
-				groups together, the stack as file names and line numbers only, the
+				groups together, the stack as file names with line and column numbers only, the
 				page address without its query or fragment and the referring
 				site&apos;s name only. After you press Allow they also carry the error
 				message and a trimmed stack, as written. Requests for the site&apos;s

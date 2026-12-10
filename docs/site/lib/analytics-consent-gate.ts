@@ -47,17 +47,17 @@ const SEARCH_TEXT_KEYS = new Set(["query", "q", "search", "searchtext", "search_
 
 /**
  * The text of an error is free text: an anonymous report sends none of it. The error type (TypeError), a short hash of the
- * message for grouping and the stack frames as file:line. One function per field, shared by the browser reporter and this
+ * message for grouping and the stack frames as file:line:column. One function per field, shared by the browser reporter and this
  * gate; each returns its own output unchanged (a cleaned report is cleaned to itself), enforced by
  * __tests__/anonymous-error-report.test.tsx.
  */
 const ERROR_TEXT_KEYS = new Set(["message", "stack", "name"]);
 
-/** An error name that is a plain identifier (TypeError, page_view): anything else (a space, a path, an address) is not a type. */
-const ERROR_TYPE = /^[A-Za-z][A-Za-z0-9_]{0,39}$/;
+/** The error types a report may name. Any other name (a custom class, a thrown object, a name set to text) is sent as Error: error.name text never leaves. */
+const ERROR_TYPES = new Set(["Error", "TypeError", "RangeError", "SyntaxError", "ReferenceError", "EvalError", "URIError", "AggregateError", "DOMException", "ChunkLoadError"]);
 
 export function anonymousErrorType(name: string): string {
-	return ERROR_TYPE.test(name) ? name : "Error";
+	return ERROR_TYPES.has(name) ? name : "Error";
 }
 
 const MESSAGE_HASH = /^msg:[0-9a-f]{8}$/;
@@ -77,31 +77,62 @@ export function anonymousMessageHash(message: string): string {
 	return `msg:${hash.toString(16).padStart(8, "0")}`;
 }
 
-/** The last token of a stack line that ends in :line or :line:column. */
-const FRAME_LOCATION = /:(\d{1,6})(?::\d{1,6})?$/;
-/** A script file name: no @, no %, no path, a script extension. A dotted word in a message line (rowan.finch:1) or a page path is not one. */
+/** The line and column that end a stack frame of either engine grammar. Both numbers are required. */
+const FRAME_LOCATION = /:(\d{1,6}):(\d{1,6})$/;
+/** A script file name: no @, no %, no path, a script extension. A dotted word that is not a script (rowan.finch) is not one. */
 const FRAME_FILE = /^[A-Za-z0-9_][A-Za-z0-9._~-]{0,79}\.(?:m?js|cjs|jsx|tsx?)$/;
+/** A frame this function wrote itself: file:line:column. A cleaned stack is cleaned to itself. */
+const CLEAN_FRAME = /^[A-Za-z0-9_][A-Za-z0-9._~-]{0,79}\.(?:m?js|cjs|jsx|tsx?):\d{1,6}:\d{1,6}$/;
 const MAX_FRAMES = 50;
 
 /**
- * The stack frames of a stack as file:line, one per line, at most 50: the file name only (the text after the last slash
- * of the part before the first ? or #), with no directory, no query, no fragment, no column and no function name. A line
- * that does not end in a location, or whose file name is not a plain one (an e-mail, an escape), gives no frame.
- * Linear: one pass over at most 20000 characters.
+ * The address part of one stack line, or null when the line is not a frame. A frame is exactly one of two engine shapes:
+ * "    at fn (address:line:col)" or "    at address:line:col" (V8), and "fn@address:line:col" (Firefox, Safari), the function
+ * name possibly empty. Every other line, the message header ("Report for Rowan.Finch:482913") above all, is not a frame.
+ */
+function frameAddress(line: string): { address: string; location: string } | null {
+	let text = line.trimEnd();
+	let paren = false;
+	if (/^\s*at\s/.test(text)) {
+		text = text.replace(/^\s*at\s+/, "");
+		paren = text.endsWith(")");
+		if (paren) text = text.slice(0, -1);
+	} else {
+		const at = text.indexOf("@");
+		if (at < 0 || /\s/.test(text.slice(0, at))) return null;
+		text = text.slice(at + 1);
+	}
+	const location = FRAME_LOCATION.exec(text);
+	if (!location) return null;
+	let address = text.slice(0, location.index);
+	if (paren) {
+		const open = address.lastIndexOf(" (");
+		if (open >= 0) address = address.slice(open + 2);
+	}
+	return { address, location: location[0] };
+}
+
+/**
+ * The stack frames of a stack as file:line:column, one per line, at most 50: only lines that are an engine frame (see
+ * frameAddress), the file name only (the text after the last slash of the part before the first ? or #), no directory, no
+ * query, no fragment, no function name. A frame whose file name is not a plain script name (an e-mail, an escape, a page
+ * path) gives nothing. Frames this function wrote are kept as they are. Linear: one pass over at most 20000 characters.
  */
 export function anonymousStack(stack: string): string {
 	const frames: string[] = [];
 	for (const line of stack.slice(0, 20000).split("\n")) {
 		if (frames.length >= MAX_FRAMES) break;
-		const token = line.trimEnd().split(/\s+/).at(-1) ?? "";
-		const body = token.slice(0, token.length - trailingWrapping(token).length);
-		const location = FRAME_LOCATION.exec(body);
-		if (!location) continue;
-		let rest = body.slice(0, location.index);
-		const mark = rest.search(/[?#]/);
-		if (mark >= 0) rest = rest.slice(0, mark);
-		const file = rest.slice(rest.lastIndexOf("/") + 1);
-		if (FRAME_FILE.test(file)) frames.push(`${file}:${location[1]}`);
+		if (CLEAN_FRAME.test(line)) {
+			frames.push(line);
+			continue;
+		}
+		const frame = frameAddress(line);
+		if (!frame) continue;
+		let address = frame.address;
+		const mark = address.search(/[?#]/);
+		if (mark >= 0) address = address.slice(0, mark);
+		const file = address.slice(address.lastIndexOf("/") + 1);
+		if (FRAME_FILE.test(file)) frames.push(`${file}${frame.location}`);
 	}
 	return frames.join("\n");
 }
@@ -256,12 +287,15 @@ function withoutSearchText(value: unknown): unknown {
 	if (Array.isArray(value)) return value.map(withoutSearchText);
 	if (value !== null && typeof value === "object") {
 		const out: Record<string, unknown> = {};
+		// A name is an error's name only next to the error's message or stack: the event's name and the search beacon's name stay.
+		const errorLike = Object.keys(value).some((k) => ERROR_TEXT_KEYS.has(k.toLowerCase()) && k.toLowerCase() !== "name");
 		for (const [key, inner] of Object.entries(value)) {
 			const name = key.toLowerCase();
 			if (SEARCH_TEXT_KEYS.has(name)) continue;
-			// A value that is not a string under message, stack or name is dropped: only a string can be reduced to a type, a hash or frames.
-			if (ERROR_TEXT_KEYS.has(name) && inner !== null && typeof inner === "object") continue;
-			if (typeof inner === "string" && ERROR_TEXT_KEYS.has(name)) out[key] = ERROR_TEXT[name](inner);
+			const errorText = ERROR_TEXT_KEYS.has(name) && (name !== "name" || errorLike);
+			// A value that is not a string under message, stack or an error's name is dropped: only a string can be reduced to a type, a hash or frames.
+			if (errorText && inner !== null && typeof inner === "object") continue;
+			if (errorText && typeof inner === "string") out[key] = ERROR_TEXT[name](inner);
 			else out[key] = ADDRESS_KEYS.has(name) && typeof inner === "string" ? anonymousAddress(inner) : withoutSearchText(inner);
 		}
 		return out;

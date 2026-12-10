@@ -33,7 +33,20 @@ const STACK = [
 describe("the three functions", () => {
 	it.each([
 		["TypeError", "TypeError"],
-		["page_view", "page_view"],
+		["page_view", "Error"],
+		["Rowan.Finch", "Error"],
+		["Rowan", "Error"],
+		["RowanFinchError", "Error"],
+		["Error", "Error"],
+		["RangeError", "RangeError"],
+		["SyntaxError", "SyntaxError"],
+		["ReferenceError", "ReferenceError"],
+		["EvalError", "EvalError"],
+		["URIError", "URIError"],
+		["AggregateError", "AggregateError"],
+		["DOMException", "DOMException"],
+		["ChunkLoadError", "ChunkLoadError"],
+		["typeerror", "Error"],
 		["Load /docs?q=fixture", "Error"],
 		["me@example.test", "Error"],
 		["", "Error"],
@@ -59,8 +72,8 @@ describe("the three functions", () => {
 		expect(anonymousMessageHash(once)).toBe(once);
 	});
 
-	it("a stack becomes file:line frames only, with no message line, no query, no path and no e-mail", () => {
-		expect(anonymousStack(STACK)).toBe("app-1a2b.js:12\npage.js:3\nb.js:7");
+	it("a stack becomes file:line:column frames only, with no message line, no query, no path and no e-mail", () => {
+		expect(anonymousStack(STACK)).toBe("app-1a2b.js:12:5\npage.js:3:4\nb.js:7:9");
 	});
 
 	it("a cleaned stack is cleaned to itself", () => {
@@ -69,12 +82,18 @@ describe("the three functions", () => {
 	});
 
 	it.each([
-		["a frame whose query holds a path", "at https://x.test/a/x.js?next=/team/b.js:1:2", "x.js:1"],
-		["a frame with credentials", "at https://demo:sample@x.test/a/y.js:5:6", "y.js:5"],
+		["a frame whose query holds a path", "at https://x.test/a/x.js?next=/team/b.js:1:2", "x.js:1:2"],
+		["a frame with credentials", "at https://demo:sample@x.test/a/y.js:5:6", "y.js:5:6"],
 		["a file name that holds an @", "at https://x.test/people/me@example.test:5:6", ""],
 		["a frame with an encoded e-mail", "at https://x.test/people/me%40example.test:5:6", ""],
 		["no frames at all", "just words", ""],
-		["a message line ending in a dotted word and a number", "Error: lookup failed for rowan.finch:1\n    at https://x.test/a.js:1:2", "a.js:1"],
+		["Codex: the last word of a message header (Rowan.Finch:482913)", "Report for Rowan.Finch:482913\n    at https://x.test/a.js:1:2", "a.js:1:2"],
+		["a header with an @ before a location", "Error: me@a.js:1:2", ""],
+		["an async frame", "    at async fn (https://x.test/_next/a.js:9:8)", "a.js:9:8"],
+		["a Firefox frame with no function", "@https://x.test/_next/a.js:9:8", "a.js:9:8"],
+		["a frame with no function", "    at https://x.test/a.js:9:8", "a.js:9:8"],
+		["a frame with only a line is not the engine grammar", "    at https://x.test/a.js:9", ""],
+		["a message line ending in a dotted word and a number", "Error: lookup failed for rowan.finch:1\n    at https://x.test/a.js:1:2", "a.js:1:2"],
 		["a frame on the page itself", "render@https://orchestkit.dev/people/jane.roe:3:4", ""],
 		["an empty stack", "", ""],
 	])("%s", (_label, stack, expected) => {
@@ -109,6 +128,7 @@ describe("anonymousPath: a segment that does not decode is dropped whole as :bad
 		["an encoded @ in the same run as a truncated escape", "/people/me%40%E0%A4example.test", "/people/:bad"],
 		["a bad escape before the e-mail", "/people/%zzme%40example.test", "/people/:bad"],
 		["a stray percent with no address", "/people/me%", "/people/:bad"],
+		["Codex: a literal e-mail and a trailing percent", "/u/me@example.test%", "/u/:bad"],
 		["six rounds of encoding", "/u/me%252525252540example.test", "/u/:bad"],
 		["seven rounds of encoding", "/u/me%25252525252540example.test", "/u/:bad"],
 		["a decoded query mark never makes a query", "/people/me%40example.test%3Ftoken%3Dfixture", "/people/example.test%3Ftoken=fixture"],
@@ -169,7 +189,7 @@ describe("the gate", () => {
 		const props = seen.events[0].properties;
 		expect(props.name).toBe("TypeError");
 		expect(props.message).toMatch(/^msg:[0-9a-f]{8}$/);
-		expect(props.stack).toBe("app-1a2b.js:12\npage.js:3\nb.js:7");
+		expect(props.stack).toBe("app-1a2b.js:12:5\npage.js:3:4\nb.js:7:9");
 		expect(props.kind).toBe("boundary");
 		expect(JSON.stringify(seen)).not.toContain(SECRET);
 		expect(JSON.stringify(seen)).not.toContain("example.test");
@@ -193,6 +213,26 @@ describe("the gate", () => {
 		})(request);
 		expect(seen).not.toMatch(/example|jane|x\.js/);
 		expect(JSON.parse(seen).events[0].properties).toEqual({ kind: "boundary" });
+	});
+
+	it("a name that is not an error's stays: the search beacon's name is not reduced to Error (Codex SHOULD)", async () => {
+		const body = JSON.stringify({ project_id: "orchestkit", events: [{ name: "search:zero-results", path: "/docs", referrer: "", properties: { name: "search:zero-results", results: 0 } }] });
+		let seen = "";
+		const request = {
+			url: "https://orchestkit.dev/api/analytics",
+			method: "POST",
+			headers: { get: () => null, forEach: () => {} },
+			text: async () => body,
+			clone() {
+				return this;
+			},
+		} as unknown as Request;
+		await withConsentGate(async (r) => {
+			seen = await r.text();
+			return new Response(null, { status: 202 });
+		})(request);
+		expect(JSON.parse(seen).events[0].properties).toEqual({ name: "search:zero-results", results: 0 });
+		expect(JSON.parse(seen).events[0].name).toBe("search:zero-results");
 	});
 
 	it("the event's own name is not touched", async () => {
@@ -244,7 +284,7 @@ describe("the reporter", () => {
 		const props = bodyOf();
 		expect(props.name).toBe("TypeError");
 		expect(props.message).toBe(anonymousMessageHash(failure().message));
-		expect(props.stack).toBe("app-1a2b.js:12\npage.js:3\nb.js:7");
+		expect(props.stack).toBe("app-1a2b.js:12:5\npage.js:3:4\nb.js:7:9");
 		const wire = JSON.stringify(props);
 		expect(wire).not.toContain(SECRET);
 		expect(wire).not.toContain("example.test");
@@ -312,7 +352,7 @@ describe("an anonymous report with personal text in message, name and stack send
 		const body = (fetchMock.mock.calls.at(-1)?.[1] as RequestInit).body as string;
 		const props = JSON.parse(body).events[0].properties as Record<string, string>;
 		expect(body).not.toMatch(LEAK);
-		expect(props).toMatchObject({ name: "Error", stack: "page.js:12" });
+		expect(props).toMatchObject({ name: "Error", stack: "page.js:12:5" });
 		expect(props.message).toMatch(/^msg:[0-9a-f]{8}$/);
 	});
 
@@ -340,7 +380,7 @@ describe("an anonymous report with personal text in message, name and stack send
 			} as unknown as Request;
 			await withConsentGate(handler)(request);
 			expect(seen).not.toMatch(LEAK);
-			expect(JSON.parse(seen).events[0].properties).toMatchObject({ name: "Error", stack: "page.js:12" });
+			expect(JSON.parse(seen).events[0].properties).toMatchObject({ name: "Error", stack: "page.js:12:5" });
 		}
 	});
 });
