@@ -86,8 +86,9 @@ export function reportClientError(
 		const anonymous = !hasFullConsent();
 		const clean = (text: string) => (anonymous ? stripAddressDetails(text) : text);
 		beacon({
-			message: clean(err.message).slice(0, MESSAGE_MAX),
-			stack: clean(err.stack ?? "").slice(0, STACK_MAX),
+			// Cut to a few times the limit before cleaning: the text of an error is not bounded by the site.
+			message: clean(err.message.slice(0, MESSAGE_MAX * 4)).slice(0, MESSAGE_MAX),
+			stack: clean((err.stack ?? "").slice(0, STACK_MAX * 4)).slice(0, STACK_MAX),
 			name: err.name,
 			kind: context?.kind ?? "boundary",
 			component: context?.component ?? null,

@@ -164,6 +164,20 @@ describe("client-error-reporter", () => {
 		}
 	});
 
+	it.each(ANONYMOUS_STATES)("%s: a 100000 character message is cut to size before it is cleaned, so it is fast", async (_name, state) => {
+		applyState(state);
+		try {
+			const { reportClientError } = await load();
+			const start = performance.now();
+			reportClientError(new Error("=/".repeat(50000)));
+			expect(performance.now() - start).toBeLessThan(150);
+			const message = (lastBody(fetchMock).events[0].properties as { message: string }).message;
+			expect(message.length).toBeLessThanOrEqual(500);
+		} finally {
+			clearState();
+		}
+	});
+
 	it("accepted: the message and the stack are sent as they are", async () => {
 		localStorage.setItem("cookie-consent", "accepted");
 		const sendBeacon = vi.fn().mockReturnValue(true);

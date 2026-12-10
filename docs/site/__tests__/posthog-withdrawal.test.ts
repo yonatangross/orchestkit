@@ -115,6 +115,46 @@ describe("ingest requests after a withdrawal", () => {
 		expect(beacon).not.toHaveBeenCalled();
 	});
 
+	// posthog-js leaves its unloading state (where every later send goes by sendBeacon and carries the page Referer, query
+	// string included) when a pageshow event arrives. The flush above runs on a page that stays open, so the page is shown
+	// again straight after it; otherwise the opt-in event of a later Allow leaves with the full address in its Referer.
+	it("the SDK is put back out of its unloading state right after the flush", async () => {
+		const order: string[] = [];
+		const ph = await startedWith("accepted");
+		ph._handle_unload.mockImplementation(() => void order.push("unload"));
+		window.addEventListener("pageshow", () => order.push("pageshow"));
+		decline();
+		await vi.waitFor(() => expect(ph._handle_unload).toHaveBeenCalledTimes(1));
+		expect(order).toEqual(["unload", "pageshow"]);
+	});
+
+	it("Allow again after a withdrawal drains once more, with the guard closed, before the opt-in", async () => {
+		const order: string[] = [];
+		const ph = await startedWith("accepted");
+		ph._handle_unload.mockImplementation(() => void order.push("unload"));
+		ph.opt_in_capturing.mockImplementation(() => void order.push("opt_in"));
+		window.addEventListener("pageshow", () => order.push("pageshow"));
+		decline();
+		await vi.waitFor(() => expect(ph._handle_unload).toHaveBeenCalledTimes(1));
+		order.length = 0;
+		localStorage.setItem("cookie-consent", "accepted");
+		window.dispatchEvent(new Event(CONSENT_EVENT));
+		await vi.waitFor(() => expect(order).toContain("opt_in"));
+		// A request that failed after the withdrawal sits in the SDK retry queue; it is flushed into the guard first.
+		expect(order).toEqual(["unload", "pageshow", "opt_in"]);
+	});
+
+	it("the cookieless client upgraded after Allow is not flushed: nothing was withdrawn", async () => {
+		const shown: string[] = [];
+		window.addEventListener("pageshow", () => shown.push("pageshow"));
+		const ph = await startedWith(null, true);
+		localStorage.setItem("cookie-consent", "accepted");
+		window.dispatchEvent(new Event(CONSENT_EVENT));
+		await vi.waitFor(() => expect(ph.opt_in_capturing).toHaveBeenCalled());
+		expect(ph._handle_unload).not.toHaveBeenCalled();
+		expect(shown).toEqual([]);
+	});
+
 	it("a client that is not withdrawn is not flushed", async () => {
 		const ph = await startedWith("accepted");
 		expect(ph._handle_unload).not.toHaveBeenCalled();

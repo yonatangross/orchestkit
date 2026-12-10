@@ -82,13 +82,20 @@ export function addressWithoutQuery(address: string): string {
 }
 
 /** Punctuation that wraps an address in prose or in a stack frame and is not part of it: closing brackets, quotes, stops. */
-const WRAPPING = /[)'"`\]}>.,;]+$/;
+const WRAPPING = new Set([..."\")'\"`]}>.,;\u201d\u2019\u00bb\u203a"]);
 
-/** What may stand right before a path token: the start, a space, a quote, a bracket, a backtick, or = ; : , | < > */
-const BEFORE_PATH = "(^|[\\s(\"'`\\[{<>=;:,|])";
+/** The wrapping punctuation at the end of a token. A loop, not a regex: a pattern like [...]+$ is quadratic on a long run. */
+function trailingWrapping(token: string): string {
+	let i = token.length;
+	while (i > 0 && WRAPPING.has(token[i - 1])) i--;
+	return token.slice(i);
+}
 
-/** The trailing :line:column of a stack frame. */
-const LOCATION = /(?::\d+){1,2}$/;
+/** The trailing :line:column of a stack frame (both numbers; a single :number after a query is data, not a location). */
+const LOCATION = /:\d{1,6}:\d{1,6}$/;
+
+/** A dotted host (orchestkit.dev, localhost.test:3000) at the end of the part of a token before its ? or #. */
+const DOTTED_HOST = /[A-Za-z0-9-]\.[A-Za-z]{2,}(?::\d{1,5})?$/;
 
 /**
  * Cut the query string and fragment from one address token, keeping the wrapping punctuation at its end and the
@@ -96,7 +103,7 @@ const LOCATION = /(?::\d+){1,2}$/;
  * quote inside the path or the query (Chromium encodes none of them) cannot end it early.
  */
 function cutAddressToken(token: string): string {
-	const wrapping = token.match(WRAPPING)?.[0] ?? "";
+	const wrapping = trailingWrapping(token);
 	const body = wrapping ? token.slice(0, token.length - wrapping.length) : token;
 	const location = body.match(LOCATION)?.[0] ?? "";
 	const address = location ? body.slice(0, body.length - location.length) : body;
@@ -104,19 +111,23 @@ function cutAddressToken(token: string): string {
 }
 
 /**
- * Free text (an error message, a stack) with the query string and fragment cut from every address in it: http(s)
- * addresses, paths that start with a slash, and a host with a path and no scheme (orchestkit.dev/docs?q=x), whatever
- * character comes before them. A trailing :line:column is kept, so a stack frame still says where the error was:
- * https://x/docs?q=a:12:5 becomes https://x/docs:12:5.
+ * Free text (an error message, a stack) with the query string and fragment cut from every address in it: an http(s)
+ * address, and any other token that holds a slash or a dotted host before its first ? or #, whatever stands before it
+ * (./docs?q=x, @/docs?q=x, url=/docs?q=x, orchestkit.dev?q=x). A ? or # with nothing after it is left alone, so 3/4? and
+ * and/or? stay. A trailing :line:column is kept, so a stack frame still says where the error was: https://x/docs?q=a:12:5
+ * becomes https://x/docs:12:5. One pass over the tokens, linear in the length of the text.
  */
 export function stripAddressDetails(text: string): string {
 	const withScheme = text.replace(/https?:\/\/\S+/g, cutAddressToken);
-	const withPath = withScheme.replace(new RegExp(`${BEFORE_PATH}(\\/\\S*[?#]\\S*)`, "g"), (_match, before: string, token: string) => before + cutAddressToken(token));
-	// A host needs a dot and a letter-only top level, so 3/4? and and/or? and v1.2/3? are not addresses.
-	return withPath.replace(
-		new RegExp(`${BEFORE_PATH}([A-Za-z0-9-]+(?:\\.[A-Za-z0-9-]+)*\\.[A-Za-z]{2,}(?::\\d+)?\\/\\S*[?#]\\S*)`, "g"),
-		(_match, before: string, token: string) => before + cutAddressToken(token),
-	);
+	return withScheme.replace(/\S+/g, (token) => {
+		const mark = token.search(/[?#]/);
+		if (mark <= 0) return token;
+		const before = token.slice(0, mark);
+		const addressLike = before.includes("/") || DOTTED_HOST.test(before.slice(-300));
+		const rest = token.slice(mark + 1);
+		if (!addressLike || trailingWrapping(rest).length === rest.length) return token;
+		return cutAddressToken(token);
+	});
 }
 
 /** True when an address carries a query mark or a fragment, empty ones included. */

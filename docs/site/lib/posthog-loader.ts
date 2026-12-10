@@ -114,6 +114,13 @@ function discardPendingEvents(ph: PostHog): void {
 		(ph as unknown as { _handle_unload?: () => void })._handle_unload?.();
 	} catch {
 		// The SDK changed or the flush threw: nothing more to do here.
+	} finally {
+		// That method also leaves the SDK in its unloading state, where every later send goes by sendBeacon and carries the
+		// page Referer (the query string included, the next opt-in event with it), and the page here stays open. posthog-js
+		// leaves that state on pageshow, which it means as "the page is back"; a pageshow that is not persisted touches
+		// nothing else (it restarts its retry timer). Enforced by __tests__/posthog-withdrawal.test.ts and the real-Chrome
+		// Decline, Change, Allow case.
+		window.dispatchEvent(new Event("pageshow"));
 	}
 }
 
@@ -385,6 +392,9 @@ export function startPostHog(
 				person_profiles: "identified_only",
 			});
 			anonymousClient = false;
+			// A request that failed after the withdrawal sits in the SDK retry queue: flush it into the guard, which is still
+			// closed, so it is dropped and not resent under the new opt-in. Not for the cookieless upgrade: nothing was withdrawn.
+			if (withdrawn) discardPendingEvents(client);
 			withdrawn = false;
 			client.opt_in_capturing();
 			mode = "consented";
