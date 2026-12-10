@@ -8,7 +8,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "analytics",
     "description": "Local OrchestKit usage analytics: agent and skill frequency, hook timing, session replay, cost estimates, model delegation trends. Use when reviewing usage, performance or costs.",
     "version": "2.1.0",
-    "sha256": "4eba276a5629714b9f106e8e8dd9e585298a52b6fe807e031bca3b3d1cc60089",
+    "sha256": "180df141bdfdee0e9ea49a6791414900432581ade514e5329aec29ea295dd6cf",
     "author": "OrchestKit",
     "tags": [
       "analytics",

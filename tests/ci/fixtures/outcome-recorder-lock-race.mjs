@@ -29,6 +29,12 @@ let stdout = "";
 child.stdout.on("data", (chunk) => { stdout += chunk; });
 const done = new Promise((resolve) => child.on("exit", resolve));
 await new Promise((resolve) => setTimeout(resolve, 700));
+// Optional action while the lock is held: switch the setting off WITHOUT adding a withdrawn receipt, the state a
+// withdrawal leaves when its receipt write failed. A recorder that read the setting before taking the lock would
+// still store a row; one that re-reads inside the lock stores nothing.
+if (process.env.ORK_TEST_RACE_ACTION === "setting-off-no-receipt") {
+  writeFileSync(join(analytics, "outcomes-setting.json"), `${JSON.stringify({ share: "off" })}\n`);
+}
 const held = { rowsWhileHeld: rows(), settingWhileHeld: share(), exitedWhileHeld: child.exitCode !== null };
 unlinkSync(lock);
 const code = await done;

@@ -1137,5 +1137,78 @@ check("the analytics skill tells the model never to run the opt-in or to open a 
   assert.match(reference, /lines that are not JSON are kept/i);
 });
 
+
+// ---- Opus LAND on c82a0175: cheap SHOULDs and NITs ----
+check("the lock re-read is pinned: a setting switched off while a record waits means no row, even with the old receipt in place", () => {
+  const analytics = scratch("analytics");
+  const repo = repoWithCommit("feat: one");
+  grant(analytics);
+  run(commitArgs(repo), { analytics });
+  assert.equal(rowsIn(analytics).length, 1);
+  const raced = JSON.parse(spawnSync(process.execPath, [raceFixture, analytics, SCRIPT, ...commitArgs(repo), "--started-ms", String(Date.now() - 120000)], {
+    encoding: "utf8", env: { ...process.env, ORK_TEST_RACE_ACTION: "setting-off-no-receipt" },
+  }).stdout);
+  assert.equal(raced.code, 0);
+  assert.equal(raced.rowsAfter, 1, "a row was stored although the setting was off when the lock was taken");
+  assert.equal(JSON.parse(raced.stdout).consent_version, null, "the printed record claimed a consent that was no longer active");
+});
+
+check("review-pr: an indented code block or an indented fence is not a review", () => {
+  const four = "Notes:\n    Verdict: approve\n    - issue: src/app.js:11 x\n";
+  const fenceIndented = "Example:\n   ```\n   **Verdict:** approve\n   - issue: src/app.js:11 the guard\n   ```\n";
+  const tab = "Notes:\n\t**Verdict:** approve\n\t- issue: src/app.js:11 x\n";
+  for (const text of [four, fenceIndented, tab]) assert.notEqual(reviewOutcome(text), "pass", JSON.stringify(text).slice(0, 60));
+  assert.equal(reviewOutcome("**Verdict:** request-changes\n- **issue**: src/app.js:11 the guard is missing\n"), "pass", "a plain review must still pass");
+});
+
+check("the outcomes reference carries a runnable example: started-ms on every record command and the full create-pr inputs", () => {
+  const doc = readFileSync(join(ROOT_DIR, "src/skills/analytics/references/outcomes.md"), "utf8");
+  const commands = doc.split("\n").filter((line) => /outcomes\.mjs" record /.test(line));
+  assert.equal(commands.length, 4);
+  for (const line of commands) assert.match(line, /--started-ms/, line);
+  assert.match(commands.find((line) => /create-pr/.test(line)), /--repo .*--since/);
+  for (const field of ["number", "title", "state", "url", "headRefOid", "createdAt"]) assert.match(doc, new RegExp(`\\b${field}\\b`));
+  assert.equal(/started-ms[^\n]*optional|optional[^\n]*started-ms/i.test(doc), false, "started-ms is still called optional");
+});
+
+check("the docs tell a model never to write the receipt or setting files, and that tty_typed does not prove a person", () => {
+  const skill = readFileSync(join(ROOT_DIR, "src/skills/analytics/SKILL.md"), "utf8");
+  const reference = readFileSync(join(ROOT_DIR, "src/skills/analytics/references/outcomes.md"), "utf8");
+  for (const text of [skill, reference]) assert.match(text, /never (write|edit)[^\n]*outcomes-setting\.json[^\n]*outcomes-consent\.jsonl/i);
+  assert.match(reference, /tty_typed[^\n]*not proof/i);
+});
+
+check("loose permissions on preexisting consent and setting files are tightened before they are written", () => {
+  const analytics = scratch("analytics");
+  chmodSync(analytics, 0o755);
+  for (const name of ["outcomes-consent.jsonl", "outcomes-setting.json"]) {
+    writeFileSync(join(analytics, name), "");
+    chmodSync(join(analytics, name), 0o644);
+  }
+  assert.equal(grant(analytics).status, 0);
+  for (const name of ["outcomes-consent.jsonl", "outcomes-setting.json"]) assert.equal(statSync(join(analytics, name)).mode & 0o777, 0o600, name);
+});
+
+check("a lock that stays held still prints the grade on stdout before the command fails", () => {
+  const analytics = scratch("analytics");
+  const repo = repoWithCommit("feat: one");
+  grant(analytics);
+  writeFileSync(join(analytics, "outcomes.lock"), "held\n");
+  const blocked = run(commitArgs(repo), { analytics, env: { ORK_OUTCOMES_LOCK_WAIT_MS: "300" } });
+  assert.notEqual(blocked.status, 0);
+  assert.equal(blocked.record?.outcome, "pass", "the grade was lost");
+  assert.equal(blocked.record?.consent_version, null, "nothing was stored, so no consent may be claimed");
+  assert.equal(rowsIn(analytics).length, 0);
+});
+
+check("running the script through a symlinked path still runs it (the main guard compares real paths)", () => {
+  const dir = scratch("link");
+  const link = join(dir, "outcomes-link.mjs");
+  spawnSync("ln", ["-s", SCRIPT, link]);
+  const result = spawnSync(process.execPath, [link, "setting", "get"], { encoding: "utf8", env: { ...process.env, ORK_ANALYTICS_DIR: scratch("analytics") } });
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /"share":"off"/);
+});
+
 console.log(`\n${failed === 0 ? "all" : "not all"} outcome-recorder checks passed (${failed} failed)`);
 process.exit(failed === 0 ? 0 : 1);

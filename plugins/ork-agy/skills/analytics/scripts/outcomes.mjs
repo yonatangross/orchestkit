@@ -22,7 +22,7 @@
 //   - The agent's own account of the run is never an input.
 import { execFileSync } from "node:child_process";
 import { createHash, randomUUID } from "node:crypto";
-import { appendFileSync, chmodSync, closeSync, existsSync, mkdirSync, openSync, readFileSync, readSync, renameSync, statSync, unlinkSync, writeFileSync, writeSync } from "node:fs";
+import { appendFileSync, chmodSync, closeSync, existsSync, mkdirSync, openSync, readFileSync, readSync, realpathSync, renameSync, statSync, unlinkSync, writeFileSync, writeSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -57,9 +57,11 @@ function ensureDir(dir) {
   mkdirSync(dir, { recursive: true, mode: 0o700 });
 }
 function ownerAppend(file, text) {
+  tightenFile(file);
   appendFileSync(file, text, { mode: 0o600 });
 }
 function ownerWrite(file, text) {
+  tightenFile(file);
   writeFileSync(file, text, { mode: 0o600 });
 }
 
@@ -122,7 +124,7 @@ function lazyFetchPossible(repo) {
 
 // Fenced code and HTML comments are examples or hidden text, not the document.
 function stripFences(text) {
-  return text.replace(/^(```|~~~)[^\n]*\n[\s\S]*?^\1[^\n]*$/gm, "").replace(/^(```|~~~)[^\n]*\n[\s\S]*$/m, "");
+  return text.replace(/^ {0,3}(```|~~~)[^\n]*\n[\s\S]*?^ {0,3}\1[^\n]*$/gm, "").replace(/^ {0,3}(```|~~~)[^\n]*\n[\s\S]*$/m, "");
 }
 function stripComments(text) {
   return text.replace(/<!--[\s\S]*?-->/g, "").replace(/<!--[\s\S]*$/, "");
@@ -215,7 +217,8 @@ function gradeReview(verdictPath, diffPath, started) {
   const rawVerdict = readText(verdictPath);
   const diff = readText(diffPath);
   if (rawVerdict === null || diff === null) return unknown;
-  const verdict = stripComments(stripFences(rawVerdict));
+  // A line indented by 4 or more spaces, or a tab, is an indented code block: not a verdict and not a finding.
+  const verdict = stripComments(stripFences(rawVerdict)).split("\n").filter((line) => !/^( {4,}|\t)/.test(line)).join("\n");
   // A diff that is not a diff cannot check anything.
   if (!/^diff --git /m.test(diff) || !/^@@ /m.test(diff)) return unknown;
   // The verdict must be a verdict line: "Verdict: approve" in any markdown dress, not the word inside prose.
@@ -484,14 +487,19 @@ function commandRecord(options) {
   // Off, unreadable, or without an active grant: print the grade and write nothing (no file, no directory).
   if (readSetting(dir).share === "seats") {
     ensureDir(dir);
-    withLock(dir, () => {
-      const active = activeGrant(dir, readSetting(dir));
-      if (!active) return;
-      const file = join(dir, "skill-outcomes.jsonl");
-      tightenFile(file);
-      record = buildRecord(skill, graded, options, active);
-      ownerAppend(file, `${JSON.stringify(record)}\n`);
-    });
+    try {
+      withLock(dir, () => {
+        const active = activeGrant(dir, readSetting(dir));
+        if (!active) return;
+        const file = join(dir, "skill-outcomes.jsonl");
+        record = buildRecord(skill, graded, options, active);
+        ownerAppend(file, `${JSON.stringify(record)}\n`);
+      });
+    } catch (error) {
+      // Nothing was stored, so the grade still goes to stdout (no consent claimed) before the command fails.
+      process.stdout.write(`${JSON.stringify(buildRecord(skill, graded, options, null))}\n`);
+      throw error;
+    }
   }
   process.stdout.write(`${JSON.stringify(record)}\n`);
 }
@@ -669,4 +677,12 @@ function main() {
   }
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main();
+// Compare real paths: a symlinked path, or /tmp against /private/tmp, must still run the script.
+function isMain() {
+  try {
+    return Boolean(process.argv[1]) && realpathSync(resolve(process.argv[1])) === realpathSync(fileURLToPath(import.meta.url));
+  } catch {
+    return false;
+  }
+}
+if (isMain()) main();
