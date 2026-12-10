@@ -228,4 +228,75 @@ describe("the reporter", () => {
 		expect([props.message.length, props.name.length, props.stack.length]).toEqual([500, 500, 2000]);
 	});
 });
+
+// Opus on 0e67b647, MUST 1: an anonymous report with an e-mail address, a Bearer token, a JSON password and the review's
+// own message (a name, a phone number, a one-time code, pass=hunter2) in message, name and stack sends none of it.
+const PERSONAL = [
+	"me@example.test",
+	"Authorization: Bearer review_fixture_token",
+	'{"password":"two words","secret":"synthetic-value"}',
+	"Checkout failed for Jane Roe, phone +1 555 0100, otp 482913, pass=hunter2",
+];
+const LEAK = /example\.test|Bearer|review_fixture|two words|synthetic|Jane|Roe|555|482913|hunter2|password|CheckoutError|jane/i;
+
+describe("an anonymous report with personal text in message, name and stack sends none of it", () => {
+	let fetchMock: ReturnType<typeof vi.fn>;
+	beforeEach(() => {
+		vi.resetModules();
+		vi.stubEnv("NODE_ENV", "production");
+		Object.defineProperty(navigator, "sendBeacon", { value: undefined, configurable: true });
+		fetchMock = vi.fn(() => Promise.resolve(new Response(null, { status: 202 })));
+		vi.stubGlobal("fetch", fetchMock);
+	});
+	afterEach(() => {
+		cleanup();
+		localStorage.removeItem("cookie-consent");
+		Object.defineProperty(navigator, "doNotTrack", { value: undefined, configurable: true });
+		Object.defineProperty(navigator, "globalPrivacyControl", { value: undefined, configurable: true });
+		vi.unstubAllEnvs();
+		vi.unstubAllGlobals();
+	});
+
+	it.each(PERSONAL.flatMap((text) => ANONYMOUS_STATES.map(([label, state]) => [text, label, state] as const)))("%s, %s: nothing of it is sent", async (text, _label, state) => {
+		applyState(state);
+		const { reportClientError } = await import("@/components/client-error-reporter");
+		const error = new Error(text);
+		error.name = `CheckoutError for ${text}`;
+		error.stack = `${text}\n    at https://orchestkit.dev/people/jane-roe.example/page.js?x=1:12:5\n    at ${text}`;
+		reportClientError(error, { kind: "onerror" });
+		const body = (fetchMock.mock.calls.at(-1)?.[1] as RequestInit).body as string;
+		const props = JSON.parse(body).events[0].properties as Record<string, string>;
+		expect(body).not.toMatch(LEAK);
+		expect(props).toMatchObject({ name: "Error", stack: "page.js:12" });
+		expect(props.message).toMatch(/^msg:[0-9a-f]{8}$/);
+	});
+
+	it("the gate: the same text in a header-only DNT or Sec-GPC request, and with no consent flag, reaches the handler as none of it", async () => {
+		for (const [headers, url] of [
+			[{ dnt: "1" }, "https://orchestkit.dev/api/analytics?consent=1"],
+			[{ "sec-gpc": "1" }, "https://orchestkit.dev/api/analytics?consent=1"],
+			[{}, "https://orchestkit.dev/api/analytics"],
+		] as const) {
+			let seen = "";
+			const handler = async (request: Request) => {
+				seen = await request.text();
+				return new Response(null, { status: 202 });
+			};
+			const text = PERSONAL.join(" ");
+			const body = JSON.stringify({ project_id: "orchestkit", events: [{ name: "error", path: "/docs", referrer: "", properties: { message: text, name: `CheckoutError for ${text}`, stack: `${text}\n    at https://orchestkit.dev/a/page.js?x=1:12:5`, kind: "onerror" } }] });
+			const request = {
+				url,
+				method: "POST",
+				headers: { get: (n: string) => (headers as Record<string, string>)[n.toLowerCase()] ?? null, forEach: (cb: (v: string, k: string) => void) => Object.entries(headers).forEach(([k, v]) => cb(v, k)) },
+				text: async () => body,
+				clone() {
+					return this;
+				},
+			} as unknown as Request;
+			await withConsentGate(handler)(request);
+			expect(seen).not.toMatch(LEAK);
+			expect(JSON.parse(seen).events[0].properties).toMatchObject({ name: "Error", stack: "page.js:12" });
+		}
+	});
+});
 void render;

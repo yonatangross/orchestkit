@@ -170,6 +170,10 @@ function hasBadEscape(piece: string): boolean {
 	return false;
 }
 
+/**
+ * Out of scope on purpose: spellings no URL parser reads as an at sign (an overlong UTF-8 %C0%80, a legacy %u0040, an HTML
+ * &#64;, "me (at) host") and a path parameter after the address (;jsessionid=). They are not deliverable as written.
+ */
 /** A piece of a path or a token read for a user name: decoded until it stops changing (at most five rounds: a link wrapper or a redirect chain encodes more than once), with the at-sign lookalikes read as @. */
 function decodedForAt(piece: string): string {
 	let decoded = piece;
