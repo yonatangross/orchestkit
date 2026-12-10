@@ -65,7 +65,7 @@ export function anonymousAddress(address: string): string {
 	const hash = address.indexOf("#");
 	const noFragment = hash < 0 ? address : address.slice(0, hash);
 	const mark = noFragment.indexOf("?");
-	if (mark < 0) return noFragment;
+	if (mark < 0) return anonymousPath(noFragment);
 	const found = new URLSearchParams(noFragment.slice(mark + 1));
 	const kept = new URLSearchParams();
 	for (const key of CAMPAIGN_KEYS) {
@@ -73,7 +73,13 @@ export function anonymousAddress(address: string): string {
 		if (value !== null && CAMPAIGN_SLUG.test(value)) kept.append(key, value);
 	}
 	const query = kept.toString();
-	return query ? `${noFragment.slice(0, mark)}?${query}` : noFragment.slice(0, mark);
+	const path = anonymousPath(noFragment.slice(0, mark));
+	return query ? `${path}?${query}` : path;
+}
+
+/** A path with no user name in it (/people/me@example.test becomes /people/example.test): for the path an anonymous event reports. */
+export function anonymousPath(path: string): string {
+	return path.includes("@") ? withoutUserinfo(path) : path;
 }
 
 /** An address without its query string and without its fragment (no campaign tag kept): for senders that need none. */
@@ -94,39 +100,52 @@ function trailingWrapping(token: string): string {
 /** The trailing :line:column of a stack frame (both numbers; a single :number after a query is data, not a location). */
 const LOCATION = /:\d{1,6}:\d{1,6}$/;
 
-/** A dotted host (orchestkit.dev, localhost.test:3000) at the end of the part of a token before its ? or #. */
-const DOTTED_HOST = /[A-Za-z0-9-]\.[A-Za-z]{2,}(?::\d{1,5})?$/;
-
 /**
- * Cut the query string and fragment from one address token, keeping the wrapping punctuation at its end and the
- * :line:column of a stack frame. The token is everything up to the next space, so an apostrophe, a parenthesis or a
- * quote inside the path or the query (Chromium encodes none of them) cannot end it early.
+ * The text of a token without the user and password of any URL or bare user@host in it. A run is the text between two
+ * slashes (or the token's ends); a run that holds an @ loses everything up to its LAST @ when something stands before it
+ * (demo:sample@host, user@host, demo:p@SECRET@host), and keeps a lone leading @ (the @/ alias). One pass.
  */
-function cutAddressToken(token: string): string {
-	const wrapping = trailingWrapping(token);
-	const body = wrapping ? token.slice(0, token.length - wrapping.length) : token;
-	const location = body.match(LOCATION)?.[0] ?? "";
-	const address = location ? body.slice(0, body.length - location.length) : body;
-	return addressWithoutQuery(address) + location + wrapping;
+export function withoutUserinfo(head: string): string {
+	let out = "";
+	let runStart = 0;
+	let lastAt = -1;
+	for (let i = 0; i <= head.length; i++) {
+		const end = i === head.length;
+		if (!end && head[i] === "@") lastAt = i;
+		if (end || head[i] === "/") {
+			out += lastAt > runStart ? head.slice(lastAt + 1, i + (end ? 0 : 1)) : head.slice(runStart, i + (end ? 0 : 1));
+			runStart = i + 1;
+			lastAt = -1;
+		}
+	}
+	return out;
 }
 
 /**
- * Free text (an error message, a stack) with the query string and fragment cut from every address in it: an http(s)
- * address, and any other token that holds a slash or a dotted host before its first ? or #, whatever stands before it
- * (./docs?q=x, @/docs?q=x, url=/docs?q=x, orchestkit.dev?q=x). A ? or # with nothing after it is left alone, so 3/4? and
- * and/or? stay. A trailing :line:column is kept, so a stack frame still says where the error was: https://x/docs?q=a:12:5
- * becomes https://x/docs:12:5. One pass over the tokens, linear in the length of the text.
+ * Free text (an error message, a stack) with every query string and fragment cut. No token is classified as an address:
+ * each token (the text up to the next space) is cut at its FIRST ? or #, so a regex, a ratio or a bare word with a mark
+ * loses what follows it too. That is an accepted cost: it is debugging detail in an anonymous error report, not product
+ * data, and no rule about what an address looks like can be bypassed. The wrapping punctuation at the end of the token
+ * and a trailing :line:column are kept, so a stack frame still says where the error was: https://x/docs?q=a:12:5
+ * becomes https://x/docs:12:5. The user and password of any URL, and a bare user@ before a host, are removed wherever
+ * they stand before the cut. Linear in the length of the text: one pass over the tokens, one over each token.
  */
 export function stripAddressDetails(text: string): string {
-	const withScheme = text.replace(/https?:\/\/\S+/g, cutAddressToken);
-	return withScheme.replace(/\S+/g, (token) => {
-		const mark = token.search(/[?#]/);
-		if (mark <= 0) return token;
-		const before = token.slice(0, mark);
-		const addressLike = before.includes("/") || DOTTED_HOST.test(before.slice(-300));
-		const rest = token.slice(mark + 1);
-		if (!addressLike || trailingWrapping(rest).length === rest.length) return token;
-		return cutAddressToken(token);
+	return text.replace(/\S+/g, (token) => {
+		let mark = -1;
+		for (let i = 0; i < token.length; i++) {
+			if (token[i] === "?" || token[i] === "#") {
+				mark = i;
+				break;
+			}
+		}
+		if (mark < 0) return token.includes("@") ? withoutUserinfo(token) : token;
+		const wrapping = trailingWrapping(token);
+		const body = token.slice(0, token.length - wrapping.length);
+		// A source location ends the body: the last 14 characters hold any :line:column (two numbers of up to 6 digits).
+		const found = body.slice(-14).match(LOCATION)?.[0] ?? "";
+		const location = found && body.length - found.length > mark ? found : "";
+		return withoutUserinfo(token.slice(0, mark)) + location + wrapping;
 	});
 }
 

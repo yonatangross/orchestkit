@@ -164,6 +164,56 @@ describe("client-error-reporter", () => {
 		}
 	});
 
+	// err.name is free text too: a custom error class or a thrown object can carry an address in it.
+	it.each(ANONYMOUS_STATES)("%s: the name loses the query string and fragment of any address", async (_name, state) => {
+		applyState(state);
+		try {
+			const { reportClientError } = await load();
+			const err = new Error("boom");
+			err.name = "Load /docs?q=sample#F";
+			reportClientError(err);
+			const events = lastBody(fetchMock).events;
+			expect(JSON.stringify(events)).not.toMatch(/sample|#F/);
+			expect((events[0].properties as { name?: string }).name).toBe("Load /docs");
+		} finally {
+			clearState();
+		}
+	});
+
+	it("Allow: the name is sent as it is", async () => {
+		localStorage.setItem("cookie-consent", "accepted");
+		try {
+			const { reportClientError } = await load();
+			const err = new Error("boom");
+			err.name = "Load /docs?q=sample#F";
+			// A stack of its own, so the name is not also found in the stack: the field itself is asserted.
+			err.stack = "Error: boom";
+			reportClientError(err);
+			expect((lastBody(fetchMock).events[0].properties as { name?: string }).name).toBe("Load /docs?q=sample#F");
+		} finally {
+			clearState();
+		}
+	});
+
+	// Allow sends the text as it is, cut to the limit: a long single token (no space in it) keeps its first 500, 500 and
+	// 2000 characters. Clipping on a token boundary is for the text that is cleaned, not for the text that is not.
+	it("Allow: a long single token keeps its first 500, 500 and 2000 characters", async () => {
+		localStorage.setItem("cookie-consent", "accepted");
+		try {
+			const { reportClientError } = await load();
+			const err = new Error("m".repeat(2001));
+			err.name = "n".repeat(2001);
+			err.stack = "s".repeat(8001);
+			reportClientError(err);
+			const props = lastBody(fetchMock).events[0].properties as { message: string; name: string; stack: string };
+			expect(props.message).toBe("m".repeat(500));
+			expect(props.name).toBe("n".repeat(500));
+			expect(props.stack).toBe("s".repeat(2000));
+		} finally {
+			clearState();
+		}
+	});
+
 	it.each(ANONYMOUS_STATES)("%s: a 100000 character message is cut to size before it is cleaned, so it is fast", async (_name, state) => {
 		applyState(state);
 		try {
