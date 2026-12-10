@@ -174,7 +174,7 @@ describe("client-error-reporter", () => {
 			reportClientError(err);
 			const events = lastBody(fetchMock).events;
 			expect(JSON.stringify(events)).not.toMatch(/sample|#F/);
-			expect(events[0].properties as { name?: string }).toBeDefined();
+			expect((events[0].properties as { name?: string }).name).toBe("Load /docs");
 		} finally {
 			clearState();
 		}

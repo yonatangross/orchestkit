@@ -65,7 +65,7 @@ export function anonymousAddress(address: string): string {
 	const hash = address.indexOf("#");
 	const noFragment = hash < 0 ? address : address.slice(0, hash);
 	const mark = noFragment.indexOf("?");
-	if (mark < 0) return noFragment;
+	if (mark < 0) return anonymousPath(noFragment);
 	const found = new URLSearchParams(noFragment.slice(mark + 1));
 	const kept = new URLSearchParams();
 	for (const key of CAMPAIGN_KEYS) {
@@ -73,7 +73,13 @@ export function anonymousAddress(address: string): string {
 		if (value !== null && CAMPAIGN_SLUG.test(value)) kept.append(key, value);
 	}
 	const query = kept.toString();
-	return query ? `${noFragment.slice(0, mark)}?${query}` : noFragment.slice(0, mark);
+	const path = anonymousPath(noFragment.slice(0, mark));
+	return query ? `${path}?${query}` : path;
+}
+
+/** A path with no user name in it (/people/me@example.test becomes /people/example.test): for the path an anonymous event reports. */
+export function anonymousPath(path: string): string {
+	return path.includes("@") ? withoutUserinfo(path) : path;
 }
 
 /** An address without its query string and without its fragment (no campaign tag kept): for senders that need none. */
@@ -99,7 +105,7 @@ const LOCATION = /:\d{1,6}:\d{1,6}$/;
  * slashes (or the token's ends); a run that holds an @ loses everything up to its LAST @ when something stands before it
  * (demo:sample@host, user@host, demo:p@SECRET@host), and keeps a lone leading @ (the @/ alias). One pass.
  */
-function withoutUserinfo(head: string): string {
+export function withoutUserinfo(head: string): string {
 	let out = "";
 	let runStart = 0;
 	let lastAt = -1;

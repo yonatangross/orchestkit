@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 import { hasFullConsent } from "@/lib/analytics-consent";
-import { stripAddressDetails } from "@/lib/analytics-consent-gate";
+import { anonymousPath, stripAddressDetails } from "@/lib/analytics-consent-gate";
 import { sendAnalytics } from "@/lib/analytics-transport";
 import { reloadOnceOnChunkError } from "@/lib/chunk-reload";
 
@@ -51,7 +51,7 @@ function beacon(properties: Record<string, unknown>): void {
 			events: [
 				{
 					name: "error",
-					path: window.location.pathname,
+					path: hasFullConsent() ? window.location.pathname : anonymousPath(window.location.pathname),
 					referrer: referrerOrigin(document.referrer),
 					properties,
 				},
@@ -61,6 +61,17 @@ function beacon(properties: Record<string, unknown>): void {
 	} catch {
 		// fail-open — a beacon must never surface an error
 	}
+}
+
+/**
+ * At most `limit` characters of `text` for cleaning, without a token the limit cut in half: a URL cut before its @ has
+ * nothing left to remove and would keep the start of a user name or password. A loop, not a regex, so it is linear.
+ */
+function clip(text: string, limit: number): string {
+	if (text.length <= limit) return text;
+	let end = limit;
+	if (!/\s/.test(text[limit])) while (end > 0 && !/\s/.test(text[end - 1])) end--;
+	return text.slice(0, end);
 }
 
 function signature(message: string, stack: string): string {
@@ -86,10 +97,11 @@ export function reportClientError(
 		const anonymous = !hasFullConsent();
 		const clean = (text: string) => (anonymous ? stripAddressDetails(text) : text);
 		beacon({
-			// Cut to a few times the limit before cleaning: the text of an error is not bounded by the site.
-			message: clean(err.message.slice(0, MESSAGE_MAX * 4)).slice(0, MESSAGE_MAX),
-			stack: clean((err.stack ?? "").slice(0, STACK_MAX * 4)).slice(0, STACK_MAX),
-			name: clean(String(err.name).slice(0, MESSAGE_MAX * 4)).slice(0, MESSAGE_MAX),
+			// Look at a few times the limit, whole tokens only, then clean, then keep the limit: the text of an error is not
+			// bounded by the site, and a token cut in half could keep the start of a password.
+			message: clean(clip(err.message, MESSAGE_MAX * 4)).slice(0, MESSAGE_MAX),
+			stack: clean(clip(err.stack ?? "", STACK_MAX * 4)).slice(0, STACK_MAX),
+			name: clean(clip(String(err.name), MESSAGE_MAX * 4)).slice(0, MESSAGE_MAX),
 			kind: context?.kind ?? "boundary",
 			component: context?.component ?? null,
 		});

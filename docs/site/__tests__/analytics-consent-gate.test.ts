@@ -255,6 +255,8 @@ describe("anonymousAddress keeps utm_source, utm_medium and utm_campaign slugs a
 		["a value of exactly 64 characters", `/docs?utm_campaign=${"a".repeat(64)}`, `/docs?utm_campaign=${"a".repeat(64)}`],
 		["no query at all", "/docs", "/docs"],
 		["an absolute address", "https://example.org/a?utm_source=news#f", "https://example.org/a?utm_source=news"],
+		["a user name in the path is removed", "/people/me@example.test?q=x&utm_campaign=a", "/people/example.test?utm_campaign=a"],
+		["a user name in a path with no query", "/people/me@example.test", "/people/example.test"],
 	])("keeps: %s", (_name, input, expected) => {
 		expect(anonymousAddress(input)).toBe(expected);
 	});
@@ -363,7 +365,7 @@ describe("stripAddressDetails", () => {
 		["a token that starts with the mark", "?next=/docs?q=CURRENT&utm_source=news#F", ""],
 		["a host in the first query value", "login?r=orchestkit.dev/docs?q=CURRENT&utm_source=news#F", "login"],
 		["a word with a mark and a value", "why?now=1 and why?later", "why and why"],
-		// Codex round 6: the whole token is classified before any inner address is cut.
+		// Codex round 6: a mark inside a query value never saves the rest of the token (nothing is classified).
 		["an address inside a query value", "x?next=https://example.test/team/demo?q=sample#F", "x"],
 		["an address inside a fragment value", "x#next=https://example.test/team/demo?q=sample", "x"],
 		["a host with a trailing dot", "login?r=orchestkit.dev.?token=sample", "login"],
@@ -432,7 +434,7 @@ describe("stripAddressDetails on long input", () => {
 		["a run of ?a, 100000 characters", "?a".repeat(50000)],
 		["a run of a@, no mark", "a@".repeat(50000)],
 		["a run of a/@, no mark", "a/@".repeat(33000)],
-	])("%s (32000 characters) is cut in well under 100 ms", (_name, input) => {
+	])("%s is cut in well under 100 ms", (_name, input) => {
 		const start = performance.now();
 		stripAddressDetails(input);
 		expect(performance.now() - start).toBeLessThan(100);

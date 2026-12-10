@@ -10,6 +10,14 @@ const CURRENT = "https://review.test/docs?q=CURRENT#FRAG";
 const PREVIOUS = "https://from.test/entry?q=PREVIOUS";
 
 describe("anonymousPostHogEvent", () => {
+	it("removes the user name and password of an address property, with its query and fragment", () => {
+		const out = anonymousPostHogEvent({
+			event: "$pageview",
+			properties: { $current_url: "https://demo:sample@review.test/docs?q=CURRENT#F", $referrer: "//me@from.test/entry?q=1" },
+		});
+		expect(out.properties).toEqual({ $current_url: "https://review.test/docs", $referrer: "//from.test/entry" });
+	});
+
 	it("cuts the query string and fragment of the four address properties the review named", () => {
 		const event = {
 			event: "$pageview",
