@@ -275,7 +275,6 @@ updates:
       # same pull request. Renovate (renovate.json, bun manager) is the chosen owner of bun trees, so
       # one bot owns each tree. mods/memory-lens moved first.
       - "/mods/lesson-cards"
-      - "/mods/promote-lights"
       - "/mods/prompt-enhancer"
       - "/mods/secrets-veil"
     cooldown:

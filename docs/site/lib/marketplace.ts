@@ -50,7 +50,6 @@ export function readMarketplace(
 export const PLUGIN_BLURBS: Readonly<Record<string, string>> = {
 	ork: "The stable plugin: skills, agents and hooks, pinned to a release tag.",
 	"ork-alpha": "Prerelease channel. It tracks main, ahead of the stable plugin.",
-	"promote-lights": "CI lights above the prompt while a promote PR is open.",
 	"secrets-veil": "Masks secret values in tool results before the model reads them.",
 	"memory-lens": "Recalls the few memories related to each prompt you send.",
 	"prompt-enhancer": "Beta: rewrites your draft prompt into a short, stack-aware one.",
