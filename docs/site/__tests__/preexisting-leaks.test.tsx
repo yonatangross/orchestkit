@@ -20,7 +20,7 @@ vi.mock("next/web-vitals", () => ({
 
 import { PageViewTracker } from "@/components/page-view-tracker";
 import { WebVitalsReporter } from "@/components/web-vitals-reporter";
-import { anonymousPath, withConsentGate } from "@/lib/analytics-consent-gate";
+import { anonymousPath, stripAddressDetails, withConsentGate } from "@/lib/analytics-consent-gate";
 import { anonymousPostHogEvent } from "@/lib/posthog-anonymous";
 
 const ANONYMOUS_STATES = [
@@ -124,14 +124,14 @@ describe("leak 1: the cookieless PostHog event carries no user name in its path 
 
 	it.each([
 		["an encoded user name", { $pathname: "/people/me%40example.test" }, { $pathname: "/people/example.test" }],
-		["the session-entry copy", { $session_entry_pathname: "/people/me@example.test?q=1" }, { $session_entry_pathname: "/people/example.test" }],
-		["the initial copy", { $initial_pathname: "/people/me@example.test#f" }, { $initial_pathname: "/people/example.test" }],
+		["the session-entry copy is dropped", { $session_entry_pathname: "/people/me@example.test?q=1" }, {}],
+		["the initial copy is dropped", { $initial_pathname: "/people/me@example.test#f" }, {}],
 		// Codex on a764569c, MUST 1 and 2: the URL properties go through the same path cleaner, and double encoding too.
 		["an encoded user name in $current_url", { $current_url: "https://orchestkit.dev/people/me%40Example.test?q=1#f" }, { $current_url: "https://orchestkit.dev/people/Example.test" }],
 		["an encoded user name in $referrer", { $referrer: "https://review.test/people/me%40Example.test" }, { $referrer: "https://review.test/people/Example.test" }],
 		["a double-encoded user name in $current_url", { $current_url: "https://orchestkit.dev/people/me%2540Example.test" }, { $current_url: "https://orchestkit.dev/people/Example.test" }],
 		["a double-encoded user name in $pathname", { $pathname: "/people/me%2540Example.test" }, { $pathname: "/people/Example.test" }],
-		["the session-entry URL", { $session_entry_url: "https://orchestkit.dev/people/me%40Example.test?q=1" }, { $session_entry_url: "https://orchestkit.dev/people/Example.test" }],
+		["the session-entry URL is dropped", { $session_entry_url: "https://orchestkit.dev/people/me%40Example.test?q=1" }, {}],
 		["the control: a plain URL loses only its query", { $current_url: "https://orchestkit.dev/docs?q=1" }, { $current_url: "https://orchestkit.dev/docs" }],
 		["the control: a path with no user name", { $pathname: "/docs/skills" }, { $pathname: "/docs/skills" }],
 		["the control: a host is not a path", { $host: "me@example.test" }, { $host: "me@example.test" }],
@@ -152,6 +152,23 @@ describe("leak 2: an encoded user name in a path", () => {
 		["a triple-encoded @", "/people/me%252540example.test", "/people/example.test"],
 		["a double-encoded @ in an earlier segment", "/u/me%2540example.test/profile", "/u/example.test/profile"],
 		["the control: an encoded percent sign that hides no @", "/docs/100%2525", "/docs/100%2525"],
+		// Opus on 52c148d8, SHOULD 1: a malformed escape elsewhere in the segment does not switch the cleaner off.
+		["a stray percent sign after the e-mail", "/people/me%40example.test%", "/people/example.test%"],
+		["a malformed escape after the e-mail", "/people/me%40example.test%zz", "/people/example.test%zz"],
+		["a truncated UTF-8 escape after the e-mail", "/people/me%40example.test%E0%A4", "/people/example.test%E0%A4"],
+		["an encoded @ in the same run as a truncated escape", "/people/me%40%E0%A4example.test", "/people/%E0%A4example.test"],
+		// Codex on 52c148d8, MUST 2: what stays after the user name must not turn into a query, a fragment or a slash.
+		["an encoded question mark after the e-mail", "/u/me%40Example.test%3Ftoken%3Dfixture", "/u/Example.test%3Ftoken=fixture"],
+		["an encoded number sign after the e-mail", "/u/me%40Example.test%23frag", "/u/Example.test%23frag"],
+		["an encoded slash after the e-mail", "/u/me%40a%2Fb", "/u/a%2Fb"],
+		["a double-encoded question mark after the e-mail", "/u/me%2540Example.test%253Ftoken", "/u/Example.test%3Ftoken"],
+		["a malformed escape before a double-encoded e-mail", "/people/%zzme%2540example.test", "/people/example.test"],
+		// Opus NIT: the fullwidth and the small commercial at sign, literal and encoded, are read as an at sign.
+		["a fullwidth at sign", "/people/me\uFF20example.test", "/people/example.test"],
+		["a small commercial at sign", "/people/me\uFE6Bexample.test", "/people/example.test"],
+		["an encoded fullwidth at sign", "/people/me%EF%BC%A0example.test", "/people/example.test"],
+		["an encoded small commercial at sign", "/people/me%EF%B9%ABexample.test", "/people/example.test"],
+		["the control: a non-ASCII path with no at sign", "/docs/%E2%9C%93-done", "/docs/%E2%9C%93-done"],
 		["the control: a path with no user name", "/docs/skills/tavily-search", "/docs/skills/tavily-search"],
 		["the control: an encoded space is kept", "/docs/a%20b", "/docs/a%20b"],
 		["the control: a malformed escape is kept as it is", "/docs/100%", "/docs/100%"],
@@ -267,5 +284,50 @@ describe("leak 4: a header-only privacy signal cleans the error text at the gate
 	it("the control: a consented request reaches the handler untouched", async () => {
 		const seen = await handlerSees(BODY, {}, "https://orchestkit.dev/api/analytics?consent=1");
 		expect(seen.events[0].properties).toEqual(BODY.events[0].properties);
+	});
+});
+
+// Opus on 52c148d8, MUST 2: the error text (message, stack) is cleaned like the path field is: an e-mail address written
+// %40 or %2540 inside a stack frame or a message is removed, in the browser and at the gate.
+describe("an encoded e-mail address in anonymous error text", () => {
+	it.each([
+		["a stack frame with an encoded e-mail", "at https://orchestkit.dev/people/me%40example.test:12:5", "at https://orchestkit.dev/people/example.test:12:5"],
+		["a message with a double-encoded e-mail", "Failed to load /people/me%2540example.test", "Failed to load /people/example.test"],
+		["a literal e-mail in a stack frame (as before)", "at https://orchestkit.dev/people/me@example.test:12:5", "at https://orchestkit.dev/people/example.test:12:5"],
+		["a fullwidth at sign in a message", "Failed to load /people/me\uFF20example.test", "Failed to load /people/example.test"],
+		["a malformed escape after the e-mail", "at /people/me%40example.test%zz:1:2", "at /people/example.test%zz:1:2"],
+		["a message with an encoded e-mail", "a /people/me%40Example.test", "a /people/Example.test"],
+		["the control: a percent sign that hides no e-mail", "took 100%25 of the time", "took 100%25 of the time"],
+		["the control: a plain stack frame", "at https://orchestkit.dev/docs:12:5", "at https://orchestkit.dev/docs:12:5"],
+	])("%s", (_name, input, expected) => {
+		expect(stripAddressDetails(input)).toBe(expected);
+	});
+
+	it("the gate cleans it for a header-only privacy signal", async () => {
+		const body = { project_id: "orchestkit", events: [{ name: "error", path: "/docs", referrer: "", properties: { message: "Failed to load /people/me%2540example.test", stack: "at https://orchestkit.dev/people/me%40example.test:12:5", name: "Error" } }] };
+		const seen = await handlerSees(body, { dnt: "1" }, "https://orchestkit.dev/api/analytics?consent=1");
+		expect(seen.events[0].properties).toEqual({ message: "Failed to load /people/example.test", stack: "at https://orchestkit.dev/people/example.test:12:5", name: "Error" });
+	});
+});
+
+describe("an encoded e-mail address in message, name and stack of an anonymous error report", () => {
+	it.each(ANONYMOUS_STATES)("%s: the report carries none of it", async (_name, state) => {
+		applyState(state);
+		const err = new Error("a /people/me%40Example.test");
+		err.name = "b /people/me%2540Example.test";
+		err.stack = "c at https://orchestkit.dev/people/me%40Example.test:12:5";
+		await report(err);
+		const props = (await wire()).events[0].properties as { message: string; name: string; stack: string };
+		expect(props).toMatchObject({
+			message: "a /people/Example.test",
+			name: "b /people/Example.test",
+			stack: "c at https://orchestkit.dev/people/Example.test:12:5",
+		});
+	});
+
+	it("Allow: the text is sent as it is", async () => {
+		applyState({ choice: "accepted", signal: null });
+		await report(new Error("a /people/me%40Example.test"));
+		expect((await wire()).events[0].properties).toMatchObject({ message: "a /people/me%40Example.test" });
 	});
 });

@@ -39,6 +39,9 @@ const REFERRERS = [
 	"https://review.test/people/me@example.test?q=test",
 	"https://review.test/people/me%40example.test#frag",
 	"https://review.test/people/me%2540example.test",
+	"https://review.test/people/me%40example.test%zz",
+	"https://review.test/people/me%EF%BC%A0example.test",
+	"https://review.test/people/me\uFF20example.test",
 	"https://orchestkit.dev/docs?q=x&filter=y#f",
 	"https://from.test/",
 	"https://from.test",
@@ -48,7 +51,7 @@ const REFERRERS = [
 	"not an address?q=1",
 ];
 
-const PATHS = ["/lab/x", "/people/me%2540example.test", "/people/me%252540example.test", "/docs/100%2525", "/lab/people/me@example.test", "/lab/people/me%40example.test", "/@scope/pkg", "/a%20b/100%"];
+const PATHS = ["/lab/x", "/u/me%40Example.test%3Ftoken%3Dfixture", "/u/me%40Example.test%23frag", "/u/me%40a%2Fb", "/u/me%2540Example.test%253Ftoken", "/people/me%40%E0%A4example.test", "/people/me%40example.test%", "/people/me%40example.test%E0%A4", "/people/me%zz%2540example.test", "/people/me\uFF20example.test", "/people/me\uFE6Bexample.test", "/people/me%EF%B9%ABexample.test", "/docs/%E2%9C%93-done", "/people/me%2540example.test", "/people/me%252540example.test", "/docs/100%2525", "/lab/people/me@example.test", "/lab/people/me%40example.test", "/@scope/pkg", "/a%20b/100%"];
 
 describe("the Lab footer page view carries the same referrer and path as the library cleans", () => {
 	it.each(REFERRERS)("referrer %j", (referrer) => {

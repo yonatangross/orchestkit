@@ -65,23 +65,34 @@ function anonymousAddress(address) {
   const path = anonymousPath(noFragment.slice(0, mark));
   return query ? `${path}?${query}` : path;
 }
-function anonymousPath(path) {
-  if (!path.includes("@") && !/%(?:25)*40/i.test(path)) return path;
-  return path.split("/").map((segment) => {
-    let decoded = segment;
-    for (let round = 0; round < 5; round++) {
-      let next;
-      try {
-        next = decodeURIComponent(decoded);
-      } catch {
-        break;
-      }
-      if (next === decoded) break;
-      decoded = next;
+const AT_LOOKALIKE = /[\uFF20\uFE6B]/g;
+function decodeOnce(text) {
+  return text.replace(/(?:%[0-9A-Fa-f]{2})+/g, (run) => {
+    try {
+      return decodeURIComponent(run);
+    } catch {
+      return run.replace(/%([0-7][0-9A-Fa-f])/g, (_m, hex) => String.fromCharCode(Number.parseInt(hex, 16)));
     }
-    const at = decoded.lastIndexOf("@");
-    return at > 0 ? decoded.slice(at + 1) : segment;
-  }).join("/");
+  });
+}
+function decodedForAt(piece) {
+  let decoded = piece;
+  for (let round = 0; round < 5; round++) {
+    const next = decodeOnce(decoded);
+    if (next === decoded) break;
+    decoded = next;
+  }
+  return decoded.replace(AT_LOOKALIKE, "@");
+}
+function withoutUser(piece) {
+  if (!/[@%\uFF20\uFE6B]/.test(piece)) return piece;
+  const decoded = decodedForAt(piece);
+  const at = decoded.lastIndexOf("@");
+  return at > 0 ? decoded.slice(at + 1).replace(/[?#/]/g, (c) => encodeURIComponent(c)) : piece;
+}
+function anonymousPath(path) {
+  if (!/[@%\uFF20\uFE6B]/.test(path)) return path;
+  return path.split("/").map(withoutUser).join("/");
 }
 function anonymousReferrer(referrer) {
   try {
@@ -102,19 +113,7 @@ function trailingWrapping(token) {
 }
 const LOCATION = /:\d{1,6}:\d{1,6}$/;
 function withoutUserinfo(head) {
-  let out = "";
-  let runStart = 0;
-  let lastAt = -1;
-  for (let i = 0; i <= head.length; i++) {
-    const end = i === head.length;
-    if (!end && head[i] === "@") lastAt = i;
-    if (end || head[i] === "/") {
-      out += lastAt > runStart ? head.slice(lastAt + 1, i + (end ? 0 : 1)) : head.slice(runStart, i + (end ? 0 : 1));
-      runStart = i + 1;
-      lastAt = -1;
-    }
-  }
-  return out;
+  return head.split("/").map(withoutUser).join("/");
 }
 const REDACTED = "redacted";
 const REDACTED_TEXT = "[redacted]";
@@ -123,18 +122,90 @@ const KEY_PARTS = /* @__PURE__ */ new Set(["token", "key", "secret", "password",
 const AUTH_SCHEMES = /* @__PURE__ */ new Set(["bearer", "basic", "digest", "negotiate", "token"]);
 const CREDENTIAL_LIKE = /^[A-Za-z0-9+/=._~-]{8,}$/;
 const NAME_CHAR = /[A-Za-z0-9_-]/;
-const JSON_PAIR = /("([A-Za-z0-9_-]{1,40})"\s*:\s*)(?:"(?:[^"\\]|\\.)*"|[^\s,}\]"{[][^\s,}\]"]*)/g;
-function redactJson(text) {
-  return text.replace(JSON_PAIR, (match, prefix, key) => isKeyName(key) ? `${prefix}"${REDACTED}"` : match);
+function unescapeNameChars(text) {
+  if (!text.includes("\\")) return text;
+  return text.replace(/\\u00([0-7][0-9A-Fa-f])|\\x([0-7][0-9A-Fa-f])/g, (match, u, x) => {
+    const char = String.fromCharCode(Number.parseInt(u ?? x ?? "0", 16));
+    return /[A-Za-z0-9_-]/.test(char) ? char : match;
+  });
 }
-const FUSED_HEADER = /^(?:proxy-)?authorization:/;
+const VALUE_END = ` 	\r
+,;&"')}]>`;
+function redactPairs(text) {
+  let out = "";
+  let from = 0;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (c !== ":" && c !== "=") continue;
+    let end = i;
+    for (let spaces = 0; end > 0 && spaces < 4 && (text[end - 1] === " " || text[end - 1] === "	"); spaces++) end--;
+    let nameQuote = "";
+    if (end > 0 && (text[end - 1] === '"' || text[end - 1] === "'")) {
+      nameQuote = text[end - 1];
+      end--;
+      if (end > 0 && text[end - 1] === "\\") end--;
+    }
+    let start = end;
+    while (start > 0 && end - start < 40 && NAME_CHAR.test(text[start - 1])) start--;
+    if (start === end || start > 0 && NAME_CHAR.test(text[start - 1]) || !isKeyName(text.slice(start, end))) continue;
+    let v = i + 1;
+    for (let spaces = 0; v < text.length && spaces < 4 && (text[v] === " " || text[v] === "	"); spaces++) v++;
+    if (text[v] === "{" || text[v] === "[") continue;
+    const escaped = text[v] === "\\" && (text[v + 1] === '"' || text[v + 1] === "'");
+    const quote = escaped ? text[v + 1] : text[v] === '"' || text[v] === "'" ? text[v] : "";
+    let valueEnd = -1;
+    let open = "";
+    let close = "";
+    if (quote) {
+      const lead = escaped ? 2 : 1;
+      for (let j = v + lead; j < text.length; j++) {
+        if (escaped) {
+          if (text[j] === "\\" && text[j + 1] === quote) {
+            valueEnd = j + 2;
+            break;
+          }
+        } else if (text[j] === "\\") j++;
+        else if (text[j] === quote) {
+          valueEnd = j + 1;
+          break;
+        }
+      }
+      if (valueEnd >= 0) {
+        open = text.slice(v, v + lead);
+        close = text.slice(valueEnd - lead, valueEnd);
+      }
+    }
+    if (valueEnd < 0) {
+      if (/^(?:proxy-)?authorization$/i.test(text.slice(start, end))) continue;
+      let stop = v + (quote ? escaped ? 2 : 1 : 0);
+      const first = stop;
+      while (stop < text.length && !VALUE_END.includes(text[stop])) stop++;
+      if (stop === first) continue;
+      const location = text.slice(first, stop).match(LOCATION)?.[0] ?? "";
+      if (location) stop -= location.length;
+      if (stop === first || /^\d{1,6}:\d{1,6}$/.test(text.slice(first, stop))) continue;
+      valueEnd = stop;
+      if (nameQuote && !quote) {
+        open = nameQuote;
+        close = nameQuote;
+      }
+    }
+    out += text.slice(from, v) + open + REDACTED + close;
+    from = valueEnd;
+    i = valueEnd - 1;
+  }
+  return from === 0 ? text : out + text.slice(from);
+}
+const FUSED_HEADER = /(?:proxy-)?authorization[:=]/;
 function isKeyName(word) {
+  for (const part of word.toLowerCase().split(/[_-]/)) if (KEY_PARTS.has(part)) return true;
   for (const part of word.replace(/([a-z0-9])([A-Z])/g, "$1_$2").toLowerCase().split(/[_-]/)) if (KEY_PARTS.has(part)) return true;
   return false;
 }
 function redactAssignments(token) {
   let out = "";
   let from = 0;
+  let scheme = false;
   for (let i = 0; i < token.length; i++) {
     const c = token[i];
     if (c !== "=" && c !== ":") continue;
@@ -148,12 +219,19 @@ function redactAssignments(token) {
     if (token[value] === "{" || token[value] === "[") continue;
     let stop = value;
     while (stop < token.length && !` 	,;&"'}]>)`.includes(token[stop])) stop++;
-    if (stop === value) continue;
+    const location = token.slice(value, stop).match(LOCATION)?.[0] ?? "";
+    if (location) stop -= location.length;
+    if (stop === value || /^\d{1,6}:\d{1,6}$/.test(token.slice(value, stop))) continue;
+    if (/^(?:proxy-)?authorization$/i.test(token.slice(start, end)) && AUTH_SCHEMES.has(token.slice(value, stop).toLowerCase())) {
+      scheme = true;
+      i = stop - 1;
+      continue;
+    }
     out += token.slice(from, value) + REDACTED;
     from = stop;
     i = stop - 1;
   }
-  return from === 0 ? token : out + token.slice(from);
+  return { text: from === 0 ? token : out + token.slice(from), scheme };
 }
 function redactCredentials(text, next) {
   let pending = "none";
@@ -176,22 +254,24 @@ function redactCredentials(text, next) {
     if (state === "credential" || state === "value") return core.slice(0, start) + REDACTED + wrapping;
     if (state === "maybe" && CREDENTIAL_LIKE.test(word)) return core.slice(0, start) + REDACTED + wrapping;
     const header = FUSED_HEADER.exec(lower);
-    if (header && header[0].length < lower.length) {
-      const rest = word.slice(header[0].length);
+    if (header && header.index + header[0].length < lower.length) {
+      const rest = word.slice(header.index + header[0].length);
       if (AUTH_SCHEMES.has(rest.toLowerCase())) {
         pending = "credential";
         return next(token);
       }
-      return core.slice(0, start) + word.slice(0, header[0].length) + REDACTED + wrapping;
+      if (header.index === 0) return core.slice(0, start) + word.slice(0, header[0].length) + REDACTED + wrapping;
     }
-    if (lower === "authorization:" || lower === "proxy-authorization:") pending = "scheme";
+    if (lower === "authorization:" || lower === "proxy-authorization:" || lower === "authorization=" || lower === "proxy-authorization=") pending = "scheme";
     else if (lower === "bearer" || lower === "basic" || lower === "bearer:" || lower === "basic:") pending = "maybe";
     else if (word.endsWith(":") && word.length > 1 && isKeyName(word.slice(0, -1))) pending = "value";
-    return redactAssignments(next(token));
+    const assigned = redactAssignments(next(token));
+    if (assigned.scheme) pending = "credential";
+    return assigned.text;
   });
 }
 function stripAddressDetails(text) {
-  return redactCredentials(redactJson(text.replace(PREFIXED_SECRET, REDACTED)), cutToken).replaceAll(REDACTED, REDACTED_TEXT);
+  return redactCredentials(redactPairs(unescapeNameChars(text).replace(PREFIXED_SECRET, REDACTED)), cutToken).replaceAll(REDACTED, REDACTED_TEXT);
 }
 function cutToken(token) {
   let mark = -1;
@@ -201,7 +281,7 @@ function cutToken(token) {
       break;
     }
   }
-  if (mark < 0) return token.includes("@") ? withoutUserinfo(token) : token;
+  if (mark < 0) return /[@%\uFF20\uFE6B]/.test(token) ? withoutUserinfo(token) : token;
   const wrapping = trailingWrapping(token);
   const body = token.slice(0, token.length - wrapping.length);
   const found = body.slice(-14).match(LOCATION)?.[0] ?? "";

@@ -1,40 +1,66 @@
 // What the cookieless PostHog client sends for a visitor who has not allowed analytics.
 //
-// posthog-js puts the full address on every page view ($current_url, $referrer) and copies it into the session-entry
-// properties ($session_entry_url, $session_entry_referrer; the initial values go in $set_once), and it lifts the
-// campaign parameters out of the query (utm_*, gclid, fbclid and the like) into properties of their own. A search in
-// the address (/docs?q=x) would ride along in all of them. This removes the query string and the fragment from every
-// address property, by the key ending in url or referrer, and drops the campaign properties. It runs in
-// before_send of the cookieless client only (lib/posthog-loader.ts); the consented client is not touched.
+// An explicit allowlist: this client sends page views ($pageview, $pageleave) and page_not_found only (custom events are
+// captured when the visitor allowed analytics, lib/posthog-loader.ts), and of everything posthog-js puts on them it keeps
+// the few properties the dashboard reads, with the address and path ones run through the same cleaners as every other
+// anonymous sender. Every other property is dropped, the ones posthog-js 1.453.1 sets today (the device and window ids,
+// the screen size, the session-entry and initial copies of the address, the campaign parameters it lifts out of the query
+// string) and the ones a later version adds; $set and $set_once are dropped whole. It runs in before_send of the
+// cookieless client only; the consented client is not touched.
 // Enforced by __tests__/posthog-anonymous.test.ts and __tests__/posthog-anonymous-loader.test.ts.
 
 import { addressWithoutQuery, anonymousPath, anonymousReferrer } from "@/lib/analytics-consent-gate";
 
-/** $current_url, $referrer, $session_entry_url, $session_entry_referrer, $initial_current_url, $initial_referrer. */
-const ADDRESS_KEY = /(?:url|referrer)$/;
+/**
+ * The properties kept. token and distinct_id are what the ingestion needs to take the event (distinct_id is a random id of
+ * this page load: the client keeps nothing); path is page_not_found's own property. The rest is what the web dashboard
+ * reads: the page, the host, the referrer and its domain, the previous page, the session, and the coarse browser, system
+ * and device. To show something else on the dashboard add its name here, with a test.
+ */
+const KEPT = new Set([
+	"token",
+	"distinct_id",
+	"path",
+	"$current_url",
+	"$pathname",
+	"$host",
+	"$referrer",
+	"$referring_domain",
+	"$prev_pageview_pathname",
+	"$session_id",
+	"$pageview_id",
+	"$browser",
+	"$browser_version",
+	"$os",
+	"$os_version",
+	"$device_type",
+	"$lib",
+	"$lib_version",
+	"$process_person_profile",
+]);
 
-/** The path properties: $pathname, path and the session-entry and initial copies of the pathname. */
-const PATH_KEY = /^(?:(?:\$session_entry_|\$initial_)?\$?pathname|path)$/;
+/** The kept properties that hold a full address (the origin and a cleaned path, no query, no fragment). */
+const ADDRESS = new Set(["$current_url", "$referrer"]);
 
-/** The campaign parameters posthog-js 1.453.1 lifts out of the query, with their session-entry and initial copies. */
-const CAMPAIGN_KEY =
-	/^(?:\$session_entry_|\$initial_)?(?:utm_[a-z_]+|gclid|gclsrc|dclid|gbraid|wbraid|fbclid|msclkid|twclid|li_fat_id|igshid|ttclid|rdt_cid|epik|qclid|sccid|oppref|bfcid|irclid|_kx|gad_source|mc_cid)$/;
+/** The kept properties that hold a path (cleaned, no query, no fragment). */
+const PATH = new Set(["path", "$pathname", "$prev_pageview_pathname"]);
 
-/** The bag with its address properties cut and its campaign properties removed, or the same bag when nothing changed. */
 function clean(bag: Record<string, unknown>): Record<string, unknown> {
 	let changed = false;
 	const out: Record<string, unknown> = {};
 	for (const [key, value] of Object.entries(bag)) {
-		if (CAMPAIGN_KEY.test(key)) {
+		if (!KEPT.has(key)) {
 			changed = true;
 			continue;
 		}
 		const next =
-			ADDRESS_KEY.test(key) && typeof value === "string"
-				? anonymousReferrer(value)
-				: PATH_KEY.test(key) && typeof value === "string"
-					? anonymousPath(addressWithoutQuery(value))
-					: value;
+			typeof value !== "string"
+				? value
+				: ADDRESS.has(key)
+					? anonymousReferrer(value)
+					: PATH.has(key)
+						? anonymousPath(addressWithoutQuery(value))
+						: value;
 		if (next !== value) changed = true;
 		out[key] = next;
 	}
@@ -43,12 +69,12 @@ function clean(bag: Record<string, unknown>): Record<string, unknown> {
 
 type Bag = Record<string, unknown>;
 
-/** A copy of the event with its address properties cut and its campaign properties removed; the event itself when nothing needed cutting. */
+/** A copy of the event with its properties cut down to the allowlist and $set and $set_once removed; the event itself when that changes nothing. */
 export function anonymousPostHogEvent<T extends { properties?: Bag; $set?: Bag; $set_once?: Bag }>(event: T): T {
 	const out: T = { ...event };
 	if (event.properties) out.properties = clean(event.properties);
-	if (event.$set) out.$set = clean(event.$set);
-	if (event.$set_once) out.$set_once = clean(event.$set_once);
-	const same = out.properties === event.properties && out.$set === event.$set && out.$set_once === event.$set_once;
+	delete out.$set;
+	delete out.$set_once;
+	const same = out.properties === event.properties && !("$set" in event) && !("$set_once" in event);
 	return same ? event : out;
 }

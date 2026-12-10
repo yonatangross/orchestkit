@@ -81,32 +81,53 @@ export function anonymousAddress(address: string): string {
 	return query ? `${path}?${query}` : path;
 }
 
+/** The fullwidth and the small commercial at sign: they name the person, and a normalisation (NFKC) turns them into a real @. */
+const AT_LOOKALIKE = /[\uFF20\uFE6B]/g;
+
+/**
+ * One round of percent-decoding that never gives up: each run of %XX escapes is decoded as a whole when it is valid UTF-8,
+ * and when it is not (a truncated sequence a link shortener produced) only its ASCII escapes are decoded, so a malformed
+ * escape next to an encoded @ does not hide the @. Text outside the escapes is untouched. Linear.
+ */
+function decodeOnce(text: string): string {
+	return text.replace(/(?:%[0-9A-Fa-f]{2})+/g, (run) => {
+		try {
+			return decodeURIComponent(run);
+		} catch {
+			return run.replace(/%([0-7][0-9A-Fa-f])/g, (_m, hex: string) => String.fromCharCode(Number.parseInt(hex, 16)));
+		}
+	});
+}
+
+/** A piece of a path or a token read for a user name: decoded until it stops changing (at most five rounds: a link wrapper or a redirect chain encodes more than once), with the at-sign lookalikes read as @. */
+function decodedForAt(piece: string): string {
+	let decoded = piece;
+	for (let round = 0; round < 5; round++) {
+		const next = decodeOnce(decoded);
+		if (next === decoded) break;
+		decoded = next;
+	}
+	return decoded.replace(AT_LOOKALIKE, "@");
+}
+
+/** The piece without a user name: what follows the last @ when something stands before it; a piece with no @ and a lone leading @ (the @/ alias) are returned as they are. */
+function withoutUser(piece: string): string {
+	if (!/[@%\uFF20\uFE6B]/.test(piece)) return piece;
+	const decoded = decodedForAt(piece);
+	const at = decoded.lastIndexOf("@");
+	// What stays was decoded to look for the @: a ? # or / that came from a %3F %23 %2F is written as an escape again, so the
+	// cleaned piece cannot turn into a query, a fragment or another path segment.
+	return at > 0 ? decoded.slice(at + 1).replace(/[?#/]/g, (c) => encodeURIComponent(c)) : piece;
+}
+
 /**
  * A path with no user name in it (/people/me@example.test and /people/me%40example.test both become /people/example.test):
  * for the path an anonymous event reports. Each segment is decoded to look for an @, because a path is normally written
  * encoded; a segment with nothing before its @ (the @/ alias, /@scope/pkg) and a segment with no @ are kept as they are.
  */
 export function anonymousPath(path: string): string {
-	if (!path.includes("@") && !/%(?:25)*40/i.test(path)) return path;
-	return path
-		.split("/")
-		.map((segment) => {
-			// Decoded until it stops changing, at most five rounds: a link wrapper or a redirect chain encodes more than once.
-			let decoded = segment;
-			for (let round = 0; round < 5; round++) {
-				let next: string;
-				try {
-					next = decodeURIComponent(decoded);
-				} catch {
-					break; // A malformed escape: look at the segment as it is.
-				}
-				if (next === decoded) break;
-				decoded = next;
-			}
-			const at = decoded.lastIndexOf("@");
-			return at > 0 ? decoded.slice(at + 1) : segment;
-		})
-		.join("/");
+	if (!/[@%\uFF20\uFE6B]/.test(path)) return path;
+	return path.split("/").map(withoutUser).join("/");
 }
 
 /**
@@ -143,23 +164,12 @@ const LOCATION = /:\d{1,6}:\d{1,6}$/;
 
 /**
  * The text of a token without the user and password of any URL or bare user@host in it. A run is the text between two
- * slashes (or the token's ends); a run that holds an @ loses everything up to its LAST @ when something stands before it
- * (demo:sample@host, user@host, demo:p@SECRET@host), and keeps a lone leading @ (the @/ alias). One pass.
+ * slashes (or the token's ends); a run that holds an @ (written @, %40, %2540 or as an at-sign lookalike) loses everything
+ * up to its LAST @ when something stands before it (demo:sample@host, user@host, demo:p@SECRET@host), and keeps a lone
+ * leading @ (the @/ alias). One pass.
  */
 export function withoutUserinfo(head: string): string {
-	let out = "";
-	let runStart = 0;
-	let lastAt = -1;
-	for (let i = 0; i <= head.length; i++) {
-		const end = i === head.length;
-		if (!end && head[i] === "@") lastAt = i;
-		if (end || head[i] === "/") {
-			out += lastAt > runStart ? head.slice(lastAt + 1, i + (end ? 0 : 1)) : head.slice(runStart, i + (end ? 0 : 1));
-			runStart = i + 1;
-			lastAt = -1;
-		}
-	}
-	return out;
+	return head.split("/").map(withoutUser).join("/");
 }
 
 /**
@@ -184,19 +194,103 @@ const CREDENTIAL_LIKE = /^[A-Za-z0-9+/=._~-]{8,}$/;
 
 const NAME_CHAR = /[A-Za-z0-9_-]/;
 
-/** A JSON pair: "name": then a quoted value (spaces and escaped quotes allowed) or a bare scalar, not an object or an array. */
-const JSON_PAIR = /("([A-Za-z0-9_-]{1,40})"\s*:\s*)(?:"(?:[^"\\]|\\.)*"|[^\s,}\]"{[][^\s,}\]"]*)/g;
+/**
+ * The text with the \uXXXX and \xXX escapes of letters, digits, _ and - written as the characters ({"se\u0063ret": ...} reads
+ * secret). Quotes, backslashes, brackets and the rest stay escaped, so the structure of the text does not change.
+ */
+function unescapeNameChars(text: string): string {
+	if (!text.includes("\\")) return text;
+	return text.replace(/\\u00([0-7][0-9A-Fa-f])|\\x([0-7][0-9A-Fa-f])/g, (match, u: string | undefined, x: string | undefined) => {
+		const char = String.fromCharCode(Number.parseInt(u ?? x ?? "0", 16));
+		return /[A-Za-z0-9_-]/.test(char) ? char : match;
+	});
+}
 
-/** The text with the value of every JSON pair whose name is a credential name replaced: {"password": "two words"} gives {"password": "[redacted]"}. */
-function redactJson(text: string): string {
-	return text.replace(JSON_PAIR, (match, prefix: string, key: string) => (isKeyName(key) ? `${prefix}"${REDACTED}"` : match));
+/** Characters that end a value that has no quotes. */
+const VALUE_END = " \t\r\n,;&\"')}]>";
+
+/**
+ * The text with the value of every name: value, name = value, "name": "value", 'name': 'value' and \"name\":\"value\" pair
+ * whose name is a credential name replaced, wherever it stands in the text, so a quoted value of several words goes whole
+ * ({"password":"two words"}, { password: 'two words' }, password = hunter2). A quoted value keeps its quotes; a bare value
+ * after a quoted name is quoted ({"token": 12345}). An Authorization name with a bare value is left to the token pass, which
+ * keeps the scheme (Authorization: Bearer x). The name is read back at most 40 characters, the value is read forward once and
+ * skipped over, so the scan is linear; a value that is an object or an array is not a value (its own pairs follow).
+ */
+function redactPairs(text: string): string {
+	let out = "";
+	let from = 0;
+	for (let i = 0; i < text.length; i++) {
+		const c = text[i];
+		if (c !== ":" && c !== "=") continue;
+		let end = i;
+		for (let spaces = 0; end > 0 && spaces < 4 && (text[end - 1] === " " || text[end - 1] === "\t"); spaces++) end--;
+		let nameQuote = "";
+		if (end > 0 && (text[end - 1] === '"' || text[end - 1] === "'")) {
+			nameQuote = text[end - 1];
+			end--;
+			if (end > 0 && text[end - 1] === "\\") end--;
+		}
+		let start = end;
+		while (start > 0 && end - start < 40 && NAME_CHAR.test(text[start - 1])) start--;
+		if (start === end || (start > 0 && NAME_CHAR.test(text[start - 1])) || !isKeyName(text.slice(start, end))) continue;
+		let v = i + 1;
+		for (let spaces = 0; v < text.length && spaces < 4 && (text[v] === " " || text[v] === "\t"); spaces++) v++;
+		if (text[v] === "{" || text[v] === "[") continue;
+		const escaped = text[v] === "\\" && (text[v + 1] === '"' || text[v + 1] === "'");
+		const quote = escaped ? text[v + 1] : text[v] === '"' || text[v] === "'" ? text[v] : "";
+		let valueEnd = -1;
+		let open = "";
+		let close = "";
+		if (quote) {
+			const lead = escaped ? 2 : 1;
+			for (let j = v + lead; j < text.length; j++) {
+				if (escaped) {
+					if (text[j] === "\\" && text[j + 1] === quote) {
+						valueEnd = j + 2;
+						break;
+					}
+				} else if (text[j] === "\\") j++;
+				else if (text[j] === quote) {
+					valueEnd = j + 1;
+					break;
+				}
+			}
+			if (valueEnd >= 0) {
+				open = text.slice(v, v + lead);
+				close = text.slice(valueEnd - lead, valueEnd);
+			}
+		}
+		if (valueEnd < 0) {
+			// A bare value (or a quote that never closes: the rest of the word).
+			if (/^(?:proxy-)?authorization$/i.test(text.slice(start, end))) continue;
+			let stop = v + (quote ? (escaped ? 2 : 1) : 0);
+			const first = stop;
+			while (stop < text.length && !VALUE_END.includes(text[stop])) stop++;
+			if (stop === first) continue;
+			// A source location after the value (token=abc:12:5) stays; and name:12:5 is a location, not a name and a value.
+			const location = text.slice(first, stop).match(LOCATION)?.[0] ?? "";
+			if (location) stop -= location.length;
+			if (stop === first || /^\d{1,6}:\d{1,6}$/.test(text.slice(first, stop))) continue;
+			valueEnd = stop;
+			if (nameQuote && !quote) {
+				open = nameQuote;
+				close = nameQuote;
+			}
+		}
+		out += text.slice(from, v) + open + REDACTED + close;
+		from = valueEnd;
+		i = valueEnd - 1;
+	}
+	return from === 0 ? text : out + text.slice(from);
 }
 
 /** The start of an Authorization or Proxy-Authorization header written with no space after the colon. */
-const FUSED_HEADER = /^(?:proxy-)?authorization:/;
+const FUSED_HEADER = /(?:proxy-)?authorization[:=]/;
 
 function isKeyName(word: string): boolean {
-	// camelCase is split too (accessToken is access and token); a name is at most 40 characters here.
+	// Split on _ and - as written (PaSsWoRd is one word) and at camelCase too (accessToken is access and token); a name is at most 40 characters here.
+	for (const part of word.toLowerCase().split(/[_-]/)) if (KEY_PARTS.has(part)) return true;
 	for (const part of word.replace(/([a-z0-9])([A-Z])/g, "$1_$2").toLowerCase().split(/[_-]/)) if (KEY_PARTS.has(part)) return true;
 	return false;
 }
@@ -206,9 +300,10 @@ function isKeyName(word: string): boolean {
  * replaced (token=abc, api_key=x, {"secret":"y"}). The name is read back at most 40 characters from the separator and the
  * value runs to a space, comma, semicolon, ampersand, quote or closing bracket, so one pass over the token is enough.
  */
-function redactAssignments(token: string): string {
+function redactAssignments(token: string): { text: string; scheme: boolean } {
 	let out = "";
 	let from = 0;
+	let scheme = false;
 	for (let i = 0; i < token.length; i++) {
 		const c = token[i];
 		if (c !== "=" && c !== ":") continue;
@@ -223,12 +318,21 @@ function redactAssignments(token: string): string {
 		if (token[value] === "{" || token[value] === "[") continue;
 		let stop = value;
 		while (stop < token.length && !" \t,;&\"'}]>)".includes(token[stop])) stop++;
-		if (stop === value) continue;
+		// A source location after the value stays; and name:12:5 is a location, not a name and a value.
+		const location = token.slice(value, stop).match(LOCATION)?.[0] ?? "";
+		if (location) stop -= location.length;
+		if (stop === value || /^\d{1,6}:\d{1,6}$/.test(token.slice(value, stop))) continue;
+		// Authorization=Bearer x: the scheme stays and its credential is the next token (the same as Authorization:Bearer x).
+		if (/^(?:proxy-)?authorization$/i.test(token.slice(start, end)) && AUTH_SCHEMES.has(token.slice(value, stop).toLowerCase())) {
+			scheme = true;
+			i = stop - 1;
+			continue;
+		}
 		out += token.slice(from, value) + REDACTED;
 		from = stop;
 		i = stop - 1;
 	}
-	return from === 0 ? token : out + token.slice(from);
+	return { text: from === 0 ? token : out + token.slice(from), scheme };
 }
 
 /**
@@ -258,20 +362,23 @@ function redactCredentials(text: string, next: (token: string) => string): strin
 		if (state === "credential" || state === "value") return core.slice(0, start) + REDACTED + wrapping;
 		if (state === "maybe" && CREDENTIAL_LIKE.test(word)) return core.slice(0, start) + REDACTED + wrapping;
 		const header = FUSED_HEADER.exec(lower);
-		if (header && header[0].length < lower.length) {
-			// No space after the colon (Authorization:Bearer x): a scheme stays and its credential is the next token; any other value goes.
-			const rest = word.slice(header[0].length);
+		if (header && header.index + header[0].length < lower.length) {
+			// No space after the separator (Authorization:Bearer x), at the start of the token or after a mark that the cut removes
+			// (why?Authorization:Bearer x): a scheme stays and its credential is the next token; any other value goes.
+			const rest = word.slice(header.index + header[0].length);
 			if (AUTH_SCHEMES.has(rest.toLowerCase())) {
 				pending = "credential";
 				return next(token);
 			}
-			return core.slice(0, start) + word.slice(0, header[0].length) + REDACTED + wrapping;
+			if (header.index === 0) return core.slice(0, start) + word.slice(0, header[0].length) + REDACTED + wrapping;
 		}
-		if (lower === "authorization:" || lower === "proxy-authorization:") pending = "scheme";
+		if (lower === "authorization:" || lower === "proxy-authorization:" || lower === "authorization=" || lower === "proxy-authorization=") pending = "scheme";
 		else if (lower === "bearer" || lower === "basic" || lower === "bearer:" || lower === "basic:") pending = "maybe";
 		else if (word.endsWith(":") && word.length > 1 && isKeyName(word.slice(0, -1))) pending = "value";
 		// Cut first: a query or fragment is gone whole, and only what survives is looked at for name=value assignments.
-		return redactAssignments(next(token));
+		const assigned = redactAssignments(next(token));
+		if (assigned.scheme) pending = "credential";
+		return assigned.text;
 	});
 }
 
@@ -286,7 +393,7 @@ function redactCredentials(text: string, next: (token: string) => string): strin
  * text: one pass over the tokens, one over each token.
  */
 export function stripAddressDetails(text: string): string {
-	return redactCredentials(redactJson(text.replace(PREFIXED_SECRET, REDACTED)), cutToken).replaceAll(REDACTED, REDACTED_TEXT);
+	return redactCredentials(redactPairs(unescapeNameChars(text).replace(PREFIXED_SECRET, REDACTED)), cutToken).replaceAll(REDACTED, REDACTED_TEXT);
 }
 
 function cutToken(token: string): string {
@@ -297,7 +404,7 @@ function cutToken(token: string): string {
 			break;
 		}
 	}
-	if (mark < 0) return token.includes("@") ? withoutUserinfo(token) : token;
+	if (mark < 0) return /[@%\uFF20\uFE6B]/.test(token) ? withoutUserinfo(token) : token;
 	const wrapping = trailingWrapping(token);
 	const body = token.slice(0, token.length - wrapping.length);
 	// A source location ends the body: the last 14 characters hold any :line:column (two numbers of up to 6 digits).

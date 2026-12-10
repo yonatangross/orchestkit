@@ -314,7 +314,8 @@ const CHROME_BEACON =
   'var h=location.hostname;if(h==="localhost"||h==="127.0.0.1")return;' +
   // ap and ar are ES5 copies of anonymousPath and anonymousReferrer (lib/analytics-consent-gate.ts): a path with no user
   // name, a referrer as origin + cleaned path. Copies, may drift: __tests__/lab-footer-parity.test.ts fails when they do.
-  'function ap(p){if(p.indexOf("@")<0&&!/%(25)*40/i.test(p))return p;return p.split("/").map(function(s){var d=s,i,n;for(i=0;i<5;i++){try{n=decodeURIComponent(d)}catch(e){break}if(n===d)break;d=n}var a=d.lastIndexOf("@");return a>0?d.slice(a+1):s}).join("/")}' +
+  'function dc(s){return s.replace(/(?:%[0-9A-Fa-f]{2})+/g,function(r){try{return decodeURIComponent(r)}catch(e){return r.replace(/%([0-7][0-9A-Fa-f])/g,function(m,h){return String.fromCharCode(parseInt(h,16))})}})}' +
+  'function ap(p){if(!/[@%\\uFF20\\uFE6B]/.test(p))return p;return p.split("/").map(function(s){if(!/[@%\\uFF20\\uFE6B]/.test(s))return s;var d=s,i,n;for(i=0;i<5;i++){n=dc(d);if(n===d)break;d=n}d=d.replace(/[\\uFF20\\uFE6B]/g,"@");var a=d.lastIndexOf("@");return a>0?d.slice(a+1).replace(/[?#\\/]/g,function(c){return encodeURIComponent(c)}):s}).join("/")}' +
   'function ar(r){try{var u=new URL(r);if(u.origin!=="null")return u.origin+ap(u.pathname)}catch(e){}return ap(r.split(/[?#]/)[0])}' +
   "try{" +
   'var b=JSON.stringify({project_id:"orchestkit",events:[{name:"page_view",path:ap(location.pathname),referrer:ar(document.referrer||""),timestamp:new Date().toISOString()}]});' +
