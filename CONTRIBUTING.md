@@ -214,7 +214,7 @@ OrchestKit uses a **build system** to assemble modular plugins from source files
 
 ```
 src/
-├── skills/               # <!--ork:skills-->58<!--/ork--> skills (flat SKILL.md structure, CC 2.1.59+)
+├── skills/               # <!--ork:skills-->51<!--/ork--> skills (flat SKILL.md structure, CC 2.1.59+)
 │   └── <skill-name>/
 │       ├── SKILL.md           # Required: Patterns and best practices
 │       ├── references/        # Optional: Specific implementations
@@ -222,13 +222,13 @@ src/
 │       ├── assets/            # Optional: Templates and copyable files
 │       └── checklists/        # Optional: Implementation checklists
 ├── agents/               # <!--ork:agents-->29<!--/ork--> specialized AI personas
-└── hooks/                # <!--ork:hooks-->6<!--/ork--> TypeScript hooks in 2 split bundles
+└── hooks/                # <!--ork:hooks-->10<!--/ork--> TypeScript hooks in 2 split bundles
 
 manifests/                # Plugin definition
-└── ork.json              # Single plugin (<!--ork:skills-->58<!--/ork--> skills, <!--ork:agents-->29<!--/ork--> agents, <!--ork:hooks-->6<!--/ork--> hooks)
+└── ork.json              # Single plugin (<!--ork:skills-->51<!--/ork--> skills, <!--ork:agents-->29<!--/ork--> agents, <!--ork:hooks-->10<!--/ork--> hooks)
 ```
 
-The hook count comes from `bin/count-hooks.sh`: <!--ork:hooks-global-->4<!--/ork--> entries in `src/hooks/hooks.json` plus <!--ork:hooks-skill-->2<!--/ork--> `type: command` or `type: http` handlers in skill frontmatter, <!--ork:hooks-->6<!--/ork--> in total. Write any count in docs as a marker, so `scripts/stamp-counts.sh` keeps it current.
+The hook count comes from `bin/count-hooks.sh`: <!--ork:hooks-global-->8<!--/ork--> entries in `src/hooks/hooks.json` plus <!--ork:hooks-skill-->2<!--/ork--> `type: command` or `type: http` handlers in skill frontmatter, <!--ork:hooks-->10<!--/ork--> in total. Write any count in docs as a marker, so `scripts/stamp-counts.sh` keeps it current.
 
 ### Generated Files (Do Not Edit, But Do Commit)
 
@@ -331,7 +331,7 @@ Each of these has its own checklist in [.github/contributing/adding-components.m
 
 ## Versioning
 
-**Do not manually run `./bin/bump-version.sh` on branches prefixed with `feat/`, `fix/`, `perf/`, `refactor/`, `docs/`, `chore/`, `ci/`, `style/`, or `test/`.** Release-please (`"release-type": "simple"`) owns version decisions on these branches — it computes the next version from conventional-commit types since the last tag and opens a `chore(main): release X.Y.Z` PR automatically.
+**Do not manually run `./bin/bump-version.sh` on branches prefixed with `feat/`, `fix/`, `perf/`, `refactor/`, `docs/`, `chore/`, `ci/`, `build/`, `style/`, or `test/`.** Release-please (`"release-type": "simple"`) owns version decisions on these branches — it computes the next version from conventional-commit types since the last tag and opens a `chore(main): release X.Y.Z` PR automatically.
 
 Manual bumps on these branches create **ghost versions** (see #1457): you bump to 7.62.0, release-please picks 7.63.0, v7.62.0 never gets tagged.
 

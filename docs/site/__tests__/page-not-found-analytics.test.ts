@@ -2,15 +2,15 @@
 // view. PostHog: before_send drops the automatic $pageview while the 404
 // marker is in the document, and capturePageNotFound sends the named event,
 // cookieless included (it replaces the page view, adds no storage and no
-// person). Vercel Web Analytics: a beforeSend filter registered through
-// window.va drops its page view the same way. Lives in lib/page-not-found.ts
-// and lib/posthog-loader.ts.
+// person). Vercel Web Analytics: the one beforeSend filter of the site
+// (lib/vercel-analytics-filter.ts, passed as a prop by components/site-analytics.tsx)
+// drops its page view the same way. Lives in lib/page-not-found.ts,
+// lib/vercel-analytics-filter.ts and lib/posthog-loader.ts.
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
 	NOT_FOUND_ATTR,
 	isNotFoundPage,
-	registerVercelNotFoundFilter,
 	stampNotFoundPath,
 } from "@/lib/page-not-found";
 
@@ -144,25 +144,31 @@ describe("PostHog before consent", () => {
 });
 
 describe("Vercel Web Analytics filter", () => {
-	it("queues a beforeSend that drops the page view on a 404 only", async () => {
-		const win = window as unknown as { va?: unknown; vaq?: unknown[][] };
-		delete win.va;
-		delete win.vaq;
-		registerVercelNotFoundFilter();
-		const queued = win.vaq?.find((call) => call[0] === "beforeSend");
-		expect(queued).toBeDefined();
-		const filter = queued?.[1] as (e: { type: string; url: string }) => unknown;
-		const view = { type: "pageview", url: "/x" };
-		const custom = { type: "event", url: "/x" };
+	// With consent given only the 404 rule applies; the privacy rules for visitors without consent are in
+	// vercel-analytics-filter.test.ts.
+	it("drops the page view on a 404 only", async () => {
+		localStorage.setItem("cookie-consent", "accepted");
+		try {
+			const { vercelBeforeSend: filter } = await import("@/lib/vercel-analytics-filter");
+			const view = { type: "pageview", url: "/x" };
+			const custom = { type: "event", url: "/x" };
 
-		expect(filter(view)).toBe(view);
-		markNotFound();
-		expect(filter(view)).toBeNull();
-		expect(filter(custom)).toBe(custom);
-		// Once the beacon stamps the marker, only that path is dropped.
-		stampNotFoundPath("/x");
-		expect(filter(view)).toBeNull();
-		const live = { type: "pageview", url: "https://orchestkit.dev/" };
-		expect(filter(live)).toBe(live);
+			expect(filter(view)).toBe(view);
+			markNotFound();
+			expect(filter(view)).toBeNull();
+			expect(filter(custom)).toBe(custom);
+			// Once the beacon stamps the marker, only that path is dropped.
+			stampNotFoundPath("/x");
+			expect(filter(view)).toBeNull();
+			const live = { type: "pageview", url: "https://orchestkit.dev/" };
+			expect(filter(live)).toBe(live);
+		} finally {
+			localStorage.removeItem("cookie-consent");
+		}
+	});
+
+	it("the site has one beforeSend: the window.va queue registration is gone", async () => {
+		const mod = (await import("@/lib/page-not-found")) as Record<string, unknown>;
+		expect(mod.registerVercelNotFoundFilter).toBeUndefined();
 	});
 });

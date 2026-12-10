@@ -132,6 +132,39 @@ describe("search beacons", () => {
 		expect(mirrorToPostHog.mock.calls[0][1]).not.toHaveProperty("query");
 	});
 
+	it("without full consent the selected result URL loses its fragment and query", async () => {
+		localStorage.setItem("cookie-consent", "declined");
+		// Without full consent the beacon goes by a keepalive fetch, not sendBeacon.
+		const fetched = vi.fn(() => Promise.resolve(new Response(null, { status: 204 })));
+		vi.stubGlobal("fetch", fetched);
+		try {
+			reportSearchResultClicked({
+				query: "tavily",
+				url: "/showcase/pipeline?x=1#Implement",
+				position: 2,
+				resultType: "heading",
+				tag: "all",
+			});
+			const body = JSON.parse((fetched.mock.calls[0] as unknown as [string, RequestInit])[1].body as string);
+			expect(body.events[0].properties).toMatchObject({ url: "/showcase/pipeline", position: 2 });
+			expect(JSON.stringify(body)).not.toMatch(/Implement|x=1/);
+		} finally {
+			vi.unstubAllGlobals();
+		}
+	});
+
+	it("with Allow the selected result URL keeps its fragment, as before", async () => {
+		reportSearchResultClicked({
+			query: "tavily",
+			url: "/showcase/pipeline#Implement",
+			position: 2,
+			resultType: "heading",
+			tag: "all",
+		});
+		const event = await firstPartyEvent();
+		expect(event.properties).toMatchObject({ url: "/showcase/pipeline#Implement" });
+	});
+
 	it("stamps the current path on the envelope", async () => {
 		reportSearchResultClicked({
 			query: "hooks",

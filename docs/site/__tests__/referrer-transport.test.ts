@@ -132,6 +132,20 @@ describe("same-origin Referer and body of the first-party beacon", () => {
 		expect((await beaconBody()).path).toBe("/entry");
 	});
 
+	it("accepted but Global Privacy Control is on: anonymous, so fetch with no Referer", async () => {
+		setChoice("accepted");
+		Object.defineProperty(navigator, "globalPrivacyControl", { value: true, configurable: true });
+		try {
+			install(true);
+			track("install_copied", { host: "claude", surface: "hero" });
+			expect(beacons).toHaveLength(0);
+			expect(refererFor(fetches[0].init.referrerPolicy as string)).toBeNull();
+			expect((await beaconBody()).path).toBe("/entry");
+		} finally {
+			Object.defineProperty(navigator, "globalPrivacyControl", { value: undefined, configurable: true });
+		}
+	});
+
 	it("accepted, with sendBeacon: exactly as before, the document policy decides and the full address is sent", async () => {
 		setChoice("accepted");
 		install(true);

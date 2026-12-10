@@ -24,7 +24,7 @@
     "pretest": "node scripts/preflight-deps.mjs"
   },
   "engines": {
-    "node": ">=22.5.0"
+    "node": ">=16.0.0"
   },
   "keywords": [
     "claude-code",

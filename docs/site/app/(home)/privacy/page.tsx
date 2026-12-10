@@ -31,8 +31,9 @@ export default function PrivacyPage() {
 				replay. It sends page views (on a page that does not exist, one
 				page_not_found event with the address instead) and nothing else: no
 				clicks, no errors, no time on page, no heatmaps, no performance data and none of the site's
-				own usage events. Each page view carries the page address, the referring
-				page, your browser and device type, and the screen size. A full page
+				own usage events. Each page view carries the page address and the referring
+				page, both without any query string or fragment, and with no campaign properties; your browser and
+				device type; and the screen size. A full page
 				reload starts a new, unrelated count.
 			</p>
 			<p>
@@ -51,8 +52,10 @@ export default function PrivacyPage() {
 				can keep them useful. Clicks, errors and the other events above are sent
 				only after you allow analytics. To
 				object, press Decline in the banner (or use the button below, then
-				Decline): PostHog then stops in that browser and is not loaded on later
-				visits.
+				Decline): PostHog then stops in that browser, nothing it had queued is
+				sent, and the PostHog cookie from an earlier visit is deleted; it is not
+				loaded on later visits. That cookie is also deleted when Do Not Track or
+				Global Privacy Control is on.
 			</p>
 			<h3>Vercel Web Analytics and Speed Insights, before you choose</h3>
 			<p>
@@ -61,8 +64,11 @@ export default function PrivacyPage() {
 				It sets no cookie: a visit is told apart by a hash of the request, which
 				Vercel discards after 24 hours, and each count carries the page
 				address, the referrer, your country and region, and your browser,
-				operating system and device type. Vercel Speed Insights measures how
-				fast pages load (Core Web Vitals). The site&apos;s own code stores
+				operating system and device type. Before you allow analytics, or with Do Not Track or Global Privacy Control on, a page
+				view or a Speed Insights metric is not sent at all when the page
+				address, the event address or the referrer has a query string or a
+				fragment, so those visits are not counted.
+				Vercel Speed Insights measures how fast pages load (Core Web Vitals). The site&apos;s own code stores
 				nothing on your device for either tool.
 			</p>
 			<p>
@@ -72,8 +78,9 @@ export default function PrivacyPage() {
 				are part of how this site is hosted and measured. Our legitimate
 				interest in keeping the documentation fast and in knowing which pages
 				are read is the legal basis. To stop them, block the{" "}
-				<code>/_vercel/insights/</code> requests in your browser or with a
-				content blocker.
+				<code>/_vercel/insights/</code> requests (Web Analytics) and the{" "}
+				<code>/_vercel/speed-insights/</code> requests (Speed Insights) in your
+				browser or with a content blocker.
 			</p>
 			<p>
 				On reference documentation pages under <code>/docs/reference/</code>, the
@@ -104,14 +111,20 @@ export default function PrivacyPage() {
 				example claude) and the place on the page it came from (for example
 				hero), counts such as the number of search results, and the page
 				address without its query string or fragment. The one exception is a
-				campaign tag: only utm_source, utm_medium and utm_campaign are kept, and
-				each only when its value is a short slug (letters, digits, dash and
-				underscore, at most 64 characters); every other part of the address is
-				dropped. Your IP
+				campaign tag: only utm_source and utm_medium are kept, each only when its
+				value is on a short list (sources: google, bing, duckduckgo, linkedin,
+				x, twitter, facebook, instagram, reddit, hn, github, newsletter, email,
+				youtube; media: cpc, social, email, referral, organic, newsletter,
+				display, video), and any other value is sent as &quot;other&quot;.
+				utm_campaign, utm_content, utm_term and every other part of the address
+				are dropped. Your IP
 				address, country and browser string are removed before they are hashed
 				or stored, no identifier is stored on your device, and nothing in the
 				event links two of your events to each other. What you typed in a
-				search stays in your browser. Vercel, which hosts the site, still sees
+				search stays in your browser. The page-view event also carries the
+				address of the page you came from, with its path and without its query
+				string or fragment, and the site&apos;s page-speed (web vitals) events
+				carry the page path and timings. Vercel, which hosts the site, still sees
 				each request as any host does.
 			</p>
 			<p>
@@ -120,7 +133,7 @@ export default function PrivacyPage() {
 				the address itself is not stored), your country, your browser string,
 				the campaign tag from the link you arrived by (kept 30 days in a cookie
 				named <code>hq_ref</code>, sent only over HTTPS, same site only) and
-				the text of a search. To stop this, press Decline in the banner, or press
+				the text of a search. The page-view event never carries these. Before you choose, the browser sends the address of the page you came from without its query string or fragment. After you allow analytics the browser sends the address of the page you came from in full, and our server removes its query string and fragment (keeping only the utm_source and utm_medium values described above) and the identifying headers before anything is stored. To stop this, press Decline in the banner, or press
 				&quot;Stop analytics&quot; in the footer of any page (one click, shown only
 				while analytics is on): events go back to the anonymous form at once and
 				the <code>hq_ref</code> cookie is deleted. If
@@ -128,11 +141,14 @@ export default function PrivacyPage() {
 				stay in the anonymous form even after you press Allow.
 			</p>
 			<p>
-				Two kinds of event follow their own rule. Page error reports (the error
-				message, a trimmed stack, the page address and the referring
-				site&apos;s name only, never its path or query) are sent in the same two
-				forms as above, so they also leave your browser before you choose, and
-				they carry more than the labels above. Requests for the site&apos;s
+				Two kinds of event follow their own rule. Page error reports are sent in the same two
+				forms as above, so they also leave your browser before you choose. In
+				the anonymous form they carry no error text: the kind of error (such as
+				TypeError), a short code made from the message so that the same error
+				groups together, the stack as file names with line and column numbers only, the
+				page address without its query or fragment and the referring
+				site&apos;s name only. After you press Allow they also carry the error
+				message and a trimmed stack, as written. Requests for the site&apos;s
 				machine-readable files and the MCP endpoint, and requests for pages
 				that do not exist, are counted on the server, which cannot see your
 				banner choice, so they are always in the anonymous form: the event name,

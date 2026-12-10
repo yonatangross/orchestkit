@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Docs MCP image: pinned Bun install stage</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+body{margin:0;background:#f4f5f7;color:#14161a;font:15px/1.55 -apple-system,Segoe UI,Inter,sans-serif}
+main{max-width:860px;margin:0 auto;padding:40px 20px}
+.card{background:#fff;border:1px solid #e2e5ea;border-radius:12px;padding:16px 18px;margin:12px 0}
+.term{background:#161b26;color:#e8ecf1;border-radius:10px;padding:12px 14px;font:12.5px/1.6 ui-monospace,Menlo,monospace;white-space:pre-wrap}
+code{font:12.5px ui-monospace,Menlo,monospace;background:#f0f2f5;padding:1px 5px;border-radius:4px}
+fieldset{border:0;padding:0;margin:8px 0}
+label{margin-right:14px}
+</style></head><body><main>
+<h1>Docs MCP image: pinned Bun install stage</h1>
+<p>The root <code>Dockerfile</code> builds <code>src/mcp-server</code>. Its lock moves from <code>package-lock.json</code> to <code>bun.lock</code>. Bun only installs: the bundle is still built by node, and the runtime stage is the same pinned node image. Pick a view to see the stages.</p>
+<div class="card">
+<fieldset>Dockerfile
+<label><input type="radio" name="v" value="before"> before (npm)</label>
+<label><input type="radio" name="v" value="after" checked> after (bun install stage)</label>
+</fieldset>
+<div class="term" id="out"></div>
+</div>
+<p>Only the runtime stage ships. Its entrypoint is root-owned, so the runtime user can read it and cannot overwrite it. The runtime stage has no <code>RUN</code>, so the arm64 image executes nothing and the release job no longer needs QEMU.</p>
+</main>
+<script>
+const pick=n=>document.querySelector('input[name='+n+']:checked').value;
+function run(){
+  const v=pick('v');
+  const before=[
+    'stage 1  node:24-alpine (digest)  npm ci, npm run build          [target platform]',
+    'stage 2  node:24-alpine (digest)  runtime, USER node',
+    '',
+    'entrypoint /app/docs-server.mjs owned by 0:0',
+    'release job: QEMU binfmt installed, arm64 build emulated'
+  ];
+  const after=[
+    'stage 1  oven/bun:1.4.5-alpine (version + digest)  bun install, frozen lockfile, scripts ignored, USER bun   [BUILDPLATFORM]',
+    'stage 2  node:24-alpine (digest)                  npm run build, USER node                                  [BUILDPLATFORM]',
+    'stage 3  node:24-alpine (digest)                  runtime, no RUN, USER node',
+    '',
+    'entrypoint /app/docs-server.mjs: COPY --chown=0:0 (runtime user cannot write it)',
+    'release job: no binfmt step, nothing runs for the foreign arch'
+  ];
+  document.getElementById('out').textContent=(v==='before'?before:after).join('\n');
+}
+document.querySelectorAll('input').forEach(i=>i.onchange=run); run();
+</script>
+</body></html>

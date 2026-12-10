@@ -29,6 +29,25 @@ const LCP = {
 	navigationType: "navigate",
 };
 
+const ANONYMOUS_STATES = [
+	["no choice yet", { choice: null, signal: null }],
+	["Decline", { choice: "declined", signal: null }],
+	["Allow with Do Not Track", { choice: "accepted", signal: "dnt" }],
+	["Allow with Global Privacy Control", { choice: "accepted", signal: "gpc" }],
+] as const;
+
+function applyState(state: { choice: "accepted" | "declined" | null; signal: "dnt" | "gpc" | null }) {
+	if (state.choice) localStorage.setItem("cookie-consent", state.choice);
+	else localStorage.removeItem("cookie-consent");
+	Object.defineProperty(navigator, "doNotTrack", { value: state.signal === "dnt" ? "1" : undefined, configurable: true });
+	Object.defineProperty(navigator, "globalPrivacyControl", { value: state.signal === "gpc" ? true : undefined, configurable: true });
+}
+function clearState() {
+	localStorage.removeItem("cookie-consent");
+	Object.defineProperty(navigator, "doNotTrack", { value: undefined, configurable: true });
+	Object.defineProperty(navigator, "globalPrivacyControl", { value: undefined, configurable: true });
+}
+
 describe("WebVitalsReporter", () => {
 	let sendBeacon: ReturnType<typeof vi.fn>;
 
@@ -153,14 +172,40 @@ describe("WebVitalsReporter", () => {
 	it("writes nothing to sessionStorage before the visitor allows analytics, and still samples", () => {
 		// The privacy notice promises no browser storage before consent.
 		window.localStorage.removeItem("cookie-consent");
+		// Anonymous: the flush is a keepalive fetch (no Referer), not sendBeacon.
+		const fetched = vi.fn(() => Promise.resolve(new Response(null, { status: 204 })));
+		vi.stubGlobal("fetch", fetched);
 		render(<WebVitalsReporter />);
 		expect(window.sessionStorage.getItem("hq-cwv-sampled")).toBeNull();
 		expect(window.sessionStorage.length).toBe(0);
 
 		emit(LCP);
 		fireVisibilityHidden();
-		expect(sendBeacon).toHaveBeenCalledTimes(1);
+		expect(fetched).toHaveBeenCalledTimes(1);
+		expect(sendBeacon).not.toHaveBeenCalled();
 		expect(window.sessionStorage.length).toBe(0);
+	});
+
+	// An anonymous flush must not carry the page's Referer: sendBeacon takes no policy option, so it is fetch
+	// keepalive with referrerPolicy no-referrer, in each of the four anonymous states. Allow (above) keeps sendBeacon.
+	it.each(ANONYMOUS_STATES)("%s: flushes with a keepalive fetch and no Referer, never sendBeacon", (_name, state) => {
+		applyState(state);
+		window.sessionStorage.clear();
+		const fetched = vi.fn(() => Promise.resolve(new Response(null, { status: 204 })));
+		vi.stubGlobal("fetch", fetched);
+		try {
+			render(<WebVitalsReporter />);
+			emit(LCP);
+			fireVisibilityHidden();
+			expect(sendBeacon).not.toHaveBeenCalled();
+			expect(fetched).toHaveBeenCalledTimes(1);
+			const init = (fetched.mock.calls[0] as unknown as [string, RequestInit])[1];
+			expect(init.keepalive).toBe(true);
+			expect(init.referrerPolicy).toBe("no-referrer");
+			expect(fetched.mock.calls[0][0]).toBe("/api/analytics");
+		} finally {
+			clearState();
+		}
 	});
 
 	it("ignores untracked metric names", () => {

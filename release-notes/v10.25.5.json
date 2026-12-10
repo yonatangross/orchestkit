@@ -1,0 +1,16 @@
+{
+  "version": "10.25.5",
+  "reviewed": true,
+  "measured": null,
+  "entries": {
+    "5647": {
+      "impact": "notice",
+      "title": "Hook state stays in the project root",
+      "note": "After a cd into a subfolder, hooks wrote .claude/ state there. They now use the project root, as at session start.",
+      "do": "Nothing. Hooks that need the real directory read input.cwd, which is unchanged.",
+      "viz": {
+        "kind": "path"
+      }
+    }
+  }
+}

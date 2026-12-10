@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect } from "react";
-import { analyticsEndpoint } from "@/lib/analytics-consent";
+import { hasFullConsent } from "@/lib/analytics-consent";
+import { anonymousErrorType, anonymousMessageHash, anonymousPath, anonymousStack } from "@/lib/analytics-consent-gate";
+import { sendAnalytics } from "@/lib/analytics-transport";
 import { reloadOnceOnChunkError } from "@/lib/chunk-reload";
 
 // Sovereign client-error beacon. Captures uncaught errors + unhandled promise
@@ -49,25 +51,13 @@ function beacon(properties: Record<string, unknown>): void {
 			events: [
 				{
 					name: "error",
-					path: window.location.pathname,
+					path: hasFullConsent() ? window.location.pathname : anonymousPath(window.location.pathname),
 					referrer: referrerOrigin(document.referrer),
 					properties,
 				},
 			],
 		});
-		if (
-			typeof navigator !== "undefined" &&
-			typeof navigator.sendBeacon === "function"
-		) {
-			navigator.sendBeacon(analyticsEndpoint(), new Blob([body], { type: "application/json" }));
-		} else {
-			void fetch(analyticsEndpoint(), {
-				method: "POST",
-				headers: { "Content-Type": "application/json" },
-				body,
-				keepalive: true,
-			}).catch(() => {});
-		}
+		sendAnalytics(body);
 	} catch {
 		// fail-open — a beacon must never surface an error
 	}
@@ -91,10 +81,14 @@ export function reportClientError(
 		const sig = signature(err.message, err.stack ?? "");
 		if (seen.has(sig)) return; // suppress loops / duplicate signatures
 		seen.add(sig);
+		// Without full consent the report carries no free text: the error type, a short hash of the message for grouping
+		// and the stack frames as file:line (anonymousStack). A visitor who allowed analytics gets the text as it is, cut
+		// to the limits.
+		const anonymous = !hasFullConsent();
 		beacon({
-			message: err.message.slice(0, MESSAGE_MAX),
-			stack: (err.stack ?? "").slice(0, STACK_MAX),
-			name: err.name,
+			message: anonymous ? anonymousMessageHash(err.message) : err.message.slice(0, MESSAGE_MAX),
+			stack: anonymous ? anonymousStack(err.stack ?? "") : (err.stack ?? "").slice(0, STACK_MAX),
+			name: anonymous ? anonymousErrorType(String(err.name)) : String(err.name).slice(0, MESSAGE_MAX),
 			kind: context?.kind ?? "boundary",
 			component: context?.component ?? null,
 		});

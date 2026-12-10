@@ -53,7 +53,7 @@ Ground eval design against current framework references, not recall alone. A con
 1. **Current framework APIs & metric semantics** — `WebSearch`/`WebFetch` + `context7` for DeepEval / RAGAS / Langfuse current APIs and metric definitions (these evolve fast); pick the metric that matches the task.
 2. **Model IDs & pricing: never from memory.** When an eval report references model identifiers or cost/pricing, ground them against the project's model vocabulary file if it has one (in the OrchestKit repo: `src/hooks/src/lib/models.vocab.json`, with `fullIds` for valid IDs, `pricing` for per-MTok rates and `historicalIds` to flag retired IDs such as `claude-3-5-sonnet-20241022`). If the vocab lacks a needed model, verify CURRENT availability/pricing via `WebSearch`/`WebFetch` + `context7` (your training cutoff is stale). Do NOT invent pricing tables or quote model IDs/prices from recall.
 3. Cite framework versions and metric definitions in output.
-Degrade gracefully: if no external source is reachable (all "if available/configured"), proceed on the testing-llm skill but say so and don't claim currency you can't verify.
+Degrade gracefully: if no external source is reachable (all "if available/configured"), proceed on the in-repo harness reference but say so and don't claim currency you can't verify.
 
 <investigate_before_answering>
 Read the golden dataset and model configuration before running evaluations.
@@ -172,7 +172,7 @@ result = ragas_evaluate(
 
 Python SDK v4. Migration note: do not generate `Langfuse.client`, `DatasetItem.link()`, or `langfuse.trace()` / `trace.span()` / `trace.generation()`. Those calls were removed. A harness that still used them logged the failure at debug and exited 0 with zero dataset runs.
 
-Load `testing-llm` `references/langfuse-v4.md` before writing a harness. The shape:
+Load `assess` `references/langfuse-v4.md` before writing a harness. The shape:
 
 ```python
 from langfuse import get_client, propagate_attributes
@@ -306,7 +306,7 @@ Read `init.plugin_errors` from `--output-format stream-json` before running any 
 - **Triggered by:** code-quality-reviewer (quality gate), CI pipeline (automated evals), team lead (manual)
 - **Receives from:** data-pipeline-engineer (golden datasets), backend-system-architect (model outputs)
 - **Hands off to:** monitoring-engineer (Langfuse dashboard alerts), team lead (regression decisions)
-- **Skill references:** testing-llm, testing-integration, golden-dataset, monitoring-observability
+- **Skill references:** golden-dataset, monitoring-observability
 
 ## Delegation (CC 2.1.172+)
 

@@ -123,7 +123,7 @@ describe("anonymous until consent", () => {
 		["any other free-text parameter", "/docs?search=review%20sample&page=2"],
 		["a query that is not a known name", "/docs?find=review%20sample"],
 		["a fragment", "/docs#review%20sample"],
-		["a campaign tag next to the term", "/docs?utm_campaign=launch&q=review%20sample"],
+		["a campaign tag next to the term", "/docs?utm_source=google&q=review%20sample"],
 	])("anonymous: the path field loses %s", async (_name, path) => {
 		const { seen, handler } = recorder();
 		await withConsentGate(handler)(pathPost("https://orchestkit.dev/api/analytics", path));
@@ -131,10 +131,10 @@ describe("anonymous until consent", () => {
 		expect(seen[0].body).toContain('"path":"/docs');
 	});
 
-	it("anonymous: the campaign tag stays in the path, because the privacy page says so and the ingest reads it", async () => {
+	it("anonymous: a listed source stays in the path, utm_campaign does not", async () => {
 		const { seen, handler } = recorder();
-		await withConsentGate(handler)(pathPost("https://orchestkit.dev/api/analytics", "/docs?utm_campaign=launch&q=review%20sample"));
-		expect(JSON.parse(seen[0].body).events[0].path).toBe("/docs?utm_campaign=launch");
+		await withConsentGate(handler)(pathPost("https://orchestkit.dev/api/analytics", "/docs?utm_campaign=launch&utm_source=google&q=review%20sample"));
+		expect(JSON.parse(seen[0].body).events[0].path).toBe("/docs?utm_source=google");
 	});
 
 	it("anonymous: an address in url, href or referrer loses its query string and fragment too", async () => {
@@ -244,64 +244,83 @@ describe("anonymous until consent", () => {
 	});
 });
 
-// Anonymous addresses keep only three named campaign keys with a short slug value, in the one allowlist the
-// browser beacon and the server gate share.
-describe("anonymousAddress keeps utm_source, utm_medium and utm_campaign slugs and nothing else", () => {
+// Operator decision on Codex MUST 5: an anonymous address keeps utm_source and utm_medium only, each only when its value is in a
+// short known list (compared in lower case), otherwise the value is "other". utm_campaign, utm_content, utm_term and every
+// other key are dropped. A consented request is untouched. One rule for the browser beacon and the server gate.
+const SOURCES = ["google", "bing", "duckduckgo", "linkedin", "x", "twitter", "facebook", "instagram", "reddit", "hn", "github", "newsletter", "email", "youtube"];
+const MEDIUMS = ["cpc", "social", "email", "referral", "organic", "newsletter", "display", "video"];
+
+describe("anonymousAddress keeps utm_source and utm_medium from a known list and nothing else", () => {
 	it.each([
-		["a note key", "/docs?q=CURRENT&utm_note=PRIVATE#FRAG", "/docs"],
-		["the three keys in order", "/docs?utm_source=news&utm_medium=email&utm_campaign=launch&q=x", "/docs?utm_source=news&utm_medium=email&utm_campaign=launch"],
-		["letters, digits, dash and underscore", "/docs?utm_campaign=Spring_2026-sale", "/docs?utm_campaign=Spring_2026-sale"],
-		["a value of exactly 64 characters", `/docs?utm_campaign=${"a".repeat(64)}`, `/docs?utm_campaign=${"a".repeat(64)}`],
+		["a known source", "/docs?utm_source=google", "/docs?utm_source=google"],
+		["a known medium", "/docs?utm_medium=cpc", "/docs?utm_medium=cpc"],
+		["both, in order", "/docs?utm_medium=email&utm_source=newsletter&q=x", "/docs?utm_source=newsletter&utm_medium=email"],
+		["upper case is compared in lower case", "/docs?utm_source=GitHub&utm_medium=Social", "/docs?utm_source=github&utm_medium=social"],
+		["every known source", `/docs?utm_source=${SOURCES.join("&utm_source=")}`, "/docs?utm_source=google"],
+		["an absolute address", "https://example.org/a?utm_source=hn#f", "https://example.org/a?utm_source=hn"],
+		["a user name in the path is removed", "/people/me@example.test?q=x&utm_source=bing", "/people/example.test?utm_source=bing"],
 		["no query at all", "/docs", "/docs"],
-		["an absolute address", "https://example.org/a?utm_source=news#f", "https://example.org/a?utm_source=news"],
 	])("keeps: %s", (_name, input, expected) => {
 		expect(anonymousAddress(input)).toBe(expected);
 	});
 
+	it.each(SOURCES)("the source %s is kept", (source) => {
+		expect(anonymousAddress(`/docs?utm_source=${source}`)).toBe(`/docs?utm_source=${source}`);
+	});
+	it.each(MEDIUMS)("the medium %s is kept", (medium) => {
+		expect(anonymousAddress(`/docs?utm_medium=${medium}`)).toBe(`/docs?utm_medium=${medium}`);
+	});
+
 	it.each([
-		["a value of 65 characters", `/docs?utm_campaign=${"a".repeat(65)}`],
-		["a value with a space", "/docs?utm_campaign=has%20space"],
-		["a value with a slash", "/docs?utm_campaign=a%2Fb"],
-		["a value that looks like an address", "/docs?utm_campaign=bob@example.com"],
-		["a value with a dot", "/docs?utm_source=example.com"],
-		["a value that is not ASCII", "/docs?utm_campaign=%C3%BCn%C3%AF"],
-		["an empty value", "/docs?utm_campaign="],
-		["a key in capitals", "/docs?UTM_CAMPAIGN=launch"],
+		["an e-mail address in utm_source", "/docs?utm_source=bob@example.com", "/docs?utm_source=other"],
+		["a name in utm_source", "/docs?utm_source=Rowan-Finch", "/docs?utm_source=other"],
+		["a source that is a medium", "/docs?utm_source=cpc", "/docs?utm_source=other"],
+		["a medium that is a source", "/docs?utm_medium=google", "/docs?utm_medium=other"],
+		["an unknown medium", "/docs?utm_medium=podcast", "/docs?utm_medium=other"],
+		["a value with a space", "/docs?utm_source=has%20space", "/docs?utm_source=other"],
+		["a value of 65 characters", `/docs?utm_medium=${"a".repeat(65)}`, "/docs?utm_medium=other"],
+		["an empty value", "/docs?utm_source=", "/docs?utm_source=other"],
+		["a value that is not ASCII", "/docs?utm_source=%C3%BCn", "/docs?utm_source=other"],
+	])("other: %s", (_name, input, expected) => {
+		expect(anonymousAddress(input)).toBe(expected);
+	});
+
+	it.each([
+		["utm_campaign", "/docs?utm_campaign=launch"],
+		["utm_campaign with a slug", "/docs?utm_campaign=Spring_2026-sale"],
 		["utm_content", "/docs?utm_content=ad1"],
 		["utm_term", "/docs?utm_term=review"],
 		["utm_id", "/docs?utm_id=7"],
 		["a made-up utm key", "/docs?utm_note=PRIVATE"],
-		["a key that only starts like a campaign key", "/docs?utm_campaign_x=launch"],
+		["a key in capitals", "/docs?UTM_SOURCE=google"],
+		["a key that only starts like a campaign key", "/docs?utm_source_x=google"],
+		["a free-text key and a fragment", "/docs?q=CURRENT#FRAG"],
 	])("drops: %s", (_name, input) => {
-		expect(anonymousAddress(input)).toBe(input.split("?")[0]);
+		expect(anonymousAddress(input)).toBe(input.split(/[?#]/)[0]);
 	});
 
 	it("keeps only the first value of a repeated key", () => {
-		expect(anonymousAddress("/docs?utm_campaign=a&utm_campaign=b")).toBe("/docs?utm_campaign=a");
+		expect(anonymousAddress("/docs?utm_source=google&utm_source=bing")).toBe("/docs?utm_source=google");
+		expect(anonymousAddress("/docs?utm_source=bob@example.com&utm_source=google")).toBe("/docs?utm_source=other");
 	});
 
-	// Only the first value of a key is read. A first value that is not a slug drops the key: the later value, even a
-	// good one, is not looked at, so a bad value cannot be skipped to reach another one.
-	it.each([
-		["a bad value first, then a good one", "/docs?utm_campaign=has%20space&utm_campaign=ok", "/docs"],
-		["a too long value first, then a good one", `/docs?utm_source=${"a".repeat(65)}&utm_source=ok`, "/docs"],
-		["a good value first, then a bad one", "/docs?utm_medium=email&utm_medium=has%20space", "/docs?utm_medium=email"],
-		["a bad value of one key does not drop another key", "/docs?utm_campaign=has%20space&utm_source=news", "/docs?utm_source=news"],
-	])("repeated key: %s", (_name, input, expected) => {
-		expect(anonymousAddress(input)).toBe(expected);
-	});
-
-	it("an anonymous body: a note key never reaches the handler, a campaign slug does", async () => {
+	it("an anonymous body: only a listed value reaches the handler, utm_campaign never does", async () => {
 		const { seen, handler } = recorder();
 		const body = JSON.stringify({
 			project_id: "orchestkit",
-			events: [{ name: "page_view", path: "/docs?q=CURRENT&utm_note=PRIVATE&utm_campaign=launch#FRAG", properties: {} }],
+			events: [{ name: "page_view", path: "/docs?q=CURRENT&utm_note=PRIVATE&utm_campaign=launch&utm_source=bob@example.com&utm_medium=email#FRAG", properties: {} }],
 		});
-		await withConsentGate(handler)(
-			new Request("https://orchestkit.dev/api/analytics", { method: "POST", headers: FULL_HEADERS, body }),
-		);
-		expect(JSON.parse(seen[0].body).events[0].path).toBe("/docs?utm_campaign=launch");
-		expect(seen[0].body).not.toContain("PRIVATE");
+		await withConsentGate(handler)(new Request("https://orchestkit.dev/api/analytics", { method: "POST", headers: FULL_HEADERS, body }));
+		expect(JSON.parse(seen[0].body).events[0].path).toBe("/docs?utm_source=other&utm_medium=email");
+		expect(seen[0].body).not.toMatch(/PRIVATE|launch|bob|example\.com|CURRENT/);
+	});
+
+	it("the control: a consented request keeps every utm key and value as sent", async () => {
+		const { seen, handler } = recorder();
+		const path = "/docs?utm_campaign=launch&utm_source=bob@example.com&utm_content=ad1&utm_term=review";
+		const body = JSON.stringify({ project_id: "orchestkit", events: [{ name: "page_view", path, properties: {} }] });
+		await withConsentGate(handler)(new Request("https://orchestkit.dev/api/analytics?consent=1", { method: "POST", headers: FULL_HEADERS, body }));
+		expect(JSON.parse(seen[0].body).events[0].path).toBe(path);
 	});
 });
 

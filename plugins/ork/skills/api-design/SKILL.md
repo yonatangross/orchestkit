@@ -178,7 +178,7 @@ See `test-cases.json` for 13 test cases across all categories.
 
 ## Related Skills
 
+- `references/graphql-api.md` - GraphQL schema design, nullability and resolver patterns
 - `ork:python-backend` - FastAPI and async implementation of these contracts
 - `ork:security-patterns` - Auth and input validation beyond error formats
 - `ork:performance` - Rate limiting, caching and latency
-- `ork:testing-integration` - Contract tests for endpoints

@@ -57,14 +57,13 @@ export type InstallPickerData = {
 	hosts: InstallHostCard[];
 };
 
-// `claude plugin marketplace add <repo>` is the first half of the site-wide
-// install line; the second half names the plugin. Both halves stay in lockstep
-// with SITE.installCommand (pinned by __tests__/install-command.test.ts).
-const MARKETPLACE_ADD = SITE.installCommand.split(" && ")[0];
-const MARKETPLACE_NAME = "orchestkit";
+// One command: `--marketplace` adds the marketplace if needed, then installs the
+// named plugin. The marketplace source stays in lockstep with SITE.installCommand
+// (pinned by __tests__/install-command.test.ts).
+const MARKETPLACE_SOURCE = SITE.installCommand.split(" --marketplace ")[1];
 
 export function claudeInstallCommand(plugin: SkillPlugin): string {
-	return `${MARKETPLACE_ADD} && claude plugin install ${plugin}@${MARKETPLACE_NAME}`;
+	return `claude plugin install ${plugin} --marketplace ${MARKETPLACE_SOURCE}`;
 }
 
 /** `/ork:brainstorm`, ` Brainstorm ` and the old `ork-extras:swarm-migrate` all resolve. */

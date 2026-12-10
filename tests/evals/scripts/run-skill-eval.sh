@@ -356,7 +356,7 @@ EOF
         if [[ "$BARE_MODE" == "true" ]]; then
             out=$(claude -p "$grade_prompt" --bare --print --max-turns 1 --model "$HP_GRADER_MODEL" --json-schema "$HP_GRADER_SCHEMA" --output-format json < /dev/null 2>/dev/null)  # silent: best-effort
         else
-            out=$(claude -p "$grade_prompt" --print --max-turns 3 --model "$HP_GRADER_MODEL" --json-schema "$HP_GRADER_SCHEMA" --output-format json < /dev/null 2>/dev/null)  # silent: best-effort
+            out=$(run_lean claude -p "$grade_prompt" --print --max-turns 3 --model "$HP_GRADER_MODEL" --json-schema "$HP_GRADER_SCHEMA" --output-format json ${LEAN_FLAGS[@]+"${LEAN_FLAGS[@]}"} < /dev/null 2>/dev/null)  # silent: best-effort
         fi
         # The result JSON carries the schema-shaped object under .structured_output.
         structured=$(echo "$out" | jq -c '.structured_output // empty' 2>/dev/null)  # silent: best-effort

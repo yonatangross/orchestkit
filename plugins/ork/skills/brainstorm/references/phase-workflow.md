@@ -8,7 +8,7 @@ Detailed instructions for the 7-phase brainstorming process.
 
 ### Step 0: Detect Project Tier
 
-Before analyzing the topic, classify the project into one of 6 tiers (see `scope-appropriate-architecture` skill). This tier becomes the **complexity ceiling** for all ideas generated in later phases.
+Before analyzing the topic, classify the project into one of 6 tiers (see `../../implement/references/tier-classification.md`). This tier becomes the **complexity ceiling** for all ideas generated in later phases.
 
 **Tier impacts on brainstorming:**
 - **Tier 1-2 (Interview/Hackathon):** Skip complex patterns entirely. Ideas should focus on simplicity and directness. Limit to 5 ideas max.
@@ -20,7 +20,7 @@ Before analyzing the topic, classify the project into one of 6 tiers (see `scope
 ```
 PROJECT TIER: {tier_name} (Tier {N})
 COMPLEXITY CEILING: {ceiling_description}
-Do NOT suggest patterns marked OVERKILL for this tier in the scope-appropriate-architecture matrix.
+Do NOT suggest patterns above this tier's architecture ceiling.
 ```
 
 ### Step 1: Classify Topic Keywords
@@ -53,8 +53,8 @@ Do NOT suggest patterns marked OVERKILL for this tier in the scope-appropriate-a
 | Design/UI System | `design-system-architect`, `component-curator`, `frontend-ui-developer` | design-to-code, component-search, design-context-extract |
 | DevOps/Infra | `infrastructure-architect`, `ci-cd-engineer` | devops-deployment |
 | Product/Business | `product-strategist`, `web-research-analyst` | user-research, browser-tools |
-| Event-Driven | `event-driven-architect`, `backend-system-architect` | database-patterns |
-| Data Pipeline | `data-pipeline-engineer`, `llm-integrator` | database-patterns |
+| Event-Driven | `event-driven-architect`, `backend-system-architect` | none |
+| Data Pipeline | `data-pipeline-engineer`, `llm-integrator` | none |
 
 **Always include:** `workflow-architect` (system design perspective) + `test-generator` (testability assessment)
 
@@ -198,7 +198,7 @@ For each top approach, include:
 | **Recommended test types** | Unit, Integration, E2E, Contract, Property-based |
 | **Mock boundaries** | What to mock vs. what to test with real services |
 | **Infrastructure needs** | docker-compose services, testcontainers, test DBs |
-| **Testing rules** | Which testing sub-skill rules apply (e.g., `testing-integration/integration-api`, `testing-e2e/e2e-playwright`) |
+| **Testing rules** | Which testing sub-skill rules apply (e.g., `testing-e2e/e2e-playwright`) |
 
 This ensures the chosen design comes with a concrete testing plan, not just architecture.
 

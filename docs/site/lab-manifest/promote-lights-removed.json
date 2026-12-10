@@ -1,0 +1,12 @@
+{
+  "slug": "promote-lights-removed",
+  "source": "docs/chore--remove-promote-lights-mod-2/removed.html",
+  "title": "promote-lights: the mod is removed",
+  "description": "The promote-lights mod leaves the repository: directory, marketplace entry, docs page, CI step and dependency wiring. History pages keep naming it.",
+  "tags": [
+    "mods",
+    "promote-lights",
+    "marketplace"
+  ],
+  "date": "2026-12-10"
+}

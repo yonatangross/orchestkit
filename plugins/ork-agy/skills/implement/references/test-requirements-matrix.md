@@ -25,7 +25,7 @@ Grep(pattern="testcontainers|docker-compose", glob="requirements*.txt")
 Grep(pattern="testcontainers|docker-compose", glob="package.json")
 ```
 
-If detected: run integration tests against real services, not just mocks. Reference `testing-integration` rules: `integration-database`, `integration-api`, `data-seeding-cleanup`.
+If detected: run integration tests against real services, not just mocks. Seed and clean up data per test (real database or service container, no shared state).
 
 ## Phase 9 Gate
 

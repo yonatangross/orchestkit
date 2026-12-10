@@ -1,0 +1,12 @@
+name: bad job permissions
+on: workflow_dispatch
+jobs:
+  triage:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: anthropics/claude-code-action@v1
+        with:
+          prompt: triage

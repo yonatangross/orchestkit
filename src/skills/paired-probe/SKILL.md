@@ -1,6 +1,6 @@
 ---
 name: paired-probe
-description: "Refuses a verdict a check did not earn: runs it with the fault present and absent and blocks when both agree; catches zero-sample sweeps and swallowed errors. Use before reporting any status, audit or nothing-found result."
+description: "Refuses a verdict a check did not earn: runs it with the fault present and absent and blocks when both agree. Use before reporting any status, audit or nothing-found result."
 user-invocable: false
 disable-model-invocation: false
 compatibility: "Claude Code 2.1.336+."
@@ -8,7 +8,7 @@ metadata:
   version: "1.0.0"
   author: "yonatangross"
   complexity: "low"
-  tags: "verification, debugging, quality-gates"
+  tags: "verification, debugging"
 ---
 
 # paired-probe
@@ -82,4 +82,3 @@ returns too.
 ## Related Skills
 
 - `ork:verify` grades finished work; this grades the *check itself*.
-- `ork:quality-gates` for escalation once a real defect is confirmed.

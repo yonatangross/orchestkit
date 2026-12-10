@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What an anonymous visitor sends from the docs site</title>
+<meta name="description" content="Per sender, what leaves the browser for a visitor with no choice, Decline, Do Not Track or Global Privacy Control, compared with Allow.">
+<style>
+:root { color-scheme: light dark; --line: #8884; --ok: #1f7a46; --held: #b3261e; }
+body { font: 16px/1.5 ui-sans-serif, system-ui, sans-serif; max-width: 62rem; margin: 2rem auto; padding: 0 1rem; }
+h1 { font-size: 1.5rem; }
+table { border-collapse: collapse; width: 100%; margin: 1rem 0; }
+th, td { border: 1px solid var(--line); padding: .5rem .6rem; text-align: left; vertical-align: top; }
+code { font: 13px ui-monospace, Menlo, monospace; word-break: break-all; }
+.ok { color: var(--ok); } .no { color: var(--held); }
+label { display: inline-flex; gap: .4rem; align-items: center; margin-right: 1rem; }
+</style>
+</head>
+<body>
+<h1>What an anonymous visitor sends from the docs site</h1>
+<p>Page address used below: <code>https://orchestkit.dev/docs?q=review%20sample&amp;utm_source=news&amp;x=1#top</code>. Pick a state to see what each sender puts on the wire.</p>
+<p>
+  <label><input type="radio" name="state" value="anon" checked> No choice, Decline, DNT or GPC</label>
+  <label><input type="radio" name="state" value="allow"> Allow</label>
+</p>
+<table>
+  <thead><tr><th>Sender</th><th>Address or referrer sent</th><th>Transport</th></tr></thead>
+  <tbody id="rows"></tbody>
+</table>
+<p>The browser proof behind this page (real Chrome, a fixture server recording every request) is in pull request 5697. Allow keeps the full address where it did before; the anonymous column is what the code sends today.</p>
+<script>
+const FULL = "https://orchestkit.dev/docs?q=review%20sample&utm_source=news&x=1#top";
+const ANON = "https://orchestkit.dev/docs?utm_source=news";
+const ROWS = [
+  ["Search beacon", ANON, FULL, "fetch keepalive, no-referrer, credentials omit", "sendBeacon"],
+  ["Web vitals and client errors", ANON, FULL, "fetch keepalive, no-referrer, credentials omit", "sendBeacon"],
+  ["Lab footer", "https://orchestkit.dev/docs", FULL, "fetch keepalive, no-referrer, credentials omit", "sendBeacon"],
+  ["Page view (HQ tracker)", "referrer without query or fragment", "referrer as the browser gives it", "POST /api/analytics, gate removes Referer", "POST /api/analytics"],
+  ["Vercel Analytics and Speed Insights", "nothing sent when the address has a query or fragment", FULL, "Vercel SDK", "Vercel SDK"],
+  ["PostHog", "url and referrer without query, fragment or campaign properties", FULL, "cookieless, no beacon, no-referrer fetch, no cookie", "SDK defaults after Allow"]
+];
+function draw() {
+  const allow = document.querySelector("input[name=state]:checked").value === "allow";
+  document.getElementById("rows").innerHTML = ROWS.map(r =>
+    "<tr><td>" + r[0] + "</td><td><code>" + (allow ? r[2] : r[1]) + "</code></td><td>" + (allow ? r[4] : r[3]) + "</td></tr>").join("");
+}
+document.querySelectorAll("input[name=state]").forEach(i => i.addEventListener("change", draw));
+draw();
+</script>
+</body>
+</html>

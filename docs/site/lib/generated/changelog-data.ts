@@ -9,11 +9,58 @@ export interface ChangelogSection {
   items: string[];
 }
 
+export type ReleaseImpact = "breaking" | "notice" | "compat" | "hood";
+
+export type ReleaseViz =
+  | { kind: "bars"; from: number; to: number; unit: string }
+  | { kind: "chips"; items: string[] }
+  | { kind: "path" };
+
+export interface ReleaseNoteEntry {
+  impact: ReleaseImpact;
+  /** A reviewed human title. Without one the changelog bullet's own title shows. */
+  title?: string;
+  note?: string;
+  do?: string;
+  viz?: ReleaseViz;
+}
+
+export interface ReleaseBreaking {
+  what: string;
+  do: string;
+  check: string;
+  flow?: { floor: string; checkCommand: string; updateCommand: string };
+  links: { label: string; href: string }[];
+}
+
+export interface ReleaseMetric {
+  key: string;
+  label: string;
+  before: number | null;
+  after: number | null;
+  status: "measured" | "not-measured";
+}
+
+export interface ReleaseNotes {
+  version: string;
+  reviewed: true;
+  /** PR key of the headline entry: shown first in its tier and on the activity card. */
+  lead?: string;
+  summary?: { label: string; text: string }[];
+  breaking?: ReleaseBreaking[];
+  counts?: { source: string; beforeLabel: string; afterLabel: string; metrics: ReleaseMetric[] };
+  /** Reserved for the TESTDIET design: measured numbers per release. Always null until it lands. */
+  measured?: unknown;
+  /** Keyed by PR number. An entry with no key here shows its title only. */
+  entries: Record<string, ReleaseNoteEntry>;
+}
+
 export interface ChangelogEntry {
   version: string;
   date: string;
   compareUrl: string;
   sections: ChangelogSection[];
+  notes?: ReleaseNotes;
 }
 
 export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
@@ -93,7 +140,182 @@ export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
           "weekly release train and lean PR gates ([#5667](https://github.com/yonatangross/orchestkit/issues/5667)) ([20de9ce](https://github.com/yonatangross/orchestkit/commit/20de9cee47c67b78ff0ad2f2216689d0bdab1c99))"
         ]
       }
-    ]
+    ],
+    "notes": {
+      "version": "11.0.0",
+      "reviewed": true,
+      "lead": "5665",
+      "summary": [
+        {
+          "label": "Smaller",
+          "text": "4 hooks in hooks.json (was 119), 58 skills (was 67), 29 agents (was 33), one plugin fewer."
+        },
+        {
+          "label": "Safer",
+          "text": "What stays is harm prevention. Nudges, context and telemetry hooks are gone."
+        },
+        {
+          "label": "Newer floor",
+          "text": "Claude Code 2.1.336 or later."
+        }
+      ],
+      "breaking": [
+        {
+          "what": "Claude Code older than 2.1.336 is no longer supported.",
+          "do": "Run `claude update`, then restart the session.",
+          "check": "`claude -v` prints 2.1.336 or higher.",
+          "flow": {
+            "floor": "2.1.336",
+            "checkCommand": "claude -v",
+            "updateCommand": "claude update"
+          },
+          "links": [
+            {
+              "label": "Upgrade notes",
+              "href": "/docs/whats-new-v11"
+            },
+            {
+              "label": "Removed list",
+              "href": "https://github.com/yonatangross/orchestkit/blob/main/plugins/ork/REMOVED.md"
+            }
+          ]
+        }
+      ],
+      "counts": {
+        "source": "git tags v10.25.5 and v11.0.0",
+        "beforeLabel": "v10.25.5",
+        "afterLabel": "v11.0.0",
+        "metrics": [
+          {
+            "key": "hooks",
+            "label": "Hooks (hooks.json)",
+            "before": 119,
+            "after": 4,
+            "status": "measured"
+          },
+          {
+            "key": "skills",
+            "label": "Skills",
+            "before": 67,
+            "after": 58,
+            "status": "measured"
+          },
+          {
+            "key": "agents",
+            "label": "Agents",
+            "before": 33,
+            "after": 29,
+            "status": "measured"
+          },
+          {
+            "key": "plugins",
+            "label": "Plugins (marketplace)",
+            "before": 7,
+            "after": 6,
+            "status": "measured"
+          },
+          {
+            "key": "tokens",
+            "label": "Always-on tokens",
+            "before": null,
+            "after": null,
+            "status": "not-measured"
+          }
+        ]
+      },
+      "measured": null,
+      "entries": {
+        "5651": {
+          "impact": "hood",
+          "title": "prune-playgrounds opens its PR and no longer nests copies"
+        },
+        "5653": {
+          "impact": "compat",
+          "title": "Claude Code 2.1.339 adopted",
+          "note": "No hook change needed. One hook (headless-responder) is not verified on 2.1.339.",
+          "do": "Nothing."
+        },
+        "5654": {
+          "impact": "notice",
+          "title": "ork-extras plugin removed",
+          "note": "swarm-migrate and distributed-systems now live in ork.",
+          "do": "With ork or ork-alpha: nothing. Only ork-extras: run `/plugin install ork@orchestkit`. Stable users get them at the next stable pin.",
+          "viz": {
+            "kind": "bars",
+            "from": 7,
+            "to": 6,
+            "unit": "plugins"
+          }
+        },
+        "5655": {
+          "impact": "notice",
+          "title": "Agent and hook pages show how to call them",
+          "note": "Agent pages get an Invoke block and Related Agents. Hook event pages get a Fires on block and Previous and Next links.",
+          "do": "Nothing."
+        },
+        "5656": {
+          "impact": "notice",
+          "title": "6 hidden skills deleted",
+          "note": "architecture-decision-record, architecture-patterns, design-system-tokens, error-analysis, errors, react-server-components-framework. No agent, hook or router could load them.",
+          "do": "Nothing.",
+          "viz": {
+            "kind": "chips",
+            "items": [
+              "-6 skills"
+            ]
+          }
+        },
+        "5662": {
+          "impact": "hood",
+          "title": "Support floor bump 2.1.332 to 2.1.336 (see Breaking)"
+        },
+        "5665": {
+          "impact": "notice",
+          "title": "Hooks cut to the ones that prevent harm",
+          "note": "Secret, destructive, network egress and clean-install guards stay, with the elicitation guard and the review-pr post gate. Advice, nudges, context injection and telemetry hooks are gone.",
+          "do": "Nothing, unless a script reads `.claude/HANDOFF.md`: nothing writes it any more.",
+          "viz": {
+            "kind": "bars",
+            "from": 119,
+            "to": 4,
+            "unit": "hooks"
+          }
+        },
+        "5666": {
+          "impact": "notice",
+          "title": "3 skills and 4 agents cut",
+          "note": "Skills: competitive-analysis, issue-progress-tracking, market-sizing. Agents: accessibility-specialist, ai-safety-auditor, security-layer-auditor, demo-producer (the demo-producer skill stays).",
+          "do": "Use a kept agent instead. About 500 tokens less always-on context.",
+          "viz": {
+            "kind": "chips",
+            "items": [
+              "-3 skills",
+              "-4 agents"
+            ]
+          }
+        },
+        "5667": {
+          "impact": "hood",
+          "title": "Weekly release train (Sunday 06:00 UTC), leaner PR gates"
+        },
+        "5669": {
+          "impact": "hood",
+          "title": "CI installs Claude Code 2.1.336, stale floor comments fixed"
+        },
+        "5670": {
+          "impact": "hood",
+          "title": "Each CI job holds its own warnings baseline"
+        },
+        "5672": {
+          "impact": "hood",
+          "title": "Build (CI) installs the packed npm tarballs"
+        },
+        "5674": {
+          "impact": "hood",
+          "title": "PR check fails on a private client codename"
+        }
+      }
+    }
   },
   {
     "version": "10.25.5",
@@ -107,7 +329,23 @@ export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
           "**hooks:** keep hook state out of a nested cwd ([#5647](https://github.com/yonatangross/orchestkit/issues/5647)) ([f0f9204](https://github.com/yonatangross/orchestkit/commit/f0f9204b1d90becdd9ff3f842c4eeac0cbf647ca))"
         ]
       }
-    ]
+    ],
+    "notes": {
+      "version": "10.25.5",
+      "reviewed": true,
+      "measured": null,
+      "entries": {
+        "5647": {
+          "impact": "notice",
+          "title": "Hook state stays in the project root",
+          "note": "After a cd into a subfolder, hooks wrote .claude/ state there. They now use the project root, as at session start.",
+          "do": "Nothing. Hooks that need the real directory read input.cwd, which is unchanged.",
+          "viz": {
+            "kind": "path"
+          }
+        }
+      }
+    }
   },
   {
     "version": "10.25.4",
@@ -129,7 +367,34 @@ export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
           "**deps:** weekly upstream pin sync ([#5645](https://github.com/yonatangross/orchestkit/issues/5645)) ([971291e](https://github.com/yonatangross/orchestkit/commit/971291ef7910b38f33ff2f8d18d5aa63cf94a369))"
         ]
       }
-    ]
+    ],
+    "notes": {
+      "version": "10.25.4",
+      "reviewed": true,
+      "measured": null,
+      "entries": {
+        "5645": {
+          "impact": "hood",
+          "title": "Weekly upstream pin sync (emulate 0.15, agent-browser 0.45, json-render/mcp 0.23)"
+        },
+        "5648": {
+          "impact": "hood",
+          "title": "Playground links use a commit sha until /lab/ is live"
+        },
+        "5652": {
+          "impact": "notice",
+          "title": "Links in generated skill pages work",
+          "note": "The weekly crawl found 115 same-site 404s from relative links in skill pages. They now point at the right page or heading.",
+          "do": "Nothing.",
+          "viz": {
+            "kind": "bars",
+            "from": 115,
+            "to": 0,
+            "unit": "dead links"
+          }
+        }
+      }
+    }
   },
   {
     "version": "10.25.3",

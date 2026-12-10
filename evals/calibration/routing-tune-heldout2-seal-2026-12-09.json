@@ -1,0 +1,11 @@
+{
+ "sealed_on": "2026-12-09",
+ "purpose": "second held-out set for the re-fit review-pr and commit descriptions; written before any model run on it",
+ "case_sha256": {
+  "130-tune2-review-pr-heldout-1": "f31b3fa43b32fce8e9f2a060754f17fcda1304ff5b79da0b558af828f5e83b64",
+  "131-tune2-review-pr-heldout-2": "f91344b9047799069574531ca8a63e9ebd40032062f728723ba537e3c75afe35",
+  "132-tune2-commit-heldout-1": "5062fcdab06104f59b4fee8272c601fd7084a27c483ae5b47c70531fdac80bb1",
+  "133-tune2-commit-heldout-2": "da86a4d25dabb5f199596f437d68e449892b3778564aa114881e864be71ca14e"
+ },
+ "combined_sha256": "4ebe6aad8e03a9179d1779bc4fd4c4f7abf8186edd9bd36ded92978e2983017e"
+}

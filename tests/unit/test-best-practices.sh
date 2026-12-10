@@ -30,7 +30,6 @@ MEM0_VALID_SCOPES=("continuity" "decisions" "agents" "patterns" "best-practices"
 # Skill paths (CC 2.1.6 nested structure)
 REMEMBER_SKILL="$PROJECT_ROOT/src/skills/memory"
 MEMORY_SKILL_DIR="$PROJECT_ROOT/src/skills/memory"
-BEST_PRACTICES_SKILL="$PROJECT_ROOT/src/skills/quality-gates"
 
 # Helper to set up clean test environment
 # Note: mem0 functions are now in test-helpers.sh, no need to source a library
@@ -402,30 +401,10 @@ test_memory_skill_has_capabilities() {
     : # Placeholder
 }
 
-test_best_practices_skill_exists() {
-    assert_file_exists "$BEST_PRACTICES_SKILL/SKILL.md"
-}
-
-test_best_practices_skill_has_capabilities() {
-    : # Placeholder
-}
-
-test_best_practices_skill_has_categories() {
-    # best-practices absorbed into quality-gates; validate quality-gates content
-    assert_file_contains "$BEST_PRACTICES_SKILL/SKILL.md" "complexity"
-    assert_file_contains "$BEST_PRACTICES_SKILL/SKILL.md" "blocking"
-    assert_file_contains "$BEST_PRACTICES_SKILL/SKILL.md" "escalation"
-}
-
-test_best_practices_skill_has_stats_flag() {
-    # best-practices --stats absorbed into quality-gates complexity scoring
-    assert_file_contains "$BEST_PRACTICES_SKILL/SKILL.md" "Complexity Scoring"
-}
-
-test_best_practices_skill_has_warnings_flag() {
-    # best-practices --warnings absorbed into quality-gates WARNING conditions
-    assert_file_contains "$BEST_PRACTICES_SKILL/SKILL.md" "WARNING"
-}
+# NOTE: the `quality-gates` skill (it absorbed best-practices) was deleted as an
+# unreachable orphan (no slash command, model invocation disabled, no `skills:`
+# wiring). Its one live file moved to src/skills/assess/references/. The five
+# tests that asserted its SKILL.md content went with it.
 
 # NOTE: the `feedback` skill was deleted as an unreachable orphan (no slash
 # command, model invocation disabled, no `skills:` wiring). Its schema at

@@ -2,7 +2,7 @@
   "rubric": "ork-rubric/1.0",
   "skill": "verify",
   "description": "Verification grading rubric: 8 dimensions (unified scoring framework + Visual 8th), 0-10 scale, weighted composite. Fails the merge gate below composite 6.0 (BLOCKED verdict below 5.0 per the grade table); security below 9.0 (fixed for every project) and any dimension below 3.0 are hard blockers; compliance below 6.0 fails the gate. When Visual is skipped (API-only projects), its 0.10 weight is redistributed proportionally across the base dimensions. Bands use integer anchors: round a fractional score to the nearest integer before band lookup (3.2 -> 3 -> poor).",
-  "source": "references/grading-rubric.md (weights canonical in references/quality-model.md, extends quality-gates/references/unified-scoring-framework.md)",
+  "source": "references/grading-rubric.md (weights canonical in references/quality-model.md, extends assess/references/unified-scoring-framework.md)",
   "composite": { "min_pass": 6.0 },
   "dimensions": [
     {

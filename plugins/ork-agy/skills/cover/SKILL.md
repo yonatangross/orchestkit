@@ -444,7 +444,7 @@ Done means all of these hold:
 
 - `ork:implement`: generates tests during implementation (Phase 5); use `cover` after for deeper coverage
 - `ork:verify`: grades existing tests 0-10; chain: `implement → cover → verify`
-- `testing-unit` / `testing-integration` / `testing-e2e`: knowledge skills loaded by test-generator agents
+- `testing-unit` / `testing-e2e`: knowledge skills loaded by test-generator agents
 - `ork:commit`: commit generated test files
 
 > **Session recovery (CC 2.1.108+):** After idle periods or interruptions, use `/recap` to restore conversational context alongside checkpoint-resume state. Enabled by default since CC 2.1.110 (even with telemetry disabled).

@@ -116,6 +116,9 @@ resolve_push_branch() {
   if [ ! -t 0 ]; then
     while read -r lref lsha rref rsha; do
       [ -n "${rref:-}" ] || continue
+      # A delete line (local sha all zeros) names a branch that is going away,
+      # never the branch being pushed.
+      [ "$lsha" = "$ZERO_SHA" ] && continue
       case "$rref" in
         refs/heads/*)
           branch="${rref#refs/heads/}"
@@ -128,7 +131,24 @@ resolve_push_branch() {
   printf '%s\n' "$branch"
 }
 
-BRANCH=$(resolve_push_branch)
+# A push that only DELETES refs (`git push origin --delete <branch>`) has nothing to
+# validate: its ref lines carry a local sha of all zeros. The full gate ran anyway and
+# failed in a checkout without node_modules. Read stdin once, and when every line is a
+# delete, leave before any validation. A mixed push is validated as before, on the
+# branch it pushes (resolve_push_branch skips the delete lines).
+ZERO_SHA=0000000000000000000000000000000000000000
+PUSH_STDIN=""
+[ -t 0 ] || PUSH_STDIN=$(cat)
+# awk, not a here-document: bash 5.3 can hang on here-strings and here-documents.
+push_is_delete_only() {
+  printf '%s\n' "$PUSH_STDIN" | awk -v zero="$ZERO_SHA" '$3 != "" { seen = 1; if ($2 != zero) other = 1 } END { exit !(seen && !other) }'
+}
+if push_is_delete_only; then
+  echo "pre-push: this push only deletes refs; no validation to run"
+  exit 0
+fi
+
+BRANCH=$(printf '%s\n' "$PUSH_STDIN" | resolve_push_branch)
 REMOTE="$1"
 REMOTE_URL="$2"
 

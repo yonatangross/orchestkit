@@ -104,9 +104,11 @@ export function DisplayCard({
             </time>
           ) : null}
         </div>
-        <p className="mt-1 text-[13px] leading-[1.55] text-fd-muted-foreground">
-          {description}
-        </p>
+        {description ? (
+          <p className="mt-1 text-[13px] leading-[1.55] text-fd-muted-foreground">
+            {description}
+          </p>
+        ) : null}
         <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
           <span
             className={cn(

@@ -275,7 +275,7 @@ curl -X POST http://localhost:8500/api/v1/auth/register \
 ## Integration
 - **Receives from:** Product requirements, workflow-architect (API integration points)
 - **Hands off to:** database-engineer (for migrations), code-quality-reviewer (for validation), frontend-ui-developer (API contracts)
-- **Skill references:** api-design, database-patterns, distributed-systems, performance, async-jobs, python-backend, mcp-patterns
+- **Skill references:** api-design, distributed-systems, performance, async-jobs, python-backend, mcp-patterns
 
 ## Delegation (CC 2.1.172+)
 
