@@ -398,14 +398,30 @@ check(
 )
 
 engine = jobs("release-please.yml")["release-please"]
+# The rebuild also reads the outcome of the Setup Bun step (Codex SHOULD on #5728), so the
+# evaluation supplies it: on the scenarios below every earlier step succeeded.
+SETUP_OK = {"steps.setup-bun.outcome": "success"}
 for name in (
     "Refresh CHANGELOG-derived files on the release PR",
     "Setup Node.js for the bundle rebuild",
+    "Setup Bun for the bundle rebuild",
     "Rebuild hook bundles on the release PR",
 ):
     cond = step(engine, "name", name).get("if", "true")
-    check(not evaluate(cond, {"github.event_name": "push"}), f"a push does not run: {name}")
-    check(evaluate(cond, {"github.event_name": "workflow_dispatch"}), f"a dispatch runs: {name}")
+    check(not evaluate(cond, {"github.event_name": "push", **SETUP_OK}), f"a push does not run: {name}")
+    check(evaluate(cond, {"github.event_name": "workflow_dispatch", **SETUP_OK}), f"a dispatch runs: {name}")
+
+# A failed or skipped Setup Bun must stop the rebuild: another bun on PATH could otherwise
+# build and push the bundles. The failed setup step already fails the job, so this is never silent.
+rebuild_cond = step(engine, "name", "Rebuild hook bundles on the release PR").get("if", "true")
+for bad_outcome in ("failure", "skipped", "cancelled"):
+    check(
+        not evaluate(
+            rebuild_cond,
+            {"github.event_name": "workflow_dispatch", "steps.setup-bun.outcome": bad_outcome},
+        ),
+        f"a dispatch whose Setup Bun {bad_outcome} does not rebuild",
+    )
 
 # 5. The weekly train --------------------------------------------------------
 train_doc = yaml.safe_load((root / ".github/workflows/weekly-release.yml").read_text())
