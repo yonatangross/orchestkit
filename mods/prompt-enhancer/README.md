@@ -28,7 +28,7 @@ The rules are fixed in `src/system.ts`.
 
 Each call can send a compact catalog of names and one-line purposes ahead of the draft, so the rewrite can point at tools you actually have.
 
-- Local: run `npm run catalog:local` in this directory to write `~/.claude/prompt-enhancer/catalog.md` from your `~/.claude` agents, skills and commands, your enabled plugins' agents, skills, commands and MCP servers, and the MCP servers in `~/.claude.json`. Enhance reads that file on every call. Rerun it after you add or remove plugins.
+- Local: run `bun run catalog:local` in this directory to write `~/.claude/prompt-enhancer/catalog.md` from your `~/.claude` agents, skills and commands, your enabled plugins' agents, skills, commands and MCP servers, and the MCP servers in `~/.claude.json`. Enhance reads that file on every call. Rerun it after you add or remove plugins.
 - No catalog: when that file is missing, empty or unreadable, the call says no catalog is available and the rewrite names no tools. Typo fixes, the added lines and the `Done when:` line work the same. Nothing is bundled, because this mod installs without OrchestKit and a list of tools you may not have would send rewrites to tools that are not there.
 - Notes: anything in `~/.claude/prompt-enhancer/notes.md` (up to 2,000 characters) is added to the local catalog, for facts about your setup that no manifest says. It is sent with every Enhance call, so never put a secret, token or password there.
 

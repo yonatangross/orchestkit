@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// npm run catalog:local   write ~/.claude/prompt-enhancer/catalog.md for this machine
+// bun run catalog:local   write ~/.claude/prompt-enhancer/catalog.md for this machine
 import { mkdirSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";

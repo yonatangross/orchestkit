@@ -209,10 +209,10 @@ site. Do not commit that fork's name list anywhere public.
 
 ```bash
 cd mods/secrets-veil
-npm ci
-npx tsc --noEmit
+bun install --frozen-lockfile
+bun x tsc --noEmit
 claude plugin validate .
-npx vitest run
+bun x vitest run
 ```
 
 Tests use synthetic values built in the test files and non-vendor names
