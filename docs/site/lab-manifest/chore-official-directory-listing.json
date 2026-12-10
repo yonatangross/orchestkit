@@ -1,0 +1,11 @@
+{
+  "slug": "chore-official-directory-listing",
+  "source": "docs/chore--official-directory-listing/index.html",
+  "title": "OrchestKit in the Claude plugin directory",
+  "description": "A smaller plugin icon and a reviewer note with exact file counts, the bundled hooks and the data collection answer, ahead of a new directory submission.",
+  "tags": [
+    "docs",
+    "plugin"
+  ],
+  "date": "2026-12-10"
+}
