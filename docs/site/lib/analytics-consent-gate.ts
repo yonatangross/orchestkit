@@ -65,7 +65,7 @@ export function anonymousAddress(address: string): string {
 	const hash = address.indexOf("#");
 	const noFragment = hash < 0 ? address : address.slice(0, hash);
 	const mark = noFragment.indexOf("?");
-	if (mark < 0) return noFragment;
+	if (mark < 0) return anonymousPath(noFragment);
 	const found = new URLSearchParams(noFragment.slice(mark + 1));
 	const kept = new URLSearchParams();
 	for (const key of CAMPAIGN_KEYS) {
@@ -73,7 +73,85 @@ export function anonymousAddress(address: string): string {
 		if (value !== null && CAMPAIGN_SLUG.test(value)) kept.append(key, value);
 	}
 	const query = kept.toString();
-	return query ? `${noFragment.slice(0, mark)}?${query}` : noFragment.slice(0, mark);
+	const path = anonymousPath(noFragment.slice(0, mark));
+	return query ? `${path}?${query}` : path;
+}
+
+/** A path with no user name in it (/people/me@example.test becomes /people/example.test): for the path an anonymous event reports. */
+export function anonymousPath(path: string): string {
+	return path.includes("@") ? withoutUserinfo(path) : path;
+}
+
+/** An address without its query string and without its fragment (no campaign tag kept): for senders that need none. */
+export function addressWithoutQuery(address: string): string {
+	return address.split(/[?#]/)[0];
+}
+
+/** Punctuation that wraps an address in prose or in a stack frame and is not part of it: closing brackets, quotes, stops. */
+const WRAPPING = new Set([..."\")'\"`]}>.,;\u201d\u2019\u00bb\u203a"]);
+
+/** The wrapping punctuation at the end of a token. A loop, not a regex: a pattern like [...]+$ is quadratic on a long run. */
+function trailingWrapping(token: string): string {
+	let i = token.length;
+	while (i > 0 && WRAPPING.has(token[i - 1])) i--;
+	return token.slice(i);
+}
+
+/** The trailing :line:column of a stack frame (both numbers; a single :number after a query is data, not a location). */
+const LOCATION = /:\d{1,6}:\d{1,6}$/;
+
+/**
+ * The text of a token without the user and password of any URL or bare user@host in it. A run is the text between two
+ * slashes (or the token's ends); a run that holds an @ loses everything up to its LAST @ when something stands before it
+ * (demo:sample@host, user@host, demo:p@SECRET@host), and keeps a lone leading @ (the @/ alias). One pass.
+ */
+export function withoutUserinfo(head: string): string {
+	let out = "";
+	let runStart = 0;
+	let lastAt = -1;
+	for (let i = 0; i <= head.length; i++) {
+		const end = i === head.length;
+		if (!end && head[i] === "@") lastAt = i;
+		if (end || head[i] === "/") {
+			out += lastAt > runStart ? head.slice(lastAt + 1, i + (end ? 0 : 1)) : head.slice(runStart, i + (end ? 0 : 1));
+			runStart = i + 1;
+			lastAt = -1;
+		}
+	}
+	return out;
+}
+
+/**
+ * Free text (an error message, a stack) with every query string and fragment cut. No token is classified as an address:
+ * each token (the text up to the next space) is cut at its FIRST ? or #, so a regex, a ratio or a bare word with a mark
+ * loses what follows it too. That is an accepted cost: it is debugging detail in an anonymous error report, not product
+ * data, and no rule about what an address looks like can be bypassed. The wrapping punctuation at the end of the token
+ * and a trailing :line:column are kept, so a stack frame still says where the error was: https://x/docs?q=a:12:5
+ * becomes https://x/docs:12:5. The user and password of any URL, and a bare user@ before a host, are removed wherever
+ * they stand before the cut. Linear in the length of the text: one pass over the tokens, one over each token.
+ */
+export function stripAddressDetails(text: string): string {
+	return text.replace(/\S+/g, (token) => {
+		let mark = -1;
+		for (let i = 0; i < token.length; i++) {
+			if (token[i] === "?" || token[i] === "#") {
+				mark = i;
+				break;
+			}
+		}
+		if (mark < 0) return token.includes("@") ? withoutUserinfo(token) : token;
+		const wrapping = trailingWrapping(token);
+		const body = token.slice(0, token.length - wrapping.length);
+		// A source location ends the body: the last 14 characters hold any :line:column (two numbers of up to 6 digits).
+		const found = body.slice(-14).match(LOCATION)?.[0] ?? "";
+		const location = found && body.length - found.length > mark ? found : "";
+		return withoutUserinfo(token.slice(0, mark)) + location + wrapping;
+	});
+}
+
+/** True when an address carries a query mark or a fragment, empty ones included. */
+export function hasQueryOrFragment(address: string): boolean {
+	return /[?#]/.test(address);
 }
 
 function withoutSearchText(value: unknown): unknown {

@@ -140,7 +140,7 @@ Every external service and tool this repo touches, grouped by category. Wired = 
 | Python package | `packages/orchestkit-py` | `orchestkit` on PyPI | PyPI | VERIFIED `pyproject.toml` name |
 | Go SDK | `sdk/` | Go client | Go module | VERIFIED `sdk/go.mod:1` |
 | Jev shadow | `packages/jev-shadow` | Private workspace package for Jev shadow reports | CI, local | VERIFIED `package.json` private true |
-| Mods | `mods/` | 5 interface mods (lesson-cards, memory-lens, promote-lights, prompt-enhancer, secrets-veil) | Claude Code | CLAIMED (dir names only) |
+| Mods | `mods/` | 4 interface mods (lesson-cards, memory-lens, prompt-enhancer, secrets-veil) | Claude Code | CLAIMED (dir names only) |
 
 Size at this sha: 58 workflows, 32 hook events, 352 docs content files. VERIFIED `git ls-tree -r` counts and a JSON parse of `src/hooks/hooks.json`.
 

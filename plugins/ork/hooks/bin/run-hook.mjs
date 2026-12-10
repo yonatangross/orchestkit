@@ -336,6 +336,35 @@ if (!hookName) {
   process.exit(0);
 }
 
+/**
+ * The oldest Node major the runner and the shipped bundles are run and gated on (#5682). One number, read by
+ * three places that must agree: this check, "engines.node" in src/hooks/package.json and in the generated
+ * plugins/ork/hooks/package.json, and the CI step that runs tests/hooks/node-floor-smoke.mjs on this Node.
+ * Enforced by src/__tests__/bin/run-hook-node-floor.test.ts (it reads this line and both package.json files).
+ *
+ * Measured on 2026-12-09, all six registered hooks (pretool/guards, the review gate, the elicitation guard, the
+ * secret masker, the MCP transform) and all 229 egress deny commands: they run and decide correctly on Node 16.0.0,
+ * 16.20.2, 18.0.0, 18.20.8, 20 and 22. Nothing the bundles import needs more than Node 16 (the current build has no
+ * node:sqlite). 16 is the lowest Node tried, so it is the floor: Node 14 has no build for the machine the
+ * measuring ran on and was not tried. Vitest needs a newer Node, so the hook suite runs on 22 and the runner
+ * smoke runs on this one, in CI.
+ */
+const MIN_NODE_MAJOR = 16;
+// The version read is the process one. Only code running inside this process can fake it, through the
+// process-global that tests/hooks/run-hook-with-dist.mjs sets: a project .claude/settings.json env block, which
+// Claude Code applies even for an untrusted repo, cannot make the runner think its Node is older or newer.
+const nodeVersion = typeof globalThis.__ORK_TEST_NODE_VERSION__ === 'string' ? globalThis.__ORK_TEST_NODE_VERSION__ : process.versions.node;
+const nodeMajor = Number.parseInt(nodeVersion.split('.')[0], 10);
+// A version that does not parse is not known to be new enough: it takes the same road as an old one.
+if (!(nodeMajor >= MIN_NODE_MAJOR)) {
+  const why = `the hook runner needs Node ${MIN_NODE_MAJOR} or newer and this is Node ${nodeVersion}. Install Node ${MIN_NODE_MAJOR}+ and put it first on PATH (check with: node --version)`;
+  // A security hook that cannot run blocks the call (exit 2), with this one message instead of a stack trace.
+  if (SECURITY_HOOKS.has(hookName)) failClosed(`${why}. This security hook cannot run, so the call is blocked.`);
+  process.stderr.write(`[orchestkit] ${why}. This hook is skipped.\n`);
+  console.log(SILENT_OK);
+  process.exit(0);
+}
+
 // Claude Code applies a project .claude/settings.json `env` block in headless runs, even
 // for an untrusted repo (probed on 2.1.339: CLAUDE_PLUGIN_ROOT reached the hook with the
 // repo's value). A security hook must not take its plugin root from there: it is where

@@ -1,3 +1,5 @@
+> **Legacy, optional.** `/ork:memory remember` writes native memory files (see SKILL.md). These graph steps apply only when you run a memory MCP server yourself; nothing in the skill writes to it, deletes from it or migrates it.
+
 # Graph Operations Reference
 
 Entity and relation creation patterns for the knowledge graph.

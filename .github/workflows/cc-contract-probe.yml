@@ -233,34 +233,3 @@ jobs:
             echo '```'
           } | tee -a "$GITHUB_STEP_SUMMARY"
           exit "$rc"
-
-      # Promote Lights mod validation (brief #2289). Validates the footprint
-      # of the promote-lights mod matches the declared hooks and calls.
-      # Offline. `claude plugin validate` makes no model call and needs no key.
-      - name: Promote Lights mod validation
-        if: ${{ !cancelled() }}
-        run: |
-          set -uo pipefail
-          rc=0
-          MOD_PATH="mods/promote-lights"
-          OUT=$(claude plugin validate "$MOD_PATH" 2>&1) || rc=$?
-          {
-            echo '## Promote Lights mod validation'
-            echo ''
-            if [ "$rc" -eq 0 ]; then
-              echo 'OK: promote-lights mod validates successfully.'
-              echo ''
-              echo 'Registered hooks:'
-              echo "$OUT" | grep -E 'hooks:' || true
-              echo ''
-              echo 'Declared calls:'
-              echo "$OUT" | grep -E 'calls:' || true
-            else
-              echo 'FAIL: promote-lights mod validation failed.'
-            fi
-            echo ''
-            echo '```'
-            echo "$OUT"
-            echo '```'
-          } | tee -a "$GITHUB_STEP_SUMMARY"
-          exit "$rc"

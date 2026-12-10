@@ -1,0 +1,15 @@
+{
+ "sealed": "2026-12-09",
+ "purpose": "held-out routing prompts, not used while tuning ork descriptions (review-pr, auto, commit, brainstorm)",
+ "cases": [
+  "112-tune-review-pr-heldout-1",
+  "113-tune-review-pr-heldout-2",
+  "116-tune-auto-heldout-1",
+  "117-tune-auto-heldout-2",
+  "120-tune-commit-heldout-1",
+  "121-tune-commit-heldout-2",
+  "124-tune-brainstorm-heldout-1",
+  "125-tune-brainstorm-heldout-2"
+ ],
+ "sha256": "c28cdc89499c928e2aa83c9dca697ac337ed2978667648a99bbb317596760979"
+}

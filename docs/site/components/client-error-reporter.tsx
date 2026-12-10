@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect } from "react";
-import { analyticsEndpoint } from "@/lib/analytics-consent";
+import { hasFullConsent } from "@/lib/analytics-consent";
+import { anonymousPath, stripAddressDetails } from "@/lib/analytics-consent-gate";
+import { sendAnalytics } from "@/lib/analytics-transport";
 import { reloadOnceOnChunkError } from "@/lib/chunk-reload";
 
 // Sovereign client-error beacon. Captures uncaught errors + unhandled promise
@@ -17,6 +19,8 @@ const PROJECT_ID = "orchestkit";
 const MAX_PER_SESSION = 25;
 const MESSAGE_MAX = 500;
 const STACK_MAX = 2000;
+/** How many times its limit the cleaning looks at of an anonymous error text: more would let what stands far behind a long first token reach the body. */
+const CLEAN_LOOK_FACTOR = 4;
 
 // Module-scoped per-session counters (reset on full page load, persist across
 // client-side navigation) — the idiomatic shape for a beacon volume guard.
@@ -49,28 +53,27 @@ function beacon(properties: Record<string, unknown>): void {
 			events: [
 				{
 					name: "error",
-					path: window.location.pathname,
+					path: hasFullConsent() ? window.location.pathname : anonymousPath(window.location.pathname),
 					referrer: referrerOrigin(document.referrer),
 					properties,
 				},
 			],
 		});
-		if (
-			typeof navigator !== "undefined" &&
-			typeof navigator.sendBeacon === "function"
-		) {
-			navigator.sendBeacon(analyticsEndpoint(), new Blob([body], { type: "application/json" }));
-		} else {
-			void fetch(analyticsEndpoint(), {
-				method: "POST",
-				headers: { "Content-Type": "application/json" },
-				body,
-				keepalive: true,
-			}).catch(() => {});
-		}
+		sendAnalytics(body);
 	} catch {
 		// fail-open — a beacon must never surface an error
 	}
+}
+
+/**
+ * At most `limit` characters of `text` for cleaning, without a token the limit cut in half: a URL cut before its @ has
+ * nothing left to remove and would keep the start of a user name or password. A loop, not a regex, so it is linear.
+ */
+function clip(text: string, limit: number): string {
+	if (text.length <= limit) return text;
+	let end = limit;
+	if (!/\s/.test(text[limit])) while (end > 0 && !/\s/.test(text[end - 1])) end--;
+	return text.slice(0, end);
 }
 
 function signature(message: string, stack: string): string {
@@ -91,10 +94,17 @@ export function reportClientError(
 		const sig = signature(err.message, err.stack ?? "");
 		if (seen.has(sig)) return; // suppress loops / duplicate signatures
 		seen.add(sig);
+		// Chromium puts the page address, query string included, in a stack frame and in some messages: without
+		// full consent the report carries no query string or fragment of any address.
+		const anonymous = !hasFullConsent();
+		// The text is cleaned before it is clipped, and without full consent only. A visitor who allowed analytics gets the
+		// text as it is, cut to the limit. Otherwise the cleaning looks at four times the limit, whole tokens only
+		// (a token cut in half could keep the start of a password), then the limit is kept.
+		const keep = (text: string, max: number) => (anonymous ? stripAddressDetails(clip(text, max * CLEAN_LOOK_FACTOR)).slice(0, max) : text.slice(0, max));
 		beacon({
-			message: err.message.slice(0, MESSAGE_MAX),
-			stack: (err.stack ?? "").slice(0, STACK_MAX),
-			name: err.name,
+			message: keep(err.message, MESSAGE_MAX),
+			stack: keep(err.stack ?? "", STACK_MAX),
+			name: keep(String(err.name), MESSAGE_MAX),
 			kind: context?.kind ?? "boundary",
 			component: context?.component ?? null,
 		});

@@ -1,6 +1,6 @@
 ---
 description: "Rates code, designs or approaches 0-10 across quality dimensions with pros, cons and fixes. Use when evaluating or comparing options. Not for fixing or building (use implement or fix-issue), PR review (use review-pr) or running tests (use verify)."
-argument-hint: "[code-path-or-topic] [--render=markdown|json-render|both] [--effort=low|medium|high|xhigh]"
+argument-hint: "[code-path-or-topic] [--render=markdown|json-render|both] [--effort=low|medium|high|xhigh] | decision <subcommand>"
 model: sonnet
 effort: high
 user-invocable: true
@@ -80,6 +80,10 @@ assess frontend/src/components/Dashboard
 
 > `xhigh` silently falls back to `high` on a model that does not implement it: no error, no log line. `doctor` Category 14 reports this, and only when it can positively prove the active model lacks the tier.
 
+
+## Decision mode
+
+When the first word of `$ARGUMENTS` is `decision`, skip the rating workflow below and build a decision playground instead: a scored side-by-side page for comparing options, with the stubs to log and file the choice. Subcommands: `new`, `from-brainstorm`, `validate`, `stubs`, `share`, `build`, `update`, `list`. Load `Read("skills/assess/references/decision-mode.md")` for the spec format, the rules and the files written, then run `python3 "<ORK_PLUGIN_DIR>/skills/assess/scripts/decision/decision.py" <subcommand>`. The mode runs inline, and `jsonschema` must be installed (`pip install jsonschema`).
 
 ## Argument Resolution
 
@@ -270,7 +274,7 @@ The Phase 2 workflow returns once, so show every dimension's score from its resu
 
 ## Phase 2: Quality Rating (7 Dimensions)
 
-Rate each dimension 0-10 with weighted composite score. Load `Read("../quality-gates/references/unified-scoring-framework.md")` for dimensions, weights, grade interpretation, and per-dimension criteria. Load `Read("skills/assess/references/quality-model.md")` for assess-specific overrides.
+Rate each dimension 0-10 with weighted composite score. Load `Read("skills/assess/references/unified-scoring-framework.md")` for dimensions, weights, grade interpretation, and per-dimension criteria. Load `Read("skills/assess/references/quality-model.md")` for assess-specific overrides.
 
 Do NOT hand-roll the assessors. Run the executor, which owns Phases 2 and 2.5:
 
@@ -445,7 +449,7 @@ Rules:
 
 ## 💡 Grade Interpretation
 
-Load `Read("../quality-gates/references/unified-scoring-framework.md")` for grade thresholds and scoring criteria.
+Load `Read("skills/assess/references/unified-scoring-framework.md")` for grade thresholds and scoring criteria.
 
 
 ## Key Decisions
@@ -478,8 +482,6 @@ Done means all of these hold:
 ## 📜 Related Skills
 
 - `ork:verify` - Post-implementation verification
-- `ork:code-review-playbook` - Code review patterns
-- `ork:quality-gates` - Task complexity assessment, gate patterns
 
 
 **Version:** 1.9.0 (September 2026): Phases 2 and 2.5 run as a Workflow script (`skills/assess/workflows/assess-fanout.js`)

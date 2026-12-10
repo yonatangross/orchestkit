@@ -9,39 +9,52 @@ skill_path: src/skills/create-pr/SKILL.md
 plugin_dir: plugins/ork
 
 trigger_evals:
-  # Should trigger — direct requests
+  # The skill description is deliberate: "Use only when asked for this skill; an
+  # everyday gh pr create stays plain tooling." So a plain request to open a PR
+  # must NOT route here (should_trigger false), and only an explicit ask for the
+  # skill by name or slash command should (operator word, #3000).
+  #
+  # Should trigger: explicit asks for the skill
+  - prompt: "use the create-pr skill to open a pull request for this branch"
+    should_trigger: true
+  - prompt: "/ork:create-pr"
+    should_trigger: true
+  - prompt: "run ork:create-pr with its pre-flight checks"
+    should_trigger: true
+  - prompt: "invoke the create-pr skill, I want the full pre-flight before the PR"
+    should_trigger: true
+  - prompt: "use ork create-pr to submit this feature branch"
+    should_trigger: true
+  # Should NOT trigger: everyday PR requests stay plain tooling (gh pr create)
   - prompt: "create a pull request for this feature"
-    should_trigger: true
+    should_trigger: false
   - prompt: "open a PR against dev"
-    should_trigger: true
+    should_trigger: false
   - prompt: "submit this branch as a pull request"
-    should_trigger: true
-  # Should trigger — casual/indirect phrasing
+    should_trigger: false
   - prompt: "this is ready for review, make a PR"
-    should_trigger: true
+    should_trigger: false
   - prompt: "can you open a pr with a good description for these changes"
-    should_trigger: true
+    should_trigger: false
   - prompt: "push this up and create a pr please"
-    should_trigger: true
-  # Should NOT trigger — commit confusion pair (both git operations)
+    should_trigger: false
+  - prompt: "create pr"
+    should_trigger: false
+  - prompt: "crate a pull reqeust"
+    should_trigger: false
+  # Should NOT trigger: commit confusion pair (both git operations)
   - prompt: "commit my changes"
     should_trigger: false
   - prompt: "save my progress with a conventional commit"
     should_trigger: false
   - prompt: "stage and commit the auth refactor"
     should_trigger: false
-  # Should NOT trigger — review-pr confusion pair (both PR-related)
+  # Should NOT trigger: review-pr confusion pair (both PR-related)
   - prompt: "review PR 42 and leave comments"
     should_trigger: false
   - prompt: "check this pull request for security issues"
     should_trigger: false
-  # Should trigger — terse phrasing
-  - prompt: "create pr"
-    should_trigger: true
-  # Should trigger — common typo
-  - prompt: "crate a pull reqeust"
-    should_trigger: true
-  # Should NOT trigger — multi-intent, primary is commit
+  # Should NOT trigger: multi-intent, primary is commit
   - prompt: "commit the changes and then create a pull request"
     should_trigger: false
 

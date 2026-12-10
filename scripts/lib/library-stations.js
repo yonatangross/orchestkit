@@ -30,18 +30,18 @@ const SKILL_STATION = invert({
   ask: ['auto', 'help', 'setup', 'doctor', 'configure', 'prd-to-goal', 'dev', 'page-serve', 'glyph'],
   plan: [
     'brainstorm', 'explore', 'assess',
-    'write-prd', 'visualize-plan', 'scope-appropriate-architecture',
+    'write-prd', 'visualize-plan',
     'business-case',
-    'product-frameworks', 'quality-gates',
+    'product-frameworks',
   ],
   guard: ['security-patterns', 'paired-probe'],
   check: [
-    'review-pr', 'verify', 'expect', 'cover', 'code-review-playbook', 'testing-unit', 'testing-integration',
-    'testing-e2e', 'testing-llm', 'testing-perf',
+    'review-pr', 'verify', 'expect', 'cover', 'testing-unit',
+    'testing-e2e',
   ],
   ship: [
     'commit', 'create-pr', 'ci-debug', 'release-sync', 'devops-deployment',
-    'github-operations', 'swarm-migrate', 'fix-issue', 'disk-cleanup',
+    'swarm-migrate', 'fix-issue', 'disk-cleanup',
   ],
   remember: [
     'memory', 'analytics', 'telemetry-inspect', 

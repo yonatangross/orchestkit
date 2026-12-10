@@ -1,0 +1,9 @@
+{
+ "sealed_on": "2026-12-09",
+ "purpose": "write-prd held-out and near-miss negative for the model-callable write-prd; sealed before any model run on them",
+ "case_sha256": {
+  "134-tune2-write-prd-heldout-1": "7b05dd0cfe208e095d28229f48ebc2c6e72f879fe0a54c1bb22af4927068a6f3",
+  "135-tune2-neg-write-prd": "ed84a71c2cc1ca41f8159bcc1a09e1691bd0782160dd6cc71b71ec3482dc5dd5"
+ },
+ "combined_sha256": "d3d561c87ad848785bcf5f20c871ecd08bb87ae738cca0d58f11a451e19877a1"
+}

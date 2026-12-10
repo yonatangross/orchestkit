@@ -62,7 +62,7 @@ describe("install vs setup snippet events", () => {
 		trackMock.mockClear();
 		fireEvent.click(
 			screen.getByRole("button", {
-				name: /copy claude plugin marketplace add yonatangross\/orchestkit/i,
+				name: /copy claude plugin install ork --marketplace yonatangross\/orchestkit/i,
 			}),
 		);
 		expect(trackMock).toHaveBeenCalledWith("install_copied", { host: "claude", surface: "docs-card" });

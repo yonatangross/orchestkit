@@ -24,12 +24,12 @@
     "pretest": "node scripts/preflight-deps.mjs"
   },
   "engines": {
-    "node": ">=22.5.0"
+    "node": ">=16.0.0"
   },
   "devDependencies": {
-    "@biomejs/biome": "^2.6.8",
-    "@types/node": "^26.6.6",
-    "@vitest/coverage-v8": "^5.1.1",
+    "@biomejs/biome": "^2.6.9",
+    "@types/node": "^26.6.11",
+    "@vitest/coverage-v8": "^5.1.2",
     "esbuild": "^0.28.2",
     "fast-check": "^4.11.0",
     "js-yaml": "^5.4.3",

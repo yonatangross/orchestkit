@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Outcome recorder: what gets written</title>
+<style>
+  body { font: 15px/1.5 system-ui, sans-serif; max-width: 760px; margin: 2rem auto; padding: 0 1rem; color: #1b1f24; background: #fff; }
+  h1 { font-size: 1.4rem; }
+  fieldset { border: 1px solid #c8ccd1; border-radius: 6px; margin: 1rem 0; padding: .75rem 1rem; }
+  label { display: block; margin: .3rem 0; }
+  #verdict { padding: .75rem 1rem; border-radius: 6px; font-weight: 600; }
+  .none { background: #e8f5e9; color: #1b5e20; }
+  .row { background: #fff3e0; color: #7a4100; }
+  pre { background: #f6f8fa; padding: .75rem 1rem; border-radius: 6px; overflow-x: auto; }
+  code { font-family: ui-monospace, monospace; }
+  @media (prefers-color-scheme: dark) {
+    body { background: #14171a; color: #e6e8ea; }
+    fieldset { border-color: #3a3f45; }
+    pre { background: #1d2126; }
+    .none { background: #16301b; color: #a5d6a7; }
+    .row { background: #3a2a10; color: #ffcc80; }
+  }
+</style>
+<!-- ork-lab-head:start --><meta property="og:type" content="website"><meta property="og:site_name" content="OrchestKit"><meta property="og:title" content="Outcome recorder: when a row is written"><meta property="og:description" content="Interactive table of the conditions under which the outcome recorder writes a row (seats setting, active grant, free lock) and what it never writes. Off, unset, unreadable or withdrawn means stdout only."><meta property="og:url" content="https://orchestkit.dev/lab/outcome-recorder-what-gets-written.html"><meta property="og:image" content="https://orchestkit.dev/opengraph-image"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Outcome recorder: when a row is written"><meta name="twitter:description" content="Interactive table of the conditions under which the outcome recorder writes a row (seats setting, active grant, free lock) and what it never writes. Off, unset, unreadable or withdrawn means stdout only."><meta name="twitter:image" content="https://orchestkit.dev/opengraph-image"><!-- ork-lab-head:end --></head>
+<body>
+<h1>Outcome recorder: what gets written</h1>
+<p>The recorder grades a finished skill run (commit, review-pr, create-pr, write-prd) and prints the grade. It writes a row only when every condition below holds. Change the inputs and read the result.</p>
+
+<fieldset>
+  <legend>Inputs</legend>
+  <label>Setting
+    <select id="setting"><option value="off">off (or unset, or unreadable)</option><option value="seats">seats</option></select>
+  </label>
+  <label><input type="checkbox" id="receipt" checked> The last receipt is a grant for this install and the current consent text</label>
+  <label><input type="checkbox" id="withdrawn"> Consent was withdrawn since</label>
+  <label><input type="checkbox" id="lock" checked> The lock is free (no live owner holds it)</label>
+</fieldset>
+
+<div id="verdict" class="none" role="status"></div>
+<pre id="detail"></pre>
+
+<h2>Row fields (a closed list)</h2>
+<p><code>record_id</code>, <code>day</code>, <code>skill</code>, <code>version</code>, <code>channel</code>, <code>outcome</code>, <code>basis</code>, <code>grader</code>, <code>grader_version</code>, <code>failure_class</code>, <code>duration_bucket</code>, <code>harness</code>, <code>cc_version</code>, <code>model_family</code>, <code>consent_version</code> and <code>seat</code>. Never a prompt, a path, a repository or branch name, a commit sha or an error text.</p>
+
+<h2>Basis</h2>
+<p>A commit is graded from local git, basis <code>artifact_check</code>. A review or a PR record is a file the caller supplies, basis <code>caller_supplied</code>: the recorder checks the file against local git and makes no network call, so a pass does not prove the PR exists.</p>
+
+<script>
+  var $ = function (id) { return document.getElementById(id); };
+  function render() {
+    var seats = $("setting").value === "seats";
+    var grant = $("receipt").checked && !$("withdrawn").checked;
+    var free = $("lock").checked;
+    var verdict = $("verdict");
+    var lines = ["grade printed on stdout: always"];
+    if (!seats) {
+      verdict.className = "none";
+      verdict.textContent = "Nothing is written. The grade goes to stdout only.";
+      lines.push("file written: no (setting is off, unset or unreadable)");
+    } else if (!grant) {
+      verdict.className = "none";
+      verdict.textContent = "Nothing is written. No active grant, so the grade goes to stdout only.";
+      lines.push("file written: no (no grant for this install and this consent text)");
+    } else if (!free) {
+      verdict.className = "none";
+      verdict.textContent = "Nothing is written. A live owner holds the lock, so the command fails after the wait.";
+      lines.push("file written: no (lock held; nothing was changed)");
+    } else {
+      verdict.className = "row";
+      verdict.textContent = "One row is appended to skill-outcomes.jsonl (owner-only file).";
+      lines.push("file written: yes, one row, consent_version and seat included");
+    }
+    lines.push("withdrawal: deletes consented rows, keeps receipts, a second withdrawal is a no-op");
+    $("detail").textContent = lines.join("\n");
+  }
+  ["setting", "receipt", "withdrawn", "lock"].forEach(function (id) { $(id).addEventListener("change", render); });
+  render();
+</script>
+<!-- ork-lab-chrome:start --><footer id="ork-lab-chrome" style="position:relative;z-index:2147483000;clear:both;box-sizing:border-box;width:100%;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 24px;margin:48px 0 0;padding:16px 24px;border:0;border-top:1px solid rgba(148,163,184,.25);background:#0d1017;color:#cbd5e1;font:14px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;text-align:left"><a href="/" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0;color:#f8fafc;font-weight:700">OrchestKit</a><nav aria-label="OrchestKit site" style="display:flex;flex-wrap:wrap;gap:8px 20px;margin:0;padding:0"><a href="/docs" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">Read the docs</a><a href="/docs/getting-started/installation" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">Install</a><a href="/docs/showcase/lab" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">More playgrounds</a><a href="https://github.com/yonatangross/orchestkit" rel="noopener" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">GitHub</a></nav></footer><script>(function(){var f=document.getElementById("ork-lab-chrome"),framed;try{framed=window.self!==window.top}catch(e){framed=true}if(framed){if(f)f.remove();return}var h=location.hostname;if(h==="localhost"||h==="127.0.0.1")return;try{var b=JSON.stringify({project_id:"orchestkit",events:[{name:"page_view",path:location.pathname,referrer:(document.referrer||"").split(/[?#]/)[0],timestamp:new Date().toISOString()}]});fetch("/api/analytics",{method:"POST",headers:{"Content-Type":"application/json"},body:b,keepalive:true,referrerPolicy:"no-referrer",credentials:"omit"}).catch(function(){return null});}catch(e){return null}})();</script><!-- ork-lab-chrome:end --></body>
+</html>

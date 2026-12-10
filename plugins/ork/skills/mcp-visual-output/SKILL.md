@@ -8,14 +8,14 @@ context: inherit
 metadata:
   category: mcp
   upstream-package: "@json-render/mcp"
-  upstream-version-tested: "0.23.2"
-  version: "1.1.0"
+  upstream-version-tested: "0.24.0"
+  version: "1.1.1"
   author: "OrchestKit"
   complexity: "medium"
   tags: "mcp, json-render, visual-output, dashboard, iframe, sandbox, interactive-ui, genui"
 ---
 
-Upstream version reference: `@json-render/mcp` 0.23.2 (pin bumped 2026-12-08 by the weekly watch; last exercised on 0.21.3, so 0.22 to 0.23 changes are unverified here and the upstream release notes are the source).
+Upstream version reference: `@json-render/mcp` 0.24.0 (pin bumped 2026-12-09 by the weekly watch). Checked 2026-12-10 by diffing the published 0.23.2 and 0.24.0 packages: every API this skill names (`createMcpApp`, `registerJsonRenderTool`, `registerJsonRenderResource`, `buildAppHtml`, `useJsonRenderApp`) keeps its signature; the only type change is that the tool `description` is now optional and defaults to one generated from the catalog. New in 0.24.0 and not used here: the `/tasks`, `/elicitation`, `/events` and `/webmcp` subpaths. Peer dependencies now allow React 18 or 19 and require `zod` ^4, which the catalog example below already imports.
 
 Protocol target: the MCP Apps extension, spec revision `2026-01-26` (`LATEST_PROTOCOL_VERSION` in `@modelcontextprotocol/ext-apps`), extension id `io.modelcontextprotocol/ui`, UI resources served as `text/html;profile=mcp-app`. It is an extension negotiated at initialize, separate from the MCP core spec revision your transport uses.
 

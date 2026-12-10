@@ -1,0 +1,11 @@
+{
+  "slug": "anonymous-senders",
+  "source": "docs/fix--privacy-third-party-senders/anonymous-senders.html",
+  "title": "What an anonymous visitor sends from the docs site",
+  "description": "Per sender, what leaves the browser for a visitor with no choice, Decline, Do Not Track or Global Privacy Control, compared with Allow.",
+  "tags": [
+    "privacy",
+    "analytics"
+  ],
+  "date": "2026-12-10"
+}

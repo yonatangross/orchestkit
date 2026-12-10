@@ -3112,11 +3112,9 @@
         "gap_score": 5,
         "reference_changelog_line": "Added recognition of `glab mr create/merge/close/reopen/note/update`",
         "description": "GitLab merge requests now render as MR !N in the collapsed tool summary and refresh the footer MR badge.",
-        "affected_skills": [
-          "github-operations"
-        ],
+        "affected_skills": [],
         "disposition": "triaged-noop",
-        "ork_disposition_note": "ork is GitHub-only: `github-operations` and every workflow use `gh`, and no ork file invokes `glab`. Nothing to adopt."
+        "ork_disposition_note": "ork is GitHub-only: every workflow uses `gh`, and no ork file invokes `glab`. Nothing to adopt."
       }
     ],
     "raw_bullets_count": 37,

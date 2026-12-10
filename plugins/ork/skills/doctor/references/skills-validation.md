@@ -2,7 +2,7 @@
 
 ## Overview
 
-OrchestKit includes 58 skills validated against frontmatter requirements and content standards.
+OrchestKit includes 51 skills validated against frontmatter requirements and content standards.
 
 ## Skill Types
 

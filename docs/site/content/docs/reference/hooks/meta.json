@@ -3,6 +3,10 @@
   "defaultOpen": false,
   "pages": [
     "index",
+    "session-start",
+    "session-end",
+    "pre-compact",
+    "stop",
     "pre-tool-use",
     "elicitation",
     "post-tool-use",

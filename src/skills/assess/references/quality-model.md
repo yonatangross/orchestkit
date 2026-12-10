@@ -2,8 +2,8 @@
 
 Uses the unified scoring framework with 7 base dimensions (no Visual).
 
-> **Canonical source**: `quality-gates/references/unified-scoring-framework.md`
-> Load: `Read("${CLAUDE_PLUGIN_ROOT}/skills/quality-gates/references/unified-scoring-framework.md")`
+> **Canonical source**: `references/unified-scoring-framework.md`
+> Load: `Read("${CLAUDE_PLUGIN_ROOT}/skills/assess/references/unified-scoring-framework.md")`
 
 ## assess-Specific Overrides
 

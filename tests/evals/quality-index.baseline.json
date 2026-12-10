@@ -1,5 +1,106 @@
 {
-  "generated_from": "no committed results at 2026-07-18; seed with a real (paid) eval run via check-eval-regression.sh --update-baseline",
-  "overall": { "count": 0, "index": null },
-  "components": {}
+  "generated": "2026-12-09T17:18:22Z",
+  "overall": {
+    "count": 16,
+    "index": 0.9459375000000001
+  },
+  "components": {
+    "assess": {
+      "score": 1.0000,
+      "effective_precision": 1.0000,
+      "effective_recall": 1.0000,
+      "quality_pass_rate": null
+    },
+    "brainstorm": {
+      "score": 0.9580,
+      "effective_precision": 1.0000,
+      "effective_recall": 0.9160,
+      "quality_pass_rate": null
+    },
+    "commit": {
+      "score": 1.0000,
+      "effective_precision": 1.0000,
+      "effective_recall": 1.0000,
+      "quality_pass_rate": null
+    },
+    "cover": {
+      "score": 1.0000,
+      "effective_precision": 1.0000,
+      "effective_recall": 1.0000,
+      "quality_pass_rate": null
+    },
+    "create-pr": {
+      "score": 0.8945,
+      "effective_precision": 0.7890,
+      "effective_recall": 1.0000,
+      "quality_pass_rate": null
+    },
+    "doctor": {
+      "score": 1.0000,
+      "effective_precision": 1.0000,
+      "effective_recall": 1.0000,
+      "quality_pass_rate": null
+    },
+    "explore": {
+      "score": 0.8535,
+      "effective_precision": 1.0000,
+      "effective_recall": 0.7070,
+      "quality_pass_rate": null
+    },
+    "fix-issue": {
+      "score": 0.6875,
+      "effective_precision": 1.0000,
+      "effective_recall": 0.3750,
+      "quality_pass_rate": null
+    },
+    "help": {
+      "score": 1.0000,
+      "effective_precision": 1.0000,
+      "effective_recall": 1.0000,
+      "quality_pass_rate": null
+    },
+    "implement": {
+      "score": 0.8705,
+      "effective_precision": 0.9090,
+      "effective_recall": 0.8320,
+      "quality_pass_rate": null
+    },
+    "memory": {
+      "score": 0.9935,
+      "effective_precision": 1.0000,
+      "effective_recall": 0.9870,
+      "quality_pass_rate": null
+    },
+    "review-pr": {
+      "score": 0.9615,
+      "effective_precision": 0.9230,
+      "effective_recall": 1.0000,
+      "quality_pass_rate": null
+    },
+    "setup": {
+      "score": 1.0000,
+      "effective_precision": 1.0000,
+      "effective_recall": 1.0000,
+      "quality_pass_rate": null
+    },
+    "verify": {
+      "score": 0.9375,
+      "effective_precision": 1.0000,
+      "effective_recall": 0.8750,
+      "quality_pass_rate": null
+    },
+    "visualize-plan": {
+      "score": 1.0000,
+      "effective_precision": 1.0000,
+      "effective_recall": 1.0000,
+      "quality_pass_rate": null
+    },
+    "write-prd": {
+      "score": 0.9785,
+      "effective_precision": 1.0000,
+      "effective_recall": 0.9570,
+      "quality_pass_rate": null
+    }
+  },
+  "generated_from": "seeded 2026-12-09 from real haiku trigger evals, all 16 --tag core specs, 3 reps, lean keyless runner (#3000); create-pr spec rewritten 2026-12-09 (plain PR asks are should-not-trigger); the other 47 specs are not measured yet"
 }

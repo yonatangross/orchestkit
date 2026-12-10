@@ -1,0 +1,8 @@
+name: bad write-all
+on: workflow_dispatch
+jobs:
+  summarize:
+    runs-on: ubuntu-latest
+    permissions: write-all
+    steps:
+      - run: npx @anthropic-ai/claude-code --print "summarize"
