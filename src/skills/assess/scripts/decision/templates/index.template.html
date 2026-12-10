@@ -383,12 +383,13 @@
   render(spec);
 })();
 
-const HTML_ESCAPES = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
 function esc(s) {
   // One global regex replace: the form CodeQL's js/xss-through-dom recognises as an
-  // HTML escape. A chain of string replaceAll calls escapes the same characters but is
-  // not modelled as a barrier, so every spec value reached innerHTML as an alert.
-  return String(s ?? "").replace(/[&<>"']/g, (c) => HTML_ESCAPES[c]);
+  // HTML escape (a chain of string replaceAll calls is not modelled as a barrier).
+  // The map lives inside the function: share mode calls render() before this line is
+  // reached, so an outer const would still be in its temporal dead zone.
+  const map = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
+  return String(s ?? "").replace(/[&<>"']/g, (c) => map[c]);
 }
 
 function render(spec) {
