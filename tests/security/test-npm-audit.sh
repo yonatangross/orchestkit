@@ -285,8 +285,6 @@ start_audit "hook-contract/examples/generic-client" \
               "$PROJECT_ROOT/packages/hook-contract/examples/generic-client"
 # mods/memory-lens moved to bun.lock (Bun move, step 3): .github/scripts/osv-bun-locks.sh scans it,
 # and check-lockfile-coverage.sh fails if a tracked lock is read by no gate.
-start_audit "mods/prompt-enhancer" "$PROJECT_ROOT/mods/prompt-enhancer"
-start_audit "mods/secrets-veil" "$PROJECT_ROOT/mods/secrets-veil"
 
 for index in "${!AUDIT_PIDS[@]}"; do
   status=0
