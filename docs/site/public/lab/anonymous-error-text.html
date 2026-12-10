@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What an anonymous error report keeps of an address</title>
+<meta name="description" content="Each whitespace token of an anonymous error report is cut at its first ? or #, and credentials are removed. Real inputs, run through the shipped function.">
+<style>
+:root { color-scheme: light dark; --line: #8884; }
+body { font: 16px/1.5 ui-sans-serif, system-ui, sans-serif; max-width: 62rem; margin: 2rem auto; padding: 0 1rem; }
+h1 { font-size: 1.5rem; }
+table { border-collapse: collapse; width: 100%; margin: 1rem 0; }
+th, td { border: 1px solid var(--line); padding: .5rem .6rem; text-align: left; vertical-align: top; }
+code { font: 13px ui-monospace, Menlo, monospace; word-break: break-all; }
+</style>
+<!-- ork-lab-head:start --><meta property="og:type" content="website"><meta property="og:site_name" content="OrchestKit"><meta property="og:title" content="What an anonymous error report keeps of an address"><meta property="og:description" content="Every whitespace token of an anonymous error report is cut at its first ? or #, and credentials are removed. Real inputs run through the shipped function."><meta property="og:url" content="https://orchestkit.dev/lab/anonymous-error-text.html"><meta property="og:image" content="https://orchestkit.dev/opengraph-image"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="What an anonymous error report keeps of an address"><meta name="twitter:description" content="Every whitespace token of an anonymous error report is cut at its first ? or #, and credentials are removed. Real inputs run through the shipped function."><meta name="twitter:image" content="https://orchestkit.dev/opengraph-image"><!-- ork-lab-head:end --></head>
+<body>
+<h1>What an anonymous error report keeps of an address</h1>
+<p>Without full consent (no choice, Decline, Do Not Track or Global Privacy Control) the error reporter sends message, stack and name through one rule: every whitespace token is cut at its first <code>?</code> or <code>#</code>, the wrapping punctuation and a trailing <code>:line:column</code> after the mark are kept, and the user name and password of any URL, or a bare <code>user@</code> before a host, are removed. Nothing is classified as an address, so regex text and ratios are cut too. That is accepted in an anonymous debug report.</p>
+<table>
+  <thead><tr><th>Case</th><th>Text in</th><th>Text sent</th></tr></thead>
+  <tbody>
+<tr><td>a stack frame</td><td><code>at fn (https://orchestkit.dev/docs?q=review%20sample:12:5)</code></td><td><code>at fn (https://orchestkit.dev/docs:12:5)</code></td></tr>
+<tr><td>a query with a fragment</td><td><code>failed to fetch /api/search?q=CURRENT#top</code></td><td><code>failed to fetch /api/search</code></td></tr>
+<tr><td>an address inside a query value</td><td><code>x?next=https://example.test/team/demo?q=sample#F</code></td><td><code>x</code></td></tr>
+<tr><td>credentials in a URL</td><td><code>https://demo:sample@example.test/a?q=x</code></td><td><code>https://example.test/a</code></td></tr>
+<tr><td>two URLs with credentials in one token</td><td><code>https://a:b@x.test/p,https://c:SECRET@y.test/q</code></td><td><code>https://x.test/p,https://y.test/q</code></td></tr>
+<tr><td>an e-mail in free text</td><td><code>mail me@example.test now</code></td><td><code>mail example.test now</code></td></tr>
+<tr><td>an OData query</td><td><code>https://x.test/odata/Users?$filter=SECRET</code></td><td><code>https://x.test/odata/Users</code></td></tr>
+<tr><td>an IPv6 host with a fragment</td><td><code>[::1]:8080#sample</code></td><td><code>[::1]:8080</code></td></tr>
+<tr><td>regex text (cut too, accepted)</td><td><code>(?:yes/no)?$</code></td><td><code>(</code></td></tr>
+  </tbody>
+</table>
+<p>The right-hand column was produced by running the shipped <code>stripAddressDetails</code> on each input when this page was generated; it is not a copy of the rule. After Allow the text is sent as it is, cut to 500 characters (2000 for a stack).</p>
+<!-- ork-lab-chrome:start --><footer id="ork-lab-chrome" style="position:relative;z-index:2147483000;clear:both;box-sizing:border-box;width:100%;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 24px;margin:48px 0 0;padding:16px 24px;border:0;border-top:1px solid rgba(148,163,184,.25);background:#0d1017;color:#cbd5e1;font:14px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;text-align:left"><a href="/" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0;color:#f8fafc;font-weight:700">OrchestKit</a><nav aria-label="OrchestKit site" style="display:flex;flex-wrap:wrap;gap:8px 20px;margin:0;padding:0"><a href="/docs" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">Read the docs</a><a href="/docs/getting-started/installation" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">Install</a><a href="/docs/showcase/lab" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">More playgrounds</a><a href="https://github.com/yonatangross/orchestkit" rel="noopener" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">GitHub</a></nav></footer><script>(function(){var f=document.getElementById("ork-lab-chrome"),framed;try{framed=window.self!==window.top}catch(e){framed=true}if(framed){if(f)f.remove();return}var h=location.hostname;if(h==="localhost"||h==="127.0.0.1")return;try{var b=JSON.stringify({project_id:"orchestkit",events:[{name:"page_view",path:location.pathname,referrer:(document.referrer||"").split(/[?#]/)[0],timestamp:new Date().toISOString()}]});fetch("/api/analytics",{method:"POST",headers:{"Content-Type":"application/json"},body:b,keepalive:true,referrerPolicy:"no-referrer",credentials:"omit"}).catch(function(){return null});}catch(e){return null}})();</script><!-- ork-lab-chrome:end --></body>
+</html>

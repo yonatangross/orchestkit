@@ -1,0 +1,11 @@
+{
+  "slug": "anonymous-error-text",
+  "source": "docs/fix--privacy-token-cut-before-path/anonymous-error-text.html",
+  "title": "What an anonymous error report keeps of an address",
+  "description": "Every whitespace token of an anonymous error report is cut at its first ? or #, and credentials are removed. Real inputs run through the shipped function.",
+  "tags": [
+    "privacy",
+    "analytics"
+  ],
+  "date": "2026-12-10"
+}
