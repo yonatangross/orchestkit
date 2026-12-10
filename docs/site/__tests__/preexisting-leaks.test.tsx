@@ -126,6 +126,13 @@ describe("leak 1: the cookieless PostHog event carries no user name in its path 
 		["an encoded user name", { $pathname: "/people/me%40example.test" }, { $pathname: "/people/example.test" }],
 		["the session-entry copy", { $session_entry_pathname: "/people/me@example.test?q=1" }, { $session_entry_pathname: "/people/example.test" }],
 		["the initial copy", { $initial_pathname: "/people/me@example.test#f" }, { $initial_pathname: "/people/example.test" }],
+		// Codex on a764569c, MUST 1 and 2: the URL properties go through the same path cleaner, and double encoding too.
+		["an encoded user name in $current_url", { $current_url: "https://orchestkit.dev/people/me%40Example.test?q=1#f" }, { $current_url: "https://orchestkit.dev/people/Example.test" }],
+		["an encoded user name in $referrer", { $referrer: "https://review.test/people/me%40Example.test" }, { $referrer: "https://review.test/people/Example.test" }],
+		["a double-encoded user name in $current_url", { $current_url: "https://orchestkit.dev/people/me%2540Example.test" }, { $current_url: "https://orchestkit.dev/people/Example.test" }],
+		["a double-encoded user name in $pathname", { $pathname: "/people/me%2540Example.test" }, { $pathname: "/people/Example.test" }],
+		["the session-entry URL", { $session_entry_url: "https://orchestkit.dev/people/me%40Example.test?q=1" }, { $session_entry_url: "https://orchestkit.dev/people/Example.test" }],
+		["the control: a plain URL loses only its query", { $current_url: "https://orchestkit.dev/docs?q=1" }, { $current_url: "https://orchestkit.dev/docs" }],
 		["the control: a path with no user name", { $pathname: "/docs/skills" }, { $pathname: "/docs/skills" }],
 		["the control: a host is not a path", { $host: "me@example.test" }, { $host: "me@example.test" }],
 	])("%s", (_name, properties, expected) => {
@@ -140,6 +147,11 @@ describe("leak 2: an encoded user name in a path", () => {
 		["a lower-case hex digit pair is the same", "/people/me%40Example.test", "/people/Example.test"],
 		["an encoded @ in an earlier segment", "/u/me%40example.test/profile", "/u/example.test/profile"],
 		["a password too", "/a/demo%3Asample%40example.test/b", "/a/example.test/b"],
+		// Opus on a764569c, SHOULD 2: an encoded user name that was encoded more than once (link wrappers, redirect chains).
+		["a double-encoded @", "/people/me%2540example.test", "/people/example.test"],
+		["a triple-encoded @", "/people/me%252540example.test", "/people/example.test"],
+		["a double-encoded @ in an earlier segment", "/u/me%2540example.test/profile", "/u/example.test/profile"],
+		["the control: an encoded percent sign that hides no @", "/docs/100%2525", "/docs/100%2525"],
 		["the control: a path with no user name", "/docs/skills/tavily-search", "/docs/skills/tavily-search"],
 		["the control: an encoded space is kept", "/docs/a%20b", "/docs/a%20b"],
 		["the control: a malformed escape is kept as it is", "/docs/100%", "/docs/100%"],

@@ -302,23 +302,36 @@ const LINK_STYLE =
 // PageViewTracker), posted to the same-origin /api/analytics proxy. Local
 // previews are skipped so they never pollute the shared project. The beacon is
 // fail-open by design: analytics must never break a playground.
-const CHROME_SCRIPT =
+// The part every Lab page runs: a framed page drops its footer and stops.
+const CHROME_FRAME =
   "(function(){" +
   'var f=document.getElementById("ork-lab-chrome"),framed;' +
   "try{framed=window.self!==window.top}catch(e){framed=true}" +
-  "if(framed){if(f)f.remove();return}" +
+  "if(framed){if(f)f.remove();return}";
+
+// The page-view beacon, left out of a page whose source says <meta name="ork-lab-analytics" content="off">.
+const CHROME_BEACON =
   'var h=location.hostname;if(h==="localhost"||h==="127.0.0.1")return;' +
   // ap and ar are ES5 copies of anonymousPath and anonymousReferrer (lib/analytics-consent-gate.ts): a path with no user
   // name, a referrer as origin + cleaned path. Copies, may drift: __tests__/lab-footer-parity.test.ts fails when they do.
-  'function ap(p){if(p.indexOf("@")<0&&!/%40/i.test(p))return p;return p.split("/").map(function(s){var d=s;try{d=decodeURIComponent(s)}catch(e){}var a=d.lastIndexOf("@");return a>0?d.slice(a+1):s}).join("/")}' +
+  'function ap(p){if(p.indexOf("@")<0&&!/%(25)*40/i.test(p))return p;return p.split("/").map(function(s){var d=s,i,n;for(i=0;i<5;i++){try{n=decodeURIComponent(d)}catch(e){break}if(n===d)break;d=n}var a=d.lastIndexOf("@");return a>0?d.slice(a+1):s}).join("/")}' +
   'function ar(r){try{var u=new URL(r);if(u.origin!=="null")return u.origin+ap(u.pathname)}catch(e){}return ap(r.split(/[?#]/)[0])}' +
   "try{" +
   'var b=JSON.stringify({project_id:"orchestkit",events:[{name:"page_view",path:ap(location.pathname),referrer:ar(document.referrer||""),timestamp:new Date().toISOString()}]});' +
   'fetch("/api/analytics",{method:"POST",headers:{"Content-Type":"application/json"},body:b,keepalive:true,referrerPolicy:"no-referrer",credentials:"omit"}).catch(function(){return null});' +
-  "}catch(e){return null}" +
-  "})();";
+  "}catch(e){return null}";
 
-function chromeBlock() {
+/** The footer script: the frame check, and the beacon unless the page opted out of analytics. */
+function chromeScript(analytics) {
+  return `${CHROME_FRAME}${analytics ? CHROME_BEACON : ""}})();`;
+}
+
+/** True when the page source says it sends no page view: <meta name="ork-lab-analytics" content="off">. */
+function analyticsOff(html) {
+  return /<meta\s+name="ork-lab-analytics"\s+content="off"\s*\/?>/i.test(html);
+}
+
+function chromeBlock(analytics = true) {
   const footer =
     '<footer id="ork-lab-chrome" style="position:relative;z-index:2147483000;clear:both;box-sizing:border-box;width:100%;' +
     "display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 24px;margin:48px 0 0;" +
@@ -331,7 +344,7 @@ function chromeBlock() {
     `<a href="/docs/showcase/lab" style="${LINK_STYLE}">More playgrounds</a>` +
     `<a href="${GITHUB_URL}" rel="noopener" style="${LINK_STYLE}">GitHub</a>` +
     "</nav></footer>";
-  return `${CHROME_START}${footer}<script>${CHROME_SCRIPT}</script>${CHROME_END}`;
+  return `${CHROME_START}${footer}<script>${chromeScript(analytics)}</script>${CHROME_END}`;
 }
 
 /**
@@ -353,7 +366,7 @@ export function injectLabChrome(html, meta) {
     at = title ? title.index + title[0].length : 0;
   }
   const out = base.slice(0, at) + head + base.slice(at);
-  const chrome = chromeBlock();
+  const chrome = chromeBlock(!analyticsOff(base));
   const bodyClose = masked.toLowerCase().lastIndexOf("</body");
   if (bodyClose === -1) return out + chrome;
   // Offsets come from `masked`, which has no head block, so shift past it.

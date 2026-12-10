@@ -45,9 +45,10 @@ export function hasConsent(request: Request): boolean {
 /** Free-text fields that can hold what a visitor typed. They are removed from the body of an anonymous request, and the address fields below lose their query string. */
 const SEARCH_TEXT_KEYS = new Set(["query", "q", "search", "searchtext", "search_text", "term"]);
 
-/** Fields that hold a page address. The beacon sends pathname + search, so a search can sit in the query string. */
 /** The text of an error: free text that can hold an address, cleaned like the text the browser sends (stripAddressDetails). */
 const ERROR_TEXT_KEYS = new Set(["message", "stack", "name"]);
+
+/** Fields that hold a page address. The beacon sends pathname + search, so a search can sit in the query string. */
 
 const ADDRESS_KEYS = new Set(["path", "pathname", "url", "href", "page_url", "location", "referrer", "referer"]);
 
@@ -86,15 +87,21 @@ export function anonymousAddress(address: string): string {
  * encoded; a segment with nothing before its @ (the @/ alias, /@scope/pkg) and a segment with no @ are kept as they are.
  */
 export function anonymousPath(path: string): string {
-	if (!path.includes("@") && !/%40/i.test(path)) return path;
+	if (!path.includes("@") && !/%(?:25)*40/i.test(path)) return path;
 	return path
 		.split("/")
 		.map((segment) => {
+			// Decoded until it stops changing, at most five rounds: a link wrapper or a redirect chain encodes more than once.
 			let decoded = segment;
-			try {
-				decoded = decodeURIComponent(segment);
-			} catch {
-				// A malformed escape: look at the segment as it is.
+			for (let round = 0; round < 5; round++) {
+				let next: string;
+				try {
+					next = decodeURIComponent(decoded);
+				} catch {
+					break; // A malformed escape: look at the segment as it is.
+				}
+				if (next === decoded) break;
+				decoded = next;
 			}
 			const at = decoded.lastIndexOf("@");
 			return at > 0 ? decoded.slice(at + 1) : segment;
@@ -155,13 +162,19 @@ export function withoutUserinfo(head: string): string {
 	return out;
 }
 
-const REDACTED = "[redacted]";
+/**
+ * What a redacted value is called while the text is being worked on: a marker with no punctuation in it, so the address cut
+ * cannot mistake the closing bracket of a visible "[redacted]" for wrapping punctuation and keep it (why?value=<secret> gave
+ * why]). It becomes "[redacted]" as the last step of stripAddressDetails.
+ */
+const REDACTED = "\u0001redacted\u0001";
+const REDACTED_TEXT = "[redacted]";
 
-/** Well-known secret prefixes (GitHub, npm, OpenAI-style, Slack) with at least 16 token characters, not inside a longer word. */
-const PREFIXED_SECRET = /(?<![A-Za-z0-9])(?:ghp_|gho_|ghs_|ghu_|ghr_|github_pat_|npm_|sk-|sk_live_|sk_test_|xox[baprs]-)[A-Za-z0-9_-]{16,}/g;
+/** Well-known secret prefixes (GitHub, GitLab, npm, OpenAI-style, Slack) with at least 16 token characters, and AWS access key ids, not inside a longer word. */
+const PREFIXED_SECRET = /(?<![A-Za-z0-9])(?:(?:ghp_|gho_|ghs_|ghu_|ghr_|github_pat_|npm_|sk-|sk_live_|sk_test_|glpat-|xox[baprs]-)[A-Za-z0-9_-]{16,}|AKIA[0-9A-Z]{16})/g;
 
-/** The words that make a name a credential name: token, key, secret, password, auth. A name is split on _ and - (api_key). */
-const KEY_PARTS = new Set(["token", "key", "secret", "password", "passwd", "pwd", "auth", "authorization", "credential", "credentials", "apikey"]);
+/** The words that make a name a credential name: token, key, secret, password, auth, session. A name is split on _ and - and at camelCase. */
+const KEY_PARTS = new Set(["token", "key", "secret", "password", "passwd", "pwd", "auth", "authorization", "credential", "credentials", "apikey", "session", "sessionid"]);
 
 /** The authentication schemes whose credential follows them. */
 const AUTH_SCHEMES = new Set(["bearer", "basic", "digest", "negotiate", "token"]);
@@ -171,8 +184,20 @@ const CREDENTIAL_LIKE = /^[A-Za-z0-9+/=._~-]{8,}$/;
 
 const NAME_CHAR = /[A-Za-z0-9_-]/;
 
+/** A JSON pair: "name": then a quoted value (spaces and escaped quotes allowed) or a bare scalar, not an object or an array. */
+const JSON_PAIR = /("([A-Za-z0-9_-]{1,40})"\s*:\s*)(?:"(?:[^"\\]|\\.)*"|[^\s,}\]"{[][^\s,}\]"]*)/g;
+
+/** The text with the value of every JSON pair whose name is a credential name replaced: {"password": "two words"} gives {"password": "[redacted]"}. */
+function redactJson(text: string): string {
+	return text.replace(JSON_PAIR, (match, prefix: string, key: string) => (isKeyName(key) ? `${prefix}"${REDACTED}"` : match));
+}
+
+/** The start of an Authorization or Proxy-Authorization header written with no space after the colon. */
+const FUSED_HEADER = /^(?:proxy-)?authorization:/;
+
 function isKeyName(word: string): boolean {
-	for (const part of word.toLowerCase().split(/[_-]/)) if (KEY_PARTS.has(part)) return true;
+	// camelCase is split too (accessToken is access and token); a name is at most 40 characters here.
+	for (const part of word.replace(/([a-z0-9])([A-Z])/g, "$1_$2").toLowerCase().split(/[_-]/)) if (KEY_PARTS.has(part)) return true;
 	return false;
 }
 
@@ -194,6 +219,8 @@ function redactAssignments(token: string): string {
 		if (start === end || !isKeyName(token.slice(start, end))) continue;
 		let value = i + 1;
 		if (token[value] === '"' || token[value] === "'") value++;
+		// The value is an object or an array: its own pairs are looked at, not the brace.
+		if (token[value] === "{" || token[value] === "[") continue;
 		let stop = value;
 		while (stop < token.length && !" \t,;&\"'}]>)".includes(token[stop])) stop++;
 		if (stop === value) continue;
@@ -230,8 +257,18 @@ function redactCredentials(text: string, next: (token: string) => string): strin
 		}
 		if (state === "credential" || state === "value") return core.slice(0, start) + REDACTED + wrapping;
 		if (state === "maybe" && CREDENTIAL_LIKE.test(word)) return core.slice(0, start) + REDACTED + wrapping;
+		const header = FUSED_HEADER.exec(lower);
+		if (header && header[0].length < lower.length) {
+			// No space after the colon (Authorization:Bearer x): a scheme stays and its credential is the next token; any other value goes.
+			const rest = word.slice(header[0].length);
+			if (AUTH_SCHEMES.has(rest.toLowerCase())) {
+				pending = "credential";
+				return next(token);
+			}
+			return core.slice(0, start) + word.slice(0, header[0].length) + REDACTED + wrapping;
+		}
 		if (lower === "authorization:" || lower === "proxy-authorization:") pending = "scheme";
-		else if (lower === "bearer" || lower === "basic") pending = "maybe";
+		else if (lower === "bearer" || lower === "basic" || lower === "bearer:" || lower === "basic:") pending = "maybe";
 		else if (word.endsWith(":") && word.length > 1 && isKeyName(word.slice(0, -1))) pending = "value";
 		// Cut first: a query or fragment is gone whole, and only what survives is looked at for name=value assignments.
 		return redactAssignments(next(token));
@@ -249,26 +286,24 @@ function redactCredentials(text: string, next: (token: string) => string): strin
  * text: one pass over the tokens, one over each token.
  */
 export function stripAddressDetails(text: string): string {
-	return redactCredentials(text.replace(PREFIXED_SECRET, REDACTED), cutToken);
+	return redactCredentials(redactJson(text.replace(PREFIXED_SECRET, REDACTED)), cutToken).replaceAll(REDACTED, REDACTED_TEXT);
 }
 
 function cutToken(token: string): string {
-	{
-		let mark = -1;
-		for (let i = 0; i < token.length; i++) {
-			if (token[i] === "?" || token[i] === "#") {
-				mark = i;
-				break;
-			}
+	let mark = -1;
+	for (let i = 0; i < token.length; i++) {
+		if (token[i] === "?" || token[i] === "#") {
+			mark = i;
+			break;
 		}
-		if (mark < 0) return token.includes("@") ? withoutUserinfo(token) : token;
-		const wrapping = trailingWrapping(token);
-		const body = token.slice(0, token.length - wrapping.length);
-		// A source location ends the body: the last 14 characters hold any :line:column (two numbers of up to 6 digits).
-		const found = body.slice(-14).match(LOCATION)?.[0] ?? "";
-		const location = found && body.length - found.length > mark ? found : "";
-		return withoutUserinfo(token.slice(0, mark)) + location + wrapping;
 	}
+	if (mark < 0) return token.includes("@") ? withoutUserinfo(token) : token;
+	const wrapping = trailingWrapping(token);
+	const body = token.slice(0, token.length - wrapping.length);
+	// A source location ends the body: the last 14 characters hold any :line:column (two numbers of up to 6 digits).
+	const found = body.slice(-14).match(LOCATION)?.[0] ?? "";
+	const location = found && body.length - found.length > mark ? found : "";
+	return withoutUserinfo(token.slice(0, mark)) + location + wrapping;
 }
 
 /** True when an address carries a query mark or a fragment, empty ones included. */

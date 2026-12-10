@@ -38,6 +38,7 @@ function posted(referrer: string, pathname: string): { path: string; referrer: s
 const REFERRERS = [
 	"https://review.test/people/me@example.test?q=test",
 	"https://review.test/people/me%40example.test#frag",
+	"https://review.test/people/me%2540example.test",
 	"https://orchestkit.dev/docs?q=x&filter=y#f",
 	"https://from.test/",
 	"https://from.test",
@@ -47,7 +48,7 @@ const REFERRERS = [
 	"not an address?q=1",
 ];
 
-const PATHS = ["/lab/x", "/lab/people/me@example.test", "/lab/people/me%40example.test", "/@scope/pkg", "/a%20b/100%"];
+const PATHS = ["/lab/x", "/people/me%2540example.test", "/people/me%252540example.test", "/docs/100%2525", "/lab/people/me@example.test", "/lab/people/me%40example.test", "/@scope/pkg", "/a%20b/100%"];
 
 describe("the Lab footer page view carries the same referrer and path as the library cleans", () => {
 	it.each(REFERRERS)("referrer %j", (referrer) => {
@@ -60,5 +61,53 @@ describe("the Lab footer page view carries the same referrer and path as the lib
 
 	it("the review's case: a same-origin referrer with an e-mail address in its path", () => {
 		expect(posted("https://review.test/people/me@example.test?q=test", "/lab/x").referrer).toBe("https://review.test/people/example.test");
+	});
+});
+
+// Codex on a764569c, MUST 4: the playground that shows what an anonymous error report keeps must not itself send a page
+// view when it is opened on its own. A page opts out with <meta name="ork-lab-analytics" content="off"> in its source; the
+// generator then leaves the beacon out of its footer script and keeps the rest (the framed page still drops the footer).
+function runFooterOf(page: string, framed: boolean): { fetches: number; removed: boolean } {
+	const script = labFooterScript(readFileSync(resolve(SITE, `public/lab/${page}.html`), "utf8"));
+	let fetches = 0;
+	let removed = false;
+	const self = {};
+	runInNewContext(script, {
+		window: { self, top: framed ? {} : self },
+		document: {
+			referrer: "https://from.test/entry",
+			getElementById: () => ({
+				remove: () => {
+					removed = true;
+				},
+			}),
+		},
+		location: { hostname: "orchestkit.dev", pathname: `/lab/${page}.html` },
+		fetch: () => {
+			fetches++;
+			return { catch: () => null };
+		},
+		URL,
+		JSON,
+		Date,
+	});
+	return { fetches, removed };
+}
+
+describe("the standalone playground sends no page view", () => {
+	it("opened on its own: zero requests, footer kept", () => {
+		expect(runFooterOf("anonymous-error-text", false)).toEqual({ fetches: 0, removed: false });
+	});
+
+	it("framed: zero requests, footer removed", () => {
+		expect(runFooterOf("anonymous-error-text", true)).toEqual({ fetches: 0, removed: true });
+	});
+
+	it("the control: any other Lab page opened on its own posts one page view", () => {
+		expect(runFooterOf("headless-deferral-split", false)).toEqual({ fetches: 1, removed: false });
+	});
+
+	it("the control: any other Lab page, framed, posts nothing and drops its footer", () => {
+		expect(runFooterOf("headless-deferral-split", true)).toEqual({ fetches: 0, removed: true });
 	});
 });

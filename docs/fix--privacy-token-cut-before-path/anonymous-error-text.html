@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta name="ork-lab-analytics" content="off">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>What an anonymous error report keeps of an address</title>
 <meta name="description" content="Every whitespace token of an anonymous error report is cut at its first ? or #, and credentials are removed. The shipped function runs in this page.">
@@ -65,12 +66,18 @@ function anonymousAddress(address) {
   return query ? `${path}?${query}` : path;
 }
 function anonymousPath(path) {
-  if (!path.includes("@") && !/%40/i.test(path)) return path;
+  if (!path.includes("@") && !/%(?:25)*40/i.test(path)) return path;
   return path.split("/").map((segment) => {
     let decoded = segment;
-    try {
-      decoded = decodeURIComponent(segment);
-    } catch {
+    for (let round = 0; round < 5; round++) {
+      let next;
+      try {
+        next = decodeURIComponent(decoded);
+      } catch {
+        break;
+      }
+      if (next === decoded) break;
+      decoded = next;
     }
     const at = decoded.lastIndexOf("@");
     return at > 0 ? decoded.slice(at + 1) : segment;
@@ -109,14 +116,20 @@ function withoutUserinfo(head) {
   }
   return out;
 }
-const REDACTED = "[redacted]";
-const PREFIXED_SECRET = /(?<![A-Za-z0-9])(?:ghp_|gho_|ghs_|ghu_|ghr_|github_pat_|npm_|sk-|sk_live_|sk_test_|xox[baprs]-)[A-Za-z0-9_-]{16,}/g;
-const KEY_PARTS = /* @__PURE__ */ new Set(["token", "key", "secret", "password", "passwd", "pwd", "auth", "authorization", "credential", "credentials", "apikey"]);
+const REDACTED = "redacted";
+const REDACTED_TEXT = "[redacted]";
+const PREFIXED_SECRET = /(?<![A-Za-z0-9])(?:(?:ghp_|gho_|ghs_|ghu_|ghr_|github_pat_|npm_|sk-|sk_live_|sk_test_|glpat-|xox[baprs]-)[A-Za-z0-9_-]{16,}|AKIA[0-9A-Z]{16})/g;
+const KEY_PARTS = /* @__PURE__ */ new Set(["token", "key", "secret", "password", "passwd", "pwd", "auth", "authorization", "credential", "credentials", "apikey", "session", "sessionid"]);
 const AUTH_SCHEMES = /* @__PURE__ */ new Set(["bearer", "basic", "digest", "negotiate", "token"]);
 const CREDENTIAL_LIKE = /^[A-Za-z0-9+/=._~-]{8,}$/;
 const NAME_CHAR = /[A-Za-z0-9_-]/;
+const JSON_PAIR = /("([A-Za-z0-9_-]{1,40})"\s*:\s*)(?:"(?:[^"\\]|\\.)*"|[^\s,}\]"{[][^\s,}\]"]*)/g;
+function redactJson(text) {
+  return text.replace(JSON_PAIR, (match, prefix, key) => isKeyName(key) ? `${prefix}"${REDACTED}"` : match);
+}
+const FUSED_HEADER = /^(?:proxy-)?authorization:/;
 function isKeyName(word) {
-  for (const part of word.toLowerCase().split(/[_-]/)) if (KEY_PARTS.has(part)) return true;
+  for (const part of word.replace(/([a-z0-9])([A-Z])/g, "$1_$2").toLowerCase().split(/[_-]/)) if (KEY_PARTS.has(part)) return true;
   return false;
 }
 function redactAssignments(token) {
@@ -132,6 +145,7 @@ function redactAssignments(token) {
     if (start === end || !isKeyName(token.slice(start, end))) continue;
     let value = i + 1;
     if (token[value] === '"' || token[value] === "'") value++;
+    if (token[value] === "{" || token[value] === "[") continue;
     let stop = value;
     while (stop < token.length && !` 	,;&"'}]>)`.includes(token[stop])) stop++;
     if (stop === value) continue;
@@ -161,31 +175,38 @@ function redactCredentials(text, next) {
     }
     if (state === "credential" || state === "value") return core.slice(0, start) + REDACTED + wrapping;
     if (state === "maybe" && CREDENTIAL_LIKE.test(word)) return core.slice(0, start) + REDACTED + wrapping;
+    const header = FUSED_HEADER.exec(lower);
+    if (header && header[0].length < lower.length) {
+      const rest = word.slice(header[0].length);
+      if (AUTH_SCHEMES.has(rest.toLowerCase())) {
+        pending = "credential";
+        return next(token);
+      }
+      return core.slice(0, start) + word.slice(0, header[0].length) + REDACTED + wrapping;
+    }
     if (lower === "authorization:" || lower === "proxy-authorization:") pending = "scheme";
-    else if (lower === "bearer" || lower === "basic") pending = "maybe";
+    else if (lower === "bearer" || lower === "basic" || lower === "bearer:" || lower === "basic:") pending = "maybe";
     else if (word.endsWith(":") && word.length > 1 && isKeyName(word.slice(0, -1))) pending = "value";
     return redactAssignments(next(token));
   });
 }
 function stripAddressDetails(text) {
-  return redactCredentials(text.replace(PREFIXED_SECRET, REDACTED), cutToken);
+  return redactCredentials(redactJson(text.replace(PREFIXED_SECRET, REDACTED)), cutToken).replaceAll(REDACTED, REDACTED_TEXT);
 }
 function cutToken(token) {
-  {
-    let mark = -1;
-    for (let i = 0; i < token.length; i++) {
-      if (token[i] === "?" || token[i] === "#") {
-        mark = i;
-        break;
-      }
+  let mark = -1;
+  for (let i = 0; i < token.length; i++) {
+    if (token[i] === "?" || token[i] === "#") {
+      mark = i;
+      break;
     }
-    if (mark < 0) return token.includes("@") ? withoutUserinfo(token) : token;
-    const wrapping = trailingWrapping(token);
-    const body = token.slice(0, token.length - wrapping.length);
-    const found = body.slice(-14).match(LOCATION)?.[0] ?? "";
-    const location = found && body.length - found.length > mark ? found : "";
-    return withoutUserinfo(token.slice(0, mark)) + location + wrapping;
   }
+  if (mark < 0) return token.includes("@") ? withoutUserinfo(token) : token;
+  const wrapping = trailingWrapping(token);
+  const body = token.slice(0, token.length - wrapping.length);
+  const found = body.slice(-14).match(LOCATION)?.[0] ?? "";
+  const location = found && body.length - found.length > mark ? found : "";
+  return withoutUserinfo(token.slice(0, mark)) + location + wrapping;
 }
 function hasQueryOrFragment(address) {
   return /[?#]/.test(address);

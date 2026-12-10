@@ -34,6 +34,7 @@ const html = `<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta name="ork-lab-analytics" content="off">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>What an anonymous error report keeps of an address</title>
 <meta name="description" content="Every whitespace token of an anonymous error report is cut at its first ? or #, and credentials are removed. The shipped function runs in this page.">

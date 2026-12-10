@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta name="ork-lab-analytics" content="off">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>What an anonymous error report keeps of an address</title>
 <meta name="description" content="Every whitespace token of an anonymous error report is cut at its first ? or #, and credentials are removed. The shipped function runs in this page.">
@@ -45,6 +46,7 @@ function hasConsent(request) {
   return new URL(request.url).searchParams.get("consent") === "1";
 }
 const SEARCH_TEXT_KEYS = /* @__PURE__ */ new Set(["query", "q", "search", "searchtext", "search_text", "term"]);
+const ERROR_TEXT_KEYS = /* @__PURE__ */ new Set(["message", "stack", "name"]);
 const ADDRESS_KEYS = /* @__PURE__ */ new Set(["path", "pathname", "url", "href", "page_url", "location", "referrer", "referer"]);
 const CAMPAIGN_KEYS = ["utm_source", "utm_medium", "utm_campaign"];
 const CAMPAIGN_SLUG = /^[A-Za-z0-9_-]{1,64}$/;
@@ -64,7 +66,30 @@ function anonymousAddress(address) {
   return query ? `${path}?${query}` : path;
 }
 function anonymousPath(path) {
-  return path.includes("@") ? withoutUserinfo(path) : path;
+  if (!path.includes("@") && !/%(?:25)*40/i.test(path)) return path;
+  return path.split("/").map((segment) => {
+    let decoded = segment;
+    for (let round = 0; round < 5; round++) {
+      let next;
+      try {
+        next = decodeURIComponent(decoded);
+      } catch {
+        break;
+      }
+      if (next === decoded) break;
+      decoded = next;
+    }
+    const at = decoded.lastIndexOf("@");
+    return at > 0 ? decoded.slice(at + 1) : segment;
+  }).join("/");
+}
+function anonymousReferrer(referrer) {
+  try {
+    const url = new URL(referrer);
+    if (url.origin !== "null") return `${url.origin}${anonymousPath(url.pathname)}`;
+  } catch {
+  }
+  return anonymousPath(addressWithoutQuery(referrer));
 }
 function addressWithoutQuery(address) {
   return address.split(/[?#]/)[0];
@@ -91,14 +116,20 @@ function withoutUserinfo(head) {
   }
   return out;
 }
-const REDACTED = "[redacted]";
-const PREFIXED_SECRET = /(?<![A-Za-z0-9])(?:ghp_|gho_|ghs_|ghu_|ghr_|github_pat_|npm_|sk-|sk_live_|sk_test_|xox[baprs]-)[A-Za-z0-9_-]{16,}/g;
-const KEY_PARTS = /* @__PURE__ */ new Set(["token", "key", "secret", "password", "passwd", "pwd", "auth", "authorization", "credential", "credentials", "apikey"]);
+const REDACTED = "redacted";
+const REDACTED_TEXT = "[redacted]";
+const PREFIXED_SECRET = /(?<![A-Za-z0-9])(?:(?:ghp_|gho_|ghs_|ghu_|ghr_|github_pat_|npm_|sk-|sk_live_|sk_test_|glpat-|xox[baprs]-)[A-Za-z0-9_-]{16,}|AKIA[0-9A-Z]{16})/g;
+const KEY_PARTS = /* @__PURE__ */ new Set(["token", "key", "secret", "password", "passwd", "pwd", "auth", "authorization", "credential", "credentials", "apikey", "session", "sessionid"]);
 const AUTH_SCHEMES = /* @__PURE__ */ new Set(["bearer", "basic", "digest", "negotiate", "token"]);
 const CREDENTIAL_LIKE = /^[A-Za-z0-9+/=._~-]{8,}$/;
 const NAME_CHAR = /[A-Za-z0-9_-]/;
+const JSON_PAIR = /("([A-Za-z0-9_-]{1,40})"\s*:\s*)(?:"(?:[^"\\]|\\.)*"|[^\s,}\]"{[][^\s,}\]"]*)/g;
+function redactJson(text) {
+  return text.replace(JSON_PAIR, (match, prefix, key) => isKeyName(key) ? `${prefix}"${REDACTED}"` : match);
+}
+const FUSED_HEADER = /^(?:proxy-)?authorization:/;
 function isKeyName(word) {
-  for (const part of word.toLowerCase().split(/[_-]/)) if (KEY_PARTS.has(part)) return true;
+  for (const part of word.replace(/([a-z0-9])([A-Z])/g, "$1_$2").toLowerCase().split(/[_-]/)) if (KEY_PARTS.has(part)) return true;
   return false;
 }
 function redactAssignments(token) {
@@ -114,6 +145,7 @@ function redactAssignments(token) {
     if (start === end || !isKeyName(token.slice(start, end))) continue;
     let value = i + 1;
     if (token[value] === '"' || token[value] === "'") value++;
+    if (token[value] === "{" || token[value] === "[") continue;
     let stop = value;
     while (stop < token.length && !` 	,;&"'}]>)`.includes(token[stop])) stop++;
     if (stop === value) continue;
@@ -143,31 +175,38 @@ function redactCredentials(text, next) {
     }
     if (state === "credential" || state === "value") return core.slice(0, start) + REDACTED + wrapping;
     if (state === "maybe" && CREDENTIAL_LIKE.test(word)) return core.slice(0, start) + REDACTED + wrapping;
+    const header = FUSED_HEADER.exec(lower);
+    if (header && header[0].length < lower.length) {
+      const rest = word.slice(header[0].length);
+      if (AUTH_SCHEMES.has(rest.toLowerCase())) {
+        pending = "credential";
+        return next(token);
+      }
+      return core.slice(0, start) + word.slice(0, header[0].length) + REDACTED + wrapping;
+    }
     if (lower === "authorization:" || lower === "proxy-authorization:") pending = "scheme";
-    else if (lower === "bearer" || lower === "basic") pending = "maybe";
+    else if (lower === "bearer" || lower === "basic" || lower === "bearer:" || lower === "basic:") pending = "maybe";
     else if (word.endsWith(":") && word.length > 1 && isKeyName(word.slice(0, -1))) pending = "value";
     return redactAssignments(next(token));
   });
 }
 function stripAddressDetails(text) {
-  return redactCredentials(text.replace(PREFIXED_SECRET, REDACTED), cutToken);
+  return redactCredentials(redactJson(text.replace(PREFIXED_SECRET, REDACTED)), cutToken).replaceAll(REDACTED, REDACTED_TEXT);
 }
 function cutToken(token) {
-  {
-    let mark = -1;
-    for (let i = 0; i < token.length; i++) {
-      if (token[i] === "?" || token[i] === "#") {
-        mark = i;
-        break;
-      }
+  let mark = -1;
+  for (let i = 0; i < token.length; i++) {
+    if (token[i] === "?" || token[i] === "#") {
+      mark = i;
+      break;
     }
-    if (mark < 0) return token.includes("@") ? withoutUserinfo(token) : token;
-    const wrapping = trailingWrapping(token);
-    const body = token.slice(0, token.length - wrapping.length);
-    const found = body.slice(-14).match(LOCATION)?.[0] ?? "";
-    const location = found && body.length - found.length > mark ? found : "";
-    return withoutUserinfo(token.slice(0, mark)) + location + wrapping;
   }
+  if (mark < 0) return token.includes("@") ? withoutUserinfo(token) : token;
+  const wrapping = trailingWrapping(token);
+  const body = token.slice(0, token.length - wrapping.length);
+  const found = body.slice(-14).match(LOCATION)?.[0] ?? "";
+  const location = found && body.length - found.length > mark ? found : "";
+  return withoutUserinfo(token.slice(0, mark)) + location + wrapping;
 }
 function hasQueryOrFragment(address) {
   return /[?#]/.test(address);
@@ -179,7 +218,8 @@ function withoutSearchText(value) {
     for (const [key, inner] of Object.entries(value)) {
       const name = key.toLowerCase();
       if (SEARCH_TEXT_KEYS.has(name)) continue;
-      out[key] = ADDRESS_KEYS.has(name) && typeof inner === "string" ? anonymousAddress(inner) : withoutSearchText(inner);
+      if (typeof inner === "string" && ERROR_TEXT_KEYS.has(name)) out[key] = stripAddressDetails(inner);
+      else out[key] = ADDRESS_KEYS.has(name) && typeof inner === "string" ? anonymousAddress(inner) : withoutSearchText(inner);
     }
     return out;
   }
@@ -212,6 +252,7 @@ export {
   anonymiseRequest,
   anonymousAddress,
   anonymousPath,
+  anonymousReferrer,
   hasConsent,
   hasQueryOrFragment,
   stripAddressDetails,
@@ -240,5 +281,5 @@ const CASES = [["a stack frame","at fn (https://orchestkit.dev/docs?q=review%20s
   draw();
 })();
 </script>
-<!-- ork-lab-chrome:start --><footer id="ork-lab-chrome" style="position:relative;z-index:2147483000;clear:both;box-sizing:border-box;width:100%;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 24px;margin:48px 0 0;padding:16px 24px;border:0;border-top:1px solid rgba(148,163,184,.25);background:#0d1017;color:#cbd5e1;font:14px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;text-align:left"><a href="/" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0;color:#f8fafc;font-weight:700">OrchestKit</a><nav aria-label="OrchestKit site" style="display:flex;flex-wrap:wrap;gap:8px 20px;margin:0;padding:0"><a href="/docs" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">Read the docs</a><a href="/docs/getting-started/installation" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">Install</a><a href="/docs/showcase/lab" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">More playgrounds</a><a href="https://github.com/yonatangross/orchestkit" rel="noopener" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">GitHub</a></nav></footer><script>(function(){var f=document.getElementById("ork-lab-chrome"),framed;try{framed=window.self!==window.top}catch(e){framed=true}if(framed){if(f)f.remove();return}var h=location.hostname;if(h==="localhost"||h==="127.0.0.1")return;try{var b=JSON.stringify({project_id:"orchestkit",events:[{name:"page_view",path:location.pathname,referrer:(document.referrer||"").split(/[?#]/)[0],timestamp:new Date().toISOString()}]});fetch("/api/analytics",{method:"POST",headers:{"Content-Type":"application/json"},body:b,keepalive:true,referrerPolicy:"no-referrer",credentials:"omit"}).catch(function(){return null});}catch(e){return null}})();</script><!-- ork-lab-chrome:end --></body>
+<!-- ork-lab-chrome:start --><footer id="ork-lab-chrome" style="position:relative;z-index:2147483000;clear:both;box-sizing:border-box;width:100%;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 24px;margin:48px 0 0;padding:16px 24px;border:0;border-top:1px solid rgba(148,163,184,.25);background:#0d1017;color:#cbd5e1;font:14px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;text-align:left"><a href="/" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0;color:#f8fafc;font-weight:700">OrchestKit</a><nav aria-label="OrchestKit site" style="display:flex;flex-wrap:wrap;gap:8px 20px;margin:0;padding:0"><a href="/docs" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">Read the docs</a><a href="/docs/getting-started/installation" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">Install</a><a href="/docs/showcase/lab" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">More playgrounds</a><a href="https://github.com/yonatangross/orchestkit" rel="noopener" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">GitHub</a></nav></footer><script>(function(){var f=document.getElementById("ork-lab-chrome"),framed;try{framed=window.self!==window.top}catch(e){framed=true}if(framed){if(f)f.remove();return}})();</script><!-- ork-lab-chrome:end --></body>
 </html>

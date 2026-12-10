@@ -10,6 +10,9 @@ import { stripAddressDetails, withConsentGate } from "@/lib/analytics-consent-ga
 const GH = `ghp_${"a1B2".repeat(9)}`;
 const NPM = `npm_${"Zz9y".repeat(9)}`;
 const SK = `sk-${"proj1234".repeat(5)}`;
+// Built at run time: a literal example key in a source file trips every secret scanner.
+const AWS = ["AKIA", "IOSFODNN7", "EXAMPLE"].join("");
+const GITLAB = ["glpat", "-", "abcdefghij0123456789"].join("");
 
 describe("stripAddressDetails redacts credential-shaped text", () => {
 	it.each([
@@ -31,6 +34,37 @@ describe("stripAddressDetails redacts credential-shaped text", () => {
 		["an npm token", `using ${NPM} now`, "using [redacted] now"],
 		["an OpenAI-style key", `key ${SK}`, "key [redacted]"],
 		["a GitHub token in a URL value", `https://x.test/a/${GH}`, "https://x.test/a/[redacted]"],
+		// Opus on a764569c, MUST 2: no space after the colon. The scheme stays, the credential goes.
+		["a fused Authorization:Bearer", "Authorization:Bearer secretvalue123", "Authorization:Bearer [redacted]"],
+		["a fused Proxy-Authorization:Basic", "Proxy-Authorization:Basic dXNlcjpwYXNzd29yZA==", "Proxy-Authorization:Basic [redacted]"],
+		["a fused header in lower case", "authorization:bearer secretvalue123", "authorization:bearer [redacted]"],
+		["a fused header with the credential itself", "Authorization:abc123def", "Authorization:[redacted]"],
+		["a fused header in a log line", "curl -H Authorization:Bearer secretvalue123 -X POST", "curl -H Authorization:Bearer [redacted] -X POST"],
+		["a Bearer colon form", "Bearer: eyJhbGciOiJIUzI1NiJ9.e30.sig", "Bearer: [redacted]"],
+		// Opus SHOULD 1: the usual JavaScript spellings.
+		["a camel-case access token", "accessToken=abcdef", "accessToken=[redacted]"],
+		["a camel-case refresh token with a colon", "refreshToken: abcdef", "refreshToken: [redacted]"],
+		["a camel-case client secret", "clientSecret=abc123", "clientSecret=[redacted]"],
+		["a camel-case JSON value", '{"accessToken":"abc123"}', '{"accessToken":"[redacted]"}'],
+		// Opus NITs: session names and two more token shapes.
+		["a session cookie value", "Cookie: session=abc123", "Cookie: session=[redacted]"],
+		["a session id", "sessionid=abc123def", "sessionid=[redacted]"],
+		["an AWS access key id", `using ${AWS} now`, "using [redacted] now"],
+		["a GitLab token", `${GITLAB} failed`, "[redacted] failed"],
+		// Codex on a764569c, MUST 3: JSON-shaped credentials, quoted values with spaces, a space after the colon.
+		["a JSON secret with a space after the colon", '{"secret": "sample"}', '{"secret": "[redacted]"}'],
+		["a JSON password of two words", '{"password":"two words"}', '{"password":"[redacted]"}'],
+		["a JSON password of two words and a space", '{"password": "two words here", "ok": 1}', '{"password": "[redacted]", "ok": 1}'],
+		["a JSON value with an escaped quote", '{"password":"a\\"b c"}', '{"password":"[redacted]"}'],
+		["a JSON number", '{"token": 12345}', '{"token": "[redacted]"}'],
+		["a JSON object under a credential name", '{"auth":{"secret":"s t"}}', '{"auth":{"secret":"[redacted]"}}'],
+		["a JSON authorization header value", '{"authorization": "Bearer abc def"}', '{"authorization": "[redacted]"}'],
+		// Codex NIT on a764569c: a secret inside the part of a token that the address cut removes leaves nothing behind.
+		["a prefixed secret in a query value", `why?value=${GH}`, "why"],
+		// The closing quote and brace are wrapping punctuation and stay, as they do for any token cut at a mark (x?{"a":"b"}).
+		["a JSON credential after a question mark", 'x?{"secret":"v w"}', 'x"}'],
+		["the control: the same token with no credential in it", 'x?{"a":"b"}', 'x"}'],
+		["a prefixed secret in a fragment", `/docs#${NPM}`, "/docs"],
 		["the Codex case, short", "/docs?q=aaaa Authorization: Bearer review_fixture", "/docs Authorization: Bearer [redacted]"],
 	])("%s", (_name, input, expected) => {
 		expect(stripAddressDetails(input)).toBe(expected);
@@ -48,6 +82,9 @@ describe("stripAddressDetails redacts credential-shaped text", () => {
 		["a word that ends in sk-", "task-abcdefghijklmnopqrstuv", "task-abcdefghijklmnopqrstuv"],
 		["sk- with a short tail", "sk-short", "sk-short"],
 		["a plain message", "TypeError: x is undefined", "TypeError: x is undefined"],
+		["JSON with no credential name", '{"name": "two words", "monkey": "x y", "keyboard": "us layout"}', '{"name": "two words", "monkey": "x y", "keyboard": "us layout"}'],
+		["a camel-case word with no credential in it", "monkeyBusiness=banana tokenizerName=bert", "monkeyBusiness=banana tokenizerName=bert"],
+		["AKIA with a short tail", "AKIA1234", "AKIA1234"],
 	])("the control: %s", (_name, input, expected) => {
 		expect(stripAddressDetails(input)).toBe(expected);
 	});
@@ -63,6 +100,11 @@ describe("the redaction is linear on adversarial input", () => {
 		["sk-", "sk-".repeat(33000)],
 		["ghp_", "ghp_".repeat(25000)],
 		["a-b_", "a-b_".repeat(25000)],
+		['"a":', '"a":'.repeat(25000)],
+		['"a" ', '"a" '.repeat(25000)],
+		['"secret":"', '"secret":"'.repeat(10000)],
+		["an unterminated JSON value", `"secret":"${"x".repeat(100000)}`],
+		['"a":"\\', '"a":"\\'.repeat(20000)],
 	])("a run of %s (100000 characters) takes well under 100 ms", (_name, input) => {
 		const start = performance.now();
 		stripAddressDetails(input);
