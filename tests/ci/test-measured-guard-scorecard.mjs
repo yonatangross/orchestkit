@@ -31,6 +31,21 @@ const CASE_FILES = [
 // The guard code the numbers are about: a change here after the scorecard ran makes the file stale (review M1).
 const GUARD_CODE = "src/hooks/src/entries/pretool.ts";
 const HOOKS_JSON = "src/hooks/hooks.json";
+// The runner every case goes through and the build that makes the bundle it runs against (review round 2, M3).
+const RUNNER_AND_BUILD = [
+  "src/hooks/bin/run-hook.mjs",
+  "src/hooks/bin/output-guard.mjs",
+  "src/hooks/esbuild.config.mjs",
+  "src/hooks/package.json",
+  "src/hooks/bun.lock",
+  "src/hooks/tsconfig.json",
+];
+// The two suites behind the required mutant control (round 2, S3). They are unit test files, so the exclusion of
+// *.test.ts must not hide them.
+const MUTANT_SUITES = [
+  "src/hooks/src/__tests__/integration/runner-egress-guard-deny.test.ts",
+  "src/hooks/src/__tests__/integration/runner-review-post-gate.test.ts",
+];
 // The controls scripts/ci/guard-scorecard.mjs names; the writer requires the two that can fail by name (review S1).
 const CONTROL_ORDINARY = "ordinary command passes through every guard (ls -la)";
 const CONTROL_MUTANT = "control mutants (deny loop skipped, every deny becomes allow) are killed";
@@ -109,7 +124,7 @@ function fixture({
   const dir = join(work, `repo-${counter}`);
   mkdirSync(dir, { recursive: true });
   git(dir, "init", "-q", "-b", "main");
-  for (const path of [...SCRIPTS, ...CASE_FILES, GUARD_CODE]) put(dir, path, `// ${path} v1\n`);
+  for (const path of [...SCRIPTS, ...CASE_FILES, GUARD_CODE, ...RUNNER_AND_BUILD, ...MUTANT_SUITES]) put(dir, path, `// ${path} v1\n`);
   put(dir, HOOKS_JSON, "{}\n");
   git(dir, "add", ".");
   git(dir, "commit", "-q", "-m", "c0");
@@ -414,6 +429,50 @@ check("M1 a guard registration change after the scorecard ran makes it stale (th
   }
   const harmless = fixture({ afterFiles: { "src/hooks/src/entries/other.test.ts": "// a unit test, not the guard\n", "docs/notes.md": "text\n" } });
   assert.equal(run(harmless.dir).status, 0, "control: a unit test file and a doc after the card ran must not make it stale");
+});
+
+// M3 (round 2): the runner and the build decide the numbers too. A change to either after the card ran, in a commit
+// that does not run the scorecard, must make the card stale.
+check("M3 an edit to the hook runner, the output guard or a build input after the card ran makes it stale", () => {
+  assert.equal(run(fixture().dir).status, 0, "control: the pair with no such edit must be written");
+  for (const path of RUNNER_AND_BUILD) {
+    const { dir } = fixture({ afterFiles: { [path]: `// ${path} replaced after the scorecard ran\n` } });
+    const refused = run(dir);
+    assert.notEqual(refused.status, 0, `${path} changed after the card ran and a record was written`);
+    assert.match(refused.stderr, /stale/, path);
+    assert.deepEqual(refused.files, [], path);
+  }
+});
+
+check("M3 the review scenario: the runner and output guard replaced in the same commit as the card", () => {
+  const { dir } = fixture({ afterFiles: {
+    "src/hooks/bin/run-hook.mjs": "// a runner that never ran a case\n",
+    "src/hooks/bin/output-guard.mjs": "// an output guard that drops deny verdicts\n",
+  } });
+  const refused = run(dir);
+  assert.notEqual(refused.status, 0, "a record said measured at a commit whose runner never ran a case");
+  assert.deepEqual(refused.files, []);
+});
+
+// S3 (round 2): the suites behind the mutant control are evidence too.
+check("S3 weakening a mutant control suite after the card ran makes it stale, while another unit test does not", () => {
+  for (const path of MUTANT_SUITES) {
+    const { dir } = fixture({ afterFiles: { [path]: `// ${path} with an it.skip\n` } });
+    const refused = run(dir);
+    assert.notEqual(refused.status, 0, `${path} was weakened after the card ran and a record was written`);
+    assert.match(refused.stderr, /stale/, path);
+    assert.deepEqual(refused.files, [], path);
+  }
+  const other = fixture({ afterFiles: { "src/hooks/src/__tests__/unit/unrelated.test.ts": "// unrelated unit test\n" } });
+  assert.equal(run(other.dir).status, 0, "control: an unrelated unit test must not stale the card");
+});
+
+// N6 (round 2): the case count message names the instrument, not only the scripts.
+check("N6 a different case count with the same instrument says the instrument is the same", () => {
+  const { dir } = fixture({ after: card({ egress: { n: 12, hit: 12 } }), guardAfter: "v1" });
+  const refused = run(dir);
+  assert.notEqual(refused.status, 0);
+  assert.match(refused.stderr, /while the instrument is the same/);
 });
 
 // M2: the cases are the instrument. Swapping cases with the scripts unchanged must not look like one instrument.

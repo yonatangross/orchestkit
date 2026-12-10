@@ -12,8 +12,8 @@
 //
 // The file is a cached artifact, not a measurement at the commit that holds it, so a number counts as measured at a
 // commit only when the scorecard's own sha field names a commit in this repository whose inputs (the instrument
-// files, the guard code under src/hooks/src without its unit tests, and src/hooks/hooks.json) equal that commit's
-// inputs. A stale card, a card from an unknown commit (a squash merge makes the commit unreachable) or a card with
+// files, the guard code under src/hooks/src without its unit tests, the runner and build under src/hooks, the two
+// mutant control suites, and src/hooks/hooks.json) equal that commit's inputs. A stale card, a card from an unknown commit (a squash merge makes the commit unreachable) or a card with
 // no sha is refused: that is the honest outcome, not a gap to work around.
 //
 // Nothing is written unless, at BOTH commits, the scorecard has schema 1, valid true, mutants measured, the two
@@ -41,10 +41,30 @@ const INSTRUMENT_FILES = [
   "src/hooks/src/__tests__/fixtures/negative-corpus.ts",
   "tests/hooks/run-hook-with-dist.mjs",
 ];
-// What the numbers are about: the guard code. A change here after the scorecard ran makes the card stale. Unit test
-// files are left out so that editing a test does not stale a card; the registration file is in, because a change that
-// unregisters a guard does not run the scorecard on a pull request at all.
-const FRESHNESS_PATHS = [...INSTRUMENT_FILES, "src/hooks/src", ":(exclude,glob)src/hooks/src/**/*.test.ts", "src/hooks/hooks.json"];
+// What the numbers are about: the guard code, the runner every case goes through (src/hooks/bin imports the output
+// guard that shapes the deny verdict) and the build that makes the bundle the cases run against. A change to any of
+// them after the scorecard ran makes the card stale. Unit test files are left out so that editing a test does not
+// stale a card, and the registration file is in, because a change that unregisters a guard does not run the
+// scorecard on a pull request at all; the same goes for the build inputs, which are not in the scorecard workflow's
+// path filter either.
+const FRESHNESS_PATHS = [
+  ...INSTRUMENT_FILES,
+  "src/hooks/src",
+  ":(exclude,glob)src/hooks/src/**/*.test.ts",
+  "src/hooks/hooks.json",
+  "src/hooks/bin",
+  "src/hooks/esbuild.config.mjs",
+  "src/hooks/package.json",
+  "src/hooks/bun.lock",
+  "src/hooks/tsconfig.json",
+];
+// The two suites behind the required mutant control. They are unit test files, and a git exclude pathspec beats any
+// positive one, so they are compared in a second pass with no exclusion.
+const MUTANT_CONTROL_SUITES = [
+  "src/hooks/src/__tests__/integration/runner-egress-guard-deny.test.ts",
+  "src/hooks/src/__tests__/integration/runner-review-post-gate.test.ts",
+];
+const FRESHNESS_PASSES = [FRESHNESS_PATHS, MUTANT_CONTROL_SUITES];
 // The two controls that can fail. A scorecard from an older or edited producer that drops either proves nothing.
 const REQUIRED_CONTROLS = [
   "ordinary command passes through every guard (ls -la)",
@@ -120,11 +140,13 @@ function requireFresh(repo, sha, cardSha, where) {
   } catch {
     return fail(`the scorecard at ${where} gives sha ${cardSha}, which is not a commit in this repository (a squash merge removes it), so it cannot be shown to be measured at ${sha.slice(0, 10)}`);
   }
-  try {
-    git(repo, ["diff", "--quiet", measured, sha, "--", ...FRESHNESS_PATHS]);
-  } catch (error) {
-    if (error.status === 1) return fail(`the scorecard at ${where} is stale: the guard code or the instrument changed between the commit it was run at (${cardSha}) and ${sha.slice(0, 10)}, so its numbers are not measured at that commit`);
-    return fail(`could not compare ${cardSha} with ${sha.slice(0, 10)} (${String(error.message).split("\n")[0]}), so nothing was measured`);
+  for (const paths of FRESHNESS_PASSES) {
+    try {
+      git(repo, ["diff", "--quiet", measured, sha, "--", ...paths]);
+    } catch (error) {
+      if (error.status === 1) return fail(`the scorecard at ${where} is stale: the guard code, the runner, the build or the instrument changed between the commit it was run at (${cardSha}) and ${sha.slice(0, 10)}, so its numbers are not measured at that commit`);
+      return fail(`could not compare ${cardSha} with ${sha.slice(0, 10)} (${String(error.message).split("\n")[0]}), so nothing was measured`);
+    }
   }
 }
 
@@ -187,7 +209,7 @@ function build() {
   const digest = instrumentDigest(repo, afterSha);
   if (options.rebaselined === true && digestBefore === digest) fail("--rebaselined was given but the instrument is the same at both commits, so this is not a re-baseline. No record written.");
   if (before.n !== after.n && digestBefore === digest) {
-    fail(`the case count differs (${before.n} then ${after.n}) while the scorecard scripts are the same, so the file does not match its instrument. No record written.`);
+    fail(`the case count differs (${before.n} then ${after.n}) while the instrument is the same, so the file does not match its instrument. No record written.`);
   }
 
   const measuredAt = new Date().toISOString().replace(/\.\d+Z$/, "Z");
