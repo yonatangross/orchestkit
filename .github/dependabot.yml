@@ -132,29 +132,8 @@ updates:
           - "patch"
     open-pull-requests-limit: 5
 
-  # ── npm: src/mcp-server (@orchestkit/mcp-server) ────────────────────
-  - package-ecosystem: "npm"
-    directory: "/src/mcp-server"
-    # 14-day package-age floor (org ruling 2026-11-02): Dependabot waits
-    # 14 days after a release before it proposes the bump. Security
-    # updates are not delayed. The semver-specific keys are left unset on
-    # purpose, so major, minor and patch all use default-days.
-    cooldown:
-      default-days: 14
-    schedule:
-      interval: "weekly"
-      day: "monday"
-    commit-message:
-      prefix: "chore"
-      include: "scope"
-    labels:
-      - "dependencies"
-    groups:
-      npm-minor-patch:
-        update-types:
-          - "minor"
-          - "patch"
-    open-pull-requests-limit: 5
+  # src/mcp-server moved to bun.lock (Bun move, step 4): Renovate owns it (renovate.json);
+  # the docker entry below still bumps the pinned node and bun images in the Dockerfile.
 
   # ── npm: orchestkit-demos (Remotion render tree, used by release-video.yml) ──
   # Tracked tree the npm-audit gate intentionally does NOT cover (gating a
