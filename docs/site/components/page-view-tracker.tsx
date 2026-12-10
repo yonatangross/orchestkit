@@ -9,7 +9,7 @@
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef } from "react";
 import { hasFullConsent } from "@/lib/analytics-consent";
-import { addressWithoutQuery } from "@/lib/analytics-consent-gate";
+import { addressWithoutQuery, anonymousPath } from "@/lib/analytics-consent-gate";
 import { sendAnalytics } from "@/lib/analytics-transport";
 
 const FLUSH_INTERVAL_MS = 5000;
@@ -28,7 +28,7 @@ export function PageViewTracker({ projectId }: { projectId: string }) {
 		// An entry queued while the visitor had allowed analytics keeps its full referrer only if they still have at
 		// the moment of the flush; after Decline or a privacy signal it is cut like an anonymous one.
 		const fullConsent = hasFullConsent();
-		const events = fullConsent ? queued : queued.map((e) => ({ ...e, referrer: addressWithoutQuery(e.referrer) }));
+		const events = fullConsent ? queued : queued.map((e) => ({ ...e, path: anonymousPath(e.path), referrer: addressWithoutQuery(e.referrer) }));
 		sendAnalytics(JSON.stringify({ project_id: projectId, events }), fullConsent, PAGE_VIEW_ENDPOINT);
 	}, [projectId]);
 
@@ -36,7 +36,7 @@ export function PageViewTracker({ projectId }: { projectId: string }) {
 		const referrer = typeof document === "undefined" ? "" : document.referrer;
 		queueRef.current.push({
 			name: "page_view",
-			path: pathname,
+			path: hasFullConsent() ? pathname : anonymousPath(pathname),
 			referrer: hasFullConsent() ? referrer : addressWithoutQuery(referrer),
 			timestamp: new Date().toISOString(),
 		});

@@ -8,7 +8,7 @@
 // before_send of the cookieless client only (lib/posthog-loader.ts); the consented client is not touched.
 // Enforced by __tests__/posthog-anonymous.test.ts and __tests__/posthog-anonymous-loader.test.ts.
 
-import { addressWithoutQuery } from "@/lib/analytics-consent-gate";
+import { addressWithoutQuery, withoutUserinfo } from "@/lib/analytics-consent-gate";
 
 /** $current_url, $referrer, $session_entry_url, $session_entry_referrer, $initial_current_url, $initial_referrer. */
 const ADDRESS_KEY = /(?:url|referrer)$/;
@@ -26,7 +26,7 @@ function clean(bag: Record<string, unknown>): Record<string, unknown> {
 			changed = true;
 			continue;
 		}
-		const next = ADDRESS_KEY.test(key) && typeof value === "string" ? addressWithoutQuery(value) : value;
+		const next = ADDRESS_KEY.test(key) && typeof value === "string" ? withoutUserinfo(addressWithoutQuery(value)) : value;
 		if (next !== value) changed = true;
 		out[key] = next;
 	}
