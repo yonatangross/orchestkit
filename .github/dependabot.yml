@@ -286,7 +286,7 @@ updates:
       include: "scope"
     labels:
       - "dependencies"
-    # Grouping across the five mods (group-by is documented at
+    # Grouping across the mods listed above (group-by is documented at
     # https://docs.github.com/en/code-security/reference/supply-chain-security/dependabot-options-reference ):
     # without `group-by`, a group is formed per directory, so one @types/node
     # major opened five PRs (one per mod). `group-by: dependency-name` makes ONE
