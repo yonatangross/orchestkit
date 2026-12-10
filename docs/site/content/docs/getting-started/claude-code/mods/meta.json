@@ -3,7 +3,6 @@
   "icon": "Puzzle",
   "pages": [
     "index",
-    "promote-lights",
     "secrets-veil",
     "memory-lens",
     "prompt-enhancer"

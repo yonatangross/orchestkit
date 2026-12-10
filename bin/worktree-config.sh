@@ -93,7 +93,6 @@ SYMLINK_DIRS=(
 # other, so a new workspace cannot be added silently.
 #   docs/stubs/analytics-stub                        build-time stub, no install
 #   mods/memory-lens                                 mod dev workspace, own vitest deps
-#   mods/promote-lights                              mod dev workspace, own vitest deps
 #   mods/prompt-enhancer                             mod dev workspace, own vitest deps
 #   mods/secrets-veil                                mod dev workspace, own vitest deps
 #   packages/cli                                     published package, not installed here
@@ -106,7 +105,6 @@ EXEMPT_ROOTS=(
     "docs/stubs/analytics-stub"
     "mods/lesson-cards"
     "mods/memory-lens"
-    "mods/promote-lights"
     "mods/prompt-enhancer"
     "mods/secrets-veil"
     "packages/cli"

@@ -178,17 +178,12 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
   {
     "url": "/docs/getting-started/claude-code/mods",
     "title": "Claude Code extras: mods",
-    "description": "Four optional mods for Claude Code: CI lights above the prompt, secret masking, memory recall and a prompt rewriter. They run only in Claude Code."
+    "description": "Three optional mods for Claude Code: secret masking, memory recall and a prompt rewriter. They run only in Claude Code."
   },
   {
     "url": "/docs/getting-started/claude-code/mods/memory-lens",
     "title": "memory-lens",
     "description": "A Claude Code mod that recalls the few memories related to each prompt you send and gives them to the model as one context entry, with nothing drawn in the pane."
-  },
-  {
-    "url": "/docs/getting-started/claude-code/mods/promote-lights",
-    "title": "promote-lights",
-    "description": "A Claude Code mod that draws CI status lights above the prompt while a promote pull request is open, or for any PR you point it at with /lights watch."
   },
   {
     "url": "/docs/getting-started/claude-code/mods/prompt-enhancer",
