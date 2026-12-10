@@ -24,7 +24,7 @@ Brainstorm agents optimize for technical elegance, not team reality. Without a c
 | 5. Enterprise | Level 5 | Full range available |
 | 6. Open Source | Level 3 | No infrastructure assumptions |
 
-These ceilings align with the `scope-appropriate-architecture` skill and `assess` skill complexity scoring (Level 1-5).
+These ceilings align with the tier ceilings in `implement/references/tier-classification.md` and `assess` skill complexity scoring (Level 1-5).
 
 ## Rules
 

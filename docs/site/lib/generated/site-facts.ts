@@ -3,8 +3,8 @@
 
 export const SITE_FACTS = {
   "skills": {
-    "total": 58,
-    "invocable": 37
+    "total": 51,
+    "invocable": 38
   },
   "agents": {
     "total": 29,
@@ -28,17 +28,21 @@ export const SITE_FACTS = {
     "tavily": 2
   },
   "hooks": {
-    "total": 6,
-    "global": 4,
+    "total": 10,
+    "global": 8,
     "agent": 0,
     "skill": 2,
-    "events": 3,
+    "events": 7,
     "http": 0,
     "async": 0,
     "once": 0,
-    "shipped": 4,
-    "shippedEvents": 3,
+    "shipped": 8,
+    "shippedEvents": 7,
     "byEvent": {
+      "SessionStart": 1,
+      "SessionEnd": 1,
+      "PreCompact": 1,
+      "Stop": 1,
       "PreToolUse": 1,
       "Elicitation": 1,
       "PostToolUse": 2
@@ -58,21 +62,25 @@ export const FACT_VALUES = {
   "agents.byModel.opus": 4,
   "agents.byModel.sonnet": 18,
   "agents.total": 29,
-  "commands": 37,
-  "hooks": 6,
+  "commands": 38,
+  "hooks": 10,
   "hooks.agent": 0,
   "hooks.async": 0,
   "hooks.byEvent.Elicitation": 1,
   "hooks.byEvent.PostToolUse": 2,
+  "hooks.byEvent.PreCompact": 1,
   "hooks.byEvent.PreToolUse": 1,
-  "hooks.events": 3,
-  "hooks.global": 4,
+  "hooks.byEvent.SessionEnd": 1,
+  "hooks.byEvent.SessionStart": 1,
+  "hooks.byEvent.Stop": 1,
+  "hooks.events": 7,
+  "hooks.global": 8,
   "hooks.http": 0,
   "hooks.once": 0,
-  "hooks.shipped": 4,
-  "hooks.shippedEvents": 3,
+  "hooks.shipped": 8,
+  "hooks.shippedEvents": 7,
   "hooks.skill": 2,
-  "hooks.total": 6,
+  "hooks.total": 10,
   "mcpGrant.21st-dev-magic": 2,
   "mcpGrant.context7": 25,
   "mcpGrant.memory": 1,
@@ -81,11 +89,11 @@ export const FACT_VALUES = {
   "mcpGrant.tavily": 4,
   "mcpOnly.context7": 19,
   "mcpOnly.tavily": 2,
-  "ork": 58,
-  "references": 21,
-  "skills": 58,
-  "skills.invocable": 37,
-  "skills.total": 58
+  "ork": 51,
+  "references": 13,
+  "skills": 51,
+  "skills.invocable": 38,
+  "skills.total": 51
 } as const;
 
 export type FactKey = keyof typeof FACT_VALUES;

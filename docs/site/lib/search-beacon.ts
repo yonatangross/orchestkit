@@ -16,8 +16,9 @@
 //
 // Fail-open everywhere: a beacon must never throw or block the dialog.
 
-import { REF_COOKIE, analyticsEndpoint, hasFullConsent } from "@/lib/analytics-consent";
+import { REF_COOKIE, hasFullConsent } from "@/lib/analytics-consent";
 import { anonymousAddress } from "@/lib/analytics-consent-gate";
+import { sendAnalytics } from "@/lib/analytics-transport";
 import { mirrorToPostHog } from "@/lib/posthog-mirror";
 import { truncateQuery } from "@/lib/search-relevance";
 
@@ -60,36 +61,9 @@ function send(name: string, allProps: EventProps, mirrorProps: EventProps = allP
 				},
 			],
 		});
-		// Both transports survive the page unload that a result click starts.
-		// Anonymous (no choice, Decline, Do Not Track, Global Privacy Control): a fetch
-		// with keepalive and a request referrerPolicy of no-referrer, never sendBeacon,
-		// because sendBeacon takes no policy option and would carry the document's
-		// Referer, query string included (/docs?q=x). Allowed: exactly as before, a
-		// sendBeacon where there is one, else a plain keepalive fetch, default policy.
-		if (!fullConsent) {
-			void fetch(analyticsEndpoint(), {
-				method: "POST",
-				headers: { "Content-Type": "application/json" },
-				body,
-				keepalive: true,
-				referrerPolicy: "no-referrer",
-			}).catch(() => {});
-		} else if (
-			typeof navigator !== "undefined" &&
-			typeof navigator.sendBeacon === "function"
-		) {
-			navigator.sendBeacon(
-				analyticsEndpoint(),
-				new Blob([body], { type: "application/json" }),
-			);
-		} else {
-			void fetch(analyticsEndpoint(), {
-				method: "POST",
-				headers: { "Content-Type": "application/json" },
-				body,
-				keepalive: true,
-			}).catch(() => {});
-		}
+		// Both transports survive the page unload that a result click starts; which one
+		// carries it follows consent (lib/analytics-transport.ts).
+		sendAnalytics(body, fullConsent);
 		// Mirror AFTER the first-party send, so PostHog can never be the reason
 		// the authoritative sink misses an event.
 		mirrorToPostHog(name, mirrorProps);

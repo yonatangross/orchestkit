@@ -2,8 +2,8 @@
 
 Extends the unified scoring framework with Visual as the 8th dimension.
 
-> **Canonical source**: `quality-gates/references/unified-scoring-framework.md`
-> Load: `Read("${CLAUDE_PLUGIN_ROOT}/skills/quality-gates/references/unified-scoring-framework.md")`
+> **Canonical source**: `assess/references/unified-scoring-framework.md`
+> Load: `Read("${CLAUDE_PLUGIN_ROOT}/skills/assess/references/unified-scoring-framework.md")`
 
 ## verify-Specific Extensions
 

@@ -1,6 +1,8 @@
 import type { ChangelogEntry } from "@/lib/generated/changelog-data";
 import {
   HOW_TO_READ,
+  IMPACT_ORDER,
+  RELEASE_IMPACT,
   formatChangelogDate,
   releaseItemCount,
 } from "@/lib/changelog-format";
@@ -17,6 +19,28 @@ export function ChangelogLegend() {
           <span aria-hidden="true">{item.glyph}</span>
           <span className="font-medium text-fd-foreground">{item.label}</span>
           <span className="text-fd-muted-foreground">{item.hint}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** V4: the impact tiers of a reviewed release. Color, emoji and word together. */
+export function ImpactLegend() {
+  return (
+    <ul
+      aria-label="Release impact tiers"
+      className="flex list-none flex-wrap gap-x-6 gap-y-2 p-0 text-[13px]"
+    >
+      {IMPACT_ORDER.map((k) => (
+        <li key={k} className="flex items-center gap-2">
+          <span
+            aria-hidden="true"
+            className="h-3 w-3 rounded-[3px]"
+            style={{ background: RELEASE_IMPACT[k].swatch }}
+          />
+          <span aria-hidden="true">{RELEASE_IMPACT[k].emoji}</span>
+          <span className="font-medium text-fd-foreground">{RELEASE_IMPACT[k].label}</span>
         </li>
       ))}
     </ul>

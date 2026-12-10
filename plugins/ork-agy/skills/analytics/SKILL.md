@@ -2,7 +2,7 @@
 name: analytics
 license: MIT
 compatibility: "Claude Code 2.1.336+."
-description: "Local OrchestKit usage analytics: agent and skill frequency, hook timing, session replay, cost estimates, model delegation trends. Use when reviewing usage, performance or costs."
+description: "Local OrchestKit usage analytics: agent and skill frequency, hook timing, session replay, cost estimates. Use when reviewing usage, performance or costs."
 argument-hint: "[agents|models|skills|hooks|teams|session|cost|trends|summary|outcomes]"
 context: inherit
 user-invocable: false

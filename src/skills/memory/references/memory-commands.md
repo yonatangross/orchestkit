@@ -2,32 +2,22 @@
 
 Complete usage, flags, and output format details for each `/ork:memory` subcommand.
 
-## `search` - Search Knowledge Graph
+## `search` - Search Memory Files
 
-Search past decisions, patterns, and entities from the knowledge graph.
+Search the memory files by keyword. Native memory files are the store; the graph is an optional extra.
 
 **Usage:**
 ```bash
-/ork:memory search <query>                    # Search knowledge graph
-/ork:memory search --category <cat> <query>   # Filter by category
+/ork:memory search <query>                    # Search memory files
+/ork:memory search --category <cat> <query>   # Filter by category tag
 /ork:memory search --limit <n> <query>        # Limit results (default: 10)
-/ork:memory search --agent <agent-id> <query> # Filter by agent scope
-/ork:memory search --global <query>           # Search cross-project best practices
+/ork:memory search --agent <agent-id> <query> # Filter by agent tag
+/ork:memory search --global <query>           # Search ~/.claude/memory instead
 ```
 
-**Flags:**
-
-| Flag | Behavior |
-|------|----------|
-| (default) | Search graph |
-| `--limit <n>` | Max results (default: 10) |
-| `--category <cat>` | Filter by category |
-| `--agent <agent-id>` | Filter results to a specific agent's memories |
-| `--global` | Search cross-project best practices |
+**How it runs:** `node ${CLAUDE_SKILL_DIR}/scripts/native-memory.mjs search <query> [--category c] [--agent a] [--limit n] [--dir <path>]`. Each query word scores 2 when it is in the file's name or description and 1 when it is only in the body; results sort by score, then newest first. An empty query lists the newest files. If a memory MCP server is configured, also call `mcp__memory__search_nodes` and show those rows under a `[GRAPH]` label after the file rows.
 
 **Context-Aware Result Limits:**
-
-Result limits automatically adjust based on `context_window.used_percentage`:
 
 | Context Usage | Default Limit | Behavior |
 |---------------|---------------|----------|
@@ -35,36 +25,14 @@ Result limits automatically adjust based on `context_window.used_percentage`:
 | 70-85% | 5 results | Reduced, summarized results |
 | >85% | 3 results | Minimal with "more available" hint |
 
-**Search Workflow:**
-
-1. Parse flags (--category, --limit, --agent, --global)
-2. Build filters from flags:
-   ```
-   Check for --category <cat> flag -> metadata.category: "<cat>"
-   Check for --agent <agent-id> flag -> agent_id: "ork:{agent-id}"
-   Check for --global flag -> user_id: "orchestkit-global-best-practices"
-   ```
-3. Search knowledge graph via `mcp__memory__search_nodes`:
-   ```json
-   { "query": "user's search query" }
-   ```
-
-**Entity Types to Look For:**
-- `Technology`: Tools, frameworks, databases (pgvector, PostgreSQL, React)
-- `Agent`: OrchestKit agents (database-engineer, backend-system-architect)
-- `Pattern`: Named patterns (cursor-pagination, connection-pooling)
-- `Decision`: Architectural decisions
-- `Project`: Project-specific context
-- `AntiPattern`: Failed patterns
-
-**Result Formats:**
+**Result Format:**
 
 ```
 Found {count} results matching "{query}":
 
-[GRAPH] {entity_name} ({entity_type})
-   -> {relation1} -> {target1}
-   Observations: {observation1}, {observation2}
+[FILE] {name} ({type}, {category})
+   {description}
+   {path}
 ```
 
 No results:
@@ -74,46 +42,35 @@ No results found matching "{query}"
 Try:
 - Broader search terms
 - /ork:memory remember to store new decisions
-- --global flag to search cross-project best practices
+- --global flag to search cross-project memory
 ```
 
 ---
 
 ## `load` - Load Session Context
 
-Auto-load relevant memories at session start from knowledge graph.
+Show the memory index so the session starts from what was recorded.
 
-**Usage:**
 ```bash
-/ork:memory load              # Load all relevant context
-/ork:memory load --project    # Project-specific only
-/ork:memory load --global     # Include global best practices
+/ork:memory load              # Show MEMORY.md and the file count
+/ork:memory load --global     # The same for ~/.claude/memory
 ```
 
-**What it loads:**
-1. Recent decisions from `.claude/memory/decisions.jsonl`
-2. Active project context
-3. Agent-specific memories (if in agent context)
-4. Global best practices (if --global)
+Runs `native-memory.mjs load`. Claude Code already loads `MEMORY.md` at session start (first 200 lines or 25KB); `load` is for a mid-session read or for a directory it does not load. Topic files are read on demand with Read.
 
 ---
 
-## `history` - Decision Timeline
+## `history` - Memory Timeline
 
-Visualize architecture decisions over time, tracking evolution and rationale.
+Memory files by modified date, newest first.
 
-**Usage:**
 ```bash
-/ork:memory history                    # Show recent decisions
-/ork:memory history --category <cat>   # Filter by category
+/ork:memory history                    # Recent memories
+/ork:memory history --category <cat>   # Filter by category tag
 /ork:memory history --since 7d         # Last 7 days
-/ork:memory history --mermaid          # Output as Mermaid timeline
 ```
 
-**Output formats:**
-- Table view (default)
-- Mermaid timeline diagram (--mermaid)
-- JSON (--json)
+Runs `native-memory.mjs history [--since 7d] [--category c] [--limit n]`. Output is a table: date, type, name, description.
 
 ---
 
@@ -139,16 +96,20 @@ Render the local knowledge graph as a Mermaid diagram. See [mermaid-patterns.md]
 
 ## `status` - Memory Health Check
 
-Show memory system status and health.
-
-**Usage:**
 ```bash
 /ork:memory status
 ```
 
-**Output:**
+Runs `native-memory.mjs status`. Output:
+
 ```
-Memory System Status:
-  Graph Memory:  healthy (42 decisions, 0 corrupt)
-  Queue Depth:   3 pending
+Memory Status:
+  Directory:      ~/.claude/projects/<project>/memory
+  Files:          42 (project 30, feedback 8, user 3, reference 1)
+  Written by us:  12
+  Index:          61 lines, 7.2 KB (limit 200 lines or 25 KB)
+  Not indexed:    user_stray.md
+  Dangling index: gone.md
 ```
+
+`overBudget: true` means the tail of the index is dropped on load; run `/ork:memory dream`.

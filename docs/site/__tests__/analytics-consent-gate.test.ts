@@ -8,6 +8,7 @@ import {
 	IDENTIFYING_HEADERS,
 	anonymiseRequest,
 	anonymousAddress,
+	stripAddressDetails,
 	hasConsent,
 	withConsentGate,
 } from "@/lib/analytics-consent-gate";
@@ -302,6 +303,77 @@ describe("anonymousAddress keeps utm_source, utm_medium and utm_campaign slugs a
 		);
 		expect(JSON.parse(seen[0].body).events[0].path).toBe("/docs?utm_campaign=launch");
 		expect(seen[0].body).not.toContain("PRIVATE");
+	});
+});
+
+// Error messages and stacks hold page addresses (lib/analytics-consent-gate.ts stripAddressDetails). Chromium does not
+// percent-encode ")" in a query, and some messages name a path with no scheme.
+describe("stripAddressDetails", () => {
+	it.each([
+		["a plain frame", "at fn (https://x.test/docs?q=a:12:5)", "at fn (https://x.test/docs:12:5)"],
+		["a bare frame", "at https://x.test/docs?q=a:12:5", "at https://x.test/docs:12:5"],
+		["a query that holds a closing parenthesis", "at fn (https://x.test/docs?q=CUR)RENT:1:2)", "at fn (https://x.test/docs:1:2)"],
+		["a query with parentheses on both sides", "at https://x.test/docs?q=(a)(b)#F", "at https://x.test/docs"],
+		["a fragment", "at fn (https://x.test/docs#SECRET:7:1)", "at fn (https://x.test/docs:7:1)"],
+		["a path with no scheme", "failed to fetch /api/search?q=CURRENT&z=1", "failed to fetch /api/search"],
+		["a path with no scheme and a fragment", "bad link /docs/page#SECRET here", "bad link /docs/page here"],
+		["a message with two addresses", "from https://a.test/x?q=1 to /b?q=2", "from https://a.test/x to /b"],
+		["no address at all", "TypeError: x is undefined", "TypeError: x is undefined"],
+		["a ratio that is not an address", "took 3/4 of the time?", "took 3/4 of the time?"],
+		// Chromium does not encode an apostrophe or a parenthesis in a path: the cut is from the start of the address to
+		// the end of the token (a space), not at the first punctuation mark.
+		// A number after a colon in a query is data, not a source location: a stack frame has line AND column.
+		["one number after a colon in a query", "Cannot load [https://review.test/docs?booking=room:734981]", "Cannot load [https://review.test/docs]"],
+		["one number after a colon in a fragment", "see /docs#sec:12 now", "see /docs now"],
+		["a line and a column are kept", "at run (https://review.test/a.js?v=3:120:45)", "at run (https://review.test/a.js:120:45)"],
+		["an apostrophe in the path, in a stack frame", "Error: inline failure\n    at https://x.test/docs/what's-new?q=CURRENT&utm_source=news#F:12:5", "Error: inline failure\n    at https://x.test/docs/what's-new:12:5"],
+		["a parenthesis in a relative path, in a message", "Cannot load /docs/guide(v2)?q=CURRENT&utm_source=news#F", "Cannot load /docs/guide(v2)"],
+		["a relative path with a parenthesis inside parentheses", "(see /docs/guide(v2)?q=1)", "(see /docs/guide(v2))"],
+		["a quoted relative path with an apostrophe", "bad '/docs/what's-new?q=1' here", "bad '/docs/what's-new' here"],
+		["a quoted address", 'failed "https://x.test/a?q=1" twice', 'failed "https://x.test/a" twice'],
+		// A path token is cut whatever character comes before it, not only after a space, a quote or "(".
+		["after an equals sign", "url=/docs?q=CURRENT", "url=/docs"],
+		["in square brackets", "[/docs?q=CURRENT#F]", "[/docs]"],
+		["in backticks", "`/docs?q=1` failed", "`/docs` failed"],
+		["after a colon", "path:/docs?q=CURRENT", "path:/docs"],
+		["in a Next.js redirect digest", "NEXT_REDIRECT;replace;/docs?q=CURRENT;307;", "NEXT_REDIRECT;replace;/docs;"],
+		["after a comma in braces", '{from:"x",to:/docs?q=1}', '{from:"x",to:/docs}'],
+		["a host and a path with no scheme", "orchestkit.dev/docs?q=CURRENT", "orchestkit.dev/docs"],
+		["a host, a port and a path with no scheme", "see orchestkit.dev:3000/docs?q=1 now", "see orchestkit.dev:3000/docs now"],
+		["a version and a fraction are not addresses", "v1.2/3? and/or? 3/4?", "v1.2/3? and/or? 3/4?"],
+		// Any token that holds a slash or a dotted host before its first ? or #, whatever stands before the slash, is cut there.
+		["a relative path with a dot", "./docs?q=CURRENT", "./docs"],
+		["a relative path with two dots", "../docs?q=CURRENT#F", "../docs"],
+		["an alias prefix", "@/docs?q=CURRENT", "@/docs"],
+		["a glob prefix", "*/docs?q=CURRENT", "*/docs"],
+		["a bang prefix", "!/docs?q=CURRENT", "!/docs"],
+		["an ampersand prefix", "&/docs?q=CURRENT", "&/docs"],
+		["a plus prefix", "+/docs?q=CURRENT", "+/docs"],
+		["a tilde prefix", "~/docs?q=CURRENT", "~/docs"],
+		["a backslash prefix", "\\/docs?q=CURRENT", "\\/docs"],
+		["curly quotes", "\u201c/docs?q=CURRENT\u201d", "\u201c/docs\u201d"],
+		["an arrow prefix", "\u2192/docs?q=CURRENT", "\u2192/docs"],
+		["a host with no path", "orchestkit.dev?q=CURRENT", "orchestkit.dev"],
+		["localhost with a port and a path", "localhost:3000/docs?q=CURRENT", "localhost:3000/docs"],
+		["a plain word with a question mark is not an address", "why?now it fails", "why?now it fails"],
+		["an address at the end of a sentence", "could not open https://x.test/a?q=1.", "could not open https://x.test/a."],
+		["an address with an apostrophe and parentheses in a frame", "at fn (https://x.test/d/it's(v2)?q=9:3:4)", "at fn (https://x.test/d/it's(v2):3:4)"],
+	])("%s", (_name, input, expected) => {
+		expect(stripAddressDetails(input)).toBe(expected);
+	});
+});
+
+// The text of an error is not bounded by the site, so the cut must not be quadratic on adversarial input.
+describe("stripAddressDetails on long input", () => {
+	it.each([
+		["a run of =/", "=/".repeat(16000)],
+		["a run of /: in a path", "https://x.test/" + "/:".repeat(16000)],
+		["a run of (/", "(/".repeat(16000)],
+		["a run of ./?", "./?".repeat(10000)],
+	])("%s (32000 characters) is cut in well under 100 ms", (_name, input) => {
+		const start = performance.now();
+		stripAddressDetails(input);
+		expect(performance.now() - start).toBeLessThan(100);
 	});
 });
 

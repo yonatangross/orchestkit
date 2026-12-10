@@ -30,13 +30,13 @@ describe("changelog format", () => {
     expect(isProductChangelogItem("retire unused tables")).toBe(true);
   });
 
-  it("unpacks a conventional-commit bullet into title, refs, and rationale", () => {
+  it("unpacks a conventional-commit bullet into title and refs", () => {
     const parsed = parseChangelogItem(
       "**build:** stamp harness manifests from package.json, close [#2528](https://github.com/yonatangross/orchestkit/issues/2528) ([#3946](https://github.com/yonatangross/orchestkit/issues/3946)) ([4d4f547](https://github.com/yonatangross/orchestkit/commit/4d4f547a799ce2c77b38ac65940cb23dbb24f837))",
     );
     expect(parsed.scope).toBe("build");
     expect(parsed.title).toBe("stamp harness manifests from package.json");
-    expect(parsed.rationale).toMatch(/plumbing/i);
+    expect(parsed).not.toHaveProperty("rationale");
     expect(parsed.issues.map((r) => r.label)).toEqual(["#2528", "#3946"]);
     expect(parsed.shas[0]?.label).toBe("4d4f547");
   });

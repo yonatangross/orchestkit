@@ -12,7 +12,7 @@
 #   npm run eval:quality -- --grade-only     # re-grade previously captured outputs
 #   npm run eval:quality -- --dry-run        # validate YAML only
 #   npm run eval:quality -- --reps N         # repeat grading N times for stability
-#   npm run eval:quality -- --tag core       # filter by tag
+#   npm run eval:quality -- --all --tag core   # filter by tag (needs --all)
 #   npm run eval:quality -- --max-turns N    # override max turns for generation (default 10)
 #   npm run eval:quality -- --timeout N      # override generation timeout (seconds)
 #   npm run eval:quality -- --skip-baseline   # skip baseline, quality-only (saves ~50% CLI calls)
@@ -127,7 +127,7 @@ while [[ $# -gt 0 ]]; do
             MCP_CONFIG="$2"; shift 2
             ;;
         --help|-h)
-            echo "Usage: $0 [skill-name|--all] [--capture-only] [--grade-only] [--dry-run] [--skip-baseline] [--force-skill] [--reps N] [--tag TAG] [--max-turns N] [--timeout N] [--model MODEL] [--budget USD] [--mcp-config FILE]"
+            echo "Usage: $0 [skill-name|--all] [--capture-only] [--grade-only] [--dry-run] [--skip-baseline] [--force-skill] [--reps N] [--tag TAG (needs --all)] [--max-turns N] [--timeout N] [--model MODEL] [--budget USD] [--mcp-config FILE]"
             echo ""
             echo "  --force-skill    TIER 1 unit eval: inject SKILL.md via --append-system-prompt."
             echo "                   Bypasses agent routing to test skill content quality in isolation."
@@ -153,7 +153,7 @@ fi
 
 if [[ -z "$SKILL_FILTER" ]]; then
     echo -e "${RED}Error: specify a skill name or --all${NC}"
-    echo "Usage: $0 [skill-name|--all] [--capture-only] [--grade-only] [--dry-run] [--skip-baseline] [--reps N] [--tag TAG] [--max-turns N] [--timeout N]"
+    echo "Usage: $0 [skill-name|--all] [--capture-only] [--grade-only] [--dry-run] [--skip-baseline] [--reps N] [--tag TAG (needs --all)] [--max-turns N] [--timeout N]"
     exit 1
 fi
 
@@ -600,8 +600,10 @@ $output_text"
     local -a grade_flags=()
     if [[ "$BARE_MODE" == "true" ]]; then grade_flags+=(--bare); fi
     grade_flags+=(--model "$GRADING_MODEL")
+    # Grading a fixed prompt needs no tools, skills or repo files (#3000).
+    grade_flags+=(${LEAN_FLAGS[@]+"${LEAN_FLAGS[@]}"})
 
-    run_with_timeout "$GRADE_TIMEOUT" claude -p "$grading_prompt" \
+    run_lean run_with_timeout "$GRADE_TIMEOUT" claude -p "$grading_prompt" \
         "${grade_flags[@]}" \
         --max-turns 1 \
         --output-format text \
@@ -645,8 +647,10 @@ $output_text"
     local -a grade_flags=()
     if [[ "$BARE_MODE" == "true" ]]; then grade_flags+=(--bare); fi
     grade_flags+=(--model "$GRADING_MODEL")
+    # Grading a fixed prompt needs no tools, skills or repo files (#3000).
+    grade_flags+=(${LEAN_FLAGS[@]+"${LEAN_FLAGS[@]}"})
 
-    run_with_timeout "$GRADE_TIMEOUT" claude -p "$grading_prompt" \
+    run_lean run_with_timeout "$GRADE_TIMEOUT" claude -p "$grading_prompt" \
         "${grade_flags[@]}" \
         --max-turns 1 \
         --output-format text \
@@ -1407,7 +1411,10 @@ if [[ "$SKILL_FILTER" == "__all__" ]]; then
         if [[ "$local_quality_count" != "null" && "$local_quality_count" -gt 0 ]]; then
             # Tag filter (A7)
             if [[ -n "$TAG_FILTER" ]]; then
-                if yq -r ".tags[]" "$f" 2>/dev/null | grep -q "$TAG_FILTER"; then
+                # Capture first: `yq | grep -q` under pipefail drops a spec when grep
+                # exits early and yq dies of SIGPIPE (#3000).
+                spec_tags="$(yq -r ".tags[]" "$f" 2>/dev/null)"
+                if grep -qxF "$TAG_FILTER" <<< "$spec_tags"; then
                     eval_files+=("$f")
                 fi
             else

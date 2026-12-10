@@ -17,7 +17,11 @@ PASS=0; FAIL=0
 ok()  { PASS=$((PASS+1)); echo "  ok: $1"; }
 bad() { FAIL=$((FAIL+1)); echo "  FAIL: $1"; }
 
-T="$(mktemp -d "${TMPDIR:-/tmp}/op-perm-test.XXXXXX")"
+# macOS sets TMPDIR with a trailing slash. mktemp keeps it, so $T held a doubled slash and the
+# asserts that compare a path with the checker's output (which uses path.join) failed. Strip it.
+TMP_BASE="${TMPDIR:-/tmp}"
+while [ "${TMP_BASE%/}" != "$TMP_BASE" ]; do TMP_BASE="${TMP_BASE%/}"; done
+T="$(mktemp -d "${TMP_BASE:-/}/op-perm-test.XXXXXX")"
 trap 'rm -rf "$T"' EXIT
 
 [ -f "$WRITER" ] && ok "writer exists" || bad "writer missing"

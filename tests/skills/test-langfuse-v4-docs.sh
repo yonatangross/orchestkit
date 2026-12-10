@@ -21,7 +21,7 @@ while IFS= read -r hit; do
   fi
 done < <(grep -RInE 'Langfuse\.client|DatasetItem\.link\(|langfuse\.trace\(|trace\.generation\(' src/skills src/agents --include='*.md' || true)
 
-HARNESS="$ROOT/src/skills/testing-llm/references/langfuse-v4.md"
+HARNESS="$ROOT/src/skills/assess/references/langfuse-v4.md"
 AGENT="$ROOT/src/agents/eval-runner.md"
 for f in "$HARNESS" "$AGENT"; do
   grep -q 'len(items) == 0' "$f" || bad "$f missing zero-item assertion"

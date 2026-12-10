@@ -169,7 +169,11 @@ collect_tier2_skills() {
     # Background skills with eval YAMLs (tagged 'background')
     for f in "$EVALS_DIR"/skills/*.eval.yaml; do
         [[ -f "$f" ]] || continue
-        if yq -r '.tags[]' "$f" 2>/dev/null | grep -q 'background'; then
+        # Capture first: `yq | grep -q` under pipefail drops a spec when grep exits
+        # early and yq dies of SIGPIPE (#3000).
+        local spec_tags
+        spec_tags="$(yq -r '.tags[]' "$f" 2>/dev/null)"
+        if grep -qxF 'background' <<< "$spec_tags"; then
             basename "$f" .eval.yaml
         fi
     done

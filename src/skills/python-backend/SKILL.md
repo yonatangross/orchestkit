@@ -198,7 +198,5 @@ Topics removed in the 2026-07-31 wrap-plus-delta thinning. Consult the first-par
 ## Related Skills
 
 - `ork:api-design` - Wire contract, RFC 9457 errors, SSE/WebSocket streaming
-- `ork:database-patterns` - Database schema design
 - `ork:security-patterns` - Auth, password hashing, token policy
-- `ork:testing-integration` - pytest-asyncio and httpx ASGI test setup
 - `ork:devops-deployment` - Docker and Kubernetes packaging

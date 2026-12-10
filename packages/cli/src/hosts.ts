@@ -19,12 +19,12 @@ export type Host = {
 };
 
 /**
- * Claude Code's install as one line, the form the site copies: with `&&`, a
- * failed marketplace add stops before the install runs. `claude install`
+ * Claude Code's install as one line, the form the site copies: `--marketplace`
+ * adds the marketplace if needed, then installs (Claude Code 2.1.292+). `claude install`
  * installs the Claude Code native build, not a plugin, so it never appears here.
  */
 export const PLUGIN_INSTALL_COMMAND =
-	"claude plugin marketplace add yonatangross/orchestkit && claude plugin install ork@orchestkit";
+	"claude plugin install ork --marketplace yonatangross/orchestkit";
 
 const SKILLS_SH_STARTER =
 	"npx skills add yonatangross/orchestkit -s devops-deployment -s verify -s brainstorm -s expect -s auto -s review-pr -s fix-issue -s commit";

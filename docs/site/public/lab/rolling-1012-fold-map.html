@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rolling PR 2026-12-10: what is folded</title>
+<style>
+:root{--bg:#fafaf7;--fg:#1b1b18;--mut:#6b6a63;--line:#dddbd2;--card:#fff;--acc:#2f6f4f;--held:#9a3412;--chip:#efede4}
+@media (prefers-color-scheme:dark){:root{--bg:#161614;--fg:#ecebe4;--mut:#a09f96;--line:#33322d;--card:#1f1f1c;--acc:#6fcf9f;--held:#f0a070;--chip:#2a2a26}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:1000px;margin:0 auto;padding:28px 20px 60px}
+h1{font-size:22px;margin:0 0 6px}
+p.lead{color:var(--mut);margin:0 0 20px;max-width:70ch}
+.bar{display:flex;height:14px;border-radius:7px;overflow:hidden;border:1px solid var(--line);margin:14px 0 6px}
+.bar i{display:block;height:100%}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--mut);margin-bottom:18px}
+.legend b{color:var(--fg);font-weight:600}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
+button{font:inherit;color:var(--fg);background:var(--chip);border:1px solid var(--line);border-radius:999px;padding:5px 13px;cursor:pointer}
+button[aria-pressed="true"]{background:var(--acc);color:#fff;border-color:var(--acc)}
+table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+th,td{text-align:left;padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:top;font-size:14px}
+th{font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--mut)}
+tr:last-child td{border-bottom:0}
+code{font:12.5px ui-monospace,SFMono-Regular,Menlo,monospace}
+.held td:first-child{border-left:3px solid var(--held)}
+.state{font-size:12px;font-weight:600}
+.state.in{color:var(--acc)}.state.out{color:var(--held)}
+.count{color:var(--mut);font-size:13px;margin:0 0 10px}
+.copy{margin-top:18px;display:flex;gap:10px;align-items:center}
+.copy button{background:var(--acc);color:#fff;border-color:var(--acc);border-radius:8px}
+#msg{color:var(--mut);font-size:13px}
+</style>
+<!-- ork-lab-head:start --><meta property="og:type" content="website"><meta property="og:site_name" content="OrchestKit"><meta property="og:title" content="Rolling PR 2026-12-10: what is folded"><meta property="og:description" content="Every branch folded into the rolling PR, filterable by area, with the two held heads and the reconcile commits."><meta property="og:url" content="https://orchestkit.dev/lab/rolling-1012-fold-map.html"><meta property="og:image" content="https://orchestkit.dev/opengraph-image"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Rolling PR 2026-12-10: what is folded"><meta name="twitter:description" content="Every branch folded into the rolling PR, filterable by area, with the two held heads and the reconcile commits."><meta name="twitter:image" content="https://orchestkit.dev/opengraph-image"><!-- ork-lab-head:end --></head>
+<body>
+<main>
+<h1>Rolling PR 2026-12-10: what is folded</h1>
+<p class="lead">Every branch head folded into <code>chore/rolling-1012</code>, with its area and what it changes, plus the two heads held back and the two commits the fold itself needed. Filter by area, then copy the selection as a prompt.</p>
+<div class="bar" id="bar" role="img" aria-label="Folded branches by area"></div>
+<div class="legend" id="legend"></div>
+<div class="chips" id="chips" role="group" aria-label="Filter by area"></div>
+<p class="count" id="count"></p>
+<table>
+<thead><tr><th>State</th><th>Branch</th><th>Head</th><th>Area</th><th>What it changes</th></tr></thead>
+<tbody id="rows"></tbody>
+</table>
+<div class="copy"><button id="copy" type="button">Copy selection as prompt</button><span id="msg" role="status"></span></div>
+</main>
+<script>
+const AREAS={memory:"#6d5bd0",conductor:"#c2410c",guards:"#2f6f4f",hooks:"#a16207",skills:"#0e7490",site:"#be185d",security:"#b91c1c",evals:"#4d7c0f"};
+const ROWS=[
+["in","feat/memory-handoff","fb2b3ec0c5","memory","Automatic session handoff: four hook events, handoff and resume verbs, opt out with ORK_HANDOFF=0"],
+["in","feat/conduct-resume-wiring","e768e2f04d","conductor","Wires resume into the conduct method"],
+["in","feat/conduct-skill","fd1962ea4b","conductor","New /ork:conduct skill: the conductor method, setup, beat and brief"],
+["in","chore/testdiet-convert-wave1e","70cc15c039","evals","Test diet: wave 1e conversions (base of the scorecard)"],
+["in","feat/guard-scorecard","e8baf0652d","guards","Guard scorecard workflow: a broken guard fails CI"],
+["in","fix/review-gate-mutants","abd3dadd61","guards","Mutation arms for the review gate"],
+["in","fix/hook-node-floor","23d9aaef1f","hooks","Hooks Node floor measured at 16; fails closed below it (#5682)"],
+["in","fix/pin-dockerfile-deps","31e5e5f762","security","Pins Dockerfile dependencies"],
+["in","docs/install-one-command","59dbebbf57","site","One command for first installs across README, site, CLI and tests"],
+["in","fix/sec-5683","6c35b6f438","security","Doctor lists what an update left behind (read only)"],
+["in","fix/sec-3198","6e329cbf8b","security","Doctor counts orphaned claude and MCP processes"],
+["in","fix/prepush-skip-deletes","14748a74ef","guards","Pre-push skips validation for a delete-only push"],
+["in","feat/ork-routing-descriptions","11a9f39833","skills","Routing descriptions tuned; write-prd is model-callable only"],
+["in","chore/unreachable-skills","0ea0674be9","skills","Eight skills nothing could load are deleted: 59 to 51"],
+["in","feat/hqext-move-in","2d5383d42d","skills","hq-ext skills moved in; alembic-rescue now under devops-deployment"],
+["in","fix/sec-3713","7d0826c4b8","security","Comment sweep"],
+["in","feat/changelog-release-notes","2b3aed7649","site","Reviewed per-release notes replace canned rationale on the changelog"],
+["in","fix/sec-4748-idtoken-lint","2178352cbd","security","Lint: no id-token write in a model job"],
+["in","feat/3000-seed-core","420b56ce68","evals","Lean keyless eval runner and 16 core specs seeded"],
+["in","feat/4537-native-memory-step1","50c5e2ab27","memory","remember and the read verbs use native memory files, no MCP server needed"],
+["in","fix/setup-operator-permissions-test","d616e4fcff","guards","Test drift fix for a trailing slash in TMPDIR on macOS"],
+["held","feat/measured-schema","027a78f1b4","evals","HELD: scrub misses 2 of 5 kinds while the public README claims them"],
+["held","feat/outcome-recorder","c011d7d249","evals","HELD: records in off mode, git network path, consent without receipt"],
+["in","reconcile commits","1b4faf5810","guards","Tests and data that drifted when the branches met; version-skip fault arm; exec bits"]
+];
+const $=s=>document.querySelector(s);
+let sel=new Set(Object.keys(AREAS));
+function draw(){
+  const rows=ROWS.filter(r=>sel.has(r[3]));
+  $("#rows").innerHTML=rows.map(r=>`<tr class="${r[0]==="held"?"held":""}"><td><span class="state ${r[0]==="held"?"out":"in"}">${r[0]==="held"?"held":"folded"}</span></td><td><code>${r[1]}</code></td><td><code>${r[2]}</code></td><td><span class="dot" style="background:${AREAS[r[3]]}"></span>${r[3]}</td><td>${r[4]}</td></tr>`).join("");
+  const folded=rows.filter(r=>r[0]==="in").length;
+  $("#count").textContent=`${rows.length} shown: ${folded} folded, ${rows.length-folded} held`;
+}
+const counts={};ROWS.filter(r=>r[0]==="in").forEach(r=>counts[r[3]]=(counts[r[3]]||0)+1);
+const total=Object.values(counts).reduce((a,b)=>a+b,0);
+$("#bar").innerHTML=Object.keys(AREAS).filter(a=>counts[a]).map(a=>`<i style="width:${100*counts[a]/total}%;background:${AREAS[a]}" title="${a}: ${counts[a]}"></i>`).join("");
+$("#legend").innerHTML=Object.keys(AREAS).filter(a=>counts[a]).map(a=>`<span><span class="dot" style="background:${AREAS[a]}"></span>${a} <b>${counts[a]}</b></span>`).join("");
+$("#chips").innerHTML=Object.keys(AREAS).map(a=>`<button type="button" data-a="${a}" aria-pressed="true">${a}</button>`).join("");
+$("#chips").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const a=b.dataset.a;sel.has(a)?sel.delete(a):sel.add(a);b.setAttribute("aria-pressed",sel.has(a));draw()});
+$("#copy").addEventListener("click",async()=>{
+  const rows=ROWS.filter(r=>sel.has(r[3]));
+  const txt="Rolling PR 2026-12-10. Review these "+rows.length+" items:\n"+rows.map(r=>`- ${r[0]==="held"?"[HELD] ":""}${r[1]} ${r[2]} (${r[3]}): ${r[4]}`).join("\n");
+  try{await navigator.clipboard.writeText(txt);$("#msg").textContent="Copied "+rows.length+" lines."}catch(_){$("#msg").textContent="Clipboard blocked: select the table instead."}
+});
+draw();
+</script>
+<!-- ork-lab-chrome:start --><footer id="ork-lab-chrome" style="position:relative;z-index:2147483000;clear:both;box-sizing:border-box;width:100%;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 24px;margin:48px 0 0;padding:16px 24px;border:0;border-top:1px solid rgba(148,163,184,.25);background:#0d1017;color:#cbd5e1;font:14px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;text-align:left"><a href="/" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0;color:#f8fafc;font-weight:700">OrchestKit</a><nav aria-label="OrchestKit site" style="display:flex;flex-wrap:wrap;gap:8px 20px;margin:0;padding:0"><a href="/docs" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">Read the docs</a><a href="/docs/getting-started/installation" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">Install</a><a href="/docs/showcase/lab" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">More playgrounds</a><a href="https://github.com/yonatangross/orchestkit" rel="noopener" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">GitHub</a></nav></footer><script>(function(){var f=document.getElementById("ork-lab-chrome"),framed;try{framed=window.self!==window.top}catch(e){framed=true}if(framed){if(f)f.remove();return}var h=location.hostname;if(h==="localhost"||h==="127.0.0.1")return;try{var b=JSON.stringify({project_id:"orchestkit",events:[{name:"page_view",path:location.pathname,referrer:(document.referrer||"").split(/[?#]/)[0],timestamp:new Date().toISOString()}]});fetch("/api/analytics",{method:"POST",headers:{"Content-Type":"application/json"},body:b,keepalive:true,referrerPolicy:"no-referrer",credentials:"omit"}).catch(function(){return null});}catch(e){return null}})();</script><!-- ork-lab-chrome:end --></body>
+</html>

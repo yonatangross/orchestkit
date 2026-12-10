@@ -2,14 +2,13 @@
 name: write-prd
 license: MIT
 compatibility: "Claude Code 2.1.336+."
-description: "Product Requirements Documents: 8-section template, user stories, acceptance criteria, go/no-go. Use when writing a PRD or user stories."
+description: "Writes a PRD: 8-section template, user stories, acceptance criteria. Use when asked to write a PRD or user stories. Not for a business case (use business-case)."
 context: fork
 # user-typed commands stay interactive; CC >= 2.1.218 backgrounds forks by default (#3093)
 background: false
 agent: product-strategist
 user-invocable: true
 argument-hint: "product name or feature"
-disable-model-invocation: true
 metadata:
   category: document-asset-creation
   version: "2.0.1"

@@ -1,0 +1,86 @@
+// Vercel Analytics and Speed Insights add the referrer (r=) themselves and the browser sends the page's Referer
+// with their request, so beforeSend cannot clean either: for a visitor who has not allowed analytics the event is
+// dropped when the page address or the referrer carries a query string or a fragment, and sent as it is otherwise.
+
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { vercelBeforeSend } from "@/lib/vercel-analytics-filter";
+
+const ANONYMOUS_STATES = [
+	["no choice yet", { choice: null, signal: null }],
+	["Decline", { choice: "declined", signal: null }],
+	["Allow with Do Not Track", { choice: "accepted", signal: "dnt" }],
+	["Allow with Global Privacy Control", { choice: "accepted", signal: "gpc" }],
+] as const;
+
+function applyState(state: { choice: "accepted" | "declined" | null; signal: "dnt" | "gpc" | null }) {
+	if (state.choice) localStorage.setItem("cookie-consent", state.choice);
+	else localStorage.removeItem("cookie-consent");
+	Object.defineProperty(navigator, "doNotTrack", { value: state.signal === "dnt" ? "1" : undefined, configurable: true });
+	Object.defineProperty(navigator, "globalPrivacyControl", { value: state.signal === "gpc" ? true : undefined, configurable: true });
+}
+function clearState() {
+	localStorage.removeItem("cookie-consent");
+	Object.defineProperty(navigator, "doNotTrack", { value: undefined, configurable: true });
+	Object.defineProperty(navigator, "globalPrivacyControl", { value: undefined, configurable: true });
+}
+
+function setPage(href: string) {
+	const url = new URL(href);
+	Object.defineProperty(window, "location", {
+		value: { ...window.location, href, pathname: url.pathname, search: url.search, hash: url.hash },
+		configurable: true,
+		writable: true,
+	});
+}
+function setReferrer(value: string) {
+	Object.defineProperty(document, "referrer", { value, configurable: true });
+}
+
+const CLEAN = "https://orchestkit.dev/docs";
+
+describe("vercelBeforeSend", () => {
+	beforeEach(() => {
+		setPage(CLEAN);
+		setReferrer("");
+	});
+	afterEach(() => {
+		clearState();
+		setReferrer("");
+	});
+
+	describe.each(ANONYMOUS_STATES)("%s", (_name, state) => {
+		beforeEach(() => applyState(state));
+
+		it("sends a clean page with a clean referrer unchanged", () => {
+			setReferrer("https://from.test/entry");
+			const event = { type: "pageview", url: CLEAN };
+			expect(vercelBeforeSend(event)).toBe(event);
+		});
+
+		it.each([
+			["a query string in the event address", { type: "pageview", url: `${CLEAN}?q=CURRENT` }, CLEAN, ""],
+			["a fragment in the event address", { type: "pageview", url: `${CLEAN}#FRAG` }, CLEAN, ""],
+			["a query string on the page itself", { type: "pageview", url: CLEAN }, `${CLEAN}?q=CURRENT`, ""],
+			["a query string in the referrer", { type: "pageview", url: CLEAN }, CLEAN, "https://from.test/entry?q=PREVIOUS"],
+			["a fragment in the referrer", { type: "pageview", url: CLEAN }, CLEAN, "https://from.test/entry#PREVIOUS"],
+			["an empty query mark in the referrer", { type: "pageview", url: CLEAN }, CLEAN, "https://from.test/entry?"],
+		])("drops the event for %s", (_what, event, page, referrer) => {
+			setPage(page);
+			setReferrer(referrer);
+			expect(vercelBeforeSend(event)).toBeNull();
+		});
+
+		it("drops a Speed Insights vital for the same reasons", () => {
+			setPage(`${CLEAN}?q=CURRENT`);
+			expect(vercelBeforeSend({ type: "vital", url: `${CLEAN}?q=CURRENT`, route: "/docs" })).toBeNull();
+		});
+	});
+
+	it("allowed: every event goes through unchanged, query and all", () => {
+		applyState({ choice: "accepted", signal: null });
+		setPage(`${CLEAN}?q=CURRENT#FRAG`);
+		setReferrer("https://from.test/entry?q=PREVIOUS");
+		const event = { type: "pageview", url: `${CLEAN}?q=CURRENT#FRAG` };
+		expect(vercelBeforeSend(event)).toBe(event);
+	});
+});

@@ -1,11 +1,11 @@
 import "./global.css";
-import { HQAnalytics } from "@yonatan-hq/analytics";
 import { Banner } from "fumadocs-ui/components/banner";
 import { RootProvider } from "fumadocs-ui/provider/next";
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import type { ReactNode } from "react";
 import { AnalyticsConsentBanner } from "@/components/analytics-consent-banner";
+import { SiteAnalytics } from "@/components/site-analytics";
 import { BannerOffset } from "@/components/banner-offset";
 import { ClientErrorReporter } from "@/components/client-error-reporter";
 import { GitHubClickTracker } from "@/components/github-click-tracker";
@@ -136,7 +136,7 @@ export default function Layout({ children }: { children: ReactNode }) {
 				    page content so a <form toolname> is parsed first; before the
 				    provider, whose chunk path skips the names this one claims. */}
 				<WebMcpInlineScript />
-				<HQAnalytics projectId="orchestkit" />
+				<SiteAnalytics projectId="orchestkit" />
 				<WebVitalsReporter />
 				<ClientErrorReporter />
 				<GitHubClickTracker />

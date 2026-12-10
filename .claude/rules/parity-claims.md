@@ -45,4 +45,4 @@ Trigger phrases: "kept in sync", "in lockstep", "never drift", "must match",
 
 `docs/site/__tests__/parity-claims.test.ts` scans `docs/site/app`, `lib` and
 `components` for the trigger phrases and fails on a claim that names no check.
-`KNOWN_UNENFORCED` is the backlog and only shrinks. `src/` is not scanned yet.
+`KNOWN_UNENFORCED` is the backlog and only shrinks. `src/` is not scanned yet, except for one case: `tests/ci/test-no-retired-hook-names.sh` fails on parity wording next to the name of a deleted hook.

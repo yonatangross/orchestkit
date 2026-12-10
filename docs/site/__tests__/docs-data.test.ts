@@ -36,8 +36,8 @@ describe("docs-data", () => {
       expect(TOTALS.agents).toBeGreaterThan(0);
     });
 
-    it("has consistent counts (skills >= 58, agents >= 29, hooks == registered handlers in hooks.json)", () => {
-      expect(TOTALS.skills).toBeGreaterThanOrEqual(58);
+    it("has consistent counts (skills >= 51, agents >= 29, hooks == registered handlers in hooks.json)", () => {
+      expect(TOTALS.skills).toBeGreaterThanOrEqual(51);
       expect(TOTALS.agents).toBeGreaterThanOrEqual(29);
       const registry = JSON.parse(
         readFileSync(join(__dirname, "../../../src/hooks/hooks.json"), "utf8"),
@@ -45,7 +45,7 @@ describe("docs-data", () => {
       const registered = Object.values(registry.hooks)
         .flat()
         .reduce((n, group) => n + group.hooks.length, 0);
-      expect(registered).toBe(4);
+      expect(registered).toBe(8);
       // The total also counts the hooks a skill registers in its own frontmatter (review-pr: two).
       const skill = readFileSync(join(__dirname, "../../../src/skills/review-pr/SKILL.md"), "utf8");
       const skillScoped = (skill.match(/run-hook\.mjs skill\/review-post-gate/g) ?? []).length;

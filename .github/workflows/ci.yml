@@ -376,6 +376,12 @@ jobs:
         with:
           node-version-file: .nvmrc
 
+      # Bun move, step 3: a mod whose lock is bun.lock installs with Bun, the rest still use npm ci.
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6  # v2.2.0
+        with:
+          bun-version: 1.4.5
+
       - name: Install Claude Code CLI
         run: |
           # Pinned to the mod API version (2.1.300), not the supported floor
@@ -401,7 +407,18 @@ jobs:
             echo "claude plugin validate $dir"
             claude plugin validate "$dir" || status=1
             if [ -f "$dir/package.json" ]; then
-              npm ci --prefix "$dir" --no-audit --no-fund || status=1
+              # Exactly one lock per mod: bun.lock (frozen Bun install) or package-lock.json (npm ci).
+              if [ -f "$dir/bun.lock" ] && [ -f "$dir/package-lock.json" ]; then
+                echo "::error::mod $name has both bun.lock and package-lock.json; keep one"
+                status=1
+              elif [ -f "$dir/bun.lock" ]; then
+                bun install --cwd "$dir" --frozen-lockfile --ignore-scripts || status=1
+              elif [ -f "$dir/package-lock.json" ]; then
+                npm ci --prefix "$dir" --no-audit --no-fund || status=1
+              else
+                echo "::error::mod $name has no lockfile (bun.lock or package-lock.json)"
+                status=1
+              fi
               (cd "$dir" && npx tsc --noEmit) || status=1
               (cd "$dir" && npx vitest run) || status=1
             else
@@ -450,6 +467,23 @@ jobs:
         with:
           build-plugins: 'false'
           ci-setup-flags: '--with-shellcheck'
+
+      # Playgrounds (html files under a playgrounds/ directory) added or changed in this
+      # PR must carry the OrchestKit generated-by header. Only the PR diff is checked, so
+      # older playgrounds do not fail main. The step lives in this job so it sits inside
+      # the required aggregate. This job has no path filter, so a PR that only edits the
+      # script still runs it.
+      - name: Playground header lint (PR diff)
+        if: ${{ github.event_name == 'pull_request' }}
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          # The checkout is a depth-1 merge commit whose two parents are cut off by the
+          # shallow boundary, so `origin/main...HEAD` finds no merge base until HEAD is
+          # fetched deeper too. One fetch with both refspecs: two back-to-back shallow
+          # fetches race git's auto maintenance ("shallow file has changed").
+          git fetch --no-tags --depth=200 origin "+refs/heads/${BASE_REF}:refs/remotes/origin/${BASE_REF}" "$(git rev-parse HEAD)"
+          python3 scripts/ci/check-playground-tag.py --base "origin/${BASE_REF}"
 
       - name: Run lint checks
         run: bash scripts/ci/ratchet-run.sh "Static Analysis Suite" bash tests/ci/lint.sh
@@ -839,8 +873,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # node:sqlite (M168 session registry, #2005) requires Node >= 22.5, so
-        # hooks no longer support Node 20. Matrix dropped to 22+ accordingly.
+        # The hook suite runs on 22 (vitest needs a newer Node than the hooks do). The hooks' own floor is
+        # MIN_NODE_MAJOR in src/hooks/bin/run-hook.mjs (#5682, Node 16): the "Runner smoke on the floor Node"
+        # steps below run the runner on it. The old note here said node:sqlite needed 22.5; the current
+        # bundles import no sqlite.
         node-version: ['22']
         shard: ['1/4', '2/4', '3/4', '4/4']
     steps:
@@ -867,6 +903,20 @@ jobs:
         shell: bash
         working-directory: src/hooks
         run: npx vitest run --reporter=verbose --shard=${{ matrix.shard }} --retry 2
+
+      # The hooks run on the user's own Node, not the suite's. Once, on shard 1: install the floor Node and
+      # start the real runner for every registered hook against the bundles built above (no vitest, no
+      # dependency). src/__tests__/bin/run-hook-node-floor.test.ts pins this step's Node to MIN_NODE_MAJOR.
+      - name: Runner smoke on the floor Node (install)
+        if: matrix.shard == '1/4'
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1  # v7.1.0
+        with:
+          node-version: '16'
+
+      - name: Runner smoke on the floor Node (run)
+        if: matrix.shard == '1/4'
+        shell: bash
+        run: node tests/hooks/node-floor-smoke.mjs
 
   # ============================================================================
   # STAGE 3: Security Tests (< 3m)

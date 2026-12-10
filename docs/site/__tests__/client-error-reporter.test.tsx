@@ -15,6 +15,25 @@ function lastBody(fetchMock: ReturnType<typeof vi.fn>): { project_id: string; ev
 	return JSON.parse((call?.[1] as RequestInit).body as string);
 }
 
+const ANONYMOUS_STATES = [
+	["no choice yet", { choice: null, signal: null }],
+	["Decline", { choice: "declined", signal: null }],
+	["Allow with Do Not Track", { choice: "accepted", signal: "dnt" }],
+	["Allow with Global Privacy Control", { choice: "accepted", signal: "gpc" }],
+] as const;
+
+function applyState(state: { choice: "accepted" | "declined" | null; signal: "dnt" | "gpc" | null }) {
+	if (state.choice) localStorage.setItem("cookie-consent", state.choice);
+	else localStorage.removeItem("cookie-consent");
+	Object.defineProperty(navigator, "doNotTrack", { value: state.signal === "dnt" ? "1" : undefined, configurable: true });
+	Object.defineProperty(navigator, "globalPrivacyControl", { value: state.signal === "gpc" ? true : undefined, configurable: true });
+}
+function clearState() {
+	localStorage.removeItem("cookie-consent");
+	Object.defineProperty(navigator, "doNotTrack", { value: undefined, configurable: true });
+	Object.defineProperty(navigator, "globalPrivacyControl", { value: undefined, configurable: true });
+}
+
 describe("client-error-reporter", () => {
 	let fetchMock: ReturnType<typeof vi.fn>;
 
@@ -28,6 +47,7 @@ describe("client-error-reporter", () => {
 	});
 
 	afterEach(() => {
+		localStorage.removeItem("cookie-consent");
 		vi.unstubAllEnvs();
 		vi.unstubAllGlobals();
 		vi.restoreAllMocks();
@@ -92,7 +112,86 @@ describe("client-error-reporter", () => {
 		expect(fetchMock).toHaveBeenCalledTimes(25);
 	});
 
+	// An anonymous error report must not carry the page's Referer: fetch keepalive with referrerPolicy no-referrer,
+	// never sendBeacon, in each of the four anonymous states.
+	it.each(ANONYMOUS_STATES)("%s: reports with a keepalive fetch and no Referer, never sendBeacon", async (_name, state) => {
+		applyState(state);
+		const sendBeacon = vi.fn().mockReturnValue(true);
+		Object.defineProperty(navigator, "sendBeacon", { value: sendBeacon, configurable: true });
+		try {
+			const { reportClientError } = await load();
+			reportClientError(new Error("anonymous-path"));
+			expect(sendBeacon).not.toHaveBeenCalled();
+			expect(fetchMock).toHaveBeenCalledTimes(1);
+			const init = (fetchMock.mock.calls[0] as unknown as [string, RequestInit])[1];
+			expect(init.keepalive).toBe(true);
+			expect(init.referrerPolicy).toBe("no-referrer");
+		} finally {
+			clearState();
+		}
+	});
+
+	// Chromium puts the address of the page, query string included, in a stack frame of an inline script and in some
+	// messages, so an error report copies the visitor's search into its body.
+	const LEAKY_STACK = [
+		"Error: inline failure at https://orchestkit.dev/docs?q=CURRENT&utm_source=news#F",
+		"    at https://orchestkit.dev/docs?q=CURRENT&utm_source=news:12:5",
+		"    at run (http://localhost:3000/_next/static/a.js?v=PRIVATE:3:4)",
+		"    at https://orchestkit.dev/entry#SECTION:7:1",
+	].join("\n");
+
+	function leakyError(): Error {
+		const err = new Error("inline failure at https://orchestkit.dev/docs?q=CURRENT#F");
+		err.stack = LEAKY_STACK;
+		return err;
+	}
+
+	it.each(ANONYMOUS_STATES)("%s: the message and the stack lose the query string and fragment of any address", async (_name, state) => {
+		applyState(state);
+		try {
+			const { reportClientError } = await load();
+			reportClientError(leakyError());
+			const body = lastBody(fetchMock);
+			const props = body.events[0].properties as { message: string; stack: string };
+			expect(JSON.stringify(body)).not.toMatch(/CURRENT|PRIVATE|SECTION|utm_source|#F/);
+			// What is left still tells where the error was: the address without its query, the line and the column.
+			expect(props.stack).toContain("https://orchestkit.dev/docs:12:5");
+			expect(props.stack).toContain("http://localhost:3000/_next/static/a.js:3:4");
+			expect(props.stack).toContain("https://orchestkit.dev/entry:7:1");
+			expect(props.message).toBe("inline failure at https://orchestkit.dev/docs");
+		} finally {
+			clearState();
+		}
+	});
+
+	it.each(ANONYMOUS_STATES)("%s: a 100000 character message is cut to size before it is cleaned, so it is fast", async (_name, state) => {
+		applyState(state);
+		try {
+			const { reportClientError } = await load();
+			const start = performance.now();
+			reportClientError(new Error("=/".repeat(50000)));
+			expect(performance.now() - start).toBeLessThan(150);
+			const message = (lastBody(fetchMock).events[0].properties as { message: string }).message;
+			expect(message.length).toBeLessThanOrEqual(500);
+		} finally {
+			clearState();
+		}
+	});
+
+	it("accepted: the message and the stack are sent as they are", async () => {
+		localStorage.setItem("cookie-consent", "accepted");
+		const sendBeacon = vi.fn().mockReturnValue(true);
+		Object.defineProperty(navigator, "sendBeacon", { value: sendBeacon, configurable: true });
+		const { reportClientError } = await load();
+		reportClientError(leakyError());
+		const text = await (sendBeacon.mock.calls[0][1] as Blob).text();
+		expect(text).toContain("CURRENT");
+		expect(text).toContain("PRIVATE");
+	});
+
 	it("uses sendBeacon instead of fetch when navigator.sendBeacon is available", async () => {
+		// Allow: exactly as before this change, sendBeacon where there is one.
+		localStorage.setItem("cookie-consent", "accepted");
 		const sendBeacon = vi.fn().mockReturnValue(true);
 		Object.defineProperty(navigator, "sendBeacon", {
 			value: sendBeacon,
@@ -104,7 +203,7 @@ describe("client-error-reporter", () => {
 		expect(sendBeacon).toHaveBeenCalledTimes(1);
 		expect(fetchMock).not.toHaveBeenCalled();
 		const [endpoint, blob] = sendBeacon.mock.calls[0] as [string, Blob];
-		expect(endpoint).toBe("/api/analytics");
+		expect(endpoint).toBe("/api/analytics?consent=1");
 		expect(blob).toBeInstanceOf(Blob);
 		expect(blob.type).toBe("application/json");
 	});

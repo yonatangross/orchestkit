@@ -5,10 +5,10 @@ import type { Totals, AgentSummary, CategoryMeta } from "./types";
 
 export const TOTALS: Totals = {
   "plugins": 1,
-  "skills": 58,
+  "skills": 51,
   "agents": 29,
-  "hooks": 6,
-  "commands": 37,
+  "hooks": 10,
+  "commands": 38,
   "compositions": 14
 };
 
@@ -345,11 +345,11 @@ export const SKILLS_SUMMARY = {
       "api-design",
       "assess",
       "ci-debug",
-      "code-review-playbook",
       "commit",
       "create-pr",
       "demo-producer",
-      "dream"
+      "dream",
+      "emulate-seed"
     ],
     "video": [
       "demo-producer"
@@ -363,14 +363,13 @@ export const SKILLS_SUMMARY = {
       "web-research-workflow"
     ],
     "testing": [
-      "code-review-playbook",
       "cover",
       "emulate-seed",
       "expect",
       "review-pr",
       "testing-e2e",
-      "testing-integration",
-      "testing-llm"
+      "testing-unit",
+      "verify"
     ],
     "security": [
       "browser-tools",
@@ -378,8 +377,7 @@ export const SKILLS_SUMMARY = {
       "security-patterns"
     ],
     "python": [
-      "python-backend",
-      "testing-perf"
+      "python-backend"
     ],
     "react": [
       "component-search",
@@ -388,12 +386,10 @@ export const SKILLS_SUMMARY = {
     ],
     "llm": [
       "performance",
-      "security-patterns",
-      "testing-llm"
+      "security-patterns"
     ],
     "rag": [
-      "cover",
-      "testing-llm"
+      "cover"
     ],
     "backend": [
       "api-design",
@@ -401,9 +397,9 @@ export const SKILLS_SUMMARY = {
       "distributed-systems",
       "emulate-seed",
       "explore",
-      "github-operations",
       "python-backend",
-      "scope-appropriate-architecture"
+      "visualize-plan",
+      "web-research-workflow"
     ]
   }
 };
