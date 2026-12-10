@@ -1,14 +1,14 @@
-// The playground docs/fix--privacy-token-cut-before-path/anonymous-error-text.html runs a copy of the shipped
-// stripAddressDetails in the browser. This test fails when the copy in the page and the source diverge, and checks the
+// The playground docs/fix--privacy-preexisting-leaks-main/anonymous-error-text.html runs a copy of the shipped
+// the shipped anonymous report functions in the browser. This test fails when the copy in the page and the source diverge, and checks the
 // copy's answers against the function the site ships: a page that shows what the function does must run the function.
 
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { stripAddressDetails } from "@/lib/analytics-consent-gate";
+import { anonymousErrorType, anonymousMessageHash, anonymousStack } from "@/lib/analytics-consent-gate";
 
 const SITE = path.resolve(__dirname, "..");
-const PAGE = path.resolve(SITE, "../fix--privacy-token-cut-before-path/anonymous-error-text.html");
+const PAGE = path.resolve(SITE, "../fix--privacy-preexisting-leaks-main/anonymous-error-text.html");
 const PUBLIC_PAGE = path.resolve(SITE, "public/lab/anonymous-error-text.html");
 
 async function embeddedCode(file: string): Promise<string> {
@@ -36,15 +36,14 @@ describe("the playground runs the shipped function", () => {
 	it("the embedded copy answers like the shipped function", async () => {
 		const code = await embeddedCode(PAGE);
 		const mod = await import(`data:text/javascript;base64,${Buffer.from(code).toString("base64")}`);
-		for (const input of [
-			"at fn (https://orchestkit.dev/docs?q=review%20sample:12:5)",
-			"x?next=https://example.test/team/demo?q=sample#F",
-			"https://demo:sample@example.test/a?q=x",
-			"mail me@example.test now",
-			"(?:yes/no)?$",
-			"",
+		for (const [name, message, stack] of [
+			["TypeError", "failed for me@example.test", "TypeError: failed\n    at fn (https://orchestkit.dev/_next/static/chunks/app-1a2b.js?v=SECRET:12:5)"],
+			["Load /docs?q=x", "https://demo:sample@example.test/a?q=x", "fn@https://orchestkit.dev/a/b.js:7:9"],
+			["", "", ""],
 		]) {
-			expect(mod.stripAddressDetails(input)).toBe(stripAddressDetails(input));
+			expect(mod.anonymousErrorType(name)).toBe(anonymousErrorType(name));
+			expect(mod.anonymousMessageHash(message)).toBe(anonymousMessageHash(message));
+			expect(mod.anonymousStack(stack)).toBe(anonymousStack(stack));
 		}
 	});
 });

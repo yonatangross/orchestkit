@@ -65,6 +65,30 @@ describe("PostHog before_send and the anonymous rule", () => {
 		expect(out?.properties?.$current_url).toBe("https://review.test/docs");
 	});
 
+	// The allowlist, through the real before_send of the cookieless client: a property the SDK sets that the code has
+	// never heard of is dropped, and so is the e-mail path of the previous page view that posthog-js records.
+	it("cookieless: a property the SDK sets that is not on the allowlist is dropped, and $prev_pageview_pathname is cleaned", async () => {
+		const { startPostHog } = await import("@/lib/posthog-loader");
+		startPostHog(KEY, {});
+		const out = (await beforeSend())({
+			event: "$pageview",
+			properties: {
+				token: KEY,
+				distinct_id: "d1",
+				$current_url: "https://orchestkit.dev/docs",
+				$prev_pageview_pathname: "/people/me%40example.test",
+				$session_entry_url: "https://orchestkit.dev/people/me%40example.test",
+				$a_property_from_a_later_sdk: "me@example.test",
+			},
+		});
+		expect(out?.properties).toEqual({
+			token: KEY,
+			distinct_id: "d1",
+			$current_url: "https://orchestkit.dev/docs",
+			$prev_pageview_pathname: "/people/example.test",
+		});
+	});
+
 	// sendBeacon takes no referrer policy, so the queue that posthog-js flushes on pagehide would carry the page's
 	// Referer (the query string included) to /ingest, which the site rewrites to PostHog.
 	it("cookieless: no sendBeacon, and the SDK fetch carries no Referer", async () => {

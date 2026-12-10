@@ -48,7 +48,12 @@ describe("/privacy names the first-party stream", () => {
 	it("says error reports and server-side counts follow their own rule", () => {
 		const t = pageText();
 		expect(t).toContain("Page error reports");
-		expect(t).toContain("the referring site's name only, never its path or query");
+		// The anonymous form carries no error text (c9, #5716): a kind, a short code, file names and line numbers.
+		expect(t).toContain("In the anonymous form they carry no error text");
+		expect(t).toContain("a short code made from the message so that the same error groups together");
+		expect(t).toContain("the stack as file names with line and column numbers only");
+		expect(t).toContain("After you press Allow they also carry the error message and a trimmed stack, as written");
+		expect(t).not.toContain("never its path or query");
 		expect(t).toContain("counted on the server, which cannot see your banner choice, so they are always in the anonymous form");
 		expect(t).toContain("The text of a search that found nothing is dropped from them");
 	});
@@ -96,8 +101,14 @@ describe("/privacy names the first-party stream", () => {
 	it("says exactly which part of the address is kept before you choose", () => {
 		const t = pageText();
 		expect(t).toContain("the page address without its query string or fragment");
-		expect(t).toContain("only utm_source, utm_medium and utm_campaign are kept");
-		expect(t).toContain("letters, digits, dash and underscore, at most 64 characters");
+		expect(t).toContain("only utm_source and utm_medium are kept");
+		expect(t).toContain("each only when its value is on a short list");
+		expect(t).toContain("utm_campaign, utm_content, utm_term and every other part of the address are dropped");
+		expect(t).not.toContain("utm_campaign are kept");
+		expect(t).toContain("sources: google, bing, duckduckgo, linkedin, x, twitter, facebook, instagram, reddit, hn, github, newsletter, email, youtube");
+		expect(t).toContain("media: cpc, social, email, referral, organic, newsletter, display, video");
+		expect(t).toContain('any other value is sent as "other"');
+		expect(t).not.toContain("letters, digits, dash and underscore, at most 64 characters");
 		expect(t).not.toContain("including any campaign tag in the link you arrived by");
 	});
 
