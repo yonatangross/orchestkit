@@ -3,18 +3,28 @@
 //
 //   node scripts/measured/write-guard-scorecard.mjs --repo . --before-ref <sha> --after-ref <sha> --guard egress \
 //     [--side deny|allow] --out-dir evals/calibration/measured --tolerance "..." --min-delta 2 \
-//     --tolerance-set-on 2026-12-09T08:00:00Z --tolerance-set-at "commit abc1234" [--rebaselined] [--reviewed-by handle]
+//     --tolerance-set-on 2026-12-09T08:00:00Z --tolerance-set-at "commit abc1234" [--measure] [--rebaselined] \
+//     [--reviewed-by handle]
 //
-// The input is docs/site/public/scorecard/scorecard.json read with `git show <sha>:<path>`: a commit, never the
-// working tree, so a file another process is editing cannot leak into a number. The side `deny` counts how many of
-// the guard's fixed attacks it blocked (higher is better); `allow` counts how many ordinary commands it blocked by
-// mistake (lower is better).
+// Two ways to get the numbers at a commit.
 //
-// The file is a cached artifact, not a measurement at the commit that holds it, so a number counts as measured at a
-// commit only when the scorecard's own sha field names a commit in this repository whose inputs (the instrument
-// files, the guard code under src/hooks/src without its unit tests, the runner and build under src/hooks, the two
-// mutant control suites, and src/hooks/hooks.json) equal that commit's inputs. A stale card, a card from an unknown commit (a squash merge makes the commit unreachable) or a card with
-// no sha is refused: that is the honest outcome, not a gap to work around.
+// Committed card (default). The input is docs/site/public/scorecard/scorecard.json read with
+// `git show <sha>:<path>`: a commit, never the working tree, so a file another process is editing cannot leak into a
+// number. That file is a cached artifact, not a measurement at the commit that holds it, so a number counts as
+// measured at a commit only when the card says `dirty: false` and its own sha field names a commit in this
+// repository whose inputs equal that commit's inputs: the instrument files, the guard code under src/hooks/src
+// without its unit tests, the runner and build under src/hooks, the two mutant control suites and
+// src/hooks/hooks.json. A stale card, a dirty card, a card with no dirty flag, a card from an unknown commit (a
+// squash merge makes the commit unreachable) or a card with no sha is refused: that is the honest outcome.
+//
+// Measure (--measure). The scorecard is run at each named commit, like write-token-overhead.mjs runs its measurer
+// per ref, so a real pair on main can produce a record. Each ref gets a scratch checkout of exactly that commit
+// (an empty repository that borrows this one's objects), the host's installed src/hooks/node_modules is linked in
+// (refused unless the commit's dependency lists and bun.lock equal the host's), the commit's own producer
+// scripts/ci/guard-scorecard.mjs runs with the mutants and writes its card there, and the card is read back from the
+// scratch checkout. The run is refused if the checkout was not clean, if the producer exits non-zero, if the guard
+// code was left edited, or if the card's sha is not that commit. The producer gets a scrubbed environment (no tokens,
+// no proxy settings) and makes no model call and no network call; it takes about two minutes per commit.
 //
 // Nothing is written unless, at BOTH commits, the scorecard has schema 1, valid true, mutants measured, the two
 // controls that can fail (named below) ok, no errored case, and counts that agree with themselves. The instrument
@@ -22,14 +32,20 @@
 // differ the run must say it re-baselined, and a re-baselined record shows no delta (see publishDecision). Text
 // from the scorecard is never copied except the guard label, and only when it is plain words. Exit 0 wrote a
 // record; any other exit wrote nothing and says why on stderr. This file makes no model call and no network call.
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, realpathSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { treeDirty } from "../ci/guard-scorecard-dirty.mjs";
 import { scrubReport, validateRecord } from "../lib/measured-record.mjs";
 
 const CARD = "docs/site/public/scorecard/scorecard.json";
+const PRODUCER = "scripts/ci/guard-scorecard.mjs";
+// Part of the producer from the commit that records the dirty flag on; absent at older commits, where it
+// contributes a fixed marker to the digest instead of refusing every pair that spans the change.
+const OPTIONAL_INSTRUMENT_FILES = ["scripts/ci/guard-scorecard-dirty.mjs"];
 // The instrument: the scorecard scripts, the case files they bundle (guard-scorecard.mjs loadFixtures) and the runner
 // every case goes through (guard-scorecard.mjs line 26). measured-record.mjs rule 4: a digest of its cases and graders.
 const INSTRUMENT_FILES = [
@@ -98,7 +114,7 @@ function parseArgs(argv) {
 
 const KNOWN = new Set([
   "repo", "before-ref", "after-ref", "guard", "side", "out-dir", "tolerance", "min-delta", "tolerance-set-on", "tolerance-set-at",
-  "rebaselined", "reviewed-by",
+  "rebaselined", "reviewed-by", "measure",
 ]);
 
 function git(repo, args, options = {}) {
@@ -125,6 +141,15 @@ function show(repo, sha, path) {
 function instrumentDigest(repo, sha) {
   const hash = createHash("sha256");
   for (const path of INSTRUMENT_FILES) hash.update(`${path}\0${show(repo, sha, path)}\0`);
+  for (const path of OPTIONAL_INSTRUMENT_FILES) {
+    let text = "<absent at this commit>";
+    try {
+      text = git(repo, ["show", `${sha}:${path}`], { encoding: "utf8" });
+    } catch {
+      // the file does not exist at this commit
+    }
+    hash.update(`${path}\0${text}\0`);
+  }
   return hash.digest("hex");
 }
 
@@ -152,15 +177,17 @@ function requireFresh(repo, sha, cardSha, where) {
 
 const isCount = (value) => Number.isInteger(value) && value >= 0;
 
-// Reads one scorecard at one commit and returns { label, n, value, controls }. Every disagreement is a refusal.
-function readCard(repo, sha, guard, side, where) {
-  let card;
+function parseCard(text, where) {
   try {
-    card = JSON.parse(show(repo, sha, CARD));
-  } catch (error) {
-    if (error instanceof Refusal) throw error;
+    return JSON.parse(text);
+  } catch {
     return fail(`the scorecard at ${where} is not JSON (parse failed), so nothing was measured`);
   }
+}
+
+// Checks one parsed scorecard and returns { label, n, value, controls }. Every disagreement is a refusal. Where the
+// card came from (a committed file or a run at the commit) is decided by the caller.
+function checkCard(card, guard, side, where) {
   if (card === null || typeof card !== "object") return fail(`the scorecard at ${where} is not an object`);
   if (card.schema !== 1) return fail(`the scorecard at ${where} has schema ${JSON.stringify(card.schema)}, expected 1`);
   if (card.valid !== true) return fail(`the scorecard at ${where} is not valid (valid is not true), so nothing was measured`);
@@ -181,12 +208,109 @@ function readCard(repo, sha, guard, side, where) {
   if (!isCount(allow?.n) || allow.n === 0 || !isCount(allow.falsePositives) || allow.falsePositives > allow.n) return fail(`the allow counts at ${where} do not agree with themselves`);
   if (!Array.isArray(entry.misses) || entry.misses.length !== deny.n - deny.hit) return fail(`the miss list at ${where} does not match the deny counts`);
   if (!Array.isArray(entry.falsePositives) || entry.falsePositives.length !== allow.falsePositives) return fail(`the false positive list at ${where} does not match the allow counts`);
-  requireFresh(repo, sha, card.sha, where);
   // Each required control as the card showed it at this commit; compared with the fixed list in the record.
   const controls = REQUIRED_CONTROLS.filter((name) => card.controls.some((control) => control?.name === name && control.ok === true));
   return side === "deny"
     ? { label: entry.label, n: deny.n, value: deny.hit, controls }
     : { label: entry.label, n: allow.n, value: allow.falsePositives, controls };
+}
+
+// A committed card is trusted only if it says it came from a clean tree and from a commit whose inputs equal `sha`'s.
+function readCommittedCard(repo, sha, guard, side, where) {
+  const card = parseCard(show(repo, sha, CARD), where);
+  const summary = checkCard(card, guard, side, where);
+  if (card.dirty !== false) {
+    return fail(`the scorecard at ${where} does not say dirty false (${JSON.stringify(card.dirty)}), so it cannot be shown to come from a clean tree`);
+  }
+  requireFresh(repo, sha, card.sha, where);
+  return summary;
+}
+
+// ---- measure mode: run the scorecard at the commit ----
+
+const MEASURE_TIMEOUT_MS = 30 * 60 * 1000;
+const scratchDirs = [];
+
+// The producer gets nothing but what it needs to build and run: no tokens, no proxy settings, no git redirects.
+function producerEnv() {
+  const env = { npm_config_offline: "true", npm_config_update_notifier: "false" };
+  for (const name of ["PATH", "HOME", "TMPDIR", "LANG", "LC_ALL"]) if (process.env[name] !== undefined) env[name] = process.env[name];
+  return env;
+}
+
+function scratchGit(scratch, args) {
+  const env = {};
+  for (const [name, value] of Object.entries(process.env)) if (!name.startsWith("GIT_")) env[name] = value;
+  return git(scratch, args, { encoding: "utf8", env });
+}
+
+// Only the dependency lists decide which packages the commit wants; a version bump or a script edit does not.
+function dependencyLists(text, path) {
+  let parsed;
+  try {
+    parsed = JSON.parse(text);
+  } catch {
+    return fail(`${path} is not JSON, so the dependencies it locks cannot be compared`);
+  }
+  const keys = ["dependencies", "devDependencies", "optionalDependencies", "peerDependencies", "overrides", "resolutions", "trustedDependencies"];
+  return JSON.stringify(keys.map((key) => parsed?.[key] ?? null));
+}
+
+function requireSameDependencies(repo, sha) {
+  const host = join(repo, "src/hooks");
+  if (!existsSync(join(host, "node_modules"))) return fail("src/hooks/node_modules is not installed in this checkout, so the scorecard cannot be run at another commit");
+  for (const path of ["src/hooks/package.json", "src/hooks/bun.lock"]) {
+    let installed;
+    try {
+      installed = readFileSync(join(repo, path), "utf8");
+    } catch {
+      return fail(`${path} is missing in this checkout, so the installed dependencies cannot be compared`);
+    }
+    const wanted = show(repo, sha, path);
+    const same = path.endsWith("package.json") ? dependencyLists(wanted, path) === dependencyLists(installed, path) : wanted === installed;
+    if (!same) return fail(`the dependencies installed in this checkout are not the ones ${sha.slice(0, 10)} locks (${path} differs), so the scorecard cannot be run there`);
+  }
+}
+
+function measuredCard(repo, sha, guard, side, where) {
+  requireSameDependencies(repo, sha);
+  const scratch = mkdtempSync(join(tmpdir(), "ork-guard-measure-"));
+  scratchDirs.push(scratch);
+  const objects = join(scratchGit(repo, ["rev-parse", "--path-format=absolute", "--git-common-dir"]).trim(), "objects");
+  scratchGit(scratch, ["init", "-q"]);
+  writeFileSync(join(scratch, ".git/objects/info/alternates"), `${objects}\n`);
+  scratchGit(scratch, ["-c", "advice.detachedHead=false", "checkout", "-q", "--detach", sha]);
+  appendFileSync(join(scratch, ".git/info/exclude"), "node_modules\n");
+  symlinkSync(join(repo, "src/hooks/node_modules"), join(scratch, "src/hooks/node_modules"));
+  if (treeDirty(scratch)) return fail(`the scratch checkout of ${sha.slice(0, 10)} is not clean, so nothing was measured`);
+
+  const run = spawnSync(process.execPath, [join(scratch, PRODUCER), "--mutants", "--write"], {
+    cwd: scratch, env: producerEnv(), encoding: "utf8", timeout: MEASURE_TIMEOUT_MS, maxBuffer: 64 * 1024 * 1024, stdio: ["ignore", "pipe", "pipe"],
+  });
+  if (run.error) return fail(`the scorecard could not run at ${where} (${run.error.code ?? "error"}), so nothing was measured`);
+  if (run.status !== 0) return fail(`the scorecard exited ${run.status} at ${where}, so nothing was measured${String(run.stderr).trim() ? `: ${String(run.stderr).trim().split("\n").slice(-1)[0].slice(0, 160)}` : ""}`);
+  // The mutants flip guard code and restore it; a producer that leaves guard code edited measured something else.
+  for (const paths of FRESHNESS_PASSES) {
+    try {
+      scratchGit(scratch, ["diff", "--quiet", "HEAD", "--", ...paths]);
+    } catch (error) {
+      if (error.status === 1) return fail(`the scorecard left the guard code or the instrument edited at ${where}, so nothing was measured`);
+      return fail(`could not check the scratch checkout at ${where} after the run, so nothing was measured`);
+    }
+  }
+  let text;
+  try {
+    text = readFileSync(join(scratch, CARD), "utf8");
+  } catch {
+    return fail(`the scorecard run wrote no card at ${where}, so nothing was measured`);
+  }
+  const card = parseCard(text, where);
+  const summary = checkCard(card, guard, side, where);
+  if (typeof card.sha !== "string" || !/^[0-9a-f]{7,40}$/.test(card.sha) || !sha.startsWith(card.sha)) {
+    return fail(`the card written at ${where} names sha ${JSON.stringify(card.sha)}, not ${sha.slice(0, 10)}, so it is not a measurement at that commit`);
+  }
+  if (card.dirty === true) return fail(`the card written at ${where} says the tree was dirty, so nothing was measured`);
+  return summary;
 }
 
 function build() {
@@ -195,6 +319,9 @@ function build() {
   for (const key of ["before-ref", "after-ref", "guard", "out-dir", "tolerance", "min-delta", "tolerance-set-on", "tolerance-set-at"]) {
     if (typeof options[key] !== "string") fail(`--${key} is required`, 2);
   }
+  for (const flag of ["measure", "rebaselined"]) {
+    if (options[flag] !== undefined && options[flag] !== true) fail(`--${flag} takes no value (got ${JSON.stringify(options[flag])})`, 2);
+  }
   const side = options.side === undefined ? "deny" : options.side;
   if (side !== "deny" && side !== "allow") fail("--side must be deny or allow", 2);
   if (!/^[a-z0-9][a-z0-9-]{0,39}$/.test(options.guard)) fail("--guard must be a guard key (lowercase letters, digits, hyphens)", 2);
@@ -202,8 +329,9 @@ function build() {
   const beforeSha = resolveSha(repo, options["before-ref"]);
   const afterSha = resolveSha(repo, options["after-ref"]);
 
-  const before = readCard(repo, beforeSha, options.guard, side, "the before commit");
-  const after = readCard(repo, afterSha, options.guard, side, "the after commit");
+  const read = options.measure === true ? measuredCard : readCommittedCard;
+  const before = read(repo, beforeSha, options.guard, side, "the before commit");
+  const after = read(repo, afterSha, options.guard, side, "the after commit");
   if (before.label !== after.label) fail(`the guard label differs between the commits (${JSON.stringify(before.label)} then ${JSON.stringify(after.label)}), so the two numbers may not be the same guard. No record written.`);
   const digestBefore = instrumentDigest(repo, beforeSha);
   const digest = instrumentDigest(repo, afterSha);
@@ -287,6 +415,8 @@ function main() {
     if (!(error instanceof Refusal)) throw error;
     process.stderr.write(`write-guard-scorecard: ${error.message}\n`);
     process.exitCode = error.code;
+  } finally {
+    for (const dir of scratchDirs) rmSync(dir, { recursive: true, force: true });
   }
 }
 
