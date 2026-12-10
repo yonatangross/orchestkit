@@ -45,8 +45,64 @@ export function hasConsent(request: Request): boolean {
 /** Free-text fields that can hold what a visitor typed. They are removed from the body of an anonymous request, and the address fields below lose their query string. */
 const SEARCH_TEXT_KEYS = new Set(["query", "q", "search", "searchtext", "search_text", "term"]);
 
-/** The text of an error: free text that can hold an address, cleaned like the text the browser sends (stripAddressDetails). */
+/**
+ * The text of an error is free text: an anonymous report sends none of it. The error type (TypeError), a short hash of the
+ * message for grouping and the stack frames as file:line. One function per field, shared by the browser reporter and this
+ * gate; each returns its own output unchanged (a cleaned report is cleaned to itself), enforced by
+ * __tests__/anonymous-error-report.test.tsx.
+ */
 const ERROR_TEXT_KEYS = new Set(["message", "stack", "name"]);
+
+/** An error name that is a plain identifier (TypeError, page_view): anything else (a space, a path, an address) is not a type. */
+const ERROR_TYPE = /^[A-Za-z][A-Za-z0-9_.-]{0,39}$/;
+
+export function anonymousErrorType(name: string): string {
+	return ERROR_TYPE.test(name) ? name : "Error";
+}
+
+const MESSAGE_HASH = /^msg:[0-9a-f]{8}$/;
+
+/** msg: and 32 bits of FNV-1a over the first 10000 characters of the message: the same message groups together, no text leaves. */
+export function anonymousMessageHash(message: string): string {
+	if (MESSAGE_HASH.test(message)) return message;
+	let hash = 0x811c9dc5;
+	const end = Math.min(message.length, 10000);
+	for (let i = 0; i < end; i++) {
+		hash = Math.imul(hash ^ message.charCodeAt(i), 0x01000193) >>> 0;
+	}
+	return `msg:${hash.toString(16).padStart(8, "0")}`;
+}
+
+/** The last token of a stack line that ends in :line or :line:column. */
+const FRAME_LOCATION = /:(\d{1,6})(?::\d{1,6})?$/;
+/** A file name: no @, no %, no path, one extension. */
+const FRAME_FILE = /^[A-Za-z0-9_][A-Za-z0-9._~-]{0,79}\.[A-Za-z0-9]{1,8}$/;
+const MAX_FRAMES = 50;
+
+/**
+ * The stack frames of a stack as file:line, one per line, at most 50: the file name only (the text after the last slash
+ * of the part before the first ? or #), with no directory, no query, no fragment, no column and no function name. A line
+ * that does not end in a location, or whose file name is not a plain one (an e-mail, an escape), gives no frame.
+ * Linear: one pass over at most 20000 characters.
+ */
+export function anonymousStack(stack: string): string {
+	const frames: string[] = [];
+	for (const line of stack.slice(0, 20000).split("\n")) {
+		if (frames.length >= MAX_FRAMES) break;
+		const token = line.trimEnd().split(/\s+/).at(-1) ?? "";
+		const body = token.slice(0, token.length - trailingWrapping(token).length);
+		const location = FRAME_LOCATION.exec(body);
+		if (!location) continue;
+		let rest = body.slice(0, location.index);
+		const mark = rest.search(/[?#]/);
+		if (mark >= 0) rest = rest.slice(0, mark);
+		const file = rest.slice(rest.lastIndexOf("/") + 1);
+		if (FRAME_FILE.test(file)) frames.push(`${file}:${location[1]}`);
+	}
+	return frames.join("\n");
+}
+
+const ERROR_TEXT: Record<string, (text: string) => string> = { message: anonymousMessageHash, stack: anonymousStack, name: anonymousErrorType };
 
 /** Fields that hold a page address. The beacon sends pathname + search, so a search can sit in the query string. */
 
@@ -99,6 +155,21 @@ function decodeOnce(text: string): string {
 	});
 }
 
+/** True when a piece holds a % that is not followed by two hex digits, or a run of escapes that is not valid UTF-8. Linear. */
+function hasBadEscape(piece: string): boolean {
+	for (let i = piece.indexOf("%"); i >= 0; i = piece.indexOf("%", i + 1)) {
+		if (!/^%[0-9A-Fa-f]{2}$/.test(piece.slice(i, i + 3))) return true;
+	}
+	for (const run of piece.match(/(?:%[0-9A-Fa-f]{2})+/g) ?? []) {
+		try {
+			decodeURIComponent(run);
+		} catch {
+			return true;
+		}
+	}
+	return false;
+}
+
 /** A piece of a path or a token read for a user name: decoded until it stops changing (at most five rounds: a link wrapper or a redirect chain encodes more than once), with the at-sign lookalikes read as @. */
 function decodedForAt(piece: string): string {
 	let decoded = piece;
@@ -113,6 +184,8 @@ function decodedForAt(piece: string): string {
 /** The piece without a user name: what follows the last @ when something stands before it; a piece with no @ and a lone leading @ (the @/ alias) are returned as they are. */
 function withoutUser(piece: string): string {
 	if (!/[@%\uFF20\uFE6B]/.test(piece)) return piece;
+	// A piece whose escapes do not decode cannot be read for an @: it is cut at its first %, so nothing behind it is kept.
+	if (piece.includes("%") && hasBadEscape(piece)) return piece.slice(0, piece.indexOf("%"));
 	const decoded = decodedForAt(piece);
 	const at = decoded.lastIndexOf("@");
 	// What stays was decoded to look for the @: a ? # or / that came from a %3F %23 %2F is written as an escape again, so the
@@ -425,7 +498,7 @@ function withoutSearchText(value: unknown): unknown {
 		for (const [key, inner] of Object.entries(value)) {
 			const name = key.toLowerCase();
 			if (SEARCH_TEXT_KEYS.has(name)) continue;
-			if (typeof inner === "string" && ERROR_TEXT_KEYS.has(name)) out[key] = stripAddressDetails(inner);
+			if (typeof inner === "string" && ERROR_TEXT_KEYS.has(name)) out[key] = ERROR_TEXT[name](inner);
 			else out[key] = ADDRESS_KEYS.has(name) && typeof inner === "string" ? anonymousAddress(inner) : withoutSearchText(inner);
 		}
 		return out;

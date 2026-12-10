@@ -17,13 +17,15 @@ textarea { width: 100%; min-height: 4rem; box-sizing: border-box; }
 </style>
 </head>
 <body>
-<h1>What an anonymous error report keeps of an address</h1>
-<p>Without full consent (no choice, Decline, Do Not Track or Global Privacy Control) the error reporter sends message, stack and name through one rule: every whitespace token is cut at its first <code>?</code> or <code>#</code>, the wrapping punctuation and a trailing <code>:line:column</code> after the mark are kept, and the user name and password of any URL, or a bare <code>user@</code> before a host, are removed. Nothing is classified as an address, so regex text and ratios are cut too. That is accepted in an anonymous debug report.</p>
-<p>The function that runs on this page is the shipped <code>stripAddressDetails</code>, transpiled from the source; a test fails if the copy below and the source differ. Type your own text:</p>
-<textarea id="free" aria-label="Text to clean">failed https://demo:sample@example.test/docs?q=secret#top for me@example.test</textarea>
+<h1>What an anonymous error report keeps</h1>
+<p>Without full consent (no choice, Decline, Do Not Track or Global Privacy Control) an error report sends no free text: the error <strong>type</strong> (a plain identifier such as <code>TypeError</code>, else <code>Error</code>), a short <strong>hash</strong> of the message so the same error groups together, and the stack as <strong>file:line</strong> frames (file name only, no directory, no query, no column, at most 50). The three functions that run on this page are the shipped ones, transpiled from the source; a test fails if the copy below and the source differ. Type your own error:</p>
+<p><label>Name <input id="name" value="TypeError" aria-label="Error name"></label></p>
+<textarea id="message" aria-label="Error message">failed https://demo:sample@example.test/docs?q=secret#top for me@example.test</textarea>
+<textarea id="stack" aria-label="Error stack">TypeError: failed
+    at fn (https://orchestkit.dev/_next/static/chunks/app-1a2b.js?v=SECRET:12:5)</textarea>
 <p>Sent: <code id="freeOut"></code></p>
 <table>
-  <thead><tr><th>Case</th><th>Text in</th><th>Text sent</th></tr></thead>
+  <thead><tr><th>Case</th><th>Name, message and stack in</th><th>Sent</th></tr></thead>
   <tbody id="rows"></tbody>
 </table>
 <p>After Allow the text is sent as it is, cut to 500 characters (2000 for a stack).</p>
@@ -47,6 +49,40 @@ function hasConsent(request) {
 }
 const SEARCH_TEXT_KEYS = /* @__PURE__ */ new Set(["query", "q", "search", "searchtext", "search_text", "term"]);
 const ERROR_TEXT_KEYS = /* @__PURE__ */ new Set(["message", "stack", "name"]);
+const ERROR_TYPE = /^[A-Za-z][A-Za-z0-9_.-]{0,39}$/;
+function anonymousErrorType(name) {
+  return ERROR_TYPE.test(name) ? name : "Error";
+}
+const MESSAGE_HASH = /^msg:[0-9a-f]{8}$/;
+function anonymousMessageHash(message) {
+  if (MESSAGE_HASH.test(message)) return message;
+  let hash = 2166136261;
+  const end = Math.min(message.length, 1e4);
+  for (let i = 0; i < end; i++) {
+    hash = Math.imul(hash ^ message.charCodeAt(i), 16777619) >>> 0;
+  }
+  return `msg:${hash.toString(16).padStart(8, "0")}`;
+}
+const FRAME_LOCATION = /:(\d{1,6})(?::\d{1,6})?$/;
+const FRAME_FILE = /^[A-Za-z0-9_][A-Za-z0-9._~-]{0,79}\.[A-Za-z0-9]{1,8}$/;
+const MAX_FRAMES = 50;
+function anonymousStack(stack) {
+  const frames = [];
+  for (const line of stack.slice(0, 2e4).split("\n")) {
+    if (frames.length >= MAX_FRAMES) break;
+    const token = line.trimEnd().split(/\s+/).at(-1) ?? "";
+    const body = token.slice(0, token.length - trailingWrapping(token).length);
+    const location = FRAME_LOCATION.exec(body);
+    if (!location) continue;
+    let rest = body.slice(0, location.index);
+    const mark = rest.search(/[?#]/);
+    if (mark >= 0) rest = rest.slice(0, mark);
+    const file = rest.slice(rest.lastIndexOf("/") + 1);
+    if (FRAME_FILE.test(file)) frames.push(`${file}:${location[1]}`);
+  }
+  return frames.join("\n");
+}
+const ERROR_TEXT = { message: anonymousMessageHash, stack: anonymousStack, name: anonymousErrorType };
 const ADDRESS_KEYS = /* @__PURE__ */ new Set(["path", "pathname", "url", "href", "page_url", "location", "referrer", "referer"]);
 const CAMPAIGN_KEYS = ["utm_source", "utm_medium", "utm_campaign"];
 const CAMPAIGN_SLUG = /^[A-Za-z0-9_-]{1,64}$/;
@@ -75,6 +111,19 @@ function decodeOnce(text) {
     }
   });
 }
+function hasBadEscape(piece) {
+  for (let i = piece.indexOf("%"); i >= 0; i = piece.indexOf("%", i + 1)) {
+    if (!/^%[0-9A-Fa-f]{2}$/.test(piece.slice(i, i + 3))) return true;
+  }
+  for (const run of piece.match(/(?:%[0-9A-Fa-f]{2})+/g) ?? []) {
+    try {
+      decodeURIComponent(run);
+    } catch {
+      return true;
+    }
+  }
+  return false;
+}
 function decodedForAt(piece) {
   let decoded = piece;
   for (let round = 0; round < 5; round++) {
@@ -86,6 +135,7 @@ function decodedForAt(piece) {
 }
 function withoutUser(piece) {
   if (!/[@%\uFF20\uFE6B]/.test(piece)) return piece;
+  if (piece.includes("%") && hasBadEscape(piece)) return piece.slice(0, piece.indexOf("%"));
   const decoded = decodedForAt(piece);
   const at = decoded.lastIndexOf("@");
   return at > 0 ? decoded.slice(at + 1).replace(/[?#/]/g, (c) => encodeURIComponent(c)) : piece;
@@ -298,7 +348,7 @@ function withoutSearchText(value) {
     for (const [key, inner] of Object.entries(value)) {
       const name = key.toLowerCase();
       if (SEARCH_TEXT_KEYS.has(name)) continue;
-      if (typeof inner === "string" && ERROR_TEXT_KEYS.has(name)) out[key] = stripAddressDetails(inner);
+      if (typeof inner === "string" && ERROR_TEXT_KEYS.has(name)) out[key] = ERROR_TEXT[name](inner);
       else out[key] = ADDRESS_KEYS.has(name) && typeof inner === "string" ? anonymousAddress(inner) : withoutSearchText(inner);
     }
     return out;
@@ -331,8 +381,11 @@ export {
   addressWithoutQuery,
   anonymiseRequest,
   anonymousAddress,
+  anonymousErrorType,
+  anonymousMessageHash,
   anonymousPath,
   anonymousReferrer,
+  anonymousStack,
   hasConsent,
   hasQueryOrFragment,
   stripAddressDetails,
@@ -341,23 +394,23 @@ export {
 };
 </script>
 <script>
-const CASES = [["a stack frame","at fn (https://orchestkit.dev/docs?q=review%20sample:12:5)"],["a query with a fragment","failed to fetch /api/search?q=CURRENT#top"],["an address inside a query value","x?next=https://example.test/team/demo?q=sample#F"],["credentials in a URL","https://demo:sample@example.test/a?q=x"],["two URLs with credentials in one token","https://a:b@x.test/p,https://c:SECRET@y.test/q"],["an e-mail in free text","mail me@example.test now"],["an OData query","https://x.test/odata/Users?$filter=SECRET"],["an IPv6 host with a fragment","[::1]:8080#sample"],["regex text (cut too, accepted)","(?:yes/no)?$"]];
+const CASES = [["a Chromium frame with a query","TypeError","failed for me@example.test","TypeError: failed\n    at fn (https://orchestkit.dev/_next/static/chunks/app-1a2b.js?v=SECRET:12:5)"],["an address in the message","Error","failed to fetch /api/search?q=CURRENT#top","    at https://orchestkit.dev/people/me@example.test/page.js#frag:3:4"],["credentials in a URL","Load /docs?q=x","https://demo:sample@example.test/a?q=x","fn@https://orchestkit.dev/a/b.js:7:9"],["an Authorization header","RangeError","Authorization: Bearer review_fixture",""],["an encoded e-mail in a frame","Error","see /people/me%40example.test","    at https://x.test/people/me%40example.test:5:6"]];
 (async () => {
   const code = document.getElementById("shipped").textContent;
   const mod = await import(URL.createObjectURL(new Blob([code], { type: "text/javascript" })));
-  const run = mod.stripAddressDetails;
+  const report = (name, message, stack) => JSON.stringify({ name: mod.anonymousErrorType(name), message: mod.anonymousMessageHash(message), stack: mod.anonymousStack(stack) });
   const cell = (t) => { const c = document.createElement("td"); const k = document.createElement("code"); k.textContent = t; c.appendChild(k); return c; };
   const rows = document.getElementById("rows");
-  for (const [name, input] of CASES) {
+  for (const [label, name, message, stack] of CASES) {
     const tr = document.createElement("tr");
-    const n = document.createElement("td"); n.textContent = name;
-    tr.append(n, cell(input), cell(run(input)));
+    const n = document.createElement("td"); n.textContent = label;
+    tr.append(n, cell(JSON.stringify({ name, message, stack })), cell(report(name, message, stack)));
     rows.appendChild(tr);
   }
-  const free = document.getElementById("free");
+  const fields = ["name", "message", "stack"].map((id) => document.getElementById(id));
   const out = document.getElementById("freeOut");
-  const draw = () => { out.textContent = run(free.value); };
-  free.addEventListener("input", draw);
+  const draw = () => { out.textContent = report(fields[0].value, fields[1].value, fields[2].value); };
+  fields.forEach((f) => f.addEventListener("input", draw));
   draw();
 })();
 </script>

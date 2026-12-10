@@ -138,10 +138,10 @@ describe("an anonymous error text is not scanned further than four times its lim
 		expect(props.stack).not.toMatch(/Bearer|review_fixture/);
 	});
 
-	it("the control: a credential inside the first four times the limit is still cut with its token's query", async () => {
+	it("the control: a short anonymous message is a hash, not text", async () => {
 		applyState({ choice: null, signal: null });
 		await report(new Error(`/docs?q=${"a".repeat(100)} ok`));
-		expect(JSON.parse((await bodies())[0]).events[0].properties.message).toBe("/docs ok");
+		expect(JSON.parse((await bodies())[0]).events[0].properties.message).toMatch(/^msg:[0-9a-f]{8}$/);
 	});
 
 	it("Allow: the text is sent as it is, cut to the limit", async () => {
@@ -175,11 +175,12 @@ describe("an error report is cleaned before it is clipped", () => {
 		expect((await bodies()).join("\n")).not.toMatch(/demo|sample/);
 	});
 
-	it("the control: a short message loses its credentials and keeps its host", async () => {
+	it("the control: a short message with credentials is a hash and carries none of the text", async () => {
 		applyState({ choice: null, signal: null });
 		await report(new Error("see https://demo:sample@example.test/a now"));
 		const message = JSON.parse((await bodies())[0]).events[0].properties.message;
-		expect(message).toBe("see https://example.test/a now");
+		expect(message).toMatch(/^msg:[0-9a-f]{8}$/);
+		expect(message).not.toMatch(/demo|sample|example/);
 	});
 
 	it("the control: Allow sends the text as it is", async () => {

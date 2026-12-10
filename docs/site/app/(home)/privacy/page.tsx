@@ -138,11 +138,14 @@ export default function PrivacyPage() {
 				stay in the anonymous form even after you press Allow.
 			</p>
 			<p>
-				Two kinds of event follow their own rule. Page error reports (the error
-				message, a trimmed stack, the page address and the referring
-				site&apos;s name only, never its path or query) are sent in the same two
-				forms as above, so they also leave your browser before you choose, and
-				they carry more than the labels above. Requests for the site&apos;s
+				Two kinds of event follow their own rule. Page error reports are sent in the same two
+				forms as above, so they also leave your browser before you choose. In
+				the anonymous form they carry no error text: the kind of error (such as
+				TypeError), a short code made from the message so that the same error
+				groups together, the stack as file names and line numbers only, the
+				page address without its query or fragment and the referring
+				site&apos;s name only. After you press Allow they also carry the error
+				message and a trimmed stack, as written. Requests for the site&apos;s
 				machine-readable files and the MCP endpoint, and requests for pages
 				that do not exist, are counted on the server, which cannot see your
 				banner choice, so they are always in the anonymous form: the event name,

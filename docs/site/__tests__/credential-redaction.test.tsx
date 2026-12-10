@@ -160,11 +160,12 @@ describe("the gate redacts the error text of an anonymous request, and leaves a 
 	}
 
 	it("a header-only privacy signal: the handler gets the redacted text", async () => {
-		expect(await handlerSees({ dnt: "1" }, "https://orchestkit.dev/api/analytics?consent=1")).toEqual({
-			message: "Authorization: Bearer [redacted]",
-			stack: "at f [redacted]",
-			name: "token=[redacted]",
-		});
+		const props = await handlerSees({ dnt: "1" }, "https://orchestkit.dev/api/analytics?consent=1");
+		// The gate sends no free text: a hash, an error type and file:line frames. None of the credential is left.
+		expect(props.message).toMatch(/^msg:[0-9a-f]{8}$/);
+		expect(props.name).toBe("Error");
+		expect(props.stack).toBe("");
+		expect(JSON.stringify(props)).not.toMatch(/Bearer|review_fixture|token=/);
 	});
 
 	it("the control: a consented request reaches the handler as it was sent", async () => {
@@ -203,9 +204,11 @@ describe("the error reporter redacts anonymous text at any length, and sends con
 		err.name = make(n);
 		err.stack = make(s);
 		const props = await sent(err);
-		for (const text of [props.message, props.name, props.stack]) {
-			expect(text).toBe("/docs Authorization: Bearer [redacted]");
-		}
+		// No free text leaves an anonymous report at all: a hash, an error type and no frames.
+		expect(props.message).toMatch(/^msg:[0-9a-f]{8}$/);
+		expect(props.name).toBe("Error");
+		expect(props.stack).toBe("");
+		expect(JSON.stringify(props)).not.toMatch(/Bearer|review_fixture/);
 	});
 
 	it("Allow: the text is sent as it is, credential-shaped or not", async () => {

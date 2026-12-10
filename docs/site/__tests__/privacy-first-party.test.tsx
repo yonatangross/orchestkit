@@ -48,7 +48,12 @@ describe("/privacy names the first-party stream", () => {
 	it("says error reports and server-side counts follow their own rule", () => {
 		const t = pageText();
 		expect(t).toContain("Page error reports");
-		expect(t).toContain("the referring site's name only, never its path or query");
+		// The anonymous form carries no error text (c9, #5716): a kind, a short code, file names and line numbers.
+		expect(t).toContain("In the anonymous form they carry no error text");
+		expect(t).toContain("a short code made from the message so that the same error groups together");
+		expect(t).toContain("the stack as file names and line numbers only");
+		expect(t).toContain("After you press Allow they also carry the error message and a trimmed stack, as written");
+		expect(t).not.toContain("never its path or query");
 		expect(t).toContain("counted on the server, which cannot see your banner choice, so they are always in the anonymous form");
 		expect(t).toContain("The text of a search that found nothing is dropped from them");
 	});
