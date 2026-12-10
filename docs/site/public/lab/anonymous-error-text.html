@@ -4,33 +4,180 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>What an anonymous error report keeps of an address</title>
-<meta name="description" content="Each whitespace token of an anonymous error report is cut at its first ? or #, and credentials are removed. Real inputs, run through the shipped function.">
+<meta name="description" content="Every whitespace token of an anonymous error report is cut at its first ? or #, and credentials are removed. The shipped function runs in this page.">
 <style>
 :root { color-scheme: light dark; --line: #8884; }
 body { font: 16px/1.5 ui-sans-serif, system-ui, sans-serif; max-width: 62rem; margin: 2rem auto; padding: 0 1rem; }
 h1 { font-size: 1.5rem; }
 table { border-collapse: collapse; width: 100%; margin: 1rem 0; }
 th, td { border: 1px solid var(--line); padding: .5rem .6rem; text-align: left; vertical-align: top; }
-code { font: 13px ui-monospace, Menlo, monospace; word-break: break-all; }
+code, textarea { font: 13px ui-monospace, Menlo, monospace; word-break: break-all; }
+textarea { width: 100%; min-height: 4rem; box-sizing: border-box; }
 </style>
 <!-- ork-lab-head:start --><meta property="og:type" content="website"><meta property="og:site_name" content="OrchestKit"><meta property="og:title" content="What an anonymous error report keeps of an address"><meta property="og:description" content="Every whitespace token of an anonymous error report is cut at its first ? or #, and credentials are removed. Real inputs run through the shipped function."><meta property="og:url" content="https://orchestkit.dev/lab/anonymous-error-text.html"><meta property="og:image" content="https://orchestkit.dev/opengraph-image"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="What an anonymous error report keeps of an address"><meta name="twitter:description" content="Every whitespace token of an anonymous error report is cut at its first ? or #, and credentials are removed. Real inputs run through the shipped function."><meta name="twitter:image" content="https://orchestkit.dev/opengraph-image"><!-- ork-lab-head:end --></head>
 <body>
 <h1>What an anonymous error report keeps of an address</h1>
 <p>Without full consent (no choice, Decline, Do Not Track or Global Privacy Control) the error reporter sends message, stack and name through one rule: every whitespace token is cut at its first <code>?</code> or <code>#</code>, the wrapping punctuation and a trailing <code>:line:column</code> after the mark are kept, and the user name and password of any URL, or a bare <code>user@</code> before a host, are removed. Nothing is classified as an address, so regex text and ratios are cut too. That is accepted in an anonymous debug report.</p>
+<p>The function that runs on this page is the shipped <code>stripAddressDetails</code>, transpiled from the source; a test fails if the copy below and the source differ. Type your own text:</p>
+<textarea id="free" aria-label="Text to clean">failed https://demo:sample@example.test/docs?q=secret#top for me@example.test</textarea>
+<p>Sent: <code id="freeOut"></code></p>
 <table>
   <thead><tr><th>Case</th><th>Text in</th><th>Text sent</th></tr></thead>
-  <tbody>
-<tr><td>a stack frame</td><td><code>at fn (https://orchestkit.dev/docs?q=review%20sample:12:5)</code></td><td><code>at fn (https://orchestkit.dev/docs:12:5)</code></td></tr>
-<tr><td>a query with a fragment</td><td><code>failed to fetch /api/search?q=CURRENT#top</code></td><td><code>failed to fetch /api/search</code></td></tr>
-<tr><td>an address inside a query value</td><td><code>x?next=https://example.test/team/demo?q=sample#F</code></td><td><code>x</code></td></tr>
-<tr><td>credentials in a URL</td><td><code>https://demo:sample@example.test/a?q=x</code></td><td><code>https://example.test/a</code></td></tr>
-<tr><td>two URLs with credentials in one token</td><td><code>https://a:b@x.test/p,https://c:SECRET@y.test/q</code></td><td><code>https://x.test/p,https://y.test/q</code></td></tr>
-<tr><td>an e-mail in free text</td><td><code>mail me@example.test now</code></td><td><code>mail example.test now</code></td></tr>
-<tr><td>an OData query</td><td><code>https://x.test/odata/Users?$filter=SECRET</code></td><td><code>https://x.test/odata/Users</code></td></tr>
-<tr><td>an IPv6 host with a fragment</td><td><code>[::1]:8080#sample</code></td><td><code>[::1]:8080</code></td></tr>
-<tr><td>regex text (cut too, accepted)</td><td><code>(?:yes/no)?$</code></td><td><code>(</code></td></tr>
-  </tbody>
+  <tbody id="rows"></tbody>
 </table>
-<p>The right-hand column was produced by running the shipped <code>stripAddressDetails</code> on each input when this page was generated; it is not a copy of the rule. After Allow the text is sent as it is, cut to 500 characters (2000 for a stack).</p>
+<p>After Allow the text is sent as it is, cut to 500 characters (2000 for a stack).</p>
+<script type="text/plain" id="shipped">
+const IDENTIFYING_HEADERS = [
+  "x-forwarded-for",
+  "x-real-ip",
+  "x-vercel-forwarded-for",
+  "x-vercel-ip-country",
+  "x-vercel-ip-country-region",
+  "x-vercel-ip-city",
+  "cf-connecting-ip",
+  "forwarded",
+  "user-agent",
+  // The address the visitor was on, query string included (a search term typed into it).
+  "referer"
+];
+function hasConsent(request) {
+  if (request.headers.get("dnt") === "1" || request.headers.get("sec-gpc") === "1") return false;
+  return new URL(request.url).searchParams.get("consent") === "1";
+}
+const SEARCH_TEXT_KEYS = /* @__PURE__ */ new Set(["query", "q", "search", "searchtext", "search_text", "term"]);
+const ADDRESS_KEYS = /* @__PURE__ */ new Set(["path", "pathname", "url", "href", "page_url", "location", "referrer", "referer"]);
+const CAMPAIGN_KEYS = ["utm_source", "utm_medium", "utm_campaign"];
+const CAMPAIGN_SLUG = /^[A-Za-z0-9_-]{1,64}$/;
+function anonymousAddress(address) {
+  const hash = address.indexOf("#");
+  const noFragment = hash < 0 ? address : address.slice(0, hash);
+  const mark = noFragment.indexOf("?");
+  if (mark < 0) return anonymousPath(noFragment);
+  const found = new URLSearchParams(noFragment.slice(mark + 1));
+  const kept = new URLSearchParams();
+  for (const key of CAMPAIGN_KEYS) {
+    const value = found.get(key);
+    if (value !== null && CAMPAIGN_SLUG.test(value)) kept.append(key, value);
+  }
+  const query = kept.toString();
+  const path = anonymousPath(noFragment.slice(0, mark));
+  return query ? `${path}?${query}` : path;
+}
+function anonymousPath(path) {
+  return path.includes("@") ? withoutUserinfo(path) : path;
+}
+function addressWithoutQuery(address) {
+  return address.split(/[?#]/)[0];
+}
+const WRAPPING = /* @__PURE__ */ new Set([...'")\'"`]}>.,;\u201D\u2019\xBB\u203A']);
+function trailingWrapping(token) {
+  let i = token.length;
+  while (i > 0 && WRAPPING.has(token[i - 1])) i--;
+  return token.slice(i);
+}
+const LOCATION = /:\d{1,6}:\d{1,6}$/;
+function withoutUserinfo(head) {
+  let out = "";
+  let runStart = 0;
+  let lastAt = -1;
+  for (let i = 0; i <= head.length; i++) {
+    const end = i === head.length;
+    if (!end && head[i] === "@") lastAt = i;
+    if (end || head[i] === "/") {
+      out += lastAt > runStart ? head.slice(lastAt + 1, i + (end ? 0 : 1)) : head.slice(runStart, i + (end ? 0 : 1));
+      runStart = i + 1;
+      lastAt = -1;
+    }
+  }
+  return out;
+}
+function stripAddressDetails(text) {
+  return text.replace(/\S+/g, (token) => {
+    let mark = -1;
+    for (let i = 0; i < token.length; i++) {
+      if (token[i] === "?" || token[i] === "#") {
+        mark = i;
+        break;
+      }
+    }
+    if (mark < 0) return token.includes("@") ? withoutUserinfo(token) : token;
+    const wrapping = trailingWrapping(token);
+    const body = token.slice(0, token.length - wrapping.length);
+    const found = body.slice(-14).match(LOCATION)?.[0] ?? "";
+    const location = found && body.length - found.length > mark ? found : "";
+    return withoutUserinfo(token.slice(0, mark)) + location + wrapping;
+  });
+}
+function hasQueryOrFragment(address) {
+  return /[?#]/.test(address);
+}
+function withoutSearchText(value) {
+  if (Array.isArray(value)) return value.map(withoutSearchText);
+  if (value !== null && typeof value === "object") {
+    const out = {};
+    for (const [key, inner] of Object.entries(value)) {
+      const name = key.toLowerCase();
+      if (SEARCH_TEXT_KEYS.has(name)) continue;
+      out[key] = ADDRESS_KEYS.has(name) && typeof inner === "string" ? anonymousAddress(inner) : withoutSearchText(inner);
+    }
+    return out;
+  }
+  return value;
+}
+function anonymousBody(text) {
+  if (text === "") return text;
+  try {
+    return JSON.stringify(withoutSearchText(JSON.parse(text)));
+  } catch {
+    return "";
+  }
+}
+async function anonymiseRequest(request) {
+  if (hasConsent(request)) return request;
+  const headers = new Headers(request.headers);
+  for (const name of IDENTIFYING_HEADERS) headers.delete(name);
+  return new Request(request.url, {
+    method: request.method,
+    headers,
+    body: anonymousBody(await request.text())
+  });
+}
+function withConsentGate(handler) {
+  return async (request) => handler(await anonymiseRequest(request));
+}
+export {
+  IDENTIFYING_HEADERS,
+  addressWithoutQuery,
+  anonymiseRequest,
+  anonymousAddress,
+  anonymousPath,
+  hasConsent,
+  hasQueryOrFragment,
+  stripAddressDetails,
+  withConsentGate,
+  withoutUserinfo
+};
+</script>
+<script>
+const CASES = [["a stack frame","at fn (https://orchestkit.dev/docs?q=review%20sample:12:5)"],["a query with a fragment","failed to fetch /api/search?q=CURRENT#top"],["an address inside a query value","x?next=https://example.test/team/demo?q=sample#F"],["credentials in a URL","https://demo:sample@example.test/a?q=x"],["two URLs with credentials in one token","https://a:b@x.test/p,https://c:SECRET@y.test/q"],["an e-mail in free text","mail me@example.test now"],["an OData query","https://x.test/odata/Users?$filter=SECRET"],["an IPv6 host with a fragment","[::1]:8080#sample"],["regex text (cut too, accepted)","(?:yes/no)?$"]];
+(async () => {
+  const code = document.getElementById("shipped").textContent;
+  const mod = await import(URL.createObjectURL(new Blob([code], { type: "text/javascript" })));
+  const run = mod.stripAddressDetails;
+  const cell = (t) => { const c = document.createElement("td"); const k = document.createElement("code"); k.textContent = t; c.appendChild(k); return c; };
+  const rows = document.getElementById("rows");
+  for (const [name, input] of CASES) {
+    const tr = document.createElement("tr");
+    const n = document.createElement("td"); n.textContent = name;
+    tr.append(n, cell(input), cell(run(input)));
+    rows.appendChild(tr);
+  }
+  const free = document.getElementById("free");
+  const out = document.getElementById("freeOut");
+  const draw = () => { out.textContent = run(free.value); };
+  free.addEventListener("input", draw);
+  draw();
+})();
+</script>
 <!-- ork-lab-chrome:start --><footer id="ork-lab-chrome" style="position:relative;z-index:2147483000;clear:both;box-sizing:border-box;width:100%;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 24px;margin:48px 0 0;padding:16px 24px;border:0;border-top:1px solid rgba(148,163,184,.25);background:#0d1017;color:#cbd5e1;font:14px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;text-align:left"><a href="/" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0;color:#f8fafc;font-weight:700">OrchestKit</a><nav aria-label="OrchestKit site" style="display:flex;flex-wrap:wrap;gap:8px 20px;margin:0;padding:0"><a href="/docs" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">Read the docs</a><a href="/docs/getting-started/installation" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">Install</a><a href="/docs/showcase/lab" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">More playgrounds</a><a href="https://github.com/yonatangross/orchestkit" rel="noopener" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">GitHub</a></nav></footer><script>(function(){var f=document.getElementById("ork-lab-chrome"),framed;try{framed=window.self!==window.top}catch(e){framed=true}if(framed){if(f)f.remove();return}var h=location.hostname;if(h==="localhost"||h==="127.0.0.1")return;try{var b=JSON.stringify({project_id:"orchestkit",events:[{name:"page_view",path:location.pathname,referrer:(document.referrer||"").split(/[?#]/)[0],timestamp:new Date().toISOString()}]});fetch("/api/analytics",{method:"POST",headers:{"Content-Type":"application/json"},body:b,keepalive:true,referrerPolicy:"no-referrer",credentials:"omit"}).catch(function(){return null});}catch(e){return null}})();</script><!-- ork-lab-chrome:end --></body>
 </html>

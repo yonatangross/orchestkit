@@ -19,8 +19,8 @@ const PROJECT_ID = "orchestkit";
 const MAX_PER_SESSION = 25;
 const MESSAGE_MAX = 500;
 const STACK_MAX = 2000;
-/** How much of an error's text the cleaning looks at: the text of an error is not bounded by the site, and cleaning is linear. */
-const CLEAN_LOOK = 100_000;
+/** How many times its limit the cleaning looks at of an anonymous error text: more would let what stands far behind a long first token reach the body. */
+const CLEAN_LOOK_FACTOR = 4;
 
 // Module-scoped per-session counters (reset on full page load, persist across
 // client-side navigation) — the idiomatic shape for a beacon volume guard.
@@ -98,9 +98,9 @@ export function reportClientError(
 		// full consent the report carries no query string or fragment of any address.
 		const anonymous = !hasFullConsent();
 		// The text is cleaned before it is clipped, and without full consent only. A visitor who allowed analytics gets the
-		// text as it is, cut to the limit. Otherwise the cleaning looks at up to CLEAN_LOOK characters, whole tokens only
+		// text as it is, cut to the limit. Otherwise the cleaning looks at four times the limit, whole tokens only
 		// (a token cut in half could keep the start of a password), then the limit is kept.
-		const keep = (text: string, max: number) => (anonymous ? stripAddressDetails(clip(text, CLEAN_LOOK)).slice(0, max) : text.slice(0, max));
+		const keep = (text: string, max: number) => (anonymous ? stripAddressDetails(clip(text, max * CLEAN_LOOK_FACTOR)).slice(0, max) : text.slice(0, max));
 		beacon({
 			message: keep(err.message, MESSAGE_MAX),
 			stack: keep(err.stack ?? "", STACK_MAX),
