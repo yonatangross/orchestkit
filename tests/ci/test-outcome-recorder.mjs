@@ -7,6 +7,7 @@
 // unreadable one is `unknown`, never `pass`. The record is a closed shape, so a planted prompt string, path,
 // branch name or sha must never reach the file.
 import assert from "node:assert/strict";
+import { withLock } from "../../src/skills/analytics/scripts/outcomes.mjs";
 import { spawnSync } from "node:child_process";
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -126,9 +127,13 @@ const DIFF = [
 
 // A create-pr call the way a run would make it: a repo whose HEAD is the PR head, the start sha, and the PR record
 // (the fields `gh pr view --json number,title,state,url,headRefOid,createdAt` prints).
-function prCall(overrides = {}, { repo = repoWithCommit("feat: one"), raw } = {}) {
+function prCall(overrides = {}, { repo = repoWithCommit("feat: one"), raw, remote = "https://github.com/o/r.git", pushed = true } = {}) {
   const dir = scratch("pr");
   const head = git(repo, "rev-parse", "HEAD");
+  // Local evidence that the head reached the PR's repository: a remote whose url names it, and a remote-tracking
+  // ref at the head. A fixture with neither is a local-only checkout and must not pass.
+  if (remote && !spawnSync("git", ["remote"], { cwd: repo, encoding: "utf8" }).stdout.includes("origin")) git(repo, "remote", "add", "origin", remote);
+  if (pushed && remote) git(repo, "update-ref", "refs/remotes/origin/feat-x", head);
   const body = raw ?? JSON.stringify({
     title: "feat: x", state: "OPEN", number: 1, url: "https://github.com/o/r/pull/1", headRefOid: head, createdAt: new Date().toISOString(), ...overrides,
   });
@@ -310,7 +315,7 @@ check("a skill outside the four graded ones is refused and writes nothing", () =
 
 check("the duration is bucketed, never the raw time", () => {
   const repo = repoWithCommit("feat: one");
-  const record = run(["record", "--skill", "commit", "--repo", repo, "--since", sinceOf(repo), "--started-ms", "1000", "--ended-ms", "31000"]).record;
+  const record = run(["record", "--skill", "commit", "--repo", repo, "--since", sinceOf(repo), "--started-ms", String(Date.now() - 30000), "--ended-ms", String(Date.now())]).record;
   assert.equal(record.duration_bucket, "<1m");
   assert.equal("duration_ms" in record, false);
 });
@@ -1208,6 +1213,124 @@ check("running the script through a symlinked path still runs it (the main guard
   const result = spawnSync(process.execPath, [link, "setting", "get"], { encoding: "utf8", env: { ...process.env, ORK_ANALYTICS_DIR: scratch("analytics") } });
   assert.equal(result.status, 0, result.stderr);
   assert.match(result.stdout, /"share":"off"/);
+});
+
+
+// ---- Codex delta on c82a0175 ----
+const sinceMs = () => String(Date.now() - 120000);
+
+// M3: a live lock owner is never robbed by age.
+check("a lock held by a LIVE process is never broken, however old it is", () => {
+  const analytics = scratch("analytics");
+  const repo = repoWithCommit("feat: one");
+  grant(analytics);
+  const lock = join(analytics, "outcomes.lock");
+  writeFileSync(lock, `${process.pid}:owner\n`);
+  const old = new Date(Date.now() - 3600000);
+  utimesSync(lock, old, old);
+  const blocked = run(commitArgs(repo), { analytics, env: { ORK_OUTCOMES_LOCK_WAIT_MS: "300" } });
+  assert.notEqual(blocked.status, 0, "a live owner's lock was broken");
+  assert.equal(rowsIn(analytics).length, 0);
+  assert.equal(readFileSync(lock, "utf8"), `${process.pid}:owner\n`, "the lock was removed or replaced");
+});
+
+check("a lock whose owner process is gone is broken at once, even when it is fresh", () => {
+  const analytics = scratch("analytics");
+  const repo = repoWithCommit("feat: one");
+  grant(analytics);
+  const dead = spawnSync(process.execPath, ["-e", "process.stdout.write(String(process.pid))"], { encoding: "utf8" }).stdout.trim();
+  writeFileSync(join(analytics, "outcomes.lock"), `${dead}:gone\n`);
+  assert.equal(run(commitArgs(repo), { analytics, env: { ORK_OUTCOMES_LOCK_WAIT_MS: "2000" } }).status, 0);
+  assert.equal(rowsIn(analytics).length, 1);
+  assert.equal(existsSync(join(analytics, "outcomes.lock")), false);
+});
+
+check("a missing grant takes no lock and leaves the analytics directory as it was", () => {
+  const analytics = scratch("analytics");
+  writeFileSync(join(analytics, "outcomes-setting.json"), JSON.stringify({ share: "seats", install_id: "x".repeat(36), seat: "abc" }));
+  const repo = repoWithCommit("feat: one");
+  const before = { names: readdirSync(analytics).sort(), mtime: statSync(analytics).mtimeMs };
+  const wait = Date.now() + 30;
+  while (Date.now() < wait) { /* let a change show as a newer mtime */ }
+  run(commitArgs(repo), { analytics });
+  assert.deepEqual(readdirSync(analytics).sort(), before.names);
+  assert.equal(statSync(analytics).mtimeMs, before.mtime, "the directory was modified (a lock was created and removed)");
+});
+
+// M4a: a PR that cannot be shown to exist stays unknown.
+check("create-pr: a local-only checkout, a remote for another repo, or no remote-tracking ref at the head is unknown", () => {
+  const outcome = (overrides, options) => run(prCall(overrides, options)).record.outcome;
+  assert.equal(outcome({}), "pass", "control: remote and remote-tracking ref match");
+  assert.equal(outcome({}, { remote: null }), "unknown", "no remote at all (the reviewer's fixture)");
+  assert.equal(outcome({}, { remote: "https://github.com/other/repo.git" }), "unknown", "the remote is another repository");
+  assert.equal(outcome({}, { pushed: false }), "unknown", "the head was never pushed");
+  assert.equal(outcome({}, { remote: "git@github.com:o/r.git" }), "pass", "an ssh style remote url for the same repo");
+});
+
+// M4b: the start of the run must be a real millisecond time, rejected before conversion.
+check("a missing, empty or tiny start of the run is rejected before it becomes 0 or 1 ms", () => {
+  const dir = scratch("oldrepo2");
+  const env = { ...process.env, GIT_AUTHOR_DATE: "2020-01-01T00:00:00Z", GIT_COMMITTER_DATE: "2020-01-01T00:00:00Z" };
+  const sh = (...args) => { const r = spawnSync("git", ["-c", "commit.gpgsign=false", "-c", "user.name=t", "-c", "user.email=t@example.com", ...args], { cwd: dir, env, encoding: "utf8" }); assert.equal(r.status, 0, r.stderr); return r.stdout.trim(); };
+  sh("init", "-q", "-b", "main");
+  writeFileSync(join(dir, "a.txt"), "1\n");
+  sh("add", ".");
+  sh("commit", "-q", "-m", "chore: start");
+  const since = sh("rev-parse", "HEAD");
+  writeFileSync(join(dir, "b.txt"), "2\n");
+  sh("add", ".");
+  sh("commit", "-q", "-m", "feat: old");
+  const base = ["record", "--skill", "commit", "--repo", dir, "--since", since];
+  assert.equal(run([...base, "--started-ms", sinceMs()]).record.outcome, "unknown", "control: the real start time");
+  assert.equal(run([...base, "--started-ms"]).record.outcome, "unknown", "a flag with no value became 1 ms");
+  assert.equal(run([...base, "--started-ms", ""]).record.outcome, "unknown", "an empty value became 0 ms");
+  assert.equal(run([...base, "--started-ms", "1000"]).record.outcome, "unknown", "a tiny value was accepted");
+  assert.equal(run([...base, "--started-ms", "1e12"]).record.outcome, "unknown");
+  assert.equal(run([...base, "--started-ms", "17652960000"]).record.outcome, "unknown", "seconds instead of milliseconds");
+});
+
+// M4c: every commit in the range is scanned, not the endpoint diff.
+check("commit: a token added in one commit and removed in the next is still a fail", () => {
+  const repo = repoWithCommit("feat: one");
+  const planted = "ghp_" + "b".repeat(36);
+  writeFileSync(join(repo, "k.txt"), `key=${planted}\n`);
+  git(repo, "add", ".");
+  git(repo, "commit", "-q", "-m", "feat: add config");
+  writeFileSync(join(repo, "k.txt"), "key=removed\n");
+  git(repo, "add", ".");
+  git(repo, "commit", "-q", "-m", "fix: remove the key");
+  assert.equal(run(["record", "--skill", "commit", "--repo", repo, "--since", sinceOf(repo)]).record.outcome, "fail");
+  const clean = repoWithCommit("feat: one");
+  writeFileSync(join(clean, "k.txt"), "key=ok\n");
+  git(clean, "add", ".");
+  git(clean, "commit", "-q", "-m", "fix: tidy");
+  assert.equal(run(["record", "--skill", "commit", "--repo", clean, "--since", sinceOf(clean)]).record.outcome, "pass", "control: a clean range passes");
+  const removing = repoWithCommit("feat: one");
+  writeFileSync(join(removing, "k.txt"), `key=${planted}\n`);
+  git(removing, "add", ".");
+  git(removing, "commit", "-q", "-m", "feat: add config");
+  const tail = git(removing, "rev-parse", "HEAD");
+  writeFileSync(join(removing, "k.txt"), "key=removed\n");
+  git(removing, "add", ".");
+  git(removing, "commit", "-q", "-m", "fix: remove the key");
+  assert.equal(run(["record", "--skill", "commit", "--repo", removing, "--since", tail]).record.outcome, "pass", "a commit that only REMOVES a token is not a fail");
+});
+
+check("the default setting output is documented with the recording field", () => {
+  const doc = readFileSync(join(ROOT_DIR, "src/skills/analytics/references/outcomes.md"), "utf8");
+  assert.match(doc, /\{"share":"off","recording":false\}/);
+  assert.equal(JSON.stringify(run(["setting", "get"]).record), '{"share":"off","recording":false}');
+});
+
+
+check("release removes only a lock this process wrote: a lock replaced by another owner is left alone", () => {
+  const dir = scratch("own-lock");
+  const lock = join(dir, "outcomes.lock");
+  withLock(dir, () => {});
+  assert.equal(existsSync(lock), false, "control: a normal release removes the lock");
+  withLock(dir, () => writeFileSync(lock, "999999999:someone-else\n"));
+  assert.equal(existsSync(lock), true, "release removed a lock that belongs to another owner");
+  assert.equal(readFileSync(lock, "utf8"), "999999999:someone-else\n");
 });
 
 console.log(`\n${failed === 0 ? "all" : "not all"} outcome-recorder checks passed (${failed} failed)`);

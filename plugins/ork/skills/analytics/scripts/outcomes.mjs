@@ -171,18 +171,24 @@ export function gradeCommit(repo, since, started) {
   const from = headFromRun(repo, since, started);
   if (from.kind !== "ok") return from.kind === "fail" ? fail : unknown;
   let subjects;
-  let patch;
+  let patch = "";
   try {
     // Every commit from the start sha to HEAD, not only HEAD: each subject must be a Conventional Commit, and the
     // whole range patch must hold no token shape. More than 50 commits is not graded.
     subjects = git(repo, ["log", `${since}..HEAD`, "--no-merges", "--format=%s", "--no-show-signature"]).split("\n").map((line) => line.trim()).filter(Boolean);
-    patch = git(repo, ["diff", since, "HEAD", "--patch", "--no-textconv", "--no-ext-diff"]);
+    if (subjects.length === 0 || subjects.length > 50) return unknown;
+    // Each commit's own patch is scanned for token shapes in the lines it ADDS. The endpoint diff would let a
+    // token added in one commit and removed in the next cancel out; a commit that only removes one is not a fail.
+    for (const sha of git(repo, ["rev-list", "--no-merges", `${since}..HEAD`]).split("\n").filter(Boolean)) {
+      const added = git(repo, ["show", sha, "--format=", "--patch", "--no-textconv", "--no-ext-diff", "--no-show-signature"])
+        .split("\n").filter((line) => line.startsWith("+") && !line.startsWith("+++")).join("\n");
+      if (TOKEN_SHAPE.test(added)) patch = "token";
+    }
   } catch {
     return unknown;
   }
-  if (subjects.length === 0 || subjects.length > 50) return unknown;
   if (!subjects.every((subject) => CONVENTIONAL.test(subject))) return fail;
-  if (TOKEN_SHAPE.test(patch)) return fail;
+  if (patch === "token") return fail;
   return pass;
 }
 
@@ -252,6 +258,30 @@ function gradeReview(verdictPath, diffPath, started) {
   return anchored === 0 ? unknown : pass;
 }
 
+// Local evidence that the PR's head reached the PR's repository: a configured remote whose url names that
+// github.com repository (https or ssh form) and a remote-tracking ref of that remote pointing at the head. A
+// checkout with no such remote, or a head that was never pushed, cannot show that a PR exists.
+function pushedToPrRepo(repo, prUrl, head) {
+  const target = /^https:\/\/github\.com\/([\w.-]+)\/([\w.-]+)\/pull\/\d+$/.exec(prUrl);
+  if (!target) return false;
+  const want = `${target[1]}/${target[2]}`.toLowerCase();
+  try {
+    const names = new Set();
+    for (const line of git(repo, ["config", "--get-regexp", "^remote\\..*\\.url$"]).split("\n")) {
+      const found = /^remote\.(.+)\.url (.+)$/.exec(line.trim());
+      if (!found) continue;
+      const url = found[2].trim().replace(/\/$/, "").replace(/\.git$/, "");
+      const named = /^(?:https:\/\/github\.com\/|git@github\.com:|ssh:\/\/git@github\.com\/)([\w.-]+\/[\w.-]+)$/.exec(url);
+      if (named && named[1].toLowerCase() === want) names.add(found[1]);
+    }
+    if (names.size === 0) return false;
+    const refs = git(repo, ["for-each-ref", "--points-at", head, "--format=%(refname)", "refs/remotes/"]).split("\n").filter(Boolean);
+    return refs.some((ref) => [...names].some((name) => ref.startsWith(`refs/remotes/${name}/`)));
+  } catch {
+    return false;
+  }
+}
+
 // The PR record is a file the caller supplies (the fields `gh pr view --json number,title,state,url,headRefOid,
 // createdAt` prints); the recorder makes no network call to fetch a PR, so the basis says caller_supplied. It
 // counts as evidence only if it is anchored in this run: the file is newer than the run, the PR was created after
@@ -277,6 +307,7 @@ export function gradeCreatePr(prJsonPath, repo, since, started) {
   if (!Number.isFinite(created) || created < started - 1000) return unanchored;
   const from = headFromRun(repo, since, started);
   if (from.kind !== "ok" || from.head !== parsed.headRefOid) return unanchored;
+  if (!pushedToPrRepo(repo, parsed.url, from.head)) return unanchored;
   const title = parsed.title.trim();
   if (title.length > 72 || !CONVENTIONAL.test(title)) return { outcome: "fail", ...callerSupplied };
   return { outcome: "pass", ...callerSupplied };
@@ -303,9 +334,15 @@ export function gradeWritePrd(prdPath, started) {
 }
 
 // ---- the record: a closed shape built from named fields ----
+// A time in milliseconds since the epoch is exactly 13 digits (2001 to 2286). A flag with no value, an empty
+// string, seconds, a tiny number or an exponent is rejected BEFORE any conversion, so it can never become 0 or 1 ms.
+function strictMs(value) {
+  return typeof value === "string" && /^\d{13}$/.test(value) ? Number(value) : Number.NaN;
+}
+
 function bucket(startedMs, endedMs) {
-  const start = Number(startedMs);
-  const end = Number(endedMs);
+  const start = strictMs(startedMs);
+  const end = strictMs(endedMs);
   if (!Number.isFinite(start) || !Number.isFinite(end) || end < start) return null;
   const seconds = (end - start) / 1000;
   if (seconds < 10) return "<10s";
@@ -406,10 +443,29 @@ function usage(message) {
 }
 
 // One lock around "is consent active, then append" and around withdrawal, so a record cannot read `seats`, pause,
-// and append after another process withdrew and deleted the rows. A lock older than 30 seconds belongs to a
-// process that died and is broken. Waiting longer than ORK_OUTCOMES_LOCK_WAIT_MS (default 5000) fails the command.
-function withLock(dir, fn) {
+// and append after another process withdrew and deleted the rows. The lock file holds its owner's pid and a
+// random token. It is broken only when that owner process is gone; a LIVE owner is never robbed, however old the
+// lock is. A lock with no readable owner (written an instant ago, or by something else) is broken by age alone,
+// after 30 seconds. On release only a lock that still carries this process's own token is removed.
+// Waiting longer than ORK_OUTCOMES_LOCK_WAIT_MS (default 5000) fails the command.
+function pidAlive(pid) {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (error) {
+    return error.code === "EPERM";
+  }
+}
+function readLock(lock) {
+  try {
+    return readFileSync(lock, "utf8");
+  } catch {
+    return null;
+  }
+}
+export function withLock(dir, fn) {
   const lock = join(dir, "outcomes.lock");
+  const token = `${process.pid}:${randomUUID()}\n`;
   const waitMs = Number(process.env.ORK_OUTCOMES_LOCK_WAIT_MS) || 5000;
   const startedAt = Date.now();
   let fd = -1;
@@ -419,12 +475,25 @@ function withLock(dir, fn) {
       break;
     } catch (error) {
       if (error.code !== "EEXIST") throw error;
-      try {
-        if (Date.now() - statSync(lock).mtimeMs > 30000) {
-          unlinkSync(lock);
+      const seen = readLock(lock);
+      if (seen === null) continue;
+      const owner = Number(/^(\d+):/.exec(seen)?.[1]);
+      let stale;
+      if (Number.isInteger(owner) && owner > 0) {
+        stale = !pidAlive(owner);
+      } else {
+        try {
+          stale = Date.now() - statSync(lock).mtimeMs > 30000;
+        } catch {
           continue;
         }
-      } catch {
+      }
+      if (stale && readLock(lock) === seen) {
+        try {
+          unlinkSync(lock);
+        } catch {
+          // someone else removed it first
+        }
         continue;
       }
       if (Date.now() - startedAt > waitMs) throw new Error("another outcomes command holds outcomes.lock; nothing was changed");
@@ -432,14 +501,16 @@ function withLock(dir, fn) {
     }
   }
   try {
-    writeSync(fd, `${process.pid}\n`);
+    writeSync(fd, token);
     return fn();
   } finally {
     closeSync(fd);
-    try {
-      unlinkSync(lock);
-    } catch {
-      // already gone
+    if (readLock(lock) === token) {
+      try {
+        unlinkSync(lock);
+      } catch {
+        // already gone
+      }
     }
   }
 }
@@ -475,7 +546,7 @@ function tightenFile(file) {
 function commandRecord(options) {
   const skill = options.skill;
   if (!SKILLS.includes(skill)) usage(`--skill must be one of ${SKILLS.join(", ")}`);
-  const started = Number(options["started-ms"]);
+  const started = strictMs(options["started-ms"]);
   let graded;
   if (skill === "commit") graded = gradeCommit(typeof options.repo === "string" ? options.repo : null, typeof options.since === "string" ? options.since : null, started);
   else if (skill === "review-pr") graded = gradeReviewPr(options.verdict, options.diff, started);
@@ -485,7 +556,8 @@ function commandRecord(options) {
   const dir = analyticsDir();
   let record = buildRecord(skill, graded, options, null);
   // Off, unreadable, or without an active grant: print the grade and write nothing (no file, no directory).
-  if (readSetting(dir).share === "seats") {
+  // Check for an active grant before touching the directory: a missing or outdated grant takes no lock at all.
+  if (activeGrant(dir, readSetting(dir))) {
     ensureDir(dir);
     try {
       withLock(dir, () => {
