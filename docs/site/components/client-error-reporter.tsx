@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect } from "react";
-import { analyticsEndpoint } from "@/lib/analytics-consent";
+import { hasFullConsent } from "@/lib/analytics-consent";
+import { stripAddressDetails } from "@/lib/analytics-consent-gate";
+import { sendAnalytics } from "@/lib/analytics-transport";
 import { reloadOnceOnChunkError } from "@/lib/chunk-reload";
 
 // Sovereign client-error beacon. Captures uncaught errors + unhandled promise
@@ -55,19 +57,7 @@ function beacon(properties: Record<string, unknown>): void {
 				},
 			],
 		});
-		if (
-			typeof navigator !== "undefined" &&
-			typeof navigator.sendBeacon === "function"
-		) {
-			navigator.sendBeacon(analyticsEndpoint(), new Blob([body], { type: "application/json" }));
-		} else {
-			void fetch(analyticsEndpoint(), {
-				method: "POST",
-				headers: { "Content-Type": "application/json" },
-				body,
-				keepalive: true,
-			}).catch(() => {});
-		}
+		sendAnalytics(body);
 	} catch {
 		// fail-open — a beacon must never surface an error
 	}
@@ -91,9 +81,14 @@ export function reportClientError(
 		const sig = signature(err.message, err.stack ?? "");
 		if (seen.has(sig)) return; // suppress loops / duplicate signatures
 		seen.add(sig);
+		// Chromium puts the page address, query string included, in a stack frame and in some messages: without
+		// full consent the report carries no query string or fragment of any address.
+		const anonymous = !hasFullConsent();
+		const clean = (text: string) => (anonymous ? stripAddressDetails(text) : text);
 		beacon({
-			message: err.message.slice(0, MESSAGE_MAX),
-			stack: (err.stack ?? "").slice(0, STACK_MAX),
+			// Cut to a few times the limit before cleaning: the text of an error is not bounded by the site.
+			message: clean(err.message.slice(0, MESSAGE_MAX * 4)).slice(0, MESSAGE_MAX),
+			stack: clean((err.stack ?? "").slice(0, STACK_MAX * 4)).slice(0, STACK_MAX),
 			name: err.name,
 			kind: context?.kind ?? "boundary",
 			component: context?.component ?? null,

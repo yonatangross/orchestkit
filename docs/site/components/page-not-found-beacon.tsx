@@ -3,7 +3,7 @@
 import { usePathname } from "next/navigation";
 import { useEffect } from "react";
 import { capturePageNotFound } from "@/lib/posthog-loader";
-import { registerVercelNotFoundFilter, stampNotFoundPath } from "@/lib/page-not-found";
+import { stampNotFoundPath } from "@/lib/page-not-found";
 
 /**
  * Mounted by app/not-found.tsx. Reports the dead link to PostHog as
@@ -21,7 +21,6 @@ export function PageNotFoundBeacon(): null {
 		const path = pathname ?? window.location.pathname;
 		stampNotFoundPath(path);
 		if (process.env.NODE_ENV === "development") return;
-		registerVercelNotFoundFilter();
 		capturePageNotFound(path);
 	}, [pathname]);
 	return null;

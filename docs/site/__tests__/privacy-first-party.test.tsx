@@ -53,6 +53,46 @@ describe("/privacy names the first-party stream", () => {
 		expect(t).toContain("The text of a search that found nothing is dropped from them");
 	});
 
+	it("says what PostHog, Vercel and the site's own page views carry before you choose", () => {
+		const t = pageText();
+		// PostHog: the address and the referring page, both without query or fragment, and no campaign properties.
+		expect(t).toContain("both without any query string or fragment, and with no campaign properties");
+		// Vercel: nothing is sent when the address or the referrer has a query or a fragment.
+		expect(t).toContain("is not sent at all when the page address, the event address or the referrer has a query string or a fragment");
+		// The site's own page-view and web-vitals events.
+		expect(t).toContain("page-view event also carries the address of the page you came from, with its path and without its query string or fragment");
+		expect(t).toContain("page-speed (web vitals) events");
+	});
+
+	it("says what Decline and the privacy signals really do to PostHog", () => {
+		const t = pageText();
+		expect(t).toContain("PostHog then stops in that browser, nothing it had queued is sent, and the PostHog cookie from an earlier visit is deleted");
+		expect(t).toContain("also deleted when Do Not Track or Global Privacy Control is on");
+	});
+
+	it("says the Vercel drop also applies with Do Not Track or Global Privacy Control after Allow", () => {
+		const t = pageText();
+		expect(t).toContain("Before you allow analytics, or with Do Not Track or Global Privacy Control on");
+	});
+
+	it("says how the page view and its referrer travel after Allow", () => {
+		const t = pageText();
+		expect(t).toContain("After you allow analytics the browser sends the address of the page you came from in full");
+		expect(t).toContain("our server removes its query string and fragment");
+		expect(t).not.toContain("it is sent in the same anonymous form before and after you choose");
+	});
+
+	it("says a page view never carries the IP hash, the country or the browser string", () => {
+		const t = pageText();
+		expect(t).toContain("The page-view event never carries these");
+	});
+
+	it("tells the visitor which paths to block to stop each Vercel tool", () => {
+		const t = pageText();
+		expect(t).toContain("/_vercel/insights/");
+		expect(t).toContain("/_vercel/speed-insights/");
+	});
+
 	it("says exactly which part of the address is kept before you choose", () => {
 		const t = pageText();
 		expect(t).toContain("the page address without its query string or fragment");
