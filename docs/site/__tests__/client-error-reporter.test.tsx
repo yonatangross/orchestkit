@@ -164,6 +164,35 @@ describe("client-error-reporter", () => {
 		}
 	});
 
+	// err.name is free text too: a custom error class or a thrown object can carry an address in it.
+	it.each(ANONYMOUS_STATES)("%s: the name loses the query string and fragment of any address", async (_name, state) => {
+		applyState(state);
+		try {
+			const { reportClientError } = await load();
+			const err = new Error("boom");
+			err.name = "Load /docs?q=sample#F";
+			reportClientError(err);
+			const events = lastBody(fetchMock).events;
+			expect(JSON.stringify(events)).not.toMatch(/sample|#F/);
+			expect(events[0].properties as { name?: string }).toBeDefined();
+		} finally {
+			clearState();
+		}
+	});
+
+	it("Allow: the name is sent as it is", async () => {
+		localStorage.setItem("cookie-consent", "accepted");
+		try {
+			const { reportClientError } = await load();
+			const err = new Error("boom");
+			err.name = "Load /docs?q=sample#F";
+			reportClientError(err);
+			expect(JSON.stringify(lastBody(fetchMock))).toContain("Load /docs?q=sample#F");
+		} finally {
+			clearState();
+		}
+	});
+
 	it.each(ANONYMOUS_STATES)("%s: a 100000 character message is cut to size before it is cleaned, so it is fast", async (_name, state) => {
 		applyState(state);
 		try {

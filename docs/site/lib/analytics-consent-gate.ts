@@ -94,44 +94,56 @@ function trailingWrapping(token: string): string {
 /** The trailing :line:column of a stack frame (both numbers; a single :number after a query is data, not a location). */
 const LOCATION = /:\d{1,6}:\d{1,6}$/;
 
-/** A dotted host (orchestkit.dev, localhost.test:3000) at the end of the part of a token before its ? or #. */
-const DOTTED_HOST = /[A-Za-z0-9-]\.[A-Za-z]{2,}(?::\d{1,5})?$/;
+/** A dotted host (orchestkit.dev, orchestkit.dev., localhost.test:3000) at the end of the part of a token before a ? or #. */
+const DOTTED_HOST = /[A-Za-z0-9-]\.[A-Za-z]{2,}\.?(?::\d{1,5})?$/;
+
+/** A bracketed IPv6 host, with or without a port ([::1], [::1]:8080). It needs a colon, so an index like arr[0] is no host. */
+const IPV6_HOST = /\[[0-9A-Fa-f.]*:[0-9A-Fa-f:.]*\](?::\d{1,5})?$/;
+
+/** The user and password of a URL (//demo:sample@host): never part of what an error report may carry. */
+const USERINFO = /(:\/\/)[^\s/@?#]*@/;
+
+/** A host ends in a letter, a digit, a dot (a trailing-dot host) or a closing bracket: the host tests only run then. */
+const HOST_END = /[A-Za-z0-9.\]]/;
 
 /**
- * Cut the query string and fragment from one address token, keeping the wrapping punctuation at its end and the
- * :line:column of a stack frame. The token is everything up to the next space, so an apostrophe, a parenthesis or a
- * quote inside the path or the query (Chromium encodes none of them) cannot end it early.
+ * Cut one address token from `mark` on, keeping the wrapping punctuation at its end and the :line:column of a stack
+ * frame. The token is everything up to the next space, so an apostrophe, a parenthesis or a quote inside the path or
+ * the query (Chromium encodes none of them) cannot end it early.
  */
-function cutAddressToken(token: string): string {
+function cutAt(token: string, mark: number): string {
 	const wrapping = trailingWrapping(token);
 	const body = wrapping ? token.slice(0, token.length - wrapping.length) : token;
 	const location = body.match(LOCATION)?.[0] ?? "";
 	const address = location ? body.slice(0, body.length - location.length) : body;
-	return addressWithoutQuery(address) + location + wrapping;
+	return address.slice(0, Math.min(mark, address.length)) + location + wrapping;
 }
 
 /**
- * Free text (an error message, a stack) with the query string and fragment cut from every address in it: an http(s)
- * address, and any other token that holds a slash or a dotted host before its first ? or #, whatever stands before it
- * (./docs?q=x, @/docs?q=x, url=/docs?q=x, orchestkit.dev?q=x). A ? or # with nothing after it is left alone, so 3/4? and
- * and/or? stay. A trailing :line:column is kept, so a stack frame still says where the error was: https://x/docs?q=a:12:5
- * becomes https://x/docs:12:5. One pass over the tokens, linear in the length of the text.
+ * Free text (an error message, a stack) with the query string and fragment cut from every address in it. A token (the
+ * text up to the next space) is an address when ANY of its ? or # marks follows a slash, a dotted host or a bracketed
+ * IPv6 host, and the cut is from the token's FIRST mark, so a query that carries another address
+ * (x?next=https://h/p?q=a#F) is gone whole. This covers an http(s) address, ./docs?q=x, @/docs?q=x, url=/docs?q=x,
+ * orchestkit.dev?q=x and [::1]:8080#x. A mark with nothing after it is left alone (3/4? and and/or?), and so is regex
+ * syntax: a ? after ( is a group, and ?$ ends a pattern. A trailing :line:column is kept, so a stack frame still says
+ * where the error was: https://x/docs?q=a:12:5 becomes https://x/docs:12:5. The user and password of a URL are always
+ * removed. One pass over the tokens and over each token, linear in the length of the text.
  */
 export function stripAddressDetails(text: string): string {
-	const withScheme = text.replace(/https?:\/\/\S+/g, cutAddressToken);
-	return withScheme.replace(/\S+/g, (token) => {
-		// Decide on the whole token: the first ? or # may come before the path (x?next=/docs?q=a), so an address-like
-		// mark is ANY mark with a slash or a dotted host before it, and the cut is from the token's first mark.
+	return text.replace(/\S+/g, (raw) => {
+		const token = raw.replace(USERINFO, "$1");
+		const wrapping = trailingWrapping(token).length;
 		const firstSlash = token.indexOf("/");
-		for (let mark = token.search(/[?#]/); mark >= 0; ) {
-			const before = token.slice(0, mark);
-			// A dotted host ends in a letter or digit, so the regex only runs when the character before the mark is one.
-			const addressLike =
-				(firstSlash >= 0 && firstSlash < mark) || (/[A-Za-z0-9]/.test(token[mark - 1] ?? "") && DOTTED_HOST.test(before.slice(-300)));
-			const rest = token.slice(mark + 1);
-			if (addressLike && trailingWrapping(rest).length !== rest.length) return cutAddressToken(token);
-			const next = rest.search(/[?#]/);
-			mark = next < 0 ? -1 : mark + 1 + next;
+		let firstMark = -1;
+		for (let mark = 0; mark < token.length; mark++) {
+			const c = token[mark];
+			if (c !== "?" && c !== "#") continue;
+			if (token[mark - 1] === "(" || (c === "?" && token[mark + 1] === "$")) continue;
+			if (firstMark < 0) firstMark = mark;
+			const hostAt = mark > 0 && HOST_END.test(token[mark - 1]);
+			const before = hostAt ? token.slice(Math.max(0, mark - 300), mark) : "";
+			const addressLike = (firstSlash >= 0 && firstSlash < mark) || (hostAt && (DOTTED_HOST.test(before) || IPV6_HOST.test(before)));
+			if (addressLike && mark + 1 < token.length - wrapping) return cutAt(token, firstMark);
 		}
 		return token;
 	});

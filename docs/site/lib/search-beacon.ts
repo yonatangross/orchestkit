@@ -17,7 +17,7 @@
 // Fail-open everywhere: a beacon must never throw or block the dialog.
 
 import { REF_COOKIE, hasFullConsent } from "@/lib/analytics-consent";
-import { anonymousAddress } from "@/lib/analytics-consent-gate";
+import { addressWithoutQuery, anonymousAddress } from "@/lib/analytics-consent-gate";
 import { sendAnalytics } from "@/lib/analytics-transport";
 import { mirrorToPostHog } from "@/lib/posthog-mirror";
 import { truncateQuery } from "@/lib/search-relevance";
@@ -44,6 +44,8 @@ function send(name: string, allProps: EventProps, mirrorProps: EventProps = allP
 		const props: EventProps = { ...allProps };
 		const fullConsent = hasFullConsent();
 		if (!fullConsent) delete props.query;
+		// The selected result's address can carry a heading fragment or a query: cut before it leaves the browser.
+		if (!fullConsent && typeof props.url === "string") props.url = addressWithoutQuery(props.url);
 		const address = `${window.location.pathname}${window.location.search || ""}`;
 		const body = JSON.stringify({
 			project_id: PROJECT_ID,

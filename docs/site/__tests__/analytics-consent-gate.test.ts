@@ -363,6 +363,18 @@ describe("stripAddressDetails", () => {
 		["a token that starts with the mark", "?next=/docs?q=CURRENT&utm_source=news#F", ""],
 		["a host in the first query value", "login?r=orchestkit.dev/docs?q=CURRENT&utm_source=news#F", "login"],
 		["the control: a word with a mark and a value that is no address", "why?now=1 and why?later", "why?now=1 and why?later"],
+		// Codex round 6: the whole token is classified before any inner address is cut.
+		["an address inside a query value", "x?next=https://example.test/team/demo?q=sample#F", "x"],
+		["an address inside a fragment value", "x#next=https://example.test/team/demo?q=sample", "x"],
+		["a host with a trailing dot", "login?r=orchestkit.dev.?token=sample", "login"],
+		["an IPv6 host with a port", "[::1]:8080#sample", "[::1]:8080"],
+		["an IPv6 host with a query", "[::1]?q=sample", "[::1]"],
+		["the control: an index in brackets is no host", "arr[0]?yes and a[1]#x", "arr[0]?yes and a[1]#x"],
+		["credentials in an address with a query", "https://demo:sample@example.test/a?q=x", "https://example.test/a"],
+		["credentials in an address with no query", "see https://demo:sample@example.test/a now", "see https://example.test/a now"],
+		["the control: an e-mail address is no URL", "mail me@example.test now", "mail me@example.test now"],
+		["the control: a regex group is no query", "(?:yes/no)?$", "(?:yes/no)?$"],
+		["the control: a regex literal is no query", "bad /(?:yes/no)?$/ here", "bad /(?:yes/no)?$/ here"],
 		["an address at the end of a sentence", "could not open https://x.test/a?q=1.", "could not open https://x.test/a."],
 		["an address with an apostrophe and parentheses in a frame", "at fn (https://x.test/d/it's(v2)?q=9:3:4)", "at fn (https://x.test/d/it's(v2):3:4)"],
 	])("%s", (_name, input, expected) => {
