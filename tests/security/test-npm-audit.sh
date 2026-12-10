@@ -283,9 +283,8 @@ start_audit "src/mcp-server" "$PROJECT_ROOT/src/mcp-server"
 start_audit "orchestkit-demos" "$PROJECT_ROOT/orchestkit-demos"
 start_audit "hook-contract/examples/generic-client" \
               "$PROJECT_ROOT/packages/hook-contract/examples/generic-client"
-# mods/memory-lens and mods/lesson-cards moved to bun.lock (Bun move, step 3): .github/scripts/osv-bun-locks.sh scans them,
+# mods/memory-lens, mods/lesson-cards and mods/promote-lights moved to bun.lock (Bun move, step 3): .github/scripts/osv-bun-locks.sh scans them,
 # and check-lockfile-coverage.sh fails if a tracked lock is read by no gate.
-start_audit "mods/promote-lights" "$PROJECT_ROOT/mods/promote-lights"
 start_audit "mods/prompt-enhancer" "$PROJECT_ROOT/mods/prompt-enhancer"
 start_audit "mods/secrets-veil" "$PROJECT_ROOT/mods/secrets-veil"
 
