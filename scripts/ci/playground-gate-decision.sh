@@ -94,12 +94,13 @@ if [ -z "$FILES" ] && [ -n "$PR_NUMBER" ]; then
   paginate="${pair}paginate"
   jq_flag="${pair}jq"
   api_err="$(mktemp "${TMPDIR:-/tmp}/ork-gate-api.XXXXXX")"
-  # One line per changed-file record: the path, plus a tab and the old path
-  # when the record is a rename. A rename must be judged on BOTH paths: a
-  # move from a path that needs a playground into an exempt one (a mod
-  # lockfile) would otherwise look like an exempt edit. The record count
-  # below stays one per record, so it still matches changed_files.
-  if ! FILES=$(gh api "$paginate" "repos/${repo}/pulls/${PR_NUMBER}/files?per_page=100" "$jq_flag" '.[] | .filename + (if (.previous_filename // "") != "" then "\t" + .previous_filename else "" end)' 2>"$api_err"); then
+  # One JSON line per changed-file record: [filename, previous_filename or ""].
+  # A rename must be judged on BOTH paths: a move from a path that needs a
+  # playground into an exempt one (a mod lockfile) would otherwise look like
+  # an exempt edit. JSON keeps each name whole (a name with a tab or newline
+  # cannot split into fragments), and the record count below stays one line
+  # per record, so it still matches changed_files.
+  if ! FILES=$(gh api "$paginate" "repos/${repo}/pulls/${PR_NUMBER}/files?per_page=100" "$jq_flag" '.[] | [.filename, (.previous_filename // "")] | @json' 2>"$api_err"); then
     printf '::warning::PR files API read failed: %s\n' "$(head -c 300 "$api_err" | tr '\n' ' ')"
     FILES=""
   fi
@@ -122,9 +123,20 @@ if [ -z "$FILES" ] && [ -n "$PR_NUMBER" ]; then
     fi
   fi
   rm -f "$api_err"
-  # Split each record into its paths (new and, for a rename, old); every
-  # path is classified below, so a rename is inert only if both are.
-  FILES=$(printf '%s\n' "$FILES" | tr '\t' '\n')
+  # Every path of every record is classified below (a rename is inert only
+  # if both are). A name with a control character (tab, newline, ...) or a
+  # record that does not parse as [string, string] fails closed, and so does
+  # a missing jq: the paths are never split by shell text handling.
+  if [ -n "$FILES" ]; then
+    if ! command -v jq > /dev/null 2>&1; then
+      finish true "jq is not available to read the changed file names; requiring a playground (fail-closed)."
+    fi
+    ctrl=$(printf '%s\n' "$FILES" | jq -rs 'all(.[]; type == "array" and length == 2 and all(.[]; type == "string")) and (any(.[][]; test("[\u0000-\u001f\u007f]")) | not)' 2> /dev/null) || ctrl=""
+    if [ "$ctrl" != "true" ]; then
+      finish true "A changed file name has a control character (tab, newline, ...) or could not be read; requiring a playground (fail-closed)."
+    fi
+    FILES=$(printf '%s\n' "$FILES" | jq -r '.[] | select(. != "")')
+  fi
 fi
 
 # gh name-only output ends in a newline, and a here-string adds another.

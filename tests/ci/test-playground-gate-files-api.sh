@@ -176,6 +176,27 @@ else
   log_fail "plain lockfile edit now requires a playground: $(message)"
 fi
 
+section "8. Control characters in a name fail closed (Codex XREVIEW, #5714)"
+# A single file whose NAME holds a tab must not split into fragments that
+# each look exempt. Fixture lines starting with "{" are raw JSON records, so
+# the tab and newline are real characters inside one filename.
+json_case() { # label expected json-record
+  local list="$WORK_DIR/json-case.txt"
+  printf '%s\n' "$3" > "$list"
+  decide_live "$list"
+  if grep -qx "required=$2" "$OUT"; then
+    log_pass "$1: required=$2"
+  else
+    log_fail "$1: expected required=$2, got: $(message)"
+  fi
+}
+json_case "one name = two exempt locks joined by a TAB" true '{"filename":"mods/x/bun.lock\tmods/y/bun.lock"}'
+json_case "one name with a NEWLINE between exempt paths" true '{"filename":"mods/x/bun.lock\ndocs/audits/a.md"}'
+json_case "control character in previous_filename" true '{"filename":"mods/x/bun.lock","previous_filename":"mods/y/bun.lock\t"}'
+json_case "DEL character in a name" true '{"filename":"mods/x/bun.lock\u007f"}'
+json_case "a normal exempt lock stays exempt" false '{"filename":"mods/x/bun.lock"}'
+json_case "a normal exempt rename stays exempt" false '{"filename":"mods/x/bun.lock","previous_filename":"mods/x/package-lock.json"}'
+
 echo
 echo "=========================================="
 echo "  Passed: ${GREEN}${PASS}${NC}  Failed: ${RED}${FAIL}${NC}"

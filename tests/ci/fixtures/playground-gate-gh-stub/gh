@@ -20,14 +20,20 @@ fi
 if [ "${1:-}" = "api" ]; then
   case "$*" in
     *"--paginate"*"pulls/4965/files"*)
-      # A fixture line is "path" or "path<TAB>previous_path" (a rename record).
-      # Like GitHub plus the gate's --jq filter, the old path is served only
-      # when the filter asks for previous_filename; a filter that keeps only
-      # .filename sees just the first field.
-      case "$*" in
-        *previous_filename*) cat "$GH_STUB_FILES" ;;
-        *) cut -f1 "$GH_STUB_FILES" ;;
-      esac
+      # Serves the files API as GitHub does, then applies the caller's --jq
+      # filter with real jq, so the test sees exactly what the gate's filter
+      # would return. A fixture line is "path", "path<TAB>previous_path" (a
+      # rename record), or a raw JSON record starting with "{" (for names
+      # that hold a tab or newline).
+      filter="."
+      prev=""
+      for arg in "$@"; do
+        [ "$prev" = "--jq" ] && filter="$arg"
+        prev="$arg"
+      done
+      jq -R -c 'if startswith("{") then fromjson
+                else (split("\t") | {filename: .[0]} + (if length > 1 then {previous_filename: .[1]} else {} end)) end' "$GH_STUB_FILES" \
+        | jq -s -r "$filter"
       exit 0
       ;;
     *"pulls/4965 "*".changed_files"*)
