@@ -384,7 +384,9 @@ SCHEDULED_YML="$REPO_ROOT/.github/workflows/npm-audit-scheduled.yml"
 HOOK="$REPO_ROOT/bin/git-hooks/pre-push"
 check "ci.yml: the Dependency Audit pull_request step runs the gate" "$(count_lines "$CI_YML" 'run: bash .github/scripts/audit-gate.sh')" "1"
 check "ci.yml: both audit jobs fetch the base branch"          "$(count_lines "$CI_YML" 'name: Fetch the base branch for the change audit')$(count_lines "$CI_YML" 'name: Fetch the base branch for the npm audit gate')" "11"
-check "ci.yml: the whole-tree Dependency Audit steps run off pull_request only" "$(count_lines "$CI_YML" "if: github.event_name != 'pull_request'")" "2"
+# One step now: root. The src/hooks step left with its package-lock.json (Bun move, step 4a); the OSV scan
+# reads its bun.lock, and tests/ci/test-ci-audit-non-pr-path.sh pins what the non-PR path may name.
+check "ci.yml: the whole-tree Dependency Audit steps run off pull_request only" "$(count_lines "$CI_YML" "if: github.event_name != 'pull_request'")" "1"
 check "the scheduled workflow runs the whole-tree script"      "$(present "$(count_lines "$SCHEDULED_YML" 'audit-whole-tree.sh')")" "yes"
 check "the scheduled workflow does not call the change gate"   "$(count_lines "$SCHEDULED_YML" 'audit-gate.sh')" "0"
 check "the hook asks for the change gate"                      "$(count_lines "$HOOK" 'ORK_AUDIT_MODE=change ORK_AUDIT_BASE="$audit_base"')" "1"
