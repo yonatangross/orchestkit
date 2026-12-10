@@ -54,7 +54,7 @@ const SEARCH_TEXT_KEYS = new Set(["query", "q", "search", "searchtext", "search_
 const ERROR_TEXT_KEYS = new Set(["message", "stack", "name"]);
 
 /** An error name that is a plain identifier (TypeError, page_view): anything else (a space, a path, an address) is not a type. */
-const ERROR_TYPE = /^[A-Za-z][A-Za-z0-9_.-]{0,39}$/;
+const ERROR_TYPE = /^[A-Za-z][A-Za-z0-9_]{0,39}$/;
 
 export function anonymousErrorType(name: string): string {
 	return ERROR_TYPE.test(name) ? name : "Error";
@@ -62,7 +62,11 @@ export function anonymousErrorType(name: string): string {
 
 const MESSAGE_HASH = /^msg:[0-9a-f]{8}$/;
 
-/** msg: and 32 bits of FNV-1a over the first 10000 characters of the message: the same message groups together, no text leaves. */
+/**
+ * msg: and 32 bits of FNV-1a over the first 10000 characters of the message: the same message groups together, no text
+ * leaves. The hash is unsalted: a message from a known template with a low-entropy part (a 6-digit code) can be recovered by
+ * enumeration. That is inherent in grouping by hash; the message text itself is never sent.
+ */
 export function anonymousMessageHash(message: string): string {
 	if (MESSAGE_HASH.test(message)) return message;
 	let hash = 0x811c9dc5;
@@ -75,8 +79,8 @@ export function anonymousMessageHash(message: string): string {
 
 /** The last token of a stack line that ends in :line or :line:column. */
 const FRAME_LOCATION = /:(\d{1,6})(?::\d{1,6})?$/;
-/** A file name: no @, no %, no path, one extension. */
-const FRAME_FILE = /^[A-Za-z0-9_][A-Za-z0-9._~-]{0,79}\.[A-Za-z0-9]{1,8}$/;
+/** A script file name: no @, no %, no path, a script extension. A dotted word in a message line (rowan.finch:1) or a page path is not one. */
+const FRAME_FILE = /^[A-Za-z0-9_][A-Za-z0-9._~-]{0,79}\.(?:m?js|cjs|jsx|tsx?)$/;
 const MAX_FRAMES = 50;
 
 /**
@@ -175,22 +179,29 @@ function hasBadEscape(piece: string): boolean {
  * &#64;, "me (at) host") and a path parameter after the address (;jsessionid=). They are not deliverable as written.
  */
 /** A piece of a path or a token read for a user name: decoded until it stops changing (at most five rounds: a link wrapper or a redirect chain encodes more than once), with the at-sign lookalikes read as @. */
-function decodedForAt(piece: string): string {
+function decodedForAt(piece: string): string | null {
 	let decoded = piece;
 	for (let round = 0; round < 5; round++) {
 		const next = decodeOnce(decoded);
 		if (next === decoded) break;
 		decoded = next;
 	}
+	// Still decoding after the last round: it cannot be read for an @ (a link chain encoded it more than five times).
+	if (decodeOnce(decoded) !== decoded) return null;
 	return decoded.replace(AT_LOOKALIKE, "@");
 }
+
+/** What a path segment that does not decode becomes: nothing of it is kept, not its start, not its local part. */
+const BAD_SEGMENT = ":bad";
 
 /** The piece without a user name: what follows the last @ when something stands before it; a piece with no @ and a lone leading @ (the @/ alias) are returned as they are. */
 function withoutUser(piece: string): string {
 	if (!/[@%\uFF20\uFE6B]/.test(piece)) return piece;
-	// A piece whose escapes do not decode cannot be read for an @: it is cut at its first %, so nothing behind it is kept.
-	if (piece.includes("%") && hasBadEscape(piece)) return piece.slice(0, piece.indexOf("%"));
+	// A piece whose escapes do not decode (or decode through more than five rounds) cannot be read for an @: it is dropped
+	// whole. Cutting it at the first % kept a literal e-mail written before it, and its local part when encoded.
+	if (piece.includes("%") && hasBadEscape(piece)) return BAD_SEGMENT;
 	const decoded = decodedForAt(piece);
+	if (decoded === null) return BAD_SEGMENT;
 	const at = decoded.lastIndexOf("@");
 	// What stays was decoded to look for the @: a ? # or / that came from a %3F %23 %2F is written as an escape again, so the
 	// cleaned piece cannot turn into a query, a fragment or another path segment.
@@ -248,6 +259,8 @@ function withoutSearchText(value: unknown): unknown {
 		for (const [key, inner] of Object.entries(value)) {
 			const name = key.toLowerCase();
 			if (SEARCH_TEXT_KEYS.has(name)) continue;
+			// A value that is not a string under message, stack or name is dropped: only a string can be reduced to a type, a hash or frames.
+			if (ERROR_TEXT_KEYS.has(name) && inner !== null && typeof inner === "object") continue;
 			if (typeof inner === "string" && ERROR_TEXT_KEYS.has(name)) out[key] = ERROR_TEXT[name](inner);
 			else out[key] = ADDRESS_KEYS.has(name) && typeof inner === "string" ? anonymousAddress(inner) : withoutSearchText(inner);
 		}

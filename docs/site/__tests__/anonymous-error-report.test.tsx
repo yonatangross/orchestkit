@@ -6,7 +6,7 @@
 
 import { cleanup, render } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { anonymousErrorType, anonymousMessageHash, anonymousPath, anonymousStack, withConsentGate } from "@/lib/analytics-consent-gate";
+import { anonymousErrorType, anonymousMessageHash, anonymousPath, anonymousReferrer, anonymousStack, withConsentGate } from "@/lib/analytics-consent-gate";
 
 const ANONYMOUS_STATES = [
 	["no choice yet", { choice: null, signal: null }],
@@ -38,6 +38,8 @@ describe("the three functions", () => {
 		["me@example.test", "Error"],
 		["", "Error"],
 		["A".repeat(41), "Error"],
+		["jane.roe", "Error"],
+		["row-1", "Error"],
 		["two words", "Error"],
 	])("the error type of %j is %j", (name, expected) => {
 		expect(anonymousErrorType(name)).toBe(expected);
@@ -72,6 +74,8 @@ describe("the three functions", () => {
 		["a file name that holds an @", "at https://x.test/people/me@example.test:5:6", ""],
 		["a frame with an encoded e-mail", "at https://x.test/people/me%40example.test:5:6", ""],
 		["no frames at all", "just words", ""],
+		["a message line ending in a dotted word and a number", "Error: lookup failed for rowan.finch:1\n    at https://x.test/a.js:1:2", "a.js:1"],
+		["a frame on the page itself", "render@https://orchestkit.dev/people/jane.roe:3:4", ""],
 		["an empty stack", "", ""],
 	])("%s", (_label, stack, expected) => {
 		expect(anonymousStack(stack)).toBe(expected);
@@ -91,18 +95,39 @@ describe("the three functions", () => {
 	});
 });
 
-describe("anonymousPath: a decode failure cuts the segment at its first %", () => {
+// Opus on 3913c30b, MUST 1 and 2: a segment that does not decode (a stray or malformed %, or more encoding rounds than are
+// read) is dropped whole and replaced by :bad, never cut at the % (that kept the local part, or the whole address when it
+// was written with a literal @), and never kept as it came. Control: origin/main and 0e67b647 removed the user name here.
+describe("anonymousPath: a segment that does not decode is dropped whole as :bad", () => {
 	it.each([
-		["a trailing percent after an encoded e-mail", "/people/me%40example.test%", "/people/me"],
-		["a bad escape after an encoded e-mail", "/people/me%40example.test%zz", "/people/me"],
-		["a truncated UTF-8 sequence", "/people/me%40%E0%A4example.test", "/people/me"],
-		["a bad escape before the e-mail", "/people/%zzme%40example.test", "/people/"],
+		["a literal e-mail then a stray percent", "/people/jane.roe@example.test%", "/people/:bad"],
+		["a literal e-mail then a malformed escape", "/people/jane.roe@example.test%zz", "/people/:bad"],
+		["a literal e-mail then a truncated UTF-8 sequence", "/people/jane.roe@example.test%E0%A4", "/people/:bad"],
+		["an encoded e-mail then a malformed escape", "/people/jane.roe%40example.test%zz", "/people/:bad"],
+		["an encoded e-mail then a truncated UTF-8 sequence", "/people/me%40example.test%E0%A4", "/people/:bad"],
+		["a double-encoded e-mail then a stray percent", "/people/jane.roe%2540example.test%", "/people/:bad"],
+		["an encoded @ in the same run as a truncated escape", "/people/me%40%E0%A4example.test", "/people/:bad"],
+		["a bad escape before the e-mail", "/people/%zzme%40example.test", "/people/:bad"],
+		["a stray percent with no address", "/people/me%", "/people/:bad"],
+		["six rounds of encoding", "/u/me%252525252540example.test", "/u/:bad"],
+		["seven rounds of encoding", "/u/me%25252525252540example.test", "/u/:bad"],
 		["a decoded query mark never makes a query", "/people/me%40example.test%3Ftoken%3Dfixture", "/people/example.test%3Ftoken=fixture"],
 		["the control: a good escape and an e-mail", "/people/me%40example.test", "/people/example.test"],
+		["the control: a literal e-mail", "/people/me@example.test", "/people/example.test"],
+		["the control: an encoded percent sign", "/docs/100%2525", "/docs/100%2525"],
 		["the control: a plain encoded space", "/docs/a%20b", "/docs/a%20b"],
 		["the control: a lone alias", "/@scope/pkg", "/@scope/pkg"],
 	])("%s", (_label, path, expected) => {
 		expect(anonymousPath(path)).toBe(expected);
+	});
+
+	it.each([
+		["https://r.test/u/jane.roe@example.test%?q=1", "https://r.test/u/:bad"],
+		["https://r.test/u/me%40example.test%zz#f", "https://r.test/u/:bad"],
+		["https://r.test/u/me%252525252540example.test", "https://r.test/u/:bad"],
+		["https://r.test/u/me%40example.test", "https://r.test/u/example.test"],
+	])("the referrer %s is sent as %s", (referrer, expected) => {
+		expect(anonymousReferrer(referrer)).toBe(expected);
 	});
 });
 
@@ -148,6 +173,26 @@ describe("the gate", () => {
 		expect(props.kind).toBe("boundary");
 		expect(JSON.stringify(seen)).not.toContain(SECRET);
 		expect(JSON.stringify(seen)).not.toContain("example.test");
+	});
+
+	it("an object under message, stack or name is dropped, not walked", async () => {
+		const body = JSON.stringify({ project_id: "orchestkit", events: [{ name: "error", path: "/docs", referrer: "", properties: { message: { text: "me@example.test" }, name: { a: "jane" }, stack: ["at x.js:1"], kind: "boundary" } }] });
+		let seen = "";
+		const request = {
+			url: "https://orchestkit.dev/api/analytics",
+			method: "POST",
+			headers: { get: () => null, forEach: () => {} },
+			text: async () => body,
+			clone() {
+				return this;
+			},
+		} as unknown as Request;
+		await withConsentGate(async (r) => {
+			seen = await r.text();
+			return new Response(null, { status: 202 });
+		})(request);
+		expect(seen).not.toMatch(/example|jane|x\.js/);
+		expect(JSON.parse(seen).events[0].properties).toEqual({ kind: "boundary" });
 	});
 
 	it("the event's own name is not touched", async () => {

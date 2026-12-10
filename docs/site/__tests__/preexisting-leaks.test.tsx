@@ -153,16 +153,16 @@ describe("leak 2: an encoded user name in a path", () => {
 		["a double-encoded @ in an earlier segment", "/u/me%2540example.test/profile", "/u/example.test/profile"],
 		["the control: an encoded percent sign that hides no @", "/docs/100%2525", "/docs/100%2525"],
 		// Opus on 52c148d8, SHOULD 1: a malformed escape elsewhere in the segment does not switch the cleaner off.
-		["a stray percent sign after the e-mail: cut at the first %", "/people/me%40example.test%", "/people/me"],
-		["a malformed escape after the e-mail: cut at the first %", "/people/me%40example.test%zz", "/people/me"],
-		["a truncated UTF-8 escape after the e-mail: cut at the first %", "/people/me%40example.test%E0%A4", "/people/me"],
-		["an encoded @ in the same run as a truncated escape: cut at the first %", "/people/me%40%E0%A4example.test", "/people/me"],
+		["a stray percent sign after the e-mail: dropped whole as :bad", "/people/me%40example.test%", "/people/:bad"],
+		["a malformed escape after the e-mail: dropped whole as :bad", "/people/me%40example.test%zz", "/people/:bad"],
+		["a truncated UTF-8 escape after the e-mail: dropped whole as :bad", "/people/me%40example.test%E0%A4", "/people/:bad"],
+		["an encoded @ in the same run as a truncated escape: dropped whole as :bad", "/people/me%40%E0%A4example.test", "/people/:bad"],
 		// Codex on 52c148d8, MUST 2: what stays after the user name must not turn into a query, a fragment or a slash.
 		["an encoded question mark after the e-mail", "/u/me%40Example.test%3Ftoken%3Dfixture", "/u/Example.test%3Ftoken=fixture"],
 		["an encoded number sign after the e-mail", "/u/me%40Example.test%23frag", "/u/Example.test%23frag"],
 		["an encoded slash after the e-mail", "/u/me%40a%2Fb", "/u/a%2Fb"],
 		["a double-encoded question mark after the e-mail", "/u/me%2540Example.test%253Ftoken", "/u/Example.test%3Ftoken"],
-		["a malformed escape before a double-encoded e-mail: cut at the first %", "/people/%zzme%2540example.test", "/people/"],
+		["a malformed escape before a double-encoded e-mail: dropped whole as :bad", "/people/%zzme%2540example.test", "/people/:bad"],
 		// Opus NIT: the fullwidth and the small commercial at sign, literal and encoded, are read as an at sign.
 		["a fullwidth at sign", "/people/me\uFF20example.test", "/people/example.test"],
 		["a small commercial at sign", "/people/me\uFE6Bexample.test", "/people/example.test"],
@@ -171,7 +171,7 @@ describe("leak 2: an encoded user name in a path", () => {
 		["the control: a non-ASCII path with no at sign", "/docs/%E2%9C%93-done", "/docs/%E2%9C%93-done"],
 		["the control: a path with no user name", "/docs/skills/tavily-search", "/docs/skills/tavily-search"],
 		["the control: an encoded space is kept", "/docs/a%20b", "/docs/a%20b"],
-		["a malformed escape: the segment is cut at its first %", "/docs/100%", "/docs/100"],
+		["a malformed escape: the segment is dropped whole as :bad", "/docs/100%", "/docs/:bad"],
 	])("anonymousPath: %s", (_name, input, expected) => {
 		expect(anonymousPath(input)).toBe(expected);
 	});
