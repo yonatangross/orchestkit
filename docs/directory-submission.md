@@ -1,14 +1,15 @@
 # Claude plugin directory submission: field values and reviewer note
 
-Prepared 2026-12-10. Do not make a new submission. One already exists (submitted Jul 31, status "Needs changes"). The directory refused it before scanning: more than 4999 files, because its plugin path is the repository root (9073 files). The fix is to edit that submission, set its plugin path to `plugins/ork` (1103 files on `main`, `hooks/dist` present) and resubmit it, with the reviewer note below. The operator does this with their own login at https://claude.ai/directory/manage. Nothing here has been submitted by this change. Portal field names are not verified: the portal returned 403 to a fetch, so the labels below follow the public submission docs and may differ on screen.
+Prepared 2026-12-10. Make a NEW submission. One already exists (submitted Jul 31, status "Needs changes"): the directory refused it before scanning, with more than 4999 files, because its plugin path is the repository root (9073 files). The portal Settings page says "Only the branch or tag can change here. To use a different repository or path, make a new submission." So the path cannot be edited on the old one. Submit a new one with plugin path `plugins/ork` (1103 files on `main`, `hooks/dist` present), and withdraw the Jul 31 one once the new one has been fetched. The operator does this with their own login at https://claude.ai/directory/manage. Nothing here has been submitted by this change. Portal field names are not verified except the Settings sentence above (from the operator's screenshot); the labels below follow the public submission docs and may differ on screen.
 
 ## Field values
 
 | Field | Value |
 |---|---|
 | Repository URL | https://github.com/yonatangross/orchestkit |
-| Plugin path | `plugins/ork` (the only field that must change on the existing submission) |
-| Tracked ref | keep whatever the existing submission tracks. If it tracks `main`, the counts below for `main` apply; a release tag is safer, but only one cut after this change merges carries the small icon |
+| Plugin path | `plugins/ork` (this is why the old submission cannot be reused) |
+| Tracked ref | leave empty, which tracks `main`, so the counts below for `main` apply (1103 files). A release tag is the alternative, but only a tag cut after this change merges carries the small icon |
+| Data collection | off |
 | Plugin name | `ork` (from `plugins/ork/.claude-plugin/plugin.json`; only the portal Validate step settles the name check) |
 | Description | A Claude Code plugin library: 51 skills, 29 agents and 10 hooks for planning, building, reviewing and shipping software. Open source, MIT. |
 | Category | Developer tools (suggested; pick the closest option the portal offers) |
@@ -24,7 +25,7 @@ The description is copied from `plugin.json` at the time of writing. Re-copy it 
 
 OrchestKit (`ork`) is an MIT-licensed plugin of skills, agents and hooks. Four things in it will trip an automatic held-for-review rule, and we state each so the reviewer does not have to find them.
 
-**1. File count.** The plugin folder holds more than the 512-file soft limit, so a reviewer decides. Measured with `git ls-tree -r --name-only <ref> plugins/ork | wc -l`: 1103 on `main` (the path the existing submission will point at), 1179 at v11.0.1 and 1265 at v10.25.5. Almost all of it is plain text: 986 files under `skills/` (51 skills, each a `SKILL.md` plus references), 55 under `.cursor-plugin/`, 32 under `.claude-plugin/`, 29 agents, 6 workflows. There are no symlinks, submodules, LFS files or `.DS_Store` files. The largest file is `hooks/README.md` (about 186 KB), which is below the 256 KiB limit; the icon was above it and has been shrunk to 126 KiB.
+**1. File count.** The plugin folder holds more than the 512-file soft limit, so a reviewer decides. Measured with `git ls-tree -r --name-only <ref> plugins/ork | wc -l`: 1103 on `main` (the path the new submission points at), 1179 at v11.0.1 and 1265 at v10.25.5. Almost all of it is plain text: 986 files under `skills/` (51 skills, each a `SKILL.md` plus references), 55 under `.cursor-plugin/`, 32 under `.claude-plugin/`, 29 agents, 6 workflows. There are no symlinks, submodules, LFS files or `.DS_Store` files. The largest file is `hooks/README.md` (about 186 KB), which is below the 256 KiB limit; the icon was above it and has been shrunk to 126 KiB.
 
 **2. Bundled, minified hook code.** `plugins/ork/hooks/dist/` holds esbuild bundles (`pretool.mjs`, `posttool.mjs`) built from TypeScript. Plugin installs from git have no build step, so the built output is committed.
 - Source: `src/hooks/src/` (entry points `src/hooks/src/entries/pretool.ts` and `posttool.ts`).
@@ -58,7 +59,7 @@ This command does not run the directory's safety scan or policy review. Re-run i
 
 ## Before submitting
 
-1. Edit the existing submission (no new one): set plugin path to `plugins/ork`, paste the reviewer note, resubmit.
-2. Re-measure at the ref it tracks: `git ls-tree -r --name-only <tag> plugins/ork | wc -l` and `claude plugin validate --strict plugins/ork` on a checkout of that tag.
-3. Confirm the icon at that ref is under 256 KiB (`git cat-file -s <tag>:plugins/ork/.claude-plugin/icon.png`). The tag has the old icon until a release carries this change.
-4. Use the portal's Validate step to settle the `ork` name check.
+1. Make a new submission: repository `yonatangross/orchestkit`, plugin path `plugins/ork`, tracked ref empty (`main`), data collection off. Paste the reviewer note above.
+2. Use the portal's Validate step to settle the `ork` name check.
+3. When the new submission shows as fetched, withdraw the Jul 31 submission. Do not withdraw it first: it is the only listing record until then.
+4. If you track a tag instead of `main`, re-measure at it: `git ls-tree -r --name-only <tag> plugins/ork | wc -l`, `claude plugin validate --strict plugins/ork`, and the icon size (`git cat-file -s <tag>:plugins/ork/.claude-plugin/icon.png`). A tag cut before this change has the old 342 KiB icon.
