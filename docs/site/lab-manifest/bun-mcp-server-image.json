@@ -1,0 +1,12 @@
+{
+  "slug": "bun-mcp-server-image",
+  "source": "docs/build--bun-mcp-server-image/image.html",
+  "title": "Docs MCP image: pinned Bun install stage",
+  "description": "The Docs MCP image installs src/mcp-server with a digest-pinned Bun stage, builds with the pinned node, and ships a root-owned entrypoint with no emulation step in the release job.",
+  "tags": [
+    "docker",
+    "bun",
+    "mcp-server"
+  ],
+  "date": "2026-12-10"
+}
