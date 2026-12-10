@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="ork-lab-analytics" content="off">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>What an anonymous error report keeps of an address</title>
-<meta name="description" content="Every whitespace token of an anonymous error report is cut at its first ? or #, and credentials are removed. The shipped function runs in this page.">
+<title>What an anonymous error report keeps</title>
+<meta name="description" content="An anonymous error report sends no free text: the error type, a short hash of the message and the stack as file:line frames. The shipped functions run in this page.">
 <style>
 :root { color-scheme: light dark; --line: #8884; }
 body { font: 16px/1.5 ui-sans-serif, system-ui, sans-serif; max-width: 62rem; margin: 2rem auto; padding: 0 1rem; }
@@ -15,7 +15,7 @@ th, td { border: 1px solid var(--line); padding: .5rem .6rem; text-align: left; 
 code, textarea { font: 13px ui-monospace, Menlo, monospace; word-break: break-all; }
 textarea { width: 100%; min-height: 4rem; box-sizing: border-box; }
 </style>
-<!-- ork-lab-head:start --><meta property="og:type" content="website"><meta property="og:site_name" content="OrchestKit"><meta property="og:title" content="What an anonymous error report keeps of an address"><meta property="og:description" content="Every whitespace token of an anonymous error report is cut at its first ? or #, and credentials are removed. Real inputs run through the shipped function."><meta property="og:url" content="https://orchestkit.dev/lab/anonymous-error-text.html"><meta property="og:image" content="https://orchestkit.dev/opengraph-image"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="What an anonymous error report keeps of an address"><meta name="twitter:description" content="Every whitespace token of an anonymous error report is cut at its first ? or #, and credentials are removed. Real inputs run through the shipped function."><meta name="twitter:image" content="https://orchestkit.dev/opengraph-image"><!-- ork-lab-head:end --></head>
+<!-- ork-lab-head:start --><meta property="og:type" content="website"><meta property="og:site_name" content="OrchestKit"><meta property="og:title" content="What an anonymous error report keeps"><meta property="og:description" content="An anonymous error report sends no free text: the error type, a short hash of the message and the stack as file:line frames. The shipped functions run in this page."><meta property="og:url" content="https://orchestkit.dev/lab/anonymous-error-text.html"><meta property="og:image" content="https://orchestkit.dev/opengraph-image"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="What an anonymous error report keeps"><meta name="twitter:description" content="An anonymous error report sends no free text: the error type, a short hash of the message and the stack as file:line frames. The shipped functions run in this page."><meta name="twitter:image" content="https://orchestkit.dev/opengraph-image"><!-- ork-lab-head:end --></head>
 <body>
 <h1>What an anonymous error report keeps</h1>
 <p>Without full consent (no choice, Decline, Do Not Track or Global Privacy Control) an error report sends no free text: the error <strong>type</strong> (a plain identifier such as <code>TypeError</code>, else <code>Error</code>), a short <strong>hash</strong> of the message so the same error groups together, and the stack as <strong>file:line</strong> frames (file name only, no directory, no query, no column, at most 50). The three functions that run on this page are the shipped ones, transpiled from the source; a test fails if the copy below and the source differ. Type your own error:</p>
@@ -161,183 +161,6 @@ function trailingWrapping(token) {
   while (i > 0 && WRAPPING.has(token[i - 1])) i--;
   return token.slice(i);
 }
-const LOCATION = /:\d{1,6}:\d{1,6}$/;
-function withoutUserinfo(head) {
-  return head.split("/").map(withoutUser).join("/");
-}
-const REDACTED = "redacted";
-const REDACTED_TEXT = "[redacted]";
-const PREFIXED_SECRET = /(?<![A-Za-z0-9])(?:(?:ghp_|gho_|ghs_|ghu_|ghr_|github_pat_|npm_|sk-|sk_live_|sk_test_|glpat-|xox[baprs]-)[A-Za-z0-9_-]{16,}|AKIA[0-9A-Z]{16})/g;
-const KEY_PARTS = /* @__PURE__ */ new Set(["token", "key", "secret", "password", "passwd", "pwd", "auth", "authorization", "credential", "credentials", "apikey", "session", "sessionid"]);
-const AUTH_SCHEMES = /* @__PURE__ */ new Set(["bearer", "basic", "digest", "negotiate", "token"]);
-const CREDENTIAL_LIKE = /^[A-Za-z0-9+/=._~-]{8,}$/;
-const NAME_CHAR = /[A-Za-z0-9_-]/;
-function unescapeNameChars(text) {
-  if (!text.includes("\\")) return text;
-  return text.replace(/\\u00([0-7][0-9A-Fa-f])|\\x([0-7][0-9A-Fa-f])/g, (match, u, x) => {
-    const char = String.fromCharCode(Number.parseInt(u ?? x ?? "0", 16));
-    return /[A-Za-z0-9_-]/.test(char) ? char : match;
-  });
-}
-const VALUE_END = ` 	\r
-,;&"')}]>`;
-function redactPairs(text) {
-  let out = "";
-  let from = 0;
-  for (let i = 0; i < text.length; i++) {
-    const c = text[i];
-    if (c !== ":" && c !== "=") continue;
-    let end = i;
-    for (let spaces = 0; end > 0 && spaces < 4 && (text[end - 1] === " " || text[end - 1] === "	"); spaces++) end--;
-    let nameQuote = "";
-    if (end > 0 && (text[end - 1] === '"' || text[end - 1] === "'")) {
-      nameQuote = text[end - 1];
-      end--;
-      if (end > 0 && text[end - 1] === "\\") end--;
-    }
-    let start = end;
-    while (start > 0 && end - start < 40 && NAME_CHAR.test(text[start - 1])) start--;
-    if (start === end || start > 0 && NAME_CHAR.test(text[start - 1]) || !isKeyName(text.slice(start, end))) continue;
-    let v = i + 1;
-    for (let spaces = 0; v < text.length && spaces < 4 && (text[v] === " " || text[v] === "	"); spaces++) v++;
-    if (text[v] === "{" || text[v] === "[") continue;
-    const escaped = text[v] === "\\" && (text[v + 1] === '"' || text[v + 1] === "'");
-    const quote = escaped ? text[v + 1] : text[v] === '"' || text[v] === "'" ? text[v] : "";
-    let valueEnd = -1;
-    let open = "";
-    let close = "";
-    if (quote) {
-      const lead = escaped ? 2 : 1;
-      for (let j = v + lead; j < text.length; j++) {
-        if (escaped) {
-          if (text[j] === "\\" && text[j + 1] === quote) {
-            valueEnd = j + 2;
-            break;
-          }
-        } else if (text[j] === "\\") j++;
-        else if (text[j] === quote) {
-          valueEnd = j + 1;
-          break;
-        }
-      }
-      if (valueEnd >= 0) {
-        open = text.slice(v, v + lead);
-        close = text.slice(valueEnd - lead, valueEnd);
-      }
-    }
-    if (valueEnd < 0) {
-      if (/^(?:proxy-)?authorization$/i.test(text.slice(start, end))) continue;
-      let stop = v + (quote ? escaped ? 2 : 1 : 0);
-      const first = stop;
-      while (stop < text.length && !VALUE_END.includes(text[stop])) stop++;
-      if (stop === first) continue;
-      const location = text.slice(first, stop).match(LOCATION)?.[0] ?? "";
-      if (location) stop -= location.length;
-      if (stop === first || /^\d{1,6}:\d{1,6}$/.test(text.slice(first, stop))) continue;
-      valueEnd = stop;
-      if (nameQuote && !quote) {
-        open = nameQuote;
-        close = nameQuote;
-      }
-    }
-    out += text.slice(from, v) + open + REDACTED + close;
-    from = valueEnd;
-    i = valueEnd - 1;
-  }
-  return from === 0 ? text : out + text.slice(from);
-}
-const FUSED_HEADER = /(?:proxy-)?authorization[:=]/;
-function isKeyName(word) {
-  for (const part of word.toLowerCase().split(/[_-]/)) if (KEY_PARTS.has(part)) return true;
-  for (const part of word.replace(/([a-z0-9])([A-Z])/g, "$1_$2").toLowerCase().split(/[_-]/)) if (KEY_PARTS.has(part)) return true;
-  return false;
-}
-function redactAssignments(token) {
-  let out = "";
-  let from = 0;
-  let scheme = false;
-  for (let i = 0; i < token.length; i++) {
-    const c = token[i];
-    if (c !== "=" && c !== ":") continue;
-    let end = i;
-    if (end > 0 && (token[end - 1] === '"' || token[end - 1] === "'")) end--;
-    let start = end;
-    while (start > 0 && end - start < 40 && NAME_CHAR.test(token[start - 1])) start--;
-    if (start === end || !isKeyName(token.slice(start, end))) continue;
-    let value = i + 1;
-    if (token[value] === '"' || token[value] === "'") value++;
-    if (token[value] === "{" || token[value] === "[") continue;
-    let stop = value;
-    while (stop < token.length && !` 	,;&"'}]>)`.includes(token[stop])) stop++;
-    const location = token.slice(value, stop).match(LOCATION)?.[0] ?? "";
-    if (location) stop -= location.length;
-    if (stop === value || /^\d{1,6}:\d{1,6}$/.test(token.slice(value, stop))) continue;
-    if (/^(?:proxy-)?authorization$/i.test(token.slice(start, end)) && AUTH_SCHEMES.has(token.slice(value, stop).toLowerCase())) {
-      scheme = true;
-      i = stop - 1;
-      continue;
-    }
-    out += token.slice(from, value) + REDACTED;
-    from = stop;
-    i = stop - 1;
-  }
-  return { text: from === 0 ? token : out + token.slice(from), scheme };
-}
-function redactCredentials(text, next) {
-  let pending = "none";
-  return text.replace(/\S+/g, (token) => {
-    const wrapping = trailingWrapping(token);
-    const core = token.slice(0, token.length - wrapping.length);
-    let start = 0;
-    while (start < core.length && `("'[{<`.includes(core[start])) start++;
-    const word = core.slice(start);
-    const lower = word.toLowerCase();
-    const state = pending;
-    pending = "none";
-    if (state === "scheme") {
-      if (AUTH_SCHEMES.has(lower)) {
-        pending = "credential";
-        return next(token);
-      }
-      return core.slice(0, start) + REDACTED + wrapping;
-    }
-    if (state === "credential" || state === "value") return core.slice(0, start) + REDACTED + wrapping;
-    if (state === "maybe" && CREDENTIAL_LIKE.test(word)) return core.slice(0, start) + REDACTED + wrapping;
-    const header = FUSED_HEADER.exec(lower);
-    if (header && header.index + header[0].length < lower.length) {
-      const rest = word.slice(header.index + header[0].length);
-      if (AUTH_SCHEMES.has(rest.toLowerCase())) {
-        pending = "credential";
-        return next(token);
-      }
-      if (header.index === 0) return core.slice(0, start) + word.slice(0, header[0].length) + REDACTED + wrapping;
-    }
-    if (lower === "authorization:" || lower === "proxy-authorization:" || lower === "authorization=" || lower === "proxy-authorization=") pending = "scheme";
-    else if (lower === "bearer" || lower === "basic" || lower === "bearer:" || lower === "basic:") pending = "maybe";
-    else if (word.endsWith(":") && word.length > 1 && isKeyName(word.slice(0, -1))) pending = "value";
-    const assigned = redactAssignments(next(token));
-    if (assigned.scheme) pending = "credential";
-    return assigned.text;
-  });
-}
-function stripAddressDetails(text) {
-  return redactCredentials(redactPairs(unescapeNameChars(text).replace(PREFIXED_SECRET, REDACTED)), cutToken).replaceAll(REDACTED, REDACTED_TEXT);
-}
-function cutToken(token) {
-  let mark = -1;
-  for (let i = 0; i < token.length; i++) {
-    if (token[i] === "?" || token[i] === "#") {
-      mark = i;
-      break;
-    }
-  }
-  if (mark < 0) return /[@%\uFF20\uFE6B]/.test(token) ? withoutUserinfo(token) : token;
-  const wrapping = trailingWrapping(token);
-  const body = token.slice(0, token.length - wrapping.length);
-  const found = body.slice(-14).match(LOCATION)?.[0] ?? "";
-  const location = found && body.length - found.length > mark ? found : "";
-  return withoutUserinfo(token.slice(0, mark)) + location + wrapping;
-}
 function hasQueryOrFragment(address) {
   return /[?#]/.test(address);
 }
@@ -388,9 +211,7 @@ export {
   anonymousStack,
   hasConsent,
   hasQueryOrFragment,
-  stripAddressDetails,
-  withConsentGate,
-  withoutUserinfo
+  withConsentGate
 };
 </script>
 <script>
