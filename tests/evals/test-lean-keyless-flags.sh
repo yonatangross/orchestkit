@@ -118,6 +118,35 @@ else
     log_fail "keyed run: ${BARE_CALLS:-0} calls with --bare, ${LEAN_IN_BARE:-?} with lean flags"
 fi
 
+# ---------------------------------------------------------------------------
+section "5. The description rewrite call is lean, pinned and outside the repo"
+# ---------------------------------------------------------------------------
+# optimize-description.sh asks claude to rewrite a fixed text: no tools needed.
+rm -f "$FAKE_LOG.d"/*
+mkdir -p "$TREE/src"
+ln -sfn "$PROJECT_ROOT/src/skills" "$TREE/src/skills"
+(
+    cd "$TREE" || exit 1
+    env -u "$KEY_VAR" PATH="$TMP/bin:$PATH" EVAL_MAX_PARALLEL=2 \
+        bash tests/evals/scripts/optimize-description.sh commit --max-iter 1 --reps 1 \
+        > "$TMP/run-opt.log" 2>&1 < /dev/null
+)
+REWRITE_ARGS=$(grep -h -- "--output-format text" "$FAKE_LOG.d"/*.args 2>/dev/null | head -1 || true)
+REWRITE_FILE=$(grep -l -- "--output-format text" "$FAKE_LOG.d"/*.args 2>/dev/null | head -1 || true)
+if [[ -z "$REWRITE_ARGS" ]]; then
+    log_fail "no rewrite call seen (non-vacuity); run log: $(tail -3 "$TMP/run-opt.log" | tr '\n' ' ')"
+else
+    for flag in "--model haiku" "--strict-mcp-config" "--disable-slash-commands" "--setting-sources" "--tools"; do
+        if [[ "$REWRITE_ARGS" == *"$flag"* ]]; then log_pass "rewrite call has $flag"; else log_fail "rewrite call lacks $flag: $REWRITE_ARGS"; fi
+    done
+    REWRITE_CWD=$(cat "${REWRITE_FILE%.args}.cwd" 2>/dev/null || true)
+    if [[ -n "$REWRITE_CWD" && "$REWRITE_CWD" != *"/$(basename "$TMP")/tree"* ]]; then
+        log_pass "rewrite call ran outside the harness tree"
+    else
+        log_fail "rewrite call cwd: ${REWRITE_CWD:-<none>}"
+    fi
+fi
+
 echo
 echo "=========================================="
 echo "  Passed: $PASS  Failed: $FAIL"

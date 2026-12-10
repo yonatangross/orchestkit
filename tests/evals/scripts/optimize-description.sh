@@ -211,7 +211,10 @@ Output ONLY the improved description text, nothing else. No quotes, no explanati
         local -a bare_flag=()
         if [[ "$BARE_MODE" == "true" ]]; then bare_flag=(--bare); fi
 
-        new_desc=$(echo "$improve_prompt" | claude -p "${bare_flag[@]}" --max-turns 1 --output-format text 2>/dev/null | tr '\n' ' ' | sed 's/  */ /g' | sed 's/^ *//;s/ *$//')
+        # A text rewrite of a fixed prompt needs no tools, skills or repo files, so
+        # it runs lean (#3000) and on an explicit model (override with
+        # EVAL_OPTIMIZE_MODEL; the rewrite quality on haiku is not measured here).
+        new_desc=$(echo "$improve_prompt" | run_lean claude -p "${bare_flag[@]}" --model "${EVAL_OPTIMIZE_MODEL:-haiku}" ${LEAN_FLAGS[@]+"${LEAN_FLAGS[@]}"} --max-turns 1 --output-format text 2>/dev/null | tr '\n' ' ' | sed 's/  */ /g' | sed 's/^ *//;s/ *$//')
 
         if [[ -z "$new_desc" || ${#new_desc} -gt 1024 ]]; then
             echo -e "  ${YELLOW}Iter $iter: Bad response (empty or >1024 chars), skipping${NC}"
