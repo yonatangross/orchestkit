@@ -151,14 +151,10 @@ export const RELATED_GRAPH: RelatedGraphData = {
     },
     "/docs/getting-started/claude-code/mods": {
       "title": "Claude Code extras: mods",
-      "inbound": 5
+      "inbound": 4
     },
     "/docs/getting-started/claude-code/mods/memory-lens": {
       "title": "memory-lens",
-      "inbound": 1
-    },
-    "/docs/getting-started/claude-code/mods/promote-lights": {
-      "title": "promote-lights",
       "inbound": 1
     },
     "/docs/getting-started/claude-code/mods/prompt-enhancer": {
@@ -1178,14 +1174,10 @@ export const RELATED_GRAPH: RelatedGraphData = {
     ],
     "/docs/getting-started/claude-code/mods": [
       "/docs/getting-started/claude-code/mods/memory-lens",
-      "/docs/getting-started/claude-code/mods/promote-lights",
       "/docs/getting-started/claude-code/mods/prompt-enhancer",
       "/docs/getting-started/claude-code/mods/secrets-veil"
     ],
     "/docs/getting-started/claude-code/mods/memory-lens": [
-      "/docs/getting-started/claude-code/mods"
-    ],
-    "/docs/getting-started/claude-code/mods/promote-lights": [
       "/docs/getting-started/claude-code/mods"
     ],
     "/docs/getting-started/claude-code/mods/prompt-enhancer": [

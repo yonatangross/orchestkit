@@ -540,18 +540,6 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
     ]
   },
   {
-    "url": "/docs/getting-started/claude-code/mods/promote-lights",
-    "title": "promote-lights",
-    "headings": [
-      "What you get",
-      "Commands",
-      "Settings",
-      "Version rule",
-      "What it sees, keeps and sends",
-      "Roll back"
-    ]
-  },
-  {
     "url": "/docs/getting-started/claude-code/mods/prompt-enhancer",
     "title": "prompt-enhancer",
     "headings": [
