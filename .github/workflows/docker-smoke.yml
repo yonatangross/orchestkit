@@ -52,6 +52,27 @@ jobs:
       - name: Build image (no push)
         run: docker build -t orchestkit-docs-mcp-smoke .
 
+      - name: Runtime user cannot overwrite the entrypoint
+        run: |
+          set -euo pipefail
+          IMG=orchestkit-docs-mcp-smoke
+          UID_RUN="$(docker run --rm --entrypoint id "$IMG" -u)"
+          OWNER="$(docker run --rm --entrypoint stat "$IMG" -c '%u:%g' /app/docs-server.mjs)"
+          if [ "$UID_RUN" = "0" ]; then
+            echo "::error::the image runs as root (uid 0); it must run as a non-root user."
+            exit 1
+          fi
+          if [ "$OWNER" != "0:0" ]; then
+            echo "::error::/app/docs-server.mjs is owned by ${OWNER}, not 0:0; the runtime user could overwrite its own entrypoint."
+            exit 1
+          fi
+          # Presence row for the denial below: the file is there and readable by the runtime user.
+          docker run --rm --entrypoint sh "$IMG" -c 'test -r /app/docs-server.mjs'
+          if docker run --rm --entrypoint sh "$IMG" -c 'echo x >> /app/docs-server.mjs' 2>/dev/null; then
+            echo "::error::the runtime user (uid ${UID_RUN}) can write /app/docs-server.mjs."
+            exit 1
+          fi
+
       - name: Verify MCP ownership label matches server.json
         run: |
           LABEL="$(docker inspect orchestkit-docs-mcp-smoke --format '{{ index .Config.Labels "io.modelcontextprotocol.server.name" }}')"

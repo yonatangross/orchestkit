@@ -22,6 +22,11 @@
 #   5. the install is a frozen-lockfile install with scripts ignored, and the
 #      Dockerfile no longer calls npm ci or npm install
 #   6. the Dockerfile copies bun.lock and never package-lock.json
+#   7. every COPY in the runtime (last) stage is --chown=0:0: the process only
+#      reads those files, so the runtime user must not be able to overwrite its
+#      own entrypoint (Codex MUST on #5727)
+#   8. the runtime stage has no RUN: the foreign-arch target then executes
+#      nothing, so release.yml needs no QEMU/binfmt for the arm64 image
 #
 # A check nothing has watched fail is not a check yet, so the second half runs
 # the same assertions against mutated copies of the real Dockerfile. Each
@@ -150,6 +155,24 @@ check_dockerfile() {
         bad "COPY must name bun.lock and must not name package-lock.json"
     fi
 
+    # 7. runtime files are root owned
+    local last_body copies bad_copies
+    last_body="$(stage_text "$file" "$total_stages")"
+    copies="$(grep -E '^COPY ' <<< "$last_body" || true)"
+    bad_copies="$(grep -vE '^COPY .*--chown=0:0 ' <<< "$copies" || true)"
+    if [ -n "$copies" ] && [ -z "$bad_copies" ]; then
+        ok "every runtime-stage COPY is --chown=0:0"
+    else
+        bad "a runtime-stage COPY is not --chown=0:0 (the runtime user could overwrite it): ${bad_copies:-no COPY found}"
+    fi
+
+    # 8. no RUN in the runtime stage
+    if grep -qE '^RUN ' <<< "$last_body"; then
+        bad "the runtime stage has a RUN: the arm64 target would execute under emulation"
+    else
+        ok "the runtime stage has no RUN (nothing executes for the foreign arch)"
+    fi
+
     return "$fails"
 }
 
@@ -189,11 +212,14 @@ if [ "$REAL_FAILS" -eq 0 ]; then
     run_mutant "not-frozen"           's# --frozen-lockfile##'
     run_mutant "scripts-allowed"      's# --ignore-scripts##'
     run_mutant "npm-ci-back"          's#bun install [^&|]*#npm ci#'
-    run_mutant "runtime-root"         '/^COPY --from=build/,$ s#^USER node$#USER root#'
+    run_mutant "runtime-root"         '/^COPY --chown=0:0 --from=build/,$ s#^USER node$#USER root#'
     run_mutant "bun-stage-root"       's#^USER bun$#USER root#'
     run_mutant "node-build-root"      '/AS build/,/^RUN npm run build/ s#^USER node$#USER root#'
     run_mutant "node-stage-drift"     's#^(FROM --platform=\$BUILDPLATFORM node):24-alpine#\1:22-alpine#'
     run_mutant "copies-npm-lock"      's#bun\.lock#package-lock.json#'
+    run_mutant "runtime-copy-node-owned" '/^COPY --chown=0:0 --from=build/ s#--chown=0:0#--chown=node:node#'
+    run_mutant "runtime-copy-no-chown" 's#^COPY --chown=0:0 --from=build#COPY --from=build#'
+    run_mutant "runtime-run-added"     's#^WORKDIR /app$#WORKDIR /app\nRUN true#'
 fi
 
 echo ""

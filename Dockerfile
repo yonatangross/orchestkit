@@ -45,6 +45,8 @@ LABEL org.opencontainers.image.source="https://github.com/yonatangross/orchestki
 LABEL org.opencontainers.image.description="OrchestKit Docs MCP server (stdio) — docs search + Markdown fetch. linux/amd64 + linux/arm64."
 ENV NODE_ENV=production
 WORKDIR /app
-COPY --from=build /home/node/dist/docs-server.mjs ./docs-server.mjs
+# Root-owned: the server only reads its entrypoint, so the runtime user (node)
+# must not be able to overwrite it. WORKDIR /app is root-owned too.
+COPY --chown=0:0 --from=build /home/node/dist/docs-server.mjs ./docs-server.mjs
 USER node
 ENTRYPOINT ["node", "/app/docs-server.mjs"]

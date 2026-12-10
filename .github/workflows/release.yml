@@ -457,9 +457,12 @@ jobs:
           VERSION="${GITHUB_REF#refs/tags/v}"
           IMAGE="ghcr.io/${GITHUB_REPOSITORY_OWNER}/orchestkit-docs-mcp"
           echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
-          # arm64 emulation for cross-build (actionless binfmt; build is just
-          # npm ci + esbuild so QEMU cost is trivial)
-          docker run --privileged --rm tonistiigi/binfmt --install arm64
+          # No arm64 emulation (the unpinned, privileged tonistiigi/binfmt run that
+          # used to sit here is removed, Bun move step 4b): the Dockerfile's install
+          # and build stages run on $BUILDPLATFORM and its runtime stage has no RUN,
+          # so the arm64 image executes nothing. tests/ci/test-dockerfile-bun-stage.sh
+          # fails if a RUN ever appears in the runtime stage, and a missing emulator
+          # would then fail this build loudly, never silently.
           docker buildx create --use
           # :latest only when this tag is the highest — re-running an old tag's
           # workflow (or a backport tag) must not move :latest backwards.
