@@ -37,10 +37,15 @@ jobs:
           node-version-file: .nvmrc
           package-manager-cache: false
 
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6  # v2.2.0
+        with:
+          bun-version: 1.4.5
+
       - name: Test Docs MCP stdio
         working-directory: src/mcp-server
         run: |
-          npm ci
+          bun install --frozen-lockfile --ignore-scripts
           npm run typecheck
           npm test
 
