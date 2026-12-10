@@ -281,8 +281,7 @@ start_audit "docs/site"      "$PROJECT_ROOT/docs/site"
 start_audit "src/hooks"      "$PROJECT_ROOT/src/hooks"
 start_audit "src/mcp-server" "$PROJECT_ROOT/src/mcp-server"
 start_audit "orchestkit-demos" "$PROJECT_ROOT/orchestkit-demos"
-start_audit "hook-contract/examples/generic-client" \
-              "$PROJECT_ROOT/packages/hook-contract/examples/generic-client"
+# packages/hook-contract/examples/generic-client moved to bun.lock (Bun move, step 4): same scan.
 # mods/memory-lens moved to bun.lock (Bun move, step 3): .github/scripts/osv-bun-locks.sh scans it,
 # and check-lockfile-coverage.sh fails if a tracked lock is read by no gate.
 
