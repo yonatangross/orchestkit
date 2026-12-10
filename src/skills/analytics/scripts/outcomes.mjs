@@ -126,8 +126,16 @@ function lazyFetchPossible(repo) {
 function stripFences(text) {
   return text.replace(/^ {0,3}(```|~~~)[^\n]*\n[\s\S]*?^ {0,3}\1[^\n]*$/gm, "").replace(/^ {0,3}(```|~~~)[^\n]*\n[\s\S]*$/m, "");
 }
+// Comments are cut one at a time until no opener is left, so a removal can never join two halves into a new
+// opener (`<!<!---->--`), and an unterminated opener hides the rest of the text.
 function stripComments(text) {
-  return text.replace(/<!--[\s\S]*?-->/g, "").replace(/<!--[\s\S]*$/, "");
+  let out = text;
+  for (;;) {
+    const open = out.indexOf("<!--");
+    if (open === -1) return out;
+    const close = out.indexOf("-->", open + 4);
+    out = close === -1 ? out.slice(0, open) : out.slice(0, open) + out.slice(close + 3);
+  }
 }
 
 // An artifact is evidence of this run only if it was written after the run started (a second of clock slack).
