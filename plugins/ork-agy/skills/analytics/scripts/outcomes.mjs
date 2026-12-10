@@ -120,6 +120,14 @@ function lazyFetchPossible(repo) {
   }
 }
 
+// Fenced code and HTML comments are examples or hidden text, not the document.
+function stripFences(text) {
+  return text.replace(/^(```|~~~)[^\n]*\n[\s\S]*?^\1[^\n]*$/gm, "").replace(/^(```|~~~)[^\n]*\n[\s\S]*$/m, "");
+}
+function stripComments(text) {
+  return text.replace(/<!--[\s\S]*?-->/g, "").replace(/<!--[\s\S]*$/, "");
+}
+
 // An artifact is evidence of this run only if it was written after the run started (a second of clock slack).
 function ranAfter(path, started) {
   if (typeof path !== "string" || !Number.isFinite(started)) return false;
@@ -160,17 +168,18 @@ function headFromRun(repo, since, started) {
 export function gradeCommit(repo, since, started) {
   const from = headFromRun(repo, since, started);
   if (from.kind !== "ok") return from.kind === "fail" ? fail : unknown;
-  let message;
+  let subjects;
   let patch;
   try {
-    message = git(repo, ["log", "-1", "--format=%B", "--no-show-signature"]);
-    patch = git(repo, ["show", "HEAD", "--format=", "--patch", "--no-textconv", "--no-ext-diff", "--no-show-signature"]);
+    // Every commit from the start sha to HEAD, not only HEAD: each subject must be a Conventional Commit, and the
+    // whole range patch must hold no token shape. More than 50 commits is not graded.
+    subjects = git(repo, ["log", `${since}..HEAD`, "--no-merges", "--format=%s", "--no-show-signature"]).split("\n").map((line) => line.trim()).filter(Boolean);
+    patch = git(repo, ["diff", since, "HEAD", "--patch", "--no-textconv", "--no-ext-diff"]);
   } catch {
     return unknown;
   }
-  const subject = message.split("\n")[0].trim();
-  if (subject === "") return unknown;
-  if (!CONVENTIONAL.test(subject)) return fail;
+  if (subjects.length === 0 || subjects.length > 50) return unknown;
+  if (!subjects.every((subject) => CONVENTIONAL.test(subject))) return fail;
   if (TOKEN_SHAPE.test(patch)) return fail;
   return pass;
 }
@@ -196,11 +205,17 @@ function diffRanges(diff) {
   return ranges;
 }
 
+// Both files are supplied by the caller, so the basis says so.
 export function gradeReviewPr(verdictPath, diffPath, started) {
+  return { outcome: gradeReview(verdictPath, diffPath, started).outcome, basis: "caller_supplied" };
+}
+
+function gradeReview(verdictPath, diffPath, started) {
   if (!ranAfter(verdictPath, started) || !ranAfter(diffPath, started)) return unknown;
-  const verdict = readText(verdictPath);
+  const rawVerdict = readText(verdictPath);
   const diff = readText(diffPath);
-  if (verdict === null || diff === null) return unknown;
+  if (rawVerdict === null || diff === null) return unknown;
+  const verdict = stripComments(stripFences(rawVerdict));
   // A diff that is not a diff cannot check anything.
   if (!/^diff --git /m.test(diff) || !/^@@ /m.test(diff)) return unknown;
   // The verdict must be a verdict line: "Verdict: approve" in any markdown dress, not the word inside prose.
@@ -269,7 +284,7 @@ export function gradeWritePrd(prdPath, started) {
   const raw = readText(prdPath);
   if (raw === null) return unknown;
   // Headings inside a fenced code block are an example, not the document.
-  const text = raw.replace(/^(```|~~~)[^\n]*\n[\s\S]*?^\1[^\n]*$/gm, "").replace(/^(```|~~~)[^\n]*\n[\s\S]*$/m, "");
+  const text = stripComments(stripFences(raw));
   const heads = [...text.matchAll(/^## .*$/gm)];
   const wanted = PRD_HEADINGS.map((name, index) => `${index + 1}:${name}`);
   let cursor = 0;
@@ -313,6 +328,19 @@ function pluginVersion() {
     }
   }
   return null;
+}
+
+// "absent", "off", "seats", or "unreadable" (the file exists but cannot be read or is not a valid setting). An
+// unreadable setting reads as off for recording (fail closed), but a withdrawal must still replace it.
+function settingState(dir) {
+  const file = join(dir, "outcomes-setting.json");
+  if (!existsSync(file)) return "absent";
+  try {
+    const parsed = JSON.parse(readFileSync(file, "utf8"));
+    return SETTINGS.includes(parsed.share) ? parsed.share : "unreadable";
+  } catch {
+    return "unreadable";
+  }
 }
 
 function readSetting(dir) {
@@ -534,7 +562,7 @@ function readTypedLine() {
 // write recovers the receipt and a second `off` adds nothing.
 function needsWithdrawal(dir) {
   if (!existsSync(dir)) return false;
-  if (readSetting(dir).share === "seats") return true;
+  if (["seats", "unreadable"].includes(settingState(dir))) return true;
   const last = lastReceipt(dir);
   if (last && last.event === "granted") return true;
   return hasConsentedRows(dir);
@@ -574,8 +602,12 @@ function commandSetting(positional) {
     // withdrawing (never opted in, or already withdrawn) nothing is created, locked or rewritten.
     if (needsWithdrawal(dir)) {
       withLock(dir, () => {
-        if (readSetting(dir).share === "seats") {
-          ownerWrite(join(dir, "outcomes-setting.json"), `${JSON.stringify({ share: "off", updated: new Date().toISOString() })}\n`);
+        // Replace the setting file whatever state it is in (a temp file renamed over it, so even an unreadable file
+        // is replaced); if that fails the command fails and the setting is not reported as off.
+        if (["seats", "unreadable"].includes(settingState(dir))) {
+          const file = join(dir, "outcomes-setting.json");
+          ownerWrite(`${file}.tmp`, `${JSON.stringify({ share: "off", updated: new Date().toISOString() })}\n`);
+          renameSync(`${file}.tmp`, file);
         }
         dropConsentedRows(dir);
         ensureWithdrawalReceipt(dir);

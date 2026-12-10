@@ -1044,5 +1044,98 @@ check("the docs describe the terminal check as friction, not proof of a person",
   assert.match(readFileSync(join(ROOT_DIR, "src/skills/analytics/references/outcomes.md"), "utf8"), /not proof that a person/i);
 });
 
+
+// ---- Opus round 2 on 636b5244 ----
+check("consent checks need a pseudo terminal on this machine (this check never skips)", () => {
+  const result = runTty(["setting", "get"]);
+  assert.equal(result.status, 0, `no pseudo terminal is available here (${String(result.stdout).slice(0, 80)}), so the consent checks cannot run`);
+  assert.match(result.stdout, /"share"/);
+});
+
+check("git does not run a signature program named in the REPO config either (control: plain git log does)", () => {
+  const keyDir = scratch("repokey");
+  const key = join(keyDir, "key");
+  const made = spawnSync("ssh-keygen", ["-q", "-t", "ed25519", "-N", "", "-f", key]);
+  if (made.error) { console.log("  (ssh-keygen not available, skipped)"); return; }
+  const marker = join(keyDir, "marker");
+  const shim = shellScript(keyDir, "shim.sh", `echo called >> "${marker}"\nexec ssh-keygen "$@"`);
+  writeFileSync(join(keyDir, "allowed"), "");
+  const repo = scratch("repocfg");
+  const sh = (args, env = process.env) => { const r = spawnSync("git", ["-c", "user.name=t", "-c", "user.email=t@example.com", ...args], { cwd: repo, env, encoding: "utf8" }); assert.equal(r.status, 0, r.stderr); return r.stdout.trim(); };
+  sh(["init", "-q", "-b", "main"]);
+  for (const [k, v] of [["log.showSignature", "true"], ["gpg.format", "ssh"], ["gpg.ssh.program", shim], ["gpg.ssh.allowedSignersFile", join(keyDir, "allowed")], ["user.signingkey", `${key}.pub`]]) sh(["config", k, v]);
+  writeFileSync(join(repo, "s.txt"), "s\n");
+  sh(["add", "."]);
+  sh(["-c", "commit.gpgsign=false", "commit", "-q", "-m", "chore: start"]);
+  const since = sh(["rev-parse", "HEAD"]);
+  writeFileSync(join(repo, "a.txt"), "a\n");
+  sh(["add", "."]);
+  sh(["commit", "-q", "-S", "-m", "feat: signed"]);
+  rmSync(marker, { force: true });
+  spawnSync("git", ["log", "-1"], { cwd: repo, encoding: "utf8" });
+  assert.equal(existsSync(marker), true, "the control never started the program, so the check below proves nothing");
+  rmSync(marker);
+  assert.equal(run(["record", "--skill", "commit", "--repo", repo, "--since", since]).record.outcome, "pass");
+  assert.equal(existsSync(marker), false, "the recorder made git run a program named in repo config");
+});
+
+check("withdrawal with an unreadable setting file still turns recording off", () => {
+  const analytics = scratch("analytics");
+  const repo = repoWithCommit("feat: one");
+  grant(analytics);
+  run(commitArgs(repo), { analytics });
+  const setting = join(analytics, "outcomes-setting.json");
+  chmodSync(setting, 0o000);
+  const result = run(["setting", "set", "off"], { analytics });
+  assert.equal(result.status, 0, result.stderr);
+  if (existsSync(setting)) chmodSync(setting, 0o600);
+  assert.equal(run(["setting", "get"], { analytics }).record.share, "off", "the file still says seats once it is readable again");
+  assert.equal(rowsIn(analytics).length, 0);
+  run(commitArgs(repo), { analytics });
+  assert.equal(rowsIn(analytics).length, 0, "recording continued after the withdrawal");
+});
+
+check("review-pr: text inside a code fence is not a review; praise outside the diff fails; the basis says the caller supplied the files", () => {
+  assert.equal(reviewOutcome("Example:\n```\n**Verdict:** approve\n- issue: src/app.js:11 the guard\n```\n"), "fail");
+  assert.equal(reviewOutcome("## Verdict: approve\n- praise: nowhere.js:999 nice\n- issue: src/app.js:11 the guard\n"), "fail");
+  const dir = scratch("rp");
+  const record = run(["record", "--skill", "review-pr", "--verdict", write(dir, "v.md", GOOD_VERDICT), "--diff", write(dir, "d.diff", DIFF)]).record;
+  assert.equal(record.outcome, "pass");
+  assert.equal(record.basis, "caller_supplied");
+});
+
+check("commit: every commit from the start sha to HEAD is graded, not only HEAD", () => {
+  const repo = repoWithCommit("feat: one");
+  const middle = (message, file, content) => { writeFileSync(join(repo, file), content); git(repo, "add", "."); git(repo, "commit", "-q", "-m", message); };
+  const args = ["record", "--skill", "commit", "--repo", repo, "--since", sinceOf(repo)];
+  assert.equal(run(args).record.outcome, "pass");
+  middle("wip lol", "m.txt", "m\n");
+  middle("fix: tidy", "n.txt", "n\n");
+  assert.equal(run(args).record.outcome, "fail", "a non-conventional commit in the middle of the range passed");
+  const tokenRepo = repoWithCommit("feat: one");
+  const planted = "ghp_" + "a".repeat(36);
+  writeFileSync(join(tokenRepo, "k.txt"), `key=${planted}\n`);
+  git(tokenRepo, "add", ".");
+  git(tokenRepo, "commit", "-q", "-m", "feat: add config");
+  writeFileSync(join(tokenRepo, "z.txt"), "z\n");
+  git(tokenRepo, "add", ".");
+  git(tokenRepo, "commit", "-q", "-m", "fix: tidy");
+  assert.equal(run(["record", "--skill", "commit", "--repo", tokenRepo, "--since", sinceOf(tokenRepo)]).record.outcome, "fail", "a token in a middle commit passed");
+});
+
+check("write-prd: a document whose headings sit inside an HTML comment is not a PRD", () => {
+  const dir = scratch("prd");
+  assert.equal(run(["record", "--skill", "write-prd", "--prd", write(dir, "PRD-x.md", `<!--\n${prd(HEADINGS)}-->\n`)]).record.outcome, "fail");
+});
+
+check("the analytics skill tells the model never to run the opt-in or to open a terminal for it", () => {
+  const skill = readFileSync(join(ROOT_DIR, "src/skills/analytics/SKILL.md"), "utf8");
+  assert.match(skill, /never run `setting set seats`/i);
+  const reference = readFileSync(join(ROOT_DIR, "src/skills/analytics/references/outcomes.md"), "utf8");
+  assert.match(reference, /HEAD only|every commit/i);
+  assert.match(reference, /caller picks the repo/i);
+  assert.match(reference, /lines that are not JSON are kept/i);
+});
+
 console.log(`\n${failed === 0 ? "all" : "not all"} outcome-recorder checks passed (${failed} failed)`);
 process.exit(failed === 0 ? 0 : 1);
