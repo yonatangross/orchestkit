@@ -8,9 +8,10 @@
 //   node outcomes.mjs record --skill write-prd --prd <file> --started-ms <ms>
 //   node outcomes.mjs setting get | set off | set seats   (seats needs a person at a terminal)
 //   node outcomes.mjs show
+//   node outcomes.mjs send        (DRY RUN: prints what would be sent, sends nothing, needs the seats setting)
 //
-// This file has no network code and the plugin hooks do not call it. Sending records anywhere is a separate
-// command behind the `seats` setting and is not part of this file. Output is one JSON object on stdout.
+// This file has no network code and the plugin hooks do not call it. `send` lists records and sends nothing;
+// a real send is a later release behind its own confirm step. Output is one JSON object on stdout.
 //
 // The setting is `off` unless a person at a terminal turned it on. When it is off, or unreadable, `record`
 // prints the grade and writes NOTHING (no file, no directory). Withdrawal stops recording at once, deletes the
@@ -792,6 +793,93 @@ function commandShow() {
   process.stdout.write(existsSync(file) ? readFileSync(file, "utf8") : "");
 }
 
+// ---- send: DRY RUN ONLY in this release ----
+// Prints the exact records that would be sent and sends nothing. There is no network code here and no confirm
+// flag. Every row is re-checked against the closed shape below before it is listed, so a row with one extra key
+// (a prompt, a path, a gap number) is refused and never printed. A refusal names the key or field, never its value.
+const SEND_KEYS = ["record_id", "day", "skill", "version", "channel", "outcome", "basis", "grader", "grader_version", "failure_class", "duration_bucket", "harness", "cc_version", "model_family", "consent_version"];
+const SEND_OPTIONAL_KEYS = ["seat"];
+const RECORD_VALUE_CHECKS = {
+  record_id: (value) => typeof value === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(value),
+  day: (value) => typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value) && new Date(`${value}T00:00:00Z`).toISOString().slice(0, 10) === value,
+  skill: (value) => SKILLS.includes(value),
+  version: (value) => value === null || (typeof value === "string" && /^\d{1,3}\.\d{1,3}\.\d{1,3}(?:-(?:alpha|beta|rc)\.\d{1,3})?$/.test(value)),
+  channel: (value) => value === null || value === "stable" || value === "alpha",
+  outcome: (value) => ["pass", "fail", "unknown"].includes(value),
+  basis: (value) => ["artifact_check", "caller_supplied"].includes(value),
+  grader: (value) => value === "code",
+  grader_version: (value) => value === GRADER_VERSION,
+  failure_class: (value) => value === null || value === "unknown",
+  duration_bucket: (value) => value === null || ["<10s", "<1m", "<5m", ">=5m"].includes(value),
+  harness: (value) => value === "claude-code" || value === "other",
+  cc_version: (value) => value === null || (typeof value === "string" && /^[1-9]\d?\.\d{1,3}\.\d{1,3}$/.test(value)),
+  model_family: (value) => value === null || ["opus", "sonnet", "haiku", "fable", "other"].includes(value),
+  seat: (value) => typeof value === "string" && /^[a-z0-9]{2,6}$/.test(value),
+  consent_version: (value) => typeof value === "string" && /^[0-9a-f]{16}$/.test(value),
+};
+
+// Returns null when the row may be listed, else a reason that never contains a value from the row.
+export function sendRefusal(row, seenIds) {
+  if (row === null || typeof row !== "object" || Array.isArray(row)) return "not_object";
+  for (const key of Object.keys(row)) {
+    if (!SEND_KEYS.includes(key) && !SEND_OPTIONAL_KEYS.includes(key)) return `extra_key:${/^[a-z_]{1,30}$/.test(key) ? key : "unnamed"}`;
+  }
+  for (const key of SEND_KEYS) {
+    if (!(key in row)) return `missing_key:${key}`;
+  }
+  if (row.consent_version === null) return "no_consent";
+  if (row.consent_version !== CONSENT_VERSION && RECORD_VALUE_CHECKS.consent_version(row.consent_version)) return "consent_version_mismatch";
+  for (const key of [...SEND_KEYS, ...SEND_OPTIONAL_KEYS]) {
+    if (key in row && !RECORD_VALUE_CHECKS[key](row[key])) return `bad_value:${key}`;
+  }
+  if (seenIds.has(row.record_id)) return "duplicate_record_id";
+  seenIds.add(row.record_id);
+  return null;
+}
+
+function commandSend(options) {
+  if (Object.keys(options).length > 0) {
+    process.stderr.write("outcomes send: dry run only. This release sends nothing and has no confirm option.\n");
+    process.exit(2);
+  }
+  const dir = analyticsDir();
+  const noGrant = () => {
+    process.stderr.write("outcomes send: no_active_grant. Send needs the seats setting with an active consent receipt.\n");
+    process.exit(1);
+  };
+  if (!activeGrant(dir, readSetting(dir))) noGrant();
+  const wouldSend = [];
+  const refused = [];
+  let granted = true;
+  withLock(dir, () => {
+    // Re-check under the lock, so a withdrawal that ran in between is honoured and its deleted rows are not listed.
+    // (No exit inside the lock: the lock must be released first.)
+    if (!activeGrant(dir, readSetting(dir))) {
+      granted = false;
+      return;
+    }
+    const file = join(dir, "skill-outcomes.jsonl");
+    if (!existsSync(file)) return;
+    const seenIds = new Set();
+    readFileSync(file, "utf8").split("\n").forEach((line, index) => {
+      if (line.trim() === "") return;
+      let row;
+      try {
+        row = JSON.parse(line);
+      } catch {
+        refused.push({ line: index + 1, reason: "not_json" });
+        return;
+      }
+      const reason = sendRefusal(row, seenIds);
+      if (reason) refused.push({ line: index + 1, reason });
+      else wouldSend.push(row);
+    });
+  });
+  if (!granted) noGrant();
+  process.stdout.write(`${JSON.stringify({ mode: "dry-run", sent: false, count: wouldSend.length, would_send: wouldSend, refused })}\n`);
+  if (refused.length > 0) process.exit(1);
+}
+
 function main() {
   const { positional, options } = parse(process.argv.slice(2));
   const command = positional[0];
@@ -799,7 +887,8 @@ function main() {
     if (command === "record") commandRecord(options);
     else if (command === "setting") commandSetting(positional);
     else if (command === "show") commandShow();
-    else usage("usage: outcomes.mjs record | setting | show");
+    else if (command === "send") commandSend(options);
+    else usage("usage: outcomes.mjs record | setting | show | send");
   } catch (error) {
     process.stderr.write(`outcomes: ${error.message}\n`);
     process.exit(1);
