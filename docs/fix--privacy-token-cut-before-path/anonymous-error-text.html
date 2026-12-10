@@ -45,6 +45,7 @@ function hasConsent(request) {
   return new URL(request.url).searchParams.get("consent") === "1";
 }
 const SEARCH_TEXT_KEYS = /* @__PURE__ */ new Set(["query", "q", "search", "searchtext", "search_text", "term"]);
+const ERROR_TEXT_KEYS = /* @__PURE__ */ new Set(["message", "stack", "name"]);
 const ADDRESS_KEYS = /* @__PURE__ */ new Set(["path", "pathname", "url", "href", "page_url", "location", "referrer", "referer"]);
 const CAMPAIGN_KEYS = ["utm_source", "utm_medium", "utm_campaign"];
 const CAMPAIGN_SLUG = /^[A-Za-z0-9_-]{1,64}$/;
@@ -64,7 +65,24 @@ function anonymousAddress(address) {
   return query ? `${path}?${query}` : path;
 }
 function anonymousPath(path) {
-  return path.includes("@") ? withoutUserinfo(path) : path;
+  if (!path.includes("@") && !/%40/i.test(path)) return path;
+  return path.split("/").map((segment) => {
+    let decoded = segment;
+    try {
+      decoded = decodeURIComponent(segment);
+    } catch {
+    }
+    const at = decoded.lastIndexOf("@");
+    return at > 0 ? decoded.slice(at + 1) : segment;
+  }).join("/");
+}
+function anonymousReferrer(referrer) {
+  try {
+    const url = new URL(referrer);
+    if (url.origin !== "null") return `${url.origin}${anonymousPath(url.pathname)}`;
+  } catch {
+  }
+  return anonymousPath(addressWithoutQuery(referrer));
 }
 function addressWithoutQuery(address) {
   return address.split(/[?#]/)[0];
@@ -118,7 +136,8 @@ function withoutSearchText(value) {
     for (const [key, inner] of Object.entries(value)) {
       const name = key.toLowerCase();
       if (SEARCH_TEXT_KEYS.has(name)) continue;
-      out[key] = ADDRESS_KEYS.has(name) && typeof inner === "string" ? anonymousAddress(inner) : withoutSearchText(inner);
+      if (typeof inner === "string" && ERROR_TEXT_KEYS.has(name)) out[key] = stripAddressDetails(inner);
+      else out[key] = ADDRESS_KEYS.has(name) && typeof inner === "string" ? anonymousAddress(inner) : withoutSearchText(inner);
     }
     return out;
   }
@@ -151,6 +170,7 @@ export {
   anonymiseRequest,
   anonymousAddress,
   anonymousPath,
+  anonymousReferrer,
   hasConsent,
   hasQueryOrFragment,
   stripAddressDetails,
