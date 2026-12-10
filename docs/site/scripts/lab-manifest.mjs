@@ -308,8 +308,12 @@ const CHROME_SCRIPT =
   "try{framed=window.self!==window.top}catch(e){framed=true}" +
   "if(framed){if(f)f.remove();return}" +
   'var h=location.hostname;if(h==="localhost"||h==="127.0.0.1")return;' +
+  // ap and ar are ES5 copies of anonymousPath and anonymousReferrer (lib/analytics-consent-gate.ts): a path with no user
+  // name, a referrer as origin + cleaned path. Copies, may drift: __tests__/lab-footer-parity.test.ts fails when they do.
+  'function ap(p){if(p.indexOf("@")<0&&!/%40/i.test(p))return p;return p.split("/").map(function(s){var d=s;try{d=decodeURIComponent(s)}catch(e){}var a=d.lastIndexOf("@");return a>0?d.slice(a+1):s}).join("/")}' +
+  'function ar(r){try{var u=new URL(r);if(u.origin!=="null")return u.origin+ap(u.pathname)}catch(e){}return ap(r.split(/[?#]/)[0])}' +
   "try{" +
-  'var b=JSON.stringify({project_id:"orchestkit",events:[{name:"page_view",path:location.pathname,referrer:(document.referrer||"").split(/[?#]/)[0],timestamp:new Date().toISOString()}]});' +
+  'var b=JSON.stringify({project_id:"orchestkit",events:[{name:"page_view",path:ap(location.pathname),referrer:ar(document.referrer||""),timestamp:new Date().toISOString()}]});' +
   'fetch("/api/analytics",{method:"POST",headers:{"Content-Type":"application/json"},body:b,keepalive:true,referrerPolicy:"no-referrer",credentials:"omit"}).catch(function(){return null});' +
   "}catch(e){return null}" +
   "})();";
