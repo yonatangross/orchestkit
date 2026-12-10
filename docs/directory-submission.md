@@ -1,14 +1,14 @@
 # Claude plugin directory submission: field values and reviewer note
 
-Prepared 2026-12-10. The operator submits with their own login at https://claude.ai/directory/manage ("Submit new", "Plugin bundle"). Nothing here has been submitted. Portal field names are not verified: the portal returned 403 to a fetch, so the labels below follow the public submission docs and may differ on screen.
+Prepared 2026-12-10. Do not make a new submission. One already exists (submitted Jul 31, status "Needs changes"). The directory refused it before scanning: more than 4999 files, because its plugin path is the repository root (9073 files). The fix is to edit that submission, set its plugin path to `plugins/ork` (1103 files on `main`, `hooks/dist` present) and resubmit it, with the reviewer note below. The operator does this with their own login at https://claude.ai/directory/manage. Nothing here has been submitted by this change. Portal field names are not verified: the portal returned 403 to a fetch, so the labels below follow the public submission docs and may differ on screen.
 
 ## Field values
 
 | Field | Value |
 |---|---|
 | Repository URL | https://github.com/yonatangross/orchestkit |
-| Plugin path | `plugins/ork` |
-| Tracked ref | the latest release tag (v11.0.1 on 2026-12-10); not `main` |
+| Plugin path | `plugins/ork` (the only field that must change on the existing submission) |
+| Tracked ref | keep whatever the existing submission tracks. If it tracks `main`, the counts below for `main` apply; a release tag is safer, but only one cut after this change merges carries the small icon |
 | Plugin name | `ork` (from `plugins/ork/.claude-plugin/plugin.json`; only the portal Validate step settles the name check) |
 | Description | A Claude Code plugin library: 51 skills, 29 agents and 10 hooks for planning, building, reviewing and shipping software. Open source, MIT. |
 | Category | Developer tools (suggested; pick the closest option the portal offers) |
@@ -24,7 +24,7 @@ The description is copied from `plugin.json` at the time of writing. Re-copy it 
 
 OrchestKit (`ork`) is an MIT-licensed plugin of skills, agents and hooks. Four things in it will trip an automatic held-for-review rule, and we state each so the reviewer does not have to find them.
 
-**1. File count.** The plugin folder holds more than 512 files. Measured with `git ls-tree -r --name-only <ref> plugins/ork | wc -l`: 1179 at v11.0.1, 1265 at v10.25.5, 1103 on `main`. Almost all of it is plain text: 986 files under `skills/` (51 skills, each a `SKILL.md` plus references), 55 under `.cursor-plugin/`, 32 under `.claude-plugin/`, 29 agents, 6 workflows. There are no symlinks, submodules, LFS files or `.DS_Store` files. The largest file is `hooks/README.md` (about 186 KB), which is below the 256 KiB limit; the icon was above it and has been shrunk to 126 KiB.
+**1. File count.** The plugin folder holds more than the 512-file soft limit, so a reviewer decides. Measured with `git ls-tree -r --name-only <ref> plugins/ork | wc -l`: 1103 on `main` (the path the existing submission will point at), 1179 at v11.0.1 and 1265 at v10.25.5. Almost all of it is plain text: 986 files under `skills/` (51 skills, each a `SKILL.md` plus references), 55 under `.cursor-plugin/`, 32 under `.claude-plugin/`, 29 agents, 6 workflows. There are no symlinks, submodules, LFS files or `.DS_Store` files. The largest file is `hooks/README.md` (about 186 KB), which is below the 256 KiB limit; the icon was above it and has been shrunk to 126 KiB.
 
 **2. Bundled, minified hook code.** `plugins/ork/hooks/dist/` holds esbuild bundles (`pretool.mjs`, `posttool.mjs`) built from TypeScript. Plugin installs from git have no build step, so the built output is committed.
 - Source: `src/hooks/src/` (entry points `src/hooks/src/entries/pretool.ts` and `posttool.ts`).
@@ -41,7 +41,7 @@ OrchestKit (`ork`) is an MIT-licensed plugin of skills, agents and hooks. Four t
 
 **4. What the hooks do.** They are guards, not features: secret and destructive-command checks on Bash, Write and Edit, an elicitation guard, output redaction for MCP and read tools, and a session handoff note written to the git directory (no network, no model call, opt out with `ORK_HANDOFF=0`). Two skill-scoped hooks come from `ork:review-pr` (a post gate). `claude plugin validate --strict` prints that no `network.hosts` are declared for hooks (7) and skills (51); we have not audited each skill for outbound hosts.
 
-**Not applicable here:** the tag you track decides which hooks ship. v11.0.1 predates the handoff hooks, which are on `main`; the numbers above are for v11.0.1 except where a ref is named.
+**Which ref:** the tracked ref decides which hooks ship. v11.0.1 predates the handoff hooks, which are on `main`; the hook counts above describe `main`.
 
 ## Validation
 
@@ -58,6 +58,7 @@ This command does not run the directory's safety scan or policy review. Re-run i
 
 ## Before submitting
 
-1. Pick the tag and re-measure: `git ls-tree -r --name-only <tag> plugins/ork | wc -l` and `claude plugin validate --strict plugins/ork` on a checkout of that tag.
-2. Confirm the icon at the tag is under 256 KiB (`git cat-file -s <tag>:plugins/ork/.claude-plugin/icon.png`). The tag has the old icon until a release carries this change.
-3. Use the portal's Validate step to settle the `ork` name check.
+1. Edit the existing submission (no new one): set plugin path to `plugins/ork`, paste the reviewer note, resubmit.
+2. Re-measure at the ref it tracks: `git ls-tree -r --name-only <tag> plugins/ork | wc -l` and `claude plugin validate --strict plugins/ork` on a checkout of that tag.
+3. Confirm the icon at that ref is under 256 KiB (`git cat-file -s <tag>:plugins/ork/.claude-plugin/icon.png`). The tag has the old icon until a release carries this change.
+4. Use the portal's Validate step to settle the `ork` name check.
