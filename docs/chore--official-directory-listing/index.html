@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OrchestKit in the Claude plugin directory: what changed and what a reviewer sees</title>
+<style>
+  :root { color-scheme: light dark; --bg:#fbfaf7; --fg:#1d1b19; --mut:#6b665f; --line:#d9d4cb; --ok:#1f7a4d; --warn:#a15c00; --bar:#6b4ea8; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#161513; --fg:#ece8e1; --mut:#9a948b; --line:#3a3733; --ok:#5fc78f; --warn:#e0a24a; --bar:#a58be0; } }
+  body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.55 system-ui, sans-serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 32px 20px 64px; }
+  h1 { font-size: 1.5rem; margin: 0 0 4px; }
+  h2 { font-size: 1.1rem; margin: 32px 0 8px; border-top: 1px solid var(--line); padding-top: 16px; }
+  p, li { max-width: 68ch; }
+  .mut { color: var(--mut); }
+  table { border-collapse: collapse; width: 100%; font-size: .95rem; }
+  th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); }
+  td.n { text-align: right; font-variant-numeric: tabular-nums; }
+  .row { display: grid; grid-template-columns: 11rem 1fr 6rem; gap: 8px; align-items: center; margin: 6px 0; font-size: .92rem; }
+  .track { position: relative; height: 14px; background: var(--line); border-radius: 3px; }
+  .fill { height: 100%; background: var(--bar); border-radius: 3px; }
+  .limit { position: absolute; top: -4px; bottom: -4px; width: 2px; background: var(--warn); }
+  .ok { color: var(--ok); } .warn { color: var(--warn); }
+  label { display:block; margin: 8px 0 4px; }
+  select { font: inherit; padding: 4px 8px; background: var(--bg); color: var(--fg); border: 1px solid var(--line); border-radius: 4px; }
+  button { font: inherit; padding: 6px 12px; margin-top: 12px; cursor: pointer; }
+  pre { background: color-mix(in srgb, var(--line) 35%, transparent); padding: 12px; overflow-x: auto; font-size: .85rem; }
+</style>
+</head>
+<body>
+<main>
+  <h1>OrchestKit in the Claude plugin directory</h1>
+  <p class="mut">A docs-only change: a smaller plugin icon, and a reviewer note with exact numbers. Nothing is submitted by this change.</p>
+
+  <h2>1. Files against the 256 KiB size limit</h2>
+  <p>Sizes in KiB, bars drawn from the numbers below. The orange mark is the 256 KiB limit.</p>
+  <div id="bars"></div>
+  <p class="mut">The icon was the only file over the limit. The largest remaining file is close to it, so the note says so.</p>
+
+  <h2>2. The plugin folder at <code>main</code></h2>
+  <table>
+    <thead><tr><th>Part</th><th class="n">Files</th></tr></thead>
+    <tbody id="counts"></tbody>
+  </table>
+  <p class="mut">Soft limit: 512 files, above which a reviewer decides. Counts are from <code>git ls-tree</code> at <code>402fe6d9ac</code>; the script is in <code>docs/directory-submission.md</code>.</p>
+
+  <h2>3. What the reviewer is told about hooks</h2>
+  <label for="topic">Pick a topic</label>
+  <select id="topic">
+    <option value="dist">Bundled hooks/dist</option>
+    <option value="runner">Why hooks run through run-hook.mjs</option>
+    <option value="data">Data collection</option>
+  </select>
+  <p id="answer"></p>
+  <button id="copy" type="button">Copy as prompt</button>
+  <pre id="prompt" hidden></pre>
+</main>
+<script>
+(function () {
+  var files = [
+    { name: "icon.png before", kib: 342239 / 1024 },
+    { name: "icon.png after", kib: 129021 / 1024 },
+    { name: "largest other file", kib: 232405 / 1024 }
+  ];
+  var LIMIT = 256, MAX = 360, bars = document.getElementById("bars");
+  files.forEach(function (f) {
+    var row = document.createElement("div"); row.className = "row";
+    var l = document.createElement("span"); l.textContent = f.name;
+    var track = document.createElement("div"); track.className = "track";
+    var fill = document.createElement("div"); fill.className = "fill"; fill.style.width = (f.kib / MAX * 100) + "%";
+    var lim = document.createElement("div"); lim.className = "limit"; lim.style.left = (LIMIT / MAX * 100) + "%";
+    track.appendChild(fill); track.appendChild(lim);
+    var v = document.createElement("span"); v.textContent = f.kib.toFixed(0) + " KiB"; v.className = f.kib > LIMIT ? "warn" : "ok";
+    row.appendChild(l); row.appendChild(track); row.appendChild(v); bars.appendChild(row);
+  });
+  var counts = [["skills/ (51 skill folders)", 908], [".cursor-plugin/", 56], ["hooks/", 45], [".claude-plugin/", 32], ["agents/", 29], ["shared/", 24], ["workflows/", 6]];
+  var tb = document.getElementById("counts");
+  counts.forEach(function (c) { var tr = document.createElement("tr"); tr.innerHTML = "<td></td><td class='n'></td>"; tr.children[0].textContent = c[0]; tr.children[1].textContent = c[1]; tb.appendChild(tr); });
+  var tr = document.createElement("tr"); tr.innerHTML = "<td><strong>total</strong></td><td class='n'><strong>1103</strong></td>"; tb.appendChild(tr);
+  var text = {
+    dist: "plugins/ork/hooks/dist holds esbuild bundles (pretool.mjs, posttool.mjs) built from src/hooks/src. Installs from git have no build step, so the output is committed. Build: cd src/hooks && npm ci && npm run build. Nine older bundles are also tracked, are not loaded by hooks.json, and are listed in the note.",
+    runner: "Eight command hooks, none async, 2 to 10 second timeouts. Four run handoff.mjs; four run run-hook.mjs, which loads one bundle per event and fails closed (exit 2) when a security hook cannot load.",
+    data: "No live hook makes a network call, there is no HTTP hook and no MCP server. The stale bundles contain fetch calls, four user settings are unused, and one skill reference page is out of date. All of it is disclosed in the note."
+  };
+  var sel = document.getElementById("topic"), ans = document.getElementById("answer"), pr = document.getElementById("prompt");
+  function show() { ans.textContent = text[sel.value]; pr.textContent = "Review this part of the OrchestKit directory submission note: " + text[sel.value]; }
+  sel.addEventListener("change", show); show();
+  document.getElementById("copy").addEventListener("click", function () {
+    pr.hidden = false;
+    if (navigator.clipboard) navigator.clipboard.writeText(pr.textContent);
+  });
+})();
+</script>
+</body>
+</html>
