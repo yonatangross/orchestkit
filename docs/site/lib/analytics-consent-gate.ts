@@ -46,6 +46,9 @@ export function hasConsent(request: Request): boolean {
 const SEARCH_TEXT_KEYS = new Set(["query", "q", "search", "searchtext", "search_text", "term"]);
 
 /** Fields that hold a page address. The beacon sends pathname + search, so a search can sit in the query string. */
+/** The text of an error: free text that can hold an address, cleaned like the text the browser sends (stripAddressDetails). */
+const ERROR_TEXT_KEYS = new Set(["message", "stack", "name"]);
+
 const ADDRESS_KEYS = new Set(["path", "pathname", "url", "href", "page_url", "location", "referrer", "referer"]);
 
 /** The only query keys an anonymous address keeps: the three campaign keys the privacy page names. */
@@ -77,9 +80,40 @@ export function anonymousAddress(address: string): string {
 	return query ? `${path}?${query}` : path;
 }
 
-/** A path with no user name in it (/people/me@example.test becomes /people/example.test): for the path an anonymous event reports. */
+/**
+ * A path with no user name in it (/people/me@example.test and /people/me%40example.test both become /people/example.test):
+ * for the path an anonymous event reports. Each segment is decoded to look for an @, because a path is normally written
+ * encoded; a segment with nothing before its @ (the @/ alias, /@scope/pkg) and a segment with no @ are kept as they are.
+ */
 export function anonymousPath(path: string): string {
-	return path.includes("@") ? withoutUserinfo(path) : path;
+	if (!path.includes("@") && !/%40/i.test(path)) return path;
+	return path
+		.split("/")
+		.map((segment) => {
+			let decoded = segment;
+			try {
+				decoded = decodeURIComponent(segment);
+			} catch {
+				// A malformed escape: look at the segment as it is.
+			}
+			const at = decoded.lastIndexOf("@");
+			return at > 0 ? decoded.slice(at + 1) : segment;
+		})
+		.join("/");
+}
+
+/**
+ * A referrer the way an anonymous page view sends it: its origin and its path without a user name, with no query string and
+ * no fragment. What cannot be read as an address is cut at its first ? or # and cleaned as a path.
+ */
+export function anonymousReferrer(referrer: string): string {
+	try {
+		const url = new URL(referrer);
+		if (url.origin !== "null") return `${url.origin}${anonymousPath(url.pathname)}`;
+	} catch {
+		// Not an absolute address: fall through.
+	}
+	return anonymousPath(addressWithoutQuery(referrer));
 }
 
 /** An address without its query string and without its fragment (no campaign tag kept): for senders that need none. */
@@ -161,7 +195,8 @@ function withoutSearchText(value: unknown): unknown {
 		for (const [key, inner] of Object.entries(value)) {
 			const name = key.toLowerCase();
 			if (SEARCH_TEXT_KEYS.has(name)) continue;
-			out[key] = ADDRESS_KEYS.has(name) && typeof inner === "string" ? anonymousAddress(inner) : withoutSearchText(inner);
+			if (typeof inner === "string" && ERROR_TEXT_KEYS.has(name)) out[key] = stripAddressDetails(inner);
+			else out[key] = ADDRESS_KEYS.has(name) && typeof inner === "string" ? anonymousAddress(inner) : withoutSearchText(inner);
 		}
 		return out;
 	}
