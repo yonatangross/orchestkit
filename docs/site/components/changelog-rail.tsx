@@ -5,12 +5,14 @@ import {
   CHANGELOG_ENTRIES,
   type ChangelogEntry,
 } from "@/lib/generated/changelog-data";
+import { ReleaseNotesView } from "@/components/changelog-release-notes";
 import {
   TAG_BG,
   type ReleaseGroup,
   formatChangelogDate,
   groupReleaseSections,
   parseChangelogItem,
+  releaseKind,
 } from "@/lib/changelog-format";
 
 const INITIAL_VISIBLE = 8;
@@ -46,6 +48,11 @@ function VersionRow({
         <span className="font-mono text-[11px] text-fd-muted-foreground">
           {formatChangelogDate(entry.date)}
         </span>
+        {entry.notes ? (
+          <span className="w-fit rounded-full border border-current px-2 text-[10px] font-semibold uppercase text-fd-muted-foreground">
+            {releaseKind(entry.version)}
+          </span>
+        ) : null}
         {isLatest ? (
           <span className="mt-1 w-fit rounded-sm bg-[var(--color-fd-primary-20)] px-1.5 py-px text-[9px] font-bold uppercase tracking-wider text-fd-primary">
             Latest
@@ -53,9 +60,13 @@ function VersionRow({
         ) : null}
       </div>
       <div className="min-w-0 flex-1 space-y-5">
-        {groupReleaseSections(entry).map((group) => (
-          <SectionBlock key={group.category} group={group} />
-        ))}
+        {entry.notes ? (
+          <ReleaseNotesView entry={entry} />
+        ) : (
+          groupReleaseSections(entry).map((group) => (
+            <SectionBlock key={group.category} group={group} />
+          ))
+        )}
         {entry.compareUrl ? (
           <a
             href={entry.compareUrl}
@@ -107,9 +118,6 @@ function ChangeItem({ raw, glyph }: { raw: string; glyph: string }) {
           </span>
         ) : null}
         {parsed.title}
-      </p>
-      <p className="mt-1.5 text-[12.5px] leading-[1.55] text-fd-muted-foreground">
-        {parsed.rationale}
       </p>
       {parsed.issues.length > 0 || parsed.shas.length > 0 ? (
         <p className="mt-2 flex flex-wrap gap-x-2.5 gap-y-1 font-mono text-[11px]">

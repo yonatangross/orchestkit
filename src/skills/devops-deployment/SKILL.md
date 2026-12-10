@@ -121,6 +121,9 @@ Key topics covered:
 - Trivy vulnerability scanning
 - Docker Compose development setup
 
+### Alembic schema drift
+**Load: `Read("references/alembic-rescue.md")`** when alembic_version is at head but tables or columns are missing (stamp without DDL): audit, idempotent catch-up SQL, backup, apply, close the loop. Background: `references/alembic-stamp-without-ddl.md`. Scripts: `scripts/alembic-rescue/`.
+
 ### OrchestKit Delta (house rules)
 **Load: `Read("references/ork-delta.md")`**
 
@@ -180,7 +183,7 @@ threshold, config or ordering decision, not the vendor tutorial.
 | structlog context binding | https://www.structlog.org/en/stable/contextvars.html (the bind-then-call ordering stays in `references/ork-delta.md`) |
 | Trivy severity filtering and scan configuration | https://trivy.dev/latest/docs/configuration/filtering/ (the house image-scan CI wiring stays in `references/docker-patterns.md`, the weekly-scan schedule and severity floor in `references/ork-delta.md`) |
 | CloudFront invalidation semantics and cost | https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/Invalidation.html (the sync-then-invalidate order stays in `references/ork-delta.md`) |
-| Pre-launch security, load-testing and monitoring checklists | `ork:security-patterns`, `ork:testing-perf` (the deploy-day checklist stays in `references/checklists-and-templates.md`) |
+| Pre-launch security, load-testing and monitoring checklists | `ork:security-patterns` (the deploy-day checklist stays in `references/checklists-and-templates.md`) |
 
 ---
 
@@ -193,7 +196,6 @@ Load: `Read("references/checklists-and-templates.md")` for pre/during/post-deplo
 ## Related Skills
 
 - `ork:security-patterns` - Security scanning and hardening patterns for CI/CD pipelines
-- `ork:database-patterns` - Python/Alembic migration workflow for backend deployments
 - `portless` (upstream) - Named `.localhost` URLs for multi-service local dev (`portless alias api 8080`)
 
 ## Key Decisions

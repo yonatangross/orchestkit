@@ -154,7 +154,7 @@ describe("orchestkit_skill_get", () => {
 			version: real.version,
 		});
 		expect(r.structuredContent.installCommand).toBe(
-			"claude plugin marketplace add yonatangross/orchestkit && claude plugin install ork@orchestkit",
+			"claude plugin install ork --marketplace yonatangross/orchestkit",
 		);
 		expect(r.structuredContent.installCommand).toBe(SITE.installCommand);
 		expect(r.content[0].text).toContain("brainstorm");
@@ -222,11 +222,10 @@ describe("each host's install command equals the manifest text", () => {
 		expect(m.plugins.map((p: { name: string }) => p.name)).toContain("ork");
 		const claude = (await hostsFromTool()).claude;
 		expect(claude.copy).toBe(
-			`claude plugin marketplace add yonatangross/orchestkit && claude plugin install ork@${m.name}`,
+			"claude plugin install ork --marketplace yonatangross/orchestkit",
 		);
 		expect(claude.commands).toEqual([
-			"claude plugin marketplace add yonatangross/orchestkit",
-			`claude plugin install ork@${m.name}`,
+			"claude plugin install ork --marketplace yonatangross/orchestkit",
 		]);
 	});
 
@@ -372,7 +371,7 @@ describe("skill card renders", () => {
 	it("the skill card offers the install picker for other hosts, as a button that asks the host", async () => {
 		const call = await rpc("tools/call", { name: "orchestkit_skill_get", arguments: { name: "brainstorm" } });
 		mount(await viewHtml(SKILL_URI), call.structuredContent);
-		expect(view().querySelector("button[data-copy]")?.getAttribute("aria-label")).toBe("Copy both commands");
+		expect(view().querySelector("button[data-copy]")?.getAttribute("aria-label")).toBe("Copy command");
 		const sent = vi.fn();
 		(window as unknown as { openai: unknown }).openai = { sendFollowUpMessage: sent };
 		(view().querySelector("button.other") as HTMLButtonElement).click();
@@ -438,7 +437,7 @@ describe("install picker renders", () => {
 		expect(radios.filter((r) => r.checked).map((r) => r.value)).toEqual(["claude"]);
 		expect(view().querySelector("fieldset legend")).not.toBeNull();
 		for (const r of radios) expect(view().querySelector(`label[for="${r.id}"]`), r.value).not.toBeNull();
-		expect(view().textContent).toContain("claude plugin install ork@orchestkit");
+		expect(view().textContent).toContain("claude plugin install ork --marketplace yonatangross/orchestkit");
 		const btn = view().querySelector("button[data-copy]") as HTMLButtonElement;
 		expect(btn.getAttribute("data-copy")).toBe(SITE.installCommand);
 	});
@@ -453,7 +452,7 @@ describe("install picker renders", () => {
 		codex.dispatchEvent(new Event("change", { bubbles: true }));
 		const text = view().textContent ?? "";
 		expect(text).toContain("codex plugin add ork-codex@orchestkit-codex");
-		expect(text).not.toContain("claude plugin install ork@orchestkit");
+		expect(text).not.toContain("claude plugin install ork --marketplace yonatangross/orchestkit");
 		const hosts = call.structuredContent.hosts as Array<{ id: string; copy: string }>;
 		const btn = view().querySelector("button[data-copy]") as HTMLButtonElement;
 		expect(btn.getAttribute("data-copy")).toBe(hosts.find((h) => h.id === "codex")!.copy);
@@ -464,8 +463,8 @@ describe("install picker renders", () => {
 		const call = await rpc("tools/call", { name: "orchestkit_install", arguments: {} });
 		const hosts = call.structuredContent.hosts as Array<{ id: string; copyLabel: string }>;
 		expect(hosts.find((h) => h.id === "cursor")!.copyLabel).toBe("Copy repo name");
-		// Two lines copy as one && line, and the label says so.
-		expect(hosts.find((h) => h.id === "claude")!.copyLabel).toBe("Copy both commands");
+		// One command now, so the label is singular.
+		expect(hosts.find((h) => h.id === "claude")!.copyLabel).toBe("Copy command");
 		expect(hosts.find((h) => h.id === "codex")!.copyLabel).toBe("Copy both commands");
 		mount(await viewHtml(PICKER_URI), { ...call.structuredContent, selected: "cursor" });
 		expect(view().querySelector("button[data-copy]")?.getAttribute("aria-label")).toBe("Copy repo name");

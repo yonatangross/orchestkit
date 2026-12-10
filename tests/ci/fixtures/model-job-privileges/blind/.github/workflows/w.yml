@@ -1,0 +1,9 @@
+name: no model step anywhere, the detector has nothing to see
+on: workflow_dispatch
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+    steps:
+      - run: echo "no model here"

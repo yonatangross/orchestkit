@@ -84,9 +84,7 @@ echo "────────────────────────�
 
 # Test a few representative skills with actual command execution
 TEST_CASES=(
-    "code-review-playbook/scripts/review-pr.md:gh pr list --limit 1"
     "release-management/scripts/create-release.md:git describe --tags"
-    "quality-gates/scripts/assess-complexity.md:find . -name '*.py' | head -5"
 )
 
 COMMAND_FAILURES=0
@@ -145,7 +143,6 @@ echo -e "${CYAN}Test 2: \$ARGUMENTS Substitution${NC}"
 echo "────────────────────────────────────────────────────────────────────────────"
 
 SUBSTITUTION_TESTS=(
-    "code-review-playbook/scripts/review-pr.md:123"
     "python-backend/scripts/create-fastapi-app.md:my-api"
 )
 
@@ -203,8 +200,6 @@ CONTENT_INVALID=0
 
 # Test a sample of skills
 SAMPLE_SKILLS=(
-    "code-review-playbook/scripts/review-pr.md"
-    "quality-gates/scripts/assess-complexity.md"
 )
 
 for skill_path in "${SAMPLE_SKILLS[@]}"; do

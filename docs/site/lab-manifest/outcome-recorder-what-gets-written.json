@@ -1,0 +1,8 @@
+{
+  "slug": "outcome-recorder-what-gets-written",
+  "source": "docs/feat--outcome-recorder/index.html",
+  "title": "Outcome recorder: when a row is written",
+  "description": "Interactive table of the conditions under which the outcome recorder writes a row (seats setting, active grant, free lock) and what it never writes. Off, unset, unreadable or withdrawn means stdout only.",
+  "tags": ["analytics", "privacy", "skills", "outcomes"],
+  "date": "2026-12-10"
+}

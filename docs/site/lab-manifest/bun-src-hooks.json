@@ -1,0 +1,12 @@
+{
+  "slug": "bun-src-hooks",
+  "source": "docs/build--bun-src-hooks/install.html",
+  "title": "src/hooks installs with Bun from bun.lock",
+  "description": "The hooks tree moves from package-lock.json to bun.lock. Bun only installs; the hooks still build and test on node and hooks/dist stays release-owned.",
+  "tags": [
+    "hooks",
+    "bun",
+    "ci"
+  ],
+  "date": "2026-12-10"
+}

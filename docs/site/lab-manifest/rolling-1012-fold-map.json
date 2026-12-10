@@ -1,0 +1,8 @@
+{
+  "slug": "rolling-1012-fold-map",
+  "source": "docs/chore--rolling-1012/fold-map.html",
+  "title": "Rolling PR 2026-12-10: what is folded",
+  "description": "Every branch folded into the rolling PR, filterable by area, with the two held heads and the reconcile commits.",
+  "tags": ["release", "rolling"],
+  "date": "2026-12-10"
+}

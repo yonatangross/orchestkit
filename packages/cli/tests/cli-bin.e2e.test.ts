@@ -69,7 +69,7 @@ describe.skipIf(!built)("built binary, direct exec", () => {
 
 	it.each([
 		["claude", [
-			"claude plugin marketplace add yonatangross/orchestkit && claude plugin install ork@orchestkit",
+			"claude plugin install ork --marketplace yonatangross/orchestkit",
 		]],
 		["codex", [
 			"codex plugin marketplace add yonatangross/orchestkit --ref main --sparse .agents/plugins --sparse plugins/ork-codex",

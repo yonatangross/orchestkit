@@ -114,4 +114,3 @@ test('shows repos from emulate', async ({ page }) => {
 ## Related Skills
 
 - `emulate-seed` — Seed configuration authoring for emulate providers
-- `testing-integration` — Integration tests also use emulate as first choice

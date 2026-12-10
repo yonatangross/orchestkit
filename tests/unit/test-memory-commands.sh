@@ -76,9 +76,10 @@ test_remember_has_auto_detect_logic() {
     assert_file_contains "$SKILLS_DIR/memory/SKILL.md" "Auto-Detect"
 }
 
-test_remember_specifies_user_id_format() {
-    # Should specify the user_id format for mem0
-    assert_file_contains "$SKILLS_DIR/memory/SKILL.md" "user_id"
+test_remember_specifies_file_format() {
+    # remember writes a native memory file; the type values and the ownership marker must be named
+    assert_file_contains "$SKILLS_DIR/memory/SKILL.md" "writer: ork-memory"
+    assert_file_contains "$SKILLS_DIR/memory/SKILL.md" "native-memory.mjs remember"
 }
 
 # ============================================================================

@@ -87,7 +87,7 @@ AskUserQuestion(questions=[{
 }])
 ```
 
-**Pass the detected tier as context to ALL downstream agents and phases.** The tier constrains which patterns are appropriate — see `scope-appropriate-architecture` skill for the full matrix.
+**Pass the detected tier as context to ALL downstream agents and phases.** The tier constrains which patterns are appropriate — see `../implement/references/tier-classification.md` for the tiers and their ceilings.
 
 > **Override:** User can always override the detected tier. Warn them of trade-offs if they choose a higher tier than detected.
 

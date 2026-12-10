@@ -26,9 +26,9 @@ describe("host install commands", () => {
 	});
 
 	it("keeps Claude on the site-wide install command", () => {
-		// Shown one command per line (a wrapped one-liner read as three commands),
-		// copied as the && one-liner so a failed marketplace add stops the install.
-		expect(HOST_INSTALL_BY_ID.claude.commands).toEqual(SITE.installCommand.split(" && "));
+		// One command now (`--marketplace` adds the marketplace first), so what is
+		// shown is what is copied.
+		expect(HOST_INSTALL_BY_ID.claude.commands).toEqual([SITE.installCommand]);
 		expect(HOST_INSTALL_BY_ID.claude.copy).toBe(SITE.installCommand);
 		expect(HOST_INSTALL_BY_ID.claude.then?.commands).toEqual(["/ork:setup"]);
 	});

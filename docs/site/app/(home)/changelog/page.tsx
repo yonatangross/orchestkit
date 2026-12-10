@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import { ChangelogRail } from "@/components/changelog-rail";
+import { ReleaseTimelineStrip } from "@/components/changelog-timeline-strip";
 import {
   ChangelogLegend,
+  ImpactLegend,
   RecentVersions,
 } from "@/components/changelog-legend";
 import { ChronoBoard } from "@/components/ui/chrono-board";
@@ -41,9 +43,8 @@ export default function ChangelogPage() {
         data-speakable-summary
         className="mt-4 max-w-[640px] text-base leading-7 text-fd-muted-foreground"
       >
-        Every {SITE.name} release, newest first. Each bullet is a conventional
-        commit unpacked into what changed, why it matters, and the PR or SHA to
-        open. Follows{" "}
+        Every {SITE.name} release, newest first. Each release says what changed for you
+        and what to do, written from the pull requests, grouped by impact. Follows{" "}
         <a
           href="https://keepachangelog.com/"
           className="text-fd-primary underline underline-offset-2"
@@ -70,7 +71,12 @@ export default function ChangelogPage() {
         </p>
         {/* A plain key. The same five types used to be drawn again below it as
             a boxes-and-lines diagram, which read as a sequence (QA 2026-09-25). */}
+        <ImpactLegend />
         <ChangelogLegend />
+        <p className="font-mono text-[11px] font-medium uppercase tracking-[0.06em] text-fd-muted-foreground">
+          Release timeline
+        </p>
+        <ReleaseTimelineStrip entries={CHANGELOG_ENTRIES.slice(0, 3)} />
         <h2
           id="release-activity-heading"
           className="font-mono text-[11px] font-medium uppercase tracking-[0.06em] text-fd-muted-foreground"

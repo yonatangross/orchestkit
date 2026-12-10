@@ -3,10 +3,11 @@
 
 <img src="docs/banner.png" alt="OrchestKit - Stop explaining your stack. Start shipping." width="100%" />
 
-**<!--ork:skills-->58<!--/ork--> skills · <!--ork:agents-->29<!--/ork--> agents · <!--ork:hooks-->6<!--/ork--> hooks**
+**<!--ork:skills-->51<!--/ork--> skills · <!--ork:agents-->29<!--/ork--> agents · <!--ork:hooks-->10<!--/ork--> hooks**
 
 [![Claude Code](https://img.shields.io/badge/Claude_Code-≥2.1.336-7C3AED?style=for-the-badge&logo=anthropic)](https://claude.ai/claude-code)
 [![License](https://img.shields.io/badge/License-MIT-yellow?style=for-the-badge)](./LICENSE)
+[![Guards](https://img.shields.io/endpoint?url=https%3A%2F%2Forchestkit.yonyon.ai%2Fscorecard%2Fbadge.json&style=for-the-badge)](https://orchestkit.yonyon.ai/docs/hooks/guard-scorecard)
 [![GitHub Stars](https://img.shields.io/github/stars/yonatangross/orchestkit?style=for-the-badge&logo=github)](https://github.com/yonatangross/orchestkit)
 [![Community](https://img.shields.io/badge/Community-WhatsApp-25D366?style=for-the-badge&logo=whatsapp)](https://platform.yonyon.ai/circle?ref=readme)
 [![Ask DeepWiki](https://img.shields.io/badge/Ask-DeepWiki-1A1A2E?style=for-the-badge&logo=bookstack&logoColor=4F9CF9)](https://deepwiki.com/yonatangross/orchestkit)
@@ -22,7 +23,7 @@
 OrchestKit is free and open source (MIT, no account): skills and agents for Claude Code, Cursor, Codex and five more coding agents, plus hooks in Claude Code, for review, testing, security and memory. [Where it runs](https://orchestkit.dev/docs/compatibility).
 
 ```bash
-claude plugin marketplace add yonatangross/orchestkit && claude plugin install ork@orchestkit
+claude plugin install ork --marketplace yonatangross/orchestkit
 ```
 
 [Docs](https://orchestkit.dev/docs) · [What's new in v11](https://orchestkit.dev/docs/whats-new-v11) · [yonyon.ai](https://yonyon.ai)
@@ -65,14 +66,14 @@ Measured 2026-09-08 on pi 0.85, Codex CLI and cursor-agent. Details, commands an
 
 | Host | Skills | Agents | Hooks | Install | Needs |
 |---|---|---|---|---|---|
-| Claude Code | 58 | 29 | 6 | plugin (CLI) | Claude Code 2.1.336 or newer |
-| Cursor | 58 | 29 | not yet (#4004) | plugin (Settings) |  |
+| Claude Code | 51 | 29 | 10 | plugin (CLI) | Claude Code 2.1.336 or newer |
+| Cursor | 51 | 29 | not yet (#4004) | plugin (Settings) |  |
 | Codex | 9 | 4 roles | not yet (#4004) | ork-codex pack |  |
-| Devin | 58 | 29 | 3 of 4 | plugin (git) |  |
+| Devin | 51 | 29 | 6 of 8 | plugin (git) |  |
 | OpenCode | 8 | none | none | skills.sh |  |
-| Muse Code | 58 | none | none | plugin (muse) |  |
-| Pi | 58 | ? | not yet (#4004) | pi manifest |  |
-| Antigravity | 58 | 29 | none | ork-agy plugin |  |
+| Muse Code | 51 | none | none | plugin (muse) |  |
+| Pi | 51 | ? | not yet (#4004) | pi manifest |  |
+| Antigravity | 51 | 29 | none | ork-agy plugin |  |
 
 `?` means not measured yet, never zero. `none` is a measured zero: the host was read and the pack registers nothing there. `not yet` means a tracked issue will bring it. Devin hooks are the hooks.json entries that land on the events Devin fires.
 
@@ -90,13 +91,12 @@ How each host wires the rest (measured, see the dates above):
 ### Claude Code
 
 ```bash
-/plugin marketplace add yonatangross/orchestkit
-/plugin install ork@orchestkit
+/plugin install ork --marketplace yonatangross/orchestkit
 ```
 
 Then `/ork:setup`. The wizard scans the repo, recommends skills, and writes MCP config.
 
-CLI equivalent: `claude plugin marketplace add yonatangross/orchestkit && claude plugin install ork@orchestkit`.
+CLI equivalent: `claude plugin install ork --marketplace yonatangross/orchestkit`. One command since Claude Code 2.1.292 (`--marketplace` adds the marketplace if needed, then installs). On an older host, run `claude plugin marketplace add yonatangross/orchestkit` first, then `claude plugin install ork@orchestkit`.
 
 Channels: `ork` is the stable channel, pinned to the latest release. `ork-alpha` is the same plugin tracking `main`, in the same marketplace (`claude plugin install ork-alpha@orchestkit`); use it only if you want changes before they are released.
 
@@ -136,13 +136,13 @@ OrchestKit gives Claude **persistent knowledge** of production patterns that wor
 
 | Component | Details |
 |-----------|---------|
-| **<!--ork:skills-->58<!--/ork--> Skills** | Workflows, FastAPI, React 19, testing, security, database design, loaded on-demand with zero overhead |
+| **<!--ork:skills-->51<!--/ork--> Skills** | Workflows, FastAPI, React 19, testing, security, database design, loaded on-demand with zero overhead |
 | **<!--ork:agents-->29<!--/ork--> Agents** | Specialized personas (backend-architect, frontend-dev, security-auditor) — route tasks to the right expert |
-| **<!--ork:hooks-->6<!--/ork--> Hooks** | Harm prevention only: secrets, destructive commands, fetched code, output redaction. No nudges, no injected context |
+| **<!--ork:hooks-->10<!--/ork--> Hooks** | Harm prevention only: secrets, destructive commands, fetched code, output redaction. No nudges, no injected context |
 
-**Mods:** four optional Claude Code mods (promote-lights, secrets-veil, memory-lens, prompt-enhancer) install separately from the same marketplace. [Read about mods](https://orchestkit.dev/docs/getting-started/claude-code/mods).
+**Mods:** three optional Claude Code mods (secrets-veil, memory-lens, prompt-enhancer) install separately from the same marketplace. [Read about mods](https://orchestkit.dev/docs/getting-started/claude-code/mods).
 
-`/plugin install ork@orchestkit` gives every skill, agent and hook. Skills load on-demand. Hooks work automatically.
+`/plugin install ork --marketplace yonatangross/orchestkit` gives every skill, agent and hook. Skills load on-demand. Hooks work automatically.
 
 **[Browse everything in the Docs →](https://orchestkit.dev/docs/skills/overview)**
 
@@ -213,7 +213,7 @@ Skills install as files on your disk, but **don't hand-edit the installed copy**
 
 ## What OrchestKit observes
 
-OrchestKit registers <!--ork:hooks-->6<!--/ork--> hooks, all harm prevention: one process runs the
+OrchestKit registers <!--ork:hooks-->10<!--/ork--> hooks, all harm prevention: one process runs the
 checks that can refuse a Bash, Write or Edit call, one guards MCP forms that ask for secrets, one is the
 review-pr post gate, and two rewrite output. Nothing runs at session start, on your prompts or when a
 session stops, and no hook adds text to your conversation unless it is refusing
@@ -257,7 +257,7 @@ anything.
 ## Install
 
 ```bash
-/plugin install ork@orchestkit
+/plugin install ork --marketplace yonatangross/orchestkit
 ```
 
 No tiering. No version confusion. Just one powerful plugin.
@@ -474,7 +474,7 @@ which neither
 path surfaces through `devin plugins info`. That subpath is what this repo's own
 `.claude-plugin/marketplace.json` already points Claude Code at.
 
-OrchestKit's plugin hooks work under Claude Code only today; none of the <!--ork:hooks-->6<!--/ork-->
+OrchestKit's plugin hooks work under Claude Code only today; none of the <!--ork:hooks-->10<!--/ork-->
 fire under Devin. Two reasons. Location: OrchestKit ships hooks at
 `plugins/ork/hooks/hooks.json`, while Devin's own plugin format reads a bare
 `hooks.json` at the plugin root instead. Shape and tool names: OrchestKit's
@@ -522,7 +522,7 @@ as the workspace and needs no flag.
 
 Two honest gaps. `npx skills add -g` lands in `~/.agents/skills`, which agy
 does not read; user scope lives at `~/.gemini/config/skills` (or
-`~/.gemini/skills`). And none of ork's <!--ork:hooks-->6<!--/ork--> hooks port: agy's `hooks.json` uses
+`~/.gemini/skills`). And none of ork's <!--ork:hooks-->10<!--/ork--> hooks port: agy's `hooks.json` uses
 its own event names and payload shape, and `agy plugin validate plugins/ork`
 reports hooks skipped because ork keeps them at `hooks/hooks.json`, not the
 plugin-root `hooks.json` agy looks for.
@@ -552,6 +552,7 @@ It installs as `ork`, namespaced `ork:<name>`, which matches the
 
 ```bash
 /plugin list
+# Reinstall (assumes the marketplace is already added by the install above)
 /plugin uninstall ork@orchestkit && /plugin install ork@orchestkit
 ```
 </details>

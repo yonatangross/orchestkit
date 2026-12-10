@@ -1,6 +1,6 @@
-"""The memory docs say what the graph tier needs, the way the remember skill does.
+"""The memory docs say what the graph tier needs, the way the memory skill does.
 
-The remember skill says the graph tier's tools come from a memory MCP server
+The memory skill says the graph tier's tools come from a memory MCP server
 that OrchestKit does not bundle, and that without it every graph step does
 nothing. A docs page that calls that tier zero-config or always available
 sends a reader (or an agent following the page) to a setup that stores

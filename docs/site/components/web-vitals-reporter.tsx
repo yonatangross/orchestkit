@@ -2,7 +2,9 @@
 
 import { useCallback, useRef } from "react";
 import { useReportWebVitals } from "next/web-vitals";
-import { analyticsEndpoint, getAnalyticsConsent } from "@/lib/analytics-consent";
+import { getAnalyticsConsent, hasFullConsent } from "@/lib/analytics-consent";
+import { anonymousPath } from "@/lib/analytics-consent-gate";
+import { sendAnalytics } from "@/lib/analytics-transport";
 
 // CWV beacon. Collects Core Web Vitals + FCP/TTFB, samples at 10% per session,
 // and flushes to the existing first-party proxy at /api/analytics (which enriches
@@ -79,32 +81,15 @@ export function WebVitalsReporter() {
 
 	const flush = useCallback(() => {
 		if (flushedRef.current) return;
-		const events = bufferRef.current;
-		if (events.length === 0) return;
+		const buffered = bufferRef.current;
+		if (buffered.length === 0) return;
 		flushedRef.current = true;
 		bufferRef.current = [];
+		// Without full consent at the moment of the flush the path carries no user name (/people/me@example.test).
+		const events = hasFullConsent() ? buffered : buffered.map((e) => ({ ...e, path: anonymousPath(e.path) }));
 
 		const body = JSON.stringify({ project_id: PROJECT_ID, events });
-		try {
-			if (
-				typeof navigator !== "undefined" &&
-				typeof navigator.sendBeacon === "function"
-			) {
-				navigator.sendBeacon(
-					analyticsEndpoint(),
-					new Blob([body], { type: "application/json" }),
-				);
-			} else {
-				void fetch(analyticsEndpoint(), {
-					method: "POST",
-					headers: { "Content-Type": "application/json" },
-					body,
-					keepalive: true,
-				}).catch(() => {});
-			}
-		} catch {
-			// fail-open — a beacon must never surface an error
-		}
+		sendAnalytics(body);
 	}, []);
 
 	const registerFlushListeners = useCallback(() => {

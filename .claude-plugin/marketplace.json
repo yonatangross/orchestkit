@@ -2,7 +2,7 @@
   "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
   "name": "orchestkit",
   "version": "11.0.1",
-  "description": "The Complete AI Development Toolkit - 58 skills, 29 agents, 6 hooks for full-stack development",
+  "description": "The Complete AI Development Toolkit - 51 skills, 29 agents, 10 hooks for full-stack development",
   "owner": {
     "name": "Yonatan Gross",
     "email": "yonaigross@gmail.com"
@@ -44,22 +44,6 @@
         "source": "git-subdir",
         "url": "https://github.com/yonatangross/orchestkit.git",
         "path": "plugins/ork",
-        "ref": "main"
-      }
-    },
-    {
-      "name": "promote-lights",
-      "description": "Mod (function hooks): CI lights above the prompt while a promote PR is open, or for any PR with /lights watch owner/repo#N; /lights [off|refresh|watch]. Requires Claude Code 2.1.266+. On 2.1.266 to 2.1.286 set CLAUDE_CODE_ENABLE_FUNCTION_HOOKS=1; on 2.1.287+ Mods are public.",
-      "version": "0.0.16",
-      "author": {
-        "name": "Yonatan Gross",
-        "email": "yonaigross@gmail.com"
-      },
-      "category": "development",
-      "source": {
-        "source": "git-subdir",
-        "url": "https://github.com/yonatangross/orchestkit.git",
-        "path": "mods/promote-lights",
         "ref": "main"
       }
     },

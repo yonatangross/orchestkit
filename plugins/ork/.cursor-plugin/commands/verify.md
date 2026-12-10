@@ -287,7 +287,7 @@ Load details: `Read("skills/verify/references/visual-capture.md")` for auto-dete
 
 ## Grading & Scoring
 
-Load `Read("../quality-gates/references/unified-scoring-framework.md")` for dimensions, weights, grade thresholds, and improvement prioritization. Load `Read("skills/verify/references/quality-model.md")` for verify-specific extensions (Visual dimension). Load `Read("skills/verify/references/grading-rubric.md")` for per-agent scoring criteria.
+Load `Read("../assess/references/unified-scoring-framework.md")` for dimensions, weights, grade thresholds, and improvement prioritization. Load `Read("skills/verify/references/quality-model.md")` for verify-specific extensions (Visual dimension). Load `Read("skills/verify/references/grading-rubric.md")` for per-agent scoring criteria.
 
 ### Dimension-Level Blockers (ork-rubric/1.0)
 
@@ -494,7 +494,6 @@ unexpectedly. It refuses the verdict rather than the check.
 
 - `ork:implement` - Full implementation with verification
 - `ork:review-pr` - PR-specific verification
-- `testing-unit` / `testing-integration` / `testing-e2e` - Test execution patterns
-- `ork:quality-gates` - Quality gate patterns
+- `testing-unit` / `testing-e2e` - Test execution patterns
 - `browser-tools` - Browser automation for visual capture
 

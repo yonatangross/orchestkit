@@ -1,0 +1,27 @@
+{
+  "version": "10.25.4",
+  "reviewed": true,
+  "measured": null,
+  "entries": {
+    "5652": {
+      "impact": "notice",
+      "title": "Links in generated skill pages work",
+      "note": "The weekly crawl found 115 same-site 404s from relative links in skill pages. They now point at the right page or heading.",
+      "do": "Nothing.",
+      "viz": {
+        "kind": "bars",
+        "from": 115,
+        "to": 0,
+        "unit": "dead links"
+      }
+    },
+    "5648": {
+      "impact": "hood",
+      "title": "Playground links use a commit sha until /lab/ is live"
+    },
+    "5645": {
+      "impact": "hood",
+      "title": "Weekly upstream pin sync (emulate 0.15, agent-browser 0.45, json-render/mcp 0.23)"
+    }
+  }
+}

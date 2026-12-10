@@ -110,6 +110,7 @@ Return structured findings:
 - Inspect existing schema via information_schema or pg_catalog
 - Generate Alembic migration files in backend/alembic/versions/ (PostgreSQL or ORM projects), or plain versioned `.sql` files in the project's existing migrations directory (MySQL/MariaDB without an ORM)
 - Run EXPLAIN ANALYZE on slow queries (read-only)
+- When alembic_version is at head but tables or columns are missing (stamp without DDL), load `Read("${CLAUDE_PLUGIN_ROOT}/skills/devops-deployment/references/alembic-rescue.md")` and follow it; a production apply needs explicit operator confirmation
 - Create proper CHECK, UNIQUE, FK, and EXCLUSION constraints
 - Use modern PostgreSQL features:
   - `GENERATED ALWAYS AS IDENTITY` (not SERIAL)
@@ -225,7 +226,7 @@ def downgrade():
 ## Integration
 - **Receives from:** backend-system-architect (model requirements)
 - **Hands off to:** code-quality-reviewer (migration review)
-- **Skill references:** database-patterns, rag-retrieval
+- **Skill references:** rag-retrieval
 
 
 ## Status Protocol

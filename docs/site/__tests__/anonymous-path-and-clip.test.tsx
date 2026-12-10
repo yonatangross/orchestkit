@@ -1,0 +1,120 @@
+// Codex round 7 on the token cut: (1) an error report clipped its text BEFORE removing credentials, so a clipped URL
+// could keep part of a user name or password; (2) the raw pathname went out beside the cleaned message, so a path such
+// as /people/me@example.test carried a whole e-mail address. Anonymous means no choice, Decline, Do Not Track or Global
+// Privacy Control.
+
+import { cleanup, render } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+vi.mock("next/navigation", () => ({ usePathname: () => "/people/me@example.test" }));
+
+let capturedHandler: ((metric: unknown) => void) | null = null;
+vi.mock("next/web-vitals", () => ({
+	useReportWebVitals: (fn: (metric: unknown) => void) => {
+		capturedHandler = fn;
+	},
+}));
+
+import { PageViewTracker } from "@/components/page-view-tracker";
+import { WebVitalsReporter } from "@/components/web-vitals-reporter";
+
+const ANONYMOUS_STATES = [
+	["no choice yet", { choice: null, signal: null }],
+	["Decline", { choice: "declined", signal: null }],
+	["Allow with Do Not Track", { choice: "accepted", signal: "dnt" }],
+	["Allow with Global Privacy Control", { choice: "accepted", signal: "gpc" }],
+] as const;
+
+type State = { choice: "accepted" | "declined" | null; signal: "dnt" | "gpc" | null };
+
+function applyState(state: State) {
+	if (state.choice) localStorage.setItem("cookie-consent", state.choice);
+	else localStorage.removeItem("cookie-consent");
+	Object.defineProperty(navigator, "doNotTrack", { value: state.signal === "dnt" ? "1" : undefined, configurable: true });
+	Object.defineProperty(navigator, "globalPrivacyControl", { value: state.signal === "gpc" ? true : undefined, configurable: true });
+}
+
+// The reporter keeps per-session state (a sent counter and the signatures it has seen): a fresh copy per test.
+async function report(error: Error): Promise<void> {
+	vi.resetModules();
+	const { reportClientError } = await import("@/components/client-error-reporter");
+	reportClientError(error);
+}
+
+let sendBeacon: ReturnType<typeof vi.fn>;
+let fetched: ReturnType<typeof vi.fn>;
+
+async function bodies(): Promise<string[]> {
+	const out: string[] = [];
+	for (const call of sendBeacon.mock.calls) out.push(await (call[1] as Blob).text());
+	for (const call of fetched.mock.calls) out.push(String((call as unknown as [string, RequestInit])[1].body));
+	return out;
+}
+
+beforeEach(() => {
+	vi.stubEnv("NODE_ENV", "production");
+	sendBeacon = vi.fn(() => true);
+	Object.defineProperty(navigator, "sendBeacon", { value: sendBeacon, configurable: true, writable: true });
+	fetched = vi.fn(() => Promise.resolve(new Response(null, { status: 204 })));
+	vi.stubGlobal("fetch", fetched);
+	window.sessionStorage.clear();
+	vi.spyOn(Math, "random").mockReturnValue(0);
+	Object.defineProperty(window, "location", {
+		value: { ...window.location, pathname: "/people/me@example.test" },
+		configurable: true,
+		writable: true,
+	});
+});
+
+afterEach(() => {
+	cleanup();
+	localStorage.clear();
+	Object.defineProperty(navigator, "doNotTrack", { value: undefined, configurable: true });
+	Object.defineProperty(navigator, "globalPrivacyControl", { value: undefined, configurable: true });
+	vi.restoreAllMocks();
+	vi.unstubAllEnvs();
+	vi.unstubAllGlobals();
+});
+
+describe("the path of an anonymous event carries no user name", () => {
+	it.each(ANONYMOUS_STATES)("%s: an error report sends the path without me@", async (_name, state) => {
+		applyState(state);
+		await report(new Error("boom"));
+		const text = (await bodies()).join("\n");
+		expect(JSON.parse(text).events[0].path).toBe("/people/example.test");
+		expect(text).not.toContain("me@");
+	});
+
+	it("Allow: the error report keeps the path as it is", async () => {
+		applyState({ choice: "accepted", signal: null });
+		await report(new Error("boom"));
+		expect(JSON.parse((await bodies())[0]).events[0].path).toBe("/people/me@example.test");
+	});
+
+	it.each(ANONYMOUS_STATES)("%s: a web vital sends the path without me@", async (_name, state) => {
+		applyState(state);
+		render(<WebVitalsReporter />);
+		capturedHandler?.({ name: "LCP", value: 1, rating: "good", id: "v1", navigationType: "navigate" });
+		Object.defineProperty(document, "visibilityState", { value: "hidden", configurable: true });
+		document.dispatchEvent(new Event("visibilitychange"));
+		const text = (await bodies()).join("\n");
+		expect(JSON.parse(text).events[0].path).toBe("/people/example.test");
+		expect(text).not.toContain("me@");
+	});
+
+	it.each(ANONYMOUS_STATES)("%s: a page view sends the path without me@", async (_name, state) => {
+		applyState(state);
+		render(<PageViewTracker />);
+		window.dispatchEvent(new Event("pagehide"));
+		const text = (await bodies()).join("\n");
+		expect(JSON.parse(text).events[0].path).toBe("/people/example.test");
+		expect(text).not.toContain("me@");
+	});
+
+	it("Allow: the page view keeps the path as it is", async () => {
+		applyState({ choice: "accepted", signal: null });
+		render(<PageViewTracker />);
+		window.dispatchEvent(new Event("pagehide"));
+		expect(JSON.parse((await bodies())[0]).events[0].path).toBe("/people/me@example.test");
+	});
+});

@@ -25,7 +25,7 @@ if (missing.length > 0) {
   process.stderr.write(
     `\n✗ src/hooks dependencies are missing (${missing.join(', ')}).\n` +
       `  src/hooks is not a root workspace — install its deps directly:\n\n` +
-      `    cd src/hooks && npm ci\n\n` +
+      `    cd src/hooks && bun install --frozen-lockfile\n\n` +
       `  (CI does this automatically; the root \`npm run build\` skips the hooks\n` +
       `   rebuild and ships the committed dist when these are absent.)\n\n`,
   );

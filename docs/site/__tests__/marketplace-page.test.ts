@@ -26,7 +26,7 @@ const pageSrc = readFileSync(
 describe("/claude-code-plugins-marketplace data", () => {
 	it("reads the repository marketplace and names this site's install flow", () => {
 		expect(MARKETPLACE.name).toBe("orchestkit");
-		expect(SITE.installCommand).toContain(`ork@${MARKETPLACE.name}`);
+		expect(SITE.installCommand).toContain("plugin install ork");
 		expect(SITE.installCommand).toContain("yonatangross/orchestkit");
 		const names = readMarketplace().plugins.map((p) => p.name);
 		expect(names).toContain("ork");

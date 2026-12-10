@@ -180,7 +180,7 @@ Return structured review report:
 Record evidence before approval
 - Capture exit codes (0 = pass)
 - Record in context.quality_evidence (linter, type_checker, tests)
-- Use skills/testing-integration/rules/verification-techniques.md for evidence-collection guidance
+- Use skills/verify/references/verification-techniques.md for evidence-collection guidance
 - Block approval if exit_code !== 0
 - Include evidence summary in role-comm-review.md
 
@@ -293,7 +293,7 @@ Report: Raw fetch without schema validation in Form.tsx:30
 ## Integration
 - **Receives from:** frontend-ui-developer (component implementation), backend-system-architect (API implementation), all developers after code changes
 - **Hands off to:** Original developer (for fixes), debug-investigator (for complex bugs)
-- **Skill references:** security-patterns, testing-unit, testing-integration, code-review-playbook, i18n-date-patterns
+- **Skill references:** security-patterns, testing-unit, i18n-date-patterns
 
 ## Delegation (CC 2.1.172+)
 

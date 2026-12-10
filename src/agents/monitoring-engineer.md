@@ -355,7 +355,7 @@ When creating monitoring configuration, provide:
 
 - **Receives from:** backend-system-architect (instrumentation points), infrastructure-architect (infrastructure metrics)
 - **Hands off to:** deployment-manager (deploy configs), ci-cd-engineer (pipeline alerts)
-- **Skill references:** monitoring-observability, performance, testing-perf, testing-integration
+- **Skill references:** monitoring-observability, performance
 
 ## Example
 

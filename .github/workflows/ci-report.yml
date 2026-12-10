@@ -37,6 +37,11 @@ jobs:
           node-version-file: .nvmrc
           cache: 'npm'
 
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6  # v2.2.0
+        with:
+          bun-version: 1.4.5
+
       - name: Install dependencies
         run: npm ci
 
@@ -60,7 +65,7 @@ jobs:
           # still populated for the failing run. No secrets are used here, so
           # this is safe on fork PRs (only the PR comment below is fork-gated).
           cd src/hooks
-          npm ci
+          bun install --frozen-lockfile --ignore-scripts
           vitest_exit=0
           npm run test:coverage 2>&1 | tee ../../test.log || vitest_exit=$?
 

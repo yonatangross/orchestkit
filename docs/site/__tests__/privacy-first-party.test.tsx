@@ -48,16 +48,67 @@ describe("/privacy names the first-party stream", () => {
 	it("says error reports and server-side counts follow their own rule", () => {
 		const t = pageText();
 		expect(t).toContain("Page error reports");
-		expect(t).toContain("the referring site's name only, never its path or query");
+		// The anonymous form carries no error text (c9, #5716): a kind, a short code, file names and line numbers.
+		expect(t).toContain("In the anonymous form they carry no error text");
+		expect(t).toContain("a short code made from the message so that the same error groups together");
+		expect(t).toContain("the stack as file names with line and column numbers only");
+		expect(t).toContain("After you press Allow they also carry the error message and a trimmed stack, as written");
+		expect(t).not.toContain("never its path or query");
 		expect(t).toContain("counted on the server, which cannot see your banner choice, so they are always in the anonymous form");
 		expect(t).toContain("The text of a search that found nothing is dropped from them");
+	});
+
+	it("says what PostHog, Vercel and the site's own page views carry before you choose", () => {
+		const t = pageText();
+		// PostHog: the address and the referring page, both without query or fragment, and no campaign properties.
+		expect(t).toContain("both without any query string or fragment, and with no campaign properties");
+		// Vercel: nothing is sent when the address or the referrer has a query or a fragment.
+		expect(t).toContain("is not sent at all when the page address, the event address or the referrer has a query string or a fragment");
+		// The site's own page-view and web-vitals events.
+		expect(t).toContain("page-view event also carries the address of the page you came from, with its path and without its query string or fragment");
+		expect(t).toContain("page-speed (web vitals) events");
+	});
+
+	it("says what Decline and the privacy signals really do to PostHog", () => {
+		const t = pageText();
+		expect(t).toContain("PostHog then stops in that browser, nothing it had queued is sent, and the PostHog cookie from an earlier visit is deleted");
+		expect(t).toContain("also deleted when Do Not Track or Global Privacy Control is on");
+	});
+
+	it("says the Vercel drop also applies with Do Not Track or Global Privacy Control after Allow", () => {
+		const t = pageText();
+		expect(t).toContain("Before you allow analytics, or with Do Not Track or Global Privacy Control on");
+	});
+
+	it("says how the page view and its referrer travel after Allow", () => {
+		const t = pageText();
+		expect(t).toContain("After you allow analytics the browser sends the address of the page you came from in full");
+		expect(t).toContain("our server removes its query string and fragment");
+		expect(t).not.toContain("it is sent in the same anonymous form before and after you choose");
+	});
+
+	it("says a page view never carries the IP hash, the country or the browser string", () => {
+		const t = pageText();
+		expect(t).toContain("The page-view event never carries these");
+	});
+
+	it("tells the visitor which paths to block to stop each Vercel tool", () => {
+		const t = pageText();
+		expect(t).toContain("/_vercel/insights/");
+		expect(t).toContain("/_vercel/speed-insights/");
 	});
 
 	it("says exactly which part of the address is kept before you choose", () => {
 		const t = pageText();
 		expect(t).toContain("the page address without its query string or fragment");
-		expect(t).toContain("only utm_source, utm_medium and utm_campaign are kept");
-		expect(t).toContain("letters, digits, dash and underscore, at most 64 characters");
+		expect(t).toContain("only utm_source and utm_medium are kept");
+		expect(t).toContain("each only when its value is on a short list");
+		expect(t).toContain("utm_campaign, utm_content, utm_term and every other part of the address are dropped");
+		expect(t).not.toContain("utm_campaign are kept");
+		expect(t).toContain("sources: google, bing, duckduckgo, linkedin, x, twitter, facebook, instagram, reddit, hn, github, newsletter, email, youtube");
+		expect(t).toContain("media: cpc, social, email, referral, organic, newsletter, display, video");
+		expect(t).toContain('any other value is sent as "other"');
+		expect(t).not.toContain("letters, digits, dash and underscore, at most 64 characters");
 		expect(t).not.toContain("including any campaign tag in the link you arrived by");
 	});
 

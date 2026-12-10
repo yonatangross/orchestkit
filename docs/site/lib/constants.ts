@@ -18,12 +18,9 @@ export const SITE = {
   // native build). `orchestkit` is the marketplace name declared in
   // .claude-plugin/marketplace.json; __tests__/install-command.test.ts pins both.
   installCommand:
-    "claude plugin marketplace add yonatangross/orchestkit && claude plugin install ork@orchestkit",
+    "claude plugin install ork --marketplace yonatangross/orchestkit",
   // The same install as slash commands, typed inside a Claude Code session.
-  installSlashCommands: [
-    "/plugin marketplace add yonatangross/orchestkit",
-    "/plugin install ork@orchestkit",
-  ],
+  installSlashCommands: ["/plugin install ork --marketplace yonatangross/orchestkit"],
   // Public href is same-origin. /community is the hub. The WhatsApp invite
   // rotates behind yonyon.ai/go/orchestkit. Never a raw wa.me here.
   communityUrl: "/community",

@@ -6,7 +6,7 @@
  * Prevents bypass via quoting, escapes, and compound operators.
  *
  * Issue #687: centralizes normalization that was previously ad-hoc
- * across dangerous-command-blocker, auto-approve-safe-bash, and learning-tracker.
+ * across hooks that have since been removed. It is now used by the guards that remain.
  */
 
 /**
@@ -324,7 +324,7 @@ export function blankQuotedHeredocBodies(cmd: string): string {
 const EXEC_TOKEN_RE = /(^|[\s/])(sh|bash|zsh|dash|tclsh|source|eval|exec)($|[\s;|&])|(^|\s)\.\s/;
 /** Interpreters that execute a FILE argument as a script (python3 <(curl x) is RCE). */
 const SCRIPT_TOKEN_RE = /(^|[\s/])(python[23]?|node|perl|ruby)($|[\s;|&])/;
-/** Commands that fetch bytes from off-machine. Mirrors dangerous-command-blocker. */
+/** Commands that fetch bytes from off-machine. Kept by hand; no test pins it to another list. */
 const NET_TOKEN_RE = /\b(curl|wget|fetch|nc|ncat|netcat|ssh|scp|ftp|telnet|aria2c)\b/i;
 
 /**
@@ -483,8 +483,8 @@ export function detectSuspiciousShellFeatures(cmd: string): string[] {
  * strict, it was misleading.
  *
  * This is NOT a licence for every hook to stop denying. A SAFETY hook
- * (dangerous-command-blocker, network-egress-guard, agent-browser-safety,
- * git-validator) should still refuse a compound command — losing the earlier
+ * (for example network-egress-guard; the older safety hooks named here are gone,
+ * so read this as a rule, not a roster) should still refuse a compound command — losing the earlier
  * segments beats running the dangerous one. It is POLICY hooks, where the
  * objection is a preference rather than a hazard, that must not destroy work
  * the user already approved.
