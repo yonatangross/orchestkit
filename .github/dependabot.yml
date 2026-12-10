@@ -261,63 +261,8 @@ updates:
         update-types: ["version-update:semver-major", "version-update:semver-minor"]
     open-pull-requests-limit: 5
 
-  # ── npm: mods/* (#4220 ES-3) ────────────────────────────────────────
-  # Each mod has its own package.json and package-lock.json, so none was
-  # covered by the entries above. One grouped PR per tree, same cadence.
-  # packages/* are deliberately NOT listed: the root package.json declares
-  # "workspaces": ["packages/*"], those packages have no lockfile of their own,
-  # and their deps resolve in the root lockfile, which the "/" entry above
-  # already covers. Listing them would bump a package.json without the root
-  # lockfile and break `npm ci`.
-  - package-ecosystem: "npm"
-    directories:
-      # Listed one by one (Bun move, step 3): a mod that moves to bun.lock leaves this list in the
-      # same pull request. Renovate (renovate.json, bun manager) is the chosen owner of bun trees, so
-      # one bot owns each tree. mods/memory-lens moved first.
-      - "/mods/lesson-cards"
-      - "/mods/promote-lights"
-      - "/mods/prompt-enhancer"
-      - "/mods/secrets-veil"
-    cooldown:
-      default-days: 14
-    schedule:
-      interval: "weekly"
-      day: "monday"
-    commit-message:
-      prefix: "chore"
-      include: "scope"
-    labels:
-      - "dependencies"
-    # Grouping across the five mods (group-by is documented at
-    # https://docs.github.com/en/code-security/reference/supply-chain-security/dependabot-options-reference ):
-    # without `group-by`, a group is formed per directory, so one @types/node
-    # major opened five PRs (one per mod). `group-by: dependency-name` makes ONE
-    # PR per dependency across all matched directories. Order matters: a
-    # dependency goes to the FIRST group it matches (same page, "groups").
-    groups:
-      # vitest and @vitest/* must move together (#3976), so this group does NOT
-      # use group-by (which would split them into one PR per package). No
-      # `update-types`, so it covers the major. One PR per mod, as elsewhere.
-      vitest:
-        patterns:
-          - "vitest"
-          - "@vitest/*"
-      # Majors: one PR per dependency across all mods (@types/node, typescript),
-      # so a major is reviewed once. The automerge workflow still holds majors.
-      npm-major:
-        group-by: dependency-name
-        update-types:
-          - "major"
-      npm-minor-patch:
-        group-by: dependency-name
-        update-types:
-          - "minor"
-          - "patch"
-    ignore:
-      # @types/node tracks the Node runtime floor: root package.json engines is node >=24 <25 (closed #5545 #5547 #5549 #5550 #5553).
-      - dependency-name: "@types/node"
-        update-types: ["version-update:semver-major"]
-    open-pull-requests-limit: 5
+  # mods/*: every mod is on bun.lock (Bun move, step 3), so none is listed here. Renovate (renovate.json,
+  # bun manager) owns the bun trees; no mod keeps a package-lock.json.
 
   # ── pip: root (#4220 ES-3) ──────────────────────────────────────────
   # The root pyproject.toml is an extra-file governed by release-please. A

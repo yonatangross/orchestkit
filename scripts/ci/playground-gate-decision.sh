@@ -52,7 +52,7 @@ pair="${hyphen}${hyphen}"
 # source and repo tooling have no page-shaped surface. Both are anchored at
 # the root, so docs/site/scripts/ and plugins/*/scripts/ are not exempt.
 # Skills, agents, manifests and docs/site app code still need a page.
-INERT="^((.*/)?README\\.md|(.*/)?CHANGELOG\\.md|CONTRIBUTING\\.md|SECURITY\\.md|CODE_OF_CONDUCT\\.md|LICENSE|\\.github/.*|vercel\\.json|[^/]*\\.toml|docs/[^/]*${pair}[^/]*/.*|docs/playgrounds/.*|docs/audits/.*|\\.claude/rules/.*|docs/site/public/lab/.*|docs/site/lab-manifest/.*|docs/site/lib/generated/lab-data\\.ts|src/hooks/src/.*|scripts/.*)$"
+INERT="^((.*/)?README\\.md|(.*/)?CHANGELOG\\.md|CONTRIBUTING\\.md|SECURITY\\.md|CODE_OF_CONDUCT\\.md|LICENSE|\\.github/.*|vercel\\.json|[^/]*\\.toml|docs/[^/]*${pair}[^/]*/.*|docs/playgrounds/.*|docs/audits/.*|\\.claude/rules/.*|docs/site/public/lab/.*|docs/site/lab-manifest/.*|docs/site/lib/generated/lab-data\\.ts|src/hooks/src/.*|scripts/.*|mods/[^/]+/(bun\\.lock|package-lock\\.json))$"
 
 # Same classifier as src/hooks/src/lib/git.ts (hasTests), which is the
 # repo's existing test globs: **/*.test.*, **/*.spec.*, **/__tests__/**,
@@ -94,7 +94,13 @@ if [ -z "$FILES" ] && [ -n "$PR_NUMBER" ]; then
   paginate="${pair}paginate"
   jq_flag="${pair}jq"
   api_err="$(mktemp "${TMPDIR:-/tmp}/ork-gate-api.XXXXXX")"
-  if ! FILES=$(gh api "$paginate" "repos/${repo}/pulls/${PR_NUMBER}/files?per_page=100" "$jq_flag" '.[].filename' 2>"$api_err"); then
+  # One JSON line per changed-file record: [filename, previous_filename or ""].
+  # A rename must be judged on BOTH paths: a move from a path that needs a
+  # playground into an exempt one (a mod lockfile) would otherwise look like
+  # an exempt edit. JSON keeps each name whole (a name with a tab or newline
+  # cannot split into fragments), and the record count below stays one line
+  # per record, so it still matches changed_files.
+  if ! FILES=$(gh api "$paginate" "repos/${repo}/pulls/${PR_NUMBER}/files?per_page=100" "$jq_flag" '.[] | [.filename, (.previous_filename // "")] | @json' 2>"$api_err"); then
     printf '::warning::PR files API read failed: %s\n' "$(head -c 300 "$api_err" | tr '\n' ' ')"
     FILES=""
   fi
@@ -117,6 +123,20 @@ if [ -z "$FILES" ] && [ -n "$PR_NUMBER" ]; then
     fi
   fi
   rm -f "$api_err"
+  # Every path of every record is classified below (a rename is inert only
+  # if both are). A name with a control character (tab, newline, ...) or a
+  # record that does not parse as [string, string] fails closed, and so does
+  # a missing jq: the paths are never split by shell text handling.
+  if [ -n "$FILES" ]; then
+    if ! command -v jq > /dev/null 2>&1; then
+      finish true "jq is not available to read the changed file names; requiring a playground (fail-closed)."
+    fi
+    ctrl=$(printf '%s\n' "$FILES" | jq -rs 'all(.[]; type == "array" and length == 2 and all(.[]; type == "string")) and (any(.[][]; test("[\u0000-\u001f\u007f]")) | not)' 2> /dev/null) || ctrl=""
+    if [ "$ctrl" != "true" ]; then
+      finish true "A changed file name has a control character (tab, newline, ...) or could not be read; requiring a playground (fail-closed)."
+    fi
+    FILES=$(printf '%s\n' "$FILES" | jq -r '.[] | select(. != "")')
+  fi
 fi
 
 # gh name-only output ends in a newline, and a here-string adds another.

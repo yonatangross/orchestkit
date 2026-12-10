@@ -167,7 +167,7 @@ test_skip_regex_parity() {
     # t3/site-analytics-audit-404-tracking was refused by this gate); a bare
     # t3 and an unlisted look-alike prefix (t3x/) are still enforced.
     local wrong=()
-    local skip_names=(docs/x chore/x ci/x style/x test/x feat/x fix/x perf/x refactor/x issue/x bug/x
+    local skip_names=(docs/x chore/x ci/x build/bun-step3-rest-1012 style/x test/x feat/x fix/x perf/x refactor/x issue/x bug/x
         lane/x t3/site-analytics-audit-404-tracking wip/park-2026-11-11/fix-5172
         release-please--branches--main dependabot/npm_and_yarn/lodash-4.17.21)
     local enforce_names=(main hotfix-1457 docs bugfix/x feature/x wip wipe/x t3 t3x/x)
