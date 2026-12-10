@@ -52,7 +52,7 @@ pair="${hyphen}${hyphen}"
 # source and repo tooling have no page-shaped surface. Both are anchored at
 # the root, so docs/site/scripts/ and plugins/*/scripts/ are not exempt.
 # Skills, agents, manifests and docs/site app code still need a page.
-INERT="^((.*/)?README\\.md|(.*/)?CHANGELOG\\.md|CONTRIBUTING\\.md|SECURITY\\.md|CODE_OF_CONDUCT\\.md|LICENSE|\\.github/.*|vercel\\.json|[^/]*\\.toml|docs/[^/]*${pair}[^/]*/.*|docs/playgrounds/.*|docs/audits/.*|\\.claude/rules/.*|docs/site/public/lab/.*|docs/site/lab-manifest/.*|docs/site/lib/generated/lab-data\\.ts|src/hooks/src/.*|scripts/.*|mods/[^/]+/(bun\\.lock|package-lock\\.json))$"
+INERT="^((.*/)?README\\.md|(.*/)?CHANGELOG\\.md|CONTRIBUTING\\.md|SECURITY\\.md|CODE_OF_CONDUCT\\.md|LICENSE|\\.github/.*|vercel\\.json|[^/]*\\.toml|docs/[^/]*${pair}[^/]*/.*|docs/playgrounds/.*|docs/audits/.*|\\.claude/rules/.*|docs/site/public/lab/.*|docs/site/lab-manifest/.*|docs/site/lib/generated/lab-data\\.ts|src/hooks/src/.*|scripts/.*|mods/[^/]+/(bun\\.lock|package-lock\\.json)|packages/hook-contract/examples/generic-client/(bun\\.lock|package-lock\\.json))$"
 
 # Same classifier as src/hooks/src/lib/git.ts (hasTests), which is the
 # repo's existing test globs: **/*.test.*, **/*.spec.*, **/__tests__/**,
