@@ -29,6 +29,24 @@
     "**/dist/**",
     "**/.next/**"
   ],
+  "packageRules": [
+    {
+      "description": "@types/node tracks the Node runtime floor: root package.json engines is node >=24 <25, so no major bump for the mods. Mirrors the @types/node ignore of the mods entry in .github/dependabot.yml.",
+      "matchManagers": [
+        "bun"
+      ],
+      "matchFileNames": [
+        "mods/**"
+      ],
+      "matchPackageNames": [
+        "@types/node"
+      ],
+      "matchUpdateTypes": [
+        "major"
+      ],
+      "enabled": false
+    }
+  ],
   "schedule": [
     "before 9am on monday"
   ],
