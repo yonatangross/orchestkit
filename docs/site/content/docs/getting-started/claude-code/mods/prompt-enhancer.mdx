@@ -47,7 +47,7 @@ This mod needs Claude Code <MinCC /> or later. Mods are on by default there, so 
 
 ## What it sees, keeps and sends
 
-- **Sees:** the text in your prompt box, and an optional local catalog. Run `bun run catalog:local` in the mod's directory to write `~/.claude/prompt-enhancer/catalog.md` from your agents, skills, commands and MCP servers. Only names and one-line purposes are written. An MCP server's command, arguments, environment and URL are never read. The catalog is cut at 24,000 characters.
+- **Sees:** the text in your prompt box, and an optional local catalog. Run `npm run catalog:local` in the mod's directory to write `~/.claude/prompt-enhancer/catalog.md` from your agents, skills, commands and MCP servers. Only names and one-line purposes are written. An MCP server's command, arguments, environment and URL are never read. The catalog is cut at 24,000 characters.
 - **Keeps:** it uses the mod state calls (`$.state.get`, `$.state.set`) for the band; what is stored: not stated. Text in `~/.claude/prompt-enhancer/notes.md` (up to 2,000 characters) is added to the catalog and sent with every Enhance call, so never put a secret there.
 - **Network:** one model call per Enhance click, through the session model client with the `haiku` alias, a 12 second timeout and a 1024 token cap. The system prompt and the catalog form one cached prefix, so only the draft is new input. If the call fails, your original stays in the box and a toast appears. Other network use: not stated.
 
