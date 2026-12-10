@@ -129,7 +129,13 @@ export function validateRecord(record) {
 
   // Rule 5: the tolerance was written before the run.
   const isoShaped = (value) => ISO_TIME.test(String(value ?? ""));
-  const realDate = (value) => isoShaped(value) && !Number.isNaN(Date.parse(value));
+  // Date.parse rolls 2026-02-31 over to March, so the calendar day is checked on its own.
+  const calendarDay = (value) => {
+    const [, year, month, day] = /^(\d{4})-(\d{2})-(\d{2})/.exec(value) ?? [];
+    const probe = new Date(Date.UTC(Number(year), Number(month) - 1, Number(day)));
+    return probe.getUTCFullYear() === Number(year) && probe.getUTCMonth() === Number(month) - 1 && probe.getUTCDate() === Number(day);
+  };
+  const realDate = (value) => isoShaped(value) && !Number.isNaN(Date.parse(value)) && calendarDay(value);
   for (const key of ["tolerance_set_on", "measured_at"]) {
     if (!isoShaped(record[key])) problems.push(`${key} must be an ISO date and time`);
     else if (!realDate(record[key])) problems.push(`${key} must be a real date`);
@@ -156,7 +162,7 @@ export function validateRecord(record) {
   // Rule 8: the after value names the ref that shipped, a sha and not a branch name.
   if (!SHA.test(String(record.ref_after ?? ""))) problems.push("ref_after must be a hex commit sha");
 
-  if (record.reviewed_by !== undefined && !isText(record.reviewed_by)) problems.push("reviewed_by must be a non-empty string");
+  if (record.reviewed_by !== undefined && !/^[A-Za-z0-9][A-Za-z0-9-]{0,38}$/.test(String(record.reviewed_by))) problems.push("reviewed_by must be a handle (letters, digits and hyphens, no spaces)");
 
   return { ok: problems.length === 0, problems };
 }
@@ -175,6 +181,12 @@ export function publishDecision(record, options) {
   if (record.status !== "measured") {
     // not_measured and unknown are valid states that show no delta.
     return { show: false, reason: `status is ${record.status}, so no delta is shown` };
+  }
+
+  // Design rule: a delta is shown only when ONE instrument read both sides. A re-baselined record (the digest of
+  // the instrument at the before ref differs from the one at the after ref) is a new baseline, never a delta.
+  if (record.instrument?.digest_before !== undefined && record.instrument.digest_before !== record.instrument.digest) {
+    return { show: false, reason: "instrument digests differ (re-baselined), so this run is a new baseline and shows no delta" };
   }
 
   const delta = Math.abs(record.after - record.before);

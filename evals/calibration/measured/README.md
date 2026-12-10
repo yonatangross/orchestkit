@@ -4,6 +4,17 @@ One file per measurement, written by a seat that ran the instrument and read by 
 
 This directory is in a public repo. A record holds numbers, versions, digests and commit shas. It never holds a prompt, a path, a host name, an e-mail address, an account id, an internal ticket reference or gap-to-target wording. `scrubReport()` searches for these kinds: `home-path` (`/Users/`, `/home/`, `~/`), `temp-path` (`/tmp`, `/private/tmp`, `/var/folders`), `email`, `local-host`, `private-address` (including the 100.64 range), `uuid`, `token`, `account-id` (32 hex or 12 digits), `ticket-id` (`repo#123`, `KEY-123`). `checkRecordDirectory()` runs the validator and the scrub on every `*.json` file in this folder, and `tests/ci/test-measured-record.mjs` calls it on the real folder, so a bad record fails CI.
 
+The scrub is fail closed on purpose: a private string that leaks is worse than a record that has to be reworded. So ordinary text of the same shape is refused too, and `tests/ci/test-measured-record.mjs` pins each case. Write them another way:
+
+| Refused | Because | Write instead |
+|:-|:-|:-|
+| `GPT-4`, `TOP-3`, `ES-2015` | looks like a ticket key (`KEY-123`) | `GPT 4`, `top 3` |
+| `PR#12`, `issue#5`, `F#1` | looks like `repo#123` | `PR #12` (with a space) |
+| a 32 character hex string such as an md5, or any 12 digit number | looks like an account id | split it: `d41d8cd9 8f00b204`, `123 456 789 012` |
+| `10.0.0.1`, `172.16.0.1` used as a version | looks like a private address | spell the version out |
+
+Known gaps, not checked by shape: `localhost:3000`, `127.0.0.1`, `$HOME/x`, `%USERPROFILE%`, provider ids such as `acct_...`, and a bare machine name. Keep those out of a record by hand.
+
 ## Shape
 
 ```json
@@ -40,8 +51,8 @@ The shape is closed: an unknown key makes the record invalid.
 1. `n` must equal `n_expected`, and `n` of 0 is a failed measurement, never a pass.
 2. `status` is `measured`, `not_measured` or `unknown`. For the last two, `before` and `after` are `null`, never 0.
 3. A control that must differ is mandatory. A control that did not pass discards the record, and `control.passed` must agree with `expected` and `observed`.
-4. The instrument is named with the version it reported and a 64 character digest of its cases and graders. When `basis` is `measured`, `instrument.digest_before` is required, and a record is refused when it differs from `digest` unless the record says `rebaselined: true`.
-5. The tolerance is written before the run: `tolerance_set_on` is a real ISO date and time earlier than `measured_at`, and `tolerance_set_at` names a commit sha. `min_delta` is the smallest change that counts, as a number.
+4. The instrument is named with the version it reported and a 64 character digest of its cases and graders. When `basis` is `measured`, `instrument.digest_before` is required (the writers always write it), and a record is refused when it differs from `digest` unless the record says `rebaselined: true`. A re-baselined record is valid, but it is a new baseline: it never shows a delta (see the publish rule), because two different instruments read the two sides.
+5. The tolerance is written before the run: `tolerance_set_on` is a real ISO date and time (a day that does not exist, such as Feb 31, is refused) earlier than `measured_at`, and `tolerance_set_at` names a commit sha. `min_delta` is the smallest change that counts, as a number.
 6. `spread` is the run-to-run spread. A change inside it is not shown.
 7. `basis` is `measured` (then `ref_before` names the tree the before number was read from) or `construction` (the before value holds because the thing could not happen, for example a hidden skill cannot fire).
 8. `ref_after` is a commit sha, never a branch name.
@@ -49,8 +60,12 @@ The shape is closed: an unknown key makes the record invalid.
 
 ## When a number may be shown
 
-`publishDecision(record, { release })` returns `{ show, reason }`. `release` is required and must be exactly `major`, `minor` or `patch`; anything else shows nothing. A delta is shown only when the record is valid, `status` is `measured`, the change is at least `min_delta`, and the change is larger than `spread`. A major or minor release also needs `reviewed_by`. A change that moved the wrong way is shown with the reason `measured, regressed`. Everything else shows "not measured" or nothing. A 0 is never shown for a number that was not measured.
+`publishDecision(record, { release })` returns `{ show, reason }`. `release` is required and must be exactly `major`, `minor` or `patch`; anything else shows nothing. A delta is shown only when the record is valid, `status` is `measured`, `digest_before` equals `digest` (one instrument read both sides; a re-baselined record reads "new baseline, no delta"), the change is at least `min_delta`, and the change is larger than `spread`. A major or minor release also needs `reviewed_by`. A change that moved the wrong way is shown with the reason `measured, regressed`. Everything else shows "not measured" or nothing. A 0 is never shown for a number that was not measured.
 
-## Sources
+## Sources and writers
 
-`source` is one of `router-eval`, `token-overhead`, `guard-scorecard`. Writers for the three sources come in the next slice (`feat/measured-records`); this slice is the schema and the checks only.
+`source` is one of `router-eval`, `token-overhead`, `guard-scorecard`.
+
+- `token-overhead`: `node scripts/measured/write-token-overhead.mjs --before-ref <ref> --after-ref <ref> --out-dir evals/calibration/measured --tolerance "<text>" --min-delta <bytes> --tolerance-set-on <ISO time> --tolerance-set-at "commit <sha>"`. It exports each ref with `git archive` (a commit, never the live tree), runs `tests/performance/skill-listing-measure.py`, and uses the gate's planted must-fail case as its control, **on the measurer at both refs** (a before measurer that cannot see the planted fault would publish a drop it invented). `--tolerance-set-at` must resolve to a commit in the repository that is not newer than the run and not dated after `--tolerance-set-on` (the day is compared). `--reviewed-by` is checked for shape only (a handle with no spaces); it is not a name guard. It writes `<date>-token-overhead-<before sha>-<after sha>.json`, never overwrites, cleans its scratch directories even when it refuses, and writes nothing when the control, the validator or the scrub objects. Add `--rebaselined` only when the measurer itself changed between the two refs. `--reviewed-by` takes a handle (letters, digits and hyphens), not a machine or seat name.
+- `router-eval`: not written yet. It needs a finished `run.json` to read against, and the per-run grader result fields have not been confirmed from a real file.
+- `guard-scorecard`: not written yet. `scorecard.json` is on main now, so the remaining blocker is this branch's re-review: the writer is a later slice (it reads the file at a named sha and requires `valid: true` and every control ok).
