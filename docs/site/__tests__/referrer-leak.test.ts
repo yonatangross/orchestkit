@@ -82,6 +82,8 @@ describe("the Lab footer page view is anonymous", () => {
 		expect(fetches[0].url).toBe("/api/analytics");
 		expect(fetches[0].init.keepalive).toBe(true);
 		expect(fetches[0].init.referrerPolicy).toBe("no-referrer");
+		// No cookie either: a returning visitor still has the analytics cookie of an earlier Allow.
+		expect(fetches[0].init.credentials).toBe("omit");
 		expect(bodies[0]).not.toContain("q=x");
 		expect(bodies[0]).not.toContain("filter");
 		expect(JSON.parse(bodies[0]).events[0].referrer).toBe("https://orchestkit.dev/docs");

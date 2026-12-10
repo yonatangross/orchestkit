@@ -310,7 +310,7 @@ const CHROME_SCRIPT =
   'var h=location.hostname;if(h==="localhost"||h==="127.0.0.1")return;' +
   "try{" +
   'var b=JSON.stringify({project_id:"orchestkit",events:[{name:"page_view",path:location.pathname,referrer:(document.referrer||"").split(/[?#]/)[0],timestamp:new Date().toISOString()}]});' +
-  'fetch("/api/analytics",{method:"POST",headers:{"Content-Type":"application/json"},body:b,keepalive:true,referrerPolicy:"no-referrer"}).catch(function(){return null});' +
+  'fetch("/api/analytics",{method:"POST",headers:{"Content-Type":"application/json"},body:b,keepalive:true,referrerPolicy:"no-referrer",credentials:"omit"}).catch(function(){return null});' +
   "}catch(e){return null}" +
   "})();";
 
