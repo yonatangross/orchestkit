@@ -227,15 +227,15 @@ const BAD_SEGMENT = ":bad";
  * One path segment cleaned, and whether a ? or # in it (literal after decoding, so %3F, %23, %253F at any depth) ended the
  * path: what follows such a mark is a query or a fragment and is never kept, this segment's tail and every later segment.
  * Without a mark: what follows the last @ when something stands before it; a segment with no @ and a lone leading @ (the @/
- * alias) are returned as they are. A segment that does not decode is :bad.
+ * alias) are returned as they are. A segment that does not decode is :bad, and it ends the path too: what follows it is not kept.
  */
 function cleanSegment(piece: string): { text: string; ended: boolean } {
 	if (!/[@%\uFF20\uFE6B]/.test(piece)) return { text: piece, ended: false };
 	// A piece whose escapes do not decode (or decode through more than five rounds) cannot be read for an @ or a mark: it is
 	// dropped whole. Cutting it at the first % kept a literal e-mail written before it, and its local part when encoded.
-	if (piece.includes("%") && hasBadEscape(piece)) return { text: BAD_SEGMENT, ended: false };
+	if (piece.includes("%") && hasBadEscape(piece)) return { text: BAD_SEGMENT, ended: true };
 	const decoded = decodedForAt(piece);
-	if (decoded === null) return { text: BAD_SEGMENT, ended: false };
+	if (decoded === null) return { text: BAD_SEGMENT, ended: true };
 	const mark = decoded.search(/[?#]/);
 	const head = mark >= 0 ? decoded.slice(0, mark) : decoded;
 	const at = head.lastIndexOf("@");

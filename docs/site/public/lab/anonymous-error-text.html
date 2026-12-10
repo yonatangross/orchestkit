@@ -161,9 +161,9 @@ function decodedForAt(piece) {
 const BAD_SEGMENT = ":bad";
 function cleanSegment(piece) {
   if (!/[@%\uFF20\uFE6B]/.test(piece)) return { text: piece, ended: false };
-  if (piece.includes("%") && hasBadEscape(piece)) return { text: BAD_SEGMENT, ended: false };
+  if (piece.includes("%") && hasBadEscape(piece)) return { text: BAD_SEGMENT, ended: true };
   const decoded = decodedForAt(piece);
-  if (decoded === null) return { text: BAD_SEGMENT, ended: false };
+  if (decoded === null) return { text: BAD_SEGMENT, ended: true };
   const mark = decoded.search(/[?#]/);
   const head = mark >= 0 ? decoded.slice(0, mark) : decoded;
   const at = head.lastIndexOf("@");

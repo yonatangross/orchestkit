@@ -129,6 +129,12 @@ describe("anonymousPath: a segment that does not decode is dropped whole as :bad
 		["a bad escape before the e-mail", "/people/%zzme%40example.test", "/people/:bad"],
 		["a stray percent with no address", "/people/me%", "/people/:bad"],
 		["Codex: a literal e-mail and a trailing percent", "/u/me@example.test%", "/u/:bad"],
+		// Codex on 7e4187ee: a segment that does not decode ends the path like a mark does: nothing after it is kept.
+		["a malformed escape ends the path", "/docs/100%/index", "/docs/:bad"],
+		["a truncated UTF-8 sequence ends the path", "/people/jane.roe@example.test%E0%A4/more/stuff", "/people/:bad"],
+		["the decode limit ends the path", "/u/me%252525252540example.test/index", "/u/:bad"],
+		["seven rounds end the path", "/u/me%25252525252540example.test/a/b", "/u/:bad"],
+		["a bad segment first, a good one after", "/%zz/people/me%40example.test", "/:bad"],
 		["six rounds of encoding", "/u/me%252525252540example.test", "/u/:bad"],
 		["seven rounds of encoding", "/u/me%25252525252540example.test", "/u/:bad"],
 		// Codex on fdcd8f5b: an encoded ? or # ends the path like a literal one. Keeping the decoded suffix (as %3Ftoken=fixture)

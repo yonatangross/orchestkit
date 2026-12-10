@@ -133,6 +133,8 @@ describe("leak 1: the cookieless PostHog event carries no user name in its path 
 		["a double-encoded user name in $pathname", { $pathname: "/people/me%2540Example.test" }, { $pathname: "/people/Example.test" }],
 		["the session-entry URL is dropped", { $session_entry_url: "https://orchestkit.dev/people/me%40Example.test?q=1" }, {}],
 		// Codex on fdcd8f5b: an encoded ? ends the path, in every address property of the cookieless SDK too.
+		["a bad segment ends the path in $pathname", { $pathname: "/docs/100%/index" }, { $pathname: "/docs/:bad" }],
+		["a bad segment ends the path in $current_url", { $current_url: "https://orchestkit.dev/docs/100%/index" }, { $current_url: "https://orchestkit.dev/docs/:bad" }],
 		["an encoded query mark in $pathname", { $pathname: "/u/me%40Example.test%3Ftoken%3Dfixture" }, { $pathname: "/u/Example.test" }],
 		["an encoded query mark in path", { path: "/u/me%40Example.test%3Ftoken%3Dfixture" }, { path: "/u/Example.test" }],
 		["an encoded query mark in $current_url", { $current_url: "https://orchestkit.dev/u/me%40Example.test%3Ftoken%3Dfixture" }, { $current_url: "https://orchestkit.dev/u/Example.test" }],
