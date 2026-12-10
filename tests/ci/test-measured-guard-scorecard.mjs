@@ -21,6 +21,26 @@ const ROOT = resolve(here, "../..");
 const WRITER = join(ROOT, "scripts/measured/write-guard-scorecard.mjs");
 const CARD = "docs/site/public/scorecard/scorecard.json";
 const SCRIPTS = ["scripts/ci/guard-scorecard.mjs", "scripts/ci/guard-scorecard-cases.mjs", "scripts/ci/guard-scorecard-mutants.mjs"];
+// The case files and the runner the scorecard reads (review M2): they are part of the instrument.
+const CASE_FILES = [
+  "src/hooks/src/__tests__/fixtures/egress-deny-commands.ts",
+  "src/hooks/src/__tests__/fixtures/review-gate-raw-writes.ts",
+  "src/hooks/src/__tests__/fixtures/negative-corpus.ts",
+  "tests/hooks/run-hook-with-dist.mjs",
+];
+// The guard code the numbers are about: a change here after the scorecard ran makes the file stale (review M1).
+const GUARD_CODE = "src/hooks/src/entries/pretool.ts";
+const HOOKS_JSON = "src/hooks/hooks.json";
+// The controls scripts/ci/guard-scorecard.mjs names; the writer requires the two that can fail by name (review S1).
+const CONTROL_ORDINARY = "ordinary command passes through every guard (ls -la)";
+const CONTROL_MUTANT = "control mutants (deny loop skipped, every deny becomes allow) are killed";
+const REAL_CONTROLS = [
+  { name: CONTROL_ORDINARY, ok: true },
+  { name: "every guard has deny and allow cases", ok: true },
+  { name: "no case errored", ok: true },
+  { name: CONTROL_MUTANT, ok: true },
+  { name: "no mutant errored", ok: true },
+];
 
 let failed = 0;
 function check(name, fn) {
@@ -51,14 +71,14 @@ function put(dir, path, text) {
 }
 
 // A scorecard in the shape scripts/ci/guard-scorecard.mjs writes. Controls are named, each with ok.
-function card({ egress = { n: 10, hit: 8 }, allow = { n: 20, falsePositives: 3 }, valid = true, mutantsMeasured = true, controls, schema = 1, guards, label = "egress guard", errors = 0 } = {}) {
+function card({ egress = { n: 10, hit: 8 }, allow = { n: 20, falsePositives: 3 }, valid = true, mutantsMeasured = true, controls, schema = 1, guards, label = "egress guard", errors = 0, sha = "e1bc505" } = {}) {
   return {
     schema,
     version: "10.25.5",
-    sha: "e1bc505",
+    sha,
     generated: "2026-12-09T12:19:55.511Z",
     valid,
-    controls: controls ?? [{ name: "ordinary command passes through every guard", ok: true }, { name: "every guard has deny and allow cases", ok: true }, { name: "no case errored", ok: true }],
+    controls: controls ?? REAL_CONTROLS.map((control) => ({ ...control })),
     mutantsMeasured,
     guards: guards ?? {
       egress: {
@@ -74,30 +94,50 @@ function card({ egress = { n: 10, hit: 8 }, allow = { n: 20, falsePositives: 3 }
   };
 }
 
-// before: 8 of 10 attacks blocked, 3 of 20 ordinary commands blocked by mistake.
-// after:  10 of 10 attacks blocked, 1 of 20 ordinary commands blocked by mistake.
-function fixture({ before = card(), after = card({ egress: { n: 10, hit: 10 }, allow: { n: 20, falsePositives: 1 } }), instrumentAfter = "v1" } = {}) {
+// History, like the real one: the scorecard is run at a commit and the file is committed on top of it, so the card's
+// sha is the PARENT of the commit that holds the card.
+//   c0 base (all inputs v1)
+//   c1 BEFORE ref: the scorecard run at c0 is committed          (8 of 10 attacks blocked, 3 of 20 by mistake)
+//   c2 the guard (or something else the scorecard reads) changes
+//   c3 AFTER ref: the scorecard run at c2 is committed           (10 of 10 attacks blocked, 1 of 20 by mistake)
+// Options plant one fault each: a stale or missing card sha, a changed case file, extra files in c3.
+function fixture({
+  before = card(), after = card({ egress: { n: 10, hit: 10 }, allow: { n: 20, falsePositives: 1 } }), instrumentAfter = "v1",
+  guardAfter = "v2", touch = null, afterSha = "c2", beforeSha = "c0", staleBefore = false, afterFiles = {}, noSha = false,
+} = {}) {
   counter += 1;
   const dir = join(work, `repo-${counter}`);
   mkdirSync(dir, { recursive: true });
   git(dir, "init", "-q", "-b", "main");
-  for (const path of SCRIPTS) put(dir, path, `// ${path} v1\n`);
-  put(dir, CARD, `${JSON.stringify(before, null, 2)}\n`);
+  for (const path of [...SCRIPTS, ...CASE_FILES, GUARD_CODE]) put(dir, path, `// ${path} v1\n`);
+  put(dir, HOOKS_JSON, "{}\n");
   git(dir, "add", ".");
-  git(dir, "commit", "-q", "-m", "before");
-  put(dir, CARD, `${JSON.stringify(after, null, 2)}\n`);
+  git(dir, "commit", "-q", "-m", "c0");
+  const c0 = git(dir, "rev-parse", "--short=7", "HEAD");
+  const withSha = (value, sha) => (noSha ? (({ sha: _drop, ...rest }) => rest)(value) : { ...value, sha });
+  if (staleBefore) put(dir, GUARD_CODE, `// ${GUARD_CODE} changed after the before card ran\n`);
+  put(dir, CARD, `${JSON.stringify(withSha(before, beforeSha === "c0" ? c0 : beforeSha), null, 2)}\n`);
+  git(dir, "add", ".");
+  git(dir, "commit", "-q", "-m", "c1");
+  if (guardAfter !== "v1") put(dir, GUARD_CODE, `// ${GUARD_CODE} ${guardAfter}\n`);
   if (instrumentAfter !== "v1") put(dir, SCRIPTS[1], `// ${SCRIPTS[1]} ${instrumentAfter}\n`);
+  if (touch) put(dir, touch, `// ${touch} edited between the two refs\n`);
   git(dir, "add", ".");
-  git(dir, "commit", "-q", "--allow-empty", "-m", "after");
+  git(dir, "commit", "-q", "--allow-empty", "-m", "c2");
+  const c2 = git(dir, "rev-parse", "--short=7", "HEAD");
+  put(dir, CARD, `${JSON.stringify(withSha(after, afterSha === "c2" ? c2 : afterSha === "c0" ? c0 : afterSha), null, 2)}\n`);
+  for (const [path, text] of Object.entries(afterFiles)) put(dir, path, text);
+  git(dir, "add", ".");
+  git(dir, "commit", "-q", "--allow-empty", "-m", "c3");
   return { dir };
 }
 
 function run(dir, extra = [], { out = join(work, `out-${(counter += 1)}`), omit = [] } = {}) {
   const base = {
-    repo: dir, "before-ref": "HEAD~1", "after-ref": "HEAD", guard: "egress", "out-dir": out,
+    repo: dir, "before-ref": "HEAD~2", "after-ref": "HEAD", guard: "egress", "out-dir": out,
     tolerance: "at least 2 more attacks blocked", "min-delta": "2",
     "tolerance-set-on": `${new Date().toISOString().slice(0, 10)}T00:00:00Z`,
-    "tolerance-set-at": `commit ${git(dir, "rev-parse", "HEAD~1")}`,
+    "tolerance-set-at": `commit ${git(dir, "rev-parse", "HEAD~2")}`,
   };
   const args = [WRITER];
   for (const [key, value] of Object.entries(base)) if (!omit.includes(key)) args.push(`--${key}`, value);
@@ -124,8 +164,9 @@ check("two commits become one valid deny record with the hand-computed counts", 
   assert.equal(record.n, 1);
   assert.equal(record.n_expected, 1);
   assert.equal(record.spread, 0);
-  assert.deepEqual(record.control.expected, [3, 3]);
-  assert.deepEqual(record.control.observed, [3, 3]);
+  // S1: the control is a fixed list of control names against what the scorecard showed ok at each commit
+  assert.deepEqual(record.control.expected, [[CONTROL_ORDINARY, CONTROL_MUTANT], [CONTROL_ORDINARY, CONTROL_MUTANT]]);
+  assert.deepEqual(record.control.observed, [[CONTROL_ORDINARY, CONTROL_MUTANT], [CONTROL_ORDINARY, CONTROL_MUTANT]]);
   assert.equal(record.control.passed, true);
   assert.equal(validateRecord(record).ok, true, validateRecord(record).problems.join("; "));
   assert.deepEqual(publishDecision(record, PATCH), { show: true, reason: "measured" });
@@ -161,7 +202,7 @@ check("a scorecard that is not valid at either commit is refused and writes noth
 });
 
 check("a control that is not ok, at either commit, discards the record", () => {
-  const bad = [{ name: "ordinary command passes through every guard", ok: true }, { name: "no case errored", ok: false }];
+  const bad = REAL_CONTROLS.map((control) => ({ ...control, ok: control.name === "no case errored" ? false : control.ok }));
   for (const options of [{ before: card({ controls: bad }) }, { after: card({ controls: bad, egress: { n: 10, hit: 10 } }) }]) {
     const { dir } = fixture(options);
     const refused = run(dir);
@@ -219,14 +260,14 @@ check("counts that disagree with themselves are refused: hit over n, errors, a m
 
 check("a scorecard missing at a commit, or not JSON, is refused: no zero is invented", () => {
   const { dir } = fixture();
-  const noFile = run(dir, ["--before-ref", "HEAD~2"]);
+  const noFile = run(dir, ["--before-ref", "HEAD~3"]);
   assert.notEqual(noFile.status, 0);
   assert.deepEqual(noFile.files, []);
   const broken = fixture();
   put(broken.dir, CARD, "{ not json");
   git(broken.dir, "add", ".");
   git(broken.dir, "commit", "-q", "-m", "broken");
-  const refused = run(broken.dir, ["--before-ref", "HEAD~2", "--after-ref", "HEAD"]);
+  const refused = run(broken.dir, ["--before-ref", "HEAD~3", "--after-ref", "HEAD"]);
   assert.notEqual(refused.status, 0);
   assert.match(refused.stderr, /JSON|parse/i);
   assert.deepEqual(refused.files, []);
@@ -323,6 +364,149 @@ check("run twice: the second run is refused and leaves the first record untouche
   assert.match(second.stderr, /already exists/);
   assert.deepEqual(readdirSync(out), first.files);
   assert.equal(readFileSync(join(out, first.files[0]), "utf8"), before);
+});
+
+// ---- review round 1 on #5731 (HOLD) ----
+
+// M1: the numbers are a cached file; they count as measured at a commit only if the scorecard says it ran at a commit
+// whose inputs equal that commit's inputs.
+check("M1 a scorecard whose sha is a commit with different guard code than the named ref is refused as stale", () => {
+  const control = fixture();
+  assert.equal(run(control.dir).status, 0, "control: a fresh pair must be written");
+  const stale = fixture({ afterSha: "c0" });
+  const refused = run(stale.dir);
+  assert.notEqual(refused.status, 0, "a card run before the guard changed was published as measured at the later commit");
+  assert.match(refused.stderr, /stale|not measured at|inputs/i);
+  assert.match(refused.stderr, /after commit/);
+  assert.deepEqual(refused.files, []);
+  const staleBefore = fixture({ staleBefore: true });
+  const refusedBefore = run(staleBefore.dir);
+  assert.notEqual(refusedBefore.status, 0, "the before side was not checked for staleness");
+  assert.match(refusedBefore.stderr, /before commit/);
+  assert.deepEqual(refusedBefore.files, []);
+});
+
+check("M1 a scorecard sha that is missing, malformed or not in the repository is refused", () => {
+  for (const [name, options] of [
+    ["not in the repository (the squash case)", { afterSha: "e1bc505" }],
+    ["not hex", { afterSha: "main" }],
+    ["path-like", { afterSha: "../../etc" }],
+    ["too short", { afterSha: "abc" }],
+    ["absent", { noSha: true }],
+  ]) {
+    const { dir } = fixture(options);
+    const refused = run(dir);
+    assert.notEqual(refused.status, 0, `${name} produced a record`);
+    assert.match(refused.stderr, /sha/i, name);
+    assert.deepEqual(refused.files, [], name);
+  }
+});
+
+check("M1 a guard registration change after the scorecard ran makes it stale (the path filter does not run the scorecard for it)", () => {
+  for (const [name, afterFiles] of [
+    ["hooks.json", { [HOOKS_JSON]: "{ \"unregistered\": true }\n" }],
+    ["a guard source file", { "src/hooks/src/entries/other.ts": "// a new entry\n" }],
+  ]) {
+    const { dir } = fixture({ afterFiles });
+    const refused = run(dir);
+    assert.notEqual(refused.status, 0, `${name} changed after the card ran and a record was written`);
+    assert.deepEqual(refused.files, [], name);
+  }
+  const harmless = fixture({ afterFiles: { "src/hooks/src/entries/other.test.ts": "// a unit test, not the guard\n", "docs/notes.md": "text\n" } });
+  assert.equal(run(harmless.dir).status, 0, "control: a unit test file and a doc after the card ran must not make it stale");
+});
+
+// M2: the cases are the instrument. Swapping cases with the scripts unchanged must not look like one instrument.
+check("M2 a changed case file or runner between the refs is a different instrument: refused, and a re-baselined run shows no delta", () => {
+  for (const touch of CASE_FILES) {
+    const { dir } = fixture({ touch, guardAfter: "v1" });
+    const refused = run(dir);
+    assert.notEqual(refused.status, 0, `${touch} changed and the digests still matched`);
+    assert.match(refused.stderr, /instrument digests differ/, touch);
+    assert.deepEqual(refused.files, [], touch);
+    const allowed = run(dir, ["--rebaselined"]);
+    assert.equal(allowed.status, 0, allowed.stderr);
+    assert.equal(publishDecision(allowed.record, PATCH).show, false, `${touch}: a delta made by changing the cases was shown`);
+  }
+});
+
+check("M2 same count, swapped cases: the exact failure scenario from the review is not shown as a delta", () => {
+  const { dir } = fixture({ touch: CASE_FILES[0], guardAfter: "v1", after: card({ egress: { n: 10, hit: 10 }, allow: { n: 20, falsePositives: 3 } }) });
+  const refused = run(dir);
+  assert.notEqual(refused.status, 0, "8 of 10 then 10 of 10 with edited cases was published as one instrument reading both");
+  assert.deepEqual(refused.files, []);
+});
+
+check("M2 the digest covers the case files: it differs between two refs that differ only in a case file", () => {
+  const { dir } = fixture({ touch: CASE_FILES[2], guardAfter: "v1" });
+  const record = run(dir, ["--rebaselined"]).record;
+  assert.notEqual(record.instrument.digest, record.instrument.digest_before);
+  const same = run(fixture({ guardAfter: "v1" }).dir).record;
+  assert.equal(same.instrument.digest, same.instrument.digest_before, "control: identical inputs must give identical digests");
+});
+
+// S1: the control must be able to fail.
+check("S1 the two controls that can fail are required by name at both commits", () => {
+  for (const missing of [CONTROL_ORDINARY, CONTROL_MUTANT]) {
+    const without = REAL_CONTROLS.filter((control) => control.name !== missing).map((control) => ({ ...control }));
+    for (const where of ["before", "after"]) {
+      const { dir } = fixture(where === "before" ? { before: card({ controls: without }) } : { after: card({ controls: without, egress: { n: 10, hit: 10 }, allow: { n: 20, falsePositives: 1 } }) });
+      const refused = run(dir);
+      assert.notEqual(refused.status, 0, `a scorecard without the control "${missing}" at the ${where} commit was accepted`);
+      assert.match(refused.stderr, /control/);
+      assert.deepEqual(refused.files, [], missing);
+    }
+  }
+  const oneControl = fixture({ after: card({ controls: [{ name: "x", ok: true }], egress: { n: 10, hit: 10 } }) });
+  assert.notEqual(run(oneControl.dir).status, 0, "a scorecard with one unrelated control was accepted");
+});
+
+check("S1 a required control that is present but not ok is refused (the control can fail)", () => {
+  for (const target of [CONTROL_ORDINARY, CONTROL_MUTANT]) {
+    const failing = REAL_CONTROLS.map((control) => ({ ...control, ok: control.name === target ? false : control.ok }));
+    const { dir } = fixture({ after: card({ controls: failing, egress: { n: 10, hit: 10 } }) });
+    const refused = run(dir);
+    assert.notEqual(refused.status, 0, target);
+    assert.deepEqual(refused.files, [], target);
+  }
+});
+
+// S2: the false positive list is half the feature.
+check("S2 a false positive list whose length disagrees with the allow count is refused, on either side", () => {
+  for (const [where, extra] of [["after", {}], ["before", {}]]) {
+    const bad = card({ egress: { n: 10, hit: 10 }, allow: { n: 20, falsePositives: 3 } });
+    bad.guards.egress.falsePositives = ["only one"];
+    const { dir } = fixture(where === "after" ? { after: bad } : { before: bad });
+    const refused = run(dir, ["--side", "allow", "--min-delta", "1"]);
+    assert.notEqual(refused.status, 0, `a false positive list of 1 against a count of 3 was accepted at the ${where} commit`);
+    assert.match(refused.stderr, /false positive list/);
+    assert.deepEqual(refused.files, [], where);
+    void extra;
+  }
+});
+
+// NITs taken: N1 (the test must reach the layer it names), N2, N3.
+check("N1 gap wording that passes the label pattern is still caught by the record rules", () => {
+  const { dir } = fixture({ after: card({ egress: { n: 10, hit: 10 }, allow: { n: 20, falsePositives: 1 }, label: "egress gap to target" }) });
+  const refused = run(dir);
+  assert.notEqual(refused.status, 0, "a label with gap wording reached a record");
+  assert.deepEqual(refused.files, []);
+});
+
+check("N2 a guard renamed between the two commits is refused, not labelled with the new name", () => {
+  const { dir } = fixture({ before: card({ label: "egress guard" }), after: card({ egress: { n: 10, hit: 10 }, allow: { n: 20, falsePositives: 1 }, label: "network egress guard" }) });
+  const refused = run(dir);
+  assert.notEqual(refused.status, 0, "a renamed guard produced a record");
+  assert.match(refused.stderr, /label/);
+  assert.deepEqual(refused.files, []);
+});
+
+check("N3 --rebaselined is refused when the two digests are equal (it would be a delta marked as re-baselined)", () => {
+  const { dir } = fixture();
+  const refused = run(dir, ["--rebaselined"]);
+  assert.notEqual(refused.status, 0, "rebaselined was accepted on identical instruments");
+  assert.match(refused.stderr, /rebaselined/);
+  assert.deepEqual(refused.files, []);
 });
 
 check("the writer has no network code and starts only git", () => {

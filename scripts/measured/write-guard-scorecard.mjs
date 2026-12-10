@@ -10,12 +10,18 @@
 // the guard's fixed attacks it blocked (higher is better); `allow` counts how many ordinary commands it blocked by
 // mistake (lower is better).
 //
-// Nothing is written unless, at BOTH commits, the scorecard has schema 1, valid true, mutants measured, at least
-// one control and every control ok, no errored case, and counts that agree with themselves. The instrument is the
-// three scorecard scripts at each commit: if they differ the run must say it re-baselined, and a re-baselined
-// record shows no delta (see publishDecision). Text from the scorecard is never copied except the guard label,
-// and only when it is plain words. Exit 0 wrote a record; any other exit wrote nothing and says why on stderr.
-// This file makes no model call and no network call.
+// The file is a cached artifact, not a measurement at the commit that holds it, so a number counts as measured at a
+// commit only when the scorecard's own sha field names a commit in this repository whose inputs (the instrument
+// files, the guard code under src/hooks/src without its unit tests, and src/hooks/hooks.json) equal that commit's
+// inputs. A stale card, a card from an unknown commit (a squash merge makes the commit unreachable) or a card with
+// no sha is refused: that is the honest outcome, not a gap to work around.
+//
+// Nothing is written unless, at BOTH commits, the scorecard has schema 1, valid true, mutants measured, the two
+// controls that can fail (named below) ok, no errored case, and counts that agree with themselves. The instrument
+// is the three scorecard scripts, the three case files they bundle and the hook runner, at each commit: if they
+// differ the run must say it re-baselined, and a re-baselined record shows no delta (see publishDecision). Text
+// from the scorecard is never copied except the guard label, and only when it is plain words. Exit 0 wrote a
+// record; any other exit wrote nothing and says why on stderr. This file makes no model call and no network call.
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, realpathSync, writeFileSync } from "node:fs";
@@ -24,8 +30,26 @@ import { fileURLToPath } from "node:url";
 import { scrubReport, validateRecord } from "../lib/measured-record.mjs";
 
 const CARD = "docs/site/public/scorecard/scorecard.json";
-const SCRIPTS = ["scripts/ci/guard-scorecard-cases.mjs", "scripts/ci/guard-scorecard-mutants.mjs", "scripts/ci/guard-scorecard.mjs"];
-
+// The instrument: the scorecard scripts, the case files they bundle (guard-scorecard.mjs loadFixtures) and the runner
+// every case goes through (guard-scorecard.mjs line 26). measured-record.mjs rule 4: a digest of its cases and graders.
+const INSTRUMENT_FILES = [
+  "scripts/ci/guard-scorecard-cases.mjs",
+  "scripts/ci/guard-scorecard-mutants.mjs",
+  "scripts/ci/guard-scorecard.mjs",
+  "src/hooks/src/__tests__/fixtures/egress-deny-commands.ts",
+  "src/hooks/src/__tests__/fixtures/review-gate-raw-writes.ts",
+  "src/hooks/src/__tests__/fixtures/negative-corpus.ts",
+  "tests/hooks/run-hook-with-dist.mjs",
+];
+// What the numbers are about: the guard code. A change here after the scorecard ran makes the card stale. Unit test
+// files are left out so that editing a test does not stale a card; the registration file is in, because a change that
+// unregisters a guard does not run the scorecard on a pull request at all.
+const FRESHNESS_PATHS = [...INSTRUMENT_FILES, "src/hooks/src", ":(exclude,glob)src/hooks/src/**/*.test.ts", "src/hooks/hooks.json"];
+// The two controls that can fail. A scorecard from an older or edited producer that drops either proves nothing.
+const REQUIRED_CONTROLS = [
+  "ordinary command passes through every guard (ls -la)",
+  "control mutants (deny loop skipped, every deny becomes allow) are killed",
+];
 class Refusal extends Error {
   constructor(message, code) {
     super(message);
@@ -77,11 +101,31 @@ function show(repo, sha, path) {
   }
 }
 
-// The instrument: the three scorecard scripts at one commit.
+// The instrument at one commit: every file that decides which cases run and how they are graded.
 function instrumentDigest(repo, sha) {
   const hash = createHash("sha256");
-  for (const path of SCRIPTS) hash.update(`${path}\0${show(repo, sha, path)}\0`);
+  for (const path of INSTRUMENT_FILES) hash.update(`${path}\0${show(repo, sha, path)}\0`);
   return hash.digest("hex");
+}
+
+// The card says which commit it was run at. It counts as measured at `sha` only if that commit exists here and the
+// inputs are identical between it and `sha`.
+function requireFresh(repo, sha, cardSha, where) {
+  if (typeof cardSha !== "string" || !/^[0-9a-f]{7,40}$/.test(cardSha)) {
+    return fail(`the scorecard at ${where} has no usable sha field (${JSON.stringify(cardSha)}), so it cannot be shown to be measured at that commit`);
+  }
+  let measured;
+  try {
+    measured = git(repo, ["rev-parse", "--verify", "--quiet", `${cardSha}^{commit}`], { encoding: "utf8" }).trim();
+  } catch {
+    return fail(`the scorecard at ${where} gives sha ${cardSha}, which is not a commit in this repository (a squash merge removes it), so it cannot be shown to be measured at ${sha.slice(0, 10)}`);
+  }
+  try {
+    git(repo, ["diff", "--quiet", measured, sha, "--", ...FRESHNESS_PATHS]);
+  } catch (error) {
+    if (error.status === 1) return fail(`the scorecard at ${where} is stale: the guard code or the instrument changed between the commit it was run at (${cardSha}) and ${sha.slice(0, 10)}, so its numbers are not measured at that commit`);
+    return fail(`could not compare ${cardSha} with ${sha.slice(0, 10)} (${String(error.message).split("\n")[0]}), so nothing was measured`);
+  }
 }
 
 const isCount = (value) => Number.isInteger(value) && value >= 0;
@@ -102,6 +146,9 @@ function readCard(repo, sha, guard, side, where) {
   if (!Array.isArray(card.controls) || card.controls.length === 0) return fail(`the scorecard at ${where} names no control, so a pass proves nothing`);
   const bad = card.controls.filter((control) => control?.ok !== true);
   if (bad.length > 0) return fail(`${bad.length} control(s) at ${where} are not ok, so the record is discarded`);
+  const names = new Set(card.controls.map((control) => control?.name));
+  const absent = REQUIRED_CONTROLS.filter((name) => !names.has(name));
+  if (absent.length > 0) return fail(`the scorecard at ${where} does not name the required control(s) ${JSON.stringify(absent)}, so a pass proves nothing`);
   const entry = card.guards?.[guard];
   if (entry === undefined || entry === null || typeof entry !== "object") return fail(`guard ${JSON.stringify(guard)} is not in the scorecard at ${where}`);
   if (typeof entry.label !== "string" || !/^[A-Za-z0-9][A-Za-z0-9 -]{0,39}$/.test(entry.label)) return fail(`the guard label at ${where} is not plain words, so it is not copied`);
@@ -112,9 +159,12 @@ function readCard(repo, sha, guard, side, where) {
   if (!isCount(allow?.n) || allow.n === 0 || !isCount(allow.falsePositives) || allow.falsePositives > allow.n) return fail(`the allow counts at ${where} do not agree with themselves`);
   if (!Array.isArray(entry.misses) || entry.misses.length !== deny.n - deny.hit) return fail(`the miss list at ${where} does not match the deny counts`);
   if (!Array.isArray(entry.falsePositives) || entry.falsePositives.length !== allow.falsePositives) return fail(`the false positive list at ${where} does not match the allow counts`);
+  requireFresh(repo, sha, card.sha, where);
+  // Each required control as the card showed it at this commit; compared with the fixed list in the record.
+  const controls = REQUIRED_CONTROLS.filter((name) => card.controls.some((control) => control?.name === name && control.ok === true));
   return side === "deny"
-    ? { label: entry.label, n: deny.n, value: deny.hit, controls: card.controls.length }
-    : { label: entry.label, n: allow.n, value: allow.falsePositives, controls: card.controls.length };
+    ? { label: entry.label, n: deny.n, value: deny.hit, controls }
+    : { label: entry.label, n: allow.n, value: allow.falsePositives, controls };
 }
 
 function build() {
@@ -132,8 +182,10 @@ function build() {
 
   const before = readCard(repo, beforeSha, options.guard, side, "the before commit");
   const after = readCard(repo, afterSha, options.guard, side, "the after commit");
+  if (before.label !== after.label) fail(`the guard label differs between the commits (${JSON.stringify(before.label)} then ${JSON.stringify(after.label)}), so the two numbers may not be the same guard. No record written.`);
   const digestBefore = instrumentDigest(repo, beforeSha);
   const digest = instrumentDigest(repo, afterSha);
+  if (options.rebaselined === true && digestBefore === digest) fail("--rebaselined was given but the instrument is the same at both commits, so this is not a re-baseline. No record written.");
   if (before.n !== after.n && digestBefore === digest) {
     fail(`the case count differs (${before.n} then ${after.n}) while the scorecard scripts are the same, so the file does not match its instrument. No record written.`);
   }
@@ -168,10 +220,10 @@ function build() {
     runs: 1,
     spread: 0,
     control: {
-      case: "every control the scorecard names is ok, at each commit",
-      expected: [before.controls, after.controls],
+      case: "the controls that can fail are named in the scorecard and ok, at each commit",
+      expected: [REQUIRED_CONTROLS, REQUIRED_CONTROLS],
       observed: [before.controls, after.controls],
-      passed: true,
+      passed: JSON.stringify([before.controls, after.controls]) === JSON.stringify([REQUIRED_CONTROLS, REQUIRED_CONTROLS]),
     },
     tolerance: options.tolerance,
     min_delta: Number(options["min-delta"]),
