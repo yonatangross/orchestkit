@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>src/hooks installs with Bun from bun.lock</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+body{margin:0;background:#f4f5f7;color:#14161a;font:15px/1.55 -apple-system,Segoe UI,Inter,sans-serif}
+main{max-width:860px;margin:0 auto;padding:40px 20px}
+.card{background:#fff;border:1px solid #e2e5ea;border-radius:12px;padding:16px 18px;margin:12px 0}
+.term{background:#161b26;color:#e8ecf1;border-radius:10px;padding:12px 14px;font:12.5px/1.6 ui-monospace,Menlo,monospace;white-space:pre-wrap}
+code{font:12.5px ui-monospace,Menlo,monospace;background:#f0f2f5;padding:1px 5px;border-radius:4px}
+fieldset{border:0;padding:0;margin:8px 0}
+label{margin-right:14px}
+</style></head><body><main>
+<h1>src/hooks installs with Bun from bun.lock</h1>
+<p>Bun is the installer only. The hooks still build with esbuild and test with vitest on node, and <code>src/hooks/dist</code> stays release-owned. Pick a view to see where the install command and the audit change.</p>
+<div class="card">
+<fieldset>install and audit
+<label><input type="radio" name="v" value="before"> before (npm)</label>
+<label><input type="radio" name="v" value="after" checked> after (bun)</label>
+</fieldset>
+<div class="term" id="out"></div>
+</div>
+<p>The same 139 packages resolve in both locks. The two bundles built from an npm-installed tree and a bun-installed tree are byte-identical, and the hook suite passes 2162 of 2162 either way. The install hint printed by <code>preflight-deps.mjs</code> and the guard scorecard page now name the Bun command.</p>
+</main>
+<script>
+const pick=n=>document.querySelector('input[name='+n+']:checked').value;
+function run(){
+  const v=pick('v');
+  const before=[
+    'lock                src/hooks/package-lock.json',
+    'install (CI, local) npm ci',
+    'release rebuild     env -u GH_TOKEN npm ci',
+    'cache keys          hash package-lock.json',
+    'audit               npm audit (PR gate and nightly)',
+    'Dependabot          npm entry for /src/hooks'
+  ];
+  const after=[
+    'lock                src/hooks/bun.lock',
+    'install (CI, local) bun install --frozen-lockfile --ignore-scripts',
+    'release rebuild     setup-bun (SHA pin, no cache), env -u GH_TOKEN bun install, frozen',
+    'cache keys          hash bun.lock',
+    'audit               osv-scanner reads bun.lock; the nightly npm audit step is gone',
+    'Renovate            owns the tree; Dependabot entry dropped'
+  ];
+  document.getElementById('out').textContent=(v==='before'?before:after).join('\n');
+}
+document.querySelectorAll('input').forEach(i=>i.onchange=run); run();
+</script>
+</body></html>

@@ -87,44 +87,11 @@ updates:
           - "patch"
     open-pull-requests-limit: 5
 
-  # ── npm: src/hooks (TypeScript hooks bundle) ────────────────────────
-  - package-ecosystem: "npm"
-    directory: "/src/hooks"
-    # 14-day package-age floor (org ruling 2026-11-02): Dependabot waits
-    # 14 days after a release before it proposes the bump. Security
-    # updates are not delayed. The semver-specific keys are left unset on
-    # purpose, so major, minor and patch all use default-days.
-    cooldown:
-      default-days: 14
-    schedule:
-      interval: "weekly"
-      day: "monday"
-    commit-message:
-      prefix: "chore"
-      include: "scope"
-    labels:
-      - "dependencies"
-    groups:
-      # vitest and its coverage provider must move together. #3976: a MAJOR
-      # matches no `update-types: [minor, patch]` group, so Dependabot opened
-      # `vitest` and `@vitest/coverage-v8` as two PRs per manifest; each one
-      # alone leaves the manifest with a runner and a coverage provider on
-      # different majors and npm refuses to resolve it (ERESOLVE, measured on
-      # #3966). No `update-types` here on purpose: that is what makes this
-      # group cover the major, which is the only case that breaks. Same shape
-      # as the `remotion` group below (#3086).
-      vitest:
-        patterns:
-          - "vitest"
-          - "@vitest/*"
-      npm-minor-patch:
-        exclude-patterns:
-          - "vitest"
-          - "@vitest/*"
-        update-types:
-          - "minor"
-          - "patch"
-    open-pull-requests-limit: 5
+  # src/hooks moved to bun.lock (Bun move, step 4a): Renovate owns it (renovate.json).
+  # Dependabot cannot read a bun.lock. The old entry grouped vitest and @vitest/coverage-v8
+  # so a major moved them together (#3976). renovate.json has no rule for that, but Renovate's
+  # config:recommended groups monorepo packages of one upstream repository, which both of
+  # these are. Not observed on a live Renovate run yet.
 
   # ── npm: docs/site (Next.js docs site) ──────────────────────────────
   - package-ecosystem: "npm"

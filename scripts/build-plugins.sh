@@ -196,7 +196,7 @@ else
     # freshness (plugins/ + src/hooks/dist are both tracked and diffed).
     if [[ ! -f "$HOOKS_DIR/dist/lifecycle.mjs" ]]; then
         echo -e "${RED}[1.5/10] ERROR: src/hooks/node_modules missing AND src/hooks/dist is absent/incomplete${NC}"
-        echo -e "${RED}         Run: cd src/hooks && npm ci && npm run build${NC}"
+        echo -e "${RED}         Run: cd src/hooks && bun install --frozen-lockfile && npm run build${NC}"
         exit 1
     fi
     echo -e "${YELLOW}[1.5/10] Skipping hooks rebuild — node_modules missing in $HOOKS_DIR${NC}"
@@ -422,6 +422,7 @@ for manifest in "$MANIFESTS_DIR"/*.json; do
             --exclude='IMPROVEMENT-PLAN.md' \
             --exclude='.gitignore' \
             --exclude='package-lock.json' \
+            --exclude='bun.lock' \
             --exclude='vitest.config.ts' \
             --exclude='vitest.bench.config.ts' \
             --exclude='vitest.property.config.ts' \
