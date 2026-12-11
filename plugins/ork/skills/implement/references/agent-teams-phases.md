@@ -9,7 +9,7 @@ In Agent Teams mode, form a team instead of spawning 5 independent Tasks. Teamma
 ```python
 # CC 2.1.178+: one implicit team per session — no TeamCreate.
 # Spawn teammates directly via Agent(name=...). Requires
-# CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1 (set in ork.settings.json).
+# CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1 (set it in your own settings or shell).
 
 # Spawn 4 teammates (5th role — UX — is lead-managed or optional)
 # Teammates take NO isolation on the call: a call with `name` and `isolation`

@@ -15,7 +15,6 @@ FILES=(
   "package.json"
   "manifests/ork.json"
   "src/hooks/hooks.json"
-  "src/settings/ork.settings.json"
   "pyproject.toml"
 )
 

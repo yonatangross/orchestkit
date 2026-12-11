@@ -1,0 +1,12 @@
+{
+  "slug": "release-notes-build-revert",
+  "source": "docs/fix--release-notes-build-revert/release-notes-sections.html",
+  "title": "Every merged change reaches the release notes",
+  "description": "Build and revert commits get visible release-notes sections, so the v11.1.0 notes keep the 8 changes the old config dropped.",
+  "tags": [
+    "release",
+    "ci",
+    "docs"
+  ],
+  "date": "2026-12-11"
+}

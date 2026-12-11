@@ -139,12 +139,12 @@ Blocks sandboxed Bash from reading credential **files** and secret **env vars**,
 }
 ```
 
-ork ships **no** `sandbox.credentials` baseline: CC reads only the `permissions` key from a plugin's settings file, so the block that used to live in `src/settings/ork.settings.json` was retired in #3357 as inert. Set it in your user or managed settings (deny `~/.aws/credentials`, `~/.ssh`, `~/.gnupg`, `~/.netrc`, `~/.npmrc` plus the token env vars that can hijack git-push auth). Pair with `CLAUDE_CODE_SUBPROCESS_ENV_SCRUB` to scrub all subprocess credentials regardless of sandboxing.
+ork ships **no** `sandbox.credentials` baseline: CC reads only the `agent` and `subagentStatusLine` keys from a plugin's settings file (a `permissions` block is not applied either, measured on 2.1.345), so the block that used to ship there was retired in #3357 as inert. Set it in your user or managed settings (deny `~/.aws/credentials`, `~/.ssh`, `~/.gnupg`, `~/.netrc`, `~/.npmrc` plus the token env vars that can hijack git-push auth). Pair with `CLAUDE_CODE_SUBPROCESS_ENV_SCRUB` to scrub all subprocess credentials regardless of sandboxing.
 
 **Masking instead of denial.** Since CC 2.1.221, a credential **file** entry can take `mode: "mask"` on Linux and WSL: the sandboxed command reads a sentinel copy (the whole file, or only the spans an `extract` regex captures) and the sandbox proxy substitutes the real value on egress. On macOS file masking falls back to `deny`, so on a Mac it buys nothing over `mode: deny`. The richer options arrived in CC 2.1.224: beyond `mode: deny`, credentials can be masked so the command still runs against a redacted value: `extract` plus `onExtractNoMatch` pulls a secret out of a structured env value, `decode: "jwt"` with `maskClaims` masks named JWT claims, and `awsPairs`/`sigv4` re-signs AWS SigV4 requests after masking. Two constraints decide whether these are usable at all:
 
 - They require `sandbox.network.tlsTerminate`, so they only apply to traffic CC terminates.
-- They are honored **only** from user settings, managed settings, or `--settings`. A value shipped by a plugin or set in project `.claude/settings.json` is ignored, so ork cannot ship these as a baseline the way it ships the deny list. Document them for operators; do not add them to `src/settings/ork.settings.json` expecting them to take effect.
+- They are honored **only** from user settings, managed settings, or `--settings`. A value shipped by a plugin or set in project `.claude/settings.json` is ignored, so ork cannot ship these as a baseline. Document them for operators.
 
 **Never write a deny path with a trailing slash.** Through CC 2.1.223, a `sandbox.filesystem` deny entry ending in `/` (for example `denyRead: "~/.aws/"`) was silently bypassable on Linux and macOS: the rule parsed, reported clean, and protected nothing. Fixed in 2.1.224, but the shape is still worth avoiding because it reads as protection either way. ork's shipped values (`~/.aws/credentials`, `~/.ssh/*`, `~/.gnupg/*`) were never affected.
 
@@ -276,15 +276,15 @@ source; only the ork delta (floors, scars, house decisions) lives here, in
 
 ## Managed Hook Hierarchy (CC 2.1.49)
 
-Plugin settings follow a 3-tier precedence:
+Settings follow this precedence, highest first:
 
 | Tier | Source | Overridable? |
 |------|--------|-------------|
-| 1. Managed (plugin `settings.json`) | Plugin author ships defaults | Yes, by user |
-| 2. Project (`.claude/settings.json`) | Repository config | Yes, by user |
-| 3. User (`~/.claude/settings.json`) | Personal preferences | Final authority |
+| 1. Managed settings | Organization policy | No |
+| 2. Project (`.claude/settings.json`) | Repository config | Yes, by managed settings and local overrides |
+| 3. User (`~/.claude/settings.json`) | Personal preferences | Yes, by project and managed settings |
 
-Security hooks shipped by OrchestKit are **managed defaults** — users can disable them but are warned. Enterprise admins can lock settings via managed profiles.
+A plugin's `settings.json` is not a tier: Claude Code reads only `agent` and `subagentStatusLine` from one. OrchestKit's security guards are plugin hooks, so disabling the plugin turns them off. Enterprise admins can enforce settings through managed settings.
 
 > **CC 2.1.166 — managed-settings enforcement fix:** before 2.1.166 a single invalid entry in managed settings silently disabled enforcement of *all* remaining valid policies — one typo could void your entire security lockdown. Require 2.1.166+ when relying on managed profiles, and validate the file before deploying it. The same release fixed `allowedMcpServers`/`deniedMcpServers` predicates not matching when they use `${VAR}` references.
 

@@ -590,7 +590,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "configure",
     "description": "Interactive wizard for OrchestKit settings: MCP servers, hook permissions, keybindings, presets. Use when customizing plugin behavior.",
     "version": "1.0.1",
-    "sha256": "974eb2658734dfbf85707146be098607b2b69551064fa743e0a24b07101ec0a0",
+    "sha256": "97a3ee539ee32793917c0288f8ecaa03e37580f563f9e541653ca46bd75b28ea",
     "author": "OrchestKit",
     "tags": [
       "configuration",
@@ -2134,7 +2134,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "security-patterns",
     "description": "Auth, defense in depth, input validation, OWASP Top 10, LLM prompt-injection defense and PII masking. Use when implementing auth or security layers.",
     "version": "2.0.0",
-    "sha256": "8977c0e6fc5b978e5b50bb12c761363b119d511acb9977380ff59da45663d991",
+    "sha256": "3c0b86ed29f497f354f24b6109fec16765f7a387a0ae25e4c900d6542486c7bb",
     "author": "OrchestKit",
     "tags": [
       "security",
