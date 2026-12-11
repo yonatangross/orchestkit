@@ -1,7 +1,7 @@
 # Contributing to glyph
 
 Governance for the ASCII design system: char-sets, primitives, status glyph
-vocabulary, lint rules, render patterns. See `designs/ascii-design-system.md`
+vocabulary, lint rules, render patterns. See `design/ascii-design-system.md`
 for the full design.
 
 ## Principles (locked)
