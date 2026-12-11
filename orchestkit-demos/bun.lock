@@ -54,7 +54,7 @@
     },
   },
   "overrides": {
-    "ajv": "^8.17.1",
+    "ajv": "^8.20.0",
     "cross-spawn": "^7.1.0",
     "minimatch": "^11.0.8",
     "terser": "^5.51.3",
