@@ -7,7 +7,7 @@
  * a fresh bundle is built from this tree, and each case spawns
  * `node tests/hooks/run-hook-with-dist.mjs posttool/<hook>` with a real HookInput JSON on stdin,
  * then reads the JSON the runner prints and the files it leaves in a real temp HOME, project dir,
- * plugin data dir and TMPDIR (the secret-bearing session file lives under os.tmpdir()).
+ * plugin data dir and TMPDIR (legacy secret stashes live under os.tmpdir()).
  *
  * What stays in mcp-output-transform.test.ts: the redaction and truncation string rules (phone and
  * id shapes, the _meta size clamp, the symlink and permission edge cases), now with no module mock.
@@ -17,7 +17,7 @@
 
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs';
+import { existsSync, lutimesSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { FAKE_AWS_TEMP_KEY_IDS } from '../fixtures/secret-scanning-fixtures.js';
@@ -33,7 +33,7 @@ interface Case {
   home: string;
   proj: string;
   data: string;
-  /** TMPDIR for the runner: where the secret-bearing session file is written. */
+  /** TMPDIR for the runner: where older versions left secret stashes. */
   tmp: string;
 }
 
@@ -269,6 +269,154 @@ describe('the MCP output transform, through the real runner', CASE_TIMEOUT, () =
     expect(filesUnder(c).filter((f) => readFileSync(f, 'utf8').includes(value))).toEqual([]);
     expect(existsSync(headroomDir(c))).toBe(false);
     expect(existsSync(join(c.tmp, 'claude-session-sess-secret', 'headroom'))).toBe(false);
+  });
+
+  // Codex on 9f82d2c3, M1 and M2: one rule set decides what is masked in the transcript and what may reach the disk.
+  // Each value sits in the retained head and again in the retained tail, so truncation alone cannot hide it.
+  const MEM0 = `m0-${'a1B2'.repeat(6)}`;
+  const NPM = `npm_${'aB3d'.repeat(9)}`;
+  const HF = `hf_${'aB'.repeat(17)}`;
+  const AWS_SECRET = 'aB3/'.repeat(10);
+  const SHAPES: [string, string, string][] = [
+    ['an opaque OAuth refresh token', '"refresh_token":"1//0gFixtureOpaqueValue99"', '1//0gFixtureOpaqueValue99'],
+    ['a standalone Mem0 key', `key ${MEM0}`, MEM0],
+    ['a password assignment', 'password: hunter2hunter2', 'hunter2hunter2'],
+    ['a quoted password with spaces', 'db_password="correct horse battery"', 'correct horse battery'],
+    ['an api key assignment', '{"api_key":"fixture-value-000111"}', 'fixture-value-000111'],
+    ['a bearer header', 'Authorization: Bearer fixturetoken123', 'fixturetoken123'],
+    ['credentials in a URL', 'postgres://app:fixturepass99@db.example/app', 'fixturepass99'],
+    ['a presigned URL signature', 'https://b.s3.example/o?X-Amz-Signature=abc123def456abc123def456', 'abc123def456abc123def456'],
+    ['an npm token', `token ${NPM}`, NPM],
+    ['a Hugging Face token', `use ${HF}`, HF],
+    ['a bare AWS secret after its label', `aws_secret ${AWS_SECRET}`, AWS_SECRET],
+  ];
+
+  it.each(SHAPES)('masks %s at the head and at the tail, and stores none of it', (_name, line, value) => {
+    const c = mkCase();
+    const original = `${line} ${'A'.repeat(6000)} ${line}`;
+    const out = text(mcp(c, original, { ORK_HEADROOM_REVERSIBLE: '1' }));
+
+    expect(out).not.toContain(value);
+    expect(filesUnder(c).filter((f) => readFileSync(f, 'utf8').includes(value))).toEqual([]);
+    expect(existsSync(headroomDir(c))).toBe(false);
+  });
+
+  // M3: the masking comes before the size decision, so a short result, one past the 50K persist threshold and one that
+  // declares its own size are masked too. The per-tool exemption (a tool whose output must stay usable) still applies.
+  it.each([
+    ['a short result', (v: string) => `password: ${v}`],
+    ['a result past 50000 characters', (v: string) => `password: ${v} ${'C'.repeat(60_000)}`],
+  ])('masks a credential in %s', (_name, build) => {
+    const c = mkCase();
+    const out = text(mcp(c, build('hunter2hunter2')));
+    expect(out).not.toContain('hunter2hunter2');
+    expect(out).toContain('[REDACTED:credential]');
+  });
+
+  it('masks a result that declares its own size, and leaves an exempt tool alone', () => {
+    const c = mkCase();
+    const declared = { content: [{ type: 'text', text: 'password: hunter2hunter2' }], _meta: { 'anthropic/maxResultSizeChars': 200_000 } };
+    expect(text(mcp(c, declared as unknown as string))).not.toContain('hunter2hunter2');
+    const exempt = { ORK_MCP_REDACT_EXEMPT_TOOLS: 'mcp__srv__tool' };
+    expect(updated(run(c, 'posttool/mcp-output-transform', { tool_name: 'mcp__srv__tool', tool_response: 'password: hunter2hunter2' }, exempt))).toBeUndefined();
+  });
+
+  it.each([
+    ['a pagination token', '{"next_page_token":"abcdef123456","pageToken":"abcdef123456"}'],
+    ['a name that only mentions a secret', 'secretName: my-vault-entry'],
+  ])('leaves %s alone and still stashes it', (_name, line) => {
+    const c = mkCase();
+    const out = text(mcp(c, `${line} ${'A'.repeat(6000)}`, { ORK_HEADROOM_REVERSIBLE: '1' }));
+    expect(out).toContain(line);
+    expect(out).toContain('Full output: Read ');
+  });
+
+  it('writes the opt-in stash readable by its owner only, and a repeat refreshes its age', () => {
+    const c = mkCase();
+    const env = { ORK_HEADROOM_REVERSIBLE: '1' };
+    mcp(c, 'D'.repeat(12_000), env);
+    const file = join(headroomDir(c), stashes(headroomDir(c))[0]);
+    expect(statSync(file).mode & 0o777).toBe(0o600);
+    expect(statSync(headroomDir(c)).mode & 0o077).toBe(0);
+
+    const old = new Date(Date.now() - 6 * 24 * 3_600_000);
+    utimesSync(file, old, old);
+    mcp(c, 'D'.repeat(12_000), env);
+    expect(Date.now() - statSync(file).mtimeMs).toBeLessThan(60_000);
+  });
+
+  it('sweeps when the stamp is dated in the future', () => {
+    const c = mkCase();
+    const stash = seed(join(headroomDir(c), 'abcdefabcdef.txt'), 9 * 24);
+    seed(join(c.home, '.claude', 'state', 'orchestkit', 'retention.stamp'), -48);
+    run(c, 'posttool/secret-handler', { tool_name: 'Read', tool_response: 'nothing' });
+    expect(existsSync(stash)).toBe(false);
+  });
+
+  // M4: the sweep deletes only the plugin's own stash files, under directories that are really where they claim to be.
+  const HASH = 'abcdefabcdef';
+
+  it('deletes only stash files, never another file in the same directory', () => {
+    const c = mkCase();
+    const mine = [seed(join(headroomDir(c), `${HASH}.txt`), 9 * 24), seed(join(c.tmp, 'claude-session-x', 'headroom', `${HASH}.txt.tmp.0123456789abcdef`), 2)];
+    const other = [seed(join(headroomDir(c), 'notes.txt'), 9 * 24), seed(join(c.tmp, 'claude-session-x', 'headroom', 'report.pdf'), 200)];
+    run(c, 'posttool/secret-handler', { tool_name: 'Read', tool_response: 'nothing' });
+    expect([...mine, ...other].map((f) => existsSync(f))).toEqual([false, false, true, true]);
+  });
+
+  it('does not follow a symlinked session directory', () => {
+    const c = mkCase();
+    const outside = seed(join(c.proj, 'keep', 'headroom', `${HASH}.txt`), 200);
+    symlinkSync(join(c.proj, 'keep'), join(c.tmp, 'claude-session-link2'));
+    run(c, 'posttool/secret-handler', { tool_name: 'Read', tool_response: 'nothing' });
+    expect(existsSync(outside)).toBe(true);
+  });
+
+  it('does not follow a symlinked ancestor of the state directory', () => {
+    const c = mkCase();
+    const outside = seed(join(c.proj, 'elsewhere', 'headroom', `${HASH}.txt`), 9 * 24);
+    mkdirSync(join(c.home, '.claude', 'state'), { recursive: true });
+    symlinkSync(join(c.proj, 'elsewhere'), join(c.home, '.claude', 'state', 'orchestkit'));
+    run(c, 'posttool/secret-handler', { tool_name: 'Read', tool_response: 'nothing' });
+    expect(existsSync(outside)).toBe(true);
+  });
+
+  it('never writes through a symlinked stamp', () => {
+    const c = mkCase();
+    const victim = seed(join(c.proj, 'victim.txt'), 200);
+    const dir = join(c.home, '.claude', 'state', 'orchestkit');
+    mkdirSync(dir, { recursive: true });
+    symlinkSync(victim, join(dir, 'retention.stamp'));
+    // Age the link itself: a fresh one reads as a sweep that just ran.
+    const then = new Date(Date.now() - 2 * 3_600_000);
+    lutimesSync(join(dir, 'retention.stamp'), then, then);
+    run(c, 'posttool/secret-handler', { tool_name: 'Read', tool_response: 'nothing' });
+    expect(readFileSync(victim, 'utf8')).toBe('seeded');
+  });
+
+  it('skips the sweep while another process holds the claim, and takes over a stale one', () => {
+    const c = mkCase();
+    const stash = seed(join(headroomDir(c), `${HASH}.txt`), 9 * 24);
+    const lock = seed(join(c.home, '.claude', 'state', 'orchestkit', 'retention.stamp.lock'), 0);
+    run(c, 'posttool/secret-handler', { tool_name: 'Read', tool_response: 'nothing' });
+    expect(existsSync(stash)).toBe(true);
+    const then = new Date(Date.now() - 3_600_000);
+    utimesSync(lock, then, then);
+    run(c, 'posttool/secret-handler', { tool_name: 'Read', tool_response: 'nothing' });
+    run(c, 'posttool/secret-handler', { tool_name: 'Read', tool_response: 'nothing' });
+    expect(existsSync(stash)).toBe(false);
+  });
+
+  it('answers malformed input with a fixed message that quotes none of it', () => {
+    const c = mkCase();
+    const r = spawnSync('node', [TEST_ENTRY, 'posttool/mcp-output-transform'], {
+      input: '{"tool_response": hunter2hunter2}',
+      encoding: 'utf8',
+      timeout: 20_000,
+      env: { ...process.env, ORK_TEST_MODE: '1', ORK_HOOKS_DIST_DIR: distDir, HOME: c.home, TMPDIR: c.tmp },
+    });
+    expect(r.stdout).toContain('Hook input parse error: input is not valid JSON');
+    expect(r.stdout).not.toContain('hunter2');
   });
 
   it('masks a credential in the kept head of the transcript', () => {

@@ -12,7 +12,7 @@
  */
 
 import { describe, test, expect, beforeEach, afterEach } from 'vitest';
-import { existsSync, mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync, statSync, utimesSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 
@@ -74,14 +74,18 @@ describe('lib/headroom-store (#2264)', () => {
   test('stashing identical content twice dedups (skip-write)', () => {
     const text = 'dedupe me'.repeat(300);
     const first = stashOriginal(text, home);
-    const mtime1 = statSync(first.path).mtimeMs;
+    const inode = statSync(first.path).ino;
+    const old = new Date(Date.now() - 3_600_000);
+    utimesSync(first.path, old, old);
 
     const second = stashOriginal(text, home);
 
     expect(second.hash).toBe(first.hash);
     expect(second.path).toBe(first.path);
     expect(second.written).toBe(false);          // dedup hit — no second write
-    expect(statSync(second.path).mtimeMs).toBe(mtime1); // file untouched
+    expect(statSync(second.path).ino).toBe(inode); // the same file, not a rewrite
+    // Its age is refreshed, so the pointer just handed out lives its full period.
+    expect(statSync(second.path).mtimeMs).toBeGreaterThan(old.getTime());
   });
 
   test('the store persists whatever bytes it is given (redaction is the caller\'s job)', () => {

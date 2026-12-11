@@ -423,11 +423,13 @@ describe('posttool/mcp-output-transform', () => {
       expect(output).not.toContain(token.slice(0, 9)); // no partial leak
     });
 
-    test('secret-bearing output under the threshold is untouched and writes nothing', () => {
+    test('secret-bearing output under the threshold is masked too and writes nothing', () => {
       const token = FAKE_AWS_TEMP_KEY_IDS.underThreshold;
       const { sessionId, result } = runWithSession(`short result with cred=${token}`);
+      const output = result.hookSpecificOutput?.updatedToolOutput as string;
 
-      expect(result.hookSpecificOutput?.updatedToolOutput).toBeUndefined();
+      expect(output).not.toContain(token);
+      expect(output).toContain('[REDACTED:credential]');
       expect(existsSync(sessionDirOf(sessionId))).toBe(false);
     });
   });

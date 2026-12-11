@@ -27,8 +27,8 @@ code { font: 13px ui-monospace, Menlo, monospace; word-break: break-all; }
 </table>
 <script>
 const CASES = [
-  { name: "Result with a credential", disk: ["The full text, unredacted, in a 0600 file under the session temp folder", "Nothing"], model: ["Head and tail, scrubbed, plus the file path", "Head and tail, scrubbed, plus: no copy was saved"], gone: ["Never deleted by the plugin", "Nothing to delete"] },
-  { name: "Old file left by an earlier version", disk: ["Stays", "Deleted once it is one hour old, the next time a hook runs"], model: ["No change", "No change"], gone: ["Never", "1 hour"] },
+  { name: "Result with a credential", disk: ["The full text, unredacted, in a 0600 file under the session temp folder", "Nothing"], model: ["Head and tail, token shapes scrubbed, plus the file path; short results untouched", "Credentials masked in a result of any size, plus: no copy was saved when it is cut"], gone: ["Never deleted by the plugin", "Nothing to delete"] },
+  { name: "Old file left by an earlier version", disk: ["Stays", "Deleted once it is one hour old, at the next due sweep"], model: ["No change", "No change"], gone: ["Never", "1 hour"] },
   { name: "Opt-in stash (ORK_HEADROOM_REVERSIBLE=1), no credential", disk: ["Redacted full text", "Redacted full text"], model: ["Head, tail and a Read pointer", "Head, tail and a Read pointer"], gone: ["Never deleted: the sweep had no caller", "7 days"] },
 ];
 const LABELS = [["disk", "Written to disk"], ["model", "What the model sees"], ["gone", "Deleted"]];

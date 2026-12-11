@@ -116,7 +116,9 @@ describe("/privacy names the first-party stream", () => {
 	// time has a stated period (src/hooks/bin/retention.mjs).
 	it("says a credential-bearing result is never written, and how long the stashes live", () => {
 		const t = pageText();
-		expect(t).toContain("looks like it carries a credential is never written to disk");
+		expect(t).toContain("looks like it carries a credential is masked before the model sees it and is never written to disk");
+		expect(t).toContain("at the next due sweep");
+		expect(t).not.toContain("the next time a hook runs");
 		expect(t).toContain("deletes those files once they are an hour old");
 		expect(t).toContain("deleted after 7 days");
 		expect(t).not.toContain("the full text is kept in an owner only file");

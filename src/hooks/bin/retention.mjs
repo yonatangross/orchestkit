@@ -5,7 +5,7 @@
  * Plain ESM, like analytics-rotate.mjs: the runner imports it without the compiled bundles. Every failure is swallowed;
  * a sweep must never break a hook.
  */
-import { lstatSync, mkdirSync, readdirSync, rmdirSync, unlinkSync, writeFileSync } from 'node:fs';
+import { lstatSync, mkdirSync, readdirSync, realpathSync, rmdirSync, unlinkSync, writeFileSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -36,15 +36,40 @@ function list(dir) {
   }
 }
 
-/** Delete the files directly in `dir` older than `maxAgeMs`. Returns how many went. */
+/** A stash this plugin wrote: a 12 hex content address, or the temporary file of one. Nothing else is ever deleted. */
+const STASH_NAME = /^[0-9a-f]{12}\.txt(\.tmp\.[0-9a-f]+)?$/;
+
+/** How long a claim on the sweep is honoured before it is taken to be left over from a killed process. */
+const CLAIM_MAX_AGE_MS = 5 * 60 * 1000;
+
+/**
+ * `root` resolved, then each of `parts` below it, only if every one is a real directory owned by this user. A symlink
+ * anywhere below the root would move the sweep somewhere else, so the answer is then null.
+ */
+function anchored(root, ...parts) {
+  let dir;
+  try {
+    dir = realpathSync(root);
+  } catch {
+    return null;
+  }
+  for (const part of parts) {
+    dir = join(dir, part);
+    if (!ownDir(dir)) return null;
+  }
+  return dir;
+}
+
+/** Delete the stash files directly in `dir` older than `maxAgeMs`. Returns how many went. */
 export function expireFiles(dir, maxAgeMs, now = Date.now()) {
   if (!ownDir(dir)) return 0;
   let removed = 0;
   for (const name of list(dir)) {
+    if (!STASH_NAME.test(name)) continue;
     const file = join(dir, name);
     try {
       const st = lstatSync(file);
-      if (!st.isDirectory() && now - st.mtimeMs > maxAgeMs) {
+      if (st.isFile() && now - st.mtimeMs > maxAgeMs) {
         unlinkSync(file);
         removed++;
       }
@@ -56,14 +81,15 @@ export function expireFiles(dir, maxAgeMs, now = Date.now()) {
 }
 
 export function sweep({ home = homedir(), tmpDirs = [...new Set([tmpdir(), ...(process.platform === 'win32' ? [] : ['/tmp'])])], now = Date.now() } = {}) {
-  expireFiles(join(home, '.claude', 'state', 'orchestkit', 'headroom'), HEADROOM_MAX_AGE_MS, now);
-  for (const tmp of tmpDirs) {
+  const stashes = anchored(home, '.claude', 'state', 'orchestkit', 'headroom');
+  if (stashes) expireFiles(stashes, HEADROOM_MAX_AGE_MS, now);
+  for (const root of tmpDirs) {
+    const tmp = anchored(root);
+    if (!tmp) continue;
     for (const name of list(tmp)) {
       if (!name.startsWith('claude-session-')) continue;
-      const session = join(tmp, name);
-      if (!ownDir(session)) continue;
-      const stash = join(session, 'headroom');
-      if (expireFiles(stash, SECRET_STASH_MAX_AGE_MS, now) > 0) {
+      const stash = anchored(tmp, name, 'headroom');
+      if (stash && expireFiles(stash, SECRET_STASH_MAX_AGE_MS, now) > 0) {
         try {
           rmdirSync(stash);
         } catch {
@@ -74,19 +100,67 @@ export function sweep({ home = homedir(), tmpDirs = [...new Set([tmpdir(), ...(p
   }
 }
 
-/** Run a sweep unless one ran in the last hour. Returns true when it swept. */
-export function sweepIfDue({ home = homedir(), tmpDirs, now = Date.now() } = {}) {
-  try {
-    const dir = join(home, '.claude', 'state', 'orchestkit');
-    const stamp = join(dir, 'retention.stamp');
+/** `<home>/.claude/state/orchestkit`, created if missing, or null when a symlink stands anywhere on the way. */
+function stateDir(home) {
+  let dir = realpathSync(home);
+  for (const part of ['.claude', 'state', 'orchestkit']) {
+    dir = join(dir, part);
     try {
-      if (now - lstatSync(stamp).mtimeMs < SWEEP_EVERY_MS) return false;
+      mkdirSync(dir);
+    } catch {
+      // Exists.
+    }
+    if (!ownDir(dir)) return null;
+  }
+  return dir;
+}
+
+/**
+ * Take the right to sweep: one process at a time (an exclusive create), at most once per interval. The stamp is
+ * removed and created anew, never opened, so a link planted at its path is replaced and its target left alone.
+ */
+function claim(dir, now) {
+  const stamp = join(dir, 'retention.stamp');
+  const lock = `${stamp}.lock`;
+  try {
+    writeFileSync(lock, '', { flag: 'wx' });
+  } catch {
+    try {
+      if (now - lstatSync(lock).mtimeMs > CLAIM_MAX_AGE_MS) unlinkSync(lock);
+    } catch {
+      // Gone already.
+    }
+    return false;
+  }
+  try {
+    let st;
+    try {
+      st = lstatSync(stamp);
     } catch {
       // No stamp yet.
     }
-    mkdirSync(dir, { recursive: true });
-    writeFileSync(stamp, '');
-    sweep({ home, tmpDirs, now });
+    // A stamp dated in the future (a clock change, a restored backup) must not stop sweeps until that date.
+    const age = st ? now - st.mtimeMs : -1;
+    if (st && !st.isSymbolicLink() && age >= 0 && age < SWEEP_EVERY_MS) return false;
+    if (st) unlinkSync(stamp);
+    writeFileSync(stamp, '', { flag: 'wx' });
+    return true;
+  } finally {
+    try {
+      unlinkSync(lock);
+    } catch {
+      // Gone already.
+    }
+  }
+}
+
+/** Run a sweep unless one ran in the last hour. Returns true when it swept. Never throws. */
+export function sweepIfDue({ home, tmpDirs, now = Date.now() } = {}) {
+  try {
+    const owner = home ?? homedir();
+    const dir = stateDir(owner);
+    if (!dir || !claim(dir, now)) return false;
+    sweep({ home: owner, tmpDirs, now });
     return true;
   } catch {
     return false;

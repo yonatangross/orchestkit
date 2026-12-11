@@ -22,11 +22,10 @@
  * the pointer path IS the retrieve mechanism. No new tool/MCP server required.
  */
 
-import { existsSync } from 'node:fs';
-import { createHash } from 'node:crypto';
+import { chmodSync, existsSync, mkdirSync, renameSync, utimesSync, writeFileSync } from 'node:fs';
+import { createHash, randomBytes } from 'node:crypto';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
-import { atomicWriteSync } from './atomic-write.js';
 import { stateRootDir } from './session-state.js';
 
 /** Length of the content-address hash prefix (hex chars). */
@@ -71,12 +70,22 @@ export interface StashResult {
 export function stashOriginal(redactedText: string, home: string = homedir()): StashResult {
   const hash = hashContent(redactedText);
   const path = stashPath(hash, home);
+  const dir = getHeadroomDir(home);
+
+  // Owner only: the text is a tool result. An older version's directory or file is tightened here.
+  mkdirSync(dir, { recursive: true, mode: 0o700 });
+  chmodSync(dir, 0o700);
 
   if (existsSync(path)) {
+    // A pointer handed out now must live its full period, so a repeat refreshes the file's age.
+    chmodSync(path, 0o600);
+    utimesSync(path, new Date(), new Date());
     return { hash, path, written: false };
   }
 
-  atomicWriteSync(path, redactedText);
+  const tmpPath = `${path}.tmp.${randomBytes(8).toString('hex')}`;
+  writeFileSync(tmpPath, redactedText, { encoding: 'utf8', mode: 0o600, flag: 'wx' });
+  renameSync(tmpPath, path);
   return { hash, path, written: true };
 }
 

@@ -731,7 +731,8 @@ function finishInput() {
       // JSON parse error - output error message but continue
       console.log(JSON.stringify({
         continue: true,
-        systemMessage: `Hook input parse error: ${err.message}`,
+        // A fixed text: JSON.parse's message quotes the input, which can hold a secret.
+        systemMessage: `Hook input parse error: ${err instanceof SyntaxError ? 'input is not valid JSON' : 'the hook could not start'}`,
       }));
     }
   }
