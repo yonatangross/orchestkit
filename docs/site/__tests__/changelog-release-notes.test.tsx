@@ -93,9 +93,14 @@ describe("approved visuals, numbered", () => {
     expect(container.querySelector('svg[role="img"]')).not.toBeNull(); // V5 path mark
   });
   it("V6 timeline links each release and marks the current one", () => {
-    const { container } = render(<ReleaseTimelineStrip entries={CHANGELOG_ENTRIES.slice(0, 3)} upcoming="11.0.2" />);
+    // Derived from the newest entry, so the case holds on every release PR, not one version.
+    const newest = CHANGELOG_ENTRIES[0].version;
+    const [major, minor, patch] = newest.split(".").map(Number);
+    const upcoming = `${major}.${minor}.${patch + 1}`;
+    const { container } = render(<ReleaseTimelineStrip entries={CHANGELOG_ENTRIES.slice(0, 3)} upcoming={upcoming} />);
     expect(container.querySelectorAll("a")).toHaveLength(3);
-    expect(container.querySelector('a[aria-current="true"]')?.textContent).toContain("11.0.1");
+    expect(container.querySelector('a[aria-current="true"]')?.textContent).toContain(newest);
+    expect(container.textContent).toContain(upcoming);
     expect(container.textContent).toContain("not released");
   });
   it("V4 legend names four tiers with emoji and word", () => {

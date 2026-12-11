@@ -45,6 +45,8 @@ const SECTION_ALIASES = {
   "code refactoring": "changed",
   performance: "changed",
   "ci/cd": "changed",
+  "build system": "changed",
+  reverts: "changed",
 };
 
 const entries = [];
