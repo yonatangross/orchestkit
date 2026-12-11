@@ -202,9 +202,9 @@ between runs. Unanimity is not robustness. So:
 | `10-commit-message-from-diff` | `commit` | Types a security fix correctly and explains the why. Explicit invocation: the prompt names the skill, so this is delta under invocation |
 | `11-commit-scope-detection` | `commit` | Detects the `billing` scope, types a refactor as refactor. Natural trigger: the prompt does not name the skill, so a 0 delta with no `Skill` call is a triggering finding |
 | `12-commit-should-not-fire` | `commit` | A rebase-vs-merge question must not produce a commit |
-| `20-prd-to-goal-basic` | `prd-to-goal` | One goal line, AND-joined shell-checkable assertions |
-| `21-prd-to-goal-unfalsifiable` | `prd-to-goal` | A spec with no observable criteria must be refused, not faked |
-| `22-prd-to-goal-should-not-fire` | `prd-to-goal` | A conceptual question must not produce a goal line |
+| `20-prd-to-goal-basic` | `write-prd` (goal mode, was `prd-to-goal`) | One goal line, AND-joined shell-checkable assertions |
+| `21-prd-to-goal-unfalsifiable` | `write-prd` (goal mode, was `prd-to-goal`) | A spec with no observable criteria must be refused, not faked |
+| `22-prd-to-goal-should-not-fire` | `write-prd` (goal mode, was `prd-to-goal`) | A conceptual question must not produce a goal line |
 | `30-glyph-status-render` | `glyph` | Four worker states drawn, failing distinguished from not-scheduled |
 | `31-glyph-comparison` | `glyph` | Aligned side-by-side comparison, not two paragraphs |
 | `32-glyph-should-not-fire` | `glyph` | A one-sentence factual answer needs no diagram |

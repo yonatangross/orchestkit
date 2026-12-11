@@ -144,8 +144,13 @@ When the user asks "which skill/agent actually costs the most" or questions ork'
 
 Present results as clean markdown tables. Include counts, percentages, and averages. If a file doesn't exist, note that no data has been collected yet for that category.
 
+## Telemetry check (was the telemetry-inspect skill)
+
+Read-only check of this project's OrchestKit telemetry files: write counts, sizes, schema locks, growth trends and orphans (flags `--session <id>`, `--json`). Use it when verifying the observability pipeline after a clean `ork:doctor` run, or hunting a missing writer. It must not write or edit any file.
+
+Read it with `Read("references/telemetry-inspect/guide.md")`. Paths inside that guide (`references/`, `rules/`, `scripts/`, `checklists/`, `examples/`) are relative to `references/telemetry-inspect/`.
+
 ## Related Skills
 
-- `ork:explore` - Codebase exploration and analysis
 - `ork:memory remember` - Store project knowledge
 - `ork:doctor` - Health check diagnostics

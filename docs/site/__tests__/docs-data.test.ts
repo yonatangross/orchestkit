@@ -36,8 +36,8 @@ describe("docs-data", () => {
       expect(TOTALS.agents).toBeGreaterThan(0);
     });
 
-    it("has consistent counts (skills >= 51, agents >= 29, hooks == registered handlers in hooks.json)", () => {
-      expect(TOTALS.skills).toBeGreaterThanOrEqual(51);
+    it("has consistent counts (skills >= 35, agents >= 29, hooks == registered handlers in hooks.json)", () => {
+      expect(TOTALS.skills).toBeGreaterThanOrEqual(35);
       expect(TOTALS.agents).toBeGreaterThanOrEqual(29);
       const registry = JSON.parse(
         readFileSync(join(__dirname, "../../../src/hooks/hooks.json"), "utf8"),
@@ -274,7 +274,7 @@ describe("docs-data", () => {
   describe("GRAPH_EDGES", () => {
     it("has edges", () => {
       // Lowered from 50 in the lean cut: preloads of hidden and deleted skills went (measured 34).
-      expect(GRAPH_EDGES.length).toBeGreaterThan(30);
+      expect(GRAPH_EDGES.length).toBeGreaterThan(20); // 2026-12-11 skill cut: fewer skills, fewer edges
     });
 
     it("every edge source exists in nodes", () => {

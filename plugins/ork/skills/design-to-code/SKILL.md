@@ -442,6 +442,12 @@ For teams using Chromatic, the docs toolset is publishable remotely:
 | Unavailable | 21st.dev | Search public registry via 21st-dev-magic MCP |
 | Unavailable | Manual | Claude multimodal analysis of screenshots |
 
+## Extract mode (was the design-context-extract skill)
+
+Extracts design DNA (colors, typography, spacing, components, motion) from screenshots, URLs, recordings or the current project, as design tokens or a Tailwind config, using Stitch MCP when it is connected. Use it to match a visual identity, or as Stage 1 when an export carries no tokens.
+
+Read it with `Read("references/design-context-extract/guide.md")`. Paths inside that guide (`references/`, `rules/`, `scripts/`, `checklists/`, `examples/`) are relative to `references/design-context-extract/`.
+
 ## Anti-Patterns
 
 - Use design tokens, not hardcoded colors, in generated components
@@ -464,5 +470,5 @@ Done means all of these hold:
 ## Related Skills
 
 - `component-search`: search the 21st.dev registry standalone
-- `design-context-extract`: extract design DNA from screenshots
+- Extract mode (`references/design-context-extract/guide.md`): design DNA from screenshots, URLs or recordings
 - `cover`, `expect`, `create-pr`: the test, browser-check and PR steps that ship mode runs

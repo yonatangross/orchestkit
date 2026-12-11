@@ -30,7 +30,7 @@ Tracks OrchestKit's integrated MCP servers against upstream latest. Sourced from
 
 | MCP server | Package | Referenced by | Note |
 |---|---|---|---|
-| **notebooklm-mcp** | `notebooklm-mcp-cli` (PyPI, **0.6.1**, 2026-04-28), installed via `uv tool install notebooklm-mcp-cli`; ships both `nlm` CLI and `notebooklm-mcp` MCP server. NOTE: the npm `notebooklm-mcp@1.2.1` (2025-12-27) is a separate, stale package, do NOT use it. | `src/skills/release-sync/SKILL.md`, `src/skills/notebooklm/SKILL.md` | Configured user-level in `~/.claude.json`; `release-sync` assumes availability |
+| **notebooklm-mcp** | `notebooklm-mcp-cli` (PyPI, **0.6.1**, 2026-04-28), installed via `uv tool install notebooklm-mcp-cli`; ships both `nlm` CLI and `notebooklm-mcp` MCP server. NOTE: the npm `notebooklm-mcp@1.2.1` (2025-12-27) is a separate, stale package, do NOT use it. | `src/skills/notebooklm/SKILL.md` | Configured user-level in `~/.claude.json`; `release-sync` assumes availability |
 
 ## Status: One HIGH-Tier Server Pinned, Rest on `@latest`
 
@@ -102,7 +102,6 @@ being exported. With it unset, the unexpanded literal is transmitted as the toke
 |---|---|---|---|
 | 1 | Pin HIGH-tier servers to concrete versions in `.mcp.json` | **DONE** (2026-04-26) | `21st-dev-magic` pinned to `@0.1.0` |
 | 2 | Add an `ork:doctor` check that warns when `.mcp.json` uses `@latest` on HIGH-tier servers | **DONE** (M117 #1462) | Implemented in `src/skills/doctor/scripts/check-mcp-pinning.sh` (PR #1496) |
-| 3 | Document in `ork:release-sync` that NotebookLM MCP is user-configured and not auto-installed | OPEN | Small skill edit, low priority |
 | 4 | Re-run this audit every 90 days; update `Last audited` header | RECURRING | Next due: 2026-11-16 (last run 2026-08-18; the 2026-07-25 slot was missed, which is how context7 drifted two majors) |
 
 ## Audit Cadence Calibration

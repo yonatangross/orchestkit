@@ -92,7 +92,7 @@ AskUserQuestion(questions=[{
     "options": [
         {"label": "Yes", "description": "Add verified servers to .mcp.json"},
         {"label": "Show details", "description": "See full availability report first"},
-        {"label": "Skip", "description": "Configure MCPs later via /ork:configure"}
+        {"label": "Skip", "description": "Configure MCPs later via /ork:setup --configure"}
     ]
 }])
 ```

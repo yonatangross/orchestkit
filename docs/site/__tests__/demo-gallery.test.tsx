@@ -16,7 +16,7 @@ vi.mock("@/lib/generated/compositions-data", () => {
   const mockCompositions = [
     {
       id: "ScrapbookDemo",
-      skill: "demo-producer",
+      skill: "glyph",
       command: "npx remotion render ScrapbookDemo",
       hook: "Scrapbook Motion marketing demo",
       style: "scrapbook",

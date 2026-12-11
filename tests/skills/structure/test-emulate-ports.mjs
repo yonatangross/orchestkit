@@ -3,18 +3,18 @@
 // emulate default ports: one table, from one source
 // ============================================================================
 // emulate assigns default ports as 4000 + position in its service list. In
-// emulate 0.12.0 (the emulate-seed skill's upstream-version-tested pin) that
+// emulate 0.12.0 (the dev skill seed-mode guide's upstream-version-tested pin) that
 // list is, in the built package (dist/chunk-*.js, and README "Quick Start"):
 //   vercel github google slack apple microsoft okta aws resend stripe
 //   mongoatlas clerk linear twilio
 //
-// The ports drifted: src/skills/emulate-seed/SKILL.md had AWS 4006, MongoDB
+// The ports drifted: src/skills/dev/references/emulate-seed/guide.md had AWS 4006, MongoDB
 // Atlas 4007, Okta 4008, Resend 4009, Stripe 4010 and Clerk/Linear/Twilio
 // "on-demand", while src/agents/emulate-engineer.md kept its own table with
 // different numbers (Resend audit item 13, 2026-11-07).
 //
 // Fails if:
-//   - the emulate-seed SKILL.md port table is not exactly the upstream list
+//   - the seed-mode guide.md port table is not exactly the upstream list
 //   - emulate-engineer.md carries its own port table instead of pointing at it
 //   - any "<Service> (`:40NN`)" heading or "<Service> | 40NN" row in the
 //     skill's references disagrees with the upstream port
@@ -27,7 +27,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
-const SKILL_DIR = path.join(ROOT, 'src', 'skills', 'emulate-seed');
+const SKILL_DIR = path.join(ROOT, 'src', 'skills', 'dev', 'references', 'emulate-seed');
 const AGENT = path.join(ROOT, 'src', 'agents', 'emulate-engineer.md');
 
 const ORDER = ['vercel', 'github', 'google', 'slack', 'apple', 'microsoft', 'okta', 'aws',
@@ -51,7 +51,7 @@ const failures = [];
 const rel = (f) => path.relative(ROOT, f);
 
 // 1. The skill's table is the one table, and it must be the upstream list.
-const skillPath = path.join(SKILL_DIR, 'SKILL.md');
+const skillPath = path.join(SKILL_DIR, 'guide.md');
 const skill = readFileSync(skillPath, 'utf8');
 const rows = [...skill.matchAll(/^\|\s*([^|]+?)\s*\|\s*`:(\d{4})`\s*\|/gm)]
   .map((m) => ({ service: serviceOf(m[1]), port: Number(m[2]), label: m[1].trim() }));
@@ -67,9 +67,9 @@ if (/\(on-demand\)/.test(skill)) failures.push(`${rel(skillPath)}: says "(on-dem
 // 2. The agent points at the skill's table instead of keeping a second one.
 const agent = readFileSync(AGENT, 'utf8');
 if (/^\|\s*[^|]+\|\s*:?\s*40\d\d\s*\|/m.test(agent)) {
-  failures.push(`${rel(AGENT)}: carries its own port table; point at emulate-seed's table instead`);
+  failures.push(`${rel(AGENT)}: carries its own port table; point at the seed-mode guide table instead`);
 }
-if (!/emulate-seed/.test(agent)) failures.push(`${rel(AGENT)}: does not point at the emulate-seed port table`);
+if (!/emulate-seed/.test(agent)) failures.push(`${rel(AGENT)}: does not point at the seed-mode port table`);
 
 // 3. Every port mention with a service name, in the skill and its references.
 const files = [skillPath, AGENT, ...readdirSync(path.join(SKILL_DIR, 'references'))

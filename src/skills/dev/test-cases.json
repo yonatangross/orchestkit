@@ -7,7 +7,7 @@
       "rule": null,
       "query": "/ork:dev",
       "expectedBehavior": [
-        "Triggers the dev skill, not portless or emulate-seed alone",
+        "Triggers the dev skill, not portless alone",
         "Calls scripts/boot.sh",
         "Detects package manager from lockfile (pnpm > yarn > bun > npm)",
         "Resolves subdomain from current git branch slug",
@@ -96,7 +96,7 @@
       "query": "/ork:dev (with no emulate.config.yaml)",
       "expectedBehavior": [
         "Skips emulate up step (no config file present)",
-        "Suggests running /ork:emulate-seed --auto first",
+        "Suggests running dev seed mode with --auto first",
         "Continues to boot portless, dev server, agent-browser without emulators"
       ]
     },

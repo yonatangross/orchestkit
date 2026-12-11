@@ -50,6 +50,6 @@ Generate prioritized, **runnable** recommendations in 3 tiers:
 
 - **P0 (do now)**: Seed knowledge graph with `/ork:memory remember` patterns
 - **P1 (this week)**: Configure recommended MCPs, create custom skills for repeated patterns
-- **P2 (ongoing)**: Run `/ork:explore architecture`, rescan with `/ork:setup --rescan` in 2 weeks
+- **P2 (ongoing)**: Rescan with `/ork:setup --rescan` in 2 weeks
 
 Save plan to memory as entity type "plan".

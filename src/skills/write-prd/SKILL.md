@@ -17,7 +17,7 @@ metadata:
   tags: "prd, requirements, user-story, acceptance-criteria, invest, value-proposition, go-no-go"
 allowed-tools: "Read Write Edit Glob Grep Bash WebFetch WebSearch AskUserQuestion TaskCreate TaskUpdate Agent mcp__memory__search_nodes mcp__memory__create_entities mcp__memory__add_observations mcp__memory__create_relations"
 triggers:
-  keywords: [prd, "product requirements", "requirements document", "requirements for", "define the requirements", "user stories", "acceptance criteria", "product spec", "formal spec"]
+  keywords: [prd, "product requirements", "requirements document", "requirements for", "define the requirements", "user stories", "acceptance criteria", "product spec", "formal spec", "prd to goal", "goal from prd", "convert prd to goal", "/goal from issue", "decompose acceptance criteria"]
   examples:
     - "write a PRD for the SSO invite flow"
     - "create a product requirements document for billing"
@@ -136,15 +136,21 @@ TaskUpdate(status="completed")
 After PRD is approved, decompose its acceptance criteria into a runnable goal, then implement:
 
 ```
-prd-to-goal PRD-{product-slug}.md   # → one copy-pasteable `/goal until …, or stop after N turns` line
+/ork:write-prd goal PRD-{product-slug}.md   # → one copy-pasteable `/goal until …, or stop after N turns` line
 implement PRD-{product-slug}.md
 ```
 
-`prd-to-goal` reduces the Go/No-Go gate + acceptance criteria below into a single AND-joined boolean assertion, so the PRD drives an autonomous `/goal` run rather than a manual read-through.
+Goal mode reduces the Go/No-Go gate + acceptance criteria below into a single AND-joined boolean assertion, so the PRD drives an autonomous `/goal` run rather than a manual read-through.
+
+## Goal mode (was the prd-to-goal skill)
+
+Turns a PRD, issue (`issue#N`) or spec file into one copy-paste `/goal` line of AND-joined boolean checks, `/goal until ..., or stop after N turns`. Use it when running `/goal` against a spec; it is also the engine of the `optimize` route in `ork:auto`, through its loop recipe library (`references/prd-to-goal/references/recipe-library.md`).
+
+Read it with `Read("references/prd-to-goal/guide.md")`. Paths inside that guide (`references/`, `rules/`, `scripts/`, `checklists/`, `examples/`) are relative to `references/prd-to-goal/`.
 
 ## Related Skills
 
-- `ork:prd-to-goal` — Reduce this PRD's acceptance criteria to a single `/goal until …, or stop after N turns` line
+- Goal mode (`references/prd-to-goal/guide.md`): reduce this PRD's acceptance criteria to a single `/goal until …, or stop after N turns` line
 - `ork:implement` — Execute the implementation plan from the PRD
 - `ork:brainstorm` — Explore solution alternatives before committing to PRD scope
 - `ork:assess` — Rate PRD quality and completeness

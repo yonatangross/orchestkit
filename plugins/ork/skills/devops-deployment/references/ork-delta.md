@@ -112,7 +112,7 @@ gate, and the names are the useful part: k6 or Locust for the load test, OWASP Z
 the security scan. It also carried reliability items that no upstream row can supply:
 graceful shutdown handling, circuit breakers and timeouts on every external call,
 point-in-time recovery enabled, and multi-AZ deployment. Circuit breakers, retries and
-timeouts are owned by the in-repo `distributed-systems` skill; the rest are checks this
+timeouts are owned by the distributed-systems guide in the in-repo `python-backend` skill; the rest are checks this
 skill still expects before a release goes out.
 Upstream: the in-repo `ork:security-patterns` and
-`ork:distributed-systems` skills
+`ork:python-backend` skills (its distributed-systems guide)

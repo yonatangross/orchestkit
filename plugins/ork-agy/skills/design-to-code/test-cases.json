@@ -8,7 +8,7 @@
       "query": "Convert this screenshot of a pricing page into a React component",
       "expectedBehavior": [
         "Runs the 4-stage pipeline: EXTRACT, MATCH, ADAPT, RENDER",
-        "Uses Stitch MCP (design-context-extract) for Stage 1 extraction",
+        "Uses Stitch MCP (extract mode) for Stage 1 extraction",
         "Searches 21st.dev registry for matching components in Stage 2",
         "Adapts to project design tokens in Stage 3"
       ]

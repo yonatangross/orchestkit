@@ -133,10 +133,10 @@ check("pi example still passes the pi template validator", () => {
 // it is a public manifest, absolute /opt/homebrew/bin paths would break every
 // other user, and tests/plugins/test-codex-plugin.sh pins it to context7 only.
 
-// ---- README (the configure skill's MCP reference; src is the source) ----
+// ---- README (the setup configure guide's MCP reference; src is the source) ----
 for (const rel of [
-	"src/skills/configure/references/mcp-config.md",
-	"plugins/ork/skills/configure/references/mcp-config.md",
+	"src/skills/setup/references/configure/references/mcp-config.md",
+	"plugins/ork/skills/setup/references/configure/references/mcp-config.md",
 ]) {
 	check(`${rel} says why Muse and Devin keep the CLI skill`, () => {
 		assert.ok(

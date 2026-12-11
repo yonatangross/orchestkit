@@ -225,28 +225,6 @@ export const COMPOSITIONS: Composition[] = [
     "thumbnailCdn": "https://cdn.sanity.io/images/8cv388wg/production/5d0342006116a8ece0678441c5fe5a392d7b6c10-639x360.png"
   },
   {
-    "id": "Configure",
-    "skill": "configure",
-    "command": "/ork:configure",
-    "hook": "Your AI toolkit, your rules",
-    "style": "TriTerminalRace",
-    "format": "landscape",
-    "width": 1920,
-    "height": 1080,
-    "fps": 30,
-    "durationSeconds": 20,
-    "folder": "Production/Landscape-16x9/DevOps-Skills",
-    "category": "devops",
-    "primaryColor": "#f59e0b",
-    "relatedPlugin": "ork",
-    "tags": [
-      "devops",
-      "landscape",
-      "tri-terminal"
-    ],
-    "thumbnailCdn": "https://cdn.sanity.io/images/8cv388wg/production/daef6693e325ab9e6b5cd7df2c3bdb5252b7aeac-639x360.png"
-  },
-  {
     "id": "Brainstorm",
     "skill": "brainstorm",
     "command": "/ork:brainstorm",
@@ -288,27 +266,5 @@ export const COMPOSITIONS: Composition[] = [
       "tri-terminal"
     ],
     "thumbnailCdn": "https://cdn.sanity.io/images/8cv388wg/production/8c69c775078b8d410530eeda745c7b84cef3d7bb-639x360.png"
-  },
-  {
-    "id": "DemoProducer",
-    "skill": "demo-producer",
-    "command": "/ork:demo-producer",
-    "hook": "Professional demos in minutes, not days",
-    "style": "TriTerminalRace",
-    "format": "landscape",
-    "width": 1920,
-    "height": 1080,
-    "fps": 30,
-    "durationSeconds": 20,
-    "folder": "Production/Landscape-16x9/Advanced-Skills",
-    "category": "advanced",
-    "primaryColor": "#ec4899",
-    "relatedPlugin": "ork",
-    "tags": [
-      "advanced",
-      "landscape",
-      "tri-terminal"
-    ],
-    "thumbnailCdn": "https://cdn.sanity.io/images/8cv388wg/production/5c6414c0d1a2024c1b7b2316becb78ca7f06eb7f-639x360.png"
   }
 ];

@@ -1,5 +1,5 @@
 ---
-title: "38 Commands You Can Invoke"
+title: "28 Commands You Can Invoke"
 description: "Every /ork: command skill in OrchestKit, grouped by task, with what it does and the arguments it takes."
 ---
 
@@ -7,7 +7,7 @@ description: "Every /ork: command skill in OrchestKit, grouped by task, with wha
 
 ## What Are Command Skills?
 
-Command skills are the **38 skills** with `user-invocable: true` in their frontmatter. You trigger them by typing `/ork:<name>` in Claude Code. Each one is a structured workflow that guides Claude through a multi-step process, often spawning parallel agents and pulling in reference skills automatically.
+Command skills are the **28 skills** with `user-invocable: true` in their frontmatter. You trigger them by typing `/ork:<name>` in Claude Code. Each one is a structured workflow that guides Claude through a multi-step process, often spawning parallel agents and pulling in reference skills automatically.
 
 Command skills differ from reference skills in three ways:
 
@@ -26,12 +26,10 @@ Plan, build, and fix features, from a plain-English goal to working code.
 | [`/ork:auto`](/docs/reference/skills/auto) | Default front door for goal-shaped requests: classifies a plain-English goal and routes it to the right skill. | medium | `/ork:auto [plain-english goal]` |
 | [`/ork:implement`](/docs/reference/skills/implement) | Builds a new feature with parallel backend, frontend, test and security agents in worktrees, then verifies. | medium | `/ork:implement [feature-description]` |
 | [`/ork:fix-issue`](/docs/reference/skills/fix-issue) | Triages and fixes a GitHub issue given its number or URL: root cause and culprit (stack trace, blame), a fix with tests, a linked PR, prevention notes. | medium | `/ork:fix-issue [issue-number]` |
-| [`/ork:explore`](/docs/reference/skills/explore) | Multi-angle codebase exploration by parallel agents: structure, data flow, architecture, health. | high | `/ork:explore [topic-or-feature] [--render=markdown\|json-render\|both] [--effort=low\|medium\|high]` |
 | [`/ork:brainstorm`](/docs/reference/skills/brainstorm) | Design ideation with parallel agents: 10+ ideas, feasibility filter, devil's-advocate scoring, trade-offs. | medium | `/ork:brainstorm [topic-or-idea]` |
 | [`/ork:assess`](/docs/reference/skills/assess) | Rates code, designs or approaches 0-10 across quality dimensions with pros, cons and fixes. | high | `/ork:assess [code-path-or-topic] [--render=markdown\|json-render\|both] [--effort=low\|medium\|high\|xhigh] \| decision <subcommand>` |
 | [`/ork:write-prd`](/docs/reference/skills/write-prd) | Writes a PRD: 8-section template, user stories, acceptance criteria. | medium | `/ork:write-prd product name or feature` |
-| [`/ork:prd-to-goal`](/docs/reference/skills/prd-to-goal) | Turns a PRD, issue or spec into one copy-paste /goal line of AND-joined boolean checks. | low | `/ork:prd-to-goal [prd-text \| issue#N \| path/to/spec.md]` |
-| [`/ork:swarm-migrate`](/docs/reference/skills/swarm-migrate) | Cross-repo migration swarm: a coordinator and one subagent per repo apply one change, open GitHub PRs, wait for CI, keep a ledger. | high | `/ork:swarm-migrate <spec-file.yaml> [--dry-run] [--max-parallel=N]` |
+| [`/ork:conduct`](/docs/reference/skills/conduct) | Runs a small team of coding agents (lanes) for one person: briefs, one lane per worktree, ROLL reports, one rolling PR a day, review legs, live verification, handoff. | high | `/ork:conduct [setup \| beat \| brief <job-id>]` |
 
 ---
 
@@ -67,19 +65,17 @@ Turn mockups, screenshots, and design handoffs into components.
 | Command | What it does | Complexity | Usage |
 |---------|--------------|------------|-------|
 | [`/ork:design-to-code`](/docs/reference/skills/design-to-code) | Turns a Claude Design export (zip or standalone HTML), a mockup or a screenshot into React components that reuse existing ones; ship mode adds tests and a PR. | complex | `/ork:design-to-code [import\|ship\|mockup\|storybook] <export.zip \| export.html \| folder \| screenshot \| description \| url>` |
-| [`/ork:design-context-extract`](/docs/reference/skills/design-context-extract) | Extracts design DNA (colors, type, spacing, components, motion) from screenshots, URLs or recordings as tokens or Tailwind config. | medium | `/ork:design-context-extract [screenshot-path \| video-path \| url \| 'current project']` |
 | [`/ork:component-search`](/docs/reference/skills/component-search) | Searches the 21st.dev registry for production React components, ranked with install steps. | simple | `/ork:component-search [component description]` |
 
 ---
 
 ## Memory and Knowledge
 
-Store and recall decisions, patterns, and release knowledge across sessions.
+Store and recall decisions and patterns across sessions.
 
 | Command | What it does | Complexity | Usage |
 |---------|--------------|------------|-------|
 | [`/ork:memory`](/docs/reference/skills/memory) | Memory in five verbs: remember (store a decision or pattern), search (search, load, history, viz, status), dream (consolidate stale memory files), handoff (add a note to the automatic session handoff) and resume (check that handoff against live state). | medium | `/ork:memory [remember\|search\|dream\|handoff\|resume] [text, query or flags]` |
-| [`/ork:release-sync`](/docs/reference/skills/release-sync) | After a version tag, syncs CHANGELOG and release notes to NotebookLM and the knowledge base, optionally a podcast. | low | `/ork:release-sync [version]` |
 
 ---
 
@@ -105,7 +101,6 @@ Set up, diagnose, and inspect OrchestKit itself.
 | [`/ork:setup`](/docs/reference/skills/setup) | Onboarding wizard: scans the codebase and stack, recommends skills and MCP servers, scores readiness. | medium | `/ork:setup [--rescan] [--score-only] [--plan-only] [--channel] [--configure]` |
 | [`/ork:doctor`](/docs/reference/skills/doctor) | Diagnoses OrchestKit and project health: manifests, hooks, skills, agents, MCP servers, CC version and permissions. | low | `/ork:doctor [--verbose]` |
 | [`/ork:help`](/docs/reference/skills/help) | OrchestKit skill directory by category. | low | `/ork:help [category]` |
-| [`/ork:telemetry-inspect`](/docs/reference/skills/telemetry-inspect) | Read-only check of this project's OrchestKit telemetry files: write counts, sizes, schema locks, growth and orphans. | low | `/ork:telemetry-inspect [--session <id>] [--json]` |
 
 ---
 
@@ -116,14 +111,9 @@ Commands not yet filed under a task above.
 | Command | What it does | Complexity | Usage |
 |---------|--------------|------------|-------|
 | [`/ork:api-design`](/docs/reference/skills/api-design) | API wire contracts for REST and GraphQL: resource shape, versioning and deprecation, RFC 9457 errors, OpenAPI. | medium | `/ork:api-design [topic or question]` |
-| [`/ork:conduct`](/docs/reference/skills/conduct) | Runs a small team of coding agents (lanes) for one person: briefs, one lane per worktree, ROLL reports, one rolling PR a day, review legs, live verification, handoff. | high | `/ork:conduct [setup \| beat \| brief <job-id>]` |
 | [`/ork:devops-deployment`](/docs/reference/skills/devops-deployment) | CI/CD, containers and infrastructure as code: GitHub Actions, Docker, Kubernetes, Helm, Terraform. | medium | `/ork:devops-deployment [topic or question]` |
 | [`/ork:disk-cleanup`](/docs/reference/skills/disk-cleanup) | Frees the disk that agents and worktrees leave behind: caches, merged worktrees, Docker build cache, old logs. | low | `/ork:disk-cleanup [--apply] [--only ID] [--tier safe\|regenerable] [--root DIR] [--json]` |
-| [`/ork:distributed-systems`](/docs/reference/skills/distributed-systems) | Distributed systems patterns for locking, resilience, idempotency, and rate limiting. | medium | `/ork:distributed-systems [topic or question]` |
-| [`/ork:dream`](/docs/reference/skills/dream) | Formerly dream, now memory dream. | low | `/ork:dream [--dry-run]` |
-| [`/ork:performance`](/docs/reference/skills/performance) | Performance patterns: Core Web Vitals, React renders, lazy loading, images, backend profiling, LLM inference. | high | `/ork:performance [topic or question]` |
 | [`/ork:python-backend`](/docs/reference/skills/python-backend) | Async Python: asyncio TaskGroup, FastAPI dependencies and middleware, SQLAlchemy 2.0 async sessions, pool tuning. | medium | `/ork:python-backend [topic or question]` |
-| [`/ork:testing-e2e`](/docs/reference/skills/testing-e2e) | Playwright E2E patterns: page objects, visual regression, axe-core accessibility, CI. | medium | `/ork:testing-e2e [topic or question]` |
 
 ---
 
@@ -134,7 +124,6 @@ Every command skill lists the skills it needs in its frontmatter `skills:` field
 ```yaml
 skills:
   - testing-unit
-  - explore
   - verify
   - chain-patterns
 ```
@@ -146,7 +135,6 @@ You do not need to remember which reference skills exist. The command skill know
 ## Chaining Commands in a Session
 
 ```
-/ork:explore                          # Understand the codebase
 /ork:implement search feature         # Build the feature
 /ork:verify                           # Validate the implementation
 /ork:commit                           # Commit the changes
@@ -157,7 +145,7 @@ You do not need to remember which reference skills exist. The command skill know
 
 ## What's Next
 
-- [13 Reference Skills](/docs/skills/reference-skills): the knowledge library that command skills pull from.
+- [7 Reference Skills](/docs/skills/reference-skills): the knowledge library that command skills pull from.
 - [Composing Skills Into Workflows](/docs/skills/skill-composition): how these commands orchestrate agents and skills together.
 - [How Skills Work](/docs/skills/overview): the fundamentals of the skill system.
 

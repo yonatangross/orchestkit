@@ -182,7 +182,7 @@ Return structured research report:
 
 - **Receives from:** User requests, `market-intelligence` (research tasks)
 - **Hands off to:** `product-strategist` (strategic analysis)
-- **Skill references:** web-research-workflow, browser-tools
+- **Skill references:** browser-tools
 
 ## Notes
 
@@ -195,7 +195,7 @@ Return structured research report:
 
 ## Domain Reference
 
-The `web-research-workflow` skill is `user-invocable: false` AND `disable-model-invocation: true`, so it has no slash form and the model cannot auto-select it. This `Read` is its only load path, so keep it. Load it when you need its rules and references: `Read("${CLAUDE_PLUGIN_ROOT}/skills/web-research-workflow/SKILL.md")`.
+For browser automation rules (agent-browser, safety limits), load the browser-tools skill: `Read("${CLAUDE_PLUGIN_ROOT}/skills/browser-tools/SKILL.md")`.
 
 ## Status Protocol
 

@@ -19,7 +19,7 @@ Mark new components [+], removed [-], changed [~].
 """)
 ```
 
-If the plan touches **frontend** (detected via changed `*.tsx`/`*.css`/route files), also fire a `design-context-extract` pass so the design surface (tokens, key screens) is part of before/after — not just the module graph. Backend-only plans get architecture only.
+If the plan touches **frontend** (detected via changed `*.tsx`/`*.css`/route files), also fire a design-to-code extract-mode pass so the design surface (tokens, key screens) is part of before/after — not just the module graph. Backend-only plans get architecture only.
 
 ## ASCII format (the floor)
 

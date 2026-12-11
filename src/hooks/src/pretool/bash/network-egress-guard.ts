@@ -15,7 +15,7 @@
  * Uploads are NOT guarded: `curl -d/-F/-T`, nc without -e, scp and rsync pass,
  * to any host and whatever file they send. The controls for those are the
  * operator's own sandbox settings, see
- * `src/skills/configure/references/operator-scope-settings.md`.
+ * `src/skills/setup/references/configure/references/operator-scope-settings.md`.
  *
  * HONEST SCOPE: this is prevention, not containment. A regex/string guard is
  * bypassable (interpreter indirection, $IFS, char-by-char). It narrows the gap;
@@ -25,7 +25,7 @@
  * SUCCESSOR, and why this file is still here: CC's own
  * `sandbox.network.deniedDomains` is the containment-shaped replacement, and the
  * paste-ready staged config for it lives in
- * `src/skills/configure/references/operator-scope-settings.md` (#3322, rollout
+ * `src/skills/setup/references/configure/references/operator-scope-settings.md` (#3322, rollout
  * #3424). Do NOT delete this guard on the strength of that document existing.
  * The egress-block gate was met by observation 2026-08-30 (#3322: 403 plus a
  * `<sandbox_violations>` block) and the ASK tier retired on it (#3835 wave 2).

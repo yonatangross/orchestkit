@@ -27,7 +27,7 @@ One command boots the four moving parts of a Vercel-Labs-flavored dev loop:
 
 State lives in `.claude/state/dev-stack.json`. Teardown via `dev stop` reads the PIDs and signals SIGTERM in reverse boot order.
 
-> **Load each tool's own guide before driving it by hand, never from memory:** `agent-browser skills get core` for agent-browser, `portless --help` for portless, the `emulate-seed` skill's `references/upstream.md` for emulate. Never pipe a command that may start a daemon or server into `tail`, `head` or `grep` (hangs on native Windows under Git Bash): redirect to a file instead, see `browser-tools` `references/ork-delta.md`.
+> **Load each tool's own guide before driving it by hand, never from memory:** `agent-browser skills get core` for agent-browser, `portless --help` for portless, seed mode's `references/emulate-seed/references/upstream.md` for emulate. Never pipe a command that may start a daemon or server into `tail`, `head` or `grep` (hangs on native Windows under Git Bash): redirect to a file instead, see `browser-tools` `references/ork-delta.md`.
 
 > **Paired with `expect`:** the agent-browser session that `dev` warms is the same one `expect` (and the M125 #2 auto-trigger) attach to — no second startup latency on the first UI test.
 
@@ -121,7 +121,7 @@ When `--share` / `--funnel` / `--live` is used (M127 #1561 / #1565), `share` bec
 When `dev` boots, it inspects `package.json` and emits hints:
 
 - **`@json-render/*` detected** (#1560) → prints the devtools adapter import line so the inspector panel (Spec / State / Actions / Stream / Catalog / Pick) can be enabled in dev. Tree-shakes from production builds.
-- **`@clerk/*` detected** (#1563) → if `clerk` is in `emulate.config.yaml`, prints the mock login URL (`http://localhost:4012`); otherwise warns to run `emulate-seed --auto`.
+- **`@clerk/*` detected** (#1563) → if `clerk` is in `emulate.config.yaml`, prints the mock login URL (`http://localhost:4012`); otherwise warns to run seed mode with `--auto` (`references/emulate-seed/guide.md`).
 
 ## Prerequisites + graceful no-op
 
@@ -231,6 +231,12 @@ If the dev stack isn't live, auto-expect skips silently — `dev` is the prerequ
 | `references/boot-sequence.md` | Step-by-step boot annotated with commands |
 | `references/state-schema.md` | Full JSON shape + field semantics |
 
+## Seed mode (was the emulate-seed skill)
+
+Seed configs for Vercel emulate: stateful GitHub, Vercel, Google, Slack, Stripe, AWS, Clerk and more, not mocks. `--auto` maps the project's dependencies to emulators (`references/emulate-seed/scripts/auto-discover.sh`) and writes `emulate.config.yaml`. Use it when setting up test environments, CI or offline development, or when boot step 3 finds no emulator config.
+
+Read it with `Read("references/emulate-seed/guide.md")`. Paths inside that guide (`references/`, `rules/`, `scripts/`, `checklists/`, `examples/`) are relative to `references/emulate-seed/`.
+
 ## Rules
 
 | Rule | Impact | When it applies |
@@ -255,5 +261,5 @@ Stops when: all 4 dev-loop services (portless + emulate + dev-server + agent-bro
 ## Related skills
 
 - `expect` — diff-aware browser tests; reuses the agent-browser session this skill warms
-- `emulate-seed` — generates the emulator config that step 3 consumes
+- Seed mode (`references/emulate-seed/guide.md`): generates the emulator config that step 3 consumes
 - `browser-tools` (skill) — agent-browser command reference

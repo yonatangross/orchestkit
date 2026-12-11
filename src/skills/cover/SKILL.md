@@ -7,6 +7,9 @@ argument-hint: "[scope-or-feature]"
 user-invocable: true
 allowed-tools: "SendMessage AskUserQuestion Bash Read Write Edit Grep Glob Agent TaskCreate TaskUpdate TaskList TaskStop ToolSearch Workflow CronCreate CronDelete Monitor PushNotification mcp__memory__search_nodes mcp__context7__resolve-library-id mcp__context7__query-docs"
 skills: [testing-unit, chain-patterns]
+targets:
+  - library: "@playwright/test"
+    version: ">=1.63.0"  # from the testing-e2e guide (references/testing-e2e/): connectOverCDP({noDefaults}), webError.location()
 effort: high
 model: sonnet
 metadata:
@@ -17,13 +20,13 @@ metadata:
   complexity: "high"
   tags: "testing, coverage, unit, integration, e2e, test-generation, real-services, testcontainers"
 triggers:
-  keywords: [cover, "generate tests", "test suite", "test coverage", "write tests for", "add tests", "need tests"]
+  keywords: [cover, "generate tests", "test suite", "test coverage", "write tests for", "add tests", "need tests", playwright, "e2e test", "page object", "axe-core"]
   examples:
     - "generate tests for the authentication service"
     - "cover the payment module with unit and integration tests"
     - "I just finished implementing checkout, now write tests"
   anti-triggers: [verify, run tests, npm test, fix, implement, review]
-paths: ["src/**/*.test.{ts,tsx,js}", "**/.coveragerc", "vitest.config.*", "jest.config.*"]
+paths: ["src/**/*.test.{ts,tsx,js}", "**/.coveragerc", "vitest.config.*", "jest.config.*", "**/e2e/**", "**/playwright/**", "playwright.config.*"]
 invocation_hooks:
   - "command -v vitest >/dev/null 2>&1 || command -v jest >/dev/null 2>&1 || echo 'Warning: no test runner found: run npm install first'"
 ---
@@ -277,7 +280,7 @@ if "unit" in TIERS:
 # (HMAC webhooks, parallel port isolation, full config from scratch),
 # spawn emulate-engineer instead of test-generator for that tier:
 # - subagent_type="ork:emulate-engineer" (same isolation="worktree" form)
-# - Pairs with emulate-seed skill for seed YAML patterns
+# - Pairs with the dev skill seed mode for seed YAML patterns
 ```
 
 Output each agent's results **as soon as it returns**. Don't wait for all agents.
@@ -447,11 +450,17 @@ Done means all of these hold:
 - failures healed within the iteration budget (≤3, effort-scaled) or reported explicitly with the remaining-failure count
 - each requested tier (unit/integration/e2e) either produced tests or has a stated reason it was skipped
 
+## E2E patterns (was the testing-e2e skill)
+
+Playwright E2E patterns: page objects, visual regression, axe-core accessibility, AI-agent test runs, emulate-backed E2E and CI setup, plus E2E and a11y checklists. Use it when writing E2E tests or setting up Playwright for the end-to-end tier.
+
+Read it with `Read("references/testing-e2e/guide.md")`. Paths inside that guide (`references/`, `rules/`, `scripts/`, `checklists/`, `examples/`) are relative to `references/testing-e2e/`.
+
 ## Related Skills
 
 - `ork:implement`: generates tests during implementation (Phase 5); use `cover` after for deeper coverage
 - `ork:verify`: grades existing tests 0-10; chain: `implement → cover → verify`
-- `testing-unit` / `testing-e2e`: knowledge skills loaded by test-generator agents
+- `testing-unit` and the E2E guide (`references/testing-e2e/guide.md`): knowledge loaded by test-generator agents
 - `ork:commit`: commit generated test files
 
 > **Session recovery (CC 2.1.108+):** After idle periods or interruptions, use `/recap` to restore conversational context alongside checkpoint-resume state. Enabled by default since CC 2.1.110 (even with telemetry disabled).

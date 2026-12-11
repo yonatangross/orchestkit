@@ -42,7 +42,7 @@ function sidebar(dir: string, stopAt?: string): string[] {
 describe("cookbook index matches the sidebar", () => {
   it("lists every workflow recipe, in sidebar order, under its page title", () => {
     const pages = sidebar(DIR, "---By Role---");
-    expect(pages.length).toBeGreaterThanOrEqual(8);
+    expect(pages.length).toBeGreaterThanOrEqual(7); // the demo video recipe left with demo-producer
     expect(cardsUnder("Workflows")).toEqual(
       pages.map((slug) => ({
         title: frontmatterTitle(path.join(DIR, `${slug}.mdx`)),

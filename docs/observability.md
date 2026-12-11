@@ -27,7 +27,7 @@ fires (same model as `lib/telemetry-jsonl`).
 
 ## Inspecting
 
-`/ork:telemetry-inspect` surfaces the coordination layer:
+`/ork:analytics` (telemetry check) surfaces the coordination layer:
 
 - **live counts** (SELECT against `sessions.db`): running sessions, held locks,
   pending worktree links, skill invocations;
@@ -47,6 +47,6 @@ multi-session activity yet) — not an error.
 ## Other telemetry
 
 The per-project telemetry pipeline (`.claude/telemetry/`, `.claude/logs/`,
-`.claude/state/`) is documented by the `/ork:telemetry-inspect` skill itself and
+`.claude/state/`) is documented by the telemetry check of `/ork:analytics` (`skills/analytics/references/telemetry-inspect/guide.md`) and
 `lib/telemetry-schemas.ts` (schema-locked files). Upstream Claude Code OTel
 metrics (`claude_code.*`) are out of scope here.

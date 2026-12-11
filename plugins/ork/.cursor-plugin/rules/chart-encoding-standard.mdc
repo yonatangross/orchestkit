@@ -66,4 +66,4 @@ output ork produced before this standard existed. `/dataviz` upgrades charts; it
 ## Consumers
 
 `visualize-plan` (STEP 4b marks in Risk[3]/Impact[5]/Blast[6]), `playground-visual-standard`
-(§0 dashboard archetype, §10 self-audit gate), `mcp-visual-output`, `multi-surface-render`.
+(§0 dashboard archetype, §10 self-audit gate), glyph (its `mcp-visual-output` guide), `multi-surface-render`.

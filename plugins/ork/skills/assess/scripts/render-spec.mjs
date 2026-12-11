@@ -6,7 +6,7 @@
 //   node render-spec.mjs <spec.json> --check   # validate only, exit 0/1
 //   node render-spec.mjs <spec.json> --json    # round-trip parse, print canonical JSON
 //
-// Zero deps. Used by /ork:explore + /ork:assess for the markdown-fallback path
+// Zero deps. Used by /ork:assess for the markdown-fallback path
 // and as a structural validator before emission. See references/dashboard-spec.md.
 
 import { readFileSync } from 'node:fs'

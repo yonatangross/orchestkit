@@ -98,6 +98,12 @@ If specialists may delegate, keep chains to 3 levels or fewer and flatten indepe
 
 Answer first. Then `State: done n, running n, waiting on you n`, then what needs them, then ranked next steps. Short beats long.
 
+## Migrate mode (was the swarm-migrate skill)
+
+Cross-repo migration swarm: a coordinator and one subagent per repo apply one change from a spec file (`swarm-specs/<name>.yaml`, flags `--dry-run`, `--max-parallel=N`), open GitHub PRs, wait for CI and keep a ledger. Use it for org-wide bumps, codemods or rolling one change out to every repo. Not for one repo (use implement). It uses Bash, Edit, Write, Agent and Monitor, which conduct does not pre-approve, so expect permission prompts.
+
+Read it with `Read("references/swarm-migrate/guide.md")`. Paths inside that guide (`references/`, `rules/`, `scripts/`, `checklists/`, `examples/`) are relative to `references/swarm-migrate/`.
+
 ## References
 
 | File | Read it for |

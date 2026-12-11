@@ -3,7 +3,7 @@
 
 <img src="docs/banner.png" alt="OrchestKit - Stop explaining your stack. Start shipping." width="100%" />
 
-**<!--ork:skills-->51<!--/ork--> skills · <!--ork:agents-->29<!--/ork--> agents · <!--ork:hooks-->10<!--/ork--> hooks**
+**<!--ork:skills-->35<!--/ork--> skills · <!--ork:agents-->29<!--/ork--> agents · <!--ork:hooks-->10<!--/ork--> hooks**
 
 [![Claude Code](https://img.shields.io/badge/Claude_Code-≥2.1.336-7C3AED?style=for-the-badge&logo=anthropic)](https://claude.ai/claude-code)
 [![License](https://img.shields.io/badge/License-MIT-yellow?style=for-the-badge)](./LICENSE)
@@ -66,14 +66,14 @@ Measured 2026-09-08 on pi 0.85, Codex CLI and cursor-agent. Details, commands an
 
 | Host | Skills | Agents | Hooks | Install | Needs |
 |---|---|---|---|---|---|
-| Claude Code | 51 | 29 | 10 | plugin (CLI) | Claude Code 2.1.336 or newer |
-| Cursor | 51 | 29 | not yet (#4004) | plugin (Settings) |  |
+| Claude Code | 35 | 29 | 10 | plugin (CLI) | Claude Code 2.1.336 or newer |
+| Cursor | 35 | 29 | not yet (#4004) | plugin (Settings) |  |
 | Codex | 9 | 4 roles | not yet (#4004) | ork-codex pack |  |
-| Devin | 51 | 29 | 6 of 8 | plugin (git) |  |
+| Devin | 35 | 29 | 6 of 8 | plugin (git) |  |
 | OpenCode | 8 | none | none | skills.sh |  |
-| Muse Code | 51 | none | none | plugin (muse) |  |
-| Pi | 51 | ? | not yet (#4004) | pi manifest |  |
-| Antigravity | 51 | 29 | none | ork-agy plugin |  |
+| Muse Code | 35 | none | none | plugin (muse) |  |
+| Pi | 35 | ? | not yet (#4004) | pi manifest |  |
+| Antigravity | 35 | 29 | none | ork-agy plugin |  |
 
 `?` means not measured yet, never zero. `none` is a measured zero: the host was read and the pack registers nothing there. `not yet` means a tracked issue will bring it. Devin hooks are the hooks.json entries that land on the events Devin fires.
 
@@ -136,7 +136,7 @@ OrchestKit gives Claude **persistent knowledge** of production patterns that wor
 
 | Component | Details |
 |-----------|---------|
-| **<!--ork:skills-->51<!--/ork--> Skills** | Workflows, FastAPI, React 19, testing, security, database design, loaded on-demand with zero overhead |
+| **<!--ork:skills-->35<!--/ork--> Skills** | Workflows, FastAPI, React 19, testing, security, database design, loaded on-demand with zero overhead |
 | **<!--ork:agents-->29<!--/ork--> Agents** | Specialized personas (backend-architect, frontend-dev, security-auditor) — route tasks to the right expert |
 | **<!--ork:hooks-->10<!--/ork--> Hooks** | Harm prevention only: secrets, destructive commands, fetched code, output redaction. No nudges, no injected context |
 
