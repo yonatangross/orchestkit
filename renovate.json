@@ -45,6 +45,86 @@
         "major"
       ],
       "enabled": false
+    },
+    {
+      "description": "Remotion moves on its own, never inside another group: a 4.0 patch removed a Config API and broke 27 releases (#3086). Carried over from the Dependabot remotion group.",
+      "matchManagers": [
+        "bun"
+      ],
+      "matchFileNames": [
+        "orchestkit-demos/**"
+      ],
+      "matchPackageNames": [
+        "remotion",
+        "@remotion/**"
+      ],
+      "groupName": "remotion"
+    },
+    {
+      "description": "vitest and its coverage provider move together, majors too: alone, each leaves the tree with a runner and a provider on different majors (#3976).",
+      "matchManagers": [
+        "bun"
+      ],
+      "matchFileNames": [
+        "orchestkit-demos/**"
+      ],
+      "matchPackageNames": [
+        "vitest",
+        "@vitest/**"
+      ],
+      "groupName": "vitest",
+      "separateMajorMinor": false
+    },
+    {
+      "description": "Remotion 4.x cannot build under TypeScript 7 (#3099). Revisit when Remotion ships TS 7 support.",
+      "matchManagers": [
+        "bun"
+      ],
+      "matchFileNames": [
+        "orchestkit-demos/**"
+      ],
+      "matchPackageNames": [
+        "typescript"
+      ],
+      "matchUpdateTypes": [
+        "major"
+      ],
+      "enabled": false
+    },
+    {
+      "description": "@react-three/fiber peers react and react-dom below 19.3. Remove when fiber supports it.",
+      "matchManagers": [
+        "bun"
+      ],
+      "matchFileNames": [
+        "orchestkit-demos/**"
+      ],
+      "matchPackageNames": [
+        "react",
+        "react-dom"
+      ],
+      "matchUpdateTypes": [
+        "major",
+        "minor"
+      ],
+      "enabled": false
+    },
+    {
+      "description": "Some @remotion packages pin an exact zod. Remove when remotion drops the exact pin.",
+      "matchManagers": [
+        "bun"
+      ],
+      "matchFileNames": [
+        "orchestkit-demos/**"
+      ],
+      "matchPackageNames": [
+        "zod"
+      ],
+      "matchUpdateTypes": [
+        "major",
+        "minor"
+      ],
+      "enabled": false
     }
   ],
   "schedule": [

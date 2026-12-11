@@ -1,0 +1,11 @@
+{
+  "slug": "bun-orchestkit-demos",
+  "source": "docs/build--bun-orchestkit-demos/bun-orchestkit-demos.html",
+  "title": "The demos tree moves to bun.lock",
+  "description": "orchestkit-demos installs with Bun: same 536 packages, the OSV scan in place of npm audit, and the update holds kept in Renovate.",
+  "tags": [
+    "ci",
+    "deps"
+  ],
+  "date": "2026-12-11"
+}

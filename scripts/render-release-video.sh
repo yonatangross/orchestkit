@@ -15,7 +15,7 @@
 # Requires:
 #   - Node.js 22+
 #   - ffmpeg
-#   - orchestkit-demos/ with npm dependencies installed
+#   - orchestkit-demos/ with dependencies installed (bun install --frozen-lockfile)
 
 set -euo pipefail
 

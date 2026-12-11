@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The demos tree moves to bun.lock</title>
+<style>
+  :root { color-scheme: light dark; --bg:#fbfaf7; --fg:#1d1b19; --mut:#6b665f; --line:#d9d4cb; --ok:#1f7a4d; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#161513; --fg:#ece8e1; --mut:#9a948b; --line:#3a3733; --ok:#5fc78f; } }
+  body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.55 system-ui, sans-serif; }
+  main { max-width: 720px; margin: 0 auto; padding: 32px 20px 64px; }
+  h1 { font-size: 1.4rem; margin: 0 0 4px; }
+  .mut { color: var(--mut); } .ok { color: var(--ok); }
+  label { display:block; margin: 24px 0 4px; }
+  select, button { font: inherit; padding: 6px 10px; background: var(--bg); color: var(--fg); border: 1px solid var(--line); border-radius: 4px; }
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 16px; }
+  .box { border: 1px solid var(--line); border-radius: 6px; padding: 12px; }
+  .box h2 { font-size: .95rem; margin: 0 0 6px; }
+  pre { border: 1px solid var(--line); border-radius: 6px; padding: 12px; font-size: .85rem; white-space: pre-wrap; }
+  @media (max-width: 600px) { .cols { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>The demos tree moves to bun.lock</h1>
+  <p class="mut"><code>orchestkit-demos</code> renders the release videos. Its lock changes from npm to Bun; the resolved packages do not.</p>
+  <p class="ok">536 name and version pairs in both locks, no integrity differences.</p>
+  <label for="what">What changes for</label>
+  <select id="what">
+    <option value="install">Installing in CI</option>
+    <option value="audit">The vulnerability gate</option>
+    <option value="updates">Update pull requests</option>
+    <option value="holds">Held versions</option>
+  </select>
+  <div class="cols">
+    <div class="box"><h2>Before</h2><p id="before"></p></div>
+    <div class="box"><h2>After</h2><p id="after"></p></div>
+  </div>
+  <p><button id="copy" type="button">Copy as prompt</button></p>
+  <pre id="prompt" hidden></pre>
+</main>
+<script>
+(function () {
+  var cases = {
+    install: ["npm ci, install scripts run.", "bun install, frozen lockfile, install scripts off. Node still runs the tests and the renderer."],
+    audit: ["npm audit on package-lock.json, moderate and up.", "OSV scan of bun.lock, moderate and up, same allowlist."],
+    updates: ["Dependabot, weekly, with security updates, transitive ones included.", "Renovate, weekly. No automatic fix for a transitive advisory: the scan fails and a person fixes it."],
+    holds: ["TypeScript major, React and zod major and minor held; Remotion and Vitest grouped.", "The same holds and groups, as Renovate rules, checked by a test."]
+  };
+  var sel = document.getElementById("what"), pr = document.getElementById("prompt");
+  function show() {
+    var c = cases[sel.value];
+    document.getElementById("before").textContent = c[0];
+    document.getElementById("after").textContent = c[1];
+    pr.textContent = "Check this part of the orchestkit-demos move to bun.lock, \"" + sel.options[sel.selectedIndex].text + "\": " + c[1];
+  }
+  sel.addEventListener("change", show); show();
+  document.getElementById("copy").addEventListener("click", function () { pr.hidden = false; if (navigator.clipboard) navigator.clipboard.writeText(pr.textContent); });
+})();
+</script>
+</body>
+</html>
