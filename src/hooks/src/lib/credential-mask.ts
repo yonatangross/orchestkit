@@ -69,6 +69,17 @@ function maskKeyBlocks(text: string): string {
 }
 
 /**
+ * The AWS console's CSV: the label is a column header and the value stands rows below it. After that header, every
+ * 40-character base64 word is taken to be a secret key.
+ */
+function maskAwsCsv(text: string): string {
+  const header = /secret access key/i.exec(text);
+  if (!header) return text;
+  const from = header.index + header[0].length;
+  return text.slice(0, from) + text.slice(from).replace(/(?<![A-Za-z0-9/+])[A-Za-z0-9/+]{40}(?![A-Za-z0-9/+=])/g, CREDENTIAL_MASK);
+}
+
+/**
  * A name and its separator, with any legal whitespace (a value may stand on the next line). The value is read
  * separately, and only after a credential name: a match on a harmless name (`https:`) must not consume the text after it.
  * A whitespace run is read once, from the one name before it, so the scan stays linear.
@@ -98,7 +109,7 @@ export function isCredentialName(name: string): boolean {
 export function maskCredentials(text: string): string {
   let out = text;
   for (const re of SHAPES) out = out.replace(re, CREDENTIAL_MASK);
-  out = maskKeyBlocks(out).replace(AWS_SECRET_RE, `$1${CREDENTIAL_MASK}`);
+  out = maskAwsCsv(maskKeyBlocks(out).replace(AWS_SECRET_RE, `$1${CREDENTIAL_MASK}`));
   return maskAssignments(out.replace(URL_PASSWORD_RE, `$1${CREDENTIAL_MASK}$2`));
 }
 
@@ -143,6 +154,12 @@ function isBinary(owner: Record<string, unknown>, key: string): boolean {
   return key === 'blob' || (key === 'data' && (owner.type === 'image' || owner.type === 'audio'));
 }
 
+/** A value that says nothing: absent, a flag or empty. Anything else at a credential key is the credential. */
+function isEmptyValue(value: unknown): boolean {
+  if (value === null || value === undefined || value === '' || typeof value === 'boolean') return true;
+  return typeof value === 'object' && Object.keys(value).length === 0;
+}
+
 function walk(value: unknown, depth: number): unknown {
   if (typeof value === 'string') {
     // JSON is read as JSON first: its keys say which values are credentials, however it is laid out.
@@ -157,8 +174,8 @@ function walk(value: unknown, depth: number): unknown {
   const owner = value as Record<string, unknown>;
   return Object.fromEntries(
     Object.entries(owner).map(([key, item]) => {
-      const secretValue = typeof item === 'number' || (typeof item === 'string' && item !== '' && !NOT_A_SECRET.test(item));
-      if (secretValue && isCredentialName(key)) return [key, CREDENTIAL_MASK];
+      // The whole value goes, whatever it looks like: a word such as "string", a list of keys, an object holding one.
+      if (isCredentialName(key) && !isEmptyValue(item)) return [key, CREDENTIAL_MASK];
       return [key, isBinary(owner, key) ? item : walk(item, depth + 1)];
     }),
   );

@@ -27,7 +27,7 @@ code { font: 13px ui-monospace, Menlo, monospace; word-break: break-all; }
 </table>
 <script>
 const CASES = [
-  { name: "Result with a credential", disk: ["The full text, unredacted, in a 0600 file under the session temp folder", "Nothing"], model: ["Head and tail, token shapes scrubbed, plus the file path; short results untouched", "Credentials masked in a result of any size (except an untruncated result of a tool you exempt yourself), plus: no copy was saved when it is cut"], gone: ["Never deleted by the plugin", "Nothing to delete"] },
+  { name: "Result with a credential", disk: ["The full text, unredacted, in a 0600 file under the session temp folder", "Nothing"], model: ["Head and tail, token shapes scrubbed, plus the file path; short results untouched", "Credentials masked in a short or long result up to the 512 KiB the hook processes (except an untruncated result of a tool you exempt yourself), plus: no copy was saved when it is cut"], gone: ["Never deleted by the plugin", "Nothing to delete"] },
   { name: "Old file left by an earlier version", disk: ["Stays", "Deleted once it is one hour old, at the next due sweep"], model: ["No change", "No change"], gone: ["Never", "1 hour"] },
   { name: "Opt-in stash (ORK_HEADROOM_REVERSIBLE=1), no credential", disk: ["Redacted full text", "Redacted full text"], model: ["Head, tail and a Read pointer", "Head, tail and a Read pointer"], gone: ["Never deleted: the sweep had no caller", "7 days"] },
 ];

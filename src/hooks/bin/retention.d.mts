@@ -6,3 +6,4 @@ export declare function expireFiles(dir: string, maxAgeMs: number, now?: number)
 export declare function sweep(options?: { home?: string; tmpDirs?: string[]; now?: number }): void;
 export declare function sweepIfDue(options?: { home?: string; tmpDirs?: string[]; now?: number }): boolean;
 export declare function within<T>(dir: string, fn: () => T): T | undefined;
+export declare function ensureDirs(root: string, ...parts: string[]): string | null;

@@ -295,6 +295,11 @@ describe('the MCP output transform, through the real runner', CASE_TIMEOUT, () =
     ['an npm token', `token ${NPM}`, NPM],
     ['a Hugging Face token', `use ${HF}`, HF],
     ['a bare AWS secret after its label', `aws_secret ${AWS_SECRET}`, AWS_SECRET],
+    ['an AWS CSV row', `User name,Access key ID,Secret access key\nci,id,${AWS_SECRET}\n`, AWS_SECRET],
+    ['DB_PASS', 'DB_PASS=fixturevalue99', 'fixturevalue99'],
+    ['an Azure AccountKey', 'AccountKey=Zml4dHVyZXZhbHVlOTk=;x=y', 'Zml4dHVyZXZhbHVlOTk'],
+    ['a second cookie', 'Cookie: theme=dark; sessionid=fixturevalue99', 'fixturevalue99'],
+    ['a JSON-escaped quoted password', 'password = \\"correct-horse-9\\"', 'correct-horse-9'],
   ];
 
   it.each(SHAPES)('masks %s at the head and at the tail, and stores none of it', (_name, line, value) => {
@@ -306,6 +311,7 @@ describe('the MCP output transform, through the real runner', CASE_TIMEOUT, () =
     // Each retained end is there, with its mask: an output that dropped both ends would hide the value too.
     const [head, tail] = out.split('[Result truncated');
     expect(head).toContain('[REDACTED:credential]');
+    expect(head).toContain('AAAAAAAAAA');
     expect(tail).toContain('[REDACTED:credential]');
     expect(tail).toContain('AAAAAAAAAA');
     expect(filesUnder(c).filter((f) => readFileSync(f, 'utf8').includes(value))).toEqual([]);
@@ -347,6 +353,33 @@ describe('the MCP output transform, through the real runner', CASE_TIMEOUT, () =
     expect(out[0]).toEqual(blocks[0]);
     expect(out[2]).toEqual(blocks[2]);
     expect((out[1] as { resource: { text: string } }).resource.text).toBe('password=[REDACTED:credential]');
+  });
+
+  // Codex round 3, M1: the scan comes before the empty-text check, and a cut block of an exempt tool is cut from the
+  // masked text.
+  it('masks a resource when every text block is empty', () => {
+    const c = mkCase();
+    const blocks = [{ type: 'text', text: '' }, { type: 'resource', resource: { text: 'password=hunter2hunter2' } }];
+    expect(JSON.stringify(updated(mcp(c, blocks)))).not.toContain('hunter2hunter2');
+    expect(JSON.stringify(updated(mcp(c, blocks)))).toContain('[REDACTED:credential]');
+  });
+
+  it('masks the kept head of an exempt tool whose mixed result gets cut', () => {
+    const c = mkCase();
+    exemptInUserSettings(c, 'mcp__srv__tool');
+    const blocks = [{ type: 'text', text: `password: hunter2hunter2 ${'A'.repeat(6000)}` }, { type: 'image', data: 'aGVsbG8=', mimeType: 'image/png' }];
+    const out = JSON.stringify(updated(run(c, 'posttool/mcp-output-transform', { tool_name: 'mcp__srv__tool', tool_response: blocks })));
+    expect(out).toContain('password: [REDACTED:credential]');
+    expect(out).not.toContain('hunter2hunter2');
+  });
+
+  it('keeps a content array inside a result object as an array', () => {
+    const c = mkCase();
+    const result = { content: [{ type: 'text', text: 'password=hunter2hunter2' }, { type: 'image', data: 'aGVsbG8=', mimeType: 'image/png' }], isError: false };
+    const out = updated(mcp(c, result)) as typeof result;
+    expect(out.content.map((b) => b.type)).toEqual(['text', 'image']);
+    expect(out.content[0].text).toBe('password=[REDACTED:credential]');
+    expect(out.isError).toBe(false);
   });
 
   // M3: the masking comes before the size decision, so a short result, one past the 50K persist threshold and one that
@@ -456,6 +489,18 @@ describe('the MCP output transform, through the real runner', CASE_TIMEOUT, () =
     expect(Date.now() - statSync(victim).mtimeMs).toBeGreaterThan(24 * 3_600_000);
     expect(readFileSync(victim, 'utf8')).toBe('seeded');
     expect(lstatSync(file).isFile()).toBe(true);
+  });
+
+  // Codex round 3, M4: the stash directory is created one level at a time inside its verified parent.
+  it('creates nothing through a linked state directory', () => {
+    const c = mkCase();
+    const elsewhere = join(c.proj, 'elsewhere');
+    mkdirSync(elsewhere);
+    mkdirSync(join(c.home, '.claude', 'state'), { recursive: true });
+    symlinkSync(elsewhere, join(c.home, '.claude', 'state', 'orchestkit'));
+    const out = text(mcp(c, 'D'.repeat(12_000), { ORK_HEADROOM_REVERSIBLE: '1' }));
+    expect(out).toContain('[Result truncated');
+    expect(readdirSync(elsewhere)).toEqual([]);
   });
 
   // M4: the sweep deletes only the plugin's own stash files, under directories that are really where they claim to be.

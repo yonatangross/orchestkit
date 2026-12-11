@@ -82,4 +82,20 @@ describe('lib/credential-mask', () => {
     const out = maskResult('{"pass\\u0077ord":"abc"}');
     expect(out.value).toBe('{"password":"[REDACTED:credential]"}');
   });
+
+  // Codex round 3, M3: at a credential key the whole value goes, whatever it looks like.
+  it.each([
+    ['a type-like string', { password: 'string' }],
+    ['a flag-like string', { client_secret: 'true' }],
+    ['an array', { api_key: ['first-value', 'second-value'] }],
+    ['an object', { token: { value: 'abc' } }],
+    ['a number', { password: 123456 }],
+  ])('masks %s at a credential key', (_name, input) => {
+    const key = Object.keys(input)[0];
+    expect(maskResult(input).value).toEqual({ [key]: '[REDACTED:credential]' });
+  });
+
+  it.each([{ password: null }, { password: '' }, { password: false }, { token: [] }, { token: {} }])('keeps an empty or boolean value: %j', (input) => {
+    expect(maskResult(input).changed).toBe(false);
+  });
 });

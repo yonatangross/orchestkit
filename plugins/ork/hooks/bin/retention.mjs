@@ -94,22 +94,66 @@ export function within(dir, fn) {
   }
 }
 
+/**
+ * `root` resolved, then each of `parts` below it, creating what is missing one level at a time from inside the verified
+ * parent, so nothing is ever created through a link. Returns null when a part is anything but a directory of this user.
+ */
+export function ensureDirs(root, ...parts) {
+  let dir;
+  try {
+    dir = realpathSync(root);
+  } catch {
+    return null;
+  }
+  for (const part of parts) {
+    const there = within(dir, () => {
+      try {
+        mkdirSync(part, { mode: 0o700 });
+      } catch {
+        // Exists, or cannot be made: the check below decides.
+      }
+      return ownDir(part);
+    });
+    if (!there) return null;
+    dir = join(dir, part);
+  }
+  return dir;
+}
+
+/**
+ * Delete `name` (in the bound working directory) if it is still older than `maxAgeMs` once it has been moved aside: a
+ * hook that just refreshed the stash keeps it. The move is atomic, so one process judges one file.
+ */
+function expireStash(name, maxAgeMs, now) {
+  try {
+    const st = lstatSync(name);
+    if (!st.isFile() || now - st.mtimeMs <= maxAgeMs) return false;
+    const aside = `${name.split('.')[0]}.txt.tmp.${randomBytes(8).toString('hex')}`;
+    renameSync(name, aside);
+    if (now - lstatSync(aside).mtimeMs <= maxAgeMs) {
+      try {
+        linkSync(aside, name);
+      } catch {
+        // A new stash took the name meanwhile.
+      }
+      unlinkSync(aside);
+      return false;
+    }
+    unlinkSync(aside);
+    return true;
+  } catch {
+    // Gone or not ours: leave it.
+    return false;
+  }
+}
+
 /** Delete the stash files directly in `dir` older than `maxAgeMs`. Returns how many went. */
 export function expireFiles(dir, maxAgeMs, now = Date.now()) {
   return (
     within(dir, () => {
       let removed = 0;
       for (const name of list('.')) {
-        if (!STASH_NAME.test(name)) continue;
-        try {
-          const st = lstatSync(name);
-          if (st.isFile() && now - st.mtimeMs > maxAgeMs) {
-            unlinkSync(name);
-            removed++;
-          }
-        } catch {
-          // Gone or not ours: leave it.
-        }
+        if (STASH_NAME.test(name) && expireStash(name, maxAgeMs, now)) removed++;
       }
       return removed;
     }) ?? 0
@@ -125,30 +169,22 @@ export function sweep({ home = homedir(), tmpDirs = [...new Set([tmpdir(), ...(p
     for (const name of list(tmp)) {
       if (!name.startsWith('claude-session-')) continue;
       const stash = anchored(tmp, name, 'headroom');
-      if (stash && expireFiles(stash, SECRET_STASH_MAX_AGE_MS, now) > 0) {
-        try {
-          rmdirSync(stash);
-        } catch {
-          // Not empty yet.
-        }
-      }
+      // The emptied directory is left: removing it by path would step outside the verified one.
+      if (stash) expireFiles(stash, SECRET_STASH_MAX_AGE_MS, now);
     }
   }
 }
 
-/** `<home>/.claude/state/orchestkit`, created if missing, or null when a symlink stands anywhere on the way. */
-function stateDir(home) {
-  let dir = realpathSync(home);
-  for (const part of ['.claude', 'state', 'orchestkit']) {
-    dir = join(dir, part);
-    try {
-      mkdirSync(dir);
-    } catch {
-      // Exists.
-    }
-    if (!ownDir(dir)) return null;
+/** Drop the claim only if it is still ours: moved aside first, so the check and the removal are about one file. */
+function releaseClaim(lock, token) {
+  try {
+    const mine = `${lock}.${token}.release`;
+    renameSync(lock, mine);
+    if (readFileSync(mine, 'utf8') !== token) linkSync(mine, lock);
+    unlinkSync(mine);
+  } catch {
+    // Gone already, or another process's claim stands.
   }
-  return dir;
 }
 
 /** A claim left by a killed process is moved aside, which only one process can do, and dropped if it is still old. */
@@ -202,11 +238,7 @@ function claim(dir, now) {
         }
         return true;
       } finally {
-        try {
-          if (readFileSync(lock, 'utf8') === token) unlinkSync(lock);
-        } catch {
-          // Gone already.
-        }
+        releaseClaim(lock, token);
       }
     }) ?? false
   );
@@ -216,7 +248,7 @@ function claim(dir, now) {
 export function sweepIfDue({ home, tmpDirs, now = Date.now() } = {}) {
   try {
     const owner = home ?? homedir();
-    const dir = stateDir(owner);
+    const dir = ensureDirs(owner, '.claude', 'state', 'orchestkit');
     if (!dir || !claim(dir, now)) return false;
     sweep({ home: owner, tmpDirs, now });
     return true;

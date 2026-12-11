@@ -22,12 +22,12 @@
  * the pointer path IS the retrieve mechanism. No new tool/MCP server required.
  */
 
-import { chmodSync, closeSync, constants, fchmodSync, fstatSync, futimesSync, mkdirSync, openSync, realpathSync, renameSync, writeFileSync } from 'node:fs';
+import { chmodSync, closeSync, constants, fchmodSync, fstatSync, futimesSync, openSync, renameSync, writeFileSync } from 'node:fs';
 import { createHash, randomBytes } from 'node:crypto';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { stateRootDir } from './session-state.js';
-import { within } from '../../bin/retention.mjs';
+import { ensureDirs, within } from '../../bin/retention.mjs';
 
 /** Length of the content-address hash prefix (hex chars). */
 export const HASH_LEN = 12;
@@ -75,8 +75,8 @@ export function stashOriginal(redactedText: string, home: string = homedir()): S
 
   // Owner only: the text is a tool result. Everything below happens inside the directory itself (bin/retention.mjs
   // within): a link on the way, or a swap of the path, ends in a throw and the caller's lossy truncation.
-  mkdirSync(getHeadroomDir(home), { recursive: true, mode: 0o700 });
-  const dir = join(realpathSync(home), '.claude', 'state', 'orchestkit', 'headroom');
+  const dir = ensureDirs(home, '.claude', 'state', 'orchestkit', 'headroom');
+  if (dir === null) throw new Error('headroom directory is not a plain directory of this user');
   const written = within(dir, () => {
     chmodSync('.', 0o700);
     if (refreshStash(name)) return false;

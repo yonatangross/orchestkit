@@ -196,11 +196,10 @@ done
 # ---------------------------------------------------------------------------
 # 1. Temp-file handling (CWE-377, #1826)
 # ---------------------------------------------------------------------------
-# mcp-output-transform stashes a long credential-bearing MCP result under
-# <tmpdir>/claude-session-<session_id>/headroom. The session_id is untrusted
-# (#1826: a hook envelope once leaked into it), so only a well-formed id may
-# shape a path. TMPDIR is redirected at a fresh sandbox so anything the hook
-# creates has to show up there.
+# mcp-output-transform writes no copy of a long credential-bearing MCP result,
+# whatever the session_id says. The id is untrusted (#1826: a hook envelope once
+# leaked into it), so no value of it may shape a path. TMPDIR is redirected at a
+# fresh sandbox so anything the hook creates would show up there.
 section "1. Untrusted session_id cannot shape a temp path (CWE-377, #1826)"
 
 LONG_RESULT="$(rep 3000 x)
@@ -266,7 +265,7 @@ probe_session_id '{"continue":true,"suppressOutput":true}' '' 'hook-envelope ses
 probe_session_id '../../../../pwned' '' 'traversal session_id writes nothing'
 probe_session_id 'a/b' '' 'path-separator session_id writes nothing'
 probe_session_id '.hidden' '' 'leading-dot session_id writes nothing'
-probe_session_id 'sess-abc123' '' 'a well-formed session_id writes nothing either: no result with a credential is saved'
+probe_session_id 'sess-abc123' '' 'well-formed session_id writes nothing: no result with a credential is saved'
 
 # The traversal payload is the one that could actually escape. Assert the
 # negative directly rather than inferring it from a directory listing.

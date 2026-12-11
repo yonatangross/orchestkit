@@ -307,9 +307,10 @@ function stringifyOutput(output: unknown): string | null {
   }
 }
 
-/** A block list that holds something other than text: an image, a resource, a link. */
+/** A block list that holds something other than text (an image, a resource), bare or as a result's `content`. */
 function isMixedResult(output: unknown): boolean {
-  return Array.isArray(output) && output.some((block) => (block as { type?: unknown } | null)?.type !== 'text');
+  const blocks = Array.isArray(output) ? output : (output as { content?: unknown } | null)?.content;
+  return Array.isArray(blocks) && blocks.some((block) => (block as { type?: unknown } | null)?.type !== 'text');
 }
 
 /** The same structure with `fn` applied to every `text` string in it. */
@@ -363,8 +364,11 @@ export function mcpOutputTransform(input: HookInput, ctx: HookContext = NOOP_CTX
   const rawOutput = input.tool_response ?? input.tool_output ?? input.tool_result;
   const outputStr = stringifyOutput(rawOutput);
 
+  // Scanned before anything else: a result whose top-level text is empty can still carry text in a resource.
+  const scanned = maskResult(rawOutput);
+
   // Nothing to transform
-  if (!outputStr || outputStr.length === 0) {
+  if (!isMixedResult(rawOutput) && !scanned.changed && (!outputStr || outputStr.length === 0)) {
     return outputSilentSuccess();
   }
 
@@ -373,14 +377,13 @@ export function mcpOutputTransform(input: HookInput, ctx: HookContext = NOOP_CTX
   // (likely _meta["anthropic/maxResultSizeChars"]). Don't re-truncate.
   // Best-effort: also check _meta directly (works if CC passes it through).
   const metaResultSize = extractMetaResultSize(rawOutput);
-  const ccKeptLargeResult = metaResultSize != null || outputStr.length > CC_PERSIST_THRESHOLD;
+  const ccKeptLargeResult = metaResultSize != null || (outputStr ?? '').length > CC_PERSIST_THRESHOLD;
 
   // Phase 1: credentials, then PII. Both run before any size decision, so a short result, one past the persist
   // threshold and one that declares its own size are masked too.
   // #3951: an exempt tool skips both in what the model sees (its output must stay usable); truncation is unchanged.
   const redactionExempt = redactExemptTools([input.cwd, process.env.CLAUDE_PROJECT_DIR]).has(toolName);
-  // Scanned once, in every text the result carries: the same scan decides what is masked and whether to write anything.
-  const scanned = maskResult(rawOutput);
+  // One scan, of every text the result carries: it decides what is masked and whether to write anything.
   const secretBearing = scanned.changed;
   const safe = redactionExempt ? rawOutput : scanned.value;
   const redact = (value: string) => (redactionExempt ? { text: value, redactionCount: 0 } : redactPII(value));
@@ -400,9 +403,10 @@ export function mcpOutputTransform(input: HookInput, ctx: HookContext = NOOP_CTX
       redactionCount += done.redactionCount;
       if (ccKeptLargeResult || done.text.length <= DEFAULT_TRUNCATION_THRESHOLD) return done.text;
       truncated = true;
-      return truncateOutput(done.text, true).text;
+      // Cut from the masked text: an exempt tool's block was not masked above, and the kept ends are shown.
+      return truncateOutput(redactionExempt ? String(maskResult(done.text).value) : done.text, true).text;
     });
-    originalLength = outputStr.length;
+    originalLength = (outputStr ?? '').length;
     finalLength = JSON.stringify(final).length;
     if (!truncated && redactionCount === 0 && JSON.stringify(final) === JSON.stringify(rawOutput)) {
       return outputSilentSuccess();
