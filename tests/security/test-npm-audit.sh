@@ -231,30 +231,39 @@ expect_classification yes canary_audit_fails_on_known_advisory "canary: the audi
 # Runs in every mode, before the npm dispatch, over every tracked bun.lock: npm
 # audit reads package-lock.json only, so without this a tree that moved to
 # bun.lock would pass the local suite and the pre-push hook unread. With no
-# scanner on the machine the pinned, checksum-checked release is fetched; if
-# that fails the audit fails (cannot audit is never a pass).
+# scanner on the machine the pinned, checksum-checked release is fetched into a
+# fresh private directory every run; if that fails the audit fails (cannot audit
+# is never a pass).
 bun_lock_scan() {
-  local scanner="${ORK_OSV_SCANNER:-}" dest level="$LEVEL"
-  # No tracked bun.lock, nothing to read. A git error is not "no locks".
+  local scanner="${ORK_OSV_SCANNER:-}" dest="" level="$LEVEL" rc=0
+  # The tracked bun.lock files come from git. With no git metadata (a tarball, a
+  # copied tree) they cannot be listed, and "cannot list" is not "no locks".
   local locks
-  if git -C "$PROJECT_ROOT" rev-parse --is-inside-work-tree > /dev/null 2>&1; then
-    locks="$(git -C "$PROJECT_ROOT" ls-files '*bun.lock')" || return 2
-  else
-    return 0
+  if ! git -C "$PROJECT_ROOT" rev-parse --is-inside-work-tree > /dev/null 2>&1; then
+    echo "  bun.lock trees: cannot list the tracked bun.lock files (no git metadata at $PROJECT_ROOT), failing closed" >&2
+    return 2
   fi
+  locks="$(git -C "$PROJECT_ROOT" ls-files '*bun.lock')" || return 2
   [[ -n "$locks" ]] || return 0
   if [[ -z "$scanner" ]]; then
     scanner="$(command -v osv-scanner || true)"
   fi
   if [[ -z "$scanner" ]]; then
-    dest="${RUNNER_TEMP:-${TMPDIR:-/tmp}}/osv-scanner-bin"
-    [[ -x "$dest/osv-scanner" ]] \
-      || bash "$PROJECT_ROOT/.github/scripts/install-osv-scanner.sh" "$dest" || return 2
+    # Never reuse a binary from a fixed path: under a shared /tmp anyone could
+    # have put it there. A new 0700 directory, a verified download, removed after.
+    dest="$(mktemp -d "${RUNNER_TEMP:-${TMPDIR:-/tmp}}/osv-scanner-bin.XXXXXX")" || return 2
+    chmod 700 "$dest" || { rm -rf "$dest"; return 2; }
+    if ! bash "$PROJECT_ROOT/.github/scripts/install-osv-scanner.sh" "$dest"; then
+      rm -rf "$dest"
+      return 2
+    fi
     scanner="$dest/osv-scanner"
   fi
   [[ "$level" == "info" ]] && level="low"
   ORK_OSV_SCANNER="$scanner" bash "$PROJECT_ROOT/.github/scripts/osv-bun-locks.sh" \
-    --level "$level" --allowlist "$ALLOWLIST" --prove-red
+    --level "$level" --allowlist "$ALLOWLIST" --prove-red || rc=$?
+  [[ -z "$dest" ]] || rm -rf "$dest"
+  return "$rc"
 }
 BUN_RC=0
 bun_lock_scan || BUN_RC=$?

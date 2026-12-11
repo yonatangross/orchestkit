@@ -21,10 +21,13 @@ make_repo() {
     cp "$REPO_ROOT/tests/security/test-npm-audit.sh" "$r/tests/security/"
     cp "$REPO_ROOT/tests/fixtures/test-helpers.sh" "$r/tests/fixtures/"
     cp "$REPO_ROOT/.github/scripts/audit-gate.sh" "$REPO_ROOT/.github/scripts/npm-audit-with-retry.sh" \
-        "$REPO_ROOT/.github/scripts/audit-whole-tree.sh" "$r/.github/scripts/"
+        "$REPO_ROOT/.github/scripts/audit-whole-tree.sh" "$REPO_ROOT/.github/scripts/install-osv-scanner.sh" \
+        "$r/.github/scripts/"
     cat > "$r/.github/scripts/osv-bun-locks.sh" <<'STUB'
 #!/usr/bin/env bash
 echo "osv-stub $*" >> "${OSV_STUB_LOG:?}"
+# Run the scanner the caller chose, so a test can see which binary that was.
+"${ORK_OSV_SCANNER:?}" > /dev/null 2>&1 || true
 exit "${OSV_STUB_RC:-0}"
 STUB
     local d
@@ -69,5 +72,34 @@ done
 rm "$TMP/bun/.github/scripts/osv-bun-locks.sh"
 rc="$(audit "$TMP/bun" change 0)"
 check "a missing scan script with a bun.lock tracked fails" "$([[ "$rc" != 0 ]] && echo red || echo green)" red
+
+
+# No git metadata: the tracked locks cannot be listed, and that is not "no locks".
+# The scan would be clean here (stub exit 0), so only the missing listing can fail it.
+cp -R "$TMP/bun" "$TMP/nogit"
+rm -rf "$TMP/nogit/.git"
+cp "$TMP/nobun/.github/scripts/osv-bun-locks.sh" "$TMP/nogit/.github/scripts/"
+rc="$(GIT_CEILING_DIRECTORIES="$TMP" audit "$TMP/nogit" whole 0)"
+check "no git metadata fails the audit"        "$([[ "$rc" != 0 ]] && echo red || echo green)" red
+check "no git metadata names the cause"        "$(grep -c 'cannot list the tracked bun.lock files' "$TMP/nogit/out.log" || true)" 1
+
+# No scanner on PATH: a binary already sitting at the old predictable fallback
+# path must never run. The download is pointed at a missing file, so the fresh
+# private install fails and the audit must fail with it.
+make_repo "$TMP/plant" yes
+PLANT_TMP="$TMP/shared-tmp"
+mkdir -p "$PLANT_TMP/osv-scanner-bin" "$TMP/pathbin"
+printf '#!/usr/bin/env bash\ntouch "%s/PLANTED_RAN"\n' "$TMP" > "$PLANT_TMP/osv-scanner-bin/osv-scanner"
+chmod 755 "$PLANT_TMP/osv-scanner-bin/osv-scanner"
+for tool in jq git; do ln -sf "$(command -v "$tool")" "$TMP/pathbin/$tool"; done
+rc=0
+( cd "$TMP/plant" && env -u GITHUB_EVENT_NAME -u GITHUB_BASE_REF -u ORK_AUDIT_MODE -u ORK_AUDIT_BASE -u NPM_AUDIT_LEVEL \
+    -u ORK_OSV_SCANNER -u RUNNER_TEMP -u GITHUB_PATH PATH="$TMP/pathbin:/usr/bin:/bin" TMPDIR="$PLANT_TMP" \
+    ORK_AUDIT_WRAPPER="$TMP/plant/npm-stub.sh" OSV_STUB_LOG="$TMP/plant/osv.log" OSV_STUB_RC=0 \
+    ORK_OSV_DOWNLOAD_URL="file://$TMP/no-such-release" \
+    bash tests/security/test-npm-audit.sh > "$TMP/plant/out.log" 2>&1 ) || rc=$?
+check "a planted fallback binary is not run"   "$([[ -e "$TMP/PLANTED_RAN" ]] && echo ran || echo not-run)" not-run
+check "a failed private install fails"         "$([[ "$rc" != 0 ]] && echo red || echo green)" red
+check "the private install dir is removed"     "$(find "$PLANT_TMP" -maxdepth 1 -name 'osv-scanner-bin.*' | wc -l | tr -d ' ')" 0
 
 exit "$FAILED"
