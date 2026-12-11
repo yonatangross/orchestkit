@@ -69,10 +69,6 @@ All results are **synthesized** into a single structured review.
 
 Each agent receives the full diff plus relevant skill context. All five agents work in parallel.
 
-<Callout type="info">
-The `pr-size-warning` hook fires immediately when it counts 420 changed lines. It injects a note into the review context: "Large PR (420 lines). Consider whether this should have been split into smaller PRs." This note appears in the final review output.
-</Callout>
-
 ---
 
 ## Step 3: Review Results
@@ -150,9 +146,6 @@ DESIGN (backend-system-architect)
        to the payment resource: /payments/{payment_id}
 
 ------------------------------------------------------
-
-PR SIZE WARNING: 420 lines across 9 files. Consider splitting
-webhook handling into a separate PR for easier review.
 ```
 
 ---
