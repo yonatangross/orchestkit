@@ -22,12 +22,9 @@
  *
  * Transforms MCP tool outputs before Claude sees them:
  * 1. Token-saving truncation: large results are head+tail truncated
- * 2. PII redaction: emails and phone numbers replaced with [REDACTED],
- *    skippable per tool via ORK_MCP_REDACT_EXEMPT_TOOLS (#3951)
- * 3. Credential-bearing truncated results (#4510): the FULL result is
- *    stashed to a 0600 file under the session temp dir and the banner
- *    carries only the path, so presigned URLs etc. stay usable without a
- *    secret entering the transcript
+ * 2. PII redaction: emails and phone numbers replaced with [REDACTED]
+ * 3. Credentials are masked in every result, and one that carried any is
+ *    never written to disk. No setting turns either redaction off
  *
  * CC 2.1.91 integration — "Trust CC's decision" heuristic:
  * CC strips _meta from tool_output before passing to hooks, so we can't
@@ -37,8 +34,7 @@
  *     We skip truncation to avoid defeating CC's decision.
  *   - Results 2K–50K: Our token-saving truncation applies.
  *   - Results <= 2K: No truncation needed.
- * PII redaction always runs regardless of size, unless the tool is listed in
- * ORK_MCP_REDACT_EXEMPT_TOOLS (#3951).
+ * Masking and PII redaction always run, whatever the size.
  * Best-effort _meta extraction kept as fallback (costs nothing if absent).
  *
  * Returns `updatedToolOutput` to replace the original result (the deprecated
@@ -53,7 +49,8 @@ import { outputSilentSuccess } from '../lib/common.js';
 import { bufferWrite } from '../lib/analytics-buffer.js';
 import { join } from 'node:path';
 import { NOOP_CTX } from '../lib/context.js';
-import { stashOriginal, buildPointer, stashSecretResult, buildSecretPointer } from '../lib/headroom-store.js';
+import { stashOriginal, buildPointer } from '../lib/headroom-store.js';
+import { holdsSecret, maskCredentials, maskResult } from '../lib/credential-mask.js';
 
 // -----------------------------------------------------------------------------
 // Configuration
@@ -78,40 +75,6 @@ const DEFAULT_TRUNCATION_THRESHOLD =
  */
 function headroomReversibleEnabled(): boolean {
   return process.env.ORK_HEADROOM_REVERSIBLE === '1';
-}
-
-/** Shared empty set so the common (unset) path allocates nothing. */
-const EMPTY_EXEMPT_SET: ReadonlySet<string> = new Set<string>();
-
-/**
- * #3951: per-tool exemption from Phase 1 PII redaction.
- *
- * `EMAIL_RE` and `PHONE_RE` are shape-based, and some identifiers are PII-shaped
- * by construction: a WhatsApp JID is `<digits>@c.us` (email-shaped) and a linked
- * device id is `<15 digits>@lid` (phone-shaped). A messaging server's own
- * session-status tool therefore had its OWN account id rewritten to
- * `[REDACTED_EMAIL]` before the model ever saw it, so a protocol that must target
- * the account's own chat could not resolve its target at all (measured live on
- * alpha.85, 2026-09-06; behaviour dates from #2552).
- *
- * `ORK_MCP_REDACT_EXEMPT_TOOLS` is a comma-separated list of FULL tool names
- * (`mcp__<server>__<tool>`). Matching is exact, never by prefix: a tool whose name
- * is a prefix of an exempt one is not exempt, so exempting one status tool cannot
- * silently exempt a whole server. Truncation (Phase 2) is unaffected — an exempt
- * tool is still truncated, and every other tool on the server still redacts.
- *
- * Read at call time (not module load) so it can flip within a session and so
- * tests can set it per-case.
- */
-function redactExemptTools(): ReadonlySet<string> {
-  const raw = process.env.ORK_MCP_REDACT_EXEMPT_TOOLS;
-  if (!raw) return EMPTY_EXEMPT_SET;
-  return new Set(
-    raw
-      .split(',')
-      .map((name) => name.trim())
-      .filter((name) => name.length > 0),
-  );
 }
 
 /**
@@ -139,7 +102,8 @@ const TAIL_CHARS = 600;
  * Email: standard addr-spec per RFC 5321, no IP literals or quoted strings.
  * Intentionally narrow to avoid false positives on code identifiers.
  */
-const EMAIL_RE = /\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g;
+// Bounded and anchored at the start of a run, so a long run of address characters is read once, not once per position.
+const EMAIL_RE = /(?<![A-Za-z0-9._%+-])[A-Za-z0-9._%+-]{1,64}@(?:[A-Za-z0-9-]{1,63}\.){1,8}[A-Za-z]{2,24}\b/g;
 
 /**
  * Phone: international (+1-234-567-8901) and US domestic (234-567-8901, (234) 567-8901).
@@ -157,69 +121,6 @@ const EMAIL_RE = /\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g;
  */
 const PHONE_RE =
   /(?<!\d)(?:\+\d{1,3}[-.\s]?\(?\d{3}\)?[-.\s]?\d{3}[-.\s]?\d{4}|\(\d{3}\)[-.\s]?\d{3}[-.\s]?\d{4}|\d{3}[-.\s]\d{3}[-.\s]\d{4})\b/g;
-
-// -----------------------------------------------------------------------------
-// Secret heuristics (#2264 finding #1, extended by #4510: credential-bearing
-// results go to a 0600 session file, never to the default-perms stash)
-// -----------------------------------------------------------------------------
-
-/**
- * High-confidence secret shapes. A match routes the FULL result to a 0600
- * file under the session temp dir (#4510) instead of lossy truncation or
- * the default-umask headroom stash, and scrubs the head/tail that reaches
- * the transcript via `scrubSecrets`.
- *
- * Deliberately narrow (distinctive prefixes / structures) to avoid false
- * positives that would detour benign output into the credential path.
- */
-const SECRET_PATTERNS: readonly RegExp[] = [
-  /\bAKIA[0-9A-Z]{16}\b/,                                  // AWS access key id
-  /\bASIA[0-9A-Z]{16}\b/,                                  // AWS temp access key id
-  /\bsk-[A-Za-z0-9_-]{20,}\b/,                             // OpenAI / Anthropic-style
-  /\bgh[pousr]_[A-Za-z0-9]{36,}\b/,                        // GitHub PAT / OAuth / refresh
-  /\bxox[baprs]-[A-Za-z0-9-]{10,}\b/,                      // Slack token
-  /\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\b/, // JWT
-  /-----BEGIN (?:RSA |EC |OPENSSH |DSA |PGP )?PRIVATE KEY-----/,    // PEM private key
-  /\b(?:authorization|bearer)\b\s*[:=]?\s*[A-Za-z0-9._-]{20,}/i,    // Authorization: Bearer …
-];
-
-/**
- * True if the text contains anything that looks like a credential. Conservative:
- * a false negative (miss a weird secret) degrades to the old lossy behaviour;
- * a false positive only detours that one output to the 0600 session file.
- */
-export function looksSecretBearing(text: string): boolean {
-  return SECRET_PATTERNS.some((re) => re.test(text));
-}
-
-/**
- * Credential-bearing `name=value` / `name: "value"` pairs (#4510 reviewer
- * pass): SECRET_PATTERNS anchors on key ids and token prefixes, but the
- * VALUE of `X-Amz-Security-Token` or `X-Amz-Signature` is itself the
- * credential, and presigned URLs carry them verbatim. This list is wider
- * than the detection list on purpose: it only ever runs inside
- * scrubSecrets, which is reached exclusively on output already classified
- * secret-bearing, so a wider net cannot mask benign traffic. Group 1 is
- * the key plus its separator and is kept; only the value is masked.
- */
-const CREDENTIAL_PARAM_RE =
-  /\b((?:x-amz-security-token|x-amz-signature|x-amz-credential|x-amz-content-sha256|x-goog-security-token|x-goog-signature|x-goog-credential|security[_-]?token|session[_-]?token|access[_-]?token|signature|sig)["']?\s*[=:]\s*["']?)[^\s"'&},]+/gi;
-
-/**
- * Remove every secret-shaped span from text (#4510). Runs on the WHOLE
- * secret-bearing result before head/tail are sliced, so a credential that
- * straddles the 1200-char or tail boundary cannot leak a partial match.
- * The full verbatim result lives in the 0600 session file; the transcript
- * only ever sees this scrubbed view.
- */
-function scrubSecrets(text: string): string {
-  let out = text;
-  for (const re of SECRET_PATTERNS) {
-    const flags = re.flags.includes('g') ? re.flags : `${re.flags}g`;
-    out = out.replace(new RegExp(re.source, flags), '[REDACTED:credential]');
-  }
-  return out.replace(CREDENTIAL_PARAM_RE, '$1[REDACTED:credential]');
-}
 
 // -----------------------------------------------------------------------------
 // Hook Metadata
@@ -277,16 +178,20 @@ function extractMetaResultSize(output: unknown): number | null {
 }
 
 /**
- * Truncate text preserving head and tail with a truncation notice.
- *
- * `fullText` is the pre-redaction result, used only for the #4510
- * secret-bearing stash, which must be byte-exact to stay usable (a PII
- * rewrite inside a presigned URL would break it).
+ * True if the text carries anything credential-shaped (lib/credential-mask.ts). Such a result is masked and never
+ * written to disk.
+ */
+export function looksSecretBearing(text: string): boolean {
+  return holdsSecret(text);
+}
+
+/**
+ * Truncate text preserving head and tail with a truncation notice. `text` is already masked; `secretBearing` says the
+ * result carried a credential, so no copy of it may be written.
  */
 function truncateOutput(
   text: string,
-  sessionId: string,
-  fullText: string = text,
+  secretBearing: boolean,
 ): { text: string; originalLength: number; truncated: boolean; stashHash?: string } {
   const originalLength = text.length;
 
@@ -298,37 +203,17 @@ function truncateOutput(
   const tail = text.slice(-TAIL_CHARS);
   const truncatedLength = HEAD_CHARS + TAIL_CHARS;
 
-  // #4510 (secret-bearing results): lossy truncation destroys credential-
-  // carrying output (a presigned S3 URL is cut mid X-Amz-Security-Token and
-  // any field below the cut is lost), and the headroom stash must not hold
-  // credentials under a default-umask dir. Instead the FULL original goes
-  // to a 0600 file under the session temp dir and the banner carries only
-  // the path. The emitted head/tail is scrubbed so no credential fragment
-  // reaches the transcript. Runs unconditionally, flag-independent: the
-  // stash file is the recovery path, so it cannot wait on
-  // ORK_HEADROOM_REVERSIBLE. Best-effort: a failed write falls through to
-  // the reversible/lossy paths below.
-  if (looksSecretBearing(text)) {
-    try {
-      const { hash, path } = stashSecretResult(fullText, sessionId);
-      const pointer = buildSecretPointer({
-        originalLen: originalLength,
-        keptLen: truncatedLength,
-        path,
-      });
-      // Scrub the WHOLE result before slicing: a credential straddling the
-      // head or tail boundary would otherwise survive as an unmasked
-      // fragment (#4510 reviewer pass).
-      const scrubbed = scrubSecrets(text);
-      return {
-        text: `${scrubbed.slice(0, HEAD_CHARS)}\n\n${pointer}\n\n${scrubbed.slice(-TAIL_CHARS)}`,
-        originalLength,
-        truncated: true,
-        stashHash: hash,
-      };
-    } catch {
-      // fall through to reversible/lossy handling
-    }
+  // A result that carried a credential is never written to disk, in any mode: no 0600 copy, no reversible stash. The
+  // text was masked before this point, so the head and tail hold no fragment of it.
+  if (secretBearing) {
+    const notice =
+      `\n\n[Result truncated from ${originalLength} chars to ${truncatedLength} chars. It matches a credential pattern, ` +
+      'so no copy of the full text was saved. Run the tool again with a narrower request if you need the rest.]\n\n';
+    return {
+      text: head + notice + tail,
+      originalLength,
+      truncated: true,
+    };
   }
 
   // #2264: reversible mode — stash the full (already-redacted) original and emit
@@ -336,11 +221,8 @@ function truncateOutput(
   // write throws (disk full, perms), fall through to lossy truncation rather than
   // failing the hook — a result is always returned.
   //
-  // Secret-bearing results never reach this branch: the #4510 path above
-  // already handled them, and the looksSecretBearing guard stays as
-  // defence-in-depth so a failed 0600 write degrades to lossy, never to the
-  // default-perms stash.
-  if (headroomReversibleEnabled() && !looksSecretBearing(text)) {
+  // Secret-bearing results never reach this branch. The stash is deleted after 7 days (bin/retention.mjs).
+  if (headroomReversibleEnabled()) {
     try {
       const { hash, path } = stashOriginal(text);
       const pointer = buildPointer({ originalLen: originalLength, keptLen: truncatedLength, path });
@@ -386,6 +268,21 @@ function stringifyOutput(output: unknown): string | null {
   }
 }
 
+/** A block list that holds something other than text (an image, a resource), bare or as a result's `content`. */
+function isMixedResult(output: unknown): boolean {
+  const blocks = Array.isArray(output) ? output : (output as { content?: unknown } | null)?.content;
+  return Array.isArray(blocks) && blocks.some((block) => (block as { type?: unknown } | null)?.type !== 'text');
+}
+
+/** The same structure with `fn` applied to every `text` string in it. */
+function mapText(value: unknown, fn: (text: string) => string): unknown {
+  if (Array.isArray(value)) return value.map((item) => mapText(item, fn));
+  if (value === null || typeof value !== 'object') return value;
+  return Object.fromEntries(
+    Object.entries(value).map(([key, item]) => [key, key === 'text' && typeof item === 'string' ? fn(item) : mapText(item, fn)]),
+  );
+}
+
 // -----------------------------------------------------------------------------
 // Analytics Logging
 // -----------------------------------------------------------------------------
@@ -428,8 +325,11 @@ export function mcpOutputTransform(input: HookInput, ctx: HookContext = NOOP_CTX
   const rawOutput = input.tool_response ?? input.tool_output ?? input.tool_result;
   const outputStr = stringifyOutput(rawOutput);
 
+  // Scanned before anything else: a result whose top-level text is empty can still carry text in a resource.
+  const scanned = maskResult(rawOutput);
+
   // Nothing to transform
-  if (!outputStr || outputStr.length === 0) {
+  if (!isMixedResult(rawOutput) && !scanned.changed && (!outputStr || outputStr.length === 0)) {
     return outputSilentSuccess();
   }
 
@@ -438,37 +338,54 @@ export function mcpOutputTransform(input: HookInput, ctx: HookContext = NOOP_CTX
   // (likely _meta["anthropic/maxResultSizeChars"]). Don't re-truncate.
   // Best-effort: also check _meta directly (works if CC passes it through).
   const metaResultSize = extractMetaResultSize(rawOutput);
-  const ccKeptLargeResult = metaResultSize != null || outputStr.length > CC_PERSIST_THRESHOLD;
+  const ccKeptLargeResult = metaResultSize != null || (outputStr ?? '').length > CC_PERSIST_THRESHOLD;
 
-  // Phase 1: PII redaction (runs regardless of size, unless this tool is exempt)
-  // #3951: an exempt tool skips redaction entirely; truncation below is unchanged.
-  const redactionExempt = redactExemptTools().has(toolName);
-  const { text: redacted, redactionCount } = redactionExempt
-    ? { text: outputStr, redactionCount: 0 }
-    : redactPII(outputStr);
+  // Phase 1: credentials, then PII. Both run before any size decision, so a short result, one past the persist
+  // threshold and one that declares its own size are masked too.
+  // One scan, of every text the result carries: it decides what is masked and whether to write anything.
+  let secretBearing = scanned.changed;
+  const safe = scanned.value;
 
-  // Phase 2: Truncation (skip if CC explicitly kept a large result)
-  let final: string;
+  let final: unknown;
   let originalLength: number;
-  let truncated: boolean;
+  let finalLength: number;
+  let truncated = false;
+  let redactionCount = 0;
   let stashHash: string | undefined;
 
-  if (ccKeptLargeResult) {
-    // CC decided this result needs to be large — respect that decision
-    final = redacted;
-    originalLength = redacted.length;
-    truncated = false;
+  if (isMixedResult(rawOutput)) {
+    // Blocks that are not text must survive, so the structure is kept: each string is redacted where it stands and an
+    // over-long text block is cut, with no stash.
+    final = mapText(safe, (value) => {
+      const done = redactPII(value);
+      redactionCount += done.redactionCount;
+      if (ccKeptLargeResult || done.text.length <= DEFAULT_TRUNCATION_THRESHOLD) return done.text;
+      truncated = true;
+      return truncateOutput(done.text, true).text;
+    });
+    originalLength = (outputStr ?? '').length;
+    finalLength = JSON.stringify(final).length;
+    if (!truncated && redactionCount === 0 && JSON.stringify(final) === JSON.stringify(rawOutput)) {
+      return outputSilentSuccess();
+    }
   } else {
-    ({ text: final, originalLength, truncated, stashHash } = truncateOutput(
-      redacted,
-      input.session_id || '',
-      outputStr,
-    ));
-  }
-
-  // Skip if no transformation was applied
-  if (!truncated && redactionCount === 0) {
-    return outputSilentSuccess();
+    // The blocks are joined into one text, and that is what a stash holds: scan it as one, for a credential split
+    // across two of them.
+    const joined = stringifyOutput(safe) ?? '';
+    const whole = maskCredentials(joined);
+    secretBearing ||= whole !== joined;
+    const done = redactPII(whole);
+    redactionCount = done.redactionCount;
+    final = done.text;
+    originalLength = done.text.length;
+    if (!ccKeptLargeResult && done.text.length > DEFAULT_TRUNCATION_THRESHOLD) {
+      const cut = truncateOutput(done.text, secretBearing);
+      ({ text: final, originalLength, truncated, stashHash } = cut);
+    }
+    finalLength = String(final).length;
+    if (!truncated && redactionCount === 0 && final === outputStr) {
+      return outputSilentSuccess();
+    }
   }
 
   // Log the transformation
@@ -477,14 +394,14 @@ export function mcpOutputTransform(input: HookInput, ctx: HookContext = NOOP_CTX
     tool_name: toolName,
     session_id: input.session_id || '',
     original_length: originalLength,
-    final_length: final.length,
+    final_length: finalLength,
     truncated,
     pii_redactions: redactionCount,
   });
 
   ctx.log(
     'mcp-output-transform',
-    `Transformed ${toolName}: ${originalLength}→${final.length} chars, ${redactionCount} PII redactions` +
+    `Transformed ${toolName}: ${originalLength}→${finalLength} chars, ${redactionCount} PII redactions` +
       (stashHash ? `, reversible stash ${stashHash}` : ''),
     truncated || redactionCount > 0 ? 'info' : 'debug',
   );

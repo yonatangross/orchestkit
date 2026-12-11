@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A CI gate that ran itself when a test imported it</title>
+<style>
+  :root { color-scheme: light dark; --bg:#fbfaf7; --fg:#1d1b19; --mut:#6b665f; --line:#d9d4cb; --ok:#1f7a4d; --bad:#a3341f; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#161513; --fg:#ece8e1; --mut:#9a948b; --line:#3a3733; --ok:#5fc78f; --bad:#f08a75; } }
+  body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.55 system-ui, sans-serif; }
+  main { max-width: 720px; margin: 0 auto; padding: 32px 20px 64px; }
+  h1 { font-size: 1.4rem; margin: 0 0 4px; }
+  .mut { color: var(--mut); }
+  label { display:block; margin: 24px 0 4px; }
+  select, button { font: inherit; padding: 6px 10px; background: var(--bg); color: var(--fg); border: 1px solid var(--line); border-radius: 4px; }
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 16px; }
+  .box { border: 1px solid var(--line); border-radius: 6px; padding: 12px; }
+  .box h2 { font-size: .95rem; margin: 0 0 6px; }
+  .ok { color: var(--ok); } .bad { color: var(--bad); }
+  pre { border: 1px solid var(--line); border-radius: 6px; padding: 12px; overflow-x: auto; font-size: .85rem; white-space: pre-wrap; }
+  @media (max-width: 600px) { .cols { grid-template-columns: 1fr; } }
+</style>
+<!-- ork-lab-head:start --><meta property="og:type" content="website"><meta property="og:site_name" content="OrchestKit"><meta property="og:title" content="A CI gate that ran itself when a test imported it"><meta property="og:description" content="The hook bundle check now runs only when executed, fails loud when it cannot tell, and reports a broken manifest in one line."><meta property="og:url" content="https://orchestkit.dev/lab/check-committed-bundles-import.html"><meta property="og:image" content="https://orchestkit.dev/opengraph-image"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="A CI gate that ran itself when a test imported it"><meta name="twitter:description" content="The hook bundle check now runs only when executed, fails loud when it cannot tell, and reports a broken manifest in one line."><meta name="twitter:image" content="https://orchestkit.dev/opengraph-image"><!-- ork-lab-head:end --></head>
+<body>
+<main>
+  <h1>A CI gate that ran itself when a test imported it</h1>
+  <p class="mut"><code>check-committed-bundles.mjs</code> checks that every registered hook has a handler in the shipped bundles. Pick how it is loaded and compare.</p>
+  <label for="how">How the file is loaded</label>
+  <select id="how">
+    <option value="import">Imported by a test, for one helper</option>
+    <option value="run">Run directly, as CI does</option>
+    <option value="link">Run through a symlinked path</option>
+    <option value="lost">Path that cannot be resolved</option>
+    <option value="broken">hooks.json missing</option>
+  </select>
+  <div class="cols">
+    <div class="box"><h2>Before</h2><p id="before"></p></div>
+    <div class="box"><h2>After</h2><p id="after"></p></div>
+  </div>
+  <p><button id="copy" type="button">Copy as prompt</button></p>
+  <pre id="prompt" hidden></pre>
+</main>
+<script>
+(function () {
+  var cases = {
+    import: [["bad", "Ran the whole check and called process.exit. The importing test stopped after three cases and still reported success."], ["ok", "Runs nothing. The helpers are exported and the test goes on."]],
+    run: [["ok", "Checks the bundles, exit 0 or 1."], ["ok", "Same."]],
+    link: [["ok", "Checks the bundles."], ["ok", "Still checks: both paths are compared after realpath. A naive compare would exit 0 having checked nothing, and a test guards that."]],
+    lost: [["bad", "Ran the check anyway; there was no guard."], ["ok", "Throws and says it cannot tell whether to run. It never reads as imported."]],
+    broken: [["bad", "A raw stack trace, exit 1."], ["ok", "One line naming the file, exit 1."]]
+  };
+  var sel = document.getElementById("how"), pr = document.getElementById("prompt");
+  function show() {
+    var c = cases[sel.value];
+    ["before", "after"].forEach(function (id, i) { var el = document.getElementById(id); el.className = c[i][0]; el.textContent = c[i][1]; });
+    pr.textContent = "Check this behaviour of check-committed-bundles.mjs, case \"" + sel.options[sel.selectedIndex].text + "\": " + c[1][1];
+  }
+  sel.addEventListener("change", show); show();
+  document.getElementById("copy").addEventListener("click", function () { pr.hidden = false; if (navigator.clipboard) navigator.clipboard.writeText(pr.textContent); });
+})();
+</script>
+<!-- ork-lab-chrome:start --><footer id="ork-lab-chrome" style="position:relative;z-index:2147483000;clear:both;box-sizing:border-box;width:100%;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 24px;margin:48px 0 0;padding:16px 24px;border:0;border-top:1px solid rgba(148,163,184,.25);background:#0d1017;color:#cbd5e1;font:14px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;text-align:left"><a href="/" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0;color:#f8fafc;font-weight:700">OrchestKit</a><nav aria-label="OrchestKit site" style="display:flex;flex-wrap:wrap;gap:8px 20px;margin:0;padding:0"><a href="/docs" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">Read the docs</a><a href="/docs/getting-started/installation" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">Install</a><a href="/docs/showcase/lab" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">More playgrounds</a><a href="https://github.com/yonatangross/orchestkit" rel="noopener" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">GitHub</a></nav></footer><script>(function(){var f=document.getElementById("ork-lab-chrome"),framed;try{framed=window.self!==window.top}catch(e){framed=true}if(framed){if(f)f.remove();return}var h=location.hostname;if(h==="localhost"||h==="127.0.0.1")return;function dc(s){return s.replace(/(?:%[0-9A-Fa-f]{2})+/g,function(r){try{return decodeURIComponent(r)}catch(e){return r.replace(/%([0-7][0-9A-Fa-f])/g,function(m,h){return String.fromCharCode(parseInt(h,16))})}})}function bad(s){var i,r,j;for(i=s.indexOf("%");i>=0;i=s.indexOf("%",i+1)){if(!/^%[0-9A-Fa-f]{2}$/.test(s.slice(i,i+3)))return true}r=s.match(/(?:%[0-9A-Fa-f]{2})+/g)||[];for(j=0;j<r.length;j++){try{decodeURIComponent(r[j])}catch(e){return true}}return false}function cs(s){if(!/[@%\uFF20\uFE6B]/.test(s))return[s,0];if(s.indexOf("%")>=0&&bad(s))return[":bad",1];var d=s,i,n;for(i=0;i<5;i++){n=dc(d);if(n===d)break;d=n}if(dc(d)!==d)return[":bad",1];d=d.replace(/[\uFF20\uFE6B]/g,"@");var m=d.search(/[?#]/),h=m>=0?d.slice(0,m):d,a=h.lastIndexOf("@");if(a<=0&&m<0)return[s,0];return[(a>0?h.slice(a+1):h).replace(/\//g,"%2F"),m>=0?1:0]}function ap(p){if(!/[@%\uFF20\uFE6B]/.test(p))return p;var a=p.split("/"),o=[],i,r;for(i=0;i<a.length;i++){r=cs(a[i]);o.push(r[0]);if(r[1])break}return o.join("/")}function ar(r){try{var u=new URL(r);if(u.origin!=="null")return u.origin+ap(u.pathname)}catch(e){}return ap(r.split(/[?#]/)[0])}try{var b=JSON.stringify({project_id:"orchestkit",events:[{name:"page_view",path:ap(location.pathname),referrer:ar(document.referrer||""),timestamp:new Date().toISOString()}]});fetch("/api/analytics",{method:"POST",headers:{"Content-Type":"application/json"},body:b,keepalive:true,referrerPolicy:"no-referrer",credentials:"omit"}).catch(function(){return null});}catch(e){return null}})();</script><!-- ork-lab-chrome:end --></body>
+</html>

@@ -1,0 +1,8 @@
+{
+  "slug": "outcome-send-dry-run",
+  "source": "docs/feat--outcome-send-dry-run-v2/outcome-send-dry-run.html",
+  "title": "What outcomes send would send",
+  "description": "The consent gate, the refusal reasons and the 15 listed keys of the ork analytics outcome send dry run.",
+  "tags": ["analytics", "privacy"],
+  "date": "2026-12-11"
+}

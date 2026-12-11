@@ -20,7 +20,8 @@
  * Usage: node scripts/check-committed-bundles.mjs [pluginHooksDir ...]
  */
 
-import { existsSync, readdirSync, readFileSync } from 'node:fs';import { dirname, join, resolve } from 'node:path';
+import { existsSync, readdirSync, readFileSync, realpathSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -82,34 +83,60 @@ async function check(hooksDir) {
   return { ids, problems };
 }
 
-const given = process.argv.slice(2);
-const targets = given.length > 0 ? given.map((d) => resolve(d)) : [];
-if (given.length === 0) {
-  const pluginsDir = join(repoRoot, 'plugins');
-  if (existsSync(pluginsDir)) {
-    for (const e of readdirSync(pluginsDir, { withFileTypes: true })) {
-      const manifest = join(pluginsDir, e.name, 'hooks', 'hooks.json');
-      // Only manifests that dispatch through run-hook.mjs have bundles to match (ork-codex has its own runner).
-      if (e.isDirectory() && existsSync(manifest) && handlerIds(JSON.parse(readFileSync(manifest, 'utf8'))).length > 0) {
-        targets.push(join(pluginsDir, e.name, 'hooks'));
+async function main(argv) {
+  const given = argv;
+  const targets = given.length > 0 ? given.map((d) => resolve(d)) : [];
+  if (given.length === 0) {
+    const pluginsDir = join(repoRoot, 'plugins');
+    if (existsSync(pluginsDir)) {
+      for (const e of readdirSync(pluginsDir, { withFileTypes: true })) {
+        const manifest = join(pluginsDir, e.name, 'hooks', 'hooks.json');
+        // Only manifests that dispatch through run-hook.mjs have bundles to match (ork-codex has its own runner).
+        if (e.isDirectory() && existsSync(manifest) && handlerIds(JSON.parse(readFileSync(manifest, 'utf8'))).length > 0) {
+          targets.push(join(pluginsDir, e.name, 'hooks'));
+        }
       }
     }
+    if (existsSync(join(repoRoot, 'src', 'hooks', 'dist'))) targets.push(join(repoRoot, 'src', 'hooks'));
   }
-  if (existsSync(join(repoRoot, 'src', 'hooks', 'dist'))) targets.push(join(repoRoot, 'src', 'hooks'));
-}
-if (targets.length === 0) {
-  console.error('check-committed-bundles: no hooks directory found (the check would pass on nothing)');
-  process.exit(1);
+  if (targets.length === 0) {
+    console.error('check-committed-bundles: no hooks directory found (the check would pass on nothing)');
+    return 1;
+  }
+
+  let failed = false;
+  for (const dir of targets) {
+    const { ids, problems } = await check(dir);
+    if (problems.length > 0) {
+      failed = true;
+      for (const p of problems) console.error(`FAIL ${p}`);
+    } else {
+      console.log(`ok ${dir}: ${ids.length} handlers, all present in the shipped bundles`);
+    }
+  }
+  return failed ? 1 : 0;
 }
 
-let failed = false;
-for (const dir of targets) {
-  const { ids, problems } = await check(dir);
-  if (problems.length > 0) {
-    failed = true;
-    for (const p of problems) console.error(`FAIL ${p}`);
-  } else {
-    console.log(`ok ${dir}: ${ids.length} handlers, all present in the shipped bundles`);
+// Run only when executed, so a test can import the helpers. realpath both
+// sides: import.meta.url is resolved through symlinks, argv[1] is what the
+// caller typed, and a missed compare would exit 0 having checked nothing. For
+// the same reason a path that cannot be resolved throws: it must not read as
+// "imported" and skip the check.
+function isMainModule() {
+  if (!process.argv[1]) return false;
+  const self = realpathSync(fileURLToPath(import.meta.url));
+  try {
+    return realpathSync(process.argv[1]) === self;
+  } catch (err) {
+    throw new Error(`check-committed-bundles: cannot resolve ${process.argv[1]}, so cannot tell whether to run: ${err.message}`);
   }
 }
-process.exit(failed ? 1 : 0);
+
+if (isMainModule()) {
+  try {
+    process.exit(await main(process.argv.slice(2)));
+  } catch (err) {
+    console.error(`FAIL check-committed-bundles: ${String(err?.message ?? err).split('\n')[0]}`);
+    process.exit(1);
+  }
+}

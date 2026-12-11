@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="ork-lab-analytics" content="off">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What a truncated tool result leaves on disk</title>
+<meta name="description" content="A result that carries a credential is never written to disk; old copies are deleted. Pick a case to see before and after.">
+<style>
+:root { color-scheme: light dark; --line: #8884; }
+body { font: 16px/1.5 ui-sans-serif, system-ui, sans-serif; max-width: 56rem; margin: 2rem auto; padding: 0 1rem; }
+h1 { font-size: 1.5rem; }
+button { font: inherit; padding: .4rem .8rem; margin: 0 .4rem .4rem 0; border: 1px solid var(--line); border-radius: .4rem; background: none; cursor: pointer; }
+button[aria-pressed="true"] { font-weight: 700; border-color: currentColor; }
+table { border-collapse: collapse; width: 100%; margin: 1rem 0; }
+th, td { border: 1px solid var(--line); padding: .5rem .6rem; text-align: left; vertical-align: top; }
+code { font: 13px ui-monospace, Menlo, monospace; word-break: break-all; }
+</style>
+</head>
+<body>
+<h1>What a truncated tool result leaves on disk</h1>
+<p>When an MCP result is over 2,000 characters, the plugin shows the model its head and tail. This page says what is written to disk for the middle, before and after this change. The rows describe behaviour that <code>src/hooks/src/__tests__/integration/runner-posttool-output.test.ts</code> drives through the real runner; the page itself runs no plugin code and makes no request.</p>
+<div id="cases"></div>
+<table>
+  <thead><tr><th></th><th>Before</th><th>After</th></tr></thead>
+  <tbody id="rows"></tbody>
+</table>
+<script>
+const CASES = [
+  { name: "Result with a credential", disk: ["The full text, unredacted, in a 0600 file under the session temp folder", "Nothing"], model: ["Head and tail, token shapes scrubbed, plus the file path; short results untouched", "Credentials masked in a short or long result up to the 512 KiB the hook processes plus: no copy was saved when it is cut"], gone: ["Never deleted by the plugin", "Nothing to delete"] },
+  { name: "Old file left by an earlier version", disk: ["Stays", "Deleted once it is one hour old, at the next due sweep"], model: ["No change", "No change"], gone: ["Never", "1 hour"] },
+  { name: "Opt-in stash (ORK_HEADROOM_REVERSIBLE=1), no credential", disk: ["Redacted full text", "Redacted full text"], model: ["Head, tail and a Read pointer", "Head, tail and a Read pointer"], gone: ["Never deleted: the sweep had no caller", "7 days"] },
+];
+const LABELS = [["disk", "Written to disk"], ["model", "What the model sees"], ["gone", "Deleted"]];
+const box = document.getElementById("cases");
+const rows = document.getElementById("rows");
+function show(i) {
+  [...box.children].forEach((b, n) => b.setAttribute("aria-pressed", String(n === i)));
+  rows.replaceChildren(...LABELS.map(([key, label]) => {
+    const tr = document.createElement("tr");
+    for (const text of [label, ...CASES[i][key]]) { const td = document.createElement("td"); td.textContent = text; tr.appendChild(td); }
+    return tr;
+  }));
+}
+CASES.forEach((c, i) => { const b = document.createElement("button"); b.type = "button"; b.textContent = c.name; b.addEventListener("click", () => show(i)); box.appendChild(b); });
+show(0);
+</script>
+</body>
+</html>

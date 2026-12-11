@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What the ork setup wizard still writes</title>
+<style>
+  body{font:16px/1.5 system-ui,sans-serif;max-width:720px;margin:0 auto;padding:24px;background:#0f1115;color:#e8e8e8}
+  .verdict{border-left:4px solid #f5a623;padding:8px 14px;background:#1a1d24}
+  table{width:100%;border-collapse:collapse;margin:16px 0}
+  td,th{border-bottom:1px solid #2b2f38;padding:8px;text-align:left}
+  code{font-family:ui-monospace,monospace;font-size:14px}
+  button{font:inherit;padding:8px 14px;cursor:pointer}
+</style>
+</head>
+<body>
+<h1>What the setup wizard still writes</h1>
+<p class="verdict">One setting: the hook log level. The branch, commit scope and perf snapshot settings did nothing and are gone.</p>
+<table>
+  <tr><th>Variable</th><th>Read by ork</th></tr>
+  <tr><td><code>ORCHESTKIT_LOG_LEVEL</code></td><td>yes</td></tr>
+  <tr><td><code>ORCHESTKIT_PROTECTED_BRANCHES</code></td><td>no, removed</td></tr>
+  <tr><td><code>ORCHESTKIT_COMMIT_SCOPE</code></td><td>no, removed</td></tr>
+  <tr><td><code>ORCHESTKIT_PERF_SNAPSHOT_ENABLED</code></td><td>no, removed</td></tr>
+</table>
+<p>To block direct pushes to a branch, use branch protection on your git host.</p>
+<button id="copy">Copy as prompt</button> <span id="done"></span>
+<script>
+  document.getElementById('copy').addEventListener('click', function () {
+    var text = 'Remove ORCHESTKIT_PROTECTED_BRANCHES, ORCHESTKIT_COMMIT_SCOPE and ORCHESTKIT_PERF_SNAPSHOT_ENABLED from my Claude Code settings env blocks, show me the diff first. Then tell me whether my main branch is protected on the git host.';
+    navigator.clipboard.writeText(text).then(function () { document.getElementById('done').textContent = 'copied'; },
+      function () { document.getElementById('done').textContent = 'copy failed'; });
+  });
+</script>
+</body>
+</html>
