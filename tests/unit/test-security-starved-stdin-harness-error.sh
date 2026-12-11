@@ -62,11 +62,11 @@ ok "secret scanning: control arm through the stub passes"
 
 # 3. session_id probe starved: the well-formed id reports a HARNESS ERROR.
 run_suite "$ADDITIONAL_SUITE" 'posttool/mcp-output-transform'
-if ! grep -aq 'well-formed session_id used verbatim' "$OUT"; then
+if ! grep -aq 'well-formed session_id writes nothing' "$OUT"; then
   tail -15 "$OUT"
   fail "session_id probe printed no line for the well-formed id"
 fi
-LINE="$(grep -a 'well-formed session_id used verbatim' "$OUT" | head -1)"
+LINE="$(grep -a 'well-formed session_id writes nothing' "$OUT" | head -1)"
 case "$LINE" in
   *'expected tmp entry'*) fail "session_id probe graded a starved run as a result: $LINE" ;;
   *'HARNESS ERROR'*) ;;

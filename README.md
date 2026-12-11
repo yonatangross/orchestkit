@@ -230,7 +230,7 @@ A command a guard cannot read (an unbalanced quote) is blocked. A guard that can
 | Elicitation guard | on an MCP elicitation | declines forms that ask for a secret |
 | Review post gate | inside the review-pr skill | keeps the review to its write paths and to posts you asked for |
 | Secret masker | after Read, Bash, Grep, Glob | replaces known key formats with `[REDACTED:...]` before the model reads them; `ORK_SECRET_HOOK=OFF` or `AUDIT` |
-| MCP redactor | after an MCP tool call | replaces emails and phone numbers with `[REDACTED]` and truncates results between 2K and 50K characters; exempt a tool with `ORK_MCP_REDACT_EXEMPT_TOOLS` |
+| MCP redactor | after an MCP tool call | masks credentials, replaces emails and phone numbers with `[REDACTED]` and truncates results between 2K and 50K characters; no setting turns the masking off |
 
 **Where data goes: local files only.** The hook runner appends timing rows to
 `~/.claude/analytics/hook-timing.jsonl` and a per session event log under

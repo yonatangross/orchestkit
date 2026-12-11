@@ -19,6 +19,13 @@ NC='\033[0m'
 
 export CLAUDE_PROJECT_DIR="$PROJECT_ROOT"
 
+# The tests run the hook runner, and the runner writes under ~/.claude and deletes plugin files past their period.
+# Give the whole run a throwaway HOME so it cannot touch the developer's own.
+SECURITY_HOME="$(mktemp -d "${TMPDIR:-/tmp}/ork-security-home.XXXXXX")"
+trap 'rm -rf "$SECURITY_HOME"' EXIT
+export HOME="$SECURITY_HOME" USERPROFILE="$SECURITY_HOME"
+unset CLAUDE_CONFIG_DIR
+
 echo ""
 echo -e "${BOLD}OrchestKit Security Tests (CRITICAL - ZERO TOLERANCE)${NC}"
 echo "============================================================================"

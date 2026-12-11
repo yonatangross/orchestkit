@@ -69,7 +69,7 @@ describe('run-hook.mjs hands hooks the project root, not the nested cwd', () => 
   it('writes nothing under the nested cwd', () => {
     const binSrc = join(__dirname, '../../../bin');
     const runnerBin = dir('runner', 'bin');
-    for (const f of ['run-hook.mjs', 'output-guard.mjs', 'analytics-rotate.mjs', 'project-dir.mjs', 'cc-output-keys.generated.mjs']) {
+    for (const f of ['run-hook.mjs', 'output-guard.mjs', 'analytics-rotate.mjs', 'project-dir.mjs', 'cc-output-keys.generated.mjs', 'retention.mjs']) {
       copyFileSync(join(binSrc, f), join(runnerBin, f));
     }
     // A stand-in state writer: it writes where the real ones do.

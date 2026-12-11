@@ -78,7 +78,6 @@
       "id": "mcp-output-transform-redacts-pii",
       "hook": "posttool/mcp-output-transform",
       "event": "PostToolUse",
-      "unsetEnv": ["ORK_MCP_REDACT_EXEMPT_TOOLS"],
       "trip": {
         "payload": {
           "tool_name": "mcp__probe__lookup",

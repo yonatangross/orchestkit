@@ -85,8 +85,9 @@ fi
 if [[ -f "$GUIDE" ]]; then
   mapfile -t vars < <(grep -oE '^\| `(ORK|ORCHESTKIT)_[A-Z_]+' "$GUIDE" | tr -d '|` ' | sort -u)
   # 16 -> 5: the 2026-12-08 hook cut removed the display hooks; these are the
-  # variables the three remaining hooks and their logger read.
-  if [[ "${#vars[@]}" -eq 5 ]]; then ok "guide lists 5 hook env vars"; else bad "guide lists ${#vars[@]} hook env vars, want 5"; fi
+  # variables the three remaining hooks and their logger read. 5 -> 4: #5740 removed
+  # ORK_MCP_REDACT_EXEMPT_TOOLS, so masking has no off switch.
+  if [[ "${#vars[@]}" -eq 4 ]]; then ok "guide lists 4 hook env vars"; else bad "guide lists ${#vars[@]} hook env vars, want 4"; fi
   # A skill must not name a dial that no hook reads any more.
   for f in "$DIALS" "$SIGNOFF" "$GLYPH"; do
     if grep -qE 'ORK_(ASK_FALLBACK|VISUAL_STYLE)' "$f"; then bad "${f#"$ROOT"/} names a removed env dial"; else ok "${f#"$ROOT"/} names no removed env dial"; fi

@@ -185,9 +185,19 @@ export default function PrivacyPage() {
 					<code>.claude/state/secret-audit.jsonl</code>.
 				</li>
 				<li>
-					One row per MCP result that was redacted or truncated. When a
-					truncated result carries a credential, the full text is kept in an
-					owner only file in the session temp folder.
+					One row per MCP result that was redacted or truncated. A result that
+					looks like it carries a credential is masked before the model sees it
+					and is never written to disk (a result over 512 KiB is not processed
+					by the hook at all). No setting turns that off. The plugin deletes nothing through a symbolic link, so if one of these folders is a link, what is in it is not deleted. Older versions kept its full text in
+					the session temp folder; the plugin now deletes those files once they
+					are an hour old, at the next due sweep (one of its hooks runs it, at
+					most once an hour), in the temporary folders that hook can see.
+				</li>
+				<li>
+					Only if you set <code>ORK_HEADROOM_REVERSIBLE=1</code> (off by
+					default): the redacted text of a truncated MCP result, under{" "}
+					<code>~/.claude/state/orchestkit/headroom/</code>, deleted after 7
+					days, at the next due sweep.
 				</li>
 				<li>
 					A debug log of the hooks under <code>~/.claude/logs/</code>.
