@@ -125,6 +125,52 @@
         "minor"
       ],
       "enabled": false
+    },
+    {
+      "description": "docs/site: vitest and its coverage provider move together, majors too (#3976). Carried over from the docs/site Dependabot vitest group when the tree moved to bun.lock.",
+      "matchManagers": [
+        "bun"
+      ],
+      "matchFileNames": [
+        "docs/site/**"
+      ],
+      "matchPackageNames": [
+        "vitest",
+        "@vitest/**"
+      ],
+      "groupName": "docs-site vitest",
+      "separateMajorMinor": false
+    },
+    {
+      "description": "docs/site: minor and patch updates of everything except vitest arrive as one weekly pull request. Carried over from the docs/site Dependabot npm-minor-patch group.",
+      "matchManagers": [
+        "bun"
+      ],
+      "matchFileNames": [
+        "docs/site/**"
+      ],
+      "matchPackageNames": [
+        "!vitest",
+        "!@vitest/**"
+      ],
+      "matchUpdateTypes": [
+        "minor",
+        "patch"
+      ],
+      "groupName": "docs-site minor and patch"
+    },
+    {
+      "description": "docs/site: @yonatan-hq/* lives on a private GitHub Packages registry that a Renovate run here has no token for, so a lookup can only fail. Updated by hand. The Dependabot entry had no registry credentials for it either.",
+      "matchManagers": [
+        "bun"
+      ],
+      "matchFileNames": [
+        "docs/site/**"
+      ],
+      "matchPackageNames": [
+        "@yonatan-hq/**"
+      ],
+      "enabled": false
     }
   ],
   "schedule": [

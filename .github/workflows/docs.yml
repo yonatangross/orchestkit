@@ -106,9 +106,7 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: npm
-          cache-dependency-path: |
-            package-lock.json
-            docs/site/package-lock.json
+          cache-dependency-path: package-lock.json
       - run: npm ci
       - run: npm run build
       - name: Check generated docs drift (reference mdx must match src/)
@@ -187,13 +185,19 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: npm
-          cache-dependency-path: |
-            package-lock.json
-            docs/site/package-lock.json
+          cache-dependency-path: package-lock.json
       - run: npm ci
         if: steps.gate.outputs.run == 'true'
       - run: npm run build
         if: steps.gate.outputs.run == 'true'
+      # docs/site installs with Bun from its frozen bun.lock (Bun move, step 4).
+      # No cache: the install reads the lock, never a restored node_modules.
+      - name: Setup Bun
+        if: steps.gate.outputs.run == 'true'
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6  # v2.2.0
+        with:
+          bun-version: 1.4.5
+          no-cache: true
       - name: Install docs dependencies
         if: steps.gate.outputs.run == 'true'
         working-directory: docs/site
@@ -201,16 +205,20 @@ jobs:
         # NPM_TOKEN grants access to private @yonatan-hq GitHub Packages, so it is
         # gated to `push` events (env below, #2536) — NEVER present on a
         # pull_request run, fork OR same-repo. Previously same-repo PRs ran
-        # PR-author code (npm ci + a postinstall) with the token live in env; that
-        # exposure is now removed. On push to main the token has full scope and
-        # npm ci installs the real package; on every PR the shared installer
-        # falls back to docs/stubs/analytics-stub/ on an auth failure.
+        # PR-author code (an install + a postinstall) with the token live in env;
+        # that exposure is now removed. On push to main the token has full scope
+        # and bun install --frozen-lockfile installs the real package (Bun reads
+        # docs/site/.npmrc, including the ${NPM_TOKEN} reference); on every PR the
+        # shared installer falls back to docs/stubs/analytics-stub/ on an auth
+        # failure.
         run: |
-          npm run setup
-          npm ls mdast-util-to-markdown
+          bash scripts/install-deps.sh
+          # awk reads all of bun's output (grep -m1 would close the pipe early and
+          # fail the step under the runner's pipefail) and fails when it is absent.
+          bun pm ls --all | awk '/mdast-util-to-markdown@/ { print; found = 1 } END { exit !found }'
         env:
           # Gated to `push` (#2536): NEVER present on a pull_request run, fork OR
-          # same-repo. On PRs this resolves to '' → npm ci hits 401 → stub fallback.
+          # same-repo. On PRs this resolves to '' → bun install hits 401 → stub fallback.
           NPM_TOKEN: ${{ github.event_name == 'push' && secrets.NPM_TOKEN || '' }}
       - name: Build docs site
         if: steps.gate.outputs.run == 'true'
