@@ -118,7 +118,8 @@ describe("/privacy names the first-party stream", () => {
 		const t = pageText();
 		expect(t).toContain("looks like it carries a credential is masked before the model sees it and is never written to disk (a result over 512 KiB is not processed by the hook at all)");
 		expect(t).toContain("at the next due sweep");
-		expect(t).toContain("a tool you list yourself in ORK_MCP_REDACT_EXEMPT_TOOLS in your own settings file");
+		expect(t).toContain("No setting turns that off");
+		expect(t).not.toContain("ORK_MCP_REDACT_EXEMPT_TOOLS");
 		expect(t).not.toContain("the next time a hook runs");
 		expect(t).toContain("deletes those files once they are an hour old");
 		expect(t).toContain("deleted after 7 days");

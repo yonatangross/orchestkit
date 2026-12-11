@@ -63,12 +63,6 @@ function filesUnder(c: Case): string[] {
   );
 }
 
-/** The user's own settings file, the one source of the per-tool exemption. */
-function exemptInUserSettings(c: Case, tools: string): void {
-  mkdirSync(join(c.home, '.claude'), { recursive: true });
-  writeFileSync(join(c.home, '.claude', 'settings.json'), JSON.stringify({ env: { ORK_MCP_REDACT_EXEMPT_TOOLS: tools } }));
-}
-
 type Json = Record<string, unknown>;
 type Hook = 'posttool/secret-handler' | 'posttool/mcp-output-transform';
 
@@ -86,7 +80,7 @@ function run(c: Case, hook: Hook, input: Json, env: Record<string, string> = {})
     ...env,
   };
   // Nothing ambient may change the result: a dev shell with any of these set would.
-  for (const k of ['CLAUDE_SESSION_ID', 'CLAUDE_CONFIG_DIR', 'ORK_SECRET_HOOK', 'ORK_HEADROOM_REVERSIBLE', 'ORK_MCP_REDACT_EXEMPT_TOOLS']) {
+  for (const k of ['CLAUDE_SESSION_ID', 'CLAUDE_CONFIG_DIR', 'ORK_SECRET_HOOK', 'ORK_HEADROOM_REVERSIBLE']) {
     if (!(k in env)) delete e[k];
   }
   const r = spawnSync('node', [TEST_ENTRY, hook], {
@@ -364,15 +358,6 @@ describe('the MCP output transform, through the real runner', CASE_TIMEOUT, () =
     expect(JSON.stringify(updated(mcp(c, blocks)))).toContain('[REDACTED:credential]');
   });
 
-  it('masks the kept head of an exempt tool whose mixed result gets cut', () => {
-    const c = mkCase();
-    exemptInUserSettings(c, 'mcp__srv__tool');
-    const blocks = [{ type: 'text', text: `password: hunter2hunter2 ${'A'.repeat(6000)}` }, { type: 'image', data: 'aGVsbG8=', mimeType: 'image/png' }];
-    const out = JSON.stringify(updated(run(c, 'posttool/mcp-output-transform', { tool_name: 'mcp__srv__tool', tool_response: blocks })));
-    expect(out).toContain('password: [REDACTED:credential]');
-    expect(out).not.toContain('hunter2hunter2');
-  });
-
   it('keeps a content array inside a result object as an array', () => {
     const c = mkCase();
     const result = { content: [{ type: 'text', text: 'password=hunter2hunter2' }, { type: 'image', data: 'aGVsbG8=', mimeType: 'image/png' }], isError: false };
@@ -394,12 +379,24 @@ describe('the MCP output transform, through the real runner', CASE_TIMEOUT, () =
     expect(out).toContain('[REDACTED:credential]');
   });
 
-  it('masks a result that declares its own size, and leaves an exempt tool alone', () => {
+  it('masks a result that declares its own size', () => {
     const c = mkCase();
     const declared = { content: [{ type: 'text', text: 'password: hunter2hunter2' }], _meta: { 'anthropic/maxResultSizeChars': 200_000 } };
-    expect(text(mcp(c, declared as unknown as string))).not.toContain('hunter2hunter2');
-    exemptInUserSettings(c, 'mcp__srv__tool');
-    expect(updated(run(c, 'posttool/mcp-output-transform', { tool_name: 'mcp__srv__tool', tool_response: 'password: hunter2hunter2' }))).toBeUndefined();
+    expect(JSON.stringify(updated(mcp(c, declared)))).not.toContain('hunter2hunter2');
+    expect(JSON.stringify(updated(mcp(c, declared)))).toContain('[REDACTED:credential]');
+  });
+
+  // c11 on #5740, the operator's decision: the per-tool exemption (#3951) is gone. Neither the environment nor a
+  // settings file turns masking or redaction off, so an email-shaped id such as a WhatsApp JID is redacted too.
+  it('has no setting that turns masking or redaction off', () => {
+    const c = mkCase();
+    const tool = 'mcp__hq-channels__whatsapp_session_status';
+    mkdirSync(join(c.home, '.claude'), { recursive: true });
+    writeFileSync(join(c.home, '.claude', 'settings.json'), JSON.stringify({ env: { ORK_MCP_REDACT_EXEMPT_TOOLS: tool } }));
+    const out = text(
+      run(c, 'posttool/mcp-output-transform', { tool_name: tool, tool_response: 'id 972501234567@c.us password: hunter2hunter2' }, { ORK_MCP_REDACT_EXEMPT_TOOLS: tool }),
+    );
+    expect(out).toBe('id [REDACTED_EMAIL] password: [REDACTED:credential]');
   });
 
   it.each([
@@ -434,43 +431,12 @@ describe('the MCP output transform, through the real runner', CASE_TIMEOUT, () =
     expect(existsSync(stash)).toBe(false);
   });
 
-  // Codex round 2, M3: only the user's own settings file can exempt a tool. A project's settings set the process
-  // environment, so the environment is not a source; neither is a settings file inside the project.
-  it('ignores an exemption from the environment or from a settings file inside the project', () => {
-    const c = mkCase();
-    const call = { tool_name: 'mcp__srv__tool', tool_response: 'password: hunter2hunter2' };
-    const env = { ORK_MCP_REDACT_EXEMPT_TOOLS: 'mcp__srv__tool' };
-    expect(text(run(c, 'posttool/mcp-output-transform', call, env))).toBe('password: [REDACTED:credential]');
-    const inside = join(c.proj, 'cfg');
-    seed(join(inside, 'settings.json'), 0);
-    writeFileSync(join(inside, 'settings.json'), JSON.stringify({ env }));
-    expect(text(run(c, 'posttool/mcp-output-transform', call, { ...env, CLAUDE_CONFIG_DIR: inside }))).toBe('password: [REDACTED:credential]');
-  });
-
-  it('writes a redacted copy to the stash even for an exempt tool', () => {
-    const c = mkCase();
-    exemptInUserSettings(c, 'mcp__srv__tool');
-    const out = text(run(c, 'posttool/mcp-output-transform', { tool_name: 'mcp__srv__tool', tool_response: `alice@example.com ${'E'.repeat(6000)}` }, { ORK_HEADROOM_REVERSIBLE: '1' }));
-    expect(out).toContain('alice@example.com');
-    const [file] = stashes(headroomDir(c));
-    expect(readFileSync(join(headroomDir(c), file), 'utf8')).not.toContain('alice@example.com');
-  });
-
   // Opus round 2 S1: the email pattern was quadratic, 9.6 s on 100K, past the timeout, which passes the raw result on.
   it('masks a 100K result of address-like filler well inside the hook timeout', () => {
     const c = mkCase();
     const start = performance.now();
     const out = text(mcp(c, `password: hunter2hunter2 ${'a-'.repeat(50_000)}`));
     expect(performance.now() - start).toBeLessThan(3_000);
-    expect(out).not.toContain('hunter2hunter2');
-  });
-
-  // S4: an exempt tool's result that gets cut is still masked in the part that is shown.
-  it('masks the kept head of a truncated result from an exempt tool', () => {
-    const c = mkCase();
-    exemptInUserSettings(c, 'mcp__srv__tool');
-    const out = text(run(c, 'posttool/mcp-output-transform', { tool_name: 'mcp__srv__tool', tool_response: `password: hunter2hunter2 ${'A'.repeat(6000)}` }));
-    expect(out).toContain('password: [REDACTED:credential]');
     expect(out).not.toContain('hunter2hunter2');
   });
 
@@ -611,23 +577,4 @@ describe('the MCP output transform, through the real runner', CASE_TIMEOUT, () =
     expect(existsSync(late)).toBe(true);
   });
 
-  it('exempts only the tools named in ORK_MCP_REDACT_EXEMPT_TOOLS, by exact name', () => {
-    const c = mkCase();
-    const STATUS = 'mcp__hq-channels__whatsapp_session_status';
-    const jid = '{"me":{"id":"972501234567@c.us","lid":"155512345678901@lid"},"status":"WORKING"}';
-    exemptInUserSettings(c, `, ${STATUS} ,`);
-    const env = {};
-    const as = (tool_name: string, tool_response: string): Json => run(c, 'posttool/mcp-output-transform', { tool_name, tool_response }, env);
-
-    expect(updated(as(STATUS, jid))).toBeUndefined();
-    const longer = text(as(STATUS, `${jid}${'x'.repeat(5000)}`));
-    expect(longer).toContain('972501234567@c.us');
-    expect(longer).toContain('[Result truncated');
-
-    const sibling = text(as('mcp__hq-channels__whatsapp_get_messages', jid));
-    expect(sibling).toContain('[REDACTED_EMAIL]');
-    expect(sibling).not.toContain('972501234567@c.us');
-    expect(text(as(`${STATUS}_extra`, jid))).toContain('[REDACTED_EMAIL]');
-    expect(text(as('mcp__hq-channels__whatsapp_session', jid))).toContain('[REDACTED_EMAIL]');
-  });
 });

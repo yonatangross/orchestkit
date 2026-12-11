@@ -22,10 +22,9 @@
  *
  * Transforms MCP tool outputs before Claude sees them:
  * 1. Token-saving truncation: large results are head+tail truncated
- * 2. PII redaction: emails and phone numbers replaced with [REDACTED],
- *    skippable per tool via ORK_MCP_REDACT_EXEMPT_TOOLS (#3951)
- * 3. Credential-bearing truncated results are never written to disk: the
- *    head and tail are scrubbed and the banner says no copy was saved
+ * 2. PII redaction: emails and phone numbers replaced with [REDACTED]
+ * 3. Credentials are masked in every result, and one that carried any is
+ *    never written to disk. No setting turns either redaction off
  *
  * CC 2.1.91 integration — "Trust CC's decision" heuristic:
  * CC strips _meta from tool_output before passing to hooks, so we can't
@@ -35,8 +34,7 @@
  *     We skip truncation to avoid defeating CC's decision.
  *   - Results 2K–50K: Our token-saving truncation applies.
  *   - Results <= 2K: No truncation needed.
- * PII redaction always runs regardless of size, unless the tool is listed in
- * ORK_MCP_REDACT_EXEMPT_TOOLS (#3951).
+ * Masking and PII redaction always run, whatever the size.
  * Best-effort _meta extraction kept as fallback (costs nothing if absent).
  *
  * Returns `updatedToolOutput` to replace the original result (the deprecated
@@ -53,7 +51,6 @@ import { join } from 'node:path';
 import { NOOP_CTX } from '../lib/context.js';
 import { stashOriginal, buildPointer } from '../lib/headroom-store.js';
 import { holdsSecret, maskResult } from '../lib/credential-mask.js';
-import { operatorSetting } from '../lib/operator-env.js';
 
 // -----------------------------------------------------------------------------
 // Configuration
@@ -78,41 +75,6 @@ const DEFAULT_TRUNCATION_THRESHOLD =
  */
 function headroomReversibleEnabled(): boolean {
   return process.env.ORK_HEADROOM_REVERSIBLE === '1';
-}
-
-/** Shared empty set so the common (unset) path allocates nothing. */
-const EMPTY_EXEMPT_SET: ReadonlySet<string> = new Set<string>();
-
-/**
- * #3951: per-tool exemption from Phase 1 PII redaction.
- *
- * `EMAIL_RE` and `PHONE_RE` are shape-based, and some identifiers are PII-shaped
- * by construction: a WhatsApp JID is `<digits>@c.us` (email-shaped) and a linked
- * device id is `<15 digits>@lid` (phone-shaped). A messaging server's own
- * session-status tool therefore had its OWN account id rewritten to
- * `[REDACTED_EMAIL]` before the model ever saw it, so a protocol that must target
- * the account's own chat could not resolve its target at all (measured live on
- * alpha.85, 2026-09-06; behaviour dates from #2552).
- *
- * `ORK_MCP_REDACT_EXEMPT_TOOLS` is a comma-separated list of FULL tool names
- * (`mcp__<server>__<tool>`). Matching is exact, never by prefix: a tool whose name
- * is a prefix of an exempt one is not exempt, so exempting one status tool cannot
- * silently exempt a whole server. Truncation (Phase 2) is unaffected — an exempt
- * tool is still truncated, and every other tool on the server still redacts.
- *
- * The list is read from the `env` block of the user's own settings file (lib/operator-env.ts), never from the process
- * environment: a project's settings file fills that, and a project must not switch masking off. An exemption covers what
- * the model sees; what is written to disk is redacted regardless.
- */
-function redactExemptTools(projectDirs: ReadonlyArray<string | undefined>): ReadonlySet<string> {
-  const raw = operatorSetting('ORK_MCP_REDACT_EXEMPT_TOOLS', projectDirs);
-  if (!raw) return EMPTY_EXEMPT_SET;
-  return new Set(
-    raw
-      .split(',')
-      .map((name) => name.trim())
-      .filter((name) => name.length > 0),
-  );
 }
 
 /**
@@ -230,7 +192,6 @@ export function looksSecretBearing(text: string): boolean {
 function truncateOutput(
   text: string,
   secretBearing: boolean,
-  diskText: string = text,
 ): { text: string; originalLength: number; truncated: boolean; stashHash?: string } {
   const originalLength = text.length;
 
@@ -263,7 +224,7 @@ function truncateOutput(
   // Secret-bearing results never reach this branch. The stash is deleted after 7 days (bin/retention.mjs).
   if (headroomReversibleEnabled()) {
     try {
-      const { hash, path } = stashOriginal(diskText);
+      const { hash, path } = stashOriginal(text);
       const pointer = buildPointer({ originalLen: originalLength, keptLen: truncatedLength, path });
       return { text: `${head}\n\n${pointer}\n\n${tail}`, originalLength, truncated: true, stashHash: hash };
     } catch {
@@ -381,12 +342,9 @@ export function mcpOutputTransform(input: HookInput, ctx: HookContext = NOOP_CTX
 
   // Phase 1: credentials, then PII. Both run before any size decision, so a short result, one past the persist
   // threshold and one that declares its own size are masked too.
-  // #3951: an exempt tool skips both in what the model sees (its output must stay usable); truncation is unchanged.
-  const redactionExempt = redactExemptTools([input.cwd, process.env.CLAUDE_PROJECT_DIR]).has(toolName);
   // One scan, of every text the result carries: it decides what is masked and whether to write anything.
   const secretBearing = scanned.changed;
-  const safe = redactionExempt ? rawOutput : scanned.value;
-  const redact = (value: string) => (redactionExempt ? { text: value, redactionCount: 0 } : redactPII(value));
+  const safe = scanned.value;
 
   let final: unknown;
   let originalLength: number;
@@ -399,12 +357,11 @@ export function mcpOutputTransform(input: HookInput, ctx: HookContext = NOOP_CTX
     // Blocks that are not text must survive, so the structure is kept: each string is redacted where it stands and an
     // over-long text block is cut, with no stash.
     final = mapText(safe, (value) => {
-      const done = redact(value);
+      const done = redactPII(value);
       redactionCount += done.redactionCount;
       if (ccKeptLargeResult || done.text.length <= DEFAULT_TRUNCATION_THRESHOLD) return done.text;
       truncated = true;
-      // Cut from the masked text: an exempt tool's block was not masked above, and the kept ends are shown.
-      return truncateOutput(redactionExempt ? String(maskResult(done.text).value) : done.text, true).text;
+      return truncateOutput(done.text, true).text;
     });
     originalLength = (outputStr ?? '').length;
     finalLength = JSON.stringify(final).length;
@@ -412,16 +369,12 @@ export function mcpOutputTransform(input: HookInput, ctx: HookContext = NOOP_CTX
       return outputSilentSuccess();
     }
   } else {
-    const done = redact(stringifyOutput(safe) ?? '');
+    const done = redactPII(stringifyOutput(safe) ?? '');
     redactionCount = done.redactionCount;
     final = done.text;
     originalLength = done.text.length;
     if (!ccKeptLargeResult && done.text.length > DEFAULT_TRUNCATION_THRESHOLD) {
-      // An exempt tool's text was not masked above: the head and tail of one that gets cut still are, and what goes to
-      // disk is always redacted.
-      const shown = redactionExempt && secretBearing ? (stringifyOutput(scanned.value) ?? '') : done.text;
-      const onDisk = redactionExempt ? redactPII(done.text).text : done.text;
-      const cut = truncateOutput(shown, secretBearing, onDisk);
+      const cut = truncateOutput(done.text, secretBearing);
       ({ text: final, originalLength, truncated, stashHash } = cut);
     }
     finalLength = String(final).length;
