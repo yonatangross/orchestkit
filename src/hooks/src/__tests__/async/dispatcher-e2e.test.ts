@@ -97,8 +97,11 @@ function runHook(hookName: string, input?: Record<string, unknown>): Promise<Run
 // ---------------------------------------------------------------------------
 
 beforeAll(() => {
-  // Verify dist bundles exist (tests are meaningless without them)
-  const requiredBundles = ['posttool', 'lifecycle', 'stop', 'subagent', 'notification'];
+  // Verify dist bundles exist (tests are meaningless without them). Only these two
+  // are built; run-hook.mjs getBundleName gives every other prefix (stop/,
+  // subagent-start/, subagent-stop/) no bundle, so the cases below that use them
+  // assert the silent-success contract, not a bundle load.
+  const requiredBundles = ['pretool', 'posttool'];
   const missing = requiredBundles.filter(b => !existsSync(join(DIST_DIR, `${b}.mjs`)));
   if (missing.length > 0) {
     throw new Error(

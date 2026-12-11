@@ -194,7 +194,7 @@ else
     # No node_modules → we cannot rebuild. The committed src/hooks/dist may be
     # used as-is ONLY if it actually exists; the CI drift gate verifies its
     # freshness (plugins/ + src/hooks/dist are both tracked and diffed).
-    if [[ ! -f "$HOOKS_DIR/dist/lifecycle.mjs" ]]; then
+    if [[ ! -f "$HOOKS_DIR/dist/pretool.mjs" || ! -f "$HOOKS_DIR/dist/posttool.mjs" ]]; then
         echo -e "${RED}[1.5/10] ERROR: src/hooks/node_modules missing AND src/hooks/dist is absent/incomplete${NC}"
         echo -e "${RED}         Run: cd src/hooks && bun install --frozen-lockfile && npm run build${NC}"
         exit 1

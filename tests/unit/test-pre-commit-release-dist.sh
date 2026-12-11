@@ -56,6 +56,27 @@ check "$paths" 'non-main merge bundles rejected'
 [[ -z "$(printf 'docs/example.html\n' | bash "$GUARD")" ]]
 echo 'PASS: unrelated paths ignored'
 
+# Orphan bundles: only the DELETION of a bundle nothing builds is allowed.
+git reset -q --hard "$release"
+rm -f .git/MERGE_HEAD
+mkdir -p src/hooks scripts/ci
+cp "$ROOT/scripts/ci/hook-bundle-names.sh" scripts/ci/
+printf 'const entryPoints = {\n  pretool: "./a.ts",\n};\n' > src/hooks/esbuild.config.mjs
+printf built > src/hooks/dist/pretool.mjs
+printf stale > src/hooks/dist/lifecycle.mjs
+git add -A
+git commit -qm 'orphan fixture'
+git update-ref refs/remotes/origin/main HEAD
+git rm -q src/hooks/dist/lifecycle.mjs
+paths='src/hooks/dist/lifecycle.mjs'
+check '' 'deleting an orphan bundle allowed'
+git rm -q src/hooks/dist/pretool.mjs
+paths='src/hooks/dist/pretool.mjs'
+check 'src/hooks/dist/pretool.mjs' 'deleting a built bundle refused'
+printf '// nothing\n' > src/hooks/esbuild.config.mjs
+paths='src/hooks/dist/lifecycle.mjs'
+check 'src/hooks/dist/lifecycle.mjs' 'unreadable bundle names fail closed'
+
 # Exercise the installed pre-commit hook in a minimal repository. The helper
 # is intentionally replaced for each case so the hook must distinguish a
 # helper failure from an empty successful result.

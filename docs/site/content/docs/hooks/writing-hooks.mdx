@@ -407,20 +407,12 @@ The hooks project uses esbuild to compile TypeScript into ESM bundles. The confi
 npm run build
 ```
 
-Produces 11 event-specific bundles + 1 unified bundle:
+Produces 2 bundles, one per live event type:
 
 ```
 dist/
-  permission.mjs    (8 KB)
-  pretool.mjs       (48 KB)
-  posttool.mjs      (58 KB)
-  prompt.mjs        (57 KB)
-  lifecycle.mjs     (31 KB)
-  stop.mjs          (33 KB)
-  subagent.mjs      (56 KB)
-  notification.mjs  (5 KB)
-  skill.mjs         (52 KB)
-  hooks.mjs         (324 KB, unified, for CLI tools only)
+  pretool.mjs       (the guards)
+  posttool.mjs      (output redaction)
   bundle-stats.json (build metrics)
 ```
 

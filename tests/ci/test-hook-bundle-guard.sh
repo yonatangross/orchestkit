@@ -23,6 +23,10 @@
 #   E. Depth-1 clone of the merge ref (the actions/checkout shape):
 #      no origin/main ref, no shared history; unshallow must recover -> pass
 #   F. Same shallow shape with an authored dist edit              -> fail
+#   G. PR deletes an orphan bundle (nothing builds it)            -> pass
+#   H. PR deletes a bundle the build produces                     -> fail
+#   I. PR deletes an orphan and also edits another bundle         -> fail
+#   J. PR deletes a bundle and the bundle names cannot be read    -> fail
 set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
@@ -73,7 +77,14 @@ git config user.email "fixture@test" && git config user.name "fixture"
 git config commit.gpgsign false
 git checkout --quiet -b main
 
-mkdir -p src/hooks/dist plugins/ork/hooks/dist
+mkdir -p src/hooks/dist plugins/ork/hooks/dist scripts/ci
+# The step asks scripts/ci/hook-bundle-names.sh which bundles the build makes.
+cp "$REPO_ROOT/scripts/ci/hook-bundle-names.sh" scripts/ci/
+printf 'const entryPoints = {\n  pretool: "./a.ts",\n};\n' > src/hooks/esbuild.config.mjs
+echo "built-v1" > src/hooks/dist/pretool.mjs
+echo "built-v1" > plugins/ork/hooks/dist/pretool.mjs
+echo "stale" > src/hooks/dist/lifecycle.mjs
+echo "stale" > plugins/ork/hooks/dist/lifecycle.mjs
 echo "bundle-v1" > src/hooks/dist/bundle.mjs
 echo "bundle-v1" > plugins/ork/hooks/dist/bundle.mjs
 echo "app" > src/app.ts
@@ -153,6 +164,37 @@ run_guard "$SHALLOW" 0 "E: depth-1 merge-ref clone unshallows and greens"
 SHALLOW_B="$WORK/shallow-b"
 git clone --quiet --depth=1 "file://$REMOTE" "$SHALLOW_B" -b feat-y
 run_guard "$SHALLOW_B" 1 "F: depth-1 head-only clone, authored dist still reds"
+
+# --- G..J: deletions -----------------------------------------------------------
+# pr_branch <name>: a fresh branch off the current base tip
+pr_branch() { git checkout --quiet -f -B "$1" origin/main; git clean -qfd; }
+
+pr_branch del-orphan
+git rm -q src/hooks/dist/lifecycle.mjs plugins/ork/hooks/dist/lifecycle.mjs
+git commit --quiet -m "remove orphan bundle"
+run_guard "$CLONE" 0 "G: deleting an orphan bundle is not a bundle rewrite"
+if grep -q "Orphan bundle removed: src/hooks/dist/lifecycle.mjs" "$WORK/out.txt"; then
+    ok "G: output names the removed orphan"
+else
+    bad "G: output did not name the removed orphan"
+fi
+
+pr_branch del-built
+git rm -q src/hooks/dist/pretool.mjs
+git commit --quiet -m "remove a built bundle"
+run_guard "$CLONE" 1 "H: deleting a bundle the build produces still reds"
+
+pr_branch del-and-edit
+git rm -q src/hooks/dist/lifecycle.mjs
+echo "hacked" > src/hooks/dist/pretool.mjs
+git add -A && git commit --quiet -m "orphan removal plus an authored edit"
+run_guard "$CLONE" 1 "I: an authored edit still reds beside an orphan removal"
+
+pr_branch del-no-names
+git rm -q src/hooks/dist/lifecycle.mjs
+echo "// no entry points here" > src/hooks/esbuild.config.mjs
+git add -A && git commit --quiet -m "orphan removal with an unreadable build config"
+run_guard "$CLONE" 1 "J: unreadable bundle names fail closed"
 
 echo ""
 echo "  $PASS passed, $FAIL failed"

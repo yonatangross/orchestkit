@@ -58,15 +58,8 @@ hooks.json (63 global + 22 agent-scoped + 1 skill-scoped entries)
 
 | Bundle | Handlers | Async |
 |--------|----------|-------|
-| lifecycle.mjs | Session lifecycle | Yes |
-| notification.mjs | Alerts | Yes |
-| permission.mjs | Auto-approve | No |
-| posttool.mjs | Post-execution | Yes |
-| pretool.mjs | Pre-execution | No |
-| prompt.mjs | Prompt enhancement | Yes |
-| skill.mjs | Skill-scoped hooks | No |
-| stop.mjs | Conversation end | Yes |
-| subagent.mjs | Agent lifecycle | No |
+| posttool.mjs | Output redaction | No |
+| pretool.mjs | The guards (including the skill-scoped ones) | No |
 
 ## Validation Checks
 

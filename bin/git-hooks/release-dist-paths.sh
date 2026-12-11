@@ -19,6 +19,18 @@ while IFS= read -r path; do
       if git diff --cached --quiet refs/remotes/origin/main -- "$path"; then
         continue
       fi
+      # Deleting a bundle the build does not produce is not a bundle rewrite
+      # (same exception as ci.yml's release-owned gate). Anything else, or names
+      # that cannot be read, stays refused.
+      if [[ "$path" == *.mjs ]] \
+        && [[ -n "$(git diff --cached --name-only --diff-filter=D -- "$path")" ]]; then
+        root="$(git rev-parse --show-toplevel)"
+        # silent: an unreadable build config prints nothing here and the path is refused below
+        if names="$(bash "$root/scripts/ci/hook-bundle-names.sh" "$root" 2>/dev/null)" \
+          && ! grep -qx "$(basename "$path" .mjs)" <<< "$names"; then
+          continue
+        fi
+      fi
       printf '%s\n' "$path"
       ;;
   esac
