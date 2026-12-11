@@ -10,8 +10,8 @@ Commands work without them - MCPs just add extra capabilities.
 | **context7** | Up-to-date library docs. **Prerequisite**: most agents grant its tools | Cloud (hosted HTTP, Upstash) | /ork:implement, /ork:verify, /ork:review-pr |
 | **sequential-thinking** | Structured reasoning | None | Sonnet/Haiku subagents needing multi-step reasoning |
 | **memory** | Knowledge graph | Local file | Decisions, patterns, entities |
-| **tavily** | Web search, extract, crawl | Cloud (Tavily) | /ork:explore, /ork:implement, web-research agents |
-| **stitch** | Official Google Stitch MCP — AI design → HTML/screenshots | Cloud (Google) | /ork:design-to-code, /ork:design-context-extract |
+| **tavily** | Web search, extract, crawl | Cloud (Tavily) | /ork:implement, web-research agents |
+| **stitch** | Official Google Stitch MCP — AI design → HTML/screenshots | Cloud (Google) | /ork:design-to-code (all modes, including extract) |
 | **21st-dev-magic** | React component registry (1.4M devs) | Cloud (21st.dev) | /ork:component-search, frontend-ui-developer |
 | **storybook-mcp** | Project component discovery, testing, previews via Storybook 10.3+ | Local (localhost:6006) | /ork:design-to-code, component-curator, frontend-ui-developer |
 | **notebooklm-mcp** | Google NotebookLM RAG | Cloud (Google) | External knowledge base, research synthesis, studio content |
@@ -316,9 +316,9 @@ OrchestKit agents and skills integrate with these MCPs:
 | /ork:implement, /ork:verify, /ork:review-pr | context7 | Fetch current library docs |
 | web-research-analyst, market-intelligence | tavily | Web search and content extraction |
 | /ork:memory remember, /ork:memory | memory | Persist decisions across sessions |
-| /ork:release-sync, /ork:visualize-plan | notebooklm-mcp | External RAG, research, studio content |
+| /ork:visualize-plan | notebooklm-mcp | External RAG, research, studio content |
 | Sonnet/Haiku subagents | sequential-thinking | Structured reasoning for non-Opus models |
-| /ork:design-to-code, /ork:design-context-extract | stitch | AI design → HTML, screenshot extraction, design context |
+| /ork:design-to-code (all modes, including extract) | stitch | AI design → HTML, screenshot extraction, design context |
 | /ork:component-search, component-curator | 21st-dev-magic | Search + retrieve production React components |
 | /ork:design-to-code, component-curator, frontend-ui-developer | storybook-mcp | Component discovery, story previews, test verification |
 

@@ -72,28 +72,6 @@ export const COMPOSITIONS: Composition[] = [
     "thumbnailCdn": "https://cdn.sanity.io/images/8cv388wg/production/66f43642b59e09d058ab03cfdd0d10073a2f3eba-639x360.png"
   },
   {
-    "id": "Explore",
-    "skill": "explore",
-    "command": "/ork:explore",
-    "hook": "Understand codebases in minutes",
-    "style": "TriTerminalRace",
-    "format": "landscape",
-    "width": 1920,
-    "height": 1080,
-    "fps": 30,
-    "durationSeconds": 20,
-    "folder": "Production/Landscape-16x9/Core-Skills",
-    "category": "core",
-    "primaryColor": "#06b6d4",
-    "relatedPlugin": "ork",
-    "tags": [
-      "core",
-      "landscape",
-      "tri-terminal"
-    ],
-    "thumbnailCdn": "https://cdn.sanity.io/images/8cv388wg/production/d0741c09b66f877401ccfc27f956578e3ce47e2c-639x360.png"
-  },
-  {
     "id": "Remember",
     "skill": "remember",
     "command": "/ork:memory remember",

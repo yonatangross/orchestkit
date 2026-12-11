@@ -20,7 +20,7 @@ Each recipe is a **loop shape** (when to stop) wrapped around an **ork skill** (
 | 🧪 Coverage climb | 100% Test Coverage | `/ork:cover` |
 | 🔴 Production error sweep | Production Error Sweep | `/ork:fix-issue` |
 | 📚 Docs-drift sweep | Docs Sweep | `/ork:verify` |
-| ⚡ Page-load budget | Sub-50ms Page-Load | `/ork:performance` |
+| ⚡ Page-load budget | Sub-50ms Page-Load | `/ork:expect` |
 | 🧹 Repository cleanup | Repository Cleanup | `/ork:memory dream` |
 | ✅ Quality streak | Quality Streak | `/ork:verify` |
 | 🎫 Ticket → PR-ready | Ticket-to-PR-Ready | `/ork:fix-issue` → `/ork:create-pr` |
@@ -64,7 +64,7 @@ Each recipe is a **loop shape** (when to stop) wrapped around an **ork skill** (
 ## ⚡ Page-load budget
 
 **Use when:** a page exceeds your latency budget (LCP / load time).
-**Backs each pass:** `/ork:performance` · **Convergent signal:** metric descends toward budget; the no-progress detector is essential (perf has diminishing returns).
+**Backs each pass:** `/ork:expect` (measure the page in a real browser) · **Convergent signal:** metric descends toward budget; the no-progress detector is essential (perf has diminishing returns).
 
 ```
 /goal until [ $(<LCP_MS_CMD>) -le 2000 ] AND <TEST_CMD> passes, or stop after 12 turns
@@ -129,4 +129,4 @@ A recipe is shippable when all four hold (same bar as a `prd-to-goal` line):
 - **Guarded** — you can name the one way the loop gets gamed, and an assertion that blocks it.
 - **Budgeted** — the `, or stop after N turns` bound caps the run, and no-progress. A recipe without a budget is a token fire.
 
-If you can't satisfy all four, the job isn't a loop yet — decompose it with `/ork:prd-to-goal` first.
+If you can't satisfy all four, the job isn't a loop yet — decompose it with `/ork:write-prd goal` first.

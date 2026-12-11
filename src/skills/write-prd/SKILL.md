@@ -34,8 +34,17 @@ Translate product vision and research into clear, actionable engineering specifi
 ## Argument Resolution
 
 ```python
-PRODUCT = "$ARGUMENTS"  # Product name or feature, e.g., "SSO invite flow"
+ARGS = "$ARGUMENTS"
+if ARGS.split()[:1] == ["goal"]:
+    # Goal mode: turn a PRD, issue#N or spec file into one /goal line.
+    # Do not run STEP 0 or the PRD questionnaire.
+    SOURCE = ARGS.split(maxsplit=1)[1] if len(ARGS.split()) > 1 else ""
+    Read("${CLAUDE_SKILL_DIR}/references/prd-to-goal/guide.md")  # then follow it with SOURCE
+else:
+    PRODUCT = ARGS  # Product name or feature, e.g., "SSO invite flow"
 ```
+
+`goal <prd-file | issue#N | spec-path>` is goal mode (see "Goal mode" below). Any other argument is the product name.
 
 ## STEP 0: Scope Clarification
 
@@ -146,7 +155,7 @@ Goal mode reduces the Go/No-Go gate + acceptance criteria below into a single AN
 
 Turns a PRD, issue (`issue#N`) or spec file into one copy-paste `/goal` line of AND-joined boolean checks, `/goal until ..., or stop after N turns`. Use it when running `/goal` against a spec; it is also the engine of the `optimize` route in `ork:auto`, through its loop recipe library (`references/prd-to-goal/references/recipe-library.md`).
 
-Read it with `Read("references/prd-to-goal/guide.md")`. Paths inside that guide (`references/`, `rules/`, `scripts/`, `checklists/`, `examples/`) are relative to `references/prd-to-goal/`.
+Read it with `Read("references/prd-to-goal/guide.md")`. A bare path inside that guide (`references/`, `rules/`, `scripts/`, `checklists/`, `examples/`) is relative to `references/prd-to-goal/`; its `Read()` calls spell out `${CLAUDE_SKILL_DIR}` or `${CLAUDE_PLUGIN_ROOT}`.
 
 ## Related Skills
 

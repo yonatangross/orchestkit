@@ -7,7 +7,7 @@ user-invocable: true
 disable-model-invocation: true
 context: inherit
 allowed-tools: "Read Write Edit Grep Glob Bash AskUserQuestion"
-argument-hint: "[setup | beat | brief <job-id>]"
+argument-hint: "[setup | beat | brief <job-id> | migrate <spec.yaml>]"
 effort: low
 model: opus
 metadata:
@@ -38,6 +38,7 @@ You are the conductor. You run a small team of AI coding agents (lanes) for one 
 | `/ork:conduct setup` | Asks four things (operator, repos, work folder, daily budget), creates the work folder, writes `STATE.md` from `references/templates/STATE.md` |
 | `/ork:conduct beat` | One pass: inbox, lanes, waiting, state (section 6 of the method) |
 | `/ork:conduct brief <job-id>` | Writes `BRIEF-<job-id>.md` from `references/templates/BRIEF.md`, with a finish line and a budget |
+| `/ork:conduct migrate <spec.yaml> [--dry-run] [--max-parallel=N]` | Migrate mode: one change across many repos, one subagent and one PR per repo, CI-gated, with a ledger. Follow `Read("${CLAUDE_SKILL_DIR}/references/swarm-migrate/guide.md")` |
 
 With no argument, print this table and the five words below, then ask which command.
 
@@ -102,7 +103,7 @@ Answer first. Then `State: done n, running n, waiting on you n`, then what needs
 
 Cross-repo migration swarm: a coordinator and one subagent per repo apply one change from a spec file (`swarm-specs/<name>.yaml`, flags `--dry-run`, `--max-parallel=N`), open GitHub PRs, wait for CI and keep a ledger. Use it for org-wide bumps, codemods or rolling one change out to every repo. Not for one repo (use implement). It uses Bash, Edit, Write, Agent and Monitor, which conduct does not pre-approve, so expect permission prompts.
 
-Read it with `Read("references/swarm-migrate/guide.md")`. Paths inside that guide (`references/`, `rules/`, `scripts/`, `checklists/`, `examples/`) are relative to `references/swarm-migrate/`.
+Read it with `Read("references/swarm-migrate/guide.md")`. A bare path inside that guide (`references/`, `rules/`, `scripts/`, `checklists/`, `examples/`) is relative to `references/swarm-migrate/`; its `Read()` calls spell out `${CLAUDE_SKILL_DIR}` or `${CLAUDE_PLUGIN_ROOT}`.
 
 ## References
 

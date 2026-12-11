@@ -269,8 +269,10 @@ Every category reports an explicit **pass / warn / fail** status, and every warn
 > After a clean health report, audit the observability pipeline itself:
 >
 > ```
-> /ork:analytics, telemetry check
+> Skill("ork:analytics", args="telemetry")
 > ```
+>
+> `analytics` is not a slash command (`user-invocable: false`); ask for the telemetry check and the model runs it.
 >
 > `doctor` validates structure (manifests, hooks, skills, agents); the telemetry check validates the *data plane* — every telemetry writer's row count, schema lock, growth trend, and orphaned analytics files that structural checks don't cover.
 

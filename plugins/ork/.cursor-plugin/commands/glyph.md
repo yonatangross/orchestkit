@@ -281,7 +281,7 @@ satisfied"). In a non-interactive run, print the verdict and skip the question.
 
 Renders MCP tool JSON results as dashboards via `@json-render/mcp` (stat grids, tables, badges) inside an MCP App, with streaming output and a sandbox CSP. Use it when a tool result reads better as a visual dashboard than as chat text. Not for building the MCP server itself. The glyph card server is `skills/glyph/references/mcp-visual-output/scripts/glyph-card-server.mjs`.
 
-Read it with `Read("skills/glyph/references/mcp-visual-output/guide.md")`. Paths inside that guide (`references/`, `rules/`, `scripts/`, `checklists/`, `examples/`) are relative to `references/mcp-visual-output/`.
+Read it with `Read("skills/glyph/references/mcp-visual-output/guide.md")`. A bare path inside that guide (`references/`, `rules/`, `scripts/`, `checklists/`, `examples/`) is relative to `references/mcp-visual-output/`; its `Read()` calls spell out `${CLAUDE_SKILL_DIR}` or `${CLAUDE_PLUGIN_ROOT}`.
 
 ## Related Skills
 

@@ -444,7 +444,7 @@ Done means all of these hold:
 
 Playwright E2E patterns: page objects, visual regression, axe-core accessibility, AI-agent test runs, emulate-backed E2E and CI setup, plus E2E and a11y checklists. Use it when writing E2E tests or setting up Playwright for the end-to-end tier.
 
-Read it with `Read("references/testing-e2e/guide.md")`. Paths inside that guide (`references/`, `rules/`, `scripts/`, `checklists/`, `examples/`) are relative to `references/testing-e2e/`.
+Read it with `Read("references/testing-e2e/guide.md")`. A bare path inside that guide (`references/`, `rules/`, `scripts/`, `checklists/`, `examples/`) is relative to `references/testing-e2e/`; its `Read()` calls spell out `${CLAUDE_SKILL_DIR}` or `${CLAUDE_PLUGIN_ROOT}`.
 
 ## Related Skills
 

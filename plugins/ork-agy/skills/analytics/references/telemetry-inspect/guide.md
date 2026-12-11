@@ -26,9 +26,9 @@ One-shot health check for OrchestKit's telemetry pipeline. Reports writer activi
 ## Usage
 
 ```bash
-telemetry-inspect
-telemetry-inspect --session sess-abc123
-telemetry-inspect --json
+analytics telemetry
+analytics telemetry --session sess-abc123
+analytics telemetry --json
 ```
 
 Default mode: terminal-friendly ASCII report. `--json` emits a structured result suitable for piping into another tool or uploading.

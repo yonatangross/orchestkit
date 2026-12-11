@@ -194,7 +194,7 @@ Completed: 12/14 repos · paused: 2 · duration: 47 min
 - batch-worker #99: pyproject lockfile mismatch, see .swarm-logs/batch-worker-ci.log
 ```
 
-**Finish line.** Done means: every repo in the spec has a PR open and green (never merged by the swarm), or is skipped with a reason, or paused with its novel failure logged, and the final report is written. Follow `Read("../../shared/rules/long-run-protocol.md")`: keep going when a step needs no input from the user, stop and ask only when you can't continue without them or before anything destructive, check each subagent's evidence before accepting it, and mark anything you couldn't confirm with where you looked.
+**Finish line.** Done means: every repo in the spec has a PR open and green (never merged by the swarm), or is skipped with a reason, or paused with its novel failure logged, and the final report is written. Follow `Read("${CLAUDE_PLUGIN_ROOT}/shared/rules/long-run-protocol.md")`: keep going when a step needs no input from the user, stop and ask only when you can't continue without them or before anything destructive, check each subagent's evidence before accepting it, and mark anything you couldn't confirm with where you looked.
 
 ## Hard rules
 
@@ -231,13 +231,13 @@ Completed: 12/14 repos · paused: 2 · duration: 47 min
 
 ```bash
 # Dry-run: build the DAG, verify spec, do NOT push or open PRs
-swarm-migrate swarm-specs/bump-actions-checkout-v4.yaml --dry-run
+/ork:conduct migrate swarm-specs/bump-actions-checkout-v4.yaml --dry-run
 
 # Live: dispatch up to 4 workers in parallel
-swarm-migrate swarm-specs/bump-actions-checkout-v4.yaml --max-parallel=4
+/ork:conduct migrate swarm-specs/bump-actions-checkout-v4.yaml --max-parallel=4
 
 # Resume after pause: same command, the ledger remembers
-swarm-migrate swarm-specs/bump-actions-checkout-v4.yaml
+/ork:conduct migrate swarm-specs/bump-actions-checkout-v4.yaml
 ```
 
 ## Why this exists

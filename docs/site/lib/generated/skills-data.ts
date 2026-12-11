@@ -8,7 +8,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "analytics",
     "description": "Local OrchestKit usage analytics: agent and skill frequency, hook timing, session replay, cost estimates. Use when reviewing usage, performance or costs.",
     "version": "2.1.0",
-    "sha256": "ed02f4efb810cc99047d0c7d288f5a2824e0b5028a0e809711a9d275a3214799",
+    "sha256": "30b725e622393c345abc9a1e289f98aaba413fe289b9c0cc59b7b1d8590be248",
     "author": "OrchestKit",
     "tags": [
       "analytics",
@@ -547,7 +547,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "conduct",
     "description": "Runs a small team of coding agents (lanes) for one person: briefs, one lane per worktree, ROLL reports, one rolling PR a day, review legs, live verification, handoff. Use when coordinating several agents or lanes. Not for one task in one session.",
     "version": "1.0.0",
-    "sha256": "a398851e4177fb73d08e8c992d35659694ae62ed5a091cbc52dafbca91e1faef",
+    "sha256": "475c9ff69f8c4665fda64025dc596516a2a1d65916bcdd96e46de8f2b0916b4d",
     "author": "OrchestKit",
     "tags": [
       "conductor",
@@ -592,7 +592,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "cover",
     "description": "Writes tests that do not exist yet across unit, integration and end-to-end tiers, healing failures up to 3 times. Use when code lacks tests. Not for grading existing tests (use verify) or running a suite.",
     "version": "1.3.0",
-    "sha256": "69545124624cd8ba8f6b4a55c9a6233a080552fa8f0dbd4e0f330ecd3dfce1b7",
+    "sha256": "545b8e29b1d89b3d7f875f042fc9e5f72d15a2c9b9d79ef1e7610c392b7ef922",
     "author": "OrchestKit",
     "tags": [
       "testing",
@@ -717,7 +717,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "design-to-code",
     "description": "Turns a Claude Design export (zip or standalone HTML), a mockup or a screenshot into React components that reuse existing ones; ship mode adds tests and a PR. Use when a design should become code, or for Storybook MCP tools.",
     "version": "2.0.0",
-    "sha256": "f566bd18be38d6ea6fd738a19f424dfc72845dac73ce2afcc5719822a48a69c1",
+    "sha256": "43d773264bf5d525b2cb819fd0183b296bbb2202dac79dfbc6396e9ab66b52de",
     "author": "OrchestKit",
     "tags": [
       "design-to-code",
@@ -799,7 +799,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "dev",
     "description": "One-command dev loop: portless HTTPS subdomain, emulate API mocks, dev server and an agent-browser session keyed to the git branch. Use when starting a branch, switching worktrees or resuming a project.",
     "version": "1.1.0",
-    "sha256": "2acb905558c6342753e293a2121d19839e7ff51b3b7481e42b1b4ee7bc66b66d",
+    "sha256": "7755e961fda10ded5395c5f1729ecba8536222bc6ec0a90f0bdcf9645de665fd",
     "author": "OrchestKit",
     "tags": [
       "dev-loop",
@@ -934,7 +934,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "doctor",
     "description": "Diagnoses OrchestKit and project health: manifests, hooks, skills, agents, MCP servers, CC version and permissions. Use for doctor checks or pre-release health. Not CC's built-in /doctor.",
     "version": "3.3.0",
-    "sha256": "99c14f60af6628d6771afd725d9a145d18ec68bb788920411c6ffc3379f8b861",
+    "sha256": "e775b757f1c02092198e57171c7f91db1fac7b36dae4f50dd43a03007830729d",
     "author": "OrchestKit",
     "tags": [
       "health-check",
@@ -1156,7 +1156,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "glyph",
     "description": "Renders an answer as inline ASCII art with emojis. Use for status, inventories, comparisons, rankings, pipelines or show-me-visually asks. Not for definitions. For a full plan playground, use visualize-plan.",
     "version": "3.2.0",
-    "sha256": "4267065e43f75f7c2cbb2742bfe76d622aa907e81213eda1b6a1e384249dae81",
+    "sha256": "81e990078499094daf0e420e3a9247168fedfd55f69375517f165c5946fa3e8e",
     "author": "OrchestKit",
     "tags": [
       "ascii",
@@ -1444,7 +1444,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "python-backend",
     "description": "Async Python: asyncio TaskGroup, FastAPI dependencies and middleware, SQLAlchemy 2.0 async sessions, pool tuning. Not for the API contract (use api-design).",
     "version": "2.0.0",
-    "sha256": "e79708444727c2d8347256c85325f73e363a5593e71640baa2ab1e91303dd73f",
+    "sha256": "35596f2ee242fd0e793287c8133327632027c19a43c7eccd534183869a1d4b11",
     "author": "OrchestKit",
     "tags": [
       "python",
@@ -1635,7 +1635,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "setup",
     "description": "Onboarding wizard: scans the codebase and stack, recommends skills and MCP servers, scores readiness. Use when setting up OrchestKit in a project or rescanning after big changes.",
     "version": "2.1.0",
-    "sha256": "37a4cd53b360699496d479cb5af17fed4aa558a066886c986c99cdbbfaad8b6b",
+    "sha256": "cd4186ae406381049e87e3ff872b7c5a9708db4006bb9acdd8b91fce1add19b8",
     "author": "OrchestKit",
     "tags": [
       "onboarding",
@@ -1909,7 +1909,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "write-prd",
     "description": "Writes a PRD: 8-section template, user stories, acceptance criteria. Use when asked to write a PRD or user stories. Not for a business case (use business-case).",
     "version": "2.0.1",
-    "sha256": "597430d5e10d492ce133850caed6a005ec3dfee6ae468aedda5bc93d98789f5c",
+    "sha256": "90a7be1118d7c06dc90de9677c42196597c193d3064297c510284a45afa314b9",
     "author": "OrchestKit",
     "tags": [
       "prd",

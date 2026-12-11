@@ -1,6 +1,6 @@
 ---
 description: "One-command dev loop: portless HTTPS subdomain, emulate API mocks, dev server and an agent-browser session keyed to the git branch. Use when starting a branch, switching worktrees or resuming a project."
-argument-hint: "[start|stop|status] [--share|--funnel|--live H]"
+argument-hint: "[start|stop|status|seed] [--share|--funnel|--live H|--auto]"
 disable-model-invocation: true
 context: inherit
 user-invocable: true
@@ -261,7 +261,7 @@ If the dev stack isn't live, auto-expect skips silently — `dev` is the prerequ
 | `<ORK_PLUGIN_DIR>/skills/dev/scripts/stop.sh` | SIGTERM in reverse boot order with 5-second SIGKILL fallback. Removes state file last. |
 | `<ORK_PLUGIN_DIR>/skills/dev/scripts/status.sh` | Pretty status. `--quiet` for liveness-only (exit 0 live, 1 down). Used by boot for idempotency. |
 
-`dev` invokes `<ORK_PLUGIN_DIR>/skills/dev/scripts/boot.sh`; `stop` → `stop.sh`; `status` → `status.sh`. The shell scripts are the source of truth.
+`dev` invokes `<ORK_PLUGIN_DIR>/skills/dev/scripts/boot.sh`; `stop` → `stop.sh`; `status` → `status.sh`; `seed [--auto]` runs seed mode (see "Seed mode" below) and does not boot. The shell scripts are the source of truth.
 
 ## References
 
@@ -274,7 +274,7 @@ If the dev stack isn't live, auto-expect skips silently — `dev` is the prerequ
 
 Seed configs for Vercel emulate: stateful GitHub, Vercel, Google, Slack, Stripe, AWS, Clerk and more, not mocks. `--auto` maps the project's dependencies to emulators (`skills/dev/references/emulate-seed/scripts/auto-discover.sh`) and writes `emulate.config.yaml`. Use it when setting up test environments, CI or offline development, or when boot step 3 finds no emulator config.
 
-Read it with `Read("skills/dev/references/emulate-seed/guide.md")`. Paths inside that guide (`references/`, `rules/`, `scripts/`, `checklists/`, `examples/`) are relative to `references/emulate-seed/`.
+Read it with `Read("skills/dev/references/emulate-seed/guide.md")`. A bare path inside that guide (`references/`, `rules/`, `scripts/`, `checklists/`, `examples/`) is relative to `references/emulate-seed/`; its `Read()` calls spell out `${CLAUDE_SKILL_DIR}` or `${CLAUDE_PLUGIN_ROOT}`.
 
 ## Rules
 

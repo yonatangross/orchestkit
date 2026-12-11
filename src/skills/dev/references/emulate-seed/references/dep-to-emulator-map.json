@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft-07/schema",
-  "description": "Map npm packages → emulate service names. Used by /ork:emulate-seed --auto to suggest emulators based on a project's package.json. Multi-emulator mappings (e.g. next-auth → 3 OAuth providers) include all reasonable defaults; the user can prune.",
+  "description": "Map npm packages → emulate service names. Used by /ork:dev seed --auto to suggest emulators based on a project's package.json. Multi-emulator mappings (e.g. next-auth → 3 OAuth providers) include all reasonable defaults; the user can prune.",
   "version": "1.1.0",
   "generated": "2026-04-27 (M125 #4); 2026-05-03 (M127 #1563 — Clerk)",
   "mappings": [

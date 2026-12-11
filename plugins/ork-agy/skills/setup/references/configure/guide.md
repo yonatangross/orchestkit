@@ -140,7 +140,7 @@ Add to your shell profile (`~/.zshrc` or `~/.bashrc`) to persist across sessions
 
 ## Steps 6-9: CC Version-Specific Settings
 
-Load details: `Read("references/configure/references/cc-version-settings.md")` for full configuration options.
+Load details: `Read("${CLAUDE_SKILL_DIR}/references/configure/references/cc-version-settings.md")` for full configuration options.
 
 Covers CC 2.1.7 (MCP deferral threshold, effective context window), CC 2.1.20 (task deletion, PR enrichment, agent permissions, monorepo detection, team distribution), CC 2.1.23 (spinner verbs customization), and CC 2.1.79 (turn duration display).
 
@@ -158,11 +158,11 @@ Tokens: `{host}`, `{owner}`, `{repo}`, `{n}`. See `src/skills/chain-patterns/ref
 
 ## Step 10: Webhook Telemetry (removed)
 
-OrchestKit 11.0 removed webhook telemetry: no hook reads `webhookUrl` or `ORCHESTKIT_HOOK_TOKEN`, and nothing sends session events anywhere. Skip this step. For leftover entries from an older install, see `Read("references/configure/references/http-hooks.md")`.
+OrchestKit 11.0 removed webhook telemetry: no hook reads `webhookUrl` or `ORCHESTKIT_HOOK_TOKEN`, and nothing sends session events anywhere. Skip this step. For leftover entries from an older install, see `Read("${CLAUDE_SKILL_DIR}/references/configure/references/http-hooks.md")`.
 
 ## Step 10b: Record Skill Results (Optional, Off By Default)
 
-Show the current value and never change it for the user: run `node "${CLAUDE_PLUGIN_ROOT}/skills/analytics/scripts/outcomes.mjs" setting get`. The value is `off` unless a person turned it on. Turning it on needs an interactive terminal (`setting set seats` prints the consent text and asks for a typed `YES`); a plain script is refused. That check is friction, not proof of a person, so an agent must never run it: only the person does, at their own terminal. While it is off nothing is recorded or written. `setting set off` stops recording and deletes the records made under consent. See `Read("../analytics/references/outcomes.md")`.
+Show the current value and never change it for the user: run `node "${CLAUDE_PLUGIN_ROOT}/skills/analytics/scripts/outcomes.mjs" setting get`. The value is `off` unless a person turned it on. Turning it on needs an interactive terminal (`setting set seats` prints the consent text and asks for a typed `YES`); a plain script is refused. That check is friction, not proof of a person, so an agent must never run it: only the person does, at their own terminal. While it is off nothing is recorded or written. `setting set off` stops recording and deletes the records made under consent. See `Read("${CLAUDE_PLUGIN_ROOT}/skills/analytics/references/outcomes.md")`.
 
 ## Step 11: Preview & Save
 
@@ -190,7 +190,7 @@ Some controls cannot ship in the plugin at all. A plugin's bundled `settings.jso
 `ork:doctor` Check 16 detects the absence. The paste-ready JSON lives here:
 
 ```bash
-Read("references/configure/references/operator-scope-settings.md")
+Read("${CLAUDE_SKILL_DIR}/references/configure/references/operator-scope-settings.md")
 ```
 
 That reference stages the rollout per #3424 rather than handing over one all-or-nothing block:
@@ -212,7 +212,7 @@ VSCode users can run `/remote-control` to bridge their terminal session to `clau
 - `ork:doctor`: Diagnose configuration issues
 ## References
 
-Load on demand with `Read("references/configure/references/<file>")`:
+Load on demand with `Read("${CLAUDE_SKILL_DIR}/references/configure/references/<file>")`:
 | File | Content |
 |------|---------|
 | `references/presets.md` | Preset definitions |

@@ -29,7 +29,7 @@ Plan, build, and fix features, from a plain-English goal to working code.
 | [`/ork:brainstorm`](/docs/reference/skills/brainstorm) | Design ideation with parallel agents: 10+ ideas, feasibility filter, devil's-advocate scoring, trade-offs. | medium | `/ork:brainstorm [topic-or-idea]` |
 | [`/ork:assess`](/docs/reference/skills/assess) | Rates code, designs or approaches 0-10 across quality dimensions with pros, cons and fixes. | high | `/ork:assess [code-path-or-topic] [--render=markdown\|json-render\|both] [--effort=low\|medium\|high\|xhigh] \| decision <subcommand>` |
 | [`/ork:write-prd`](/docs/reference/skills/write-prd) | Writes a PRD: 8-section template, user stories, acceptance criteria. | medium | `/ork:write-prd product name or feature` |
-| [`/ork:conduct`](/docs/reference/skills/conduct) | Runs a small team of coding agents (lanes) for one person: briefs, one lane per worktree, ROLL reports, one rolling PR a day, review legs, live verification, handoff. | high | `/ork:conduct [setup \| beat \| brief <job-id>]` |
+| [`/ork:conduct`](/docs/reference/skills/conduct) | Runs a small team of coding agents (lanes) for one person: briefs, one lane per worktree, ROLL reports, one rolling PR a day, review legs, live verification, handoff. | high | `/ork:conduct [setup \| beat \| brief <job-id> \| migrate <spec.yaml>]` |
 
 ---
 
@@ -64,7 +64,7 @@ Turn mockups, screenshots, and design handoffs into components.
 
 | Command | What it does | Complexity | Usage |
 |---------|--------------|------------|-------|
-| [`/ork:design-to-code`](/docs/reference/skills/design-to-code) | Turns a Claude Design export (zip or standalone HTML), a mockup or a screenshot into React components that reuse existing ones; ship mode adds tests and a PR. | complex | `/ork:design-to-code [import\|ship\|mockup\|storybook] <export.zip \| export.html \| folder \| screenshot \| description \| url>` |
+| [`/ork:design-to-code`](/docs/reference/skills/design-to-code) | Turns a Claude Design export (zip or standalone HTML), a mockup or a screenshot into React components that reuse existing ones; ship mode adds tests and a PR. | complex | `/ork:design-to-code [import\|ship\|mockup\|storybook\|extract] <export.zip \| export.html \| folder \| screenshot \| description \| url>` |
 | [`/ork:component-search`](/docs/reference/skills/component-search) | Searches the 21st.dev registry for production React components, ranked with install steps. | simple | `/ork:component-search [component description]` |
 
 ---
@@ -85,7 +85,7 @@ Local dev URLs, served pages, and visual answers in chat.
 
 | Command | What it does | Complexity | Usage |
 |---------|--------------|------------|-------|
-| [`/ork:dev`](/docs/reference/skills/dev) | One-command dev loop: portless HTTPS subdomain, emulate API mocks, dev server and an agent-browser session keyed to the git branch. | medium | `/ork:dev [start\|stop\|status] [--share\|--funnel\|--live H]` |
+| [`/ork:dev`](/docs/reference/skills/dev) | One-command dev loop: portless HTTPS subdomain, emulate API mocks, dev server and an agent-browser session keyed to the git branch. | medium | `/ork:dev [start\|stop\|status\|seed] [--share\|--funnel\|--live H\|--auto]` |
 | [`/ork:page-serve`](/docs/reference/skills/page-serve) | Serves a static HTML page at a stable https://NAME.localhost/ URL via portless, never a port, and stops it on request. | low | `/ork:page-serve [path] [--name slug] [--screenshot\|--no-screenshot] \| stop [name\|--all] \| status [--json]` |
 | [`/ork:glyph`](/docs/reference/skills/glyph) | Renders an answer as inline ASCII art with emojis. | low | `/ork:glyph [--chat\|--ask\|--page] [--eli5] [--decide] [--signoff] [topic-to-render]` |
 | [`/ork:visualize-plan`](/docs/reference/skills/visualize-plan) | Renders planned changes as before/after architecture, risk heat maps, execution order and dependency graphs in ASCII, HTML or NotebookLM. | medium | `/ork:visualize-plan [plan-or-issue]` |

@@ -2,7 +2,7 @@
 
 Paste-ready JSON for controls a plugin bundle **cannot** carry. Everything here goes
 into the operator's own `~/.claude/settings.json`. Nothing in this file is applied by
-`ork:configure`, by `ork:doctor`, or by any hook. Reading it changes nothing; pasting
+the setup configure mode (`/ork:setup --configure`), by `ork:doctor`, or by any hook. Reading it changes nothing; pasting
 it is a deliberate operator decision with a one-key rollback.
 
 This is the section `ork:doctor` Check 16 points at when it reports a missing

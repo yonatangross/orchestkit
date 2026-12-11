@@ -4,10 +4,10 @@
 Extract the "Design DNA" from existing applications — colors, typography, spacing, and component patterns — and output as structured tokens.
 
 ```bash
-design-context-extract /tmp/screenshot.png       # From screenshot
-design-context-extract /tmp/recording.mp4         # From screen recording (motion spec)
-design-context-extract https://example.com        # From live URL
-design-context-extract current project            # Scan project's existing styles
+design-to-code extract /tmp/screenshot.png       # From screenshot
+design-to-code extract /tmp/recording.mp4         # From screen recording (motion spec)
+design-to-code extract https://example.com        # From live URL
+design-to-code extract current project            # Scan project's existing styles
 ```
 
 ## Pipeline

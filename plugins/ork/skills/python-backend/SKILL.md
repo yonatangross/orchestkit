@@ -199,7 +199,7 @@ Topics removed in the 2026-07-31 wrap-plus-delta thinning. Consult the first-par
 
 Patterns for distributed locks (Redis, fencing tokens), resilience (circuit breaker, retry with backoff, bulkhead, LLM fallback chain), idempotency keys, rate limiting (token bucket, sliding window), event sourcing, messaging and edge workers. Use it when implementing distributed locks, circuit breakers, retry policies, idempotency keys, token bucket rate limiters or other fault tolerance. Templates live in its `scripts/`.
 
-Read it with `Read("references/distributed-systems/guide.md")`. Paths inside that guide (`references/`, `rules/`, `scripts/`, `checklists/`, `examples/`) are relative to `references/distributed-systems/`.
+Read it with `Read("references/distributed-systems/guide.md")`. A bare path inside that guide (`references/`, `rules/`, `scripts/`, `checklists/`, `examples/`) is relative to `references/distributed-systems/`; its `Read()` calls spell out `${CLAUDE_SKILL_DIR}` or `${CLAUDE_PLUGIN_ROOT}`.
 
 ## Related Skills
 

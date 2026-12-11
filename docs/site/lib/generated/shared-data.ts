@@ -9,7 +9,7 @@ export const TOTALS: Totals = {
   "agents": 29,
   "hooks": 10,
   "commands": 28,
-  "compositions": 12
+  "compositions": 11
 };
 
 // Extracted from src/hooks/src/lib/cc-version-matrix.ts

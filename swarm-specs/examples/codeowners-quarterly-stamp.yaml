@@ -3,7 +3,7 @@
 
 # swarm-spec: codeowners-quarterly-stamp
 #
-# WARMUP example for /ork:swarm-migrate. This is the recommended first
+# WARMUP example for /ork:conduct migrate. This is the recommended first
 # real-world run before doing anything bigger:
 #   1. The transform is trivially reversible (one comment line).
 #   2. There are no dependencies between repos — single wave, max parallel.
@@ -13,15 +13,15 @@
 # Edit the `repos[]` paths to point at YOUR repos before running.
 #
 # Run:
-#   /ork:swarm-migrate swarm-specs/examples/codeowners-quarterly-stamp.yaml --dry-run
+#   /ork:conduct migrate swarm-specs/examples/codeowners-quarterly-stamp.yaml --dry-run
 #   # confirm the DAG + verify result, then:
-#   /ork:swarm-migrate swarm-specs/examples/codeowners-quarterly-stamp.yaml
+#   /ork:conduct migrate swarm-specs/examples/codeowners-quarterly-stamp.yaml
 
 name: codeowners-quarterly-stamp-2026q2
 description: |
   Add a `# Last reviewed: 2026-Q2` header to .github/CODEOWNERS across
   the listed repos. This is the smallest-stakes way to validate the
-  swarm-migrate coordinator end-to-end on real repos.
+  conduct migrate-mode coordinator end-to-end on real repos.
 
 repos:
   # All in wave 0 — no dependencies. Adjust paths to YOUR repo locations.
