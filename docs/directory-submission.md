@@ -77,6 +77,8 @@ OrchestKit (`ork`) is an MIT-licensed plugin of skills, agents and hooks. The re
 
 **1. File count.** The plugin holds more than the 512-file soft limit. At v11.0.1 there are 1181 files: 986 under `skills/` (58 skill folders, each a `SKILL.md` plus references), 55 under `.cursor-plugin/`, 44 under `hooks/`, 32 under `.claude-plugin/`, 29 agents, 24 under `shared/`, 6 workflows, 5 at the root. There are no symlinks or submodules. The largest text file is `skills/doctor/references/version-compatibility.md` at 232405 bytes (227 KiB, under the 256 KiB limit but close). The one larger file is the icon, an image, at 342239 bytes.
 
+**After v11.0.1.** `main` no longer ships the older hook bundles, the four `userConfig` settings or the plugin `settings.json` that items 2 and 5 and the bullets below describe. Those statements stay true of v11.0.1; drop them from the note once the next stable release is the version being scanned. `tests/plugins/test-directory-scan-surface.sh` keeps them from coming back.
+
 **2. Bundled, minified hook code.** `hooks/dist/` holds esbuild bundles (`pretool.mjs`, `posttool.mjs`) built from TypeScript. Plugin installs from git have no build step, so the built output is committed.
 - Source: `src/hooks/src/` (entry points `src/hooks/src/entries/pretool.ts` and `posttool.ts`).
 - Build command at the v11.0.1 tag: `cd src/hooks && npm ci && npm run build`. On `main` since #5728 it is `cd src/hooks && bun install --frozen-lockfile && bun run build`. Both run `node esbuild.config.mjs`.

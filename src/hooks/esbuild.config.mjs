@@ -7,7 +7,7 @@
  */
 
 import { build, context } from 'esbuild';
-import { writeFileSync, mkdirSync } from 'node:fs';
+import { writeFileSync, mkdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
 const isWatch = process.argv.includes('--watch');
@@ -24,10 +24,26 @@ const OUT_DIR = resolve(process.env.ORK_HOOKS_OUT_DIR || './dist');
  * Entry points for code splitting
  * Each entry point produces a separate bundle containing only hooks for that event type
  */
-const entryPoints = {
-  pretool: './src/entries/pretool.ts', // the two guards
-  posttool: './src/entries/posttool.ts', // output redaction
-};
+// The bundle inventory is bundles.json: the build and the release-owned guards
+// (scripts/ci/hook-bundle-names.sh) read that one file. pretool holds the two
+// guards, posttool the output redaction.
+const entryPoints = readInventory();
+
+// Same rule as scripts/ci/hook-bundle-names.sh: one flat, non-empty object of
+// bundle name -> source path. An empty object would build nothing, exit 0 and
+// leave the old bundles in dist. Enforced by src/__tests__/build/bundle-inventory.test.ts.
+function readInventory() {
+  const inventory = JSON.parse(readFileSync(new URL('./bundles.json', import.meta.url), 'utf8'));
+  const entries =
+    inventory && typeof inventory === 'object' && !Array.isArray(inventory) ? Object.entries(inventory) : [];
+  const complete =
+    entries.length > 0 &&
+    entries.every(([name, source]) => /^[A-Za-z0-9_-]+$/.test(name) && typeof source === 'string' && source.length > 0);
+  if (!complete) {
+    throw new Error('bundles.json must be one non-empty object of bundle name to source path');
+  }
+  return inventory;
+}
 
 const commonBuildOptions = {
   bundle: true,

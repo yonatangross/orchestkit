@@ -129,7 +129,7 @@ In Agent Teams mode, form a verification team where agents share findings and co
 ```python
 # CC 2.1.178+: one implicit team per session — no TeamCreate.
 # Spawn teammates directly via Agent(name=...). Requires
-# CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1 (set in ork.settings.json).
+# CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1 (set it in your own settings or shell).
 
 Agent(subagent_type="ork:code-quality-reviewer", name="quality-verifier",
      team_name="verify-{feature}", model=MODEL_OVERRIDE,

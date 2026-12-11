@@ -23,6 +23,17 @@
 #   E. Depth-1 clone of the merge ref (the actions/checkout shape):
 #      no origin/main ref, no shared history; unshallow must recover -> pass
 #   F. Same shallow shape with an authored dist edit              -> fail
+#   G. PR deletes an orphan bundle (nothing builds it)            -> pass
+#   H. PR deletes a bundle the build produces                     -> fail
+#   I. PR deletes an orphan and also edits another bundle         -> fail
+#   J. PR deletes an orphan and its head inventory is unreadable  -> fail
+#   K. PR drops pretool from the inventory and deletes it         -> fail
+#   L. PR deletes an orphan its own head inventory still lists    -> fail
+#   M. PR adds a bundle with a non-ASCII or a tab in its name     -> fail
+#   N. PR renames a built bundle                                  -> fail
+#   O. Base with no bundles.json (legacy config): orphan delete   -> pass
+#   P. Legacy base with an entry the parser cannot read           -> fail
+#   Q. Head inventory that is not one flat object of names        -> fail
 set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
@@ -73,7 +84,14 @@ git config user.email "fixture@test" && git config user.name "fixture"
 git config commit.gpgsign false
 git checkout --quiet -b main
 
-mkdir -p src/hooks/dist plugins/ork/hooks/dist
+mkdir -p src/hooks/dist plugins/ork/hooks/dist scripts/ci
+# The step asks scripts/ci/hook-bundle-names.sh which bundles the build makes.
+cp "$REPO_ROOT/scripts/ci/hook-bundle-names.sh" scripts/ci/
+printf '{"pretool": "./a.ts"}\n' > src/hooks/bundles.json
+echo "built-v1" > src/hooks/dist/pretool.mjs
+echo "built-v1" > plugins/ork/hooks/dist/pretool.mjs
+echo "stale" > src/hooks/dist/lifecycle.mjs
+echo "stale" > plugins/ork/hooks/dist/lifecycle.mjs
 echo "bundle-v1" > src/hooks/dist/bundle.mjs
 echo "bundle-v1" > plugins/ork/hooks/dist/bundle.mjs
 echo "app" > src/app.ts
@@ -85,7 +103,7 @@ V1=$(git rev-parse HEAD)
 # current HEAD with the feature-PR env.
 run_guard() {
     local dir="$1" want="$2" label="$3" rc=0
-    ( cd "$dir" && env HEAD_REF=feat-x BASE_REF=main GH_TOKEN= bash -e "$WORK/step.sh" ) \
+    ( cd "$dir" && env HEAD_REF=feat-x BASE_REF="${GUARD_BASE:-main}" GH_TOKEN= bash -e "$WORK/step.sh" ) \
         > "$WORK/out.txt" 2>&1 || rc=$?
     if [[ "$rc" -eq "$want" ]]; then
         ok "$label (rc=$rc)"
@@ -153,6 +171,111 @@ run_guard "$SHALLOW" 0 "E: depth-1 merge-ref clone unshallows and greens"
 SHALLOW_B="$WORK/shallow-b"
 git clone --quiet --depth=1 "file://$REMOTE" "$SHALLOW_B" -b feat-y
 run_guard "$SHALLOW_B" 1 "F: depth-1 head-only clone, authored dist still reds"
+
+# --- G..J: deletions -----------------------------------------------------------
+# pr_branch <name>: a fresh branch off the current base tip
+pr_branch() { git checkout --quiet -f -B "$1" origin/main; git clean -qfd; }
+
+pr_branch del-orphan
+git rm -q src/hooks/dist/lifecycle.mjs plugins/ork/hooks/dist/lifecycle.mjs
+git commit --quiet -m "remove orphan bundle"
+run_guard "$CLONE" 0 "G: deleting an orphan bundle is not a bundle rewrite"
+if grep -q "Orphan bundle removed: src/hooks/dist/lifecycle.mjs" "$WORK/out.txt"; then
+    ok "G: output names the removed orphan"
+else
+    bad "G: output did not name the removed orphan"
+fi
+
+pr_branch del-built
+git rm -q src/hooks/dist/pretool.mjs
+git commit --quiet -m "remove a built bundle"
+run_guard "$CLONE" 1 "H: deleting a bundle the build produces still reds"
+
+pr_branch del-and-edit
+git rm -q src/hooks/dist/lifecycle.mjs
+echo "hacked" > src/hooks/dist/pretool.mjs
+git add -A && git commit --quiet -m "orphan removal plus an authored edit"
+run_guard "$CLONE" 1 "I: an authored edit still reds beside an orphan removal"
+
+pr_branch del-no-names
+git rm -q src/hooks/dist/lifecycle.mjs
+echo "not json" > src/hooks/bundles.json
+git add -A && git commit --quiet -m "orphan removal with an unreadable head inventory"
+run_guard "$CLONE" 1 "J: unreadable head inventory fails closed"
+
+pr_branch drop-built
+printf '{"posttool": "./b.ts"}\n' > src/hooks/bundles.json
+git rm -q src/hooks/dist/pretool.mjs plugins/ork/hooks/dist/pretool.mjs
+git add -A && git commit --quiet -m "drop pretool from the inventory and delete it"
+run_guard "$CLONE" 1 "K: the base inventory still protects a bundle the head dropped"
+
+pr_branch still-listed
+printf '{"pretool": "./a.ts", "lifecycle": "./c.ts"}\n' > src/hooks/bundles.json
+git rm -q src/hooks/dist/lifecycle.mjs
+git add -A && git commit --quiet -m "delete a bundle the head still lists"
+run_guard "$CLONE" 1 "L: the head inventory must agree the bundle is obsolete"
+
+pr_branch odd-accent
+printf x > "src/hooks/dist/$(printf '\303\251').mjs"
+git add -A && git commit --quiet -m "add a non-ASCII bundle name"
+run_guard "$CLONE" 1 "M: a non-ASCII bundle name added is authored"
+pr_branch odd-tab
+printf x > "src/hooks/dist/$(printf 'a\tb').mjs"
+git add -A && git commit --quiet -m "add a tab bundle name"
+run_guard "$CLONE" 1 "M: a bundle name with a tab added is authored"
+
+pr_branch renamed
+git mv src/hooks/dist/pretool.mjs src/hooks/dist/retired.mjs
+git commit --quiet -m "rename a built bundle"
+run_guard "$CLONE" 1 "N: renaming a built bundle reds on both sides"
+if grep -qx "src/hooks/dist/pretool.mjs" "$WORK/out.txt" && grep -qx "src/hooks/dist/retired.mjs" "$WORK/out.txt"; then
+    ok "N: both sides of the rename are named"
+else
+    bad "N: output did not name both sides of the rename"
+fi
+
+# --- O/P: a base from before bundles.json ----------------------------------
+pr_branch legacy-base
+git rm -q src/hooks/bundles.json
+printf 'const entryPoints = {\n  %s\n};\n' "'pretool': './a.ts', // quoted key" > src/hooks/esbuild.config.mjs
+git add -A && git commit --quiet -m "legacy base"
+git push --quiet origin HEAD:refs/heads/legacy
+git checkout --quiet -b from-legacy
+git rm -q src/hooks/dist/lifecycle.mjs
+printf '{"pretool": "./a.ts"}\n' > src/hooks/bundles.json
+git add -A && git commit --quiet -m "orphan removal on a legacy base"
+GUARD_BASE=legacy run_guard "$CLONE" 0 "O: a legacy base inventory (quoted key) is read and allows the orphan"
+
+pr_branch legacy-broken
+git rm -q src/hooks/bundles.json
+printf 'const entryPoints = {\n  pretool: "./a.ts",\n  ...extra,\n};\n' > src/hooks/esbuild.config.mjs
+git add -A && git commit --quiet -m "legacy base with an unreadable entry"
+git push --quiet origin HEAD:refs/heads/legacy-broken
+git checkout --quiet -b from-legacy-broken
+git rm -q src/hooks/dist/lifecycle.mjs
+printf '{"pretool": "./a.ts"}\n' > src/hooks/bundles.json
+git add -A && git commit --quiet -m "orphan removal on a broken legacy base"
+GUARD_BASE=legacy-broken run_guard "$CLONE" 1 "P: an incomplete base inventory is rejected, not partly used"
+
+# K again, in the legacy format both sides of the transition can use: the head drops
+# pretool from esbuild.config.mjs and deletes the bundle.
+git checkout --quiet -f -B legacy-drop origin/legacy
+git clean -qfd
+printf 'const entryPoints = {\n  posttool: "./b.ts",\n};\n' > src/hooks/esbuild.config.mjs
+git rm -q src/hooks/dist/pretool.mjs plugins/ork/hooks/dist/pretool.mjs
+git add -A && git commit --quiet -m "head drops pretool and deletes it, legacy config"
+GUARD_BASE=legacy run_guard "$CLONE" 1 "K2: legacy config, head drops pretool and deletes it"
+
+# --- Q: inventory shapes the build would not accept -----------------------
+n=0
+for shape in '{}' '[]' '{"pretool": "./a.ts"}{"posttool": "./b.ts"}' '{"bad name": "./a.ts"}' '{"pretool": 1}'; do
+    n=$((n + 1))
+    pr_branch "shape-$n"
+    git rm -q src/hooks/dist/lifecycle.mjs
+    printf '%s\n' "$shape" > src/hooks/bundles.json
+    git add -A && git commit --quiet -m "bad inventory shape $n"
+    run_guard "$CLONE" 1 "Q: inventory $shape is rejected"
+done
 
 echo ""
 echo "  $PASS passed, $FAIL failed"

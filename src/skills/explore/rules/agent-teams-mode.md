@@ -12,7 +12,7 @@ In Agent Teams mode, form an exploration team where explorers share discoveries 
 ```python
 # CC 2.1.178+: one implicit team per session — no TeamCreate.
 # Spawn teammates directly via Agent(name=...). Requires
-# CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1 (set in ork.settings.json).
+# CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1 (set it in your own settings or shell).
 
 Agent(subagent_type="Explore", name="structure-explorer",
      team_name="explore-{topic}",
@@ -70,7 +70,7 @@ Agent(subagent_type="Explore", prompt="Trace auth data flow")
 ```python
 # CC 2.1.178+: one implicit team per session — no TeamCreate.
 # Spawn teammates directly via Agent(name=...). Requires
-# CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1 (set in ork.settings.json).
+# CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1 (set it in your own settings or shell).
 Agent(subagent_type="Explore", name="structure-explorer",
      team_name="explore-auth",
      prompt="Find auth files. Message data-flow-explorer with entry points.")

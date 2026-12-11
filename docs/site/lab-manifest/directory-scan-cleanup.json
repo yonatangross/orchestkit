@@ -1,0 +1,12 @@
+{
+  "slug": "directory-scan-cleanup",
+  "source": "docs/chore--directory-scan-cleanup/surface.html",
+  "title": "What the plugin ships is what runs",
+  "description": "Nine hook bundles nothing loaded, four settings fields with no reader and an unapplied permissions block leave the ork plugin.",
+  "tags": [
+    "plugin",
+    "hooks",
+    "security"
+  ],
+  "date": "2026-12-11"
+}

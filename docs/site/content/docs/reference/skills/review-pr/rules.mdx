@@ -44,7 +44,7 @@ CHANGED_FILES = "$(gh pr diff $PR_NUMBER --name-only)"
 
 # CC 2.1.178+: one implicit team per session — no TeamCreate.
 # Spawn teammates directly via Agent(name=...). Requires
-# CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1 (set in ork.settings.json).
+# CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1 (set it in your own settings or shell).
 
 Agent(subagent_type="ork:code-quality-reviewer", name="quality-reviewer",
      team_name="review-pr-$PR_NUMBER",
