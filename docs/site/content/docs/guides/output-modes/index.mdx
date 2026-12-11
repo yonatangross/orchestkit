@@ -65,7 +65,8 @@ the hook named in the last column. Set them in your shell before you start Claud
 |---|---|---|---|
 | `ORK_SECRET_HOOK` | unset | `OFF` turns off secret masking in tool output; `AUDIT` only logs what it would mask | `posttool/secret-handler` |
 | `ORCHESTKIT_MCP_TRUNCATION_THRESHOLD` | `2000` | the length in characters above which an MCP result is shortened | `posttool/mcp-output-transform` |
-| `ORK_HEADROOM_REVERSIBLE` | unset | `1` keeps the redacted text of a shortened MCP result in a file you can read back, for 7 days; never one that held a credential | `posttool/mcp-output-transform` |
+| `ORK_HEADROOM_REVERSIBLE` | unset | `1` keeps the full shortened MCP result in a file you can read back | `posttool/mcp-output-transform` |
+| `ORK_MCP_REDACT_EXEMPT_TOOLS` | unset | comma-separated MCP tool names whose output keeps emails and phone numbers | `posttool/mcp-output-transform` |
 | `ORCHESTKIT_LOG_LEVEL` | `info` | how much the hooks write to their log file | `lib/env` |
 
 Upgrading: the display variables of earlier releases (notifications, context warnings,

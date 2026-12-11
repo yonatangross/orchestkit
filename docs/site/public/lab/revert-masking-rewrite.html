@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What the #5740 revert changes</title>
+<style>
+body{font:16px/1.5 system-ui,sans-serif;max-width:820px;margin:2rem auto;padding:0 1rem;background:#fff;color:#1a1a1a}
+@media (prefers-color-scheme:dark){body{background:#111;color:#eee}}
+button{font:inherit;padding:.4rem .9rem;margin-right:.5rem;border:1px solid #888;border-radius:6px;background:transparent;color:inherit;cursor:pointer}
+button[aria-pressed="true"]{background:#2563eb;border-color:#2563eb;color:#fff}
+li{margin:.6rem 0}
+</style>
+<!-- ork-lab-head:start --><meta property="og:type" content="website"><meta property="og:site_name" content="OrchestKit"><meta property="og:title" content="What the #5740 revert changes"><meta property="og:description" content="The MCP output hook goes back to how it behaved before the masking rewrite."><meta property="og:url" content="https://orchestkit.dev/lab/revert-masking-rewrite.html"><meta property="og:image" content="https://orchestkit.dev/opengraph-image"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="What the #5740 revert changes"><meta name="twitter:description" content="The MCP output hook goes back to how it behaved before the masking rewrite."><meta name="twitter:image" content="https://orchestkit.dev/opengraph-image"><!-- ork-lab-head:end --></head>
+<body>
+<h1>What the #5740 revert changes</h1>
+<p>The MCP output hook goes back to how it behaved before #5740. Switch between the two states.</p>
+<p><button id="b-after" aria-pressed="true">After the revert</button><button id="b-before" aria-pressed="false">With #5740</button></p>
+<ul id="after">
+<li>A truncated MCP result that carries a credential keeps its full text in an owner-only file under the session temp folder. The plugin does not delete it.</li>
+<li>The MCP redactor replaces emails and phone numbers and truncates large results. It no longer has the wider credential rule set.</li>
+<li><code>ORK_MCP_REDACT_EXEMPT_TOOLS</code> exempts a tool again.</li>
+<li>There is no age-based cleanup of stash files.</li>
+</ul>
+<ul id="before" hidden>
+<li>A result that looked like it carried a credential was masked and never written to disk.</li>
+<li>The MCP redactor masked credentials, and no setting turned that off.</li>
+<li><code>ORK_MCP_REDACT_EXEMPT_TOOLS</code> was gone.</li>
+<li>Old stash files were deleted by a sweep.</li>
+</ul>
+<p>The privacy work is planned to return as small pull requests.</p>
+<script>
+for (const id of ["after", "before"]) {
+  document.getElementById("b-" + id).addEventListener("click", () => {
+    for (const other of ["after", "before"]) {
+      document.getElementById(other).hidden = other !== id;
+      document.getElementById("b-" + other).setAttribute("aria-pressed", String(other === id));
+    }
+  });
+}
+</script>
+<!-- ork-lab-chrome:start --><footer id="ork-lab-chrome" style="position:relative;z-index:2147483000;clear:both;box-sizing:border-box;width:100%;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 24px;margin:48px 0 0;padding:16px 24px;border:0;border-top:1px solid rgba(148,163,184,.25);background:#0d1017;color:#cbd5e1;font:14px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;text-align:left"><a href="/" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0;color:#f8fafc;font-weight:700">OrchestKit</a><nav aria-label="OrchestKit site" style="display:flex;flex-wrap:wrap;gap:8px 20px;margin:0;padding:0"><a href="/docs" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">Read the docs</a><a href="/docs/getting-started/installation" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">Install</a><a href="/docs/showcase/lab" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">More playgrounds</a><a href="https://github.com/yonatangross/orchestkit" rel="noopener" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">GitHub</a></nav></footer><script>(function(){var f=document.getElementById("ork-lab-chrome"),framed;try{framed=window.self!==window.top}catch(e){framed=true}if(framed){if(f)f.remove();return}var h=location.hostname;if(h==="localhost"||h==="127.0.0.1")return;function dc(s){return s.replace(/(?:%[0-9A-Fa-f]{2})+/g,function(r){try{return decodeURIComponent(r)}catch(e){return r.replace(/%([0-7][0-9A-Fa-f])/g,function(m,h){return String.fromCharCode(parseInt(h,16))})}})}function bad(s){var i,r,j;for(i=s.indexOf("%");i>=0;i=s.indexOf("%",i+1)){if(!/^%[0-9A-Fa-f]{2}$/.test(s.slice(i,i+3)))return true}r=s.match(/(?:%[0-9A-Fa-f]{2})+/g)||[];for(j=0;j<r.length;j++){try{decodeURIComponent(r[j])}catch(e){return true}}return false}function cs(s){if(!/[@%\uFF20\uFE6B]/.test(s))return[s,0];if(s.indexOf("%")>=0&&bad(s))return[":bad",1];var d=s,i,n;for(i=0;i<5;i++){n=dc(d);if(n===d)break;d=n}if(dc(d)!==d)return[":bad",1];d=d.replace(/[\uFF20\uFE6B]/g,"@");var m=d.search(/[?#]/),h=m>=0?d.slice(0,m):d,a=h.lastIndexOf("@");if(a<=0&&m<0)return[s,0];return[(a>0?h.slice(a+1):h).replace(/\//g,"%2F"),m>=0?1:0]}function ap(p){if(!/[@%\uFF20\uFE6B]/.test(p))return p;var a=p.split("/"),o=[],i,r;for(i=0;i<a.length;i++){r=cs(a[i]);o.push(r[0]);if(r[1])break}return o.join("/")}function ar(r){try{var u=new URL(r);if(u.origin!=="null")return u.origin+ap(u.pathname)}catch(e){}return ap(r.split(/[?#]/)[0])}try{var b=JSON.stringify({project_id:"orchestkit",events:[{name:"page_view",path:ap(location.pathname),referrer:ar(document.referrer||""),timestamp:new Date().toISOString()}]});fetch("/api/analytics",{method:"POST",headers:{"Content-Type":"application/json"},body:b,keepalive:true,referrerPolicy:"no-referrer",credentials:"omit"}).catch(function(){return null});}catch(e){return null}})();</script><!-- ork-lab-chrome:end --></body>
+</html>
