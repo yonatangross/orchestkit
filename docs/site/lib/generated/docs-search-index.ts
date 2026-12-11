@@ -722,8 +722,8 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
   },
   {
     "url": "/docs/reference/skills/configure/references/http-hooks",
-    "title": "Configure: HTTP Hooks and Streaming Telemetry (CC 2.1.63+)",
-    "description": "OrchestKit used to emit hook events over two channels that POSTed to the same downstream endpoint, so every event was delivered twice"
+    "title": "Configure: HTTP Hooks and Webhook Telemetry (removed)",
+    "description": "OrchestKit 11.0 removed webhook telemetry: no hook reads webhookUrl or ORCHESTKITHOOKTOKEN, and nothing sends session events anywhere."
   },
   {
     "url": "/docs/reference/skills/configure/references/mcp-config",

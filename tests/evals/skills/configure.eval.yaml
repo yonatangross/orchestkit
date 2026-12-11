@@ -30,15 +30,4 @@ quality_evals:
       - name: "background agent limitation"
         check: "warns that MCP tools are not available in background subagents"
 
-  - prompt: |
-      I want to stream all my Claude Code session data to my own API
-      endpoint for analytics. How do I set up telemetry?
-    assertions:
-      - name: "webhook URL"
-        check: "asks for or configures a webhook endpoint URL"
-      - name: "dual channel"
-        check: "describes multiple telemetry channels or hook types for streaming session data to an external endpoint"
-      - name: "auth token"
-        check: "mentions configuring an authentication token or secret for securing the telemetry webhook"
-
 tags: [configure, background, workflow]

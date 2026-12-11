@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ork webhook telemetry is gone</title>
+<style>
+  body{font:16px/1.5 system-ui,sans-serif;max-width:720px;margin:0 auto;padding:24px;background:#0f1115;color:#e8e8e8}
+  .verdict{border-left:4px solid #f5a623;padding:8px 14px;background:#1a1d24}
+  li{margin:6px 0}
+  code{font-family:ui-monospace,monospace;font-size:14px}
+  button{font:inherit;padding:8px 14px;cursor:pointer}
+</style>
+</head>
+<body>
+<h1>Webhook telemetry is gone</h1>
+<p class="verdict">Nothing in OrchestKit 11 sends session events to a URL. Setting a webhook does nothing.</p>
+<h2>Clean up an older install</h2>
+<ul id="steps">
+  <li>Remove <code>type: "http"</code> entries you do not want from <code>.claude/settings.local.json</code>. Claude Code still runs those.</li>
+  <li>Delete <code>webhookUrl</code> from <code>.claude/orchestration/config.json</code>.</li>
+  <li>Delete <code>telemetry.sinks</code> from <code>.claude/settings.local.json</code>.</li>
+  <li>Unset <code>ORCHESTKIT_HOOK_TOKEN</code> in your shell profile.</li>
+</ul>
+<button id="copy">Copy as prompt</button> <span id="done"></span>
+<script>
+  document.getElementById('copy').addEventListener('click', function () {
+    var text = 'Clean up leftover ork webhook telemetry settings, show me each change first:\n' + document.getElementById('steps').innerText;
+    navigator.clipboard.writeText(text).then(function () { document.getElementById('done').textContent = 'copied'; },
+      function () { document.getElementById('done').textContent = 'copy failed, select the list by hand'; });
+  });
+</script>
+</body>
+</html>

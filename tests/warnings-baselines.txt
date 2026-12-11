@@ -42,7 +42,7 @@ Feedback System=0
 # 2026-12-08 hidden skills deleted (#5656) on top of the diet cut: LOWERED E2E 63 -> 57 and Skills 202 -> 190 (full run measured 57 and 190).
 # 2026-12-10 rolling fold: eight skills deleted (0ea0674be9), LOWERED E2E 57 -> 50 (measured 50).
 E2E=50
-Skills=166
+Skills=165
 Agents=0
 Subagents=0
 Manifests=0

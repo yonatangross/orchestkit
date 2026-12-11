@@ -590,7 +590,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "configure",
     "description": "Interactive wizard for OrchestKit settings: MCP servers, hook permissions, keybindings, presets. Use when customizing plugin behavior.",
     "version": "1.0.1",
-    "sha256": "58e4a37a1f13e61bcb99c9d5e4d33e93fc3a73bdb1b88ad3fca9b42d382d797d",
+    "sha256": "974eb2658734dfbf85707146be098607b2b69551064fa743e0a24b07101ec0a0",
     "author": "OrchestKit",
     "tags": [
       "configuration",
@@ -2206,7 +2206,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "setup",
     "description": "Onboarding wizard: scans the codebase and stack, recommends skills and MCP servers, scores readiness. Use when setting up OrchestKit in a project or rescanning after big changes.",
     "version": "2.1.0",
-    "sha256": "d292ccfe84ca50666fcd96154dbfcff9aaa90a378cd1e580f96c14f5044c3197",
+    "sha256": "332ad3ad3e57e470f3c93a140427ba2017866cc8c5943fd42c0793ccd414d0a1",
     "author": "OrchestKit",
     "tags": [
       "onboarding",
@@ -2251,8 +2251,7 @@ export const SKILLS: Record<string, SkillMeta> = {
         "readiness-scoring.md",
         "safety-check.md",
         "scan-phase.md",
-        "stack-skill-mapping.md",
-        "telemetry-setup.md"
+        "stack-skill-mapping.md"
       ],
       "scripts": [
         "write-operator-permissions.mjs"
