@@ -2,15 +2,25 @@
 
 > Also reachable directly via `/ork:setup --configure` — skips phases 1-3.
 
-This phase walks users through every configurable OrchestKit behaviour and writes the result to the correct project settings file. When running the full wizard, show this phase AFTER the safety/install check. When running `--configure` alone, start here.
+This phase asks for the hook log level and writes it to the correct project settings file. When running the full wizard, show this phase AFTER the safety/install check. When running `--configure` alone, start here.
 
 ## Step 0: Detect config target and read current settings
 
-Write to `.claude/settings.json`, the project's own Claude Code settings. OrchestKit ships no plugin `settings.json`, and Claude Code applies only `agent` and `subagentStatusLine` from one.
+The write target depends on the project type:
+
+- **Developing OrchestKit itself** (`src/settings/ork.settings.json` exists): write to `src/settings/ork.settings.json` — this is the plugin's global defaults file.
+- **Any other project** (your app, client repos, etc.): write to `.claude/settings.json` — this is per-project CC settings that override plugin defaults without touching global config.
 
 ```python
-config_target = ".claude/settings.json"
-existing_settings = Read(file_path=config_target) or {}
+# Detect config target
+is_orchestkit_dev = len(Glob(pattern="src/settings/ork.settings.json")) > 0
+
+if is_orchestkit_dev:
+    config_target = "src/settings/ork.settings.json"
+    existing_settings = Read(file_path="src/settings/ork.settings.json") or {}
+else:
+    config_target = ".claude/settings.json"
+    existing_settings = Read(file_path=".claude/settings.json") or {}
 
 # Extract current env block if present
 current_env = existing_settings.get("env", {})
@@ -18,15 +28,9 @@ current_env = existing_settings.get("env", {})
 
 Show the user what's already set so they aren't surprised by overwrites.
 
-## Configuration questions
+## Configuration question: log verbosity
 
-Ask these with `AskUserQuestion`. Steps 1, 2 and 4 (protected branches, commit scope, perf snapshot) are gone: no hook reads their variables. The numbers of the remaining steps are unchanged.
-
-### Step 3: Local Dev Browser Access (no question)
-
-Skip this step. The `agent-browser-safety` hook that read `ORCHESTKIT_AGENT_BROWSER_ALLOW_LOCALHOST` was retired on 2026-08-31, so the wizard no longer writes it. If the operator turned on the sandbox network allow list, the local host names go in `sandbox.network.allowedDomains` instead.
-
-### Step 5: Log Verbosity
+Ask it with `AskUserQuestion`.
 
 ```python
 AskUserQuestion(questions=[{
@@ -52,28 +56,25 @@ AskUserQuestion(questions=[{
 
 Generated env var: `ORCHESTKIT_LOG_LEVEL=<value>`
 
+The earlier protected-branch, commit-scope and perf-snapshot questions were removed in 11.0: no hook reads those settings. Use branch protection on your git host to block direct pushes. The localhost browser question was retired too; if you turned on the sandbox network allow list, local host names go in `sandbox.network.allowedDomains`.
+
 ## Writing the Configuration
 
-After all steps complete (whether via elicitation or legacy), write (or merge) the env block into `config_target` (set in Step 0):
+After the question, merge the env block into `config_target` (set in Step 0):
 
 ```python
 # Merge new env values (preserving existing keys not in wizard scope)
 new_env = {
   **current_env,  # preserve all keys we didn't ask about (e.g. ENABLE_TOOL_SEARCH)
-  **env_from_wizard,  # from elicitation path or legacy AskUserQuestion steps
+  "ORCHESTKIT_LOG_LEVEL": <the answer>,
 }
-
-# env_from_wizard is built from the answers:
-# env_from_wizard = {
-#   "ORCHESTKIT_LOG_LEVEL": <from step 5>,
-# }
 
 updated_settings = {**existing_settings, "env": new_env}
 
 Write(file_path=config_target, content=json.dumps(updated_settings, indent=2))
 ```
 
-> **Note on scope:** `.claude/settings.json` applies to THIS project only; other projects are unaffected. For every project, set the same keys in `~/.claude/settings.json`.
+> **Note on per-project vs global:** Writing to `.claude/settings.json` overrides the plugin defaults for THIS project only — other projects remain unaffected. Writing to `src/settings/ork.settings.json` changes the global defaults shipped with the plugin itself. Only do that when developing OrchestKit.
 
 ## Configuration Summary
 
