@@ -33,32 +33,27 @@
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { skillFloorFiles, readDeclaredTargets } from '../../../scripts/lib/skill-floor-files.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
 const SKILLS = join(ROOT, 'src', 'skills');
 
-/** Pull the `targets:` block out of YAML frontmatter, then its library/version pairs. */
-function declaredTargets(md) {
-  const fm = /^---\n([\s\S]*?)\n---/.exec(md);
-  if (!fm) return [];
-  const block = /^targets:\s*\n((?:[ \t]+.*\n)+)/m.exec(fm[1]);
-  if (!block) return [];
-  const out = [];
-  const re = /-\s*library:\s*"?([A-Za-z0-9@/._-]+)"?\s*\n\s*version:\s*"([^"]+)"/g;
-  let m;
-  while ((m = re.exec(block[1])) !== null) out.push({ library: m[1].toLowerCase(), version: m[2] });
-  return out;
+const byLibrary = new Map();
+for (const { label, path } of skillFloorFiles(SKILLS)) {
+  for (const { library: lib, version } of readDeclaredTargets(path)) {
+    const library = lib.toLowerCase();
+    if (!byLibrary.has(library)) byLibrary.set(library, []);
+    byLibrary.get(library).push({ version, skill: label });
+  }
 }
 
-const byLibrary = new Map();
-for (const dir of readdirSync(SKILLS, { withFileTypes: true })) {
-  if (!dir.isDirectory()) continue;
-  const p = join(SKILLS, dir.name, 'SKILL.md');
-  if (!existsSync(p)) continue;
-  for (const { library, version } of declaredTargets(readFileSync(p, 'utf8'))) {
-    if (!byLibrary.has(library)) byLibrary.set(library, []);
-    byLibrary.get(library).push({ version, skill: dir.name });
-  }
+// The scan must reach merged-mode guides: cover/references/testing-e2e/guide.md
+// carries the only @playwright/test floor since the 2026-12-11 skill cut, and a
+// SKILL.md-only scan saw zero floors there and passed a planted conflict.
+const fromGuides = [...byLibrary.values()].flat().filter((d) => d.skill.includes('/'));
+if (fromGuides.length === 0) {
+  console.log('\x1b[0;31mFAIL: no targets: floor read from any references/<mode>/guide.md; the scan is blind to merged guides.\x1b[0m');
+  process.exit(1);
 }
 
 const shared = [...byLibrary.entries()].filter(([, d]) => new Set(d.map(x => x.skill)).size > 1);
