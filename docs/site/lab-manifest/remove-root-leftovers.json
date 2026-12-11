@@ -1,0 +1,12 @@
+{
+  "slug": "remove-root-leftovers",
+  "source": "docs/chore--remove-root-leftovers/root-leftovers.html",
+  "title": "Root folders nothing reads are gone",
+  "description": "Three unused root folders are deleted and the ASCII design reference moves into design/, beside the other design assets.",
+  "tags": [
+    "repo",
+    "cleanup",
+    "docs"
+  ],
+  "date": "2026-12-11"
+}
