@@ -116,7 +116,7 @@ export function readmeText(version) {
     '- `.claude/memory/sessions/<session>/events.jsonl` in your project: which hooks ran, the session id and your operating system user name.',
     '- `~/.claude/analytics/`: `hook-timing.jsonl` and `mcp-transforms.jsonl`.',
     '- `.claude/state/secret-audit.jsonl` in your project: secret pattern names and counts, not the secrets.',
-    '- `~/.claude/logs/`: hook messages and permission decisions, which can name a path or part of a command.',
+    '- `~/.claude/logs/ork/`: hook messages and permission decisions, which can name a path or part of a command.',
     '- A `headroom` folder in the session temp folder: the full text of a shortened MCP result that held a credential, readable by your user only.',
     '- `ork-handoff.md` in the git directory: branch, commit, changed file names, recent commit subjects, open task titles, session id and transcript path.',
     '- `.instance/session-id.json` in your project, only when Claude Code supplies no session id. With `ORK_HEADROOM_REVERSIBLE=1` (off by default), shortened results are also kept under `~/.claude/state/orchestkit/`.',
