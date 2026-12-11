@@ -95,8 +95,8 @@ with Opus; `Agent(model:*)` denies all model-pinned subagent spawns.
   express. Combine with tool-name + file-path rules for defense-in-depth.
 - **It is static** — a permission rule cannot run logic, read state, output advisory
   context, or prompt the user. For *advisory* model control (warn-don't-block, cost
-  estimates, consent prompts) ork keeps its `model-cost-advisor` and
-  `fable-spend-consent` hooks; the two are orthogonal (see `shared/rules/cc-native-first.md`).
+  estimates, consent prompts) a permission rule is the wrong tool, and ork ships no
+  hook for it since 11.0 (see `shared/rules/cc-native-first.md`).
 
 ## Recommended baseline posture
 

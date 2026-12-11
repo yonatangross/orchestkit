@@ -23,9 +23,9 @@ Note: `appendAnalytics` writes its own filename set (`task-usage.jsonl`, `team-a
 
 | Path | Writer (hook) | Schema validator |
 |------|--------------|------------------|
-| `.claude/telemetry/image-responses.jsonl` | `posttool/context-crossing-warn` | `isValidImageResponseEntry` |
+| `.claude/telemetry/image-responses.jsonl` | `posttool/context-crossing-warn` (removed in 11.0) | `isValidImageResponseEntry` |
 | `.claude/telemetry/pre-compact-decisions.jsonl` | `lifecycle/pre-compact-task-done-prompt` | `isValidPreCompactDecisionEntry` |
-| `.claude/logs/decisions.jsonl` | **none — producer never built** (schema shipped in M121 `d5ea63562` without a writer; `stop/handoff-writer` is a READER that degrade gracefully on absence. A third reader, `prompt/context-exhaustion-warner`, was deleted in #3427 — its own data source had no writer either) | `isValidDecisionLogEntry` |
+| `.claude/logs/decisions.jsonl` | **none: producer never built** (schema shipped in M121 `d5ea63562` without a writer; `stop/handoff-writer` (removed in 11.0) was a READER that degrade gracefully on absence. A third reader, `prompt/context-exhaustion-warner`, was deleted in #3427 — its own data source had no writer either) | `isValidDecisionLogEntry` |
 | `.claude/logs/subagent-spawns.jsonl` | `pretool/task/spawn-intent-logger`, `subagent-start/subagent-validator`, `subagent-stop/lineage-recorder` (`source: "lineage"`, parent and depth at stop, not a spawn event) | `isValidSubagentSpawnEntry` |
 | `.claude/state/edit-history.jsonl` | `posttool/write/edit-history-tracker` | `isValidEditHistoryEntry` |
 | `.claude/state/ork-metrics-*.json` | **none** (`posttool/metrics-bridge` retired, schema lock kept) | `isValidOrkMetricsSnapshot` |
@@ -52,7 +52,7 @@ Note: `appendAnalytics` writes its own filename set (`task-usage.jsonl`, `team-a
 | `.claude/logs/task-completions.jsonl` | `task-completed/completion-tracker` (`appendEventLog`) |
 | `.claude/logs/task-creations.jsonl` | `task-created/creation-tracker` (`appendEventLog`) |
 | `.claude/logs/task-nudge-outcomes.jsonl` | `stop/task-completion-check` (`appendEventLog`, ≤2 lines/session; reader: `scripts/task-compliance.mjs`) |
-| `.claude/logs/memory-consult.jsonl` | `pretool/mcp/memory-validator` (`appendEventLog`) |
+| `.claude/logs/memory-consult.jsonl` | `pretool/mcp/memory-validator` (`appendEventLog`) (removed in 11.0) |
 | `.claude/logs/teammate-activity.jsonl` | `posttool/task/team-member-start`, `teammate-idle/progress-reporter` (`appendEventLog`) |
 | `.claude/logs/worktree-events.jsonl` | `worktree/exit-finalizer` (`appendEventLog`) |
 | `.claude/logs/config-changes.jsonl` | `config-change/settings-reload` |
@@ -71,8 +71,8 @@ Note: `appendAnalytics` writes its own filename set (`task-usage.jsonl`, `team-a
 | `.claude/state/last-test-run.json` | `pretool/bash/pre-commit-test-gate` |
 | `.claude/state/plugins-snapshot.json` | `lifecycle/plugins-drift-snapshot`, `posttool/check-plugins-drift` |
 | `.claude/state/dev-stack.json` | `lib/dev-stack-state` |
-| `.claude/state/expect-auto-fires.json` | `posttool/ui-change-detector` |
-| `.claude/state/session-*-token-accum.json` | `lib/session-token-accum` (called from `lifecycle/pre-compact-task-done-prompt`, `posttool/context-crossing-warn`) |
+| `.claude/state/expect-auto-fires.json` | `posttool/ui-change-detector` (removed in 11.0) |
+| `.claude/state/session-*-token-accum.json` | `lib/session-token-accum` (called from `lifecycle/pre-compact-task-done-prompt`, `posttool/context-crossing-warn`) (removed in 11.0) |
 
 ### `.claude/feedback/`
 

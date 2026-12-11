@@ -139,4 +139,4 @@ with open('.claude/memory/decisions.jsonl') as f:
 
 ### High queue depth
 
-Queue items accumulate if the stop dispatcher doesn't run (e.g., session crash). The queue-recovery hook processes orphaned queues on the next session start.
+No OrchestKit hook processes the memory queue. Queued items stay until you sync or delete them with the memory skill.

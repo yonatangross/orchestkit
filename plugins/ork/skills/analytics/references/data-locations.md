@@ -13,7 +13,7 @@ Location: `~/.claude/analytics/`
 | `agent-usage.jsonl` | Agent spawn events | `ts, pid, agent, model, duration_ms, success, output_len, team?` |
 | `skill-usage.jsonl` | Skill invocations | `ts, pid, skill, team?` |
 | `hook-timing.jsonl` | Hook execution timing | `ts, hook, duration_ms, ok, pid, team?` |
-| `session-summary.jsonl` | Session end summaries | `ts, pid, total_tools, team?` |
+| `session-summary.jsonl` | Session end summaries (no writer since 11.0) | `ts, pid, total_tools, team?` |
 | `task-usage.jsonl` | Task completions | `ts, pid, task_status, duration_ms, team?` |
 | `team-activity.jsonl` | Team spawns and idle | `ts, pid, event, agent, member?, idle_ms?, model?, team` |
 

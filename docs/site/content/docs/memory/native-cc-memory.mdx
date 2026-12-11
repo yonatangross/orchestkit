@@ -20,7 +20,7 @@ This means anything written to MEMORY.md is visible to Claude in every conversat
 
 ## How Decisions Reach MEMORY.md
 
-No OrchestKit hook writes MEMORY.md, and nothing scores decisions. Claude writes it, for example when `/ork:memory remember` stores a durable fact as a memory file, or when you ask. The `session-summary` hook suggests what to capture at the end of a busy session; it does not write memory.
+No OrchestKit hook writes MEMORY.md, and nothing scores decisions. Claude writes it, for example when `/ork:memory remember` stores a durable fact as a memory file, or when you ask.
 
 ## Size Limits
 
@@ -74,12 +74,6 @@ This means the decisions you keep there are not locked into OrchestKit. They are
 ## Relationship to Other Tiers
 
 Tier 3 is the curated tier. What it holds is what Claude or you chose to write, not the output of a threshold. A decision can sit in the graph without reaching MEMORY.md, or the other way round.
-
-## Hooks Involved
-
-| Hook | Role |
-|---|---|
-| `session-summary` (stop hook) | Suggests graph entity capture via `additionalContext` at session end |
 
 ## Troubleshooting
 

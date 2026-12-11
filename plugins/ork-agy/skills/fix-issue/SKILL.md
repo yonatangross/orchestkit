@@ -54,7 +54,7 @@ ISSUE_NUMBER = "$ARGUMENTS" with the flags stripped  # the target the check abov
 
 **Run BEFORE any other step.** Detect available MCP servers and check for resumable state.
 
-**Load the issue the target names first.** A fork skill never runs frontmatter hooks (#4683), so fetch `ISSUE_NUMBER` (the flags-stripped target, never `$ARGUMENTS[0]`) yourself and keep the result in mind. Do not call `skill/issue-context-loader` for this: it takes its number from the branch name, not from the argument, so on a branch like `fix/ork10-...` it loads a different issue. Use the CLI the M122 host note selects (`gh`, `glab`, or `bb`):
+**Load the issue the target names first.** A fork skill never runs frontmatter hooks (#4683), so fetch `ISSUE_NUMBER` (the flags-stripped target, never `$ARGUMENTS[0]`) yourself and keep the result in mind. Use the CLI the M122 host note selects (`gh`, `glab`, or `bb`):
 
 ```bash
 gh issue view "$ISSUE_NUMBER" --json title,body,labels,milestone,state

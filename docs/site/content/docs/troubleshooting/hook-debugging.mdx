@@ -54,15 +54,14 @@ Example hook entry:
 
 ```json
 {
-  "event": "PreToolUse",
+  "matcher": "Bash|Write|Edit",
   "hooks": [
     {
       "type": "command",
       "command": "node",
-      "timeout": 15,
       "args": [
         "${CLAUDE_PLUGIN_ROOT}/hooks/bin/run-hook.mjs",
-        "pretool/bash/sync-bash-dispatcher"
+        "pretool/guards"
       ]
     }
   ]
@@ -74,8 +73,8 @@ Example hook entry:
 You can test a hook in isolation by calling it with a mock input:
 
 ```bash
-echo '{"event":"PreToolUse","tool_name":"Bash","tool_input":{"command":"ls"}}' | \
-  node src/hooks/bin/run-hook.mjs pretool/bash/sync-bash-dispatcher
+echo '{"hook_event_name":"PreToolUse","tool_name":"Bash","tool_input":{"command":"ls"}}' | \
+  node src/hooks/bin/run-hook.mjs pretool/guards
 ```
 
 The hook should return a JSON object. If it throws an error, the issue is in the hook code itself.
@@ -120,34 +119,24 @@ Extra fields are ignored, but missing `continue` will fail validation.
 
 **Error:** "Cannot find default export" or "module is not a function"
 
-**Cause:** The hook file exports its function incorrectly. Hooks must use a named export that matches the pattern expected by the hook runner:
+**Cause:** The hook id in `hooks.json` is not a key in the entries map. `run-hook.mjs` loads the bundle for the event and looks the id up in it:
 
 ```typescript
-// Correct
-export async function dangerousCommandBlocker(input: HookInput): Promise<HookResult> {
-  return { continue: true };
-}
-
-// Incorrect -- default export
-export default async function(input: HookInput): Promise<HookResult> {
-  return { continue: true };
-}
+// src/hooks/src/entries/pretool.ts
+export const hooks: Record<string, HookFn> = {
+  'pretool/guards': guards,
+};
 ```
-
-The hook runner uses `module[Object.keys(module)[0]]` to find the exported function, so the first named export is what gets called.
 
 ### Bundle Not Found
 
 **Error:** "ENOENT: no such file or directory, dist/..."
 
-**Cause:** The hook references a bundle file that does not exist. Either the build failed or the `command` field in `hooks.json` has a typo.
+**Cause:** The bundle for the event is missing, usually because the build failed.
 
 ```bash
-# List all bundles
-ls src/hooks/dist/**/*.mjs
-
-# Compare with hooks.json references
-grep -o 'dist/[^"]*' src/hooks/hooks.json | sort -u
+# Two bundles are built: pretool.mjs and posttool.mjs
+ls src/hooks/dist/*.mjs
 ```
 
 ### Timeout
@@ -156,7 +145,7 @@ grep -o 'dist/[^"]*' src/hooks/hooks.json | sort -u
 
 **Cause:** The hook takes too long to execute. This can happen with hooks that make network requests or read large files.
 
-**Fix:** Increase the timeout in `hooks.json`, or convert the hook to use the fire-and-forget pattern for non-blocking execution.
+**Fix:** Make the hook do less work, or increase its `timeout` in `hooks.json`.
 
 ## Isolating a Hook
 
@@ -166,23 +155,12 @@ To find out whether OrchestKit hooks cause a problem, start Claude Code with `--
 
 When developing OrchestKit itself, remove the hook entry from `src/hooks/hooks.json`, run `cd src/hooks && npm run build`, and restore the entry afterwards.
 
-## Fire-and-Forget Hooks
-
-OrchestKit has 6 hooks that use a fire-and-forget async pattern. These hooks dispatch background work (analytics, network I/O, startup tasks) without blocking the main Claude Code thread. If a fire-and-forget hook fails silently, check:
-
-```bash
-# Look for error logs from async dispatchers
-grep -r "error" src/hooks/dist/ --include="*.mjs" -l
-```
-
-Fire-and-forget hooks intentionally do not return errors to Claude Code. If they fail, the failure is logged but does not block the user's workflow.
-
 ## Debugging Checklist
 
 | Check | Command | Expected |
 |-------|---------|----------|
 | hooks.json exists | `ls src/hooks/hooks.json` | File present |
-| Bundles compiled | `ls src/hooks/dist/` | 11 bundle directories |
+| Bundles compiled | `ls src/hooks/dist/` | `pretool.mjs` and `posttool.mjs` |
 | Hook entry for event | `grep "EventName" src/hooks/hooks.json` | Entry found |
 | Hook registered | Check `hooks.json` entry | Entry present under the event |
 | Bundle file exists | `ls <path from hooks.json>` | File present |

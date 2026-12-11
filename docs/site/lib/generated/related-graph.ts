@@ -222,7 +222,7 @@ export const RELATED_GRAPH: RelatedGraphData = {
       "inbound": 0
     },
     "/docs/guides/ask-fallback": {
-      "title": "AskUserQuestion picker fallback (ORK_ASK_FALLBACK=text)",
+      "title": "AskUserQuestion picker fallback (ORK_ASK_FALLBACK removed)",
       "inbound": 1
     },
     "/docs/guides/cc-adoption": {
@@ -586,7 +586,7 @@ export const RELATED_GRAPH: RelatedGraphData = {
       "inbound": 1
     },
     "/docs/reference/skills/configure/references/http-hooks": {
-      "title": "Configure: HTTP Hooks and Streaming Telemetry (CC 2.1.63+)",
+      "title": "Configure: HTTP Hooks and Webhook Telemetry (removed)",
       "inbound": 1
     },
     "/docs/reference/skills/configure/references/mcp-config": {

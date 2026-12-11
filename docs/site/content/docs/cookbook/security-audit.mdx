@@ -3,6 +3,8 @@ title: Run a Security Audit
 description: 8-layer defense-in-depth verification for your codebase.
 ---
 
+import { AgentSkills } from "@/components/agent-skills";
+
 import { Callout } from 'fumadocs-ui/components/callout';
 
 ## Scenario
@@ -22,7 +24,7 @@ OrchestKit runs a **defense-in-depth security audit** that checks 8 layers in pa
 | `code-quality-reviewer` | Agent | Identifies unsafe code patterns and complexity |
 | `debug-investigator` | Agent | Traces data flow for injection points |
 | `permissions.deny` rules | Operator settings | Deny destructive commands and edits to `.env`, `*.pem` and credential files during the audit (written by `/ork:setup`) |
-| `security-command-audit` | Hook (posttool) | Logs all security scan results to audit trail |
+| `pretool/guards` | Hook | Checks Bash, Write and Edit calls |
 | `owasp-top-10` | Reference skill | OWASP vulnerability patterns and fixes |
 | `defense-in-depth` | Reference skill | Layered security architecture patterns |
 | `input-validation` | Reference skill | Injection prevention at every boundary |
@@ -72,11 +74,11 @@ Choose **Deep audit** for a pre-launch review. The quick scan is useful for day-
 
 Once you select the audit depth, OrchestKit spawns three agents simultaneously:
 
-| Agent | Model | Skills Injected | Tasks |
-|---|---|---|---|
-| **security-auditor** | opus | owasp-top-10, defense-in-depth, auth-patterns, input-validation, llm-safety-patterns, security-scanning, mcp-security-hardening | Run bandit for Python vulns, npm/pip audit for CVEs, grep for secrets, check OWASP Top 10 per endpoint, validate JWT/session security |
-| **code-quality-reviewer** | sonnet | code-review-playbook, clean-architecture | Identify unsafe patterns (eval, exec, pickle), check complexity hiding vulns, flag missing error handling |
-| **debug-investigator** | sonnet | input-validation | Trace user input from request to DB, map data flow for injection points, identify unvalidated boundaries |
+| Agent | Model | Tasks |
+|---|---|---|
+| **security-auditor** | opus | Run bandit for Python vulns, npm/pip audit for CVEs, grep for secrets, check OWASP Top 10 per endpoint, validate JWT/session security |
+| **code-quality-reviewer** | sonnet | Identify unsafe patterns (eval, exec, pickle), check complexity hiding vulns, flag missing error handling |
+| **debug-investigator** | sonnet | Trace user input from request to DB, map data flow for injection points, identify unvalidated boundaries |
 
 All three run in parallel, then **results are merged** into a unified security report.
 
@@ -261,66 +263,13 @@ The security test suite covers 7 attack categories: command injection, JQ inject
 | Hook | Event | What It Does |
 |---|---|---|
 | `permissions.deny` rules | operator settings | Deny destructive commands like `rm -rf /` or `chmod 777` for every agent, the security auditor included. Claude Code enforces them itself. The same rules refuse edits to `.env`, `*.pem`, `credentials.json`, `secrets.json` and private keys. SQL such as `DROP TABLE` is not covered. |
-| `security-command-audit` | posttool/bash | Logs every security scan command and its results to the session audit trail. Creates a reproducible record of what was checked. |
+| `pretool/guards` | PreToolUse | Blocks secrets in files, destructive commands and running fetched code, for every agent |
 
-### Skills Auto-Injected
+### Skills the agents load
 
-The `security-auditor` agent receives 7 skills via its agent definition:
+From each agent's frontmatter:
 
-- **`owasp-top-10`**: Patterns for all 10 OWASP 2021 categories with vulnerable-vs-secure code examples
-- **`defense-in-depth`**: The 8-layer model, ensuring the agent checks every boundary
-- **`auth-patterns`**: JWT validation, OAuth2 flows, password hashing best practices
-- **`input-validation`**: SQL injection, XSS, command injection prevention at each input boundary
-- **`llm-safety-patterns`**: Prompt injection, model output validation, LLM-specific threat vectors
-- **`security-scanning`**: Scan command templates for bandit, pip-audit, npm audit, semgrep
-- **`mcp-security-hardening`**: MCP server security: tool whitelisting, input sanitization
-
-### How the Agents Collaborate
-
-The three agents produce complementary findings:
-
-| Agent | Perspective | Catches What Others Miss |
-|---|---|---|
-| `security-auditor` | Automated scanning | Known CVEs, secrets patterns, OWASP checklist items |
-| `code-quality-reviewer` | Code structure | Complexity that hides bugs, missing error handling, unsafe patterns |
-| `debug-investigator` | Data flow tracing | Unvalidated boundaries where user input reaches databases or shell commands |
-
-The `security-auditor` runs bandit and finds a SQL injection via f-string. But it might miss that a seemingly safe ORM query has a `.filter()` call that accepts raw user input through a dynamic field name. The `debug-investigator` traces the full data path from `request.query_params["sort_by"]` through the service layer to `getattr(Model, sort_by)` and flags the dynamic attribute access as an injection vector.
-
-### The Severity Classification
-
-OrchestKit uses a consistent severity system aligned with industry standards:
-
-| Severity | Criteria | Examples |
-|---|---|---|
-| **P0 Critical** | Remote code execution, SQL injection, auth bypass, data breach | `f"SELECT * FROM users WHERE id = {user_id}"` |
-| **P1 High** | XSS, CSRF, sensitive data exposure, missing rate limits | `element.innerHTML = userInput` |
-| **P2 Medium** | Information disclosure, weak crypto, hardening gaps | Missing CSP header, outdated dependency with moderate CVE |
-| **P3 Low** | Best practice violations, minor deviations | Missing X-Frame-Options, verbose error messages in staging |
-
-### Security Scan Commands Used
-
-The `security-auditor` agent runs these scans in parallel:
-
-```bash
-# Python vulnerability scan (static analysis)
-bandit -r app/ -f json -o bandit-report.json
-
-# Python dependency audit
-pip-audit --format=json
-
-# JavaScript dependency audit
-npm audit --json
-
-# Secret pattern detection
-grep -rn "(?i)(api[_-]?key|secret|password|token|credential)" \
-  --include="*.py" --include="*.ts" --include="*.env*"
-
-# Semgrep (if installed)
-semgrep scan --config=p/security-audit --json
-```
-
-If a tool is not installed, the agent skips it and notes it in the findings: "bandit not available, install with `pip install bandit` for Python static analysis."
+<AgentSkills ids={["security-auditor", "code-quality-reviewer", "debug-investigator"]} />
 
 ## Tips
 

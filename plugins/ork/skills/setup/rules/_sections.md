@@ -24,8 +24,3 @@ Validates MCP server reachability before writing entries to `.mcp.json` to preve
 
 - `mcp-server-verification.md` — Test MCP server reachability before adding to configuration
 
-## 4. Privacy & Consent (privacy) — HIGH — 1 rule
-
-Enforces explicit opt-in before enabling any telemetry or webhook data collection.
-
-- `telemetry-consent-gate.md` — Require informed opt-in before configuring any telemetry; never default to enabled

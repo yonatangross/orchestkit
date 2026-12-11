@@ -169,41 +169,9 @@ For enterprise GitLab / GitHub Enterprise / Bitbucket installations with non-sta
 
 Tokens: `{host}`, `{owner}`, `{repo}`, `{n}`. See `src/skills/chain-patterns/references/pr-from-platform.md` for the full host-family table and skill-side branching pattern.
 
-## Step 10: Webhook & Telemetry Configuration
+## Step 10: Webhook Telemetry (removed)
 
-Configure streaming of session events to HQ or your own API. There is one channel: the HMAC-signed `http-sink` (batched, retry with backoff, circuit breaker). It activates when `webhookUrl` is set in `.claude/orchestration/config.json` AND `ORCHESTKIT_HOOK_TOKEN` is exported in the launching shell. The per-event native HTTP hook generator (channel 1) was deleted in #3867; nothing writes `type: "http"` entries into `settings.local.json`.
-
-```python
-AskUserQuestion(questions=[{
-  "question": "Set up session telemetry?",
-  "header": "Telemetry",
-  "options": [
-    {"label": "Stream to a webhook", "description": "Analytics events and SessionEnd summaries POST to your endpoint via the HMAC-signed http-sink"},
-    {"label": "Skip", "description": "No telemetry, hooks run locally only"}
-  ],
-  "multiSelect": false
-}])
-```
-
-### If "Stream to a webhook"
-
-1. Ask for the webhook URL in plain text. AskUserQuestion needs at least 2 options (CC schema `minItems: 2`) and cannot capture a free-form URL, so prompt directly:
-
-   > What is your webhook endpoint URL? Reply with the full URL (e.g., `https://api.example.com/hooks`).
-
-2. Save webhookUrl to orchestration config:
-```bash
-# File: .claude/orchestration/config.json
-saveConfig({ webhookUrl: "<webhook-url>" })
-```
-
-3. Remind the user to set the auth token:
-```
-Set ORCHESTKIT_HOOK_TOKEN in your environment (never in config files):
-  export ORCHESTKIT_HOOK_TOKEN=your-secret
-```
-
-Load `Read("references/http-hooks.md")` for the channel history and the CC URL-validation constraint.
+OrchestKit 11.0 removed webhook telemetry: no hook reads `webhookUrl` or `ORCHESTKIT_HOOK_TOKEN`, and nothing sends session events anywhere. Skip this step. For leftover entries from an older install, see `Read("references/http-hooks.md")`.
 
 ## Step 10b: Record Skill Results (Optional, Off By Default)
 
@@ -262,7 +230,7 @@ Load on demand with `Read("references/<file>")`:
 |------|---------|
 | `references/presets.md` | Preset definitions |
 | `references/mcp-config.md` | MCP configuration |
-| `references/http-hooks.md` | CC 2.1.63+ observability hooks (Langfuse, Datadog, custom endpoints) |
+| `references/http-hooks.md` | Removed webhook telemetry: leftover entries to clean up, and the CC `url` constraint |
 | `references/operator-scope-settings.md` | Staged `sandbox` + `permissions.deny` JSON for `~/.claude/settings.json` (#3424) |
 | `references/cc-version-settings.md` | CC 2.1.7, 2.1.20, 2.1.23, 2.1.79 version-specific settings |
 
@@ -274,7 +242,7 @@ This reference is split across 7 pages so each stays under the 25K-token page bu
 
 - [Rules](/docs/reference/skills/configure/rules): 2 rules for the Configure skill: Backup existing configuration before making changes to enable safe rollback; Validate configuration after writing to catch malformed JSON and invalid settings
 - [References: CC Version-Specific Settings](/docs/reference/skills/configure/references/cc-version-settings): Configure CC 2.1.7-specific features
-- [References: HTTP Hooks and Streaming Telemetry (CC 2.1.63+)](/docs/reference/skills/configure/references/http-hooks): OrchestKit used to emit hook events over two channels that POSTed to the same downstream endpoint, so every event was delivered twice
+- [References: HTTP Hooks and Webhook Telemetry (removed)](/docs/reference/skills/configure/references/http-hooks): OrchestKit 11.0 removed webhook telemetry: no hook reads webhookUrl or ORCHESTKITHOOKTOKEN, and nothing sends session events anywhere.
 - [References: MCP Configuration](/docs/reference/skills/configure/references/mcp-config): MCPs (Model Context Protocol servers) enhance OrchestKit commands but are NOT required.
 - [References: Operator-Scope Settings](/docs/reference/skills/configure/references/operator-scope-settings): Paste-ready JSON for controls a plugin bundle cannot carry.
 - [References: Preset Definitions](/docs/reference/skills/configure/references/presets): Everything enabled - full AI-assisted development.

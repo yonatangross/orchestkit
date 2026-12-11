@@ -48,7 +48,7 @@ Fan-In (what depends on changed files)    Fan-Out (what changed files depend on)
 memory-writer.ts  [========] 8            graph-client     [======] 6
 memory-health.ts  [====] 4                cc-native-writer [====] 4
 queue-processor.ts [==] 2                 logger           [==] 2
-decision-history.ts [===] 3              config            [=] 1
+sample-decisions.ts [===] 3              config            [=] 1
 
 High fan-in = higher risk (more things break if this file breaks)
 High fan-out = higher complexity (more things to understand)
@@ -60,15 +60,15 @@ High fan-out = higher complexity (more things to understand)
 BLAST RADIUS: memory-writer.ts
 
 memory-writer.ts (CHANGED)
-├── stop/auto-remember-continuity.ts     (direct dependent)
-│   ├── stop/unified-dispatcher.ts       (transitive)
+├── stop/example-session-restorer.ts     (direct dependent)
+│   ├── stop/example-dispatcher.ts       (transitive)
 │   │   └── hooks.json                   (config entry)
-│   └── stop/session-patterns.ts         (transitive)
-├── stop/session-profile-aggregator.ts   (direct dependent)
-├── subagent-stop/unified-dispatcher.ts  (direct dependent)
-├── skill/decision-processor.ts          (direct dependent)
-│   └── skill/unified-dispatcher.ts      (transitive)
-└── lifecycle/pre-compact-guard.ts       (direct dependent)
+│   └── stop/example-patterns.ts         (transitive)
+├── stop/example-profile-aggregator.ts   (direct dependent)
+├── subagent-stop/example-dispatcher.ts  (direct dependent)
+├── skill/example-processors.ts          (direct dependent)
+│   └── skill/example-dispatcher.ts      (transitive)
+└── lifecycle/example-pre-guard.ts       (direct dependent)
 
 Direct: 5 files  |  Transitive: 3 files  |  Total: 8 files
 ```

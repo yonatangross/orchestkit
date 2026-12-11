@@ -4,6 +4,8 @@ seoTitle: "OrchestKit in 10 Minutes: Your First Claude Code Session"
 description: "Run a health check, write a conventional commit, watch agents start from plain prompts, and store a decision in memory. All in your first ten minutes."
 ---
 
+import { AgentSkills } from "@/components/agent-skills";
+
 import { Card, Cards } from 'fumadocs-ui/components/card';
 import { Count } from '@/components/count';
 
@@ -29,7 +31,7 @@ Make a small change to any file in your project, then:
 
 **What happens behind the scenes:**
 1. The `commit` skill loads: it knows conventional commit format
-2. Hooks fire: `sync-bash-dispatcher` runs its Bash checks, and your operator deny rules block destructive commands
+2. Hooks fire: `pretool/guards` checks each Bash command (secrets, destructive commands, running fetched code), and your operator deny rules apply
 3. Claude analyzes your staged diff and writes a conventional commit message
 4. The commit includes `Co-Authored-By: Claude` attribution
 
@@ -58,10 +60,9 @@ Agents activate from keywords in your natural language. Try:
 ```
 
 **What happens:**
-- OrchestKit detects "review" and "security" keywords
-- The `security-auditor` agent spawns automatically
-- It loads skills: `security-patterns`, `mcp-patterns`
-- Hooks fire: `security-command-audit` tracks the review
+- Claude matches your request to the `security-auditor` agent's description and spawns it
+- The agent preloads the skills in its frontmatter: `security-patterns`
+- Hooks fire: `pretool/guards` checks each Bash, Write and Edit call
 
 **You didn't name the agent.** You just described what you wanted, and OrchestKit matched the right specialist.
 
@@ -75,11 +76,15 @@ For a more powerful example:
 
 This spawns **multiple agents in parallel**:
 
-| Agent | Role | Skills Loaded |
-|---|---|---|
-| `backend-system-architect` | Plans the implementation | api-design, python-backend |
-| `test-generator` | Writes tests alongside code | testing-unit, testing-e2e, testing-integration |
-| `security-auditor` | Validates the approach | security-patterns |
+| Agent | Role |
+|---|---|
+| `backend-system-architect` | Plans the implementation |
+| `test-generator` | Writes tests alongside code |
+| `security-auditor` | Validates the approach |
+
+The skills each one preloads, from its frontmatter:
+
+<AgentSkills ids={["backend-system-architect", "test-generator", "security-auditor"]} />
 
 ## Step 5: Explore the Memory System
 
