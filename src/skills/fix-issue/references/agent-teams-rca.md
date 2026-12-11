@@ -5,7 +5,7 @@ In Agent Teams mode, form an investigation team where RCA agents share hypothese
 ```python
 # CC 2.1.178+: one implicit team per session — no TeamCreate.
 # Spawn teammates directly via Agent(name=...). Requires
-# CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1 (set in ork.settings.json).
+# CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1 (set it in your own settings or shell).
 
 Agent(subagent_type="ork:debug-investigator", name="root-cause-tracer",
      team_name="fix-issue-{number}",

@@ -240,6 +240,10 @@ function printReport(result, target, baseline) {
 
 // ── Main ────────────────────────────────────────────────────────────────────
 function main() {
+  if (process.argv.includes('--jev')) {
+    log('ERROR: --jev was removed with the Jev routing seam; there is nothing to replay.');
+    process.exit(2);
+  }
   const checkMode = process.argv.includes('--check');
 
   let bench;

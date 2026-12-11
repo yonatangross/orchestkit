@@ -7,7 +7,7 @@
  */
 
 import { build, context } from 'esbuild';
-import { writeFileSync, mkdirSync } from 'node:fs';
+import { writeFileSync, mkdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
 const isWatch = process.argv.includes('--watch');
@@ -24,10 +24,10 @@ const OUT_DIR = resolve(process.env.ORK_HOOKS_OUT_DIR || './dist');
  * Entry points for code splitting
  * Each entry point produces a separate bundle containing only hooks for that event type
  */
-const entryPoints = {
-  pretool: './src/entries/pretool.ts', // the two guards
-  posttool: './src/entries/posttool.ts', // output redaction
-};
+// The bundle inventory is bundles.json: the build and the release-owned guards
+// (scripts/ci/hook-bundle-names.sh) read that one file. pretool holds the two
+// guards, posttool the output redaction.
+const entryPoints = JSON.parse(readFileSync(new URL('./bundles.json', import.meta.url), 'utf8'));
 
 const commonBuildOptions = {
   bundle: true,

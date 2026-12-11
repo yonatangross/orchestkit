@@ -35,8 +35,8 @@ check_root() {
     ok()  { echo "  PASS: $1"; }
     bad() { echo "  FAIL: $1"; fails=$((fails + 1)); }
 
-    if ! names="$(bash "$NAMES_SH" "$root")"; then
-        bad "cannot read the bundle names from src/hooks/esbuild.config.mjs"
+    if ! names="$(bash "$NAMES_SH" --dir "$root")"; then
+        bad "cannot read the bundle inventory src/hooks/bundles.json"
         return "$fails"
     fi
 
@@ -116,7 +116,7 @@ if [ "$REAL_FAILS" -eq 0 ]; then
     new_root() {
         local r="$TMP/$1"
         mkdir -p "$r/src/hooks" "$r/plugins/ork"
-        cp "$REPO_ROOT/src/hooks/esbuild.config.mjs" "$r/src/hooks/"
+        cp "$REPO_ROOT/src/hooks/bundles.json" "$r/src/hooks/"
         cp -R "$REPO_ROOT/src/hooks/dist" "$r/src/hooks/dist"
         cp -R "$REPO_ROOT/plugins/ork/." "$r/plugins/ork/"
         cp -R "$REPO_ROOT/scripts" "$REPO_ROOT/bin" "$r/"

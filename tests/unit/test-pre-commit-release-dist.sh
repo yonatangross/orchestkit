@@ -4,6 +4,9 @@ set -euo pipefail
 unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_PREFIX GIT_COMMON_DIR GIT_OBJECT_DIRECTORY
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 GUARD="$ROOT/bin/git-hooks/release-dist-paths.sh"
+# counted, never typed; a failing check exits at once
+PASSED=0
+pass() { echo "PASS: $1"; PASSED=$((PASSED + 1)); }
 fixture=$(mktemp -d "${TMPDIR:-/tmp}/ork-release-dist.XXXXXX")
 trap 'rm -rf "$fixture"' EXIT
 cd "$fixture"
@@ -28,9 +31,9 @@ git read-tree "$release"
 paths=$'src/hooks/dist/bundle.mjs\nplugins/ork/hooks/dist/bundle.mjs'
 check() {
   local expected="$1" label="$2" actual
-  actual=$(printf '%s\n' "$paths" | bash "$GUARD")
+  actual=$(bash "$GUARD")  # the helper reads the staged list itself
   [[ "$actual" == "$expected" ]] || { echo "FAIL: $label"; exit 1; }
-  echo "PASS: $label"
+  pass "$label"
 }
 # #4300: restore commit with no MERGE_HEAD must pass when index equals origin/main.
 check '' 'plain restore matching origin/main tip allowed'
@@ -53,15 +56,21 @@ printf '%s\n' "$release" > .git/MERGE_HEAD
 git read-tree "$release"
 git update-ref refs/remotes/origin/main "$base"
 check "$paths" 'non-main merge bundles rejected'
-[[ -z "$(printf 'docs/example.html\n' | bash "$GUARD")" ]]
-echo 'PASS: unrelated paths ignored'
+# only an unrelated file staged: the helper reads the index, so it lists nothing
+git reset -q --hard HEAD
+rm -f .git/MERGE_HEAD
+mkdir -p docs
+printf page > docs/example.html
+git add docs/example.html
+[[ -z "$(bash "$GUARD")" ]]
+pass 'unrelated paths ignored'
 
 # Orphan bundles: only the DELETION of a bundle nothing builds is allowed.
 git reset -q --hard "$release"
 rm -f .git/MERGE_HEAD
 mkdir -p src/hooks scripts/ci
 cp "$ROOT/scripts/ci/hook-bundle-names.sh" scripts/ci/
-printf 'const entryPoints = {\n  pretool: "./a.ts",\n};\n' > src/hooks/esbuild.config.mjs
+printf '{"pretool": "./a.ts"}\n' > src/hooks/bundles.json
 printf built > src/hooks/dist/pretool.mjs
 printf stale > src/hooks/dist/lifecycle.mjs
 git add -A
@@ -72,10 +81,23 @@ paths='src/hooks/dist/lifecycle.mjs'
 check '' 'deleting an orphan bundle allowed'
 git rm -q src/hooks/dist/pretool.mjs
 paths='src/hooks/dist/pretool.mjs'
-check 'src/hooks/dist/pretool.mjs' 'deleting a built bundle refused'
-printf '// nothing\n' > src/hooks/esbuild.config.mjs
-paths='src/hooks/dist/lifecycle.mjs'
-check 'src/hooks/dist/lifecycle.mjs' 'unreadable bundle names fail closed'
+check "$paths" 'deleting a built bundle refused'
+# an UNSTAGED inventory edit must not influence the staged check
+printf '{"posttool": "./b.ts"}\n' > src/hooks/bundles.json
+check "$paths" 'unstaged inventory edit does not unprotect a built bundle'
+# a STAGED one must not either: the base still builds pretool
+git add src/hooks/bundles.json
+check "$paths" 'staged inventory drop does not unprotect a bundle the base builds'
+printf 'not json' > src/hooks/bundles.json
+git add src/hooks/bundles.json
+paths=$'src/hooks/dist/lifecycle.mjs\nsrc/hooks/dist/pretool.mjs'
+check "$paths" 'unreadable staged inventory fails closed'
+git reset -q --hard HEAD
+accent="src/hooks/dist/$(printf '\303\251').mjs"
+printf x > "$accent"
+git add "$accent"
+paths="$accent"
+check "$paths" 'a non-ASCII bundle name is listed literally'
 
 # Exercise the installed pre-commit hook in a minimal repository. The helper
 # is intentionally replaced for each case so the hook must distinguish a
@@ -111,26 +133,26 @@ run_pre_commit
 [[ "$PRE_COMMIT_STATUS" -eq 1 ]]
 grep -Fq 'release-dist-paths.sh exited 127' "$hook_fixture/pre-commit.out"
 grep -Fq 'Pre-commit validation FAILED with 1 error(s)' "$hook_fixture/pre-commit.out"
-echo 'PASS: missing helper rejects commit with exit status 127'
+pass 'missing helper rejects commit with exit status 127'
 
 write_helper 'exit 42'
 run_pre_commit
 [[ "$PRE_COMMIT_STATUS" -eq 1 ]]
 grep -Fq 'release-dist-paths.sh exited 42' "$hook_fixture/pre-commit.out"
 grep -Fq 'Pre-commit validation FAILED with 1 error(s)' "$hook_fixture/pre-commit.out"
-echo 'PASS: empty-output helper error rejects commit'
+pass 'empty-output helper error rejects commit'
 
 write_helper 'exit 0'
 run_pre_commit
 [[ "$PRE_COMMIT_STATUS" -eq 0 ]]
 grep -Fq 'Pre-commit validation passed' "$hook_fixture/pre-commit.out"
-echo 'PASS: empty successful helper allows commit'
+pass 'empty successful helper allows commit'
 
 write_helper "printf '%s\\n' 'src/hooks/dist/bundle.mjs'"
 run_pre_commit
 [[ "$PRE_COMMIT_STATUS" -eq 1 ]]
 grep -Fq 'Hook bundles are release-owned' "$hook_fixture/pre-commit.out"
 grep -Fq 'src/hooks/dist/bundle.mjs' "$hook_fixture/pre-commit.out"
-echo 'PASS: successful helper output rejects forbidden bundles'
+pass 'successful helper output rejects forbidden bundles'
 
-echo 'Passed: 11  Failed: 0'
+echo "Passed: $PASSED  Failed: 0"
