@@ -336,13 +336,13 @@ AskUserQuestion(questions=[{"question": "What next?", "header": "Actions",
 ```
 
 Anything squeezed out by the cap stays reachable by asking, the menu is a shortcut, not the
-whole surface. `Write to design/{branch}.md` (template: `assets/plan-report.md`) is one of these.
+whole surface. `Write to designs/{branch}.md` (template: `assets/plan-report.md`) is one of these.
 
 Upgrading reuses the plan brief built in STEP 1, **no recomputation**
 (see `references/format-dispatch.md`). If nothing richer is available, the question drops to
 drill-deeper / issues / done.
 
-**Write to file:** Save full report to `design/{branch-name}.md` using `assets/plan-report.md` template.
+**Write to file:** Save full report to `designs/{branch-name}.md` using `assets/plan-report.md` template.
 
 **Generate issues:** For each execution phase, create a GitHub issue with title `[{component}] {phase_description}`, labels (component + `risk:{level}`), milestone, body from plan sections, and blocked-by references.
 

@@ -2532,7 +2532,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "visualize-plan",
     "description": "Renders planned changes as before/after architecture, risk heat maps, execution order and dependency graphs in ASCII, HTML or NotebookLM. Use when reviewing a plan. Not for an inline chart (use glyph).",
     "version": "2.1.0",
-    "sha256": "ef769613610c02607f334f8d541ee9df26e8bf7697efc3b5080148972850fd9d",
+    "sha256": "df8a08fdf49e7293c849a93bffae51ca2323330d0f87c3207aa9dff4bfd6eae6",
     "author": "OrchestKit",
     "tags": [
       "visualization",
