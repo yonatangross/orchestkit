@@ -135,77 +135,8 @@ updates:
   # src/mcp-server moved to bun.lock (Bun move, step 4): Renovate owns it (renovate.json);
   # the docker entry below still bumps the pinned node and bun images in the Dockerfile.
 
-  # ── npm: orchestkit-demos (Remotion render tree, used by release-video.yml) ──
-  # Tracked tree the npm-audit gate intentionally does NOT cover (gating a
-  # demos/render tree would add queue-wedging surface), but it still needs
-  # freshness — it carried a live high `ws` advisory that Dependabot's security
-  # updates could not auto-resolve (transitive ws is exact-pinned by remotion;
-  # the fix needs an `overrides` entry).
-  - package-ecosystem: "npm"
-    directory: "/orchestkit-demos"
-    # 14-day package-age floor (org ruling 2026-11-02): Dependabot waits
-    # 14 days after a release before it proposes the bump. Security
-    # updates are not delayed. The semver-specific keys are left unset on
-    # purpose, so major, minor and patch all use default-days.
-    cooldown:
-      default-days: 14
-    schedule:
-      interval: "weekly"
-      day: "monday"
-    commit-message:
-      prefix: "chore"
-      include: "scope"
-    labels:
-      - "dependencies"
-    groups:
-      # Remotion is split OUT of the minor-patch bundle. #3086: a remotion
-      # 4.0.484 -> 4.0.489 *patch* removed a Config API and, buried in a
-      # 21-package group PR, shipped invisibly and broke 27 releases. Remotion
-      # does not follow semver for its config/CLI surface, so even its patch
-      # bumps need to arrive as their own reviewable PR (now also gated by
-      # demos-validate.yml).
-      remotion:
-        patterns:
-          - "remotion"
-          - "@remotion/*"
-      # vitest and its coverage provider must move together. #3976: a MAJOR
-      # matches no `update-types: [minor, patch]` group, so Dependabot opened
-      # `vitest` and `@vitest/coverage-v8` as two PRs per manifest; each one
-      # alone leaves the manifest with a runner and a coverage provider on
-      # different majors and npm refuses to resolve it (ERESOLVE, measured on
-      # #3966). No `update-types` here on purpose: that is what makes this
-      # group cover the major, which is the only case that breaks. Same shape
-      # as the `remotion` group below (#3086).
-      vitest:
-        patterns:
-          - "vitest"
-          - "@vitest/*"
-      npm-minor-patch:
-        exclude-patterns:
-          - "remotion"
-          - "@remotion/*"
-          - "vitest"
-          - "@vitest/*"
-        update-types:
-          - "minor"
-          - "patch"
-    ignore:
-      # Remotion 4.x cannot build under TypeScript 7 (@remotion/bundler needs the
-      # legacy ts.sys / ts.readConfigFile the Go rewrite dropped). #3099 pinned
-      # this tree to ^6.0.3; without this ignore Dependabot re-proposes the TS 7
-      # major every week and each maintainer rediscovers the break. Revisit when
-      # Remotion ships TS 7 support.
-      - dependency-name: "typescript"
-        update-types: ["version-update:semver-major"]
-      # @react-three/fiber 9.7.0 peers react and react-dom >=19 <19.3; remove this ignore when fiber supports 19.3.
-      - dependency-name: "react"
-        update-types: ["version-update:semver-major", "version-update:semver-minor"]
-      - dependency-name: "react-dom"
-        update-types: ["version-update:semver-major", "version-update:semver-minor"]
-      # zod: @remotion/studio, @remotion/studio-server, @remotion/studio-protocol and @remotion/media 4.0.523 each pin zod 4.5.4 exactly; remove this ignore when remotion drops the exact pin.
-      - dependency-name: "zod"
-        update-types: ["version-update:semver-major", "version-update:semver-minor"]
-    open-pull-requests-limit: 5
+  # orchestkit-demos is on bun.lock (Bun move, step 4), so it has no entry here. Renovate
+  # (renovate.json) owns it, including the holds and groups the entry here carried.
 
   # mods/*: every mod is on bun.lock (Bun move, step 3), so none is listed here. Renovate (renovate.json,
   # bun manager) owns the bun trees; no mod keeps a package-lock.json.

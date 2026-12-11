@@ -592,7 +592,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "cover",
     "description": "Writes tests that do not exist yet across unit, integration and end-to-end tiers, healing failures up to 3 times. Use when code lacks tests. Not for grading existing tests (use verify) or running a suite.",
     "version": "1.3.0",
-    "sha256": "64c7e1b5ccd93509813039617ffee94381e5ea6c6f609bd281a8ddb85a032808",
+    "sha256": "69545124624cd8ba8f6b4a55c9a6233a080552fa8f0dbd4e0f330ecd3dfce1b7",
     "author": "OrchestKit",
     "tags": [
       "testing",
@@ -1563,7 +1563,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "security-patterns",
     "description": "Auth, defense in depth, input validation, OWASP Top 10, LLM prompt-injection defense and PII masking. Use when implementing auth or security layers.",
     "version": "2.0.0",
-    "sha256": "1f4cc10cae4fe788989a4ea404f1b27086281a055bffe38ddc6546602e7affd7",
+    "sha256": "90134e35c7b0f5ed1360fe32e885749ff8b4b3d4764b31207459b4c98b345963",
     "author": "OrchestKit",
     "tags": [
       "security",

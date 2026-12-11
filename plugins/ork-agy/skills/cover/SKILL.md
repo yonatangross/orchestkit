@@ -7,9 +7,6 @@ argument-hint: "[scope-or-feature]"
 user-invocable: true
 allowed-tools: "SendMessage AskUserQuestion Bash Read Write Edit Grep Glob Agent TaskCreate TaskUpdate TaskList TaskStop ToolSearch Workflow CronCreate CronDelete Monitor PushNotification mcp__memory__search_nodes mcp__context7__resolve-library-id mcp__context7__query-docs"
 skills: [testing-unit, chain-patterns]
-targets:
-  - library: "@playwright/test"
-    version: ">=1.63.0"  # from the testing-e2e guide (references/testing-e2e/): connectOverCDP({noDefaults}), webError.location()
 effort: high
 model: sonnet
 metadata:

@@ -1,4 +1,10 @@
-
+---
+# E2E guide of the cover skill (was the testing-e2e skill). The floor below is data;
+# the standards gate keeps house keys out of SKILL.md frontmatter.
+targets:
+  - library: "@playwright/test"
+    version: ">=1.63.0"  # 1.60 adds connectOverCDP({noDefaults}), webError.location(), consoleMessage.location()
+---
 # E2E Testing Patterns
 
 End-to-end testing with Playwright 1.59+, visual regression, accessibility, and AI agent workflows.

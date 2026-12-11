@@ -177,7 +177,7 @@ fi
 # for tests; just do not stage them. Release automation sets ORK_DIST_COMMIT=1.
 if [[ "${ORK_DIST_COMMIT:-0}" != "1" ]]; then
   # The helper prints nothing when no release-owned bundle is staged.
-  if DIST_STAGED=$(echo "$STAGED_FILES" | bash "$PROJECT_ROOT/bin/git-hooks/release-dist-paths.sh" 2>&1); then
+  if DIST_STAGED=$(bash "$PROJECT_ROOT/bin/git-hooks/release-dist-paths.sh" 2>&1); then
     if [[ -n "$DIST_STAGED" ]]; then
       echo "  Hook bundles are release-owned (#3578) and must not be committed from a feature branch:"
       echo "$DIST_STAGED" | sed 's/^/    /'

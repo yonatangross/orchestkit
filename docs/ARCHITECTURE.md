@@ -321,7 +321,6 @@ Names only. Values never appear here. Secrets live in GitHub Actions secrets and
 | TYPESAFE_API_KEY | Vercel env | docs site Jev rerank | VERIFIED `docs/site/lib/jev-rerank.ts:67` |
 | OPENAI_API_KEY | Vercel env | docs site autocomplete | VERIFIED `docs/site/lib/search-autocomplete.ts:239` |
 | ORK_TYPESAFE_API_KEY | user env | opt-in Jev in hooks | VERIFIED `src/hooks/src/lib/jev-key.ts:2` |
-| CLAUDE_PLUGIN_OPTION_HOOKTOKEN | plugin user config | opt-in telemetry webhook | VERIFIED `src/hooks/bin/telemetry-sync.mjs:128`, `manifests/ork.json:42` |
 
 npm and PyPI publishing use OIDC trusted publishing, not a stored token. VERIFIED `publish-hook-contract-npm.yml:23,270`, `publish-orchestkit-py.yml:115,135`. Source of truth for the CI list: `git grep secrets\. .github/workflows` (11 names incl. GITHUB_TOKEN; HQ_API_URL and HQ_API_TOKEN appear only in a commented-out step in `claude-health.yml:190-200`).
 

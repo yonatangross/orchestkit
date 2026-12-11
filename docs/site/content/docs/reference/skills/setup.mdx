@@ -732,21 +732,11 @@ This phase asks for the hook log level and writes it to the correct project sett
 
 ## Step 0: Detect config target and read current settings
 
-The write target depends on the project type:
-
-- **Developing OrchestKit itself** (`src/settings/ork.settings.json` exists): write to `src/settings/ork.settings.json`, this is the plugin's global defaults file.
-- **Any other project** (your app, client repos, etc.): write to `.claude/settings.json`, this is per-project CC settings that override plugin defaults without touching global config.
+Write to `.claude/settings.json`, the project's own Claude Code settings. OrchestKit ships no plugin `settings.json`, and Claude Code applies only `agent` and `subagentStatusLine` from one.
 
 ```python
-# Detect config target
-is_orchestkit_dev = len(Glob(pattern="src/settings/ork.settings.json")) > 0
-
-if is_orchestkit_dev:
-    config_target = "src/settings/ork.settings.json"
-    existing_settings = Read(file_path="src/settings/ork.settings.json") or {}
-else:
-    config_target = ".claude/settings.json"
-    existing_settings = Read(file_path=".claude/settings.json") or {}
+config_target = ".claude/settings.json"
+existing_settings = Read(file_path=config_target) or {}
 
 # Extract current env block if present
 current_env = existing_settings.get("env", {})
@@ -800,7 +790,7 @@ updated_settings = {**existing_settings, "env": new_env}
 Write(file_path=config_target, content=json.dumps(updated_settings, indent=2))
 ```
 
-> **Note on per-project vs global:** Writing to `.claude/settings.json` overrides the plugin defaults for THIS project only, other projects remain unaffected. Writing to `src/settings/ork.settings.json` changes the global defaults shipped with the plugin itself. Only do that when developing OrchestKit.
+> **Note on scope:** `.claude/settings.json` applies to THIS project only; other projects are unaffected. For every project, set the same keys in `~/.claude/settings.json`.
 
 ## Configuration Summary
 
