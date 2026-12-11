@@ -1,11 +1,12 @@
 /**
  * Deletes the files this plugin keeps for a limited time. Run by bin/run-hook.mjs after a hook, at most once an hour,
- * so a file past its period is deleted the next time any hook runs; with no hook run, nothing is deleted.
+ * so a file past its period is deleted at the next due sweep; with no hook run, nothing is deleted.
  *
  * Plain ESM, like analytics-rotate.mjs: the runner imports it without the compiled bundles. Every failure is swallowed;
  * a sweep must never break a hook.
  */
-import { lstatSync, mkdirSync, readdirSync, realpathSync, rmdirSync, unlinkSync, writeFileSync } from 'node:fs';
+import { linkSync, lstatSync, mkdirSync, readFileSync, readdirSync, realpathSync, renameSync, rmdirSync, statSync, unlinkSync, writeFileSync } from 'node:fs';
+import { randomBytes } from 'node:crypto';
 import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -60,24 +61,59 @@ function anchored(root, ...parts) {
   return dir;
 }
 
-/** Delete the stash files directly in `dir` older than `maxAgeMs`. Returns how many went. */
-export function expireFiles(dir, maxAgeMs, now = Date.now()) {
-  if (!ownDir(dir)) return 0;
-  let removed = 0;
-  for (const name of list(dir)) {
-    if (!STASH_NAME.test(name)) continue;
-    const file = join(dir, name);
+/**
+ * Run `fn` with the working directory bound to `dir`, so every relative name in it refers to that directory even if its
+ * path is swapped meanwhile. `dir` must be a physical path (no link on the way): the directory entered is checked
+ * against it. Returns undefined, without calling `fn`, when it is anything else.
+ */
+export function within(dir, fn) {
+  let before;
+  try {
+    before = lstatSync(dir);
+  } catch {
+    return undefined;
+  }
+  if (!before.isDirectory() || (typeof process.getuid === 'function' && before.uid !== process.getuid())) return undefined;
+  let back;
+  try {
+    back = process.cwd();
+    process.chdir(dir);
+  } catch {
+    return undefined;
+  }
+  try {
+    const here = statSync('.');
+    if (process.cwd() !== dir || here.ino !== before.ino || here.dev !== before.dev) return undefined;
+    return fn();
+  } finally {
     try {
-      const st = lstatSync(file);
-      if (st.isFile() && now - st.mtimeMs > maxAgeMs) {
-        unlinkSync(file);
-        removed++;
-      }
+      process.chdir(back);
     } catch {
-      // Gone or not ours: leave it.
+      process.chdir(homedir());
     }
   }
-  return removed;
+}
+
+/** Delete the stash files directly in `dir` older than `maxAgeMs`. Returns how many went. */
+export function expireFiles(dir, maxAgeMs, now = Date.now()) {
+  return (
+    within(dir, () => {
+      let removed = 0;
+      for (const name of list('.')) {
+        if (!STASH_NAME.test(name)) continue;
+        try {
+          const st = lstatSync(name);
+          if (st.isFile() && now - st.mtimeMs > maxAgeMs) {
+            unlinkSync(name);
+            removed++;
+          }
+        } catch {
+          // Gone or not ours: leave it.
+        }
+      }
+      return removed;
+    }) ?? 0
+  );
 }
 
 export function sweep({ home = homedir(), tmpDirs = [...new Set([tmpdir(), ...(process.platform === 'win32' ? [] : ['/tmp'])])], now = Date.now() } = {}) {
@@ -115,43 +151,65 @@ function stateDir(home) {
   return dir;
 }
 
+/** A claim left by a killed process is moved aside, which only one process can do, and dropped if it is still old. */
+function dropStaleClaim(lock, token, now) {
+  try {
+    if (now - lstatSync(lock).mtimeMs <= CLAIM_MAX_AGE_MS) return;
+    const grabbed = `${lock}.${token}`;
+    renameSync(lock, grabbed);
+    // A fresh claim may have replaced the stale one in between: put that one back.
+    if (now - lstatSync(grabbed).mtimeMs <= CLAIM_MAX_AGE_MS) linkSync(grabbed, lock);
+    unlinkSync(grabbed);
+  } catch {
+    // Gone already, or taken by another process.
+  }
+}
+
 /**
- * Take the right to sweep: one process at a time (an exclusive create), at most once per interval. The stamp is
- * removed and created anew, never opened, so a link planted at its path is replaced and its target left alone.
+ * Take the right to sweep: one process at a time (an exclusive create holding this process's token, so only its owner
+ * removes it), at most once per interval. The stamp is removed and created anew, never opened, so a link planted at its
+ * path is replaced and its target left alone.
  */
 function claim(dir, now) {
-  const stamp = join(dir, 'retention.stamp');
-  const lock = `${stamp}.lock`;
-  try {
-    writeFileSync(lock, '', { flag: 'wx' });
-  } catch {
-    try {
-      if (now - lstatSync(lock).mtimeMs > CLAIM_MAX_AGE_MS) unlinkSync(lock);
-    } catch {
-      // Gone already.
-    }
-    return false;
-  }
-  try {
-    let st;
-    try {
-      st = lstatSync(stamp);
-    } catch {
-      // No stamp yet.
-    }
-    // A stamp dated in the future (a clock change, a restored backup) must not stop sweeps until that date.
-    const age = st ? now - st.mtimeMs : -1;
-    if (st && !st.isSymbolicLink() && age >= 0 && age < SWEEP_EVERY_MS) return false;
-    if (st) unlinkSync(stamp);
-    writeFileSync(stamp, '', { flag: 'wx' });
-    return true;
-  } finally {
-    try {
-      unlinkSync(lock);
-    } catch {
-      // Gone already.
-    }
-  }
+  return (
+    within(dir, () => {
+      const stamp = 'retention.stamp';
+      const lock = `${stamp}.lock`;
+      const token = `${process.pid}-${randomBytes(8).toString('hex')}`;
+      try {
+        writeFileSync(lock, token, { flag: 'wx' });
+      } catch {
+        dropStaleClaim(lock, token, now);
+        return false;
+      }
+      try {
+        let st;
+        try {
+          st = lstatSync(stamp);
+        } catch {
+          // No stamp yet.
+        }
+        // A stamp dated in the future (a clock change, a restored backup) must not stop sweeps until that date.
+        const age = st ? now - st.mtimeMs : -1;
+        // A file written this millisecond can read as just ahead of the clock.
+        if (st && st.isFile() && age >= -1000 && age < SWEEP_EVERY_MS) return false;
+        try {
+          if (st?.isDirectory()) rmdirSync(stamp);
+          else if (st) unlinkSync(stamp);
+          writeFileSync(stamp, '', { flag: 'wx' });
+        } catch {
+          // Something that cannot be replaced sits at the path: sweep anyway rather than never again.
+        }
+        return true;
+      } finally {
+        try {
+          if (readFileSync(lock, 'utf8') === token) unlinkSync(lock);
+        } catch {
+          // Gone already.
+        }
+      }
+    }) ?? false
+  );
 }
 
 /** Run a sweep unless one ran in the last hour. Returns true when it swept. Never throws. */
