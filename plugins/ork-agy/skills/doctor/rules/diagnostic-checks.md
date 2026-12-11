@@ -72,7 +72,7 @@ Verifies hooks are properly configured:
 ```bash
 # Checks performed:
 # - hooks.json schema valid
-# - Bundle files exist (12 .mjs bundles)
+# - Bundle files exist (pretool.mjs and posttool.mjs)
 # - Async hooks use fire-and-forget pattern (9 async)
 # - Background hook metrics health (Issue #243)
 # - Windows-safe spawning (PR #645)

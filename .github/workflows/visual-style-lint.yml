@@ -55,7 +55,12 @@ jobs:
              || "$PR_AUTHOR" == "release-please[bot]" \
              || "$PR_AUTHOR" == "dependabot[bot]" \
              || "$PR_AUTHOR" == "github-actions[bot]" \
-             || "$HEAD_REF" =~ ^(release-please|chore/cc-snapshot-|dependabot/) ]]; then
+             || "$HEAD_REF" =~ ^(release-please|chore/cc-snapshot-|dependabot/) \
+             || ( "$PR_AUTHOR" == "renovate[bot]" && "$HEAD_REF" == renovate/* ) ]]; then
+            # renovate[bot] owns the trees Dependabot no longer does (#5748). Its
+            # login comes from the event payload, which a human cannot set, and
+            # it must be on its own renovate/ branch: a human on renovate/, or
+            # Renovate anywhere else, is linted (tests/ci/test-renovate-bot-gates.sh).
             echo "::notice::Bot PR — skipping lint (author=$PR_AUTHOR)"
             echo "skip=true" >> "$GITHUB_OUTPUT"
           else

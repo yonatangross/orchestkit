@@ -329,16 +329,35 @@ jobs:
             git fetch --quiet origin "$BASE_REF"
           fi
           BASE=$(git merge-base FETCH_HEAD HEAD)
-          CHANGED=$(git diff --name-only "$BASE" HEAD -- "${DIST[@]}")
-          # Inherited, not authored (the #4277 pre-commit exception, applied to
-          # CI): a dist path whose committed content equals the current base
-          # tip is main's own bundle content, not a feature edit.
+          # NUL-delimited and unquoted: git's display form quotes a non-ASCII or tab
+          # name, and a quoted path then matches nothing and reads as inherited.
+          # --no-renames lists a rename as a delete plus an add, so both sides are checked.
+          CHANGED_FILE="$(mktemp "${TMPDIR:-/tmp}/ork-dist-changes.XXXXXX")"
+          if ! git -c core.quotePath=false diff -z --no-renames --name-status "$BASE" HEAD -- "${DIST[@]}" > "$CHANGED_FILE"; then
+            echo "::error::Could not list the bundle changes; refusing to pass."
+            exit 1
+          fi
+          # What each side builds. Either list unreadable leaves the exception off.
+          BASE_NAMES="$(bash scripts/ci/hook-bundle-names.sh --rev FETCH_HEAD)" || BASE_NAMES=""
+          HEAD_NAMES="$(bash scripts/ci/hook-bundle-names.sh --rev HEAD)" || HEAD_NAMES=""
           AUTHORED=()
-          while IFS= read -r f; do
-            [[ -z "$f" ]] && continue
-            git diff --quiet FETCH_HEAD HEAD -- "$f" && continue
+          while IFS= read -r -d '' status && IFS= read -r -d '' f; do
+            git diff --quiet FETCH_HEAD HEAD -- ":(literal)$f" && continue
+            # One exception: DELETING a bundle neither the base nor this head builds.
+            # Nothing rebuilds such a file, so no later PR can conflict on it, and the
+            # release rebuild only copies bundles in, it never removes one. The base
+            # list is what protects: a head cannot unprotect a bundle by editing its
+            # own inventory.
+            if [[ "$status" == D && "$f" == *.mjs && ! -e "$f" && -n "$BASE_NAMES" && -n "$HEAD_NAMES" ]]; then
+              name="$(basename "$f" .mjs)"
+              if [[ "$name" =~ ^[A-Za-z0-9_-]+$ ]] \
+                && ! grep -qxF -- "$name" <<< "$BASE_NAMES" && ! grep -qxF -- "$name" <<< "$HEAD_NAMES"; then
+                echo "Orphan bundle removed: $f"
+                continue
+              fi
+            fi
             AUTHORED+=("$f")
-          done <<< "$CHANGED"
+          done < "$CHANGED_FILE"
           if [[ ${#AUTHORED[@]} -gt 0 ]]; then
             echo "::error::This PR changes hook bundles, which are release-owned (#3578). Rebase on or merge origin/$BASE_REF and push so the PR picks up the current bundles."
             echo "::error::If the diff persists, restore the release-owned copies: git checkout origin/$BASE_REF -- ${DIST[*]} && git commit -m 'chore: drop release-owned hook bundles from PR'"

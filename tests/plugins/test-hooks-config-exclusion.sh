@@ -69,6 +69,7 @@ FORBIDDEN=(
     tsconfig.test.json
     esbuild.config.mjs
     bun.lock
+    bundles.json
 )
 
 echo "=========================================="
@@ -158,7 +159,7 @@ else
                     done
 
                     # Negative: no forbidden config survives the filter.
-                    FORBIDDEN_RE='(^|/)(vitest\.bench\.config\.ts|vitest\.config\.ts|vitest\.property\.config\.ts|vitest\.setup\.ts|tsconfig\.json|tsconfig\.test\.json|esbuild\.config\.mjs|bun\.lock)$'
+                    FORBIDDEN_RE='(^|/)(vitest\.bench\.config\.ts|vitest\.config\.ts|vitest\.property\.config\.ts|vitest\.setup\.ts|tsconfig\.json|tsconfig\.test\.json|esbuild\.config\.mjs|bun\.lock|bundles\.json)$'
                     if grep -E "$FORBIDDEN_RE" "$TMP/list" > "$TMP/hits"; then
                         while IFS= read -r hit; do
                             fail "dry-run rsync from src/hooks still emits $hit (remove the matching exclude, #4030 regressed)"

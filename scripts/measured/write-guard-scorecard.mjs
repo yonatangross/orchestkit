@@ -70,6 +70,7 @@ const FRESHNESS_PATHS = [
   "src/hooks/hooks.json",
   "src/hooks/bin",
   "src/hooks/esbuild.config.mjs",
+  "src/hooks/bundles.json",
   "src/hooks/package.json",
   "src/hooks/bun.lock",
   "src/hooks/tsconfig.json",
