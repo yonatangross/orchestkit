@@ -2206,7 +2206,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "setup",
     "description": "Onboarding wizard: scans the codebase and stack, recommends skills and MCP servers, scores readiness. Use when setting up OrchestKit in a project or rescanning after big changes.",
     "version": "2.1.0",
-    "sha256": "332ad3ad3e57e470f3c93a140427ba2017866cc8c5943fd42c0793ccd414d0a1",
+    "sha256": "64879339f123354fb20443dc8778bf1074a6ce66015f5c1613eb947e51d86794",
     "author": "OrchestKit",
     "tags": [
       "onboarding",
