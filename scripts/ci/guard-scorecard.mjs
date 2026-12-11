@@ -20,6 +20,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { egressMutants, GATE_MUTANTS } from './guard-scorecard-mutants.mjs';
 import { buildCases } from './guard-scorecard-cases.mjs';
+import { treeDirty } from './guard-scorecard-dirty.mjs';
 
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const HOOKS = join(REPO, 'src', 'hooks');
@@ -240,6 +241,8 @@ const GUARD_LABELS = {
 };
 
 async function main() {
+  // Read before the run makes any scratch of its own: the card's sha names a commit only if this tree is that commit.
+  const dirty = treeDirty(REPO);
   const scratch = realpathSync(mkdtempSync(join(tmpdir(), 'ork-scorecard-')));
   // The destructive guard treats a temp dir as scratch, so its world lives under the repo, outside the OS temp dir.
   const base = realpathSync(mkdtempSync(join(REPO, '.scorecard-')));
@@ -298,7 +301,7 @@ async function main() {
     const valid = controls.every((c) => c.ok);
     const sha = spawnSync('git', ['rev-parse', '--short=7', 'HEAD'], { cwd: REPO, encoding: 'utf8' }).stdout.trim();
     const version = JSON.parse(readFileSync(join(REPO, 'package.json'), 'utf8')).version;
-    const result = { schema: 1, version, sha, generated: new Date().toISOString(), valid, controls, mutantsMeasured, guards };
+    const result = { schema: 1, version, sha, dirty, generated: new Date().toISOString(), valid, controls, mutantsMeasured, guards };
 
     printTable(result);
     if (args.has('--write')) {

@@ -86,11 +86,12 @@ function put(dir, path, text) {
 }
 
 // A scorecard in the shape scripts/ci/guard-scorecard.mjs writes. Controls are named, each with ok.
-function card({ egress = { n: 10, hit: 8 }, allow = { n: 20, falsePositives: 3 }, valid = true, mutantsMeasured = true, controls, schema = 1, guards, label = "egress guard", errors = 0, sha = "e1bc505" } = {}) {
+function card({ egress = { n: 10, hit: 8 }, allow = { n: 20, falsePositives: 3 }, valid = true, mutantsMeasured = true, controls, schema = 1, guards, label = "egress guard", errors = 0, sha = "e1bc505", dirty = false } = {}) {
   return {
     schema,
     version: "10.25.5",
     sha,
+    dirty,
     generated: "2026-12-09T12:19:55.511Z",
     valid,
     controls: controls ?? REAL_CONTROLS.map((control) => ({ ...control })),
@@ -118,7 +119,7 @@ function card({ egress = { n: 10, hit: 8 }, allow = { n: 20, falsePositives: 3 }
 // Options plant one fault each: a stale or missing card sha, a changed case file, extra files in c3.
 function fixture({
   before = card(), after = card({ egress: { n: 10, hit: 10 }, allow: { n: 20, falsePositives: 1 } }), instrumentAfter = "v1",
-  guardAfter = "v2", touch = null, afterSha = "c2", beforeSha = "c0", staleBefore = false, afterFiles = {}, noSha = false,
+  guardAfter = "v2", touch = null, afterSha = "c2", beforeSha = "c0", staleBefore = false, afterFiles = {}, noSha = false, noDirty = false,
 } = {}) {
   counter += 1;
   const dir = join(work, `repo-${counter}`);
@@ -129,7 +130,10 @@ function fixture({
   git(dir, "add", ".");
   git(dir, "commit", "-q", "-m", "c0");
   const c0 = git(dir, "rev-parse", "--short=7", "HEAD");
-  const withSha = (value, sha) => (noSha ? (({ sha: _drop, ...rest }) => rest)(value) : { ...value, sha });
+  const withSha = (value, sha) => {
+    const base = noSha ? (({ sha: _drop, ...rest }) => rest)(value) : { ...value, sha };
+    return noDirty ? (({ dirty: _gone, ...rest }) => rest)(base) : base;
+  };
   if (staleBefore) put(dir, GUARD_CODE, `// ${GUARD_CODE} changed after the before card ran\n`);
   put(dir, CARD, `${JSON.stringify(withSha(before, beforeSha === "c0" ? c0 : beforeSha), null, 2)}\n`);
   git(dir, "add", ".");
@@ -475,6 +479,40 @@ check("N6 a different case count with the same instrument says the instrument is
   assert.match(refused.stderr, /while the instrument is the same/);
 });
 
+// S5 (round 3): a card must say it came from a clean tree.
+check("S5 a committed card that is dirty, or does not say, is refused (control: dirty false is written)", () => {
+  assert.equal(run(fixture().dir).status, 0, "control: dirty false must be written");
+  for (const [name, options] of [
+    ["dirty true at the after commit", { after: card({ egress: { n: 10, hit: 10 }, allow: { n: 20, falsePositives: 1 }, dirty: true }) }],
+    ["dirty true at the before commit", { before: card({ dirty: true }) }],
+    ["no dirty field (a card from an older producer)", { noDirty: true }],
+    ["dirty as a string", { after: card({ egress: { n: 10, hit: 10 }, allow: { n: 20, falsePositives: 1 }, dirty: "false" }) }],
+  ]) {
+    const refused = run(fixture(options).dir);
+    assert.notEqual(refused.status, 0, `${name} produced a record`);
+    assert.match(refused.stderr, /dirty/, name);
+    assert.deepEqual(refused.files, [], name);
+  }
+});
+
+check("a flag that takes no value is refused when it is given one (it must not silently count as absent)", () => {
+  const { dir } = fixture();
+  for (const flag of ["--measure", "--rebaselined"]) {
+    const refused = run(dir, [flag, "yes"]);
+    assert.equal(refused.status, 2, `${flag} yes was accepted`);
+    assert.deepEqual(refused.files, [], flag);
+  }
+});
+
+// N4 (review of #5732): the producer's own helper is part of what made the card.
+check("N4 an edit to the producer's dirty helper after the card ran makes the card stale", () => {
+  const { dir } = fixture({ afterFiles: { "scripts/ci/guard-scorecard-dirty.mjs": "// the helper changed after the card ran\n" } });
+  const refused = run(dir);
+  assert.notEqual(refused.status, 0, "a change to the helper after the card ran was accepted");
+  assert.match(refused.stderr, /stale/);
+  assert.deepEqual(refused.files, []);
+});
+
 // M2: the cases are the instrument. Swapping cases with the scripts unchanged must not look like one instrument.
 check("M2 a changed case file or runner between the refs is a different instrument: refused, and a re-baselined run shows no delta", () => {
   for (const touch of CASE_FILES) {
@@ -568,7 +606,7 @@ check("N3 --rebaselined is refused when the two digests are equal (it would be a
   assert.deepEqual(refused.files, []);
 });
 
-check("the writer has no network code and starts only git", () => {
+check("the writer has no network code and starts only git and, in measure mode, the commit's own producer", () => {
   const source = readFileSync(WRITER, "utf8");
   for (const banned of ["node:http", "node:https", "node:net", "node:tls", "node:dns", "node:dgram", "fetch(", "XMLHttpRequest", "WebSocket", "undici"]) {
     assert.equal(source.includes(banned), false, `the writer mentions ${banned}`);
@@ -576,6 +614,11 @@ check("the writer has no network code and starts only git", () => {
   const calls = [...source.matchAll(/execFileSync\(\s*"([^"]+)"/g)].map((match) => match[1]);
   assert.ok(calls.length > 0, "presence claim failed: no child process call was found, so the check proves nothing");
   assert.deepEqual([...new Set(calls)], ["git"]);
+  // The one other child: node running the producer of the commit being measured, with the mutants and the write
+  // option, in a scratch checkout. Any other spawn is a new capability and has to change this test on purpose.
+  const spawns = [...source.matchAll(/spawnSync\(([^,]+),\s*\[([^\]]*)\]/g)].map((match) => [match[1].trim(), match[2].trim()]);
+  assert.deepEqual(spawns, [["process.execPath", 'join(scratch, PRODUCER), "--mutants", "--write"']]);
+  assert.match(source, /const PRODUCER = "scripts\/ci\/guard-scorecard\.mjs";/);
 });
 
 console.log(failed === 0 ? "\nAll measured guard scorecard checks passed" : `\n${failed} measured guard scorecard check(s) FAILED`);
