@@ -65,6 +65,100 @@ export interface ChangelogEntry {
 
 export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
   {
+    "version": "11.1.0",
+    "date": "2026-12-11",
+    "compareUrl": "https://github.com/yonatangross/orchestkit/compare/v11.0.1...v11.1.0",
+    "sections": [
+      {
+        "type": "added",
+        "heading": "Features",
+        "items": [
+          "**analytics:** opt-in outcome recorder for skill runs ([#5719](https://github.com/yonatangross/orchestkit/issues/5719)) ([8be5bb7](https://github.com/yonatangross/orchestkit/commit/8be5bb75a3ae612327a8a5efea1ad1433718d21c))",
+          "**analytics:** outcomes send, a dry run that prints the rows to send ([#5734](https://github.com/yonatangross/orchestkit/issues/5734)) ([920bab7](https://github.com/yonatangross/orchestkit/commit/920bab7db71e332be1ade2321521096a519fbb85))",
+          "**evals:** guard-scorecard measured-record writer ([#5731](https://github.com/yonatangross/orchestkit/issues/5731)) ([c6865d5](https://github.com/yonatangross/orchestkit/commit/c6865d5722bcfc4778992788ae115b7bf0608f7f))",
+          "**evals:** measured record schema, publish rule and scrub ([#5725](https://github.com/yonatangross/orchestkit/issues/5725)) ([2491cda](https://github.com/yonatangross/orchestkit/commit/2491cda647828c227b224725269b1217d988edb2))",
+          "**evals:** run the guard scorecard at each named commit ([#5732](https://github.com/yonatangross/orchestkit/issues/5732)) ([dc5db32](https://github.com/yonatangross/orchestkit/commit/dc5db32d4f90783e6f5f8cc02f688e3a676b6519))",
+          "**evals:** token-overhead measured-record writer and digest rule ([#5730](https://github.com/yonatangross/orchestkit/issues/5730)) ([2abdaf8](https://github.com/yonatangross/orchestkit/commit/2abdaf864794f11fb104551f7d158cc031cd5c5d))"
+        ]
+      },
+      {
+        "type": "fixed",
+        "heading": "Bug Fixes",
+        "items": [
+          "**ci:** skip bun.lock integrity hashes in the private names check ([#5749](https://github.com/yonatangross/orchestkit/issues/5749)) ([b8895ba](https://github.com/yonatangross/orchestkit/commit/b8895ba9f2336e46817a0bf643efeec78efd643a))",
+          "**docs-site:** anonymous error reports carry no free text (closes the 4 leaks of [#5716](https://github.com/yonatangross/orchestkit/issues/5716)) ([#5723](https://github.com/yonatangross/orchestkit/issues/5723)) ([402fe6d](https://github.com/yonatangross/orchestkit/commit/402fe6d9ace2d465f5310fc2defa1806240ed882))",
+          "**docs-site:** cut every token of an anonymous error report at its first mark ([#5717](https://github.com/yonatangross/orchestkit/issues/5717)) ([8b194c9](https://github.com/yonatangross/orchestkit/commit/8b194c9f23bd2ddd258a7c8179dd1bd1a0d89af3))",
+          "**docs-site:** no query or fragment from anonymous analytics senders ([#5697](https://github.com/yonatangross/orchestkit/issues/5697)) ([4b115fe](https://github.com/yonatangross/orchestkit/commit/4b115fef461305b1464431fc52b5afccac987a33))",
+          "**hooks:** make check-committed-bundles safe to import ([#5743](https://github.com/yonatangross/orchestkit/issues/5743)) ([06e6b61](https://github.com/yonatangross/orchestkit/commit/06e6b61c1d3861c439475d426228750cc01c730e))",
+          "**hooks:** stop claiming the network guard covers uploads ([#5738](https://github.com/yonatangross/orchestkit/issues/5738)) ([441c1e6](https://github.com/yonatangross/orchestkit/commit/441c1e6c832bf41f339dfbf1bd87abcaff43035d))",
+          "**release:** describe the plugin in the dist repo README ([#5736](https://github.com/yonatangross/orchestkit/issues/5736)) ([574ec66](https://github.com/yonatangross/orchestkit/commit/574ec66dc8ae62ca92f4bc3032df3083f1c9312c))",
+          "**release:** show build and revert commits in release notes ([#5759](https://github.com/yonatangross/orchestkit/issues/5759)) ([59ef845](https://github.com/yonatangross/orchestkit/commit/59ef845528780410155118fea8669efa217a0b11))"
+        ]
+      },
+      {
+        "type": "changed",
+        "heading": "Miscellaneous",
+        "items": [
+          "**deps-dev:** bump @types/node ([#5701](https://github.com/yonatangross/orchestkit/issues/5701)) ([077340e](https://github.com/yonatangross/orchestkit/commit/077340e547910eef1cc0a29c1798c558734cd6db))",
+          "**deps-dev:** bump @types/node ([#5711](https://github.com/yonatangross/orchestkit/issues/5711)) ([61404c9](https://github.com/yonatangross/orchestkit/commit/61404c93e28a5006836663ecbb705f045c2954c7))",
+          "**deps-dev:** bump the npm-minor-patch group across 1 directory with 2 updates ([#5707](https://github.com/yonatangross/orchestkit/issues/5707)) ([b39f597](https://github.com/yonatangross/orchestkit/commit/b39f597ddca8ba7efa6909e445ffa1544ebfc931))",
+          "**deps-dev:** bump the vitest group across 1 directory with 2 updates ([#5704](https://github.com/yonatangross/orchestkit/issues/5704)) ([f680f48](https://github.com/yonatangross/orchestkit/commit/f680f487c0d613ce60645edb6765002441c01acd))",
+          "**deps-dev:** bump the vitest group across 1 directory with 2 updates ([#5710](https://github.com/yonatangross/orchestkit/issues/5710)) ([ea98b3f](https://github.com/yonatangross/orchestkit/commit/ea98b3fad8d5e15446676b5113cb4158a02f7955))",
+          "**deps-dev:** bump vitest ([#5702](https://github.com/yonatangross/orchestkit/issues/5702)) ([82fd99d](https://github.com/yonatangross/orchestkit/commit/82fd99da946c922fb25b5cd42c25a870664f0e72))",
+          "**deps-dev:** bump vitest ([#5703](https://github.com/yonatangross/orchestkit/issues/5703)) ([43afe28](https://github.com/yonatangross/orchestkit/commit/43afe2850a3fa8f54e9f04b6ddc859ba0d9740e6))",
+          "**deps:** bump the npm-minor-patch group across 1 directory with 2 updates ([#5705](https://github.com/yonatangross/orchestkit/issues/5705)) ([9b0b1ce](https://github.com/yonatangross/orchestkit/commit/9b0b1cef011a96d2140b535c062f041797ebf46c))",
+          "**deps:** bump the npm-minor-patch group across 1 directory with 6 updates ([#5722](https://github.com/yonatangross/orchestkit/issues/5722)) ([036b45b](https://github.com/yonatangross/orchestkit/commit/036b45b05b1da25c5ee1091f1beb0754cb3e77ba))",
+          "**deps:** bump the npm-minor-patch group in /docs/site with 2 updates ([#5754](https://github.com/yonatangross/orchestkit/issues/5754)) ([2c1d43b](https://github.com/yonatangross/orchestkit/commit/2c1d43b06b27e65627c3c820cbb5dfb2d077ee2a))",
+          "**deps:** bump the remotion group across 1 directory with 21 updates ([#5709](https://github.com/yonatangross/orchestkit/issues/5709)) ([3b2adf2](https://github.com/yonatangross/orchestkit/commit/3b2adf2a30f99a93bd73046a4186fd4fc3533845))",
+          "**deps:** weekly upstream pin sync ([#5691](https://github.com/yonatangross/orchestkit/issues/5691)) ([a76fcef](https://github.com/yonatangross/orchestkit/commit/a76fcefce84f3ee6268d575d895de7299e5be2f3))",
+          "**mods:** remove the promote-lights mod ([#5720](https://github.com/yonatangross/orchestkit/issues/5720)) ([6399995](https://github.com/yonatangross/orchestkit/commit/63999952197487c6e24d974627a0a6a7fded5b78))",
+          "**plugin:** ship only live code for the directory scan ([#5741](https://github.com/yonatangross/orchestkit/issues/5741)) ([c2e92ba](https://github.com/yonatangross/orchestkit/commit/c2e92ba11980e59681fa1e4a83b55fd3dcfd988d))",
+          "prune 41 archived playground dir(s) from main ([#5752](https://github.com/yonatangross/orchestkit/issues/5752)) ([4685a89](https://github.com/yonatangross/orchestkit/commit/4685a89c3ba9da04ddc9d1f4e45fb2a74725ab8b))",
+          "rolling fold 10.12 (21 reviewed branches) ([#5696](https://github.com/yonatangross/orchestkit/issues/5696)) ([9700ccc](https://github.com/yonatangross/orchestkit/commit/9700cccef1c4dc337cc17adf2d8bdb1c9a3bbca0))"
+        ]
+      },
+      {
+        "type": "changed",
+        "heading": "Documentation",
+        "items": [
+          "**hooks:** drop claims about hooks removed in 11.0 ([#5742](https://github.com/yonatangross/orchestkit/issues/5742)) ([d79bef3](https://github.com/yonatangross/orchestkit/commit/d79bef370d778e908ffa8e5538f809570153e20e))",
+          "**plugin:** directory submission note, shrink plugin icon [deploy] ([#5729](https://github.com/yonatangross/orchestkit/issues/5729)) ([9030eaf](https://github.com/yonatangross/orchestkit/commit/9030eaffad71523642a90203acb091db65893b34))",
+          "**plugin:** submit orchestkit-plugin to the plugin directory ([#5735](https://github.com/yonatangross/orchestkit/issues/5735)) ([eb3cd58](https://github.com/yonatangross/orchestkit/commit/eb3cd58a564c8c3578fb35351ff66b0e49c6bf34))",
+          "**security:** fix the two stale SECURITY.md sentences from L7 ([#5690](https://github.com/yonatangross/orchestkit/issues/5690)) ([#5737](https://github.com/yonatangross/orchestkit/issues/5737)) ([f295a22](https://github.com/yonatangross/orchestkit/commit/f295a22444d75c39b4b1d791e1e32e3dab7c9a7a))",
+          "**skills:** drop three setup settings that nothing reads ([#5746](https://github.com/yonatangross/orchestkit/issues/5746)) ([0bc62e2](https://github.com/yonatangross/orchestkit/commit/0bc62e24bab77dba79888986b9817a0b0c7e7d53))",
+          "**skills:** remove webhook telemetry setup that no hook reads ([#5744](https://github.com/yonatangross/orchestkit/issues/5744)) ([f6b8639](https://github.com/yonatangross/orchestkit/commit/f6b8639845de16c9a6020faf3d4f5ab66b6894aa))"
+        ]
+      },
+      {
+        "type": "changed",
+        "heading": "CI/CD",
+        "items": [
+          "bump the github-actions group across 1 directory with 4 updates ([#5712](https://github.com/yonatangross/orchestkit/issues/5712)) ([1aa5499](https://github.com/yonatangross/orchestkit/commit/1aa5499ce10c1ca847630d92bfa9fe7d18d58ae2))"
+        ]
+      },
+      {
+        "type": "changed",
+        "heading": "Build System",
+        "items": [
+          "**deps:** bump vitest to 5.1.2 in four mods on bun.lock ([#5718](https://github.com/yonatangross/orchestkit/issues/5718)) ([d7dce22](https://github.com/yonatangross/orchestkit/commit/d7dce22af1cead764d0b49d1f44a990b229e2a71))",
+          "**deps:** mcp-server image uses a pinned Bun install stage (4b) ([#5727](https://github.com/yonatangross/orchestkit/issues/5727)) ([892d020](https://github.com/yonatangross/orchestkit/commit/892d02097107496c8ae95429bc06c13b3e003215))",
+          "**deps:** move hook-contract generic-client to bun.lock (Bun step 4c) ([#5724](https://github.com/yonatangross/orchestkit/issues/5724)) ([b38ab61](https://github.com/yonatangross/orchestkit/commit/b38ab61a8170babbe5118bd8b63f5eca8e2ddada))",
+          "**deps:** move mods/memory-lens from package-lock.json to bun.lock (Bun step 3, tree 1) ([#5698](https://github.com/yonatangross/orchestkit/issues/5698)) ([3a1cdfb](https://github.com/yonatangross/orchestkit/commit/3a1cdfb91fed3163a3b77fc01f5e6c6dd201724d))",
+          "**deps:** move the remaining four mods trees to bun.lock (Bun step 3, signed) ([#5714](https://github.com/yonatangross/orchestkit/issues/5714)) ([2e6967a](https://github.com/yonatangross/orchestkit/commit/2e6967a3807952a95323ac913c73e22419d13af2))",
+          "**deps:** orchestkit-demos installs with Bun from bun.lock ([#5748](https://github.com/yonatangross/orchestkit/issues/5748)) ([ab85be3](https://github.com/yonatangross/orchestkit/commit/ab85be36a4b258bee493bfbc1f215ad92a23e7f2))",
+          "**deps:** src/hooks installs with Bun from bun.lock (4a) ([#5728](https://github.com/yonatangross/orchestkit/issues/5728)) ([4414eb3](https://github.com/yonatangross/orchestkit/commit/4414eb3dbe22f9da55090f5fa42a1b803284d50f))"
+        ]
+      },
+      {
+        "type": "changed",
+        "heading": "Reverts",
+        "items": [
+          "never write credential results to disk ([#5740](https://github.com/yonatangross/orchestkit/issues/5740)) ([#5751](https://github.com/yonatangross/orchestkit/issues/5751)) ([b5aabe5](https://github.com/yonatangross/orchestkit/commit/b5aabe520ce232d39a8aacac804c17c20de89804))"
+        ]
+      }
+    ]
+  },
+  {
     "version": "11.0.1",
     "date": "2026-12-09",
     "compareUrl": "https://github.com/yonatangross/orchestkit/compare/v11.0.0...v11.0.1",
