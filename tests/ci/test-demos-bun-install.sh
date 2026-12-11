@@ -4,8 +4,9 @@
 #
 #   1. orchestkit-demos/bun.lock is tracked and its package-lock.json is gone
 #   2. demos-validate.yml and release-video.yml each install it with
-#      `bun install --frozen-lockfile --ignore-scripts`, after a Setup Bun step,
-#      and no workflow runs npm ci or npm install there
+#      `bun install --frozen-lockfile --ignore-scripts`, after a Setup Bun step
+#   2b. no step in any workflow or composite action runs npm ci or npm install
+#      in that tree, whether by working-directory, cd or --prefix
 #   3. dependabot.yml has no npm entry for it
 #   4. renovate.json keeps the holds (typescript major; react, react-dom and zod
 #      major and minor) and the remotion and vitest groups
@@ -29,7 +30,7 @@ TMP="$(mktemp -d "${TMPDIR:-/tmp}/ork-demos-bun.XXXXXX")"
 trap 'rm -rf "$TMP"' EXIT
 
 cat > "$TMP/check.py" <<'PY'
-import json, os, re, sys, yaml
+import glob, json, os, re, sys, yaml
 
 root = sys.argv[1]
 bad = []
@@ -53,8 +54,6 @@ for name in ("demos-validate.yml", "release-video.yml"):
             if step.get("working-directory") != "orchestkit-demos":
                 continue
             run = str(step.get("run", ""))
-            if re.search(r"\bnpm\s+(ci|install|i)\b", run):
-                bad.append(f"{name}: {job_id} runs npm ci or install in orchestkit-demos")
             if "bun install" in run:
                 installs += 1
                 if "--frozen-lockfile" not in run or "--ignore-scripts" not in run:
@@ -63,6 +62,24 @@ for name in ("demos-validate.yml", "release-video.yml"):
                     bad.append(f"{name}: bun install before Setup Bun")
     if installs != 1:
         bad.append(f"{name}: expected one bun install in orchestkit-demos, found {installs}")
+
+# Every workflow and composite action, not only the two that install the tree today.
+NPM = re.compile(r"\bnpm\s+(ci|install|i)\b")
+def default_dir(node):
+    return str(((node.get("defaults") or {}).get("run") or {}).get("working-directory", ""))
+paths = glob.glob(os.path.join(root, ".github/workflows/*.y*ml")) + glob.glob(os.path.join(root, ".github/actions/*/action.y*ml"))
+for path in sorted(paths):
+    rel = os.path.relpath(path, root)
+    doc = yaml.safe_load(read(rel)) or {}
+    jobs = list((doc.get("jobs") or {}).items()) or [("composite", doc.get("runs") or {})]
+    for job_id, job in jobs:
+        for step in job.get("steps") or []:
+            run = str(step.get("run", ""))
+            if not NPM.search(run):
+                continue
+            where = str(step.get("working-directory") or default_dir(job) or default_dir(doc))
+            if "orchestkit-demos" in where or "orchestkit-demos" in run:
+                bad.append(f"{rel}: {job_id} runs npm ci or install in orchestkit-demos")
 
 deps = yaml.safe_load(read(".github/dependabot.yml"))
 for u in deps["updates"]:
@@ -101,6 +118,9 @@ fi
 # copy_root <dest>: the files the check reads, plus the lock's presence.
 copy_root() {
     local dest="$1" f
+    mkdir -p "$dest/.github"
+    cp -R "$REPO_ROOT/.github/workflows" "$dest/.github/"
+    [[ -d "$REPO_ROOT/.github/actions" ]] && cp -R "$REPO_ROOT/.github/actions" "$dest/.github/"
     for f in "${FILES[@]}" orchestkit-demos/bun.lock; do
         mkdir -p "$dest/$(dirname "$f")"
         cp "$REPO_ROOT/$f" "$dest/$f"
@@ -131,6 +151,8 @@ PY
 if [ "$failed" -eq 0 ]; then
     mutant "npm ci back in the release job" .github/workflows/release-video.yml \
         's.replace("bun install --frozen-lockfile --ignore-scripts", "npm ci")'
+    mutant "npm ci for the demos in another workflow" .github/workflows/docs.yml \
+        's + "\n  extra:\n    runs-on: ubuntu-latest\n    steps:\n      - run: npm ci --prefix orchestkit-demos\n"'
     mutant "unfrozen install in validate" .github/workflows/demos-validate.yml \
         's.replace(" --frozen-lockfile", "")'
     mutant "no Setup Bun in validate" .github/workflows/demos-validate.yml \

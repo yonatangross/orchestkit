@@ -4,9 +4,10 @@
 # suite because a CVE in a dev dependency is still shipping code we would
 # not want to ignore.
 #
-# Scope: the start_audit list below is the source of truth. A tree that moved
-# to bun.lock is NOT audited here: .github/scripts/osv-bun-locks.sh scans it,
-# and .github/scripts/check-lockfile-coverage.sh fails if a tracked lock is
+# Scope: the start_audit list below is the source of truth for the npm trees.
+# A tree that moved to bun.lock is scanned by .github/scripts/osv-bun-locks.sh,
+# which this file also runs, so the local suite and the pre-push hook read the
+# same locks CI does. check-lockfile-coverage.sh fails if a tracked lock is
 # read by no gate.
 #
 # Severity threshold: moderate (default). Override with NPM_AUDIT_LEVEL=low
@@ -226,6 +227,38 @@ canary_audit_fails_on_known_advisory() {
 }
 expect_classification yes canary_audit_fails_on_known_advisory "canary: the audit fails on a known moderate advisory"
 
+# ─── bun.lock trees: the same OSV scan the Dependency Audit job runs ────────
+# Runs in every mode, before the npm dispatch, over every tracked bun.lock: npm
+# audit reads package-lock.json only, so without this a tree that moved to
+# bun.lock would pass the local suite and the pre-push hook unread. With no
+# scanner on the machine the pinned, checksum-checked release is fetched; if
+# that fails the audit fails (cannot audit is never a pass).
+bun_lock_scan() {
+  local scanner="${ORK_OSV_SCANNER:-}" dest level="$LEVEL"
+  # No tracked bun.lock, nothing to read. A git error is not "no locks".
+  local locks
+  if git -C "$PROJECT_ROOT" rev-parse --is-inside-work-tree > /dev/null 2>&1; then
+    locks="$(git -C "$PROJECT_ROOT" ls-files '*bun.lock')" || return 2
+  else
+    return 0
+  fi
+  [[ -n "$locks" ]] || return 0
+  if [[ -z "$scanner" ]]; then
+    scanner="$(command -v osv-scanner || true)"
+  fi
+  if [[ -z "$scanner" ]]; then
+    dest="${RUNNER_TEMP:-${TMPDIR:-/tmp}}/osv-scanner-bin"
+    [[ -x "$dest/osv-scanner" ]] \
+      || bash "$PROJECT_ROOT/.github/scripts/install-osv-scanner.sh" "$dest" || return 2
+    scanner="$dest/osv-scanner"
+  fi
+  [[ "$level" == "info" ]] && level="low"
+  ORK_OSV_SCANNER="$scanner" bash "$PROJECT_ROOT/.github/scripts/osv-bun-locks.sh" \
+    --level "$level" --allowlist "$ALLOWLIST" --prove-red
+}
+BUN_RC=0
+bun_lock_scan || BUN_RC=$?
+
 # ─── which rule: the whole tree, or the change (orchestkit row 10, part 2) ──
 # The mode is decided in ONE place, .github/scripts/audit-gate.sh, from the event: a pull_request
 # run (and the pre-push hook, which asks for it) judges the CHANGE through that script, which is
@@ -246,6 +279,10 @@ if [[ "$AUDIT_MODE" == "change" ]]; then
   if [[ "$FAIL" -gt 0 || "${TESTS_FAILED:-0}" -gt 0 ]]; then
     echo "  npm audit gate: the canary failed, so this run cannot vouch for the change audit above" >&2
     exit 1
+  fi
+  if [[ "$BUN_RC" -ne 0 ]]; then
+    echo "  npm audit gate: the bun.lock scan failed (exit $BUN_RC), see above" >&2
+    exit "$BUN_RC"
   fi
   exit "$change_gate_rc"
 fi
@@ -284,6 +321,12 @@ start_audit "docs/site"      "$PROJECT_ROOT/docs/site"
 # src/mcp-server moved to bun.lock (Bun move, step 4): osv-bun-locks.sh scans it.
 # mods/memory-lens moved to bun.lock (Bun move, step 3): .github/scripts/osv-bun-locks.sh scans it,
 # and check-lockfile-coverage.sh fails if a tracked lock is read by no gate.
+
+if [[ "$BUN_RC" -eq 0 ]]; then
+  pass "bun.lock trees: OSV scan clean"
+else
+  fail "bun.lock trees: OSV scan failed (exit $BUN_RC), see above"
+fi
 
 for index in "${!AUDIT_PIDS[@]}"; do
   status=0
