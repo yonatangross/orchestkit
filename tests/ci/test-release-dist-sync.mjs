@@ -12,7 +12,7 @@
 import assert from 'node:assert/strict';
 import { execFileSync, spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -281,16 +281,9 @@ await check('README discloses what the registered hooks do and store', async () 
     'handoff.mjs': /ORK_HANDOFF=0/,
     'skill/review-post-gate': /gates posting a review/,
   };
-  // Skills register hooks in their own frontmatter, outside hooks.json. Same extraction as
-  // skillHandlerIds in src/hooks/scripts/check-committed-bundles.mjs, copied because that
-  // script exits the process on import; it may drift, nothing checks the two agree.
-  const skillsDir = join(root, 'plugins/ork/skills');
-  const fromSkills = readdirSync(skillsDir, { withFileTypes: true })
-    .filter((e) => e.isDirectory() && existsSync(join(skillsDir, e.name, 'SKILL.md')))
-    .flatMap((e) => {
-      const front = /^---\n([\s\S]*?)\n---\n/.exec(readFileSync(join(skillsDir, e.name, 'SKILL.md'), 'utf8'));
-      return [...(front?.[1] ?? '').matchAll(/run-hook\.mjs\s+([\w/-]+)/g)].map((m) => m[1]);
-    });
+  // Skills register hooks in their own frontmatter, outside hooks.json.
+  const { skillHandlerIds } = await import(join(root, 'src/hooks/scripts/check-committed-bundles.mjs'));
+  const fromSkills = skillHandlerIds(join(root, 'plugins/ork/skills'));
   assert.ok(fromSkills.length > 0, 'found the skill-scoped hooks (the check would pass on nothing)');
   const registered = [...new Set([...fromSkills, ...Object.values(JSON.parse(hooks).hooks).flatMap((groups) => groups.flatMap((g) => g.hooks.map((h) => {
     const [file, name] = h.args;
