@@ -639,6 +639,9 @@ function isoInstant(value) {
 // withdrawal) is not consent, and the grade goes to stdout only.
 function activeGrant(dir, setting) {
   if (setting.share !== "seats" || typeof setting.install_id !== "string" || !UUID.test(setting.install_id)) return null;
+  // Without O_NOFOLLOW (native Windows) the reader cannot tell a linked receipt from a real one, so no grant is
+  // believed. Only the grant is refused: the files are still read, so turning sharing off keeps working.
+  if (constants.O_NOFOLLOW === undefined) return null;
   if (!trustedDirectory(dir)) return null;
   const last = lastReceipt(dir);
   if (last === null || typeof last !== "object") return null;

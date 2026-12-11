@@ -17,6 +17,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const SCRIPT = resolve(here, "../../src/skills/analytics/scripts/outcomes.mjs");
 const BLOCK_NETWORK = join(here, "fixtures/outcome-recorder-block-network.mjs");
 const ENV_TRAP = join(here, "fixtures/outcome-send-env-trap.mjs");
+const NO_NOFOLLOW = join(here, "fixtures/outcome-send-no-nofollow.mjs");
 // The module under test, for the pure rules (the wire key list and the trust rule for a file). A name that does not
 // exist yet is simply undefined here, so the check that needs it fails instead of the whole file.
 const outcomes = await import("../../src/skills/analytics/scripts/outcomes.mjs");
@@ -472,6 +473,24 @@ check("M3 a persisted grant that is missing a field the consent flow writes is n
     assert.equal(result.stdout, "", name);
     assert.match(result.stderr, /no_active_grant/, name);
   }
+});
+
+// Native Windows has no O_NOFOLLOW, so the reader cannot refuse a link there: no grant is believed at all.
+check("M3 where the platform cannot open without following a link, no grant counts: send exits 1, recording is off, and withdrawal still works", () => {
+  const analytics = consented(1);
+  assert.equal(run(["send"], { analytics }).json.would_send.length, 1, "control: with the flag the same grant lists the row");
+  const log = join(scratch("nofollow"), "used.txt");
+  const without = (args) => run(args, { analytics, nodeArgs: ["--import", NO_NOFOLLOW], env: { ORK_TEST_NOFOLLOW_LOG: log } });
+  const sent = without(["send"]);
+  assert.match(readFileSync(log, "utf8"), /replaced/, "presence claim failed: the script did not load the fs without O_NOFOLLOW");
+  assert.equal(sent.status, 1, `send accepted a grant it cannot check: ${sent.stdout}`);
+  assert.equal(sent.stdout, "");
+  assert.match(sent.stderr, /no_active_grant/);
+  assert.equal(without(["setting", "get"]).json.recording, false);
+  const off = without(["setting", "set", "off"]);
+  assert.equal(off.status, 0, `withdrawal failed without the flag: ${off.stderr}`);
+  assert.equal(readFileSync(join(analytics, "outcomes-consent.jsonl"), "utf8").trim().split("\n").map((line) => JSON.parse(line)).at(-1).event, "withdrawn");
+  assert.equal(readFileSync(rowsFile(analytics), "utf8").trim(), "", "the consented rows were not dropped");
 });
 
 // MUST 4: diagnostics for a read failure are fixed text.
