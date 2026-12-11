@@ -144,6 +144,23 @@ expect "text after the digest in a pnpm-lock line is still scanned" "1|a private
 change pnpm-lock.yaml "    resolution: {integrity: ${SRI512}}\n"
 expect "the exact pnpm-lock form still passes (positive control)" "0|" "$(run "$TMP/hashes")"
 
+# 4d. bun.lock keeps the digest as the last item of a package's array, on one line.
+BUNHEAD="    \"pkg\": [\"pkg@1.0.0\", \"\", { \"dependencies\": { \"a\": \"^1\" } }, "
+change bun.lock "${BUNHEAD}\"${SRI512}\"],\n"
+expect "a bun.lock integrity hash whose slashes cut out the word passes" "0|" "$(run "$TMP/hashes")"
+change sub/dir/bun.lock "${BUNHEAD}\"${SRI512}\"]\n"
+expect "the same in a nested bun.lock, last entry, passes" "0|" "$(run "$TMP/hashes")"
+change new.txt "${BUNHEAD}\"${SRI512}\"],\n"
+expect "a bun.lock line in a file that is not bun.lock is scanned" "1|a private name was found at file #1:1" "$(run "$TMP/hashes")"
+change bun.lock "    \"${WORD}\": [\"pkg@1.0.0\", \"\", {}, \"${SRI512}\"],\n"
+expect "a name beside the digest on a bun.lock line still fails" "1|a private name was found at file #1:1" "$(run "$TMP/hashes")"
+change bun.lock "${BUNHEAD}\"${SRI512}\", \"${WORD}\"],\n"
+expect "a bun.lock line whose digest is not the last item is scanned" "1|a private name was found at file #1:1" "$(run "$TMP/hashes")"
+change bun.lock "${BUNHEAD}\"${SRI512}${WORD}\"],\n"
+expect "text glued to a bun.lock digest fails" "1|a private name was found at file #1:1" "$(run "$TMP/hashes")"
+change bun.lock "// ${SRI512}\n"
+expect "a bare digest line in bun.lock is scanned" "1|a private name was found at file #1:1" "$(run "$TMP/hashes")"
+
 # 5. Only what a PR adds counts: a removed line does not.
 change old.txt 'rewritten\n'
 expect "a removed line with the word passes" "0|" "$(run "$TMP/hashes")"
