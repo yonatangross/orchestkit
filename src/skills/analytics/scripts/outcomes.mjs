@@ -8,9 +8,10 @@
 //   node outcomes.mjs record --skill write-prd --prd <file> --started-ms <ms>
 //   node outcomes.mjs setting get | set off | set seats   (seats needs a person at a terminal)
 //   node outcomes.mjs show
+//   node outcomes.mjs send        (DRY RUN: prints what would be sent, sends nothing, needs the seats setting)
 //
-// This file has no network code and the plugin hooks do not call it. Sending records anywhere is a separate
-// command behind the `seats` setting and is not part of this file. Output is one JSON object on stdout.
+// This file has no network code and the plugin hooks do not call it. `send` lists records and sends nothing;
+// a real send is a later release behind its own confirm step. Output is one JSON object on stdout.
 //
 // The setting is `off` unless a person at a terminal turned it on. When it is off, or unreadable, `record`
 // prints the grade and writes NOTHING (no file, no directory). Withdrawal stops recording at once, deletes the
@@ -22,7 +23,7 @@
 //   - The agent's own account of the run is never an input.
 import { execFileSync } from "node:child_process";
 import { createHash, randomUUID } from "node:crypto";
-import { appendFileSync, chmodSync, closeSync, existsSync, mkdirSync, openSync, readFileSync, readSync, realpathSync, renameSync, statSync, unlinkSync, writeFileSync, writeSync } from "node:fs";
+import { appendFileSync, chmodSync, closeSync, constants, existsSync, fstatSync, mkdirSync, openSync, readFileSync, readSync, realpathSync, renameSync, statSync, unlinkSync, writeFileSync, writeSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -422,6 +423,47 @@ function pluginVersion() {
 
 // "absent", "off", "seats", or "unreadable" (the file exists but cannot be read or is not a valid setting). An
 // unreadable setting reads as off for recording (fail closed), but a withdrawal must still replace it.
+
+// A file or folder the consent gate may believe: the right kind, owned by the person running this command, and not
+// writable by group or world. (A link, another user's file or a loosely permissioned one could carry a grant the
+// person never gave.) Where the platform has no user ids (Windows) only the kind is checked.
+export function isTrustedStat(stat, uid, kind) {
+  if (kind === "file" ? !stat.isFile() : !stat.isDirectory()) return false;
+  if (uid === null || uid === undefined) return true;
+  return stat.uid === uid && (stat.mode & 0o022) === 0;
+}
+const currentUid = () => (typeof process.getuid === "function" ? process.getuid() : null);
+
+// Reads a file without following a link at its last component, and only if isTrustedStat holds for the opened file.
+// Any failure answers null: unknown is not consent.
+function readTrusted(file) {
+  let fd = -1;
+  try {
+    fd = openSync(file, constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0));
+    if (!isTrustedStat(fstatSync(fd), currentUid(), "file")) return null;
+    return readFileSync(fd, "utf8");
+  } catch {
+    return null;
+  } finally {
+    if (fd >= 0) {
+      try {
+        closeSync(fd);
+      } catch {
+        // already closed
+      }
+    }
+  }
+}
+// The analytics folder itself: a person's own folder that nobody else can write into. A link to such a folder is
+// fine (people move it), the folder it leads to is judged.
+function trustedDirectory(dir) {
+  try {
+    return isTrustedStat(statSync(dir), currentUid(), "directory");
+  } catch {
+    return false;
+  }
+}
+
 function settingState(dir) {
   const file = join(dir, "outcomes-setting.json");
   if (!existsSync(file)) return "absent";
@@ -435,8 +477,8 @@ function settingState(dir) {
 
 function readSetting(dir) {
   try {
-    const parsed = JSON.parse(readFileSync(join(dir, "outcomes-setting.json"), "utf8"));
-    return SETTINGS.includes(parsed.share) ? parsed : { share: "off" };
+    const parsed = JSON.parse(readTrusted(join(dir, "outcomes-setting.json")) ?? "null");
+    return parsed !== null && typeof parsed === "object" && SETTINGS.includes(parsed.share) ? parsed : { share: "off" };
   } catch {
     return { share: "off" };
   }
@@ -528,7 +570,13 @@ export function withLock(dir, fn) {
     } catch (error) {
       if (error.code !== "EEXIST") throw error;
       const seen = readLock(lock);
-      if (seen === null) continue;
+      if (seen === null) {
+        // The file vanished between the create attempt and the read (try again), or it cannot be read at all, for
+        // example a directory where the lock file goes. The second case must end, not spin.
+        if (Date.now() - startedAt > waitMs) throw new Error("another outcomes command holds outcomes.lock; nothing was changed");
+        Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 20);
+        continue;
+      }
       // The owner is a pid, alone (the previous release) or followed by `:token`.
       const owner = Number(/^(\d+)(?::|\n|$)/.exec(seen)?.[1]);
       let stale = false;
@@ -571,21 +619,44 @@ export function withLock(dir, fn) {
 
 function lastReceipt(dir) {
   try {
-    const lines = readFileSync(join(dir, "outcomes-consent.jsonl"), "utf8").split("\n").filter((line) => line.trim() !== "");
+    const lines = (readTrusted(join(dir, "outcomes-consent.jsonl")) ?? "").split("\n").filter((line) => line.trim() !== "");
     return JSON.parse(lines.at(-1) ?? "null");
   } catch {
     return null;
   }
 }
 
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+// A time the consent flow wrote: an ISO instant that is a real date.
+function isoInstant(value) {
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(value)) return false;
+  const time = new Date(value);
+  return !Number.isNaN(time.getTime()) && time.toISOString() === value;
+}
+
 // Recording needs an active grant: the setting says `seats`, and the last receipt is a grant for THIS install
 // and for the consent text in force now. Anything else (no receipt, an older text, another install, a
 // withdrawal) is not consent, and the grade goes to stdout only.
 function activeGrant(dir, setting) {
-  if (setting.share !== "seats" || typeof setting.install_id !== "string") return null;
+  if (setting.share !== "seats" || typeof setting.install_id !== "string" || !UUID.test(setting.install_id)) return null;
+  // Without O_NOFOLLOW (native Windows) the reader cannot tell a linked receipt from a real one, so no grant is
+  // believed. Only the grant is refused: the files are still read, so turning sharing off keeps working.
+  if (constants.O_NOFOLLOW === undefined) return null;
+  if (!trustedDirectory(dir)) return null;
   const last = lastReceipt(dir);
-  if (!last || last.event !== "granted" || last.install_id !== setting.install_id || last.consent_version !== CONSENT_VERSION) return null;
+  if (last === null || typeof last !== "object") return null;
+  // The whole grant the consent flow writes, not only the three fields compared before: who (install id), when,
+  // which text, what for and how. A receipt missing any of them, or carrying another value, is not a grant.
+  if (last.event !== "granted" || last.install_id !== setting.install_id || last.consent_version !== CONSENT_VERSION) return null;
+  if (last.purpose !== "skill-outcomes" || last.method !== "tty_typed" || !isoInstant(last.at)) return null;
   return { seat: /^[a-z0-9]{2,6}$/.test(setting.seat ?? "") ? setting.seat : null };
+}
+
+// The grant gate refuses a folder that group or world can write. `ensureDir` sets the mode only on a folder it creates,
+// so a folder made earlier under a loose umask is tightened here, when the person grants consent in it.
+function tightenDirectory(dir) {
+  const mode = statSync(dir).mode;
+  if (mode & 0o022) chmodSync(dir, mode & 0o7755);
 }
 
 // A preexisting outcomes file with loose permissions is tightened before anything is appended to it.
@@ -778,18 +849,148 @@ function commandSetting(positional) {
   // The receipt first, under the lock. If it cannot be written the setting stays as it was and the command
   // fails; a retry starts clean.
   ensureDir(dir);
+  tightenDirectory(dir);
   withLock(dir, () => {
     const installId = randomUUID();
     const now = new Date().toISOString();
     ownerAppend(join(dir, "outcomes-consent.jsonl"), `${JSON.stringify({ event: "granted", install_id: installId, at: now, consent_version: CONSENT_VERSION, purpose: "skill-outcomes", method: "tty_typed" })}\n`);
     ownerWrite(join(dir, "outcomes-setting.json"), `${JSON.stringify({ share: "seats", install_id: installId, seat, updated: now })}\n`);
   });
-  process.stdout.write(`${JSON.stringify({ share: "seats", recording: true })}\n`);
+  // What the gate says, not what was meant: `recording` is true only if the grant just written is believed.
+  process.stdout.write(`${JSON.stringify({ share: "seats", recording: Boolean(activeGrant(dir, readSetting(dir))) })}\n`);
 }
 
 function commandShow() {
   const file = join(analyticsDir(), "skill-outcomes.jsonl");
   process.stdout.write(existsSync(file) ? readFileSync(file, "utf8") : "");
+}
+
+// ---- send: DRY RUN ONLY in this release ----
+// Prints the exact records that would be sent and sends nothing. There is no network code here and no confirm
+// flag. Every row is re-checked against the closed shape below before it is listed, so a row with one extra key
+// (a prompt, a path, a gap number) is refused and never printed. A refusal names the line and a fixed reason, never a
+// key or a value from the row, and a failure to read prints fixed text, never a path.
+//
+// WIRE_KEYS is the list of keys that would be sent, defined here on its own and pinned by tests/ci. The local record
+// also holds the seat label, a free label a person types at the terminal (2 to 6 lowercase letters or digits, so a
+// first name fits): it stays on this machine and is never on the wire. The preview is built from WIRE_KEYS, so a key
+// added to the local record later cannot reach it by accident.
+export const WIRE_KEYS = ["record_id", "day", "skill", "version", "channel", "outcome", "basis", "grader", "grader_version", "failure_class", "duration_bucket", "harness", "cc_version", "model_family", "consent_version"];
+const LOCAL_ONLY_KEYS = ["seat"];
+const RECORD_VALUE_CHECKS = {
+  record_id: (value) => typeof value === "string" && UUID.test(value),
+  day: (value) => {
+    if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+    const date = new Date(`${value}T00:00:00Z`);
+    // An impossible date is an Invalid Date, and toISOString throws on one: check it first.
+    return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
+  },
+  skill: (value) => SKILLS.includes(value),
+  version: (value) => value === null || (typeof value === "string" && /^\d{1,3}\.\d{1,3}\.\d{1,3}(?:-(?:alpha|beta|rc)\.\d{1,3})?$/.test(value)),
+  channel: (value) => value === null || value === "stable" || value === "alpha",
+  outcome: (value) => ["pass", "fail", "unknown"].includes(value),
+  basis: (value) => ["artifact_check", "caller_supplied"].includes(value),
+  grader: (value) => value === "code",
+  grader_version: (value) => value === GRADER_VERSION,
+  failure_class: (value) => value === null || value === "unknown",
+  duration_bucket: (value) => value === null || ["<10s", "<1m", "<5m", ">=5m"].includes(value),
+  harness: (value) => value === "claude-code" || value === "other",
+  cc_version: (value) => value === null || (typeof value === "string" && /^[1-9]\d?\.\d{1,3}\.\d{1,3}$/.test(value)),
+  model_family: (value) => value === null || ["opus", "sonnet", "haiku", "fable", "other"].includes(value),
+  seat: (value) => typeof value === "string" && /^[a-z0-9]{2,6}$/.test(value),
+  consent_version: (value) => typeof value === "string" && /^[0-9a-f]{16}$/.test(value),
+};
+
+// Returns null when the row may be listed, else a fixed reason that contains nothing from the row.
+export function sendRefusal(row, seenIds) {
+  if (row === null || typeof row !== "object" || Array.isArray(row)) return "not_object";
+  for (const key of Object.keys(row)) {
+    if (!WIRE_KEYS.includes(key) && !LOCAL_ONLY_KEYS.includes(key)) return "extra_key";
+  }
+  for (const key of WIRE_KEYS) {
+    if (!(key in row)) return `missing_key:${key}`;
+  }
+  if (row.consent_version === null) return "no_consent";
+  if (row.consent_version !== CONSENT_VERSION && RECORD_VALUE_CHECKS.consent_version(row.consent_version)) return "consent_version_mismatch";
+  for (const key of [...WIRE_KEYS, ...LOCAL_ONLY_KEYS]) {
+    if (key in row && !RECORD_VALUE_CHECKS[key](row[key])) return `bad_value:${key}`;
+  }
+  if (seenIds.has(row.record_id)) return "duplicate_record_id";
+  seenIds.add(row.record_id);
+  return null;
+}
+
+// The listed row: the wire keys only, in wire order.
+function wireRow(row) {
+  const out = {};
+  for (const key of WIRE_KEYS) out[key] = row[key];
+  return out;
+}
+
+function commandSend(options, positional) {
+  if (Object.keys(options).length > 0) {
+    process.stderr.write("outcomes send: dry run only. This release sends nothing and has no confirm option.\n");
+    process.exit(2);
+  }
+  if (positional.length > 1) usage("outcomes send takes no arguments: it is a dry run that prints the rows it would send");
+  const dir = analyticsDir();
+  const noGrant = () => {
+    process.stderr.write("outcomes send: no_active_grant. Send needs the seats setting with an active consent receipt.\n");
+    process.exit(1);
+  };
+  if (!activeGrant(dir, readSetting(dir))) noGrant();
+  const wouldSend = [];
+  const refused = [];
+  let granted = true;
+  let failure = null;
+  try {
+    withLock(dir, () => {
+      // Re-check under the lock, so a withdrawal that ran in between is honoured and its deleted rows are not listed.
+      // (No exit inside the lock: the lock must be released first.)
+      if (!activeGrant(dir, readSetting(dir))) {
+        granted = false;
+        return;
+      }
+      const file = join(dir, "skill-outcomes.jsonl");
+      if (!existsSync(file)) return;
+      const text = readTrusted(file);
+      if (text === null) throw new Error("rows file not readable");
+      const seenIds = new Set();
+      text.split("\n").forEach((line, index) => {
+        if (line.trim() === "") return;
+        let row;
+        try {
+          row = JSON.parse(line);
+        } catch {
+          refused.push({ line: index + 1, reason: "not_json" });
+          return;
+        }
+        let reason;
+        try {
+          reason = sendRefusal(row, seenIds);
+        } catch {
+          // A check that throws refuses its row (fail closed); it must not take the other rows down with it.
+          reason = "check_failed";
+        }
+        if (reason) refused.push({ line: index + 1, reason });
+        else wouldSend.push(wireRow(row));
+      });
+    });
+  } catch (error) {
+    failure = /^another outcomes command holds/.test(String(error?.message)) ? "lock" : "read";
+  }
+  if (failure !== null) {
+    // Fixed text: a system error message carries the absolute analytics path.
+    process.stderr.write(failure === "lock"
+      ? "outcomes send: another outcomes command holds the lock. Nothing was sent.\n"
+      : "outcomes send: could not read the recorded outcomes. Nothing was sent.\n");
+    process.exitCode = 1;
+    return;
+  }
+  if (!granted) noGrant();
+  process.stdout.write(`${JSON.stringify({ mode: "dry-run", sent: false, count: wouldSend.length, would_send: wouldSend, refused })}\n`);
+  // An exit code, not process.exit: exiting here would cut a long preview off on a pipe.
+  if (refused.length > 0) process.exitCode = 1;
 }
 
 function main() {
@@ -799,7 +1000,8 @@ function main() {
     if (command === "record") commandRecord(options);
     else if (command === "setting") commandSetting(positional);
     else if (command === "show") commandShow();
-    else usage("usage: outcomes.mjs record | setting | show");
+    else if (command === "send") commandSend(options, positional);
+    else usage("usage: outcomes.mjs record | setting | show | send");
   } catch (error) {
     process.stderr.write(`outcomes: ${error.message}\n`);
     process.exit(1);
