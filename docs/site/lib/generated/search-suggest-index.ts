@@ -3221,8 +3221,7 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "Step 5: Configure MCPs (Optional)",
       "Steps 6-9: CC Version-Specific Settings",
       "CC 2.1.119: prUrlTemplate (M122)",
-      "Step 10: Webhook & Telemetry Configuration",
-      "If \"Stream to a webhook\"",
+      "Step 10: Webhook Telemetry (removed)",
       "Step 10b: Record Skill Results (Optional, Off By Default)",
       "Step 11: Preview & Save",
       "Operator-Scope Settings",
@@ -3377,15 +3376,10 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
   },
   {
     "url": "/docs/reference/skills/configure/references/http-hooks",
-    "title": "Configure: HTTP Hooks and Streaming Telemetry (CC 2.1.63+)",
+    "title": "Configure: HTTP Hooks and Webhook Telemetry (removed)",
     "headings": [
-      "Why channel 1 died",
-      "The one channel that ships: http-sink",
-      "Quick Start",
-      "CC constraint: no env var placeholders in url",
-      "Leftover channel-1 entries",
-      "Security",
-      "Disabling"
+      "Clean up an older install",
+      "If you write your own HTTP hook"
     ]
   },
   {
@@ -6941,7 +6935,7 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "Phase 7: Improvement Plan",
       "Phase 7b: CLAUDE.md Health Check",
       "Post-Setup",
-      "Phase 9: Telemetry & Webhooks",
+      "Phase 9: Telemetry (removed)",
       "Phase 10: Optional Integrations",
       "Monorepo Sparse Paths (CC 2.1.76+)",
       "Multi-Directory Plugin Seeding (CC 2.1.79+)",
@@ -6951,7 +6945,7 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "References",
       "CC --channels + console auth (2.1.128+)",
       "Related Skills",
-      "Rules (5)",
+      "Rules (4)",
       "Never overwrite existing CLAUDE.md without user confirmation: HIGH",
       "Existing Config Preservation",
       "Problem",
@@ -6966,10 +6960,7 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "Verify detected stack matches actual project files before applying presets: HIGH",
       "Stack Detection Validation",
       "Problem",
-      "Require explicit opt-in before enabling any telemetry or analytics: HIGH",
-      "Telemetry Consent Gate",
-      "Problem",
-      "References (9)",
+      "References (8)",
       "Claude Md Health",
       "When to Run",
       "Analysis Steps",
@@ -6990,7 +6981,6 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "Step 3: Local Dev Browser Access (no question)",
       "Step 4: Performance Telemetry",
       "Step 5: Log Verbosity",
-      "Step 6: Webhook Telemetry",
       "Writing the Configuration",
       "Configuration Summary",
       "Env Var Quick Reference",
@@ -7016,12 +7006,7 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "Stack Skill Mapping",
       "Language/Framework Mapping",
       "MCP Recommendation Matrix",
-      "Custom Skill Suggestions",
-      "Telemetry Setup",
-      "Channel Architecture",
-      "AskUserQuestion Prompt",
-      "If Streaming",
-      "Security Notes"
+      "Custom Skill Suggestions"
     ]
   },
   {
