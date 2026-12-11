@@ -12,7 +12,7 @@
 import assert from 'node:assert/strict';
 import { execFileSync, spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -265,6 +265,7 @@ await check('README is a real description with install, source and 40 words of p
   assert.ok(lines.includes(`- Issues and support: ${HOME_URL}/issues`), 'support link line');
   assert.ok(lines.includes('- Privacy: https://orchestkit.dev/privacy'), 'privacy link line');
   assert.ok(t.includes('orchestkit v1.2.3'), 'names the release it was built from');
+  assert.ok(t.includes('Do not edit or open pull requests here.'), 'tells readers not to edit the mirror');
 });
 
 await check('README discloses what the registered hooks do and store', async () => {
@@ -278,14 +279,26 @@ await check('README discloses what the registered hooks do and store', async () 
     'posttool/mcp-output-transform': /email addresses and phone numbers/,
     'posttool/secret-handler': /secret formats/,
     'handoff.mjs': /ORK_HANDOFF=0/,
+    'skill/review-post-gate': /gates posting a review/,
   };
-  const registered = [...new Set(Object.values(JSON.parse(hooks).hooks).flatMap((groups) => groups.flatMap((g) => g.hooks.map((h) => {
+  // Skills register hooks in their own frontmatter, outside hooks.json. Same extraction as
+  // skillHandlerIds in src/hooks/scripts/check-committed-bundles.mjs, copied because that
+  // script exits the process on import; it may drift, nothing checks the two agree.
+  const skillsDir = join(root, 'plugins/ork/skills');
+  const fromSkills = readdirSync(skillsDir, { withFileTypes: true })
+    .filter((e) => e.isDirectory() && existsSync(join(skillsDir, e.name, 'SKILL.md')))
+    .flatMap((e) => {
+      const front = /^---\n([\s\S]*?)\n---\n/.exec(readFileSync(join(skillsDir, e.name, 'SKILL.md'), 'utf8'));
+      return [...(front?.[1] ?? '').matchAll(/run-hook\.mjs\s+([\w/-]+)/g)].map((m) => m[1]);
+    });
+  assert.ok(fromSkills.length > 0, 'found the skill-scoped hooks (the check would pass on nothing)');
+  const registered = [...new Set([...fromSkills, ...Object.values(JSON.parse(hooks).hooks).flatMap((groups) => groups.flatMap((g) => g.hooks.map((h) => {
     const [file, name] = h.args;
     return name && file.endsWith('run-hook.mjs') ? name : file.split('/').pop();
-  }))))];
+  })))])];
   assert.deepEqual(registered.filter((r) => !said[r]), [], 'every registered hook has a README claim');
   for (const r of registered) assert.match(t, said[r], `${r} is described`);
-  for (const f of ['events.jsonl', 'hook-timing.jsonl', 'secret-audit.jsonl', 'mcp-transforms.jsonl', '.claude/logs', 'headroom', 'ork-handoff.md']) {
+  for (const f of ['events.jsonl', 'hook-timing.jsonl', 'secret-audit.jsonl', 'mcp-transforms.jsonl', '~/.claude/logs/ork/', 'headroom', 'ork-handoff.md']) {
     assert.ok(t.includes(f), `names the local file ${f}`);
   }
   assert.match(t, /operating system user name/);
