@@ -24,7 +24,13 @@ export function treeDirty(repo) {
     if (realpathSync(top.stdout.trim()) !== realpathSync(repo)) return true;
     const status = spawnSync("git", ["status", "--porcelain", "--untracked-files=normal"], { cwd: repo, encoding: "utf8", maxBuffer: 64 * 1024 * 1024, env: gitEnv() });
     if (status.error || status.status !== 0) return true;
-    return status.stdout.trim().length > 0;
+    if (status.stdout.trim().length > 0) return true;
+    // `git status` does not report a file with the assume-unchanged or skip-worktree bit, so an edited guard file could
+    // hide behind one. Any tracked file carrying either bit counts as dirty: lowercase tags are assume-unchanged, S is
+    // skip-worktree.
+    const listed = spawnSync("git", ["ls-files", "-v"], { cwd: repo, encoding: "utf8", maxBuffer: 64 * 1024 * 1024, env: gitEnv() });
+    if (listed.error || listed.status !== 0) return true;
+    return listed.stdout.split("\n").some((line) => /^[a-zS] /.test(line));
   } catch {
     return true;
   }

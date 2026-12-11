@@ -504,6 +504,15 @@ check("a flag that takes no value is refused when it is given one (it must not s
   }
 });
 
+// N4 (review of #5732): the producer's own helper is part of what made the card.
+check("N4 an edit to the producer's dirty helper after the card ran makes the card stale", () => {
+  const { dir } = fixture({ afterFiles: { "scripts/ci/guard-scorecard-dirty.mjs": "// the helper changed after the card ran\n" } });
+  const refused = run(dir);
+  assert.notEqual(refused.status, 0, "a change to the helper after the card ran was accepted");
+  assert.match(refused.stderr, /stale/);
+  assert.deepEqual(refused.files, []);
+});
+
 // M2: the cases are the instrument. Swapping cases with the scripts unchanged must not look like one instrument.
 check("M2 a changed case file or runner between the refs is a different instrument: refused, and a re-baselined run shows no delta", () => {
   for (const touch of CASE_FILES) {

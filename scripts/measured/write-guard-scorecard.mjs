@@ -34,9 +34,9 @@
 // record; any other exit wrote nothing and says why on stderr. This file makes no model call and no network call.
 import { execFileSync, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { homedir, tmpdir } from "node:os";
+import { isAbsolute, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { treeDirty } from "../ci/guard-scorecard-dirty.mjs";
 import { scrubReport, validateRecord } from "../lib/measured-record.mjs";
@@ -73,6 +73,7 @@ const FRESHNESS_PATHS = [
   "src/hooks/package.json",
   "src/hooks/bun.lock",
   "src/hooks/tsconfig.json",
+  ...OPTIONAL_INSTRUMENT_FILES,
 ];
 // The two suites behind the required mutant control. They are unit test files, and a git exclude pathspec beats any
 // positive one, so they are compared in a second pass with no exclusion.
@@ -231,6 +232,52 @@ function readCommittedCard(repo, sha, guard, side, where) {
 const MEASURE_TIMEOUT_MS = 30 * 60 * 1000;
 const scratchDirs = [];
 
+// The destructive guard (src/hooks/src/lib/delete-scope.ts, isDisposableOrInside) allows any recursive delete under the
+// OS temp dir, /tmp and /var/tmp. The producer builds its world under the checkout it runs in, so a scratch checkout
+// in one of those places measures the destructive guard wrongly: its deny cases that aim at the world are allowed and
+// counted as misses (review of #5732, M1: 7 of 14 recorded as measured where the committed card says 14 of 14). The
+// scratch lives under the user cache directory instead, and is refused if its real path lands in any of these places.
+function disposableRoots() {
+  const roots = [tmpdir(), "/tmp", "/var/tmp"];
+  if (process.env.TMPDIR) roots.push(process.env.TMPDIR);
+  return roots.map((root) => {
+    try {
+      return realpathSync(resolve(root));
+    } catch {
+      return resolve(root);
+    }
+  });
+}
+
+const insideRoot = (path, root) => path === root || path.startsWith(root.endsWith("/") ? root : `${root}/`);
+
+function scratchBase() {
+  const configured = process.env.XDG_CACHE_HOME;
+  const cache = configured && isAbsolute(configured) ? configured : join(homedir(), ".cache");
+  return join(cache, "ork-measure");
+}
+
+function makeScratch() {
+  const base = scratchBase();
+  try {
+    mkdirSync(base, { recursive: true, mode: 0o700 });
+  } catch (error) {
+    return fail(`cannot make the scratch directory ${base} (${error.code ?? "error"}), so nothing was measured`);
+  }
+  let scratch;
+  try {
+    scratch = realpathSync(mkdtempSync(join(base, "scratch-")));
+  } catch (error) {
+    return fail(`cannot make a scratch checkout under ${base} (${error.code ?? "error"}), so nothing was measured`);
+  }
+  scratchDirs.push(scratch);
+  const place = disposableRoots().find((root) => insideRoot(scratch, root));
+  if (place) {
+    return fail(`the scratch checkout would be in a disposable place (${place}), where the destructive guard allows deletes and would be measured wrongly. Set XDG_CACHE_HOME to a directory outside the temp dirs. Nothing was measured.`);
+  }
+  return scratch;
+}
+
 // The producer gets nothing but what it needs to build and run: no tokens, no proxy settings, no git redirects.
 function producerEnv() {
   const env = { npm_config_offline: "true", npm_config_update_notifier: "false" };
@@ -238,10 +285,24 @@ function producerEnv() {
   return env;
 }
 
-function scratchGit(scratch, args) {
+// git for the scratch checkout: no GIT_* from the caller, and none of the caller's global or system git configuration
+// (a hooks path, a template directory or an attributes file there would run code inside the scratch checkout).
+function scratchGitEnv() {
   const env = {};
   for (const [name, value] of Object.entries(process.env)) if (!name.startsWith("GIT_")) env[name] = value;
-  return git(scratch, args, { encoding: "utf8", env });
+  env.GIT_CONFIG_GLOBAL = "/dev/null";
+  env.GIT_CONFIG_NOSYSTEM = "1";
+  env.GIT_TERMINAL_PROMPT = "0";
+  return env;
+}
+
+function scratchGit(scratch, args) {
+  return git(scratch, ["-c", "core.hooksPath=/dev/null", "-c", "core.fsmonitor=false", ...args], { encoding: "utf8", env: scratchGitEnv() });
+}
+
+// Refuses a scratch checkout that is not exactly the commit: in measure mode this stands in for `dirty: false`.
+export function requireCleanScratch(scratch, sha) {
+  if (treeDirty(scratch)) fail(`the scratch checkout of ${sha.slice(0, 10)} is not clean, so nothing was measured`);
 }
 
 // Only the dependency lists decide which packages the commit wants; a version bump or a script edit does not.
@@ -256,9 +317,53 @@ function dependencyLists(text, path) {
   return JSON.stringify(keys.map((key) => parsed?.[key] ?? null));
 }
 
+// bun.lock is JSON with trailing commas.
+function parseLock(text) {
+  try {
+    return JSON.parse(text.replace(/,(\s*[}\]])/g, "$1"));
+  } catch {
+    return fail("src/hooks/bun.lock cannot be read, so the installed packages cannot be compared with it");
+  }
+}
+
+// The lock text can match while the install is old (a commit pulled and not reinstalled), so what is installed is
+// compared with what the lock names: every locked package must be installed at the locked version. Only a package the
+// lock marks platform specific (os or cpu in its metadata) may be absent.
+function requireInstalledAsLocked(modulesDir, lockText) {
+  const packages = parseLock(lockText).packages;
+  if (packages === null || typeof packages !== "object" || Object.keys(packages).length === 0) {
+    return fail("src/hooks/bun.lock names no package, so nothing was checked against the installed modules");
+  }
+  let checked = 0;
+  for (const [key, entry] of Object.entries(packages)) {
+    const id = Array.isArray(entry) ? entry[0] : null;
+    const at = typeof id === "string" ? id.lastIndexOf("@") : -1;
+    if (at <= 0) continue;
+    const version = id.slice(at + 1);
+    const segments = [];
+    for (const part of key.split("/")) {
+      if (segments.length > 0 && segments[segments.length - 1].startsWith("@") && !segments[segments.length - 1].includes("/")) segments[segments.length - 1] += `/${part}`;
+      else segments.push(part);
+    }
+    const file = join(modulesDir, segments.join("/node_modules/"), "package.json");
+    let installed;
+    try {
+      installed = JSON.parse(readFileSync(file, "utf8")).version;
+    } catch {
+      const meta = Array.isArray(entry) ? entry[2] : null;
+      if (meta !== null && typeof meta === "object" && (meta.os !== undefined || meta.cpu !== undefined)) continue;
+      return fail(`the lock names ${key}@${version}, which is not installed in this checkout, so the scorecard cannot be run with the dependencies the commit locks`);
+    }
+    if (installed !== version) return fail(`the lock names ${key}@${version} but ${installed} is installed in this checkout, so the scorecard cannot be run with the dependencies the commit locks`);
+    checked += 1;
+  }
+  if (checked === 0) return fail("no locked package could be checked against the installed modules, so nothing was measured");
+}
+
 function requireSameDependencies(repo, sha) {
   const host = join(repo, "src/hooks");
   if (!existsSync(join(host, "node_modules"))) return fail("src/hooks/node_modules is not installed in this checkout, so the scorecard cannot be run at another commit");
+  let installedLock;
   for (const path of ["src/hooks/package.json", "src/hooks/bun.lock"]) {
     let installed;
     try {
@@ -266,23 +371,49 @@ function requireSameDependencies(repo, sha) {
     } catch {
       return fail(`${path} is missing in this checkout, so the installed dependencies cannot be compared`);
     }
+    if (path.endsWith("bun.lock")) installedLock = installed;
     const wanted = show(repo, sha, path);
     const same = path.endsWith("package.json") ? dependencyLists(wanted, path) === dependencyLists(installed, path) : wanted === installed;
     if (!same) return fail(`the dependencies installed in this checkout are not the ones ${sha.slice(0, 10)} locks (${path} differs), so the scorecard cannot be run there`);
   }
+  requireInstalledAsLocked(join(host, "node_modules"), installedLock);
 }
 
-function measuredCard(repo, sha, guard, side, where) {
+// The producer's test runner writes its cache next to the installed modules, so the scratch gets its own modules
+// directory whose entries link to the caller's packages: a cache written there stays in the scratch checkout.
+const MODULE_CACHE_NAMES = new Set([".vite", ".vite-temp", ".cache", ".vitest"]);
+function linkModules(repo, scratch) {
+  const source = join(repo, "src/hooks/node_modules");
+  const target = join(scratch, "src/hooks/node_modules");
+  try {
+    mkdirSync(target);
+    for (const name of readdirSync(source)) {
+      if (MODULE_CACHE_NAMES.has(name)) continue;
+      symlinkSync(join(source, name), join(target, name));
+    }
+  } catch (error) {
+    return fail(`cannot link the installed modules into the scratch checkout (${error.code ?? "error"}), so nothing was measured`);
+  }
+}
+
+// Runs the producer of the commit in a scratch checkout of it and returns the parsed card it wrote.
+export function measureAt(repo, sha, where) {
   requireSameDependencies(repo, sha);
-  const scratch = mkdtempSync(join(tmpdir(), "ork-guard-measure-"));
-  scratchDirs.push(scratch);
-  const objects = join(scratchGit(repo, ["rev-parse", "--path-format=absolute", "--git-common-dir"]).trim(), "objects");
-  scratchGit(scratch, ["init", "-q"]);
-  writeFileSync(join(scratch, ".git/objects/info/alternates"), `${objects}\n`);
-  scratchGit(scratch, ["-c", "advice.detachedHead=false", "checkout", "-q", "--detach", sha]);
-  appendFileSync(join(scratch, ".git/info/exclude"), "node_modules\n");
-  symlinkSync(join(repo, "src/hooks/node_modules"), join(scratch, "src/hooks/node_modules"));
-  if (treeDirty(scratch)) return fail(`the scratch checkout of ${sha.slice(0, 10)} is not clean, so nothing was measured`);
+  const scratch = makeScratch();
+  const objects = join(git(repo, ["rev-parse", "--path-format=absolute", "--git-common-dir"], { encoding: "utf8", env: scratchGitEnv() }).trim(), "objects");
+  try {
+    scratchGit(scratch, ["init", "-q", "--template="]);
+    mkdirSync(join(scratch, ".git/info"), { recursive: true });
+    mkdirSync(join(scratch, ".git/objects/info"), { recursive: true });
+    writeFileSync(join(scratch, ".git/objects/info/alternates"), `${objects}\n`);
+    writeFileSync(join(scratch, ".git/info/exclude"), "node_modules\n");
+    scratchGit(scratch, ["-c", "advice.detachedHead=false", "checkout", "-q", "--detach", sha]);
+  } catch (error) {
+    if (error instanceof Refusal) throw error;
+    return fail(`cannot make a scratch checkout of ${sha.slice(0, 10)} (${String(error.stderr ?? error.message).trim().split("\n")[0].slice(0, 160)}), so nothing was measured`);
+  }
+  linkModules(repo, scratch);
+  requireCleanScratch(scratch, sha);
 
   const run = spawnSync(process.execPath, [join(scratch, PRODUCER), "--mutants", "--write"], {
     cwd: scratch, env: producerEnv(), encoding: "utf8", timeout: MEASURE_TIMEOUT_MS, maxBuffer: 64 * 1024 * 1024, stdio: ["ignore", "pipe", "pipe"],
@@ -304,7 +435,11 @@ function measuredCard(repo, sha, guard, side, where) {
   } catch {
     return fail(`the scorecard run wrote no card at ${where}, so nothing was measured`);
   }
-  const card = parseCard(text, where);
+  return parseCard(text, where);
+}
+
+function measuredCard(repo, sha, guard, side, where) {
+  const card = measureAt(repo, sha, where);
   const summary = checkCard(card, guard, side, where);
   if (typeof card.sha !== "string" || !/^[0-9a-f]{7,40}$/.test(card.sha) || !sha.startsWith(card.sha)) {
     return fail(`the card written at ${where} names sha ${JSON.stringify(card.sha)}, not ${sha.slice(0, 10)}, so it is not a measurement at that commit`);

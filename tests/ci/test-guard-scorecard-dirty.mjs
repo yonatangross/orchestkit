@@ -101,6 +101,17 @@ check("a subdirectory of a clean checkout is not judged as a checkout of its own
   assert.equal(treeDirty(join(dir, "src")), true, "a subdirectory was treated as a whole checkout");
 });
 
+check("N1 a tracked file marked assume-unchanged or skip-worktree and then edited still counts as dirty", () => {
+  for (const flag of ["--assume-unchanged", "--skip-worktree"]) {
+    const dir = repo();
+    git(dir, "update-index", flag, "src/guard.ts");
+    writeFileSync(join(dir, "src/guard.ts"), "export const guard = 77;\n");
+    assert.equal(treeDirty(dir), true, `${flag}: an edited guard file hid behind the index bit`);
+  }
+  const clean = repo();
+  assert.equal(treeDirty(clean), false, "control: no flag set means clean");
+});
+
 check("a GIT_DIR or GIT_WORK_TREE in the caller's environment cannot redirect the answer to another repository", () => {
   const clean = repo();
   const dirty = repo();
