@@ -17,9 +17,9 @@
 
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { FAKE_AWS_TEMP_KEY_IDS } from '../fixtures/secret-scanning-fixtures.js';
 
 const REPO_ROOT = resolve(__dirname, '..', '..', '..', '..', '..');
@@ -43,6 +43,24 @@ function mkCase(): Case {
   const c = { home: join(root, 'home'), proj: join(root, 'proj'), data: join(root, 'data'), tmp: join(root, 'tmp') };
   for (const d of Object.values(c)) mkdirSync(d);
   return c;
+}
+
+/** A file of the given age in hours. */
+function seed(path: string, hoursOld: number): string {
+  mkdirSync(dirname(path), { recursive: true });
+  writeFileSync(path, 'seeded');
+  const then = new Date(Date.now() - hoursOld * 3_600_000);
+  utimesSync(path, then, then);
+  return path;
+}
+
+/** Every regular file the run could have written. */
+function filesUnder(c: Case): string[] {
+  return Object.values(c).flatMap((root) =>
+    readdirSync(root, { recursive: true, withFileTypes: true })
+      .filter((e) => e.isFile())
+      .map((e) => join(e.parentPath, e.name)),
+  );
 }
 
 type Json = Record<string, unknown>;
@@ -232,33 +250,67 @@ describe('the MCP output transform, through the real runner', CASE_TIMEOUT, () =
     expect(existsSync(headroomDir(off))).toBe(false);
   });
 
-  it('puts a secret-bearing result in a 0600 session file, never the shared stash, and keeps the token out of the transcript', () => {
+  // c10 privacy-local: no secret-bearing text is ever written to disk. Every file under the case's HOME, project,
+  // plugin data and TMPDIR is read back; none may hold the value.
+  it.each([
+    ['an AWS temporary key id', `cred=${FAKE_AWS_TEMP_KEY_IDS.middleStash}`, FAKE_AWS_TEMP_KEY_IDS.middleStash],
+    ['a presigned URL signature with no key id', 'https://b.s3.example/o?X-Amz-Signature=abc123def456abc123def456', 'abc123def456abc123def456'],
+    ['a password assignment', 'password: hunter2hunter2', 'hunter2hunter2'],
+    ['an api key assignment', '{"api_key":"fixture-value-000111"}', 'fixture-value-000111'],
+    ['credentials in a URL', 'postgres://app:fixturepass99@db.example/app', 'fixturepass99'],
+  ])('writes no copy of a secret-bearing result: %s', (_name, line, value) => {
     const c = mkCase();
-    const token = FAKE_AWS_TEMP_KEY_IDS.middleStash;
-    const original = `${'A'.repeat(1500)} cred=${token} ${'B'.repeat(1500)}`;
+    const original = `${'A'.repeat(6000)} ${line} ${'B'.repeat(6000)}`;
     const out = text(mcp(c, original, { ORK_HEADROOM_REVERSIBLE: '1' }, { session_id: 'sess-secret' }));
 
-    const sessionDir = join(c.tmp, 'claude-session-sess-secret', 'headroom');
-    const [file] = stashes(sessionDir);
-    expect(stashes(sessionDir)).toHaveLength(1);
-    const path = join(sessionDir, file);
-    expect(out).toContain(path);
-    expect(out).not.toContain(token);
-    expect(out).not.toContain('[Result truncated');
-    expect(readFileSync(path, 'utf8')).toBe(original);
-    expect(statSync(path).mode & 0o777).toBe(0o600);
+    expect(out).not.toContain(value);
+    expect(out).toContain('no copy of the full text was saved');
+    expect(out).not.toContain('Full output: Read ');
+    expect(filesUnder(c).filter((f) => readFileSync(f, 'utf8').includes(value))).toEqual([]);
     expect(existsSync(headroomDir(c))).toBe(false);
+    expect(existsSync(join(c.tmp, 'claude-session-sess-secret', 'headroom'))).toBe(false);
   });
 
-  it('masks a credential in the kept head of the transcript while the session file keeps it intact', () => {
+  it('masks a credential in the kept head of the transcript', () => {
     const c = mkCase();
     const token = FAKE_AWS_TEMP_KEY_IDS.keptHead;
-    const original = `key=${token} ${'C'.repeat(4000)}`;
-    const out = text(mcp(c, original, {}, { session_id: 'sess-head' }));
+    const out = text(mcp(c, `key=${token} ${'C'.repeat(4000)}`, {}, { session_id: 'sess-head' }));
     expect(out).not.toContain(token);
     expect(out).toContain('[REDACTED:credential]');
-    const dir = join(c.tmp, 'claude-session-sess-head', 'headroom');
-    expect(readFileSync(join(dir, stashes(dir)[0]), 'utf8')).toBe(original);
+  });
+
+  // The deletion path: any hook run sweeps, at most once an hour. Secret stashes older versions left behind go after one
+  // hour, the opt-in reversible stash after 24 hours.
+  it('a hook run deletes old secret stashes and expired headroom files, and keeps fresh and unrelated files', () => {
+    const c = mkCase();
+    const oldSecret = seed(join(c.tmp, 'claude-session-old', 'headroom', 'aaaaaaaaaaaa.txt'), 2);
+    const freshSecret = seed(join(c.tmp, 'claude-session-live', 'headroom', 'bbbbbbbbbbbb.txt'), 0.1);
+    const unrelated = seed(join(c.tmp, 'claude-session-old', 'notes.txt'), 200);
+    const oldStash = seed(join(headroomDir(c), 'cccccccccccc.txt'), 25);
+    const freshStash = seed(join(headroomDir(c), 'dddddddddddd.txt'), 1);
+
+    run(c, 'posttool/secret-handler', { tool_name: 'Read', tool_response: 'nothing here' });
+
+    expect([oldSecret, freshSecret, unrelated, oldStash, freshStash].map((f) => existsSync(f))).toEqual([false, true, true, false, true]);
+  });
+
+  it('does not follow a symlinked headroom directory', () => {
+    const c = mkCase();
+    const outside = seed(join(c.proj, 'keep', 'eeeeeeeeeeee.txt'), 200);
+    mkdirSync(join(c.tmp, 'claude-session-link'), { recursive: true });
+    symlinkSync(join(c.proj, 'keep'), join(c.tmp, 'claude-session-link', 'headroom'));
+
+    run(c, 'posttool/secret-handler', { tool_name: 'Read', tool_response: 'nothing here' });
+
+    expect(existsSync(outside)).toBe(true);
+  });
+
+  it('sweeps at most once an hour', () => {
+    const c = mkCase();
+    run(c, 'posttool/secret-handler', { tool_name: 'Read', tool_response: 'nothing here' });
+    const late = seed(join(headroomDir(c), 'ffffffffffff.txt'), 48);
+    run(c, 'posttool/secret-handler', { tool_name: 'Read', tool_response: 'nothing here' });
+    expect(existsSync(late)).toBe(true);
   });
 
   it('exempts only the tools named in ORK_MCP_REDACT_EXEMPT_TOOLS, by exact name', () => {

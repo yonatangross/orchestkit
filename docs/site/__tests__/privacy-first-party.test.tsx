@@ -112,6 +112,16 @@ describe("/privacy names the first-party stream", () => {
 		expect(t).not.toContain("including any campaign tag in the link you arrived by");
 	});
 
+	// c10 privacy-local: the plugin never writes a result that carries a credential, and what it does keep for a limited
+	// time has a stated period (src/hooks/bin/retention.mjs).
+	it("says a credential-bearing result is never written, and how long the stashes live", () => {
+		const t = pageText();
+		expect(t).toContain("looks like it carries a credential is never written to disk");
+		expect(t).toContain("deletes those files once they are an hour old");
+		expect(t).toContain("deleted after 24 hours");
+		expect(t).not.toContain("the full text is kept in an owner only file");
+	});
+
 	it("names the right to ask for erasure and a private contact, with no deletion time promise", () => {
 		const { container } = render(<PrivacyPage />);
 		const t = (container.textContent ?? "").replace(/\s+/g, " ");

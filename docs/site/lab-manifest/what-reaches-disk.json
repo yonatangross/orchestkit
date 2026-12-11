@@ -1,0 +1,8 @@
+{
+  "slug": "what-reaches-disk",
+  "source": "docs/fix--privacy-local-overflow/what-reaches-disk.html",
+  "title": "What a truncated tool result leaves on disk",
+  "description": "A result that carries a credential is never written to disk, old copies are deleted, and the opt-in stash lives 24 hours.",
+  "tags": ["privacy", "hooks"],
+  "date": "2026-12-11"
+}

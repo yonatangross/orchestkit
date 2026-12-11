@@ -24,10 +24,8 @@
  * 1. Token-saving truncation: large results are head+tail truncated
  * 2. PII redaction: emails and phone numbers replaced with [REDACTED],
  *    skippable per tool via ORK_MCP_REDACT_EXEMPT_TOOLS (#3951)
- * 3. Credential-bearing truncated results (#4510): the FULL result is
- *    stashed to a 0600 file under the session temp dir and the banner
- *    carries only the path, so presigned URLs etc. stay usable without a
- *    secret entering the transcript
+ * 3. Credential-bearing truncated results are never written to disk: the
+ *    head and tail are scrubbed and the banner says no copy was saved
  *
  * CC 2.1.91 integration — "Trust CC's decision" heuristic:
  * CC strips _meta from tool_output before passing to hooks, so we can't
@@ -53,7 +51,8 @@ import { outputSilentSuccess } from '../lib/common.js';
 import { bufferWrite } from '../lib/analytics-buffer.js';
 import { join } from 'node:path';
 import { NOOP_CTX } from '../lib/context.js';
-import { stashOriginal, buildPointer, stashSecretResult, buildSecretPointer } from '../lib/headroom-store.js';
+import { stashOriginal, buildPointer } from '../lib/headroom-store.js';
+import { SECRET_PATTERNS as TOKEN_PATTERNS } from '../lib/secret-patterns.js';
 
 // -----------------------------------------------------------------------------
 // Configuration
@@ -159,14 +158,13 @@ const PHONE_RE =
   /(?<!\d)(?:\+\d{1,3}[-.\s]?\(?\d{3}\)?[-.\s]?\d{3}[-.\s]?\d{4}|\(\d{3}\)[-.\s]?\d{3}[-.\s]?\d{4}|\d{3}[-.\s]\d{3}[-.\s]\d{4})\b/g;
 
 // -----------------------------------------------------------------------------
-// Secret heuristics (#2264 finding #1, extended by #4510: credential-bearing
-// results go to a 0600 session file, never to the default-perms stash)
+// Secret heuristics (#2264 finding #1): credential-bearing results are scrubbed
+// in the transcript and never written to disk
 // -----------------------------------------------------------------------------
 
 /**
- * High-confidence secret shapes. A match routes the FULL result to a 0600
- * file under the session temp dir (#4510) instead of lossy truncation or
- * the default-umask headroom stash, and scrubs the head/tail that reaches
+ * High-confidence secret shapes. A match keeps the result off disk and scrubs
+ * the head/tail that reaches
  * the transcript via `scrubSecrets`.
  *
  * Deliberately narrow (distinctive prefixes / structures) to avoid false
@@ -186,7 +184,7 @@ const SECRET_PATTERNS: readonly RegExp[] = [
 /**
  * True if the text contains anything that looks like a credential. Conservative:
  * a false negative (miss a weird secret) degrades to the old lossy behaviour;
- * a false positive only detours that one output to the 0600 session file.
+ * a false positive only costs that one output its recovery file.
  */
 export function looksSecretBearing(text: string): boolean {
   return SECRET_PATTERNS.some((re) => re.test(text));
@@ -209,16 +207,28 @@ const CREDENTIAL_PARAM_RE =
  * Remove every secret-shaped span from text (#4510). Runs on the WHOLE
  * secret-bearing result before head/tail are sliced, so a credential that
  * straddles the 1200-char or tail boundary cannot leak a partial match.
- * The full verbatim result lives in the 0600 session file; the transcript
- * only ever sees this scrubbed view.
+ * The transcript only ever sees this scrubbed view; the full text is kept nowhere.
  */
 function scrubSecrets(text: string): string {
   let out = text;
+  for (const { re } of TOKEN_PATTERNS) out = out.replace(re, '[REDACTED:credential]');
   for (const re of SECRET_PATTERNS) {
     const flags = re.flags.includes('g') ? re.flags : `${re.flags}g`;
     out = out.replace(new RegExp(re.source, flags), '[REDACTED:credential]');
   }
   return out.replace(CREDENTIAL_PARAM_RE, '$1[REDACTED:credential]');
+}
+
+/**
+ * Assignments, headers and URLs that carry a credential with no token shape of its own. Used only to decide that a result
+ * must not be written to disk, so it is wider than the scrub: a false positive costs a recovery file, not a secret.
+ */
+const CREDENTIAL_ASSIGNMENT_RE =
+  /\b(?:password|passwd|pwd|api[_-]?key|client[_-]?secret|secret|access[_-]?key|token|cookie|authorization)["']?\s*[:=]\s*["']?[^\s"',}&]{6,}|\/\/[^\s/:@]+:[^\s/@]+@/i;
+
+/** True when the text carries anything credential-shaped: such a result is never written to disk. */
+export function holdsSecret(text: string): boolean {
+  return looksSecretBearing(text) || CREDENTIAL_ASSIGNMENT_RE.test(text) || scrubSecrets(text) !== text;
 }
 
 // -----------------------------------------------------------------------------
@@ -279,13 +289,10 @@ function extractMetaResultSize(output: unknown): number | null {
 /**
  * Truncate text preserving head and tail with a truncation notice.
  *
- * `fullText` is the pre-redaction result, used only for the #4510
- * secret-bearing stash, which must be byte-exact to stay usable (a PII
- * rewrite inside a presigned URL would break it).
+ * `fullText` is the pre-redaction result: it is only searched for credentials, never written.
  */
 function truncateOutput(
   text: string,
-  sessionId: string,
   fullText: string = text,
 ): { text: string; originalLength: number; truncated: boolean; stashHash?: string } {
   const originalLength = text.length;
@@ -298,37 +305,19 @@ function truncateOutput(
   const tail = text.slice(-TAIL_CHARS);
   const truncatedLength = HEAD_CHARS + TAIL_CHARS;
 
-  // #4510 (secret-bearing results): lossy truncation destroys credential-
-  // carrying output (a presigned S3 URL is cut mid X-Amz-Security-Token and
-  // any field below the cut is lost), and the headroom stash must not hold
-  // credentials under a default-umask dir. Instead the FULL original goes
-  // to a 0600 file under the session temp dir and the banner carries only
-  // the path. The emitted head/tail is scrubbed so no credential fragment
-  // reaches the transcript. Runs unconditionally, flag-independent: the
-  // stash file is the recovery path, so it cannot wait on
-  // ORK_HEADROOM_REVERSIBLE. Best-effort: a failed write falls through to
-  // the reversible/lossy paths below.
-  if (looksSecretBearing(text)) {
-    try {
-      const { hash, path } = stashSecretResult(fullText, sessionId);
-      const pointer = buildSecretPointer({
-        originalLen: originalLength,
-        keptLen: truncatedLength,
-        path,
-      });
-      // Scrub the WHOLE result before slicing: a credential straddling the
-      // head or tail boundary would otherwise survive as an unmasked
-      // fragment (#4510 reviewer pass).
-      const scrubbed = scrubSecrets(text);
-      return {
-        text: `${scrubbed.slice(0, HEAD_CHARS)}\n\n${pointer}\n\n${scrubbed.slice(-TAIL_CHARS)}`,
-        originalLength,
-        truncated: true,
-        stashHash: hash,
-      };
-    } catch {
-      // fall through to reversible/lossy handling
-    }
+  // A result that carries a credential is never written to disk, in any mode: no 0600 copy, no reversible stash. The
+  // head and tail that reach the transcript are scrubbed first, so a credential straddling the cut leaves no fragment.
+  const secretBearing = holdsSecret(fullText);
+  if (secretBearing) {
+    const scrubbed = scrubSecrets(text);
+    const notice =
+      `\n\n[Result truncated from ${originalLength} chars to ${truncatedLength} chars. It matches a credential pattern, ` +
+      'so no copy of the full text was saved. Run the tool again with a narrower request if you need the rest.]\n\n';
+    return {
+      text: scrubbed.slice(0, HEAD_CHARS) + notice + scrubbed.slice(-TAIL_CHARS),
+      originalLength,
+      truncated: true,
+    };
   }
 
   // #2264: reversible mode — stash the full (already-redacted) original and emit
@@ -336,11 +325,8 @@ function truncateOutput(
   // write throws (disk full, perms), fall through to lossy truncation rather than
   // failing the hook — a result is always returned.
   //
-  // Secret-bearing results never reach this branch: the #4510 path above
-  // already handled them, and the looksSecretBearing guard stays as
-  // defence-in-depth so a failed 0600 write degrades to lossy, never to the
-  // default-perms stash.
-  if (headroomReversibleEnabled() && !looksSecretBearing(text)) {
+  // Secret-bearing results never reach this branch. The stash is deleted after 24 hours (bin/retention.mjs).
+  if (headroomReversibleEnabled()) {
     try {
       const { hash, path } = stashOriginal(text);
       const pointer = buildPointer({ originalLen: originalLength, keptLen: truncatedLength, path });
@@ -459,11 +445,7 @@ export function mcpOutputTransform(input: HookInput, ctx: HookContext = NOOP_CTX
     originalLength = redacted.length;
     truncated = false;
   } else {
-    ({ text: final, originalLength, truncated, stashHash } = truncateOutput(
-      redacted,
-      input.session_id || '',
-      outputStr,
-    ));
+    ({ text: final, originalLength, truncated, stashHash } = truncateOutput(redacted, outputStr));
   }
 
   // Skip if no transformation was applied
