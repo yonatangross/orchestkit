@@ -4,7 +4,7 @@
 
 Only harm prevention is registered: checks that can refuse a call (secrets, destructive commands with no undo, running fetched code, a clean install through a symlinked tree), a headless deferral, an elicitation guard, the review-pr post gate, and two hooks that rewrite output. Advice, context injection, nudges, telemetry and style checks belong in a skill.
 
-Uploads are not guarded: no hook blocks or asks about sending data or files to another host. The controls for that are the operator's sandbox settings in [operator-scope-settings.md](../skills/configure/references/operator-scope-settings.md).
+Uploads are not guarded: no hook judges an upload by its destination or content. The controls for that are the operator's sandbox settings in [operator-scope-settings.md](../skills/configure/references/operator-scope-settings.md).
 
 | Event | Matcher | Hook id | What it does |
 |---|---|---|---|
@@ -31,7 +31,7 @@ A preload cannot be stopped from inside the runner: `--require`, `--import` or a
 Gaps that are known and not closed. Each is a limit of what the hooks read, not a promise they keep.
 
 - The destructive and secret guards are a backstop. A delete through a variable, `xargs`, `find -delete` or a script file is not seen.
-- The fetched-code denial does not see `sh -c` or `python3 -c` around a fetch, `env sh`, an interactive shell on `/dev/tcp`, a `mkfifo` plus `nc` reverse shell or `socat`.
+- The fetched-code denial does not see `sh -c` or `python3 -c` around a fetch, `env sh`, an interactive shell on `/dev/tcp`, a `mkfifo` plus `nc` reverse shell or `socat`. A script downloaded and then run (`curl -o x.sh URL && sh x.sh`) is not seen either.
 - Headless deferral tries each pattern against the whole command and against every command in it: each line and each `;`, `&&`, `||` or `|` part, past assignments and wrappers such as `sudo`, plus the nested content it can read, so a deferred command on a later line, after `cd dir &&`, or inside `$(...)`, backticks, `bash -c` (also `sh`, `zsh`, `dash`, `ksh`, `ash`), `eval` arguments, an `xargs` child, or a heredoc or here-string when the command also runs a shell, is held. A lookup (`command -v docker`, `type`, `which`, `hash`) is not a run and is not held. A command that runs text which is not in it (`eval "$(ssh-agent -s)"`, `bash -c "$CMD"`, `xargs $CMD`, or `bash -c` nested five levels deep) is held as a whole: nothing can be matched against what will run, so it fails closed, and a headless run that does this needs a person. All of this was unheld on main, where a pattern was matched against the whole command only. These still run unheld, each pinned by a test in `src/__tests__/permission/headless-defer.test.ts` ("known gap, still unheld"):
   - a flag between the program and its subcommand, so `git -C . push --force origin main` and `terraform -chdir=dir apply` are not matched by a pattern written without the flag;
   - an option after the arguments that the default patterns expect first: `git push origin main --force`, and a plus refspec such as `git push origin +main`;

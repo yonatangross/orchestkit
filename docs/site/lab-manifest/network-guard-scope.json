@@ -1,0 +1,8 @@
+{
+  "slug": "network-guard-scope",
+  "source": "docs/fix--sec-egress-guard/network-guard-scope.html",
+  "title": "What the network guard denies",
+  "description": "Which command shapes the ork network guard denies, which pass, and the sandbox settings that control where data goes.",
+  "tags": ["hooks", "security"],
+  "date": "2026-12-11"
+}

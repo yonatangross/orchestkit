@@ -336,8 +336,8 @@ to `deny`.
 ## Related, and the retirement this feeds
 
 `src/hooks/src/pretool/bash/network-egress-guard.ts` is the regex-shaped predecessor
-of `deniedDomains`. It is still live for one thing: it denies running fetched content
-and `nc -e`, which no network list can see. Its ASK tier for uploads is gone (#3835),
+of `deniedDomains`. It is still live: it denies running fetched content, which no
+network list can judge, and `nc -e`. Its ASK tier for uploads is gone (#3835),
 so for where data goes the settings above are the only control.
 
 Doctor's own account of the gap, including the measured hook-coverage probes, is in
