@@ -187,7 +187,7 @@ export default function PrivacyPage() {
 				<li>
 					One row per MCP result that was redacted or truncated. A result that
 					looks like it carries a credential is masked before the model sees it
-					and is never written to disk. Older versions kept its full text in
+					and is never written to disk. The one exception to the masking, never to the disk rule, is a tool you list yourself in <code>ORK_MCP_REDACT_EXEMPT_TOOLS</code> in your own settings file. Older versions kept its full text in
 					the session temp folder; the plugin now deletes those files once they
 					are an hour old, at the next due sweep (one of its hooks runs it, at
 					most once an hour), in the temporary folders that hook can see.

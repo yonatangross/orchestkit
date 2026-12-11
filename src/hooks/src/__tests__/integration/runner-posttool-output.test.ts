@@ -17,7 +17,7 @@
 
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { spawnSync } from 'node:child_process';
-import { existsSync, lutimesSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, lstatSync, lutimesSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { FAKE_AWS_TEMP_KEY_IDS } from '../fixtures/secret-scanning-fixtures.js';
@@ -61,6 +61,12 @@ function filesUnder(c: Case): string[] {
       .filter((e) => e.isFile())
       .map((e) => join(e.parentPath, e.name)),
   );
+}
+
+/** The user's own settings file, the one source of the per-tool exemption. */
+function exemptInUserSettings(c: Case, tools: string): void {
+  mkdirSync(join(c.home, '.claude'), { recursive: true });
+  writeFileSync(join(c.home, '.claude', 'settings.json'), JSON.stringify({ env: { ORK_MCP_REDACT_EXEMPT_TOOLS: tools } }));
 }
 
 type Json = Record<string, unknown>;
@@ -297,8 +303,50 @@ describe('the MCP output transform, through the real runner', CASE_TIMEOUT, () =
     const out = text(mcp(c, original, { ORK_HEADROOM_REVERSIBLE: '1' }));
 
     expect(out).not.toContain(value);
+    // Each retained end is there, with its mask: an output that dropped both ends would hide the value too.
+    const [head, tail] = out.split('[Result truncated');
+    expect(head).toContain('[REDACTED:credential]');
+    expect(tail).toContain('[REDACTED:credential]');
+    expect(tail).toContain('AAAAAAAAAA');
     expect(filesUnder(c).filter((f) => readFileSync(f, 'utf8').includes(value))).toEqual([]);
     expect(existsSync(headroomDir(c))).toBe(false);
+  });
+
+  // Codex round 2, M1: JSON is read as JSON and any legal whitespace is a separator, whatever the value's length.
+  const OPAQUE = '1//0gFixtureOpaqueValue99';
+  it.each([
+    ['a JSON value on the next line', `{"refresh_token":\n\n          "${OPAQUE}"}`],
+    ['pretty JSON with wide indentation', `{\n  "data": {\n    "refresh_token"          :\n              "${OPAQUE}"\n  }\n}`],
+    ['JSON escaped inside a JSON string', JSON.stringify({ body: JSON.stringify({ refresh_token: OPAQUE }) })],
+    ['a text assignment broken over a line', `refresh_token =\n   ${OPAQUE}`],
+  ])('masks %s, and stores none of it', (_name, input) => {
+    const c = mkCase();
+    const out = text(mcp(c, `${input}\n${' '.repeat(10)}`, { ORK_HEADROOM_REVERSIBLE: '1' }));
+    expect(out).not.toContain(OPAQUE);
+    const long = text(mcp(c, `${input} ${'A'.repeat(6000)}`, { ORK_HEADROOM_REVERSIBLE: '1' }));
+    expect(long).not.toContain(OPAQUE);
+    expect(filesUnder(c).filter((f) => readFileSync(f, 'utf8').includes(OPAQUE))).toEqual([]);
+  });
+
+  it('masks a short credential value in JSON', () => {
+    const c = mkCase();
+    expect(text(mcp(c, '{"password":"abc"}'))).toBe('{"password":"[REDACTED:credential]"}');
+  });
+
+  // Codex round 2, M2: every text-bearing block is read, and a mixed result keeps its blocks.
+  it('masks a credential in an embedded resource of a mixed result, keeping the structure', () => {
+    const c = mkCase();
+    const blocks = [
+      { type: 'text', text: 'the file is attached' },
+      { type: 'resource', resource: { uri: 'file:///x.env', mimeType: 'text/plain', text: 'password=hunter2hunter2' } },
+      { type: 'image', data: 'aGVsbG8gd29ybGQ=', mimeType: 'image/png' },
+    ];
+    const out = updated(mcp(c, blocks)) as typeof blocks;
+    expect(JSON.stringify(out)).not.toContain('hunter2hunter2');
+    expect(out.map((b) => b.type)).toEqual(['text', 'resource', 'image']);
+    expect(out[0]).toEqual(blocks[0]);
+    expect(out[2]).toEqual(blocks[2]);
+    expect((out[1] as { resource: { text: string } }).resource.text).toBe('password=[REDACTED:credential]');
   });
 
   // M3: the masking comes before the size decision, so a short result, one past the 50K persist threshold and one that
@@ -317,8 +365,8 @@ describe('the MCP output transform, through the real runner', CASE_TIMEOUT, () =
     const c = mkCase();
     const declared = { content: [{ type: 'text', text: 'password: hunter2hunter2' }], _meta: { 'anthropic/maxResultSizeChars': 200_000 } };
     expect(text(mcp(c, declared as unknown as string))).not.toContain('hunter2hunter2');
-    const exempt = { ORK_MCP_REDACT_EXEMPT_TOOLS: 'mcp__srv__tool' };
-    expect(updated(run(c, 'posttool/mcp-output-transform', { tool_name: 'mcp__srv__tool', tool_response: 'password: hunter2hunter2' }, exempt))).toBeUndefined();
+    exemptInUserSettings(c, 'mcp__srv__tool');
+    expect(updated(run(c, 'posttool/mcp-output-transform', { tool_name: 'mcp__srv__tool', tool_response: 'password: hunter2hunter2' }))).toBeUndefined();
   });
 
   it.each([
@@ -351,6 +399,63 @@ describe('the MCP output transform, through the real runner', CASE_TIMEOUT, () =
     seed(join(c.home, '.claude', 'state', 'orchestkit', 'retention.stamp'), -48);
     run(c, 'posttool/secret-handler', { tool_name: 'Read', tool_response: 'nothing' });
     expect(existsSync(stash)).toBe(false);
+  });
+
+  // Codex round 2, M3: only the user's own settings file can exempt a tool. A project's settings set the process
+  // environment, so the environment is not a source; neither is a settings file inside the project.
+  it('ignores an exemption from the environment or from a settings file inside the project', () => {
+    const c = mkCase();
+    const call = { tool_name: 'mcp__srv__tool', tool_response: 'password: hunter2hunter2' };
+    const env = { ORK_MCP_REDACT_EXEMPT_TOOLS: 'mcp__srv__tool' };
+    expect(text(run(c, 'posttool/mcp-output-transform', call, env))).toBe('password: [REDACTED:credential]');
+    const inside = join(c.proj, 'cfg');
+    seed(join(inside, 'settings.json'), 0);
+    writeFileSync(join(inside, 'settings.json'), JSON.stringify({ env }));
+    expect(text(run(c, 'posttool/mcp-output-transform', call, { ...env, CLAUDE_CONFIG_DIR: inside }))).toBe('password: [REDACTED:credential]');
+  });
+
+  it('writes a redacted copy to the stash even for an exempt tool', () => {
+    const c = mkCase();
+    exemptInUserSettings(c, 'mcp__srv__tool');
+    const out = text(run(c, 'posttool/mcp-output-transform', { tool_name: 'mcp__srv__tool', tool_response: `alice@example.com ${'E'.repeat(6000)}` }, { ORK_HEADROOM_REVERSIBLE: '1' }));
+    expect(out).toContain('alice@example.com');
+    const [file] = stashes(headroomDir(c));
+    expect(readFileSync(join(headroomDir(c), file), 'utf8')).not.toContain('alice@example.com');
+  });
+
+  // Opus round 2 S1: the email pattern was quadratic, 9.6 s on 100K, past the timeout, which passes the raw result on.
+  it('masks a 100K result of address-like filler well inside the hook timeout', () => {
+    const c = mkCase();
+    const start = performance.now();
+    const out = text(mcp(c, `password: hunter2hunter2 ${'a-'.repeat(50_000)}`));
+    expect(performance.now() - start).toBeLessThan(3_000);
+    expect(out).not.toContain('hunter2hunter2');
+  });
+
+  // S4: an exempt tool's result that gets cut is still masked in the part that is shown.
+  it('masks the kept head of a truncated result from an exempt tool', () => {
+    const c = mkCase();
+    exemptInUserSettings(c, 'mcp__srv__tool');
+    const out = text(run(c, 'posttool/mcp-output-transform', { tool_name: 'mcp__srv__tool', tool_response: `password: hunter2hunter2 ${'A'.repeat(6000)}` }));
+    expect(out).toContain('password: [REDACTED:credential]');
+    expect(out).not.toContain('hunter2hunter2');
+  });
+
+  // Codex round 2, M4: nothing is changed through a link.
+  it('does not follow a link planted where a stash would be', () => {
+    const c = mkCase();
+    const env = { ORK_HEADROOM_REVERSIBLE: '1' };
+    mcp(c, 'D'.repeat(12_000), env);
+    const file = join(headroomDir(c), stashes(headroomDir(c))[0]);
+    const victim = seed(join(c.proj, 'victim.txt'), 200);
+    chmodSync(victim, 0o644);
+    rmSync(file);
+    symlinkSync(victim, file);
+    mcp(c, 'D'.repeat(12_000), env);
+    expect(statSync(victim).mode & 0o777).toBe(0o644);
+    expect(Date.now() - statSync(victim).mtimeMs).toBeGreaterThan(24 * 3_600_000);
+    expect(readFileSync(victim, 'utf8')).toBe('seeded');
+    expect(lstatSync(file).isFile()).toBe(true);
   });
 
   // M4: the sweep deletes only the plugin's own stash files, under directories that are really where they claim to be.
@@ -465,7 +570,8 @@ describe('the MCP output transform, through the real runner', CASE_TIMEOUT, () =
     const c = mkCase();
     const STATUS = 'mcp__hq-channels__whatsapp_session_status';
     const jid = '{"me":{"id":"972501234567@c.us","lid":"155512345678901@lid"},"status":"WORKING"}';
-    const env = { ORK_MCP_REDACT_EXEMPT_TOOLS: `, ${STATUS} ,` };
+    exemptInUserSettings(c, `, ${STATUS} ,`);
+    const env = {};
     const as = (tool_name: string, tool_response: string): Json => run(c, 'posttool/mcp-output-transform', { tool_name, tool_response }, env);
 
     expect(updated(as(STATUS, jid))).toBeUndefined();

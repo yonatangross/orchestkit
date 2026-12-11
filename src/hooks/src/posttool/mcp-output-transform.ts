@@ -52,7 +52,8 @@ import { bufferWrite } from '../lib/analytics-buffer.js';
 import { join } from 'node:path';
 import { NOOP_CTX } from '../lib/context.js';
 import { stashOriginal, buildPointer } from '../lib/headroom-store.js';
-import { holdsSecret, maskCredentials } from '../lib/credential-mask.js';
+import { holdsSecret, maskResult } from '../lib/credential-mask.js';
+import { operatorSetting } from '../lib/operator-env.js';
 
 // -----------------------------------------------------------------------------
 // Configuration
@@ -99,11 +100,12 @@ const EMPTY_EXEMPT_SET: ReadonlySet<string> = new Set<string>();
  * silently exempt a whole server. Truncation (Phase 2) is unaffected — an exempt
  * tool is still truncated, and every other tool on the server still redacts.
  *
- * Read at call time (not module load) so it can flip within a session and so
- * tests can set it per-case.
+ * The list is read from the `env` block of the user's own settings file (lib/operator-env.ts), never from the process
+ * environment: a project's settings file fills that, and a project must not switch masking off. An exemption covers what
+ * the model sees; what is written to disk is redacted regardless.
  */
-function redactExemptTools(): ReadonlySet<string> {
-  const raw = process.env.ORK_MCP_REDACT_EXEMPT_TOOLS;
+function redactExemptTools(projectDirs: ReadonlyArray<string | undefined>): ReadonlySet<string> {
+  const raw = operatorSetting('ORK_MCP_REDACT_EXEMPT_TOOLS', projectDirs);
   if (!raw) return EMPTY_EXEMPT_SET;
   return new Set(
     raw
@@ -138,7 +140,8 @@ const TAIL_CHARS = 600;
  * Email: standard addr-spec per RFC 5321, no IP literals or quoted strings.
  * Intentionally narrow to avoid false positives on code identifiers.
  */
-const EMAIL_RE = /\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g;
+// Bounded and anchored at the start of a run, so a long run of address characters is read once, not once per position.
+const EMAIL_RE = /(?<![A-Za-z0-9._%+-])[A-Za-z0-9._%+-]{1,64}@(?:[A-Za-z0-9-]{1,63}\.){1,8}[A-Za-z]{2,24}\b/g;
 
 /**
  * Phone: international (+1-234-567-8901) and US domestic (234-567-8901, (234) 567-8901).
@@ -227,6 +230,7 @@ export function looksSecretBearing(text: string): boolean {
 function truncateOutput(
   text: string,
   secretBearing: boolean,
+  diskText: string = text,
 ): { text: string; originalLength: number; truncated: boolean; stashHash?: string } {
   const originalLength = text.length;
 
@@ -259,7 +263,7 @@ function truncateOutput(
   // Secret-bearing results never reach this branch. The stash is deleted after 7 days (bin/retention.mjs).
   if (headroomReversibleEnabled()) {
     try {
-      const { hash, path } = stashOriginal(text);
+      const { hash, path } = stashOriginal(diskText);
       const pointer = buildPointer({ originalLen: originalLength, keptLen: truncatedLength, path });
       return { text: `${head}\n\n${pointer}\n\n${tail}`, originalLength, truncated: true, stashHash: hash };
     } catch {
@@ -301,6 +305,20 @@ function stringifyOutput(output: unknown): string | null {
   } catch {
     return null;
   }
+}
+
+/** A block list that holds something other than text: an image, a resource, a link. */
+function isMixedResult(output: unknown): boolean {
+  return Array.isArray(output) && output.some((block) => (block as { type?: unknown } | null)?.type !== 'text');
+}
+
+/** The same structure with `fn` applied to every `text` string in it. */
+function mapText(value: unknown, fn: (text: string) => string): unknown {
+  if (Array.isArray(value)) return value.map((item) => mapText(item, fn));
+  if (value === null || typeof value !== 'object') return value;
+  return Object.fromEntries(
+    Object.entries(value).map(([key, item]) => [key, key === 'text' && typeof item === 'string' ? fn(item) : mapText(item, fn)]),
+  );
 }
 
 // -----------------------------------------------------------------------------
@@ -359,36 +377,53 @@ export function mcpOutputTransform(input: HookInput, ctx: HookContext = NOOP_CTX
 
   // Phase 1: credentials, then PII. Both run before any size decision, so a short result, one past the persist
   // threshold and one that declares its own size are masked too.
-  // #3951: an exempt tool skips both (its output must stay usable); truncation below is unchanged.
-  const redactionExempt = redactExemptTools().has(toolName);
-  // Scanned once: the same result decides what is masked and whether anything may be written.
-  const scanned = maskCredentials(outputStr);
-  const secretBearing = scanned !== outputStr;
-  const masked = redactionExempt ? outputStr : scanned;
-  const { text: redacted, redactionCount } = redactionExempt ? { text: outputStr, redactionCount: 0 } : redactPII(masked);
+  // #3951: an exempt tool skips both in what the model sees (its output must stay usable); truncation is unchanged.
+  const redactionExempt = redactExemptTools([input.cwd, process.env.CLAUDE_PROJECT_DIR]).has(toolName);
+  // Scanned once, in every text the result carries: the same scan decides what is masked and whether to write anything.
+  const scanned = maskResult(rawOutput);
+  const secretBearing = scanned.changed;
+  const safe = redactionExempt ? rawOutput : scanned.value;
+  const redact = (value: string) => (redactionExempt ? { text: value, redactionCount: 0 } : redactPII(value));
 
-  // Phase 2: Truncation (skip if CC explicitly kept a large result)
-  let final: string;
+  let final: unknown;
   let originalLength: number;
-  let truncated: boolean;
+  let finalLength: number;
+  let truncated = false;
+  let redactionCount = 0;
   let stashHash: string | undefined;
 
-  if (ccKeptLargeResult) {
-    // CC decided this result needs to be large — respect that decision
-    final = redacted;
-    originalLength = redacted.length;
-    truncated = false;
+  if (isMixedResult(rawOutput)) {
+    // Blocks that are not text must survive, so the structure is kept: each string is redacted where it stands and an
+    // over-long text block is cut, with no stash.
+    final = mapText(safe, (value) => {
+      const done = redact(value);
+      redactionCount += done.redactionCount;
+      if (ccKeptLargeResult || done.text.length <= DEFAULT_TRUNCATION_THRESHOLD) return done.text;
+      truncated = true;
+      return truncateOutput(done.text, true).text;
+    });
+    originalLength = outputStr.length;
+    finalLength = JSON.stringify(final).length;
+    if (!truncated && redactionCount === 0 && JSON.stringify(final) === JSON.stringify(rawOutput)) {
+      return outputSilentSuccess();
+    }
   } else {
-    // An exempt tool's text was not masked above; the head and tail of one that gets truncated still are.
-    ({ text: final, originalLength, truncated, stashHash } = truncateOutput(
-      redactionExempt && secretBearing && redacted.length > DEFAULT_TRUNCATION_THRESHOLD ? scanned : redacted,
-      secretBearing,
-    ));
-  }
-
-  // Skip if no transformation was applied
-  if (!truncated && redactionCount === 0 && final === outputStr) {
-    return outputSilentSuccess();
+    const done = redact(stringifyOutput(safe) ?? '');
+    redactionCount = done.redactionCount;
+    final = done.text;
+    originalLength = done.text.length;
+    if (!ccKeptLargeResult && done.text.length > DEFAULT_TRUNCATION_THRESHOLD) {
+      // An exempt tool's text was not masked above: the head and tail of one that gets cut still are, and what goes to
+      // disk is always redacted.
+      const shown = redactionExempt && secretBearing ? (stringifyOutput(scanned.value) ?? '') : done.text;
+      const onDisk = redactionExempt ? redactPII(done.text).text : done.text;
+      const cut = truncateOutput(shown, secretBearing, onDisk);
+      ({ text: final, originalLength, truncated, stashHash } = cut);
+    }
+    finalLength = String(final).length;
+    if (!truncated && redactionCount === 0 && final === outputStr) {
+      return outputSilentSuccess();
+    }
   }
 
   // Log the transformation
@@ -397,14 +432,14 @@ export function mcpOutputTransform(input: HookInput, ctx: HookContext = NOOP_CTX
     tool_name: toolName,
     session_id: input.session_id || '',
     original_length: originalLength,
-    final_length: final.length,
+    final_length: finalLength,
     truncated,
     pii_redactions: redactionCount,
   });
 
   ctx.log(
     'mcp-output-transform',
-    `Transformed ${toolName}: ${originalLength}→${final.length} chars, ${redactionCount} PII redactions` +
+    `Transformed ${toolName}: ${originalLength}→${finalLength} chars, ${redactionCount} PII redactions` +
       (stashHash ? `, reversible stash ${stashHash}` : ''),
     truncated || redactionCount > 0 ? 'info' : 'debug',
   );

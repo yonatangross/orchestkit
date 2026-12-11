@@ -22,11 +22,12 @@
  * the pointer path IS the retrieve mechanism. No new tool/MCP server required.
  */
 
-import { chmodSync, existsSync, mkdirSync, renameSync, utimesSync, writeFileSync } from 'node:fs';
+import { chmodSync, closeSync, constants, fchmodSync, fstatSync, futimesSync, mkdirSync, openSync, realpathSync, renameSync, writeFileSync } from 'node:fs';
 import { createHash, randomBytes } from 'node:crypto';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { stateRootDir } from './session-state.js';
+import { within } from '../../bin/retention.mjs';
 
 /** Length of the content-address hash prefix (hex chars). */
 export const HASH_LEN = 12;
@@ -70,23 +71,45 @@ export interface StashResult {
 export function stashOriginal(redactedText: string, home: string = homedir()): StashResult {
   const hash = hashContent(redactedText);
   const path = stashPath(hash, home);
-  const dir = getHeadroomDir(home);
+  const name = `${hash}.txt`;
 
-  // Owner only: the text is a tool result. An older version's directory or file is tightened here.
-  mkdirSync(dir, { recursive: true, mode: 0o700 });
-  chmodSync(dir, 0o700);
+  // Owner only: the text is a tool result. Everything below happens inside the directory itself (bin/retention.mjs
+  // within): a link on the way, or a swap of the path, ends in a throw and the caller's lossy truncation.
+  mkdirSync(getHeadroomDir(home), { recursive: true, mode: 0o700 });
+  const dir = join(realpathSync(home), '.claude', 'state', 'orchestkit', 'headroom');
+  const written = within(dir, () => {
+    chmodSync('.', 0o700);
+    if (refreshStash(name)) return false;
+    const tmp = `${name}.tmp.${randomBytes(8).toString('hex')}`;
+    writeFileSync(tmp, redactedText, { encoding: 'utf8', mode: 0o600, flag: 'wx' });
+    // A rename replaces a link planted at the name; it never writes through it.
+    renameSync(tmp, name);
+    return true;
+  });
+  if (written === undefined) throw new Error('headroom directory is not a plain directory of this user');
+  return { hash, path, written };
+}
 
-  if (existsSync(path)) {
-    // A pointer handed out now must live its full period, so a repeat refreshes the file's age.
-    chmodSync(path, 0o600);
-    utimesSync(path, new Date(), new Date());
-    return { hash, path, written: false };
+/**
+ * True when `name` is already a stash this user owns. Its mode and age are set through the open file, never by path, and
+ * a link is not opened: a pointer handed out now must live its full period.
+ */
+function refreshStash(name: string): boolean {
+  let fd: number;
+  try {
+    fd = openSync(name, constants.O_RDONLY | constants.O_NOFOLLOW);
+  } catch {
+    return false;
   }
-
-  const tmpPath = `${path}.tmp.${randomBytes(8).toString('hex')}`;
-  writeFileSync(tmpPath, redactedText, { encoding: 'utf8', mode: 0o600, flag: 'wx' });
-  renameSync(tmpPath, path);
-  return { hash, path, written: true };
+  try {
+    const st = fstatSync(fd);
+    if (!st.isFile() || st.nlink !== 1 || (typeof process.getuid === 'function' && st.uid !== process.getuid())) return false;
+    fchmodSync(fd, 0o600);
+    futimesSync(fd, new Date(), new Date());
+    return true;
+  } finally {
+    closeSync(fd);
+  }
 }
 
 /**

@@ -7,7 +7,7 @@
  */
 
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vitest';
-import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 
@@ -619,12 +619,26 @@ describe('posttool/mcp-output-transform', () => {
     const JID_PAYLOAD =
       '{"me":{"id":"972501234567@c.us","lid":"155512345678901@lid"},"status":"WORKING"}';
 
+    // The one source of the exemption: the env block of the user's own settings file (vitest.setup.ts gives a temp HOME).
+    const settings = () => join(process.env.HOME ?? '', '.claude', 'settings.json');
+    const exemptInUserSettings = (tools: string): void => {
+      mkdirSync(join(process.env.HOME ?? '', '.claude'), { recursive: true });
+      writeFileSync(settings(), JSON.stringify({ env: { ORK_MCP_REDACT_EXEMPT_TOOLS: tools } }));
+    };
+
     afterEach(() => {
+      rmSync(settings(), { force: true });
       delete process.env.ORK_MCP_REDACT_EXEMPT_TOOLS;
     });
 
-    test('exempt tool passes an email-shaped JID through untouched', () => {
+    test('the process environment alone exempts nothing: a project settings file can set it', () => {
       process.env.ORK_MCP_REDACT_EXEMPT_TOOLS = SESSION_STATUS;
+      const result = mcpOutputTransform(createInput({ tool_name: SESSION_STATUS, tool_response: JID_PAYLOAD }), testCtx);
+      expect(result.hookSpecificOutput?.updatedToolOutput).toContain('[REDACTED');
+    });
+
+    test('exempt tool passes an email-shaped JID through untouched', () => {
+      exemptInUserSettings(SESSION_STATUS);
       const result = mcpOutputTransform(
         createInput({ tool_name: SESSION_STATUS, tool_response: JID_PAYLOAD }),
         testCtx,
@@ -634,7 +648,7 @@ describe('posttool/mcp-output-transform', () => {
     });
 
     test('exempt tool keeps the JID verbatim when the result is also truncated', () => {
-      process.env.ORK_MCP_REDACT_EXEMPT_TOOLS = SESSION_STATUS;
+      exemptInUserSettings(SESSION_STATUS);
       const long = `${JID_PAYLOAD}${'x'.repeat(5000)}`;
       const result = mcpOutputTransform(
         createInput({ tool_name: SESSION_STATUS, tool_response: long }),
@@ -650,7 +664,7 @@ describe('posttool/mcp-output-transform', () => {
     });
 
     test('the same payload under a NON-exempt tool is still redacted', () => {
-      process.env.ORK_MCP_REDACT_EXEMPT_TOOLS = SESSION_STATUS;
+      exemptInUserSettings(SESSION_STATUS);
       const result = mcpOutputTransform(
         createInput({ tool_name: MESSAGES, tool_response: JID_PAYLOAD }),
         testCtx,
@@ -661,7 +675,7 @@ describe('posttool/mcp-output-transform', () => {
     });
 
     test('a real email under a non-exempt sibling tool is still redacted', () => {
-      process.env.ORK_MCP_REDACT_EXEMPT_TOOLS = SESSION_STATUS;
+      exemptInUserSettings(SESSION_STATUS);
       const result = mcpOutputTransform(
         createInput({
           tool_name: MESSAGES,
@@ -677,7 +691,7 @@ describe('posttool/mcp-output-transform', () => {
     test('a real email inside an EXEMPT tool result is passed through too', () => {
       // The exemption is per tool, not per field: exempting a tool is a statement
       // that its whole result is safe. Documented here so the trade-off is explicit.
-      process.env.ORK_MCP_REDACT_EXEMPT_TOOLS = SESSION_STATUS;
+      exemptInUserSettings(SESSION_STATUS);
       const result = mcpOutputTransform(
         createInput({
           tool_name: SESSION_STATUS,
@@ -689,7 +703,7 @@ describe('posttool/mcp-output-transform', () => {
     });
 
     test('a tool whose name is a PREFIX of an exempt one is NOT exempt', () => {
-      process.env.ORK_MCP_REDACT_EXEMPT_TOOLS = SESSION_STATUS;
+      exemptInUserSettings(SESSION_STATUS);
       const result = mcpOutputTransform(
         createInput({
           tool_name: 'mcp__hq-channels__whatsapp_session',
@@ -702,7 +716,7 @@ describe('posttool/mcp-output-transform', () => {
     });
 
     test('a tool whose name EXTENDS an exempt one is NOT exempt', () => {
-      process.env.ORK_MCP_REDACT_EXEMPT_TOOLS = SESSION_STATUS;
+      exemptInUserSettings(SESSION_STATUS);
       const result = mcpOutputTransform(
         createInput({ tool_name: `${SESSION_STATUS}_raw`, tool_response: JID_PAYLOAD }),
         testCtx,
@@ -712,7 +726,7 @@ describe('posttool/mcp-output-transform', () => {
     });
 
     test('parses a comma-separated list with whitespace and empty entries', () => {
-      process.env.ORK_MCP_REDACT_EXEMPT_TOOLS = `mcp__other__thing , ${SESSION_STATUS} ,,`;
+      exemptInUserSettings(`mcp__other__thing , ${SESSION_STATUS} ,,`);
       const result = mcpOutputTransform(
         createInput({ tool_name: SESSION_STATUS, tool_response: JID_PAYLOAD }),
         testCtx,
@@ -721,7 +735,7 @@ describe('posttool/mcp-output-transform', () => {
     });
 
     test('a list of only separators and whitespace exempts nothing', () => {
-      process.env.ORK_MCP_REDACT_EXEMPT_TOOLS = '  ,, ';
+      exemptInUserSettings('  ,, ');
       const result = mcpOutputTransform(
         createInput({ tool_name: SESSION_STATUS, tool_response: JID_PAYLOAD }),
         testCtx,
@@ -747,7 +761,7 @@ describe('posttool/mcp-output-transform', () => {
       );
       expect(before.hookSpecificOutput?.updatedToolOutput).toContain('[REDACTED_EMAIL]');
 
-      process.env.ORK_MCP_REDACT_EXEMPT_TOOLS = SESSION_STATUS;
+      exemptInUserSettings(SESSION_STATUS);
       const after = mcpOutputTransform(
         createInput({ tool_name: SESSION_STATUS, tool_response: JID_PAYLOAD }),
         testCtx,

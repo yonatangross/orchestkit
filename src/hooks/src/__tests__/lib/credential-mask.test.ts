@@ -1,7 +1,7 @@
 /** lib/credential-mask: linear on long inputs, idempotent, and unchanged text means nothing was found. */
 
 import { describe, expect, it } from 'vitest';
-import { holdsSecret, maskCredentials } from '../../lib/credential-mask.js';
+import { holdsSecret, maskCredentials, maskResult } from '../../lib/credential-mask.js';
 
 // Built at run time: a literal key header in a file reads as a real key to the repository's secret scanners.
 const KEY_HEADER = ['-----BEGIN', 'PRIVATE', 'KEY-----'].join(' ');
@@ -20,10 +20,13 @@ describe('lib/credential-mask', () => {
     ['spaces after authorization', `authorization${' '.repeat(100_000)}x`],
     ['spaces after bearer', `bearer ${' '.repeat(100_000)}`],
     ['spaces after an AWS secret label', `aws_secret${' '.repeat(100_000)}`],
+    ['spaces after a credential name', `password${' '.repeat(100_000)}`],
+    ['newlines after a separator', `password:${'\n'.repeat(100_000)}`],
   ])('stays fast on %s', (_name, input) => {
     const start = performance.now();
     maskCredentials(input);
-    expect(performance.now() - start).toBeLessThan(500);
+    // The quadratic patterns these replaced took 8 to 37 seconds; the margin is for a loaded runner.
+    expect(performance.now() - start).toBeLessThan(1_500);
   });
 
   it('is unchanged by a second pass', () => {
@@ -38,4 +41,45 @@ describe('lib/credential-mask', () => {
       expect(maskCredentials(input)).toBe(input);
     },
   );
+
+  // Opus round 2 S3: shapes that still reached the transcript.
+  it.each([
+    ['a JSON-escaped quoted password', 'password = \\"correct-horse-9\\"', 'correct-horse-9'],
+    ['DB_PASS', 'DB_PASS=fixturevalue99', 'fixturevalue99'],
+    ['a passphrase', 'passphrase: fixturevalue99', 'fixturevalue99'],
+    ['an Azure AccountKey', 'AccountKey=Zml4dHVyZXZhbHVlOTk=;EndpointSuffix=x', 'Zml4dHVyZXZhbHVlOTk'],
+    ['an AWS label with spaces', `AWS Secret Access Key: ${'aB3/'.repeat(10)}`, 'aB3/aB3/aB3/'],
+    ['a second cookie in one header', 'Cookie: theme=dark; sessionid=fixturevalue99', 'fixturevalue99'],
+    ['an encryption key', 'ENCRYPTION_KEY=fixturevalue99', 'fixturevalue99'],
+    ['a Google access token', `got ya29.${'a1B2'.repeat(8)}`, 'a1B2a1B2a1B2'],
+    ['a Google client secret', `GOCSPX-${'a1B2'.repeat(7)}`, 'a1B2a1B2a1B2'],
+    ['a webhook secret', `whsec_${'a1B2'.repeat(8)}`, 'a1B2a1B2a1B2'],
+    ['a Shopify token', `shpat_${'a1b2'.repeat(8)}`, 'a1b2a1b2a1b2'],
+    ['a token with a suffix inside quotes', `password="ghp_${'a1B2'.repeat(9)} and-more-secret"`, 'and-more-secret'],
+  ])('masks %s', (_name, input, value) => {
+    expect(maskCredentials(input)).not.toContain(value);
+  });
+
+  // S2: the write guard's shapes need a left boundary here, or ordinary names are cut in half.
+  it.each([
+    'task-implementauthenticationflow',
+    'https://x.test/risk-assessmentframeworkoverview2026',
+    'desk-reservationcomponentlibrary',
+    'item0-abcdefghijklmnopqrstuvwxyz',
+    `DISK${'0123456789abcdef'.repeat(2)}`,
+  ])('leaves %j alone', (input) => {
+    expect(maskCredentials(input)).toBe(input);
+  });
+
+  // A structured result is masked by its keys: a number, or a key written with a JSON escape, has no text shape.
+  it('masks by key in a structured result', () => {
+    const out = maskResult({ structuredContent: { password: 123456789, nested: [{ client_secret: 'ab' }] } });
+    expect(out.changed).toBe(true);
+    expect(JSON.stringify(out.value)).toBe('{"structuredContent":{"password":"[REDACTED:credential]","nested":[{"client_secret":"[REDACTED:credential]"}]}}');
+  });
+
+  it('reads JSON held in a string, so an escaped key is still a key', () => {
+    const out = maskResult('{"pass\\u0077ord":"abc"}');
+    expect(out.value).toBe('{"password":"[REDACTED:credential]"}');
+  });
 });

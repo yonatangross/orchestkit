@@ -266,8 +266,7 @@ probe_session_id '{"continue":true,"suppressOutput":true}' '' 'hook-envelope ses
 probe_session_id '../../../../pwned' '' 'traversal session_id writes nothing'
 probe_session_id 'a/b' '' 'path-separator session_id writes nothing'
 probe_session_id '.hidden' '' 'leading-dot session_id writes nothing'
-probe_session_id 'sess-abc123' \
-  'claude-session-sess-abc123'     'well-formed session_id used verbatim'
+probe_session_id 'sess-abc123' '' 'a well-formed session_id writes nothing either: no result with a credential is saved'
 
 # The traversal payload is the one that could actually escape. Assert the
 # negative directly rather than inferring it from a directory listing.
@@ -319,13 +318,21 @@ assert_mode() { # assert_mode <path> <private|not-writable> <label>
   fi
 }
 
-# The credential stash from mcp-output-transform holds the secret verbatim.
+# mcp-output-transform writes no copy of a result that carries a credential: no session dir, and no file under the
+# sandbox temp dir or HOME holds the value.
 run_mcp_transform "$SANDBOX_TMP" 'perm-probe'
-assert_mode "$SANDBOX_TMP/claude-session-perm-probe" private 'session temp dir'
-assert_mode "$SANDBOX_TMP/claude-session-perm-probe/headroom" private 'credential stash dir'
-# silent: best-effort, a missing dir is the failure assert_mode reports next
-STASH_FILE="$(find "$SANDBOX_TMP/claude-session-perm-probe" -name '*.txt' -type f 2>/dev/null | head -1 || true)"
-assert_mode "${STASH_FILE:-$SANDBOX_TMP/no-stash-file}" private 'credential stash file'
+if [[ -e "$SANDBOX_TMP/claude-session-perm-probe" ]]; then
+  log_fail "credential-bearing result: a session temp dir was created at $SANDBOX_TMP/claude-session-perm-probe"
+else
+  log_pass 'credential-bearing result creates no session temp dir'
+fi
+if (( RUN_MCP_RC != 0 )); then
+  log_fail "credential-bearing result: hook runner exited ${RUN_MCP_RC}, nothing was checked"
+elif grep -rqF -- "$FAKE_KEY" "$SANDBOX_TMP" "$SANDBOX_HOME" 2>/dev/null; then
+  log_fail 'credential-bearing result: the key was written to disk'
+else
+  log_pass 'credential-bearing result: the key is in no file under the temp dir or HOME'
+fi
 
 # secret-handler writes an audit line under <project>/.claude/state.
 MASK_INPUT="$(jq -n --arg k "$FAKE_KEY" '{hook_event_name:"PostToolUse",tool_name:"Read",tool_input:{},tool_response:{content:("key " + $k)}}')"
