@@ -252,6 +252,46 @@ await check('README says generated and points at orchestkit', async () => {
   assert.doesNotMatch(t, /—|–/, 'no em or en dash');
 });
 
+// The plugin directory shows this README as the listing description and reads
+// it as the disclosure of what the plugin runs, stores and sends.
+await check('README is a real description with install, source and 40 words of prose', async () => {
+  const { readmeText, HOME_URL } = await import(script);
+  const t = readmeText('1.2.3');
+  const prose = t.replace(/```[\s\S]*?```/g, ' ');
+  assert.ok(prose.split(/\s+/).filter((w) => /[A-Za-z0-9]/.test(w)).length >= 40, 'at least 40 words outside code');
+  assert.match(t, /^OrchestKit \(`ork`\) is a Claude Code plugin/m, 'opens with what the plugin is');
+  assert.ok(t.includes('claude plugin install ork --marketplace yonatangross/orchestkit'), 'install line');
+  const lines = t.split('\n');
+  assert.ok(lines.includes(`- Issues and support: ${HOME_URL}/issues`), 'support link line');
+  assert.ok(lines.includes('- Privacy: https://orchestkit.dev/privacy'), 'privacy link line');
+  assert.ok(t.includes('orchestkit v1.2.3'), 'names the release it was built from');
+});
+
+await check('README discloses what the registered hooks do and store', async () => {
+  const { readmeText } = await import(script);
+  const t = readmeText('1.2.3');
+  const hooks = readFileSync(join(root, 'plugins/ork/hooks/hooks.json'), 'utf8');
+  // Each registered hook needs its line here: a new one fails until the README says what it does.
+  const said = {
+    'pretool/guards': /destructive/,
+    'elicitation/elicitation-guard': /credential prompt/,
+    'posttool/mcp-output-transform': /email addresses and phone numbers/,
+    'posttool/secret-handler': /secret formats/,
+    'handoff.mjs': /ORK_HANDOFF=0/,
+  };
+  const registered = [...new Set(Object.values(JSON.parse(hooks).hooks).flatMap((groups) => groups.flatMap((g) => g.hooks.map((h) => {
+    const [file, name] = h.args;
+    return name && file.endsWith('run-hook.mjs') ? name : file.split('/').pop();
+  }))))];
+  assert.deepEqual(registered.filter((r) => !said[r]), [], 'every registered hook has a README claim');
+  for (const r of registered) assert.match(t, said[r], `${r} is described`);
+  for (const f of ['events.jsonl', 'hook-timing.jsonl', 'secret-audit.jsonl', 'mcp-transforms.jsonl', '.claude/logs', 'headroom', 'ork-handoff.md']) {
+    assert.ok(t.includes(f), `names the local file ${f}`);
+  }
+  assert.match(t, /operating system user name/);
+  assert.match(t, /make no network call/);
+});
+
 await check('re-run for the same tag and tree is a no-op success', async () => {
   const src = makeSource();
   const gh = await fakeGitHub();
