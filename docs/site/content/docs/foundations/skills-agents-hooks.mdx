@@ -88,23 +88,17 @@ All three run in parallel, then results are synthesized into a single PR review.
 
 ## Hooks: Invisible Automation
 
-Hooks are TypeScript functions that **fire automatically** on lifecycle events. You never invoke them; they run in the background on every prompt, tool call, and session transition.
+Hooks are TypeScript functions that **fire automatically** on lifecycle events. You never invoke them; they run on tool calls, MCP forms and session transitions.
 
-**10 hooks** across 12 categories:
+**<Count k="hooks.total" /> hooks**:
 
-| Category | Count | What It Does |
-|---|---|---|
-| `pretool` | 24 | Runs before a tool executes (security gates, validation) |
-| `posttool` | 19 | Runs after a tool executes (audit logging, metrics) |
-| `prompt` | 14 | Runs when you submit a prompt (context injection, memory) |
-| `lifecycle` | 16 | Session start/stop events (env setup, cleanup) |
-| `skill` | 22 | Runs during skill execution (quality gates, patterns) |
-| `agent` | 5 | Runs during agent operations (safety checks) |
-| `permission` | 3 | Auto-approves safe operations |
-| `stop` | 14 | Session end (save context, sync memory) |
-| `subagent` | 11 | Manages sub-agent lifecycle |
-| `setup` | 8 | First-run initialization |
-| `notification` | 3 | Desktop/sound alerts |
+| Event | What It Does |
+|---|---|
+| `PreToolUse` (Bash, Write, Edit) | Secret, destructive-command, fetched-code, clean-install symlink and headless deferral guards |
+| `Elicitation` | Declines MCP forms that request secrets |
+| `PostToolUse` | Masks secrets in tool output; redacts and truncates MCP results |
+| `SessionStart`, `SessionEnd`, `PreCompact`, `Stop` | Writes and restores a short session handoff |
+| `PreToolUse` (during `/ork:review-pr`) | Keeps a review to its write paths and to posts you asked for |
 
 ### Example: What Happens on a Git Push
 
@@ -115,25 +109,19 @@ When Claude runs `git push`, hooks fire in sequence:
 | Hook | Action |
 |---|---|
 | `permissions.deny` (operator settings, not a hook) | Denies force-push to main or master |
-| `sync-bash-dispatcher` | Runs the Bash checks, including the issue, label and milestone enforcers and the network egress guard |
+| `pretool/guards` | Runs the secret and destructive guards and the network guard, which denies running fetched content |
 
 **After execution (posttool):**
 
 | Hook | Action |
 |---|---|
-| `audit-logger` | Records the action |
-| `session-metrics` | Updates session stats |
-| `workflow-analytics` | Updates workflow analytics |
+| `posttool/secret-handler` | Masks secrets in the command output |
 
 ## How They Connect
 
 Here's what happens when you say **"Add user auth to the API"**:
 
 <Steps>
-  <Step>
-    ### Prompt hooks fire
-    `context-injector` and `skill-auto-suggest` enrich your prompt with project context.
-  </Step>
   <Step>
     ### Agent spawns
     **backend-system-architect** activates (model: opus) based on keyword matching.
@@ -144,11 +132,11 @@ Here's what happens when you say **"Add user auth to the API"**:
   </Step>
   <Step>
     ### Agent writes code
-    Pretool hooks validate each tool call. Posttool hooks audit and log every action.
+    A PreToolUse guard checks Bash, Write and Edit calls. A PostToolUse hook masks secrets in tool output.
   </Step>
   <Step>
     ### Stop hooks
-    `handoff-writer` saves a handoff, and `session-summary` suggests what to remember for the next session.
+    The handoff hook writes a short handoff file in the git dir for the next session.
   </Step>
 </Steps>
 

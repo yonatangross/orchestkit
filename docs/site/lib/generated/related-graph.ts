@@ -595,7 +595,7 @@ export const RELATED_GRAPH: RelatedGraphData = {
     },
     "/docs/reference/skills/configure/references/operator-scope-settings": {
       "title": "Configure: Operator-Scope Settings",
-      "inbound": 1
+      "inbound": 3
     },
     "/docs/reference/skills/configure/references/presets": {
       "title": "Configure: Preset Definitions",
@@ -1295,9 +1295,12 @@ export const RELATED_GRAPH: RelatedGraphData = {
     ],
     "/docs/hooks/memory-hooks": [],
     "/docs/hooks/overview": [
-      "/docs/hooks/safety-hooks"
+      "/docs/hooks/safety-hooks",
+      "/docs/reference/skills/configure/references/operator-scope-settings"
     ],
-    "/docs/hooks/safety-hooks": [],
+    "/docs/hooks/safety-hooks": [
+      "/docs/reference/skills/configure/references/operator-scope-settings"
+    ],
     "/docs/hooks/spotlights/memory-validator": [
       "/docs/hooks/overview"
     ],

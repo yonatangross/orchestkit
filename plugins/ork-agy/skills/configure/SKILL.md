@@ -107,14 +107,10 @@ Categories available:
 
 **Safety (Always On):**
 - operator `permissions.deny` rules (written by `/ork:setup`, enforced by Claude Code)
-- network egress guard (DENY tier, inside the Bash dispatcher)
-- secret handler (PostToolUse output scan; logs only by default, `ORK_SECRET_HOOK=REDACT` to redact)
+- network guard (denies running fetched content and `nc -e`; does not guard uploads)
+- secret handler (PostToolUse; redacts known secret formats by default, `ORK_SECRET_HOOK=AUDIT` to only log, `OFF` to disable)
 
-**Toggleable Hooks:**
-- Productivity (auto-approve, logging)
-- Quality Gates (coverage, patterns)
-- Team Coordination (locks, conflicts)
-- Notifications (desktop, sound)
+**Other hooks:** there are no per-category toggles; the earlier auto-approve, logging, quality gate, lock and notification hooks were removed. Besides the above: the PreToolUse secret and destructive guards, the elicitation guard, MCP output redaction and the session handoff (`ORK_HANDOFF=0` turns it off).
 
 > **CC 2.1.49 Managed Settings:** OrchestKit ships plugin `settings.json` with default hook permissions. These are *managed defaults* — users can override them in project or user settings. Enterprise admins can lock managed settings via managed profiles.
 
