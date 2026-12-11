@@ -93,11 +93,6 @@ const VALUE_RE = /((?:(?:Bearer|Basic|Token|ApiKey)\s+)?)(?:\\{0,8}"((?:[^"\\\r\
  */
 const COOKIE_LINE_RE = /(?<![A-Za-z0-9_-])((?:set-)?cookie:[ \t]{0,8})[^\s;=,"'[]{1,256}=[^\s;,"']*(?:;[ \t]{0,4}[^\s;=,"']{1,256}(?:=[^\s;,"']*)?)*;?/gi;
 
-/** `pass: 120` is a count: a number under the bare name `pass` is not a password. */
-function isCount(name: string, value: string | number): boolean {
-  return name.toLowerCase() === 'pass' && /^\d+$/.test(String(value));
-}
-
 /** Values that are never a credential: a flag, an empty marker or a type annotation. */
 const NOT_A_SECRET = /^(?:true|false|null|none|undefined|string|str|number|int|boolean)$/i;
 
@@ -136,7 +131,7 @@ function maskAssignments(text: string): string {
     if (value === null) continue;
     const secret = value[2] ?? value[3] ?? value[4];
     // A value that is a mask and nothing else is done; one with a mask and more still has a secret part.
-    if (secret === CREDENTIAL_MASK || NOT_A_SECRET.test(secret) || isCount(found[1], secret)) continue;
+    if (secret === CREDENTIAL_MASK || NOT_A_SECRET.test(secret)) continue;
     // Where the secret itself starts: found from the start of the match, past the scheme and the opening quote.
     const start = NAME_RE.lastIndex + value[0].indexOf(secret, value[1].length);
     out += text.slice(kept, start) + CREDENTIAL_MASK;
@@ -162,7 +157,7 @@ function parseJson(text: string): object | undefined {
 }
 
 /** Base64 payloads of image, audio and binary blocks: not text, and a rule matching inside one would corrupt it. */
-function isBinary(owner: Record<string, unknown>, key: string): boolean {
+export function isBinary(owner: Record<string, unknown>, key: string): boolean {
   return key === 'blob' || (key === 'data' && (owner.type === 'image' || owner.type === 'audio'));
 }
 
@@ -194,7 +189,7 @@ function walk(value: unknown, depth: number): unknown {
   return Object.fromEntries(
     Object.entries(owner).map(([key, item]) => {
       // The whole value goes, whatever it looks like: a word such as "string", a list of keys, an object holding one.
-      if (isCredentialName(key) && !isEmptyValue(item) && !(typeof item === 'number' && isCount(key, item))) {
+      if (isCredentialName(key) && !isEmptyValue(item)) {
         return [key, CREDENTIAL_MASK];
       }
       // A header or parameter list: `{ "name": "X-Api-Key", "value": "..." }`.

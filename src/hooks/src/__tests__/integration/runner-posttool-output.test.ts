@@ -349,8 +349,7 @@ describe('the MCP output transform, through the real runner', CASE_TIMEOUT, () =
     expect((out[1] as { resource: { text: string } }).resource.text).toBe('password=[REDACTED:credential]');
   });
 
-  // Codex round 3, M1: the scan comes before the empty-text check, and a cut block of an exempt tool is cut from the
-  // masked text.
+  // Codex round 3, M1: the scan comes before the empty-text check.
   it('masks a resource when every text block is empty', () => {
     const c = mkCase();
     const blocks = [{ type: 'text', text: '' }, { type: 'resource', resource: { text: 'password=hunter2hunter2' } }];
@@ -368,7 +367,7 @@ describe('the MCP output transform, through the real runner', CASE_TIMEOUT, () =
   });
 
   // M3: the masking comes before the size decision, so a short result, one past the 50K persist threshold and one that
-  // declares its own size are masked too. The per-tool exemption (a tool whose output must stay usable) still applies.
+  // declares its own size are masked too.
   it.each([
     ['a short result', (v: string) => `password: ${v}`],
     ['a result past 50000 characters', (v: string) => `password: ${v} ${'C'.repeat(60_000)}`],
@@ -476,6 +475,15 @@ describe('the MCP output transform, through the real runner', CASE_TIMEOUT, () =
     const out = JSON.stringify(updated(mcp(c, blocks, { ORK_HEADROOM_REVERSIBLE: '1' })));
     expect(out).not.toContain('hunter2hunter2');
     expect(filesUnder(c).filter((f) => readFileSync(f, 'utf8').includes('hunter2hunter2'))).toEqual([]);
+  });
+
+  it('redacts an email in structuredContent next to an image block, keeping the image', () => {
+    const c = mkCase();
+    const image = { type: 'image', data: 'aGVsbG8=', mimeType: 'image/png' };
+    const result = { content: [{ type: 'text', text: 'contact card' }, image], structuredContent: { email: 'alice@example.com' } };
+    const out = updated(mcp(c, result)) as typeof result;
+    expect(out.structuredContent.email).toBe('[REDACTED_EMAIL]');
+    expect(out.content[1]).toEqual(image);
   });
 
   // M4: the sweep deletes only the plugin's own stash files, under directories that are really where they claim to be.

@@ -106,9 +106,13 @@ describe('lib/credential-mask', () => {
   });
 
   // S4: identifiers a tool needs on its next call, and a count, are not credentials.
-  it.each(['{"sessionId":"b1f2c3d4e5","next":"navigate"}', 'session_id=b1f2c3d4e5', '{"pass":120,"fail":2}', 'pass: 120'])('leaves %j alone', (input) => {
+  it.each(['{"sessionId":"b1f2c3d4e5","next":"navigate"}', 'session_id=b1f2c3d4e5'])('leaves %j alone', (input) => {
     expect(maskCredentials(input)).toBe(input);
     expect(maskResult(input).changed).toBe(false);
+  });
+
+  it('masks a quoted digit-only PASS', () => {
+    expect(maskCredentials('PASS="12345678"')).toBe('PASS="[REDACTED:credential]"');
   });
 
   it('masks a whole cookie header line, and keeps what follows it', () => {

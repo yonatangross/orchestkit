@@ -50,7 +50,7 @@ import { bufferWrite } from '../lib/analytics-buffer.js';
 import { join } from 'node:path';
 import { NOOP_CTX } from '../lib/context.js';
 import { stashOriginal, buildPointer } from '../lib/headroom-store.js';
-import { holdsSecret, maskCredentials, maskResult } from '../lib/credential-mask.js';
+import { holdsSecret, isBinary, maskCredentials, maskResult } from '../lib/credential-mask.js';
 
 // -----------------------------------------------------------------------------
 // Configuration
@@ -274,13 +274,13 @@ function isMixedResult(output: unknown): boolean {
   return Array.isArray(blocks) && blocks.some((block) => (block as { type?: unknown } | null)?.type !== 'text');
 }
 
-/** The same structure with `fn` applied to every `text` string in it. */
+/** The same structure with `fn` applied to every string in it, binary payloads kept as they are. */
 function mapText(value: unknown, fn: (text: string) => string): unknown {
+  if (typeof value === 'string') return fn(value);
   if (Array.isArray(value)) return value.map((item) => mapText(item, fn));
   if (value === null || typeof value !== 'object') return value;
-  return Object.fromEntries(
-    Object.entries(value).map(([key, item]) => [key, key === 'text' && typeof item === 'string' ? fn(item) : mapText(item, fn)]),
-  );
+  const owner = value as Record<string, unknown>;
+  return Object.fromEntries(Object.entries(owner).map(([key, item]) => [key, isBinary(owner, key) ? item : mapText(item, fn)]));
 }
 
 // -----------------------------------------------------------------------------
