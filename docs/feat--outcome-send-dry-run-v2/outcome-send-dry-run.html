@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What outcomes send would send</title>
+<style>
+  body{font:16px/1.5 system-ui,sans-serif;margin:0;background:#0f1115;color:#e8e8e8}
+  .wrap{max-width:960px;margin:0 auto;padding:24px;display:flex;gap:32px}
+  nav{position:sticky;top:24px;align-self:flex-start;min-width:140px}nav a{display:block;color:#8ab4f8;padding:4px 0}nav a.here{color:#f5a623}
+  main{flex:1;min-width:0}section{margin-bottom:40px}
+  @media (max-width:1000px){.wrap{display:block}nav{position:static;display:flex;gap:16px;flex-wrap:wrap}}
+  .verdict{border-left:4px solid #f5a623;padding:8px 14px;background:#1a1d24}
+  code,pre{font-family:ui-monospace,monospace;font-size:14px}pre{background:#1a1d24;padding:12px;overflow:auto}
+  label{display:block;padding:3px 0}select,button{font:inherit;padding:6px 12px}
+  .no{color:#ff7b72;font-weight:600}.yes{color:#7ee787;font-weight:600}
+</style>
+</head>
+<body>
+<div class="wrap">
+<nav aria-label="Sections">
+  <a href="#gate">Consent gate</a><a href="#row">One row</a><a href="#keys">What is listed</a>
+</nav>
+<main>
+<h1>What <code>outcomes send</code> would send</h1>
+<p class="verdict">This release sends nothing. <code>send</code> is a dry run that prints the exact rows, and it has no confirm option.</p>
+
+<section id="gate">
+<h2>Consent gate</h2>
+<p>Untick a condition to see what the command does.</p>
+<label><input type="checkbox" class="g" checked> The setting is <code>seats</code></label>
+<label><input type="checkbox" class="g" checked> The last receipt is a whole grant for this install and the current consent text</label>
+<label><input type="checkbox" class="g" checked> Setting and receipt are plain files, not links</label>
+<label><input type="checkbox" class="g" checked> They and their folder are yours, and not writable by group or world</label>
+<pre id="gateOut" aria-live="polite"></pre>
+</section>
+
+<section id="row">
+<h2>One row</h2>
+<p>Pick what is wrong with a recorded row. A refusal names the line and a fixed reason, never a key or value from the row.</p>
+<select id="defect" aria-label="What is wrong with the row">
+  <option value="">Nothing is wrong</option>
+  <option value="extra_key">It has an extra key, such as a prompt or a path</option>
+  <option value="missing_key:outcome">The outcome key is missing</option>
+  <option value="bad_value:day">The day is 2026-13-01</option>
+  <option value="bad_value:outcome">The outcome is a list instead of a word</option>
+  <option value="no_consent">It was recorded without consent</option>
+  <option value="consent_version_mismatch">It was recorded under an older consent text</option>
+  <option value="duplicate_record_id">Its record id appeared before</option>
+  <option value="not_json">The line is not JSON</option>
+</select>
+<pre id="rowOut" aria-live="polite"></pre>
+</section>
+
+<section id="keys">
+<h2>What is listed</h2>
+<p>Exactly these 15 keys, from their own list, pinned by a test:</p>
+<pre>record_id  day  skill  version  channel  outcome  basis  grader  grader_version
+failure_class  duration_bucket  harness  cc_version  model_family  consent_version</pre>
+<p>The seat label stays in the local record. A person types it, so it can be a first name.</p>
+<button id="copy">Copy as prompt</button> <span id="done" aria-live="polite"></span>
+</section>
+</main>
+</div>
+<script>
+  var gates = document.querySelectorAll('.g'), gateOut = document.getElementById('gateOut');
+  function gate() {
+    var open = Array.prototype.every.call(gates, function (g) { return g.checked; });
+    gateOut.textContent = open ? 'exit 0: the rows are printed, sent: false' : 'exit 1: no_active_grant, nothing on stdout';
+    gateOut.className = open ? 'yes' : 'no';
+  }
+  Array.prototype.forEach.call(gates, function (g) { g.addEventListener('change', gate); });
+  var defect = document.getElementById('defect'), rowOut = document.getElementById('rowOut');
+  function row() {
+    var r = defect.value;
+    rowOut.textContent = r ? 'exit 1: refused {"line":1,"reason":"' + r + '"}, the other rows are still listed' : 'exit 0: the row is listed under would_send';
+    rowOut.className = r ? 'no' : 'yes';
+  }
+  defect.addEventListener('change', row);
+  gate(); row();
+  var links = document.querySelectorAll('nav a');
+  function mark() {
+    var current = links[0];
+    Array.prototype.forEach.call(links, function (a) {
+      if (document.querySelector(a.getAttribute('href')).getBoundingClientRect().top < 120) current = a;
+    });
+    Array.prototype.forEach.call(links, function (a) { a.className = a === current ? 'here' : ''; });
+  }
+  addEventListener('scroll', mark); mark();
+  document.getElementById('copy').addEventListener('click', function () {
+    var text = 'Run the outcomes send dry run from the ork analytics skill and explain every refused line. Do not send anything.';
+    navigator.clipboard.writeText(text).then(function () { document.getElementById('done').textContent = 'copied'; },
+      function () { document.getElementById('done').textContent = 'copy failed, select the text by hand'; });
+  });
+</script>
+</body>
+</html>
