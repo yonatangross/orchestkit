@@ -62,7 +62,7 @@ CAMEL = re.compile(r"[A-Z]+(?![a-z])|[A-Z]?[a-z]+|[0-9]+")
 LONG_RUN = 40
 # A subresource-integrity hash (a lockfile's "integrity" value) is random base64; its
 # "/" and "+" cut it into short runs that can spell a word by chance. It is skipped only
-# as the value of an `integrity` field in a lockfile, with the exact base64 length of
+# as the integrity value of a lockfile entry, with the exact base64 length of
 # its digest, and never in a path, title, branch, body or any other file.
 _DIGEST_B64 = (
     r"(?:sha1-[A-Za-z0-9+/]{27}=|sha256-[A-Za-z0-9+/]{43}=|sha384-[A-Za-z0-9+/]{64}"
@@ -81,12 +81,17 @@ INTEGRITY_FORMS = {
     ),
     # yarn.lock:  integrity sha512-...
     "yarn": re.compile(r"^(\s*integrity\s+)" + _DIGEST_B64 + r"(?=\s*$)"),
+    # bun.lock:  "name": ["name@1.0.0", "", { ... }, "sha512-..."],   (digest last on the line)
+    "bun": re.compile(
+        r'^(\s*"[^"]*": \["[^"]*@[^"]*", "[^"]*", \{.*\}, ")' + _DIGEST_B64 + r'(?="\],?$)'
+    ),
 }
 LOCKFILES = {
     "package-lock.json": "json",
     "npm-shrinkwrap.json": "json",
     "pnpm-lock.yaml": "yaml",
     "yarn.lock": "yarn",
+    "bun.lock": "bun",
 }
 HUNK = re.compile(rb"^@@ -\S+ \+(\d+)(?:,(\d+))? @@")
 
