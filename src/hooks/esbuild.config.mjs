@@ -27,7 +27,23 @@ const OUT_DIR = resolve(process.env.ORK_HOOKS_OUT_DIR || './dist');
 // The bundle inventory is bundles.json: the build and the release-owned guards
 // (scripts/ci/hook-bundle-names.sh) read that one file. pretool holds the two
 // guards, posttool the output redaction.
-const entryPoints = JSON.parse(readFileSync(new URL('./bundles.json', import.meta.url), 'utf8'));
+const entryPoints = readInventory();
+
+// Same rule as scripts/ci/hook-bundle-names.sh: one flat, non-empty object of
+// bundle name -> source path. An empty object would build nothing, exit 0 and
+// leave the old bundles in dist. Enforced by src/__tests__/build/bundle-inventory.test.ts.
+function readInventory() {
+  const inventory = JSON.parse(readFileSync(new URL('./bundles.json', import.meta.url), 'utf8'));
+  const entries =
+    inventory && typeof inventory === 'object' && !Array.isArray(inventory) ? Object.entries(inventory) : [];
+  const complete =
+    entries.length > 0 &&
+    entries.every(([name, source]) => /^[A-Za-z0-9_-]+$/.test(name) && typeof source === 'string' && source.length > 0);
+  if (!complete) {
+    throw new Error('bundles.json must be one non-empty object of bundle name to source path');
+  }
+  return inventory;
+}
 
 const commonBuildOptions = {
   bundle: true,

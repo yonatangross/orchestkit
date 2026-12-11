@@ -39,8 +39,7 @@ All MCPs are optional — OrchestKit works without any. Enable what fits your wo
 
 OrchestKit ships **no `.mcp.json` at all**. That file is user-owned and project-scoped
 (it is gitignored in the OrchestKit repo), so every server below is one you add. The
-plugin's own `settings.json` carries a `permissions` block only, and the plugin manifest
-declares no MCP servers.
+plugin ships no `settings.json`, and the plugin manifest declares no MCP servers.
 
 `.claude/templates/mcp-enabled.json` and `.claude/templates/mcp-disabled.json` are the
 reference shapes to copy from.

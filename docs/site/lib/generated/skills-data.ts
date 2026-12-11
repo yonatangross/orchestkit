@@ -8,7 +8,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "analytics",
     "description": "Local OrchestKit usage analytics: agent and skill frequency, hook timing, session replay, cost estimates. Use when reviewing usage, performance or costs.",
     "version": "2.1.0",
-    "sha256": "45c49ae2c7d8d790fa74948ffedecb6b4233bee9457973b3d4a346980d3ccde0",
+    "sha256": "5edcfff085f10c87e1ffd1269229479eda59f2c3d80111499789ac819a9266c4",
     "author": "OrchestKit",
     "tags": [
       "analytics",
@@ -590,7 +590,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "configure",
     "description": "Interactive wizard for OrchestKit settings: MCP servers, hook permissions, keybindings, presets. Use when customizing plugin behavior.",
     "version": "1.0.1",
-    "sha256": "046c23e6f0703419852503f12d3f43573ca2af5b68826395e44a5e41eec8c0aa",
+    "sha256": "974eb2658734dfbf85707146be098607b2b69551064fa743e0a24b07101ec0a0",
     "author": "OrchestKit",
     "tags": [
       "configuration",
@@ -1409,7 +1409,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "fix-issue",
     "description": "Triages and fixes a GitHub issue given its number or URL: root cause and culprit (stack trace, blame), a fix with tests, a linked PR, prevention notes. Use for issue #N or a URL; it stops without one.",
     "version": "2.6.0",
-    "sha256": "a25323cc90ce54c122378d83be53da033cbee90a31dba5107ffa51d7237eff87",
+    "sha256": "78d01dd8fa48e4860b2ce1646887d183217f3e082053ba131d0dac34e09aeb63",
     "author": "OrchestKit",
     "tags": [
       "issue",
@@ -2064,7 +2064,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "review-pr",
     "description": "Reviews a PR, branch or diff range with parallel agents (quality, security, tests, architecture, performance) and gives an approve or request-changes verdict. Use before merging. Not for design scores (use assess).",
     "version": "1.9.0",
-    "sha256": "6bb209a4873077c5ba0f133d9c409d371467b0b50d0c73d082a6756426f500c0",
+    "sha256": "ac88ec3b2b0f271e75fa9d50aeba94df6d54c6542f57eeac2a8ebd58b15c1ff5",
     "author": "OrchestKit",
     "tags": [
       "code-review",
@@ -2134,7 +2134,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "security-patterns",
     "description": "Auth, defense in depth, input validation, OWASP Top 10, LLM prompt-injection defense and PII masking. Use when implementing auth or security layers.",
     "version": "2.0.0",
-    "sha256": "3fe613b7eab3bd17f5f6bcfc7a1b94c46b87a9bd2017b4b4ceea6371efff3975",
+    "sha256": "8977c0e6fc5b978e5b50bb12c761363b119d511acb9977380ff59da45663d991",
     "author": "OrchestKit",
     "tags": [
       "security",
@@ -2206,7 +2206,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "setup",
     "description": "Onboarding wizard: scans the codebase and stack, recommends skills and MCP servers, scores readiness. Use when setting up OrchestKit in a project or rescanning after big changes.",
     "version": "2.1.0",
-    "sha256": "d292ccfe84ca50666fcd96154dbfcff9aaa90a378cd1e580f96c14f5044c3197",
+    "sha256": "332ad3ad3e57e470f3c93a140427ba2017866cc8c5943fd42c0793ccd414d0a1",
     "author": "OrchestKit",
     "tags": [
       "onboarding",
@@ -2251,8 +2251,7 @@ export const SKILLS: Record<string, SkillMeta> = {
         "readiness-scoring.md",
         "safety-check.md",
         "scan-phase.md",
-        "stack-skill-mapping.md",
-        "telemetry-setup.md"
+        "stack-skill-mapping.md"
       ],
       "scripts": [
         "write-operator-permissions.mjs"
@@ -2310,7 +2309,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "telemetry-inspect",
     "description": "Read-only check of this project's OrchestKit telemetry files: write counts, sizes, schema locks, growth and orphans. Use when verifying the observability pipeline or hunting a missing writer.",
     "version": "1.0.0",
-    "sha256": "bfce4b96ef9c0bd0ed55027647ec67f06a7e3c3ca996acff729e25b879727f92",
+    "sha256": "765c73c6fc0d0ca1b8a901d438555fd5a4245b3a2c760404ec920d26c5111c60",
     "author": "OrchestKit",
     "tags": [
       "telemetry",
