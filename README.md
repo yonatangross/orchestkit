@@ -224,7 +224,7 @@ A command a guard cannot read (an unbalanced quote) is blocked. A guard that can
 |---|---|---|
 | Secret guard | before Bash, Write, Edit | denies a known key format written into a source file or echoed, and printing a secret variable; denies a private key header or a `secret_key = "..."` line in a source file |
 | Destructive guard | before Bash, Write, Edit | denies recursive `rm` outside the worktree and temp folders, `terraform destroy`, `op item delete` and removing a production env file; asks before editing one |
-| Network guard | before Bash | denies fetched code piped into a shell, a reverse shell, and executing fetched content; asks before an upload to a host that is not on the list |
+| Network guard | before Bash | denies fetched code piped into a shell, a reverse shell, and executing fetched content; does not block or ask about uploads or file copies to other hosts (use the [sandbox network and file settings](src/skills/configure/references/operator-scope-settings.md)) |
 | Clean-install guard | before Bash | denies `npm ci` where `node_modules` is a symlink to a shared tree (it would empty it) |
 | Headless deferral | before Bash, only in headless runs | holds force pushes, publishes and deploys for a person to approve |
 | Elicitation guard | on an MCP elicitation | declines forms that ask for a secret |

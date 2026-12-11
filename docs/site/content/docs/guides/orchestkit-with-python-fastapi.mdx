@@ -28,7 +28,7 @@ No Python-specific configuration. Stack detection reads your `pyproject.toml`, i
 
 **Agents:** `backend-system-architect` (API and schema boundaries), `database-engineer` (PostgreSQL, query optimization, pgvector), `python-performance-engineer` (profiling, async performance), `security-auditor`, and `test-generator`.
 
-**Hooks** enforce the guardrails that bite hardest on backends: dangerous-command blocking, secret-exfiltration detection, and batch-change discipline (run tests every few files in a migration sweep, not after fifty).
+**Hooks** enforce the guardrails that bite hardest on backends: dangerous-command blocking, secret-in-file and secret-printing checks, and batch-change discipline (run tests every few files in a migration sweep, not after fifty).
 
 ## Workflows that pay off
 

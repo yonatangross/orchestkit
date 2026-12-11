@@ -4,25 +4,15 @@
 /**
  * Network Egress Guard - PreToolUse (Bash)
  *
- * Closes the one present-tense gap in ork's own (policy) lane: there was no
- * guard on the agent's OUTBOUND network commands. Composed into the synchronous
- * blocking lane (sync-bash-dispatcher).
+ * Denies running fetched content: `bash <(curl ...)`, `source <(curl ...)`,
+ * `python3 <(curl ...)`, `eval $(curl ...)`, `curl ... | sh`,
+ * `curl ... | base64 -d | sh`, `curl ... | python3` and `nc -e`. Everything else
+ * passes with no decision. Composed into `pretool/guards`.
  *
- * Scope split (three tiers, DENY / ASK / ALLOW):
- *
- *   DENY  - remote code execution via fetched content. Never legitimate for an
- *           agent: `bash <(curl ...)`, `eval $(curl ...)`, `curl ... | sh`,
- *           `curl ... | python3`, `nc -e` reverse shell.
- *           NOTE: dangerous-command-blocker (and its PIPE_TO_SHELL_RE) was
- *           retired in #3835. Plain pipe-to-shell / pipe-to-interpreter shapes
- *           live in THIS guard's DENY tier now (#4220 HR-5).
- *
- *   ASK   — sometimes-legitimate egress that is also the classic exfil/install
- *           vector: staged download-then-run (`curl -o x.sh ... && sh x.sh`),
- *           data UPLOAD (POST/PUT/-d/-F/-T) to a non-allowlisted host, and
- *           nc/scp/rsync to a non-allowlisted host.
- *
- *   ALLOW — everything else (plain GET fetches to fetch info, allowlisted hosts).
+ * Uploads are NOT guarded: `curl -d/-F/-T`, nc without -e, scp and rsync pass,
+ * to any host and whatever file they send. The controls for those are the
+ * operator's own sandbox settings, see
+ * `src/skills/configure/references/operator-scope-settings.md`.
  *
  * HONEST SCOPE: this is prevention, not containment. A regex/string guard is
  * bypassable (interpreter indirection, $IFS, char-by-char). It narrows the gap;

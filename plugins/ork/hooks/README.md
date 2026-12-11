@@ -2,7 +2,9 @@
 
 ## Overview
 
-Only harm prevention is registered: checks that can refuse a call (secrets, destructive commands with no undo, fetched code and exfiltration, a clean install through a symlinked tree), a headless deferral, an elicitation guard, the review-pr post gate, and two hooks that rewrite output. Advice, context injection, nudges, telemetry and style checks belong in a skill.
+Only harm prevention is registered: checks that can refuse a call (secrets, destructive commands with no undo, running fetched code, a clean install through a symlinked tree), a headless deferral, an elicitation guard, the review-pr post gate, and two hooks that rewrite output. Advice, context injection, nudges, telemetry and style checks belong in a skill.
+
+Uploads are not guarded: no hook blocks or asks about sending data or files to another host. The controls for that are the operator's sandbox settings in [operator-scope-settings.md](../skills/configure/references/operator-scope-settings.md).
 
 | Event | Matcher | Hook id | What it does |
 |---|---|---|---|
