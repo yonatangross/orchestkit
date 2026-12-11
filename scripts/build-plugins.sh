@@ -396,13 +396,6 @@ for manifest in "$MANIFESTS_DIR"/*.json; do
         echo -e "    ${GREEN}Copied REMOVED.md${NC}"
     fi
 
-    # The plugin directory needs a README inside the plugin folder; it is the
-    # listing's description.
-    if [[ "$PLUGIN_NAME" == "ork" && -f "$SRC_DIR/PLUGIN-README.md" ]]; then
-        cp "$SRC_DIR/PLUGIN-README.md" "$PLUGIN_DIR/README.md"
-        echo -e "    ${GREEN}Copied README.md${NC}"
-    fi
-
     # Copy plugin settings.json (CC 2.1.49 managed defaults)
     SETTINGS_FILE="$SRC_DIR/settings/${PLUGIN_NAME}.settings.json"
     if [[ -f "$SETTINGS_FILE" ]]; then
