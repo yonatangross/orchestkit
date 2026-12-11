@@ -4,6 +4,8 @@ seoTitle: "OrchestKit in 10 Minutes: Your First Claude Code Session"
 description: "Run a health check, write a conventional commit, watch agents start from plain prompts, and store a decision in memory. All in your first ten minutes."
 ---
 
+import { AgentSkills } from "@/components/agent-skills";
+
 import { Card, Cards } from 'fumadocs-ui/components/card';
 import { Count } from '@/components/count';
 
@@ -74,11 +76,15 @@ For a more powerful example:
 
 This spawns **multiple agents in parallel**:
 
-| Agent | Role | Skills Loaded |
-|---|---|---|
-| `backend-system-architect` | Plans the implementation | api-design, python-backend |
-| `test-generator` | Writes tests alongside code | testing-unit, testing-e2e, testing-integration |
-| `security-auditor` | Validates the approach | security-patterns |
+| Agent | Role |
+|---|---|
+| `backend-system-architect` | Plans the implementation |
+| `test-generator` | Writes tests alongside code |
+| `security-auditor` | Validates the approach |
+
+The skills each one preloads, from its frontmatter:
+
+<AgentSkills ids={["backend-system-architect", "test-generator", "security-auditor"]} />
 
 ## Step 5: Explore the Memory System
 

@@ -57,13 +57,13 @@ Selecting **Full** launches all five agents against the PR diff.
 
 After fetching the diff (9 changed files, 420 lines), five agents launch in parallel:
 
-| Agent | Skills | Focus |
-|---|---|---|
-| `code-quality-reviewer` | code-review-playbook, clean-architecture | Naming, complexity, DRY, patterns |
-| `security-auditor` | owasp-top-10, defense-in-depth, input-validation, security-scanning | Injection, auth bypass, exposed secrets |
-| `test-generator` | pytest-advanced, integration-testing | Missing coverage, edge cases, mocks |
-| `frontend-performance-engineer` | performance-optimization, caching-strategies | N+1 queries, connection pooling, latency |
-| `backend-system-architect` | api-design-framework, error-handling-rfc9457 | API contracts, error responses |
+| Agent | Focus |
+|---|---|
+| `code-quality-reviewer` | Naming, complexity, DRY, patterns |
+| `security-auditor` | Injection, auth bypass, exposed secrets |
+| `test-generator` | Missing coverage, edge cases, mocks |
+| `frontend-performance-engineer` | N+1 queries, connection pooling, latency |
+| `backend-system-architect` | API contracts, error responses |
 
 All results are **synthesized** into a single structured review.
 
