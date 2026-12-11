@@ -201,14 +201,7 @@ tools:
   - Glob
 ```
 
-Add the block-writes hook to enforce read-only behavior:
-
-```yaml
-hooks:
-  PreToolUse:
-    - matcher: "Write|Edit"
-      command: "${CLAUDE_PLUGIN_ROOT}/hooks/bin/run-hook.mjs agent/block-writes"
-```
+Leave `Write` and `Edit` out of `tools` to keep an agent from editing files. `Bash` can still write, so drop it too when the agent must be read-only.
 
 ### Read-Write Agents (Implementers, Builders)
 
@@ -320,27 +313,9 @@ Return structured report:
 ```
 ```
 
-## Adding Agent-Scoped Hooks
+## Agent-Scoped Hooks
 
-Agent-scoped hooks run only when a specific agent is active. They are defined in the frontmatter:
-
-```yaml
-hooks:
-  PreToolUse:
-    - matcher: "Write|Edit"
-      command: "${CLAUDE_PLUGIN_ROOT}/hooks/bin/run-hook.mjs agent/block-writes"
-  PostToolUse:
-    - matcher: "Bash"
-      command: "${CLAUDE_PLUGIN_ROOT}/hooks/bin/run-hook.mjs agent/security-command-audit"
-```
-
-Common hook patterns:
-
-| Hook | Purpose | Used By |
-|------|---------|---------|
-| `agent/block-writes` | Prevent code modification | `security-auditor`, `debug-investigator`, `code-quality-reviewer`, `system-design-reviewer` |
-| `agent/deployment-safety-check` | Validate deployment commands | `deployment-manager` |
-| `agent/security-command-audit` | Audit bash commands for safety | `security-auditor` |
+OrchestKit ships none: Claude Code ignores `hooks:` in the frontmatter of a plugin's agents. Restrict a plugin agent with its `tools` list.
 
 ## Full Agent Template
 

@@ -96,7 +96,7 @@ Load `Read("references/data-locations.md")` for complete data source documentati
 | `skill-usage.jsonl` | Skill invocations |
 | `skill-outcomes.jsonl` | One graded record per `outcomes record` run (pass, fail or unknown) |
 | `hook-timing.jsonl` | Hook execution timing and failure rates |
-| `session-summary.jsonl` | Session end summaries |
+| `session-summary.jsonl` | Session end summaries (no writer since 11.0) |
 | `task-usage.jsonl` | Task completions |
 | `team-activity.jsonl` | Team spawns and idle events |
 

@@ -267,8 +267,8 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
   },
   {
     "url": "/docs/guides/ask-fallback",
-    "title": "AskUserQuestion picker fallback (ORK_ASK_FALLBACK=text)",
-    "description": "Text-prompt fallback for when the Claude Code AskUserQuestion picker stalls or otherwise refuses keystrokes."
+    "title": "AskUserQuestion picker fallback (ORK_ASK_FALLBACK removed)",
+    "description": "What to do when the Claude Code AskUserQuestion picker refuses keystrokes. The ORK_ASK_FALLBACK hook was removed in 11.0."
   },
   {
     "url": "/docs/guides/cc-adoption",
@@ -328,7 +328,7 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
   {
     "url": "/docs/hooks/memory-hooks",
     "title": "Memory Bridge and Context Injection",
-    "description": "How OrchestKit validates graph memory writes, suggests capture on async Stop turns, and guards MEMORY.md size, without a dedicated auto-writer hook."
+    "description": "OrchestKit ships no memory hooks; use the memory skill and your MCP memory server directly."
   },
   {
     "url": "/docs/hooks/overview",
@@ -722,8 +722,8 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
   },
   {
     "url": "/docs/reference/skills/configure/references/http-hooks",
-    "title": "Configure: HTTP Hooks and Streaming Telemetry (CC 2.1.63+)",
-    "description": "OrchestKit used to emit hook events over two channels that POSTed to the same downstream endpoint, so every event was delivered twice"
+    "title": "Configure: HTTP Hooks and Webhook Telemetry (removed)",
+    "description": "OrchestKit 11.0 removed webhook telemetry: no hook reads webhookUrl or ORCHESTKITHOOKTOKEN, and nothing sends session events anywhere."
   },
   {
     "url": "/docs/reference/skills/configure/references/mcp-config",
@@ -818,7 +818,7 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
   {
     "url": "/docs/reference/skills/doctor/references/hook-validation",
     "title": "Doctor: Hook Validation",
-    "description": "OrchestKit uses 8 global hook entries across 32 event types, compiled into 10 bundles."
+    "description": "src/hooks/hooks.json is the registry."
   },
   {
     "url": "/docs/reference/skills/doctor/references/mcp-pinning-check",

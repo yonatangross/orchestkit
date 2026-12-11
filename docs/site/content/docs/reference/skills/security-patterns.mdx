@@ -107,7 +107,7 @@ survives in `references/request-context-pattern.md` and sanitized audit logging 
 
 ### `sandbox.network.deniedDomains` (CC 2.1.113+)
 
-Network-layer blocklist enforced before Bash/WebFetch egress, pair with the hook-layer `DENY_PATTERNS` for defense in depth. Settings example:
+Network-layer blocklist that Claude Code enforces for sandboxed Bash and WebFetch. No ork hook blocks hosts or uploads, so this setting is the control. Settings example:
 
 ```json
 "sandbox": {
@@ -117,7 +117,7 @@ Network-layer blocklist enforced before Bash/WebFetch egress, pair with the hook
 }
 ```
 
-Wildcards supported (`*.example.com`, `evil.com/*/malicious/*`). Plugins ship a baseline list in `src/settings/ork.settings.json`; project settings can extend it. Use for: prompt-injection exfil sinks, known-bad registries, paste services that bypass audit.
+Wildcards supported (`*.example.com`, `evil.com/*/malicious/*`). ork ships **no** `deniedDomains` baseline: set it in your user or managed settings (a staged block is in the configure skill, `references/operator-scope-settings.md`). Use for: prompt-injection exfil sinks, known-bad registries, paste services that bypass audit.
 
 ### `sandbox.credentials` (CC 2.1.187+)
 
@@ -1426,8 +1426,8 @@ with Opus; `Agent(model:*)` denies all model-pinned subagent spawns.
   express. Combine with tool-name + file-path rules for defense-in-depth.
 - **It is static**: a permission rule cannot run logic, read state, output advisory
   context, or prompt the user. For *advisory* model control (warn-don't-block, cost
-  estimates, consent prompts) ork keeps its `model-cost-advisor` and
-  `fable-spend-consent` hooks; the two are orthogonal (see `shared/rules/cc-native-first.md`).
+  estimates, consent prompts) a permission rule is the wrong tool, and ork ships no
+  hook for it since 11.0 (see `shared/rules/cc-native-first.md`).
 
 ## Recommended baseline posture
 

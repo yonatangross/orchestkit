@@ -1,184 +1,43 @@
 # Hook Validation
 
-## Overview
+## What runs
 
-OrchestKit uses 153 global hook entries across 32 event types, compiled into 10 bundles. This reference explains how to validate and troubleshoot hooks.
+`src/hooks/hooks.json` is the registry. `<install>/hooks/bin/run-hook.mjs` loads one of two bundles (`dist/pretool.mjs`, `dist/posttool.mjs`) by hook id. `hooks/bin/handoff.mjs` runs on its own for the session handoff.
 
-## Hook Architecture
+| Event | Hook | What it does |
+|-------|------|--------------|
+| PreToolUse (Bash, Write, Edit) | `pretool/guards` | Secret, destructive-command, fetched-code, clean-install symlink and headless deferral guards |
+| Elicitation | `elicitation/elicitation-guard` | Declines MCP forms that request secrets |
+| PostToolUse | `posttool/secret-handler`, `posttool/mcp-output-transform` | Masks secrets; redacts and truncates MCP results |
+| SessionStart, SessionEnd, PreCompact, Stop | `handoff.mjs` | Writes and restores a short handoff |
+| review-pr skill only | `skill/review-post-gate` | Keeps a review to its write paths and requested posts |
 
-```
-hooks.json (63 global + 22 agent-scoped + 1 skill-scoped entries)
-    ↓
-12 TypeScript bundles (dist/*.mjs)
-    ↓
-9 async hooks use fire-and-forget pattern
-```
-
-## Platform Support
-
-| Platform | Hook Status | Notes |
-|----------|------------|-------|
-| macOS | Full support | Native execution |
-| Linux | Full support | Native execution |
-| Windows | Full support (CC 2.1.47+) | Uses Git Bash instead of cmd.exe |
-
-**Windows support history:**
-- **Before CC 2.1.47**: All hooks silently failed on Windows (cmd.exe incompatible)
-- **CC 2.1.47**: Fixed by executing hooks via Git Bash instead of cmd.exe
-- **PR #645**: OrchestKit added Windows-safe spawning (no console flashing, no ENAMETOOLONG)
-
-**Cross-platform safety measures in OrchestKit hooks:**
-- `paths.ts` provides cross-platform path handling (`os.homedir()`, `os.tmpdir()`, `path.join()`)
-- CRLF normalization (`\r\n` → `\n`) in subagent-validator, decision-history, common.ts
-- Windows backslash path normalization in structure-location-validator
-- Windows-specific test cases for paths, CRLF, and permission handling
-
-## Hook Categories
-
-| Event Type | Count | Purpose |
-|------------|-------|---------|
-| PreToolUse | 14 | Before tool execution |
-| SubagentStart | 7 | Before agent spawn |
-| SubagentStop | 7 | After agent completes |
-| PostToolUse | 6 | After tool execution |
-| Setup | 6 | Plugin initialization |
-| SessionStart | 5 | Session initialization |
-| UserPromptSubmit | 5 | Prompt enhancement |
-| PermissionRequest | 3 | Auto-approval logic |
-| SessionEnd | 3 | Session cleanup |
-| TeammateIdle | 3 | Teammate idle handling |
-| Stop | 2 | Conversation end |
-| Notification | 2 | Desktop/sound alerts |
-| PostToolUseFailure | 1 | Failed tool handling |
-| PreCompact | 1 | Before context compaction |
-| TaskCompleted | 1 | Task completion handling |
-| **Total Global** | **66** | |
-
-## Bundle Structure
-
-| Bundle | Handlers | Async |
-|--------|----------|-------|
-| lifecycle.mjs | Session lifecycle | Yes |
-| notification.mjs | Alerts | Yes |
-| permission.mjs | Auto-approve | No |
-| posttool.mjs | Post-execution | Yes |
-| pretool.mjs | Pre-execution | No |
-| prompt.mjs | Prompt enhancement | Yes |
-| skill.mjs | Skill-scoped hooks | No |
-| stop.mjs | Conversation end | Yes |
-| subagent.mjs | Agent lifecycle | No |
-
-## Validation Checks
-
-### 1. hooks.json Schema
+## Validation checks
 
 ```bash
-# Validate hooks.json structure
-cat src/hooks/hooks.json | jq '.hooks | keys'
+# Registry parses and lists the events
+jq '.hooks | keys' src/hooks/hooks.json
+
+# Bundles exist (build them with: cd src/hooks && npm run build)
+ls src/hooks/dist/*.mjs
+
+# Run one hook by hand
+echo '{"hook_event_name":"PreToolUse","tool_name":"Bash","tool_input":{"command":"ls"}}' \
+  | node src/hooks/bin/run-hook.mjs pretool/guards
 ```
 
-### 2. Bundle Existence
+## Timing and errors
 
-```bash
-# Check all bundles exist
-ls -la src/hooks/dist/*.mjs
-```
-
-### 3. Async Hook Pattern
-
-Async hooks use fire-and-forget scripts:
-
-```bash
-# 9 fire-and-forget scripts required (updated CC 2.1.47)
-ls src/hooks/bin/*-fire-and-forget.mjs
-```
-
-### 4. Matcher Syntax
-
-Valid matcher patterns:
-
-```json
-{
-  "matcher": "Bash",           // Exact tool name
-  "matcher": "Write|Edit",     // Multiple tools
-  "matcher": "*",              // All tools
-  "matcher": "mcp__*"          // Wildcard prefix
-}
-```
-
-## Debug Mode (Issue #243)
-
-Silent hooks run in detached background processes. Enable debug mode to monitor them.
-
-### Enable Debug Logging
-
-Create `.claude/hooks/debug.json`:
-
-```json
-{
-  "enabled": true,
-  "verbose": false,
-  "includeInput": false,
-  "hookFilters": []
-}
-```
-
-### View Debug Logs
-
-```bash
-# Recent background hook activity
-tail -f .claude/logs/background-hooks.log
-
-# Filter by hook name
-grep "unified-dispatcher" .claude/logs/background-hooks.log
-```
-
-### Hook Metrics
-
-Execution metrics tracked in `.claude/hooks/metrics.json`:
-
-```json
-{
-  "hooks": {
-    "posttool/unified-dispatcher": {
-      "totalRuns": 42,
-      "successCount": 41,
-      "errorCount": 1,
-      "avgDurationMs": 150
-    }
-  }
-}
-```
-
-### PID Tracking
-
-```bash
-# Check for orphaned processes
-for f in .claude/hooks/pids/*.pid; do
-  pid=$(jq -r '.pid' "$f" 2>/dev/null)
-  if [ -n "$pid" ] && ! kill -0 "$pid" 2>/dev/null; then
-    echo "Orphaned: $f"
-    rm "$f"
-  fi
-done
-```
+`run-hook.mjs` appends one row per run to `~/.claude/analytics/hook-timing.jsonl`.
 
 ## Troubleshooting
 
 ### Hook not firing
 
-1. Check matcher pattern matches tool name
-2. Verify bundle exists in dist/
-3. Check hooks.json registration
+1. Check the matcher in `hooks.json` matches the tool name.
+2. Verify the bundle exists in `dist/`.
+3. Run the hook by hand as above and read its output and stderr.
 
-### Hook timing out
+### A guard blocks everything
 
-Default timeout: 120s (bash), 600s (CC 2.1.3+)
-
-### Exit Codes
-
-| Code | Meaning |
-|------|---------|
-| 0 | Success / Allow |
-| 1 | Error (logged, continues) |
-| 2 | Block (stops execution) |
+A guard that cannot run (bundle missing or broken) blocks with exit 2. Rebuild the hooks or reinstall the plugin.

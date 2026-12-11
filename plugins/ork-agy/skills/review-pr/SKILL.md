@@ -394,12 +394,6 @@ Mirrors the `assess` memory_writeback pattern from PR #1889. Closes orchestkit#1
 
 ## Session Integration
 
-### PR Status Enrichment
-
-The `pr-status-enricher` hook automatically detects open PRs at session start and sets:
-- `ORCHESTKIT_PR_URL` -- PR URL for quick reference
-- `ORCHESTKIT_PR_STATE` -- PR state (OPEN, MERGED, CLOSED)
-
 ### Session Resume with PR Context
 
 Sessions are automatically linked when reviewing PRs. Resume later with full context:

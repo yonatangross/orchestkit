@@ -137,9 +137,7 @@ When an agent is spawned, it follows this lifecycle:
                     into the agent's context automatically
                     (CC 2.1.6+ auto-discovery)
                     |
-5. HOOK EXECUTION   Agent-scoped hooks run (PreToolUse, PostToolUse)
-                    Example: block-writes hook prevents read-only
-                    agents from modifying code
+5. HOOK EXECUTION   The session's PreToolUse and PostToolUse hooks apply
                     |
 6. EXECUTION        Agent performs its task using available tools
                     - Reads code, runs commands, analyzes patterns
@@ -152,16 +150,7 @@ When an agent is spawned, it follows this lifecycle:
 
 ### Agent-Scoped Hooks
 
-Some agents define their own hooks in the frontmatter. These run only when that specific agent is active:
-
-```yaml
-hooks:
-  PreToolUse:
-    - matcher: "Write|Edit"
-      command: "${CLAUDE_PLUGIN_ROOT}/hooks/bin/run-hook.mjs agent/block-writes"
-```
-
-This pattern is used by read-only agents like `security-auditor`, `debug-investigator`, `code-quality-reviewer`, and `system-design-reviewer` to prevent them from modifying code. The `deployment-manager` uses a different hook (`deployment-safety-check`) to validate commands before execution.
+OrchestKit ships none: Claude Code ignores `hooks:` in the frontmatter of a plugin's agents. Read-only agents are limited by their `tools` list.
 
 ## The <Count k="agents" /> Agents by Category
 

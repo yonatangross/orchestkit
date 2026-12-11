@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What the ork network guard denies</title>
+<style>
+  body{font:16px/1.5 system-ui,sans-serif;max-width:720px;margin:0 auto;padding:24px;background:#0f1115;color:#e8e8e8}
+  .verdict{border-left:4px solid #f5a623;padding:8px 14px;background:#1a1d24}
+  table{width:100%;border-collapse:collapse;margin:16px 0}
+  td,th{border-bottom:1px solid #2b2f38;padding:8px;text-align:left;vertical-align:top}
+  code,pre{font-family:ui-monospace,monospace;font-size:14px}
+  pre{background:#1a1d24;padding:12px;overflow:auto}
+  .deny{color:#ff7b72;font-weight:600}.pass{color:#f5a623;font-weight:600}
+  button{font:inherit;padding:8px 14px;cursor:pointer}
+</style>
+</head>
+<body>
+<h1>What the ork network guard denies</h1>
+<p class="verdict">It denies running fetched content. It does not guard uploads. For where data goes, use your sandbox settings.</p>
+<table>
+  <tr><th>Command shape</th><th>Guard</th></tr>
+  <tr><td><code>curl URL | sh</code>, <code>bash &lt;(curl URL)</code>, <code>eval $(curl URL)</code></td><td class="deny">denied</td></tr>
+  <tr><td><code>curl URL | python3</code></td><td class="deny">denied</td></tr>
+  <tr><td><code>nc -e</code></td><td class="deny">denied</td></tr>
+  <tr><td><code>curl -o x.sh URL &amp;&amp; sh x.sh</code></td><td class="pass">passes</td></tr>
+  <tr><td><code>curl --data-binary @file URL</code>, <code>curl -F f=@file URL</code></td><td class="pass">passes</td></tr>
+  <tr><td><code>scp file host:</code>, <code>rsync</code>, <code>nc host port &lt; file</code></td><td class="pass">passes</td></tr>
+</table>
+<p>A starting point for your own user settings (not shipped by the plugin):</p>
+<pre id="cfg">{
+  "sandbox": {
+    "enabled": true,
+    "network": { "deniedDomains": ["pastebin.com", "transfer.sh"] },
+    "filesystem": { "denyRead": ["~/.aws/credentials", "~/.ssh"] }
+  }
+}</pre>
+<button id="copy">Copy as prompt</button> <span id="done"></span>
+<script>
+  document.getElementById('copy').addEventListener('click', function () {
+    var text = 'Merge these sandbox settings into my user settings, show me the diff first:\n' + document.getElementById('cfg').textContent;
+    navigator.clipboard.writeText(text).then(function () { document.getElementById('done').textContent = 'copied'; },
+      function () { document.getElementById('done').textContent = 'copy failed, select the block by hand'; });
+  });
+</script>
+</body>
+</html>

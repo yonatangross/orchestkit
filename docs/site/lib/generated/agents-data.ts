@@ -37,6 +37,7 @@ export interface Agent {
   model: "fable" | "opus" | "sonnet" | "haiku" | "inherit";
   taskTypes: TaskType[];
   keywords: string[];
+  skills: string[];
   examplePrompts: [string, string];
 }
 
@@ -199,6 +200,9 @@ export const AGENTS: Agent[] = [
       "middleware",
       "service layer"
     ],
+    "skills": [
+      "security-patterns"
+    ],
     "examplePrompts": [
       "Design a REST API for user management with JWT auth",
       "Architect a microservice boundary for the payments domain"
@@ -223,6 +227,9 @@ export const AGENTS: Agent[] = [
       "artifact",
       "cache"
     ],
+    "skills": [
+      "security-patterns"
+    ],
     "examplePrompts": [
       "Set up a GitHub Actions CI pipeline with test matrix and caching",
       "Add security scanning and artifact publishing to the pipeline"
@@ -245,6 +252,10 @@ export const AGENTS: Agent[] = [
       "audit",
       "code review",
       "type-check"
+    ],
+    "skills": [
+      "security-patterns",
+      "testing-unit"
     ],
     "examplePrompts": [
       "Review this PR for code quality and architectural consistency",
@@ -272,6 +283,9 @@ export const AGENTS: Agent[] = [
       "design consistency",
       "alternatives"
     ],
+    "skills": [
+      "component-search"
+    ],
     "examplePrompts": [
       "Audit all React components and recommend 21st.dev alternatives",
       "Track component freshness and identify outdated patterns"
@@ -294,6 +308,9 @@ export const AGENTS: Agent[] = [
       "data pipeline",
       "batch",
       "etl"
+    ],
+    "skills": [
+      ""
     ],
     "examplePrompts": [
       "Build an embedding pipeline with semantic chunking for the knowledge base",
@@ -322,6 +339,9 @@ export const AGENTS: Agent[] = [
       "alembic",
       "index"
     ],
+    "skills": [
+      ""
+    ],
     "examplePrompts": [
       "Design a normalized schema for multi-tenant SaaS",
       "Optimize slow queries with proper indexing strategy"
@@ -347,6 +367,9 @@ export const AGENTS: Agent[] = [
       "systematic root cause analysis",
       "execution path tracing"
     ],
+    "skills": [
+      "fix-issue"
+    ],
     "examplePrompts": [
       "Investigate why the checkout flow fails intermittently",
       "Find the root cause of the memory leak in production"
@@ -368,6 +391,9 @@ export const AGENTS: Agent[] = [
       "canary",
       "feature flag",
       "zero-downtime"
+    ],
+    "skills": [
+      ""
     ],
     "examplePrompts": [
       "Set up blue-green deployment for the API service",
@@ -391,6 +417,10 @@ export const AGENTS: Agent[] = [
       "component library",
       "figma",
       "design governance"
+    ],
+    "skills": [
+      "testing-unit",
+      "component-search"
     ],
     "examplePrompts": [
       "Design a token hierarchy for the multi-brand design system",
@@ -432,6 +462,9 @@ export const AGENTS: Agent[] = [
       "linear",
       "next.js"
     ],
+    "skills": [
+      "testing-unit"
+    ],
     "examplePrompts": [
       "Emulate Stripe hosted checkout with webhook delivery in our integration tests",
       "Capture outgoing Resend emails in a local /inbox for assertions"
@@ -455,6 +488,9 @@ export const AGENTS: Agent[] = [
       "golden dataset",
       "regression",
       "metrics"
+    ],
+    "skills": [
+      ""
     ],
     "examplePrompts": [
       "Run the eval dataset and report quality metrics vs baseline",
@@ -481,6 +517,9 @@ export const AGENTS: Agent[] = [
       "pub/sub",
       "message queue"
     ],
+    "skills": [
+      ""
+    ],
     "examplePrompts": [
       "Design an event-driven order processing pipeline with Kafka",
       "Implement the outbox pattern for reliable event publishing"
@@ -502,6 +541,9 @@ export const AGENTS: Agent[] = [
       "ARIA snapshot",
       "visual regression",
       "accessibility testing"
+    ],
+    "skills": [
+      "expect"
     ],
     "examplePrompts": [
       "Execute this test plan against localhost:3000 using agent-browser",
@@ -526,6 +568,9 @@ export const AGENTS: Agent[] = [
       "lighthouse",
       "rum",
       "render"
+    ],
+    "skills": [
+      ""
     ],
     "examplePrompts": [
       "Improve LCP by optimizing the critical rendering path",
@@ -553,6 +598,10 @@ export const AGENTS: Agent[] = [
       "form",
       "dashboard"
     ],
+    "skills": [
+      "testing-unit",
+      "component-search"
+    ],
     "examplePrompts": [
       "Build a data table component with sorting, filtering, and pagination",
       "Create a multi-step form with Zod validation and optimistic updates"
@@ -575,6 +624,9 @@ export const AGENTS: Agent[] = [
       "stacked pr",
       "recovery",
       "reflog"
+    ],
+    "skills": [
+      ""
     ],
     "examplePrompts": [
       "Rebase the feature branch onto main and resolve conflicts",
@@ -601,6 +653,9 @@ export const AGENTS: Agent[] = [
       "eks",
       "iac"
     ],
+    "skills": [
+      "security-patterns"
+    ],
     "examplePrompts": [
       "Design a Terraform module for the EKS cluster with auto-scaling",
       "Architect the VPC networking for multi-region deployment"
@@ -624,6 +679,9 @@ export const AGENTS: Agent[] = [
       "streaming",
       "token"
     ],
+    "skills": [
+      "security-patterns"
+    ],
     "examplePrompts": [
       "Integrate Claude API with function calling for the support bot",
       "Implement streaming responses with token cost tracking"
@@ -645,6 +703,9 @@ export const AGENTS: Agent[] = [
       "sam",
       "som",
       "competitive landscape"
+    ],
+    "skills": [
+      ""
     ],
     "examplePrompts": [
       "Analyze the competitive landscape for AI code assistants",
@@ -670,6 +731,9 @@ export const AGENTS: Agent[] = [
       "opentelemetry",
       "slo"
     ],
+    "skills": [
+      ""
+    ],
     "examplePrompts": [
       "Set up Prometheus metrics and Grafana dashboards for the API",
       "Define SLOs and create alerting rules for the payment service"
@@ -694,6 +758,9 @@ export const AGENTS: Agent[] = [
       "tts",
       "ocr"
     ],
+    "skills": [
+      ""
+    ],
     "examplePrompts": [
       "Build a document processing pipeline with OCR and vision models",
       "Implement audio transcription with speaker diarization"
@@ -714,6 +781,9 @@ export const AGENTS: Agent[] = [
       "value proposition",
       "build/buy/partner",
       "go/no-go"
+    ],
+    "skills": [
+      ""
     ],
     "examplePrompts": [
       "Evaluate build vs buy for the notification system",
@@ -740,6 +810,9 @@ export const AGENTS: Agent[] = [
       "cprofile",
       "n+1"
     ],
+    "skills": [
+      "testing-unit"
+    ],
     "examplePrompts": [
       "Profile and fix the N+1 query problem in the user dashboard",
       "Optimize memory usage in the batch processing pipeline"
@@ -762,6 +835,9 @@ export const AGENTS: Agent[] = [
       "tag",
       "version",
       "semver"
+    ],
+    "skills": [
+      ""
     ],
     "examplePrompts": [
       "Create a GitHub release for v2.0.0 with auto-generated changelog",
@@ -788,6 +864,9 @@ export const AGENTS: Agent[] = [
       "csrf",
       "secrets"
     ],
+    "skills": [
+      "security-patterns"
+    ],
     "examplePrompts": [
       "Scan the codebase for OWASP Top 10 vulnerabilities",
       "Audit npm dependencies for known CVEs"
@@ -808,6 +887,10 @@ export const AGENTS: Agent[] = [
       "architecture review",
       "scale",
       "implementation plan"
+    ],
+    "skills": [
+      "visualize-plan",
+      "security-patterns"
     ],
     "examplePrompts": [
       "Review the architecture plan for the multi-tenant migration",
@@ -832,6 +915,9 @@ export const AGENTS: Agent[] = [
       "msw",
       "fixture"
     ],
+    "skills": [
+      "testing-unit"
+    ],
     "examplePrompts": [
       "Generate unit tests for the auth service with 90% coverage",
       "Create integration tests for the payment API with MSW mocking"
@@ -852,6 +938,9 @@ export const AGENTS: Agent[] = [
       "browser automation",
       "content extraction",
       "tavily"
+    ],
+    "skills": [
+      ""
     ],
     "examplePrompts": [
       "Research the latest React 19 patterns and document findings",
@@ -876,6 +965,9 @@ export const AGENTS: Agent[] = [
       "checkpoint",
       "rag",
       "multi-agent"
+    ],
+    "skills": [
+      ""
     ],
     "examplePrompts": [
       "Design a LangGraph supervisor workflow for document processing",

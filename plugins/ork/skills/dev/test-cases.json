@@ -106,8 +106,7 @@
       "query": "/ork:expect (after /ork:dev has booted)",
       "expectedBehavior": [
         "Reads .claude/state/dev-stack.json to find baseUrl + agent-browser session",
-        "Reuses existing session named after the branch slug (no second handshake)",
-        "If posttool/ui-change-detector fired before, picks up the route hint"
+        "Reuses existing session named after the branch slug (no second handshake)"
       ]
     }
   ]

@@ -336,10 +336,9 @@ to `deny`.
 ## Related, and the retirement this feeds
 
 `src/hooks/src/pretool/bash/network-egress-guard.ts` is the regex-shaped predecessor
-of `deniedDomains`. It is still live and must stay live: its ASK tier is skipped under
-`bypassPermissions`, which is how sessions on this machine actually run, so it is
-weaker than it looks, but weaker is not nothing. #3322 retires it **after** the
-sandbox is observed firing, not before.
+of `deniedDomains`. It is still live: it denies running fetched content, which no
+network list can judge, and `nc -e`. Its ASK tier for uploads is gone (#3835),
+so for where data goes the settings above are the only control.
 
 Doctor's own account of the gap, including the measured hook-coverage probes, is in
 `${CLAUDE_PLUGIN_ROOT}/skills/doctor/references/settings-posture.md`.

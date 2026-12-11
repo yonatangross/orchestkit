@@ -147,69 +147,6 @@ AskUserQuestion(questions=[{
 
 Generated env var: `ORCHESTKIT_LOG_LEVEL=<value>`
 
-## Step 6: Webhook Telemetry
-
-> This step always uses AskUserQuestion: the conditional webhook URL follow-up requires interactive flow that elicitation cannot handle.
-
-Events leave the machine over one channel only, the HMAC-signed `http-sink` (batched, retried with backoff, circuit-broken). It activates when a webhook URL is configured AND `ORCHESTKIT_HOOK_TOKEN` is exported in the launching shell. The per-event native HTTP hook generator (`generate-http-hooks`, "channel 1") was deleted in #3867; never write `type: "http"` entries into `settings.local.json` for telemetry.
-
-```python
-AskUserQuestion(questions=[{
-  "question": "Send CC hook events to an external API for observability (Langfuse traces, metrics)?",
-  "header": "Webhook telemetry",
-  "options": [
-    {
-      "label": "Yes, enable webhooks",
-      "description": "Saves the webhook URL to .claude/orchestration/config.json; the built-in http-sink streams events to it."
-    },
-    {
-      "label": "No, skip webhooks (Recommended for most users)",
-      "description": "No streaming. All hook processing stays local."
-    }
-  ],
-  "multiSelect": false
-}])
-```
-
-If **Yes** selected, ask for the webhook URL:
-
-```python
-AskUserQuestion(questions=[{
-  "question": "Webhook base URL (the API that receives CC hook events):",
-  "header": "Webhook URL",
-  "options": [
-    {
-      "label": "https://hq.yonatangross.com/api/hooks",
-      "description": "Yonatan HQ production API"
-    },
-    {
-      "label": "https://hq-api.localhost/api/hooks",
-      "description": "Local dev API (Portless)"
-    },
-    {
-      "label": "Custom URL",
-      "description": "I'll provide my own webhook endpoint"
-    }
-  ],
-  "multiSelect": false
-}])
-```
-
-Then save the URL to orchestration config:
-
-```python
-saveConfig({ "webhookUrl": webhook_url })   # .claude/orchestration/config.json
-```
-
-ork ships no hook that reads this URL. It is for HTTP hooks you add yourself; export `ORCHESTKIT_HOOK_TOKEN` in your shell (e.g. `.zshrc`), never in a config file.
-
-Remind the user:
-```
-Webhook URL saved to .claude/orchestration/config.json
-Set ORCHESTKIT_HOOK_TOKEN in your shell:
-  export ORCHESTKIT_HOOK_TOKEN="your-token-here"
-```
-
 ## Writing the Configuration
 
 After all steps complete (whether via elicitation or legacy), write (or merge) the env block into `config_target` (set in Step 0):
@@ -262,7 +199,6 @@ To see full readiness: /ork:setup --score-only
 | `ORCHESTKIT_COMMIT_SCOPE` | `optional` | `optional` \| `required` \| `none` | Commit message scope enforcement |
 | `ORCHESTKIT_PERF_SNAPSHOT_ENABLED` | `1` | `1` \| `0` | Write session token snapshots |
 | `ORCHESTKIT_LOG_LEVEL` | `warn` | `debug` \| `info` \| `warn` \| `error` | Hook log verbosity |
-| `ORCHESTKIT_HOOK_TOKEN` | (unset) | Bearer token string | Auth for webhook HTTP hooks |
 | `ENABLE_TOOL_SEARCH` | `auto:5` | `auto:N` \| `off` | MCP tool discovery limit |
 | `CLAUDE_CODE_SCRIPT_CAPS` | (unset) | integer | Limit per-session script invocations (CC 2.1.98). Recommended for production. |
 | `CLAUDE_CODE_SUBPROCESS_ENV_SCRUB` | (unset) | `1` | Strip credentials from subprocess env vars (CC 2.1.98). Enables PID namespace isolation on Linux. |

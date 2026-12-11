@@ -3,6 +3,8 @@ title: Implement a Feature
 description: "From idea to merged PR with parallel AI agents: a complete walkthrough of the /ork:implement workflow."
 ---
 
+import { AgentSkills } from "@/components/agent-skills";
+
 import { Callout } from 'fumadocs-ui/components/callout';
 import { Files, Folder, File } from 'fumadocs-ui/components/files';
 
@@ -25,8 +27,7 @@ Your team needs JWT-based authentication for a FastAPI backend. The requirements
 | `security-auditor` | Agent | Scans for OWASP vulnerabilities |
 | `code-quality-reviewer` | Agent | Style, patterns, complexity check |
 | `permissions.deny` rules | Operator settings | Deny destructive commands such as `rm -rf /` and edits to `.env` and key files (written by `/ork:setup`, audited by `/ork:doctor`) |
-| `auto-lint` | Hook | Formats code on save |
-| `skill-suggester` | Hook | Injects relevant reference skills |
+| `pretool/guards` | Hook | Blocks secrets in files, destructive commands and running fetched code |
 
 ---
 
@@ -53,11 +54,11 @@ After you select **Backend only**, OrchestKit creates a task plan via `TaskCreat
 
 ### Parallel Agent Execution
 
-| Agent | Model | Skills Injected | Output |
-|---|---|---|---|
-| `backend-system-architect` | opus | api-design, python-backend, security-patterns | Endpoints, middleware, schemas |
-| `test-generator` | sonnet | testing-unit, testing-integration | Unit + integration tests |
-| `security-auditor` | opus | security-patterns | Vulnerability scan, recommendations |
+| Agent | Model | Output |
+|---|---|---|
+| `backend-system-architect` | opus | Endpoints, middleware, schemas |
+| `test-generator` | sonnet | Unit + integration tests |
+| `security-auditor` | opus | Vulnerability scan, recommendations |
 
 All three agents work simultaneously, then **results are merged**. The `backend-system-architect` designs the implementation while `test-generator` writes tests and `security-auditor` reviews the approach for vulnerabilities. No agent waits for another.
 
@@ -157,7 +158,7 @@ Selecting **Full** spawns four parallel agents:
 
 | Agent | Check |
 |---|---|
-| `test-runner` | `pytest -x --tb=short` |
+| main session | `pytest -x --tb=short` |
 | `security-auditor` | OWASP scan + secrets detection |
 | `code-quality-reviewer` | Complexity, style, patterns |
 | `frontend-performance-engineer` | N+1 queries, startup cost |
@@ -250,21 +251,14 @@ Here is what happened invisibly during this workflow.
 
 | Hook | When | What It Did |
 |---|---|---|
-| `skill-suggester` | Step 1 prompt | Detected "JWT" and "authentication" keywords, injected `security-patterns` and `python-backend` reference skills into agent context |
-| `auto-lint` | After each file write | Ran `ruff format` on every Python file the agents created |
-| `security-command-audit` | Step 3 verify | Logged the security scan results to session metrics |
+| `pretool/guards` | Each Bash, Write and Edit call | Checked for secrets, destructive commands and running fetched code |
+| `posttool/secret-handler` | After Read, Bash, Grep and Glob | Masks known secret formats in the output |
 
-### Skills Auto-Injected
+### Skills the agents load
 
-Several reference skills were loaded across the three agents without any explicit invocation:
+From each agent's frontmatter:
 
-- `api-design`: REST endpoint patterns, HTTP status codes
-- `python-backend`: FastAPI, middleware, dependency injection patterns
-- `security-patterns`: OWASP Top 10, defense-in-depth, input validation
-- `testing-unit`: Fixtures, parametrize, mocking, data factories
-- `testing-integration`: API endpoint tests, database tests, contract testing
-- `testing-e2e`: Playwright, page objects, visual regression
-- `database-patterns`: Schema design, migrations, query optimization
+<AgentSkills ids={["backend-system-architect", "test-generator", "security-auditor"]} />
 
 ---
 

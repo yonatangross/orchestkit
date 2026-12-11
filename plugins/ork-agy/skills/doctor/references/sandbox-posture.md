@@ -97,9 +97,9 @@ The starter config above is unaffected: 4 plain hostnames, no IPv6 literal, no p
 Keep it that way, and keep the `denyRead` entries free of a trailing slash (a trailing
 slash silently voided the deny rule before CC 2.1.224).
 
-This pairs with the runtime network-egress guard (#2533): the guard blocks known
-exfil patterns at the policy layer; the sandbox adds a real OS boundary. Neither is
-a substitute for the other. See milestone #160.
+This pairs with the runtime network-egress guard (#2533): the guard denies running
+fetched content and `nc -e`, and does not guard uploads; the sandbox is the OS boundary
+for where data goes and what can be read. See milestone #160.
 
 ## Sub-check 15b: recent sandbox violations (macOS unified log)
 

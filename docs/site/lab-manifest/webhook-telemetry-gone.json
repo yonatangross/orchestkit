@@ -1,0 +1,8 @@
+{
+  "slug": "webhook-telemetry-gone",
+  "source": "docs/docs--remove-webhook-telemetry/webhook-telemetry-gone.html",
+  "title": "Webhook telemetry is gone",
+  "description": "No hook sends session events anywhere since 11.0, and how to clean up the settings an older install left.",
+  "tags": ["hooks", "docs"],
+  "date": "2026-12-11"
+}

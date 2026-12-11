@@ -137,7 +137,7 @@ Offers three install scopes: User-only (recommended, invisible to teammates), Pr
 
 ## Phase 3.5: Project Configuration Wizard
 
-Load details: `Read("references/configure-wizard.md")` for the full 6-step interactive configuration flow (branch strategy, commit scope, perf telemetry, log verbosity, webhook telemetry; step 3, localhost browser, is retired) and env var reference.
+Load details: `Read("references/configure-wizard.md")` for the full interactive configuration flow (branch strategy, commit scope, perf telemetry, log verbosity; step 3, localhost browser, is retired) and env var reference.
 
 > Also reachable directly via `setup --configure` — skips phases 1-3.
 
@@ -183,25 +183,9 @@ If CLAUDE.md > 200 lines and no `.claude/rules/` exist, recommend splitting. Sho
 >
 > **Tip (CC 2.1.90+):** New to Claude Code? Try `/powerup` for interactive lessons with animated demos teaching core features.
 
-## Phase 9: Telemetry & Webhooks
+## Phase 9: Telemetry (removed)
 
-> Previously in `configure`. Now part of setup for single entry point.
-
-Load details: `Read("references/telemetry-setup.md")` for the full configuration flow.
-
-Ask user preference with AskUserQuestion:
-
-| Mode | Events | Auth | Overhead |
-|------|--------|------|----------|
-| **Stream to a webhook** | Analytics events + SessionEnd summaries via the HMAC-signed `http-sink` | `ORCHESTKIT_HOOK_TOKEN` | Batched, async |
-| **Skip** | No telemetry | none | None |
-
-If streaming selected:
-1. Ask for webhook URL
-2. Save `webhookUrl` to `.claude/orchestration/config.json`
-3. Remind about `ORCHESTKIT_HOOK_TOKEN` env var
-
-The per-event native HTTP hook generator (channel 1) was deleted in #3867; nothing writes `type: "http"` entries into `settings.local.json`.
+OrchestKit 11.0 removed webhook telemetry: no hook reads `webhookUrl` or `ORCHESTKIT_HOOK_TOKEN`, and nothing sends session events anywhere.
 
 ## Phase 10: Optional Integrations
 
@@ -257,7 +241,6 @@ Both are session-scoped trial paths; for permanent install, use the standard `/p
 | `--configure` | Jump directly to Phase 3.5: project configuration wizard |
 | `--score-only` | Show current readiness score (Phase 6 only) |
 | `--plan-only` | Show improvement plan (Phase 7 only) |
-| `--telemetry` | Jump to Phase 9: telemetry/webhook setup |
 | `--preset` | Apply a preset (complete/standard/lite/hooks-only/monorepo) |
 
 ## Presets (via --preset)
@@ -284,7 +267,6 @@ Load on demand with `Read("references/<file>")`:
 | `safety-check.md` | Phase 3: Install scope and conflict detection |
 | `configure-wizard.md` | Phase 3.5: 6-step interactive project config |
 | `claude-md-health.md` | Phase 7b: CLAUDE.md modular structure analysis |
-| `telemetry-setup.md` | Phase 9: Webhook/telemetry configuration |
 | `integrations.md` | Phase 10: CC version settings |
 | `presets.md` | Preset definitions and skill/agent matrices |
 

@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Which ork hooks run since 11.0</title>
+<style>
+  body{font:16px/1.5 system-ui,sans-serif;max-width:720px;margin:0 auto;padding:24px;background:#0f1115;color:#e8e8e8}
+  .verdict{border-left:4px solid #f5a623;padding:8px 14px;background:#1a1d24}
+  table{width:100%;border-collapse:collapse;margin:16px 0}
+  td,th{border-bottom:1px solid #2b2f38;padding:8px;text-align:left;vertical-align:top}
+  code{font-family:ui-monospace,monospace;font-size:14px}
+  button{font:inherit;padding:8px 14px;cursor:pointer}
+</style>
+</head>
+<body>
+<h1>Which ork hooks run since 11.0</h1>
+<p class="verdict">Guards, secret masking and a session handoff. No hook suggests memory, formats code or injects skills.</p>
+<table id="hooks">
+  <tr><th>When</th><th>What it does</th></tr>
+  <tr><td>Before Bash, Write, Edit</td><td><code>pretool/guards</code>: secrets, destructive commands, running fetched code</td></tr>
+  <tr><td>MCP form</td><td>declines requests for secrets</td></tr>
+  <tr><td>After a tool</td><td>masks secrets, redacts and truncates MCP results</td></tr>
+  <tr><td>Session start, end, compact, stop</td><td>short handoff file</td></tr>
+  <tr><td>During review-pr</td><td>keeps the review to its write paths and requested posts</td></tr>
+</table>
+<button id="copy">Copy as prompt</button> <span id="done"></span>
+<script>
+  document.getElementById('copy').addEventListener('click', function () {
+    var text = 'Check my docs and notes for ork hooks that no longer run. The hooks that do run:\n' + document.getElementById('hooks').innerText;
+    navigator.clipboard.writeText(text).then(function () { document.getElementById('done').textContent = 'copied'; },
+      function () { document.getElementById('done').textContent = 'copy failed, select the table by hand'; });
+  });
+</script>
+</body>
+</html>

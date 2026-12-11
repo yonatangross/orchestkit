@@ -25,8 +25,6 @@ Writes go to `.claude/settings.json` for a normal project, or `src/settings/ork.
 | `ORCHESTKIT_PERF_SNAPSHOT_ENABLED` | `1` | Write session token snapshots |
 | `ORCHESTKIT_LOG_LEVEL` | `warn` | Hook log verbosity (`debug`, `info`, `warn`, `error`) |
 
-Optional webhook: the wizard can save a URL to `.claude/orchestration/config.json`. Events leave the machine only when that URL is set **and** `ORCHESTKIT_HOOK_TOKEN` is exported in the launching shell. Do not put the token in a config file. Skip webhooks unless you run your own collector.
-
 Re-run: `/ork:setup --configure`. Score only: `/ork:setup --score-only`.
 
 ## Environment Variables

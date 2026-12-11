@@ -222,7 +222,7 @@ export const RELATED_GRAPH: RelatedGraphData = {
       "inbound": 0
     },
     "/docs/guides/ask-fallback": {
-      "title": "AskUserQuestion picker fallback (ORK_ASK_FALLBACK=text)",
+      "title": "AskUserQuestion picker fallback (ORK_ASK_FALLBACK removed)",
       "inbound": 1
     },
     "/docs/guides/cc-adoption": {
@@ -586,7 +586,7 @@ export const RELATED_GRAPH: RelatedGraphData = {
       "inbound": 1
     },
     "/docs/reference/skills/configure/references/http-hooks": {
-      "title": "Configure: HTTP Hooks and Streaming Telemetry (CC 2.1.63+)",
+      "title": "Configure: HTTP Hooks and Webhook Telemetry (removed)",
       "inbound": 1
     },
     "/docs/reference/skills/configure/references/mcp-config": {
@@ -595,7 +595,7 @@ export const RELATED_GRAPH: RelatedGraphData = {
     },
     "/docs/reference/skills/configure/references/operator-scope-settings": {
       "title": "Configure: Operator-Scope Settings",
-      "inbound": 1
+      "inbound": 3
     },
     "/docs/reference/skills/configure/references/presets": {
       "title": "Configure: Preset Definitions",
@@ -1295,9 +1295,12 @@ export const RELATED_GRAPH: RelatedGraphData = {
     ],
     "/docs/hooks/memory-hooks": [],
     "/docs/hooks/overview": [
-      "/docs/hooks/safety-hooks"
+      "/docs/hooks/safety-hooks",
+      "/docs/reference/skills/configure/references/operator-scope-settings"
     ],
-    "/docs/hooks/safety-hooks": [],
+    "/docs/hooks/safety-hooks": [
+      "/docs/reference/skills/configure/references/operator-scope-settings"
+    ],
     "/docs/hooks/spotlights/memory-validator": [
       "/docs/hooks/overview"
     ],

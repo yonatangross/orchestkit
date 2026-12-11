@@ -114,7 +114,7 @@ survives in `references/request-context-pattern.md` and sanitized audit logging 
 
 ### `sandbox.network.deniedDomains` (CC 2.1.113+)
 
-Network-layer blocklist enforced before Bash/WebFetch egress — pair with the hook-layer `DENY_PATTERNS` for defense in depth. Settings example:
+Network-layer blocklist that Claude Code enforces for sandboxed Bash and WebFetch. No ork hook blocks hosts or uploads, so this setting is the control. Settings example:
 
 ```json
 "sandbox": {
@@ -124,7 +124,7 @@ Network-layer blocklist enforced before Bash/WebFetch egress — pair with the h
 }
 ```
 
-Wildcards supported (`*.example.com`, `evil.com/*/malicious/*`). Plugins ship a baseline list in `src/settings/ork.settings.json`; project settings can extend it. Use for: prompt-injection exfil sinks, known-bad registries, paste services that bypass audit.
+Wildcards supported (`*.example.com`, `evil.com/*/malicious/*`). ork ships **no** `deniedDomains` baseline: set it in your user or managed settings (a staged block is in the configure skill, `references/operator-scope-settings.md`). Use for: prompt-injection exfil sinks, known-bad registries, paste services that bypass audit.
 
 ### `sandbox.credentials` (CC 2.1.187+)
 

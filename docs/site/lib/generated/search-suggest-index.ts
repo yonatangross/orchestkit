@@ -116,7 +116,6 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "Define Clear Task Boundaries",
       "Include an Integration Section",
       "Specify Output Format",
-      "Full Agent Template",
       "Task Boundaries",
       "Boundaries",
       "Resource Scaling",
@@ -217,7 +216,7 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "Step 5: Create the Pull Request",
       "Behind the Scenes",
       "Hooks That Fired",
-      "Skills Auto-Injected",
+      "Skills the agents load",
       "Tips"
     ]
   },
@@ -243,7 +242,7 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "How the Review Diff is Distributed",
       "Hooks That Fired",
       "Security Severity Levels",
-      "Skills Auto-Injected",
+      "Skills the agents load",
       "Tips"
     ]
   },
@@ -329,10 +328,7 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "Step 6: Run Security Tests in CI",
       "Behind the Scenes",
       "Hooks That Fire During the Audit",
-      "Skills Auto-Injected",
-      "How the Agents Collaborate",
-      "The Severity Classification",
-      "Security Scan Commands Used",
+      "Skills the agents load",
       "Tips",
       "Next Steps"
     ]
@@ -351,9 +347,6 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "Step 4: Verify Memory System Health",
       "Step 5: Visualize Your Knowledge Graph",
       "Behind the Scenes",
-      "On Session Start",
-      "On MCP Memory Calls",
-      "On Stop (after every assistant turn)",
       "The Write Path",
       "Entity and Relation Extraction",
       "Tips",
@@ -705,14 +698,10 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
   },
   {
     "url": "/docs/guides/ask-fallback",
-    "title": "AskUserQuestion picker fallback (ORK_ASK_FALLBACK=text)",
+    "title": "AskUserQuestion picker fallback (ORK_ASK_FALLBACK removed)",
     "headings": [
-      "When to use this",
-      "How to enable",
-      "Example interaction",
-      "How to disable",
-      "Implementation",
-      "Related"
+      "What happened to ORKASKFALLBACK",
+      "If the picker stalls"
     ]
   },
   {
@@ -964,7 +953,6 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "Manual Editing",
       "The Survivability Guarantee",
       "Relationship to Other Tiers",
-      "Hooks Involved",
       "Troubleshooting",
       "Decisions Not Appearing in MEMORY.md",
       "MEMORY.md Growing Too Large",
@@ -984,7 +972,6 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "On Agent Spawn",
       "The Write Path",
       "Explicit Storage",
-      "Suggested Capture",
       "Entity and Relation Extraction",
       "Memory Fabric: Unified Search",
       "Memory Health",
@@ -3235,8 +3222,7 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "Step 5: Configure MCPs (Optional)",
       "Steps 6-9: CC Version-Specific Settings",
       "CC 2.1.119: prUrlTemplate (M122)",
-      "Step 10: Webhook & Telemetry Configuration",
-      "If \"Stream to a webhook\"",
+      "Step 10: Webhook Telemetry (removed)",
       "Step 10b: Record Skill Results (Optional, Off By Default)",
       "Step 11: Preview & Save",
       "Operator-Scope Settings",
@@ -3391,15 +3377,10 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
   },
   {
     "url": "/docs/reference/skills/configure/references/http-hooks",
-    "title": "Configure: HTTP Hooks and Streaming Telemetry (CC 2.1.63+)",
+    "title": "Configure: HTTP Hooks and Webhook Telemetry (removed)",
     "headings": [
-      "Why channel 1 died",
-      "The one channel that ships: http-sink",
-      "Quick Start",
-      "CC constraint: no env var placeholders in url",
-      "Leftover channel-1 entries",
-      "Security",
-      "Disabling"
+      "Clean up an older install",
+      "If you write your own HTTP hook"
     ]
   },
   {
@@ -4287,25 +4268,12 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
     "url": "/docs/reference/skills/doctor/references/hook-validation",
     "title": "Doctor: Hook Validation",
     "headings": [
-      "Overview",
-      "Hook Architecture",
-      "Platform Support",
-      "Hook Categories",
-      "Bundle Structure",
-      "Validation Checks",
-      "1. hooks.json Schema",
-      "2. Bundle Existence",
-      "3. Async Hook Pattern",
-      "4. Matcher Syntax",
-      "Debug Mode (Issue #243)",
-      "Enable Debug Logging",
-      "View Debug Logs",
-      "Hook Metrics",
-      "PID Tracking",
+      "What runs",
+      "Validation checks",
+      "Timing and errors",
       "Troubleshooting",
       "Hook not firing",
-      "Hook timing out",
-      "Exit Codes"
+      "A guard blocks everything"
     ]
   },
   {
@@ -6614,7 +6582,6 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "Phase 6: Submit Review (only with --post)",
       "Phase 8c: Verdict KG writeback (signal-fired, optional)",
       "Session Integration",
-      "PR Status Enrichment",
       "Session Resume with PR Context",
       "Task Metrics",
       "Conventional Comments",
@@ -6969,7 +6936,7 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "Phase 7: Improvement Plan",
       "Phase 7b: CLAUDE.md Health Check",
       "Post-Setup",
-      "Phase 9: Telemetry & Webhooks",
+      "Phase 9: Telemetry (removed)",
       "Phase 10: Optional Integrations",
       "Monorepo Sparse Paths (CC 2.1.76+)",
       "Multi-Directory Plugin Seeding (CC 2.1.79+)",
@@ -6979,7 +6946,7 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "References",
       "CC --channels + console auth (2.1.128+)",
       "Related Skills",
-      "Rules (5)",
+      "Rules (4)",
       "Never overwrite existing CLAUDE.md without user confirmation: HIGH",
       "Existing Config Preservation",
       "Problem",
@@ -6994,10 +6961,7 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "Verify detected stack matches actual project files before applying presets: HIGH",
       "Stack Detection Validation",
       "Problem",
-      "Require explicit opt-in before enabling any telemetry or analytics: HIGH",
-      "Telemetry Consent Gate",
-      "Problem",
-      "References (9)",
+      "References (8)",
       "Claude Md Health",
       "When to Run",
       "Analysis Steps",
@@ -7018,7 +6982,6 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "Step 3: Local Dev Browser Access (no question)",
       "Step 4: Performance Telemetry",
       "Step 5: Log Verbosity",
-      "Step 6: Webhook Telemetry",
       "Writing the Configuration",
       "Configuration Summary",
       "Env Var Quick Reference",
@@ -7044,12 +7007,7 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "Stack Skill Mapping",
       "Language/Framework Mapping",
       "MCP Recommendation Matrix",
-      "Custom Skill Suggestions",
-      "Telemetry Setup",
-      "Channel Architecture",
-      "AskUserQuestion Prompt",
-      "If Streaming",
-      "Security Notes"
+      "Custom Skill Suggestions"
     ]
   },
   {
@@ -8057,7 +8015,7 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "Composition Patterns",
       "Pattern 1: Direct Command",
       "Pattern 2: Command + Parallel Agents",
-      "Pattern 3: Hook Auto-Suggestion",
+      "Pattern 3: Plain Prompt",
       "Pattern 4: Agent Cascade",
       "/ork:implement vs. Manual Prompting",
       "Cost and Context Tradeoffs",
@@ -8069,7 +8027,6 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "Skills That Set Boundaries",
       "Debugging Composition Issues",
       "\"Claude did not use the pattern from skill X\"",
-      "\"Too many skills are being suggested\"",
       "What's Next"
     ]
   },
@@ -8268,7 +8225,6 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "Can I create my own agents?",
       "Hooks",
       "How many hooks are there?",
-      "What are fire-and-forget hooks?",
       "Can I disable a specific hook?",
       "Memory",
       "Which memory tiers need setup?",
@@ -8300,7 +8256,6 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "Bundle Not Found",
       "Timeout",
       "Isolating a Hook",
-      "Fire-and-Forget Hooks",
       "Debugging Checklist"
     ]
   },
