@@ -61,14 +61,14 @@ BLAST RADIUS: memory-writer.ts
 
 memory-writer.ts (CHANGED)
 ├── stop/auto-remember-continuity.ts     (direct dependent)
-│   ├── stop/unified-dispatcher.ts       (transitive)
+│   ├── stop/report-dispatcher.ts       (transitive)
 │   │   └── hooks.json                   (config entry)
 │   └── stop/session-patterns.ts         (transitive)
 ├── stop/session-profile-aggregator.ts   (direct dependent)
-├── subagent-stop/unified-dispatcher.ts  (direct dependent)
+├── subagent-stop/report-dispatcher.ts  (direct dependent)
 ├── skill/decision-processor.ts          (direct dependent)
-│   └── skill/unified-dispatcher.ts      (transitive)
-└── lifecycle/pre-compact-guard.ts       (direct dependent)
+│   └── skill/report-dispatcher.ts      (transitive)
+└── lifecycle/session-guard.ts       (direct dependent)
 
 Direct: 5 files  |  Transitive: 3 files  |  Total: 8 files
 ```

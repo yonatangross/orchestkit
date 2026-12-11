@@ -1,0 +1,8 @@
+{
+  "slug": "hooks-that-run",
+  "source": "docs/fix--docs-deleted-hooks/hooks-that-run.html",
+  "title": "Which hooks run since 11.0",
+  "description": "The ork hooks that are still registered after the 11.0 cut, and what each one does.",
+  "tags": ["hooks", "docs"],
+  "date": "2026-12-11"
+}

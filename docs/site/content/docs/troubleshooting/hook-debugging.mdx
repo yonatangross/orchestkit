@@ -54,15 +54,14 @@ Example hook entry:
 
 ```json
 {
-  "event": "PreToolUse",
+  "matcher": "Bash|Write|Edit",
   "hooks": [
     {
       "type": "command",
       "command": "node",
-      "timeout": 15,
       "args": [
         "${CLAUDE_PLUGIN_ROOT}/hooks/bin/run-hook.mjs",
-        "pretool/bash/sync-bash-dispatcher"
+        "pretool/guards"
       ]
     }
   ]
@@ -74,8 +73,8 @@ Example hook entry:
 You can test a hook in isolation by calling it with a mock input:
 
 ```bash
-echo '{"event":"PreToolUse","tool_name":"Bash","tool_input":{"command":"ls"}}' | \
-  node src/hooks/bin/run-hook.mjs pretool/bash/sync-bash-dispatcher
+echo '{"hook_event_name":"PreToolUse","tool_name":"Bash","tool_input":{"command":"ls"}}' | \
+  node src/hooks/bin/run-hook.mjs pretool/guards
 ```
 
 The hook should return a JSON object. If it throws an error, the issue is in the hook code itself.

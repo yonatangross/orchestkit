@@ -1,7 +1,6 @@
 {
   "docs/site/content/docs/agents/choosing-an-agent.mdx": 3,
   "docs/site/content/docs/agents/multi-agent-patterns.mdx": 14,
-  "docs/site/content/docs/cookbook/implement-feature.mdx": 1,
   "docs/site/content/docs/cookbook/review-pr.mdx": 4,
   "docs/site/content/docs/cookbook/roles/ai-engineer.mdx": 2,
   "docs/site/content/docs/cookbook/roles/backend-developer.mdx": 2,
@@ -19,7 +18,6 @@
   "docs/site/content/docs/getting-started/installation.mdx": 1,
   "docs/site/content/docs/getting-started/skills-sh.mdx": 1,
   "docs/site/content/docs/getting-started/superpowers.mdx": 1,
-  "docs/site/content/docs/guides/ask-fallback.mdx": 2,
   "docs/site/content/docs/guides/cc-adoption.mdx": 1,
   "docs/site/content/docs/guides/orchestkit-on-pi-codex-cursor.mdx": 6,
   "docs/site/content/docs/hooks/writing-hooks.mdx": 2,

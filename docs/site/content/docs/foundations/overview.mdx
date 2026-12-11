@@ -28,7 +28,7 @@ When you type a prompt, OrchestKit works in three layers:
   <Step>
     ### Hooks (<Count k="hooks" />) fire automatically
 
-    Security gates, auto-lint, and memory injection run on every action; you never invoke them directly.
+    Guards check Bash, Write and Edit calls, and secrets in tool output are masked; you never invoke them directly.
   </Step>
   <Step>
     ### Agents (<Count k="agents" />) activate from keywords

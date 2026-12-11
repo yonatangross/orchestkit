@@ -60,7 +60,7 @@ function slugPart(value: string): string {
 
 /**
  * The anchor id of one hook row on its event page. Matcher and script keep it
- * unique inside the page (webhook-forwarder is registered under many matchers).
+ * unique inside the page (one script can be registered under several matchers).
  * Phase 3 writes the same id into the generated tables.
  */
 export function hookAnchorId(

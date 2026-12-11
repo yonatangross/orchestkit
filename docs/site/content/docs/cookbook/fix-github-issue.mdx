@@ -298,8 +298,8 @@ Phases 3-5 run in parallel during the analysis step. Phases 7-9 run sequentially
 
 | Hook | When | What It Did |
 |---|---|---|
-| `skill-suggester` | Issue fetched | Detected "Safari" and "login" keywords, injected `pwa-patterns` and `auth-patterns` skills |
-| `auto-lint` | After fix written | Formatted the changed Python files with `ruff format` |
+| `pretool/guards` | Each Bash, Write and Edit call | Checked for secrets, destructive commands and running fetched code |
+| `posttool/secret-handler` | After Read and Bash | Masks known secret formats in the output |
 
 ### Memory Made This Faster
 

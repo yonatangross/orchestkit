@@ -25,8 +25,7 @@ Your team needs JWT-based authentication for a FastAPI backend. The requirements
 | `security-auditor` | Agent | Scans for OWASP vulnerabilities |
 | `code-quality-reviewer` | Agent | Style, patterns, complexity check |
 | `permissions.deny` rules | Operator settings | Deny destructive commands such as `rm -rf /` and edits to `.env` and key files (written by `/ork:setup`, audited by `/ork:doctor`) |
-| `auto-lint` | Hook | Formats code on save |
-| `skill-suggester` | Hook | Injects relevant reference skills |
+| `pretool/guards` | Hook | Blocks secrets in files, destructive commands and running fetched code |
 
 ---
 
@@ -250,13 +249,12 @@ Here is what happened invisibly during this workflow.
 
 | Hook | When | What It Did |
 |---|---|---|
-| `skill-suggester` | Step 1 prompt | Detected "JWT" and "authentication" keywords, injected `security-patterns` and `python-backend` reference skills into agent context |
-| `auto-lint` | After each file write | Ran `ruff format` on every Python file the agents created |
-| `security-command-audit` | Step 3 verify | Logged the security scan results to session metrics |
+| `pretool/guards` | Each Bash, Write and Edit call | Checked for secrets, destructive commands and running fetched code |
+| `posttool/secret-handler` | After Read and Bash | Masks known secret formats in the output |
 
-### Skills Auto-Injected
+### Skills the agents load
 
-Several reference skills were loaded across the three agents without any explicit invocation:
+Each agent lists reference skills in its frontmatter, so they load with it:
 
 - `api-design`: REST endpoint patterns, HTTP status codes
 - `python-backend`: FastAPI, middleware, dependency injection patterns

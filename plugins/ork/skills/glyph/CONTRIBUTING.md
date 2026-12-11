@@ -76,17 +76,6 @@ new visual style. Reviewers will reject sets that overlap the existing five.
    review the diff, and commit.
 5. No version bump needed — patterns are renderer features, not tokens.
 
-## Adding a lint rule (`src/hooks/src/quality/ascii-lint.ts`)
-
-1. Decide classification: NORMATIVE (correctness) vs ADVISORY (taste).
-   See `designs/ascii-design-system.md` §A.3.
-2. Default severity = `warn` (D3 locked). Only NORMATIVE rules are
-   eligible to ratchet to `block` in a future PR after 30d of data.
-3. Provide a per-rule disable comment (`// ascii-lint-disable: <name>`).
-4. Add a unit test fixture in `tests/fixtures/ascii/` covering both
-   pass and fail cases.
-5. Update the lint table in `designs/ascii-design-system.md` §A.3.
-
 ## Versioning
 
 `tokens.json` carries semver `MAJOR.MINOR.PATCH`:

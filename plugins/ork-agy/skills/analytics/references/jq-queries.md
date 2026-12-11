@@ -103,7 +103,7 @@ Example output — note there is deliberately no Avg Duration or Top Model colum
 ## Routing Analysis (SQLite)
 
 The coordination DB (`~/.local/state/orchestkit/sessions.db`, populated by the
-skill-tracker hook since 2026-07-10) ships a `routing_edge` view (migration 003):
+skill-tracker hook from 2026-07-10 until that hook was removed in 11.0, so it no longer grows) ships a `routing_edge` view (migration 003):
 for each `/ork:auto` or `/hq-ext:auto` invocation, the next skill invoked in the
 same session **within 120 seconds** is treated as the route taken. No jq needed.
 

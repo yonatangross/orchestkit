@@ -222,7 +222,7 @@ export const RELATED_GRAPH: RelatedGraphData = {
       "inbound": 0
     },
     "/docs/guides/ask-fallback": {
-      "title": "AskUserQuestion picker fallback (ORK_ASK_FALLBACK=text)",
+      "title": "AskUserQuestion picker fallback (ORK_ASK_FALLBACK removed)",
       "inbound": 1
     },
     "/docs/guides/cc-adoption": {

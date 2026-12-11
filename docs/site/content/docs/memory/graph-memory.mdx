@@ -155,9 +155,7 @@ No hook reads the graph on its own. Reads happen when Claude calls the graph MCP
 
 ## Hooks That Write to the Graph
 
-| Hook | Lifecycle | What It Does |
-|---|---|---|
-| `session-summary` | `stop` | Suggests graph entity capture via `additionalContext` for sessions with 20+ tool calls |
+No hook writes to the graph. Claude writes to it when you run `/ork:memory remember`.
 
 ## Agent Domain Mapping
 
