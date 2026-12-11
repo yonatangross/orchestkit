@@ -194,8 +194,8 @@ export default function PrivacyPage() {
 				<li>
 					Only if you set <code>ORK_HEADROOM_REVERSIBLE=1</code> (off by
 					default): the redacted text of a truncated MCP result, under{" "}
-					<code>~/.claude/state/orchestkit/headroom/</code>, deleted after 24
-					hours, the next time a hook runs.
+					<code>~/.claude/state/orchestkit/headroom/</code>, deleted after 7
+					days, the next time a hook runs.
 				</li>
 				<li>
 					A debug log of the hooks under <code>~/.claude/logs/</code>.

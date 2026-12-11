@@ -13,8 +13,8 @@ const HOUR_MS = 60 * 60 * 1000;
 
 /** Full tool results with credentials that older versions wrote under the session temp dir. Nothing writes them now. */
 export const SECRET_STASH_MAX_AGE_MS = HOUR_MS;
-/** The opt-in reversible stash (ORK_HEADROOM_REVERSIBLE=1): redacted results, read back within a session. */
-export const HEADROOM_MAX_AGE_MS = 24 * HOUR_MS;
+/** The opt-in reversible stash (ORK_HEADROOM_REVERSIBLE=1): redacted results. Seven days: a long session still reads its pointers. */
+export const HEADROOM_MAX_AGE_MS = 7 * 24 * HOUR_MS;
 /** How often a sweep runs. */
 export const SWEEP_EVERY_MS = HOUR_MS;
 

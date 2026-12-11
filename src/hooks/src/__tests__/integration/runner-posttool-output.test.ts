@@ -280,14 +280,14 @@ describe('the MCP output transform, through the real runner', CASE_TIMEOUT, () =
   });
 
   // The deletion path: any hook run sweeps, at most once an hour. Secret stashes older versions left behind go after one
-  // hour, the opt-in reversible stash after 24 hours.
+  // hour, the opt-in reversible stash after 7 days.
   it('a hook run deletes old secret stashes and expired headroom files, and keeps fresh and unrelated files', () => {
     const c = mkCase();
     const oldSecret = seed(join(c.tmp, 'claude-session-old', 'headroom', 'aaaaaaaaaaaa.txt'), 2);
     const freshSecret = seed(join(c.tmp, 'claude-session-live', 'headroom', 'bbbbbbbbbbbb.txt'), 0.1);
     const unrelated = seed(join(c.tmp, 'claude-session-old', 'notes.txt'), 200);
-    const oldStash = seed(join(headroomDir(c), 'cccccccccccc.txt'), 25);
-    const freshStash = seed(join(headroomDir(c), 'dddddddddddd.txt'), 1);
+    const oldStash = seed(join(headroomDir(c), 'cccccccccccc.txt'), 8 * 24);
+    const freshStash = seed(join(headroomDir(c), 'dddddddddddd.txt'), 6 * 24);
 
     run(c, 'posttool/secret-handler', { tool_name: 'Read', tool_response: 'nothing here' });
 
@@ -308,7 +308,7 @@ describe('the MCP output transform, through the real runner', CASE_TIMEOUT, () =
   it('sweeps at most once an hour', () => {
     const c = mkCase();
     run(c, 'posttool/secret-handler', { tool_name: 'Read', tool_response: 'nothing here' });
-    const late = seed(join(headroomDir(c), 'ffffffffffff.txt'), 48);
+    const late = seed(join(headroomDir(c), 'ffffffffffff.txt'), 9 * 24);
     run(c, 'posttool/secret-handler', { tool_name: 'Read', tool_response: 'nothing here' });
     expect(existsSync(late)).toBe(true);
   });

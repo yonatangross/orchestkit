@@ -118,7 +118,7 @@ describe("/privacy names the first-party stream", () => {
 		const t = pageText();
 		expect(t).toContain("looks like it carries a credential is never written to disk");
 		expect(t).toContain("deletes those files once they are an hour old");
-		expect(t).toContain("deleted after 24 hours");
+		expect(t).toContain("deleted after 7 days");
 		expect(t).not.toContain("the full text is kept in an owner only file");
 	});
 

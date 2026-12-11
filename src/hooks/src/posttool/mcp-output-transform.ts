@@ -325,7 +325,7 @@ function truncateOutput(
   // write throws (disk full, perms), fall through to lossy truncation rather than
   // failing the hook — a result is always returned.
   //
-  // Secret-bearing results never reach this branch. The stash is deleted after 24 hours (bin/retention.mjs).
+  // Secret-bearing results never reach this branch. The stash is deleted after 7 days (bin/retention.mjs).
   if (headroomReversibleEnabled()) {
     try {
       const { hash, path } = stashOriginal(text);

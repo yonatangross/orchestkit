@@ -15,7 +15,7 @@
  *  - Hash is computed over the POST-redaction text so PII never lands on disk —
  *    callers MUST pass already-redacted content.
  *  - Lives under ~/.claude/state/orchestkit/headroom (NOT the repo tree), so no
- *    .gitignore is needed. bin/retention.mjs deletes a stash after 24 hours.
+ *    .gitignore is needed. bin/retention.mjs deletes a stash after 7 days.
  *  - Pure module: no logging, no hook deps. The hook (PR-2) owns wiring + logging.
  *
  * Retrieve side is intentionally absent: Claude already has the `Read` tool, so
