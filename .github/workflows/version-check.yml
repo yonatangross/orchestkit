@@ -46,6 +46,7 @@ jobs:
         id: check_required
         env:
           BRANCH_NAME: ${{ github.head_ref }}
+          PR_AUTHOR: ${{ github.event.pull_request.user.login }}
         run: |
           # Skip the version check for branches release-please or Dependabot
           # own. The pattern lives in ONE file shared with bin/git-hooks/pre-push
@@ -57,6 +58,17 @@ jobs:
           if [[ -z "${VERSION_SKIP_PATTERN:-}" ]]; then
             echo "::error::VERSION_SKIP_PATTERN is empty; scripts/ci/version-skip-pattern.sh must define it"
             exit 1
+          fi
+          # renovate[bot] owns the trees Dependabot no longer does (#5748) and,
+          # like Dependabot, never carries a version bump. Keyed on the author
+          # login from the event payload (a human cannot set it) AND Renovate's
+          # renovate/ branch, so neither alone stands the gate down
+          # (tests/ci/test-renovate-bot-gates.sh). Not in the shared pattern:
+          # the pre-push hook has no login to check.
+          if [[ "${PR_AUTHOR:-}" == "renovate[bot]" && "$BRANCH_NAME" == renovate/* ]]; then
+            echo "skip=true" >> $GITHUB_OUTPUT
+            echo "Skipping version check for $BRANCH_NAME (renovate[bot] dependency update)"
+            exit 0
           fi
           if [[ "$BRANCH_NAME" =~ $VERSION_SKIP_PATTERN ]]; then
             echo "skip=true" >> $GITHUB_OUTPUT
