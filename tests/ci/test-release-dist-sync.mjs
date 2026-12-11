@@ -261,7 +261,9 @@ await check('README is a real description with install, source and 40 words of p
   assert.ok(prose.split(/\s+/).filter((w) => /[A-Za-z0-9]/.test(w)).length >= 40, 'at least 40 words outside code');
   assert.match(t, /^OrchestKit \(`ork`\) is a Claude Code plugin/m, 'opens with what the plugin is');
   assert.ok(t.includes('claude plugin install ork --marketplace yonatangross/orchestkit'), 'install line');
-  assert.ok(t.includes(`${HOME_URL}/issues`) && t.includes('https://orchestkit.dev/privacy'), 'support and privacy links');
+  const lines = t.split('\n');
+  assert.ok(lines.includes(`- Issues and support: ${HOME_URL}/issues`), 'support link line');
+  assert.ok(lines.includes('- Privacy: https://orchestkit.dev/privacy'), 'privacy link line');
   assert.ok(t.includes('orchestkit v1.2.3'), 'names the release it was built from');
 });
 
