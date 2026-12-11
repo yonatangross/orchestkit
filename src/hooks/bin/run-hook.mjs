@@ -17,7 +17,6 @@ import { createHash } from 'node:crypto';
 import { sanitizeOutput } from './output-guard.mjs';
 import { rotateAnalyticsIfNeeded } from './analytics-rotate.mjs';
 import { projectDirFromCwd } from './project-dir.mjs';
-import { sweepIfDue } from './retention.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -731,8 +730,7 @@ function finishInput() {
       // JSON parse error - output error message but continue
       console.log(JSON.stringify({
         continue: true,
-        // A fixed text: JSON.parse's message quotes the input, which can hold a secret.
-        systemMessage: `Hook input parse error: ${err instanceof SyntaxError ? 'input is not valid JSON' : 'the hook could not start'}`,
+        systemMessage: `Hook input parse error: ${err.message}`,
       }));
     }
   }
@@ -1090,7 +1088,5 @@ async function runHook(parsedInput) {
     // back to CLAUDE_SESSION_ID). Pass it through so lifecycle events, which
     // carry session_id only in stdin, are no longer invisible to the census.
     trackHookTriggered(hookName, success, durationMs, projectDir, timing, parsedInput?.session_id, verdict);
-    // Deletes files past their period (bin/retention.mjs), at most once an hour.
-    sweepIfDue();
   }
 }

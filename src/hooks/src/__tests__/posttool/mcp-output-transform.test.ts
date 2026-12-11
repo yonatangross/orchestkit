@@ -7,9 +7,10 @@
  */
 
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vitest';
-import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
+import { chmodSync, existsSync, mkdtempSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
+import { getSessionHeadroomDir, hashContent } from '../../lib/headroom-store.js';
 
 // No module mock: the real lib/common.js output builders run (the transform's result is what
 // the runner would print), and vitest.setup.ts already stubs analytics-buffer for every file.
@@ -41,6 +42,9 @@ describe('posttool/mcp-output-transform', () => {
     // lossy-mode truncation tests into reversible output and see spurious
     // failures. The reversible-mode describe sets it explicitly.
     delete process.env.ORK_HEADROOM_REVERSIBLE;
+    // Same isolation for #3951: an ambient exempt list would silently turn the
+    // redaction assertions above into passthrough ones.
+    delete process.env.ORK_MCP_REDACT_EXEMPT_TOOLS;
   });
 
   // ===========================================================================
@@ -354,80 +358,250 @@ describe('posttool/mcp-output-transform', () => {
       expect(existsSync(headroomDir())).toBe(false);
     });
 
-    test('secret-bearing output is written nowhere, reversible mode or not', () => {
-      const secret = FAKE_AWS_TEMP_KEY_IDS.middleStash;
+    test('secret-bearing output goes to the 0600 session file, NOT the shared stash (#4510)', () => {
+      // A fake token sits in the MIDDLE (the part the stash would persist).
+      const secret = 'AKIAIOSFODNN7EXAMPLE';
+      const sessionId = `mcp-sec-rev-${Date.now()}`;
       const longOutput = `${'G'.repeat(6000)} ${secret} ${'H'.repeat(6000)}`;
-      const result = mcpOutputTransform(createInput({ tool_output: longOutput, session_id: 'mcp-sec-rev' }), testCtx);
-      const output = result.hookSpecificOutput?.updatedToolOutput as string;
+      try {
+        const result = mcpOutputTransform(
+          createInput({ tool_output: longOutput, session_id: sessionId }),
+          testCtx,
+        );
+        const output = result.hookSpecificOutput?.updatedToolOutput as string;
 
-      expect(existsSync(headroomDir())).toBe(false);
-      expect(output).toContain('no copy of the full text was saved');
-      expect(output).not.toContain(secret);
+        // The shared headroom stash is still off-limits for credentials.
+        expect(existsSync(headroomDir())).toBe(false);
+        // Instead the transcript carries a path under the session temp dir.
+        const sessionDir = getSessionHeadroomDir(sessionId);
+        expect(output).toContain(sessionDir);
+        expect(output).not.toContain(secret);
+        const files = readdirSync(sessionDir).filter((f) => f.endsWith('.txt'));
+        expect(files).toHaveLength(1);
+        expect(readFileSync(join(sessionDir, files[0]), 'utf8')).toBe(longOutput);
+      } finally {
+        rmSync(join(tmpdir(), `claude-session-${sessionId}`), { recursive: true, force: true });
+      }
+    });
+
+    test('benign output with token-ish-but-not words still stashes', () => {
+      // "skipper", "ghost" etc. must not trip the narrow secret patterns.
+      const longOutput = `the skipper saw a ghost in ${'J'.repeat(12000)}`;
+      mcpOutputTransform(createInput({ tool_output: longOutput }), testCtx);
+      const files = readdirSync(headroomDir()).filter((f) => f.endsWith('.txt'));
+      expect(files).toHaveLength(1); // not a false positive — stash happened
     });
   });
 
   // ===========================================================================
-  // Secret-bearing results: scrubbed in the transcript, written nowhere
+  // Secret-bearing results (#4510) — 0600 session file, path-only banner
   // ===========================================================================
 
-  describe('secret-bearing results', () => {
-    const sessionDirOf = (sid: string) => join(tmpdir(), `claude-session-${sid}`, 'headroom');
+  describe('secret-bearing results (#4510)', () => {
+    const madeSessions: string[] = [];
+
     const runWithSession = (toolOutput: string) => {
-      const sessionId = `mcp-sec-${Math.random().toString(36).slice(2, 10)}`;
-      return { sessionId, result: mcpOutputTransform(createInput({ tool_output: toolOutput, session_id: sessionId }), testCtx) };
+      const sessionId = `mcp-sec-${madeSessions.length}-${Date.now()}`;
+      madeSessions.push(sessionId);
+      return {
+        sessionId,
+        result: mcpOutputTransform(
+          createInput({ tool_output: toolOutput, session_id: sessionId }),
+          testCtx,
+        ),
+      };
     };
 
-    test('writes no file and says so; the transcript has no token', () => {
+    afterEach(() => {
+      for (const sid of madeSessions.splice(0)) {
+        try {
+          rmSync(join(tmpdir(), `claude-session-${sid}`), { recursive: true, force: true });
+        } catch {
+          // best-effort cleanup
+        }
+      }
+    });
+
+    test('writes a 0600 file matching the original exactly; transcript has path, not token', () => {
       const token = FAKE_AWS_TEMP_KEY_IDS.middleStash;
-      const { sessionId, result } = runWithSession(`${'A'.repeat(1500)} cred=${token} ${'B'.repeat(1500)}`);
+      // >2000 chars, token sits in the discarded middle like X-Amz-Credential.
+      const original = `${'A'.repeat(1500)} cred=${token} ${'B'.repeat(1500)}`;
+      const { sessionId, result } = runWithSession(original);
       const output = result.hookSpecificOutput?.updatedToolOutput as string;
 
-      expect(existsSync(sessionDirOf(sessionId))).toBe(false);
-      expect(output).toContain('no copy of the full text was saved');
+      const dir = getSessionHeadroomDir(sessionId);
+      const files = readdirSync(dir).filter((f) => f.endsWith('.txt'));
+      expect(files).toHaveLength(1);
+      const stashPath = join(dir, files[0]);
+
+      // The banner carries the path, never the token, and is not the lossy notice.
+      expect(output).toContain(stashPath);
       expect(output).not.toContain(token);
+      expect(output).not.toContain('[Result truncated');
+
+      // The file is byte-exact and readable only by the owner.
+      expect(readFileSync(stashPath, 'utf8')).toBe(original);
+      expect(statSync(stashPath).mode & 0o777).toBe(0o600);
+    });
+
+    test('a credential inside the kept head is masked in the transcript but intact in the file', () => {
+      const token = FAKE_AWS_TEMP_KEY_IDS.keptHead;
+      const original = `key=${token} ${'C'.repeat(4000)}`;
+      const { sessionId, result } = runWithSession(original);
+      const output = result.hookSpecificOutput?.updatedToolOutput as string;
+
+      expect(output).not.toContain(token);
+      expect(output).toContain('[REDACTED:credential]');
+
+      const dir = getSessionHeadroomDir(sessionId);
+      const file = join(dir, readdirSync(dir).filter((f) => f.endsWith('.txt'))[0]);
+      expect(readFileSync(file, 'utf8')).toBe(original);
+    });
+
+    test('identical secret-bearing outputs in the SAME session dedup to one file', () => {
+      const token = FAKE_AWS_TEMP_KEY_IDS.dedup;
+      const sessionId = `mcp-sec-dedup-${Date.now()}`;
+      madeSessions.push(sessionId);
+      const original = `${'D'.repeat(2500)} tok=${token}`;
+      const input = createInput({ tool_output: original, session_id: sessionId });
+
+      const firstOut = mcpOutputTransform(input, testCtx)
+        .hookSpecificOutput?.updatedToolOutput as string;
+      const dir = getSessionHeadroomDir(sessionId);
+      const file = join(dir, readdirSync(dir).filter((f) => f.endsWith('.txt'))[0]);
+      const mtime1 = statSync(file).mtimeMs;
+
+      const secondOut = mcpOutputTransform(input, testCtx)
+        .hookSpecificOutput?.updatedToolOutput as string;
+
+      // One file, same pointer in both banners, and no second write.
+      expect(readdirSync(dir).filter((f) => f.endsWith('.txt'))).toHaveLength(1);
+      expect(firstOut).toContain(file);
+      expect(secondOut).toContain(file);
+      expect(statSync(file).mtimeMs).toBe(mtime1);
     });
 
     test('presigned-URL credential values are masked in the transcript, not just the key id', () => {
+      // A realistic presigned S3 PUT: the security token and signature are
+      // the parts that authorize the request, and they do not match
+      // SECRET_PATTERNS' key-id shapes.
       const cred = FAKE_AWS_TEMP_KEY_IDS.presignedCredential;
       const secToken = `FwoGZXIvYXdzE${'aB'.repeat(300)}`;
       const sig = 'f'.repeat(64);
       const url =
         `https://s3.amazonaws.com/bucket/k?X-Amz-Credential=${cred}%2F20260928` +
         `&X-Amz-Security-Token=${secToken}&X-Amz-Signature=${sig}`;
-      const { sessionId, result } = runWithSession(`{"mediaId":"m1","uploadUrl":"${url}"}${'P'.repeat(3000)}`);
+      const original = `{"mediaId":"m1","uploadUrl":"${url}"}${'P'.repeat(3000)}`;
+
+      const { sessionId, result } = runWithSession(original);
       const output = result.hookSpecificOutput?.updatedToolOutput as string;
 
       expect(output).not.toContain(secToken);
       expect(output).not.toContain(sig);
       expect(output).not.toContain(cred);
-      expect(existsSync(sessionDirOf(sessionId))).toBe(false);
-    });
-
-    test('a token shape only the shared pattern list knows is masked in the transcript', () => {
-      const token = `tvly-${'a1'.repeat(16)}`;
-      const { result } = runWithSession(`key ${token} ${'C'.repeat(4000)}`);
-      const output = result.hookSpecificOutput?.updatedToolOutput as string;
-      expect(output).not.toContain(token);
-      expect(output).toContain('[REDACTED:credential]');
+      expect(output).toContain(getSessionHeadroomDir(sessionId));
+      // The file is still byte-exact, so the URL stays usable from disk.
+      const dir = getSessionHeadroomDir(sessionId);
+      const file = join(dir, readdirSync(dir).filter((f) => f.endsWith('.txt'))[0]);
+      expect(readFileSync(file, 'utf8')).toBe(original);
     });
 
     test('a credential straddling the 1200-char head boundary is still masked', () => {
       const token = FAKE_AWS_TEMP_KEY_IDS.headBoundary;
-      const { result } = runWithSession(`${'x'.repeat(1190)} ${token} ${'y'.repeat(3000)}`);
+      // Token starts at char 1191: the raw head slice would keep 9 chars of
+      // it, too short for the detector, leaking a partial key unmasked.
+      const original = `${'x'.repeat(1190)} ${token} ${'y'.repeat(3000)}`;
+
+      const { result } = runWithSession(original);
       const output = result.hookSpecificOutput?.updatedToolOutput as string;
 
       expect(output).not.toContain(token);
       expect(output).not.toContain(token.slice(0, 9)); // no partial leak
+      // The mask marker itself may be cut by the head slice, so only the
+      // token's absence is asserted here.
     });
 
-    test('secret-bearing output under the threshold is masked too and writes nothing', () => {
-      const token = FAKE_AWS_TEMP_KEY_IDS.underThreshold;
-      const { sessionId, result } = runWithSession(`short result with cred=${token}`);
+    test('a symlink planted at the stash path is refused and falls back to lossy', () => {
+      const token = FAKE_AWS_TEMP_KEY_IDS.symlinkRefusal;
+      const original = `${'E'.repeat(2500)} tok=${token}`;
+      const sessionId = `mcp-sec-link-${Date.now()}`;
+      madeSessions.push(sessionId);
+
+      // Pre-plant a symlink at the exact content-addressed path.
+      const dir = getSessionHeadroomDir(sessionId);
+      mkdirSync(dir, { recursive: true });
+      const target = join(tmpdir(), `mcp-sec-target-${Date.now()}.txt`);
+      writeFileSync(target, 'do-not-touch');
+      symlinkSync(target, join(dir, `${hashContent(original)}.txt`));
+
+      try {
+        const result = mcpOutputTransform(
+          createInput({ tool_output: original, session_id: sessionId }),
+          testCtx,
+        );
+        const output = result.hookSpecificOutput?.updatedToolOutput as string;
+
+        // Refused the planted path and degraded to the lossy notice; the
+        // symlink target was never written through.
+        expect(output).toContain('[Result truncated');
+        expect(output).not.toContain(dir);
+        expect(readFileSync(target, 'utf8')).toBe('do-not-touch');
+      } finally {
+        rmSync(target, { force: true });
+      }
+    });
+
+    test('a group/world-accessible session dir is tightened to 0700 before the write', () => {
+      const token = FAKE_AWS_TEMP_KEY_IDS.dirMode;
+      const original = `${'G'.repeat(2500)} tok=${token}`;
+      const sessionId = `mcp-sec-mode-${Date.now()}`;
+      madeSessions.push(sessionId);
+
+      // Simulate a session dir another hook created with the process umask.
+      mkdirSync(join(tmpdir(), `claude-session-${sessionId}`), { recursive: true });
+      chmodSync(join(tmpdir(), `claude-session-${sessionId}`), 0o755);
+
+      const result = mcpOutputTransform(
+        createInput({ tool_output: original, session_id: sessionId }),
+        testCtx,
+      );
       const output = result.hookSpecificOutput?.updatedToolOutput as string;
 
-      expect(output).not.toContain(token);
-      expect(output).toContain('[REDACTED:credential]');
-      expect(existsSync(sessionDirOf(sessionId))).toBe(false);
+      const dir = getSessionHeadroomDir(sessionId);
+      expect(output).toContain(dir);
+      expect(statSync(join(tmpdir(), `claude-session-${sessionId}`)).mode & 0o077).toBe(0);
+      expect(statSync(dir).mode & 0o077).toBe(0);
+      const file = join(dir, readdirSync(dir).filter((f) => f.endsWith('.txt'))[0]);
+      expect(statSync(file).mode & 0o777).toBe(0o600);
+    });
+
+    test('empty session_id refuses the shared invalid bucket and degrades to lossy', () => {
+      const token = FAKE_AWS_TEMP_KEY_IDS.invalidSession;
+      const original = `${'F'.repeat(2500)} tok=${token}`;
+      // Count-based: the shared bucket may exist from unrelated runs, so
+      // assert no new file lands rather than that the dir is absent.
+      const invalidDir = join(tmpdir(), 'claude-session-invalid', 'headroom');
+      const before = existsSync(invalidDir) ? readdirSync(invalidDir).length : -1;
+
+      const result = mcpOutputTransform(
+        createInput({ tool_output: original, session_id: '' }),
+        testCtx,
+      );
+      const output = result.hookSpecificOutput?.updatedToolOutput as string;
+
+      expect(output).toContain('[Result truncated');
+      expect(output).not.toContain('claude-session-invalid');
+      const after = existsSync(invalidDir) ? readdirSync(invalidDir).length : -1;
+      expect(after).toBe(before);
+    });
+
+    test('secret-bearing output under the threshold is untouched and writes nothing', () => {
+      const token = FAKE_AWS_TEMP_KEY_IDS.underThreshold;
+      const original = `short result with cred=${token}`;
+      const { sessionId, result } = runWithSession(original);
+
+      expect(result.hookSpecificOutput?.updatedToolOutput).toBeUndefined();
+      expect(existsSync(getSessionHeadroomDir(sessionId))).toBe(false);
     });
   });
 
@@ -601,6 +775,155 @@ describe('posttool/mcp-output-transform', () => {
       const output = result.hookSpecificOutput?.updatedToolOutput as string;
       // Invalid _meta → falls back to normal truncation
       expect(output).toContain('[Result truncated');
+    });
+  });
+  // ===========================================================================
+  // Per-tool redaction exemption (#3951) — ORK_MCP_REDACT_EXEMPT_TOOLS
+  // ===========================================================================
+
+  describe('redaction exemption (#3951)', () => {
+    // A WhatsApp JID is email-shaped by construction and a linked-device id is
+    // phone-shaped, so a messaging server's own session-status tool had its OWN
+    // account id redacted before the model ever saw it.
+    const SESSION_STATUS = 'mcp__hq-channels__whatsapp_session_status';
+    const MESSAGES = 'mcp__hq-channels__whatsapp_get_messages';
+    const JID_PAYLOAD =
+      '{"me":{"id":"972501234567@c.us","lid":"155512345678901@lid"},"status":"WORKING"}';
+
+    afterEach(() => {
+      delete process.env.ORK_MCP_REDACT_EXEMPT_TOOLS;
+    });
+
+    test('exempt tool passes an email-shaped JID through untouched', () => {
+      process.env.ORK_MCP_REDACT_EXEMPT_TOOLS = SESSION_STATUS;
+      const result = mcpOutputTransform(
+        createInput({ tool_name: SESSION_STATUS, tool_response: JID_PAYLOAD }),
+        testCtx,
+      );
+      // No redaction and no truncation => no transform at all: Claude sees the original.
+      expect(result.hookSpecificOutput?.updatedToolOutput).toBeUndefined();
+    });
+
+    test('exempt tool keeps the JID verbatim when the result is also truncated', () => {
+      process.env.ORK_MCP_REDACT_EXEMPT_TOOLS = SESSION_STATUS;
+      const long = `${JID_PAYLOAD}${'x'.repeat(5000)}`;
+      const result = mcpOutputTransform(
+        createInput({ tool_name: SESSION_STATUS, tool_response: long }),
+        testCtx,
+      );
+      const output = result.hookSpecificOutput?.updatedToolOutput as string;
+      expect(output).toContain('972501234567@c.us');
+      expect(output).toContain('155512345678901@lid');
+      expect(output).not.toContain('[REDACTED_EMAIL]');
+      expect(output).not.toContain('[REDACTED_PHONE]');
+      // Truncation (Phase 2) is unaffected by the exemption.
+      expect(output).toContain('[Result truncated');
+    });
+
+    test('the same payload under a NON-exempt tool is still redacted', () => {
+      process.env.ORK_MCP_REDACT_EXEMPT_TOOLS = SESSION_STATUS;
+      const result = mcpOutputTransform(
+        createInput({ tool_name: MESSAGES, tool_response: JID_PAYLOAD }),
+        testCtx,
+      );
+      const output = result.hookSpecificOutput?.updatedToolOutput as string;
+      expect(output).toContain('[REDACTED_EMAIL]');
+      expect(output).not.toContain('972501234567@c.us');
+    });
+
+    test('a real email under a non-exempt sibling tool is still redacted', () => {
+      process.env.ORK_MCP_REDACT_EXEMPT_TOOLS = SESSION_STATUS;
+      const result = mcpOutputTransform(
+        createInput({
+          tool_name: MESSAGES,
+          tool_response: 'Customer wrote from alice@example.com about the order',
+        }),
+        testCtx,
+      );
+      const output = result.hookSpecificOutput?.updatedToolOutput as string;
+      expect(output).toContain('[REDACTED_EMAIL]');
+      expect(output).not.toContain('alice@example.com');
+    });
+
+    test('a real email inside an EXEMPT tool result is passed through too', () => {
+      // The exemption is per tool, not per field: exempting a tool is a statement
+      // that its whole result is safe. Documented here so the trade-off is explicit.
+      process.env.ORK_MCP_REDACT_EXEMPT_TOOLS = SESSION_STATUS;
+      const result = mcpOutputTransform(
+        createInput({
+          tool_name: SESSION_STATUS,
+          tool_response: 'account owner alice@example.com',
+        }),
+        testCtx,
+      );
+      expect(result.hookSpecificOutput?.updatedToolOutput).toBeUndefined();
+    });
+
+    test('a tool whose name is a PREFIX of an exempt one is NOT exempt', () => {
+      process.env.ORK_MCP_REDACT_EXEMPT_TOOLS = SESSION_STATUS;
+      const result = mcpOutputTransform(
+        createInput({
+          tool_name: 'mcp__hq-channels__whatsapp_session',
+          tool_response: JID_PAYLOAD,
+        }),
+        testCtx,
+      );
+      const output = result.hookSpecificOutput?.updatedToolOutput as string;
+      expect(output).toContain('[REDACTED_EMAIL]');
+    });
+
+    test('a tool whose name EXTENDS an exempt one is NOT exempt', () => {
+      process.env.ORK_MCP_REDACT_EXEMPT_TOOLS = SESSION_STATUS;
+      const result = mcpOutputTransform(
+        createInput({ tool_name: `${SESSION_STATUS}_raw`, tool_response: JID_PAYLOAD }),
+        testCtx,
+      );
+      const output = result.hookSpecificOutput?.updatedToolOutput as string;
+      expect(output).toContain('[REDACTED_EMAIL]');
+    });
+
+    test('parses a comma-separated list with whitespace and empty entries', () => {
+      process.env.ORK_MCP_REDACT_EXEMPT_TOOLS = `mcp__other__thing , ${SESSION_STATUS} ,,`;
+      const result = mcpOutputTransform(
+        createInput({ tool_name: SESSION_STATUS, tool_response: JID_PAYLOAD }),
+        testCtx,
+      );
+      expect(result.hookSpecificOutput?.updatedToolOutput).toBeUndefined();
+    });
+
+    test('a list of only separators and whitespace exempts nothing', () => {
+      process.env.ORK_MCP_REDACT_EXEMPT_TOOLS = '  ,, ';
+      const result = mcpOutputTransform(
+        createInput({ tool_name: SESSION_STATUS, tool_response: JID_PAYLOAD }),
+        testCtx,
+      );
+      const output = result.hookSpecificOutput?.updatedToolOutput as string;
+      expect(output).toContain('[REDACTED_EMAIL]');
+    });
+
+    test('unset env keeps the pre-#3951 behaviour (the JID is redacted)', () => {
+      const result = mcpOutputTransform(
+        createInput({ tool_name: SESSION_STATUS, tool_response: JID_PAYLOAD }),
+        testCtx,
+      );
+      const output = result.hookSpecificOutput?.updatedToolOutput as string;
+      expect(output).toContain('[REDACTED_EMAIL]');
+      expect(output).not.toContain('972501234567@c.us');
+    });
+
+    test('the exempt list is read per call, not at module load', () => {
+      const before = mcpOutputTransform(
+        createInput({ tool_name: SESSION_STATUS, tool_response: JID_PAYLOAD }),
+        testCtx,
+      );
+      expect(before.hookSpecificOutput?.updatedToolOutput).toContain('[REDACTED_EMAIL]');
+
+      process.env.ORK_MCP_REDACT_EXEMPT_TOOLS = SESSION_STATUS;
+      const after = mcpOutputTransform(
+        createInput({ tool_name: SESSION_STATUS, tool_response: JID_PAYLOAD }),
+        testCtx,
+      );
+      expect(after.hookSpecificOutput?.updatedToolOutput).toBeUndefined();
     });
   });
 });

@@ -1,0 +1,8 @@
+{
+  "slug": "revert-masking-rewrite",
+  "source": "docs/fix--revert-5740-masking/revert-masking-rewrite.html",
+  "title": "What the #5740 revert changes",
+  "description": "The MCP output hook goes back to how it behaved before the masking rewrite.",
+  "tags": ["fix", "hooks"],
+  "date": "2026-12-11"
+}
