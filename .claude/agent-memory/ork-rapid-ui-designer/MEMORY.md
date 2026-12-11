@@ -8,7 +8,6 @@
 
 ## Docs Site Redesign (2026-02-08)
 - Created 3 concepts: A (Neon Command Center), B (Obsidian Studio), C (Circuit Forge)
-- All specs at: `designs/docs-site-redesign/`
 - Each concept has: JSON spec, CSS theme file, hero mockup in hero-mockups.md
 - Decision matrix recommends Concept C but notes hybrid possibility
 - Key insight: Fumadocs needs `--fd-*` CSS variable overrides to theme properly

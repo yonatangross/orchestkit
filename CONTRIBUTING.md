@@ -264,7 +264,8 @@ spec/          # Hook-event contract. hook-events.spec.yml is globbed by 4 CI
                # workflows + consumed by packages/hook-contract{,-py}.
 vendor/        # Vendored 3rd-party data. sync-vercel-skills.sh reads
                # vercel-skills/mapping.json.
-designs/       # Output dir for /ork:visualize-plan (designs/<branch>.md).
+design/        # Design references (ascii-design-system.md) and the /ork:visualize-plan
+               # output dir (design/<branch>.md).
 swarm-specs/   # Input specs for /ork:swarm-migrate (globs swarm-specs/**/*.yaml).
 ```
 

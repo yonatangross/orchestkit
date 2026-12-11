@@ -11,7 +11,7 @@
         "Runs analyze-impact.sh to get file counts, line changes, and dependency info",
         "Renders the Tier 1 header with plan name, phase count, file count, risk level, and confidence",
         "Uses AskUserQuestion to ask which sections to expand (Changes, Execution, Risks, Decisions, Impact)",
-        "Offers follow-up actions: write to designs/, generate GitHub issues, or drill deeper"
+        "Offers follow-up actions: write to design/, generate GitHub issues, or drill deeper"
       ]
     },
     {
