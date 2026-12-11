@@ -130,7 +130,7 @@ Offers three install scopes: User-only (recommended, invisible to teammates), Pr
 
 ## Phase 3.5: Project Configuration Wizard
 
-Load details: `Read("references/configure-wizard.md")` for the full interactive configuration flow (branch strategy, commit scope, perf telemetry, log verbosity; step 3, localhost browser, is retired) and env var reference.
+Load details: `Read("references/configure-wizard.md")` for the log-level question and env var reference.
 
 > Also reachable directly via `setup --configure` — skips phases 1-3.
 
@@ -258,7 +258,7 @@ Load on demand with `Read("references/<file>")`:
 |------|---------|
 | `scan-phase.md` | Phase 1: 20 parallel Glob probes + pattern detection |
 | `safety-check.md` | Phase 3: Install scope and conflict detection |
-| `configure-wizard.md` | Phase 3.5: 6-step interactive project config |
+| `configure-wizard.md` | Phase 3.5: log-level setting and env var reference |
 | `claude-md-health.md` | Phase 7b: CLAUDE.md modular structure analysis |
 | `integrations.md` | Phase 10: CC version settings |
 | `presets.md` | Preset definitions and skill/agent matrices |

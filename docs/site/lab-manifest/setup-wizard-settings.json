@@ -1,0 +1,8 @@
+{
+  "slug": "setup-wizard-settings",
+  "source": "docs/docs--remove-dead-wizard-vars/setup-wizard-settings.html",
+  "title": "What the setup wizard still writes",
+  "description": "The setup wizard now writes only the hook log level; three settings that nothing read were removed.",
+  "tags": ["docs", "setup"],
+  "date": "2026-12-11"
+}
