@@ -1,0 +1,11 @@
+{
+  "slug": "bun-docs-site",
+  "source": "docs/build--bun-docs-site/bun-docs-site.html",
+  "title": "The docs site moves to bun.lock",
+  "description": "docs/site installs with Bun: same 539 packages, the same stub fallback, the OSV scan in place of npm audit, and the update groups kept in Renovate.",
+  "tags": [
+    "ci",
+    "deps"
+  ],
+  "date": "2026-12-11"
+}
