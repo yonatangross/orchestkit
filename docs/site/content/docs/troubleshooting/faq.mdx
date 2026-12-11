@@ -107,10 +107,6 @@ Yes. Create a markdown file in `src/agents/your-agent.md` with YAML frontmatter.
 
 <Count k="hooks.total" /> hooks in total: <Count k="hooks.global" /> global, <Count k="hooks.agent" /> agent-scoped and <Count k="hooks.skill" /> skill-scoped. They are compiled into split bundles for faster loading. [Hooks overview](/docs/hooks/overview) explains source entries, shipped entries and logical hooks.
 
-### What are fire-and-forget hooks?
-
-Fire-and-forget hooks (<Count k="hooks.async" /> entries set `async: true`) use an async dispatch pattern where they start background work (analytics, network requests, startup tasks) and immediately return `{"continue": true}` without waiting for the background work to complete. This prevents slow operations from blocking the user's workflow.
-
 ### Can I disable a specific hook?
 
 Not one at a time. OrchestKit has no per-hook off switch: `hooks.json` has no `enabled` key, and installed plugins run from the plugin cache, so editing the source is not an option. What exists today:
@@ -129,7 +125,7 @@ Tiers 2 and 3 work out of the box. Tier 1 (the knowledge graph) needs a memory M
 
 ### What gets stored automatically?
 
-Nothing in the graph is written behind your back: the `session-summary` hook suggests what to capture at the end of a busy session, and you control what gets stored with `/ork:memory remember`. Nothing is stored without your action.
+Nothing in the graph is written behind your back: you control what gets stored with `/ork:memory remember`. Nothing is stored without your action.
 
 ### Can I delete memories?
 

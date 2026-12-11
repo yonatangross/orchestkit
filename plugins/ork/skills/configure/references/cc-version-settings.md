@@ -983,7 +983,7 @@ Works in **interactive**, **`-p`** (headless), and **Remote Control**.
 CC 2.1.200 removes the default auto-continue on `AskUserQuestion` dialogs — an unanswered question now
 waits indefinitely unless the user opts into an idle timeout via `/config`. ork's skills use
 `AskUserQuestion` as **blocking intent gates** (mode selection, scope confirmation), so nothing in the
-plugin relied on auto-continue; the `ORK_ASK_FALLBACK=text` fallback path is likewise unaffected.
+plugin relied on auto-continue; the `ORK_ASK_FALLBACK=text` fallback path (removed in 11.0) is likewise unaffected.
 
 **Action for OrchestKit**: none in settings. For unattended/headless flows that must not stall on a
 question, prefer passing the decision as skill args (or a `/goal` condition) over expecting a dialog

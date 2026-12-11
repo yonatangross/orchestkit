@@ -22,7 +22,7 @@ A user reports issue #123: "Login fails intermittently on mobile Safari." The er
 | `backend-system-architect` | Agent | Designs the fix with minimal blast radius |
 | `test-generator` | Agent | Writes regression tests for the specific failure |
 | `security-auditor` | Agent | Validates the fix does not weaken auth |
-| `skill-suggester` | Hook | Injects relevant debugging and auth skills |
+| `pretool/guards` | Hook | Checks Bash, Write and Edit calls |
 
 ---
 
@@ -298,8 +298,8 @@ Phases 3-5 run in parallel during the analysis step. Phases 7-9 run sequentially
 
 | Hook | When | What It Did |
 |---|---|---|
-| `skill-suggester` | Issue fetched | Detected "Safari" and "login" keywords, injected `pwa-patterns` and `auth-patterns` skills |
-| `auto-lint` | After fix written | Formatted the changed Python files with `ruff format` |
+| `pretool/guards` | Each Bash, Write and Edit call | Checked for secrets, destructive commands and running fetched code |
+| `posttool/secret-handler` | After Read, Bash, Grep and Glob | Masks known secret formats in the output |
 
 ### Memory Made This Faster
 

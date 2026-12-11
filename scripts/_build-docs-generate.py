@@ -2331,14 +2331,12 @@ def generate_reference_skills(skills_src: str, out_file: str, agents_src: str = 
         "",
         f"Reference skills are the **{count} skills** with `user-invocable: false` in "
         "their frontmatter. You never invoke them directly — they are automatically "
-        "injected into agent context through three paths:",
+        "loaded into agent context through two paths:",
         "",
         "1. **Agent frontmatter** — each agent declares the skills it needs; when the "
         "agent spawns, those skills load automatically.",
         "2. **Command-skill composition** — a command skill (e.g. `/ork:implement`) "
         "pulls in reference skills via its `skills:` field.",
-        "3. **Keyword auto-suggest** — the `skill-auto-suggest` hook injects matching "
-        "skills based on keywords in your prompt.",
         "",
         "Skills are grouped below by the agents that preload them (each agent's "
         "`skills:` array), so a skill several agents use appears under each. "

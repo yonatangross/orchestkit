@@ -66,14 +66,6 @@ Decisions enter the system through multiple channels.
 /ork:memory remember --global "Always validate input at API boundaries"
 ```
 
-### Suggested Capture
-
-One hook suggests what to store. It writes nothing itself:
-
-| Hook | Lifecycle | What It Captures |
-|------|-----------|-----------------|
-| `session-summary` | `stop` | Suggests graph entity capture via `additionalContext` for high-activity sessions (20+ tool calls) |
-
 ### Entity and Relation Extraction
 
 `/ork:memory remember` extracts structured data from natural language:

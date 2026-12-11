@@ -129,7 +129,7 @@ Show the status of hook execution across global, agent-scoped, and skill-scoped 
         ],
         "rows": [
           { "hook": "pre-commit-quality", "event": "PreToolUse", "status": "active", "lastRun": "2m ago" },
-          { "hook": "commit-nudge", "event": "PostToolUse", "status": "active", "lastRun": "5m ago" }
+          { "hook": "posttool/secret-handler", "event": "PostToolUse", "status": "active", "lastRun": "5m ago" }
         ]
       }
     },

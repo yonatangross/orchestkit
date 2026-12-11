@@ -7,11 +7,10 @@ description: "The 13 user-invocable:false skills auto-injected into agent contex
 
 ## What Are Reference Skills?
 
-Reference skills are the **13 skills** with `user-invocable: false` in their frontmatter. You never invoke them directly, they are automatically injected into agent context through three paths:
+Reference skills are the **13 skills** with `user-invocable: false` in their frontmatter. You never invoke them directly, they are automatically loaded into agent context through two paths:
 
 1. **Agent frontmatter**: each agent declares the skills it needs; when the agent spawns, those skills load automatically.
 2. **Command-skill composition**: a command skill (e.g. `/ork:implement`) pulls in reference skills via its `skills:` field.
-3. **Keyword auto-suggest**: the `skill-auto-suggest` hook injects matching skills based on keywords in your prompt.
 
 Skills are grouped below by the agents that preload them (each agent's `skills:` array), so a skill several agents use appears under each. Skills no agent preloads are cross-cutting: the core system or a command skill loads them.
 

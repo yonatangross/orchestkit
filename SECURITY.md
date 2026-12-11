@@ -61,9 +61,9 @@ Out of scope:
 - **CI gates.** CodeQL, an OpenSSF Scorecard run, and hook-contract tests run on
   the repository. Dependabot major bumps get the `dependabot-major-held` label and
   wait for human review; there is no dependency-review action.
-  Runtime secret controls ship in the plugin: `redact-secrets` warns on leaked
-  tokens in tool output, `secret-handler` defaults to `ORK_SECRET_HOOK=AUDIT`
-  (detect + sidecar log, no blocking). There is no Bash command audit log: the
+  Runtime secret controls ship in the plugin: `secret-handler` masks known secret
+  formats in Read, Bash, Grep and Glob output by default and never blocks
+  (`ORK_SECRET_HOOK=AUDIT` only logs, `OFF` disables). There is no Bash command audit log: the
   `security-command-audit` hook that claimed one was removed on 2026-12-05
   after it was found never to run. Third-party GitHub Actions are pinned by
   commit SHA.
