@@ -20,7 +20,8 @@
  * Usage: node scripts/check-committed-bundles.mjs [pluginHooksDir ...]
  */
 
-import { existsSync, readdirSync, readFileSync, realpathSync } from 'node:fs';import { dirname, join, resolve } from 'node:path';
+import { existsSync, readdirSync, readFileSync, realpathSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -118,14 +119,24 @@ async function main(argv) {
 
 // Run only when executed, so a test can import the helpers. realpath both
 // sides: import.meta.url is resolved through symlinks, argv[1] is what the
-// caller typed, and a missed compare would exit 0 having checked nothing.
+// caller typed, and a missed compare would exit 0 having checked nothing. For
+// the same reason a path that cannot be resolved throws: it must not read as
+// "imported" and skip the check.
 function isMainModule() {
   if (!process.argv[1]) return false;
+  const self = realpathSync(fileURLToPath(import.meta.url));
   try {
-    return realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url));
-  } catch {
-    return false;
+    return realpathSync(process.argv[1]) === self;
+  } catch (err) {
+    throw new Error(`check-committed-bundles: cannot resolve ${process.argv[1]}, so cannot tell whether to run: ${err.message}`);
   }
 }
 
-if (isMainModule()) process.exit(await main(process.argv.slice(2)));
+if (isMainModule()) {
+  try {
+    process.exit(await main(process.argv.slice(2)));
+  } catch (err) {
+    console.error(`FAIL check-committed-bundles: ${String(err?.message ?? err).split('\n')[0]}`);
+    process.exit(1);
+  }
+}

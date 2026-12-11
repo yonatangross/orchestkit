@@ -77,4 +77,21 @@ describe('check-committed-bundles', () => {
     expect(r.status).toBe(1);
     expect(r.stderr).toContain('no handler for pretool/guards');
   });
+
+  it('fails loud when it cannot tell whether it was run, instead of skipping the check', () => {
+    // `node -e` leaves the first extra argument in argv[1]; one that does not exist cannot be resolved.
+    const code = `await import(${JSON.stringify(pathToFileURL(SCRIPT).href)}); console.log('imported');`;
+    const r = spawnSync('node', ['--input-type=module', '-e', code, join(base, 'no-such-file')], { encoding: 'utf8' });
+    expect(r.status).not.toBe(0);
+    expect(r.stdout).toBe('');
+    expect(r.stderr).toContain('cannot tell whether to run');
+  });
+
+  it('reports an unreadable manifest in one line and exits 1', () => {
+    rmSync(join(dir, 'hooks.json'));
+    const r = run();
+    expect(r.status).toBe(1);
+    expect(r.stderr.trim().split('\n')).toHaveLength(1);
+    expect(r.stderr).toMatch(/^FAIL check-committed-bundles: .*hooks\.json/);
+  });
 });

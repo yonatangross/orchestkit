@@ -1,0 +1,11 @@
+{
+  "slug": "check-committed-bundles-import",
+  "source": "docs/fix--check-committed-bundles-import/check-committed-bundles-import.html",
+  "title": "A CI gate that ran itself when a test imported it",
+  "description": "The hook bundle check now runs only when executed, fails loud when it cannot tell, and reports a broken manifest in one line.",
+  "tags": [
+    "ci",
+    "hooks"
+  ],
+  "date": "2026-12-11"
+}

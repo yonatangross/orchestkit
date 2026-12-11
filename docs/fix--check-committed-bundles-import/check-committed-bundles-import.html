@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A CI gate that ran itself when a test imported it</title>
+<style>
+  :root { color-scheme: light dark; --bg:#fbfaf7; --fg:#1d1b19; --mut:#6b665f; --line:#d9d4cb; --ok:#1f7a4d; --bad:#a3341f; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#161513; --fg:#ece8e1; --mut:#9a948b; --line:#3a3733; --ok:#5fc78f; --bad:#f08a75; } }
+  body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.55 system-ui, sans-serif; }
+  main { max-width: 720px; margin: 0 auto; padding: 32px 20px 64px; }
+  h1 { font-size: 1.4rem; margin: 0 0 4px; }
+  .mut { color: var(--mut); }
+  label { display:block; margin: 24px 0 4px; }
+  select, button { font: inherit; padding: 6px 10px; background: var(--bg); color: var(--fg); border: 1px solid var(--line); border-radius: 4px; }
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 16px; }
+  .box { border: 1px solid var(--line); border-radius: 6px; padding: 12px; }
+  .box h2 { font-size: .95rem; margin: 0 0 6px; }
+  .ok { color: var(--ok); } .bad { color: var(--bad); }
+  pre { border: 1px solid var(--line); border-radius: 6px; padding: 12px; overflow-x: auto; font-size: .85rem; white-space: pre-wrap; }
+  @media (max-width: 600px) { .cols { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>A CI gate that ran itself when a test imported it</h1>
+  <p class="mut"><code>check-committed-bundles.mjs</code> checks that every registered hook has a handler in the shipped bundles. Pick how it is loaded and compare.</p>
+  <label for="how">How the file is loaded</label>
+  <select id="how">
+    <option value="import">Imported by a test, for one helper</option>
+    <option value="run">Run directly, as CI does</option>
+    <option value="link">Run through a symlinked path</option>
+    <option value="lost">Path that cannot be resolved</option>
+    <option value="broken">hooks.json missing</option>
+  </select>
+  <div class="cols">
+    <div class="box"><h2>Before</h2><p id="before"></p></div>
+    <div class="box"><h2>After</h2><p id="after"></p></div>
+  </div>
+  <p><button id="copy" type="button">Copy as prompt</button></p>
+  <pre id="prompt" hidden></pre>
+</main>
+<script>
+(function () {
+  var cases = {
+    import: [["bad", "Ran the whole check and called process.exit. The importing test stopped after three cases and still reported success."], ["ok", "Runs nothing. The helpers are exported and the test goes on."]],
+    run: [["ok", "Checks the bundles, exit 0 or 1."], ["ok", "Same."]],
+    link: [["ok", "Checks the bundles."], ["ok", "Still checks: both paths are compared after realpath. A naive compare would exit 0 having checked nothing, and a test guards that."]],
+    lost: [["bad", "Ran the check anyway; there was no guard."], ["ok", "Throws and says it cannot tell whether to run. It never reads as imported."]],
+    broken: [["bad", "A raw stack trace, exit 1."], ["ok", "One line naming the file, exit 1."]]
+  };
+  var sel = document.getElementById("how"), pr = document.getElementById("prompt");
+  function show() {
+    var c = cases[sel.value];
+    ["before", "after"].forEach(function (id, i) { var el = document.getElementById(id); el.className = c[i][0]; el.textContent = c[i][1]; });
+    pr.textContent = "Check this behaviour of check-committed-bundles.mjs, case \"" + sel.options[sel.selectedIndex].text + "\": " + c[1][1];
+  }
+  sel.addEventListener("change", show); show();
+  document.getElementById("copy").addEventListener("click", function () { pr.hidden = false; if (navigator.clipboard) navigator.clipboard.writeText(pr.textContent); });
+})();
+</script>
+</body>
+</html>
