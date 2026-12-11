@@ -1,0 +1,57 @@
+name: Directory branch
+
+# The Claude plugin directory validates the whole tree of the branch it
+# follows, and `main` is over its size and entry limits. This keeps a branch
+# named `directory` that holds only plugins/ork, taken from a release tag
+# (hooks/dist on main can lag the source between releases, #3578).
+# The push is never forced, and scripts/directory/check-directory-tree.sh
+# has to pass first. See docs/directory-submission.md.
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Tag or branch to publish. Empty means the latest release tag.
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: directory-branch
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: Publish plugins/ork to the directory branch
+    # The listing follows stable releases only.
+    if: ${{ github.event_name != 'release' || !github.event.release.prerelease }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Resolve the ref and publish
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+          INPUT_REF: ${{ inputs.ref }}
+        run: |
+          set -euo pipefail
+          ref="${RELEASE_TAG:-$INPUT_REF}"
+          if [ -z "$ref" ]; then
+            ref=$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName --jq .tagName)
+          fi
+          git fetch --quiet --no-tags --depth 1 origin "$ref"
+          sha=$(git rev-parse 'FETCH_HEAD^{commit}')
+          gh auth setup-git
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          bash scripts/directory/publish-directory-branch.sh "$sha" "$ref"
