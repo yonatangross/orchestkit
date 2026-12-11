@@ -2,15 +2,15 @@
 # Stub-fallback integration test.
 #
 # docs/stubs/analytics-stub/ is the no-op replacement for the private
-# @yonatan-hq/analytics package, swapped in by .github/workflows/docs.yml
-# (and tests/unit/test-mdx-compile.sh) when npm ci hits 401 on feature-
-# branch PRs.
+# @yonatan-hq/analytics package, swapped in by docs/site/scripts/install-deps.sh
+# (run by .github/workflows/docs.yml, Vercel and tests/unit/test-mdx-compile.sh)
+# when bun install hits 401 on feature-branch PRs.
 #
 # This test pins the contract that the workflow's fallback relies on:
 #   - stub package.json has the expected name + exports map
 #   - stub's dist/index.js is importable and exports HQAnalytics
 #   - stub's dist/edge.js is importable and exports POST + OPTIONS
-#   - simulating the workflow's `npm pkg set ... file:../stubs/analytics-stub`
+#   - simulating the installer's `bun pm pkg set ... file:../stubs/analytics-stub`
 #     rewrite produces a valid package.json
 #
 # If ANY of these regress, the 401 fallback path breaks silently on the
@@ -144,7 +144,7 @@ fi
 echo ""
 
 # ─── Test 4: simulate the workflow's package.json rewrite ───────────
-echo "▶ Test 4: simulate docs.yml's \`npm pkg set ... file:../stubs/analytics-stub\`"
+echo "▶ Test 4: simulate install-deps.sh's \`bun pm pkg set ... file:../stubs/analytics-stub\`"
 echo "────────────────────────────────────────────────────────────────"
 
 SANDBOX=$(mktemp -d "${TMPDIR:-/tmp}/ork.XXXXXX")
@@ -163,8 +163,8 @@ cat > "$SANDBOX/package.json" <<'EOF'
 }
 EOF
 
-# Replicate the workflow step
-(cd "$SANDBOX" && npm pkg set "dependencies.@yonatan-hq/analytics=file:$STUB_DIR" >/dev/null 2>&1)
+# Replicate the installer step (the same command docs/site/scripts/install-deps.sh runs)
+(cd "$SANDBOX" && bun pm pkg set "dependencies.@yonatan-hq/analytics=file:$STUB_DIR" >/dev/null 2>&1)
 
 NEW_DEP=$(jq -r '.dependencies["@yonatan-hq/analytics"]' "$SANDBOX/package.json")
 if [[ "$NEW_DEP" == "file:$STUB_DIR" ]]; then

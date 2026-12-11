@@ -11,7 +11,7 @@
 # =============================================================================
 # Two tests rewrote the working tree and never put it back:
 #
-#   tests/unit/test-mdx-compile.sh               docs/site/package.json + lock
+#   tests/unit/test-mdx-compile.sh               docs/site/package.json + bun.lock
 #   tests/skills/structure/test-skill-tokens.sh  a tracked baseline, every run
 #
 # The mdx one is the dangerous half. On any machine without NPM_TOKEN its
