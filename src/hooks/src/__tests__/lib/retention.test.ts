@@ -3,11 +3,23 @@
  * state directory before claiming the sweep, so only a direct call shows sweep()'s own check.
  */
 
-import { afterEach, describe, expect, it } from 'vitest';
-import { existsSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import type * as NodeFs from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { sweep } from '../../../bin/retention.mjs';
+import { sweep, within } from '../../../bin/retention.mjs';
+
+// What statSync('.') reports can be made to differ from the directory that was checked, as after a swap of the path.
+const swapped = vi.hoisted(() => ({ on: false }));
+vi.mock('node:fs', async (importOriginal) => {
+  const real = await importOriginal<typeof NodeFs>();
+  const statSync = (path: string) => {
+    const st = real.statSync(path);
+    return swapped.on && path === '.' ? Object.assign(Object.create(st), { ino: st.ino + 1 }) : st;
+  };
+  return { ...real, statSync, default: { ...real, statSync } };
+});
 
 const roots: string[] = [];
 afterEach(() => {
@@ -35,5 +47,21 @@ describe('bin/retention sweep()', () => {
     sweep({ home, tmpDirs: [] });
 
     expect(existsSync(file)).toBe(true);
+  });
+});
+
+describe('bin/retention within()', () => {
+  it('does not run when the directory entered is not the one that was checked', () => {
+    const dir = realpathSync(mkdtempSync(join(tmpdir(), 'ork-within-')));
+    roots.push(dir);
+    const fn = vi.fn(() => 'ran');
+    expect(within(dir, fn)).toBe('ran');
+    swapped.on = true;
+    try {
+      expect(within(dir, fn)).toBeUndefined();
+    } finally {
+      swapped.on = false;
+    }
+    expect(fn).toHaveBeenCalledTimes(1);
   });
 });

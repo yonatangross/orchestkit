@@ -98,4 +98,25 @@ describe('lib/credential-mask', () => {
   it.each([{ password: null }, { password: '' }, { password: false }, { token: [] }, { token: {} }])('keeps an empty or boolean value: %j', (input) => {
     expect(maskResult(input).changed).toBe(false);
   });
+
+  // Opus round 3 S1: a header or parameter list names the credential in one field and holds it in another.
+  it('masks the value of a name/value pair whose name is a credential', () => {
+    const out = maskResult({ headers: [{ name: 'X-Api-Key', value: 'fixturevalue99' }, { name: 'Accept', value: 'text/html' }] });
+    expect(out.value).toEqual({ headers: [{ name: 'X-Api-Key', value: '[REDACTED:credential]' }, { name: 'Accept', value: 'text/html' }] });
+  });
+
+  // S4: identifiers a tool needs on its next call, and a count, are not credentials.
+  it.each(['{"sessionId":"b1f2c3d4e5","next":"navigate"}', 'session_id=b1f2c3d4e5', '{"pass":120,"fail":2}', 'pass: 120'])('leaves %j alone', (input) => {
+    expect(maskCredentials(input)).toBe(input);
+    expect(maskResult(input).changed).toBe(false);
+  });
+
+  it('masks a whole cookie header line, and keeps what follows it', () => {
+    expect(maskCredentials('Set-Cookie: theme=dark; sessionid=fixturevalue99; Path=/\nok')).toBe('Set-Cookie: [REDACTED:credential]\nok');
+  });
+
+  it('keeps the digits of a large number when the text rules already cover the credential', () => {
+    const out = maskResult('{"id":1234567890123456789,"password":"abc"}');
+    expect(out.value).toBe('{"id":1234567890123456789,"password":"[REDACTED:credential]"}');
+  });
 });

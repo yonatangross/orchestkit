@@ -469,6 +469,15 @@ describe('the MCP output transform, through the real runner', CASE_TIMEOUT, () =
     expect(readdirSync(elsewhere)).toEqual([]);
   });
 
+  // Opus round 3 S2: the stash holds the blocks joined, so a credential split across two of them must keep it off disk.
+  it('stashes nothing when a credential is split across two text blocks', () => {
+    const c = mkCase();
+    const blocks = [{ type: 'text', text: `${'A'.repeat(6000)} db password:` }, { type: 'text', text: `hunter2hunter2 ${'B'.repeat(100)}` }];
+    const out = JSON.stringify(updated(mcp(c, blocks, { ORK_HEADROOM_REVERSIBLE: '1' })));
+    expect(out).not.toContain('hunter2hunter2');
+    expect(filesUnder(c).filter((f) => readFileSync(f, 'utf8').includes('hunter2hunter2'))).toEqual([]);
+  });
+
   // M4: the sweep deletes only the plugin's own stash files, under directories that are really where they claim to be.
   const HASH = 'abcdefabcdef';
 

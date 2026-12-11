@@ -87,6 +87,17 @@ function maskAwsCsv(text: string): string {
 const NAME_RE = /(?<![A-Za-z0-9_-])([A-Za-z0-9_-]{1,64})\\{0,8}["']?\s*[:=]\s*/g;
 /** An optional scheme, then a quoted (possibly escaped) or bare value, read exactly where a name and separator ended. */
 const VALUE_RE = /((?:(?:Bearer|Basic|Token|ApiKey)\s+)?)(?:\\{0,8}"((?:[^"\\\r\n]|\\[^"\r\n])+)\\{0,8}"|'([^'\\\r\n]+)'|([^\s"',;&}{<>[\]\\]+))/iy;
+/**
+ * A cookie header and its `name=value` list: all of it is a credential, whatever the cookies are called. It ends at the
+ * first thing that is not part of the list, so the text after it stays.
+ */
+const COOKIE_LINE_RE = /(?<![A-Za-z0-9_-])((?:set-)?cookie:[ \t]{0,8})[^\s;=,"'[]{1,256}=[^\s;,"']*(?:;[ \t]{0,4}[^\s;=,"']{1,256}(?:=[^\s;,"']*)?)*;?/gi;
+
+/** `pass: 120` is a count: a number under the bare name `pass` is not a password. */
+function isCount(name: string, value: string | number): boolean {
+  return name.toLowerCase() === 'pass' && /^\d+$/.test(String(value));
+}
+
 /** Values that are never a credential: a flag, an empty marker or a type annotation. */
 const NOT_A_SECRET = /^(?:true|false|null|none|undefined|string|str|number|int|boolean)$/i;
 
@@ -95,7 +106,7 @@ const NAME_ENDINGS = [
   'password', 'passwd', 'secret', 'secretkey', 'apikey', 'accesskey', 'accesskeyid', 'secretaccesskey', 'accesstoken',
   'refreshtoken', 'idtoken', 'authtoken', 'apitoken', 'bottoken', 'bearertoken', 'sessiontoken', 'securitytoken',
   'privatekey', 'signature', 'credential', 'dbpass', 'passphrase', 'accountkey', 'privatetoken', 'secretkeybase',
-  'encryptionkey', 'sessionid',
+  'encryptionkey',
 ];
 /** Names that count only as a whole: a longer name that ends with one (next_page_token) is not a credential. */
 const WHOLE_NAMES = new Set(['token', 'pwd', 'pass', 'auth', 'authorization', 'cookie', 'setcookie', 'sig']);
@@ -110,7 +121,8 @@ export function maskCredentials(text: string): string {
   let out = text;
   for (const re of SHAPES) out = out.replace(re, CREDENTIAL_MASK);
   out = maskAwsCsv(maskKeyBlocks(out).replace(AWS_SECRET_RE, `$1${CREDENTIAL_MASK}`));
-  return maskAssignments(out.replace(URL_PASSWORD_RE, `$1${CREDENTIAL_MASK}$2`));
+  out = out.replace(URL_PASSWORD_RE, `$1${CREDENTIAL_MASK}$2`).replace(COOKIE_LINE_RE, `$1${CREDENTIAL_MASK}`);
+  return maskAssignments(out);
 }
 
 function maskAssignments(text: string): string {
@@ -124,7 +136,7 @@ function maskAssignments(text: string): string {
     if (value === null) continue;
     const secret = value[2] ?? value[3] ?? value[4];
     // A value that is a mask and nothing else is done; one with a mask and more still has a secret part.
-    if (secret === CREDENTIAL_MASK || NOT_A_SECRET.test(secret)) continue;
+    if (secret === CREDENTIAL_MASK || NOT_A_SECRET.test(secret) || isCount(found[1], secret)) continue;
     // Where the secret itself starts: found from the start of the match, past the scheme and the opening quote.
     const start = NAME_RE.lastIndex + value[0].indexOf(secret, value[1].length);
     out += text.slice(kept, start) + CREDENTIAL_MASK;
@@ -162,11 +174,18 @@ function isEmptyValue(value: unknown): boolean {
 
 function walk(value: unknown, depth: number): unknown {
   if (typeof value === 'string') {
-    // JSON is read as JSON first: its keys say which values are credentials, however it is laid out.
-    const parsed = depth < MAX_DEPTH ? parseJson(value) : undefined;
-    const walked = parsed === undefined ? undefined : walk(parsed, depth + 1);
-    const rewritten = walked !== undefined && JSON.stringify(walked) !== JSON.stringify(parsed) ? JSON.stringify(walked) : value;
-    return maskCredentials(rewritten);
+    // JSON is read as JSON first: its keys say which values are credentials, however it is laid out. The text rules
+    // run first, and when they leave nothing for the keys to find, their result is kept: it still reads as it came,
+    // large numbers included.
+    const masked = maskCredentials(value);
+    const parsed = depth < MAX_DEPTH ? parseJson(masked) : undefined;
+    if (parsed !== undefined) {
+      const walked = walk(parsed, depth + 1);
+      return JSON.stringify(walked) === JSON.stringify(parsed) ? masked : JSON.stringify(walked);
+    }
+    // The text rules can break JSON (a bare number replaced by the mask): then the keys are read from the original.
+    const original = depth < MAX_DEPTH && masked !== value ? parseJson(value) : undefined;
+    return original === undefined ? masked : JSON.stringify(walk(original, depth + 1));
   }
   if (value === null || typeof value !== 'object') return value;
   if (depth >= MAX_DEPTH) return maskCredentials(JSON.stringify(value));
@@ -175,7 +194,13 @@ function walk(value: unknown, depth: number): unknown {
   return Object.fromEntries(
     Object.entries(owner).map(([key, item]) => {
       // The whole value goes, whatever it looks like: a word such as "string", a list of keys, an object holding one.
-      if (isCredentialName(key) && !isEmptyValue(item)) return [key, CREDENTIAL_MASK];
+      if (isCredentialName(key) && !isEmptyValue(item) && !(typeof item === 'number' && isCount(key, item))) {
+        return [key, CREDENTIAL_MASK];
+      }
+      // A header or parameter list: `{ "name": "X-Api-Key", "value": "..." }`.
+      if (key === 'value' && typeof owner.name === 'string' && isCredentialName(owner.name) && !isEmptyValue(item)) {
+        return [key, CREDENTIAL_MASK];
+      }
       return [key, isBinary(owner, key) ? item : walk(item, depth + 1)];
     }),
   );

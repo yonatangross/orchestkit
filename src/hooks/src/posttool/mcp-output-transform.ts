@@ -50,7 +50,7 @@ import { bufferWrite } from '../lib/analytics-buffer.js';
 import { join } from 'node:path';
 import { NOOP_CTX } from '../lib/context.js';
 import { stashOriginal, buildPointer } from '../lib/headroom-store.js';
-import { holdsSecret, maskResult } from '../lib/credential-mask.js';
+import { holdsSecret, maskCredentials, maskResult } from '../lib/credential-mask.js';
 
 // -----------------------------------------------------------------------------
 // Configuration
@@ -343,7 +343,7 @@ export function mcpOutputTransform(input: HookInput, ctx: HookContext = NOOP_CTX
   // Phase 1: credentials, then PII. Both run before any size decision, so a short result, one past the persist
   // threshold and one that declares its own size are masked too.
   // One scan, of every text the result carries: it decides what is masked and whether to write anything.
-  const secretBearing = scanned.changed;
+  let secretBearing = scanned.changed;
   const safe = scanned.value;
 
   let final: unknown;
@@ -369,7 +369,12 @@ export function mcpOutputTransform(input: HookInput, ctx: HookContext = NOOP_CTX
       return outputSilentSuccess();
     }
   } else {
-    const done = redactPII(stringifyOutput(safe) ?? '');
+    // The blocks are joined into one text, and that is what a stash holds: scan it as one, for a credential split
+    // across two of them.
+    const joined = stringifyOutput(safe) ?? '';
+    const whole = maskCredentials(joined);
+    secretBearing ||= whole !== joined;
+    const done = redactPII(whole);
     redactionCount = done.redactionCount;
     final = done.text;
     originalLength = done.text.length;
