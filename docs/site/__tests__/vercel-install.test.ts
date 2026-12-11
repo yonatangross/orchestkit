@@ -28,7 +28,13 @@ const SCRIPTS = ["vercel-install.sh", "install-deps.sh"];
 
 // A fake bun: the first `install` fails with Bun's 401 line and later calls
 // pass; every call is logged one per line so the test can read the sequence.
+// vercel-install.sh runs a pinned Bun as `bun x bun@<release> ...`: the fake
+// logs the release it was asked for, then handles the rest as a plain call.
 const FAKE_BUN = `#!/usr/bin/env bash
+if [[ "$1" == "x" ]]; then
+  echo "bunx $2" >> "$BUN_LOG"
+  shift 2
+fi
 echo "$*" >> "$BUN_LOG"
 if [[ "$1" == "install" && ! -f "$BUN_STATE" ]]; then
   touch "$BUN_STATE"
@@ -40,6 +46,7 @@ exit 0
 const LOCK = '{\n  "lockfileVersion": 1,\n}\n';
 
 function runOn401(vercelEnv = "preview"): {
+	bunx: string[];
 	calls: string[];
 	dir: string;
 	status: number;
@@ -64,12 +71,24 @@ function runOn401(vercelEnv = "preview"): {
 		},
 		stdio: "pipe",
 	});
+	const lines = readFileSync(log, "utf8").trim().split("\n");
 	return {
-		calls: readFileSync(log, "utf8").trim().split("\n"),
+		bunx: lines.filter((l) => l.startsWith("bunx ")),
+		calls: lines.filter((l) => !l.startsWith("bunx ")),
 		dir,
 		status: run.status ?? -1,
 	};
 }
+
+describe("vercel-install.sh runs the pinned Bun", () => {
+	// Vercel's image gives "Bun 1", not a fixed release; every Bun call on the
+	// Vercel path goes through `bun x` at the release that wrote bun.lock.
+	it("runs every Bun call as bun x bun@1.4.5", () => {
+		const { bunx, calls } = runOn401();
+		expect(bunx.length).toBe(calls.length);
+		expect(new Set(bunx)).toEqual(new Set(["bunx bun@1.4.5"]));
+	});
+});
 
 describe("vercel-install.sh on a 401 in production", () => {
 	// A prod build must never ship the no-op analytics stub: a dead token

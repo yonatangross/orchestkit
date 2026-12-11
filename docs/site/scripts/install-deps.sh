@@ -14,8 +14,12 @@ cleanup() {
 }
 trap cleanup EXIT
 
+# The Bun to run. vercel-install.sh sets it to a pinned `bun x bun@<version>`;
+# CI and contributors use the bun on PATH. Word-split on purpose.
+read -r -a BUN <<< "${ORK_BUN:-bun}"
+
 set +e
-bun install --frozen-lockfile 2>&1 | tee "$backup/install.log"
+"${BUN[@]}" install --frozen-lockfile 2>&1 | tee "$backup/install.log"
 install_exit=${PIPESTATUS[0]}
 set -e
 if [[ $install_exit -eq 0 ]]; then
@@ -32,13 +36,13 @@ if grep -qE " - 401( |$)|401 Unauthorized|E401|unauthenticated" "$backup/install
     exit "$install_exit"
   fi
   echo "${GITHUB_ACTIONS:+::notice::}docs-install: bun install hit 401 on @yonatan-hq/analytics (exit $install_exit), swapping to the local stub"
-  bun pm pkg set 'dependencies.@yonatan-hq/analytics=file:../stubs/analytics-stub'
+  "${BUN[@]}" pm pkg set 'dependencies.@yonatan-hq/analytics=file:../stubs/analytics-stub'
   # Not frozen, and the lock is never deleted: Bun re-resolves the swapped entry
   # and keeps the other locked versions (measured 2026-12-11 on Bun 1.4.5: the
   # lock diff was that one entry and its workspace line; nothing re-checks it).
   # A fresh resolve floated fumadocs-ui past the locked version and broke every
   # prod build (TS2724, 2026-10-11 to 2026-10-14). The lock is restored on exit.
-  bun install
+  "${BUN[@]}" install
   exit 0
 fi
 echo "docs-install: bun install failed with exit $install_exit for a reason other than auth" >&2

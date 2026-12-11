@@ -6,7 +6,8 @@
 #   2. docs/site/scripts/install-deps.sh (the one installer for Vercel, docs.yml
 #      and tests/unit/test-mdx-compile.sh) installs `bun install --frozen-lockfile`
 #      first and never runs npm ci or npm install
-#   3. docs.yml installs docs/site through that script, after a Setup Bun step
+#   3. docs.yml installs docs/site through that script, after a Setup Bun step,
+#      and vercel-install.sh pins the same Bun release as that step
 #   4. no step in any workflow or composite action runs npm ci or npm install in
 #      docs/site, whether by working-directory, cd or --prefix
 #   5. dependabot.yml has no npm entry for /docs/site
@@ -41,18 +42,20 @@ if os.path.exists(os.path.join(root, "docs/site/package-lock.json")):
 NPM = re.compile(r"\bnpm\s+(ci|install|i)\b")
 installer = read("docs/site/scripts/install-deps.sh")
 code = "\n".join(l for l in installer.splitlines() if not l.lstrip().startswith("#"))
-if "bun install --frozen-lockfile" not in code:
+if not re.search(r'"\$\{BUN\[@\]\}" install --frozen-lockfile|\bbun install --frozen-lockfile', code):
     bad.append("install-deps.sh does not run bun install --frozen-lockfile")
 if NPM.search(code):
     bad.append("install-deps.sh still runs npm ci or npm install")
 
 doc = yaml.safe_load(read(".github/workflows/docs.yml"))
 installs = 0
+ci_pins = set()
 for job_id, job in doc["jobs"].items():
     bun_ready = False
     for step in job.get("steps", []):
         if str(step.get("uses", "")).startswith("oven-sh/setup-bun@"):
             bun_ready = True
+            ci_pins.add(str((step.get("with") or {}).get("bun-version", "")))
         if step.get("working-directory") != "docs/site":
             continue
         run = str(step.get("run", ""))
@@ -62,6 +65,13 @@ for job_id, job in doc["jobs"].items():
                 bad.append(f"docs.yml {job_id}: docs/site install before Setup Bun")
 if installs != 1:
     bad.append(f"docs.yml: expected one docs/site install, found {installs}")
+
+# Vercel runs the Bun pinned in vercel-install.sh; it must be the one CI pins.
+m = re.search(r'ORK_BUN="bun x bun@([0-9.]+)"', read("docs/site/scripts/vercel-install.sh"))
+if not m:
+    bad.append("vercel-install.sh does not pin a Bun release with bun x bun@<version>")
+elif ci_pins != {m.group(1)}:
+    bad.append(f"vercel-install.sh pins bun@{m.group(1)}, docs.yml Setup Bun pins {sorted(ci_pins)}")
 
 def default_dir(node):
     return str(((node.get("defaults") or {}).get("run") or {}).get("working-directory", ""))
@@ -118,7 +128,7 @@ copy() {
     cp -R "$REPO_ROOT"/.github/actions/. "$d/.github/actions/"
     cp "$REPO_ROOT/.github/dependabot.yml" "$REPO_ROOT/renovate.json" "$d/"
     mv "$d/dependabot.yml" "$d/.github/"
-    cp "$REPO_ROOT/docs/site/scripts/install-deps.sh" "$d/docs/site/scripts/"
+    cp "$REPO_ROOT/docs/site/scripts/install-deps.sh" "$REPO_ROOT/docs/site/scripts/vercel-install.sh" "$d/docs/site/scripts/"
     [[ -f "$REPO_ROOT/docs/site/bun.lock" ]] && cp "$REPO_ROOT/docs/site/bun.lock" "$d/docs/site/"
     echo "$d"
 }
@@ -127,7 +137,7 @@ if [[ -f "$REPO_ROOT/docs/site/bun.lock" ]]; then
     d="$(copy lock)"; printf '{}\n' > "$d/docs/site/package-lock.json"
     check "a package-lock.json beside bun.lock is rejected" fail "$d"
 
-    d="$(copy installer)"; sed -i.bak 's/bun install --frozen-lockfile/npm ci/' "$d/docs/site/scripts/install-deps.sh"
+    d="$(copy installer)"; sed -i.bak 's/"${BUN\[@\]}" install --frozen-lockfile/npm ci/' "$d/docs/site/scripts/install-deps.sh"
     check "an installer back on npm is rejected" fail "$d"
 
     d="$(copy nobun)"; python3 - "$d/.github/workflows/docs.yml" <<'PY'
@@ -143,6 +153,9 @@ PY
 
     d="$(copy dependabot)"; printf '  - package-ecosystem: "npm"\n    directory: "/docs/site"\n    schedule:\n      interval: "weekly"\n' >> "$d/.github/dependabot.yml"
     check "a Dependabot npm entry for /docs/site is rejected" fail "$d"
+
+    d="$(copy vercelpin)"; sed -i.bak 's/bun x bun@1\.4\.5/bun x bun@1.3.1/' "$d/docs/site/scripts/vercel-install.sh"
+    check "a Vercel Bun pin that differs from CI's is rejected" fail "$d"
 
     d="$(copy renovate)"; python3 - "$d/renovate.json" <<'PY'
 import json, sys
