@@ -8,7 +8,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "analytics",
     "description": "Local OrchestKit usage analytics: agent and skill frequency, hook timing, session replay, cost estimates. Use when reviewing usage, performance or costs.",
     "version": "2.1.0",
-    "sha256": "45c49ae2c7d8d790fa74948ffedecb6b4233bee9457973b3d4a346980d3ccde0",
+    "sha256": "5edcfff085f10c87e1ffd1269229479eda59f2c3d80111499789ac819a9266c4",
     "author": "OrchestKit",
     "tags": [
       "analytics",
@@ -1409,7 +1409,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "fix-issue",
     "description": "Triages and fixes a GitHub issue given its number or URL: root cause and culprit (stack trace, blame), a fix with tests, a linked PR, prevention notes. Use for issue #N or a URL; it stops without one.",
     "version": "2.6.0",
-    "sha256": "a25323cc90ce54c122378d83be53da033cbee90a31dba5107ffa51d7237eff87",
+    "sha256": "78d01dd8fa48e4860b2ce1646887d183217f3e082053ba131d0dac34e09aeb63",
     "author": "OrchestKit",
     "tags": [
       "issue",
@@ -2064,7 +2064,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "review-pr",
     "description": "Reviews a PR, branch or diff range with parallel agents (quality, security, tests, architecture, performance) and gives an approve or request-changes verdict. Use before merging. Not for design scores (use assess).",
     "version": "1.9.0",
-    "sha256": "6bb209a4873077c5ba0f133d9c409d371467b0b50d0c73d082a6756426f500c0",
+    "sha256": "ac88ec3b2b0f271e75fa9d50aeba94df6d54c6542f57eeac2a8ebd58b15c1ff5",
     "author": "OrchestKit",
     "tags": [
       "code-review",
@@ -2310,7 +2310,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "telemetry-inspect",
     "description": "Read-only check of this project's OrchestKit telemetry files: write counts, sizes, schema locks, growth and orphans. Use when verifying the observability pipeline or hunting a missing writer.",
     "version": "1.0.0",
-    "sha256": "1214573e129f60d65b72a8f1a7d2c4070954c7269b1a120b4e7926291be3426e",
+    "sha256": "765c73c6fc0d0ca1b8a901d438555fd5a4245b3a2c760404ec920d26c5111c60",
     "author": "OrchestKit",
     "tags": [
       "telemetry",

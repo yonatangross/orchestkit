@@ -58,10 +58,9 @@ Agents activate from keywords in your natural language. Try:
 ```
 
 **What happens:**
-- OrchestKit detects "review" and "security" keywords
-- The `security-auditor` agent spawns automatically
-- It loads skills: `security-patterns`, `mcp-patterns`
-- Hooks fire: `security-command-audit` tracks the review
+- Claude matches your request to the `security-auditor` agent's description and spawns it
+- The agent preloads the skills in its frontmatter: `security-patterns`
+- Hooks fire: `pretool/guards` checks each Bash, Write and Edit call
 
 **You didn't name the agent.** You just described what you wanted, and OrchestKit matched the right specialist.
 

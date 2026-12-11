@@ -116,7 +116,6 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "Define Clear Task Boundaries",
       "Include an Integration Section",
       "Specify Output Format",
-      "Full Agent Template",
       "Task Boundaries",
       "Boundaries",
       "Resource Scaling",
@@ -243,7 +242,7 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "How the Review Diff is Distributed",
       "Hooks That Fired",
       "Security Severity Levels",
-      "Skills Auto-Injected",
+      "Skills the agents load",
       "Tips"
     ]
   },
@@ -329,10 +328,7 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "Step 6: Run Security Tests in CI",
       "Behind the Scenes",
       "Hooks That Fire During the Audit",
-      "Skills Auto-Injected",
-      "How the Agents Collaborate",
-      "The Severity Classification",
-      "Security Scan Commands Used",
+      "Skills the agents load",
       "Tips",
       "Next Steps"
     ]
@@ -6591,7 +6587,6 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "Phase 6: Submit Review (only with --post)",
       "Phase 8c: Verdict KG writeback (signal-fired, optional)",
       "Session Integration",
-      "PR Status Enrichment",
       "Session Resume with PR Context",
       "Task Metrics",
       "Conventional Comments",
@@ -8034,7 +8029,7 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "Composition Patterns",
       "Pattern 1: Direct Command",
       "Pattern 2: Command + Parallel Agents",
-      "Pattern 3: Hook Auto-Suggestion",
+      "Pattern 3: Plain Prompt",
       "Pattern 4: Agent Cascade",
       "/ork:implement vs. Manual Prompting",
       "Cost and Context Tradeoffs",
@@ -8046,7 +8041,6 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "Skills That Set Boundaries",
       "Debugging Composition Issues",
       "\"Claude did not use the pattern from skill X\"",
-      "\"Too many skills are being suggested\"",
       "What's Next"
     ]
   },
@@ -8245,7 +8239,6 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "Can I create my own agents?",
       "Hooks",
       "How many hooks are there?",
-      "What are fire-and-forget hooks?",
       "Can I disable a specific hook?",
       "Memory",
       "Which memory tiers need setup?",
@@ -8277,7 +8270,6 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "Bundle Not Found",
       "Timeout",
       "Isolating a Hook",
-      "Fire-and-Forget Hooks",
       "Debugging Checklist"
     ]
   },

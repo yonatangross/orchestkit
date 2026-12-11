@@ -77,6 +77,7 @@ jq -s '[.[] | select(.team != null)] | group_by(.team) | map({
 
 ```bash
 # Total sessions (excluding zero-tool sessions)
+# history only: nothing has written this file since 11.0
 jq -s '[.[] | select(.total_tools > 0)] | length' ~/.claude/analytics/session-summary.jsonl
 
 # Line counts per file

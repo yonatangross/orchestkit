@@ -3,6 +3,8 @@ title: Review a Pull Request
 description: AI-powered code review with 6 parallel specialized agents that catch security, performance, and quality issues.
 ---
 
+import { AgentSkills } from "@/components/agent-skills";
+
 import { Callout } from 'fumadocs-ui/components/callout';
 
 The `/ork:review-pr` command runs a multi-agent code review against any pull request. Six specialized agents analyze the diff in parallel, each focused on a different dimension of code quality. The results are synthesized into a single, actionable PR comment. This cookbook walks through reviewing a payment processing PR.
@@ -21,9 +23,7 @@ A teammate opens PR #42 that adds a Stripe payment processing endpoint to your F
 | `test-generator` | Agent | Missing test coverage |
 | `frontend-performance-engineer` | Agent | N+1 queries, bundle size, latency |
 | `backend-system-architect` | Agent | API design, error handling, contracts |
-| `pr-size-warning` | Hook | Detects large PRs and warns about review difficulty |
-| `security-command-audit` | Hook | Logs security findings |
-| `skill-suggester` | Hook | Injects payment and Stripe reference skills |
+| `pretool/guards` | Hook | Checks Bash, Write and Edit calls |
 
 ---
 
@@ -195,9 +195,8 @@ OrchestKit does not send the entire diff to every agent. It routes files intelli
 
 | Hook | When | What It Did |
 |---|---|---|
-| `pr-size-warning` | PR fetched | Detected 420 lines, injected size warning into review |
-| `skill-suggester` | Review started | Detected "payment" and "Stripe" keywords, injected `input-validation` and `api-design-framework` reference skills |
-| `security-command-audit` | After security scan | Logged the P0 finding to session metrics and audit trail |
+| `pretool/guards` | Each Bash, Write and Edit call | Checked for secrets, destructive commands and running fetched code |
+| `posttool/secret-handler` | After Read, Bash, Grep and Glob | Masks known secret formats in the output |
 
 ### Security Severity Levels
 
@@ -209,18 +208,11 @@ Each security finding is assigned a severity that maps to review actions:
 | P1 | Real issue, requires specific conditions | Flagged, fix before production |
 | P2 | Hardening suggestion | Informational, consider improving |
 
-### Skills Auto-Injected
+### Skills the agents load
 
-Each agent received its standard skill set plus context-specific skills detected by the `skill-suggester` hook:
+From each agent's frontmatter:
 
-- `code-review-playbook`: Structured review methodology
-- `owasp-top-10`: Common web vulnerability patterns
-- `defense-in-depth`: Layered security approach
-- `api-design-framework`: REST conventions, status codes, error formats
-- `error-handling-rfc9457`: Problem Details standard
-- `pytest-advanced`: Test patterns, fixtures, parametrize
-- `performance-optimization`: N+1 detection, bundle analysis
-- `clean-architecture`: Separation of concerns, dependency boundaries
+<AgentSkills ids={["code-quality-reviewer", "security-auditor", "test-generator", "frontend-performance-engineer", "backend-system-architect"]} />
 
 ---
 

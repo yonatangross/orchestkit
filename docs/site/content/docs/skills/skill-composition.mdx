@@ -5,9 +5,9 @@ description: "How command skills, reference skills, hooks, and agents combine to
 
 ## The Composition Model
 
-OrchestKit does not have a single orchestration engine. Instead, skill composition emerges from three independent mechanisms working together:
+OrchestKit does not have a single orchestration engine. Instead, skill composition emerges from three mechanisms working together:
 
-1. **Hook-based injection**: The `skill-auto-suggest` hook matches keywords in your prompt and injects relevant skills into context.
+1. **Model invocation**: Claude reads skill descriptions and can load a matching skill with the Skill tool.
 2. **Command skill composition**: A command skill's `skills:` frontmatter field loads reference skills alongside the workflow.
 3. **Agent skill injection**: An agent's `skills:` frontmatter field ensures it always has domain-specific knowledge.
 
@@ -80,17 +80,17 @@ The `implement` skill forks context, loads 9 reference skills, asks for scope, t
 
 **When to use:** For multi-step feature development, complex investigations, or comprehensive reviews.
 
-### Pattern 3: Hook Auto-Suggestion
+### Pattern 3: Plain Prompt
 
-No command invoked. You type a regular prompt, and the skill-auto-suggest hook detects relevant keywords.
+No command invoked. You type a regular prompt:
 
 ```
 How should I structure the database schema for user permissions?
 ```
 
-The hook detects "database" and "schema", injects `database-schema-designer` (confidence 80) and potentially `auth-patterns` (confidence 60) into the response context. Claude then uses those patterns to answer.
+Claude can load a matching skill from its description, then answer with it.
 
-**When to use:** For questions and exploratory conversations. You do not need to remember which skills exist; the hook handles discovery.
+**When to use:** For questions and exploratory conversations.
 
 ### Pattern 4: Agent Cascade
 
@@ -177,15 +177,9 @@ Some skills constrain each other constructively:
 Check whether the skill was actually injected:
 
 1. Run `/ork:doctor` to verify the skill exists and is loadable.
-2. Check if the skill's keywords match your prompt (for hook auto-suggest).
+2. Check that the skill's description matches what you asked.
 3. Check if the agent you are using lists the skill in its frontmatter.
 4. Check if the context budget was exhausted: if many skills competed, lower-priority ones may have been truncated.
-
-### "Too many skills are being suggested"
-
-The `skill-auto-suggest` hook has a minimum confidence threshold of 30 and a maximum of 3 suggestions. If irrelevant skills appear, the issue is usually broad keywords. For example, "test" matches `integration-testing` at confidence 60 even if you meant "test the deployment".
-
-The hook cannot be tuned per-session today. If auto-suggestions are consistently unhelpful for your domain, the best workaround is to use command skills (which load their own explicit skill sets) rather than relying on auto-suggest.
 
 ---
 

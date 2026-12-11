@@ -1069,6 +1069,7 @@ function generateSplitModules(data) {
       model: agent.model,
       taskTypes: agent.taskTypes,
       keywords: agent.keywords,
+      skills: agent.skills,
       examplePrompts: agent.examplePrompts.slice(0, 2)
     }));
 
@@ -1112,6 +1113,7 @@ function generateSplitModules(data) {
     `  model: ${modelShortNames.map(m => JSON.stringify(m)).join(' | ')};`,
     '  taskTypes: TaskType[];',
     '  keywords: string[];',
+    '  skills: string[];',
     '  examplePrompts: [string, string];',
     '}',
     '',

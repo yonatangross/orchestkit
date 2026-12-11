@@ -79,7 +79,7 @@ Runtime fired-census (7d window)
   ALIVE  59   IDLE 3   NEVER 83   UNOBSERVABLE 54
   tree 8.75.0 · installed 8.73.0/8.74.0  <-- SKEW: NEVER is not a verdict
   never-fired writers (the ones that matter here):
-    posttool/dirty-file-tracker   [PostToolUse]   0 fires, ever
+    <event>/<hook-name>           [PostToolUse]   0 fires, ever
 
 Summary
   Pipeline health:  GREEN  (21/21 expected writers active)

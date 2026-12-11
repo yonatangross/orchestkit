@@ -91,7 +91,7 @@ Load `Read("references/data-locations.md")` for complete data source documentati
 | `skill-usage.jsonl` | Skill invocations |
 | `skill-outcomes.jsonl` | One graded record per `outcomes record` run (pass, fail or unknown) |
 | `hook-timing.jsonl` | Hook execution timing and failure rates |
-| `session-summary.jsonl` | Session end summaries |
+| `session-summary.jsonl` | Session end summaries (no writer since 11.0) |
 | `task-usage.jsonl` | Task completions |
 | `team-activity.jsonl` | Team spawns and idle events |
 
@@ -622,7 +622,7 @@ Location: `~/.claude/analytics/`
 | `agent-usage.jsonl` | Agent spawn events | `ts, pid, agent, model, duration_ms, success, output_len, team?` |
 | `skill-usage.jsonl` | Skill invocations | `ts, pid, skill, team?` |
 | `hook-timing.jsonl` | Hook execution timing | `ts, hook, duration_ms, ok, pid, team?` |
-| `session-summary.jsonl` | Session end summaries | `ts, pid, total_tools, team?` |
+| `session-summary.jsonl` | Session end summaries (no writer since 11.0) | `ts, pid, total_tools, team?` |
 | `task-usage.jsonl` | Task completions | `ts, pid, task_status, duration_ms, team?` |
 | `team-activity.jsonl` | Team spawns and idle | `ts, pid, event, agent, member?, idle_ms?, model?, team` |
 
@@ -742,6 +742,7 @@ jq -s '[.[] | select(.team != null)] | group_by(.team) | map({
 
 ```bash
 # Total sessions (excluding zero-tool sessions)
+# history only: nothing has written this file since 11.0
 jq -s '[.[] | select(.total_tools > 0)] | length' ~/.claude/analytics/session-summary.jsonl
 
 # Line counts per file

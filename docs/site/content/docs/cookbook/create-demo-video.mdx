@@ -226,12 +226,7 @@ The `demo-producer` skill draws on these references: video-storyboarding, termin
 
 ### Hooks That Fire
 
-Throughout the pipeline, several hooks fire automatically:
-
-| Hook | Event | What It Does |
-|---|---|---|
-| `audit-logger` | posttool/bash | Records every tool execution for pipeline reproducibility |
-| `session-metrics` | posttool/bash | Tracks render times, file sizes, scene counts |
+`pretool/guards` checks each Bash, Write and Edit call. No hook records the pipeline or tracks render metrics.
 
 ### The Scrapbook Motion Style
 

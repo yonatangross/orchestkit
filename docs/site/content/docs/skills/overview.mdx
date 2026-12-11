@@ -63,16 +63,8 @@ Here is the end-to-end flow from the moment you type a prompt to the moment Clau
 
 <Steps>
   <Step>
-    ### UserPromptSubmit hook fires
-    Your prompt enters the hook pipeline.
-  </Step>
-  <Step>
-    ### skill-auto-suggest analyzes keywords
-    E.g., "fastapi" matches `fastapi-advanced` with confidence 90.
-  </Step>
-  <Step>
-    ### Top 3 matching skills injected
-    Injected via `additionalContext` into Claude's prompt.
+    ### Claude reads skill descriptions
+    It can load a matching skill itself with the Skill tool.
   </Step>
   <Step>
     ### Command skill pulls in more skills
@@ -88,11 +80,10 @@ Here is the end-to-end flow from the moment you type a prompt to the moment Clau
   </Step>
 </Steps>
 
-Three injection paths work together:
+Two frontmatter paths load skills for you:
 
-1. **Keyword matching**: The `skill-auto-suggest` hook scans each prompt for keywords (like "database", "auth", "fastapi") and injects up to 3 relevant skills with the highest confidence scores.
-2. **Command skill composition**: When you invoke a command skill like `/ork:implement`, its frontmatter `skills:` field lists reference skills to load alongside it (e.g., `api-design-framework`, `type-safety-validation`, `unit-testing`).
-3. **Agent frontmatter**: Each agent's `.md` file in `src/agents/` declares a `skills:` array. When that agent is spawned, those skills are auto-injected into its context.
+1. **Command skill composition**: When you invoke a command skill like `/ork:implement`, its frontmatter `skills:` field lists reference skills to load alongside it (e.g., `api-design-framework`, `type-safety-validation`, `unit-testing`).
+2. **Agent frontmatter**: Each agent's `.md` file in `src/agents/` declares a `skills:` array. When that agent is spawned, those skills are auto-injected into its context.
 
 ---
 
@@ -158,7 +149,7 @@ Of OrchestKit's <Count k="skills" /> skills, **<Count k="commands" /> are user-i
 
 - Users can invoke command skills via `/ork:skill-name` slash commands
 - Agents load reference skills via frontmatter `skills:` arrays
-- The `skill-auto-suggest` hook matches all skills by keywords
+- Claude can load a listed skill itself when its description matches
 
 ### Interactive Options
 
