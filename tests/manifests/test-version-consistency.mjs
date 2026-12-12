@@ -14,7 +14,7 @@
 // The lockfile half of this test is gone with package-lock.json (Bun move,
 // step 4). bun.lock records no version for the root workspace, so a release
 // bump cannot make it stale and release-please must NOT be told to stamp it:
-// its JSON updater would rewrite a file that is not strict JSON. That is
+// its JSON updater throws on a file that is not strict JSON. That is
 // asserted below, together with the rule that replaced the two lockfile rows:
 // every json extra-file resolves, at its own jsonpath, to the version
 // package.json carries.

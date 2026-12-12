@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The root workspace moves to bun.lock</title>
+<style>
+  :root { color-scheme: light dark; --bg:#fbfaf7; --fg:#1d1b19; --mut:#6b665f; --line:#d9d4cb; --ok:#1f7a4d; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#161513; --fg:#ece8e1; --mut:#9a948b; --line:#3a3733; --ok:#5fc78f; } }
+  body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.55 system-ui, sans-serif; }
+  main { max-width: 720px; margin: 0 auto; padding: 32px 20px 64px; }
+  h1 { font-size: 1.4rem; margin: 0 0 4px; }
+  .mut { color: var(--mut); } .ok { color: var(--ok); }
+  label { display:block; margin: 24px 0 4px; }
+  select, button { font: inherit; padding: 6px 10px; background: var(--bg); color: var(--fg); border: 1px solid var(--line); border-radius: 4px; }
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 16px; }
+  .box { border: 1px solid var(--line); border-radius: 6px; padding: 12px; }
+  .box h2 { font-size: .95rem; margin: 0 0 6px; }
+  pre { border: 1px solid var(--line); border-radius: 6px; padding: 12px; font-size: .85rem; white-space: pre-wrap; }
+  @media (max-width: 600px) { .cols { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>The root workspace moves to bun.lock</h1>
+  <p class="mut">The last npm lockfile in the repository becomes a Bun one. The resolved packages do not change.</p>
+  <p class="ok">101 registry packages in both locks, no integrity differences.</p>
+  <label for="what">What changes for</label>
+  <select id="what">
+    <option value="install">Installing</option>
+    <option value="release">A release</option>
+    <option value="sbom">The release SBOM</option>
+    <option value="audit">The vulnerability gate</option>
+    <option value="updates">Update pull requests</option>
+    <option value="worktree">A worktree that shares node_modules</option>
+    <option value="publish">People who install the packages</option>
+  </select>
+  <div class="cols">
+    <div class="box"><h2>Before</h2><p id="before"></p></div>
+    <div class="box"><h2>After</h2><p id="after"></p></div>
+  </div>
+  <p><button id="copy" type="button">Copy as prompt</button></p>
+  <pre id="prompt" hidden></pre>
+</main>
+<script>
+(function () {
+  var cases = {
+    "install": [
+        "npm ci or npm install at the root.",
+        "bun install, frozen in CI with install scripts off. Node still builds and tests; npm run scripts are unchanged."
+    ],
+    "release": [
+        "release-please stamped the version into package-lock.json, twice.",
+        "It stamps no lockfile. bun.lock holds no version for the root, so the frozen install still passes after the bump. A dry run of 11.1.1 stamped 18 files, all allowed, with no build drift."
+    ],
+    "sbom": [
+        "Built from an npm production install.",
+        "Built from a Bun production install. Both list the same 8 components."
+    ],
+    "audit": [
+        "npm audit on the root, OSV scan on the rest.",
+        "OSV scan on all 10 trees. No npm tree left is clean only next to a tracked bun.lock; no lockfile of either kind is red."
+    ],
+    "updates": [
+        "Dependabot for the root.",
+        "Renovate for every JavaScript tree, with the root vitest group and the minor and patch group kept."
+    ],
+    "worktree": [
+        "npm install replaced the shared link with its own folder.",
+        "bun install writes through the link into the main checkout. Run rm node_modules first, then bun install."
+    ],
+    "publish": [
+        "npx orchestkit and npm i @orchestkit/hook-contract.",
+        "The same. CI still packs both and installs the tarballs with npm."
+    ]
+};
+  var sel = document.getElementById("what"), pr = document.getElementById("prompt");
+  function show() {
+    var c = cases[sel.value];
+    document.getElementById("before").textContent = c[0];
+    document.getElementById("after").textContent = c[1];
+    pr.textContent = "Check this part of the orchestkit root move to bun.lock, \"" + sel.options[sel.selectedIndex].text + "\": " + c[1];
+  }
+  sel.addEventListener("change", show); show();
+  document.getElementById("copy").addEventListener("click", function () { pr.hidden = false; if (navigator.clipboard) navigator.clipboard.writeText(pr.textContent); });
+})();
+</script>
+</body>
+</html>

@@ -38,7 +38,7 @@ import { readFileSync, realpathSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 const REGEN_HINT =
-  'Regenerate and commit the build output yourself (signed): npm ci && npm run build && git add -A plugins docs/site/content/docs && git commit';
+  'Regenerate and commit the build output yourself (signed): bun install --frozen-lockfile && npm run build && git add -A plugins docs/site/content/docs && git commit';
 
 function parseArgs(argv) {
   const out = { branch: '', messageFile: '', paths: [], strict: false };
