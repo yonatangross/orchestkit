@@ -126,7 +126,9 @@ build_typescript_hooks() {
     pushd "$hooks_dir" > /dev/null
 
     log_info "Installing hook dependencies..."
-    npm ci --silent --no-audit 2>/dev/null || npm install --silent --no-audit
+    # Frozen on purpose, with no fallback: src/hooks has only a bun.lock (#5728), so
+    # the old `npm ci || npm install` here resolved every version fresh on each run.
+    bun install --frozen-lockfile --ignore-scripts
 
     log_info "Building hook bundle..."
     if npm run build --silent; then
