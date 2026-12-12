@@ -1048,7 +1048,7 @@ check("a preexisting outcomes file with loose permissions is tightened before a 
 });
 
 check("the docs describe the terminal check as friction, not proof of a person", () => {
-  const configure = readFileSync(join(ROOT_DIR, "src/skills/configure/SKILL.md"), "utf8");
+  const configure = readFileSync(join(ROOT_DIR, "src/skills/setup/references/configure/guide.md"), "utf8");
   assert.equal(/cannot do it/i.test(configure), false, "configure still claims an agent cannot opt in");
   assert.match(configure, /interactive terminal/);
   assert.match(readFileSync(join(ROOT_DIR, "src/skills/analytics/references/outcomes.md"), "utf8"), /not proof that a person/i);

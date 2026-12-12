@@ -2,8 +2,8 @@
 
 The `memory` extra in pyproject.toml allows a range of Anthropic SDK majors. The shipped
 examples use the client constructor, sync `messages.create` and `messages.stream`, and the
-async client's awaited `messages.create`
-(src/skills/performance/examples/orchestkit-performance-wins.md). Each call shape is bound to
+async client's awaited `messages.create` (the example that showed them was
+removed in the 2026-12-11 skill cut; the extra still allows the same majors). Each call shape is bound to
 the installed SDK's signature here, so a major that drops or renames one fails this test.
 
 Without the SDK the test skips, so a plain local run stays green. CI sets

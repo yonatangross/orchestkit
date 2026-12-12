@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="ork-lab-analytics" content="off">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ork skill cut: 51 skills to 35</title>
+<style>
+  body{font:16px/1.5 system-ui,sans-serif;margin:0;background:#0f1115;color:#e8e8e8}
+  .wrap{max-width:1000px;margin:0 auto;padding:24px;display:flex;gap:32px}
+  nav{position:sticky;top:24px;align-self:flex-start;min-width:140px}nav a{display:block;color:#8ab4f8;padding:4px 0}
+  main{flex:1;min-width:0}section{margin-bottom:40px}
+  @media (max-width:1000px){.wrap{display:block}nav{position:static;display:flex;gap:16px;flex-wrap:wrap}}
+  .verdict{border-left:4px solid #f5a623;padding:8px 14px;background:#1a1d24}
+  code{font-family:ui-monospace,monospace;font-size:14px}
+  table{border-collapse:collapse;width:100%;font-size:14px}td,th{border-bottom:1px solid #2a2f3a;padding:5px 8px;text-align:left;vertical-align:top}
+  .bar{display:inline-block;height:10px;background:#8ab4f8;vertical-align:middle;margin-right:6px}
+  .keep{color:#7ee787}.merge{color:#f5a623}.cut{color:#ff7b72}
+  button,input,select{font:inherit;padding:6px 12px}
+  #meter{display:flex;height:22px;margin:12px 0}#meter div{height:100%}
+  pre{background:#1a1d24;padding:12px;white-space:pre-wrap}
+</style>
+</head>
+<body>
+<div class="wrap">
+<nav aria-label="Sections"><a href="#split">The split</a><a href="#lookup">Old command lookup</a><a href="#all">All 51 skills</a><a href="#prompt">Copy as prompt</a></nav>
+<main>
+<h1>ork skill cut: 51 skills to 35</h1>
+<p class="verdict">35 skills stay, 9 merge into a kept skill as a guide or mode, 7 are removed. 16 slash commands go away. Numbers are 60-day invocations from one operator's usage db (2026-10-12 to 2026-12-11).</p>
+<section id="split"><h2>The split</h2><div id="meter"></div><p id="splitText"></p></section>
+<section id="lookup"><h2>Old command lookup</h2>
+<p>Pick a skill that went away to see what to type now.</p>
+<select id="old"></select>
+<pre id="oldOut" aria-live="polite"></pre></section>
+<section id="all"><h2>All 51 skills</h2>
+<label>Show <select id="f"><option value="">all</option><option>keep</option><option>merge</option><option>cut</option></select></label>
+<table><thead><tr><th>Skill</th><th>60-day use</th><th>Verdict</th><th>Reason</th></tr></thead><tbody id="tb"></tbody></table></section>
+<section id="prompt"><h2>Copy as prompt</h2>
+<p>Copies the lookup for the skill picked above as text a session can act on.</p>
+<button id="copy">Copy as prompt</button> <span id="copied"></span></section>
+</main></div>
+<script>
+const ROWS=[{"s": "review-pr", "u": 230, "v": "keep", "t": "", "why": "used 230 times", "now": ""}, {"s": "page-serve", "u": 65, "v": "keep", "t": "", "why": "used 65 times", "now": ""}, {"s": "auto", "u": 63, "v": "keep", "t": "", "why": "used 63 times", "now": ""}, {"s": "ci-debug", "u": 36, "v": "keep", "t": "", "why": "used 36 times", "now": ""}, {"s": "commit", "u": 23, "v": "keep", "t": "", "why": "used 23 times", "now": ""}, {"s": "disk-cleanup", "u": 15, "v": "keep", "t": "", "why": "used 15 times", "now": ""}, {"s": "implement", "u": 15, "v": "keep", "t": "", "why": "used 15 times", "now": ""}, {"s": "fix-issue", "u": 13, "v": "keep", "t": "", "why": "used 13 times", "now": ""}, {"s": "verify", "u": 11, "v": "keep", "t": "", "why": "used 11 times", "now": ""}, {"s": "glyph", "u": 9, "v": "keep", "t": "", "why": "used 9 times", "now": ""}, {"s": "brainstorm", "u": 7, "v": "keep", "t": "", "why": "used 7 times", "now": ""}, {"s": "expect", "u": 6, "v": "keep", "t": "", "why": "used 6 times", "now": ""}, {"s": "assess", "u": 6, "v": "keep", "t": "", "why": "used; 10 hq-ext mentions", "now": ""}, {"s": "security-patterns", "u": 4, "v": "keep", "t": "", "why": "preloaded by 7 agents", "now": ""}, {"s": "business-case", "u": 4, "v": "keep", "t": "", "why": "used 4 times", "now": ""}, {"s": "paired-probe", "u": 4, "v": "keep", "t": "", "why": "used 4 times", "now": ""}, {"s": "testing-unit", "u": 3, "v": "keep", "t": "", "why": "preloaded by 6 agents", "now": ""}, {"s": "visualize-plan", "u": 3, "v": "keep", "t": "", "why": "used and preloaded", "now": ""}, {"s": "cover", "u": 3, "v": "keep", "t": "", "why": "used 3 times", "now": ""}, {"s": "doctor", "u": 3, "v": "keep", "t": "", "why": "used 3 times", "now": ""}, {"s": "component-search", "u": 2, "v": "keep", "t": "", "why": "preloaded by 3 agents", "now": ""}, {"s": "analytics", "u": 2, "v": "keep", "t": "", "why": "used 2 times", "now": ""}, {"s": "help", "u": 2, "v": "keep", "t": "", "why": "used; directory skill", "now": ""}, {"s": "browser-tools", "u": 1, "v": "keep", "t": "", "why": "used once; safety rules the upstream skill lacks", "now": ""}, {"s": "create-pr", "u": 1, "v": "keep", "t": "", "why": "used 1 times", "now": ""}, {"s": "devops-deployment", "u": 1, "v": "keep", "t": "", "why": "used once; 1600 installs, the top ork skill", "now": ""}, {"s": "emulate-seed", "u": 1, "v": "merge", "t": "dev", "why": "1 use; seed configs for the emulators dev already starts", "now": "/ork:dev (seed mode)"}, {"s": "api-design", "u": 0, "v": "keep", "t": "", "why": "0 use, but the only API contract reference; 212 installs", "now": ""}, {"s": "chain-patterns", "u": 0, "v": "keep", "t": "", "why": "0 use, but 16 skills and 1 hook depend on it", "now": ""}, {"s": "conduct", "u": 0, "v": "keep", "t": "", "why": "0 use, but the only multi-lane runbook in ork", "now": ""}, {"s": "configure", "u": 0, "v": "merge", "t": "setup", "why": "0 use; both are onboarding wizards", "now": "/ork:setup --configure"}, {"s": "demo-producer", "u": 0, "v": "cut", "t": "", "why": "0 use; video work overlaps higgsfield and take-one skills; recording tips are not core", "now": ""}, {"s": "design-context-extract", "u": 0, "v": "merge", "t": "design-to-code", "why": "0 use; it is the first step of design-to-code", "now": "/ork:design-to-code (extract mode)"}, {"s": "design-to-code", "u": 0, "v": "keep", "t": "", "why": "0 use, but unique (design export to React)", "now": ""}, {"s": "dev", "u": 0, "v": "keep", "t": "", "why": "0 use, but unique dev loop", "now": ""}, {"s": "distributed-systems", "u": 0, "v": "merge", "t": "python-backend", "why": "0 use; backend reference (locks, retries, rate limits)", "now": "/ork:python-backend (distributed-systems guide)"}, {"s": "dream", "u": 0, "v": "cut", "t": "", "why": "deprecated alias for memory; its own description sets removal on 2027-01-31", "now": ""}, {"s": "explore", "u": 0, "v": "cut", "t": "", "why": "0 use; the built-in Explore agent covers it; 8 skills mention it and need an edit", "now": ""}, {"s": "mcp-visual-output", "u": 0, "v": "merge", "t": "glyph", "why": "0 use; one more render surface behind the visual front door", "now": "/ork:glyph (MCP dashboards guide)"}, {"s": "memory", "u": 0, "v": "keep", "t": "", "why": "0 use under this name (remember: 1), but the only memory skill", "now": ""}, {"s": "performance", "u": 0, "v": "cut", "t": "", "why": "0 use; general web and LLM performance reference, nothing project specific; 44 files", "now": ""}, {"s": "prd-to-goal", "u": 0, "v": "merge", "t": "write-prd", "why": "0 use; two-file follow-on of a PRD", "now": "/ork:write-prd (goal mode)"}, {"s": "product-frameworks", "u": 0, "v": "cut", "t": "", "why": "0 use; business-case and write-prd cover the parts that get used; 51 files", "now": ""}, {"s": "python-backend", "u": 0, "v": "keep", "t": "", "why": "0 use, merge target for distributed-systems; 255 installs", "now": ""}, {"s": "release-sync", "u": 0, "v": "cut", "t": "", "why": "0 use; one-file operator routine (NotebookLM and KB sync after a tag)", "now": ""}, {"s": "setup", "u": 0, "v": "keep", "t": "", "why": "0 use, but the entry point for new installs", "now": ""}, {"s": "swarm-migrate", "u": 0, "v": "merge", "t": "conduct", "why": "0 use; one file; same multi-agent coordination job", "now": "/ork:conduct (migrate mode)"}, {"s": "telemetry-inspect", "u": 0, "v": "merge", "t": "analytics", "why": "0 use; both read OrchestKit telemetry files", "now": "/ork:analytics (telemetry check)"}, {"s": "testing-e2e", "u": 0, "v": "merge", "t": "cover", "why": "0 use; cover already writes the E2E tier", "now": "/ork:cover (E2E guide)"}, {"s": "web-research-workflow", "u": 0, "v": "cut", "t": "", "why": "0 use, 0 mentions anywhere; overlaps the tavily and agent-browser skills", "now": ""}, {"s": "write-prd", "u": 0, "v": "keep", "t": "", "why": "0 use, but unique; 339 installs", "now": ""}];
+const C={keep:"#7ee787",merge:"#f5a623",cut:"#ff7b72"};
+const n=k=>ROWS.filter(r=>r.v===k).length;
+const meter=document.getElementById("meter");
+for(const k of ["keep","merge","cut"]){const d=document.createElement("div");d.style.width=(n(k)/ROWS.length*100)+"%";d.style.background=C[k];d.title=k+" "+n(k);meter.appendChild(d);}
+document.getElementById("splitText").textContent=`keep ${n("keep")} + merge ${n("merge")} + cut ${n("cut")} = ${ROWS.length}. Skills after: ${n("keep")}.`;
+const max=Math.max(...ROWS.map(r=>r.u));
+const tb=document.getElementById("tb"),f=document.getElementById("f");
+function draw(){tb.textContent="";for(const r of ROWS){if(f.value&&r.v!==f.value)continue;const tr=document.createElement("tr");
+const cells=[r.s,null,r.v+(r.t?" into "+r.t:""),r.why];
+cells.forEach((c,i)=>{const td=document.createElement("td");if(i===1){const b=document.createElement("span");b.className="bar";b.style.width=(r.u/max*120)+"px";td.appendChild(b);td.appendChild(document.createTextNode(r.u));}else td.textContent=c;if(i===2)td.className=r.v;tr.appendChild(td);});tb.appendChild(tr);}}
+f.onchange=draw;draw();
+const sel=document.getElementById("old"),out=document.getElementById("oldOut");
+for(const r of ROWS.filter(r=>r.v!=="keep")){const o=document.createElement("option");o.value=r.s;o.textContent="/ork:"+r.s;sel.appendChild(o);}
+function look(){const r=ROWS.find(x=>x.s===sel.value);return r.v==="merge"?`/ork:${r.s} is now ${r.now}. Its guide: skills/${r.t}/references/${r.s}/guide.md`:`/ork:${r.s} was removed (60-day use: ${r.u}). ${r.why}.`;}
+sel.onchange=()=>{out.textContent=look();};out.textContent=look();
+document.getElementById("copy").onclick=async()=>{const t="In OrchestKit after the 2026-12-11 skill cut: "+look();try{await navigator.clipboard.writeText(t);document.getElementById("copied").textContent="copied";}catch(e){document.getElementById("copied").textContent=t;}};
+</script>
+</body>
+</html>

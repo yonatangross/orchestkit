@@ -80,7 +80,9 @@ else
     done
     # Run under the runner's own shell options.
     GOT="$( set -uo pipefail; collect_tier2_skills | grep -c . )"
-    if [[ "$EXP_ALL" -ge 10 && "$GOT" == "$EXP_ALL" ]]; then
+    # Blind-check floor. 2026-12-11 skill cut: 6 background specs left with their
+    # skills (15 to 9), so the floor moved from 10 to 5; the equality check is unchanged.
+    if [[ "$EXP_ALL" -ge 5 && "$GOT" == "$EXP_ALL" ]]; then
         log_pass "tier 2 collects all $EXP_ALL background specs"
     else
         log_fail "tier 2 collects $GOT of $EXP_ALL"

@@ -7,7 +7,7 @@
  * `user-invocable: true`. Flip that to false and the command silently stops
  * existing, while every doc that mentions it keeps looking correct. Observed in
  * #3183: README advertised `/ork:configure` for ~4 months after
- * src/skills/configure/SKILL.md went `user-invocable: false` in 7bcab430a. No
+ * src/skills/setup/references/configure/guide.md went `user-invocable: false` in 7bcab430a. No
  * gate noticed, because check-docs-facts validates counts and the CC floor and
  * never reads a command name.
  *

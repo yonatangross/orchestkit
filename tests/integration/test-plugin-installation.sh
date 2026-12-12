@@ -163,7 +163,7 @@ skill_exists() {
   [[ -f "$SRC_ROOT/skills/${skill_name}/SKILL.md" ]]
 }
 
-for skill in commit configure explore implement verify; do
+for skill in commit setup review-pr implement verify; do  # configure and explore were removed in the 2026-12-11 skill cut
   if skill_exists "$skill"; then
     pass "Core skill '$skill' exists"
   else

@@ -16,7 +16,8 @@
  * Escape hatch: a line holding "site-cmd-ignore" is skipped, for a command
  * that is named on purpose (a removal notice, for example).
  */
-import { readFileSync, readdirSync, existsSync, statSync } from "node:fs";
+import { readFileSync, readdirSync, existsSync, statSync, mkdtempSync, mkdirSync, writeFileSync } from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 
@@ -94,8 +95,15 @@ export function problems(uses: Use[], root = SKILLS): string[] {
 describe("site command drift", () => {
 	it("reads real frontmatter (sanity: known invocable, known alias, known non-invocable)", () => {
 		expect(readSkill("implement")).toEqual({ exists: true, invocable: true, deprecated: false });
-		expect(readSkill("dream")).toMatchObject({ exists: true, invocable: true, deprecated: true });
-		expect(readSkill("demo-producer")).toMatchObject({ exists: true, invocable: false });
+		expect(readSkill("analytics")).toMatchObject({ exists: true, invocable: false });
+		// No real alias is left since the 2026-12-11 skill cut removed dream; plant one.
+		const tmp = mkdtempSync(path.join(os.tmpdir(), "site-cmd-"));
+		mkdirSync(path.join(tmp, "old-alias"));
+		writeFileSync(
+			path.join(tmp, "old-alias", "SKILL.md"),
+			'---\nname: old-alias\nuser-invocable: true\nmetadata:\n  tags: "memory, deprecated"\n---\n',
+		);
+		expect(readSkill("old-alias", tmp)).toEqual({ exists: true, invocable: true, deprecated: true });
 	});
 
 	it("finds the home cookbook commands", () => {

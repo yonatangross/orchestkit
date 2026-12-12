@@ -148,7 +148,6 @@ Key hidden costs to never omit:
 
 ## Related Skills
 
-- `ork:product-frameworks` — Full product strategy toolkit (prioritization, OKRs, personas)
 
 ---
 

@@ -8,13 +8,13 @@ trap 'rm -rf "$FIXTURE"' EXIT
 # resolved path; compare like with like.
 FIXTURE="$(cd "$FIXTURE" && pwd)"
 
-mkdir -p "$FIXTURE"/{bin,manifests,src/skills/{assess,swarm-migrate},plugins/ork/skills/{assess,swarm-migrate}}
+mkdir -p "$FIXTURE"/{bin,manifests,src/skills/{assess,conduct},plugins/ork/skills/{assess,conduct}}
 cp "$ROOT/bin/check-skill-invocable.sh" "$FIXTURE/bin/"
 cp "$ROOT/manifests/"*.json "$FIXTURE/manifests/"
-for skill in assess swarm-migrate; do
+for skill in assess conduct; do
     cp "$ROOT/src/skills/$skill/SKILL.md" "$FIXTURE/src/skills/$skill/"
 done
-for skill in assess swarm-migrate; do
+for skill in assess conduct; do
     cp "$ROOT/plugins/ork/skills/$skill/SKILL.md" "$FIXTURE/plugins/ork/skills/$skill/"
 done
 
@@ -32,11 +32,11 @@ else
     fail "core skill should be invocable as /ork:assess"
 fi
 
-built_copy="$FIXTURE/plugins/ork/skills/swarm-migrate/SKILL.md"
-if output="$(bash "$CHECK" swarm-migrate)" && [[ "$output" == *"VERDICT: /ork:swarm-migrate is INVOCABLE"* && "$output" == *"$built_copy"* ]]; then
-    pass "swarm-migrate reports the ork namespace and built path"
+built_copy="$FIXTURE/plugins/ork/skills/conduct/SKILL.md"
+if output="$(bash "$CHECK" conduct)" && [[ "$output" == *"VERDICT: /ork:conduct is INVOCABLE"* && "$output" == *"$built_copy"* ]]; then
+    pass "conduct reports the ork namespace and built path"
 else
-    fail "swarm-migrate should be invocable from its ork build"
+    fail "conduct should be invocable from its ork build"
 fi
 
 if output="$(bash "$CHECK" --all)" && [[ "$output" == *"OK: all 2 skills consistent"* ]]; then
@@ -47,10 +47,10 @@ fi
 
 rm "$built_copy"
 status=0
-output="$(bash "$CHECK" swarm-migrate)" || status=$?
+output="$(bash "$CHECK" conduct)" || status=$?
 if [[ "$status" == 1 &&
     "$output" == *"FAIL [5/6] no built copy: $built_copy"* &&
-    "$output" == *"VERDICT: /ork:swarm-migrate is NOT invocable"* ]]; then
+    "$output" == *"VERDICT: /ork:conduct is NOT invocable"* ]]; then
     pass "a missing build reports the expected path"
 else
     fail "a missing build should name the expected path and fail, got $status"

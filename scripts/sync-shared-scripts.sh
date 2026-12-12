@@ -4,10 +4,10 @@
 
 # sync-shared-scripts.sh — propagates scripts/_shared/* to consumer skill dirs.
 #
-# Why this exists: render-spec.mjs is consumed by both /ork:explore and
-# /ork:assess. The plugin-build pipeline does `cp -R src/skills/`, so each
-# consumer must have its own copy on disk. Maintaining two copies by hand
-# created drift (caught in /ork:assess audit). This script makes the
+# Why this exists: render-spec.mjs is consumed by /ork:assess (the
+# explore skill that shared it was removed). The plugin-build pipeline does
+# `cp -R src/skills/`, so each consumer must have its own copy on disk.
+# Maintaining copies by hand created drift (caught in /ork:assess audit). This script makes the
 # `_shared/` version the single source of truth and propagates on demand.
 #
 # Run modes:
@@ -23,7 +23,7 @@ MODE="${1:-sync}"
 # Manifest: canonical name -> consumer paths (pipe-delimited).
 # Add new shared scripts here as the codebase grows.
 MANIFEST=(
-  "render-spec.mjs|src/skills/explore/scripts/render-spec.mjs|src/skills/assess/scripts/render-spec.mjs"
+  "render-spec.mjs|src/skills/assess/scripts/render-spec.mjs"
 )
 
 DRIFT=0

@@ -4,7 +4,7 @@ disable-model-invocation: true
 license: MIT
 compatibility: "Claude Code 2.1.336+. Import and ship modes compose cover, expect, create-pr. Optional: stitch (official Google Stitch), 21st-dev-magic, storybook-mcp (@storybook/addon-mcp, Storybook 10.3+, Vite only) MCP servers."
 description: "Turns a Claude Design export (zip or standalone HTML), a mockup or a screenshot into React components that reuse existing ones; ship mode adds tests and a PR. Use when a design should become code, or for Storybook MCP tools."
-argument-hint: "[import|ship|mockup|storybook] <export.zip | export.html | folder | screenshot | description | url>"
+argument-hint: "[import|ship|mockup|storybook|extract] <export.zip | export.html | folder | screenshot | description | url>"
 context: fork
 # user-typed commands stay interactive; CC >= 2.1.218 backgrounds forks by default (#3093)
 background: false
@@ -31,7 +31,7 @@ metadata:
   complexity: "complex"
   tags: "design-to-code, claude-design, design-export, design-import, design-ship, stitch, 21st-dev, storybook, mcp, ui-generation, mockup, component, react, frontend"
 triggers:
-  keywords: ["design to code", "mockup to code", "screenshot to component", "convert design", "implement ui from", "build from mockup", "import claude design", "design export", "standalone html", "design handoff", "handoff bundle", "claude.ai/design", "design ship", "design to pr", "ship claude design", "handoff to pr", "design-import", "design-ship", "storybook mcp"]
+  keywords: ["design to code", "mockup to code", "screenshot to component", "convert design", "implement ui from", "build from mockup", "import claude design", "design export", "standalone html", "design handoff", "handoff bundle", "claude.ai/design", "design ship", "design to pr", "ship claude design", "handoff to pr", "design-import", "design-ship", "storybook mcp", "extract design", "design tokens", "color palette", "design dna", "visual identity", "design system from"]
   examples:
     - "convert this screenshot into a React component"
     - "import this Claude Design export: ~/Downloads/pricing.zip"
@@ -58,6 +58,7 @@ design-to-code ship ~/Downloads/pricing.zip       # the same, plus tests, browse
 design-to-code /tmp/mockup.png                    # mockup mode: screenshot → component
 design-to-code screenshot of hero section         # mockup mode: from a description
 design-to-code storybook                          # Storybook MCP tools reference
+design-to-code extract https://example.com        # extract mode: design DNA as tokens or Tailwind config
 ```
 
 ## Modes
@@ -68,6 +69,7 @@ design-to-code storybook                          # Storybook MCP tools referenc
 | `ship` | Ship | The same | Import, then `cover`, `expect` and an opened PR | `Read("references/ship-mode.md")` |
 | `mockup` | Mockup | Screenshot, description, or URL of a page | One component through EXTRACT, MATCH, ADAPT, RENDER | "Pipeline Overview" below |
 | `storybook` | Storybook | A question about existing components | Storybook MCP tool calls | "Storybook mode" below |
+| `extract` | Extract | A screenshot, screen recording, URL or `current project` | Design tokens or a Tailwind config, no component | `Read("${CLAUDE_SKILL_DIR}/references/design-context-extract/guide.md")` |
 
 No mode word: an existing `.zip`, `.html` file or folder (or a `claude.ai/design` handoff link) means **import**, and say that `ship` would also open the PR. A screenshot, a description or any other URL means **mockup**.
 
@@ -450,6 +452,12 @@ For teams using Chromatic, the docs toolset is publishable remotely:
 | Unavailable | 21st.dev | Search public registry via 21st-dev-magic MCP |
 | Unavailable | Manual | Claude multimodal analysis of screenshots |
 
+## Extract mode (was the design-context-extract skill)
+
+Extracts design DNA (colors, typography, spacing, components, motion) from screenshots, URLs, recordings or the current project, as design tokens or a Tailwind config, using Stitch MCP when it is connected. Use it to match a visual identity, or as Stage 1 when an export carries no tokens.
+
+Read it with `Read("references/design-context-extract/guide.md")`. A bare path inside that guide (`references/`, `rules/`, `scripts/`, `checklists/`, `examples/`) is relative to `references/design-context-extract/`; its `Read()` calls spell out `${CLAUDE_SKILL_DIR}` or `${CLAUDE_PLUGIN_ROOT}`.
+
 ## Anti-Patterns
 
 - Use design tokens, not hardcoded colors, in generated components
@@ -472,5 +480,5 @@ Done means all of these hold:
 ## Related Skills
 
 - `component-search`: search the 21st.dev registry standalone
-- `design-context-extract`: extract design DNA from screenshots
+- Extract mode (`references/design-context-extract/guide.md`): design DNA from screenshots, URLs or recordings
 - `cover`, `expect`, `create-pr`: the test, browser-check and PR steps that ship mode runs

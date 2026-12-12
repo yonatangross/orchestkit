@@ -15,7 +15,7 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_ROOT="$(cd "${SCRIPT_DIR}/../.." && pwd)"
 BOOT_SH="${PROJECT_ROOT}/src/skills/dev/scripts/boot.sh"
-DEP_MAP="${PROJECT_ROOT}/src/skills/emulate-seed/references/dep-to-emulator-map.json"
+DEP_MAP="${PROJECT_ROOT}/src/skills/dev/references/emulate-seed/references/dep-to-emulator-map.json"
 
 RED='\033[0;31m'
 GREEN='\033[0;32m'
@@ -277,7 +277,7 @@ test_dep_map_clerk_has_emulate_version_note() {
 # ── auto-discover.sh integration: package.json with @clerk/* → clerk emulator ─
 
 test_auto_discover_emits_clerk() {
-  local discover="${PROJECT_ROOT}/src/skills/emulate-seed/scripts/auto-discover.sh"
+  local discover="${PROJECT_ROOT}/src/skills/dev/references/emulate-seed/scripts/auto-discover.sh"
   if [[ ! -x "${discover}" ]]; then
     log_fail "auto_discover: script not executable at ${discover}"
     return

@@ -16,6 +16,5 @@ export const HOME_RECIPES: readonly HomeRecipe[] = [
 	{ title: "Fix a GitHub issue", tag: "Root-cause analysis, regression detection, linked PR.", cmd: "/ork:fix-issue", href: "/docs/cookbook/fix-github-issue" },
 	{ title: "Task management", tag: "Multi-agent TaskCreate / TaskList / dependency chains.", cmd: "TaskCreate", href: "/docs/cookbook/task-management" },
 	{ title: "Set up memory", tag: "3-tier knowledge graph that persists across sessions.", cmd: "/ork:memory", href: "/docs/cookbook/setup-memory" },
-	{ title: "Create a demo video", tag: "VHS + Remotion pipeline, auto-generated voiceover.", cmd: '"make a demo video"', href: "/docs/cookbook/create-demo-video" },
 	{ title: "Security audit", tag: "Parallel scan across auth, secrets, OWASP, dependencies.", cmd: "/ork:verify", href: "/docs/cookbook/security-audit" },
 ];

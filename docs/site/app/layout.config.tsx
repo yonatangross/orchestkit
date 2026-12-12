@@ -63,7 +63,6 @@ export const baseOptions: BaseLayoutProps = {
         { text: "Fix a GitHub issue", url: "/docs/cookbook/fix-github-issue" },
         { text: "Task management", url: "/docs/cookbook/task-management" },
         { text: "Set up memory", url: "/docs/cookbook/setup-memory" },
-        { text: "Create a demo video", url: "/docs/cookbook/create-demo-video" },
         { text: "Run a security audit", url: "/docs/cookbook/security-audit" },
       ],
     },

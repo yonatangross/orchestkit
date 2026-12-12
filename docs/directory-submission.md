@@ -99,8 +99,8 @@ OrchestKit (`ork`) is an MIT-licensed plugin of skills, agents and hooks. The re
 
 **5. Network and local data.** No live hook makes a network call. `hooks.json` has no HTTP hook, the two bundles it can load import only `node:fs`, `path`, `os`, `crypto` and, in `pretool`, `child_process`, and the plugin ships no MCP server. What is also in the folder, and is not live:
 - the older bundles listed in item 2 include outbound code: `lifecycle.mjs` has 3 `fetch(` calls (one is a signed POST to a `/api/hooks/cc-event/` path, gated on a `webhookUrl`), `prompt.mjs` has 2 and references `https://api.typesafe.ai/v1/systemone`, `stop.mjs` has 1 and the same endpoint, `subagent.mjs` has 1. Nothing in `hooks.json` loads them.
-- `plugin.json` declares four optional user settings, `webhookUrl`, `hookToken`, `evalApiKey` and `notebookLmToken` (the last three marked sensitive). No live hook reads them.
-- `skills/configure/references/http-hooks.md` still describes an `http-sink` telemetry channel whose source no longer exists. The text is out of date.
+- `plugin.json` declares no user settings (`userConfig` was removed).
+- `skills/setup/references/configure/references/http-hooks.md` still describes an `http-sink` telemetry channel whose source no longer exists. The text is out of date.
 
 So no data leaves the machine from the code that runs. It does write local files, listed under "Data handling answers"; the items above are why a static scan may report network code.
 

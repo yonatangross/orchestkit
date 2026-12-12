@@ -233,7 +233,7 @@ TEST_SKILLS=(
     "golden-dataset/scripts/backup-golden-dataset.md:dataset-v1"
     "testing-unit/scripts/create-test-fixture.md:User"
     "release-management/scripts/create-release.md:1.2.3"
-    "testing-e2e/scripts/create-page-object.md:LoginPage"
+    "cover/scripts/create-page-object.md:LoginPage"
     "testing-unit/scripts/create-test-case.md:calculateTotal"
     "testing-unit/scripts/create-msw-handler.md:/api/users"
     "api-design/scripts/create-openapi-spec.md:/users"

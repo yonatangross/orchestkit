@@ -9,8 +9,8 @@
 //   background— the skill itself is autonomous (cron / nightly / hourly / headless)
 //
 // A skill that ONLY has the direct channel is an "island": reachable only when a
-// human remembers to type it. Islands are how skills silently rot (cf. prd-to-goal,
-// telemetry-inspect — both had zero incoming references until wired in #<this PR>).
+// human remembers to type it. Islands are how skills silently rot (two skills, since
+// merged into write-prd and analytics, had zero incoming references until wired in).
 //
 // This gate FAILS if any user-invocable skill has 0 automated channels (chain +
 // subagent + background all empty) AND is not on STANDALONE_ALLOWLIST.
@@ -41,27 +41,14 @@ const C = process.stdout.isTTY
 // to invoke explicitly, where chaining/granting would be artificial.
 const STANDALONE_ALLOWLIST = {
   // Add entries as: 'skill-name': 'why it is intentionally direct-only',
-  'design-context-extract':
-    'hidden from the model by operator ruling 2026-12-07 (lean cut): reference skill kept installed and typed as /ork:design-context-extract; its agent and skill preloads were removed',
   'design-to-code':
     'hidden from the model by operator ruling 2026-12-07 (lean cut): kept installed and typed as /ork:design-to-code; the design-import and design-ship aliases that called it were deleted',
   'devops-deployment':
     'hidden from the model by operator ruling 2026-12-07 (lean cut): reference skill kept installed and typed as /ork:devops-deployment; its agent preloads were removed',
-  performance:
-    'hidden from the model by operator ruling 2026-12-07 (lean cut): reference skill kept installed and typed as /ork:performance; the only skill that chained to it, react-server-components-framework, was deleted as unloadable',
   'python-backend':
     'hidden from the model by operator ruling 2026-12-07 (lean cut): reference skill kept installed and typed as /ork:python-backend; its agent preloads were removed',
-  'telemetry-inspect':
-    'hidden from the model by operator ruling 2026-12-07 (lean cut): reference skill kept installed and typed as /ork:telemetry-inspect; its agent preload was removed',
-  'testing-e2e':
-    'hidden from the model by operator ruling 2026-12-07 (lean cut): reference skill kept installed and typed as /ork:testing-e2e; its agent preloads were removed',
-  'distributed-systems':
-    'moved from the removed ork-extras plugin into ork as a hidden reference skill, typed as /ork:distributed-systems; devops-deployment and the setup stack map name it',
-  dream:
-    'typed-only alias of the dream verb of memory (disable-model-invocation: true by design, ruling 2026-11-17); the model reaches the verb through the memory skill',
-  // setup and swarm-migrate left this list in #4981: ork:auto now routes to both
-  // (SKILL.md table + routing-benchmark setup-* and mig-* cases), so they pass on
-  // the chain channel instead of an allowlist entry.
+  // setup left this list in #4981: ork:auto routes to it (SKILL.md table +
+  // routing-benchmark setup-* cases), so it passes on the chain channel.
 };
 
 // ---- parse a YAML frontmatter `skills:` field (inline [..] OR block list) ----

@@ -66,19 +66,6 @@ skills:
       - "commit my changes"
       - "explore the auth module"
 
-  explore:
-    should_trigger:
-      - "explore the authentication system"
-      - "how does the codebase work"
-      - "discover the architecture"
-      - "find files related to payments"
-      - "what design patterns does the backend use"
-    should_not_trigger:
-      - "implement a new feature"
-      - "fix this bug"
-      - "commit my changes"
-      - "create a PR"
-
   create-pr:
     should_trigger:
       - "create a pull request"
@@ -134,26 +121,6 @@ skills:
       - "brainstorm ideas for the feature"
       - "help me brainstorm solutions"
       - "lets brainstorm approaches"
-    should_not_trigger:
-      - "implement a feature"
-      - "fix this bug"
-      - "commit my changes"
-
-  configure:
-    should_trigger:
-      - "configure the project settings"
-      - "set up configuration"
-      - "configure the environment"
-    should_not_trigger:
-      - "implement a feature"
-      - "fix this bug"
-      - "commit my changes"
-
-  demo-producer:
-    should_trigger:
-      - "create a demo video"
-      - "produce a demo"
-      - "generate a demo"
     should_not_trigger:
       - "implement a feature"
       - "fix this bug"

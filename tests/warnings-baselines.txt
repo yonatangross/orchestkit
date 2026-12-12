@@ -25,6 +25,7 @@
 # runner's WARNINGS_BASELINE 255 -> 253 (CI job 146005155205 measured 252 and 253).
 # 2026-12-09 eight unreachable hidden skills deleted: LOWERED Skills 190 -> 168 and the
 # runner's WARNINGS_BASELINE 190 -> 168 (measured on a local quick run).
+# 2026-12-11 skill cut (keep 35, merge 9, cut 7): LOWERED E2E 50 -> 35 (measured, scripts/ci/ratchet-run.sh E2E) and Skills 165 -> 152 (measured, npm test -- --quick).
 Static Analysis Suite=0
 CI Meta=0
 Indexes=0
@@ -41,8 +42,8 @@ External Installation=0
 Feedback System=0
 # 2026-12-08 hidden skills deleted (#5656) on top of the diet cut: LOWERED E2E 63 -> 57 and Skills 202 -> 190 (full run measured 57 and 190).
 # 2026-12-10 rolling fold: eight skills deleted (0ea0674be9), LOWERED E2E 57 -> 50 (measured 50).
-E2E=50
-Skills=165
+E2E=35
+Skills=152
 Agents=0
 Subagents=0
 Manifests=0

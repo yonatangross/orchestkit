@@ -26,8 +26,8 @@ export const RUN_DONE = "Done. 14 library items took part in this run.";
 
 export const RUN: readonly RunLine[] = [
   { kind: "skill", name: "implement", note: "loaded, model sonnet", station: "build" },
-  { kind: "skill", name: "explore", note: "maps the codebase first", station: "plan" },
-  { kind: "skill", name: "design-context-extract", note: "reads the existing design tokens", station: "build" },
+  { kind: "skill", name: "brainstorm", note: "weighs the options first", station: "plan" },
+  { kind: "skill", name: "design-to-code", note: "extract mode reads the existing design tokens", station: "build" },
   { kind: "agent", name: "frontend-ui-developer", note: "dispatched, model inherit", station: "build" },
   { kind: "agent", name: "backend-system-architect", note: "dispatched, model inherit", station: "build" },
   { kind: "agent", name: "test-generator", note: "dispatched, model sonnet", station: "check" },

@@ -168,7 +168,7 @@ doctor --json    # Machine-readable for CI
 
 > **Analytics writer liveness (System Health):** the local analytics pipeline has several independent JSONL writers under `~/.claude/analytics/` (skill-usage, agent-usage, hook-timing). A writer can die silently while its siblings stay hot — observed once for four months (skill-usage.jsonl, 2026-03 to 2026-07). The check is a peer comparison: flag any watched file whose last write is ≥48h old while a sibling wrote within 24h (`stat -f '%m %N' ~/.claude/analytics/*.jsonl`). Nothing runs it for you: the SessionStart hook that did was removed because its warning went to async stderr, which no one sees.
 >
-> A flagged writer means the write path was dropped from dispatch, so check **both** surfaces — `src/hooks/hooks.json` AND the entries map (`src/hooks/src/entries/*.ts`). A hook present in one but not the other is registered-looking and silently dead: the #959 failure class. `telemetry-inspect` gives the per-file deep dive, covering the field-level defects this structural check cannot see: constant fields and phantom rows, the two classes fixed in #3034 and #3035 (both closed 2026-07-20). Cite them as prior art, not as open work.
+> A flagged writer means the write path was dropped from dispatch, so check **both** surfaces — `src/hooks/hooks.json` AND the entries map (`src/hooks/src/entries/*.ts`). A hook present in one but not the other is registered-looking and silently dead: the #959 failure class. the analytics telemetry check (`skills/analytics/references/telemetry-inspect/guide.md`) gives the per-file deep dive, covering the field-level defects this structural check cannot see: constant fields and phantom rows, the two classes fixed in #3034 and #3035 (both closed 2026-07-20). Cite them as prior art, not as open work.
 >
 > *(Category numbering in this file is inconsistent between the Overview list above and these tables — the Overview numbers 4 as Hook Health, the tables number 4 as Memory. This check belongs to System Health regardless of which numbering a reader follows.)*
 
@@ -197,7 +197,7 @@ doctor --json    # Machine-readable for CI
 
 > **Orphaned processes (sub-check of Environment, #3198):** `bash <ORK_PLUGIN_DIR>/skills/doctor/scripts/check-orphan-processes.sh --mcp-json .mcp.json` counts live `claude` sessions (`--session-id` or `--resume`) and MCP server processes, compares them with declared servers times sessions, flags a ratio above 1.5 (`LEAK`), and lists `RECLAIMABLE` MCP-family processes whose parent is init, older than 30 minutes, with under 5 s of CPU. It targets a process family by one shared pattern, never age plus idleness alone, never lists a claude session, and kills nothing: report the lines and let the operator end them. Exit 0 clean, 1 findings, 2 could not observe.
 
-> **Why Check 16 exists at all:** `plugins-reference.md:858` says "Only the `agent` and `subagentStatusLine` keys are currently supported" in a plugin's bundled `settings.json`. Everything else ork used to declare there was inert, so the protection it looked like it shipped was never in force. Check 16 is the replacement: detect the gap in a scope CC really reads, then hand the operator the exact JSON. The `ork:configure` skill, section *Operator-Scope Settings*, carries the paste-ready blocks, staged loose-then-strict per #3424; the full JSON is in `../configure/references/operator-scope-settings.md`.
+> **Why Check 16 exists at all:** `plugins-reference.md:858` says "Only the `agent` and `subagentStatusLine` keys are currently supported" in a plugin's bundled `settings.json`. Everything else ork used to declare there was inert, so the protection it looked like it shipped was never in force. Check 16 is the replacement: detect the gap in a scope CC really reads, then hand the operator the exact JSON. The setup skill configure mode (`skills/setup/references/configure/guide.md`), section *Operator-Scope Settings*, carries the paste-ready blocks, staged loose-then-strict per #3424; the full JSON is in `../setup/references/configure/references/operator-scope-settings.md`.
 
 ### Category 14: Effort/Model Compatibility (CC 2.1.111+)
 
@@ -268,16 +268,14 @@ Every category reports an explicit **pass / warn / fail** status, and every warn
 
 > After a clean health report, audit the observability pipeline itself:
 >
-> ```
-> telemetry-inspect
-> ```
+> ask for "the analytics telemetry check". `analytics` is not a slash command (`user-invocable: false`), so the model runs it with the `telemetry` argument.
 >
-> `doctor` validates structure (manifests, hooks, skills, agents); `telemetry-inspect` validates the *data plane* — every telemetry writer's row count, schema lock, growth trend, and orphaned analytics files that structural checks don't cover.
+> `doctor` validates structure (manifests, hooks, skills, agents); the telemetry check validates the *data plane* — every telemetry writer's row count, schema lock, growth trend, and orphaned analytics files that structural checks don't cover.
 
 ## Related Skills
 
-- `ork:configure` - Configure plugin settings
-- `ork:telemetry-inspect` - Audit the telemetry/analytics pipeline after a clean structural check
+- `ork:setup --configure` - Configure plugin settings
+- `ork:analytics` (telemetry check) - Audit the telemetry/analytics pipeline after a clean structural check
 - `security-scanning` - Comprehensive audits
 
 ## References

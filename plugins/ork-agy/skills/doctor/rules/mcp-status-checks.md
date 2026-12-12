@@ -62,7 +62,7 @@ MCP Servers:
 - context7:           enabled  ✓
 - memory:             enabled  ✓
 - sequential-thinking: disabled ○
-- tavily:             disabled ○  (enable: set TAVILY_API_KEY, see /ork:configure)
+- tavily:             disabled ○  (enable: set TAVILY_API_KEY, see /ork:setup --configure)
 ```
 
 **Misconfigured (Tavily enabled but no key):**

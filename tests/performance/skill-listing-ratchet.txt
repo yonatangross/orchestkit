@@ -1,4 +1,4 @@
-6154
+5446
 # Ceiling, in bytes, for the CORE skill listing total: name + description + when_to_use
 # of every model-facing skill (disable-model-invocation not true) that core ork ships,
 # which is every skill under src/skills.
@@ -19,3 +19,4 @@
 # 2026-12-07 lean cut, hide: market-sizing set to disable-model-invocation: true, the only one of the 31 hide candidates that no agent or skill preloads (the flag also blocks preloading, tests/skills/structure/test-skill-reachability.mjs). Measured 13350 bytes over core (13507 before). LOWERED 13533 -> 13350. Not raised.
 # 2026-12-07 lean cut, delete: 18 core skills deleted (the 20 MOVE skills minus demo-producer and chain-patterns, which have real consumers). Measured 11425 bytes over core. LOWERED 13350 -> 11425. Not raised.
 # 2026-12-07 lean cut, hide plus delete: LOWERED 11425 -> 6154 (measured). Not raised.
+# 2026-12-11 skill cut (keep 35, merge 9, cut 7): mcp-visual-output and the other merged or cut skills left the listing. Measured 5446 bytes over 27 model-facing core skills. LOWERED 6154 -> 5446. Not raised.

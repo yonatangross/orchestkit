@@ -187,7 +187,7 @@ with tempfile.TemporaryDirectory() as tmp:
     row_pairs = _re.findall(r"^\| \[`/(ork):([a-z0-9-]+)`\]", page, _re.M)
     rows = [slug for _, slug in row_pairs]
     assert sorted(rows) == invocable, set(rows) ^ set(invocable)
-    assert ("ork", "swarm-migrate") in row_pairs, row_pairs
+    assert ("ork", "conduct") in row_pairs, row_pairs
     assert ("ork", "verify") in row_pairs, "control: a core skill keeps /ork:"
     assert "/ork-extras:" not in page
     assert "\u2014" not in page and "\u2013" not in page

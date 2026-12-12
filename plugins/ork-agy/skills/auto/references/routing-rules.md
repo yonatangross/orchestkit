@@ -21,7 +21,7 @@ A follow-up that depends on the caller's conversation ("now fix that", "verify i
 ## optimize → /goal loop (no dedicated skill)
 
 - **Extract:** metric (latency/throughput/bundle/memory), direction (minimize for size/time/cost; maximize for score/rate), goal value + unit, target files.
-- **Invoke:** compose a `/goal` loop via `/ork:prd-to-goal` → `references/recipe-library.md`. Be explicit that this is a `/goal`-driven loop, not a `/ork:experiment` skill (which doesn't exist).
+- **Invoke:** compose a `/goal` loop via `/ork:write-prd` goal mode → `references/prd-to-goal/references/recipe-library.md`. Be explicit that this is a `/goal`-driven loop, not a `/ork:experiment` skill (which doesn't exist).
 - **Edges:** "make it faster" with no metric → ask what to measure (response time? build time? bundle?). Multiple metrics → pick the emphasized one, note the rest as constraints.
 
 ## cover → /ork:cover
@@ -35,7 +35,7 @@ A follow-up that depends on the caller's conversation ("now fix that", "verify i
 - **Signals:** e2e, end-to-end tests, in the browser, browser test, playwright.
 - **Run:** "check the change in the browser", "run the playwright tests on this branch", "why don't you do proper e2e" → `/ork:expect`. It reads the diff, builds a browser test plan and runs it.
 - **Write:** "no e2e tests yet", "write e2e tests for the signup page" → `/ork:cover`, whose E2E tier writes and runs new Playwright tests.
-- **Edges:** a failing or flaky e2e run ("why is the e2e suite failing on CI") is `diagnose`/`fix`, not a new run. Never hand off to `Skill(ork:testing-e2e)`: it is reference guidance that loads inline, not an executor.
+- **Edges:** a failing or flaky e2e run ("why is the e2e suite failing on CI") is `diagnose`/`fix`, not a new run. Never hand off to the E2E guide in `ork:cover`: it is reference guidance that loads inline, not an executor.
 
 ## design → /ork:brainstorm
 
@@ -79,12 +79,12 @@ A follow-up that depends on the caller's conversation ("now fix that", "verify i
 - **Signals:** set up OrchestKit (or ork) for this project, onboard this repo, which skills or MCP servers fit this stack, rescan after a big change.
 - **Extract:** `--rescan` when the goal says the project already ran setup. Setup takes flags only and scans the current directory, so when the goal names a different repo ("set up OrchestKit for ../project-b"), ask the user to start the session in that repo instead of routing.
 - **Invoke:** `/ork:setup [--rescan]`
-- **Edges:** the object must be OrchestKit or the project's ork configuration. "Set up CI for this repo" or "set up a postgres container" is `build`. Tuning one ork setting ("turn on the hook X") is `/ork:configure`, not setup, and stays a direct skill call.
+- **Edges:** the object must be OrchestKit or the project's ork configuration. "Set up CI for this repo" or "set up a postgres container" is `build`. Tuning one ork setting ("turn on the hook X") is setup configure mode (`/ork:setup --configure`), not a full setup, and stays a direct skill call.
 
-## migrate → /ork:swarm-migrate
+## migrate → /ork:conduct (migrate mode)
 - **Signals:** the same change in many repos: across all repos, every consumer, org-wide, roll out to N repos, bump X in each repo that uses it.
 - **Extract:** the transformation (bump, codemod, workflow change) and the target repo list or the selector that yields it, then the spec file that holds them. Swarm-migrate takes a YAML spec (`swarm-specs/<name>.yaml`), not free text: use an existing spec that matches, or write one from the extracted transformation and repo list and show it to the user before invoking.
-- **Invoke:** `/ork:swarm-migrate swarm-specs/{name}.yaml` (slash-only, so print the command for the user to run).
+- **Invoke:** `/ork:conduct` migrate mode with `swarm-specs/{name}.yaml` (slash-only, so print the command for the user to run).
 - **Edges:** one repo is `build` (`/ork:implement`), even when the change is a migration ("migrate this repo to vitest"). A database or schema migration is `build`, never `migrate`. "Which repos still pin X" with no change asked is a question: answer it, do not start a swarm.
 
 ## Model weight (second, orthogonal dimension)

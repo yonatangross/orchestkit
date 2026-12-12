@@ -22,10 +22,8 @@ describe("categorizeSkill on the real skill set", () => {
     ["testing-unit", "testing"], // "vite" inside "vitest-4"
     ["security-patterns", "security"], // "llm" inside "llm-safety"
     // Same class, found by the full sweep.
-    ["distributed-systems", "backend"], // "ui" inside "circuit-breaker"
     ["write-prd", "product"], // "ui" inside "requirements"
     ["cover", "testing"], // "ai" inside "testcontainers"
-    ["dream", "development"], // "ai" inside "maintenance"
     ["dev", "development"], // agent-browser is not research
   ])("%s is %s", (slug, expected) => {
     expect(cat(slug)).toBe(expected);

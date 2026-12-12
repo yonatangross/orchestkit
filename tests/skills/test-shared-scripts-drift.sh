@@ -6,7 +6,8 @@
 # with their consumer copies. Catches hand-edits before they become silent
 # drift across the duplicates.
 #
-# Background: render-spec.mjs is consumed by /ork:explore + /ork:assess. Each
+# Background: render-spec.mjs is consumed by /ork:assess (explore, its other
+# consumer, was removed in the 2026-12-11 skill cut). Each
 # skill needs its own copy on disk because the plugin-build pipeline does
 # `cp -R src/skills/`. To prevent drift the canonical copy lives in
 # src/skills/_shared/ and `scripts/sync-shared-scripts.sh` propagates it.
@@ -32,7 +33,7 @@ else
 fi
 
 # Negative case: introduce drift in a copy, --check must catch it; restore + verify
-CONSUMER="$PROJECT_ROOT/src/skills/explore/scripts/render-spec.mjs"
+CONSUMER="$PROJECT_ROOT/src/skills/assess/scripts/render-spec.mjs"
 if [[ -f "$CONSUMER" ]]; then
   BACKUP="$(mktemp "${TMPDIR:-/tmp}/ork.XXXXXX")"
   cp "$CONSUMER" "$BACKUP"

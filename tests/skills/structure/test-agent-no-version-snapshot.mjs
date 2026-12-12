@@ -12,7 +12,7 @@
 //   ("agent-browser v0.16 does X") that no longer reflect the installed CLI.
 //
 //   The fix (approach A): agents must NOT snapshot upstream versions at all.
-//   They must reference the SKILL (browser-tools / emulate-seed / portless /
+//   They must reference the SKILL (browser-tools / the dev seed-mode guide / portless /
 //   json-render-catalog) instead. The SKILL is the single source of truth — it
 //   alone carries the `upstream-version-tested:` pin, and it alone is allowed to
 //   name a concrete 0.x version, because that pin is bot-maintained. An agent
@@ -119,7 +119,7 @@ console.log('  Agent No-Version-Snapshot Linter');
 console.log('============================================================================');
 console.log('');
 console.log(`Agents directory: ${AGENTS_DIR}`);
-console.log('Agents must reference the SKILL (browser-tools / emulate-seed), never');
+console.log('Agents must reference the SKILL (browser-tools / the dev seed-mode guide), never');
 console.log('snapshot a Labs-package version — only the skill carries the bot-maintained');
 console.log('upstream-version-tested pin. Complements test-upstream-version-drift.mjs');
 console.log('(the SKILLS half); this is the AGENTS half.');
@@ -173,7 +173,7 @@ console.log('===================================================================
 if (offenses.length > 0) {
   console.log('FAILED: at least one agent hardcodes a Labs-package version snapshot');
   console.log('Fix: drop the (v0.x) tag and reference the skill (browser-tools /');
-  console.log('emulate-seed / portless / json-render-catalog) — the skill owns the pin.');
+  console.log('dev seed-mode guide / portless / json-render-catalog) — the skill owns the pin.');
   process.exit(1);
 } else {
   console.log('SUCCESS: no agent hardcodes a Labs-package version snapshot');

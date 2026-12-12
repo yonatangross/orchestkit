@@ -355,7 +355,7 @@ Dollar cost: the workflow authenticates with a **Max-plan OAuth token**, so a sw
 ## Related Skills
 
 - **Upstream**: `/ci-debug` does the classification (sentinel is the trigger).
-- **Composes with**: `swarm-migrate` (after sentinel diagnoses, you might fix-and-swarm across repos).
+- **Composes with**: `conduct` migrate mode (after sentinel diagnoses, you might fix-and-swarm across repos).
 - **Anti-pattern**: `/loop /ci-debug` in your own session is the manual analog; ship the sentinel and unplug from that.
 
 ## When to invoke sweep mode (not the workflow)

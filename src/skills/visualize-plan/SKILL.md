@@ -11,7 +11,7 @@ agent: workflow-architect
 model: sonnet
 user-invocable: true
 allowed-tools: "Read Grep Glob Agent TaskCreate TaskUpdate AskUserQuestion Bash Write mcp__memory__search_nodes mcp__memory__create_entities ToolSearch mcp__notebooklm-mcp__studio_create"
-skills: [glyph, explore, page-serve]
+skills: [glyph, page-serve]
 metadata:
   category: document-asset-creation
   mcp-server: memory
@@ -205,7 +205,7 @@ Agent(
 )
 ```
 
-If the diff touches frontend (`*.tsx`/`*.css`/route files), also run a `design-context-extract` pass so the design surface is part of before/after. Patterns: `Read("references/before-after-arch-patterns.md")`.
+If the diff touches frontend (`*.tsx`/`*.css`/route files), also run a design-to-code extract-mode pass so the design surface is part of before/after. Patterns: `Read("references/before-after-arch-patterns.md")`.
 
 Build a compact **plan brief** (markdown) from this data, the single interchange every non-ASCII format consumes (see `format-dispatch.md`).
 
@@ -451,7 +451,6 @@ Done means all of these hold:
 ## Related Skills
 
 - `ork:implement` - Execute planned changes
-- `ork:explore` - Understand current architecture
 - `ork:assess` - Evaluate complexity and risks
 - `ork:memory` - Search prior plan visualizations
 - `ork:memory remember` - Store plan decisions for future reference

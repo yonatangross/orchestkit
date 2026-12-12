@@ -17,7 +17,7 @@
 //   stay under the skill directory or the check fails with a named message.
 //
 // SCOPE
-//   Only src/skills/testing-e2e/**/*.md. A repo-wide hard zero currently
+//   Only src/skills/cover/references/testing-e2e/**/*.md. A repo-wide hard zero currently
 //   fails on unrelated skills (ork-delta gap lists, cross-skill pointers).
 //   This file freezes the class that bit testing-e2e.
 //
@@ -30,7 +30,7 @@ import { join, dirname, relative, resolve, isAbsolute } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const REPO = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
-const SKILL = resolve(join(REPO, 'src', 'skills', 'testing-e2e'));
+const SKILL = resolve(join(REPO, 'src', 'skills', 'cover', 'references', 'testing-e2e'));
 
 // Skill-root relative targets. First segment after the slash may be "." so
 // escape probes like references/../../outside.md are visible to the scanner.

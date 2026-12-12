@@ -16,10 +16,10 @@ const LOW = new Set([
   'a11y-testing', 'glyph', 'assess', 'audio-mixing-patterns',
   'best-practices', 'biome-linting', 'browser-content-capture', 'business-case-analysis',
   'cache-cost-tracking', 'callout-positioning', 'code-review-playbook', 'commit',
-  'configure', 'content-type-recipes', 'core-web-vitals', 'create-pr',
-  'dashboard-patterns', 'demo-producer', 'design-system-starter', 'doctor',
+  'content-type-recipes', 'core-web-vitals', 'create-pr',
+  'dashboard-patterns', 'design-system-starter', 'doctor',
   'elevenlabs-narration', 'embeddings', 'errors', 'evidence-verification',
-  'explore', 'feedback', 'focus-management', 'help',
+  'feedback', 'focus-management', 'help',
   'hook-formulas', 'i18n-date-patterns', 'image-optimization', 'input-validation',
   'langfuse-observability', 'lazy-loading-patterns', 'llm-streaming', 'manim-visualizer',
   'memory', 'music-sfx-selection', 'narration-scripting', 'okr-kpi-patterns',
@@ -28,7 +28,7 @@ const LOW = new Set([
   'scene-intro-cards', 'scroll-driven-animations', 'security-scanning', 'skill-analyzer',
   'stacked-prs', 'terminal-demo-generator', 'test-data-management', 'thumbnail-first-frame',
   'unit-testing', 'vcr-http-recording', 'verify', 'video-pacing',
-  'view-transitions', 'web-research-workflow', 'worktree-coordination', 'zustand-patterns',
+  'view-transitions', 'worktree-coordination', 'zustand-patterns',
 ]);
 
 const HIGH = new Set([

@@ -29,7 +29,7 @@ log_fail() { echo -e "  ${RED}✗${NC} $1 — $2"; FAIL=$((FAIL + 1)); }
 # The stale-guidance pattern, named once so the self-test below and the repo
 # scan cannot drift apart.
 STALE_RE="defensive case.*deniedMcp|enumerate.*case.*MCP"
-DOC="src/skills/configure/references/mcp-config.md"
+DOC="src/skills/setup/references/configure/references/mcp-config.md"
 
 echo "MCP deny-rules case-insensitivity guidance"
 echo "=========================================="

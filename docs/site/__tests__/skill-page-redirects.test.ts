@@ -65,7 +65,7 @@ describe("the rule follows what the build wrote", () => {
 	});
 
 	it("a skill that is still a folder keeps its real sub-pages", () => {
-		const folders = ["configure", "doctor", "implement", "verify", "brainstorm"];
+		const folders = ["doctor", "implement", "verify", "brainstorm"];
 		for (const slug of folders) {
 			expect(singlePageSkillSlugs()).not.toContain(slug);
 			expect(redirectFor(`${SKILLS}/${slug}/rules`), slug).toBeNull();

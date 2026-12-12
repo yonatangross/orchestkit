@@ -184,6 +184,12 @@ Topics removed in the 2026-07-31 wrap-plus-delta thinning. Consult the first-par
 | RFC 9457 problem-details body format, API versioning, SSE and WebSocket wire contracts | Owned by `ork:api-design` (`src/skills/api-design/`); the FastAPI exception-handler wiring stays in `skills/python-backend/rules/fastapi-background.md` and `skills/python-backend/references/fastapi-app-boilerplate.md` |
 | Production checklists for FastAPI, asyncio, SQLAlchemy, and pooling | Derivable from the sources above; no checklist restatement kept |
 
+## Distributed systems (was the distributed-systems skill)
+
+Patterns for distributed locks (Redis, fencing tokens), resilience (circuit breaker, retry with backoff, bulkhead, LLM fallback chain), idempotency keys, rate limiting (token bucket, sliding window), event sourcing, messaging and edge workers. Use it when implementing distributed locks, circuit breakers, retry policies, idempotency keys, token bucket rate limiters or other fault tolerance. Templates live in its `scripts/`.
+
+Read it with `Read("skills/python-backend/references/distributed-systems/guide.md")`. A bare path inside that guide (`references/`, `rules/`, `scripts/`, `checklists/`, `examples/`) is relative to `references/distributed-systems/`; its `Read()` calls spell out `${CLAUDE_SKILL_DIR}` or `${CLAUDE_PLUGIN_ROOT}`.
+
 ## Related Skills
 
 - `ork:api-design` - Wire contract, RFC 9457 errors, SSE/WebSocket streaming

@@ -3,7 +3,7 @@ name: analytics
 license: MIT
 compatibility: "Claude Code 2.1.336+."
 description: "Local OrchestKit usage analytics: agent and skill frequency, hook timing, session replay, cost estimates. Use when reviewing usage, performance or costs."
-argument-hint: "[agents|models|skills|hooks|teams|session|cost|trends|summary|outcomes]"
+argument-hint: "[agents|models|skills|hooks|teams|session|cost|trends|summary|outcomes|telemetry]"
 context: inherit
 user-invocable: false
 allowed-tools: "Bash Read Grep Glob AskUserQuestion"
@@ -43,6 +43,7 @@ Parse the user's argument to determine which report to show. If no argument prov
 | `trends` | Daily activity, model delegation, peak hours | `stats-cache.json` | `references/trends-analysis.md` |
 | `summary` | Unified view of all categories | All files | `references/jq-queries.md` |
 | `outcomes` | Grade one finished run of `commit`, `review-pr`, `create-pr` or `write-prd` on the artifact it left. Prints the grade; stores a local row only when a person turned sharing on. No network | `skill-outcomes.jsonl` | `references/outcomes.md` |
+| `telemetry` | Read-only check of this project's telemetry files: write counts, sizes, schema locks, growth, orphans (`--session <id>`, `--json`). Never writes | `.claude/` telemetry files | `references/telemetry-inspect/guide.md` |
 | `otel` | CC 2.1.117 + 2.1.122 + 2.1.126 OTEL enrichments: top slash commands (user vs model), per-effort cost, effort-vs-success correlation, skill activation by trigger type, most-mentioned `@` targets | `~/.claude/otel/*.jsonl`, or user-named Loki + Prometheus endpoints after schema discovery | `references/otel-fields.md`, `references/otel-gateway-source.md` |
 
 ### Quick Start Example
@@ -144,8 +145,13 @@ When the user asks "which skill/agent actually costs the most" or questions ork'
 
 Present results as clean markdown tables. Include counts, percentages, and averages. If a file doesn't exist, note that no data has been collected yet for that category.
 
+## Telemetry check (was the telemetry-inspect skill)
+
+Read-only check of this project's OrchestKit telemetry files: write counts, sizes, schema locks, growth trends and orphans (flags `--session <id>`, `--json`). Use it when verifying the observability pipeline after a clean `ork:doctor` run, or hunting a missing writer. It must not write or edit any file.
+
+Read it with `Read("references/telemetry-inspect/guide.md")`. A bare path inside that guide (`references/`, `rules/`, `scripts/`, `checklists/`, `examples/`) is relative to `references/telemetry-inspect/`; its `Read()` calls spell out `${CLAUDE_SKILL_DIR}` or `${CLAUDE_PLUGIN_ROOT}`.
+
 ## Related Skills
 
-- `ork:explore` - Codebase exploration and analysis
 - `ork:memory remember` - Store project knowledge
 - `ork:doctor` - Health check diagnostics

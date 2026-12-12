@@ -107,17 +107,17 @@ const RETIRED_SKILL_PAGES = [
 	["documentation-patterns", "implement"],
 	// Removed in the lean cut (2026-12-07): unused skills. Each lands on the
 	// closest skill page that remains.
-	["accessibility", "testing-e2e"],
+	["accessibility", "cover"],
 	["agent-orchestration", "implement"],
 	["ai-ui-generation", "design-to-code"],
-	["animation-motion-design", "performance"],
+	["animation-motion-design", "design-to-code"],
 	["async-jobs", "python-backend"],
 	["audit-full", "verify"],
 	["audit-activation", "doctor"],
 	["bare-eval", "assess"],
 	["careful", "disk-cleanup"],
 	["create-plan", "implement"],
-	["create-research", "explore"],
+	["create-research", "brainstorm"],
 	["design-import", "design-to-code"],
 	["design-ship", "design-to-code"],
 	["design-stylecards", "design-to-code"],
@@ -125,14 +125,14 @@ const RETIRED_SKILL_PAGES = [
 	["figma-design-handoff", "design-to-code"],
 	["freeze", "disk-cleanup"],
 	["golden-dataset", "assess"],
-	["i18n-date-patterns", "performance"],
+	["i18n-date-patterns", "implement"],
 	["interaction-patterns", "design-to-code"],
 	["iterate-plan", "implement"],
-	["iterate-research", "explore"],
+	["iterate-research", "brainstorm"],
 	["json-render-catalog", "design-to-code"],
 	["langgraph", "implement"],
 	["llm-integration", "help"],
-	["mcp-patterns", "configure"],
+	["mcp-patterns", "setup"],
 	["memory-fabric", "memory"],
 	["monitoring-observability", "devops-deployment"],
 	["multi-surface-render", "design-to-code"],
@@ -143,14 +143,14 @@ const RETIRED_SKILL_PAGES = [
 	["product-analytics", "write-prd"],
 	["prompt-focus", "analytics"],
 	["rag-retrieval", "python-backend"],
-	["release-management", "release-sync"],
+	["release-management", "create-pr"],
 	["responsive-patterns", "design-to-code"],
 	["review-artifact-comments", "review-pr"],
-	["storybook-testing", "testing-e2e"],
+	["storybook-testing", "cover"],
 	["ui-components", "component-search"],
 	["user-research", "write-prd"],
-	["vite-advanced", "performance"],
-	["zustand-patterns", "performance"],
+	["vite-advanced", "devops-deployment"],
+	["zustand-patterns", "design-to-code"],
 	// Removed (2026-12-08): hidden skills nothing loaded. Each lands on the closest
 	// skill page that remains; older pages still link their reference URLs.
 	["architecture-decision-record", "implement"],
@@ -158,7 +158,7 @@ const RETIRED_SKILL_PAGES = [
 	["design-system-tokens", "design-to-code"],
 	["error-analysis", "assess"],
 	["errors", "ci-debug"],
-	["react-server-components-framework", "performance"],
+	["react-server-components-framework", "design-to-code"],
 	// Removed (2026-12-09): hidden skills no agent preloaded. The files other skills
 	// read at runtime moved into those skills; each URL lands on the closest page left.
 	["code-review-playbook", "review-pr"],
@@ -168,7 +168,24 @@ const RETIRED_SKILL_PAGES = [
 	["scope-appropriate-architecture", "implement"],
 	["testing-integration", "testing-unit"],
 	["testing-llm", "assess"],
-	["testing-perf", "performance"],
+	["testing-perf", "verify"],
+	// Skill cut (2026-12-11): 9 skills merged into a kept skill (their guide lives
+	// under that skill's references/) and 7 removed. Each lands on the kept page.
+	["configure", "setup"],
+	["design-context-extract", "design-to-code"],
+	["distributed-systems", "python-backend"],
+	["emulate-seed", "dev"],
+	["mcp-visual-output", "glyph"],
+	["prd-to-goal", "write-prd"],
+	["swarm-migrate", "conduct"],
+	["telemetry-inspect", "analytics"],
+	["testing-e2e", "cover"],
+	["demo-producer", "help"],
+	["explore", "help"],
+	["performance", "help"],
+	["product-frameworks", "business-case"],
+	["release-sync", "memory"],
+	["web-research-workflow", "browser-tools"],
 ];
 
 // Sub-URLs of the skill reference pages the build wrote as ONE file. The docs
@@ -273,6 +290,12 @@ function pathRedirects(skillSlugs = []) {
 		// it described (they never shipped; its `orchestkit@beta` command errored).
 		// Installing is what that page's readers wanted, so the old URL lands on
 		// the install page. Temporary for the same reason as /lab.
+		// The demo video cookbook went with the demo-producer skill (2026-12-11 cut).
+		{
+			source: "/docs/cookbook/create-demo-video",
+			destination: "/docs/cookbook",
+			permanent: true,
+		},
 		{
 			source: "/docs/getting-started/release-channels",
 			destination: "/docs/getting-started/installation",
@@ -283,6 +306,16 @@ function pathRedirects(skillSlugs = []) {
 		// most-shown pages in 90 days). A 307 tells Google to keep the old URL.
 		...RETIRED_SKILL_PAGES.map(([from, to]) => ({
 			source: `/docs/reference/skills/${from}`,
+			destination: `/docs/reference/skills/${to}`,
+			permanent: true,
+		})),
+		// configure and performance were split into folder pages before the
+		// 2026-12-11 cut, so their sub-URLs need a rule of their own (one hop).
+		...[
+			["configure", "setup"],
+			["performance", "help"],
+		].map(([from, to]) => ({
+			source: `/docs/reference/skills/${from}/:path+`,
 			destination: `/docs/reference/skills/${to}`,
 			permanent: true,
 		})),

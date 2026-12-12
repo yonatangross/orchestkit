@@ -135,7 +135,7 @@ describe("install page meta description", () => {
 			const desc = docsSearchDescription(slug, raw);
 			if (desc.length < 140 || desc.length > 160) out.push(`${desc.length} ${slug.join("/")}`);
 		}
-		expect(checked).toBeGreaterThan(200);
+		expect(checked).toBeGreaterThan(180); // 2026-12-11 skill cut removed 16 skill pages
 		expect(out).toEqual([]);
 	});
 
