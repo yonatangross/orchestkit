@@ -294,13 +294,12 @@ PLANTED="$(tree planted "$REPO_ROOT/tests/security/fixtures/bun-osv-planted/bun.
 CLEAN="$(tree clean "$REPO_ROOT/bun.lock")"
 EMPTY="$TMP/tree-empty"; mkdir -p "$EMPTY"; git -C "$EMPTY" init -q
 counts() { ORK_OSV_SCANNER="${STUB:-$TMP/osv-stub}" ORK_OSV_ATTEMPTS=1 bash "$COUNTS" --root "$1" 2>/dev/null || true; }
-pick() { jq -c "$1" 2>/dev/null || true; }
 
-is "planted lodash counts 2 high and 2 medium" "$(counts "$PLANTED" | pick '[.measured,.critical,.high,.medium,.low]')" "[true,0,2,2,0]"
-is "a clean tree is measured, with its tree count" "$(counts "$CLEAN" | pick '[.measured,.high,.trees]')" "[true,0,1]"
-is "a dead scanner is not measured" "$(STUB_FAIL=1 counts "$PLANTED" | pick '[.measured,has("high")]')" "[false,false]"
-is "a missing scanner is not measured" "$(STUB=/nonexistent/osv counts "$CLEAN" | pick '[.measured,has("high")]')" "[false,false]"
-is "a tree with no lockfile is not measured" "$(counts "$EMPTY" | pick .measured)" "false"
+is "planted lodash counts 2 high and 2 medium" "$(counts "$PLANTED" | jq -c '[.measured,.critical,.high,.medium,.low]' 2>/dev/null || true)" "[true,0,2,2,0]"
+is "a clean tree is measured, with its tree count" "$(counts "$CLEAN" | jq -c '[.measured,.high,.trees]' 2>/dev/null || true)" "[true,0,1]"
+is "a dead scanner is not measured" "$(STUB_FAIL=1 counts "$PLANTED" | jq -c '[.measured,has("high")]' 2>/dev/null || true)" "[false,false]"
+is "a missing scanner is not measured" "$(STUB=/nonexistent/osv counts "$CLEAN" | jq -c '[.measured,has("high")]' 2>/dev/null || true)" "[false,false]"
+is "a tree with no lockfile is not measured" "$(counts "$EMPTY" | jq -c '.measured' 2>/dev/null || true)" "false"
 
 # report <security json, or - for unset>: "<status> <score> <label>" from the real generator
 report() {
@@ -359,16 +358,16 @@ run_step() {
         echo failed
     fi
 }
-handed() { sed -n 's/^results=//p' "$TMP/step/out" 2>/dev/null | pick "$1"; }
+handed() { sed -n 's/^results=//p' "$TMP/step/out" 2>/dev/null; }
 TREES="$(git -C "$REPO_ROOT" ls-files 'bun.lock' '*/bun.lock' | grep -c .)"
 is "the Quality Report step survives a dead scanner" "$(run_step "$TMP/ci-step.sh" STUB_FAIL=1)" "ran"
-is "...and hands over not measured" "$(handed '[.measured,has("high")]')" "[false,false]"
+is "...and hands over not measured" "$(handed | jq -c '[.measured,has("high")]' 2>/dev/null || true)" "[false,false]"
 run_step "$TMP/ci-step.sh" > /dev/null
-is "the Quality Report step reads every tracked bun.lock" "$(handed '[.measured,.trees]')" "[true,$TREES]"
+is "the Quality Report step reads every tracked bun.lock" "$(handed | jq -c '[.measured,.trees]' 2>/dev/null || true)" "[true,$TREES]"
 is "the health collector survives a dead scanner" "$(run_step "$TMP/health-step.sh" STUB_FAIL=1)" "ran"
-is "...and gives the model null, not zeros" "$(pick .vulnerabilities < "$TMP/step/health-data.json")" "null"
+is "...and gives the model null, not zeros" "$(jq -c '.vulnerabilities' < "$TMP/step/health-data.json" 2>/dev/null || true)" "null"
 is "...and the run summary says so" "$(grep -c 'not measured' "$TMP/step/summary" 2>/dev/null || true)" "1"
 run_step "$TMP/health-step.sh" > /dev/null
-is "the health collector passes measured counts" "$(pick '[.vulnerabilities.critical,.vulnerabilities.high,.vulnerabilities.trees]' < "$TMP/step/health-data.json")" "[0,0,$TREES]"
+is "the health collector passes measured counts" "$(jq -c '[.vulnerabilities.critical,.vulnerabilities.high,.vulnerabilities.trees]' < "$TMP/step/health-data.json" 2>/dev/null || true)" "[0,0,$TREES]"
 
 exit "$FAILED"
