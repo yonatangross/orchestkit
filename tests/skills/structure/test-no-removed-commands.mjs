@@ -51,7 +51,11 @@ const HISTORY = [
 // Branch playground dirs are dated PR records: docs/<type>--<slug>/.
 const PLAYGROUND = /^docs\/[a-z0-9]+--[^/]+\//;
 
-const names = REMOVED.map((n) => n.replace(/-/g, '\\-')).join('|');
+// Every name is a lowercase slug, so it is a literal in the regex: no escaping needed.
+for (const n of REMOVED) {
+  if (!/^[a-z][a-z0-9-]*$/.test(n)) throw new Error(`not a skill slug: ${n}`);
+}
+const names = REMOVED.join('|');
 const pattern = `ork:(${names})([^a-z0-9-]|$)`;
 
 let out = '';
