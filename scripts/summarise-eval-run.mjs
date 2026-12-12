@@ -17,7 +17,9 @@
 //   - Per-case floor is -0.34, not -0.2. One judge flip on a weight-1 grader in
 //     a 1.5-weight case across 3 runs moves the mean by 0.22, inside noise.
 import { readFileSync, readdirSync, existsSync } from "node:fs";
-import { join } from "node:path";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { caseMeta } from "./lib/eval-case-meta.mjs";
 
 const RESULTS = process.argv[2] ?? "evals/results";
 const CASE_FLOOR = -0.34;
@@ -32,10 +34,10 @@ const models = existsSync(join(dir, "models.txt")) ? readFileSync(join(dir, "mod
 const pct = (n) => (n === null || n === undefined ? "n/a" : `${Math.round(n * 100)}%`);
 const signed = (n) => (n === null || n === undefined ? "n/a" : (n > 0 ? "+" : "") + `${Math.round(n * 100)}`);
 const usd = (n) => `$${(n ?? 0).toFixed(2)}`;
-// Cases never carry their tags in the report; recover skill and kind from the
-// directory name rather than inventing a grouping.
-const skillOf = (n) => (/^1/.test(n) ? "commit" : /^2/.test(n) ? "prd-to-goal" : /^3/.test(n) ? "glyph" : "other");
-const isNegative = (n) => /should-not-fire/.test(n);
+// The report carries no tags, so read them from the tracked case.
+const EVALS = resolve(dirname(fileURLToPath(import.meta.url)), "../evals");
+const skillOf = (n) => caseMeta(EVALS, n).skill;
+const isNegative = (n) => caseMeta(EVALS, n).kind === "negative";
 
 let agentCost = 0, judgeCost = 0, errored = 0;
 const skipped = new Set();

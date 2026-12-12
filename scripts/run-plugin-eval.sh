@@ -9,6 +9,10 @@
 #   2. The HTML report is published to claude.ai by DEFAULT. Every run here
 #      passes --no-publish. Do not remove that flag.
 #   3. Results are written outside plugins/ so a later build does not delete them.
+#   4. The tool reports a delta even when the skill never loaded. Traces are kept
+#      in evals/results/<ts>/traces and scripts/eval/check-skill-loaded.mjs has
+#      the last word: exit 3 = a skill did not load, 4 = not measured.
+#      Interrupting a run leaves its /tmp/e-* sandboxes behind (--keep-temp).
 #
 # Sizing the ceiling, measured on the 2026-09-12 pilot rather than guessed:
 #   a with-plugin run costs $0.31 to $0.54, a baseline run $0.07 to $0.11, and
@@ -68,6 +72,9 @@ if [ -z "${ORK_EVALS_API_KEY:-}" ]; then
   echo "Agent turns use Max OAuth; the key is not exported into this process." >&2
   exit 1
 fi
+# A key already in the shell would bill agent turns to the API (the run inherits
+# ANTHROPIC_*), and CLAUDE_CODE_SIMPLE starts bare mode, which loads no plugin.
+unset ANTHROPIC_API_KEY ANTHROPIC_AUTH_TOKEN CLAUDE_CODE_SIMPLE
 
 # Stage the tracked cases into the plugin. results/ never goes in.
 rm -rf "$STAGED"
@@ -94,6 +101,7 @@ claude plugin eval "$PLUGIN_DIR" \
   --no-scaffold \
   --no-publish \
   --trust-plugin \
+  --keep-temp \
   --output-dir "$OUT_DIR" \
   --json "$OUT_DIR/run.json" \
   "${EXTRA[@]}"
@@ -108,6 +116,12 @@ echo
 # summariser's exit code (delta-based, noise-floor aware, refuses on partial).
 echo "tool exit code: $RC   (2 = cost ceiling hit, partial results)"
 echo
+# --keep-temp is only here for the traces: keep those, delete the sandboxes.
+node "$REPO_ROOT/scripts/eval/keep-eval-traces.mjs" "$OUT_DIR" || true  # no run.json: the check below exits 4
 node "$REPO_ROOT/scripts/summarise-eval-run.mjs" "$REPO_ROOT/evals/results" || RC=$?
+echo
+# Last word: a delta from a run where the skill never loaded is not a result.
+# 3 = a skill did not load, 4 = not measured.
+node "$REPO_ROOT/scripts/eval/check-skill-loaded.mjs" "$OUT_DIR" | tee "$OUT_DIR/skill-load.md" || RC=$?
 echo "raw report: $OUT_DIR"
 exit $RC

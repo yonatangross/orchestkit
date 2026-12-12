@@ -1,0 +1,12 @@
+{
+  "_comment": "Read by scripts/eval/check-skill-loaded.mjs. marker: one existing line (or line prefix) of the SKILL.md body, with exactly one source in the repo, never from name or description (those are in context at session start). tags: the eval case tags that mean this skill. canaries: cases whose prompt names the skill, so a miss is a harness fault, not a trigger miss. Only skills that run in the main context belong here: a context: fork body never reaches the main trace.",
+  "plugin": "ork",
+  "canaries": ["10-commit-message-from-diff"],
+  "skills": {
+    "commit": { "tags": ["commit"], "marker": "Simple, validated commit creation. Run checks locally, no agents needed for standard commits." },
+    "glyph": { "tags": ["glyph"], "marker": "Render the answer as ASCII art plus semantic emojis, inline, immediately." },
+    "review-pr": { "tags": ["review-pr", "review"], "marker": "Deep code review using 6-7 parallel specialized agents." },
+    "brainstorm": { "tags": ["brainstorm"], "marker": "# Brainstorming Ideas Into Designs" },
+    "auto": { "tags": ["auto"], "marker": "The front door to OrchestKit." }
+  }
+}
