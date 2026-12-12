@@ -3,38 +3,30 @@
 // Created: 2026-08-06
 //
 // =============================================================================
-// package.json and package-lock.json must agree on the version
+// Every file release-please stamps must carry the package.json version
 // =============================================================================
 // release-please owns the version and bumps every path listed in
-// .release-please-config.json `extra-files`. package.json was listed there;
-// package-lock.json was NOT, and a lockfile carries the version TWICE:
+// .release-please-config.json `extra-files`. An entry whose jsonpath stops
+// matching is skipped with a log line, and the file falls behind one release
+// later: measured 2026-08-06, package-lock.json said 9.5.2 while package.json
+// said 9.7.0, because no entry covered it.
 //
-//     $.version                 and     $.packages[''].version
-//
-// So every release left the lockfile behind. Measured 2026-08-06 at
-// origin/main 1f4cf6125: package.json said 9.7.0, package-lock.json said
-// 9.5.2, two whole minor versions stale.
-//
-// WHY THIS IS WORTH A BLOCKING GATE, and not just a tidy-up:
-// npm rewrites those fields on the next `npm install`. Every fresh clone and
-// every new git worktree therefore came up with a MODIFIED package-lock.json
-// before anyone had touched a line of code. A tree that is dirty on arrival
-// trains everybody to wave dirt through, which is exactly how a real change
-// gets discarded as "just the usual lockfile noise". It cost two reverts in
-// one session before anyone asked why it kept coming back.
-//
-// The config now lists package-lock.json under both json paths, so
-// release-please keeps them in step. This test is the backstop that proves it,
-// because a config entry that silently stops matching is the same class of
-// invisible failure.
+// The lockfile half of this test is gone with package-lock.json (Bun move,
+// step 4). bun.lock records no version for the root workspace, so a release
+// bump cannot make it stale and release-please must NOT be told to stamp it:
+// its JSON updater throws on a file that is not strict JSON. That is
+// asserted below, together with the rule that replaced the two lockfile rows:
+// every json extra-file resolves, at its own jsonpath, to the version
+// package.json carries.
 // =============================================================================
 
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { dirname, join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
-const read = (p) => JSON.parse(readFileSync(join(ROOT, p), 'utf8'));
+const read = (p) => readFileSync(join(ROOT, p), 'utf8');
+const readJson = (p) => JSON.parse(read(p));
 
 const RED = '\x1b[0;31m';
 const GREEN = '\x1b[0;32m';
@@ -48,59 +40,63 @@ const fail = (m) => {
 };
 
 console.log('==========================================');
-console.log('  Version consistency: package + lockfile');
+console.log('  Version consistency: release-stamped files');
 console.log('==========================================');
 
-const pkg = read('package.json');
-const lock = read('package-lock.json');
-
-const expected = pkg.version;
-const lockTop = lock.version;
-const lockRoot = lock.packages?.['']?.version;
-
-// Both sides absent compared equal (undefined === undefined) and logged a
-// PASS reading "matches package.json (undefined)" (gate-fault-arm audit
-// 2026-09-06). A missing version is a failure, not a match.
+// Both sides absent once compared equal (undefined === undefined) and logged a
+// PASS (gate-fault-arm audit 2026-09-06). A missing version is a failure.
+const expected = readJson('package.json').version;
 if (typeof expected !== 'string' || expected.length === 0) {
   fail('package.json has no version string; nothing to compare');
 }
 
-if (lockTop === expected) {
-  pass(`package-lock.json $.version matches package.json (${expected})`);
-} else {
-  fail(`package-lock.json $.version is ${lockTop}, package.json is ${expected}`);
+// $.version and $.plugins[1].version are the shapes the config uses.
+const resolve = (doc, jsonpath) => {
+  if (!/^\$(\.\w+|\[\d+\])+$/.test(jsonpath)) return undefined;
+  return [...jsonpath.matchAll(/\.(\w+)|\[(\d+)\]/g)].reduce(
+    (node, [, key, index]) => node?.[key ?? Number(index)],
+    doc,
+  );
+};
+
+const extras = readJson('.release-please-config.json').packages?.['.']?.['extra-files'] ?? [];
+const stamped = extras.filter((e) => e?.type === 'json');
+if (!stamped.some((e) => e.path === 'package.json' && e.jsonpath === '$.version')) {
+  fail('release-please is not told to stamp package.json $.version');
 }
 
-if (lockRoot === expected) {
-  pass(`package-lock.json $.packages[''].version matches (${expected})`);
-} else {
-  fail(`package-lock.json $.packages[''].version is ${lockRoot}, package.json is ${expected}`);
-}
-
-// The gate above only holds while release-please is actually told to bump the
-// lockfile. Assert the config entries exist, so removing them fails HERE with a
-// clear reason instead of silently reopening the drift one release later.
-const cfg = read('.release-please-config.json');
-const extras = cfg.packages?.['.']?.['extra-files'] ?? [];
-const lockPaths = extras
-  .filter((e) => e && e.path === 'package-lock.json')
-  .map((e) => e.jsonpath);
-
-for (const needed of ["$.version", "$.packages[''].version"]) {
-  if (lockPaths.includes(needed)) {
-    pass(`release-please governs package-lock.json ${needed}`);
-  } else {
-    fail(
-      `release-please-config.json is missing an extra-files entry for ` +
-        `package-lock.json ${needed} — the drift will silently return`,
-    );
+for (const { path, jsonpath } of stamped) {
+  if (['package-lock.json', 'bun.lock'].includes(basename(path))) {
+    fail(`release-please is told to stamp a lockfile: ${path} ${jsonpath}`);
+    continue;
   }
+  if (!existsSync(join(ROOT, path))) {
+    fail(`${path} is an extra-file but does not exist`);
+    continue;
+  }
+  const actual = resolve(readJson(path), jsonpath);
+  if (actual !== undefined && actual === expected) {
+    pass(`${path} ${jsonpath} is ${expected}`);
+  } else {
+    fail(`${path} ${jsonpath} is ${actual}, package.json is ${expected}`);
+  }
+}
+
+// The text lockfile is JSON with trailing commas.
+const lock = JSON.parse(read('bun.lock').replace(/,(\s*[}\]])/g, '$1'));
+const rootWorkspace = lock.workspaces?.[''];
+if (!rootWorkspace) {
+  fail('bun.lock has no root workspace entry');
+} else if ('version' in rootWorkspace) {
+  fail('bun.lock records a root version, so every release bump would leave it stale');
+} else {
+  pass('bun.lock records no root version, a release bump cannot make it stale');
 }
 
 console.log('');
 if (failed) {
   console.log(`${RED}✗ Version consistency FAILED${NC}`);
-  console.log('  Fix: run `npm install` to resync the lockfile, and commit it.');
+  console.log('  Fix the extra-files entry in .release-please-config.json; do not bump a version by hand.');
 } else {
   console.log(`${GREEN}✓ Version consistency passed${NC}`);
 }

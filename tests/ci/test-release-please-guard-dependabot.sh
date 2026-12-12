@@ -384,14 +384,14 @@ d="$(field_repo n5 manifests/ork.json '{"version":"1.0.0"}')"
 git -C "$d" rm -q manifests/ork.json; git -C "$d" commit -qm delete
 expect "N5 deleting a governed file fails" F "$(run_guard "$d" "${HUMAN[@]}")"
 
-lock='{"version":"1.0.0","packages":{"":{"version":"1.0.0"}}}'
-d="$(field_repo n6 package-lock.json "$lock")"
-echo '{"version":"1.0.0","packages":{"":{"version":"9.9.9"}}}' > "$d/package-lock.json"; commit_all "$d" "bump inner"
-expect "N6 an edited packages[''].version fails" F "$(run_guard "$d" "${HUMAN[@]}")"
+mkt='{"version":"1.0.0","plugins":[{"version":"0.9.0"},{"version":"1.0.0"}]}'
+d="$(field_repo n6 .claude-plugin/marketplace.json "$mkt")"
+echo '{"version":"1.0.0","plugins":[{"version":"0.9.0"},{"version":"9.9.9"}]}' > "$d/.claude-plugin/marketplace.json"; commit_all "$d" "bump nested"
+expect "N6 an edited plugins[1].version fails" F "$(run_guard "$d" "${HUMAN[@]}")"
 
-d="$(field_repo n7 package-lock.json "$lock")"
-echo '{"version":"1.0.0","packages":{"":{"version":"1.0.0"}},"x":1}' > "$d/package-lock.json"; commit_all "$d" "lock churn"
-expect "N7 a lockfile edit that leaves both versions alone passes" P "$(run_guard "$d" "${HUMAN[@]}")"
+d="$(field_repo n7 .claude-plugin/marketplace.json "$mkt")"
+echo '{"version":"1.0.0","plugins":[{"version":"1.0.0"},{"version":"1.0.0"}],"x":1}' > "$d/.claude-plugin/marketplace.json"; commit_all "$d" "other fields"
+expect "N7 an edit that leaves both governed versions alone passes" P "$(run_guard "$d" "${HUMAN[@]}")"
 
 # N8: `git show` writes the whole base file, then fails. A PATH shim does it.
 mkdir -p "$WORK/shim"

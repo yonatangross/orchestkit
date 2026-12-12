@@ -5,7 +5,7 @@
     "What it does for a bun tree, read from Renovate 45.24.6 (lib/modules/manager/bun/extract.ts reads the package.json beside each bun.lock and does not read the lock; lib/workers/repository/process/vulnerabilities.ts skips a dependency whose version is not an exact version): it opens update pull requests for the dependencies a package.json declares, and an OSV fix pull request only for a direct dependency declared with an exact version. It opens NO fix pull request for a transitive dependency (the manifest has no record of it) or for a range-declared one such as ^4.17.20.",
     "What covers those: .github/scripts/osv-bun-locks.sh reads the locked versions with osv-scanner, so the Dependency Audit job fails on an advisory at moderate or above anywhere in a bun.lock (an advisory in .claude/audit-allowlist.json with a future until date is the one accepted exception), and the scheduled audit opens an issue for it. A person fixes it (an overrides entry or a bump); no bot is promised to open that fix. Decided by the ork conductor on 2026-12-10, before the first package-lock.json was replaced by a bun.lock: for a transitive dependency of a bun tree the cover is the OSV scan plus a person fixing it with an overrides entry, and lockFileMaintenance stays off.",
     "Dependabot has no security updates for the bun ecosystem and GitHub's dependency graph does not read bun.lock, which is why the scan above exists.",
-    "enabledManagers is bun alone on purpose: .github/dependabot.yml still owns every package-lock.json tree, GitHub Actions, pip and docker. A tree's Dependabot npm entry is meant to be removed in the same pull request that swaps its lock (a convention, nothing checks it).",
+    "enabledManagers is bun alone on purpose: .github/dependabot.yml still owns GitHub Actions, pip and docker. No package-lock.json tree is left, and tests/ci/test-root-bun-install.sh fails if a Dependabot npm entry comes back.",
     "Self-contained on purpose: this repository is public under a personal account, and the org preset (github>Yonatan-HQ/.github) is a private repository in another account that a Renovate run here cannot read. A preset that does not resolve stops the whole run, so the settings that matter are written here: the 14 day release age floor, the weekly schedule, the labels, no automerge.",
     "ignorePaths is set here so it replaces the list config:recommended brings (which skips **/examples/** and **/tests/**): packages/hook-contract/examples/generic-client is a real dependency tree.",
     "constraints.bun is the Bun that writes the locks.",
@@ -171,6 +171,45 @@
         "@yonatan-hq/**"
       ],
       "enabled": false
+    },
+    {
+      "description": "Root workspace: vitest and its coverage provider move together, majors too (#3976). Carried over from the root Dependabot vitest group when the tree moved to bun.lock.",
+      "matchManagers": [
+        "bun"
+      ],
+      "matchFileNames": [
+        "package.json",
+        "packages/cli/package.json",
+        "packages/hook-contract/package.json",
+        "packages/jev-shadow/package.json"
+      ],
+      "matchPackageNames": [
+        "vitest",
+        "@vitest/**"
+      ],
+      "groupName": "root vitest",
+      "separateMajorMinor": false
+    },
+    {
+      "description": "Root workspace: minor and patch updates of everything except vitest arrive as one weekly pull request. Carried over from the root Dependabot npm-minor-patch group.",
+      "matchManagers": [
+        "bun"
+      ],
+      "matchFileNames": [
+        "package.json",
+        "packages/cli/package.json",
+        "packages/hook-contract/package.json",
+        "packages/jev-shadow/package.json"
+      ],
+      "matchPackageNames": [
+        "!vitest",
+        "!@vitest/**"
+      ],
+      "matchUpdateTypes": [
+        "minor",
+        "patch"
+      ],
+      "groupName": "root minor and patch"
     }
   ],
   "schedule": [

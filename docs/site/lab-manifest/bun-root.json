@@ -1,0 +1,11 @@
+{
+  "slug": "bun-root",
+  "source": "docs/build--bun-root/bun-root.html",
+  "title": "The root workspace moves to bun.lock",
+  "description": "The last npm lockfile becomes a Bun one: same 101 packages, a release that stamps no lockfile, the same SBOM, and the OSV scan on every tree.",
+  "tags": [
+    "ci",
+    "deps"
+  ],
+  "date": "2026-12-12"
+}

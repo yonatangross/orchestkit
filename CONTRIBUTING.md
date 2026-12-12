@@ -59,11 +59,13 @@ still refuses the stub. Then run `npm run dev --prefix docs/site`.
 ### Your first pull request
 
 For a small first change, add a documentation scope example to the commit
-reference. Starting in your cloned fork, create a branch and install dependencies:
+reference. Starting in your cloned fork, create a branch and install dependencies
+with [Bun](https://bun.sh) 1.4.5 (Bun only installs; the scripts still run on node
+through `npm run`):
 
 ```bash
 git checkout -b docs/commit-scope-example
-npm install
+bun install
 ```
 
 Find the source file, even if you first saw the reference under `plugins/`:

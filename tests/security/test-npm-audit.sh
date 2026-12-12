@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
-# npm audit gate — blocks on moderate+ CVEs across the package-lock.json
-# trees listed in the start_audit calls below. Part of the security-tests
-# suite because a CVE in a dev dependency is still shipping code we would
-# not want to ignore.
+# Dependency audit gate — blocks on moderate+ CVEs across every tracked
+# package-lock.json and bun.lock tree. Part of the security-tests suite
+# because a CVE in a dev dependency is still shipping code we would not want
+# to ignore.
 #
-# Scope: the start_audit list below is the source of truth for the npm trees.
-# A tree that moved to bun.lock is scanned by .github/scripts/osv-bun-locks.sh,
+# Scope: every tracked package-lock.json, read from git (none since the root
+# moved to bun.lock), goes through npm audit. Every tracked bun.lock is
+# scanned by .github/scripts/osv-bun-locks.sh,
 # which this file also runs, so the local suite and the pre-push hook read the
 # same locks CI does. check-lockfile-coverage.sh fails if a tracked lock is
 # read by no gate.
@@ -244,7 +245,13 @@ bun_lock_scan() {
     return 2
   fi
   locks="$(git -C "$PROJECT_ROOT" ls-files '*bun.lock')" || return 2
-  [[ -n "$locks" ]] || return 0
+  if [[ -z "$locks" ]]; then
+    # Nothing to scan is fine only while npm trees exist for the walk below. No
+    # lockfile of either kind means this whole audit would examine nothing.
+    [[ -n "$(git -C "$PROJECT_ROOT" ls-files '*package-lock.json')" ]] && return 0
+    echo "  no bun.lock and no package-lock.json is tracked under $PROJECT_ROOT, nothing to audit: failing closed" >&2
+    return 2
+  fi
   if [[ -z "$scanner" ]]; then
     scanner="$(command -v osv-scanner || true)"
   fi
@@ -313,23 +320,23 @@ start_audit() {
   AUDIT_LOGS+=("$logfile")
 }
 
-# ─── run across EVERY tracked lockfile ──────────────────────────────
-# The list below must stay equal to `git ls-files '*package-lock.json'`.
-# It walked four of six until 2026-08-04, and the two it skipped were not
-# idle: orchestkit-demos carried 6 high-severity advisories (5 brace-expansion
-# + fast-uri) and hook-contract's example client carried postcss, none of
-# which this gate could see. They surfaced only because Dependabot reports
-# per-manifest and this gate does not. A workspace missing from this list is
-# not "unaudited", it is silently PASSING — the same failure class the
-# --package-lock-only note above was written for.
-start_audit "root"           "$PROJECT_ROOT"
-# orchestkit-demos moved to bun.lock (Bun move, step 4): .github/scripts/osv-bun-locks.sh scans it.
-# docs/site moved to bun.lock (Bun move, step 4, PR 2): osv-bun-locks.sh scans it.
-# packages/hook-contract/examples/generic-client moved to bun.lock (Bun move, step 4): same scan.
-# src/hooks moved to bun.lock (Bun move, step 4a): osv-bun-locks.sh scans it.
-# src/mcp-server moved to bun.lock (Bun move, step 4): osv-bun-locks.sh scans it.
-# mods/memory-lens moved to bun.lock (Bun move, step 3): .github/scripts/osv-bun-locks.sh scans it,
-# and check-lockfile-coverage.sh fails if a tracked lock is read by no gate.
+# ─── run across EVERY tracked package-lock.json ─────────────────────
+# Read from git, not from a list kept here. The hand-kept list walked four of six
+# trees until 2026-08-04, and the two it skipped carried advisories nobody saw: a
+# tree missing from such a list is not "unaudited", it silently PASSES. The root
+# was the last npm tree to move to bun.lock (Bun move, step 4), so the walk is
+# empty today and the OSV scan above reads every tree; a package-lock.json that
+# comes back is audited the day it is tracked. No lockfile of either kind, or a
+# git that cannot list them, already failed in bun_lock_scan.
+while IFS= read -r lock; do
+  case "$lock" in ''|*node_modules*) continue ;; esac
+  reldir="$(dirname "$lock")"
+  if [[ "$reldir" == "." ]]; then
+    start_audit "root" "$PROJECT_ROOT"
+  else
+    start_audit "$reldir" "$PROJECT_ROOT/$reldir"
+  fi
+done < <(git -c core.quotePath=false -C "$PROJECT_ROOT" ls-files '*package-lock.json')
 
 if [[ "$BUN_RC" -eq 0 ]]; then
   pass "bun.lock trees: OSV scan clean"
@@ -347,40 +354,6 @@ for index in "${!AUDIT_PIDS[@]}"; do
     FAIL=$((FAIL + 1))
   fi
 done
-
-# ─── coverage assertion: every tracked lockfile must have been walked ──
-#
-# The list above is written by hand so it stays readable, which means it can
-# drift the moment someone adds a workspace. This closes that: it fails when a
-# tracked package-lock.json was never passed to audit_project. Fail-closed on
-# purpose — an unaudited workspace does not merely go unchecked, it silently
-# PASSES, which reads as safe and is therefore worse than a red build.
-if command -v git >/dev/null 2>&1 && git -C "$PROJECT_ROOT" rev-parse --git-dir >/dev/null 2>&1; then
-  missing=""
-  while IFS= read -r lock; do
-    [[ -z "$lock" ]] && continue
-    # dirname of a root-level lockfile is ".", which would build
-    # "$PROJECT_ROOT/." and fail a literal comparison against "$PROJECT_ROOT".
-    reldir=$(dirname "$lock")
-    if [[ "$reldir" == "." ]]; then
-      lockdir="$PROJECT_ROOT"
-    else
-      lockdir="$PROJECT_ROOT/$reldir"
-    fi
-    covered=0
-    for d in "${AUDITED_DIRS[@]}"; do
-      [[ "$d" == "$lockdir" ]] && { covered=1; break; }
-    done
-    [[ $covered -eq 0 ]] && missing="${missing}    $lock"$'\n'
-  done < <(git -C "$PROJECT_ROOT" ls-files '*package-lock.json' | grep -v node_modules)
-
-  if [[ -n "$missing" ]]; then
-    echo ""
-    fail "audit coverage gap: tracked lockfile(s) never audited"
-    printf '%s' "$missing"
-    echo "    Add an audit_project line for each, then re-run."
-  fi
-fi
 
 # ─── summary ───────────────────────────────────────────────────────
 echo "════════════════════════════════════════════════════════════════"

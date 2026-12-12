@@ -237,20 +237,31 @@ check "a real advisory is still a HIT (exit 1)"     "$(run_audit_real_wrapper --
 check "...and it is never retried into a clean run" "$(cat "$FAKE_NPM_DIR/count")" "1"
 check "...the hit is advisory 111"                  "$(jq -r '.hits[0].id' "$TMP/summary.json")" "111"
 
-# Whole tree: with no --dir the script walks every tracked lockfile of this repo (default.json = all clean).
+# Whole tree: with no --dir the script walks every tracked package-lock.json. This repo has none since the
+# root moved to bun.lock (Bun move, step 4), so discovery is proven on fixture repos: two npm trees, no npm
+# tree next to a bun.lock (the state of this repo), and no lockfile of either kind.
+disc_repo() { # <name> <tracked path>...: a git repo holding those files
+    local r="$TMP/disc-$1" f; shift
+    mkdir -p "$r"; git -C "$r" init -q
+    for f in "$@"; do mkdir -p "$(dirname "$r/$f")"; echo '{}' > "$r/$f"; done
+    git -C "$r" add -A; echo "$r"
+}
 clean_report 3 > "$STUB_REPORTS/default.json"
-check "discovery run exits 0 on all-clean stubs"    "$(run_audit)"                           "0"
-check "discovery covers the root lockfile"          "$(jq -r '.dirs | index("(root)") != null' "$TMP/summary.json")"         "true"
-# docs/site moved to bun.lock (Bun move, step 4, PR 2): no package-lock.json to walk, and
-# .github/scripts/osv-bun-locks.sh scans its bun.lock (check-lockfile-coverage.sh fails if no gate reads it).
-check "discovery no longer lists docs/site (bun.lock tree, OSV scans it)" "$(jq -r '.dirs | index("docs/site") == null' "$TMP/summary.json")" "true"
-# src/hooks moved to bun.lock (Bun move, step 4a): no package-lock.json to walk, and
-# .github/scripts/osv-bun-locks.sh scans its bun.lock (check-lockfile-coverage.sh fails if no gate reads it).
-check "discovery no longer lists src/hooks (bun.lock tree, OSV scans it)" "$(jq -r '.dirs | index("src/hooks") == null' "$TMP/summary.json")" "true"
-# src/mcp-server moved to bun.lock (Bun move, step 4): it has no package-lock.json to walk, and
-# .github/scripts/osv-bun-locks.sh scans its bun.lock (check-lockfile-coverage.sh fails if no gate reads it).
-check "discovery no longer lists src/mcp-server (bun.lock tree, OSV scans it)" "$(jq -r '.dirs | index("src/mcp-server") == null' "$TMP/summary.json")" "true"
+NPM_REPO="$(disc_repo npm package-lock.json sub/package-lock.json other/bun.lock)"
+check "discovery run exits 0 on all-clean stubs"    "$(run_audit --root "$NPM_REPO")"        "0"
+check "discovery walks every npm lockfile, and only those" "$(jq -r '.dirs | sort | join(",")' "$TMP/summary.json")" "(root),sub"
 rm -f "$STUB_REPORTS/default.json"
+BUN_REPO="$(disc_repo bun bun.lock sub/bun.lock)"
+check "no npm tree next to bun.lock files exits 0"   "$(run_audit --root "$BUN_REPO")"        "0"
+check "...and says the OSV scan judges the 2 bun.lock files" "$(count_lines "$TMP/audit.out" 'the 2 tracked bun.lock file(s) are judged by the OSV scan')" "1"
+check "...with no hit, no error and nothing examined" "$(jq -c '[(.hits|length),(.errors|length),.examined]' "$TMP/summary.json")" "[0,0,0]"
+check "...and the planted fixture still turns it red" "$(run_audit --root "$BUN_REPO" --with-fixture)" "1"
+NONE_REPO="$(disc_repo none README.md)"
+check "no lockfile of either kind exits 2"           "$(run_audit --root "$NONE_REPO")"       "2"
+check "...and the error says there was nothing to examine" "$(jq -r '.errors[0].message | test("no package-lock.json and no bun.lock is tracked")' "$TMP/summary.json")" "true"
+NM_REPO="$(disc_repo nm node_modules/x/bun.lock)"
+check "a bun.lock under node_modules does not count" "$(run_audit --root "$NM_REPO")"         "2"
+check "this repo has no npm tree left and exits 0"   "$(run_audit)$(jq -r '.dirs | length' "$TMP/summary.json")" "00"
 
 # An empty lockfile next to a real one must not read clean (the tree-wide total would hide it).
 check "an empty lockfile next to a real one exits 2" "$(run_audit --dir "$TMP/trees/clean" --dir "$TMP/trees/emptylock")" "2"

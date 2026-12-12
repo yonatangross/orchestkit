@@ -34,45 +34,27 @@ if [[ ! -f "$GATE" ]]; then
   exit 1
 fi
 
-# 1. Every tree with a lockfile is audited. A tree silently dropped from the
-#    loop is the #3088 regression.
-#
-# The tree list is DERIVED from `git ls-files`, not hand-written. It used to be
-# the literal list `. docs/site src/hooks src/mcp-server`, which meant this test
-# could only ever check the four trees it already knew about. Its own comment
-# claimed "a NEW tree can't be added without wiring the gate", but a hardcoded
-# list cannot detect a new tree — it locks in whatever was true the day it was
-# written. Two trees (orchestkit-demos, hook-contract's example client) existed
-# with seven advisories between them, and this test passed the whole time
-# because they were absent from both lists. Deriving the list is the only form
-# that keeps the stated promise.
-mapfile -t TREES < <(cd "$PROJECT_ROOT" && \
-  git ls-files '*package-lock.json' | grep -v node_modules | xargs -n1 dirname)
-
-for tree in "${TREES[@]}"; do
-  # Match on the DIRECTORY argument, not the label: labels are free text and
-  # need not equal the path (the gate labels the example client
-  # "hook-contract/examples/generic-client" while its path lives under
-  # packages/). Matching the whole file rather than a single line also survives
-  # a call wrapped across a line continuation.
-  if [[ "$tree" == "." ]]; then
-    needle='"$PROJECT_ROOT"'
-  else
-    needle="\"\$PROJECT_ROOT/${tree}\""
-  fi
-  if grep -qF "$needle" "$GATE"; then
-    pass "audits ${tree}"
-  else
-    fail "tree '${tree}' has a lockfile but the gate does not audit it"
-  fi
-done
-
-# The count must match, so a NEW tree can't be added without wiring the gate.
-invocations=$(grep -cE '^start_audit +"' "$GATE")
-if [[ "$invocations" -eq "${#TREES[@]}" ]]; then
-  pass "start_audit invocation count (${invocations}) matches tracked lockfiles (${#TREES[@]})"
+# 1. Every tree with a lockfile is audited. A tree silently dropped from the walk is the
+#    #3088 regression. The gate used to carry a hand-kept start_audit list that this test
+#    compared with git; the list is gone, so what is pinned is that the walk is read from git
+#    and nothing narrows it. Behaviour (a package-lock.json that appears is audited, no
+#    lockfile at all is red) is run by tests/ci/test-local-audit-reads-bun.sh and
+#    tests/security/test-audit-gate.sh.
+if grep -qF "ls-files '*package-lock.json')" "$GATE" && grep -qE '^ +start_audit "\$reldir" "\$PROJECT_ROOT/\$reldir"$' "$GATE" \
+   && grep -qE '^ +start_audit "root" "\$PROJECT_ROOT"$' "$GATE"; then
+  pass "walks every package-lock.json git tracks"
 else
-  fail "gate starts ${invocations} audits but ${#TREES[@]} lockfiles are tracked"
+  fail "the walk is no longer read from git ls-files: a tree could be dropped from it unseen"
+fi
+if grep -qE '^start_audit ' "$GATE"; then
+  fail "a hand-written start_audit line is back; the walk is read from git"
+else
+  pass "no hand-kept tree list"
+fi
+if grep -qE '^bun_lock_scan \|\| BUN_RC=' "$GATE"; then
+  pass "scans the bun.lock trees in the same run"
+else
+  fail "the gate no longer scans the bun.lock trees, and no npm tree is left: it audits nothing"
 fi
 
 # 2. The audit reads the LOCKFILE, not node_modules. Dropping --package-lock-only
