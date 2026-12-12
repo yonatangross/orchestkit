@@ -31,33 +31,33 @@ fresh() {
     [[ -f "$REPO/$p" ]] && cp "$REPO/$p" "$F/$p"
   done
 }
-edit() { jq "$2" "$F/$1" > "$F/e.tmp" && mv "$F/e.tmp" "$F/$1"; }
-# run LABEL: the gate's exit status; a mutation that changed nothing is reported as a pass,
-# which the runner rejects on a fault arm.
+# save FILE: stdin becomes FILE (jq programs stay literal at each call).
+save() { cat > "$F/e.tmp" && mv "$F/e.tmp" "$F/$1"; }
+# run LABEL: the gate's exit status
 run() { echo "--- $1 ---" >&2; ( cd "$F" && node "$F/$GATE" ) >&2; echo $?; }
 
 fresh
 control_rc=$(run "control arm (every stamped file agrees)")
 
 fresh
-edit package.json 'del(.version)'; edit manifests/ork.json 'del(.version)'
+jq 'del(.version)' "$F/package.json" | save package.json; jq 'del(.version)' "$F/manifests/ork.json" | save manifests/ork.json
 fault_rc=$(run "fault arm (version key absent on both sides)")
 
 fresh
-edit package.json '.version = "99.0.0"'
+jq '.version = "99.0.0"' "$F/package.json" | save package.json
 fault2_rc=$(run "fault2 arm (only package.json bumped)")
 
 fresh
-edit "$CFG" '.packages["."]["extra-files"] = []'
+jq '.packages["."]["extra-files"] = []' "$F/$CFG" | save "$CFG"
 fault3_rc=$(run "fault3 arm (extra-files emptied)")
 
 fresh
-edit "$CFG" '(.packages["."]["extra-files"][] | select(.path == "manifests/ork.json") | .jsonpath) = "$.nope"'
+jq '(.packages["."]["extra-files"][] | select(.path == "manifests/ork.json") | .jsonpath) = "$.nope"' "$F/$CFG" | save "$CFG"
 fault4_rc=$(run "fault4 arm (a jsonpath that matches nothing)")
 
 fresh
 jq '{name, version}' "$F/package.json" > "$F/package-lock.json"
-edit "$CFG" '.packages["."]["extra-files"] += [{"type": "json", "path": "package-lock.json", "jsonpath": "$.version"}]'
+jq '.packages["."]["extra-files"] += [{"type": "json", "path": "package-lock.json", "jsonpath": "$.version"}]' "$F/$CFG" | save "$CFG"
 fault5_rc=$(run "fault5 arm (a lockfile extra-file)")
 
 fresh
