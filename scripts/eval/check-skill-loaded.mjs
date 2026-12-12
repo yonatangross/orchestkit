@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 // Did the skill under test actually load? Offline, makes no model call.
+// Detect broken or interrupted runs. Traces are trusted runner output.
 //
 // `claude plugin eval` reports a delta even when the skill never loaded: a
 // `tool_used: Skill` grader is left out of the score in a two-arm run. Seen on
@@ -13,8 +14,9 @@
 //      message that names X's own skill directory. If the message carries a source
 //      tool id, it must be this call's. A user prompt, a system event, assistant
 //      text and another tool's result (a Read of SKILL.md) count for nothing.
-// The baseline arm must be a readable session too, without the plugin, and as many
-// trials as the with arm.
+// Both body formats must name the skill directory under the init plugin path.
+// The baseline arm must be a readable session without the plugin. Both arms
+// must have equal trial counts and a nonempty main assistant answer per trial.
 //
 // Output is fixed codes plus tracked case and skill names. Nothing a trace, a
 // plugin or the runner wrote is ever printed: the report is public in CI.
@@ -29,7 +31,7 @@
 //        5 loads are proven, but a skill never fired in its should-trigger set
 // scripts/summarise-eval-run.mjs runs this first and prints no score on 3 or 4.
 import { existsSync, readFileSync, readdirSync } from "node:fs";
-import { dirname, join, relative, resolve } from "node:path";
+import { dirname, isAbsolute, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { caseMeta, keptTrace } from "../lib/eval-case-meta.mjs";
 
@@ -94,7 +96,9 @@ function readTrace(path) {
     events.push(e);
   }
   const main = events.filter((e) => !e.parent_tool_use_id);
-  if (!events.some((e) => e.type === "assistant")) return { missing: "trace-no-assistant" };
+  const answer = main.findLast((e) => e.type === "assistant");
+  if (blocks(answer).some((b) => b.type === "tool_use")) return { missing: "trace-no-assistant" };
+  if (!blocks(answer).some((b) => b.type === "text" && typeof b.text === "string" && b.text.trim())) return { missing: "trace-no-assistant" };
   const init = main.find((e) => e.type === "system" && e.subtype === "init");
   const formatFault = !init ? "trace-no-init" : !Array.isArray(init.plugins) ? "trace-no-plugin-list" : null;
   const calls = [];
@@ -117,30 +121,43 @@ function pluginFault(t) {
   if (!hasPlugin(t)) return `plugin-absent ${PLUGIN}`;
   return t.init.plugin_errors?.length ? "plugin-errors" : null;
 }
-/** The text the harness injected for this one Skill call, for skill x. */
-function tiedBody(t, call, resultAt, res, x) {
-  const out = [flat(res.content)];
-  for (const e of t.main.slice(resultAt)) {
+/** Did the harness inject this skill's body for this call? */
+function hasTiedBody(t, call, resultAt, res, x) {
+  const root = t.init.plugins.find((p) => p?.name === PLUGIN)?.path;
+  if (typeof root !== "string" || !isAbsolute(root)) return false;
+  const expected = resolve(root, "skills", x);
+  const matches = (text) => {
+    const dir = /^Base directory for this skill: (.+)$/.exec(text.split("\n", 1)[0])?.[1].trim();
+    return dir && isAbsolute(dir) && resolve(dir) === expected && text.includes(SKILLS[x].marker);
+  };
+  if (matches(flat(res.content))) return true;
+  // The runner can emit the body separately after a short launching result.
+  let needsSource = false;
+  for (const e of t.main.slice(resultAt + 1)) {
     if (e.type === "assistant") break;
+    if (blocks(e).some((b) => b.type === "tool_result")) {
+      needsSource = true;
+      continue;
+    }
     if (e.type !== "user" || !(e.isSynthetic === true || e.isMeta === true)) continue;
     const source = e.sourceToolUseID ?? e.source_tool_use_id;
-    if (source !== undefined && source !== call.id) continue;
+    if ((needsSource || source !== undefined) && source !== call.id) continue;
     const text = blocks(e).filter((b) => b.type === "text").map((b) => b.text ?? "").join("\n");
-    const dir = /^Base directory for this skill: (.+)$/m.exec(text.split("\n", 1)[0])?.[1].trim();
-    if (dir?.split(/[\\/]/).at(-1) === x) out.push(text);
+    if (matches(text)) return true;
   }
-  return out.join("\n");
+  return false;
 }
 /** null when skill x is proven loaded, else the code of the first missing condition. */
 function loadFault(t, x) {
   let why = "skill-not-called";
   for (const call of t.calls.filter((c) => isSkill(c.name, x))) {
+    if (typeof call.id !== "string" || !call.id.trim()) { why = "call-no-id"; continue; }
     const isResult = (b) => b.type === "tool_result" && b.tool_use_id === call.id;
     const at = t.main.findIndex((e, i) => i > call.at && e.type === "user" && blocks(e).some(isResult));
     if (at < 0) { why = "call-no-result"; continue; }
     const res = blocks(t.main[at]).find(isResult);
     if (res.is_error) { why = "call-errored"; continue; }
-    if (tiedBody(t, call, at, res, x).includes(SKILLS[x].marker)) return null;
+    if (hasTiedBody(t, call, at, res, x)) return null;
     why = "body-not-tied";
   }
   return why;
@@ -178,6 +195,7 @@ run.cases.forEach((c, ci) => {
   if (!arms.with.length) unmeasured.push(`${label} with: arm-missing`);
   if (wantBaseline && !arms.without.length) unmeasured.push(`${label} without: arm-missing`);
   else if (wantBaseline && arms.without.length < arms.with.length) unmeasured.push(`${label} without: arm-short`);
+  else if (wantBaseline && arms.without.length > arms.with.length) unmeasured.push(`${label} without: arm-long`);
 
   const withRuns = read("with", (t, id) => {
     const fault = pluginFault(t);
@@ -225,12 +243,15 @@ if (unchecked.size) notes.push(`UNCHECKED, no marker for the skill: ${[...unchec
 
 const avg = (ts, k) => (ts.length ? Math.round(ts.reduce((n, t) => n + t[k], 0) / ts.length) : "n/a");
 console.log("## Skill load check\n");
-console.log("| Skill | Loaded | Triggered | Cases any trial passed | Cases all trials passed | Tool calls with / without | Tokens with / without |");
-console.log("|---|---|---|---|---|---|---|");
+const showCases = !red.length && !stale.length && !unmeasured.length;
+const outcomeHeader = showCases ? " Cases any trial passed | Cases all trials passed |" : "";
+console.log(`| Skill | Loaded | Triggered |${outcomeHeader} Tool calls with / without | Tokens with / without |`);
+console.log(showCases ? "|---|---|---|---|---|---|---|" : "|---|---|---|---|---|");
 for (const [x, s] of [...bySkill].sort()) {
   const any = s.cases.filter((c) => c.pass > 0).length, all = s.cases.filter((c) => c.pass === c.n).length;
   const frac = ([a, b]) => (b ? `${a}/${b}` : "n/a");
-  console.log(`| ${x} | ${frac(s.load)} | ${frac(s.trig)} | ${any}/${s.cases.length} | ${all}/${s.cases.length} | ${avg(s.arm.with, "tools")} / ${avg(s.arm.without, "tools")} | ${avg(s.arm.with, "tokens")} / ${avg(s.arm.without, "tokens")} |`);
+  const outcomes = showCases ? ` ${any}/${s.cases.length} | ${all}/${s.cases.length} |` : "";
+  console.log(`| ${x} | ${frac(s.load)} | ${frac(s.trig)} |${outcomes} ${avg(s.arm.with, "tools")} / ${avg(s.arm.without, "tools")} | ${avg(s.arm.with, "tokens")} / ${avg(s.arm.without, "tokens")} |`);
 }
 console.log("");
 for (const m of [...red, ...never]) console.log(`- ${m}`);

@@ -72,6 +72,48 @@ const WITH_ONLY = { suite: { ablation: "none" } };
 const good = { with: x3(loaded("commit")), without: x3(bare) };
 
 console.log("check-skill-loaded");
+// Broken or incomplete traces must withhold every case outcome.
+{
+  const run = (withTrace, without = [bare]) => check(outDir({ [CANARY]: { with: [withTrace], without } }));
+  const callStart = [init(), call("ork:commit")];
+  const wrong = bodyText("commit").replace("/p/ork", "/elsewhere");
+  const mixed = body("commit");
+  mixed.message.content.push(...result("other").message.content);
+  const clean = loaded("commit");
+  const announcement = say("I will load it");
+  announcement.message.content.push(...call("ork:commit").message.content);
+  const interleaved = [...callStart, result(), result("other")];
+  const blank = { type: "assistant", message: { content: [] } };
+  const nested = { ...say("nested"), parent_tool_use_id: "other" };
+  const failures = [];
+  for (const [name, trial, code] of [
+    ["different plugin", run([...callStart, result(), body("commit", { message: { content: wrong } }), say("done")]), 3],
+    ["wrong inline directory", run([...callStart, result("t1", { content: wrong }), say("done")]), 3],
+    ["inline body", run([...callStart, result("t1", { content: bodyText("commit") }), say("done")]), 0],
+    ["unrelated result in body", run([...callStart, result(), mixed, say("done")]), 3],
+    ["missing call ID", run([init(), call("ork:commit", ""), result(""), body("commit"), say("done")]), 3],
+    ["empty baseline", run(clean, [[bare[0], blank]]), 4],
+    ["nested baseline", run(clean, [[bare[0], nested]]), 4],
+    ["blank baseline", run(clean, [[bare[0], say("  ")]]), 4],
+    ["empty with arm", run([init(), blank]), 4],
+    ["cut after tool call", run(clean.slice(0, -1)), 4],
+    ["cut mixed event", run([init(), announcement, result(), body("commit")]), 4],
+    ["cut mixed baseline", run(clean, [[bare[0], announcement]]), 4],
+    ["explicit parallel body", run([...interleaved, body("commit", { sourceToolUseID: "t1" }), say("done")]), 0],
+    ["untied parallel body", run([...interleaved, body("commit"), say("done")]), 3],
+    ["other parallel body", run([...interleaved, body("commit", { sourceToolUseID: "other" }), say("done")]), 3],
+    ["extra baseline", run(clean, [bare, bare]), 4],
+    ["missing baseline", run(clean, []), 4],
+    ["missing skill", run([init(), say("done")]), 3],
+  ]) {
+    const scores = /Cases any trial passed|Cases all trials passed/.test(trial.out);
+    const row = trial.out.split("\n").find((line) => line.startsWith("| commit |"));
+    const columns = row ? row.split("|").length - 2 : 0;
+    if (trial.code !== code || scores !== (code === 0) || (row && columns !== (scores ? 7 : 5))) failures.push(name);
+    else ok(name);
+  }
+  assert.deepEqual(failures, []);
+}
 // green path
 expect("intact canary passes", { [CANARY]: good }, 0, /LOADED/);
 for (const s of Object.keys(MARKERS.skills)) {
@@ -97,7 +139,7 @@ const bad = {
   "marker only before the call": [init(), body("glyph"), call("ork:glyph"), result()],
   "load happened in a subagent": [init(), ...loaded("glyph").slice(1).map((e) => ({ ...e, parent_tool_use_id: "agent1" }))],
 };
-for (const [name, t] of Object.entries(bad)) expect(`quality case: ${name}`, { [QUALITY]: { with: [t], without: [bare] } }, 3, /NOT LOADED/);
+for (const [name, t] of Object.entries(bad)) expect(`quality case: ${name}`, { [QUALITY]: { with: [[...t, say("done")]], without: [bare] } }, 3, /NOT LOADED/);
 // triggers and negatives are rates, not harness faults
 expect("one trigger miss is a rate", { [ROUTE]: { with: [loaded("glyph"), [init(), say("x")], loaded("glyph")] } }, 0, /2\/3/, WITH_ONLY);
 expect("a skill that never loaded is red", { [ROUTE]: { with: x3([init(), say("x")]) } }, 3, /NEVER LOADED/, WITH_ONLY);
@@ -143,7 +185,7 @@ expect("M2 a line that is not an event", base([["null", JSON.stringify(init({ pl
   const plants = {
     "plugin error": [[init({ plugin_errors: [{ plugin: S, type: S, message: S }] }), ...loaded("glyph").slice(1)], 3],
     "called skill name": [[init(), call(`ork:${S}`), result(), say(S)], 3],
-    "tool error": [[init(), call("ork:glyph"), result("t1", { is_error: true, content: S })], 3],
+    "tool error": [[init(), call("ork:glyph"), result("t1", { is_error: true, content: S }), say("done")], 3],
     "run error": [{ trace: loaded("glyph"), error: S }, 4],
     "malformed line": [[...loaded("glyph"), `{"a": ${S}`], 4],
   };
