@@ -26,7 +26,8 @@
 # examined zero packages the run is CANNOT AUDIT with its own message (the fixture does not count).
 #
 # Exit status (three outcomes that must never be confused):
-#   0  every lockfile was audited and no advisory at or above the level is left
+#   0  every lockfile was audited and no advisory at or above the level is left, or no
+#      package-lock.json is tracked and bun.lock files are (the OSV scan judges those)
 #   1  at least one advisory at or above the level is not allowlisted (a HIT)
 #   2  the audit itself could not be completed (CANNOT AUDIT): a lockfile is missing, the
 #      registry did not answer, npm returned no usable report, the allowlist is unreadable,
@@ -63,7 +64,7 @@ while [[ $# -gt 0 ]]; do
     --allowlist) ALLOWLIST="${2:?--allowlist needs a file}"; shift 2 ;;
     --level) LEVEL="${2:?--level needs a severity}"; shift 2 ;;
     --summary-out) SUMMARY_OUT="${2:?--summary-out needs a file}"; shift 2 ;;
-    -h|--help) sed -n '2,41p' "${BASH_SOURCE[0]}"; exit 0 ;;
+    -h|--help) sed -n '2,42p' "${BASH_SOURCE[0]}"; exit 0 ;;
     *) echo "audit-whole-tree: unknown argument: $1" >&2; exit 2 ;;
   esac
 done
@@ -119,8 +120,18 @@ echo "════════════════════════�
 echo "  whole-tree npm audit (severity >= ${LEVEL}), ${#DIRS[@]} lockfile(s)"
 echo "════════════════════════════════════════════════════════════════"
 
+# No npm tree is the normal state since the last package-lock.json moved to bun.lock (Bun move,
+# step 4). It is clean only next to a tracked bun.lock, which osv-bun-locks.sh judges in the same
+# jobs (check-lockfile-coverage.sh fails when that wiring is gone). No lockfile of either kind is
+# an empty examination, and stays CANNOT AUDIT.
 if [[ "${#DIRS[@]}" -eq 0 ]]; then
-  record_error "(tree)" "no package-lock.json found under $ROOT, nothing to examine"
+  git -c core.quotePath=false -C "$ROOT" ls-files -- 'bun.lock' '*/bun.lock' > "$WORK/bun-locks.txt"
+  BUN_LOCKS="$(grep -c -v -E '(^|/)node_modules/' "$WORK/bun-locks.txt" || true)"
+  if [[ "$BUN_LOCKS" -gt 0 ]]; then
+    echo "  no package-lock.json is tracked; the $BUN_LOCKS tracked bun.lock file(s) are judged by the OSV scan (osv-bun-locks.sh), not here."
+  else
+    record_error "(tree)" "no package-lock.json and no bun.lock is tracked under $ROOT, nothing to examine"
+  fi
 fi
 
 # ─── active allowlist (numeric advisory ids whose "until" is missing or in the future) ──

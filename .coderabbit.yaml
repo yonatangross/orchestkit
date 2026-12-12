@@ -85,6 +85,7 @@ reviews:
     - "!docs/site/lib/generated/**"
     - "!docs/site/public/lab/**"
     - "!**/package-lock.json"
+    - "!**/bun.lock"
     - "!**/*.svg"
 
   path_instructions:

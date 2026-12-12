@@ -143,10 +143,9 @@ jobs:
       # stale indefinitely. They surfaced only because an unrelated change
       # forced a local rebuild. Same failure shape as #2360, wider blast radius.
       #
-      # NOT covered here: package-lock.json. Its `version` field drifts from
-      # release-please bumping package.json without running npm install, which
-      # `npm run build` does not regenerate, so gating it here would fail for a
-      # reason this job cannot fix.
+      # NOT covered here: bun.lock. `npm run build` does not write it, and it
+      # carries no root version, so a release bump cannot make it stale. The
+      # frozen installs fail when it disagrees with a package.json.
       # plugin.json (repo root) joined the roster 2026-08-24: build-plugins.sh emits
       # it as a byte mirror of plugins/ork/plugin.json (#3712), and it went stale on
       # the very next release because neither this roster nor release-please
@@ -244,7 +243,7 @@ jobs:
       - name: Build and test the CLI
         timeout-minutes: 5
         run: |
-          npm ci --workspace=orchestkit --ignore-scripts --no-audit --no-fund --fetch-retries=2
+          bun install --frozen-lockfile --ignore-scripts
           npm run --workspace=orchestkit build
           npm test --workspace=orchestkit
 
@@ -254,7 +253,7 @@ jobs:
       - name: Published npm install path (pack, npm install, run the bin)
         timeout-minutes: 5
         run: |
-          npm ci --workspace=orchestkit --workspace=@orchestkit/hook-contract --ignore-scripts --no-audit --no-fund --fetch-retries=2
+          bun install --frozen-lockfile --ignore-scripts
           npm run --workspace=@orchestkit/hook-contract build
           bash scripts/ci/npm-published-install.sh
 
@@ -582,14 +581,11 @@ jobs:
         if: github.event_name == 'pull_request'
         run: bash .github/scripts/audit-gate.sh
 
-      - name: Audit root dependencies
-        if: github.event_name != 'pull_request'
-        run: bash .github/scripts/npm-audit-with-retry.sh .
-
-      # src/hooks moved to bun.lock (Bun move, step 4a): it has no package-lock.json, so an npm
-      # audit of it exits 1 ENOLOCK and stops this path before the OSV scan. The OSV scan below
-      # reads its bun.lock. tests/ci/test-ci-audit-non-pr-path.sh fails if a step here names a
-      # tree without a package-lock.json.
+      # No npm audit step on the other events: the root was the last package-lock.json tree (Bun
+      # move, step 4), and an npm audit of a tree without one exits 1 ENOLOCK and stops this path
+      # before the OSV scan, which reads every bun.lock. tests/ci/test-ci-audit-non-pr-path.sh
+      # fails if a step here names a tree without a package-lock.json, and if a tracked
+      # package-lock.json has no step.
 
       # The bun.lock side of this job (Bun move, step 2). npm audit reads package-lock.json only, and
       # neither Dependabot's security updates nor the dependency graph read bun.lock, so a tree that
@@ -1250,7 +1246,7 @@ jobs:
         with:
           build-plugins: 'true'   # rebuild plugins/ from this checkout's src/ (not a stale artifact)
           run-ci-setup: 'false'
-          install-hooks-deps: 'true'  # npm ci in src/hooks BEFORE build → src/hooks/dist rebuilt from src
+          install-hooks-deps: 'true'  # bun install in src/hooks BEFORE build → src/hooks/dist rebuilt from src
 
       # The workflow issue-text scanner (#4747) parses each workflow with a
       # YAML safe loader; without PyYAML it refuses every file (exit 2).

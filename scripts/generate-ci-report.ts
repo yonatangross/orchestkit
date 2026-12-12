@@ -17,7 +17,7 @@
  *   CI_BUILD_ERRORS     - JSON array of error messages
  *   CI_TEST_RESULTS     - JSON with { passed, failed, skipped, total }
  *   CI_LINT_RESULTS     - JSON with { errors, warnings, files }
- *   CI_SECURITY_RESULTS - JSON with { critical, high, medium, low }
+ *   CI_SECURITY_RESULTS - the JSON line .github/scripts/osv-counts.sh prints
  *   CI_COVERAGE         - JSON with { current, previous, delta }
  *   CI_COMMIT_SHA       - Git commit SHA
  *   CI_BRANCH           - Git branch name
@@ -58,18 +58,18 @@ interface LintResult {
   issues: Array<{ file: string; line: number; message: string; severity: 'error' | 'warning' }>;
 }
 
-interface SecurityResult {
-  critical: number;
-  high: number;
-  medium: number;
-  low: number;
-  vulnerabilities: Array<{
-    id: string;
-    severity: 'critical' | 'high' | 'medium' | 'low';
-    package: string;
-    description: string;
-  }>;
-}
+// Two shapes on purpose: without a finished scan there is no count to print, so no code
+// path can show 0 for a scan that did not run. Written by .github/scripts/osv-counts.sh.
+type SecurityResult =
+  | {
+      measured: true;
+      critical: number;
+      high: number;
+      medium: number;
+      low: number;
+      trees: number;
+    }
+  | { measured: false; reason: string };
 
 interface CoverageResult {
   current: number;
@@ -92,6 +92,7 @@ interface CIReport {
   tests: TestResult;
   lint: LintResult;
   security: SecurityResult;
+  securityLabel: string;
   coverage: CoverageResult;
   overallStatus: 'success' | 'warning' | 'failure';
   score: number;
@@ -199,37 +200,60 @@ function collectLintResults(): LintResult {
   }
 }
 
-function collectSecurityResults(): SecurityResult {
-  const envResult = getEnvJson<SecurityResult>('CI_SECURITY_RESULTS', {
-    critical: 0,
-    high: 0,
-    medium: 0,
-    low: 0,
-    vulnerabilities: [],
-  });
-
-  if (envResult.critical + envResult.high + envResult.medium + envResult.low > 0) {
-    return envResult;
-  }
-
-  // Try npm audit
+// Anything but a complete answer is "not measured": an npm error object, a report with a
+// count missing, text that is not JSON, or counts with no tree behind them.
+function parseSecurityResults(raw: string): SecurityResult {
+  let data: Record<string, unknown> | null = null;
   try {
-    const output = execSync('npm audit --json 2>/dev/null || true', {
-      encoding: 'utf-8',
-      timeout: 60000,
-    });
-    const audit = JSON.parse(output);
-
-    return {
-      critical: audit.metadata?.vulnerabilities?.critical || 0,
-      high: audit.metadata?.vulnerabilities?.high || 0,
-      medium: audit.metadata?.vulnerabilities?.moderate || 0,
-      low: audit.metadata?.vulnerabilities?.low || 0,
-      vulnerabilities: [],
-    };
+    data = JSON.parse(raw);
   } catch {
-    return { critical: 0, high: 0, medium: 0, low: 0, vulnerabilities: [] };
+    // handled below: data stays null
   }
+  if (data?.measured === false) {
+    return { measured: false, reason: String(data.reason ?? 'the scan gave no reason') };
+  }
+  const count = (key: string): number => {
+    const value = data?.[key];
+    return typeof value === 'number' && Number.isInteger(value) && value >= 0 ? value : NaN;
+  };
+  const result = {
+    measured: true as const,
+    critical: count('critical'),
+    high: count('high'),
+    medium: count('medium'),
+    low: count('low'),
+    trees: count('trees'),
+  };
+  const complete = [result.critical, result.high, result.medium, result.low].every(Number.isInteger);
+  if (data?.measured !== true || !complete || !(result.trees > 0)) {
+    return { measured: false, reason: 'the scan result was missing or incomplete' };
+  }
+  return result;
+}
+
+function collectSecurityResults(): SecurityResult {
+  if (process.env.CI_SECURITY_RESULTS !== undefined) {
+    return parseSecurityResults(process.env.CI_SECURITY_RESULTS);
+  }
+  try {
+    const output = execSync('bash .github/scripts/osv-counts.sh', {
+      encoding: 'utf-8',
+      stdio: ['ignore', 'pipe', 'ignore'],
+      timeout: 300000,
+    });
+    return parseSecurityResults(output);
+  } catch {
+    return { measured: false, reason: 'the OSV scan could not be started' };
+  }
+}
+
+// The one wording of the security row: the job summary, the PR comment and the log use it.
+function describeSecurity(security: SecurityResult): string {
+  if (!security.measured) return `⚠️ not measured (${security.reason})`;
+  const { critical, high, medium, low, trees } = security;
+  const emoji = critical > 0 ? '❌' : high > 0 ? '⚠️' : '✅';
+  const scope = `OSV scan, ${trees} bun.lock tree${trees === 1 ? '' : 's'}`;
+  return `${emoji} ${critical} critical, ${high} high, ${medium} medium, ${low} low (${scope})`;
 }
 
 function collectCoverageResults(): CoverageResult {
@@ -334,6 +358,8 @@ function getGitInfo(): { commit: string; branch: string } {
 // Report Generation
 // =============================================================================
 
+const NOT_MEASURED_PENALTY = 10;
+
 function calculateScore(report: CIReport): number {
   let score = 100;
 
@@ -352,11 +378,16 @@ function calculateScore(report: CIReport): number {
   // Lint warnings: -1 per 3 warnings (max -10)
   score -= Math.min(10, Math.floor(report.lint.warnings / 3));
 
-  // Security issues: -10 critical, -5 high, -2 medium, -1 low
-  score -= report.security.critical * 10;
-  score -= report.security.high * 5;
-  score -= report.security.medium * 2;
-  score -= Math.min(5, report.security.low);
+  // Security issues: -10 critical, -5 high, -2 medium, -1 low.
+  // Not measured costs as much as one critical: unknown is never as good as clean.
+  if (report.security.measured) {
+    score -= report.security.critical * 10;
+    score -= report.security.high * 5;
+    score -= report.security.medium * 2;
+    score -= Math.min(5, report.security.low);
+  } else {
+    score -= NOT_MEASURED_PENALTY;
+  }
 
   // Coverage scoring (graduated, honest thresholds)
   if (report.coverage.current > 0) {
@@ -377,15 +408,16 @@ function calculateScore(report: CIReport): number {
 function determineOverallStatus(report: CIReport): CIReport['overallStatus'] {
   if (report.build.status === 'failure') return 'failure';
   if (report.tests.failed > 0) return 'failure';
-  if (report.security.critical > 0) return 'failure';
+  if (report.security.measured && report.security.critical > 0) return 'failure';
   if (report.lint.errors > 0) return 'warning';
-  if (report.security.high > 0) return 'warning';
+  if (!report.security.measured || report.security.high > 0) return 'warning';
   if (report.coverage.current > 0 && report.coverage.current < 70) return 'warning';
   return 'success';
 }
 
 function generateReport(): CIReport {
   const { commit, branch } = getGitInfo();
+  const security = collectSecurityResults();
 
   const report: CIReport = {
     timestamp: new Date().toISOString(),
@@ -395,7 +427,8 @@ function generateReport(): CIReport {
     build: collectBuildResults(),
     tests: collectTestResults(),
     lint: collectLintResults(),
-    security: collectSecurityResults(),
+    security,
+    securityLabel: describeSecurity(security),
     coverage: collectCoverageResults(),
     overallStatus: 'success',
     score: 0,
@@ -410,6 +443,38 @@ function generateReport(): CIReport {
 // =============================================================================
 // HTML Generation
 // =============================================================================
+
+function securityTile(security: SecurityResult): string {
+  if (!security.measured) {
+    return `<div class="text-2xl font-bold text-ci-yellow">?</div>
+        <div class="text-sm text-gray-400">Vulnerabilities not measured</div>`;
+  }
+  const { critical, high, medium, low } = security;
+  const color = critical > 0 ? 'text-ci-red' : high > 0 ? 'text-ci-yellow' : 'text-ci-green';
+  return `<div class="text-2xl font-bold ${color}">
+          ${critical + high + medium + low}
+        </div>
+        <div class="text-sm text-gray-400">Vulnerabilities</div>
+        ${critical > 0 ? `<div class="text-xs text-ci-red mt-1">${critical} critical</div>` : ''}
+        ${high > 0 ? `<div class="text-xs text-ci-yellow mt-1">${high} high</div>` : ''}`;
+}
+
+function securityPanel(security: SecurityResult): string {
+  if (!security.measured) {
+    return '<p class="text-ci-yellow">The scan did not finish, so this report has no counts: not measured.</p>';
+  }
+  const cell = (box: string, text: string, value: number, label: string): string =>
+    `<div class="p-2 ${box} rounded">
+            <div class="text-xl font-bold ${text}">${value}</div>
+            <div class="text-xs text-gray-500">${label}</div>
+          </div>`;
+  return `<div class="grid grid-cols-4 gap-3 text-center">
+          ${cell('bg-red-500/10', 'text-ci-red', security.critical, 'Critical')}
+          ${cell('bg-yellow-500/10', 'text-ci-yellow', security.high, 'High')}
+          ${cell('bg-blue-500/10', 'text-ci-blue', security.medium, 'Medium')}
+          ${cell('bg-gray-700', 'text-gray-400', security.low, 'Low')}
+        </div>`;
+}
 
 function generateHtml(report: CIReport): string {
   const statusColor =
@@ -518,12 +583,7 @@ function generateHtml(report: CIReport): string {
 
       <!-- Security -->
       <div class="bg-gray-900 rounded-xl p-4 border border-gray-800 card-hover">
-        <div class="text-2xl font-bold ${report.security.critical > 0 ? 'text-ci-red' : report.security.high > 0 ? 'text-ci-yellow' : 'text-ci-green'}">
-          ${report.security.critical + report.security.high + report.security.medium + report.security.low}
-        </div>
-        <div class="text-sm text-gray-400">Vulnerabilities</div>
-        ${report.security.critical > 0 ? `<div class="text-xs text-ci-red mt-1">${report.security.critical} critical</div>` : ''}
-        ${report.security.high > 0 ? `<div class="text-xs text-ci-yellow mt-1">${report.security.high} high</div>` : ''}
+        ${securityTile(report.security)}
       </div>
 
       <!-- Coverage -->
@@ -634,24 +694,7 @@ function generateHtml(report: CIReport): string {
       <!-- Security Details -->
       <div class="bg-gray-900 rounded-xl p-6 border border-gray-800">
         <h2 class="text-lg font-semibold mb-4">Security Scan</h2>
-        <div class="grid grid-cols-4 gap-3 text-center">
-          <div class="p-2 bg-red-500/10 rounded">
-            <div class="text-xl font-bold text-ci-red">${report.security.critical}</div>
-            <div class="text-xs text-gray-500">Critical</div>
-          </div>
-          <div class="p-2 bg-yellow-500/10 rounded">
-            <div class="text-xl font-bold text-ci-yellow">${report.security.high}</div>
-            <div class="text-xs text-gray-500">High</div>
-          </div>
-          <div class="p-2 bg-blue-500/10 rounded">
-            <div class="text-xl font-bold text-ci-blue">${report.security.medium}</div>
-            <div class="text-xs text-gray-500">Medium</div>
-          </div>
-          <div class="p-2 bg-gray-700 rounded">
-            <div class="text-xl font-bold text-gray-400">${report.security.low}</div>
-            <div class="text-xs text-gray-500">Low</div>
-          </div>
-        </div>
+        ${securityPanel(report.security)}
       </div>
 
       <!-- Lint Details -->
@@ -709,8 +752,6 @@ function generateMarkdown(report: CIReport): string {
   const buildEmoji = report.build.status === 'success' ? '✅' : '❌';
   const testEmoji = report.tests.failed > 0 ? '❌' : '✅';
   const lintEmoji = report.lint.errors > 0 ? '❌' : report.lint.warnings > 0 ? '⚠️' : '✅';
-  const secEmoji =
-    report.security.critical > 0 ? '❌' : report.security.high > 0 ? '⚠️' : '✅';
   const covEmoji =
     report.coverage.current >= 90 ? '✅' : report.coverage.current >= 70 ? '⚠️' : '❌';
 
@@ -727,14 +768,15 @@ function generateMarkdown(report: CIReport): string {
     const penalty = Math.min(10, Math.floor(report.lint.warnings / 3));
     if (penalty > 0) deductions.push(`${report.lint.warnings} lint warnings: -${penalty}`);
   }
-  if (report.security.critical > 0)
-    deductions.push(`${report.security.critical} critical vulns: -${report.security.critical * 10}`);
-  if (report.security.high > 0)
-    deductions.push(`${report.security.high} high vulns: -${report.security.high * 5}`);
-  if (report.security.medium > 0)
-    deductions.push(`${report.security.medium} medium vulns: -${report.security.medium * 2}`);
-  if (report.security.low > 0)
-    deductions.push(`${report.security.low} low vulns: -${Math.min(5, report.security.low)}`);
+  if (report.security.measured) {
+    const { critical, high, medium, low } = report.security;
+    if (critical > 0) deductions.push(`${critical} critical vulns: -${critical * 10}`);
+    if (high > 0) deductions.push(`${high} high vulns: -${high * 5}`);
+    if (medium > 0) deductions.push(`${medium} medium vulns: -${medium * 2}`);
+    if (low > 0) deductions.push(`${low} low vulns: -${Math.min(5, low)}`);
+  } else {
+    deductions.push(`Security not measured: -${NOT_MEASURED_PENALTY}`);
+  }
   if (report.coverage.current > 0 && report.coverage.current < 90) {
     const covPenalty =
       report.coverage.current < 50
@@ -771,7 +813,7 @@ function generateMarkdown(report: CIReport): string {
 | Build | ${buildEmoji} ${report.build.status === 'success' ? 'Passed' : 'Failed'} |
 | Tests | ${testEmoji} ${report.tests.passed}/${report.tests.total} passed${report.tests.failed > 0 ? `, ${report.tests.failed} failed` : ''}${report.tests.skipped > 0 ? `, ${report.tests.skipped} skipped` : ''} |
 | Lint | ${lintEmoji} ${report.lint.errors} errors, ${report.lint.warnings} warnings |
-| Security | ${secEmoji} ${report.security.critical} critical, ${report.security.high} high, ${report.security.medium} medium, ${report.security.low} low |
+| Security | ${report.securityLabel} |
 | Coverage | ${covEmoji} ${report.coverage.current.toFixed(1)}% (hooks only) |
 ${coverageTable}${scoreBreakdown}
 ---
@@ -800,7 +842,7 @@ function main() {
   console.log(`  Build: ${report.build.status}`);
   console.log(`  Tests: ${report.tests.passed}/${report.tests.total} passed`);
   console.log(`  Lint: ${report.lint.errors} errors, ${report.lint.warnings} warnings`);
-  console.log(`  Security: ${report.security.critical} critical, ${report.security.high} high`);
+  console.log(`  Security: ${report.securityLabel}`);
   console.log(`  Coverage: ${report.coverage.current.toFixed(1)}%`);
 
   console.log(`\nGenerating HTML report...`);

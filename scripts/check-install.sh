@@ -24,15 +24,16 @@ if [ ! -d "$PROJECT_ROOT/node_modules" ]; then
   cat >&2 <<EOF
 error: node_modules is missing in $PROJECT_ROOT
 
-This is usually because npm install has not been run in this checkout.
+This is usually because bun install has not been run in this checkout.
 A common cause is 'git worktree add' — it creates a new working
 directory but does NOT copy node_modules from the source tree.
 
 Fix:
   cd "$PROJECT_ROOT"
-  npm install
+  bun install
 
-Then re-run your build command. See CONTRIBUTING.md for details.
+Bun 1.4.5 is the installer (https://bun.sh); everything else still runs on
+node through npm scripts. Then re-run your build command. See CONTRIBUTING.md for details.
 EOF
   exit 1
 fi

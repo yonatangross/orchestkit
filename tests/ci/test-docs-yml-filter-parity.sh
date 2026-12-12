@@ -58,7 +58,7 @@ GENERATOR_INPUTS=(
 #   scripts/seo/link-graph.mjs    gen-related-graph + search-suggest index
 #   scripts/lib/parse-frontmatter.js  required by link-graph.mjs
 #   README.md, .claude-plugin/marketplace.json   check-docs-facts.mjs reads both
-#   package.json, package-lock.json, .nvmrc   npm ci + setup-node inputs
+#   package.json, bun.lock, .nvmrc   bun install + setup-node inputs
 #   configs/docs-facts-baseline.json   check-docs-facts.mjs ratchet on unwired pages
 JOB_INPUTS=(
     configs/docs-facts-baseline.json
@@ -67,7 +67,7 @@ JOB_INPUTS=(
     scripts/seo/link-graph.mjs
     scripts/lib/parse-frontmatter.js
     package.json
-    package-lock.json
+    bun.lock
     .nvmrc
     README.md
     .claude-plugin/marketplace.json

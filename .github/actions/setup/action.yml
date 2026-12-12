@@ -23,7 +23,7 @@ inputs:
     required: false
     default: 'false'
   use-cache:
-    description: 'Whether to use npm cache'
+    description: 'Whether to cache the installed dependencies'
     required: false
     default: 'true'
 
@@ -54,20 +54,20 @@ runs:
           fi
         done
 
-    - name: Cache npm dependencies
+    - name: Cache installed dependencies
       if: inputs.use-cache == 'true'
       uses: actions/cache@cdf6c1fa76f9f475f3d7449005a359c84ca0f306  # v5
       with:
         path: |
-          ~/.npm
           ~/.bun/install/cache
           node_modules
           src/hooks/node_modules
           plugins/ork-core/hooks/node_modules
-        key: ${{ runner.os }}-node-${{ inputs.node-version || hashFiles('.nvmrc') }}-${{ hashFiles('**/package-lock.json', 'src/hooks/bun.lock') }}
+        # The prefix is new with the root bun.lock, so no key restores a node_modules npm laid out.
+        key: ${{ runner.os }}-bun-deps-${{ inputs.node-version || hashFiles('.nvmrc') }}-${{ hashFiles('bun.lock', 'src/hooks/bun.lock') }}
         restore-keys: |
-          ${{ runner.os }}-node-${{ inputs.node-version || hashFiles('.nvmrc') }}-
-          ${{ runner.os }}-node-
+          ${{ runner.os }}-bun-deps-${{ inputs.node-version || hashFiles('.nvmrc') }}-
+          ${{ runner.os }}-bun-deps-
 
     - name: Cache vitest
       if: inputs.use-cache == 'true' && inputs.install-hooks-deps == 'true'
@@ -86,9 +86,10 @@ runs:
     # meant CI always skipped the rebuild → plugins/ork/hooks/dist diverged →
     # test-run-hook-dispatcher.sh failed on every PR. See #2003.
     # Bun is the installer only (Bun move, step 4a); the hooks still build and
-    # test on node. Same pin as ci.yml and release-please.yml.
+    # test on node. Same pin as ci.yml and release-please.yml. bin/ci-setup.sh
+    # installs the hooks too, so it needs Bun even when install-hooks-deps is off.
     - name: Setup Bun
-      if: inputs.install-hooks-deps == 'true'
+      if: inputs.install-hooks-deps == 'true' || inputs.run-ci-setup == 'true'
       uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6  # v2.2.0
       with:
         bun-version: 1.4.5

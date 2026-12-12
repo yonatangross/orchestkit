@@ -30,9 +30,6 @@
     "filename": "manifests/ork.json"
   },
   {
-    "filename": "package-lock.json"
-  },
-  {
     "filename": "package.json"
   },
   {

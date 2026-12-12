@@ -52,7 +52,7 @@
 #
 # Trade-off, stated plainly: symlinked worktrees SHARE one installed tree with
 # the main repository. That is the point (5.2 GB -> 2.1 GB here) but worktrees
-# stop being dependency-isolated. Two commands behave differently, and the
+# stop being dependency-isolated. Three commands behave differently, and the
 # difference was measured, not assumed:
 #
 #   npm install   SAFE. Replaces the symlink with a real directory in the
@@ -64,6 +64,14 @@
 #                 symlink: it empties the MAIN repository's tree and breaks
 #                 every other worktree at once, while printing a normal
 #                 "added N packages" success line.
+#
+#   bun install   WRITES THROUGH the symlink (measured 2026-12-12, Bun 1.4.5). It
+#                 empties nothing, but it installs into the MAIN repository's
+#                 tree and repoints its workspace links (orchestkit,
+#                 @orchestkit/*) at this worktree's packages/. They dangle once
+#                 the worktree is gone. Every tree here installs with Bun now,
+#                 so unlink first: `rm node_modules && bun install` (rm on the
+#                 link itself, no -r, no trailing slash). No hook guards this.
 #
 # The pretool/bash/npm-ci-symlink-guard hook (inside sync-bash-dispatcher)
 # denies `npm ci` when node_modules is a symlink. If you remove that guard,
@@ -78,7 +86,7 @@ fi
 SETTINGS="$REPO_ROOT/.claude/settings.json"
 
 # ── Canonical list ────────────────────────────────────────────────────────────
-# Every workspace root that gets a real `npm install`. Keep sorted so the
+# Every workspace root that gets a real install. Keep sorted so the
 # generated JSON and the --check diff stay stable.
 SYMLINK_DIRS=(
     "docs/site/node_modules"

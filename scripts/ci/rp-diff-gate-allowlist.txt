@@ -8,7 +8,6 @@
 ^server\.json$
 ^pyproject\.toml$
 ^package\.json$
-^package-lock\.json$
 ^plugin\.json$
 ^manifests/([^/]+/)?[^/]+\.json$
 ^docs/site/lib/generated/.+$

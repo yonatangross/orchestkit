@@ -12,10 +12,11 @@
 # no package-lock.json, so the exact CI command exited 1 with ENOLOCK on the
 # non-PR path, and stopped before the OSV scan. PR CI stayed green because the PR
 # path never ran that step. This test closes that gap on the PR path too.
+# Since the root moved to bun.lock no npm tree is left, so the job names none.
 #
 # Four assertions:
-#   1. presence: the audit job has at least one non-PR npm audit step and the
-#      OSV scan step (so the rows below cannot pass on an empty job)
+#   1. presence: the OSV scan step exists, and every tracked package-lock.json has
+#      a non-PR npm audit step (none tracked needs none)
 #   2. every directory named by a non-PR `npm-audit-with-retry.sh <dir>` step has
 #      a package-lock.json (no ENOLOCK is possible)
 #   3. no non-PR step before the OSV step is advisory (continue-on-error)
@@ -34,11 +35,13 @@ REPO_ROOT="${REPO_ROOT_UNDER_TEST:-$(cd "$SCRIPT_DIR/../.." && pwd)}"
 echo "=== non-PR dependency audit path test ==="
 echo "root under test: $REPO_ROOT"
 
-# check_ci <ci.yml> <tree root for lockfile lookups>
+NPM_LOCKS="$(git -C "$REPO_ROOT" -c core.quotePath=false ls-files 'package-lock.json' '*/package-lock.json')"
+
+# check_ci <ci.yml> <tree root for lockfile lookups> <tracked package-lock.json paths>
 # Prints PASS/FAIL lines, returns the number of failed assertions.
 check_ci() {
     local ci="$1" tree="$2" out fails=0 line
-    out="$(python3 - "$ci" "$tree" <<'PY'
+    out="$(python3 - "$ci" "$tree" "$3" <<'PY'
 import re, sys, pathlib, yaml
 ci, tree = sys.argv[1], pathlib.Path(sys.argv[2])
 doc = yaml.safe_load(open(ci))
@@ -71,10 +74,13 @@ for s in steps[:osv_idx]:
         nonpr_audits.append((s.get("name"), m.group(1)))
 
 # 1. presence
-if nonpr_audits:
-    print("PASS|the non-PR path has %d npm audit step(s) before the OSV scan" % len(nonpr_audits))
+import posixpath
+trees = {posixpath.dirname(l) or "." for l in sys.argv[3].split("\n") if l}
+missing = sorted(trees - {posixpath.normpath(d) for _, d in nonpr_audits})
+if not missing:
+    print("PASS|the OSV scan step exists and each of the %d tracked npm tree(s) has a non-PR npm audit step" % len(trees))
 else:
-    print("FAIL|the non-PR path has no npm audit step before the OSV scan (presence row missing)")
+    print("FAIL|no non-PR npm audit step before the OSV scan for: %s" % ", ".join(missing))
 
 # 2. every named dir has a lockfile
 bad = [(n, d) for n, d in nonpr_audits if not (tree / d / "package-lock.json").is_file()]
@@ -110,7 +116,7 @@ PY
 echo ""
 echo "--- real tree ---"
 REAL_FAILS=0
-check_ci "$REPO_ROOT/.github/workflows/ci.yml" "$REPO_ROOT" || REAL_FAILS=$?
+check_ci "$REPO_ROOT/.github/workflows/ci.yml" "$REPO_ROOT" "$NPM_LOCKS" || REAL_FAILS=$?
 
 MUTANT_ESCAPED=0
 if [ "$REAL_FAILS" -eq 0 ]; then
@@ -128,7 +134,7 @@ if [ "$REAL_FAILS" -eq 0 ]; then
             MUTANT_ESCAPED=$((MUTANT_ESCAPED + 1))
             return
         fi
-        if check_ci "$f" "$REPO_ROOT" > /dev/null 2>&1; then
+        if check_ci "$f" "$REPO_ROOT" "$NPM_LOCKS" > /dev/null 2>&1; then
             echo "  FAIL: mutant '$name' was ACCEPTED"
             MUTANT_ESCAPED=$((MUTANT_ESCAPED + 1))
         else
@@ -137,13 +143,27 @@ if [ "$REAL_FAILS" -eq 0 ]; then
     }
 
     # the stale step comes back: a tree with no package-lock.json is audited by npm
-    run_mutant "audit-a-bun-tree"    's#npm-audit-with-retry\.sh \.$#npm-audit-with-retry.sh src/hooks#'
-    run_mutant "audit-a-missing-dir" 's#npm-audit-with-retry\.sh \.$#npm-audit-with-retry.sh no/such/tree#'
+    GUARD_STEP='      - name: Lockfile coverage guard \(bun\.lock, Renovate, handover from package-lock\.json\)'
+    for dir in . src/hooks no/such/tree; do
+        run_mutant "audit-${dir//\//-}" "s#^(${GUARD_STEP})\$#      - name: Audit a tree\\
+        if: github.event_name != 'pull_request'\\
+        run: bash .github/scripts/npm-audit-with-retry.sh ${dir}\\
+\\1#"
+    done
+    # an npm tree is tracked again and nobody gave it a non-PR step
+    mkdir -p "$TMP/npmtree"; echo '{}' > "$TMP/npmtree/package-lock.json"
+    if check_ci "$REPO_ROOT/.github/workflows/ci.yml" "$TMP/npmtree" "package-lock.json" > /dev/null 2>&1; then
+        echo "  FAIL: mutant 'npm-tree-without-a-step' was ACCEPTED"
+        MUTANT_ESCAPED=$((MUTANT_ESCAPED + 1))
+    else
+        echo "  PASS: mutant 'npm-tree-without-a-step' rejected"
+    fi
     # the OSV step turns advisory or PR-only
     run_mutant "osv-pr-only"         's#^(      - name: OSV scan of every bun\.lock)$#\1\n        if: github.event_name == '"'"'pull_request'"'"'#'
     run_mutant "osv-advisory"        's#^(      - name: OSV scan of every bun\.lock)$#\1\n        continue-on-error: true#'
-    # an advisory audit step on the non-PR path before the OSV scan
-    run_mutant "audit-advisory"      's#^(      - name: Audit root dependencies)$#\1\n        continue-on-error: true#'
+    # an advisory step on the non-PR path before the OSV scan
+    run_mutant "guard-advisory"      "s#^(${GUARD_STEP})\$#\\1\\
+        continue-on-error: true#"
 fi
 
 echo ""

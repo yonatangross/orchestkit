@@ -63,9 +63,16 @@ jobs:
             echo "Requires CLAUDE_CODE_OAUTH_TOKEN and ORK_EVALS_API_KEY (dedicated evals key)."
           } >> "$GITHUB_STEP_SUMMARY"
 
+      - name: Setup Bun
+        if: env.CLAUDE_CODE_OAUTH_TOKEN != '' && env.ORK_EVALS_API_KEY != ''
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6  # v2.2.0
+        with:
+          bun-version: 1.4.5
+          no-cache: true
+
       - name: Build plugin
         if: env.CLAUDE_CODE_OAUTH_TOKEN != '' && env.ORK_EVALS_API_KEY != ''
-        run: npm ci && npm run build
+        run: bun install --frozen-lockfile --ignore-scripts && npm run build
 
       - name: Run suite with ablation
         if: env.CLAUDE_CODE_OAUTH_TOKEN != '' && env.ORK_EVALS_API_KEY != ''

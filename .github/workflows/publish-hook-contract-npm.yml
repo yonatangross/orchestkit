@@ -68,7 +68,7 @@ jobs:
           ref: ${{ github.event_name == 'workflow_dispatch' && format('refs/tags/{0}', inputs.tag) || github.ref }}
           persist-credentials: false
 
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1  # v7.0.0  # zizmor: ignore[cache-poisoning] deps via npm ci, no cache restored
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1  # v7.0.0  # zizmor: ignore[cache-poisoning] no dependency cache restored
         with:
           node-version: "20"
 
@@ -110,13 +110,20 @@ jobs:
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           echo "::notice::Preflight OK — npm == PyPI == $VERSION; releasing $TAG"
 
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6  # v2.2.0
+        with:
+          bun-version: 1.4.5
+          no-cache: true
+
+      - name: Install workspace deps for the codegen gate
+        run: bun install --frozen-lockfile --ignore-scripts
+
       - name: Codegen drift gate
         # Refuse releases containing hand-edited generated files. Same check the
         # hook-contract.yml PR workflow runs; cheap insurance at release time.
         working-directory: packages/hook-contract
-        run: |
-          npm ci --workspaces --include-workspace-root --no-audit --no-fund
-          npm run codegen:check
+        run: npm run codegen:check
 
   build:
     name: Build + pack tarball
@@ -129,12 +136,18 @@ jobs:
           ref: ${{ github.event_name == 'workflow_dispatch' && format('refs/tags/{0}', inputs.tag) || github.ref }}
           persist-credentials: false
 
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1  # v7.0.0  # zizmor: ignore[cache-poisoning] deps via npm ci, no cache restored
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1  # v7.0.0  # zizmor: ignore[cache-poisoning] no dependency cache restored
         with:
           node-version: "20"
 
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6  # v2.2.0
+        with:
+          bun-version: 1.4.5
+          no-cache: true
+
       - name: Install workspace deps
-        run: npm ci --workspaces --include-workspace-root --no-audit --no-fund
+        run: bun install --frozen-lockfile --ignore-scripts
 
       - name: Build (esm + cjs + codegen)
         working-directory: packages/hook-contract
@@ -175,12 +188,18 @@ jobs:
           ref: ${{ github.event_name == 'workflow_dispatch' && format('refs/tags/{0}', inputs.tag) || github.ref }}
           persist-credentials: false
 
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1  # v7.0.0  # zizmor: ignore[cache-poisoning] deps via npm ci, no cache restored
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1  # v7.0.0  # zizmor: ignore[cache-poisoning] no dependency cache restored
         with:
           node-version: "20"
 
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6  # v2.2.0
+        with:
+          bun-version: 1.4.5
+          no-cache: true
+
       - name: Install workspace deps
-        run: npm ci --workspaces --include-workspace-root --no-audit --no-fund
+        run: bun install --frozen-lockfile --ignore-scripts
 
       - name: Run tests
         working-directory: packages/hook-contract
@@ -192,7 +211,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1  # v7.0.0  # zizmor: ignore[cache-poisoning] deps via npm ci, no cache restored
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1  # v7.0.0  # zizmor: ignore[cache-poisoning] no dependency cache restored
         with:
           node-version: "20"
 
@@ -233,7 +252,7 @@ jobs:
     permissions:
       id-token: write   # OIDC trusted publishing — no NPM_TOKEN secret
     steps:
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1  # v7.0.0  # zizmor: ignore[cache-poisoning] deps via npm ci, no cache restored
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1  # v7.0.0  # zizmor: ignore[cache-poisoning] no dependency cache restored
         with:
           node-version: "20"
           registry-url: "https://registry.npmjs.org"

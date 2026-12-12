@@ -61,12 +61,19 @@ jobs:
         if: steps.detect.outputs.drift == 'true'
         run: node scripts/check-labs-versions.mjs --apply
 
+      - name: Setup Bun
+        if: steps.detect.outputs.drift == 'true'
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6  # v2.2.0
+        with:
+          bun-version: 1.4.5
+          no-cache: true
+
       # Regenerate plugins/ so the committed twins match the bumped src/skills/
       # frontmatter. Without this the build-drift gate fails on the resulting PR.
       - name: Rebuild plugins
         if: steps.detect.outputs.drift == 'true'
         run: |
-          npm ci
+          bun install --frozen-lockfile --ignore-scripts
           npm run build
 
       - name: Build summary

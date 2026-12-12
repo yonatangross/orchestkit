@@ -20,7 +20,7 @@ Hook event contract for OrchestKit — types, JSON schemas, and a thin validatio
 npm install @orchestkit/hook-contract
 ```
 
-Workspace consumers inside the monorepo get it linked automatically via `npm install` at the repo root.
+Workspace consumers inside the monorepo get it linked automatically via `bun install` at the repo root.
 
 ## Usage
 
