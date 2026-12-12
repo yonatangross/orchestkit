@@ -17,8 +17,14 @@
 #   9. no root npm script calls npx: on Windows Bun writes only .exe shims, npx looks
 #      for an extensionless one, finds nothing and downloads a stranger's package
 #      (`tsc` on npm is not the TypeScript compiler; seen on #5770)
-#  10. dependabot.yml has no npm entry, and renovate.json keeps the root vitest
+#  10. nothing runs a bare `npm audit`: with no npm lock it answers ENOLOCK, and a reader
+#      that takes a missing count as 0 then reports a clean tree (the Quality Report and
+#      the nightly health report did, found in the review of #5770)
+#  11. dependabot.yml has no npm entry, and renovate.json keeps the root vitest
 #      group (majors too) and minor and patch group
+#
+# The last part runs the code that reports security counts, with a planted lodash 4.17.20,
+# a dead scanner and an ENOLOCK report: a scan that did not happen reads "not measured".
 #
 # The second half breaks one rule at a time in a copy and requires a rejection
 # that names the broken rule, so a copy that fails for another reason is not a pass.
@@ -138,7 +144,20 @@ for name, script in json.loads(read("package.json"))["scripts"].items():
     if re.search(r"\bnpx\b", script):
         bad.append(f"npx-script: package.json script {name} calls npx, which cannot see a Bun-installed binary on Windows")
 
-# 10. who updates the tree
+# 10. npm audit outside the one wrapper that reads its errors
+AUDIT = re.compile(r"\bnpm\s+audit\b[^\"'\n]*--json")
+readers = files + sorted(glob.glob(path("scripts/*.*")) + glob.glob(path("scripts/ci/*.*")) + glob.glob(path(".github/scripts/*.sh")))
+for f in readers:
+    rel = os.path.relpath(f, root)
+    if os.path.basename(rel) == "npm-audit-with-retry.sh" or not os.path.isfile(f):
+        continue
+    for n, line in enumerate(read(rel).splitlines(), 1):
+        if AUDIT.search(line) and not line.lstrip().startswith(("#", "//", "*")):
+            bad.append(f"npm-audit: {rel}:{n} runs npm audit, which answers ENOLOCK with no npm lock; use .github/scripts/osv-counts.sh")
+if re.search(r"report\.security\.", read(".github/workflows/ci-report.yml")):
+    bad.append("npm-audit: ci-report.yml renders its own security counts; use report.securityLabel, which can say not measured")
+
+# 11. who updates the tree
 for u in yaml.safe_load(read(".github/dependabot.yml"))["updates"]:
     if u["package-ecosystem"] == "npm":
         bad.append(f"dependabot: dependabot.yml still has an npm entry for {u.get('directory')}")
@@ -179,6 +198,7 @@ copy() {
     cp -R "$REPO_ROOT/.github/workflows" "$REPO_ROOT/.github/actions" "$REPO_ROOT/.github/dependabot.yml" "$d/.github/"
     cp "$REPO_ROOT/bun.lock" "$REPO_ROOT/package.json" "$REPO_ROOT/renovate.json" "$REPO_ROOT/.release-please-config.json" "$d/"
     cp "$REPO_ROOT/scripts/ci/rp-diff-gate-allowlist.txt" "$d/scripts/ci/"
+    cp "$REPO_ROOT/scripts/generate-ci-report.ts" "$d/scripts/"
     cp "$REPO_ROOT/bin/ci-setup.sh" "$d/bin/"
     for w in "$REPO_ROOT"/packages/*/package.json; do
         mkdir -p "$d/packages/$(basename "$(dirname "$w")")"
@@ -235,7 +255,120 @@ mutant "the npm cache back in setup-node" npm-cache "$VC" 's.replace("node-versi
 mutant "a cached Bun in the release job" bun-cache .github/workflows/release.yml 's.replace("no-cache: true", "no-cache: false", 1)'
 mutant "ci-setup.sh back on npm" ci-setup bin/ci-setup.sh 's.replace("bun install --frozen-lockfile --ignore-scripts", "npm install")'
 mutant "npx back in a root script" npx-script package.json 's.replace("cd src/hooks && npm run typecheck --", "cd src/hooks && npx tsc --noEmit")'
+mutant "npm audit back in the Quality Report" npm-audit .github/workflows/ci-report.yml 's.replace("bash .github/scripts/osv-counts.sh", "npm audit --json", 1)'
+mutant "npm audit back in the health report" npm-audit .github/workflows/claude-health.yml 's.replace("bash .github/scripts/osv-counts.sh", "npm audit --json", 1)'
+mutant "npm audit back in the report generator" npm-audit scripts/generate-ci-report.ts 's.replace("bash .github/scripts/osv-counts.sh", "npm audit --json", 1)'
+mutant "a hand-made security row in the PR comment" npm-audit .github/workflows/ci-report.yml 's.replace("${report.securityLabel}", "${report.security.critical} critical")'
 mutant "a Dependabot npm entry" dependabot .github/dependabot.yml 's + "\n  - package-ecosystem: \"npm\"\n    directory: \"/\"\n    schedule:\n      interval: \"weekly\"\n"'
 mutant "the root vitest group dropped" renovate renovate.json 's.replace("\"groupName\": \"root vitest\"", "\"groupName\": \"\"")'
+
+# ── the security counts, run for real ───────────────────────────────────────
+echo "=== a scan that did not happen is never a clean count ==="
+COUNTS="$REPO_ROOT/.github/scripts/osv-counts.sh"
+is() { if [[ "$2" == "$3" ]]; then ok "$1"; else bad "$1 (wanted $3, got $2)"; fi; }
+
+# tree <name> <lock source>: a git repo with one tracked bun.lock
+tree() {
+    local d="$TMP/tree-$1"
+    mkdir -p "$d"; git -C "$d" init -q; cp "$2" "$d/bun.lock"; git -C "$d" add -A; echo "$d"
+}
+# The scanner stub gives osv-scanner's live answer of 2026-12-12: lodash 4.17.20 has two high and
+# two moderate advisories (OSV counts advisories; npm audit counted packages, so it said 1 high).
+# Any other lock is clean. STUB_FAIL makes it die.
+cat > "$TMP/osv-stub" <<'STUB'
+#!/usr/bin/env bash
+[[ -z "${STUB_FAIL:-}" ]] || { echo "dial tcp: no route to host" >&2; exit 127; }
+while [[ $# -gt 0 ]]; do
+    case "$1" in --lockfile) lock="${2#bun.lock:}"; shift 2 ;; --output-file) out="$2"; shift 2 ;; *) shift ;; esac
+done
+if grep -q 'lodash@4.17.20' "$lock"; then
+    jq -n '{results: [{packages: [{package: {name: "lodash", version: "4.17.20"}, groups: [],
+      vulnerabilities: [({id: ("GHSA-35jh-r3h4-6jhm", "GHSA-r5fr-rjxr-66jc"), database_specific: {severity: "HIGH"}}),
+        ({id: ("GHSA-29mw-wpgm-hmr9", "GHSA-xxjr-mmjv-4gpg"), database_specific: {severity: "MODERATE"}})]}]}]}' > "$out"
+    exit 1
+fi
+jq -n '{results: [{packages: [{package: {name: "safe", version: "1.0.0"}, groups: []}]}]}' > "$out"
+STUB
+chmod +x "$TMP/osv-stub"
+PLANTED="$(tree planted "$REPO_ROOT/tests/security/fixtures/bun-osv-planted/bun.lock.fixture")"
+CLEAN="$(tree clean "$REPO_ROOT/bun.lock")"
+EMPTY="$TMP/tree-empty"; mkdir -p "$EMPTY"; git -C "$EMPTY" init -q
+counts() { ORK_OSV_SCANNER="${STUB:-$TMP/osv-stub}" ORK_OSV_ATTEMPTS=1 bash "$COUNTS" --root "$1" 2>/dev/null || true; }
+pick() { jq -c "$1" 2>/dev/null || true; }
+
+is "planted lodash counts 2 high and 2 medium" "$(counts "$PLANTED" | pick '[.measured,.critical,.high,.medium,.low]')" "[true,0,2,2,0]"
+is "a clean tree is measured, with its tree count" "$(counts "$CLEAN" | pick '[.measured,.high,.trees]')" "[true,0,1]"
+is "a dead scanner is not measured" "$(STUB_FAIL=1 counts "$PLANTED" | pick '[.measured,has("high")]')" "[false,false]"
+is "a missing scanner is not measured" "$(STUB=/nonexistent/osv counts "$CLEAN" | pick '[.measured,has("high")]')" "[false,false]"
+is "a tree with no lockfile is not measured" "$(counts "$EMPTY" | pick .measured)" "false"
+
+# report <security json, or - for unset>: "<status> <score> <label>" from the real generator
+report() {
+    local d
+    d="$(mktemp -d "$TMP/report.XXXXXX")"
+    local -a env_args=(CI_BUILD_STATUS=success CI_COMMIT_SHA=abcdef0 CI_BRANCH=b
+        CI_TEST_RESULTS='{"passed":1,"failed":0,"skipped":0,"total":0,"failures":[]}'
+        CI_LINT_RESULTS='{"errors":0,"warnings":0,"files":1,"issues":[]}')
+    [[ "$1" == "-" ]] || env_args+=(CI_SECURITY_RESULTS="$1")
+    ( cd "$d" && env -u CI_SECURITY_RESULTS "${env_args[@]}" node "$REPO_ROOT/scripts/generate-ci-report.ts" --output r.html > /dev/null 2>&1 ) || true
+    jq -r '"\(.overallStatus) \(.score) \(.securityLabel)"' "$d/r.json" 2>/dev/null || echo "no report"
+    grep -h '| Security |' "$d/r.md" >> "$TMP/security-rows.txt" 2>/dev/null || true
+    cp "$d/r.html" "$TMP/last.html" 2>/dev/null || true
+}
+: > "$TMP/security-rows.txt"
+is "the report shows the planted advisory" "$(report "$(counts "$PLANTED")")" "warning 86 ⚠️ 0 critical, 2 high, 2 medium, 0 low (OSV scan, 1 bun.lock tree)"
+is "a measured clean tree stays at 100" "$(report "$(counts "$CLEAN")")" "success 100 ✅ 0 critical, 0 high, 0 medium, 0 low (OSV scan, 1 bun.lock tree)"
+WANT='warning 90 ⚠️ not measured'
+for input in "$(STUB_FAIL=1 counts "$PLANTED")" \
+    '{"error":{"code":"ENOLOCK","summary":"This command requires an existing lockfile."}}' \
+    '{"critical":0,"high":0,"medium":0,"low":0,"vulnerabilities":[]}' \
+    '{"measured":true,"critical":0,"high":0}' 'not json' '' '-'; do
+    got="$(report "$input")"
+    is "not measured and 10 points off for input: ${input:0:40}" "${got:0:${#WANT}}" "$WANT"
+done
+is "the HTML says not measured, in the tile and the panel" "$(grep -c 'not measured' "$TMP/last.html" 2>/dev/null || true)" "2"
+is "no row prints a count it did not measure" "$(grep 'not measured' "$TMP/security-rows.txt" | grep -c 'critical' || true)" "0"
+
+# The real workflow steps, under bash -e as the runner runs them.
+step_run() {
+    python3 - "$REPO_ROOT/.github/workflows/$1" "$2" <<'PY'
+import sys, yaml
+for job in yaml.safe_load(open(sys.argv[1]))["jobs"].values():
+    for step in job["steps"]:
+        if step.get("name") == sys.argv[2]:
+            print(step["run"])
+            sys.exit(0)
+sys.exit(f"no step named {sys.argv[2]}")
+PY
+}
+step_run ci-report.yml "Run security scan" > "$TMP/ci-step.sh"
+step_run claude-health.yml "Collect repository data" > "$TMP/health-step.sh"
+mkdir -p "$TMP/bin"
+printf '#!/usr/bin/env bash\necho 0\n' > "$TMP/bin/gh"
+chmod +x "$TMP/bin/gh"
+# run_step <script> [VAR=value]...: runs it in the repo, its outputs land in $TMP/step
+run_step() {
+    local script="$1"
+    shift
+    rm -rf "$TMP/step"
+    mkdir -p "$TMP/step"
+    if ( cd "$REPO_ROOT" && env PATH="$TMP/bin:$PATH" REPO=o/r RUNNER_TEMP="$TMP/step" GITHUB_OUTPUT="$TMP/step/out" \
+        GITHUB_STEP_SUMMARY="$TMP/step/summary" ORK_OSV_ATTEMPTS=1 ORK_OSV_SCANNER="$TMP/osv-stub" "$@" bash -e "$script" > "$TMP/step/log" 2>&1 ); then
+        echo ran
+    else
+        echo failed
+    fi
+}
+handed() { sed -n 's/^results=//p' "$TMP/step/out" 2>/dev/null | pick "$1"; }
+TREES="$(git -C "$REPO_ROOT" ls-files 'bun.lock' '*/bun.lock' | grep -c .)"
+is "the Quality Report step survives a dead scanner" "$(run_step "$TMP/ci-step.sh" STUB_FAIL=1)" "ran"
+is "...and hands over not measured" "$(handed '[.measured,has("high")]')" "[false,false]"
+run_step "$TMP/ci-step.sh" > /dev/null
+is "the Quality Report step reads every tracked bun.lock" "$(handed '[.measured,.trees]')" "[true,$TREES]"
+is "the health collector survives a dead scanner" "$(run_step "$TMP/health-step.sh" STUB_FAIL=1)" "ran"
+is "...and gives the model null, not zeros" "$(pick .vulnerabilities < "$TMP/step/health-data.json")" "null"
+is "...and the run summary says so" "$(grep -c 'not measured' "$TMP/step/summary" 2>/dev/null || true)" "1"
+run_step "$TMP/health-step.sh" > /dev/null
+is "the health collector passes measured counts" "$(pick '[.vulnerabilities.critical,.vulnerabilities.high,.vulnerabilities.trees]' < "$TMP/step/health-data.json")" "[0,0,$TREES]"
 
 exit "$FAILED"
