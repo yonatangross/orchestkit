@@ -1,0 +1,11 @@
+{
+  "slug": "eval-named-quality-cases",
+  "source": "docs/feat--eval-named-quality-cases/named-cases.html",
+  "title": "Four eval cases that name their skill",
+  "description": "Quality eval cases for glyph, review-pr, brainstorm and auto whose prompts name the skill, so the score measures the skill and not the base model.",
+  "tags": [
+    "evals",
+    "skills"
+  ],
+  "date": "2026-12-12"
+}
