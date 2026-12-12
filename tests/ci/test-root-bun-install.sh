@@ -14,7 +14,10 @@
 #   6. no setup-node step asks for the npm cache (it exits 1 with no npm lock)
 #   7. every job that publishes or holds a write token sets Bun up with no cache
 #   8. bin/ci-setup.sh builds the hooks from a frozen bun.lock, never npm
-#   9. dependabot.yml has no npm entry, and renovate.json keeps the root vitest
+#   9. no root npm script calls npx: on Windows Bun writes only .exe shims, npx looks
+#      for an extensionless one, finds nothing and downloads a stranger's package
+#      (`tsc` on npm is not the TypeScript compiler; seen on #5770)
+#  10. dependabot.yml has no npm entry, and renovate.json keeps the root vitest
 #      group (majors too) and minor and patch group
 #
 # The second half breaks one rule at a time in a copy and requires a rejection
@@ -130,7 +133,12 @@ setup = "\n".join(l for l in read("bin/ci-setup.sh").splitlines() if not l.lstri
 if NPM.search(setup) or "bun install --frozen-lockfile --ignore-scripts" not in setup:
     bad.append("ci-setup: bin/ci-setup.sh does not install the hooks from the frozen bun.lock")
 
-# 9. who updates the tree
+# 9. npx in a root script
+for name, script in json.loads(read("package.json"))["scripts"].items():
+    if re.search(r"\bnpx\b", script):
+        bad.append(f"npx-script: package.json script {name} calls npx, which cannot see a Bun-installed binary on Windows")
+
+# 10. who updates the tree
 for u in yaml.safe_load(read(".github/dependabot.yml"))["updates"]:
     if u["package-ecosystem"] == "npm":
         bad.append(f"dependabot: dependabot.yml still has an npm entry for {u.get('directory')}")
@@ -226,6 +234,7 @@ mutant "a root install with no Setup Bun" bun-missing "$VC" 's.replace("oven-sh/
 mutant "the npm cache back in setup-node" npm-cache "$VC" 's.replace("node-version-file: .nvmrc", "node-version-file: .nvmrc\n          cache: npm", 1)'
 mutant "a cached Bun in the release job" bun-cache .github/workflows/release.yml 's.replace("no-cache: true", "no-cache: false", 1)'
 mutant "ci-setup.sh back on npm" ci-setup bin/ci-setup.sh 's.replace("bun install --frozen-lockfile --ignore-scripts", "npm install")'
+mutant "npx back in a root script" npx-script package.json 's.replace("cd src/hooks && npm run typecheck --", "cd src/hooks && npx tsc --noEmit")'
 mutant "a Dependabot npm entry" dependabot .github/dependabot.yml 's + "\n  - package-ecosystem: \"npm\"\n    directory: \"/\"\n    schedule:\n      interval: \"weekly\"\n"'
 mutant "the root vitest group dropped" renovate renovate.json 's.replace("\"groupName\": \"root vitest\"", "\"groupName\": \"\"")'
 
