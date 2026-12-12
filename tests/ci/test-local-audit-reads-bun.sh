@@ -17,7 +17,7 @@ FAILED=0
 # make_repo <dir> <with bun.lock: yes|no>
 make_repo() {
     local r="$1" bun="$2"
-    mkdir -p "$r/tests/security" "$r/tests/fixtures" "$r/.github/scripts" "$r/docs/site" "$r/orchestkit-demos"
+    mkdir -p "$r/tests/security" "$r/tests/fixtures" "$r/.github/scripts" "$r/orchestkit-demos"
     cp "$REPO_ROOT/tests/security/test-npm-audit.sh" "$r/tests/security/"
     cp "$REPO_ROOT/tests/fixtures/test-helpers.sh" "$r/tests/fixtures/"
     cp "$REPO_ROOT/.github/scripts/audit-gate.sh" "$REPO_ROOT/.github/scripts/npm-audit-with-retry.sh" \
@@ -31,7 +31,8 @@ echo "osv-stub $*" >> "${OSV_STUB_LOG:?}"
 exit "${OSV_STUB_RC:-0}"
 STUB
     local d
-    for d in "$r" "$r/docs/site"; do
+    # The root is the one package-lock.json tree left (docs/site moved to bun.lock).
+    for d in "$r"; do
         printf '{"name":"f","version":"0.0.0","lockfileVersion":3,"requires":true,"packages":{"":{"name":"f"},"node_modules/safe":{"version":"1.0.0"}}}\n' > "$d/package-lock.json"
         printf '{"name":"f","version":"0.0.0"}\n' > "$d/package.json"
     done

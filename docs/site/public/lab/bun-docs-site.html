@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The docs site moves to bun.lock</title>
+<style>
+  :root { color-scheme: light dark; --bg:#fbfaf7; --fg:#1d1b19; --mut:#6b665f; --line:#d9d4cb; --ok:#1f7a4d; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#161513; --fg:#ece8e1; --mut:#9a948b; --line:#3a3733; --ok:#5fc78f; } }
+  body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.55 system-ui, sans-serif; }
+  main { max-width: 720px; margin: 0 auto; padding: 32px 20px 64px; }
+  h1 { font-size: 1.4rem; margin: 0 0 4px; }
+  .mut { color: var(--mut); } .ok { color: var(--ok); }
+  label { display:block; margin: 24px 0 4px; }
+  select, button { font: inherit; padding: 6px 10px; background: var(--bg); color: var(--fg); border: 1px solid var(--line); border-radius: 4px; }
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 16px; }
+  .box { border: 1px solid var(--line); border-radius: 6px; padding: 12px; }
+  .box h2 { font-size: .95rem; margin: 0 0 6px; }
+  pre { border: 1px solid var(--line); border-radius: 6px; padding: 12px; font-size: .85rem; white-space: pre-wrap; }
+  @media (max-width: 600px) { .cols { grid-template-columns: 1fr; } }
+</style>
+<!-- ork-lab-head:start --><meta property="og:type" content="website"><meta property="og:site_name" content="OrchestKit"><meta property="og:title" content="The docs site moves to bun.lock"><meta property="og:description" content="docs/site installs with Bun: same 539 packages, the same stub fallback, the OSV scan in place of npm audit, and the update groups kept in Renovate."><meta property="og:url" content="https://orchestkit.dev/lab/bun-docs-site.html"><meta property="og:image" content="https://orchestkit.dev/opengraph-image"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="The docs site moves to bun.lock"><meta name="twitter:description" content="docs/site installs with Bun: same 539 packages, the same stub fallback, the OSV scan in place of npm audit, and the update groups kept in Renovate."><meta name="twitter:image" content="https://orchestkit.dev/opengraph-image"><!-- ork-lab-head:end --></head>
+<body>
+<main>
+  <h1>The docs site moves to bun.lock</h1>
+  <p class="mut"><code>docs/site</code> is the Next.js site at orchestkit.dev. Its lock changes from npm to Bun; the resolved packages do not.</p>
+  <p class="ok">539 name and version pairs in both locks, no integrity differences.</p>
+  <label for="what">What changes for</label>
+  <select id="what">
+    <option value="install">Installing in CI and on Vercel</option>
+    <option value="token">A pull request with no registry token</option>
+    <option value="audit">The vulnerability gate</option>
+    <option value="updates">Update pull requests</option>
+    <option value="posthog">The PostHog CLI download</option>
+  </select>
+  <div class="cols">
+    <div class="box"><h2>Before</h2><p id="before"></p></div>
+    <div class="box"><h2>After</h2><p id="after"></p></div>
+  </div>
+  <p><button id="copy" type="button">Copy as prompt</button></p>
+  <pre id="prompt" hidden></pre>
+</main>
+<script>
+(function () {
+  var cases = {
+    install: ["npm ci from package-lock.json, through scripts/install-deps.sh.", "bun install --frozen-lockfile from bun.lock, through the same script. Node still runs next build and the tests."],
+    token: ["npm ci gets 401 on the private analytics package, the script swaps in the local stub and restores package.json and the lock. Vercel production refuses the stub.", "Bun gets the same 401, the same swap and restore, the same production refusal. Only the swapped entry changes in bun.lock."],
+    audit: ["npm audit on package-lock.json, moderate and up.", "OSV scan of bun.lock, moderate and up, same allowlist."],
+    updates: ["Dependabot, weekly, 14 day floor; vitest grouped with majors, minor and patch in one pull request.", "Renovate, weekly, 14 day floor, the same two groups. No automatic fix for a transitive advisory: the scan fails and a person fixes it."],
+    posthog: ["The CLI's postinstall downloaded its binary from releases.posthog.com at install time.", "Bun skips that postinstall (the package is not trusted), and the CLI downloads its binary the first time a sourcemap upload runs it."]
+  };
+  var sel = document.getElementById("what"), pr = document.getElementById("prompt");
+  function show() {
+    var c = cases[sel.value];
+    document.getElementById("before").textContent = c[0];
+    document.getElementById("after").textContent = c[1];
+    pr.textContent = "Check this part of the docs/site move to bun.lock, \"" + sel.options[sel.selectedIndex].text + "\": " + c[1];
+  }
+  sel.addEventListener("change", show); show();
+  document.getElementById("copy").addEventListener("click", function () { pr.hidden = false; if (navigator.clipboard) navigator.clipboard.writeText(pr.textContent); });
+})();
+</script>
+<!-- ork-lab-chrome:start --><footer id="ork-lab-chrome" style="position:relative;z-index:2147483000;clear:both;box-sizing:border-box;width:100%;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 24px;margin:48px 0 0;padding:16px 24px;border:0;border-top:1px solid rgba(148,163,184,.25);background:#0d1017;color:#cbd5e1;font:14px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;text-align:left"><a href="/" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0;color:#f8fafc;font-weight:700">OrchestKit</a><nav aria-label="OrchestKit site" style="display:flex;flex-wrap:wrap;gap:8px 20px;margin:0;padding:0"><a href="/docs" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">Read the docs</a><a href="/docs/getting-started/installation" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">Install</a><a href="/docs/showcase/lab" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">More playgrounds</a><a href="https://github.com/yonatangross/orchestkit" rel="noopener" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">GitHub</a></nav></footer><script>(function(){var f=document.getElementById("ork-lab-chrome"),framed;try{framed=window.self!==window.top}catch(e){framed=true}if(framed){if(f)f.remove();return}var h=location.hostname;if(h==="localhost"||h==="127.0.0.1")return;function dc(s){return s.replace(/(?:%[0-9A-Fa-f]{2})+/g,function(r){try{return decodeURIComponent(r)}catch(e){return r.replace(/%([0-7][0-9A-Fa-f])/g,function(m,h){return String.fromCharCode(parseInt(h,16))})}})}function bad(s){var i,r,j;for(i=s.indexOf("%");i>=0;i=s.indexOf("%",i+1)){if(!/^%[0-9A-Fa-f]{2}$/.test(s.slice(i,i+3)))return true}r=s.match(/(?:%[0-9A-Fa-f]{2})+/g)||[];for(j=0;j<r.length;j++){try{decodeURIComponent(r[j])}catch(e){return true}}return false}function cs(s){if(!/[@%\uFF20\uFE6B]/.test(s))return[s,0];if(s.indexOf("%")>=0&&bad(s))return[":bad",1];var d=s,i,n;for(i=0;i<5;i++){n=dc(d);if(n===d)break;d=n}if(dc(d)!==d)return[":bad",1];d=d.replace(/[\uFF20\uFE6B]/g,"@");var m=d.search(/[?#]/),h=m>=0?d.slice(0,m):d,a=h.lastIndexOf("@");if(a<=0&&m<0)return[s,0];return[(a>0?h.slice(a+1):h).replace(/\//g,"%2F"),m>=0?1:0]}function ap(p){if(!/[@%\uFF20\uFE6B]/.test(p))return p;var a=p.split("/"),o=[],i,r;for(i=0;i<a.length;i++){r=cs(a[i]);o.push(r[0]);if(r[1])break}return o.join("/")}function ar(r){try{var u=new URL(r);if(u.origin!=="null")return u.origin+ap(u.pathname)}catch(e){}return ap(r.split(/[?#]/)[0])}try{var b=JSON.stringify({project_id:"orchestkit",events:[{name:"page_view",path:ap(location.pathname),referrer:ar(document.referrer||""),timestamp:new Date().toISOString()}]});fetch("/api/analytics",{method:"POST",headers:{"Content-Type":"application/json"},body:b,keepalive:true,referrerPolicy:"no-referrer",credentials:"omit"}).catch(function(){return null});}catch(e){return null}})();</script><!-- ork-lab-chrome:end --></body>
+</html>

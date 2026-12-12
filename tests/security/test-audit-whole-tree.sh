@@ -241,7 +241,9 @@ check "...the hit is advisory 111"                  "$(jq -r '.hits[0].id' "$TMP
 clean_report 3 > "$STUB_REPORTS/default.json"
 check "discovery run exits 0 on all-clean stubs"    "$(run_audit)"                           "0"
 check "discovery covers the root lockfile"          "$(jq -r '.dirs | index("(root)") != null' "$TMP/summary.json")"         "true"
-check "discovery covers docs/site"                  "$(jq -r '.dirs | index("docs/site") != null' "$TMP/summary.json")"      "true"
+# docs/site moved to bun.lock (Bun move, step 4, PR 2): no package-lock.json to walk, and
+# .github/scripts/osv-bun-locks.sh scans its bun.lock (check-lockfile-coverage.sh fails if no gate reads it).
+check "discovery no longer lists docs/site (bun.lock tree, OSV scans it)" "$(jq -r '.dirs | index("docs/site") == null' "$TMP/summary.json")" "true"
 # src/hooks moved to bun.lock (Bun move, step 4a): no package-lock.json to walk, and
 # .github/scripts/osv-bun-locks.sh scans its bun.lock (check-lockfile-coverage.sh fails if no gate reads it).
 check "discovery no longer lists src/hooks (bun.lock tree, OSV scans it)" "$(jq -r '.dirs | index("src/hooks") == null' "$TMP/summary.json")" "true"

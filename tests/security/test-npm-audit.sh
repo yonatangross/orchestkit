@@ -323,8 +323,8 @@ start_audit() {
 # not "unaudited", it is silently PASSING — the same failure class the
 # --package-lock-only note above was written for.
 start_audit "root"           "$PROJECT_ROOT"
-start_audit "docs/site"      "$PROJECT_ROOT/docs/site"
 # orchestkit-demos moved to bun.lock (Bun move, step 4): .github/scripts/osv-bun-locks.sh scans it.
+# docs/site moved to bun.lock (Bun move, step 4, PR 2): osv-bun-locks.sh scans it.
 # packages/hook-contract/examples/generic-client moved to bun.lock (Bun move, step 4): same scan.
 # src/hooks moved to bun.lock (Bun move, step 4a): osv-bun-locks.sh scans it.
 # src/mcp-server moved to bun.lock (Bun move, step 4): osv-bun-locks.sh scans it.

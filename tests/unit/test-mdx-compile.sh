@@ -49,99 +49,24 @@ if [[ ! -f "$FIXTURE" ]]; then
 fi
 
 # Pre-flight: ensure docs/site has @mdx-js/mdx available (script needs it +
-# remark-gfm). Strategy:
-#   1. If already in node_modules → done.
-#   2. Otherwise try npm install. On 401 (private @yonatan-hq/analytics token
-#      not available in PR builds — same root cause as docs.yml's fallback),
-#      swap analytics to the local stub and retry. Mirrors docs.yml's pattern
-#      so the guard works on every PR even without the private token.
+# remark-gfm). If it is not in node_modules, install through the SAME installer
+# docs.yml and Vercel use, docs/site/scripts/install-deps.sh: Bun from the
+# frozen bun.lock, and on a 401 for the private @yonatan-hq/analytics (no token
+# on PR builds) the local stub. That script backs up docs/site/package.json and
+# bun.lock and restores both on every exit path, so a run never leaves the stub
+# staged in the real tree (#4025), and it never deletes the lockfile (#3913).
+# This used to be a second copy of that logic, on npm; one copy cannot drift.
 if [[ ! -d "$DOCS_SITE/node_modules/@mdx-js/mdx" ]]; then
   echo "  ${YELLOW}⚠${NC} @mdx-js/mdx not in docs/site/node_modules — installing"
   INSTALL_LOG=$(mktemp "${TMPDIR:-/tmp}/ork.XXXXXX")
-
-  # RESTORE WHAT WE MUTATE (#4025).
-  #
-  # The stub swap below rewrites the REAL docs/site/package.json and lets npm
-  # rewrite the REAL lockfile beside it, and nothing put them back. A developer
-  # who ran the suite before committing would stage
-  # `"@yonatan-hq/analytics": "file:../stubs/analytics-stub"` without noticing,
-  # which ships a no-op analytics to a live site.
-  #
-  # It is silent: the test passes, prints nothing about the tree, and `git
-  # status` is the only witness. tests/unit/test-stub-fallback.sh:150 already
-  # does this correctly one directory over, in a mktemp sandbox under a trap.
-  # This block cannot use a sandbox (it must install into the real tree for the
-  # compile check that follows), so it takes the other half: back up, and put
-  # them back on EVERY exit path.
-  MANIFEST_BACKUP=$(mktemp "${TMPDIR:-/tmp}/ork-pkg.XXXXXX")
-  LOCKFILE_BACKUP=$(mktemp "${TMPDIR:-/tmp}/ork-lock.XXXXXX")
-  cp "$DOCS_SITE/package.json" "$MANIFEST_BACKUP"
-  cp "$DOCS_SITE/package-lock.json" "$LOCKFILE_BACKUP"
-
-  restore_docs_site_manifests() {
-    # Unconditional: this runs on success, on failure, and on the `exit 1`
-    # paths inside the swap block, which is the point.
-    [[ -s "$MANIFEST_BACKUP" ]] && cp "$MANIFEST_BACKUP" "$DOCS_SITE/package.json"
-    [[ -s "$LOCKFILE_BACKUP" ]] && cp "$LOCKFILE_BACKUP" "$DOCS_SITE/package-lock.json"
-    rm -f "$MANIFEST_BACKUP" "$LOCKFILE_BACKUP"
-    return 0
-  }
-  trap 'restore_docs_site_manifests; rm -f "$INSTALL_LOG"' EXIT
-
-  set +e
-  (cd "$DOCS_SITE" && npm ci --no-audit --no-fund 2>&1) >"$INSTALL_LOG"
-  npm_exit=$?
-  set -e
-
-  if [[ $npm_exit -ne 0 ]]; then
-    if grep -qE "401 Unauthorized|E401|unauthenticated" "$INSTALL_LOG"; then
-      echo "  ${YELLOW}⚠${NC} npm ci hit 401 on @yonatan-hq/analytics — swapping to local stub"
-      # Swap analytics to the local file: stub and let `npm install` reconcile
-      # package.json against the EXISTING lockfile. Once analytics points at a
-      # file: path, no @yonatan-hq registry lookups happen, so the .npmrc auth
-      # requirement no longer applies and the install succeeds without
-      # NPM_TOKEN. `--ignore-scripts` skips fumadocs-mdx's postinstall.
-      #
-      # KEEP THE LOCKFILE. This block used to `rm -f package-lock.json` and
-      # rebuild with `--package-lock-only`, which threw away a pinned graph of
-      # ~700 packages in order to change ONE entry, and re-resolved all of it
-      # live from the registry. npm 10.9.8, which `actions/setup-node` gives
-      # node 22, crashes on that walk:
-      #   TypeError: Cannot read properties of null (reading 'edgesOut')
-      #     at #loadPeerSet (@npmcli/arborist/lib/arborist/build-ideal-tree.js:1289)
-      # Reproduced 2026-09-03 under npm 10.9.8 (rc=1) against the same tree
-      # where npm 10.8.2 (node 20) and npm 11.19.0 both pass, which is why only
-      # the node-22 matrix leg went red. Because there was no lockfile to pin
-      # it, the resolution was exposed to registry peer-dep drift: the same
-      # commit passed at 09:03Z and failed at 12:52Z with the same npm.
-      # Keeping the lockfile re-resolves only the changed entry, never enters
-      # the whole-tree peer-set walk, and is version-independent. (#3913)
-      #
-      # Deleting the lockfile also turned one red test into two: the delete
-      # happened before anything could regenerate it, so every failure mode of
-      # this block left the tree short a tracked file and test-sync-versions.sh
-      # then died on `tar: docs/site/package-lock.json: Cannot stat`.
-      #
-      # Full output is captured, and printed on failure. `| tail -3` used to
-      # discard the stack, which is what made this undiagnosable from CI logs.
-      STUB_LOG=$(mktemp "${TMPDIR:-/tmp}/ork-stub.XXXXXX")
-      (cd "$DOCS_SITE" \
-        && npm pkg set 'dependencies.@yonatan-hq/analytics=file:../stubs/analytics-stub' >/dev/null \
-        && npm install --no-audit --no-fund --ignore-scripts) >"$STUB_LOG" 2>&1 || {
-        echo "  ── npm output (last 40 lines) ──"
-        tail -40 "$STUB_LOG"
-        rm -f "$STUB_LOG"
-        fail "stub swap + npm install failed in docs/site"
-        exit 1
-      }
-      tail -3 "$STUB_LOG"
-      rm -f "$STUB_LOG"
-    else
-      tail -10 "$INSTALL_LOG"
-      fail "npm install failed in docs/site (not auth-related — see log above)"
-      exit 1
-    fi
+  trap 'rm -f "$INSTALL_LOG"' EXIT
+  if ! bash "$DOCS_SITE/scripts/install-deps.sh" >"$INSTALL_LOG" 2>&1; then
+    echo "  ── install output (last 40 lines) ──"
+    tail -40 "$INSTALL_LOG"
+    fail "docs/site install failed (docs/site/scripts/install-deps.sh)"
+    exit 1
   fi
+  tail -3 "$INSTALL_LOG"
 fi
 
 # ─── Test 1: every published mdx must compile ───────────────────────
