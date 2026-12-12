@@ -61,7 +61,7 @@
 		"@posthog/nextjs-config": "1.12.2"
 	},
 	"overrides": {
-		"hono": "^4.12.18",
+		"hono": "^4.13.23",
 		"ip-address": "^10.2.0",
 		"nanoid@<3.3.17": "^3.3.18",
 		"postcss@<8.5.14": "^8.5.14",
