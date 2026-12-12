@@ -18,9 +18,9 @@ PASSED=0
 FAILED=0
 WARNINGS=0
 
-# Frontend skills to test (updated after batch 18 consolidation #555)
+# Frontend skills to test (performance was removed in the 2026-12-11 skill cut)
 FRONTEND_SKILLS=(
-  "performance"
+  "design-to-code"
 )
 
 log_pass() { echo -e "${GREEN}✓${NC} $1"; PASSED=$((PASSED + 1)); }

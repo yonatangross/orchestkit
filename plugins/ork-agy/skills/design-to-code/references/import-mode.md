@@ -250,7 +250,7 @@ Next: design-to-code ship <export>   # to open a PR
 |---|---|
 | mockup mode (SKILL.md) | Owns the actual scaffold pipeline (EXTRACT/MATCH/ADAPT/RENDER). Import delegates to it per component. |
 | `component-search` | Used in Phase 1 for dedup |
-| `design-context-extract` | Used if the export carries no tokens |
+| extract mode (`references/design-context-extract/guide.md`) | Used if the export carries no tokens |
 | `remember` / `memory` | Provenance + prior-import detection |
 
 ## NOT import mode's job

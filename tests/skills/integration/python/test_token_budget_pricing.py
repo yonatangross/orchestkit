@@ -13,6 +13,8 @@ SCRIPT_PATH = (
     Path(__file__).resolve().parents[4]
     / "src"
     / "skills"
+    / "python-backend"
+    / "references"
     / "distributed-systems"
     / "scripts"
     / "token-budget.py"

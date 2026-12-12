@@ -22,10 +22,8 @@ COVERED_SKILLS=(
     commit
     cover
     create-pr
-    design-context-extract
     design-to-code
     expect
-    explore
     fix-issue
     implement
     review-pr

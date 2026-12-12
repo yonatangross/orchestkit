@@ -68,7 +68,7 @@ so there is no "too obvious for auto".
 | **verify** | verify, check, make sure, passes, green | `verify` |
 | **improve-skill** | improve the skill, optimize the prompt, SKILL.md | the **holdout-promotion gate** (see Gaps) |
 | **setup** | set up OrchestKit, onboard this repo, which skills fit this project, rescan the stack | `/ork:setup` |
-| **migrate** | across all repos, every repo, org-wide, roll out to N repos, bump in each consumer | `/ork:swarm-migrate` (slash-only: print the command for the user to run) |
+| **migrate** | across all repos, every repo, org-wide, roll out to N repos, bump in each consumer | `/ork:conduct` migrate mode (slash-only: print the command for the user to run) |
 | **(fallback)** | no confident category | clarify with ONE question |
 
 Full per-category parameter extraction + edge cases: `references/routing-rules.md`.
@@ -147,7 +147,7 @@ Invoke the target skill with the extracted parameters and **follow that skill's 
 ## Fallback + honest gaps
 
 - **Fallback category.** If no category clears a confident threshold, ask exactly ONE clarifying question rather than guessing. A rising fallback rate is the leading indicator that the taxonomy needs work — surface it, don't bury it.
-- **`optimize` has no dedicated skill (yet).** OrchestKit's metric-driven optimization runs as a **`/goal` loop** using the loop recipe library (`prd-to-goal/references/recipe-library.md`). Route `optimize` there and say so plainly — don't pretend a `experiment` skill exists.
+- **`optimize` has no dedicated skill (yet).** OrchestKit's metric-driven optimization runs as a **`/goal` loop** using the loop recipe library (`write-prd/references/prd-to-goal/references/recipe-library.md`). Route `optimize` there and say so plainly — don't pretend a `experiment` skill exists.
 - **`improve-skill` routes to the evolution gate.** Self-optimizing a `SKILL.md` goes through the champion/challenger **holdout-promotion gate** (in an OrchestKit source checkout, `npm run eval:skill -- --holdout-promote <skill>`; an installed plugin has no runner, so score both versions with `assess` on held-out cases and let the user decide), not a one-shot edit. It requires a benchmark + holdout set first.
 
 ## Stacked invocation
@@ -197,6 +197,6 @@ Done means all of these hold:
 ## Related skills
 
 - `help` — static categorized directory (browse, don't route)
-- `prd-to-goal` — decompose a spec into a `/goal` line (the `optimize` route's engine)
-- `fix-issue` · `cover` · `expect` · `brainstorm` · `implement` · `review-pr` · `create-pr` · `verify` · `setup` · `swarm-migrate`: the route targets
+- `write-prd` goal mode: decompose a spec into a `/goal` line (the `optimize` route's engine)
+- `fix-issue` · `cover` · `expect` · `brainstorm` · `implement` · `review-pr` · `create-pr` · `verify` · `setup` · `conduct` (migrate mode): the route targets
 - `assess` — champion/challenger holdout gate (the `improve-skill` route)

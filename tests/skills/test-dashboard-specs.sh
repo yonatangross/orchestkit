@@ -38,7 +38,7 @@ check_fails() {
 echo "Dashboard spec validator smoke tests (#1527)"
 echo
 
-for skill in explore assess; do
+for skill in assess; do
   spec_md="$PROJECT_ROOT/src/skills/$skill/references/dashboard-spec.md"
   spec_ex="$PROJECT_ROOT/src/skills/$skill/references/dashboard-example.json"
   script="$PROJECT_ROOT/src/skills/$skill/scripts/render-spec.mjs"
@@ -57,7 +57,7 @@ done
 echo "[invalid specs]"
 TMP="$(mktemp "${TMPDIR:-/tmp}/ork.XXXXXX")"
 trap "rm -f $TMP" EXIT
-SCRIPT="$PROJECT_ROOT/src/skills/explore/scripts/render-spec.mjs"
+SCRIPT="$PROJECT_ROOT/src/skills/assess/scripts/render-spec.mjs"
 
 echo '{ "root": "x", "elements": {} }' > "$TMP"
 check_fails "rejects unresolved root" node "$SCRIPT" "$TMP" --check
@@ -95,7 +95,7 @@ check_fails "rejects children on forbidden type (StatGrid)" node "$SCRIPT" "$TMP
 
 echo
 echo "[render branches]"
-SPEC_OK="$PROJECT_ROOT/src/skills/explore/references/dashboard-example.json"
+SPEC_OK="$PROJECT_ROOT/src/skills/assess/references/dashboard-example.json"
 check "render-spec --json flag emits JSON" bash -c "node '$SCRIPT' '$SPEC_OK' --json | head -1 | grep -q '^{'"
 
 echo '{ "root": "h", "elements": { "h": { "type": "Heatmap", "props": { "xLabels": ["A","B"], "yLabels": ["X","Y"], "cells": [[1.0,2.0],[3.0,4.0]] } } } }' > "$TMP"

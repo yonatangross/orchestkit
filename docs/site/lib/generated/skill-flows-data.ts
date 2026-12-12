@@ -57,6 +57,13 @@ export const SKILL_FLOWS: Record<string, SkillFlow> = {
             "does": "",
             "out": null,
             "tag": null
+          },
+          {
+            "num": "",
+            "label": "Telemetry check (was the telemetry-inspect…",
+            "does": "",
+            "out": null,
+            "tag": null
           }
         ]
       }
@@ -911,48 +918,9 @@ export const SKILL_FLOWS: Record<string, SkillFlow> = {
           },
           {
             "num": "",
-            "label": "setup",
+            "label": "Migrate mode (was the swarm-migrate skill)",
             "does": "",
             "out": null,
-            "tag": null
-          },
-          {
-            "num": "",
-            "label": "beat",
-            "does": "",
-            "out": null,
-            "tag": null
-          },
-          {
-            "num": "",
-            "label": "brief",
-            "does": "",
-            "out": null,
-            "tag": null
-          }
-        ]
-      }
-    ]
-  },
-  "configure": {
-    "tier": "table",
-    "lanes": [
-      {
-        "id": "core",
-        "label": "Phases",
-        "nodes": [
-          {
-            "num": "1",
-            "label": "LOOSE",
-            "does": "sandbox.enabled, the 19-host exfil denylist, credential file and env denies, excludedCommands carve-outs for op / docker / ssh * (wildcard form, bare names match only the arg-less command), no network allowlist",
-            "out": "first, on a working machine",
-            "tag": null
-          },
-          {
-            "num": "2",
-            "label": "STRICT",
-            "does": "adds network.allowedDomains with strictAllowlist: true",
-            "out": "only after stage 1 has held for several days",
             "tag": null
           }
         ]
@@ -1126,174 +1094,6 @@ export const SKILL_FLOWS: Record<string, SkillFlow> = {
       }
     ]
   },
-  "demo-producer": {
-    "tier": "sections",
-    "lanes": [
-      {
-        "id": "map",
-        "label": "What it covers",
-        "nodes": [
-          {
-            "num": "",
-            "label": "live mode (M127 #1565)",
-            "does": "",
-            "out": null,
-            "tag": null
-          },
-          {
-            "num": "",
-            "label": "Task Tracking",
-            "does": "",
-            "out": null,
-            "tag": null
-          },
-          {
-            "num": "",
-            "label": "Supported Content Types",
-            "does": "",
-            "out": null,
-            "tag": null
-          },
-          {
-            "num": "",
-            "label": "Interactive Flow",
-            "does": "",
-            "out": null,
-            "tag": null
-          },
-          {
-            "num": "",
-            "label": "Pipeline Architecture",
-            "does": "",
-            "out": null,
-            "tag": null
-          },
-          {
-            "num": "",
-            "label": "Code-drawn mode",
-            "does": "",
-            "out": null,
-            "tag": null
-          },
-          {
-            "num": "",
-            "label": "Finish line and budget",
-            "does": "",
-            "out": null,
-            "tag": null
-          },
-          {
-            "num": "",
-            "label": "Template System",
-            "does": "",
-            "out": null,
-            "tag": null
-          },
-          {
-            "num": "",
-            "label": "Remotion Composition",
-            "does": "",
-            "out": null,
-            "tag": null
-          },
-          {
-            "num": "",
-            "label": "Customization Options",
-            "does": "",
-            "out": null,
-            "tag": null
-          },
-          {
-            "num": "",
-            "label": "PushNotification on Completion (CC 2.1.110+)",
-            "does": "",
-            "out": null,
-            "tag": null
-          },
-          {
-            "num": "",
-            "label": "Best Practices",
-            "does": "",
-            "out": null,
-            "tag": null
-          },
-          {
-            "num": "",
-            "label": "Terminal Simulation Patterns",
-            "does": "",
-            "out": null,
-            "tag": null
-          },
-          {
-            "num": "",
-            "label": "Slop Avoidance",
-            "does": "",
-            "out": null,
-            "tag": null
-          }
-        ]
-      }
-    ]
-  },
-  "design-context-extract": {
-    "tier": "headings",
-    "lanes": [
-      {
-        "id": "pre",
-        "label": "Pre-flight",
-        "nodes": [
-          {
-            "num": "STEP 0",
-            "label": "Detect Input and Context",
-            "does": "",
-            "out": null,
-            "tag": null
-          }
-        ]
-      },
-      {
-        "id": "core",
-        "label": "Steps",
-        "nodes": [
-          {
-            "num": "1",
-            "label": "Capture Source",
-            "does": "For screenshots: Read the image directly (Claude is multimodal). Pasted/attached images are compressed to the same token budget as Read tool images (CC 2.1.97), so both workflows are equally efficient.",
-            "out": null,
-            "tag": null
-          },
-          {
-            "num": "2",
-            "label": "Extract Design Context",
-            "does": "If stitch MCP is available:",
-            "out": null,
-            "tag": null
-          },
-          {
-            "num": "3",
-            "label": "Choose Output Format",
-            "does": "",
-            "out": null,
-            "tag": null
-          },
-          {
-            "num": "4",
-            "label": "Generate Output",
-            "does": "Write the extracted tokens in the chosen format. If the project already has tokens, show a diff of what's new vs existing.",
-            "out": null,
-            "tag": null
-          },
-          {
-            "num": "5",
-            "label": "Recommend Best-Fit shadcn/ui Style",
-            "does": "After extracting design DNA, map the extracted characteristics to the best-fit shadcn/ui v4 style:",
-            "out": null,
-            "tag": null
-          }
-        ]
-      }
-    ]
-  },
   "design-to-code": {
     "tier": "sections",
     "lanes": [
@@ -1360,6 +1160,13 @@ export const SKILL_FLOWS: Record<string, SkillFlow> = {
           {
             "num": "",
             "label": "Storybook mode",
+            "does": "",
+            "out": null,
+            "tag": null
+          },
+          {
+            "num": "",
+            "label": "Extract mode (was the design-context-extrac…",
             "does": "",
             "out": null,
             "tag": null
@@ -1482,7 +1289,7 @@ export const SKILL_FLOWS: Record<string, SkillFlow> = {
           },
           {
             "num": "",
-            "label": "Rules",
+            "label": "Seed mode (was the emulate-seed skill)",
             "does": "",
             "out": null,
             "tag": null
@@ -1611,87 +1418,6 @@ export const SKILL_FLOWS: Record<string, SkillFlow> = {
       }
     ]
   },
-  "distributed-systems": {
-    "tier": "sections",
-    "lanes": [
-      {
-        "id": "map",
-        "label": "What it covers",
-        "nodes": [
-          {
-            "num": "",
-            "label": "Distributed Locks",
-            "does": "",
-            "out": null,
-            "tag": null
-          },
-          {
-            "num": "",
-            "label": "Resilience",
-            "does": "",
-            "out": null,
-            "tag": null
-          },
-          {
-            "num": "",
-            "label": "Idempotency",
-            "does": "",
-            "out": null,
-            "tag": null
-          },
-          {
-            "num": "",
-            "label": "Rate Limiting",
-            "does": "",
-            "out": null,
-            "tag": null
-          },
-          {
-            "num": "",
-            "label": "Edge Computing",
-            "does": "",
-            "out": null,
-            "tag": null
-          },
-          {
-            "num": "",
-            "label": "Event-Driven",
-            "does": "",
-            "out": null,
-            "tag": null
-          },
-          {
-            "num": "",
-            "label": "Upstream coverage (do not restate)",
-            "does": "",
-            "out": null,
-            "tag": null
-          },
-          {
-            "num": "",
-            "label": "Key Decisions",
-            "does": "",
-            "out": null,
-            "tag": null
-          },
-          {
-            "num": "",
-            "label": "When NOT to Use",
-            "does": "",
-            "out": null,
-            "tag": null
-          },
-          {
-            "num": "",
-            "label": "Anti-Patterns (FORBIDDEN)",
-            "does": "",
-            "out": null,
-            "tag": null
-          }
-        ]
-      }
-    ]
-  },
   "doctor": {
     "tier": "sections",
     "lanes": [
@@ -1744,119 +1470,6 @@ export const SKILL_FLOWS: Record<string, SkillFlow> = {
           {
             "num": "",
             "label": "Chain: Deeper Audit",
-            "does": "",
-            "out": null,
-            "tag": null
-          }
-        ]
-      }
-    ]
-  },
-  "dream": {
-    "tier": "sections",
-    "lanes": [
-      {
-        "id": "map",
-        "label": "What it covers",
-        "nodes": [
-          {
-            "num": "",
-            "label": "When to Use",
-            "does": "",
-            "out": null,
-            "tag": null
-          },
-          {
-            "num": "",
-            "label": "What changed",
-            "does": "",
-            "out": null,
-            "tag": null
-          },
-          {
-            "num": "",
-            "label": "Removal",
-            "does": "",
-            "out": null,
-            "tag": null
-          }
-        ]
-      }
-    ]
-  },
-  "emulate-seed": {
-    "tier": "sections",
-    "lanes": [
-      {
-        "id": "map",
-        "label": "What it covers",
-        "nodes": [
-          {
-            "num": "",
-            "label": "New in 2026-04 (emulate 0.4.x)",
-            "does": "",
-            "out": null,
-            "tag": null
-          },
-          {
-            "num": "",
-            "label": "Auto-Discovery (M125 #4)",
-            "does": "",
-            "out": null,
-            "tag": null
-          },
-          {
-            "num": "",
-            "label": "Services (0.10.0-14 emulators)",
-            "does": "",
-            "out": null,
-            "tag": null
-          },
-          {
-            "num": "",
-            "label": "Seed Config Structure",
-            "does": "",
-            "out": null,
-            "tag": null
-          },
-          {
-            "num": "",
-            "label": "Programmatic SDK",
-            "does": "",
-            "out": null,
-            "tag": null
-          },
-          {
-            "num": "",
-            "label": "Webhook Delivery",
-            "does": "",
-            "out": null,
-            "tag": null
-          },
-          {
-            "num": "",
-            "label": "CI Integration",
-            "does": "",
-            "out": null,
-            "tag": null
-          },
-          {
-            "num": "",
-            "label": "Decision Matrix",
-            "does": "",
-            "out": null,
-            "tag": null
-          },
-          {
-            "num": "",
-            "label": "Upstream coverage (do not restate)",
-            "does": "",
-            "out": null,
-            "tag": null
-          },
-          {
-            "num": "",
-            "label": "CLI Reference",
             "does": "",
             "out": null,
             "tag": null
@@ -1925,100 +1538,6 @@ export const SKILL_FLOWS: Record<string, SkillFlow> = {
             "label": "Report",
             "does": "Aggregate results, artifacts, exit code",
             "out": "Structured report + artifacts",
-            "tag": null
-          }
-        ]
-      }
-    ]
-  },
-  "explore": {
-    "tier": "table",
-    "lanes": [
-      {
-        "id": "pre",
-        "label": "Pre-flight",
-        "nodes": [
-          {
-            "num": "STEP -0.5",
-            "label": "Effort-Aware Agent Scaling",
-            "does": "Read $CLAUDE_EFFORT to scale exploration depth before any other decision.",
-            "out": null,
-            "tag": null
-          },
-          {
-            "num": "STEP 0",
-            "label": "Verify User Intent with AskUserQuestion",
-            "does": "BEFORE creating tasks, clarify what the user wants to explore:",
-            "out": null,
-            "tag": null
-          },
-          {
-            "num": "STEP 0b",
-            "label": "Select Orchestration Mode",
-            "does": "",
-            "out": null,
-            "tag": null
-          }
-        ]
-      },
-      {
-        "id": "core",
-        "label": "Phases",
-        "nodes": [
-          {
-            "num": "1",
-            "label": "Initial Search",
-            "does": "Grep, Glob for matches",
-            "out": "File locations",
-            "tag": null
-          },
-          {
-            "num": "2",
-            "label": "Memory Check",
-            "does": "Search knowledge graph",
-            "out": "Prior context",
-            "tag": null
-          },
-          {
-            "num": "3",
-            "label": "Deep Exploration",
-            "does": "4 parallel explorers",
-            "out": "Multi-angle analysis",
-            "tag": null
-          },
-          {
-            "num": "4",
-            "label": "AI System (if applicable)",
-            "does": "LangGraph, prompts, RAG",
-            "out": "AI-specific findings",
-            "tag": null
-          },
-          {
-            "num": "5",
-            "label": "Code Health",
-            "does": "Rate code 0-10",
-            "out": "Quality scores",
-            "tag": null
-          },
-          {
-            "num": "6",
-            "label": "Dependency Hotspots",
-            "does": "Identify coupling",
-            "out": "Hotspot visualization",
-            "tag": null
-          },
-          {
-            "num": "7",
-            "label": "Product Perspective",
-            "does": "Business context",
-            "out": "Findability suggestions",
-            "tag": null
-          },
-          {
-            "num": "8",
-            "label": "Report Generation",
-            "does": "Compile findings",
-            "out": "Actionable report",
             "tag": null
           }
         ]
@@ -2216,6 +1735,13 @@ export const SKILL_FLOWS: Record<string, SkillFlow> = {
             "does": "",
             "out": null,
             "tag": null
+          },
+          {
+            "num": "",
+            "label": "MCP dashboards (was the mcp-visual-output s…",
+            "does": "",
+            "out": null,
+            "tag": null
           }
         ]
       }
@@ -2375,94 +1901,6 @@ export const SKILL_FLOWS: Record<string, SkillFlow> = {
             "label": "Reflection",
             "does": "Lessons learned, estimation accuracy",
             "out": "workflow-architect",
-            "tag": null
-          }
-        ]
-      }
-    ]
-  },
-  "mcp-visual-output": {
-    "tier": "sections",
-    "lanes": [
-      {
-        "id": "map",
-        "label": "What it covers",
-        "nodes": [
-          {
-            "num": "",
-            "label": "Decision Tree, Which File to Read",
-            "does": "",
-            "out": null,
-            "tag": null
-          },
-          {
-            "num": "",
-            "label": "How It Works",
-            "does": "",
-            "out": null,
-            "tag": null
-          },
-          {
-            "num": "",
-            "label": "Quick Start, New MCP Server",
-            "does": "",
-            "out": null,
-            "tag": null
-          },
-          {
-            "num": "",
-            "label": "Quick Start, Enhance Existing Server with…",
-            "does": "",
-            "out": null,
-            "tag": null
-          },
-          {
-            "num": "",
-            "label": "Smallest Proof: One Tool, UI Resource Plus…",
-            "does": "",
-            "out": null,
-            "tag": null
-          },
-          {
-            "num": "",
-            "label": "Client-Side Iframe App",
-            "does": "",
-            "out": null,
-            "tag": null
-          },
-          {
-            "num": "",
-            "label": "Catalog Definition",
-            "does": "",
-            "out": null,
-            "tag": null
-          },
-          {
-            "num": "",
-            "label": "Example: Eval Results Dashboard",
-            "does": "",
-            "out": null,
-            "tag": null
-          },
-          {
-            "num": "",
-            "label": "Key Decisions",
-            "does": "",
-            "out": null,
-            "tag": null
-          },
-          {
-            "num": "",
-            "label": "When to Use Visual Output vs Plain Text",
-            "does": "",
-            "out": null,
-            "tag": null
-          },
-          {
-            "num": "",
-            "label": "Common Mistakes",
-            "does": "",
-            "out": null,
             "tag": null
           }
         ]
@@ -2642,263 +2080,6 @@ export const SKILL_FLOWS: Record<string, SkillFlow> = {
       }
     ]
   },
-  "performance": {
-    "tier": "sections",
-    "lanes": [
-      {
-        "id": "map",
-        "label": "What it covers",
-        "nodes": [
-          {
-            "num": "",
-            "label": "Core Web Vitals",
-            "does": "",
-            "out": null,
-            "tag": null
-          },
-          {
-            "num": "",
-            "label": "Render Optimization",
-            "does": "",
-            "out": null,
-            "tag": null
-          },
-          {
-            "num": "",
-            "label": "Lazy Loading",
-            "does": "",
-            "out": null,
-            "tag": null
-          },
-          {
-            "num": "",
-            "label": "Image Optimization",
-            "does": "",
-            "out": null,
-            "tag": null
-          },
-          {
-            "num": "",
-            "label": "Profiling & Backend",
-            "does": "",
-            "out": null,
-            "tag": null
-          },
-          {
-            "num": "",
-            "label": "LLM Inference",
-            "does": "",
-            "out": null,
-            "tag": null
-          },
-          {
-            "num": "",
-            "label": "Caching",
-            "does": "",
-            "out": null,
-            "tag": null
-          },
-          {
-            "num": "",
-            "label": "Query & Data Fetching",
-            "does": "",
-            "out": null,
-            "tag": null
-          },
-          {
-            "num": "",
-            "label": "Sustainability",
-            "does": "",
-            "out": null,
-            "tag": null
-          },
-          {
-            "num": "",
-            "label": "Local Profiling Target",
-            "does": "",
-            "out": null,
-            "tag": null
-          },
-          {
-            "num": "",
-            "label": "Quick Start Example",
-            "does": "",
-            "out": null,
-            "tag": null
-          },
-          {
-            "num": "",
-            "label": "Key Decisions",
-            "does": "",
-            "out": null,
-            "tag": null
-          },
-          {
-            "num": "",
-            "label": "Common Mistakes",
-            "does": "",
-            "out": null,
-            "tag": null
-          },
-          {
-            "num": "",
-            "label": "Capability Details",
-            "does": "",
-            "out": null,
-            "tag": null
-          }
-        ]
-      }
-    ]
-  },
-  "prd-to-goal": {
-    "tier": "sections",
-    "lanes": [
-      {
-        "id": "map",
-        "label": "What it covers",
-        "nodes": [
-          {
-            "num": "",
-            "label": "1. When to use",
-            "does": "",
-            "out": null,
-            "tag": null
-          },
-          {
-            "num": "",
-            "label": "2. Inputs the skill accepts",
-            "does": "",
-            "out": null,
-            "tag": null
-          },
-          {
-            "num": "",
-            "label": "3. The decomposition algorithm",
-            "does": "",
-            "out": null,
-            "tag": null
-          },
-          {
-            "num": "",
-            "label": "4. Output template",
-            "does": "",
-            "out": null,
-            "tag": null
-          },
-          {
-            "num": "",
-            "label": "5. Worked examples",
-            "does": "",
-            "out": null,
-            "tag": null
-          },
-          {
-            "num": "",
-            "label": "6. Recipe Library, pre-built loops",
-            "does": "",
-            "out": null,
-            "tag": null
-          },
-          {
-            "num": "",
-            "label": "7. Anti-patterns",
-            "does": "",
-            "out": null,
-            "tag": null
-          },
-          {
-            "num": "",
-            "label": "8. Post-timeout assertion grader",
-            "does": "",
-            "out": null,
-            "tag": null
-          },
-          {
-            "num": "",
-            "label": "9. Related skills",
-            "does": "",
-            "out": null,
-            "tag": null
-          }
-        ]
-      }
-    ]
-  },
-  "product-frameworks": {
-    "tier": "sections",
-    "lanes": [
-      {
-        "id": "map",
-        "label": "What it covers",
-        "nodes": [
-          {
-            "num": "",
-            "label": "ROI Quick Calculation",
-            "does": "",
-            "out": null,
-            "tag": null
-          },
-          {
-            "num": "",
-            "label": "RICE Prioritization",
-            "does": "",
-            "out": null,
-            "tag": null
-          },
-          {
-            "num": "",
-            "label": "OKR Structure",
-            "does": "",
-            "out": null,
-            "tag": null
-          },
-          {
-            "num": "",
-            "label": "User Story Format",
-            "does": "",
-            "out": null,
-            "tag": null
-          },
-          {
-            "num": "",
-            "label": "Business & Market",
-            "does": "",
-            "out": null,
-            "tag": null
-          },
-          {
-            "num": "",
-            "label": "Strategy & Prioritization",
-            "does": "",
-            "out": null,
-            "tag": null
-          },
-          {
-            "num": "",
-            "label": "Metrics & OKRs",
-            "does": "",
-            "out": null,
-            "tag": null
-          },
-          {
-            "num": "",
-            "label": "Research & Requirements",
-            "does": "",
-            "out": null,
-            "tag": null
-          },
-          {
-            "num": "",
-            "label": "Output Templates",
-            "does": "",
-            "out": null,
-            "tag": null
-          }
-        ]
-      }
-    ]
-  },
   "python-backend": {
     "tier": "sections",
     "lanes": [
@@ -2947,56 +2128,10 @@ export const SKILL_FLOWS: Record<string, SkillFlow> = {
             "does": "",
             "out": null,
             "tag": null
-          }
-        ]
-      }
-    ]
-  },
-  "release-sync": {
-    "tier": "headings",
-    "lanes": [
-      {
-        "id": "core",
-        "label": "Steps",
-        "nodes": [
-          {
-            "num": "1",
-            "label": "Detect Version and Read Sources",
-            "does": "",
-            "out": null,
-            "tag": null
           },
           {
-            "num": "2",
-            "label": "Load Config",
-            "does": "",
-            "out": null,
-            "tag": null
-          },
-          {
-            "num": "2b",
-            "label": "Choose Sync Targets",
-            "does": "Ask for the four target values: notebooklm, kb, slack, notes.",
-            "out": null,
-            "tag": null
-          },
-          {
-            "num": "3",
-            "label": "Update NotebookLM Sources",
-            "does": "",
-            "out": null,
-            "tag": null
-          },
-          {
-            "num": "4",
-            "label": "Ingest to a Knowledge Base",
-            "does": "",
-            "out": null,
-            "tag": null
-          },
-          {
-            "num": "5",
-            "label": "Generate Podcast",
+            "num": "",
+            "label": "Distributed systems (was the distributed-sy…",
             "does": "",
             "out": null,
             "tag": null
@@ -3275,235 +2410,6 @@ export const SKILL_FLOWS: Record<string, SkillFlow> = {
       }
     ]
   },
-  "swarm-migrate": {
-    "tier": "headings",
-    "lanes": [
-      {
-        "id": "core",
-        "label": "Steps",
-        "nodes": [
-          {
-            "num": "1",
-            "label": "Spec validation",
-            "does": "Load <spec-file.yaml>. Verify:",
-            "out": null,
-            "tag": null
-          },
-          {
-            "num": "2",
-            "label": "Topology sort",
-            "does": "Build a DAG from upstream edges. Detect cycles → abort. Group nodes by topological wave (wave 0 = no deps, wave 1 = depends only on wave 0, …). Coordinator releases one wave at a time.",
-            "out": null,
-            "tag": null
-          },
-          {
-            "num": "3",
-            "label": "Dispatch wave",
-            "does": "For each repo in the current wave, in parallel (bounded by max_parallel):",
-            "out": null,
-            "tag": null
-          },
-          {
-            "num": "4",
-            "label": "Wave gate",
-            "does": "After every wave, check the ledger:",
-            "out": null,
-            "tag": null
-          },
-          {
-            "num": "5",
-            "label": "Auto-rebase on conflicts",
-            "does": "If a downstream repo's worker hits a merge conflict on rebase (because an upstream merged), the worker:",
-            "out": null,
-            "tag": null
-          },
-          {
-            "num": "6",
-            "label": "Final report",
-            "does": "When all waves complete (or the swarm pauses/aborts), emit a single markdown report under .swarm-logs/<spec-name>-report.md:",
-            "out": null,
-            "tag": null
-          }
-        ]
-      }
-    ]
-  },
-  "telemetry-inspect": {
-    "tier": "sections",
-    "lanes": [
-      {
-        "id": "map",
-        "label": "What it covers",
-        "nodes": [
-          {
-            "num": "",
-            "label": "When to use",
-            "does": "",
-            "out": null,
-            "tag": null
-          },
-          {
-            "num": "",
-            "label": "What it checks",
-            "does": "",
-            "out": null,
-            "tag": null
-          },
-          {
-            "num": "",
-            "label": "Usage",
-            "does": "",
-            "out": null,
-            "tag": null
-          },
-          {
-            "num": "",
-            "label": "Output shape (ASCII mode)",
-            "does": "",
-            "out": null,
-            "tag": null
-          },
-          {
-            "num": "",
-            "label": "Implementation plan (for an agent/LLM runni…",
-            "does": "",
-            "out": null,
-            "tag": null
-          },
-          {
-            "num": "",
-            "label": "Coordination layer (M168 #1915)",
-            "does": "",
-            "out": null,
-            "tag": null
-          },
-          {
-            "num": "",
-            "label": "Upstream OTel metric notes",
-            "does": "",
-            "out": null,
-            "tag": null
-          },
-          {
-            "num": "",
-            "label": "Related",
-            "does": "",
-            "out": null,
-            "tag": null
-          }
-        ]
-      }
-    ]
-  },
-  "testing-e2e": {
-    "tier": "sections",
-    "lanes": [
-      {
-        "id": "map",
-        "label": "What it covers",
-        "nodes": [
-          {
-            "num": "",
-            "label": "Upstream coverage (do not restate)",
-            "does": "",
-            "out": null,
-            "tag": null
-          },
-          {
-            "num": "",
-            "label": "emulate Backends",
-            "does": "",
-            "out": null,
-            "tag": null
-          },
-          {
-            "num": "",
-            "label": "Playwright Quick Start",
-            "does": "",
-            "out": null,
-            "tag": null
-          },
-          {
-            "num": "",
-            "label": "Playwright Core",
-            "does": "",
-            "out": null,
-            "tag": null
-          },
-          {
-            "num": "",
-            "label": "Page Objects",
-            "does": "",
-            "out": null,
-            "tag": null
-          },
-          {
-            "num": "",
-            "label": "AI Agents",
-            "does": "",
-            "out": null,
-            "tag": null
-          },
-          {
-            "num": "",
-            "label": "Accessibility (Playwright)",
-            "does": "",
-            "out": null,
-            "tag": null
-          },
-          {
-            "num": "",
-            "label": "Accessibility (CI/CD)",
-            "does": "",
-            "out": null,
-            "tag": null
-          },
-          {
-            "num": "",
-            "label": "End-to-End Types",
-            "does": "",
-            "out": null,
-            "tag": null
-          },
-          {
-            "num": "",
-            "label": "Visual Regression",
-            "does": "",
-            "out": null,
-            "tag": null
-          },
-          {
-            "num": "",
-            "label": "Key Decisions",
-            "does": "",
-            "out": null,
-            "tag": null
-          },
-          {
-            "num": "",
-            "label": "Checklists",
-            "does": "",
-            "out": null,
-            "tag": null
-          },
-          {
-            "num": "",
-            "label": "Examples",
-            "does": "",
-            "out": null,
-            "tag": null
-          },
-          {
-            "num": "",
-            "label": "Scripts",
-            "does": "",
-            "out": null,
-            "tag": null
-          }
-        ]
-      }
-    ]
-  },
   "testing-unit": {
     "tier": "sections",
     "lanes": [
@@ -3752,52 +2658,6 @@ export const SKILL_FLOWS: Record<string, SkillFlow> = {
       }
     ]
   },
-  "web-research-workflow": {
-    "tier": "sections",
-    "lanes": [
-      {
-        "id": "map",
-        "label": "What it covers",
-        "nodes": [
-          {
-            "num": "",
-            "label": "Quick Decision Tree",
-            "does": "",
-            "out": null,
-            "tag": null
-          },
-          {
-            "num": "",
-            "label": "Tavily Enhanced Research",
-            "does": "",
-            "out": null,
-            "tag": null
-          },
-          {
-            "num": "",
-            "label": "Browser Patterns",
-            "does": "",
-            "out": null,
-            "tag": null
-          },
-          {
-            "num": "",
-            "label": "Competitive Monitoring",
-            "does": "",
-            "out": null,
-            "tag": null
-          },
-          {
-            "num": "",
-            "label": "Integration with Agents",
-            "does": "",
-            "out": null,
-            "tag": null
-          }
-        ]
-      }
-    ]
-  },
   "write-prd": {
     "tier": "sections",
     "lanes": [
@@ -3871,6 +2731,13 @@ export const SKILL_FLOWS: Record<string, SkillFlow> = {
           {
             "num": "",
             "label": "Chain: Next Steps",
+            "does": "",
+            "out": null,
+            "tag": null
+          },
+          {
+            "num": "",
+            "label": "Goal mode (was the prd-to-goal skill)",
             "does": "",
             "out": null,
             "tag": null

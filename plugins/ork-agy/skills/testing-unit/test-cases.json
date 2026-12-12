@@ -63,7 +63,7 @@
       "query": "Write Playwright browser tests for my login page",
       "expectedBehavior": [
         "Should NOT recommend unit testing patterns for E2E browser tests",
-        "Should redirect to testing-e2e skill for Playwright page objects and locators",
+        "Should redirect to the cover skill E2E guide for Playwright page objects and locators",
         "Does not suggest MSW, VCR, or AAA pattern for browser automation"
       ]
     }

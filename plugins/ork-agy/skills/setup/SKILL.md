@@ -10,7 +10,7 @@ background: false
 user-invocable: true
 disable-model-invocation: false
 allowed-tools: "Read Write Grep Glob Bash AskUserQuestion TaskCreate TaskUpdate mcp__memory__search_nodes mcp__memory__create_entities mcp__memory__create_relations"
-skills: [configure, explore, help]
+skills: [help]
 metadata:
   category: configuration
   mcp-server: memory
@@ -51,7 +51,7 @@ FLAG = "$ARGUMENTS[0]"  # First token: --rescan, --score-only, --plan-only, --ch
 
 ## Task Tracking
 
-Create tasks first so progress is visible. Claude Code's built-in `/init` writes a CLAUDE.md; this wizard scans the stack, recommends skills and MCP servers and scores readiness, and `configure` edits settings afterward.
+Create tasks first so progress is visible. Claude Code's built-in `/init` writes a CLAUDE.md; this wizard scans the stack, recommends skills and MCP servers and scores readiness, and the configure mode (`references/configure/guide.md`) edits settings afterward.
 
 ```python
 # 1. Create main task IMMEDIATELY
@@ -223,7 +223,7 @@ For evaluating a plugin without committing to a marketplace install — useful f
   claude --plugin-url https://example.com/some-plugin.zip
   ```
 
-Both are session-scoped trial paths; for permanent install, use the standard `/plugin install` flow against a marketplace. See `${CLAUDE_PLUGIN_ROOT}/skills/configure/references/cc-version-settings.md` § CC 2.1.128/2.1.129 for the full notes.
+Both are session-scoped trial paths; for permanent install, use the standard `/plugin install` flow against a marketplace. See `${CLAUDE_SKILL_DIR}/references/configure/references/cc-version-settings.md` § CC 2.1.128/2.1.129 for the full notes.
 
 ## CLI Flags
 
@@ -244,11 +244,17 @@ Apply a preset to quickly configure OrchestKit without the full wizard:
 |--------|--------|--------|-------|----------|
 | **complete** | 91 | 31 | 96 | Full power — everything enabled |
 | **standard** | 91 | 0 | 96 | Skills + hooks, no agents |
-| **lite** | 10 | 0 | 96 | Essential workflow skills only |
+| **lite** | 8 | 0 | 96 | Essential workflow skills only |
 | **hooks-only** | 0 | 0 | 96 | Just safety hooks |
 | **monorepo** | 91 | 31 | 96 | Complete + monorepo workspace detection |
 
 Load preset details: `Read("references/presets.md")`
+
+## Configure mode (was the configure skill)
+
+Interactive wizard for OrchestKit settings: MCP servers, hook permissions, keybindings, presets, operator-scope sandbox settings, CC version settings and HTTP hooks. Use it when the user wants to customize plugin behavior after setup, or runs `setup --configure`. It writes settings only after a backup and validates after each write (its `rules/backup-before-modify.md` and `rules/validation-after-write.md`).
+
+Read it with `Read("references/configure/guide.md")`. A bare path inside that guide (`references/`, `rules/`, `scripts/`, `checklists/`, `examples/`) is relative to `references/configure/`; its `Read()` calls spell out `${CLAUDE_SKILL_DIR}` or `${CLAUDE_PLUGIN_ROOT}`.
 
 ## References
 
@@ -270,7 +276,6 @@ Load on demand with `Read("references/<file>")`:
 ## Related Skills
 
 - `ork:doctor` — Health diagnostics (wizard uses its checks)
-- `ork:configure` — Internal configuration (called by wizard phases 3.5, 9, 10)
+- Configure mode (`references/configure/guide.md`): settings wizard used by phases 3.5, 9 and 10
 - `ork:memory remember` — Knowledge persistence (wizard seeds initial patterns)
-- `ork:explore` — Deep codebase analysis (wizard links for follow-up)
 - `ork:help` — Skill directory (wizard surfaces relevant subset)

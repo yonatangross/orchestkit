@@ -5,11 +5,11 @@ import type { Totals, AgentSummary, CategoryMeta } from "./types";
 
 export const TOTALS: Totals = {
   "plugins": 1,
-  "skills": 51,
+  "skills": 35,
   "agents": 29,
   "hooks": 10,
-  "commands": 38,
-  "compositions": 14
+  "commands": 28,
+  "compositions": 11
 };
 
 // Extracted from src/hooks/src/lib/cc-version-matrix.ts
@@ -326,19 +326,15 @@ export const SKILLS_SUMMARY = {
   "ork": {
     "workflows": [
       "commit",
-      "explore",
       "implement",
-      "verify",
-      "web-research-workflow"
+      "verify"
     ],
     "memory": [
       "doctor",
-      "dream",
       "memory"
     ],
     "product": [
       "business-case",
-      "product-frameworks",
       "write-prd"
     ],
     "git": [
@@ -347,27 +343,20 @@ export const SKILLS_SUMMARY = {
       "ci-debug",
       "commit",
       "create-pr",
-      "demo-producer",
-      "dream",
-      "emulate-seed"
-    ],
-    "video": [
-      "demo-producer"
+      "fix-issue",
+      "memory",
+      "paired-probe"
     ],
     "accessibility": [
-      "expect",
-      "testing-e2e"
+      "expect"
     ],
     "devops": [
-      "devops-deployment",
-      "web-research-workflow"
+      "devops-deployment"
     ],
     "testing": [
       "cover",
-      "emulate-seed",
       "expect",
       "review-pr",
-      "testing-e2e",
       "testing-unit",
       "verify"
     ],
@@ -381,11 +370,9 @@ export const SKILLS_SUMMARY = {
     ],
     "react": [
       "component-search",
-      "design-to-code",
-      "performance"
+      "design-to-code"
     ],
     "llm": [
-      "performance",
       "security-patterns"
     ],
     "rag": [
@@ -394,12 +381,8 @@ export const SKILLS_SUMMARY = {
     "backend": [
       "api-design",
       "browser-tools",
-      "distributed-systems",
-      "emulate-seed",
-      "explore",
       "python-backend",
-      "visualize-plan",
-      "web-research-workflow"
+      "visualize-plan"
     ]
   }
 };

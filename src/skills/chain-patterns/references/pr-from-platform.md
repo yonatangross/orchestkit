@@ -40,7 +40,7 @@ CC 2.1.119 added a `prUrlTemplate` setting (in `~/.claude/settings.json` or proj
 }
 ```
 
-When set, skills should consult this template before constructing PR/MR URLs. Document it in `src/skills/configure/references/`.
+When set, skills should consult this template before constructing PR/MR URLs. Document it in `src/skills/setup/references/configure/references/`.
 
 ## Anti-Patterns
 
@@ -85,4 +85,4 @@ When converting a skill from github.com-only to multi-host:
 - `src/skills/review-pr/SKILL.md` — PR review skill (multi-host adopted)
 - `src/skills/create-pr/SKILL.md` — PR creation skill (multi-host adopted)
 - `src/skills/fix-issue/SKILL.md` — issue-to-branch skill (multi-host adopted)
-- `src/skills/configure/references/` — `prUrlTemplate` documentation
+- `src/skills/setup/references/configure/references/` — `prUrlTemplate` documentation

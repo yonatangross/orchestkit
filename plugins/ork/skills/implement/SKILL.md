@@ -10,7 +10,7 @@ background: false
 disable-model-invocation: false  # #3194: true also blocked USER-typed mid-turn invocations
 user-invocable: true
 allowed-tools: "SendMessage AskUserQuestion Bash Read Write Edit Grep Glob Agent TaskCreate TaskUpdate TaskStop ToolSearch WebFetch EnterWorktree ExitWorktree CronCreate CronDelete Monitor PushNotification mcp__context7__resolve-library-id mcp__context7__query-docs mcp__memory__search_nodes"
-skills: [testing-unit, explore, verify, chain-patterns]
+skills: [testing-unit, verify, chain-patterns]
 model: sonnet
 metadata:
   category: workflow-automation
@@ -454,7 +454,6 @@ Done means all of these hold:
 
 ## Related Skills
 
-- `ork:explore`: Explore codebase before implementing
 - `ork:verify`: Verify implementations work correctly
 
 ## References

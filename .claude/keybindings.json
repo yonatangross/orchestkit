@@ -5,7 +5,6 @@
   "keybindings": [
     {"key": "ctrl+k c", "command": "/ork:commit", "description": "Git commit"},
     {"key": "ctrl+k r", "command": "/ork:review-pr", "description": "PR review"},
-    {"key": "ctrl+k e", "command": "/ork:explore", "description": "Explore codebase"},
     {"key": "ctrl+k i", "command": "/ork:implement", "description": "Implement feature"},
     {"key": "ctrl+k t", "command": "/ork:run-tests", "description": "Run tests"},
     {"key": "ctrl+k v", "command": "/ork:verify", "description": "Verify feature"},

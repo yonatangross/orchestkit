@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // #4716 (b) and (c): the Haiku 5.5 cost table names its 100K boundary and shows
-// the higher tier, and the configure skill lists Claude Platform on AWS among the
+// the higher tier, and the setup configure guide lists Claude Platform on AWS among the
 // places where `haiku` still runs Haiku 4.5.
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -11,7 +11,7 @@ const read = (rel) => readFileSync(join(ROOT, rel), 'utf8');
 
 const failures = [];
 const cost = read('src/skills/analytics/references/cost-estimation.md');
-const configure = read('src/skills/configure/SKILL.md');
+const configure = read('src/skills/setup/references/configure/guide.md');
 
 if (!/\| claude-haiku-5-5 \(prompts through 100K tokens\) \| \$0\.10 \| \$0\.50 \|/.test(cost)) {
   failures.push('cost-estimation.md: Haiku 5.5 base row does not say "through 100K tokens"');

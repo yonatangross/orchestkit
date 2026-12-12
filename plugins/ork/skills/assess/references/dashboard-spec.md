@@ -9,7 +9,7 @@ tags: [json-render, dashboard, spec, assess]
 
 When `--render=json-render` or `--render=both` is passed to `/ork:assess`, Phase 7 emits a json-render-compatible JSON spec to `.claude/chain/assess-dashboard.json` instead of (or in addition to) the markdown report.
 
-The spec follows the **flat element-map format** documented in `ork:mcp-visual-output` — `{ root, elements }` with each element keyed by id and referencing children by id. This matches what `@json-render/mcp` 0.17+ consumes and what downstream skills can parse for structured handoff.
+The spec follows the **flat element-map format** documented in the glyph skill (`skills/glyph/references/mcp-visual-output/guide.md`) — `{ root, elements }` with each element keyed by id and referencing children by id. This matches what `@json-render/mcp` 0.17+ consumes and what downstream skills can parse for structured handoff.
 
 ## Catalog
 

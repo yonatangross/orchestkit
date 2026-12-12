@@ -81,7 +81,7 @@ EXPECTED_SCRIPTS=(
     "brainstorm/scripts/create-design-doc.md"
     "python-backend/scripts/create-fastapi-app.md"
     "testing-unit/scripts/create-test-fixture.md"
-    "testing-e2e/scripts/create-page-object.md"
+    "cover/scripts/create-page-object.md"
     "testing-unit/scripts/create-test-case.md"
     "testing-unit/scripts/create-msw-handler.md"
     "api-design/scripts/create-openapi-spec.md"

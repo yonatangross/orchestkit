@@ -59,7 +59,7 @@ Run a script only when this prints `ORK_PLUGIN_DIR=<dir>`, and use that `<dir>` 
 
 # Memory - Remember, Search, Dream, Handoff, Resume
 
-Five verbs: `remember` (store, "Verb: remember" below), `search` (read, the subcommands below), `dream` (consolidate, `Read("skills/memory/references/verb-dream.md")`), `handoff` and `resume` (the session handoff, `Read("skills/memory/references/verb-handoff.md")`). Formerly the skill `dream`: `/ork:dream` is now `/ork:memory dream`.
+Five verbs: `remember` (store, "Verb: remember" below), `search` (read, the subcommands below), `dream` (consolidate, `Read("skills/memory/references/verb-dream.md")`), `handoff` and `resume` (the session handoff, `Read("skills/memory/references/verb-handoff.md")`). Formerly a separate dream skill; it is now `/ork:memory dream`.
 
 > **Cross-session read strategy (Opus 5.5 / CC 2.1.111+):** Opus 5.5 reads filesystem memory reliably across sessions. When loading context at session start, prefer the layered read order:
 > 1. `~/.claude/projects/<slug>/memory/MEMORY.md` (durable index — load first, always)

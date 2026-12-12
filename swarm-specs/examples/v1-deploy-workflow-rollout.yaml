@@ -93,7 +93,7 @@ verify:
   # `actionlint` must pass on the new file if it's available locally
   # (skipped silently if actionlint isn't installed — per memory rule
   # actionlint should be in your PATH; not having it is your prompt
-  # to install it, not for swarm-migrate to bail)
+  # to install it, not for the migrate run to bail)
   - command: |
       if command -v actionlint >/dev/null 2>&1; then
         actionlint .github/workflows/deploy.yml

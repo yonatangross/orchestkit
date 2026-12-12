@@ -51,7 +51,7 @@
       "expectedBehavior": [
         "Classifies the goal as the e2e intent category",
         "Routes to /ork:expect, which runs a browser test plan on the diff",
-        "Does not call Skill(ork:testing-e2e) as the hand-off; that skill is reference guidance, not an executor"
+        "Does not hand off to the cover E2E guide; that guide is reference guidance, not an executor"
       ]
     },
     {

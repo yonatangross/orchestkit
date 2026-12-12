@@ -45,7 +45,7 @@ FLAG = "$ARGUMENTS[0]"  # First token: --rescan, --score-only, --plan-only, --ch
 
 ## Task Tracking
 
-Create tasks first so progress is visible. Claude Code's built-in `/init` writes a CLAUDE.md; this wizard scans the stack, recommends skills and MCP servers and scores readiness, and `configure` edits settings afterward.
+Create tasks first so progress is visible. Claude Code's built-in `/init` writes a CLAUDE.md; this wizard scans the stack, recommends skills and MCP servers and scores readiness, and the configure mode (`references/configure/guide.md`) edits settings afterward.
 
 ```python
 # 1. Create main task IMMEDIATELY
@@ -217,7 +217,7 @@ For evaluating a plugin without committing to a marketplace install, useful for 
   claude --plugin-url https://example.com/some-plugin.zip
   ```
 
-Both are session-scoped trial paths; for permanent install, use the standard `/plugin install` flow against a marketplace. See `${CLAUDE_PLUGIN_ROOT}/skills/configure/references/cc-version-settings.md` § CC 2.1.128/2.1.129 for the full notes.
+Both are session-scoped trial paths; for permanent install, use the standard `/plugin install` flow against a marketplace. See `${CLAUDE_SKILL_DIR}/references/configure/references/cc-version-settings.md` § CC 2.1.128/2.1.129 for the full notes.
 
 ## CLI Flags
 
@@ -238,11 +238,17 @@ Apply a preset to quickly configure OrchestKit without the full wizard:
 |--------|--------|--------|-------|----------|
 | **complete** | 91 | 31 | 96 | Full power, everything enabled |
 | **standard** | 91 | 0 | 96 | Skills + hooks, no agents |
-| **lite** | 10 | 0 | 96 | Essential workflow skills only |
+| **lite** | 8 | 0 | 96 | Essential workflow skills only |
 | **hooks-only** | 0 | 0 | 96 | Just safety hooks |
 | **monorepo** | 91 | 31 | 96 | Complete + monorepo workspace detection |
 
 Load preset details: `Read("references/presets.md")`
+
+## Configure mode (was the configure skill)
+
+Interactive wizard for OrchestKit settings: MCP servers, hook permissions, keybindings, presets, operator-scope sandbox settings, CC version settings and HTTP hooks. Use it when the user wants to customize plugin behavior after setup, or runs `setup --configure`. It writes settings only after a backup and validates after each write (its `rules/backup-before-modify.md` and `rules/validation-after-write.md`).
+
+Read it with `Read("references/configure/guide.md")`. A bare path inside that guide (`references/`, `rules/`, `scripts/`, `checklists/`, `examples/`) is relative to `references/configure/`; its `Read()` calls spell out `${CLAUDE_SKILL_DIR}` or `${CLAUDE_PLUGIN_ROOT}`.
 
 ## References
 
@@ -264,9 +270,8 @@ Load on demand with `Read("references/<file>")`:
 ## Related Skills
 
 - `ork:doctor`: Health diagnostics (wizard uses its checks)
-- `ork:configure`: Internal configuration (called by wizard phases 3.5, 9, 10)
+- Configure mode (`references/configure/guide.md`): settings wizard used by phases 3.5, 9 and 10
 - `ork:memory remember`: Knowledge persistence (wizard seeds initial patterns)
-- `ork:explore`: Deep codebase analysis (wizard links for follow-up)
 - `ork:help`: Skill directory (wizard surfaces relevant subset)
 
 
@@ -423,7 +428,7 @@ AskUserQuestion(questions=[{
     "options": [
         {"label": "Yes", "description": "Add verified servers to .mcp.json"},
         {"label": "Show details", "description": "See full availability report first"},
-        {"label": "Skip", "description": "Configure MCPs later via /ork:configure"}
+        {"label": "Skip", "description": "Configure MCPs later via /ork:setup --configure"}
     ]
 }])
 ```
@@ -860,23 +865,22 @@ Quick-start configurations for different use cases.
 |--------|--------|--------|-------|----------|
 | **complete** | 91 | 31 | 96 | Full power, recommended for most users |
 | **standard** | 91 | 0 | 96 | No agent delegation, lower token cost |
-| **lite** | 9 | 0 | 96 | Essential: commit, implement, verify, explore, fix-issue, create-pr, review-pr, memory, help |
+| **lite** | 8 | 0 | 96 | Essential: commit, implement, verify, fix-issue, create-pr, review-pr, memory, help |
 | **hooks-only** | 0 | 0 | 96 | Just safety hooks (git protection, secret redaction, file guards) |
 | **monorepo** | 91 | 31 | 96 | Complete + monorepo workspace detection enabled |
 
 ## Lite Preset Skills
 
-The 9 essential skills for any project:
+The 8 essential skills for any project:
 
 1. `commit`: Conventional commits with safety hooks
 2. `implement`: Feature implementation with parallel agents
 3. `verify`: Test and grade implementations
-4. `explore`: Codebase exploration
-5. `fix-issue`: GitHub issue resolution
-6. `create-pr`: PR creation with validation
-7. `review-pr`: PR review with 6 agents
-8. `memory`: Store (`/ork:memory remember`), search and recall past decisions
-9. `help`: Skill directory
+4. `fix-issue`: GitHub issue resolution
+5. `create-pr`: PR creation with validation
+6. `review-pr`: PR review with 6 agents
+7. `memory`: Store (`/ork:memory remember`), search and recall past decisions
+8. `help`: Skill directory
 
 ## Applying a Preset
 
@@ -942,7 +946,7 @@ Generate prioritized, **runnable** recommendations in 3 tiers:
 
 - **P0 (do now)**: Seed knowledge graph with `/ork:memory remember` patterns
 - **P1 (this week)**: Configure recommended MCPs, create custom skills for repeated patterns
-- **P2 (ongoing)**: Run `/ork:explore architecture`, rescan with `/ork:setup --rescan` in 2 weeks
+- **P2 (ongoing)**: Rescan with `/ork:setup --rescan` in 2 weeks
 
 Save plan to memory as entity type "plan".
 
@@ -1046,14 +1050,14 @@ Maps detected technologies to recommended OrchestKit skills.
 | Python | `python-backend` |
 | FastAPI | `api-design`, `testing-unit` |
 | React | `component-search` |
-| Next.js | `performance` |
-| Docker/K8s | `devops-deployment`, `distributed-systems` |
+| Next.js | `component-search`, `expect` |
+| Docker/K8s | `devops-deployment`, `python-backend` |
 | Terraform | `devops-deployment` |
 | GitHub Actions | `devops-deployment` |
-| Test frameworks | `testing-unit`, `testing-e2e` |
+| Test frameworks | `testing-unit`, `cover` |
 | Security concerns | `security-patterns` |
 
-**All stacks get**: `explore`, `implement`, `verify`, `commit`, `review-pr`, `fix-issue`, `doctor`, `memory`, `brainstorm`, `help`
+**All stacks get**: `implement`, `verify`, `commit`, `review-pr`, `fix-issue`, `doctor`, `memory`, `brainstorm`, `help`
 
 ## MCP Recommendation Matrix
 
@@ -1062,7 +1066,7 @@ Maps detected technologies to recommended OrchestKit skills.
 | **Context7** | Always. It is a prerequisite, not a nice-to-have: most agents grant `mcp__context7__*` and silently fall back to training data without it | Zero on the free tier (hosted HTTP, no key). A `ctx7sk-` key is needed only for Pro |
 | **Memory** | Always, knowledge graph persistence | Low (local npx) |
 | **Sequential Thinking** | If using Sonnet/Haiku subagents | Low (local npx) |
-| **Tavily** | If web-research-workflow relevant | Medium (needs API key, free tier) |
+| **Tavily** | If web research is relevant | Medium (needs API key, free tier) |
 | **NotebookLM** | If many docs/READMEs for team RAG | Medium (Google auth) |
 | **Phoenix/Langfuse** | If LLM observability desired | Medium (Docker, optional) |
 

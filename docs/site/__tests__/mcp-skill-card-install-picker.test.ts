@@ -163,7 +163,7 @@ describe("orchestkit_skill_get", () => {
 	it("resolves the old ork-extras: name to the skill in ork", async () => {
 		const r = await rpc("tools/call", {
 			name: "orchestkit_skill_get",
-			arguments: { name: "ork-extras:swarm-migrate" },
+			arguments: { name: "ork-extras:conduct" }, // swarm-migrate, its old skill, is conduct migrate mode now
 		});
 		expect(r.structuredContent.plugin).toBe("ork");
 		expect(r.structuredContent.installCommand).toBe(SITE.installCommand);

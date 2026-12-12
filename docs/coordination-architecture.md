@@ -58,7 +58,7 @@ to the hook hot path. Reads never take the reserved lock.
 single `setImmediate` to `coordination-metrics.jsonl` — **never** blocking the
 hot path, **no** background process. If disk is slow the counter is dropped with
 one stderr line; coordination correctness never depends on metrics landing.
-Inspect via `/ork:telemetry-inspect` (live SQLite counts + write throughput).
+Inspect via `/ork:analytics` (telemetry check) (live SQLite counts + write throughput).
 Opt out with `ORK_DISABLE_COORDINATION_METRICS=1`.
 
 ## Architecture Decision Record
@@ -90,7 +90,7 @@ sqlite3 "$DB" "SELECT sid, status, branch FROM sessions WHERE status='running'"
 sqlite3 "$DB" "SELECT skill, COUNT(*) FROM skill_invocation GROUP BY skill ORDER BY 2 DESC LIMIT 10"
 ```
 
-Or run `/ork:telemetry-inspect` for a health summary. See also
+Or run `/ork:analytics` (telemetry check) for a health summary. See also
 [`docs/observability.md`](./observability.md) for the metrics view and
 [`docs/parallel-primitives.md`](./parallel-primitives.md) for the agent-spawn
 primitives that ride on this layer.

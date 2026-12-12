@@ -594,7 +594,7 @@ function writeLibraryData(skillsDetailed, agentsData, hookCounts) {
 function generateSkillsSummary(skillsDetailed, manifestData, allSkillNames) {
   // Define category mappings based on common tags
   const categoryMappings = {
-    workflows: ['workflow', 'implement', 'explore', 'verify', 'commit'],
+    workflows: ['workflow', 'implement', 'verify', 'commit'],
     memory: ['memory', 'knowledge-graph', 'mem0'],
     product: ['product', 'strategy', 'business', 'requirements', 'prioritization', 'okr', 'kpi'],
     git: ['git', 'pr', 'github', 'version-control'],
@@ -985,7 +985,7 @@ function generateSplitModules(data) {
 
   // 7. skill-graph-data.ts — Dependency graph nodes and edges (#1084)
   const categoryMap = {
-    backend: ['rest', 'fastapi', 'database', 'sqlalchemy', 'postgresql', 'graphql', 'asyncio', 'python', 'api-design', 'distributed-systems', 'domain-driven-design'],
+    backend: ['rest', 'fastapi', 'database', 'sqlalchemy', 'postgresql', 'graphql', 'asyncio', 'python', 'api-design', 'domain-driven-design'],
     frontend: ['react', 'ui', 'component', 'design-tokens', 'css', 'animation', 'responsive', 'storybook', 'zustand', 'figma', 'vite'],
     testing: ['testing', 'unit', 'integration', 'e2e', 'playwright', 'vitest', 'jest', 'pytest', 'coverage', 'mocking'],
     security: ['security', 'owasp', 'authentication', 'pii', 'vulnerability', 'audit'],
@@ -1356,7 +1356,7 @@ function generate() {
     agents: agentFiles.length,
     hooks: hookCounts.total,
     commands: userInvocableCount,
-    compositions: 14  // Static - demo compositions
+    compositions: 11  // Static - demo compositions (Configure, DemoProducer and Explore left with their skills, 2026-12-11)
   };
 
   // Build plugins array with dynamic skillCounts
@@ -1364,7 +1364,7 @@ function generate() {
     {
       name: "ork",
       description: `The complete AI development toolkit — ${orkSkills.length} skills, ${agentFiles.length} agents, ${hookCounts.total} hooks.`,
-      fullDescription: "The complete OrchestKit toolkit. Includes all workflow skills (implement, explore, verify, review-pr, commit), all memory skills (remember, memory, mem0, fabric), product/UX skills, accessibility, specialized patterns for Python (FastAPI, SQLAlchemy, Celery), React (RSC, TanStack, Zustand), LLM integration, RAG retrieval, and all specialized agents.",
+      fullDescription: "The complete OrchestKit toolkit. Includes all workflow skills (implement, verify, review-pr, commit), all memory skills (remember, memory, mem0, fabric), product/UX skills, accessibility, specialized patterns for Python (FastAPI, SQLAlchemy, Celery), React (RSC, TanStack, Zustand), LLM integration, RAG retrieval, and all specialized agents.",
       category: "development",
       version: manifestData['ork'].version || "7.0.0",
       skillCount: orkSkills.length,
@@ -1426,17 +1426,14 @@ function generate() {
     { id: "Implement", skill: "implement", command: "/ork:implement", hook: "Add auth in seconds, not hours", style: "TriTerminalRace", format: "landscape", width: 1920, height: 1080, fps: 30, durationSeconds: 20, folder: "Production/Landscape-16x9/Core-Skills", category: "core", primaryColor: "#8b5cf6", relatedPlugin: "ork", tags: ["core","landscape","tri-terminal"] },
     { id: "Verify", skill: "verify", command: "/ork:verify", hook: "6 agents validate your feature", style: "TriTerminalRace", format: "landscape", width: 1920, height: 1080, fps: 30, durationSeconds: 20, folder: "Production/Landscape-16x9/Core-Skills", category: "core", primaryColor: "#22c55e", relatedPlugin: "ork", tags: ["core","landscape","tri-terminal"] },
     { id: "Commit", skill: "commit", command: "/ork:commit", hook: "Conventional commits in seconds", style: "TriTerminalRace", format: "landscape", width: 1920, height: 1080, fps: 30, durationSeconds: 20, folder: "Production/Landscape-16x9/Core-Skills", category: "core", primaryColor: "#06b6d4", relatedPlugin: "ork", tags: ["core","landscape","tri-terminal"] },
-    { id: "Explore", skill: "explore", command: "/ork:explore", hook: "Understand codebases in minutes", style: "TriTerminalRace", format: "landscape", width: 1920, height: 1080, fps: 30, durationSeconds: 20, folder: "Production/Landscape-16x9/Core-Skills", category: "core", primaryColor: "#06b6d4", relatedPlugin: "ork", tags: ["core","landscape","tri-terminal"] },
     { id: "Remember", skill: "remember", command: "/ork:memory remember", hook: "Build your team's knowledge base", style: "TriTerminalRace", format: "landscape", width: 1920, height: 1080, fps: 30, durationSeconds: 20, folder: "Production/Landscape-16x9/Memory-Skills", category: "memory", primaryColor: "#8b5cf6", relatedPlugin: "ork", tags: ["memory","landscape","tri-terminal"] },
     { id: "Memory", skill: "memory", command: "/ork:memory", hook: "Search, load, sync, visualize your knowledge", style: "TriTerminalRace", format: "landscape", width: 1920, height: 1080, fps: 30, durationSeconds: 20, folder: "Production/Landscape-16x9/Memory-Skills", category: "memory", primaryColor: "#06b6d4", relatedPlugin: "ork", tags: ["memory","landscape","tri-terminal"] },
     { id: "ReviewPR", skill: "review-pr", command: "/ork:review-pr", hook: "Expert PR review in minutes", style: "TriTerminalRace", format: "landscape", width: 1920, height: 1080, fps: 30, durationSeconds: 20, folder: "Production/Landscape-16x9/Review-Skills", category: "review", primaryColor: "#f97316", relatedPlugin: "ork", tags: ["review","landscape","tri-terminal"] },
     { id: "CreatePR", skill: "create-pr", command: "/ork:create-pr", hook: "PRs that pass review the first time", style: "TriTerminalRace", format: "landscape", width: 1920, height: 1080, fps: 30, durationSeconds: 20, folder: "Production/Landscape-16x9/Review-Skills", category: "review", primaryColor: "#22c55e", relatedPlugin: "ork", tags: ["review","landscape","tri-terminal"] },
     { id: "FixIssue", skill: "fix-issue", command: "/ork:fix-issue", hook: "From bug report to merged fix in minutes", style: "TriTerminalRace", format: "landscape", width: 1920, height: 1080, fps: 30, durationSeconds: 20, folder: "Production/Landscape-16x9/Review-Skills", category: "review", primaryColor: "#ef4444", relatedPlugin: "ork", tags: ["review","landscape","tri-terminal"] },
     { id: "Doctor", skill: "doctor", command: "/ork:doctor", hook: "Health diagnostics for OrchestKit systems", style: "TriTerminalRace", format: "landscape", width: 1920, height: 1080, fps: 30, durationSeconds: 20, folder: "Production/Landscape-16x9/DevOps-Skills", category: "devops", primaryColor: "#ef4444", relatedPlugin: "ork", tags: ["devops","landscape","tri-terminal"] },
-    { id: "Configure", skill: "configure", command: "/ork:configure", hook: "Your AI toolkit, your rules", style: "TriTerminalRace", format: "landscape", width: 1920, height: 1080, fps: 30, durationSeconds: 20, folder: "Production/Landscape-16x9/DevOps-Skills", category: "devops", primaryColor: "#f59e0b", relatedPlugin: "ork", tags: ["devops","landscape","tri-terminal"] },
     { id: "Brainstorm", skill: "brainstorm", command: "/ork:brainstorm", hook: "Generate ideas in parallel. 4 specialists.", style: "TriTerminalRace", format: "landscape", width: 1920, height: 1080, fps: 30, durationSeconds: 20, folder: "Production/Landscape-16x9/AI-Skills", category: "ai", primaryColor: "#f59e0b", relatedPlugin: "ork", tags: ["ai","landscape","tri-terminal"] },
     { id: "Assess", skill: "assess", command: "/ork:assess", hook: "Evaluate quality across 6 dimensions", style: "TriTerminalRace", format: "landscape", width: 1920, height: 1080, fps: 30, durationSeconds: 20, folder: "Production/Landscape-16x9/AI-Skills", category: "ai", primaryColor: "#22c55e", relatedPlugin: "ork", tags: ["ai","landscape","tri-terminal"] },
-    { id: "DemoProducer", skill: "demo-producer", command: "/ork:demo-producer", hook: "Professional demos in minutes, not days", style: "TriTerminalRace", format: "landscape", width: 1920, height: 1080, fps: 30, durationSeconds: 20, folder: "Production/Landscape-16x9/Advanced-Skills", category: "advanced", primaryColor: "#ec4899", relatedPlugin: "ork", tags: ["advanced","landscape","tri-terminal"] }
   ];
 
   // Merge CDN URLs. Source priority:

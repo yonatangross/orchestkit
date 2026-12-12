@@ -3,8 +3,8 @@
 
 export const SITE_FACTS = {
   "skills": {
-    "total": 51,
-    "invocable": 38
+    "total": 35,
+    "invocable": 28
   },
   "agents": {
     "total": 29,
@@ -62,7 +62,7 @@ export const FACT_VALUES = {
   "agents.byModel.opus": 4,
   "agents.byModel.sonnet": 18,
   "agents.total": 29,
-  "commands": 38,
+  "commands": 28,
   "hooks": 10,
   "hooks.agent": 0,
   "hooks.async": 0,
@@ -89,11 +89,11 @@ export const FACT_VALUES = {
   "mcpGrant.tavily": 4,
   "mcpOnly.context7": 19,
   "mcpOnly.tavily": 2,
-  "ork": 51,
-  "references": 13,
-  "skills": 51,
-  "skills.invocable": 38,
-  "skills.total": 51
+  "ork": 35,
+  "references": 7,
+  "skills": 35,
+  "skills.invocable": 28,
+  "skills.total": 35
 } as const;
 
 export type FactKey = keyof typeof FACT_VALUES;

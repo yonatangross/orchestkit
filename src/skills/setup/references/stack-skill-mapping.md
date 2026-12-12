@@ -9,14 +9,14 @@ Maps detected technologies to recommended OrchestKit skills.
 | Python | `python-backend` |
 | FastAPI | `api-design`, `testing-unit` |
 | React | `component-search` |
-| Next.js | `performance` |
-| Docker/K8s | `devops-deployment`, `distributed-systems` |
+| Next.js | `component-search`, `expect` |
+| Docker/K8s | `devops-deployment`, `python-backend` |
 | Terraform | `devops-deployment` |
 | GitHub Actions | `devops-deployment` |
-| Test frameworks | `testing-unit`, `testing-e2e` |
+| Test frameworks | `testing-unit`, `cover` |
 | Security concerns | `security-patterns` |
 
-**All stacks get**: `explore`, `implement`, `verify`, `commit`, `review-pr`, `fix-issue`, `doctor`, `memory`, `brainstorm`, `help`
+**All stacks get**: `implement`, `verify`, `commit`, `review-pr`, `fix-issue`, `doctor`, `memory`, `brainstorm`, `help`
 
 ## MCP Recommendation Matrix
 
@@ -25,7 +25,7 @@ Maps detected technologies to recommended OrchestKit skills.
 | **Context7** | Always. It is a prerequisite, not a nice-to-have: most agents grant `mcp__context7__*` and silently fall back to training data without it | Zero on the free tier (hosted HTTP, no key). A `ctx7sk-` key is needed only for Pro |
 | **Memory** | Always — knowledge graph persistence | Low (local npx) |
 | **Sequential Thinking** | If using Sonnet/Haiku subagents | Low (local npx) |
-| **Tavily** | If web-research-workflow relevant | Medium (needs API key, free tier) |
+| **Tavily** | If web research is relevant | Medium (needs API key, free tier) |
 | **NotebookLM** | If many docs/READMEs for team RAG | Medium (Google auth) |
 | **Phoenix/Langfuse** | If LLM observability desired | Medium (Docker, optional) |
 

@@ -3,7 +3,7 @@
 // mcp-glyph-card: one MCP tool that returns a glyph-style result as an MCP App
 // ============================================================================
 // WHAT THIS GUARDS (spike genui-mcp-spike)
-//   src/skills/mcp-visual-output/scripts/glyph-card-server.mjs must answer the
+//   src/skills/glyph/references/mcp-visual-output/scripts/glyph-card-server.mjs must answer the
 //   four JSON-RPC calls an MCP Apps host makes, with the fields the vendor docs
 //   name, and must stay readable on a host that renders no UI:
 //     1. tools/list     tool carries _meta.ui.resourceUri (ui:// scheme)
@@ -16,7 +16,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { request } from 'node:http'
 import vm from 'node:vm'
-import { handleRpc, handleText, createHttpServer, GLYPH_UI_URI, MCP_APP_MIME } from '../../src/skills/mcp-visual-output/scripts/glyph-card-server.mjs'
+import { handleRpc, handleText, createHttpServer, GLYPH_UI_URI, MCP_APP_MIME } from '../../src/skills/glyph/references/mcp-visual-output/scripts/glyph-card-server.mjs'
 
 const rpc = (method, params = {}, id = 1) => handleRpc({ jsonrpc: '2.0', id, method, params })
 

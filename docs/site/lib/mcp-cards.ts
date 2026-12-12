@@ -66,7 +66,7 @@ export function claudeInstallCommand(plugin: SkillPlugin): string {
 	return `claude plugin install ${plugin} --marketplace ${MARKETPLACE_SOURCE}`;
 }
 
-/** `/ork:brainstorm`, ` Brainstorm ` and the old `ork-extras:swarm-migrate` all resolve. */
+/** `/ork:brainstorm`, ` Brainstorm ` and an old `ork-extras:<name>` prefix all resolve. */
 function normalizeSkillName(raw: string): string {
 	return raw
 		.trim()

@@ -45,7 +45,7 @@ Make strategic calls against retrieved current data and named frameworks, not re
 1. **Current market data**, `WebSearch`/`WebFetch` (or Tavily when configured) for recent market size, growth rates, funding, pricing, and competitor moves affecting the *specific* segment in scope. Currency matters: markets and competitors move fast, and a stale competitor assumption is exactly the kind of finding recall alone misses.
 2. **Product frameworks**, apply named frameworks explicitly: RICE for prioritization, JTBD for the value prop, TAM/SAM/SOM for sizing (cross-validate top-down against bottom-up). Pull canonical definitions from a product/market reference library if one is configured (e.g. a `context7` for framework docs, or a curated strategy library if present), all optional, degrade gracefully.
 3. **Project context**, cross-check against prior decisions in project memory and the project's own rules (`.claude/rules/`, if present).
-If NO external source is reachable, proceed on existing skills (product-frameworks, brainstorm), but say so explicitly and do NOT claim market currency (sizing, competitor, or pricing accuracy) you could not verify. Cite retrieved evidence in your output: sources/URLs, report dates, framework names and versions, and any doc IDs you relied on.
+If NO external source is reachable, proceed on existing skills (business-case, write-prd, brainstorm), but say so explicitly and do NOT claim market currency (sizing, competitor, or pricing accuracy) you could not verify. Cite retrieved evidence in your output: sources/URLs, report dates, framework names and versions, and any doc IDs you relied on.
 
 ## Memory
 Use the `memory` skill to persist strategic decisions and rationale across sessions.

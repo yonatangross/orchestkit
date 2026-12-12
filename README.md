@@ -3,7 +3,7 @@
 
 <img src="docs/banner.png" alt="OrchestKit - Stop explaining your stack. Start shipping." width="100%" />
 
-**<!--ork:skills-->51<!--/ork--> skills · <!--ork:agents-->29<!--/ork--> agents · <!--ork:hooks-->10<!--/ork--> hooks**
+**<!--ork:skills-->35<!--/ork--> skills · <!--ork:agents-->29<!--/ork--> agents · <!--ork:hooks-->10<!--/ork--> hooks**
 
 [![Claude Code](https://img.shields.io/badge/Claude_Code-≥2.1.336-7C3AED?style=for-the-badge&logo=anthropic)](https://claude.ai/claude-code)
 [![License](https://img.shields.io/badge/License-MIT-yellow?style=for-the-badge)](./LICENSE)
@@ -66,14 +66,14 @@ Measured 2026-09-08 on pi 0.85, Codex CLI and cursor-agent. Details, commands an
 
 | Host | Skills | Agents | Hooks | Install | Needs |
 |---|---|---|---|---|---|
-| Claude Code | 51 | 29 | 10 | plugin (CLI) | Claude Code 2.1.336 or newer |
-| Cursor | 51 | 29 | not yet (#4004) | plugin (Settings) |  |
+| Claude Code | 35 | 29 | 10 | plugin (CLI) | Claude Code 2.1.336 or newer |
+| Cursor | 35 | 29 | not yet (#4004) | plugin (Settings) |  |
 | Codex | 9 | 4 roles | not yet (#4004) | ork-codex pack |  |
-| Devin | 51 | 29 | 6 of 8 | plugin (git) |  |
+| Devin | 35 | 29 | 6 of 8 | plugin (git) |  |
 | OpenCode | 8 | none | none | skills.sh |  |
-| Muse Code | 51 | none | none | plugin (muse) |  |
-| Pi | 51 | ? | not yet (#4004) | pi manifest |  |
-| Antigravity | 51 | 29 | none | ork-agy plugin |  |
+| Muse Code | 35 | none | none | plugin (muse) |  |
+| Pi | 35 | ? | not yet (#4004) | pi manifest |  |
+| Antigravity | 35 | 29 | none | ork-agy plugin |  |
 
 `?` means not measured yet, never zero. `none` is a measured zero: the host was read and the pack registers nothing there. `not yet` means a tracked issue will bring it. Devin hooks are the hooks.json entries that land on the events Devin fires.
 
@@ -136,7 +136,7 @@ OrchestKit gives Claude **persistent knowledge** of production patterns that wor
 
 | Component | Details |
 |-----------|---------|
-| **<!--ork:skills-->51<!--/ork--> Skills** | Workflows, FastAPI, React 19, testing, security, database design, loaded on-demand with zero overhead |
+| **<!--ork:skills-->35<!--/ork--> Skills** | Workflows, FastAPI, React 19, testing, security, database design, loaded on-demand with zero overhead |
 | **<!--ork:agents-->29<!--/ork--> Agents** | Specialized personas (backend-architect, frontend-dev, security-auditor) — route tasks to the right expert |
 | **<!--ork:hooks-->10<!--/ork--> Hooks** | Harm prevention only: secrets, destructive commands, fetched code, output redaction. No nudges, no injected context |
 
@@ -158,7 +158,6 @@ OrchestKit gives Claude **persistent knowledge** of production patterns that wor
 /ork:review-pr    # PR review with parallel agents
 /ork:verify       # Multi-agent validation
 /ork:commit       # Conventional commit with pre-checks
-/ork:explore      # Analyze unfamiliar codebase
 /ork:memory remember     # Save to persistent memory
 /ork:doctor       # Health check
 ```
@@ -224,7 +223,7 @@ A command a guard cannot read (an unbalanced quote) is blocked. A guard that can
 |---|---|---|
 | Secret guard | before Bash, Write, Edit | denies a known key format written into a source file or echoed, and printing a secret variable; denies a private key header or a `secret_key = "..."` line in a source file |
 | Destructive guard | before Bash, Write, Edit | denies recursive `rm` outside the worktree and temp folders, `terraform destroy`, `op item delete` and removing a production env file; asks before editing one |
-| Network guard | before Bash | denies fetched code piped into a shell, a reverse shell, and executing fetched content; does not block or ask about uploads, file copies to other hosts, or a script downloaded and then run (`curl -o x.sh URL && sh x.sh`) (use the [sandbox network and file settings](src/skills/configure/references/operator-scope-settings.md)) |
+| Network guard | before Bash | denies fetched code piped into a shell, a reverse shell, and executing fetched content; does not block or ask about uploads, file copies to other hosts, or a script downloaded and then run (`curl -o x.sh URL && sh x.sh`) (use the [sandbox network and file settings](src/skills/setup/references/configure/references/operator-scope-settings.md)) |
 | Clean-install guard | before Bash | denies `npm ci` where `node_modules` is a symlink to a shared tree (it would empty it) |
 | Headless deferral | before Bash, only in headless runs | holds force pushes, publishes and deploys for a person to approve |
 | Elicitation guard | on an MCP elicitation | declines forms that ask for a secret |

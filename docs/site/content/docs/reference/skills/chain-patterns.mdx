@@ -497,7 +497,7 @@ When a skill's typical runtime exceeds 5 minutes, fire a `PushNotification` at c
 | 2-5 min | Optional, only if the skill has parallel agents or external I/O that makes timing unpredictable. |
 | > 5 min | **Yes.** Fire a notification at the final synthesis / report step. |
 
-Apply to: `ork:implement`, `ork:cover`, `ork:demo-producer`, `ork:verify` (runs on large changes), `ork:brainstorm` (deep 7-phase mode).
+Apply to: `ork:implement`, `ork:cover`, `ork:verify` (runs on large changes), `ork:brainstorm` (deep 7-phase mode).
 
 ## Incorrect
 
@@ -548,7 +548,7 @@ Remote Control is opt-in, users who have enabled it have explicitly signaled the
 ## Related
 
 - `chain-patterns/references/monitor-patterns.md`: streaming progress *during* a long run (complements completion notification).
-- `ork:implement`, `ork:cover`, `ork:demo-producer`, skills that apply this rule.
+- `ork:implement`, `ork:cover`: skills that apply this rule.
 
 
 
@@ -1807,7 +1807,7 @@ CC 2.1.119 added a `prUrlTemplate` setting (in `~/.claude/settings.json` or proj
 }
 ```
 
-When set, skills should consult this template before constructing PR/MR URLs. Document it in `src/skills/configure/references/`.
+When set, skills should consult this template before constructing PR/MR URLs. Document it in `src/skills/setup/references/configure/references/`.
 
 ## Anti-Patterns
 
@@ -1852,7 +1852,7 @@ When converting a skill from github.com-only to multi-host:
 - `src/skills/review-pr/SKILL.md`: PR review skill (multi-host adopted)
 - `src/skills/create-pr/SKILL.md`: PR creation skill (multi-host adopted)
 - `src/skills/fix-issue/SKILL.md`: issue-to-branch skill (multi-host adopted)
-- `src/skills/configure/references/`: `prUrlTemplate` documentation
+- `src/skills/setup/references/configure/references/`: `prUrlTemplate` documentation
 
 
 ### ScheduleWakeup: Dynamic Loop Pacing
@@ -2107,7 +2107,7 @@ CC ≤ 2.1.127 branched from `origin/<default-branch>`, which silently dropped l
 >
 > **CC 2.1.222, the guard's fourth patch**: worktree-isolated sessions **and** their subagents could still run destructive git commands against the main checkout; 2.1.222 fixes that and states isolation now applies to file edits and Bash in *every session type* (CC 2.1.222 changelog). The changelog does not enumerate which session types were leaking, so the honest reading is scope, not mechanism: the same guard has now been patched in 2.1.154, 2.1.203, 2.1.216 and 2.1.222, each release closing a hole the previous one left open. Two consequences. (1) ork's floor is `2.1.220`, so a session sitting exactly at the floor is still inside this leak window. Run parallel worktree agents on 2.1.222+ if the workers touch git. (2) Treat isolation as a strong default rather than a security boundary: keep the coordinator the only writer to the parent tree, which is the same instruction the 2.1.216 note at the top of this file already gives.
 
-> **CC 2.1.133, concurrent-session stability**: Running multiple worktree-isolated agents in parallel shares one refresh token across sessions. Before 2.1.133 a refresh-token race could 401 every session at once. At our floor this is fixed, concurrent worktree sessions are stable. See `${CLAUDE_PLUGIN_ROOT}/skills/configure/references/cc-version-settings.md` (CC 2.1.133 section) for the full fix description.
+> **CC 2.1.133, concurrent-session stability**: Running multiple worktree-isolated agents in parallel shares one refresh token across sessions. Before 2.1.133 a refresh-token race could 401 every session at once. At our floor this is fixed, concurrent worktree sessions are stable. See `${CLAUDE_PLUGIN_ROOT}/skills/setup/references/configure/references/cc-version-settings.md` (CC 2.1.133 section) for the full fix description.
 
 ## Limitations
 

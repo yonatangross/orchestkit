@@ -63,7 +63,7 @@ export const GOVERNED = [
   // Skill sources are copied into generated MDX, where a stamp marker would break, so they
   // point at the live count instead of typing it. These four carried the context7 claim.
   'src/skills/doctor/references/mcp-version-matrix.md',
-  'src/skills/configure/references/mcp-config.md',
+  'src/skills/setup/references/configure/references/mcp-config.md',
   'src/skills/setup/references/stack-skill-mapping.md',
   'src/skills/setup/rules/mcp-server-verification.md',
 ];

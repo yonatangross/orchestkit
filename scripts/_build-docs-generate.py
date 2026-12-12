@@ -589,14 +589,12 @@ def format_subdir_sections(skill_dir: Path, rewrite=None) -> list[str]:
 # page lives, so widen SPLIT_SKILLS deliberately rather than by size alone.
 SPLIT_OVER_BYTES = 90_000
 SPLIT_SKILLS = {
-    "configure",
     "doctor",
     "implement",
     "verify",
     "brainstorm",
     "review-pr",
     "api-design",
-    "performance",
 }
 
 # The part-page wrapper (frontmatter, part-of note) and the `### <title>`
@@ -1812,7 +1810,6 @@ CATEGORY_RULES = {
             "asyncio",
             "python",
             "api-design",
-            "distributed-systems",
             "domain-driven-design",
             "event-driven",
             "microservices",
@@ -2407,12 +2404,10 @@ COMMAND_SECTIONS = [
             "auto",
             "implement",
             "fix-issue",
-            "explore",
             "brainstorm",
             "assess",
             "write-prd",
-            "prd-to-goal",
-            "swarm-migrate",
+            "conduct",
         ],
     ),
     (
@@ -2432,15 +2427,14 @@ COMMAND_SECTIONS = [
             "design-import",
             "design-ship",
             "design-to-code",
-            "design-context-extract",
             "design-stylecards",
             "component-search",
         ],
     ),
     (
         "Memory and Knowledge",
-        "Store and recall decisions, patterns, and release knowledge across sessions.",
-        ["memory", "release-sync"],
+        "Store and recall decisions and patterns across sessions.",
+        ["memory"],
     ),
     (
         "Dev Loop and Visuals",
@@ -2450,7 +2444,7 @@ COMMAND_SECTIONS = [
     (
         "Plugin Management",
         "Set up, diagnose, and inspect OrchestKit itself.",
-        ["setup", "doctor", "help", "audit-activation", "telemetry-inspect"],
+        ["setup", "doctor", "help", "audit-activation", "analytics"],
     ),
 ]
 
@@ -2567,7 +2561,6 @@ def generate_command_skills(skills_src: str, out_file: str, reference_count: int
         "## Chaining Commands in a Session",
         "",
         "```",
-        "/ork:explore                          # Understand the codebase",
         "/ork:implement search feature         # Build the feature",
         "/ork:verify                           # Validate the implementation",
         "/ork:commit                           # Commit the changes",

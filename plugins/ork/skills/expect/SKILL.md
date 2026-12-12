@@ -372,7 +372,7 @@ Budget: at most 30 minutes total and 5 minutes per page (a slower page is skippe
 - `agent-browser` — Browser automation engine (required dependency)
 - `ork:cover` — Test suite generation (unit/integration/e2e)
 - `ork:verify` — Grade existing test quality
-- `testing-e2e` — Playwright patterns and best practices
+- `cover` (its testing-e2e guide): Playwright patterns and best practices
 
 
 ## References

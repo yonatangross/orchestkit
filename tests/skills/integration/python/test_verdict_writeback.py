@@ -43,7 +43,7 @@ def _high_signal_review() -> dict[str, Any]:
         "repo": "yonatangross/orchestkit",
         "pr_number": 1889,
         "timestamp": "2026-05-20T12-00-00Z",
-        "changed_paths": ["src/skills/explore/SKILL.md", "src/skills/review-pr/SKILL.md"],
+        "changed_paths": ["src/skills/assess/SKILL.md", "src/skills/review-pr/SKILL.md"],
         "findings": [
             {"level": "praise", "msg": "Clear skip semantics."},
             {"level": "suggestion", "msg": "Consider lowering log verbosity."},

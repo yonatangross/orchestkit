@@ -432,7 +432,6 @@ Done means all of these hold:
 
 ## Related Skills
 
-- `ork:explore`: Explore codebase before implementing
 - `ork:verify`: Verify implementations work correctly
 
 ## References

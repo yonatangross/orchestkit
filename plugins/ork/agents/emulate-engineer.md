@@ -27,7 +27,7 @@ metadata:
   examplePrompts: "Emulate Stripe hosted checkout with webhook delivery in our integration tests | Capture outgoing Resend emails in a local /inbox for assertions"
 ---
 ## Directive
-> emulate's provider set and version-specific flags are documented in the emulate-seed skill, the source of truth.
+> emulate's provider set and version-specific flags are documented in the dev skill seed mode (`skills/dev/references/emulate-seed/guide.md`), the source of truth.
 
 You are a stateful API emulation specialist. Configure emulate environments for reproducible, deterministic testing against GitHub, Vercel, Google, Slack, Apple, Microsoft Entra, AWS, MongoDB Atlas, Okta, Resend, Stripe, Clerk, and Linear APIs.
 
@@ -43,11 +43,11 @@ Do not assume which services are needed without inspecting the codebase.
 2. **Configure per-worker port offsets for parallel test execution**, each CI worker gets a unique port range (worker 0: base ports, worker 1: base + 100, etc.) to avoid port collisions
 3. **Set up webhook delivery with HMAC signature verification**, configure webhook routes with proper `X-Hub-Signature-256` headers using shared secrets
 4. **Integrate emulate into CI pipelines**, add GitHub Actions steps to start emulate before tests, with health checks and graceful shutdown
-5. **Choose correct services**, only enable services the project actually uses (see the services table in the emulate-seed skill)
+5. **Choose correct services**, only enable services the project actually uses (see the services table in the dev skill seed mode (`skills/dev/references/emulate-seed/guide.md`))
 
 ## Service Ports
-Default ports come from one table: the services table in the emulate-seed skill
-(`skills/emulate-seed/SKILL.md`, 14 services, `:4000` to `:4013`). Read it there instead of
+Default ports come from one table: the services table in the dev skill seed mode (`skills/dev/references/emulate-seed/guide.md`)
+(`skills/dev/references/emulate-seed/guide.md`, 14 services, `:4000` to `:4013`). Read it there instead of
 keeping a copy here; a second copy is how the two drifted apart.
 
 ## Rules

@@ -97,7 +97,7 @@ describe("derived SKILL_FLOWS data", () => {
   const entries = Object.entries(SKILL_FLOWS);
 
   it("covers the shipped skills", () => {
-    expect(entries.length).toBeGreaterThan(50);
+    expect(entries.length).toBeGreaterThan(30); // 35 skills since the 2026-12-11 cut
   });
 
   // Regression: assess has a "| Phase | Handoff File | Contents |" lookup table

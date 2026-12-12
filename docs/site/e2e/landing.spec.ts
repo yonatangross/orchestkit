@@ -252,7 +252,7 @@ test.describe('Landing library catalog', () => {
 });
 
 test.describe('Landing cookbook recipes', () => {
-  test('all 8 recipe cards render with command footer', async ({ page }) => {
+  test('all 7 recipe cards render with command footer', async ({ page }) => {
     await page.goto('/');
 
     // exact: a release-notes card titled "home cookbook, ..." also matches a
@@ -266,7 +266,6 @@ test.describe('Landing cookbook recipes', () => {
       'Fix a GitHub issue',
       'Task management',
       'Set up memory',
-      'Create a demo video',
       'Security audit',
     ];
     for (const t of titles) {

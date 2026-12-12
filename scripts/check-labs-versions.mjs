@@ -24,6 +24,7 @@
 import { readFileSync, writeFileSync, readdirSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
+import { skillFloorFiles, readDeclaredTargets } from './lib/skill-floor-files.mjs';
 import {
   resolveLibrary,
   fetchLatest,
@@ -36,9 +37,9 @@ const ROOT = join(__dirname, '..');
 
 // skill-relative-path → package name to query. Registry is resolved from LIBRARY_REGISTRY.
 const TARGETS = [
-  { skill: 'src/skills/emulate-seed/SKILL.md', pkg: 'emulate' },
+  { skill: 'src/skills/dev/references/emulate-seed/guide.md', pkg: 'emulate' },
   { skill: 'src/skills/browser-tools/SKILL.md', pkg: 'agent-browser' },
-  { skill: 'src/skills/mcp-visual-output/SKILL.md', pkg: '@json-render/mcp' },
+  { skill: 'src/skills/glyph/references/mcp-visual-output/guide.md', pkg: '@json-render/mcp' },
   { skill: 'src/skills/expect/SKILL.md', pkg: 'agent-browser' },
   // LangChain ecosystem — PyPI, invisible to this gate until the dual-registry resolver landed.
 ];
@@ -76,22 +77,12 @@ function applyUpdate(filePath, newVersion) {
   writeFileSync(filePath, updated);
 }
 
-/** Every `targets:` floor declared across all skills, so new skills are covered without edits here. */
+/** Every `targets:` floor declared in a SKILL.md or a merged-mode guide.md (scripts/lib/skill-floor-files.mjs). */
 function collectFloors() {
-  const skillsDir = join(ROOT, 'src', 'skills');
   const out = [];
-  for (const dir of readdirSync(skillsDir, { withFileTypes: true })) {
-    if (!dir.isDirectory()) continue;
-    const p = join(skillsDir, dir.name, 'SKILL.md');
-    if (!existsSync(p)) continue;
-    const fm = /^---\n([\s\S]*?)\n---/.exec(readFileSync(p, 'utf8'));
-    if (!fm) continue;
-    const block = /^targets:\s*\n((?:[ \t]+.*\n)+)/m.exec(fm[1]);
-    if (!block) continue;
-    const re = /-\s*library:\s*"?([A-Za-z0-9@/._-]+)"?\s*\n\s*version:\s*"([^"]+)"/g;
-    let m;
-    while ((m = re.exec(block[1])) !== null) {
-      out.push({ skill: dir.name, library: m[1], floor: m[2] });
+  for (const { label, path } of skillFloorFiles(join(ROOT, 'src', 'skills'))) {
+    for (const { library, version } of readDeclaredTargets(path)) {
+      out.push({ skill: label, library, floor: version });
     }
   }
   return out;

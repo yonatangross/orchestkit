@@ -205,7 +205,7 @@ main() {
     ( exec emulate --seed "${PROJECT_DIR}/emulate.config.yaml" >>"${LOG_FILE}" 2>&1 ) &
     e_pid=$!
   else
-    printf '[3] no emulate.config.yaml — skipping (run /ork:emulate-seed --auto to generate)\n' >&2
+    printf '[3] no emulate.config.yaml — skipping (run /ork:dev seed mode with --auto to generate)\n' >&2
   fi
 
   # 4. WRAPPED dev server: portless owns the lifecycle. We track the wrapper PID.
@@ -391,9 +391,9 @@ main() {
   # M127 #1563: surface Clerk emulator hint when @clerk/* detected.
   if has_clerk && [[ "${e_pid}" != "0" ]]; then
     if printf '%s' "${emu_services_json}" | jq -e 'index("clerk")' >/dev/null 2>&1; then  # silent: gating-relaxed
-      printf '  → clerk emulator    mock login at http://localhost:4012  (run /ork:emulate-seed --auto if missing)\n' >&2
+      printf '  → clerk emulator    mock login at http://localhost:4012  (run /ork:dev seed mode with --auto if missing)\n' >&2
     else
-      printf '  ⚠ @clerk/* detected in deps but `clerk` not in emulate.config.yaml — run /ork:emulate-seed --auto.\n' >&2
+      printf '  ⚠ @clerk/* detected in deps but `clerk` not in emulate.config.yaml — run /ork:dev seed mode with --auto.\n' >&2
     fi
   fi
 
