@@ -1,0 +1,12 @@
+{
+  "slug": "remove-root-swarm-specs",
+  "source": "docs/chore--remove-root-swarm-specs/root-swarm-specs.html",
+  "title": "Our own swarm-specs folder is gone",
+  "description": "The unused example migration specs at the OrchestKit repo root are deleted. Migrate mode still reads swarm-specs/ from your own repo.",
+  "tags": [
+    "repo",
+    "cleanup",
+    "conduct"
+  ],
+  "date": "2026-12-12"
+}
