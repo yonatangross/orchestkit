@@ -11,7 +11,7 @@
 # =============================================================================
 # Two tests rewrote the working tree and never put it back:
 #
-#   tests/unit/test-mdx-compile.sh               docs/site/package.json + lock
+#   tests/unit/test-mdx-compile.sh               docs/site/package.json + bun.lock
 #   tests/skills/structure/test-skill-tokens.sh  a tracked baseline, every run
 #
 # The mdx one is the dangerous half. On any machine without NPM_TOKEN its
@@ -26,10 +26,14 @@
 #
 #   A. BEHAVIOURAL, for the cheap test: run test-skill-tokens.sh and require the
 #      tracked-file set to be byte-identical afterwards.
-#   B. STRUCTURAL, for the expensive one: test-mdx-compile.sh runs `npm ci`
-#      against docs/site and takes minutes, so running it here would make this
-#      guard too slow to keep. Instead assert it backs up and restores under a
-#      trap.
+#   B. STRUCTURAL, for the expensive one: test-mdx-compile.sh installs
+#      docs/site and takes minutes, so running it here would make this guard
+#      too slow to keep. It installs only through docs/site/scripts/install-deps.sh,
+#      which owns the stub swap, so assert that it never swaps on its own and
+#      that the installer backs up package.json and bun.lock and restores both
+#      under an EXIT trap. The restore itself is run, not grepped, by
+#      tests/unit/test-docs-install.mjs (both files byte-identical after a
+#      fallback, a refusal and a failed fallback).
 #
 # B is weaker and it is labelled as such rather than dressed up. It catches the
 # regression that matters (someone deletes the restore) without turning a fast
@@ -110,20 +114,34 @@ else
 fi
 
 MDX="tests/unit/test-mdx-compile.sh"
-if [[ ! -f "$MDX" ]]; then
-  fail "$MDX not found"
+INSTALLER="docs/site/scripts/install-deps.sh"
+if [[ ! -f "$MDX" || ! -f "$INSTALLER" ]]; then
+  fail "$MDX or $INSTALLER not found"
 else
-  if grep -q 'restore_docs_site_manifests' "$MDX"; then
-    pass "$MDX defines a restore for the manifests it swaps"
+  code() { grep -v '^[[:space:]]*#' "$1"; }
+  if code "$MDX" | grep -q 'scripts/install-deps.sh'; then
+    pass "$MDX installs docs/site through $INSTALLER"
   else
-    fail "$MDX has no restore; its stub swap would leak into the working tree"
+    fail "$MDX does not install through $INSTALLER; a private install path would need its own restore"
+  fi
+  if code "$MDX" | grep -qE 'pkg set|package-lock\.json|bun\.lock'; then
+    fail "$MDX touches the manifest or lock itself; only $INSTALLER may swap the stub"
+  else
+    pass "$MDX never swaps the stub or touches the lock on its own"
+  fi
+  if code "$INSTALLER" | grep -q 'cp package.json bun.lock "$backup/"' \
+     && code "$INSTALLER" | grep -q 'cp "$backup/package.json" package.json' \
+     && code "$INSTALLER" | grep -q 'cp "$backup/bun.lock" bun.lock'; then
+    pass "$INSTALLER backs up and restores package.json and bun.lock"
+  else
+    fail "$INSTALLER no longer backs up and restores package.json and bun.lock"
   fi
   # Defining it is not enough. It has to be wired to EXIT, or it never runs on
   # the failure paths, which are exactly the paths that leave the swap behind.
-  if grep -qE "trap '.*restore_docs_site_manifests.*' EXIT" "$MDX"; then
-    pass "$MDX wires the restore to an EXIT trap"
+  if code "$INSTALLER" | grep -qE '^trap cleanup EXIT$'; then
+    pass "$INSTALLER wires the restore to an EXIT trap"
   else
-    fail "$MDX defines a restore but never traps it; failure paths would leak the swap"
+    fail "$INSTALLER defines a restore but never traps it; failure paths would leak the swap"
   fi
 fi
 

@@ -2,10 +2,10 @@
 // Created: 2026-10-14
 //
 // Every production build failed from about 2026-10-11: the Vercel NPM_TOKEN
-// got 401 on @yonatan-hq/analytics, the stub fallback deleted
-// package-lock.json and resolved again, and fumadocs-ui floated from the
-// locked 16.15.17 to 16.17.x (TS2724, no useSearchList). The fallback must
-// keep every other locked version.
+// got 401 on @yonatan-hq/analytics, the stub fallback deleted the lockfile
+// and resolved again, and fumadocs-ui floated from the locked 16.15.17 to
+// 16.17.x (TS2724, no useSearchList). The fallback must keep the lockfile, so
+// every other locked version stays. The install is Bun from bun.lock.
 import { execFileSync, spawn, spawnSync } from "node:child_process";
 import {
 	chmodSync,
@@ -26,20 +26,27 @@ const SITE = join(__dirname, "..");
 // so the suite runs copies placed in its own temp folder.
 const SCRIPTS = ["vercel-install.sh", "install-deps.sh"];
 
-// A fake npm: `ci` fails with a 401 the first time and passes after; every
-// call is logged one per line so the test can read the sequence.
-const FAKE_NPM = `#!/usr/bin/env bash
-echo "$*" >> "$NPM_LOG"
-if [[ "$1" == "ci" && ! -f "$NPM_STATE" ]]; then
-  touch "$NPM_STATE"
-  echo "npm error code E401" >&2
-  echo "npm error 401 Unauthorized - GET https://npm.pkg.github.com/x" >&2
+// A fake bun: the first `install` fails with Bun's 401 line and later calls
+// pass; every call is logged one per line so the test can read the sequence.
+// vercel-install.sh runs a pinned Bun as `bun x bun@<release> ...`: the fake
+// logs the release it was asked for, then handles the rest as a plain call.
+const FAKE_BUN = `#!/usr/bin/env bash
+if [[ "$1" == "x" ]]; then
+  echo "bunx $2" >> "$BUN_LOG"
+  shift 2
+fi
+echo "$*" >> "$BUN_LOG"
+if [[ "$1" == "install" && ! -f "$BUN_STATE" ]]; then
+  touch "$BUN_STATE"
+  echo "error: GET https://npm.pkg.github.com/download/@yonatan-hq/analytics/1.2.0/x - 401" >&2
   exit 1
 fi
 exit 0
 `;
+const LOCK = '{\n  "lockfileVersion": 1,\n}\n';
 
 function runOn401(vercelEnv = "preview"): {
+	bunx: string[];
 	calls: string[];
 	dir: string;
 	status: number;
@@ -47,29 +54,41 @@ function runOn401(vercelEnv = "preview"): {
 	const dir = mkdtempSync(join(tmpdir(), "vercel-install-"));
 	const bin = join(dir, "bin");
 	cpSync(join(SITE, "package.json"), join(dir, "package.json"));
-	writeFileSync(join(dir, "package-lock.json"), '{"lockfileVersion":3}\n');
+	writeFileSync(join(dir, "bun.lock"), LOCK);
 	execFileSync("mkdir", ["-p", bin, join(dir, "scripts")]);
 	for (const name of SCRIPTS) cpSync(join(SITE, "scripts", name), join(dir, "scripts", name));
-	writeFileSync(join(bin, "npm"), FAKE_NPM);
-	chmodSync(join(bin, "npm"), 0o755);
-	const log = join(dir, "npm.log");
+	writeFileSync(join(bin, "bun"), FAKE_BUN);
+	chmodSync(join(bin, "bun"), 0o755);
+	const log = join(dir, "bun.log");
 	const run = spawnSync("bash", [join(dir, "scripts", "vercel-install.sh")], {
 		cwd: dir,
 		env: {
 			...process.env,
 			PATH: `${bin}:${process.env.PATH}`,
-			NPM_LOG: log,
-			NPM_STATE: join(dir, "state"),
+			BUN_LOG: log,
+			BUN_STATE: join(dir, "state"),
 			VERCEL_ENV: vercelEnv,
 		},
 		stdio: "pipe",
 	});
+	const lines = readFileSync(log, "utf8").trim().split("\n");
 	return {
-		calls: readFileSync(log, "utf8").trim().split("\n"),
+		bunx: lines.filter((l) => l.startsWith("bunx ")),
+		calls: lines.filter((l) => !l.startsWith("bunx ")),
 		dir,
 		status: run.status ?? -1,
 	};
 }
+
+describe("vercel-install.sh runs the pinned Bun", () => {
+	// Vercel's image gives "Bun 1", not a fixed release; every Bun call on the
+	// Vercel path goes through `bun x` at the release that wrote bun.lock.
+	it("runs every Bun call as bun x bun@1.4.5", () => {
+		const { bunx, calls } = runOn401();
+		expect(bunx.length).toBe(calls.length);
+		expect(new Set(bunx)).toEqual(new Set(["bunx bun@1.4.5"]));
+	});
+});
 
 describe("vercel-install.sh on a 401 in production", () => {
 	// A prod build must never ship the no-op analytics stub: a dead token
@@ -77,26 +96,27 @@ describe("vercel-install.sh on a 401 in production", () => {
 	it("fails the install and never swaps in the stub", () => {
 		const { calls, status } = runOn401("production");
 		expect(status).not.toBe(0);
-		expect(calls).toEqual([expect.stringMatching(/^ci /)]);
+		expect(calls).toEqual([expect.stringMatching(/^install --frozen-lockfile/)]);
 	});
 });
 
 describe("vercel-install.sh on a 401 outside production", () => {
-	it("keeps package-lock.json, so locked versions do not float", () => {
+	it("keeps bun.lock, so locked versions do not float", () => {
 		const { dir } = runOn401();
-		expect(existsSync(join(dir, "package-lock.json"))).toBe(true);
+		expect(existsSync(join(dir, "bun.lock"))).toBe(true);
 		// The script ran on this folder, so the lock it kept is the one it was given.
-		expect(readFileSync(join(dir, "package-lock.json"), "utf8")).toBe('{"lockfileVersion":3}\n');
+		expect(readFileSync(join(dir, "bun.lock"), "utf8")).toBe(LOCK);
 	});
 
-	it("swaps the stub, updates the lock in place, then runs npm ci", () => {
+	it("installs frozen first, swaps the stub, then installs against the kept lock", () => {
 		const { calls } = runOn401();
-		expect(calls[0]).toMatch(/^ci /);
+		expect(calls[0]).toMatch(/^install --frozen-lockfile/);
 		expect(calls).toContainEqual(
-			expect.stringMatching(/^pkg set dependencies\.@yonatan-hq\/analytics=file:/),
+			expect.stringMatching(/^pm pkg set dependencies\.@yonatan-hq\/analytics=file:/),
 		);
-		expect(calls).toContainEqual(expect.stringMatching(/--package-lock-only/));
-		expect(calls[calls.length - 1]).toMatch(/^ci /);
+		// Never a lockfile deletion or a fresh resolve: the last call is a plain
+		// install over the kept bun.lock.
+		expect(calls[calls.length - 1]).toBe("install");
 	});
 });
 
@@ -105,7 +125,7 @@ describe("vercel-install.sh on a 401 outside production", () => {
 // package.json (ERR_INVALID_PACKAGE_CONFIG). install-deps.sh works on the
 // folder above itself, so the suite must run a copy of it, never the live one.
 describe("vercel-install.sh leaves the live docs/site manifest alone", () => {
-	const LIVE = ["package.json", "package-lock.json"].map((name) => join(SITE, name));
+	const LIVE = ["package.json", "bun.lock"].map((name) => join(SITE, name));
 	const snapshot = (file: string) => ({
 		file,
 		bytes: readFileSync(file, "utf8"),
@@ -114,7 +134,7 @@ describe("vercel-install.sh leaves the live docs/site manifest alone", () => {
 
 	// The mechanism, not a sample of the race: the window is microseconds wide,
 	// so a rewrite shows as a new mtime, every time.
-	it("does not rewrite the live package.json or package-lock.json", () => {
+	it("does not rewrite the live package.json or bun.lock", () => {
 		const before = LIVE.map(snapshot);
 		for (let i = 0; i < 3; i++) runOn401();
 		expect(LIVE.map(snapshot)).toEqual(before);

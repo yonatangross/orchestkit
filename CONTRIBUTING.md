@@ -43,7 +43,8 @@ useful signal in itself.
 
 ### Docs-site setup
 
-From the repository root, install the docs-site dependencies with:
+The docs site installs with [Bun](https://bun.sh) 1.4.5 from `docs/site/bun.lock`.
+From the repository root, install its dependencies with:
 
 ```bash
 npm run setup --prefix docs/site
@@ -51,7 +52,7 @@ npm run setup --prefix docs/site
 
 No token is required. This uses the same installer as CI and Vercel previews:
 if the private analytics package returns an authentication error, it installs
-the local no-op stub instead, preserving `package.json` and `package-lock.json`.
+the local no-op stub instead, preserving `package.json` and `bun.lock`.
 With registry access, the real package is installed as usual. Vercel production
 still refuses the stub. Then run `npm run dev --prefix docs/site`.
 

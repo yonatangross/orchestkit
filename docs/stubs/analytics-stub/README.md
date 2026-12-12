@@ -6,12 +6,13 @@ PRs from other branches).
 
 ## How the swap happens
 
-`.github/workflows/docs.yml` detects an empty `NPM_TOKEN` before running
-`npm ci` in `docs/site/`. When empty, it rewrites the `@yonatan-hq/analytics`
-dependency to `file:../stubs/analytics-stub` so install resolves against this
-local copy instead of the private GitHub Packages registry. Production
-(`main` / `dev`) pushes have the token, use the real package, emit real
-analytics.
+`docs/site/scripts/install-deps.sh` (used by `docs.yml`, Vercel and the
+mdx-compile test) runs `bun install --frozen-lockfile` in `docs/site/`. When
+the private GitHub Packages registry answers 401, it rewrites the
+`@yonatan-hq/analytics` dependency to `file:../stubs/analytics-stub`, installs
+against this local copy, and restores `package.json` and `bun.lock` on exit.
+Vercel production refuses the stub and fails instead. Pushes to `main` have
+the token, use the real package and emit real analytics.
 
 ## What's stubbed
 
