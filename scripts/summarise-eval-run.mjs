@@ -8,6 +8,9 @@
 // carries costUsd, judgeCostUsd, turns, skippedPaidGraders.
 //
 // Gating rules, and why:
+//   - No score before the load check. check-skill-loaded.mjs runs first, here, so
+//     no caller can skip it: exit 3 (skill not loaded) or 4 (not measured) prints
+//     its codes and withholds every delta; 5 (never triggered) fails the gate.
 //   - Refuse to gate a partial run. A cost-ceiling run is not a measurement.
 //   - Headline meanDelta is over FIRE cases only. A should-not-fire case
 //     carries a tool_used min:0 max:0 grader that is a free pass in both arms,
@@ -16,7 +19,8 @@
 //     plugin changed an answer it should have left alone (style contamination).
 //   - Per-case floor is -0.34, not -0.2. One judge flip on a weight-1 grader in
 //     a 1.5-weight case across 3 runs moves the mean by 0.22, inside noise.
-import { readFileSync, readdirSync, existsSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import { readFileSync, readdirSync, existsSync, statSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { caseMeta } from "./lib/eval-case-meta.mjs";
@@ -25,9 +29,19 @@ const RESULTS = process.argv[2] ?? "evals/results";
 const CASE_FLOOR = -0.34;
 if (!existsSync(RESULTS)) { console.error(`no results at ${RESULTS}/`); process.exit(1); }
 
-const runs = readdirSync(RESULTS).filter((d) => existsSync(join(RESULTS, d, "run.json"))).sort();
-if (runs.length === 0) { console.error(`no run.json under ${RESULTS}/`); process.exit(1); }
+// The newest run, even when it left no run.json: scoring the one before it would
+// report an old result as this one.
+const runs = readdirSync(RESULTS).filter((d) => statSync(join(RESULTS, d)).isDirectory()).sort();
+if (runs.length === 0) { console.error(`no run under ${RESULTS}/`); process.exit(4); }
 const dir = join(RESULTS, runs.at(-1));
+const here = dirname(fileURLToPath(import.meta.url));
+const load = spawnSync(process.execPath, [join(here, "eval/check-skill-loaded.mjs"), dir], { encoding: "utf8" });
+const loadCode = load.status ?? 4;
+console.log(load.stdout);
+if (loadCode !== 0 && loadCode !== 5) {
+  console.log(`**SCORE WITHHELD** (load check exit ${loadCode}). This run has no valid delta.`);
+  process.exit(loadCode);
+}
 const d = JSON.parse(readFileSync(join(dir, "run.json"), "utf8"));
 const models = existsSync(join(dir, "models.txt")) ? readFileSync(join(dir, "models.txt"), "utf8").trim().replace(/\n/g, " · ") : "models not recorded";
 
@@ -35,7 +49,7 @@ const pct = (n) => (n === null || n === undefined ? "n/a" : `${Math.round(n * 10
 const signed = (n) => (n === null || n === undefined ? "n/a" : (n > 0 ? "+" : "") + `${Math.round(n * 100)}`);
 const usd = (n) => `$${(n ?? 0).toFixed(2)}`;
 // The report carries no tags, so read them from the tracked case.
-const EVALS = resolve(dirname(fileURLToPath(import.meta.url)), "../evals");
+const EVALS = resolve(here, "../evals");
 const skillOf = (n) => caseMeta(EVALS, n).skill;
 const isNegative = (n) => caseMeta(EVALS, n).kind === "negative";
 
@@ -116,7 +130,8 @@ if (!d.partial) {
   if (regressions.length) exit = 1;
   if (fireMean !== null && fireMean < 0) exit = 1;
 }
+if (loadCode === 5) exit = 5;
 L.push("");
-L.push(exit === 0 ? (d.partial ? "Gate: not applied (partial run)." : "Gate: pass.") : "Gate: FAIL (fire-case regression beyond the noise floor, or negative fire-case mean).");
+L.push(exit === 5 ? "Gate: FAIL (a skill never fired in its should-trigger set)." : exit === 0 ? (d.partial ? "Gate: not applied (partial run)." : "Gate: pass.") : "Gate: FAIL (fire-case regression beyond the noise floor, or negative fire-case mean).");
 console.log(L.join("\n"));
 process.exit(exit);

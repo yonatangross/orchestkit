@@ -10,8 +10,12 @@
 #      passes --no-publish. Do not remove that flag.
 #   3. Results are written outside plugins/ so a later build does not delete them.
 #   4. The tool reports a delta even when the skill never loaded. Traces are kept
-#      in evals/results/<ts>/traces and scripts/eval/check-skill-loaded.mjs has
-#      the last word: exit 3 = a skill did not load, 4 = not measured.
+#      in evals/results/<ts>/traces, and the summariser runs
+#      scripts/eval/check-skill-loaded.mjs before it prints any score. Exit 3 = a
+#      skill did not load, 4 = not measured (both: no score, INVALID file beside
+#      the raw report), 5 = a skill never fired in its should-trigger set.
+#      The tool's own output goes to traces/tool.log: it prints scores and plugin
+#      errors before the check can run, and CI logs are public.
 #      Interrupting a run leaves its /tmp/e-* sandboxes behind (--keep-temp).
 #
 # Sizing the ceiling, measured on the 2026-09-12 pilot rather than guessed:
@@ -74,16 +78,17 @@ if [ -z "${ORK_EVALS_API_KEY:-}" ]; then
 fi
 # A key already in the shell would bill agent turns to the API (the run inherits
 # ANTHROPIC_*), and CLAUDE_CODE_SIMPLE starts bare mode, which loads no plugin.
-unset ANTHROPIC_API_KEY ANTHROPIC_AUTH_TOKEN CLAUDE_CODE_SIMPLE
+# The evals key has done its job at the gate above.
+unset ANTHROPIC_API_KEY ANTHROPIC_AUTH_TOKEN CLAUDE_CODE_SIMPLE ORK_EVALS_API_KEY
 
 # Stage the tracked cases into the plugin. results/ never goes in.
 rm -rf "$STAGED"
 mkdir -p "$STAGED"
 tar -cf - -C "$SRC_EVALS" --exclude results . | tar -xf - -C "$STAGED"
 
-mkdir -p "$OUT_DIR"
+mkdir -p "$OUT_DIR/traces"
 echo "cases:   $SRC_EVALS  ->  $STAGED"
-echo "results: $OUT_DIR"
+echo "results: $OUT_DIR   tool log: $OUT_DIR/traces/tool.log"
 echo "runs:    $RUNS   ceiling: \$$MAX_COST   agent: $AGENT_MODEL   judge: $JUDGE_MODEL"
 echo
 # The tool's run.json never records the agent model. Write it ourselves.
@@ -104,7 +109,7 @@ claude plugin eval "$PLUGIN_DIR" \
   --keep-temp \
   --output-dir "$OUT_DIR" \
   --json "$OUT_DIR/run.json" \
-  "${EXTRA[@]}"
+  "${EXTRA[@]}" > "$OUT_DIR/traces/tool.log" 2>&1
 RC=$?
 set -e
 
@@ -117,11 +122,12 @@ echo
 echo "tool exit code: $RC   (2 = cost ceiling hit, partial results)"
 echo
 # --keep-temp is only here for the traces: keep those, delete the sandboxes.
-node "$REPO_ROOT/scripts/eval/keep-eval-traces.mjs" "$OUT_DIR" || true  # no run.json: the check below exits 4
-node "$REPO_ROOT/scripts/summarise-eval-run.mjs" "$REPO_ROOT/evals/results" || RC=$?
-echo
-# Last word: a delta from a run where the skill never loaded is not a result.
-# 3 = a skill did not load, 4 = not measured.
-node "$REPO_ROOT/scripts/eval/check-skill-loaded.mjs" "$OUT_DIR" | tee "$OUT_DIR/skill-load.md" || RC=$?
+node "$REPO_ROOT/scripts/eval/keep-eval-traces.mjs" "$OUT_DIR" || true  # no run.json: the load check exits 4
+SUM=0
+node "$REPO_ROOT/scripts/summarise-eval-run.mjs" "$REPO_ROOT/evals/results" | tee "$OUT_DIR/summary.md" || SUM=$?
+if [ "$SUM" -ne 0 ]; then RC=$SUM; fi
+if [ "$SUM" -eq 3 ] || [ "$SUM" -eq 4 ]; then
+  echo "load check exit $SUM: the scores in run.json and report.html are not a result" > "$OUT_DIR/INVALID"
+fi
 echo "raw report: $OUT_DIR"
 exit $RC

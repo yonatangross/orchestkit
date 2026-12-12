@@ -15,6 +15,8 @@ if (!outDir || !existsSync(runJson)) {
   console.error(`no run.json in ${outDir}; sandboxes of this run, if any, are still under /tmp/e-*`);
   process.exit(1);
 }
+// A parse or copy error can quote the file it failed on: print a code instead.
+process.on("uncaughtException", () => { console.error("keep-eval-traces: failed; sandboxes may be left under /tmp/e-*"); process.exit(1); });
 mkdirSync(join(outDir, "traces"), { recursive: true });
 let kept = 0;
 const left = [];

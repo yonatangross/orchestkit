@@ -8,9 +8,16 @@
 //   1. system/init lists the plugin, with no plugin_errors
 //   2. a Skill tool_use for X (or <plugin>:X) in the main conversation
 //   3. its tool_result is not an error
-//   4. X's marker line in the injected body after that call: a text block of a
-//      non-assistant message, or that call's own result. Assistant text and other
-//      tools' results (a Read of SKILL.md) count for nothing.
+//   4. X's marker line in a body tied to that call: in the call's own result, or in
+//      the harness-written user message between that result and the next assistant
+//      message that names X's own skill directory. If the message carries a source
+//      tool id, it must be this call's. A user prompt, a system event, assistant
+//      text and another tool's result (a Read of SKILL.md) count for nothing.
+// The baseline arm must be a readable session too, without the plugin, and as many
+// trials as the with arm.
+//
+// Output is fixed codes plus tracked case and skill names. Nothing a trace, a
+// plugin or the runner wrote is ever printed: the report is public in CI.
 //
 // Usage: node scripts/eval/check-skill-loaded.mjs <results/<ts> dir> [--markers f]
 //        node scripts/eval/check-skill-loaded.mjs --check-markers [--markers f]
@@ -19,10 +26,15 @@
 //          a marker is stale. The deltas of this run mean nothing.
 //        4 not measured: a trace is missing or cut, a run errored, the run is
 //          partial, or no case had a marked skill. Never a pass, never a zero.
+//        5 loads are proven, but a skill never fired in its should-trigger set
+// scripts/summarise-eval-run.mjs runs this first and prints no score on 3 or 4.
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { caseMeta, keptTrace } from "../lib/eval-case-meta.mjs";
+
+// Anything unforeseen is "not measured", and its message may quote a trace.
+process.on("uncaughtException", () => { console.log("NOT MEASURED: internal-error"); process.exit(4); });
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const argv = process.argv.slice(2);
@@ -61,23 +73,30 @@ if (argv[0] === "--check-markers") {
 
 // ---- traces
 const blocks = (e) => {
-  const c = e.message?.content;
-  return typeof c === "string" ? [{ type: "text", text: c }] : Array.isArray(c) ? c : [];
+  const c = e?.message?.content;
+  return typeof c === "string" ? [{ type: "text", text: c }] : Array.isArray(c) ? c.filter((b) => b && typeof b === "object") : [];
 };
-const flat = (c) => (typeof c === "string" ? c : Array.isArray(c) ? c.map((b) => b.text ?? "").join("\n") : "");
+const flat = (c) => (typeof c === "string" ? c : Array.isArray(c) ? c.map((b) => b?.text ?? "").join("\n") : "");
 const bareName = (s) => String(s ?? "").replace(/^\//, "");
 const isSkill = (called, x) => called === x || called === `${PLUGIN}:${x}`;
+const isEvent = (e) => e && typeof e === "object" && !Array.isArray(e) && typeof e.type === "string";
 
 function readTrace(path) {
-  if (!existsSync(path)) return { missing: "no trace" };
+  if (!existsSync(path)) return { missing: "trace-missing" };
+  let text;
+  try { text = readFileSync(path, "utf8"); } catch { return { missing: "trace-unreadable" }; }
   const events = [];
-  for (const line of readFileSync(path, "utf8").split("\n")) {
+  for (const line of text.split("\n")) {
     if (!line.trim()) continue;
-    try { events.push(JSON.parse(line)); } catch { return { missing: "unreadable trace line" }; }
+    let e;
+    try { e = JSON.parse(line); } catch { return { missing: "trace-malformed" }; }
+    if (!isEvent(e)) return { missing: "trace-malformed" };
+    events.push(e);
   }
-  if (!events.length) return { missing: "empty trace" };
   const main = events.filter((e) => !e.parent_tool_use_id);
+  if (!events.some((e) => e.type === "assistant")) return { missing: "trace-no-assistant" };
   const init = main.find((e) => e.type === "system" && e.subtype === "init");
+  const formatFault = !init ? "trace-no-init" : !Array.isArray(init.plugins) ? "trace-no-plugin-list" : null;
   const calls = [];
   main.forEach((e, at) => {
     if (e.type === "assistant") for (const b of blocks(e)) if (b.type === "tool_use" && b.name === "Skill") calls.push({ id: b.id, at, name: bareName(b.input?.skill) });
@@ -90,62 +109,87 @@ function readTrace(path) {
     tools += blocks(e).filter((b) => b.type === "tool_use").length;
   }
   const tokens = [...usage.values()].reduce((n, u) => n + (u.input_tokens ?? 0) + (u.output_tokens ?? 0) + (u.cache_read_input_tokens ?? 0) + (u.cache_creation_input_tokens ?? 0), 0);
-  return { main, init, calls, tools, tokens };
+  return { main, init, formatFault, calls, tools, tokens };
 }
+const hasPlugin = (t) => (Array.isArray(t.init?.plugins) ? t.init.plugins : []).some((p) => p?.name === PLUGIN);
 function pluginFault(t) {
-  if (!t.init) return "no init event";
-  if (!(t.init.plugins ?? []).some((p) => p.name === PLUGIN)) return `${PLUGIN} not loaded at init`;
-  if (t.init.plugin_errors?.length) return `plugin errors at init: ${t.init.plugin_errors.map((e) => e.message ?? e.type).join("; ")}`;
-  return null;
+  if (t.formatFault) return t.formatFault;
+  if (!hasPlugin(t)) return `plugin-absent ${PLUGIN}`;
+  return t.init.plugin_errors?.length ? "plugin-errors" : null;
 }
-/** null when skill x is proven loaded, else the first missing condition. */
+/** The text the harness injected for this one Skill call, for skill x. */
+function tiedBody(t, call, resultAt, res, x) {
+  const out = [flat(res.content)];
+  for (const e of t.main.slice(resultAt)) {
+    if (e.type === "assistant") break;
+    if (e.type !== "user" || !(e.isSynthetic === true || e.isMeta === true)) continue;
+    const source = e.sourceToolUseID ?? e.source_tool_use_id;
+    if (source !== undefined && source !== call.id) continue;
+    const text = blocks(e).filter((b) => b.type === "text").map((b) => b.text ?? "").join("\n");
+    const dir = /^Base directory for this skill: (.+)$/m.exec(text.split("\n", 1)[0])?.[1].trim();
+    if (dir?.split(/[\\/]/).at(-1) === x) out.push(text);
+  }
+  return out.join("\n");
+}
+/** null when skill x is proven loaded, else the code of the first missing condition. */
 function loadFault(t, x) {
-  const mine = t.calls.filter((c) => isSkill(c.name, x));
-  if (!mine.length) return `no Skill call for ${x}`;
-  let why = "";
-  for (const call of mine) {
-    const after = t.main.slice(call.at + 1).filter((e) => e.type !== "assistant");
-    const res = after.flatMap(blocks).find((b) => b.type === "tool_result" && b.tool_use_id === call.id);
-    if (!res) { why = "Skill call has no result"; continue; }
-    if (res.is_error) { why = "Skill call errored"; continue; }
-    const injected = [flat(res.content), ...after.flatMap(blocks).filter((b) => b.type === "text").map((b) => b.text ?? "")];
-    if (injected.some((s) => s.includes(SKILLS[x].marker))) return null;
-    why = "skill body never reached the conversation (marker absent)";
+  let why = "skill-not-called";
+  for (const call of t.calls.filter((c) => isSkill(c.name, x))) {
+    const isResult = (b) => b.type === "tool_result" && b.tool_use_id === call.id;
+    const at = t.main.findIndex((e, i) => i > call.at && e.type === "user" && blocks(e).some(isResult));
+    if (at < 0) { why = "call-no-result"; continue; }
+    const res = blocks(t.main[at]).find(isResult);
+    if (res.is_error) { why = "call-errored"; continue; }
+    if (tiedBody(t, call, at, res, x).includes(SKILLS[x].marker)) return null;
+    why = "body-not-tied";
   }
   return why;
 }
 
 // ---- verdicts
+const notMeasured = (code) => { console.log(`NOT MEASURED: ${code}`); process.exit(stale.length ? 3 : 4); };
 const outDir = argv[0];
-if (!outDir || !existsSync(join(outDir, "run.json"))) { console.log(`NOT MEASURED: no run.json in ${outDir}`); process.exit(stale.length ? 3 : 4); }
-const run = JSON.parse(readFileSync(join(outDir, "run.json"), "utf8"));
-const red = [], unmeasured = [], notes = [], unchecked = new Set();
-if (run.partial) unmeasured.push(`PARTIAL RUN: ${run.partialReason ?? "the run did not finish"}`);
+if (!outDir || !existsSync(join(outDir, "run.json"))) notMeasured("run-json-missing");
+let run;
+try { run = JSON.parse(readFileSync(join(outDir, "run.json"), "utf8")); } catch { notMeasured("run-json-unreadable"); }
+if (!Array.isArray(run?.cases)) notMeasured("run-json-no-cases");
+
+const red = [], unmeasured = [], notes = [], never = [], unchecked = new Set();
+if (run.partial) unmeasured.push("run-partial");
+const wantBaseline = run.suite?.ablation !== "none";
 const bySkill = new Map();
 const stat = (x) => bySkill.get(x) ?? bySkill.set(x, { load: [0, 0], trig: [0, 0], cases: [], deltas: [], arm: { with: [], without: [] } }).get(x);
 
-for (const c of run.cases ?? []) {
-  const meta = caseMeta(join(ROOT, "evals"), c.name);
+run.cases.forEach((c, ci) => {
+  const tracked = /^[\w.-]+$/.test(String(c?.name)) && existsSync(join(ROOT, "evals", c.name, "prompt.md"));
+  const label = tracked ? c.name : `untracked-case-${ci + 1}`;
+  const meta = caseMeta(join(ROOT, "evals"), tracked ? c.name : label);
   const skill = Object.keys(SKILLS).find((s) => SKILLS[s].tags.includes(meta.skill));
-  const canary = CANARIES.includes(c.name), negative = meta.kind === "negative";
-  const read = (arm, where) => (c.arms?.[arm] ?? []).map((r, i) => {
-    const t = readTrace(keptTrace(outDir, c.name, arm, i + 1));
-    const missing = r.error ? `run errored: ${r.error}` : t.missing;
-    if (missing) { unmeasured.push(`${c.name} ${arm} ${i + 1}: ${missing}`); return null; }
+  const canary = CANARIES.includes(label), negative = meta.kind === "negative";
+  const arms = { with: c.arms?.with ?? [], without: c.arms?.without ?? [] };
+  const read = (arm, visit) => arms[arm].map((r, i) => {
+    const id = `${label} ${arm} ${i + 1}`;
+    const t = r?.error ? { missing: "run-errored" } : readTrace(keptTrace(outDir, String(c.name), arm, i + 1));
+    if (t.missing) { unmeasured.push(`${id}: ${t.missing}`); return null; }
     if (skill && !negative) stat(skill).arm[arm].push(t);
-    where(t, `${c.name} ${arm} ${i + 1}`);
+    visit(t, id);
     return r;
   });
-  if (!(c.arms?.with ?? []).length) unmeasured.push(`${c.name}: the with arm never ran`);
+  if (!arms.with.length) unmeasured.push(`${label} with: arm-missing`);
+  if (wantBaseline && !arms.without.length) unmeasured.push(`${label} without: arm-missing`);
+  else if (wantBaseline && arms.without.length < arms.with.length) unmeasured.push(`${label} without: arm-short`);
 
   const withRuns = read("with", (t, id) => {
     const fault = pluginFault(t);
     if (negative) {
-      if (fault) red.push(`${id}: ${fault}; a quiet negative proves nothing`);
-      for (const call of t.calls) if (call.name.startsWith(`${PLUGIN}:`) || Object.keys(SKILLS).some((s) => isSkill(call.name, s))) notes.push(`FALSE TRIGGER ${id}: ${call.name}`);
+      if (fault) red.push(`NOT LOADED ${id}: ${fault}`);
+      for (const call of t.calls) {
+        const hit = Object.keys(SKILLS).find((s) => isSkill(call.name, s));
+        if (hit || call.name.startsWith(`${PLUGIN}:`)) notes.push(`FALSE TRIGGER ${id}: ${hit ?? "unmarked-skill"}`);
+      }
       return;
     }
-    if (!skill) { unchecked.add(c.name); if (fault) red.push(`${id}: ${fault}`); return; }
+    if (!skill) { unchecked.add(label); if (fault) red.push(`NOT LOADED ${id}: ${fault}`); return; }
     const s = stat(skill);
     // A routing case asks whether the skill fires: no call is a miss, a rate.
     const miss = meta.routing && !fault && !t.calls.some((x) => isSkill(x.name, skill));
@@ -156,23 +200,27 @@ for (const c of run.cases ?? []) {
     else if (!miss) tally[0]++;
   });
   read("without", (t, id) => {
-    if (t.init?.plugins?.some((p) => p.name === PLUGIN)) red.push(`CONTAMINATED ${id}: ${PLUGIN} loaded in the baseline`);
+    if (t.formatFault) { unmeasured.push(`${id}: ${t.formatFault}`); return; }
+    if (hasPlugin(t)) red.push(`CONTAMINATED ${id}: plugin-in-baseline`);
     for (const [s, { marker }] of Object.entries(SKILLS)) {
-      if (t.main.some((e) => e.type !== "assistant" && blocks(e).some((b) => (b.text ?? flat(b.content)).includes(marker)))) red.push(`CONTAMINATED ${id}: body of ${s} in the baseline`);
+      if (t.main.some((e) => e.type !== "assistant" && blocks(e).some((b) => String(b.text ?? flat(b.content)).includes(marker)))) red.push(`CONTAMINATED ${id}: body-in-baseline ${s}`);
     }
   });
   if (skill && !negative) {
     const s = stat(skill), measured = withRuns.filter(Boolean);
-    if (measured.length) s.cases.push({ name: c.name, pass: measured.filter((r) => r.passed).length, n: measured.length });
+    if (measured.length) s.cases.push({ pass: measured.filter((r) => r.passed).length, n: measured.length });
     if (!meta.routing && typeof c.aggregates?.delta === "number") s.deltas.push(c.aggregates.delta);
   }
-}
+});
+// Each kind stands alone: a proven canary says nothing about routing. With a proven
+// load the harness works, so never firing is a finding about the skill (5); with
+// none, it cannot be told from a skill that is not there (3).
 for (const [x, s] of bySkill) {
-  if (s.trig[1] && !s.trig[0] && !s.load[0]) red.push(`NEVER LOADED ${x}: 0 of ${s.trig[1]} should-trigger runs`);
+  if (s.trig[1] && !s.trig[0]) (s.load[0] ? never : red).push(`${s.load[0] ? "NEVER TRIGGERED" : "NEVER LOADED"} ${x}: 0/${s.trig[1]} should-trigger runs`);
   if (s.deltas.length && s.deltas.every((d) => d === 0)) notes.push(`SUSPECT HARNESS ${x}: every delta is exactly 0`);
 }
 const proven = [...bySkill.values()].reduce((n, s) => n + s.load[0] + s.trig[0], 0);
-if (!proven && !red.length) unmeasured.push("no case proved a skill load");
+if (!proven && !red.length) unmeasured.push("no-load-proven");
 if (unchecked.size) notes.push(`UNCHECKED, no marker for the skill: ${[...unchecked].join(", ")}`);
 
 const avg = (ts, k) => (ts.length ? Math.round(ts.reduce((n, t) => n + t[k], 0) / ts.length) : "n/a");
@@ -185,9 +233,14 @@ for (const [x, s] of [...bySkill].sort()) {
   console.log(`| ${x} | ${frac(s.load)} | ${frac(s.trig)} | ${any}/${s.cases.length} | ${all}/${s.cases.length} | ${avg(s.arm.with, "tools")} / ${avg(s.arm.without, "tools")} | ${avg(s.arm.with, "tokens")} / ${avg(s.arm.without, "tokens")} |`);
 }
 console.log("");
-for (const m of red) console.log(`- ${m}`);
+for (const m of [...red, ...never]) console.log(`- ${m}`);
 for (const m of unmeasured) console.log(`- NOT MEASURED ${m}`);
 for (const m of notes) console.log(`- ${m}`);
-const code = red.length || stale.length ? 3 : unmeasured.length ? 4 : 0;
-console.log({ 0: `\nLOADED: ${proven} load(s) proven.`, 3: "\nHARNESS RED: do not read the deltas of this run.", 4: "\nNOT MEASURED: incomplete, no verdict." }[code]);
+const code = red.length || stale.length ? 3 : unmeasured.length ? 4 : never.length ? 5 : 0;
+console.log({
+  0: `\nLOADED: ${proven} load(s) proven.`,
+  3: "\nHARNESS RED: do not read the deltas of this run.",
+  4: "\nNOT MEASURED: incomplete, no verdict.",
+  5: `\nNEVER TRIGGERED: ${never.length} skill(s) load when named and never fire on their own.`,
+}[code]);
 process.exit(code);
