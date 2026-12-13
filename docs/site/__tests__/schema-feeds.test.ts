@@ -15,6 +15,17 @@ vi.mock("@/lib/source", () => ({
 				data: { title: "assess", description: "Rates code 0 to 10." },
 			},
 			{
+				url: "/docs/hooks/spotlights/memory-validator",
+				slugs: ["hooks", "spotlights", "memory-validator"],
+				data: { title: "Memory validator" },
+			},
+			{
+				// The generated copy; its canonical URL is the page above.
+				url: "/docs/reference/hooks/spotlights/memory-validator",
+				slugs: ["reference", "hooks", "spotlights", "memory-validator"],
+				data: { title: "Memory validator" },
+			},
+			{
 				url: "/docs/foundations/overview",
 				slugs: ["foundations", "overview"],
 				data: {
@@ -33,7 +44,11 @@ import { GET as rss } from "@/app/rss.xml/route";
 import { GET as schemaMap } from "@/app/schema-map.xml/route";
 import { isServedPath } from "@/lib/agent-404";
 import { SITE } from "@/lib/constants";
-import { SCHEMA_FEEDS, SCHEMA_MAP_URL } from "@/lib/schema-feeds";
+import {
+	SCHEMA_FEEDS,
+	SCHEMA_MAP_URL,
+	STANDALONE_DOCS_ARTICLES,
+} from "@/lib/schema-feeds";
 
 type Line = Record<string, unknown>;
 
@@ -65,14 +80,26 @@ describe("Schema Feeds", () => {
 		}
 	});
 
-	it("docs feed: one TechArticle per docs page, built like the page JSON-LD", async () => {
+	it("docs feed: one TechArticle per canonical docs page, built like the page JSON-LD", async () => {
 		const objs = await lines(docsFeed());
 		objs.forEach(expectSchemaOrgObject);
+		// MDX pages (the spotlight copy dropped for its canonical twin) plus the
+		// three standalone docs routes.
 		expect(objs.map((o) => o.url)).toEqual([
+			`${SITE.domain}/docs/commands`,
 			`${SITE.domain}/docs/foundations/overview`,
+			`${SITE.domain}/docs/hooks/spotlights/memory-validator`,
+			`${SITE.domain}/docs/mcp`,
 			`${SITE.domain}/docs/reference/skills/assess`,
+			`${SITE.domain}/docs/sdk`,
 		]);
-		const [overview, assess] = objs;
+		const byUrl = (u: string) => objs.find((o) => o.url === `${SITE.domain}${u}`)!;
+		const overview = byUrl("/docs/foundations/overview");
+		const assess = byUrl("/docs/reference/skills/assess");
+		for (const [key, path] of [["mcp", "/docs/mcp"], ["sdk", "/docs/sdk"], ["commands", "/docs/commands"]] as const) {
+			const a = STANDALONE_DOCS_ARTICLES[key];
+			expect(byUrl(path)).toMatchObject({ headline: a.headline, description: a.description, datePublished: a.datePublished });
+		}
 		expect(overview["@type"]).toBe("TechArticle");
 		expect(overview.description).toBe("Overview");
 		expect(overview.dateModified).toBe("2026-12-01T00:00:00.000Z");

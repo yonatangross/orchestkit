@@ -19,7 +19,8 @@ import {
 	yonyonOrganizationNode,
 	type JsonLdNode,
 } from "@/components/structured-data";
-import { SITE } from "@/lib/constants";
+import { COUNTS, SITE } from "@/lib/constants";
+import { docsHtmlCanonical } from "@/lib/docs-canonical";
 import { SKILLS } from "@/lib/generated/skills-data";
 
 /**
@@ -87,6 +88,37 @@ export function siteEntityNodes(): JsonLdNode[] {
 		serviceNode(),
 		faqPageNode(HOME_FAQS),
 	];
+}
+
+// Standalone docs routes (app/docs/<name>/page.tsx, not MDX) and their
+// TechArticle. Each page renders techArticleNode(STANDALONE_DOCS_ARTICLES.x)
+// and the docs feed emits the same entries, by construction.
+export const STANDALONE_DOCS_ARTICLES = {
+	mcp: {
+		headline: "OrchestKit MCP server",
+		description: "OrchestKit MCP server: hosted Streamable HTTP and Docker stdio.",
+		path: "/docs/mcp",
+		datePublished: "2026-09-15",
+	},
+	sdk: {
+		headline: "OrchestKit SDK packages",
+		description: "OrchestKit SDK packages on npm, PyPI, and Go modules.",
+		path: "/docs/sdk",
+		datePublished: "2026-09-15",
+	},
+	commands: {
+		headline: "OrchestKit slash commands",
+		description: `The ${COUNTS.commands} user-invocable OrchestKit skills.`,
+		path: "/docs/commands",
+		datePublished: "2026-12-09",
+	},
+} satisfies Record<string, Parameters<typeof techArticleNode>[0]>;
+
+// A docs page whose canonical URL is another page (the hook spotlight copies
+// under reference/hooks/spotlights, the changelog) is the same article, so the
+// feed emits only the canonical page.
+export function isCanonicalDocsPage(slugs: string[]): boolean {
+	return docsHtmlCanonical(slugs) === `${SITE.domain}/docs/${slugs.join("/")}`;
 }
 
 // One JSON-LD object per line, each with its own @context (spec 5.1.2).
