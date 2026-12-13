@@ -1,5 +1,6 @@
 import {
 	readSkillFile,
+	SKILL_ARTIFACT_CACHE,
 	skillDirs,
 	skillFiles,
 	skillFileType,
@@ -33,7 +34,10 @@ export async function GET(
 	return new Response(new Uint8Array(bytes), {
 		headers: {
 			"Content-Type": skillFileType(path),
-			"Cache-Control": "public, max-age=3600",
+			// The index and these files must change together across a release,
+			// or a client verifies an old file against a new digest. Downstream
+			// caches revalidate every time; Vercel's CDN still caches per deploy.
+			"Cache-Control": SKILL_ARTIFACT_CACHE,
 		},
 	});
 }

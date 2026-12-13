@@ -171,6 +171,13 @@ describe("agent-skills discovery index (v0.2.0)", () => {
 		expect(cfg).toContain('destination: "/agent-skill-files/:name/:path+"');
 	});
 
+	it("index and files revalidate together, so caches never mix releases", async () => {
+		const index = GET();
+		const file = await serve(`${BASE}analytics/SKILL.md`);
+		expect(index.headers.get("Cache-Control")).toBe("public, max-age=0, must-revalidate");
+		expect(file.headers.get("Cache-Control")).toBe(index.headers.get("Cache-Control"));
+	});
+
 	it("lets the skill files through the agent 404 gate", () => {
 		expect(isServedPath("/.well-known/agent-skills/analytics/SKILL.md")).toBe(true);
 		// Unknown well-known probes still get the structured 404.

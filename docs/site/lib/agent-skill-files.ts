@@ -73,6 +73,11 @@ export function readSkillFile(name: string, segments: string[]): Buffer | null {
 	}
 }
 
+// Shared by the index and the files it digests (by construction, one value):
+// both revalidate on every use, so a cache never pairs a digest from one
+// release with a file from another.
+export const SKILL_ARTIFACT_CACHE = "public, max-age=0, must-revalidate";
+
 const TYPES: Record<string, string> = {
 	md: "text/markdown; charset=utf-8",
 	json: "application/json; charset=utf-8",
