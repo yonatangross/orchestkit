@@ -23,7 +23,6 @@ export type DeveloperResourceKind =
 	| "MCP server"
 	| "SDK documentation"
 	| "Auth docs"
-	| "Sandbox and test mode"
 	| "Install guide"
 	| "Reference docs";
 
@@ -61,12 +60,6 @@ export const DEVELOPER_RESOURCES: ReadonlyArray<DeveloperResource> = [
 		desc: "Official clients: npm CLI, PyPI orchestkit, Go module github.com/yonatangross/orchestkit/sdk.",
 		href: "/docs/sdk",
 		kind: "SDK documentation",
-	},
-	{
-		title: "OrchestKit sandbox and test mode",
-		desc: "How agents try OrchestKit with no side effects: every hosted tool is read-only (each call is a dry run), install plans execute nothing, and a scratch project holds local runs.",
-		href: "/docs/getting-started/sandbox",
-		kind: "Sandbox and test mode",
 	},
 	{
 		title: "OrchestKit plugin install and setup",
