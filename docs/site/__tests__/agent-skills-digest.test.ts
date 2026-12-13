@@ -3,23 +3,24 @@
 
 // Fail-closed check for /.well-known/agent-skills/index.json: every entry's
 // digest must be the SHA-256 of the exact bytes this deploy serves at its url.
-// The served artifact is the static file under public/, so the test reads that
-// file (what Vercel serves byte for byte) and rehashes it. The paired case
+// The url is rewritten to app/agent-skill-files, so the test calls that route
+// handler (what the build prerenders) and rehashes its body. The paired case
 // flips one byte and proves the same check then fails, so a green run means
 // the comparison ran, not that it was skipped. It also follows every relative
-// link in each served SKILL.md: the skill's supporting files are served beside
-// it, so rules/x.md must resolve against the SKILL.md URL.
+// link in each served SKILL.md: the skill's other files are served beside it,
+// so rules/x.md must resolve against the SKILL.md URL.
 
 import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
+import { GET as fileRoute, generateStaticParams } from "@/app/agent-skill-files/[name]/[...path]/route";
 import { GET } from "@/app/api/well-known/agent-skills/route";
 import { isServedPath } from "@/lib/agent-404";
+import { SKILLS_ROOT } from "@/lib/agent-skill-files";
 import { SKILLS } from "@/lib/generated/skills-data";
 
-const PUBLIC_DIR = path.join(__dirname, "..", "public");
-const ARTIFACT_DIR = path.join(PUBLIC_DIR, ".well-known", "agent-skills");
+const BASE = "/.well-known/agent-skills/";
 
 type Entry = {
 	name: string;
@@ -35,15 +36,24 @@ async function readIndex(): Promise<{ $schema: string; skills: Entry[] }> {
 	return res.json();
 }
 
-// The url is path-absolute (resolved against the index origin); its path maps
-// one to one onto public/.
-function servedPath(url: string): string {
-	expect(url.startsWith("/")).toBe(true);
-	return path.join(PUBLIC_DIR, decodeURIComponent(url));
+// The url is path-absolute: /.well-known/agent-skills/<name>/<path...>, which
+// next.config.mjs rewrites to /agent-skill-files/<name>/<path...>.
+function split(url: string): { name: string; path: string[] } {
+	expect(url.startsWith(BASE)).toBe(true);
+	const [name, ...rest] = url.slice(BASE.length).split("/").map(decodeURIComponent);
+	return { name, path: rest };
 }
 
-function servedBytes(url: string): Buffer {
-	return fs.readFileSync(servedPath(url));
+async function serve(url: string): Promise<Response> {
+	return fileRoute(new Request(`https://orchestkit.dev${url}`), {
+		params: Promise.resolve(split(url)),
+	});
+}
+
+async function servedBytes(url: string): Promise<Buffer> {
+	const res = await serve(url);
+	expect(res.status, url).toBe(200);
+	return Buffer.from(await res.arrayBuffer());
 }
 
 function digestOf(bytes: Buffer): string {
@@ -54,8 +64,12 @@ function verify(entry: Entry, bytes: Buffer): boolean {
 	return digestOf(bytes) === entry.digest;
 }
 
+function prerendered(): Set<string> {
+	return new Set(generateStaticParams().map((p) => `${BASE}${p.name}/${p.path.join("/")}`));
+}
+
 describe("agent-skills discovery index (v0.2.0)", () => {
-	it("uses the v0.2.0 shape", async () => {
+	it("uses the v0.2.0 shape with path-absolute urls", async () => {
 		const index = await readIndex();
 		expect(index.$schema).toBe(
 			"https://schemas.agentskills.io/discovery/0.2.0/schema.json",
@@ -65,15 +79,16 @@ describe("agent-skills discovery index (v0.2.0)", () => {
 			expect(["skill-md", "archive"]).toContain(s.type);
 			expect(s.digest).toMatch(/^sha256:[0-9a-f]{64}$/);
 			// Path-absolute, so a local or preview deploy points at its own copy.
-			expect(s.url).toBe(`/.well-known/agent-skills/${s.name}/SKILL.md`);
+			expect(s.url).toBe(`${BASE}${s.name}/SKILL.md`);
 		}
 	});
 
 	it("advertises the digest of the exact bytes served at every url", async () => {
 		const index = await readIndex();
-		const mismatched = index.skills
-			.filter((s) => !verify(s, servedBytes(s.url)))
-			.map((s) => s.name);
+		const mismatched: string[] = [];
+		for (const s of index.skills) {
+			if (!verify(s, await servedBytes(s.url))) mismatched.push(s.name);
+		}
 		expect(mismatched).toEqual([]);
 	});
 
@@ -81,7 +96,7 @@ describe("agent-skills discovery index (v0.2.0)", () => {
 		const index = await readIndex();
 		const entry = index.skills.find((s) => s.name === "analytics");
 		expect(entry).toBeDefined();
-		const bytes = Buffer.from(servedBytes(entry!.url));
+		const bytes = Buffer.from(await servedBytes(entry!.url));
 		expect(verify(entry!, bytes)).toBe(true);
 		bytes[bytes.length - 1] ^= 0x01;
 		expect(verify(entry!, bytes)).toBe(false);
@@ -89,54 +104,75 @@ describe("agent-skills discovery index (v0.2.0)", () => {
 
 	it("serves the target of every relative link in each SKILL.md", async () => {
 		const index = await readIndex();
+		const served = prerendered();
 		const broken: string[] = [];
 		let followed = 0;
 		for (const s of index.skills) {
-			const file = servedPath(s.url);
 			// Inline links outside code: [text](target). Fenced blocks and code
 			// spans are dropped first (they hold regexes and examples, not
 			// links). Absolute URLs, anchors, mailto and site paths are not
 			// files in the skill.
-			const body = fs
-				.readFileSync(file, "utf-8")
+			const body = (await servedBytes(s.url))
+				.toString("utf-8")
 				.replace(/^(```|~~~)[\s\S]*?^\1/gm, "")
 				.replace(/`[^`\n]*`/g, "");
 			for (const m of body.matchAll(/\]\(([^)\s]+)\)/g)) {
 				const target = m[1].split("#")[0];
 				if (!target || /^[a-z]+:/i.test(target) || target.startsWith("/")) continue;
 				followed++;
-				const resolved = path.resolve(path.dirname(file), decodeURIComponent(target));
-				if (!fs.existsSync(resolved)) broken.push(`${s.name}: ${m[1]}`);
+				const resolved = decodeURIComponent(new URL(target, `https://x${s.url}`).pathname);
+				if (!served.has(resolved)) broken.push(`${s.name}: ${m[1]}`);
 			}
 		}
 		expect(followed).toBeGreaterThan(0);
 		expect(broken).toEqual([]);
 	});
 
-	it("serves no artifact the index does not list", async () => {
-		const index = await readIndex();
-		const listed = index.skills.map((s) => s.name).sort();
-		const onDisk = fs
-			.readdirSync(ARTIFACT_DIR)
-			.filter((d: string) => fs.statSync(path.join(ARTIFACT_DIR, d)).isDirectory())
-			.sort();
-		expect(onDisk).toEqual(listed);
+	it("the link check sees a missing file (paired check)", () => {
+		const served = prerendered();
+		expect(served.has(`${BASE}business-case/rules/business-roi.md`)).toBe(true);
+		expect(served.has(`${BASE}business-case/rules/no-such-file.md`)).toBe(false);
 	});
 
-	it("serves the skill directories sandboxed, so a skill's HTML never runs on the origin", () => {
+	it("prerenders every file of every skill and nothing else", () => {
+		const params = generateStaticParams();
+		const names = [...new Set(params.map((p) => p.name))].sort();
+		expect(names).toEqual(Object.values(SKILLS).map((s) => s.name).sort());
+		for (const p of params) {
+			expect(fs.existsSync(path.join(SKILLS_ROOT, p.name, ...p.path)), p.path.join("/")).toBe(true);
+			expect(p.path.some((seg) => seg.startsWith(".") || seg === "__pycache__")).toBe(false);
+		}
+	});
+
+	it("refuses traversal and unknown names", async () => {
+		for (const params of [
+			{ name: "analytics", path: ["..", "assess", "SKILL.md"] },
+			{ name: "no-such-skill", path: ["SKILL.md"] },
+			{ name: "analytics", path: ["missing.md"] },
+		]) {
+			const res = await fileRoute(new Request("https://orchestkit.dev/x"), {
+				params: Promise.resolve(params),
+			});
+			expect(res.status).toBe(404);
+		}
+	});
+
+	it("serves skill files as text, sandboxed, so a skill's HTML never runs on the origin", async () => {
+		const html = await serve(`${BASE}glyph/templates/explainer.html`);
+		expect(html.status).toBe(200);
+		expect(html.headers.get("Content-Type")).toBe("text/plain; charset=utf-8");
+		const md = await serve(`${BASE}analytics/SKILL.md`);
+		expect(md.headers.get("Content-Type")).toBe("text/markdown; charset=utf-8");
 		const cfg = fs.readFileSync(path.join(__dirname, "..", "next.config.mjs"), "utf8");
-		const at = cfg.indexOf('source: "/.well-known/agent-skills/:name/:path+"');
+		const at = cfg.indexOf('source: "/.well-known/agent-skills/:name/:path+",\n\t\t\theaders');
 		expect(at).toBeGreaterThan(-1);
 		const block = cfg.slice(at, cfg.indexOf("],", at));
 		expect(block).toContain(`value: "sandbox; default-src 'none'"`);
-		// HTML templates really are published (verify, glyph), which is why.
-		expect(fs.existsSync(path.join(ARTIFACT_DIR, "glyph", "templates", "explainer.html"))).toBe(true);
+		expect(cfg).toContain('destination: "/agent-skill-files/:name/:path+"');
 	});
 
-	it("lets the static SKILL.md through the agent 404 gate", () => {
-		expect(isServedPath("/.well-known/agent-skills/analytics/SKILL.md")).toBe(
-			true,
-		);
+	it("lets the skill files through the agent 404 gate", () => {
+		expect(isServedPath("/.well-known/agent-skills/analytics/SKILL.md")).toBe(true);
 		// Unknown well-known probes still get the structured 404.
 		expect(isServedPath("/.well-known/openid-configuration")).toBe(false);
 	});

@@ -6,12 +6,12 @@ import { SKILLS } from "@/lib/generated/skills-data";
 // Agent Skills Discovery RFC v0.2.0, served at /.well-known/agent-skills/index.json
 // via a rewrite in next.config.mjs. Each entry's `url` is path-absolute (the
 // RFC's URL Resolution section: resolved against the index origin), so a local
-// or preview deploy points at its own copy, never at production. The copy is
-// public/.well-known/agent-skills/<name>/, the whole skill directory, so a
-// relative link inside SKILL.md resolves. `digest` is the SHA-256 of the
-// SKILL.md bytes served there. scripts/generate-docs-data.js writes both in one
-// run; enforced by __tests__/agent-skills-digest.test.ts, which rehashes every
-// served SKILL.md and follows its relative links.
+// or preview deploy points at its own files, never at production. Those files
+// are prerendered from src/skills by app/agent-skill-files at build time: the
+// whole skill directory, so a relative link inside SKILL.md resolves. `digest`
+// is the SHA-256 of that SKILL.md, computed from the same src/skills file by
+// scripts/generate-docs-data.js; enforced by __tests__/agent-skills-digest.test.ts,
+// which hashes what the file route returns and follows the relative links.
 //
 // The url used to be GitHub raw/main. Production builds only on a release
 // commit, so after any skill edit on main the live digest (computed at the
@@ -19,9 +19,8 @@ import { SKILLS } from "@/lib/generated/skills-data";
 // "analytics" advertise dc737c0d (v11.1.0) while main served 30b725e6 (#5760).
 //
 // type stays "skill-md": the RFC says a skill with supporting files SHOULD be
-// an archive, but an archive committed to git needs a byte-stable gzip across
-// Node versions to pass the CI drift gate. Serving the directory keeps every
-// reference reachable as plain files.
+// an archive, but the files are served beside SKILL.md, so every reference is
+// reachable without one.
 // Spec: https://github.com/cloudflare/agent-skills-discovery-rfc
 export const revalidate = false;
 
