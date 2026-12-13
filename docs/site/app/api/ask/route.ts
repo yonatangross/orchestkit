@@ -81,25 +81,62 @@ function jsonResponse(
 	);
 }
 
+// Streaming follows the NLWeb v0.55 SSE contract (nlweb.ai/docs/specification,
+// section 6): `start` once, one `result` per item as { index, item }, `error`
+// with the failure structure (section 4.1.4), `complete` once. Every event is
+// one JSON object carrying `_meta` with a v0.55 response_type and version.
+// Older fields stay for existing consumers: start keeps query_id and query,
+// each result keeps the flat result fields beside index/item, complete keeps
+// count, and _meta.mode keeps the requested mode (list | summarize | generate),
+// which used to ride in response_type.
+const NLWEB_STREAM_VERSION = "0.55";
+
+function streamMeta(responseType: "answer" | "failure", mode: string) {
+	return {
+		response_type: responseType,
+		version: NLWEB_STREAM_VERSION,
+		streaming: true,
+		mode,
+	};
+}
+
 function sseResponse(
 	query: string,
 	mode: string,
-	hits: DocHit[],
+	search: () => DocHit[],
 	extraHeaders: Record<string, string>,
 ): Response {
 	const encoder = new TextEncoder();
 	const event = (type: string, data: unknown) =>
 		encoder.encode(`event: ${type}\ndata: ${JSON.stringify(data)}\n\n`);
+	const queryId = crypto.randomUUID();
 
 	const stream = new ReadableStream({
 		start(controller) {
 			controller.enqueue(
-				event("start", { query_id: crypto.randomUUID(), query, _meta: meta(mode) }),
+				event("start", { _meta: streamMeta("answer", mode), query_id: queryId, query }),
 			);
-			for (const [i, hit] of hits.entries()) {
-				controller.enqueue(event("result", toNlwebResult(hit, i, hits.length)));
+			let count = 0;
+			try {
+				const hits = search();
+				for (const [i, hit] of hits.entries()) {
+					const item = toNlwebResult(hit, i, hits.length);
+					controller.enqueue(
+						event("result", { _meta: streamMeta("answer", mode), index: i, item, ...item }),
+					);
+				}
+				count = hits.length;
+			} catch {
+				controller.enqueue(
+					event("error", {
+						_meta: streamMeta("failure", mode),
+						error: { code: "INTERNAL_ERROR", message: "The docs search failed." },
+					}),
+				);
 			}
-			controller.enqueue(event("complete", { count: hits.length }));
+			controller.enqueue(
+				event("complete", { _meta: streamMeta("answer", mode), query_id: queryId, count }),
+			);
 			controller.close();
 		},
 	});
@@ -253,10 +290,9 @@ async function handle(req: Request): Promise<Response> {
 		);
 	}
 
-	const hits = searchDocs(query, limit);
 	return parsed.streaming
-		? sseResponse(query, parsed.mode, hits, headers)
-		: jsonResponse(query, parsed.mode, hits, headers);
+		? sseResponse(query, parsed.mode, () => searchDocs(query, limit), headers)
+		: jsonResponse(query, parsed.mode, searchDocs(query, limit), headers);
 }
 
 export async function POST(req: Request) {
