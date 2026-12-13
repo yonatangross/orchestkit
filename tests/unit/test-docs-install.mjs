@@ -23,7 +23,9 @@ for (const [name, firstExit, message, production, fallbackExit, expected] of [
       mkdirSync(join(dir, 'bin'));
       copyFileSync(new URL('../../docs/site/scripts/install-deps.sh', import.meta.url), join(dir, 'scripts/install-deps.sh'));
       for (const file of ['package.json', 'bun.lock']) writeFileSync(join(dir, file), '{}\n');
+      // install-deps.sh starts the Bun once (--version) before installing.
       writeFileSync(join(dir, 'bin/bun'), `#!/usr/bin/env bash
+[[ "$1" == --version ]] && { echo 1.4.5; exit 0; }
 echo "$*" >> calls
 if [[ ! -f attempted ]]; then
   touch attempted
