@@ -50,7 +50,14 @@ const commonBuildOptions = {
   format: 'esm',
   platform: 'node',
   target: 'node20',
-  minify: !isWatch,
+  // Readable bundles (directory readiness): the plugin directory holds minified code for a
+  // human reviewer ("Commit readable source instead of compiled, packed, or minified code",
+  // pre-submission checklist). Unminified, pretool.mjs is about 218 KiB, under the
+  // checklist's 256 KiB per-file line; src/__tests__/build/bundle-readable.test.ts fails if a
+  // bundle is minified or crosses that line. Measured 2026-12-13: no p50 latency change.
+  minify: false,
+  // Maps stay local for debugging: build-plugins.sh excludes *.map, so none ships. A map of
+  // pretool.mjs would itself cross 256 KiB, and the bundle is already readable without one.
   sourcemap: 'external',
   metafile: true,
   // No `external` deps (#2017): hooks ship WITHOUT node_modules, so every dep

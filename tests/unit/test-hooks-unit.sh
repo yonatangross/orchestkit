@@ -90,7 +90,7 @@ expect "masks a key and keeps the output shape" \
 
 echo "posttool/mcp-output-transform"
 expect "redacts an email from an MCP result" \
-    "$(run_ts_hook posttool/mcp-output-transform '{"tool_name":"mcp__probe__x","tool_response":"mail someone@example.com"}')" \
+    "$(CLAUDE_PLUGIN_OPTION_MCP_OUTPUT_REDACTION=true run_ts_hook posttool/mcp-output-transform '{"tool_name":"mcp__probe__x","tool_response":"mail someone@example.com"}')" \
     '[REDACTED_EMAIL]'
 
 echo ""

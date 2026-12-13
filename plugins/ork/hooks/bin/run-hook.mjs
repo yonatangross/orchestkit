@@ -443,6 +443,27 @@ try {
 }
 
 /**
+ * Opt-in hooks (directory readiness): a hook in OPT_IN_HOOKS runs only when its
+ * plugin option is on. Claude Code exports every userConfig option to hook
+ * processes as CLAUDE_PLUGIN_OPTION_<KEY> (manifest reference, "Reference a
+ * saved value"); it cannot register a hook conditionally, so the hook stays in
+ * hooks.json and this exit runs BEFORE stdin is read: with the option off, the
+ * process never sees the tool output. The keys are declared in
+ * manifests/ork.json userConfig; src/__tests__/integration/runner-opt-in.test.ts
+ * fails when a key here has no userConfig entry.
+ */
+const OPT_IN_HOOKS = { 'posttool/mcp-output-transform': 'CLAUDE_PLUGIN_OPTION_MCP_OUTPUT_REDACTION' };
+
+function pluginOptionOn(name, env = process.env) {
+  const raw = env[name];
+  return typeof raw === 'string' && /^(true|1|yes|on)$/i.test(raw.trim());
+}
+
+if (Object.hasOwn(OPT_IN_HOOKS, hookName) && !pluginOptionOn(OPT_IN_HOOKS[hookName])) {
+  silentExit();
+}
+
+/**
  * Attempt to resolve a working dist directory.
  * If the current pluginRoot's dist/ doesn't exist (stale cache after plugin update),
  * scan the cache directory for the latest version that has hooks/dist/.
@@ -897,7 +918,8 @@ function trackHookTriggered(trackedHookName, success, durationMs, projectDir, ti
       event_type: 'hook_triggered',
       identity: {
         session_id: sessionId,
-        user_id: process.env.USER || process.env.USERNAME || 'unknown',
+        // No user name: the OS account name was stored here until the directory
+        // readiness pass; nothing read it, and the privacy page lists this file.
         timestamp: new Date().toISOString(),
       },
       payload: {

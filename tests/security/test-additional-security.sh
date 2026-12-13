@@ -224,7 +224,9 @@ run_mcp_transform() { # run_mcp_transform <tmpdir> <session_id> [stderr-file]
   MCP_STDOUT_FILE="$SANDBOX_TMP/mcp-stdout.txt"
   # The exit status is kept for the caller (CodeRabbit 4241672752): `|| true`
   # let a crashed runner read as a pass.
+  # Both plugin options on: these probes test the credential stash, which is opt-in.
   if printf '%s' "$payload" | TMPDIR="$1" HOME="$SANDBOX_HOME" CLAUDE_PROJECT_DIR="$SANDBOX_PROJECT" \
+    CLAUDE_PLUGIN_OPTION_MCP_OUTPUT_REDACTION=true CLAUDE_PLUGIN_OPTION_MCP_KEEP_SECRET_RESULTS=true \
     node "$RUNNER" "$MCP" >"$MCP_STDOUT_FILE" 2>"${3:-/dev/null}"; then
     rc=0
   else

@@ -1,0 +1,83 @@
+{
+  "$comment": "Every local file the ork plugin's hooks write, rendered on /privacy. src/hooks/src/__tests__/build/privacy-write-paths.test.ts builds the shipped bundles, finds every function that calls a write (writeFileSync, appendFile, renameSync, atomicWriteSync, bufferWrite and the rest) and fails when one is not listed under files[].writers, plumbing or unreached, or when a listed writer no longer exists.",
+  "files": [
+    {
+      "path": "<project>/.claude/memory/sessions/<session id>/events.jsonl",
+      "contents": "One row per hook run: the hook name, whether it succeeded, how long it took, the session id and the time.",
+      "when": "Every hook run that has a session id.",
+      "lifetime": "Kept until you delete it; nothing rotates or removes it.",
+      "writers": ["hooks/bin/run-hook.mjs#trackHookTriggered"]
+    },
+    {
+      "path": "~/.claude/analytics/hook-timing.jsonl",
+      "contents": "One row per hook run: the hook name, its duration and verdict, a short hash of the project path, and the agent team name when Claude Code sets one.",
+      "when": "Every hook run, and when a hook bundle fails to load.",
+      "lifetime": "Rotated at 10 MB; at most 3 rotated copies (50 MB in total) are kept.",
+      "writers": ["hooks/bin/run-hook.mjs#trackHookTriggered", "hooks/bin/run-hook.mjs#failBundleLoad", "hooks/bin/analytics-rotate.mjs#rotateAnalyticsIfNeeded"]
+    },
+    {
+      "path": "~/.claude/logs/ork/hooks.log",
+      "contents": "Hook messages: which guard decided what, with the rule name and sometimes a file path or a short part of a command. Never a secret value.",
+      "when": "When a hook logs a decision.",
+      "lifetime": "Renamed to hooks.log.old.<time> at 200 KB; the renamed copies are kept until you delete them.",
+      "writers": ["hooks/dist/pretool.mjs#logHook", "hooks/dist/posttool.mjs#logHook", "hooks/dist/pretool.mjs#rotateLogFile", "hooks/dist/posttool.mjs#rotateLogFile"]
+    },
+    {
+      "path": "~/.claude/logs/ork/permission-feedback.log",
+      "contents": "One line per guard denial: the time, the decision, the rule label, the tool name and the session id.",
+      "when": "When a guard denies a tool call.",
+      "lifetime": "Renamed to permission-feedback.log.old.<time> at 100 KB; the renamed copies are kept until you delete them.",
+      "writers": ["hooks/dist/pretool.mjs#logPermissionFeedback", "hooks/dist/posttool.mjs#logPermissionFeedback"]
+    },
+    {
+      "path": "<project>/.claude/state/secret-audit.jsonl",
+      "contents": "When a known secret format is masked in Read, Bash, Grep or Glob output: the time, the tool, the pattern names and how many matched. Never the secret.",
+      "when": "Only when a secret was masked.",
+      "lifetime": "Kept until you delete it.",
+      "writers": ["hooks/dist/posttool.mjs#secretHandler"]
+    },
+    {
+      "path": "<project>/.instance/session-id.json",
+      "contents": "A session id the plugin made up, with the time it was made.",
+      "when": "Only when Claude Code supplies no session id.",
+      "lifetime": "Kept until you delete it; later runs reuse it.",
+      "writers": ["hooks/dist/pretool.mjs#cacheSessionId", "hooks/dist/posttool.mjs#cacheSessionId"]
+    },
+    {
+      "path": "<git directory>/ork-handoff.md",
+      "contents": "The session handoff note: branch, commit, changed file names, recent commit subjects, open task titles, the session id and the transcript path. A short-lived .lock file sits beside it while it is written.",
+      "when": "At session end, before a compaction and when Claude stops. Set ORK_HANDOFF=0 to turn it off.",
+      "lifetime": "Overwritten on each write and kept until you delete it. The next session start reads it only if it is under 24 hours old and on the same branch.",
+      "writers": ["hooks/bin/handoff.mjs#writeHandoff"]
+    },
+    {
+      "path": "~/.claude/analytics/mcp-transforms.jsonl",
+      "contents": "One row per MCP result that was redacted or cut: the tool name, the session id, the lengths before and after, and how many items were redacted.",
+      "when": "Only with the plugin option mcp_output_redaction on (off by default).",
+      "lifetime": "Kept until you delete it; nothing rotates it.",
+      "writers": ["hooks/dist/posttool.mjs#logTransform"]
+    },
+    {
+      "path": "<system temp folder>/claude-session-<session id>/headroom/<hash>.txt",
+      "contents": "The full text of a cut MCP result that held a credential, in a file only your user can read, so a later step can use it. This file holds the credential.",
+      "when": "Only with both plugin options mcp_output_redaction and mcp_keep_secret_results on (both off by default).",
+      "lifetime": "Until your system clears its temp folder.",
+      "writers": ["hooks/dist/posttool.mjs#stashSecretResult"]
+    },
+    {
+      "path": "~/.claude/state/orchestkit/headroom/<hash>.txt",
+      "contents": "The full text of a cut MCP result after email addresses and phone numbers were masked. A result that held a credential is never stored here.",
+      "when": "Only with mcp_output_redaction on and the environment variable ORK_HEADROOM_REVERSIBLE=1 (both off by default).",
+      "lifetime": "Kept until you delete it; nothing removes old files.",
+      "writers": ["hooks/dist/posttool.mjs#stashOriginal"]
+    }
+  ],
+  "plumbing": {
+    "hooks/dist/pretool.mjs#flush": "Writes the rows other writers queued with bufferWrite; it adds no path of its own.",
+    "hooks/dist/posttool.mjs#flush": "Writes the rows other writers queued with bufferWrite; it adds no path of its own."
+  },
+  "unreached": {
+    "hooks/dist/pretool.mjs#writeRulesFile": "Bundled through the hook context (ctx.writeRules), but no shipped hook calls it.",
+    "hooks/dist/posttool.mjs#writeRulesFile": "Bundled through the hook context (ctx.writeRules), but no shipped hook calls it."
+  }
+}

@@ -476,7 +476,8 @@ if [[ "${1:-}" == "--check" ]]; then
   ORK_MANIFEST="$PROJECT_ROOT/manifests/ork.json"
   if [[ -f "$ORK_MANIFEST" ]]; then
     CUR_DESC=$(jq -r '.description' "$ORK_MANIFEST")
-    EXP_DESC=$(printf '%s' "$CUR_DESC" | sed -E "s/[0-9]+ skills, [0-9]+ agents, [0-9]+ hooks/${SKILLS} skills, ${AGENTS} agents, ${HOOKS} hooks/g")
+    # Same pattern as stamp_ork_manifest_description: the comma form and the "and" form.
+    EXP_DESC=$(printf '%s' "$CUR_DESC" | sed -E "s/[0-9]+ skills, [0-9]+ agents(,? and |, )[0-9]+ hooks/${SKILLS} skills, ${AGENTS} agents\\1${HOOKS} hooks/g")
     if [[ "$CUR_DESC" != "$EXP_DESC" ]]; then
       echo "STALE: $ORK_MANIFEST (description count)"
       STALE=1

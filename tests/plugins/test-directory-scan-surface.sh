@@ -84,8 +84,11 @@ check_root() {
         while IFS= read -r key; do
             [ -n "$key" ] || continue
             upper="$(printf '%s' "$key" | tr '[:lower:]' '[:upper:]')"
+            # A reader is code, not a mention: Markdown is skipped. src/hooks/src counts too, because
+            # hooks/dist is release-owned (#3578) and carries a new reader only after a release.
             grep -rqE "CLAUDE_PLUGIN_OPTION_${upper}\b|\\\$\{user_config\.${key}\}" \
-                "$root/plugins/ork" --exclude=plugin.json 2>/dev/null || dead="$dead $key"
+                "$root/plugins/ork" "$root/src/hooks/src" "$root/src/hooks/bin" --exclude=plugin.json --exclude='*.md' \
+                --exclude-dir=__tests__ 2>/dev/null || dead="$dead $key"
         done <<< "$keys"
         if [ -z "$dead" ]; then ok "every declared userConfig key has a reader"; else bad "userConfig keys with no reader:$dead"; fi
     fi

@@ -45,6 +45,28 @@ describe('posttool/mcp-output-transform', () => {
     // Same isolation for #3951: an ambient exempt list would silently turn the
     // redaction assertions above into passthrough ones.
     delete process.env.ORK_MCP_REDACT_EXEMPT_TOOLS;
+    // Keeping a credential-bearing result is its own opt-in (plugin option
+    // mcp_keep_secret_results). The #4510 cases below test the kept path, so they run with
+    // it on; 'without mcp_keep_secret_results' covers the default.
+    process.env.CLAUDE_PLUGIN_OPTION_MCP_KEEP_SECRET_RESULTS = 'true';
+  });
+
+  afterEach(() => {
+    delete process.env.CLAUDE_PLUGIN_OPTION_MCP_KEEP_SECRET_RESULTS;
+  });
+
+  describe('without mcp_keep_secret_results (the default)', () => {
+    test('a secret-bearing result is masked and cut, and no session file is written', () => {
+      delete process.env.CLAUDE_PLUGIN_OPTION_MCP_KEEP_SECRET_RESULTS;
+      const token = FAKE_AWS_TEMP_KEY_IDS.middleStash;
+      const sessionId = `mcp-nokeep-${Date.now()}`;
+      const original = `key=${token} ${'A'.repeat(1500)} cred=${token} ${'B'.repeat(1500)}`;
+      const result = mcpOutputTransform(createInput({ tool_output: original, session_id: sessionId }), testCtx);
+      const output = result.hookSpecificOutput?.updatedToolOutput as string;
+      expect(output).not.toContain(token);
+      expect(output).toContain('which was masked and not stored');
+      expect(existsSync(join(tmpdir(), `claude-session-${sessionId}`))).toBe(false);
+    });
   });
 
   // ===========================================================================

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { AnalyticsConsentReset } from "@/components/analytics-consent-banner";
 import { ContentPage } from "@/components/content-page";
 import { ORG, SITE } from "@/lib/constants";
+import PLUGIN_LOCAL_FILES from "@/lib/plugin-local-files.json";
 
 export const metadata: Metadata = {
 	title: "Privacy notice",
@@ -172,28 +173,23 @@ export default function PrivacyPage() {
 			</p>
 
 			<h3>What it keeps on your machine</h3>
+			<p>
+				The plugin&apos;s hooks write only the files below, all on your machine.
+				The plugin does not store your operating system user name. The two MCP
+				options, <code>mcp_output_redaction</code> and{" "}
+				<code>mcp_keep_secret_results</code>, are off by default: with the first
+				off, the MCP hook exits before it reads any MCP tool output. You can turn
+				them on in Claude Code&apos;s <code>/config</code> panel.
+			</p>
 			<ul>
-				<li>
-					Hook timing rows (hook name, duration, verdict) in{" "}
-					<code>~/.claude/analytics/hook-timing.jsonl</code>, and a per session
-					list of which hooks ran under <code>.claude/memory/sessions/</code> of
-					your project.
-				</li>
-				<li>
-					When a secret is masked in tool output, the pattern name and a
-					count (never the secret) in{" "}
-					<code>.claude/state/secret-audit.jsonl</code>.
-				</li>
-				<li>
-					One row per MCP result that was redacted or truncated. When a
-					truncated result carries a credential, the full text is kept in an
-					owner only file in the session temp folder.
-				</li>
-				<li>
-					A debug log of the hooks under <code>~/.claude/logs/</code>.
-				</li>
+				{PLUGIN_LOCAL_FILES.files.map((f) => (
+					<li key={f.path}>
+						<code>{f.path}</code>: {f.contents} <strong>When:</strong> {f.when}{" "}
+						<strong>How long:</strong> {f.lifetime}
+					</li>
+				))}
 			</ul>
-			<p>To remove it, disable the plugin and delete those files.</p>
+			<p>To remove them, disable the plugin and delete those files.</p>
 
 			<h3>What reaches the network</h3>
 			<p>
