@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>/ask streaming: the NLWeb v0.55 envelope</title>
-<meta name="description" content="Toggle a failing search and the old stream to compare /ask SSE events before and after the NLWeb v0.55 envelope.">
+<meta name="description" content="Pick a request (plain, summarize, no matches, failing search) and compare the /ask SSE events before and after the NLWeb v0.55 envelope.">
 <style>
 body{margin:0;background:#0f1115;color:#e8eaf0;font:15px/1.6 system-ui,sans-serif}
 main{max-width:860px;margin:0 auto;padding:28px 20px 60px}
@@ -21,20 +21,38 @@ label{display:block;margin:8px 0 4px;color:#9aa3b2}
 <h1>/ask streaming: the NLWeb v0.55 envelope</h1>
 <p class="sub">PR #5779. Every SSE event from /ask now carries _meta with a v0.55 response_type and version. The old fields stay, so current consumers keep working.</p>
 <div class="card">
-  <label><input type="checkbox" id="fail" style="width:auto"> Make the docs search throw mid-stream</label>
+  <label for="case">Request</label>
+  <select id="case">
+    <option value="ok">GET /ask?query=hooks&amp;streaming=true</option>
+    <option value="mode">same, with mode=summarize (or prefer.mode "list, summarize")</option>
+    <option value="empty">GET /ask?query=photosynthesis&amp;streaming=true (no matches)</option>
+    <option value="throw">same as the first, but the docs search throws</option>
+  </select>
   <label><input type="checkbox" id="old" style="width:auto"> Show the stream before this PR</label>
   <pre id="out"></pre>
 </div>
 <script>
-const NEW=f=>['event: start\ndata: {"_meta":{"response_type":"answer","version":"0.55","streaming":true,"mode":"list"},"query_id":"q1","query":"hooks"}',
- ...(f?['event: error\ndata: {"_meta":{"response_type":"failure","version":"0.55","streaming":true,"mode":"list"},"error":{"code":"INTERNAL_ERROR","message":"The docs search failed."}}']:
- ['event: result\ndata: {"_meta":{...},"index":0,"item":{"name":"Hooks overview",...},"title":"Hooks overview","url":"/docs/hooks",...}',
-  'event: result\ndata: {"_meta":{...},"index":1,"item":{...},...}']),
- 'event: complete\ndata: {"_meta":{"response_type":"answer","version":"0.55","streaming":true,"mode":"list"},"query_id":"q1","count":'+(f?0:2)+'}'];
-const OLD=['event: start\ndata: {"query_id":"q1","query":"hooks","_meta":{"response_type":"list","version":"0.1"}}',
- 'event: result\ndata: {"title":"Hooks overview","url":"/docs/hooks","name":"Hooks overview",...}',
- 'event: complete\ndata: {"count":2}','(a thrown search ended the request with no error event)'];
-function go(){const o=document.getElementById('old').checked,f=document.getElementById('fail').checked;document.getElementById('out').textContent=(o?OLD:NEW(f)).join('\n\n');}
-['fail','old'].forEach(i=>document.getElementById(i).onchange=go);go();
+const M=(t)=>'"_meta":{"response_type":"'+t+'","version":"0.55","streaming":true,"mode":"list"}';
+const start='event: start\ndata: {'+M('answer')+',"query_id":"q1","query":"hooks"}';
+const results=['event: result\ndata: {'+M('answer')+',"index":0,"item":{"name":"Hooks overview",...},"title":"Hooks overview","url":"/docs/hooks",...}',
+ 'event: result\ndata: {'+M('answer')+',"index":1,"item":{...},...}'];
+const err=(c,m)=>'event: error\ndata: {'+M('failure')+',"error":{"code":"'+c+'","message":"'+m+'"}}';
+const done=(t,n)=>'event: complete\ndata: {'+M(t)+',"query_id":"q1","count":'+n+'}';
+const NEW={
+ ok:[start,...results,done('answer',2)],
+ mode:[start,err('UNSUPPORTED_MODE','Mode summarize is not supported; streaming list results instead.'),...results,done('answer',2)],
+ empty:[start,err('NO_RESULTS','No documentation matched the query.'),done('failure',0)],
+ throw:[start,err('INTERNAL_ERROR','The docs search failed.'),done('failure',0)],
+};
+const os='event: start\ndata: {"query_id":"q1","query":"hooks","_meta":{"response_type":"list","version":"0.1"}}';
+const or='event: result\ndata: {"title":"Hooks overview","url":"/docs/hooks","name":"Hooks overview",...}';
+const OLD={
+ ok:[os,or,'event: complete\ndata: {"count":2}'],
+ mode:[os.replace('"list"','"summarize"'),or,'event: complete\ndata: {"count":2}','(the summarize label changed; the results did not, and nothing said so)'],
+ empty:[os,'event: complete\ndata: {"count":0}','(no NO_RESULTS; an empty answer)'],
+ throw:['(the search ran before the stream opened, so the request failed with no SSE events at all)'],
+};
+function go(){const o=document.getElementById('old').checked,c=document.getElementById('case').value;document.getElementById('out').textContent=(o?OLD:NEW)[c].join('\n\n');}
+['case','old'].forEach(i=>document.getElementById(i).onchange=go);go();
 </script>
 </main></body></html>
