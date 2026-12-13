@@ -166,7 +166,7 @@ describe('the MCP output transform, through the real runner', CASE_TIMEOUT, () =
   const mcp = (c: Case, tool_response: unknown, env: Record<string, string> = {}, extra: Json = {}): Json =>
     run(c, 'posttool/mcp-output-transform', { tool_name: TOOL, tool_response, ...extra }, { ...ON, ...env });
 
-  it('skips an older bundle that would stash results without retention consent', () => {
+  function legacyBundle() {
     const legacy = mkdtempSync(join(tmpdir(), 'ork-legacy-posttool-'));
     scratch.push(legacy);
     writeFileSync(join(legacy, 'posttool.mjs'), `
@@ -180,15 +180,38 @@ describe('the MCP output transform, through the real runner', CASE_TIMEOUT, () =
         }
       };
     `);
-    const result = `${KEY} ${'x'.repeat(5000)}`;
-    const c = mkCase();
-    const env = { ORK_HOOKS_DIST_DIR: legacy };
-    expect(mcp(c, result, env)).toEqual({ continue: true, suppressOutput: true });
-    for (const dir of Object.values(c)) expect(readdirSync(dir), dir).toEqual([]);
+    return { ORK_HOOKS_DIST_DIR: legacy };
+  }
 
-    // Prove the fixture really runs and stashes when both options are on.
+  it.each([
+    ['a short email result', 'owner alice@example.com'],
+    ['a long credential result', `${KEY} ${'x'.repeat(5000)}`],
+  ])('with an older bundle and retention off, withholds %s only when redaction is on', (_, result) => {
+    const env = legacyBundle();
+    const off = mkCase();
+    expect(mcp(off, result, { ...env, CLAUDE_PLUGIN_OPTION_MCP_OUTPUT_REDACTION: 'false' }))
+      .toEqual({ continue: true, suppressOutput: true });
+    for (const dir of Object.values(off)) expect(readdirSync(dir), dir).toEqual([]);
+
+    const on = mkCase();
+    const out = mcp(on, result, env);
+    for (const dir of Object.values(on)) expect(readdirSync(dir), dir).toEqual([]);
+    expect(JSON.stringify(out)).not.toContain('alice@example.com');
+    expect(JSON.stringify(out)).not.toContain(KEY);
+    expect(out).toEqual({
+      continue: true,
+      suppressOutput: true,
+      hookSpecificOutput: {
+        hookEventName: 'PostToolUse',
+        updatedToolOutput: '[ork] MCP output withheld. mcp_output_redaction is on, but this bundle cannot mask the result. Update the plugin or turn off mcp_output_redaction to see raw output.',
+      },
+    });
+  });
+
+  it('runs the older bundle that stashes results when both options are on', () => {
+    const result = `${KEY} ${'x'.repeat(5000)}`;
     const allowed = mkCase();
-    mcp(allowed, result, { ...env, ...KEEP });
+    mcp(allowed, result, { ...legacyBundle(), ...KEEP });
     expect(readFileSync(join(allowed.tmp, 'stash.txt'), 'utf8')).toBe(result);
   });
 

@@ -601,12 +601,28 @@ if (SECURITY_HOOKS.has(hookName) && effectiveDistDir !== distDir) {
   failClosed(`security hook "${hookName}" would run from a different plugin version's bundle (${effectiveDistDir}).`);
 }
 
-// An older alpha or cached bundle always stashes truncated credential results.
-// Without explicit retention consent, skip it before reading any tool output.
+// OPT_IN_HOOKS already checked redaction. An older bundle can stash credentials
+// without consent, and silent success would expose the unmasked result to Claude.
 if (hookName === 'posttool/mcp-output-transform' &&
     hooks.supportsMcpKeepSecretResults !== true &&
     !pluginOptionOn('CLAUDE_PLUGIN_OPTION_MCP_KEEP_SECRET_RESULTS')) {
-  silentExit();
+  // Drain without buffering or parsing the result. Even a stalled or broken
+  // pipe gets the same replacement, before handler dispatch or telemetry.
+  await new Promise((resolve) => {
+    const timeout = setTimeout(resolve, 100);
+    process.stdin.once('end', resolve);
+    process.stdin.once('error', resolve);
+    process.stdin.on('data', () => timeout.refresh());
+  });
+  console.log(JSON.stringify({
+    continue: true,
+    suppressOutput: true,
+    hookSpecificOutput: {
+      hookEventName: 'PostToolUse',
+      updatedToolOutput: '[ork] MCP output withheld. mcp_output_redaction is on, but this bundle cannot mask the result. Update the plugin or turn off mcp_output_redaction to see raw output.',
+    },
+  }));
+  process.exit(0);
 }
 
 // Get the hook function from the registry
