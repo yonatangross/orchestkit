@@ -319,7 +319,8 @@ function extractSkillMetadata(skillName, skillPath) {
     return null;
   }
 
-  const content = fs.readFileSync(skillMdPath, 'utf-8');
+  const raw = fs.readFileSync(skillMdPath);
+  const content = raw.toString('utf-8');
   const { frontmatter, body } = parseYamlFrontmatter(content);
 
   // Scan folder structure
@@ -329,10 +330,11 @@ function extractSkillMetadata(skillName, skillPath) {
   const truncatedBody = body.trim().slice(0, 3000);
   const bodyTruncated = body.trim().length > 3000;
 
-  // SHA-256 of the canonical SKILL.md bytes — published in the agent-skills
-  // discovery index (/.well-known/agent-skills/index.json) so agents can verify
-  // the skill they fetch matches what we advertise.
-  const sha256 = crypto.createHash('sha256').update(content).digest('hex');
+  // SHA-256 of the raw SKILL.md bytes (the Buffer, not a re-encoded string).
+  // The agent-skills index advertises it for the SKILL.md the site serves from
+  // src/skills at build time (docs/site/app/agent-skill-files); enforced by
+  // docs/site/__tests__/agent-skills-digest.test.ts.
+  const sha256 = crypto.createHash('sha256').update(raw).digest('hex');
 
   return {
     name: frontmatter.name || skillName,

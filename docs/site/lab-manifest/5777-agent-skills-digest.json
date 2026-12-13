@@ -1,0 +1,13 @@
+{
+  "slug": "5777-agent-skills-digest",
+  "source": "docs/fix--agent-skills-digest-served-bytes/index.html",
+  "title": "Agent-skills digest: served bytes vs advertised digest",
+  "description": "Change one byte of a SKILL.md and watch the advertised digest stop matching; the fix serves the bytes from the same deploy that hashes them.",
+  "tags": [
+    "agent-readiness",
+    "agent-skills",
+    "digest",
+    "5777"
+  ],
+  "date": "2026-12-13"
+}
