@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agent-skills digest: served bytes vs advertised digest</title>
+<meta name="description" content="Change one byte of a SKILL.md and watch the advertised digest stop matching; the fix serves the bytes from the same deploy that hashes them.">
+<style>
+body{margin:0;background:#0f1115;color:#e8eaf0;font:15px/1.6 system-ui,sans-serif}
+main{max-width:860px;margin:0 auto;padding:28px 20px 60px}
+h1{font-size:24px;margin:0 0 6px}p.sub{color:#9aa3b2;margin:0 0 20px}
+.card{background:#171a21;border:1px solid #2a2f3a;border-radius:10px;padding:16px 18px;margin:0 0 16px}
+textarea,pre,select,input{width:100%;box-sizing:border-box;background:#0b0d12;color:#e8eaf0;border:1px solid #2a2f3a;border-radius:8px;padding:10px;font:13px ui-monospace,Menlo,monospace}
+pre{white-space:pre-wrap;overflow:auto;margin:8px 0 0}
+.ok{color:#3ccf8e}.bad{color:#ef6461}.mute{color:#9aa3b2}
+button{background:#7aa2ff;color:#0b0d12;border:0;border-radius:6px;padding:6px 12px;cursor:pointer;font-weight:600}
+label{display:block;margin:8px 0 4px;color:#9aa3b2}
+</style>
+</head>
+<body><main>
+<h1>Agent-skills digest: served bytes vs advertised digest</h1>
+<p class="sub">PR #5777. The index used to point at GitHub raw/main while the digest came from the release build, so any skill edit on main after a release made the live digest wrong. Now each SKILL.md is served by the same deploy that hashes it.</p>
+<div class="card">
+  <label for="mode">Where the index url points</label>
+  <select id="mode">
+    <option value="old">Before: raw/main on GitHub (moves after the release)</option>
+    <option value="new" selected>After: /.well-known/agent-skills/&lt;name&gt;/SKILL.md on the same deploy</option>
+  </select>
+  <label for="src">SKILL.md at build time (the deploy hashes these bytes)</label>
+  <textarea id="src" rows="5">---
+name: analytics
+description: Local OrchestKit usage analytics.
+---
+# analytics</textarea>
+  <label for="main">SKILL.md on main now (edit it, as #5760 did after v11.1.0)</label>
+  <textarea id="main" rows="5">---
+name: analytics
+description: Local OrchestKit usage analytics: agent and skill frequency.
+---
+# analytics</textarea>
+  <pre id="out"></pre>
+</div>
+<p class="mute">The digest is SHA-256 over the exact bytes, computed in your browser with Web Crypto. The test in the PR does the same against every file under public/.</p>
+<script>
+const hex=async s=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s)))].map(b=>b.toString(16).padStart(2,'0')).join('');
+async function run(){
+  const build=document.getElementById('src').value, main=document.getElementById('main').value, mode=document.getElementById('mode').value;
+  const advertised=await hex(build), served=await hex(mode==='old'?main:build);
+  const ok=advertised===served;
+  document.getElementById('out').innerHTML='advertised digest: sha256:'+advertised.slice(0,16)+'...\nfetched bytes:     sha256:'+served.slice(0,16)+'...\n<span class="'+(ok?'ok':'bad')+'">'+(ok?'MATCH: the agent can verify the skill':'MISMATCH: the scan reports digest drift')+'</span>';
+}
+['src','main','mode'].forEach(id=>document.getElementById(id).addEventListener('input',run));run();
+</script>
+</main></body></html>

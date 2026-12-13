@@ -127,13 +127,15 @@ describe("llms.txt advertised surfaces", () => {
 		expect(txt).toContain("/llms-full.txt");
 	});
 
-	// orank 2026-10-21: the sandbox / test mode page and both draft-spec MCP
-	// server cards are reachable from llms.txt.
-	it("links the sandbox and test mode page and both draft server cards", async () => {
+	// Both draft-spec MCP server cards are reachable from llms.txt. Ora scan
+	// 2026-12-13: there is no sandbox, so llms.txt says so instead of
+	// advertising a "sandbox / test mode"; the try-it-safely page stays linked.
+	it("says there is no sandbox and links both draft server cards", async () => {
 		const txt = await body(getLlmsTxt());
+		expect(txt).toContain("There is no sandbox or test environment.");
 		expect(txt).toContain("https://orchestkit.dev/docs/getting-started/sandbox");
-		expect(txt).toMatch(/sandbox \/ test mode/);
-		expect(txt).toContain("(/docs/getting-started/sandbox): Sandbox and test mode.");
+		expect(txt).not.toMatch(/sandbox \/ test mode/);
+		expect(txt).not.toContain("Sandbox and test mode");
 		expect(txt).toContain("(/api/mcp/server-card)");
 		expect(txt).toContain("(/api/mcp/actions/server-card)");
 	});

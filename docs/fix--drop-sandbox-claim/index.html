@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>No sandbox: what each surface now says</title>
+<meta name="description" content="Pick a surface to see the sandbox claim it made before and the plain statement it makes now.">
+<style>
+body{margin:0;background:#0f1115;color:#e8eaf0;font:15px/1.6 system-ui,sans-serif}
+main{max-width:860px;margin:0 auto;padding:28px 20px 60px}
+h1{font-size:24px;margin:0 0 6px}p.sub{color:#9aa3b2;margin:0 0 20px}
+.card{background:#171a21;border:1px solid #2a2f3a;border-radius:10px;padding:16px 18px;margin:0 0 16px}
+textarea,pre,select,input{width:100%;box-sizing:border-box;background:#0b0d12;color:#e8eaf0;border:1px solid #2a2f3a;border-radius:8px;padding:10px;font:13px ui-monospace,Menlo,monospace}
+pre{white-space:pre-wrap;overflow:auto;margin:8px 0 0}
+.ok{color:#3ccf8e}.bad{color:#ef6461}.mute{color:#9aa3b2}
+button{background:#7aa2ff;color:#0b0d12;border:0;border-radius:6px;padding:6px 12px;cursor:pointer;font-weight:600}
+label{display:block;margin:8px 0 4px;color:#9aa3b2}
+</style>
+</head>
+<body><main>
+<h1>No sandbox: what each surface now says</h1>
+<p class="sub">PR #5781. OrchestKit has no sandbox host, test environment or dry_run flag. Three surfaces advertised one; each now says what is true.</p>
+<div class="card">
+  <label for="s">Pick a surface</label>
+  <select id="s">
+    <option value="dev">/developers.md</option>
+    <option value="llms">/llms.txt</option>
+    <option value="cat">/.well-known/ai-catalog.json</option>
+    <option value="page">/docs/getting-started/sandbox</option>
+  </select>
+  <label>Before</label><pre id="b" class="bad"></pre>
+  <label>After</label><pre id="a" class="ok"></pre>
+</div>
+<script>
+const D={
+ dev:['- OrchestKit sandbox and test mode: How agents try OrchestKit with no side effects ...','(entry removed: no sandbox to list)'],
+ llms:['- To test without side effects (sandbox / test mode): every hosted tool is read-only, so production is the test mode ...','- There is no sandbox or test environment. The hosted tools are read-only, so a call against production changes nothing. How to try OrchestKit safely: .../docs/getting-started/sandbox'],
+ cat:['tags: ["mcp", "actions", "read-only", "sandbox"]','tags: ["mcp", "actions", "read-only"]'],
+ page:['title: OrchestKit Sandbox and Test Mode: Try It Safely\n## Test mode for agents','title: Try OrchestKit Safely\n## There is no sandbox']
+};
+const s=document.getElementById('s');const go=()=>{b.textContent=D[s.value][0];a.textContent=D[s.value][1];};s.onchange=go;go();
+</script>
+</main></body></html>

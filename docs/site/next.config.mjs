@@ -84,6 +84,13 @@ const config = {
 			destination: "/api/well-known/agent-skills",
 		},
 		{
+			// The skill files the index links to (SKILL.md and its references),
+			// prerendered from src/skills by app/agent-skill-files. Two segments
+			// minimum, so index.json above never matches.
+			source: "/.well-known/agent-skills/:name/:path+",
+			destination: "/agent-skill-files/:name/:path+",
+		},
+		{
 			source: "/.well-known/api-catalog",
 			destination: "/api/well-known/api-catalog",
 		},
@@ -297,6 +304,18 @@ const config = {
 						"frame-ancestors 'none'",
 					].join("; "),
 				},
+			],
+		},
+		{
+			// Skill files the agent-skills index links to (app/agent-skill-files).
+			// They are data for agents, not pages: a skill's HTML template must
+			// never run on this origin, so every file is served sandboxed with no
+			// allowed sources, besides being typed text/plain. Two segments
+			// minimum, so index.json keeps the global headers.
+			source: "/.well-known/agent-skills/:name/:path+",
+			headers: [
+				{ key: "X-Robots-Tag", value: "noindex" },
+				{ key: "Content-Security-Policy", value: "sandbox; default-src 'none'" },
 			],
 		},
 		{

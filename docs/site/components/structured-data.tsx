@@ -23,7 +23,7 @@ const YONYON_ORG_ID = `${YONYON.apex}/#organization`;
 // Code; Cursor, Codex and five more hosts load the parts their formats support.
 const SUMMARY = `OrchestKit is a free, open-source library of skills and agents for AI coding agents: Claude Code, Cursor, Codex and five more hosts. On Claude Code it is one plugin with ${COUNTS.skills} skills, ${COUNTS.agents} agents, and ${COUNTS.hooks} lifecycle hooks with built-in security patterns and quality gates.`;
 
-type JsonLdNode = Record<string, unknown>;
+export type JsonLdNode = Record<string, unknown>;
 
 function JsonLd({ data }: { data: JsonLdNode }) {
 	return (

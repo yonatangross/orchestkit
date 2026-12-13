@@ -1,0 +1,13 @@
+{
+  "slug": "5778-schema-feeds",
+  "source": "docs/feat--schema-feeds/index.html",
+  "title": "Schema Feeds: what the schema map lists",
+  "description": "Pick a feed listed in the new sitemap-format Schema Map and see the schema.org JSON Lines it serves, built by the same functions the pages render with.",
+  "tags": [
+    "agent-readiness",
+    "nlweb",
+    "schema-feeds",
+    "5778"
+  ],
+  "date": "2026-12-13"
+}

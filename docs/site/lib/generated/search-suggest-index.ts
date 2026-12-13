@@ -414,7 +414,7 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "Background Agent Limitation",
       "OrchestKit Docs MCP Server",
       "OrchestKit Actions MCP Server",
-      "Sandbox and Dry-Run Mode",
+      "No Sandbox or Dry-Run Mode",
       "Next Steps"
     ]
   },
@@ -638,9 +638,9 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
   },
   {
     "url": "/docs/getting-started/sandbox",
-    "title": "OrchestKit Sandbox and Test Mode: Try It Safely",
+    "title": "Try OrchestKit Safely",
     "headings": [
-      "Test mode for agents",
+      "There is no sandbox",
       "1. Read-only hosted tools (no install)",
       "2. Plan an install without running it",
       "3. Exercise the plugin in a throwaway project",

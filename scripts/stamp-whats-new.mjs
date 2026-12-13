@@ -23,7 +23,7 @@
 //   WHATS_NEW_BULLETS  max bullets per release before "+N more" (default 5)
 // =============================================================================
 
-import { readFileSync, writeFileSync } from "node:fs";
+import { readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -39,13 +39,13 @@ const README = join(ROOT, "README.md");
 
 const N = Number(process.env.WHATS_NEW_COUNT || 8);
 const MAX_BULLETS = Number(process.env.WHATS_NEW_BULLETS || 5);
-const START = "<!--ork:whats-new-->";
-const END = "<!--/ork-->";
+export const START = "<!--ork:whats-new-->";
+export const END = "<!--/ork-->";
 
 // ── Parse CHANGELOG into release blocks ─────────────────────────────────────
 
 /** @returns {{version:string,url:string,date:string,bullets:string[]}[]} */
-function parseChangelog(text) {
+export function parseChangelog(text) {
   const lines = text.split("\n");
   // A release header: ## [8.84.5](compare-url) (2026-07-22)
   //
@@ -96,7 +96,7 @@ function cleanBullet(line) {
 
 // ── Render the block ────────────────────────────────────────────────────────
 
-function render(blocks) {
+export function render(blocks) {
   const shown = blocks.slice(0, N);
   const out = [
     "<!-- AUTO-GENERATED from CHANGELOG.md by scripts/stamp-whats-new.mjs — do not hand-edit between the ork:whats-new markers. -->",
@@ -135,28 +135,49 @@ function splice(readme, inner) {
   return readme.slice(0, s + START.length) + "\n" + inner + "\n" + readme.slice(e);
 }
 
-// ── Main ────────────────────────────────────────────────────────────────────
-
-const check = process.argv.includes("--check");
-const blocks = parseChangelog(readFileSync(CHANGELOG, "utf8"));
-if (blocks.length === 0) {
-  console.error("stamp-whats-new: no release blocks parsed from CHANGELOG.md");
-  process.exit(1);
+/**
+ * The exact README text this script writes for a CHANGELOG: the opener, the rendered block and
+ * the closer. scripts/check-docs-facts.mjs exempts README.md only where this string appears
+ * byte for byte, so a hand-made region between look-alike markers is never exempt.
+ * Returns null when no release parses.
+ * @param {string} changelogText
+ */
+export function generatedBlock(changelogText) {
+  const blocks = parseChangelog(changelogText);
+  return blocks.length ? `${START}\n${render(blocks)}\n${END}` : null;
 }
-const readme = readFileSync(README, "utf8");
-const next = splice(readme, render(blocks));
 
-if (check) {
-  if (next !== readme) {
-    console.error(
-      "STALE: README 'What's New' is out of date with CHANGELOG.md.\n" +
-        "Run 'node scripts/stamp-whats-new.mjs' (or 'npm run build') to fix.",
-    );
+// ── Main ────────────────────────────────────────────────────────────────────
+// Imported (by the docs-facts gate) it only exports; run directly it stamps or checks. It stays
+// one self-contained file because release-please.yml copies it out of main and runs the copy.
+
+function main() {
+  const check = process.argv.includes("--check");
+  const blocks = parseChangelog(readFileSync(CHANGELOG, "utf8"));
+  if (blocks.length === 0) {
+    console.error("stamp-whats-new: no release blocks parsed from CHANGELOG.md");
     process.exit(1);
   }
-  console.log(`What's New up to date (top ${Math.min(N, blocks.length)} of ${blocks.length} releases).`);
-  process.exit(0);
+  const readme = readFileSync(README, "utf8");
+  const next = splice(readme, render(blocks));
+
+  if (check) {
+    if (next !== readme) {
+      console.error(
+        "STALE: README 'What's New' is out of date with CHANGELOG.md.\n" +
+          "Run 'node scripts/stamp-whats-new.mjs' (or 'npm run build') to fix.",
+      );
+      process.exit(1);
+    }
+    console.log(`What's New up to date (top ${Math.min(N, blocks.length)} of ${blocks.length} releases).`);
+    process.exit(0);
+  }
+
+  writeFileSync(README, next);
+  console.log(`Stamped What's New: top ${Math.min(N, blocks.length)} of ${blocks.length} releases (through v${blocks[0].version}).`);
 }
 
-writeFileSync(README, next);
-console.log(`Stamped What's New: top ${Math.min(N, blocks.length)} of ${blocks.length} releases (through v${blocks[0].version}).`);
+// Real paths on both sides: release-please.yml runs a copy under $RUNNER_TEMP, and a symlinked
+// temp dir (macOS /tmp) would otherwise make the direct run look like an import and do nothing.
+const invokedAs = process.argv[1] ? realpathSync(process.argv[1]) : "";
+if (invokedAs === realpathSync(fileURLToPath(import.meta.url))) main();

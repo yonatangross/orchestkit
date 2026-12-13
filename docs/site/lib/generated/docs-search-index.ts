@@ -242,8 +242,8 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
   },
   {
     "url": "/docs/getting-started/sandbox",
-    "title": "OrchestKit Sandbox and Test Mode: Try It Safely",
-    "description": "Exercise OrchestKit without touching real data: read-only hosted tools (every call is a dry run), a dry-run install plan, and a throwaway local project."
+    "title": "Try OrchestKit Safely",
+    "description": "There is no OrchestKit sandbox. Evaluate it without touching real data: read-only hosted tools, an install plan that executes nothing, and a throwaway local project."
   },
   {
     "url": "/docs/getting-started/skills-sh",

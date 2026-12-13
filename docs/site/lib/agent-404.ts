@@ -58,6 +58,8 @@ export const SERVED_EXACT: ReadonlySet<string> = new Set([
 	"/llms-full.txt",
 	"/rss.xml",
 	"/schema-map.xml",
+	"/feeds/site.jsonl",
+	"/feeds/docs.jsonl",
 	"/robots.txt",
 	"/sitemap.xml",
 	"/opengraph-image",
@@ -112,6 +114,10 @@ export const SERVED_PREFIXES: readonly string[] = [
 	// still loads (it has an extension), leaving a site that looks instrumented
 	// and records nothing.
 	"/ingest",
+	// Skill files the agent-skills index links to (rewritten to
+	// app/agent-skill-files). A `.md` path would otherwise get the JSON 404
+	// here, before the rewrite reaches the route.
+	"/.well-known/agent-skills",
 ];
 
 export function isServedPath(pathname: string): boolean {

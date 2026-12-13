@@ -94,7 +94,7 @@ const COPY = [
   'bin/count-hooks.sh', 'src/agents', 'src/skills', 'src/hooks/hooks.json', 'manifests/ork.json',
   'shared/cc-support.json', 'package.json', 'plugins/ork/hooks/hooks.json',
   'docs/site/content/docs', 'docs/site/lib/generated/site-facts.ts', 'README.md',
-  'configs/docs-facts-baseline.json', '.claude-plugin/marketplace.json',
+  'configs/docs-facts-baseline.json', '.claude-plugin/marketplace.json', 'CHANGELOG.md',
 ];
 const at = (rel) => join(SCRATCH, rel);
 const edit = (rel, fn) => writeFileSync(at(rel), fn(readFileSync(at(rel), 'utf8')));
@@ -114,6 +114,8 @@ function expectGate(label, wantRc, mustSay) {
 }
 
 const OVERVIEW = 'docs/site/content/docs/agents/overview.mdx';
+const siteFacts = createRequire(import.meta.url)(join(ROOT, 'scripts/lib/site-facts.js'));
+const flatNow = siteFacts.flatFacts(siteFacts.computeFacts(ROOT));
 const MATRIX = 'src/skills/doctor/references/mcp-version-matrix.md';
 try {
   fresh();
@@ -164,6 +166,134 @@ try {
   fresh();
   edit('README.md', (t) => t.replace(/<!--ork:mcpGrant\.context7-->\d+<!--\/ork-->/, '<!--ork:mcpGrant.context7-->22<!--/ork-->'));
   expectGate('README marker with a stale value fails', 1, 'marker "mcpGrant.context7" says 22');
+
+  // The README What's New block is written by scripts/stamp-whats-new.mjs from CHANGELOG.md:
+  // its counts are release history. The gate exempts it only as the exact text the stamper
+  // renders from the tree's CHANGELOG, found once. So a history line gets in the way a real one
+  // does (a CHANGELOG release, then the real stamper), and every hand-made or forged region
+  // between look-alike markers, on README or anywhere else, must be scanned.
+  const WN = '<!--ork:whats-new-->';
+  const BULLET = '**skills:** cut the catalog to 35 skills (merge 9, remove 7)';
+  const HISTORY = `- ${BULLET}`;
+  const LIVE = 'OrchestKit ships 999 skills today.';
+  const FLOOR = 'Requires Claude Code 2.1.1 or later.';
+  const STAMPER = join(ROOT, 'scripts/stamp-whats-new.mjs');
+  const inBlock = (line) => (t) => t.replace(WN, `${WN}\n${line}`);
+  // A new top release in the scratch CHANGELOG, stamped into the scratch README.
+  function release(...bullets) {
+    edit('CHANGELOG.md', (t) => t.replace(/^## \[/m, `## [99.0.0](https://example.invalid/v99) (2026-12-31)\n\n### Features\n\n${bullets.map((b) => `* ${b}`).join('\n')}\n\n## [`));
+    const r = spawnSync('node', [STAMPER], { encoding: 'utf8', env: { ...process.env, WHATS_NEW_ROOT: SCRATCH } });
+    const readme = readFileSync(at('README.md'), 'utf8');
+    if (r.status !== 0 || !bullets.every((b) => readme.includes(`- ${b}`))) bad('whats-new: the stamper did not write the release into README', `${r.stdout}${r.stderr}`);
+  }
+
+  // Paired: history outside the block fails; the same line stamped from CHANGELOG passes.
+  fresh();
+  edit('README.md', (t) => `${t}\n${HISTORY}\n`);
+  expectGate('whats-new: a changelog count outside the block fails', 1, 'hand-typed count "35 skills"');
+  fresh();
+  release(BULLET);
+  expectGate('whats-new: the same count stamped from CHANGELOG passes', 0, 'check-docs-facts: OK');
+  fresh();
+  edit('README.md', (t) => `${t}\n${FLOOR}\n`);
+  expectGate('whats-new: a stale CC floor outside the block fails', 1, 'supported floor');
+  fresh();
+  release(FLOOR);
+  expectGate('whats-new: the same floor line stamped from CHANGELOG passes (prose scan exempt too)', 0, 'check-docs-facts: OK');
+
+  // The block must be the generator's text, byte for byte, exactly once.
+  fresh();
+  release(BULLET);
+  edit('README.md', (t) => t.replace('remove 7)', 'remove 8)'));
+  expectGate('whats-new: a block one character off the generated text is scanned', 1, 'hand-typed count "35 skills"');
+  fresh();
+  edit('README.md', inBlock(HISTORY));
+  expectGate('whats-new: a line hand-added inside the markers is scanned', 1, 'hand-typed count "35 skills"');
+  fresh();
+  release(BULLET);
+  edit('README.md', (t) => `${t}\n${t.slice(t.indexOf(WN), t.indexOf('<!--/ork-->', t.indexOf(WN)) + 11)}\n`);
+  expectGate('whats-new: the generated block appearing twice is scanned', 1, 'hand-typed count "35 skills"');
+  fresh();
+  release(BULLET);
+  rmSync(at('CHANGELOG.md'));
+  expectGate('whats-new: with no CHANGELOG.md nothing is exempt', 1, 'hand-typed count "35 skills"');
+
+  // Forged markers exempt nothing (round 2 repros, with the real opener removed so the forgery
+  // is the only one in the file), and neither do the round 1 shapes.
+  fresh();
+  edit('README.md', (t) => `${t.replace(WN, '')}\n    ${WN}\n${LIVE}\n${FLOOR}\n<!--/ork-->\n`);
+  expectGate('whats-new: an opener indented four spaces hides no live count', 1, '999 skills');
+  fresh();
+  edit('README.md', (t) => `${t.replace(WN, '')}\n    ${WN}\n${FLOOR}\n<!--/ork-->\n`);
+  expectGate('whats-new: an opener indented four spaces hides no stale floor', 1, 'supported floor');
+  fresh();
+  edit('README.md', (t) => `${t.replace(WN, '')}\n<!--\n${WN}\n-->\n${LIVE}\n<!--/ork-->\n`);
+  expectGate('whats-new: an opener inside an HTML comment hides no live count', 1, '999 skills');
+  fresh();
+  edit('README.md', (t) => `${t.replace(WN, '')}\n<!--\n${WN}\n-->\n${FLOOR}\n<!--/ork-->\n`);
+  expectGate('whats-new: an opener inside an HTML comment hides no stale floor', 1, 'supported floor');
+  fresh();
+  edit('README.md', (t) => `${t.replace(WN, `\`\`\`\n${WN}\n\`\`\`\n\n${WN}`)}\n${LIVE}\n`);
+  expectGate('whats-new: a fenced opener before the real block hides no live count', 1, '999 skills');
+  fresh();
+  edit('README.md', (t) => `${t.replace(WN, '')}\n${WN}\n${HISTORY}\n`);
+  expectGate('whats-new: an unclosed block at EOF is scanned', 1, 'hand-typed count "35 skills"');
+
+  // No markdown parsing: fences near the real block change nothing (round 2 regression).
+  fresh();
+  release(BULLET);
+  edit('README.md', (t) => t.replace(WN, `~~~markdown\n\`\`\`bash\n~~~\n\n${WN}`));
+  expectGate('whats-new: a backtick line inside a tilde example above the block still exempts it', 0, 'check-docs-facts: OK');
+
+  // Round 3 repro: the file is scanned unchanged, so a fence run glued to the real closer opens
+  // nothing new, and a live count after it is caught. Text sharing the block's first or last
+  // line is not whole-line, so the block gets no exemption at all.
+  const CLOSER = '<!--/ork-->';
+  const afterCloser = (suffix, tail) => (t) => {
+    const s = t.indexOf(WN);
+    const e = t.indexOf(CLOSER, s) + CLOSER.length;
+    return `${t.slice(0, e)}${suffix}${t.slice(e)}${tail}`;
+  };
+  for (const run of ['~~~', '```']) {
+    fresh();
+    release(BULLET);
+    edit('README.md', afterCloser(run, `\n\n${LIVE}\n`));
+    expectGate(`whats-new: ${run} glued to the closing marker hides no live count after it`, 1, '999 skills');
+  }
+  fresh();
+  edit('README.md', afterCloser(` ${LIVE}`, ''));
+  expectGate('whats-new: a live count on the closing marker line is caught', 1, '999 skills');
+  fresh();
+  edit('README.md', (t) => t.replace(WN, `${LIVE} ${WN}`));
+  expectGate('whats-new: a live count on the opening marker line is caught', 1, '999 skills');
+
+  // A Windows checkout (core.autocrlf=true) holds README.md and CHANGELOG.md with CRLF; the
+  // render is LF. The stamped block must still be exempt, and a live count still caught.
+  const crlf = (t) => t.replace(/\r?\n/g, '\r\n');
+  fresh();
+  release(BULLET);
+  edit('README.md', crlf);
+  edit('CHANGELOG.md', crlf);
+  expectGate('whats-new: CRLF README and CHANGELOG still exempt the stamped block', 0, 'check-docs-facts: OK');
+  fresh();
+  release(BULLET);
+  edit('README.md', (t) => crlf(`${t}\n${LIVE}\n`));
+  edit('CHANGELOG.md', crlf);
+  expectGate('whats-new: a CRLF README still fails a live count outside the block', 1, '999 skills');
+
+  // README.md only: the exact generated block pasted into an MDX page is scanned there.
+  fresh();
+  release(BULLET);
+  {
+    const readme = readFileSync(at('README.md'), 'utf8');
+    const s = readme.indexOf(WN);
+    const block = readme.slice(s, readme.indexOf('<!--/ork-->', s) + 11);
+    edit(OVERVIEW, (t) => `${t}\n${block}\n`);
+  }
+  expectGate('whats-new: the generated block exempts nothing on an MDX page', 1, `${OVERVIEW}:`);
+  fresh();
+  edit(OVERVIEW, (t) => `${t}\n${WN}\n${FLOOR}\n<!--/ork-->\n`);
+  expectGate('whats-new: a stale floor between markers on an MDX page fails', 1, 'supported floor');
 
   // Stale generated copy.
   fresh();

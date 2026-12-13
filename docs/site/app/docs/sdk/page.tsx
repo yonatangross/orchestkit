@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ContentPage } from "@/components/content-page";
+import { STANDALONE_DOCS_ARTICLES } from "@/lib/schema-feeds";
 import { SITE } from "@/lib/constants";
 import {
 	StructuredData,
@@ -28,13 +29,7 @@ export default function DocsSdkPage() {
 				nodes={[
 					organizationNode(),
 					personNode(),
-					techArticleNode({
-						headline: "OrchestKit SDK packages",
-						description:
-							"OrchestKit SDK packages on npm, PyPI, and Go modules.",
-						path: "/docs/sdk",
-						datePublished: "2026-09-15",
-					}),
+					techArticleNode(STANDALONE_DOCS_ARTICLES.sdk),
 					breadcrumbNode([
 						{ name: "OrchestKit", url: SITE.domain },
 						{ name: "OrchestKit SDK packages", url: `${SITE.domain}/docs/sdk` },

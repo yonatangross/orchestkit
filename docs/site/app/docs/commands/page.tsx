@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ContentPage } from "@/components/content-page";
+import { STANDALONE_DOCS_ARTICLES } from "@/lib/schema-feeds";
 import { COUNTS, SITE } from "@/lib/constants";
 import { SLASH_COMMANDS } from "@/lib/slash-commands";
 import {
@@ -28,12 +29,7 @@ export default function DocsCommandsPage() {
 				nodes={[
 					organizationNode(),
 					personNode(),
-					techArticleNode({
-						headline: "OrchestKit slash commands",
-						description: `The ${COUNTS.commands} user-invocable OrchestKit skills.`,
-						path: "/docs/commands",
-						datePublished: "2026-12-09",
-					}),
+					techArticleNode(STANDALONE_DOCS_ARTICLES.commands),
 					breadcrumbNode([
 						{ name: "OrchestKit", url: SITE.domain },
 						{ name: "Slash commands", url: `${SITE.domain}/docs/commands` },

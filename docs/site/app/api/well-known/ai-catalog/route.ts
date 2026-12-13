@@ -88,7 +88,7 @@ export function GET() {
 				description:
 					"Read-only product MCP for OrchestKit: list skills, plan an install, check a config fragment. Executes nothing, so every call is safe to make in production. Streamable HTTP at /api/mcp/actions.",
 				trustManifest: TRUST_MANIFEST,
-				tags: ["mcp", "actions", "read-only", "sandbox"],
+				tags: ["mcp", "actions", "read-only"],
 			},
 			{
 				identifier: `urn:air:${URN_HOST}:skills:index`,

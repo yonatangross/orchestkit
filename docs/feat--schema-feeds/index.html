@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Schema Feeds: what the schema map lists</title>
+<meta name="description" content="Pick a feed listed in the new sitemap-format Schema Map and see the schema.org JSON Lines it serves, built by the same functions the pages render with.">
+<style>
+body{margin:0;background:#0f1115;color:#e8eaf0;font:15px/1.6 system-ui,sans-serif}
+main{max-width:860px;margin:0 auto;padding:28px 20px 60px}
+h1{font-size:24px;margin:0 0 6px}p.sub{color:#9aa3b2;margin:0 0 20px}
+.card{background:#171a21;border:1px solid #2a2f3a;border-radius:10px;padding:16px 18px;margin:0 0 16px}
+textarea,pre,select,input{width:100%;box-sizing:border-box;background:#0b0d12;color:#e8eaf0;border:1px solid #2a2f3a;border-radius:8px;padding:10px;font:13px ui-monospace,Menlo,monospace}
+pre{white-space:pre-wrap;overflow:auto;margin:8px 0 0}
+.ok{color:#3ccf8e}.bad{color:#ef6461}.mute{color:#9aa3b2}
+button{background:#7aa2ff;color:#0b0d12;border:0;border-radius:6px;padding:6px 12px;cursor:pointer;font-weight:600}
+label{display:block;margin:8px 0 4px;color:#9aa3b2}
+</style>
+</head>
+<body><main>
+<h1>Schema Feeds: what the schema map lists</h1>
+<p class="sub">PR #5778. /schema-map.xml becomes a sitemap-format Schema Map (NLWeb SCHEMA_SPEC v0.1) listing real schema.org feeds, and robots.txt names it with a schemamap directive.</p>
+<div class="card">
+  <label for="feed">Pick a feed</label>
+  <select id="feed">
+    <option value="site">/feeds/site.jsonl (structuredData/schema.org)</option>
+    <option value="docs">/feeds/docs.jsonl (structuredData/schema.org)</option>
+    <option value="rss">/rss.xml (structuredData/rss)</option>
+  </select>
+  <pre id="out"></pre>
+</div>
+<div class="card"><b>Trade-off kept visible:</b> <span class="mute">Lighthouse's robots.txt audit reports schemamap as an unknown directive (one SEO error, seen 2026-12-09). Schema Feeds consumers read only the directive.</span></div>
+<script>
+const S={
+ site:'{"@context":"https://schema.org","@type":"Organization","@id":"https://orchestkit.dev/#organization","name":"OrchestKit",...}\n{"@context":"https://schema.org","@type":"Person",...}\n{"@context":"https://schema.org","@type":"WebSite",...}\n{"@context":"https://schema.org","@type":"SoftwareApplication",...}\n{"@context":"https://schema.org","@type":"FAQPage",...}\n\nBuilt by the same node builders the homepage renders with.',
+ docs:'{"@context":"https://schema.org","@type":"TechArticle","@id":"https://orchestkit.dev/docs/reference/skills/assess#article","headline":"assess","proficiencyLevel":"Expert","dependencies":"chain-patterns",...}\n... one line per docs page\n\nBuilt by docsArticleNode(), the function each docs page calls for its own JSON-LD.',
+ rss:'<rss version="2.0"> ... the existing release feed, unchanged.'
+};
+const f=document.getElementById('feed');const go=()=>document.getElementById('out').textContent=S[f.value];f.onchange=go;go();
+</script>
+</main></body></html>
