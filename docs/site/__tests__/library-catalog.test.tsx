@@ -96,7 +96,7 @@ describe("LibraryCatalog (server component)", () => {
       .sort();
     expect(expected).toEqual([
       "guards · Bash|Write|Edit",
-      "mcp-output-transform · mcp__*",
+      "mcp-output-transform · mcp__.*",
       "secret-handler · Read|Bash|Grep|Glob",
     ]);
     expect(names.filter((n) => n.includes(" · ") && expected.includes(n)).sort()).toEqual(expected);

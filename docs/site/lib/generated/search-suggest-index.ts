@@ -2007,7 +2007,6 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "Key Decisions",
       "Common Mistakes",
       "Upstream coverage (do not restate)",
-      "Evaluations",
       "Related Skills",
       "Companion pages"
     ]
