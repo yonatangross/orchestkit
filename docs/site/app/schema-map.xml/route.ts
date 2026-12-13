@@ -1,47 +1,11 @@
 import { SITE } from "@/lib/constants";
+import { SCHEMA_FEEDS } from "@/lib/schema-feeds";
 
-// NLWeb Schema Feeds map — listed via the `schemamap:` directive in robots.txt.
-// Enumerates the structured-data feeds an agent can ingest. See the NLWeb Schema
-// Feeds spec (github.com/microsoft/NLWeb).
+// Schema Map for NLWeb Schema Feeds (SCHEMA_SPEC.md v0.1, section 4,
+// github.com/nlweb-ai/website): sitemap format, one <url> per feed with a
+// required sf:contentType. Named by the `schemamap:` directive in robots.txt.
+// The feed list lives in lib/schema-feeds.ts.
 export const revalidate = false;
-
-const FEEDS: Array<{ url: string; type: string; title: string }> = [
-	{
-		url: `${SITE.domain}/`,
-		type: "schema.org/Organization",
-		title: "OrchestKit entity (Organization, SoftwareApplication, FAQPage)",
-	},
-	{
-		url: `${SITE.domain}/.well-known/agent-skills/index.json`,
-		type: "agentskills.io/discovery",
-		title: "Agent Skills discovery index",
-	},
-	{
-		url: `${SITE.domain}/.well-known/api-catalog`,
-		type: "rfc9727/linkset",
-		title: "API catalog (RFC 9727)",
-	},
-	{
-		url: `${SITE.domain}/.well-known/agent-card.json`,
-		type: "a2a/agent-card",
-		title: "A2A agent card",
-	},
-	{
-		url: `${SITE.domain}/.well-known/mcp/server-card.json`,
-		type: "mcp/server-card",
-		title: "MCP server card",
-	},
-	{
-		url: `${SITE.domain}/.well-known/mcp/actions-server-card.json`,
-		type: "mcp/server-card",
-		title: "OrchestKit Actions MCP server card",
-	},
-	{
-		url: `${SITE.domain}/llms-full.txt`,
-		type: "llmstxt/full",
-		title: "Full documentation in one file",
-	},
-];
 
 function xmlEscape(s: string): string {
 	return s
@@ -52,12 +16,12 @@ function xmlEscape(s: string): string {
 }
 
 export function GET() {
-	const items = FEEDS.map(
+	const items = SCHEMA_FEEDS.map(
 		(f) =>
-			`  <feed type="${xmlEscape(f.type)}">\n    <url>${xmlEscape(f.url)}</url>\n    <title>${xmlEscape(f.title)}</title>\n  </feed>`,
+			`  <url>\n    <loc>${xmlEscape(`${SITE.domain}${f.path}`)}</loc>\n    <sf:contentType>${f.contentType}</sf:contentType>\n  </url>`,
 	).join("\n");
 
-	const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<schemamap xmlns="https://schema.org/docs/schemamap">\n${items}\n</schemamap>\n`;
+	const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"\n        xmlns:sf="http://schema.org/schemas/schemafeed/0.1">\n${items}\n</urlset>\n`;
 
 	return new Response(xml, {
 		headers: {

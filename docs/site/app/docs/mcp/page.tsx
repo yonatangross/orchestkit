@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ContentPage } from "@/components/content-page";
+import { STANDALONE_DOCS_ARTICLES } from "@/lib/schema-feeds";
 import { SITE } from "@/lib/constants";
 import {
 	StructuredData,
@@ -28,13 +29,7 @@ export default function DocsMcpPage() {
 				nodes={[
 					organizationNode(),
 					personNode(),
-					techArticleNode({
-						headline: "OrchestKit MCP server",
-						description:
-							"OrchestKit MCP server: hosted Streamable HTTP and Docker stdio.",
-						path: "/docs/mcp",
-						datePublished: "2026-09-15",
-					}),
+					techArticleNode(STANDALONE_DOCS_ARTICLES.mcp),
 					breadcrumbNode([
 						{ name: "OrchestKit", url: SITE.domain },
 						{ name: "OrchestKit MCP server", url: `${SITE.domain}/docs/mcp` },

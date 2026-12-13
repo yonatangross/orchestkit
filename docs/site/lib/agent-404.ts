@@ -58,6 +58,8 @@ export const SERVED_EXACT: ReadonlySet<string> = new Set([
 	"/llms-full.txt",
 	"/rss.xml",
 	"/schema-map.xml",
+	"/feeds/site.jsonl",
+	"/feeds/docs.jsonl",
 	"/robots.txt",
 	"/sitemap.xml",
 	"/opengraph-image",
