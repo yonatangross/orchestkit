@@ -129,6 +129,10 @@ describe("orank gaps 2026-10-21", () => {
 			),
 		).toBeUndefined();
 		expect(developerResourceLines().join("\n")).not.toMatch(/sandbox|test mode/i);
+		// Every resource, named or not, by title and description.
+		for (const r of DEVELOPER_RESOURCES) {
+			expect(`${r.title} ${r.desc}`, r.title).not.toMatch(/sandbox|test mode/i);
+		}
 		expect(pageMarkdown("developers")).not.toMatch(/sandbox and test mode/i);
 	});
 });

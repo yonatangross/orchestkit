@@ -9,7 +9,7 @@ You can evaluate OrchestKit end to end without giving it write access to anythin
 
 ## There is no sandbox
 
-OrchestKit has no sandbox host, no test environment and no `dry_run` flag. None is needed for the hosted tools, because they cannot write: an agent can call any tool below against `https://orchestkit.dev` and nothing is created, changed or sent, with no key or account involved. The plugin itself has no sandbox either: it runs in your agent host on the project you open, which is why section 3 uses a throwaway project.
+OrchestKit has no sandbox host, no test environment and no `dry_run` flag. None is needed for the hosted tools, because they cannot write: an agent can call any tool below against `https://orchestkit.dev` with no key or account, and no call changes user data. Requests to these hosted endpoints are counted in anonymous usage analytics. The plugin itself has no sandbox either: it runs in your agent host on the project you open, which is why section 3 uses a throwaway project.
 
 ## 1. Read-only hosted tools (no install)
 

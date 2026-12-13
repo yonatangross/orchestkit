@@ -179,5 +179,9 @@ describe("Actions MCP server card (draft server-card extension)", () => {
 		expect(entry).toBeDefined();
 		expect(entry.type).toBe("application/mcp-server-card+json");
 		expect(entry.displayName).toContain("OrchestKit");
+		// #5781: OrchestKit has no sandbox, so no catalog entry may claim one.
+		for (const e of catalog.entries as { tags?: string[] }[]) {
+			expect(e.tags ?? []).not.toContain("sandbox");
+		}
 	});
 });
