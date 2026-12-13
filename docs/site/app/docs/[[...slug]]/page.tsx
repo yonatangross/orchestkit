@@ -20,7 +20,6 @@ import {
   faqPageNode,
   organizationNode,
   personNode,
-  techArticleNode,
 } from "@/components/structured-data";
 import { LazyContextualSkillSidebar } from "@/components/lazy/contextual-skill-sidebar";
 import { LazySkillDependencyGraph } from "@/components/lazy/skill-dep-graph";
@@ -32,27 +31,11 @@ import { SkillFlow } from "@/components/world/skill-flow";
 import { getSectionGlyph } from "@/components/world/station-glyphs";
 import { DocsTable, HookEventTable } from "@/components/hook-event-table";
 import { TrackedCodeBlock } from "@/components/tracked-code-block";
-import { SKILLS } from "@/lib/generated/skills-data";
 import { RelatedPages } from "@/components/related-pages";
 import { getRelatedPages } from "@/lib/related-pages";
 import { slugLabel } from "@/lib/slug-label";
+import { docsArticleNode, skillSlugOf } from "@/lib/schema-feeds";
 import { TocPopoverRole } from "@/components/toc-popover-role";
-
-/**
- * A skill reference page is /docs/reference/skills/<name> where <name>
- * exists in the generated skills dataset.
- */
-function skillSlugOf(slugs: string[]): string | null {
-  if (
-    slugs.length === 3 &&
-    slugs[0] === "reference" &&
-    slugs[1] === "skills" &&
-    slugs[2] in SKILLS
-  ) {
-    return slugs[2];
-  }
-  return null;
-}
 
 export default async function Page(props: {
   params: Promise<{ slug?: string[] }>;
@@ -75,23 +58,6 @@ export default async function Page(props: {
   // does NOT auto-derive neighbours — they must be passed explicitly. The old
   // `footer={{ children }}` override silently dropped prev/next site-wide.
   const neighbours = findNeighbour(source.pageTree, page.url);
-
-  // Real schema.org/proficiencyLevel only defines "Beginner" | "Expert" (no
-  // "Intermediate"), so a skill's "medium" complexity is deliberately left
-  // unset here rather than forced into either bucket -- see the "never
-  // inferred or guessed" rule on techArticleNode's own dependencies/
-  // proficiencyLevel params.
-  const skillMeta = skillSlug ? SKILLS[skillSlug] : undefined;
-  const proficiencyLevel: "Beginner" | "Expert" | undefined =
-    skillMeta?.complexity === "low"
-      ? "Beginner"
-      : skillMeta?.complexity === "high" || skillMeta?.complexity === "max"
-        ? "Expert"
-        : undefined;
-  const dependencies =
-    skillMeta?.skills && skillMeta.skills.length > 0
-      ? skillMeta.skills.join(", ")
-      : undefined;
 
   // Build-time "Related" block on skill/agent/hook reference pages:
   // deterministic scorer over the link graph (lib/related-pages), optional
@@ -119,13 +85,12 @@ export default async function Page(props: {
       organizationNode(),
       personNode(),
       ...(faqs ? [faqPageNode(faqs)] : []),
-      techArticleNode({
-        headline: page.data.title,
-        description: page.data.description ?? page.data.title,
-        path: `/docs/${page.slugs.join("/")}`,
-        ...(lastModified ? { dateModified: lastModified.toISOString() } : {}),
-        ...(dependencies ? { dependencies } : {}),
-        ...(proficiencyLevel ? { proficiencyLevel } : {}),
+      // Same builder as the /feeds/docs.jsonl Schema Feed, by construction.
+      docsArticleNode({
+        title: page.data.title,
+        description: page.data.description,
+        slugs: page.slugs,
+        lastModified,
       }),
       breadcrumbNode([
         { name: SITE.name, url: SITE.domain },

@@ -1,4 +1,5 @@
 import { SITE } from "@/lib/constants";
+import { SCHEMA_MAP_URL } from "@/lib/schema-feeds";
 
 // Custom robots.txt route (replaces the app/robots.ts metadata convention, which
 // cannot emit arbitrary directives). Tiered stance (2026-07-08, orank fix
@@ -9,11 +10,15 @@ import { SITE } from "@/lib/constants";
 // Applebot-Extended). What's blocked is different in kind, not degree:
 // third-party bulk-scrape aggregators with no accountable product behind them
 // (CCBot = Common Crawl, resold to unknown downstream buyers; Bytespider =
-// ByteDance's crawler, widely blocked for ignoring crawl-rate limits). The
-// NLWeb Schema Feeds map is named in a comment, not a directive: Lighthouse's
-// robots.txt audit flagged `schemamap:` as "Unknown directive" on 2026-12-09
-// (SEO score 92, 1 error), and RFC 9309 says crawlers ignore unknown lines, so
-// the directive reached no crawler that the comment does not.
+// ByteDance's crawler, widely blocked for ignoring crawl-rate limits).
+//
+// `schemamap:` is the NLWeb Schema Feeds discovery directive (SCHEMA_SPEC.md
+// section 3). It was a comment from 2026-12-09, because Lighthouse's robots.txt
+// audit reports it as "Unknown directive" (SEO 92, 1 error) while the old map
+// listed no real feeds. It is a directive again since /schema-map.xml lists
+// genuine schema.org JSON Lines feeds: a Schema Feeds consumer reads only the
+// directive, and RFC 9309 crawlers skip the line. Known cost: that one
+// Lighthouse robots.txt error.
 export const revalidate = false;
 
 // Named AI crawlers we explicitly welcome — search, assistant, or opt-in
@@ -71,7 +76,7 @@ export function GET() {
 	lines.push(
 		"",
 		`Sitemap: ${SITE.domain}/sitemap.xml`,
-		`# NLWeb schema feeds map: ${SITE.domain}/schema-map.xml`,
+		`schemamap: ${SCHEMA_MAP_URL}`,
 		"",
 	);
 
