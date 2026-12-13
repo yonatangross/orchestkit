@@ -24,6 +24,41 @@ describe("OpenAPI spec content", () => {
 		expect(spec.components).toBeTruthy();
 	});
 
+	it("limits version requests to API routes and /ask and stamps every response", () => {
+		const { paths, components, info } = buildOpenApiSpec();
+		expect(components.parameters).toMatchObject({
+			ApiVersion: {
+				name: "API-Version", in: "header", required: false,
+				description: expect.stringContaining("on or before"),
+			},
+		});
+		expect(components.parameters.ApiVersion.schema).toEqual({ type: "string", format: "date" });
+		expect(components.schemas.Problem.properties).toMatchObject({
+			supported_versions: { type: "array", items: { type: "string", format: "date" } },
+		});
+		expect(components.headers["API-Version"].example).toBe(info.version);
+		for (const [path, item] of Object.entries(paths)) {
+			for (const operation of Object.values(item)) {
+				if (Array.isArray(operation)) continue; // Path-level servers
+				const params = "parameters" in operation ? operation.parameters : [];
+				const version = { $ref: "#/components/parameters/ApiVersion" };
+				if (path.startsWith("/api/") || path === "/ask") {
+					expect(params).toContainEqual(version);
+					expect(operation.responses).toMatchObject({
+						"400": { description: expect.stringContaining("supported_versions") },
+					});
+				} else {
+					expect(params).not.toContainEqual(version);
+				}
+				for (const response of Object.values(operation.responses)) {
+					expect(response).toMatchObject({
+						headers: { "API-Version": { $ref: "#/components/headers/API-Version" } },
+					});
+				}
+			}
+		}
+	});
+
 	it("resolves every advertised server and path combination to a route handler", async () => {
 		const { servers, paths } = buildOpenApiSpec();
 		const rewrites = await nextConfig.rewrites();
@@ -81,7 +116,7 @@ describe("published /ask limit", () => {
 		const spec: ReturnType<typeof buildOpenApiSpec> = await getSpec().json();
 		for (const method of ["get", "post"] as const) {
 			const parameters = spec.paths["/ask"][method].parameters;
-			expect.soft(parameters.filter((parameter) => parameter.name === "limit"), method).toEqual([
+			expect.soft(parameters.filter((parameter) => "name" in parameter && parameter.name === "limit"), method).toEqual([
 				expect.objectContaining({
 					name: "limit",
 					in: "query",

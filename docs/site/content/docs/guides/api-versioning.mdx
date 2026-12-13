@@ -9,6 +9,7 @@ The orchestkit.dev docs API (`/api/*`, the MCP endpoint at `/api/mcp`, `/openapi
 
 - Every API response carries an `API-Version` header whose value is a date (`YYYY-MM-DD`): the day the current contract took effect. Errors and the MCP endpoint carry it too.
 - The OpenAPI document at [/openapi.json](https://orchestkit.dev/openapi.json) states the same date as `info.version`, plus an `x-api-versioning` object with the scheme, the header name and the policy link.
+- On `/api/*` (including `/api/v1/*`) and `/ask`, omit `API-Version` or send a valid calendar date (`YYYY-MM-DD`) on or before the current revision date. Both serve the latest revision. Malformed or later dates return HTTP 400 with the current date in `supported_versions`. Discovery documents, `/mcp`, `/mcp.json` and `/agent/identity` ignore the request header.
 - The major contract is also named in the path: `/api/v1/*` is a stable alias of `/api/*`. The path prefix names the major; the dated header names the revision being served.
 
 ## What counts as breaking

@@ -14,6 +14,14 @@ export const API_VERSION = "2026-12-05";
 
 export const API_VERSION_HEADER = "API-Version";
 
+/** A client can request any calendar date through the current revision. */
+export function isSupportedApiVersion(value: string): boolean {
+	if (!/^\d{4}-\d{2}-\d{2}$/.test(value) || value > API_VERSION) return false;
+	// Round-trip in UTC because Date normalizes impossible dates like February 30.
+	const date = new Date(value);
+	return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
+}
+
 /**
  * Public paths outside /api that next.config.mjs rewrites INTO /api. A request
  * arrives at middleware under its public path, so these need naming here.

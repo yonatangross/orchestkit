@@ -209,6 +209,7 @@ const config = {
 					value: [
 						"Content-Type",
 						"Accept",
+						"API-Version",
 						"MCP-Protocol-Version",
 						"Mcp-Method",
 						"Mcp-Name",

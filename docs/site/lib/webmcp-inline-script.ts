@@ -91,10 +91,11 @@ export function buildWebMcpInlineScript(tools: WebMcpTool[] = WEBMCP_TOOLS): str
 		.join(",\n");
 
 	return `(function () {
-  if (typeof document === "undefined" || typeof navigator === "undefined") return;
-  var hasDoc = !!(document.modelContext && typeof document.modelContext.registerTool === "function");
-  var hasNav = !!(navigator.modelContext && typeof navigator.modelContext.registerTool === "function");
-  if (!hasDoc && !hasNav) return;
+  if (typeof document === "undefined") return;
+  var hasDoc = document.modelContext != null;
+  if (hasDoc) {
+    if (typeof document.modelContext.registerTool !== "function") return;
+  } else if (typeof navigator === "undefined" || !navigator.modelContext || typeof navigator.modelContext.registerTool !== "function") return;
   var SAFE = new RegExp(${JSON.stringify(SAFE_SEGMENT.source)});
   function text(v) { return { content: [{ type: "text", text: v }] }; }
   function segs(raw) {

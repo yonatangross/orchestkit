@@ -272,7 +272,7 @@ function registerOnNavigator(tool: WebMcpTool): unknown {
 export function registerWebMcpTools(
 	tools: WebMcpTool[] = WEBMCP_TOOLS,
 ): WebMcpSurface {
-	if (typeof document === "undefined" || typeof navigator === "undefined") {
+	if (typeof document === "undefined") {
 		return "none";
 	}
 	const declared = declaredToolNames(document);
@@ -292,6 +292,7 @@ export function registerWebMcpTools(
 			guarded(`registerTool(${tool.name})`, () => registerOnDocument(tool), release(tool.name));
 		return "document.registerTool";
 	}
+	if (document.modelContext != null || typeof navigator === "undefined") return "none";
 	if (typeof navigator.modelContext?.registerTool === "function") {
 		claim();
 		for (const tool of pending)

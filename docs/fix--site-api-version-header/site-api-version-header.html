@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>API-Version and WebMCP entry points</title>
+<meta name="description" content="Try API version dates and choose which WebMCP entry points are available.">
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #f6f8fa; color: #172b35; font: 16px/1.55 system-ui, sans-serif; }
+  main { max-width: 1080px; margin: auto; padding: clamp(28px, 6vw, 64px) 24px; }
+  small { color: #346557; font-weight: 750; letter-spacing: .12em; text-transform: uppercase; }
+  h1 { margin: 10px 0; font-size: clamp(2rem, 5vw, 3.25rem); line-height: 1.1; letter-spacing: -.04em; }
+  p { color: #415660; }
+  .comparison { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); gap: 16px; margin-top: 30px; }
+  section { padding: 22px; background: white; border: 1px solid #cedadd; border-radius: 14px; overflow-wrap: anywhere; }
+  h2 { margin: 0; font-size: 1.1rem; }
+  label { display: block; padding: 6px 0; cursor: pointer; }
+  input { accent-color: #346557; }
+  output { display: block; margin-top: 16px; padding: 12px; background: #e7f4ed; color: #174c39; border-radius: 8px; font-weight: 650; }
+  section:has(input[value="other"]:checked) output { background: #fff0e4; color: #763a19; }
+</style>
+</head>
+<body>
+<main>
+  <small>OrchestKit Lab / Docs API</small>
+  <h1>API-Version and WebMCP entry points</h1>
+  <p>Try two independent checks locally. The examples use 2026-12-05, the current API revision when this page was made.</p>
+  <div class="comparison">
+    <section id="header">
+      <h2>API-Version request header</h2>
+      <p>Only <code>/api/*</code> (including <code>/api/v1/*</code>) and <code>/ask</code> check this header. Omit it or send a valid YYYY-MM-DD date on or before the current revision to get the latest revision. Discovery documents, <code>/mcp</code>, <code>/mcp.json</code> and <code>/agent/identity</code> ignore it.</p>
+      <label><input type="radio" name="version" value="absent" checked> Omit the header</label>
+      <label><input type="radio" name="version" value="exact"> Exact date (2026-12-05)</label>
+      <label><input type="radio" name="version" value="past"> Earlier date (2026-12-04)</label>
+      <label><input type="radio" name="version" value="later"> Later date (2026-12-06)</label>
+      <label><input type="radio" name="version" value="invalid"> Invalid date (2026-02-30)</label>
+      <output id="result">Accepted. Use the latest revision.</output>
+    </section>
+    <section>
+      <h2>WebMCP tool registration</h2>
+      <p>Choose the available entry points. The navigator alias is a fallback when the document entry is absent.</p>
+      <label><input type="checkbox" id="doc" checked> <code>document.modelContext</code></label>
+      <label><input type="checkbox" id="nav" checked> <code>navigator.modelContext</code></label>
+      <output id="target">Use document.modelContext</output>
+    </section>
+  </div>
+</main>
+<script>
+  const byId = id => document.getElementById(id);
+  const responses = {
+    absent: "Accepted. Use the latest revision.",
+    exact: "Accepted. The requested revision matches 2026-12-05.",
+    past: "Accepted. Use the latest revision (2026-12-05).",
+    later: "HTTP 400. The date is later than 2026-12-05.",
+    invalid: "HTTP 400. February 30 is not a calendar date."
+  };
+  function update() {
+    byId("result").textContent = responses[document.querySelector('input[name="version"]:checked').value];
+    byId("target").textContent = byId("doc").checked ? "Use document.modelContext"
+      : byId("nav").checked ? "Use navigator.modelContext" : "Skip tool registration.";
+  }
+  document.addEventListener("change", update);
+  update();
+</script>
+</body>
+</html>

@@ -451,5 +451,6 @@ describe("POST /agent/identity registers, GET reads it back", () => {
 		expect(res.status).toBe(204);
 		expect(res.headers.get("allow")).toBe("GET, POST, OPTIONS");
 		expect(res.headers.get("access-control-allow-headers")).toContain("Authorization");
+		expect(res.headers.get("access-control-allow-headers")).toContain("API-Version");
 	});
 });

@@ -2,15 +2,18 @@
 // app/api/openapi/route.ts. Each operation mirrors a route handler under
 // app/api/ (or /ask via rewrite); keep the two in sync when either changes.
 //
-// NOTE: responses and parameters are deliberately INLINE (shared via consts
+// NOTE: responses and query parameters are deliberately INLINE (shared via consts
 // here, so the serialized spec repeats them per operation). Agent-readiness
 // scanners (e.g. ora.ai) do not resolve response/parameter-level $refs — a
 // `$ref`'d 200 counts as "no response schema" and a `$ref`'d cursor param as
 // "no pagination". Schema-level $refs (#/components/schemas/*) are fine.
 
-import { DEPRECATION_HEADER_REFS, RATE_LIMIT_HEADER_REFS } from "./components";
+import { DEPRECATION_HEADER_REFS, RATE_LIMIT_HEADER_REFS, VERSION_HEADER_REF } from "./components";
+
+const VERSION_PARAM = { $ref: "#/components/parameters/ApiVersion" } as const;
 
 const PROBLEM_RESPONSE = {
+	headers: VERSION_HEADER_REF,
 	description:
 		"Error using the RFC 9457 Problem Details shape, served as application/json.",
 	content: {
@@ -20,10 +23,17 @@ const PROBLEM_RESPONSE = {
 	},
 } as const;
 
+const BAD_REQUEST_RESPONSE = {
+	...PROBLEM_RESPONSE,
+	description:
+		"Bad request (RFC 9457). For malformed or later API-Version dates, supported_versions contains the current revision date.",
+} as const;
+
 const TOO_MANY_REQUESTS_RESPONSE = {
 	description:
 		"Rate limit exceeded (RFC 9457 Problem Details body). Honor `Retry-After` before retrying.",
 	headers: {
+		...VERSION_HEADER_REF,
 		"Retry-After": {
 			description: "Seconds to wait before retrying.",
 			schema: { type: "integer" },
@@ -47,6 +57,7 @@ const IDEMPOTENCY_KEY_HEADER = {
 const ASK_OK_RESPONSE = {
 	description: "Structured answer with matching documentation.",
 	headers: {
+		...VERSION_HEADER_REF,
 		...IDEMPOTENCY_KEY_HEADER,
 		...RATE_LIMIT_HEADER_REFS,
 	},
@@ -100,7 +111,7 @@ const CURSOR_PARAM = {
 
 const ASK_RESPONSES = {
 	"200": ASK_OK_RESPONSE,
-	"400": PROBLEM_RESPONSE,
+	"400": BAD_REQUEST_RESPONSE,
 	"429": TOO_MANY_REQUESTS_RESPONSE,
 	"500": PROBLEM_RESPONSE,
 } as const;
@@ -114,6 +125,7 @@ export const OPENAPI_PATHS = {
 				'Returns documentation pages matching a search term, ranked by relevance. Use this to find the right doc before fetching its Markdown. Paginate with `limit` + the opaque `cursor` from `X-Next-Cursor` (or the `Link: rel="next"` header).',
 			tags: ["search"],
 			parameters: [
+				VERSION_PARAM,
 				{
 					name: "query",
 					in: "query",
@@ -139,6 +151,7 @@ export const OPENAPI_PATHS = {
 				"200": {
 					description: "Ranked search results (one page).",
 					headers: {
+						...VERSION_HEADER_REF,
 						"X-Total-Count": {
 							description: "Total matches before pagination was applied.",
 							schema: { type: "integer" },
@@ -165,7 +178,7 @@ export const OPENAPI_PATHS = {
 						},
 					},
 				},
-				"400": PROBLEM_RESPONSE,
+				"400": BAD_REQUEST_RESPONSE,
 				"429": TOO_MANY_REQUESTS_RESPONSE,
 				"500": PROBLEM_RESPONSE,
 			},
@@ -179,6 +192,7 @@ export const OPENAPI_PATHS = {
 				"NLWeb endpoint, GET form. Pass the natural-language question as `?query=` (aliases: `q`, `question`). Returns matching documentation as structured JSON with a `_meta` block. Pass `?streaming=true` (or `Accept: text/event-stream`) to stream results as Server-Sent Events with NLWeb event types: start, result, complete.",
 			tags: ["ask"],
 			parameters: [
+				VERSION_PARAM,
 				{
 					name: "query",
 					in: "query",
@@ -215,7 +229,7 @@ export const OPENAPI_PATHS = {
 			description:
 				"NLWeb endpoint. Accepts a natural-language query (JSON or form-encoded body) and returns matching documentation as structured JSON (with a `_meta` block). Send `Accept: text/event-stream`, `streaming: true`, or `prefer.streaming: true` to stream results as Server-Sent Events.",
 			tags: ["ask"],
-			parameters: [ASK_LIMIT_PARAM, IDEMPOTENCY_KEY_PARAM],
+			parameters: [VERSION_PARAM, ASK_LIMIT_PARAM, IDEMPOTENCY_KEY_PARAM],
 			requestBody: {
 				required: true,
 				content: {
@@ -240,7 +254,7 @@ export const OPENAPI_PATHS = {
 			description:
 				"Batch read: pass an array of doc URL paths (e.g. `/docs/getting-started/installation`) and receive each page's Markdown in a single response. Per-path failures are reported inline so one bad path does not fail the batch. Reads are idempotent; an `Idempotency-Key` header is echoed back. **Async-job pattern (RFC 7240):** send `Prefer: respond-async` (or `?async=1`) to receive `202 Accepted` with a `Location` header pointing at `/api/jobs/{jobId}`; poll that URL for the job status and result. Jobs are stateless and deterministic: they complete by the first poll. If the paths cannot fit in a job token, async submission returns `400`; split the paths into smaller batches or use synchronous mode.",
 			tags: ["docs"],
-			parameters: [IDEMPOTENCY_KEY_PARAM],
+			parameters: [VERSION_PARAM, IDEMPOTENCY_KEY_PARAM],
 			requestBody: {
 				required: true,
 				content: {
@@ -252,7 +266,7 @@ export const OPENAPI_PATHS = {
 			responses: {
 				"200": {
 					description: "Per-path results, in request order.",
-					headers: { ...IDEMPOTENCY_KEY_HEADER, ...RATE_LIMIT_HEADER_REFS, ...DEPRECATION_HEADER_REFS },
+					headers: { ...VERSION_HEADER_REF, ...IDEMPOTENCY_KEY_HEADER, ...RATE_LIMIT_HEADER_REFS, ...DEPRECATION_HEADER_REFS },
 					content: {
 						"application/json": {
 							schema: { $ref: "#/components/schemas/BatchMarkdownResponse" },
@@ -263,6 +277,7 @@ export const OPENAPI_PATHS = {
 					description:
 						"Async accepted (when `Prefer: respond-async` or `?async=1` is sent). `Location` points at the job status URL.",
 					headers: {
+						...VERSION_HEADER_REF,
 						...IDEMPOTENCY_KEY_HEADER,
 						...RATE_LIMIT_HEADER_REFS,
 						Location: {
@@ -284,7 +299,7 @@ export const OPENAPI_PATHS = {
 						},
 					},
 				},
-				"400": PROBLEM_RESPONSE,
+				"400": BAD_REQUEST_RESPONSE,
 				"429": TOO_MANY_REQUESTS_RESPONSE,
 				"500": PROBLEM_RESPONSE,
 			},
@@ -298,6 +313,7 @@ export const OPENAPI_PATHS = {
 				"Poll target for the `Prefer: respond-async` flow on `POST /api/md/batch`. Job ids are stateless: they encode the deterministic read-only request, so this endpoint executes it idempotently and a valid job always reports `completed` with its result inline. Unknown or malformed ids return an RFC 9457 problem with status 404.",
 			tags: ["docs"],
 			parameters: [
+				VERSION_PARAM,
 				{
 					name: "jobId",
 					in: "path",
@@ -309,7 +325,7 @@ export const OPENAPI_PATHS = {
 			responses: {
 				"200": {
 					description: "Job state; `completed` jobs carry the result inline.",
-					headers: { ...RATE_LIMIT_HEADER_REFS, ...DEPRECATION_HEADER_REFS },
+					headers: { ...VERSION_HEADER_REF, ...RATE_LIMIT_HEADER_REFS, ...DEPRECATION_HEADER_REFS },
 					content: {
 						"application/json": {
 							schema: {
@@ -324,6 +340,7 @@ export const OPENAPI_PATHS = {
 						},
 					},
 				},
+				"400": BAD_REQUEST_RESPONSE,
 				"404": PROBLEM_RESPONSE,
 				"429": TOO_MANY_REQUESTS_RESPONSE,
 				"500": PROBLEM_RESPONSE,
@@ -336,8 +353,10 @@ export const OPENAPI_PATHS = {
 			summary: "Liveness check",
 			description: "Returns 200 with service name and version when serving.",
 			tags: ["meta"],
+			parameters: [VERSION_PARAM],
 			responses: {
 				"200": {
+					headers: VERSION_HEADER_REF,
 					description: "Service is serving.",
 					content: {
 						"application/json": {
@@ -353,6 +372,7 @@ export const OPENAPI_PATHS = {
 						},
 					},
 				},
+				"400": BAD_REQUEST_RESPONSE,
 				"503": PROBLEM_RESPONSE,
 			},
 		},
@@ -364,7 +384,7 @@ export const OPENAPI_PATHS = {
 			operationId: "registerAgentIdentity",
 			summary: "Register an optional agent identity (auth.md identity endpoint)",
 			description:
-				'Identity is optional on this API. `{"type":"anonymous"}` returns a service-signed identity assertion (30-day JWT) that carries no scope an anonymous caller lacks. `{"type":"identity_assertion"}` with an assertion this origin issued re-registers and keeps the registration id. `service_auth` is not offered and answers `service_auth_not_enabled`. Errors use the OAuth `error` / `error_description` envelope. Advertised from /.well-known/oauth-authorization-server (agent_auth.identity_endpoint).',
+				'Identity is optional on this API. `{"type":"anonymous"}` returns a service-signed identity assertion (30-day JWT) that carries no scope an anonymous caller lacks. `{"type":"identity_assertion"}` with an assertion this origin issued re-registers and keeps the registration id. `service_auth` is not offered and answers `service_auth_not_enabled`. Registration errors use the OAuth `error` / `error_description` envelope. Advertised from /.well-known/oauth-authorization-server (agent_auth.identity_endpoint).',
 			tags: ["identity"],
 			requestBody: {
 				required: true,
@@ -390,6 +410,7 @@ export const OPENAPI_PATHS = {
 			},
 			responses: {
 				"201": {
+					headers: VERSION_HEADER_REF,
 					description: "Anonymous registration created.",
 					content: {
 						"application/json": {
@@ -398,6 +419,7 @@ export const OPENAPI_PATHS = {
 					},
 				},
 				"200": {
+					headers: VERSION_HEADER_REF,
 					description: "Re-registration with an assertion this origin issued.",
 					content: {
 						"application/json": {
@@ -406,6 +428,7 @@ export const OPENAPI_PATHS = {
 					},
 				},
 				"400": {
+					headers: VERSION_HEADER_REF,
 					description:
 						"Registration error: invalid_request, unsupported_assertion_type, invalid_issuer, invalid_signature, expired, service_auth_not_enabled.",
 					content: {
@@ -433,6 +456,7 @@ export const OPENAPI_PATHS = {
 			security: [{ agentIdentity: [] }],
 			responses: {
 				"200": {
+					headers: VERSION_HEADER_REF,
 					description: "The registration behind the bearer.",
 					content: {
 						"application/json": {
@@ -455,6 +479,7 @@ export const OPENAPI_PATHS = {
 					description:
 						"No bearer, or a bearer this origin did not issue. Carries WWW-Authenticate with resource_metadata.",
 					headers: {
+						...VERSION_HEADER_REF,
 						"WWW-Authenticate": {
 							schema: { type: "string" },
 							description:

@@ -21,6 +21,7 @@
 // the ones an anonymous caller already has; see docs/adr/optional-agent-identity.md.
 // Advertised from /.well-known/oauth-authorization-server (agent_auth.identity_endpoint).
 
+import { API_VERSION_HEADER } from "@/lib/api-version";
 import { SITE } from "@/lib/constants";
 import {
 	AS_METADATA_URL,
@@ -194,7 +195,7 @@ export function OPTIONS(): Response {
 		headers: {
 			Allow: ALLOW,
 			"Access-Control-Allow-Methods": ALLOW,
-			"Access-Control-Allow-Headers": "Content-Type, Accept, Authorization",
+			"Access-Control-Allow-Headers": `Content-Type, Accept, Authorization, ${API_VERSION_HEADER}`,
 			"Access-Control-Allow-Origin": "*",
 		},
 	});
