@@ -1,0 +1,13 @@
+{
+  "slug": "5779-ask-nlweb-055-stream",
+  "source": "docs/feat--ask-nlweb-055-stream/index.html",
+  "title": "/ask streaming: the NLWeb v0.55 envelope",
+  "description": "Toggle a failing search and the old stream to compare /ask SSE events before and after the NLWeb v0.55 envelope.",
+  "tags": [
+    "agent-readiness",
+    "nlweb",
+    "ask",
+    "5779"
+  ],
+  "date": "2026-12-13"
+}
