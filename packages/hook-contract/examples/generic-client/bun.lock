@@ -10,7 +10,7 @@
       "devDependencies": {
         "@orchestkit/hook-contract": "file:../..",
         "@types/express": "^5.0.0",
-        "@types/supertest": "^6.0.2",
+        "@types/supertest": "^6.0.3",
         "supertest": "^7.1.1",
         "tsx": "^4.19.2",
         "typescript": "^5.7.2",
@@ -79,7 +79,7 @@
 
     "@noble/hashes": ["@noble/hashes@1.8.0", "", {}, "sha512-jCs9ldd7NwzpgXDIf6P3+NrHh9/sD6CQdxHyjQI+h/6rDNo88ypBxxz45UDuZHz9r3tNz7N/VInSVoVdtXEI4A=="],
 
-    "@orchestkit/hook-contract": ["@orchestkit/hook-contract@file:../..", { "devDependencies": { "@types/node": "^26.6.6", "js-yaml": "^5.5.0", "typescript": "^7.0.2", "vitest": "^5.1.2" } }],
+    "@orchestkit/hook-contract": ["@orchestkit/hook-contract@file:../..", { "devDependencies": { "@types/node": "^26.6.11", "js-yaml": "^5.5.0", "typescript": "^7.0.2", "vitest": "^5.1.2" } }],
 
     "@oxc-project/types": ["@oxc-project/types@0.155.0", "", {}, "sha512-SeE8JPwW1xs1tHeNycjUtUBdhorRa8o4jlvjwk49R7/Z291i+4DQa7JJIgOm/TaYQZx+QrPQbVJ/9c8dMIZN8Q=="],
 
