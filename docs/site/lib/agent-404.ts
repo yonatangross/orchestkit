@@ -112,6 +112,10 @@ export const SERVED_PREFIXES: readonly string[] = [
 	// still loads (it has an extension), leaving a site that looks instrumented
 	// and records nothing.
 	"/ingest",
+	// Byte-exact SKILL.md copies the agent-skills index links to
+	// (public/.well-known/agent-skills/<name>/SKILL.md). A `.md` path would
+	// otherwise get the JSON 404 before Next serves the static file.
+	"/.well-known/agent-skills",
 ];
 
 export function isServedPath(pathname: string): boolean {

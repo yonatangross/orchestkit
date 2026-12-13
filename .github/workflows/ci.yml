@@ -182,7 +182,7 @@ jobs:
           # owns that directory as a pure function of the fragments (it deletes
           # an orphan copy on rebuild), so a page edited without a rebuild, or a
           # copy left behind by a removed fragment, is drift like any other.
-          GENERATED=(plugins/ ':!plugins/ork/hooks/dist' README.md docs/site/lib/generated/ docs/site/public/lab/ plugin.json)
+          GENERATED=(plugins/ ':!plugins/ork/hooks/dist' README.md docs/site/lib/generated/ docs/site/public/lab/ docs/site/public/.well-known/agent-skills/ plugin.json)
           # `git diff` does not error on a pathspec that matches nothing, so a
           # roster entry naming a moved or deleted path contributed nothing and
           # the gate stayed green (gate-fault-arm audit 2026-09-06). Every
@@ -199,6 +199,13 @@ jobs:
           if [ -n "$(git ls-files -o docs/site/public/lab/)" ]; then
             echo "::error::Untracked Lab copies: add the generated pages to the commit."
             git ls-files -o docs/site/public/lab/
+            exit 1
+          fi
+          # Same for the SKILL.md copies the agent-skills index links to: a new
+          # skill's copy left out of the commit would deploy a 404 under a digest.
+          if [ -n "$(git ls-files -o docs/site/public/.well-known/agent-skills/)" ]; then
+            echo "::error::Untracked agent-skills copies: add docs/site/public/.well-known/agent-skills/ to the commit."
+            git ls-files -o docs/site/public/.well-known/agent-skills/
             exit 1
           fi
           if ! git diff --quiet -- "${GENERATED[@]}"; then

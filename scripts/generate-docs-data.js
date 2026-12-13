@@ -32,6 +32,10 @@ const MANIFESTS_DIR = path.join(PROJECT_ROOT, 'manifests');
 const HOOKS_DIR = path.join(PROJECT_ROOT, 'src', 'hooks');
 const TS_OUTPUT_FILE = path.join(PROJECT_ROOT, 'docs', 'site', 'lib', 'playground-data.ts');
 const TS_OUTPUT_DIR = path.join(PROJECT_ROOT, 'docs', 'site', 'lib', 'generated');
+// Byte-exact SKILL.md copies served at /.well-known/agent-skills/<name>/SKILL.md.
+// The discovery index digest is the SHA-256 of these same bytes, and both are
+// written by one run of this script, so a deploy serves what it advertises.
+const AGENT_SKILLS_PUBLIC_DIR = path.join(PROJECT_ROOT, 'docs', 'site', 'public', '.well-known', 'agent-skills');
 
 /**
  * Read MIN_CC_VERSION from the hooks source of truth.
@@ -319,7 +323,8 @@ function extractSkillMetadata(skillName, skillPath) {
     return null;
   }
 
-  const content = fs.readFileSync(skillMdPath, 'utf-8');
+  const raw = fs.readFileSync(skillMdPath);
+  const content = raw.toString('utf-8');
   const { frontmatter, body } = parseYamlFrontmatter(content);
 
   // Scan folder structure
@@ -329,10 +334,11 @@ function extractSkillMetadata(skillName, skillPath) {
   const truncatedBody = body.trim().slice(0, 3000);
   const bodyTruncated = body.trim().length > 3000;
 
-  // SHA-256 of the canonical SKILL.md bytes — published in the agent-skills
-  // discovery index (/.well-known/agent-skills/index.json) so agents can verify
-  // the skill they fetch matches what we advertise.
-  const sha256 = crypto.createHash('sha256').update(content).digest('hex');
+  // SHA-256 of the raw SKILL.md bytes (the Buffer, not a re-encoded string).
+  // writeAgentSkillArtifacts() publishes these same bytes on the site, and the
+  // discovery index (/.well-known/agent-skills/index.json) advertises this
+  // digest for them; enforced by docs/site/__tests__/agent-skills-digest.test.ts.
+  const sha256 = crypto.createHash('sha256').update(raw).digest('hex');
 
   return {
     name: frontmatter.name || skillName,
@@ -358,6 +364,31 @@ function extractSkillMetadata(skillName, skillPath) {
     content: displayMarkdown(truncatedBody),
     contentTruncated: bodyTruncated
   };
+}
+
+/**
+ * Publish every SKILL.md byte for byte under docs/site/public/.well-known/
+ * agent-skills/<name>/SKILL.md, the URL the discovery index names. The
+ * directory is owned by this function: a copy whose skill is gone is removed,
+ * so the site never serves a skill the index no longer lists.
+ */
+function writeAgentSkillArtifacts(skillsDetailed) {
+  const wanted = new Map();
+  for (const [dirName, skill] of Object.entries(skillsDetailed)) {
+    wanted.set(skill.name, path.join(SKILLS_DIR, dirName, 'SKILL.md'));
+  }
+  fs.mkdirSync(AGENT_SKILLS_PUBLIC_DIR, { recursive: true });
+  for (const entry of fs.readdirSync(AGENT_SKILLS_PUBLIC_DIR)) {
+    if (!wanted.has(entry)) {
+      fs.rmSync(path.join(AGENT_SKILLS_PUBLIC_DIR, entry), { recursive: true, force: true });
+    }
+  }
+  for (const [name, src] of wanted) {
+    const dir = path.join(AGENT_SKILLS_PUBLIC_DIR, name);
+    fs.mkdirSync(dir, { recursive: true });
+    fs.copyFileSync(src, path.join(dir, 'SKILL.md'));
+  }
+  return wanted.size;
 }
 
 /**
@@ -1337,6 +1368,8 @@ function generate() {
     }
   }
   console.log(`${GREEN}  Processed ${Object.keys(skillsDetailed).length} skills (${userInvocableCount} user-invocable)${NC}`);
+  const published = writeAgentSkillArtifacts(skillsDetailed);
+  console.log(`${GREEN}  Published ${published} SKILL.md files for the agent-skills index${NC}`);
 
   // Step 5: Count hooks
   console.log(`${CYAN}[5/6] Counting hooks...${NC}`);

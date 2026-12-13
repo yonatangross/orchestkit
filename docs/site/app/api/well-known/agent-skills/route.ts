@@ -4,15 +4,21 @@
 import { SITE } from "@/lib/constants";
 import { SKILLS } from "@/lib/generated/skills-data";
 
-// Agent Skills Discovery RFC v0.2.0 — served at /.well-known/agent-skills/index.json
-// via a rewrite in next.config.mjs. Each entry's `url` points at the authoritative
-// raw SKILL.md on GitHub and `digest` is the SHA-256 of those exact bytes (computed
-// at data-generation time in scripts/generate-docs-data.js), so an agent that fetches
-// the artifact can verify it matches what we advertise.
+// Agent Skills Discovery RFC v0.2.0, served at /.well-known/agent-skills/index.json
+// via a rewrite in next.config.mjs. Each entry's `url` points at a byte-exact copy
+// of the skill's SKILL.md that this same deploy serves from
+// public/.well-known/agent-skills/<name>/SKILL.md, and `digest` is the SHA-256 of
+// those bytes. scripts/generate-docs-data.js writes both in one run; enforced by
+// __tests__/agent-skills-digest.test.ts, which rehashes every served file.
+//
+// The url used to be GitHub raw/main. Production builds only on a release
+// commit, so after any skill edit on main the live digest (computed at the
+// release) no longer matched the bytes raw/main served: the 2026-12-13 scan saw
+// "analytics" advertise dc737c0d (v11.1.0) while main served 30b725e6 (#5760).
 // Spec: https://github.com/cloudflare/agent-skills-discovery-rfc
 export const revalidate = false;
 
-const RAW_BASE = `${SITE.github}/raw/main/src/skills`;
+const SKILL_ARTIFACT_BASE = `${SITE.domain}/.well-known/agent-skills`;
 
 export function GET() {
 	const skills = Object.values(SKILLS)
@@ -21,7 +27,7 @@ export function GET() {
 			name: s.name,
 			type: "skill-md" as const,
 			description: s.description,
-			url: `${RAW_BASE}/${s.name}/SKILL.md`,
+			url: `${SKILL_ARTIFACT_BASE}/${s.name}/SKILL.md`,
 			digest: `sha256:${s.sha256}`,
 		}));
 
