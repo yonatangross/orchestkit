@@ -55,7 +55,7 @@
   },
   "overrides": {
     "ajv": "^8.20.0",
-    "cross-spawn": "^7.1.0",
+    "cross-spawn": "^7.1.2",
     "minimatch": "^11.0.9",
     "terser": "^5.51.3",
     "webpack": "^5.104.1",
