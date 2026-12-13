@@ -24,6 +24,11 @@
  *     the floor-claim shapes are checked) and the "N skills, M agents, K hooks" triple.
  *  6. The marketplace description names no commands (the plugin ships none).
  *
+ *  Exempt from 2 and 5: the README What's New block between <!--ork:whats-new--> and its
+ *  <!--/ork-->. scripts/stamp-whats-new.mjs writes it from CHANGELOG.md, so its counts are
+ *  release history ("cut the catalog to 35 skills"), not live claims, and hand edits there
+ *  are overwritten by the build anyway.
+ *
  *  7. The agent memory matrix page (agents/memory-scopes.mdx, #3132) row by row against each
  *     agent's `memory:` value, and its tally line against the real split.
  *
@@ -72,6 +77,21 @@ const errors = [];
 const fail = (msg) => errors.push(msg);
 const read = (rel) => readFileSync(path.join(ROOT, rel), 'utf8');
 
+// The generated What's New block quotes CHANGELOG.md. Blank its lines (keeping the newlines,
+// so reported line numbers stay right) before the count and prose scans. END is shared with
+// the stamped count spans, so the block closes at the first END after START, the same rule
+// scripts/stamp-whats-new.mjs writes it with. No closing END: scan everything (fail closed).
+const WHATS_NEW_START = '<!--ork:whats-new-->';
+const WHATS_NEW_END = '<!--/ork-->';
+function withoutWhatsNew(text) {
+  const s = text.indexOf(WHATS_NEW_START);
+  if (s === -1) return text;
+  const e = text.indexOf(WHATS_NEW_END, s + WHATS_NEW_START.length);
+  if (e === -1) return text;
+  return text.slice(0, s) + text.slice(s, e).replace(/[^\n]/g, '') + text.slice(e);
+}
+const readScanned = (rel) => withoutWhatsNew(read(rel));
+
 // ── 1. Facts ──────────────────────────────────────────────────────────────────
 let facts;
 try {
@@ -93,7 +113,7 @@ for (const rel of GOVERNED) {
     continue;
   }
   scanned++;
-  for (const l of literalsInText(read(rel))) {
+  for (const l of literalsInText(readScanned(rel))) {
     if (l.kind === 'bare-marker') {
       fail(`${rel}:${l.line}: docs-facts-ignore needs a reason: \`docs-facts-ignore: <why>\``);
     } else {
@@ -174,7 +194,7 @@ const FLOOR_PATTERNS = [/(?:>=|≥)\s*(2\.\d+\.\d+)/g, /Claude Code (2\.\d+\.\d+
 const TRIPLE = /(\d+)\s+skills?,\s*(\d+)\s+agents?(?:,\s*(?:and\s+)?(\d+)\s+hooks?)?/g;
 for (const rel of [...handWritten, 'README.md']) {
   if (!existsSync(path.join(ROOT, rel))) continue;
-  read(rel).split('\n').forEach((line, i) => {
+  readScanned(rel).split('\n').forEach((line, i) => {
     if (/docs-facts-ignore:\s*\S/.test(line)) return;
     for (const pat of FLOOR_PATTERNS) {
       for (const m of line.matchAll(pat)) {

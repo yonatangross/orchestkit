@@ -165,6 +165,20 @@ try {
   edit('README.md', (t) => t.replace(/<!--ork:mcpGrant\.context7-->\d+<!--\/ork-->/, '<!--ork:mcpGrant.context7-->22<!--/ork-->'));
   expectGate('README marker with a stale value fails', 1, 'marker "mcpGrant.context7" says 22');
 
+  // The README What's New block is written from CHANGELOG.md (scripts/stamp-whats-new.mjs):
+  // its counts are release history, so the gate skips it. Paired: the same line fails outside
+  // the block, passes inside it, and a block with no closing marker is scanned (fail closed).
+  const HISTORY = '- **skills:** cut the catalog to 35 skills (merge 9, remove 7)';
+  fresh();
+  edit('README.md', (t) => `${t}\n${HISTORY}\n`);
+  expectGate('README: a changelog-style count outside the whats-new block fails', 1, 'hand-typed count "35 skills"');
+  fresh();
+  edit('README.md', (t) => t.replace('<!--ork:whats-new-->', `<!--ork:whats-new-->\n${HISTORY}`));
+  expectGate('README: the same count inside the whats-new block passes', 0, 'check-docs-facts: OK');
+  fresh();
+  edit('README.md', (t) => `${t.replace('<!--ork:whats-new-->', '')}\n<!--ork:whats-new-->\n${HISTORY}\n`);
+  expectGate('README: an unclosed whats-new block is still scanned', 1, 'hand-typed count "35 skills"');
+
   // Stale generated copy.
   fresh();
   edit('docs/site/lib/generated/site-facts.ts', (t) => t.replace(/"agents\.total": \d+/, '"agents.total": 99'));
