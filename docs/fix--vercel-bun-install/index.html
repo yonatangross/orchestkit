@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vercel docs install: old bun x log vs new log</title>
+<meta name="description" content="Pick a build scenario and compare what the Vercel install log said through bun x with what it says now. Every line is from a Docker run in amazonlinux:2023 x64 or from the failed v12.0.0 build.">
+<style>
+body{margin:0;background:#0f1115;color:#e8eaf0;font:15px/1.6 system-ui,sans-serif}
+main{max-width:960px;margin:0 auto;padding:28px 20px 60px}
+h1{font-size:24px;margin:0 0 6px}p.sub{color:#9aa3b2;margin:0 0 20px}
+.card{background:#171a21;border:1px solid #2a2f3a;border-radius:10px;padding:16px 18px;margin:0 0 16px}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:760px){.cols{grid-template-columns:1fr}}
+pre,select{width:100%;box-sizing:border-box;background:#0b0d12;color:#e8eaf0;border:1px solid #2a2f3a;border-radius:8px;padding:10px;font:13px ui-monospace,Menlo,monospace}
+pre{white-space:pre-wrap;overflow:auto;margin:8px 0 0;min-height:150px}
+.ok{color:#3ccf8e}.bad{color:#ef6461}.mute{color:#9aa3b2}
+label{display:block;margin:8px 0 4px;color:#9aa3b2}
+h2{font-size:15px;margin:0}
+</style>
+</head>
+<body><main>
+<h1>Vercel docs install: what the log says</h1>
+<p class="sub">PR #5787. The v12.0.0 production build died in the install step with no reason printed. vercel-install.sh drops <code>bun x</code>, uses the host Bun when it is the pin, and install-deps.sh names every failure.</p>
+<div class="card">
+  <label for="sc">Pick a scenario</label>
+  <select id="sc">
+    <option value="vercel">Vercel production build, 13 Dec (host Bun prints [29])</option>
+    <option value="skip">Host Bun 1.4.4, bun package postinstall skipped (Docker)</option>
+    <option value="pin">Host Bun 1.4.5, no NPM_TOKEN (Docker)</option>
+    <option value="old">Host Bun 1.4.4, no NPM_TOKEN (Docker)</option>
+  </select>
+  <div class="cols">
+    <div><h2 class="bad">Before: bun x bun@1.4.5</h2><pre id="before"></pre></div>
+    <div><h2 class="ok">After: host Bun or npm, then a version probe</h2><pre id="after"></pre></div>
+  </div>
+  <p id="verdict" class="mute"></p>
+</div>
+<div class="card"><b>Not proven:</b> <span class="mute">Docker never reproduced Vercel's exact silent exit 1. The "after" for the Vercel row is what the new script prints at its first step; the merge build shows the rest.</span></div>
+<script>
+const B3='Resolving dependencies\nResolved, downloaded and extracted [29]\nSaved lockfile\n';
+const S={
+ vercel:{b:B3+'docs-install: bun install failed with exit 1 for a reason other than auth\nError: Command "bash scripts/vercel-install.sh" exited with 1',
+  a:'vercel-install: host bun <Vercel host>, pin 1.4.5, Linux x86_64, node <v>\ndocs-install: installing with Bun 1.4.5 (bun)\nbun install v1.4.5 ...\n(or, if that Bun cannot start: its own output and exit code)',
+  v:'Before: exit 1 and no reason. After: the host Bun version, then the reason, whichever step fails.'},
+ skip:{b:B3+'(nothing; bun x exits 127)',
+  a:"vercel-install: host bun 1.4.4, pin 1.4.5, Linux x86_64, node v22.24.0\nvercel-install: host bun is not 1.4.5; installing bun@1.4.5 with npm into /tmp/...\ndocs-install: '/tmp/.../node_modules/.bin/bun --version' exited 1 before any install ran; its output: Error: Bun's postinstall script was not run.",
+  v:'Measured in amazonlinux:2023 x64 with npm_config_ignore_scripts=true.'},
+ pin:{b:B3+'bun install v1.4.5 (a7733435c)\nerror: GET https://npm.pkg.github.com/download/@yonatan-hq/analytics/1.2.0/... - 401\ndocs-install: bun install hit 401 ... refusing the stub',
+  a:'vercel-install: host bun 1.4.5, pin 1.4.5, Linux x86_64, node v22.24.0\ndocs-install: installing with Bun 1.4.5 (bun)\nbun install v1.4.5 (a7733435c)\nerror: GET https://npm.pkg.github.com/download/@yonatan-hq/analytics/1.2.0/... - 401\ndocs-install: bun install hit 401 ... refusing the stub',
+  v:'Both loud. The 401 is expected locally (no token); production still refuses the analytics stub.'},
+ old:{b:B3+'bun install v1.4.5 (a7733435c)\nerror: GET ... - 401',
+  a:'vercel-install: host bun 1.4.4, pin 1.4.5, Linux x86_64, node v22.24.0\nvercel-install: host bun is not 1.4.5; installing bun@1.4.5 with npm into /tmp/...\nadded 2 packages in 6s\ndocs-install: installing with Bun 1.4.5 (/tmp/.../node_modules/.bin/bun)\nbun install v1.4.5 (a7733435c)\nerror: GET ... - 401',
+  v:'A host that is not the pin installs the pin with npm, with npm output visible.'}
+};
+const sc=document.getElementById('sc');
+const go=()=>{const s=S[sc.value];before.textContent=s.b;after.textContent=s.a;verdict.textContent=s.v;};
+sc.onchange=go;go();
+</script>
+</main></body></html>

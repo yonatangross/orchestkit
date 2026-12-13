@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vercel docs install: old bun x log vs new log</title>
+<meta name="description" content="Pick a build scenario and compare what the Vercel install log said through bun x with what it says now. Every line is from a Docker run in amazonlinux:2023 x64 or from the failed v12.0.0 build.">
+<style>
+body{margin:0;background:#0f1115;color:#e8eaf0;font:15px/1.6 system-ui,sans-serif}
+main{max-width:960px;margin:0 auto;padding:28px 20px 60px}
+h1{font-size:24px;margin:0 0 6px}p.sub{color:#9aa3b2;margin:0 0 20px}
+.card{background:#171a21;border:1px solid #2a2f3a;border-radius:10px;padding:16px 18px;margin:0 0 16px}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:760px){.cols{grid-template-columns:1fr}}
+pre,select{width:100%;box-sizing:border-box;background:#0b0d12;color:#e8eaf0;border:1px solid #2a2f3a;border-radius:8px;padding:10px;font:13px ui-monospace,Menlo,monospace}
+pre{white-space:pre-wrap;overflow:auto;margin:8px 0 0;min-height:150px}
+.ok{color:#3ccf8e}.bad{color:#ef6461}.mute{color:#9aa3b2}
+label{display:block;margin:8px 0 4px;color:#9aa3b2}
+h2{font-size:15px;margin:0}
+</style>
+<!-- ork-lab-head:start --><meta property="og:type" content="website"><meta property="og:site_name" content="OrchestKit"><meta property="og:title" content="Vercel docs install: what the log says"><meta property="og:description" content="Pick a build scenario and compare what the Vercel install log said through bun x with what it says now. Every line is from a Docker run in amazonlinux:2023 x64 or from the failed v12.0.0 build."><meta property="og:url" content="https://orchestkit.dev/lab/5787-vercel-bun-install.html"><meta property="og:image" content="https://orchestkit.dev/opengraph-image"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Vercel docs install: what the log says"><meta name="twitter:description" content="Pick a build scenario and compare what the Vercel install log said through bun x with what it says now. Every line is from a Docker run in amazonlinux:2023 x64 or from the failed v12.0.0 build."><meta name="twitter:image" content="https://orchestkit.dev/opengraph-image"><!-- ork-lab-head:end --></head>
+<body><main>
+<h1>Vercel docs install: what the log says</h1>
+<p class="sub">PR #5787. The v12.0.0 production build died in the install step with no reason printed. vercel-install.sh drops <code>bun x</code>, uses the host Bun when it is the pin, and install-deps.sh names every failure.</p>
+<div class="card">
+  <label for="sc">Pick a scenario</label>
+  <select id="sc">
+    <option value="vercel">Vercel production build, 13 Dec (host Bun prints [29])</option>
+    <option value="skip">Host Bun 1.4.4, bun package postinstall skipped (Docker)</option>
+    <option value="pin">Host Bun 1.4.5, no NPM_TOKEN (Docker)</option>
+    <option value="old">Host Bun 1.4.4, no NPM_TOKEN (Docker)</option>
+  </select>
+  <div class="cols">
+    <div><h2 class="bad">Before: bun x bun@1.4.5</h2><pre id="before"></pre></div>
+    <div><h2 class="ok">After: host Bun or npm, then a version probe</h2><pre id="after"></pre></div>
+  </div>
+  <p id="verdict" class="mute"></p>
+</div>
+<div class="card"><b>Not proven:</b> <span class="mute">Docker never reproduced Vercel's exact silent exit 1. The "after" for the Vercel row is what the new script prints at its first step; the merge build shows the rest.</span></div>
+<script>
+const B3='Resolving dependencies\nResolved, downloaded and extracted [29]\nSaved lockfile\n';
+const S={
+ vercel:{b:B3+'docs-install: bun install failed with exit 1 for a reason other than auth\nError: Command "bash scripts/vercel-install.sh" exited with 1',
+  a:'vercel-install: host bun <Vercel host>, pin 1.4.5, Linux x86_64, node <v>\ndocs-install: installing with Bun 1.4.5 (bun)\nbun install v1.4.5 ...\n(or, if that Bun cannot start: its own output and exit code)',
+  v:'Before: exit 1 and no reason. After: the host Bun version, then the reason, whichever step fails.'},
+ skip:{b:B3+'(nothing; bun x exits 127)',
+  a:"vercel-install: host bun 1.4.4, pin 1.4.5, Linux x86_64, node v22.24.0\nvercel-install: host bun is not 1.4.5; installing bun@1.4.5 with npm into /tmp/...\ndocs-install: '/tmp/.../node_modules/.bin/bun --version' exited 1 before any install ran; its output: Error: Bun's postinstall script was not run.",
+  v:'Measured in amazonlinux:2023 x64 with npm_config_ignore_scripts=true.'},
+ pin:{b:B3+'bun install v1.4.5 (a7733435c)\nerror: GET https://npm.pkg.github.com/download/@yonatan-hq/analytics/1.2.0/... - 401\ndocs-install: bun install hit 401 ... refusing the stub',
+  a:'vercel-install: host bun 1.4.5, pin 1.4.5, Linux x86_64, node v22.24.0\ndocs-install: installing with Bun 1.4.5 (bun)\nbun install v1.4.5 (a7733435c)\nerror: GET https://npm.pkg.github.com/download/@yonatan-hq/analytics/1.2.0/... - 401\ndocs-install: bun install hit 401 ... refusing the stub',
+  v:'Both loud. The 401 is expected locally (no token); production still refuses the analytics stub.'},
+ old:{b:B3+'bun install v1.4.5 (a7733435c)\nerror: GET ... - 401',
+  a:'vercel-install: host bun 1.4.4, pin 1.4.5, Linux x86_64, node v22.24.0\nvercel-install: host bun is not 1.4.5; installing bun@1.4.5 with npm into /tmp/...\nadded 2 packages in 6s\ndocs-install: installing with Bun 1.4.5 (/tmp/.../node_modules/.bin/bun)\nbun install v1.4.5 (a7733435c)\nerror: GET ... - 401',
+  v:'A host that is not the pin installs the pin with npm, with npm output visible.'}
+};
+const sc=document.getElementById('sc');
+const go=()=>{const s=S[sc.value];before.textContent=s.b;after.textContent=s.a;verdict.textContent=s.v;};
+sc.onchange=go;go();
+</script>
+</main><!-- ork-lab-chrome:start --><footer id="ork-lab-chrome" style="position:relative;z-index:2147483000;clear:both;box-sizing:border-box;width:100%;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 24px;margin:48px 0 0;padding:16px 24px;border:0;border-top:1px solid rgba(148,163,184,.25);background:#0d1017;color:#cbd5e1;font:14px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;text-align:left"><a href="/" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0;color:#f8fafc;font-weight:700">OrchestKit</a><nav aria-label="OrchestKit site" style="display:flex;flex-wrap:wrap;gap:8px 20px;margin:0;padding:0"><a href="/docs" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">Read the docs</a><a href="/docs/getting-started/installation" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">Install</a><a href="/docs/showcase/lab" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">More playgrounds</a><a href="https://github.com/yonatangross/orchestkit" rel="noopener" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">GitHub</a></nav></footer><script>(function(){var f=document.getElementById("ork-lab-chrome"),framed;try{framed=window.self!==window.top}catch(e){framed=true}if(framed){if(f)f.remove();return}var h=location.hostname;if(h==="localhost"||h==="127.0.0.1")return;function dc(s){return s.replace(/(?:%[0-9A-Fa-f]{2})+/g,function(r){try{return decodeURIComponent(r)}catch(e){return r.replace(/%([0-7][0-9A-Fa-f])/g,function(m,h){return String.fromCharCode(parseInt(h,16))})}})}function bad(s){var i,r,j;for(i=s.indexOf("%");i>=0;i=s.indexOf("%",i+1)){if(!/^%[0-9A-Fa-f]{2}$/.test(s.slice(i,i+3)))return true}r=s.match(/(?:%[0-9A-Fa-f]{2})+/g)||[];for(j=0;j<r.length;j++){try{decodeURIComponent(r[j])}catch(e){return true}}return false}function cs(s){if(!/[@%\uFF20\uFE6B]/.test(s))return[s,0];if(s.indexOf("%")>=0&&bad(s))return[":bad",1];var d=s,i,n;for(i=0;i<5;i++){n=dc(d);if(n===d)break;d=n}if(dc(d)!==d)return[":bad",1];d=d.replace(/[\uFF20\uFE6B]/g,"@");var m=d.search(/[?#]/),h=m>=0?d.slice(0,m):d,a=h.lastIndexOf("@");if(a<=0&&m<0)return[s,0];return[(a>0?h.slice(a+1):h).replace(/\//g,"%2F"),m>=0?1:0]}function ap(p){if(!/[@%\uFF20\uFE6B]/.test(p))return p;var a=p.split("/"),o=[],i,r;for(i=0;i<a.length;i++){r=cs(a[i]);o.push(r[0]);if(r[1])break}return o.join("/")}function ar(r){try{var u=new URL(r);if(u.origin!=="null")return u.origin+ap(u.pathname)}catch(e){}return ap(r.split(/[?#]/)[0])}try{var b=JSON.stringify({project_id:"orchestkit",events:[{name:"page_view",path:ap(location.pathname),referrer:ar(document.referrer||""),timestamp:new Date().toISOString()}]});fetch("/api/analytics",{method:"POST",headers:{"Content-Type":"application/json"},body:b,keepalive:true,referrerPolicy:"no-referrer",credentials:"omit"}).catch(function(){return null});}catch(e){return null}})();</script><!-- ork-lab-chrome:end --></body></html>
