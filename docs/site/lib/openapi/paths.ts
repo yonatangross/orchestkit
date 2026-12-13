@@ -23,6 +23,12 @@ const PROBLEM_RESPONSE = {
 	},
 } as const;
 
+const BAD_REQUEST_RESPONSE = {
+	...PROBLEM_RESPONSE,
+	description:
+		"Bad request (RFC 9457). For malformed or later API-Version dates, supported_versions contains the current revision date.",
+} as const;
+
 const TOO_MANY_REQUESTS_RESPONSE = {
 	description:
 		"Rate limit exceeded (RFC 9457 Problem Details body). Honor `Retry-After` before retrying.",
@@ -105,7 +111,7 @@ const CURSOR_PARAM = {
 
 const ASK_RESPONSES = {
 	"200": ASK_OK_RESPONSE,
-	"400": PROBLEM_RESPONSE,
+	"400": BAD_REQUEST_RESPONSE,
 	"429": TOO_MANY_REQUESTS_RESPONSE,
 	"500": PROBLEM_RESPONSE,
 } as const;
@@ -172,7 +178,7 @@ export const OPENAPI_PATHS = {
 						},
 					},
 				},
-				"400": PROBLEM_RESPONSE,
+				"400": BAD_REQUEST_RESPONSE,
 				"429": TOO_MANY_REQUESTS_RESPONSE,
 				"500": PROBLEM_RESPONSE,
 			},
@@ -293,7 +299,7 @@ export const OPENAPI_PATHS = {
 						},
 					},
 				},
-				"400": PROBLEM_RESPONSE,
+				"400": BAD_REQUEST_RESPONSE,
 				"429": TOO_MANY_REQUESTS_RESPONSE,
 				"500": PROBLEM_RESPONSE,
 			},
@@ -334,7 +340,7 @@ export const OPENAPI_PATHS = {
 						},
 					},
 				},
-				"400": PROBLEM_RESPONSE,
+				"400": BAD_REQUEST_RESPONSE,
 				"404": PROBLEM_RESPONSE,
 				"429": TOO_MANY_REQUESTS_RESPONSE,
 				"500": PROBLEM_RESPONSE,
@@ -366,7 +372,7 @@ export const OPENAPI_PATHS = {
 						},
 					},
 				},
-				"400": PROBLEM_RESPONSE,
+				"400": BAD_REQUEST_RESPONSE,
 				"503": PROBLEM_RESPONSE,
 			},
 		},
@@ -380,7 +386,6 @@ export const OPENAPI_PATHS = {
 			description:
 				'Identity is optional on this API. `{"type":"anonymous"}` returns a service-signed identity assertion (30-day JWT) that carries no scope an anonymous caller lacks. `{"type":"identity_assertion"}` with an assertion this origin issued re-registers and keeps the registration id. `service_auth` is not offered and answers `service_auth_not_enabled`. Registration errors use the OAuth `error` / `error_description` envelope. Advertised from /.well-known/oauth-authorization-server (agent_auth.identity_endpoint).',
 			tags: ["identity"],
-			parameters: [VERSION_PARAM],
 			requestBody: {
 				required: true,
 				content: {
@@ -425,21 +430,16 @@ export const OPENAPI_PATHS = {
 				"400": {
 					headers: VERSION_HEADER_REF,
 					description:
-						"Unsupported API version (Problem) or registration error: invalid_request, unsupported_assertion_type, invalid_issuer, invalid_signature, expired, service_auth_not_enabled.",
+						"Registration error: invalid_request, unsupported_assertion_type, invalid_issuer, invalid_signature, expired, service_auth_not_enabled.",
 					content: {
 						"application/json": {
 							schema: {
-								oneOf: [
-									{ $ref: "#/components/schemas/Problem" },
-									{
-										type: "object",
-										properties: {
-											error: { type: "string" },
-											error_description: { type: "string" },
-										},
-										required: ["error"],
-									},
-								],
+								type: "object",
+								properties: {
+									error: { type: "string" },
+									error_description: { type: "string" },
+								},
+								required: ["error"],
 							},
 						},
 					},
@@ -453,7 +453,6 @@ export const OPENAPI_PATHS = {
 			description:
 				"The one protected endpoint on this origin. With a valid bearer it echoes the registration. Without one it answers 401 with `WWW-Authenticate: Bearer realm=..., resource_metadata=...` (RFC 9728). A bearer this origin did not issue, or one that expired, is 401 with `error=\"invalid_token\"` on this and every other path.",
 			tags: ["identity"],
-			parameters: [VERSION_PARAM],
 			security: [{ agentIdentity: [] }],
 			responses: {
 				"200": {
@@ -476,7 +475,6 @@ export const OPENAPI_PATHS = {
 						},
 					},
 				},
-				"400": PROBLEM_RESPONSE,
 				"401": {
 					description:
 						"No bearer, or a bearer this origin did not issue. Carries WWW-Authenticate with resource_metadata.",

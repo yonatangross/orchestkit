@@ -15,7 +15,7 @@ vi.mock("@/lib/analytics-server", () => ({
 }));
 
 import { SUNSET_NOTICE_MONTHS } from "@/lib/api-policy";
-import { API_ALIAS_PATHS, API_VERSION, isApiPath } from "@/lib/api-version";
+import { API_ALIAS_PATHS, API_VERSION, isApiPath, isSupportedApiVersion } from "@/lib/api-version";
 import { buildOpenApiSpec } from "@/lib/openapi/spec";
 import { deprecationHeaders } from "@/lib/problem";
 import { middleware } from "@/middleware";
@@ -168,8 +168,21 @@ describe("API-Version header on every API response", () => {
 });
 
 describe("API-Version requests", () => {
-	it.each(["/api/search", "/ask"])("accepts latest or the current date on %s", async (path) => {
-		for (const version of [null, API_VERSION]) {
+	it.each([
+		[API_VERSION, true],
+		["2024-02-29", true],
+		["2023-02-29", false],
+		["2024-04-31", false],
+		["2024-1-01", false],
+		["2024-01-01T00:00:00Z", false],
+		["2099-01-01", false],
+		["", false],
+	] as const)("checks calendar date %s", (value, accepted) => {
+		expect(isSupportedApiVersion(value)).toBe(accepted);
+	});
+
+	it.each(["/api/search", "/api/v1/search", "/ask"])("serves the latest revision on %s", async (path) => {
+		for (const version of [null, "2024-02-29", API_VERSION]) {
 			const req = get(path);
 			if (version) req.headers.set("API-Version", version);
 			const res = await middleware(req);
@@ -178,9 +191,13 @@ describe("API-Version requests", () => {
 		}
 	});
 
-	it.each(["/api/health", "/ask", "/agent/identity"])("rejects unknown versions on %s", async (path) => {
+	it.each([
+		["/api/health", "2099-01-01"],
+		["/api/v1/search", "2023-02-29"],
+		["/ask", "unknown"],
+	])("rejects invalid versions on %s", async (path, version) => {
 		const req = get(path);
-		req.headers.set("API-Version", "2099-01-01");
+		req.headers.set("API-Version", version);
 		const res = await middleware(req);
 		expect(res.status).toBe(400);
 		expect(res.headers.get("Content-Type")).toMatch(/^application\/json/);
@@ -190,9 +207,21 @@ describe("API-Version requests", () => {
 			title: "Unsupported API version",
 			status: 400,
 			detail: expect.stringContaining(API_VERSION),
+			supported_versions: [API_VERSION],
 			instance: path,
 		});
 	});
+
+	it.each([...API_ALIAS_PATHS, "/agent/identity"].filter((path) => path !== "/ask"))(
+		"ignores invalid request versions and stamps the response on %s",
+		async (path) => {
+			const req = get(path);
+			req.headers.set("API-Version", "unknown");
+			const res = await middleware(req);
+			expect(res.status).toBe((await middleware(get(path))).status);
+			expect(res.headers.get("API-Version")).toBe(API_VERSION);
+		},
+	);
 
 	it("ignores version requests on HTML pages", async () => {
 		const req = get("/docs", "text/html");

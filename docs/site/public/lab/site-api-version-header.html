@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
 <title>API-Version and WebMCP entry points</title>
-<meta name="description" content="Try three request headers and choose which WebMCP entry points are available.">
+<meta name="description" content="Try API version dates and choose which WebMCP entry points are available.">
 <style>
   * { box-sizing: border-box; }
   body { margin: 0; background: #f6f8fa; color: #172b35; font: 16px/1.55 system-ui, sans-serif; }
@@ -21,19 +21,21 @@
   output { display: block; margin-top: 16px; padding: 12px; background: #e7f4ed; color: #174c39; border-radius: 8px; font-weight: 650; }
   section:has(input[value="other"]:checked) output { background: #fff0e4; color: #763a19; }
 </style>
-<!-- ork-lab-head:start --><meta property="og:type" content="website"><meta property="og:site_name" content="OrchestKit"><meta property="og:title" content="API-Version and WebMCP entry points"><meta property="og:description" content="Try three request headers and choose which WebMCP entry points are available."><meta property="og:url" content="https://orchestkit.dev/lab/site-api-version-header.html"><meta property="og:image" content="https://orchestkit.dev/opengraph-image"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="API-Version and WebMCP entry points"><meta name="twitter:description" content="Try three request headers and choose which WebMCP entry points are available."><meta name="twitter:image" content="https://orchestkit.dev/opengraph-image"><!-- ork-lab-head:end --></head>
+<!-- ork-lab-head:start --><meta property="og:type" content="website"><meta property="og:site_name" content="OrchestKit"><meta property="og:title" content="API-Version and WebMCP entry points"><meta property="og:description" content="Try API version dates and choose which WebMCP entry points are available."><meta property="og:url" content="https://orchestkit.dev/lab/site-api-version-header.html"><meta property="og:image" content="https://orchestkit.dev/opengraph-image"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="API-Version and WebMCP entry points"><meta name="twitter:description" content="Try API version dates and choose which WebMCP entry points are available."><meta name="twitter:image" content="https://orchestkit.dev/opengraph-image"><!-- ork-lab-head:end --></head>
 <body>
 <main>
   <small>OrchestKit Lab / Docs API</small>
   <h1>API-Version and WebMCP entry points</h1>
-  <p>Try two independent checks locally. This example uses the API revision dated 2026-12-05.</p>
+  <p>Try two independent checks locally. The examples use 2026-12-05, the current API revision when this page was made.</p>
   <div class="comparison">
     <section id="header">
       <h2>API-Version request header</h2>
-      <p>Choose what to send to <code>/api/*</code> or <code>/ask</code>.</p>
+      <p>Only <code>/api/*</code> (including <code>/api/v1/*</code>) and <code>/ask</code> check this header. Omit it or send a valid YYYY-MM-DD date on or before the current revision to get the latest revision. Discovery documents, <code>/mcp</code>, <code>/mcp.json</code> and <code>/agent/identity</code> ignore it.</p>
       <label><input type="radio" name="version" value="absent" checked> Omit the header</label>
       <label><input type="radio" name="version" value="exact"> Exact date (2026-12-05)</label>
-      <label><input type="radio" name="version" value="other"> Other value (2026-12-04)</label>
+      <label><input type="radio" name="version" value="past"> Earlier date (2026-12-04)</label>
+      <label><input type="radio" name="version" value="later"> Later date (2026-12-06)</label>
+      <label><input type="radio" name="version" value="invalid"> Invalid date (2026-02-30)</label>
       <output id="result">Accepted. Use the latest revision.</output>
     </section>
     <section>
@@ -50,7 +52,9 @@
   const responses = {
     absent: "Accepted. Use the latest revision.",
     exact: "Accepted. The requested revision matches 2026-12-05.",
-    other: "HTTP 400. Supported date: 2026-12-05."
+    past: "Accepted. Use the latest revision (2026-12-05).",
+    later: "HTTP 400. The date is later than 2026-12-05.",
+    invalid: "HTTP 400. February 30 is not a calendar date."
   };
   function update() {
     byId("result").textContent = responses[document.querySelector('input[name="version"]:checked').value];

@@ -48,8 +48,9 @@ export const OPENAPI_COMPONENTS = {
 			name: API_VERSION_HEADER,
 			in: "header",
 			required: false,
-			description: "Omit for the latest revision. Unsupported dates return 400 with the supported date.",
-			schema: { type: "string", format: "date", enum: [API_VERSION] },
+			description:
+				"Omit or send a valid YYYY-MM-DD calendar date on or before the current revision (info.version) to receive the latest revision. Malformed or later dates return 400.",
+			schema: { type: "string", format: "date" },
 		},
 		IdempotencyKey: {
 			name: "Idempotency-Key",
@@ -281,6 +282,12 @@ export const OPENAPI_COMPONENTS = {
 				status: { type: "integer" },
 				detail: { type: "string" },
 				instance: { type: "string" },
+				supported_versions: {
+					type: "array",
+					items: { type: "string", format: "date" },
+					description: "Current revision returned for an invalid API-Version request.",
+					example: [API_VERSION],
+				},
 			},
 			required: ["title", "status"],
 		},

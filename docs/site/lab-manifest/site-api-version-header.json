@@ -2,7 +2,7 @@
   "slug": "site-api-version-header",
   "source": "docs/fix--site-api-version-header/site-api-version-header.html",
   "title": "API-Version and WebMCP entry points",
-  "description": "Try three request headers and choose which WebMCP entry points are available.",
+  "description": "Try API version dates and choose which WebMCP entry points are available.",
   "tags": ["docs-site", "api", "webmcp"],
   "date": "2026-12-14"
 }
