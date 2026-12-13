@@ -244,7 +244,7 @@ export const meta: HookMeta = {
   name: 'posttool/mcp-output-transform',
   description: 'Truncates large MCP results and redacts PII before Claude sees them',
   event: 'PostToolUse',
-  matchers: ['mcp__*'],
+  matchers: ['mcp__.*'],
   tier: 'standard',
   timeout: 5,
 };

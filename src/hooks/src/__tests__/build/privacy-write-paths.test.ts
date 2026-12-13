@@ -16,7 +16,8 @@
 
 import { describe, expect, it } from 'vitest';
 import { build } from 'esbuild';
-import { readFileSync, readdirSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -104,6 +105,29 @@ function listed(list: LocalFileList): Set<string> {
 
 describe('privacy page lists every local write of the shipped hooks', () => {
   const list = JSON.parse(readFileSync(LIST_PATH, 'utf8')) as LocalFileList;
+
+  it('writes the session identity without the OS account name', () => {
+    const root = mkdtempSync(join(tmpdir(), 'ork-event-'));
+    const user = 'synthetic-ork-account';
+    const session = 'privacy-session';
+    try {
+      const result = spawnSync(process.execPath, [join(HOOKS_DIR, 'bin', 'run-hook.mjs'), 'posttool/secret-handler'], {
+        cwd: root,
+        env: { PATH: process.env.PATH, HOME: root, USERPROFILE: root, USER: user, USERNAME: user, CLAUDE_PROJECT_DIR: root, TMPDIR: root },
+        input: JSON.stringify({ hook_event_name: 'PostToolUse', session_id: session, tool_name: 'Bash', tool_input: {}, tool_response: { stdout: 'ok' } }),
+        encoding: 'utf8',
+        timeout: 15_000,
+      });
+      expect(result.status, result.stderr).toBe(0);
+      const row = readFileSync(join(root, '.claude', 'memory', 'sessions', session, 'events.jsonl'), 'utf8');
+      const event = JSON.parse(row);
+      expect(event).toMatchObject({ event_type: 'hook_triggered', payload: { name: 'posttool/secret-handler', success: true } });
+      expect(row).not.toContain(user);
+      expect(event.identity).toEqual({ session_id: session, timestamp: expect.any(String) });
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  }, 20_000);
 
   it('each file entry says what, when and how long', () => {
     expect(list.files.length).toBeGreaterThan(0);

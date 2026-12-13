@@ -17,9 +17,10 @@
 
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
 
 const REPO_ROOT = resolve(__dirname, '..', '..', '..', '..', '..');
 const HOOKS_PKG = join(REPO_ROOT, 'src', 'hooks');
@@ -157,6 +158,24 @@ describe('a Node below the floor (faked)', CASE_TIMEOUT, () => {
 });
 
 describe('the floor and above (faked, so the check is what is under test)', CASE_TIMEOUT, () => {
+  it('supports a legacy review gate on Node 16 before 16.9 without accepting inherited keys', () => {
+    const legacy = mkdtempSync(join(work, 'legacy-'));
+    const entry = join(legacy, 'entry.mjs');
+    writeFileSync(entry, `Reflect.deleteProperty(Object, 'hasOwn'); await import(${JSON.stringify(pathToFileURL(TEST_ENTRY).href)});`);
+    writeFileSync(join(legacy, 'pretool.mjs'), `
+      export const hooks = {
+        'skill/review-post-gate'() {
+          const verbs = { status: true };
+          if (!Object.hasOwn(verbs, 'status') || Object.hasOwn(verbs, 'toString')) throw new Error('wrong ownership');
+          return { continue: true, systemMessage: 'checked ownership' };
+        }
+      };
+    `);
+    const r = run('skill/review-post-gate', DENY_PAYLOAD, '16.0.0', entry, { ORK_HOOKS_DIST_DIR: legacy });
+    expect(r.exit, r.stderr).toBe(0);
+    expect(JSON.parse(r.stdout).systemMessage).toBe('checked ownership');
+  });
+
   it.each(['16.0.0', '16.20.2', '18.0.0', '18.20.8', '20.11.1', '22.5.0', '24.1.0'])('node %s: the guard denies, the masker masks', (v) => {
     const guard = run('pretool/guards', DENY_PAYLOAD, v);
     expect(guard.exit).toBe(0);

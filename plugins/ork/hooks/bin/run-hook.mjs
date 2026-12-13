@@ -459,9 +459,19 @@ function pluginOptionOn(name, env = process.env) {
   return typeof raw === 'string' && /^(true|1|yes|on)$/i.test(raw.trim());
 }
 
-// Own keys only, and not Object.hasOwn: it needs Node 16.9 and the floor is 16.0 (MIN_NODE_MAJOR).
+// Own keys only, including on Node 16.0.
 if (Object.keys(OPT_IN_HOOKS).includes(hookName) && !pluginOptionOn(OPT_IN_HOOKS[hookName])) {
   silentExit();
+}
+
+// Alpha can still load the release-owned review gate that calls hasOwn on its
+// git verb table. Supply the missing built-in only in that runner on Node <16.9.
+if (hookName === 'skill/review-post-gate' && typeof Object.hasOwn !== 'function') {
+  Object.defineProperty(Object, 'hasOwn', {
+    value: Function.prototype.call.bind(Object.prototype.hasOwnProperty),
+    configurable: true,
+    writable: true,
+  });
 }
 
 /**
@@ -589,6 +599,14 @@ if (!hooks) {
 // A guard must not run from another version's cached bundle (it may lack the handler).
 if (SECURITY_HOOKS.has(hookName) && effectiveDistDir !== distDir) {
   failClosed(`security hook "${hookName}" would run from a different plugin version's bundle (${effectiveDistDir}).`);
+}
+
+// An older alpha or cached bundle always stashes truncated credential results.
+// Without explicit retention consent, skip it before reading any tool output.
+if (hookName === 'posttool/mcp-output-transform' &&
+    hooks.supportsMcpKeepSecretResults !== true &&
+    !pluginOptionOn('CLAUDE_PLUGIN_OPTION_MCP_KEEP_SECRET_RESULTS')) {
+  silentExit();
 }
 
 // Get the hook function from the registry

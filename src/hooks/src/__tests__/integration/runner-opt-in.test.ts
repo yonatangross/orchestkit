@@ -13,6 +13,7 @@
  */
 
 import { afterAll, describe, expect, it } from 'vitest';
+import { build } from 'esbuild';
 import { spawn, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -40,9 +41,9 @@ function env(d: { home: string; proj: string; tmp: string }, extra: Record<strin
 }
 
 /** Spawn the runner with stdin held open and never written; collect what it prints within `ms`. */
-function openStdin(e: NodeJS.ProcessEnv, ms: number): Promise<{ code: number | null; stdout: string; stderr: string }> {
+function openStdin(e: NodeJS.ProcessEnv, ms: number, runner = RUNNER): Promise<{ code: number | null; stdout: string; stderr: string }> {
   return new Promise((done) => {
-    const p = spawn(process.execPath, [RUNNER, HOOK], { env: e, stdio: ['pipe', 'pipe', 'pipe'] });
+    const p = spawn(process.execPath, [runner, HOOK], { env: e, stdio: ['pipe', 'pipe', 'pipe'] });
     let stdout = '';
     let stderr = '';
     p.stdout.on('data', (b) => (stdout += b));
@@ -90,9 +91,20 @@ describe('the MCP output redactor is off unless the plugin option turns it on', 
     expect(r.stderr).not.toContain('stdin delivered 0 bytes');
   }, 20_000);
 
-  it('on: the runner goes on to read stdin (the probe sees the open-stdin warning)', async () => {
+  it('on with a compatible bundle: the runner goes on to read stdin (the probe sees the open-stdin warning)', async () => {
     const d = dirs();
-    const r = await openStdin(env(d, { CLAUDE_PLUGIN_OPTION_MCP_OUTPUT_REDACTION: 'true' }), 8_000);
+    // The release-owned bundle in the checkout can predate the retention option.
+    const dist = mkdtempSync(join(tmpdir(), 'ork-optin-dist-'));
+    scratch.push(dist);
+    await build({
+      entryPoints: [join(REPO_ROOT, 'src/hooks/src/entries/posttool.ts')],
+      bundle: true,
+      platform: 'node',
+      format: 'esm',
+      outfile: join(dist, 'posttool.mjs'),
+    });
+    const e = env(d, { CLAUDE_PLUGIN_OPTION_MCP_OUTPUT_REDACTION: 'true', ORK_HOOKS_DIST_DIR: dist });
+    const r = await openStdin(e, 8_000, join(REPO_ROOT, 'tests/hooks/run-hook-with-dist.mjs'));
     expect(r.stderr).toContain('stdin delivered 0 bytes');
   }, 20_000);
 

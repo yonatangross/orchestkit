@@ -73,20 +73,29 @@ class FatalError extends Error {} // retrying cannot fix it
 
 export function parseArgs(argv) {
   const out = { version: '', repo: '', sourceRef: 'HEAD', pluginPath: 'plugins/ork', moveMain: true, outDir: '' };
+  const fields = new Map([
+    ['--version', 'version'],
+    ['--repo', 'repo'],
+    ['--source-ref', 'sourceRef'],
+    ['--plugin-path', 'pluginPath'],
+    ['--out-dir', 'outDir'],
+  ]);
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
-    if (a === '--version') out.version = argv[++i] ?? '';
-    else if (a === '--repo') out.repo = argv[++i] ?? '';
-    else if (a === '--source-ref') out.sourceRef = argv[++i] ?? '';
-    else if (a === '--plugin-path') out.pluginPath = argv[++i] ?? '';
-    else if (a === '--no-move-main') out.moveMain = false;
-    else if (a === '--out-dir') out.outDir = argv[++i] ?? '';
-    else throw new FatalError(`unknown argument: ${a}`);
+    if (a === '--no-move-main') {
+      out.moveMain = false;
+      continue;
+    }
+    const field = fields.get(a);
+    if (!field) throw new FatalError(`unknown argument: ${a}`);
+    // Only omission of the output flag may select publishing.
+    const value = argv[++i];
+    if (!value?.trim() || value.startsWith('--')) throw new FatalError(`${a} requires a value`);
+    out[field] = value;
   }
   if (!out.version) throw new FatalError('--version is required');
   if (out.outDir) return out;
   if (!/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(out.repo)) throw new FatalError(`--repo must be owner/name, got ${JSON.stringify(out.repo)}`);
-  if (!out.sourceRef || !out.pluginPath) throw new FatalError('--source-ref and --plugin-path must not be empty');
   return out;
 }
 

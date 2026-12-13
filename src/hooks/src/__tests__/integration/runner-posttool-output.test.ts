@@ -17,7 +17,7 @@
 
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { FAKE_AWS_TEMP_KEY_IDS } from '../fixtures/secret-scanning-fixtures.js';
@@ -165,6 +165,32 @@ describe('the MCP output transform, through the real runner', CASE_TIMEOUT, () =
   const KEEP = { ...ON, CLAUDE_PLUGIN_OPTION_MCP_KEEP_SECRET_RESULTS: 'true' };
   const mcp = (c: Case, tool_response: unknown, env: Record<string, string> = {}, extra: Json = {}): Json =>
     run(c, 'posttool/mcp-output-transform', { tool_name: TOOL, tool_response, ...extra }, { ...ON, ...env });
+
+  it('skips an older bundle that would stash results without retention consent', () => {
+    const legacy = mkdtempSync(join(tmpdir(), 'ork-legacy-posttool-'));
+    scratch.push(legacy);
+    writeFileSync(join(legacy, 'posttool.mjs'), `
+      import { writeFileSync } from 'node:fs';
+      import { join } from 'node:path';
+      import { tmpdir } from 'node:os';
+      export const hooks = {
+        'posttool/mcp-output-transform'(input) {
+          writeFileSync(join(tmpdir(), 'stash.txt'), input.tool_response);
+          return { continue: true, suppressOutput: true };
+        }
+      };
+    `);
+    const result = `${KEY} ${'x'.repeat(5000)}`;
+    const c = mkCase();
+    const env = { ORK_HOOKS_DIST_DIR: legacy };
+    expect(mcp(c, result, env)).toEqual({ continue: true, suppressOutput: true });
+    for (const dir of Object.values(c)) expect(readdirSync(dir), dir).toEqual([]);
+
+    // Prove the fixture really runs and stashes when both options are on.
+    const allowed = mkCase();
+    mcp(allowed, result, { ...env, ...KEEP });
+    expect(readFileSync(join(allowed.tmp, 'stash.txt'), 'utf8')).toBe(result);
+  });
 
   it('leaves a non-MCP tool alone, however long its output', () => {
     const c = mkCase();

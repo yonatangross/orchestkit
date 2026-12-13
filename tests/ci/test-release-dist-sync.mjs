@@ -634,6 +634,24 @@ await check('release.yml sync-dist job: trigger, scope, pins, loud failure', () 
 
 // ---------------------------------------------------------------- directory readiness
 
+for (const value of [[], [''], ['  '], ['--no-move-main']]) {
+  await check(`--out-dir with ${JSON.stringify(value)} cannot publish`, async () => {
+    const { parseArgs } = await import(script);
+    const src = makeSource();
+    const gh = await fakeGitHub();
+    try {
+      const args = ['--version', '1.2.3', '--out-dir', ...value];
+      const res = await runScript(src.dir, gh.apiUrl, args);
+      assert.equal(gh.calls.length, 0, 'invalid local mode must not contact GitHub');
+      assert.equal(res.status, 1, res.out);
+      assert.match(res.out, /--out-dir requires a value/);
+      assert.throws(() => parseArgs(['--repo', 'o/dist', ...args]), /--out-dir requires a value/);
+    } finally {
+      await gh.close();
+    }
+  });
+}
+
 await check('--out-dir writes the dist tree locally, applies DIST_EXCLUDE, and needs no token', async () => {
   const src = makeSource({
     extra: {
