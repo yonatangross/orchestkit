@@ -114,6 +114,8 @@ function expectGate(label, wantRc, mustSay) {
 }
 
 const OVERVIEW = 'docs/site/content/docs/agents/overview.mdx';
+const siteFacts = createRequire(import.meta.url)(join(ROOT, 'scripts/lib/site-facts.js'));
+const flatNow = siteFacts.flatFacts(siteFacts.computeFacts(ROOT));
 const MATRIX = 'src/skills/doctor/references/mcp-version-matrix.md';
 try {
   fresh();
@@ -167,17 +169,50 @@ try {
 
   // The README What's New block is written from CHANGELOG.md (scripts/stamp-whats-new.mjs):
   // its counts are release history, so the gate skips it. Paired: the same line fails outside
-  // the block, passes inside it, and a block with no closing marker is scanned (fail closed).
+  // the block and passes inside it. The exemption is narrow: README only, one whole-line
+  // unfenced opener, the next whole-line closer, nothing marker-like between; anything else
+  // is ambiguous and the whole file is scanned.
+  const WN = '<!--ork:whats-new-->';
   const HISTORY = '- **skills:** cut the catalog to 35 skills (merge 9, remove 7)';
+  const LIVE = 'OrchestKit ships 999 skills today.';
+  const FLOOR = 'Requires Claude Code 2.1.1 or later.';
+  const inBlock = (line) => (t) => t.replace(WN, `${WN}\n${line}`);
   fresh();
   edit('README.md', (t) => `${t}\n${HISTORY}\n`);
-  expectGate('README: a changelog-style count outside the whats-new block fails', 1, 'hand-typed count "35 skills"');
+  expectGate('whats-new: a changelog count outside the block fails', 1, 'hand-typed count "35 skills"');
   fresh();
-  edit('README.md', (t) => t.replace('<!--ork:whats-new-->', `<!--ork:whats-new-->\n${HISTORY}`));
-  expectGate('README: the same count inside the whats-new block passes', 0, 'check-docs-facts: OK');
+  edit('README.md', inBlock(HISTORY));
+  expectGate('whats-new: the same count inside the block passes', 0, 'check-docs-facts: OK');
   fresh();
-  edit('README.md', (t) => `${t.replace('<!--ork:whats-new-->', '')}\n<!--ork:whats-new-->\n${HISTORY}\n`);
-  expectGate('README: an unclosed whats-new block is still scanned', 1, 'hand-typed count "35 skills"');
+  edit('README.md', (t) => `${t}\n${FLOOR}\n`);
+  expectGate('whats-new: a stale CC floor outside the block fails', 1, 'supported floor');
+  fresh();
+  edit('README.md', inBlock(FLOOR));
+  expectGate('whats-new: the same floor line inside the block passes (prose scan exempt too)', 0, 'check-docs-facts: OK');
+  fresh();
+  edit('README.md', (t) => `${t.replace(WN, '')}\n${WN}\n${HISTORY}\n`);
+  expectGate('whats-new: an unclosed block at EOF is scanned', 1, 'hand-typed count "35 skills"');
+  fresh();
+  edit('README.md', (t) => `${t.replace(WN, `\`\`\`\n${WN}\n\`\`\`\n\n${WN}`)}\n${LIVE}\n`);
+  expectGate('whats-new: a fenced opener before the real block cannot hide a live count', 1, '999 skills');
+  fresh();
+  edit('README.md', (t) => inBlock(`${WN}\n${HISTORY}`)(t));
+  expectGate('whats-new: a nested opener makes the block ambiguous and scanned', 1, 'hand-typed count "35 skills"');
+  fresh();
+  edit('README.md', (t) => `${inBlock(HISTORY)(t.replace(/(<!--ork:whats-new-->[\s\S]*?)\n<!--\/ork-->\n/, '$1\n'))}\nWe ship <!--ork:skills-->${flatNow['skills.total']}<!--/ork--> skills.\n`);
+  expectGate('whats-new: an unclosed opener followed by stamped counts is scanned', 1, 'hand-typed count "35 skills"');
+  fresh();
+  edit('README.md', (t) => inBlock(HISTORY)(t).replace(WN, `${WN} notes`));
+  expectGate('whats-new: an opener that is not a whole line is scanned', 1, 'hand-typed count "35 skills"');
+  fresh();
+  edit('README.md', inBlock(`\`\`\`\nexample\n\`\`\`\n${HISTORY}`));
+  expectGate('whats-new: a fence inside the block makes it ambiguous and scanned', 1, 'hand-typed count "35 skills"');
+  fresh();
+  edit(OVERVIEW, (t) => `${t}\n${WN}\n${LIVE}\n<!--/ork-->\n`);
+  expectGate('whats-new: the markers exempt nothing on an MDX page', 1, `${OVERVIEW}:`);
+  fresh();
+  edit(OVERVIEW, (t) => `${t}\n${WN}\n${FLOOR}\n<!--/ork-->\n`);
+  expectGate('whats-new: a stale floor between markers on an MDX page fails', 1, 'supported floor');
 
   // Stale generated copy.
   fresh();

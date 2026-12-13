@@ -24,8 +24,9 @@
  *     the floor-claim shapes are checked) and the "N skills, M agents, K hooks" triple.
  *  6. The marketplace description names no commands (the plugin ships none).
  *
- *  Exempt from 2 and 5: the README What's New block between <!--ork:whats-new--> and its
- *  <!--/ork-->. scripts/stamp-whats-new.mjs writes it from CHANGELOG.md, so its counts are
+ *  Exempt from 2 and 5: the README.md What's New block, a whole-line <!--ork:whats-new--> to
+ *  the next whole-line <!--/ork--> (strict rules at withoutWhatsNew; ambiguous input is
+ *  scanned). scripts/stamp-whats-new.mjs writes it from CHANGELOG.md, so its counts are
  *  release history ("cut the catalog to 35 skills"), not live claims, and hand edits there
  *  are overwritten by the build anyway.
  *
@@ -77,20 +78,41 @@ const errors = [];
 const fail = (msg) => errors.push(msg);
 const read = (rel) => readFileSync(path.join(ROOT, rel), 'utf8');
 
-// The generated What's New block quotes CHANGELOG.md. Blank its lines (keeping the newlines,
-// so reported line numbers stay right) before the count and prose scans. END is shared with
-// the stamped count spans, so the block closes at the first END after START, the same rule
-// scripts/stamp-whats-new.mjs writes it with. No closing END: scan everything (fail closed).
+// The generated What's New block in README.md quotes CHANGELOG.md, so its counts are history.
+// Its lines are blanked (newlines kept, so reported line numbers stay right) before the count
+// and prose scans. The exemption is narrow on purpose, because a loose one hides live counts:
+//  - README.md only; every other file is scanned whole.
+//  - The opener appears exactly once in the file, as a whole line, outside a code fence.
+//  - The block closes at the next whole-line <!--/ork--> (how scripts/stamp-whats-new.mjs
+//    writes it), and nothing between the two lines is a fence, another ork marker of any kind,
+//    or a closer.
+// Anything else (no closer, a nested or repeated opener, a fenced or inline marker, a stamped
+// count inside) is ambiguous, and the whole file is scanned.
+const WHATS_NEW_FILE = 'README.md';
 const WHATS_NEW_START = '<!--ork:whats-new-->';
 const WHATS_NEW_END = '<!--/ork-->';
+const FENCE = /^\s*(```|~~~)/;
 function withoutWhatsNew(text) {
-  const s = text.indexOf(WHATS_NEW_START);
-  if (s === -1) return text;
-  const e = text.indexOf(WHATS_NEW_END, s + WHATS_NEW_START.length);
-  if (e === -1) return text;
-  return text.slice(0, s) + text.slice(s, e).replace(/[^\n]/g, '') + text.slice(e);
+  if (text.split(WHATS_NEW_START).length !== 2) return text;
+  const lines = text.split('\n');
+  let inFence = false;
+  let start = -1;
+  for (let i = 0; i < lines.length; i++) {
+    if (FENCE.test(lines[i])) inFence = !inFence;
+    else if (!inFence && lines[i].trim() === WHATS_NEW_START) { start = i; break; }
+  }
+  if (start === -1) return text;
+  for (let i = start + 1; i < lines.length; i++) {
+    const line = lines[i];
+    if (line.trim() === WHATS_NEW_END) {
+      for (let j = start; j <= i; j++) lines[j] = '';
+      return lines.join('\n');
+    }
+    if (FENCE.test(line) || line.includes('<!--ork:') || line.includes(WHATS_NEW_END)) return text;
+  }
+  return text;
 }
-const readScanned = (rel) => withoutWhatsNew(read(rel));
+const readScanned = (rel) => (rel === WHATS_NEW_FILE ? withoutWhatsNew(read(rel)) : read(rel));
 
 // ── 1. Facts ──────────────────────────────────────────────────────────────────
 let facts;
