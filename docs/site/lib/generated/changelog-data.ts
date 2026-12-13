@@ -65,6 +65,59 @@ export interface ChangelogEntry {
 
 export const CHANGELOG_ENTRIES: ChangelogEntry[] = [
   {
+    "version": "12.0.0",
+    "date": "2026-12-13",
+    "compareUrl": "https://github.com/yonatangross/orchestkit/compare/v11.1.0...v12.0.0",
+    "sections": [
+      {
+        "type": "added",
+        "heading": "Features",
+        "items": [
+          "**evals:** fail a plugin eval run when the skill never loaded ([#5772](https://github.com/yonatangross/orchestkit/issues/5772)) ([b765f02](https://github.com/yonatangross/orchestkit/commit/b765f0250eeb6f46d23a0a2fece1f76b2e697164))",
+          "**site:** /ask streams in the NLWeb v0.55 SSE envelope ([#5779](https://github.com/yonatangross/orchestkit/issues/5779)) ([c948052](https://github.com/yonatangross/orchestkit/commit/c948052cddb0c37c39dfa58b2e31d8bcdded8b43))",
+          "**site:** serve NLWeb Schema Feeds and name the map in robots.txt ([#5778](https://github.com/yonatangross/orchestkit/issues/5778)) ([9d02936](https://github.com/yonatangross/orchestkit/commit/9d02936e71c991c4bd6f79bb6e0f91a4e75c644a))",
+          "**skills:** cut the catalog to 35 skills (merge 9, remove 7) ([#5760](https://github.com/yonatangross/orchestkit/issues/5760)) ([54f067a](https://github.com/yonatangross/orchestkit/commit/54f067aae9ede708d62469adb2a0871d434a3afd))"
+        ]
+      },
+      {
+        "type": "fixed",
+        "heading": "Bug Fixes",
+        "items": [
+          "**docs:** docs-facts check skips the generated whats-new block ([#5780](https://github.com/yonatangross/orchestkit/issues/5780)) ([b8d9586](https://github.com/yonatangross/orchestkit/commit/b8d95864ba18577caaa3b79996dec47192c6fe92))",
+          "**site:** agent-skills index digests the SKILL.md bytes the site serves ([#5777](https://github.com/yonatangross/orchestkit/issues/5777)) ([258d2c6](https://github.com/yonatangross/orchestkit/commit/258d2c6fc28f9035638caff2c034c47070e6a153))",
+          "**site:** stop advertising a sandbox OrchestKit does not have ([#5781](https://github.com/yonatangross/orchestkit/issues/5781)) ([a5a34f2](https://github.com/yonatangross/orchestkit/commit/a5a34f20e6562f89d5d6f0a48764634c11adb1fe))"
+        ]
+      },
+      {
+        "type": "changed",
+        "heading": "Miscellaneous",
+        "items": [
+          "**deps:** Update dependency ajv to ^8.20.0 [SECURITY] ([#5756](https://github.com/yonatangross/orchestkit/issues/5756)) ([883465a](https://github.com/yonatangross/orchestkit/commit/883465a045ed3cccc6ac0cf6f6e5f3e18956a1f1))",
+          "**deps:** Update dependency hono to ^4.13.23 [SECURITY] ([#5768](https://github.com/yonatangross/orchestkit/issues/5768)) ([e53839c](https://github.com/yonatangross/orchestkit/commit/e53839c2d9d43ec4954450f103f2d035898f1f00))",
+          "**deps:** Update dependency minimatch to ^11.0.9 [SECURITY] ([#5755](https://github.com/yonatangross/orchestkit/issues/5755)) ([69884cc](https://github.com/yonatangross/orchestkit/commit/69884cc8a1144ef4942f65c53da743aa93498b41))",
+          "**deps:** Update dependency next to ^16.4.6 [SECURITY] ([#5767](https://github.com/yonatangross/orchestkit/issues/5767)) ([514c25e](https://github.com/yonatangross/orchestkit/commit/514c25edb2c4960bf53092caef0622f3a164164c))",
+          "**repo:** remove leftover root folders ([#5764](https://github.com/yonatangross/orchestkit/issues/5764)) ([028958d](https://github.com/yonatangross/orchestkit/commit/028958dbcaca1f852cf647e27650ff5e27e8c578))",
+          "**repo:** remove root swarm-specs example folder ([#5774](https://github.com/yonatangross/orchestkit/issues/5774)) ([9421026](https://github.com/yonatangross/orchestkit/commit/9421026ae5212ab250230c43252e92f43acceae2))"
+        ]
+      },
+      {
+        "type": "changed",
+        "heading": "CI/CD",
+        "items": [
+          "exempt Renovate PRs from the version and visual-style gates ([#5761](https://github.com/yonatangross/orchestkit/issues/5761)) ([05f7e32](https://github.com/yonatangross/orchestkit/commit/05f7e32db27275684f7d74c2d8c8ba2c23db5d5d))"
+        ]
+      },
+      {
+        "type": "changed",
+        "heading": "Build System",
+        "items": [
+          "**deps:** docs/site installs with Bun from bun.lock ([#5765](https://github.com/yonatangross/orchestkit/issues/5765)) ([cf3f1e1](https://github.com/yonatangross/orchestkit/commit/cf3f1e165b8c32c9732a79fdc6bcfe6933f10337))",
+          "**deps:** the root workspace installs with Bun from bun.lock ([#5770](https://github.com/yonatangross/orchestkit/issues/5770)) ([79a9d8f](https://github.com/yonatangross/orchestkit/commit/79a9d8fa4e7885fa333f23ca0f8a9b113b892d42))"
+        ]
+      }
+    ]
+  },
+  {
     "version": "11.1.0",
     "date": "2026-12-11",
     "compareUrl": "https://github.com/yonatangross/orchestkit/compare/v11.0.1...v11.1.0",
