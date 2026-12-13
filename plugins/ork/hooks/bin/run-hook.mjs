@@ -459,8 +459,8 @@ function pluginOptionOn(name, env = process.env) {
   return typeof raw === 'string' && /^(true|1|yes|on)$/i.test(raw.trim());
 }
 
-// hasOwnProperty.call, not Object.hasOwn: the latter needs Node 16.9 and the floor is 16.0 (MIN_NODE_MAJOR).
-if (Object.prototype.hasOwnProperty.call(OPT_IN_HOOKS, hookName) && !pluginOptionOn(OPT_IN_HOOKS[hookName])) {
+// Own keys only, and not Object.hasOwn: it needs Node 16.9 and the floor is 16.0 (MIN_NODE_MAJOR).
+if (Object.keys(OPT_IN_HOOKS).includes(hookName) && !pluginOptionOn(OPT_IN_HOOKS[hookName])) {
   silentExit();
 }
 
