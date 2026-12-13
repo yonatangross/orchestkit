@@ -85,9 +85,10 @@ B="$WORK/drift.sh"; extract_step "$WF/ci.yml" "Check for uncommitted build chang
 if assert_body "Check for uncommitted build changes" "$B"; then
     for arm in control fault fault2; do
         # The fixture mirrors the roster: every positive entry must exist, so a
-        # roster addition (docs/site/public/lab/, #4049) is a fixture addition.
-        d="$WORK/drift/$arm"; mkdir -p "$d/plugins/ork/hooks/dist" "$d/docs/site/lib/generated" "$d/docs/site/public/lab"
-        echo r > "$d/README.md"; echo p > "$d/plugin.json"; echo g > "$d/docs/site/lib/generated/x.ts"; echo h > "$d/plugins/ork/hooks/dist/x.mjs"; echo l > "$d/docs/site/public/lab/x.html"
+        # roster addition (docs/site/public/lab/, #4049; the agent-skills
+        # SKILL.md copies) is a fixture addition.
+        d="$WORK/drift/$arm"; mkdir -p "$d/plugins/ork/hooks/dist" "$d/docs/site/lib/generated" "$d/docs/site/public/lab" "$d/docs/site/public/.well-known/agent-skills/x"
+        echo r > "$d/README.md"; echo p > "$d/plugin.json"; echo g > "$d/docs/site/lib/generated/x.ts"; echo h > "$d/plugins/ork/hooks/dist/x.mjs"; echo l > "$d/docs/site/public/lab/x.html"; echo s > "$d/docs/site/public/.well-known/agent-skills/x/SKILL.md"
         git_init "$d"; git -C "$d" add -A; git -C "$d" commit -qm init
     done
     rm -rf "$WORK/drift/fault/docs/site/lib/generated"   # roster path gone, index unchanged? no: make it truly absent from both
