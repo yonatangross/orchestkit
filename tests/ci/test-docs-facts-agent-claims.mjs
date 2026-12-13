@@ -245,6 +245,28 @@ try {
   edit('README.md', (t) => t.replace(WN, `~~~markdown\n\`\`\`bash\n~~~\n\n${WN}`));
   expectGate('whats-new: a backtick line inside a tilde example above the block still exempts it', 0, 'check-docs-facts: OK');
 
+  // Round 3 repro: the file is scanned unchanged, so a fence run glued to the real closer opens
+  // nothing new, and a live count after it is caught. Text sharing the block's first or last
+  // line is not whole-line, so the block gets no exemption at all.
+  const CLOSER = '<!--/ork-->';
+  const afterCloser = (suffix, tail) => (t) => {
+    const s = t.indexOf(WN);
+    const e = t.indexOf(CLOSER, s) + CLOSER.length;
+    return `${t.slice(0, e)}${suffix}${t.slice(e)}${tail}`;
+  };
+  for (const run of ['~~~', '```']) {
+    fresh();
+    release(BULLET);
+    edit('README.md', afterCloser(run, `\n\n${LIVE}\n`));
+    expectGate(`whats-new: ${run} glued to the closing marker hides no live count after it`, 1, '999 skills');
+  }
+  fresh();
+  edit('README.md', afterCloser(` ${LIVE}`, ''));
+  expectGate('whats-new: a live count on the closing marker line is caught', 1, '999 skills');
+  fresh();
+  edit('README.md', (t) => t.replace(WN, `${LIVE} ${WN}`));
+  expectGate('whats-new: a live count on the opening marker line is caught', 1, '999 skills');
+
   // A Windows checkout (core.autocrlf=true) holds README.md and CHANGELOG.md with CRLF; the
   // render is LF. The stamped block must still be exempt, and a live count still caught.
   const crlf = (t) => t.replace(/\r?\n/g, '\r\n');

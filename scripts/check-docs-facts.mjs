@@ -24,10 +24,10 @@
  *     the floor-claim shapes are checked) and the "N skills, M agents, K hooks" triple.
  *  6. The marketplace description names no commands (the plugin ships none).
  *
- *  Exempt from 2 and 5: the README.md What's New block, and only as the exact text
- *  scripts/stamp-whats-new.mjs renders from CHANGELOG.md (generatedBlock), found once, byte for
- *  byte. Those counts are release history ("cut the catalog to 35 skills"), not live claims.
- *  Anything else between look-alike markers is scanned.
+ *  Exempt from 2 and 5: findings on the lines of the README.md What's New block, and only when
+ *  README.md holds the exact text scripts/stamp-whats-new.mjs renders from CHANGELOG.md
+ *  (generatedBlock), once, as whole lines. The file itself is scanned unchanged. Those counts
+ *  are release history ("cut the catalog to 35 skills"), not live claims.
  *
  *  7. The agent memory matrix page (agents/memory-scopes.mdx, #3132) row by row against each
  *     agent's `memory:` value, and its tally line against the real split.
@@ -79,26 +79,39 @@ const fail = (msg) => errors.push(msg);
 const read = (rel) => readFileSync(path.join(ROOT, rel), 'utf8');
 
 // The README.md What's New block is written by scripts/stamp-whats-new.mjs from CHANGELOG.md, so
-// its counts are release history. It is exempt only as the exact text that script would write
-// now: generatedBlock() renders it from this tree's CHANGELOG.md, and README.md loses it (lines
-// blanked, newlines kept, so reported line numbers stay right) only where it appears byte for
-// byte, exactly once. Markers alone exempt nothing: a hand-made, edited, stale or forged region
-// differs from the render and is scanned in full, so no markdown has to be parsed here.
-// Both files are compared with CRLF read as LF: a Windows checkout (core.autocrlf=true) holds
-// them with CRLF while the render is LF. Dropping a CR keeps every line and its number.
+// its counts are release history. The file is always scanned whole and unchanged (rewriting it
+// could open or close a code fence and hide what follows); only findings on the lines of the
+// block are dropped. The block is the exact text that script would write now: generatedBlock()
+// renders it from this tree's CHANGELOG.md, and it counts only when README.md holds it byte for
+// byte, exactly once, as whole lines (a newline or file edge on both sides, so nothing can share
+// its first or last line). A hand-made, edited, stale or forged region between look-alike
+// markers differs from the render and gets no exemption. CRLF is read as LF for the match (a
+// Windows checkout with core.autocrlf=true); dropping a CR keeps every line number.
 const WHATS_NEW_FILE = 'README.md';
 const CHANGELOG_REL = 'CHANGELOG.md';
 const lf = (t) => t.replace(/\r\n/g, '\n');
-function withoutWhatsNew(crlfOrLf) {
-  const text = lf(crlfOrLf);
-  if (!existsSync(path.join(ROOT, CHANGELOG_REL))) return text;
+let whatsNewSpanCache;
+function whatsNewSpan() {
+  if (whatsNewSpanCache !== undefined) return whatsNewSpanCache;
+  whatsNewSpanCache = null;
+  if (!existsSync(path.join(ROOT, WHATS_NEW_FILE)) || !existsSync(path.join(ROOT, CHANGELOG_REL))) return null;
   const block = generatedBlock(lf(read(CHANGELOG_REL)));
-  if (!block) return text;
-  const parts = text.split(block);
-  if (parts.length !== 2) return text;
-  return parts[0] + block.replace(/[^\n]/g, '') + parts[1];
+  if (!block) return null;
+  const text = lf(read(WHATS_NEW_FILE));
+  const at = text.indexOf(block);
+  if (at === -1 || text.indexOf(block, at + 1) !== -1) return null;
+  const end = at + block.length;
+  if ((at > 0 && text[at - 1] !== '\n') || (end < text.length && text[end] !== '\n')) return null;
+  const first = text.slice(0, at).split('\n').length; // 1-based line of the opener
+  whatsNewSpanCache = [first, first + block.split('\n').length - 1];
+  return whatsNewSpanCache;
 }
-const readScanned = (rel) => (rel === WHATS_NEW_FILE ? withoutWhatsNew(read(rel)) : read(rel));
+// True when a finding on line `line` (1-based) of `rel` sits inside the generated block.
+function inWhatsNew(rel, line) {
+  if (rel !== WHATS_NEW_FILE) return false;
+  const span = whatsNewSpan();
+  return Boolean(span) && line >= span[0] && line <= span[1];
+}
 
 // ── 1. Facts ──────────────────────────────────────────────────────────────────
 let facts;
@@ -121,7 +134,8 @@ for (const rel of GOVERNED) {
     continue;
   }
   scanned++;
-  for (const l of literalsInText(readScanned(rel))) {
+  for (const l of literalsInText(read(rel))) {
+    if (inWhatsNew(rel, l.line)) continue;
     if (l.kind === 'bare-marker') {
       fail(`${rel}:${l.line}: docs-facts-ignore needs a reason: \`docs-facts-ignore: <why>\``);
     } else {
@@ -202,8 +216,8 @@ const FLOOR_PATTERNS = [/(?:>=|≥)\s*(2\.\d+\.\d+)/g, /Claude Code (2\.\d+\.\d+
 const TRIPLE = /(\d+)\s+skills?,\s*(\d+)\s+agents?(?:,\s*(?:and\s+)?(\d+)\s+hooks?)?/g;
 for (const rel of [...handWritten, 'README.md']) {
   if (!existsSync(path.join(ROOT, rel))) continue;
-  readScanned(rel).split('\n').forEach((line, i) => {
-    if (/docs-facts-ignore:\s*\S/.test(line)) return;
+  read(rel).split('\n').forEach((line, i) => {
+    if (/docs-facts-ignore:\s*\S/.test(line) || inWhatsNew(rel, i + 1)) return;
     for (const pat of FLOOR_PATTERNS) {
       for (const m of line.matchAll(pat)) {
         if (m[1] !== facts.cc.floor) fail(`${rel}:${i + 1}: states CC version ${m[1]}; the supported floor is ${facts.cc.floor} (<MinCC />)`);
