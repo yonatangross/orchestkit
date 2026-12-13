@@ -1,0 +1,13 @@
+{
+  "slug": "5787-vercel-bun-install",
+  "source": "docs/fix--vercel-bun-install/index.html",
+  "title": "Vercel docs install: what the log says",
+  "description": "Pick a build scenario and compare what the Vercel install log said through bun x with what it says now. Every line is from a Docker run in amazonlinux:2023 x64 or from the failed v12.0.0 build.",
+  "tags": [
+    "docs-site",
+    "vercel",
+    "bun",
+    "5787"
+  ],
+  "date": "2026-12-13"
+}

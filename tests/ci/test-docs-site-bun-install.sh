@@ -13,6 +13,9 @@
 #   5. dependabot.yml has no npm entry for /docs/site
 #   6. renovate.json keeps the docs/site vitest group (majors too) and the
 #      minor and patch group
+#   7. vercel-install.sh runs the host Bun when it is the pin, never `bun x`, and
+#      every Linux failure prints its reason (stub bun and npm on PATH; the
+#      v12.0.0 release build died with a bare "exit 1" through `bun x`)
 #
 # The second half breaks one rule at a time in a copy and requires a rejection.
 # REPO_ROOT_UNDER_TEST points the whole test at another checkout.
@@ -67,11 +70,15 @@ if installs != 1:
     bad.append(f"docs.yml: expected one docs/site install, found {installs}")
 
 # Vercel runs the Bun pinned in vercel-install.sh; it must be the one CI pins.
-m = re.search(r'ORK_BUN="bun x bun@([0-9.]+)"', read("docs/site/scripts/vercel-install.sh"))
+vercel = read("docs/site/scripts/vercel-install.sh")
+m = re.search(r'^pin=([0-9.]+)$', vercel, re.M)
 if not m:
-    bad.append("vercel-install.sh does not pin a Bun release with bun x bun@<version>")
+    bad.append("vercel-install.sh does not pin a Bun release with pin=<version>")
 elif ci_pins != {m.group(1)}:
     bad.append(f"vercel-install.sh pins bun@{m.group(1)}, docs.yml Setup Bun pins {sorted(ci_pins)}")
+# bun x hid the v12.0.0 release failure (the pinned Bun exited 1 with no output).
+if re.search(r"\bbun\s+x\b|\bbunx\b", "\n".join(l for l in vercel.splitlines() if not l.lstrip().startswith("#"))):
+    bad.append("vercel-install.sh runs the pinned Bun through bun x, which hides its failures")
 
 def default_dir(node):
     return str(((node.get("defaults") or {}).get("run") or {}).get("working-directory", ""))
@@ -154,8 +161,11 @@ PY
     d="$(copy dependabot)"; printf '  - package-ecosystem: "npm"\n    directory: "/docs/site"\n    schedule:\n      interval: "weekly"\n' >> "$d/.github/dependabot.yml"
     check "a Dependabot npm entry for /docs/site is rejected" fail "$d"
 
-    d="$(copy vercelpin)"; sed -i.bak 's/bun x bun@1\.4\.5/bun x bun@1.3.1/' "$d/docs/site/scripts/vercel-install.sh"
+    d="$(copy vercelpin)"; sed -i.bak 's/^pin=1\.4\.5$/pin=1.3.1/' "$d/docs/site/scripts/vercel-install.sh"
     check "a Vercel Bun pin that differs from CI's is rejected" fail "$d"
+
+    d="$(copy bunx)"; sed -i.bak 's/^  export ORK_BUN=bun$/  export ORK_BUN="bun x bun@1.4.5"/' "$d/docs/site/scripts/vercel-install.sh"
+    check "a Vercel install back on bun x is rejected" fail "$d"
 
     d="$(copy renovate)"; python3 - "$d/renovate.json" <<'PY'
 import json, sys
@@ -165,5 +175,61 @@ json.dump(d, open(p, "w"), indent=2)
 PY
     check "dropping the docs/site vitest group is rejected" fail "$d"
 fi
+
+# --- 7. vercel-install.sh on Linux, with stub bun and npm on PATH -------------
+# The stubs replay what Docker measured in amazonlinux:2023 x64 (2026-12-13):
+# `bun x bun@1.4.5` there printed bunx's three lines, then the pinned Bun exited
+# 1 with no output (the Vercel log), and a skipped `bun` postinstall leaves a
+# shebang-less placeholder bin. Each case fails on the `bun x` installer.
+PIN="$(sed -n 's/^pin=\([0-9.]*\)$/\1/p' "$REPO_ROOT/docs/site/scripts/vercel-install.sh")"
+PIN="${PIN:-1.4.5}"
+STUBS="$TMP/stubs"; mkdir -p "$STUBS"
+cat > "$STUBS/bun" <<'SH'
+#!/usr/bin/env bash
+# Host bun. STUB_HOST_VERSION is its version; `bun x` behaves like the Vercel
+# build: three bunx lines, then exit 1 with nothing from the pinned Bun.
+case "${1:-}" in
+  --version) echo "${STUB_HOST_VERSION}" ;;
+  x) echo "Resolving dependencies"; echo "Resolved, downloaded and extracted [29]"; echo "Saved lockfile"; exit 1 ;;
+  install) [[ "${STUB_INSTALL:-ok}" == ok ]] && { echo "bun install v${STUB_HOST_VERSION}"; exit 0; }; exit 1 ;;
+  *) exit 0 ;;
+esac
+SH
+cat > "$STUBS/npm" <<'SH'
+#!/usr/bin/env bash
+# npm install bun@<pin>: STUB_NPM_BIN picks the bin it leaves behind.
+mkdir -p node_modules/.bin
+case "${STUB_NPM_BIN:-good}" in
+  placeholder)  # what a skipped postinstall leaves: no shebang, exit 1
+    printf 'echo "Error: Bun'"'"'s postinstall script was not run." >&2\nexit 1\n' > node_modules/.bin/bun ;;
+  wrong) printf '#!/usr/bin/env bash\necho 1.0.0\n' > node_modules/.bin/bun ;;
+  good) printf '#!/usr/bin/env bash\n[[ "$1" == --version ]] && { echo %s; exit 0; }\necho "bun install v%s"\n' "$STUB_PIN" "$STUB_PIN" > node_modules/.bin/bun ;;
+esac
+chmod +x node_modules/.bin/bun
+SH
+chmod +x "$STUBS/bun" "$STUBS/npm"
+
+# run_case <label> <want-exit: 0|nonzero> <want-text or ""> <env assignments...>
+run_case() {
+    local label=$1 want=$2 text=$3; shift 3
+    local d="$TMP/case-$label"; mkdir -p "$d/docs/site/scripts"
+    cp "$REPO_ROOT"/docs/site/scripts/{vercel-install.sh,install-deps.sh} "$d/docs/site/scripts/"
+    printf '{}\n' > "$d/docs/site/package.json"; printf '{}\n' > "$d/docs/site/bun.lock"
+    local rc=0
+    env PATH="$STUBS:$PATH" STUB_PIN="$PIN" VERCEL_ENV=production "$@" \
+        bash "$d/docs/site/scripts/vercel-install.sh" > "$d/out" 2>&1 || rc=$?
+    local ok=1
+    if [[ $want == 0 && $rc -ne 0 ]] || [[ $want != 0 && $rc -eq 0 ]]; then ok=0; fi
+    if [[ -n "$text" ]] && ! grep -qF -- "$text" "$d/out"; then ok=0; fi
+    if [[ $ok == 1 ]]; then echo "  PASS: $label"; else
+        echo "  FAIL: $label (exit $rc, wanted $want, text '$text')"; sed 's/^/    | /' "$d/out"; FAILED=1; fi
+}
+
+echo "=== vercel-install.sh on Linux (stub bun and npm) ==="
+run_case host-is-pin 0 "installing with Bun $PIN (bun)" STUB_HOST_VERSION="$PIN"
+run_case silent-install nonzero "printed nothing before exiting 1" STUB_HOST_VERSION="$PIN" STUB_INSTALL=fail
+run_case host-differs 0 "installing with Bun $PIN (" STUB_HOST_VERSION=1.4.4 STUB_NPM_BIN=good
+run_case skipped-postinstall nonzero "postinstall script was not run" STUB_HOST_VERSION=1.4.4 STUB_NPM_BIN=placeholder
+run_case wrong-release nonzero "the pin is $PIN" STUB_HOST_VERSION=1.4.4 STUB_NPM_BIN=wrong
 
 exit "$FAILED"

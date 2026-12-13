@@ -28,12 +28,17 @@ const SCRIPTS = ["vercel-install.sh", "install-deps.sh"];
 
 // A fake bun: the first `install` fails with Bun's 401 line and later calls
 // pass; every call is logged one per line so the test can read the sequence.
-// vercel-install.sh runs a pinned Bun as `bun x bun@<release> ...`: the fake
-// logs the release it was asked for, then handles the rest as a plain call.
+// `--version` reports FAKE_BUN_VERSION (the pin by default) and is not logged.
+// `bun x` behaves as it did on the v12.0.0 Vercel build: it is logged, then
+// exits 1 with no output, so a script that still uses it fails here.
 const FAKE_BUN = `#!/usr/bin/env bash
+if [[ "$1" == "--version" ]]; then
+  echo "\${FAKE_BUN_VERSION:-1.4.5}"
+  exit 0
+fi
 if [[ "$1" == "x" ]]; then
   echo "bunx $2" >> "$BUN_LOG"
-  shift 2
+  exit 1
 fi
 echo "$*" >> "$BUN_LOG"
 if [[ "$1" == "install" && ! -f "$BUN_STATE" ]]; then
@@ -81,12 +86,14 @@ function runOn401(vercelEnv = "preview"): {
 }
 
 describe("vercel-install.sh runs the pinned Bun", () => {
-	// Vercel's image gives "Bun 1", not a fixed release; every Bun call on the
-	// Vercel path goes through `bun x` at the release that wrote bun.lock.
-	it("runs every Bun call as bun x bun@1.4.5", () => {
-		const { bunx, calls } = runOn401();
-		expect(bunx.length).toBe(calls.length);
-		expect(new Set(bunx)).toEqual(new Set(["bunx bun@1.4.5"]));
+	// Vercel's image gives "Bun 1", not a fixed release. When that Bun is the
+	// release that wrote bun.lock, the script uses it directly: `bun x` hid the
+	// v12.0.0 production failure behind a bare exit 1.
+	it("uses the host Bun when it is the pin, never bun x", () => {
+		const { bunx, calls, status } = runOn401();
+		expect(bunx).toEqual([]);
+		expect(calls[0]).toMatch(/^install --frozen-lockfile/);
+		expect(status).toBe(0);
 	});
 });
 
