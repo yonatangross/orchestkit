@@ -84,11 +84,15 @@ const read = (rel) => readFileSync(path.join(ROOT, rel), 'utf8');
 // blanked, newlines kept, so reported line numbers stay right) only where it appears byte for
 // byte, exactly once. Markers alone exempt nothing: a hand-made, edited, stale or forged region
 // differs from the render and is scanned in full, so no markdown has to be parsed here.
+// Both files are compared with CRLF read as LF: a Windows checkout (core.autocrlf=true) holds
+// them with CRLF while the render is LF. Dropping a CR keeps every line and its number.
 const WHATS_NEW_FILE = 'README.md';
 const CHANGELOG_REL = 'CHANGELOG.md';
-function withoutWhatsNew(text) {
+const lf = (t) => t.replace(/\r\n/g, '\n');
+function withoutWhatsNew(crlfOrLf) {
+  const text = lf(crlfOrLf);
   if (!existsSync(path.join(ROOT, CHANGELOG_REL))) return text;
-  const block = generatedBlock(read(CHANGELOG_REL));
+  const block = generatedBlock(lf(read(CHANGELOG_REL)));
   if (!block) return text;
   const parts = text.split(block);
   if (parts.length !== 2) return text;

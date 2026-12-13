@@ -245,6 +245,20 @@ try {
   edit('README.md', (t) => t.replace(WN, `~~~markdown\n\`\`\`bash\n~~~\n\n${WN}`));
   expectGate('whats-new: a backtick line inside a tilde example above the block still exempts it', 0, 'check-docs-facts: OK');
 
+  // A Windows checkout (core.autocrlf=true) holds README.md and CHANGELOG.md with CRLF; the
+  // render is LF. The stamped block must still be exempt, and a live count still caught.
+  const crlf = (t) => t.replace(/\r?\n/g, '\r\n');
+  fresh();
+  release(BULLET);
+  edit('README.md', crlf);
+  edit('CHANGELOG.md', crlf);
+  expectGate('whats-new: CRLF README and CHANGELOG still exempt the stamped block', 0, 'check-docs-facts: OK');
+  fresh();
+  release(BULLET);
+  edit('README.md', (t) => crlf(`${t}\n${LIVE}\n`));
+  edit('CHANGELOG.md', crlf);
+  expectGate('whats-new: a CRLF README still fails a live count outside the block', 1, '999 skills');
+
   // README.md only: the exact generated block pasted into an MDX page is scanned there.
   fresh();
   release(BULLET);
