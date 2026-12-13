@@ -599,6 +599,15 @@ See [CONTRIBUTING.md](./CONTRIBUTING.md) for details.
 <!-- AUTO-GENERATED from CHANGELOG.md by scripts/stamp-whats-new.mjs — do not hand-edit between the ork:whats-new markers. -->
 <!-- Regenerated on `npm run build`; CI (`--check`) fails if this is stale. Full history: [CHANGELOG.md](CHANGELOG.md). -->
 
+**[v12.0.0](https://github.com/yonatangross/orchestkit/compare/v11.1.0...v12.0.0)** · 2026-12-13
+
+- **skills:** 16 /ork: slash commands no longer exist.
+- **evals:** fail a plugin eval run when the skill never loaded (#5772)
+- **site:** /ask streams in the NLWeb v0.55 SSE envelope (#5779)
+- **site:** serve NLWeb Schema Feeds and name the map in robots.txt (#5778)
+- **skills:** cut the catalog to 35 skills (merge 9, remove 7) (#5760)
+- …and 12 more (see [CHANGELOG.md](CHANGELOG.md))
+
 **[v11.1.0](https://github.com/yonatangross/orchestkit/compare/v11.0.1...v11.1.0)** · 2026-12-11
 
 - **analytics:** opt-in outcome recorder for skill runs (#5719)
@@ -641,10 +650,6 @@ See [CONTRIBUTING.md](./CONTRIBUTING.md) for details.
 **[v10.25.2](https://github.com/yonatangross/orchestkit/compare/v10.25.1...v10.25.2)** · 2026-12-07
 
 - prune 158 archived playground dir(s) from main (#5640)
-
-**[v10.25.1](https://github.com/yonatangross/orchestkit/compare/v10.25.0...v10.25.1)** · 2026-12-07
-
-- **hooks:** drop hook output that never reaches anyone (#5637)
 
 _See [CHANGELOG.md](CHANGELOG.md) for the full release history._
 <!--/ork-->
