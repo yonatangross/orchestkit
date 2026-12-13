@@ -89,7 +89,15 @@ function jsonResponse(
 // each result keeps the flat result fields beside index/item, complete keeps
 // count, and _meta.mode keeps the requested mode (list | summarize | generate),
 // which used to ride in response_type.
+//
+// The stream serves "list" only: there is no summarizer or generator behind
+// this endpoint. A request for summarize or generate (legacy `mode`, or v0.55
+// `prefer.mode`, a comma-separated set) still gets the list results, preceded
+// by a recoverable `error` event with UNSUPPORTED_MODE that says so, and
+// _meta.mode reports "list", the mode actually served. A search with no
+// matches ends with an `error` NO_RESULTS and a failure `complete`.
 const NLWEB_STREAM_VERSION = "0.55";
+const STREAM_SERVED_MODE = "list";
 
 function streamMeta(responseType: "answer" | "failure", mode: string) {
 	return {
@@ -102,10 +110,12 @@ function streamMeta(responseType: "answer" | "failure", mode: string) {
 
 function sseResponse(
 	query: string,
-	mode: string,
+	requestedModes: string[],
 	search: () => DocHit[],
 	extraHeaders: Record<string, string>,
 ): Response {
+	const mode = STREAM_SERVED_MODE;
+	const unsupported = requestedModes.filter((m) => m !== STREAM_SERVED_MODE);
 	const encoder = new TextEncoder();
 	const event = (type: string, data: unknown) =>
 		encoder.encode(`event: ${type}\ndata: ${JSON.stringify(data)}\n\n`);
@@ -116,9 +126,30 @@ function sseResponse(
 			controller.enqueue(
 				event("start", { _meta: streamMeta("answer", mode), query_id: queryId, query }),
 			);
+			if (unsupported.length > 0) {
+				controller.enqueue(
+					event("error", {
+						_meta: streamMeta("failure", mode),
+						error: {
+							code: "UNSUPPORTED_MODE",
+							message: `Mode ${unsupported.join(", ")} is not supported; streaming list results instead.`,
+						},
+					}),
+				);
+			}
 			let count = 0;
+			let outcome: "answer" | "failure" = "answer";
 			try {
 				const hits = search();
+				if (hits.length === 0) {
+					outcome = "failure";
+					controller.enqueue(
+						event("error", {
+							_meta: streamMeta("failure", mode),
+							error: { code: "NO_RESULTS", message: "No documentation matched the query." },
+						}),
+					);
+				}
 				for (const [i, hit] of hits.entries()) {
 					const item = toNlwebResult(hit, i, hits.length);
 					controller.enqueue(
@@ -127,6 +158,7 @@ function sseResponse(
 				}
 				count = hits.length;
 			} catch {
+				outcome = "failure";
 				controller.enqueue(
 					event("error", {
 						_meta: streamMeta("failure", mode),
@@ -135,7 +167,7 @@ function sseResponse(
 				);
 			}
 			controller.enqueue(
-				event("complete", { _meta: streamMeta("answer", mode), query_id: queryId, count }),
+				event("complete", { _meta: streamMeta(outcome, mode), query_id: queryId, count }),
 			);
 			controller.close();
 		},
@@ -151,7 +183,23 @@ function sseResponse(
 	});
 }
 
-type ParsedAsk = { query: string; mode: string; streaming: boolean; limit: string | null };
+type ParsedAsk = {
+	query: string;
+	mode: string;
+	// Every NLWeb mode the request named: the legacy `mode` plus the v0.55
+	// `prefer.mode` set. Unknown names are dropped.
+	requestedModes: string[];
+	streaming: boolean;
+	limit: string | null;
+};
+
+function parseModeSet(value: unknown): string[] {
+	if (typeof value !== "string") return [];
+	return value
+		.split(",")
+		.map((m) => m.trim().toLowerCase())
+		.filter((m) => NLWEB_MODES.has(m));
+}
 
 function truthy(value: string | null | undefined): boolean {
 	return value === "true" || value === "1" || value === "yes";
@@ -173,6 +221,7 @@ async function readQuery(req: Request): Promise<ParsedAsk | "invalid-query" | "i
 		truthy(params.get("streaming"));
 	let query = params.get("query") ?? params.get("q") ?? params.get("question") ?? "";
 	let mode = params.get("mode") ?? "list";
+	let preferModes: string[] = [];
 
 	if (req.method !== "GET") {
 		const contentType = req.headers.get("content-type") ?? "";
@@ -190,7 +239,7 @@ async function readQuery(req: Request): Promise<ParsedAsk | "invalid-query" | "i
 					question?: unknown;
 					mode?: string;
 					streaming?: boolean | string;
-					prefer?: { streaming?: boolean };
+					prefer?: { streaming?: boolean; mode?: unknown };
 				} | null = null;
 				if (rawBody !== "") {
 					try {
@@ -215,6 +264,7 @@ async function readQuery(req: Request): Promise<ParsedAsk | "invalid-query" | "i
 				}
 				query = bodyQuery ?? body?.q ?? body?.question ?? query;
 				mode = body?.mode ?? mode;
+				preferModes = parseModeSet(body?.prefer?.mode);
 				if (body?.prefer?.streaming || body?.streaming === true || truthy(String(body?.streaming))) {
 					streaming = true;
 				}
@@ -225,7 +275,8 @@ async function readQuery(req: Request): Promise<ParsedAsk | "invalid-query" | "i
 	}
 
 	if (!NLWEB_MODES.has(mode)) mode = "list";
-	return { query, mode, streaming, limit: params.get("limit") };
+	const requestedModes = [...new Set([mode, ...preferModes])];
+	return { query, mode, requestedModes, streaming, limit: params.get("limit") };
 }
 
 async function handle(req: Request): Promise<Response> {
@@ -291,7 +342,7 @@ async function handle(req: Request): Promise<Response> {
 	}
 
 	return parsed.streaming
-		? sseResponse(query, parsed.mode, () => searchDocs(query, limit), headers)
+		? sseResponse(query, parsed.requestedModes, () => searchDocs(query, limit), headers)
 		: jsonResponse(query, parsed.mode, searchDocs(query, limit), headers);
 }
 

@@ -11,7 +11,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const state = vi.hoisted(() => ({ failNext: false }));
 
 vi.mock("@/lib/doc-search", () => ({
-	searchDocs: (_query: string, limit = 3) => {
+	searchDocs: (query: string, limit = 3) => {
+		if (query === "photosynthesis") return [];
 		if (state.failNext) {
 			state.failNext = false;
 			throw new Error("index unavailable");
@@ -25,12 +26,20 @@ vi.mock("@/lib/doc-search", () => ({
 	},
 }));
 
-import { GET } from "@/app/api/ask/route";
+import { GET, POST } from "@/app/api/ask/route";
 
 type Evt = { type: string; data: Record<string, unknown> };
 
-async function events(url: string): Promise<Evt[]> {
-	const res = await GET(new Request(url));
+async function events(url: string, body?: unknown): Promise<Evt[]> {
+	const res = body
+		? await POST(
+				new Request(url, {
+					method: "POST",
+					headers: { "content-type": "application/json" },
+					body: JSON.stringify(body),
+				}),
+			)
+		: await GET(new Request(url));
 	expect(res.headers.get("Content-Type")).toBe("text/event-stream; charset=utf-8");
 	const text = await res.text();
 	return text
@@ -51,7 +60,7 @@ describe("/ask NLWeb v0.55 stream", () => {
 	});
 
 	it("emits start, one result per item, complete; every event a v0.55 envelope", async () => {
-		const evts = await events("https://orchestkit.dev/ask?query=hooks&streaming=true&mode=summarize");
+		const evts = await events("https://orchestkit.dev/ask?query=hooks&streaming=true");
 		expect(evts.map((e) => e.type)).toEqual(["start", "result", "result", "result", "complete"]);
 		for (const e of evts) {
 			const meta = e.data._meta as Record<string, unknown>;
@@ -59,7 +68,7 @@ describe("/ask NLWeb v0.55 stream", () => {
 			expect(meta.version).toBe("0.55");
 		}
 		const start = evts[0].data;
-		expect(start._meta).toMatchObject({ response_type: "answer", streaming: true, mode: "summarize" });
+		expect(start._meta).toMatchObject({ response_type: "answer", streaming: true, mode: "list" });
 		const results = evts.slice(1, 4).map((e) => e.data);
 		expect(results.map((r) => r.index)).toEqual([0, 1, 2]);
 		expect((results[0].item as Record<string, unknown>).name).toBe("Doc 0");
@@ -75,6 +84,41 @@ describe("/ask NLWeb v0.55 stream", () => {
 		expect(evts.at(-1)?.data.query_id).toBe(evts[0].data.query_id);
 	});
 
+	it("legacy mode=summarize: list results after a recoverable UNSUPPORTED_MODE error", async () => {
+		const evts = await events("https://orchestkit.dev/ask?query=hooks&streaming=true&mode=summarize");
+		expect(evts.map((e) => e.type)).toEqual(["start", "error", "result", "result", "result", "complete"]);
+		expect(evts[1].data).toMatchObject({
+			_meta: { response_type: "failure", version: "0.55", mode: "list" },
+			error: { code: "UNSUPPORTED_MODE" },
+		});
+		expect(String((evts[1].data.error as Record<string, unknown>).message)).toContain("summarize");
+		expect(evts.at(-1)?.data._meta).toMatchObject({ response_type: "answer", mode: "list" });
+	});
+
+	it("v0.55 prefer.mode on the canonical POST body is honored", async () => {
+		const evts = await events("https://orchestkit.dev/ask", {
+			query: { text: "hooks" },
+			prefer: { streaming: true, mode: "list, summarize" },
+		});
+		expect(evts.map((e) => e.type)).toEqual(["start", "error", "result", "result", "result", "complete"]);
+		expect(evts[1].data).toMatchObject({ error: { code: "UNSUPPORTED_MODE" } });
+		const listOnly = await events("https://orchestkit.dev/ask", {
+			query: { text: "hooks" },
+			prefer: { streaming: true, mode: "list" },
+		});
+		expect(listOnly.map((e) => e.type)).not.toContain("error");
+	});
+
+	it("no matches: error NO_RESULTS, then a failure complete with count 0", async () => {
+		const evts = await events("https://orchestkit.dev/ask?query=photosynthesis&streaming=true");
+		expect(evts.map((e) => e.type)).toEqual(["start", "error", "complete"]);
+		expect(evts[1].data).toMatchObject({
+			_meta: { response_type: "failure", version: "0.55" },
+			error: { code: "NO_RESULTS" },
+		});
+		expect(evts[2].data).toMatchObject({ _meta: { response_type: "failure" }, count: 0 });
+	});
+
 	it("a failed search streams an error event with the failure structure, then complete", async () => {
 		state.failNext = true;
 		const evts = await events("https://orchestkit.dev/ask?query=hooks&streaming=true");
@@ -83,6 +127,6 @@ describe("/ask NLWeb v0.55 stream", () => {
 			_meta: { response_type: "failure", version: "0.55" },
 			error: { code: "INTERNAL_ERROR" },
 		});
-		expect(evts[2].data.count).toBe(0);
+		expect(evts[2].data).toMatchObject({ _meta: { response_type: "failure" }, count: 0 });
 	});
 });
