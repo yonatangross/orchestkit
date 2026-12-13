@@ -24,11 +24,10 @@
  *     the floor-claim shapes are checked) and the "N skills, M agents, K hooks" triple.
  *  6. The marketplace description names no commands (the plugin ships none).
  *
- *  Exempt from 2 and 5: the README.md What's New block, a whole-line <!--ork:whats-new--> to
- *  the next whole-line <!--/ork--> (strict rules at withoutWhatsNew; ambiguous input is
- *  scanned). scripts/stamp-whats-new.mjs writes it from CHANGELOG.md, so its counts are
- *  release history ("cut the catalog to 35 skills"), not live claims, and hand edits there
- *  are overwritten by the build anyway.
+ *  Exempt from 2 and 5: the README.md What's New block, and only as the exact text
+ *  scripts/stamp-whats-new.mjs renders from CHANGELOG.md (generatedBlock), found once, byte for
+ *  byte. Those counts are release history ("cut the catalog to 35 skills"), not live claims.
+ *  Anything else between look-alike markers is scanned.
  *
  *  7. The agent memory matrix page (agents/memory-scopes.mdx, #3132) row by row against each
  *     agent's `memory:` value, and its tally line against the real split.
@@ -40,6 +39,7 @@ import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { literalsInText } from './lib/count-literals.mjs';
+import { generatedBlock } from './stamp-whats-new.mjs';
 
 const require = createRequire(import.meta.url);
 const { computeFacts, flatFacts } = require('./lib/site-facts.js');
@@ -78,49 +78,21 @@ const errors = [];
 const fail = (msg) => errors.push(msg);
 const read = (rel) => readFileSync(path.join(ROOT, rel), 'utf8');
 
-// The generated What's New block in README.md quotes CHANGELOG.md, so its counts are history.
-// Its lines are blanked (newlines kept, so reported line numbers stay right) before the count
-// and prose scans. The exemption is narrow on purpose, because a loose one hides live counts:
-//  - README.md only; every other file is scanned whole.
-//  - The opener appears exactly once in the file, as a whole line, outside a code fence.
-//  - The block closes at the next whole-line <!--/ork--> (how scripts/stamp-whats-new.mjs
-//    writes it), and nothing between the two lines is a fence, another ork marker of any kind,
-//    or a closer.
-// Anything else (no closer, a nested or repeated opener, a fenced or inline marker, a stamped
-// count inside) is ambiguous, and the whole file is scanned.
+// The README.md What's New block is written by scripts/stamp-whats-new.mjs from CHANGELOG.md, so
+// its counts are release history. It is exempt only as the exact text that script would write
+// now: generatedBlock() renders it from this tree's CHANGELOG.md, and README.md loses it (lines
+// blanked, newlines kept, so reported line numbers stay right) only where it appears byte for
+// byte, exactly once. Markers alone exempt nothing: a hand-made, edited, stale or forged region
+// differs from the render and is scanned in full, so no markdown has to be parsed here.
 const WHATS_NEW_FILE = 'README.md';
-const WHATS_NEW_START = '<!--ork:whats-new-->';
-const WHATS_NEW_END = '<!--/ork-->';
-// A CommonMark fence: up to three spaces, then three or more backticks or tildes. It closes
-// only on the same character, at least as long, with nothing after it, so a backtick line
-// shown inside a tilde fence (or a shorter run) does not end the example.
-const FENCE = /^ {0,3}(`{3,}|~{3,})(.*)$/;
+const CHANGELOG_REL = 'CHANGELOG.md';
 function withoutWhatsNew(text) {
-  if (text.split(WHATS_NEW_START).length !== 2) return text;
-  const lines = text.split('\n');
-  let open = null; // the run that opened the current fence, e.g. '~~~~'
-  let start = -1;
-  for (let i = 0; i < lines.length; i++) {
-    const f = lines[i].match(FENCE);
-    if (open) {
-      if (f && f[1][0] === open[0] && f[1].length >= open.length && !f[2].trim()) open = null;
-    } else if (f) {
-      open = f[1];
-    } else if (lines[i].trim() === WHATS_NEW_START) {
-      start = i;
-      break;
-    }
-  }
-  if (start === -1) return text;
-  for (let i = start + 1; i < lines.length; i++) {
-    const line = lines[i];
-    if (line.trim() === WHATS_NEW_END) {
-      for (let j = start; j <= i; j++) lines[j] = '';
-      return lines.join('\n');
-    }
-    if (/^\s*(```|~~~)/.test(line) || line.includes('<!--ork:') || line.includes(WHATS_NEW_END)) return text;
-  }
-  return text;
+  if (!existsSync(path.join(ROOT, CHANGELOG_REL))) return text;
+  const block = generatedBlock(read(CHANGELOG_REL));
+  if (!block) return text;
+  const parts = text.split(block);
+  if (parts.length !== 2) return text;
+  return parts[0] + block.replace(/[^\n]/g, '') + parts[1];
 }
 const readScanned = (rel) => (rel === WHATS_NEW_FILE ? withoutWhatsNew(read(rel)) : read(rel));
 
