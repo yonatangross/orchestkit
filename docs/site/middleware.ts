@@ -24,7 +24,7 @@ import {
 	uaFamily,
 } from "@/lib/agent-surface";
 import { reportServerEvent } from "@/lib/analytics-server";
-import { stampApiVersion } from "@/lib/api-version";
+import { API_VERSION, API_VERSION_HEADER, isApiPath, stampApiVersion } from "@/lib/api-version";
 import { SITE } from "@/lib/constants";
 import { MARKDOWN_VARY } from "@/lib/md-frontmatter";
 import { notFoundExtensions, notFoundMarkdown } from "@/lib/not-found-body";
@@ -162,6 +162,20 @@ function gate(
 				instance: pathname,
 			},
 			{ ...limitHeaders, "Retry-After": String(limit.resetSeconds) },
+		);
+	}
+
+	const version = req.headers.get(API_VERSION_HEADER);
+	if (version !== null && version !== API_VERSION && isApiPath(pathname)) {
+		return problemResponse(
+			{
+				type: `${SITE.domain}/api-policy`,
+				title: "Unsupported API version",
+				status: 400,
+				detail: `Send ${API_VERSION_HEADER}: ${API_VERSION} or omit the header for the latest version.`,
+				instance: pathname,
+			},
+			{ ...limitHeaders, "Cache-Control": "no-store" },
 		);
 	}
 

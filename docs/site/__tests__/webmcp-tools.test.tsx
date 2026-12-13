@@ -279,6 +279,19 @@ function runInline(script: string = WEBMCP_INLINE_SCRIPT) {
 	new Function(script)();
 }
 
+describe.each([["inline", runInline], ["chunk", () => registerWebMcpTools()]] as const)(
+	"%s WebMCP entry point",
+	(_name, register) => {
+		it.each([{}, { registerTool: vi.fn() }])("leaves the alias untouched when document has a context", (context) => {
+			stubModelContext("document", context);
+			const readAlias = vi.fn(() => ({ registerTool: vi.fn() }));
+			Object.defineProperty(navigator, "modelContext", { configurable: true, get: readAlias });
+			register();
+			expect(readAlias).not.toHaveBeenCalled();
+		});
+	},
+);
+
 describe("inline layout script (served HTML registration)", () => {
 	it("writes the document.modelContext.registerTool( literal, navigator only as a fallback, no imports", () => {
 		const docCall = WEBMCP_INLINE_SCRIPT.indexOf("document.modelContext.registerTool(");

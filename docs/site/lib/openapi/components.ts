@@ -5,7 +5,7 @@
 // app/api/openapi/route.ts. Kept beside `paths.ts` so spec and implementation
 // stay reviewable together.
 
-import { API_VERSION } from "@/lib/api-version";
+import { API_VERSION, API_VERSION_HEADER } from "@/lib/api-version";
 
 // RFC 8594 deprecation signalling, declared as real response headers rather than
 // only as prose in info.description. A scanner looking for a deprecation policy
@@ -17,6 +17,10 @@ export const DEPRECATION_HEADER_REFS = {
 	Deprecation: { $ref: "#/components/headers/Deprecation" },
 	Sunset: { $ref: "#/components/headers/Sunset" },
 	Link: { $ref: "#/components/headers/Link" },
+} as const;
+
+export const VERSION_HEADER_REF = {
+	[API_VERSION_HEADER]: { $ref: `#/components/headers/${API_VERSION_HEADER}` },
 } as const;
 
 export const RATE_LIMIT_HEADER_REFS = {
@@ -40,6 +44,13 @@ export const OPENAPI_COMPONENTS = {
 		},
 	},
 	parameters: {
+		ApiVersion: {
+			name: API_VERSION_HEADER,
+			in: "header",
+			required: false,
+			description: "Omit for the latest revision. Unsupported dates return 400 with the supported date.",
+			schema: { type: "string", format: "date", enum: [API_VERSION] },
+		},
 		IdempotencyKey: {
 			name: "Idempotency-Key",
 			in: "header",
@@ -82,7 +93,7 @@ export const OPENAPI_COMPONENTS = {
 			description: 'Quota policy, e.g. "120;w=60" (120 requests per 60-second window).',
 			schema: { type: "string" },
 		},
-		"API-Version": {
+		[API_VERSION_HEADER]: {
 			description:
 				"The dated API contract revision that served this response (YYYY-MM-DD). Present on every API response, errors included. Equals info.version. See /api-policy.",
 			required: true,
@@ -278,6 +289,7 @@ export const OPENAPI_COMPONENTS = {
 		AskOk: {
 			description: "Structured answer with matching documentation.",
 			headers: {
+				...VERSION_HEADER_REF,
 				"Idempotency-Key": {
 					description: "Echo of the request's Idempotency-Key, when sent.",
 					schema: { type: "string" },
@@ -301,6 +313,7 @@ export const OPENAPI_COMPONENTS = {
 			description:
 				"Error using the RFC 9457 Problem Details shape, served as application/json. A 404 body additionally carries `links` and `markdown` extension members (RFC 9457 §3.2) naming where to look next.",
 			headers: {
+				...VERSION_HEADER_REF,
 				...RATE_LIMIT_HEADER_REFS,
 				...DEPRECATION_HEADER_REFS,
 			},
@@ -314,6 +327,7 @@ export const OPENAPI_COMPONENTS = {
 			description:
 				"Rate limit exceeded (RFC 9457 Problem Details body). Honor `Retry-After` before retrying.",
 			headers: {
+				...VERSION_HEADER_REF,
 				"Retry-After": {
 					description: "Seconds to wait before retrying.",
 					schema: { type: "integer" },

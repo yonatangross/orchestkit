@@ -167,6 +167,40 @@ describe("API-Version header on every API response", () => {
 	});
 });
 
+describe("API-Version requests", () => {
+	it.each(["/api/search", "/ask"])("accepts latest or the current date on %s", async (path) => {
+		for (const version of [null, API_VERSION]) {
+			const req = get(path);
+			if (version) req.headers.set("API-Version", version);
+			const res = await middleware(req);
+			expect(res.headers.get("x-middleware-next")).toBe("1");
+			expect(res.headers.get("API-Version")).toBe(API_VERSION);
+		}
+	});
+
+	it.each(["/api/health", "/ask", "/agent/identity"])("rejects unknown versions on %s", async (path) => {
+		const req = get(path);
+		req.headers.set("API-Version", "2099-01-01");
+		const res = await middleware(req);
+		expect(res.status).toBe(400);
+		expect(res.headers.get("Content-Type")).toMatch(/^application\/json/);
+		expect(res.headers.get("API-Version")).toBe(API_VERSION);
+		expect(await res.json()).toMatchObject({
+			type: "https://orchestkit.dev/api-policy",
+			title: "Unsupported API version",
+			status: 400,
+			detail: expect.stringContaining(API_VERSION),
+			instance: path,
+		});
+	});
+
+	it("ignores version requests on HTML pages", async () => {
+		const req = get("/docs", "text/html");
+		req.headers.set("API-Version", "unknown");
+		expect((await middleware(req)).status).toBe(200);
+	});
+});
+
 describe("published policy", () => {
 	it("OpenAPI info.version equals the constant", () => {
 		const spec = buildOpenApiSpec();

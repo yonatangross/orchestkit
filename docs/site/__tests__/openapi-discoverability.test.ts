@@ -24,6 +24,29 @@ describe("OpenAPI spec content", () => {
 		expect(spec.components).toBeTruthy();
 	});
 
+	it("declares version negotiation on every operation and response", () => {
+		const { paths, components, info } = buildOpenApiSpec();
+		expect(components.parameters).toMatchObject({
+			ApiVersion: {
+				name: "API-Version", in: "header", required: false,
+				schema: { enum: [info.version] },
+			},
+		});
+		expect(components.headers["API-Version"].example).toBe(info.version);
+		for (const item of Object.values(paths)) {
+			for (const operation of Object.values(item)) {
+				if (Array.isArray(operation)) continue; // Path-level servers
+				expect(operation.parameters).toContainEqual({ $ref: "#/components/parameters/ApiVersion" });
+				expect(operation.responses).toHaveProperty("400");
+				for (const response of Object.values(operation.responses)) {
+					expect(response).toMatchObject({
+						headers: { "API-Version": { $ref: "#/components/headers/API-Version" } },
+					});
+				}
+			}
+		}
+	});
+
 	it("resolves every advertised server and path combination to a route handler", async () => {
 		const { servers, paths } = buildOpenApiSpec();
 		const rewrites = await nextConfig.rewrites();
@@ -81,7 +104,7 @@ describe("published /ask limit", () => {
 		const spec: ReturnType<typeof buildOpenApiSpec> = await getSpec().json();
 		for (const method of ["get", "post"] as const) {
 			const parameters = spec.paths["/ask"][method].parameters;
-			expect.soft(parameters.filter((parameter) => parameter.name === "limit"), method).toEqual([
+			expect.soft(parameters.filter((parameter) => "name" in parameter && parameter.name === "limit"), method).toEqual([
 				expect.objectContaining({
 					name: "limit",
 					in: "query",
