@@ -91,15 +91,25 @@ const read = (rel) => readFileSync(path.join(ROOT, rel), 'utf8');
 const WHATS_NEW_FILE = 'README.md';
 const WHATS_NEW_START = '<!--ork:whats-new-->';
 const WHATS_NEW_END = '<!--/ork-->';
-const FENCE = /^\s*(```|~~~)/;
+// A CommonMark fence: up to three spaces, then three or more backticks or tildes. It closes
+// only on the same character, at least as long, with nothing after it, so a backtick line
+// shown inside a tilde fence (or a shorter run) does not end the example.
+const FENCE = /^ {0,3}(`{3,}|~{3,})(.*)$/;
 function withoutWhatsNew(text) {
   if (text.split(WHATS_NEW_START).length !== 2) return text;
   const lines = text.split('\n');
-  let inFence = false;
+  let open = null; // the run that opened the current fence, e.g. '~~~~'
   let start = -1;
   for (let i = 0; i < lines.length; i++) {
-    if (FENCE.test(lines[i])) inFence = !inFence;
-    else if (!inFence && lines[i].trim() === WHATS_NEW_START) { start = i; break; }
+    const f = lines[i].match(FENCE);
+    if (open) {
+      if (f && f[1][0] === open[0] && f[1].length >= open.length && !f[2].trim()) open = null;
+    } else if (f) {
+      open = f[1];
+    } else if (lines[i].trim() === WHATS_NEW_START) {
+      start = i;
+      break;
+    }
   }
   if (start === -1) return text;
   for (let i = start + 1; i < lines.length; i++) {
@@ -108,7 +118,7 @@ function withoutWhatsNew(text) {
       for (let j = start; j <= i; j++) lines[j] = '';
       return lines.join('\n');
     }
-    if (FENCE.test(line) || line.includes('<!--ork:') || line.includes(WHATS_NEW_END)) return text;
+    if (/^\s*(```|~~~)/.test(line) || line.includes('<!--ork:') || line.includes(WHATS_NEW_END)) return text;
   }
   return text;
 }

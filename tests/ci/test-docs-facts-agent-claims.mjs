@@ -207,6 +207,14 @@ try {
   fresh();
   edit('README.md', inBlock(`\`\`\`\nexample\n\`\`\`\n${HISTORY}`));
   expectGate('whats-new: a fence inside the block makes it ambiguous and scanned', 1, 'hand-typed count "35 skills"');
+  // A fence closes only on the same character, at least as long, with nothing after it
+  // (CommonMark). A backtick line shown inside a tilde example must not end the example.
+  fresh();
+  edit('README.md', (t) => inBlock(HISTORY)(t).replace(WN, `~~~markdown\n\`\`\`bash\n~~~\n\n${WN}`));
+  expectGate('whats-new: a backtick line inside a tilde example above the block still exempts it', 0, 'check-docs-facts: OK');
+  fresh();
+  edit('README.md', (t) => inBlock(HISTORY)(t).replace(WN, `\`\`\`\`\n\`\`\`\n\n${WN}`));
+  expectGate('whats-new: an opener inside a longer, still-open fence is not the block', 1, 'hand-typed count "35 skills"');
   fresh();
   edit(OVERVIEW, (t) => `${t}\n${WN}\n${LIVE}\n<!--/ork-->\n`);
   expectGate('whats-new: the markers exempt nothing on an MDX page', 1, `${OVERVIEW}:`);
