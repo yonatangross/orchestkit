@@ -1,0 +1,12 @@
+{
+  "slug": "5781-no-sandbox-claim",
+  "source": "docs/fix--drop-sandbox-claim/index.html",
+  "title": "No sandbox: what each surface now says",
+  "description": "Pick a surface to see the sandbox claim it made before and the plain statement it makes now.",
+  "tags": [
+    "agent-readiness",
+    "honesty",
+    "5781"
+  ],
+  "date": "2026-12-13"
+}

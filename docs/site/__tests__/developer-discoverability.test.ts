@@ -108,9 +108,9 @@ describe("/developers.md", () => {
 	});
 });
 
-// orank (2026-10-21), "developer resource discoverability" and "sandbox /
-// test mode": every resource title names the product, and the sandbox page is
-// reachable from llms.txt and the developer portal.
+// orank (2026-10-21), "developer resource discoverability": every resource
+// title names the product. The 2026-10-21 sandbox listing was withdrawn on
+// 2026-12-13 because OrchestKit has no sandbox.
 describe("orank gaps 2026-10-21", () => {
 	it("every developer resource title names the product", () => {
 		for (const r of DEVELOPER_RESOURCES) {
@@ -120,17 +120,20 @@ describe("orank gaps 2026-10-21", () => {
 		}
 	});
 
-	it("the sandbox and test mode page is a named developer resource", () => {
-		const sandbox = NAMED_DEVELOPER_RESOURCES.find(
-			(r) => r.href === "/docs/getting-started/sandbox",
-		);
-		expect(sandbox?.kind).toBe("Sandbox and test mode");
-		expect(developerResourceLines().join("\n")).toContain(
-			"(/docs/getting-started/sandbox): Sandbox and test mode.",
-		);
-		expect(pageMarkdown("developers")).toContain(
-			"https://orchestkit.dev/docs/getting-started/sandbox",
-		);
+	// Ora scan 2026-12-13: OrchestKit has no sandbox, so no developer surface
+	// may list one. The try-it-safely page exists, but not as a "sandbox".
+	it("advertises no sandbox or test mode", () => {
+		expect(
+			NAMED_DEVELOPER_RESOURCES.find(
+				(r) => r.href === "/docs/getting-started/sandbox",
+			),
+		).toBeUndefined();
+		expect(developerResourceLines().join("\n")).not.toMatch(/sandbox|test mode/i);
+		// Every resource, named or not, by title and description.
+		for (const r of DEVELOPER_RESOURCES) {
+			expect(`${r.title} ${r.desc}`, r.title).not.toMatch(/sandbox|test mode/i);
+		}
+		expect(pageMarkdown("developers")).not.toMatch(/sandbox and test mode/i);
 	});
 });
 

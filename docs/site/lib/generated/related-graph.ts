@@ -198,7 +198,7 @@ export const RELATED_GRAPH: RelatedGraphData = {
       "inbound": 2
     },
     "/docs/getting-started/sandbox": {
-      "title": "OrchestKit Sandbox and Test Mode: Try It Safely",
+      "title": "Try OrchestKit Safely",
       "inbound": 3
     },
     "/docs/getting-started/skills-sh": {
