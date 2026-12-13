@@ -300,6 +300,18 @@ const config = {
 			],
 		},
 		{
+			// Skill directories the agent-skills index links to
+			// (public/.well-known/agent-skills/<name>/...). They are data for
+			// agents, not pages: a skill's HTML template must never run on this
+			// origin, so every file is served sandboxed with no allowed sources.
+			// Two segments minimum, so index.json keeps the global headers.
+			source: "/.well-known/agent-skills/:name/:path+",
+			headers: [
+				{ key: "X-Robots-Tag", value: "noindex" },
+				{ key: "Content-Security-Policy", value: "sandbox; default-src 'none'" },
+			],
+		},
+		{
 			// Lab playgrounds (public/lab/*.html): self-contained working artifacts.
 			// - noindex: the gallery page is the indexed front door, not the raw files.
 			// - frame-ancestors/X-Frame-Options relaxed to same-origin so the docs

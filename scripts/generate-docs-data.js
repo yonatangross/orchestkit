@@ -32,7 +32,7 @@ const MANIFESTS_DIR = path.join(PROJECT_ROOT, 'manifests');
 const HOOKS_DIR = path.join(PROJECT_ROOT, 'src', 'hooks');
 const TS_OUTPUT_FILE = path.join(PROJECT_ROOT, 'docs', 'site', 'lib', 'playground-data.ts');
 const TS_OUTPUT_DIR = path.join(PROJECT_ROOT, 'docs', 'site', 'lib', 'generated');
-// Byte-exact SKILL.md copies served at /.well-known/agent-skills/<name>/SKILL.md.
+// Skill directories served at /.well-known/agent-skills/<name>/ (SKILL.md byte-exact).
 // The discovery index digest is the SHA-256 of these same bytes, and both are
 // written by one run of this script, so a deploy serves what it advertises.
 const AGENT_SKILLS_PUBLIC_DIR = path.join(PROJECT_ROOT, 'docs', 'site', 'public', '.well-known', 'agent-skills');
@@ -367,26 +367,48 @@ function extractSkillMetadata(skillName, skillPath) {
 }
 
 /**
- * Publish every SKILL.md byte for byte under docs/site/public/.well-known/
- * agent-skills/<name>/SKILL.md, the URL the discovery index names. The
- * directory is owned by this function: a copy whose skill is gone is removed,
- * so the site never serves a skill the index no longer lists.
+ * Publish every skill directory under docs/site/public/.well-known/agent-skills/
+ * <name>/, the path the discovery index names. SKILL.md is copied byte for byte
+ * (its digest is the index digest), and the files beside it are copied too, so
+ * a relative link in SKILL.md (rules/x.md, references/y.md) resolves against
+ * the served URL the way it does in the repo. Dotfiles and Python caches are
+ * skipped, the same rule scanFolderStructure applies; symlinks are not
+ * published. The directory is owned by this function and rebuilt from scratch
+ * on every run, so a deleted skill or reference does not linger.
  */
+const SKILL_NAME_RE = /^[a-z0-9][a-z0-9-]*$/;
+
+function copySkillTree(srcDir, destDir) {
+  fs.mkdirSync(destDir, { recursive: true });
+  for (const entry of fs.readdirSync(srcDir, { withFileTypes: true })) {
+    const name = entry.name;
+    if (name.startsWith('.') || name === '__pycache__' || name.endsWith('.pyc') || name.endsWith('.pyo')) continue;
+    const from = path.join(srcDir, name);
+    const to = path.join(destDir, name);
+    if (entry.isDirectory()) copySkillTree(from, to);
+    else if (entry.isFile()) fs.copyFileSync(from, to);
+  }
+}
+
 function writeAgentSkillArtifacts(skillsDetailed) {
+  const root = path.resolve(AGENT_SKILLS_PUBLIC_DIR);
   const wanted = new Map();
   for (const [dirName, skill] of Object.entries(skillsDetailed)) {
-    wanted.set(skill.name, path.join(SKILLS_DIR, dirName, 'SKILL.md'));
-  }
-  fs.mkdirSync(AGENT_SKILLS_PUBLIC_DIR, { recursive: true });
-  for (const entry of fs.readdirSync(AGENT_SKILLS_PUBLIC_DIR)) {
-    if (!wanted.has(entry)) {
-      fs.rmSync(path.join(AGENT_SKILLS_PUBLIC_DIR, entry), { recursive: true, force: true });
+    // The name becomes a path segment under public/; refuse anything that is
+    // not a plain kebab-case slug so no write can leave the artifact directory.
+    if (!SKILL_NAME_RE.test(skill.name)) {
+      throw new Error(`agent-skills: refusing unsafe skill name ${JSON.stringify(skill.name)} (src/skills/${dirName})`);
     }
+    wanted.set(skill.name, path.join(SKILLS_DIR, dirName));
   }
-  for (const [name, src] of wanted) {
-    const dir = path.join(AGENT_SKILLS_PUBLIC_DIR, name);
-    fs.mkdirSync(dir, { recursive: true });
-    fs.copyFileSync(src, path.join(dir, 'SKILL.md'));
+  fs.rmSync(root, { recursive: true, force: true });
+  fs.mkdirSync(root, { recursive: true });
+  for (const [name, srcDir] of wanted) {
+    const dest = path.resolve(root, name);
+    if (path.dirname(dest) !== root) {
+      throw new Error(`agent-skills: ${name} resolves outside ${root}`);
+    }
+    copySkillTree(srcDir, dest);
   }
   return wanted.size;
 }
@@ -1369,7 +1391,7 @@ function generate() {
   }
   console.log(`${GREEN}  Processed ${Object.keys(skillsDetailed).length} skills (${userInvocableCount} user-invocable)${NC}`);
   const published = writeAgentSkillArtifacts(skillsDetailed);
-  console.log(`${GREEN}  Published ${published} SKILL.md files for the agent-skills index${NC}`);
+  console.log(`${GREEN}  Published ${published} skill directories for the agent-skills index${NC}`);
 
   // Step 5: Count hooks
   console.log(`${CYAN}[5/6] Counting hooks...${NC}`);

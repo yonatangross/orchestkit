@@ -6,7 +6,9 @@
 // The served artifact is the static file under public/, so the test reads that
 // file (what Vercel serves byte for byte) and rehashes it. The paired case
 // flips one byte and proves the same check then fails, so a green run means
-// the comparison ran, not that it was skipped.
+// the comparison ran, not that it was skipped. It also follows every relative
+// link in each served SKILL.md: the skill's supporting files are served beside
+// it, so rules/x.md must resolve against the SKILL.md URL.
 
 import { createHash } from "node:crypto";
 import fs from "node:fs";
@@ -14,7 +16,6 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { GET } from "@/app/api/well-known/agent-skills/route";
 import { isServedPath } from "@/lib/agent-404";
-import { SITE } from "@/lib/constants";
 import { SKILLS } from "@/lib/generated/skills-data";
 
 const PUBLIC_DIR = path.join(__dirname, "..", "public");
@@ -34,11 +35,15 @@ async function readIndex(): Promise<{ $schema: string; skills: Entry[] }> {
 	return res.json();
 }
 
-// The url is absolute on SITE.domain; its path maps one to one onto public/.
+// The url is path-absolute (resolved against the index origin); its path maps
+// one to one onto public/.
+function servedPath(url: string): string {
+	expect(url.startsWith("/")).toBe(true);
+	return path.join(PUBLIC_DIR, decodeURIComponent(url));
+}
+
 function servedBytes(url: string): Buffer {
-	const u = new URL(url);
-	expect(u.origin).toBe(SITE.domain);
-	return fs.readFileSync(path.join(PUBLIC_DIR, decodeURIComponent(u.pathname)));
+	return fs.readFileSync(servedPath(url));
 }
 
 function digestOf(bytes: Buffer): string {
@@ -59,9 +64,8 @@ describe("agent-skills discovery index (v0.2.0)", () => {
 		for (const s of index.skills) {
 			expect(["skill-md", "archive"]).toContain(s.type);
 			expect(s.digest).toMatch(/^sha256:[0-9a-f]{64}$/);
-			expect(s.url).toBe(
-				`${SITE.domain}/.well-known/agent-skills/${s.name}/SKILL.md`,
-			);
+			// Path-absolute, so a local or preview deploy points at its own copy.
+			expect(s.url).toBe(`/.well-known/agent-skills/${s.name}/SKILL.md`);
 		}
 	});
 
@@ -83,6 +87,32 @@ describe("agent-skills discovery index (v0.2.0)", () => {
 		expect(verify(entry!, bytes)).toBe(false);
 	});
 
+	it("serves the target of every relative link in each SKILL.md", async () => {
+		const index = await readIndex();
+		const broken: string[] = [];
+		let followed = 0;
+		for (const s of index.skills) {
+			const file = servedPath(s.url);
+			// Inline links outside code: [text](target). Fenced blocks and code
+			// spans are dropped first (they hold regexes and examples, not
+			// links). Absolute URLs, anchors, mailto and site paths are not
+			// files in the skill.
+			const body = fs
+				.readFileSync(file, "utf-8")
+				.replace(/^(```|~~~)[\s\S]*?^\1/gm, "")
+				.replace(/`[^`\n]*`/g, "");
+			for (const m of body.matchAll(/\]\(([^)\s]+)\)/g)) {
+				const target = m[1].split("#")[0];
+				if (!target || /^[a-z]+:/i.test(target) || target.startsWith("/")) continue;
+				followed++;
+				const resolved = path.resolve(path.dirname(file), decodeURIComponent(target));
+				if (!fs.existsSync(resolved)) broken.push(`${s.name}: ${m[1]}`);
+			}
+		}
+		expect(followed).toBeGreaterThan(0);
+		expect(broken).toEqual([]);
+	});
+
 	it("serves no artifact the index does not list", async () => {
 		const index = await readIndex();
 		const listed = index.skills.map((s) => s.name).sort();
@@ -91,6 +121,16 @@ describe("agent-skills discovery index (v0.2.0)", () => {
 			.filter((d: string) => fs.statSync(path.join(ARTIFACT_DIR, d)).isDirectory())
 			.sort();
 		expect(onDisk).toEqual(listed);
+	});
+
+	it("serves the skill directories sandboxed, so a skill's HTML never runs on the origin", () => {
+		const cfg = fs.readFileSync(path.join(__dirname, "..", "next.config.mjs"), "utf8");
+		const at = cfg.indexOf('source: "/.well-known/agent-skills/:name/:path+"');
+		expect(at).toBeGreaterThan(-1);
+		const block = cfg.slice(at, cfg.indexOf("],", at));
+		expect(block).toContain(`value: "sandbox; default-src 'none'"`);
+		// HTML templates really are published (verify, glyph), which is why.
+		expect(fs.existsSync(path.join(ARTIFACT_DIR, "glyph", "templates", "explainer.html"))).toBe(true);
 	});
 
 	it("lets the static SKILL.md through the agent 404 gate", () => {

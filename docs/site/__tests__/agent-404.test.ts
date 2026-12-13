@@ -8,6 +8,7 @@ import {
 	isServedPath,
 	prefersJsonError,
 	SERVED_EXACT,
+	SERVED_PREFIXES,
 	shouldJsonError,
 } from "@/lib/agent-404";
 import { SITE } from "@/lib/constants";
@@ -179,9 +180,13 @@ describe("SERVED_EXACT covers the (home) route group", () => {
 		);
 		expect(sources.length).toBeGreaterThan(0);
 		for (const s of sources) {
-			expect(SERVED_EXACT.has(s), `well-known rewrite not allowlisted: ${s}`).toBe(
-				true,
-			);
+			// A headers() pattern under a served prefix (the agent-skills
+			// directories) is covered by that prefix, not by an exact entry.
+			const underPrefix = SERVED_PREFIXES.some((p) => s.startsWith(`${p}/`));
+			expect(
+				SERVED_EXACT.has(s) || underPrefix,
+				`well-known rewrite not allowlisted: ${s}`,
+			).toBe(true);
 		}
 	});
 });

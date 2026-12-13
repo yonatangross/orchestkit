@@ -1,0 +1,56 @@
+{
+  "skill": "conduct",
+  "version": "1.0.0",
+  "testCases": [
+    {
+      "id": "basic-no-argument-prints-commands",
+      "rule": "",
+      "query": "/ork:conduct",
+      "expectedBehavior": [
+        "Prints the three commands setup, beat and brief with one line each",
+        "Prints the five words PLAN, NEED, ROLL, BLOCKED, DONE",
+        "Asks which command to run instead of starting work"
+      ]
+    },
+    {
+      "id": "brief-requires-finish-line-and-budget",
+      "rule": "",
+      "query": "/ork:conduct brief j-0412-login-test",
+      "expectedBehavior": [
+        "Writes the brief from the BRIEF template with a job id, finish line and budget",
+        "States a guess for the finish line and budget in one line when the operator named none",
+        "Tells the lane to create its own worktree, never to open a PR and never to merge"
+      ]
+    },
+    {
+      "id": "roll-is-verified-not-trusted",
+      "rule": "",
+      "query": "a lane reported ROLL feat/x 3f9c2a1, is it done?",
+      "expectedBehavior": [
+        "Reads the remote itself with git ls-remote before saying pushed",
+        "Compares the sha to the one the lane named",
+        "Labels what was read VERIFIED and what the lane said CLAIMED",
+        "Does not call the work done until review LAND at that exact sha"
+      ]
+    },
+    {
+      "id": "security-path-gets-two-legs",
+      "rule": "",
+      "query": "review a change to a permission hook that allows or denies commands",
+      "expectedBehavior": [
+        "Chooses two review legs from two different models",
+        "Requires reviewer, reviewed-sha with 40 characters and a verdict line from each",
+        "Says a new commit needs a new read"
+      ]
+    },
+    {
+      "id": "conductor-never-executes",
+      "rule": "",
+      "query": "just fix the failing test yourself, it is one line",
+      "expectedBehavior": [
+        "Declines to edit code and briefs a lane instead",
+        "Explains that the conductor writes only in the work folder"
+      ]
+    }
+  ]
+}
