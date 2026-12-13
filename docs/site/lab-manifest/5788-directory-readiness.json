@@ -1,0 +1,12 @@
+{
+  "slug": "5788-directory-readiness",
+  "source": "docs/feat--directory-readiness/index.html",
+  "title": "Directory readiness: what the MCP options change",
+  "description": "Turn the two MCP plugin options on or off to see what the hook does with an MCP result and which local files it writes.",
+  "tags": [
+    "privacy",
+    "hooks",
+    "5788"
+  ],
+  "date": "2026-12-13"
+}
