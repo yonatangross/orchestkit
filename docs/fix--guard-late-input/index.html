@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How long does a guard wait?</title>
+<style>
+body{margin:0;background:#101820;color:#f3f5ed;font:17px/1.55 system-ui}
+main{max-width:40rem;margin:auto;padding:10vh 6vw}
+small{color:#93ddca;letter-spacing:.12em}h1{font-size:clamp(1.8rem,5vw,2.6rem);line-height:1.15}
+label{display:block;margin-top:1.2rem}
+select,input{box-sizing:border-box;width:100%;font:inherit;color:inherit;accent-color:#93ddca}
+select{background:#203242;padding:1rem;border-radius:.45rem;border:1px solid #7094a8}
+.bar{position:relative;height:2.4rem;margin:1.6rem 0 2rem;background:#203242;border-radius:.45rem;overflow:hidden}
+.wait{position:absolute;inset:0 auto 0 0;background:#2f6f5f}
+.mark{position:absolute;top:0;bottom:0;width:3px;background:#ffd479}
+output{display:block;padding:1rem;border-radius:.45rem;background:#081119;font-weight:600}
+</style>
+</head>
+<body>
+<main>
+<small>ORCHESTKIT / HOOKS / #5684</small>
+<h1>How long does a guard wait?</h1>
+<p>A guard needs the whole tool call before it can judge it. It starts as soon as the input is complete. If that takes too long it blocks and says why, before the hook timeout ends.</p>
+<label for="guard">Guard</label>
+<select id="guard"><option>Before a tool runs</option><option>Before a form is shown</option></select>
+<label for="at">Input complete after <b id="time"></b></label>
+<input id="at" type="range" min="0" max="10" step="0.1" value="0.3">
+<div class="bar" role="img" aria-labelledby="result"><div class="wait" id="wait"></div><div class="mark" id="mark"></div></div>
+<output id="result" for="guard at"></output>
+<p id="limits"></p>
+</main>
+<script>
+const guards = [{ wait: 5, host: 10 }, { wait: 2.5, host: 5 }];
+const el = id => document.getElementById(id);
+function show() {
+  const { wait, host } = guards[el('guard').selectedIndex];
+  el('at').max = host;
+  const at = Number(el('at').value);
+  el('time').textContent = at.toFixed(1) + ' s';
+  el('wait').style.width = 100 * wait / host + '%';
+  el('mark').style.left = 'calc(' + 100 * at / host + '% - 2px)';
+  el('result').textContent = at < wait
+    ? 'Judged at ' + at.toFixed(1) + ' s. No extra wait is added.'
+    : 'Blocked at ' + wait + ' s: the complete input did not arrive in time.';
+  el('limits').textContent = 'Guard limit ' + wait + ' s. Hook timeout ' + host + ' s.';
+}
+el('guard').addEventListener('change', show);
+el('at').addEventListener('input', show);
+show();
+</script>
+</body>
+</html>

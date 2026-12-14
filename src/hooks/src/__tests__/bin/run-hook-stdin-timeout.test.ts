@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-// #3415. run-hook.mjs gives stdin 100ms, then runs the hook against {} and exits
+// #3415. Nonsecurity hooks give stdin 100ms, then run against {} and exit
 // 0. That is indistinguishable from a successful no-op, so a producer merely SLOW
 // to write its first byte silently measures nothing. Both sibling degraded paths
 // (stdin truncated, truncated JSON unparsable) already warn; this one did not.
@@ -19,6 +19,7 @@ import { describe, expect, it } from 'vitest';
 
 const RUN_HOOK = join(__dirname, '../../../bin/run-hook.mjs');
 const HOOK = 'pretool/guards';
+const NON_SECURITY_HOOK = 'posttool/secret-handler';
 const WARNING = /stdin delivered 0 bytes in 100ms/;
 // #4136: test-only wrapper that holds run-hook.mjs back by SLOW_BOOT_MS, so a
 // test can make child startup deterministically slower than its own delay.
@@ -67,7 +68,7 @@ function runWithDelay(
   opts: RunOptions = {},
 ): Promise<{ stderr: string; code: number | null }> {
   return new Promise((resolve) => {
-    const child = spawn('node', [opts.runner ?? RUN_HOOK, HOOK], {
+    const child = spawn('node', [opts.runner ?? RUN_HOOK, NON_SECURITY_HOOK], {
       stdio: ['pipe', 'pipe', 'pipe'],
       env: { ...process.env, CLAUDE_PROJECT_DIR: '/tmp', ...opts.env },
     });
@@ -122,7 +123,7 @@ describe('#3415 run-hook.mjs stdin timeout is observable', () => {
     // toContain, not a hand-built RegExp: escaping only `/` is incomplete
     // (CodeQL js/incomplete-sanitization) and unnecessary, since `/` needs no
     // escape in the RegExp constructor. A substring check is what was meant.
-    expect(stderr).toContain(HOOK);
+    expect(stderr).toContain(NON_SECURITY_HOOK);
   }, 15000);
 
   // #4136 regression probe: child startup SLOWER than the parent delay. The
@@ -139,7 +140,7 @@ describe('#3415 run-hook.mjs stdin timeout is observable', () => {
     });
     expect(stderr).toMatch(WARNING);
     expect(stderr).toMatch(/EMPTY payload/);
-    expect(stderr).toContain(HOOK);
+    expect(stderr).toContain(NON_SECURITY_HOOK);
   }, 15000);
 
   it('stays SILENT when the payload arrives in time (no spurious warning)', async () => {
@@ -197,7 +198,7 @@ describe('#3415 run-hook.mjs stdin timeout is observable', () => {
     expect(code).toBe(0);
   }, 20000);
 
-  it('still exits 0 in both cases, so the guard never breaks a session', async () => {
+  it('the nonsecurity hook still exits 0 in both cases', async () => {
     const slow = await runWithDelay(300);
     const fast = await runWithDelay(0);
     expect(slow.code).toBe(0);
@@ -230,7 +231,7 @@ function runCapturingStdout(
   sizeKB: number,
 ): Promise<{ stdout: string; envelopes: number; parses: boolean }> {
   return new Promise((resolve) => {
-    const child = spawn('node', [RUN_HOOK, HOOK], {
+    const child = spawn('node', [RUN_HOOK, NON_SECURITY_HOOK], {
       stdio: ['pipe', 'pipe', 'pipe'],
       env: { ...process.env, CLAUDE_PROJECT_DIR: '/tmp' },
     });
@@ -307,14 +308,15 @@ describe('run-hook.mjs emits exactly one envelope on stdout', () => {
 // is complete when the process starts, so the runner reads it synchronously and
 // never arms the timer for it.
 //
-// expire-stdin-timer.mjs makes that one timer fire as a microtask, so the race
-// is lost every time instead of now and then.
+// expire-stdin-timer.mjs fires the runner's stdin timer as a microtask, whatever
+// its deadline. The short grace a guard then gets runs at real time.
 //
 // #4825: a pipe lost the same race. The parent writes the payload at spawn, so
 // it sits in the pipe before the timer fires, yet the timers phase ran first and
-// the hook ran on {}. The runner now defers once past a poll before it treats the
-// pipe as empty, so the pipe arm must DENY too. 'pipe-silent' is the hang-guard
-// control: a pipe that never delivers must still warn and run on {}.
+// the hook ran on {}. Nonsecurity hooks defer once past a poll before treating
+// the pipe as empty; guards get a short fixed time to read it before they block.
+// 'pipe-silent' is the hang-guard control: a security hook must block if the
+// pipe never delivers.
 const EXPIRE_TIMER = join(__dirname, 'expire-stdin-timer.mjs');
 const DENY_BASH = JSON.stringify({
   hook_event_name: 'PreToolUse',
@@ -324,13 +326,14 @@ const DENY_BASH = JSON.stringify({
 
 function runGuard(
   stdinMode: 'file' | 'pipe' | 'pipe-silent',
+  hook = HOOK,
 ): Promise<{ stdout: string; stderr: string }> {
   return new Promise((resolve) => {
     const dir = mkdtempSync(join(tmpdir(), 'ork-4769-'));
     const payloadPath = join(dir, 'payload.json');
     writeFileSync(payloadPath, DENY_BASH);
     const fd = stdinMode === 'file' ? openSync(payloadPath, 'r') : null;
-    const child = spawn('node', ['--import', EXPIRE_TIMER, RUN_HOOK, HOOK], {
+    const child = spawn('node', ['--import', EXPIRE_TIMER, RUN_HOOK, hook], {
       stdio: [fd ?? 'pipe', 'pipe', 'pipe'],
       env: { ...process.env, CLAUDE_PROJECT_DIR: dir },
     });
@@ -351,9 +354,7 @@ function runGuard(
         if (e.code !== 'EPIPE') throw e;
       });
       if (stdinMode === 'pipe-silent') {
-        // Keep the pipe empty. The runner exits only once stdin closes (before
-        // and after #4825 alike), so close it, still empty, once the child has
-        // spoken: its first stderr byte is the watchdog warning.
+        // Close only after the runner itself has reported the deadline.
         child.stderr?.once('data', () => stdin.end());
         child.on('close', () => stdin.end());
       } else {
@@ -374,21 +375,32 @@ function behavior(stdout: string): string {
 }
 
 describe('#4769 a regular-file stdin cannot lose the 100ms race', () => {
-  it('denies a command read from a file even when the timer fires first', async () => {
+  it('denies a command read from a file without the short watchdog', async () => {
     const { stdout, stderr } = await runGuard('file');
     expect(stderr).not.toMatch(WARNING);
     expect(behavior(stdout)).toBe('deny');
   }, 15000);
 
-  it('#4825: denies a command already in a pipe even when the timer fires first', async () => {
+  it('#4825: judges a command already in a pipe even when the timer fires first', async () => {
     const { stdout, stderr } = await runGuard('pipe');
     expect(stderr).not.toMatch(WARNING);
     expect(behavior(stdout)).toBe('deny');
+    // The verdict on the command, not the block for late input.
+    expect(stdout).not.toContain('in time');
   }, 15000);
 
-  it('control: a pipe that never delivers still warns and runs on the empty payload', async () => {
+  it('#4825: a nonsecurity hook polls for buffered data before warning', async () => {
+    const { stdout, stderr } = await runGuard('pipe', NON_SECURITY_HOOK);
+    expect(stderr).not.toMatch(WARNING);
+    expect(JSON.parse(stdout)).toMatchObject({ continue: true });
+  }, 15000);
+
+  it('control: a guard blocks when the pipe never delivers', async () => {
     const { stdout, stderr } = await runGuard('pipe-silent');
-    expect(stderr).toMatch(WARNING);
-    expect(behavior(stdout)).toBe('passthrough');
+    expect(stderr).not.toMatch(WARNING);
+    expect(JSON.parse(stdout).hookSpecificOutput).toMatchObject({
+      permissionDecision: 'deny',
+      permissionDecisionReason: expect.stringContaining('in time'),
+    });
   }, 15000);
 });

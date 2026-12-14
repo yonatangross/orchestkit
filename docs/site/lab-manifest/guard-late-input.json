@@ -1,0 +1,8 @@
+{
+  "slug": "guard-late-input",
+  "source": "docs/fix--guard-late-input/index.html",
+  "title": "How long does a guard wait?",
+  "description": "Move the arrival time of a tool call and see when a guard judges it and when it blocks with a reason.",
+  "tags": ["hooks", "security", "timeouts"],
+  "date": "2026-12-14"
+}
