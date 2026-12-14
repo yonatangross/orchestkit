@@ -2,7 +2,6 @@
 description: "Writes a PRD: 8-section template, user stories, acceptance criteria. Use when asked to write a PRD or user stories. Not for a business case (use business-case)."
 argument-hint: "product name or feature"
 context: fork
-agent: product-strategist
 user-invocable: true
 name: write-prd
 background: false

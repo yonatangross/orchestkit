@@ -121,7 +121,9 @@ The `description` is critical — Claude uses it to decide whether to load the s
 ```yaml
 context: fork            # Run in isolated subagent (task skills only; see Prompt caching rule 1)
 background: false        # With context: fork, the parent waits for the result (CC 2.1.218+)
-agent: backend-system-architect  # Which subagent type (requires context: fork)
+agent: general-purpose   # Optional with context: fork. Omit for this default.
+                         # For a plugin agent use ork:<name> and check that
+                         # its tools cover the skill's allowed-tools.
 disable-model-invocation: true   # Manual-only (/slash-command) — DEFAULT
 disable-model-invocation: false  # CC auto-selects via description matching
 allowed-tools: Read, Grep, Glob  # PRE-GRANT: skips the approval prompt for these

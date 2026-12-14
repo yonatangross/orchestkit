@@ -2372,8 +2372,9 @@ def generate_reference_skills(skills_src: str, out_file: str, agents_src: str = 
         "The agent's `skills:` array lists the skills it loads. When an agent "
         "spawns, Claude Code injects each listed skill's content into the agent's "
         "context window. A reference skill called directly with the Skill tool "
-        "loads inline into the calling turn; only a skill with task steps sets "
-        "`context: fork` with an `agent:` and `background: false`.",
+        "loads inline into the calling turn. A task can use `context: fork` "
+        "and `background: false` to wait for the result. The fork runs on "
+        "`general-purpose` unless the skill names an `agent`.",
         "",
         "---",
         "",

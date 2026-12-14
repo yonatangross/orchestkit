@@ -6,10 +6,10 @@ description: "Writes a PRD: 8-section template, user stories, acceptance criteri
 context: fork
 # user-typed commands stay interactive; CC >= 2.1.218 backgrounds forks by default (#3093)
 background: false
-agent: product-strategist
 user-invocable: true
 argument-hint: "product name or feature"
 metadata:
+  owner-agent: "product-strategist"
   category: document-asset-creation
   version: "2.0.1"
   author: "OrchestKit"

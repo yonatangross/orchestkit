@@ -51,7 +51,7 @@ OrchestKit ships <Count k="skills" /> skills in two categories:
 
 **Command skills** are workflows you run directly: `/ork:implement`, `/ork:fix-issue`, `/ork:create-pr`. They often orchestrate multiple agents and reference skills behind the scenes.
 
-**Reference skills** are passive knowledge. They get injected into an agent's context when the agent needs them. A `database-engineer` agent automatically receives `pgvector-search`, `alembic-migrations`, and `zero-downtime-migration` because those skills declare `agent: database-engineer` in their frontmatter.
+**Reference skills** supply guidance. An agent can preload a skill by listing it in its own `skills:` field. For example, `llm-integrator` preloads `security-patterns`. A skill's `agent:` field selects who runs a forked task.
 
 <SkillBrowser />
 
@@ -99,22 +99,18 @@ Every `SKILL.md` starts with YAML frontmatter between `---` delimiters. Here are
 | `user-invocable` | Yes | boolean | `true` = command skill, `false` = reference skill |
 | `argument-hint` | Optional | string | Autocomplete hint shown after `/ork:skill-name` (e.g., `[issue-number]`) |
 | `disable-model-invocation` | Optional | boolean | `true` = hidden from Claude's prompt listing (saves tokens) |
-| `context` | Yes | string | `fork` (isolated context), `inherit` (parent context), `none` (no context needed) |
+| `context` | Optional | string | Set `fork` to run a task in a separate context |
 | `complexity` | Yes | string | `low`, `medium`, `high`, or `max` (aligns adaptive thinking budget) |
 | `version` | Recommended | string | Semver version of the skill content |
 | `author` | Recommended | string | Who maintains this skill |
-| `agent` | Optional | string | Which agent primarily uses this skill (reference skills only) |
+| `agent` | Optional | string | Agent for a forked task. Defaults to `general-purpose` |
 | `skills` | Optional | string[] | Other skills to co-load (command skills only) |
-| `allowedTools` | Optional | string[] | Tools this skill's context is allowed to use |
+| `allowed-tools` | Optional | string or list | Tools the skill can use without a separate approval prompt |
 | `hooks` | Optional | object | Skill-scoped hooks that fire when this skill is active |
 
 ### The `context` Field
 
-This field controls how Claude Code runs the skill:
-
-- **`fork`**: The skill runs in an isolated context. Most common for reference skills. Required for CC 2.1.0+.
-- **`inherit`**: The skill runs in the parent conversation's context. Used for skills that need to read or modify the current state (like `commit` or `doctor`).
-- **`none`**: The skill needs no conversation context at all (like `remember`, which writes to the knowledge graph).
+Omit `context` and `agent` for guidance that belongs in the current conversation. For a self-contained task, set `context: fork` and `background: false` to wait for its result. Both `visualize-plan` and `write-prd` use this pattern with the default agent.
 
 ### The `complexity` Field
 

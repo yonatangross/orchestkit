@@ -34,18 +34,16 @@ The directory name must match the `name:` field in the frontmatter. Use kebab-ca
 
 ## The SKILL.md Template
 
-Here is a complete template with all supported frontmatter fields:
+Start with this template for an inline reference skill.
 
 ```yaml
 ---
 name: my-new-skill
 description: "What this skill teaches. Use when doing X, implementing Y, or deciding Z."
-context: fork
 version: 1.0.0
 author: Your Name
 tags: [keyword1, keyword2, keyword3]
 user-invocable: false
-agent: backend-system-architect
 complexity: medium
 ---
 
@@ -134,12 +132,6 @@ tags: [pagination, cursor, offset, api, performance, database]
 
 **`user-invocable`**: Set to `true` only if the skill is a command workflow that users invoke with `/ork:skill-name`. Most custom skills should be `false`.
 
-**`context`**: Controls execution context:
-
-- `fork`: Isolated context. Use for most reference skills.
-- `inherit`: Parent context. Use when the skill needs to read current files or state.
-- `none`: No context needed. Use for memory operations or pure knowledge lookups.
-
 **`complexity`**: Adaptive thinking alignment:
 
 - `low`: Quick lookups, simple patterns. Claude spends minimal reasoning tokens.
@@ -163,11 +155,15 @@ argument-hint: "[search|load|history]" # /ork:memory [search|load|history]
 disable-model-invocation: true  # Hidden from prompt listing, still invocable
 ```
 
-**`agent`**: Which agent primarily uses this skill. Set this for reference skills to create the agent-skill binding.
+**Forked tasks** use `context: fork`. Omit `agent` to run on `general-purpose`. To choose a different agent, use a built-in name or `ork:<name>` for an OrchestKit agent. Its tools must cover the skill's `allowed-tools`. For example, a read-only task can use the following settings.
 
 ```yaml
-agent: database-engineer  # This skill loads when database-engineer spawns
+context: fork
+background: false
+agent: Explore
 ```
+
+For inline guidance, omit both `context` and `agent`. List the skill in an agent's `skills` field to preload it. Use `metadata.owner-agent` for docs grouping.
 
 **`skills`**: Other skills to co-load. Typically used by command skills only.
 
@@ -175,10 +171,10 @@ agent: database-engineer  # This skill loads when database-engineer spawns
 skills: [api-design-framework, unit-testing, memory]
 ```
 
-**`allowedTools`**: Restricts which tools are available when this skill's context is active.
+**`allowed-tools`** preapproves tools for the skill. A fork can still use only the tools available to its agent.
 
 ```yaml
-allowedTools: [Read, Grep, Glob, Bash]
+allowed-tools: "Read Grep Glob Bash"
 ```
 
 **`hooks`**: Skill-scoped hooks that fire only when this skill is active. Advanced feature.
@@ -357,7 +353,7 @@ After writing a skill, verify it works end-to-end:
 1. **Build the plugin:** `npm run build`
 2. **Check the output:** Verify your skill appears in `plugins/ork/skills/my-new-skill/SKILL.md`.
 3. **Test auto-suggest:** Type a prompt containing your skill's keywords and check if it gets suggested.
-4. **Test agent injection:** If you set `agent: some-agent`, spawn that agent and verify the skill content appears in context.
+4. **Test the fork.** If you set `agent`, invoke the skill and verify the expected agent starts without a fallback notice.
 
 ---
 
@@ -371,7 +367,7 @@ Before merging a new skill, verify:
 - [ ] `description:` starts with what it does, ends with "Use when..."
 - [ ] `tags:` has 3-8 relevant keywords
 - [ ] `user-invocable:` is set to `true` or `false`
-- [ ] `context:` is set to `fork`, `inherit`, or `none`
+- [ ] Only tasks with independent steps use `context: fork`. Any named agent can use the tools the task needs.
 - [ ] `complexity:` is set to `low`, `medium`, `high`, or `max`
 - [ ] Content leads with the most useful information
 - [ ] Code examples are complete and runnable
@@ -398,12 +394,10 @@ mkdir -p src/skills/cursor-pagination
 ---
 name: cursor-pagination
 description: "Cursor-based pagination for large datasets. Use when implementing pagination, handling millions of rows, or optimizing list API endpoints."
-context: fork
 version: 1.0.0
 author: Your Team
 tags: [pagination, cursor, keyset, api, performance, database, postgresql]
 user-invocable: false
-agent: database-engineer
 complexity: low
 ---
 
