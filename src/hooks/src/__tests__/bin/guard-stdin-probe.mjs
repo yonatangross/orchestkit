@@ -27,4 +27,4 @@ if (mode === 'file-error') {
     return schedule(fn, ms, ...args);
   };
 }
-await import('../../../bin/run-hook.mjs');
+await import('../../../../../tests/hooks/run-hook-with-dist.mjs');

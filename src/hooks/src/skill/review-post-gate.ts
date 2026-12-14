@@ -1338,6 +1338,9 @@ function callPr(command: string): string | null {
   return PR_NUM.test(v) || PR_URL.test(v) ? v : null;
 }
 
+// Some shapes take the command parser quadratic time. No review command is near this size.
+const MAX_COMMAND_LENGTH = 64 * 1024;
+
 export function reviewPostGate(
   input: HookInput,
   ctx: HookContext = NOOP_CTX,
@@ -1414,7 +1417,11 @@ function gate(input: HookInput, ctx: HookContext, deps: ReviewPostGateDeps): Hoo
   }
   // bash removes backslash-newline first, so every check reads the joined text
   // (.claude/pro\<newline>jects is .claude/projects).
-  const command = typeof input.tool_input?.command === 'string' ? input.tool_input.command.replace(/\\\n/g, '') : '';
+  const typed = typeof input.tool_input?.command === 'string' ? input.tool_input.command : '';
+  if (typed.length > MAX_COMMAND_LENGTH) {
+    return deny(ctx, input, 'review-pr does not run a command over 64 KiB. Write long text to a file and pass its path.');
+  }
+  const command = typed.replace(/\\\n/g, '');
   // A Bash or Monitor call with no command string is not a call the gate can read.
   if (!command) return deny(ctx, input, 'review-pr: a Bash or Monitor call with no command is denied (the gate cannot read it).');
   // Before any other rule: a session that carries a credential runs nothing (#4677).

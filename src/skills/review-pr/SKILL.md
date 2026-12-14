@@ -14,6 +14,7 @@ hooks:
         - type: command
           command: "${CLAUDE_PLUGIN_ROOT}/hooks/bin/run-hook.mjs skill/review-post-gate"
           onFailure: block
+          timeout: 10
 metadata:
   category: workflow-automation
   mcp-server: memory

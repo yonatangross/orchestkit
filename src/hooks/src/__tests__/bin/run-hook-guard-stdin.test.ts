@@ -1,11 +1,11 @@
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { closeSync, mkdirSync, mkdtempSync, openSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { EGRESS_DENY_CASES } from '../fixtures/egress-deny-commands.js';
 
-const runner = join(__dirname, '../../../bin/run-hook.mjs');
+const runner = join(__dirname, '../../../../../tests/hooks/run-hook-with-dist.mjs');
 const probe = join(__dirname, 'guard-stdin-probe.mjs');
 const guard = 'pretool/guards';
 const gate = 'skill/review-post-gate';
@@ -16,6 +16,17 @@ const bash = (command: string) => JSON.stringify({
 const denied = bash(EGRESS_DENY_CASES[0].command);
 const allowed = bash('echo hi');
 const silent = { continue: true, suppressOutput: true };
+
+// Build this tree's bundle to a temp dir. The tracked one is release-owned and can be older.
+let distDir: string;
+beforeAll(() => {
+  distDir = mkdtempSync(join(tmpdir(), 'guard-dist-'));
+  const build = spawnSync('npm', ['run', 'build'], {
+    cwd: join(__dirname, '../../..'), encoding: 'utf8', timeout: 120_000, env: { ...process.env, ORK_HOOKS_OUT_DIR: distDir },
+  });
+  expect(build.status, build.stderr).toBe(0);
+}, 150_000);
+afterAll(() => { rmSync(distDir, { recursive: true, force: true }); });
 
 let home: string;
 beforeEach(() => { home = mkdtempSync(join(tmpdir(), 'guard-input-')); });
@@ -34,7 +45,7 @@ async function run(hook: string, input: string, mode: Mode = 'pipe', delay = 0) 
     cwd: home, timeout: 8000,
     env: {
       ...process.env, HOME: home, USERPROFILE: home, CLAUDE_PROJECT_DIR: home,
-      CLAUDE_PLUGIN_OPTION_MCP_OUTPUT_REDACTION: 'false',
+      CLAUDE_PLUGIN_OPTION_MCP_OUTPUT_REDACTION: 'false', ORK_TEST_MODE: '1', ORK_HOOKS_DIST_DIR: distDir,
     },
     stdio: [fd ?? (mode === 'closed' ? 'ignore' : 'pipe'), 'pipe', 'pipe'],
   });
@@ -66,7 +77,8 @@ async function run(hook: string, input: string, mode: Mode = 'pipe', delay = 0) 
   expect(code, stderr).toBe(0);
   // Parse the entire stream to reject duplicate envelopes.
   const out: { hookSpecificOutput?: { permissionDecision?: string; permissionDecisionReason?: string } } = JSON.parse(stdout);
-  return { out, stderr };
+  // The runner announces the test bundle on stderr.
+  return { out, stderr: stderr.replace(/^\[orchestkit\] WARNING: ORK_HOOKS_DIST_DIR .*\n/m, '') };
 }
 
 function block(hook: string, why: string) {
@@ -166,6 +178,14 @@ describe.each(['pipe', 'file'] as const)('bounded guard input from a %s', mode =
     expect(result.out).toEqual(block(gate, gateHint));
     expect(result.stderr).not.toContain('truncated');
   });
+
+  it('refuses a long command without parsing it and judges one at the limit', async () => {
+    const call = (command: string) => JSON.stringify({ hook_event_name: 'PreToolUse', tool_name: 'Bash', tool_input: { command }, tool_use_id: 'call' });
+    const start = performance.now();
+    expect((await run(gate, call('ls;'.repeat(200 * 1024)), mode)).out).toEqual(block(gate, 'over 64 KiB'));
+    expect(performance.now() - start).toBeLessThan(5000);
+    expect((await run(gate, call(`echo ${'x'.repeat(64 * 1024 - 5)}`), mode)).out.hookSpecificOutput?.permissionDecisionReason).not.toContain('over 64 KiB');
+  }, 15000);
 
   it.each([600 * 1024, reviewCap - 1, reviewCap])('honors release for a complete %i byte Write', async bytes => {
     const result = await run(gate, reviewCall('Write', 'released', bytes), mode);
