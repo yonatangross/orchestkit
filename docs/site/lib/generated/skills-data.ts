@@ -934,7 +934,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "doctor",
     "description": "Diagnoses OrchestKit and project health: manifests, hooks, skills, agents, MCP servers, CC version and permissions. Use for doctor checks or pre-release health. Not CC's built-in /doctor.",
     "version": "3.3.0",
-    "sha256": "60b403a2c7af54c6c3979a88789f6c848aa9c638a49b4d5e1dfb2fc9abd86ee3",
+    "sha256": "06b162cf8d6532b81ff5ec06c166ca5bebf4efa5e7e42e26d6207ca2584639a6",
     "author": "OrchestKit",
     "tags": [
       "health-check",
@@ -982,6 +982,7 @@ export const SKILLS: Record<string, SkillMeta> = {
       "scripts": [
         "check-agent-browser-version.sh",
         "check-agent-memory.sh",
+        "check-denials.py",
         "check-mcp-pinning.sh",
         "check-operator-permissions.cjs",
         "check-operator-permissions.sh",
@@ -1418,7 +1419,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "paired-probe",
     "description": "Refuses a verdict a check did not earn: runs it with the fault present and absent and blocks when both agree. Use before reporting any status, audit or nothing-found result.",
     "version": "1.0.0",
-    "sha256": "e2019a12bd215436561e11707db909896f316f8a33b45258c1f08113760e02cf",
+    "sha256": "12816a284c51250f06550867ad5d2d210df20bb1f75f0a5db1a7617496649e28",
     "author": "yonatangross",
     "tags": [
       "verification",

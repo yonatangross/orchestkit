@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>What blocked it? | OrchestKit</title>
+<style>
+body{background:#f6f4ec;color:#172d2d;font:1.1rem/1.55 system-ui;margin:8vh auto;padding:0 5vw;max-width:46rem}
+h1{font:normal clamp(3rem,9vw,5rem)/1 Georgia;margin:.4em 0}
+small,label{font:bold .85rem monospace;letter-spacing:.08em}
+select,button{display:block;font:inherit;padding:.7em;border:1px solid;width:100%;margin:.6em 0 1.6em;background:white;color:inherit}
+article{background:#143c38;color:white;padding:1.5rem}
+code{color:#c8efba;overflow-wrap:anywhere}
+button{background:#f7cc75;cursor:pointer;margin:0}
+</style>
+<main>
+<small>ORCHESTKIT / DIAGNOSTICS</small>
+<h1>What blocked it?</h1>
+<p>A refusal tells you what stopped. Choose a sample to see which evidence explains why. The examples use synthetic records.</p>
+<label for="sample">EVIDENCE</label>
+<select id="sample">
+<option>Green checks, blocked merge</option>
+<option>Message prose matches a glob</option>
+<option>Command prefix matches a glob</option>
+<option>Classifier rejection</option>
+<option>Hook rejection</option>
+<option>Generic refusal</option>
+</select>
+<article aria-live="polite"><code id="record"></code><h2 id="cause"></h2><p id="action"></p></article>
+<button id="copy">Copy diagnostic prompt</button>
+</main>
+<script>
+const cases = [
+  ["head abc123 / required build / cancelled + success", "Cancelled duplicate", "Check every page of head check runs with filter=all. Confirm the required name and propose rerunning the cancelled workflow. Wait for consent."],
+  ["permission-rule / Bash(*tool* send t*) / tool 'please send the exact text'", "A match inside prose", "Check the matched spans [0:4] and [12:19]. The second literal overlaps the message. Preserve the deny rule."],
+  ["permission-rule / Bash(deploy:*) / deploy staging", "A command match", "Check the prefix at [0:6] and its word boundary. Preserve the deny rule."],
+  ["toolDenialKind = classifier", "Classifier", "Report the recorded classifier decision. Do not infer a settings match."],
+  ["toolDenialKind = hook", "Hook", "Report the recorded hook decision. Do not infer a settings match."],
+  ["Permission to use Bash has been denied.", "Unknown", "Read the corresponding denial record before naming a cause. Keep command and settings values private."]
+]
+const el = id => document.getElementById(id)
+function render(){
+  const row = cases[el("sample").selectedIndex]
+  for (const [i,id] of ["record","cause","action"].entries()) el(id).textContent = row[i]
+  el("copy").textContent = "Copy diagnostic prompt"
+}
+el("sample").onchange = render
+el("copy").onclick = async () => {
+  try {
+    await navigator.clipboard.writeText(el("action").textContent)
+    el("copy").textContent = "Copied"
+  } catch { el("copy").textContent = "Clipboard unavailable. Select the guidance above." }
+}
+render()
+</script>
+</html>
