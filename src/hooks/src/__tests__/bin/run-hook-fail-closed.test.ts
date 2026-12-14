@@ -35,7 +35,7 @@ function run(hook: string, input: string = PAYLOAD): { code: number | null; stde
 
 describe('review gate exit guidance when the runner blocks', () => {
   const hook = 'skill/review-post-gate';
-  const suffix = 'The review gate is on until you type /ork:review-pr --done or /clear.';
+  const suffix = 'The review gate is on. Type /ork:review-pr --done to release it, or /clear.';
   it('explains the exit when the gate bundle is missing or broken', () => {
     expect(run(hook).stderr.trimEnd().endsWith(suffix)).toBe(true);
     writeFileSync(join(dir, 'pretool.mjs'), 'throw new Error("boom");\n');

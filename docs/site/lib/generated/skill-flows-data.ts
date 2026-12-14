@@ -2212,14 +2212,14 @@ export const SKILL_FLOWS: Record<string, SkillFlow> = {
           {
             "num": "5",
             "label": "Synthesize Review",
-            "does": "End the in-conversation report with this sentence, including after a refusal or a completed workflow. Keep this line out of the GitHub post.",
+            "does": "End the in-conversation report with this reminder. Keep it out of the GitHub post.",
             "out": null,
             "tag": null
           },
           {
             "num": "6",
             "label": "Submit Review",
-            "does": "This skill never posts unless the user typed --post on /ork:review-pr (#4675). Without it, print the review and stop: the user posts it, or re-runs with --post. Never ask to post and never post because the review \"looks done\".",
+            "does": "Posting requires --post in the current turn. Consent does not survive compaction. This skill never posts unless the user typed --post on /ork:review-pr (#4675). Without it, print the review and stop: the user posts it, or re-runs with --post. Never ask to post and never post because the review \"looks done\".",
             "out": null,
             "tag": null
           },

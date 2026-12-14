@@ -19,6 +19,7 @@ import { reviewPostGate, isRawPost, readOptIn, resolveCommand, commandPaths, env
 import { execFileSync } from 'node:child_process';
 import { createTestContext } from '../fixtures/test-context.js';
 import { RAW_WRITE_COMMANDS } from '../fixtures/review-gate-raw-writes.js';
+import { REVIEW_CHAINS, reviewChain } from '../fixtures/review-gate-chains.js';
 import { linkCount, realPath } from '../../lib/real-path.js';
 
 // The fixture repo root is a real git repo: a `.git` dir under a real dir, with nothing mocked, so the gate's repo
@@ -124,8 +125,21 @@ const GR = 'node /test/plugin-root/skills/review-pr/scripts/git-read.mjs';
 const GHR = 'node /test/plugin-root/skills/review-pr/scripts/gh-read.mjs';
 const reasonOf = (r: unknown): string => (r as { hookSpecificOutput?: { permissionDecisionReason?: string } }).hookSpecificOutput?.permissionDecisionReason ?? '';
 
+describe('review transcript chains', () => {
+  test.each(REVIEW_CHAINS)('$name', (chain) => {
+    const path = join(dir, 'session.jsonl');
+    writeFileSync(path, reviewChain(chain, TOOL, 'ExitPlanMode', {}));
+    expect(denied(reviewPostGate({ ...bash('', path), tool_name: 'ExitPlanMode', tool_input: {} }, ctx))).toBe(chain.armed);
+    if (chain.postAllowed !== undefined) {
+      const command = `${GUARD} --post`;
+      writeFileSync(path, reviewChain(chain, TOOL, 'Bash', { command }));
+      expect(denied(reviewPostGate(bash(command, path), ctx))).toBe(!chain.postAllowed);
+    }
+  });
+});
+
 describe('review gate lifetime', () => {
-  const suffix = 'The review gate is on until you type /ork:review-pr --done or /clear.';
+  const suffix = 'The review gate is on. Type /ork:review-pr --done to release it, or /clear.';
   const release = typed('--done');
   const encoded = (release.message as { content: string }).content;
   const blocked = (entries: Entry[], extra: Partial<HookInput> = {}) =>

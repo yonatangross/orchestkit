@@ -97,7 +97,7 @@
 import type { HookContext, HookInput, HookResult } from '../types.js';
 import { outputDeny, outputSilentSuccess } from '../lib/common.js';
 import { NOOP_CTX } from '../lib/context.js';
-import { chainUserCommandArgs } from '../lib/review-opt-in.js';
+import { chainUserCommandArgs, reviewGateEvent } from '../lib/review-opt-in.js';
 import { tmpdir } from 'node:os';
 import { posix } from 'node:path';
 import { gitConfigPrograms } from '../lib/git-config-programs.js';
@@ -105,7 +105,6 @@ import { hasLink, realPath, linkCount } from '../lib/real-path.js';
 import { inGitRepo } from '../lib/repo-root.js';
 
 const HOOK = 'review-post-gate';
-const SKILL_NAMES = ['/ork:review-pr'] as const;
 
 // APFS folds case: Post-Review.mjs opens the same file.
 const GUARD_SCRIPT = /\bpost-review\.mjs\b/i;
@@ -846,7 +845,7 @@ function sameDir(a: string | undefined, b: string | undefined): boolean {
 
 /** What the user typed on the /ork:review-pr line on this call's chain. Absent = nothing. */
 export function readOptIn(transcriptPath: string | undefined, toolUseId: string | undefined): OptIn {
-  const args = chainUserCommandArgs(transcriptPath, SKILL_NAMES, toolUseId) ?? [];
+  const args = chainUserCommandArgs(transcriptPath, toolUseId) ?? [];
   return { post: args.includes('--post'), postVerdict: args.includes('--post-verdict'), prs: prTokens(args) };
 }
 
@@ -1315,7 +1314,7 @@ const TRANSCRIPT_DENY =
  * turn itself since the 2026-12-05 hook audit.
  */
 function keepTurnDeny(reason: string): HookResult {
-  return outputDeny(`${reason} The review gate is on until you type /ork:review-pr --done or /clear.`);
+  return outputDeny(`${reason} The review gate is on. Type /ork:review-pr --done to release it, or /clear.`);
 }
 
 function deny(ctx: HookContext, input: HookInput, reason: string): HookResult {
@@ -1352,20 +1351,9 @@ export function reviewPostGate(
   }
 }
 
-// A skill hook remains registered after the report. Only the latest typed
-// review command on this parent call's chain can release it. Never persist a
-// separate flag that another tool could change, or reuse a prior post opt-in.
-function reviewReleased(input: HookInput): boolean {
-  const path = input.transcript_path;
-  if (!path || input.agent_id || input.parent_agent_id || input.agent_transcript_path) return false;
-  if (/(?:^|[\\/])(?:subagents[\\/]|agent-[^\\/]+\.jsonl$)/i.test(path)) return false;
-  const args = chainUserCommandArgs(path, SKILL_NAMES, input.tool_use_id, 'conversation');
-  return args?.length === 1 && args[0] === '--done';
-}
-
 function gate(input: HookInput, ctx: HookContext, deps: ReviewPostGateDeps): HookResult {
   const name = input.tool_name ?? '';
-  if (REVIEW_TOOLS.has(name) || reviewReleased(input)) return outputSilentSuccess();
+  if (REVIEW_TOOLS.has(name) || reviewGateEvent(input) === 'release') return outputSilentSuccess();
   if (input.tool_name === 'Write' || input.tool_name === 'Edit' || input.tool_name === 'NotebookEdit') {
     // NotebookEdit names its file notebook_path, not file_path.
     const fp = input.tool_input?.file_path ?? (input.tool_input as { notebook_path?: unknown } | undefined)?.notebook_path;

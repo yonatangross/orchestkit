@@ -46,8 +46,9 @@ The ambient login is used by one script, `post-review.mjs`, and only with
 
 ## The gate
 
-The review gate is on until you type /ork:review-pr --done or /clear.
-The report and a refused start both leave it on. A later typed review arms it again.
+The review gate is on until you type /ork:review-pr --done. It comes back when a new review starts, also one Claude starts for you, and it can come back in a very long conversation. Type the command again to release it, or use /clear.
+
+A report or a refused start leaves the gate on. A release survives compaction only when the hook can trace it through valid links within the last 32 MiB of the transcript. Posting requires `--post` in the current turn. Consent does not survive compaction.
 
 `skill/review-post-gate` denies every raw `gh` call while armed, reads
 included, because a raw call would run with the ambient login. It allows a

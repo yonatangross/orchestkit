@@ -24,6 +24,7 @@ import { existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { RAW_WRITE_COMMANDS } from '../fixtures/review-gate-raw-writes.js';
+import { REVIEW_CHAINS, reviewChain } from '../fixtures/review-gate-chains.js';
 
 const REPO_ROOT = resolve(__dirname, '..', '..', '..', '..', '..');
 const HOOKS_PKG = join(REPO_ROOT, 'src', 'hooks');
@@ -223,6 +224,21 @@ afterAll(() => {
 });
 
 describe('review-post-gate through the real runner', { timeout: 280_000 }, () => {
+  it.each(REVIEW_CHAINS)('review transcript chains: $name', async (chain) => {
+    const path = join(work, `chain-${seq++}.jsonl`);
+    writeFileSync(path, reviewChain(chain, TOOL, 'ExitPlanMode', {}));
+    const result = await gate({ tool: 'ExitPlanMode', toolInput: {}, transcript: path });
+    expect(result.exit).toBe(0);
+    expect(result.decision).toBe(chain.armed ? 'deny' : undefined);
+    if (chain.postAllowed !== undefined) {
+      const command = `${GUARD} --post`;
+      writeFileSync(path, reviewChain(chain, TOOL, 'Bash', { command }));
+      const post = await gate({ command, transcript: path });
+      expect(post.exit).toBe(0);
+      expect(post.decision).toBe(chain.postAllowed ? undefined : 'deny');
+    }
+  });
+
   it(`denies every one of ${RAW_WRITE_COMMANDS.length} raw GitHub writes, even with the full opt-in typed`, async () => {
     const t = transcript([typed('4668 --post --post-verdict')]);
     await expectVerdicts(RAW_WRITE_COMMANDS.map((command) => ({ name: command, call: { command, transcript: t }, deny: true })));
@@ -249,12 +265,12 @@ describe('review-post-gate through the real runner', { timeout: 280_000 }, () =>
     await expectVerdicts(reads.map((command) => ({ name: command, call: { command, transcript: t }, deny: false })));
   });
 
-  it('uses the latest typed review command across runner calls', async () => {
+  it('respects typed release and rearming across runner calls', async () => {
     const released = transcript([typed('123'), typed('--done'), prompt('continue')]);
     const active = transcript([typed('--done'), typed('123')]);
     await expectVerdicts([
       { name: 'released edit', call: { tool: 'ExitPlanMode', transcript: released }, deny: false },
-      { name: 'rearmed', call: { tool: 'ExitPlanMode', transcript: active }, deny: true, reason: /--done or \/clear\.$/ },
+      { name: 'rearmed', call: { tool: 'ExitPlanMode', transcript: active }, deny: true, reason: /--done to release it, or \/clear\.$/ },
       { name: 'structured result', call: { tool: 'StructuredOutput', transcript: active }, deny: false },
     ]);
   });

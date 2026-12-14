@@ -95,7 +95,8 @@
         <p id="reason"></p>
       </div>
       <p>One gate process runs per parent call sent to PreToolUse, including reads. While active it blocks unlisted tools it receives. Oversized, empty or late input may be missed. The gate cannot verify child permissions, keyring entries without an active login file or variables added by shell startup.</p>
-      <p>The review gate is on until you type /ork:review-pr --done or /clear. It stays on after a report or a refused start. A new typed review turns it back on. If the transcript cannot be verified, use <code>/clear</code>.</p>
+      <p>The review gate is on until you type /ork:review-pr --done. It comes back when a new review starts, also one Claude starts for you, and it can come back in a very long conversation. Type the command again to release it, or use /clear.</p>
+      <p>A report or a refused start leaves the gate on. A release survives compaction only when the hook can trace it through valid links within the last 32 MiB of the transcript. Posting requires --post in the current turn. Consent does not survive compaction.</p>
       <p class="lede">Local simulation. This page never reads credentials, starts a process or contacts GitHub.</p>
     </section>
     <section id="launch">
@@ -113,7 +114,7 @@
 <script>
 const find = id => document.getElementById(id);
 const cases = {
-  login: [0, 'Nothing ran here. The gate sees a token variable or an active login file. Type /ork:review-pr --done to continue here, or start a clean session.'],
+  login: [0, 'Nothing ran here. The gate sees a token variable or an active login file. Start a clean session to review. The review gate is on. Type /ork:review-pr --done to release it, or /clear.'],
   missing: [0, 'The launcher requires a read token before it starts Claude Code.'],
   raw: [1, 'GitHub reads must use the installed gh-read.mjs wrapper. It starts gh with an empty config and the supplied read token.'],
   empty: [2, 'The workflow starts no reviewers without a staged diff. The result is not reviewed.'],

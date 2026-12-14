@@ -336,7 +336,7 @@ function isHookDisabled(name, overrides) {
 const hookName = process.argv[2];
 // Keep gate recovery visible even when its bundle cannot supply the reason.
 const reviewExit = hookName === 'skill/review-post-gate'
-  ? ' The review gate is on until you type /ork:review-pr --done or /clear.'
+  ? ' The review gate is on. Type /ork:review-pr --done to release it, or /clear.'
   : '';
 // If no hook name provided, output silent success
 if (!hookName) {
