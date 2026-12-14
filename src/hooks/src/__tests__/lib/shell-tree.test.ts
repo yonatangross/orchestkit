@@ -21,8 +21,7 @@ const corpus = [
   'echo "$(printf hello | cat)" `date`', 'echo a && (echo b | cat) || echo c',
   'cat <<A <<B\nfirst\nA\nsecond\nB\n', 'cat <<E\n$(date)\nE\n',
   'cat <<A "$(cat <<B\ninner\nB\n)"\nouter\nA\n', "cat <<'E'\n$(date)\nE\n",
-  'echo "$$("; MARK; : ")"', 'echo "`echo \\" # \\" ; MARK`"',
-  'cat <<E\n$$(MARK)\nE\nMARK\n', 'echo "$$(MARK)"', '{fd} >/dev/null MARK a',
+  'echo "`echo \\" # \\" ; MARK`"', 'cat <<E\n$$(MARK)\nE\nMARK\n', '{fd} >/dev/null MARK a',
 ];
 
 // Compare ordered events, including nesting and which node owns each redirect.
@@ -75,6 +74,13 @@ const join = '\\\n';
 // Fixed outcomes are independent of the oracle's handling of close targets
 // and continuations in backticks.
 const refusals = {
+  quotedDollar: [`echo "$$("'")" $(MARK) #'`, 'echo "$$("; MARK; : ")"', 'echo "$$(MARK)"',
+    `echo "$\${x}"`, 'echo "$$[1]"', `echo "$${join}$${join}(MARK)"`],
+  leadingRedirect: ['echo $(2>f ! MARK)', 'echo "$(2>f time -p MARK)"', 'a <(2>f coproc MARK)',
+    'echo $(<<E time MARK\nx\nE\n)', ...['{', 'for', 'while', 'until', 'if', 'case', '[[', 'function', 'select'].map(k => `>f ${k} MARK`)],
+  documentSeparator: ['echo $(a <<E\nx\nE\nbash ; <f\n)', 'a <(b <<E ; c\nx\nE\n)',
+    'a >(b <<E\nx\nE\nc ; MARK)', 'echo $(a <<E\nx\nE\nb $(c) ; MARK)'],
+  adjacent: ['a > {x}>f', 'a ;&>f', 'a <((b))', 'a >((b))'],
   redirect: ['a > 2>f'],
   brace: [
     "echo '{a,b}$(MARK)'", "echo '<(MARK){a,b}'", "echo '{a,b}>(MARK)'",
@@ -135,6 +141,9 @@ it.each([
   ["x='{a,b}$(MARK)' echo", ['x={a,b}$(MARK)', 'echo']],
   ["echo <<<'{a,b}$(MARK)'", ['echo']], ["cat <<'{a,b}$(MARK)'\n{a,b}$(MARK)\n", ['cat']],
   ["cat <<E\n{a,b}$(MARK)\nE", ['cat']],
+  ['echo "$$" "$$x"', ['echo', '$$', '$$x']], ['>out echo time', ['echo', 'time']],
+  [">out '!' MARK", ['!', 'MARK']], ["echo \"$(cat <<'EOF'\nx\nEOF\n)\"", ['echo', "$(cat <<'EOF'\nx\nEOF\n)"]],
+  ['a $(b <<E\nx\nE\n); c', ['a', '$(b <<E\nx\nE\n)']], ['a $(b $(c <<E\nx\nE\n); d)', ['a', '$(b $(c <<E\nx\nE\n); d)']],
   ['a[0]=1 MARK', ['a[0]=1', 'MARK']], ['x=1 a[index]+=value MARK', ['x=1', 'a[index]+=value', 'MARK']],
   ['echo file[0-9]', ['echo', 'file[0-9]']], ['x=1 >out echo file[ab].txt', ['x=1', 'echo', 'file[ab].txt']],
   ['echo "{a[0]}" >f', ['echo', '{a[0]}']], ['time <(x) MARK', ['<(x)', 'MARK']],
