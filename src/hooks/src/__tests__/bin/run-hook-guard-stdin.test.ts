@@ -1,5 +1,5 @@
 import { spawn, spawnSync } from 'node:child_process';
-import { closeSync, mkdirSync, mkdtempSync, openSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { appendFileSync, closeSync, mkdirSync, mkdtempSync, openSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
@@ -117,7 +117,10 @@ describe('a security hook waits for complete stdin', () => {
     type Group = { hooks: { args: string[]; timeout: number }[] };
     const registry: { hooks: Record<string, Group[]> } = JSON.parse(readFileSync(join(__dirname, '../../../hooks.json'), 'utf8'));
     const handlers = Object.values(registry.hooks).flatMap(groups => groups.flatMap(group => group.hooks));
-    for (const hook of [guard, elicitation]) {
+    // The review gate is registered by its skill, not by hooks.json.
+    const skill = readFileSync(join(__dirname, '../../../../skills/review-pr/SKILL.md'), 'utf8');
+    handlers.push({ args: ['', gate], timeout: Number(/skill\/review-post-gate"\n\s+onFailure: block\n\s+timeout: (\d+)\n/.exec(skill)?.[1]) });
+    for (const hook of [guard, gate, elicitation]) {
       const registered = handlers.filter(entry => entry.args[1] === hook);
       expect(registered.length).toBeGreaterThan(0);
       const start = performance.now();
@@ -131,9 +134,9 @@ describe('a security hook waits for complete stdin', () => {
         expect(elapsed).toBeLessThan(entry.timeout * 1000);
       }
       expect(grace).toBe(250);
-      expect(deadline).toBe(hook === guard ? 5250 : 2750);
+      expect(deadline).toBe(hook === elicitation ? 2750 : 5250);
     }
-  }, 20000);
+  }, 30000);
 });
 
 const standardCap = 512 * 1024;
@@ -185,6 +188,11 @@ describe.each(['pipe', 'file'] as const)('bounded guard input from a %s', mode =
     expect((await run(gate, call('ls;'.repeat(200 * 1024)), mode)).out).toEqual(block(gate, 'over 64 KiB'));
     expect(performance.now() - start).toBeLessThan(5000);
     expect((await run(gate, call(`echo ${'x'.repeat(64 * 1024 - 5)}`), mode)).out.hookSpecificOutput?.permissionDecisionReason).not.toContain('over 64 KiB');
+    // Two bytes per character: far fewer characters than the limit, one byte over it.
+    for (const command of [`echo ${'x'.repeat(64 * 1024 - 4)}`, `echo ${'é'.repeat(32 * 1024 - 2)}`]) {
+      expect(Buffer.byteLength(command)).toBe(64 * 1024 + 1);
+      expect((await run(gate, call(command), mode)).out).toEqual(block(gate, 'over 64 KiB'));
+    }
   }, 15000);
 
   it.each([600 * 1024, reviewCap - 1, reviewCap])('honors release for a complete %i byte Write', async bytes => {
@@ -208,6 +216,27 @@ describe.each(['pipe', 'file'] as const)('bounded guard input from a %s', mode =
     }
     expect((await run(hook, sized(payload, standardCap + 1), mode)).out).toEqual(block(hook, 'size limit'));
   }, 15000);
+});
+
+describe('the row of the current call is written late', () => {
+  const late = async (ms: number) => {
+    const call = reviewCall('Write', 'released', 2048);
+    const path = join(home, 'review.jsonl');
+    const [prompt, row] = readFileSync(path, 'utf8').split('\n');
+    writeFileSync(path, `${prompt}\n`);
+    const timer = setTimeout(() => appendFileSync(path, `${row}\n`), ms);
+    const result = await run(gate, call);
+    clearTimeout(timer);
+    return result.out;
+  };
+  it('honors the release once the row arrives', async () => {
+    expect(await late(700)).toEqual(silent);
+  });
+  it('stays on when the row never arrives', async () => {
+    const start = performance.now();
+    expect(await late(60_000)).toEqual(block(gate, gateHint));
+    expect(performance.now() - start).toBeLessThan(7000);
+  }, 10000);
 });
 
 describe.each(['pipe', 'file'] as const)('guard input from a %s', mode => {

@@ -57,7 +57,7 @@ Run a script only when this prints `ORK_PLUGIN_DIR=<dir>`, and use that `<dir>` 
 
 **Handle `--done` first.** If the user typed exactly `/ork:review-pr --done`, print only “Review gate released. You can continue in this conversation.” and stop before any tool call, argument resolution or review. Never invoke this command on the user's behalf.
 
-The review gate is on until you type /ork:review-pr --done. It comes back when a new review starts, also one Claude starts for you, and it can come back in a very long conversation. Type the command again to release it, or use /clear.
+The review gate is on until you type /ork:review-pr --done. It comes back when a new review starts, also one Claude starts for you, and it can come back in a very long conversation. Type the command again to release it, or use /clear. A resumed session starts without the gate, so start the review again there.
 
 A report or a refused start leaves the gate on. A release survives compaction only when the hook can trace it through valid links within the last 32 MiB of the transcript. Posting requires `--post` in the current turn. Consent does not survive compaction.
 
@@ -392,7 +392,7 @@ Report `survivors` as `issue (rule)` findings citing the rule's file:line; any s
 
 End the in-conversation report with this reminder. Keep it out of the GitHub post.
 
-The review gate is on until you type /ork:review-pr --done. It comes back when a new review starts, also one Claude starts for you, and it can come back in a very long conversation. Type the command again to release it, or use /clear.
+The review gate is on until you type /ork:review-pr --done. It comes back when a new review starts, also one Claude starts for you, and it can come back in a very long conversation. Type the command again to release it, or use /clear. A resumed session starts without the gate, so start the review again there.
 
 Combine the workflow result (and any "Ultrareview:" findings) into a structured report. Load template: `Read("skills/review-pr/references/review-report-template.md")`. Show the producer-basis `verdict` as the headline and the `postRefutationVerdict` as a separately labelled view, each finding with its `postSeverity`, and the `reasons` behind every floor. If `reviewerDisagreement` is true and the Phase 2.5 gate never asked, the shell may offer `/ultrareview` now.
 

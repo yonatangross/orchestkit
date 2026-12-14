@@ -46,7 +46,7 @@ The ambient login is used by one script, `post-review.mjs`, and only with
 
 ## The gate
 
-The review gate is on until you type /ork:review-pr --done. It comes back when a new review starts, also one Claude starts for you, and it can come back in a very long conversation. Type the command again to release it, or use /clear.
+The review gate is on until you type /ork:review-pr --done. It comes back when a new review starts, also one Claude starts for you, and it can come back in a very long conversation. Type the command again to release it, or use /clear. A resumed session starts without the gate, so start the review again there.
 
 A report or a refused start leaves the gate on. A release survives compaction only when the hook can trace it through valid links within the last 32 MiB of the transcript. Posting requires `--post` in the current turn. Consent does not survive compaction.
 
@@ -125,8 +125,13 @@ and private key headers, but it can miss other secrets.
 
 What holds, and what does not:
 
-- Check live whether the hook runs inside workflow readers and whether they
-  can return StructuredOutput. Their configured tools exclude shell and messaging.
+- Checked live on Claude Code 2.1.347: five workflow readers used only Read, Grep and
+  StructuredOutput and returned their findings. Their configured tools exclude shell and messaging.
+- Claude Code registers a skill's hook when the skill loads. `claude --resume` starts a new
+  process that has the review in context but not the gate (measured on 2.1.347).
+- Claude Code can start the hook before it writes the row of the current call. The gate waits
+  up to 1.5 s for that row. Without it the gate stays on.
+- While the gate is on, a Bash or Monitor command over 64 KiB (UTF-8 bytes) is refused before it is parsed.
 - An Agent or Task call requires type `ork:review-reader` and no name or team.
   Workflow accepts the two review workflows by name or exact path. Skill accepts
   their names. The gate refuses workflow resume, remote or team agents,
@@ -157,6 +162,5 @@ What holds, and what does not:
   point inside the checkout under review; the check does not cover that.
 - The release bundle (`hooks/dist`) is rebuilt at release, so a plugin installed from
   a commit before that carries the previous gate.
-- Not checked live: a Claude Code session in which a spawned `review-reader` tries a
-  shell or `ToolSearch` and an MCP tool, and a real post from a launcher session.
-  #4677 stays open until a live check of a spawned reader is done.
+- Not checked live: a spawned `review-reader` that tries a shell, `ToolSearch` or an MCP
+  tool, a real compaction after a release, and a real post from a launcher session.

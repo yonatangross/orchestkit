@@ -1339,7 +1339,7 @@ function callPr(command: string): string | null {
 }
 
 // Some shapes take the command parser quadratic time. No review command is near this size.
-const MAX_COMMAND_LENGTH = 64 * 1024;
+const MAX_COMMAND_BYTES = 64 * 1024;
 
 export function reviewPostGate(
   input: HookInput,
@@ -1418,7 +1418,7 @@ function gate(input: HookInput, ctx: HookContext, deps: ReviewPostGateDeps): Hoo
   // bash removes backslash-newline first, so every check reads the joined text
   // (.claude/pro\<newline>jects is .claude/projects).
   const typed = typeof input.tool_input?.command === 'string' ? input.tool_input.command : '';
-  if (typed.length > MAX_COMMAND_LENGTH) {
+  if (Buffer.byteLength(typed, 'utf8') > MAX_COMMAND_BYTES) {
     return deny(ctx, input, 'review-pr does not run a command over 64 KiB. Write long text to a file and pass its path.');
   }
   const command = typed.replace(/\\\n/g, '');

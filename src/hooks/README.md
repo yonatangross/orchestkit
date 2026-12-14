@@ -14,7 +14,7 @@ Uploads are not guarded: no hook judges an upload by its destination or content.
 | PostToolUse | `mcp__*` | `posttool/mcp-output-transform` | redacts emails and phone numbers, truncates long results |
 | PreToolUse (review-pr skill) | All parent tools (wildcard) | `skill/review-post-gate` | checks shell commands, file writes and launches, permits review reads and three memory operations, refuses unknown tools including alternate shells and cloud triggers |
 
-The review gate is on until you type /ork:review-pr --done. It comes back when a new review starts, also one Claude starts for you, and it can come back in a very long conversation. Type the command again to release it, or use /clear.
+The review gate is on until you type /ork:review-pr --done. It comes back when a new review starts, also one Claude starts for you, and it can come back in a very long conversation. Type the command again to release it, or use /clear. A resumed session starts without the gate, so start the review again there.
 
 A report or a refused start leaves the gate on. A release survives compaction only when the hook can trace it through valid links within the last 32 MiB of the transcript. Posting requires `--post` in the current turn. Consent does not survive compaction. The [skill hook](https://code.claude.com/docs/en/hooks#hooks-in-skills-and-agents) stays registered after release. Other hooks still apply. The review gate reads the complete call up to 16 MiB. Larger calls block even after release because the runner cannot verify the release.
 

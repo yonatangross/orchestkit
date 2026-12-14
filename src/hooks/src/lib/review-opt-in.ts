@@ -66,11 +66,26 @@ function blocks(content: unknown): Block[] {
   return Array.isArray(content) ? content.filter((b) => b && typeof b === 'object') : [];
 }
 
+// Claude Code can start this hook before it writes the row of the current call
+// (seen live on 2.1.347, about 0.1 s late). Wait for the ID to appear, then read.
+// The hook has 10 s. Without the row the walk finds nothing and grants nothing.
+const ROW_WAIT_MS = 1500;
+const ROW_POLL_MS = 50;
+function readWithCall(path: string, toolId: string): string | null {
+  const id = `"id":${JSON.stringify(toolId)}`;
+  const deadline = Date.now() + ROW_WAIT_MS;
+  for (;;) {
+    const text = readTail(path);
+    if (text === null || text.includes(id) || Date.now() >= deadline) return text;
+    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ROW_POLL_MS);
+  }
+}
+
 // Index the bounded tail once per walk. File order rules out forward links
 // and cycles, including a forged parent appended after the current call.
 function* callChain(path: string | undefined, toolId: string | undefined, purpose: 'gate' | 'post'): Generator<Entry> {
   if (!path || !toolId) return;
-  const text = readTail(path);
+  const text = readWithCall(path, toolId);
   if (text === null) return;
   const rows = new Map<string, { row: Entry; index: number }>();
   let start: string | undefined;
