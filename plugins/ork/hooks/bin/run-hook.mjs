@@ -710,11 +710,18 @@ function runIfStillEmpty() {
 
 function onStdinTimeout() {
   if (stdinClosed) return;
-  if (securityHook) answerBlocked('did not receive its complete input in time');
-  setImmediate(runIfStillEmpty);
+  if (!securityHook) {
+    setImmediate(runIfStillEmpty);
+    return;
+  }
+  // The same race for a guard (#4825): the whole call may be waiting unread. One
+  // poll reads a single chunk and not the EOF, so allow a short fixed time, then block.
+  timeout = setTimeout(() => {
+    if (!stdinClosed) answerBlocked('did not receive its complete input in time');
+  }, 250);
 }
 
-const timeout = stdinFromFile ? null : setTimeout(onStdinTimeout, securityHook ? guardDeadlineMs : 100);
+let timeout = stdinFromFile ? null : setTimeout(onStdinTimeout, securityHook ? guardDeadlineMs : 100);
 
 process.stdin.setEncoding('utf8');
 

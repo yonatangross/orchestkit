@@ -308,14 +308,15 @@ describe('run-hook.mjs emits exactly one envelope on stdout', () => {
 // is complete when the process starts, so the runner reads it synchronously and
 // never arms the timer for it.
 //
-// expire-stdin-timer.mjs fires any 100ms watchdog as a microtask. Guards
-// must no longer arm one. Their longer deadline runs at real time.
+// expire-stdin-timer.mjs fires the runner's stdin timer as a microtask, whatever
+// its deadline. The short grace a guard then gets runs at real time.
 //
 // #4825: a pipe lost the same race. The parent writes the payload at spawn, so
 // it sits in the pipe before the timer fires, yet the timers phase ran first and
-// the hook ran on {}. Nonsecurity hooks still defer once past a poll before
-// treating the pipe as empty. 'pipe-silent' is the hang-guard
-// control: a security hook must block if the pipe never delivers.
+// the hook ran on {}. Nonsecurity hooks defer once past a poll before treating
+// the pipe as empty; guards get a short fixed time to read it before they block.
+// 'pipe-silent' is the hang-guard control: a security hook must block if the
+// pipe never delivers.
 const EXPIRE_TIMER = join(__dirname, 'expire-stdin-timer.mjs');
 const DENY_BASH = JSON.stringify({
   hook_event_name: 'PreToolUse',
@@ -380,10 +381,12 @@ describe('#4769 a regular-file stdin cannot lose the 100ms race', () => {
     expect(behavior(stdout)).toBe('deny');
   }, 15000);
 
-  it('#4825: denies a command already in a pipe without the short watchdog', async () => {
+  it('#4825: judges a command already in a pipe even when the timer fires first', async () => {
     const { stdout, stderr } = await runGuard('pipe');
     expect(stderr).not.toMatch(WARNING);
     expect(behavior(stdout)).toBe('deny');
+    // The verdict on the command, not the block for late input.
+    expect(stdout).not.toContain('in time');
   }, 15000);
 
   it('#4825: a nonsecurity hook polls for buffered data before warning', async () => {
