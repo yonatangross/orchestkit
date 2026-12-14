@@ -1,0 +1,8 @@
+{
+  "slug": "guard-shell-tree-syntax",
+  "source": "docs/feat--guard-shell-tree-syntax/index.html",
+  "title": "Which bodies does Bash keep?",
+  "description": "Explore how a shell tree stores branches, case clauses and a function body.",
+  "tags": ["hooks", "bash", "parser"],
+  "date": "2026-12-14"
+}
