@@ -231,16 +231,16 @@ const SECURITY_HOOKS = new Set([
  * judge the call: answer with one JSON block object and exit 0. Never the parse message,
  * which can quote the payload. Callers test SECURITY_HOOKS.has(hookName) first.
  */
-function printBlock(why) {
-  const reason = `The security check ${why}, so the call was blocked.${reviewExit}`;
+function printBlock(why, hint = reviewExit) {
+  const reason = `The security check ${why}, so the call was blocked.${hint}`;
   process.stderr.write(`[orchestkit] BLOCKED: security hook "${hookName}" ${why}.\n`);
   console.log(JSON.stringify(hookName.startsWith('elicitation/')
     ? { continue: true, decision: 'block', reason }
     : { continue: true, hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'deny', permissionDecisionReason: reason } }));
 }
 
-function answerBlocked(why) {
-  printBlock(why);
+function answerBlocked(why, hint = reviewInputExit) {
+  printBlock(why, hint);
   process.exit(0);
 }
 
@@ -335,8 +335,13 @@ function isHookDisabled(name, overrides) {
 
 const hookName = process.argv[2];
 // Keep gate recovery visible even when its bundle cannot supply the reason.
-const reviewExit = hookName === 'skill/review-post-gate'
+const reviewGate = hookName === 'skill/review-post-gate';
+const reviewExit = reviewGate
   ? ' The review gate is on. Type /ork:review-pr --done to release it, or /clear.'
+  : '';
+// An unreadable call cannot tell us whether the user already released the gate.
+const reviewInputExit = reviewGate
+  ? ' If the review gate is on, type /ork:review-pr --done to release it, or /clear.'
   : '';
 // If no hook name provided, output silent success
 if (!hookName) {
@@ -388,7 +393,7 @@ if (SECURITY_HOOKS.has(hookName)) {
   // refuse when a preload is still named in NODE_OPTIONS. A hostile preload can clear the
   // variable first, so this is not a defence against an untrusted repo.
   if (hasPreload(process.env.NODE_OPTIONS)) {
-    answerBlocked('will not run with a code preload in NODE_OPTIONS (--require, --import or a loader)');
+    answerBlocked('will not run with a code preload in NODE_OPTIONS (--require, --import or a loader)', reviewExit);
   }
 }
 
@@ -661,12 +666,11 @@ let input = '';
 let stdinClosed = false;
 
 /**
- * Maximum stdin size (512KB). Image pastes can send megabytes of base64
- * data in the prompt field, causing every hook to run expensive string
- * operations on the payload. Cap stdin to prevent OOM and context death.
+ * Keep the 512 KiB cap for image pastes. The review gate needs the complete
+ * call to check release, including fields that can follow a large Write.
  * See: https://github.com/yonatangross/orchestkit/issues/620
  */
-const MAX_STDIN_BYTES = 512 * 1024;
+const MAX_STDIN_BYTES = reviewGate ? 16 * 1024 * 1024 : 512 * 1024;
 
 // Guards need the whole payload, including EOF. Leave time to return a reason
 // within the 10s PreToolUse and 5s Elicitation timeouts in hooks.json.
@@ -680,7 +684,7 @@ const guardDeadlineMs = hookName === 'elicitation/elicitation-guard' ? 2500 : 50
 // The timer still raced it: a long synchronous block after the timer was set
 // let the timers phase run before the read callback, the hook ran on {}, and
 // the auto-approve control in Security Tests read passthrough. A file over the
-// 512KB cap, or any fstat failure, falls through to the stream path below,
+// hook's cap, or any fstat failure, falls through to the stream path below,
 // which keeps its truncation and timeout guards.
 let stdinFromFile = false;
 try {
@@ -724,7 +728,7 @@ function onStdinTimeout() {
   }
   // The same race for a guard (#4825): the whole call may be waiting unread. One
   // poll reads a single chunk and not the EOF, so allow a short fixed time, then block.
-  timeout = setTimeout(() => {
+  timeout = setTimeout(function onStdinGraceExpired() {
     if (!stdinClosed) answerBlocked('did not receive its complete input in time');
   }, 250);
 }
@@ -772,6 +776,10 @@ function refuseOversized() {
     // printing. It sits outside the try/catch below, so the >512KB guard added
     // for an image paste (#620) crashed the hook rather than degrading it (#3415).
     process.stderr.write(`[orchestkit] WARNING: stdin truncated at ${truncKB}KB (max ${MAX_STDIN_BYTES / 1024}KB) for hook "${hookName}" - large payload (image paste?)\n`);
+    // Neither a review decision nor an elicitation form can use a partial call.
+    if (securityHook && hookName !== 'pretool/guards') {
+      answerBlocked(`could not read input over the ${reviewGate ? '16 MiB' : '512 KiB'} size limit`);
+    }
     // The tool guards cannot judge a Bash call they could not read in full, and padding is
     // the obvious way to push one past the cap. Block it. A payload with no readable
     // tool_name in the first 512 KB is blocked too. Only a payload that names a tool other

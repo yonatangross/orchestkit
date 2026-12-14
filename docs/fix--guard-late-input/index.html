@@ -21,28 +21,28 @@ output{display:block;padding:1rem;border-radius:.45rem;background:#081119;font-w
 <main>
 <small>ORCHESTKIT / HOOKS / #5684</small>
 <h1>How long does a guard wait?</h1>
-<p>A guard needs the whole tool call before it can judge it. It starts as soon as the input is complete. If that takes too long it blocks and says why, before the hook timeout ends.</p>
+<p>A guard starts as soon as the input is complete. Its limit includes 250 ms of grace for data already waiting in the pipe. If the input is still incomplete, the guard blocks and explains why.</p>
 <label for="guard">Guard</label>
 <select id="guard"><option>Before a tool runs</option><option>Before a form is shown</option></select>
 <label for="at">Input complete after <b id="time"></b></label>
-<input id="at" type="range" min="0" max="10" step="0.1" value="0.3">
+<input id="at" type="range" min="0" max="10" step="0.05" value="0.3">
 <div class="bar" role="img" aria-labelledby="result"><div class="wait" id="wait"></div><div class="mark" id="mark"></div></div>
 <output id="result" for="guard at"></output>
 <p id="limits"></p>
 </main>
 <script>
-const guards = [{ wait: 5, host: 10 }, { wait: 2.5, host: 5 }];
+const guards = [{ wait: 5.25, host: 10 }, { wait: 2.75, host: 5 }];
 const el = id => document.getElementById(id);
 function show() {
   const { wait, host } = guards[el('guard').selectedIndex];
   el('at').max = host;
   const at = Number(el('at').value);
-  el('time').textContent = at.toFixed(1) + ' s';
+  el('time').textContent = at.toFixed(2) + ' s';
   el('wait').style.width = 100 * wait / host + '%';
   el('mark').style.left = 'calc(' + 100 * at / host + '% - 2px)';
   el('result').textContent = at < wait
-    ? 'Judged at ' + at.toFixed(1) + ' s. No extra wait is added.'
-    : 'Blocked at ' + wait + ' s: the complete input did not arrive in time.';
+    ? 'Judged at ' + at.toFixed(2) + ' s. No extra wait is added.'
+    : 'Blocked at ' + wait + ' s because the complete input did not arrive in time.';
   el('limits').textContent = 'Guard limit ' + wait + ' s. Hook timeout ' + host + ' s.';
 }
 el('guard').addEventListener('change', show);

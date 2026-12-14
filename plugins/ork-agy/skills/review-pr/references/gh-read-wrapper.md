@@ -131,7 +131,7 @@ What holds, and what does not:
   Workflow accepts the two review workflows by name or exact path. Skill accepts
   their names. The gate refuses workflow resume, remote or team agents,
   TeamCreate, SendMessage, WebFetch, WebSearch, RemoteTrigger and PowerShell.
-  The wildcard gate denies unlisted parent tools it receives. The runner can miss oversized input. See the tool policy in SKILL.md.
+  The wildcard gate denies unlisted parent tools it receives. The review gate reads the complete call up to 16 MiB. Larger calls block even after release because the runner cannot verify the release. See the tool policy in SKILL.md.
 - On top of that the gate refuses Bash, Monitor and the spawn tools while the session
   holds a credential it can see: the four token variables, or a `hosts.yml` login in the
   effective gh config dir. A `hosts.yml` file counts even when it names only a user. The gate cannot see

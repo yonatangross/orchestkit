@@ -44,7 +44,9 @@ describe('review gate exit guidance when the runner blocks', () => {
   it('explains the exit on malformed input', () => {
     writeFileSync(join(dir, 'pretool.mjs'), 'export const hooks = { "skill/review-post-gate": () => ({ continue: true }) };\n');
     const result = JSON.parse(run(hook, '{').stdout);
-    expect(result.hookSpecificOutput.permissionDecisionReason.endsWith(suffix)).toBe(true);
+    expect(result.hookSpecificOutput.permissionDecisionReason).toContain(
+      'If the review gate is on, type /ork:review-pr --done to release it, or /clear.',
+    );
   });
 });
 

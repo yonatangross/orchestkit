@@ -55,7 +55,7 @@ async function run(hook: string, input: string, mode: Mode = 'pipe', delay = 0) 
     pipe.on('error', (err: NodeJS.ErrnoException) => {
       if (err.code !== 'EPIPE' && err.code !== 'ECONNRESET') throw err;
     });
-    if (mode === 'stall') pipe.write(input);
+    if (mode === 'stall' || mode === 'deadline') pipe.write(input);
     else if (mode !== 'pipe-error' && delay === 0) pipe.end(input);
   }
   const code = await new Promise<number | null>((resolve, reject) => {
@@ -98,22 +98,96 @@ describe('a security hook waits for complete stdin', () => {
     const start = performance.now();
     const result = await run(hook, '{"hook_event_name":', 'stall');
     expect(result.out).toEqual(block(hook, 'in time'));
-    expect(performance.now() - start).toBeGreaterThanOrEqual(hook === elicitation ? 2500 : 5000);
+    expect(performance.now() - start).toBeGreaterThanOrEqual(hook === elicitation ? 2750 : 5250);
   }, 12000);
 
-  it('reserves at least two seconds before each registered host timeout', async () => {
+  it('includes grace in the two second margin and blocks before the host timeout after a pause', async () => {
     type Group = { hooks: { args: string[]; timeout: number }[] };
     const registry: { hooks: Record<string, Group[]> } = JSON.parse(readFileSync(join(__dirname, '../../../hooks.json'), 'utf8'));
     const handlers = Object.values(registry.hooks).flatMap(groups => groups.flatMap(group => group.hooks));
     for (const hook of [guard, elicitation]) {
       const registered = handlers.filter(entry => entry.args[1] === hook);
       expect(registered.length).toBeGreaterThan(0);
-      const { stderr } = await run(hook, hook === guard ? allowed : '{"requested_schema":{}}', 'deadline');
-      const deadline = Number(/stdin timer (\d+)/.exec(stderr)?.[1]);
-      for (const entry of registered) expect(entry.timeout * 1000 - deadline).toBeGreaterThanOrEqual(2000);
-      expect(deadline).toBe(hook === guard ? 5000 : 2500);
+      const start = performance.now();
+      const { stderr, out } = await run(hook, '{', 'deadline');
+      const elapsed = performance.now() - start;
+      expect(out).toEqual(block(hook, 'in time'));
+      const grace = Number(/stdin grace (\d+)/.exec(stderr)?.[1]);
+      const deadline = Number(/stdin timer (\d+)/.exec(stderr)?.[1]) + grace;
+      for (const entry of registered) {
+        expect(entry.timeout * 1000 - deadline).toBeGreaterThanOrEqual(2000);
+        expect(elapsed).toBeLessThan(entry.timeout * 1000);
+      }
+      expect(grace).toBe(250);
+      expect(deadline).toBe(hook === guard ? 5250 : 2750);
     }
+  }, 20000);
+});
+
+const standardCap = 512 * 1024;
+const reviewCap = 16 * 1024 * 1024;
+const inputHint = 'If the review gate is on, type /ork:review-pr --done to release it, or /clear.';
+const gateHint = 'The review gate is on. Type /ork:review-pr --done to release it, or /clear.';
+
+// Include a multibyte character so a character count cannot pass a byte boundary.
+function sized(payload: object, bytes: number) {
+  const raw = JSON.stringify(payload);
+  return raw.replace('é', () => `é${'x'.repeat(bytes - Buffer.byteLength(raw))}`);
+}
+
+function reviewCall(tool: 'Write' | 'Bash', state: 'released' | 'armed' | 'missing', bytes: number) {
+  const path = join(home, 'review.jsonl');
+  const args = state === 'released' ? '--done' : '123';
+  const prompt = `<command-name>/ork:review-pr</command-name>\n<command-args>${args}</command-args>`;
+  const rows = [
+    { type: 'user', uuid: 'u', parentUuid: null, message: { role: 'user', content: prompt } },
+    { type: 'assistant', uuid: 'a', parentUuid: 'u', message: {
+      role: 'assistant', content: [{ type: 'tool_use', name: tool, id: 'call', input: {} }],
+    } },
+  ];
+  if (state !== 'missing') writeFileSync(path, rows.map(row => JSON.stringify(row)).join('\n'));
+  // Keep the transcript and call ID after the large field.
+  return sized({
+    hook_event_name: 'PreToolUse', session_id: 'session', cwd: home, tool_name: tool,
+    tool_input: tool === 'Write' ? { file_path: '/workspace/report.txt', content: 'é' } : { command: 'echo hello', description: 'é' },
+    transcript_path: state === 'missing' ? undefined : path, tool_use_id: 'call',
+  }, bytes);
+}
+
+describe.each(['pipe', 'file'] as const)('bounded guard input from a %s', mode => {
+  it.each(['armed', 'missing'] as const)('judges a 600 KiB Write when the transcript is %s', async state => {
+    const result = await run(gate, reviewCall('Write', state, 600 * 1024), mode);
+    expect(result.out).toEqual(block(gate, gateHint));
+    expect(result.stderr).not.toContain('truncated');
   });
+
+  it('judges a 600 KiB Bash call during review', async () => {
+    const result = await run(gate, reviewCall('Bash', 'armed', 600 * 1024), mode);
+    expect(result.out).toEqual(block(gate, gateHint));
+    expect(result.stderr).not.toContain('truncated');
+  });
+
+  it.each([600 * 1024, reviewCap - 1, reviewCap])('honors release for a complete %i byte Write', async bytes => {
+    const result = await run(gate, reviewCall('Write', 'released', bytes), mode);
+    expect(result.out).toEqual(silent);
+    expect(result.stderr).not.toContain('truncated');
+  }, 15000);
+
+  it('blocks above 16 MiB even after release without assuming gate state', async () => {
+    const result = await run(gate, reviewCall('Write', 'released', reviewCap + 1), mode);
+    expect(result.out).toEqual(block(gate, '16 MiB'));
+    expect(result.out.hookSpecificOutput?.permissionDecisionReason).toContain(inputHint);
+  }, 15000);
+
+  it.each([guard, elicitation])('keeps the 512 KiB boundary for %s', async hook => {
+    const payload = hook === guard
+      ? { tool_name: 'Bash', tool_input: { command: 'echo hi', description: 'é' } }
+      : { mcp_server_name: 'fixture', requested_schema: {}, message: 'é' };
+    for (const bytes of [standardCap - 1, standardCap]) {
+      expect((await run(hook, sized(payload, bytes), mode)).out).toEqual(silent);
+    }
+    expect((await run(hook, sized(payload, standardCap + 1), mode)).out).toEqual(block(hook, 'size limit'));
+  }, 15000);
 });
 
 describe.each(['pipe', 'file'] as const)('guard input from a %s', mode => {

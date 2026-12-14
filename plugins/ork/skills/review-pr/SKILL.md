@@ -197,7 +197,7 @@ Identify: total files changed, lines added/removed, affected domains (frontend, 
 | Read file content | `Read(file_path="...")` | `bash cat` |
 | Check CI status | `Bash: gh-read.mjs pr checks` | Polling APIs |
 
-**What the post gate guards.** One [wildcard PreToolUse matcher](https://code.claude.com/docs/en/hooks#matcher-patterns) starts one hook process for every parent call Claude Code sends to it, including reads. These checks apply while the gate is on. The parent hook cannot enforce a child's tool list. The runner can miss oversized input.
+**What the post gate guards.** One [wildcard PreToolUse matcher](https://code.claude.com/docs/en/hooks#matcher-patterns) starts one hook process for every parent call Claude Code sends to it, including reads. These checks apply while the gate is on. The parent hook cannot enforce a child's tool list. The review gate reads the complete call up to 16 MiB. Larger calls block even after release because the runner cannot verify the release.
 
 | Parent tools | Decision |
 |---|---|
