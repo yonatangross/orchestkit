@@ -32,7 +32,8 @@ const CASES = [
   ['elicitation/elicitation-guard answers', 'elicitation/elicitation-guard', { hook_event_name: 'Elicitation', mcp_server_name: 's', message: 'enter your password', requested_schema: {} }, 'answer'],
 ];
 
-const env = { ...process.env, HOME: home, USERPROFILE: home, CLAUDE_PROJECT_DIR: proj, ORK_SESSION_IDENTITY: '0' };
+// The MCP output transform is opt-in (plugin option mcp_output_redaction); turn it on so its case runs.
+const env = { ...process.env, HOME: home, USERPROFILE: home, CLAUDE_PROJECT_DIR: proj, ORK_SESSION_IDENTITY: '0', CLAUDE_PLUGIN_OPTION_MCP_OUTPUT_REDACTION: 'true' };
 for (const k of ['CLAUDE_SESSION_ID', 'CLAUDE_CONFIG_DIR', 'CLAUDE_PLUGIN_ROOT', 'NODE_OPTIONS']) delete env[k];
 
 function kindOf(stdout) {

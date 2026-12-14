@@ -121,7 +121,7 @@ fi
 node -e '
   const fs = require("fs");
   const d = JSON.parse(fs.readFileSync(process.argv[1], "utf8"));
-  const at = d.hooks.PostToolUse.findIndex(g => g.matcher === "mcp__*");
+  const at = d.hooks.PostToolUse.findIndex(g => g.matcher === "mcp__.*");
   d.hooks.PostToolUse[at].conditions = ["Bash(git push*)"];
   fs.writeFileSync(process.argv[2], JSON.stringify(d, null, 2));
 ' "$HOOKS_JSON" "$TMP/generic-key.json"

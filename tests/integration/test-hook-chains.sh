@@ -157,7 +157,7 @@ else
 fi
 echo ""
 mcp_input='{"tool_name":"mcp__probe__x","tool_response":"test content","session_id":"test"}'
-if run_hook_chain "PostToolUse" "mcp__*" "$mcp_input" 0; then
+if run_hook_chain "PostToolUse" "mcp__.*" "$mcp_input" 0; then
     PASSED=$((PASSED + 1))
 else
     FAILED=$((FAILED + 1))

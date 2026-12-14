@@ -152,13 +152,6 @@ export const SKILL_FLOWS: Record<string, SkillFlow> = {
             "does": "",
             "out": null,
             "tag": null
-          },
-          {
-            "num": "",
-            "label": "Evaluations",
-            "does": "",
-            "out": null,
-            "tag": null
           }
         ]
       }

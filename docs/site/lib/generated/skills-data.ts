@@ -65,7 +65,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "api-design",
     "description": "API wire contracts for REST and GraphQL: resource shape, versioning and deprecation, RFC 9457 errors, OpenAPI. Use when designing an endpoint contract. Not for runtime code (use python-backend).",
     "version": "2.0.0",
-    "sha256": "e6199e5388bb372892534ccbf44160f9327ac6e4ef9fb0a36629a0a79a6cd706",
+    "sha256": "85b522ac04e16aeba47b3d112b6ac70acb1f1922f379a6d86f87a1c248a3749e",
     "author": "OrchestKit",
     "tags": [
       "api-design",

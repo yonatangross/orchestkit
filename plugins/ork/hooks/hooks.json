@@ -1,5 +1,5 @@
 {
-  "description": "OrchestKit hooks - 8 global + 0 agent-scoped + 2 skill-scoped = 10 total hooks. Harm prevention, plus one automatic session handoff (operator pick 2026-12-09): one PreToolUse process (secrets, destructive commands, running fetched code, clean-install symlink, headless deferral), the elicitation secret guard, the review-pr post gate and output redaction; and hooks/bin/handoff.mjs on SessionEnd, PreCompact, Stop and SessionStart (writes a small file in the git dir, injects one line, no model call, opt out with ORK_HANDOFF=0). A line a guard cannot read is blocked; a guard that cannot run blocks. Agent-scoped is 0 by design since #3461: CC's plugin-agent loader ignores `hooks:` in frontmatter. Registry history lives in README.md (Registry changelog) - do not append changelog prose here, only re-stamp the counts.",
+  "description": "OrchestKit hooks - 8 global + 0 agent-scoped + 2 skill-scoped = 10 total hooks. Harm prevention, plus one automatic session handoff (operator pick 2026-12-09): one PreToolUse process (secrets, destructive commands, running fetched code, clean-install symlink, headless deferral), the elicitation secret guard, the review-pr post gate, the secret masker on Read, Bash, Grep and Glob output, and the MCP output redactor, which is off unless the plugin option mcp_output_redaction is on (off, it exits before reading the tool output); and hooks/bin/handoff.mjs on SessionEnd, PreCompact, Stop and SessionStart (writes a small file in the git dir, injects one line, no model call, opt out with ORK_HANDOFF=0). A line a guard cannot read is blocked; a guard that cannot run blocks. Agent-scoped is 0 by design since #3461: CC's plugin-agent loader ignores `hooks:` in frontmatter. Registry history lives in README.md (Registry changelog) - do not append changelog prose here, only re-stamp the counts.",
   "hooks": {
     "SessionStart": [
       {
@@ -98,13 +98,12 @@
     ],
     "PostToolUse": [
       {
-        "matcher": "mcp__*",
+        "matcher": "mcp__.*",
         "hooks": [
           {
             "type": "command",
             "command": "node",
             "timeout": 5,
-            "statusMessage": "Processing MCP result...",
             "args": [
               "${CLAUDE_PLUGIN_ROOT}/hooks/bin/run-hook.mjs",
               "posttool/mcp-output-transform"

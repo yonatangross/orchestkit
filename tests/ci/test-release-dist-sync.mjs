@@ -12,7 +12,7 @@
 import assert from 'node:assert/strict';
 import { execFileSync, spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -209,6 +209,23 @@ function runScript(cwd, apiUrl, args, extraEnv = {}) {
   });
 }
 
+function spawnSyncNode(args, cwd) {
+  const e = { ...env };
+  delete e.GH_TOKEN;
+  try {
+    const out = execFileSync(process.execPath, args, { cwd, env: e, stdio: 'pipe' }).toString();
+    return { status: 0, out };
+  } catch (err) {
+    return { status: err.status ?? 1, out: `${err.stdout || ''}${err.stderr || ''}` };
+  }
+}
+
+function listFiles(dir, prefix = '') {
+  return readdirSync(join(dir, prefix), { withFileTypes: true })
+    .flatMap((d) => (d.isDirectory() ? listFiles(dir, join(prefix, d.name)) : [join(prefix, d.name)]))
+    .sort();
+}
+
 // ---------------------------------------------------------------- behaviour
 
 await check('first sync: plugins/ork at the root, signed commit, main fast-forwarded, tag on it', async () => {
@@ -294,8 +311,9 @@ await check('README discloses what the registered hooks do and store', async () 
   for (const f of ['events.jsonl', 'hook-timing.jsonl', 'secret-audit.jsonl', 'mcp-transforms.jsonl', '~/.claude/logs/ork/', 'headroom', 'ork-handoff.md']) {
     assert.ok(t.includes(f), `names the local file ${f}`);
   }
-  assert.match(t, /operating system user name/);
+  assert.match(t, /do not store your operating system user name/);
   assert.match(t, /make no network call/);
+  assert.match(t, /MCP output redaction is off by default/);
 });
 
 await check('re-run for the same tag and tree is a no-op success', async () => {
@@ -612,6 +630,94 @@ await check('release.yml sync-dist job: trigger, scope, pins, loud failure', () 
   assert.doesNotMatch(job, /git push|npm (ci|install)/, 'no runner-side push, no dependency install');
   assert.doesNotMatch(job, /\$\{\{[^}]*github\.event/, 'no event data interpolated into run');
   for (const m of job.matchAll(/uses:\s*(\S+)/g)) assert.match(m[1], /@[0-9a-f]{40}$/, `unpinned: ${m[1]}`);
+});
+
+// ---------------------------------------------------------------- directory readiness
+
+for (const value of [[], [''], ['  '], ['--no-move-main']]) {
+  await check(`--out-dir with ${JSON.stringify(value)} cannot publish`, async () => {
+    const { parseArgs } = await import(script);
+    const src = makeSource();
+    const gh = await fakeGitHub();
+    try {
+      const args = ['--version', '1.2.3', '--out-dir', ...value];
+      const res = await runScript(src.dir, gh.apiUrl, args);
+      assert.equal(gh.calls.length, 0, 'invalid local mode must not contact GitHub');
+      assert.equal(res.status, 1, res.out);
+      assert.match(res.out, /--out-dir requires a value/);
+      assert.throws(() => parseArgs(['--repo', 'o/dist', ...args]), /--out-dir requires a value/);
+    } finally {
+      await gh.close();
+    }
+  });
+}
+
+await check('--out-dir writes the dist tree locally, applies DIST_EXCLUDE, and needs no token', async () => {
+  const src = makeSource({
+    extra: {
+      'plugins/ork/.cursor-plugin/plugin.json': '{}\n',
+      'plugins/ork/.claude-plugin/skill-indexes/a.md': 'index\n',
+      'plugins/ork/.claude-plugin/agent-index.md': 'index\n',
+      'plugins/ork/skills/a/test-cases.json': '[]\n',
+      'plugins/ork/skills/a/metadata.json': '{}\n',
+      'plugins/ork/skills/a/references/kept.md': 'kept\n',
+      'plugins/ork/skills/CONTRIBUTING-SKILLS.md': 'guide\n',
+      'plugins/ork/hooks/README.md': 'dev\n',
+      'plugins/ork/hooks/package.json': '{}\n',
+      'plugins/ork/hooks/docs/x.md': 'notes\n',
+      'plugins/ork/hooks/scripts/x.mjs': '//\n',
+      'plugins/ork/hooks/dist/001-initial.sql': '--\n',
+      'plugins/ork/hooks/dist/bundle-stats.json': '{}\n',
+      'plugins/ork/hooks/dist/pretool.mjs': '// kept\n',
+    },
+  });
+  const out = join(tmp('ork-dist-out-'), 'tree');
+  const child = spawnSyncNode([script, '--version', '1.2.3', '--out-dir', out], src.dir);
+  assert.equal(child.status, 0, child.out);
+  const files = listFiles(out);
+  assert.deepEqual(files, [
+    '.claude-plugin/icon.png',
+    '.claude-plugin/plugin.json',
+    'LICENSE',
+    'README.md',
+    'hooks/dist/pretool.mjs',
+    'hooks/run.sh',
+    'skills/a/SKILL.md',
+    'skills/a/references/kept.md',
+  ]);
+  assert.equal(readFileSync(join(out, 'LICENSE'), 'utf8'), 'MIT orchestkit\n');
+  const again = spawnSyncNode([script, '--version', '1.2.3', '--out-dir', out], src.dir);
+  assert.equal(again.status, 1, 'refuses a non-empty --out-dir');
+  assert.match(again.out, /not empty/);
+});
+
+await check('no DIST_EXCLUDE rule drops a file that hooks.json or plugin.json names', async () => {
+  const { isDistExcluded } = await import(script);
+  const pj = JSON.parse(readFileSync(join(root, 'plugins/ork/.claude-plugin/plugin.json'), 'utf8'));
+  const hooks = JSON.parse(readFileSync(join(root, 'plugins/ork/hooks/hooks.json'), 'utf8'));
+  const named = [
+    ...Object.values(hooks.hooks).flatMap((groups) => groups.flatMap((g) => g.hooks.flatMap((h) => [h.command, ...(h.args || [])]))),
+    pj.icon,
+  ]
+    .filter((v) => typeof v === 'string' && v.includes('/'))
+    .map((v) => v.replace('${CLAUDE_PLUGIN_ROOT}/', '').replace(/^\.\//, ''));
+  assert.ok(named.includes('hooks/bin/run-hook.mjs'), 'read the hook commands (the check would pass on nothing)');
+  for (const p of named) assert.equal(isDistExcluded(p), false, `${p} is loaded at runtime but excluded from the dist`);
+  for (const p of ['hooks/dist/pretool.mjs', 'hooks/dist/posttool.mjs', 'hooks/bin/handoff.mjs', 'skills/a/SKILL.md', 'skills/a/references/x.md', 'skills/a/rules/x.md', 'skills/a/scripts/x.py', 'agents/x.md', 'workflows/x.js']) {
+    assert.equal(isDistExcluded(p), false, `${p} must ship`);
+  }
+});
+
+await check('README example prompts name real user-invocable skills', async () => {
+  const { readmeText } = await import(script);
+  const t = readmeText('1.2.3');
+  const used = [...t.matchAll(/`\/ork:([a-z0-9-]+)[^`]*`/g)].map((m) => m[1]);
+  assert.ok(used.length >= 3, `at least three example prompts, found ${used.length}`);
+  for (const name of used) {
+    const file = join(root, 'src/skills', name, 'SKILL.md');
+    const body = readFileSync(file, 'utf8');
+    assert.match(body, /^user-invocable: true$/m, `/ork:${name} is user-invocable`);
+  }
 });
 
 for (const d of tmpDirs) rmSync(d, { recursive: true, force: true });

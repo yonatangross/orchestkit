@@ -233,6 +233,23 @@ for (const rel of [...handWritten, 'README.md']) {
   });
 }
 
+// ── 5b. Plugin manifest description ──────────────────────────────────────────
+// The directory listing shows this line. Its count triple must be the tree's, and it must
+// carry one (an edit that drops the counts would otherwise pass every check above).
+{
+  const MANIFEST = 'manifests/ork.json';
+  const desc = JSON.parse(read(MANIFEST)).description ?? '';
+  // All three numbers required here, in either the "agents, K hooks" or "agents and K hooks" form.
+  const triples = [...desc.matchAll(/(\d+)\s+skills?,\s*(\d+)\s+agents?,?\s+(?:and\s+)?(\d+)\s+hooks?/g)];
+  if (triples.length === 0) fail(`${MANIFEST} description states no "N skills, M agents and K hooks" count`);
+  for (const m of triples) {
+    const [s, a, h] = [Number(m[1]), Number(m[2]), Number(m[3])];
+    if (s !== facts.skills.total || a !== facts.agents.total || h !== facts.hooks.total) {
+      fail(`${MANIFEST} description states "${m[0]}"; the tree has ${facts.skills.total} skills, ${facts.agents.total} agents, ${facts.hooks.total} hooks`);
+    }
+  }
+}
+
 // ── 6. Marketplace description ────────────────────────────────────────────────
 const MARKETPLACE = '.claude-plugin/marketplace.json';
 if (existsSync(path.join(ROOT, MARKETPLACE))) {

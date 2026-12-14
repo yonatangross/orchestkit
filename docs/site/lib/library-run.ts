@@ -35,7 +35,7 @@ export const RUN: readonly RunLine[] = [
   { kind: "skill", name: "component-search", note: "preloaded by frontend-ui-developer", station: "build" },
   { kind: "hook", name: "guards", event: "PreToolUse", label: "PreToolUse · Bash|Write|Edit", note: "blocks secrets and commands with no undo", station: "guard" },
   { kind: "hook", name: "secret-handler", event: "PostToolUse", label: "PostToolUse · Read|Bash|Grep|Glob", note: "redacts secrets in tool output", station: "check" },
-  { kind: "hook", name: "mcp-output-transform", event: "PostToolUse", label: "PostToolUse · mcp__*", note: "trims large MCP results", station: "check" },
+  { kind: "hook", name: "mcp-output-transform", event: "PostToolUse", label: "PostToolUse · mcp__.*", note: "redacts and trims MCP results, off unless turned on", station: "check" },
   { kind: "skill", name: "verify", note: "grades the work for merge", station: "check" },
   { kind: "skill", name: "commit", note: "writes a Conventional Commit", station: "ship" },
   { kind: "skill", name: "memory", note: "stores the decision", station: "remember" },

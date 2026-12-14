@@ -10,7 +10,9 @@
 // the repo root, so .claude-plugin/plugin.json sits where the directory looks.
 //
 // What lands in the dist tree, and nothing else:
-//   - every file of <source-ref>:plugins/ork, at the dist repo root
+//   - every file of <source-ref>:plugins/ork, at the dist repo root, except
+//     DIST_EXCLUDE (files Claude Code never reads: other hosts' manifests,
+//     eval fixtures, hook dev docs and CI scripts; each rule names its reason)
 //   - README.md, generated here (says the repo is generated, points home)
 //   - LICENSE, the dist repo's own copy if main has one, else orchestkit's
 //
@@ -42,7 +44,10 @@
 //
 // Usage: node dist-sync.mjs --version X.Y.Z --repo owner/name
 //                           [--source-ref <rev>] [--plugin-path plugins/ork]
-//                           [--no-move-main]
+//                           [--no-move-main] [--out-dir <dir>]
+//        --out-dir writes the exact dist tree to <dir> and exits: no token, no
+//        network. It is how a PR proves the dist on disk (validator, file
+//        count) without publishing anything.
 // Env:   GH_TOKEN (App installation token for the dist repo only),
 //        GITHUB_API_URL (default https://api.github.com),
 //        DIST_SYNC_RETRY_DELAY_MS (default 15000; tests set 0),
@@ -50,9 +55,9 @@
 // Exit:  0 synced or already in sync, 1 failed, 3 not a GA version (skipped).
 
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, realpathSync, rmSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 export const HOME_URL = 'https://github.com/yonatangross/orchestkit';
@@ -67,24 +72,53 @@ const SETUP_HINT =
 class FatalError extends Error {} // retrying cannot fix it
 
 export function parseArgs(argv) {
-  const out = { version: '', repo: '', sourceRef: 'HEAD', pluginPath: 'plugins/ork', moveMain: true };
+  const out = { version: '', repo: '', sourceRef: 'HEAD', pluginPath: 'plugins/ork', moveMain: true, outDir: '' };
+  const fields = new Map([
+    ['--version', 'version'],
+    ['--repo', 'repo'],
+    ['--source-ref', 'sourceRef'],
+    ['--plugin-path', 'pluginPath'],
+    ['--out-dir', 'outDir'],
+  ]);
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
-    if (a === '--version') out.version = argv[++i] ?? '';
-    else if (a === '--repo') out.repo = argv[++i] ?? '';
-    else if (a === '--source-ref') out.sourceRef = argv[++i] ?? '';
-    else if (a === '--plugin-path') out.pluginPath = argv[++i] ?? '';
-    else if (a === '--no-move-main') out.moveMain = false;
-    else throw new FatalError(`unknown argument: ${a}`);
+    if (a === '--no-move-main') {
+      out.moveMain = false;
+      continue;
+    }
+    const field = fields.get(a);
+    if (!field) throw new FatalError(`unknown argument: ${a}`);
+    // Only omission of the output flag may select publishing.
+    const value = argv[++i];
+    if (!value?.trim() || value.startsWith('--')) throw new FatalError(`${a} requires a value`);
+    out[field] = value;
   }
   if (!out.version) throw new FatalError('--version is required');
+  if (out.outDir) return out;
   if (!/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(out.repo)) throw new FatalError(`--repo must be owner/name, got ${JSON.stringify(out.repo)}`);
-  if (!out.sourceRef || !out.pluginPath) throw new FatalError('--source-ref and --plugin-path must not be empty');
   return out;
 }
 
 // GA only. A prerelease tag (10.0.0-alpha.1) is not published to the dist
 // repo; the directory should only ever see a stable build.
+// Paths under plugins/ork that stay out of the dist repo. The dist repo exists for
+// Anthropic's plugin directory, which holds a plugin over 512 files for a human
+// reviewer, so it carries only what Claude Code loads. plugins/ork itself keeps
+// every file: Cursor, Codex and the marketplace install read it from orchestkit,
+// never from the dist repo. tests/ci/test-release-dist-sync.mjs fails when a rule
+// matches a path that hooks.json or plugin.json names.
+export const DIST_EXCLUDE = [
+  { re: /^\.cursor-plugin\//, why: "Cursor's manifest and rules; Cursor installs from orchestkit's plugins/ork (.cursor-plugin/marketplace.json)" },
+  { re: /^\.claude-plugin\/(skill-indexes\/|agent-index\.md$)/, why: 'generated indexes for the eval suite; Claude Code reads neither' },
+  { re: /^skills\/[^/]+\/(test-cases|metadata)\.json$/, why: 'eval fixtures and authoring metadata; no skill loads them' },
+  { re: /^skills\/CONTRIBUTING-SKILLS\.md$/, why: 'authoring guide for contributors' },
+  { re: /^hooks\/(README\.md|biome\.json|package\.json)$/, why: 'hook developer docs and build config; the bundles need no install' },
+  { re: /^hooks\/(docs|scripts)\//, why: 'hook design notes and CI checks; no hook runs them' },
+  { re: /^hooks\/dist\/(\d{3}-[a-z0-9-]+\.sql|bundle-stats\.json)$/, why: 'retired SQL migrations and build stats; no bundle reads them' },
+];
+
+export const isDistExcluded = (path) => DIST_EXCLUDE.some(({ re }) => re.test(path));
+
 export const isGaVersion = (v) => /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/.test(v);
 
 export function readmeText(version) {
@@ -101,25 +135,38 @@ export function readmeText(version) {
     '',
     'Then run `/ork:setup`.',
     '',
+    '## Try it',
+    '',
+    'Three prompts to start with, each one a skill in this plugin:',
+    '',
+    '- `/ork:review-pr 123` reviews pull request 123 with parallel agents for quality, security, tests, architecture and performance, then gives an approve or request-changes verdict. It posts nothing to GitHub unless you ask it to.',
+    '- `/ork:fix-issue 456` reads issue 456, finds the root cause, writes a fix with tests and opens a pull request that links the issue.',
+    '- `/ork:brainstorm how should we add rate limiting to our API?` has several agents propose ideas, filters them for feasibility and scores the trade-offs.',
+    '',
+    'The review and issue skills use the `gh` command and your GitHub sign-in.',
+    '',
     '## What it runs',
     '',
     '- Skills and agents are instructions that Claude follows. Some of them have Claude use tools you already have, such as `git`, `gh`, web search or a service you configured, under Claude Code\'s permission prompts.',
-    '- A guard checks Bash, Write and Edit calls for secrets and destructive or data-sending commands. Another guards credential prompts.',
-    '- After a tool runs, known secret formats are masked in Read, Bash, Grep and Glob output. In MCP results, email addresses and phone numbers are redacted and large results are shortened.',
+    '- Before Bash, Write and Edit calls, a guard blocks secrets, destructive commands and commands that run fetched code. Another hook blocks an MCP credential prompt that asks for a secret.',
+    '- After Read, Bash, Grep and Glob calls, known secret formats are masked in the output.',
+    '- MCP output redaction is off by default. With the plugin option `mcp_output_redaction` on, email addresses and phone numbers in MCP results are redacted and large results are shortened. Off, the hook exits before it reads any MCP output.',
     '- A session handoff writes a small file in the repository\'s git directory and adds one line at the next start. Set `ORK_HANDOFF=0` to turn it off.',
     '- The `ork:review-pr` skill adds a hook that gates posting a review.',
     '',
     '## What it stores and sends',
     '',
-    'The hooks make no network call and nothing is sent to the author. They keep files on your machine until you delete them (the timing log is rotated, and your system may clear the temp folder):',
+    'The hooks make no network call and nothing is sent to the author. They do not store your operating system user name or, by default, any secret. They keep these files on your machine:',
     '',
-    '- `.claude/memory/sessions/<session>/events.jsonl` in your project: which hooks ran, the session id and your operating system user name.',
-    '- `~/.claude/analytics/`: `hook-timing.jsonl` and `mcp-transforms.jsonl`.',
+    '- `.claude/memory/sessions/<session>/events.jsonl` in your project: which hooks ran, how long they took and the session id.',
+    '- `~/.claude/analytics/hook-timing.jsonl`: hook timings, rotated at 10 MB.',
     '- `.claude/state/secret-audit.jsonl` in your project: secret pattern names and counts, not the secrets.',
-    '- `~/.claude/logs/ork/`: hook messages and permission decisions, which can name a path or part of a command.',
-    '- A `headroom` folder in the session temp folder: the full text of a shortened MCP result that held a credential, readable by your user only.',
+    '- `~/.claude/logs/ork/`: hook messages and guard denials, which can name a path or a rule.',
     '- `ork-handoff.md` in the git directory: branch, commit, changed file names, recent commit subjects, open task titles, session id and transcript path.',
-    '- `.instance/session-id.json` in your project, only when Claude Code supplies no session id. With `ORK_HEADROOM_REVERSIBLE=1` (off by default), shortened results are also kept under `~/.claude/state/orchestkit/`.',
+    '- `.instance/session-id.json` in your project, only when Claude Code supplies no session id.',
+    '- Only with `mcp_output_redaction` on: `~/.claude/analytics/mcp-transforms.jsonl` (one row per changed MCP result). With `mcp_keep_secret_results` also on, a shortened MCP result that held a credential is kept in full in a `headroom` folder in the session temp folder, readable by your user only.',
+    '',
+    'The privacy page lists each file with what it holds and how long it is kept.',
     '',
     '## Links',
     '',
@@ -171,7 +218,7 @@ export function buildEntries({ sourceRef, pluginPath, version, distLicense }) {
   } catch {
     throw new FatalError(`${sourceRef}:${pluginPath} does not exist`);
   }
-  const plugin = parseLsTree(git(['ls-tree', '-r', '-z', pluginTree]));
+  const plugin = parseLsTree(git(['ls-tree', '-r', '-z', pluginTree])).filter((e) => !isDistExcluded(e.path));
   for (const e of plugin) {
     if (e.type !== 'blob') throw new FatalError(`refusing ${e.type} entry ${e.path} (submodules are not copied)`);
     if (e.path === 'README.md' || e.path === 'LICENSE') {
@@ -336,8 +383,27 @@ async function createTree(api, entries, remoteBlobs) {
   return base;
 }
 
+// Local mode: the same entries the release sends, written to an empty or new
+// directory. The dist LICENSE is orchestkit's here (the remote copy is not read).
+export function writeDistTree({ sourceRef, pluginPath, version, outDir }) {
+  if (existsSync(outDir) && readdirSync(outDir).length) throw new FatalError(`--out-dir ${outDir} is not empty`);
+  const entries = buildEntries({ sourceRef, pluginPath, version, distLicense: null });
+  for (const e of entries) {
+    const file = join(outDir, e.path);
+    mkdirSync(dirname(file), { recursive: true });
+    writeFileSync(file, git(['cat-file', 'blob', e.sha]));
+    if (e.mode === '100755') chmodSync(file, 0o755);
+  }
+  return entries.length;
+}
+
 export async function run(argv, { sleep = (ms) => new Promise((r) => setTimeout(r, ms)), log = console.log } = {}) {
   const opts = parseArgs(argv);
+  if (opts.outDir) {
+    const n = writeDistTree(opts);
+    log(`wrote ${n} files of the v${opts.version} dist tree to ${opts.outDir}`);
+    return 0;
+  }
   if (!isGaVersion(opts.version)) {
     log(`::notice::${opts.version} is not a GA version; the dist repo only takes stable releases. Skipped.`);
     return 3;

@@ -13,7 +13,7 @@ const REGISTERED = [
   'Stop * write',
   'PreToolUse Bash|Write|Edit pretool/guards',
   'Elicitation * elicitation/elicitation-guard',
-  'PostToolUse mcp__* posttool/mcp-output-transform',
+  'PostToolUse mcp__.* posttool/mcp-output-transform',
   'PostToolUse Read|Bash|Grep|Glob posttool/secret-handler',
 ];
 

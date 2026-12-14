@@ -1,7 +1,7 @@
 {
   "name": "ork",
   "version": "12.0.0",
-  "description": "A Claude Code plugin library: 35 skills, 29 agents and 10 hooks for planning, building, reviewing and shipping software. Open source, MIT.",
+  "description": "35 skills, 29 agents and 10 hooks for planning, building, reviewing and shipping software. The hooks run on your machine and make no network call: they block secrets, destructive commands and fetch-and-run commands in Bash, Write and Edit, mask known secret formats in Read, Bash, Grep and Glob output, and write a session handoff note (ork-handoff.md in the git directory; ORK_HANDOFF=0 turns it off). They keep local logs under ~/.claude and .claude/ in your project, listed at orchestkit.dev/privacy. MCP output redaction is off until you turn it on. Open source, MIT.",
   "author": {
     "name": "Yonatan Gross",
     "email": "yonaigross@gmail.com",
@@ -24,5 +24,19 @@
   "privacyPolicyUrl": "https://orchestkit.dev/privacy",
   "icon": "./.claude-plugin/icon.png",
   "skills": "./skills/",
+  "userConfig": {
+    "mcp_output_redaction": {
+      "type": "boolean",
+      "title": "Redact MCP tool output",
+      "default": false,
+      "description": "Off by default. On: every MCP tool result has email addresses and phone numbers masked and results over 2,000 characters are cut to their start and end before Claude reads them. Off: the hook exits before reading any MCP output."
+    },
+    "mcp_keep_secret_results": {
+      "type": "boolean",
+      "title": "Keep MCP results that hold a credential",
+      "default": false,
+      "description": "Off by default, and only used when MCP output redaction is on. On: a cut MCP result that holds a credential is kept in full in an owner-only file in the session temp folder, so a later step can use it. Off: the credential is masked and nothing is stored."
+    }
+  },
   "workflows": "./workflows/"
 }

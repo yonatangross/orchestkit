@@ -443,6 +443,38 @@ try {
 }
 
 /**
+ * Opt-in hooks (directory readiness): a hook in OPT_IN_HOOKS runs only when its
+ * plugin option is on. Claude Code exports every userConfig option to hook
+ * processes as CLAUDE_PLUGIN_OPTION_<KEY> (manifest reference, "Reference a
+ * saved value"); it cannot register a hook conditionally, so the hook stays in
+ * hooks.json and this exit runs BEFORE stdin is read: with the option off, the
+ * process never sees the tool output. The keys are declared in
+ * manifests/ork.json userConfig; src/__tests__/integration/runner-opt-in.test.ts
+ * fails when a key here has no userConfig entry.
+ */
+const OPT_IN_HOOKS = { 'posttool/mcp-output-transform': 'CLAUDE_PLUGIN_OPTION_MCP_OUTPUT_REDACTION' };
+
+function pluginOptionOn(name, env = process.env) {
+  const raw = env[name];
+  return typeof raw === 'string' && /^(true|1|yes|on)$/i.test(raw.trim());
+}
+
+// Own keys only, including on Node 16.0.
+if (Object.keys(OPT_IN_HOOKS).includes(hookName) && !pluginOptionOn(OPT_IN_HOOKS[hookName])) {
+  silentExit();
+}
+
+// Alpha can still load the release-owned review gate that calls hasOwn on its
+// git verb table. Supply the missing built-in only in that runner on Node <16.9.
+if (hookName === 'skill/review-post-gate' && typeof Object.hasOwn !== 'function') {
+  Object.defineProperty(Object, 'hasOwn', {
+    value: Function.prototype.call.bind(Object.prototype.hasOwnProperty),
+    configurable: true,
+    writable: true,
+  });
+}
+
+/**
  * Attempt to resolve a working dist directory.
  * If the current pluginRoot's dist/ doesn't exist (stale cache after plugin update),
  * scan the cache directory for the latest version that has hooks/dist/.
@@ -567,6 +599,42 @@ if (!hooks) {
 // A guard must not run from another version's cached bundle (it may lack the handler).
 if (SECURITY_HOOKS.has(hookName) && effectiveDistDir !== distDir) {
   failClosed(`security hook "${hookName}" would run from a different plugin version's bundle (${effectiveDistDir}).`);
+}
+
+// OPT_IN_HOOKS already checked redaction. An older bundle can stash credentials
+// without consent, and silent success would expose the unmasked result to Claude.
+if (hookName === 'posttool/mcp-output-transform' &&
+    hooks.supportsMcpKeepSecretResults !== true &&
+    !pluginOptionOn('CLAUDE_PLUGIN_OPTION_MCP_KEEP_SECRET_RESULTS')) {
+  // Drain without buffering or parsing the result. Even a stalled or broken
+  // pipe gets the same replacement, before handler dispatch or telemetry.
+  await new Promise((resolve) => {
+    // Continuous input must still leave time for the notice before the 5 s hook timeout.
+    const idle = setTimeout(finish, 100);
+    const deadline = setTimeout(finish, 1_000);
+    const onData = () => idle.refresh();
+    function finish() {
+      clearTimeout(idle);
+      clearTimeout(deadline);
+      process.stdin.off('data', onData);
+      process.stdin.off('end', finish);
+      process.stdin.off('error', finish);
+      process.stdin.pause();
+      resolve();
+    }
+    process.stdin.once('end', finish);
+    process.stdin.once('error', finish);
+    process.stdin.on('data', onData);
+  });
+  console.log(JSON.stringify({
+    continue: true,
+    suppressOutput: true,
+    hookSpecificOutput: {
+      hookEventName: 'PostToolUse',
+      updatedToolOutput: '[ork] MCP output withheld. mcp_output_redaction is on, but this bundle cannot mask the result. Update the plugin or turn off mcp_output_redaction to see raw output.',
+    },
+  }));
+  process.exit(0);
 }
 
 // Get the hook function from the registry
@@ -897,7 +965,8 @@ function trackHookTriggered(trackedHookName, success, durationMs, projectDir, ti
       event_type: 'hook_triggered',
       identity: {
         session_id: sessionId,
-        user_id: process.env.USER || process.env.USERNAME || 'unknown',
+        // No user name: the OS account name was stored here until the directory
+        // readiness pass; nothing read it, and the privacy page lists this file.
         timestamp: new Date().toISOString(),
       },
       payload: {

@@ -2,7 +2,7 @@
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "ork",
   "version": "12.0.0",
-  "description": "A Claude Code plugin library: 35 skills, 29 agents and 10 hooks for planning, building, reviewing and shipping software. Open source, MIT.",
+  "description": "35 skills, 29 agents and 10 hooks for planning, building, reviewing and shipping software. The hooks run on your machine and make no network call: they block secrets, destructive commands and fetch-and-run commands in Bash, Write and Edit, mask known secret formats in Read, Bash, Grep and Glob output, and write a session handoff note (ork-handoff.md in the git directory; ORK_HANDOFF=0 turns it off). They keep local logs under ~/.claude and .claude/ in your project, listed at orchestkit.dev/privacy. MCP output redaction is off until you turn it on. Open source, MIT.",
   "author": {
     "name": "Yonatan Gross",
     "email": "yonaigross@gmail.com",

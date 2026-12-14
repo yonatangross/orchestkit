@@ -3,7 +3,11 @@
 
 /**
  * MCP Output Transform — PostToolUse hook for MCP tool results
+ * Opt-in redactor for MCP tool results, off unless the plugin option mcp_output_redaction is on.
+ *
  * Issues: #1240 (PoC) · #2264 (reversible compression) · #2302 (graduation → updatedToolOutput)
+ * Off by default since directory readiness: bin/run-hook.mjs exits before reading stdin when the
+ * option is off (OPT_IN_HOOKS), so this module never sees an MCP result the user did not opt into.
  *
  * ✅ LIVE (2026-06-20) — #2264 GRADUATED; formerly KNOWN-INERT under #2302.
  * Root cause of the old dormancy: this hook emitted the DEPRECATED field
@@ -78,6 +82,17 @@ const DEFAULT_TRUNCATION_THRESHOLD =
  */
 function headroomReversibleEnabled(): boolean {
   return process.env.ORK_HEADROOM_REVERSIBLE === '1';
+}
+
+/**
+ * Whether a truncated result that holds a credential may be kept in full in an
+ * owner-only file (#4510). Off unless the user turns on the plugin option
+ * mcp_keep_secret_results (exported by Claude Code as
+ * CLAUDE_PLUGIN_OPTION_MCP_KEEP_SECRET_RESULTS). Read at call time.
+ */
+function keepSecretResultsEnabled(): boolean {
+  const raw = process.env.CLAUDE_PLUGIN_OPTION_MCP_KEEP_SECRET_RESULTS;
+  return typeof raw === 'string' && /^(true|1|yes|on)$/i.test(raw.trim());
 }
 
 /** Shared empty set so the common (unset) path allocates nothing. */
@@ -229,7 +244,7 @@ export const meta: HookMeta = {
   name: 'posttool/mcp-output-transform',
   description: 'Truncates large MCP results and redacts PII before Claude sees them',
   event: 'PostToolUse',
-  matchers: ['mcp__*'],
+  matchers: ['mcp__.*'],
   tier: 'standard',
   timeout: 5,
 };
@@ -308,6 +323,15 @@ function truncateOutput(
   // stash file is the recovery path, so it cannot wait on
   // ORK_HEADROOM_REVERSIBLE. Best-effort: a failed write falls through to
   // the reversible/lossy paths below.
+  //
+  // Directory readiness: keeping the full result writes a credential to disk,
+  // so it is its own opt-in (plugin option mcp_keep_secret_results, off by
+  // default). Off, the result is scrubbed and cut, and nothing is stored.
+  if (looksSecretBearing(text) && !keepSecretResultsEnabled()) {
+    const scrubbed = scrubSecrets(text);
+    const notice = `\n\n[Result truncated from ${originalLength} chars to ${truncatedLength} chars; it held a credential, which was masked and not stored]\n\n`;
+    return { text: scrubbed.slice(0, HEAD_CHARS) + notice + scrubbed.slice(-TAIL_CHARS), originalLength, truncated: true };
+  }
   if (looksSecretBearing(text)) {
     try {
       const { hash, path } = stashSecretResult(fullText, sessionId);

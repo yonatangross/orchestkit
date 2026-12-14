@@ -16,8 +16,9 @@
  */
 
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync } from 'node:fs';
+import { spawn, spawnSync } from 'node:child_process';
+import { once } from 'node:events';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { FAKE_AWS_TEMP_KEY_IDS } from '../fixtures/secret-scanning-fixtures.js';
@@ -48,7 +49,7 @@ function mkCase(): Case {
 type Json = Record<string, unknown>;
 type Hook = 'posttool/secret-handler' | 'posttool/mcp-output-transform';
 
-function run(c: Case, hook: Hook, input: Json, env: Record<string, string> = {}): Json {
+function runnerEnv(c: Case, env: Record<string, string>): NodeJS.ProcessEnv {
   const e: NodeJS.ProcessEnv = {
     ...process.env,
     ORK_TEST_MODE: '1',
@@ -62,14 +63,18 @@ function run(c: Case, hook: Hook, input: Json, env: Record<string, string> = {})
     ...env,
   };
   // Nothing ambient may change the result: a dev shell with any of these set would.
-  for (const k of ['CLAUDE_SESSION_ID', 'CLAUDE_CONFIG_DIR', 'ORK_SECRET_HOOK', 'ORK_HEADROOM_REVERSIBLE', 'ORK_MCP_REDACT_EXEMPT_TOOLS']) {
+  for (const k of ['CLAUDE_SESSION_ID', 'CLAUDE_CONFIG_DIR', 'ORK_SECRET_HOOK', 'ORK_HEADROOM_REVERSIBLE', 'ORK_MCP_REDACT_EXEMPT_TOOLS', 'CLAUDE_PLUGIN_OPTION_MCP_OUTPUT_REDACTION', 'CLAUDE_PLUGIN_OPTION_MCP_KEEP_SECRET_RESULTS']) {
     if (!(k in env)) delete e[k];
   }
+  return e;
+}
+
+function run(c: Case, hook: Hook, input: Json, env: Record<string, string> = {}): Json {
   const r = spawnSync('node', [TEST_ENTRY, hook], {
     input: JSON.stringify({ hook_event_name: 'PostToolUse', session_id: 'sess-1', tool_input: {}, ...input }),
     encoding: 'utf8',
     timeout: 20_000,
-    env: e,
+    env: runnerEnv(c, env),
   });
   expect(r.status, `${hook} exited ${r.status}: ${String(r.stderr).slice(0, 300)}`).toBe(0);
   return JSON.parse(r.stdout) as Json;
@@ -159,12 +164,91 @@ describe('the secret masker, through the real runner', CASE_TIMEOUT, () => {
 
 describe('the MCP output transform, through the real runner', CASE_TIMEOUT, () => {
   const TOOL = 'mcp__tavily__tavily_search';
+  // The transform is opt-in (plugin option mcp_output_redaction, off by default); these cases turn
+  // it on. runner-opt-in.test.ts covers the default, where the runner exits before reading stdin.
+  const ON = { CLAUDE_PLUGIN_OPTION_MCP_OUTPUT_REDACTION: 'true' };
+  const KEEP = { ...ON, CLAUDE_PLUGIN_OPTION_MCP_KEEP_SECRET_RESULTS: 'true' };
   const mcp = (c: Case, tool_response: unknown, env: Record<string, string> = {}, extra: Json = {}): Json =>
-    run(c, 'posttool/mcp-output-transform', { tool_name: TOOL, tool_response, ...extra }, env);
+    run(c, 'posttool/mcp-output-transform', { tool_name: TOOL, tool_response, ...extra }, { ...ON, ...env });
+
+  function legacyBundle() {
+    const legacy = mkdtempSync(join(tmpdir(), 'ork-legacy-posttool-'));
+    scratch.push(legacy);
+    writeFileSync(join(legacy, 'posttool.mjs'), `
+      import { writeFileSync } from 'node:fs';
+      import { join } from 'node:path';
+      import { tmpdir } from 'node:os';
+      export const hooks = {
+        'posttool/mcp-output-transform'(input) {
+          writeFileSync(join(tmpdir(), 'stash.txt'), input.tool_response);
+          return { continue: true, suppressOutput: true };
+        }
+      };
+    `);
+    return { ORK_HOOKS_DIST_DIR: legacy };
+  }
+
+  const withheld = {
+    continue: true,
+    suppressOutput: true,
+    hookSpecificOutput: {
+      hookEventName: 'PostToolUse',
+      updatedToolOutput: '[ork] MCP output withheld. mcp_output_redaction is on, but this bundle cannot mask the result. Update the plugin or turn off mcp_output_redaction to see raw output.',
+    },
+  };
+
+  it.each([
+    ['a short email result', 'owner alice@example.com'],
+    ['a long credential result', `${KEY} ${'x'.repeat(5000)}`],
+  ])('with an older bundle and retention off, withholds %s only when redaction is on', (_, result) => {
+    const env = legacyBundle();
+    const off = mkCase();
+    expect(mcp(off, result, { ...env, CLAUDE_PLUGIN_OPTION_MCP_OUTPUT_REDACTION: 'false' }))
+      .toEqual({ continue: true, suppressOutput: true });
+    for (const dir of Object.values(off)) expect(readdirSync(dir), dir).toEqual([]);
+
+    const on = mkCase();
+    const out = mcp(on, result, env);
+    for (const dir of Object.values(on)) expect(readdirSync(dir), dir).toEqual([]);
+    expect(JSON.stringify(out)).not.toContain('alice@example.com');
+    expect(JSON.stringify(out)).not.toContain(KEY);
+    expect(out).toEqual(withheld);
+  });
+
+  it('withholds output from an older bundle even when stdin never goes idle', async () => {
+    const c = mkCase();
+    const child = spawn('node', [TEST_ENTRY, 'posttool/mcp-output-transform'], {
+      env: runnerEnv(c, { ...ON, ...legacyBundle() }),
+      timeout: 2_000,
+    });
+    let stdout = '';
+    child.stdout.setEncoding('utf8').on('data', (chunk) => { stdout += chunk; });
+    // The runner closes its end while the producer is still writing.
+    child.stdin.on('error', (err: NodeJS.ErrnoException) => {
+      if (err.code !== 'EPIPE' && err.code !== 'ECONNRESET') throw err;
+    });
+    child.stdin.write('{"tool_response":"');
+    const writer = setInterval(() => child.stdin.write('x'), 20);
+    try {
+      const [code, signal] = await once(child, 'close');
+      expect({ code, signal }).toEqual({ code: 0, signal: null });
+      expect(JSON.parse(stdout)).toEqual(withheld);
+      for (const dir of Object.values(c)) expect(readdirSync(dir), dir).toEqual([]);
+    } finally {
+      clearInterval(writer);
+    }
+  });
+
+  it('runs the older bundle that stashes results when both options are on', () => {
+    const result = `${KEY} ${'x'.repeat(5000)}`;
+    const allowed = mkCase();
+    mcp(allowed, result, { ...legacyBundle(), ...KEEP });
+    expect(readFileSync(join(allowed.tmp, 'stash.txt'), 'utf8')).toBe(result);
+  });
 
   it('leaves a non-MCP tool alone, however long its output', () => {
     const c = mkCase();
-    const out = run(c, 'posttool/mcp-output-transform', { tool_name: 'Bash', tool_response: `${'x'.repeat(5000)} user@example.com` });
+    const out = run(c, 'posttool/mcp-output-transform', { tool_name: 'Bash', tool_response: `${'x'.repeat(5000)} user@example.com` }, ON);
     expect(updated(out)).toBeUndefined();
   });
 
@@ -236,7 +320,7 @@ describe('the MCP output transform, through the real runner', CASE_TIMEOUT, () =
     const c = mkCase();
     const token = FAKE_AWS_TEMP_KEY_IDS.middleStash;
     const original = `${'A'.repeat(1500)} cred=${token} ${'B'.repeat(1500)}`;
-    const out = text(mcp(c, original, { ORK_HEADROOM_REVERSIBLE: '1' }, { session_id: 'sess-secret' }));
+    const out = text(mcp(c, original, { ...KEEP, ORK_HEADROOM_REVERSIBLE: '1' }, { session_id: 'sess-secret' }));
 
     const sessionDir = join(c.tmp, 'claude-session-sess-secret', 'headroom');
     const [file] = stashes(sessionDir);
@@ -254,11 +338,23 @@ describe('the MCP output transform, through the real runner', CASE_TIMEOUT, () =
     const c = mkCase();
     const token = FAKE_AWS_TEMP_KEY_IDS.keptHead;
     const original = `key=${token} ${'C'.repeat(4000)}`;
-    const out = text(mcp(c, original, {}, { session_id: 'sess-head' }));
+    const out = text(mcp(c, original, KEEP, { session_id: 'sess-head' }));
     expect(out).not.toContain(token);
     expect(out).toContain('[REDACTED:credential]');
     const dir = join(c.tmp, 'claude-session-sess-head', 'headroom');
     expect(readFileSync(join(dir, stashes(dir)[0]), 'utf8')).toBe(original);
+  });
+
+  it('without mcp_keep_secret_results, masks a secret-bearing result, cuts it and stores nothing', () => {
+    const c = mkCase();
+    const token = FAKE_AWS_TEMP_KEY_IDS.middleStash;
+    const original = `key=${token} ${'A'.repeat(1500)} cred=${token} ${'B'.repeat(1500)}`;
+    const out = text(mcp(c, original, { ORK_HEADROOM_REVERSIBLE: '1' }, { session_id: 'sess-nokeep' }));
+    expect(out).not.toContain(token);
+    expect(out).toContain('[REDACTED:credential]');
+    expect(out).toContain('it held a credential, which was masked and not stored');
+    expect(existsSync(join(c.tmp, 'claude-session-sess-nokeep'))).toBe(false);
+    expect(existsSync(headroomDir(c))).toBe(false);
   });
 
   it('exempts only the tools named in ORK_MCP_REDACT_EXEMPT_TOOLS, by exact name', () => {
@@ -266,7 +362,7 @@ describe('the MCP output transform, through the real runner', CASE_TIMEOUT, () =
     const STATUS = 'mcp__hq-channels__whatsapp_session_status';
     const jid = '{"me":{"id":"972501234567@c.us","lid":"155512345678901@lid"},"status":"WORKING"}';
     const env = { ORK_MCP_REDACT_EXEMPT_TOOLS: `, ${STATUS} ,` };
-    const as = (tool_name: string, tool_response: string): Json => run(c, 'posttool/mcp-output-transform', { tool_name, tool_response }, env);
+    const as = (tool_name: string, tool_response: string): Json => run(c, 'posttool/mcp-output-transform', { tool_name, tool_response }, { ...ON, ...env });
 
     expect(updated(as(STATUS, jid))).toBeUndefined();
     const longer = text(as(STATUS, `${jid}${'x'.repeat(5000)}`));

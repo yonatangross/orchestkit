@@ -183,6 +183,7 @@ stamp_pyproject_description() {
 # plugins/ork/.claude-plugin/plugin.json, which bin/validate-counts.sh reads.
 # Retiring bin/update-counts.sh (#2606) removed the only stamper of this string,
 # leaving it to drift until the first count change (adding a skill) exposed it.
+ORK_DESCRIPTION_COUNTS="s/[0-9]+ skills, [0-9]+ agents(,? and |, )[0-9]+ hooks/${SKILLS} skills, ${AGENTS} agents\\1${HOOKS} hooks/g"
 stamp_ork_manifest_description() {
   local file="$PROJECT_ROOT/manifests/ork.json"
   if [[ ! -f "$file" ]]; then return; fi
@@ -191,7 +192,7 @@ stamp_ork_manifest_description() {
   # "N skills, M agents, K hooks" or "N skills, M agents and K hooks" (the
   # directory listing line); the separator before the hook count is kept as is.
   local new
-  new=$(printf '%s' "$desc" | sed -E "s/[0-9]+ skills, [0-9]+ agents(,? and |, )[0-9]+ hooks/${SKILLS} skills, ${AGENTS} agents\\1${HOOKS} hooks/g")
+  new=$(printf '%s' "$desc" | sed -E "$ORK_DESCRIPTION_COUNTS")
   if [[ "$new" != "$desc" ]]; then
     jq --arg d "$new" '.description = $d' "$file" > "${file}.tmp" && mv "${file}.tmp" "$file"
   fi
@@ -476,7 +477,7 @@ if [[ "${1:-}" == "--check" ]]; then
   ORK_MANIFEST="$PROJECT_ROOT/manifests/ork.json"
   if [[ -f "$ORK_MANIFEST" ]]; then
     CUR_DESC=$(jq -r '.description' "$ORK_MANIFEST")
-    EXP_DESC=$(printf '%s' "$CUR_DESC" | sed -E "s/[0-9]+ skills, [0-9]+ agents, [0-9]+ hooks/${SKILLS} skills, ${AGENTS} agents, ${HOOKS} hooks/g")
+    EXP_DESC=$(printf '%s' "$CUR_DESC" | sed -E "$ORK_DESCRIPTION_COUNTS")
     if [[ "$CUR_DESC" != "$EXP_DESC" ]]; then
       echo "STALE: $ORK_MANIFEST (description count)"
       STALE=1

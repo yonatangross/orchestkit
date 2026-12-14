@@ -1301,12 +1301,12 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "script": "elicitation/elicitation-guard"
   },
   {
-    "id": "hook:PostToolUse:mcp__*:posttool/mcp-output-transform",
+    "id": "hook:PostToolUse:mcp__.*:posttool/mcp-output-transform",
     "kind": "hook",
     "name": "mcp-output-transform",
     "station": "check",
     "event": "PostToolUse",
-    "matcher": "mcp__*",
+    "matcher": "mcp__.*",
     "script": "posttool/mcp-output-transform"
   },
   {

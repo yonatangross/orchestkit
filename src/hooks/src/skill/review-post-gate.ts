@@ -1758,7 +1758,8 @@ const RAW_GIT =
  */
 function gitReadArgsReason(words: Word[], ctx: AllowContext): string | null {
   const sub = words[0]?.text ?? '';
-  if (!Object.hasOwn(GIT_READ_FLAGS, sub)) return `git-read.mjs ${sub || '(no verb)'} is not a read on its list`;
+  // Own keys only (never a prototype name like toString), and not Object.hasOwn: it needs Node 16.9, the runner floor is 16.0.
+  if (!Object.keys(GIT_READ_FLAGS).includes(sub)) return `git-read.mjs ${sub || '(no verb)'} is not a read on its list`;
   if (words.some((w) => w.variable || w.glob)) return 'a variable or glob in a git-read.mjs call';
   // null (unreadable) must fail closed, so no ?? here.
   const programs = ctx.gitPrograms ? ctx.gitPrograms() : [];
