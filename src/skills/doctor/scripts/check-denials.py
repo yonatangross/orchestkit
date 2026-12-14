@@ -3,9 +3,12 @@
 
 import json
 import os
-from pathlib import Path
 import re
 import sys
+from pathlib import Path
+
+MAX_BYTES = 4 * 1024 * 1024
+MAX_PENDING = 1024
 
 
 def obj(value):
@@ -23,7 +26,11 @@ def settings(flag_file):
         paths["flagSettings"] = Path(flag_file)
     for scope, path in paths.items():
         try:
-            rules = json.loads(path.read_text(encoding="utf8")).get("permissions", {}).get("deny", [])
+            with path.open("rb") as stream:
+                data = stream.read(MAX_BYTES + 1)
+            if len(data) > MAX_BYTES:
+                raise ValueError
+            rules = json.loads(data).get("permissions", {}).get("deny", [])
             if not isinstance(rules, list):
                 raise ValueError
         except FileNotFoundError:
@@ -43,7 +50,7 @@ def fragments(pattern, command):
     """Match ordered literal islands without regex backtracking or wildcard output."""
     if not pattern or "\\*" in pattern:
         return []
-    if pattern.endswith(":*"):
+    if pattern.endswith(":*") or (pattern.endswith(" *") and pattern.count("*") == 1):
         prefix = pattern[:-2]
         if command != prefix and not command.startswith(prefix + " "):
             return []
@@ -93,8 +100,6 @@ def layer(record, decision):
     if source == "config" and is_rule:
         return "deny rule"
     kind = record.get("toolDenialKind")
-    if kind in ("interrupted", "cancelled"):
-        return f"{kind} (not a denial)"
     if kind == "user-rejected":
         return "user said no"
     if kind == "automode-blocked":
@@ -107,6 +112,9 @@ def layer(record, decision):
 def command_parts(command):
     """Keep original quoting and offsets within each simple shell segment."""
     yield "whole command", command
+    command, marker, remainder = command.partition("<<")
+    if marker:
+        yield "text after a heredoc", remainder
     quote = None
     escaped = False
     start = 0
@@ -137,11 +145,44 @@ def command_parts(command):
         yield f"subcommand {number + 1}", command[start:i].strip()
 
 
+def refusal(content):
+    if not isinstance(content, str):
+        return False
+    sample = content[:4096].encode("utf8", errors="replace")[:4096]
+    prefix = b"Permission to use "
+    start = sample.find(prefix)
+    return start >= 0 and sample.find(b" has been denied", start + len(prefix)) >= 0
+
+
+def evidence(row, results):
+    """Join row metadata once. Never infer a target from sibling order."""
+    metadata = {**row, **obj(row.get("toolUseResult"))}
+    target = metadata.get("toolUseID")
+    matches = [block for block in results if block.get("tool_use_id") == target] if isinstance(target, str) else []
+    if target is None and len(results) == 1:
+        matches = results
+    if len(matches) != 1 and (metadata.get("toolDenialKind") or metadata.get("permissionDecision")):
+        if any(block.get("is_error") is True for block in results):
+            yield metadata, None
+        return
+    for block in results:
+        if block.get("is_error") is not True:
+            continue
+        record = {**metadata, **block} if matches and block is matches[0] else block
+        yield record, block
+
+
 def scan(stream, rules, flag_file):
     calls = {}
-    count = 0
-    invalid = 0
-    for number, line in enumerate(stream, 1):
+    pending_size = 0
+    number = count = invalid = oversized = dropped = 0
+    while line := stream.readline(MAX_BYTES + 1):
+        number += 1
+        if len(line) > MAX_BYTES:
+            oversized += 1
+            while line and not line.endswith(b"\n"):
+                line = stream.readline(MAX_BYTES + 1)
+            continue
         try:
             row = obj(json.loads(line))
         except (ValueError, RecursionError):
@@ -150,30 +191,49 @@ def scan(stream, rules, flag_file):
         content = obj(row.get("message")).get("content")
         blocks = [obj(b) for b in content] if isinstance(content, list) else []
         results = []
+        completed = {}
         for block in blocks:
-            if block.get("type") == "tool_use" and isinstance(block.get("id"), str):
-                calls[block["id"]] = block
+            key = block.get("id")
+            if block.get("type") == "tool_use" and isinstance(key, str):
+                command = obj(block.get("input")).get("command")
+                if block.get("name") != "Bash" or not isinstance(command, str):
+                    continue
+                if key in calls:
+                    pending_size -= len(key) + len(calls.pop(key))
+                calls[key] = command
+                pending_size += len(key) + len(command)
+                while len(calls) > MAX_PENDING or pending_size > MAX_BYTES:
+                    oldest = next(iter(calls))
+                    pending_size -= len(oldest) + len(calls.pop(oldest))
+                    dropped += 1
             if block.get("type") == "tool_result":
                 results.append(block)
-        for block in results or [{}]:
-            record = {**row, **obj(row.get("toolUseResult")), **block}
+                key = block.get("tool_use_id")
+                if isinstance(key, str) and key in calls:
+                    completed[id(block)] = calls.pop(key)
+                    pending_size -= len(key) + len(completed[id(block)])
+        for record, block in evidence(row, results):
+            kind = record.get("toolDenialKind")
+            if kind in ("interrupted", "cancelled"):
+                print(f"line {number}: {kind} (not a denial)")
+                continue
             decision = obj(record.get("permissionDecision"))
             if decision.get("decision") in ("allow", "accept"):
                 continue
-            denied = re.search(r"Permission to use .+ has been denied", str(block.get("content", "")), re.S)
-            if not (record.get("toolDenialKind") or decision.get("decision") in ("reject", "deny")
-                    or (block.get("is_error") and denied)):
+            if not (kind or decision.get("decision") in ("reject", "deny")
+                    or (block and refusal(block.get("content")))):
                 continue
             cause = layer(record, decision)
-            print(f"line {number}: {cause}")
-            if cause.endswith("(not a denial)"):
-                continue
             count += 1
+            if block is None:
+                print(f"line {number}: {cause} (unattributed)")
+                continue
+            print(f"line {number}: {cause}")
             if cause != "deny rule":
                 continue
-            call = calls.get(str(record.get("tool_use_id", record.get("toolUseID"))), {})
-            name = call.get("name", record.get("toolName"))
-            command = obj(call.get("input", record.get("toolInput"))).get("command")
+            command = completed.get(id(block))
+            if command is None and record.get("toolName") == "Bash":
+                command = obj(record.get("toolInput")).get("command")
             scope = decision.get("ruleSource")
             code = decision.get("reasonCode")
             if scope is None and isinstance(code, str) and code.startswith("rule:"):
@@ -182,7 +242,7 @@ def scan(stream, rules, flag_file):
                 print("  flagSettings: matching glob unavailable without session settings file")
                 continue
             found = False
-            if name == "Bash" and isinstance(command, str):
+            if isinstance(command, str):
                 for source, index, pattern in rules:
                     if scope is not None and source != scope:
                         continue
@@ -194,8 +254,8 @@ def scan(stream, rules, flag_file):
             if not found:
                 prefix = f"{scope}: " if scope in ("flagSettings", "userSettings", "projectSettings", "localSettings") else ""
                 print(f"  {prefix}permission rule, matching glob unknown, settings may have changed")
-    print(f"{count} denial(s), {invalid} malformed line(s)")
-    return 2 if invalid else 0
+    print(f"{count} denial(s), {invalid} malformed line(s), {oversized} oversized line(s), {dropped} dropped call(s)")
+    return 2 if invalid or oversized or dropped else 0
 
 
 def main():

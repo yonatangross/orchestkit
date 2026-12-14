@@ -41,6 +41,10 @@ For `doctor denials <transcript.jsonl>`, skip the scope prompt. From the session
 
 For Bash, each candidate identifies a zero-based `permissions.deny` entry in current user, project or local settings. For `flagSettings`, append `--settings "<session-settings-file>"` only when the session's settings path is known. Otherwise report that scope as unavailable. Split its pattern at stars, counting empty pieces. Each literal points to its masked command fragment by zero-based character range, end excluded. Ranges are relative to the whole command or the named subcommand (numbered from one). The scanner handles simple unquoted shell separators, with no shell execution. Wildcard contents stay private. These are possible matches, especially if settings changed. Escaped stars, shell rewrites and managed rules are outside this check. Exit 2 means incomplete evidence.
 
+Subcommand labels are approximate. The first `<<` ends splitting. Treat the remaining segment as text after a heredoc. A match there can be message data. When several results share a row, a missing or ambiguous tool ID leaves the decision unattributed.
+
+Doctor skips transcript lines over 4 MiB and treats larger settings files as unavailable. It keeps up to 1,024 pending Bash calls and 4,194,304 characters of call IDs and commands. Skipped lines or dropped calls mean incomplete evidence. The refusal text fallback checks the first 4 KiB of error results.
+
 ## STEP 0: Choose Scope (AskUserQuestion — M118 #1464)
 
 A full doctor run takes ~20s. Most invocations only need one slice. Ask the user up-front so voice-flow shortcuts ("just the MCPs") map cleanly:

@@ -659,7 +659,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "create-pr",
     "description": "Opens a PR after pre-flight checks (tests, lint, types, security) with a conventional title and body. Use only when asked for this skill; an everyday gh pr create stays plain tooling.",
     "version": "2.7.0",
-    "sha256": "46a6bfeb4eb4427a78218c3239f8aae3e9a9c1b2fe34b7f885d19335e3874d7b",
+    "sha256": "8157f4bdabcf96a1260c43a12162b003f2111616d47a10608bb1e06c4223aade",
     "author": "OrchestKit",
     "tags": [
       "git",
@@ -934,7 +934,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "doctor",
     "description": "Diagnoses OrchestKit and project health: manifests, hooks, skills, agents, MCP servers, CC version and permissions. Use for doctor checks or pre-release health. Not CC's built-in /doctor.",
     "version": "3.3.0",
-    "sha256": "89db281b542c42ab5564e3991c244002b0d91bcf85ef37c43213aa045b19ca20",
+    "sha256": "9444f14908cbc93c5d9a52f95c26257bf8149efb1b13556606f0ccbfb175188c",
     "author": "OrchestKit",
     "tags": [
       "health-check",

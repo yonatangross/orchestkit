@@ -2,11 +2,11 @@
 
 import json
 import os
-from pathlib import Path
 import subprocess
 import sys
 import tempfile
 import unittest
+from pathlib import Path
 
 SCRIPT = Path(__file__).resolve().parents[2] / "src/skills/doctor/scripts/check-denials.py"
 RULE = {
@@ -32,11 +32,12 @@ class Denials(unittest.TestCase):
     def configure(self, deny):
         (self.user / "settings.json").write_text(json.dumps({"permissions": {"deny": deny}}))
 
-    def run_check(self, *args, status=0):
+    def run_check(self, *args, status=0, stderr=""):
         result = subprocess.run([sys.executable, SCRIPT, *args], cwd=self.root,
                                 env={**os.environ, "CLAUDE_CONFIG_DIR": str(self.user)},
                                 capture_output=True, text=True, check=False)
         self.assertEqual(result.returncode, status)
+        self.assertIn(stderr, result.stderr)
         for private in ("PrivateCanary", "Bash(", "deploy", "send t", "exact text", "FlagCanary"):
             self.assertNotIn(private, result.stdout + result.stderr)
         return result.stdout
@@ -64,6 +65,99 @@ class Denials(unittest.TestCase):
         self.assertIn("deny[1] literal[0]=>command[0:6]", self.session(RULE, "deploy production"))
         self.assertIn("matching glob unknown", self.session(RULE, "deployment"))
         self.assertIn("matching glob unknown", self.session(RULE, "echo deploy production"))
+
+    def test_modern_prefix(self):
+        self.configure(["Bash(ls *)", "Bash(git log *)", "Bash(*show *)"])
+        for index, prefix in enumerate(("ls", "git log")):
+            with self.subTest(prefix=prefix):
+                for suffix in ("", " ."):
+                    self.assertIn(f"deny[{index}]", self.session(RULE, prefix + suffix))
+        for command in ("lsof", "git logging", "git show"):
+            self.assertIn("matching glob unknown", self.session(RULE, command))
+        self.assertIn("deny[2]", self.session(RULE, "git show example"))
+
+    def batch(self, results, evidence, extra=()):
+        calls = [{"type": "tool_use", "id": key, "name": "Bash", "input": {"command": cmd}}
+                 for key, cmd in (("a", "deploy staging"), ("b", "tool send text"))]
+        rows = [{"message": {"content": calls}}, {"message": {"content": results}, **evidence}, *extra]
+        (self.root / "session").write_text("".join(json.dumps(row) + "\n" for row in rows))
+        return self.run_check("session")
+
+    def test_mixed_results(self):
+        ok = {"type": "tool_result", "tool_use_id": "a", "is_error": False}
+        error = dict(ok, tool_use_id="b", is_error=True)
+        for first in (ok, dict(ok, is_error=True)):
+            with self.subTest(first_error=first["is_error"]):
+                out = self.batch([first, error], dict(RULE, toolUseID="b"))
+                self.assertIn("1 denial(s)", out)
+                self.assertIn("deny[0]", out)
+                self.assertNotIn("deny[1]", out)
+        for evidence in (RULE, dict(RULE, toolUseID="missing")):
+            with self.subTest(evidence=evidence):
+                out = self.batch([ok, error], evidence)
+                self.assertIn("1 denial(s)", out)
+                self.assertIn("unattributed", out)
+                self.assertNotIn("candidate", out)
+
+    def test_ignore_success_and_forget_completed_calls(self):
+        result = {"type": "tool_result", "tool_use_id": "a", "is_error": False,
+                  "content": "Permission to use " * 3000}
+        self.assertIn("0 denial(s)", self.batch([result], RULE))
+        for error in (True, False):
+            with self.subTest(error=error):
+                later = {"message": {"content": [dict(result, is_error=True)]}, **RULE}
+                out = self.batch([dict(result, is_error=error)], {}, [later])
+                self.assertIn("1 denial(s)", out)
+                self.assertNotIn("candidate", out)
+
+    def test_refusal_window(self):
+        text = "Permission to use Bash has been denied"
+        result = {"type": "tool_result", "tool_use_id": "a", "is_error": True}
+        for content, count in [(text, 1), ("x" * 4096 + text, 0), ("é" * 2048 + text, 0),
+                               ("Bash has been denied Permission to use Bash", 0)]:
+            with self.subTest(length=len(content)):
+                self.assertIn(f"{count} denial(s)", self.batch([dict(result, content=content)], {}))
+
+    def test_interrupted_rule(self):
+        for kind in ("interrupted", "cancelled"):
+            with self.subTest(kind=kind):
+                out = self.session(dict(RULE, toolDenialKind=kind))
+                self.assertIn("0 denial(s)", out)
+                self.assertNotIn("candidate", out)
+
+    def test_heredoc(self):
+        self.configure(["Bash(test:*)", "Bash(ls *)", "Bash(*test*)"])
+        out = self.session(RULE, "cat <<'EOF'\ntest\nEOF\nls .")
+        self.assertNotIn("deny[0]", out)
+        self.assertNotIn("deny[1]", out)
+        self.assertIn("text after a heredoc: candidate userSettings permissions.deny[2]", out)
+
+    def test_hostile_scope(self):
+        for scope in ("PrivateCanary\nuserSettings", ["PrivateCanary"], {"PrivateCanary": 1}):
+            with self.subTest(kind=type(scope)):
+                out = self.session(dict(RULE, permissionDecision=dict(RULE["permissionDecision"], ruleSource=scope)))
+                self.assertIn("matching glob unknown", out)
+                self.assertNotIn("candidate", out)
+
+    def test_large_line(self):
+        self.session(RULE)
+        path = self.root / "session"
+        path.write_bytes(b" " * (4 * 1024 * 1024) + b'{"value":"PrivateCanary"}\n' + path.read_bytes())
+        out = self.run_check("session", status=2)
+        self.assertIn("1 oversized line(s)", out)
+        self.assertIn("line 3: deny rule", out)
+
+    def test_large_settings(self):
+        self.configure(["Bash(*PrivateCanary*)"])
+        with (self.user / "settings.json").open("ab") as stream:
+            stream.write(b" " * (4 * 1024 * 1024))
+        self.run_check(status=2, stderr="userSettings: settings unavailable")
+
+    def test_pending_limit(self):
+        calls = [{"type": "tool_use", "id": str(i), "name": "Bash", "input": {"command": "ls"}}
+                 for i in range(1025)]
+        (self.root / "session").write_text(json.dumps({"message": {"content": calls}}))
+        self.assertIn("1 dropped call(s)", self.run_check("session", status=2))
 
     def test_measured_shapes(self):
         # Shape counts supplied by the reporter. All contents are synthetic.

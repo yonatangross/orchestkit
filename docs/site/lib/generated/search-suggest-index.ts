@@ -3273,6 +3273,7 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "Phase 4b: PR Playground (required where the repo has the check)",
       "Phase 5: Verify",
       "CI Monitoring (CC 2.1.71)",
+      "Merge refused with green required checks",
       "CodeRabbit harvest",
       "Handoff File",
       "Rules",
