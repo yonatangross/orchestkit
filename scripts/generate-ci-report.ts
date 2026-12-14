@@ -18,7 +18,8 @@
  *   CI_TEST_RESULTS     - JSON with { passed, failed, skipped, total }
  *   CI_LINT_RESULTS     - JSON with { errors, warnings, files }
  *   CI_SECURITY_RESULTS - the JSON line .github/scripts/osv-counts.sh prints
- *   CI_COVERAGE         - JSON with { current, previous, delta }
+ *   CI_COVERAGE         - JSON with { lines, functions, branches, statements }
+ *   CI_TEST_GATE        - Outcome of the hook tests and coverage step
  *   CI_COMMIT_SHA       - Git commit SHA
  *   CI_BRANCH           - Git branch name
  *   CI_PR_NUMBER        - Pull request number (if applicable)
@@ -42,6 +43,7 @@ interface BuildResult {
 }
 
 interface TestResult {
+  gateFailed?: boolean;
   passed: number;
   failed: number;
   skipped: number;
@@ -72,6 +74,7 @@ type SecurityResult =
   | { measured: false; reason: string };
 
 interface CoverageResult {
+  measured: boolean;
   current: number;
   previous: number;
   delta: number;
@@ -90,6 +93,7 @@ interface CIReport {
   prNumber?: number;
   build: BuildResult;
   tests: TestResult;
+  testLabel: string;
   lint: LintResult;
   security: SecurityResult;
   securityLabel: string;
@@ -145,6 +149,10 @@ function collectTestResults(): TestResult {
 
   // Always recompute total from components (workflow may pass wrong value)
   envResult.total = envResult.passed + envResult.failed + envResult.skipped;
+  // A crashed CI run has no counts. Do not replace it with a second test run.
+  if (process.env.CI_TEST_GATE) {
+    return { ...envResult, gateFailed: process.env.CI_TEST_GATE === 'failure' };
+  }
   if (envResult.total > 0) return envResult;
 
   // Try to collect from npm test output
@@ -258,6 +266,7 @@ function describeSecurity(security: SecurityResult): string {
 
 function collectCoverageResults(): CoverageResult {
   const defaultResult: CoverageResult = {
+    measured: false,
     current: 0,
     previous: 0,
     delta: 0,
@@ -271,28 +280,20 @@ function collectCoverageResults(): CoverageResult {
   // Try CI_COVERAGE env var first (detailed format from vitest)
   const envResult = getEnvJson<Partial<CoverageResult>>('CI_COVERAGE', {});
 
-  if (envResult.lines && envResult.lines > 0) {
-    const lines = envResult.lines || 0;
-    const functions = envResult.functions || 0;
-    const branches = envResult.branches || 0;
-    const statements = envResult.statements || 0;
-    const current = (lines + functions + branches + statements) / 4;
-
+  const { lines, functions, branches, statements } = envResult;
+  if (typeof lines === 'number' && typeof functions === 'number' &&
+      typeof branches === 'number' && typeof statements === 'number') {
     return {
-      current,
-      previous: 0,
-      delta: 0,
-      lines,
-      functions,
-      branches,
-      statements,
-      scope: 'TypeScript hooks (src/hooks/src/)',
+      ...defaultResult, measured: true, lines, functions, branches, statements,
+      current: (lines + functions + branches + statements) / 4,
     };
   }
+  // The later advisory suite may have left unrelated files in the workspace.
+  if (process.env.CI_TEST_GATE) return defaultResult;
 
   // Try to read coverage from common locations
   const coveragePaths = [
-    'coverage-summary.json', // Root (copied from hooks)
+    'coverage-summary.json',
     'coverage/coverage-summary.json',
     'src/hooks/coverage/coverage-summary.json',
     '.nyc_output/coverage-summary.json',
@@ -312,6 +313,7 @@ function collectCoverageResults(): CoverageResult {
           const current = (lines + functions + branches + statements) / 4;
 
           return {
+            measured: true,
             current,
             previous: 0,
             delta: 0,
@@ -390,7 +392,7 @@ function calculateScore(report: CIReport): number {
   }
 
   // Coverage scoring (graduated, honest thresholds)
-  if (report.coverage.current > 0) {
+  if (report.coverage.measured) {
     if (report.coverage.current < 50) score -= 25;
     else if (report.coverage.current < 60) score -= 20;
     else if (report.coverage.current < 70) score -= 18;
@@ -407,17 +409,32 @@ function calculateScore(report: CIReport): number {
 
 function determineOverallStatus(report: CIReport): CIReport['overallStatus'] {
   if (report.build.status === 'failure') return 'failure';
-  if (report.tests.failed > 0) return 'failure';
+  if (report.tests.gateFailed || report.tests.failed > 0) return 'failure';
   if (report.security.measured && report.security.critical > 0) return 'failure';
   if (report.lint.errors > 0) return 'warning';
   if (!report.security.measured || report.security.high > 0) return 'warning';
-  if (report.coverage.current > 0 && report.coverage.current < 70) return 'warning';
+  if (report.coverage.measured && report.coverage.current < 70) return 'warning';
   return 'success';
+}
+
+function describeTests(tests: TestResult): string {
+  if (!tests.total) return 'not measured';
+  const parts = [`${tests.passed}/${tests.total} passed`];
+  if (tests.failed) parts.push(`${tests.failed} failed`);
+  if (tests.skipped) parts.push(`${tests.skipped} skipped`);
+  if (tests.fileCount) parts.push(`${tests.fileCount} ${tests.fileCount === 1 ? 'file' : 'files'}`);
+  if (tests.gateFailed && !tests.failed) parts.push('test or coverage gate failed');
+  return parts.join(', ');
+}
+
+function coverageLabel(coverage: CoverageResult): string {
+  return coverage.measured ? `${coverage.current.toFixed(1)}%` : 'not measured';
 }
 
 function generateReport(): CIReport {
   const { commit, branch } = getGitInfo();
   const security = collectSecurityResults();
+  const tests = collectTestResults();
 
   const report: CIReport = {
     timestamp: new Date().toISOString(),
@@ -425,7 +442,8 @@ function generateReport(): CIReport {
     branch,
     prNumber: process.env.CI_PR_NUMBER ? parseInt(process.env.CI_PR_NUMBER, 10) : undefined,
     build: collectBuildResults(),
-    tests: collectTestResults(),
+    tests,
+    testLabel: describeTests(tests),
     lint: collectLintResults(),
     security,
     securityLabel: describeSecurity(security),
@@ -563,10 +581,11 @@ function generateHtml(report: CIReport): string {
 
       <!-- Tests -->
       <div class="bg-gray-900 rounded-xl p-4 border border-gray-800 card-hover">
-        <div class="text-2xl font-bold ${report.tests.failed > 0 ? 'text-ci-red' : 'text-ci-green'}">
-          ${report.tests.passed}/${report.tests.total}
+        <div class="text-2xl font-bold ${report.tests.gateFailed || report.tests.failed > 0 ? 'text-ci-red' : 'text-ci-green'}">
+          ${report.tests.total ? `${report.tests.passed}/${report.tests.total}` : 'not measured'}
         </div>
-        <div class="text-sm text-gray-400">Tests Passed</div>
+        <div class="text-sm text-gray-400">Hook tests passed</div>
+        ${report.tests.gateFailed && !report.tests.failed ? '<div class="text-xs text-ci-red">Test or coverage gate failed</div>' : ''}
         ${report.tests.failed > 0 ? `<div class="text-xs text-ci-red mt-1">${report.tests.failed} failed</div>` : ''}
         ${report.tests.skipped > 0 ? `<div class="text-xs text-ci-yellow mt-1">${report.tests.skipped} skipped</div>` : ''}
       </div>
@@ -589,7 +608,7 @@ function generateHtml(report: CIReport): string {
       <!-- Coverage -->
       <div class="bg-gray-900 rounded-xl p-4 border border-gray-800 card-hover">
         <div class="text-2xl font-bold ${report.coverage.current >= 90 ? 'text-ci-green' : report.coverage.current >= 70 ? 'text-ci-yellow' : 'text-ci-red'}">
-          ${report.coverage.current.toFixed(1)}%
+          ${coverageLabel(report.coverage)}
         </div>
         <div class="text-sm text-gray-400">Coverage (hooks only)</div>
         ${report.coverage.delta !== 0 ? `<div class="text-xs ${report.coverage.delta >= 0 ? 'text-ci-green' : 'text-ci-red'} mt-1">${report.coverage.delta >= 0 ? '+' : ''}${report.coverage.delta.toFixed(1)}%</div>` : ''}
@@ -598,7 +617,7 @@ function generateHtml(report: CIReport): string {
 
     <!-- Coverage Details (Full Width) -->
     ${
-      report.coverage.lines > 0
+      report.coverage.measured
         ? `
     <div class="bg-gray-900 rounded-xl p-6 border border-gray-800 mb-6">
       <h2 class="text-lg font-semibold mb-4">📊 Coverage Breakdown (vitest + @vitest/coverage-v8)</h2>
@@ -750,7 +769,7 @@ function generateMarkdown(report: CIReport): string {
             : 'F';
 
   const buildEmoji = report.build.status === 'success' ? '✅' : '❌';
-  const testEmoji = report.tests.failed > 0 ? '❌' : '✅';
+  const testEmoji = report.tests.gateFailed || report.tests.failed > 0 ? '❌' : '✅';
   const lintEmoji = report.lint.errors > 0 ? '❌' : report.lint.warnings > 0 ? '⚠️' : '✅';
   const covEmoji =
     report.coverage.current >= 90 ? '✅' : report.coverage.current >= 70 ? '⚠️' : '❌';
@@ -777,7 +796,7 @@ function generateMarkdown(report: CIReport): string {
   } else {
     deductions.push(`Security not measured: -${NOT_MEASURED_PENALTY}`);
   }
-  if (report.coverage.current > 0 && report.coverage.current < 90) {
+  if (report.coverage.measured && report.coverage.current < 90) {
     const covPenalty =
       report.coverage.current < 50
         ? 25
@@ -788,7 +807,7 @@ function generateMarkdown(report: CIReport): string {
             : report.coverage.current < 80
               ? 12
               : 5;
-    deductions.push(`Coverage ${report.coverage.current.toFixed(1)}% (< 90%): -${covPenalty}`);
+    deductions.push(`Coverage ${coverageLabel(report.coverage)} (< 90%): -${covPenalty}`);
   }
   if (report.coverage.delta < -1)
     deductions.push(`Coverage decreased ${report.coverage.delta.toFixed(1)}%: -5`);
@@ -799,7 +818,7 @@ function generateMarkdown(report: CIReport): string {
       : '';
 
   const coverageTable =
-    report.coverage.lines > 0
+    report.coverage.measured
       ? `\n### Coverage Breakdown\n\n| Metric | Coverage | Status |\n|--------|----------|--------|\n| Lines | ${report.coverage.lines.toFixed(1)}% | ${report.coverage.lines >= 80 ? '✅' : report.coverage.lines >= 60 ? '⚠️' : '❌'} |\n| Functions | ${report.coverage.functions.toFixed(1)}% | ${report.coverage.functions >= 80 ? '✅' : report.coverage.functions >= 60 ? '⚠️' : '❌'} |\n| Branches | ${report.coverage.branches.toFixed(1)}% | ${report.coverage.branches >= 80 ? '✅' : report.coverage.branches >= 60 ? '⚠️' : '❌'} |\n| Statements | ${report.coverage.statements.toFixed(1)}% | ${report.coverage.statements >= 80 ? '✅' : report.coverage.statements >= 60 ? '⚠️' : '❌'} |\n`
       : '';
 
@@ -811,10 +830,10 @@ function generateMarkdown(report: CIReport): string {
 | Check | Result |
 |-------|--------|
 | Build | ${buildEmoji} ${report.build.status === 'success' ? 'Passed' : 'Failed'} |
-| Tests | ${testEmoji} ${report.tests.passed}/${report.tests.total} passed${report.tests.failed > 0 ? `, ${report.tests.failed} failed` : ''}${report.tests.skipped > 0 ? `, ${report.tests.skipped} skipped` : ''} |
+| Hook tests | ${testEmoji} ${report.testLabel} |
 | Lint | ${lintEmoji} ${report.lint.errors} errors, ${report.lint.warnings} warnings |
 | Security | ${report.securityLabel} |
-| Coverage | ${covEmoji} ${report.coverage.current.toFixed(1)}% (hooks only) |
+| Coverage | ${covEmoji} ${coverageLabel(report.coverage)} (hooks only) |
 ${coverageTable}${scoreBreakdown}
 ---
 *Generated by OrchestKit CI Report • vitest + @vitest/coverage-v8*
@@ -840,10 +859,10 @@ function main() {
   console.log(`  Status: ${report.overallStatus.toUpperCase()}`);
   console.log(`  Score: ${report.score}/100`);
   console.log(`  Build: ${report.build.status}`);
-  console.log(`  Tests: ${report.tests.passed}/${report.tests.total} passed`);
+  console.log(`  Tests: ${report.testLabel}`);
   console.log(`  Lint: ${report.lint.errors} errors, ${report.lint.warnings} warnings`);
   console.log(`  Security: ${report.securityLabel}`);
-  console.log(`  Coverage: ${report.coverage.current.toFixed(1)}%`);
+  console.log(`  Coverage: ${coverageLabel(report.coverage)}`);
 
   console.log(`\nGenerating HTML report...`);
   const html = generateHtml(report);
