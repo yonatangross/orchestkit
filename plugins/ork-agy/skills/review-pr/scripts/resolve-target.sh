@@ -48,6 +48,16 @@ valid_ref_name() {
   [[ -n "$r" && "$r" =~ $REF_CHARS && "$r" != -* && "$r" != .* && "$r" != *. ]]
 }
 
+# What this does and does not do (#4677): the four gh token variables are removed
+# from every git child, and GH_CONFIG_DIR points at an empty dir, so a gh a git child
+# starts does not read the user's login dir (unsetting the variable would send it
+# there). It does NOT stop a credential helper from using a login the keychain holds:
+# the commands run here (rev-parse, remote get-url) start no helper, and nothing
+# below claims otherwise.
+EMPTY_GH_CFG="$(mktemp -d "${TMPDIR:-/tmp}/ork-resolve-gh.XXXXXX")"
+trap 'rm -rf "$EMPTY_GH_CFG"' EXIT
+git() { command env -u GH_TOKEN -u GITHUB_TOKEN -u GH_ENTERPRISE_TOKEN -u GITHUB_ENTERPRISE_TOKEN GH_CONFIG_DIR="$EMPTY_GH_CFG" git "$@"; }
+
 # rev-parse --quiet prints nothing for an unknown ref; the emptiness test is
 # the verdict, so its exit status is deliberately not the one that decides.
 resolves_to_commit() {
@@ -177,12 +187,15 @@ if [[ "$env_url" =~ /(pull|pulls|merge_requests)/([0-9]+)/?$ ]]; then
   emit_pr "${BASH_REMATCH[2]}" "env"
 fi
 
-if [[ "${ORK_RESOLVE_TARGET_OFFLINE:-0}" != "1" ]] && command -v gh >/dev/null; then
+# The lookup runs through gh-read.mjs (#4677): no gh login, only the read token.
+# Without ORK_REVIEW_READ_TOKEN it is skipped and the fall-through asks for a PR.
+if [[ "${ORK_RESOLVE_TARGET_OFFLINE:-0}" != "1" && -n "${ORK_REVIEW_READ_TOKEN:-}" ]] && command -v gh >/dev/null; then
   # A branch without a PR makes gh exit non-zero with an error message. That
   # is the normal "ask" case, handled by the fall-through below with the
   # reason stated, so the failure is branched on rather than ignored.
-  if current=$(gh pr view --json number -q .number 2>&1) && [[ "$current" =~ ^[0-9]+$ ]]; then
-    emit_pr "$current" "current-branch"
+  gh_read="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/gh-read.mjs"
+  if current_json=$(node "$gh_read" pr view --json number 2>&1) && [[ "$current_json" =~ \"number\":([0-9]+) ]]; then
+    emit_pr "${BASH_REMATCH[1]}" "current-branch"
   fi
 fi
 

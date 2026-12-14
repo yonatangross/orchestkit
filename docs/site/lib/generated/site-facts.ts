@@ -7,12 +7,12 @@ export const SITE_FACTS = {
     "invocable": 28
   },
   "agents": {
-    "total": 29,
+    "total": 30,
     "byModel": {
       "opus": 4,
       "sonnet": 18,
       "haiku": 3,
-      "inherit": 4
+      "inherit": 5
     }
   },
   "mcpGrant": {
@@ -56,12 +56,12 @@ export const SITE_FACTS = {
 
 // Flat dotted keys for <Count k="..." />.
 export const FACT_VALUES = {
-  "agents": 29,
+  "agents": 30,
   "agents.byModel.haiku": 3,
-  "agents.byModel.inherit": 4,
+  "agents.byModel.inherit": 5,
   "agents.byModel.opus": 4,
   "agents.byModel.sonnet": 18,
-  "agents.total": 29,
+  "agents.total": 30,
   "commands": 28,
   "hooks": 10,
   "hooks.agent": 0,

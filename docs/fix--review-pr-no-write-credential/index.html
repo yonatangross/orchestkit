@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Review PR | Clean sessions and read-only reviewers</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: #faf8f5; --panel: #ffffff; --ink: #1d1917; --mute: #6b6058; --line: #e2dbd3;
+    --ok: #2e8b5e; --warn: #a8740f; --bad: #c2453c; --accent: #7b4fc9; --code: #f1ece6;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #14110f; --panel: #1d1917; --ink: #f1ebe4; --mute: #a2978c; --line: #3a322d;
+      --ok: #5fbf8f; --warn: #e2b04a; --bad: #e0685f; --accent: #c9a6ff; --code: #26201d;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 ui-sans-serif, system-ui, sans-serif; }
+  .wrap { display: grid; grid-template-columns: 165px minmax(0, 1fr); gap: 28px; max-width: 1050px; margin: 0 auto; padding: 24px 16px; }
+  nav { position: sticky; top: 24px; align-self: start; font-size: 13px; }
+  nav a { display: block; padding: 6px 10px; color: var(--mute); text-decoration: none; border-inline-start: 2px solid var(--line); }
+  nav a.on { color: var(--ink); border-color: var(--accent); }
+  h1 { font-size: 24px; margin: 0 0 6px; letter-spacing: -0.01em; }
+  h2 { font-size: 13px; text-transform: uppercase; letter-spacing: 0.09em; color: var(--mute); margin: 44px 0 12px; }
+  h2 b { color: var(--accent); font-weight: 600; margin-inline-end: 8px; }
+  p { margin: 0 0 10px; max-width: 74ch; }
+  code { background: var(--code); padding: 1px 5px; border-radius: 4px; font: 12.5px ui-monospace, SFMono-Regular, Menlo, monospace; }
+  .lede { color: var(--mute); }
+  .verdict { border: 1px solid var(--accent); background: var(--panel); border-radius: 10px; padding: 14px 16px; margin: 18px 0 0; }
+  .verdict strong { color: var(--accent); }
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px; }
+  .card h3 { margin: 0 0 2px; font-size: 15px; }
+  .card .sub { color: var(--mute); font-size: 13px; margin-bottom: 8px; }
+
+  h1 { font-size: clamp(28px, 4vw, 44px); letter-spacing: -.035em; line-height: 1.1; margin-block: 16px; }
+  select, button { font: inherit; padding: .6rem; color: inherit; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; cursor: pointer; }
+  select { width: 100%; margin-top: 8px; }
+  button:hover, select:hover { border-color: var(--accent); }
+  .trail { display:flex; gap: 6px; flex-wrap: wrap; margin: 20px 0; }
+  .trail span { padding: 6px 12px; border-radius: 6px; color: var(--mute); background: var(--code); }
+  .trail .pass { color: var(--ok); } .trail .stop { color: var(--bad); }
+  .verdict { border-left-width: 5px; } .verdict[data-stop="true"] { border-color: var(--bad); }
+  #decision { font-size: 21px; font-weight: bold; }
+  code { overflow-wrap: anywhere; } label { font-weight: 600; } select { font-weight: 400; }
+  @media(max-width: 900px) { .wrap,.cols { grid-template-columns: minmax(0,1fr); } nav { position:static; display:flex; flex-wrap:wrap; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <nav aria-label="Sections">
+    <a href="#session">01 Session</a>
+    <a href="#result">02 Decision</a>
+    <a href="#launch">03 Clean launch</a>
+  </nav>
+  <main>
+    <section id="session">
+      <p class="lede">OrchestKit / review-pr / #4677</p>
+      <h1>Can this review run?</h1>
+      <p>A logged-in session now stops before the review starts. Try a clean session to see which actions the review allows.</p>
+      <h2><b>01</b>Choose a scenario</h2>
+      <div class="cols">
+        <label class="card">Session
+          <select id="sessionType">
+            <option value="login">Active gh login or token</option>
+            <option value="clean">Clean launch with a read token</option>
+            <option value="missing">Launcher without a read token</option>
+          </select>
+        </label>
+        <label class="card">Requested action
+          <select id="action">
+            <option value="read">Review a staged PR diff</option>
+            <option value="raw">Read with raw gh</option>
+            <option value="empty">Review without a staged diff</option>
+            <option value="wrong">Start a different agent type</option>
+            <option value="resume">Resume an earlier workflow</option>
+            <option value="remote">Start a remote agent</option>
+            <option value="web">Search the web</option>
+            <option value="team">Create a team or send a message</option>
+          </select>
+        </label>
+      </div>
+    </section>
+    <section id="result">
+      <h2><b>02</b>Review decision</h2>
+      <div class="verdict" aria-live="polite">
+        <p id="decision"></p>
+        <div class="trail"></div>
+        <p id="reason"></p>
+      </div>
+      <p class="lede">Local simulation. This page never reads credentials, starts a process or contacts GitHub.</p>
+    </section>
+    <section id="launch">
+      <h2><b>03</b>Start a clean review</h2>
+      <p>Provide a repository-scoped read-only token through <code>ORK_REVIEW_READ_TOKEN</code>. Check its permissions yourself. Replace <code>/path/to/ork</code> with the installed plugin root. Run this from the repository under review, then invoke <code>/ork:review-pr</code> in the new session.</p>
+      <div class="card">
+        <p><code id="command">bash /path/to/ork/skills/review-pr/scripts/review-clean.sh</code></p>
+        <p>Reviewers can read files with Read, Grep and Glob. Those tools can reach files outside the repository. Reviewers have no shell and cannot post. Posting still needs explicit opt-in from the user.</p>
+        <button type="button" id="copy">Copy launch command</button>
+        <span id="status" role="status"></span>
+      </div>
+    </section>
+  </main>
+</div>
+<script>
+const find = id => document.getElementById(id);
+const cases = {
+  login: [0, 'The gate sees a token variable or a login file in the active gh configuration. Start a clean session.'],
+  missing: [0, 'The launcher requires a read token before it starts Claude Code.'],
+  raw: [1, 'GitHub reads must use the installed gh-read.mjs wrapper. It starts gh with an empty config and the supplied read token.'],
+  empty: [2, 'The workflow starts no reviewers without a staged diff. The result is not reviewed.'],
+  wrong: [3, 'Every reviewer, refuter and rule checker must be an ork:review-reader.'],
+  resume: [3, 'Start a new review workflow. Results cached by a previous workflow cannot be reused.'],
+  remote: [3, 'The gate permits local readers only.'],
+  web: [3, 'Web search and fetch are blocked. Readers use staged evidence and repository files.'],
+  team: [3, 'Team creation and messaging are blocked. Readers return findings through the workflow.'],
+  read: [4, 'The wrapper stages the diff. The workflow passes its path and any available CI evidence to read-only reviewers.']
+};
+function render() {
+  const session = find('sessionType').value;
+  const [stop, why] = cases[session === 'clean' ? find('action').value : session];
+  const blocked = stop < 4;
+  find('decision').textContent = blocked ? 'Review blocked' : 'Review allowed';
+  document.querySelector('.verdict').dataset.stop = String(blocked);
+  find('reason').textContent = why;
+  const steps = ['Session', 'GitHub read', 'Staged diff', 'Reader'];
+  document.querySelector('.trail').replaceChildren(...steps.map((label, i) => {
+    const item = document.createElement('span');
+    item.textContent = label + (i === stop ? ' · stop' : i < stop ? ' · pass' : '');
+    item.className = i === stop ? 'stop' : i < stop ? 'pass' : '';
+    return item;
+  }));
+}
+for (const id of ['sessionType', 'action']) find(id).addEventListener('change', render);
+find('copy').addEventListener('click', async () => {
+  try {
+    await navigator.clipboard.writeText(find('command').textContent);
+    find('status').textContent = 'Copied';
+  } catch {
+    find('status').textContent = 'Select the command above and copy it manually.';
+  }
+});
+render();
+</script>
+</body>
+</html>

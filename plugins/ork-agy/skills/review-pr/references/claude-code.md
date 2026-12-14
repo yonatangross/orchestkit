@@ -8,7 +8,7 @@ They use `${CLAUDE_PLUGIN_ROOT}/hooks/bin/run-hook.mjs` and are ignored by pi.
 Session chain files live at `.claude/chain/` (state.json, decisions.json, capabilities.json).
 Other hosts should persist equivalent run state in their own session store.
 
-Agent spawn form, when used: `Agent(ork:...)` is Claude Code. Portable body text uses the skill name.
+Reviewers: every reviewer, refuter and checker is the read-only `ork:review-reader` agent type, started by the review workflows only (no Agent tool or Agent Teams mode). Portable body text uses the skill name.
 
 Lines that still mention a Claude-only path in the body:
 

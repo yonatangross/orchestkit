@@ -81,6 +81,7 @@ export const LIBRARY_HOSTS: Record<"claude" | "cursor" | "codex" | "devin" | "op
       "product-strategist",
       "python-performance-engineer",
       "release-engineer",
+      "review-reader",
       "security-auditor",
       "system-design-reviewer",
       "test-generator",
@@ -173,6 +174,7 @@ export const LIBRARY_HOSTS: Record<"claude" | "cursor" | "codex" | "devin" | "op
       "product-strategist",
       "python-performance-engineer",
       "release-engineer",
+      "review-reader",
       "security-auditor",
       "system-design-reviewer",
       "test-generator",
@@ -340,6 +342,7 @@ export const LIBRARY_HOSTS: Record<"claude" | "cursor" | "codex" | "devin" | "op
       "product-strategist",
       "python-performance-engineer",
       "release-engineer",
+      "review-reader",
       "security-auditor",
       "system-design-reviewer",
       "test-generator",
@@ -372,7 +375,7 @@ export const LIBRARY_STATIONS: LibraryStation[] = [
     "label": "Build",
     "line": "Agents work in parallel, each with the pattern skills it loads.",
     "skills": 6,
-    "agents": 12,
+    "agents": 13,
     "hooks": 0
   },
   {
@@ -410,9 +413,9 @@ export const LIBRARY_STATIONS: LibraryStation[] = [
 ];
 
 export const LIBRARY_COUNTS: LibraryCounts = {
-  "items": 72,
+  "items": 73,
   "skills": 35,
-  "agents": 29,
+  "agents": 30,
   "hooks": 8,
   "skillScopedHooks": 2,
   "skillsWithHooks": 1
@@ -1165,6 +1168,21 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
       "semver"
     ],
     "model": "haiku"
+  },
+  {
+    "id": "agent:review-reader",
+    "kind": "agent",
+    "name": "review-reader",
+    "station": "build",
+    "description": "Read-only reviewer for /ork:review-pr: reads the staged diff and CI evidence files and the repo with Read, Grep and Glob, runs nothing. Use only through the review workflows.",
+    "keywords": [
+      "review",
+      "read-only",
+      "diff",
+      "code review",
+      "pull request"
+    ],
+    "model": "inherit"
   },
   {
     "id": "agent:security-auditor",

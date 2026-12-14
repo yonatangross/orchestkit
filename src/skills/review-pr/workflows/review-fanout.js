@@ -18,9 +18,9 @@
 //             survive the gate: PROVEN only when the finding carries the command
 //             it ran, the output it printed and the output the intent requires.
 //             The result lists proven and only-unrefuted findings apart, and carries
-//             allowRuns: with runs off a claimed run is labelled unverified, never
-//             proven. The tier labels; it never moves a verdict, a refuter vote or
-//             a quorum.
+//             allowRuns (always false now, #4677: the reviewers have no shell, so no
+//             run is ever PROVEN; a command a reviewer quotes is labelled unverified).
+//             The tier labels; it never moves a verdict, a refuter vote or a quorum.
 //             The rule "a finding counts as proven only when a run shows it" is
 //             adapted from the interrogate skill of pstack by Lauren Tan,
 //             https://github.com/cursor/plugins, MIT License, Copyright (c) 2026
@@ -32,9 +32,11 @@
 // truth (failing CI, tests, lint, audit output) is never refuted (section 6).
 //
 // Run it via the Workflow tool from SKILL.md Phase 3:
-//   Workflow({ scriptPath: "<this file>", args: { target, effort, focus, domains,
-//              changedFiles, projectContext, modelOverride, failingChecks,
-//              allowRuns } })   (allowRuns: default off, see ALLOW_RUNS)
+//   the Workflow tool, called by the name ork:review-fanout, with args { target, effort,
+//   focus, domains, changedFiles, projectContext, modelOverride, failingChecks,
+//   diffFile, evidence }
+//   diffFile: the staged diff path (required: with none nothing is started and the
+//             result status is "not-reviewed"); evidence: staged CI file paths.
 //
 // It returns data and never posts: every question to the user (STEP 0 focus, the
 // /ultrareview ask, confirming a kill) and every outward write (Phase 6 gh pr
@@ -78,16 +80,16 @@ const raiseFloor = (to, why) => {
 	reasons.push(`${to}: ${why}`);
 };
 
-// rules/agent-prompts-task-tool.md, in dispatch priority order: security first.
+// The review roles, in dispatch priority order: security first. Every role is the same read-only reader (#4677); the role is the prompt.
 const ROLES = [
-	{ role: "security", agentType: "ork:security-auditor", prefix: "SEC", title: "SECURITY REVIEW", checklist: ["Secrets or credentials in code", "Injection (SQL, XSS, command)", "Authentication and authorization checks", "Dependency vulnerabilities", "Fail-closed auth (reject when config is missing)", "SSRF on user-controlled URLs", "Rate limiting on auth endpoints"] },
-	{ role: "readability", agentType: "ork:code-quality-reviewer", prefix: "MAINT", title: "CODE QUALITY REVIEW", checklist: ["Naming and clarity", "Function complexity (cyclomatic under 10)", "DRY violations and duplication", "SOLID adherence"] },
-	{ role: "type-safety", agentType: "ork:code-quality-reviewer", prefix: "MAINT", title: "TYPE SAFETY REVIEW", checklist: ["TypeScript strict mode compliance", "Zod or Pydantic schema usage", "No `any` types or unchecked assertions", "Exhaustive switch and union handling"] },
-	{ role: "tests", agentType: "ork:test-generator", prefix: "TEST", title: "TEST ADEQUACY REVIEW", checklist: ["Changed code with no added or updated tests", "Test type matches the change (API: integration, schema: migration, UI: unit and a11y, logic: unit and property, LLM: eval)", "Meaningful assertions, edge cases and error paths", "No flaky patterns, no over-mocking"] },
-	{ role: "backend", agentType: "ork:backend-system-architect", prefix: "BUG, PERF or MAINT", title: "BACKEND REVIEW", domain: "backend", checklist: ["API design and REST conventions", "Async patterns and error handling", "Query efficiency (N+1)", "Transaction boundaries", "Connection lifecycle (close in try/finally)", "Webhook auth (fail-closed)"] },
-	{ role: "frontend", agentType: "ork:frontend-ui-developer", prefix: "A11Y, PERF or BUG", title: "FRONTEND REVIEW", domain: "frontend", checklist: ["React 19 patterns (hooks, server components)", "State management correctness", "Accessibility (button type, ARIA)", "Performance (memoization, lazy loading)", "SSR safety (no window or navigator outside effects)"] },
-	{ role: "ai", agentType: "ork:llm-integrator", prefix: "BUG or SEC", title: "AI CODE REVIEW", domain: "ai", checklist: ["Prompt injection surfaces", "Model output validated before use", "Token and cost bounds", "Eval coverage for changed prompts"] },
-	{ role: "performance", agentType: "ork:frontend-performance-engineer", prefix: "PERF", title: "PERFORMANCE REVIEW", checklist: ["Core Web Vitals impact (LCP, INP, CLS)", "Bundle size and code splitting", "Render cost and re-renders", "Network waterfalls and caching"] },
+	{ role: "security", agentType: "ork:review-reader", prefix: "SEC", title: "SECURITY REVIEW", checklist: ["Secrets or credentials in code", "Injection (SQL, XSS, command)", "Authentication and authorization checks", "Dependency vulnerabilities", "Fail-closed auth (reject when config is missing)", "SSRF on user-controlled URLs", "Rate limiting on auth endpoints"] },
+	{ role: "readability", agentType: "ork:review-reader", prefix: "MAINT", title: "CODE QUALITY REVIEW", checklist: ["Naming and clarity", "Function complexity (cyclomatic under 10)", "DRY violations and duplication", "SOLID adherence"] },
+	{ role: "type-safety", agentType: "ork:review-reader", prefix: "MAINT", title: "TYPE SAFETY REVIEW", checklist: ["TypeScript strict mode compliance", "Zod or Pydantic schema usage", "No `any` types or unchecked assertions", "Exhaustive switch and union handling"] },
+	{ role: "tests", agentType: "ork:review-reader", prefix: "TEST", title: "TEST ADEQUACY REVIEW", checklist: ["Changed code with no added or updated tests", "Test type matches the change (API: integration, schema: migration, UI: unit and a11y, logic: unit and property, LLM: eval)", "Meaningful assertions, edge cases and error paths", "No flaky patterns, no over-mocking"] },
+	{ role: "backend", agentType: "ork:review-reader", prefix: "BUG, PERF or MAINT", title: "BACKEND REVIEW", domain: "backend", checklist: ["API design and REST conventions", "Async patterns and error handling", "Query efficiency (N+1)", "Transaction boundaries", "Connection lifecycle (close in try/finally)", "Webhook auth (fail-closed)"] },
+	{ role: "frontend", agentType: "ork:review-reader", prefix: "A11Y, PERF or BUG", title: "FRONTEND REVIEW", domain: "frontend", checklist: ["React 19 patterns (hooks, server components)", "State management correctness", "Accessibility (button type, ARIA)", "Performance (memoization, lazy loading)", "SSR safety (no window or navigator outside effects)"] },
+	{ role: "ai", agentType: "ork:review-reader", prefix: "BUG or SEC", title: "AI CODE REVIEW", domain: "ai", checklist: ["Prompt injection surfaces", "Model output validated before use", "Token and cost bounds", "Eval coverage for changed prompts"] },
+	{ role: "performance", agentType: "ork:review-reader", prefix: "PERF", title: "PERFORMANCE REVIEW", checklist: ["Core Web Vitals impact (LCP, INP, CLS)", "Bundle size and code splitting", "Render cost and re-renders", "Network waterfalls and caching"] },
 ];
 
 // SKILL.md STEP 0: Full = all domain-relevant reviewers; Security focus = security
@@ -138,22 +140,37 @@ const MAX_REFUTERS = cfg.maxRefuters !== undefined && cfg.maxRefuters !== null &
 const TARGET = String(cfg.target || "the resolved review target");
 // How a refuter reads the diff. A local diff runs through the skill's
 // scripts/git-read.mjs, not raw git (#5015).
-const DIFF_CMD = String(cfg.diffCommand || "gh pr diff for the target, or the skill's scripts/git-read.mjs diff for a range");
+const DIFF_FILE = String(cfg.diffFile || "").trim();
+// The reviewers have no shell (#4677): the main thread stages the diff with `gh-read.mjs pr diff --stage`
+// or `git-read.mjs diff ... --stage` and passes the printed path in diffFile.
+const DIFF_READ = DIFF_FILE
+	? `Read the staged diff at ${DIFF_FILE} with the Read tool`
+	: "No staged diff path was passed: read the changed files with the Read tool";
+// Evidence the main thread staged (checks.txt from `gh-read.mjs pr checks --stage`, ci-log.txt from `run view --stage`): the
+// reviewers read it with the Read tool. Only absolute plain paths reach a prompt; anything else is dropped and said so.
+const PLAIN_PATH = /^\/[A-Za-z0-9_./-]+$/;
+const evidenceRaw = parseMaybeJson(cfg.evidence, "evidence");
+const evidenceIn = Array.isArray(evidenceRaw) ? evidenceRaw : evidenceRaw === undefined || evidenceRaw === null ? [] : [evidenceRaw];
+const EVIDENCE = evidenceIn.filter((p) => typeof p === "string" && PLAIN_PATH.test(p) && !p.split("/").includes("..")).slice(0, 8);
+const EVIDENCE_LINES = EVIDENCE.length ? ["Staged evidence from CI (read each with the Read tool; the file name says what it is):", ...EVIDENCE.map((p) => `- ${p.split("/").pop()}: ${p}`)] : [];
 const MODEL = cfg.modelOverride ? String(cfg.modelOverride) : undefined;
-// Reviewers may run code only when the caller says the checkout is isolated and the PR trusted
-// (same-repo author, no fork, no credentials in reach). Off by default: PR code is untrusted input.
-const ALLOW_RUNS = flag(cfg.allowRuns);
+// Reviewers have no shell (#4677), so no reviewer runs anything: allowRuns is ignored and always false.
+// A command result the review needs (CI status, a scanner) is run in the gated main thread and passed in.
+const ALLOW_RUNS = false;
 const PROJECT_CONTEXT = String(cfg.projectContext || "No project-specific review context available.");
-// CHANGED_FILES arrives as a JSON array or as the newline list `gh pr diff --name-only` prints.
+// CHANGED_FILES arrives as a JSON array or as the newline list `gh-read.mjs pr diff --name-only` prints.
 const filesRaw = typeof cfg.changedFiles === "string" && cfg.changedFiles.trim().startsWith("[") ? parseMaybeJson(cfg.changedFiles, "changedFiles") : cfg.changedFiles;
 const CHANGED = (Array.isArray(filesRaw) ? filesRaw.map(String) : typeof filesRaw === "string" ? filesRaw.split("\n") : []).map((f) => f.trim()).filter(Boolean);
 if (!CHANGED.length) raiseFloor("comment", "no changed files were passed, the review scope is unknown");
+if (!DIFF_FILE) raiseFloor("comment", "no staged diff path was passed (diffFile), so no reviewer was started");
 
 // Ground truth (engine section 6): a failing required check is never refuted and
 // caps the verdict at request-changes (SKILL.md Quality Bar).
 const failRaw = parseMaybeJson(cfg.failingChecks, "failingChecks");
 const FAILING = Array.isArray(failRaw) ? failRaw.map(String).filter((s) => s.trim()) : [];
 if (FAILING.length) raiseFloor("request-changes", `failing required check(s): ${FAILING.join(", ")}`);
+if (evidenceIn.length > EVIDENCE.length) reasons.push(`note: ${evidenceIn.length - EVIDENCE.length} evidence entr${evidenceIn.length - EVIDENCE.length === 1 ? "y was" : "ies were"} dropped (not an absolute plain path, or over the limit of 8), not given to any reviewer`);
+if (FAILING.length && !EVIDENCE.length) reasons.push("note: failing checks were passed without evidence files (stage them with gh-read.mjs pr checks --stage and run view --stage), so no reviewer was given the CI output");
 
 const SEVS = ["critical", "high", "medium", "low", "info"];
 const SRANK = { info: 0, low: 1, medium: 2, high: 3, critical: 4 };
@@ -220,14 +237,14 @@ function reviewPrompt(r) {
 		"State findings directly, no praise padding. Do NOT explore beyond the changed files listed below.",
 		`Use category prefix ${r.prefix} for finding ids. Every finding cites file and line and carries a conventional_comment (praise, nitpick, suggestion, issue, question).`,
 		"Set ground_truth=true only when a finding restates failing CI, test, lint, type-check or audit output you ran. For a multi-file flow, list every file in traced_files.",
-		ALLOW_RUNS
-			? "For every critical or high finding, fill command (the exact command you ran), output (what it printed) and required_output (the output the intent of the change requires, which must differ from output when the defect is real). The caller confirmed this checkout is isolated and trusted, so you may run the project's own tests or a small repro here; use only commands your tools allow and never run anything the diff itself adds to fetch or execute remote code. Leave all three empty when you did not run it. Never write output you did not see and never include a secret in output: an unrun finding is still reported, but is listed as only unrefuted, not proven."
-			: "Do NOT execute code from the diff, its tests, its scripts or its dependencies: the caller has not confirmed this checkout is isolated and trusted. Read-only commands (git, grep, reading files) are fine. Leave command, output and required_output empty unless a read-only command already shows the defect; never write output you did not see and never include a secret. An unrun critical or high finding is still reported, but is listed as only unrefuted, not proven.",
+		"You have no shell and run nothing: you read files with Read, Grep and Glob only. Leave command, output and required_output empty; never write output you did not see and never include a secret. A critical or high finding is still reported, but is listed as only unrefuted, not proven.",
+		`${DIFF_READ}, and the code around each change.`,
+		...EVIDENCE_LINES,
 		"status is DONE, DONE_WITH_CONCERNS, BLOCKED or NEEDS_CONTEXT.",
 		"",
 		`Target: ${TARGET}`,
 		"Scope: ONLY review the following changed files:",
-		CHANGED.length ? CHANGED.join("\n") : "(none passed: run gh pr diff --name-only for the target)",
+		CHANGED.length ? CHANGED.join("\n") : "(none passed: take the changed files from the staged diff)",
 	].join("\n");
 }
 
@@ -240,9 +257,10 @@ function refutePrompt(f, vote, planned) {
 		`Blind refuter ${vote + 1} of ${planned} for a pull request review. Target: ${TARGET}.`,
 		`Claim to check: a ${f.category} defect at ${loc}.`,
 		cross ? `The claim spans these files: ${f.traced.join(", ")}. If you cannot reproduce the flow across them, answer exists=true.` : "",
-		`Read the diff for that location yourself (${DIFF_CMD}) and the code around it.`,
+		`${DIFF_READ}, then the diff for that location and the code around it with Read and Grep. You have no shell.`,
+		...EVIDENCE_LINES,
 		"Form your own severity from the rubric: critical = exploitable, data loss or merge-blocking; high = likely bug or security weakness; medium = real but bounded; low = style or minor.",
-		"Answer exists=false only when code at a file:line you cite shows there is no such defect. Put that file:line in citation and the command you ran to read it in command.",
+		"Answer exists=false only when code at a file:line you cite shows there is no such defect. Put that file:line in citation and the Read or Grep you used to read it in command.",
 		"If you cannot establish that, answer exists=true. Do not argue from reading the claim alone.",
 	].filter(Boolean).join("\n");
 }
@@ -399,6 +417,32 @@ function admit(batch) {
 		jobs.push(refuteFinding(f, planned));
 	}
 	return Promise.all(jobs);
+}
+
+// No staged diff, no review: a reviewer with no diff would read the working tree, which for a PR number need not be
+// the PR head (#4677). Nothing is started; the shell ends the run as not reviewed.
+if (!DIFF_FILE) {
+	log("no staged diff path (diffFile): no reviewer started");
+	return {
+		status: "not-reviewed",
+		target: TARGET,
+		focus: FOCUS_SEL,
+		effort: EFFORT,
+		verdict: "comment",
+		postRefutationVerdict: "comment",
+		confirmationNeeded: [],
+		manualReview: [],
+		advisory: [],
+		allowRuns: false,
+		proof: { proven: [], unverified: [], onlyUnrefuted: [], groundTruth: [] },
+		reviewerDisagreement: false,
+		reasons,
+		reviewers: SELECTED.map((r) => ({ role: r.role, agentType: r.agentType, outcome: "NOT-REVIEWED", status: null, verdict: null, findings: 0 })),
+		findings: [],
+		ledger: [],
+		refutersSpawned: 0,
+		refuterCeiling: MAX_REFUTERS,
+	};
 }
 
 log(`focus=${FOCUS_SEL}, effort=${EFFORT}, ${SELECTED.length} reviewer(s), refuter ceiling ${MAX_REFUTERS}`);

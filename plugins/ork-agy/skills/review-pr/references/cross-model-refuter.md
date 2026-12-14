@@ -1,6 +1,8 @@
 # Cross-Model Adversarial Refuter (provenance + cost gate)
 
-Operational doc for the optional **cross-model** lane of the adversarial-refutation engine, used by `review-pr` (Phase 4.5) and `assess` (Phase 2.5). Loads on top of the engine (`${CLAUDE_PLUGIN_ROOT}/shared/rules/adversarial-refutation.md`) and the skill's bindings adapter — this file only adds the alternate-model wiring.
+This guide covers the optional cross-model refuter for `assess` (Phase 2.5). Read it alongside the shared engine at `${CLAUDE_PLUGIN_ROOT}/shared/rules/adversarial-refutation.md` and the skill's bindings.
+
+> **Not run by `/ork:review-pr`.** Its transport is a shell command the user configured (`ORK_ALT_MODEL_CMD`), which review-pr's gated Bash allowlist denies, and the review workflow cannot shell out; review-pr has no Agent tool mode to run it in. It stays documented for `assess` (Phase 2.5).
 
 > Pseudocode below is **illustrative prompt-doc**, not a real API — function names (`build_neutral_claim()`, `run()`, etc.) name the steps Claude performs, not symbols to import.
 
@@ -106,7 +108,7 @@ A cross-model vote that fails to parse, times out, or returns no citation → tr
 
 ## Scope (v1)
 
-The engine has two consumers: `assess` and `review-pr`. v1 wires the cross-model lane into **review-pr** (Phase 4.5) and **assess** (Phase 2.5).
+Both skills use the shared engine. Only `assess` can invoke the alternate model. Phase 4.5 of `review-pr` uses the read-only reviewer in the review workflow.
 
 ## Anti-gaming guardrail
 

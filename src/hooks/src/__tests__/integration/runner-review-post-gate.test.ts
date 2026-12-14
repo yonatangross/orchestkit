@@ -32,6 +32,7 @@ const TEST_ENTRY = join(REPO_ROOT, 'tests', 'hooks', 'run-hook-with-dist.mjs');
 const PLUGIN_ROOT = join(REPO_ROOT, 'src');
 const GUARD = `node ${PLUGIN_ROOT}/skills/review-pr/scripts/post-review.mjs --pr 4668 --event comment --body-file /tmp/r.md`;
 const GIT_READ = `node ${PLUGIN_ROOT}/skills/review-pr/scripts/git-read.mjs`;
+const GH_READ = `node ${PLUGIN_ROOT}/skills/review-pr/scripts/gh-read.mjs`;
 const TOOL = 'toolu_gate_test';
 const CONCURRENCY = 8;
 
@@ -106,7 +107,7 @@ function gate(c: Call): Promise<Verdict> {
     PATH: '/usr/bin:/bin',
     ...c.env,
   };
-  for (const k of ['CLAUDE_SESSION_ID', 'CLAUDE_CONFIG_DIR', 'GIT_CONFIG_GLOBAL', 'GIT_CONFIG_SYSTEM', 'GH_CONFIG_DIR', 'ZDOTDIR', 'BASH_ENV', 'ENV', 'PYTHONPATH', 'XDG_CONFIG_HOME', 'XDG_DATA_HOME', 'XDG_STATE_HOME', 'CDPATH']) {
+  for (const k of ['CLAUDE_SESSION_ID', 'CLAUDE_CONFIG_DIR', 'GIT_CONFIG_GLOBAL', 'GIT_CONFIG_SYSTEM', 'GH_CONFIG_DIR', 'GH_TOKEN', 'GITHUB_TOKEN', 'GH_ENTERPRISE_TOKEN', 'GITHUB_ENTERPRISE_TOKEN', 'ZDOTDIR', 'BASH_ENV', 'ENV', 'PYTHONPATH', 'XDG_CONFIG_HOME', 'XDG_DATA_HOME', 'XDG_STATE_HOME', 'CDPATH']) {
     if (!(c.env && k in c.env)) delete env[k];
   }
   const tool = c.tool ?? 'Bash';
@@ -227,9 +228,9 @@ describe('review-post-gate through the real runner', { timeout: 280_000 }, () =>
     await expectVerdicts(RAW_WRITE_COMMANDS.map((command) => ({ name: command, call: { command, transcript: t }, deny: true })));
   });
 
-  it('passes the read-only gh and git commands, so the denies are not a gate that denies everything', async () => {
+  it('denies raw gh reads and passes pinned reads in a clean session', async () => {
     const t = transcript([typed('4668')]);
-    const reads = [
+    const raw = [
       'gh pr view 4668 --json title,body',
       'gh pr diff 4668',
       'gh pr checks 4668',
@@ -237,9 +238,26 @@ describe('review-post-gate through the real runner', { timeout: 280_000 }, () =>
       'gh api repos/o/r/pulls/4668/reviews --paginate',
       'gh api -X GET repos/o/r/pulls/4668',
       'gh -R o/r pr view 4668',
+    ];
+    await expectVerdicts(raw.map((command) => ({ name: command, call: { command, transcript: t }, deny: true })));
+    const reads = [
+      `${GH_READ} pr view 4668 --json title,body`,
+      `${GH_READ} pr diff 4668 --stage`,
+      `${GH_READ} pr checks 4668 --stage`,
       `${GIT_READ} log --oneline -3`,
     ];
     await expectVerdicts(reads.map((command) => ({ name: command, call: { command, transcript: t }, deny: false })));
+  });
+
+  it('checks the runner environment before reading or starting a review workflow', async () => {
+    const t = transcript([typed('4668')]);
+    const workflow = { tool: 'Workflow', toolInput: { name: 'ork:review-fanout' }, transcript: t };
+    const env = { GH_TOKEN: 'fixture' };
+    await expectVerdicts([
+      { name: 'clean workflow', call: workflow, deny: false },
+      { name: 'credential on workflow', call: { ...workflow, env }, deny: true, reason: /GH_TOKEN is set/ },
+      { name: 'credential on read', call: { command: `${GH_READ} pr view 4668`, transcript: t, env }, deny: true, reason: /GH_TOKEN is set/ },
+    ]);
   });
 
   it('posts only as the user typed it: the --post opt-in matrix on the call chain', async () => {

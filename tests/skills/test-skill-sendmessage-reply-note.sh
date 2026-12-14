@@ -31,6 +31,12 @@ PASS_COUNT=0
 FAIL_COUNT=0
 CHECKED=0
 
+# A skill that names SendMessage only to REFUSE it. review-pr's frontmatter hook matcher has to name
+# SendMessage so the post gate sees the call, and the gate refuses it always (#4677): the skill never
+# sends or receives a message, so the two delivery facts below do not apply to it. The exemption holds
+# only while the skill does not GRANT the tool (allowed-tools), which is the gap this test exists for.
+REFUSED_ONLY="review-pr"
+
 echo "=== Skill SendMessage reply-note test (#3772, #3773) ==="
 echo "Skills dir: $SKILLS_DIR"
 echo ""
@@ -40,6 +46,16 @@ for skill_file in "$SKILLS_DIR"/*/SKILL.md; do
   CHECKED=$((CHECKED + 1))
   name=$(basename "$(dirname "$skill_file")")
   failed=0
+  if [[ " $REFUSED_ONLY " == *" $name "* ]]; then
+    if grep -E '^allowed-tools:' "$skill_file" | grep -q "SendMessage"; then
+      printf "${RED}FAIL${NC}: %s is exempt as refusing SendMessage only, but its allowed-tools grants it\n" "$name"
+      FAIL_COUNT=$((FAIL_COUNT + 1))
+    else
+      PASS_COUNT=$((PASS_COUNT + 1))
+      printf "${GREEN}PASS${NC}: %s names SendMessage only to refuse it (exempt, allowed-tools does not grant it)\n" "$name"
+    fi
+    continue
+  fi
   if ! grep -q "Cross-session replies land in the parent (CC 2.1.248)" "$skill_file"; then
     printf "${RED}FAIL${NC}: %s mentions SendMessage but never states that a subagent's cross-session reply lands in the parent session (#3772)\n" "$name"
     failed=1

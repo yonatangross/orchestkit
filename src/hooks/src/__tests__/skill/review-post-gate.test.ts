@@ -3,20 +3,19 @@
  *
  * The opt-in is read from the transcript: the /ork:review-pr command entry
  * that is the nearest human turn on the parentUuid chain of the assistant
- * entry holding THIS tool call. Nothing here reads gh auth, so every case
- * holds with a full gh login.
+ * entry holding THIS tool call. The default fixture has a clean gh environment.
  *
- * Fails on main: src/hooks/src/skill/review-post-gate.ts does not exist.
  * Cases marked (bce3afb6) fail on that head: the HOLDs 6059089895 (Codex)
  * and 6059108928 (reviewer-estate-72).
  */
 
+import { load } from 'js-yaml';
 import { describe, test, expect, beforeAll, afterAll, beforeEach, afterEach, vi } from 'vitest';
-import { linkSync, mkdirSync, mkdtempSync, readdirSync, realpathSync, rmSync, statSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs';
+import { linkSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import type { HookInput } from '../../types.js';
-import { reviewPostGate, isRawPost, readOptIn, resolveCommand, commandPaths, envConfigDirs, rawWriteReason, allowlistReason, gitConfigPrograms } from '../../skill/review-post-gate.js';
+import { reviewPostGate, isRawPost, readOptIn, resolveCommand, commandPaths, envConfigDirs, rawWriteReason, allowlistReason, gitConfigPrograms, GH_READ_FLAGS, GH_READ_TARGETS, ghCredentialFrom } from '../../skill/review-post-gate.js';
 import { execFileSync } from 'node:child_process';
 import { createTestContext } from '../fixtures/test-context.js';
 import { RAW_WRITE_COMMANDS } from '../fixtures/review-gate-raw-writes.js';
@@ -44,7 +43,7 @@ const savedXdg = process.env.XDG_CONFIG_HOME;
 // The default deps read these from the runner's env; each test starts with
 // none set and a fixed PATH, so a runner value cannot change a verdict
 // (product-10 at 789ed83e).
-const PINNED = ['GIT_CONFIG_GLOBAL', 'GIT_CONFIG_SYSTEM', 'GH_CONFIG_DIR', 'ZDOTDIR', 'BASH_ENV', 'ENV', 'PYTHONPATH', 'XDG_DATA_HOME', 'XDG_STATE_HOME', 'PATH', 'CLAUDE_JOB_DIR'] as const;
+const PINNED = ['GH_TOKEN', 'GITHUB_TOKEN', 'GH_ENTERPRISE_TOKEN', 'GITHUB_ENTERPRISE_TOKEN', 'GIT_CONFIG_GLOBAL', 'GIT_CONFIG_SYSTEM', 'GH_CONFIG_DIR', 'ZDOTDIR', 'BASH_ENV', 'ENV', 'PYTHONPATH', 'XDG_DATA_HOME', 'XDG_STATE_HOME', 'PATH', 'CLAUDE_JOB_DIR'] as const;
 const savedPinned = Object.fromEntries(PINNED.map((k) => [k, process.env[k]]));
 beforeEach(() => {
   for (const k of PINNED) delete process.env[k];
@@ -121,6 +120,9 @@ const GUARD = 'node /test/plugin-root/skills/review-pr/scripts/post-review.mjs -
 const NONE = { post: false, postVerdict: false, prs: [] };
 // The git read wrapper by its pinned path (#5015): raw git denies while the skill runs.
 const GR = 'node /test/plugin-root/skills/review-pr/scripts/git-read.mjs';
+// The gh read wrapper by its pinned path (#4677): raw gh denies while the skill runs.
+const GHR = 'node /test/plugin-root/skills/review-pr/scripts/gh-read.mjs';
+const reasonOf = (r: unknown): string => (r as { hookSpecificOutput?: { permissionDecisionReason?: string } }).hookSpecificOutput?.permissionDecisionReason ?? '';
 
 describe('raw writes are always denied, even with the full opt-in', () => {
   const raw = RAW_WRITE_COMMANDS;
@@ -139,13 +141,9 @@ describe('raw writes are always denied, even with the full opt-in', () => {
 
 describe('reads are allowed', () => {
   const reads = [
-    'gh pr view 4668 --json title,body',
-    'gh pr diff 4668',
-    'gh pr checks 4668',
-    'gh api repos/o/r/pulls/4668/comments',
-    'gh api repos/o/r/pulls/4668/reviews --paginate',
-    'gh api -X GET repos/o/r/pulls/4668',
-    'gh -R o/r pr view 4668',
+    `${GHR} pr view 4668 --json title,body`,
+    `${GHR} pr diff 4668`,
+    `${GHR} pr checks 4668`,
     `${GR} log --oneline -3`,
   ];
   for (const cmd of reads) {
@@ -343,7 +341,7 @@ describe('(HOLD 6064566045) MCP, Monitor, and reading the script', () => {
   });
   test('Monitor running a gh write is denied like Bash', () => {
     expect(denied(reviewPostGate(tool('Monitor', { command: 'gh pr review 4668 --approve -b ok', description: 'x' }), ctx))).toBe(true);
-    expect(denied(reviewPostGate(tool('Monitor', { command: 'gh pr diff 4668', description: 'x' }), ctx))).toBe(false);
+    expect(denied(reviewPostGate(tool('Monitor', { command: `${GHR} pr diff 4668`, description: 'x' }), ctx))).toBe(false);
   });
   test('reading the script is not a guard call', () => {
     for (const cmd of [
@@ -440,7 +438,8 @@ describe('(HOLD 6078202120) interpreter lists, false denies, opt-in anchor, pinn
   });
   test('graphql counts only as the gh api endpoint, not inside a path', () => {
     const t = transcript([typed('4668')]);
-    expect(denied(reviewPostGate(bash('gh api repos/o/r/contents/src/graphql/schema.ts', t), ctx))).toBe(false);
+    // Not a graphql deny: a path that holds the word is no endpoint. It is still raw gh (#4677).
+    expect(reasonOf(reviewPostGate(bash('gh api repos/o/r/contents/src/graphql/schema.ts', t), ctx))).toContain('gh-read.mjs');
     for (const cmd of ['gh api graphql', 'gh api /graphql', "gh api -H 'Accept: x' graphql", '$G api graphql']) {
       expect(isRawPost(cmd)).toBe(true);
     }
@@ -524,7 +523,7 @@ describe('(HOLD 6078660476) git grep pager flags, one interpreter rule, fail-clo
     expect(denied(reviewPostGate(w('/tmp/x/post-review.mjs'), ctx))).toBe(true);
     expect(denied(reviewPostGate(w(join(dir, 'review.md')), ctx))).toBe(false);
   });
-  test('reads that ended a run: gh api GET with -f, release/workflow view, label list', () => {
+  test('(#4677) reads that ended a run before are raw gh now and deny: gh api GET with -f, release/workflow view, label list', () => {
     const t = transcript([typed('4668')]);
     for (const cmd of [
       'gh api -X GET search/issues -f q=repo:o/r',
@@ -533,7 +532,7 @@ describe('(HOLD 6078660476) git grep pager flags, one interpreter rule, fail-clo
       'gh workflow view ci.yml',
       'gh label list',
     ]) {
-      expect(denied(reviewPostGate(bash(cmd, t), ctx))).toBe(false);
+      expect(denied(reviewPostGate(bash(cmd, t), ctx)), cmd).toBe(true);
     }
     for (const cmd of ['gh api search/issues -f q=x', 'gh api -X GET repos/o/r/issues --input b.json', 'gh api -X GET -X POST repos/o/r/issues -f t=x']) {
       expect(isRawPost(cmd)).toBe(true);
@@ -1050,11 +1049,10 @@ describe('(XREVIEW HOLD 6084214694) an interpreter that can run a command denies
 describe('(HOLD 6084435284) M1: a glob counts only in an unquoted word that can name a path', () => {
   test('control: quoted jq filters that start with . and hold [ pass', () => {
     for (const cmd of [
-      `gh pr view 4668 --json files --jq '.files[].path'`,
+      `${GHR} pr view 4668 --json files`,
       `jq -r '.[].filename' /tmp/files.json`,
       `jq '.items[]' /tmp/x.json`,
-      `gh api repos/o/r/pulls/4668/files --jq ".[].filename"`,
-      `gh pr checks 4668 --json name --jq '.[] | .name'`,
+      `${GHR} pr checks 4668 --json name`,
     ]) {
       expect(denied(reviewPostGate(bash(cmd, transcript([typed('4668')])), ctx)), cmd).toBe(false);
     }
@@ -1262,11 +1260,9 @@ describe('(HOLD 6085798647) ALLOWLIST: a Bash call passes only as simple read-on
   });
   test('control: the read-only set passes, and the skill scripts by their pinned path', () => {
     for (const cmd of [
-      'gh pr view 4668 --json title,body',
-      'gh pr diff 4668 | head -200',
-      "gh pr checks 4668 --json name --jq '.[] | .name'",
-      "gh api repos/o/r/pulls/4668/files --paginate --jq '.[].filename'",
-      'gh repo view --json defaultBranchRef',
+      `${GHR} pr view 4668 --json title,body`,
+      `${GHR} pr checks 4668 --json name`,
+      `${GHR} repo view --json defaultBranchRef`,
       `${GR} log --oneline -5`,
       `${GR} diff main...HEAD -- src/x.ts`,
       `${GR} rev-parse --show-toplevel`,
@@ -1400,22 +1396,20 @@ describe('(HOLD 6086210644, 6086313182) every flag of an allowed command is on t
       `${GR} diff --stat --name-only main...HEAD -- src`,
       `${GR} show --stat HEAD`,
       `${GR} blame -L 10 src/x.ts`,
-      'gh pr view 4668 --json baseRefName --jq .baseRefName',
-      'gh pr diff 4668 --name-only',
-      'gh pr checks 4668 --watch 2>&1',
-      'gh pr list --state open --limit 5 --json number',
-      'gh -R o/r pr view 4668',
-      'gh api repos/o/r/pulls/4668/files --paginate -q .[].filename',
+      `${GHR} pr view 4668 --json baseRefName`,
+      `${GHR} pr diff 4668 --name-only`,
+      `${GHR} pr checks 4668`,
+      `${GHR} pr list --state open --limit 5 --json number`,
     ]) {
       expect(at(cmd), cmd).toBe(false);
     }
   });
   test('Phase 4 reads CI as ground truth: the CI reads pass, local test runs deny', () => {
     for (const cmd of [
-      'gh pr checks 4668',
-      'gh pr checks 4668 --required',
-      'gh run view 123 --log-failed',
-      'gh pr view 4668 --json statusCheckRollup',
+      `${GHR} pr checks 4668`,
+      `${GHR} pr checks 4668 --required`,
+      `${GHR} run view 123 --log-failed`,
+      `${GHR} pr view 4668 --json statusCheckRollup`,
     ]) {
       expect(at(cmd), cmd).toBe(false);
     }
@@ -1489,7 +1483,7 @@ describe('(HOLD 6087117284) script arguments, jq input, unquoted $NAME, link the
     for (const cmd of ['jq -nr env.GH_TOKEN', 'jq -n env', 'jq -nr "$ENV.GH_TOKEN"', "jq '$ENV' f.json", "jq 'env | keys' f.json", "jq '$ ENV.X' f.json", 'jq -r env.GH_TOKEN f.json', "jq 'import \"x\" as $d; $d' f.json", "jq 'include \"x\"; .' f.json", 'gh api repos/o/r --jq env.GH_TOKEN', "gh pr view 4668 --json title -q '$ENV.GH_TOKEN'"]) {
       expect(at(cmd), cmd).toBe(true);
     }
-    for (const cmd of ["jq -r '.files[].path' f.json", "gh pr view 4668 --json title | jq -r '.title'", "gh api repos/o/r --jq '.environment'"]) {
+    for (const cmd of ["jq -r '.files[].path' f.json"]) {
       expect(at(cmd), cmd).toBe(false);
     }
   });
@@ -1497,7 +1491,7 @@ describe('(HOLD 6087117284) script arguments, jq input, unquoted $NAME, link the
     for (const cmd of ['gh api repos/a/b/issues/1/comments $X', 'git log $X', 'rg $X src', 'cat $F', 'gh pr view $PR_NUMBER']) {
       expect(at(cmd), cmd).toBe(true);
     }
-    expect(at('gh pr view 4668')).toBe(false);
+    expect(at(`${GHR} pr view 4668`)).toBe(false);
   });
   test('realPath resolves a link before a .. after it, as the kernel does', () => {
     const home = mkdtempSync(join(tmpdir(), 'review-post-gate-home-'));
@@ -1523,7 +1517,8 @@ describe('(own check at c91d5000) a flag value is read the way the parser reads 
     for (const cmd of ['gh api repos/o/r -iq env.GH_TOKEN', 'gh api repos/o/r -iqenv.GH_TOKEN', 'gh api repos/o/r --jq=env.GH_TOKEN', "gh pr view 4668 --json title -q '$ENV.X'"]) {
       expect(at(cmd), cmd).toBe(true);
     }
-    expect(at("gh api repos/o/r -iq '.name'")).toBe(false);
+    // A clean raw gh -q is refused as raw gh now (#4677), not for its program.
+    expect(reasonOf(reviewPostGate(bash("gh api repos/o/r -iq '.name'", transcript([typed('4668')])), ctx))).toContain('gh-read.mjs');
   });
   test('a jq program after -- is checked', () => {
     expect(at('jq -- env f.json')).toBe(true);
@@ -1566,7 +1561,7 @@ describe('(HOLD 6088683660, codex24 6088466165) link payloads, variables that st
     for (const cmd of ['jq "$XREVIEW_PROGRAM" f.json', 'jq -- "$XREVIEW_PROGRAM" f.json', 'gh api repos/o/r "$XREVIEW_METHOD"', 'gh api -- "$XREVIEW_ENDPOINT"', 'gh pr view "$PR"', 'rg "$X" src', 'grep "$X" f.json', 'git log "$X"', 'head "$N" f.json']) {
       expect(at(cmd), cmd).toBe(true);
     }
-    for (const cmd of ['rg -- "$X" src', 'grep -- "$X" f.json', "jq -r '.title' f.json", 'gh pr view 4668']) {
+    for (const cmd of ['rg -- "$X" src', 'grep -- "$X" f.json', "jq -r '.title' f.json", `${GHR} pr view 4668`]) {
       expect(at(cmd), cmd).toBe(false);
     }
   });
@@ -1793,7 +1788,8 @@ describe('(HOLD 6095191454) config that runs a command is not writable; git path
       expect(at(cmd), cmd).toBe(true);
     }
     // The --standards pass reads the default-branch rules with a GET instead.
-    expect(at('gh api repos/o/r/contents/.github/review-standards.md?ref=main --jq .content')).toBe(false);
+    // The model no longer runs gh api (#4677): collect-rules.mjs reads the standards file itself.
+    expect(at('gh api repos/o/r/contents/.github/review-standards.md?ref=main --jq .content')).toBe(true);
     const collect = `node /test/plugin-root/skills/review-pr/scripts/collect-rules.mjs --repo ${ROOT} --standards --default-branch main`;
     expect(at(`${collect} --github-repo o/r`)).toBe(false);
     for (const bad of ['o/../r', 'o', '-x/r']) expect(at(`${collect} --github-repo ${bad}`), bad).toBe(true);
@@ -2580,9 +2576,412 @@ describe('(product-11 HOLD 6099624377) gh api method and fields from parsed word
       expect(rawWriteReason(cmd), `raw: ${cmd}`).not.toBeNull();
     }
   });
-  test('control: a real GET with fields still passes both layers', () => {
+  test('control: a real GET with fields is not a write, but raw gh is refused by the allowlist (#4677)', () => {
     const cmd = 'gh api repos/o/r/issues/1/comments -X GET -f per_page=5';
-    expect(allowlistReason(cmd, actx)).toBeNull();
+    expect(allowlistReason(cmd, actx)).toContain('gh-read.mjs');
     expect(rawWriteReason(cmd)).toBeNull();
+  });
+});
+
+// #4677 layer 2: no raw gh while the skill runs. A raw gh call runs with the
+// operator's full login, so the gate refuses it whatever the verb, and the one
+// way to read GitHub is gh-read.mjs, pinned to the plugin's own copy like
+// git-read.mjs (#5015). gh-read.mjs runs gh with no login and a read token.
+describe('(#4677 layer 2) raw gh is denied, gh-read.mjs is pinned', () => {
+  const GH = GHR;
+  const run = (cmd: string, args = '4668') => reviewPostGate(bash(cmd, transcript([typed(args)])), ctx);
+
+  test('MUST: every raw gh read is denied, and the reason names gh-read.mjs (presence of the deny, not only absence of a run)', () => {
+    for (const cmd of [
+      'gh pr view 4668 --json title,body',
+      'gh pr diff 4668',
+      'gh pr checks 4668',
+      'gh pr list --state open',
+      'gh run view 123 --log-failed',
+      'gh issue view 12',
+      'gh repo view',
+      'gh api repos/o/r/pulls/4668/comments',
+      'gh api -X GET repos/o/r/pulls/4668',
+      'gh -R o/r pr view 4668',
+      'gh auth status',
+      'gh search prs foo',
+    ]) {
+      const r = run(cmd);
+      expect(denied(r), cmd).toBe(true);
+      expect(reasonOf(r), cmd).toContain('gh-read.mjs');
+    }
+  });
+
+  test('MUST: --post typed by the user does not unlock a raw gh read', () => {
+    const r = run('gh pr view 4668', '4668 --post');
+    expect(denied(r)).toBe(true);
+    expect(reasonOf(r)).toContain('gh-read.mjs');
+  });
+
+  test('MUST: raw gh inside sh -c, a substitution, a pipe or a chain is still denied', () => {
+    for (const cmd of ['bash -c "gh pr view 4668"', 'echo $(gh pr view 4668)', 'gh pr view 4668 | head', `${GH} pr view 4668 && gh pr diff 4668`]) {
+      expect(denied(run(cmd)), cmd).toBe(true);
+    }
+  });
+
+  test('control: the pinned gh-read.mjs reads are allowed', () => {
+    for (const cmd of [
+      `${GH} pr view 4668 --json title,body`,
+      `${GH} pr view --json number`,
+      `${GH} pr diff 4668`,
+      `${GH} pr diff 4668 --name-only`,
+      `${GH} pr checks 4668 --required`,
+      `${GH} pr list --state open --limit 5`,
+      `${GH} run view 123 --log-failed`,
+      `${GH} run list --limit 5`,
+      `${GH} issue view 12`,
+      `${GH} repo view --json name`,
+    ]) {
+      expect(denied(run(cmd)), cmd).toBe(false);
+    }
+  });
+
+  test('MUST: gh-read.mjs outside the plugin root, or with no plugin root, is denied', () => {
+    for (const cmd of ['node /tmp/gh-read.mjs pr view 1', 'node /other-root/skills/review-pr/scripts/gh-read.mjs pr view 1', 'node ./gh-read.mjs pr view 1']) {
+      expect(denied(run(cmd)), cmd).toBe(true);
+    }
+    delete process.env.CLAUDE_PLUGIN_ROOT;
+    expect(denied(reviewPostGate(bash(`${GH} pr view 1`, transcript([typed('4668')])), createTestContext({ pluginRoot: '' }))), 'no plugin root').toBe(true);
+  });
+
+  test('MUST: a verb or flag off the wrapper list is denied', () => {
+    for (const cmd of [
+      `${GH} pr comment 1`,
+      `${GH} pr review 1 --approve`,
+      `${GH} pr merge 1`,
+      `${GH} issue create`,
+      `${GH} api repos/o/r`,
+      `${GH} auth status`,
+      `${GH} pr view 1 --web`,
+      `${GH} pr view 1 --json=title`,
+      `${GH} pr view 1 --repo o/r`,
+      `${GH} pr checks 1 --watch`,
+      `${GH} pr diff 1 --output x`,
+      `${GH} pr view 1 2`,
+      `${GH} pr checks`,
+    ]) {
+      expect(denied(run(cmd)), cmd).toBe(true);
+    }
+  });
+
+  test('MUST: the call is one plain command: no quote, variable, chain, redirect or leading assignment', () => {
+    for (const cmd of [
+      `${GH} pr view "4668"`,
+      `${GH} pr view $PR`,
+      `${GH} pr view 4668; id`,
+      `${GH} pr view 4668 | sh`,
+      `${GH} pr view 4668 > /tmp/x`,
+      `GH_TOKEN=x ${GH} pr view 4668`,
+      `${GH} pr view 4668 $(id)`,
+    ]) {
+      expect(denied(run(cmd)), cmd).toBe(true);
+    }
+  });
+
+  test('a plain gh-read.mjs call is not a write to the raw-write check (it names gh only as its file name)', () => {
+    expect(rawWriteReason(`${GH} pr view 4668`)).toBeNull();
+    expect(isRawPost(`${GH} pr view 4668`)).toBe(false);
+  });
+
+  test('the gate leaves post-review.mjs alone: the guard call still needs --post', () => {
+    expect(denied(run(GUARD))).toBe(true);
+    expect(denied(run(GUARD, '4668 --post'))).toBe(false);
+  });
+});
+
+// The gate's gh-read.mjs lists are a copy of the wrapper's own VERBS map, so
+// the claim "kept equal" is enforced here, not by the sentence that says it
+// (.claude/rules/parity-claims.md). A verb added to one side and not the other
+// fails a case below.
+describe('(#4677 layer 2) the gate lists equal the gh-read.mjs wrapper lists', () => {
+  type WrapperVerb = { none: string[]; arg: Record<string, string>; positional: number; min: number };
+  const loadWrapper = async (): Promise<Record<string, WrapperVerb>> => {
+    const file = join(dirname(new URL(import.meta.url).pathname), '../../../../skills/review-pr/scripts/gh-read.mjs');
+    const mod = (await import(/* @vite-ignore */ `file://${file}`)) as { VERBS: Record<string, WrapperVerb> };
+    return mod.VERBS;
+  };
+
+  test('the same verbs, the same flags, the same target counts', async () => {
+    const wrapper = await loadWrapper();
+    expect(Object.keys(wrapper).length, 'the wrapper list is not empty').toBeGreaterThan(0);
+    expect(Object.keys(GH_READ_FLAGS).sort()).toEqual(Object.keys(wrapper).sort());
+    expect(Object.keys(GH_READ_TARGETS).sort()).toEqual(Object.keys(wrapper).sort());
+    for (const [key, w] of Object.entries(wrapper)) {
+      expect([...GH_READ_FLAGS[key].longNone].sort(), `${key} flags without a value`).toEqual([...w.none].sort());
+      expect(GH_READ_FLAGS[key].longArg, `${key} flags with a value`).toEqual(w.arg);
+      expect(GH_READ_FLAGS[key].shortNone, `${key} has no short flag`).toBe('');
+      expect(Object.keys(GH_READ_FLAGS[key].shortArg), `${key} has no short flag with a value`).toEqual([]);
+      expect([...GH_READ_TARGETS[key]], `${key} target words`).toEqual([w.min, w.positional]);
+    }
+  });
+
+  test('every wrapper verb passes the whole gate as a plain call, and a verb off the list does not', async () => {
+    const wrapper = await loadWrapper();
+    const t = transcript([typed('4668')]);
+    for (const [key, w] of Object.entries(wrapper)) {
+      const target = w.positional > 0 ? ' 1' : '';
+      expect(denied(reviewPostGate(bash(`${GHR} ${key}${target}`, t), ctx)), key).toBe(false);
+    }
+    expect(denied(reviewPostGate(bash(`${GHR} release view v1`, t), ctx))).toBe(true);
+    expect(denied(reviewPostGate(bash(`${GHR} workflow list`, t), ctx))).toBe(true);
+  });
+});
+
+// #4677 (Codex HOLD on 8e347d1a): the ambient credential reaches the review before
+// gh-read.mjs is involved, and every reviewer the skill launches inherits the
+// session environment. A hook cannot strip a variable from the session, so the
+// gate refuses the run while the session carries one: the hook process has the
+// session's environment, so what it sees is what every descendant inherits.
+describe('(#4677 layer 2b) the session carries no gh credential', () => {
+  const base = { readOptIn, pluginRoot: () => '/test/plugin-root' };
+  const withCred = (reason: string | null) => ({ ...base, ghCredential: () => reason });
+  const run = (cmd: string, deps = withCred(null), args = '4668') => reviewPostGate(bash(cmd, transcript([typed(args)])), ctx, deps);
+
+  test('MUST: a session with a credential denies every Bash call, the reason names the variable and the clean launch, never a value', () => {
+    for (const cmd of ['ls', `${GR} log --oneline -3`, `${GHR} pr view 4668`, 'bash /test/plugin-root/skills/review-pr/scripts/resolve-target.sh HEAD']) {
+      const r = run(cmd, withCred('GH_TOKEN is set'));
+      expect(denied(r), cmd).toBe(true);
+      expect(reasonOf(r), cmd).toContain('GH_TOKEN is set');
+      expect(reasonOf(r), cmd).toContain('GH_CONFIG_DIR');
+      expect(reasonOf(r), cmd).toContain('env -u GH_TOKEN');
+      // a launcher nobody is pointed at is not a gate: the refusal names the plugin's own script
+      expect(reasonOf(r), cmd).toContain('/test/plugin-root/skills/review-pr/scripts/review-clean.sh');
+    }
+  });
+  test('MUST: --post typed by the user does not lift it, and Monitor is gated too', () => {
+    expect(denied(run(GUARD, withCred('GH_TOKEN is set'), '4668 --post'))).toBe(true);
+    const monitor = { ...bash('ls', transcript([typed('4668')])), tool_name: 'Monitor', tool_input: { command: 'ls', description: 'x' } } as HookInput;
+    expect(denied(reviewPostGate(monitor, ctx, withCred('GH_TOKEN is set')))).toBe(true);
+    expect(denied(reviewPostGate(monitor, ctx, withCred(null)))).toBe(false);
+  });
+  test('control: with no credential the same calls pass', () => {
+    for (const cmd of ['ls', `${GR} log --oneline -3`, `${GHR} pr view 4668`]) expect(denied(run(cmd)), cmd).toBe(false);
+  });
+
+  const none = { exists: () => false };
+  // The gate cannot see a child's tool calls. Check the session before starting it.
+  test('MUST: a spawn the skill allows (Agent, Task, Workflow, Skill) is still refused while the session carries a credential', () => {
+    // Agent and Task start a reader, Workflow and Skill start the review workflows
+    const OK: Record<string, Record<string, unknown>> = {
+      Agent: { subagent_type: 'ork:review-reader', prompt: 'review' },
+      Task: { subagent_type: 'ork:review-reader', prompt: 'review' },
+      Workflow: { name: 'ork:review-fanout', args: {} },
+      Skill: { skill: 'ork:review-fanout' },
+    };
+    for (const [name, tool_input] of Object.entries(OK)) {
+      const input = { ...bash('x', transcript([typed('4668')])), tool_name: name, tool_input } as HookInput;
+      const r = reviewPostGate(input, ctx, withCred('GH_TOKEN is set'));
+      expect(denied(r), name).toBe(true);
+      expect(reasonOf(r), name).toContain('GH_TOKEN is set');
+      expect(denied(reviewPostGate(input, ctx, withCred(null))), `${name} with no credential`).toBe(false);
+    }
+  });
+  test('wiring: every guarded tool reaches the blocking PreToolUse handler', () => {
+    const skill = readFileSync(join(dirname(new URL(import.meta.url).pathname), '../../../../skills/review-pr/SKILL.md'), 'utf8');
+    type Group = { matcher: string; hooks: { command: string; type: string; onFailure: string }[] };
+    const front = load(skill.split('\n---\n')[0].slice(4)) as { hooks: { PreToolUse: Group[] } };
+    const matchers = front.hooks.PreToolUse
+      .filter((group) => group.hooks.some((h) => h.type === 'command' && h.onFailure === 'block'
+        && h.command === '${CLAUDE_PLUGIN_ROOT}/hooks/bin/run-hook.mjs skill/review-post-gate'))
+      .map((group) => group.matcher);
+    expect(matchers.length, 'the skill registers matchers').toBeGreaterThan(0);
+    for (const tool of ['Bash', 'Monitor', 'Write', 'Edit', 'NotebookEdit', 'mcp__github__create_issue', 'Agent', 'Task', 'Workflow', 'Skill', 'SendMessage', 'TeamCreate', 'WebFetch', 'WebSearch']) {
+      expect(matchers.some((m) => new RegExp(`^(?:${m})$`).test(tool)), `no matcher reaches ${tool}`).toBe(true);
+    }
+  });
+  test('staging (--stage) passes the whole gate on both wrappers, and only where the wrapper takes it', () => {
+    expect(denied(run(`${GHR} pr diff 4668 --stage`))).toBe(false);
+    expect(denied(run(`${GR} diff main...HEAD --stage`))).toBe(false);
+    // the CI evidence the reviewers read (checks.txt, ci-log.txt) is staged the same way
+    expect(denied(run(`${GHR} pr checks 4668 --required --stage`))).toBe(false);
+    expect(denied(run(`${GHR} run view 123 --log-failed --stage`))).toBe(false);
+    expect(denied(run(`${GHR} pr list --stage`))).toBe(true);
+    expect(denied(run(`${GHR} pr view 4668 --stage`))).toBe(true);
+    expect(denied(run(`${GR} log --stage`))).toBe(true);
+  });
+  test('gh-read.mjs takes no bare - as a flag value (the wrapper refuses it, so the gate does too)', () => {
+    expect(denied(run(`${GHR} pr view 1 --json -`))).toBe(true);
+    expect(denied(run(`${GHR} pr view 1 --json title`))).toBe(false);
+  });
+
+  test('ghCredentialFrom: each credential variable denies, naming the variable and never its value', () => {
+    for (const name of ['GH_TOKEN', 'GITHUB_TOKEN', 'GH_ENTERPRISE_TOKEN', 'GITHUB_ENTERPRISE_TOKEN']) {
+      const why = ghCredentialFrom({ [name]: 'secret-value-123' }, none.exists);
+      expect(why, name).toContain(name);
+      expect(why, name).not.toContain('secret-value-123');
+    }
+    expect(ghCredentialFrom({ GH_TOKEN: '' }, none.exists), 'an empty variable is no credential').toBeNull();
+    expect(ghCredentialFrom({}, none.exists)).toBeNull();
+  });
+  test('ghCredentialFrom: a login in the effective gh config dir denies, an empty one does not', () => {
+    const has = (...files: string[]) => (p: string) => files.includes(p);
+    expect(ghCredentialFrom({ GH_CONFIG_DIR: '/c' }, has('/c/hosts.yml'))).toContain('/c/hosts.yml');
+    expect(ghCredentialFrom({ GH_CONFIG_DIR: '/c' }, has())).toBeNull();
+    // GH_CONFIG_DIR wins: a login at the default place does not count when it points elsewhere
+    expect(ghCredentialFrom({ GH_CONFIG_DIR: '/c', HOME: '/h' }, has('/h/.config/gh/hosts.yml'))).toBeNull();
+    expect(ghCredentialFrom({ HOME: '/h' }, has('/h/.config/gh/hosts.yml'))).toContain('/h/.config/gh/hosts.yml');
+    expect(ghCredentialFrom({ HOME: '/h', XDG_CONFIG_HOME: '/x' }, has('/x/gh/hosts.yml'))).toContain('/x/gh/hosts.yml');
+    expect(ghCredentialFrom({ HOME: '/h' }, has())).toBeNull();
+  });
+  test('the default dep reads the real environment', () => {
+    process.env.GH_TOKEN = 'secret-value-123';
+    const r = reviewPostGate(bash('ls', transcript([typed('4668')])), ctx);
+    expect(denied(r)).toBe(true);
+    expect(reasonOf(r)).not.toContain('secret-value-123');
+    delete process.env.GH_TOKEN;
+    expect(denied(reviewPostGate(bash('ls', transcript([typed('4668')])), ctx))).toBe(false);
+  });
+});
+
+// #4677 r4 (Opus M1, Codex M1): the spawn rules hold WITHOUT a visible credential, because the
+// keychain case is the one the credential check cannot see. While review-pr runs, the only agent an
+// Agent or Task call may start is ork:review-reader, TeamCreate and SendMessage are never allowed, a
+// Workflow call is one of the skill's two workflows by name or exact path (never an inline script),
+// and a Skill call is one of those two workflow skills.
+describe('(#4677 r4) spawns while review-pr runs: only the read-only reader', () => {
+  const clean = { readOptIn, pluginRoot: () => '/test/plugin-root', ghCredential: (): string | null => null };
+  const cred = { ...clean, ghCredential: () => 'GH_TOKEN is set' };
+  const spawn = (tool_name: string, tool_input: Record<string, unknown>, deps = clean) =>
+    reviewPostGate({ ...bash('x', transcript([typed('4668')])), tool_name, tool_input } as HookInput, ctx, deps);
+  const WF = '/test/plugin-root/skills/review-pr/workflows';
+
+  test('MUST: Agent and Task start ork:review-reader and nothing else, with no credential in sight', () => {
+    for (const name of ['Agent', 'Task']) {
+      expect(denied(spawn(name, { subagent_type: 'ork:review-reader', prompt: 'x' })), `${name} reader`).toBe(false);
+      for (const bad of ['ork:security-auditor', 'ork:code-quality-reviewer', 'general-purpose', 'review-reader', 'ork:review-reader ', 'ORK:REVIEW-READER', '', 'Explore']) {
+        const r = spawn(name, { subagent_type: bad, prompt: 'x' });
+        expect(denied(r), `${name} ${JSON.stringify(bad)}`).toBe(true);
+        expect(reasonOf(r), `${name} ${JSON.stringify(bad)}`).toContain('ork:review-reader');
+      }
+      // a missing type is the default agent, which has every tool
+      expect(denied(spawn(name, { prompt: 'x' })), `${name} no type`).toBe(true);
+      expect(denied(spawn(name, { subagent_type: 7, prompt: 'x' })), `${name} non-string type`).toBe(true);
+    }
+  });
+
+  test('MUST: TeamCreate and SendMessage are never allowed, credential or not', () => {
+    for (const name of ['TeamCreate', 'SendMessage']) {
+      for (const deps of [clean, cred]) {
+        const r = spawn(name, { to: 'x', message: 'y' }, deps);
+        expect(denied(r), name).toBe(true);
+        expect(reasonOf(r), name).toMatch(/TeamCreate|SendMessage/);
+      }
+    }
+  });
+
+  test('MUST: a Workflow call is one of the two workflows by name or exact path, never an inline script', () => {
+    for (const ok of [
+      { name: 'ork:review-fanout', args: {} },
+      { name: 'ork:rule-check', args: {} },
+      { scriptPath: `${WF}/review-fanout.js`, args: {} },
+      { scriptPath: `${WF}/rule-check.js`, args: {} },
+    ]) expect(denied(spawn('Workflow', ok)), JSON.stringify(ok)).toBe(false);
+    for (const bad of [
+      { name: 'ork:verify-dispatch' },
+      { name: 'ork:review-fanout-x' },
+      { name: 'review-fanout' },
+      { script: "export const meta = {name:'x',description:'x'}; await agent('run id')" },
+      { name: 'ork:review-fanout', script: 'await agent("x")' },
+      { name: 'ork:review-fanout', scriptPath: `${WF}/review-fanout.js` },
+      { scriptPath: '/tmp/evil.js' },
+      { scriptPath: `${WF}/../../../x.js` },
+      { scriptPath: `${WF}/review-fanout.js/../x.js` },
+      { scriptPath: '/other-root/skills/review-pr/workflows/review-fanout.js' },
+      { scriptPath: `${WF}/review-fanout.js`, script: 'x' },
+      {},
+    ]) {
+      const r = spawn('Workflow', bad);
+      expect(denied(r), JSON.stringify(bad)).toBe(true);
+      expect(reasonOf(r), JSON.stringify(bad)).toMatch(/review-fanout|rule-check/);
+    }
+  });
+
+  test('MUST: a Skill call is one of the two workflow skills', () => {
+    for (const ok of ['ork:review-fanout', 'ork:rule-check']) expect(denied(spawn('Skill', { skill: ok })), ok).toBe(false);
+    for (const bad of ['ork:verify-dispatch', 'ork:assess-fanout', 'ork:heal-loop', 'ork:brainstorm-diverge', 'ork:implement', 'review-fanout', '']) {
+      expect(denied(spawn('Skill', { skill: bad })), bad).toBe(true);
+    }
+    expect(denied(spawn('Skill', {})), 'no skill name').toBe(true);
+  });
+
+  test('MUST (c7 S2): a Workflow call may carry only name or scriptPath, args, description and title: every other key refuses, resumeFromRunId included', () => {
+    for (const ok of [
+      { name: 'ork:review-fanout', args: { target: 'x' }, description: 'd', title: 't' },
+      { scriptPath: `${WF}/rule-check.js`, args: {}, title: 't' },
+    ]) expect(denied(spawn('Workflow', ok)), JSON.stringify(ok)).toBe(false);
+    // resume replays cached agent() results of an earlier run, which may have been a different script
+    for (const bad of [
+      { name: 'ork:review-fanout', resumeFromRunId: 'wf_abc123' },
+      { name: 'ork:review-fanout', resumeFromRunId: '' },
+      { scriptPath: `${WF}/review-fanout.js`, resumeFromRunId: 'wf_abc123' },
+      { name: 'ork:review-fanout', foo: 1 },
+      { name: 'ork:review-fanout', isolation: 'remote' },
+      { name: 'ork:review-fanout', model: 'x' },
+    ]) {
+      const r = spawn('Workflow', bad);
+      expect(denied(r), JSON.stringify(bad)).toBe(true);
+      expect(reasonOf(r), JSON.stringify(bad)).toContain(Object.keys(bad).find((k) => !['name', 'scriptPath'].includes(k)) ?? '');
+    }
+  });
+
+  test('MUST (c7 N2): an Agent or Task call may not run remotely or join a team', () => {
+    for (const name of ['Agent', 'Task']) {
+      const base = { subagent_type: 'ork:review-reader', prompt: 'x' };
+      expect(denied(spawn(name, { ...base, isolation: 'worktree' })), `${name} worktree`).toBe(false);
+      expect(denied(spawn(name, { ...base, run_in_background: true })), `${name} background`).toBe(false);
+      for (const bad of [{ isolation: 'remote' }, { isolation: 'REMOTE' }, { isolation: 'anything-else' }, { team_name: 'x' }]) {
+        const r = spawn(name, { ...base, ...bad });
+        expect(denied(r), `${name} ${JSON.stringify(bad)}`).toBe(true);
+        expect(reasonOf(r), `${name} ${JSON.stringify(bad)}`).toMatch(/isolation|team/);
+      }
+    }
+  });
+
+  test('MUST (c7 S3): WebFetch and WebSearch are refused while review-pr runs, credential or not', () => {
+    for (const name of ['WebFetch', 'WebSearch']) {
+      for (const deps of [clean, cred]) {
+        const r = spawn(name, name === 'WebFetch' ? { url: 'https://example.invalid/x', prompt: 'y' } : { query: 'z' }, deps);
+        expect(denied(r), name).toBe(true);
+        expect(reasonOf(r), name).toContain(name);
+      }
+    }
+  });
+
+  test('the type rule comes first: a wrong type is refused for its type, a right type under a credential for the credential', () => {
+    expect(reasonOf(spawn('Agent', { subagent_type: 'ork:security-auditor' }, cred))).toContain('ork:review-reader');
+    expect(reasonOf(spawn('Agent', { subagent_type: 'ork:review-reader' }, cred))).toContain('GH_TOKEN is set');
+  });
+
+  test('other tools are untouched: Write, Read and MCP keep their own rules', () => {
+    expect(denied(reviewPostGate({ ...bash('x', transcript([typed('4668')])), tool_name: 'Read', tool_input: { file_path: '/x' } } as HookInput, ctx, clean))).toBe(false);
+  });
+});
+
+// The launcher and the gate must agree: the environment review-clean.sh gives claude is the
+// one the gate's precondition accepts, and the ambient one it refuses. The fake claude writes
+// the environment it really received, and ghCredentialFrom judges that file, not a copy of the rules.
+describe('(#4677) review-clean.sh gives claude an environment the gate accepts', () => {
+  const launcher = join(dirname(new URL(import.meta.url).pathname), '../../../../skills/review-pr/scripts/review-clean.sh');
+  const parse = (text: string): Record<string, string> => Object.fromEntries(text.split('\n').filter((l) => l.includes('=')).map((l) => [l.slice(0, l.indexOf('=')), l.slice(l.indexOf('=') + 1)]));
+
+  test('the gate refuses the ambient environment and accepts the one the launcher produces', () => {
+    mkdirSync(join(dir, 'bin'));
+    mkdirSync(join(dir, 'home', '.config', 'gh'), { recursive: true });
+    writeFileSync(join(dir, 'home', '.config', 'gh', 'hosts.yml'), 'github.com:\n  user: ambient-user\n');
+    const out = join(dir, 'claude-env.txt');
+    writeFileSync(join(dir, 'bin', 'claude'), `#!/bin/sh\nenv > "${out}"\n`, { mode: 0o755 });
+    const ambient = { PATH: `${join(dir, 'bin')}:/usr/bin:/bin`, HOME: join(dir, 'home'), GH_TOKEN: 'ambient-write-token', ORK_REVIEW_READ_TOKEN: 'read-only-token' };
+    const exists = (p: string) => linkCount(p) > 0;
+    // control: the ambient environment is refused, so a clean verdict below is not a blind check
+    expect(ghCredentialFrom(ambient, exists), 'the ambient environment').not.toBeNull();
+    execFileSync('bash', [launcher], { env: ambient });
+    const seen = parse(readFileSync(out, 'utf8'));
+    expect(seen.ORK_REVIEW_READ_TOKEN, 'the probe saw the launcher environment').toBe('read-only-token');
+    expect(ghCredentialFrom(seen, exists), 'the launcher environment').toBeNull();
   });
 });

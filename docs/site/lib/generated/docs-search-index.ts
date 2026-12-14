@@ -473,7 +473,7 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
   {
     "url": "/docs/reference/agents",
     "title": "OrchestKit Agents Reference",
-    "description": "Complete reference for all 29 OrchestKit agents: specialist subagents for code review, testing, security and architecture, with the tools each one uses."
+    "description": "Complete reference for all 30 OrchestKit agents: specialist subagents for code review, testing, security and architecture, with the tools each one uses."
   },
   {
     "url": "/docs/reference/agents/infrastructure-architect",
@@ -514,6 +514,11 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
     "url": "/docs/reference/agents/release-engineer",
     "title": "Release Engineer",
     "description": "Release and versioning specialist for GitHub releases, milestones, changelogs, semantic versioning and release automation. Needs a git repository cwd; spawn it from inside the target repo (it runs in its own worktree)"
+  },
+  {
+    "url": "/docs/reference/agents/review-reader",
+    "title": "Review Reader",
+    "description": "Read-only reviewer for /ork:review-pr: reads the staged diff and CI evidence files and the repo with Read, Grep and Glob, runs nothing. Use only through the review workflows"
   },
   {
     "url": "/docs/reference/agents/security-auditor",
@@ -919,16 +924,6 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
     "url": "/docs/reference/skills/review-pr",
     "title": "Review Pr",
     "description": "Reviews a PR, branch or diff range with parallel agents (quality, security, tests, architecture, performance) and gives an approve or request-changes verdict. Use before merging. Not for design scores (use assess)."
-  },
-  {
-    "url": "/docs/reference/skills/review-pr/references",
-    "title": "Review Pr: References",
-    "description": "12 references for the Review Pr skill: Adversarial Refutation; Claude Code; Cross Model Refuter; Git Read Wrapper; Memory Persistence; Orchestration Mode Selection; Progressive And Partial Results; Review Report Template; Review Template; Rule Check Mode; Task Metrics Template; Ultrareview Gate"
-  },
-  {
-    "url": "/docs/reference/skills/review-pr/rules",
-    "title": "Review Pr: Rules",
-    "description": "3 rules for the Review Pr skill: Agent Prompts: Agent Teams Mode; Agent Prompts: Agent Tool Mode; Configure an AI code review agent for prompt injection and token limit checks"
   },
   {
     "url": "/docs/reference/skills/security-patterns",
