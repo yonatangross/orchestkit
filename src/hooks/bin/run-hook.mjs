@@ -609,10 +609,22 @@ if (hookName === 'posttool/mcp-output-transform' &&
   // Drain without buffering or parsing the result. Even a stalled or broken
   // pipe gets the same replacement, before handler dispatch or telemetry.
   await new Promise((resolve) => {
-    const timeout = setTimeout(resolve, 100);
-    process.stdin.once('end', resolve);
-    process.stdin.once('error', resolve);
-    process.stdin.on('data', () => timeout.refresh());
+    // Continuous input must still leave time for the notice before the 5 s hook timeout.
+    const idle = setTimeout(finish, 100);
+    const deadline = setTimeout(finish, 1_000);
+    const onData = () => idle.refresh();
+    function finish() {
+      clearTimeout(idle);
+      clearTimeout(deadline);
+      process.stdin.off('data', onData);
+      process.stdin.off('end', finish);
+      process.stdin.off('error', finish);
+      process.stdin.pause();
+      resolve();
+    }
+    process.stdin.once('end', finish);
+    process.stdin.once('error', finish);
+    process.stdin.on('data', onData);
   });
   console.log(JSON.stringify({
     continue: true,

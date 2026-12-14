@@ -16,7 +16,8 @@
  */
 
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
+import { once } from 'node:events';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -48,7 +49,7 @@ function mkCase(): Case {
 type Json = Record<string, unknown>;
 type Hook = 'posttool/secret-handler' | 'posttool/mcp-output-transform';
 
-function run(c: Case, hook: Hook, input: Json, env: Record<string, string> = {}): Json {
+function runnerEnv(c: Case, env: Record<string, string>): NodeJS.ProcessEnv {
   const e: NodeJS.ProcessEnv = {
     ...process.env,
     ORK_TEST_MODE: '1',
@@ -65,11 +66,15 @@ function run(c: Case, hook: Hook, input: Json, env: Record<string, string> = {})
   for (const k of ['CLAUDE_SESSION_ID', 'CLAUDE_CONFIG_DIR', 'ORK_SECRET_HOOK', 'ORK_HEADROOM_REVERSIBLE', 'ORK_MCP_REDACT_EXEMPT_TOOLS', 'CLAUDE_PLUGIN_OPTION_MCP_OUTPUT_REDACTION', 'CLAUDE_PLUGIN_OPTION_MCP_KEEP_SECRET_RESULTS']) {
     if (!(k in env)) delete e[k];
   }
+  return e;
+}
+
+function run(c: Case, hook: Hook, input: Json, env: Record<string, string> = {}): Json {
   const r = spawnSync('node', [TEST_ENTRY, hook], {
     input: JSON.stringify({ hook_event_name: 'PostToolUse', session_id: 'sess-1', tool_input: {}, ...input }),
     encoding: 'utf8',
     timeout: 20_000,
-    env: e,
+    env: runnerEnv(c, env),
   });
   expect(r.status, `${hook} exited ${r.status}: ${String(r.stderr).slice(0, 300)}`).toBe(0);
   return JSON.parse(r.stdout) as Json;
@@ -183,6 +188,15 @@ describe('the MCP output transform, through the real runner', CASE_TIMEOUT, () =
     return { ORK_HOOKS_DIST_DIR: legacy };
   }
 
+  const withheld = {
+    continue: true,
+    suppressOutput: true,
+    hookSpecificOutput: {
+      hookEventName: 'PostToolUse',
+      updatedToolOutput: '[ork] MCP output withheld. mcp_output_redaction is on, but this bundle cannot mask the result. Update the plugin or turn off mcp_output_redaction to see raw output.',
+    },
+  };
+
   it.each([
     ['a short email result', 'owner alice@example.com'],
     ['a long credential result', `${KEY} ${'x'.repeat(5000)}`],
@@ -198,14 +212,31 @@ describe('the MCP output transform, through the real runner', CASE_TIMEOUT, () =
     for (const dir of Object.values(on)) expect(readdirSync(dir), dir).toEqual([]);
     expect(JSON.stringify(out)).not.toContain('alice@example.com');
     expect(JSON.stringify(out)).not.toContain(KEY);
-    expect(out).toEqual({
-      continue: true,
-      suppressOutput: true,
-      hookSpecificOutput: {
-        hookEventName: 'PostToolUse',
-        updatedToolOutput: '[ork] MCP output withheld. mcp_output_redaction is on, but this bundle cannot mask the result. Update the plugin or turn off mcp_output_redaction to see raw output.',
-      },
+    expect(out).toEqual(withheld);
+  });
+
+  it('withholds output from an older bundle even when stdin never goes idle', async () => {
+    const c = mkCase();
+    const child = spawn('node', [TEST_ENTRY, 'posttool/mcp-output-transform'], {
+      env: runnerEnv(c, { ...ON, ...legacyBundle() }),
+      timeout: 2_000,
     });
+    let stdout = '';
+    child.stdout.setEncoding('utf8').on('data', (chunk) => { stdout += chunk; });
+    // The runner closes its end while the producer is still writing.
+    child.stdin.on('error', (err: NodeJS.ErrnoException) => {
+      if (err.code !== 'EPIPE' && err.code !== 'ECONNRESET') throw err;
+    });
+    child.stdin.write('{"tool_response":"');
+    const writer = setInterval(() => child.stdin.write('x'), 20);
+    try {
+      const [code, signal] = await once(child, 'close');
+      expect({ code, signal }).toEqual({ code: 0, signal: null });
+      expect(JSON.parse(stdout)).toEqual(withheld);
+      for (const dir of Object.values(c)) expect(readdirSync(dir), dir).toEqual([]);
+    } finally {
+      clearInterval(writer);
+    }
   });
 
   it('runs the older bundle that stashes results when both options are on', () => {
