@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>When should an install proceed?</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#10141b;color:#f1f3f7;font:16px/1.55 system-ui,sans-serif;color-scheme:dark}
+main{max-width:820px;margin:auto;padding:clamp(24px,6vw,76px) 20px}
+h1{font-size:clamp(26px,5vw,40px);line-height:1.15;letter-spacing:-.03em;margin:8px 0}
+p{margin:8px 0 24px;color:#bbc7d6}
+small,h2{font:600 13px/1.5 ui-monospace,monospace;letter-spacing:.08em;text-transform:uppercase}
+small{color:#88d6cc}
+label{display:block;margin-bottom:8px;font-weight:600}
+select,article{background:#1a2230;border:1px solid #39475b;border-radius:10px;padding:16px}
+select{width:100%;font:inherit}
+select:focus-visible{outline:3px solid #88d6cc;outline-offset:3px}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(245px,100%),1fr));gap:12px;margin:20px 0}
+h2{margin:0 0 10px;color:#bbc7d6}
+strong{display:block;font-size:22px;line-height:1.3}
+article:last-child{border-top:3px solid #88d6cc}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;border-left:3px solid #53667f;padding:4px 14px;font-size:15px}
+</style>
+</head>
+<body>
+<main>
+  <small>OrchestKit / Bun installs</small>
+  <h1>When should an install proceed?</h1>
+  <p>Compare worktree instructions, docs installs and demo workflow checks. This page runs no shell commands.</p>
+  <label for="scenario">Choose a scenario</label>
+  <select id="scenario">
+    <optgroup label="Worktree">
+      <option>Install dependencies in a fresh worktree</option>
+      <option>Install with a shared node_modules symlink</option>
+    </optgroup>
+    <optgroup label="Docs build">
+      <option>Private analytics 401 in a preview</option>
+      <option>Public registry 401 in a preview</option>
+      <option>Private analytics 401 in production</option>
+      <option>Private analytics 401 in an unidentified build</option>
+    </optgroup>
+    <optgroup label="Demo workflow check">
+      <option>Root npm install followed by Bun in demos</option>
+      <option>npm install inside demos</option>
+    </optgroup>
+  </select>
+  <div aria-live="polite">
+    <pre id="example"></pre>
+    <div class="cols">
+      <article><h2>Before</h2><strong id="before"></strong></article>
+      <article><h2>After</h2><strong id="after"></strong></article>
+    </div>
+    <p id="why"></p>
+  </div>
+</main>
+<script>
+const analytics = 'GitHub Packages / @yonatan-hq/analytics / 401';
+const cases = [
+  ['Fresh worktree with no shared dependencies', 'Guide said npm install', 'Guide says bun install', 'Run bun install in the worktree root and in src/hooks before building. Check each directory for a node_modules symlink first.'],
+  ['test -L node_modules', 'Guide omitted the link check', 'Unlink the symlink first', 'The hook denies npm ci through the link. It does not guard bun install. If the test succeeds, run unlink node_modules before bun install to protect the shared tree.'],
+  [analytics, 'Use stub', 'Use stub', 'A Vercel preview can build without private analytics. The installer restores the manifest and lockfile on exit.'],
+  ['Public registry / 401', 'Try analytics stub', 'Stop', 'Replacing analytics cannot fix a different download. The installer returns the original exit code.'],
+  [analytics, 'Stop', 'Stop', 'Production needs the real package. Check the registry access before rebuilding.'],
+  [analytics, 'Use stub', 'Stop', 'An absent deployment label does not identify a local build. For local setup, set ORK_DOCS_LOCAL=1.'],
+  ['npm ci\ncd orchestkit-demos && bun install', 'Reject step', 'Reject step', 'The check covers the whole step, even when npm runs first. Put a root npm install in its own step.'],
+  ['cd orchestkit-demos && npm ci', 'Reject step', 'Reject step', 'The npm command targets the demos directory. Use the frozen Bun install there.']
+];
+const picker = document.getElementById('scenario');
+function render() {
+  const row = cases[picker.selectedIndex];
+  ['example', 'before', 'after', 'why'].forEach((id, i) => {
+    document.getElementById(id).textContent = row[i];
+  });
+}
+picker.addEventListener('change', render);
+render();
+</script>
+</body>
+</html>

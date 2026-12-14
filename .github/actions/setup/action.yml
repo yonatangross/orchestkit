@@ -63,11 +63,8 @@ runs:
           node_modules
           src/hooks/node_modules
           plugins/ork-core/hooks/node_modules
-        # The prefix is new with the root bun.lock, so no key restores a node_modules npm laid out.
+        # Exact keys only. Bun can leave stray packages from an older lockfile.
         key: ${{ runner.os }}-bun-deps-${{ inputs.node-version || hashFiles('.nvmrc') }}-${{ hashFiles('bun.lock', 'src/hooks/bun.lock') }}
-        restore-keys: |
-          ${{ runner.os }}-bun-deps-${{ inputs.node-version || hashFiles('.nvmrc') }}-
-          ${{ runner.os }}-bun-deps-
 
     - name: Cache vitest
       if: inputs.use-cache == 'true' && inputs.install-hooks-deps == 'true'
