@@ -12,26 +12,31 @@ function generate(rounds: number) {
     return options[Math.floor(seed / 2 ** 32 * options.length)];
   }
   const cases = new Set<string>();
+  const refused = new Set<string>();
   for (let round = 0; round < rounds; round++) {
     const prefix = pick('', '! ', 'time -p ');
     const [open, close] = pick('( % )', '{ %; }', '%').split('%');
     const pipe = pick('', '@ | ', '@ |& ');
     const redirect = pick('', ' < @', ' <<< @', ' 2> @');
     for (const body of ['@ @', '@ "$(@ | @)"', "@ '$(@)'", '@ <(@)', '@ > "$(@)"',
-      'if @; then @; fi', '@ && @', '@ # @\n@']) {
+      'if @; then @; fi', '@ && @', '@ # @\n@', '@ `@ | @`', '@ "`@`"', '@ >&-', '@ file[0-9]']) {
       const pattern = `${prefix}${pipe}${open}${body}${close}${redirect}`;
       rotate(pattern);
     }
     for (const delimiter of ['E', "'E'"]) rotate(`${pipe}${open}@${close} <<${delimiter}\n@ $(@)\nE\n@`);
+    for (const body of ['>&-@', '<&-"@"', 'a[b[1]]=@ @', '{a[0]}>@ @', 'time<(@) @',
+      '!>(@) @', '@ `@ # note\\\n@`']) {
+      rotate(`${prefix}${open}${body}${close}${redirect}`, refused);
+    }
   }
-  function rotate(pattern: string) {
+  function rotate(pattern: string, output = cases) {
     const slots = pattern.split('@').length - 1;
     for (let marker = 0; marker < slots; marker++) {
       let slot = 0;
-      cases.add(pattern.replace(/@/g, () => slot++ === marker ? 'MARK' : `w${slot}`));
+      output.add(pattern.replace(/@/g, () => slot++ === marker ? 'MARK' : `w${slot}`));
     }
   }
-  return [...cases];
+  return { cases: [...cases], refused: [...refused] };
 }
 
 // The grammar uses simple producers and at most one input on each node.
@@ -81,7 +86,13 @@ function markerInputs(list: Pipeline[], input = 'stdin', hits: string[] = []) {
   return hits;
 }
 
-it.each(generate(8))('agrees on the marker and its input in %s', source => {
+const { cases, refused } = generate(8);
+it.each(refused)('refuses the entire generated list in %s', source => {
+  expect(spawnSync('bash', ['-n'], { input: source, timeout: 5000 }).status).toBe(0);
+  expect(readTree(source)).toEqual({ kind: 'unreadable' });
+});
+
+it.each(cases)('agrees on the marker and its input in %s', source => {
   expect(spawnSync('bash', ['-n'], { input: source, timeout: 5000 }).status).toBe(0);
   const tree = readTree(source);
   expect(tree.kind).toBe('ok');

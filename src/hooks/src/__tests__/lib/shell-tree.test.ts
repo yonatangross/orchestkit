@@ -72,6 +72,52 @@ function shape(list: Pipeline[], events: unknown[] = []) {
 
 const valid = (input: string) => spawnSync('bash', ['-n'], { input, timeout: 5000 }).status;
 const join = '\\\n';
+// Fixed outcomes are independent of the oracle's handling of close targets
+// and continuations in backticks.
+const refusals = {
+  close: ['>&-MARK a', '2>&-MARK a', '<&-MARK a', '>& -MARK a', '{fd}>&-MARK a',
+    '<&-"MARK" a', 'echo x | <&-MARK', 'echo >&-#$(MARK)\nb', 'a >&-2>f',
+    `>&${join}-MARK a`, `>&-${join}MARK a`, '>&-$(MARK)', '<&-\\MARK'],
+  subscript: ['a[b[1] #$(MARK)\n]=1', 'a["]" #$(MARK)\n]=1', 'a[\\] #$(MARK)\n]=1',
+    'a[$(echo ]) #$(MARK)\n]=1', 'a[`echo ]` #$(MARK)\n]=1',
+    'x=1 a[b[1] #$(MARK)\n]=1', 'time a[b[1] #$(MARK)\n]=1',
+    "a[']' ; MARK\n]=1", 'a[b[1] ; MARK ]=1', 'a[1] MARK', 'a[$i]=1 MARK',
+    'x[0]=y >out a[b[1]]=1 MARK', 'x=y >out file[0-9]', 'echo a[b[1]]=1'],
+  descriptor: ['{a[0]}>/dev/null MARK a', '{a[i]}<f MARK', '{a[@]}>f MARK', '{a[0]}<<E MARK\nx\nE'],
+  backticks: ["`cat <<'E'\nE\\\n\nMARK\nE`", "`'MA\\\nRK' a`", '`echo # x\\\nMARK`', '"`echo # x\\\nMARK`"'],
+  keyword: ['time<(x) MARK a', '!<(x) MARK a', 'time>(x) MARK', 'time -p<(x) MARK a',
+    'time -p --<(x) MARK', 'if a; then<(b) c; fi', 'while a; do<(b) c; done', '{<(x) MARK; }',
+    `time${join}<${join}(x) MARK`],
+};
+for (const [kind, rows] of Object.entries(refusals)) {
+  it.each(rows)(`refuses ambiguous ${kind} in %s`, source => {
+    expect(readTree(source)).toEqual({ kind: 'unreadable' });
+  });
+}
+
+it.each(['MARK >&-', '>&- MARK', 'MARK >&-\n', 'MARK >&-; echo ok', 'MARK >&->out', `MARK >&${join}-`])(
+  'reads a complete close target in %s', source => {
+    const tree = readTree(source);
+    expect(tree.kind).toBe('ok');
+    if (tree.kind === 'ok') {
+      const command = tree.list[0].commands[0];
+      expect(command.words.map(w => w.value)).toEqual(['MARK']);
+      expect(command.redirects[0]).toMatchObject({ op: '>&', target: { value: '-' } });
+    }
+  });
+
+it.each([
+  ['a[0]=1 MARK', ['a[0]=1', 'MARK']], ['x=1 a[index]+=value MARK', ['x=1', 'a[index]+=value', 'MARK']],
+  ['echo file[0-9]', ['echo', 'file[0-9]']], ['x=1 >out echo file[ab].txt', ['x=1', 'echo', 'file[ab].txt']],
+  ['echo "{a[0]}" >f', ['echo', '{a[0]}']], ['time <(x) MARK', ['<(x)', 'MARK']],
+  ['echo `MARK`', ['echo', '`MARK`']], ['echo "`MARK`"', ['echo', '`MARK`']],
+])('keeps supported words in %s', (source, expected) => {
+    expect(valid(source)).toBe(0);
+    const tree = readTree(source);
+    expect(tree.kind).toBe('ok');
+    if (tree.kind === 'ok') expect(tree.list[0].commands[0].words.map(w => w.value)).toEqual(expected);
+});
+
 it.each([
   'echo "$(! case x in x) MARK;; esac)"', 'echo "$(time case x in x) MARK;; esac)"',
   'cat <<E\n$(! case x in x) MARK;; esac)\nE\n', '! [[ a < b ]]',
