@@ -16,7 +16,7 @@ Uploads are not guarded: no hook judges an upload by its destination or content.
 
 The review gate is on until you type /ork:review-pr --done. It comes back when a new review starts, also one Claude starts for you, and it can come back in a very long conversation. Type the command again to release it, or use /clear.
 
-A report or a refused start leaves the gate on. A release survives compaction only when the hook can trace it through valid links within the last 32 MiB of the transcript. Posting requires `--post` in the current turn. Consent does not survive compaction. The [skill hook](https://code.claude.com/docs/en/hooks#hooks-in-skills-and-agents) stays registered after release. Other hooks still apply. The runner may miss oversized, empty or late input.
+A report or a refused start leaves the gate on. A release survives compaction only when the hook can trace it through valid links within the last 32 MiB of the transcript. Posting requires `--post` in the current turn. Consent does not survive compaction. The [skill hook](https://code.claude.com/docs/en/hooks#hooks-in-skills-and-agents) stays registered after release. Other hooks still apply. The runner may miss oversized input.
 
 A guard denies only what it has read: a Bash line it cannot parse is blocked, never silently allowed. A guard that cannot run (bundle missing, broken, or without its handler) blocks, exit 2.
 
