@@ -1262,6 +1262,8 @@ Agent(
 
 ## Phase 4: Create PR
 
+If GitHub refuses a merge with green required checks, check for a cancelled duplicate on the head SHA before saying it needs approval. Read("$\{CLAUDE_PLUGIN_ROOT\}/shared/rules/blocked-green-merge.md"). Report the finding without merging or rerunning.
+
 Use `create-pr` with a body templated from the export and verification results:
 
 ```python

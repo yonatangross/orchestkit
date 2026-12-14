@@ -423,9 +423,9 @@ export const SKILLS: Record<string, SkillMeta> = {
   },
   "ci-debug": {
     "name": "ci-debug",
-    "description": "Diagnoses one failing CI run or PR check against an 11-pattern playbook and proposes the exact fix, never applying it unasked. Use when a GitHub Actions job failed; sweep mode covers all red PRs. Not for app test failures.",
+    "description": "Diagnoses one failing CI run or PR check against a 12-pattern playbook and proposes the exact fix, never applying it unasked. Use when a GitHub Actions job failed; sweep mode covers all red PRs. Not for app test failures.",
     "version": "0.2.0",
-    "sha256": "12c4f7798fe846804463bb608388a04ddb436253978a20e3e97051e0db65cc50",
+    "sha256": "8b172c641d1bb2cd698442a5c12143566c419cbe7cec992c242d39ae271f37be",
     "author": "OrchestKit",
     "tags": [
       "ci",
@@ -659,7 +659,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "create-pr",
     "description": "Opens a PR after pre-flight checks (tests, lint, types, security) with a conventional title and body. Use only when asked for this skill; an everyday gh pr create stays plain tooling.",
     "version": "2.7.0",
-    "sha256": "8fb287879291b8cad691fb30853736143e903e631035f242902c308b5860aec4",
+    "sha256": "46a6bfeb4eb4427a78218c3239f8aae3e9a9c1b2fe34b7f885d19335e3874d7b",
     "author": "OrchestKit",
     "tags": [
       "git",
@@ -1493,7 +1493,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "review-pr",
     "description": "Reviews a PR, branch or diff range with parallel agents (quality, security, tests, architecture, performance) and gives an approve or request-changes verdict. Use before merging. Not for design scores (use assess).",
     "version": "1.9.0",
-    "sha256": "566f8cc20dc9447009f0e120e5d34f97c698ed0964e3e5a06839618a9cacb862",
+    "sha256": "9023a04a78f30618b7ad2bf8272a84c179d557f2295b7fa719532031606bf5f0",
     "author": "OrchestKit",
     "tags": [
       "code-review",

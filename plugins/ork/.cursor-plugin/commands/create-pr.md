@@ -347,6 +347,8 @@ CronCreate(
 
 ### CodeRabbit harvest
 
+If GitHub refuses a merge with green required checks, check for a cancelled duplicate on the head SHA before saying it needs approval. Read("shared/rules/blocked-green-merge.md"). Report the finding without merging or rerunning.
+
 After CI is green and before `gh pr merge` or `--auto`, when the repo has `.coderabbit.yaml` and the PR is not a draft: `Read("skills/create-pr/references/coderabbit-harvest.md")`.
 
 ### Handoff File

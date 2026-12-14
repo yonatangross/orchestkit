@@ -167,6 +167,8 @@ After every wave, check the ledger:
 
 ## Phase 5: Auto-rebase on conflicts
 
+If GitHub refuses a merge with green required checks, check for a cancelled duplicate on the head SHA before saying it needs approval. Read("${CLAUDE_PLUGIN_ROOT}/shared/rules/blocked-green-merge.md"). Report the finding without merging or rerunning.
+
 If a downstream repo's worker hits a merge conflict on rebase (because an upstream merged), the worker:
 
 1. Re-fetches the upstream's merge commit SHA.
