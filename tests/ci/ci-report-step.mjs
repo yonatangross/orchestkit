@@ -59,7 +59,7 @@ exec node node_modules/vitest/vitest.mjs run --coverage --maxWorkers=1 "$@"
     `);
     const output = join(cwd, 'outputs');
     writeFileSync(output, '');
-    const env = { ...process.env, ARM: arm, PATH: bin + ':' + process.env.PATH, RUNNER_TEMP: cwd, GITHUB_OUTPUT: output };
+    const env = { ...process.env, ARM: arm, PATH: bin + ':' + process.env.PATH, RUNNER_TEMP: cwd, GITHUB_OUTPUT: output, GITHUB_STEP_SUMMARY: '' };
     const run = spawnSync('bash', ['-e', '-c', step.run], { cwd, env, encoding: 'utf8' });
     assert.equal(run.status, expected, run.stdout + run.stderr);
     assert.match(run.stdout, /Total: 80 passed, 3 failed/);
