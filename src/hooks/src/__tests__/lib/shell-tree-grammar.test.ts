@@ -14,15 +14,15 @@ function generate(rounds: number) {
   const cases = new Set<string>();
   for (let round = 0; round < rounds; round++) {
     const prefix = pick('', '! ', 'time -p ');
-    const group = pick('( % )', '{ %; }', '%');
+    const [open, close] = pick('( % )', '{ %; }', '%').split('%');
     const pipe = pick('', '@ | ', '@ |& ');
     const redirect = pick('', ' < @', ' <<< @', ' 2> @');
     for (const body of ['@ @', '@ "$(@ | @)"', "@ '$(@)'", '@ <(@)', '@ > "$(@)"',
       'if @; then @; fi', '@ && @', '@ # @\n@']) {
-      const pattern = `${prefix}${pipe}${group.replace('%', body)}${redirect}`;
+      const pattern = `${prefix}${pipe}${open}${body}${close}${redirect}`;
       rotate(pattern);
     }
-    for (const delimiter of ['E', "'E'"]) rotate(`${pipe}${group.replace('%', '@')} <<${delimiter}\n@ $(@)\nE\n@`);
+    for (const delimiter of ['E', "'E'"]) rotate(`${pipe}${open}@${close} <<${delimiter}\n@ $(@)\nE\n@`);
   }
   function rotate(pattern: string) {
     const slots = pattern.split('@').length - 1;
