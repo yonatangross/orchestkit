@@ -32,7 +32,9 @@ For Bash, each candidate identifies a zero-based `permissions.deny` entry in cur
 
 Subcommand labels are approximate. The first `<<` ends splitting. Treat the remaining segment as text after a heredoc. A match there can be message data. When several results share a row, a missing or ambiguous tool ID leaves the decision unattributed.
 
-Doctor skips transcript lines over 4 MiB and treats larger settings files as unavailable. It keeps up to 1,024 pending Bash calls and 4,194,304 characters of call IDs and commands. Skipped lines or dropped calls mean incomplete evidence. The refusal text fallback checks the first 4 KiB of error results.
+Doctor combines evidence by call ID, even across rows. A successful result takes precedence. An untargeted decision can add at most one unattributed denial when no call on its row was denied and an eligible error remains or the row has no results. The refusal text fallback checks the first 4 KiB of each error result across text blocks.
+
+Doctor skips transcript lines over 4 MiB and treats larger settings files as unavailable. It keeps up to 1,024 entries with a shared limit for IDs, commands and row references. When a limit forces an early verdict, Doctor ignores later evidence for that ID and reports incomplete evidence. It stops after retaining 65,536 evicted IDs as hashes.
 
 ## STEP 0: Choose Scope (AskUserQuestion, M118 #1464)
 

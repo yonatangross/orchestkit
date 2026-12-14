@@ -5,10 +5,19 @@ import json
 import os
 import re
 import sys
+from dataclasses import dataclass, field
+from hashlib import sha256
 from pathlib import Path
 
 MAX_BYTES = 4 * 1024 * 1024
 MAX_PENDING = 1024
+MAX_RETIRED = 65536
+PEER_WEIGHT = 128  # Reserve space for row references in the same bounded ledger.
+EXCLUDED = ("interrupted", "cancelled")
+REJECT, ALLOW = ("reject", "deny"), ("allow", "accept")
+KINDS = {"user-rejected": "user said no", "automode-blocked": "auto mode classifier blocked",
+         "automode-unavailable": "classifier unavailable"}
+FIELDS = ("decision", "source", "reasonType", "reasonCode", "ruleSource")
 
 
 def obj(value):
@@ -33,12 +42,9 @@ def settings(flag_file):
             rules = json.loads(data).get("permissions", {}).get("deny", [])
             if not isinstance(rules, list):
                 raise ValueError
-        except FileNotFoundError:
-            if scope == "flagSettings":
-                print("flagSettings: settings unavailable", file=sys.stderr)
-                sys.exit(2)
-            continue
-        except (OSError, ValueError, AttributeError, RecursionError):
+        except (OSError, ValueError, AttributeError, RecursionError) as exc:
+            if isinstance(exc, FileNotFoundError) and scope != "flagSettings":
+                continue
             print(f"{scope}: settings unavailable", file=sys.stderr)
             sys.exit(2)
         for index, rule in enumerate(rules):
@@ -55,9 +61,7 @@ def fragments(pattern, command):
         if command != prefix and not command.startswith(prefix + " "):
             return []
         pattern = prefix + "*"
-    parts = pattern.split("*")
-    spans = []
-    cursor = 0
+    parts, spans, cursor = pattern.split("*"), [], 0
     for i, part in enumerate(parts):
         if not part:
             continue
@@ -74,11 +78,8 @@ def fragments(pattern, command):
     return spans
 
 
-def layer(record, decision):
-    source = decision.get("source")
-    reason = decision.get("reasonType")
-    code = decision.get("reasonCode")
-    code = code if isinstance(code, str) else ""
+def layer(kind, decision):
+    source, reason, code = (decision.get(k, "") for k in ("source", "reasonType", "reasonCode"))
     if code == "safetyCheck" or reason == "safetyCheck":
         return "safety check"
     is_rule = code.startswith("rule:") or reason == "rule"
@@ -99,14 +100,7 @@ def layer(record, decision):
         return "permission mode"
     if source == "config" and is_rule:
         return "deny rule"
-    kind = record.get("toolDenialKind")
-    if kind == "user-rejected":
-        return "user said no"
-    if kind == "automode-blocked":
-        return "auto mode classifier blocked"
-    if kind == "automode-unavailable":
-        return "classifier unavailable"
-    return "unknown"
+    return KINDS.get(kind, "unknown")
 
 
 def command_parts(command):
@@ -115,10 +109,8 @@ def command_parts(command):
     command, marker, remainder = command.partition("<<")
     if marker:
         yield "text after a heredoc", remainder
-    quote = None
-    escaped = False
-    start = 0
-    number = 0
+    quote, escaped = None, False
+    start = number = 0
     for i, char in enumerate(command):
         if escaped:
             escaped = False
@@ -146,12 +138,9 @@ def command_parts(command):
 
 
 def refusal(content):
-    if isinstance(content, str):
-        texts = (content,)
-    elif isinstance(content, list):
+    texts = (content,)
+    if isinstance(content, list):
         texts = (part.get("text") for part in content if obj(part).get("type") == "text")
-    else:
-        return False
     sample = bytearray()
     for text in texts:
         remaining = 4096 - len(sample)
@@ -164,48 +153,115 @@ def refusal(content):
     return start >= 0 and sample.find(b" has been denied", start + len(prefix)) >= 0
 
 
-def explicit(record):
-    decision = obj(record.get("permissionDecision")).get("decision")
-    return decision in ("reject", "deny") or (
-        bool(record.get("toolDenialKind")) and decision not in ("allow", "accept")
-    )
+@dataclass(slots=True)
+class Entry:
+    line: int
+    outcome: str = ""
+    kind: str = ""
+    decision: dict = field(default_factory=dict)
+    refused: bool = False
+    command: str = ""
+    results: int = 0
+    linked: bool = False
+    siblings: tuple = ()
+
+    def merge(self, fact):
+        self.line = min(self.line, fact.line)
+        self.outcome = max(self.outcome, fact.outcome)  # success > error > absent
+        self.kind = max(self.kind, fact.kind, key=lambda k: (k in EXCLUDED, k in KINDS, k))
+        for key, value in fact.decision.items():
+            self.decision[key] = max(self.decision.get(key, ""), value,
+                                     key=lambda v: (v in REJECT, v in ALLOW, v))
+        self.refused |= fact.refused
+        self.linked |= fact.linked
+        self.results += fact.results
+        self.command = max(self.command, fact.command)
 
 
-def evidence(row, results):
-    """Count independent refusals first. Ambiguous row evidence is a fallback."""
-    metadata = {**row, **obj(row.get("toolUseResult"))}
-    if not results:
-        if explicit(metadata):
-            yield metadata, None
-        return
-    target = metadata.get("toolUseID")
-    matches = [block for block in results if block.get("tool_use_id") == target] if isinstance(target, str) else []
+def facts(row, line):
+    content = obj(row.get("message")).get("content")
+    results = []
+    for block in content if isinstance(content, list) else ():
+        if obj(block).get("type") == "tool_use" and block.get("name") == "Bash":
+            command = obj(block.get("input")).get("command")
+            if isinstance(command, str) and isinstance(block.get("id"), str):
+                yield block["id"], Entry(sys.maxsize, command=command)
+        elif obj(block).get("type") == "tool_result":
+            results.append(block)
+    meta = {**row, **obj(row.get("toolUseResult"))}
+    target = meta.get("toolUseID")
+    if not isinstance(target, str):
+        target = None
     if target is None and len(results) == 1:
-        matches = results
-    matched = matches[0] if len(matches) == 1 else None
-    found = False
-    for block in results:
-        error = block.get("is_error")
-        if error is False or (error is not True and not explicit(block)):
+        value = results[0].get("tool_use_id")
+        target = value if isinstance(value, str) else (line, 0)
+    for index, block in enumerate([*results, meta]):
+        is_result = index < len(results)
+        key = block.get("tool_use_id") if is_result else target
+        if is_result and not isinstance(key, str):
+            key = target if len(results) == 1 else (line, index)
+        error = block.get("is_error") if is_result else None
+        outcome = "error" if error is True else "success" if error is False else ""
+        decision = obj(block.get("permissionDecision"))
+        fields = {k: str(decision[k])[:80] for k in FIELDS if decision.get(k) is not None}
+        kind = str(block.get("toolDenialKind") or "")[:80]
+        command = obj(block.get("toolInput")).get("command") if block.get("toolName") == "Bash" else ""
+        if is_result or kind or fields:
+            yield key, Entry(line, outcome, kind, fields, error is True and refusal(block.get("content")),
+                             command if isinstance(command, str) else "", int(is_result), isinstance(key, str) and key == target)
+
+
+def verdict(entry):
+    """Return (count, label). A row fallback cannot duplicate a call verdict."""
+    if entry.outcome == "success":
+        return 0, ""
+    if entry.kind in EXCLUDED:
+        return 0, f"{entry.kind} (not a denial)"
+    if entry.siblings:
+        peers = [(verdict(call), error and call.outcome != "success") for call, error in entry.siblings]
+        if any(n for (n, _), _ in peers) or not any(error and not label for (_, label), error in peers):
+            return 0, ""
+    decision = entry.decision.get("decision")
+    if decision in REJECT or (entry.kind and decision not in ALLOW):
+        return 1, layer(entry.kind, entry.decision)
+    return (1, "unknown") if entry.refused else (0, "")
+
+
+def report(entries, rules, flag_file):
+    count = 0
+    for entry in sorted(entries, key=lambda e: e.line):
+        n, cause = verdict(entry)
+        if not cause:
             continue
-        record = {**metadata, **block} if block is matched else block
-        if not explicit(record):
-            if not (error is True and refusal(block.get("content"))):
-                continue
-            # An allow decision cannot explain an explicit refusal in error text.
-            record = {}
-        found = True
-        yield record, block if matched is not None else None
-    if matched is None and not found and explicit(metadata) and any(
-        block.get("is_error") is True for block in results
-    ):
-        yield metadata, None
+        count += n
+        linked = entry.linked and entry.results == 1
+        suffix = " (unattributed)" if n and not linked else ""
+        print(f"line {entry.line}: {cause}{suffix}")
+        if cause != "deny rule" or not linked:
+            continue
+        scope = entry.decision.get("ruleSource")
+        code = entry.decision.get("reasonCode", "")
+        if scope is None and code.startswith("rule:"):
+            scope = code[5:]
+        if scope == "flagSettings" and not flag_file:
+            print("  flagSettings: matching glob unavailable without session settings file")
+            continue
+        found = False
+        for source, index, pattern in rules:
+            if scope is None or scope == source:
+                for label, part in command_parts(entry.command):
+                    if spans := fragments(pattern, part):
+                        print(f"  {label}: candidate {source} permissions.deny[{index}] " + " ".join(spans))
+                        found = True
+        if not found:
+            prefix = f"{scope}: " if scope in ("flagSettings", "userSettings", "projectSettings", "localSettings") else ""
+            print(f"  {prefix}permission rule, matching glob unknown, settings may have changed")
+    return count
 
 
 def scan(stream, rules, flag_file):
-    calls = {}
-    pending_size = 0
-    number = count = invalid = oversized = dropped = 0
+    ledger, retired = {}, set()
+    size = number = count = invalid = oversized = dropped = 0
     while line := stream.readline(MAX_BYTES + 1):
         number += 1
         if len(line) > MAX_BYTES:
@@ -218,74 +274,47 @@ def scan(stream, rules, flag_file):
         except (ValueError, RecursionError):
             invalid += 1
             continue
-        content = obj(row.get("message")).get("content")
-        blocks = [obj(b) for b in content] if isinstance(content, list) else []
-        results = []
-        completed = {}
-        for block in blocks:
-            key = block.get("id")
-            if block.get("type") == "tool_use" and isinstance(key, str):
-                command = obj(block.get("input")).get("command")
-                if block.get("name") != "Bash" or not isinstance(command, str):
-                    continue
-                if key in calls:
-                    pending_size -= len(key) + len(calls.pop(key))
-                calls[key] = command
-                pending_size += len(key) + len(command)
-                while len(calls) > MAX_PENDING or pending_size > MAX_BYTES:
-                    oldest = next(iter(calls))
-                    pending_size -= len(oldest) + len(calls.pop(oldest))
-                    dropped += 1
-            if block.get("type") == "tool_result":
-                results.append(block)
-                key = block.get("tool_use_id")
-                if isinstance(key, str) and key in calls:
-                    completed[id(block)] = calls.pop(key)
-                    pending_size -= len(key) + len(completed[id(block)])
-        for record, block in evidence(row, results):
-            kind = record.get("toolDenialKind")
-            if kind in ("interrupted", "cancelled"):
-                print(f"line {number}: {kind} (not a denial)")
+        siblings, retired_result = [], False
+        for key, fact in facts(row, number):
+            if key is None:
+                if retired_result:
+                    continue  # A row fallback could repeat an already reported call.
+                fact.siblings = tuple(siblings)
+                key = number
+            if isinstance(key, str) and sha256(key.encode(errors="surrogatepass")).digest() in retired:
+                retired_result |= bool(fact.results)
                 continue
-            decision = obj(record.get("permissionDecision"))
-            cause = layer(record, decision)
-            count += 1
-            if block is None:
-                print(f"line {number}: {cause} (unattributed)")
-                continue
-            print(f"line {number}: {cause}")
-            if cause != "deny rule":
-                continue
-            command = completed.get(id(block))
-            if command is None and record.get("toolName") == "Bash":
-                command = obj(record.get("toolInput")).get("command")
-            scope = decision.get("ruleSource")
-            code = decision.get("reasonCode")
-            if scope is None and isinstance(code, str) and code.startswith("rule:"):
-                scope = code[5:]
-            if scope == "flagSettings" and not flag_file:
-                print("  flagSettings: matching glob unavailable without session settings file")
-                continue
-            found = False
-            if isinstance(command, str):
-                for source, index, pattern in rules:
-                    if scope is not None and source != scope:
-                        continue
-                    for label, part in command_parts(command):
-                        spans = fragments(pattern, part)
-                        if spans:
-                            print(f"  {label}: candidate {source} permissions.deny[{index}] " + " ".join(spans))
-                            found = True
-            if not found:
-                prefix = f"{scope}: " if scope in ("flagSettings", "userSettings", "projectSettings", "localSettings") else ""
-                print(f"  {prefix}permission rule, matching glob unknown, settings may have changed")
+            if key in ledger:
+                size -= len(ledger[key].command)
+                ledger[key].merge(fact)
+            else:
+                ledger[key] = fact
+                size += len(key) if isinstance(key, str) else 0
+            size += len(ledger[key].command) + PEER_WEIGHT * len(fact.siblings)
+            if fact.results:
+                siblings.append((ledger[key], fact.outcome == "error"))
+            while len(ledger) > MAX_PENDING or size > MAX_BYTES:
+                oldest = min(ledger, key=lambda k: ledger[k].line)
+                entry = ledger.pop(oldest)
+                count += report([entry], rules, flag_file)
+                dropped += 1
+                size -= len(entry.command) + PEER_WEIGHT * len(entry.siblings)
+                entry.command = ""
+                if isinstance(oldest, str):
+                    size -= len(oldest)
+                    retired.add(sha256(oldest.encode(errors="surrogatepass")).digest())
+            if len(retired) >= MAX_RETIRED:
+                break
+        if len(retired) >= MAX_RETIRED:
+            print("Call ID limit reached, remaining lines unread", file=sys.stderr)
+            break
+    count += report(ledger.values(), rules, flag_file)
     print(f"{count} denial(s), {invalid} malformed line(s), {oversized} oversized line(s), {dropped} dropped call(s)")
     return 2 if invalid or oversized or dropped else 0
 
 
 def main():
-    args = sys.argv[1:]
-    flag_file = None
+    args, flag_file = sys.argv[1:], None
     if "--settings" in args:
         index = args.index("--settings")
         if index + 1 >= len(args):

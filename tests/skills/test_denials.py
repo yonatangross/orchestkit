@@ -1,11 +1,15 @@
 """Run with uv run --no-project python tests/skills/test_denials.py."""
 
+import io
 import json
 import os
+import runpy
 import subprocess
 import sys
 import tempfile
 import unittest
+from contextlib import redirect_stderr, redirect_stdout
+from itertools import product
 from pathlib import Path
 
 SCRIPT = Path(__file__).resolve().parents[2] / "src/skills/doctor/scripts/check-denials.py"
@@ -149,8 +153,114 @@ class Denials(unittest.TestCase):
             with self.subTest(error=error):
                 later = {"message": {"content": [dict(result, is_error=True)]}, **RULE}
                 out = self.batch([dict(result, is_error=error)], {}, [later])
-                self.assertIn("1 denial(s)", out)
+                self.assertIn(f"{int(error)} denial(s)", out)
                 self.assertNotIn("candidate", out)
+        later["message"]["content"][0]["tool_use_id"] = "b"
+        self.assertIn("1 denial(s)", self.batch([result], {}, [later]))
+
+    def transcript(self, rows, status=0):
+        (self.root / "session").write_text("".join(json.dumps(row) + "\n" for row in rows))
+        return self.run_check("session", status=status)
+
+    def test_one_call_split(self):
+        use = {"type": "tool_use", "id": "a", "name": "Bash", "input": {"command": "deploy staging"}}
+        metadata = dict(RULE, toolUseID="a")
+        error = {"type": "tool_result", "tool_use_id": "a", "is_error": True,
+                 "content": "Permission to use Bash has been denied"}
+        result = {"message": {"content": [error]}}
+        for rows in ([metadata, result], [result, metadata], [{**metadata, **result}]):
+            with self.subTest(rows=rows):
+                out = self.transcript([{"message": {"content": [use]}}, *rows])
+                self.assertIn("line 2: deny rule", out)
+                self.assertIn("1 denial(s)", out)
+                self.assertIn("candidate userSettings permissions.deny[1]", out)
+        distinct = dict(metadata, toolUseID="b")
+        self.assertIn("2 denial(s)", self.transcript([metadata, result, distinct]))
+
+    def test_exclusions_before_text(self):
+        for kind, decision, reverse in product(("interrupted", "cancelled"), ("allow", "accept"), (False, True)):
+            with self.subTest(kind=kind, decision=decision, reverse=reverse):
+                result = {"type": "tool_result", "tool_use_id": "a", "is_error": True,
+                          "toolDenialKind": kind, "content": "Permission to use Bash has been denied"}
+                rows = [{"toolUseID": "a", "permissionDecision": {"decision": decision}},
+                        {"message": {"content": [result]}}]
+                out = self.transcript(rows[::-1] if reverse else rows)
+                self.assertIn(f"{kind} (not a denial)", out)
+                self.assertIn("0 denial(s)", out)
+                out = self.batch([result], rows[0])
+                self.assertIn(f"{kind} (not a denial)", out)
+                self.assertIn("0 denial(s)", out)
+
+    def test_row_cap(self):
+        for kind, error, reverse in product(("interrupted", "cancelled"), (False, True), (False, True)):
+            with self.subTest(kind=kind, error=error, reverse=reverse):
+                first = {"type": "tool_result", "tool_use_id": "a", "is_error": True}
+                other = dict(first, tool_use_id="b", is_error=error)
+                rows = [dict(RULE, message={"content": [first, other]}),
+                        {"toolUseID": "a", "toolDenialKind": kind}]
+                out = self.transcript(rows[::-1] if reverse else rows)
+                self.assertIn(f"{int(error)} denial(s)", out)
+                self.assertEqual(out.count("unattributed"), int(error))
+                pair = [dict(first, toolDenialKind=kind), other]
+                out = self.batch(pair[::-1] if reverse else pair, RULE)
+                self.assertIn(f"{int(error)} denial(s)", out)
+        self.assertIn("1 denial(s)", self.batch([first, dict(other, is_error=True)], RULE))
+        denied = dict(first, **RULE)
+        self.assertIn("1 denial(s)", self.batch([denied, dict(other, is_error=True)], RULE))
+
+    def test_eviction(self):
+        rows = [dict(RULE, toolUseID=str(i)) for i in range(1025)]
+        out = self.transcript([*rows, rows[0]], status=2)
+        self.assertIn("1025 denial(s)", out)
+        self.assertEqual(out.count("line 1:"), 1)
+        self.assertLess(out.index("line 1:"), out.index("line 1025:"))
+
+    def test_bounded_retired_ids(self):
+        scan = runpy.run_path(str(SCRIPT))["scan"]
+        scan.__globals__.update(MAX_PENDING=2, MAX_RETIRED=2)
+        replay = {"type": "tool_result", "tool_use_id": "0", "is_error": True}
+        rows = [dict(RULE, toolUseID=str(i)) for i in range(3)]
+        rows.extend([dict(RULE, message={"content": [replay, replay]}), dict(RULE, toolUseID="3"),
+                     dict(RULE, toolUseID="4")])
+        stream = io.BytesIO(b"".join(json.dumps(row).encode() + b"\n" for row in rows))
+        with redirect_stdout(io.StringIO()) as out, redirect_stderr(io.StringIO()) as err:
+            self.assertEqual(scan(stream, [], None), 2)
+        self.assertIn("4 denial(s)", out.getvalue())
+        self.assertNotIn("line 4:", out.getvalue())
+        self.assertIn("remaining lines unread", err.getvalue())
+
+    def test_exhaustive_verdict(self):
+        scan = runpy.run_path(str(SCRIPT))["scan"]
+        # Columns: no decision, allow, accept, reject, deny. T means error text decides.
+        expected = {
+            None:              ("T", "T", "T", "D", "D"),
+            "permission-rule": ("D", "T", "T", "D", "D"),
+            "interrupted":     ("X", "X", "X", "X", "X"),
+            "cancelled":       ("X", "X", "X", "X", "X"),
+        }
+        decisions = (None, "allow", "accept", "reject", "deny")
+        for outcome, kind, decision, text in product((None, True, False), expected, decisions, (False, True)):
+            meta = {"toolUseID": "a"}
+            if kind:
+                meta["toolDenialKind"] = kind
+            if decision:
+                meta["permissionDecision"] = {"decision": decision}
+            block = {"type": "tool_result", "tool_use_id": "a", "is_error": outcome,
+                     "content": "Permission to use Bash has been denied" if text else ""}
+            result = {"message": {"content": [block]}}
+            layouts = [[{**result, **meta}], [meta, result], [result, meta]]
+            for error in (True, False):
+                sibling = {"type": "tool_result", "tool_use_id": "b", "is_error": error}
+                layouts.append([dict(meta, message={"content": [sibling, block]})])
+            mark = "-" if outcome is False else expected[kind][decisions.index(decision)]
+            count = int(mark == "D" or (mark == "T" and outcome is True and text))
+            for layout, rows in enumerate(layouts):
+                with self.subTest(outcome=outcome, kind=kind, decision=decision, text=text, layout=layout):
+                    stream = io.BytesIO(b"".join(json.dumps(row).encode() + b"\n" for row in rows))
+                    with redirect_stdout(io.StringIO()) as output:
+                        self.assertEqual(scan(stream, [], None), 0)
+                    self.assertIn(f"{count} denial(s)", output.getvalue())
+                    self.assertEqual(output.getvalue().count("(not a denial)"), int(mark == "X"))
 
     def test_refusal_window(self):
         text = "Permission to use Bash has been denied"
