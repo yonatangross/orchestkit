@@ -1,7 +1,0 @@
-PLAYGROUND
-Choose a resource → inspect its questions → copy JSON
-┌ Resource selector                              ┐
-│ Docs MCP   Actions MCP   Skills   Other APIs   │
-├ Questions                                      ┤
-│ Three questions and the resource they target   │
-└ View endpoint                       Copy JSON  ┘
