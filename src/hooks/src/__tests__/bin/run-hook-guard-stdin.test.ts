@@ -120,6 +120,7 @@ describe('a security hook waits for complete stdin', () => {
     // The review gate is registered by its skill, not by hooks.json.
     const skill = readFileSync(join(__dirname, '../../../../skills/review-pr/SKILL.md'), 'utf8');
     handlers.push({ args: ['', gate], timeout: Number(/skill\/review-post-gate"\n\s+onFailure: block\n\s+timeout: (\d+)\n/.exec(skill)?.[1]) });
+    expect(handlers.at(-1)?.timeout).toBe(10);
     for (const hook of [guard, gate, elicitation]) {
       const registered = handlers.filter(entry => entry.args[1] === hook);
       expect(registered.length).toBeGreaterThan(0);
@@ -219,12 +220,12 @@ describe.each(['pipe', 'file'] as const)('bounded guard input from a %s', mode =
 });
 
 describe('the row of the current call is written late', () => {
-  const late = async (ms: number) => {
-    const call = reviewCall('Write', 'released', 2048);
+  const late = async (ms: number, firstBytes = 0, extra: object = {}) => {
+    const call = JSON.stringify({ ...JSON.parse(reviewCall('Write', 'released', 2048)), ...extra });
     const path = join(home, 'review.jsonl');
     const [prompt, row] = readFileSync(path, 'utf8').split('\n');
-    writeFileSync(path, `${prompt}\n`);
-    const timer = setTimeout(() => appendFileSync(path, `${row}\n`), ms);
+    writeFileSync(path, `${prompt}\n${row.slice(0, firstBytes)}`);
+    const timer = setTimeout(() => appendFileSync(path, `${row.slice(firstBytes)}\n`), ms);
     const result = await run(gate, call);
     clearTimeout(timer);
     return result.out;
@@ -232,10 +233,20 @@ describe('the row of the current call is written late', () => {
   it('honors the release once the row arrives', async () => {
     expect(await late(700)).toEqual(silent);
   });
+  it('waits for the rest of a partly written row', async () => {
+    // All but the last byte: the call ID is there, the row does not parse.
+    expect(await late(700, -1)).toEqual(silent);
+  });
   it('stays on when the row never arrives', async () => {
-    const start = performance.now();
     expect(await late(60_000)).toEqual(block(gate, gateHint));
-    expect(performance.now() - start).toBeLessThan(7000);
+  }, 10000);
+  it('does not wait for a call of a child agent', async () => {
+    const timed = async (extra: object) => {
+      const start = performance.now();
+      expect(await late(60_000, 0, extra)).toEqual(block(gate, gateHint));
+      return performance.now() - start;
+    };
+    expect(await timed({}) - await timed({ agent_id: 'child' })).toBeGreaterThan(500);
   }, 10000);
 });
 

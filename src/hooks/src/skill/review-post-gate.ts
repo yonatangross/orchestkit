@@ -97,7 +97,7 @@
 import type { HookContext, HookInput, HookResult } from '../types.js';
 import { outputDeny, outputSilentSuccess } from '../lib/common.js';
 import { NOOP_CTX } from '../lib/context.js';
-import { chainUserCommandArgs, reviewGateEvent } from '../lib/review-opt-in.js';
+import { chainUserCommandArgs, reviewGateEvent, waitForCallRow } from '../lib/review-opt-in.js';
 import { tmpdir } from 'node:os';
 import { posix } from 'node:path';
 import { gitConfigPrograms } from '../lib/git-config-programs.js';
@@ -1356,7 +1356,9 @@ export function reviewPostGate(
 
 function gate(input: HookInput, ctx: HookContext, deps: ReviewPostGateDeps): HookResult {
   const name = input.tool_name ?? '';
-  if (REVIEW_TOOLS.has(name) || reviewGateEvent(input) === 'release') return outputSilentSuccess();
+  if (REVIEW_TOOLS.has(name)) return outputSilentSuccess();
+  waitForCallRow(input);
+  if (reviewGateEvent(input) === 'release') return outputSilentSuccess();
   if (input.tool_name === 'Write' || input.tool_name === 'Edit' || input.tool_name === 'NotebookEdit') {
     // NotebookEdit names its file notebook_path, not file_path.
     const fp = input.tool_input?.file_path ?? (input.tool_input as { notebook_path?: unknown } | undefined)?.notebook_path;

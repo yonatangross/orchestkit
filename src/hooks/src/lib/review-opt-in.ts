@@ -66,17 +66,38 @@ function blocks(content: unknown): Block[] {
   return Array.isArray(content) ? content.filter((b) => b && typeof b === 'object') : [];
 }
 
-// Claude Code can start this hook before it writes the row of the current call
-// (seen live on 2.1.347, about 0.1 s late). Wait for the ID to appear, then read.
-// The hook has 10 s. Without the row the walk finds nothing and grants nothing.
+function isChild(input: HookInput): boolean {
+  return Boolean(input.agent_id || input.parent_agent_id || input.agent_transcript_path) ||
+    /(?:^|[\\/])(?:subagents[\\/]|agent-[^\\/]+\.jsonl$)/i.test(input.transcript_path ?? '');
+}
+
+// The newest row that names the call must be complete, not a partial write.
+function hasCallRow(text: string, toolId: string): boolean {
+  const at = text.lastIndexOf(`"id":${JSON.stringify(toolId)}`);
+  if (at < 0) return false;
+  const end = text.indexOf('\n', at);
+  try {
+    JSON.parse(text.slice(text.lastIndexOf('\n', at) + 1, end < 0 ? undefined : end));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 const ROW_WAIT_MS = 1500;
 const ROW_POLL_MS = 50;
-function readWithCall(path: string, toolId: string): string | null {
-  const id = `"id":${JSON.stringify(toolId)}`;
+/**
+ * Claude Code can start this hook before it writes the row of the current call
+ * (seen live on 2.1.347, about 0.1 s late). Call this once, before the walks.
+ * It decides nothing: without the row the walks find nothing and grant nothing.
+ */
+export function waitForCallRow(input: HookInput): void {
+  const { transcript_path: path, tool_use_id: toolId } = input;
+  if (!path || !toolId || isChild(input)) return;
   const deadline = Date.now() + ROW_WAIT_MS;
   for (;;) {
     const text = readTail(path);
-    if (text === null || text.includes(id) || Date.now() >= deadline) return text;
+    if (text === null || hasCallRow(text, toolId) || Date.now() >= deadline) return;
     Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ROW_POLL_MS);
   }
 }
@@ -85,7 +106,7 @@ function readWithCall(path: string, toolId: string): string | null {
 // and cycles, including a forged parent appended after the current call.
 function* callChain(path: string | undefined, toolId: string | undefined, purpose: 'gate' | 'post'): Generator<Entry> {
   if (!path || !toolId) return;
-  const text = readWithCall(path, toolId);
+  const text = readTail(path);
   if (text === null) return;
   const rows = new Map<string, { row: Entry; index: number }>();
   let start: string | undefined;
@@ -166,8 +187,7 @@ function startsReview(block: Block): boolean {
  * Defer that one decision only while passing intervening meta rows. */
 export function reviewGateEvent(input: HookInput): 'arm' | 'release' | 'none' {
   const path = input.transcript_path;
-  if (!path || input.agent_id || input.parent_agent_id || input.agent_transcript_path) return 'none';
-  if (/(?:^|[\\/])(?:subagents[\\/]|agent-[^\\/]+\.jsonl$)/i.test(path)) return 'none';
+  if (!path || isChild(input)) return 'none';
 
   let pendingBody = false;
   for (const row of callChain(path, input.tool_use_id, 'gate')) {
