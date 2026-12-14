@@ -208,7 +208,7 @@ class Denials(unittest.TestCase):
         denied = dict(first, **RULE)
         self.assertIn("1 denial(s)", self.batch([denied, dict(other, is_error=True)], RULE))
 
-    def test_success_retirement(self):
+    def test_long_session(self):
         def rows(reverse):
             for i in range(5003):
                 denied = i in (0, 2501, 5002)
@@ -226,35 +226,18 @@ class Denials(unittest.TestCase):
             with self.subTest(reverse=reverse):
                 out = self.transcript(rows(reverse))
                 self.assertIn("3 denial(s)", out)
-                self.assertIn("0 dropped call(s)", out)
                 self.assertNotIn("unattributed", out)
                 self.assertEqual(out.count("candidate userSettings permissions.deny[1]"), 3)
 
-    def test_retired_siblings(self):
+    def test_successful_siblings(self):
         success = {"type": "tool_result", "tool_use_id": "a", "is_error": False}
-        retired = {"message": {"content": [success]}}
+        success_row = {"message": {"content": [success]}}
         for error, reverse in product((True, False), repeat=2):
             sibling = dict(success, tool_use_id="b", is_error=error)
             row = dict(RULE, message={"content": [dict(success, is_error=True), sibling]})
-            out = self.transcript([row, retired] if reverse else [retired, row])
+            out = self.transcript([row, success_row] if reverse else [success_row, row])
             self.assertIn(f"{int(error)} denial(s)", out)
             self.assertEqual(out.count("unattributed"), int(error))
-
-    def test_success_hash_limit(self):
-        scan = runpy.run_path(str(SCRIPT))["scan"]
-        scan.__globals__["MAX_RETIRED"] = 2
-        for n in (2, 3):
-            blocks = [{"type": "tool_result", "tool_use_id": str(i), "is_error": False} for i in range(n)]
-            stream = io.BytesIO(json.dumps({"message": {"content": blocks}}).encode())
-            with redirect_stdout(io.StringIO()) as out, redirect_stderr(io.StringIO()) as err:
-                self.assertEqual(scan(stream, [], None), 2 if n > 2 else 0)
-            self.assertIn("0 dropped call(s)", out.getvalue())
-            self.assertEqual("remaining lines unread" in err.getvalue(), n > 2)
-
-    def test_open_failures(self):
-        rows = ({"message": {"content": [{"type": "tool_result", "tool_use_id": str(i), "is_error": True}]}}
-                for i in range(1025))
-        self.assertIn("1 dropped call(s)", self.transcript(rows, status=2))
 
     def test_results_without_error_flag(self):
         rows = [{"message": {"content": [{"type": "tool_result", "tool_use_id": str(i)}]},
@@ -264,7 +247,6 @@ class Denials(unittest.TestCase):
         for layout in ([decision, *rows], [*rows, decision]):
             out = self.transcript(layout)
             self.assertIn("1 denial(s)", out)
-            self.assertIn("0 dropped call(s)", out)
             self.assertNotIn("unattributed", out)
 
     def test_replayed_refusal(self):
@@ -279,26 +261,50 @@ class Denials(unittest.TestCase):
             self.assertNotIn("unattributed", out)
         self.assertIn("1 denial(s)", self.transcript([paired, paired]))
 
-    def test_eviction(self):
-        rows = [dict(RULE, toolUseID=str(i)) for i in range(1025)]
-        out = self.transcript([*rows, rows[0]], status=2)
-        self.assertIn("1025 denial(s)", out)
-        self.assertEqual(out.count("line 1:"), 1)
-        self.assertLess(out.index("line 1:"), out.index("line 1025:"))
+    def test_success_precedes_cancellation(self):
+        module = runpy.run_path(str(SCRIPT))
+        entry = module["Entry"](1, outcome="success", kind="cancelled")
+        self.assertEqual(module["verdict"](entry), (0, ""))
 
-    def test_bounded_retired_ids(self):
+    def test_reject_keeps_its_cause(self):
+        allow = {"toolUseID": "a", "permissionDecision": {"decision": "allow", "source": "hook",
+                                                          "reasonType": "hook", "reasonCode": "hook:PreToolUse"}}
+        reject = dict(RULE, toolUseID="a")
+        for rows in ([allow, reject], [reject, allow]):
+            out = self.transcript(rows)
+            self.assertIn("line 1: deny rule", out)
+            self.assertNotIn("hook", out)
+
+    def test_anonymous_success(self):
+        self.assertIn("0 denial(s)", self.batch([{"type": "tool_result", "is_error": False}], RULE))
+
+    def test_text_budget(self):
         scan = runpy.run_path(str(SCRIPT))["scan"]
-        scan.__globals__.update(MAX_PENDING=2, MAX_RETIRED=2)
-        replay = {"type": "tool_result", "tool_use_id": "0", "is_error": True}
-        rows = [dict(RULE, toolUseID=str(i)) for i in range(3)]
-        rows.extend([dict(RULE, message={"content": [replay, replay]}), dict(RULE, toolUseID="3"),
-                     dict(RULE, toolUseID="4")])
-        stream = io.BytesIO(b"".join(json.dumps(row).encode() + b"\n" for row in rows))
-        with redirect_stdout(io.StringIO()) as out, redirect_stderr(io.StringIO()) as err:
-            self.assertEqual(scan(stream, [], None), 2)
-        self.assertIn("4 denial(s)", out.getvalue())
-        self.assertNotIn("line 4:", out.getvalue())
-        self.assertIn("remaining lines unread", err.getvalue())
+        self.assertEqual(scan.__globals__["MAX_TEXT"], 64 * 1024 * 1024)
+        scan.__globals__["MAX_TEXT"] = 10
+        use = {"type": "tool_use", "id": "a", "name": "Bash", "input": {"command": "ééé"}}
+        success = {"type": "tool_result", "tool_use_id": "a", "is_error": False}
+        first = {"toolDenialKind": "no"}
+        for blocks, expected in [([use], 0), ([use, dict(use, id="b")], 2),
+                                 ([use, success, dict(use, id="b")], 0)]:
+            rows = [first, *({"message": {"content": [block]}} for block in blocks)]
+            stream = io.BytesIO(b"".join(json.dumps(row).encode() + b"\n" for row in rows))
+            with redirect_stdout(io.StringIO()) as out, redirect_stderr(io.StringIO()) as err:
+                self.assertEqual(scan(stream, [], None), expected)
+            if expected:
+                self.assertEqual(out.getvalue(), "")
+                self.assertEqual(err.getvalue().strip(), "scan incomplete: too much to track")
+            else:
+                self.assertIn("1 denial(s)", out.getvalue())
+
+    def test_late_verdict_in_line_order(self):
+        first = {"type": "tool_result", "tool_use_id": "a", "is_error": True}
+        errors = [dict(first, tool_use_id=str(i)) for i in range(1025)]
+        rows = [{"message": {"content": [first]}}, dict(RULE, toolUseID="b"),
+                {"message": {"content": errors}}, dict(RULE, toolUseID="a")]
+        out = self.transcript(rows)
+        self.assertIn("2 denial(s)", out)
+        self.assertLess(out.index("line 1:"), out.index("line 2:"))
 
     def test_exhaustive_verdict(self):
         scan = runpy.run_path(str(SCRIPT))["scan"]
@@ -375,12 +381,6 @@ class Denials(unittest.TestCase):
         with (self.user / "settings.json").open("ab") as stream:
             stream.write(b" " * (4 * 1024 * 1024))
         self.run_check(status=2, stderr="userSettings: settings unavailable")
-
-    def test_pending_limit(self):
-        calls = [{"type": "tool_use", "id": str(i), "name": "Bash", "input": {"command": "ls"}}
-                 for i in range(1025)]
-        (self.root / "session").write_text(json.dumps({"message": {"content": calls}}))
-        self.assertIn("1 dropped call(s)", self.run_check("session", status=2))
 
     def test_measured_shapes(self):
         # Shape counts supplied by the reporter. All contents are synthetic.

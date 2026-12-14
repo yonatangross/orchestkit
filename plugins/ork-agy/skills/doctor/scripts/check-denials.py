@@ -6,13 +6,10 @@ import os
 import re
 import sys
 from dataclasses import dataclass, field
-from hashlib import sha256
 from pathlib import Path
 
 MAX_BYTES = 4 * 1024 * 1024
-MAX_PENDING = 1024
-MAX_RETIRED = 65536
-PEER_WEIGHT = 128  # Reserve space for row references in the same bounded ledger.
+MAX_TEXT = 64 * 1024 * 1024
 EXCLUDED = ("interrupted", "cancelled")
 REJECT, ALLOW = ("reject", "deny"), ("allow", "accept")
 KINDS = {"user-rejected": "user said no", "automode-blocked": "auto mode classifier blocked",
@@ -24,13 +21,14 @@ def obj(value):
     return value if isinstance(value, dict) else {}
 
 
+def byte_len(value):
+    return len(value.encode(errors="surrogatepass")) if isinstance(value, str) else 0
+
+
 def settings(flag_file):
     user = Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude")
-    paths = {
-        "userSettings": user / "settings.json",
-        "projectSettings": Path(".claude/settings.json"),
-        "localSettings": Path(".claude/settings.local.json"),
-    }
+    paths = {"userSettings": user / "settings.json", "projectSettings": Path(".claude/settings.json"),
+             "localSettings": Path(".claude/settings.local.json")}
     if flag_file:
         paths["flagSettings"] = Path(flag_file)
     for scope, path in paths.items():
@@ -53,7 +51,6 @@ def settings(flag_file):
 
 
 def fragments(pattern, command):
-    """Match ordered literal islands without regex backtracking or wildcard output."""
     if not pattern or "\\*" in pattern:
         return []
     if pattern.endswith(":*") or (pattern.endswith(" *") and pattern.count("*") == 1):
@@ -65,15 +62,13 @@ def fragments(pattern, command):
     for i, part in enumerate(parts):
         if not part:
             continue
-        start = command.find(part, cursor)
-        if i == len(parts) - 1 and command.endswith(part):
-            start = len(command) - len(part)
+        last = i == len(parts) - 1
+        start = len(command) - len(part) if last and command.endswith(part) else command.find(part, cursor)
         if start < cursor or (i == 0 and start != 0):
             return []
         cursor = start + len(part)
-        if i == len(parts) - 1 and cursor != len(command):
+        if last and cursor != len(command):
             return []
-        # Even a literal in a rule can be a secret. Identify it by position.
         spans.append(f"literal[{i}]=>command[{start}:{cursor}]")
     return spans
 
@@ -84,33 +79,23 @@ def layer(kind, decision):
         return "safety check"
     is_rule = code.startswith("rule:") or reason == "rule"
     if source == "user_reject":
-        # This source also records automatic refusals, including path rules.
         return "deny rule" if is_rule else "unknown"
     if source == "hook" or reason == "hook" or code.startswith("hook:"):
-        # Never interpolate free-form transcript fields into a report.
         event = code.removeprefix("hook:")
-        if event in ("PreToolUse", "PermissionRequest", "PostToolUse"):
-            return f"hook ({event})"
-        return "hook"
-    if code == "classifier:auto-mode:unavailable":
-        return "classifier unavailable"
-    if code == "classifier:auto-mode":
-        return "auto mode classifier blocked"
+        return f"hook ({event})" if event in ("PreToolUse", "PermissionRequest", "PostToolUse") else "hook"
+    if code in ("classifier:auto-mode", "classifier:auto-mode:unavailable"):
+        return "classifier unavailable" if code.endswith(":unavailable") else "auto mode classifier blocked"
     if code.startswith("mode:") or reason == "mode":
         return "permission mode"
-    if source == "config" and is_rule:
-        return "deny rule"
-    return KINDS.get(kind, "unknown")
+    return "deny rule" if source == "config" and is_rule else KINDS.get(kind, "unknown")
 
 
 def command_parts(command):
-    """Keep original quoting and offsets within each simple shell segment."""
     yield "whole command", command
     command, marker, remainder = command.partition("<<")
     if marker:
         yield "text after a heredoc", remainder
-    quote, escaped = None, False
-    start = number = 0
+    quote, escaped, start, number = None, False, 0, 0
     for i, char in enumerate(command):
         if escaped:
             escaped = False
@@ -126,8 +111,7 @@ def command_parts(command):
         elif char in ";&|\n":
             if char == "&" and i and command[i - 1] in "<>":
                 continue
-            part = command[start:i].strip()
-            if part:
+            if part := command[start:i].strip():
                 number += 1
                 yield f"subcommand {number}", part
             start = i + 1
@@ -138,9 +122,7 @@ def command_parts(command):
 
 
 def refusal(content):
-    texts = (content,)
-    if isinstance(content, list):
-        texts = (part.get("text") for part in content if obj(part).get("type") == "text")
+    texts = (p.get("text") for p in content if obj(p).get("type") == "text") if isinstance(content, list) else (content,)
     sample = bytearray()
     for text in texts:
         remaining = 4096 - len(sample)
@@ -166,22 +148,23 @@ class Entry:
     linked_results: int = 0
     siblings: tuple = ()
 
-    def pending(self):
-        # Keep neutral results available for later evidence outside the open call limit.
-        return not self.results or bool(self.outcome or self.kind or self.decision.get("decision") in REJECT)
+    def text_bytes(self):
+        return sum(byte_len(s) for s in (self.command, self.kind, *self.decision.values()))
 
     def merge(self, fact):
         self.line = min(self.line, fact.line)
         self.outcome = max(self.outcome, fact.outcome)  # success > error > absent
         self.kind = max(self.kind, fact.kind, key=lambda k: (k in EXCLUDED, k in KINDS, k))
-        for key, value in fact.decision.items():
-            self.decision[key] = max(self.decision.get(key, ""), value,
-                                     key=lambda v: (v in REJECT, v in ALLOW, v))
+        self.decision = max(self, fact, key=Entry.decision_rank).decision
         self.refused |= fact.refused
         self.linked |= fact.linked
         self.results += fact.results
         self.linked_results += fact.linked_results
         self.command = max(self.command, fact.command)
+
+    def decision_rank(self):
+        action = self.decision.get("decision")
+        return action in REJECT, action in ALLOW, len(self.decision), tuple(self.decision.items())
 
 
 def facts(row, line):
@@ -196,8 +179,7 @@ def facts(row, line):
             results.append(block)
     meta = {**row, **obj(row.get("toolUseResult"))}
     target = meta.get("toolUseID")
-    if not isinstance(target, str):
-        target = None
+    target = target if isinstance(target, str) else None
     if target is None and len(results) == 1:
         value = results[0].get("tool_use_id")
         target = value if isinstance(value, str) else (line, 0)
@@ -218,14 +200,13 @@ def facts(row, line):
                              command if isinstance(command, str) else "", int(is_result), linked, int(is_result and linked))
 
 
-def verdict(entry):
-    """Return (count, label). A row fallback cannot duplicate a call verdict."""
+def verdict(entry, calls=None):
     if entry.outcome == "success":
         return 0, ""
     if entry.kind in EXCLUDED:
         return 0, f"{entry.kind} (not a denial)"
     if entry.siblings:
-        peers = [(verdict(call), error and call.outcome != "success") for call, error in entry.siblings]
+        peers = [(verdict(calls[k]), error and calls[k].outcome != "success") for k, error in entry.siblings]
         if any(n for (n, _), _ in peers) or not any(error and not label for (_, label), error in peers):
             return 0, ""
     decision = entry.decision.get("decision")
@@ -234,10 +215,10 @@ def verdict(entry):
     return (1, "unknown") if entry.refused else (0, "")
 
 
-def report(entries, rules, flag_file):
+def report(calls, rules, flag_file):
     count = 0
-    for entry in sorted(entries, key=lambda e: e.line):
-        n, cause = verdict(entry)
+    for entry in sorted((e for e in calls.values() if e.outcome != "success"), key=lambda e: e.line):
+        n, cause = verdict(entry, calls)
         if not cause:
             continue
         count += n
@@ -247,10 +228,8 @@ def report(entries, rules, flag_file):
         print(f"line {entry.line}: {cause}{suffix}")
         if cause != "deny rule" or not linked:
             continue
-        scope = entry.decision.get("ruleSource")
         code = entry.decision.get("reasonCode", "")
-        if scope is None and code.startswith("rule:"):
-            scope = code[5:]
+        scope = entry.decision.get("ruleSource", code[5:] if code.startswith("rule:") else None)
         if scope == "flagSettings" and not flag_file:
             print("  flagSettings: matching glob unavailable without session settings file")
             continue
@@ -268,11 +247,8 @@ def report(entries, rules, flag_file):
 
 
 def scan(stream, rules, flag_file):
-    ledger, retired = {}, {}  # Retired hashes map to final success or None for early eviction.
-    success = Entry(0, outcome="success")
-    pending = 0
-    truncated = False
-    size = number = count = invalid = oversized = dropped = 0
+    calls, success = {}, Entry(0, outcome="success")
+    size = number = invalid = oversized = 0
     while line := stream.readline(MAX_BYTES + 1):
         number += 1
         if len(line) > MAX_BYTES:
@@ -285,80 +261,43 @@ def scan(stream, rules, flag_file):
         except (ValueError, RecursionError):
             invalid += 1
             continue
-        siblings, retired_result = [], False
+        siblings = []
         for key, fact in facts(row, number):
             if key is None:
-                if retired_result:
-                    continue  # A row fallback could repeat an already reported call.
-                fact.siblings = tuple(siblings)
-                key = number
-            if isinstance(key, str):
-                key = sha256(key.encode(errors="surrogatepass")).digest()
-            if key in retired:
-                if fact.results and retired[key] is success:
-                    siblings.append((success, False))
-                elif fact.results:
-                    retired_result = True
-                continue
-            if len(retired) >= MAX_RETIRED:
-                truncated = True
-                break
-            if key in ledger:
-                entry = ledger[key]
-                pending -= entry.pending()
-                size -= len(entry.command)
-                entry.merge(fact)
-            else:
-                ledger[key] = entry = fact
-            if entry.outcome == "success":
-                # Keep the verdict visible to earlier fallbacks referencing this entry.
-                entry.command = ""
-                del ledger[key]
-                if isinstance(key, bytes):
-                    retired[key] = success
-                siblings.append((success, False))
-                continue
-            pending += entry.pending()
-            size += len(entry.command) + PEER_WEIGHT * len(fact.siblings)
+                key, fact.siblings = number, tuple(siblings)
+            entry = calls.get(key)
             if fact.results:
-                siblings.append((entry, fact.outcome == "error"))
-            while pending > MAX_PENDING or size > MAX_BYTES or len(ledger) > MAX_RETIRED:
-                candidates = (k for k, e in ledger.items() if pending <= MAX_PENDING or e.pending())
-                oldest = min(candidates, key=lambda k: ledger[k].line)
-                entry = ledger.pop(oldest)
-                pending -= entry.pending()
-                count += report([entry], rules, flag_file)
-                dropped += 1
-                size -= len(entry.command) + PEER_WEIGHT * len(entry.siblings)
-                entry.command = ""
-                if isinstance(oldest, bytes):
-                    retired[oldest] = None
-                    if len(retired) >= MAX_RETIRED:
-                        break
-        if truncated:
-            print("Call ID limit reached, remaining lines unread", file=sys.stderr)
-            break
-    count += report(ledger.values(), rules, flag_file)
-    print(f"{count} denial(s), {invalid} malformed line(s), {oversized} oversized line(s), {dropped} dropped call(s)")
-    return 2 if invalid or oversized or dropped or truncated else 0
+                siblings.append((key, fact.outcome == "error"))
+            if entry is success:
+                continue
+            if entry is None:
+                size += byte_len(key) + sum(byte_len(k) for k, _ in fact.siblings)
+            else:
+                size -= entry.text_bytes()
+                entry.merge(fact)
+            calls[key] = success if fact.outcome == "success" else entry or fact
+            size += calls[key].text_bytes()
+            if size > MAX_TEXT:
+                print("scan incomplete: too much to track", file=sys.stderr)
+                return 2
+    count = report(calls, rules, flag_file)
+    print(f"{count} denial(s), {invalid} malformed line(s), {oversized} oversized line(s)")
+    return 2 if invalid or oversized else 0
 
 
 def main():
-    args, flag_file = sys.argv[1:], None
-    if "--settings" in args:
-        index = args.index("--settings")
-        if index + 1 >= len(args):
-            print("Missing settings path", file=sys.stderr)
-            return 2
-        flag_file = args.pop(index + 1)
-        args.pop(index)
+    match sys.argv[1:]:
+        case ["--settings", flag_file, *args] | [*args, "--settings", flag_file]:
+            pass
+        case args:
+            flag_file = None
     rules = list(settings(flag_file))
     if not args:
         for scope, index, pattern in rules:
             if re.search(r"\* *[a-zA-Z]{1,5}(?=[ *]|$)", pattern):
                 print(f"WARN {scope} permissions.deny[{index}] may match prose")
         return 0
-    if len(args) != 1:
+    if len(args) != 1 or "--settings" in args:
         print("Usage: check-denials.py [transcript.jsonl] [--settings FILE]", file=sys.stderr)
         return 2
     try:
