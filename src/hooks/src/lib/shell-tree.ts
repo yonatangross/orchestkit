@@ -74,7 +74,15 @@ function requireSyntax(ok: unknown): asserts ok {
 }
 
 // Brace expansion precedes substitution. Every alternative must preserve word syntax.
-function checkBraceWord(text: string) {
+function checkBraceWord(text: string, bare: boolean) {
+  // Bash and the reader can only disagree on quotes after a substitution opener,
+  // and quoted text can only become live if it contains one. A word without both
+  // a brace shape and an opener cannot change meaning.
+  const open = text.indexOf('{'), close = text.lastIndexOf('}');
+  if (open >= 0 && close > open && /,|\.\./.test(text.slice(open + 1, close))) {
+    requireSyntax(!/[$<>]\(|`|\$\{(?![a-zA-Z_]\w*\})/.test(text));
+  }
+  if (!bare) return;
   const plain = text.replace(/\$\{[a-zA-Z_]\w*\}/g, '@');
   requireSyntax(/[{}]/.test(plain) && !/['"`\\#()[\]]|\$(?![a-zA-Z_])/.test(plain));
   for (const [, body] of plain.matchAll(/\{([^{}]*)\}/g)) {
@@ -304,10 +312,10 @@ export function readTree(source: string): ShellTree {
       }
       requireSyntax(!quoted && (body || start < i));
       const raw = s.slice(start, i);
-      if (braces && mode !== 'literal') {
+      if (!body && mode !== 'literal' && !elements && (braces || raw.includes('{'))) {
         const text = raw.replace(/\\\n/g, '');
         const prefix = mode === 'prefix' || mode === 'arrays';
-        if (!prefix || !/^[a-zA-Z_]\w*(?:\[[\w@]+\])?\+?=/.test(text)) checkBraceWord(text);
+        if (!prefix || !/^[a-zA-Z_]\w*(?:\[[\w@]+\])?\+?=/.test(text)) checkBraceWord(text, braces);
       }
       return { raw, value, subs, elements };
     }
