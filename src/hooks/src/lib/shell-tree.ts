@@ -1,6 +1,7 @@
-/** Bounded Bash subset. No expansion or command execution. */
+/** An ok tree describes a single reading of each word. Refuse syntax Bash could read again. */
 export interface Word {
   raw: string;
+  /** Braces, globs and variables stay unexpanded. */
   value: string;
   subs: { kind: string; text: string; list: Pipeline[] }[];
 }
@@ -22,6 +23,17 @@ export type ShellTree = { kind: 'ok'; list: Pipeline[] } | { kind: 'unreadable' 
 
 function requireSyntax(ok: unknown): asserts ok {
   if (!ok) throw new SyntaxError();
+}
+
+// Brace expansion precedes substitution. Every alternative must preserve word syntax.
+function checkBraceWord(text: string) {
+  const plain = text.replace(/\$\{[a-zA-Z_]\w*\}/g, '@');
+  requireSyntax(/[{}]/.test(plain) && !/['"`\\#()[\]]|\$(?![a-zA-Z_])/.test(plain));
+  for (const [, body] of plain.matchAll(/\{([^{}]*)\}/g)) {
+    if (body.includes('..') && !body.includes(',')) {
+      requireSyntax(/^(?:[+-]?\d+\.\.[+-]?\d+|[a-z]\.\.[a-z]|[A-Z]\.\.[A-Z])(?:\.\.[+-]?\d+)?$/.test(body));
+    }
+  }
 }
 
 export function readTree(source: string): ShellTree {
@@ -122,17 +134,17 @@ export function readTree(source: string): ShellTree {
           lines.push(`${line}\n`);
         }
         const text = lines.join('');
-        const subs = expands ? reader(text, depth).word(depth, true).subs : [];
+        const subs = expands ? reader(text, depth).word(depth, 'body').subs : [];
         r.here = { text, expands, subs };
       }
       pending = [];
     }
 
-    function word(depth: number, body = false): Word {
+    function word(depth: number, mode?: 'body' | 'literal' | 'prefix'): Word {
       charge(8, depth);
-      const start = i;
+      const start = i, body = mode === 'body';
       const subs: Word['subs'] = [];
-      let value = '', quoted = false;
+      let value = '', quoted = false, braces = false, parameter = false;
       while (i < s.length) {
         i = joined(i);
         if (i === s.length) break;
@@ -175,12 +187,21 @@ export function readTree(source: string): ShellTree {
           subs.push({ kind, text: s.slice(from, i - 1), list: inner });
           value += `${kind}${s.slice(from, i)}`;
         } else {
-          requireSyntax(!at('${') && !at('$[') && !(bare && (at("$'") || at('$"'))));
+          if (at('${')) { requireSyntax(bare); parameter = true; }
+          requireSyntax(!at('$[') && !(bare && (at("$'") || at('$"'))));
+          if (bare && (c === '{' || c === '}')) braces = true;
           value += s[i++];
         }
       }
       requireSyntax(!quoted && (body || start < i));
-      return { raw: s.slice(start, i), value, subs };
+      const raw = s.slice(start, i);
+      if (braces || parameter) {
+        const text = raw.replace(/\\\n/g, '');
+        const assignment = mode === 'prefix' && /^[a-zA-Z_]\w*(?:\[[\w@]+\])?\+?=/.test(text);
+        if (assignment || mode === 'literal') requireSyntax(!parameter);
+        else checkBraceWord(text);
+      }
+      return { raw, value, subs };
     }
 
     function command(depth: number): Command {
@@ -228,7 +249,7 @@ export function readTree(source: string): ShellTree {
           space();
           // A bare dash closes a descriptor. It cannot start a longer target.
           if ((op === '>&' || op === '<&') && at('-')) requireSyntax(boundary(i + 1));
-          const target = word(depth);
+          const target = word(depth, op.startsWith('<<') ? 'literal' : undefined);
           const r = { afterWords: words.length, fd: fd || undefined, op, target };
           redirects.push(r);
           if (op === '<<' || op === '<<-') {
@@ -238,7 +259,7 @@ export function readTree(source: string): ShellTree {
         } else if (i >= s.length || /[\n;&|()]/.test(s[i])) break;
         else {
           requireSyntax(!group);
-          const w = word(depth);
+          const w = word(depth, beforeProgram ? 'prefix' : undefined);
           // Assignments and redirects leave the command name pending. After
           // the name, allow simple argument globs such as file[0-9].
           const token = w.raw.replace(/\\\n/g, '');

@@ -75,6 +75,17 @@ const join = '\\\n';
 // Fixed outcomes are independent of the oracle's handling of close targets
 // and continuations in backticks.
 const refusals = {
+  brace: [
+    "echo {$,x}['$(MARK)']", "echo {$,x}{a['$(MARK)']}", "echo {Z..a}'$(MARK)'",
+    "echo {a,b$}['$(MARK)']", "echo {A..z..27}'$(MARK)'", "echo {{$,x},y}['$(MARK)']",
+    "echo {$\\\n,x}['$(MARK)']", "echo {Z.\\\n.a}'$(MARK)'",
+    "{Z..a}'$(MARK)'", "for v in {$,x}['$(MARK)']; do a; done", "a >{Z..a}'$(MARK)'",
+    'echo x={a,b}$(MARK)', 'a=1 >out echo b={a,b}$(MARK)', 'echo >$(MARK){x,y}',
+    'echo {x,y}`MARK`', 'echo {x,y}<(MARK)', 'echo {x,y}"a"', "echo 'a'{x,y}",
+    'echo x}\\a', 'echo {a,b}#x', 'echo {a,b}[', 'echo ]{a,b}', 'echo {$,x}', 'echo {x,$}',
+    'echo {a..Z}', 'echo {A..z..3}', 'echo {{Z..a},b}', 'echo {a..1}', 'echo {1..a}',
+    'echo {a.\\\n.Z}', 'echo {x,y}$1', 'echo {$?,x}', 'echo {x,y}$$',
+  ],
   close: ['>&-MARK a', '2>&-MARK a', '<&-MARK a', '>& -MARK a', '{fd}>&-MARK a',
     '<&-"MARK" a', 'echo x | <&-MARK', 'echo >&-#$(MARK)\nb', 'a >&-2>f',
     `>&${join}-MARK a`, `>&-${join}MARK a`, '>&-$(MARK)', '<&-\\MARK'],
@@ -107,6 +118,13 @@ it.each(['MARK >&-', '>&- MARK', 'MARK >&-\n', 'MARK >&-; echo ok', 'MARK >&->ou
   });
 
 it.each([
+  ['echo {a,b} {1..3} {a..z} {A..Z} file{,.bak} {$x,$y}', ['echo', '{a,b}', '{1..3}', '{a..z}', '{A..Z}', 'file{,.bak}', '{$x,$y}']],
+  ['echo {-3..+2} {Z..A..2} {a,{b,c}}', ['echo', '{-3..+2}', '{Z..A..2}', '{a,{b,c}}']],
+  [`echo {\${x},$y}`, ['echo', `{\${x},$y}`]],
+  ['echo {a.\\\n.b} { } "$,"', ['echo', '{a..b}', '{', '}', '$,']],
+  ['echo \\{x,y\\}"a" "{Z..a}"', ['echo', '{x,y}a', '{Z..a}']],
+  ["x={a,b}'lit' echo", ['x={a,b}lit', 'echo']], ["echo <<<{a,b}'lit'", ['echo']],
+  ["cat <<E\n{Z..a}'lit'\nE", ['cat']],
   ['a[0]=1 MARK', ['a[0]=1', 'MARK']], ['x=1 a[index]+=value MARK', ['x=1', 'a[index]+=value', 'MARK']],
   ['echo file[0-9]', ['echo', 'file[0-9]']], ['x=1 >out echo file[ab].txt', ['x=1', 'echo', 'file[ab].txt']],
   ['echo "{a[0]}" >f', ['echo', '{a[0]}']], ['time <(x) MARK', ['<(x)', 'MARK']],
