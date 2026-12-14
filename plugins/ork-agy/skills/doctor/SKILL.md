@@ -38,7 +38,9 @@ Subcommand labels are approximate. The first `<<` ends splitting. Treat the rema
 
 Doctor combines evidence by call ID, even across rows. A successful result takes precedence. An untargeted decision can add at most one unattributed denial when no call on its row was denied and an eligible error remains or the row has no results. The refusal text fallback checks the first 4 KiB of each error result across text blocks.
 
-Doctor skips transcript lines over 4 MiB and treats larger settings files as unavailable. It keeps up to 1,024 entries with a shared limit for IDs, commands and row references. When a limit forces an early verdict, Doctor ignores later evidence for that ID and reports incomplete evidence. It stops after retaining 65,536 evicted IDs as hashes.
+Doctor skips transcript lines over 4 MiB and treats larger settings files as unavailable. It tracks up to 1,024 open or failed calls. Results without an error flag or denial stay available for later decisions. They share a ledger of 65,536 entries and a 4 MiB command and row reference budget with pending calls. A batch replay preserves a unique pairing by ID.
+
+Success frees the entry immediately. Doctor keeps up to 65,536 retired ID hashes to ignore replays. At capacity it stops on the next untracked fact. Skipped input and forced early verdicts make the scan incomplete. Routine success retirement does not.
 
 ## STEP 0: Choose Scope (AskUserQuestion — M118 #1464)
 

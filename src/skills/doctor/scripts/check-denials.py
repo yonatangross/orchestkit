@@ -163,7 +163,12 @@ class Entry:
     command: str = ""
     results: int = 0
     linked: bool = False
+    linked_results: int = 0
     siblings: tuple = ()
+
+    def pending(self):
+        # Keep neutral results available for later evidence outside the open call limit.
+        return not self.results or bool(self.outcome or self.kind or self.decision.get("decision") in REJECT)
 
     def merge(self, fact):
         self.line = min(self.line, fact.line)
@@ -175,6 +180,7 @@ class Entry:
         self.refused |= fact.refused
         self.linked |= fact.linked
         self.results += fact.results
+        self.linked_results += fact.linked_results
         self.command = max(self.command, fact.command)
 
 
@@ -207,8 +213,9 @@ def facts(row, line):
         kind = str(block.get("toolDenialKind") or "")[:80]
         command = obj(block.get("toolInput")).get("command") if block.get("toolName") == "Bash" else ""
         if is_result or kind or fields:
+            linked = isinstance(key, str) and key == target
             yield key, Entry(line, outcome, kind, fields, error is True and refusal(block.get("content")),
-                             command if isinstance(command, str) else "", int(is_result), isinstance(key, str) and key == target)
+                             command if isinstance(command, str) else "", int(is_result), linked, int(is_result and linked))
 
 
 def verdict(entry):
@@ -234,7 +241,8 @@ def report(entries, rules, flag_file):
         if not cause:
             continue
         count += n
-        linked = entry.linked and entry.results == 1
+        # An untargeted batch replay does not invalidate a uniquely paired result.
+        linked = entry.linked_results == 1 or (entry.linked and entry.results == 1)
         suffix = " (unattributed)" if n and not linked else ""
         print(f"line {entry.line}: {cause}{suffix}")
         if cause != "deny rule" or not linked:
@@ -260,7 +268,10 @@ def report(entries, rules, flag_file):
 
 
 def scan(stream, rules, flag_file):
-    ledger, retired = {}, set()
+    ledger, retired = {}, {}  # Retired hashes map to final success or None for early eviction.
+    success = Entry(0, outcome="success")
+    pending = 0
+    truncated = False
     size = number = count = invalid = oversized = dropped = 0
     while line := stream.readline(MAX_BYTES + 1):
         number += 1
@@ -281,36 +292,55 @@ def scan(stream, rules, flag_file):
                     continue  # A row fallback could repeat an already reported call.
                 fact.siblings = tuple(siblings)
                 key = number
-            if isinstance(key, str) and sha256(key.encode(errors="surrogatepass")).digest() in retired:
-                retired_result |= bool(fact.results)
+            if isinstance(key, str):
+                key = sha256(key.encode(errors="surrogatepass")).digest()
+            if key in retired:
+                if fact.results and retired[key] is success:
+                    siblings.append((success, False))
+                elif fact.results:
+                    retired_result = True
                 continue
+            if len(retired) >= MAX_RETIRED:
+                truncated = True
+                break
             if key in ledger:
-                size -= len(ledger[key].command)
-                ledger[key].merge(fact)
+                entry = ledger[key]
+                pending -= entry.pending()
+                size -= len(entry.command)
+                entry.merge(fact)
             else:
-                ledger[key] = fact
-                size += len(key) if isinstance(key, str) else 0
-            size += len(ledger[key].command) + PEER_WEIGHT * len(fact.siblings)
+                ledger[key] = entry = fact
+            if entry.outcome == "success":
+                # Keep the verdict visible to earlier fallbacks referencing this entry.
+                entry.command = ""
+                del ledger[key]
+                if isinstance(key, bytes):
+                    retired[key] = success
+                siblings.append((success, False))
+                continue
+            pending += entry.pending()
+            size += len(entry.command) + PEER_WEIGHT * len(fact.siblings)
             if fact.results:
-                siblings.append((ledger[key], fact.outcome == "error"))
-            while len(ledger) > MAX_PENDING or size > MAX_BYTES:
-                oldest = min(ledger, key=lambda k: ledger[k].line)
+                siblings.append((entry, fact.outcome == "error"))
+            while pending > MAX_PENDING or size > MAX_BYTES or len(ledger) > MAX_RETIRED:
+                candidates = (k for k, e in ledger.items() if pending <= MAX_PENDING or e.pending())
+                oldest = min(candidates, key=lambda k: ledger[k].line)
                 entry = ledger.pop(oldest)
+                pending -= entry.pending()
                 count += report([entry], rules, flag_file)
                 dropped += 1
                 size -= len(entry.command) + PEER_WEIGHT * len(entry.siblings)
                 entry.command = ""
-                if isinstance(oldest, str):
-                    size -= len(oldest)
-                    retired.add(sha256(oldest.encode(errors="surrogatepass")).digest())
-            if len(retired) >= MAX_RETIRED:
-                break
-        if len(retired) >= MAX_RETIRED:
+                if isinstance(oldest, bytes):
+                    retired[oldest] = None
+                    if len(retired) >= MAX_RETIRED:
+                        break
+        if truncated:
             print("Call ID limit reached, remaining lines unread", file=sys.stderr)
             break
     count += report(ledger.values(), rules, flag_file)
     print(f"{count} denial(s), {invalid} malformed line(s), {oversized} oversized line(s), {dropped} dropped call(s)")
-    return 2 if invalid or oversized or dropped else 0
+    return 2 if invalid or oversized or dropped or truncated else 0
 
 
 def main():

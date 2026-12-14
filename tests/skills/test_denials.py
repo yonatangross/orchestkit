@@ -208,6 +208,77 @@ class Denials(unittest.TestCase):
         denied = dict(first, **RULE)
         self.assertIn("1 denial(s)", self.batch([denied, dict(other, is_error=True)], RULE))
 
+    def test_success_retirement(self):
+        def rows(reverse):
+            for i in range(5003):
+                denied = i in (0, 2501, 5002)
+                use = {"type": "tool_use", "id": str(i), "name": "Bash", "input": {"command": "deploy staging"}}
+                yield {"message": {"content": [use]}}
+                result = {"type": "tool_result", "tool_use_id": str(i), "is_error": denied}
+                decision = dict(RULE, toolUseID=str(i))
+                if denied and not reverse:
+                    yield decision
+                yield {"message": {"content": [result]}}
+                if denied and reverse:
+                    yield decision
+
+        for reverse in (False, True):
+            with self.subTest(reverse=reverse):
+                out = self.transcript(rows(reverse))
+                self.assertIn("3 denial(s)", out)
+                self.assertIn("0 dropped call(s)", out)
+                self.assertNotIn("unattributed", out)
+                self.assertEqual(out.count("candidate userSettings permissions.deny[1]"), 3)
+
+    def test_retired_siblings(self):
+        success = {"type": "tool_result", "tool_use_id": "a", "is_error": False}
+        retired = {"message": {"content": [success]}}
+        for error, reverse in product((True, False), repeat=2):
+            sibling = dict(success, tool_use_id="b", is_error=error)
+            row = dict(RULE, message={"content": [dict(success, is_error=True), sibling]})
+            out = self.transcript([row, retired] if reverse else [retired, row])
+            self.assertIn(f"{int(error)} denial(s)", out)
+            self.assertEqual(out.count("unattributed"), int(error))
+
+    def test_success_hash_limit(self):
+        scan = runpy.run_path(str(SCRIPT))["scan"]
+        scan.__globals__["MAX_RETIRED"] = 2
+        for n in (2, 3):
+            blocks = [{"type": "tool_result", "tool_use_id": str(i), "is_error": False} for i in range(n)]
+            stream = io.BytesIO(json.dumps({"message": {"content": blocks}}).encode())
+            with redirect_stdout(io.StringIO()) as out, redirect_stderr(io.StringIO()) as err:
+                self.assertEqual(scan(stream, [], None), 2 if n > 2 else 0)
+            self.assertIn("0 dropped call(s)", out.getvalue())
+            self.assertEqual("remaining lines unread" in err.getvalue(), n > 2)
+
+    def test_open_failures(self):
+        rows = ({"message": {"content": [{"type": "tool_result", "tool_use_id": str(i), "is_error": True}]}}
+                for i in range(1025))
+        self.assertIn("1 dropped call(s)", self.transcript(rows, status=2))
+
+    def test_results_without_error_flag(self):
+        rows = [{"message": {"content": [{"type": "tool_result", "tool_use_id": str(i)}]},
+                 "permissionDecision": {"decision": "allow"} if i % 2 else {}}
+                for i in range(3000)]
+        decision = dict(RULE, toolUseID="0")
+        for layout in ([decision, *rows], [*rows, decision]):
+            out = self.transcript(layout)
+            self.assertIn("1 denial(s)", out)
+            self.assertIn("0 dropped call(s)", out)
+            self.assertNotIn("unattributed", out)
+
+    def test_replayed_refusal(self):
+        refusal = {"type": "tool_result", "tool_use_id": "a", "is_error": True,
+                   "content": "Permission to use Bash has been denied"}
+        paired = dict(RULE, toolUseID="a", message={"content": [refusal]})
+        batch = {"message": {"content": [refusal, dict(refusal, tool_use_id="b", is_error=False)]}}
+        for rows in ([paired, batch], [batch, paired]):
+            out = self.transcript(rows)
+            self.assertIn("1 denial(s)", out)
+            self.assertIn("deny rule", out)
+            self.assertNotIn("unattributed", out)
+        self.assertIn("1 denial(s)", self.transcript([paired, paired]))
+
     def test_eviction(self):
         rows = [dict(RULE, toolUseID=str(i)) for i in range(1025)]
         out = self.transcript([*rows, rows[0]], status=2)
