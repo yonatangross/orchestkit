@@ -354,10 +354,10 @@ and private key headers, but it can miss other secrets.
 
 What holds, and what does not:
 
-- Checked live on Claude Code 2.1.347: five workflow readers used only Read, Grep and
+- Checked live on 2026-12-14: five workflow readers used only Read, Grep and
   StructuredOutput and returned their findings. Their configured tools exclude shell and messaging.
 - Claude Code registers a skill's hook when the skill loads. `claude --resume` starts a new
-  process that has the review in context but not the gate (measured on 2.1.347).
+  process that has the review in context but not the gate (measured the same day).
 - Claude Code can start the hook before it writes the row of the current call. The gate waits
   up to 1.5 s for that row. Without it the gate stays on.
 - While the gate is on, a Bash or Monitor command over 64 KiB (UTF-8 bytes) is refused before it is parsed.
