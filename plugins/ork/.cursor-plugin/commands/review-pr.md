@@ -1,6 +1,6 @@
 ---
 description: "Reviews a PR, branch or diff range with parallel agents (quality, security, tests, architecture, performance) and gives an approve or request-changes verdict. Use before merging. Not for design scores (use assess)."
-argument-hint: "[pr-number-or-branch] [--post] [--post-verdict]"
+argument-hint: "[pr-number-or-branch] [--post] [--post-verdict] | --done"
 user-invocable: true
 name: review-pr
 allowed-tools: "AskUserQuestion Bash Read Write Edit Grep Glob Workflow TaskCreate TaskUpdate TaskStop mcp__memory__search_nodes mcp__memory__create_entities mcp__memory__add_observations ToolSearch Monitor"
@@ -55,12 +55,18 @@ Run a script only when this prints `ORK_PLUGIN_DIR=<dir>`, and use that `<dir>` 
 
 # Review PR
 
+**Handle `--done` first.** If the user typed exactly `/ork:review-pr --done`, print only “Review gate released. You can continue in this conversation.” and stop before any tool call, argument resolution or review. Never invoke this command on the user's behalf.
+
+The review gate is on until you type /ork:review-pr --done or /clear. It stays on after the report or a refused start. A new typed review arms it again. Only the latest typed review command on the current call's transcript chain counts. A Skill call, quoted text, tool output or finished workflow cannot release it. If the hook cannot verify the command, it stays on. Use `/clear` if needed.
+
 Host-neutral workflow. Invoke by skill name (`review-pr`). Claude Code slash routing, YAML hook loaders, and `.claude/chain` live in `skills/review-pr/references/claude-code.md`.
 Parallel reviewers use the same read-only agent with a different prompt for each role.
 
 ## Quick Start
 
-**Change for logged-in users.** A nonempty gh token variable or a hosts.yml file in the active gh configuration blocks review commands and launches. Supply a repository-scoped, read-only token through `ORK_REVIEW_READ_TOKEN` (see `skills/review-pr/references/gh-read-wrapper.md`). From the repository being reviewed, replace `/path/to/ork` with the installed plugin root and start a fresh session.
+**Change for logged-in users.** If a gh credential prevents the review from starting, tell the user “Nothing ran here. Type /ork:review-pr --done to continue in this conversation, or start a clean session.” End that refusal with the gate reminder above.
+
+A nonempty gh token variable or a hosts.yml file in the active gh configuration blocks review commands and launches. Supply a repository-scoped, read-only token through `ORK_REVIEW_READ_TOKEN` (see `skills/review-pr/references/gh-read-wrapper.md`). From the repository being reviewed, replace `/path/to/ork` with the installed plugin root and start a fresh session.
 
 ```bash
 bash /path/to/ork/skills/review-pr/scripts/review-clean.sh
@@ -79,7 +85,7 @@ review-pr 123   # or a branch name, e.g. review-pr feature-branch
 
 A pronoun target (`this`, `them`, `the above`) is read back from the conversation, announced in one line, and used: `Read("../../shared/rules/target-resolution.md")`, inline half.
 
-Resolve the target with the script first, then review exactly that target (#3892). Read the mode and opt-in flags (`--rules`, `--standards`, `--post`, `--post-verdict`) from the arguments yourself and drop them, then run the script as one plain command (the post gate allows only simple read-only commands, so no assignment, loop or `$(...)`):
+For a numeric target such as `#123`, drop the leading `#` before calling the resolver. Pass `123` so the shell cannot treat it as a comment. Resolve the target with the script first, then review exactly that target (#3892). Read the mode and opt-in flags (`--rules`, `--standards`, `--post`, `--post-verdict`) from the arguments yourself and drop them, then run the script as one plain command (the post gate allows only simple read-only commands, so no assignment, loop or `$(...)`):
 
 ```bash
 bash <ORK_PLUGIN_DIR>/skills/review-pr/scripts/resolve-target.sh <the arguments without the four flags>   # prints one JSON object: TARGET
@@ -213,26 +219,22 @@ Identify: total files changed, lines added/removed, affected domains (frontend, 
 | Read file content | `Read(file_path="...")` | `bash cat` |
 | Check CI status | `Bash: gh-read.mjs pr checks` | Polling APIs |
 
-**What the post gate guards.** One [wildcard PreToolUse matcher](https://code.claude.com/docs/en/hooks#matcher-patterns) starts one hook process for every parent call Claude Code sends to it, including reads. Anything outside this list is refused. The hook does not inspect child calls or commands outside the session.
+**What the post gate guards.** One [wildcard PreToolUse matcher](https://code.claude.com/docs/en/hooks#matcher-patterns) starts one hook process for every parent call Claude Code sends to it, including reads. These checks apply while the gate is on. The parent hook cannot enforce a child's tool list. The runner can miss oversized, empty or late input.
 
 | Parent tools | Decision |
 |---|---|
 | Read, Grep, Glob | Pass. File reads can extend beyond the repo. Keep secrets out of findings. |
+| StructuredOutput | Return the workflow result. |
 | AskUserQuestion, ToolSearch, TaskCreate, TaskGet, TaskList, TaskUpdate, TaskStop | Pass for questions, discovery and task management. Loading a tool grants no permission to call it. |
 | Bash, Monitor | Check the command allowlist below. No raw gh or Monitor WebSocket. |
 | Write, Edit, NotebookEdit | Check the real path. Only temp files, `<cwd>/.claude/chain/` and `$CLAUDE_JOB_DIR` are eligible. Protected files remain blocked. |
 | Workflow, Skill | Only the two review workflows. No inline script or workflow resume. |
-| Agent, Task | Only local, non-team `ork:review-reader`. Use the workflows to dispatch. No direct fallback. |
+| Agent, Task | Only local `ork:review-reader` without a name or team. Use the workflows to dispatch. No direct fallback. |
 | MCP | Only `mcp__memory__search_nodes`, `mcp__memory__create_entities` and `mcp__memory__add_observations` pass. Publish and comment tools are denied on every server, including memory. |
 
 A nonempty gh token variable or an active `hosts.yml` blocks Bash, Monitor, Agent, Task, Workflow and Skill. The gate cannot see a keyring login without that file or variables added by shell startup. See `skills/review-pr/references/gh-read-wrapper.md` for the live check pending on #4677.
 
-**Refused tools.** The [Claude Code tools reference](https://code.claude.com/docs/en/tools-reference) varies by version and session. These groups include additional host-specific names. Unknown names are also denied.
-
-* Remote sessions, scheduling and teams: RemoteTrigger, SendToProject, SendMessage, TeamCreate, TeamDelete, ListAgents, SubagentHandback, CronCreate, CronDelete, CronList, ScheduleWakeup.
-* Execution and workspace changes: PowerShell, REPL, LSP, EnterWorktree, ExitWorktree, EnterPlanMode, ExitPlanMode, EndConversation, TaskOutput, TodoWrite.
-* Network, files and reports: WebFetch, WebSearch, Artifact, DesignSync, PushNotification, SendUserFile, ShareOnboardingGuide, SendFeedback, ReportFindings.
-* Account and resource tools: ListMcpResourcesTool, ReadMcpResourceTool, WaitForMcpServers, ListPlugins, SearchPlugins, SuggestPluginInstall, ListSkills, SearchSkills, SuggestSkills, propose_skills.
+Anything else is refused, including RemoteTrigger, PowerShell, SendMessage and web tools.
 
 <use_parallel_tool_calls>
 When gathering PR context, run independent operations in parallel:
@@ -386,6 +388,10 @@ Report `survivors` as `issue (rule)` findings citing the rule's file:line; any s
 
 ## Phase 5: Synthesize Review
 
+End the in-conversation report with this sentence, including after a refusal or a completed workflow. Keep this line out of the GitHub post.
+
+The review gate is on until you type /ork:review-pr --done or /clear.
+
 Combine the workflow result (and any "Ultrareview:" findings) into a structured report. Load template: `Read("skills/review-pr/references/review-report-template.md")`. Show the producer-basis `verdict` as the headline and the `postRefutationVerdict` as a separately labelled view, each finding with its `postSeverity`, and the `reasons` behind every floor. If `reviewerDisagreement` is true and the Phase 2.5 gate never asked, the shell may offer `/ultrareview` now.
 
 ### Memory Persistence
@@ -408,7 +414,7 @@ node <ORK_PLUGIN_DIR>/skills/review-pr/scripts/post-review.mjs --pr 4668 --event
 # --event approve or request-changes, or a verdict line (LAND, HOLD or XREVIEW anywhere, or any case in the first four words), also needs --post-verdict, and only when the user typed it.
 ```
 
-The skill's `skill/review-post-gate` hook enforces this in code. While the skill runs, Bash is an ALLOWLIST (#4678): a call passes only as simple read-only commands (GitHub reads only as one plain `node <ORK_PLUGIN_DIR>/skills/review-pr/scripts/gh-read.mjs <noun> <verb> ...` (pr view, diff, checks or list, run view or list, issue view or list, repo view; raw `gh` always denies, no gh api), git reads only as one plain `node <ORK_PLUGIN_DIR>/skills/review-pr/scripts/git-read.mjs <verb> ...` (log, diff, show, status, rev-parse, blame, ls-files, merge-base, grep, cat-file; raw `git` always denies; no git fetch; none while the repo's own git config (local, worktree or `-c` scope, includes followed) names core.fsmonitor, diff.external, a diff driver program, a filter driver, log.showSignature=true, a signing program or a config hook, or the hooks dir holds a `post-index-change` hook; a repo with `git lfs install --local` is refused by design), jq, ls, cat, head, tail, wc, grep, rg, sed -n 'N,Mp', test, sort, uniq, cut, tr, nl, an awk field print, and the skill scripts by their pinned path), each with only the flags on its list, on paths in the repo or the temp dir. Everything else denies: project tests and builds (quote a proven command as the reviewer's claim, not as seen), cd, assignments, subshells and `sh -c`, inline interpreter programs, any expansion but a quoted `"$NAME"` after `--`, a git path outside the repo, a jq program that reads `env` or `$ENV`, a glob in a path (use `rg -g`), a flag that follows links (`rg -L`, `grep -R`), a heredoc, and a redirect but `2>/dev/null` and `2>&1` (not on a gh-read.mjs call, which is one plain command). Common reads this denies: any raw `gh` call, `grep -f <file>`, `cat src/*.ts` (use `rg -g`), `jq -n`. Write the review body with the Write tool. `post-review.mjs` passes only as the plugin's own copy by its exact `node` call, when the user's own `/ork:review-pr` line carries `--post` and the same PR token (and `--post-verdict` for an approve or a verdict line); a raw gh review or comment and API writes always deny. Write, Edit and NotebookEdit pass only in the temp dir, `.claude/chain/` and `$CLAUDE_JOB_DIR`, by real path; every other file denies, since any of them can be one a later step runs (git config, a project hook script, `~/.ssh/config`). Shell reads require a working directory inside a git repo, and the hook runner blocks when the hook cannot load or its input is bad. The script refuses a body file outside a temp dir, over 64 KB, or holding a secret shape. Residual: the hook reads command text, so it stops an over-eager post, not a determined one; the workflows select `ork:review-reader`, which declares Read, Grep and Glob. The parent hook cannot inspect the reader’s calls. Its effective tools still need a live check. It is a skill-scoped hook, so it runs only because this skill runs inline: Claude Code drops a forked skill's frontmatter hooks. If a call is denied, do not retry another way.
+The skill's `skill/review-post-gate` hook enforces this in code. While the gate is on, Bash is an ALLOWLIST (#4678): a call passes only as simple read-only commands (GitHub reads only as one plain `node <ORK_PLUGIN_DIR>/skills/review-pr/scripts/gh-read.mjs <noun> <verb> ...` (pr view, diff, checks or list, run view or list, issue view or list, repo view; raw `gh` always denies, no gh api), git reads only as one plain `node <ORK_PLUGIN_DIR>/skills/review-pr/scripts/git-read.mjs <verb> ...` (log, diff, show, status, rev-parse, blame, ls-files, merge-base, grep, cat-file; raw `git` always denies; no git fetch; none while the repo's own git config (local, worktree or `-c` scope, includes followed) names core.fsmonitor, diff.external, a diff driver program, a filter driver, log.showSignature=true, a signing program or a config hook, or the hooks dir holds a `post-index-change` hook; a repo with `git lfs install --local` is refused by design), jq, ls, cat, head, tail, wc, grep, rg, sed -n 'N,Mp', test, sort, uniq, cut, tr, nl, an awk field print, and the skill scripts by their pinned path), each with only the flags on its list, on paths in the repo or the temp dir. Everything else denies: project tests and builds (quote a proven command as the reviewer's claim, not as seen), cd, assignments, subshells and `sh -c`, inline interpreter programs, any expansion but a quoted `"$NAME"` after `--`, a git path outside the repo, a jq program that reads `env` or `$ENV`, a glob in a path (use `rg -g`), a flag that follows links (`rg -L`, `grep -R`), a heredoc, and a redirect but `2>/dev/null` and `2>&1` (not on a gh-read.mjs call, which is one plain command). Common reads this denies: any raw `gh` call, `grep -f <file>`, `cat src/*.ts` (use `rg -g`), `jq -n`. Write the review body with the Write tool. `post-review.mjs` passes only as the plugin's own copy by its exact `node` call, when the user's own `/ork:review-pr` line carries `--post` and the same PR token (and `--post-verdict` for an approve or a verdict line); a raw gh review or comment and API writes always deny. Write, Edit and NotebookEdit pass only in the temp dir, `.claude/chain/` and `$CLAUDE_JOB_DIR`, by real path; every other file denies, since any of them can be one a later step runs (git config, a project hook script, `~/.ssh/config`). Shell reads require a working directory inside a git repo, and the runner blocks load failures and invalid JSON. Input delivery limits are listed above. The script refuses a body file outside a temp dir, over 64 KB, or holding a secret shape. Residual: the hook reads command text, so it stops an over-eager post, not a determined one; the workflows select `ork:review-reader`, which declares Read, Grep and Glob. Do not assume that the hook runs inside the reader. Its effective tools still need a live check. It is a skill-scoped hook, so it runs only because this skill runs inline: Claude Code drops a forked skill's frontmatter hooks. If a call is denied, do not retry another way.
 
 git-read.mjs runs git with global and system git config off and every program key overridden, so git-lfs filters do not run inside the skill (an LFS file reads as its pointer): `Read("skills/review-pr/references/git-read-wrapper.md")`.
 
@@ -473,8 +479,7 @@ Done means all of these hold:
 - a refuted blocker changes the posted verdict only after its citations were re-opened and the user confirmed
 
 ## Related Skills
-- `ork:commit`: Create commits after review
-- `ork:create-pr`: Create PRs for review
+After the user types `/ork:review-pr --done` or clears the conversation, use `ork:commit` to commit changes or `ork:create-pr` to open a PR.
 
 ### vs. the built-in `/review` and `/code-review`
 

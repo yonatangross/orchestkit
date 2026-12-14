@@ -2212,7 +2212,7 @@ export const SKILL_FLOWS: Record<string, SkillFlow> = {
           {
             "num": "5",
             "label": "Synthesize Review",
-            "does": "Combine the workflow result (and any \"Ultrareview:\" findings) into a structured report. Load template: Read(\"references/review-report-template.md\"). Show the producer-basis verdict as the headline and the postRefutationVerdict as a separately labelled view, each finding with its postSeverity, and the reasons behind every floor. If reviewerDisagreement is true and the Phase 2.5 gate never asked, the shell may offer /ultrareview now.",
+            "does": "End the in-conversation report with this sentence, including after a refusal or a completed workflow. Keep this line out of the GitHub post.",
             "out": null,
             "tag": null
           },

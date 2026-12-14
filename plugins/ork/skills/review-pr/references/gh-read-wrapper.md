@@ -46,7 +46,10 @@ The ambient login is used by one script, `post-review.mjs`, and only with
 
 ## The gate
 
-`skill/review-post-gate` denies every raw `gh` call while the skill runs, reads
+The review gate is on until you type /ork:review-pr --done or /clear.
+The report and a refused start both leave it on. A later typed review arms it again.
+
+`skill/review-post-gate` denies every raw `gh` call while armed, reads
 included, because a raw call would run with the ambient login. It allows a
 GitHub read only as one plain call to the plugin's own `gh-read.mjs`: the exact
 path under `CLAUDE_PLUGIN_ROOT`, plain words, a verb pair and flags from the
@@ -80,8 +83,7 @@ fine-grained permissions `gh pr checks` and `gh run view` need is not verified h
 Every reviewer, refuter and checker the review starts is the `ork:review-reader` agent
 type, and only the two workflows (`review-fanout.js`, `rule-check.js`) start it.
 There is no Agent tool mode and no Agent Teams mode, and no other agent type anywhere
-in the skill. Its tools are Read, Grep and Glob; it cannot run anything, start or
-message another agent, or post. The workflow `agent()` call takes an `agentType` and no
+in the skill. Its declared tools are Read, Grep and Glob. The workflow `agent()` call takes an `agentType` and no
 tools option, so the agent definition is the only handle, and
 `tests/skills/structure/test-review-pr-reviewers-readonly.mjs` fails if any file under
 the skill names another type, if the skill calls Agent or Task directly, if
@@ -122,16 +124,13 @@ and private key headers, but it can miss other secrets.
 
 What holds, and what does not:
 
-- Readers cannot USE a keychain login, a git credential helper or an SSH key: they
-  have no shell and cannot start or message another agent. That is the layer for spawned
-  agents. The gate does not see their tool calls (agent frontmatter hooks are ignored,
-  #3461); the structure test above is what holds their tool list.
-- The gate restricts spawns by name, with or without a credential: an Agent or Task
-  call must name `ork:review-reader`, a Workflow call is one of the two workflows by
-  name or exact path (never an inline script), a Skill call is one of those two
-  workflow skills. The gate refuses workflow resume, remote or team agents,
+- Check live whether the hook runs inside workflow readers and whether they
+  can return StructuredOutput. Their configured tools exclude shell and messaging.
+- An Agent or Task call requires type `ork:review-reader` and no name or team.
+  Workflow accepts the two review workflows by name or exact path. Skill accepts
+  their names. The gate refuses workflow resume, remote or team agents,
   TeamCreate, SendMessage, WebFetch, WebSearch, RemoteTrigger and PowerShell.
-  The wildcard gate denies unlisted parent tools. See the tool policy in SKILL.md.
+  The wildcard gate denies unlisted parent tools it receives. The runner can miss oversized, empty or late input. See the tool policy in SKILL.md.
 - On top of that the gate refuses Bash, Monitor and the spawn tools while the session
   holds a credential it can see: the four token variables, or a `hosts.yml` login in the
   effective gh config dir. A `hosts.yml` file counts even when it names only a user. The gate cannot see

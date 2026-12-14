@@ -249,6 +249,31 @@ describe('review-post-gate through the real runner', { timeout: 280_000 }, () =>
     await expectVerdicts(reads.map((command) => ({ name: command, call: { command, transcript: t }, deny: false })));
   });
 
+  it('uses the latest typed review command across runner calls', async () => {
+    const released = transcript([typed('123'), typed('--done'), prompt('continue')]);
+    const active = transcript([typed('--done'), typed('123')]);
+    await expectVerdicts([
+      { name: 'released edit', call: { tool: 'ExitPlanMode', transcript: released }, deny: false },
+      { name: 'rearmed', call: { tool: 'ExitPlanMode', transcript: active }, deny: true, reason: /--done or \/clear\.$/ },
+      { name: 'structured result', call: { tool: 'StructuredOutput', transcript: active }, deny: false },
+    ]);
+  });
+
+  it('keeps session agent metadata separate from requested tool arguments', async () => {
+    const session = (tool_name: string, tool_input: Record<string, unknown>) => ({
+      rawStdin: JSON.stringify({ hook_event_name: 'PreToolUse', session_id: 's', cwd: ROOT,
+        agent_type: 'ork:review-reader', agent_id: 'child', parent_agent_id: 'parent', tool_name, tool_input }),
+    });
+    const workflow = { name: 'ork:review-fanout' };
+    await expectVerdicts([
+      { name: 'session metadata', call: session('Workflow', workflow), deny: false },
+      { name: 'explicit extra key', call: session('Workflow', { ...workflow, subagent_type: 'ork:review-reader' }), deny: true },
+      { name: 'missing reader type', call: session('Agent', {}), deny: true },
+      { name: 'named reader', call: session('Task', { name: 'n', subagent_type: 'ork:review-reader' }), deny: true },
+      { name: 'explicit reader', call: session('Agent', { subagent_type: 'ork:review-reader' }), deny: false },
+    ]);
+  });
+
   it('blocks cloud launches, alternate shells and unknown tools while preserving reads', async () => {
     await expectVerdicts([
       { name: 'cloud create', call: { tool: 'RemoteTrigger', toolInput: { action: 'create' } }, deny: true, reason: /RemoteTrigger/ },

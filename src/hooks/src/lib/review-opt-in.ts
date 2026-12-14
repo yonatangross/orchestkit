@@ -27,6 +27,9 @@
  *      tool_result entry (measured on 3 transcripts, 2026-10-08), so the model
  *      cannot write a command turn through the Skill tool.
  *
+ * The conversation mode used for gate release walks past unrelated human
+ * turns to the latest typed review. Posting stays scoped to the current turn.
+ *
  * Known limit: an in-place edit of the real command entry keeps its uuid and
  * its place on the chain. A text guard cannot see a path built at run time,
  * so that edit is not stopped here (#4677 removes the write credential).
@@ -62,6 +65,9 @@ function escapeRe(s: string): string {
 interface Entry {
   type?: unknown;
   isMeta?: unknown;
+  isSidechain?: unknown;
+  agentId?: unknown;
+  pastedContents?: unknown;
   uuid?: unknown;
   parentUuid?: unknown;
   message?: { role?: unknown; content?: unknown };
@@ -84,6 +90,7 @@ export function chainUserCommandArgs(
   transcriptPath: string | undefined,
   names: readonly string[],
   toolUseId: string | undefined,
+  scope: 'turn' | 'conversation' = 'turn',
 ): string[] | null {
   if (!transcriptPath || !toolUseId) return null;
   const text = readTail(transcriptPath);
@@ -122,19 +129,21 @@ export function chainUserCommandArgs(
       if (seen.has(cur.uuid)) return null;
       seen.add(cur.uuid);
     }
+    if (scope === 'conversation' && (cur.isSidechain || cur.agentId)) return null;
     const content = cur.message?.content;
     if (cur.type === 'user' && cur.isMeta !== true) {
       if (typeof content === 'string') {
-        // The nearest human turn: the command, or nothing.
         const m = cur.message?.role === 'user' ? content.match(commandRe) : null;
-        if (!m) return null;
-        return (m[1] ?? '').split(/\s+/).filter(Boolean);
+        if (m) {
+          if (scope === 'conversation' && cur.pastedContents && Object.keys(cur.pastedContents).length) return null;
+          return (m[1] ?? '').split(/\s+/).filter(Boolean);
+        }
       }
       const onlyToolResults =
         Array.isArray(content) &&
         content.length > 0 &&
         content.every((c) => typeof c === 'object' && c !== null && (c as { type?: unknown }).type === 'tool_result');
-      if (!onlyToolResults) return null;
+      if (scope === 'turn' && !onlyToolResults) return null;
     }
     cur = typeof cur.parentUuid === 'string' ? byUuid.get(cur.parentUuid) : undefined;
   }

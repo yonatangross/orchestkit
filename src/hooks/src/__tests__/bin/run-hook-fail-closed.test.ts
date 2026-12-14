@@ -33,6 +33,21 @@ function run(hook: string, input: string = PAYLOAD): { code: number | null; stde
   return { code: r.status, stderr: r.stderr, stdout: r.stdout };
 }
 
+describe('review gate exit guidance when the runner blocks', () => {
+  const hook = 'skill/review-post-gate';
+  const suffix = 'The review gate is on until you type /ork:review-pr --done or /clear.';
+  it('explains the exit when the gate bundle is missing or broken', () => {
+    expect(run(hook).stderr.trimEnd().endsWith(suffix)).toBe(true);
+    writeFileSync(join(dir, 'pretool.mjs'), 'throw new Error("boom");\n');
+    expect(run(hook).stderr.trimEnd().endsWith(suffix)).toBe(true);
+  });
+  it('explains the exit on malformed input', () => {
+    writeFileSync(join(dir, 'pretool.mjs'), 'export const hooks = { "skill/review-post-gate": () => ({ continue: true }) };\n');
+    const result = JSON.parse(run(hook, '{').stdout);
+    expect(result.hookSpecificOutput.permissionDecisionReason.endsWith(suffix)).toBe(true);
+  });
+});
+
 describe.each(['pretool/guards', 'skill/review-post-gate', 'elicitation/elicitation-guard'])('%s', (hook) => {
   it('blocks when the bundle is missing', () => {
     expect(run(hook).code).toBe(2);

@@ -157,16 +157,20 @@ function normalizeInput(input) {
   const candidates = [input.project_dir, input.projectDir, fromCwd, process.env.CLAUDE_PROJECT_DIR];
   input.project_dir = candidates.find(isValidPath) || '.';
   input.plugin_root = pluginRoot;
-  // SubagentStart/SubagentStop send `agent_type` at top level (not in tool_input)
-  if (input.agent_type && !input.tool_input.subagent_type) {
-    input.tool_input.subagent_type = input.agent_type;
-  }
-  if (input.agent_id && !input.tool_input.agent_id) {
-    input.tool_input.agent_id = input.agent_id;
-  }
-  // CC 2.1.139: parent_agent_id for trace stitching — mirror to tool_input
-  if (input.parent_agent_id && !input.tool_input.parent_agent_id) {
-    input.tool_input.parent_agent_id = input.parent_agent_id;
+  // The review gate validates the requested tool arguments. The session's
+  // agent type is not a requested reader, and trace IDs are not Workflow keys.
+  if (hookName !== 'skill/review-post-gate') {
+    // SubagentStart/SubagentStop send `agent_type` at top level (not in tool_input)
+    if (input.agent_type && !input.tool_input.subagent_type) {
+      input.tool_input.subagent_type = input.agent_type;
+    }
+    if (input.agent_id && !input.tool_input.agent_id) {
+      input.tool_input.agent_id = input.agent_id;
+    }
+    // CC 2.1.139: parent_agent_id for trace stitching — mirror to tool_input
+    if (input.parent_agent_id && !input.tool_input.parent_agent_id) {
+      input.tool_input.parent_agent_id = input.parent_agent_id;
+    }
   }
   // CC 2.1.145: background_tasks + session_crons land at the top level on
   // Stop/SubagentStop. Hooks read them directly off `input` — no mirroring
@@ -228,7 +232,7 @@ const SECURITY_HOOKS = new Set([
  * which can quote the payload. Callers test SECURITY_HOOKS.has(hookName) first.
  */
 function printBlock(why) {
-  const reason = `The security check ${why}, so the call was blocked.`;
+  const reason = `The security check ${why}, so the call was blocked.${reviewExit}`;
   process.stderr.write(`[orchestkit] BLOCKED: security hook "${hookName}" ${why}.\n`);
   console.log(JSON.stringify(hookName.startsWith('elicitation/')
     ? { continue: true, decision: 'block', reason }
@@ -297,7 +301,7 @@ function hasPreload(nodeOptions) {
  * block (exit 1 is non-blocking). Callers test SECURITY_HOOKS.has(hookName) first.
  */
 function failClosed(reason) {
-  process.stderr.write(`[orchestkit] BLOCKED: ${reason}\n`);
+  process.stderr.write(`[orchestkit] BLOCKED: ${reason}${reviewExit}\n`);
   process.exit(2);
 }
 
@@ -330,6 +334,10 @@ function isHookDisabled(name, overrides) {
 }
 
 const hookName = process.argv[2];
+// Keep gate recovery visible even when its bundle cannot supply the reason.
+const reviewExit = hookName === 'skill/review-post-gate'
+  ? ' The review gate is on until you type /ork:review-pr --done or /clear.'
+  : '';
 // If no hook name provided, output silent success
 if (!hookName) {
   console.log(SILENT_OK);
@@ -555,7 +563,7 @@ function failBundleLoad(failedHookName, err, tAfterImport) {
   const message = String((err && err.message) || err).split('\n')[0];
   process.stderr.write(
     `[orchestkit] ERROR: hook "${failedHookName}" bundle at ${bundlePath} exists but failed to load (${code}: ${message}). ` +
-    'Every hook in this bundle is inert until fixed. Rebuild (cd src/hooks && npm run build) or reinstall the plugin; on Windows see #3817.\n',
+    'Every hook in this bundle is inert until fixed. Rebuild (cd src/hooks && npm run build) or reinstall the plugin; on Windows see #3817.' + reviewExit + '\n',
   );
   try {
     const projectDir = process.env.CLAUDE_PROJECT_DIR || '.';

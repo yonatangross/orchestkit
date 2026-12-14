@@ -143,7 +143,7 @@ if [ "$RC" -eq 0 ] && [ "$OUT" = "$STAGED" ] && [ -f "$STAGED" ] && [ "$(cat "$S
 else
   fail "stage: rc=$RC out=$OUT file=$([ -f "$STAGED" ] && cat "$STAGED" || echo missing)"
 fi
-if [ "$(stat -f '%Lp' "$STAGED" 2>&1 || stat -c '%a' "$STAGED")" = "600" ] && [ "$(stat -f '%Lp' "$TMP/job/review-input" 2>&1 || stat -c '%a' "$TMP/job/review-input")" = "700" ]; then
+if [ "$(stat -c '%a' "$STAGED" 2>/dev/null || stat -f '%Lp' "$STAGED" 2>/dev/null)" = "600" ] && [ "$(stat -c '%a' "$TMP/job/review-input" 2>/dev/null || stat -f '%Lp' "$TMP/job/review-input" 2>/dev/null)" = "700" ]; then
   pass "stage: the file is 0600 and its dir 0700"
 else
   fail "stage: modes are not 0600 and 0700"
@@ -235,7 +235,7 @@ for unset_form in unset empty; do
   FB_DIR="$(dirname "$OUT")"
   case "$OUT" in "$(cd "$TMP/tmpd" && pwd)"/ork-review-input-*/diff.patch) UNDER_TMP=yes ;; *) UNDER_TMP=no ;; esac
   if [ "$RC" -eq 0 ] && [ "$UNDER_TMP" = yes ] && [ -f "$OUT" ] && [ "$(cat "$OUT")" = "diff --git a/x b/x" ] \
-     && [ "$(stat -f '%Lp' "$OUT" 2>&1 || stat -c '%a' "$OUT")" = "600" ] && [ "$(stat -f '%Lp' "$FB_DIR" 2>&1 || stat -c '%a' "$FB_DIR")" = "700" ]; then
+     && [ "$(stat -c '%a' "$OUT" 2>/dev/null || stat -f '%Lp' "$OUT" 2>/dev/null)" = "600" ] && [ "$(stat -c '%a' "$FB_DIR" 2>/dev/null || stat -f '%Lp' "$FB_DIR" 2>/dev/null)" = "700" ]; then
     pass "stage ($unset_form job dir): a fresh 0700 dir under the temp dir, the file 0600, only the path printed"
   else
     fail "stage ($unset_form job dir): rc=$RC out=$OUT"

@@ -14,6 +14,8 @@ Uploads are not guarded: no hook judges an upload by its destination or content.
 | PostToolUse | `mcp__*` | `posttool/mcp-output-transform` | redacts emails and phone numbers, truncates long results |
 | PreToolUse (review-pr skill) | All parent tools (wildcard) | `skill/review-post-gate` | checks shell commands, file writes and launches, permits review reads and three memory operations, refuses unknown tools including alternate shells and cloud triggers |
 
+The review gate is on until you type /ork:review-pr --done or /clear. A [skill hook](https://code.claude.com/docs/en/hooks#hooks-in-skills-and-agents) stays registered after a report or a refusal. A typed release lets subsequent calls pass this gate. It leaves the other hooks in place. A new typed review arms it again. An unreadable transcript keeps it on. The runner may miss oversized, empty or late input.
+
 A guard denies only what it has read: a Bash line it cannot parse is blocked, never silently allowed. A guard that cannot run (bundle missing, broken, or without its handler) blocks, exit 2.
 
 ## Threat model

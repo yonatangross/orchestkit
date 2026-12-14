@@ -124,6 +124,89 @@ const GR = 'node /test/plugin-root/skills/review-pr/scripts/git-read.mjs';
 const GHR = 'node /test/plugin-root/skills/review-pr/scripts/gh-read.mjs';
 const reasonOf = (r: unknown): string => (r as { hookSpecificOutput?: { permissionDecisionReason?: string } }).hookSpecificOutput?.permissionDecisionReason ?? '';
 
+describe('review gate lifetime', () => {
+  const suffix = 'The review gate is on until you type /ork:review-pr --done or /clear.';
+  const release = typed('--done');
+  const encoded = (release.message as { content: string }).content;
+  const blocked = (entries: Entry[], extra: Partial<HookInput> = {}) =>
+    denied(reviewPostGate({ ...bash('npm test', transcript(entries)), ...extra }, ctx));
+
+  test('typed done releases across prompts, other commands and tools', () => {
+    expect(blocked([typed('123'), release])).toBe(false);
+    expect(blocked([release, prompt('continue'), typed('test', '/other'), toolResult('done')])).toBe(false);
+    const call = { ...bash('', transcript([release])), tool_name: 'ExitPlanMode' };
+    expect(denied(reviewPostGate(call, ctx))).toBe(false);
+  });
+  test('the newest typed review rearms even without arguments', () => {
+    for (const args of ['', '123', '123 --post']) {
+      expect(blocked([release, typed(args), prompt('continue')])).toBe(true);
+    }
+    expect(blocked([release, typed('123'), release])).toBe(false);
+  });
+  test.each([
+    ['Skill tool', { type: 'assistant', message: { role: 'assistant', content: [{ type: 'tool_use', name: 'Skill', input: { skill: 'ork:review-pr', args: '--done' } }] } }],
+    ['meta entry', { ...release, isMeta: true }],
+    ['assistant text', assistantText(encoded)],
+    ['tool result', toolResult(encoded)],
+    ['quoted command', prompt('> /ork:review-pr --done')],
+    ['pasted block', prompt(`example:\n${encoded}\nend`)],
+    ['paste metadata', { ...release, pastedContents: { 1: { type: 'text', content: encoded } } }],
+    ['pasted command line', prompt('/ork:review-pr --done')],
+    ['file contents', { type: 'user', message: { role: 'user', content: [{ type: 'text', text: encoded }] } }],
+    ['wrong role', { ...release, message: { role: 'assistant', content: encoded } }],
+    ['other skill', typed('--done', '/other')],
+    ['extra arguments', typed('123 --done')],
+    ['similar flag', typed('--done-later')],
+    ['ordinary prompt', prompt('finished')],
+  ] as const)('%s cannot release the gate', (_, entry) => {
+    expect(blocked([typed('123'), entry])).toBe(true);
+  });
+  test('a subagent transcript cannot release the parent', () => {
+    const path = join(dir, 'subagents');
+    mkdirSync(path);
+    const child = join(path, 'agent-123.jsonl');
+    writeFileSync(child, readFileSync(transcript([release])));
+    expect(denied(reviewPostGate(bash('npm test', child), ctx))).toBe(true);
+    expect(blocked([{ ...release, isSidechain: true }])).toBe(true);
+    expect(blocked([{ ...release, agentId: 'child' }])).toBe(true);
+    expect(blocked([release], { agent_id: 'child' })).toBe(true);
+    expect(blocked([release], { parent_agent_id: 'parent' })).toBe(true);
+    expect(blocked([release], { agent_transcript_path: child })).toBe(true);
+  });
+  test('missing, unrelated or ambiguous transcript evidence keeps the gate on', () => {
+    for (const path of [undefined, join(dir, 'missing.jsonl')]) {
+      expect(denied(reviewPostGate(bash('npm test', path), ctx))).toBe(true);
+    }
+    expect(blocked([release], { tool_use_id: 'other' })).toBe(true);
+    const duplicate = transcript([release], [{ ...typed('123'), uuid: 'u0', parentUuid: null }]);
+    expect(denied(reviewPostGate(bash('npm test', duplicate), ctx))).toBe(true);
+    for (const uuid of ['other', 'u0']) {
+      const path = transcript([typed('123')], [{ ...release, uuid, parentUuid: null }]);
+      expect(denied(reviewPostGate(bash('npm test', path), ctx))).toBe(true);
+    }
+  });
+  test('every refusal explains the exit, including credentials and errors', () => {
+    const call = bash('npm test');
+    const launch = reviewPostGate(call, ctx, { readOptIn, pluginRoot: () => '/plugin', ghCredential: () => 'GH_TOKEN is set' });
+    expect(reasonOf(launch)).toContain('Nothing ran here');
+    const unexpected = reviewPostGate({ ...call, tool_name: 'ExitPlanMode' }, ctx);
+    expect(reasonOf(unexpected)).not.toContain('staged files');
+    const failure = reviewPostGate(call, ctx, { readOptIn, pluginRoot: () => '', ghCredential: () => { throw new Error('boom'); } });
+    for (const result of [launch, unexpected, failure, reviewPostGate(call, ctx)]) {
+      expect(reasonOf(result).endsWith(suffix)).toBe(true);
+    }
+  });
+  test('named readers cannot start as teammates', () => {
+    for (const tool_name of ['Agent', 'Task']) {
+      const call = { ...bash(''), tool_name, tool_input: { subagent_type: 'ork:review-reader', name: 'reader' } };
+      expect(denied(reviewPostGate(call, ctx))).toBe(true);
+    }
+  });
+  test('StructuredOutput can return workflow results', () => {
+    expect(denied(reviewPostGate({ ...bash(''), tool_name: 'StructuredOutput' }, ctx))).toBe(false);
+  });
+});
+
 describe('raw writes are always denied, even with the full opt-in', () => {
   const raw = RAW_WRITE_COMMANDS;
   for (const cmd of raw) {

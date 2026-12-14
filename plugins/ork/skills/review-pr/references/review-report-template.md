@@ -37,3 +37,7 @@ Use this template when synthesizing agent feedback in Phase 5:
 ## Suggestions (Non-Blocking)
 - [improvements]
 ```
+
+End the chat report with this line. Omit it from any GitHub post.
+
+The review gate is on until you type /ork:review-pr --done or /clear.

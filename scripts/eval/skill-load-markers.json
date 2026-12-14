@@ -5,7 +5,7 @@
   "skills": {
     "commit": { "tags": ["commit"], "marker": "Simple, validated commit creation. Run checks locally, no agents needed for standard commits." },
     "glyph": { "tags": ["glyph"], "marker": "Render the answer as ASCII art plus semantic emojis, inline, immediately." },
-    "review-pr": { "tags": ["review-pr", "review"], "marker": "Deep code review using 6-7 parallel specialized agents." },
+    "review-pr": { "tags": ["review-pr", "review"], "marker": "Parallel reviewers use the same read-only agent with a different prompt for each role." },
     "brainstorm": { "tags": ["brainstorm"], "marker": "# Brainstorming Ideas Into Designs" },
     "auto": { "tags": ["auto"], "marker": "The front door to OrchestKit." }
   }
