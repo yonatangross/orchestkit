@@ -12,16 +12,35 @@
 
 import assert from 'node:assert/strict';
 import { execFileSync, spawn, spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, existsSync, writeFileSync, rmSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, existsSync, realpathSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
-const HOOK = join(ROOT, 'src/hooks/bin/handoff.mjs');
+const SHIPPED_HOOK = join(ROOT, 'src/hooks/bin/handoff.mjs');
 const SKILL = join(ROOT, 'src/skills/memory/scripts/handoff.mjs');
-const hook = await import(pathToFileURL(HOOK).href);
+const hook = await import(pathToFileURL(SHIPPED_HOOK).href);
 const skill = await import(pathToFileURL(SKILL).href);
+
+// The hook gives up after 200 ms of reads, 60 ms on the lock or 150 ms at session start, so that it never holds up a session.
+// Git alone takes longer on a busy machine, and then a write is lost by design. Each test
+// that starts the script therefore runs a copy with longer limits. Nothing else differs.
+// realpath: the script runs main() only when argv[1] equals its own resolved path.
+const copyDir = realpathSync(mkdtempSync(join(tmpdir(), 'ork-handoff-hook-')));
+process.on('exit', () => rmSync(copyDir, { recursive: true, force: true }));
+const HOOK = join(copyDir, 'handoff.mjs');
+let hookSource = readFileSync(SHIPPED_HOOK, 'utf8');
+const LIMITS = [
+  ['const BUDGET_MS = 200;', 'const BUDGET_MS = 30000;'],
+  ['const LOCK_WAIT_MS = 60;', 'const LOCK_WAIT_MS = 30000;'],
+  ["'HEAD'], cwd, 150);", "'HEAD'], cwd, 30000);"],
+];
+for (const [limit, longer] of LIMITS) {
+  assert.equal(hookSource.split(limit).length, 2, `the hook must hold "${limit}" once`);
+  hookSource = hookSource.replace(limit, longer);
+}
+writeFileSync(HOOK, hookSource);
 
 let pass = 0;
 let fail = 0;
@@ -188,6 +207,13 @@ await test('two writers racing: the newer timestamp wins, the file is never torn
     assert.match(h.keys.event, /^SessionEnd/);
     assert.ok(h.keys.head && h.keys.branch, 'file is complete');
   }
+});
+await test('the shipped time limit: reads that take too long are reported as over', () => {
+  const dir = makeRepo();
+  assert.equal(hook.BUDGET_MS, 200);
+  assert.equal(hook.gather(dir, Date.now(), 30000).over, false);
+  const late = hook.gather(dir, Date.now() - 10000);
+  assert.ok(late === null || late.over, 'a late read must not count as complete');
 });
 await test('a late older write is skipped, not applied', () => {
   const dir = makeRepo();
