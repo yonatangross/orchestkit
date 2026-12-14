@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Site review checks</title>
+<meta name="description" content="Explore the faults caught by four regression checks.">
+<style>
+body{margin:0;background:#0f1115;color:#e8eaf0;font:15px/1.6 system-ui,sans-serif}
+main{max-width:860px;margin:0 auto;padding:28px 20px 60px}
+h1{font-size:24px;margin:0 0 6px}p.sub{color:#9aa3b2;margin:0 0 20px}
+.card{background:#171a21;border:1px solid #2a2f3a;border-radius:10px;padding:16px 18px;margin:0 0 16px}
+textarea,pre,select,input{width:100%;box-sizing:border-box;background:#0b0d12;color:#e8eaf0;border:1px solid #2a2f3a;border-radius:8px;padding:10px;font:13px ui-monospace,Menlo,monospace}
+pre{white-space:pre-wrap;overflow:auto;margin:8px 0 0}
+.ok{color:#3ccf8e}.bad{color:#ef6461}.mute{color:#9aa3b2}
+button{background:#7aa2ff;color:#0b0d12;border:0;border-radius:6px;padding:6px 12px;cursor:pointer;font-weight:600}
+label{display:block;margin:8px 0 4px;color:#9aa3b2}
+</style>
+</head>
+<body><main>
+<h1>Site review checks</h1>
+<p class="sub">Choose a contract to see a fault introduced during testing and how the check caught it. These examples describe local test runs.</p>
+<div class="card">
+  <label for="contract">Contract</label>
+  <select id="contract">
+    <option value="feeds">Schema map</option>
+    <option value="digest">Skill discovery</option>
+    <option value="stream">NLWeb stream</option>
+    <option value="facts">README release history</option>
+  </select>
+  <h2>Fault introduced</h2>
+  <p id="fault"></p>
+  <h2>What the check caught</h2>
+  <p id="proof" aria-live="polite"></p>
+</div>
+<script>
+const examples = {
+  feeds: ["Remove the documentation feed from the registry.", "The XML still parses, but the map has two URLs. The test expects both JSON Lines feeds and RSS."],
+  digest: ["Break the public URL rewrite for skill files.", "The production server returns 404. Each advertised URL must return 200 and bytes matching the index digest."],
+  stream: ["Remove the version from a failure completion.", "The final event lacks version 0.55. The test checks the full metadata on each event, including errors and completions."],
+  facts: ["Remove the footer after a release bullet ending in a number.", "The stamped text loses the separator before the closing marker. The detector also checks that the number stays separate from a noun outside the block."],
+};
+const select = document.getElementById("contract");
+function show() {
+  const [fault, proof] = examples[select.value];
+  document.getElementById("fault").textContent = fault;
+  document.getElementById("proof").textContent = proof;
+}
+select.addEventListener("change", show);
+show();
+</script>
+</main></body></html>

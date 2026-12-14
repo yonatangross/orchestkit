@@ -40,7 +40,7 @@ description: Local OrchestKit usage analytics: agent and skill frequency.
 # analytics</textarea>
   <pre id="out"></pre>
 </div>
-<p class="mute">The digest is SHA-256 over the exact bytes, computed in your browser with Web Crypto. The test in the PR does the same against every file under public/.</p>
+<p class="mute">The digest is SHA-256 over the exact bytes, computed in your browser with Web Crypto. The build check hashes each advertised SKILL.md served by app/agent-skill-files/[name]/[...path], prerendered from src/skills.</p>
 <script>
 const hex=async s=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s)))].map(b=>b.toString(16).padStart(2,'0')).join('');
 async function run(){

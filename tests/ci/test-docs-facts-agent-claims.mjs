@@ -187,6 +187,21 @@ try {
     if (r.status !== 0 || !bullets.every((b) => readme.includes(`- ${b}`))) bad('whats-new: the stamper did not write the release into README', `${r.stdout}${r.stderr}`);
   }
 
+  // Keep exactly one release so this number is the last generated bullet.
+  fresh();
+  edit('CHANGELOG.md', () => '## [placeholder]\n');
+  release('Reached 987');
+  edit('README.md', (t) => t.replace(/(<!--ork:whats-new-->[\s\S]*?<!--\/ork-->)/, '$1\nskills shipped.'));
+  const stamped = readFileSync(at('README.md'), 'utf8');
+  const boundary = '- Reached 987\n\n_See [CHANGELOG.md](CHANGELOG.md) for the full release history._\n<!--/ork-->\nskills shipped.';
+  if (!stamped.includes(boundary)) bad('whats-new: footer must separate the last number from the noun', boundary);
+  else ok('whats-new: footer separates the last number from the noun');
+  const numberLine = stamped.slice(0, stamped.indexOf('- Reached 987')).split('\n').length;
+  const crossing = literalsInText(stamped).filter((l) => l.kind === 'literal' && l.line === numberLine);
+  if (crossing.length) bad('whats-new: detector crossed the closing marker', JSON.stringify(crossing));
+  else ok('whats-new: detector stops before the outside noun');
+  expectGate('whats-new: no count spans the generated footer', 0, 'check-docs-facts: OK');
+
   // Paired: history outside the block fails; the same line stamped from CHANGELOG passes.
   fresh();
   edit('README.md', (t) => `${t}\n${HISTORY}\n`);

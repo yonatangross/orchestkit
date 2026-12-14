@@ -87,8 +87,8 @@ function jsonResponse(
 // one JSON object carrying `_meta` with a v0.55 response_type and version.
 // Older fields stay for existing consumers: start keeps query_id and query,
 // each result keeps the flat result fields beside index/item, complete keeps
-// count, and _meta.mode keeps the requested mode (list | summarize | generate),
-// which used to ride in response_type.
+// count. _meta.mode reports the served mode. response_type now describes
+// the event outcome instead of the requested mode.
 //
 // The stream serves "list" only: there is no summarizer or generator behind
 // this endpoint. A request for summarize or generate (legacy `mode`, or v0.55

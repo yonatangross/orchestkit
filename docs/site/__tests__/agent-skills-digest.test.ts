@@ -85,6 +85,8 @@ describe("agent-skills discovery index (v0.2.0)", () => {
 
 	it("advertises the digest of the exact bytes served at every url", async () => {
 		const index = await readIndex();
+		expect(index.skills.length).toBeGreaterThan(0);
+		expect(index.skills.length).toBe(Object.keys(SKILLS).length);
 		const mismatched: string[] = [];
 		for (const s of index.skills) {
 			if (!verify(s, await servedBytes(s.url))) mismatched.push(s.name);

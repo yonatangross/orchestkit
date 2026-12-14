@@ -1,0 +1,8 @@
+{
+  "slug": "site-review-followups",
+  "source": "docs/test--site-review-followups/index.html",
+  "title": "Site review checks",
+  "description": "Explore four faults caught by tests for schema feeds, skill discovery, NLWeb streams and README release history.",
+  "tags": ["docs-site", "testing", "nlweb"],
+  "date": "2026-12-14"
+}
