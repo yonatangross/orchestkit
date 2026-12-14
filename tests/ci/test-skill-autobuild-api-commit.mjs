@@ -168,7 +168,7 @@ await check('token job runs no PR code; build job holds no secret', () => {
   assert.match(build, /upload-artifact@/);
   assert.match(autoheal, /needs: build/);
   assert.match(autoheal, /create-github-app-token@/);
-  assert.doesNotMatch(autoheal, /npm (ci|run|install)|npx |\bbunx? |setup-bun|\.\/\.github\/actions/, 'token job runs no PR code');
+  assert.doesNotMatch(autoheal, /\b(?:npm|npx|bunx?)\s|setup-bun|\.\/\.github\/actions/, 'token job runs no PR code');
   assert.doesNotMatch(autoheal, /node (?!\.\.\/base\/)/, 'node only runs the base copy of the script');
   assert.match(autoheal, /ref: \$\{\{ github\.event\.pull_request\.base\.sha \}\}/);
   assert.match(autoheal, /node-version-file: base\/\.nvmrc/);

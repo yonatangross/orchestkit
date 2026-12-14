@@ -30,7 +30,7 @@ TMP="$(mktemp -d "${TMPDIR:-/tmp}/ork-demos-bun.XXXXXX")"
 trap 'rm -rf "$TMP"' EXIT
 
 cat > "$TMP/check.py" <<'PY'
-import glob, json, os, re, sys, yaml
+import glob, json, os, re, shlex, sys, yaml
 
 root = sys.argv[1]
 bad = []
@@ -64,7 +64,54 @@ for name in ("demos-validate.yml", "release-video.yml"):
         bad.append(f"{name}: expected one bun install in orchestkit-demos, found {installs}")
 
 # Every workflow and composite action, not only the two that install the tree today.
-NPM = re.compile(r"\bnpm\s+(ci|install|i)\b")
+def commands(run):
+    # Keep quoted arguments together. A subshell restores its parent's cwd.
+    for line in run.replace("\\\n", "").splitlines():
+        lexer = shlex.shlex(line, posix=True, punctuation_chars=";&|()")
+        lexer.whitespace_split = True
+        words = []
+        for token in lexer:
+            if re.fullmatch(r"[;&|()]+", token):
+                if words:
+                    yield words
+                    words = []
+                for char in token:
+                    if char in "()":
+                        yield [char]
+            else:
+                words.append(token)
+        if words:
+            yield words
+
+def installs_demos(run, where):
+    cwd = os.path.normpath(where)
+    stack = []
+    for words in commands(run):
+        if words[0] == "(":
+            stack.append(cwd)
+        elif words[0] == ")" and stack:
+            cwd = stack.pop()
+        elif words[0] == "cd" and len(words) > 1:
+            cwd = os.path.normpath(os.path.join(cwd, words[-1]))
+        else:
+            while words and (re.match(r"^\w+=", words[0]) or words[0] in ("env", "command", "sudo")):
+                words.pop(0)
+            if not words or os.path.basename(words[0]) != "npm":
+                continue
+            prefix, subcommand = "", None
+            args = iter(words[1:])
+            for arg in args:
+                if arg in ("--prefix", "-C"):
+                    prefix = next(args, "")
+                elif arg.startswith("--prefix="):
+                    prefix = arg.split("=", 1)[1]
+                elif not arg.startswith("-") and subcommand is None:
+                    subcommand = arg
+            target = os.path.normpath(os.path.join(cwd, prefix))
+            if subcommand in ("ci", "install", "i") and os.path.basename(target) == "orchestkit-demos":
+                return True
+    return False
+
 def default_dir(node):
     return str(((node.get("defaults") or {}).get("run") or {}).get("working-directory", ""))
 paths = glob.glob(os.path.join(root, ".github/workflows/*.y*ml")) + glob.glob(os.path.join(root, ".github/actions/*/action.y*ml"))
@@ -75,10 +122,12 @@ for path in sorted(paths):
     for job_id, job in jobs:
         for step in job.get("steps") or []:
             run = str(step.get("run", ""))
-            if not NPM.search(run):
+            if "npm" not in run:
                 continue
             where = str(step.get("working-directory") or default_dir(job) or default_dir(doc))
-            if "orchestkit-demos" in where or "orchestkit-demos" in run:
+            if "orchestkit-demos" not in where and "orchestkit-demos" not in run:
+                continue
+            if installs_demos(run, where):
                 bad.append(f"{rel}: {job_id} runs npm ci or install in orchestkit-demos")
 
 deps = yaml.safe_load(read(".github/dependabot.yml"))
@@ -149,6 +198,32 @@ PY
 }
 
 if [ "$failed" -eq 0 ]; then
+    copy_root "$TMP/valid"
+    cat >> "$TMP/valid/.github/workflows/docs.yml" <<'YAML'
+
+  extra:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          npm ci
+          cd orchestkit-demos && bun install --frozen-lockfile
+      - working-directory: orchestkit-demos
+        run: |
+          npm ci --prefix ..
+          cd .. && npm install
+          echo "cd orchestkit-demos && npm ci"
+YAML
+    if python3 "$TMP/check.py" "$TMP/valid"; then
+        echo "  PASS: root npm installs can share a step with demos commands"
+    else
+        failed=1
+    fi
+    mutant "npm after cd" .github/workflows/docs.yml \
+        's + "\n  extra:\n    runs-on: ubuntu-latest\n    steps:\n      - run: cd ./orchestkit-demos && npm install\n"'
+    mutant "prefix before npm subcommand" .github/workflows/docs.yml \
+        's + "\n  extra:\n    runs-on: ubuntu-latest\n    steps:\n      - run: npm --prefix=orchestkit-demos ci\n"'
+    mutant "npm after returning from a subshell" .github/workflows/docs.yml \
+        's + "\n  extra:\n    runs-on: ubuntu-latest\n    steps:\n      - working-directory: orchestkit-demos\n        run: (cd .. && npm ci) && npm i\n"'
     mutant "npm ci back in the release job" .github/workflows/release-video.yml \
         's.replace("bun install --frozen-lockfile --ignore-scripts", "npm ci")'
     mutant "npm ci for the demos in another workflow" .github/workflows/docs.yml \

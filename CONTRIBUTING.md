@@ -47,14 +47,15 @@ The docs site installs with [Bun](https://bun.sh) 1.4.5 from `docs/site/bun.lock
 From the repository root, install its dependencies with:
 
 ```bash
-npm run setup --prefix docs/site
+ORK_DOCS_LOCAL=1 npm run setup --prefix docs/site
 ```
 
-No token is required. This uses the same installer as CI and Vercel previews:
-if the private analytics package returns an authentication error, it installs
-the local no-op stub instead, preserving `package.json` and `bun.lock`.
-With registry access, the real package is installed as usual. Vercel production
-still refuses the stub. Then run `npm run dev --prefix docs/site`.
+No token is required for local development. The flag lets a local install
+use the analytics stub if GitHub Packages returns 401 for the private
+analytics download. GitHub Actions and Vercel preview and development builds
+also allow this fallback. Production and unidentified builds refuse it.
+The installer preserves `package.json` and `bun.lock`. With registry access
+it installs the real package. Then run `npm run dev --prefix docs/site`.
 
 ### Your first pull request
 
@@ -122,8 +123,10 @@ Four common traps:
   Rebuild before staging, even for a one-line source documentation change.
 - **A commit title over 72 characters:** the local `commit-msg` hook rejects it
   before the commit completes. Keep the title short and put details in the body.
-- **Skipping `npm install` in a fresh worktree:** `git worktree add` does not copy
-  `node_modules`. Run `npm install` inside each new worktree before building.
+- **Skipping dependencies in a fresh worktree.** Run `bun install` in the
+  worktree root and in `src/hooks` before building. In each directory, check
+  `test -L node_modules` first. If it is a symlink, run `unlink node_modules`
+  separately before installing. Bun writes through the link into the shared tree.
 
 ### If you are contributing from a fork
 

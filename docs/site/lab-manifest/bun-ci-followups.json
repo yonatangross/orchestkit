@@ -1,0 +1,8 @@
+{
+  "slug": "bun-ci-followups",
+  "source": "docs/fix--bun-ci-followups/index.html",
+  "title": "When should an install proceed?",
+  "description": "Try worktree links, docs registry failures and mixed npm and Bun steps to see which installs proceed and why.",
+  "tags": ["ci", "bun", "worktrees"],
+  "date": "2026-12-14"
+}

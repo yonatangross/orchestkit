@@ -1,21 +1,8 @@
 /**
- * npm ci Symlink Guard - PreToolUse Bash, inside sync-bash-dispatcher.
- *
- * `npm ci` starts by deleting node_modules, and it FOLLOWS a symlink while
- * doing so. In a worktree whose node_modules links to a shared tree (what
- * bin/worktree-reclaim.sh sets up), that empties the MAIN repository's
- * node_modules and breaks every other worktree, while npm still prints a
- * normal "added N packages" line.
- *
- * dangerous-command-blocker denied this until #3841 deleted that hook. A
- * permissions.deny rule cannot replace it: a rule sees only the command text,
- * not whether node_modules is a link, so it would have to block every npm ci.
- * This guard denies only the destructive case and points at the safe
- * command (`npm install`, which replaces the link with a real directory).
- *
- * The filesystem probe comes in through `deps` (FH-ready policy); the target
- * directory is resolved from the command text: `--prefix <dir>`, a preceding
- * `cd <dir>` in the same command line, else the input cwd, else the project.
+ * PreToolUse Bash guard in pretool/guards. In a reclaimed worktree npm ci
+ * clears the shared node_modules and bun install writes through the link,
+ * repointing workspace links at the temporary checkout. A permission rule
+ * cannot see the link. Resolve install directories and probe them here.
  */
 
 import { isAbsolute, join, resolve } from 'node:path';
@@ -33,6 +20,24 @@ const CLEAN_INSTALL = new Set([
   'install-ci-test', 'install-ci', 'install-cl', 'isntall-c', 'clean-install-t',
   'cleanInstall', 'installClean', 'isntallClean', 'installCiTest', 'cleanInstallTest',
 ]);
+
+const BUN_INSTALL = new Set(['install', 'i']);
+const BUN_VALUE_FLAGS = new Set(['--config', '-c', '--env-file', '--filter', '--registry', '--backend', '--linker']);
+const INSTALL_RISK = 'npm ci clears a linked node_modules and bun install writes into it, redirecting shared workspace links. ' +
+  'Check the target directory, unlink node_modules there if it is a symlink, then install separately.';
+
+/** Conservative fallback for commands the shell reader could not place. */
+function mentionsInstall(words: string[]): boolean {
+  let npm = false;
+  let bun = false;
+  for (const word of words) {
+    if ((npm && CLEAN_INSTALL.has(word)) || (bun && BUN_INSTALL.has(word))) return true;
+    if (baseName(word) === 'npm') npm = true;
+    if (baseName(word) === 'bun') bun = true;
+    else if (bun && !word.startsWith('-')) bun = false;
+  }
+  return false;
+}
 
 export interface NpmCiSymlinkGuardDeps {
   /** True when the path is a symbolic link. */
@@ -924,11 +929,11 @@ function resolveDir(base: string, dir: string, home: string): string {
 }
 
 /**
- * The directory whose node_modules a clean install in `command` would clear,
+ * The directory whose node_modules an install in `command` would modify,
  * or null when the command runs no clean install. Commands are split on
  * shell separators (including a backgrounding `&`); a subshell's
  * directory ends with its closing parenthesis; `cd <dir>` (quoted or not, `~` expanded) updates the directory for
- * what follows; a segment counts only when `npm` is its command word after env
+ * what follows; a segment counts only when `npm` or `bun` is its command word after env
  * assignments and wrappers such as `env`, `time` and `command`. Options that
  * take a value (`--loglevel warn`, `-w api`) are skipped with their value, so
  * the value is never read as the subcommand.
@@ -1170,8 +1175,7 @@ function readAllWays(command: string): string[] {
 export function npmCiMentionDirs(command: string, cwd: string, home: string = process.env.HOME ?? '', realpath?: (path: string) => string | null, isDirectory?: (path: string) => boolean | null): string[] {
   // Backticks split too: a command substitution may wrap the npm word (`'`npm ci`'`).
   const words = shellWord(command).split(/[\s;&|()`]+/).filter(Boolean);
-  const npmAt = words.findIndex((w) => baseName(w) === 'npm');
-  const mentioned = npmAt !== -1 && words.slice(npmAt + 1).some((w) => CLEAN_INSTALL.has(w));
+  const mentioned = mentionsInstall(words);
   // A command or subcommand the reader could not resolve (`$NPM ci`, `npm $SUB`) counts as a mention.
   if (!mentioned && !MAY_BE_DYNAMIC.test(command)) return [];
   const scans = readingsOf(command).map((text) => scan(text, cwd, home, realpath, isDirectory));
@@ -1778,18 +1782,22 @@ function scan(command: string, cwd: string, home: string, realpath?: (path: stri
         ]
       : [tokensBase];
     for (const tokens of tokenStreams) {
-      const commandIsNpm = tokens.length > 0 && baseName(tokens[0]) === 'npm';
+      const program = baseName(tokens[0] ?? '');
+      const bun = program === 'bun';
       const commandIsDynamic = tokens.length > 0 && isDynamicWord(tokens[0]);
-      if (!commandIsNpm && !commandIsDynamic) continue;
+      if (program !== 'npm' && !bun && !commandIsDynamic) continue;
+      const valueFlags = bun ? BUN_VALUE_FLAGS : VALUE_FLAGS;
       let prefix: string | null = null;
       let sub: string | null = null;
       let dynamicSub = false;
       for (let i = 1; i < tokens.length; i++) {
         const t = tokens[i];
         // Words are already read as the shell reads them; no second unquote.
-        if (t.startsWith('--prefix=')) prefix = t.slice('--prefix='.length);
-        else if (PREFIX_FLAGS.has(t) && i + 1 < tokens.length) prefix = tokens[++i];
-        else if (VALUE_FLAGS.has(t)) i++;
+        if (bun && t.startsWith('--cwd=')) prefix = t.slice('--cwd='.length);
+        else if (bun && t === '--cwd' && i + 1 < tokens.length) prefix = tokens[++i];
+        else if (!bun && t.startsWith('--prefix=')) prefix = t.slice('--prefix='.length);
+        else if (!bun && PREFIX_FLAGS.has(t) && i + 1 < tokens.length) prefix = tokens[++i];
+        else if (valueFlags.has(t)) i++;
         else if (!t.startsWith('-')) {
           if (sub === null) {
             if (isDynamicWord(t)) dynamicSub = true;
@@ -1802,10 +1810,10 @@ function scan(command: string, cwd: string, home: string, realpath?: (path: stri
         }
       }
       if (prefix !== null) probeDir(cmdDir, prefix);
-      if (commandIsDynamic && !commandIsNpm) {
+      if (commandIsDynamic) {
         // The command word is a variable or substitution the reader cannot resolve. A clean-install
         // word after it is the shape of `$NPM ci`: not certain, so it is recorded, not denied.
-        if (sub !== null && CLEAN_INSTALL.has(sub)) {
+        if (sub !== null && (CLEAN_INSTALL.has(sub) || BUN_INSTALL.has(sub))) {
           dynamic = true;
           seen.push(prefix === null ? cmdDir : resolveOp(cmdDir, prefix));
         }
@@ -1816,7 +1824,7 @@ function scan(command: string, cwd: string, home: string, realpath?: (path: stri
         dynamic = true;
         seen.push(prefix === null ? cmdDir : resolveOp(cmdDir, prefix));
       }
-      if (sub !== null && CLEAN_INSTALL.has(sub)) {
+      if (sub !== null && (bun ? BUN_INSTALL : CLEAN_INSTALL).has(sub)) {
         // Keep scanning: a later clean install (after a cd into a linked worktree, say) must
         // not be hidden by an earlier one in a directory that is safe (Vercel Security Review,
         // row 16 finding 5). Every target is collected and every directory the scan passes
@@ -1961,7 +1969,7 @@ export function npmCiSymlinkGuard(
   const command = input.tool_input?.command;
   // The fast exit reads the loose text, so `n\pm` and `np''m` still enter (b137 P2 on #5195). A
   // command with a variable, a substitution or a brace may build the name, so it enters too.
-  if (typeof command !== 'string' || !(shellWord(command).includes('npm') || MAY_BE_DYNAMIC.test(command))) return outputSilentSuccess();
+  if (typeof command !== 'string' || !(/npm|bun/.test(shellWord(command)) || MAY_BE_DYNAMIC.test(command))) return outputSilentSuccess();
 
   const cwd = input.cwd || ctx.projectDir;
   try {
@@ -1971,12 +1979,11 @@ export function npmCiSymlinkGuard(
     // let it through quietly. Ask when the text mentions a clean install; the check below reads
     // the words only, with no recursion.
     const words = shellWord(command).split(/[\s;&|()$`"']+/).filter(Boolean);
-    const npmAt = words.findIndex((w) => baseName(w) === 'npm');
-    if (npmAt === -1 || !words.slice(npmAt + 1).some((w) => CLEAN_INSTALL.has(w))) return outputSilentSuccess();
+    if (!mentionsInstall(words)) return outputSilentSuccess();
     ctx.log(HOOK_NAME, `asked: command too complex to read (${err instanceof ParseBudgetExceeded ? 'work budget' : String(err)})`);
     return outputAsk(
-      'This command mentions npm ci (or another clean install) in a form too complex for the npm ci guard to read. ' +
-        'If it runs npm ci where node_modules is a symlink, it empties the linked tree (the main repository in a reclaimed worktree). Use npm install instead, or split the command.',
+      'This install is too complex for the symlink guard to read. ' +
+        INSTALL_RISK,
     );
   }
 }
@@ -1991,10 +1998,10 @@ function decide(command: string, cwd: string, ctx: HookContext, deps: NpmCiSymli
       .map((d) => join(d, 'node_modules'))
       .find((m) => deps.isSymlink(m));
     if (mentioned === undefined) return outputSilentSuccess();
-    ctx.log(HOOK_NAME, `asked about an unparsed npm clean install near symlinked ${mentioned}`);
+    ctx.log(HOOK_NAME, `asked about an unparsed install near symlinked ${mentioned}`);
     return outputAsk(
-      `This command mentions npm ci (or another clean install) in a form the npm ci guard cannot read, and ${mentioned} is a symlink. ` +
-        'If it runs npm ci there, it empties the linked tree (the main repository in a reclaimed worktree). Use npm install instead, or confirm it does not run npm ci.',
+      `The symlink guard cannot locate the install, and ${mentioned} is a symlink. ` +
+        INSTALL_RISK,
     );
   }
   const linked = candidates.map((d) => join(d, 'node_modules')).find((m) => deps.isSymlink(m));
@@ -2010,8 +2017,8 @@ function decide(command: string, cwd: string, ctx: HookContext, deps: NpmCiSymli
       if (reachable !== undefined) {
         ctx.log(HOOK_NAME, `asked about an uncertain parse near symlinked ${reachable}`);
         return outputAsk(
-          `This command runs a clean install (npm ci) in a form the npm ci guard cannot read with certainty (a parenthesis next to a quote, a backslash, a comment, a heredoc or a case pattern), and ${reachable} is a symlink the command may reach. ` +
-            'If it runs npm ci there, it empties the linked tree (the main repository in a reclaimed worktree). Use npm install instead, or split the command so each directory change is its own plain line.',
+          `This command runs an install in a form the symlink guard cannot read with certainty (a parenthesis next to a quote, a backslash, a comment, a heredoc or a case pattern), and ${reachable} is a symlink the command may reach. ` +
+            INSTALL_RISK,
         );
       }
       // Ruling B (row 16 fix round 2): with a relative cd in an uncertain parse, no resolution of
@@ -2023,8 +2030,8 @@ function decide(command: string, cwd: string, ctx: HookContext, deps: NpmCiSymli
           const where = found !== undefined ? `${found} is a symlink the command may reach` : 'the search for a linked node_modules was cut short';
           ctx.log(HOOK_NAME, `asked about an uncertain parse with a relative cd: ${where}`);
           return outputAsk(
-            `This command runs a clean install (npm ci) after relative directory changes in a form the npm ci guard cannot read with certainty (a parenthesis next to a quote, a backslash, a comment, a heredoc or a case pattern), and ${where}. ` +
-              'If it runs npm ci there, it empties the linked tree (the main repository in a reclaimed worktree). Use npm install instead, or split the command so each directory change is its own plain line.',
+            `This command runs an install after relative directory changes in a form the symlink guard cannot read with certainty (a parenthesis next to a quote, a backslash, a comment, a heredoc or a case pattern), and ${where}. ` +
+              INSTALL_RISK,
           );
         }
       }
@@ -2035,19 +2042,13 @@ function decide(command: string, cwd: string, ctx: HookContext, deps: NpmCiSymli
       if (npmCiUnsupportedForm(command, cwd, undefined, deps.realpath, deps.isDirectory)) {
         ctx.log(HOOK_NAME, 'asked about an unsupported clean-install form (unmodeled syntax, no link needed)');
         return outputAsk(
-          'This command runs a clean install (npm ci) in a form the npm ci guard cannot read with certainty (an unmodeled option, IFS form, brace or quote form, eval, source, or another builtin). ' +
-            'If it runs npm ci where node_modules is a symlink, it empties the linked tree (the main repository in a reclaimed worktree). Use npm install instead, or split the command so each directory change is its own plain line.',
+          'This command runs an install in a form the symlink guard cannot read with certainty (an unmodeled option, IFS form, brace or quote form, eval, source, or another builtin). ' +
+            INSTALL_RISK,
         );
       }
     }
     return outputSilentSuccess();
   }
-  const modules = linked;
-
-  ctx.log(HOOK_NAME, `denied clean install through symlinked ${modules}`);
-  return outputDeny(
-    `npm ci would empty the shared tree: ${modules} is a symlink, and npm ci deletes node_modules by following it, ` +
-      'which empties the linked tree (the main repository in a reclaimed worktree) and breaks every worktree that shares it. ' +
-      'Use npm install here instead: it replaces the link with a real directory and leaves the shared tree alone.',
-  );
+  ctx.log(HOOK_NAME, `denied install through symlinked ${linked}`);
+  return outputDeny(`${linked} is a symlink. ${INSTALL_RISK}`);
 }

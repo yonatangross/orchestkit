@@ -16,12 +16,10 @@
 #
 # Read bin/worktree-config.sh first. The same trade-off applies and is the
 # whole point: after this runs, worktrees are no longer dependency-isolated.
-# `npm install` inside a worktree is safe: it replaces the link with a real
-# directory and leaves the shared tree alone, so just re-run this script to
-# get the saving back. `npm ci` is NOT safe: it clears node_modules through
-# the symlink and empties the MAIN repository's tree, breaking every other
-# worktree at once. The pretool/bash/npm-ci-symlink-guard hook (inside
-# sync-bash-dispatcher) denies that case.
+# Run `unlink node_modules` on the worktree symlink before a separate
+# `bun install`. Bun writes through the link and redirects shared workspace
+# links into this checkout. `npm ci` clears the shared tree. The symlink
+# guard in pretool/guards denies both operations while the link exists.
 #
 # Guards:
 #   - refuses to touch a worktree whose node_modules was modified in the last

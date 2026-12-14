@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
 # Install docs dependencies for CI, Vercel, and local contributors, with Bun from
-# the frozen bun.lock. Auth failures use the local analytics stub, except in
-# Vercel production. Restore the original manifest and lockfile on exit.
+# the frozen bun.lock. Restore the original manifest and lockfile on exit.
 set -euo pipefail
 
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
@@ -14,7 +13,7 @@ cleanup() {
 }
 trap cleanup EXIT
 
-# The Bun to run. vercel-install.sh sets it to a pinned `bun x bun@<version>`;
+# The Bun to run. vercel-install.sh selects the pinned executable.
 # CI and contributors use the bun on PATH. Word-split on purpose.
 read -r -a BUN <<< "${ORK_BUN:-bun}"
 
@@ -44,13 +43,22 @@ if [[ $install_exit -eq 0 ]]; then
   echo "${GITHUB_ACTIONS:+::notice::}docs-install: @yonatan-hq/analytics installed from the private registry"
   exit 0
 fi
-# Bun reports a registry refusal as "GET <url> - 401"; npm-style wording is kept
-# for a registry proxy that answers in it.
-if grep -qE " - 401( |$)|401 Unauthorized|E401|unauthenticated" "$backup/install.log"; then
-  # Production never ships the no-op stub: a dead NPM_TOKEN fails the build
-  # here, by name, instead of deploying a site with analytics silently off.
-  if [[ "${VERCEL_ENV:-}" == "production" ]]; then
-    echo "docs-install: bun install hit 401 on @yonatan-hq/analytics in production; NPM_TOKEN is missing or dead, refusing the stub" >&2
+
+allow_stub() {
+  [[ "${NODE_ENV:-}" != production && "${VERCEL_TARGET_ENV:-}" != production ]] || return 1
+  case "${VERCEL_ENV:-}" in
+    preview|development) return 0 ;;
+    "") # A missing deployment label alone does not identify a local build.
+      [[ -z "${VERCEL:-}${VERCEL_TARGET_ENV:-}" ]] || return 1
+      [[ "${GITHUB_ACTIONS:-}" == true || ( -z "${CI:-}" && "${ORK_DOCS_LOCAL:-}" == 1 ) ]] ;;
+    *) return 1 ;;
+  esac
+}
+
+# Match the locked tarball and HTTP status together on Bun's GET line.
+if grep -Eq '^error: GET https://npm\.pkg\.github\.com/download/@yonatan-hq/analytics/[^[:space:]]+ - 401([[:space:]]|$)' "$backup/install.log"; then
+  if ! allow_stub; then
+    echo "docs-install: @yonatan-hq/analytics returned 401 in a production or unidentified build. Check NPM_TOKEN. Refusing the stub." >&2
     exit "$install_exit"
   fi
   echo "${GITHUB_ACTIONS:+::notice::}docs-install: bun install hit 401 on @yonatan-hq/analytics (exit $install_exit), swapping to the local stub"
@@ -66,5 +74,5 @@ fi
 if [[ ! -s "$backup/install.log" ]]; then
   echo "docs-install: Bun ${bun_version} (${BUN[*]}) printed nothing before exiting ${install_exit}" >&2
 fi
-echo "docs-install: bun install failed with exit $install_exit for a reason other than auth" >&2
+echo "docs-install: bun install failed with exit $install_exit without a private analytics 401" >&2
 exit "$install_exit"
