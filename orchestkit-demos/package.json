@@ -74,7 +74,7 @@
     "yauzl": "^3.2.1",
     "ws": "^8.23.1",
     "zod": "$zod",
-    "minimatch": "^11.0.9",
+    "minimatch": "^11.0.10",
     "cross-spawn": "^7.1.2",
     "terser": "^5.51.4"
   },
