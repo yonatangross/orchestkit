@@ -23,6 +23,8 @@ const rows = {
   auto: user(command('review PR 456', 'ork:auto')),
   skill: skill('ork:review-pr', '456'),
   aliasSkill: skill('review-pr', '456'),
+  otherPrefixSkill: skill('team:review-pr', '456'),
+  similarSkill: skill('ork:my-review-pr', '456'),
   skillDone: skill('ork:review-pr', '--done'),
   other: skill('ork:commit', '--done'),
   result: user([{ type: 'tool_result', tool_use_id: 'invoke', content: 'Launching skill' }]),
@@ -61,7 +63,15 @@ type Chain = {
   postAllowed?: boolean;
   detached?: Step;
   duplicateCall?: 'row' | 'block';
+  /** The call under test. ExitPlanMode when absent. */
+  call?: { tool: string; input: Row };
+  /** Another call in the same assistant row, before the one under test. */
+  beside?: Step;
 };
+
+// The review launch is itself the call the gate judges (#4677).
+const launch = (name = 'ork:review-pr') => ({ tool: 'Skill', input: { skill: name, args: '456' } });
+const shell = { tool: 'Bash', input: { command: 'npm test' } };
 
 const lifecycle: Chain[] = [
   { name: 'typed review', steps: ['review'], armed: true },
@@ -118,7 +128,20 @@ export const REVIEW_CHAINS: Chain[] = [
   { name: 'Skill cannot release', steps: ['review', 'skillDone'], armed: true },
   { name: 'Skill with done rearms', steps: ['done', 'skillDone'], armed: true },
   { name: 'unprefixed Skill', steps: ['done', 'aliasSkill'], armed: true },
+  { name: 'Skill with another prefix', steps: ['done', 'otherPrefixSkill'], armed: true },
+  { name: 'Skill with a similar name', steps: ['done', 'similarSkill'], armed: false },
   { name: 'unrelated Skill', steps: ['done', 'other'], armed: false },
+  { name: 'launch after a release', steps: ['review', 'done', 'request'], call: launch(), armed: false },
+  { name: 'launch through auto after a release', steps: ['review', 'done', 'auto'], call: launch(), armed: false },
+  { name: 'unprefixed launch after a release', steps: ['review', 'done', 'request'], call: launch('review-pr'), armed: false },
+  { name: 'launch after a release and compaction', steps: ['done', 'boundary', 'summary', 'request'], call: launch(), armed: false },
+  { name: 'launch while armed', steps: ['review', 'request'], call: launch(), armed: true },
+  { name: 'launch with no event', steps: ['request'], call: launch(), armed: true },
+  { name: 'second launch without a new release', steps: ['done', 'request', 'skill', 'result'], call: launch(), armed: true },
+  { name: 'second launch in the same row', steps: ['done', 'request'], beside: 'skill', call: launch(), armed: true },
+  { name: 'shell call in the launch row', steps: ['done', 'request'], beside: 'skill', call: shell, armed: true },
+  { name: 'shell call in the row after the launch', steps: ['done', 'request', 'skill'], call: shell, armed: true },
+  { name: 'shell call after a release', steps: ['done', 'request'], call: shell, armed: false },
   { name: 'Skill on child chain', steps: ['done', 'side'], armed: true },
   { name: 'unrelated sidechain', steps: ['done', 'prompt'], detached: 'side', armed: false },
   { name: 'same tool ID in two rows', steps: ['done'], duplicateCall: 'row', armed: true },
@@ -130,7 +153,7 @@ export const REVIEW_CHAINS: Chain[] = [
   { name: 'release outside window', steps: ['done', 'padding'], armed: true },
 ];
 
-export function reviewChain({ steps, detached, duplicateCall }: Chain, toolId: string, tool: string, input: Row): string {
+export function reviewChain({ steps, detached, duplicateCall, beside }: Chain, toolId: string, tool: string, input: Row): string {
   const entries: Row[] = [];
   let parentUuid: string | null = null;
   const append = (row: Row) => {
@@ -145,7 +168,8 @@ export function reviewChain({ steps, detached, duplicateCall }: Chain, toolId: s
   }
   if (detached) entries.push({ sessionId: 's', uuid: `row-${entries.length}`, parentUuid: 'row-0', ...rows[detached] });
   const call = { type: 'tool_use', id: toolId, name: tool, input };
-  const content = duplicateCall === 'block' ? [call, call] : [call];
+  const earlier = beside ? (rows[beside] as { message: { content: unknown[] } }).message.content : [];
+  const content = [...earlier, ...(duplicateCall === 'block' ? [call, call] : [call])];
   const assistant = { type: 'assistant', message: { role: 'assistant', content } };
   if (duplicateCall === 'row') append(assistant);
   append(assistant);

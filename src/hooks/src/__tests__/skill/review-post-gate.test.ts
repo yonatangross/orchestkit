@@ -128,8 +128,9 @@ const reasonOf = (r: unknown): string => (r as { hookSpecificOutput?: { permissi
 describe('review transcript chains', () => {
   test.each(REVIEW_CHAINS)('$name', (chain) => {
     const path = join(dir, 'session.jsonl');
-    writeFileSync(path, reviewChain(chain, TOOL, 'ExitPlanMode', {}));
-    expect(denied(reviewPostGate({ ...bash('', path), tool_name: 'ExitPlanMode', tool_input: {} }, ctx))).toBe(chain.armed);
+    const { tool, input } = chain.call ?? { tool: 'ExitPlanMode', input: {} };
+    writeFileSync(path, reviewChain(chain, TOOL, tool, input));
+    expect(denied(reviewPostGate({ ...bash('', path), tool_name: tool, tool_input: input } as HookInput, ctx))).toBe(chain.armed);
     if (chain.postAllowed !== undefined) {
       const command = `${GUARD} --post`;
       writeFileSync(path, reviewChain(chain, TOOL, 'Bash', { command }));

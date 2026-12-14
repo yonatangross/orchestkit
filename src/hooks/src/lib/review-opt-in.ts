@@ -3,9 +3,10 @@
  * parent chain of the current assistant tool call. The newest review event
  * controls the gate. Only the current user turn can authorize a post.
  *
- * "Typed" means submitted as a prompt. Claude Code's command row cannot
- * distinguish a person from an SDK client submitting the same prompt.
+ * "Typed" means submitted as a prompt. Claude Code's command row does not
+ * always distinguish a person from an SDK client submitting the same prompt.
  * A Skill tool call can arm the gate but cannot release it or grant consent.
+ * It arms the calls after it, never itself: a launch after a release passes.
  * An in-place edit of a real command row preserves its UUID and position.
  * Such an edit could release the gate or grant posting consent. This reader
  * relies on transcript integrity, in addition to the write guard (#4677).
@@ -139,6 +140,13 @@ function blockText(content: unknown): string {
   return blocks(content).filter(b => b.type === 'text' && typeof b.text === 'string').map(b => b.text).join('');
 }
 
+// The last part of the name decides, so a launch under any prefix arms.
+const REVIEW_SKILL = /(?:^|:)review-pr$/;
+function startsReview(block: Block): boolean {
+  const skill = block.input?.skill;
+  return block.type === 'tool_use' && block.name === 'Skill' && typeof skill === 'string' && REVIEW_SKILL.test(skill);
+}
+
 /** First event wins. A loaded body may be the expansion of a typed release.
  * Defer that one decision only while passing intervening meta rows. */
 export function reviewGateEvent(input: HookInput): 'arm' | 'release' | 'none' {
@@ -151,9 +159,7 @@ export function reviewGateEvent(input: HookInput): 'arm' | 'release' | 'none' {
     if (pendingBody && (row.isCompactSummary || row.subtype === 'compact_boundary')) return 'arm';
     if (row.isCompactSummary) continue;
     const content = row.message?.content;
-    if (row.type === 'assistant' && blocks(content).some(b =>
-      b.type === 'tool_use' && b.name === 'Skill' &&
-      (b.input?.skill === 'ork:review-pr' || b.input?.skill === 'review-pr'))) return 'arm';
+    if (row.type === 'assistant' && blocks(content).some(b => startsReview(b) && b.id !== input.tool_use_id)) return 'arm';
 
     if (row.type === 'user') {
       const args = typedArgs(row);

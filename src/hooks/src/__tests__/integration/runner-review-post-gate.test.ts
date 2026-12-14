@@ -226,8 +226,9 @@ afterAll(() => {
 describe('review-post-gate through the real runner', { timeout: 280_000 }, () => {
   it.each(REVIEW_CHAINS)('review transcript chains: $name', async (chain) => {
     const path = join(work, `chain-${seq++}.jsonl`);
-    writeFileSync(path, reviewChain(chain, TOOL, 'ExitPlanMode', {}));
-    const result = await gate({ tool: 'ExitPlanMode', toolInput: {}, transcript: path });
+    const { tool, input } = chain.call ?? { tool: 'ExitPlanMode', input: {} };
+    writeFileSync(path, reviewChain(chain, TOOL, tool, input));
+    const result = await gate({ tool, toolInput: input, transcript: path });
     expect(result.exit).toBe(0);
     expect(result.decision).toBe(chain.armed ? 'deny' : undefined);
     if (chain.postAllowed !== undefined) {
