@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
+import { POST as actions } from "@/app/api/mcp/actions/route";
 import { GET as openApi } from "@/app/api/openapi/route";
 import { GET as agentCard } from "@/app/api/well-known/agent-card/route";
 import { GET as skills } from "@/app/api/well-known/agent-skills/route";
@@ -10,6 +11,8 @@ import { GET as ard } from "@/app/api/well-known/ard/route";
 import { GET as actionCard } from "@/app/api/well-known/mcp-actions-server-card/route";
 import { GET as docsCard } from "@/app/api/well-known/mcp-server-card/route";
 import { searchDocs } from "@/lib/doc-search";
+
+vi.mock("@/lib/analytics-server", () => ({ reportServerEvent: vi.fn(), reportServerEvents: vi.fn() }));
 
 type Entry = {
 	url: string;
@@ -63,52 +66,68 @@ it("finds the intended document or indexed skill for each published search", asy
 	}
 });
 
-it("points to tools, agent fields, API operations and links that answer the other questions", async () => {
+async function callAction(name: string, args: Record<string, unknown> = {}): Promise<string> {
+	const response = await actions(new Request("https://orchestkit.dev/api/mcp/actions", {
+		method: "POST",
+		headers: { "content-type": "application/json" },
+		body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name, arguments: args } }),
+	}));
+	return (await response.json()).result.content[0].text;
+}
+
+it("answers every other question, word for word, from the resource that publishes it", async () => {
 	const resources = await entries();
-	const resource = (path: string) => resources.find((entry) => new URL(entry.url).pathname === path);
-	// A new question needs its own evidence even if the URL stays the same.
-	expect(resource("/api/mcp/actions/server-card")?.representativeQueries).toEqual([
-		expect.stringMatching(/skills.*invoke/),
-		expect.stringMatching(/plan.*install/),
-		expect.stringMatching(/check.*JSON config/),
-	]);
+	const agent = await agentCard().json();
+	const { paths } = await openApi().json();
+	const { linkset } = await apiCatalog().json();
+	const search = linkset.find((link: { anchor: string }) => link.anchor.endsWith("/api/search"));
+	const href = (relation: string) => search[relation][0].href;
+
+	// One row per published question. A reworded or new question has no row and fails.
+	const evidence: Record<string, [string, () => unknown][]> = {
+		"/api/mcp/actions/server-card": [
+			["Which skills can I invoke directly?", async () =>
+				expect(await callAction("orchestkit_list_skills")).toMatch(/^- \*\*commit\*\*: /m)],
+			["How can I plan an OrchestKit install without running it?", async () =>
+				expect(await callAction("orchestkit_install_plan")).toContain("claude plugin")],
+			["Can I check a JSON config fragment before using it?", async () =>
+				expect(await callAction("orchestkit_doctor_check", { config: '{"hooks":{}}', type: "hooks" })).toContain("Status:")],
+		],
+		"/.well-known/agent-card.json": [
+			["Which transport does the OrchestKit agent prefer?", () => expect(agent.preferredTransport).toBe("JSONRPC")],
+			["Does the agent support streaming?", () => expect(agent.capabilities.streaming).toBe(true)],
+			["What output formats can the agent return?", () => expect(agent.defaultOutputModes).toContain("text/markdown")],
+		],
+		"/openapi.json": [
+			["Which query parameter does the documentation search endpoint accept?", () =>
+				expect(paths["/api/search"].get.parameters).toContainEqual(expect.objectContaining({ name: "query", in: "query" }))],
+			["Can I send a question to /ask with POST?", () => expect(paths["/ask"].post.requestBody).toBeDefined()],
+			["How do I request a streaming answer from /ask?", () =>
+				expect(paths["/ask"].get.parameters).toContainEqual(expect.objectContaining({ name: "streaming" }))],
+		],
+		"/.well-known/api-catalog": [
+			["Where is the service description for the search API?", () => expect(href("service-desc")).toMatch(/\/openapi(\.json)?$/)],
+			["Where can I read the search API documentation?", () => expect(href("service-doc")).toMatch(/^https:\/\/orchestkit\.dev\//)],
+			["Which URL reports the health of the search service?", () => expect(href("status")).toMatch(/health/)],
+		],
+	};
+	for (const [path, rows] of Object.entries(evidence)) {
+		const entry = resources.find(({ url }) => new URL(url).pathname === path);
+		expect(entry?.representativeQueries, path).toEqual(rows.map(([question]) => question));
+		for (const [, answer] of rows) await answer();
+	}
+});
+
+it("lists the tools and skills the cards really offer", async () => {
+	const resources = await entries();
+	const capabilities = (path: string) => resources.find(({ url }) => new URL(url).pathname === path)?.capabilities;
 	for (const [path, card] of [
 		["/api/mcp/server-card", docsCard],
 		["/api/mcp/actions/server-card", actionCard],
 	] as const) {
 		const { tools } = await card().json();
-		expect(resource(path)?.capabilities).toEqual(tools.map((tool: { name: string }) => tool.name));
+		expect(capabilities(path)).toEqual(tools.map((tool: { name: string }) => tool.name));
 	}
-	expect(resource("/.well-known/agent-card.json")?.representativeQueries).toEqual([
-		expect.stringMatching(/transport/),
-		expect.stringMatching(/streaming/),
-		expect.stringMatching(/output formats/),
-	]);
 	const agent = await agentCard().json();
-	expect(resource("/.well-known/agent-card.json")?.capabilities)
-		.toEqual(agent.skills.map((skill: { id: string }) => skill.id));
-	expect(agent).toMatchObject({
-		preferredTransport: "JSONRPC",
-		capabilities: { streaming: true },
-		defaultOutputModes: expect.arrayContaining(["text/markdown"]),
-	});
-	expect(resource("/openapi.json")?.representativeQueries).toEqual([
-		expect.stringMatching(/query parameter.*search/),
-		expect.stringMatching(/ask.*POST/),
-		expect.stringMatching(/streaming.*ask/),
-	]);
-	const { paths } = await openApi().json();
-	expect(paths["/api/search"].get.parameters).toContainEqual(expect.objectContaining({ name: "query" }));
-	expect(paths["/ask"].post).toBeDefined();
-	expect(paths["/ask"].get.parameters).toContainEqual(expect.objectContaining({ name: "streaming" }));
-	expect(resource("/.well-known/api-catalog")?.representativeQueries).toEqual([
-		expect.stringMatching(/service description/),
-		expect.stringMatching(/API documentation/),
-		expect.stringMatching(/health/),
-	]);
-	const { linkset } = await apiCatalog().json();
-	const search = linkset.find((link: { anchor: string }) => link.anchor.endsWith("/api/search"));
-	for (const relation of ["service-desc", "service-doc", "status"]) {
-		expect(search[relation]).toContainEqual(expect.objectContaining({ href: expect.stringMatching(/^https:/) }));
-	}
+	expect(capabilities("/.well-known/agent-card.json")).toEqual(agent.skills.map((skill: { id: string }) => skill.id));
 });

@@ -53,6 +53,18 @@ it("keeps public component counts consistent with generated site facts", async (
 		"ai-catalog": await catalog().text(),
 		"ard.json": await ard().text(),
 	};
+	const all = ["skills", "agents", "hooks"];
+	const required: Record<string, string[]> = {
+		home: all, metadata: all, "llms.txt": all, "pricing.md": all, "agent-card": all,
+		"legacy docs MCP": ["skills", "agents"],
+	};
+	// These publish no totals today, so prove that the body is the real one.
+	for (const name of ["docs MCP", "actions MCP", "legacy actions MCP"] as const) {
+		expect.soft(surfaces[name], name).toMatch(/"name":\s*"[^"]+"/);
+	}
+	for (const name of ["ai-catalog", "ard.json"] as const) {
+		expect.soft(surfaces[name], name).toMatch(/"entries":\s*\[\s*\{/);
+	}
 	for (const [name, text] of Object.entries(surfaces)) {
 		for (const noun of ["skills", "agents", "hooks"] as const) {
 			const claim = new RegExp(
@@ -60,7 +72,7 @@ it("keeps public component counts consistent with generated site facts", async (
 				"gi",
 			);
 			const matches = [...text.matchAll(claim)];
-			if (["home", "metadata", "llms.txt", "pricing.md", "agent-card"].includes(name)) {
+			if (required[name]?.includes(noun)) {
 				expect.soft(matches.length, name + " missing " + noun).toBeGreaterThan(0);
 			}
 			for (const [label, value] of matches) {
