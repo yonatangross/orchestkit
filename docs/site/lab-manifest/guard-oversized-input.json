@@ -1,0 +1,8 @@
+{
+  "slug": "guard-oversized-input",
+  "source": "docs/fix--guard-oversized-input/index.html",
+  "title": "Can the review gate read this Write?",
+  "description": "Change the size of a Write call and the review state to see when the runner can verify a release.",
+  "tags": ["hooks", "review-pr", "security"],
+  "date": "2026-12-14"
+}

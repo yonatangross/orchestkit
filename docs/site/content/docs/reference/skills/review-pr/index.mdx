@@ -18,7 +18,7 @@ description: "Reviews a PR, branch or diff range with parallel agents (quality, 
 
 **Handle `--done` first.** If the user typed exactly `/ork:review-pr --done`, print only “Review gate released. You can continue in this conversation.” and stop before any tool call, argument resolution or review. Never invoke this command on the user's behalf.
 
-The review gate is on until you type /ork:review-pr --done. It comes back when a new review starts, also one Claude starts for you, and it can come back in a very long conversation. Type the command again to release it, or use /clear.
+The review gate is on until you type /ork:review-pr --done. It comes back when a new review starts, also one Claude starts for you, and it can come back in a very long conversation. Type the command again to release it, or use /clear. A resumed session starts without the gate, so start the review again there.
 
 A report or a refused start leaves the gate on. A release survives compaction only when the hook can trace it through valid links within the last 32 MiB of the transcript. Posting requires `--post` in the current turn. Consent does not survive compaction.
 
@@ -188,7 +188,7 @@ Identify: total files changed, lines added/removed, affected domains (frontend, 
 | Read file content | `Read(file_path="...")` | `bash cat` |
 | Check CI status | `Bash: gh-read.mjs pr checks` | Polling APIs |
 
-**What the post gate guards.** One [wildcard PreToolUse matcher](https://code.claude.com/docs/en/hooks#matcher-patterns) starts one hook process for every parent call Claude Code sends to it, including reads. These checks apply while the gate is on. The parent hook cannot enforce a child's tool list. The runner can miss oversized input.
+**What the post gate guards.** One [wildcard PreToolUse matcher](https://code.claude.com/docs/en/hooks#matcher-patterns) starts one hook process for every parent call Claude Code sends to it, including reads. These checks apply while the gate is on. The parent hook cannot enforce a child's tool list. The review gate reads the complete call up to 16 MiB. Larger calls block even after release because the runner cannot verify the release.
 
 | Parent tools | Decision |
 |---|---|
@@ -359,7 +359,7 @@ Report `survivors` as `issue (rule)` findings citing the rule's file:line; any s
 
 End the in-conversation report with this reminder. Keep it out of the GitHub post.
 
-The review gate is on until you type /ork:review-pr --done. It comes back when a new review starts, also one Claude starts for you, and it can come back in a very long conversation. Type the command again to release it, or use /clear.
+The review gate is on until you type /ork:review-pr --done. It comes back when a new review starts, also one Claude starts for you, and it can come back in a very long conversation. Type the command again to release it, or use /clear. A resumed session starts without the gate, so start the review again there.
 
 Combine the workflow result (and any "Ultrareview:" findings) into a structured report. Load template: `Read("references/review-report-template.md")`. Show the producer-basis `verdict` as the headline and the `postRefutationVerdict` as a separately labelled view, each finding with its `postSeverity`, and the `reasons` behind every floor. If `reviewerDisagreement` is true and the Phase 2.5 gate never asked, the shell may offer `/ultrareview` now.
 
@@ -413,7 +413,7 @@ Mirrors the `assess` memory_writeback pattern from PR #1889. Closes orchestkit#1
 
 ### Session Resume with PR Context
 
-To reopen a linked conversation, use the clean launcher with the PR number. Start a new review workflow each time. The gate refuses to resume a previous workflow.
+To reopen a linked conversation, use the clean launcher with the PR number. The reopened session starts without the gate, so type `/ork:review-pr` again before anything else. Start a new review workflow each time. The gate refuses to resume a previous workflow.
 
 ```bash
 bash /path/to/ork/skills/review-pr/scripts/review-clean.sh --from-pr 123
