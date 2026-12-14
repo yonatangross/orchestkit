@@ -2,12 +2,16 @@
 // Created: 2026-07-31
 
 import { createHmac } from "node:crypto";
+import { NextRequest } from "next/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { GET as labNotFound } from "@/app/lab/[...slug]/route";
+import { middleware } from "@/middleware";
 
 // `after()` throws outside a Next request scope. Capture the scheduled callback
 // so the fire-and-forget path can be asserted deterministically.
 const scheduled: Array<() => Promise<void> | void> = [];
-vi.mock("next/server", () => ({
+vi.mock("next/server", async (importOriginal) => ({
+	...(await importOriginal<typeof import("next/server")>()),
 	after: (fn: () => Promise<void> | void) => {
 		scheduled.push(fn);
 	},
@@ -51,6 +55,63 @@ afterEach(() => {
 	// only way to actually unset an env var.
 	delete process.env.HQ_API_URL;
 	delete process.env.ANALYTICS_HMAC_SECRET;
+});
+
+function signedEvents() {
+	expect(fetchMock).toHaveBeenCalledTimes(1);
+	const { body, headers } = fetchMock.mock.calls[0][1] as { body: string; headers: Record<string, string> };
+	expect(headers["X-Analytics-Signature"]).toBe(`sha256=${hmacHex(body)}`);
+	return JSON.parse(body).events;
+}
+
+describe("signed server paths", () => {
+	it.each([
+		["/lab/me%40example.test", "text/html", "lab:not-found", "/lab/example.test", {}],
+		["/docs/me%40example.test?mode=agent", "text/html", "agent:api-request", "/docs/example.test", { trigger: "mode-agent-param" }],
+		// A trailing .test would take the static file branch instead of the JSON 404.
+		["/missing/me@example.test/info", "application/json", "agent:not-found", "/missing/example.test/info", { branch: "middleware-json-404" }],
+		["/api/md/me%2540example.test", "application/json", "agent:api-request", "/api/md/example.test", { surface: "md" }],
+		["/lab/gone.html", "text/html", "lab:not-found", "/lab/gone.html", {}],
+		["/docs/@scope/pkg?mode=agent", "text/html", "agent:api-request", "/docs/@scope/pkg", { trigger: "mode-agent-param" }],
+	] as const)("signs the anonymous path for %s", async (url, accept, name, path, properties) => {
+		const request = new NextRequest(`https://orchestkit.dev${url}`, { headers: { accept } });
+		if (name === "lab:not-found") labNotFound(request);
+		else await middleware(request);
+
+		expect(scheduled).toHaveLength(1);
+		await scheduled[0]();
+		const events = signedEvents();
+		expect(events).toMatchObject([{ name, path, properties }]);
+		expect(JSON.stringify(events)).not.toMatch(/me(?:@|%40|%2540)example/);
+	});
+
+	it("cleans every path before the 500 character cut can hide an encoded at sign", async () => {
+		await deliverServerEvents(headers(), [
+			{ name: "agent:not-found", path: `/${"x".repeat(498)}%40example.test`, properties: {} },
+			{ name: "agent:api-request", path: "/docs?a=me@example.test", properties: {} },
+			{ name: "agent:api-request", path: "/plain#me%40example.test", properties: {} },
+		]);
+		expect(signedEvents()).toMatchObject([{ path: "/example.test" }, { path: "/docs" }, { path: "/plain" }]);
+	});
+
+	it("cleans address properties without changing other labels", async () => {
+		await deliverServerEvents(headers(), [{
+			name: "agent:not-found",
+			path: "/missing",
+			properties: {
+				path: "/a/me%40example.test",
+				url: "https://orchestkit.dev/b/me@example.test?q=private",
+				instance: "/c/me%2540example.test#private",
+				method: "GET",
+			},
+		}]);
+		expect(signedEvents()[0].properties).toEqual({
+			path: "/a/example.test",
+			url: "https://orchestkit.dev/b/example.test",
+			instance: "/c/example.test",
+			method: "GET",
+		});
+	});
 });
 
 describe("deliverServerEvents", () => {

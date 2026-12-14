@@ -96,6 +96,15 @@ describe("vercelBeforeSend", () => {
 		});
 	});
 
+	it.each(["/docs/react@19", "/docs/@scope/pkg@2"])("deliberately drops versioned package path %s without consent", (url) => {
+		expect(vercelBeforeSend({ type: "pageview", url })).toBeNull();
+	});
+
+	it.each(["/docs/@scope/pkg", "/@name"])("keeps a leading at sign in %s without consent", (url) => {
+		const event = { type: "pageview", url };
+		expect(vercelBeforeSend(event)).toBe(event);
+	});
+
 	it("allowed: every event goes through unchanged, query and all", () => {
 		applyState({ choice: "accepted", signal: null });
 		setPage(`${CLEAN}/me%40example.test?q=CURRENT#FRAG`);

@@ -55,6 +55,7 @@ describe("/privacy names the first-party stream", () => {
 		expect(t).toContain("After you press Allow they also carry the error message and a trimmed stack, as written");
 		expect(t).not.toContain("never its path or query");
 		expect(t).toContain("counted on the server, which cannot see your banner choice, so they are always in the anonymous form");
+		expect(t).toContain("a cleaned path without a query string or fragment");
 		expect(t).toContain("The text of a search that found nothing is dropped from them");
 	});
 
@@ -64,6 +65,8 @@ describe("/privacy names the first-party stream", () => {
 		expect(t).toContain("both without any query string or fragment, and with no campaign properties");
 		// Vercel: nothing is sent when the address or the referrer has a query or a fragment.
 		expect(t).toContain("is not sent at all when the page address, the event address or the referrer has a query string or a fragment");
+		expect(t).toContain("react@19");
+		expect(t).toContain("malformed escapes");
 		// The site's own page-view and web-vitals events.
 		expect(t).toContain("page-view event also carries the address of the page you came from, with its path and without its query string or fragment");
 		expect(t).toContain("page-speed (web vitals) events");

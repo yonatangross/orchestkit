@@ -1,16 +1,10 @@
 // beforeSend for Vercel Analytics and Vercel Speed Insights.
 //
-// Both senders add the referrer themselves (r= in the page-view request) and the browser sends the page's own
-// Referer header with their request. The filter cannot edit either one.
-// So for a visitor who has not allowed analytics (no choice, Decline, Do Not Track, Global Privacy Control) the event
-// is dropped if any address or the Speed Insights route carries a query, a fragment or a path that needs cleaning.
-// After Allow nothing changes.
-//
-// The price: anonymous visits that arrive from, or sit on, an address with a query are not counted by Vercel until
-// the visitor allows analytics. The first-party and PostHog counts are unaffected (they send a clean address).
-// The referrer check is on every event, not only the first page view (Vercel adds r= only to that one, and only for
-// a cross-origin referrer), so a query in the address the visitor landed from drops every anonymous Vercel event for
-// that page load, even after the address in the bar is clean. Safe, and it loses more counts than the first page view.
+// Web Analytics can add a referrer to page views and custom events. The browser can also attach a Referer
+// header to either sender's request. This filter cannot edit those fields, so it checks the referrer every time.
+// Without full consent, drop the event if any address or the route has a query, a fragment or a path the
+// anonymous cleaner would change. That includes malformed escapes, encoded delimiters and text before an
+// at sign in a segment. Deliberately drop react@19 like name@host, but keep a leading @scope.
 
 import { hasFullConsent } from "@/lib/analytics-consent";
 import { anonymousPath, hasQueryOrFragment } from "@/lib/analytics-consent-gate";

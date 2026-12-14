@@ -63,13 +63,17 @@ export default function PrivacyPage() {
 				The site is hosted on Vercel, and two Vercel tools run on every page
 				before you answer the banner. Vercel Web Analytics counts page views.
 				It sets no cookie: a visit is told apart by a hash of the request, which
-				Vercel discards after 24 hours, and each count carries the page
-				address, the referrer, your country and region, and your browser,
-				operating system and device type. Before you allow analytics, or with Do Not Track or Global Privacy Control on, a page
+				Vercel discards after 24 hours. Counts include the page address, your
+				country and region, browser, operating system and device type. Page
+				views and custom events can also include the referrer.
+				Before you allow analytics, or with Do Not Track or Global Privacy Control on, a page
 				view, custom event or Speed Insights metric is not sent at all when the page
 				address, the event address or the referrer has a query string or a
-				fragment. We also skip the event if a path contains an email address,
-				even when encoded. The same rules apply to the Speed Insights route.
+				fragment. We skip paths with text before an @ in the same segment,
+				including email addresses and package names like <code>react@19</code>.
+				A leading @ is fine. We also skip malformed escapes and encoded
+				text the path cleaner would change, such as an encoded email address or question mark.
+				The same rules apply to the Speed Insights route.
 				Vercel Speed Insights measures how fast pages load (Core Web Vitals). The site&apos;s own code stores
 				nothing on your device for either tool.
 			</p>
@@ -153,9 +157,10 @@ export default function PrivacyPage() {
 				message and a trimmed stack, as written. Requests for the site&apos;s
 				machine-readable files and the MCP endpoint, and requests for pages
 				that do not exist, are counted on the server, which cannot see your
-				banner choice, so they are always in the anonymous form: the event name,
-				the page address, plain labels (which kind of file, which kind of
-				client, such as a named crawler, and the request method) and counts. The
+				banner choice, so they are always in the anonymous form. They carry the event name,
+				a cleaned path without a query string or fragment, plain labels (which kind of file, which kind of
+				client, such as a named crawler, and the request method) and counts.
+				We remove user names from paths before we shorten them. The
 				text of a search that found nothing is dropped from them.
 			</p>
 			<p>
