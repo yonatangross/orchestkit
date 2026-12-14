@@ -3,6 +3,17 @@ import { forEachChild, parse, type SyntaxNode } from 'unbash';
 import { expect, it } from 'vitest';
 import { type Pipeline, readTree } from '../../lib/shell-tree.js';
 
+const quotedBraceWords = [
+  `"\`echo "{'"',b}$(MARK)" #'\`"`,
+  `"$$(x"'")"{"'",b}"'$(MARK)\\'`,
+  `"$\${ x"'";}{"'",b}"'$(MARK)\\'`,
+  `\`echo '\${ x'\`"';}"'\`{"'",b}"'$(MARK)\\'`,
+  `"$(echo "{'"',b}$(MARK)" #'\n)"`,
+];
+it.each(quotedBraceWords)('refuses a quoted brace shape with an opener in %s', word => {
+  expect(readTree(`echo ${word}`)).toEqual({ kind: 'unreadable' });
+});
+
 // Each production rotates MARK through every slot, including inert data. The
 // seed varies the surrounding list, prefix, group, pipe and input redirect.
 function generate(rounds: number) {
@@ -13,6 +24,11 @@ function generate(rounds: number) {
   }
   const cases = new Set<string>();
   const refused = new Set<string>();
+  for (const word of quotedBraceWords) {
+    for (const position of ['%', 'a %', 'a x=%', 'for v in %; do a; done', 'a >%', 'a="$(b %)"']) {
+      refused.add(position.replace('%', () => word));
+    }
+  }
   for (let round = 0; round < rounds; round++) {
     const prefix = pick('', '! ', 'time -p ');
     const [open, close] = pick('( % )', '{ %; }', '%').split('%');

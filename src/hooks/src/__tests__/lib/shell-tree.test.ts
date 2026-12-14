@@ -75,7 +75,11 @@ const join = '\\\n';
 // Fixed outcomes are independent of the oracle's handling of close targets
 // and continuations in backticks.
 const refusals = {
+  redirect: ['a > 2>f'],
   brace: [
+    "echo '{a,b}$(MARK)'", "echo '<(MARK){a,b}'", "echo '{a,b}>(MARK)'",
+    "echo '`MARK`{1..3}'", `echo '{a,b}\${x:-v}'`, 'echo "\\{a,b}\\$(MARK)"',
+    `echo "{a.${join}.b}$${join}(MARK)"`,
     "echo {$,x}['$(MARK)']", "echo {$,x}{a['$(MARK)']}", "echo {Z..a}'$(MARK)'",
     "echo {a,b$}['$(MARK)']", "echo {A..z..27}'$(MARK)'", "echo {{$,x},y}['$(MARK)']",
     "echo {$\\\n,x}['$(MARK)']", "echo {Z.\\\n.a}'$(MARK)'",
@@ -125,6 +129,12 @@ it.each([
   ['echo \\{x,y\\}"a" "{Z..a}"', ['echo', '{x,y}a', '{Z..a}']],
   ["x={a,b}'lit' echo", ['x={a,b}lit', 'echo']], ["echo <<<{a,b}'lit'", ['echo']],
   ["cat <<E\n{Z..a}'lit'\nE", ['cat']],
+  ["echo '$(MARK)' '{a,b}'", ['echo', '$(MARK)', '{a,b}']],
+  ["echo '$(MARK),{a}' '{a}..$(MARK)'", ['echo', '$(MARK),{a}', '{a}..$(MARK)']],
+  [`echo '{a,b}\${name}'`, ['echo', `{a,b}\${name}`]],
+  ["x='{a,b}$(MARK)' echo", ['x={a,b}$(MARK)', 'echo']],
+  ["echo <<<'{a,b}$(MARK)'", ['echo']], ["cat <<'{a,b}$(MARK)'\n{a,b}$(MARK)\n", ['cat']],
+  ["cat <<E\n{a,b}$(MARK)\nE", ['cat']],
   ['a[0]=1 MARK', ['a[0]=1', 'MARK']], ['x=1 a[index]+=value MARK', ['x=1', 'a[index]+=value', 'MARK']],
   ['echo file[0-9]', ['echo', 'file[0-9]']], ['x=1 >out echo file[ab].txt', ['x=1', 'echo', 'file[ab].txt']],
   ['echo "{a[0]}" >f', ['echo', '{a[0]}']], ['time <(x) MARK', ['<(x)', 'MARK']],

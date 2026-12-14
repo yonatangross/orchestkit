@@ -26,7 +26,15 @@ function requireSyntax(ok: unknown): asserts ok {
 }
 
 // Brace expansion precedes substitution. Every alternative must preserve word syntax.
-function checkBraceWord(text: string) {
+function checkBraceWord(text: string, bare: boolean) {
+  // Bash and the reader can only disagree on quotes after a substitution opener,
+  // and quoted text can only become live if it contains one. A word without both
+  // a brace shape and an opener cannot change meaning.
+  const open = text.indexOf('{'), close = text.lastIndexOf('}');
+  if (open >= 0 && close > open && /,|\.\./.test(text.slice(open + 1, close))) {
+    requireSyntax(!/[$<>]\(|`|\$\{(?![a-zA-Z_]\w*\})/.test(text));
+  }
+  if (!bare) return;
   const plain = text.replace(/\$\{[a-zA-Z_]\w*\}/g, '@');
   requireSyntax(/[{}]/.test(plain) && !/['"`\\#()[\]]|\$(?![a-zA-Z_])/.test(plain));
   for (const [, body] of plain.matchAll(/\{([^{}]*)\}/g)) {
@@ -195,11 +203,11 @@ export function readTree(source: string): ShellTree {
       }
       requireSyntax(!quoted && (body || start < i));
       const raw = s.slice(start, i);
-      if (braces || parameter) {
+      if (!body && (braces || parameter || raw.includes('{'))) {
         const text = raw.replace(/\\\n/g, '');
         const assignment = mode === 'prefix' && /^[a-zA-Z_]\w*(?:\[[\w@]+\])?\+?=/.test(text);
         if (assignment || mode === 'literal') requireSyntax(!parameter);
-        else checkBraceWord(text);
+        else checkBraceWord(text, braces || parameter);
       }
       return { raw, value, subs };
     }
@@ -250,6 +258,7 @@ export function readTree(source: string): ShellTree {
           // A bare dash closes a descriptor. It cannot start a longer target.
           if ((op === '>&' || op === '<&') && at('-')) requireSyntax(boundary(i + 1));
           const target = word(depth, op.startsWith('<<') ? 'literal' : undefined);
+          if ((at('<') || at('>')) && op !== '>&' && op !== '<&') requireSyntax(!/^\d+$/.test(target.raw.replace(/\\\n/g, '')));
           const r = { afterWords: words.length, fd: fd || undefined, op, target };
           redirects.push(r);
           if (op === '<<' || op === '<<-') {
