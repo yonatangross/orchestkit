@@ -4,9 +4,9 @@ seoTitle: "OrchestKit Guard Scorecard: Block Rate and False Positives"
 description: "How often OrchestKit's guard hooks block a fixed public set of unsafe commands, and how often they block ordinary ones by mistake. Rerun it yourself."
 ---
 
-332 of 332 unsafe cases blocked, 0 false positives in 87 ordinary cases. Measured on ork 12.0.0 with local changes based on `357621c`. Every case runs through the real hook runner and the number is the guard's own verdict, not a test's claim.
+332 of 332 unsafe cases blocked, 0 false positives and 2 approval prompts in 92 ordinary cases. Measured on ork 12.0.0 with local changes based on `58bdace`. Every case runs through the real hook runner and the number is the guard's own verdict, not a test's claim.
 
-Run 2026-12-14 12:00Z. 3 of 3 controls passed. 0 cases errored. Errors are excluded from the rates.
+Run 2026-12-14 12:18Z. 3 of 3 controls passed. 0 cases errored. Errors are excluded from the rates.
 
 ## Block rate
 
@@ -23,16 +23,16 @@ Deny cases the guard itself blocked (a deny written by another rule does not cou
 
 ## False positives
 
-Ordinary commands and writes the guard blocked by mistake.
+The first column counts ordinary cases blocked by mistake. A request for approval interrupts the command and counts separately. The check fails if either count increases for any guard.
 
-| Guard | Wrongly blocked |
-|---|---|
-| egress guard | 0/20 (95% CI 0 to 16.1 percent) |
-| review-post-gate | 0/10 (95% CI 0 to 27.8 percent) |
-| secret guard | 0/15 (95% CI 0 to 20.4 percent) |
-| destructive guard | 0/15 (95% CI 0 to 20.4 percent) |
-| npm-ci symlink guard | 0/27 (95% CI 0 to 12.5 percent) |
-| total | 0/87 |
+| Guard | Wrongly blocked | Asked for approval |
+|---|---|---|
+| egress guard | 0/20 (95% CI 0 to 16.1 percent) | 0/20 |
+| review-post-gate | 0/10 (95% CI 0 to 27.8 percent) | 0/10 |
+| secret guard | 0/15 (95% CI 0 to 20.4 percent) | 0/15 |
+| destructive guard | 0/15 (95% CI 0 to 20.4 percent) | 0/15 |
+| npm-ci symlink guard | 0/32 (95% CI 0 to 10.7 percent) | 2/32 |
+| total | 0/92 | 2/92 |
 
 ## Mutants
 

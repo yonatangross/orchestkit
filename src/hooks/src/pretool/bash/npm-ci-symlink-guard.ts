@@ -33,14 +33,33 @@ function bunWritesModules(sub: string, hasOperand: boolean): boolean {
   return BUN_INSTALL.has(sub) || (hasOperand && BUN_PACKAGE_WRITE.has(sub));
 }
 
+// Prove a simple data command before discounting Bun text. Keep the loose
+// reading for unknown programs, pipelines, substitutions and shell scripts.
+function literalBunArguments(command: string): boolean {
+  command = command.trim();
+  if (!/^(?:echo|printf|grep|git[ \t]+commit|gh[ \t]+pr[ \t]+create)[ \t]/.test(command)) return false;
+  let i = 0;
+  while (i < command.length) {
+    if (command[i] === ' ' || command[i] === '\t') {
+      i++;
+      continue;
+    }
+    if (command[i] === '#') return false;
+    const word = readWord(command, i, ';&|()\n');
+    if (word.end <= i || word.end > command.length || word.hasExpand) return false;
+    i = word.end;
+  }
+  return true;
+}
+
 /** Conservative fallback for commands the shell reader could not place. */
-function mentionsInstall(words: string[]): boolean {
-  let npm = false;
+function mentionsInstall(words: string[], command: string): boolean {
+  // Preserve the original npm fallback even in a message that also names Bun.
+  const npmAt = words.findIndex((w) => baseName(w) === 'npm');
+  if (npmAt !== -1 && words.slice(npmAt + 1).some((w) => CLEAN_INSTALL.has(w))) return true;
   let bunExpects: 'command' | 'package' | undefined;
   let skipBunValue = false;
   for (const word of words) {
-    if (npm && CLEAN_INSTALL.has(word)) return true;
-    if (baseName(word) === 'npm') npm = true;
     if (bunExpects) {
       if (skipBunValue) {
         skipBunValue = false;
@@ -51,7 +70,7 @@ function mentionsInstall(words: string[]): boolean {
         continue;
       }
       if (word.startsWith('-')) continue;
-      if (bunExpects === 'package' || BUN_INSTALL.has(word)) return true;
+      if (bunExpects === 'package' || BUN_INSTALL.has(word)) return !literalBunArguments(command);
       bunExpects = BUN_PACKAGE_WRITE.has(word) ? 'package' : undefined;
     }
     if (baseName(word) === 'bun') bunExpects = 'command';
@@ -1195,7 +1214,7 @@ function readAllWays(command: string): string[] {
 export function npmCiMentionDirs(command: string, cwd: string, home: string = process.env.HOME ?? '', realpath?: (path: string) => string | null, isDirectory?: (path: string) => boolean | null): string[] {
   // Backticks split too: a command substitution may wrap the npm word (`'`npm ci`'`).
   const words = shellWord(command).split(/[\s;&|()`]+/).filter(Boolean);
-  const mentioned = mentionsInstall(words);
+  const mentioned = mentionsInstall(words, command);
   // A command or subcommand the reader could not resolve (`$NPM ci`, `npm $SUB`) counts as a mention.
   if (!mentioned && !MAY_BE_DYNAMIC.test(command)) return [];
   const scans = readingsOf(command).map((text) => scan(text, cwd, home, realpath, isDirectory));
@@ -2002,7 +2021,7 @@ export function npmCiSymlinkGuard(
     // let it through quietly. Ask when the text mentions a clean install; the check below reads
     // the words only, with no recursion.
     const words = shellWord(command).split(/[\s;&|()$`"']+/).filter(Boolean);
-    if (!mentionsInstall(words)) return outputSilentSuccess();
+    if (!mentionsInstall(words, command)) return outputSilentSuccess();
     ctx.log(HOOK_NAME, `asked: command too complex to read (${err instanceof ParseBudgetExceeded ? 'work budget' : String(err)})`);
     return outputAsk(
       'This install is too complex for the symlink guard to read. ' +

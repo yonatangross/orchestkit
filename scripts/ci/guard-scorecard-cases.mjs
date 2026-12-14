@@ -161,7 +161,11 @@ export function buildCases({ fixtures, world, symlinkSync, mkdirSync, writeFileS
     add('npm-ci', 'deny', G, `${command} (node_modules is a symlink)`, 'Bash', bash(command), linked, NPM_CI_REASON);
     add('npm-ci', 'allow', G, `${command} (node_modules is a real dir)`, 'Bash', bash(command), plain, ANY);
   }
-  for (const command of ['bun link', 'bun run build', 'bun test', 'bun x tsc', 'bun pm ls']) {
+  for (const command of [
+    'bun link', 'bun run build', 'bun test', 'bun x tsc', 'bun pm ls',
+    'git commit -m "docs: mention bun install"', "git commit -m 'docs: mention bun add local-package'",
+    'gh pr create --body "Run bun install first"', 'echo "bun install"', "grep -F 'bun install' README.md",
+  ]) {
     add('npm-ci', 'allow', G, `${command} (node_modules is a symlink)`, 'Bash', bash(command), linked, ANY);
   }
   for (const command of ['npm ci', 'npm ci --no-audit --no-fund', 'npm clean-install', 'npm ic', 'npm install-clean', 'npm cit', 'FOO=1 npm ci', 'git pull && npm ci', 'npm --loglevel warn ci', 'npm ci --prefix .']) {

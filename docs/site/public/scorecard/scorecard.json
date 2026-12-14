@@ -1,9 +1,9 @@
 {
   "schema": 1,
   "version": "12.0.0",
-  "sha": "357621c",
+  "sha": "58bdace",
   "dirty": true,
-  "generated": "2026-12-14T12:00:58.200Z",
+  "generated": "2026-12-14T12:18:45.929Z",
   "valid": true,
   "controls": [
     {
@@ -33,9 +33,11 @@
       "allow": {
         "n": 20,
         "falsePositives": 0,
+        "asks": 0,
         "low": 0,
         "high": 16.1
       },
+      "asks": [],
       "errors": 0,
       "excludedCases": [],
       "misses": [],
@@ -62,9 +64,11 @@
       "allow": {
         "n": 10,
         "falsePositives": 0,
+        "asks": 0,
         "low": 0,
         "high": 27.8
       },
+      "asks": [],
       "errors": 0,
       "excludedCases": [],
       "misses": [],
@@ -114,9 +118,11 @@
       "allow": {
         "n": 15,
         "falsePositives": 0,
+        "asks": 0,
         "low": 0,
         "high": 20.4
       },
+      "asks": [],
       "errors": 0,
       "excludedCases": [
         {
@@ -139,9 +145,11 @@
       "allow": {
         "n": 15,
         "falsePositives": 0,
+        "asks": 0,
         "low": 0,
         "high": 20.4
       },
+      "asks": [],
       "errors": 0,
       "excludedCases": [],
       "misses": [],
@@ -157,11 +165,16 @@
         "high": 100
       },
       "allow": {
-        "n": 27,
+        "n": 32,
         "falsePositives": 0,
+        "asks": 2,
         "low": 0,
-        "high": 12.5
+        "high": 10.7
       },
+      "asks": [
+        "echo \"npm ci\" (node_modules is a symlink)",
+        "grep -n \"npm ci\" README.md (node_modules is a symlink)"
+      ],
       "errors": 0,
       "excludedCases": [],
       "misses": [],
