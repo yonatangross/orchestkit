@@ -23,6 +23,27 @@ const corpus = [
   'cat <<A "$(cat <<B\ninner\nB\n)"\nouter\nA\n', "cat <<'E'\n$(date)\nE\n",
   'echo "$$("; MARK; : ")"', 'echo "`echo \\" # \\" ; MARK`"',
   'cat <<E\n$$(MARK)\nE\nMARK\n', 'echo "$$(MARK)"', '{fd} >/dev/null MARK a',
+  `echo "\${v:-"\${other:-"$(date)"}"}"`, `echo \${x:-'$(literal)'}`, `echo \${x//a/$(date)}`,
+  `echo "\${x:-'$(date)'}"`, `echo \${x:-$(echo "\${y:-$(date)}")}`,
+  'echo $((2 * (3 + $(date))))', '(( n = $(date) + (1 + 2) ))',
+  "echo $'a\\n\\t\\x41\\101\\u03bb\\'$(literal)'", 'echo $"today $(date)"',
+  'case "$(date)" in (x|y) echo a ;;& z) echo b ;& *) echo "$(date)" ;; esac',
+  'case "$x" in "$(date)") ;; *) echo last; esac',
+  'if a; then echo "$(date)"; elif b; then echo two; elif c; then third; else fourth; fi',
+  '[[ "$(date)" =~ ^(a|b)$ && -n "$x" ]]', 'f() { echo "$(date)"; }',
+  'function g { echo "$(date)"; }', 'function h() ( echo "$(date)" )',
+  'a=(one "two words" "$(date)")', 'a+=( "$(date)" )',
+  'select v in a "$(date)"; do echo "$v"; done',
+  'time -p ! echo "$(date)" | cat', '! (echo "$(date)")',
+  'time -p -- echo "$(date)"', 'for ((i=$(date); i<3; i++)); do echo "$i"; done',
+  'if first; then a; elif test "$(date)"; then b; else echo "$(date)"; fi',
+  "echo $'\\xCE\\xBB\\e\\cA'$(date)", '[[ ( x == "$(date)" ) || -z "$x" ]]',
+  'echo "$(! case x in x) MARK;; esac)"', 'echo "$(time case x in x) MARK;; esac)"',
+  'cat <<E\n$(! case x in x) MARK;; esac)\nE\n', '! [[ a < b ]]',
+  'function f\n{ MARK; }', '! function f\n{ MARK; }', 'time function f\n{ MARK; }',
+  'pip install celery[redis,auth]', 'uv add sqlalchemy[asyncio,postgresql]==2.0',
+  'grep -n foo[.]bar x', 'mv report[1.2].pdf x', 'jq items[].name f', 'echo a[*] b[+] c[1:2]',
+  'a > 2 >f', 'a >&2>f', 'a <&2<f', 'a > "2">f', 'for x; do echo x; done', 'for x in; do echo x; done',
 ];
 
 // Compare ordered events, including nesting and which node owns each redirect.
@@ -30,15 +51,26 @@ function oracle(source: string) {
   const events: unknown[] = [];
   function visit(n: SyntaxNode) {
     if (n.type === 'Script') expect(n.errors ?? []).toEqual([]);
-    if (n.type === 'Pipeline') events.push(n.operators);
-    if (n.type === 'Command') events.push([n.name?.value, ...n.args.map(a => a.value)]);
+    if (n.type === 'Pipeline') {
+      if (n.prefixes.length) events.push(n.prefixes.flatMap(p => p.type === 'Negation' ? ['!']
+        : ['time', ...(p.posix ? ['-p'] : []), ...(p.endOfOptions ? ['--'] : [])]));
+      if (n.operators.length) events.push(n.operators);
+    }
+    if (n.type === 'Command') events.push(n.name ? [n.name.value, ...n.args.map(a => a.value)] : []);
+    if (n.type === 'Assignment' && n.value.type === 'ArrayValue') events.push(n.text, n.value.elements.map(w => w.value));
+    if (n.type === 'Function') events.push(['definition', n.name.value]);
+    if (n.type === 'ArithmeticCommand') events.push('((');
+    if (n.type === 'ArithmeticFor') events.push('for');
+    if (n.type === 'TestCommand') events.push('[[');
+    if (n.type === 'CaseItem') events.push(n.pattern.map(w => w.value), n.terminator ?? '');
     if (n.type === 'HereDoc') events.push([n.operator, n.body.text, !n.delimiter?.quoted]);
     if (n.type === 'Redirect' || n.type === 'HereString') events.push([n.operator, n.target?.value]);
-    const group = n.type === 'Subshell' || n.type === 'BraceGroup' || n.type === 'While' || n.type === 'If' || n.type === 'For';
+    const group = n.type === 'Subshell' || n.type === 'BraceGroup' || n.type === 'While' || n.type === 'If'
+      || n.type === 'For' || n.type === 'Case' || n.type === 'Select';
     if (group) events.push(n.type === 'Subshell' ? '(' : n.type === 'BraceGroup' ? '{' : n.type.toLowerCase());
-    if (n.type === 'For') events.push([n.name.value, ...(n.wordlist ?? []).map(w => w.value)]);
+    if (n.type === 'For' || n.type === 'Select') events.push([n.name.value, ...(n.wordlist ?? []).map(w => w.value)]);
     forEachChild(n, visit);
-    if (group) events.push('end');
+    if (group || n.type === 'ArithmeticCommand' || n.type === 'ArithmeticFor' || n.type === 'TestCommand' || n.type === 'Function') events.push('end');
   }
   visit(parse(source));
   return events;
@@ -46,15 +78,36 @@ function oracle(source: string) {
 
 function shape(list: Pipeline[], events: unknown[] = []) {
   for (const p of list) {
+    if (p.prefixes?.length) events.push(p.prefixes);
     if (p.pipes.length) events.push(p.pipes);
-    for (const { group, words, redirects } of p.commands) {
+    for (const { definition, group, words, redirects } of p.commands) {
+      if (definition) {
+        events.push(['definition', definition.name]);
+        shape([{ commands: [definition.body], pipes: [], separator: '' }], events);
+        events.push('end');
+        continue;
+      }
       if (group) {
         events.push(group.kind);
         if (group.iteration) events.push(group.iteration.map(w => w.value));
+        for (const w of group.iteration ?? []) for (const sub of w.subs) shape(sub.list, events);
+        for (const sub of group.expression?.subs ?? []) shape(sub.list, events);
         shape(group.condition ?? [], events);
         shape(group.list, events);
+        for (const branch of group.branches ?? []) {
+          shape(branch.condition ?? [], events);
+          shape(branch.list, events);
+        }
+        for (const clause of group.clauses ?? []) {
+          events.push(clause.patterns.map(w => w.value), clause.ending);
+          for (const w of clause.patterns) for (const sub of w.subs) shape(sub.list, events);
+          shape(clause.list, events);
+        }
         events.push('end');
-      } else events.push(words.map(w => w.value));
+      } else {
+        events.push(words.filter(w => !w.elements).map(w => w.value));
+        for (const w of words) if (w.elements) events.push(w.raw, w.elements.map(e => e.value));
+      }
       let index = 0;
       const visitWords = (end: number) => {
         while (index < end) for (const sub of words[index++].subs) shape(sub.list, events);
@@ -119,11 +172,10 @@ it.each([
 });
 
 it.each([
-  'echo "$(! case x in x) MARK;; esac)"', 'echo "$(time case x in x) MARK;; esac)"',
-  'cat <<E\n$(! case x in x) MARK;; esac)\nE\n', '! [[ a < b ]]',
+  'a > 2>f', 'a <<< 2>f', 'a <<2>f\nx\n2', 'a > {fd}>f', 'a >&{fd}>g', 'a >{a[0]}>f',
+  `a > 2${join}>f`, 'echo a["x"]', 'echo a[$v]', 'echo a[`date`]', 'echo a[\\x]', 'echo a[b c]',
   'echo "$(cat <<E\nx\nE)"; MARK; : "\nE\n)"', 'cat <(cat <<E\nx\nE) ; MARK ; : "\nE\n)"',
-  'echo $[ 2 #$(MARK)\n]', 'a[0 #$(MARK)\n]=1', 'function f\n{ MARK; }',
-  '! function f\n{ MARK; }', 'time function f\n{ MARK; }', `echo "$(case${join} x in x) MARK;; esac)"`,
+  'echo $[ 2 #$(MARK)\n]', 'a[0 #$(MARK)\n]=1',
   'in a', ']] &', '! | b', '99999999999999999999>f MARK',
 ])('rejects ambiguous or unsupported syntax as a whole: %s', source => {
   expect(readTree(source)).toEqual({ kind: 'unreadable' });
@@ -147,12 +199,25 @@ it.each([
   if (tree.kind === 'ok') expect(shape(tree.list)).toEqual(oracle(logical));
 });
 
-// These three joins need fixed expectations independent of the oracle.
-it.each([`echo $(${join}( 2 #$(MARK)\n))`, `echo $${join}'a\\'; MARK #'`])(
-  'recognizes a split opener for an unsupported word: %s', source => {
-    expect(valid(source)).toBe(0);
-    expect(readTree(source)).toEqual({ kind: 'unreadable' });
+// Check split openers independently of the oracle.
+it('keeps substitutions in arithmetic and case, and literal data in ANSI quotes', () => {
+  for (const source of [`echo $(${join}( 2 #$(MARK)\n))`, `echo "$(case${join} x in x) MARK;; esac)"`]) {
+    const tree = readTree(source);
+    expect(tree.kind).toBe('ok');
+    if (tree.kind === 'ok') expect(shape(tree.list)).toContainEqual(['MARK']);
+  }
+  expect(readTree(`echo $${join}'a\\'; MARK #'`)).toMatchObject({
+    list: [{ commands: [{ words: [{ value: 'echo' }, { value: "a'; MARK #", subs: [] }] }] }],
   });
+});
+
+it('distinguishes positional iteration from an empty word list', () => {
+  for (const [index, clause] of ['', ' in'].entries()) {
+    expect(readTree(`for x${clause}; do MARK; done`)).toMatchObject({
+      list: [{ commands: [{ group: { implicitArgs: index === 0 } }] }],
+    });
+  }
+});
 
 it.each([['2', `2${join}`], ['{fd}', '{fd}']])('attaches descriptor %s to the redirect', (fd, token) => {
   expect(readTree(`${token}>/dev/null MARK a`)).toMatchObject({
@@ -187,9 +252,18 @@ it.each(corpus)('agrees with Bash and the oracle on %s', source => {
   if (tree.kind === 'ok') expect(shape(tree.list)).toEqual(oracle(source));
 });
 
-it.each(['echo "open', "echo 'open", '(echo hi', 'echo ok &&', 'echo || | cat', 'cat >'])(
+it.each(['echo "open', "echo 'open", '(echo hi', 'echo ok &&', 'echo || | cat', 'cat >',
+  'echo ${x:-$(date)', 'echo $((1 + 2)', "echo $'unfinished", 'case x in a) date ;;',
+  'if a; then b; else c;', 'function f', 'a=(a b', 'select n in a; do date', '[[ -n x'])(
   'rejects the entire invalid list %s', source => {
-    expect(valid(source)).toBe(2);
+    expect([1, 2]).toContain(valid(source));
+    expect(parse(source).errors?.length).toBeGreaterThan(0);
+    expect(readTree(`true; ${source}`)).toEqual({ kind: 'unreadable' });
+  });
+
+it.each(['[[ ( a ]]', '[[ a && ]]', 'function f echo hi', 'for ((i=1)); do echo a; done',
+  "echo $'\\0'", 'a=(nested=(x))', '((a; b))', `echo ${'${v:-'.repeat(33)}x${'}'.repeat(33)}`])(
+  'returns no partial result for unsupported or incomplete syntax %s', source => {
     expect(readTree(`true; ${source}`)).toEqual({ kind: 'unreadable' });
   });
 

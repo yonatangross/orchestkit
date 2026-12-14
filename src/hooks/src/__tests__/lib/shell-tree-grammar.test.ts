@@ -19,13 +19,14 @@ function generate(rounds: number) {
     const pipe = pick('', '@ | ', '@ |& ');
     const redirect = pick('', ' < @', ' <<< @', ' 2> @');
     for (const body of ['@ @', '@ "$(@ | @)"', "@ '$(@)'", '@ <(@)', '@ > "$(@)"',
-      'if @; then @; fi', '@ && @', '@ # @\n@', '@ `@ | @`', '@ "`@`"', '@ >&-', '@ file[0-9]']) {
+      'if @; then @; fi', '@ && @', '@ # @\n@', '@ `@ | @`', '@ "`@`"', '@ >&-', '@ file[0-9]',
+      '@ "$$(@)"', '@ "$$("; @; : ")"']) {
       const pattern = `${prefix}${pipe}${open}${body}${close}${redirect}`;
       rotate(pattern);
     }
     for (const delimiter of ['E', "'E'"]) rotate(`${pipe}${open}@${close} <<${delimiter}\n@ $(@)\nE\n@`);
     for (const body of ['>&-@', '<&-"@"', 'a[b[1]]=@ @', '{a[0]}>@ @', 'time<(@) @',
-      '!>(@) @', '@ `@ # note\\\n@`']) {
+      '!>(@) @', '@ `@ # note\\\n@`', '2147483648>out @', '@ "$(cat <<E\nx\nE)"; @; : "\nE\n)"']) {
       rotate(`${prefix}${open}${body}${close}${redirect}`, refused);
     }
   }
