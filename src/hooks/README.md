@@ -30,6 +30,11 @@ A preload cannot be stopped from inside the runner: `--require`, `--import` or a
 
 Gaps that are known and not closed. Each is a limit of what the hooks read, not a promise they keep.
 
+- [#5688](https://github.com/yonatangross/orchestkit/issues/5688) tracks these shell forms that can still run without a hold.
+  - The destructive guard can miss a heredoc piped from `cat` to a shell, including a grouped producer, or read by a nested `-c` script through `sh` or `source /dev/stdin`.
+  - The same guard can miss `//dev/stdin`, Linux `/proc/self/fd/0`, `echo` piped to a shell, process substitution, `find -exec` and `su -c`.
+  - The secret guard can miss a script passed to `bash -eo pipefail -c`.
+  - A heredoc or here-string on a subshell or brace group can escape the destructive guard and headless deferral, including a grouped producer piped to a shell.
 - The destructive and secret guards are a backstop. A delete through a variable, `xargs`, `find -delete` or a script file is not seen.
 - The fetched-code denial does not see `sh -c` or `python3 -c` around a fetch, `env sh`, an interactive shell on `/dev/tcp`, a `mkfifo` plus `nc` reverse shell or `socat`. A script downloaded and then run (`curl -o x.sh URL && sh x.sh`) is not seen either.
 - Headless deferral tries each pattern against the whole command and against every command in it: each line and each `;`, `&&`, `||` or `|` part, past assignments and wrappers such as `sudo`, plus the nested content it can read, so a deferred command on a later line, after `cd dir &&`, or inside `$(...)`, backticks, `bash -c` (also `sh`, `zsh`, `dash`, `ksh`, `ash`), `eval` arguments, an `xargs` child, or a heredoc or here-string when the command also runs a shell, is held. A lookup (`command -v docker`, `type`, `which`, `hash`) is not a run and is not held. A command that runs text which is not in it (`eval "$(ssh-agent -s)"`, `bash -c "$CMD"`, `xargs $CMD`, or `bash -c` nested five levels deep) is held as a whole: nothing can be matched against what will run, so it fails closed, and a headless run that does this needs a person. All of this was unheld on main, where a pattern was matched against the whole command only. These still run unheld, each pinned by a test in `src/__tests__/permission/headless-defer.test.ts` ("known gap, still unheld"):

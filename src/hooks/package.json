@@ -34,6 +34,7 @@
     "fast-check": "^4.11.0",
     "js-yaml": "^5.4.3",
     "typescript": "^7.0.2",
+    "unbash": "6.0.6",
     "vitest": "^5.0.0"
   },
   "keywords": [

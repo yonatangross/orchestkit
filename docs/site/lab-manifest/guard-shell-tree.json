@@ -1,0 +1,8 @@
+{
+  "slug": "guard-shell-tree",
+  "source": "docs/feat--guard-shell-tree/index.html",
+  "title": "Which command reads the file?",
+  "description": "Move an input redirect between a command, a subshell and a brace group to see which node owns it.",
+  "tags": ["hooks", "bash", "parser"],
+  "date": "2026-12-14"
+}
