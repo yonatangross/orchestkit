@@ -99,6 +99,48 @@ class Denials(unittest.TestCase):
                 self.assertIn("unattributed", out)
                 self.assertNotIn("candidate", out)
 
+    def test_independent_refusals(self):
+        error = {"type": "tool_result", "is_error": True}
+        rejects = [dict(error, tool_use_id=key, permissionDecision={"decision": "reject"})
+                   for key in ("a", "b")]
+        texts = [dict(error, tool_use_id=key, content="Permission to use Bash has been denied")
+                 for key in ("a", "b")]
+        allow = {"permissionDecision": {"decision": "allow"}}
+        for results in (rejects, texts, [rejects[0], texts[1]]):
+            for row in (allow, RULE, {}):
+                with self.subTest(row=row, results=results):
+                    out = self.batch(results, row)
+                    self.assertIn("2 denial(s)", out)
+                    self.assertEqual(out.count("unknown (unattributed)"), 2)
+                    self.assertNotIn("candidate", out)
+        self.assertIn("1 denial(s)", self.batch(texts[:1], allow))
+        self.assertIn("1 denial(s)", self.batch([dict(error, is_error=False), rejects[1]], allow))
+        self.assertIn("0 denial(s)", self.batch([dict(rejects[0], is_error=False)], RULE))
+
+    def test_standalone_decision(self):
+        for record in (RULE, dict(RULE, toolUseID="a")):
+            with self.subTest(record=record):
+                out = self.batch([], record)
+                self.assertIn("1 denial(s)", out)
+                self.assertIn("deny rule (unattributed)", out)
+                self.assertNotIn("candidate", out)
+        self.assertIn("0 denial(s)", self.batch([], {"permissionDecision": {"decision": "allow"}}))
+
+    def test_structured_refusal_window(self):
+        text = "Permission to use Bash has been denied"
+        result = {"type": "tool_result", "tool_use_id": "a", "is_error": True}
+        for parts, count in [([text], 1), (["PrivateCanary", text[:10], text[10:]], 1),
+                             (["x" * (4096 - len(text)), text], 1),
+                             (["x" * (4097 - len(text)), text], 0),
+                             (["é" * 1024, "x" * 2048, text], 0), (["ordinary error"], 0)]:
+            with self.subTest(lengths=[len(part) for part in parts]):
+                blocks = [{"type": "image", "text": text}, {"type": "text", "text": None}]
+                blocks.extend({"type": "text", "text": part} for part in parts)
+                out = self.batch([dict(result, content=blocks)], {})
+                self.assertIn(f"{count} denial(s)", out)
+                if count:
+                    self.assertIn("line 2: unknown", out)
+
     def test_ignore_success_and_forget_completed_calls(self):
         result = {"type": "tool_result", "tool_use_id": "a", "is_error": False,
                   "content": "Permission to use " * 3000}
@@ -201,7 +243,9 @@ class Denials(unittest.TestCase):
                 if kind in ("interrupted", "cancelled"):
                     self.assertIn("0 denial(s)", out)
         self.assertIn("line 2: unknown", self.session({}))
-        self.assertIn("0 denial(s)", self.session({"permissionDecision": {"decision": "allow"}}))
+        self.assertIn("0 denial(s)", self.batch([{"type": "tool_result", "is_error": True,
+                                                 "content": "ordinary error"}],
+                                               {"permissionDecision": {"decision": "allow"}}))
 
     def test_user_reject_rules(self):
         for evidence in ({"reasonType": "rule", "ruleSource": "userSettings"},

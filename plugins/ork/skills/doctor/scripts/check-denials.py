@@ -146,30 +146,60 @@ def command_parts(command):
 
 
 def refusal(content):
-    if not isinstance(content, str):
+    if isinstance(content, str):
+        texts = (content,)
+    elif isinstance(content, list):
+        texts = (part.get("text") for part in content if obj(part).get("type") == "text")
+    else:
         return False
-    sample = content[:4096].encode("utf8", errors="replace")[:4096]
+    sample = bytearray()
+    for text in texts:
+        remaining = 4096 - len(sample)
+        if not remaining:
+            break
+        if isinstance(text, str):
+            sample.extend(text[:remaining].encode("utf8", errors="replace")[:remaining])
     prefix = b"Permission to use "
     start = sample.find(prefix)
     return start >= 0 and sample.find(b" has been denied", start + len(prefix)) >= 0
 
 
+def explicit(record):
+    decision = obj(record.get("permissionDecision")).get("decision")
+    return decision in ("reject", "deny") or (
+        bool(record.get("toolDenialKind")) and decision not in ("allow", "accept")
+    )
+
+
 def evidence(row, results):
-    """Join row metadata once. Never infer a target from sibling order."""
+    """Count independent refusals first. Ambiguous row evidence is a fallback."""
     metadata = {**row, **obj(row.get("toolUseResult"))}
+    if not results:
+        if explicit(metadata):
+            yield metadata, None
+        return
     target = metadata.get("toolUseID")
     matches = [block for block in results if block.get("tool_use_id") == target] if isinstance(target, str) else []
     if target is None and len(results) == 1:
         matches = results
-    if len(matches) != 1 and (metadata.get("toolDenialKind") or metadata.get("permissionDecision")):
-        if any(block.get("is_error") is True for block in results):
-            yield metadata, None
-        return
+    matched = matches[0] if len(matches) == 1 else None
+    found = False
     for block in results:
-        if block.get("is_error") is not True:
+        error = block.get("is_error")
+        if error is False or (error is not True and not explicit(block)):
             continue
-        record = {**metadata, **block} if matches and block is matches[0] else block
-        yield record, block
+        record = {**metadata, **block} if block is matched else block
+        if not explicit(record):
+            if not (error is True and refusal(block.get("content"))):
+                continue
+            # An allow decision cannot explain an explicit refusal in error text.
+            record = {}
+        found = True
+        yield record, block if matched is not None else None
+    if matched is None and not found and explicit(metadata) and any(
+        block.get("is_error") is True for block in results
+    ):
+        yield metadata, None
 
 
 def scan(stream, rules, flag_file):
@@ -218,11 +248,6 @@ def scan(stream, rules, flag_file):
                 print(f"line {number}: {kind} (not a denial)")
                 continue
             decision = obj(record.get("permissionDecision"))
-            if decision.get("decision") in ("allow", "accept"):
-                continue
-            if not (kind or decision.get("decision") in ("reject", "deny")
-                    or (block and refusal(block.get("content")))):
-                continue
             cause = layer(record, decision)
             count += 1
             if block is None:
