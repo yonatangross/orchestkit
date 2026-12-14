@@ -69,7 +69,7 @@ const cases = [
   ['Public registry / 401', 'Try analytics stub', 'Stop', 'Replacing analytics cannot fix a different download. The installer returns the original exit code.'],
   [analytics, 'Stop', 'Stop', 'Production needs the real package. Check the registry access before rebuilding.'],
   [analytics, 'Use stub', 'Stop', 'An absent deployment label does not identify a local build. For local setup, set ORK_DOCS_LOCAL=1.'],
-  ['npm ci\ncd orchestkit-demos && bun install', 'Reject step', 'Pass demos check', 'npm runs before the directory change. The separate root policy still requires Bun at the root.'],
+  ['npm ci\ncd orchestkit-demos && bun install', 'Reject step', 'Reject step', 'The check covers the whole step, even when npm runs first. Put a root npm install in its own step.'],
   ['cd orchestkit-demos && npm ci', 'Reject step', 'Reject step', 'The npm command targets the demos directory. Use the frozen Bun install there.']
 ];
 const picker = document.getElementById('scenario');
