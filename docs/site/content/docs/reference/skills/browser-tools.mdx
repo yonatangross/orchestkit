@@ -865,7 +865,7 @@ Start a named session:
 
 ```bash
 agent-browser --session {SESSION} open {TARGET_URL}
-agent-browser --session {SESSION} wait --load networkidle
+agent-browser --session {SESSION} wait --load domcontentloaded
 ```
 
 ### 2. Authenticate
@@ -878,7 +878,11 @@ agent-browser --session {SESSION} snapshot -i
 agent-browser --session {SESSION} fill @e1 "{EMAIL}"
 agent-browser --session {SESSION} fill @e2 "{PASSWORD}"
 agent-browser --session {SESSION} click @e3
-agent-browser --session {SESSION} wait --load networkidle
+# Replace this with the target app's post-login URL, text, or JS condition:
+agent-browser --session {SESSION} wait --url "{POST_LOGIN_URL_PATTERN}"
+# Or:
+# agent-browser --session {SESSION} wait --text "{POST_LOGIN_TEXT}"
+# agent-browser --session {SESSION} wait --fn "{POST_LOGIN_CONDITION}"
 ```
 
 For OTP/email codes: ask the user, wait for their response, then enter the code.
@@ -902,7 +906,7 @@ Identify the main navigation elements and map out the sections to visit.
 
 ### 4. Explore
 
-Read references/issue-taxonomy.md for the full list of what to look for and the exploration checklist.
+Read [references/issue-taxonomy.md](https://github.com/vercel-labs/agent-browser/blob/main/skill-data/dogfood/references/issue-taxonomy.md) for the full list of what to look for and the exploration checklist.
 
 **Strategy, work through the app systematically:**
 
@@ -1024,13 +1028,13 @@ agent-browser --session {SESSION} close
 
 | Reference | When to Read |
 |-----------|--------------|
-| references/issue-taxonomy.md | Start of session, calibrate what to look for, severity levels, exploration checklist |
+| [references/issue-taxonomy.md](https://github.com/vercel-labs/agent-browser/blob/main/skill-data/dogfood/references/issue-taxonomy.md) | Start of session, calibrate what to look for, severity levels, exploration checklist |
 
 ## Templates
 
 | Template | Purpose |
 |----------|---------|
-| templates/dogfood-report-template.md | Copy into output directory as the report file |
+| [templates/dogfood-report-template.md](https://github.com/vercel-labs/agent-browser/blob/main/skill-data/dogfood/templates/dogfood-report-template.md) | Copy into output directory as the report file |
 
 
 ### Upstream Electron

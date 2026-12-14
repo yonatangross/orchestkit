@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Where seven skill links lead | OrchestKit</title>
+<style>
+  :root { color-scheme: dark; background: #0d1117; color: #e6edf3; font: 16px/1.55 system-ui, sans-serif }
+  body { margin: 0; padding: clamp(16px,5vw,64px) 16px }
+  main { max-width: 920px; margin: auto }
+  h1 { margin: .2em 0; font-size: clamp(1.85rem,5vw,3rem); line-height: 1.1; letter-spacing: -.035em }
+  p { max-width: 68ch; color: #b7c2d0 }
+  small, code { font: .85rem/1.5 ui-monospace, monospace; overflow-wrap: anywhere }
+  small { color: #83bdff; letter-spacing: .05em }
+  .stats { display: flex; gap: 12px; margin: 26px 0 }
+  .stats div { flex: 1; background: #161b22; padding: 14px; border: 1px solid #30363d; border-radius: 8px }
+  b { display: block; font-size: 1.8rem; color: #72dfab }
+  nav { display: flex; gap: 6px; flex-wrap: wrap; margin: 20px 0 }
+  button { background: transparent; border: 1px solid #536172; color: inherit; padding: 8px 12px; border-radius: 6px; font: inherit; cursor: pointer }
+  button[aria-pressed=true] { background: #a8d3ff; color: #0d1117; border-color: #a8d3ff }
+  a { color: #a8d3ff; text-underline-offset: 3px }
+  :focus-visible { outline: 3px solid #ffcf6b; outline-offset: 2px }
+  table { border-collapse: collapse; width: 100%; text-align: left; table-layout: fixed }
+  th, td { border-bottom: 1px solid #30363d; padding: .85em .45em; vertical-align: top; overflow-wrap: anywhere }
+  thead { color: #b7c2d0 }
+  tbody th { font-weight: 550 }
+  td code { color: #b7c2d0 }
+  @media (max-width: 540px) {
+    .stats div { padding: 8px; font-size: .85rem }
+    thead { position: absolute; clip-path: inset(50%) }
+    tr:not([hidden]), td, th { display: block; border: 0; padding: .15em 0 }
+    tbody tr:not([hidden]) { border-top: 1px solid #30363d; padding: 12px 0 }
+  }
+</style>
+<!-- ork-lab-head:start --><meta property="og:type" content="website"><meta property="og:site_name" content="OrchestKit"><meta property="og:title" content="Where seven skill links lead"><meta property="og:description" content="Filter by skill and compare missing Markdown targets with the working pages and shared rules."><meta property="og:url" content="https://orchestkit.dev/lab/4622-dead-links.html"><meta property="og:image" content="https://orchestkit.dev/opengraph-image"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Where seven skill links lead"><meta name="twitter:description" content="Filter by skill and compare missing Markdown targets with the working pages and shared rules."><meta name="twitter:image" content="https://orchestkit.dev/opengraph-image"><!-- ork-lab-head:end --></head>
+<body>
+<main>
+  <small>ORCHESTKIT / DOCUMENTATION</small>
+  <h1>Where seven skill links lead</h1>
+  <p>Open a skill as Markdown and the reader starts in the file's folder. On the website, the docs generator drops links it cannot map to a page. That left five missing files invisible to the site check. Two more links needed a website address to work outside the site.</p>
+  <div class="stats">
+    <div><b>3</b>source files</div>
+    <div><b>7</b>links repaired</div>
+    <div><b>6</b>destinations</div>
+  </div>
+  <nav aria-label="Filter by skill">
+    <button type="button" aria-pressed="true">All</button>
+    <button type="button" aria-pressed="false">Browser tools</button>
+    <button type="button" aria-pressed="false">Glyph</button>
+    <button type="button" aria-pressed="false">Verify</button>
+  </nav>
+  <table aria-label="Links before and after the repair">
+    <thead><tr><th>Skill and location</th><th>Old target</th><th>Open destination</th></tr></thead>
+    <tbody>
+      <tr><th>Browser tools<br>Explore</th><td><code>references/issue-taxonomy.md</code></td><td><a href="https://github.com/vercel-labs/agent-browser/blob/main/skill-data/dogfood/references/issue-taxonomy.md">Issue taxonomy</a></td></tr>
+      <tr><th>Browser tools<br>References</th><td><code>references/issue-taxonomy.md</code></td><td><a href="https://github.com/vercel-labs/agent-browser/blob/main/skill-data/dogfood/references/issue-taxonomy.md">Issue taxonomy</a></td></tr>
+      <tr><th>Browser tools<br>Templates</th><td><code>templates/dogfood-report-template.md</code></td><td><a href="https://github.com/vercel-labs/agent-browser/blob/main/skill-data/dogfood/templates/dogfood-report-template.md">Report template</a></td></tr>
+      <tr><th>Glyph<br>Introduction</th><td><code>/docs/skills/spotlights/glyph</code></td><td><a href="https://orchestkit.dev/docs/skills/spotlights/glyph">Glyph spotlight</a></td></tr>
+      <tr><th>Glyph<br>Output choices</th><td><code>/docs/guides/output-modes</code></td><td><a href="https://orchestkit.dev/docs/guides/output-modes">Output modes</a></td></tr>
+      <tr><th>Verify<br>Manifest</th><td><code>../../shared/rules/verification-gate.md</code></td><td><a href="https://github.com/yonatangross/orchestkit/blob/main/src/shared/rules/verification-gate.md">Verification gate</a></td></tr>
+      <tr><th>Verify<br>Manifest</th><td><code>../../shared/rules/anti-sycophancy.md</code></td><td><a href="https://github.com/yonatangross/orchestkit/blob/main/src/shared/rules/anti-sycophancy.md">Anti-sycophancy</a></td></tr>
+    </tbody>
+  </table>
+  <p>Verify now climbs three folders to reach the shared rules in the plugin. Browser tools points to the two files in the upstream guide. Glyph links include the site address.</p>
+  <p>Run <code>node tests/ci/test-site-content-links.mjs</code> to check local files and docs routes offline. External destinations still need a live check.</p>
+</main>
+<script>
+const filters = document.querySelectorAll("nav button");
+for (const button of filters) {
+  button.addEventListener("click", () => {
+    for (const option of filters) option.setAttribute("aria-pressed", String(option === button));
+    for (const row of document.querySelectorAll("tbody tr")) {
+      row.hidden = button !== filters[0] && row.cells[0].firstChild.textContent !== button.textContent;
+    }
+  });
+}
+</script>
+<!-- ork-lab-chrome:start --><footer id="ork-lab-chrome" style="position:relative;z-index:2147483000;clear:both;box-sizing:border-box;width:100%;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 24px;margin:48px 0 0;padding:16px 24px;border:0;border-top:1px solid rgba(148,163,184,.25);background:#0d1017;color:#cbd5e1;font:14px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;text-align:left"><a href="/" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0;color:#f8fafc;font-weight:700">OrchestKit</a><nav aria-label="OrchestKit site" style="display:flex;flex-wrap:wrap;gap:8px 20px;margin:0;padding:0"><a href="/docs" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">Read the docs</a><a href="/docs/getting-started/installation" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">Install</a><a href="/docs/showcase/lab" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">More playgrounds</a><a href="https://github.com/yonatangross/orchestkit" rel="noopener" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">GitHub</a></nav></footer><script>(function(){var f=document.getElementById("ork-lab-chrome"),framed;try{framed=window.self!==window.top}catch(e){framed=true}if(framed){if(f)f.remove();return}var h=location.hostname;if(h==="localhost"||h==="127.0.0.1")return;function dc(s){return s.replace(/(?:%[0-9A-Fa-f]{2})+/g,function(r){try{return decodeURIComponent(r)}catch(e){return r.replace(/%([0-7][0-9A-Fa-f])/g,function(m,h){return String.fromCharCode(parseInt(h,16))})}})}function bad(s){var i,r,j;for(i=s.indexOf("%");i>=0;i=s.indexOf("%",i+1)){if(!/^%[0-9A-Fa-f]{2}$/.test(s.slice(i,i+3)))return true}r=s.match(/(?:%[0-9A-Fa-f]{2})+/g)||[];for(j=0;j<r.length;j++){try{decodeURIComponent(r[j])}catch(e){return true}}return false}function cs(s){if(!/[@%\uFF20\uFE6B]/.test(s))return[s,0];if(s.indexOf("%")>=0&&bad(s))return[":bad",1];var d=s,i,n;for(i=0;i<5;i++){n=dc(d);if(n===d)break;d=n}if(dc(d)!==d)return[":bad",1];d=d.replace(/[\uFF20\uFE6B]/g,"@");var m=d.search(/[?#]/),h=m>=0?d.slice(0,m):d,a=h.lastIndexOf("@");if(a<=0&&m<0)return[s,0];return[(a>0?h.slice(a+1):h).replace(/\//g,"%2F"),m>=0?1:0]}function ap(p){if(!/[@%\uFF20\uFE6B]/.test(p))return p;var a=p.split("/"),o=[],i,r;for(i=0;i<a.length;i++){r=cs(a[i]);o.push(r[0]);if(r[1])break}return o.join("/")}function ar(r){try{var u=new URL(r);if(u.origin!=="null")return u.origin+ap(u.pathname)}catch(e){}return ap(r.split(/[?#]/)[0])}try{var b=JSON.stringify({project_id:"orchestkit",events:[{name:"page_view",path:ap(location.pathname),referrer:ar(document.referrer||""),timestamp:new Date().toISOString()}]});fetch("/api/analytics",{method:"POST",headers:{"Content-Type":"application/json"},body:b,keepalive:true,referrerPolicy:"no-referrer",credentials:"omit"}).catch(function(){return null});}catch(e){return null}})();</script><!-- ork-lab-chrome:end --></body>
+</html>
