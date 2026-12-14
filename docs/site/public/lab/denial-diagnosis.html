@@ -23,6 +23,9 @@ button{background:#f7cc75;cursor:pointer;margin:0}
 <option>A subcommand matches a glob</option>
 <option>Classifier rejection</option>
 <option>Hook rejection</option>
+<option>Permission rule with a Bash match</option>
+<option>Permission rule without a Bash match</option>
+<option>Unrecognized rejection reason</option>
 <option>User declined a prompt</option>
 <option>Classifier unavailable</option>
 <option>Safety check</option>
@@ -41,7 +44,10 @@ const cases = [
   ["config / rule / rule:userSettings / subcommand 2", "A subcommand match", "Read the masked offsets relative to the second subcommand. A prefix may match there even if the whole command starts differently."],
   ["automode-blocked / config / classifier:auto-mode", "Classifier blocked", "Report the recorded classifier block. Do not infer a settings match."],
   ["permission-rule / hook / hook:PreToolUse", "Hook", "Report the PreToolUse hook. The broad kind alone cannot identify a deny rule."],
-  ["permission-rule / user_reject / rule:userSettings", "User said no", "A rule prompted the question. Respect the user's refusal."],
+  ["permission-rule / user_reject / rule:userSettings", "Deny rule", "Check the Bash candidates for the whole command and each subcommand. Report the matching index and masked ranges."],
+  ["permission-rule / user_reject / rule:userSettings / no Bash match", "Permission rule, matching glob unknown", "The rule may apply to a path or the settings may have changed. Keep the rule intact."],
+  ["permission-rule / user_reject / other", "Unknown", "Leave the cause unknown. The source alone does not identify a person declining."],
+  ["toolDenialKind = user-rejected", "User said no", "Respect the user's refusal. Do not replay the call."],
   ["automode-unavailable / config / classifier:auto-mode:unavailable", "Classifier unavailable", "Report that the classifier was unavailable. No classifier verdict was returned."],
   ["permission-rule / user_reject / safetyCheck", "Safety check", "Report the safety check separately from an ordinary declined prompt."],
   ["permission-rule / config / mode:dontAsk", "Permission mode", "Report the session mode restriction."],

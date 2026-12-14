@@ -72,23 +72,25 @@ def layer(record, decision):
     reason = decision.get("reasonType")
     code = decision.get("reasonCode")
     code = code if isinstance(code, str) else ""
+    if code == "safetyCheck" or reason == "safetyCheck":
+        return "safety check"
+    is_rule = code.startswith("rule:") or reason == "rule"
+    if source == "user_reject":
+        # This source also records automatic refusals, including path rules.
+        return "deny rule" if is_rule else "unknown"
     if source == "hook" or reason == "hook" or code.startswith("hook:"):
         # Never interpolate free-form transcript fields into a report.
         event = code.removeprefix("hook:")
         if event in ("PreToolUse", "PermissionRequest", "PostToolUse"):
             return f"hook ({event})"
         return "hook"
-    if code == "safetyCheck" or reason == "safetyCheck":
-        return "safety check"
-    if source == "user_reject":
-        return "user said no"
     if code == "classifier:auto-mode:unavailable":
         return "classifier unavailable"
     if code == "classifier:auto-mode":
         return "auto mode classifier blocked"
     if code.startswith("mode:") or reason == "mode":
         return "permission mode"
-    if source == "config" and (code.startswith("rule:") or reason == "rule"):
+    if source == "config" and is_rule:
         return "deny rule"
     kind = record.get("toolDenialKind")
     if kind in ("interrupted", "cancelled"):
@@ -191,7 +193,7 @@ def scan(stream, rules, flag_file):
                             found = True
             if not found:
                 prefix = f"{scope}: " if scope in ("flagSettings", "userSettings", "projectSettings", "localSettings") else ""
-                print(f"  {prefix}matching glob unknown, settings may have changed")
+                print(f"  {prefix}permission rule, matching glob unknown, settings may have changed")
     print(f"{count} denial(s), {invalid} malformed line(s)")
     return 2 if invalid else 0
 

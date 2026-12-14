@@ -30,7 +30,7 @@ Before reporting any of these, because all of them are verdicts:
 And immediately whenever a result *surprises* you by passing. Surprise is the
 cheapest available signal that the instrument, not the world, is what changed.
 
-"Blocked by the permission layer" is a verdict. First read the denial record for that tool call with `doctor denials <transcript.jsonl>`. Check `permissionDecision` first. A `toolDenialKind` of `permission-rule` can also accompany a hook or a user refusal. A generic refusal or auto mode alone proves no cause. Report unknown when evidence is missing. Compare synthetic records offline, keep the rules intact and never replay a refused command.
+"Blocked by the permission layer" is a verdict. First read the denial record for that tool call with `doctor denials <transcript.jsonl>`. Check `permissionDecision` first. The source `user_reject` can record a permission rule or safety check. Only `toolDenialKind: user-rejected` identifies a person declining. A generic refusal or auto mode alone proves no cause. Report unknown when evidence is missing. Compare synthetic records offline, keep the rules intact and never replay a refused command.
 
 ## The three gates
 

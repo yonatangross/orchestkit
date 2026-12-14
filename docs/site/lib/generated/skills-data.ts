@@ -1419,7 +1419,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "paired-probe",
     "description": "Refuses a verdict a check did not earn: runs it with the fault present and absent and blocks when both agree. Use before reporting any status, audit or nothing-found result.",
     "version": "1.0.0",
-    "sha256": "a7ce16af19e710a4f0301fb9043944ae3fc2c8d21d0f4e4af2d5341aa79808da",
+    "sha256": "b1a3ffb0c6d6338c891febf7927eaa850472ef6de4f0bd6b74ee7f2c415c3613",
     "author": "yonatangross",
     "tags": [
       "verification",

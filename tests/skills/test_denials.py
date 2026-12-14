@@ -45,6 +45,8 @@ class Denials(unittest.TestCase):
         use = {"type": "tool_use", "id": "a", "name": "Bash", "input": {"command": command}}
         result = {"type": "tool_result", "tool_use_id": "a", "is_error": True,
                   "content": "Permission to use Bash with command PrivateCanary has been denied."}
+        if evidence.get("toolDenialKind") == "user-rejected":
+            result["content"] = "The user doesn't want to proceed."
         rows = [{"type": "assistant", "message": {"content": [use, dict(use, id="b", input={})]}},
                 {"type": "user", "message": {"content": [result]}, **evidence}]
         (self.root / "session").write_text("".join(json.dumps(row) + "\n" for row in rows))
@@ -67,7 +69,10 @@ class Denials(unittest.TestCase):
         # Shape counts supplied by the reporter. All contents are synthetic.
         for kind, source, reason, scope, code, expected in [
             ("permission-rule", "hook", "hook", None, "hook:PreToolUse", "hook (PreToolUse)"),
-            ("permission-rule", "user_reject", "rule", "userSettings", "rule:userSettings", "user said no"),
+            ("permission-rule", "user_reject", "rule", "userSettings", "rule:userSettings", "deny rule"),
+            ("permission-rule", "user_reject", None, None, "other", "unknown"),
+            ("permission-rule", "user_reject", None, None, "mode:dontAsk", "unknown"),
+            ("permission-rule", "user_reject", None, None, None, "unknown"),
             ("permission-rule", "config", "subcommandResults", "userSettings", "rule:userSettings", "deny rule"),
             ("user-rejected", None, None, None, None, "user said no"),
             ("permission-rule", None, None, None, None, "unknown"),
@@ -103,6 +108,20 @@ class Denials(unittest.TestCase):
                     self.assertIn("0 denial(s)", out)
         self.assertIn("line 2: unknown", self.session({}))
         self.assertIn("0 denial(s)", self.session({"permissionDecision": {"decision": "allow"}}))
+
+    def test_user_reject_rules(self):
+        for evidence in ({"reasonType": "rule", "ruleSource": "userSettings"},
+                         {"reasonCode": "rule:userSettings"}):
+            with self.subTest(evidence=evidence):
+                record = {"toolDenialKind": "permission-rule", "permissionDecision":
+                          {"decision": "reject", "source": "user_reject", **evidence}}
+                out = self.session(record, "echo ready && deploy staging")
+                self.assertIn("subcommand 2: candidate userSettings permissions.deny[1]", out)
+                self.assertIn("line 2: deny rule", out)
+                self.assertNotIn("user said no", out)
+                path = self.session(record, "ls /example")
+                self.assertIn("permission rule, matching glob unknown", path)
+                self.assertNotIn("candidate", path)
 
     def test_privacy(self):
         out = self.session({"toolDenialKind": "permission-rule", "permissionDecision":
