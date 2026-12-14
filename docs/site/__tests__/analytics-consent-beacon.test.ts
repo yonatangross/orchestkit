@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("@/lib/posthog-mirror", () => ({ mirrorToPostHog: vi.fn() }));
 
 import { analyticsEndpoint } from "@/lib/analytics-consent";
-import { reportSearchPerformed, track } from "@/lib/search-beacon";
+import { reportSearchPerformed, reportSearchResultClicked, track } from "@/lib/search-beacon";
 
 let sendBeacon: ReturnType<typeof vi.fn>;
 
@@ -55,6 +55,24 @@ describe("first-party beacons are anonymous until Allow", () => {
 		expect(analyticsEndpoint()).toBe("/api/analytics");
 		track("install_copied", { host: "claude", surface: "hero" });
 		expect(sendBeacon.mock.calls[0][0]).toBe("/api/analytics");
+	});
+
+	it("cleans the extra page path on a code copy", async () => {
+		setChoice(null);
+		track("code_copied", { path: "/people/me%2540example.test" });
+		expect((await sent()).event.properties.path).toBe("/people/example.test");
+	});
+
+	it("cleans the selected result path as well as its query and fragment", async () => {
+		setChoice("declined");
+		reportSearchResultClicked({
+			query: "people",
+			url: "/people/me%40example.test?q=a@b.test#c@d.test",
+			position: 0,
+			resultType: "page",
+			tag: "all",
+		});
+		expect((await sent()).event.properties.url).toBe("/people/example.test");
 	});
 
 	it("accepted: the endpoint carries consent=1", () => {

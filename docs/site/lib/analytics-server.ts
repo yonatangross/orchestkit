@@ -8,8 +8,8 @@
 //
 // ANONYMOUS, ALWAYS (operator pick 2026-12-09)
 // The server cannot see the visitor's consent choice (it lives in the browser's
-// localStorage), so a server event is always the anonymous form: event name, path
-// and the properties the caller passes. The body carries NO visitor_id, NO country
+// localStorage), so a server event always carries a cleaned path and anonymous
+// properties. The body carries NO visitor_id, NO country
 // and NO user_agent, the client IP is never read, and the raw search text of a
 // zero-result MCP call (`query`) is dropped. Nothing links two server events. The
 // sink stores a missing visitor_id as "anonymous" and country and user_agent as
@@ -38,6 +38,7 @@
 // Fail-open everywhere: telemetry must never fail, delay, or alter a response.
 
 import { after } from "next/server";
+import { addressWithoutQuery, anonymousPath } from "@/lib/analytics-consent-gate";
 
 const PROJECT_ID = "orchestkit";
 const INGEST_TIMEOUT_MS = 3000;
@@ -75,9 +76,17 @@ async function hmacKey(secret: string): Promise<CryptoKey> {
 	return cachedKey;
 }
 
-/** Typed text never leaves in a server event: the zero-result MCP query is the one such property. */
-function withoutFreeText(properties: ServerEventProps): ServerEventProps {
+function serverPath(value: string): string {
+	return anonymousPath(addressWithoutQuery(value));
+}
+
+/** Drop the raw MCP search and clean any copies of a request address. */
+function anonymousProperties(properties: ServerEventProps): ServerEventProps {
 	const { query: _query, ...rest } = properties;
+	for (const key of ["path", "url", "instance"]) {
+		const value = rest[key];
+		if (typeof value === "string") rest[key] = serverPath(value);
+	}
 	return rest;
 }
 
@@ -119,9 +128,10 @@ export async function deliverServerEvents(
 			project_id: PROJECT_ID,
 			events: safe.map((e) => ({
 				name: e.name,
-				path: e.path.slice(0, MAX_PATH),
+				// Cutting first can hide the encoded at sign and leave the user name.
+				path: serverPath(e.path).slice(0, MAX_PATH),
 				referrer: "",
-				properties: withoutFreeText(e.properties),
+				properties: anonymousProperties(e.properties),
 			})),
 		});
 		const sig = toHex(await crypto.subtle.sign("HMAC", key, encoder.encode(body)));
