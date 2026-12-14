@@ -66,9 +66,10 @@ export default function PrivacyPage() {
 				Vercel discards after 24 hours, and each count carries the page
 				address, the referrer, your country and region, and your browser,
 				operating system and device type. Before you allow analytics, or with Do Not Track or Global Privacy Control on, a page
-				view or a Speed Insights metric is not sent at all when the page
+				view, custom event or Speed Insights metric is not sent at all when the page
 				address, the event address or the referrer has a query string or a
-				fragment, so those visits are not counted.
+				fragment. We also skip the event if a path contains an email address,
+				even when encoded. The same rules apply to the Speed Insights route.
 				Vercel Speed Insights measures how fast pages load (Core Web Vitals). The site&apos;s own code stores
 				nothing on your device for either tool.
 			</p>

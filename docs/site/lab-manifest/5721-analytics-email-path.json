@@ -1,0 +1,8 @@
+{
+  "slug": "5721-analytics-email-path",
+  "source": "docs/fix--analytics-email-path-5721/index.html",
+  "title": "Which visits does Vercel count?",
+  "description": "Choose a sample URL to see when the browser drops an anonymous page view, custom event or Speed Insights metric.",
+  "tags": ["privacy", "analytics", "vercel"],
+  "date": "2026-12-14"
+}

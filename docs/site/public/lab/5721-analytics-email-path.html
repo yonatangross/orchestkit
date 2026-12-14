@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="ork-lab-analytics" content="off">
+<title>Which visits does Vercel count?</title>
+<style>
+body{margin:0;background:#10141b;color:#f4f6fc;font:16px/1.55 system-ui,sans-serif}
+main{max-width:42rem;margin:auto;padding:8vh 5vw}
+small,th,label{color:#a8bdd8;font-size:.85rem;letter-spacing:.04em}
+h1{font-size:clamp(1.6rem,5vw,2.4rem);line-height:1.15;margin:.5rem 0 1rem}
+select,code{box-sizing:border-box;width:100%;display:block;padding:.85rem;font:inherit}
+select{background:#1f2938;color:inherit;border:1px solid #57708d;border-radius:.4rem;margin-top:.4rem}
+code{font-family:monospace;color:#92ead6;overflow-wrap:anywhere}
+table{width:100%;border-collapse:collapse;text-align:left}
+th,td{padding:.75rem .25rem;border-bottom:1px solid #344253}
+td:last-child{color:#92ead6;font-weight:650}
+</style>
+<!-- ork-lab-head:start --><meta property="og:type" content="website"><meta property="og:site_name" content="OrchestKit"><meta property="og:title" content="Which visits does Vercel count?"><meta property="og:description" content="Choose a sample URL to see when the browser drops an anonymous page view, custom event or Speed Insights metric."><meta property="og:url" content="https://orchestkit.dev/lab/5721-analytics-email-path.html"><meta property="og:image" content="https://orchestkit.dev/opengraph-image"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Which visits does Vercel count?"><meta name="twitter:description" content="Choose a sample URL to see when the browser drops an anonymous page view, custom event or Speed Insights metric."><meta name="twitter:image" content="https://orchestkit.dev/opengraph-image"><!-- ork-lab-head:end --></head>
+<body>
+<main>
+<small>ORCHESTKIT / PRIVACY / #5721</small>
+<h1>Which visits does Vercel count?</h1>
+<p>Compare the anonymous event filter on a page that exists. These fixed examples run locally without sending events.</p>
+<label for="sample">Sample address</label>
+<select id="sample">
+  <option value="/people/me@example.test">Email in the path</option>
+  <option value="/people/me%40example.test">Encoded once</option>
+  <option value="/people/me%2540example.test">Encoded twice</option>
+  <option value="/docs?q=me%40example.test">Query string</option>
+  <option value="/docs#me@example.test">Fragment</option>
+  <option value="/docs">Plain path</option>
+</select>
+<div aria-live="polite">
+<code id="address"></code>
+<table>
+<thead><tr><th>Event</th><th>Before</th><th>After</th></tr></thead>
+<tbody>
+<tr><th scope="row">Page view</th><td></td><td></td></tr>
+<tr><th scope="row">Custom event</th><td></td><td></td></tr>
+<tr><th scope="row">Speed Insights</th><td></td><td></td></tr>
+</tbody>
+</table>
+<p id="reason"></p>
+</div>
+</main>
+<script>
+const sample = document.getElementById("sample");
+function show() {
+  const path = sample.value;
+  const query = /[?#]/.test(path);
+  const plain = path === "/docs";
+  document.getElementById("address").textContent = path;
+  for (const row of document.querySelectorAll("tbody tr")) {
+    row.cells[1].textContent = query ? "Drop" : "Send";
+    row.cells[2].textContent = plain ? "Send" : "Drop";
+  }
+  document.getElementById("reason").textContent = plain
+    ? "Both filters keep this visit. The page and referrer are clean."
+    : query ? "Both filters already drop queries and fragments."
+    : "The old filter missed the email in the path. The new filter drops the event because editing its URL alone cannot clean the browser’s Referer header.";
+}
+sample.addEventListener("change", show);
+show();
+</script>
+<!-- ork-lab-chrome:start --><footer id="ork-lab-chrome" style="position:relative;z-index:2147483000;clear:both;box-sizing:border-box;width:100%;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 24px;margin:48px 0 0;padding:16px 24px;border:0;border-top:1px solid rgba(148,163,184,.25);background:#0d1017;color:#cbd5e1;font:14px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;text-align:left"><a href="/" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0;color:#f8fafc;font-weight:700">OrchestKit</a><nav aria-label="OrchestKit site" style="display:flex;flex-wrap:wrap;gap:8px 20px;margin:0;padding:0"><a href="/docs" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">Read the docs</a><a href="/docs/getting-started/installation" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">Install</a><a href="/docs/showcase/lab" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">More playgrounds</a><a href="https://github.com/yonatangross/orchestkit" rel="noopener" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">GitHub</a></nav></footer><script>(function(){var f=document.getElementById("ork-lab-chrome"),framed;try{framed=window.self!==window.top}catch(e){framed=true}if(framed){if(f)f.remove();return}})();</script><!-- ork-lab-chrome:end --></body>
+</html>

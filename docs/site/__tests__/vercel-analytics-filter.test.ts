@@ -1,6 +1,6 @@
 // Vercel Analytics and Speed Insights add the referrer (r=) themselves and the browser sends the page's Referer
 // with their request, so beforeSend cannot clean either: for a visitor who has not allowed analytics the event is
-// dropped when the page address or the referrer carries a query string or a fragment, and sent as it is otherwise.
+// dropped if any address carries a user name in the path, a query string or a fragment.
 
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { vercelBeforeSend } from "@/lib/vercel-analytics-filter";
@@ -51,10 +51,30 @@ describe("vercelBeforeSend", () => {
 	describe.each(ANONYMOUS_STATES)("%s", (_name, state) => {
 		beforeEach(() => applyState(state));
 
-		it("sends a clean page with a clean referrer unchanged", () => {
-			setReferrer("https://from.test/entry");
-			const event = { type: "pageview", url: CLEAN };
-			expect(vercelBeforeSend(event)).toBe(event);
+		describe.each(["pageview", "event", "vital"])("%s", (type) => {
+			it.each(["@", "%40", "%2540", "%252525252540"])("drops a path with %s in the event URL", (at) => {
+				expect(vercelBeforeSend({ type, url: `/people/me${at}example.test` })).toBeNull();
+			});
+
+			it("drops a clean event on a page with an address in its path", () => {
+				setPage("https://orchestkit.dev/people/me%40example.test");
+				expect(vercelBeforeSend({ type, url: CLEAN })).toBeNull();
+			});
+
+			it("drops a clean event with an address in the referring path", () => {
+				setReferrer("https://from.test/people/me%2540example.test");
+				expect(vercelBeforeSend({ type, url: CLEAN })).toBeNull();
+			});
+
+			it("sends a clean page with a clean referrer unchanged", () => {
+				setReferrer("https://from.test/entry");
+				const event = { type, url: CLEAN };
+				expect(vercelBeforeSend(event)).toBe(event);
+			});
+		});
+
+		it("drops a Speed Insights route with an address even when the URL is clean", () => {
+			expect(vercelBeforeSend({ type: "vital", url: CLEAN, route: "/people/me%40example.test" })).toBeNull();
 		});
 
 		it.each([
@@ -78,7 +98,7 @@ describe("vercelBeforeSend", () => {
 
 	it("allowed: every event goes through unchanged, query and all", () => {
 		applyState({ choice: "accepted", signal: null });
-		setPage(`${CLEAN}?q=CURRENT#FRAG`);
+		setPage(`${CLEAN}/me%40example.test?q=CURRENT#FRAG`);
 		setReferrer("https://from.test/entry?q=PREVIOUS");
 		const event = { type: "pageview", url: `${CLEAN}?q=CURRENT#FRAG` };
 		expect(vercelBeforeSend(event)).toBe(event);
