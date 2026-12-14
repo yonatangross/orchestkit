@@ -227,6 +227,7 @@ jobs:
         run: npm run build
 
       - name: Check advertised skill URLs and digests over HTTP
+        timeout-minutes: 2
         if: steps.gate.outputs.run == 'true'
         working-directory: docs/site
         run: node scripts/check-agent-skill-urls.mjs

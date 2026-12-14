@@ -140,6 +140,6 @@ it("documents the v0.55 failure envelope and recovery in every OpenAPI stream re
 		expect(description).toContain("start, result, error, complete");
 		expect(description).toContain('"response_type":"failure","version":"0.55"');
 		expect(description).toContain('"error":{"code":"UNSUPPORTED_MODE","message":');
-		expect(description).toContain("UNSUPPORTED_MODE is recoverable and list results follow");
+		expect(description).toContain("UNSUPPORTED_MODE is recoverable. The list search continues and returns results when available.");
 	}
 });

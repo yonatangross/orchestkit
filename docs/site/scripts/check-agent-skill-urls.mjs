@@ -16,7 +16,10 @@ try {
 	await once(server, "listening");
 	const origin = `http://127.0.0.1:${server.address().port}`;
 	async function get(path) {
-		const response = await fetch(origin + path, { redirect: "manual" });
+		const response = await fetch(origin + path, {
+			redirect: "manual",
+			signal: AbortSignal.timeout(10_000),
+		});
 		assert.equal(response.status, 200, path);
 		return response;
 	}

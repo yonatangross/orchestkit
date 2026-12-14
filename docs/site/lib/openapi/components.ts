@@ -10,7 +10,7 @@ import { API_VERSION, API_VERSION_HEADER } from "@/lib/api-version";
 export const ASK_STREAM_DESCRIPTION =
 	"NLWeb v0.55 SSE events: start, result, error, complete. An error carries " +
 	'{"_meta":{"response_type":"failure","version":"0.55","streaming":true,"mode":"list"},"error":{"code":"UNSUPPORTED_MODE","message":"..."}}. ' +
-	"UNSUPPORTED_MODE is recoverable and list results follow. NO_RESULTS and INTERNAL_ERROR end with a failure complete event and count 0.";
+	"UNSUPPORTED_MODE is recoverable. The list search continues and returns results when available. NO_RESULTS and INTERNAL_ERROR end with a failure complete event and count 0.";
 
 // RFC 8594 deprecation signalling, declared as real response headers rather than
 // only as prose in info.description. A scanner looking for a deprecation policy

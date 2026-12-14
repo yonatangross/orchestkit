@@ -122,24 +122,29 @@ describe("Schema Feeds", () => {
 			{ path: "/feeds/docs.jsonl", contentType: "structuredData/schema.org" },
 			{ path: "/rss.xml", contentType: "structuredData/rss" },
 		];
-		// Saxes rejects malformed XML. Include depth and namespace so an
-		// incomplete or extra url cannot disappear from the comparison.
-		const nodes: unknown[] = [];
-		let depth = 0;
+		// Compare each element's own text at close. Text after a self-closing
+		// loc or contentType belongs to its parent and cannot fill the field.
+		const nodes: [number, string, string, string][] = [];
+		const contents: string[] = [];
 		const parser = new SaxesParser({ xmlns: true });
-		parser.on("opentag", (tag) => nodes.push([depth++, tag.uri, tag.local]));
-		parser.on("closetag", () => { depth--; });
-		parser.on("text", (text) => {
-			if (text.trim()) nodes.push(text.trim());
+		const append = (text: string) => {
+			if (contents.length) contents[contents.length - 1] += text;
+		};
+		parser.on("opentag", () => contents.push(""));
+		parser.on("text", append);
+		parser.on("cdata", append);
+		parser.on("closetag", (tag) => {
+			const text = contents.pop()!.trim();
+			nodes.push([contents.length, tag.uri, tag.local, text]);
 		});
 		parser.write(xml).close();
 		expect(nodes).toEqual([
-			[0, sitemap, "urlset"],
 			...expected.flatMap(({ path, contentType }) => [
-				[1, sitemap, "url"],
-				[2, sitemap, "loc"], SITE.domain + path,
-				[2, feed, "contentType"], contentType,
+				[2, sitemap, "loc", SITE.domain + path],
+				[2, feed, "contentType", contentType],
+				[1, sitemap, "url", ""],
 			]),
+			[0, sitemap, "urlset", ""],
 		]);
 		const handlers: Record<string, () => Response> = {
 			"/feeds/site.jsonl": siteFeed,
