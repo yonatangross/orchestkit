@@ -266,7 +266,10 @@ export function readTree(source: string): ShellTree {
           skipLines(depth);
           while (!at(')')) {
             const element = word(depth + 1);
-            requireSyntax(!/^(?:[a-zA-Z_]\w*)?\[/.test(element.raw.replace(/\\\n/g, '')));
+            const source = element.raw.replace(/\\\n/g, '');
+            requireSyntax(!/^(?:[a-zA-Z_]\w*)?\[/.test(source));
+            // Bash drops a backslash in an element when it prints a substitution.
+            requireSyntax(!context || !source.includes('\\'));
             elements.push(element);
             for (const sub of element.subs) subs.push(sub);
             skipLines(depth);
@@ -465,7 +468,7 @@ export function readTree(source: string): ShellTree {
           const r = { afterWords: words.length, fd: fd || undefined, op, target };
           redirects.push(r);
           if (op === '<<' || op === '<<-') {
-            requireSyntax(!target.subs.length && /^(?:[^'"$`\\\n]+|'[^'$\n]*'|"[^"$`\\\n]*")$/.test(target.raw.replace(/\\\n/g, '')));
+            requireSyntax(!target.subs.length && /^(?:[^'"$`\\\n]+|\\\w+|'[^'$\n]*'|"[^"$`\\\n]*")$/.test(target.raw.replace(/\\\n/g, '')));
             if (context) context.hasHeredoc = true;
             pending.push(r);
           }

@@ -21,6 +21,7 @@ const corpus = [
   'echo "$(printf hello | cat)" `date`', 'echo a && (echo b | cat) || echo c',
   'cat <<A <<B\nfirst\nA\nsecond\nB\n', 'cat <<E\n$(date)\nE\n',
   'cat <<A "$(cat <<B\ninner\nB\n)"\nouter\nA\n', "cat <<'E'\n$(date)\nE\n",
+  'cat <<\\EOF\n$(date)\nEOF\nMARK', 'x=(a \\; "$(date)")',
   'echo "`echo \\" # \\" ; MARK`"',
   'cat <<E\n$$(MARK)\nE\nMARK\n', '{fd} >/dev/null MARK a',
   `echo "\${v:-\${other:-$(date)}}"`, `echo \${x//a/$(date)}`, `echo \${x:-$(echo "\${y:-$(date)}")}`,
@@ -237,6 +238,8 @@ const refusals = {
     'echo $(<<E time MARK\nx\nE\n)', ...['{', 'for', 'while', 'until', 'if', 'case', '[[', 'function', 'select'].map(k => `>f ${k} MARK`)],
   documentSeparator: ['echo $(a <<E\nx\nE\nbash ; <f\n)', 'a <(b <<E ; c\nx\nE\n)',
     'a >(b <<E\nx\nE\nc ; MARK)', 'echo $(a <<E\nx\nE\nb $(c) ; MARK)'],
+  arrayBackslash: ['echo $(x=(find . -exec ls {} \\;); "${x[@]}")', `echo $(x=(\\"'" a) ) ; MARK #'))`, 'a <(x=(b \\& c))',
+    'echo "$(x=(\\( a))"'],
   adjacent: ['a > {x}>f', 'a ;&>f', 'a <((b))', 'a >((b))'],
   redirect: ['a > 2>f'],
   brace: [
