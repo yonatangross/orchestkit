@@ -325,7 +325,8 @@ for input in "$(STUB_FAIL=1 counts "$PLANTED")" \
     got="$(report "$input")"
     is "not measured and 10 points off for input: ${input:0:40}" "${got:0:${#WANT}}" "$WANT"
 done
-is "the HTML says not measured, in the tile and the panel" "$(grep -c 'not measured' "$TMP/last.html" 2>/dev/null || true)" "2"
+# Match the scan's own words: tests and coverage can be "not measured" too.
+is "the HTML says not measured, in the tile and the panel" "$(grep -cE 'Vulnerabilities not measured|no counts: not measured' "$TMP/last.html" 2>/dev/null || true)" "2"
 is "no row prints a count it did not measure" "$(grep 'not measured' "$TMP/security-rows.txt" | grep -c 'critical' || true)" "0"
 
 # The real workflow steps, under bash -e as the runner runs them.
