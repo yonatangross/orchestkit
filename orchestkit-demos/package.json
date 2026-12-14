@@ -76,7 +76,7 @@
     "zod": "$zod",
     "minimatch": "^11.0.9",
     "cross-spawn": "^7.1.2",
-    "terser": "^5.51.3"
+    "terser": "^5.51.4"
   },
   "private": true,
   "allowScripts": {
