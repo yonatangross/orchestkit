@@ -26,6 +26,9 @@ function generate(rounds: number) {
     }
     for (const delimiter of ['E', "'E'"]) rotate(`${pipe}${open}@${close} <<${delimiter}\n@ $(@)\nE\n@`);
     for (const body of ['>&-@', '<&-"@"', 'a[b[1]]=@ @', '{a[0]}>@ @', 'time<(@) @',
+      "@ {$,x}['$(@)']", "@ {$,x}{a['$(@)']}", "@ {Z..a}'$(@)'",
+      '@ {a,b}$(@)', '@ >{a,b}$(@)', 'for v in {a,b}$(@); do @; done',
+      'select v in {a,b}$(@); do @; done', 'v=({a,b}$(@)) @',
       '!>(@) @', '@ `@ # note\\\n@`', '2147483648>out @', '@ "$(cat <<E\nx\nE)"; @; : "\nE\n)"',
       "echo $(( '$(@)' ))", '(( "$(@)" ))', '[[ a && # @\n b ]]', '[[ a =~ (x)]] || @ ]]',
       'echo $(( @ $(case x in x) @;; esac) ))', 'echo "$(( @ $(a `@ # )`) ))"',

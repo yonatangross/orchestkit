@@ -161,6 +161,29 @@ it.each(['echo $(( $(date +%s) ))', 'echo "$(( $(echo "1") ))"', `echo $(( \${x:
   expect(readTree(source).kind).toBe('ok');
 });
 
+it.each([
+  `[[ \${#a[@]} -gt 0 ]]`, `[[ \${a[0]} -lt 3 ]]`, "[[ $(ls | grep -c '[0-9]') -gt 0 ]]",
+  "[[ 1 -eq $(a 'x') ]]", "[[ -v $(a 'v') ]]", "[[ -R `a 'v'` ]]",
+  `[[ \${x:-$(a '1')} -ge $(b '2') ]]`, "case {a,b}'x' in {c,d}'y') a;; esac",
+  "[[ -n {a,b}'x' ]]", "a=({a,b} {A..Z})", "select v in {a,b}; do a; done",
+])('reads plain operands in %s', source => {
+  expect(valid(source)).toBe(0);
+  expect(readTree(source).kind).toBe('ok');
+});
+
+it('exposes the deferred body command with its own redirects', () => {
+  const tree = readTree('f() { a; } >out 2>$(log)');
+  expect(tree.kind).toBe('ok');
+  if (tree.kind !== 'ok') return;
+  const definition = tree.list[0].commands[0];
+  const bodies = [...childLists(definition)];
+  expect(bodies).toHaveLength(1);
+  const body = bodies[0][0].commands[0];
+  expect(body).toBe(definition.definition?.body);
+  expect(body.redirects.map(r => r.target.value)).toEqual(['out', '$(log)']);
+  expect([...childLists(body)].map(list => list[0].commands[0].words[0].value)).toEqual(['a', 'log']);
+});
+
 const join = '\\\n';
 // Fixed outcomes are independent of the oracle's handling of close targets
 // and continuations in backticks.
@@ -208,6 +231,26 @@ const refusals = {
     `echo "\${x%'$(MARK)'}"`, `echo \${x:-\${y:-'$(MARK)'}}`, '((1 + \\2))', `for ((;;)${join}); do a; done`,
     'cat <<$((1))\nx\n$((1))', 'echo $((2 + "3"))', 'case x in @(a|b)) MARK;; esac',
     `echo \${x:-\`MARK\`}`, 'echo $(( 1 #$(MARK) ))', '((1\n+2))', 'cat <<a"b"\nx\nab', "cat <<$'E'\nx\nE"],
+  brace: [
+    "echo {$,x}['$(MARK)']", "echo {$,x}{a['$(MARK)']}", "echo {Z..a}'$(MARK)'",
+    "echo {a,b$}['$(MARK)']", "echo {A..z..27}'$(MARK)'", "echo {{$,x},y}['$(MARK)']",
+    "echo {$\\\n,x}['$(MARK)']", "echo {Z.\\\n.a}'$(MARK)'",
+    "{Z..a}'$(MARK)'", "for v in {$,x}['$(MARK)']; do a; done", "a >{Z..a}'$(MARK)'",
+    'echo x={a,b}$(MARK)', 'a=1 >out echo b={a,b}$(MARK)', 'echo >$(MARK){x,y}',
+    'echo {x,y}`MARK`', 'echo {x,y}<(MARK)', 'echo {x,y}"a"', "echo 'a'{x,y}",
+    'echo x}\\a', 'echo {a,b}#x', 'echo {a,b}[', 'echo ]{a,b}', 'echo {$,x}', 'echo {x,$}',
+    'echo {a..Z}', 'echo {A..z..3}', 'echo {{Z..a},b}', 'echo {a..1}', 'echo {1..a}',
+    'echo {a.\\\n.Z}', 'echo {x,y}$1', 'echo {$?,x}', 'echo {x,y}$$',
+  ],
+  braceContext: [
+    "x=({Z..a}'$(MARK)')", "select v in {$,x}['$(MARK)']; do a; done",
+    'x=({a,b}$(MARK))', 'x+=({a,b}`MARK`)', 'echo {a,b}$((1))', 'echo {a,b}$\'x\'',
+    `echo {a,b}\${v:-x}`, `echo {a,b}\${v[0]}`,
+  ],
+  testLiteral: [
+    "x='a['; [[ $x'$(MARK)]' -eq 1 ]]", "x='a['; [[ -v $x'$(MARK)]' ]]",
+    "[[ -R 'v' ]]", "[[ 1 -le '2' ]]", "[[ $(a 'x') -ne '1' ]]",
+  ],
   close: ['>&-MARK a', '2>&-MARK a', '<&-MARK a', '>& -MARK a', '{fd}>&-MARK a',
     '<&-"MARK" a', 'echo x | <&-MARK', 'echo >&-#$(MARK)\nb', 'a >&-2>f',
     `>&${join}-MARK a`, `>&-${join}MARK a`, '>&-$(MARK)', '<&-\\MARK'],
@@ -240,6 +283,13 @@ it.each(['MARK >&-', '>&- MARK', 'MARK >&-\n', 'MARK >&-; echo ok', 'MARK >&->ou
   });
 
 it.each([
+  ['echo {a,b} {1..3} {a..z} {A..Z} file{,.bak} {$x,$y}', ['echo', '{a,b}', '{1..3}', '{a..z}', '{A..Z}', 'file{,.bak}', '{$x,$y}']],
+  ['echo {-3..+2} {Z..A..2} {a,{b,c}}', ['echo', '{-3..+2}', '{Z..A..2}', '{a,{b,c}}']],
+  [`echo {\${x},$y}`, ['echo', `{\${x},$y}`]],
+  ['echo {a.\\\n.b} { } "$,"', ['echo', '{a..b}', '{', '}', '$,']],
+  ['echo \\{x,y\\}"a" "{Z..a}"', ['echo', '{x,y}a', '{Z..a}']],
+  ["x={a,b}'lit' echo", ['x={a,b}lit', 'echo']], ["echo <<<{a,b}'lit'", ['echo']],
+  ["cat <<E\n{Z..a}'lit'\nE", ['cat']],
   ['a[0]=1 MARK', ['a[0]=1', 'MARK']], ['x=1 a[index]+=value MARK', ['x=1', 'a[index]+=value', 'MARK']],
   ['echo file[0-9]', ['echo', 'file[0-9]']], ['x=1 >out echo file[ab].txt', ['x=1', 'echo', 'file[ab].txt']],
   ['echo "{a[0]}" >f', ['echo', '{a[0]}']], ['time <(x) MARK', ['<(x)', 'MARK']],
