@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 // Host-level check: the real runner and the real built bundle, run the way
-// `claude -p` runs a hook in Claude Code 2.1.339 (CLAUDE_CODE_ENTRYPOINT=sdk-cli,
+// `claude -p` runs a hook in Claude Code 2.1.339 and 2.1.347 (CLAUDE_CODE_ENTRYPOINT=sdk-cli,
 // and neither CLAUDE_HEADLESS nor CLAUDE_NONINTERACTIVE set). A configured
 // command must defer. The paired control is an interactive session (entrypoint
 // cli), where the same command must not.
@@ -21,7 +21,9 @@ afterEach(() => {
   rmSync(home, { recursive: true, force: true });
 });
 
-function run(entrypoint: string | undefined, command: string, deferTools?: string): Record<string, unknown> {
+const MODEL_INFO = { model: 'claude-opus-5-5', context_window: { context_window_size: 1_000_000 } };
+
+function run(entrypoint: string | undefined, command: string, deferTools?: string, metadata?: typeof MODEL_INFO): Record<string, unknown> {
   const env: NodeJS.ProcessEnv = { ...process.env, HOME: home, CLAUDE_PROJECT_DIR: home };
   delete env.CLAUDE_HEADLESS;
   delete env.CLAUDE_NONINTERACTIVE;
@@ -30,6 +32,7 @@ function run(entrypoint: string | undefined, command: string, deferTools?: strin
   if (entrypoint === undefined) delete env.CLAUDE_CODE_ENTRYPOINT;
   else env.CLAUDE_CODE_ENTRYPOINT = entrypoint;
   const payload = JSON.stringify({
+    ...metadata,
     hook_event_name: 'PreToolUse',
     session_id: '00000000-0000-4000-8000-000000000000',
     cwd: home,
@@ -45,6 +48,11 @@ const decision = (out: Record<string, unknown>): string | undefined =>
   (out.hookSpecificOutput as { permissionDecision?: string } | undefined)?.permissionDecision;
 
 describe('headless deferral through the real runner, no flags set', () => {
+  it('keeps headless decisions with the model and context window added in 2.1.345', () => {
+    expect(decision(run('sdk-cli', CONFIGURED, undefined, MODEL_INFO))).toBe('defer');
+    expect(run('sdk-cli', 'ls', undefined, MODEL_INFO)).toEqual(run('sdk-cli', 'ls'));
+  });
+
   it('defers a configured command in a plain claude -p run (entrypoint sdk-cli)', () => {
     expect(decision(run('sdk-cli', CONFIGURED))).toBe('defer');
   });

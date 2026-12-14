@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Claude Code 2.1.347 adoption | OrchestKit</title>
+<style>
+  body { font: 1rem/1.55 system-ui, sans-serif; margin: auto; max-width: 46rem; padding: 2rem 5%; background: #10171c; color: #edf4f6; }
+  h1 { font-size: clamp(1.65rem, 5vw, 2.5rem); line-height: 1.2; margin: .3em 0; }
+  h2 { margin-top: 2rem; font-size: 1.2rem; }
+  small, dt { color: #b2c6cb; }
+  button { border: 1px solid #63888a; padding: .6em 1em; border-radius: .5em; background: transparent; color: inherit; font: inherit; }
+  button[aria-pressed=true] { background: #96e8cf; color: #102a24; }
+  button, summary { cursor: pointer; }
+  dl { background: #1a282f; display: flex; flex-wrap: wrap; gap: 1rem 3rem; padding: 1.25rem; border-radius: .75rem; }
+  dd { font: 1.5rem/1.6 ui-monospace, monospace; margin: 0; }
+  #known, a { color: #96e8cf; }
+  details { border-top: 1px solid #3c505b; }
+  summary { padding: .85rem 0; font-weight: 600; }
+  details p { margin: 0 0 1rem; }
+  code { overflow-wrap: anywhere; }
+</style>
+<!-- ork-lab-head:start --><meta property="og:type" content="website"><meta property="og:site_name" content="OrchestKit"><meta property="og:title" content="Claude Code 2.1.347 adoption"><meta property="og:description" content="Compare the support window with the latest reviewed version and inspect local checks for skill arguments, headless errors and hook input."><meta property="og:url" content="https://orchestkit.dev/lab/cc-2-1-347-adoption.html"><meta property="og:image" content="https://orchestkit.dev/opengraph-image"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Claude Code 2.1.347 adoption"><meta name="twitter:description" content="Compare the support window with the latest reviewed version and inspect local checks for skill arguments, headless errors and hook input."><meta name="twitter:image" content="https://orchestkit.dev/opengraph-image"><!-- ork-lab-head:end --></head>
+<body>
+<main>
+<small>OrchestKit / Compatibility</small>
+<h1>Claude Code 2.1.347</h1>
+<p>Compare the last version reviewed with the support window. The minimum version you need to run OrchestKit stays the same.</p>
+<div role="group" aria-label="Adoption data">
+  <button type="button" aria-pressed="false" data-version="2.1.339">Before</button>
+  <button type="button" aria-pressed="true" data-version="2.1.347">After</button>
+</div>
+<dl>
+  <div><dt>Latest known</dt><dd aria-live="polite" id="known">2.1.347</dd></div>
+  <div><dt>Window start</dt><dd>2.1.336</dd></div>
+  <div><dt>Window end</dt><dd>2.1.339</dd></div>
+</dl>
+<h2>Five releases reviewed</h2>
+<p>The <a href="https://github.com/anthropics/claude-code/blob/main/CHANGELOG.md#21347">upstream changelog</a> skips 2.1.342 through 2.1.344. Local checks used the 2.1.347 CLI and a simulated API.</p>
+<details open>
+  <summary>2.1.347 · Skill arguments and headless runs</summary>
+  <p>In a local skill, <code>ID$1</code> and <code>$20</code> stayed literal. <code>$ARGUMENTS[10]</code> selected the eleventh argument. The hook saw <code>sdk-cli</code> in print mode.</p>
+</details>
+<details>
+  <summary>2.1.346 · Exit status</summary>
+  <p>A failed prompt command returned exit code 1 for text and JSON. The JSON still said <code>is_error: false</code>. Check the process status before reading the answer.</p>
+</details>
+<details>
+  <summary>2.1.345 · Hooks and workflows</summary>
+  <p>PostToolUse and Stop received model and context window data locally. Upstream also changed auto mode to ignore approvals from skill hooks. The review gate can deny a call or leave the decision to Claude Code.</p>
+</details>
+<details>
+  <summary>2.1.341 · Session boundaries</summary>
+  <p>Upstream reports new folder trust prompts and an account check on headless resume. A resumed session can require a person to continue.</p>
+</details>
+<details>
+  <summary>2.1.340 · Plugin metadata</summary>
+  <p>The largest frontmatter block in the packaged skills and agents measured 2,977 bytes. The new limit is 64 KB.</p>
+</details>
+</main>
+<script>
+  const buttons = document.querySelectorAll('button[data-version]');
+  for (const button of buttons) {
+    button.addEventListener('click', () => {
+      for (const item of buttons) item.setAttribute('aria-pressed', String(item === button));
+      document.getElementById('known').textContent = button.dataset.version;
+    });
+  }
+</script>
+<!-- ork-lab-chrome:start --><footer id="ork-lab-chrome" style="position:relative;z-index:2147483000;clear:both;box-sizing:border-box;width:100%;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 24px;margin:48px 0 0;padding:16px 24px;border:0;border-top:1px solid rgba(148,163,184,.25);background:#0d1017;color:#cbd5e1;font:14px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;text-align:left"><a href="/" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0;color:#f8fafc;font-weight:700">OrchestKit</a><nav aria-label="OrchestKit site" style="display:flex;flex-wrap:wrap;gap:8px 20px;margin:0;padding:0"><a href="/docs" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">Read the docs</a><a href="/docs/getting-started/installation" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">Install</a><a href="/docs/showcase/lab" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">More playgrounds</a><a href="https://github.com/yonatangross/orchestkit" rel="noopener" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">GitHub</a></nav></footer><script>(function(){var f=document.getElementById("ork-lab-chrome"),framed;try{framed=window.self!==window.top}catch(e){framed=true}if(framed){if(f)f.remove();return}var h=location.hostname;if(h==="localhost"||h==="127.0.0.1")return;function dc(s){return s.replace(/(?:%[0-9A-Fa-f]{2})+/g,function(r){try{return decodeURIComponent(r)}catch(e){return r.replace(/%([0-7][0-9A-Fa-f])/g,function(m,h){return String.fromCharCode(parseInt(h,16))})}})}function bad(s){var i,r,j;for(i=s.indexOf("%");i>=0;i=s.indexOf("%",i+1)){if(!/^%[0-9A-Fa-f]{2}$/.test(s.slice(i,i+3)))return true}r=s.match(/(?:%[0-9A-Fa-f]{2})+/g)||[];for(j=0;j<r.length;j++){try{decodeURIComponent(r[j])}catch(e){return true}}return false}function cs(s){if(!/[@%\uFF20\uFE6B]/.test(s))return[s,0];if(s.indexOf("%")>=0&&bad(s))return[":bad",1];var d=s,i,n;for(i=0;i<5;i++){n=dc(d);if(n===d)break;d=n}if(dc(d)!==d)return[":bad",1];d=d.replace(/[\uFF20\uFE6B]/g,"@");var m=d.search(/[?#]/),h=m>=0?d.slice(0,m):d,a=h.lastIndexOf("@");if(a<=0&&m<0)return[s,0];return[(a>0?h.slice(a+1):h).replace(/\//g,"%2F"),m>=0?1:0]}function ap(p){if(!/[@%\uFF20\uFE6B]/.test(p))return p;var a=p.split("/"),o=[],i,r;for(i=0;i<a.length;i++){r=cs(a[i]);o.push(r[0]);if(r[1])break}return o.join("/")}function ar(r){try{var u=new URL(r);if(u.origin!=="null")return u.origin+ap(u.pathname)}catch(e){}return ap(r.split(/[?#]/)[0])}try{var b=JSON.stringify({project_id:"orchestkit",events:[{name:"page_view",path:ap(location.pathname),referrer:ar(document.referrer||""),timestamp:new Date().toISOString()}]});fetch("/api/analytics",{method:"POST",headers:{"Content-Type":"application/json"},body:b,keepalive:true,referrerPolicy:"no-referrer",credentials:"omit"}).catch(function(){return null});}catch(e){return null}})();</script><!-- ork-lab-chrome:end --></body>
+</html>
