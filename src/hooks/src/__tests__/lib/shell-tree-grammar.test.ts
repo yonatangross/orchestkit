@@ -26,7 +26,12 @@ function generate(rounds: number) {
     }
     for (const delimiter of ['E', "'E'"]) rotate(`${pipe}${open}@${close} <<${delimiter}\n@ $(@)\nE\n@`);
     for (const body of ['>&-@', '<&-"@"', 'a[b[1]]=@ @', '{a[0]}>@ @', 'time<(@) @',
-      '!>(@) @', '@ `@ # note\\\n@`', '2147483648>out @', '@ "$(cat <<E\nx\nE)"; @; : "\nE\n)"']) {
+      '!>(@) @', '@ `@ # note\\\n@`', '2147483648>out @', '@ "$(cat <<E\nx\nE)"; @; : "\nE\n)"',
+      "echo $(( '$(@)' ))", '(( "$(@)" ))', '[[ a && # @\n b ]]', '[[ a =~ (x)]] || @ ]]',
+      '[[ -n \\ ]] || @ ]]', '((@)\\\n)', 'cat <<E; [[ a ||\n b ]]; @\nE\n c ]]',
+      'cat <<E && x=(a\n@\nE\nc)', `echo "\${x:-<(@)}"`, `echo "\${x:-'$(@)'}"`,
+      "for ((i='$(@)';;)); do a; done", '[[ ( @ )]]', 'x=([i]=@)', 'function f#c { a; }\n{ @; }',
+      'echo $"$(@)"', "echo $'\\e@'", `cat <<E\n\${x:-'$(@)'}\nE\n@`, `cat <<\${x:-a}\n@\n\${x:-a}\n@`]) {
       rotate(`${prefix}${open}${body}${close}${redirect}`, refused);
     }
   }

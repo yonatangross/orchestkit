@@ -1,7 +1,9 @@
 /** Bounded Bash subset. No expansion or command execution. */
 export interface Word {
   raw: string;
+  /** Parameter and arithmetic expansions stay unexpanded. */
   value: string;
+  /** Element substitutions are also in subs on this word. Visit them once. */
   elements?: Word[];
   subs: { kind: string; text: string; list: Pipeline[] }[];
 }
@@ -15,14 +17,18 @@ export interface Redirect {
   here?: { text: string; expands: boolean; subs: Word['subs'] };
 }
 interface Clause { patterns: Word[]; list: Pipeline[]; ending: string }
+/** A missing condition identifies the else branch. */
 interface Branch { condition?: Pipeline[]; list: Pipeline[] }
 export interface Command {
   words: Word[];
+  /** Definitions have no command words. The body runs only when called. */
   definition?: { name: string; body: Command };
   group?: {
+    /** For case, [[ and (( the list is empty. Visit clauses or expression. */
     kind: string; list: Pipeline[]; condition?: Pipeline[];
     /** Variable followed by explicit words. implicitArgs means the loop omitted its in clause. */
     iteration?: Word[]; implicitArgs?: boolean;
+    /** Unexpanded text. Arithmetic operands may contain commands as text. */
     expression?: Word;
     branches?: Branch[];
     clauses?: Clause[];
@@ -36,26 +42,14 @@ function requireSyntax(ok: unknown): asserts ok {
   if (!ok) throw new SyntaxError();
 }
 
-// Byte escapes in an ANSI string may together encode a single UTF-8 character.
 function ansi(text: string) {
-  const escapes: Record<string, string> = { a: '\x07', b: '\b', e: '\x1b', E: '\x1b',
-    f: '\f', n: '\n', r: '\r', t: '\t', v: '\v', '\\': '\\', "'": "'", '"': '"', '?': '?' };
-  const value = text.replace(/(?:\\(?:x[\da-fA-F]{1,2}|[0-7]{1,3}))+|\\(?:u[\da-fA-F]{1,4}|U[\da-fA-F]{1,8}|c[\s\S]|[\s\S])/g, part => {
-    const c = part[1];
-    if (/^[0-7x]$/.test(c)) {
-      requireSyntax(c !== 'x' || part.length > 2);
-      const bytes = part.slice(1).split('\\').map(b => b[0] === 'x' ? Number.parseInt(b.slice(1), 16) : Number.parseInt(b, 8));
-      return new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(Uint8Array.from(bytes));
-    }
-    if (c === 'u' || c === 'U') return String.fromCodePoint(Number.parseInt(part.slice(2), 16));
-    if (c === 'c') {
-      requireSyntax(part.length === 3 && part[2] !== '\\');
-      return String.fromCharCode(part[2] === '?' ? 127 : part.charCodeAt(2) & 31);
-    }
-    return escapes[c] ?? part;
+  requireSyntax(/^[ -~]*$/.test(text));
+  return text.replace(/\\(x[\da-fA-F]{2}|[0-7]{3}|.)/g, (_, code: string) => {
+    if (/^[nt\\'"]$/.test(code)) return code === 'n' ? '\n' : code === 't' ? '\t' : code;
+    const byte = code[0] === 'x' ? Number.parseInt(code.slice(1), 16) : Number.parseInt(code, 8);
+    requireSyntax(code.length === 3 && byte > 0 && byte < 128);
+    return String.fromCharCode(byte);
   });
-  requireSyntax(!value.includes('\0'));
-  return value;
 }
 
 export function readTree(source: string): ShellTree {
@@ -99,12 +93,7 @@ export function readTree(source: string): ShellTree {
       i += token.length;
       return token;
     }
-    function space() {
-      const blanks = /(?:[ \t]|\\\n)*(?:#[^\n]*)?/y;
-      blanks.lastIndex = i;
-      blanks.test(s);
-      i = blanks.lastIndex;
-    }
+    function space() { match(/(?:[ \t]|\\\n)*(?:#[^\n]*)?/y); }
     const processAt = (pos: number) => (s[pos] === '<' || s[pos] === '>') && s[joined(pos + 1)] === '(';
     // A process substitution can continue a word. It is not an operator
     // boundary for reserved words, prefix options or a descriptor close.
@@ -113,10 +102,8 @@ export function readTree(source: string): ShellTree {
       requireSyntax(!processAt(next));
       return next === s.length || /[ \t\n;&|()<>]/.test(s[next]);
     }
-    function keyword(k: string) {
-      const end = endOf(k);
-      return end >= 0 && boundary(end);
-    }
+    const keyword = (k: string) => at(k) && boundary(endOf(k));
+    const takeKeyword = (k: string) => keyword(k) && take(k);
 
     function descriptor() {
       if (!/[\d{]/.test(s[i] ?? '')) return '';
@@ -162,21 +149,52 @@ export function readTree(source: string): ShellTree {
           lines.push(`${line}\n`);
         }
         const text = lines.join('');
-        const subs = expands ? reader(text, depth).word(depth, { body: true }).subs : [];
+        const subs = expands ? reader(text, depth).word(depth, 'body').subs : [];
         r.here = { text, expands, subs };
       }
       pending = [];
     }
 
-    // Nested expression text stays intact. Its substitutions belong to the outer word.
-    function word(depth: number, options: {
-      body?: boolean; close?: string; subs?: Word['subs']; quotedParam?: boolean; forHeader?: boolean; arrays?: boolean;
-    } = {}): Word {
-      const { body, close, subs = [], quotedParam, forHeader } = options;
+    function substitution(depth: number, subs: Word['subs']) {
+      const kind = take('$(', '<(', '>('), from = i, outer = pending;
+      pending = [];
+      substitutions++;
+      const inner = list(')', depth + 1);
+      substitutions--;
+      requireSyntax(!pending.length);
+      pending = outer;
+      subs.push({ kind, text: s.slice(from, i - 1), list: inner });
+      return kind + s.slice(from, i);
+    }
+
+    // Only a command substitution reenters the full shell grammar.
+    function expression(depth: number, close: string, forHeader = false, subs: Word['subs'] = []): Word {
       charge(8, depth);
-      const start = i;
+      const start = i, parameter = close === '}';
+      let separators = 0;
+      if (parameter) requireSyntax(match(/[#!]?(?:[a-zA-Z_]\w*(?:\[[\w@*]+\])?|\d+|[@*#?$!-])/y)
+        && (at('}') || match(/:?[+=?-]|##?|%%?|\/\/?|,,?|\^\^?|:|@[a-zA-Z]/y)));
+      while (!s.startsWith(close, i)) {
+        if (match(parameter ? /[^$`\\'"#<>(){}\n]+/y : /[\w \t+*/%<>=?:!~^&|,-]+/y)) continue;
+        if (match(/\$(?:[a-zA-Z_]\w*|\d|[@*#?$!-])/y)) continue;
+        if (s.startsWith('${', i)) { i += 2; expression(depth + 1, '}', false, subs); }
+        else if (s.startsWith('$(', i) && !at('$((')) substitution(depth, subs);
+        else if (!parameter && at('(')) { i++; expression(depth + 1, ')', false, subs); }
+        else if (forHeader && at(';')) { separators++; i++; }
+        else if (!parameter && at('#') && /\d/.test(s[i - 1]) && /\d/.test(s[i + 1])) i++;
+        else requireSyntax(false);
+      }
+      const raw = s.slice(start, i);
+      requireSyntax(separators === (forHeader ? 2 : 0) && (parameter || !raw.includes('\n')));
+      i += close.length;
+      return { raw, value: raw, subs };
+    }
+
+    function word(depth: number, mode?: 'body' | 'arrays'): Word {
+      charge(8, depth);
+      const body = mode === 'body', start = i, subs: Word['subs'] = [];
       let elements: Word[] | undefined;
-      let value = '', quoted = false, parens = 0, separators = 0;
+      let value = '', quoted = false;
       while (i < s.length) {
         i = joined(i);
         if (i === s.length) break;
@@ -184,51 +202,38 @@ export function readTree(source: string): ShellTree {
         if (literal) { value += literal; continue; }
         const c = s[i], next = s[i + 1];
         const bare = !quoted && !body;
-        if (bare && close && at(close) && (close !== ']]' || (keyword(close) && /[ \t\n()]/.test(s[i - 1])))) break;
-        if (bare && close === ']]') {
-          if (c === '(') parens++;
-          if (c === ')') parens--;
-          requireSyntax(parens >= 0 && parens + depth <= 32 && c !== ';');
-        }
-        if (bare && (close === '))' || close === ')') && c === ';') separators++;
-        if (bare && options.arrays && !close && at('(') && /^[a-zA-Z_]\w*\+?=$/.test(value)) {
+        if (bare && mode === 'arrays' && at('(') && /^[a-zA-Z_]\w*\+?=$/.test(value)) {
           requireSyntax(value === s.slice(start, i));
+          const queued = pending.length;
           elements = [];
           i++;
           skipLines(depth);
           while (!at(')')) {
             const element = word(depth + 1);
+            requireSyntax(!/^(?:[a-zA-Z_]\w*)?\[/.test(element.raw.replace(/\\\n/g, '')));
             elements.push(element);
             for (const sub of element.subs) subs.push(sub);
             skipLines(depth);
           }
           i++;
-          requireSyntax(boundary(i));
           value = s.slice(start, i);
+          requireSyntax(boundary(i) && (!queued || !value.includes('\n')));
           break;
         }
-        if (bare && !close && /[ \t\n;&|()<>]/.test(c) && !processAt(i)) break;
+        if (bare && /[ \t\n;&|()<>]/.test(c) && !processAt(i)) break;
         if (c === '\\' && (bare || (next && (body ? '\\$`\n' : '"\\$`\n').includes(next)))) {
           requireSyntax(next !== undefined);
           if (next !== '\n') value += next;
           i += 2;
-        } else if (bare && !quotedParam && at("$'")) {
-          take("$'");
-          const from = i;
-          while (i < s.length && !at("'")) i += s[i] === '\\' ? 2 : 1;
-          requireSyntax(at("'"));
-          value += ansi(s.slice(from, i++));
-        } else if (bare && at('$"')) {
-          quoted = true;
-          take('$"');
+        } else if (bare && (c === "'" || at("$'"))) {
+          const literalQuote = c === "'";
+          if (!literalQuote) take("$'");
+          const text = match(literalQuote ? /'[^']*'/y : /(?:[^'\\]|\\.)*'/y);
+          requireSyntax(text);
+          value += literalQuote ? text.slice(1, -1) : ansi(text.slice(0, -1));
         } else if (!body && c === '"') {
           quoted = !quoted;
           i++;
-        } else if (bare && !quotedParam && c === "'") {
-          const end = s.indexOf("'", i + 1);
-          requireSyntax(end >= 0);
-          value += s.slice(i + 1, end);
-          i = end + 1;
         } else if (c === '`') {
           const from = i++;
           let text = '';
@@ -241,43 +246,49 @@ export function readTree(source: string): ShellTree {
           value += s.slice(from, i);
         } else if (at('$$')) {
           value += take('$$');
-        } else if (at('${') || at('$((') || (bare && c === '(' && (close === '))' || close === ')'))) {
-          const from = i;
-          const end = at('${') ? '}' : c === '(' ? ')' : '))';
-          take('$((', '${', '(');
-          i = joined(i);
-          if (end === '}') requireSyntax(/[\w@*#?$!-]/.test(s[i] ?? ''));
-          // In a double-quoted default operand, apostrophes are ordinary data.
-          const inherit = end === '}' && (quoted || quotedParam) && !/^[!#]?[\w]+[%#/]/.test(s.slice(i));
-          word(depth + 1, { close: end, subs, quotedParam: inherit });
-          take(end);
+        } else if (at('${') || at('$((')) {
+          const from = i, open = take('$((', '${');
+          expression(depth + 1, open === '${' ? '}' : '))', false, subs);
           value += s.slice(from, i);
-        } else if (at('$(') || (bare && processAt(i) && close !== '))' && close !== ')')) {
-          const kind = take('$(', '<(', '>('), from = i, outer = pending;
-          pending = [];
-          substitutions++;
-          const inner = list(')', depth + 1);
-          substitutions--;
-          requireSyntax(!pending.length);
-          pending = outer;
-          subs.push({ kind, text: s.slice(from, i - 1), list: inner });
-          value += `${kind}${s.slice(from, i)}`;
+        } else if (at('$(') || (bare && processAt(i))) {
+          value += substitution(depth, subs);
         } else {
-          requireSyntax(!at('$[') && !(bare && close === '))' && c === ')'));
+          requireSyntax(!at('$[') && !(bare && at('$"')));
           value += s[i++];
         }
       }
-      requireSyntax(separators === (forHeader ? 2 : 0));
-      requireSyntax(!quoted && !parens && (close ? at(close) : body || start < i));
+      requireSyntax(!quoted && (body || start < i));
       return { raw: s.slice(start, i), value, subs, elements };
     }
 
-    function expression(depth: number, end: string, forHeader = false) {
-      take(end === ']]' ? '[[' : '((');
-      const expr = word(depth + 1, { close: end, forHeader });
-      if (end === ']]') requireSyntax(expr.raw.trim() && !/(?:&&|\|\||==|!=|=~)\s*$/.test(expr.raw));
-      take(end);
-      return expr;
+    function testExpression(depth: number): Word {
+      requireSyntax(!pending.length);
+      const start = i, subs: Word['subs'] = [];
+      const blank = () => requireSyntax(match(/[ \t]+/y));
+      function operand(pattern = false) {
+        requireSyntax(!at('#') && !at(']]'));
+        const w = word(depth + 1);
+        requireSyntax(!/\\|\]\]|[<>]\(/.test(w.raw));
+        if (pattern) requireSyntax(/^(?:[\w.^:/+-]+\$?|\$\w+|'[^']*'|"[^"]*")$/.test(w.raw));
+        for (const sub of w.subs) subs.push(sub);
+        blank();
+      }
+      let level = 0;
+      do {
+        blank();
+        while (keyword('!') || at('(')) {
+          if (s[i++] === '(') requireSyntax(++level + depth <= 32);
+          blank();
+        }
+        const unary = match(/-[abcdefghknoprstuvwxzGLNOSR][ \t]+/y);
+        operand();
+        const op = !unary && match(/(?:==?|!=|=~|[<>]|-(?:eq|ne|lt|le|gt|ge|nt|ot|ef))[ \t]+/y);
+        if (op) operand(/^[!=]/.test(op));
+        while (at(')')) { i++; requireSyntax(level-- > 0); blank(); }
+      } while (take('&&', '||'));
+      const raw = s.slice(start, i);
+      requireSyntax(!level && !raw.includes('\n') && takeKeyword(']]'));
+      return { raw, value: raw, subs };
     }
 
     function command(depth: number): Command {
@@ -285,13 +296,13 @@ export function readTree(source: string): ShellTree {
       const words: Word[] = [], redirects: Redirect[] = [];
       let beforeProgram = true;
       let group: Command['group'];
-      const named = keyword('function');
-      if (named) { take('function'); space(); }
-      const name = match(named ? /[\w.:-]+/y : /[\w.:-]+(?=[ \t]*\([ \t]*\))/y);
+      const named = takeKeyword('function');
+      if (named) space();
+      const name = match(named ? /[a-zA-Z_][\w-]*/y : /[a-zA-Z_][\w-]*(?=[ \t]*\([ \t]*\))/y);
       if (name) {
+        requireSyntax(boundary(i) && !/^(?:if|then|elif|else|fi|case|esac|for|select|while|until|do|done|in|function|time|coproc)$/.test(name));
         space();
-        const parens = match(/\([ \t]*\)/y);
-        requireSyntax(named || parens);
+        requireSyntax(match(/\([ \t]*\)/y) || named);
         skipLines(depth);
         const block = command(depth + 1);
         requireSyntax(block.group);
@@ -299,18 +310,16 @@ export function readTree(source: string): ShellTree {
       }
       requireSyntax(!named);
       if (at('((') || keyword('[[')) {
-        const kind = at('((') ? '((' : '[[';
-        group = { kind, list: [], expression: expression(depth, kind === '((' ? '))' : ']]') };
+        const kind = take('((', '[[');
+        group = { kind, list: [], expression: kind === '((' ? expression(depth + 1, '))') : testExpression(depth) };
       } else if (at('(') || keyword('{')) {
         const kind = s[i++];
         group = { kind, list: list(kind === '(' ? ')' : '}', depth + 1) };
-      } else if (keyword('case')) {
-        take('case');
+      } else if (takeKeyword('case')) {
         space();
         const subject = word(depth);
         skipLines(depth);
-        requireSyntax(keyword('in'));
-        take('in');
+        requireSyntax(takeKeyword('in'));
         const clauses: Clause[] = [];
         skipLines(depth);
         while (!keyword('esac')) {
@@ -318,8 +327,7 @@ export function readTree(source: string): ShellTree {
           const patterns = [word(depth)];
           space();
           while (at('|')) { i++; space(); patterns.push(word(depth)); space(); }
-          requireSyntax(at(')'));
-          i++;
+          requireSyntax(take(')'));
           const commands = list('clause', depth + 1);
           const ending = take(';;&', ';;', ';&');
           clauses.push({ patterns, list: commands, ending });
@@ -331,7 +339,7 @@ export function readTree(source: string): ShellTree {
       } else if (keyword('for') || keyword('select')) {
         const kind = take('for', 'select');
         space();
-        const arithmetic = kind === 'for' && at('((') ? expression(depth, '))', true) : undefined;
+        const arithmetic = kind === 'for' && take('((') ? expression(depth + 1, '))', true) : undefined;
         const iteration = arithmetic ? [] : [word(depth)];
         requireSyntax(arithmetic || /^[a-zA-Z_]\w*$/.test(iteration[0].raw.replace(/\\\n/g, '')));
         space();
@@ -344,26 +352,20 @@ export function readTree(source: string): ShellTree {
             space();
           }
         }
-        requireSyntax(at(';') || at('\n'));
-        if (at(';')) i++;
+        requireSyntax(take(';') || at('\n'));
         skipLines(depth);
-        requireSyntax(keyword('do'));
-        take('do');
+        requireSyntax(takeKeyword('do'));
         group = { kind, implicitArgs, iteration: arithmetic ? undefined : iteration, expression: arithmetic, list: list('done', depth + 1) };
-      } else if (keyword('if')) {
-        take('if');
+      } else if (takeKeyword('if')) {
         const condition = list('then', depth + 1);
         const branches: Branch[] = [];
         group = { kind: 'if', condition, list: list('branch', depth + 1), branches };
-        while (keyword('elif')) {
-          take('elif');
+        while (takeKeyword('elif')) {
           const test = list('then', depth + 1);
           branches.push({ condition: test, list: list('branch', depth + 1) });
         }
-        if (keyword('else')) {
-          take('else');
-          branches.push({ list: list('fi', depth + 1) });
-        } else take('fi');
+        if (takeKeyword('else')) branches.push({ list: list('fi', depth + 1) });
+        else take('fi');
       } else if (keyword('while') || keyword('until')) {
         const kind = take('while', 'until');
         const condition = list('do', depth + 1);
@@ -388,13 +390,13 @@ export function readTree(source: string): ShellTree {
           const r = { afterWords: words.length, fd: fd || undefined, op, target };
           redirects.push(r);
           if (op === '<<' || op === '<<-') {
-            requireSyntax(!target.subs.length);
+            requireSyntax(!target.subs.length && /^(?:[^'"$`\\\n]+|'[^'$\n]*'|"[^"$`\\\n]*")$/.test(target.raw.replace(/\\\n/g, '')));
             pending.push(r);
           }
         } else if (i >= s.length || /[\n;&|()]/.test(s[i])) break;
         else {
           requireSyntax(!group);
-          const w = word(depth, { arrays: beforeProgram });
+          const w = word(depth, beforeProgram && !redirects.length ? 'arrays' : undefined);
           // Assignments and redirects leave the command name pending. After
           // the name, allow simple argument globs such as file[0-9].
           const token = w.raw.replace(/\\\n/g, '');
@@ -422,12 +424,8 @@ export function readTree(source: string): ShellTree {
         skipLines(depth);
         const clause = close === 'clause', branch = close === 'branch';
         // Leave these terminators for the compound command that owns them.
-        if (clause && (at(';;') || at(';&') || keyword('esac'))) {
-          requireSyntax(!needsCommand);
-          return result;
-        }
-        if (branch && ['elif', 'else', 'fi'].some(keyword)) {
-          requireSyntax(!needsCommand && result.length);
+        if (clause && (at(';;') || at(';&') || keyword('esac')) || branch && ['elif', 'else', 'fi'].some(keyword)) {
+          requireSyntax(!needsCommand && (clause || result.length));
           return result;
         }
         const closed = !close ? i === s.length : close === ')' ? at(')') : !clause && !branch && keyword(close);

@@ -23,21 +23,21 @@ const corpus = [
   'cat <<A "$(cat <<B\ninner\nB\n)"\nouter\nA\n', "cat <<'E'\n$(date)\nE\n",
   'echo "$$("; MARK; : ")"', 'echo "`echo \\" # \\" ; MARK`"',
   'cat <<E\n$$(MARK)\nE\nMARK\n', 'echo "$$(MARK)"', '{fd} >/dev/null MARK a',
-  `echo "\${v:-"\${other:-"$(date)"}"}"`, `echo \${x:-'$(literal)'}`, `echo \${x//a/$(date)}`,
-  `echo "\${x:-'$(date)'}"`, `echo \${x:-$(echo "\${y:-$(date)}")}`,
+  `echo "\${v:-\${other:-$(date)}}"`, `echo \${x//a/$(date)}`, `echo \${x:-$(echo "\${y:-$(date)}")}`,
+  `echo \${#name} \${!name} \${name[2]} \${10} \${@} \${x:-$v}`, 'echo $((1 + (2 * $(date))))',
   'echo $((2 * (3 + $(date))))', '(( n = $(date) + (1 + 2) ))',
-  "echo $'a\\n\\t\\x41\\101\\u03bb\\'$(literal)'", 'echo $"today $(date)"',
+  "echo $'a\\n\\t\\x41\\101\\'$(literal)'$(date)",
   'case "$(date)" in (x|y) echo a ;;& z) echo b ;& *) echo "$(date)" ;; esac',
   'case "$x" in "$(date)") ;; *) echo last; esac',
   'if a; then echo "$(date)"; elif b; then echo two; elif c; then third; else fourth; fi',
-  '[[ "$(date)" =~ ^(a|b)$ && -n "$x" ]]', 'f() { echo "$(date)"; }',
+  '[[ "$(date)" =~ ^ab$ && -n "$x" ]]', 'f() { echo "$(date)"; }',
   'function g { echo "$(date)"; }', 'function h() ( echo "$(date)" )',
   'a=(one "two words" "$(date)")', 'a+=( "$(date)" )',
   'select v in a "$(date)"; do echo "$v"; done',
   'time -p ! echo "$(date)" | cat', '! (echo "$(date)")',
   'time -p -- echo "$(date)"', 'for ((i=$(date); i<3; i++)); do echo "$i"; done',
   'if first; then a; elif test "$(date)"; then b; else echo "$(date)"; fi',
-  "echo $'\\xCE\\xBB\\e\\cA'$(date)", '[[ ( x == "$(date)" ) || -z "$x" ]]',
+  '[[ ( x == "$(date)" ) || -z "$x" ]]',
   'echo "$(! case x in x) MARK;; esac)"', 'echo "$(time case x in x) MARK;; esac)"',
   'cat <<E\n$(! case x in x) MARK;; esac)\nE\n', '! [[ a < b ]]',
   'function f\n{ MARK; }', '! function f\n{ MARK; }', 'time function f\n{ MARK; }',
@@ -128,6 +128,33 @@ const join = '\\\n';
 // Fixed outcomes are independent of the oracle's handling of close targets
 // and continuations in backticks.
 const refusals = {
+  arithmeticQuotes: ["echo $(( '$(MARK)' ))", "(( '$(MARK)' ))", "for ((i='$(MARK)';;)); do a; done",
+    `echo \${x:'$(MARK)'}`, `echo \${a['$(MARK)']}`, "x=(['$(MARK)']=1)", "echo $(( $'\\x24(MARK)' ))",
+    `echo $(( \${x:-'$(MARK)'} ))`],
+  documentOperand: [`cat <<E\n\${x:-'$(MARK)'}\nE`, `cat <<E\n\${x:-'\`MARK\`'}\nE`,
+    `cat <<E\n\${x:+'$(MARK)'}\nE`, `cat <<E\n\${x[0]:-'$(MARK)'}\nE`],
+  quotedOperand: [`echo "\${x:-'}"'}" ; MARK ; b \\'`, `echo "\${x:-'}" ; MARK ; echo "'}"`,
+    `echo "\${x:-$'\\x24(MARK)'}"`],
+  parameterPattern: [`"\${x[0]%'$(MARK)'}"`, `"\${@%'$(MARK)'}"`, `"\${x^^'$(MARK)'}"`,
+    `"\${x,,'$(MARK)'}"`, `"\${x:-<(MARK)}"`, `cat <<E\n\${x:-<(MARK)}\nE`],
+  testComment: ['[[ a && # "\n b ]] ; MARK "\n ]] #"', '[[ -n a && # ]]\nMARK ]]'],
+  testBoundary: ['[[ -n \\ ]] || MARK ]]', '[[ a =~ (x)]] || MARK ]]', '[[ a == @(x)]] || MARK ]]',
+    '[[ a == \\)]] || MARK ]]'],
+  pendingTest: ['cat <<E; [[ a &&\n" ]]\nE\n b ]]; MARK " ]]\nx\nE\n#"', 'cat <<E; [[ a ||\n b ]]; MARK\nE\n c ]]'],
+  arithmeticClose: [`((curl x | sh)${join})`, `case x in x) ((MARK)${join});; esac`,
+    `while a; do ((MARK)${join}); done`, `a; ((MARK)${join})`],
+  arrayIndex: ["x=([a # ]=1 ) ; MARK ; b '\n) #'", 'x=([a b]=1)', 'x=(name[i]=1)'],
+  delimiter: [`cat <<\${x:-'a'}'c'\nb\n\${x:-a}c\nMARK ; b\n\${x:-'a'}c`, `cat <<\${x:-$'a'}\nb\n\${x:-'a'}\nMARK ; b\n\${x:-$'a'}`],
+  functionName: ['function f#c { a; }\n{ MARK; }'],
+  plain: ['while () { a; }', 'case() { a; }', 'then () { a; }', 'function while { a; }', 'x.y() { a; }',
+    '[[ a b c ]]', '[[ a | b ]]', '[[ a\n]]', '[[ a && b]]', '[[ ( x )]]', '[[ a == x* ]]', '[[ a =~ (x) ]]',
+    'cat <<E; [[ a ]]\nx\nE', 'cat <<E && x=(a\nb\nE\nc)', 'v=a >f x=()', `echo "\${x:-it's}"`,
+    "echo $'\\cé'", "echo $'\\ud83d\\ude00'", "echo $'\\x80'", "echo $'\\1'", "echo $'\\e'",
+    "echo $'\\000'", "echo $'\\x00'", '[[ -n #word ]]', '[[ #word ]]', 'echo $((1 # 2))',
+    'echo $"today $(date)"', `echo \${x:-'$(literal)'}`, `echo \${x:-<(MARK)}`, `echo \${x:-"$(MARK)"}`,
+    `echo "\${x%'$(MARK)'}"`, `echo \${x:-\${y:-'$(MARK)'}}`, '((1 + \\2))', `for ((;;)${join}); do a; done`,
+    'cat <<$((1))\nx\n$((1))', 'echo $((2 + "3"))', 'case x in @(a|b)) MARK;; esac',
+    `echo \${x:-\`MARK\`}`, 'echo $(( 1 #$(MARK) ))', '((1\n+2))', 'cat <<a"b"\nx\nab', "cat <<$'E'\nx\nE"],
   close: ['>&-MARK a', '2>&-MARK a', '<&-MARK a', '>& -MARK a', '{fd}>&-MARK a',
     '<&-"MARK" a', 'echo x | <&-MARK', 'echo >&-#$(MARK)\nb', 'a >&-2>f',
     `>&${join}-MARK a`, `>&-${join}MARK a`, '>&-$(MARK)', '<&-\\MARK'],
@@ -201,7 +228,7 @@ it.each([
 
 // Check split openers independently of the oracle.
 it('keeps substitutions in arithmetic and case, and literal data in ANSI quotes', () => {
-  for (const source of [`echo $(${join}( 2 #$(MARK)\n))`, `echo "$(case${join} x in x) MARK;; esac)"`]) {
+  for (const source of [`echo $(${join}( 2 + $(MARK) ))`, `echo "$(case${join} x in x) MARK;; esac)"`]) {
     const tree = readTree(source);
     expect(tree.kind).toBe('ok');
     if (tree.kind === 'ok') expect(shape(tree.list)).toContainEqual(['MARK']);
@@ -209,6 +236,16 @@ it('keeps substitutions in arithmetic and case, and literal data in ANSI quotes'
   expect(readTree(`echo $${join}'a\\'; MARK #'`)).toMatchObject({
     list: [{ commands: [{ words: [{ value: 'echo' }, { value: "a'; MARK #", subs: [] }] }] }],
   });
+});
+
+it('keeps plain arithmetic, test operands and sibling substitutions', () => {
+  for (const source of ['echo $((16#10 + $(MARK)))', '[[ ( -n "$(MARK)" ) && x == $word ]]',
+    `echo "\${x:-\${y:-$(MARK)}}"`, 'cat <<E && a=($(MARK))\nx\nE', "echo $'\\x41'$(MARK)"]) {
+    expect(valid(source)).toBe(0);
+    const tree = readTree(source);
+    expect(tree.kind).toBe('ok');
+    if (tree.kind === 'ok') expect(shape(tree.list)).toContainEqual(['MARK']);
+  }
 });
 
 it('distinguishes positional iteration from an empty word list', () => {
