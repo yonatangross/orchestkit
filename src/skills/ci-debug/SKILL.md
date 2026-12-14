@@ -47,6 +47,10 @@ User invokes with one of:
 
 ## Execution
 
+### Merge refused although required checks are green
+
+If GitHub reports "base branch policy prohibits the merge" despite green required checks, skip the failing-job playbook. Before asking for approval, look for a cancelled duplicate of a successful required check on the head SHA. Read("${CLAUDE_PLUGIN_ROOT}/shared/rules/blocked-green-merge.md"). Propose rerunning the cancelled workflow only after confirming the duplicate. Include this check in built-in `/steward` watch instructions.
+
 ### 1. Resolve the failing job
 
 ```bash
