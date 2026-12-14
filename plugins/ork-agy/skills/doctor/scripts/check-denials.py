@@ -135,7 +135,7 @@ def refusal(content):
     return start >= 0 and sample.find(b" has been denied", start + len(prefix)) >= 0
 
 
-@dataclass(slots=True)
+@dataclass
 class Entry:
     line: int
     outcome: str = ""
@@ -286,11 +286,11 @@ def scan(stream, rules, flag_file):
 
 
 def main():
-    match sys.argv[1:]:
-        case ["--settings", flag_file, *args] | [*args, "--settings", flag_file]:
-            pass
-        case args:
-            flag_file = None
+    args, flag_file = sys.argv[1:], None
+    if "--settings" in args[:-1]:
+        index = args.index("--settings")
+        flag_file = args[index + 1]
+        del args[index : index + 2]
     rules = list(settings(flag_file))
     if not args:
         for scope, index, pattern in rules:

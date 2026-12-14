@@ -1,5 +1,6 @@
 """Run with uv run --no-project python tests/skills/test_denials.py."""
 
+import ast
 import io
 import json
 import os
@@ -375,6 +376,11 @@ class Denials(unittest.TestCase):
         out = self.run_check("session", status=2)
         self.assertIn("1 oversized line(s)", out)
         self.assertIn("line 3: deny rule", out)
+
+    def test_runs_on_the_macos_system_python(self):
+        source = SCRIPT.read_text()
+        ast.parse(source, feature_version=(3, 9))
+        self.assertNotIn("slots=True", source)
 
     def test_large_settings(self):
         self.configure(["Bash(*PrivateCanary*)"])
