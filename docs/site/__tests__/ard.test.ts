@@ -81,7 +81,7 @@ it("answers every other question, word for word, from the resource that publishe
 	const { paths } = await openApi().json();
 	const { linkset } = await apiCatalog().json();
 	const search = linkset.find((link: { anchor: string }) => link.anchor.endsWith("/api/search"));
-	const href = (relation: string) => search[relation][0].href;
+	const links = (relation: string) => search[relation].map((link: { href: string }) => link.href);
 
 	// One row per published question. A reworded or new question has no row and fails.
 	const evidence: Record<string, [string, () => unknown][]> = {
@@ -106,9 +106,9 @@ it("answers every other question, word for word, from the resource that publishe
 				expect(paths["/ask"].get.parameters).toContainEqual(expect.objectContaining({ name: "streaming" }))],
 		],
 		"/.well-known/api-catalog": [
-			["Where is the service description for the search API?", () => expect(href("service-desc")).toMatch(/\/openapi(\.json)?$/)],
-			["Where can I read the search API documentation?", () => expect(href("service-doc")).toMatch(/^https:\/\/orchestkit\.dev\//)],
-			["Which URL reports the health of the search service?", () => expect(href("status")).toMatch(/health/)],
+			["Where is the service description for the search API?", () => expect(links("service-desc")).toEqual(["https://orchestkit.dev/api/openapi"])],
+			["Where can I read the search API documentation?", () => expect(links("service-doc")).toContain("https://orchestkit.dev/docs")],
+			["Which URL reports the health of the search service?", () => expect(links("status")).toEqual(["https://orchestkit.dev/api/health"])],
 		],
 	};
 	for (const [path, rows] of Object.entries(evidence)) {
