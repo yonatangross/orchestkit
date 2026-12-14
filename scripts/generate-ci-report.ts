@@ -361,6 +361,8 @@ function getGitInfo(): { commit: string; branch: string } {
 // =============================================================================
 
 const NOT_MEASURED_PENALTY = 10;
+// A failed test or coverage gate is never a passing grade.
+const GATE_FAILED_MAX_SCORE = 59;
 
 function calculateScore(report: CIReport): number {
   let score = 100;
@@ -403,6 +405,8 @@ function calculateScore(report: CIReport): number {
 
   // Coverage decrease: -5
   if (report.coverage.delta < -1) score -= 5;
+
+  if (report.tests.gateFailed || report.tests.failed > 0) score = Math.min(score, GATE_FAILED_MAX_SCORE);
 
   return Math.max(0, Math.min(100, score));
 }
@@ -787,6 +791,7 @@ function generateMarkdown(report: CIReport): string {
     const penalty = Math.min(10, Math.floor(report.lint.warnings / 3));
     if (penalty > 0) deductions.push(`${report.lint.warnings} lint warnings: -${penalty}`);
   }
+  if (report.tests.gateFailed || report.tests.failed > 0) deductions.push(`Test or coverage gate failed: at most ${GATE_FAILED_MAX_SCORE}`);
   if (report.security.measured) {
     const { critical, high, medium, low } = report.security;
     if (critical > 0) deductions.push(`${critical} critical vulns: -${critical * 10}`);

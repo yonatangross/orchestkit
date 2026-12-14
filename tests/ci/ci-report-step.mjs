@@ -63,6 +63,7 @@ exec node node_modules/vitest/vitest.mjs run --coverage --maxWorkers=1 "$@"
     const run = spawnSync('bash', ['-e', '-c', step.run], { cwd, env, encoding: 'utf8' });
     assert.equal(run.status, expected, run.stdout + run.stderr);
     assert.match(run.stdout, /Total: 80 passed, 3 failed/);
+    if (arm === 'failures') assert.match(run.stdout, /^::error /m, 'failing tests keep their annotations');
     const values = Object.fromEntries(readFileSync(output, 'utf8').trim().split('\n').map(line => line.split('=')));
     if (arm === 'crash') {
       assert.equal(values.coverage, undefined);
@@ -86,6 +87,7 @@ exec node node_modules/vitest/vitest.mjs run --coverage --maxWorkers=1 "$@"
     assert.equal(report.status, expected ? 1 : 0, report.stderr);
     const json = readFileSync(join(cwd, 'ci-report.json'), 'utf8');
     assert.equal(JSON.parse(json).overallStatus === 'failure', expected !== 0);
+    assert.equal(JSON.parse(json).score < 60, expected !== 0);
     // Run the actual comment template against local data and a recording fake.
     let body;
     const issues = { listComments: () => ({ data: [] }), createComment: comment => { body = comment.body; } };

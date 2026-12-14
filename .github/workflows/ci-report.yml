@@ -64,7 +64,7 @@ jobs:
           (
             set -o pipefail
             npm run test:coverage -- --coverage.reportOnFailure \
-              --reporter=default --reporter=json --outputFile="$RUNNER_TEMP/vitest-results.json" \
+              --reporter=default --reporter=github-actions --reporter=json --outputFile="$RUNNER_TEMP/vitest-results.json" \
               2>&1 | tee ../../test.log
           ) || vitest_exit=$?
 
