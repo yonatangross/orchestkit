@@ -204,6 +204,13 @@ if assert_body "Fail if PR touches governed files" "$B"; then
     [[ "$(run_step "$B" -e "$d" BASE_REF=main)" != "0" ]] && ok "governed fault (empty changed list) exits non-zero" || bad "governed fault exited 0 on an empty changed-file list"
 fi
 
+# The report also consumes the step outputs and runs after a failure.
+if node "$SCRIPT_DIR/ci-report-step.mjs"; then
+    ok "Quality Report preserves the hook gate and its measurements"
+else
+    bad "Quality Report tests or coverage"
+fi
+
 echo ""
 echo "Results: $PASS passed, $FAIL failed"
 [[ $FAIL -eq 0 ]]
