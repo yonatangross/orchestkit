@@ -395,7 +395,16 @@ function pass(d){
 // ===== render =====
 function badge(cls){return `<span class="badge" style="background:${CLS[cls].hex}22;color:${CLS[cls].hex};border:1px solid ${CLS[cls].hex}55">${CLS[cls].label}</span>`;}
 function priBadge(p){return p==='—'?'<span class="eff">—</span>':`<span class="pri" style="background:${PRI[p]}22;color:${PRI[p]}">${p}</span>`;}
-const ghUrl=n=>`https://github.com/yonatangross/orchestkit/issues/${n}`;
+const ghUrl=(n,kind='issues')=>`https://github.com/yonatangross/orchestkit/${kind}/${n}`;
+function ghLink(n,kind='issues'){
+  const link=document.createElement('a');
+  link.href=ghUrl(n,kind);
+  link.target='_blank';
+  link.rel='noopener noreferrer';
+  if(kind==='issues') link.className='num';
+  link.textContent=kind==='pull'?'#'+n:String(n);
+  return link.outerHTML;
+}
 
 function render(){
   const rows=D.filter(pass);
@@ -422,7 +431,7 @@ function render(){
   document.getElementById('filterstat').textContent=
     `showing ${rows.length} / 98`+(state.cls.size||state.pri.size||state.ms||state.q?' (filtered)':'');
   // wave-0 completion banner
-  const prLink=`<a href="${ghUrl(WAVE0_PR).replace('/issues/','/pull/')}" target="_blank">#${WAVE0_PR}</a>`;
+  const prLink=ghLink(WAVE0_PR,'pull');
   document.getElementById('wave0banner').innerHTML=
     `✅ <span><b>Wave 0 COMPLETE</b> — ${CLOSING.size} issues closed (19 shipped-in-code + 10 obsolete) via ${prLink}, merged. `+
     `#2376 kept open as an upstream-blocked tracker. Backlog <b style="color:#7ee787">98 → 69 open (−30%)</b>. `+
@@ -440,7 +449,7 @@ function renderTable(rows){
   if(!rows.length){tb.innerHTML='<tr><td colspan="8" class="empty">No issues match these filters.</td></tr>';return;}
   rows.sort((a,b)=>{const o={P1:0,P2:1,P3:2,'—':3};return (o[a.pri]-o[b.pri])||(a.n-b.n);});
   tb.innerHTML=rows.map(d=>`<tr class="${CLOSING.has(d.n)?'closing':''}">
-    <td><a class="num" href="${ghUrl(d.n)}" target="_blank">${d.n}</a></td>
+    <td>${ghLink(d.n)}</td>
     <td>${d.t}</td>
     <td>${badge(d.cls)}</td>
     <td>${priBadge(d.pri)}</td>

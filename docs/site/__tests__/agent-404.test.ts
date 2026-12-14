@@ -2,7 +2,7 @@
 // Created: 2026-06-08
 
 import { existsSync, readdirSync, readFileSync } from "node:fs";
-import { resolve } from "node:path";
+import { relative, resolve, sep } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
 	isServedPath,
@@ -52,11 +52,29 @@ describe("isServedPath", () => {
 		}
 	});
 
+	it("serves every public JSON, Markdown and text file to agents", () => {
+		const root = resolve(__dirname, "../public");
+		const paths = readdirSync(root, { recursive: true, withFileTypes: true })
+			.filter((entry) => entry.isFile() && /\.(json|md|txt)$/i.test(entry.name))
+			.map((entry) => {
+				const file = resolve(entry.parentPath, entry.name);
+				return "/" + relative(root, file).split(sep).join("/");
+			});
+		expect(paths.length).toBeGreaterThan(0);
+		expect(paths.filter((path) => !isServedPath(path))).toEqual([]);
+	});
+
 	it("unknown .json paths are NOT served (agents get a JSON 404)", () => {
 		// /product_feed.json is an Agentic-Commerce probe; an HTML 404 there is the
 		// lone content-negotiation leak (#2316 class). Real .json is in SERVED_EXACT.
 		expect(isServedPath("/product_feed.json")).toBe(false);
-		expect(shouldJsonError("GET", "/product_feed.json", "*/*")).toBe(true);
+		for (const path of [
+			"/product_feed.json",
+			"/.well-known/unknown.json",
+			"/scorecard/unknown.json",
+		]) {
+			expect(shouldJsonError("GET", path, "*/*"), path).toBe(true);
+		}
 		// served .json (rewritten handler) is still never hijacked
 		expect(isServedPath("/.well-known/agent-card.json")).toBe(true);
 		expect(isServedPath("/_next/data/x.json")).toBe(true);

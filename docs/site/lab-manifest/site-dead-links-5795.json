@@ -1,0 +1,8 @@
+{
+  "slug": "site-dead-links-5795",
+  "source": "docs/fix--site-dead-links-5795/index.html",
+  "title": "Seven links from the December site audit",
+  "description": "Trace two missing destinations and five links found in script templates and a CSS comment to the pages that produced them.",
+  "tags": ["bug", "docs", "links"],
+  "date": "2026-12-14"
+}
