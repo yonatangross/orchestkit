@@ -19,7 +19,7 @@ if (mode === 'file-error') {
   // Observe the actual timer the runner arms, independent of machine load.
   const schedule = globalThis.setTimeout;
   globalThis.setTimeout = function (fn, ms, ...args) {
-    if (fn.name === 'onStdinTimeout') process.stderr.write('stdin timer ' + ms + '\n');
+    if (fn.name === 'onStdinTimeout') process.stderr.write(`stdin timer ${ms}\n`);
     return schedule(fn, ms, ...args);
   };
 }
