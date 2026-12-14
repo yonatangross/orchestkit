@@ -1,4 +1,8 @@
-/** An ok tree describes a single reading of each word. Refuse syntax Bash could read again. */
+/**
+ * Models a subset of Bash 5.3 parsing only. Known forms that Bash reads
+ * differently on a second pass return unreadable. A tree cannot prove what
+ * a shell will run and provides no security boundary.
+ */
 export interface Word {
   raw: string;
   /** Braces, globs, parameters and arithmetic stay unexpanded. */
@@ -68,6 +72,8 @@ export function* childLists(node: Command | Word): Generator<Pipeline[]> {
   }
   while (index < words.length) yield* childLists(words[index++]);
 }
+const reserved = ['{', '}', 'if', 'then', 'elif', 'else', 'fi', 'for', 'while', 'until', 'do', 'done',
+  'select', 'case', 'esac', 'in', '[[', ']]', 'function', 'coproc', '!', 'time'];
 
 function requireSyntax(ok: unknown): asserts ok {
   if (!ok) throw new SyntaxError();
@@ -75,9 +81,8 @@ function requireSyntax(ok: unknown): asserts ok {
 
 // Brace expansion precedes substitution. Every alternative must preserve word syntax.
 function checkBraceWord(text: string, bare: boolean) {
-  // Bash and the reader can only disagree on quotes after a substitution opener,
-  // and quoted text can only become live if it contains one. A word without both
-  // a brace shape and an opener cannot change meaning.
+  // Brace expansion reads quotes differently. Refuse words containing both
+  // a brace shape and a substitution opener regardless of quoting.
   const open = text.indexOf('{'), close = text.lastIndexOf('}');
   if (open >= 0 && close > open && /,|\.\./.test(text.slice(open + 1, close))) {
     requireSyntax(!/[$<>]\(|`|\$\{(?![a-zA-Z_]\w*\})/.test(text));
@@ -113,7 +118,8 @@ export function readTree(source: string): ShellTree {
 
   function reader(s: string, level: number) {
     charge(s.length, level);
-    let i = 0, substitutions = 0;
+    let i = 0;
+    let context: { hasHeredoc: boolean } | undefined;
     let pending: Redirect[] = [];
     // Match logical tokens without rewriting the source. Quotes, comments and
     // literal heredocs still need access to physical lines.
@@ -195,7 +201,7 @@ export function readTree(source: string): ShellTree {
           let line = hereLine(expands);
           if (r.op === '<<-') line = line.replace(/^\t+/, '');
           if (line === r.target.value) break;
-          requireSyntax(!substitutions || !line.startsWith(r.target.value) || !line.includes(')'));
+          requireSyntax(!context || !line.startsWith(r.target.value) || !line.includes(')'));
           lines.push(`${line}\n`);
         }
         const text = lines.join('');
@@ -206,13 +212,13 @@ export function readTree(source: string): ShellTree {
     }
 
     function substitution(depth: number, subs: Word['subs']) {
-      const kind = take('$(', '<(', '>('), from = i, outer = pending;
+      const kind = take('$(', '<(', '>('), from = i, outer = pending, enclosing = context;
       pending = [];
-      substitutions++;
+      context = { hasHeredoc: false };
       const inner = list(')', depth + 1);
-      substitutions--;
       requireSyntax(!pending.length);
       pending = outer;
+      context = enclosing;
       subs.push({ kind, text: s.slice(from, i - 1), list: inner });
       return kind + s.slice(from, i);
     }
@@ -295,6 +301,7 @@ export function readTree(source: string): ShellTree {
           subs.push({ kind: c, text, list: reader(text, depth + 1).script() });
           value += s.slice(from, i);
         } else if (at('$$')) {
+          requireSyntax(!quoted || !(at('$$(') || at('$${') || at('$$[')));
           value += take('$$');
         } else if (at('${') || at('$((')) {
           const from = i, before = subs.length, open = take('$((', '${');
@@ -303,6 +310,7 @@ export function readTree(source: string): ShellTree {
           if (open === '$((') for (const sub of subs.slice(before)) requireSyntax(!/[()`\\']/.test(sub.text));
           value += s.slice(from, i);
         } else if (at('$(') || (bare && processAt(i))) {
+          requireSyntax(!at('<((') && !at('>(('));
           value += substitution(depth, subs);
         } else {
           requireSyntax(!at('$[') && !(bare && at('$"')));
@@ -438,7 +446,7 @@ export function readTree(source: string): ShellTree {
         const condition = list('do', depth + 1);
         group = { kind, condition, list: list('done', depth + 1) };
       } else {
-        requireSyntax(!['}', 'do', 'done', 'then', 'else', 'elif', 'fi', 'esac', ']]', 'in', 'coproc', '!', 'time'].some(keyword));
+        requireSyntax(!reserved.some(keyword));
       }
       for (;;) {
         space();
@@ -458,11 +466,14 @@ export function readTree(source: string): ShellTree {
           redirects.push(r);
           if (op === '<<' || op === '<<-') {
             requireSyntax(!target.subs.length && /^(?:[^'"$`\\\n]+|'[^'$\n]*'|"[^"$`\\\n]*")$/.test(target.raw.replace(/\\\n/g, '')));
+            if (context) context.hasHeredoc = true;
             pending.push(r);
           }
         } else if (i >= s.length || /[\n;&|()]/.test(s[i])) break;
         else {
           requireSyntax(!group);
+          // Bash can print leading redirects after the command in a substitution.
+          if (!words.length && redirects.length) requireSyntax(!reserved.some(keyword));
           const w = word(depth, beforeProgram ? (redirects.length ? 'prefix' : 'arrays') : undefined);
           // Assignments and redirects leave the command name pending. After
           // the name, allow simple argument globs such as file[0-9].
@@ -518,6 +529,8 @@ export function readTree(source: string): ShellTree {
         }
         const clauseEnd = clause && (at(';;') || at(';&'));
         const separator = clauseEnd ? '' : take('&&', '||', ';', '&');
+        // Bash can drop this separator when printing a substitution after a heredoc.
+        if (separator === ';') requireSyntax(!at('&') && !context?.hasHeredoc);
         needsCommand = separator.length === 2;
         requireSyntax(clauseEnd || separator || at('\n') || i === s.length || (close === ')' && at(')')));
         result.push({ commands, prefixes, pipes, separator: separator || (at('\n') ? '\n' : '') });

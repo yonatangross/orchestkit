@@ -52,13 +52,7 @@
 #
 # Trade-off, stated plainly: symlinked worktrees SHARE one installed tree with
 # the main repository. That is the point (5.2 GB -> 2.1 GB here) but worktrees
-# stop being dependency-isolated. Three commands behave differently, and the
-# difference was measured, not assumed:
-#
-#   npm install   SAFE. Replaces the symlink with a real directory in the
-#                 worktree. The shared tree is untouched and nothing is written
-#                 into it. The worktree quietly stops sharing, so re-run
-#                 bin/worktree-reclaim.sh --apply to get the saving back.
+# stop being dependency-isolated.
 #
 #   npm ci        DESTRUCTIVE. Clears node_modules first and FOLLOWS the
 #                 symlink: it empties the MAIN repository's tree and breaks
@@ -70,12 +64,12 @@
 #                 tree and repoints its workspace links (orchestkit,
 #                 @orchestkit/*) at this worktree's packages/. They dangle once
 #                 the worktree is gone. Every tree here installs with Bun now,
-#                 so unlink first: `rm node_modules && bun install` (rm on the
-#                 link itself, no -r, no trailing slash). No hook guards this.
+#                 so run `unlink node_modules` on the link first, then run
+#                 `bun install` as a separate command.
 #
-# The pretool/bash/npm-ci-symlink-guard hook (inside sync-bash-dispatcher)
-# denies `npm ci` when node_modules is a symlink. If you remove that guard,
-# remove these entries too.
+# The npm-ci-symlink-guard hook in pretool/guards denies `npm ci` when
+# node_modules is a symlink. It does not guard `bun install`.
+# If you remove that guard, remove these entries too.
 
 set -euo pipefail
 

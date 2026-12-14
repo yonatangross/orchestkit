@@ -48,9 +48,11 @@ Network reads: none. `fetch`, `ls-remote`, `pull`, `clone` and `remote` are not 
 
 ## 3. How the gate recognises it
 
-The gate allows `node <CLAUDE_PLUGIN_ROOT>/skills/review-pr/scripts/git-read.mjs ...` only when the path is exactly that string, the whole command is one plain call (letters, digits, `- _ . / :` and spaces: no variable set, nothing chained, no quote, glob, redirect or `$`), and the words pass the same verb and flag lists. A renamed copy, a copy elsewhere or a `..` path to it denies. Raw `git` denies while the skill runs. The gate is a frontmatter hook of this skill only (no `hooks.json` entry), so other skills keep raw git; a test checks that only review-pr names it.
+The gate allows `node <CLAUDE_PLUGIN_ROOT>/skills/review-pr/scripts/git-read.mjs ...` only when the path is exactly that string, the whole command is one plain call (letters, digits, `- _ . / :` and spaces: no variable set, nothing chained, no quote, glob, redirect or `$`), and the words pass the same verb and flag lists. A renamed copy, a copy elsewhere or a `..` path to it denies. The gate denies raw `git` even after the report. Only review-pr registers this hook.
 
-Skill steps that ran git now call the wrapper: the `range` target row, Phase 4.6 `REPO = ... rev-parse --show-toplevel`, and the `diffCommand` handed to `ork:rule-check` and `ork:review-fanout`. `collect-rules.mjs` imports the same runner for its `rev-parse`, `ls-tree` and `show`.
+The review gate is on until you type /ork:review-pr --done. It comes back when a new review starts, also one Claude starts for you, and it can come back in a very long conversation. Type the command again to release it, or use /clear. Posting requires `--post` in the current turn. Consent does not survive compaction.
+
+Skill steps that ran git now call the wrapper: the `range` target row, Phase 4.6 `REPO = ... rev-parse --show-toplevel`, and the staged diff handed to `ork:rule-check` and `ork:review-fanout` (`git-read.mjs diff <range> --stage`, passed as `diffFile`). `collect-rules.mjs` imports the same runner for its `rev-parse`, `ls-tree` and `show`.
 
 ## 4. Fail closed
 

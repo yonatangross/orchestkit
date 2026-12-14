@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>What blocked it? | OrchestKit</title><!-- ork-lab-head:start --><meta property="og:type" content="website"><meta property="og:site_name" content="OrchestKit"><meta property="og:title" content="What blocked it?"><meta property="og:description" content="Choose a blocked merge or a denied tool call and trace the evidence before naming a cause."><meta property="og:url" content="https://orchestkit.dev/lab/denial-diagnosis.html"><meta property="og:image" content="https://orchestkit.dev/opengraph-image"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="What blocked it?"><meta name="twitter:description" content="Choose a blocked merge or a denied tool call and trace the evidence before naming a cause."><meta name="twitter:image" content="https://orchestkit.dev/opengraph-image"><!-- ork-lab-head:end -->
+<style>
+body{background:#f6f4ec;color:#172d2d;font:1.1rem/1.55 system-ui;margin:8vh auto;padding:0 5vw;max-width:46rem}
+h1{font:normal clamp(3rem,9vw,5rem)/1 Georgia;margin:.4em 0}
+small,label{font:bold .85rem monospace;letter-spacing:.08em}
+select,button{display:block;font:inherit;padding:.7em;border:1px solid;width:100%;margin:.6em 0 1.6em;background:white;color:inherit}
+article{background:#143c38;color:white;padding:1.5rem}
+code{color:#c8efba;overflow-wrap:anywhere}
+button{background:#f7cc75;cursor:pointer;margin:0}
+</style>
+<main>
+<small>ORCHESTKIT / DIAGNOSTICS</small>
+<h1>What blocked it?</h1>
+<p>A refusal tells you what stopped. Choose a sample to see which evidence explains why. The record shapes come from counts over real records. The contents are synthetic.</p>
+<label for="sample">EVIDENCE</label>
+<select id="sample">
+<option>Green checks, blocked merge</option>
+<option>Message prose matches a glob</option>
+<option>A subcommand matches a glob</option>
+<option>Classifier rejection</option>
+<option>Hook rejection</option>
+<option>Permission rule with a Bash match</option>
+<option>Permission rule without a Bash match</option>
+<option>Unrecognized rejection reason</option>
+<option>User declined a prompt</option>
+<option>Classifier unavailable</option>
+<option>Safety check</option>
+<option>Permission mode</option>
+<option>Interrupted call</option>
+<option>Session settings unavailable</option>
+<option>Missing decision</option>
+</select>
+<article aria-live="polite"><code id="record"></code><h2 id="cause"></h2><p id="action"></p></article>
+<button id="copy">Copy diagnostic prompt</button>
+</main>
+<script>
+const cases = [
+  ["head abc123 / required build / cancelled + success", "Cancelled duplicate", "Check every page of head check runs with filter=all. Confirm the required name and propose rerunning the cancelled workflow. Wait for consent."],
+  ["config / subcommandResults / rule:userSettings", "A match inside prose", "Check the candidate rule index and literal ranges. A wildcard can match message prose. Preserve the rule."],
+  ["config / rule / rule:userSettings / subcommand 2", "A subcommand match", "Read the masked offsets relative to the second subcommand. A prefix may match there even if the whole command starts differently."],
+  ["automode-blocked / config / classifier:auto-mode", "Classifier blocked", "Report the recorded classifier block. Do not infer a settings match."],
+  ["permission-rule / hook / hook:PreToolUse", "Hook", "Report the PreToolUse hook. The broad kind alone cannot identify a deny rule."],
+  ["permission-rule / user_reject / rule:userSettings", "Deny rule", "Check the Bash candidates for the whole command and each subcommand. Report the matching index and masked ranges."],
+  ["permission-rule / user_reject / rule:userSettings / no Bash match", "Permission rule, matching glob unknown", "The rule may apply to a path or the settings may have changed. Keep the rule intact."],
+  ["permission-rule / user_reject / other", "Unknown", "Leave the cause unknown. The source alone does not identify a person declining."],
+  ["toolDenialKind = user-rejected", "User said no", "Respect the user's refusal. Do not replay the call."],
+  ["automode-unavailable / config / classifier:auto-mode:unavailable", "Classifier unavailable", "Report that the classifier was unavailable. No classifier verdict was returned."],
+  ["permission-rule / user_reject / safetyCheck", "Safety check", "Report the safety check separately from an ordinary declined prompt."],
+  ["permission-rule / config / mode:dontAsk", "Permission mode", "Report the session mode restriction."],
+  ["interrupted / no decision", "Interrupted", "Exclude this call from the denial count."],
+  ["permission-rule / config / rule:flagSettings", "Session settings", "Report the glob as unavailable unless the session settings file is supplied."],
+  ["permission-rule / no decision", "Unknown", "Keep the layer unknown until the decision record supplies evidence."]
+]
+const el = id => document.getElementById(id)
+function render(){
+  const row = cases[el("sample").selectedIndex]
+  for (const [i,id] of ["record","cause","action"].entries()) el(id).textContent = row[i]
+  el("copy").textContent = "Copy diagnostic prompt"
+}
+el("sample").onchange = render
+el("copy").onclick = async () => {
+  try {
+    await navigator.clipboard.writeText(el("action").textContent)
+    el("copy").textContent = "Copied"
+  } catch { el("copy").textContent = "Clipboard unavailable. Select the guidance above." }
+}
+render()
+</script>
+</html>
+<!-- ork-lab-chrome:start --><footer id="ork-lab-chrome" style="position:relative;z-index:2147483000;clear:both;box-sizing:border-box;width:100%;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 24px;margin:48px 0 0;padding:16px 24px;border:0;border-top:1px solid rgba(148,163,184,.25);background:#0d1017;color:#cbd5e1;font:14px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;text-align:left"><a href="/" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0;color:#f8fafc;font-weight:700">OrchestKit</a><nav aria-label="OrchestKit site" style="display:flex;flex-wrap:wrap;gap:8px 20px;margin:0;padding:0"><a href="/docs" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">Read the docs</a><a href="/docs/getting-started/installation" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">Install</a><a href="/docs/showcase/lab" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">More playgrounds</a><a href="https://github.com/yonatangross/orchestkit" rel="noopener" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">GitHub</a></nav></footer><script>(function(){var f=document.getElementById("ork-lab-chrome"),framed;try{framed=window.self!==window.top}catch(e){framed=true}if(framed){if(f)f.remove();return}var h=location.hostname;if(h==="localhost"||h==="127.0.0.1")return;function dc(s){return s.replace(/(?:%[0-9A-Fa-f]{2})+/g,function(r){try{return decodeURIComponent(r)}catch(e){return r.replace(/%([0-7][0-9A-Fa-f])/g,function(m,h){return String.fromCharCode(parseInt(h,16))})}})}function bad(s){var i,r,j;for(i=s.indexOf("%");i>=0;i=s.indexOf("%",i+1)){if(!/^%[0-9A-Fa-f]{2}$/.test(s.slice(i,i+3)))return true}r=s.match(/(?:%[0-9A-Fa-f]{2})+/g)||[];for(j=0;j<r.length;j++){try{decodeURIComponent(r[j])}catch(e){return true}}return false}function cs(s){if(!/[@%\uFF20\uFE6B]/.test(s))return[s,0];if(s.indexOf("%")>=0&&bad(s))return[":bad",1];var d=s,i,n;for(i=0;i<5;i++){n=dc(d);if(n===d)break;d=n}if(dc(d)!==d)return[":bad",1];d=d.replace(/[\uFF20\uFE6B]/g,"@");var m=d.search(/[?#]/),h=m>=0?d.slice(0,m):d,a=h.lastIndexOf("@");if(a<=0&&m<0)return[s,0];return[(a>0?h.slice(a+1):h).replace(/\//g,"%2F"),m>=0?1:0]}function ap(p){if(!/[@%\uFF20\uFE6B]/.test(p))return p;var a=p.split("/"),o=[],i,r;for(i=0;i<a.length;i++){r=cs(a[i]);o.push(r[0]);if(r[1])break}return o.join("/")}function ar(r){try{var u=new URL(r);if(u.origin!=="null")return u.origin+ap(u.pathname)}catch(e){}return ap(r.split(/[?#]/)[0])}try{var b=JSON.stringify({project_id:"orchestkit",events:[{name:"page_view",path:ap(location.pathname),referrer:ar(document.referrer||""),timestamp:new Date().toISOString()}]});fetch("/api/analytics",{method:"POST",headers:{"Content-Type":"application/json"},body:b,keepalive:true,referrerPolicy:"no-referrer",credentials:"omit"}).catch(function(){return null});}catch(e){return null}})();</script><!-- ork-lab-chrome:end -->

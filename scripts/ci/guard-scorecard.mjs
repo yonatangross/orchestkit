@@ -95,7 +95,7 @@ function runHook(distDir, hook, c, world) {
     CLAUDE_JOB_DIR: world.jobDir,
     ...(hook === 'skill/review-post-gate' ? { PATH: '/usr/bin:/bin' } : {}),
   };
-  for (const k of ['CLAUDE_SESSION_ID', 'CLAUDE_CONFIG_DIR', 'CDPATH', 'ORK_SANDBOX_NETWORK', 'GIT_CONFIG_GLOBAL', 'GIT_CONFIG_SYSTEM', 'GH_CONFIG_DIR', 'ZDOTDIR', 'BASH_ENV', 'ENV', 'PYTHONPATH', 'XDG_CONFIG_HOME']) delete env[k];
+  for (const k of ['CLAUDE_SESSION_ID', 'CLAUDE_CONFIG_DIR', 'CDPATH', 'ORK_SANDBOX_NETWORK', 'GIT_CONFIG_GLOBAL', 'GIT_CONFIG_SYSTEM', 'GH_CONFIG_DIR', 'GH_TOKEN', 'GITHUB_TOKEN', 'GH_ENTERPRISE_TOKEN', 'GITHUB_ENTERPRISE_TOKEN', 'ZDOTDIR', 'BASH_ENV', 'ENV', 'PYTHONPATH', 'XDG_CONFIG_HOME']) delete env[k];
   if (c.cdpath !== undefined) env.CDPATH = c.cdpath;
   const input = JSON.stringify({
     hook_event_name: 'PreToolUse',
@@ -250,7 +250,7 @@ async function main() {
   try {
     buildDist(dist);
     const fixtures = await loadFixtures(scratch);
-    const world = { home: join(base, 'home'), jobDir: join(scratch, 'job'), scratch, base };
+    const world = { pluginRoot: join(REPO, 'src'), home: join(base, 'home'), jobDir: join(scratch, 'job'), scratch, base };
     for (const d of [world.home, world.jobDir]) mkdirSync(d, { recursive: true });
     const cases = buildCases({ fixtures, world, symlinkSync, mkdirSync, writeFileSync, spawnSync, join });
     const rows = await measureCases(dist, cases, world);

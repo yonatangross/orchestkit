@@ -127,9 +127,30 @@ const SOURCES = [
   { path: '.claude/rules/antipatterns.md', text: RULES_MD },
 ];
 const FILES = ['src/api.ts', 'README.md'];
-const BASE = { target: 'PR #4242', diffCommand: 'gh pr diff 4242', sources: SOURCES, changedFiles: FILES };
+const BASE = { target: 'PR #4242', diffFile: '/tmp/job/review-input/diff.patch', sources: SOURCES, changedFiles: FILES };
 const idsIn = (prompt) => [...prompt.matchAll(/- (R\d+) \(/g)].map((m) => m[1]);
 const NONE = (o, p) => (o.phase === 'Verify' ? { status: 'DONE', results: idsIn(p).map((ruleId) => ({ ruleId, applies: false, violations: [] })) } : { refuted: false, reason: 'n/a' });
+
+// --------------------------------------------------------------------------
+// #4677 r4 (Codex M3): no patch path, no dispatch
+// --------------------------------------------------------------------------
+await test('no staged diff: no verifier and no skeptic start, every rule is unchecked, the status is not "checked"', async () => {
+  for (const diffFile of [undefined, '', '  ', 'relative.patch', '/tmp/../diff.patch', '/tmp/file name', '/tmp/file\ntext', ['/tmp/diff.patch']]) {
+    const calls = [];
+    const { result } = await run({ ...BASE, diffFile }, (o, p) => {
+      calls.push(o.label);
+      return NONE(o, p);
+    });
+    assert.equal(calls.length, 0, `diffFile=${JSON.stringify(diffFile)}: an agent was started: ${calls.join(', ')}`);
+    assert.equal(result.status, 'unchecked');
+    assert.equal(result.survivors.length, 0);
+    assert.equal(result.unchecked.length, result.rulesFound, 'every rule is listed unchecked');
+    assert.ok(result.rulesFound > 0, 'there were rules to check');
+    assert.equal(result.verifiers, 0);
+    assert.equal(result.skepticsSpawned, 0);
+    assert.ok(result.reasons.some((r) => /staged diff|diffFile/i.test(r)), result.reasons.join('\n'));
+  }
+});
 
 // --------------------------------------------------------------------------
 // 1. Splitting
@@ -185,7 +206,9 @@ await test('one verifier per rule, each at effort low, each prompt carries one r
     assert.equal(c.opts.effort, 'low');
     assert.equal(idsIn(c.prompt).length, 1);
     assert.match(c.prompt, /Check this ONE rule/);
-    assert.match(c.prompt, /gh pr diff 4242/);
+    assert.match(c.prompt, /review-input\/diff\.patch/);
+    assert.match(c.prompt, /You have no shell/);
+    assert.equal(c.opts.agentType, 'ork:review-reader', 'a verifier is the read-only type (#4677)');
   }
   assert.equal(result.batched, false);
 });

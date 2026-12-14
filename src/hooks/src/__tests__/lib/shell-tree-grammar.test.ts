@@ -27,8 +27,18 @@ function generate(rounds: number) {
   for (const word of quotedBraceWords) {
     for (const position of ['%', 'a %', 'a x=%', 'for v in %; do a; done', 'a >%', 'a="$(b %)"',
       'select v in %; do a; done', 'x=(%)']) {
-      refused.add(position.replace('%', () => word));
+      refused.add(position.split('%').join(word));
     }
+  }
+  for (const opener of ['$(', '<(', '>(']) {
+    for (const prefix of ['!', 'time', 'time -p', 'coproc']) rotate(`a ${opener}2>f ${prefix} @)`, refused);
+    rotate(`a ${opener}@ <<E\nx\nE\nb ; @\n)`, refused);
+    rotate(`a ${opener}@ <<E ; @\nx\nE\n)`, refused);
+  }
+  for (const prefix of ['', 'echo ', 'x=', 'a >', 'a <<<']) {
+    rotate(`${prefix}"$$("'")" $(@) #'`, refused);
+    rotate(`${prefix}"$$(@)"`, refused);
+    rotate(`${prefix}"$$("; @; : ")"`, refused);
   }
   for (let round = 0; round < rounds; round++) {
     const prefix = pick('', '! ', 'time -p ');
@@ -36,8 +46,7 @@ function generate(rounds: number) {
     const pipe = pick('', '@ | ', '@ |& ');
     const redirect = pick('', ' < @', ' <<< @', ' 2> @');
     for (const body of ['@ @', '@ "$(@ | @)"', "@ '$(@)'", '@ <(@)', '@ > "$(@)"',
-      'if @; then @; fi', '@ && @', '@ # @\n@', '@ `@ | @`', '@ "`@`"', '@ >&-', '@ file[0-9]',
-      '@ "$$(@)"', '@ "$$("; @; : ")"']) {
+      'if @; then @; fi', '@ && @', '@ # @\n@', '@ `@ | @`', '@ "`@`"', '@ >&-', '@ file[0-9]']) {
       const pattern = `${prefix}${pipe}${open}${body}${close}${redirect}`;
       rotate(pattern);
     }
@@ -114,6 +123,13 @@ function markerInputs(list: Pipeline[], input = 'stdin', hits: string[] = []) {
 }
 
 const { cases, refused } = generate(8);
+for (const op of ['>', '<']) {
+  it.each(['x', 'fd_2'])(`rejects a named descriptor as the target of ${op} in %s`, name => {
+    const source = `a ${op} {${name}}>f`;
+    expect(spawnSync('bash', ['-n'], { input: source, timeout: 5000 }).status).toBe(2);
+    expect(readTree(source)).toEqual({ kind: 'unreadable' });
+  });
+}
 it.each(refused)('refuses the entire generated list in %s', source => {
   expect(spawnSync('bash', ['-n'], { input: source, timeout: 5000 }).status).toBe(0);
   expect(readTree(source)).toEqual({ kind: 'unreadable' });
