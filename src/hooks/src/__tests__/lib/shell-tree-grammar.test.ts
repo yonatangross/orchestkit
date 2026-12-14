@@ -28,6 +28,7 @@ function generate(rounds: number) {
     for (const body of ['>&-@', '<&-"@"', 'a[b[1]]=@ @', '{a[0]}>@ @', 'time<(@) @',
       '!>(@) @', '@ `@ # note\\\n@`', '2147483648>out @', '@ "$(cat <<E\nx\nE)"; @; : "\nE\n)"',
       "echo $(( '$(@)' ))", '(( "$(@)" ))', '[[ a && # @\n b ]]', '[[ a =~ (x)]] || @ ]]',
+      'echo $(( @ $(case x in x) @;; esac) ))', 'echo "$(( @ $(a `@ # )`) ))"',
       '[[ -n \\ ]] || @ ]]', '((@)\\\n)', 'cat <<E; [[ a ||\n b ]]; @\nE\n c ]]',
       'cat <<E && x=(a\n@\nE\nc)', `echo "\${x:-<(@)}"`, `echo "\${x:-'$(@)'}"`,
       "for ((i='$(@)';;)); do a; done", '[[ ( @ )]]', 'x=([i]=@)', 'function f#c { a; }\n{ @; }',

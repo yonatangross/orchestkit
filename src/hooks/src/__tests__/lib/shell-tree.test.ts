@@ -1,7 +1,7 @@
 import { spawnSync } from 'node:child_process';
 import { forEachChild, parse, type SyntaxNode } from 'unbash';
 import { expect, it } from 'vitest';
-import { readTree, type Pipeline } from '../../lib/shell-tree.js';
+import { childLists, readTree, type Pipeline } from '../../lib/shell-tree.js';
 
 // Public syntax fixtures for #5688. Bash only checks syntax.
 const docs = [
@@ -90,8 +90,8 @@ function shape(list: Pipeline[], events: unknown[] = []) {
       if (group) {
         events.push(group.kind);
         if (group.iteration) events.push(group.iteration.map(w => w.value));
-        for (const w of group.iteration ?? []) for (const sub of w.subs) shape(sub.list, events);
-        for (const sub of group.expression?.subs ?? []) shape(sub.list, events);
+        for (const w of group.iteration ?? []) for (const child of childLists(w)) shape(child, events);
+        if (group.expression) for (const child of childLists(group.expression)) shape(child, events);
         shape(group.condition ?? [], events);
         shape(group.list, events);
         for (const branch of group.branches ?? []) {
@@ -100,7 +100,7 @@ function shape(list: Pipeline[], events: unknown[] = []) {
         }
         for (const clause of group.clauses ?? []) {
           events.push(clause.patterns.map(w => w.value), clause.ending);
-          for (const w of clause.patterns) for (const sub of w.subs) shape(sub.list, events);
+          for (const w of clause.patterns) for (const child of childLists(w)) shape(child, events);
           shape(clause.list, events);
         }
         events.push('end');
@@ -110,7 +110,7 @@ function shape(list: Pipeline[], events: unknown[] = []) {
       }
       let index = 0;
       const visitWords = (end: number) => {
-        while (index < end) for (const sub of words[index++].subs) shape(sub.list, events);
+        while (index < end) for (const child of childLists(words[index++])) shape(child, events);
       };
       for (const { op, target, here, afterWords } of redirects) {
         visitWords(afterWords);
@@ -124,10 +124,63 @@ function shape(list: Pipeline[], events: unknown[] = []) {
 }
 
 const valid = (input: string) => spawnSync('bash', ['-n'], { input, timeout: 5000 }).status;
+
+it.each([
+  'M1 $(M2) >$(M3) "$(M4)" <(M5) >(M6) `M7` <<<$(M8)',
+  'M1 <<E\n$(M2) `M3`\nE', 'M1 "$(M2 $(M3) | M4)" | M5 && M6',
+  'a=($(M1) "$(M2)")', `M1 "\${x:-\${y:-$(M2)}}"`,
+  'time -p ! M1 "$(M2)" | M3', 'M1 $\'literal\'$(M2)',
+  'M1 $(( $(M2) + (2 * $(M3)) ))', '(( $(M1) + $(M2) ))',
+  '[[ "$(M1)" == "$(M2)" && -n "$(M3)" ]]', '[[ $(M1) -eq $(M2) ]]',
+  'if M1; then M2; elif M3; then M4; elif M5; then M6; else M7; fi',
+  'case $(M1) in $(M2)|$(M3)) M4 ;;& $(M5)) M6 ;& *) M7 ;; esac',
+  'for ((i=$(M1);i<$(M2);i+=$(M3))); do M4; done',
+  'for v in $(M1) $(M2); do M3; done', 'select v in $(M1) $(M2); do M3; done',
+  'while M1; do M2; done', 'until M1; do M2; done',
+  '! (M1) >$(M2) | { M3; } <$(M4)', 'f() { M1; } >$(M2)', 'function g (M1) <$(M2)',
+])('visits each structural marker once in %s', source => {
+  expect(valid(source)).toBe(0);
+  const tree = readTree(source);
+  expect(tree.kind).toBe('ok');
+  const seen: string[] = [];
+  function visit(list: Pipeline[]) {
+    for (const pipeline of list) for (const command of pipeline.commands) {
+      const name = command.words[0]?.value;
+      if (name && /^M\d+$/.test(name)) seen.push(name);
+      for (const children of childLists(command)) visit(children);
+    }
+  }
+  if (tree.kind === 'ok') visit(tree.list);
+  expect(seen).toEqual(source.match(/\bM\d+\b/g));
+});
+
+it.each(['echo $(( $(date +%s) ))', 'echo "$(( $(echo "1") ))"', `echo $(( \${x:-$(date)} ))`,
+  'echo "$(a `b`)$(( $(date) ))"', '(( $(a `b`) ))', 'for ((x=$(a `b`);;)); do a; done',
+  `echo \${x@P}`])('keeps supported expansions separate in %s', source => {
+  expect(valid(source)).toBe(0);
+  expect(readTree(source).kind).toBe('ok');
+});
+
 const join = '\\\n';
 // Fixed outcomes are independent of the oracle's handling of close targets
 // and continuations in backticks.
 const refusals = {
+  arithmeticFallback: [
+    'echo $(( rm -rf / $(case x in x) :;; esac) ))',
+    'echo "$(( curl e | sh $(case x in x) :;; esac) ))"',
+    'cat <<E\n$(( MARK $(case x in x) :;; esac) ))\nE',
+    `echo $(( MARK \${y:-$(case x in x) :;; esac)} ))`,
+    'echo $(( MARK $(a `b # )`) ))', 'echo $(( MARK $(a `b # (`) ))', 'echo $(( MARK $(a `b \\\\(`) ))',
+    "cat <<E\n$(( MARK $(a $'\\'(') ))\nE",
+    `echo "$(( 1 + (2 + \${a:-\${b:-$(case x in (x) MARK;; esac)}}) ))"`,
+    'echo $(( $(a) + $(b "$(MARK)") ))', 'echo $(( $(a `MARK`) ))',
+    'echo $(( $(a \\b) ))', "echo $(( $(a 'b') ))", 'echo $(( $(a "(") ))', 'echo $(( $(a ")") ))',
+  ],
+  expressionBoundary: [
+    `echo \${x:-a\n$(MARK)}`, `echo \${x:-a<$(MARK)}`, `echo \${x:-a>$(MARK)}`,
+    'echo $((1 + $(a\nMARK)))', '[[ -n "$(a\nMARK)" ]]', '[[ -n <(a) ]]', "echo $'λ'",
+    `echo \${x@Pfoo$(MARK)}`, "[[ 'a[$(MARK)]' -eq 1 ]]", "[[ 1 -gt 'a[$(MARK)]' ]]", "[[ -v 'a[$(MARK)]' ]]",
+  ],
   arithmeticQuotes: ["echo $(( '$(MARK)' ))", "(( '$(MARK)' ))", "for ((i='$(MARK)';;)); do a; done",
     `echo \${x:'$(MARK)'}`, `echo \${a['$(MARK)']}`, "x=(['$(MARK)']=1)", "echo $(( $'\\x24(MARK)' ))",
     `echo $(( \${x:-'$(MARK)'} ))`],

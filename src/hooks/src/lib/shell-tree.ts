@@ -24,7 +24,7 @@ export interface Command {
   /** Definitions have no command words. The body runs only when called. */
   definition?: { name: string; body: Command };
   group?: {
-    /** For case, [[ and (( the list is empty. Visit clauses or expression. */
+    /** Visit expression, iteration, condition, list, branches and clauses whenever present. */
     kind: string; list: Pipeline[]; condition?: Pipeline[];
     /** Variable followed by explicit words. implicitArgs means the loop omitted its in clause. */
     iteration?: Word[]; implicitArgs?: boolean;
@@ -37,6 +37,36 @@ export interface Command {
 }
 export interface Pipeline { commands: Command[]; pipes: string[]; separator: string; prefixes?: string[] }
 export type ShellTree = { kind: 'ok'; list: Pipeline[] } | { kind: 'unreadable' };
+
+/** Structural children in word and redirect order. Definition bodies are deferred until called. */
+export function* childLists(node: Command | Word): Generator<Pipeline[]> {
+  if ('subs' in node) {
+    for (const sub of node.subs) yield sub.list;
+    return;
+  }
+  const { definition, group, words, redirects } = node;
+  if (definition) yield* childLists(definition.body);
+  if (group) {
+    if (group.expression) yield* childLists(group.expression);
+    for (const word of group.iteration ?? []) yield* childLists(word);
+    if (group.condition) yield group.condition;
+    yield group.list;
+    for (const branch of group.branches ?? []) {
+      if (branch.condition) yield branch.condition;
+      yield branch.list;
+    }
+    for (const clause of group.clauses ?? []) {
+      for (const pattern of clause.patterns) yield* childLists(pattern);
+      yield clause.list;
+    }
+  }
+  let index = 0;
+  for (const { afterWords, target, here } of redirects) {
+    while (index < afterWords) yield* childLists(words[index++]);
+    for (const sub of here?.subs ?? target.subs) yield sub.list;
+  }
+  while (index < words.length) yield* childLists(words[index++]);
+}
 
 function requireSyntax(ok: unknown): asserts ok {
   if (!ok) throw new SyntaxError();
@@ -173,7 +203,7 @@ export function readTree(source: string): ShellTree {
       const start = i, parameter = close === '}';
       let separators = 0;
       if (parameter) requireSyntax(match(/[#!]?(?:[a-zA-Z_]\w*(?:\[[\w@*]+\])?|\d+|[@*#?$!-])/y)
-        && (at('}') || match(/:?[+=?-]|##?|%%?|\/\/?|,,?|\^\^?|:|@[a-zA-Z]/y)));
+        && (at('}') || match(/:?[+=?-]|##?|%%?|\/\/?|,,?|\^\^?|:|@[a-zA-Z](?=})/y)));
       while (!s.startsWith(close, i)) {
         if (match(parameter ? /[^$`\\'"#<>(){}\n]+/y : /[\w \t+*/%<>=?:!~^&|,-]+/y)) continue;
         if (match(/\$(?:[a-zA-Z_]\w*|\d|[@*#?$!-])/y)) continue;
@@ -247,8 +277,10 @@ export function readTree(source: string): ShellTree {
         } else if (at('$$')) {
           value += take('$$');
         } else if (at('${') || at('$((')) {
-          const from = i, open = take('$((', '${');
+          const from = i, before = subs.length, open = take('$((', '${');
           expression(depth + 1, open === '${' ? '}' : '))', false, subs);
+          // Bash can reinterpret arithmetic expansion as a command when it recounts parentheses.
+          if (open === '$((') for (const sub of subs.slice(before)) requireSyntax(!/[()`\\']/.test(sub.text));
           value += s.slice(from, i);
         } else if (at('$(') || (bare && processAt(i))) {
           value += substitution(depth, subs);
@@ -272,6 +304,7 @@ export function readTree(source: string): ShellTree {
         if (pattern) requireSyntax(/^(?:[\w.^:/+-]+\$?|\$\w+|'[^']*'|"[^"]*")$/.test(w.raw));
         for (const sub of w.subs) subs.push(sub);
         blank();
+        return w.raw;
       }
       let level = 0;
       do {
@@ -281,9 +314,13 @@ export function readTree(source: string): ShellTree {
           blank();
         }
         const unary = match(/-[abcdefghknoprstuvwxzGLNOSR][ \t]+/y);
-        operand();
+        const left = operand();
         const op = !unary && match(/(?:==?|!=|=~|[<>]|-(?:eq|ne|lt|le|gt|ge|nt|ot|ef))[ \t]+/y);
-        if (op) operand(/^[!=]/.test(op));
+        const right = op ? operand(/^[!=]/.test(op)) : '';
+        // Arithmetic comparisons and variable tests can evaluate a quoted array subscript.
+        if (/^-[vR]/.test(unary) || (op && /^-(?:eq|ne|lt|le|gt|ge)/.test(op))) {
+          requireSyntax(!left.includes('[') && !right.includes('['));
+        }
         while (at(')')) { i++; requireSyntax(level-- > 0); blank(); }
       } while (take('&&', '||'));
       const raw = s.slice(start, i);
