@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Which command reads the file?</title>
+<style>
+body{margin:0;background:#101820;color:#f3f5ed;font:17px/1.55 system-ui}
+main{max-width:40rem;margin:auto;padding:10vh 6vw}
+small{color:#93ddca;letter-spacing:.12em}h1{font-size:clamp(1.8rem,5vw,2.6rem);line-height:1.15}
+select,pre{box-sizing:border-box;width:100%;padding:1rem;border-radius:.45rem}
+select{background:#203242;color:inherit;font:inherit;border:1px solid #7094a8}
+pre{background:#081119;color:#a8ebce;font:1.1rem/1.8 monospace;overflow:auto}
+</style>
+</head>
+<body>
+<main>
+<small>ORCHESTKIT / SHELL TREE / #5688</small>
+<h1>Which command reads the file?</h1>
+<p>Move the input redirect and follow the pipe. These examples illustrate the tree without running commands or changing guard decisions.</p>
+<label for="sample">Attach the redirect to</label>
+<select id="sample"><option>Command</option><option>Subshell</option><option>Brace group</option></select>
+<section aria-live="polite"><pre id="tree"></pre><p id="note"></p></section>
+</main>
+<script>
+const samples = [
+  ['cat < notes | wc', 'cat → wc', 'The redirect belongs to cat. Its output flows to wc.'],
+  ['(cat) < notes | wc', 'Subshell → wc\n  └ cat', 'The subshell opens notes. The command inside inherits its input.'],
+  ['{ cat; } < notes | wc', 'Brace group → wc\n  └ cat', 'The redirect belongs to the whole group. The group runs in the pipeline.']
+];
+const sample = document.getElementById('sample');
+function show() {
+  const [source, tree, note] = samples[sample.selectedIndex];
+  document.getElementById('tree').textContent = source + '\n\n' + tree;
+  document.getElementById('note').textContent = note;
+}
+sample.addEventListener('change', show);
+show();
+</script>
+</body>
+</html>
