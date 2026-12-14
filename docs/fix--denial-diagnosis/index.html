@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>What blocked it? | OrchestKit</title>
+<style>
+body{background:#f6f4ec;color:#172d2d;font:1.1rem/1.55 system-ui;margin:8vh auto;padding:0 5vw;max-width:46rem}
+h1{font:normal clamp(3rem,9vw,5rem)/1 Georgia;margin:.4em 0}
+small,label{font:bold .85rem monospace;letter-spacing:.08em}
+select,button{display:block;font:inherit;padding:.7em;border:1px solid;width:100%;margin:.6em 0 1.6em;background:white;color:inherit}
+article{background:#143c38;color:white;padding:1.5rem}
+code{color:#c8efba;overflow-wrap:anywhere}
+button{background:#f7cc75;cursor:pointer;margin:0}
+</style>
+<main>
+<small>ORCHESTKIT / DIAGNOSTICS</small>
+<h1>What blocked it?</h1>
+<p>A refusal tells you what stopped. Choose a sample to see which evidence explains why. The record shapes come from counts over real records. The contents are synthetic.</p>
+<label for="sample">EVIDENCE</label>
+<select id="sample">
+<option>Green checks, blocked merge</option>
+<option>Message prose matches a glob</option>
+<option>A subcommand matches a glob</option>
+<option>Classifier rejection</option>
+<option>Hook rejection</option>
+<option>Permission rule with a Bash match</option>
+<option>Permission rule without a Bash match</option>
+<option>Unrecognized rejection reason</option>
+<option>User declined a prompt</option>
+<option>Classifier unavailable</option>
+<option>Safety check</option>
+<option>Permission mode</option>
+<option>Interrupted call</option>
+<option>Session settings unavailable</option>
+<option>Missing decision</option>
+</select>
+<article aria-live="polite"><code id="record"></code><h2 id="cause"></h2><p id="action"></p></article>
+<button id="copy">Copy diagnostic prompt</button>
+</main>
+<script>
+const cases = [
+  ["head abc123 / required build / cancelled + success", "Cancelled duplicate", "Check every page of head check runs with filter=all. Confirm the required name and propose rerunning the cancelled workflow. Wait for consent."],
+  ["config / subcommandResults / rule:userSettings", "A match inside prose", "Check the candidate rule index and literal ranges. A wildcard can match message prose. Preserve the rule."],
+  ["config / rule / rule:userSettings / subcommand 2", "A subcommand match", "Read the masked offsets relative to the second subcommand. A prefix may match there even if the whole command starts differently."],
+  ["automode-blocked / config / classifier:auto-mode", "Classifier blocked", "Report the recorded classifier block. Do not infer a settings match."],
+  ["permission-rule / hook / hook:PreToolUse", "Hook", "Report the PreToolUse hook. The broad kind alone cannot identify a deny rule."],
+  ["permission-rule / user_reject / rule:userSettings", "Deny rule", "Check the Bash candidates for the whole command and each subcommand. Report the matching index and masked ranges."],
+  ["permission-rule / user_reject / rule:userSettings / no Bash match", "Permission rule, matching glob unknown", "The rule may apply to a path or the settings may have changed. Keep the rule intact."],
+  ["permission-rule / user_reject / other", "Unknown", "Leave the cause unknown. The source alone does not identify a person declining."],
+  ["toolDenialKind = user-rejected", "User said no", "Respect the user's refusal. Do not replay the call."],
+  ["automode-unavailable / config / classifier:auto-mode:unavailable", "Classifier unavailable", "Report that the classifier was unavailable. No classifier verdict was returned."],
+  ["permission-rule / user_reject / safetyCheck", "Safety check", "Report the safety check separately from an ordinary declined prompt."],
+  ["permission-rule / config / mode:dontAsk", "Permission mode", "Report the session mode restriction."],
+  ["interrupted / no decision", "Interrupted", "Exclude this call from the denial count."],
+  ["permission-rule / config / rule:flagSettings", "Session settings", "Report the glob as unavailable unless the session settings file is supplied."],
+  ["permission-rule / no decision", "Unknown", "Keep the layer unknown until the decision record supplies evidence."]
+]
+const el = id => document.getElementById(id)
+function render(){
+  const row = cases[el("sample").selectedIndex]
+  for (const [i,id] of ["record","cause","action"].entries()) el(id).textContent = row[i]
+  el("copy").textContent = "Copy diagnostic prompt"
+}
+el("sample").onchange = render
+el("copy").onclick = async () => {
+  try {
+    await navigator.clipboard.writeText(el("action").textContent)
+    el("copy").textContent = "Copied"
+  } catch { el("copy").textContent = "Clipboard unavailable. Select the guidance above." }
+}
+render()
+</script>
+</html>

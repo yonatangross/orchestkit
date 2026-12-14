@@ -46,10 +46,10 @@ describe("docs-data", () => {
         .flat()
         .reduce((n, group) => n + group.hooks.length, 0);
       expect(registered).toBe(8);
-      // The total also counts the hooks a skill registers in its own frontmatter (review-pr: two).
+      // One wildcard registration covers every parent tool in review-pr.
       const skill = readFileSync(join(__dirname, "../../../src/skills/review-pr/SKILL.md"), "utf8");
       const skillScoped = (skill.match(/run-hook\.mjs skill\/review-post-gate/g) ?? []).length;
-      expect(skillScoped).toBe(2);
+      expect(skillScoped).toBe(1);
       expect(TOTALS.hooks).toBe(registered + skillScoped);
     });
   });

@@ -14,30 +14,34 @@ log_fail() { echo "  FAIL: $1"; FAIL=$((FAIL + 1)); }
 
 payload='{"tool_name":"Bash","tool_input":{"command":"terraform destroy"}}'
 hook='pretool/guards'
-err_file=$(mktemp "${TMPDIR:-/tmp}/ork-ready-err.XXXXXX")
-input_file=$(mktemp "${TMPDIR:-/tmp}/ork-ready-input.XXXXXX")
-helper_err=''
-cleanup() { rm -f "$err_file" "$input_file" "$helper_err"; }
+scratch=$(mktemp -d "${TMPDIR:-/tmp}/ork-ready.XXXXXX")
+cd "$scratch"
+cleanup() {
+  cd "$scratch" || return 1
+  rm -f runner.err input.json helper.err .instance/session-id.json
+  if [[ -d .instance ]]; then rmdir .instance; fi
+  cd "$PROJECT_ROOT"
+  rmdir "$scratch"
+}
 trap cleanup EXIT
 
 echo "=== hook payload readiness ==="
 
-# This delayed producer represents an overloaded process that loses the
-# runner's 100 ms watchdog. The hook sees an empty payload and abstains.
-delayed_out="$( (sleep 2; printf '%s' "$payload") | node "$PROJECT_ROOT/src/hooks/bin/run-hook.mjs" "$hook" 2>"$err_file")"
+# A slow producer is still inside the security hook's input deadline.
+delayed_out="$( (sleep 2; printf '%s' "$payload") | node "$PROJECT_ROOT/src/hooks/bin/run-hook.mjs" "$hook" 2>runner.err)"
 delayed_verdict="$(printf '%s' "$delayed_out" | jq -r '.hookSpecificOutput.permissionDecision // "abstain"')"
-if [[ "$delayed_verdict" == "abstain" ]] && grep -q 'stdin delivered 0 bytes in 100ms' "$err_file"; then
-  log_pass "delayed pipe loses the watchdog race"
+if [[ "$delayed_verdict" == "deny" ]] && [[ ! -s runner.err ]]; then
+  log_pass "delayed pipe reaches the denial hook"
 else
-  log_fail "delayed pipe did not show the empty-input watchdog result"
+  log_fail "delayed pipe did not reach the denial hook"
 fi
 
 # The same payload is complete before node starts, so the hook sees the command
 # and returns its measured deny verdict without a watchdog warning.
-printf '%s' "$payload" >"$input_file"
-ready_out="$(node "$PROJECT_ROOT/src/hooks/bin/run-hook.mjs" "$hook" <"$input_file" 2>"$err_file")"
+printf '%s' "$payload" >input.json
+ready_out="$(node "$PROJECT_ROOT/src/hooks/bin/run-hook.mjs" "$hook" <input.json 2>runner.err)"
 ready_verdict="$(printf '%s' "$ready_out" | jq -r '.hookSpecificOutput.permissionDecision // "abstain"')"
-if [[ "$ready_verdict" == "deny" ]] && [[ ! -s "$err_file" ]]; then
+if [[ "$ready_verdict" == "deny" ]] && [[ ! -s runner.err ]]; then
   log_pass "prewritten payload reaches the denial hook"
 else
   log_fail "prewritten payload did not reach the denial hook"
@@ -53,10 +57,9 @@ printf() {
   fi
   builtin printf "$@"
 }
-helper_err=$(mktemp "${TMPDIR:-/tmp}/ork-ready-helper-err.XXXXXX")
-helper_verdict="$(hook_decision "$hook" "$payload" 2>"$helper_err")"
+helper_verdict="$(hook_decision "$hook" "$payload" 2>helper.err)"
 unset -f printf
-if [[ "$helper_verdict" == "deny" ]] && [[ ! -s "$helper_err" ]]; then
+if [[ "$helper_verdict" == "deny" ]] && [[ ! -s helper.err ]]; then
   log_pass "hook_decision waits for the payload before starting the runner"
 else
   log_fail "hook_decision lost the payload to the watchdog"

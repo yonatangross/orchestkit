@@ -5,16 +5,30 @@ import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { test } from 'node:test';
 
-for (const [name, firstExit, message, production, fallbackExit, expected] of [
-  ['registry success', 0, '', false, 0, 0],
-  ['auth fallback', 1, 'E401', false, 0, 0],
-  ['bun 401 fallback', 1, 'error: GET https://npm.pkg.github.com/download/@yonatan-hq/analytics/1.2.0/x - 401', false, 0, 0],
-  ['bun 401 in production', 1, 'error: GET https://npm.pkg.github.com/download/@yonatan-hq/analytics/1.2.0/x - 401', true, 0, 1],
-  ['4010 is not a 401', 1, 'error: GET https://registry.npmjs.org/x - 4010', false, 0, 1],
-  ['production refuses stub', 1, '401 Unauthorized', true, 0, 1],
-  ['non-auth failure', 42, 'network error', false, 0, 42],
-  ['empty failure output', 42, '', false, 0, 42],
-  ['fallback failure', 1, 'unauthenticated', false, 17, 17],
+const private401 = 'error: GET https://npm.pkg.github.com/download/@yonatan-hq/analytics/1.2.0/x - 401';
+const preview = { VERCEL_ENV: 'preview' };
+const actions = { CI: 'true', GITHUB_ACTIONS: 'true' };
+const local = { ORK_DOCS_LOCAL: '1' };
+
+for (const [name, env, message, firstExit, swap, fallbackExit = 0] of [
+  ['registry success in production', { VERCEL_ENV: 'production' }, '', 0, false],
+  ['preview', preview, private401, 1, true],
+  ['development', { VERCEL_ENV: 'development' }, private401, 1, true],
+  ['GitHub Actions', actions, private401, 1, true],
+  ['local opt-in', local, private401, 1, true],
+  ['unidentified environment', {}, private401, 7, false],
+  ['unidentified CI', { CI: 'true', ...local }, private401, 7, false],
+  ['unknown Vercel environment', { ...actions, VERCEL_ENV: 'other' }, private401, 7, false],
+  ['production overrides opt-ins', { ...local, ...actions, VERCEL_ENV: 'production' }, private401, 7, false],
+  ['production node build', { ...local, NODE_ENV: 'production' }, private401, 7, false],
+  ['public registry', preview, private401.replace('npm.pkg.github.com', 'registry.npmjs.org'), 3, false],
+  ['other private package', actions, private401.replace('analytics/', 'analytics-extra/'), 3, false],
+  ['unscoped auth error', preview, 'E401 Unauthorized', 3, false],
+  ['different lines', preview, private401.replace(' - 401', '\nerror: GET https://registry.npmjs.org/x - 401'), 3, false],
+  ['4010 is not a 401', preview, private401 + '0', 1, false],
+  ['non-auth failure', local, 'network error', 42, false],
+  ['empty failure output', local, '', 42, false],
+  ['fallback failure', preview, private401, 1, true, 17],
 ]) {
   test(name, () => {
     const dir = mkdtempSync(join(tmpdir(), 'docs-install-'));
@@ -34,16 +48,17 @@ if [[ ! -f attempted ]]; then
 fi
 echo mutated > package.json
 echo mutated > bun.lock
+[[ "$1" == pm ]] && exit 0
 exit ${fallbackExit}
 `, { mode: 0o755 });
       const result = spawnSync('bash', [join(dir, 'scripts/install-deps.sh')], {
-        env: { ...process.env, PATH: `${join(dir, 'bin')}:${process.env.PATH}`, VERCEL_ENV: production ? 'production' : '' },
+        env: { ...env, PATH: `${join(dir, 'bin')}:${process.env.PATH}` },
         encoding: 'utf8',
       });
-      assert.equal(result.status, expected, result.stdout + result.stderr);
+      assert.equal(result.status, swap ? fallbackExit : firstExit, result.stdout + result.stderr);
       for (const file of ['package.json', 'bun.lock']) assert.equal(readFileSync(join(dir, file), 'utf8'), '{}\n');
       const calls = readFileSync(join(dir, 'calls'), 'utf8');
-      assert.equal(calls.includes('pkg set'), firstExit !== 0 && !production && /E401|unauthenticated| - 401$/.test(message));
+      assert.equal(calls.includes('pkg set'), swap);
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }

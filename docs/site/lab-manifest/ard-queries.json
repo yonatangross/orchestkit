@@ -1,0 +1,8 @@
+{
+  "slug": "ard-queries",
+  "source": "docs/feat--ard-queries/index.html",
+  "title": "Which OrchestKit resource answers my question?",
+  "description": "Pick a resource to inspect the questions in ard.json, follow its endpoint and copy its discovery fields.",
+  "tags": ["discovery", "mcp", "search"],
+  "date": "2026-12-14"
+}

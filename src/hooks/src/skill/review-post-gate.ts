@@ -1,6 +1,5 @@
 /**
- * Review Post Gate (skill-scoped PreToolUse on Bash and Write|Edit|NotebookEdit,
- * /ork:review-pr only)
+ * Review Post Gate (skill-scoped PreToolUse for /ork:review-pr)
  *
  * #4675: /ork:review-pr posted a review nobody asked for. This gate makes
  * posting opt-in in code, not in prose.
@@ -11,14 +10,14 @@
  * scope, so no read-side gate is built for them. The GitHub write surface is an
  * allowlist (#4678 HOLDs at bce3afb6):
  *
- *   1. gh runs only the reads in the Bash allowlist (pr view/diff/checks/list,
- *      issue view/list, repo view, run view/list, label list, release
- *      view/list, workflow view/list, and gh api as a plain GET).
- *      `gh api` runs only as a plain GET: no method flag other than GET, no
- *      -f/-F/--field/--raw-field/--input (also in a short-flag cluster), and
- *      no graphql at all (a GET may carry -f/-F as query fields). Any curl,
- *      wget or httpie/xh call to a GitHub host is denied. Every other gh verb
- *      is denied while the skill runs.
+ *   1. No raw gh runs while the review gate is on (#4677): a raw call runs with the
+ *      operator's login. GitHub is read only through one plain call to the
+ *      plugin's own scripts/gh-read.mjs (pr view/diff/checks/list, run
+ *      view/list, issue view/list, repo view), pinned like git-read.mjs; no gh
+ *      api at all. The raw-gh checks that remain (write verbs, gh api method,
+ *      field and graphql rules) keep their own, more specific reasons, and a
+ *      clean raw read is then refused as raw gh. Any curl, wget or httpie/xh
+ *      call to a GitHub host is denied.
  *   1b. Every segment that is not a known read (a read verb, or a direct gh
  *      read) is a write when it names a GitHub host, names gh as a word, or
  *      spells a gh write verb pair, read with every non-word character folded
@@ -57,26 +56,48 @@
  *      post-review.mjs: $CLAUDE_PLUGIN_ROOT/skills/review-pr/scripts/
  *      git-read.mjs exactly, one plain command, no variable set, nothing
  *      chained, a read verb with only the flags on its list. Raw git denies
- *      while the skill runs. The wrapper runs git with an environment built
+ *      while the gate is on. The wrapper runs git with an environment built
  *      from nothing, global and system config off, and every program key a
  *      read can reach overridden, so keys this gate never listed and the
  *      global and system scopes (the #5013 declared limit) run nothing. The
  *      repo's own config is still read first (gitConfigPrograms), as the
  *      second layer: a program key there refuses the read.
  *
- * Nothing here reads gh auth, so the gate holds with a full gh login.
- * Known limit: it reads the command TEXT and matches only Bash, Monitor,
- * Write, Edit, NotebookEdit and MCP calls. node, python3 and bash run only the
- * skill's own scripts, so a renamed copy or a script the model wrote does not
- * run; a post from the Skill, SendMessage, Agent or Workflow tools is not
- * seen. It stops an over-eager post, not a model set on getting around
- * it; #4677 removes the write credential, which is the fail-closed layer.
+ * Spawns (#4677). Every reviewer, refuter and checker is the read-only
+ * ork:review-reader agent (Read, Grep, Glob: no shell), started by the two
+ * review workflows only; tests/skills/structure/test-review-pr-reviewers-readonly.mjs
+ * fails if any workflow call or skill document names another type. A reader
+ * can read files, including ~/.netrc or a key file, because Read is not
+ * confined to the repo; it cannot run anything, start or message another
+ * agent, or post, so it cannot use a keychain login, a git credential helper
+ * or an SSH key. That is the layer for spawned agents, whose own tool calls
+ * this gate never sees (agent frontmatter hooks are ignored, #3461). This gate
+ * keeps the rest of the spawn surface to that: an Agent or Task call must name
+ * ork:review-reader, a Workflow call is one of the two workflows by name or
+ * exact path. Skill is limited to those two. The gate refuses inline scripts,
+ * workflow resume, remote or team agents, TeamCreate, SendMessage, WebFetch
+ * and WebSearch even in a clean session.
+ *
+ * Credential precondition (#4677). On top of that, Bash, Monitor and the
+ * spawn tools (Agent, Task, Workflow, Skill, SendMessage, TeamCreate) are
+ * refused while the session carries a gh credential the hook can see: GH_TOKEN, GITHUB_TOKEN, GH_ENTERPRISE_TOKEN,
+ * GITHUB_ENTERPRISE_TOKEN, or a login (hosts.yml) in the effective gh config
+ * dir. Posting uses the user's login only inside post-review.mjs, after --post.
+ *
+ * A hosts.yml file counts even when it names only a user. The check cannot see
+ * a keyring-only login without that file, a git credential helper,
+ * SSH keys, ~/.netrc, and a variable that only the Bash tool's shell startup
+ * files export (the hook reads the environment of Claude Code's own process).
+ * The wildcard gate sees every parent tool sent to PreToolUse. It checks
+ * command text for Bash and Monitor and denies unrecognized tools. It
+ * is not a boundary against a model set on getting around it. #4677 stays open
+ * until a spawned reviewer is checked live.
  */
 
 import type { HookContext, HookInput, HookResult } from '../types.js';
 import { outputDeny, outputSilentSuccess } from '../lib/common.js';
 import { NOOP_CTX } from '../lib/context.js';
-import { chainUserCommandArgs } from '../lib/review-opt-in.js';
+import { chainUserCommandArgs, reviewGateEvent } from '../lib/review-opt-in.js';
 import { tmpdir } from 'node:os';
 import { posix } from 'node:path';
 import { gitConfigPrograms } from '../lib/git-config-programs.js';
@@ -84,7 +105,6 @@ import { hasLink, realPath, linkCount } from '../lib/real-path.js';
 import { inGitRepo } from '../lib/repo-root.js';
 
 const HOOK = 'review-post-gate';
-const SKILL_NAMES = ['/ork:review-pr'] as const;
 
 // APFS folds case: Post-Review.mjs opens the same file.
 const GUARD_SCRIPT = /\bpost-review\.mjs\b/i;
@@ -94,6 +114,15 @@ const GUARD_CALL = /^node\s+\S*\/post-review\.mjs(?:\s|$)/;
 const GIT_READ_SCRIPT = /\bgit-read\.mjs\b/i;
 const GIT_READ_CALL = /^node\s+\S*\/git-read\.mjs(?:\s|$)/;
 const GIT_READ_REL = 'skills/review-pr/scripts/git-read.mjs';
+// The gh read wrapper (#4677), pinned the same way: `node <path>/gh-read.mjs ...`.
+// Raw gh runs with the operator's full login, so no raw gh runs while the skill
+// does; gh-read.mjs runs gh with no login and a read-only token.
+const GH_READ_SCRIPT = /\bgh-read\.mjs\b/i;
+const GH_READ_CALL = /^node\s+\S*\/gh-read\.mjs(?:\s|$)/;
+const GH_READ_REL = 'skills/review-pr/scripts/gh-read.mjs';
+const REVIEW_CLEAN_REL = 'skills/review-pr/scripts/review-clean.sh';
+// One plain call, as PLAIN_CALL, plus the comma a --json field list needs.
+const GH_PLAIN_CALL = /^[A-Za-z0-9_\-./:, ]+$/;
 // A segment that only reads a file or history (cat the script, grep for
 // "pr review", git log --grep, git grep): never a guard call, never a write.
 // Only verbs with no flag that runs a command: no less/more (+!cmd); git grep
@@ -131,10 +160,15 @@ const SUBSTITUTION = /\$\(|`|[<>]\(/;
 // its path and its flags, and the gate requires the whole call to be plain.
 const GIT_READ_SEGMENT = /^node +[A-Za-z0-9_\-./:]*\/git-read\.mjs +(?:log|diff|show|status|rev-parse|blame|ls-files|merge-base|grep|cat-file)(?: +[A-Za-z0-9_\-./:]+)* *$/;
 
+// A plain gh-read.mjs call is a read too (#4677): a verb pair on the wrapper's
+// list, then plain words. The allowlist pins its path and checks every flag.
+const GH_READ_SEGMENT = /^node +[A-Za-z0-9_\-./:]*\/gh-read\.mjs +(?:pr +(?:view|diff|checks|list)|run +(?:view|list)|issue +(?:view|list)|repo +view)(?: +[A-Za-z0-9_\-./:,]+)* *$/;
+
 function isReadOnly(segment: string): boolean {
   if (SUBSTITUTION.test(segment)) return false;
   if (READ_SED.test(segment)) return true;
   if (GIT_READ_SEGMENT.test(segment)) return true;
+  if (GH_READ_SEGMENT.test(segment)) return true;
   return READ_VERB.test(segment) && !runsCommand(segment);
 }
 
@@ -158,9 +192,13 @@ const REPO_FLAG = /(?:^|\s)(?:-R|--repo)(?:\s|=|$)/;
 // shell hand the script a flag this text never spells (--post-ver''dict,
 // --post-verd*) or set a variable (TMPDIR, GH_REPO).
 const PLAIN_CALL = /^[A-Za-z0-9_\-./: ]+$/;
-// The one MCP server review-pr uses; every other MCP tool may hold its own
-// GitHub token (a GitHub MCP server), so it is denied while the skill runs.
-const MCP_ALLOWED = /^mcp__memory__/;
+// The wildcard hook sees tool names added after this version too. Only these
+// parent tools need no further input checks. Discovery never grants execution.
+const REVIEW_TOOLS = new Set([
+  'Read', 'Grep', 'Glob', 'AskUserQuestion', 'ToolSearch', 'StructuredOutput',
+  'TaskCreate', 'TaskGet', 'TaskList', 'TaskUpdate', 'TaskStop',
+  'mcp__memory__search_nodes', 'mcp__memory__create_entities', 'mcp__memory__add_observations',
+]);
 
 /** gh read verbs, by subcommand. Anything else is a write or unknown: denied. */
 const GH_READ: Record<string, readonly string[]> = {
@@ -704,6 +742,9 @@ export function rawWriteReason(input: string): string | null {
   // node options, a gh verb or a shell. The gate pins the path to the
   // plugin's own copy and checks each flag against its list.
   if (GIT_READ_SEGMENT.test(full.trim())) return null;
+  // The same for a plain gh-read.mjs call (#4677): its file name spells gh, and
+  // its words are gh arguments the wrapper checks, never a verb that writes.
+  if (GH_READ_SEGMENT.test(full.trim())) return null;
   // The guard call is node + a file and one plain command, so it holds no
   // inline code; its --pr URL names github.com on purpose.
   const plainGuard = GUARD_CALL.test(full.trim()) && PLAIN_CALL.test(full.trim());
@@ -804,9 +845,91 @@ function sameDir(a: string | undefined, b: string | undefined): boolean {
 
 /** What the user typed on the /ork:review-pr line on this call's chain. Absent = nothing. */
 export function readOptIn(transcriptPath: string | undefined, toolUseId: string | undefined): OptIn {
-  const args = chainUserCommandArgs(transcriptPath, SKILL_NAMES, toolUseId) ?? [];
+  const args = chainUserCommandArgs(transcriptPath, toolUseId) ?? [];
   return { post: args.includes('--post'), postVerdict: args.includes('--post-verdict'), prs: prTokens(args) };
 }
+
+const GH_CREDENTIAL_VARS = ['GH_TOKEN', 'GITHUB_TOKEN', 'GH_ENTERPRISE_TOKEN', 'GITHUB_ENTERPRISE_TOKEN'] as const;
+
+/**
+ * Why a session carries a gh credential, or null (#4677). The hook process has
+ * the session's environment, so what it sees is what every descendant the skill
+ * starts inherits: the resolver, git, a reviewer agent, a workflow. A hook
+ * cannot take a variable out of the session, so the gate refuses the run
+ * instead of trusting each child to scrub itself. Names the variable or the
+ * file, never a value. A login is a hosts.yml in the effective gh config dir:
+ * GH_CONFIG_DIR when set, else XDG_CONFIG_HOME/gh, else ~/.config/gh.
+ */
+export function ghCredentialFrom(env: Record<string, string | undefined>, exists: (p: string) => boolean): string | null {
+  for (const name of GH_CREDENTIAL_VARS) {
+    if ((env[name] ?? '') !== '') return `${name} is set`;
+  }
+  const dir = env.GH_CONFIG_DIR
+    ? env.GH_CONFIG_DIR.replace(/\/+$/, '')
+    : env.XDG_CONFIG_HOME
+      ? `${env.XDG_CONFIG_HOME.replace(/\/+$/, '')}/gh`
+      : env.HOME
+        ? `${env.HOME.replace(/\/+$/, '')}/.config/gh`
+        : '';
+  if (dir && exists(`${dir}/hosts.yml`)) return `a gh login is in ${dir}/hosts.yml`;
+  return null;
+}
+
+// What a spawn tool may start while the review gate is on (#4677). Every reviewer, refuter and checker is the
+// read-only ork:review-reader type (Read, Grep, Glob), so an Agent or Task call must name it exactly (a
+// missing type is the default agent, which has every tool); the two review workflows start only readers
+// (tests/skills/structure/test-review-pr-reviewers-readonly.mjs), so a Workflow call is one of them by name
+// or by exact path and never an inline script, and a Skill call is one of the two workflow skills; there is
+// no team and no messaging, so TeamCreate and SendMessage are never allowed.
+const READER_TYPE = 'ork:review-reader';
+const REVIEW_WORKFLOWS = ['ork:review-fanout', 'ork:rule-check'] as const;
+const REVIEW_WORKFLOW_FILES = ['review-fanout.js', 'rule-check.js'] as const;
+const WORKFLOW_KEYS = new Set(['name', 'scriptPath', 'args', 'description', 'title']);
+
+function spawnDenyReason(tool: string, rawInput: unknown, root: string): string | null {
+  const input = (rawInput && typeof rawInput === 'object' ? rawInput : {}) as Record<string, unknown>;
+  const str = (v: unknown): string | null => (typeof v === 'string' ? v : null);
+  if (tool === 'TeamCreate' || tool === 'SendMessage') {
+    return `review-pr does not run ${tool}: there is no team and no messaging while it runs, the reviewers are independent ${READER_TYPE} agents that read staged files and report to the review workflow.`;
+  }
+  if (tool === 'Agent' || tool === 'Task') {
+    if (str(input.subagent_type) !== READER_TYPE) {
+      return `review-pr starts reviewers only as ${READER_TYPE} (Read, Grep, Glob: no shell). This ${tool} call names ${JSON.stringify(input.subagent_type ?? null)}. Run the review through the Workflow tool (${REVIEW_WORKFLOWS.join(' or ')}); with no Workflow tool the review ends BLOCKED.`;
+    }
+    // A reader runs where the session runs: not in a remote environment (whose tools and credentials this gate and the
+    // agent definition do not govern), and not as a team member (there is no team, TeamCreate is refused).
+    if (input.isolation !== undefined && input.isolation !== 'worktree') {
+      return `review-pr starts a ${READER_TYPE} in this session only: this ${tool} call sets isolation ${JSON.stringify(input.isolation)}, which can run it somewhere the agent definition does not govern. Leave isolation out.`;
+    }
+    if (input.name !== undefined) return 'review-pr refuses named agents because they can start teammates.';
+    if (input.team_name !== undefined && input.team_name !== '') {
+      return `review-pr has no team: this ${tool} call sets team_name ${JSON.stringify(input.team_name)}. Leave it out.`;
+    }
+    return null;
+  }
+  if (tool === 'Workflow') {
+    const name = str(input.name);
+    const file = str(input.scriptPath);
+    if (str(input.script) !== null) return `review-pr runs a Workflow only by name (${REVIEW_WORKFLOWS.join(' or ')}) or by the plugin's own script path, never an inline script: an inline script can start any agent type.`;
+    // Fail closed on every other key: resumeFromRunId replays cached agent() results of an earlier run, which may have
+    // been another script, so a resume is refused with the rest.
+    const extra = Object.keys(input).filter((k) => !WORKFLOW_KEYS.has(k));
+    if (extra.length) return `review-pr runs a Workflow with only ${[...WORKFLOW_KEYS].join(', ')}: this call also sets ${extra.join(', ')}. A resume (resumeFromRunId) replays an earlier run's cached agent results and is refused.`;
+    if (name !== null && file === null && (REVIEW_WORKFLOWS as readonly string[]).includes(name)) return null;
+    if (file !== null && name === null && root !== '' && REVIEW_WORKFLOW_FILES.some((f) => file === `${root}/skills/review-pr/workflows/${f}`)) return null;
+    return `review-pr runs a Workflow only as ${REVIEW_WORKFLOWS.join(' or ')} (by name, or by the plugin's own script path under CLAUDE_PLUGIN_ROOT), nothing else.`;
+  }
+  if (tool === 'Skill') {
+    const skill = str(input.skill);
+    return skill !== null && (REVIEW_WORKFLOWS as readonly string[]).includes(skill)
+      ? null
+      : `review-pr runs only ${REVIEW_WORKFLOWS.join(' and ')} as skills: another skill can start agents that have a shell. Read another skill's SKILL.md with the Read tool instead.`;
+  }
+  return null;
+}
+
+const CREDENTIAL_DENY = (why: string, root: string): string =>
+  `Nothing ran here. The session holds a gh credential (${why}). Type /ork:review-pr --done to continue in this conversation, or set ORK_REVIEW_READ_TOKEN or ORK_REVIEW_READ_TOKEN_REF and start a clean session with \`bash "${root || '/path/to/ork'}/${REVIEW_CLEAN_REL}"\`. The launcher clears ambient tokens and isolates GH_CONFIG_DIR. The original login is for opt-in posting only.`;
 
 export interface ReviewPostGateDeps {
   readOptIn: (transcriptPath: string | undefined, toolUseId: string | undefined) => OptIn;
@@ -832,6 +955,8 @@ export interface ReviewPostGateDeps {
   secretEnv?: () => string[];
   /** The repo's local git config keys that name a program a git read can run (gitConfigPrograms); null when unreadable. */
   gitConfigPrograms?: (cwd: string) => string[] | null;
+  /** Why the session carries a gh credential (ghCredentialFrom), or null; never a value. Unset reads as none. */
+  ghCredential?: () => string | null;
 }
 
 // The git config read (gitConfigPrograms) lives in lib/git-config-programs.ts:
@@ -854,6 +979,7 @@ function memoOnce<T>(fn: () => T): () => T {
 const DEFAULT_DEPS: ReviewPostGateDeps = {
   readOptIn,
   pluginRoot: () => (process.env.CLAUDE_PLUGIN_ROOT ?? '').trim().replace(/\/+$/, ''),
+  ghCredential: () => ghCredentialFrom(process.env, (p) => linkCount(p) > 0),
   home: () => process.env.HOME ?? '',
   cdpath: () => process.env.CDPATH ?? '',
   xdgConfig: () => process.env.XDG_CONFIG_HOME ?? '',
@@ -1188,7 +1314,7 @@ const TRANSCRIPT_DENY =
  * turn itself since the 2026-12-05 hook audit.
  */
 function keepTurnDeny(reason: string): HookResult {
-  return outputDeny(reason);
+  return outputDeny(`${reason} The review gate is on. Type /ork:review-pr --done to release it, or /clear.`);
 }
 
 function deny(ctx: HookContext, input: HookInput, reason: string): HookResult {
@@ -1217,7 +1343,7 @@ export function reviewPostGate(
   ctx: HookContext = NOOP_CTX,
   deps: ReviewPostGateDeps = DEFAULT_DEPS,
 ): HookResult {
-  // run-hook.mjs turns a throw into silent success, so an error here denies.
+  // Keep the same exit guidance even if a dependency throws.
   try {
     return gate(input, ctx, deps);
   } catch (err) {
@@ -1226,6 +1352,8 @@ export function reviewPostGate(
 }
 
 function gate(input: HookInput, ctx: HookContext, deps: ReviewPostGateDeps): HookResult {
+  const name = input.tool_name ?? '';
+  if (REVIEW_TOOLS.has(name) || reviewGateEvent(input) === 'release') return outputSilentSuccess();
   if (input.tool_name === 'Write' || input.tool_name === 'Edit' || input.tool_name === 'NotebookEdit') {
     // NotebookEdit names its file notebook_path, not file_path.
     const fp = input.tool_input?.file_path ?? (input.tool_input as { notebook_path?: unknown } | undefined)?.notebook_path;
@@ -1253,21 +1381,45 @@ function gate(input: HookInput, ctx: HookContext, deps: ReviewPostGateDeps): Hoo
     }
     return writeAllowed(fp, input.cwd ?? '', deps) ? outputSilentSuccess() : deny(ctx, input, WRITE_DENY);
   }
-  if (typeof input.tool_name === 'string' && input.tool_name.startsWith('mcp__')) {
-    if (MCP_ALLOWED.test(input.tool_name)) return outputSilentSuccess();
+  if (name.startsWith('mcp__')) {
     return deny(
       ctx,
       input,
-      `review-pr may not call ${input.tool_name}: an MCP server can hold its own GitHub token. Only the memory server runs while the skill runs.`,
+      `review-pr may not call ${input.tool_name}: an MCP server can hold its own GitHub token. Only search_nodes, create_entities and add_observations on the memory server may run.`,
     );
   }
-  // Monitor runs a shell command too.
-  if (input.tool_name !== 'Bash' && input.tool_name !== 'Monitor') return outputSilentSuccess();
+  // PR text is untrusted input: a fetched page can carry instructions and a request is an exfiltration channel, and the
+  // readers have no web tool either (#4677).
+  if (input.tool_name === 'WebFetch' || input.tool_name === 'WebSearch') {
+    return deny(ctx, input, `review-pr does not run ${input.tool_name}: PR text is untrusted input, so a fetched or searched page can carry instructions and a request can leak what was read. Review from the staged files, the repo and CI evidence only.`);
+  }
+  // RemoteTrigger can create cloud sessions outside the parent's controls.
+  if (name === 'RemoteTrigger' || name === 'PowerShell') {
+    return deny(ctx, input, `review-pr does not run ${name}. Use the review workflows and the pinned read commands.`);
+  }
+  // The gate sees the launch, not subsequent child tool calls.
+  if (['Agent', 'Task', 'Workflow', 'Skill', 'SendMessage', 'TeamCreate'].includes(input.tool_name ?? '')) {
+    // The type rules come first and hold with no credential in sight: the keychain case is the one the
+    // credential check cannot see, so what a spawn may start is restricted by name (#4677).
+    const spawnWhy = spawnDenyReason(input.tool_name ?? '', input.tool_input, deps.pluginRoot());
+    if (spawnWhy) return deny(ctx, input, spawnWhy);
+    const spawnCredential = deps.ghCredential?.() ?? null;
+    return spawnCredential ? deny(ctx, input, CREDENTIAL_DENY(spawnCredential, deps.pluginRoot())) : outputSilentSuccess();
+  }
+  if (name !== 'Bash' && name !== 'Monitor') {
+    return deny(ctx, input, `review-pr does not allow ${name || 'an unnamed tool'}.`);
+  }
+  if (name === 'Monitor' && Object.keys(input.tool_input ?? {}).includes('ws')) {
+    return deny(ctx, input, 'review-pr does not allow Monitor WebSocket connections.');
+  }
   // bash removes backslash-newline first, so every check reads the joined text
   // (.claude/pro\<newline>jects is .claude/projects).
   const command = typeof input.tool_input?.command === 'string' ? input.tool_input.command.replace(/\\\n/g, '') : '';
   // A Bash or Monitor call with no command string is not a call the gate can read.
   if (!command) return deny(ctx, input, 'review-pr: a Bash or Monitor call with no command is denied (the gate cannot read it).');
+  // Before any other rule: a session that carries a credential runs nothing (#4677).
+  const credential = deps.ghCredential?.() ?? null;
+  if (credential) return deny(ctx, input, CREDENTIAL_DENY(credential, deps.pluginRoot()));
   if (typeof input.transcript_path === 'string' && pathFold(command).includes(pathFold(input.transcript_path))) {
     return deny(ctx, input, TRANSCRIPT_DENY);
   }
@@ -1281,6 +1433,7 @@ function gate(input: HookInput, ctx: HookContext, deps: ReviewPostGateDeps): Hoo
   // to run it, and the allowlist below gives its own reason when it refuses.
   const pluginRoot = deps.pluginRoot();
   const plainGitReadCall = pluginRoot !== '' && GIT_READ_CALL.test(command.trim()) && PLAIN_CALL.test(command.trim()) && command.trim().split(/\s+/)[1] === `${pluginRoot}/${GIT_READ_REL}`;
+  const plainGhReadCall = pluginRoot !== '' && GH_READ_CALL.test(command.trim()) && GH_PLAIN_CALL.test(command.trim()) && command.trim().split(/\s+/)[1] === `${pluginRoot}/${GH_READ_REL}`;
   // Two views of the command: each sh -c program blanked (the cwd outside it)
   // and inlined (a cd inside it); a hit in either counts.
   const views = checkShellPrograms(command);
@@ -1293,7 +1446,7 @@ function gate(input: HookInput, ctx: HookContext, deps: ReviewPostGateDeps): Hoo
     // The gate's code (hooks, skills/review-pr) may be read or run as a script
     // (node <file>, python <file>, the plain guard call), never written,
     // copied over or removed.
-    if (!hits.includes('code') || plainGuardCall || plainGitReadCall) continue;
+    if (!hits.includes('code') || plainGuardCall || plainGitReadCall || plainGhReadCall) continue;
     const quiet = seg.replace(/\s2>(?:\/dev\/null|&1)(?=\s|$)/g, ' ');
     const scriptWhy = /[<>]/.test(quiet) ? null : allowlistReason(quiet, allowCtx);
     // A skill script refused for its own args says why (HOLD 6098583393 should 5).
@@ -1325,6 +1478,26 @@ function gate(input: HookInput, ctx: HookContext, deps: ReviewPostGateDeps): Hoo
       const quiet = command.replace(/\s2>(?:\/dev\/null|&1)(?=\s|$)/g, ' ');
       if (/[<>]/.test(quiet) || !segments(quiet).every(isReadOnly) || allowlistReason(command, allowCtx) !== null) {
         return deny(ctx, input, 'Run git-read.mjs only as `node <plugin root>/skills/review-pr/scripts/git-read.mjs <verb> ...`, one plain command, so this gate reads what runs.');
+      }
+    }
+  }
+  // gh reads run only through the plugin's own gh-read.mjs (#4677): the exact
+  // path, one plain command, like the git-read.mjs call above. A command that
+  // names the file without running it is a pure read or nothing.
+  if (GH_READ_SCRIPT.test(command)) {
+    const t = command.trim();
+    if (GH_READ_CALL.test(t)) {
+      if (!GH_PLAIN_CALL.test(t)) {
+        return deny(ctx, input, 'Call gh-read.mjs as one plain command: letters, digits, - _ . / : , and spaces only (no quotes, escapes, globs, braces, ~, =, $, redirects or chaining), so this gate reads exactly what runs.');
+      }
+      const root = deps.pluginRoot();
+      if (!root || t.split(/\s+/)[1] !== `${root}/${GH_READ_REL}`) {
+        return deny(ctx, input, `Run the plugin's own gh-read.mjs (${root ? `${root}/${GH_READ_REL}` : 'CLAUDE_PLUGIN_ROOT is unset, so no gh read runs'}), not a copy.`);
+      }
+    } else {
+      const quiet = command.replace(/\s2>(?:\/dev\/null|&1)(?=\s|$)/g, ' ');
+      if (/[<>]/.test(quiet) || !segments(quiet).every(isReadOnly) || allowlistReason(command, allowCtx) !== null) {
+        return deny(ctx, input, 'Run gh-read.mjs only as `node <plugin root>/skills/review-pr/scripts/gh-read.mjs <noun> <verb> ...`, one plain command, so this gate reads what runs.');
       }
     }
   }
@@ -1737,7 +1910,7 @@ const TEST_OPS = new Set(['-b', '-c', '-d', '-e', '-f', '-g', '-h', '-k', '-L', 
 // itself, so the call need not type them (#5015).
 export const GIT_READ_FLAGS: Record<string, FlagSpec> = {
   log: spec('p', { n: NUM, U: NUM, S: TEXT, G: TEXT }, ['oneline', 'graph', 'stat', 'shortstat', 'numstat', 'name-only', 'name-status', 'no-merges', 'merges', 'first-parent', 'reverse', 'all', 'patch', 'follow', 'no-color', 'abbrev-commit', 'decorate', 'no-decorate', 'no-ext-diff', 'no-textconv'], { 'max-count': NUM, skip: NUM, since: TEXT, until: TEXT, after: TEXT, before: TEXT, author: TEXT, grep: TEXT, unified: NUM, 'diff-filter': TEXT }, true),
-  diff: spec('pwbMR', { U: NUM }, ['stat', 'shortstat', 'numstat', 'name-only', 'name-status', 'cached', 'staged', 'no-color', 'patch', 'merge-base', 'ignore-all-space', 'ignore-space-change', 'find-renames', 'check', 'minimal', 'no-renames', 'no-ext-diff', 'no-textconv'], { unified: NUM, 'diff-filter': TEXT }),
+  diff: spec('pwbMR', { U: NUM }, ['stage', 'stat', 'shortstat', 'numstat', 'name-only', 'name-status', 'cached', 'staged', 'no-color', 'patch', 'merge-base', 'ignore-all-space', 'ignore-space-change', 'find-renames', 'check', 'minimal', 'no-renames', 'no-ext-diff', 'no-textconv'], { unified: NUM, 'diff-filter': TEXT }),
   show: spec('ps', { U: NUM }, ['stat', 'shortstat', 'numstat', 'name-only', 'name-status', 'oneline', 'no-patch', 'patch', 'no-color', 'abbrev-commit', 'no-ext-diff', 'no-textconv'], { unified: NUM }),
   status: spec('sb', {}, ['short', 'branch', 'porcelain', 'long', 'no-renames']),
   'rev-parse': spec('q', {}, ['abbrev-ref', 'short', 'verify', 'show-toplevel', 'git-dir', 'git-common-dir', 'is-inside-work-tree', 'quiet', 'symbolic-full-name', 'show-prefix']),
@@ -1749,7 +1922,7 @@ export const GIT_READ_FLAGS: Record<string, FlagSpec> = {
 };
 
 const RAW_GIT =
-  'raw git while review-pr runs: run the read as `node <plugin root>/skills/review-pr/scripts/git-read.mjs <verb> ...`, which runs git with global and system config off and every program key overridden (#5015)';
+  'raw git while the review gate is on: run the read as `node <plugin root>/skills/review-pr/scripts/git-read.mjs <verb> ...`, which runs git with global and system config off and every program key overridden (#5015)';
 
 /**
  * Why a git-read.mjs call's words (after the script path) are not a read on
@@ -1774,6 +1947,54 @@ function gitReadArgsReason(words: Word[], ctx: AllowContext): string | null {
   if (bad) return `a path outside the repo or a :pathspec in git-read.mjs ${sub} (${bad.text})`;
   return pathsOk(all, ctx);
 }
+// The gh-read.mjs reads and their flags, kept equal to the wrapper's own VERBS
+// map (a test compares them) (#4677). Long flags only, a value is the next word,
+// no = and no short flag, so the call is exactly what the wrapper parses.
+// min and max are the target words each verb takes (pr view takes none: the
+// current branch's PR).
+export const GH_READ_FLAGS: Record<string, FlagSpec> = {
+  'pr view': spec('', {}, ['comments'], { json: TEXT }),
+  'pr diff': spec('', {}, ['name-only', 'patch', 'stage']),
+  'pr checks': spec('', {}, ['required', 'stage'], { json: TEXT }),
+  'pr list': spec('', {}, [], { state: TEXT, limit: NUM, json: TEXT, base: TEXT, head: TEXT, author: TEXT }),
+  'run view': spec('', {}, ['log-failed', 'log', 'stage'], { json: TEXT, job: NUM }),
+  'run list': spec('', {}, [], { limit: NUM, json: TEXT, branch: TEXT, workflow: TEXT, status: TEXT }),
+  'issue view': spec('', {}, ['comments'], { json: TEXT }),
+  'issue list': spec('', {}, [], { state: TEXT, limit: NUM, json: TEXT, label: TEXT }),
+  'repo view': spec('', {}, [], { json: TEXT }),
+};
+export const GH_READ_TARGETS: Record<string, readonly [min: number, max: number]> = {
+  'pr view': [0, 1],
+  'pr diff': [1, 1],
+  'pr checks': [1, 1],
+  'pr list': [0, 0],
+  'run view': [1, 1],
+  'run list': [0, 0],
+  'issue view': [1, 1],
+  'issue list': [0, 0],
+  'repo view': [0, 0],
+};
+
+const RAW_GH =
+  'raw gh while the review gate is on: a raw gh call runs with the operator login. Run the read as `node <plugin root>/skills/review-pr/scripts/gh-read.mjs <noun> <verb> ...` (pr view|diff|checks|list, run view|list, issue view|list, repo view), which runs gh with no login and a read-only token (ORK_REVIEW_READ_TOKEN). Posting stays post-review.mjs behind --post.';
+
+/** Why a gh-read.mjs call's words (after the script path) are not a read on its list, or null. */
+function ghReadArgsReason(words: Word[]): string | null {
+  const key = `${words[0]?.text ?? ''} ${words[1]?.text ?? ''}`;
+  if (!Object.keys(GH_READ_FLAGS).includes(key)) return `gh-read.mjs ${key.trim() || '(no verb)'} is not a read on its list`;
+  if (words.some((w) => w.variable || w.glob)) return 'a variable or glob in a gh-read.mjs call';
+  if (words.some((w) => !/^[A-Za-z0-9_\-./:,]+$/.test(w.text))) return 'a word in a gh-read.mjs call that is not plain';
+  if (words.some((w) => w.text === '-')) return 'a bare - in a gh-read.mjs call (a flag value, not stdin)';
+  const p = parseFlags(`gh-read.mjs ${key}`, words.slice(2), GH_READ_FLAGS[key]);
+  if (typeof p === 'string') return p;
+  // Long flags only, as the wrapper: a short flag or a --flag=value is not on its list.
+  if (p.given.size && [...p.given].some((g) => g.length === 1)) return `a short flag in gh-read.mjs ${key}`;
+  if (p.afterDash.length) return `-- in gh-read.mjs ${key}`;
+  const [min, max] = GH_READ_TARGETS[key];
+  if (p.positionals.length < min || p.positionals.length > max) return `gh-read.mjs ${key} takes ${min === max ? min : `${min} to ${max}`} target word(s)`;
+  return null;
+}
+
 const SKILL_SCRIPTS: Record<string, string> = {
   node: 'collect-rules.mjs',
   python3: 'verdict_writeback.py',
@@ -1960,12 +2181,19 @@ export function notAllowed(words: Word[], ctx: AllowContext): string | null {
       const envWhy = name === 'q' || name === 'jq' ? jqProgramReason(value) : null;
       if (envWhy) return envWhy;
     }
-    return sub === 'api' ? ghApiParsed(p) : null;
+    // A raw gh call that is a clean read is still refused (#4677): it runs with
+    // the operator login. The checks above keep their own, more specific reasons.
+    const apiWhy = sub === 'api' ? ghApiParsed(p) : null;
+    return apiWhy ?? RAW_GH;
   }
-  // No raw git while the skill runs (#5015): a raw read runs with the global
+  // No raw git while the gate is on (#5015): a raw read runs with the global
   // and system config and any program key the gate does not list (#4701,
   // #5013 enumerated keys; this closes the class). git-read.mjs runs it.
   if (cmd === 'git') return RAW_GIT;
+  if (cmd === 'node' && /\/gh-read\.mjs$/i.test(args[0]?.text ?? '')) {
+    if (!ctx.root || args[0].text !== `${ctx.root}/${GH_READ_REL}`) return "a gh-read.mjs other than the plugin's own copy";
+    return ghReadArgsReason(args.slice(1));
+  }
   if (cmd === 'node' && /\/git-read\.mjs$/i.test(args[0]?.text ?? '')) {
     if (!ctx.root || args[0].text !== `${ctx.root}/${GIT_READ_REL}`) return 'a git-read.mjs other than the plugin\'s own copy';
     return gitReadArgsReason(args.slice(1), ctx);
@@ -2015,4 +2243,4 @@ export function allowlistReason(command: string, ctx: AllowContext): string | nu
 }
 
 const ALLOW_DENY =
-  "review-pr runs Bash only as simple read-only commands, each with only the flags on its list: gh pr view|diff|checks|list, gh run view|list (CI is the test evidence: gh pr checks, gh run view <id> --log-failed), gh issue|repo|release|workflow view, gh api GET, a git read only as one plain `node <plugin root>/skills/review-pr/scripts/git-read.mjs <verb> ...` (log, diff, show, status, rev-parse, blame, ls-files, merge-base, grep, cat-file; never raw git, no git fetch, and none while the repo git config names a program), jq, ls, cat, head, tail, wc, grep, rg, sed -n 'N,Mp', test, sort, uniq, cut, tr, nl, an awk field print, on paths in the repo or the temp dir, and the skill scripts by their pinned path. No project tests or builds, cd, assignments, subshells, expansions but a quoted '$NAME' after --, a jq program with env or $ENV, a glob in a path (use rg -g), a flag that follows links (rg -L, grep -R), or redirects but 2>/dev/null and 2>&1. Print what you need another way, or stop. Not allowed here";
+  "review-pr runs Bash only as simple read-only commands, each with only the flags on its list: a GitHub read only as one plain `node <plugin root>/skills/review-pr/scripts/gh-read.mjs <noun> <verb> ...` (pr view|diff|checks|list, run view|list, issue view|list, repo view; CI is the test evidence: gh-read.mjs pr checks, run view <id> --log-failed; never raw gh, no gh api), a git read only as one plain `node <plugin root>/skills/review-pr/scripts/git-read.mjs <verb> ...` (log, diff, show, status, rev-parse, blame, ls-files, merge-base, grep, cat-file; never raw git, no git fetch, and none while the repo git config names a program), jq, ls, cat, head, tail, wc, grep, rg, sed -n 'N,Mp', test, sort, uniq, cut, tr, nl, an awk field print, on paths in the repo or the temp dir, and the skill scripts by their pinned path. No project tests or builds, cd, assignments, subshells, expansions but a quoted '$NAME' after --, a jq program with env or $ENV, a glob in a path (use rg -g), a flag that follows links (rg -L, grep -R), or redirects but 2>/dev/null and 2>&1. Print what you need another way, or stop. Not allowed here";

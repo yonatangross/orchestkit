@@ -7,12 +7,12 @@ export const SITE_FACTS = {
     "invocable": 28
   },
   "agents": {
-    "total": 29,
+    "total": 30,
     "byModel": {
       "opus": 4,
       "sonnet": 18,
       "haiku": 3,
-      "inherit": 4
+      "inherit": 5
     }
   },
   "mcpGrant": {
@@ -28,10 +28,10 @@ export const SITE_FACTS = {
     "tavily": 2
   },
   "hooks": {
-    "total": 10,
+    "total": 9,
     "global": 8,
     "agent": 0,
-    "skill": 2,
+    "skill": 1,
     "events": 7,
     "http": 0,
     "async": 0,
@@ -56,14 +56,14 @@ export const SITE_FACTS = {
 
 // Flat dotted keys for <Count k="..." />.
 export const FACT_VALUES = {
-  "agents": 29,
+  "agents": 30,
   "agents.byModel.haiku": 3,
-  "agents.byModel.inherit": 4,
+  "agents.byModel.inherit": 5,
   "agents.byModel.opus": 4,
   "agents.byModel.sonnet": 18,
-  "agents.total": 29,
+  "agents.total": 30,
   "commands": 28,
-  "hooks": 10,
+  "hooks": 9,
   "hooks.agent": 0,
   "hooks.async": 0,
   "hooks.byEvent.Elicitation": 1,
@@ -79,8 +79,8 @@ export const FACT_VALUES = {
   "hooks.once": 0,
   "hooks.shipped": 8,
   "hooks.shippedEvents": 7,
-  "hooks.skill": 2,
-  "hooks.total": 10,
+  "hooks.skill": 1,
+  "hooks.total": 9,
   "mcpGrant.21st-dev-magic": 2,
   "mcpGrant.context7": 25,
   "mcpGrant.memory": 1,

@@ -5,7 +5,7 @@ description: "Which memory scope each agent uses, and why the default stays proj
 
 # Agent Memory Scopes
 
-Every agent's `memory:` frontmatter value sets where its persistent notes live. This page lists the value each agent carries today and why the default is `project`. The split is **23 project, 5 local, 1 none**.
+Every agent's `memory:` frontmatter value sets where its persistent notes live. This page lists the value each agent carries today and why the default is `project`. The split is **23 project, 5 local, 1 none, 1 unset**.
 
 ## The scopes Claude Code defines
 
@@ -15,7 +15,7 @@ Every agent's `memory:` frontmatter value sets where its persistent notes live. 
 | `project` | `.claude/agent-memory/<agent>/` | the knowledge is project-specific and shareable via version control |
 | `local` | `.claude/agent-memory-local/<agent>/` | the knowledge is project-specific but must not be checked into version control |
 
-Source: the [Claude Code sub-agents documentation](https://code.claude.com/docs/en/sub-agents). `none` is not one of the three documented values; `expect-agent` carries it as a deliberate "no persistent notes" marker.
+Source: the [Claude Code sub-agents documentation](https://code.claude.com/docs/en/sub-agents). `none` is not one of the three documented values; `expect-agent` carries it as a deliberate "no persistent notes" marker. `review-reader` leaves the field unset, so it keeps no notes and stays limited to its Read, Grep and Glob tools.
 
 ## Why the default stays `project`
 
@@ -51,6 +51,7 @@ The table below is checked against the `memory:` line of each `src/agents/*.md` 
 | `product-strategist` | `local` |
 | `python-performance-engineer` | `project` |
 | `release-engineer` | `project` |
+| `review-reader` | `unset` |
 | `security-auditor` | `local` |
 | `system-design-reviewer` | `project` |
 | `test-generator` | `project` |

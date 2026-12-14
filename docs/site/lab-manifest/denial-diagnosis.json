@@ -1,0 +1,12 @@
+{
+  "slug": "denial-diagnosis",
+  "source": "docs/fix--denial-diagnosis/index.html",
+  "title": "What blocked it?",
+  "description": "Choose a blocked merge or a denied tool call and trace the evidence before naming a cause.",
+  "tags": [
+    "ci",
+    "doctor",
+    "permissions"
+  ],
+  "date": "2026-12-14"
+}

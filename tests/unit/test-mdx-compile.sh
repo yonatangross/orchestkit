@@ -60,7 +60,7 @@ if [[ ! -d "$DOCS_SITE/node_modules/@mdx-js/mdx" ]]; then
   echo "  ${YELLOW}⚠${NC} @mdx-js/mdx not in docs/site/node_modules — installing"
   INSTALL_LOG=$(mktemp "${TMPDIR:-/tmp}/ork.XXXXXX")
   trap 'rm -f "$INSTALL_LOG"' EXIT
-  if ! bash "$DOCS_SITE/scripts/install-deps.sh" >"$INSTALL_LOG" 2>&1; then
+  if ! ORK_DOCS_LOCAL=1 bash "$DOCS_SITE/scripts/install-deps.sh" >"$INSTALL_LOG" 2>&1; then
     echo "  ── install output (last 40 lines) ──"
     tail -40 "$INSTALL_LOG"
     fail "docs/site install failed (docs/site/scripts/install-deps.sh)"

@@ -425,7 +425,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "ci-debug",
     "description": "Diagnoses one failing CI run or PR check against an 11-pattern playbook and proposes the exact fix, never applying it unasked. Use when a GitHub Actions job failed; sweep mode covers all red PRs. Not for app test failures.",
     "version": "0.2.0",
-    "sha256": "12c4f7798fe846804463bb608388a04ddb436253978a20e3e97051e0db65cc50",
+    "sha256": "9bafee83cbd5ec2590be83d71f556b92f90b3761a05a2f93ede970dac2943b04",
     "author": "OrchestKit",
     "tags": [
       "ci",
@@ -659,7 +659,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "create-pr",
     "description": "Opens a PR after pre-flight checks (tests, lint, types, security) with a conventional title and body. Use only when asked for this skill; an everyday gh pr create stays plain tooling.",
     "version": "2.7.0",
-    "sha256": "8fb287879291b8cad691fb30853736143e903e631035f242902c308b5860aec4",
+    "sha256": "8157f4bdabcf96a1260c43a12162b003f2111616d47a10608bb1e06c4223aade",
     "author": "OrchestKit",
     "tags": [
       "git",
@@ -934,7 +934,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "doctor",
     "description": "Diagnoses OrchestKit and project health: manifests, hooks, skills, agents, MCP servers, CC version and permissions. Use for doctor checks or pre-release health. Not CC's built-in /doctor.",
     "version": "3.3.0",
-    "sha256": "60b403a2c7af54c6c3979a88789f6c848aa9c638a49b4d5e1dfb2fc9abd86ee3",
+    "sha256": "349aeac2838e87f23d32418c07bbfc562ef42d8176f2ef9f7582fd53ae0de279",
     "author": "OrchestKit",
     "tags": [
       "health-check",
@@ -982,6 +982,7 @@ export const SKILLS: Record<string, SkillMeta> = {
       "scripts": [
         "check-agent-browser-version.sh",
         "check-agent-memory.sh",
+        "check-denials.py",
         "check-mcp-pinning.sh",
         "check-operator-permissions.cjs",
         "check-operator-permissions.sh",
@@ -1418,7 +1419,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "paired-probe",
     "description": "Refuses a verdict a check did not earn: runs it with the fault present and absent and blocks when both agree. Use before reporting any status, audit or nothing-found result.",
     "version": "1.0.0",
-    "sha256": "e2019a12bd215436561e11707db909896f316f8a33b45258c1f08113760e02cf",
+    "sha256": "b1a3ffb0c6d6338c891febf7927eaa850472ef6de4f0bd6b74ee7f2c415c3613",
     "author": "yonatangross",
     "tags": [
       "verification",
@@ -1493,7 +1494,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "review-pr",
     "description": "Reviews a PR, branch or diff range with parallel agents (quality, security, tests, architecture, performance) and gives an approve or request-changes verdict. Use before merging. Not for design scores (use assess).",
     "version": "1.9.0",
-    "sha256": "566f8cc20dc9447009f0e120e5d34f97c698ed0964e3e5a06839618a9cacb862",
+    "sha256": "889348ee5ac54909a05f75f2cbf0a0a6dc6da7eb0714cf09d83f19723c891dba",
     "author": "OrchestKit",
     "tags": [
       "code-review",
@@ -1505,7 +1506,6 @@ export const SKILLS: Record<string, SkillMeta> = {
     "userInvocable": true,
     "context": "fork",
     "allowedTools": [
-      "SendMessage",
       "AskUserQuestion",
       "Bash",
       "Read",
@@ -1513,7 +1513,6 @@ export const SKILLS: Record<string, SkillMeta> = {
       "Edit",
       "Grep",
       "Glob",
-      "Agent",
       "Workflow",
       "TaskCreate",
       "TaskUpdate",
@@ -1536,10 +1535,9 @@ export const SKILLS: Record<string, SkillMeta> = {
         "claude-code.md",
         "cross-model-output.schema.json",
         "cross-model-refuter.md",
+        "gh-read-wrapper.md",
         "git-read-wrapper.md",
         "memory-persistence.md",
-        "orchestration-mode-selection.md",
-        "progressive-and-partial-results.md",
         "review-report-template.md",
         "review-template.md",
         "rule-check-mode.md",
@@ -1548,9 +1546,12 @@ export const SKILLS: Record<string, SkillMeta> = {
       ],
       "scripts": [
         "collect-rules.mjs",
+        "gh-read.mjs",
         "git-read.mjs",
         "post-review.mjs",
         "resolve-target.sh",
+        "review-clean.sh",
+        "stage-input.mjs",
         "verdict_writeback.py"
       ]
     },

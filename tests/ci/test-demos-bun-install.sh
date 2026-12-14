@@ -78,8 +78,9 @@ for path in sorted(paths):
             if not NPM.search(run):
                 continue
             where = str(step.get("working-directory") or default_dir(job) or default_dir(doc))
+            # Deliberately check the whole step without parsing shell commands.
             if "orchestkit-demos" in where or "orchestkit-demos" in run:
-                bad.append(f"{rel}: {job_id} runs npm ci or install in orchestkit-demos")
+                bad.append(f"{rel}: {job_id}: a step that names orchestkit-demos may not contain an npm install. Put a root npm install in its own step.")
 
 deps = yaml.safe_load(read(".github/dependabot.yml"))
 for u in deps["updates"]:
