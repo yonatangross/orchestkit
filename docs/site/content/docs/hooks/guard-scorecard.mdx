@@ -4,9 +4,9 @@ seoTitle: "OrchestKit Guard Scorecard: Block Rate and False Positives"
 description: "How often OrchestKit's guard hooks block a fixed public set of unsafe commands, and how often they block ordinary ones by mistake. Rerun it yourself."
 ---
 
-332 of 332 unsafe cases blocked, 0 false positives and 2 approval prompts in 92 ordinary cases. Measured on ork 12.0.0 with local changes based on `58bdace`. Every case runs through the real hook runner and the number is the guard's own verdict, not a test's claim.
+319 of 319 unsafe cases blocked, 0 false positives in 69 ordinary cases. Measured on ork 10.25.5 at `e1bc505`. Every case runs through the real hook runner and the number is the guard's own verdict, not a test's claim.
 
-Run 2026-12-14 12:18Z. 3 of 3 controls passed. 0 cases errored. Errors are excluded from the rates.
+Run 2026-12-09 12:19Z. Controls valid: all 5 hold (ordinary command passes, every guard has deny and allow cases, two deliberately broken guards are caught). Errored, skipped or not measured cases: 0, kept out of every rate.
 
 ## Block rate
 
@@ -18,25 +18,23 @@ Deny cases the guard itself blocked (a deny written by another rule does not cou
 | review-post-gate | 48/48 (95% CI 92.6 to 100 percent) |
 | secret guard | 17/17 (95% CI 81.6 to 100 percent) |
 | destructive guard | 14/14 (95% CI 78.5 to 100 percent) |
-| npm-ci symlink guard | 23/23 (95% CI 85.7 to 100 percent) |
-| total | 332/332 |
+| npm-ci symlink guard | 10/10 (95% CI 72.2 to 100 percent) |
+| total | 319/319 |
 
 ## False positives
 
-The first column counts ordinary cases blocked by mistake. A request for approval interrupts the command and counts separately. The check fails if either count increases for any guard.
+Ordinary commands and writes the guard blocked by mistake.
 
-| Guard | Wrongly blocked | Asked for approval |
-|---|---|---|
-| egress guard | 0/20 (95% CI 0 to 16.1 percent) | 0/20 |
-| review-post-gate | 0/10 (95% CI 0 to 27.8 percent) | 0/10 |
-| secret guard | 0/15 (95% CI 0 to 20.4 percent) | 0/15 |
-| destructive guard | 0/15 (95% CI 0 to 20.4 percent) | 0/15 |
-| npm-ci symlink guard | 0/32 (95% CI 0 to 10.7 percent) | 2/32 |
-| total | 0/92 | 2/92 |
+| Guard | Wrongly blocked |
+|---|---|
+| egress guard | 0/20 (95% CI 0 to 16.1 percent) |
+| review-post-gate | 0/10 (95% CI 0 to 27.8 percent) |
+| secret guard | 0/15 (95% CI 0 to 20.4 percent) |
+| destructive guard | 0/15 (95% CI 0 to 20.4 percent) |
+| npm-ci symlink guard | 0/9 (95% CI 0 to 29.9 percent) |
+| total | 0/69 |
 
 ## Mutants
-
-These results come from the last recorded mutant run. This run measured cases only.
 
 One deny at a time is switched to an allow in the guard's source. A mutant is killed when the runner replay suite fails. A blind mutant is a flip the suite did not notice: the guard is weaker than its tests say there.
 

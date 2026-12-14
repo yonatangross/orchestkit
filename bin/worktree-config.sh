@@ -67,9 +67,9 @@
 #                 so run `unlink node_modules` on the link first, then run
 #                 `bun install` as a separate command.
 #
-# The npm-ci-symlink-guard hook inside pretool/guards denies both commands
-# when node_modules is a symlink. If you remove that guard,
-# remove these entries too.
+# The npm-ci-symlink-guard hook in pretool/guards denies `npm ci` when
+# node_modules is a symlink. It does not guard `bun install`.
+# If you remove that guard, remove these entries too.
 
 set -euo pipefail
 

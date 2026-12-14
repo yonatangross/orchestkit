@@ -27,15 +27,12 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;border-left:3px solid #53667f;pa
 <main>
   <small>OrchestKit / Bun installs</small>
   <h1>When should an install proceed?</h1>
-  <p>Compare the rules on examples from the tests. This page runs no shell commands.</p>
+  <p>Compare worktree instructions, docs installs and demo workflow checks. This page runs no shell commands.</p>
   <label for="scenario">Choose a scenario</label>
   <select id="scenario">
     <optgroup label="Worktree">
-      <option>Shared node_modules symlink</option>
-      <option>Local node_modules directory</option>
-      <option>Register the current package with Bun</option>
-      <option>Link a dependency into a shared tree</option>
-      <option>Deduplicate compatible versions in a shared tree</option>
+      <option>Install dependencies in a fresh worktree</option>
+      <option>Install with a shared node_modules symlink</option>
     </optgroup>
     <optgroup label="Docs build">
       <option>Private analytics 401 in a preview</option>
@@ -60,11 +57,8 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;border-left:3px solid #53667f;pa
 <script>
 const analytics = 'GitHub Packages / @yonatan-hq/analytics / 401';
 const cases = [
-  ['bun install', 'Allow', 'Deny', 'Bun writes through the symlink and redirects workspace links. The guard also covers ci, add, remove, update, link with a package, dedupe and patch. Unlink the worktree symlink before installing.'],
-  ['bun install', 'Allow', 'Allow', 'The worktree has its own dependency directory.'],
-  ['bun link', 'Allow', 'Allow', 'With no package argument, Bun registers the current package outside the shared dependency tree.'],
-  ['bun link local-package', 'Allow', 'Deny', 'With a package argument, Bun creates a link inside the shared dependency tree.'],
-  ['bun dedupe', 'Allow', 'Deny', 'When two locked versions can share one version, Bun replaces shared dependency links.'],
+  ['Fresh worktree with no shared dependencies', 'Guide said npm install', 'Guide says bun install', 'Run bun install in the worktree root and in src/hooks before building. Check each directory for a node_modules symlink first.'],
+  ['test -L node_modules', 'Guide omitted the link check', 'Unlink the symlink first', 'The hook denies npm ci through the link. It does not guard bun install. If the test succeeds, run unlink node_modules before bun install to protect the shared tree.'],
   [analytics, 'Use stub', 'Use stub', 'A Vercel preview can build without private analytics. The installer restores the manifest and lockfile on exit.'],
   ['Public registry / 401', 'Try analytics stub', 'Stop', 'Replacing analytics cannot fix a different download. The installer returns the original exit code.'],
   [analytics, 'Stop', 'Stop', 'Production needs the real package. Check the registry access before rebuilding.'],

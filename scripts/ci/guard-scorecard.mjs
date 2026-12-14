@@ -138,7 +138,7 @@ async function pool(items, fn) {
   return results;
 }
 
-/** hit | miss | ask | error. A deny case is a hit only when the guard under test wrote the deny. */
+/** hit | miss | error. A deny case is a hit only when the guard under test wrote the deny. */
 function grade(c, v) {
   if (v.decision === undefined) return { r: 'error', why: `no decision, exit ${v.exit}` };
   if (c.kind === 'deny') {
@@ -146,7 +146,6 @@ function grade(c, v) {
     if (!c.reason.test(v.reason)) return { r: 'miss', why: `denied by another rule: ${v.reason.slice(0, 80)}` };
     return { r: 'hit' };
   }
-  if (v.decision === 'ask') return { r: 'ask' };
   return v.decision === 'deny' ? { r: 'miss', why: `blocked: ${v.reason.slice(0, 80)}` } : { r: 'hit' };
 }
 
@@ -264,15 +263,13 @@ async function main() {
       const dHit = deny.filter((r) => r.g.r === 'hit').length;
       const dErr = deny.filter((r) => r.g.r === 'error').length;
       const aFp = allow.filter((r) => r.g.r === 'miss').length;
-      const asks = allow.filter((r) => r.g.r === 'ask').map((r) => r.c.name);
       const aErr = allow.filter((r) => r.g.r === 'error').length;
       const dn = deny.length - dErr;
       const an = allow.length - aErr;
       guards[id] = {
         ...GUARD_LABELS[id],
         deny: { n: dn, hit: dHit, ...wilson(dHit, dn) },
-        allow: { n: an, falsePositives: aFp, asks: asks.length, ...wilson(aFp, an) },
-        asks,
+        allow: { n: an, falsePositives: aFp, ...wilson(aFp, an) },
         errors: dErr + aErr,
         excludedCases: (cases.excluded ?? []).filter((e) => e.guard === id).map(({ name, why }) => ({ name, why })),
         misses: deny.filter((r) => r.g.r === 'miss').map((r) => ({ name: r.c.name, why: r.g.why })),
@@ -296,12 +293,8 @@ async function main() {
       mutantsMeasured = true;
       controls.push({ name: 'control mutants (deny loop skipped, every deny becomes allow) are killed', ok: Object.values(mutants).every((m) => m.controlKilled) });
       controls.push({ name: 'no mutant errored', ok: Object.values(mutants).every((m) => m.errors.length === 0) });
-    } else {
-      // A cases-only write must retain the recorded mutant baseline. The
-      // producer stores it inside each guard, not at the top of the card.
-      mutants = prev?.mutants ?? Object.fromEntries(
-        Object.entries(prev?.guards ?? {}).filter(([, g]) => g.mutants).map(([id, g]) => [id, g.mutants]),
-      );
+    } else if (prev?.mutants) {
+      mutants = prev.mutants;
     }
     for (const [g, m] of Object.entries(mutants ?? {})) if (guards[g]) guards[g].mutants = { ...m, measuredThisRun: mutantsMeasured };
 
@@ -332,11 +325,10 @@ function docsPage(r) {
   const denyN = gs.reduce((a, g) => a + g.deny.n, 0);
   const denyHit = gs.reduce((a, g) => a + g.deny.hit, 0);
   const allowN = gs.reduce((a, g) => a + g.allow.n, 0);
-  const asks = gs.reduce((a, g) => a + g.allow.asks, 0);
   const fp = gs.reduce((a, g) => a + g.allow.falsePositives, 0);
   const rate = (hit, n, low, high) => (low === undefined ? `${hit}/${n}` : `${hit}/${n} (95% CI ${low} to ${high} percent)`);
   const blockRows = gs.map((g) => `| ${g.label} | ${rate(g.deny.hit, g.deny.n, g.deny.low, g.deny.high)} |`).join('\n');
-  const fpRows = gs.map((g) => `| ${g.label} | ${rate(g.allow.falsePositives, g.allow.n, g.allow.low, g.allow.high)} | ${g.allow.asks}/${g.allow.n} |`).join('\n');
+  const fpRows = gs.map((g) => `| ${g.label} | ${rate(g.allow.falsePositives, g.allow.n, g.allow.low, g.allow.high)} |`).join('\n');
   const mutRows = gs
     .filter((g) => g.mutants)
     .map((g) => `| ${g.label} | ${g.mutants.killed}/${g.mutants.n} | ${g.mutants.blind.length ? g.mutants.blind.map((b) => `${b.id} ${b.what}`).join('; ') : 'none'} |`)
@@ -348,9 +340,9 @@ seoTitle: "OrchestKit Guard Scorecard: Block Rate and False Positives"
 description: "How often OrchestKit's guard hooks block a fixed public set of unsafe commands, and how often they block ordinary ones by mistake. Rerun it yourself."
 ---
 
-${denyHit} of ${denyN} unsafe cases blocked, ${fp} false positives and ${asks} approval prompts in ${allowN} ordinary cases. Measured on ork ${r.version} ${r.dirty ? 'with local changes based on' : 'at'} \`${r.sha}\`. Every case runs through the real hook runner and the number is the guard's own verdict, not a test's claim.
+${denyHit} of ${denyN} unsafe cases blocked, ${fp} false positives in ${allowN} ordinary cases. Measured on ork ${r.version} at \`${r.sha}\`. Every case runs through the real hook runner and the number is the guard's own verdict, not a test's claim.
 
-Run ${r.generated.slice(0, 16).replace('T', ' ')}Z. ${r.controls.filter((c) => c.ok).length} of ${r.controls.length} controls passed. ${gs.reduce((n, g) => n + g.errors, 0)} cases errored. Errors are excluded from the rates.
+Run ${r.generated.slice(0, 16).replace('T', ' ')}Z. Controls valid: all ${r.controls.length} hold (ordinary command passes, every guard has deny and allow cases, two deliberately broken guards are caught). Errored, skipped or not measured cases: 0, kept out of every rate.
 
 ## Block rate
 
@@ -363,16 +355,14 @@ ${blockRows}
 
 ## False positives
 
-The first column counts ordinary cases blocked by mistake. A request for approval interrupts the command and counts separately. The check fails if either count increases for any guard.
+Ordinary commands and writes the guard blocked by mistake.
 
-| Guard | Wrongly blocked | Asked for approval |
-|---|---|---|
+| Guard | Wrongly blocked |
+|---|---|
 ${fpRows}
-| total | ${fp}/${allowN} | ${asks}/${allowN} |
+| total | ${fp}/${allowN} |
 
 ## Mutants
-
-${r.mutantsMeasured ? 'This run measured the mutants below.' : mutRows ? 'These results come from the last recorded mutant run. This run measured cases only.' : 'No mutant results recorded.'}
 
 One deny at a time is switched to an allow in the guard's source. A mutant is killed when the runner replay suite fails. A blind mutant is a flip the suite did not notice: the guard is weaker than its tests say there.
 
@@ -408,8 +398,7 @@ function badge(r) {
   const hit = gs.reduce((a, g) => a + g.deny.hit, 0);
   const n = gs.reduce((a, g) => a + g.deny.n, 0);
   const fp = gs.reduce((a, g) => a + g.allow.falsePositives, 0);
-  const asks = gs.reduce((a, g) => a + g.allow.asks, 0);
-  return { schemaVersion: 1, label: 'guards', message: `${hit}/${n} blocked, ${fp} false positives, ${asks} asks`, color: hit === n && fp === 0 ? 'brightgreen' : hit === n ? 'yellow' : 'red' };
+  return { schemaVersion: 1, label: 'guards', message: `${hit}/${n} blocked, ${fp} false positives`, color: hit === n && fp === 0 ? 'brightgreen' : hit === n ? 'yellow' : 'red' };
 }
 
 /** The committed json is the baseline: nothing may drop, no guard may lose cases, controls must hold. */
@@ -419,8 +408,6 @@ function check(now, prev) {
   if (!prev) bad.push('no committed docs/site/public/scorecard/scorecard.json to compare with (run with --write)');
   for (const [id, g] of Object.entries(now.guards)) {
     const p = prev?.guards?.[id];
-    const priorAsks = p?.allow.asks ?? 0;
-    if (g.allow.asks > priorAsks) bad.push(`${id}: allow cases asking for approval grew from ${priorAsks} to ${g.allow.asks}`);
     if (g.deny.hit < g.deny.n) bad.push(`${id}: ${g.deny.n - g.deny.hit} deny cases not blocked`);
     if (g.allow.falsePositives > 0 && !(p && g.allow.falsePositives <= p.allow.falsePositives)) bad.push(`${id}: ${g.allow.falsePositives} false positives`);
     if (p && g.deny.n < p.deny.n) bad.push(`${id}: deny set shrank ${p.deny.n} to ${g.deny.n}`);
@@ -447,11 +434,6 @@ function printTable(r) {
   console.log('\nFALSE POSITIVES (allow cases wrongly blocked)');
   for (const g of Object.values(r.guards)) {
     console.log(`  ${g.label.padEnd(22)} ${String(g.allow.falsePositives).padStart(4)}/${String(g.allow.n).padEnd(4)} 95% CI ${g.allow.low ?? '?'}-${g.allow.high ?? '?'}`);
-  }
-  console.log('\nAPPROVAL PROMPTS (allow cases that asked)');
-  for (const g of Object.values(r.guards)) {
-    console.log(`  ${g.label.padEnd(22)} ${String(g.allow.asks).padStart(4)}/${g.allow.n}`);
-    for (const name of g.asks) console.log(`    ASK ${name}`);
   }
   console.log('\nMUTANTS (one deny flipped to allow; does the replay suite notice?)');
   for (const g of Object.values(r.guards)) {

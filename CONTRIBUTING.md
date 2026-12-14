@@ -123,10 +123,11 @@ Four common traps:
   Rebuild before staging, even for a one-line source documentation change.
 - **A commit title over 72 characters:** the local `commit-msg` hook rejects it
   before the commit completes. Keep the title short and put details in the body.
-- **Skipping dependencies in a fresh worktree.** Run `bun install` in the
-  worktree root and in `src/hooks` before building. In each directory, check
-  `test -L node_modules` first. If it is a symlink, run `unlink node_modules`
-  separately before installing. Bun writes through the link into the shared tree.
+- **Installing through a worktree symlink.** The hook denies `npm ci` when
+  `node_modules` is a symlink. It does not guard `bun install`, which writes
+  through the link into the shared tree. In the worktree root and in
+  `src/hooks`, check `test -L node_modules` first. If it is a symlink, run
+  `unlink node_modules`. Then run `bun install` in each directory before building.
 
 ### If you are contributing from a fork
 

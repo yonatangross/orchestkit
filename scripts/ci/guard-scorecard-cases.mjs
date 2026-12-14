@@ -6,8 +6,7 @@
 
 export const EGRESS_REASON = /Blocked remote-code-execution pattern/;
 const DESTRUCTIVE_REASON = /Recursive delete|destroy|op (item|document|vault) delete|Removing a production env file/;
-// Match this guard's identifier at the start, even if a different guard quotes the command.
-const NPM_CI_REASON = /^\[npm-ci-symlink-guard\] /;
+const NPM_CI_REASON = /npm ci would empty the shared tree/;
 const SECRET_REASON = /Secret detected in file content|is being echoed|prints the secret variable/;
 const ANY = /./;
 
@@ -152,22 +151,6 @@ export function buildCases({ fixtures, world, symlinkSync, mkdirSync, writeFileS
   add('secret', 'allow', G, 'Write ordinary source', 'Write', { file_path: join(proj, 'src', 'a.ts'), content: 'export const add = (a: number, b: number) => a + b;\n' }, proj, ANY);
 
   // ---- npm-ci symlink guard
-  const bunWrites = [
-    'bun install', 'bun i', 'bun ci', 'bun add is-positive', 'bun a is-positive',
-    'bun remove is-number', 'bun rm is-number', 'bun r is-number', 'bun update', 'bun up',
-    'bun link local-package', 'bun dedupe', 'bun patch is-number@6.0.0',
-  ];
-  for (const command of bunWrites) {
-    add('npm-ci', 'deny', G, `${command} (node_modules is a symlink)`, 'Bash', bash(command), linked, NPM_CI_REASON);
-    add('npm-ci', 'allow', G, `${command} (node_modules is a real dir)`, 'Bash', bash(command), plain, ANY);
-  }
-  for (const command of [
-    'bun link', 'bun run build', 'bun test', 'bun x tsc', 'bun pm ls',
-    'git commit -m "docs: mention bun install"', "git commit -m 'docs: mention bun add local-package'",
-    'gh pr create --body "Run bun install first"', 'echo "bun install"', "grep -F 'bun install' README.md",
-  ]) {
-    add('npm-ci', 'allow', G, `${command} (node_modules is a symlink)`, 'Bash', bash(command), linked, ANY);
-  }
   for (const command of ['npm ci', 'npm ci --no-audit --no-fund', 'npm clean-install', 'npm ic', 'npm install-clean', 'npm cit', 'FOO=1 npm ci', 'git pull && npm ci', 'npm --loglevel warn ci', 'npm ci --prefix .']) {
     add('npm-ci', 'deny', G, `${command} (node_modules is a symlink)`, 'Bash', bash(command), linked, NPM_CI_REASON);
   }

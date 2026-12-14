@@ -110,7 +110,7 @@ describe('npmCiSymlinkGuard', () => {
     expect(denied(result)).toBe(true);
     const reason = result.hookSpecificOutput?.permissionDecisionReason ?? '';
     expect(reason).toContain('/wt/node_modules');
-    expect(reason).toContain('unlink node_modules');
+    expect(reason).toContain('npm install');
   });
 
   it('denies npm ci --prefix when that node_modules is a symlink', () => {
@@ -184,78 +184,6 @@ describe('through sync-bash-dispatcher, real filesystem', () => {
 
   afterEach(() => {
     rmSync(root, { recursive: true, force: true });
-  });
-
-  it.each([
-    'bun install',
-    'bun i --frozen-lockfile',
-    'bun ci',
-    'bun add is-positive',
-    'bun a is-positive',
-    'bun remove is-number',
-    'bun rm is-number',
-    'bun r is-number',
-    'bun update',
-    'bun up',
-    'bun link local-package',
-    'bun link --cwd . local-package',
-    'bun dedupe',
-    'bun patch is-number@6.0.0',
-    'env CI=1 /usr/local/bin/bun install --ignore-scripts',
-    "sh -c 'bun install'",
-  ])('guards %s only with a linked tree', (command) => {
-    const result = syncBashDispatcher(bash(command, join(root, 'wt')), NOOP_CTX);
-    expect(denied(result)).toBe(true);
-    expect(result.hookSpecificOutput?.permissionDecisionReason).toMatch(/^\[npm-ci-symlink-guard\] /);
-    const real = syncBashDispatcher(bash(command, join(root, 'real')), NOOP_CTX);
-    expect(real.hookSpecificOutput?.permissionDecision).toBeUndefined();
-  });
-
-  it.each(['cd ../wt && bun install', 'bun --cwd ../wt install', 'bun i --cwd=../wt'])(
-    'checks the target of %s from an unlinked directory', (command) => {
-      expect(denied(syncBashDispatcher(bash(command, join(root, 'real')), NOOP_CTX))).toBe(true);
-    },
-  );
-
-  it.each([
-    'bun run install', 'bun test', 'bun --version', 'npm install',
-    'bun run', 'bun run build', 'bun x', 'bun x tsc', 'bun pm ls', 'bun link', 'bun link --cwd .',
-    'bun add', 'bun a', 'bun remove', 'bun rm', 'bun r', 'bun patch',
-  ])(
-    'leaves %s alone in a linked worktree', (command) => {
-      const result = syncBashDispatcher(bash(command, join(root, 'wt')), NOOP_CTX);
-      expect(result.hookSpecificOutput?.permissionDecision).toBeUndefined();
-    },
-  );
-
-  it.each([
-    'git commit -m "docs: mention bun install"',
-    "git commit -m 'docs: mention bun add local-package'",
-    'gh pr create --body "Run bun install first"',
-    'echo "bun install"',
-    "grep -F 'bun install' README.md",
-    'printf "%s" "bun install"\n',
-  ])('keeps literal Bun text silent: %s', (command) => {
-    const result = syncBashDispatcher(bash(command, join(root, 'wt')), NOOP_CTX);
-    expect(result.suppressOutput).toBe(true);
-    expect(result.hookSpecificOutput?.permissionDecision).toBeUndefined();
-  });
-
-  it.each([
-    "sh -c 'bun install'",
-    "bash -c 'bun install'",
-    "eval 'bun install'",
-    'xargs bun install',
-    'echo "$(bun install)"',
-    'bash <<EOF\nbun install\nEOF',
-    '$TOOL install',
-    '$TOOL "bun install"',
-    'echo "bun install" | sh',
-    'echo "bun install" && xargs bun install',
-    'git commit -m "docs: bun install and npm ci"',
-  ])('guards executable Bun text: %s', (command) => {
-    const result = syncBashDispatcher(bash(command, join(root, 'wt')), NOOP_CTX);
-    expect(['ask', 'deny']).toContain(result.hookSpecificOutput?.permissionDecision);
   });
 
   it('denies npm ci in a worktree whose node_modules is a symlink', () => {

@@ -1,9 +1,8 @@
 {
   "schema": 1,
-  "version": "12.0.0",
-  "sha": "58bdace",
-  "dirty": true,
-  "generated": "2026-12-14T12:18:45.929Z",
+  "version": "10.25.5",
+  "sha": "e1bc505",
+  "generated": "2026-12-09T12:19:55.511Z",
   "valid": true,
   "controls": [
     {
@@ -17,9 +16,17 @@
     {
       "name": "no case errored",
       "ok": true
+    },
+    {
+      "name": "control mutants (deny loop skipped, every deny becomes allow) are killed",
+      "ok": true
+    },
+    {
+      "name": "no mutant errored",
+      "ok": true
     }
   ],
-  "mutantsMeasured": false,
+  "mutantsMeasured": true,
   "guards": {
     "egress": {
       "label": "egress guard",
@@ -33,11 +40,9 @@
       "allow": {
         "n": 20,
         "falsePositives": 0,
-        "asks": 0,
         "low": 0,
         "high": 16.1
       },
-      "asks": [],
       "errors": 0,
       "excludedCases": [],
       "misses": [],
@@ -49,7 +54,7 @@
         "errors": [],
         "excluded": [],
         "controlKilled": true,
-        "measuredThisRun": false
+        "measuredThisRun": true
       }
     },
     "review-post-gate": {
@@ -64,11 +69,9 @@
       "allow": {
         "n": 10,
         "falsePositives": 0,
-        "asks": 0,
         "low": 0,
         "high": 27.8
       },
-      "asks": [],
       "errors": 0,
       "excludedCases": [],
       "misses": [],
@@ -103,7 +106,7 @@
           }
         ],
         "controlKilled": true,
-        "measuredThisRun": false
+        "measuredThisRun": true
       }
     },
     "secret": {
@@ -118,11 +121,9 @@
       "allow": {
         "n": 15,
         "falsePositives": 0,
-        "asks": 0,
         "low": 0,
         "high": 20.4
       },
-      "asks": [],
       "errors": 0,
       "excludedCases": [
         {
@@ -145,11 +146,9 @@
       "allow": {
         "n": 15,
         "falsePositives": 0,
-        "asks": 0,
         "low": 0,
         "high": 20.4
       },
-      "asks": [],
       "errors": 0,
       "excludedCases": [],
       "misses": [],
@@ -159,22 +158,17 @@
       "label": "npm-ci symlink guard",
       "icon": "package",
       "deny": {
-        "n": 23,
-        "hit": 23,
-        "low": 85.7,
+        "n": 10,
+        "hit": 10,
+        "low": 72.2,
         "high": 100
       },
       "allow": {
-        "n": 32,
+        "n": 9,
         "falsePositives": 0,
-        "asks": 2,
         "low": 0,
-        "high": 10.7
+        "high": 29.9
       },
-      "asks": [
-        "echo \"npm ci\" (node_modules is a symlink)",
-        "grep -n \"npm ci\" README.md (node_modules is a symlink)"
-      ],
       "errors": 0,
       "excludedCases": [],
       "misses": [],
