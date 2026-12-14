@@ -71,7 +71,7 @@ const config = {
 		},
 		{
 			source: "/.well-known/ard.json",
-			destination: "/api/well-known/ai-catalog",
+			destination: "/api/well-known/ard",
 		},
 		{
 			// did:web DID document — resolves the host identity the ARD catalog
