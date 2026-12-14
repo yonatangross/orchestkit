@@ -41,7 +41,7 @@ printf '%s\n' '#!/usr/bin/env bash' \
   'printf "%s\n" "$@" > "$f.args"' \
   'env | sort > "$f.env"' \
   'if [ -n "${GH_CONFIG_DIR:-}" ] && [ -d "$GH_CONFIG_DIR" ]; then ls -A "$GH_CONFIG_DIR" > "$f.cfg"; else echo "NO-DIR" > "$f.cfg"; fi' \
-  'if [ "$*" = "pr view --json number" ]; then echo "{\"number\":77}"; elif [ "$1 $2" = "pr diff" ]; then if [ -f "'"$TMP"'/diff.exit" ]; then echo "broken"; exit "$(cat "'"$TMP"'/diff.exit")"; fi; echo "diff --git a/x b/x"; elif [ "$1 $2" = "pr checks" ]; then printf "build\tfail\t1m\n"; exit "$(cat "'"$TMP"'/checks.exit" 2>/dev/null || echo 0)"; elif [ "$1 $2" = "run view" ]; then echo "ERROR scanner found a problem"; else echo "fake gh ok"; fi' > "$TMP/bin/gh"
+  'if [ "$*" = "pr view --json number" ]; then echo "{\"number\":77}"; elif [ "$1 $2" = "pr diff" ]; then if [ -f "'"$TMP"'/diff.exit" ]; then echo "broken"; exit "$(cat "'"$TMP"'/diff.exit")"; fi; echo "diff --git a/x b/x"; elif [ "$1 $2" = "pr checks" ]; then printf "build\tfail\t1m\n"; exit "$(cat "'"$TMP"'/checks.exit" 2>/dev/null || echo 0)"; elif [ "$1 $2" = "run view" ]; then echo "ERROR scanner found a problem in run $3"; else echo "fake gh ok"; fi' > "$TMP/bin/gh"
 chmod +x "$TMP/bin/gh"
 
 ambient() {
@@ -100,6 +100,21 @@ if [ -n "$CFG" ] && [ "$CFG" != "$TMP/home/fixture-config/gh" ] && [ "$HOMEV" !=
 else
   fail "read: cfg='$CFG' home='$HOMEV' listing='$(cat "$TMP/calls/call-0.cfg")'"
 fi
+
+for host in github.com github.localhost team.ghe.com github.example.test; do
+  reset
+  ambient GH_HOST="$host" ORK_REVIEW_READ_TOKEN=read-only-token node "$WRAP" pr view 12 >/dev/null
+  case "$host" in
+    github.example.test) key=GH_ENTERPRISE_TOKEN ;;
+    *) key=GH_TOKEN ;;
+  esac
+  if grep -Fxq "GH_HOST=$host" "$ENVF" && grep -Fxq "$key=read-only-token" "$ENVF" &&
+     [ "$(grep -cE '^(GH|GITHUB)(_ENTERPRISE)?_TOKEN=' "$ENVF")" -eq 1 ] && ! grep -q ambient "$ENVF"; then
+    pass "read: $host gets just $key"
+  else
+    fail "read: wrong environment for $host"
+  fi
+done
 
 # refused: writes and unsafe flags never start gh
 reset
@@ -178,11 +193,18 @@ set +e
 OUT="$(ambient ORK_REVIEW_READ_TOKEN=read-only-token CLAUDE_JOB_DIR="$TMP/job" node "$WRAP" run view 99 --log-failed --stage 2>&1)"
 RC=$?
 set -e
-CILOG="$(cd "$TMP/job" && pwd)/review-input/ci-log.txt"
-if [ "$RC" -eq 0 ] && [ "$OUT" = "$CILOG" ] && grep -q 'scanner found a problem' "$CILOG"; then
-  pass "stage: run view --log-failed --stage stages the failed-run log as ci-log.txt"
+CILOG="$OUT"
+LOGDIR="$(cd "$TMP/job" && pwd)/review-input"
+if [ "$RC" -eq 0 ] && [ "$(dirname "$CILOG")" = "$LOGDIR" ] && [[ "${CILOG##*/}" =~ ^ci-log-[a-f0-9-]+[.]txt$ ]] && grep -q 'problem in run 99' "$CILOG"; then
+  pass "stage: run view --log-failed --stage stages a uniquely named failed-run log"
 else
   fail "stage: run view rc=$RC out=$OUT"
+fi
+SECOND="$(ambient ORK_REVIEW_READ_TOKEN=read-only-token CLAUDE_JOB_DIR="$TMP/job" node "$WRAP" run view 100 --log-failed --stage)"
+if [ "$SECOND" != "$CILOG" ] && grep -q 'problem in run 100' "$SECOND" && grep -q 'problem in run 99' "$CILOG"; then
+  pass "stage: two failed runs retain separate logs"
+else
+  fail "stage: second log replaced the first"
 fi
 # a failing pr diff stages nothing: an error is not a diff
 printf '4\n' > "$TMP/diff.exit"

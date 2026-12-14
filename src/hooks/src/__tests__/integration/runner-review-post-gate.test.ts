@@ -249,6 +249,16 @@ describe('review-post-gate through the real runner', { timeout: 280_000 }, () =>
     await expectVerdicts(reads.map((command) => ({ name: command, call: { command, transcript: t }, deny: false })));
   });
 
+  it('blocks cloud launches, alternate shells and unknown tools while preserving reads', async () => {
+    await expectVerdicts([
+      { name: 'cloud create', call: { tool: 'RemoteTrigger', toolInput: { action: 'create' } }, deny: true, reason: /RemoteTrigger/ },
+      { name: 'cloud run', call: { tool: 'RemoteTrigger', toolInput: { action: 'run' } }, deny: true, reason: /RemoteTrigger/ },
+      { name: 'PowerShell', call: { tool: 'PowerShell', toolInput: { command: 'ls' } }, deny: true },
+      { name: 'unknown tool', call: { tool: 'FutureTool', toolInput: {} }, deny: true },
+      { name: 'Read', call: { tool: 'Read', toolInput: { file_path: 'README.md' } }, deny: false },
+    ]);
+  });
+
   it('checks the runner environment before reading or starting a review workflow', async () => {
     const t = transcript([typed('4668')]);
     const workflow = { tool: 'Workflow', toolInput: { name: 'ork:review-fanout' }, transcript: t };
@@ -359,7 +369,7 @@ describe('review-post-gate through the real runner', { timeout: 280_000 }, () =>
     await expectVerdicts(s);
   });
 
-  it('denies every MCP tool except the memory server, and leaves tools it does not govern alone', async () => {
+  it('checks MCP permissions, file reads and missing commands', async () => {
     const t = transcript([typed('4668 --post --post-verdict')]);
     const s: Scenario[] = [
       { name: 'mcp github', call: { tool: 'mcp__github__create_issue', toolInput: {}, transcript: t }, deny: true },

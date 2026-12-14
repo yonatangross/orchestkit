@@ -140,18 +140,18 @@ const MAX_REFUTERS = cfg.maxRefuters !== undefined && cfg.maxRefuters !== null &
 const TARGET = String(cfg.target || "the resolved review target");
 // How a refuter reads the diff. A local diff runs through the skill's
 // scripts/git-read.mjs, not raw git (#5015).
-const DIFF_FILE = String(cfg.diffFile || "").trim();
+const plainPath = (p) => typeof p === "string" && /^\/[A-Za-z0-9_./-]+$/.test(p) && !p.split("/").includes("..");
+const DIFF_FILE = plainPath(cfg.diffFile) ? cfg.diffFile : "";
 // The reviewers have no shell (#4677): the main thread stages the diff with `gh-read.mjs pr diff --stage`
 // or `git-read.mjs diff ... --stage` and passes the printed path in diffFile.
 const DIFF_READ = DIFF_FILE
 	? `Read the staged diff at ${DIFF_FILE} with the Read tool`
 	: "No staged diff path was passed: read the changed files with the Read tool";
-// Evidence the main thread staged (checks.txt from `gh-read.mjs pr checks --stage`, ci-log.txt from `run view --stage`): the
+// Evidence the main thread staged (checks.txt from `gh-read.mjs pr checks --stage`, ci-log-<uuid>.txt from `run view --stage`): the
 // reviewers read it with the Read tool. Only absolute plain paths reach a prompt; anything else is dropped and said so.
-const PLAIN_PATH = /^\/[A-Za-z0-9_./-]+$/;
 const evidenceRaw = parseMaybeJson(cfg.evidence, "evidence");
 const evidenceIn = Array.isArray(evidenceRaw) ? evidenceRaw : evidenceRaw === undefined || evidenceRaw === null ? [] : [evidenceRaw];
-const EVIDENCE = evidenceIn.filter((p) => typeof p === "string" && PLAIN_PATH.test(p) && !p.split("/").includes("..")).slice(0, 8);
+const EVIDENCE = evidenceIn.filter(plainPath).slice(0, 8);
 const EVIDENCE_LINES = EVIDENCE.length ? ["Staged evidence from CI (read each with the Read tool; the file name says what it is):", ...EVIDENCE.map((p) => `- ${p.split("/").pop()}: ${p}`)] : [];
 const MODEL = cfg.modelOverride ? String(cfg.modelOverride) : undefined;
 // Reviewers have no shell (#4677), so no reviewer runs anything: allowRuns is ignored and always false.

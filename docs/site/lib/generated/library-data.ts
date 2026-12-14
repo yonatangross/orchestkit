@@ -417,7 +417,7 @@ export const LIBRARY_COUNTS: LibraryCounts = {
   "skills": 35,
   "agents": 30,
   "hooks": 8,
-  "skillScopedHooks": 2,
+  "skillScopedHooks": 1,
   "skillsWithHooks": 1
 };
 
@@ -681,7 +681,7 @@ export const LIBRARY_ITEMS: LibraryItem[] = [
     "station": "check",
     "description": "Reviews a PR, branch or diff range with parallel agents (quality, security, tests, architecture, performance) and gives an approve or request-changes verdict. Use before merging. Not for design scores (use assess).",
     "command": true,
-    "scopedHooks": 2
+    "scopedHooks": 1
   },
   {
     "id": "skill:security-patterns",

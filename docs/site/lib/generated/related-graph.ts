@@ -743,7 +743,11 @@ export const RELATED_GRAPH: RelatedGraphData = {
     },
     "/docs/reference/skills/review-pr": {
       "title": "Review Pr",
-      "inbound": 6
+      "inbound": 7
+    },
+    "/docs/reference/skills/review-pr/references": {
+      "title": "Review Pr: References",
+      "inbound": 1
     },
     "/docs/reference/skills/security-patterns": {
       "title": "Security Patterns",
@@ -1708,7 +1712,12 @@ export const RELATED_GRAPH: RelatedGraphData = {
     "/docs/reference/skills/page-serve": [],
     "/docs/reference/skills/paired-probe": [],
     "/docs/reference/skills/python-backend": [],
-    "/docs/reference/skills/review-pr": [],
+    "/docs/reference/skills/review-pr": [
+      "/docs/reference/skills/review-pr/references"
+    ],
+    "/docs/reference/skills/review-pr/references": [
+      "/docs/reference/skills/review-pr"
+    ],
     "/docs/reference/skills/security-patterns": [],
     "/docs/reference/skills/setup": [],
     "/docs/reference/skills/testing-unit": [],

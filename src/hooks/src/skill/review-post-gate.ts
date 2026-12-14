@@ -88,8 +88,8 @@
  * a keyring-only login without that file, a git credential helper,
  * SSH keys, ~/.netrc, and a variable that only the Bash tool's shell startup
  * files export (the hook reads the environment of Claude Code's own process).
- * The gate reads command TEXT and matches only Bash, Monitor, Write, Edit,
- * NotebookEdit, MCP, WebFetch, WebSearch and the spawn tools above. It
+ * The wildcard gate sees every parent tool sent to PreToolUse. It checks
+ * command text for Bash and Monitor and denies unrecognized tools. It
  * is not a boundary against a model set on getting around it. #4677 stays open
  * until a spawned reviewer is checked live.
  */
@@ -193,9 +193,13 @@ const REPO_FLAG = /(?:^|\s)(?:-R|--repo)(?:\s|=|$)/;
 // shell hand the script a flag this text never spells (--post-ver''dict,
 // --post-verd*) or set a variable (TMPDIR, GH_REPO).
 const PLAIN_CALL = /^[A-Za-z0-9_\-./: ]+$/;
-// The one MCP server review-pr uses; every other MCP tool may hold its own
-// GitHub token (a GitHub MCP server), so it is denied while the skill runs.
-const MCP_ALLOWED = /^mcp__memory__/;
+// The wildcard hook sees tool names added after this version too. Only these
+// parent tools need no further input checks. Discovery never grants execution.
+const REVIEW_TOOLS = new Set([
+  'Read', 'Grep', 'Glob', 'AskUserQuestion', 'ToolSearch',
+  'TaskCreate', 'TaskGet', 'TaskList', 'TaskUpdate', 'TaskStop',
+  'mcp__memory__search_nodes', 'mcp__memory__create_entities', 'mcp__memory__add_observations',
+]);
 
 /** gh read verbs, by subcommand. Anything else is a write or unknown: denied. */
 const GH_READ: Record<string, readonly string[]> = {
@@ -925,7 +929,7 @@ function spawnDenyReason(tool: string, rawInput: unknown, root: string): string 
 }
 
 const CREDENTIAL_DENY = (why: string, root: string): string =>
-  `review-pr does not run in a session that holds a gh credential (${why}): every reviewer and script it starts would inherit it. Restart the session with none${root ? `: \`bash ${root}/${REVIEW_CLEAN_REL}\` (it reads ORK_REVIEW_READ_TOKEN, or the op:// ref in ORK_REVIEW_READ_TOKEN_REF through the helper in ORK_OP_READ)` : ''}, which is the same as \`GH_CONFIG_DIR="$(mktemp -d)" env -u GH_TOKEN -u GITHUB_TOKEN -u GH_ENTERPRISE_TOKEN -u GITHUB_ENTERPRISE_TOKEN claude\`. Reads then use ORK_REVIEW_READ_TOKEN through gh-read.mjs, and posting (--post) uses your login only inside post-review.mjs.`;
+  `review-pr refuses this call because the session holds a gh credential (${why}). Set ORK_REVIEW_READ_TOKEN or ORK_REVIEW_READ_TOKEN_REF and restart with \`bash "${root || '/path/to/ork'}/${REVIEW_CLEAN_REL}"\`. The launcher clears ambient tokens and isolates GH_CONFIG_DIR. The original login is for opt-in posting only.`;
 
 export interface ReviewPostGateDeps {
   readOptIn: (transcriptPath: string | undefined, toolUseId: string | undefined) => OptIn;
@@ -1375,12 +1379,13 @@ function gate(input: HookInput, ctx: HookContext, deps: ReviewPostGateDeps): Hoo
     }
     return writeAllowed(fp, input.cwd ?? '', deps) ? outputSilentSuccess() : deny(ctx, input, WRITE_DENY);
   }
-  if (typeof input.tool_name === 'string' && input.tool_name.startsWith('mcp__')) {
-    if (MCP_ALLOWED.test(input.tool_name)) return outputSilentSuccess();
+  const name = input.tool_name ?? '';
+  if (REVIEW_TOOLS.has(name)) return outputSilentSuccess();
+  if (name.startsWith('mcp__')) {
     return deny(
       ctx,
       input,
-      `review-pr may not call ${input.tool_name}: an MCP server can hold its own GitHub token. Only the memory server runs while the skill runs.`,
+      `review-pr may not call ${input.tool_name}: an MCP server can hold its own GitHub token. Only search_nodes, create_entities and add_observations on the memory server may run.`,
     );
   }
   // PR text is untrusted input: a fetched page can carry instructions and a request is an exfiltration channel, and the
@@ -1388,9 +1393,11 @@ function gate(input: HookInput, ctx: HookContext, deps: ReviewPostGateDeps): Hoo
   if (input.tool_name === 'WebFetch' || input.tool_name === 'WebSearch') {
     return deny(ctx, input, `review-pr does not run ${input.tool_name}: PR text is untrusted input, so a fetched or searched page can carry instructions and a request can leak what was read. Review from the staged files, the repo and CI evidence only.`);
   }
-  // A reviewer the skill spawns inherits the session environment and runs Bash
-  // calls this gate never sees (agent frontmatter hooks are ignored, #3461). The
-  // credential must not be in the session when the spawn happens (#4677).
+  // RemoteTrigger can create cloud sessions outside the parent's controls.
+  if (name === 'RemoteTrigger' || name === 'PowerShell') {
+    return deny(ctx, input, `review-pr does not run ${name}. Use the review workflows and the pinned read commands.`);
+  }
+  // The gate sees the launch, not subsequent child tool calls.
   if (['Agent', 'Task', 'Workflow', 'Skill', 'SendMessage', 'TeamCreate'].includes(input.tool_name ?? '')) {
     // The type rules come first and hold with no credential in sight: the keychain case is the one the
     // credential check cannot see, so what a spawn may start is restricted by name (#4677).
@@ -1399,8 +1406,12 @@ function gate(input: HookInput, ctx: HookContext, deps: ReviewPostGateDeps): Hoo
     const spawnCredential = deps.ghCredential?.() ?? null;
     return spawnCredential ? deny(ctx, input, CREDENTIAL_DENY(spawnCredential, deps.pluginRoot())) : outputSilentSuccess();
   }
-  // Monitor runs a shell command too.
-  if (input.tool_name !== 'Bash' && input.tool_name !== 'Monitor') return outputSilentSuccess();
+  if (name !== 'Bash' && name !== 'Monitor') {
+    return deny(ctx, input, `review-pr does not allow ${name || 'an unnamed tool'}. Review the staged files and repository instead.`);
+  }
+  if (name === 'Monitor' && Object.keys(input.tool_input ?? {}).includes('ws')) {
+    return deny(ctx, input, 'review-pr does not allow Monitor WebSocket connections.');
+  }
   // bash removes backslash-newline first, so every check reads the joined text
   // (.claude/pro\<newline>jects is .claude/projects).
   const command = typeof input.tool_input?.command === 'string' ? input.tool_input.command.replace(/\\\n/g, '') : '';

@@ -724,20 +724,20 @@ await test('a null output equal to the required output still shows no defect, so
 });
 
 // #4677 r4 (Codex M2, M3): the reviewers read evidence from staged files, and nothing is dispatched without a patch
-const EV = ['/tmp/job/review-input/checks.txt', '/tmp/job/review-input/ci-log.txt'];
+const EV = ['/tmp/job/review-input/checks.txt', '/tmp/job/review-input/ci-log-abc123.txt'];
 await test('evidence: every producer and refuter prompt carries the staged evidence paths, named by file', async () => {
   const { calls } = await run({ args: { evidence: EV, failingChecks: ['unit-tests'], effort: 'xhigh' }, review: { security: WITH(F()) }, refute: [UP, UP, UP] });
   assert.ok(calls.length >= 4, `producers and refuters ran (${calls.length})`);
   for (const c of calls) {
     for (const p of EV) assert.ok(c.prompt.includes(p), `${c.opts.label} prompt lacks ${p}`);
     assert.match(c.prompt, /checks\.txt/);
-    assert.match(c.prompt, /ci-log\.txt/);
+    assert.match(c.prompt, /ci-log-abc123\.txt/);
     assert.match(c.prompt, /Read tool/);
   }
 });
 await test('evidence: with none staged the prompts promise no CI file, and failing checks without evidence say so in the result', async () => {
   const { calls, result } = await run({ args: { failingChecks: ['unit-tests'] } });
-  for (const c of calls) assert.doesNotMatch(c.prompt, /checks\.txt|ci-log\.txt|evidence files/i, `${c.opts.label} promises evidence it was not given`);
+  for (const c of calls) assert.doesNotMatch(c.prompt, /checks\.txt|ci-log-abc123\.txt|evidence files/i, `${c.opts.label} promises evidence it was not given`);
   assert.ok(result.reasons.some((r) => /failing check/i.test(r) && /no evidence|not given|without evidence/i.test(r)), result.reasons.join('\n'));
 });
 await test('evidence: only absolute plain paths reach a prompt; anything else is dropped and said so', async () => {
@@ -750,7 +750,7 @@ await test('evidence: only absolute plain paths reach a prompt; anything else is
   assert.ok(result.reasons.some((r) => /evidence/i.test(r) && /dropped|ignored/i.test(r)), result.reasons.join('\n'));
 });
 await test('no staged diff: nothing is dispatched, every reviewer is NOT-REVIEWED and the status says so', async () => {
-  for (const diffFile of [undefined, '', '   ']) {
+  for (const diffFile of [undefined, '', '  ', 'relative.patch', '/tmp/../diff.patch', '/tmp/file name', '/tmp/file\ntext', ['/tmp/diff.patch']]) {
     const { calls, result } = await run({ args: { diffFile } });
     assert.equal(calls.length, 0, `diffFile=${JSON.stringify(diffFile)}: an agent was started`);
     assert.equal(result.status, 'not-reviewed');

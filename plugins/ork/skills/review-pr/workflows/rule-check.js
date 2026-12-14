@@ -56,7 +56,8 @@ const reasons = [];
 const TARGET = String(cfg.target || "the resolved review target");
 // A local diff runs through the skill's scripts/git-read.mjs, not raw git
 // (#5015); the skill stages the diff and passes the printed path in diffFile.
-const DIFF_FILE = String(cfg.diffFile || "").trim();
+const plainPath = (p) => typeof p === "string" && /^\/[A-Za-z0-9_./-]+$/.test(p) && !p.split("/").includes("..");
+const DIFF_FILE = plainPath(cfg.diffFile) ? cfg.diffFile : "";
 // The checkers have no shell (#4677): the main thread stages the diff and passes the printed path in diffFile.
 const DIFF_READ = DIFF_FILE
 	? `Read the staged diff at ${DIFF_FILE} with the Read tool`

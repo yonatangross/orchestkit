@@ -926,6 +926,11 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
     "description": "Reviews a PR, branch or diff range with parallel agents (quality, security, tests, architecture, performance) and gives an approve or request-changes verdict. Use before merging. Not for design scores (use assess)."
   },
   {
+    "url": "/docs/reference/skills/review-pr/references",
+    "title": "Review Pr: References",
+    "description": "11 references for the Review Pr skill: Adversarial Refutation; Claude Code; Cross Model Refuter; Gh Read Wrapper; Git Read Wrapper; Memory Persistence; Review Report Template; Review Template; Rule Check Mode; Task Metrics Template; Ultrareview Gate"
+  },
+  {
     "url": "/docs/reference/skills/security-patterns",
     "title": "Security Patterns",
     "description": "Auth, defense in depth, input validation, OWASP Top 10, LLM prompt-injection defense and PII masking. Use when implementing auth or security layers."

@@ -333,7 +333,7 @@ describe('the transcripts dir cannot be touched while the skill runs', () => {
 describe('(HOLD 6064566045) MCP, Monitor, and reading the script', () => {
   const tool = (tool_name: string, tool_input: Record<string, unknown>) =>
     ({ tool_name, session_id: 's', cwd: ROOT, tool_input, transcript_path: transcript([typed('4668 --post --post-verdict')]), tool_use_id: TOOL }) as HookInput;
-  test('every MCP tool is denied except the memory server', () => {
+  test('only the three review memory operations pass', () => {
     expect(denied(reviewPostGate(tool('mcp__github__create_pull_request_review', { event: 'APPROVE', body: 'x' }), ctx))).toBe(true);
     expect(denied(reviewPostGate(tool('mcp__plugin_x_github__add_issue_comment', { body: 'x' }), ctx))).toBe(true);
     expect(denied(reviewPostGate(tool('mcp__memory__search_nodes', { query: 'x' }), ctx))).toBe(false);
@@ -2748,7 +2748,8 @@ describe('(#4677 layer 2b) the session carries no gh credential', () => {
       expect(denied(r), cmd).toBe(true);
       expect(reasonOf(r), cmd).toContain('GH_TOKEN is set');
       expect(reasonOf(r), cmd).toContain('GH_CONFIG_DIR');
-      expect(reasonOf(r), cmd).toContain('env -u GH_TOKEN');
+      expect(reasonOf(r), cmd).toContain('ORK_REVIEW_READ_TOKEN');
+      expect(reasonOf(r), cmd).not.toContain('mktemp');
       // a launcher nobody is pointed at is not a gate: the refusal names the plugin's own script
       expect(reasonOf(r), cmd).toContain('/test/plugin-root/skills/review-pr/scripts/review-clean.sh');
     }
@@ -2789,15 +2790,15 @@ describe('(#4677 layer 2b) the session carries no gh credential', () => {
       .filter((group) => group.hooks.some((h) => h.type === 'command' && h.onFailure === 'block'
         && h.command === '${CLAUDE_PLUGIN_ROOT}/hooks/bin/run-hook.mjs skill/review-post-gate'))
       .map((group) => group.matcher);
-    expect(matchers.length, 'the skill registers matchers').toBeGreaterThan(0);
-    for (const tool of ['Bash', 'Monitor', 'Write', 'Edit', 'NotebookEdit', 'mcp__github__create_issue', 'Agent', 'Task', 'Workflow', 'Skill', 'SendMessage', 'TeamCreate', 'WebFetch', 'WebSearch']) {
-      expect(matchers.some((m) => new RegExp(`^(?:${m})$`).test(tool)), `no matcher reaches ${tool}`).toBe(true);
+    expect(matchers).toEqual(['*']);
+    for (const tool of ['Bash', 'Monitor', 'Write', 'Edit', 'NotebookEdit', 'mcp__github__create_issue', 'Agent', 'Task', 'Workflow', 'Skill', 'SendMessage', 'TeamCreate', 'WebFetch', 'WebSearch', 'RemoteTrigger', 'PowerShell', 'Read', 'FutureTool']) {
+      expect(matchers.some((m) => m === '*' || new RegExp(m).test(tool)), `no matcher reaches ${tool}`).toBe(true);
     }
   });
   test('staging (--stage) passes the whole gate on both wrappers, and only where the wrapper takes it', () => {
     expect(denied(run(`${GHR} pr diff 4668 --stage`))).toBe(false);
     expect(denied(run(`${GR} diff main...HEAD --stage`))).toBe(false);
-    // the CI evidence the reviewers read (checks.txt, ci-log.txt) is staged the same way
+    // the CI evidence the reviewers read (checks.txt, ci-log-<uuid>.txt) is staged the same way
     expect(denied(run(`${GHR} pr checks 4668 --required --stage`))).toBe(false);
     expect(denied(run(`${GHR} run view 123 --log-failed --stage`))).toBe(false);
     expect(denied(run(`${GHR} pr list --stage`))).toBe(true);
@@ -2849,6 +2850,39 @@ describe('(#4677 r4) spawns while review-pr runs: only the read-only reader', ()
   const spawn = (tool_name: string, tool_input: Record<string, unknown>, deps = clean) =>
     reviewPostGate({ ...bash('x', transcript([typed('4668')])), tool_name, tool_input } as HookInput, ctx, deps);
   const WF = '/test/plugin-root/skills/review-pr/workflows';
+
+  test('RemoteTrigger cannot start a cloud session', () => {
+    for (const action of ['create', 'run', 'update', 'list']) {
+      for (const deps of [clean, cred]) {
+        const result = spawn('RemoteTrigger', { action }, deps);
+        expect(denied(result), action).toBe(true);
+        expect(reasonOf(result)).toContain('RemoteTrigger');
+      }
+    }
+  });
+
+  test('unknown tools and other execution, network and messaging tools default to deny', () => {
+    for (const name of [
+      'PowerShell', 'SendToProject', 'CronCreate', 'ScheduleWakeup', 'EnterWorktree', 'ExitWorktree',
+      'Artifact', 'DesignSync', 'PushNotification', 'SendUserFile', 'ShareOnboardingGuide', 'REPL', 'LSP',
+      'ReportFindings', 'SendFeedback', 'SubagentHandback', 'ListAgents', 'ListSkills', 'SearchSkills',
+      'ListPlugins', 'SearchPlugins', 'SuggestSkills', 'SuggestPluginInstall', 'propose_skills',
+      'ReadMcpResourceTool', 'ListMcpResourcesTool', 'WaitForMcpServers', 'mcp__memory__publish',
+      'mcp__memory__search_nodes_extra', 'mcp__github__add_issue_comment', 'mcp__example__publish',
+      'mcp__example__comment', 'FutureTool', '',
+    ]) {
+      expect(denied(spawn(name, { command: 'ls' })), name).toBe(true);
+    }
+    expect(denied(spawn('Monitor', { ws: { url: 'wss://example.test' }, command: 'ls' }))).toBe(true);
+  });
+
+  test('local reads, task bookkeeping, clarification, tool discovery and review memory still pass', () => {
+    for (const name of [
+      'Read', 'Grep', 'Glob', 'TaskCreate', 'TaskUpdate', 'TaskGet', 'TaskList', 'TaskStop',
+      'AskUserQuestion', 'ToolSearch', 'mcp__memory__search_nodes', 'mcp__memory__create_entities',
+      'mcp__memory__add_observations',
+    ]) expect(denied(spawn(name, {})), name).toBe(false);
+  });
 
   test('MUST: Agent and Task start ork:review-reader and nothing else, with no credential in sight', () => {
     for (const name of ['Agent', 'Task']) {

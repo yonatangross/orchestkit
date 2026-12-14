@@ -11,12 +11,12 @@ does not show. This wrapper removes the credential from the reads instead.
 | Variable | Value |
 |---|---|
 | `HOME`, `GH_CONFIG_DIR` | a fresh empty directory, so gh reads no login from a config dir |
-| `GH_TOKEN` | `ORK_REVIEW_READ_TOKEN` only, a token the user made for reading |
+| `GH_TOKEN` or `GH_ENTERPRISE_TOKEN` | Only the read token. The former is used for an unset host, github.com, github.localhost and subdomains of ghe.com. Other plain host names use the latter, following the [gh environment reference](https://cli.github.com/manual/gh_help_environment). |
 | `GH_HOST` | the caller's value, only when it is a plain host name |
 | `PATH` | inherited for executable lookup |
 | `GH_PROMPT_DISABLED`, `GH_NO_UPDATE_NOTIFIER`, `NO_COLOR` | set to `1` |
 | `GH_PAGER`, `PAGER` | set to `cat` |
-| other variables | omitted, including `GITHUB_TOKEN`, `GH_ENTERPRISE_TOKEN` and `XDG_CONFIG_HOME` |
+| other variables | omitted, including `GITHUB_TOKEN`, `GITHUB_ENTERPRISE_TOKEN` and `XDG_CONFIG_HOME` |
 
 Unsetting `GH_TOKEN` alone is not enough: gh falls back to the login its config
 dir names. The empty config dir is what makes these reads fail closed. It does
@@ -71,8 +71,7 @@ goes only into claude's environment: never an argument, never a file, never
 printed. The reference and helper names are not passed on.
 
 The token is made by the operator: a fine-grained personal access token for this
-repository only, read-only Contents and Pull requests (Actions and Checks read as
-well for the CI reads), with an expiry of 30 days or less and a rotation date. Which
+repository only, read-only Contents, Pull requests and Actions for CI, with an expiry of 30 days or less and a rotation date. Which
 fine-grained permissions `gh pr checks` and `gh run view` need is not verified here.
 `claude` is found on absolute `PATH` entries only.
 
@@ -101,7 +100,7 @@ passed to the workflow:
   `rule-check` returns `unchecked` with every rule listed.
 - CI evidence: `gh-read.mjs pr checks <n> --stage` writes `checks.txt` (also when gh
   exits 1 for a failed check or 8 for a pending one; the exit code is passed on) and
-  `gh-read.mjs run view <id> --log-failed --stage` writes `ci-log.txt`. The paths go
+  `gh-read.mjs run view <id> --log-failed --stage` creates a distinct `ci-log-<uuid>.txt` per call with exclusive creation. The paths go
   in `evidence`, and every producer and refuter prompt lists them by file name. A
   prompt mentions CI evidence only when some was staged.
 - Where the files go: under `CLAUDE_JOB_DIR` when it is set (an absolute path to an
@@ -131,7 +130,8 @@ What holds, and what does not:
   call must name `ork:review-reader`, a Workflow call is one of the two workflows by
   name or exact path (never an inline script), a Skill call is one of those two
   workflow skills. The gate refuses workflow resume, remote or team agents,
-  TeamCreate, SendMessage, WebFetch and WebSearch.
+  TeamCreate, SendMessage, WebFetch, WebSearch, RemoteTrigger and PowerShell.
+  The wildcard gate denies unlisted parent tools. See the tool policy in SKILL.md.
 - On top of that the gate refuses Bash, Monitor and the spawn tools while the session
   holds a credential it can see: the four token variables, or a `hosts.yml` login in the
   effective gh config dir. A `hosts.yml` file counts even when it names only a user. The gate cannot see
@@ -152,7 +152,7 @@ What holds, and what does not:
   a dir with a space is refused before claude starts. Which account gh picks within
   that dir was not measured.
 - The wrapper and the gate agree on plain words: no `@`, no bare `-`.
-- `GH_HOST` for GitHub Enterprise has to be set before the session starts.
+- Set `GH_HOST` before launch for GitHub Enterprise Server reads. The poster refuses any session with `GH_HOST` set.
 - gh and claude are found on absolute `PATH` entries only. An absolute entry can still
   point inside the checkout under review; the check does not cover that.
 - The release bundle (`hooks/dist`) is rebuilt at release, so a plugin installed from

@@ -23,8 +23,7 @@
 # line, never to a file, never to the terminal.
 #
 # The token to make: a fine-grained personal access token for this repository only,
-# read-only Contents and Pull requests (Actions and Checks read as well for the CI
-# reads), with an expiry (30 days or less) and a rotation date. It is made by the
+# read-only Contents, Pull requests and Actions for CI, with an expiry (30 days or less) and a rotation date. It is made by the
 # operator; nothing here creates it.
 # claude is found on absolute PATH entries only: the checkout under review cannot
 # decide which claude runs. Design: references/gh-read-wrapper.md.
@@ -48,7 +47,7 @@ if [ -z "$token" ] && [ -n "${ORK_REVIEW_READ_TOKEN_REF:-}" ]; then
   fi
 fi
 if [ -z "$token" ]; then
-  refuse "no read-only token. Set ORK_REVIEW_READ_TOKEN, or ORK_REVIEW_READ_TOKEN_REF (an op:// reference) with ORK_OP_READ naming a helper that prints it. The token is fine-grained, this repository only, read-only Contents and Pull requests, with an expiry."
+  refuse "no read-only token. Set ORK_REVIEW_READ_TOKEN, or ORK_REVIEW_READ_TOKEN_REF (an op:// reference) with ORK_OP_READ naming a helper that prints it. The token is fine-grained, this repository only, read-only Contents, Pull requests and Actions for CI, with an expiry."
 fi
 
 claude=""

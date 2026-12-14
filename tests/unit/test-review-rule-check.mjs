@@ -135,7 +135,7 @@ const NONE = (o, p) => (o.phase === 'Verify' ? { status: 'DONE', results: idsIn(
 // #4677 r4 (Codex M3): no patch path, no dispatch
 // --------------------------------------------------------------------------
 await test('no staged diff: no verifier and no skeptic start, every rule is unchecked, the status is not "checked"', async () => {
-  for (const diffFile of [undefined, '', '  ']) {
+  for (const diffFile of [undefined, '', '  ', 'relative.patch', '/tmp/../diff.patch', '/tmp/file name', '/tmp/file\ntext', ['/tmp/diff.patch']]) {
     const calls = [];
     const { result } = await run({ ...BASE, diffFile }, (o, p) => {
       calls.push(o.label);

@@ -11,7 +11,7 @@ export const COMPAT_ROWS: CompatRow[] = [
     "hooksIssue": null,
     "skills": 35,
     "agents": 30,
-    "hooks": 10,
+    "hooks": 9,
     "issues": null
   },
   {

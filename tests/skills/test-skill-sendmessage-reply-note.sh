@@ -31,8 +31,7 @@ PASS_COUNT=0
 FAIL_COUNT=0
 CHECKED=0
 
-# A skill that names SendMessage only to REFUSE it. review-pr's frontmatter hook matcher has to name
-# SendMessage so the post gate sees the call, and the gate refuses it always (#4677): the skill never
+# The review-pr wildcard gate refuses SendMessage. Its policy lists the tool but the skill never
 # sends or receives a message, so the two delivery facts below do not apply to it. The exemption holds
 # only while the skill does not GRANT the tool (allowed-tools), which is the gap this test exists for.
 REFUSED_ONLY="review-pr"

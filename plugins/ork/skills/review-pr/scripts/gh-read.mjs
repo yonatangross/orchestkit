@@ -8,7 +8,7 @@
 //   - GH_CONFIG_DIR and HOME pointing at a fresh empty directory, so gh finds
 //     no logged-in user and falls back to nothing: unsetting GH_TOKEN alone is
 //     not enough, gh would read the keyring entry the config names;
-//   - GH_TOKEN set only from ORK_REVIEW_READ_TOKEN, a token the user made for
+//   - GH_TOKEN or GH_ENTERPRISE_TOKEN set only from ORK_REVIEW_READ_TOKEN, a token the user made for
 //     reading (Pull requests: read, Contents: read, Actions: read). Without it
 //     the wrapper refuses before gh starts, and says what to do instead.
 // GH_TOKEN, GITHUB_TOKEN, GH_ENTERPRISE_TOKEN and every other caller variable
@@ -123,7 +123,10 @@ export function readEnv(callerEnv, scratch) {
   const host = callerEnv.GH_HOST;
   if (host && /^[A-Za-z0-9.-]+$/.test(host)) env.GH_HOST = host;
   const readToken = callerEnv.ORK_REVIEW_READ_TOKEN;
-  if (readToken) env.GH_TOKEN = readToken;
+  // Match the host classes in gh help environment. Never populate both.
+  const target = env.GH_HOST?.toLowerCase() ?? 'github.com';
+  const cloud = target === 'github.com' || target === 'github.localhost' || target.endsWith('.ghe.com');
+  if (readToken) env[cloud ? 'GH_TOKEN' : 'GH_ENTERPRISE_TOKEN'] = readToken;
   return env;
 }
 

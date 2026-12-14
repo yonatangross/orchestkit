@@ -4991,6 +4991,13 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "Related Skills",
       "vs. the built-in /review and /code-review",
       "References",
+      "Companion pages"
+    ]
+  },
+  {
+    "url": "/docs/reference/skills/review-pr/references",
+    "title": "Review Pr: References",
+    "headings": [
       "References (11)",
       "Adversarial Refutation",
       "Bindings",

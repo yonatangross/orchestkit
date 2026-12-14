@@ -346,7 +346,7 @@ function main(argv) {
     }
     throw err;
   }
-  // diff --stage (#4677): the diff goes to a file under CLAUDE_JOB_DIR and only its path is printed, for the
+  // diff --stage (#4677): the diff goes under CLAUDE_JOB_DIR or into a fresh temp directory. Print only its path for the
   // reviewers that have no shell. The dir is checked before git runs.
   const stage = argv[0] === 'diff' && argv.includes('--stage');
   let stageTo = null;
