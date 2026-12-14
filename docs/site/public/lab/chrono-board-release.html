@@ -318,6 +318,19 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;"
 const escapeAttr = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const maxStep = () => STEPS.length - 1;
 
+function actionLink(label, href, className, ariaLabel, external = false) {
+  const link = document.createElement("a");
+  link.className = className;
+  link.setAttribute("href", href);
+  link.setAttribute("aria-label", ariaLabel);
+  link.textContent = label;
+  if (external) {
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+  }
+  return link.outerHTML;
+}
+
 function cardHtml(card, i, current, flash) {
   const cls = i === current ? "current" : (i < current ? "past" : "");
   const notesFlash = flash === "notes" && i === current ? " flash" : "";
@@ -331,8 +344,8 @@ function cardHtml(card, i, current, flash) {
       <div class="foot">
         <span class="pill ${escapeAttr(card.tone === "live" ? "" : card.tone === "added" ? "shipped" : "changed")}">${esc(card.status)}</span>
         <div class="acts">
-          <a class="act${escapeAttr(notesFlash)}" href="${escapeAttr(card.notes)}" aria-label="Release notes for ${escapeAttr(card.title)}">Notes</a>
-          <a class="act${escapeAttr(diffFlash)}" href="${escapeAttr(card.diff)}" target="_blank" rel="noopener noreferrer" aria-label="Diff for ${escapeAttr(card.title)}">Diff</a>
+          ${actionLink("Notes", card.notes, "act" + notesFlash, "Release notes for " + card.title)}
+          ${actionLink("Diff", card.diff, "act" + diffFlash, "Diff for " + card.title, true)}
         </div>
       </div>
     </article>
