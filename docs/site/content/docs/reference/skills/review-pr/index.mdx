@@ -413,7 +413,7 @@ Mirrors the `assess` memory_writeback pattern from PR #1889. Closes orchestkit#1
 
 ### Session Resume with PR Context
 
-To reopen a linked conversation, use the clean launcher with the PR number. Start a new review workflow each time. The gate refuses to resume a previous workflow.
+To reopen a linked conversation, use the clean launcher with the PR number. The reopened session starts without the gate, so type `/ork:review-pr` again before anything else. Start a new review workflow each time. The gate refuses to resume a previous workflow.
 
 ```bash
 bash /path/to/ork/skills/review-pr/scripts/review-clean.sh --from-pr 123
