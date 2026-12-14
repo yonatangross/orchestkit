@@ -97,7 +97,7 @@
 import type { HookContext, HookInput, HookResult } from '../types.js';
 import { outputDeny, outputSilentSuccess } from '../lib/common.js';
 import { NOOP_CTX } from '../lib/context.js';
-import { chainUserCommandArgs, reviewGateEvent } from '../lib/review-opt-in.js';
+import { chainUserCommandArgs, reviewGateEvent, waitForCallRow } from '../lib/review-opt-in.js';
 import { tmpdir } from 'node:os';
 import { posix } from 'node:path';
 import { gitConfigPrograms } from '../lib/git-config-programs.js';
@@ -1338,6 +1338,9 @@ function callPr(command: string): string | null {
   return PR_NUM.test(v) || PR_URL.test(v) ? v : null;
 }
 
+// Some shapes take the command parser quadratic time. No review command is near this size.
+const MAX_COMMAND_BYTES = 64 * 1024;
+
 export function reviewPostGate(
   input: HookInput,
   ctx: HookContext = NOOP_CTX,
@@ -1353,7 +1356,9 @@ export function reviewPostGate(
 
 function gate(input: HookInput, ctx: HookContext, deps: ReviewPostGateDeps): HookResult {
   const name = input.tool_name ?? '';
-  if (REVIEW_TOOLS.has(name) || reviewGateEvent(input) === 'release') return outputSilentSuccess();
+  if (REVIEW_TOOLS.has(name)) return outputSilentSuccess();
+  waitForCallRow(input);
+  if (reviewGateEvent(input) === 'release') return outputSilentSuccess();
   if (input.tool_name === 'Write' || input.tool_name === 'Edit' || input.tool_name === 'NotebookEdit') {
     // NotebookEdit names its file notebook_path, not file_path.
     const fp = input.tool_input?.file_path ?? (input.tool_input as { notebook_path?: unknown } | undefined)?.notebook_path;
@@ -1414,7 +1419,11 @@ function gate(input: HookInput, ctx: HookContext, deps: ReviewPostGateDeps): Hoo
   }
   // bash removes backslash-newline first, so every check reads the joined text
   // (.claude/pro\<newline>jects is .claude/projects).
-  const command = typeof input.tool_input?.command === 'string' ? input.tool_input.command.replace(/\\\n/g, '') : '';
+  const typed = typeof input.tool_input?.command === 'string' ? input.tool_input.command : '';
+  if (Buffer.byteLength(typed, 'utf8') > MAX_COMMAND_BYTES) {
+    return deny(ctx, input, 'review-pr does not run a command over 64 KiB. Write long text to a file and pass its path.');
+  }
+  const command = typed.replace(/\\\n/g, '');
   // A Bash or Monitor call with no command string is not a call the gate can read.
   if (!command) return deny(ctx, input, 'review-pr: a Bash or Monitor call with no command is denied (the gate cannot read it).');
   // Before any other rule: a session that carries a credential runs nothing (#4677).

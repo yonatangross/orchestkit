@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Can the review gate read this Write?</title>
+<style>
+body{margin:0;background:#101820;color:#f3f5ed;font:17px/1.55 system-ui}
+main{max-width:40rem;margin:auto;padding:8vh 6vw}
+small{color:#93ddca;letter-spacing:.12em}
+h1{font-size:clamp(1.8rem,5vw,2.6rem);line-height:1.15;margin:.5em 0}
+label{display:block;margin:1.25rem 0 .4rem}
+select,input{box-sizing:border-box;width:100%;font:inherit;color:inherit;accent-color:#93ddca}
+select,button{background:#203242;color:inherit;border:1px solid #7094a8;border-radius:.45rem;padding:.7rem;font:inherit}
+button{cursor:pointer;padding:.5rem .8rem;font-size:.9rem}
+button:hover{background:#2f485a}
+:focus-visible{outline:3px solid #ffd479;outline-offset:3px}
+input{margin:0;height:2.25rem;cursor:pointer}
+.sizes{display:flex;flex-wrap:wrap;gap:.5rem}
+output{display:block;padding:1rem 1.2rem;margin-top:1.6rem;border-left:4px solid #ffd479;background:#081119}
+strong{display:block;color:#ffd479;font-size:1.25rem}
+output.pass{border-color:#93ddca}
+.pass strong{color:#93ddca}
+footer{color:#adc2d2;font-size:.9rem;margin-top:1.4rem}
+</style>
+<!-- ork-lab-head:start --><meta property="og:type" content="website"><meta property="og:site_name" content="OrchestKit"><meta property="og:title" content="Can the review gate read this Write?"><meta property="og:description" content="Change the size of a Write call and the review state to see when the runner can verify a release."><meta property="og:url" content="https://orchestkit.dev/lab/guard-oversized-input.html"><meta property="og:image" content="https://orchestkit.dev/opengraph-image"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Can the review gate read this Write?"><meta name="twitter:description" content="Change the size of a Write call and the review state to see when the runner can verify a release."><meta name="twitter:image" content="https://orchestkit.dev/opengraph-image"><!-- ork-lab-head:end --></head>
+<body>
+<main>
+<small>ORCHESTKIT / HOOKS</small>
+<h1>Can the review gate read this Write?</h1>
+<p>Imagine a Write to a source file in the project. Change the review state and the total size of the JSON call, including its metadata.</p>
+<label for="state">Review state</label>
+<select id="state">
+  <option value="active">Review active</option>
+  <option value="released">Release confirmed in the transcript</option>
+  <option value="missing">Transcript missing</option>
+</select>
+<label for="size">Complete input <b id="amount"></b></label>
+<input id="size" type="range" min="1" max="20480" step="1" value="600">
+<div class="sizes">
+  <button type="button" data-size="600">600 KiB</button>
+  <button type="button" data-size="16384">Exactly 16 MiB</button>
+  <button type="button" data-size="16385">1 KiB over</button>
+</div>
+<output for="size state"><strong id="verdict"></strong><span id="reason"></span></output>
+<footer>The review gate reads up to 16 MiB. Other tool guards apply separately. This example runs locally and writes no files.</footer>
+</main>
+<script>
+const el = id => document.getElementById(id);
+const size = el('size');
+const state = el('state');
+function show() {
+  const kib = Number(size.value);
+  const amount = kib % 1024 === 0 ? kib / 1024 + ' MiB' : kib.toLocaleString('en-US') + ' KiB';
+  el('amount').textContent = amount;
+  size.setAttribute('aria-valuetext', amount);
+  const tooLarge = kib > 16384;
+  const pass = !tooLarge && state.value === 'released';
+  document.querySelector('output').classList.toggle('pass', pass);
+  el('verdict').textContent = tooLarge ? 'Runner blocks' : pass ? 'Review gate passes' : 'Review gate denies';
+  el('reason').textContent = tooLarge
+    ? 'The call exceeds 16 MiB. The runner cannot verify release from a partial call. Split the Write into smaller calls.'
+    : pass ? 'The full call fits and the transcript confirms release. Other guards still apply.'
+    : state.value === 'missing' ? 'Without a transcript the gate cannot confirm release. The project source file stays protected.'
+    : 'While review is active, the gate does not allow a Write to this source file.';
+}
+state.addEventListener('change', show);
+size.addEventListener('input', show);
+for (const button of document.querySelectorAll('button[data-size]')) {
+  button.addEventListener('click', () => {
+    size.value = button.dataset.size;
+    show();
+  });
+}
+show();
+</script>
+<!-- ork-lab-chrome:start --><footer id="ork-lab-chrome" style="position:relative;z-index:2147483000;clear:both;box-sizing:border-box;width:100%;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 24px;margin:48px 0 0;padding:16px 24px;border:0;border-top:1px solid rgba(148,163,184,.25);background:#0d1017;color:#cbd5e1;font:14px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;text-align:left"><a href="/" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0;color:#f8fafc;font-weight:700">OrchestKit</a><nav aria-label="OrchestKit site" style="display:flex;flex-wrap:wrap;gap:8px 20px;margin:0;padding:0"><a href="/docs" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">Read the docs</a><a href="/docs/getting-started/installation" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">Install</a><a href="/docs/showcase/lab" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">More playgrounds</a><a href="https://github.com/yonatangross/orchestkit" rel="noopener" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">GitHub</a></nav></footer><script>(function(){var f=document.getElementById("ork-lab-chrome"),framed;try{framed=window.self!==window.top}catch(e){framed=true}if(framed){if(f)f.remove();return}var h=location.hostname;if(h==="localhost"||h==="127.0.0.1")return;function dc(s){return s.replace(/(?:%[0-9A-Fa-f]{2})+/g,function(r){try{return decodeURIComponent(r)}catch(e){return r.replace(/%([0-7][0-9A-Fa-f])/g,function(m,h){return String.fromCharCode(parseInt(h,16))})}})}function bad(s){var i,r,j;for(i=s.indexOf("%");i>=0;i=s.indexOf("%",i+1)){if(!/^%[0-9A-Fa-f]{2}$/.test(s.slice(i,i+3)))return true}r=s.match(/(?:%[0-9A-Fa-f]{2})+/g)||[];for(j=0;j<r.length;j++){try{decodeURIComponent(r[j])}catch(e){return true}}return false}function cs(s){if(!/[@%\uFF20\uFE6B]/.test(s))return[s,0];if(s.indexOf("%")>=0&&bad(s))return[":bad",1];var d=s,i,n;for(i=0;i<5;i++){n=dc(d);if(n===d)break;d=n}if(dc(d)!==d)return[":bad",1];d=d.replace(/[\uFF20\uFE6B]/g,"@");var m=d.search(/[?#]/),h=m>=0?d.slice(0,m):d,a=h.lastIndexOf("@");if(a<=0&&m<0)return[s,0];return[(a>0?h.slice(a+1):h).replace(/\//g,"%2F"),m>=0?1:0]}function ap(p){if(!/[@%\uFF20\uFE6B]/.test(p))return p;var a=p.split("/"),o=[],i,r;for(i=0;i<a.length;i++){r=cs(a[i]);o.push(r[0]);if(r[1])break}return o.join("/")}function ar(r){try{var u=new URL(r);if(u.origin!=="null")return u.origin+ap(u.pathname)}catch(e){}return ap(r.split(/[?#]/)[0])}try{var b=JSON.stringify({project_id:"orchestkit",events:[{name:"page_view",path:ap(location.pathname),referrer:ar(document.referrer||""),timestamp:new Date().toISOString()}]});fetch("/api/analytics",{method:"POST",headers:{"Content-Type":"application/json"},body:b,keepalive:true,referrerPolicy:"no-referrer",credentials:"omit"}).catch(function(){return null});}catch(e){return null}})();</script><!-- ork-lab-chrome:end --></body>
+</html>

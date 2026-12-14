@@ -139,6 +139,16 @@ describe('review transcript chains', () => {
   });
 });
 
+test('a posting call without its row waits once, not once per walk', () => {
+  const path = join(dir, 'no-row.jsonl');
+  writeFileSync(path, `${JSON.stringify({ ...typed('4668 --post'), uuid: 'u0', parentUuid: null })}\n`);
+  const start = performance.now();
+  expect(denied(reviewPostGate(bash(`${GUARD} --post`, path), ctx))).toBe(true);
+  const elapsed = performance.now() - start;
+  expect(elapsed).toBeGreaterThanOrEqual(1450);
+  expect(elapsed).toBeLessThan(2900);
+});
+
 describe('review gate lifetime', () => {
   const suffix = 'The review gate is on. Type /ork:review-pr --done to release it, or /clear.';
   const release = typed('--done');
