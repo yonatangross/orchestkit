@@ -250,6 +250,16 @@ function parseAgentGrants(fm) {
 // non-zero count). A skill reached ONLY this way is live, not unreachable.
 const READ_RE = /Read\("\$\{CLAUDE_PLUGIN_ROOT\}\/skills\/([a-z0-9-]+)\/SKILL\.md"\)/g;
 
+function agentTools(fm) {
+  const tools = toolList(fm, 'tools');
+  // Claude Code 2.1.347 adds file tools for persistent memory. Preserve
+  // inheritance when tools is absent. missingTools still applies denials.
+  if (tools && ['local', 'project', 'user'].includes(parseScalarField(fm, 'memory'))) {
+    return [...tools, 'Read', 'Write', 'Edit'];
+  }
+  return tools;
+}
+
 function loadAgents(dir) {
   const out = new Map();
   if (!existsSync(dir)) return out;
@@ -259,7 +269,7 @@ function loadAgents(dir) {
     const fm = frontmatter(text);
     out.set(parseScalarField(fm, 'name') || name.slice(0, -3), {
       file: `src/agents/${name}`,
-      tools: toolList(fm, 'tools'),
+      tools: agentTools(fm),
       denied: toolList(fm, 'disallowedTools'),
       preloads: parseListField(fm, 'skills'),
       grants: parseAgentGrants(fm),
@@ -326,6 +336,8 @@ function forkAgent(ref, registry) {
   assert.deepEqual(missingTools(reader, toolList('allowed-tools: [Read, Agent(ork:x)]', 'allowed-tools')), []);
   const unindented = toolList('allowed-tools:\n- Read\n- Write', 'allowed-tools');
   assert.deepEqual(missingTools(forkAgent('Explore', registry), unindented), ['Write']);
+  const memory = agentTools('tools: [Bash]\nmemory: local');
+  assert.deepEqual(missingTools({ tools: memory, denied: ['Write'] }, ['Read', 'Write', 'Edit']), ['Write']);
 }
 
 for (const s of skills.values()) {
