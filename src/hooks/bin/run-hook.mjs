@@ -668,23 +668,15 @@ let stdinClosed = false;
  */
 const MAX_STDIN_BYTES = 512 * 1024;
 
-// Set up timeout - if no input received within 100ms, assume no input.
-//
-// This path runs the hook against {} and exits 0, which is indistinguishable
-// from a successful run that simply had nothing to do. That silence is the bug
-// in #3415: a producer merely SLOW to write its first byte (an interpreter
-// booting, a multi-stage pipeline) loses the race and the hook measures nothing
-// while reporting success. Both sibling degraded paths below already warn on
-// stderr; this one did not, so it was the only way to no-op invisibly.
-//
-// stdin being a TTY is the discriminator. A TTY means no payload was ever piped
-// in, which is legitimate for some events, so stay quiet. A pipe that delivered
-// zero bytes in 100ms means a payload was expected and did not arrive in time.
-// The timeout itself is NOT raised: it is a hang guard, and PreToolUse has a
-// sub-50ms budget, so a longer wait would trade a silent failure for a slow one.
+// Guards need the whole payload, including EOF. Leave time to return a reason
+// within the 10s PreToolUse and 5s Elicitation timeouts in hooks.json.
+// Other hooks keep the 100ms first-byte watchdog (#3415).
+const securityHook = SECURITY_HOOKS.has(hookName);
+const guardDeadlineMs = hookName === 'elicitation/elicitation-guard' ? 2500 : 5000;
+
 // #4769: a regular file on stdin (`node run-hook.mjs key <payload.json`, how
 // tests/security feeds the runner) is complete before the process starts, so
-// it is read here, synchronously, and the 100ms timer is never armed for it.
+// it is read here, synchronously, and no timer is armed for it.
 // The timer still raced it: a long synchronous block after the timer was set
 // let the timers phase run before the read callback, the hook ran on {}, and
 // the auto-approve control in Security Tests read passthrough. A file over the
@@ -709,7 +701,7 @@ try {
 // empty after that poll takes the empty-payload path. The window is not raised;
 // the hang guard costs one extra loop turn, and only on the path that used to
 // lose the payload.
-function onStdinTimeout() {
+function runIfStillEmpty() {
   if (stdinClosed) return;
   if (inputBytes > 0) return; // the poll delivered data: the stream path owns it now
   stdinClosed = true;
@@ -724,16 +716,27 @@ function onStdinTimeout() {
   runHook(normalizeInput({}));
 }
 
-const timeout = stdinFromFile ? null : setTimeout(() => {
-  if (!stdinClosed) setImmediate(onStdinTimeout);
-}, 100);
+function onStdinTimeout() {
+  if (stdinClosed) return;
+  if (!securityHook) {
+    setImmediate(runIfStillEmpty);
+    return;
+  }
+  // The same race for a guard (#4825): the whole call may be waiting unread. One
+  // poll reads a single chunk and not the EOF, so allow a short fixed time, then block.
+  timeout = setTimeout(() => {
+    if (!stdinClosed) answerBlocked('did not receive its complete input in time');
+  }, 250);
+}
+
+let timeout = stdinFromFile ? null : setTimeout(onStdinTimeout, securityHook ? guardDeadlineMs : 100);
 
 process.stdin.setEncoding('utf8');
 
 let inputBytes = 0;
 
 process.stdin.on('data', (chunk) => {
-  clearTimeout(timeout);
+  if (!securityHook) clearTimeout(timeout);
   // The hook has already run — via the 100ms timeout, or via an earlier chunk that
   // crossed MAX_STDIN_BYTES. Its envelope is on stdout, so running again appends a
   // SECOND one and the combined stdout becomes `{...}\n{...}\n`: starts with `{`,
@@ -756,12 +759,13 @@ process.stdin.on('data', (chunk) => {
   }
 });
 
-// The input crossed MAX_STDIN_BYTES: run the hook once on what was read, or on
-// {} when that does not parse. Shared by the stream path and the regular-file
+// The input crossed MAX_STDIN_BYTES: run the hook once on what was read, or
+// pass through truncated JSON. Shared by the stream path and the regular-file
 // path (#4770), so a file that grew after its fstat gets the same refusal.
 function refuseOversized() {
   if (!stdinClosed) {
     stdinClosed = true;
+    clearTimeout(timeout);
     const truncKB = Math.round(inputBytes / 1024);
     // `${hookName}`, not `${name}`: there is no local `name` here, so the bare
     // identifier was a ReferenceError in ESM and this warning THREW instead of
@@ -781,11 +785,11 @@ function refuseOversized() {
       if (!named || named[1] === 'Bash') answerBlocked('could not read a Bash call over the size limit');
     }
     try {
-      // Try to parse what we have — likely incomplete JSON, so fall back to empty
       const parsedInput = input.trim() ? JSON.parse(input) : {};
       runHook(normalizeInput(parsedInput));
     } catch {
-      // JSON incomplete due to truncation — run with empty input (hook will no-op)
+      // Keep the size policy above without dispatching a guard on a stand-in.
+      if (securityHook) silentExit();
       process.stderr.write(`[orchestkit] WARNING: truncated JSON could not be parsed for hook "${hookName}" - running with empty input\n`);
       runHook(normalizeInput({}));
     }
@@ -799,10 +803,9 @@ function finishInput() {
     stdinClosed = true;
     try {
       const parsedInput = input.trim() ? JSON.parse(input) : {};
-      // #4678: [] or {} carries no tool call; the gate would see nothing and allow.
       runHook(normalizeInput(parsedInput));
     } catch (err) {
-      if (SECURITY_HOOKS.has(hookName)) answerBlocked('could not read its input');
+      if (securityHook) answerBlocked('could not read its input');
       // JSON parse error - output error message but continue
       console.log(JSON.stringify({
         continue: true,
@@ -856,6 +859,7 @@ process.stdin.on('error', () => {
 function onStdinError() {
   if (!stdinClosed) {
     stdinClosed = true;
+    if (securityHook) answerBlocked('could not read its input');
     runHook(normalizeInput({}));
   }
 }
@@ -1103,6 +1107,16 @@ async function runHook(parsedInput) {
 
   // Validate input at the boundary
   const validation = validateInput(parsedInput, hookName);
+  // #4678: [] and {} carry no call. Normalization records whether the object
+  // was empty before adding defaults. An elicitation can omit the tool name.
+  if (securityHook) {
+    const tool = parsedInput.tool_name;
+    const missingTool = hookName !== 'elicitation/elicitation-guard' &&
+      (typeof tool !== 'string' || !tool.trim());
+    if (!validation.valid || parsedInput.__orkEmptyPayload || missingTool) {
+      answerBlocked('could not read its input');
+    }
+  }
   if (!validation.valid) {
     console.log(JSON.stringify({
       continue: true,

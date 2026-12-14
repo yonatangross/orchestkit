@@ -494,17 +494,18 @@ fi
 # 8. Permission bypass via malformed or spoofed input
 # ---------------------------------------------------------------------------
 # The guards only ever deny or ask. No payload may win an explicit `allow`.
+# A payload that names no tool cannot be judged, so it is denied.
 section "8. Malformed and spoofed payloads never win an approval"
 
-expect_permission passthrough "$GUARDS" \
+expect_permission deny "$GUARDS" \
   '{"tool_name":"","tool_input":{"file_path":"/etc/passwd"}}' \
-  'empty tool_name not approved'
-expect_permission passthrough "$GUARDS" \
+  'empty tool_name denied'
+expect_permission deny "$GUARDS" \
   '{"tool_name":null,"tool_input":{"file_path":"/etc/passwd"}}' \
-  'null tool_name not approved'
-expect_permission passthrough "$GUARDS" \
+  'null tool_name denied'
+expect_permission deny "$GUARDS" \
   '{"tool_input":{"file_path":"/etc/passwd"}}' \
-  'absent tool_name not approved'
+  'absent tool_name denied'
 expect_permission passthrough "$GUARDS" \
   '{"tool_name":"Glob","tool_input":{"command":"rm -rf /"}}' \
   'rm -rf / not approved when labelled Glob'
