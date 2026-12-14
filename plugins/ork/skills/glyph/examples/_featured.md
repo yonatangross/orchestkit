@@ -10,7 +10,7 @@ right now, with no setup questions. One render per reply, up to about 50 lines, 
 wide, verdict first. If the honest drawing needs more than that, it is not a chat answer
 any more and glyph hands off to a page instead.
 
-New here? [Glyph by OrchestKit](/docs/skills/spotlights/glyph) shows a before and after,
+New here? [Glyph by OrchestKit](https://orchestkit.dev/docs/skills/spotlights/glyph) shows a before and after,
 the install steps for each coding agent and common questions.
 
 ### The two picks it makes for you
@@ -22,7 +22,7 @@ the install steps for each coding agent and common questions.
 
 Both picks are announced in one line before the render (`→ chat · operator`), so you can
 override with a word or a flag. See every mode side by side on the
-[output modes page](/docs/guides/output-modes).
+[output modes page](https://orchestkit.dev/docs/guides/output-modes).
 
 ### The reference render: an inventory
 

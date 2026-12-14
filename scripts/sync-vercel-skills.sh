@@ -143,6 +143,15 @@ while IFS= read -r entry; do
     fi
   fi
 
+  # We import the dogfood guide without its sibling files. Keep those links
+  # usable in the plugin and hash the same text we ship on every sync.
+  if [[ "$hash_key" == "browser-tools/upstream-dogfood.md" ]]; then
+    base="https://github.com/$repo/blob/main/$skill_path"
+    for target in references/issue-taxonomy.md templates/dogfood-report-template.md; do
+      body=${body//"]($target)"/"]($base/$target)"}
+    done
+  fi
+
   # Content hash (SHA256 of body only, ignoring sync header)
   new_hash=$(echo "$body" | shasum -a 256 | cut -d' ' -f1)
   NEW_HASHES["$hash_key"]="$new_hash"

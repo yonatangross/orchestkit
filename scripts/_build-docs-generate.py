@@ -430,6 +430,10 @@ def rewrite_relative_links(
 
     def fix(m: "re.Match[str]") -> str:
         text, target = m.group(1), m.group(2)
+        # Packaged Markdown needs the full URL. On the site, keep links
+        # local to this deployment and visible to the related pages graph.
+        if target.startswith("https://orchestkit.dev/docs/"):
+            return f"[{text}]({target.removeprefix('https://orchestkit.dev')}{m.group(3)})"
         if target.startswith(("#", "/")) or re.match(r"[a-zA-Z][a-zA-Z0-9+.-]*:", target):
             return m.group(0)
         path, _, frag = target.partition("#")
