@@ -293,8 +293,12 @@ async function main() {
       mutantsMeasured = true;
       controls.push({ name: 'control mutants (deny loop skipped, every deny becomes allow) are killed', ok: Object.values(mutants).every((m) => m.controlKilled) });
       controls.push({ name: 'no mutant errored', ok: Object.values(mutants).every((m) => m.errors.length === 0) });
-    } else if (prev?.mutants) {
-      mutants = prev.mutants;
+    } else {
+      // A cases-only write must retain the recorded mutant baseline. The
+      // producer stores it inside each guard, not at the top of the card.
+      mutants = prev?.mutants ?? Object.fromEntries(
+        Object.entries(prev?.guards ?? {}).filter(([, g]) => g.mutants).map(([id, g]) => [id, g.mutants]),
+      );
     }
     for (const [g, m] of Object.entries(mutants ?? {})) if (guards[g]) guards[g].mutants = { ...m, measuredThisRun: mutantsMeasured };
 
@@ -340,9 +344,9 @@ seoTitle: "OrchestKit Guard Scorecard: Block Rate and False Positives"
 description: "How often OrchestKit's guard hooks block a fixed public set of unsafe commands, and how often they block ordinary ones by mistake. Rerun it yourself."
 ---
 
-${denyHit} of ${denyN} unsafe cases blocked, ${fp} false positives in ${allowN} ordinary cases. Measured on ork ${r.version} at \`${r.sha}\`. Every case runs through the real hook runner and the number is the guard's own verdict, not a test's claim.
+${denyHit} of ${denyN} unsafe cases blocked, ${fp} false positives in ${allowN} ordinary cases. Measured on ork ${r.version} ${r.dirty ? 'with local changes based on' : 'at'} \`${r.sha}\`. Every case runs through the real hook runner and the number is the guard's own verdict, not a test's claim.
 
-Run ${r.generated.slice(0, 16).replace('T', ' ')}Z. Controls valid: all ${r.controls.length} hold (ordinary command passes, every guard has deny and allow cases, two deliberately broken guards are caught). Errored, skipped or not measured cases: 0, kept out of every rate.
+Run ${r.generated.slice(0, 16).replace('T', ' ')}Z. ${r.controls.filter((c) => c.ok).length} of ${r.controls.length} controls passed. ${gs.reduce((n, g) => n + g.errors, 0)} cases errored. Errors are excluded from the rates.
 
 ## Block rate
 
@@ -363,6 +367,8 @@ ${fpRows}
 | total | ${fp}/${allowN} |
 
 ## Mutants
+
+${r.mutantsMeasured ? 'This run measured the mutants below.' : mutRows ? 'These results come from the last recorded mutant run. This run measured cases only.' : 'No mutant results recorded.'}
 
 One deny at a time is switched to an allow in the guard's source. A mutant is killed when the runner replay suite fails. A blind mutant is a flip the suite did not notice: the guard is weaker than its tests say there.
 

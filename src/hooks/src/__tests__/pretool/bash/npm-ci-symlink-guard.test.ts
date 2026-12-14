@@ -189,12 +189,24 @@ describe('through sync-bash-dispatcher, real filesystem', () => {
   it.each([
     'bun install',
     'bun i --frozen-lockfile',
+    'bun ci',
+    'bun add is-positive',
+    'bun a is-positive',
+    'bun remove is-number',
+    'bun rm is-number',
+    'bun r is-number',
+    'bun update',
+    'bun up',
+    'bun link local-package',
+    'bun link --cwd . local-package',
+    'bun dedupe',
+    'bun patch is-number@6.0.0',
     'env CI=1 /usr/local/bin/bun install --ignore-scripts',
     "sh -c 'bun install'",
   ])('guards %s only with a linked tree', (command) => {
     const result = syncBashDispatcher(bash(command, join(root, 'wt')), NOOP_CTX);
     expect(denied(result)).toBe(true);
-    expect(result.hookSpecificOutput?.permissionDecisionReason).toContain('bun install');
+    expect(result.hookSpecificOutput?.permissionDecisionReason).toMatch(/^\[npm-ci-symlink-guard\] /);
     const real = syncBashDispatcher(bash(command, join(root, 'real')), NOOP_CTX);
     expect(real.hookSpecificOutput?.permissionDecision).toBeUndefined();
   });
@@ -205,7 +217,11 @@ describe('through sync-bash-dispatcher, real filesystem', () => {
     },
   );
 
-  it.each(['bun run install', 'bun test', 'bun --version', 'npm install'])(
+  it.each([
+    'bun run install', 'bun test', 'bun --version', 'npm install',
+    'bun run', 'bun run build', 'bun x', 'bun x tsc', 'bun pm ls', 'bun link', 'bun link --cwd .',
+    'bun add', 'bun a', 'bun remove', 'bun rm', 'bun r', 'bun patch',
+  ])(
     'leaves %s alone in a linked worktree', (command) => {
       const result = syncBashDispatcher(bash(command, join(root, 'wt')), NOOP_CTX);
       expect(result.hookSpecificOutput?.permissionDecision).toBeUndefined();

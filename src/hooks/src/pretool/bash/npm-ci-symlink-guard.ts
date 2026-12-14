@@ -21,20 +21,40 @@ const CLEAN_INSTALL = new Set([
   'cleanInstall', 'installClean', 'isntallClean', 'installCiTest', 'cleanInstallTest',
 ]);
 
-const BUN_INSTALL = new Set(['install', 'i']);
+const BUN_INSTALL = new Set(['install', 'i', 'ci', 'update', 'up', 'dedupe']);
+// Bun 1.4.5 writes through a shared tree for these commands with a package
+// operand. Bare `bun link` registers the current package outside node_modules.
+const BUN_PACKAGE_WRITE = new Set(['add', 'a', 'remove', 'rm', 'r', 'link', 'patch']);
 const BUN_VALUE_FLAGS = new Set(['--config', '-c', '--env-file', '--filter', '--registry', '--backend', '--linker']);
-const INSTALL_RISK = 'npm ci clears a linked node_modules and bun install writes into it, redirecting shared workspace links. ' +
-  'Check the target directory, unlink node_modules there if it is a symlink, then install separately.';
+const INSTALL_RISK = 'npm ci clears a linked node_modules. Bun package changes can write through it and redirect shared workspace links. ' +
+  'Check the target directory, unlink node_modules there if it is a symlink, then run bun install separately.';
+
+function bunWritesModules(sub: string, hasOperand: boolean): boolean {
+  return BUN_INSTALL.has(sub) || (hasOperand && BUN_PACKAGE_WRITE.has(sub));
+}
 
 /** Conservative fallback for commands the shell reader could not place. */
 function mentionsInstall(words: string[]): boolean {
   let npm = false;
-  let bun = false;
+  let bunExpects: 'command' | 'package' | undefined;
+  let skipBunValue = false;
   for (const word of words) {
-    if ((npm && CLEAN_INSTALL.has(word)) || (bun && BUN_INSTALL.has(word))) return true;
+    if (npm && CLEAN_INSTALL.has(word)) return true;
     if (baseName(word) === 'npm') npm = true;
-    if (baseName(word) === 'bun') bun = true;
-    else if (bun && !word.startsWith('-')) bun = false;
+    if (bunExpects) {
+      if (skipBunValue) {
+        skipBunValue = false;
+        continue;
+      }
+      if (word === '--cwd' || BUN_VALUE_FLAGS.has(word)) {
+        skipBunValue = true;
+        continue;
+      }
+      if (word.startsWith('-')) continue;
+      if (bunExpects === 'package' || BUN_INSTALL.has(word)) return true;
+      bunExpects = BUN_PACKAGE_WRITE.has(word) ? 'package' : undefined;
+    }
+    if (baseName(word) === 'bun') bunExpects = 'command';
   }
   return false;
 }
@@ -1789,6 +1809,7 @@ function scan(command: string, cwd: string, home: string, realpath?: (path: stri
       const valueFlags = bun ? BUN_VALUE_FLAGS : VALUE_FLAGS;
       let prefix: string | null = null;
       let sub: string | null = null;
+      let hasOperand = false;
       let dynamicSub = false;
       for (let i = 1; i < tokens.length; i++) {
         const t = tokens[i];
@@ -1802,7 +1823,9 @@ function scan(command: string, cwd: string, home: string, realpath?: (path: stri
           if (sub === null) {
             if (isDynamicWord(t)) dynamicSub = true;
             else sub = t;
-          } else if (segment.includes('{') || segment.includes('}')) {
+          } else {
+            hasOperand = true;
+            if (!segment.includes('{') && !segment.includes('}')) continue;
             // A word a brace expansion produced may sit where bash put the
             // flag's value: every expansion is a directory candidate (#40 reviews).
             seen.push(resolveOp(cmdDir, t));
@@ -1813,7 +1836,7 @@ function scan(command: string, cwd: string, home: string, realpath?: (path: stri
       if (commandIsDynamic) {
         // The command word is a variable or substitution the reader cannot resolve. A clean-install
         // word after it is the shape of `$NPM ci`: not certain, so it is recorded, not denied.
-        if (sub !== null && (CLEAN_INSTALL.has(sub) || BUN_INSTALL.has(sub))) {
+        if (sub !== null && (CLEAN_INSTALL.has(sub) || bunWritesModules(sub, hasOperand))) {
           dynamic = true;
           seen.push(prefix === null ? cmdDir : resolveOp(cmdDir, prefix));
         }
@@ -1824,7 +1847,7 @@ function scan(command: string, cwd: string, home: string, realpath?: (path: stri
         dynamic = true;
         seen.push(prefix === null ? cmdDir : resolveOp(cmdDir, prefix));
       }
-      if (sub !== null && (bun ? BUN_INSTALL : CLEAN_INSTALL).has(sub)) {
+      if (sub !== null && (bun ? bunWritesModules(sub, hasOperand) : CLEAN_INSTALL.has(sub))) {
         // Keep scanning: a later clean install (after a cd into a linked worktree, say) must
         // not be hidden by an earlier one in a directory that is safe (Vercel Security Review,
         // row 16 finding 5). Every target is collected and every directory the scan passes
@@ -1959,7 +1982,7 @@ function findLinkedBelow(roots: string[], deps: NpmCiSymlinkGuardDeps): { found:
 }
 
 /**
- * Deny a clean install whose node_modules is a symlink; silent otherwise.
+ * Guard npm clean installs and Bun writes through a linked node_modules.
  */
 export function npmCiSymlinkGuard(
   input: HookInput,
@@ -2050,5 +2073,5 @@ function decide(command: string, cwd: string, ctx: HookContext, deps: NpmCiSymli
     return outputSilentSuccess();
   }
   ctx.log(HOOK_NAME, `denied install through symlinked ${linked}`);
-  return outputDeny(`${linked} is a symlink. ${INSTALL_RISK}`);
+  return outputDeny(`[${HOOK_NAME}] ${linked} is a symlink. ${INSTALL_RISK}`);
 }
