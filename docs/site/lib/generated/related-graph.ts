@@ -335,7 +335,7 @@ export const RELATED_GRAPH: RelatedGraphData = {
     },
     "/docs/reference/agents/code-quality-reviewer": {
       "title": "Code Quality Reviewer",
-      "inbound": 7
+      "inbound": 8
     },
     "/docs/reference/agents/component-curator": {
       "title": "Component Curator",
@@ -351,7 +351,7 @@ export const RELATED_GRAPH: RelatedGraphData = {
     },
     "/docs/reference/agents/debug-investigator": {
       "title": "Debug Investigator",
-      "inbound": 6
+      "inbound": 7
     },
     "/docs/reference/agents/deployment-manager": {
       "title": "Deployment Manager",
@@ -363,11 +363,11 @@ export const RELATED_GRAPH: RelatedGraphData = {
     },
     "/docs/reference/agents/emulate-engineer": {
       "title": "Emulate Engineer",
-      "inbound": 6
+      "inbound": 7
     },
     "/docs/reference/agents/eval-runner": {
       "title": "Eval Runner",
-      "inbound": 6
+      "inbound": 7
     },
     "/docs/reference/agents/event-driven-architect": {
       "title": "Event Driven Architect",
@@ -375,7 +375,7 @@ export const RELATED_GRAPH: RelatedGraphData = {
     },
     "/docs/reference/agents/expect-agent": {
       "title": "Expect Agent",
-      "inbound": 6
+      "inbound": 7
     },
     "/docs/reference/agents/frontend-performance-engineer": {
       "title": "Frontend Performance Engineer",
@@ -421,6 +421,10 @@ export const RELATED_GRAPH: RelatedGraphData = {
       "title": "Release Engineer",
       "inbound": 6
     },
+    "/docs/reference/agents/review-reader": {
+      "title": "Review Reader",
+      "inbound": 7
+    },
     "/docs/reference/agents/security-auditor": {
       "title": "Security Auditor",
       "inbound": 2
@@ -431,7 +435,7 @@ export const RELATED_GRAPH: RelatedGraphData = {
     },
     "/docs/reference/agents/test-generator": {
       "title": "Test Generator",
-      "inbound": 7
+      "inbound": 8
     },
     "/docs/reference/agents/web-research-analyst": {
       "title": "Web Research Analyst",
@@ -739,15 +743,7 @@ export const RELATED_GRAPH: RelatedGraphData = {
     },
     "/docs/reference/skills/review-pr": {
       "title": "Review Pr",
-      "inbound": 8
-    },
-    "/docs/reference/skills/review-pr/references": {
-      "title": "Review Pr: References",
-      "inbound": 1
-    },
-    "/docs/reference/skills/review-pr/rules": {
-      "title": "Review Pr: Rules",
-      "inbound": 1
+      "inbound": 6
     },
     "/docs/reference/skills/security-patterns": {
       "title": "Security Patterns",
@@ -1263,6 +1259,7 @@ export const RELATED_GRAPH: RelatedGraphData = {
       "/docs/reference/agents/product-strategist",
       "/docs/reference/agents/python-performance-engineer",
       "/docs/reference/agents/release-engineer",
+      "/docs/reference/agents/review-reader",
       "/docs/reference/agents/security-auditor",
       "/docs/reference/agents/system-design-reviewer",
       "/docs/reference/agents/test-generator",
@@ -1287,6 +1284,7 @@ export const RELATED_GRAPH: RelatedGraphData = {
       "/docs/reference/agents/emulate-engineer",
       "/docs/reference/agents/eval-runner",
       "/docs/reference/agents/expect-agent",
+      "/docs/reference/agents/review-reader",
       "/docs/reference/agents/test-generator",
       "/docs/reference/skills/security-patterns",
       "/docs/reference/skills/testing-unit"
@@ -1308,6 +1306,7 @@ export const RELATED_GRAPH: RelatedGraphData = {
       "/docs/reference/agents/emulate-engineer",
       "/docs/reference/agents/eval-runner",
       "/docs/reference/agents/expect-agent",
+      "/docs/reference/agents/review-reader",
       "/docs/reference/agents/test-generator",
       "/docs/reference/skills/fix-issue"
     ],
@@ -1329,6 +1328,7 @@ export const RELATED_GRAPH: RelatedGraphData = {
       "/docs/reference/agents/debug-investigator",
       "/docs/reference/agents/eval-runner",
       "/docs/reference/agents/expect-agent",
+      "/docs/reference/agents/review-reader",
       "/docs/reference/agents/test-generator",
       "/docs/reference/skills/testing-unit"
     ],
@@ -1337,6 +1337,7 @@ export const RELATED_GRAPH: RelatedGraphData = {
       "/docs/reference/agents/debug-investigator",
       "/docs/reference/agents/emulate-engineer",
       "/docs/reference/agents/expect-agent",
+      "/docs/reference/agents/review-reader",
       "/docs/reference/agents/test-generator"
     ],
     "/docs/reference/agents/event-driven-architect": [
@@ -1349,6 +1350,7 @@ export const RELATED_GRAPH: RelatedGraphData = {
       "/docs/reference/agents/debug-investigator",
       "/docs/reference/agents/emulate-engineer",
       "/docs/reference/agents/eval-runner",
+      "/docs/reference/agents/review-reader",
       "/docs/reference/agents/test-generator",
       "/docs/reference/skills/expect"
     ],
@@ -1405,6 +1407,14 @@ export const RELATED_GRAPH: RelatedGraphData = {
       "/docs/reference/agents/infrastructure-architect",
       "/docs/reference/agents/monitoring-engineer"
     ],
+    "/docs/reference/agents/review-reader": [
+      "/docs/reference/agents/code-quality-reviewer",
+      "/docs/reference/agents/debug-investigator",
+      "/docs/reference/agents/emulate-engineer",
+      "/docs/reference/agents/eval-runner",
+      "/docs/reference/agents/expect-agent",
+      "/docs/reference/agents/test-generator"
+    ],
     "/docs/reference/agents/security-auditor": [
       "/docs/reference/skills/security-patterns"
     ],
@@ -1418,6 +1428,7 @@ export const RELATED_GRAPH: RelatedGraphData = {
       "/docs/reference/agents/emulate-engineer",
       "/docs/reference/agents/eval-runner",
       "/docs/reference/agents/expect-agent",
+      "/docs/reference/agents/review-reader",
       "/docs/reference/skills/testing-unit"
     ],
     "/docs/reference/agents/web-research-analyst": [],
@@ -1697,16 +1708,7 @@ export const RELATED_GRAPH: RelatedGraphData = {
     "/docs/reference/skills/page-serve": [],
     "/docs/reference/skills/paired-probe": [],
     "/docs/reference/skills/python-backend": [],
-    "/docs/reference/skills/review-pr": [
-      "/docs/reference/skills/review-pr/references",
-      "/docs/reference/skills/review-pr/rules"
-    ],
-    "/docs/reference/skills/review-pr/references": [
-      "/docs/reference/skills/review-pr"
-    ],
-    "/docs/reference/skills/review-pr/rules": [
-      "/docs/reference/skills/review-pr"
-    ],
+    "/docs/reference/skills/review-pr": [],
     "/docs/reference/skills/security-patterns": [],
     "/docs/reference/skills/setup": [],
     "/docs/reference/skills/testing-unit": [],
