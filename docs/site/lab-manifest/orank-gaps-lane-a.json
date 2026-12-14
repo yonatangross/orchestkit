@@ -2,7 +2,7 @@
   "slug": "orank-gaps-lane-a",
   "source": "docs/fix--orank-gaps-lane-a-2/index.html",
   "title": "orank gaps, lane A: Actions MCP card, sandbox, discoverability",
-  "description": "A draft-shape server card for the read-only Actions MCP, a linked sandbox page, and product-named developer resources in llms.txt and /developers.",
+  "description": "A draft-shape server card for the read-only Actions MCP, a link to Try OrchestKit Safely (the sandbox was superseded in #5781), and product-named developer resources in llms.txt and /developers.",
   "tags": ["orank", "agent-readiness", "mcp", "docs-site"],
   "date": "2026-10-25"
 }

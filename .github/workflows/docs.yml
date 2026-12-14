@@ -226,6 +226,11 @@ jobs:
         working-directory: docs/site
         run: npm run build
 
+      - name: Check advertised skill URLs and digests over HTTP
+        if: steps.gate.outputs.run == 'true'
+        working-directory: docs/site
+        run: node scripts/check-agent-skill-urls.mjs
+
       # orank's WebMCP check scans the built bundles for document.modelContext
       # registrations; only the minified chunk proves the literal survived
       # (the #4107 helper minified to `e.modelContext`, invisible to the scan).

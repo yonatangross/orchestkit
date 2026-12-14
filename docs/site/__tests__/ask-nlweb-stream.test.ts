@@ -27,10 +27,11 @@ vi.mock("@/lib/doc-search", () => ({
 }));
 
 import { GET, POST } from "@/app/api/ask/route";
+import { buildOpenApiSpec } from "@/lib/openapi/spec";
 
 type Evt = { type: string; data: Record<string, unknown> };
 
-async function events(url: string, body?: unknown): Promise<Evt[]> {
+async function events(url: string, body?: unknown, outcome: "answer" | "failure" = "answer"): Promise<Evt[]> {
 	const res = body
 		? await POST(
 				new Request(url, {
@@ -42,7 +43,7 @@ async function events(url: string, body?: unknown): Promise<Evt[]> {
 		: await GET(new Request(url));
 	expect(res.headers.get("Content-Type")).toBe("text/event-stream; charset=utf-8");
 	const text = await res.text();
-	return text
+	const parsed: Evt[] = text
 		.split("\n\n")
 		.filter(Boolean)
 		.map((block) => {
@@ -50,9 +51,16 @@ async function events(url: string, body?: unknown): Promise<Evt[]> {
 			const data = /^data: (.+)$/m.exec(block)?.[1] ?? "null";
 			return { type, data: JSON.parse(data) };
 		});
+	for (const { type, data } of parsed) {
+		expect(data._meta, type).toEqual({
+			response_type: type === "error" ? "failure" : type === "complete" ? outcome : "answer",
+			version: "0.55",
+			streaming: true,
+			mode: "list",
+		});
+	}
+	return parsed;
 }
-
-const VALID_TYPES = ["answer", "elicitation", "promise", "failure"];
 
 describe("/ask NLWeb v0.55 stream", () => {
 	beforeEach(() => {
@@ -62,13 +70,6 @@ describe("/ask NLWeb v0.55 stream", () => {
 	it("emits start, one result per item, complete; every event a v0.55 envelope", async () => {
 		const evts = await events("https://orchestkit.dev/ask?query=hooks&streaming=true");
 		expect(evts.map((e) => e.type)).toEqual(["start", "result", "result", "result", "complete"]);
-		for (const e of evts) {
-			const meta = e.data._meta as Record<string, unknown>;
-			expect(VALID_TYPES).toContain(meta.response_type);
-			expect(meta.version).toBe("0.55");
-		}
-		const start = evts[0].data;
-		expect(start._meta).toMatchObject({ response_type: "answer", streaming: true, mode: "list" });
 		const results = evts.slice(1, 4).map((e) => e.data);
 		expect(results.map((r) => r.index)).toEqual([0, 1, 2]);
 		expect((results[0].item as Record<string, unknown>).name).toBe("Doc 0");
@@ -110,7 +111,7 @@ describe("/ask NLWeb v0.55 stream", () => {
 	});
 
 	it("no matches: error NO_RESULTS, then a failure complete with count 0", async () => {
-		const evts = await events("https://orchestkit.dev/ask?query=photosynthesis&streaming=true");
+		const evts = await events("https://orchestkit.dev/ask?query=photosynthesis&streaming=true", undefined, "failure");
 		expect(evts.map((e) => e.type)).toEqual(["start", "error", "complete"]);
 		expect(evts[1].data).toMatchObject({
 			_meta: { response_type: "failure", version: "0.55" },
@@ -121,7 +122,7 @@ describe("/ask NLWeb v0.55 stream", () => {
 
 	it("a failed search streams an error event with the failure structure, then complete", async () => {
 		state.failNext = true;
-		const evts = await events("https://orchestkit.dev/ask?query=hooks&streaming=true");
+		const evts = await events("https://orchestkit.dev/ask?query=hooks&streaming=true", undefined, "failure");
 		expect(evts.map((e) => e.type)).toEqual(["start", "error", "complete"]);
 		expect(evts[1].data).toMatchObject({
 			_meta: { response_type: "failure", version: "0.55" },
@@ -129,4 +130,16 @@ describe("/ask NLWeb v0.55 stream", () => {
 		});
 		expect(evts[2].data).toMatchObject({ _meta: { response_type: "failure" }, count: 0 });
 	});
+});
+
+it("documents the v0.55 failure envelope and recovery in every OpenAPI stream response", () => {
+	const { paths, components } = buildOpenApiSpec();
+	const { get, post } = paths["/ask"];
+	for (const response of [get.responses["200"], post.responses["200"], components.responses.AskOk]) {
+		const description = response.content["text/event-stream"].schema.description;
+		expect(description).toContain("start, result, error, complete");
+		expect(description).toContain('"response_type":"failure","version":"0.55"');
+		expect(description).toContain('"error":{"code":"UNSUPPORTED_MODE","message":');
+		expect(description).toContain("UNSUPPORTED_MODE is recoverable and list results follow");
+	}
 });

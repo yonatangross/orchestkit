@@ -8,7 +8,7 @@
 // `$ref`'d 200 counts as "no response schema" and a `$ref`'d cursor param as
 // "no pagination". Schema-level $refs (#/components/schemas/*) are fine.
 
-import { DEPRECATION_HEADER_REFS, RATE_LIMIT_HEADER_REFS, VERSION_HEADER_REF } from "./components";
+import { ASK_STREAM_DESCRIPTION, DEPRECATION_HEADER_REFS, RATE_LIMIT_HEADER_REFS, VERSION_HEADER_REF } from "./components";
 
 const VERSION_PARAM = { $ref: "#/components/parameters/ApiVersion" } as const;
 
@@ -68,7 +68,7 @@ const ASK_OK_RESPONSE = {
 		"text/event-stream": {
 			schema: {
 				type: "string",
-				description: "SSE stream of NLWeb events: start, result, complete.",
+				description: ASK_STREAM_DESCRIPTION,
 			},
 		},
 	},
@@ -189,7 +189,7 @@ export const OPENAPI_PATHS = {
 			operationId: "askQuestionGet",
 			summary: "Answer a natural-language question about OrchestKit (NLWeb, GET)",
 			description:
-				"NLWeb endpoint, GET form. Pass the natural-language question as `?query=` (aliases: `q`, `question`). Returns matching documentation as structured JSON with a `_meta` block. Pass `?streaming=true` (or `Accept: text/event-stream`) to stream results as Server-Sent Events with NLWeb event types: start, result, complete.",
+				"NLWeb endpoint, GET form. Pass the natural-language question as `?query=` (aliases: `q`, `question`). Returns matching documentation as structured JSON with a `_meta` block. Pass `?streaming=true` (or `Accept: text/event-stream`) to stream results as Server-Sent Events. " + ASK_STREAM_DESCRIPTION,
 			tags: ["ask"],
 			parameters: [
 				VERSION_PARAM,
@@ -227,7 +227,7 @@ export const OPENAPI_PATHS = {
 			operationId: "askQuestion",
 			summary: "Answer a natural-language question about OrchestKit (NLWeb, POST)",
 			description:
-				"NLWeb endpoint. Accepts a natural-language query (JSON or form-encoded body) and returns matching documentation as structured JSON (with a `_meta` block). Send `Accept: text/event-stream`, `streaming: true`, or `prefer.streaming: true` to stream results as Server-Sent Events.",
+				"NLWeb endpoint. Accepts a natural-language query (JSON or form-encoded body) and returns matching documentation as structured JSON (with a `_meta` block). Send `Accept: text/event-stream`, `streaming: true`, or `prefer.streaming: true` to stream results as Server-Sent Events. " + ASK_STREAM_DESCRIPTION,
 			tags: ["ask"],
 			parameters: [VERSION_PARAM, ASK_LIMIT_PARAM, IDEMPOTENCY_KEY_PARAM],
 			requestBody: {
