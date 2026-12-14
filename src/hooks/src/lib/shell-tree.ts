@@ -17,7 +17,7 @@ export interface Command {
   group?: { kind: string; list: Pipeline[]; condition?: Pipeline[]; iteration?: Word[] };
   redirects: Redirect[];
 }
-export interface Pipeline { commands: Command[]; pipes: string[]; separator: string }
+export interface Pipeline { commands: Command[]; pipes: string[]; separator: string; prefixes?: string[] }
 export type ShellTree = { kind: 'ok'; list: Pipeline[] } | { kind: 'unreadable' };
 
 function requireSyntax(ok: unknown): asserts ok {
@@ -35,35 +35,84 @@ export function readTree(source: string): ShellTree {
 
   function reader(s: string, level: number) {
     charge(s.length, level);
-    let i = 0;
+    let i = 0, substitutions = 0;
     let pending: Redirect[] = [];
-    const at = (text: string) => s.startsWith(text, i);
-    const match = (re: RegExp) => {
-      re.lastIndex = i;
-      const text = re.exec(s)?.[0] ?? '';
-      i += text.length;
-      return text;
-    };
-    const space = () => match(/(?:[ \t]|\\\n)*(?:#[^\n]*)?/y);
-    const keyword = (k: string) => at(k) && !/[^ \t\n;&|()<>]/.test(s[i + k.length] ?? '');
+    // Match logical tokens without rewriting the source. Quotes, comments and
+    // literal heredocs still need access to physical lines.
+    function joined(pos: number) {
+      while (s[pos] === '\\' && s[pos + 1] === '\n') pos += 2;
+      return pos;
+    }
+    function endOf(text: string) {
+      let pos = i;
+      for (let j = 0; j < text.length; j++) {
+        if (j) pos = joined(pos);
+        if (s[pos++] !== text[j]) return -1;
+      }
+      return pos;
+    }
+    const at = (text: string) => endOf(text) >= 0;
+    function take(...choices: string[]) {
+      for (const text of choices) {
+        const end = endOf(text);
+        if (end >= 0) { i = end; return text; }
+      }
+      return '';
+    }
+    function space() {
+      const blanks = /(?:[ \t]|\\\n)*(?:#[^\n]*)?/y;
+      blanks.lastIndex = i;
+      blanks.test(s);
+      i = blanks.lastIndex;
+    }
+    function keyword(k: string) {
+      const end = endOf(k);
+      return end >= 0 && !/[^ \t\n;&|()<>]/.test(s[joined(end)] ?? '');
+    }
     const processSub = () => at('<(') || at('>(');
+
+    function descriptor() {
+      if (!/[\d{]/.test(s[i] ?? '')) return '';
+      let end = i, fd = '';
+      while (end < s.length && /[\w{}]/.test(s[end])) {
+        fd += s[end];
+        end = joined(end + 1);
+      }
+      if (!/^(?:\d+|\{[a-zA-Z_]\w*\})$/.test(fd) || !/[<>]/.test(s[end] ?? '') || s[joined(end + 1)] === '(') return '';
+      requireSyntax(fd[0] === '{' || Number(fd) <= 2147483647);
+      i = end;
+      return fd;
+    }
+
+    function hereLine(expands: boolean) {
+      let line = '';
+      for (;;) {
+        requireSyntax(i < s.length);
+        const nl = s.indexOf('\n', i);
+        const end = nl < 0 ? s.length : nl;
+        let slash = end;
+        while (slash > i && s[slash - 1] === '\\') slash--;
+        const join = expands && nl >= 0 && (end - slash) % 2 === 1;
+        line += s.slice(i, join ? end - 1 : end);
+        i = end + Number(nl >= 0);
+        if (!join) return line;
+      }
+    }
 
     // Groups share the enclosing line's queue. Substitutions start their own.
     function newline(depth: number) {
       i++;
       for (const r of pending) {
+        const expands = r.target.raw.replace(/\\\n/g, '') === r.target.value;
         const lines: string[] = [];
         for (;;) {
-          requireSyntax(i < s.length);
-          const nl = s.indexOf('\n', i);
-          let line = s.slice(i, nl < 0 ? s.length : nl);
-          i += line.length + Number(nl >= 0);
+          let line = hereLine(expands);
           if (r.op === '<<-') line = line.replace(/^\t+/, '');
           if (line === r.target.value) break;
+          requireSyntax(!substitutions || !line.startsWith(r.target.value) || !line.includes(')'));
           lines.push(`${line}\n`);
         }
         const text = lines.join('');
-        const expands = r.target.raw === r.target.value;
         const subs = expands ? reader(text, depth).word(depth, true).subs : [];
         r.here = { text, expands, subs };
       }
@@ -76,12 +125,14 @@ export function readTree(source: string): ShellTree {
       const subs: Word['subs'] = [];
       let value = '', quoted = false;
       while (i < s.length) {
+        i = joined(i);
+        if (i === s.length) break;
         const c = s[i], next = s[i + 1];
         const bare = !quoted && !body;
         if (bare && /[ \t\n;&|()<>]/.test(c) && !processSub()) break;
-        if (c === '\\' && (bare || (next && (body ? '\\$`\n' : '"\\$`\n').includes(next)))) {
+        if (c === '\\' && (bare || (next && (body ? '\\$`' : '"\\$`').includes(next)))) {
           requireSyntax(next !== undefined);
-          if (next !== '\n') value += next;
+          value += next;
           i += 2;
         } else if (!body && c === '"') {
           quoted = !quoted;
@@ -95,29 +146,34 @@ export function readTree(source: string): ShellTree {
           const from = i++;
           let text = '';
           while (i < s.length && s[i] !== '`') {
-            if (s[i] === '\\' && /[\\$`]/.test(s[i + 1])) i++;
+            if (s[i] === '\\' && (/[\\$`]/.test(s[i + 1]) || (quoted && s[i + 1] === '"'))) i++;
             text += s[i++];
           }
           requireSyntax(s[i++] === '`');
           subs.push({ kind: c, text, list: reader(text, depth + 1).script() });
           value += s.slice(from, i);
+        } else if (at('$$')) {
+          value += take('$$');
         } else if (at('$(') || (bare && processSub())) {
           requireSyntax(!at('$(('));
-          const from = i, outer = pending;
+          const kind = take('$(', '<(', '>('), from = i, outer = pending;
           pending = [];
-          i += 2;
+          substitutions++;
           const inner = list(')', depth + 1);
+          substitutions--;
           requireSyntax(!pending.length);
           pending = outer;
-          subs.push({ kind: `${c}(`, text: s.slice(from + 2, i - 1), list: inner });
-          value += s.slice(from, i);
+          subs.push({ kind, text: s.slice(from, i - 1), list: inner });
+          value += `${kind}${s.slice(from, i)}`;
         } else {
-          requireSyntax(!at('${') && !(bare && c === '$' && (next === "'" || next === '"')));
+          requireSyntax(!at('${') && !at('$[') && !(bare && (at("$'") || at('$"'))));
           value += s[i++];
         }
       }
       requireSyntax(!quoted && (body || start < i));
-      return { raw: s.slice(start, i), value, subs };
+      const raw = s.slice(start, i);
+      if (!body && raw.includes('[')) requireSyntax(!/^[a-zA-Z_]\w*\[[^\]]*$/.test(raw.replace(/\\\n/g, '')));
+      return { raw, value, subs };
     }
 
     function command(depth: number): Command {
@@ -129,13 +185,13 @@ export function readTree(source: string): ShellTree {
         const kind = s[i++];
         group = { kind, list: list(kind === '(' ? ')' : '}', depth + 1) };
       } else if (keyword('for')) {
-        i += 3;
+        take('for');
         space();
         const iteration = [word(depth)];
-        requireSyntax(/^[a-zA-Z_]\w*$/.test(iteration[0].raw));
+        requireSyntax(/^[a-zA-Z_]\w*$/.test(iteration[0].raw.replace(/\\\n/g, '')));
         space();
         if (keyword('in')) {
-          i += 2;
+          take('in');
           space();
           while (i < s.length && !at(';') && !at('\n')) {
             iteration.push(word(depth));
@@ -146,19 +202,20 @@ export function readTree(source: string): ShellTree {
         if (at(';')) i++;
         skipLines(depth);
         requireSyntax(keyword('do'));
-        i += 2;
+        take('do');
         group = { kind: 'for', iteration, list: list('done', depth + 1) };
       } else if (keyword('while') || keyword('until') || keyword('if')) {
-        const kind = match(/while|until|if/y);
+        const kind = take('while', 'until', 'if');
         const condition = list(kind === 'if' ? 'then' : 'do', depth + 1);
         group = { kind, condition, list: list(kind === 'if' ? 'fi' : 'done', depth + 1) };
       } else {
-        requireSyntax(!['}', 'do', 'done', 'then', 'else', 'elif', 'fi', 'select', 'case', 'esac', '[['].some(keyword));
+        requireSyntax(!['}', 'do', 'done', 'then', 'else', 'elif', 'fi', 'select', 'case', 'esac',
+          '[[', ']]', 'in', 'function', 'coproc', '!'].some(keyword));
       }
       for (;;) {
         space();
-        const fd = match(/\d+(?=[<>](?!\())/y);
-        const op = processSub() ? '' : match(/&>>?|<<<|<<-?|[<>]&|<>|>>|>\||[<>]/y);
+        const fd = descriptor();
+        const op = processSub() ? '' : take('&>>', '&>', '<<<', '<<-', '<<', '<&', '>&', '<>', '>>', '>|', '<', '>');
         if (op) {
           space();
           const target = word(depth);
@@ -192,19 +249,28 @@ export function readTree(source: string): ShellTree {
         const closed = close === ')' ? at(')') : keyword(close);
         if (close ? closed : i === s.length) {
           requireSyntax(!needsCommand && (!close || result.length));
-          i += close.length;
+          take(close);
           return result;
+        }
+        const prefixes: string[] = [];
+        while (keyword('!') || keyword('time')) {
+          charge(8, depth);
+          const prefix = take('!', 'time');
+          prefixes.push(prefix);
+          space();
+          if (prefix === 'time' && keyword('-p')) { prefixes.push(take('-p')); space(); }
+          if (prefix === 'time' && keyword('--')) { prefixes.push(take('--')); space(); }
         }
         const commands = [command(depth)], pipes: string[] = [];
         while (at('|') && !at('||')) {
-          pipes.push(match(/\|&?/y));
+          pipes.push(take('|&', '|'));
           skipLines(depth);
           commands.push(command(depth));
         }
-        const separator = match(/&&|\|\||[;&]/y);
+        const separator = take('&&', '||', ';', '&');
         needsCommand = separator.length === 2;
         requireSyntax(separator || at('\n') || i === s.length || (close === ')' && at(')')));
-        result.push({ commands, pipes, separator: separator || (at('\n') ? '\n' : '') });
+        result.push({ commands, prefixes, pipes, separator: separator || (at('\n') ? '\n' : '') });
       }
     }
 

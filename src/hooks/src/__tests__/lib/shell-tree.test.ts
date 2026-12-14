@@ -21,6 +21,8 @@ const corpus = [
   'echo "$(printf hello | cat)" `date`', 'echo a && (echo b | cat) || echo c',
   'cat <<A <<B\nfirst\nA\nsecond\nB\n', 'cat <<E\n$(date)\nE\n',
   'cat <<A "$(cat <<B\ninner\nB\n)"\nouter\nA\n', "cat <<'E'\n$(date)\nE\n",
+  'echo "$$("; MARK; : ")"', 'echo "`echo \\" # \\" ; MARK`"',
+  'cat <<E\n$$(MARK)\nE\nMARK\n', 'echo "$$(MARK)"', '{fd} >/dev/null MARK a',
 ];
 
 // Compare ordered events, including nesting and which node owns each redirect.
@@ -69,6 +71,69 @@ function shape(list: Pipeline[], events: unknown[] = []) {
 }
 
 const valid = (input: string) => spawnSync('bash', ['-n'], { input, timeout: 5000 }).status;
+const join = '\\\n';
+it.each([
+  'echo "$(! case x in x) MARK;; esac)"', 'echo "$(time case x in x) MARK;; esac)"',
+  'cat <<E\n$(! case x in x) MARK;; esac)\nE\n', '! [[ a < b ]]',
+  'echo "$(cat <<E\nx\nE)"; MARK; : "\nE\n)"', 'cat <(cat <<E\nx\nE) ; MARK ; : "\nE\n)"',
+  'echo $[ 2 #$(MARK)\n]', 'a[0 #$(MARK)\n]=1', 'function f\n{ MARK; }',
+  '! function f\n{ MARK; }', 'time function f\n{ MARK; }', `echo "$(case${join} x in x) MARK;; esac)"`,
+  'in a', ']] &', '! | b', '99999999999999999999>f MARK',
+])('rejects ambiguous or unsupported syntax as a whole: %s', source => {
+  expect(readTree(source)).toEqual({ kind: 'unreadable' });
+});
+
+it.each([
+  [`echo "$${join}(MARK)"`, 'echo "$(MARK)"'],
+  [`cat <<E\n$${join}(MARK)\nE`, 'cat <<E\n$(MARK)\nE'],
+  [`cat <<EOF\nEO${join}F\nMARK a\nEOF`, 'cat <<EOF\nEOF\nMARK a\nEOF'],
+  [`cat <<E${join} | sh\n$(MARK)\nE`, 'cat <<E | sh\n$(MARK)\nE'],
+  [`{${join} MARK; }${join} <<E\nbody\nE`, '{ MARK; } <<E\nbody\nE'],
+  [`cat <${join}<E |${join}& MARK\nx\nE`, 'cat <<E |& MARK\nx\nE'],
+  [`cat <<E\nx${join}E\n$(MARK)\nE`, 'cat <<E\nxE\n$(MARK)\nE'],
+  [`echo a # tail${join}MARK`, 'echo a # tail\nMARK'],
+  [`fo${join}r it${join}em i${join}n a; d${join}o MARK; don${join}e`, 'for item in a; do MARK; done'],
+  [`MARK &${join}& echo ok`, 'MARK && echo ok'],
+])('forms tokens after joining physical lines: %s', (source, logical) => {
+  expect(valid(source)).toBe(0);
+  const tree = readTree(source);
+  expect(tree.kind).toBe('ok');
+  if (tree.kind === 'ok') expect(shape(tree.list)).toEqual(oracle(logical));
+});
+
+// These three joins need fixed expectations independent of the oracle.
+it.each([`echo $(${join}( 2 #$(MARK)\n))`, `echo $${join}'a\\'; MARK #'`])(
+  'recognizes a split opener for an unsupported word: %s', source => {
+    expect(valid(source)).toBe(0);
+    expect(readTree(source)).toEqual({ kind: 'unreadable' });
+  });
+
+it.each([['2', `2${join}`], ['{fd}', '{fd}']])('attaches descriptor %s to the redirect', (fd, token) => {
+  expect(readTree(`${token}>/dev/null MARK a`)).toMatchObject({
+    kind: 'ok', list: [{ commands: [{ words: [{ value: 'MARK' }, { value: 'a' }],
+      redirects: [{ fd, op: '>', target: { value: '/dev/null' } }] }] }],
+  });
+});
+
+it('keeps literal newlines and escaped backslashes', () => {
+  const text = `a${join}b`;
+  expect(readTree(`echo '${text}' <<'E'\n${text}\nE`)).toMatchObject({
+    list: [{ commands: [{ words: [{ value: 'echo' }, { value: text }],
+      redirects: [{ here: { text: `${text}\n`, expands: false } }] }] }],
+  });
+  expect(readTree('echo a\\\\\nMARK')).toMatchObject({ list: [{}, { commands: [{ words: [{ value: 'MARK' }] }] }] });
+});
+
+it.each([['! MARK a | cat', ['!']], ['time -p MARK a', ['time', '-p']], [`ti${join}me -${join}p MARK a`, ['time', '-p']]])(
+  'keeps pipeline prefixes separate: %s', (source, prefixes) => {
+    const tree = readTree(source);
+    expect(tree.kind).toBe('ok');
+    if (tree.kind === 'ok') {
+      expect(tree.list[0].prefixes).toEqual(prefixes);
+      expect(tree.list[0].commands[0].words.map(w => w.value)).toEqual(['MARK', 'a']);
+    }
+  });
+
 it.each(corpus)('agrees with Bash and the oracle on %s', source => {
   expect(valid(source)).toBe(0);
   const tree = readTree(source);
