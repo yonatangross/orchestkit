@@ -2,7 +2,7 @@
 name: ci-debug
 license: MIT
 compatibility: "Claude Code 2.1.336+ — uses `gh` CLI for GitHub Actions log inspection. Works in interactive sessions and headless `claude -p` invocations."
-description: "Diagnoses one failing CI run or PR check against a 12-pattern playbook and proposes the exact fix, never applying it unasked. Use when a GitHub Actions job failed; sweep mode covers all red PRs. Not for app test failures."
+description: "Diagnoses one failing CI run or PR check against an 11-pattern playbook and proposes the exact fix, never applying it unasked. Use when a GitHub Actions job failed; sweep mode covers all red PRs. Not for app test failures."
 argument-hint: "<PR-number | run-URL | job-URL> | sweep [install|status|enable|disable]"
 context: fork
 # user-typed commands stay interactive; CC >= 2.1.218 backgrounds forks by default (#3093)
@@ -34,7 +34,7 @@ paths:
 
 # /ci-debug — classify a failing CI run
 
-Direct response to the recurring CI-debug pattern surfaced by `/insights`: ~12 sessions in 3 weeks doing the same classification dance. This skill encodes the 12 patterns so the dance becomes a lookup.
+Direct response to the recurring CI-debug pattern surfaced by `/insights`: ~12 sessions in 3 weeks doing the same classification dance. This skill encodes the 11 patterns so the dance becomes a lookup.
 
 ## Input
 
@@ -46,6 +46,10 @@ User invokes with one of:
 - **Job URL**: `/ci-debug https://github.com/owner/repo/actions/runs/X/job/Y`
 
 ## Execution
+
+### Merge refused although required checks are green
+
+If GitHub reports "base branch policy prohibits the merge" despite green required checks, skip the failing-job playbook. Before asking for approval, look for a cancelled duplicate of a successful required check on the head SHA. Read("${CLAUDE_PLUGIN_ROOT}/shared/rules/blocked-green-merge.md"). Propose rerunning the cancelled workflow only after confirming the duplicate. Include this check in built-in `/steward` watch instructions.
 
 ### 1. Resolve the failing job
 
@@ -62,8 +66,6 @@ gh api repos/<owner>/<repo>/actions/runs/<run-id>/jobs \
 ```
 
 If multiple jobs failed, pick the one with the **shortest duration** — root cause is usually the first failure; later jobs cascade.
-
-**Green required checks but GitHub refuses the merge?** Jump to Pattern #12 before fetching logs. Include this check in built-in `/steward` watch instructions. Read("${CLAUDE_PLUGIN_ROOT}/shared/rules/blocked-green-merge.md").
 
 **No job in the `fail` bucket but a check won't settle?** If `gh pr checks` shows zero `fail`-bucket entries yet a status sits in `pending` that never resolves (and `gh pr view --json mergeStateStatus` returns `UNSTABLE` while `mergeable=MERGEABLE`), this is a *stuck external status*, not a failure — jump straight to **Pattern #11**. There is no failing log to fetch; classify on the commit-status metadata (`gh api repos/<o>/<r>/commits/<sha>/status`).
 
@@ -94,7 +96,6 @@ Walk the patterns in order. **First match wins.** Patterns 2 to 5, 8 and 10 come
 | 9 | **Shallow clone false divergence** | `git status` reports diverged but PR was actually merged | `shallow-clone-false-divergence.md` | `git fetch origin <branch> --unshallow` then `gh pr view --merge-commit` to verify. |
 | 10 | **Publish run cancelled** | Publish-tag workflow run shows `conclusion=cancelled`; artifact never lands | `publish-runs-cancelled-need-redrive.md` | Re-fire via `gh workflow run publish-python.yml -f tag=<tag>` (adjust for your publish workflow). |
 | 11 | **Vercel status orphaned (path-skip)** | No job in the `fail` bucket, but `Vercel` appears as a *commit status* (not a check-run) stuck `state=pending` with `created_at == updated_at` and no terminal update; all GitHub Actions checks green; `mergeStateStatus=UNSTABLE` + `mergeable=MERGEABLE` on an unprotected base branch | `vercel-pending-orphaned-on-path-skip.md` | Not a failure — cosmetic. Vercel posted a `pending` status then **skipped** the build (project-root path filter, e.g. a docs-only change that never touches `apps/web`), orphaning the status. Safe to merge: `gh pr merge <n> --repo <owner>/<repo> --squash`. Permanent fix: the Vercel project's **Ignored Build Step** must exit `0` AND report success for skipped paths so the status flips instead of dangling. |
-| 12 | **Cancelled duplicate of a required check** | "base branch policy prohibits the merge" with green `gh pr checks --required`. List head check-runs with `filter=all` and pagination. Confirm a required name has both cancelled and successful runs. | #5796 | Propose `gh run rerun RUN_ID` for the cancelled workflow, then recheck merge state. No approval request or admin merge. |
 
 The memory references point at user-curated memory files (`~/.claude/projects/<project>/memory/*.md`). If your memory doesn't have them yet, the signature column is enough to classify — the memory citation is a nice-to-have, not required.
 
@@ -132,7 +133,7 @@ For an **UNMATCHED** failure:
 <top 10 distinct error lines>
 \`\`\`
 
-This doesn't match any of the 12 playbook patterns. Surfacing the raw
+This doesn't match any of the 11 playbook patterns. Surfacing the raw
 evidence for your read. Once you identify the root cause, consider
 adding it to the playbook (in this SKILL.md) so the next run catches
 it automatically.

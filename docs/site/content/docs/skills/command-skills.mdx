@@ -54,7 +54,7 @@ Commits, pull requests, reviews, and failing CI runs.
 | [`/ork:commit`](/docs/reference/skills/commit) | Creates Conventional Commits with scope detection, co-author lines and hook compliance; blocks secrets and generated-only files. | low | `/ork:commit [message]` |
 | [`/ork:create-pr`](/docs/reference/skills/create-pr) | Opens a PR after pre-flight checks (tests, lint, types, security) with a conventional title and body. | medium | `/ork:create-pr [title]` |
 | [`/ork:review-pr`](/docs/reference/skills/review-pr) | Reviews a PR, branch or diff range with parallel agents (quality, security, tests, architecture, performance) and gives an approve or request-changes verdict. | medium | `/ork:review-pr [pr-number-or-branch] [--post] [--post-verdict]` |
-| [`/ork:ci-debug`](/docs/reference/skills/ci-debug) | Diagnoses one failing CI run or PR check against a 12-pattern playbook and proposes the exact fix, never applying it unasked. | medium | `/ork:ci-debug <PR-number \| run-URL \| job-URL> \| sweep [install\|status\|enable\|disable]` |
+| [`/ork:ci-debug`](/docs/reference/skills/ci-debug) | Diagnoses one failing CI run or PR check against an 11-pattern playbook and proposes the exact fix, never applying it unasked. | medium | `/ork:ci-debug <PR-number \| run-URL \| job-URL> \| sweep [install\|status\|enable\|disable]` |
 
 ---
 

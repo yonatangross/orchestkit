@@ -69,9 +69,9 @@ FLAG = "$ARGUMENTS[0]"       # First token: -v, --verbose, --json, --category=X
 # $ARGUMENTS[0], $ARGUMENTS[1] for indexed access (CC 2.1.59)
 ```
 
-For `doctor denials <transcript.jsonl>`, skip the scope prompt. From the session's project directory run `python3 "<ORK_PLUGIN_DIR>/skills/doctor/scripts/check-denials.py" "<transcript.jsonl>"` on the specified local file. Report the line and layer. Keep unknowns unknown. Never paste a transcript, rule value or command.
+For `doctor denials <transcript.jsonl>`, skip the scope prompt. From the session's project directory run `python3 "<ORK_PLUGIN_DIR>/skills/doctor/scripts/check-denials.py" "<transcript.jsonl>"` on the specified local file. Read `permissionDecision` first. A `permission-rule` kind alone is inconclusive. Report the line and layer. Separate user refusals, safety checks, classifier blocks, classifier outages and mode restrictions. Interruptions and cancellations do not count as denials. Keep unknowns unknown. Never paste a transcript, rule value or command.
 
-For Bash, each candidate identifies a zero-based `permissions.deny` entry in current user, project or local settings. Split its pattern at stars, counting empty pieces. Each literal points to its masked command fragment by zero-based character range, end excluded. Wildcard contents stay private. These are possible matches, especially if settings changed. Escaped stars, shell rewrites and managed rules are outside this check. Exit 2 means incomplete evidence.
+For Bash, each candidate identifies a zero-based `permissions.deny` entry in current user, project or local settings. For `flagSettings`, append `--settings "<session-settings-file>"` only when the session's settings path is known. Otherwise report that scope as unavailable. Split its pattern at stars, counting empty pieces. Each literal points to its masked command fragment by zero-based character range, end excluded. Ranges are relative to the whole command or the named subcommand (numbered from one). The scanner handles simple unquoted shell separators, with no shell execution. Wildcard contents stay private. These are possible matches, especially if settings changed. Escaped stars, shell rewrites and managed rules are outside this check. Exit 2 means incomplete evidence.
 
 ## STEP 0: Choose Scope (AskUserQuestion — M118 #1464)
 

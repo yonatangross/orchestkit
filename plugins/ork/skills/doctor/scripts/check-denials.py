@@ -12,19 +12,24 @@ def obj(value):
     return value if isinstance(value, dict) else {}
 
 
-def settings():
+def settings(flag_file):
     user = Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude")
     paths = {
         "userSettings": user / "settings.json",
         "projectSettings": Path(".claude/settings.json"),
         "localSettings": Path(".claude/settings.local.json"),
     }
+    if flag_file:
+        paths["flagSettings"] = Path(flag_file)
     for scope, path in paths.items():
         try:
             rules = json.loads(path.read_text(encoding="utf8")).get("permissions", {}).get("deny", [])
             if not isinstance(rules, list):
                 raise ValueError
         except FileNotFoundError:
+            if scope == "flagSettings":
+                print("flagSettings: settings unavailable", file=sys.stderr)
+                sys.exit(2)
             continue
         except (OSError, ValueError, AttributeError, RecursionError):
             print(f"{scope}: settings unavailable", file=sys.stderr)
@@ -63,21 +68,74 @@ def fragments(pattern, command):
 
 
 def layer(record, decision):
-    kind = record.get("toolDenialKind")
-    if kind == "permission-rule":
+    source = decision.get("source")
+    reason = decision.get("reasonType")
+    code = decision.get("reasonCode")
+    code = code if isinstance(code, str) else ""
+    if source == "hook" or reason == "hook" or code.startswith("hook:"):
+        # Never interpolate free-form transcript fields into a report.
+        event = code.removeprefix("hook:")
+        if event in ("PreToolUse", "PermissionRequest", "PostToolUse"):
+            return f"hook ({event})"
+        return "hook"
+    if code == "safetyCheck" or reason == "safetyCheck":
+        return "safety check"
+    if source == "user_reject":
+        return "user said no"
+    if code == "classifier:auto-mode:unavailable":
+        return "classifier unavailable"
+    if code == "classifier:auto-mode":
+        return "auto mode classifier blocked"
+    if code.startswith("mode:") or reason == "mode":
+        return "permission mode"
+    if source == "config" and (code.startswith("rule:") or reason == "rule"):
         return "deny rule"
-    if kind in ("classifier", "auto-mode-classifier", "hook"):
-        return "hook" if kind == "hook" else "classifier"
-    if kind is None:
-        source = decision.get("source")
-        if source in ("classifier", "hook"):
-            return source
-        if source == "config" and str(decision.get("reasonCode")).startswith("rule:"):
-            return "deny rule"
+    kind = record.get("toolDenialKind")
+    if kind in ("interrupted", "cancelled"):
+        return f"{kind} (not a denial)"
+    if kind == "user-rejected":
+        return "user said no"
+    if kind == "automode-blocked":
+        return "auto mode classifier blocked"
+    if kind == "automode-unavailable":
+        return "classifier unavailable"
     return "unknown"
 
 
-def scan(stream, rules):
+def command_parts(command):
+    """Keep original quoting and offsets within each simple shell segment."""
+    yield "whole command", command
+    quote = None
+    escaped = False
+    start = 0
+    number = 0
+    for i, char in enumerate(command):
+        if escaped:
+            escaped = False
+        elif char == "\\" and quote != "'":
+            escaped = True
+        elif quote:
+            if char == quote:
+                quote = None
+        elif char in ("'", '"', chr(96)):
+            quote = char
+        elif char == "#" and (i == 0 or command[i - 1].isspace()):
+            break
+        elif char in ";&|\n":
+            if char == "&" and i and command[i - 1] in "<>":
+                continue
+            part = command[start:i].strip()
+            if part:
+                number += 1
+                yield f"subcommand {number}", part
+            start = i + 1
+    else:
+        i = len(command)
+    if (start or i < len(command)) and command[start:i].strip():
+        yield f"subcommand {number + 1}", command[start:i].strip()
+
+
+def scan(stream, rules, flag_file):
     calls = {}
     count = 0
     invalid = 0
@@ -104,9 +162,11 @@ def scan(stream, rules):
             if not (record.get("toolDenialKind") or decision.get("decision") in ("reject", "deny")
                     or (block.get("is_error") and denied)):
                 continue
-            count += 1
             cause = layer(record, decision)
             print(f"line {number}: {cause}")
+            if cause.endswith("(not a denial)"):
+                continue
+            count += 1
             if cause != "deny rule":
                 continue
             call = calls.get(str(record.get("tool_use_id", record.get("toolUseID"))), {})
@@ -116,34 +176,48 @@ def scan(stream, rules):
             code = decision.get("reasonCode")
             if scope is None and isinstance(code, str) and code.startswith("rule:"):
                 scope = code[5:]
+            if scope == "flagSettings" and not flag_file:
+                print("  flagSettings: matching glob unavailable without session settings file")
+                continue
             found = False
             if name == "Bash" and isinstance(command, str):
                 for source, index, pattern in rules:
                     if scope is not None and source != scope:
                         continue
-                    spans = fragments(pattern, command)
-                    if spans:
-                        print(f"  candidate {source} permissions.deny[{index}] " + " ".join(spans))
-                        found = True
+                    for label, part in command_parts(command):
+                        spans = fragments(pattern, part)
+                        if spans:
+                            print(f"  {label}: candidate {source} permissions.deny[{index}] " + " ".join(spans))
+                            found = True
             if not found:
-                print("  matching glob unknown")
+                prefix = f"{scope}: " if scope in ("flagSettings", "userSettings", "projectSettings", "localSettings") else ""
+                print(f"  {prefix}matching glob unknown, settings may have changed")
     print(f"{count} denial(s), {invalid} malformed line(s)")
     return 2 if invalid else 0
 
 
 def main():
-    rules = list(settings())
-    if len(sys.argv) == 1:
+    args = sys.argv[1:]
+    flag_file = None
+    if "--settings" in args:
+        index = args.index("--settings")
+        if index + 1 >= len(args):
+            print("Missing settings path", file=sys.stderr)
+            return 2
+        flag_file = args.pop(index + 1)
+        args.pop(index)
+    rules = list(settings(flag_file))
+    if not args:
         for scope, index, pattern in rules:
             if re.search(r"\* *[a-zA-Z]{1,5}(?=[ *]|$)", pattern):
                 print(f"WARN {scope} permissions.deny[{index}] may match prose")
         return 0
-    if len(sys.argv) != 2:
-        print("Usage: check-denials.py [transcript.jsonl]", file=sys.stderr)
+    if len(args) != 1:
+        print("Usage: check-denials.py [transcript.jsonl] [--settings FILE]", file=sys.stderr)
         return 2
     try:
-        with Path(sys.argv[1]).open("rb") as stream:
-            return scan(stream, rules)
+        with Path(args[0]).open("rb") as stream:
+            return scan(stream, rules, flag_file)
     except OSError:
         print("Transcript unavailable", file=sys.stderr)
         return 2

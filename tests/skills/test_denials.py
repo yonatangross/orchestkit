@@ -37,17 +37,18 @@ class Denials(unittest.TestCase):
                                 env={**os.environ, "CLAUDE_CONFIG_DIR": str(self.user)},
                                 capture_output=True, text=True, check=False)
         self.assertEqual(result.returncode, status)
-        self.assertNotIn("PrivateCanary", result.stdout + result.stderr)
+        for private in ("PrivateCanary", "Bash(", "deploy", "send t", "exact text", "FlagCanary"):
+            self.assertNotIn(private, result.stdout + result.stderr)
         return result.stdout
 
-    def session(self, evidence, command="tool 'please send the exact text' PrivateCanary"):
+    def session(self, evidence, command="tool 'please send the exact text' PrivateCanary", *options):
         use = {"type": "tool_use", "id": "a", "name": "Bash", "input": {"command": command}}
         result = {"type": "tool_result", "tool_use_id": "a", "is_error": True,
                   "content": "Permission to use Bash with command PrivateCanary has been denied."}
         rows = [{"type": "assistant", "message": {"content": [use, dict(use, id="b", input={})]}},
                 {"type": "user", "message": {"content": [result]}, **evidence}]
         (self.root / "session").write_text("".join(json.dumps(row) + "\n" for row in rows))
-        return self.run_check("session")
+        return self.run_check("session", *options)
 
     def test_prose_and_scope(self):
         out = self.session(RULE)
@@ -62,14 +63,71 @@ class Denials(unittest.TestCase):
         self.assertIn("matching glob unknown", self.session(RULE, "deployment"))
         self.assertIn("matching glob unknown", self.session(RULE, "echo deploy production"))
 
-    def test_layers(self):
-        for kind in ("classifier", "hook", "future-kind"):
-            with self.subTest(kind=kind):
-                out = self.session({"toolDenialKind": kind})
-                self.assertIn("line 2: " + ("unknown" if kind == "future-kind" else kind), out)
-                self.assertNotIn("candidate", out)
+    def test_measured_shapes(self):
+        # Shape counts supplied by the reporter. All contents are synthetic.
+        for kind, source, reason, scope, code, expected in [
+            ("permission-rule", "hook", "hook", None, "hook:PreToolUse", "hook (PreToolUse)"),
+            ("permission-rule", "user_reject", "rule", "userSettings", "rule:userSettings", "user said no"),
+            ("permission-rule", "config", "subcommandResults", "userSettings", "rule:userSettings", "deny rule"),
+            ("user-rejected", None, None, None, None, "user said no"),
+            ("permission-rule", None, None, None, None, "unknown"),
+            ("interrupted", None, None, None, None, "interrupted (not a denial)"),
+            ("permission-rule", "config", "subcommandResults", "flagSettings", "rule:flagSettings", "deny rule"),
+            ("permission-rule", "user_reject", None, None, "safetyCheck", "safety check"),
+            ("permission-rule", "config", "rule", "userSettings", "rule:userSettings", "deny rule"),
+            ("automode-blocked", "config", "classifier", None, "classifier:auto-mode", "auto mode classifier blocked"),
+            ("permission-rule", "config", "other", None, "other", "unknown"),
+            ("permission-rule", "config", "rule", "flagSettings", "rule:flagSettings", "deny rule"),
+            ("automode-unavailable", "config", "classifier", None, "classifier:auto-mode:unavailable", "classifier unavailable"),
+            ("permission-rule", "config", "rule", "projectSettings", "rule:projectSettings", "deny rule"),
+            ("permission-rule", "config", "mode", None, "mode:dontAsk", "permission mode"),
+            ("cancelled", None, None, None, None, "cancelled (not a denial)"),
+            ("future-kind", None, None, None, None, "unknown"),
+        ]:
+            with self.subTest(kind=kind, source=source, reason=reason, code=code):
+                record = {"toolDenialKind": kind}
+                if source:
+                    fields = dict(decision="reject", source=source, reasonType=reason,
+                                  ruleSource=scope, reasonCode=code)
+                    record["permissionDecision"] = {k: v for k, v in fields.items() if v is not None}
+                out = self.session(record)
+                self.assertIn("line 2: " + expected, out)
+                if expected != "deny rule":
+                    self.assertNotIn("candidate", out)
+                elif scope == "flagSettings":
+                    self.assertIn("flagSettings: matching glob unavailable", out)
+                else:
+                    self.assertIn("whole command", out)
+                    self.assertIn("candidate " + scope, out)
+                if kind in ("interrupted", "cancelled"):
+                    self.assertIn("0 denial(s)", out)
         self.assertIn("line 2: unknown", self.session({}))
         self.assertIn("0 denial(s)", self.session({"permissionDecision": {"decision": "allow"}}))
+
+    def test_privacy(self):
+        out = self.session({"toolDenialKind": "permission-rule", "permissionDecision":
+                            {"decision": "reject", "source": "hook", "reasonCode": "hook:PrivateCanary"}})
+        self.assertIn("line 2: hook", out)
+        self.assertNotIn("candidate", out)
+
+    def test_subcommands(self):
+        for separator in (" && ", " || ", "; ", " | ", "\n", " & "):
+            with self.subTest(separator=separator):
+                out = self.session(RULE, "echo 'a;b'" + separator + "deploy staging")
+                self.assertIn("subcommand 2", out)
+                self.assertNotIn("whole command", out)
+                self.assertIn("deny[1] literal[0]=>command[0:6]", out)
+        for command in ("echo 'x; deploy staging'", 'echo "x && deploy staging"', r"echo x\; deploy staging"):
+            self.assertIn("settings may have changed", self.session(RULE, command))
+
+    def test_flag_file(self):
+        record = dict(RULE, permissionDecision=dict(RULE["permissionDecision"],
+                      ruleSource="flagSettings", reasonCode="rule:flagSettings"))
+        (self.root / "flags.json").write_text('{"permissions":{"deny":["Bash(FlagCanary:*)"]}}')
+        args = (record, "echo ready && FlagCanary PrivateCanary")
+        self.assertIn("flagSettings: matching glob unavailable", self.session(*args))
+        self.assertIn("candidate flagSettings permissions.deny[0]", self.session(*args, "--settings", "flags.json"))
+        self.assertIn("matching glob unknown", self.session(record, "deploy prod", "--settings", "flags.json"))
 
     def test_warning(self):
         self.assertIn("WARN userSettings permissions.deny[0]", self.run_check())

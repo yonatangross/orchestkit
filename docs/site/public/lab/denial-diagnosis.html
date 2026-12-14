@@ -15,15 +15,21 @@ button{background:#f7cc75;cursor:pointer;margin:0}
 <main>
 <small>ORCHESTKIT / DIAGNOSTICS</small>
 <h1>What blocked it?</h1>
-<p>A refusal tells you what stopped. Choose a sample to see which evidence explains why. The examples use synthetic records.</p>
+<p>A refusal tells you what stopped. Choose a sample to see which evidence explains why. The record shapes come from counts over real records. The contents are synthetic.</p>
 <label for="sample">EVIDENCE</label>
 <select id="sample">
 <option>Green checks, blocked merge</option>
 <option>Message prose matches a glob</option>
-<option>Command prefix matches a glob</option>
+<option>A subcommand matches a glob</option>
 <option>Classifier rejection</option>
 <option>Hook rejection</option>
-<option>Generic refusal</option>
+<option>User declined a prompt</option>
+<option>Classifier unavailable</option>
+<option>Safety check</option>
+<option>Permission mode</option>
+<option>Interrupted call</option>
+<option>Session settings unavailable</option>
+<option>Missing decision</option>
 </select>
 <article aria-live="polite"><code id="record"></code><h2 id="cause"></h2><p id="action"></p></article>
 <button id="copy">Copy diagnostic prompt</button>
@@ -31,11 +37,17 @@ button{background:#f7cc75;cursor:pointer;margin:0}
 <script>
 const cases = [
   ["head abc123 / required build / cancelled + success", "Cancelled duplicate", "Check every page of head check runs with filter=all. Confirm the required name and propose rerunning the cancelled workflow. Wait for consent."],
-  ["permission-rule / Bash(*tool* send t*) / tool 'please send the exact text'", "A match inside prose", "Check the matched spans [0:4] and [12:19]. The second literal overlaps the message. Preserve the deny rule."],
-  ["permission-rule / Bash(deploy:*) / deploy staging", "A command match", "Check the prefix at [0:6] and its word boundary. Preserve the deny rule."],
-  ["toolDenialKind = classifier", "Classifier", "Report the recorded classifier decision. Do not infer a settings match."],
-  ["toolDenialKind = hook", "Hook", "Report the recorded hook decision. Do not infer a settings match."],
-  ["Permission to use Bash has been denied.", "Unknown", "Read the corresponding denial record before naming a cause. Keep command and settings values private."]
+  ["config / subcommandResults / rule:userSettings", "A match inside prose", "Check the candidate rule index and literal ranges. A wildcard can match message prose. Preserve the rule."],
+  ["config / rule / rule:userSettings / subcommand 2", "A subcommand match", "Read the masked offsets relative to the second subcommand. A prefix may match there even if the whole command starts differently."],
+  ["automode-blocked / config / classifier:auto-mode", "Classifier blocked", "Report the recorded classifier block. Do not infer a settings match."],
+  ["permission-rule / hook / hook:PreToolUse", "Hook", "Report the PreToolUse hook. The broad kind alone cannot identify a deny rule."],
+  ["permission-rule / user_reject / rule:userSettings", "User said no", "A rule prompted the question. Respect the user's refusal."],
+  ["automode-unavailable / config / classifier:auto-mode:unavailable", "Classifier unavailable", "Report that the classifier was unavailable. No classifier verdict was returned."],
+  ["permission-rule / user_reject / safetyCheck", "Safety check", "Report the safety check separately from an ordinary declined prompt."],
+  ["permission-rule / config / mode:dontAsk", "Permission mode", "Report the session mode restriction."],
+  ["interrupted / no decision", "Interrupted", "Exclude this call from the denial count."],
+  ["permission-rule / config / rule:flagSettings", "Session settings", "Report the glob as unavailable unless the session settings file is supplied."],
+  ["permission-rule / no decision", "Unknown", "Keep the layer unknown until the decision record supplies evidence."]
 ]
 const el = id => document.getElementById(id)
 function render(){

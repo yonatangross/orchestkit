@@ -29,7 +29,7 @@ quality_evals:
   - prompt: "workflow failed"
     assertions:
       - name: "produces relevant output"
-        check: "produces output consistent with: Diagnose a failing CI run against a 12-pattern playbook."
+        check: "produces output consistent with: Diagnose a failing CI run against an 11-pattern playbook."
 
   - prompt: "set up an autonomous classifier for failing PRs across my repos"
     assertions:

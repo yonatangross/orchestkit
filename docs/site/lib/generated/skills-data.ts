@@ -423,9 +423,9 @@ export const SKILLS: Record<string, SkillMeta> = {
   },
   "ci-debug": {
     "name": "ci-debug",
-    "description": "Diagnoses one failing CI run or PR check against a 12-pattern playbook and proposes the exact fix, never applying it unasked. Use when a GitHub Actions job failed; sweep mode covers all red PRs. Not for app test failures.",
+    "description": "Diagnoses one failing CI run or PR check against an 11-pattern playbook and proposes the exact fix, never applying it unasked. Use when a GitHub Actions job failed; sweep mode covers all red PRs. Not for app test failures.",
     "version": "0.2.0",
-    "sha256": "8b172c641d1bb2cd698442a5c12143566c419cbe7cec992c242d39ae271f37be",
+    "sha256": "9bafee83cbd5ec2590be83d71f556b92f90b3761a05a2f93ede970dac2943b04",
     "author": "OrchestKit",
     "tags": [
       "ci",
@@ -934,7 +934,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "doctor",
     "description": "Diagnoses OrchestKit and project health: manifests, hooks, skills, agents, MCP servers, CC version and permissions. Use for doctor checks or pre-release health. Not CC's built-in /doctor.",
     "version": "3.3.0",
-    "sha256": "06b162cf8d6532b81ff5ec06c166ca5bebf4efa5e7e42e26d6207ca2584639a6",
+    "sha256": "89db281b542c42ab5564e3991c244002b0d91bcf85ef37c43213aa045b19ca20",
     "author": "OrchestKit",
     "tags": [
       "health-check",
@@ -1419,7 +1419,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "paired-probe",
     "description": "Refuses a verdict a check did not earn: runs it with the fault present and absent and blocks when both agree. Use before reporting any status, audit or nothing-found result.",
     "version": "1.0.0",
-    "sha256": "12816a284c51250f06550867ad5d2d210df20bb1f75f0a5db1a7617496649e28",
+    "sha256": "a7ce16af19e710a4f0301fb9043944ae3fc2c8d21d0f4e4af2d5341aa79808da",
     "author": "yonatangross",
     "tags": [
       "verification",
