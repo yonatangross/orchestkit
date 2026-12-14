@@ -1637,6 +1637,17 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
     ]
   },
   {
+    "url": "/docs/reference/agents/review-reader",
+    "title": "Review Reader",
+    "headings": [
+      "Tools Available",
+      "Directive",
+      "What this agent can and cannot do",
+      "Rules",
+      "Related Agents"
+    ]
+  },
+  {
     "url": "/docs/reference/agents/security-auditor",
     "title": "Security Auditor",
     "headings": [
@@ -4950,7 +4961,7 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "Argument Resolution",
       "STEP 0: Verify User Intent with AskUserQuestion",
       "\"Ultra\" mode runs outside this skill",
-      "STEP 0b: Select Orchestration Mode",
+      "STEP 0b: Orchestration",
       "MCP Probe",
       "CRITICAL: Task Management is MANDATORY",
       "Phase 1: Gather PR Information",
@@ -4978,8 +4989,6 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "Conventional Comments",
       "Agent Coordination",
       "Context Passing",
-      "SendMessage (Cross-Review Findings)",
-      "Agent Teams Alternative",
       "Quality Bar",
       "Related Skills",
       "vs. the built-in /review and /code-review",
@@ -4991,7 +5000,7 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
     "url": "/docs/reference/skills/review-pr/references",
     "title": "Review Pr: References",
     "headings": [
-      "References (12)",
+      "References (11)",
       "Adversarial Refutation",
       "Bindings",
       "Scope filter (which findings get a refuter)",
@@ -5011,6 +5020,15 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "Scope (v1)",
       "Anti-gaming guardrail",
       "Anti-patterns",
+      "Gh Read Wrapper",
+      "What gh gets",
+      "The read token",
+      "Reads on the list",
+      "Posting",
+      "The gate",
+      "The clean launcher",
+      "Read-only reviewers",
+      "Known limits",
       "Git Read Wrapper",
       "1. Environment and overrides",
       "2. Verbs and arguments",
@@ -5021,9 +5039,6 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "Memory Persistence",
       "Pattern",
       "When to use this vs Phase 8c",
-      "Orchestration Mode Selection",
-      "Progressive And Partial Results",
-      "Progressive Output (CC 2.1.76+)",
       "Review Report Template",
       "Review Template",
       "Review Output Format",
@@ -5043,22 +5058,6 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "When triggers fire: voice-friendly prompt",
       "After user response",
       "Opt-out"
-    ]
-  },
-  {
-    "url": "/docs/reference/skills/review-pr/rules",
-    "title": "Review Pr: Rules",
-    "headings": [
-      "Rules (3)",
-      "Agent Prompts: Agent Teams Mode: HIGH",
-      "Project Context Injection",
-      "Structured Output Contract",
-      "Team Formation",
-      "Agent Prompts: Agent Tool Mode: HIGH",
-      "Project Context Injection",
-      "Structured Output Contract",
-      "Agent Prompts",
-      "Configure an AI code review agent for prompt injection and token limit checks: MEDIUM"
     ]
   },
   {

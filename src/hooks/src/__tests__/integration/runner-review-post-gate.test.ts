@@ -24,6 +24,7 @@ import { existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { RAW_WRITE_COMMANDS } from '../fixtures/review-gate-raw-writes.js';
+import { REVIEW_CHAINS, reviewChain } from '../fixtures/review-gate-chains.js';
 
 const REPO_ROOT = resolve(__dirname, '..', '..', '..', '..', '..');
 const HOOKS_PKG = join(REPO_ROOT, 'src', 'hooks');
@@ -32,6 +33,7 @@ const TEST_ENTRY = join(REPO_ROOT, 'tests', 'hooks', 'run-hook-with-dist.mjs');
 const PLUGIN_ROOT = join(REPO_ROOT, 'src');
 const GUARD = `node ${PLUGIN_ROOT}/skills/review-pr/scripts/post-review.mjs --pr 4668 --event comment --body-file /tmp/r.md`;
 const GIT_READ = `node ${PLUGIN_ROOT}/skills/review-pr/scripts/git-read.mjs`;
+const GH_READ = `node ${PLUGIN_ROOT}/skills/review-pr/scripts/gh-read.mjs`;
 const TOOL = 'toolu_gate_test';
 const CONCURRENCY = 8;
 
@@ -106,7 +108,7 @@ function gate(c: Call): Promise<Verdict> {
     PATH: '/usr/bin:/bin',
     ...c.env,
   };
-  for (const k of ['CLAUDE_SESSION_ID', 'CLAUDE_CONFIG_DIR', 'GIT_CONFIG_GLOBAL', 'GIT_CONFIG_SYSTEM', 'GH_CONFIG_DIR', 'ZDOTDIR', 'BASH_ENV', 'ENV', 'PYTHONPATH', 'XDG_CONFIG_HOME', 'XDG_DATA_HOME', 'XDG_STATE_HOME', 'CDPATH']) {
+  for (const k of ['CLAUDE_SESSION_ID', 'CLAUDE_CONFIG_DIR', 'GIT_CONFIG_GLOBAL', 'GIT_CONFIG_SYSTEM', 'GH_CONFIG_DIR', 'GH_TOKEN', 'GITHUB_TOKEN', 'GH_ENTERPRISE_TOKEN', 'GITHUB_ENTERPRISE_TOKEN', 'ZDOTDIR', 'BASH_ENV', 'ENV', 'PYTHONPATH', 'XDG_CONFIG_HOME', 'XDG_DATA_HOME', 'XDG_STATE_HOME', 'CDPATH']) {
     if (!(c.env && k in c.env)) delete env[k];
   }
   const tool = c.tool ?? 'Bash';
@@ -222,14 +224,30 @@ afterAll(() => {
 });
 
 describe('review-post-gate through the real runner', { timeout: 280_000 }, () => {
+  it.each(REVIEW_CHAINS)('review transcript chains: $name', async (chain) => {
+    const path = join(work, `chain-${seq++}.jsonl`);
+    const { tool, input } = chain.call ?? { tool: 'ExitPlanMode', input: {} };
+    writeFileSync(path, reviewChain(chain, TOOL, tool, input));
+    const result = await gate({ tool, toolInput: input, transcript: path });
+    expect(result.exit).toBe(0);
+    expect(result.decision).toBe(chain.armed ? 'deny' : undefined);
+    if (chain.postAllowed !== undefined) {
+      const command = `${GUARD} --post`;
+      writeFileSync(path, reviewChain(chain, TOOL, 'Bash', { command }));
+      const post = await gate({ command, transcript: path });
+      expect(post.exit).toBe(0);
+      expect(post.decision).toBe(chain.postAllowed ? undefined : 'deny');
+    }
+  });
+
   it(`denies every one of ${RAW_WRITE_COMMANDS.length} raw GitHub writes, even with the full opt-in typed`, async () => {
     const t = transcript([typed('4668 --post --post-verdict')]);
     await expectVerdicts(RAW_WRITE_COMMANDS.map((command) => ({ name: command, call: { command, transcript: t }, deny: true })));
   });
 
-  it('passes the read-only gh and git commands, so the denies are not a gate that denies everything', async () => {
+  it('denies raw gh reads and passes pinned reads in a clean session', async () => {
     const t = transcript([typed('4668')]);
-    const reads = [
+    const raw = [
       'gh pr view 4668 --json title,body',
       'gh pr diff 4668',
       'gh pr checks 4668',
@@ -237,9 +255,61 @@ describe('review-post-gate through the real runner', { timeout: 280_000 }, () =>
       'gh api repos/o/r/pulls/4668/reviews --paginate',
       'gh api -X GET repos/o/r/pulls/4668',
       'gh -R o/r pr view 4668',
+    ];
+    await expectVerdicts(raw.map((command) => ({ name: command, call: { command, transcript: t }, deny: true })));
+    const reads = [
+      `${GH_READ} pr view 4668 --json title,body`,
+      `${GH_READ} pr diff 4668 --stage`,
+      `${GH_READ} pr checks 4668 --stage`,
       `${GIT_READ} log --oneline -3`,
     ];
     await expectVerdicts(reads.map((command) => ({ name: command, call: { command, transcript: t }, deny: false })));
+  });
+
+  it('respects typed release and rearming across runner calls', async () => {
+    const released = transcript([typed('123'), typed('--done'), prompt('continue')]);
+    const active = transcript([typed('--done'), typed('123')]);
+    await expectVerdicts([
+      { name: 'released edit', call: { tool: 'ExitPlanMode', transcript: released }, deny: false },
+      { name: 'rearmed', call: { tool: 'ExitPlanMode', transcript: active }, deny: true, reason: /--done to release it, or \/clear\.$/ },
+      { name: 'structured result', call: { tool: 'StructuredOutput', transcript: active }, deny: false },
+    ]);
+  });
+
+  it('keeps session agent metadata separate from requested tool arguments', async () => {
+    const session = (tool_name: string, tool_input: Record<string, unknown>) => ({
+      rawStdin: JSON.stringify({ hook_event_name: 'PreToolUse', session_id: 's', cwd: ROOT,
+        agent_type: 'ork:review-reader', agent_id: 'child', parent_agent_id: 'parent', tool_name, tool_input }),
+    });
+    const workflow = { name: 'ork:review-fanout' };
+    await expectVerdicts([
+      { name: 'session metadata', call: session('Workflow', workflow), deny: false },
+      { name: 'explicit extra key', call: session('Workflow', { ...workflow, subagent_type: 'ork:review-reader' }), deny: true },
+      { name: 'missing reader type', call: session('Agent', {}), deny: true },
+      { name: 'named reader', call: session('Task', { name: 'n', subagent_type: 'ork:review-reader' }), deny: true },
+      { name: 'explicit reader', call: session('Agent', { subagent_type: 'ork:review-reader' }), deny: false },
+    ]);
+  });
+
+  it('blocks cloud launches, alternate shells and unknown tools while preserving reads', async () => {
+    await expectVerdicts([
+      { name: 'cloud create', call: { tool: 'RemoteTrigger', toolInput: { action: 'create' } }, deny: true, reason: /RemoteTrigger/ },
+      { name: 'cloud run', call: { tool: 'RemoteTrigger', toolInput: { action: 'run' } }, deny: true, reason: /RemoteTrigger/ },
+      { name: 'PowerShell', call: { tool: 'PowerShell', toolInput: { command: 'ls' } }, deny: true },
+      { name: 'unknown tool', call: { tool: 'FutureTool', toolInput: {} }, deny: true },
+      { name: 'Read', call: { tool: 'Read', toolInput: { file_path: 'README.md' } }, deny: false },
+    ]);
+  });
+
+  it('checks the runner environment before reading or starting a review workflow', async () => {
+    const t = transcript([typed('4668')]);
+    const workflow = { tool: 'Workflow', toolInput: { name: 'ork:review-fanout' }, transcript: t };
+    const env = { GH_TOKEN: 'fixture' };
+    await expectVerdicts([
+      { name: 'clean workflow', call: workflow, deny: false },
+      { name: 'credential on workflow', call: { ...workflow, env }, deny: true, reason: /GH_TOKEN is set/ },
+      { name: 'credential on read', call: { command: `${GH_READ} pr view 4668`, transcript: t, env }, deny: true, reason: /GH_TOKEN is set/ },
+    ]);
   });
 
   it('posts only as the user typed it: the --post opt-in matrix on the call chain', async () => {
@@ -341,7 +411,7 @@ describe('review-post-gate through the real runner', { timeout: 280_000 }, () =>
     await expectVerdicts(s);
   });
 
-  it('denies every MCP tool except the memory server, and leaves tools it does not govern alone', async () => {
+  it('checks MCP permissions, file reads and missing commands', async () => {
     const t = transcript([typed('4668 --post --post-verdict')]);
     const s: Scenario[] = [
       { name: 'mcp github', call: { tool: 'mcp__github__create_issue', toolInput: {}, transcript: t }, deny: true },

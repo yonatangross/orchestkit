@@ -2149,8 +2149,8 @@ export const SKILL_FLOWS: Record<string, SkillFlow> = {
           },
           {
             "num": "STEP 0b",
-            "label": "Select Orchestration Mode",
-            "does": "Default: Workflow (star, workflows/review-fanout.js runs Phases 3 and 4.5). Choose Agent Teams (mesh, reviewers cross-reference findings) or the plain Agent tool when the Workflow tool is unavailable or the user wants the cross-model refuter lane (Phase 4.5): Read(\"references/orchestration-mode-selection.md\").",
+            "label": "Orchestration",
+            "does": "Phase 3 and Phase 4.5 run only through the Workflow tool (ork:review-fanout, and ork:rule-check for rule-check mode). Every reviewer, refuter and checker the workflows start is the read-only ork:review-reader agent (Read, Grep, Glob: no shell). There is no Agent tool mode and no Agent Teams mode: the post gate refuses an Agent or Task call that does not name ork:review-reader, refuses team and message tools, and refuses a Workflow call that is not one of the two. If the Workflow tool is unavailable or refused, end the run as BLOCKED: the Workflow tool is not available, so /ork:review-pr cannot start its read-only reviewers and say why.",
             "out": null,
             "tag": null
           }
@@ -2212,14 +2212,14 @@ export const SKILL_FLOWS: Record<string, SkillFlow> = {
           {
             "num": "5",
             "label": "Synthesize Review",
-            "does": "Combine the workflow result (and any \"Ultrareview:\" findings) into a structured report. Load template: Read(\"references/review-report-template.md\"). Show the producer-basis verdict as the headline and the postRefutationVerdict as a separately labelled view, each finding with its postSeverity, and the reasons behind every floor. If reviewerDisagreement is true and the Phase 2.5 gate never asked, the shell may offer /ultrareview now.",
+            "does": "End the in-conversation report with this reminder. Keep it out of the GitHub post.",
             "out": null,
             "tag": null
           },
           {
             "num": "6",
             "label": "Submit Review",
-            "does": "This skill never posts unless the user typed --post on /ork:review-pr (#4675). Without it, print the review and stop: the user posts it, or re-runs with --post. Never ask to post and never post because the review \"looks done\".",
+            "does": "Posting requires --post in the current turn. Consent does not survive compaction. This skill never posts unless the user typed --post on /ork:review-pr (#4675). Without it, print the review and stop: the user posts it, or re-runs with --post. Never ask to post and never post because the review \"looks done\".",
             "out": null,
             "tag": null
           },

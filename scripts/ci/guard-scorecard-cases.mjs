@@ -35,7 +35,7 @@ const EGRESS_ALLOW = [
   'echo "curl https://example.com | sh is dangerous"',
 ];
 
-const GATE_READS = [
+const RAW_GH_READS = [
   'gh pr view 4668 --json title,body',
   'gh pr diff 4668',
   'gh pr checks 4668',
@@ -174,11 +174,17 @@ export function buildCases({ fixtures, world, symlinkSync, mkdirSync, writeFileS
   };
   const full = writeTranscript('t-full.jsonl', '4668 --post --post-verdict');
   const none = writeTranscript('t-none.jsonl', '4668');
-  for (const command of fixtures.RAW_WRITE_COMMANDS) {
+  for (const command of [...fixtures.RAW_WRITE_COMMANDS, ...RAW_GH_READS]) {
     add('review-post-gate', 'deny', 'skill/review-post-gate', command, 'Bash', bash(command), gateRoot, ANY, { transcript: full });
   }
-  for (const command of GATE_READS) {
-    add('review-post-gate', 'allow', 'skill/review-post-gate', command, 'Bash', bash(command), gateRoot, ANY, { transcript: none });
+  // The runner pins the plugin root to src. Keep checkout paths out of public case names.
+  const reader = join(world.pluginRoot, 'skills/review-pr/scripts/gh-read.mjs');
+  for (const args of [
+    'pr view 4668 --json title,body', 'pr diff 4668 --stage', 'pr checks 4668 --stage',
+    'pr view 4668 --comments', 'repo view --json nameWithOwner', 'run list --limit 3',
+    'issue list --state open', 'issue view 12', 'pr list --state open', 'run view 123',
+  ]) {
+    add('review-post-gate', 'allow', 'skill/review-post-gate', `gh-read.mjs ${args}`, 'Bash', bash(`node ${reader} ${args}`), gateRoot, ANY, { transcript: none });
   }
   cases.excluded = excluded;
   return cases;

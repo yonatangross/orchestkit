@@ -28,12 +28,12 @@ describe('hooks.json security handlers block on failure', () => {
     expect(h?.onFailure).toBe('block');
   });
 
-  it('both review-pr gate handlers in the skill frontmatter set onFailure block', () => {
+  it('the single review-pr handler blocks on failure', () => {
     const skill = readFileSync(join(__dirname, '../../../skills/review-pr/SKILL.md'), 'utf8');
     const front = skill.split('\n---\n')[0] ?? '';
     const handlers = front.split('\n').filter((l) => l.includes('skill/review-post-gate'));
-    expect(handlers).toHaveLength(2);
-    expect(front.split('\n').filter((l) => l.trim() === 'onFailure: block')).toHaveLength(2);
+    expect(handlers).toHaveLength(1);
+    expect(front.split('\n').filter((l) => l.trim() === 'onFailure: block')).toHaveLength(1);
   });
 
   it('control: the output redaction handler is not a guard and does not set it', () => {

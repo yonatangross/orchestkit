@@ -1,40 +1,20 @@
 /**
- * Read the arguments the USER typed for a slash command from a CC transcript.
+ * The review gate and posting consent answer different questions about the
+ * parent chain of the current assistant tool call. The newest review event
+ * controls the gate. Only the current user turn can authorize a post.
  *
- * Used by skill/review-post-gate (#4675): /ork:review-pr may post to GitHub only
- * when the user typed --post. The opt-in must come from the user, so an entry
- * counts only when all of these hold:
+ * "Typed" means submitted as a prompt. Claude Code's command row does not
+ * always distinguish a person from an SDK client submitting the same prompt.
+ * A Skill tool call can arm the gate but cannot release it or grant consent.
+ * It arms the calls after it, never itself: a launch after a release passes.
+ * An in-place edit of a real command row preserves its UUID and position.
+ * Such an edit could release the gate or grant posting consent. This reader
+ * relies on transcript integrity, in addition to the write guard (#4677).
  *
- *   1. It is a non-meta `user` entry whose content is a STRING that IS the
- *      command, start to end: an optional `<command-message>`, then
- *      `<command-name>/name</command-name>`, then `<command-args>...</command-args>`
- *      (measured on CC 2.1.294, transcript d89b7eec). Text that only contains
- *      the tags (a task notification is such an entry) does not count. Skill bodies are isMeta
- *      with array content, tool results are array content, assistant text is
- *      type `assistant`: none of them match.
- *   2. It sits on the parentUuid chain of the assistant entry that holds THIS
- *      tool call (tool_use_id). CC writes that entry before the tool runs
- *      (measured 2026-10-08 on 2.1.294 in this lane's own transcript). A line
- *      the model appends to the file is not on the chain CC keeps in memory,
- *      so an appended fake entry never counts (#4678 XREVIEW P1).
- *   3. No uuid appears twice. A repeated uuid is a line written to replace a
- *      real one on the chain; the whole read fails closed.
- *   4. It is the NEAREST human turn on the chain. Walking up from the tool
- *      call, tool results and meta entries are passed over; the first other
- *      user entry is the turn that started this work. If that turn is not the
- *      command, nothing counts: an older `--post` line does not carry over to
- *      a later plain prompt. A Skill call the model makes writes only a
- *      tool_result entry (measured on 3 transcripts, 2026-10-08), so the model
- *      cannot write a command turn through the Skill tool.
- *
- * Known limit: an in-place edit of the real command entry keeps its uuid and
- * its place on the chain. A text guard cannot see a path built at run time,
- * so that edit is not stopped here (#4677 removes the write credential).
- *
- * Reads at most the final MAX_BYTES of the file. A chain that leaves that
- * window is not followed to its end, and the caller fails closed.
+ * Missing evidence, including a link outside the last 32 MiB, grants nothing.
  */
 
+import type { HookInput } from '../types.js';
 import { closeSync, fstatSync, openSync, readSync } from 'node:fs';
 
 const MAX_BYTES = 32 * 1024 * 1024;
@@ -46,7 +26,7 @@ function readTail(path: string): string | null {
     const size = fstatSync(fd).size;
     const len = Math.min(size, MAX_BYTES);
     const buf = Buffer.alloc(len);
-    readSync(fd, buf, 0, len, size - len);
+    if (readSync(fd, buf, 0, len, size - len) !== len) return null;
     return buf.toString('utf8');
   } catch {
     return null;
@@ -55,88 +35,145 @@ function readTail(path: string): string | null {
   }
 }
 
-function escapeRe(s: string): string {
-  return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+interface Block {
+  type?: string;
+  id?: string;
+  name?: string;
+  input?: { skill?: unknown };
+  text?: unknown;
+  content?: unknown;
 }
 
 interface Entry {
-  type?: unknown;
-  isMeta?: unknown;
-  uuid?: unknown;
-  parentUuid?: unknown;
-  message?: { role?: unknown; content?: unknown };
+  type?: string;
+  subtype?: string;
+  isMeta?: boolean;
+  isSynthetic?: boolean;
+  isSidechain?: boolean;
+  isCompactSummary?: boolean;
+  sessionId?: string;
+  agentId?: string;
+  sourceToolUseID?: string;
+  source_tool_use_id?: string;
+  pastedContents?: unknown;
+  uuid?: string;
+  parentUuid?: string | null;
+  logicalParentUuid?: string;
+  message?: { role?: string; content?: unknown };
 }
 
-function holdsToolUse(e: Entry, toolUseId: string): boolean {
-  if (e.type !== 'assistant' || !Array.isArray(e.message?.content)) return false;
-  return (e.message.content as unknown[]).some(
-    (c) => typeof c === 'object' && c !== null && (c as { type?: unknown; id?: unknown }).type === 'tool_use' && (c as { id?: unknown }).id === toolUseId,
-  );
+function blocks(content: unknown): Block[] {
+  return Array.isArray(content) ? content.filter((b) => b && typeof b === 'object') : [];
 }
 
-/**
- * Args of the nearest user-typed invocation of any of `names` (e.g. '/ork:review-pr')
- * on the parentUuid chain of the entry holding `toolUseId`, split on whitespace.
- * null when the transcript is unreadable, the tool call is not found, a uuid
- * repeats, or no such invocation is on the chain.
- */
-export function chainUserCommandArgs(
-  transcriptPath: string | undefined,
-  names: readonly string[],
-  toolUseId: string | undefined,
-): string[] | null {
-  if (!transcriptPath || !toolUseId) return null;
-  const text = readTail(transcriptPath);
-  if (text === null) return null;
-  const byUuid = new Map<string, Entry>();
-  let start: Entry | null = null;
+// Index the bounded tail once per walk. File order rules out forward links
+// and cycles, including a forged parent appended after the current call.
+function* callChain(path: string | undefined, toolId: string | undefined, purpose: 'gate' | 'post'): Generator<Entry> {
+  if (!path || !toolId) return;
+  const text = readTail(path);
+  if (text === null) return;
+  const rows = new Map<string, { row: Entry; index: number }>();
+  let start: string | undefined;
   for (const line of text.split('\n')) {
     if (!line.trim()) continue;
-    let entry: unknown;
+    let row: Entry;
     try {
-      entry = JSON.parse(line);
+      row = JSON.parse(line);
     } catch {
-      continue;
+      continue; // The window can begin in the middle of a row.
     }
-    if (typeof entry !== 'object' || entry === null) continue;
-    const e = entry as Entry;
-    if (typeof e.uuid === 'string') {
-      if (byUuid.has(e.uuid)) return null;
-      byUuid.set(e.uuid, e);
-    }
-    if (holdsToolUse(e, toolUseId)) {
-      if (start !== null) return null;
-      start = e;
+    if (!row || typeof row.uuid !== 'string' || !row.uuid) continue;
+    if (rows.has(row.uuid)) return;
+    rows.set(row.uuid, { row, index: rows.size });
+    if (row.type !== 'assistant') continue;
+    for (const block of blocks(row.message?.content)) {
+      if (block.type !== 'tool_use' || block.id !== toolId) continue;
+      if (start) return;
+      start = row.uuid;
     }
   }
-  if (start === null) return null;
-  // Anchored to the whole entry, the shape CC writes for a typed command:
-  // a notification or other text that only contains the tags never counts.
-  const commandRe = new RegExp(
-    `^(?:<command-message>[^<]*</command-message>\\n)?<command-name>(?:${names.map(escapeRe).join('|')})</command-name>(?:\\n?<command-args>([\\s\\S]*)</command-args>)?\\s*$`,
-  );
-  const seen = new Set<string>();
-  let cur: Entry | undefined = start;
-  while (cur) {
-    if (typeof cur.uuid === 'string') {
-      if (seen.has(cur.uuid)) return null;
-      seen.add(cur.uuid);
+  if (!start) return;
+  let current = rows.get(start);
+  const session = current?.row.sessionId;
+  while (current) {
+    const { row, index } = current;
+    if (row.isSidechain || row.agentId || (session && row.sessionId && row.sessionId !== session)) return;
+    let parent = row.parentUuid;
+    if (row.subtype === 'compact_boundary') {
+      if (purpose === 'post' || row.type !== 'system' || parent !== null) return;
+      parent = row.logicalParentUuid;
     }
-    const content = cur.message?.content;
-    if (cur.type === 'user' && cur.isMeta !== true) {
-      if (typeof content === 'string') {
-        // The nearest human turn: the command, or nothing.
-        const m = cur.message?.role === 'user' ? content.match(commandRe) : null;
-        if (!m) return null;
-        return (m[1] ?? '').split(/\s+/).filter(Boolean);
-      }
-      const onlyToolResults =
-        Array.isArray(content) &&
-        content.length > 0 &&
-        content.every((c) => typeof c === 'object' && c !== null && (c as { type?: unknown }).type === 'tool_result');
-      if (!onlyToolResults) return null;
-    }
-    cur = typeof cur.parentUuid === 'string' ? byUuid.get(cur.parentUuid) : undefined;
+    yield row;
+    if (typeof parent !== 'string') return;
+    current = rows.get(parent);
+    if (!current || current.index >= index) return;
+  }
+}
+
+const TYPED = /^(?:<command-message>[^<]*<\/command-message>\n)?<command-name>\/ork:review-pr<\/command-name>(?:\n?<command-args>([\s\S]*)<\/command-args>)?\s*$/;
+
+function typedArgs(row: Entry): string[] | null {
+  const message = row.message;
+  if (row.type !== 'user' || row.isMeta || row.isSynthetic || row.isCompactSummary ||
+      row.sourceToolUseID || row.source_tool_use_id || message?.role !== 'user' || typeof message.content !== 'string') return null;
+  if (row.pastedContents && Object.keys(row.pastedContents).length) return null;
+  const match = message.content.match(TYPED);
+  return match ? (match[1] ?? '').split(/\s+/).filter(Boolean) : null;
+}
+
+/** No earlier prompt, compaction summary or previous release can authorize posting. */
+export function chainUserCommandArgs(path: string | undefined, toolId: string | undefined): string[] | null {
+  for (const row of callChain(path, toolId, 'post')) {
+    if (row.isCompactSummary) return null;
+    if (row.type !== 'user' || row.isMeta) continue;
+    const content = row.message?.content;
+    if (Array.isArray(content) && content.length && content.every(b => b?.type === 'tool_result')) continue;
+    return typedArgs(row);
   }
   return null;
+}
+
+const REVIEW_COMMAND = /<command-name>\s*\/?(?:ork:)?review-pr\s*<\/command-name>|^\s*\/(?:ork:)?review-pr(?:\s|$)/;
+const REVIEW_BODY = /^Base directory for this skill:[^\r\n]*[\\/]review-pr[\\/]?\s*$/m;
+function blockText(content: unknown): string {
+  if (typeof content === 'string') return content;
+  return blocks(content).filter(b => b.type === 'text' && typeof b.text === 'string').map(b => b.text).join('');
+}
+
+// The last part of the name decides, so a launch under any prefix arms.
+const REVIEW_SKILL = /(?:^|:)review-pr$/;
+function startsReview(block: Block): boolean {
+  const skill = block.input?.skill;
+  return block.type === 'tool_use' && block.name === 'Skill' && typeof skill === 'string' && REVIEW_SKILL.test(skill);
+}
+
+/** First event wins. A loaded body may be the expansion of a typed release.
+ * Defer that one decision only while passing intervening meta rows. */
+export function reviewGateEvent(input: HookInput): 'arm' | 'release' | 'none' {
+  const path = input.transcript_path;
+  if (!path || input.agent_id || input.parent_agent_id || input.agent_transcript_path) return 'none';
+  if (/(?:^|[\\/])(?:subagents[\\/]|agent-[^\\/]+\.jsonl$)/i.test(path)) return 'none';
+
+  let pendingBody = false;
+  for (const row of callChain(path, input.tool_use_id, 'gate')) {
+    if (pendingBody && (row.isCompactSummary || row.subtype === 'compact_boundary')) return 'arm';
+    if (row.isCompactSummary) continue;
+    const content = row.message?.content;
+    if (row.type === 'assistant' && blocks(content).some(b => startsReview(b) && b.id !== input.tool_use_id)) return 'arm';
+
+    if (row.type === 'user') {
+      const args = typedArgs(row);
+      if (args?.length === 1 && args[0] === '--done') return 'release';
+      const text = blockText(content);
+      if (args || REVIEW_COMMAND.test(text)) return 'arm';
+      if (blocks(content).some(b => b.type === 'tool_result' && REVIEW_BODY.test(blockText(b.content)))) return 'arm';
+      if (REVIEW_BODY.test(text) || (row.isMeta && /^# Review PR\s*$/m.test(text))) {
+        if (pendingBody || row.sourceToolUseID || row.source_tool_use_id) return 'arm';
+        pendingBody = true;
+        continue;
+      }
+    }
+    if (pendingBody && !row.isMeta) return 'arm';
+  }
+  return pendingBody ? 'arm' : 'none';
 }
