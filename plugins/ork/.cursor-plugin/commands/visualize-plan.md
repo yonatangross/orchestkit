@@ -3,7 +3,6 @@ description: "Renders planned changes as before/after architecture, risk heat ma
 argument-hint: "[plan-or-issue]"
 model: sonnet
 context: fork
-agent: workflow-architect
 user-invocable: true
 name: visualize-plan
 background: false

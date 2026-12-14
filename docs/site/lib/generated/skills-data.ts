@@ -1836,7 +1836,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "visualize-plan",
     "description": "Renders planned changes as before/after architecture, risk heat maps, execution order and dependency graphs in ASCII, HTML or NotebookLM. Use when reviewing a plan. Not for an inline chart (use glyph).",
     "version": "2.1.0",
-    "sha256": "18b190468ff180e8c66cfe9ee07793c8809b985975ea8367eb9331f794031069",
+    "sha256": "ea5aeef3b447e3f476de11644f318ba82b5866fd86893c621989a5e7f44fcc7b",
     "author": "OrchestKit",
     "tags": [
       "visualization",
@@ -1910,7 +1910,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "write-prd",
     "description": "Writes a PRD: 8-section template, user stories, acceptance criteria. Use when asked to write a PRD or user stories. Not for a business case (use business-case).",
     "version": "2.0.1",
-    "sha256": "90a7be1118d7c06dc90de9677c42196597c193d3064297c510284a45afa314b9",
+    "sha256": "a4a040e7ca3170fa6d016b31cc4f53e794f2ca974e0357b4715b4d3cd650ef95",
     "author": "OrchestKit",
     "tags": [
       "prd",

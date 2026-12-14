@@ -7,12 +7,12 @@ argument-hint: "[plan-or-issue]"
 context: fork
 # user-typed commands stay interactive; CC >= 2.1.218 backgrounds forks by default (#3093)
 background: false
-agent: workflow-architect
 model: sonnet
 user-invocable: true
 allowed-tools: "Read Grep Glob Agent TaskCreate TaskUpdate AskUserQuestion Bash Write mcp__memory__search_nodes mcp__memory__create_entities ToolSearch mcp__notebooklm-mcp__studio_create"
 skills: [glyph, page-serve]
 metadata:
+  owner-agent: "workflow-architect"
   category: document-asset-creation
   mcp-server: memory
   version: "2.1.0"
