@@ -31,8 +31,13 @@ describe('shipped hook bundles are readable and under 256 KiB', () => {
       for (const b of bundles) {
         const file = join(out, b);
         const size = statSync(file).size;
+        const code = readFileSync(file, 'utf8');
+        // Catch external imports and inlined oracle code in every shipped entry.
+        const map = JSON.parse(readFileSync(`${file}.map`, 'utf8')) as { sources: string[] };
+        expect(map.sources.filter(path => path.includes('/unbash/')), b).toEqual([]);
+        expect(code.includes('unbash'), b).toBe(false);
         expect(size, `${b} is ${size} bytes`).toBeLessThan(LIMIT);
-        const lines = readFileSync(file, 'utf8').split('\n');
+        const lines = code.split('\n');
         const longest = Math.max(...lines.map((l) => l.length));
         // Minified esbuild output puts whole modules on one line; readable output does not.
         expect(longest, `${b} has a ${longest}-character line: is it minified?`).toBeLessThan(2000);
