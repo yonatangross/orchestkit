@@ -13,7 +13,7 @@
 - `tests/unit/test-hooks-unit.sh` — All 6 hook unit tests SKIP because they can't find compiled bundles. Tests look for hooks in wrong location.
 - `session-env-setup.test.ts:289` — Pre-existing: asserts `agent_type === 'env-agent'` but gets empty string.
 - `memory-writer.test.ts` — Pre-existing: fails on Windows due to path separators.
-- Local vitest skip: `@rollup/rollup-darwin-x64` missing → fix with `cd src/hooks && rm -rf node_modules && npm i`
+- If Vitest skips because `@rollup/rollup-darwin-x64` is missing, go to `src/hooks`. Unlink `node_modules` if it is a symlink, then run `bun install --frozen-lockfile`.
 
 ## CI Workflow Patterns
 - Pinned workflows: ci.yml, build.yml, plugin-validation.yml, release-please.yml, release-video.yml, mem0-visualization.yml, version-check.yml, reusable-test-runner.yml

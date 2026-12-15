@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Where a decision goes | OrchestKit Lab</title><!-- ork-lab-head:start --><meta property="og:type" content="website"><meta property="og:site_name" content="OrchestKit"><meta property="og:title" content="Where a decision goes"><meta property="og:description" content="Toggle graph access in a worktree to compare the former remember command with a native memory file and its index entry."><meta property="og:url" content="https://orchestkit.dev/lab/remember-native-memory.html"><meta property="og:image" content="https://orchestkit.dev/opengraph-image"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Where a decision goes"><meta name="twitter:description" content="Toggle graph access in a worktree to compare the former remember command with a native memory file and its index entry."><meta name="twitter:image" content="https://orchestkit.dev/opengraph-image"><!-- ork-lab-head:end -->
+<style>
+body{margin:0;background:#f7f5ee;color:#182f31;font:17px/1.55 system-ui}
+main{max-width:940px;margin:7vh auto;padding:0 5%}h1{font:normal clamp(2.4rem,6vw,4.5rem)/1.05 Georgia;margin:.4em 0}
+small,h2{font:bold .82rem monospace;letter-spacing:.1em;text-transform:uppercase}
+label{display:block;padding:1rem 0;cursor:pointer}input{accent-color:#126457;width:1.2em;height:1.2em}
+section{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:1rem}
+article{padding:1.5rem;background:#ede5da;border-top:4px solid #994b23}
+article+article{background:#d9eee6;border-color:#126457}code{overflow-wrap:anywhere}
+strong{display:block;margin:1em 0;font-size:1.25rem}footer{margin:2em 0;font-size:.9rem}
+</style>
+<main>
+<small>OrchestKit Lab / Memory</small>
+<h1>Where a decision goes</h1>
+<p><code>/ork:memory remember Use cursors for list endpoints</code></p>
+<label><input type="checkbox" id="graph"> Graph tools are available in this worktree</label>
+<section>
+<article aria-live="polite">
+<h2>Before / <code>/ork:remember</code></h2>
+<strong id="result">No graph write</strong>
+<p id="reason">The graph tool is missing. A later session cannot recall this decision from the graph.</p>
+</article>
+<article>
+<h2>After / Native memory</h2>
+<strong>One fact, one index entry</strong>
+<code>memory/project_cursor-pagination.md</code>
+<p>Use cursors for list endpoints</p>
+<code>memory/MEMORY.md</code>
+<p><code>- [Cursor pagination](project_cursor-pagination.md) · Use cursors for list endpoints</code></p>
+</article>
+</section>
+<p>Recall the file with <code>/ork:memory search pagination</code>.</p>
+<footer>This simulation writes nothing. The former remember command now lives under <code>/ork:memory</code>. Existing graph data stays in place.</footer>
+</main>
+<script>
+const toggle = document.querySelector('#graph')
+const title = document.querySelector('#result')
+const detail = document.querySelector('#reason')
+const initial = [title.textContent, detail.textContent]
+function render() {
+  title.textContent = toggle.checked ? 'Saved to the graph' : initial[0]
+  detail.textContent = toggle.checked ? 'The graph holds the decision. Recall depends on access to that server.' : initial[1]
+}
+toggle.addEventListener('change', render)
+render()
+</script>
+</html>
+<!-- ork-lab-chrome:start --><footer id="ork-lab-chrome" style="position:relative;z-index:2147483000;clear:both;box-sizing:border-box;width:100%;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 24px;margin:48px 0 0;padding:16px 24px;border:0;border-top:1px solid rgba(148,163,184,.25);background:#0d1017;color:#cbd5e1;font:14px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;text-align:left"><a href="/" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0;color:#f8fafc;font-weight:700">OrchestKit</a><nav aria-label="OrchestKit site" style="display:flex;flex-wrap:wrap;gap:8px 20px;margin:0;padding:0"><a href="/docs" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">Read the docs</a><a href="/docs/getting-started/installation" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">Install</a><a href="/docs/showcase/lab" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">More playgrounds</a><a href="https://github.com/yonatangross/orchestkit" rel="noopener" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">GitHub</a></nav></footer><script>(function(){var f=document.getElementById("ork-lab-chrome"),framed;try{framed=window.self!==window.top}catch(e){framed=true}if(framed){if(f)f.remove();return}var h=location.hostname;if(h==="localhost"||h==="127.0.0.1")return;function dc(s){return s.replace(/(?:%[0-9A-Fa-f]{2})+/g,function(r){try{return decodeURIComponent(r)}catch(e){return r.replace(/%([0-7][0-9A-Fa-f])/g,function(m,h){return String.fromCharCode(parseInt(h,16))})}})}function bad(s){var i,r,j;for(i=s.indexOf("%");i>=0;i=s.indexOf("%",i+1)){if(!/^%[0-9A-Fa-f]{2}$/.test(s.slice(i,i+3)))return true}r=s.match(/(?:%[0-9A-Fa-f]{2})+/g)||[];for(j=0;j<r.length;j++){try{decodeURIComponent(r[j])}catch(e){return true}}return false}function cs(s){if(!/[@%\uFF20\uFE6B]/.test(s))return[s,0];if(s.indexOf("%")>=0&&bad(s))return[":bad",1];var d=s,i,n;for(i=0;i<5;i++){n=dc(d);if(n===d)break;d=n}if(dc(d)!==d)return[":bad",1];d=d.replace(/[\uFF20\uFE6B]/g,"@");var m=d.search(/[?#]/),h=m>=0?d.slice(0,m):d,a=h.lastIndexOf("@");if(a<=0&&m<0)return[s,0];return[(a>0?h.slice(a+1):h).replace(/\//g,"%2F"),m>=0?1:0]}function ap(p){if(!/[@%\uFF20\uFE6B]/.test(p))return p;var a=p.split("/"),o=[],i,r;for(i=0;i<a.length;i++){r=cs(a[i]);o.push(r[0]);if(r[1])break}return o.join("/")}function ar(r){try{var u=new URL(r);if(u.origin!=="null")return u.origin+ap(u.pathname)}catch(e){}return ap(r.split(/[?#]/)[0])}try{var b=JSON.stringify({project_id:"orchestkit",events:[{name:"page_view",path:ap(location.pathname),referrer:ar(document.referrer||""),timestamp:new Date().toISOString()}]});fetch("/api/analytics",{method:"POST",headers:{"Content-Type":"application/json"},body:b,keepalive:true,referrerPolicy:"no-referrer",credentials:"omit"}).catch(function(){return null});}catch(e){return null}})();</script><!-- ork-lab-chrome:end -->
