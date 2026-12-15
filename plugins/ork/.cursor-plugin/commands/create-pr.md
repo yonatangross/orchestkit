@@ -317,6 +317,12 @@ EOF
 
 ### Phase 4b: PR Playground (required where the repo has the check)
 
+For each request to paste or send text, show the complete, addressed text at the request.
+On HTML pages, mark that row `data-actionable` and put a `button[data-copy]` inside it.
+Use plain JS to call `navigator.clipboard.writeText`. If unavailable or denied, select
+the text for manual copying. Keep any copy-as-prompt footer as an extra.
+Example: `<div data-actionable><code>To: release reviewer, please check PR #42.</code> <button data-copy>Copy</button></div>`
+
 Only when the repo has a PR Playground CI check (grep `.github/workflows/` for `playground`; the orchestkit repo does, and blocks non-bot PRs without it), after Phase 4: `Read("skills/create-pr/references/pr-playground.md")` and follow it (archetype, commit to docs/{branch-dir}/, SHA-pinned Live Preview link in the body).
 
 ### Phase 5: Verify

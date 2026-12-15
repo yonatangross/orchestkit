@@ -265,6 +265,14 @@ skipped with a one-line note otherwise. If the user asked for specific sections 
 ("just the risks"), honor that, but do not *prompt* for it.
 
 
+## Text to paste or send
+
+For each request to paste or send text, show the complete, addressed text at the request.
+On HTML pages, mark that row `data-actionable` and put a `button[data-copy]` inside it.
+Use plain JS to call `navigator.clipboard.writeText`. If unavailable or denied, select
+the text for manual copying. Keep any copy-as-prompt footer as an extra.
+Example: `<div data-actionable><code>To: release reviewer, please check PR #42.</code> <button data-copy>Copy</button></div>`
+
 ## STEP 4: Render Requested Sections
 
 Render each requested section following `skills/visualize-plan/rules/section-rendering.md` conventions. Use the corresponding reference for ASCII patterns:

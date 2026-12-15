@@ -229,9 +229,14 @@
   <div class="tabs" id="lpp-tabs"></div>
   <div id="lpp-panels"></div>
 
-  <div class="prompt glass">
+  <template id="item-request">
+    <div class="prompt" data-actionable>
+      <code></code><button type="button" data-copy>Copy task</button>
+    </div>
+  </template>
+  <div class="prompt glass" data-actionable>
     <code id="lpp-prompt"></code>
-    <button type="button" id="lpp-copy">Copy next wave</button>
+    <button type="button" id="lpp-copy" data-copy>Copy next wave</button>
   </div>
   <p class="sr" id="lpp-live" aria-live="polite"></p>
 </div>
@@ -358,6 +363,12 @@
         if(i.before||i.after) h+='<div class="ba"><div><b>Before</b>'+esc(i.before||'')+'</div><div class="aft"><b>After (promised)</b>'+esc(i.after||'')+'</div></div>';
         if(i.evidence) h+='<p class="src" style="margin-block-start:8px"><b style="color:var(--pg-ok)">done when:</b> '+esc(i.evidence)+'</p>';
         if(i.failure||i.containment) h+='<details><summary>risk detail</summary><p class="src"><b>failure:</b> '+esc(i.failure||'?')+'<br><b>containment:</b> '+esc(i.containment||'?')+'</p></details>';
+        if (!['done','dropped'].includes(i.status)) {
+          const request = document.getElementById('item-request').content.firstElementChild.cloneNode(true);
+          request.querySelector('code').textContent = 'To: ' + (i.owner || 'implementer') + ', continue '
+            + (st.title || st.slug) + ': ' + i.title + (i.evidence ? '. Done when: ' + i.evidence : '');
+          h += request.outerHTML;
+        }
         return h+'</div>';
       }).join('');
   }).join('');
@@ -433,7 +444,7 @@
   const waveItems = openItems.filter(i=>i.wave===nextWaveId);
 
   const promptText = waveItems.length
-    ? 'Continue the "'+(st.title||st.slug)+'" plan at '
+    ? 'To: implementer, continue the "'+(st.title||st.slug)+'" plan at '
       + (nextWave ? '"'+nextWave.title+'"' : 'the next wave')
       + '. Open work: '
       + waveItems.map(i=>i.title+(i.evidence?' (done when: '+i.evidence+')':'')).join('; ')
@@ -443,14 +454,24 @@
   document.getElementById('lpp-prompt').textContent = promptText;
   const copyBtn = document.getElementById('lpp-copy');
   const liveRegion = document.getElementById('lpp-live');
-  copyBtn.addEventListener('click', async ()=>{
-    try { await navigator.clipboard.writeText(promptText); }
-    catch { const r=document.createRange(); r.selectNode(document.getElementById('lpp-prompt'));
-            getSelection().removeAllRanges(); getSelection().addRange(r); }
-    const was = copyBtn.textContent;
-    copyBtn.textContent = '✓ Copied';
-    liveRegion.textContent = 'Next-wave prompt copied to clipboard';
-    setTimeout(()=>{ copyBtn.textContent = was; }, 1500);
+  copyBtn.disabled = !waveItems.length;
+  document.querySelectorAll('[data-copy]').forEach(button => {
+    const output = button.closest('[data-actionable]').querySelector('code');
+    const label = button.textContent;
+    button.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(output.textContent);
+        button.textContent = 'Copied';
+      } catch {
+        const range = document.createRange();
+        range.selectNodeContents(output);
+        getSelection().removeAllRanges();
+        getSelection().addRange(range);
+        button.textContent = 'Selected. Press Ctrl+C or Cmd+C';
+      }
+      liveRegion.textContent = button.textContent;
+      setTimeout(() => { button.textContent = label; }, 1800);
+    });
   });
 })();
 </script>

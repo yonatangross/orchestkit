@@ -71,6 +71,20 @@ Given a topic (or the conversation, when none is given):
 
 **JS art is for pages; chat stays ASCII.** When the answer is already a page (an explainer, a NOW vs IDEAL plan), the page carries one animated piece above its first beat: an inline `<canvas>`, a Now/Ideal toggle, a Play/Pause button, and a text alt on the canvas. Build it from `references/js-art.md`: paste one pattern (flow dots, gate, before/after meter, or real-data bars from a JSON array in the page), then the kernel. `draw(ctx, t, mode)` is pure, so `window.seek(t)` can capture any frame to mp4 or gif; `prefers-reduced-motion` gets one still frame and no animation loop; no `Math.random`, no network. A piece that shows measured numbers draws `?` for a value you do not have. Never put JS art in a chat reply.
 
+## Text to paste or send
+
+For each request to paste or send text, show the complete, addressed text at the request.
+On HTML pages, mark that row `data-actionable` and put a `button[data-copy]` inside it.
+Use plain JS to call `navigator.clipboard.writeText`. If unavailable or denied, select
+the text for manual copying. Keep any copy-as-prompt footer as an extra.
+In chat, give each item its own plain fenced block. Name the recipient on the
+first line and keep explanations outside the block.
+
+```text
+# to: release reviewer
+Please check the rollback steps in PR #42 before release.
+```
+
 ## Render anatomy (the v3 reference shape)
 
 The shape below is the default for anything inventory-like (disk, spend,

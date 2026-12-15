@@ -102,7 +102,7 @@
     </table>
   </section>
 
-  <section class="decide" id="decide">
+  <section class="decide" id="decide" data-actionable>
     <h2>DECIDE</h2>
     <p>Pick one wave. Consequences sit beside the option. Follow-ups are issue numbers to keep attached, or leave them off.</p>
     <label class="opt"><input type="radio" name="wave" value="bugs"> 1. bugs. EXAMPLE consequence: the next session takes this lane only. Cost: the other lanes wait.</label>
@@ -112,6 +112,9 @@
     <label class="opt"><input type="checkbox" name="followup" value="0001"> EXAMPLE 0001</label>
     <label class="opt"><input type="checkbox" name="followup" value="0002"> EXAMPLE 0002</label>
     <label class="opt"><input type="checkbox" name="followup" value="0003"> EXAMPLE 0003</label>
+    <pre id="local-pick"></pre>
+    <button type="button" data-copy disabled>Copy pick</button>
+    <span role="status"></span>
   </section>
 
   <details>
@@ -131,6 +134,9 @@ gh issue list --state open --json number,title,labels,milestone
 (function () {
   var pick = document.getElementById("pick");
   var copy = document.getElementById("copy");
+  var local = document.querySelector("[data-copy]");
+  var fb = document.getElementById("fallback");
+  var status = document.querySelector("#decide [role=status]");
   function line() {
     var wave = document.querySelector("input[name=wave]:checked");
     var ups = Array.prototype.map.call(
@@ -143,22 +149,30 @@ gh issue list --state open --json number,title,labels,milestone
   function refresh() {
     var text = line();
     pick.textContent = text || "wave= followups=";
-    copy.disabled = !text;
+    document.getElementById("local-pick").textContent = text ? "# to: triage owner\n" + text : "";
+    local.disabled = copy.disabled = !text;
+    status.textContent = "";
+    fb.hidden = true;
   }
   document.getElementById("decide").addEventListener("change", refresh);
-  copy.addEventListener("click", function () {
-    var text = line();
-    var fb = document.getElementById("fallback");
-    fb.hidden = false;
-    fb.value = text;
-    fb.focus();
-    fb.select();
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(text).catch(function () {});
-    }
-    document.execCommand("copy");
+  local.addEventListener("click", copyPick);
+  copy.addEventListener("click", copyPick);
+  async function copyPick(event) {
+    var button = event.currentTarget;
+    var text = button === local ? document.getElementById("local-pick").textContent : line();
     fb.hidden = true;
-  });
+    try {
+      await navigator.clipboard.writeText(text);
+      status.textContent = "Copied";
+    } catch {
+      button.after(fb);
+      fb.hidden = false;
+      fb.value = text;
+      fb.focus();
+      fb.select();
+      status.textContent = "Selected. Press Ctrl+C or Cmd+C";
+    }
+  }
   function escapeHtml(s) {
     return String(s)
       .replace(/&/g, "&amp;")

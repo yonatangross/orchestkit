@@ -158,6 +158,14 @@ Pure helpers (`parse_iso_timestamp`, `latest_observation_timestamp`, `is_stale`,
 Mirrors `Yonatan-HQ/hq-ext-plugin#194` (audio_podcast) and orchestkit#1886 (post-synth podcast) + #1887 (memory writeback) pattern. Unblocked by `Yonatan-HQ/core#993` (yg-mcp-core 0.3.0).
 
 
+## Text to paste or send
+
+For each request to paste or send text, show the complete, addressed text at the request.
+On HTML pages, mark that row `data-actionable` and put a `button[data-copy]` inside it.
+Use plain JS to call `navigator.clipboard.writeText`. If unavailable or denied, select
+the text for manual copying. Keep any copy-as-prompt footer as an extra.
+Example: `<div data-actionable><code>To: release reviewer, please check PR #42.</code> <button data-copy>Copy</button></div>`
+
 ## Workflow
 
 ### 1. Parse Subcommand

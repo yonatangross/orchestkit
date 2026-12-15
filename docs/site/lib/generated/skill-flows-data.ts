@@ -1072,7 +1072,7 @@ export const SKILL_FLOWS: Record<string, SkillFlow> = {
           {
             "num": "4b",
             "label": "PR Playground",
-            "does": "Only when the repo has a PR Playground CI check (grep .github/workflows/ for playground; the orchestkit repo does, and blocks non-bot PRs without it), after Phase 4: Read(\"references/pr-playground.md\") and follow it (archetype, commit to docs/{branch-dir}/, SHA-pinned Live Preview link in the body).",
+            "does": "For each request to paste or send text, show the complete, addressed text at the request.",
             "out": null,
             "tag": null
           },
@@ -1689,6 +1689,13 @@ export const SKILL_FLOWS: Record<string, SkillFlow> = {
           },
           {
             "num": "",
+            "label": "Text to paste or send",
+            "does": "",
+            "out": null,
+            "tag": null
+          },
+          {
+            "num": "",
             "label": "Render anatomy (the v3 reference shape)",
             "does": "",
             "out": null,
@@ -1931,6 +1938,13 @@ export const SKILL_FLOWS: Record<string, SkillFlow> = {
           {
             "num": "",
             "label": "Scheduled Sweeps (cron)",
+            "does": "",
+            "out": null,
+            "tag": null
+          },
+          {
+            "num": "",
+            "label": "Text to paste or send",
             "does": "",
             "out": null,
             "tag": null
