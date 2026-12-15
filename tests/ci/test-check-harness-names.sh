@@ -2,7 +2,7 @@
 set -euo pipefail
 
 check="$(git rev-parse --show-toplevel)/scripts/ci/check-harness-names.py"
-fixture="$(mktemp -d)"
+fixture="$(mktemp -d "${TMPDIR:-/tmp}/ork.XXXXXX")"
 trap 'rm -rf "$fixture"' EXIT
 unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE
 cd "$fixture"
@@ -42,3 +42,13 @@ reject plugins/ork/example delegate_task
 : > plugins/ork/example
 printf 'clean\nt3_example\n' > src/example
 reject src/example t3_example
+printf 'clean\nt3_thread2\n' > src/example
+reject src/example t3_thread2
+printf 'clean\nt3_Read\n' > src/example
+reject src/example t3_Read
+printf 'clean\nmcp__t3-code__Read2\n' > src/example
+reject src/example mcp__t3-code__Read2
+
+# The index still lists this file after a working tree deletion.
+rm src/example
+python3 "$check"

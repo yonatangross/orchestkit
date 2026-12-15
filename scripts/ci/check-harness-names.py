@@ -5,7 +5,7 @@ import re
 import subprocess
 import sys
 
-CLIENT_NAME = re.compile(rb"\b(t3_[a-z_]+|send_to_user|delegate_task|mcp__t3-code__[a-z_]+)\b|T3 Code")
+CLIENT_NAME = re.compile(rb"\b(t3_[A-Za-z0-9_]+|send_to_user|delegate_task|mcp__t3-code__[A-Za-z0-9_]+)\b|T3 Code")
 
 
 def main() -> int:
@@ -13,7 +13,7 @@ def main() -> int:
     paths = subprocess.check_output(["git", "ls-files", "-z", "--", "src/", "plugins/"])
     failed = False
     for path in paths.split(b"\0"):
-        if not path or os.path.islink(path):
+        if os.path.islink(path) or not os.path.isfile(path):
             continue
         with open(path, "rb") as source:
             for number, line in enumerate(source, 1):
