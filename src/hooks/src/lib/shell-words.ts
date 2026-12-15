@@ -2,7 +2,7 @@
  * A small reader for shell commands, for the two PreToolUse guards.
  *
  * It reads quoting, separators, redirects, comments and heredocs. Anything it
- * cannot read gives null, and a guard that gets null allows the call.
+ * cannot read gives null, and pretool/guards.ts denies a Bash call it gives null for.
  */
 
 /** Stands in for a `$` that is single quoted or escaped, so it never expands. */
@@ -172,18 +172,26 @@ export function readCommand(command: string): Segment[] | null {
       endSegment(c === '|' && !doubled, i);
       if (doubled) i++;
       if (c === '\n' && heredocs.length > 0) {
-        const lines = command.slice(i + 1).split('\n');
-        let used = 0;
+        // One pass over the lines after this one: `line` starts at `next`, and `last` is the end of the
+        // last line read, so the outer loop goes on after the bodies.
+        let next = i + 1;
+        let last = i;
         for (const heredoc of heredocs.splice(0)) {
-          const first = used;
+          const first = next;
+          let terminator = -1;
           // The terminator is the delimiter alone on its line. Only <<- strips leading tabs.
           const ends = (line: string): boolean => (heredoc.dash ? line.replace(/^\t+/, '') : line) === heredoc.delimiter;
-          while (used < lines.length && !ends(lines[used])) used++;
-          heredoc.seg.heredocBodies.push(lines.slice(first, used).join('\n'));
+          while (terminator < 0 && next <= command.length) {
+            const newline = command.indexOf('\n', next);
+            last = newline < 0 ? command.length : newline;
+            if (ends(command.slice(next, last))) terminator = next;
+            next = last + 1;
+          }
+          const bodyEnd = terminator < 0 ? command.length : terminator - 1;
+          heredoc.seg.heredocBodies.push(bodyEnd > first ? command.slice(first, bodyEnd) : '');
           heredoc.seg.heredocExpands.push(!heredoc.quoted);
-          used++;
         }
-        i += lines.slice(0, used).join('\n').length + 1;
+        i = last;
       }
     } else {
       word += c;
@@ -225,9 +233,9 @@ const STDIN_PATHS = new Set(['-', '/dev/stdin', '/dev/fd/0']);
  * operand, or a stdin path as the operand), or a script file operand. Options are read only up to the first
  * word that is not one, or to `--`: after the script operand, a -c belongs to the script. A short option
  * cluster takes one value for each o or O letter in it (`-eo pipefail`, `-euo pipefail`, `-oO a b`), and
- * `+o` and `+O` take one.
+ * `+o` and `+O` take one. `operand` is the index of the first word that is not an option, or -1.
  */
-export function shellProgram(args: string[]): { command: string | null; scriptFile: boolean } {
+export function shellProgram(args: string[]): { command: string | null; scriptFile: boolean; operand: number } {
   let i = 0;
   let wantsCommand = false;
   let wantsStdin = false;
@@ -248,10 +256,11 @@ export function shellProgram(args: string[]): { command: string | null; scriptFi
     if (word[0] === '-' && letters.includes('s')) wantsStdin = true;
     i += [...letters].filter((letter) => letter === 'o' || letter === 'O').length;
   }
-  const operand = args[i];
-  if (wantsCommand) return { command: operand ?? null, scriptFile: false };
-  if (wantsStdin || operand === undefined || STDIN_PATHS.has(operand)) return { command: null, scriptFile: false };
-  return { command: null, scriptFile: true };
+  const word = args[i];
+  const operand = word === undefined ? -1 : i;
+  if (wantsCommand) return { command: word ?? null, scriptFile: false, operand };
+  if (wantsStdin || word === undefined || STDIN_PATHS.has(word)) return { command: null, scriptFile: false, operand };
+  return { command: null, scriptFile: true, operand };
 }
 
 /** True when a shell given these arguments reads its program from stdin (no -c, no script file). */
@@ -266,7 +275,8 @@ export function programOf(words: string[]): { program: string; args: string[] } 
   for (;;) {
     // Assignments, and the words that open a command in if, while and { } bodies.
     while (i < words.length && (/^[A-Za-z_][A-Za-z0-9_]*=/.test(words[i]) || COMMAND_OPENERS.has(words[i]))) i++;
-    const spec = WRAPPER_ARGS[words[i] ?? ''];
+    // A wrapper can be named by its path: /usr/bin/env bash.
+    const spec = WRAPPER_ARGS[(words[i] ?? '').split('/').pop() ?? ''];
     if (!spec) break;
     i++;
     let positional = spec.positional;

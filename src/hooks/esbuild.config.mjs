@@ -6,7 +6,7 @@
  * for faster per-hook load times (~77% reduction in load size)
  */
 
-import { build, context } from 'esbuild';
+import { build, context, transform } from 'esbuild';
 import { writeFileSync, mkdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
@@ -52,9 +52,10 @@ const commonBuildOptions = {
   target: 'node20',
   // Readable bundles (directory readiness): the plugin directory holds minified code for a
   // human reviewer ("Commit readable source instead of compiled, packed, or minified code",
-  // pre-submission checklist). Unminified, pretool.mjs is about 218 KiB, under the
-  // checklist's 256 KiB per-file line; src/__tests__/build/bundle-readable.test.ts fails if a
-  // bundle is minified or crosses that line. Measured 2026-12-13: no p50 latency change.
+  // pre-submission checklist). Unminified and indented with tabs (indentWithTabs),
+  // pretool.mjs is about 251 KiB, under the checklist's 256 KiB per-file line;
+  // src/__tests__/build/bundle-readable.test.ts fails if a bundle is minified or
+  // crosses that line. Measured 2026-12-13: no p50 latency change.
   minify: false,
   // Maps stay local for debugging: build-plugins.sh excludes *.map, so none ships. A map of
   // pretool.mjs would itself cross 256 KiB, and the bundle is already readable without one.
@@ -70,6 +71,21 @@ const commonBuildOptions = {
     'process.env.NODE_ENV': isWatch ? '"development"' : '"production"',
   },
 };
+
+/**
+ * esbuild indents with two spaces and has no option for it. One tab per level keeps the
+ * same readable code and saves about 14 KB in pretool.mjs. Both versions must minify to the
+ * same text, so a changed string (a template literal with an indented line) fails the build.
+ * Source map columns in the indentation shift; lines do not.
+ */
+async function indentWithTabs(file) {
+  const spaces = readFileSync(file, 'utf8');
+  const tabs = spaces.replace(/^(?: {2})+/gm, (indent) => '\t'.repeat(indent.length / 2));
+  const [before, after] = await Promise.all([spaces, tabs].map((code) => transform(code, { minify: true, format: 'esm' })));
+  if (before.code !== after.code) throw new Error(`indenting ${file} with tabs changes the program`);
+  writeFileSync(file, tabs);
+  return Buffer.byteLength(tabs);
+}
 
 /**
  * Build split bundles (one per event type) + unified bundle for CLI tools
@@ -109,12 +125,13 @@ async function buildSplitBundles() {
     // bundle we just asked for.
     const outputFile = Object.entries(result.metafile.outputs)
       .find(([key]) => key.endsWith('.mjs'))[1];
+    const size = await indentWithTabs(outfile);
     stats.bundles[name] = {
-      size: outputFile.bytes,
-      sizeKB: (outputFile.bytes / 1024).toFixed(2),
+      size,
+      sizeKB: (size / 1024).toFixed(2),
       exports: outputFile.exports.length,
     };
-    stats.totalSize += outputFile.bytes;
+    stats.totalSize += size;
     stats.inputs = Math.max(stats.inputs, Object.keys(result.metafile.inputs).length);
 
     console.log(`  ${name}.mjs: ${stats.bundles[name].sizeKB} KB (${outputFile.exports.length} exports)`);
