@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Copy at the spot | Release desk</title>
+<style>
+body { background: #f5f3ea; color: #173a33; font: 1rem/1.5 system-ui,sans-serif }
+main { margin: 8vh auto; width: min(92%, 48rem) }
+header, article { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap }
+header, small { font: bold .8rem ui-monospace,monospace; text-transform: uppercase; letter-spacing: .1em }
+header { border-bottom: 3px solid; padding-bottom: 1rem }
+h1 { font: normal clamp(2.6rem,7vw,4.5rem)/1 Georgia,serif; margin: 2rem 0 0 }
+article { border-top: 1px solid #96a49d; padding: 1.5rem 0 }
+article div { flex: 1 1 18rem; min-width: 0 }
+pre { white-space: pre-wrap; overflow-wrap: anywhere; margin: .6rem 0 0; font: 1rem/1.5 ui-monospace,monospace }
+button { background: #175746; color: white; border: none; border-radius: .4rem; padding: .8rem 1.1rem; font: inherit; cursor: pointer }
+button:hover { background: #12392d }
+button:focus-visible { outline: 3px solid #b04e1c; outline-offset: 4px }
+footer { border-top: 3px solid; padding-top: 1rem }
+</style>
+</head>
+<body>
+<main>
+<header>Release desk <span>03 requests</span></header>
+<h1>What waits on you</h1>
+<p>Copy one request and paste it where it belongs. Nothing is sent from this page.</p>
+<article data-actionable>
+  <div><small>01 / Review</small><pre># to: release reviewer
+Please check the rollback steps in PR #42 before we ship.</pre></div>
+  <button type="button" data-copy>Copy request</button>
+</article>
+<article data-actionable>
+  <div><small>02 / Verify</small><pre># to: terminal
+git diff --stat</pre></div>
+  <button type="button" data-copy>Copy command</button>
+</article>
+<article data-actionable>
+  <div><small>03 / Coordinate</small><pre># to: support lead
+Can you cover the first hour after the 14:00 UTC rollout?</pre></div>
+  <button type="button" data-copy>Copy message</button>
+</article>
+<footer role="status">Choose any row to try it.</footer>
+</main>
+<script>
+const statusLine = document.querySelector('[role=status]');
+for (const row of document.querySelectorAll('[data-actionable]')) {
+  const output = row.querySelector('pre');
+  const button = row.querySelector('[data-copy]');
+  const recipient = output.textContent.split('\n')[0].slice(6);
+  button.setAttribute('aria-label', button.textContent + ' for ' + recipient);
+  button.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(output.textContent);
+      statusLine.textContent = 'Copied for ' + recipient + '.';
+    } catch {
+      const range = document.createRange();
+      range.selectNodeContents(output);
+      getSelection().removeAllRanges();
+      getSelection().addRange(range);
+      statusLine.textContent = 'Selected for ' + recipient + '. Press Ctrl+C or Cmd+C.';
+    }
+  });
+}
+</script>
+</body>
+</html>

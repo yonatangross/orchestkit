@@ -118,7 +118,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "assess",
     "description": "Rates code, designs or approaches 0-10 across quality dimensions with pros, cons and fixes. Use when evaluating or comparing options. Not for fixing or building (use implement or fix-issue), PR review (use review-pr) or running tests (use verify).",
     "version": "1.10.0",
-    "sha256": "deddf66ddfc728f3816d8c20f69c08ccd87e36d3e3dc56e0b3cf24068d01d5e9",
+    "sha256": "5fb4a4f76a2457193553a5a5b44ed558aba9740d33bd3cfe0799e94779a05075",
     "author": "OrchestKit",
     "tags": [
       "assessment",
@@ -229,7 +229,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "brainstorm",
     "description": "Design ideation with parallel agents: 10+ ideas, feasibility filter, devil's-advocate scoring, trade-offs. Use when brainstorming or comparing alternatives. Not for building or fixing code (use implement or fix-issue) or scoring a design (use assess).",
     "version": "4.10.0",
-    "sha256": "18c06339f7fce45d5899b8f8276ce2a1a34c10d842a7d83db71cfbda1dd6d505",
+    "sha256": "1b638eb6addac1a511ae39a1bf75117981442419d83bbe2768fcd105351aed7b",
     "author": "OrchestKit",
     "tags": [
       "planning",
@@ -659,7 +659,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "create-pr",
     "description": "Opens a PR after pre-flight checks (tests, lint, types, security) with a conventional title and body. Use only when asked for this skill; an everyday gh pr create stays plain tooling.",
     "version": "2.7.0",
-    "sha256": "c24dbcfc17996d0a0a8e2b80ce1372a72ff53fb916d7488594a545cf48c8599f",
+    "sha256": "e29d8be8150d42dcc91ed3cf149f91802678527104805a433fb6a796ab49294a",
     "author": "OrchestKit",
     "tags": [
       "git",
@@ -1155,7 +1155,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "glyph",
     "description": "Renders an answer as inline ASCII art with emojis. Use for status, inventories, comparisons, rankings, pipelines or show-me-visually asks. Not for definitions. For a full plan playground, use visualize-plan.",
     "version": "3.2.0",
-    "sha256": "446203970ba410132ef59b04784f308b390179a477698af285382bb051c8845d",
+    "sha256": "a401738a9627148182ba8119586684034a7f3a4424e81e65c3eeff8c27ac7ad8",
     "author": "OrchestKit",
     "tags": [
       "ascii",
@@ -1315,7 +1315,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "memory",
     "description": "Memory in five verbs: remember (store a decision or pattern), search (search, load, history, viz, status), dream (consolidate stale memory files), handoff (add a note to the automatic session handoff) and resume (check that handoff against live state). Use when storing, finding, cleaning up or resuming.",
     "version": "3.0.0",
-    "sha256": "d3e737dc1974b150903cdb54b179d27886a60b170f713fea98cf38cb58a3d115",
+    "sha256": "b40483c1bf34e1c3c530fd00245a67a1d378809c907fc366981d2bd4b9d376db",
     "author": "OrchestKit",
     "tags": [
       "memory",
@@ -1384,7 +1384,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "page-serve",
     "description": "Serves a static HTML page at a stable https://NAME.localhost/ URL via portless, never a port, and stops it on request. Use when an agent made a page a person should open. Not for app dev servers (use dev).",
     "version": "1.0.0",
-    "sha256": "13bacdae0abd95b886b6e1772185578450d64d92cc38717f7f1f573870083db7",
+    "sha256": "4be1ed5104d4c44c6323479311db6544ae7ed59059557409397f2c6d9c4a7641",
     "author": "OrchestKit",
     "tags": [
       "page-serve",
@@ -1752,7 +1752,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "verify",
     "description": "Grades work for merge: runs unit, integration and E2E suites plus security and type checks, scores 0-10 with a VERIFIED vs CLAIMED manifest. Use when deciding if work can ship. Not for adding missing tests (use cover).",
     "version": "4.7.0",
-    "sha256": "3651be4dce1063e25558bbe234cbd80a7f039181cc103a86ab3a8991597dca33",
+    "sha256": "4b83fdbb41177cc2b8bb4d8b7eae5f09fe43b4848aaaf9c3cf62f68e5991606d",
     "author": "OrchestKit",
     "tags": [
       "verification",
@@ -1834,7 +1834,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "visualize-plan",
     "description": "Renders planned changes as before/after architecture, risk heat maps, execution order and dependency graphs in ASCII, HTML or NotebookLM. Use when reviewing a plan. Not for an inline chart (use glyph).",
     "version": "2.1.0",
-    "sha256": "780e2277b453ce65c5a941767ed8e182075a76e7a71f07eb8a413864c95410d2",
+    "sha256": "ab939bd3f72bf82dbae168403516b6fa6c79924c443b011304e38f3d8b8015d1",
     "author": "OrchestKit",
     "tags": [
       "visualization",

@@ -147,6 +147,7 @@
     *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
   }
   @media (max-width: 720px) { .arrow .ar { transform: rotate(90deg); } [dir="rtl"] .arrow .ar { transform: rotate(90deg) scaleX(-1); } }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 </style>
 </head>
 <body>
@@ -171,9 +172,10 @@
 
   <main class="panel stage" id="stage"></main>
 
-  <div class="panel promptbar">
+  <div class="sr-only" id="live" role="status" aria-live="polite"></div>
+  <div class="panel promptbar" data-actionable>
     <div class="pt" id="promptOut"></div>
-    <button class="copy" id="copyBtn">📋 Copy prompt</button>
+    <button class="copy" id="copyBtn" data-copy>📋 Copy prompt</button>
   </div>
 </div>
 
@@ -233,7 +235,7 @@ function render() {
 
 function updatePrompt() {
   document.getElementById("promptOut").innerHTML =
-    `Build the <b>${esc(STORY.appName)}</b> UI for the user story "<b>${esc(STORY.title)}</b>": show the `
+    `To: implementer, build the <b>${esc(STORY.appName)}</b> UI for the user story "<b>${esc(STORY.title)}</b>": show the `
     + `chat thread inside a phone mockup, and animate the resulting <b>${esc(STORY.card.kind)}</b> card appearing beside it.`;
 }
 
@@ -257,11 +259,22 @@ document.getElementById("next").addEventListener("click", () => { stop(); state.
 document.getElementById("dirToggle").addEventListener("click", e => {
   state.rtl = !state.rtl; document.documentElement.dir = state.rtl ? "rtl" : "ltr"; e.currentTarget.setAttribute("aria-pressed", state.rtl);
 });
-document.getElementById("copyBtn").addEventListener("click", () => {
-  navigator.clipboard.writeText(document.getElementById("promptOut").textContent).then(() => {
-    const b = document.getElementById("copyBtn"); b.textContent = "✓ Copied"; b.classList.add("done");
-    setTimeout(() => { b.textContent = "📋 Copy prompt"; b.classList.remove("done"); }, 1500);
-  });
+document.getElementById("copyBtn").addEventListener("click", async event => {
+  const button = event.currentTarget;
+  const output = document.getElementById("promptOut");
+  const label = button.textContent;
+  try {
+    await navigator.clipboard.writeText(output.textContent);
+    button.textContent = "Copied";
+  } catch {
+    const range = document.createRange();
+    range.selectNodeContents(output);
+    getSelection().removeAllRanges();
+    getSelection().addRange(range);
+    button.textContent = "Selected. Press Ctrl+C or Cmd+C";
+  }
+  document.getElementById("live").textContent = button.textContent;
+  setTimeout(() => { button.textContent = label; }, 1800);
 });
 
 render();

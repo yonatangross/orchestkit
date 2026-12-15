@@ -240,7 +240,7 @@
   <div class="plan">
     <h3>📋 Resulting plan</h3>
     <ol id="planlist"></ol>
-    <div class="promptbar"><span class="txt mono" id="prompt"></span><button id="copy" aria-label="Copy plan as instruction">Copy</button></div>
+    <div class="promptbar" data-actionable><span class="txt mono" id="prompt"></span><button id="copy" data-copy aria-label="Copy plan as instruction">Copy</button></div>
   </div>
   <p class="hint">Decision board · #2516 standard · drag (mouse/touch) or <kbd>←</kbd><kbd>→</kbd> move · <kbd>↑</kbd><kbd>↓</kbd> reorder · <kbd>Enter</kbd> open · <kbd>Esc</kbd> close</p>
   <div class="live" aria-live="polite" id="live"></div>
@@ -272,9 +272,9 @@
         <div id="execcfg"></div>
         <div class="diaglbl">topology preview</div>
         <div class="diagram" id="execdiag" aria-label="topology diagram"></div>
-        <div class="emitwrap">
+        <div class="emitwrap" data-actionable>
           <pre class="emit" id="execout" tabindex="0" aria-label="Emitted plan-only invocation"></pre>
-          <button class="emitcopy" id="execcopy">📋 Copy invocation</button>
+          <button class="emitcopy" id="execcopy" data-copy>📋 Copy invocation</button>
         </div>
       </div>
     </div>
@@ -429,11 +429,28 @@ function renderPlan(){
   const ol=document.getElementById('planlist');ol.innerHTML='';
   ['now','next','later'].forEach(b=>buckets[b].forEach(t=>{const li=document.createElement('li');const col=b==='now'?'accent':b==='next'?'teal':'faint';li.innerHTML=`<b style="color:var(--pg-${col})">${b.toUpperCase()}</b> · ${t}`;ol.appendChild(li);}));
   const ph=b=>buckets[b].length?buckets[b].map(t=>t.replace(/\s*[—:].*/,'').toLowerCase()).join(', '):'nothing';
-  document.getElementById('prompt').textContent=`Now: ${ph('now')}. Next: ${ph('next')}. Later: ${ph('later')}.`;
+  document.getElementById('prompt').textContent=`To: project owner, Now: ${ph('now')}. Next: ${ph('next')}. Later: ${ph('later')}.`;
 }
 
 /* ── wiring ── */
-document.getElementById('copy').addEventListener('click',()=>{navigator.clipboard.writeText(document.getElementById('prompt').textContent).then(()=>{const b=document.getElementById('copy');b.textContent='✓';setTimeout(()=>b.textContent='Copy',1500);});});
+async function copyOutput(id, button) {
+  const output = document.getElementById(id);
+  const label = button.textContent;
+  try {
+    await navigator.clipboard.writeText(output.textContent);
+    button.textContent = 'Copied';
+    live.textContent = 'Copied';
+  } catch {
+    const range = document.createRange();
+    range.selectNodeContents(output);
+    getSelection().removeAllRanges();
+    getSelection().addRange(range);
+    button.textContent = 'Selected. Press Ctrl+C or Cmd+C';
+    live.textContent = button.textContent;
+  }
+  setTimeout(() => { button.textContent = label; }, 1800);
+}
+document.getElementById('copy').addEventListener('click', e => copyOutput('prompt', e.currentTarget));
 document.getElementById('reset').addEventListener('click',()=>{pushUndo();localStorage.removeItem(KEY);DATA=load();layout();live.textContent='reset';});
 document.getElementById('undo').addEventListener('click',()=>{const s=undoStack.pop();if(!s)return;DATA.board=s;layout();document.getElementById('undo').disabled=!undoStack.length;live.textContent='undone';});
 document.getElementById('rtl').addEventListener('click',()=>{const h=document.documentElement;h.dir=h.dir==='rtl'?'ltr':'rtl';live.textContent='direction '+h.dir;});
@@ -556,7 +573,7 @@ function emitExec(id){
     default: body=assertNever(EX.strategy);
   }
   const topo=EX.strategy==='workflow'?` (${EX.topology})`:'';
-  const header=`# Strategy: ${s.name}${topo} · reliability ${s.rel} · cost ${s.cost} · PLAN-ONLY`;
+  const header=`# to: planner\n# Strategy: ${s.name}${topo} · reliability ${s.rel} · cost ${s.cost} · PLAN-ONLY`;
   document.getElementById('execout').textContent=header+'\n'+body;
   renderDiagram();
 }
@@ -614,12 +631,7 @@ function topoSVG(){
   return dgSvg(80,40,dgNode(8,8,'—'));
 }
 function renderDiagram(){const el=document.getElementById('execdiag');if(el)el.innerHTML=topoSVG();}
-document.getElementById('execcopy').addEventListener('click',()=>{
-  const txt=document.getElementById('execout').textContent;
-  const done=()=>{const b=document.getElementById('execcopy');b.textContent='✓ Copied';setTimeout(()=>b.textContent='📋 Copy invocation',1500);live.textContent='invocation copied';};
-  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(txt).then(done).catch(()=>fb(txt,done));}else fb(txt,done);
-});
-function fb(txt,done){const ta=document.createElement('textarea');ta.value=txt;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();try{document.execCommand('copy');done();}catch(e){}ta.remove();}
+document.getElementById('execcopy').addEventListener('click', e => copyOutput('execout', e.currentTarget));
 
 layout();requestAnimationFrame(updateRing);
 </script>

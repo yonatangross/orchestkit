@@ -158,6 +158,10 @@ Pure helpers (`parse_iso_timestamp`, `latest_observation_timestamp`, `is_stale`,
 Mirrors `Yonatan-HQ/hq-ext-plugin#194` (audio_podcast) and orchestkit#1886 (post-synth podcast) + #1887 (memory writeback) pattern. Unblocked by `Yonatan-HQ/core#993` (yg-mcp-core 0.3.0).
 
 
+## Text to paste or send
+
+Follow `Read("../../shared/rules/copy-at-the-spot.md")` for addressed chat blocks and per-row copy buttons.
+
 ## Workflow
 
 ### 1. Parse Subcommand

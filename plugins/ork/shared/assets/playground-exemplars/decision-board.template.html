@@ -257,9 +257,9 @@
 
   <main class="panel stage" id="stage" aria-live="off"></main>
 
-  <div class="panel promptbar">
+  <div class="panel promptbar" data-actionable>
     <div class="pt" id="promptOut"></div>
-    <button class="copy" id="copyBtn">📋 Copy decision</button>
+    <button class="copy" id="copyBtn" data-copy>📋 Copy decision</button>
   </div>
 
   <div class="sr-only" id="live" role="status" aria-live="polite"></div>
@@ -571,15 +571,24 @@ function updatePrompt() {
     }).join("  ·  ");
     txt = `Scope decision (${state.bucketScheme === "moscow" ? "MoSCoW" : "Now/Next/Later"}). ${txt}.`;
   }
-  document.getElementById("promptOut").innerHTML = txt;
+  document.getElementById("promptOut").innerHTML = "To: project owner, " + txt;
 }
-document.getElementById("copyBtn").addEventListener("click", () => {
-  const txt = document.getElementById("promptOut").textContent;
-  navigator.clipboard.writeText(txt).then(() => {
-    const b = document.getElementById("copyBtn");
-    b.textContent = "✓ Copied"; b.classList.add("done");
-    setTimeout(() => { b.textContent = "📋 Copy decision"; b.classList.remove("done"); }, 1500);
-  });
+document.getElementById("copyBtn").addEventListener("click", async event => {
+  const button = event.currentTarget;
+  const output = document.getElementById("promptOut");
+  const label = button.textContent;
+  try {
+    await navigator.clipboard.writeText(output.textContent);
+    button.textContent = "Copied";
+  } catch {
+    const range = document.createRange();
+    range.selectNodeContents(output);
+    getSelection().removeAllRanges();
+    getSelection().addRange(range);
+    button.textContent = "Selected. Press Ctrl+C or Cmd+C";
+  }
+  document.getElementById("live").textContent = button.textContent;
+  setTimeout(() => { button.textContent = label; }, 1800);
 });
 
 /* ═══════════════════════ CHROME / EVENTS ══════════════════════════════ */

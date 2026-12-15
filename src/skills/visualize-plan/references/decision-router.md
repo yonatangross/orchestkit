@@ -64,6 +64,7 @@ preview renders the chosen shape live.
 "Copy invocation" yields a **plan-only** instruction, e.g.:
 
 ```
+# to: planner
 Run a Workflow (pipeline) for "Re-architect InstructionsLoaded hooks" with
 ork:backend-system-architect, ork:test-generator. Plan-only: show me the script before executing.
 ```

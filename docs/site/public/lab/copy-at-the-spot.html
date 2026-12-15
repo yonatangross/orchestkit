@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Copy at the spot | Release desk</title>
+<style>
+body { background: #f5f3ea; color: #173a33; font: 1rem/1.5 system-ui,sans-serif }
+main { margin: 8vh auto; width: min(92%, 48rem) }
+header, article { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap }
+header, small { font: bold .8rem ui-monospace,monospace; text-transform: uppercase; letter-spacing: .1em }
+header { border-bottom: 3px solid; padding-bottom: 1rem }
+h1 { font: normal clamp(2.6rem,7vw,4.5rem)/1 Georgia,serif; margin: 2rem 0 0 }
+article { border-top: 1px solid #96a49d; padding: 1.5rem 0 }
+article div { flex: 1 1 18rem; min-width: 0 }
+pre { white-space: pre-wrap; overflow-wrap: anywhere; margin: .6rem 0 0; font: 1rem/1.5 ui-monospace,monospace }
+button { background: #175746; color: white; border: none; border-radius: .4rem; padding: .8rem 1.1rem; font: inherit; cursor: pointer }
+button:hover { background: #12392d }
+button:focus-visible { outline: 3px solid #b04e1c; outline-offset: 4px }
+footer { border-top: 3px solid; padding-top: 1rem }
+</style>
+<!-- ork-lab-head:start --><meta property="og:type" content="website"><meta property="og:site_name" content="OrchestKit"><meta property="og:title" content="Copy at the spot"><meta property="og:description" content="Try three release requests. Each row has its own addressed text and copy button, with manual selection if clipboard access fails."><meta property="og:url" content="https://orchestkit.dev/lab/copy-at-the-spot.html"><meta property="og:image" content="https://orchestkit.dev/opengraph-image"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Copy at the spot"><meta name="twitter:description" content="Try three release requests. Each row has its own addressed text and copy button, with manual selection if clipboard access fails."><meta name="twitter:image" content="https://orchestkit.dev/opengraph-image"><!-- ork-lab-head:end --></head>
+<body>
+<main>
+<header>Release desk <span>03 requests</span></header>
+<h1>What waits on you</h1>
+<p>Copy one request and paste it where it belongs. Nothing is sent from this page.</p>
+<article data-actionable>
+  <div><small>01 / Review</small><pre># to: release reviewer
+Please check the rollback steps in PR #42 before we ship.</pre></div>
+  <button type="button" data-copy>Copy request</button>
+</article>
+<article data-actionable>
+  <div><small>02 / Verify</small><pre># to: terminal
+git diff --stat</pre></div>
+  <button type="button" data-copy>Copy command</button>
+</article>
+<article data-actionable>
+  <div><small>03 / Coordinate</small><pre># to: support lead
+Can you cover the first hour after the 14:00 UTC rollout?</pre></div>
+  <button type="button" data-copy>Copy message</button>
+</article>
+<footer role="status">Choose any row to try it.</footer>
+</main>
+<script>
+const statusLine = document.querySelector('[role=status]');
+for (const row of document.querySelectorAll('[data-actionable]')) {
+  const output = row.querySelector('pre');
+  const button = row.querySelector('[data-copy]');
+  const recipient = output.textContent.split('\n')[0].slice(6);
+  button.setAttribute('aria-label', button.textContent + ' for ' + recipient);
+  button.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(output.textContent);
+      statusLine.textContent = 'Copied for ' + recipient + '.';
+    } catch {
+      const range = document.createRange();
+      range.selectNodeContents(output);
+      getSelection().removeAllRanges();
+      getSelection().addRange(range);
+      statusLine.textContent = 'Selected for ' + recipient + '. Press Ctrl+C or Cmd+C.';
+    }
+  });
+}
+</script>
+<!-- ork-lab-chrome:start --><footer id="ork-lab-chrome" style="position:relative;z-index:2147483000;clear:both;box-sizing:border-box;width:100%;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 24px;margin:48px 0 0;padding:16px 24px;border:0;border-top:1px solid rgba(148,163,184,.25);background:#0d1017;color:#cbd5e1;font:14px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;text-align:left"><a href="/" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0;color:#f8fafc;font-weight:700">OrchestKit</a><nav aria-label="OrchestKit site" style="display:flex;flex-wrap:wrap;gap:8px 20px;margin:0;padding:0"><a href="/docs" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">Read the docs</a><a href="/docs/getting-started/installation" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">Install</a><a href="/docs/showcase/lab" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">More playgrounds</a><a href="https://github.com/yonatangross/orchestkit" rel="noopener" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">GitHub</a></nav></footer><script>(function(){var f=document.getElementById("ork-lab-chrome"),framed;try{framed=window.self!==window.top}catch(e){framed=true}if(framed){if(f)f.remove();return}var h=location.hostname;if(h==="localhost"||h==="127.0.0.1")return;function dc(s){return s.replace(/(?:%[0-9A-Fa-f]{2})+/g,function(r){try{return decodeURIComponent(r)}catch(e){return r.replace(/%([0-7][0-9A-Fa-f])/g,function(m,h){return String.fromCharCode(parseInt(h,16))})}})}function bad(s){var i,r,j;for(i=s.indexOf("%");i>=0;i=s.indexOf("%",i+1)){if(!/^%[0-9A-Fa-f]{2}$/.test(s.slice(i,i+3)))return true}r=s.match(/(?:%[0-9A-Fa-f]{2})+/g)||[];for(j=0;j<r.length;j++){try{decodeURIComponent(r[j])}catch(e){return true}}return false}function cs(s){if(!/[@%\uFF20\uFE6B]/.test(s))return[s,0];if(s.indexOf("%")>=0&&bad(s))return[":bad",1];var d=s,i,n;for(i=0;i<5;i++){n=dc(d);if(n===d)break;d=n}if(dc(d)!==d)return[":bad",1];d=d.replace(/[\uFF20\uFE6B]/g,"@");var m=d.search(/[?#]/),h=m>=0?d.slice(0,m):d,a=h.lastIndexOf("@");if(a<=0&&m<0)return[s,0];return[(a>0?h.slice(a+1):h).replace(/\//g,"%2F"),m>=0?1:0]}function ap(p){if(!/[@%\uFF20\uFE6B]/.test(p))return p;var a=p.split("/"),o=[],i,r;for(i=0;i<a.length;i++){r=cs(a[i]);o.push(r[0]);if(r[1])break}return o.join("/")}function ar(r){try{var u=new URL(r);if(u.origin!=="null")return u.origin+ap(u.pathname)}catch(e){}return ap(r.split(/[?#]/)[0])}try{var b=JSON.stringify({project_id:"orchestkit",events:[{name:"page_view",path:ap(location.pathname),referrer:ar(document.referrer||""),timestamp:new Date().toISOString()}]});fetch("/api/analytics",{method:"POST",headers:{"Content-Type":"application/json"},body:b,keepalive:true,referrerPolicy:"no-referrer",credentials:"omit"}).catch(function(){return null});}catch(e){return null}})();</script><!-- ork-lab-chrome:end --></body>
+</html>

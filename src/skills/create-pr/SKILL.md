@@ -340,8 +340,6 @@ Write(".claude/chain/pr-created.json", JSON.stringify({
 }))
 ```
 
----
-
 ## Rules
 
 1. **NO junk files** — Don't create files in repo root
@@ -349,6 +347,7 @@ Write(".claude/chain/pr-created.json", JSON.stringify({
 3. **All content goes to GitHub** — PR body via `gh pr create --body`
 4. **Keep it simple** — One command to create PR
 5. **Respect the `gh` rate-limit hint (CC ≥ 2.1.116)** — when the Bash tool surfaces a GitHub rate-limit hint after a `gh` call (e.g. in a `/loop 5m gh pr checks …` watcher), **stop the loop and wait for reset** — do not blind-retry.
+6. **Text to paste or send** Follow `Read("../../shared/rules/copy-at-the-spot.md")` for addressed chat blocks and per-row copy buttons.
 
 ## Next Steps (suggest to user after PR creation)
 
