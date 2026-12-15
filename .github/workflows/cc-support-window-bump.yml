@@ -143,8 +143,11 @@ jobs:
           bun install --frozen-lockfile --ignore-scripts
           (cd src/hooks && bun install --frozen-lockfile --ignore-scripts)
           npm run build
+          node docs/site/scripts/gen-related-graph.mjs
+          node docs/site/scripts/gen-search-suggest-index.mjs
           # Release builds own the hook bundles.
           git restore --worktree -- src/hooks/dist plugins/ork/hooks/dist
+          git clean -fdq -- src/hooks/dist plugins/ork/hooks/dist
 
       - name: Open bump PR
         if: steps.compute.outputs.skip != 'true'
@@ -172,6 +175,8 @@ jobs:
 
             ## Reviewer checklist
 
+            - [ ] Manually update the CLI pins in `.github/workflows/` to `${{ steps.compute.outputs.new_floor }}` in `claude-health.yml`, `claude-release-watch.yml`, `claude-triage.yml`, `skill-eval.yml` and `ultrareview.yml`.
+            - [ ] Manually update the literal floor in the test name and assertion in `src/hooks/src/__tests__/lib/cc-version-matrix.test.ts`.
             - [ ] Test suite passes against new floor
             - [ ] No active enterprise customers below `${{ steps.compute.outputs.new_floor }}` (else add `manual_override` to cc-support.json before merging)
             - [ ] Open a follow-up "M{n} migration" issue if this drops a feature still in use
