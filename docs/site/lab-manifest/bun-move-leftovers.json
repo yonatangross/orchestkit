@@ -1,0 +1,8 @@
+{
+  "slug": "bun-move-leftovers",
+  "source": "docs/fix--bun-move-leftovers/index.html",
+  "title": "Bun installs and temporary tools",
+  "description": "Install dependencies in a worktree, check which site overrides disappeared and see how the audit keeps its temporary scanner off the next step's PATH.",
+  "tags": ["bun", "ci", "worktrees"],
+  "date": "2026-12-15"
+}

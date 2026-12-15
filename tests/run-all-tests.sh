@@ -423,7 +423,7 @@ if [[ "$RUN_UNIT" == "true" ]]; then
         ' 2>&1); then
             echo -e "${YELLOW}SKIP: Hook bundler failed to load ($VITEST_NODE_PLATFORM)${NC}"
             echo "$VITEST_PROBE"
-            echo -e "${YELLOW}      Run 'cd src/hooks && rm -rf node_modules && npm i' to fix${NC}"
+            echo -e "${YELLOW}      In src/hooks, unlink node_modules if it is a symlink, then run 'bun install --frozen-lockfile'.${NC}"
             echo "TypeScript Hook Tests (vitest):SKIP" >> "$RESULTS_FILE"
         else
             VITEST_EXIT=0

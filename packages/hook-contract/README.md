@@ -99,7 +99,8 @@ Key rotation: pass an array of secrets to `verify(...)`; any match wins. Signer 
 
 ```bash
 cd examples/generic-client
-npm install && npm test    # vitest + supertest against createApp()
+bun install --frozen-lockfile
+npm test    # vitest + supertest against createApp()
 ```
 
 ## OpenAPI

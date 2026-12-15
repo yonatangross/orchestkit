@@ -19,18 +19,15 @@ import {
 
 describe('cc-version-matrix', () => {
   describe('MIN_CC_VERSION', () => {
-    test('is 2.1.336', () => {
-      // 2026-07-25 owner decision: RENEW the strict pin at the current head —
-      // floor=latest=latest_known=2.1.277 (support only the newest CC; renewed at head 2026-08-29 for the PreModelSwitch adoption, #3792),
-      // continuing the strict-floor precedent (2.1.183, then 2.1.206). Closes
-      // the six-release adoption lag (#3069).
+    test('is 2.1.345', () => {
+      // 2.1.344 was unpublished, so the window starts at 2.1.345.
       // Stamped from shared/cc-support.json by scripts/stamp-cc-support.mjs.
       // The literal is deliberate: a floor bump should be a reviewed edit here
       // rather than something that rides along silently with a stamp run.
       // Stamp-vs-SoT propagation is covered separately and dynamically by
       // tests/integration/test-cc-support-stamper.sh (which also enforces the
       // monotonic guard against lowering the floor).
-      expect(MIN_CC_VERSION).toBe('2.1.336');
+      expect(MIN_CC_VERSION).toBe('2.1.345');
     });
 
     test('is a valid semver-like string', () => {

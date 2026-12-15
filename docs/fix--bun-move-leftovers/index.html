@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bun installs and temporary tools | OrchestKit</title>
+<style>
+  :root { color-scheme: dark; background: #0d1117; color: #e6edf3; font: 16px/1.55 system-ui, sans-serif }
+  body { margin: 0; padding: clamp(16px,5vw,64px) 16px }
+  main { max-width: 920px; margin: auto }
+  h1 { margin: .2em 0; font-size: clamp(1.85rem,5vw,3rem); line-height: 1.1; letter-spacing: -.035em }
+  p { max-width: 68ch; color: #b7c2d0 }
+  small, code { font: .85rem/1.5 ui-monospace, monospace; overflow-wrap: anywhere }
+  small { color: #83bdff; letter-spacing: .05em }
+  .stats { display: flex; gap: 12px; margin: 26px 0 }
+  .stats div { flex: 1; background: #161b22; padding: 14px; border: 1px solid #30363d; border-radius: 8px }
+  b { display: block; font-size: 1.7rem; color: #72dfab }
+  details { border-top: 1px solid #394351; padding: 1em 0 }
+  summary { color: #a8d3ff; cursor: pointer; font-weight: 600 }
+  summary:focus-visible { outline: 3px solid #ffcf6b; outline-offset: 4px }
+  @media (max-width: 520px) { .stats { flex-direction: column } }
+</style>
+</head>
+<body>
+<main>
+  <small>ORCHESTKIT / CONTRIBUTOR GUIDE</small>
+  <h1>Bun installs and temporary tools</h1>
+  <p>Bun installs the dependencies. Node still runs the scripts. Open a task below to see which command to use and what changes on disk.</p>
+  <div class="stats">
+    <div><b>2 removed</b>Unused site overrides</div>
+    <div><b>0 changed</b>Resolved package records</div>
+  </div>
+  <details>
+    <summary>Install dependencies in a worktree</summary>
+    <p>In the workspace you want to install, run <code>ls -ld node_modules</code>. If it is a symlink, run <code>unlink node_modules</code> there first. This leaves the shared directory intact.</p>
+    <p>In <code>src/hooks</code> or the generic client example, run <code>bun install --frozen-lockfile</code>, then <code>npm test</code>.</p>
+  </details>
+  <details>
+    <summary>Build the docs site locally</summary>
+    <p>After the same symlink check in <code>docs/site</code>, run <code>ORK_DOCS_LOCAL=1 npm run setup</code> there. This uses the Bun installer and allows the local analytics stub.</p>
+    <p>The site lock contained <code>hono</code> and <code>ip-address</code> only as overrides. Removing those entries left every resolved version intact.</p>
+  </details>
+  <details>
+    <summary>Run the dependency audit in Actions</summary>
+    <p>When the audit needs a temporary OSV scanner, it passes the binary directly to the scan and deletes the directory afterward. The installer gets an empty <code>GITHUB_PATH</code> so later steps never inherit that directory.</p>
+  </details>
+</main>
+</body>
+</html>

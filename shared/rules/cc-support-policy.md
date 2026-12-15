@@ -32,25 +32,24 @@ window can cover fewer than four published versions.
 
 Only a version someone installs has to exist on npm: the floor, and every CI install
 pin. If the subtraction lands on a number npm does not list, that number cannot be the
-floor or a pin; use the next published version above it. The workflow does not check
-this today, so confirm with `npm view @anthropic-ai/claude-code@<version> version`
-before merging a floor-bump PR.
+floor or a pin. The workflow selects the lowest published patch between the
+calculated floor and latest, inclusive. It fails if npm lookup fails or no such
+patch exists. `drop_after` stays at latest minus four, even across a gap.
 
 ## When this triggers
 
-Whenever a new CC version lands in `src/hooks/src/lib/cc-version-matrix.ts`, the GitHub Action `cc-support-window-bump.yml` recomputes the floor as the latest patch minus 3 and opens a PR if it differs from the current `shared/cc-support.json` declaration.
+When the version matrix or support declaration changes on main,
+`cc-support-window-bump.yml` checks the published window against
+`shared/cc-support.json` and opens a PR if the floor or latest changes.
 
 ## What the auto-bump PR does
 
-1. Updates `shared/cc-support.json` (`latest`, `supported_floor`, `drop_after`)
-2. Runs `scripts/stamp-cc-support.mjs` to propagate the new floor to:
-   - `CLAUDE.md` (Version section, `>= X.Y.Z`)
-   - `src/hooks/src/lib/cc-version-matrix.ts` (`MIN_CC_VERSION` constant)
-   - `manifests/ork.json` (description blurb, when present)
-   - `package.json` (`engines.claudeCode`, when present)
-   - `.github/workflows/*.yml` (CI matrix entries that pin CC versions)
-3. Updates `src/skills/doctor/references/version-compatibility.md` with the new "Minimum required" line at the top of the matrix
-4. Opens an "M{next} migration" stub issue summarizing any deprecations users on the dropped version need to know about
+1. Updates `latest`, `latest_known`, `supported_floor` and `drop_after`.
+2. Runs `scripts/stamp-cc-support.mjs` to update the matrix and documentation.
+3. Runs the full build to refresh generated files, excluding hook bundles.
+
+Reviewers still need to update floor pins in CI, the literal matrix test and
+any manual documentation, and file a migration issue if needed.
 
 ## Why this policy
 
