@@ -4,7 +4,8 @@
  *
  * Prerequisites:
  *   1. In orchestkit-demos, unlink node_modules if it is a symlink, then run bun install --frozen-lockfile.
- *   2. Supply SANITY_PROJECT_ID, SANITY_DATASET and SANITY_AUTH_TOKEN in the environment.
+ *   2. Set SANITY_PROJECT_ID and SANITY_AUTH_TOKEN in the environment or in
+ *      orchestkit-demos/.env.local or orchestkit-demos/.env. SANITY_DATASET defaults to production.
  *
  * Usage:
  *   node scripts/upload-to-sanity.mjs
@@ -28,9 +29,8 @@ const TOKEN = process.env.SANITY_AUTH_TOKEN;
 
 if (!PROJECT_ID || !TOKEN) {
   console.error(
-    "Missing SANITY_PROJECT_ID or SANITY_AUTH_TOKEN in environment."
+    "Set SANITY_PROJECT_ID and SANITY_AUTH_TOKEN in the environment or in orchestkit-demos/.env.local or orchestkit-demos/.env."
   );
-  console.error("Create .env.local with these values.");
   process.exit(1);
 }
 
