@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PR playground: AI Agents Directory badge in the site footer</title>
+<style>
+  :root { --bg:#faf8f4; --fg:#1d1b18; --muted:#6b655c; --line:#e4ded3; --accent:#c8962f; }
+  [data-theme="dark"] { --bg:#15140f; --fg:#f1ece3; --muted:#a39b8e; --line:#2f2c25; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:15px/1.5 system-ui, sans-serif; background:var(--bg); color:var(--fg); }
+  main { max-width:880px; margin:0 auto; padding:32px 20px 64px; }
+  h1 { font-size:22px; margin:0 0 4px; }
+  p.lead { color:var(--muted); margin:0 0 24px; }
+  .controls { display:flex; flex-wrap:wrap; gap:16px; align-items:center; padding:12px 16px; border:1px solid var(--line); border-radius:10px; margin-bottom:20px; }
+  .controls label { display:flex; gap:8px; align-items:center; }
+  .stage { border:1px solid var(--line); border-radius:10px; overflow:hidden; }
+  .page { height:120px; display:grid; place-items:center; color:var(--muted); }
+  footer { border-top:1px solid var(--line); padding:20px; display:flex; flex-wrap:wrap; gap:12px 20px; font-size:13px; color:var(--muted); }
+  footer nav { display:flex; gap:16px; }
+  footer .basis-full { flex-basis:100%; }
+  .badge { display:inline-block; transition:opacity .2s; }
+  .badge:hover { opacity:1 !important; }
+  .badge img { height:32px; width:auto; display:block; }
+  .fallback { display:none; height:32px; padding:0 12px; align-items:center; border:1px dashed var(--line); border-radius:6px; }
+  table { width:100%; border-collapse:collapse; margin-top:24px; font-size:14px; }
+  td, th { text-align:left; padding:8px; border-bottom:1px solid var(--line); vertical-align:top; }
+  code { font-size:13px; }
+  button { font:inherit; padding:8px 14px; border-radius:8px; border:1px solid var(--accent); background:var(--accent); color:#fff; cursor:pointer; }
+  #copied { color:var(--muted); margin-left:8px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>AI Agents Directory badge in the footer</h1>
+  <p class="lead">The free OrchestKit listing on aiagentsdirectory.com asks for their featured badge with a followed link back. This PR adds it as a full-width row under the footer links.</p>
+
+  <div class="controls">
+    <label><input type="checkbox" id="dark"> Dark theme</label>
+    <label>Resting opacity <input type="range" id="op" min="40" max="100" value="80"> <span id="opv">80%</span></label>
+    <label><input type="checkbox" id="offline"> Simulate badge image failing to load</label>
+  </div>
+
+  <div class="stage">
+    <div class="page">page content</div>
+    <footer>
+      <span>OrchestKit</span>
+      <nav><a>Docs</a><a>Skills</a><a>Privacy</a><a>Analytics choice</a></nav>
+      <div class="basis-full">
+        <a class="badge" id="badge" href="https://aiagentsdirectory.com" target="_blank" rel="noopener" title="Discover AI Agents Directory">
+          <img id="img" src="https://aiagentsdirectory.com/featured-badge.svg?v=2024" alt="Featured on AI Agents Directory" width="200" height="50" loading="lazy" decoding="async">
+        </a>
+        <span class="fallback" id="fb">Featured on AI Agents Directory (alt text shown when the image fails)</span>
+      </div>
+    </footer>
+  </div>
+
+  <table>
+    <tr><th>Attribute</th><th>Value</th><th>Why</th></tr>
+    <tr><td><code>rel</code></td><td><code>noopener</code></td><td>No nofollow or noreferrer, so the backlink counts for the listing. Pinned by a test.</td></tr>
+    <tr><td><code>target</code></td><td><code>_blank</code></td><td>Opens the directory in a new tab.</td></tr>
+    <tr><td><code>img src</code></td><td>directory-hosted SVG</td><td>The directory's own embed. Site CSP allows <code>img-src https:</code> on site pages.</td></tr>
+    <tr><td><code>loading</code></td><td><code>lazy</code></td><td>Footer image, no cost to first paint.</td></tr>
+  </table>
+
+  <p style="margin-top:24px"><button id="copy">Copy as prompt</button><span id="copied"></span></p>
+</main>
+<script>
+  const $ = (id) => document.getElementById(id);
+  const apply = () => {
+    document.documentElement.dataset.theme = $("dark").checked ? "dark" : "light";
+    $("badge").style.opacity = $("op").value / 100;
+    $("opv").textContent = $("op").value + "%";
+    const off = $("offline").checked;
+    $("badge").style.display = off ? "none" : "inline-block";
+    $("fb").style.display = off ? "inline-flex" : "none";
+  };
+  ["dark", "op", "offline"].forEach((id) => $(id).addEventListener("input", apply));
+  $("img").addEventListener("error", () => { $("offline").checked = true; apply(); });
+  $("copy").addEventListener("click", async () => {
+    const text = `Footer badge for PR feat/aiagentsdirectory-badge-1512: resting opacity ${$("op").value}%, reviewed in ${$("dark").checked ? "dark" : "light"} theme. Keep rel="noopener" exactly.`;
+    await navigator.clipboard.writeText(text);
+    $("copied").textContent = "copied";
+  });
+  apply();
+</script>
+</body>
+</html>
