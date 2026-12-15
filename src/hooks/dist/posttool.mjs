@@ -1,22 +1,907 @@
 // OrchestKit Hooks - posttool bundle
 
-function a(){return{continue:!0,suppressOutput:!0}}function _(t){let e=2166136261;for(let n=0;n<t.length;n++)e^=t.charCodeAt(n),e=Math.imul(e,16777619);return(e>>>0).toString(16).padStart(8,"0")}import{existsSync as ee,statSync as ne}from"node:fs";import{join as st}from"node:path";import X from"node:os";import y from"node:path";import{mkdirSync as Ht}from"node:fs";function Tt(t){return!(typeof t!="string"||t.length===0||t.startsWith("{")||t.startsWith("[")||t.includes("\0"))}function w(t){if(typeof t!="string"||t.length===0||t.length>200||t.startsWith("{")||t.startsWith("[")||t.includes("\0")||t.includes("/")||t.includes("\\")||t.includes('"continue":')||t.includes('"suppressOutput":')||t.startsWith(".")||t.startsWith("-"))return!1;for(let e=0;e<t.length;e++)if(t.charCodeAt(e)<32)return!1;return!0}function G(t,e){if(w(t))return t;let n=(JSON.stringify(t)??String(t)).slice(0,120);return process.stderr.write(`[orchestkit] safeIdentifier rejected suspicious value (likely envelope leak #1826): ${n}
-`),e}function J(t,e){if(!Tt(t)){process.stderr.write(`[orchestkit] safeMkdirSync refused suspicious path (likely JSON leak): ${JSON.stringify(t).slice(0,120)}
-`);return}return Ht(t,e)}function Pt(){return process.env.HOME||process.env.USERPROFILE||X.homedir()}function wt(){return X.tmpdir()}function v(t,e="."){return!t||t.startsWith("{")||t.startsWith("[")?e:t}function b(){return v(process.env.CLAUDE_PROJECT_DIR)}function p(t){if(t&&!t.startsWith("{")&&!t.startsWith("["))return t;let e=v(process.env.CLAUDE_PROJECT_DIR,"");return e||process.cwd()}function q(){let t=v(process.env.CLAUDE_PLUGIN_ROOT,"");return t||b()}function V(){return process.env.CLAUDE_PLUGIN_DATA||null}function Y(){return process.env.CLAUDE_PLUGIN_ROOT?y.join(Pt(),".claude","logs","ork"):y.join(b(),".claude","logs")}function Q(t){let e=G(t,"invalid");return y.join(wt(),`claude-session-${e}`)}var Je=y.join,Xe=y.sep;import{createHash as Ft}from"node:crypto";import{existsSync as nt,readFileSync as zt}from"node:fs";import{writeFileSync as vt,renameSync as It,mkdirSync as Lt,rmdirSync as Ye,unlinkSync as Nt}from"node:fs";import{dirname as $t}from"node:path";function d(t,e,n="utf8"){let r=`${t}.tmp.${process.pid}`,o=$t(t);Lt(o,{recursive:!0});try{vt(r,e,n),It(r,t)}catch(i){try{Nt(r)}catch{}throw i}}import{join as L,basename as Bt}from"node:path";import{readFileSync as tt,statSync as jt}from"node:fs";import{dirname as Mt,join as I,resolve as et}from"node:path";function Ut(t){let e=et(t);for(;;)try{return{repoDir:e,stat:jt(I(e,".git"))}}catch(n){if(n.code!=="ENOENT")throw n;let r=Mt(e);if(r===e)throw n;e=r}}function O(t){let{repoDir:e,stat:n}=Ut(t),r=I(e,".git");if(n.isFile()){let s=tt(r,"utf8").match(/^gitdir:\s*(.+)\s*$/m);if(!s)throw new Error("malformed .git pointer file");r=et(e,s[1].trim())}let i=tt(I(r,"HEAD"),"utf8").trim().match(/^ref:\s*refs\/heads\/(.+)$/);return i?i[1]:""}var Zt=20,Wt=15,Kt=/[^a-z0-9-]/g;function Gt(t){let e=p(t),n=Bt(e);return rt(n,Zt)}function Jt(t){if(process.env.ORCHESTKIT_SESSION_BRANCH)return process.env.ORCHESTKIT_SESSION_BRANCH;let e=p(t);try{let n=O(e),r=rt(n||"detached",Wt);return process.env.ORCHESTKIT_SESSION_BRANCH=r,r}catch{return"nobranch"}}function Xt(t){let e=t||new Date,n=String(e.getMonth()+1).padStart(2,"0"),r=String(e.getDate()).padStart(2,"0");return`${n}${r}`}function qt(t){let e=t||new Date,n=String(e.getHours()).padStart(2,"0"),r=String(e.getMinutes()).padStart(2,"0");return`${n}${r}`}function Vt(){let t=`${process.pid}-${Date.now()}-${Math.random()}`;return Ft("sha256").update(t).digest("hex").slice(0,4)}function rt(t,e){return t.toLowerCase().replace(Kt,"-").replace(/-+/g,"-").replace(/^-|-$/g,"").slice(0,e)}function Yt(t,e){let n=Gt(t),r=Jt(t),o=Xt(e),i=qt(e),u=Vt();return`${n}-${r}-${o}-${i}-${u}`}function Qt(t){let e=p(t),n=L(e,".instance","session-id.json");if(nt(n))try{let r=JSON.parse(zt(n,"utf8"));if(r.session_id&&r.created_at){let o=Date.now()-new Date(r.created_at).getTime(),i=1440*60*1e3;if(o<i)return r.session_id}}catch{}}function te(t,e){let n=p(e),r=L(n,".instance"),o=L(r,"session-id.json");try{nt(r)||J(r,{recursive:!0}),d(o,JSON.stringify({session_id:t,created_at:new Date().toISOString()},null,2))}catch{}}function ot(t){if(process.env.CLAUDE_SESSION_ID)return process.env.CLAUDE_SESSION_ID;let e=Qt(t);if(e)return e;let n=Yt(t);return te(n,t),n}function k(){return Y()}function S(){return b()}function N(){return q()}function $(){return V()}function E(){return ot()}var it=new Map;function j(t){let e=t||S(),n=e===S();if(process.env.ORCHESTKIT_BRANCH&&n)return process.env.ORCHESTKIT_BRANCH;let r=it.get(e);if(r!==void 0)return r;try{let o=O(e);return it.set(e,o),n&&(process.env.ORCHESTKIT_BRANCH=o),o}catch{return"unknown"}}function ut(t){if(process.env.ORCHESTKIT_IS_WORKTREE!==void 0)return process.env.ORCHESTKIT_IS_WORKTREE==="1";try{let e=t||S(),n=st(e,".git"),o=ne(n).isFile();return process.env.ORCHESTKIT_IS_WORKTREE=o?"1":"0",o}catch{return process.env.ORCHESTKIT_IS_WORKTREE="0",!1}}function A(){if(process.env.ORCHESTKIT_LOG_LEVEL)return process.env.ORCHESTKIT_LOG_LEVEL;if(process.env.CLAUDE_DEBUG||process.env.ORK_DEBUG)return"debug";try{let t=st(process.env.HOME||process.env.USERPROFILE||"",".claude","logs","ork","debug-mode.flag");if(ee(t))return"debug"}catch{}return"info"}function R(t){let e=["debug","info","warn","error"];return e.indexOf(t)>=e.indexOf(A())}import{existsSync as D,statSync as ue,renameSync as ce,mkdirSync as at,readSync as bn,readFileSync as ae}from"node:fs";import{join as pe}from"node:path";import{appendFileSync as re,mkdirSync as oe}from"node:fs";import{dirname as ie}from"node:path";var C=[],M=!1,ct=!1;function m(t,e){C.push({filePath:t,content:e}),se()}function U(){if(M||C.length===0)return;M=!0;let t=new Map;for(let e of C){let n=t.get(e.filePath);n?n.push(e.content):t.set(e.filePath,[e.content])}for(let[e,n]of t)try{oe(ie(e),{recursive:!0}),re(e,n.join(""))}catch{}C.length=0,M=!1}function se(){ct||(ct=!0,process.on("exit",U),process.on("SIGTERM",()=>{U(),process.exit(0)}),process.on("SIGINT",()=>{U(),process.exit(0)}))}var le=200*1024,fe=100*1024;function pt(t,e){if(D(t))try{if(ue(t).size>e){let r=`${t}.old.${new Date().toISOString().replace(/[:.]/g,"-")}`;ce(t,r)}}catch{}}function lt(t){D(t)||at(t,{recursive:!0})}function h(t,e,n="info"){if(!R(n))return;let r=k(),o=`${r}/hooks.log`;try{lt(r),pt(o,le);let i=new Date().toISOString().replace("T"," ").slice(0,19);m(o,`[${i}] [${n.toUpperCase()}] [${t}] ${e}
-`)}catch{}}function F(t,e,n){let r=k(),o=`${r}/permission-feedback.log`;try{lt(r),pt(o,fe);let i=new Date().toISOString(),u=n?.tool_name||process.env.HOOK_TOOL_NAME||"unknown",s=n?.session_id||E();m(o,`${i} | ${t} | ${e} | tool=${u} | session=${s}
-`)}catch{}}function z(t,e,n,r){let o=pe(t,e);if(D(o))try{let i=ae(o,"utf8");if(_(i)===_(n))return h(r,`Rules file ${e} unchanged, skipping write`),!1}catch{}return D(t)||at(t,{recursive:!0}),d(o,n),h(r,`Wrote rules file: ${o}`),!0}import{join as Oe}from"node:path";function ge(){let t=S();return{projectDir:t,logDir:k(),pluginRoot:N(),pluginDataDir:$(),sessionId:E(),branch:j(t),isWorktree:ut(t),logLevel:A(),log:h,logPermission:F,writeRules:z,shouldLog:R}}var ft=()=>{},H={projectDir:p(),logDir:"",pluginRoot:"",pluginDataDir:null,sessionId:"",branch:"",isWorktree:!1,logLevel:"warn",log:ft,logPermission:ft,writeRules:(()=>!1),shouldLog:(t=>!1)};import{chmodSync as dt,existsSync as ht,lstatSync as St,mkdirSync as he,readdirSync as Ar,renameSync as Se,statSync as Cr,unlinkSync as ke,writeFileSync as xe}from"node:fs";import{createHash as ye,randomBytes as Ee}from"node:crypto";import{homedir as B}from"node:os";import{join as T}from"node:path";import{basename as Er,dirname as Rr,join as me}from"node:path";import{homedir as de}from"node:os";function gt(t=de()){return me(t,".claude","state","orchestkit")}var Re=12,Lr=10080*60*1e3;function _e(t=B()){return T(gt(t),"headroom")}function kt(t){return ye("sha256").update(t,"utf8").digest("hex").slice(0,Re)}function be(t,e=B()){return T(_e(e),`${t}.txt`)}function xt(t,e=B()){let n=kt(t),r=be(n,e);return ht(r)?{hash:n,path:r,written:!1}:(d(r,t),{hash:n,path:r,written:!0})}function yt(t){let{originalLen:e,keptLen:n,path:r}=t,o=Math.max(0,e-n);return`[Truncated ${e.toLocaleString()}\u2192${n.toLocaleString()} chars. Full output: Read ${r} for the ${o.toLocaleString()} chars between.]`}function mt(t){let e=St(t);if(e.isSymbolicLink()||!e.isDirectory())throw new Error(`headroom path is not a real directory: ${t}`);if(typeof process.getuid=="function"&&e.uid!==process.getuid())throw new Error(`headroom dir not owned by current uid: ${t}`);(e.mode&63)!==0&&dt(t,448)}function Et(t,e){if(!w(e))throw new Error("refusing secret stash for invalid session id");let n=kt(t),r=Q(e),o=T(r,"headroom"),i=T(o,`${n}.txt`);if(he(o,{recursive:!0,mode:448}),mt(r),mt(o),ht(i)){let s=St(i);if(s.isSymbolicLink()||!s.isFile())throw new Error(`refusing non-regular stash path: ${i}`);if(typeof process.getuid=="function"&&s.uid!==process.getuid())throw new Error(`stash file not owned by current uid: ${i}`);return(s.mode&63)!==0&&dt(i,384),{hash:n,path:i,written:!1}}let u=`${i}.tmp.${Ee(8).toString("hex")}`;try{xe(u,t,{encoding:"utf8",mode:384,flag:"wx"}),Se(u,i)}catch(s){try{ke(u)}catch{}throw s}return{hash:n,path:i,written:!0}}function Rt(t){let{originalLen:e,keptLen:n,path:r}=t,o=Math.max(0,e-n);return`[Truncated ${e.toLocaleString()}\u2192${n.toLocaleString()} chars. Result matches a credential pattern; full output saved to ${r} (mode 0600). Read or curl from that file for the ${o.toLocaleString()} chars between; do not paste its contents into the transcript.]`}var Ae=Number(process.env.ORCHESTKIT_MCP_TRUNCATION_THRESHOLD)||2e3;function Ce(){return process.env.ORK_HEADROOM_REVERSIBLE==="1"}var De=new Set;function He(){let t=process.env.ORK_MCP_REDACT_EXEMPT_TOOLS;return t?new Set(t.split(",").map(e=>e.trim()).filter(e=>e.length>0)):De}var Te=5e4,Pe=5e5,Z=1200,W=600,we=/\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g,ve=/(?<!\d)(?:\+\d{1,3}[-.\s]?\(?\d{3}\)?[-.\s]?\d{3}[-.\s]?\d{4}|\(\d{3}\)[-.\s]?\d{3}[-.\s]?\d{4}|\d{3}[-.\s]\d{3}[-.\s]\d{4})\b/g,bt=[/\bAKIA[0-9A-Z]{16}\b/,/\bASIA[0-9A-Z]{16}\b/,/\bsk-[A-Za-z0-9_-]{20,}\b/,/\bgh[pousr]_[A-Za-z0-9]{36,}\b/,/\bxox[baprs]-[A-Za-z0-9-]{10,}\b/,/\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\b/,/-----BEGIN (?:RSA |EC |OPENSSH |DSA |PGP )?PRIVATE KEY-----/,/\b(?:authorization|bearer)\b\s*[:=]?\s*[A-Za-z0-9._-]{20,}/i];function _t(t){return bt.some(e=>e.test(t))}var Ie=/\b((?:x-amz-security-token|x-amz-signature|x-amz-credential|x-amz-content-sha256|x-goog-security-token|x-goog-signature|x-goog-credential|security[_-]?token|session[_-]?token|access[_-]?token|signature|sig)["']?\s*[=:]\s*["']?)[^\s"'&},]+/gi;function Le(t){let e=t;for(let n of bt){let r=n.flags.includes("g")?n.flags:`${n.flags}g`;e=e.replace(new RegExp(n.source,r),"[REDACTED:credential]")}return e.replace(Ie,"$1[REDACTED:credential]")}function Ne(t){let e=0;return{text:t.replace(we,()=>(e++,"[REDACTED_EMAIL]")).replace(ve,o=>o.replace(/\D/g,"").length<10?o:(e++,"[REDACTED_PHONE]")),redactionCount:e}}function $e(t){if(t==null||typeof t!="object")return null;let e=t._meta;if(e==null||typeof e!="object")return null;let n=e["anthropic/maxResultSizeChars"];return typeof n!="number"||n<=0?null:Math.min(n,Pe)}function je(t,e,n=t){let r=t.length;if(r<=Ae)return{text:t,originalLength:r,truncated:!1};let o=t.slice(0,Z),i=t.slice(-W),u=Z+W;if(_t(t))try{let{hash:f,path:l}=Et(n,e),c=Rt({originalLen:r,keptLen:u,path:l}),g=Le(t);return{text:`${g.slice(0,Z)}
 
-${c}
+// src/lib/output.ts
+function outputSilentSuccess() {
+  return { continue: true, suppressOutput: true };
+}
+function fnv1aHash(str) {
+  let hash = 2166136261;
+  for (let i = 0; i < str.length; i++) {
+    hash ^= str.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  return (hash >>> 0).toString(16).padStart(8, "0");
+}
 
-${g.slice(-W)}`,originalLength:r,truncated:!0,stashHash:f}}catch{}if(Ce()&&!_t(t))try{let{hash:f,path:l}=xt(t),c=yt({originalLen:r,keptLen:u,path:l});return{text:`${o}
+// src/lib/env.ts
+import { existsSync as existsSync2, statSync as statSync2 } from "node:fs";
+import { join as join3 } from "node:path";
 
-${c}
+// src/lib/paths.ts
+import os from "node:os";
+import path from "node:path";
 
-${i}`,originalLength:r,truncated:!0,stashHash:f}}catch{}let s=`
+// src/lib/safe-fs.ts
+import { mkdirSync as nodeMkdirSync } from "node:fs";
+function looksLikePath(p) {
+  if (typeof p !== "string" || p.length === 0) return false;
+  if (p.startsWith("{") || p.startsWith("[")) return false;
+  if (p.includes("\0")) return false;
+  return true;
+}
+function looksLikeIdentifier(s) {
+  if (typeof s !== "string" || s.length === 0) return false;
+  if (s.length > 200) return false;
+  if (s.startsWith("{") || s.startsWith("[")) return false;
+  if (s.includes("\0") || s.includes("/") || s.includes("\\")) return false;
+  if (s.includes('"continue":') || s.includes('"suppressOutput":')) return false;
+  if (s.startsWith(".") || s.startsWith("-")) return false;
+  for (let i = 0; i < s.length; i++) {
+    if (s.charCodeAt(i) < 32) return false;
+  }
+  return true;
+}
+function safeIdentifier(candidate, fallback) {
+  if (looksLikeIdentifier(candidate)) return candidate;
+  const repr = (JSON.stringify(candidate) ?? String(candidate)).slice(0, 120);
+  process.stderr.write(
+    `[orchestkit] safeIdentifier rejected suspicious value (likely envelope leak #1826): ${repr}
+`
+  );
+  return fallback;
+}
+function safeMkdirSync(path2, options) {
+  if (!looksLikePath(path2)) {
+    process.stderr.write(
+      `[orchestkit] safeMkdirSync refused suspicious path (likely JSON leak): ${JSON.stringify(path2).slice(0, 120)}
+`
+    );
+    return void 0;
+  }
+  return nodeMkdirSync(path2, options);
+}
 
-[Result truncated from ${r} chars to ${u} chars for context efficiency]
+// src/lib/paths.ts
+function getHomeDir() {
+  return process.env.HOME || process.env.USERPROFILE || os.homedir();
+}
+function getTempDir() {
+  return os.tmpdir();
+}
+function stripJsonLeak(value, fallback = ".") {
+  if (!value) return fallback;
+  if (value.startsWith("{") || value.startsWith("[")) return fallback;
+  return value;
+}
+function getProjectDir() {
+  return stripJsonLeak(process.env.CLAUDE_PROJECT_DIR);
+}
+function safeProjectDir(candidate) {
+  if (candidate && !candidate.startsWith("{") && !candidate.startsWith("[")) {
+    return candidate;
+  }
+  const env = stripJsonLeak(process.env.CLAUDE_PROJECT_DIR, "");
+  if (env) return env;
+  return process.cwd();
+}
+function getPluginRoot() {
+  const pluginRoot = stripJsonLeak(process.env.CLAUDE_PLUGIN_ROOT, "");
+  if (pluginRoot) return pluginRoot;
+  return getProjectDir();
+}
+function getPluginDataDir() {
+  return process.env.CLAUDE_PLUGIN_DATA || null;
+}
+function getLogDir() {
+  if (process.env.CLAUDE_PLUGIN_ROOT) {
+    return path.join(getHomeDir(), ".claude", "logs", "ork");
+  }
+  return path.join(getProjectDir(), ".claude", "logs");
+}
+function getSessionTempDir(sessionId) {
+  const safe = safeIdentifier(sessionId, "invalid");
+  return path.join(getTempDir(), `claude-session-${safe}`);
+}
+var joinPath = path.join;
+var pathSeparator = path.sep;
 
-`;return{text:o+s+i,originalLength:r,truncated:!0}}function Me(t){if(typeof t=="string")return t;if(t==null)return null;if(Array.isArray(t)){let e=t.filter(n=>typeof n!="object"||n===null?!1:n.type==="text").map(n=>String(n.text||""));return e.length>0?e.join(`
-`):JSON.stringify(t)}try{return JSON.stringify(t)}catch{return null}}function Ue(t){let e=process.env.HOME||process.env.USERPROFILE||"",n=Oe(e,".claude","analytics","mcp-transforms.jsonl");try{m(n,`${JSON.stringify(t)}
-`)}catch{}}function Ot(t,e=H){let n=t.tool_name||"";if(!n.startsWith("mcp__"))return a();let r=t.tool_response??t.tool_output??t.tool_result,o=Me(r);if(!o||o.length===0)return a();let u=$e(r)!=null||o.length>Te,s=He().has(n),{text:f,redactionCount:l}=s?{text:o,redactionCount:0}:Ne(o),c,g,x,P;return u?(c=f,g=f.length,x=!1):{text:c,originalLength:g,truncated:x,stashHash:P}=je(f,t.session_id||"",o),!x&&l===0?a():(Ue({timestamp:new Date().toISOString(),tool_name:n,session_id:t.session_id||"",original_length:g,final_length:c.length,truncated:x,pii_redactions:l}),e.log("mcp-output-transform",`Transformed ${n}: ${g}\u2192${c.length} chars, ${l} PII redactions`+(P?`, reversible stash ${P}`:""),x||l>0?"info":"debug"),{continue:!0,suppressOutput:!0,hookSpecificOutput:{hookEventName:"PostToolUse",updatedToolOutput:c}})}import{join as Fe}from"node:path";var At=[{name:"github-token",re:/\b(?:gh[oprsu]_[A-Za-z0-9]{36,255}|github_pat_[A-Za-z0-9_]{82})\b/g},{name:"gitlab-token",re:/\bgl(?:pat|ptt|dt|rt|oas|agent|imt|soat|cbt|ft|ffct)-[A-Za-z0-9_-]{20,100}\b/g},{name:"anthropic-key",re:/\bsk-ant-[A-Za-z0-9_-]{32,128}\b/g},{name:"openai-key",re:/\bsk-(?:proj-[A-Za-z0-9_-]{40,200}|[A-Za-z0-9]{32,100})\b/g},{name:"aws-access-key-id",re:/\b(?:AKIA|ASIA|AGPA|AIDA|AROA|AIPA|ANPA|ANVA|ABIA|ACCA)[A-Z0-9]{16}\b/g},{name:"slack-token",re:/\b(?:xox[abeprs]-[A-Za-z0-9-]{20,100}|xapp-\d-[A-Z0-9]+-\d+-[a-f0-9]{64})\b/g},{name:"gcp-api-key",re:/\bAIza[A-Za-z0-9_-]{35}\b/g},{name:"stripe-key",re:/\b(?:sk|rk)_live_[A-Za-z0-9]{24,}\b/g},{name:"sendgrid-key",re:/\bSG\.[A-Za-z0-9_-]{22,}\.[A-Za-z0-9_-]{22,}/g},{name:"tavily-key",re:/\btvly-[A-Za-z0-9]{20,}\b/g},{name:"jwt",re:/\beyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}/g},{name:"private-key",re:/-{5}BEGIN[A-Z ]{0,30}PRIVATE KEY(?: BLOCK)?-{5}[\s\S]{0,200}?[A-Za-z0-9+/=]{40,}[A-Za-z0-9+/=\s\\]{0,20000}(?:-{5}END[A-Z ]{0,40}-{5})?/g},{name:"aws-secret-access-key",re:/(?<=(?:aws[_-]?secret[_-]?access[_-]?key|secret[_-]?access[_-]?key)[\s:="',]{1,80})[A-Za-z0-9/+=]{40}(?![A-Za-z0-9/+=])/gi}];function K(t,e){if(typeof t=="string"){let n=t;for(let{name:r,re:o}of At)n=n.replace(o,()=>(e.set(r,(e.get(r)??0)+1),`[REDACTED:${r}]`));return n}return Array.isArray(t)?t.map(n=>K(n,e)):t!==null&&typeof t=="object"?Object.fromEntries(Object.entries(t).map(([n,r])=>[n,K(r,e)])):t}function Ct(t,e=H){let n=(process.env.ORK_SECRET_HOOK??"").toUpperCase();if(n==="OFF")return a();let r=new Map,o=K(t.tool_response,r);return r.size===0?a():(m(Fe(p(),".claude","state","secret-audit.jsonl"),`${JSON.stringify({timestamp:new Date().toISOString(),tool:t.tool_name,mode:n||"REDACT",hits:Object.fromEntries(r)})}
-`),e.log("secret-handler",`${t.tool_name}: ${[...r.keys()].join(",")}`,"warn"),n==="AUDIT"?a():{continue:!0,suppressOutput:!0,hookSpecificOutput:{hookEventName:"PostToolUse",updatedToolOutput:o}})}var Dt={"posttool/mcp-output-transform":Ot,"posttool/secret-handler":Ct};function Qr(t){return Dt[t]}function to(){return Object.keys(Dt)}export{ge as buildContext,Qr as getHook,Dt as hooks,to as listHooks};
+// src/lib/session-id-generator.ts
+import { createHash } from "node:crypto";
+import { existsSync, readFileSync as readFileSync2 } from "node:fs";
+
+// src/lib/atomic-write.ts
+import { writeFileSync, renameSync, mkdirSync, rmdirSync, unlinkSync } from "node:fs";
+import { dirname } from "node:path";
+function atomicWriteSync(filePath, data, encoding = "utf8") {
+  const tmpPath = `${filePath}.tmp.${process.pid}`;
+  const dir = dirname(filePath);
+  mkdirSync(dir, { recursive: true });
+  try {
+    writeFileSync(tmpPath, data, encoding);
+    renameSync(tmpPath, filePath);
+  } catch (err) {
+    try {
+      unlinkSync(tmpPath);
+    } catch {
+    }
+    throw err;
+  }
+}
+
+// src/lib/session-id-generator.ts
+import { join as join2, basename } from "node:path";
+
+// src/lib/git-head.ts
+import { readFileSync, statSync } from "node:fs";
+import { dirname as dirname2, join, resolve } from "node:path";
+function findGitEntry(start) {
+  let repoDir = resolve(start);
+  for (; ; ) {
+    try {
+      return { repoDir, stat: statSync(join(repoDir, ".git")) };
+    } catch (error) {
+      if (error.code !== "ENOENT") throw error;
+      const parent = dirname2(repoDir);
+      if (parent === repoDir) throw error;
+      repoDir = parent;
+    }
+  }
+}
+function readBranchFromHead(dir) {
+  const { repoDir, stat } = findGitEntry(dir);
+  let gitDir = join(repoDir, ".git");
+  if (stat.isFile()) {
+    const pointer = readFileSync(gitDir, "utf8");
+    const m = pointer.match(/^gitdir:\s*(.+)\s*$/m);
+    if (!m) throw new Error("malformed .git pointer file");
+    gitDir = resolve(repoDir, m[1].trim());
+  }
+  const head = readFileSync(join(gitDir, "HEAD"), "utf8").trim();
+  const ref = head.match(/^ref:\s*refs\/heads\/(.+)$/);
+  return ref ? ref[1] : "";
+}
+
+// src/lib/session-id-generator.ts
+var MAX_PROJECT_LENGTH = 20;
+var MAX_BRANCH_LENGTH = 15;
+var SAFE_CHARS = /[^a-z0-9-]/g;
+function getProjectName(projectDir) {
+  const dir = safeProjectDir(projectDir);
+  const name = basename(dir);
+  return sanitizeName(name, MAX_PROJECT_LENGTH);
+}
+function getGitBranchForSession(projectDir) {
+  if (process.env.ORCHESTKIT_SESSION_BRANCH) {
+    return process.env.ORCHESTKIT_SESSION_BRANCH;
+  }
+  const dir = safeProjectDir(projectDir);
+  try {
+    const branch = readBranchFromHead(dir);
+    const sanitized = sanitizeName(branch || "detached", MAX_BRANCH_LENGTH);
+    process.env.ORCHESTKIT_SESSION_BRANCH = sanitized;
+    return sanitized;
+  } catch {
+    return "nobranch";
+  }
+}
+function formatDateComponent(date) {
+  const d = date || /* @__PURE__ */ new Date();
+  const month = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${month}${day}`;
+}
+function formatTimeComponent(date) {
+  const d = date || /* @__PURE__ */ new Date();
+  const hours = String(d.getHours()).padStart(2, "0");
+  const minutes = String(d.getMinutes()).padStart(2, "0");
+  return `${hours}${minutes}`;
+}
+function generateShortHash() {
+  const entropy = `${process.pid}-${Date.now()}-${Math.random()}`;
+  return createHash("sha256").update(entropy).digest("hex").slice(0, 4);
+}
+function sanitizeName(name, maxLength) {
+  return name.toLowerCase().replace(SAFE_CHARS, "-").replace(/-+/g, "-").replace(/^-|-$/g, "").slice(0, maxLength);
+}
+function generateSmartSessionId(projectDir, date) {
+  const project = getProjectName(projectDir);
+  const branch = getGitBranchForSession(projectDir);
+  const dateStr = formatDateComponent(date);
+  const timeStr = formatTimeComponent(date);
+  const hash = generateShortHash();
+  return `${project}-${branch}-${dateStr}-${timeStr}-${hash}`;
+}
+function getCachedSessionId(projectDir) {
+  const dir = safeProjectDir(projectDir);
+  const cachePath = join2(dir, ".instance", "session-id.json");
+  if (!existsSync(cachePath)) {
+    return void 0;
+  }
+  try {
+    const data = JSON.parse(readFileSync2(cachePath, "utf8"));
+    if (data.session_id && data.created_at) {
+      const age = Date.now() - new Date(data.created_at).getTime();
+      const maxAge = 24 * 60 * 60 * 1e3;
+      if (age < maxAge) {
+        return data.session_id;
+      }
+    }
+  } catch {
+  }
+  return void 0;
+}
+function cacheSessionId(sessionId, projectDir) {
+  const dir = safeProjectDir(projectDir);
+  const instanceDir = join2(dir, ".instance");
+  const cachePath = join2(instanceDir, "session-id.json");
+  try {
+    if (!existsSync(instanceDir)) {
+      safeMkdirSync(instanceDir, { recursive: true });
+    }
+    atomicWriteSync(cachePath, JSON.stringify({
+      session_id: sessionId,
+      created_at: (/* @__PURE__ */ new Date()).toISOString()
+    }, null, 2));
+  } catch {
+  }
+}
+function getOrGenerateSessionId(projectDir) {
+  if (process.env.CLAUDE_SESSION_ID) {
+    return process.env.CLAUDE_SESSION_ID;
+  }
+  const cached = getCachedSessionId(projectDir);
+  if (cached) {
+    return cached;
+  }
+  const newId = generateSmartSessionId(projectDir);
+  cacheSessionId(newId, projectDir);
+  return newId;
+}
+
+// src/lib/env.ts
+function getLogDir2() {
+  return getLogDir();
+}
+function getProjectDir2() {
+  return getProjectDir();
+}
+function getPluginRoot2() {
+  return getPluginRoot();
+}
+function getPluginDataDir2() {
+  return getPluginDataDir();
+}
+function getSessionId() {
+  return getOrGenerateSessionId();
+}
+var branchCacheByDir = /* @__PURE__ */ new Map();
+function getCachedBranch(projectDir) {
+  const dir = projectDir || getProjectDir2();
+  const isProjectDir = dir === getProjectDir2();
+  if (process.env.ORCHESTKIT_BRANCH && isProjectDir) {
+    return process.env.ORCHESTKIT_BRANCH;
+  }
+  const cached = branchCacheByDir.get(dir);
+  if (cached !== void 0) {
+    return cached;
+  }
+  try {
+    const branch = readBranchFromHead(dir);
+    branchCacheByDir.set(dir, branch);
+    if (isProjectDir) {
+      process.env.ORCHESTKIT_BRANCH = branch;
+    }
+    return branch;
+  } catch {
+    return "unknown";
+  }
+}
+function isGitWorktree(projectDir) {
+  if (process.env.ORCHESTKIT_IS_WORKTREE !== void 0) {
+    return process.env.ORCHESTKIT_IS_WORKTREE === "1";
+  }
+  try {
+    const dir = projectDir || getProjectDir2();
+    const gitPath = join3(dir, ".git");
+    const stat = statSync2(gitPath);
+    const isWorktree = stat.isFile();
+    process.env.ORCHESTKIT_IS_WORKTREE = isWorktree ? "1" : "0";
+    return isWorktree;
+  } catch {
+    process.env.ORCHESTKIT_IS_WORKTREE = "0";
+    return false;
+  }
+}
+function getLogLevel() {
+  if (process.env.ORCHESTKIT_LOG_LEVEL) {
+    return process.env.ORCHESTKIT_LOG_LEVEL;
+  }
+  if (process.env.CLAUDE_DEBUG) {
+    return "debug";
+  }
+  if (process.env.ORK_DEBUG) {
+    return "debug";
+  }
+  try {
+    const flagPath = join3(
+      process.env.HOME || process.env.USERPROFILE || "",
+      ".claude",
+      "logs",
+      "ork",
+      "debug-mode.flag"
+    );
+    if (existsSync2(flagPath)) {
+      return "debug";
+    }
+  } catch {
+  }
+  return "info";
+}
+function shouldLog(level) {
+  const levels = ["debug", "info", "warn", "error"];
+  return levels.indexOf(level) >= levels.indexOf(getLogLevel());
+}
+
+// src/lib/log.ts
+import { existsSync as existsSync3, statSync as statSync3, renameSync as renameSync2, mkdirSync as mkdirSync3, readSync, readFileSync as readFileSync3 } from "node:fs";
+import { join as join4 } from "node:path";
+
+// src/lib/analytics-buffer.ts
+import { appendFileSync, mkdirSync as mkdirSync2 } from "node:fs";
+import { dirname as dirname3 } from "node:path";
+var buffer = [];
+var flushing = false;
+var handlersRegistered = false;
+function bufferWrite(filePath, content) {
+  buffer.push({ filePath, content });
+  ensureHandlers();
+}
+function flush() {
+  if (flushing || buffer.length === 0) return;
+  flushing = true;
+  const grouped = /* @__PURE__ */ new Map();
+  for (const entry of buffer) {
+    const arr = grouped.get(entry.filePath);
+    if (arr) {
+      arr.push(entry.content);
+    } else {
+      grouped.set(entry.filePath, [entry.content]);
+    }
+  }
+  for (const [path2, contents] of grouped) {
+    try {
+      mkdirSync2(dirname3(path2), { recursive: true });
+      appendFileSync(path2, contents.join(""));
+    } catch {
+    }
+  }
+  buffer.length = 0;
+  flushing = false;
+}
+function ensureHandlers() {
+  if (handlersRegistered) return;
+  handlersRegistered = true;
+  process.on("exit", flush);
+  process.on("SIGTERM", () => {
+    flush();
+    process.exit(0);
+  });
+  process.on("SIGINT", () => {
+    flush();
+    process.exit(0);
+  });
+}
+
+// src/lib/log.ts
+var LOG_ROTATION_MAX_SIZE = 200 * 1024;
+var PERMISSION_LOG_MAX_SIZE = 100 * 1024;
+function rotateLogFile(logFile, maxSize) {
+  if (!existsSync3(logFile)) return;
+  try {
+    const stats = statSync3(logFile);
+    if (stats.size > maxSize) {
+      const rotated = `${logFile}.old.${(/* @__PURE__ */ new Date()).toISOString().replace(/[:.]/g, "-")}`;
+      renameSync2(logFile, rotated);
+    }
+  } catch {
+  }
+}
+function ensureDir(dir) {
+  if (!existsSync3(dir)) {
+    mkdirSync3(dir, { recursive: true });
+  }
+}
+function logHook(hookName, message, level = "info") {
+  if (!shouldLog(level)) {
+    return;
+  }
+  const logDir = getLogDir2();
+  const logFile = `${logDir}/hooks.log`;
+  try {
+    ensureDir(logDir);
+    rotateLogFile(logFile, LOG_ROTATION_MAX_SIZE);
+    const timestamp = (/* @__PURE__ */ new Date()).toISOString().replace("T", " ").slice(0, 19);
+    bufferWrite(logFile, `[${timestamp}] [${level.toUpperCase()}] [${hookName}] ${message}
+`);
+  } catch {
+  }
+}
+function logPermissionFeedback(decision, reason, input) {
+  const logDir = getLogDir2();
+  const logFile = `${logDir}/permission-feedback.log`;
+  try {
+    ensureDir(logDir);
+    rotateLogFile(logFile, PERMISSION_LOG_MAX_SIZE);
+    const timestamp = (/* @__PURE__ */ new Date()).toISOString();
+    const toolName = input?.tool_name || process.env.HOOK_TOOL_NAME || "unknown";
+    const sessionId = input?.session_id || getSessionId();
+    bufferWrite(
+      logFile,
+      `${timestamp} | ${decision} | ${reason} | tool=${toolName} | session=${sessionId}
+`
+    );
+  } catch {
+  }
+}
+function writeRulesFile(rulesDir, filename, content, hookName) {
+  const filePath = join4(rulesDir, filename);
+  if (existsSync3(filePath)) {
+    try {
+      const existing = readFileSync3(filePath, "utf8");
+      if (fnv1aHash(existing) === fnv1aHash(content)) {
+        logHook(hookName, `Rules file ${filename} unchanged, skipping write`);
+        return false;
+      }
+    } catch {
+    }
+  }
+  if (!existsSync3(rulesDir)) {
+    mkdirSync3(rulesDir, { recursive: true });
+  }
+  atomicWriteSync(filePath, content);
+  logHook(hookName, `Wrote rules file: ${filePath}`);
+  return true;
+}
+
+// src/posttool/mcp-output-transform.ts
+import { join as join7 } from "node:path";
+
+// src/lib/context.ts
+function buildContext() {
+  const projectDir = getProjectDir2();
+  return {
+    projectDir,
+    logDir: getLogDir2(),
+    pluginRoot: getPluginRoot2(),
+    pluginDataDir: getPluginDataDir2(),
+    sessionId: getSessionId(),
+    branch: getCachedBranch(projectDir),
+    isWorktree: isGitWorktree(projectDir),
+    logLevel: getLogLevel(),
+    log: logHook,
+    logPermission: logPermissionFeedback,
+    writeRules: writeRulesFile,
+    shouldLog
+  };
+}
+var _noop = () => {
+};
+var NOOP_CTX = {
+  projectDir: safeProjectDir(),
+  logDir: "",
+  pluginRoot: "",
+  pluginDataDir: null,
+  sessionId: "",
+  branch: "",
+  isWorktree: false,
+  logLevel: "warn",
+  log: _noop,
+  logPermission: _noop,
+  writeRules: (() => false),
+  shouldLog: ((_level) => false)
+};
+
+// src/lib/headroom-store.ts
+import {
+  chmodSync,
+  existsSync as existsSync4,
+  lstatSync,
+  mkdirSync as mkdirSync4,
+  readdirSync,
+  renameSync as renameSync3,
+  statSync as statSync4,
+  unlinkSync as unlinkSync2,
+  writeFileSync as writeFileSync2
+} from "node:fs";
+import { createHash as createHash2, randomBytes } from "node:crypto";
+import { homedir as homedir2 } from "node:os";
+import { join as join6 } from "node:path";
+
+// src/lib/session-state.ts
+import { basename as basename2, dirname as dirname4, join as join5 } from "node:path";
+import { homedir } from "node:os";
+function stateRootDir(home = homedir()) {
+  return join5(home, ".claude", "state", "orchestkit");
+}
+
+// src/lib/headroom-store.ts
+var HASH_LEN = 12;
+var HEADROOM_DEFAULT_TTL_MS = 7 * 24 * 60 * 60 * 1e3;
+function getHeadroomDir(home = homedir2()) {
+  return join6(stateRootDir(home), "headroom");
+}
+function hashContent(text) {
+  return createHash2("sha256").update(text, "utf8").digest("hex").slice(0, HASH_LEN);
+}
+function stashPath(hash, home = homedir2()) {
+  return join6(getHeadroomDir(home), `${hash}.txt`);
+}
+function stashOriginal(redactedText, home = homedir2()) {
+  const hash = hashContent(redactedText);
+  const path2 = stashPath(hash, home);
+  if (existsSync4(path2)) {
+    return { hash, path: path2, written: false };
+  }
+  atomicWriteSync(path2, redactedText);
+  return { hash, path: path2, written: true };
+}
+function buildPointer(opts) {
+  const { originalLen, keptLen, path: path2 } = opts;
+  const between = Math.max(0, originalLen - keptLen);
+  return `[Truncated ${originalLen.toLocaleString()}\u2192${keptLen.toLocaleString()} chars. Full output: Read ${path2} for the ${between.toLocaleString()} chars between.]`;
+}
+function ensurePrivateDir(dir) {
+  const st = lstatSync(dir);
+  if (st.isSymbolicLink() || !st.isDirectory()) {
+    throw new Error(`headroom path is not a real directory: ${dir}`);
+  }
+  if (typeof process.getuid === "function" && st.uid !== process.getuid()) {
+    throw new Error(`headroom dir not owned by current uid: ${dir}`);
+  }
+  if ((st.mode & 63) !== 0) {
+    chmodSync(dir, 448);
+  }
+}
+function stashSecretResult(fullText, sessionId) {
+  if (!looksLikeIdentifier(sessionId)) {
+    throw new Error("refusing secret stash for invalid session id");
+  }
+  const hash = hashContent(fullText);
+  const sessionDir = getSessionTempDir(sessionId);
+  const dir = join6(sessionDir, "headroom");
+  const path2 = join6(dir, `${hash}.txt`);
+  mkdirSync4(dir, { recursive: true, mode: 448 });
+  ensurePrivateDir(sessionDir);
+  ensurePrivateDir(dir);
+  if (existsSync4(path2)) {
+    const st = lstatSync(path2);
+    if (st.isSymbolicLink() || !st.isFile()) {
+      throw new Error(`refusing non-regular stash path: ${path2}`);
+    }
+    if (typeof process.getuid === "function" && st.uid !== process.getuid()) {
+      throw new Error(`stash file not owned by current uid: ${path2}`);
+    }
+    if ((st.mode & 63) !== 0) {
+      chmodSync(path2, 384);
+    }
+    return { hash, path: path2, written: false };
+  }
+  const tmpPath = `${path2}.tmp.${randomBytes(8).toString("hex")}`;
+  try {
+    writeFileSync2(tmpPath, fullText, { encoding: "utf8", mode: 384, flag: "wx" });
+    renameSync3(tmpPath, path2);
+  } catch (err) {
+    try {
+      unlinkSync2(tmpPath);
+    } catch {
+    }
+    throw err;
+  }
+  return { hash, path: path2, written: true };
+}
+function buildSecretPointer(opts) {
+  const { originalLen, keptLen, path: path2 } = opts;
+  const between = Math.max(0, originalLen - keptLen);
+  return `[Truncated ${originalLen.toLocaleString()}\u2192${keptLen.toLocaleString()} chars. Result matches a credential pattern; full output saved to ${path2} (mode 0600). Read or curl from that file for the ${between.toLocaleString()} chars between; do not paste its contents into the transcript.]`;
+}
+
+// src/posttool/mcp-output-transform.ts
+var DEFAULT_TRUNCATION_THRESHOLD = Number(process.env.ORCHESTKIT_MCP_TRUNCATION_THRESHOLD) || 2e3;
+function headroomReversibleEnabled() {
+  return process.env.ORK_HEADROOM_REVERSIBLE === "1";
+}
+function keepSecretResultsEnabled() {
+  const raw = process.env.CLAUDE_PLUGIN_OPTION_MCP_KEEP_SECRET_RESULTS;
+  return typeof raw === "string" && /^(true|1|yes|on)$/i.test(raw.trim());
+}
+var EMPTY_EXEMPT_SET = /* @__PURE__ */ new Set();
+function redactExemptTools() {
+  const raw = process.env.ORK_MCP_REDACT_EXEMPT_TOOLS;
+  if (!raw) return EMPTY_EXEMPT_SET;
+  return new Set(
+    raw.split(",").map((name) => name.trim()).filter((name) => name.length > 0)
+  );
+}
+var CC_PERSIST_THRESHOLD = 5e4;
+var MAX_META_RESULT_SIZE = 5e5;
+var HEAD_CHARS = 1200;
+var TAIL_CHARS = 600;
+var EMAIL_RE = /\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g;
+var PHONE_RE = /(?<!\d)(?:\+\d{1,3}[-.\s]?\(?\d{3}\)?[-.\s]?\d{3}[-.\s]?\d{4}|\(\d{3}\)[-.\s]?\d{3}[-.\s]?\d{4}|\d{3}[-.\s]\d{3}[-.\s]\d{4})\b/g;
+var SECRET_PATTERNS = [
+  /\bAKIA[0-9A-Z]{16}\b/,
+  // AWS access key id
+  /\bASIA[0-9A-Z]{16}\b/,
+  // AWS temp access key id
+  /\bsk-[A-Za-z0-9_-]{20,}\b/,
+  // OpenAI / Anthropic-style
+  /\bgh[pousr]_[A-Za-z0-9]{36,}\b/,
+  // GitHub PAT / OAuth / refresh
+  /\bxox[baprs]-[A-Za-z0-9-]{10,}\b/,
+  // Slack token
+  /\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\b/,
+  // JWT
+  /-----BEGIN (?:RSA |EC |OPENSSH |DSA |PGP )?PRIVATE KEY-----/,
+  // PEM private key
+  /\b(?:authorization|bearer)\b\s*[:=]?\s*[A-Za-z0-9._-]{20,}/i
+  // Authorization: Bearer …
+];
+function looksSecretBearing(text) {
+  return SECRET_PATTERNS.some((re) => re.test(text));
+}
+var CREDENTIAL_PARAM_RE = /\b((?:x-amz-security-token|x-amz-signature|x-amz-credential|x-amz-content-sha256|x-goog-security-token|x-goog-signature|x-goog-credential|security[_-]?token|session[_-]?token|access[_-]?token|signature|sig)["']?\s*[=:]\s*["']?)[^\s"'&},]+/gi;
+function scrubSecrets(text) {
+  let out = text;
+  for (const re of SECRET_PATTERNS) {
+    const flags = re.flags.includes("g") ? re.flags : `${re.flags}g`;
+    out = out.replace(new RegExp(re.source, flags), "[REDACTED:credential]");
+  }
+  return out.replace(CREDENTIAL_PARAM_RE, "$1[REDACTED:credential]");
+}
+function redactPII(text) {
+  let count = 0;
+  const afterEmail = text.replace(EMAIL_RE, () => {
+    count++;
+    return "[REDACTED_EMAIL]";
+  });
+  const afterPhone = afterEmail.replace(PHONE_RE, (match) => {
+    const digitCount = match.replace(/\D/g, "").length;
+    if (digitCount < 10) return match;
+    count++;
+    return "[REDACTED_PHONE]";
+  });
+  return { text: afterPhone, redactionCount: count };
+}
+function extractMetaResultSize(output) {
+  if (output == null || typeof output !== "object") return null;
+  const meta = output._meta;
+  if (meta == null || typeof meta !== "object") return null;
+  const maxChars = meta["anthropic/maxResultSizeChars"];
+  if (typeof maxChars !== "number" || maxChars <= 0) return null;
+  return Math.min(maxChars, MAX_META_RESULT_SIZE);
+}
+function truncateOutput(text, sessionId, fullText = text) {
+  const originalLength = text.length;
+  if (originalLength <= DEFAULT_TRUNCATION_THRESHOLD) {
+    return { text, originalLength, truncated: false };
+  }
+  const head = text.slice(0, HEAD_CHARS);
+  const tail = text.slice(-TAIL_CHARS);
+  const truncatedLength = HEAD_CHARS + TAIL_CHARS;
+  if (looksSecretBearing(text) && !keepSecretResultsEnabled()) {
+    const scrubbed = scrubSecrets(text);
+    const notice2 = `
+
+[Result truncated from ${originalLength} chars to ${truncatedLength} chars; it held a credential, which was masked and not stored]
+
+`;
+    return { text: scrubbed.slice(0, HEAD_CHARS) + notice2 + scrubbed.slice(-TAIL_CHARS), originalLength, truncated: true };
+  }
+  if (looksSecretBearing(text)) {
+    try {
+      const { hash, path: path2 } = stashSecretResult(fullText, sessionId);
+      const pointer = buildSecretPointer({
+        originalLen: originalLength,
+        keptLen: truncatedLength,
+        path: path2
+      });
+      const scrubbed = scrubSecrets(text);
+      return {
+        text: `${scrubbed.slice(0, HEAD_CHARS)}
+
+${pointer}
+
+${scrubbed.slice(-TAIL_CHARS)}`,
+        originalLength,
+        truncated: true,
+        stashHash: hash
+      };
+    } catch {
+    }
+  }
+  if (headroomReversibleEnabled() && !looksSecretBearing(text)) {
+    try {
+      const { hash, path: path2 } = stashOriginal(text);
+      const pointer = buildPointer({ originalLen: originalLength, keptLen: truncatedLength, path: path2 });
+      return { text: `${head}
+
+${pointer}
+
+${tail}`, originalLength, truncated: true, stashHash: hash };
+    } catch {
+    }
+  }
+  const notice = `
+
+[Result truncated from ${originalLength} chars to ${truncatedLength} chars for context efficiency]
+
+`;
+  return {
+    text: head + notice + tail,
+    originalLength,
+    truncated: true
+  };
+}
+function stringifyOutput(output) {
+  if (typeof output === "string") return output;
+  if (output == null) return null;
+  if (Array.isArray(output)) {
+    const texts = output.filter((block) => {
+      if (typeof block !== "object" || block === null) return false;
+      return block.type === "text";
+    }).map((block) => String(block.text || ""));
+    return texts.length > 0 ? texts.join("\n") : JSON.stringify(output);
+  }
+  try {
+    return JSON.stringify(output);
+  } catch {
+    return null;
+  }
+}
+function logTransform(entry) {
+  const home = process.env.HOME || process.env.USERPROFILE || "";
+  const logPath = join7(home, ".claude", "analytics", "mcp-transforms.jsonl");
+  try {
+    bufferWrite(logPath, `${JSON.stringify(entry)}
+`);
+  } catch {
+  }
+}
+function mcpOutputTransform(input, ctx = NOOP_CTX) {
+  const toolName = input.tool_name || "";
+  if (!toolName.startsWith("mcp__")) {
+    return outputSilentSuccess();
+  }
+  const rawOutput = input.tool_response ?? input.tool_output ?? input.tool_result;
+  const outputStr = stringifyOutput(rawOutput);
+  if (!outputStr || outputStr.length === 0) {
+    return outputSilentSuccess();
+  }
+  const metaResultSize = extractMetaResultSize(rawOutput);
+  const ccKeptLargeResult = metaResultSize != null || outputStr.length > CC_PERSIST_THRESHOLD;
+  const redactionExempt = redactExemptTools().has(toolName);
+  const { text: redacted, redactionCount } = redactionExempt ? { text: outputStr, redactionCount: 0 } : redactPII(outputStr);
+  let final;
+  let originalLength;
+  let truncated;
+  let stashHash;
+  if (ccKeptLargeResult) {
+    final = redacted;
+    originalLength = redacted.length;
+    truncated = false;
+  } else {
+    ({ text: final, originalLength, truncated, stashHash } = truncateOutput(
+      redacted,
+      input.session_id || "",
+      outputStr
+    ));
+  }
+  if (!truncated && redactionCount === 0) {
+    return outputSilentSuccess();
+  }
+  logTransform({
+    timestamp: (/* @__PURE__ */ new Date()).toISOString(),
+    tool_name: toolName,
+    session_id: input.session_id || "",
+    original_length: originalLength,
+    final_length: final.length,
+    truncated,
+    pii_redactions: redactionCount
+  });
+  ctx.log(
+    "mcp-output-transform",
+    `Transformed ${toolName}: ${originalLength}\u2192${final.length} chars, ${redactionCount} PII redactions` + (stashHash ? `, reversible stash ${stashHash}` : ""),
+    truncated || redactionCount > 0 ? "info" : "debug"
+  );
+  return {
+    continue: true,
+    suppressOutput: true,
+    hookSpecificOutput: {
+      hookEventName: "PostToolUse",
+      updatedToolOutput: final
+    }
+  };
+}
+
+// src/posttool/secret-handler.ts
+import { join as join8 } from "node:path";
+
+// src/lib/secret-patterns.ts
+var SECRET_PATTERNS2 = [
+  { name: "github-token", re: /\b(?:gh[oprsu]_[A-Za-z0-9]{36,255}|github_pat_[A-Za-z0-9_]{82})\b/g },
+  { name: "gitlab-token", re: /\bgl(?:pat|ptt|dt|rt|oas|agent|imt|soat|cbt|ft|ffct)-[A-Za-z0-9_-]{20,100}\b/g },
+  { name: "anthropic-key", re: /\bsk-ant-[A-Za-z0-9_-]{32,128}\b/g },
+  { name: "openai-key", re: /\bsk-(?:proj-[A-Za-z0-9_-]{40,200}|[A-Za-z0-9]{32,100})\b/g },
+  { name: "aws-access-key-id", re: /\b(?:AKIA|ASIA|AGPA|AIDA|AROA|AIPA|ANPA|ANVA|ABIA|ACCA)[A-Z0-9]{16}\b/g },
+  { name: "slack-token", re: /\b(?:xox[abeprs]-[A-Za-z0-9-]{20,100}|xapp-\d-[A-Z0-9]+-\d+-[a-f0-9]{64})\b/g },
+  { name: "gcp-api-key", re: /\bAIza[A-Za-z0-9_-]{35}\b/g },
+  { name: "stripe-key", re: /\b(?:sk|rk)_live_[A-Za-z0-9]{24,}\b/g },
+  { name: "sendgrid-key", re: /\bSG\.[A-Za-z0-9_-]{22,}\.[A-Za-z0-9_-]{22,}/g },
+  { name: "tavily-key", re: /\btvly-[A-Za-z0-9]{20,}\b/g },
+  { name: "jwt", re: /\beyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}/g },
+  // A header with a key body after it, so source that only names the header is left alone.
+  { name: "private-key", re: /-{5}BEGIN[A-Z ]{0,30}PRIVATE KEY(?: BLOCK)?-{5}[\s\S]{0,200}?[A-Za-z0-9+/=]{40,}[A-Za-z0-9+/=\s\\]{0,20000}(?:-{5}END[A-Z ]{0,40}-{5})?/g },
+  {
+    name: "aws-secret-access-key",
+    re: /(?<=(?:aws[_-]?secret[_-]?access[_-]?key|secret[_-]?access[_-]?key)[\s:="',]{1,80})[A-Za-z0-9/+=]{40}(?![A-Za-z0-9/+=])/gi
+  }
+];
+
+// src/posttool/secret-handler.ts
+function maskSecrets(value, hits) {
+  if (typeof value === "string") {
+    let out = value;
+    for (const { name, re } of SECRET_PATTERNS2) {
+      out = out.replace(re, () => {
+        hits.set(name, (hits.get(name) ?? 0) + 1);
+        return `[REDACTED:${name}]`;
+      });
+    }
+    return out;
+  }
+  if (Array.isArray(value)) return value.map((v) => maskSecrets(v, hits));
+  if (value !== null && typeof value === "object") {
+    return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, maskSecrets(v, hits)]));
+  }
+  return value;
+}
+function secretHandler(input, ctx = NOOP_CTX) {
+  const mode = (process.env.ORK_SECRET_HOOK ?? "").toUpperCase();
+  if (mode === "OFF") return outputSilentSuccess();
+  const hits = /* @__PURE__ */ new Map();
+  const masked = maskSecrets(input.tool_response, hits);
+  if (hits.size === 0) return outputSilentSuccess();
+  bufferWrite(
+    join8(safeProjectDir(), ".claude", "state", "secret-audit.jsonl"),
+    `${JSON.stringify({ timestamp: (/* @__PURE__ */ new Date()).toISOString(), tool: input.tool_name, mode: mode || "REDACT", hits: Object.fromEntries(hits) })}
+`
+  );
+  ctx.log("secret-handler", `${input.tool_name}: ${[...hits.keys()].join(",")}`, "warn");
+  if (mode === "AUDIT") return outputSilentSuccess();
+  return {
+    continue: true,
+    suppressOutput: true,
+    hookSpecificOutput: { hookEventName: "PostToolUse", updatedToolOutput: masked }
+  };
+}
+
+// src/entries/posttool.ts
+var supportsMcpKeepSecretResults = true;
+var hooks = {
+  "posttool/mcp-output-transform": mcpOutputTransform,
+  "posttool/secret-handler": secretHandler
+};
+function getHook(name) {
+  return hooks[name];
+}
+function listHooks() {
+  return Object.keys(hooks);
+}
+export {
+  buildContext,
+  getHook,
+  hooks,
+  listHooks,
+  supportsMcpKeepSecretResults
+};
