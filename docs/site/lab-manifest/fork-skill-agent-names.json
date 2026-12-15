@@ -1,0 +1,8 @@
+{
+  "slug": "fork-skill-agent-names",
+  "source": "docs/fix--fork-skill-agent-names/index.html",
+  "title": "Two forks, one default",
+  "description": "See why visualize-plan and write-prd keep the general-purpose agent and drop their fallback notices in Claude Code print mode.",
+  "tags": ["skills", "agents"],
+  "date": "2026-12-15"
+}

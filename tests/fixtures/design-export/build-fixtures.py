@@ -11,7 +11,6 @@ import io
 import os
 import stat
 import sys
-import tarfile
 import warnings
 import zipfile
 
@@ -26,13 +25,6 @@ def make_zip(name, members):
     with zipfile.ZipFile(os.path.join(box, name), "w", zipfile.ZIP_DEFLATED) as f:
         for entry, data in members:
             f.writestr(entry, data)
-
-
-def add(tar, name, text):
-    body = text.encode()
-    info = tarfile.TarInfo(name)
-    info.size = len(body)
-    tar.addfile(info, io.BytesIO(body))
 
 
 # readable exports
@@ -88,19 +80,13 @@ with warnings.catch_warnings():
     make_zip("duplicate.zip", [("page.html", HTML), ("page.html", "<html>other</html>")])
 
 # attack on the clash check: a name deeper or longer than the caps must be
-# refused before any prefix work, even when it arrives as a GNU long name
+# refused before any prefix work
 make_zip("deep-name.zip", [("/".join(["d"] * 40) + "/page.html", HTML)])
 make_zip("long-name.zip", [("n" * 600 + ".html", HTML)])
-with tarfile.open(os.path.join(box, "tar-deep-name.tar.gz"), "w:gz") as t:
-    add(t, "/".join(["d"] * 40) + "/page.html", HTML)
 
-# a tar header with a negative size, which would send a naive reader backwards
-header = bytearray(512)
-header[0:1] = b"x"
-header[124:132] = b"-0001000"
-header[156:157] = b"5"
-with gzip.open(os.path.join(box, "tar-negative-size.tar.gz"), "wb") as out:
-    out.write(bytes(header) + bytes(1024))
+# Unsupported compressed bytes must be refused even with a zip extension.
+with gzip.open(os.path.join(box, "compressed.zip"), "wb") as out:
+    out.write(bytes(1024))
 
 # many pages: the inventory is larger than one pipe buffer (64 KB)
 make_zip(
@@ -108,22 +94,11 @@ make_zip(
     [(f"screens/section-{i:04d}/page-with-a-long-name-{i:04d}.html", HTML) for i in range(1900)],
 )
 
-# standalone-site handoff bundle (the site closes on 2026-12-14)
-with tarfile.open(os.path.join(box, "legacy.tar.gz"), "w:gz") as t:
-    add(t, "proj/README.md", "CODING AGENTS: READ THIS FIRST")
-    add(t, "proj/chats/chat1.md", "user asked for a landing page")
-    add(t, "proj/project/Landing.html", HTML)
-    add(t, "proj/project/Other.html", HTML)
-with tarfile.open(os.path.join(box, "legacy-incomplete.tar.gz"), "w:gz") as t:
-    add(t, "proj/README.md", "CODING AGENTS: READ THIS FIRST")
-    add(t, "proj/chats/chat1.md", "assistant asked a question")
-with tarfile.open(os.path.join(box, "tar-traversal.tar.gz"), "w:gz") as t:
-    add(t, "../tar-escaped.html", HTML)
-with tarfile.open(os.path.join(box, "tar-link.tar.gz"), "w:gz") as t:
-    link = tarfile.TarInfo("proj/link")
-    link.type = tarfile.SYMTYPE
-    link.linkname = "/etc/hosts"
-    t.addfile(link)
+# Extra notes must not change the normal index selection.
+make_zip("notes.zip", [
+    ("README.md", "Notes"), ("chats/notes.md", "Draft"),
+    ("index.html", HTML), ("project/Other.html", HTML),
+])
 
 # plain files and a folder
 with open(os.path.join(box, "standalone.html"), "w") as out:

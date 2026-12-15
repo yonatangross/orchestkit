@@ -430,6 +430,10 @@ def rewrite_relative_links(
 
     def fix(m: "re.Match[str]") -> str:
         text, target = m.group(1), m.group(2)
+        # Packaged Markdown needs the full URL. On the site, keep links
+        # local to this deployment and visible to the related pages graph.
+        if target.startswith("https://orchestkit.dev/docs/"):
+            return f"[{text}]({target.removeprefix('https://orchestkit.dev')}{m.group(3)})"
         if target.startswith(("#", "/")) or re.match(r"[a-zA-Z][a-zA-Z0-9+.-]*:", target):
             return m.group(0)
         path, _, frag = target.partition("#")
@@ -2368,8 +2372,9 @@ def generate_reference_skills(skills_src: str, out_file: str, agents_src: str = 
         "The agent's `skills:` array lists the skills it loads. When an agent "
         "spawns, Claude Code injects each listed skill's content into the agent's "
         "context window. A reference skill called directly with the Skill tool "
-        "loads inline into the calling turn; only a skill with task steps sets "
-        "`context: fork` with an `agent:` and `background: false`.",
+        "loads inline into the calling turn. A task can use `context: fork` "
+        "and `background: false` to wait for the result. The fork runs on "
+        "`general-purpose` unless the skill names an `agent`.",
         "",
         "---",
         "",
@@ -2424,8 +2429,6 @@ COMMAND_SECTIONS = [
         "Design to Code",
         "Turn mockups, screenshots, and design handoffs into components.",
         [
-            "design-import",
-            "design-ship",
             "design-to-code",
             "design-stylecards",
             "component-search",

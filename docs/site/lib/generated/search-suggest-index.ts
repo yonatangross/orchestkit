@@ -154,7 +154,7 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "Step 5: Open the PR",
       "Provenance: connecting design to code",
       "When to use which command",
-      "Limitations (current preview)",
+      "Limitations",
       "Related"
     ]
   },
@@ -3425,7 +3425,6 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "Collect and merge the component worktrees",
       "Phase 5: Provenance",
       "Output: import manifest",
-      "Hooks",
       "Composition",
       "NOT import mode's job",
       "Limitations",

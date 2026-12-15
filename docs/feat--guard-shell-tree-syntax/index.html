@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Which bodies does Bash keep?</title>
+<style>
+body{margin:0;background:#101820;color:#f3f5ed;font:17px/1.55 system-ui}
+main{max-width:40rem;margin:auto;padding:10vh 6vw}
+small{color:#93ddca;letter-spacing:.12em}h1{font-size:clamp(1.8rem,5vw,2.6rem);line-height:1.15}
+select,pre{box-sizing:border-box;width:100%;padding:1rem;border-radius:.45rem}
+select{background:#203242;color:inherit;font:inherit;border:1px solid #7094a8}
+pre{background:#081119;color:#a8ebce;font:1rem/1.8 monospace;white-space:pre-wrap}
+</style>
+</head>
+<body>
+<main>
+<small>ORCHESTKIT / SHELL SYNTAX / #5688</small>
+<h1>Which bodies does Bash keep?</h1>
+<p>Explore three fixed examples. The reader records the structure without running any commands.</p>
+<label for="example">Choose a construct</label>
+<select id="example"><option>Conditional</option><option>Case</option><option>Function</option></select>
+<section aria-live="polite"><pre id="tree"></pre><p id="note"></p></section>
+</main>
+<script>
+const samples = [
+  ['if ready; then pack; else wait; fi', 'ready\n  ├ success → pack\n  └ failure → wait', 'The tree preserves both possible outcomes. The exit status of ready determines which one runs.'],
+  ['case "$color" in\n  red) stop ;;\n  *) go ;;\nesac', 'color\n  ├ red → stop\n  └ other → go', 'Each pattern owns a body and an ending. Here each double semicolon ends the search.'],
+  ['greet() { echo hello; }', 'definition → greet\n  └ body → echo hello', 'The definition stores a body. It runs when the function is called.']
+];
+const example = document.getElementById('example');
+function show() {
+  const [source, tree, note] = samples[example.selectedIndex];
+  document.getElementById('tree').textContent = source + '\n\n' + tree;
+  document.getElementById('note').textContent = note;
+}
+example.addEventListener('change', show);
+show();
+</script>
+</body>
+</html>

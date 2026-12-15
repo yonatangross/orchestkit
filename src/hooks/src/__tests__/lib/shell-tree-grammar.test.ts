@@ -25,7 +25,8 @@ function generate(rounds: number) {
   const cases = new Set<string>();
   const refused = new Set<string>();
   for (const word of quotedBraceWords) {
-    for (const position of ['%', 'a %', 'a x=%', 'for v in %; do a; done', 'a >%', 'a="$(b %)"']) {
+    for (const position of ['%', 'a %', 'a x=%', 'for v in %; do a; done', 'a >%', 'a="$(b %)"',
+      'select v in %; do a; done', 'x=(%)']) {
       refused.add(position.split('%').join(word));
     }
   }
@@ -36,6 +37,8 @@ function generate(rounds: number) {
   }
   for (const prefix of ['', 'echo ', 'x=', 'a >', 'a <<<']) {
     rotate(`${prefix}"$$("'")" $(@) #'`, refused);
+    rotate(`${prefix}"$$(@)"`, refused);
+    rotate(`${prefix}"$$("; @; : ")"`, refused);
   }
   for (let round = 0; round < rounds; round++) {
     const prefix = pick('', '! ', 'time -p ');
@@ -49,8 +52,16 @@ function generate(rounds: number) {
     }
     for (const delimiter of ['E', "'E'"]) rotate(`${pipe}${open}@${close} <<${delimiter}\n@ $(@)\nE\n@`);
     for (const body of ['>&-@', '<&-"@"', 'a[b[1]]=@ @', '{a[0]}>@ @', 'time<(@) @',
-      '!>(@) @', '@ `@ # note\\\n@`', "@ {$,x}['$(@)']", "@ {$,x}{a['$(@)']}", "@ {Z..a}'$(@)'",
-      '@ {a,b}$(@)', '@ >{a,b}$(@)', 'for v in {a,b}$(@); do @; done']) {
+      "@ {$,x}['$(@)']", "@ {$,x}{a['$(@)']}", "@ {Z..a}'$(@)'",
+      '@ {a,b}$(@)', '@ >{a,b}$(@)', 'for v in {a,b}$(@); do @; done',
+      'select v in {a,b}$(@); do @; done', 'v=({a,b}$(@)) @',
+      '!>(@) @', '@ `@ # note\\\n@`', '2147483648>out @', '@ "$(cat <<E\nx\nE)"; @; : "\nE\n)"',
+      "echo $(( '$(@)' ))", '(( "$(@)" ))', '[[ a && # @\n b ]]', '[[ a =~ (x)]] || @ ]]',
+      'echo $(( @ $(case x in x) @;; esac) ))', 'echo "$(( @ $(a `@ # )`) ))"',
+      '[[ -n \\ ]] || @ ]]', '((@)\\\n)', 'cat <<E; [[ a ||\n b ]]; @\nE\n c ]]',
+      'cat <<E && x=(a\n@\nE\nc)', `echo "\${x:-<(@)}"`, `echo "\${x:-'$(@)'}"`,
+      "for ((i='$(@)';;)); do a; done", '[[ ( @ )]]', 'x=([i]=@)', 'function f#c { a; }\n{ @; }',
+      'echo $"$(@)"', "echo $'\\e@'", `cat <<E\n\${x:-'$(@)'}\nE\n@`, `cat <<\${x:-a}\n@\n\${x:-a}\n@`]) {
       rotate(`${prefix}${open}${body}${close}${redirect}`, refused);
     }
   }

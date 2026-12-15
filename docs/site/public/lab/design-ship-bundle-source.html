@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>design-ship links its bundle source for a file too</title>
+<title>How ship mode names an export</title>
 <style>
   :root {
     --pg-bg:         hsl(232 26% 7%);
@@ -40,27 +40,24 @@
   .good { color: var(--pg-emerald); }
   footer { color: var(--pg-faint); font-size: .82rem; margin-block-start: 2rem; }
 </style>
-<!-- ork-lab-head:start --><meta property="og:type" content="website"><meta property="og:site_name" content="OrchestKit"><meta property="og:title" content="design-ship links its bundle source for a file too"><meta property="og:description" content="The PR body design-ship opens linked an undefined bundle_url for a local bundle file. One bundle_source now covers a handoff URL and a file."><meta property="og:url" content="https://orchestkit.dev/lab/design-ship-bundle-source.html"><meta property="og:image" content="https://orchestkit.dev/opengraph-image"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="design-ship links its bundle source for a file too"><meta name="twitter:description" content="The PR body design-ship opens linked an undefined bundle_url for a local bundle file. One bundle_source now covers a handoff URL and a file."><meta name="twitter:image" content="https://orchestkit.dev/opengraph-image"><!-- ork-lab-head:end --></head>
+<!-- ork-lab-head:start --><meta property="og:type" content="website"><meta property="og:site_name" content="OrchestKit"><meta property="og:title" content="How ship mode names an export"><meta property="og:description" content="Ship mode uses the file name for a local export and the original URL for a link."><meta property="og:url" content="https://orchestkit.dev/lab/design-ship-bundle-source.html"><meta property="og:image" content="https://orchestkit.dev/opengraph-image"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="How ship mode names an export"><meta name="twitter:description" content="Ship mode uses the file name for a local export and the original URL for a link."><meta name="twitter:image" content="https://orchestkit.dev/opengraph-image"><!-- ork-lab-head:end --></head>
 <body>
 <main>
-  <h1>design-ship links its bundle source for a file too</h1>
+  <h1>How ship mode names an export</h1>
   <p class="sub">PR playground for #4938: the first line of the PR body that
-    <code>/ork:design-ship</code> opens, for each input it accepts.</p>
+    <code>/ork:design-to-code ship</code> opens, for each input it accepts.</p>
 
   <div class="card">
     <h2>The PR body line</h2>
     <table>
       <thead><tr><th>input</th><th>before</th><th>after</th></tr></thead>
       <tbody>
-        <tr><td><code>design-ship https://claude.ai/design/abc123</code></td>
-          <td>handoff: <code>https://claude.ai/design/abc123</code></td>
-          <td class="good">handoff: <code>https://claude.ai/design/abc123</code></td></tr>
-        <tr><td><code>design-ship /tmp/handoff-bundle.json</code>, bundle records a source URL</td>
+        <tr><td><code>design-to-code ship https://example.com/design.zip</code></td>
+          <td>handoff: <code>https://example.com/design.zip</code></td>
+          <td class="good">handoff: <code>https://example.com/design.zip</code></td></tr>
+        <tr><td><code>design-to-code ship /tmp/design.zip</code></td>
           <td class="bad">handoff: <code>{bundle_url}</code> (never defined)</td>
-          <td class="good">handoff: the source URL the bundle records</td></tr>
-        <tr><td><code>design-ship /tmp/handoff-bundle.json</code>, no source URL</td>
-          <td class="bad">handoff: <code>{bundle_url}</code> (never defined)</td>
-          <td class="good">handoff: <code>/tmp/handoff-bundle.json</code></td></tr>
+          <td class="good">handoff: <code>design.zip</code></td></tr>
       </tbody>
     </table>
   </div>
@@ -68,9 +65,7 @@
   <div class="card">
     <h2>Why it matters now</h2>
     <p style="margin-block-start:0">
-      Standalone Claude Design closes by 2026-12-14, and the skill now tells users to export the
-      bundle to a local file and pass the path. That made the file input the expected one, and the
-      only one that left the placeholder unresolved. Phase 1 now sets one
+      Phase 1 sets one
       <code>bundle_source</code> for both inputs, and Phase 4 links it.
     </p>
   </div>
@@ -80,7 +75,7 @@
     <table>
       <thead><tr><th>check</th><th>result</th></tr></thead>
       <tbody>
-        <tr><td>red commit: <code>tests/skills/structure/test-design-ship-bundle-source.mjs</code></td><td class="bad">fails on the old skill text</td></tr>
+        <tr><td>red commit: <code>tests/skills/structure/test-design-to-code-bundle-source.mjs</code></td><td class="bad">fails on the old skill text</td></tr>
         <tr><td>green commit: the skill change and the rebuilt plugin copy</td><td class="good">CI at the pushed head is the proof</td></tr>
       </tbody>
     </table>

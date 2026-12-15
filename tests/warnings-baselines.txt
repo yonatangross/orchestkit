@@ -14,8 +14,7 @@
 #
 # E2E 108 is the largest unowned block and has no owner yet (follow-up), as are Skills and Plugins.
 #
-# 2026-11-17 design-to-code merge: storybook-mcp-integration is gone and design-import and
-# design-ship are short aliases now. LOWERED E2E 108 -> 105 (three fewer oversized SKILL.md)
+# 2026-11-17 design-to-code merge: storybook-mcp-integration is gone. LOWERED E2E 108 -> 105 (three fewer oversized SKILL.md)
 # and Skills 266 -> 256; the runner's WARNINGS_BASELINE goes 267 -> 257 with them.
 # 2026-11-17 catalog trim stage 1a merged with the line above: measured on the merged head,
 # Skills 256 -> 254 and the runner's WARNINGS_BASELINE 257 -> 255. E2E 105 held.

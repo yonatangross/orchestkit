@@ -5,7 +5,7 @@
  * `user-invocable: true`, and a skill tagged `deprecated` is an alias kept for
  * people who still type the old name, so the site must not advertise it. The
  * 2026-12-05 hand audit found the home cookbook showing /ork:demo-producer
- * (not invocable) and /ork:design-ship (deprecated alias). Nothing failed,
+ * (not invocable) and a deprecated design alias. Nothing failed,
  * because scripts/check-readme-commands.mjs reads README.md only.
  *
  * Scope: hand-written site sources under lib/ and components/ (lib/generated/

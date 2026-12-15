@@ -10,7 +10,7 @@
     "total": 16
   },
   "content_hashes": {
-    "browser-tools/upstream-dogfood.md": "1cf732e6c7eb668ffac12c97add17459f8b633ffc1c40a111f54456a2a3d9afb",
+    "browser-tools/upstream-dogfood.md": "a5793ab601edcd1294769710eebee8cd672446f356937872b0531b818ac99fc7",
     "browser-tools/upstream-electron.md": "805f619998c2a36bef6899dd9dee974fd227afa3f22d08601d8cff097579d331",
     "browser-tools/upstream-sandbox.md": "7e1b39b7ebb57b9e416722e740a6a21c461d114f1b58aecab40fa1f9e4498e71",
     "browser-tools/upstream-slack.md": "7e3dd7895efb597fa84807db66fe7d3fc6fcdf75b794d4ca4662a59a443e722c",

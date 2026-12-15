@@ -42,7 +42,7 @@ const C = process.stdout.isTTY
 const STANDALONE_ALLOWLIST = {
   // Add entries as: 'skill-name': 'why it is intentionally direct-only',
   'design-to-code':
-    'hidden from the model by operator ruling 2026-12-07 (lean cut): kept installed and typed as /ork:design-to-code; the design-import and design-ship aliases that called it were deleted',
+    'hidden from the model by operator ruling 2026-12-07 (lean cut): kept installed and typed as /ork:design-to-code',
   'devops-deployment':
     'hidden from the model by operator ruling 2026-12-07 (lean cut): reference skill kept installed and typed as /ork:devops-deployment; its agent preloads were removed',
   'python-backend':

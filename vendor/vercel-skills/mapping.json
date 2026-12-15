@@ -10,7 +10,7 @@
     { "repo": "vercel-labs/agent-browser", "skill_path": "skills/electron", "target_skill": "browser-tools", "ref_filename": "upstream-electron.md" },
     { "repo": "vercel-labs/agent-browser", "skill_path": "skills/slack", "target_skill": "browser-tools", "ref_filename": "upstream-slack.md" },
     { "repo": "vercel-labs/agent-browser", "skill_path": "skills/vercel-sandbox", "target_skill": "browser-tools", "ref_filename": "upstream-sandbox.md" },
-    { "repo": "vercel-labs/agent-browser", "skill_path": "skills/dogfood", "target_skill": "browser-tools", "ref_filename": "upstream-dogfood.md" },
+    { "repo": "vercel-labs/agent-browser", "skill_path": "skill-data/dogfood", "target_skill": "browser-tools", "ref_filename": "upstream-dogfood.md" },
 
     { "repo": "vercel-labs/json-render", "skill_path": "skills/mcp", "target_skill": "glyph/references/mcp-visual-output", "ref_filename": "upstream-mcp.md" },
 

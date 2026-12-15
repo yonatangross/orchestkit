@@ -59,13 +59,11 @@
   .note { color: var(--pg-muted); font-size: .86rem; margin-block: .6rem 0; }
   footer { color: var(--pg-faint); font-size: .82rem; margin-block-start: 2rem; }
 </style>
-<!-- ork-lab-head:start --><meta property="og:type" content="website"><meta property="og:site_name" content="OrchestKit"><meta property="og:title" content="One design-to-code skill that reads Claude Design exports"><meta property="og:description" content="Pick what you have (a .zip export, standalone HTML, a screenshot, an old command) and see which mode of the merged skill takes it."><meta property="og:url" content="https://orchestkit.dev/lab/design-to-code-one-skill.html"><meta property="og:image" content="https://orchestkit.dev/opengraph-image"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="One design-to-code skill that reads Claude Design exports"><meta name="twitter:description" content="Pick what you have (a .zip export, standalone HTML, a screenshot, an old command) and see which mode of the merged skill takes it."><meta name="twitter:image" content="https://orchestkit.dev/opengraph-image"><!-- ork-lab-head:end --></head>
+<!-- ork-lab-head:start --><meta property="og:type" content="website"><meta property="og:site_name" content="OrchestKit"><meta property="og:title" content="One design-to-code skill that reads Claude Design exports"><meta property="og:description" content="Pick what you have (a .zip export, standalone HTML, or a screenshot) and see which mode of the merged skill takes it."><meta property="og:url" content="https://orchestkit.dev/lab/design-to-code-one-skill.html"><meta property="og:image" content="https://orchestkit.dev/opengraph-image"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="One design-to-code skill that reads Claude Design exports"><meta name="twitter:description" content="Pick what you have (a .zip export, standalone HTML, or a screenshot) and see which mode of the merged skill takes it."><meta name="twitter:image" content="https://orchestkit.dev/opengraph-image"><!-- ork-lab-head:end --></head>
 <body>
 <main>
   <h1>One design-to-code skill that reads Claude Design exports</h1>
-  <p class="sub">Claude Design moved inside Claude and the standalone site closes on 2026-12-14.
-    <code>design-import</code>, <code>design-ship</code>, <code>design-to-code</code> and the Storybook MCP
-    reference are now one skill with four modes. Pick what you have and see which mode takes it.</p>
+  <p class="sub">Use the design-to-code skill for Claude Design exports and mockups. Pick what you have and see which mode takes it.</p>
 
   <div class="card">
     <h2>What do you have?</h2>
@@ -74,24 +72,6 @@
     <div class="cmd" id="cmd"></div>
     <ol id="steps"></ol>
     <p class="note" id="note"></p>
-  </div>
-
-  <div class="card">
-    <h2>Old names still work</h2>
-    <table>
-      <thead><tr><th>before</th><th>now</th><th>how the old name resolves</th></tr></thead>
-      <tbody>
-        <tr><td><code>/ork:design-import &lt;x&gt;</code></td><td><code>/ork:design-to-code import &lt;x&gt;</code></td>
-          <td class="good">typed alias, runs the new command</td></tr>
-        <tr><td><code>/ork:design-ship &lt;x&gt;</code></td><td><code>/ork:design-to-code ship &lt;x&gt;</code></td>
-          <td class="good">typed alias, runs the new command</td></tr>
-        <tr><td><code>/ork:design-to-code &lt;screenshot&gt;</code></td><td>unchanged (mockup mode)</td>
-          <td class="good">same name, same pipeline</td></tr>
-        <tr><td><code>storybook-mcp-integration</code> (agent preload)</td><td>Storybook mode section of <code>design-to-code</code></td>
-          <td class="good">the three agents preload <code>design-to-code</code></td></tr>
-      </tbody>
-    </table>
-    <p class="note">The two aliases and the handoff link input are marked for removal after 2026-12-14.</p>
   </div>
 
   <div class="card">
@@ -145,13 +125,6 @@
               'export the design again as .zip or standalone HTML',
               'or pass a screenshot of one screen to mockup mode, as above'],
       note: 'The skill says this instead of guessing at the design.' },
-    { id: 'link', label: 'A claude.ai/design handoff link', mode: 'import', tone: 'warn',
-      verdict: 'Import mode, until 2026-12-14',
-      cmd: '/ork:design-to-code import https://claude.ai/design/abc123',
-      steps: ['the link is fetched and the bundle is handed to the same script',
-              'its README and chat transcripts are read first, as design intent',
-              'the rest is the same as a .zip'],
-      note: 'The standalone site closes on 2026-12-14. Download the project as a .zip before then.' },
     { id: 'shot', label: 'A screenshot or a description', mode: 'mockup', tone: 'good',
       verdict: 'Mockup mode (unchanged)',
       cmd: '/ork:design-to-code /tmp/mockup.png',

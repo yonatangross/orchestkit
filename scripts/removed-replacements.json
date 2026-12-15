@@ -1,6 +1,9 @@
 {
   "_comment": "Replacement notes for scripts/generate-removed.mjs. Only what a merged PR or the 11.0.0 tree states; anything missing renders as 'none stated'. Source in brackets.",
-  "skills": {},
+  "skills": {
+    "design-import": "design-to-code import",
+    "design-ship": "design-to-code ship"
+  },
   "agents": {
     "claude-design-orchestrator": "design-to-code import mode reads the export itself in its fork [#5620]",
     "design-context-extractor": "the design-context-extract skill runs as a plain fork [#5620]",

@@ -34,7 +34,7 @@
 //   (fix-issue, implement, brainstorm, verify)" while carrying the one flag that
 //   prevents exactly that.
 //
-// THE FIVE CHECKS
+// THE SIX CHECKS
 //   [UNREACHABLE]  a skill carrying BOTH `user-invocable: false` and
 //                  `disable-model-invocation: true`. Reachable by nobody.
 //                  Fix: drop `disable-model-invocation`, keep `user-invocable:
@@ -55,8 +55,9 @@
 //
 //   [MISSING-TARGET]   a `skills:` entry naming a skill that does not exist.
 //
-//   [MISSING-AGENT]    a skill's `agent:` SCALAR, or an `Agent(ork:x)` tool
-//                      grant, naming an agent that does not exist.
+//   [MISSING-AGENT]    a skill's agent or an Agent grant cannot resolve.
+//   [AGENT-TOOLS]      a fork names an agent whose tool list excludes a
+//                      tool the skill preapproves.
 //
 //   Check 1 alone would have caught all 36 at authoring time, in one pass.
 //
@@ -111,6 +112,7 @@
 //     i.e. a repo's src/. Used to run this against another checkout.
 // ============================================================================
 
+import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -151,12 +153,12 @@ function frontmatter(text) {
 function parseListField(fm, key) {
   const lines = fm.split('\n');
   const head = new RegExp(`^${key}:\\s*(.*)$`);
-  const clean = (s) => s.trim().replace(/^['"]|['"]$/g, '');
+  const clean = (s) => s.replace(/\s+#.*$/, '').trim().replace(/^['"]|['"]$/g, '');
 
   for (let i = 0; i < lines.length; i++) {
     const m = lines[i].match(head);
     if (!m) continue;
-    const rest = m[1].trim();
+    const rest = m[1].replace(/^#.*$/, '').trim();
 
     if (rest.startsWith('[')) {
       let buf = rest;
@@ -168,8 +170,8 @@ function parseListField(fm, key) {
     if (rest === '') {
       const out = [];
       for (let j = i + 1; j < lines.length; j++) {
-        if (/^\s*#/.test(lines[j])) continue;
-        const item = lines[j].match(/^\s+-\s*(.+?)\s*$/);
+        if (/^\s*(#|$)/.test(lines[j])) continue;
+        const item = lines[j].match(/^\s*-\s+(.+?)\s*$/);
         if (!item) break;
         out.push(clean(item[1]));
       }
@@ -193,25 +195,44 @@ function loadSkills(dir) {
       userBlocked: /^user-invocable:\s*false/m.test(fm),
       preloads: parseListField(fm, 'skills'),
       agentRef: parseScalarField(fm, 'agent'),
+      allowed: toolList(fm, 'allowed-tools'),
     });
   }
   return out;
 }
 
-/**
- * Read a SCALAR frontmatter field, e.g. `agent: backend-system-architect`.
- *
- * This is the THIRD shape of the same trap, and it is the one a list parser
- * silently skips. 58 of 105 skills name a preferred agent this way. A linter
- * that only learned inline-vs-block would still be blind here, so the fix for
- * the #3216 false clean is not "handle both list forms", it is "know which
- * shape each field actually has".
- */
+// Stay on the key's line. A block list starts on the next line.
 function parseScalarField(fm, key) {
-  const m = fm.match(new RegExp(`^${key}:\\s*(.+?)\\s*$`, 'm'));
+  const m = fm.match(new RegExp(`^${key}:(.*)$`, 'm'));
   if (!m) return null;
-  const v = m[1].trim().replace(/^['"]|['"]$/g, '');
-  return v.startsWith('[') || v === '' ? null : v;
+  return m[1].replace(/\s+#.*$/, '').trim().replace(/^['"]|['"]$/g, '');
+}
+
+function toolList(fm, key) {
+  const value = parseScalarField(fm, key);
+  if (value === null) return undefined;
+  if (!value || value.startsWith('[')) return parseListField(fm, key);
+  // Keep a scoped grant such as Bash(git status) together.
+  return value.match(/[^\s,()]+(?:\([^)]*\))?/g) ?? [];
+}
+
+// Verified with SubagentStart in Claude Code 2.1.347 print mode. The Agent
+// tool also accepts special values like fork that do not resolve here.
+const readOnly = { denied: ['Edit', 'Write', 'NotebookEdit', 'Agent'] };
+const builtins = new Map([
+  ['general-purpose', {}], ['claude', {}], ['Explore', readOnly], ['Plan', readOnly],
+  ['statusline-setup', { tools: ['Read', 'Edit'] }],
+]);
+
+function missingTools({ tools, denied = [] }, allowed = []) {
+  return allowed.filter((grant) => {
+    const name = grant.split('(')[0];
+    const matches = (rule) => rule === name || rule === grant ||
+      (rule.endsWith('*') && name.startsWith(rule.slice(0, -1)));
+    // Omitted tools inherit. A limited Agent(ork:x) cannot cover all Agent calls.
+    return denied.some((rule) => matches(rule) || rule.startsWith(grant + '(')) ||
+      (tools !== undefined && !tools.some(matches));
+  });
 }
 
 /** `Agent(ork:foo)` grants are NAMESPACED. A resolver that fails to strip the
@@ -229,6 +250,16 @@ function parseAgentGrants(fm) {
 // non-zero count). A skill reached ONLY this way is live, not unreachable.
 const READ_RE = /Read\("\$\{CLAUDE_PLUGIN_ROOT\}\/skills\/([a-z0-9-]+)\/SKILL\.md"\)/g;
 
+function agentTools(fm) {
+  const tools = toolList(fm, 'tools');
+  // Claude Code 2.1.347 adds file tools for persistent memory. Preserve
+  // inheritance when tools is absent. missingTools still applies denials.
+  if (tools && ['local', 'project', 'user'].includes(parseScalarField(fm, 'memory'))) {
+    return [...tools, 'Read', 'Write', 'Edit'];
+  }
+  return tools;
+}
+
 function loadAgents(dir) {
   const out = new Map();
   if (!existsSync(dir)) return out;
@@ -236,8 +267,10 @@ function loadAgents(dir) {
     if (!name.endsWith('.md') || name === 'README.md') continue;
     const text = readFileSync(join(dir, name), 'utf8');
     const fm = frontmatter(text);
-    out.set(name.slice(0, -3), {
+    out.set(parseScalarField(fm, 'name') || name.slice(0, -3), {
       file: `src/agents/${name}`,
+      tools: agentTools(fm),
+      denied: toolList(fm, 'disallowedTools'),
       preloads: parseListField(fm, 'skills'),
       grants: parseAgentGrants(fm),
       bodyReads: [...text.matchAll(READ_RE)].map((m) => m[1]),
@@ -276,6 +309,7 @@ const deadEdges = [];
 const agentDeadEdges = [];
 const missingTargets = [];
 const missingAgents = [];
+const toolGaps = [];
 
 for (const [name, s] of skills) {
   if (s.modelBlocked && s.userBlocked && !readReached.has(name)) unreachable.push(name);
@@ -286,10 +320,35 @@ for (const [name, s] of skills) {
   }
 }
 
-for (const [, s] of skills) {
-  if (s.agentRef && !agents.has(s.agentRef)) {
-    missingAgents.push({ from: s.file, to: s.agentRef });
+function forkAgent(ref, registry) {
+  return ref.startsWith('ork:') ? registry.get(ref.slice(4)) : builtins.get(ref);
+}
+
+// Keep both failure paths exercised even when every skill uses the default.
+{
+  const registry = new Map([['reader', { tools: toolList('tools:\n  - Read\n  - Agent(ork:x)', 'tools') }]]);
+  assert.equal(forkAgent('reader', registry), undefined);
+  assert.equal(forkAgent('ork:unknown', registry), undefined);
+  assert.ok(forkAgent('general-purpose', registry));
+  const reader = forkAgent('ork:reader', registry);
+  const requested = toolList('allowed-tools: "Read Agent ToolSearch"', 'allowed-tools');
+  assert.deepEqual(missingTools(reader, requested), ['Agent', 'ToolSearch']);
+  assert.deepEqual(missingTools(reader, toolList('allowed-tools: [Read, Agent(ork:x)]', 'allowed-tools')), []);
+  const unindented = toolList('allowed-tools:\n- Read\n- Write', 'allowed-tools');
+  assert.deepEqual(missingTools(forkAgent('Explore', registry), unindented), ['Write']);
+  const memory = agentTools('tools: [Bash]\nmemory: local');
+  assert.deepEqual(missingTools({ tools: memory, denied: ['Write'] }, ['Read', 'Write', 'Edit']), ['Write']);
+}
+
+for (const s of skills.values()) {
+  if (s.agentRef === null) continue;
+  const agent = forkAgent(s.agentRef, agents);
+  if (!agent) {
+    missingAgents.push({ from: s.file, to: s.agentRef || '(empty)' });
+    continue;
   }
+  const missing = missingTools(agent, s.allowed);
+  if (missing.length) toolGaps.push(`${s.file} -> ${s.agentRef} lacks ${missing.join(', ')}`);
 }
 
 for (const [name, a] of agents) {
@@ -322,6 +381,7 @@ console.log(
 );
 console.log(`  MISSING-TARGET  : ${missingTargets.length} (must be 0)`);
 console.log(`  MISSING-AGENT   : ${missingAgents.length} (must be 0)`);
+console.log(`  AGENT-TOOLS     : ${toolGaps.length} (must be 0)`);
 
 if (unreachableRegressed) {
   console.log(`\n== UNREACHABLE REGRESSION (${unreachable.length} > ${UNREACHABLE_BASELINE}) ==`);
@@ -363,18 +423,19 @@ if (missingTargets.length) {
 
 if (missingAgents.length) {
   console.log(`\n== MISSING-AGENT (${missingAgents.length}) ==`);
-  console.log('   A skill `agent:` scalar, or an Agent(...) tool grant, naming');
-  console.log('   an agent that does not exist.');
+  console.log('   Use a built-in, ork:<name> from src/agents, or omit agent for general-purpose.');
   for (const e of missingAgents) console.log(`   ${e.from}  ->  ${e.to}`);
 }
 
-if (unreachableRegressed || deadEdges.length || agentRegressed || missingTargets.length || missingAgents.length) {
+for (const gap of toolGaps) console.log(`   AGENT-TOOLS: ${gap}`);
+if (unreachableRegressed || deadEdges.length || agentRegressed || missingTargets.length || missingAgents.length || toolGaps.length) {
   const why = [];
   if (unreachableRegressed) why.push(`unreachable rose to ${unreachable.length} (baseline ${UNREACHABLE_BASELINE})`);
   if (deadEdges.length) why.push(`${deadEdges.length} dead skill preload edges`);
   if (agentRegressed) why.push(`agent dead edges rose to ${agentDeadEdges.length} (baseline ${AGENT_DEAD_EDGE_BASELINE})`);
   if (missingTargets.length) why.push(`${missingTargets.length} preloads naming a nonexistent skill`);
-  if (missingAgents.length) why.push(`${missingAgents.length} references naming a nonexistent agent`);
+  if (missingAgents.length) why.push(`${missingAgents.length} unresolved agent references`);
+  if (toolGaps.length) why.push(`${toolGaps.length} skills missing agent tools`);
   console.log(`\nFAILED: ${why.join('; ')}`);
   process.exit(1);
 }

@@ -4,8 +4,7 @@
 # binary archive is committed.
 #
 # What this pins:
-#   - a .zip export, a standalone .html, an unpacked folder and the
-#     standalone-site .tar.gz bundle are all read (exit 0) and reported
+#   - a .zip export, standalone .html and unpacked folder are read (exit 0)
 #   - an export with no HTML reads as status "incomplete", not as an error
 #   - the same bytes give the same bundle_id wherever the file is saved
 #   - hostile archives are refused (exit 1) and write nothing outside the
@@ -106,18 +105,12 @@ expect_field primary_html a.html
 run "two pages, --open picks" 0 "$SANDBOX/two-pages.zip" --open b.html
 expect_field primary_html b.html
 
-echo "▶ standalone-site bundle (until 2026-12-14)"
-run "legacy tar.gz" 0 "$SANDBOX/legacy.tar.gz" --open Other.html
-expect_field kind tar.gz
-expect_field layout standalone-handoff
-expect_field readme README.md
-expect_field chats "chats/chat1.md"
-expect_field primary_html "project/Other.html"
-run "legacy tar.gz without project/" 0 "$SANDBOX/legacy-incomplete.tar.gz"
-expect_field status incomplete
+run "notes do not change the default page" 0 "$SANDBOX/notes.zip"
+expect_field layout export
+expect_field primary_html index.html
 
 echo "▶ hostile or wrong input"
-for bad in traversal.zip absolute.zip backslash.zip symlink.zip lying-size.zip stored-lying-size.zip clash.zip duplicate.zip deep-name.zip long-name.zip tar-deep-name.tar.gz tar-traversal.tar.gz tar-link.tar.gz tar-negative-size.tar.gz plain.txt; do
+for bad in traversal.zip absolute.zip backslash.zip symlink.zip lying-size.zip stored-lying-size.zip clash.zip duplicate.zip deep-name.zip long-name.zip compressed.zip plain.txt; do
   run "$bad refused" 1 "$SANDBOX/$bad"
   # A refused archive leaves nothing behind in its output folder.
   if [[ -d "$SANDBOX/out-$RUN_N" ]]; then
@@ -125,7 +118,7 @@ for bad in traversal.zip absolute.zip backslash.zip symlink.zip lying-size.zip s
     if [[ -n "$LEFT" ]]; then fail "  $bad left files behind: $LEFT"; fi
   fi
 done
-if [[ -e "$SANDBOX/escaped.html" || -e "$SANDBOX/tar-escaped.html" || -e /tmp/abs-escaped.html ]]; then
+if [[ -e "$SANDBOX/escaped.html" || -e /tmp/abs-escaped.html ]]; then
   fail "a hostile archive wrote outside its output folder"
 else
   pass "nothing was written outside the output folder"

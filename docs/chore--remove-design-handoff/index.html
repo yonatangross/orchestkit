@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Choose a Claude Design export</title>
+<style>
+body{margin:10vh auto;padding:0 1.4rem;max-width:39rem;font:1.1rem/1.55 system-ui;color:#173232;background:#f6f8f4}
+h1{line-height:1.1}label{display:block;margin:1.25rem 0}
+select,output{font:inherit;padding:.6rem;border:1px solid #537472;border-radius:.4rem}
+output{display:block;background:#153936;color:#f2fff8;font-family:monospace;overflow-wrap:anywhere}
+</style>
+</head>
+<body>
+<main>
+<h1>Choose a Claude Design export</h1>
+<p>The standalone site closed on December 14, 2026. Export your design from Claude, then use the saved file or folder.</p>
+<label>Input
+<select id="file">
+<option value="pricing.zip">ZIP archive</option>
+<option value="pricing.html">Standalone HTML</option>
+<option value="pricing/">Unpacked folder</option>
+</select></label>
+<label>Goal
+<select id="mode">
+<option value="import">Create components locally</option>
+<option value="ship">Run checks and open a pull request</option>
+</select></label>
+<output for="mode file">/ork:design-to-code import ./pricing.zip</output>
+<p>Replace the example path with your export path.</p>
+</main>
+<script>
+const mode = document.querySelector('#mode');
+const file = document.querySelector('#file');
+function update() {
+  document.querySelector('output').value = '/ork:design-to-code ' + mode.value + ' ./' + file.value;
+}
+document.addEventListener('change', update);
+update();
+</script>
+</body>
+</html>

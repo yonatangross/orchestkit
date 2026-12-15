@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Two forks, one default | OrchestKit</title>
+<style>
+  :root { color-scheme: dark; background: #0d1117; color: #e6edf3; font: 16px/1.55 system-ui, sans-serif }
+  body { margin: 0; padding: clamp(16px,5vw,64px) 16px }
+  main { max-width: 920px; margin: auto }
+  h1 { margin: .2em 0; font-size: clamp(1.85rem,5vw,3rem); line-height: 1.1; letter-spacing: -.035em }
+  p { max-width: 68ch; color: #b7c2d0 }
+  small, code { font: .85rem/1.5 ui-monospace, monospace; overflow-wrap: anywhere }
+  small { color: #83bdff; letter-spacing: .05em }
+  .stats { display: flex; gap: 12px; margin: 26px 0 }
+  .stats div { flex: 1; background: #161b22; padding: 14px; border: 1px solid #30363d; border-radius: 8px }
+  b { display: block; font-size: 1.7rem; color: #72dfab }
+  details { border-top: 1px solid #394351; padding: 1em 0 }
+  summary { color: #a8d3ff; cursor: pointer; font-weight: 600 }
+  summary:focus-visible { outline: 3px solid #ffcf6b; outline-offset: 4px }
+  @media (max-width: 520px) { .stats { flex-direction: column } }
+</style>
+</head>
+<body>
+<main>
+  <small>ORCHESTKIT / CLAUDE CODE 2.1.347</small>
+  <h1>Two forks, one default</h1>
+  <p>Both commands already ran on <code>general-purpose</code>. Leaving the agent field out selects that same agent directly and clears a notice from standard error.</p>
+  <div class="stats">
+    <div><b>4 of 4</b>Same agent started</div>
+    <div><b>4 to 0</b>Fallback notices</div>
+  </div>
+  <p>Open a command to see why its specialist stays in the docs only.</p>
+  <details>
+    <summary>/ork:visualize-plan</summary>
+    <p>The name <code>workflow-architect</code> did not resolve. The registered agent <code>ork:workflow-architect</code> lacks AskUserQuestion, ToolSearch and the memory tools this skill lists.</p>
+  </details>
+  <details>
+    <summary>/ork:write-prd</summary>
+    <p>The name <code>product-strategist</code> did not resolve. The registered agent <code>ork:product-strategist</code> lacks AskUserQuestion and the memory tools this skill lists.</p>
+  </details>
+  <p>Each command ran in text and JSON print mode against a local API stub. The probe recorded the agent at startup. It did not exercise external tools.</p>
+</main>
+</body>
+</html>
