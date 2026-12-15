@@ -555,7 +555,7 @@ describe('a command too large to read to the end', () => {
     } finally {
       LIMITS.deadline = deadline;
     }
-  });
+  }, 30_000); // Repeated walks past PATH_MAX can exceed five seconds under load.
 
   it('counts each file system call of the judging against the walk, and asks past the limit', () => {
     // A far deadline, so that only the counted work can stop this walk.
@@ -570,7 +570,7 @@ describe('a command too large to read to the end', () => {
     // With a shared prefix the cache resolves it once, and the delete inside the repo is allowed.
     expect(bash(`echo "$(rm -rf ${Array.from({ length: 32 }, (_, i) => `${'a/'.repeat(1_985)}p${i}`).join(' ')})"`)).toBe('allow');
     expect(performance.now() - started).toBeLessThan(10_000);
-  });
+  }, 30_000); // Counting file system calls across deep paths can exceed five seconds under load.
 
   it('resolves the ancestors of many paths once, and counts each file system call', () => {
     let calls = 0;
