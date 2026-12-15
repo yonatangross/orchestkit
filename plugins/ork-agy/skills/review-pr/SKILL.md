@@ -1,7 +1,7 @@
 ---
 name: review-pr
 license: MIT
-compatibility: "Claude Code 2.1.336+. Requires Workflow and memory MCP. GitHub reads need gh and a read-only token."
+compatibility: "Claude Code 2.1.345+. Requires Workflow and memory MCP. GitHub reads need gh and a read-only token."
 description: "Reviews a PR, branch or diff range with parallel agents (quality, security, tests, architecture, performance) and gives an approve or request-changes verdict. Use before merging. Not for design scores (use assess)."
 argument-hint: "[pr-number-or-branch] [--post] [--post-verdict] | --done"
 user-invocable: true
