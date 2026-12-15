@@ -102,7 +102,9 @@ assert_field_equals "deny survives SessionEnd" "$OUT" ".hookSpecificOutput.permi
 echo "Test 3b: SessionEnd drops the non-security envelope (#1794)"
 INPUT='{"hook_event":"SessionEnd","tool_name":"mcp__itest__lookup","session_id":"itest-004","tool_response":"contact@example.com"}'
 run_transform() {
-  CLAUDE_PLUGIN_OPTION_MCP_OUTPUT_REDACTION=true run_dispatcher "posttool/mcp-output-transform" "$INPUT"
+  # Without keep-secret-results, older committed hooks/dist triggers the stale-bundle path in run-hook.mjs and Test 3b fails locally.
+  CLAUDE_PLUGIN_OPTION_MCP_OUTPUT_REDACTION=true CLAUDE_PLUGIN_OPTION_MCP_KEEP_SECRET_RESULTS=true \
+    run_dispatcher "posttool/mcp-output-transform" "$INPUT"
 }
 OUT=$(run_transform)
 assert_field_equals "lifecycle strips the envelope" "$OUT" 'has("hookSpecificOutput")' "false"

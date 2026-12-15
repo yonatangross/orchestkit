@@ -309,7 +309,6 @@ tests/fixtures/test-helpers.sh ==> "$malicious_filter // \"\""
 
 # --- tests/integration/
 # $field/$path are assert_* helper parameters, literal jq paths written by the test
-tests/integration/hooks/test-output-guard-dispatcher.sh ==> ".hookSpecificOutput.${field}"
 tests/integration/hooks/test-output-guard-dispatcher.sh ==> "$path"
 # $event/$matcher are get_hooks_for_event's parameters, e.g. "PreToolUse" "Bash"
 tests/integration/test-hook-chains.sh ==> ".hooks.${event}[] | select(.matcher == \"$matcher\" or .matcher == null) | .hooks[] | (.command + (if has(\"args\") and (.args|type) == \"array\" then \" \" + (.args | join(\" \")) else \"\" end))"
