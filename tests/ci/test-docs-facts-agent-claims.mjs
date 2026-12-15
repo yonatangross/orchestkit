@@ -93,6 +93,7 @@ const GATE = join(ROOT, 'scripts/check-docs-facts.mjs');
 const COPY = [
   'bin/count-hooks.sh', 'src/agents', 'src/skills', 'src/hooks/hooks.json', 'manifests/ork.json',
   'shared/cc-support.json', 'package.json', 'plugins/ork/hooks/hooks.json',
+  'plugins/ork/.cursor-plugin', 'docs/site/lib/host-installs.ts',
   'docs/site/content/docs', 'docs/site/lib/generated/site-facts.ts', 'README.md',
   'configs/docs-facts-baseline.json', '.claude-plugin/marketplace.json', 'CHANGELOG.md',
 ];
@@ -120,6 +121,38 @@ const MATRIX = 'src/skills/doctor/references/mcp-version-matrix.md';
 try {
   fresh();
   expectGate('positive control: the unmodified copy passes', 0, 'check-docs-facts: OK');
+
+  const readme = readFileSync(at('README.md'), 'utf8');
+  const rules = readme.match(/(\d+), plugin `rules` key/)[1];
+  const starter = readme.match(/\| OpenCode \| (\d+) \|/)[1];
+  for (const [label, value, claim] of [
+    ['rules', rules, 'N rules under the plugin key'],
+    ['rules table', rules, '| Rules | repo convention | N, plugin `rules` key |'],
+    ['wrappers', flatNow.commands, 'N wrappers <!-- docs-facts-ignore: old exemption -->'],
+    ['starter heading', starter, 'Starter N from measured installs'],
+    ['starter prose', starter, 'start with the N below'],
+    ['OpenCode', starter, '| OpenCode | N | none | none | skills.sh |'],
+  ]) {
+    const writeClaim = (n) => writeFileSync(at('README.md'), readme + '\n' + claim.replace('N', String(n)) + '\n');
+    writeClaim(value);
+    expectGate(`README ${label} matches`, 0);
+    writeClaim(Number(value) + 1);
+    expectGate(`README ${label} drift`, 1, 'README.md:');
+  }
+  writeFileSync(at('README.md'), readme.replace(/ -s [\w-]+/, ''));
+  expectGate('starter command loses a flag', 1, 'starter');
+  writeFileSync(at('README.md'), readme);
+
+  const page = 'docs/site/content/docs/catalog-test.mdx';
+  edit('configs/docs-facts-baseline.json', (t) => JSON.stringify({ ...JSON.parse(t), [page]: 1 }));
+  for (const noun of ['skills', 'agents', 'hooks']) {
+    const total = flatNow[noun];
+    writeFileSync(at(page), `We ship ${total} ${noun}.\n`);
+    expectGate(`ratchet accepts current ${noun}`, 0);
+    writeFileSync(at(page), `We ship ${total + 1} ${noun}.\n`);
+    expectGate(`unchanged ratchet size catches stale ${noun}`, 1, page);
+  }
+  fresh();
 
   // Revert test: put one hand-typed (and wrong) number back on a wired page.
   edit(OVERVIEW, (t) => t.replace('<Count k="agents.byModel.sonnet" />', '10'));

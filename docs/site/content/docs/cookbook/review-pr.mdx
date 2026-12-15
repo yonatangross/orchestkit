@@ -1,13 +1,13 @@
 ---
 title: Review a Pull Request
-description: AI-powered code review with 6 parallel specialized agents that catch security, performance, and quality issues.
+description: AI-powered code review with parallel reviewers that catch security, performance, and quality issues.
 ---
 
 import { AgentSkills } from "@/components/agent-skills";
 
 import { Callout } from 'fumadocs-ui/components/callout';
 
-The `/ork:review-pr` command runs a multi-agent code review against any pull request. Six specialized agents analyze the diff in parallel, each focused on a different dimension of code quality. The results are synthesized into a single, actionable PR comment. This cookbook walks through reviewing a payment processing PR.
+The `/ork:review-pr` command runs a multi-agent code review against any pull request. Read-only reviewers analyze the diff in parallel, each focused on a different dimension of code quality. The results are synthesized into a single, actionable PR comment. This cookbook walks through reviewing a payment processing PR.
 
 ## Scenario
 
@@ -41,33 +41,33 @@ PR #42: "Add Stripe payment processing endpoint"
 
 Review focus:
 
-  [1] Full        — All 5 agents: security, quality, tests, performance, design
+  [1] Full        Review quality, security, tests and affected domains
   [2] Security    — Deep security-only scan (2 agents)
   [3] Performance — Latency, queries, resource usage
-  [4] Quick       — Quality + tests only (fast, 2 agents)
+  [4] Quick       One quality review
 
 > 1
 ```
 
-Selecting **Full** launches all five agents against the PR diff.
+Selecting **Full** starts the review workflow. It chooses roles based on the changed files.
 
 ---
 
-## Step 2: Five Parallel Agents Analyze the Diff
+## Step 2: Parallel Reviewers Analyze the Diff
 
-After fetching the diff (9 changed files, 420 lines), five agents launch in parallel:
+The workflow runs `ork:review-reader` with a separate prompt for each role. For a backend change, the roles are:
 
-| Agent | Focus |
+| Role | Focus |
 |---|---|
 | `code-quality-reviewer` | Naming, complexity, DRY, patterns |
 | `security-auditor` | Injection, auth bypass, exposed secrets |
 | `test-generator` | Missing coverage, edge cases, mocks |
-| `frontend-performance-engineer` | N+1 queries, connection pooling, latency |
+| `code-quality-reviewer` (second pass) | Type safety and validation |
 | `backend-system-architect` | API contracts, error responses |
 
 All results are **synthesized** into a single structured review.
 
-Each agent receives the full diff plus relevant skill context. All five agents work in parallel.
+Each reviewer receives the staged diff and its role instructions.
 
 ---
 
@@ -212,7 +212,7 @@ From each agent's frontmatter:
 ## Tips
 
 <Callout type="info">
-**Use "Quick" for small PRs.** If the PR is under 100 lines and touches well-tested code, the Quick review (quality + tests only) runs in under 15 seconds. Save the Full review for complex or sensitive changes.
+**Use Quick for small PRs.** It runs one quality pass. Save Full for complex or sensitive changes.
 </Callout>
 
 <Callout type="info">

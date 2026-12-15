@@ -73,7 +73,7 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
   {
     "url": "/docs/cookbook/review-pr",
     "title": "Review a Pull Request",
-    "description": "AI-powered code review with 6 parallel specialized agents that catch security, performance, and quality issues."
+    "description": "AI-powered code review with parallel reviewers that catch security, performance, and quality issues."
   },
   {
     "url": "/docs/cookbook/roles/ai-engineer",
@@ -1098,7 +1098,7 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
   {
     "url": "/docs/skills/spotlights/review-pr",
     "title": "/ork:review-pr",
-    "description": "Deep code review with 6 parallel specialized agents covering security, quality, tests, and architecture."
+    "description": "Deep code review with parallel reviewers covering security, quality, tests, and architecture."
   },
   {
     "url": "/docs/skills/spotlights/verify",

@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Catalog corrections | OrchestKit</title>
+<style>
+body{margin:6vh auto;padding:0 5%;max-width:48rem;font:1rem/1.55 system-ui;color:#182c35;background:#f7faf8}
+header{font:600 .8rem monospace;letter-spacing:.1em;color:#18624e}
+h1{font-size:clamp(2rem,6vw,3rem);line-height:1.1;margin:.6em 0}
+table{width:100%;text-align:left;border-collapse:collapse;background:white}
+th,td{padding:.8em;border-bottom:1px solid #d8e1de;vertical-align:top}
+thead{background:#183b3a;color:white}td:last-child{color:#08634b;font-weight:650}
+input{font:inherit;padding:.45em;border:1px solid #697f76;border-radius:.3rem;width:12rem}
+label{display:block;margin:1.5rem 0 .7rem}
+</style>
+<header>ORCHESTKIT / 12.0.0</header>
+<h1>Catalog corrections</h1>
+<p>These figures describe the source tree after #5821. Installed hosts may load a subset.</p>
+<label>Filter claims <input type="search" placeholder="Try Cursor"></label>
+<table>
+<thead><tr><th>Claim</th><th>Old</th><th>New</th></tr></thead>
+<tbody>
+<tr><th>Cursor rules</th><td>14</td><td>18</td></tr>
+<tr><th>Cursor command wrappers</th><td>36</td><td>28</td></tr>
+<tr><th>skills.sh starter</th><td>12</td><td>8</td></tr>
+<tr><th>Skills in doctor output</th><td>113</td><td>35</td></tr>
+<tr><th>Commands / references</th><td>32 / 81</td><td>28 / 7</td></tr>
+<tr><th>Agents in doctor output</th><td>38</td><td>30</td></tr>
+<tr><th>Agents inheriting the model</th><td>4</td><td>5</td></tr>
+<tr><th>Hooks in doctor output</th><td>95</td><td>9</td></tr>
+<tr><th>Global / agent / skill hooks</th><td>34 / 54 / 7</td><td>8 / 0 / 1</td></tr>
+<tr><th>Skills declaring effort</th><td>42</td><td>15</td></tr>
+<tr><th>Claude Code minimum in Fable guide</th><td>2.1.220</td><td>2.1.345</td></tr>
+</tbody></table>
+<p role="status"></p>
+<script>
+const rows = [...document.querySelectorAll('tbody tr')]
+document.querySelector('input').oninput = event => {
+  const query = event.target.value.trim().toLowerCase()
+  for (const row of rows) row.hidden = !row.textContent.toLowerCase().includes(query)
+  document.querySelector('[role=status]').textContent = rows.filter(row => !row.hidden).length + ' matching claims'
+}
+</script>
+</html>

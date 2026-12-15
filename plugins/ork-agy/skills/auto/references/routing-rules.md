@@ -91,14 +91,14 @@ A follow-up that depends on the caller's conversation ("now fix that", "verify i
 
 Intent answers **who does the work**. Weight answers **how expensive that worker should be**. Both are decided in the same Classify pass. Weight never changes the intent, and intent never fixes the weight: a route is `{intent} @ {weight}`.
 
-The tiers are the ones already declared in `src/agents/*.md` frontmatter. There is no separate router taxonomy and no new vocabulary to learn (36 agents):
+The router uses the model tiers declared in `src/agents/*.md` frontmatter.
 
-| tier | count | representative agents |
-|---|---|---|
-| `haiku` | 3 | eval-runner, emulate-engineer, release-engineer |
-| `sonnet` | 23 | debug-investigator, database-engineer, test-generator, ci-cd-engineer, git-operations-engineer, llm-integrator |
-| `opus` | 4 | security-auditor, system-design-reviewer, code-quality-reviewer, workflow-architect |
-| `inherit` | 4 | backend-system-architect, frontend-ui-developer, infrastructure-architect, product-strategist (these adopt the caller's model) |
+| tier | representative agents |
+|---|---|
+| `haiku` | eval-runner, emulate-engineer, release-engineer |
+| `sonnet` | debug-investigator, database-engineer, test-generator, ci-cd-engineer, git-operations-engineer, llm-integrator |
+| `opus` | security-auditor, system-design-reviewer, code-quality-reviewer, workflow-architect |
+| `inherit` | backend-system-architect, frontend-ui-developer, infrastructure-architect, product-strategist (these adopt the caller's model) |
 
 ### The rubric (one pass, decidable)
 
@@ -167,7 +167,7 @@ control: the tier chosen here is the tier that runs.
 Tier is bound **statically to agent identity** in each agent's frontmatter, and the spawn happens downstream in whichever skill the router handed off to. The router therefore has exactly two levers, and neither is a model override:
 
 1. **Selection**: which skill and which agent gets the work (choosing `eval-runner` over a sonnet agent is a real tier decision).
-2. **The caller's model**: the 4 `inherit` agents (11% of the catalog) adopt it, so the weight the router hands off at propagates to that bloc.
+2. **The caller's model**: agents with `model: inherit` adopt the model that routed the task.
 
 Everything else is a documented hint carried into the handoff. Per the no-bypass guardrail, the router does not override a target skill's own agent selection.
 

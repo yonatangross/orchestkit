@@ -114,7 +114,7 @@ if [ "$registered_count" -ne "$expected_count" ]; then
 fi
 ```
 
-**Check:** `claude agents | wc -l` should match expected agent count (38).
+**Check:** Compare the ork entries in `claude agents` with the agents listed by `claude plugin details ork`.
 
 ## Model Routing
 

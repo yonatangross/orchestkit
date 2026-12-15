@@ -1,0 +1,8 @@
+{
+  "slug": "stale-counts",
+  "source": "docs/docs--fix-stale-counts/stale-counts.html",
+  "title": "Catalog corrections in OrchestKit 12",
+  "description": "Filter the old and corrected counts for Cursor, the skills.sh starter, doctor output and the Claude Code minimum.",
+  "tags": ["docs", "skills", "agents", "hooks"],
+  "date": "2026-12-15"
+}

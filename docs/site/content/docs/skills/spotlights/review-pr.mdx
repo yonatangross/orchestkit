@@ -1,11 +1,11 @@
 ---
 title: "/ork:review-pr"
-description: Deep code review with 6 parallel specialized agents covering security, quality, tests, and architecture.
+description: Deep code review with parallel reviewers covering security, quality, tests, and architecture.
 ---
 
 import { Callout } from 'fumadocs-ui/components/callout';
 
-The `/ork:review-pr` command runs a comprehensive code review using 6 parallel specialized agents. Each agent focuses on a different dimension (code quality, type safety, security, test coverage, backend patterns, and frontend patterns) and produces a structured report with conventional comment prefixes. This page explains how the review works, what each agent looks for, and how to get the most value from automated reviews.
+The `/ork:review-pr` command runs a comprehensive code review using parallel reviewers. Each agent focuses on a different dimension (code quality, type safety, security, test coverage, backend patterns, and frontend patterns) and produces a structured report with conventional comment prefixes. This page explains how the review works, what each agent looks for, and how to get the most value from automated reviews.
 
 ## Why This Skill
 
@@ -22,7 +22,7 @@ The result is not a replacement for human review. It is a structured pre-review 
 
 After invocation, OrchestKit asks for the review type:
 
-- **Full review**: All 6 agents (security + quality + tests + architecture)
+- **Full review**: Security, quality, tests and relevant domain reviews
 - **Security focus**: Prioritize the security-auditor agent
 - **Performance focus**: Add a performance-engineer agent
 - **Quick review**: Single code-quality-reviewer only
@@ -51,11 +51,11 @@ Claude Code 2.1.6+ automatically discovers and loads relevant skills based on th
 
 These skills provide the knowledge base that agents use during their analysis.
 
-### Phase 3: Parallel Review (6 Agents)
+### Phase 3: Parallel Review
 
-Six agents launch simultaneously:
+The workflow assigns each role to a read-only `ork:review-reader`. A full review touching both frontend and backend includes these roles:
 
-| Agent | Focus | Output |
+| Role | Focus | Output |
 |-------|-------|--------|
 | `code-quality-reviewer` #1 | Readability, complexity, DRY, SOLID | Quality assessment |
 | `code-quality-reviewer` #2 | Type safety, Zod/Pydantic, `any` usage | Type safety report |
@@ -64,7 +64,7 @@ Six agents launch simultaneously:
 | `backend-system-architect` | API design, async patterns, N+1 queries, transactions | Backend assessment |
 | `frontend-ui-developer` | React 19, hooks, accessibility, performance | Frontend assessment |
 
-If the PR includes AI/ML code, a 7th agent (`llm-integrator`) is added to check prompt injection prevention, token limits, caching, and error handling.
+If the PR includes AI/ML code, an additional role (`llm-integrator`) is added to check prompt injection prevention, token limits, caching, and error handling.
 
 ### Phase 4: Validation
 
@@ -187,7 +187,7 @@ The review uses conventional comment prefixes so you can quickly scan for severi
 </Callout>
 
 <Callout type="warn">
-**Do not skip human review.** The 6 agents catch mechanical issues: type errors, security gaps, missing tests. They do not evaluate whether the feature makes sense, whether the naming communicates intent, or whether the architecture will scale. Those require human judgment.
+**Do not skip human review.** Reviewers catch mechanical issues: type errors, security gaps, missing tests. They do not evaluate whether the feature makes sense, whether the naming communicates intent, or whether the architecture will scale. Those require human judgment.
 </Callout>
 
 <Callout type="info">

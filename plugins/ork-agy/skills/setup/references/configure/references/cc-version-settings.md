@@ -168,7 +168,7 @@ Configure CC 2.1.80-specific features:
 
 ### Effort Frontmatter
 
-Skills can now declare `effort:` in frontmatter to override the model effort level when invoked. OrchestKit sets effort on 42 skills (19 high, 23 low).
+Skills can now declare `effort:` in frontmatter to override the model effort level when invoked. Check the active skill’s frontmatter for its requested level.
 
 ### Rate Limits Statusline
 
@@ -1375,8 +1375,8 @@ apply.
 
 **Action for OrchestKit**: ork cannot ship the key (a plugin's `settings.json` is not a settings
 scope, see the 2.1.226 row in `doctor/references/version-compatibility.md`), so this is
-documentation plus a diagnostic. All 36 ork agents and 40 skills declare `effort:` in frontmatter (counted 2026-12-04), so
-a cap below `high` silently lowers them. The doctor's `check-operator-permissions.sh --json`
+documentation plus a diagnostic. When an agent or skill declares `effort:` in frontmatter,
+a lower cap silently reduces the requested effort. The doctor's `check-operator-permissions.sh --json`
 reports the lowest cap under `effort_cap`, with its file and the per-model cap count; it never
 fails on it. Cross-reference: `doctor/references/settings-posture.md`.
 

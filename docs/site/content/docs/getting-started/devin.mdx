@@ -16,7 +16,7 @@ import { HostInstall } from '@/components/host-install';
 
 The `#plugins/ork` fragment installs the built plugin tree directly. A bare `devin plugins install yonatangross/orchestkit` resolves the same tree through the repository's `.devin-plugin/plugin.json` (#4148). The command installs to your personal scope, so the plugin follows you to cloud sessions and your other signed-in devices. Add `--local` to keep it on this machine only.
 
-## What loads today
+## What the CLI reported
 
 Measured with Devin CLI 3000.10.27 on ork 10.0.0-beta.30 (`devin plugins info ork`):
 
@@ -33,7 +33,7 @@ Two honest gaps:
 - OrchestKit's hooks are Claude Code `hooks.json` format. Devin expects `hooks.v1.json` with its own tool names, so hooks stay off until a `hooks.v1.json` ships.
 
 <Callout type="warn">
-After installing, run `devin plugins info ork`. Expect 76 skills today; if the list is empty, update the Devin CLI and reinstall.
+After installing, run `devin plugins info ork` to see which skills loaded. If the list is empty, update the Devin CLI and reinstall.
 </Callout>
 
 <HostHeading host="devin" id="devin">Devin</HostHeading>

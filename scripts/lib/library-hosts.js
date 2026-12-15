@@ -112,4 +112,4 @@ function buildLibraryHosts(root) {
   };
 }
 
-module.exports = { buildLibraryHosts, STARTER_HOSTS };
+module.exports = { buildLibraryHosts, starterSkills, STARTER_HOSTS };

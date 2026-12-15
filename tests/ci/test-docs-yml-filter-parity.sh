@@ -44,6 +44,7 @@ GENERATOR_INPUTS=(
     scripts/generate-site-facts.js
     scripts/lib/site-facts.js
     scripts/lib/count-literals.mjs
+    scripts/lib/library-hosts.js
     scripts/stamp-counts.sh
     bin/count-hooks.sh
 )
@@ -72,6 +73,7 @@ JOB_INPUTS=(
     README.md
     .claude-plugin/marketplace.json
     "docs/stubs/**"
+    "plugins/ork/.cursor-plugin/**"
 )
 
 # extract_paths <mode>: print one path per line, quotes stripped.
