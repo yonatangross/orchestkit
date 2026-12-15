@@ -3,8 +3,8 @@
  * Upload thumbnails + videos to Sanity CDN.
  *
  * Prerequisites:
- *   1. npm install --save-dev @sanity/client dotenv
- *   2. Create .env.local with SANITY_PROJECT_ID, SANITY_DATASET, SANITY_AUTH_TOKEN
+ *   1. In orchestkit-demos, unlink node_modules if it is a symlink, then run bun install --frozen-lockfile.
+ *   2. Supply SANITY_PROJECT_ID, SANITY_DATASET and SANITY_AUTH_TOKEN in the environment.
  *
  * Usage:
  *   node scripts/upload-to-sanity.mjs

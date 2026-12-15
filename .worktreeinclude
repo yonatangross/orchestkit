@@ -41,8 +41,8 @@
 #        they are real directories, so listing them would COPY several GB per
 #        worktree instead of symlinking; in a worktree they are already
 #        symlinks, which the provisioner skips outright. Copying them would
-#        also break the shared-tree assumption the "never npm ci here" rule
-#        exists to protect.
+#        also defeat the space saving. Before running bun install in a
+#        workspace, unlink its node_modules if it is a symlink.
 #
 #   .claude/memory/
 #     -> session-local runtime state, gitignored precisely so it does not

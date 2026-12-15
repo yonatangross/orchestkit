@@ -9,11 +9,13 @@ import { Tab, Tabs } from "fumadocs-ui/components/tabs";
 
 ## Prerequisites
 
-Before writing a hook, make sure you can build the hooks project:
+Before writing a hook, make sure you can build the hooks project.
+In a worktree, check whether `src/hooks/node_modules` is a symlink.
+If it is, run `unlink src/hooks/node_modules` from the repository root first.
 
 ```bash
 cd src/hooks
-npm install
+bun install --frozen-lockfile
 npm run build       # Compile TypeScript to ESM bundles
 npm run typecheck   # Verify types without building
 npm test            # Run the test suite
