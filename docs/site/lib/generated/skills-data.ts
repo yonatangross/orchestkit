@@ -659,7 +659,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "create-pr",
     "description": "Opens a PR after pre-flight checks (tests, lint, types, security) with a conventional title and body. Use only when asked for this skill; an everyday gh pr create stays plain tooling.",
     "version": "2.7.0",
-    "sha256": "125bcc15e23cf4b14afc7f136094e793b582712dc5965d773d1b306d6b13d975",
+    "sha256": "e29d8be8150d42dcc91ed3cf149f91802678527104805a433fb6a796ab49294a",
     "author": "OrchestKit",
     "tags": [
       "git",

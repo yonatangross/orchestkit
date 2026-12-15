@@ -3289,7 +3289,6 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "Merge refused with green required checks",
       "CodeRabbit harvest",
       "Handoff File",
-      "Text to paste or send",
       "Rules",
       "Next Steps (suggest to user after PR creation)",
       "Verification Gate",
