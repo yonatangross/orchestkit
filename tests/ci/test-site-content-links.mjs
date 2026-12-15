@@ -44,6 +44,7 @@ export function pageUrl(docsRoot, file) {
 // explicit. A closer must use the opener's marker and be at least as long.
 function prose(text) {
 	let fence = "";
+	const spans = new Map();
 	return text.split(/\r?\n/).map((line) => {
 		const marker = /^\s*(`{3,}|~{3,})(.*)$/.exec(line);
 		if (fence) {
@@ -55,15 +56,23 @@ function prose(text) {
 			fence = marker[1];
 			return "";
 		}
-		return line.replace(/(?<!`)(`+)(?!`).*?\1(?!`)/g, "");
+		// Hide link syntax in code, but give matching spans the same placeholder
+		// so a reference like [`foo`] can still find its definition.
+		return line.replace(/(?<!`)(`+)(?!`).*?(?<!`)\1(?!`)/g, (span) => {
+			const key = label(span);
+			if (!spans.has(key)) spans.set(key, spans.size);
+			return `\0${spans.get(key)}\0`;
+		});
 	}).join("\n");
 }
 
 // Inline links and definitions share destinations and optional titles.
 const destination = /(?:<([^<>\n]+)>|((?:[^\s()<>]|\([^()\s]*\))+))/.source;
-const title = /(?:\s+(?:"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|\((?:\\.|[^()\\\n])*\)))?/.source;
+const title = /(?:(?:[ \t]+|[ \t]*\n[ \t]*)(?:"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|\((?:\\.|[^()\\\n])*\)))?/.source;
 const inline = new RegExp(/\]\(\s*/.source + destination + title + /\s*\)/.source, "g");
-const definition = new RegExp(/^ {0,3}\[([^\]\n]+)\]:\s*/.source + destination + title + /[ \t]*$/.source, "gm");
+// Allow one line break, never a blank line. Leave footnotes and inline links in prose.
+const prefix = /^ {0,3}\[(?!\^)([^\]\n]+)\]:[ \t]*(?:\n[ \t]*)?(?!\[)/.source;
+const definition = new RegExp(prefix + destination + title + /[ \t]*$/.source, "gm");
 const label = (s) => s.trim().replace(/\s+/g, " ").toLowerCase();
 
 export function extractTargets(text) {
@@ -124,13 +133,12 @@ function missingSkillLinks(file, text) {
 	});
 }
 
-export function findDead(docsRoot) {
-	const files = walk(docsRoot);
+export function findDead(docsRoot, files = walk(docsRoot), read = readFileSync) {
 	const urls = new Set(files.map((f) => pageUrl(docsRoot, f)));
 	const dead = [];
 	for (const f of files) {
 		const from = pageUrl(docsRoot, f);
-		for (const t of extractTargets(readFileSync(f, "utf8"))) {
+		for (const t of extractTargets(read(f, "utf8"))) {
 			const p = resolveTarget(from, t);
 			if (p === malformed) {
 				dead.push({ page: path.relative(docsRoot, f), target: t, resolved: "malformed URL encoding" });
@@ -169,6 +177,18 @@ const check = (ok, name) => {
 	check(extractTargets("```\n[a](b.md)\n```\n`[c](d.md)` [e](f.md)").join() === "f.md", "arm: code fences and inline code skipped");
 	for (const [form, markdown, target] of [
 		["reference", "[a][ID]\n\n[id]: nope.md\n[unused]: ignored.md", "nope.md"],
+		["blank line after a label", "[Note]:\n\n[l](missing.md)", "missing.md"],
+		["separate paragraph", "[Note]\n\n[Note]:\n\nfile.md", ""],
+		["inline link after a colon", "text\n[Note]: [l](missing.md)", "missing.md"],
+		["blank line before quoted prose", "[a]: ok.md\n\n\"[l](missing.md)\"", "missing.md"],
+		["footnote", "x[^1]\n\n[^1]: [l](missing.md)", "missing.md"],
+		["footnote text", "x[^1]\n\n[^1]: note.md", ""],
+		["reference on following lines", "[a]\r\n\r\n[a]:\r\n  file.md\r\n  \"[l](ignored.md)\"", "file.md"],
+		["duplicate definition", "[a]\n\n[a]: first.md\n[a]: ignored.md", "first.md"],
+		["code label", "[`foo`] [foo] [`bar`]\n\n[`foo`]: a.md\n[`bar`]: b.md", "a.md,b.md"],
+		["longer backticks inside code", "`a `` [x](ignored.md) b` [a](nope.md)", "nope.md"],
+		["text after a fence marker", "~~~\n~~~ more\n[x](ignored.md)\n~~~\n[a](nope.md)", "nope.md"],
+		["HTML href", '<a href="nope.md">link</a>', "nope.md"],
 		["collapsed and shortcut references", "[a][] [b]\n\n[a]: a.md\n[b]: b.md", "a.md,b.md"],
 		["single-quoted title", "[a](nope.md 'title')", "nope.md"],
 		["escaped title quote", "[a](nope.md 'what\\'s this?')", "nope.md"],
@@ -184,6 +204,9 @@ const check = (ok, name) => {
 		check(missingSkillLinks(here, markdown).join() === target, `arm: skill link with ${form}`);
 	}
 	check(missingSkillLinks(here, "[a](100%.md) [b](other.md)").join() === "100%.md,other.md", "arm: malformed escapes report dead links and scanning continues");
+	const [bad, next] = findDead(DOCS, [path.join(DOCS, "sample.mdx")], () => "[a](/docs/100%.md) [b](/docs/missing)");
+	check(bad?.page === "sample.mdx" && bad.target === "/docs/100%.md" && bad.resolved === "malformed URL encoding"
+		&& next?.target === "/docs/missing", "arm: malformed site link names the page and scanning continues");
 }
 
 const dead = findDead(DOCS);
