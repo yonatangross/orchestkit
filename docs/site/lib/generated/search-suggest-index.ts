@@ -47,8 +47,8 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "Why This Works",
       "Pattern 2: /ork:review-pr, Pull Request Review",
       "Phase 1: Gather Context (Parallel Reads)",
-      "Phase 3: Parallel Review (6 Agents)",
-      "Optional 7th Agent",
+      "Phase 3: Parallel Review",
+      "Optional AI Review",
       "Phase 5: Synthesize",
       "Pattern 3: Agent Handoff Chains",
       "Implementation Chain",
@@ -211,7 +211,7 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "Scenario",
       "What You'll Use",
       "Step 1: Start the Review",
-      "Step 2: Five Parallel Agents Analyze the Diff",
+      "Step 2: Parallel Reviewers Analyze the Diff",
       "Step 3: Review Results",
       "Step 4: Post to GitHub",
       "Behind the Scenes",
@@ -573,7 +573,7 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
     "title": "Devin",
     "headings": [
       "Install",
-      "What loads today"
+      "What the CLI reported"
     ]
   },
   {
@@ -651,7 +651,7 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
     "url": "/docs/getting-started/skills-sh",
     "title": "OpenCode and other skills.sh clients, plus Pi",
     "headings": [
-      "Starter 12"
+      "Starter set"
     ]
   },
   {
@@ -6252,7 +6252,7 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "How It Works",
       "Phase 1: Gather PR Information",
       "Phase 2: Skill Auto-Loading",
-      "Phase 3: Parallel Review (6 Agents)",
+      "Phase 3: Parallel Review",
       "Phase 4: Validation",
       "Phase 5: Synthesis",
       "Phase 6: Submit",

@@ -223,12 +223,12 @@ generated from the user-invocable skills into `.cursor-plugin/commands/`, and ru
 and `AGENTS.md` from the project, so a repo can add its own on top.
 
 ### Rules
-Inspect the manifest and generated files to check the export. To test discovery in a live Cursor session, run the following command:
+
+Inspect the manifest and generated files to check the export locally. The live discovery check below uses `--plugin-dir` and requires an authenticated model turn.
 
 ```bash
 cursor-agent --plugin-dir plugins/ork --mode ask -p 'list the plugin rules and commands you can see'
 ```
-
 
 `rules` is a first-class key in Cursor's plugin manifest, alongside `skills`, `agents`,
 `commands` and `hooks`. Claude Code has no equivalent (its rules are a repo convention, not a
@@ -243,7 +243,7 @@ The build generates one `.mdc` per rule from `src/rules/` (host-neutral engineer
 anti-sycophancy, adversarial refutation, evidence replay, the chart and playground standards).
 Each carries `name`, `description` and `alwaysApply: false`, which is Cursor's **agent-fetched**
 class: the rule is pulled in when its description matches the task and costs nothing until then.
-
+Pinning every rule globally would consume context even on unrelated tasks.
 
 `.claude/rules/` is deliberately not exported. Those rules are scoped by `paths:` to this
 repository's own tree (`src/hooks/**`, `tests/**`, the manifests) and tell an agent how to build

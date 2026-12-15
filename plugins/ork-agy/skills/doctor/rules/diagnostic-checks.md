@@ -18,9 +18,9 @@ Detailed procedures for each health check category in `/ork:doctor`.
 
 **Correct:**
 ```
-✓ Skills: 35/35 valid (frontmatter, token budget, links)
+✓ Skills: <skills>/<skills> valid (frontmatter, token budget, links)
 ✗ Hooks: dist/pretool.mjs missing - run: cd src/hooks && npm run build
-✓ Agents: 30/30 valid
+✓ Agents: <agents>/<agents> valid
 ```
 
 ## 0. Installed Plugins Detection

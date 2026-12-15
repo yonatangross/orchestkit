@@ -31,31 +31,31 @@ Channel: alpha (v7.0.0-alpha.1)
 
 ```
 Installed Plugins: 1
-- ork: 35 skills, 30 agents, 9 hook entries
+- ork: <skills> skills, <agents> agents, <hooks> hook entries
 ```
 
 ## Skills Validation
 
 ```
-Skills: 35/35 valid
-- User-invocable: 28 commands
-- Reference skills: 7
+Skills: <skills>/<skills> valid
+- User-invocable: <commands> commands
+- Reference skills: <references>
 ```
 
 ## Agents Validation
 
 ```
-Agents: 30/30 valid
-- Models: 18 sonnet, 3 haiku, 4 opus, 5 inherit
+Agents: <agents>/<agents> valid
+- Models: <sonnet> sonnet, <haiku> haiku, <opus> opus, <inherit> inherit
 - All skill references valid
 ```
 
 ## Hook Health
 
 ```
-Hooks: 9/9 entries valid
-- Global: 8, Agent-scoped: 0, Skill-scoped: 1
-- Async hooks: 0
+Hooks: <hooks>/<hooks> entries valid
+- Global: <global>, Agent-scoped: <agent>, Skill-scoped: <skill>
+- Async hooks: <async>
 - Error Rate: 0.3%
 ```
 
@@ -70,8 +70,8 @@ Memory System: healthy
 
 ```
 Build System: in sync
-- Skills: 35 src/ = 35 plugins/
-- Agents: 30 src/ = 30 plugins/
+- Skills: <skills> src/ = <skills> plugins/
+- Agents: <agents> src/ = <agents> plugins/
 - Last build: 2 minutes ago
 ```
 

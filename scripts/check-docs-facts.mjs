@@ -38,7 +38,7 @@ import { readFileSync, readdirSync, existsSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { literalsInText } from './lib/count-literals.mjs';
+import { IGNORE_WITH_REASON, literalsInText } from './lib/count-literals.mjs';
 import { generatedBlock } from './stamp-whats-new.mjs';
 
 const require = createRequire(import.meta.url);
@@ -199,6 +199,7 @@ for (const rel of handWritten) {
   if (GOVERNED.includes(rel)) continue;
   const page = rel.slice(DOCS_REL.length + 1, -4);
   const remaining = [...(nonTotals[page] ?? [])];
+  delete nonTotals[page];
   const literals = literalsInText(read(rel));
   for (const l of literals) {
     if (l.kind === 'bare-marker') fail(`${rel}:${l.line}: docs-facts-ignore needs a reason`);
@@ -217,9 +218,11 @@ for (const rel of handWritten) {
     }
     if (l.value !== expected) fail(`${rel}:${l.line}: "${l.snippet}" disagrees with the tree (expected ${expected})`);
   }
+  for (const snippet of remaining) fail(`${rel}: unused pin "${snippet}" in nonTotals`);
   const n = literals.length;
   if (n) counts[rel] = n;
 }
+for (const page of Object.keys(nonTotals)) fail(`${page}: unused pins for missing or governed page`);
 if (UPDATE) {
   writeFileSync(path.join(ROOT, BASELINE_REL), `${JSON.stringify(counts, null, 2)}\n`);
   console.log(`check-docs-facts: wrote ${BASELINE_REL} (${Object.keys(counts).length} pages, ${Object.values(counts).reduce((a, b) => a + b, 0)} literals)`);
@@ -252,6 +255,29 @@ for (const rel of handWritten) {
   });
 }
 
+// The install command is the source of truth for the starter size.
+function checkStarter(rel, line, number) {
+  const patterns = [
+    /\bstarter(?: set of)? (\d+)\b(?=\s+(?:from|plus|skills?|as)\b|[.,\]]|$)/gi,
+    /^\| OpenCode \| (\d+) \|/gi,
+  ];
+  if (/skills\.sh/i.test(line)) patterns.push(/\bstart with (?:the )?(\d+)\b(?= below|,| skills?\b)/gi);
+  for (const pattern of patterns) {
+    for (const m of line.matchAll(pattern)) {
+      if (Number(m[1]) !== starter.size) fail(`${rel}:${number}: "${m[0]}" should use starter size ${starter.size}`);
+    }
+  }
+}
+for (const rel of [
+  'docs/site/lib/host-installs.ts',
+  'docs/site/components/setup-wizard.tsx',
+  ...handWritten,
+]) {
+  read(rel).split('\n').forEach((line, i) => {
+    if (!IGNORE_WITH_REASON.test(line)) checkStarter(rel, line, i + 1);
+  });
+}
+
 // ── 4. README stamped markers ─────────────────────────────────────────────────
 // Short marker names used before the facts module existed.
 const LEGACY = { 'hooks-global': 'hooks.global', 'hooks-agent': 'hooks.agent', 'hooks-skill': 'hooks.skill', invocable: 'skills.invocable', events: 'hooks.events' };
@@ -262,15 +288,19 @@ if (existsSync(path.join(ROOT, 'README.md'))) {
   const wrappers = cursorCount('commands', '.md');
   if (wrappers !== flat.commands) fail(`Cursor exports ${wrappers} wrappers for ${flat.commands} commands`);
   const claims = [
-    [/\b(\d+)\s+rules?\b|\b(\d+),\s*plugin `rules` key/gi, rules],
-    [/\b(\d+)\s+(?:generated )?(?:command )?wrappers?\b/gi, wrappers],
-    [/(?:\bstarter(?: set of)? |start with the |\| OpenCode \| )(\d+)\b/gi, starter.size],
+    [/(?<![\d.])\b(\d+)\s+rules?\b/gi, rules],
+    [/(?<![\d.])\b(\d+)\s+(?:generated )?(?:command )?wrappers?\b/gi, wrappers],
+    [/(?<![\d.])\b(\d+),\s*plugin `rules` key/gi, rules],
   ];
   read('README.md').split('\n').forEach((line, i) => {
-    if (inWhatsNew('README.md', i + 1)) return;
+    if (inWhatsNew('README.md', i + 1) || IGNORE_WITH_REASON.test(line)) return;
+    checkStarter('README.md', line, i + 1);
+    // Cursor occupies the third column of the host comparison table.
+    const cell = line.match(/^\| (?:Rules|Commands) \|[^|]*\|([^|]*)\|/i)?.[1];
+    const cursor = cell ?? (/\bCursor\b|plugin's `rules` key/i.test(line) ? line : '');
     for (const [pattern, expected] of claims) {
-      for (const m of line.matchAll(pattern)) {
-        if (Number(m[1] ?? m[2]) !== expected) fail(`README.md:${i + 1}: "${m[0]}" should use ${expected}`);
+      for (const m of cursor.matchAll(pattern)) {
+        if (Number(m[1]) !== expected) fail(`README.md:${i + 1}: "${m[0]}" should use ${expected}`);
       }
     }
     if (/^npx skills add yonatangross\/orchestkit\b/.test(line)) {

@@ -106,15 +106,15 @@ Show the status of hook execution across global, agent-scoped, and skill-scoped 
     },
     "global-hooks": {
       "type": "Card",
-      "props": { "title": "Global Hooks (8)" },
+      "props": { "title": "Global Hooks (<global>)" },
       "children": ["global-stats", "global-table"]
     },
     "global-stats": {
       "type": "StatGrid",
       "props": {
         "items": [
-          { "label": "Active", "value": "8", "color": "green" },
-          { "label": "Disabled", "value": "0", "color": "yellow" }
+          { "label": "Active", "value": "<active>", "color": "green" },
+          { "label": "Disabled", "value": "<disabled>", "color": "yellow" }
         ]
       }
     },
@@ -135,21 +135,21 @@ Show the status of hook execution across global, agent-scoped, and skill-scoped 
     },
     "agent-hooks": {
       "type": "Card",
-      "props": { "title": "Agent-Scoped Hooks (0)" },
+      "props": { "title": "Agent-Scoped Hooks (<agent>)" },
       "children": ["agent-badge"]
     },
     "agent-badge": {
       "type": "StatusBadge",
-      "props": { "label": "No agent hooks configured", "status": "success" }
+      "props": { "label": "<agent-status>", "status": "success" }
     },
     "skill-hooks": {
       "type": "Card",
-      "props": { "title": "Skill-Scoped Hooks (1)" },
+      "props": { "title": "Skill-Scoped Hooks (<skill>)" },
       "children": ["skill-badge"]
     },
     "skill-badge": {
       "type": "StatusBadge",
-      "props": { "label": "Skill hook healthy", "status": "success" }
+      "props": { "label": "<skill-status>", "status": "success" }
     }
   }
 }

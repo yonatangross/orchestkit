@@ -226,7 +226,7 @@ export function SetupWizard() {
 								<code className="font-mono text-[11px]">pi install</code>.
 								Muse, OpenCode, and Antigravity may add extra{" "}
 								<code className="font-mono text-[11px]">-s</code> flags
-								to the starter 12.
+								to the starter 8.
 								</p>
 								<div className="grid grid-cols-2 gap-3">
 									{STACK_HINTS.map((opt) => {

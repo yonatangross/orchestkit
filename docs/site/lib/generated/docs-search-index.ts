@@ -218,7 +218,7 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
   {
     "url": "/docs/getting-started/hosts",
     "title": "Hosts",
-    "description": "Pick a runtime. Claude Code and Cursor install the full ork plugin. Codex uses ork-codex. Pi uses pi install. Muse Code loads skills from .agents/skills. OpenCode and other skills.sh clients use the starter 12. Devin installs the plugin from git. Antigravity reads workspace .agents/skills."
+    "description": "Pick a runtime. Claude Code and Cursor install the full ork plugin. Codex uses ork-codex. Pi uses pi install. Muse Code loads skills from .agents/skills. OpenCode and other skills.sh clients use the starter 8. Devin installs the plugin from git. Antigravity reads workspace .agents/skills."
   },
   {
     "url": "/docs/getting-started",
