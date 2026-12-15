@@ -5,7 +5,7 @@
  * Minimal, PRECISE type declaration for the slice of jsdom used by
  * src/playground-exemplars.test.ts.
  *
- * jsdom ships no bundled types. The textbook fix is `npm i -D @types/jsdom`,
+ * jsdom ships no bundled types. The textbook fix is `bun add -d @types/jsdom`,
  * and that is the right move if this workspace grows more jsdom usage. It is
  * deliberately not done here:
  *

@@ -20,8 +20,8 @@ can be exercised in-process with supertest — see `__tests__/server.test.ts`.
 ## Install & test
 
 ```bash
-npm install     # express + @orchestkit/hook-contract (linked) + test deps
-npm test        # vitest + supertest against createApp()
+bun install --frozen-lockfile  # express + @orchestkit/hook-contract (linked) + test deps
+npm test                       # vitest + supertest against createApp()
 ```
 
 ## Run
