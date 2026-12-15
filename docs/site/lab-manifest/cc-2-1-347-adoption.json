@@ -1,0 +1,12 @@
+{
+  "slug": "cc-2-1-347-adoption",
+  "source": "docs/feat--cc-2-1-347-adoption/index.html",
+  "title": "Claude Code 2.1.347 adoption",
+  "description": "Compare the support window with the latest reviewed version and inspect local checks for skill arguments, headless errors and hook input.",
+  "tags": [
+    "claude-code",
+    "compatibility",
+    "hooks"
+  ],
+  "date": "2026-12-14"
+}

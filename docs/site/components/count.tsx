@@ -17,7 +17,7 @@ export function MinCC() {
 	return <>{SITE_FACTS.cc.floor}</>;
 }
 
-/** The newest Claude Code release OrchestKit has checked (shared/cc-support.json latest). */
+/** The newest Claude Code release OrchestKit has checked (shared/cc-support.json latest_known). */
 export function LatestCC() {
 	return <>{SITE_FACTS.cc.latest}</>;
 }
