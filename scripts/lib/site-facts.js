@@ -146,7 +146,7 @@ function computeFacts(root, { lenient = false } = {}) {
       shippedEvents: shipped ? Object.keys(shipped).length : null,
       byEvent,
     },
-    cc: { floor: cc.supported_floor, latest: cc.latest },
+    cc: { floor: cc.supported_floor, latest: cc.latest_known },
   };
 
   if (lenient) return facts;
