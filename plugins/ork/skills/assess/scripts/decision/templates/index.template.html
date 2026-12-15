@@ -331,7 +331,8 @@
     <table id="filing-table"></table>
     <template id="filing-row">
       <tr data-actionable>
-        <td><code></code></td><td><span></span> <button type="button" data-copy>Copy request</button></td>
+        <td><code></code></td><td><span></span> <button type="button" data-copy>Copy request</button>
+          <span class="sr-only" role="status" aria-live="polite"></span></td>
         <td class="composite"></td>
       </tr>
     </template>
@@ -749,6 +750,9 @@ function renderFiling(spec) {
     const request = row.querySelector("span");
     request.textContent = `To: project owner, please file ${i.id || ""} ${i.title || ""}`.trim();
     const button = row.querySelector("button");
+    const label = button.textContent;
+    const status = row.querySelector('[role="status"]');
+    let reset;
     button.addEventListener("click", async () => {
       try {
         await navigator.clipboard.writeText(request.textContent);
@@ -760,6 +764,12 @@ function renderFiling(spec) {
         getSelection().addRange(range);
         button.textContent = "Selected. Press Ctrl+C or Cmd+C";
       }
+      status.textContent = button.textContent;
+      clearTimeout(reset);
+      reset = setTimeout(() => {
+        button.textContent = label;
+        status.textContent = "";
+      }, 1800);
     });
     body.append(row);
   });

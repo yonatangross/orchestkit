@@ -587,6 +587,7 @@ document.getElementById("copyBtn").addEventListener("click", async event => {
     getSelection().addRange(range);
     button.textContent = "Selected. Press Ctrl+C or Cmd+C";
   }
+  document.getElementById("live").textContent = button.textContent;
   setTimeout(() => { button.textContent = label; }, 1800);
 });
 

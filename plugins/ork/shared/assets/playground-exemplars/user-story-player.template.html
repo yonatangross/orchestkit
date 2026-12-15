@@ -147,6 +147,7 @@
     *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
   }
   @media (max-width: 720px) { .arrow .ar { transform: rotate(90deg); } [dir="rtl"] .arrow .ar { transform: rotate(90deg) scaleX(-1); } }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 </style>
 </head>
 <body>
@@ -171,6 +172,7 @@
 
   <main class="panel stage" id="stage"></main>
 
+  <div class="sr-only" id="live" role="status" aria-live="polite"></div>
   <div class="panel promptbar" data-actionable>
     <div class="pt" id="promptOut"></div>
     <button class="copy" id="copyBtn" data-copy>📋 Copy prompt</button>
@@ -271,6 +273,7 @@ document.getElementById("copyBtn").addEventListener("click", async event => {
     getSelection().addRange(range);
     button.textContent = "Selected. Press Ctrl+C or Cmd+C";
   }
+  document.getElementById("live").textContent = button.textContent;
   setTimeout(() => { button.textContent = label; }, 1800);
 });
 

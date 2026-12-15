@@ -45,13 +45,11 @@ assess frontend/src/components/Dashboard
 
 ---
 
-## Decision mode
+## Text to paste or send
 
-For each request to paste or send text, show the complete, addressed text at the request.
-On HTML pages, mark that row `data-actionable` and put a `button[data-copy]` inside it.
-Use plain JS to call `navigator.clipboard.writeText`. If unavailable or denied, select
-the text for manual copying. Keep any copy-as-prompt footer as an extra.
-Example: `<div data-actionable><code>To: release reviewer, please check PR #42.</code> <button data-copy>Copy</button></div>`
+Follow `Read("../../shared/rules/copy-at-the-spot.md")` for addressed chat blocks and per-row copy buttons.
+
+## Decision mode
 
 When the first word of `$ARGUMENTS` is `decision`, skip the rating workflow below and build a decision playground instead: a scored side-by-side page for comparing options, with the stubs to log and file the choice. Subcommands: `new`, `from-brainstorm`, `validate`, `stubs`, `share`, `build`, `update`, `list`. Load `Read("references/decision-mode.md")` for the spec format, the rules and the files written, then run `python3 "${CLAUDE_SKILL_DIR}/scripts/decision/decision.py" <subcommand>`. The mode runs inline, and `jsonschema` must be installed (`pip install jsonschema`).
 

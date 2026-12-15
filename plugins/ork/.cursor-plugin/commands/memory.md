@@ -160,11 +160,7 @@ Mirrors `Yonatan-HQ/hq-ext-plugin#194` (audio_podcast) and orchestkit#1886 (post
 
 ## Text to paste or send
 
-For each request to paste or send text, show the complete, addressed text at the request.
-On HTML pages, mark that row `data-actionable` and put a `button[data-copy]` inside it.
-Use plain JS to call `navigator.clipboard.writeText`. If unavailable or denied, select
-the text for manual copying. Keep any copy-as-prompt footer as an extra.
-Example: `<div data-actionable><code>To: release reviewer, please check PR #42.</code> <button data-copy>Copy</button></div>`
+Follow `Read("../../shared/rules/copy-at-the-spot.md")` for addressed chat blocks and per-row copy buttons.
 
 ## Workflow
 
