@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What does this line run?</title>
+<style>
+body{margin:0;background:#101820;color:#f3f5ed;font:17px/1.55 system-ui}
+main{max-width:40rem;margin:auto;padding:10vh 6vw}
+small{color:#93ddca;letter-spacing:.12em}h1{font-size:clamp(1.8rem,5vw,2.6rem);line-height:1.15}
+select,pre{box-sizing:border-box;width:100%;padding:1rem;border-radius:.45rem}
+select{background:#203242;color:inherit;font:inherit;border:1px solid #7094a8}
+pre{background:#081119;color:#a8ebce;font:1rem/1.8 monospace;white-space:pre-wrap}
+</style>
+</head>
+<body>
+<main>
+<small>ORCHESTKIT / DESTRUCTIVE GUARD / #5688</small>
+<h1>What does this line run?</h1>
+<p>The guard walks a command and judges each program that the text shows. These are four fixed examples. Nothing runs here.</p>
+<label for="example">Choose a command</label>
+<select id="example"><option>Heredoc to a shell</option><option>Substitution</option><option>find -exec</option><option>Heredoc to a file</option></select>
+<section aria-live="polite"><pre id="walk"></pre><p id="note"></p></section>
+<p>Some valid Bash is more than the guard can read. If such a command also names a destructive program, for example an ordinary <code>rm -rf build</code>, the guard asks you first.</p>
+</main>
+<script>
+const samples = [
+  ["cat <<'EOF' | bash\nls docs\nEOF", ['cat', 'bash', 'ls docs'], 'cat prints the body and bash reads it as a script, so the guard judges ls docs too.'],
+  ['echo "today is $(date)"', ['date', 'echo "today is ..."'], 'The shell runs date first, even inside double quotes.'],
+  ['find docs -name "*.md" -exec wc -l {} +', ['find docs ...', 'wc -l (a path that find supplies)'], 'The guard judges the child command. The path is known only when find runs.'],
+  ["cat > notes.txt <<'EOF'\nls docs\nEOF", ['cat, writes notes.txt'], 'The body goes to a file. It is data here, so only cat is judged.']
+];
+const example = document.getElementById('example');
+function show() {
+  const [source, runs, note] = samples[example.selectedIndex];
+  document.getElementById('walk').textContent = source + '\n\njudged:\n' + runs.map((run, i) => `  ${i + 1}. ${run}`).join('\n');
+  document.getElementById('note').textContent = note;
+}
+example.addEventListener('change', show);
+show();
+</script>
+</body>
+</html>

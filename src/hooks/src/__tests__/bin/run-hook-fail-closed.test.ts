@@ -107,6 +107,19 @@ describe('a hook that is not a security hook, when it throws', () => {
   });
 });
 
+// The payload's event name does not decide whether a security verdict is printed.
+describe.each(['pretool/guards', 'skill/review-post-gate', 'elicitation/elicitation-guard'])('%s on any event name', (hook) => {
+  it.each(['PreToolUse', 'WorktreeCreate', 'WorktreeRemove', 'PreCompact', 'Stop', 'Other', '', 5, null, undefined])('prints its block for %j', (hook_event_name) => {
+    const block = hook.startsWith('elicitation/')
+      ? { continue: true, decision: 'block', reason: 'no' }
+      : { continue: true, hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'deny', permissionDecisionReason: 'no' } };
+    writeFileSync(join(dir, 'pretool.mjs'), `export const hooks = { "${hook}": () => (${JSON.stringify(block)}) };\n`);
+    const r = run(hook, JSON.stringify({ ...JSON.parse(PAYLOAD), hook_event_name }));
+    expect(r.code).toBe(0);
+    expect(JSON.parse(r.stdout)).toEqual(block);
+  });
+});
+
 // A hook can throw anything. A null or a string has no .message, and reading it threw inside
 // the handler, so the process exited 1 with no output. It must still answer the envelope.
 describe.each([

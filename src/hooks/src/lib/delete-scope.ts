@@ -37,14 +37,48 @@ export function deleteRoots(launchDir: string, cwd: string, added: string[]): st
   return roots.map((r) => resolve(r)).filter((r) => r !== resolve(homedir()) && r !== sep);
 }
 
-/** Real path of the nearest existing ancestor plus the rest. */
-function real(path: string): string {
-  try {
-    return realpathSync(path);
-  } catch {
-    const up = dirname(path);
-    return up === path ? path : join(real(up), basename(path));
+/**
+ * What resolving paths may cost. `step` runs before each file system call, so a caller can count it and stop.
+ * `cache` holds paths already resolved for this command, missing ancestors included.
+ */
+export interface PathProbe {
+  cache: Map<string, string>;
+  step: () => void;
+}
+const CACHED = 4096;
+export const pathProbe = (step: () => void = () => {}): PathProbe => ({ cache: new Map(), step });
+
+/** Real path of the nearest existing ancestor plus the rest. A loop, so a deep path cannot exhaust the stack. */
+function real(path: string, probe: PathProbe): string {
+  // Past PATH_MAX no part exists: resolve the part that can, then add the rest.
+  if (path.length > 4096) {
+    const cut = Math.max(path.lastIndexOf('/', 4096), 0);
+    return join(real(path.slice(0, cut) || '/', probe), path.slice(cut + 1));
   }
+  const missing: string[] = [];
+  let dir = path;
+  let found = probe.cache.get(dir);
+  while (found === undefined) {
+    probe.step();
+    try {
+      found = realpathSync(dir);
+    } catch {
+      const up = dirname(dir);
+      if (up === dir) found = dir;
+      else {
+        missing.push(dir);
+        dir = up;
+        found = probe.cache.get(dir);
+      }
+    }
+  }
+  if (probe.cache.size < CACHED) probe.cache.set(dir, found);
+  // Each missing level resolves to its parent's real path plus its own name.
+  for (let i = missing.length - 1; i >= 0; i--) {
+    found = join(found, basename(missing[i]));
+    if (probe.cache.size < CACHED) probe.cache.set(missing[i], found);
+  }
+  return found;
 }
 
 /** A shell word as an absolute path, or null when it cannot be known. */
@@ -68,8 +102,8 @@ export function resolveTarget(word: string, cwd: string | null): string | null {
 
 const inside = (path: string, root: string): boolean => path.startsWith(root.endsWith(sep) ? root : root + sep);
 
-export function isDisposableOrInside(target: string, roots: string[]): boolean {
-  const path = real(target);
-  const allowed = [...roots, tmpdir(), '/tmp', '/var/tmp'].map((r) => real(resolve(r)));
+export function isDisposableOrInside(target: string, roots: string[], probe: PathProbe = pathProbe()): boolean {
+  const path = real(target, probe);
+  const allowed = [...roots, tmpdir(), '/tmp', '/var/tmp'].map((r) => real(resolve(r), probe));
   return allowed.some((root) => inside(path, root));
 }

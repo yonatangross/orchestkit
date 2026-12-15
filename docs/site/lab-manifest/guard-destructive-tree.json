@@ -1,0 +1,8 @@
+{
+  "slug": "guard-destructive-tree",
+  "source": "docs/feat--guard-destructive-tree/index.html",
+  "title": "What does this line run?",
+  "description": "See which programs the destructive command guard judges in one shell line.",
+  "tags": ["hooks", "bash", "guards"],
+  "date": "2026-12-15"
+}
