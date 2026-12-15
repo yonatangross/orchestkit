@@ -94,7 +94,7 @@ const COPY = [
   'bin/count-hooks.sh', 'src/agents', 'src/skills', 'src/hooks/hooks.json', 'manifests/ork.json',
   'shared/cc-support.json', 'package.json', 'plugins/ork/hooks/hooks.json',
   'plugins/ork/.cursor-plugin', 'docs/site/lib/host-installs.ts',
-  'docs/site/components/setup-wizard.tsx',
+  'docs/site/components/setup-wizard.tsx', 'docs/site/lib/host-support.ts',
   'docs/site/content/docs', 'docs/site/lib/generated/site-facts.ts', 'README.md',
   'configs/docs-facts-baseline.json', '.claude-plugin/marketplace.json', 'CHANGELOG.md',
 ];
@@ -128,10 +128,13 @@ try {
   const starter = readme.match(/\| OpenCode \| (\d+) \|/)[1];
   for (const [label, value, claim] of [
     ['rules', rules, 'Cursor exports N rules under the plugin key'],
+    ['OrchestKit rules', rules, 'OrchestKit ships N rules for Cursor.'],
     ['rules table', rules, '| Rules | repo convention | N, plugin `rules` key |'],
     ['wrappers', flatNow.commands, 'Cursor exports N wrappers'],
     ['wrappers table', flatNow.commands, '| Commands | Claude Code | N wrappers |'],
     ['starter heading', starter, 'Starter N from measured installs'],
+    ['starter before parentheses', starter, 'A starter set of N (skills.sh).'],
+    ['starter inside parentheses', starter, 'OpenCode (a starter set of N).'],
     ['starter prose', starter, 'For skills.sh, start with the N below'],
     ['OpenCode', starter, '| OpenCode | N | none | none | skills.sh |'],
   ]) {
@@ -149,6 +152,7 @@ try {
     'CC 2.1.78 rules changed the matcher.',
     'Cursor 2.1.78 rules changed the matcher.',
     'OWASP covers 10 rules of thumb.',
+    'Cursor docs: 5 rules of thumb for prompts.',
     'Devin loaded 14 rules on 2026-11-22. <!-- docs-facts-ignore: dated measurement -->',
     'Cursor loaded 99 wrappers. <!-- docs-facts-ignore: dated measurement -->',
     'Start with the 3 commands below.',
@@ -160,6 +164,14 @@ try {
   writeFileSync(at('README.md'), readme + '\nCursor had 99 wrappers. <!-- docs-facts-ignore -->\n');
   expectGate('bare Cursor exemption fails', 1, 'needs a reason');
   writeFileSync(at('README.md'), readme);
+
+  const support = 'docs/site/lib/host-support.ts';
+  const originalSupport = readFileSync(at(support), 'utf8');
+  for (const n of [starter, '99']) {
+    writeFileSync(at(support), `const gets = "Agent Skills through skills.sh (a starter set of ${n})";\n`);
+    expectGate(`host support starter size ${n}`, n === starter ? 0 : 1, n === starter ? null : support);
+  }
+  writeFileSync(at(support), originalSupport);
 
   for (const rel of [
     'docs/site/content/docs/getting-started/hosts.mdx',

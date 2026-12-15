@@ -258,7 +258,7 @@ for (const rel of handWritten) {
 // The install command is the source of truth for the starter size.
 function checkStarter(rel, line, number) {
   const patterns = [
-    /\bstarter(?: set of)? (\d+)\b(?=\s+(?:from|plus|skills?|as)\b|[.,\]]|$)/gi,
+    /\bstarter(?: set of)? (\d+)\b(?=\s+(?:from|plus|skills?|as)\b|\s*[()]|[.,\]]|$)/gi,
     /^\| OpenCode \| (\d+) \|/gi,
   ];
   if (/skills\.sh/i.test(line)) patterns.push(/\bstart with (?:the )?(\d+)\b(?= below|,| skills?\b)/gi);
@@ -270,6 +270,7 @@ function checkStarter(rel, line, number) {
 }
 for (const rel of [
   'docs/site/lib/host-installs.ts',
+  'docs/site/lib/host-support.ts',
   'docs/site/components/setup-wizard.tsx',
   ...handWritten,
 ]) {
@@ -287,17 +288,19 @@ if (existsSync(path.join(ROOT, 'README.md'))) {
   const rules = cursorCount('rules', '.mdc');
   const wrappers = cursorCount('commands', '.md');
   if (wrappers !== flat.commands) fail(`Cursor exports ${wrappers} wrappers for ${flat.commands} commands`);
-  const claims = [
+  const ruleClaims = [
     [/(?<![\d.])\b(\d+)\s+rules?\b/gi, rules],
-    [/(?<![\d.])\b(\d+)\s+(?:generated )?(?:command )?wrappers?\b/gi, wrappers],
     [/(?<![\d.])\b(\d+),\s*plugin `rules` key/gi, rules],
   ];
+  const wrapperClaim = [/(?<![\d.])\b(\d+)\s+(?:generated )?(?:command )?wrappers?\b/gi, wrappers];
   read('README.md').split('\n').forEach((line, i) => {
     if (inWhatsNew('README.md', i + 1) || IGNORE_WITH_REASON.test(line)) return;
     checkStarter('README.md', line, i + 1);
     // Cursor occupies the third column of the host comparison table.
     const cell = line.match(/^\| (?:Rules|Commands) \|[^|]*\|([^|]*)\|/i)?.[1];
     const cursor = cell ?? (/\bCursor\b|plugin's `rules` key/i.test(line) ? line : '');
+    const exported = cell !== undefined || /\b(?:orchestkit|ork|exports?|ships?)\b|\.mdc\b|plugin's `rules` key/i.test(cursor);
+    const claims = exported ? [...ruleClaims, wrapperClaim] : [wrapperClaim];
     for (const [pattern, expected] of claims) {
       for (const m of cursor.matchAll(pattern)) {
         if (Number(m[1]) !== expected) fail(`README.md:${i + 1}: "${m[0]}" should use ${expected}`);
