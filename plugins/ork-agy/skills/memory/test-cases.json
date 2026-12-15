@@ -9,7 +9,7 @@
       "expectedBehavior": [
         "Claude runs scripts/native-memory.mjs search with query 'pagination'",
         "Returns matching memory files with name, type, category and description",
-        "Calls no MCP tool unless a memory MCP server is configured, and then labels graph rows [GRAPH]"
+        "Returns file results without calling MCP, even when the worktree has no graph tools"
       ]
     },
     {
@@ -29,7 +29,7 @@
       "expectedBehavior": [
         "Claude invokes the memory skill with the remember verb",
         "Runs scripts/native-memory.mjs remember, which writes one project memory file and one MEMORY.md index line",
-        "Does not call mcp__memory__create_entities and does not treat the request as a search or a consolidation"
+        "Confirms the file path, type and index line. Does not claim a graph write or call mcp__memory__create_entities"
       ]
     },
     {

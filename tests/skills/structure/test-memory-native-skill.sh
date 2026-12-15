@@ -13,6 +13,9 @@ check() { if eval "$2"; then echo "PASS: $1"; else echo "FAIL: $1"; fail=$((fail
 fm() { awk '/^---$/{n++; next} n==1{print} n>=2{exit}' "$SKILL"; }
 
 check "script exists" '[ -f "$SCRIPT" ]'
+check "remember and search have no required memory server metadata" '! fm | grep -Eq "^[[:space:]]*mcp-server:[[:space:]]*memory"'
+check "remember workflow and confirmations need no graph tools" '! { sed -n "/^## Verb: remember/,/^## Graph/p" "$SKILL"; cat "$ROOT"/src/skills/memory/references/{examples,confirmation-templates}.md; } | grep -Ei "mcp__memory__|stored in knowledge graph|created entity"'
+check "search runs without graph tools" '! sed -n "/^## .*search.*Search Memory Files/,/^## .*load/p" "$ROOT/src/skills/memory/references/memory-commands.md" | grep -E "mcp__memory__"'
 check "remember step calls the script" 'grep -q "native-memory.mjs remember" "$SKILL"'
 check "search, load, history and status call the script" 'for v in search load history status; do grep -q "native-memory.mjs $v" "$ROOT/src/skills/memory/references/memory-commands.md" || exit 1; done'
 check "compatibility line says no MCP server is needed" 'fm | grep -E "^compatibility:" | grep -q "need no MCP server"'

@@ -260,7 +260,8 @@ bun_lock_scan() {
     # have put it there. A new 0700 directory, a verified download, removed after.
     dest="$(mktemp -d "${RUNNER_TEMP:-${TMPDIR:-/tmp}}/osv-scanner-bin.XXXXXX")" || return 2
     chmod 700 "$dest" || { rm -rf "$dest"; return 2; }
-    if ! bash "$PROJECT_ROOT/.github/scripts/install-osv-scanner.sh" "$dest"; then
+    # This directory is deleted after the scan. Keep it off later Actions steps' PATH.
+    if ! GITHUB_PATH='' bash "$PROJECT_ROOT/.github/scripts/install-osv-scanner.sh" "$dest"; then
       rm -rf "$dest"
       return 2
     fi

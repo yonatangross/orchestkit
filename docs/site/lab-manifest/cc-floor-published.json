@@ -1,0 +1,12 @@
+{
+  "slug": "cc-floor-published",
+  "source": "docs/fix--cc-floor-published-2.1.345/cc-floor-published.html",
+  "title": "Claude Code support window",
+  "description": "Explore why the missing 2.1.344 patch moves the installable Claude Code floor to 2.1.345.",
+  "tags": [
+    "claude-code",
+    "compatibility",
+    "cc-support-floor"
+  ],
+  "date": "2026-12-15"
+}

@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Claude Code support window | OrchestKit</title>
+<style>
+  body { font: 1rem/1.55 system-ui, sans-serif; margin: auto; max-width: 46rem; padding: 2rem 5%; background: #10171c; color: #edf4f6; }
+  h1 { font-size: clamp(1.65rem, 5vw, 2.5rem); line-height: 1.2; margin: .3em 0; }
+  h2 { margin: 2rem 0 0; font-size: 1.2rem; }
+  small, dt { color: #b2c6cb; }
+  dl { background: #1a282f; display: flex; flex-wrap: wrap; gap: 1rem 3rem; padding: 1.25rem; border-radius: .75rem; }
+  dd { font: 1.5rem/1.6 ui-monospace, monospace; margin: 0; }
+  strong, details[open] summary { color: #96e8cf; }
+  s { color: #ffbc94; }
+  details { border-top: 1px solid #3c505b; }
+  summary { cursor: pointer; padding: .85rem 0; font-weight: 600; }
+  details p { margin: 0 0 1rem; }
+</style>
+</head>
+<body>
+<main>
+<small>OrchestKit / Compatibility</small>
+<h1>Claude Code support window</h1>
+<p>Subtract three patch numbers from the latest release. If that patch is missing from npm, move forward to the first published patch in the window.</p>
+<dl>
+  <div><dt>Latest</dt><dd>2.1.347</dd></div>
+  <div><dt>Calculated minimum</dt><dd><s>2.1.344</s></dd></div>
+  <div><dt>Published floor</dt><dd><strong>2.1.345</strong></dd></div>
+</dl>
+<p>npm never published 2.1.344. It still counts as one of the four slots, leaving three installable releases.</p>
+<h2>Published patches on npm</h2>
+<p>Open a patch to see how it fits the window.</p>
+<details><summary>2.1.341</summary><p>Outside the window. Counting back three published releases would incorrectly include this patch.</p></details>
+<details open><summary>2.1.345</summary><p>The first published patch above 2.1.344. This is the minimum version to install in CI.</p></details>
+<details><summary>2.1.346</summary><p>Supported. An earlier published patch already meets the minimum.</p></details>
+<details><summary>2.1.347</summary><p>The latest release sets the upper bound. Subtracting four gives the drop_after boundary of 2.1.343.</p></details>
+</main>
+</body>
+</html>

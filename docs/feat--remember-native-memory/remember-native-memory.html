@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Where a decision goes | OrchestKit Lab</title>
+<style>
+body{margin:0;background:#f7f5ee;color:#182f31;font:17px/1.55 system-ui}
+main{max-width:940px;margin:7vh auto;padding:0 5%}h1{font:normal clamp(2.4rem,6vw,4.5rem)/1.05 Georgia;margin:.4em 0}
+small,h2{font:bold .82rem monospace;letter-spacing:.1em;text-transform:uppercase}
+label{display:block;padding:1rem 0;cursor:pointer}input{accent-color:#126457;width:1.2em;height:1.2em}
+section{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:1rem}
+article{padding:1.5rem;background:#ede5da;border-top:4px solid #994b23}
+article+article{background:#d9eee6;border-color:#126457}code{overflow-wrap:anywhere}
+strong{display:block;margin:1em 0;font-size:1.25rem}footer{margin:2em 0;font-size:.9rem}
+</style>
+<main>
+<small>OrchestKit Lab / Memory</small>
+<h1>Where a decision goes</h1>
+<p><code>/ork:memory remember Use cursors for list endpoints</code></p>
+<label><input type="checkbox" id="graph"> Graph tools are available in this worktree</label>
+<section>
+<article aria-live="polite">
+<h2>Before / <code>/ork:remember</code></h2>
+<strong id="result">No graph write</strong>
+<p id="reason">The graph tool is missing. A later session cannot recall this decision from the graph.</p>
+</article>
+<article>
+<h2>After / Native memory</h2>
+<strong>One fact, one index entry</strong>
+<code>memory/project_cursor-pagination.md</code>
+<p>Use cursors for list endpoints</p>
+<code>memory/MEMORY.md</code>
+<p><code>- [Cursor pagination](project_cursor-pagination.md) · Use cursors for list endpoints</code></p>
+</article>
+</section>
+<p>Recall the file with <code>/ork:memory search pagination</code>.</p>
+<footer>This simulation writes nothing. The former remember command now lives under <code>/ork:memory</code>. Existing graph data stays in place.</footer>
+</main>
+<script>
+const toggle = document.querySelector('#graph')
+const title = document.querySelector('#result')
+const detail = document.querySelector('#reason')
+const initial = [title.textContent, detail.textContent]
+function render() {
+  title.textContent = toggle.checked ? 'Saved to the graph' : initial[0]
+  detail.textContent = toggle.checked ? 'The graph holds the decision. Recall depends on access to that server.' : initial[1]
+}
+toggle.addEventListener('change', render)
+render()
+</script>
+</html>
