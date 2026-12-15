@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agent Browser | December pin update</title>
+<style>
+body { margin: 12vh auto; padding: 0 5%; max-width: 42rem; background: #101920; color: #eff6f9; font: 1rem/1.6 system-ui,sans-serif }
+header, summary, td:last-child { color: #77e4bd }
+header { font-size: .8rem; letter-spacing: .12em; text-transform: uppercase }
+h1 { margin: .3em 0 .8em; font-size: clamp(2rem,7vw,3.5rem); line-height: 1.1 }
+table { border-collapse: collapse; width: 100%; text-align: left }
+th, td { padding: .9em 0; border-bottom: 1px solid #44545e }
+thead, td { color: #bdcbd3 }
+tbody { font: clamp(.85rem,3vw,1.1rem) monospace }
+details { margin-top: 1.6rem }
+summary { cursor: pointer; width: fit-content }
+</style>
+<main>
+<header>15 Dec 2026 · 2 skill pins</header>
+<h1>Agent Browser</h1>
+<table aria-label="Agent Browser version by skill">
+<thead><tr><th>Skill</th><th>Previous</th><th>New</th></tr></thead>
+<tbody>
+<tr><th scope="row">browser-tools</th><td>0.45.0</td><td>0.45.1</td></tr>
+<tr><th scope="row">expect</th><td>0.45.0</td><td>0.45.1</td></tr>
+</tbody>
+</table>
+<details>
+<summary>What was tested?</summary>
+<p>The registry check compares each pin with the latest npm release.
+The expect skill records 0.38.1 as the last version exercised in a browser.
+This update leaves its minimum version at 0.31.1.</p>
+</details>
+</main>
+</html>

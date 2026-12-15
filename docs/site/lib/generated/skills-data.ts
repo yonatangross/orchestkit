@@ -302,7 +302,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "browser-tools",
     "description": "Safety rules over the upstream agent-browser skill: scraping ethics, auth, request pacing, local URLs. Use for browser automation.",
     "version": "6.1.0",
-    "sha256": "e73d1749df9a15786dc170cc281991972209cc45f2bda401a03ed808649f01e7",
+    "sha256": "2e1eea6376f9fb039f81a32534f0ec309b1aa9c4c6e5d5e3f497507b4d7de6fb",
     "author": "OrchestKit",
     "tags": [
       "browser",
@@ -1000,7 +1000,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "expect",
     "description": "Diff-aware browser testing: maps the git diff to affected pages, plans and runs targeted checks via agent-browser. Use when testing UI changes before merge. Not for writing tests (use cover), grading a suite (use verify) or unit tests.",
     "version": "1.2.0",
-    "sha256": "feb2630728902d68a278eb238abfab78630f1e3b2f4148b4f780447dae6bfd12",
+    "sha256": "073b01d36d61b02de5c67de055798b8f20342729312724b7f2332365645fe7f0",
     "author": "OrchestKit",
     "tags": [
       "testing",
