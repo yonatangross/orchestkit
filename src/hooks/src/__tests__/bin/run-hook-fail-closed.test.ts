@@ -113,7 +113,7 @@ describe.each(['pretool/guards', 'skill/review-post-gate', 'elicitation/elicitat
     const block = hook.startsWith('elicitation/')
       ? { continue: true, decision: 'block', reason: 'no' }
       : { continue: true, hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'deny', permissionDecisionReason: 'no' } };
-    writeFileSync(join(dir, 'pretool.mjs'), `export const hooks = { "${hook}": () => (${JSON.stringify(block)}) };\n`);
+    writeFileSync(join(dir, 'pretool.mjs'), `export const hooks = { ${JSON.stringify(hook)}: () => (${JSON.stringify(block)}) };\n`);
     const r = run(hook, JSON.stringify({ ...JSON.parse(PAYLOAD), hook_event_name }));
     expect(r.code).toBe(0);
     expect(JSON.parse(r.stdout)).toEqual(block);
