@@ -1315,7 +1315,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "memory",
     "description": "Memory in five verbs: remember (store a decision or pattern), search (search, load, history, viz, status), dream (consolidate stale memory files), handoff (add a note to the automatic session handoff) and resume (check that handoff against live state). Use when storing, finding, cleaning up or resuming.",
     "version": "3.0.0",
-    "sha256": "e9f7e0ad52f42cfa429aa5aa587d495ec2b1ddfecd076f82ade5537580ea8b6d",
+    "sha256": "5874cfffffb9e7f1ef772c0a5abc0e241959731ace21b288baed647167d788b7",
     "author": "OrchestKit",
     "tags": [
       "memory",

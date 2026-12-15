@@ -1,0 +1,8 @@
+{
+  "slug": "remember-native-memory",
+  "source": "docs/feat--remember-native-memory/remember-native-memory.html",
+  "title": "Where a decision goes",
+  "description": "Toggle graph access in a worktree to compare the former remember command with a native memory file and its index entry.",
+  "tags": ["memory", "skills", "worktrees"],
+  "date": "2026-12-15"
+}
