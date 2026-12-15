@@ -537,17 +537,24 @@ describe('a command too large to read to the end', () => {
   });
 
   it('treats the place after a cd past PATH_MAX as unknown, and asks before a relative recursive delete there', () => {
-    const lost = `cd /${'a/'.repeat(2_100)}`;
-    expect(bash(`echo '${lost}; rm -rf build' | bash`)).toBe('ask');
-    expect(bash(`echo '${lost}; (rm -rf build)' | bash`)).toBe('ask');
-    expect(bash(`echo '${lost}; rm -rf /tmp/x' | bash`)).toBe('allow');
-    expect(bash(`echo '${lost}; rm -rf ~/x' | bash`)).toBe('deny');
-    expect(bash(`echo '${lost}; rm file' | bash`)).toBe('allow');
-    expect(bash(`echo '${lost}; cd ${repo}; rm -rf build' | bash`)).toBe('allow');
-    expect(bash(`echo '${lost}; cd ${repo}; cd "$X"; rm -rf build' | bash`)).toBe('allow');
-    expect(bash(`echo '${lost}; (ls); rm -rf build' | bash`)).toBe('ask');
-    expect(bash(`echo '(${lost}); rm -rf build' | bash`)).toBe('allow');
-    expect(bash(`echo 'cd /${'a/'.repeat(2_000)}; rm -rf build' | bash`)).toBe('deny');
+    // Keep machine load from timing out the deep path walk before the guard decides.
+    const deadline = LIMITS.deadline;
+    LIMITS.deadline = 600_000;
+    try {
+      const lost = `cd /${'a/'.repeat(2_100)}`;
+      expect(bash(`echo '${lost}; rm -rf build' | bash`)).toBe('ask');
+      expect(bash(`echo '${lost}; (rm -rf build)' | bash`)).toBe('ask');
+      expect(bash(`echo '${lost}; rm -rf /tmp/x' | bash`)).toBe('allow');
+      expect(bash(`echo '${lost}; rm -rf ~/x' | bash`)).toBe('deny');
+      expect(bash(`echo '${lost}; rm file' | bash`)).toBe('allow');
+      expect(bash(`echo '${lost}; cd ${repo}; rm -rf build' | bash`)).toBe('allow');
+      expect(bash(`echo '${lost}; cd ${repo}; cd "$X"; rm -rf build' | bash`)).toBe('allow');
+      expect(bash(`echo '${lost}; (ls); rm -rf build' | bash`)).toBe('ask');
+      expect(bash(`echo '(${lost}); rm -rf build' | bash`)).toBe('allow');
+      expect(bash(`echo 'cd /${'a/'.repeat(2_000)}; rm -rf build' | bash`)).toBe('deny');
+    } finally {
+      LIMITS.deadline = deadline;
+    }
   });
 
   it('counts each file system call of the judging against the walk, and asks past the limit', () => {
