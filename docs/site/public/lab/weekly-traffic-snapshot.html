@@ -52,7 +52,7 @@
   .day .v { font:700 14px ui-monospace,Menlo,monospace; color:var(--fg); margin-top:3px; }
   .day .u { font:11px ui-monospace,Menlo,monospace; color:var(--dim); }
 </style>
-<!-- ork-lab-head:start --><meta property="og:type" content="website"><meta property="og:site_name" content="OrchestKit"><meta property="og:title" content="The Week That Outlives the 14-Day Window"><meta property="og:description" content="GitHub keeps repository traffic in a rolling 14-day window and then the numbers are gone. OrchestKit #4071 adds a Monday 06:00 UTC workflow that folds the previous full week into one JSONL row and opens a PR carrying it to docs/traffic/snapshots.jsonl, fail-closed: any failed endpoint read or an empty measurement week writes nothing, so an absent week means a failed run, never a zero row. Flip endpoint failures on and watch the run refuse; pick any of the 36 public skills and read its exact credit line; browse the drafts-only seeding list."><meta property="og:url" content="https://orchestkit.dev/lab/weekly-traffic-snapshot.html"><meta property="og:image" content="https://orchestkit.dev/opengraph-image"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="The Week That Outlives the 14-Day Window"><meta name="twitter:description" content="GitHub keeps repository traffic in a rolling 14-day window and then the numbers are gone. OrchestKit #4071 adds a Monday 06:00 UTC workflow that folds the previous full week into one JSONL row and opens a PR carrying it to docs/traffic/snapshots.jsonl, fail-closed: any failed endpoint read or an empty measurement week writes nothing, so an absent week means a failed run, never a zero row. Flip endpoint failures on and watch the run refuse; pick any of the 36 public skills and read its exact credit line; browse the drafts-only seeding list."><meta name="twitter:image" content="https://orchestkit.dev/opengraph-image"><!-- ork-lab-head:end --></head>
+<!-- ork-lab-head:start --><meta property="og:type" content="website"><meta property="og:site_name" content="OrchestKit"><meta property="og:title" content="The Week That Outlives the 14-Day Window"><meta property="og:description" content="GitHub keeps repository traffic in a rolling 14-day window and then the numbers are gone. OrchestKit #4071 adds a Monday 06:00 UTC workflow that folds the previous full week into one JSONL row and opens a PR carrying it to docs/traffic/snapshots.jsonl, fail-closed: any failed endpoint read or an empty measurement week writes nothing, so an absent week means a failed run, never a zero row. Flip endpoint failures on and watch the run refuse; pick a listed public skill and read its exact credit line; browse the drafts-only seeding list."><meta property="og:url" content="https://orchestkit.dev/lab/weekly-traffic-snapshot.html"><meta property="og:image" content="https://orchestkit.dev/opengraph-image"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="The Week That Outlives the 14-Day Window"><meta name="twitter:description" content="GitHub keeps repository traffic in a rolling 14-day window and then the numbers are gone. OrchestKit #4071 adds a Monday 06:00 UTC workflow that folds the previous full week into one JSONL row and opens a PR carrying it to docs/traffic/snapshots.jsonl, fail-closed: any failed endpoint read or an empty measurement week writes nothing, so an absent week means a failed run, never a zero row. Flip endpoint failures on and watch the run refuse; pick a listed public skill and read its exact credit line; browse the drafts-only seeding list."><meta name="twitter:image" content="https://orchestkit.dev/opengraph-image"><!-- ork-lab-head:end --></head>
 <body>
 <main>
   <h1>The week that outlives the 14-day window</h1>
@@ -97,7 +97,7 @@
   <h2>The credit line policy</h2>
   <p>External mentions carry one exact line, word for word, every time, so attribution stays clean in referrer data. The kit line:</p>
   <div class="quote">OrchestKit is a Claude Code plugin: reusable skills, specialist agents, and lifecycle hooks, packaged as one installable plugin. https://github.com/yonatangross/orchestkit</div>
-  <p>The per-skill table has exactly one line for each of the 36 user-invocable public skills. Pick one:</p>
+  <p>The per-skill table has exactly one line for each of the listed public skills. Pick one:</p>
   <div class="panel">
     <div class="opts"><select id="skillpick" aria-label="pick a public skill"></select></div>
     <pre id="skillline"></pre>
@@ -185,8 +185,8 @@
       verdict();
     });
   });
-  // credit line picker: the 36 user-invocable public skills, exact table order
-  var skills=["assess","audit-activation","auto","brainstorm","ci-debug","ci-sentinel","commit","component-search","cover","create-pr","design-context-extract","design-import","design-ship","design-stylecards","design-to-code","dev","doctor","dream","expect","explore","fix-issue","glyph","help","implement","memory","page-serve","prd-to-goal","release-sync","remember","review-pr","setup","swarm-migrate","telemetry-inspect","verify","visualize-plan","write-prd"];
+  // credit line picker: the listed public skills, exact table order
+  var skills=["assess","audit-activation","auto","brainstorm","ci-debug","ci-sentinel","commit","component-search","cover","create-pr","design-stylecards","design-to-code","dev","doctor","expect","fix-issue","glyph","help","implement","memory","page-serve","remember","review-pr","setup","verify","visualize-plan","write-prd"];
   var sel=document.getElementById("skillpick"), out=document.getElementById("skillline");
   skills.forEach(function(s){
     var o=document.createElement("option"); o.value=s; o.textContent="/ork:"+s; sel.appendChild(o);

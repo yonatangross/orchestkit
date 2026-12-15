@@ -39,6 +39,14 @@ function redirectFor(path: string): { to: string; permanent: boolean | undefined
 	return null;
 }
 
+it.each(["design-import", "design-ship"])("redirects the retired %s page to design-to-code", (slug) => {
+	expect(redirectFor(`${SKILLS}/${slug}`)).toEqual({
+		to: `${SKILLS}/design-to-code`,
+		permanent: true,
+	});
+	expect(existsSync(join(CONTENT, "design-to-code.mdx"))).toBe(true);
+});
+
 describe("review-pr is a folder again: its sub-URLs are real pages", () => {
 	it.each(["references", "rules"])(`${SKILLS}/review-pr/%s does not redirect`, (sub) => {
 		expect(redirectFor(`${SKILLS}/review-pr/${sub}`)).toBeNull();

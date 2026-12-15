@@ -8,14 +8,11 @@
 //   - a .zip          ("Download as .zip" in the design's Export menu)
 //   - a single .html  ("Export as standalone HTML")
 //   - a folder        (an export that was already unpacked)
-//   - a .tar.gz       (the handoff bundle of the standalone claude.ai/design
-//                      site; that site closes on 2026-12-14, remove this
-//                      branch after that date)
 //
 // The archive layout is not documented by Anthropic, so nothing here assumes
 // one: the script reports what it finds and the caller decides.
 //
-// Archives are untrusted input. Both readers below are written in plain Node
+// Archives are untrusted input. The ZIP reader is written in plain Node
 // so every byte lands only under the output folder: entry names that are
 // absolute, contain "..", a backslash or a drive letter are refused, links are
 // refused, and size and count are capped before and during extraction.
@@ -32,7 +29,7 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { gunzipSync, inflateRawSync } from 'node:zlib';
+import { inflateRawSync } from 'node:zlib';
 
 const MAX_ENTRIES = 2000;
 const MAX_TOTAL_BYTES = 200 * 1024 * 1024;
@@ -176,54 +173,6 @@ function extractZip(buf, root) {
   for (const d of decoded) writeInside(root, d.name, d.data);
 }
 
-// ─── tar.gz reader (standalone-site handoff bundle, until 2026-12-14) ───
-function extractTarGz(buf, root) {
-  let tar;
-  try {
-    tar = gunzipSync(buf, { maxOutputLength: MAX_TOTAL_BYTES });
-  } catch {
-    throw new Refused('not a readable .tar.gz, or larger than the 200 MB limit');
-  }
-  const text = (from, len) => tar.toString('utf8', from, from + len).replace(/\0.*$/s, '');
-  let p = 0;
-  let nextName = null;
-  const entries = [];
-  while (p + 512 <= tar.length) {
-    const header = tar.subarray(p, p + 512);
-    if (header.every((b) => b === 0)) break;
-    const size = parseInt(text(p + 124, 12).trim() || '0', 8);
-    const type = String.fromCharCode(header[156] || 48);
-    const prefix = text(p + 345, 155);
-    const rawName = nextName ?? (prefix ? `${prefix}/${text(p, 100)}` : text(p, 100));
-    const dataStart = p + 512;
-    // A negative or unreadable size would move the cursor backwards and loop forever.
-    if (!Number.isInteger(size) || size < 0 || dataStart + size > tar.length) throw new Refused('corrupt tar entry');
-    p = dataStart + Math.ceil(size / 512) * 512;
-
-    if (type === 'x' || type === 'L') {
-      // pax header or GNU long name: carries the real name of the next entry
-      const body = tar.toString('utf8', dataStart, dataStart + size);
-      if (type === 'L') nextName = body.replace(/\0.*$/s, '');
-      else {
-        const m = /^\d+ path=(.*)$/m.exec(body);
-        if (m) nextName = m[1];
-      }
-      continue;
-    }
-    nextName = null;
-    if (type === 'g') continue;
-    if (type === '1' || type === '2') throw new Refused(`links are not allowed in an export: ${rawName}`);
-    const name = safeName(rawName);
-    if (type === '5' || name === '') continue;
-    if (type !== '0') throw new Refused(`unsupported tar entry type "${type}": ${rawName}`);
-    entries.push({ name, data: tar.subarray(dataStart, dataStart + size) });
-    if (entries.length > MAX_ENTRIES) throw new Refused(`too many entries (> ${MAX_ENTRIES})`);
-  }
-  refuseNameClashes(entries.map((e) => e.name));
-  // Write only after every name and type passed, so a refused archive leaves nothing behind.
-  for (const e of entries) writeInside(root, e.name, e.data);
-}
-
 // ─── inventory ──────────────────────────────────────────────────────────
 function walk(root) {
   const files = [];
@@ -261,32 +210,24 @@ function inventory(root, kind, exportId) {
   const ext = (f) => path.extname(f.rel).toLowerCase();
   const rels = (list) => list.map((f) => f.rel);
   const html = rels(files.filter((f) => ['.html', '.htm'].includes(ext(f))));
-  const readme = rels(files.filter((f) => /^readme(\.(md|txt))?$/i.test(f.rel)))[0] ?? null;
-  const chats = rels(files.filter((f) => /^chats\/[^/]+\.md$/i.test(f.rel)));
   const tokenFiles = rels(files.filter((f) => /(^|[/._-])tokens?([._-][^/]*)?\.(json|css)$/i.test(f.rel)
     || /design-tokens[^/]*\.(json|css)$/i.test(f.rel)));
   const assetExt = ['.png', '.jpg', '.jpeg', '.svg', '.webp', '.gif', '.avif', '.woff', '.woff2', '.ttf', '.otf'];
   const codeExt = ['.js', '.mjs', '.jsx', '.ts', '.tsx'];
 
-  // The standalone-site bundle put prototypes under project/ and its chat
-  // transcripts under chats/. Remove this special case after 2026-12-14.
-  const legacy = kind === 'tar.gz' || (readme !== null && chats.length > 0);
-  const candidates = legacy && html.some((h) => h.startsWith('project/'))
-    ? html.filter((h) => h.startsWith('project/')) : html;
-
   let primary = null;
-  if (candidates.length > 0) {
-    const hinted = openHint && candidates.find((h) => h === openHint || path.basename(h) === path.basename(openHint));
-    primary = hinted || candidates.find((h) => h === 'index.html') || candidates[0];
+  if (html.length > 0) {
+    const hinted = openHint && html.find((h) => h === openHint || path.basename(h) === path.basename(openHint));
+    primary = hinted || html.find((h) => h === 'index.html') || html[0];
     if (openHint && !hinted) warnings.push(`--open ${openHint} is not in the export; using ${primary}`);
-    if (!hinted && candidates.length > 1 && primary !== 'index.html') {
+    if (!hinted && html.length > 1 && primary !== 'index.html') {
       warnings.push(`several HTML files and no index.html; picked ${primary} (first by name). Pass --open to choose.`);
     }
   }
 
   return {
     kind,
-    layout: legacy ? 'standalone-handoff' : 'export',
+    layout: 'export',
     bundle_id: exportId,
     root,
     status: html.length > 0 ? 'complete' : 'incomplete',
@@ -294,8 +235,6 @@ function inventory(root, kind, exportId) {
     html,
     css: rels(files.filter((f) => ext(f) === '.css')),
     token_files: tokenFiles,
-    readme,
-    chats,
     code_files: files.filter((f) => codeExt.includes(ext(f))).length,
     asset_files: files.filter((f) => assetExt.includes(ext(f))).length,
     file_count: files.length,
@@ -327,14 +266,11 @@ try {
     if (buf.length >= 4 && buf.readUInt32LE(0) === 0x04034b50) {
       extractZip(buf, root);
       result = inventory(root, 'zip', id);
-    } else if (buf[0] === 0x1f && buf[1] === 0x8b) {
-      extractTarGz(buf, root);
-      result = inventory(root, 'tar.gz', id);
     } else if (head.includes('<!doctype html') || head.includes('<html')) {
       writeInside(root, path.basename(input).replace(/[^\w.-]/g, '_'), buf);
       result = inventory(root, 'html', id);
     } else {
-      throw new Refused('not a design export: expected a .zip, a standalone .html, a folder, or a .tar.gz handoff bundle');
+      throw new Refused('not a design export: expected a .zip, a standalone .html, or a folder');
     }
   }
   // No process.exit here: exiting right after a write truncates a large

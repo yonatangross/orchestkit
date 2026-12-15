@@ -53,7 +53,7 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
   {
     "url": "/docs/cookbook/claude-design-handoff",
     "title": "Claude Design → PR",
-    "description": "Turn a claude.ai/design handoff bundle into a reviewable GitHub PR with one command, the closed-loop pipeline from design exploration to production code."
+    "description": "Turn a Claude Design export into a reviewable GitHub PR with one command."
   },
   {
     "url": "/docs/cookbook/fix-github-issue",
