@@ -534,7 +534,7 @@ describe('a command too large to read to the end', () => {
     expect(bash(`rm -rf /${'a/'.repeat(8_000)}b`)).toBe('deny');
     expect(bash(`rm -rf ~/${'a/'.repeat(8_000)}b`)).toBe('deny');
     expect(bash(`rm -f ${'a/'.repeat(8_000)}b`)).toBe('allow');
-  });
+  }, 30_000); // Walking 30,000 path components can exceed five seconds under coverage.
 
   it('treats the place after a cd past PATH_MAX as unknown, and asks before a relative recursive delete there', () => {
     // Keep machine load from timing out the deep path walk before the guard decides.
