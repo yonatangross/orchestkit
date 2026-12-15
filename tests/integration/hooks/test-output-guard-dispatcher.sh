@@ -5,8 +5,8 @@
 # test-output-guard-dispatcher.sh — end-to-end test for #1794 dispatcher output guard.
 #
 # Validates that src/hooks/bin/run-hook.mjs (the actual production dispatcher)
-# strips hookEventName='UserPromptSubmit' and additionalContext from stdout when
-# the firing event is a lifecycle event (WorktreeCreate, WorktreeRemove, etc.).
+# preserves a security hook's registered verdict and strips non-security
+# hookSpecificOutput on lifecycle events such as SessionEnd.
 #
 # Why end-to-end (not unit): the existing vitest test calls sanitizeOutput()
 # directly. This test pipes JSON into the actual run-hook.mjs binary, asserting
@@ -36,23 +36,6 @@ FAIL=0
 
 red()   { printf '\033[0;31m%s\033[0m' "$1"; }
 green() { printf '\033[0;32m%s\033[0m' "$1"; }
-
-assert_no_field() {
-  local label="$1"
-  local stdout="$2"
-  local field="$3"
-  if echo "$stdout" | jq -e ".hookSpecificOutput.${field}" >/"$STDERR_LOG" 2>>"$STDERR_LOG"; then
-    printf "  %s %s — stdout still has hookSpecificOutput.%s: %s\n" \
-      "$(red FAIL)" "$label" "$field" "$(echo "$stdout" | jq -c .hookSpecificOutput)"
-    FAIL=$((FAIL + 1))
-    return 1
-  else
-    printf "  %s %s — hookSpecificOutput.%s absent from stdout\n" \
-      "$(green PASS)" "$label" "$field"
-    PASS=$((PASS + 1))
-    return 0
-  fi
-}
 
 assert_field_equals() {
   local label="$1"
@@ -107,20 +90,26 @@ OUT=$(run_dispatcher "pretool/guards" "$INPUT")
 assert_field_equals "deny survives" "$OUT" ".hookSpecificOutput.permissionDecision" "deny"
 
 # ---------------------------------------------------------------------------
-# Test 3: the #1794 guard is wired: a PreToolUse envelope fired on a lifecycle
-# event is not passed through
-# ---------------------------------------------------------------------------
-echo "Test 3: lifecycle event, hookEventName never leaks (#1794 guard)"
+# A payload's event name must never suppress a security hook's verdict.
+echo "Test 3a: pretool/guards answers as PreToolUse even on SessionEnd"
 INPUT='{"hook_event":"SessionEnd","tool_name":"Bash","session_id":"itest-003","tool_input":{"command":"terraform destroy"},"project_dir":"/tmp/test-project"}'
 OUT=$(run_dispatcher "pretool/guards" "$INPUT")
-assert_no_field "no leaked hookEventName on lifecycle event" "$OUT" "hookEventName"
+assert_field_equals "registered event survives" "$OUT" ".hookSpecificOutput.hookEventName" "PreToolUse"
+assert_field_equals "deny survives SessionEnd" "$OUT" ".hookSpecificOutput.permissionDecision" "deny"
 
-# ---------------------------------------------------------------------------
-# Test 4: Opt-out env var bypasses the stripping and still emits valid JSON
-# ---------------------------------------------------------------------------
+# Redacting a sample email makes this non-security hook emit a PostToolUse
+# envelope. Run the same transform in Test 4 to prove it actually fired.
+echo "Test 3b: SessionEnd drops the non-security envelope (#1794)"
+INPUT='{"hook_event":"SessionEnd","tool_name":"mcp__itest__lookup","session_id":"itest-004","tool_response":"contact@example.com"}'
+run_transform() {
+  CLAUDE_PLUGIN_OPTION_MCP_OUTPUT_REDACTION=true run_dispatcher "posttool/mcp-output-transform" "$INPUT"
+}
+OUT=$(run_transform)
+assert_field_equals "lifecycle strips the envelope" "$OUT" 'has("hookSpecificOutput")' "false"
+
 echo "Test 4: ORCHESTKIT_DISABLE_OUTPUT_GUARD=1 passes the envelope through"
-OUT=$(ORCHESTKIT_DISABLE_OUTPUT_GUARD=1 run_dispatcher "pretool/guards" "$INPUT")
-assert_field_equals "opt-out keeps the unsanitized envelope" "$OUT" ".hookSpecificOutput.hookEventName" "PreToolUse"
+OUT=$(ORCHESTKIT_DISABLE_OUTPUT_GUARD=1 run_transform)
+assert_field_equals "opt-out keeps the unsanitized envelope" "$OUT" ".hookSpecificOutput.hookEventName" "PostToolUse"
 
 # ---------------------------------------------------------------------------
 # Summary
