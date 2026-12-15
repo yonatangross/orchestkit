@@ -11,17 +11,42 @@
 // Run: node tests/skills/functional/test-memory-handoff.mjs
 
 import assert from 'node:assert/strict';
-import { execFileSync, spawn, spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, existsSync, writeFileSync, rmSync } from 'node:fs';
+import childProcess, { execFileSync, spawn, spawnSync } from 'node:child_process';
+import {
+  existsSync, linkSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, utimesSync, writeFileSync,
+} from 'node:fs';
+import { syncBuiltinESMExports } from 'node:module';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
-const HOOK = join(ROOT, 'src/hooks/bin/handoff.mjs');
+const SHIPPED_HOOK = join(ROOT, 'src/hooks/bin/handoff.mjs');
 const SKILL = join(ROOT, 'src/skills/memory/scripts/handoff.mjs');
-const hook = await import(pathToFileURL(HOOK).href);
+const hook = await import(pathToFileURL(SHIPPED_HOOK).href);
 const skill = await import(pathToFileURL(SKILL).href);
+
+// The hook limits its Git reads to 200 ms, its lock wait to 60 ms and its session start read
+// to 150 ms, to keep the delay small. Git alone takes longer on a busy machine, and then a
+// write is lost by design. Each test that starts the script therefore runs a copy with longer
+// limits. A lock never goes stale in the copy, so a leaked lock still fails the next write.
+// The shipped limits have their own tests below, with a fake clock.
+// realpath: the script runs main() only when argv[1] equals its own resolved path.
+const tempRoot = realpathSync(mkdtempSync(join(tmpdir(), 'ork-handoff-')));
+process.on('exit', () => rmSync(tempRoot, { recursive: true, force: true }));
+const HOOK = join(tempRoot, 'handoff.mjs');
+let hookSource = readFileSync(SHIPPED_HOOK, 'utf8');
+const LIMITS = [
+  ['const BUDGET_MS = 200;', 'const BUDGET_MS = 30000;'],
+  ['const LOCK_WAIT_MS = 60;', 'const LOCK_WAIT_MS = 30000;'],
+  ['const LOCK_STALE_MS = 2000;', 'const LOCK_STALE_MS = 600000;'],
+  ["'HEAD'], cwd, 150);", "'HEAD'], cwd, 30000);"],
+];
+for (const [limit, longer] of LIMITS) {
+  assert.equal(hookSource.split(limit).length, 2, `the hook must hold "${limit}" once`);
+  hookSource = hookSource.replace(limit, longer);
+}
+writeFileSync(HOOK, hookSource);
 
 let pass = 0;
 let fail = 0;
@@ -32,7 +57,7 @@ async function test(name, fn) {
 const sh = (cwd, ...args) => execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
 
 function makeRepo() {
-  const dir = mkdtempSync(join(tmpdir(), 'ork-handoff-'));
+  const dir = mkdtempSync(join(tempRoot, 'repo-'));
   sh(dir, 'init', '-q', '-b', 'feat/x');
   sh(dir, 'config', 'user.email', 't@example.com');
   sh(dir, 'config', 'user.name', 't');
@@ -44,9 +69,11 @@ function makeRepo() {
 }
 
 function runHook(mode, cwd, input = {}, env = {}) {
-  return spawnSync('node', [HOOK, mode], {
+  const run = spawnSync('node', [HOOK, mode], {
     cwd, encoding: 'utf8', input: JSON.stringify({ cwd, ...input }), env: { ...process.env, ...env },
   });
+  assert.equal(existsSync(join(cwd, '.git', 'ork-handoff.md.lock')), false, `${mode} must release its lock`);
+  return run;
 }
 
 const handoffPath = (dir) => join(sh(dir, 'rev-parse', '--absolute-git-dir'), 'ork-handoff.md');
@@ -133,7 +160,7 @@ await test('opt-out and non-git directories write nothing', () => {
   const dir = makeRepo();
   runHook('write', dir, { hook_event_name: 'SessionEnd' }, { ORK_HANDOFF: '0' });
   assert.equal(existsSync(handoffPath(dir)), false);
-  const plain = mkdtempSync(join(tmpdir(), 'ork-nogit-'));
+  const plain = mkdtempSync(join(tempRoot, 'plain-'));
   const r = runHook('write', plain, { hook_event_name: 'SessionEnd' });
   assert.equal(r.status, 0);
   assert.equal(readdirSafe(plain).length, 0);
@@ -187,7 +214,59 @@ await test('two writers racing: the newer timestamp wins, the file is never torn
     assert.equal(h.ts, newer, `round ${i}: newer SessionEnd must win, got ${h.ts}`);
     assert.match(h.keys.event, /^SessionEnd/);
     assert.ok(h.keys.head && h.keys.branch, 'file is complete');
+    assert.equal(h.commits.length, 1, 'file is complete up to its last section');
+    assert.equal(existsSync(`${handoffPath(dir)}.lock`), false, 'both writers release the lock');
   }
+});
+await test('the shipped limit: reads of 198 ms are written, reads of 201 ms are skipped', () => {
+  const gitDir = mkdtempSync(join(tempRoot, 'gitdir-'));
+  const answers = { 'rev-parse': `${gitDir}\n`, status: `# branch.oid ${SHA}\0# branch.head feat/x\0`, log: 'abc1234 first\n' };
+  const realSpawnSync = childProcess.spawnSync;
+  const realNow = Date.now;
+  // The shipped module runs unchanged. Only the clock and the Git answers are fake, so the
+  // load of the machine plays no part.
+  const write = (msPerRead) => {
+    let clock = 1_000_000;
+    const timeouts = [];
+    Date.now = () => clock;
+    childProcess.spawnSync = (_cmd, args, opts) => {
+      timeouts.push(opts.timeout);
+      clock += msPerRead;
+      return { status: 0, stdout: answers[args.find((a) => a in answers)] };
+    };
+    syncBuiltinESMExports();
+    try {
+      return { result: hook.runWrite({ cwd: gitDir, hook_event_name: 'SessionEnd' }, {}), timeouts };
+    } finally {
+      Date.now = realNow;
+      childProcess.spawnSync = realSpawnSync;
+      syncBuiltinESMExports();
+    }
+  };
+  const file = join(gitDir, 'ork-handoff.md');
+  assert.deepEqual(write(67), { result: 'skipped-budget', timeouts: [200, 133, 66] });
+  assert.equal(existsSync(file), false, 'a skipped write leaves no file');
+  assert.deepEqual(write(66), { result: 'written', timeouts: [200, 134, 68] });
+  assert.equal(hook.parseHandoff(readFileSync(file, 'utf8')).keys.head, SHA);
+});
+await test('the shipped lock: a fresh lock of another writer is respected', () => {
+  const gitDir = mkdtempSync(join(tempRoot, 'gitdir-'));
+  const lock = join(gitDir, 'ork-handoff.md.lock');
+  writeFileSync(lock, '');
+  utimesSync(lock, new Date(Date.now() + 60000), new Date(Date.now() + 60000)); // cannot turn stale during the test
+  assert.equal(hook.writeHandoff(gitDir, () => 'x', 1), 'skipped-locked');
+  assert.equal(existsSync(join(gitDir, 'ork-handoff.md')), false);
+  assert.ok(existsSync(lock), 'the lock of the other writer stays');
+});
+await test('a rewrite replaces the file, it never changes it in place', () => {
+  const gitDir = mkdtempSync(join(tempRoot, 'gitdir-'));
+  const file = join(gitDir, 'ork-handoff.md');
+  const reader = join(gitDir, 'reader');
+  assert.equal(hook.writeHandoff(gitDir, () => 'first', 1), 'written');
+  linkSync(file, reader); // same file as a reader that opened it before the rewrite
+  assert.equal(hook.writeHandoff(gitDir, () => 'second', 2), 'written');
+  assert.equal(readFileSync(file, 'utf8'), 'second');
+  assert.equal(readFileSync(reader, 'utf8'), 'first');
 });
 await test('a late older write is skipped, not applied', () => {
   const dir = makeRepo();
