@@ -330,11 +330,13 @@
     <p id="filing-summary"></p>
     <table id="filing-table"></table>
     <template id="filing-row">
+      <table><tbody>
       <tr data-actionable>
         <td><code></code></td><td><span></span> <button type="button" data-copy>Copy request</button>
           <span class="sr-only" role="status" aria-live="polite"></span></td>
         <td class="composite"></td>
       </tr>
+      </tbody></table>
     </template>
   </div>
   <div class="card">
@@ -744,7 +746,7 @@ function renderFiling(spec) {
   table.innerHTML = '<thead><tr><th>ID</th><th>Filing request</th><th style="text-align: right">hr</th></tr></thead>';
   const body = table.createTBody();
   issues.forEach(i => {
-    const row = document.getElementById("filing-row").content.firstElementChild.cloneNode(true);
+    const row = document.getElementById("filing-row").content.querySelector("tr").cloneNode(true);
     row.querySelector("code").textContent = i.id || "";
     row.querySelector(".composite").textContent = i.hours ?? ",";
     const request = row.querySelector("span");
