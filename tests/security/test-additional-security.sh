@@ -506,6 +506,16 @@ expect_permission deny "$GUARDS" \
 expect_permission deny "$GUARDS" \
   '{"tool_input":{"file_path":"/etc/passwd"}}' \
   'absent tool_name denied'
+for tool_input in null '"ls"' 7 '["ls"]' '{}' '{"command":null}' '{"command":["ls"]}'; do
+  expect_permission deny "$GUARDS" \
+    "{\"tool_name\":\"Bash\",\"tool_input\":$tool_input}" \
+    "Bash with tool_input $tool_input denied"
+done
+for event in WorktreeCreate PreCompact Other; do
+  expect_permission deny "$GUARDS" \
+    "{\"hook_event_name\":\"$event\",\"tool_name\":\"Bash\",\"tool_input\":{\"command\":\"rm -rf /\"}}" \
+    "rm -rf / denied under the event name $event"
+done
 expect_permission passthrough "$GUARDS" \
   '{"tool_name":"Glob","tool_input":{"command":"rm -rf /"}}' \
   'rm -rf / not approved when labelled Glob'

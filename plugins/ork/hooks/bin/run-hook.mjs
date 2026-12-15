@@ -1151,7 +1151,10 @@ async function runHook(parsedInput) {
     verdict = classifyVerdict(result);
     /** t3: after hook function executed */
     t3 = process.hrtime.bigint();
-    const firingEvent = parsedInput.hook_event || '';
+    // A security hook answers in the shape of the event it is registered on. The payload's
+    // event name must not decide whether its verdict is printed.
+    const registeredEvent = hookName.startsWith('elicitation/') ? 'Elicitation' : 'PreToolUse';
+    const firingEvent = securityHook ? registeredEvent : parsedInput.hook_event || '';
     emitHookResult(result, firingEvent, parsedInput.type, parsedInput.__orkEmptyPayload === true);
   } catch (err) {
     /** t3: captured even on error so timing is always recorded */

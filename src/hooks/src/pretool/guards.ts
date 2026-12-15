@@ -2,8 +2,9 @@
  * The one PreToolUse process: every harm-prevention check for Bash, Write and Edit.
  * Order: secret guard, destructive guard, network egress guard, clean-install
  * symlink guard, headless deferral. A deny wins over a defer, a defer over an ask.
- * A guard that throws blocks the call (it could not decide). A Bash line that
- * cannot be read at all is denied (neither guard could judge it).
+ * A guard that throws blocks the call (it could not decide). A Bash call without
+ * a command string is denied, and so is a Bash line that readCommand cannot read
+ * (neither guard could judge it).
  */
 
 import type { HookContext, HookInput, HookResult } from '../types.js';
@@ -27,6 +28,9 @@ export const GUARDS: ReadonlyArray<{ name: string; fn: Guard; bashOnly: boolean 
 ];
 
 export function guards(input: HookInput, ctx: HookContext = NOOP_CTX): HookResult {
+  if (input.tool_name === 'Bash' && typeof input.tool_input?.command !== 'string') {
+    return outputDeny('This Bash call has no command text, so the security check could not run. Blocked because a check that cannot decide must not allow the call.');
+  }
   let deferred: HookResult | null = null;
   let asked: HookResult | null = null;
   for (const guard of GUARDS) {

@@ -16,6 +16,11 @@ const PAYLOAD = JSON.stringify({
   tool_input: { command: 'ls' },
 });
 
+function asCode(value: string | object): string {
+  return JSON.stringify(value).replace(/[<>/\u2028\u2029]/g, (c) =>
+    `\\u${c.charCodeAt(0).toString(16).padStart(4, '0')}`);
+}
+
 let dir: string;
 beforeEach(() => {
   dir = mkdtempSync(join(tmpdir(), 'fail-closed.'));
@@ -68,7 +73,7 @@ describe.each(['pretool/guards', 'skill/review-post-gate', 'elicitation/elicitat
 
 describe.each(['pretool/guards', 'skill/review-post-gate', 'elicitation/elicitation-guard'])('%s with input that is not JSON', (hook) => {
   it('answers with one block object and never echoes the payload', () => {
-    writeFileSync(join(dir, 'pretool.mjs'), `export const hooks = { "${hook}": () => ({ continue: true }) };\n`);
+    writeFileSync(join(dir, 'pretool.mjs'), `export const hooks = { ${asCode(hook)}: () => ({ continue: true }) };\n`);
     const r = run(hook, '{"tool_name": "Bash", "tool_input": {"command": "CANARY_9F3A');
     expect(r.code).toBe(0);
     const out = JSON.parse(r.stdout) as Record<string, unknown>;
@@ -84,7 +89,7 @@ describe.each(['pretool/guards', 'skill/review-post-gate', 'elicitation/elicitat
 // the payload text is not echoed); any other hook keeps the success envelope.
 describe.each(['pretool/guards', 'skill/review-post-gate', 'elicitation/elicitation-guard'])('%s that throws', (hook) => {
   it('answers with one block object and never echoes the error text', () => {
-    writeFileSync(join(dir, 'pretool.mjs'), `export const hooks = { "${hook}": () => { throw new Error('CANARY_7C1D'); } };\n`);
+    writeFileSync(join(dir, 'pretool.mjs'), `export const hooks = { ${asCode(hook)}: () => { throw new Error('CANARY_7C1D'); } };\n`);
     const r = run(hook);
     expect(r.code).toBe(0);
     const out = JSON.parse(r.stdout) as Record<string, unknown>;
@@ -104,6 +109,19 @@ describe('a hook that is not a security hook, when it throws', () => {
     const out = JSON.parse(r.stdout) as Record<string, unknown>;
     expect(out.continue).toBe(true);
     expect(out.hookSpecificOutput).toBeUndefined();
+  });
+});
+
+// The payload's event name does not decide whether a security verdict is printed.
+describe.each(['pretool/guards', 'skill/review-post-gate', 'elicitation/elicitation-guard'])('%s on any event name', (hook) => {
+  it.each(['PreToolUse', 'WorktreeCreate', 'WorktreeRemove', 'PreCompact', 'Stop', 'Other', '', 5, null, undefined])('prints its block for %j', (hook_event_name) => {
+    const block = hook.startsWith('elicitation/')
+      ? { continue: true, decision: 'block', reason: 'no' }
+      : { continue: true, hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'deny', permissionDecisionReason: 'no' } };
+    writeFileSync(join(dir, 'pretool.mjs'), `export const hooks = { ${asCode(hook)}: () => (${asCode(block)}) };\n`);
+    const r = run(hook, JSON.stringify({ ...JSON.parse(PAYLOAD), hook_event_name }));
+    expect(r.code).toBe(0);
+    expect(JSON.parse(r.stdout)).toEqual(block);
   });
 });
 

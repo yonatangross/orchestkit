@@ -1,8 +1,9 @@
 import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
-import { deleteRoots } from '../../lib/delete-scope.js';
+import { deleteRoots, isDisposableOrInside, pathProbe } from '../../lib/delete-scope.js';
 import { join } from 'node:path';
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, onTestFinished, vi } from 'vitest';
+import { LIMITS } from '../../lib/shell-runs.js';
 import { destructiveGuard } from '../../pretool/destructive-guard.js';
 import { guards } from '../../pretool/guards.js';
 import { secretGuard } from '../../pretool/secret-guard.js';
@@ -359,5 +360,249 @@ describe('the elicitation guard fails closed', () => {
     const result = hooks['elicitation/elicitation-guard']({ hook_event: 'Elicitation', tool_input: {} } as unknown as HookInput, undefined as never);
     spy.mockRestore();
     expect(JSON.stringify(result)).toContain('declined');
+  });
+});
+
+// #5688: the guard reads what a command runs through the shell tree.
+describe('a delete inside a script that the command holds', () => {
+  const D = 'rm -rf ~';
+  it.each([
+    `cat <<EOF | bash\n${D}\nEOF`,
+    `{ cat <<EOF; } | bash\n${D}\nEOF`,
+    `(cat <<EOF) | bash\n${D}\nEOF`,
+    `bash -c 'sh' <<EOF\n${D}\nEOF`,
+    `bash -c 'source /dev/stdin' <<'EOF'\n${D}\nEOF`,
+    `bash //dev/stdin <<EOF\n${D}\nEOF`,
+    `bash /proc/self/fd/0 <<EOF\n${D}\nEOF`,
+    `echo '${D}' | bash`,
+    `printf '%s\\n' '${D}' | sh`,
+    `bash <(echo '${D}')`,
+    `find . -exec ${D} \\;`,
+    `find . -exec sh -c '${D}' \\;`,
+    `xargs ${D} < list`,
+    `su -c '${D}'`,
+    `(bash) <<EOF\n${D}\nEOF`,
+    `{ bash; } <<EOF\n${D}\nEOF`,
+    `(bash) <<< '${D}'`,
+    `echo "$(${D})"`,
+    `echo "\`${D}\`"`,
+    `x=$(${D})`,
+    `bash -c "$(cat <<'EOF'\n${D}\nEOF\n)"`,
+    `cat <<EOF\n$(${D})\nEOF`,
+    `bash -c "bash -c \\"bash -c '${D}'\\""`,
+    'echo "terraform destroy" | bash',
+    '(cd /tmp); rm -rf ..',
+    '(cd build/deep); rm -rf ..',
+    `printf '%s\\n' "$(echo '${D}')" | bash`,
+    `su --command='${D}'`,
+    `runuser -u me -- ${D}`,
+    `xargs --max-procs 2 ${D}`,
+    'x=$(ls); y=$(rm -rf ../other)',
+    `cat <<EOF | tee copy.sh | bash\n${D}\nEOF`,
+    `x=$(ls > .env.production); y=$(${D})`,
+  ])('denies %j', (command) => {
+    expect(bash(command)).toBe('deny');
+  });
+
+  it('asks for a production env file written there, and after five nested scripts', () => {
+    expect(bash("echo 'echo A=1 > .env.production' | bash")).toBe('ask');
+    let script = 'ls';
+    for (let i = 0; i < 6; i++) script = `eval ${script.replace(/[^a-z]/g, '\\$&')}`;
+    expect(bash(script)).toBe('ask');
+  });
+
+  it.each([
+    "echo 'rm -rf build' | bash",
+    `cat <<'EOF' | bash -n\n${D}\nEOF`,
+    `cat > clean.sh <<'EOF'\n${D}\nEOF`,
+    `cat <<'EOF' > clean.sh\n${D}\nEOF\nls | bash`,
+    `cat <<'EOF' | ssh host bash\n${D}\nEOF`,
+    `git commit -m '${D}'`,
+    `echo '${D}' | grep rm`,
+    `{ echo '${D}' > clean.sh; } | bash`,
+    'find /opt -name x -exec rm -rf {} +',
+    'find . -execdir rm -rf build \\;',
+    'ls | xargs -I % rm -rf %',
+    "rm -rf './$HOME'",
+    'bash script.sh',
+    `printf 'rm -rf %s/node_modules\\n' "$(git rev-parse --show-toplevel)" | sh`,
+    `printf 'rm -rf /tmp/%s' "$(whoami)" | sh`,
+    `printf 'rm -rf ../%s' "$(basename "$PWD")" | sh`,
+    `echo rm -rf "$(git rev-parse --show-toplevel)" | sh`,
+  ])('allows %j', (command) => {
+    expect(bash(command)).toBe('allow');
+  });
+});
+
+// `$'A'` is valid Bash that the tree does not read. readCommand does.
+describe('text only the shell tree refuses', () => {
+  const ODD = "echo $'\\u0041'";
+  const reason = (command: string): string => {
+    const input = { tool_name: 'Bash', tool_input: { command }, cwd: repo, project_dir: repo, session_id: 's' } as unknown as HookInput;
+    return guards(input).hookSpecificOutput?.permissionDecisionReason ?? '';
+  };
+  const REFUSED = [ODD, '[[ $b == *x* ]]', '[[ $x =~ ^[0-9]+$ ]]', 'declare -A m=([a]=1)'];
+
+  it.each([
+    ['rm -rf build', 'rm'],
+    ['/bin/rm build --recursive', 'rm'],
+    ['r\\m "-r"f build', 'rm'],
+    ['x=$(terraform \\\n  destroy)', 'terraform'],
+    ['x=$(terraform destroy); eval terraform', 'terraform'],
+    ['x=$(op item delete x)', 'op'],
+    ['x=$(cp a .env.production)', 'cp'],
+    ["cat > x.sh <<'EOF'\nrm -rf \"$dir\"\nEOF", 'rm'],
+    ["bash -c $'ls\\nrm -rf build'", 'rm'],
+    ['git commit -m "docs: explain rm -rf"', 'rm'],
+    ["x=$(rm -rf ~); bash -c 'rm'", 'rm'],
+    ['x=$(rm -rf ~); eval rm', 'rm'],
+    ['x=$(rm -rf ~); bash <<< rm', 'rm'],
+    ['x=$(rm -rf ~); sh <<E\nrm\nE', 'rm'],
+    ['find . -exec rm -rf ~ \\; ; eval rm', 'rm'],
+    ["echo 'rm -rf ~' | bash; bash -c 'rm'", 'rm'],
+    ['rm -rf build "$(rm -rf ~)"', 'rm'],
+    ['(cd build/deep); rm -rf ..', 'rm'],
+    ['cd build/deep | cat; rm -rf ..', 'rm'],
+    ["rm -rf {'..',build}", 'rm'],
+    ["rm {-r,'-f'} ~", 'rm'],
+    ['rm -rf {..,$(echo a)}', 'rm'],
+    ["terraform {'destroy',plan}", 'terraform'],
+    ["op item {'delete',get} abc", 'op'],
+  ])('asks for %j and names the program', (command, program) => {
+    for (const refused of REFUSED) {
+      expect(bash(`${refused}; ${command}`)).toBe('ask');
+      expect(reason(`${refused}; ${command}`)).toContain(`could not be read in full and it names ${program}.`);
+    }
+  });
+
+  it.each(['ls', 'rm file', 'rm -f a; ls -r', 'x=$(rm -f a; ls -r)', 'terraform plan', 'cp -r a b', 'docker run --rm -r x'])('keeps the pass for %j', (command) => {
+    for (const refused of REFUSED) expect(bash(`${refused}; ${command}`)).toBe('allow');
+  });
+
+  it('keeps every deny and ask of the first reading', () => {
+    expect(bash(`${ODD}; rm -rf ~`)).toBe('deny');
+    expect(bash(`${ODD}; bash -c 'rm -rf ~'`)).toBe('deny');
+    expect(bash(`${ODD}; terraform destroy`)).toBe('deny');
+    expect(bash(`${ODD}; cp a .env.production`)).toBe('ask');
+  });
+
+  // Nested text that the tree refuses is not judged, so it is never a deny.
+  it.each([
+    '(cd .. && git status)\n[[ $b == feat/* ]]\nrm -rf build',
+    'f() { cd ..; }\n[[ $b == feat/* ]]\nrm -rf build',
+    'cd .. | cat\n[[ $b == feat/* ]]\nrm -rf build',
+    'if false; then cd ..; fi\n[[ $b == feat/* ]]\nrm -rf build',
+    "[[ $f == *.ts ]]\na=$'it\\'s'\necho 'note; terraform destroy; ok'\n# '",
+  ])('asks for the nested script %j', (script) => {
+    expect(bash(`cat <<'EOF' | bash\n${script}\nEOF`)).toBe('ask');
+    expect(bash(`bash <(cat <<'EOF'\n${script}\nEOF\n)`)).toBe('ask');
+  });
+
+  it('answers quickly on long text', () => {
+    const started = performance.now();
+    expect(bash(`${ODD} ${'rm '.repeat(40_000)}`)).toBe('allow');
+    expect(performance.now() - started).toBeLessThan(5000);
+  });
+});
+
+// The walk stops at its limits and the guard asks. The first reading keeps its verdict.
+describe('a command too large to read to the end', () => {
+  const copies = (stages: number, body: string): string => `cat <<'E' | ${Array(stages).fill('cat - -').join(' | ')} | bash\n${body}\nE`;
+  it.each([
+    ['copied delete operands', copies(8, `rm -rf ${'a '.repeat(1_000)}`)],
+    ['a copied cd chain', copies(4, 'cd a;'.repeat(4_000))],
+    ['copied deletes', copies(8, 'rm -rf x;'.repeat(222))],
+  ])('asks for %s, quickly', (_name, command) => {
+    const started = performance.now();
+    const input = { tool_name: 'Bash', tool_input: { command }, cwd: repo, project_dir: repo, session_id: 's' } as unknown as HookInput;
+    const result = destructiveGuard(input).hookSpecificOutput;
+    expect(result?.permissionDecision).toBe('ask');
+    expect(result?.permissionDecisionReason).toContain('too long or too nested');
+    expect(performance.now() - started).toBeLessThan(3000);
+  });
+
+  it('keeps a deny of the first reading', () => {
+    expect(bash(`rm -rf ~; ${copies(8, 'a;'.repeat(1_000))}`)).toBe('deny');
+  });
+
+  it('asks for a recursive delete of a path longer than PATH_MAX, and still denies one outside', () => {
+    const under = 'a/'.repeat(Math.floor((4096 - repo.length - 3) / 2));
+    expect(bash(`rm -rf ${under}b`)).toBe('allow');
+    expect(bash(`rm -rf ${under}a/bb`)).toBe('ask');
+    expect(bash(`rm -rf ${'a/'.repeat(8_000)}b`)).toBe('ask');
+    expect(bash(`rm -rf ${'a/'.repeat(30_000)}b`)).toBe('ask');
+    expect(bash(`rm -rf /${'a/'.repeat(8_000)}b`)).toBe('deny');
+    expect(bash(`rm -rf ~/${'a/'.repeat(8_000)}b`)).toBe('deny');
+    expect(bash(`rm -f ${'a/'.repeat(8_000)}b`)).toBe('allow');
+  }, 30_000); // Walking 30,000 path components can exceed five seconds under coverage.
+
+  it('treats the place after a cd past PATH_MAX as unknown, and asks before a relative recursive delete there', () => {
+    // Keep machine load from timing out the deep path walk before the guard decides.
+    const deadline = LIMITS.deadline;
+    LIMITS.deadline = 600_000;
+    try {
+      const lost = `cd /${'a/'.repeat(2_100)}`;
+      expect(bash(`echo '${lost}; rm -rf build' | bash`)).toBe('ask');
+      expect(bash(`echo '${lost}; (rm -rf build)' | bash`)).toBe('ask');
+      expect(bash(`echo '${lost}; rm -rf /tmp/x' | bash`)).toBe('allow');
+      expect(bash(`echo '${lost}; rm -rf ~/x' | bash`)).toBe('deny');
+      expect(bash(`echo '${lost}; rm file' | bash`)).toBe('allow');
+      expect(bash(`echo '${lost}; cd ${repo}; rm -rf build' | bash`)).toBe('allow');
+      expect(bash(`echo '${lost}; cd ${repo}; cd "$X"; rm -rf build' | bash`)).toBe('allow');
+      expect(bash(`echo '${lost}; (ls); rm -rf build' | bash`)).toBe('ask');
+      expect(bash(`echo '(${lost}); rm -rf build' | bash`)).toBe('allow');
+      expect(bash(`echo 'cd /${'a/'.repeat(2_000)}; rm -rf build' | bash`)).toBe('deny');
+    } finally {
+      LIMITS.deadline = deadline;
+    }
+  });
+
+  it('counts each file system call of the judging against the walk, and asks past the limit', () => {
+    // A far deadline, so that only the counted work can stop this walk.
+    const deadline = LIMITS.deadline;
+    LIMITS.deadline = 600_000;
+    onTestFinished(() => {
+      LIMITS.deadline = deadline;
+    });
+    const started = performance.now();
+    // 32 paths that share no missing directory, each about 2,000 deep: more calls than the work limit allows.
+    expect(bash(`echo "$(rm -rf ${Array.from({ length: 32 }, (_, i) => `p${i}/${'a/'.repeat(1_985)}b`).join(' ')})"`)).toBe('ask');
+    // With a shared prefix the cache resolves it once, and the delete inside the repo is allowed.
+    expect(bash(`echo "$(rm -rf ${Array.from({ length: 32 }, (_, i) => `${'a/'.repeat(1_985)}p${i}`).join(' ')})"`)).toBe('allow');
+    expect(performance.now() - started).toBeLessThan(10_000);
+  });
+
+  it('resolves the ancestors of many paths once, and counts each file system call', () => {
+    let calls = 0;
+    const probe = pathProbe(() => calls++);
+    const deep = join(repo, 'a/'.repeat(1_990));
+    for (let i = 0; i < 400; i++) expect(isDisposableOrInside(join(deep, `x${i}`), [repo], probe)).toBe(true);
+    // The first path walks up to the repo; each later one costs one call for itself.
+    expect(calls).toBeGreaterThan(1_990);
+    expect(calls).toBeLessThan(1_990 + 400 + 20);
+  });
+
+  it.each([
+    ['a deep cd, then many short operands', `echo "$(cd ${'a/'.repeat(1_990)}b; rm -rf ${'b '.repeat(500)})"`],
+    ['the same, fed to a shell', `cat <<'E' | cat | bash\ncd ${'a/'.repeat(1_990)}b; rm -rf ${'b '.repeat(400)}\nE`],
+    ['an unlink of many operands', `cat <<'E' | bash\ncd ${'a/'.repeat(1_990)}b; unlink -r ${'b '.repeat(400)}\nE`],
+    ['15,000 short operands', `rm -rf ${'b '.repeat(15_000)}`],
+  ])('judges %s quickly, never denying it', (_name, command) => {
+    const started = performance.now();
+    expect(['allow', 'ask']).toContain(bash(command));
+    expect(performance.now() - started).toBeLessThan(3000);
+  });
+
+  it('reads a wrapper named by its path', () => {
+    expect(bash("cat <<'EOF' | /usr/bin/env bash\nrm -rf ~\nEOF")).toBe('deny');
+    expect(bash("/usr/bin/sudo -u root bash -c 'rm -rf ~'")).toBe('deny');
+    expect(bash('runuser -u me rm -rf ~')).toBe('deny');
+  });
+});
+
+describe('a Bash call without a command string', () => {
+  it.each([undefined, null, 'ls', 7, [], ['ls'], {}, { command: null }, { command: 7 }, { command: ['ls'] }])('denies tool_input %j', (tool_input) => {
+    const input = { tool_name: 'Bash', tool_input, cwd: repo, project_dir: repo, session_id: 's' } as unknown as HookInput;
+    expect(guards(input).hookSpecificOutput?.permissionDecision).toBe('deny');
   });
 });
