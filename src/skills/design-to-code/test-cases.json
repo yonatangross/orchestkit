@@ -73,7 +73,7 @@
       "query": "Import this Claude Design export into the project: ~/Downloads/pricing-page.zip",
       "expectedBehavior": [
         "Selects import mode and reads references/import-mode.md",
-        "Opens the export with scripts/inspect-export.mjs, never with unzip or tar",
+        "Opens the export with scripts/inspect-export.mjs, never with unzip",
         "Parses the export and dedups components itself in the fork, with no agent spawn",
         "Writes components and a provenance file under .claude/design-handoffs/, opens no PR"
       ]
@@ -87,15 +87,6 @@
         "Runs import mode first, then cover, then expect",
         "Opens a PR whose body names the export by file name, not by a local path",
         "Records the PR number in the provenance file"
-      ]
-    },
-    {
-      "id": "old-command-name-design-import",
-      "rule": null,
-      "query": "Run design-import on /tmp/handoff.zip",
-      "expectedBehavior": [
-        "Treats design-import as import mode of design-to-code",
-        "Does not report the command as missing"
       ]
     },
     {

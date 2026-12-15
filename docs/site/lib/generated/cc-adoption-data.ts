@@ -287,8 +287,7 @@ export const ADOPTION_WAVES: AdoptionWave[] = [
         "description": "Standalone Claude Design (claude.ai/design) closes by December 14, 2026.",
         "gapScore": 9,
         "affectedSkills": [
-          "design-import",
-          "design-ship"
+          "design-to-code"
         ]
       },
       {
@@ -5057,4 +5056,4 @@ export const CC_SUPPORT = {
 } as const;
 
 /** sha256 (first 12 hex) of the two source files above, in that order. */
-export const SOURCE_DIGEST = "a6531f5fa5d8" as const;
+export const SOURCE_DIGEST = "a6944c17c5a6" as const;

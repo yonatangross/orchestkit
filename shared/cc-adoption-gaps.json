@@ -488,13 +488,12 @@
         "description": "Standalone Claude Design (claude.ai/design) closes by December 14, 2026.",
         "gap_score": 9,
         "affected_skills": [
-          "design-import",
-          "design-ship"
+          "design-to-code"
         ],
         "reference_changelog_line": "Added a notice to `/design-sync` and `/design-login` that standalone Claude Design (claude.ai/design) closes by December 14, 2026",
         "relevance": "plugin",
         "disposition": "adopted-in-pr",
-        "ork_disposition_note": "Both skills now flag the shutdown and say to export bundles to a local file."
+        "ork_disposition_note": "Import and ship modes use local design exports."
       },
       {
         "feature_slug": "auto_mode_model_env",

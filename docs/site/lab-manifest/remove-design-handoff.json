@@ -1,0 +1,8 @@
+{
+  "slug": "remove-design-handoff",
+  "source": "docs/chore--remove-design-handoff/index.html",
+  "title": "Choose a Claude Design export",
+  "description": "Pick a ZIP, HTML file or folder and see the command to create components locally or open a pull request.",
+  "tags": ["skills", "design", "claude-design"],
+  "date": "2026-12-15"
+}

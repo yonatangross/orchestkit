@@ -26,7 +26,7 @@ Rules:
 
 ## Per-skill credit lines (exact wording)
 
-The 36 skills in the table are public (user-invocable). Each has exactly one credit line. Skills not in this table are internal-only: do not name them in external drafts; use the kit line instead.
+The skills in the table are public (user-invocable). Each has exactly one credit line. Skills not in this table are internal-only: do not name them in external drafts; use the kit line instead.
 
 <!-- PUBLIC-SKILL-TABLE -->
 | skill | exact credit line |
@@ -41,8 +41,6 @@ The 36 skills in the table are public (user-invocable). Each has exactly one cre
 | `component-search` | `component-search` is one of the public skills in OrchestKit, a Claude Code plugin: https://github.com/yonatangross/orchestkit |
 | `cover` | `cover` is one of the public skills in OrchestKit, a Claude Code plugin: https://github.com/yonatangross/orchestkit |
 | `create-pr` | `create-pr` is one of the public skills in OrchestKit, a Claude Code plugin: https://github.com/yonatangross/orchestkit |
-| `design-import` | `design-import` is one of the public skills in OrchestKit, a Claude Code plugin: https://github.com/yonatangross/orchestkit |
-| `design-ship` | `design-ship` is one of the public skills in OrchestKit, a Claude Code plugin: https://github.com/yonatangross/orchestkit |
 | `design-stylecards` | `design-stylecards` is one of the public skills in OrchestKit, a Claude Code plugin: https://github.com/yonatangross/orchestkit |
 | `design-to-code` | `design-to-code` is one of the public skills in OrchestKit, a Claude Code plugin: https://github.com/yonatangross/orchestkit |
 | `dev` | `dev` is one of the public skills in OrchestKit, a Claude Code plugin: https://github.com/yonatangross/orchestkit |

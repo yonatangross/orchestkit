@@ -2429,8 +2429,6 @@ COMMAND_SECTIONS = [
         "Design to Code",
         "Turn mockups, screenshots, and design handoffs into components.",
         [
-            "design-import",
-            "design-ship",
             "design-to-code",
             "design-stylecards",
             "component-search",

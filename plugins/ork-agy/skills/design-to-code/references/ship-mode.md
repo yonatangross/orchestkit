@@ -1,6 +1,6 @@
 # Ship mode: design export to a reviewable PR
 
-One command: Claude Design export in, reviewable GitHub PR out. Formerly the `design-ship` skill.
+One command: Claude Design export in, reviewable GitHub PR out.
 
 ```bash
 design-to-code ship ~/Downloads/pricing-page.zip     # "Download as .zip"
@@ -10,7 +10,7 @@ design-to-code ship ./design-export/                 # an unpacked export
 
 Use it when you have a design export and want a PR opened against the current branch. No intermediate steps, no manual test generation, no manual PR drafting.
 
-For just-the-import (no tests, no PR), use `import` mode instead (`Read("references/import-mode.md")`). Export formats and the handoff URL of the standalone site that still works until 2026-12-14: `Read("references/export-formats.md")`.
+For just-the-import (no tests, no PR), use `import` mode instead (`Read("references/import-mode.md")`). Export formats: `Read("references/export-formats.md")`.
 
 ## Pipeline
 
@@ -78,7 +78,7 @@ if current_branch in ("main", "master", "dev"):
       "question": f"You're on {current_branch}. Create a feature branch?",
       "header": "Branch",
       "options": [
-        {"label": "Yes: feat/design-ship-<bundle-id>", "description": "Recommended"},
+        {"label": "Yes: feat/design-<bundle-id>", "description": "Recommended"},
         {"label": "Cancel", "description": "Switch branch yourself first"}
       ],
       "multiSelect": False

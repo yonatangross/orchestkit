@@ -118,8 +118,6 @@ const RETIRED_SKILL_PAGES = [
 	["careful", "disk-cleanup"],
 	["create-plan", "implement"],
 	["create-research", "brainstorm"],
-	["design-import", "design-to-code"],
-	["design-ship", "design-to-code"],
 	["design-stylecards", "design-to-code"],
 	["domain-driven-design", "implement"],
 	["figma-design-handoff", "design-to-code"],

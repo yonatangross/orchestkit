@@ -6,10 +6,7 @@
 // ============================================================================
 // WHAT THIS GUARDS
 //
-//   Ship mode (formerly the design-ship skill; its text lives in
-//   src/skills/design-to-code/references/ship-mode.md) accepts a local export
-//   file or a link, and the Standalone Claude Design notice (#4882) tells
-//   users to prefer the file.
+//   Ship mode accepts a local export file or a link.
 //   The Phase 4 PR body linked `{bundle_url}`, which only the URL input
 //   defines, so the documented file flow opened a PR with an unresolved
 //   placeholder (#4938, found by CodeRabbit on #4882).
