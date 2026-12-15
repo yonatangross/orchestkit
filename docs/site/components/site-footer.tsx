@@ -101,6 +101,32 @@ export function SiteFooter() {
           </Link>
           <AnalyticsChoiceControl />
         </nav>
+        {/*
+          Directory listing badge, copied from aiagentsdirectory.com's own embed
+          generator (the slug-less "featured" variant, used before the agent has a
+          /agent/<slug> page). Keep `rel="noopener"` exactly: it carries no nofollow,
+          and that dofollow link back is what the free listing requires.
+        */}
+        <div className="basis-full">
+          <a
+            href="https://aiagentsdirectory.com"
+            target="_blank"
+            rel="noopener"
+            title="Discover AI Agents Directory"
+            className="inline-block opacity-80 transition-opacity hover:opacity-100 motion-reduce:transition-none"
+          >
+            {/* biome-ignore lint/performance/noImgElement: third-party SVG badge served from the directory, fixed size, next/image adds nothing */}
+            <img
+              src="https://aiagentsdirectory.com/featured-badge.svg?v=2024"
+              alt="Featured on AI Agents Directory"
+              width="200"
+              height="50"
+              loading="lazy"
+              decoding="async"
+              className="h-8 w-auto"
+            />
+          </a>
+        </div>
       </div>
     </footer>
   );
