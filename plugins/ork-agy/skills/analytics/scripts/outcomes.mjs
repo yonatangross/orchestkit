@@ -309,8 +309,13 @@ function gradeReview(verdictPath, diffPath, started) {
 // Local evidence that the PR's head reached the PR's repository: a configured remote whose url names that
 // github.com repository (https or ssh form) and a remote-tracking ref of that remote pointing at the head. A
 // checkout with no such remote, or a head that was never pushed, cannot show that a PR exists.
+// The PR itself must be evidenced too (#5699): GitHub serves `pull/<number>/head` only for a PR that exists, so the
+// caller fetches it (`git fetch <remote> pull/<number>/head:refs/remotes/<remote>/pull/<number>/head`) and the
+// recorder requires that ref, under a remote for the PR's repository, at the head. A branch ref alone could carry
+// any PR number, a nonexistent one included, so without the pull ref the grade stays unknown. The recorder still
+// makes no network call: it reads the ref the caller's fetch left.
 function pushedToPrRepo(repo, prUrl, head) {
-  const target = /^https:\/\/github\.com\/([\w.-]+)\/([\w.-]+)\/pull\/\d+$/.exec(prUrl);
+  const target = /^https:\/\/github\.com\/([\w.-]+)\/([\w.-]+)\/pull\/(\d+)$/.exec(prUrl);
   if (!target) return false;
   const want = `${target[1]}/${target[2]}`.toLowerCase();
   try {
@@ -324,7 +329,9 @@ function pushedToPrRepo(repo, prUrl, head) {
     }
     if (names.size === 0) return false;
     const refs = git(repo, ["for-each-ref", "--points-at", head, "--format=%(refname)", "refs/remotes/"]).split("\n").filter(Boolean);
-    return refs.some((ref) => [...names].some((name) => ref.startsWith(`refs/remotes/${name}/`)));
+    const pullRefs = [...names].map((name) => `refs/remotes/${name}/pull/${target[3]}/head`);
+    const pushed = refs.some((ref) => [...names].some((name) => ref.startsWith(`refs/remotes/${name}/`) && !ref.startsWith(`refs/remotes/${name}/pull/`)));
+    return pushed && refs.some((ref) => pullRefs.includes(ref));
   } catch {
     return false;
   }
@@ -542,6 +549,12 @@ function usage(message) {
 // command fails after the wait and nothing is changed. A reused pid keeps a dead owner's lock held (it fails
 // closed, it never steals). On release only a lock that still carries this process's own token is removed.
 // Waiting longer than ORK_OUTCOMES_LOCK_WAIT_MS (default 5000) fails the command.
+//
+// Breaking a stale lock is serialized by a second file, outcomes.lock.break (#5699). Without it, two waiters that met
+// the same dead owner could both pass the content check, and the second unlink could remove the lock the first had
+// just taken. A waiter takes the breaker (exclusive create), re-reads the lock and removes it only if it still holds
+// the stale content it judged. The breaker is held for a few file calls; one left by a crash inside that window is
+// cleared once it is older than 30 seconds. `probe` is a test seam: probe.beforeBreak() runs just before the unlink.
 function pidAlive(pid) {
   try {
     process.kill(pid, 0);
@@ -557,7 +570,42 @@ function readLock(lock) {
     return null;
   }
 }
-export function withLock(dir, fn) {
+const BREAKER_STALE_MS = 30000;
+function takeBreaker(breaker) {
+  try {
+    closeSync(openSync(breaker, "wx", 0o600));
+    return true;
+  } catch (error) {
+    if (error.code !== "EEXIST") return false;
+    try {
+      // A breaker held this long belongs to a process that crashed inside the break: clear it for the next try.
+      if (Date.now() - statSync(breaker).mtimeMs > BREAKER_STALE_MS) unlinkSync(breaker);
+    } catch {
+      // gone already, or unreadable: the caller waits and tries again
+    }
+    return false;
+  }
+}
+function breakStaleLock(lock, seen, probe) {
+  const breaker = `${lock}.break`;
+  if (!takeBreaker(breaker)) return;
+  try {
+    // Re-read under the breaker: only a breaker holder removes a lock that is not its own, so the content seen
+    // here cannot be replaced before the unlink below.
+    if (readLock(lock) !== seen) return;
+    probe?.beforeBreak?.();
+    unlinkSync(lock);
+  } catch {
+    // someone else removed it first
+  } finally {
+    try {
+      unlinkSync(breaker);
+    } catch {
+      // already gone
+    }
+  }
+}
+export function withLock(dir, fn, probe) {
   const lock = join(dir, "outcomes.lock");
   const token = `${process.pid}:${randomUUID()}\n`;
   const waitMs = Number(process.env.ORK_OUTCOMES_LOCK_WAIT_MS) || 5000;
@@ -590,13 +638,9 @@ export function withLock(dir, fn) {
           continue;
         }
       }
-      if (stale && readLock(lock) === seen) {
-        try {
-          unlinkSync(lock);
-        } catch {
-          // someone else removed it first
-        }
-        continue;
+      if (stale) {
+        breakStaleLock(lock, seen, probe);
+        if (readLock(lock) !== seen) continue;
       }
       if (Date.now() - startedAt > waitMs) throw new Error("another outcomes command holds outcomes.lock; nothing was changed");
       Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 20);

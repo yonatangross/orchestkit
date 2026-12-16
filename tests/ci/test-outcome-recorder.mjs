@@ -127,13 +127,17 @@ const DIFF = [
 
 // A create-pr call the way a run would make it: a repo whose HEAD is the PR head, the start sha, and the PR record
 // (the fields `gh pr view --json number,title,state,url,headRefOid,createdAt` prints).
-function prCall(overrides = {}, { repo = repoWithCommit("feat: one"), raw, remote = "https://github.com/o/r.git", pushed = true } = {}) {
+function prCall(overrides = {}, { repo = repoWithCommit("feat: one"), raw, remote = "https://github.com/o/r.git", pushed = true, pullRef = true } = {}) {
   const dir = scratch("pr");
   const head = git(repo, "rev-parse", "HEAD");
   // Local evidence that the head reached the PR's repository: a remote whose url names it, and a remote-tracking
   // ref at the head. A fixture with neither is a local-only checkout and must not pass.
   if (remote && !spawnSync("git", ["remote"], { cwd: repo, encoding: "utf8" }).stdout.includes("origin")) git(repo, "remote", "add", "origin", remote);
   if (pushed && remote) git(repo, "update-ref", "refs/remotes/origin/feat-x", head);
+  // Evidence that the PR exists (#5699): the ref `git fetch origin pull/<n>/head:refs/remotes/origin/pull/<n>/head`
+  // leaves. GitHub serves it only for a real PR.
+  const number = Number.isInteger(overrides.number) ? overrides.number : 1;
+  if (pullRef && remote) git(repo, "update-ref", `refs/remotes/origin/pull/${number}/head`, head);
   const body = raw ?? JSON.stringify({
     title: "feat: x", state: "OPEN", number: 1, url: "https://github.com/o/r/pull/1", headRefOid: head, createdAt: new Date().toISOString(), ...overrides,
   });
@@ -1454,6 +1458,62 @@ check("review-pr: an added source line that looks like a file header does not mo
   ].join("\n");
   assert.equal(reviewOutcome("## Verdict: request-changes\n- issue (blocking): src/app.js:32 the guard is missing\n", diff), "pass", "a later hunk was attributed to the wrong file");
   assert.equal(reviewOutcome("## Verdict: request-changes\n- issue (blocking): docs/x.md:32 the guard is missing\n", diff), "fail", "the fake header was believed");
+});
+
+// #5699 item 1: a branch ref can carry any PR number, a nonexistent one included. Without the fetched pull ref for
+// that number, at the head, under a remote for the PR's repository, the grade stays unknown.
+check("create-pr: a PR number with no fetched pull ref is unknown, never a pass (#5699)", () => {
+  const repo = repoWithCommit("feat: one");
+  const outcome = (overrides, options) => run(prCall(overrides, { repo, ...options })).record.outcome;
+  assert.equal(outcome({ number: 41, url: "https://github.com/o/r/pull/41" }, { pullRef: false }), "unknown", "a nonexistent PR number graded on a branch ref alone");
+  git(repo, "update-ref", "refs/remotes/origin/pull/40/head", git(repo, "rev-parse", "HEAD"));
+  assert.equal(outcome({ number: 42, url: "https://github.com/o/r/pull/42" }, { pullRef: false }), "unknown", "the pull ref for another PR number counts");
+  assert.equal(outcome({ title: "Update stuff", number: 43, url: "https://github.com/o/r/pull/43" }, { pullRef: false }), "unknown", "a bad title on an unproven PR is not a fail either");
+  assert.equal(outcome({ number: 41, url: "https://github.com/o/r/pull/41" }), "pass", "control: the fetched pull ref at the head passes");
+});
+
+check("create-pr: a pull ref at another commit, or under another repository's remote, is not evidence (#5699)", () => {
+  const repo = repoWithCommit("feat: one");
+  git(repo, "remote", "add", "origin", "https://github.com/o/r.git");
+  git(repo, "remote", "add", "fork", "https://github.com/someone/else.git");
+  git(repo, "update-ref", "refs/remotes/origin/pull/7/head", sinceOf(repo));
+  git(repo, "update-ref", "refs/remotes/fork/pull/7/head", git(repo, "rev-parse", "HEAD"));
+  const args = prCall({ number: 7, url: "https://github.com/o/r/pull/7" }, { repo, pullRef: false });
+  assert.equal(run(args).record.outcome, "unknown");
+});
+
+// #5699 item 2: two waiters meet one stale lock; the slow one pauses between its stale verdict and its unlink.
+check("stale lock: two waiters breaking the same dead owner's lock never run inside it at once (#5699)", () => {
+  const dir = scratch("analytics");
+  const result = spawnSync(process.execPath, [join(here, "fixtures/outcome-recorder-stale-break.mjs"), "drive", dir], {
+    encoding: "utf8", env: { ...process.env, OUTCOMES_SCRIPT: SCRIPT },
+  });
+  const report = JSON.parse(result.stdout.trim().split("\n").pop());
+  assert.deepEqual(report.codes, [0, 0], result.stderr);
+  assert.equal(report.sections, 2, "both waiters must get the lock in turn");
+  assert.equal(report.overlap, false, "the slow waiter removed the lock the fast one held");
+  assert.equal(existsSync(join(dir, "outcomes.lock")), false);
+  assert.equal(existsSync(join(dir, "outcomes.lock.break")), false, "the breaker was left behind");
+});
+
+check("stale lock: a breaker left by a crash is cleared once it is old, and a fresh one is respected", () => {
+  const dead = spawnSync(process.execPath, ["-e", "process.stdout.write(String(process.pid))"], { encoding: "utf8" }).stdout.trim();
+  const fresh = scratch("analytics");
+  writeFileSync(join(fresh, "outcomes.lock"), `${dead}:gone\n`);
+  writeFileSync(join(fresh, "outcomes.lock.break"), "");
+  const saved = process.env.ORK_OUTCOMES_LOCK_WAIT_MS;
+  process.env.ORK_OUTCOMES_LOCK_WAIT_MS = "300";
+  try {
+    assert.throws(() => withLock(fresh, () => "ran"), /lock/, "a fresh breaker was ignored");
+    assert.equal(readFileSync(join(fresh, "outcomes.lock"), "utf8"), `${dead}:gone\n`);
+    const old = new Date(Date.now() - 3600000);
+    utimesSync(join(fresh, "outcomes.lock.break"), old, old);
+    assert.equal(withLock(fresh, () => "ran"), "ran", "an old breaker blocked the break for good");
+    assert.equal(existsSync(join(fresh, "outcomes.lock.break")), false);
+  } finally {
+    if (saved === undefined) delete process.env.ORK_OUTCOMES_LOCK_WAIT_MS;
+    else process.env.ORK_OUTCOMES_LOCK_WAIT_MS = saved;
+  }
 });
 
 console.log(`\n${failed === 0 ? "all" : "not all"} outcome-recorder checks passed (${failed} failed)`);

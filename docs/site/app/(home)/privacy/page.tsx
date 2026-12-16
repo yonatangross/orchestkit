@@ -187,6 +187,14 @@ export default function PrivacyPage() {
 				off, the MCP hook exits before it reads any MCP tool output. You can turn
 				them on in Claude Code&apos;s <code>/config</code> panel.
 			</p>
+			<p>
+				Redaction has a size limit. The hook runner reads at most 512 KiB of
+				hook input, and the limit applies to the whole encoded hook input, not
+				to the tool result alone: JSON escaping and the other fields of the
+				call add to it, so a result smaller than 512 KiB can still exceed it.
+				When the input is over the limit, the MCP hook does not see the
+				result and it passes to Claude Code unredacted.
+			</p>
 			<ul>
 				{PLUGIN_LOCAL_FILES.files.map((f) => (
 					<li key={f.path}>

@@ -1,0 +1,8 @@
+{
+  "slug": "outcome-lock-and-pr-proof",
+  "source": "docs/fix--masking-recorder-5747-5699/outcome-lock-and-pr-proof.html",
+  "title": "Outcome recorder: one lock breaker, and a PR that must exist",
+  "description": "Replay two waiters meeting one stale outcomes lock before and after the breaker file, and see which create-pr evidence lets a grade pass now that a PR number alone is not enough.",
+  "tags": ["fix", "analytics"],
+  "date": "2026-12-16"
+}
