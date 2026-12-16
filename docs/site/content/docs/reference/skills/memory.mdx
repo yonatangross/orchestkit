@@ -21,7 +21,7 @@ Five verbs: `remember` (store, "Verb: remember" below), `search` (read, the subc
 > **Cross-session read strategy (Opus 5.5 / CC 2.1.111+):** Opus 5.5 reads filesystem memory reliably across sessions. When loading context at session start, prefer the layered read order:
 > 1. `~/.claude/projects/<slug>/memory/MEMORY.md` (durable index, load first, always)
 > 2. `.claude/chain/state.json` + most recent `NN-*.json` handoff (session continuation)
-> 3. Optional: MCP `mcp__memory__search_nodes`, only when a memory MCP server is configured (legacy typed graph, read only here)
+> 3. Optional: MCP `mcp__memory__search_nodes`, only on explicit request when the tool is available (legacy typed graph, read only here)
 >
 > Layer 1 is cheap (small index file), Layer 2 is scoped (session-specific), Layer 3 is selective (only when needed). Avoid dumping the full knowledge graph into context, use the index to narrow the search first.
 
@@ -42,7 +42,7 @@ memory remember <text> # Store a decision or pattern (flags below)
 memory dream            # Consolidate memory files (--dry-run)
 memory handoff <note>   # Add a human note to the automatic session handoff
 memory resume           # Read the handoff and re-check each claim: LIVE, STALE or GONE
-memory search <query>  # Search memory files (and the graph, if a server is configured)
+memory search <query>  # Search memory files (legacy graph on request only)
 memory load             # Load the MEMORY.md index at session start
 memory history          # Memory files by date
 memory viz              # Visualize the knowledge graph (needs a memory MCP server)
@@ -79,7 +79,7 @@ Load details: `Read("references/memory-commands.md")` for full usage, flags, out
 
 | Subcommand | Purpose |
 |------------|---------|
-| `search` | Search memory files by keyword (name and description rank above body). Supports `--category`, `--limit`, `--agent`, `--global`. Also reads the graph when a memory MCP server is configured |
+| `search` | Search memory files by keyword (name and description rank above body). Supports `--category`, `--limit`, `--agent`, `--global`. See Graph below for optional legacy results |
 | `load` | Show the `MEMORY.md` index and the file count. Supports `--global` |
 | `history` | Memory files by modified date. Supports `--since 7d`, `--category`, `--limit` |
 | `viz` | Render the knowledge graph as Mermaid. Needs a memory MCP server. See also `Read("references/mermaid-patterns.md")` |
@@ -119,6 +119,10 @@ Mirrors `Yonatan-HQ/hq-ext-plugin#194` (audio_podcast) and orchestkit#1886 (post
 
 ---
 
+## Text to paste or send
+
+Follow `Read("../../shared/rules/copy-at-the-spot.md")` for addressed chat blocks and per-row copy buttons.
+
 ## Workflow
 
 ### 1. Parse Subcommand
@@ -142,9 +146,9 @@ Format output appropriate to the operation.
 
 | Rule | Impact | What It Covers |
 |------|--------|----------------|
-| entity-extraction-patterns (load `rules/entity-extraction-patterns.md`) | HIGH | Entity types, relation types, graph query semantics |
+| Legacy graph only: entity-extraction-patterns (load `rules/entity-extraction-patterns.md`) | HIGH | Entity types, relation types, graph query semantics |
 | deduplication-strategy (load `rules/deduplication-strategy.md`) | HIGH | Edit-over-Write pattern, anchor-based insertion, verification |
-| remember rules (load `rules/duplicate-entity-detection.md`, `entity-relationship-validation.md`, `observation-quality-gate.md`) | HIGH | Search before create, allowed entity and relation types, observations need a metric or condition |
+| Legacy graph only (load `rules/duplicate-entity-detection.md`, `entity-relationship-validation.md`, `observation-quality-gate.md`) | HIGH | Search before create, allowed entity and relation types, observations need a metric or condition |
 
 ---
 
@@ -213,9 +217,9 @@ If a settings file in the repository sets `autoMemoryDirectory` and `permissions
 
 When editing `MEMORY.md` or a memory file yourself: prefer Edit over Write to keep existing content, anchor on stable lines (`## Recent Decisions`, `## Patterns`), see `rules/deduplication-strategy.md`.
 
-### Graph (optional, legacy)
+## Graph (optional, legacy)
 
-OrchestKit does not bundle a memory MCP server. If you configured one yourself, the `mcp__memory__*` tools still work and `search` also reads the graph. `remember` no longer writes to it, and nothing here deletes or migrates graph data. `Read("references/graph-operations.md")` for the old graph steps.
+OrchestKit does not bundle a memory MCP server. If the user requests legacy results and `mcp__memory__search_nodes` is available, append its matches under `[GRAPH]` after native results. If unavailable or unsuccessful, keep the file results and report the skipped graph search. `remember` no longer writes to it, and nothing here deletes or migrates graph data. `Read("references/graph-operations.md")` for the old graph steps.
 
 ---
 
@@ -227,17 +231,18 @@ Load on demand with `Read("references/<file>")`:
 |------|---------|
 | `verb-handoff.md` | Handoff and resume: what the hooks write, the LIVE/STALE/GONE re-check, what else already covers continuity |
 | `verb-dream.md`, `housekeeping.md`, `index-budget.md`, `safe-deletes.md` | Dream: the full verb, housekeeping, MEMORY.md budget, safe deletes |
-| `category-detection.md`, `graph-operations.md`, `confirmation-templates.md`, `entity-extraction-workflow.md`, `examples.md` | Remember: category rules, graph operations, output templates, extraction, examples |
+| `category-detection.md`, `confirmation-templates.md`, `examples.md` | Remember: categories, confirmation and examples |
+| `graph-operations.md`, `entity-extraction-workflow.md` | Optional legacy graph reference only |
 | `memory-commands.md`, `mermaid-patterns.md`, `session-resume-patterns.md` | Search: subcommands, Mermaid, resume |
 
 ---
 
 ## Error Handling
 
-- If graph empty for viz: Show helpful message about using the remember verb
+- If viz has no graph data, explain that native files have no typed relations.
 - If subcommand invalid: Show usage help
 - If memory files corrupt: Report and offer repair
-- If search query empty: Show recent entities instead
+- If search query empty: Show recent files instead
 - If no search results: Suggest alternatives
 - Remember: empty text -> ask user for content; text >2000 chars -> truncate with notice
 - Remember: both --success and --failed -> ask user to clarify
@@ -678,86 +683,22 @@ Example: "JWT authentication API endpoint" matches:
 
 ### Confirmation Templates
 
-# Confirmation Output Templates
+# Confirm a native save
 
-Standard output formats for the remember skill.
+After a successful `remember`, use the returned `action`, `type` and `path`.
+Read the matching line in `MEMORY.md` beside the saved file. Copy it exactly,
+including any truncation. If the file or link is missing, report the partial
+save and identify what needs repair.
 
-## Success Pattern
-
-```
-Remembered SUCCESS (category): "summary of text"
-   -> Stored in knowledge graph
-   -> Created entity: {entity_name} ({entity_type})
-   -> Created relation: {from} -> {relation_type} -> {to}
-   Graph: {N} entities, {M} relations
-```
-
-## Anti-Pattern (Failed)
-
-```
-Remembered ANTI-PATTERN (category): "summary of text"
-   -> Stored in knowledge graph
-   -> Created entity: {anti-pattern-name} (AntiPattern)
-   Lesson: {lesson if extracted}
+```text
+{action} {type} memory at {path}
+MEMORY.md
+{matching index line}
 ```
 
-## Neutral (Default)
-
-```
-Remembered (category): "summary of text"
-   -> Stored in knowledge graph
-   -> Created entity: {entity_name} ({entity_type})
-   Graph: {N} entities, {M} relations
-```
-
-## Agent-Scoped
-
-Append to any template above:
-
-```
-   Agent: {agent-id}
-```
-
-## Examples
-
-### Basic Remember (Graph Only)
-
-**Input:** `/ork:memory remember Cursor-based pagination scales well for large datasets`
-
-**Output:**
-```
-Remembered (pagination): "Cursor-based pagination scales well for large datasets"
-   -> Stored in knowledge graph
-   -> Created entity: cursor-pagination (Pattern)
-   Graph: 1 entity, 0 relations
-```
-
-### Anti-Pattern
-
-**Input:** `/ork:memory remember --failed Offset pagination caused timeouts on tables with 1M+ rows`
-
-**Output:**
-```
-Remembered ANTI-PATTERN (pagination): "Offset pagination caused timeouts on tables with 1M+ rows"
-   -> Stored in knowledge graph
-   -> Created entity: offset-pagination (AntiPattern)
-   Lesson: Use cursor-based pagination for large datasets
-   Graph: 1 entity, 0 relations
-```
-
-### Agent-Scoped Memory
-
-**Input:** `/ork:memory remember --agent backend-system-architect Use connection pooling with min=5, max=20`
-
-**Output:**
-```
-Remembered (database): "Use connection pooling with min=5, max=20"
-   -> Stored in knowledge graph
-   -> Created entity: connection-pooling (Pattern)
-   -> Created relation: project -> USES -> connection-pooling
-   Graph: 1 entity, 1 relation
-   Agent: backend-system-architect
-```
+Include the agent tag when supplied and the lesson for a failed approach.
+On refusal, show the reason and the suggested next step. For session scope,
+say that nothing was written. See [examples](#examples).
 
 
 ### Entity Extraction Workflow
@@ -866,31 +807,33 @@ Remembered (category): "summary of text"
 
 ### Examples
 
-# Remember Skill - Examples
+# Native memory examples
 
-## Basic Remember (Graph Only)
+`<dir>` stands for the directory returned by the helper.
+
+## Project decision
 
 **Input:** `/ork:memory remember Cursor-based pagination scales well for large datasets`
 
 **Output:**
 ```
-Remembered (pagination): "Cursor-based pagination scales well for large datasets"
-   -> Stored in knowledge graph
-   -> Created entity: cursor-pagination (Pattern)
-   Graph: 1 entity, 0 relations
+Created project memory at <dir>/project_cursor-pagination.md
+MEMORY.md
+- [Cursor pagination](project_cursor-pagination.md) · Use cursors for large datasets
 ```
+
+Run `/ork:memory search pagination` to retrieve it immediately.
 
 ## Anti-Pattern
 
-**Input:** `/ork:memory remember --failed Offset pagination caused timeouts on tables with 1M+ rows`
+**Input:** `/ork:memory remember --failed Offset pagination caused timeouts on tables with 1M+ rows. Use cursors instead.`
 
 **Output:**
 ```
-Remembered ANTI-PATTERN (pagination): "Offset pagination caused timeouts on tables with 1M+ rows"
-   -> Stored in knowledge graph
-   -> Created entity: offset-pagination (AntiPattern)
-   Lesson: Use cursor-based pagination for large datasets
-   Graph: 1 entity, 0 relations
+Created feedback memory at <dir>/feedback_offset-pagination.md
+MEMORY.md
+- [Offset pagination](feedback_offset-pagination.md) · Use cursors to avoid timeouts at 1M rows
+Lesson: Use cursors instead.
 ```
 
 ## Agent-Scoped Memory
@@ -899,12 +842,10 @@ Remembered ANTI-PATTERN (pagination): "Offset pagination caused timeouts on tabl
 
 **Output:**
 ```
-Remembered (database): "Use connection pooling with min=5, max=20"
-   -> Stored in knowledge graph
-   -> Created entity: connection-pooling (Pattern)
-   -> Created relation: project -> USES -> connection-pooling
-   Graph: 1 entity, 1 relation
-   Agent: backend-system-architect
+Created project memory at <dir>/project_connection-pooling.md
+MEMORY.md
+- [Connection pooling](project_connection-pooling.md) · Keep 5 to 20 connections in the pool
+Agent: backend-system-architect
 ```
 
 
@@ -1110,7 +1051,7 @@ Search the memory files by keyword. Native memory files are the store; the graph
 /ork:memory search --global <query>           # Search ~/.claude/memory instead
 ```
 
-**How it runs:** `node ${CLAUDE_SKILL_DIR}/scripts/native-memory.mjs search <query> [--category c] [--agent a] [--limit n] [--dir <path>]`. Each query word scores 2 when it is in the file's name or description and 1 when it is only in the body; results sort by score, then newest first. An empty query lists the newest files. If a memory MCP server is configured, also call `mcp__memory__search_nodes` and show those rows under a `[GRAPH]` label after the file rows.
+**How it runs:** `node ${CLAUDE_SKILL_DIR}/scripts/native-memory.mjs search <query> [--category c] [--agent a] [--limit n] [--global] [--dir <path>]`. Each query word scores 2 when it is in the file's name or description and 1 when it is only in the body; results sort by score, then newest first. An empty query lists the newest files. For literal matches such as short identifiers, use Grep on Markdown files in the returned `dir`, including `MEMORY.md`. Respect the same filters and limit. For an explicit legacy graph request, follow the optional Graph section in SKILL.md after returning file matches.
 
 **Context-Aware Result Limits:**
 

@@ -271,9 +271,9 @@
 
   <main id="pv-sections"></main>
 
-  <div class="prompt glass">
+  <div class="prompt glass" data-actionable>
     <code id="pv-prompt"></code>
-    <button type="button" id="pv-copy">Copy prompt</button>
+    <button type="button" id="pv-copy" data-copy>Copy prompt</button>
   </div>
   <p class="sr" id="pv-live" aria-live="polite"></p>
 </div>
@@ -747,13 +747,14 @@
   });
 
   // ---- copy-prompt: 1 click, icon→✓ for 1500ms, no modal (§7) ------------
-  const promptText = S.prompt || ('Implement the plan for ' + S.title + '.');
+  const promptText = 'To: implementer, ' + (S.prompt || ('Implement the plan for ' + S.title + '.'));
   document.getElementById('pv-prompt').textContent = promptText;
   const btn = document.getElementById('pv-copy');
   btn.addEventListener('click', async () => {
     try { await navigator.clipboard.writeText(promptText); }
     catch { const r = document.createRange(); r.selectNode(document.getElementById('pv-prompt'));
-            getSelection().removeAllRanges(); getSelection().addRange(r); }
+            getSelection().removeAllRanges(); getSelection().addRange(r);
+            say('Selected. Press Ctrl+C or Cmd+C'); return; }
     const was = btn.textContent;
     btn.textContent = '✓ Copied';
     say('Prompt copied to clipboard');

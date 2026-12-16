@@ -64,7 +64,7 @@ Five verbs: `remember` (store, "Verb: remember" below), `search` (read, the subc
 > **Cross-session read strategy (Opus 5.5 / CC 2.1.111+):** Opus 5.5 reads filesystem memory reliably across sessions. When loading context at session start, prefer the layered read order:
 > 1. `~/.claude/projects/<slug>/memory/MEMORY.md` (durable index — load first, always)
 > 2. `.claude/chain/state.json` + most recent `NN-*.json` handoff (session continuation)
-> 3. Optional: MCP `mcp__memory__search_nodes`, only when a memory MCP server is configured (legacy typed graph, read only here)
+> 3. Optional: MCP `mcp__memory__search_nodes`, only on explicit request when the tool is available (legacy typed graph, read only here)
 >
 > Layer 1 is cheap (small index file), Layer 2 is scoped (session-specific), Layer 3 is selective (only when needed). Avoid dumping the full knowledge graph into context — use the index to narrow the search first.
 
@@ -85,7 +85,7 @@ memory remember <text> # Store a decision or pattern (flags below)
 memory dream            # Consolidate memory files (--dry-run)
 memory handoff <note>   # Add a human note to the automatic session handoff
 memory resume           # Read the handoff and re-check each claim: LIVE, STALE or GONE
-memory search <query>  # Search memory files (and the graph, if a server is configured)
+memory search <query>  # Search memory files (legacy graph on request only)
 memory load             # Load the MEMORY.md index at session start
 memory history          # Memory files by date
 memory viz              # Visualize the knowledge graph (needs a memory MCP server)
@@ -120,7 +120,7 @@ Load details: `Read("skills/memory/references/memory-commands.md")` for full usa
 
 | Subcommand | Purpose |
 |------------|---------|
-| `search` | Search memory files by keyword (name and description rank above body). Supports `--category`, `--limit`, `--agent`, `--global`. Also reads the graph when a memory MCP server is configured |
+| `search` | Search memory files by keyword (name and description rank above body). Supports `--category`, `--limit`, `--agent`, `--global`. See Graph below for optional legacy results |
 | `load` | Show the `MEMORY.md` index and the file count. Supports `--global` |
 | `history` | Memory files by modified date. Supports `--since 7d`, `--category`, `--limit` |
 | `viz` | Render the knowledge graph as Mermaid. Needs a memory MCP server. See also `Read("skills/memory/references/mermaid-patterns.md")` |
@@ -158,6 +158,10 @@ Pure helpers (`parse_iso_timestamp`, `latest_observation_timestamp`, `is_stale`,
 Mirrors `Yonatan-HQ/hq-ext-plugin#194` (audio_podcast) and orchestkit#1886 (post-synth podcast) + #1887 (memory writeback) pattern. Unblocked by `Yonatan-HQ/core#993` (yg-mcp-core 0.3.0).
 
 
+## Text to paste or send
+
+Follow `Read("../../shared/rules/copy-at-the-spot.md")` for addressed chat blocks and per-row copy buttons.
+
 ## Workflow
 
 ### 1. Parse Subcommand
@@ -180,9 +184,9 @@ Format output appropriate to the operation.
 
 | Rule | Impact | What It Covers |
 |------|--------|----------------|
-| entity-extraction-patterns (load `skills/memory/rules/entity-extraction-patterns.md`) | HIGH | Entity types, relation types, graph query semantics |
+| Legacy graph only: entity-extraction-patterns (load `skills/memory/rules/entity-extraction-patterns.md`) | HIGH | Entity types, relation types, graph query semantics |
 | deduplication-strategy (load `skills/memory/rules/deduplication-strategy.md`) | HIGH | Edit-over-Write pattern, anchor-based insertion, verification |
-| remember rules (load `skills/memory/rules/duplicate-entity-detection.md`, `entity-relationship-validation.md`, `observation-quality-gate.md`) | HIGH | Search before create, allowed entity and relation types, observations need a metric or condition |
+| Legacy graph only (load `skills/memory/rules/duplicate-entity-detection.md`, `entity-relationship-validation.md`, `observation-quality-gate.md`) | HIGH | Search before create, allowed entity and relation types, observations need a metric or condition |
 
 
 ## Session Resume
@@ -249,9 +253,9 @@ If a settings file in the repository sets `autoMemoryDirectory` and `permissions
 
 When editing `MEMORY.md` or a memory file yourself: prefer Edit over Write to keep existing content, anchor on stable lines (`## Recent Decisions`, `## Patterns`), see `skills/memory/rules/deduplication-strategy.md`.
 
-### Graph (optional, legacy)
+## Graph (optional, legacy)
 
-OrchestKit does not bundle a memory MCP server. If you configured one yourself, the `mcp__memory__*` tools still work and `search` also reads the graph. `remember` no longer writes to it, and nothing here deletes or migrates graph data. `Read("skills/memory/references/graph-operations.md")` for the old graph steps.
+OrchestKit does not bundle a memory MCP server. If the user requests legacy results and `mcp__memory__search_nodes` is available, append its matches under `[GRAPH]` after native results. If unavailable or unsuccessful, keep the file results and report the skipped graph search. `remember` no longer writes to it, and nothing here deletes or migrates graph data. `Read("skills/memory/references/graph-operations.md")` for the old graph steps.
 
 
 ## References
@@ -262,16 +266,17 @@ Load on demand with `Read("references/<file>")`:
 |------|---------|
 | `verb-handoff.md` | Handoff and resume: what the hooks write, the LIVE/STALE/GONE re-check, what else already covers continuity |
 | `verb-dream.md`, `housekeeping.md`, `index-budget.md`, `safe-deletes.md` | Dream: the full verb, housekeeping, MEMORY.md budget, safe deletes |
-| `category-detection.md`, `graph-operations.md`, `confirmation-templates.md`, `entity-extraction-workflow.md`, `examples.md` | Remember: category rules, graph operations, output templates, extraction, examples |
+| `category-detection.md`, `confirmation-templates.md`, `examples.md` | Remember: categories, confirmation and examples |
+| `graph-operations.md`, `entity-extraction-workflow.md` | Optional legacy graph reference only |
 | `memory-commands.md`, `mermaid-patterns.md`, `session-resume-patterns.md` | Search: subcommands, Mermaid, resume |
 
 
 ## Error Handling
 
-- If graph empty for viz: Show helpful message about using the remember verb
+- If viz has no graph data, explain that native files have no typed relations.
 - If subcommand invalid: Show usage help
 - If memory files corrupt: Report and offer repair
-- If search query empty: Show recent entities instead
+- If search query empty: Show recent files instead
 - If no search results: Suggest alternatives
 - Remember: empty text -> ask user for content; text >2000 chars -> truncate with notice
 - Remember: both --success and --failed -> ask user to clarify

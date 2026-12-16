@@ -1689,6 +1689,13 @@ export const SKILL_FLOWS: Record<string, SkillFlow> = {
           },
           {
             "num": "",
+            "label": "Text to paste or send",
+            "does": "",
+            "out": null,
+            "tag": null
+          },
+          {
+            "num": "",
             "label": "Render anatomy (the v3 reference shape)",
             "does": "",
             "out": null,
@@ -1937,6 +1944,13 @@ export const SKILL_FLOWS: Record<string, SkillFlow> = {
           },
           {
             "num": "",
+            "label": "Text to paste or send",
+            "does": "",
+            "out": null,
+            "tag": null
+          },
+          {
+            "num": "",
             "label": "Workflow",
             "does": "",
             "out": null,
@@ -1952,6 +1966,13 @@ export const SKILL_FLOWS: Record<string, SkillFlow> = {
           {
             "num": "",
             "label": "Verb: remember (store decisions and pattern…",
+            "does": "",
+            "out": null,
+            "tag": null
+          },
+          {
+            "num": "",
+            "label": "Graph (optional, legacy)",
             "does": "",
             "out": null,
             "tag": null
@@ -1977,6 +1998,13 @@ export const SKILL_FLOWS: Record<string, SkillFlow> = {
           {
             "num": "",
             "label": "The contract",
+            "does": "",
+            "out": null,
+            "tag": null
+          },
+          {
+            "num": "",
+            "label": "Text to paste or send",
             "does": "",
             "out": null,
             "tag": null

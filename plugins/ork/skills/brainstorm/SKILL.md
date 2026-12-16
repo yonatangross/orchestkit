@@ -313,6 +313,10 @@ Read("references/phase-workflow.md")
 
 ---
 
+## Text to paste or send
+
+Follow `Read("../../shared/rules/copy-at-the-spot.md")` for addressed chat blocks and per-row copy buttons.
+
 ## ⚠️ When NOT to Use
 
 Skip brainstorming when:

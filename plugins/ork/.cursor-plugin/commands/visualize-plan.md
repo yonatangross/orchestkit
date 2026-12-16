@@ -265,6 +265,10 @@ skipped with a one-line note otherwise. If the user asked for specific sections 
 ("just the risks"), honor that, but do not *prompt* for it.
 
 
+## Text to paste or send
+
+Follow `Read("../../shared/rules/copy-at-the-spot.md")` for addressed chat blocks and per-row copy buttons.
+
 ## STEP 4: Render Requested Sections
 
 Render each requested section following `skills/visualize-plan/rules/section-rendering.md` conventions. Use the corresponding reference for ASCII patterns:

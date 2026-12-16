@@ -329,6 +329,15 @@
     <h3>Proposed filing</h3>
     <p id="filing-summary"></p>
     <table id="filing-table"></table>
+    <template id="filing-row">
+      <table><tbody>
+      <tr data-actionable>
+        <td><code></code></td><td><span></span> <button type="button" data-copy>Copy request</button>
+          <span class="sr-only" role="status" aria-live="polite"></span></td>
+        <td class="composite"></td>
+      </tr>
+      </tbody></table>
+    </template>
   </div>
   <div class="card">
     <h3>Composition with adjacent skills</h3>
@@ -733,9 +742,39 @@ function renderFiling(spec) {
     document.getElementById("filing-table").innerHTML = "";
     return;
   }
-  document.getElementById("filing-table").innerHTML =
-    `<tr><th>ID</th><th>Title</th><th style="text-align: right">hr</th></tr>` +
-    issues.map(i => `<tr><td><code>${esc(i.id || "")}</code></td><td>${esc(i.title || "")}</td><td class="composite">${esc(i.hours !== undefined ? i.hours : ",")}</td></tr>`).join("");
+  const table = document.getElementById("filing-table");
+  table.innerHTML = '<thead><tr><th>ID</th><th>Filing request</th><th style="text-align: right">hr</th></tr></thead>';
+  const body = table.createTBody();
+  issues.forEach(i => {
+    const row = document.getElementById("filing-row").content.querySelector("tr").cloneNode(true);
+    row.querySelector("code").textContent = i.id || "";
+    row.querySelector(".composite").textContent = i.hours ?? ",";
+    const request = row.querySelector("span");
+    request.textContent = `To: project owner, please file ${i.id || ""} ${i.title || ""}`.trim();
+    const button = row.querySelector("button");
+    const label = button.textContent;
+    const status = row.querySelector('[role="status"]');
+    let reset;
+    button.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(request.textContent);
+        button.textContent = "Copied";
+      } catch {
+        const range = document.createRange();
+        range.selectNodeContents(request);
+        getSelection().removeAllRanges();
+        getSelection().addRange(range);
+        button.textContent = "Selected. Press Ctrl+C or Cmd+C";
+      }
+      status.textContent = button.textContent;
+      clearTimeout(reset);
+      reset = setTimeout(() => {
+        button.textContent = label;
+        status.textContent = "";
+      }, 1800);
+    });
+    body.append(row);
+  });
 }
 
 // Tab switching with aria

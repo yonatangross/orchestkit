@@ -8,8 +8,7 @@ import {
   random,
   spring,
 } from "remotion";
-// Note: @remotion/noise must be installed: npm i @remotion/noise
-// Using simple noise function as fallback until package is installed
+
 const noise2D = (seed: string, x: number, y: number): number => {
   // Simple deterministic noise based on seed and coordinates
   const hash = seed.charCodeAt(0) + x * 12.9898 + y * 78.233;

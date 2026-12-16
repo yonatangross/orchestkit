@@ -1,28 +1,30 @@
-# Remember Skill - Examples
+# Native memory examples
 
-## Basic Remember (Graph Only)
+`<dir>` stands for the directory returned by the helper.
+
+## Project decision
 
 **Input:** `/ork:memory remember Cursor-based pagination scales well for large datasets`
 
 **Output:**
 ```
-Remembered (pagination): "Cursor-based pagination scales well for large datasets"
-   -> Stored in knowledge graph
-   -> Created entity: cursor-pagination (Pattern)
-   Graph: 1 entity, 0 relations
+Created project memory at <dir>/project_cursor-pagination.md
+MEMORY.md
+- [Cursor pagination](project_cursor-pagination.md) · Use cursors for large datasets
 ```
+
+Run `/ork:memory search pagination` to retrieve it immediately.
 
 ## Anti-Pattern
 
-**Input:** `/ork:memory remember --failed Offset pagination caused timeouts on tables with 1M+ rows`
+**Input:** `/ork:memory remember --failed Offset pagination caused timeouts on tables with 1M+ rows. Use cursors instead.`
 
 **Output:**
 ```
-Remembered ANTI-PATTERN (pagination): "Offset pagination caused timeouts on tables with 1M+ rows"
-   -> Stored in knowledge graph
-   -> Created entity: offset-pagination (AntiPattern)
-   Lesson: Use cursor-based pagination for large datasets
-   Graph: 1 entity, 0 relations
+Created feedback memory at <dir>/feedback_offset-pagination.md
+MEMORY.md
+- [Offset pagination](feedback_offset-pagination.md) · Use cursors to avoid timeouts at 1M rows
+Lesson: Use cursors instead.
 ```
 
 ## Agent-Scoped Memory
@@ -31,10 +33,8 @@ Remembered ANTI-PATTERN (pagination): "Offset pagination caused timeouts on tabl
 
 **Output:**
 ```
-Remembered (database): "Use connection pooling with min=5, max=20"
-   -> Stored in knowledge graph
-   -> Created entity: connection-pooling (Pattern)
-   -> Created relation: project -> USES -> connection-pooling
-   Graph: 1 entity, 1 relation
-   Agent: backend-system-architect
+Created project memory at <dir>/project_connection-pooling.md
+MEMORY.md
+- [Connection pooling](project_connection-pooling.md) · Keep 5 to 20 connections in the pool
+Agent: backend-system-architect
 ```

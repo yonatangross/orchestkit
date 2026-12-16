@@ -15,7 +15,7 @@ Search the memory files by keyword. Native memory files are the store; the graph
 /ork:memory search --global <query>           # Search ~/.claude/memory instead
 ```
 
-**How it runs:** `node ${CLAUDE_SKILL_DIR}/scripts/native-memory.mjs search <query> [--category c] [--agent a] [--limit n] [--dir <path>]`. Each query word scores 2 when it is in the file's name or description and 1 when it is only in the body; results sort by score, then newest first. An empty query lists the newest files. If a memory MCP server is configured, also call `mcp__memory__search_nodes` and show those rows under a `[GRAPH]` label after the file rows.
+**How it runs:** `node ${CLAUDE_SKILL_DIR}/scripts/native-memory.mjs search <query> [--category c] [--agent a] [--limit n] [--global] [--dir <path>]`. Each query word scores 2 when it is in the file's name or description and 1 when it is only in the body; results sort by score, then newest first. An empty query lists the newest files. For literal matches such as short identifiers, use Grep on Markdown files in the returned `dir`, including `MEMORY.md`. Respect the same filters and limit. For an explicit legacy graph request, follow the optional Graph section in SKILL.md after returning file matches.
 
 **Context-Aware Result Limits:**
 

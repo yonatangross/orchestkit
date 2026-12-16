@@ -98,8 +98,8 @@ async function main() {
     ({ compile } = await import('@mdx-js/mdx'));
     remarkGfm = (await import('remark-gfm')).default;
   } catch (e) {
-    console.error(red('✗ Missing dev dependency.'));
-    console.error(dim('  Install with: npm install --save-dev @mdx-js/mdx remark-gfm'));
+    console.error(red('✗ Could not load the MDX dependencies.'));
+    console.error(dim('  In docs/site, unlink node_modules if it is a symlink, then run ORK_DOCS_LOCAL=1 npm run setup.'));
     console.error(dim(`  Underlying error: ${e.message}`));
     process.exit(2);
   }

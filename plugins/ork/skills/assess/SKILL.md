@@ -45,6 +45,10 @@ assess frontend/src/components/Dashboard
 
 ---
 
+## Text to paste or send
+
+Follow `Read("../../shared/rules/copy-at-the-spot.md")` for addressed chat blocks and per-row copy buttons.
+
 ## Decision mode
 
 When the first word of `$ARGUMENTS` is `decision`, skip the rating workflow below and build a decision playground instead: a scored side-by-side page for comparing options, with the stubs to log and file the choice. Subcommands: `new`, `from-brainstorm`, `validate`, `stubs`, `share`, `build`, `update`, `list`. Load `Read("references/decision-mode.md")` for the spec format, the rules and the files written, then run `python3 "${CLAUDE_SKILL_DIR}/scripts/decision/decision.py" <subcommand>`. The mode runs inline, and `jsonschema` must be installed (`pip install jsonschema`).

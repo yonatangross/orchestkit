@@ -107,4 +107,24 @@ check "a planted fallback binary is not run"   "$([[ -e "$TMP/PLANTED_RAN" ]] &&
 check "a failed private install fails"         "$([[ "$rc" != 0 ]] && echo red || echo green)" red
 check "the private install dir is removed"     "$(find "$PLANT_TMP" -maxdepth 1 -name 'osv-scanner-bin.*' | wc -l | tr -d ' ')" 0
 
+# Model a successful install without a download. Like the real installer,
+# publish the directory if asked. The scanner should still see the caller's path file.
+cat > "$TMP/plant/.github/scripts/install-osv-scanner.sh" <<'STUB'
+#!/usr/bin/env bash
+set -eu
+if [[ -n "${GITHUB_PATH:-}" ]]; then echo "$1" >> "$GITHUB_PATH"; fi
+printf '%s\n' '#!/usr/bin/env bash' 'echo "${GITHUB_PATH:-}" > scanner-path' > "$1/osv-scanner"
+chmod +x "$1/osv-scanner"
+STUB
+echo earlier-step > "$TMP/github-path"
+rc=0
+( cd "$TMP/plant" && env -u GITHUB_EVENT_NAME -u GITHUB_BASE_REF -u ORK_AUDIT_MODE -u ORK_AUDIT_BASE -u NPM_AUDIT_LEVEL \
+    -u ORK_OSV_SCANNER PATH="$TMP/pathbin:/usr/bin:/bin" RUNNER_TEMP="$PLANT_TMP" GITHUB_PATH="$TMP/github-path" \
+    OSV_STUB_LOG="$TMP/plant/osv.log" OSV_STUB_RC=0 \
+    bash tests/security/test-npm-audit.sh > "$TMP/plant/out.log" 2>&1 ) || rc=$?
+check "a temporary scanner can run" "$rc" 0
+check "the installer leaves the Actions path file intact" "$(cat "$TMP/github-path")" earlier-step
+check "the scanner inherits GITHUB_PATH" "$(cat "$TMP/plant/scanner-path")" "$TMP/github-path"
+check "the temporary scanner is removed after success" "$(find "$PLANT_TMP" -maxdepth 1 -name 'osv-scanner-bin.*' | wc -l | tr -d ' ')" 0
+
 exit "$FAILED"

@@ -1,0 +1,8 @@
+{
+  "slug": "copy-at-the-spot",
+  "source": "docs/feat--copy-at-the-spot/copy-at-the-spot.html",
+  "title": "Copy at the spot",
+  "description": "Try three release requests. Each row has its own addressed text and copy button, with manual selection if clipboard access fails.",
+  "tags": ["skills", "glyph", "playground"],
+  "date": "2026-12-15"
+}

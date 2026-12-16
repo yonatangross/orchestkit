@@ -3,7 +3,7 @@
 # Memory Commands Unit Tests
 # ============================================================================
 # Tests for memory slash commands (CC 2.1.3 merged with skills):
-# - /remember (skills/memory/SKILL.md)
+# - /ork:memory remember (skills/memory/SKILL.md)
 # - /ork:memory search (skills/memory/SKILL.md)
 # Plus the memory and feedback JSON schemas under .claude/schemas/.
 # ============================================================================
@@ -49,9 +49,8 @@ test_remember_has_categories() {
     assert_file_contains "$file" "constraint"
 }
 
-test_remember_references_memory_tool() {
-    # Check for graph memory MCP reference
-    assert_file_contains "$SKILLS_DIR/memory/SKILL.md" "memory"
+test_remember_confirms_native_index() {
+    assert_file_contains "$SKILLS_DIR/memory/references/confirmation-templates.md" "MEMORY.md"
 }
 
 test_remember_has_workflow() {

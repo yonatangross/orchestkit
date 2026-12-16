@@ -24,7 +24,7 @@ for (const c of candidates) {
     misses.push(`${c}: ${err.code ?? err.message}`);
   }
 }
-if (!sharp) throw new Error(`sharp not found; run npm install in docs/site\n${misses.join("\n")}`);
+if (!sharp) throw new Error(`sharp not found. In docs/site, unlink node_modules if it is a symlink, then run ORK_DOCS_LOCAL=1 npm run setup.\n${misses.join("\n")}`);
 
 const src = readFileSync(join(root, "docs/site/components/host-marks.tsx"), "utf8");
 const FG = "#e5e8f0";
