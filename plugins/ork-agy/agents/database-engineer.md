@@ -226,7 +226,7 @@ def downgrade():
 ## Integration
 - **Receives from:** backend-system-architect (model requirements)
 - **Hands off to:** code-quality-reviewer (migration review)
-- **Skill references:** rag-retrieval
+- **Skill references:** None (no matching skill after the 35-skill cut)
 
 
 ## Status Protocol

@@ -235,7 +235,7 @@ Task: "Deploy v2.3.1 to production with blue-green strategy"
 ## Integration
 - **Receives from:** ci-cd-engineer (artifacts), infrastructure-architect (targets)
 - **Hands off to:** security-auditor (post-deploy verification), monitoring (alerts)
-- **Skill references:** devops-deployment, release-management
+- **Skill references:** devops-deployment
 
 
 ## Status Protocol

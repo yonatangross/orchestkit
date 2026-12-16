@@ -5388,6 +5388,7 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "Presets",
       "Preset Matrix",
       "Lite Preset Skills",
+      "Saved Shape",
       "Applying a Preset",
       "Readiness Scoring",
       "Dimensions",
