@@ -263,7 +263,7 @@ show_opt_in_prompt() {
 │  What we collect (examples):                                │
 │  • "api-design skill used 12 times, 92% success"            │
 │  • "backend-architect agent: 88% success rate"              │
-│  • "bash hook blocked 3 commands this week"                 │
+│  • "bash hook blocked 3 shell calls this week"              │
 │                                                             │
 │  What we NEVER collect:                                     │
 │  • Your code or file contents                               │

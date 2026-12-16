@@ -39,7 +39,7 @@
     "context7": {
       "url": "https://mcp.context7.com/mcp",
       "includeTools": ["resolve-library-id", "query-docs"],
-      "$reason": "Prerequisite: 22 of 36 ork agents grant mcp__context7__*. These two names are the entire surface on every published version, 2.x through 4.x. Both are reads. Free tier needs no account; for Context7 Pro add \"headers\": {\"Authorization\": \"Bearer ${CONTEXT7_API_KEY}\"} only once that variable is exported, an unexpanded literal is sent as the token and every query fails with no fallback to the free tier."
+      "$reason": "Prerequisite: most ork agents grant mcp__context7__*. These two names are the entire surface on every published version, 2.x through 4.x. Both are reads. Free tier needs no account; for Context7 Pro add \"headers\": {\"Authorization\": \"Bearer ${CONTEXT7_API_KEY}\"} only once that variable is exported, an unexpanded literal is sent as the token and every query fails with no fallback to the free tier."
     },
 
     "memory": {

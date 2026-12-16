@@ -44,7 +44,7 @@ export const FIRST_PARTY = [
     pathPattern: /tavily/i,
     firstParty: 'skills: tavily-search / tavily-extract / tavily-crawl / tavily-best-practices',
     oursMax: 150,
-    note: 'Tavily ships 5+ first-party skills; ours keeps routing + house limits only.',
+    note: 'Tavily ships 5+ first-party skills; ours keeps routing + house limits only.', // docs-facts-ignore: third-party vendor catalog
   },
   {
     topic: 'shadcn-catalog',

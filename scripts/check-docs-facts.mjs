@@ -177,12 +177,6 @@ const nonTotals = {
     '5 Parallel Agents', '5 Parallel Agents', '4 Parallel Agents', '19 patterns, hooks',
     '3: Agent', 'agents, up to 5', 'skill, Pattern 9'],
   'cookbook/review-pr': ['Agent | N+1', 'agents complete (typically 30'],
-  'cookbook/roles/ai-engineer': ['7 skills', '4 agents'],
-  'cookbook/roles/backend-developer': ['7 skills', '3 agents'],
-  'cookbook/roles/devops-engineer': ['7 skills', '4 agents'],
-  'cookbook/roles/frontend-developer': ['7 skills', '3 agents'],
-  'cookbook/roles/security-engineer': ['6 skills', '3 agents'],
-  'cookbook/roles/tech-lead': ['6 skills', '3 agents'],
   'cookbook/security-audit': ['2: Three Parallel Agents', 'agents complete (typically 2'],
   'foundations/agent-attribution': ['1. "Agents', '2. Per-Agent', '4 agents'],
   'foundations/choosing-a-plugin': ['0, every skill'],
@@ -193,7 +187,6 @@ const nonTotals = {
   'skills/skill-composition': ['2: Command + Parallel Agents', '4: Agent', '1-3 skills', '3 skills',
     'skills) | 500', 'skills) | 500-1,500', 'skill + references | 2,000', 'skill + references | 2,000-4,000',
     'agents | 10,000', 'agents | 10,000-30,000'],
-  'skills/spotlights/commit': ['72 characters.** The skill'],
   'skills/spotlights/implement': ['14 parallel agents', 'agents across 10', '5 Parallel Agents', '5 Parallel Agents', '4 Agents'],
   'skills/spotlights/review-pr': ['2: Skill', '19, hooks'],
   'skills/spotlights/verify': ['5 parallel agents', 'agents, nuanced 0', 'agents, nuanced 0-10', '5 agents', '2: Parallel Agent', '5 Agents'],
@@ -414,7 +407,7 @@ for (const { rel, size } of scan.oversized) {
   fail(`${rel}: ${size} bytes, above the ${MAX_BYTES}-byte read limit of the stale-total scan. Split it, or add it to EXCLUDED in scripts/lib/count-literals.mjs with a reason`);
 }
 for (const rel of liveList) {
-  for (const c of staleClaimsInText(read(rel), expected)) {
+  for (const c of staleClaimsInText(read(rel), expected, rel)) {
     if (inWhatsNew(rel, c.line)) continue;
     if (c.kind === 'marker') {
       fail(`${rel}:${c.line}:${c.col}: "${c.snippet}" is a docs-facts-ignore marker without a reason; write \`docs-facts-ignore: <two or more words on why>\``);

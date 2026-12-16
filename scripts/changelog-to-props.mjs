@@ -30,7 +30,7 @@ const MANIFEST_PATH = resolve(__dirname, "..", "manifests", "ork.json");
  * Why not the changelog: statsBefore/statsAfter used to default to {0,0,0} and
  * were only ever populated by a `Skill count: 197 → 199` regex that
  * release-please changelogs never emit. Every release since has rendered
- * "0 skills, 0 hooks" into the announce payload AND the release videos
+ * "0 skills, 0 hooks" into the announce payload AND the release videos (docs-facts-ignore: quoted broken output)
  * (release-video.yml feeds on this script). `agents` looked right only by
  * accident, via a "most frequent N agents" scan of the whole changelog.
  *
@@ -233,7 +233,7 @@ function buildProps(parsed) {
 
   // Baseline is the CURRENT declared count, not zero. A release rarely states a
   // delta, so before == after by default and the composition renders a true
-  // total instead of "0 skills". An explicit `skills: 105 → 107` in the
+  // total instead of "0 skills" (docs-facts-ignore: quoted broken output). An explicit `skills: 105 → 107` in the
   // changelog still wins below.
   const counts = readDeclaredCounts();
 

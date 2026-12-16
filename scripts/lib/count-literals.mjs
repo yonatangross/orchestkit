@@ -63,7 +63,7 @@ export function hasIgnoreReason(line) {
 const COUNT_NOUNS = new Set(['skill', 'skills', 'agent', 'agents', 'hook', 'hooks', 'event', 'events', 'entry', 'entries']);
 const MODEL_TIERS = new Set(['opus', 'sonnet', 'haiku', 'inherit']);
 // A unit word right after a number makes it a measure, not a count: "52 KB", "50 ms".
-const UNITS = new Set(['kb', 'mb', 'gb', 'ms', 's', 'sec', 'secs', 'second', 'seconds', 'min', 'mins', 'minute', 'minutes', 'hour', 'hours', 'day', 'days', 'token', 'tokens', 'line', 'lines', 'byte', 'bytes', 'char', 'chars', 'percent', 'x']);
+const UNITS = new Set(['kb', 'mb', 'gb', 'ms', 's', 'sec', 'secs', 'second', 'seconds', 'min', 'mins', 'minute', 'minutes', 'hour', 'hours', 'day', 'days', 'token', 'tokens', 'line', 'lines', 'byte', 'bytes', 'char', 'chars', 'character', 'characters', 'percent', 'x']);
 const FORWARD = 3;
 const BACKWARD = 3;
 
@@ -240,68 +240,77 @@ export function literalsInText(text) {
 //
 // A catalog claim, lexically (no grammar, the lesson of #5535 / #5558), on a line with inline
 // formatting removed (`999` agents, **999** agents, [999 agents](url) read as 999 agents):
-//   - `N skills|agents|hooks|commands|wrappers`, one space after the number, or
-//     `N <qualifier> <noun>` with a qualifier from QUALIFIERS ("18 sonnet agents").
+//   - `N skills|agents|hooks|commands|wrappers`, one space or a hyphen after the number
+//     ("14 skills", "a 14-skill plugin"), or `N <qualifier> <noun>` with a qualifier from
+//     QUALIFIERS ("18 sonnet agents");
+//   - a table row whose label cell is a catalog noun and whose value cell is a bare number
+//     ("| Skills | 14 |"), and a bare number under a catalog-noun column header;
 //   - `starter N`, `N starter`, `starter ... N skills`: the skills.sh starter size.
 //
-// An unqualified claim is compared with the TOTAL of its noun. A subtotal is accepted only when
-// the text names the subset with a qualifier from QUALIFIERS, near the claim, and then the
-// number must equal that subset. "25 agents grant context7" passes while it is true; "25
-// agents" alone does not, even though 25 is some subtotal.
-// Claim or usage is decided from the surrounding words FIRST, before size:
-//   - usage ("up to 14 agents per run", "5 agents in parallel", "spawns 3 agents", "the 4 agents
-//     it uses") is never read as a catalog total, at any size;
-//   - catalog phrasing ("ships 14 skills", "includes N", "has N", "comes with N", "all N",
-//     "N agents in OrchestKit", a heading, a table cell) is compared with the total at ANY size,
-//     zero included: "OrchestKit ships 14 skills" and "ships 0 hooks" fail on a 35-skill,
-//     9-hook tree;
-//   - only a neutral mention falls back to size: skills, agents and commands below MIN_CLAIM
-//     are not read ("12 skills loaded"); hooks have no lower bound beyond zero, the whole hook
-//     catalog is a handful, so "10 hooks" is a total claim.
+// Every such count is a CLAIM, at any size, zero included (#5827 design pass after the r2, r3
+// and r4 HOLDs: each round guessed which phrasings are claims and kept a size cutoff for the
+// rest, and each round a natural phrasing sat in the gap). There is no size cutoff and no
+// neutral bucket: unknown means claim. A count is exempt only when
+//   - it is USAGE by the explicit list below (USAGE_BEFORE, USAGE_AFTER, the "all N" run scope,
+//     and RUN_ROW for a Tier/Phase/Wave/Step row of a skill's own run docs), every phrase of
+//     which has a case in tests/ci/test-stale-counts.mjs; or
+//   - its line carries `docs-facts-ignore: <reason>` (two or more words; a malformed marker is
+//     itself reported).
+// A claim must equal the TOTAL of its noun. A subtotal is accepted only when the text names the
+// subset with a qualifier from QUALIFIERS, near the claim, and then the number must equal that
+// subset: "25 agents grant context7" passes while it is true; "25 agents" alone does not.
 // Look-alikes that never count catalog members: a number after a product name is its version
-// ("React 19 hooks"), and "hook events", "hook ids", "hook processes", "hooks.json" are not hooks;
-// "14 agent hooks" counts hooks of a kind, not agents.
+// ("React 19 hooks"); "hook events", "hook ids", "hook processes", "hooks.json" are not hooks;
+// "14 agent hooks" counts hooks of a kind, not agents; "46 agent runs" counts runs.
 //
-// Exempt: a line carrying `docs-facts-ignore: <reason>` (a reason of two or more words; a
-// malformed marker is itself reported); a number inside a URL, a link target, a date or an
-// issue ref.
+// Also exempt: a number inside a URL, a link target, a date or an issue ref.
 // ════════════════════════════════════════════════════════════════════════════
 
-/** Below this, a NEUTRAL count of skills, agents or commands is not read (no catalog or usage words). */
-export const MIN_CLAIM = 20;
-const MIN_BY_FAMILY = { skill: MIN_CLAIM, agent: MIN_CLAIM, command: MIN_CLAIM, hook: 1 };
 // A number right after one of these is a version: "React 19 hooks", "Node 24 skills".
 const VERSIONED = /\b(?:react|node|python|vue|angular|ios|android|java|es|claude|opus|sonnet|haiku|next\.?js)\s*$/i;
 
-// Usage: the words say how many run or are picked, not how many exist.
-const USAGE_BEFORE = /\b(?:up\s+to|at\s+most|max(?:imum)?(?:\s+of)?|no\s+more\s+than|fewer\s+than|less\s+than|spawn(?:s|ed|ing)?|launch(?:es|ed|ing)?|dispatch(?:es|ed|ing)?|fan(?:s|ned)?\s+out(?:\s+to)?|runs?|running|pick(?:s|ed)?|select(?:s|ed)?|load(?:s|ed)?)\s+(?:(?:the|its|their|a|another|only|just|all)\s+)*$/i;
-const USAGE_AFTER = /^\s*(?:in\s+parallel|at\s+once|concurrently|in\s+flight|per\s+(?:run|pass|wave|task|turn|session|request|call|step|phase|batch|review|prompt|issue|pr)\b|(?:it|they|that\s+it|which\s+it|this\s+skill|the\s+skill)\s+(?:uses?|spawns?|loads?|runs?|picks?|calls?|dispatches)\b|(?:are\s+)?(?:loaded|selected|spawned|dispatched|launched|running)\b)/i;
-// Catalog: the words say how many the product ships.
-const CATALOG_BEFORE = /(?:\b(?:ships?|shipping|shipped(?:\s+with)?|includes?|including|contains?|bundles?|comes?\s+with|has|have|offers?|provides?|registers?|catalog\s+of|total\s+of)|\b(?:orchestkit|ork|the\s+plugin)['’]s)\s+(?:(?:the|its|all|over|exactly|now|currently|today)\s+)*$/i;
-const CATALOG_AFTER = /^\s*(?:(?:in|across|from)\s+(?:orchestkit|ork|the\s+(?:plugin|catalog|tree|repo|box))\b|(?:ship|ships|are\s+shipped|in\s+total|in\s+all)\b)/i;
-// "all N" is a catalog claim ("all 14 skills") unless the line scopes it to one run, mode or PR:
+// USAGE, the complete list: the words say how many run, are picked or are allowed, not how many
+// exist. Add a phrase here only with a test case; anything not matched is a claim.
+//   before the number: a bound (up to, at most, at least, no more than, fewer/less/more/greater
+//     than, < > <= >=), a run verb (spawns, launches, dispatches, fans out to, runs, picks,
+//     selects, loads, using), a ranking (top 5) or what is left of a run (remaining 6);
+//   after the noun: how it runs (in parallel, at once, per run, across 3 phases), what it does in
+//     the run (the agents it uses, 3 agents implementing, 6 agents evaluate, 3 agents
+//     collaborated) or the run itself (a 7-agent fan-out, a 3-agent brainstorm, a 12-agent
+//     ceiling).
+const USAGE_BEFORE = /(?:\b(?:up\s+to|at\s+(?:most|least)|max(?:imum)?(?:\s+of)?|no\s+more\s+than|(?:fewer|less|more|greater)\s+than|spawn(?:s|ed|ing)?|launch(?:es|ed|ing)?|dispatch(?:es|ed|ing)?|fan(?:s|ned)?\s+out(?:\s+to)?|runs?|running|pick(?:s|ed)?|select(?:s|ed)?|load(?:s|ed)?|using|top|remaining)|[<>\u2264\u2265]=?)\s+(?:(?:the|its|their|a|another|only|just|all)\s+)*$/i;
+const USAGE_AFTER = /^\s*(?:in\s+parallel|at\s+once|concurrently|in\s+flight|per\s+(?:run|pass|wave|task|turn|session|request|call|step|phase|batch|review|prompt|issue|pr)\b|across\s+\d+\s+(?:phases|waves|steps|stages|tiers|rounds|passes)\b|(?:it|they|that\s+it|which\s+it|this\s+skill|the\s+skill)\s+(?:uses?|spawns?|loads?|runs?|picks?|calls?|dispatches)\b|(?:are\s+)?(?:loaded|selected|spawned|dispatched|launched|running)\b|(?:implement(?:s|ed|ing)?|investigat(?:e|es|ed|ing)|review(?:s|ed|ing)?|evaluat(?:e|es|ed|ing)|validat(?:e|es|ed|ing)|collaborat(?:e|es|ed|ing))\b|(?:(?:read-only|parallel)\s+)*(?:fan-out|team|panel|swarm|brainstorm|pipeline|sweep|wave|pass|ceiling|cap|limit|budget)\b)/i;
+// A number right after a step word is the step's label, not a count: "Phase 2 agents",
+// "Tier 2 skill indexes", "(Phase 0 agents)".
+const STEP_LABEL = /\b(?:phase|tier|stage|step|wave|round|level|pass)\s*$/i;
+// A count next to the starter word is the skills.sh starter size, judged by STARTER_PATTERNS:
+// "the starter 8 skills", "an 8-skill starter", "the starter (8 skills)".
+const STARTER_BEFORE = /\bstarter\b[^\n.]{0,24}$/i;
+const STARTER_AFTER = /^\s*starter\b/i;
+// "all N" is a claim ("all 14 skills") unless the line scopes it to one run, mode or PR:
 // "Launch ALL 5 agents", "| Full-stack | All 6 agents |", "all 6 skills in this PR".
 const ALL_BEFORE = /\ball\s+$/i;
 const RUN_SCOPE = /\b(?:launch(?:es|ed|ing)?|spawn(?:s|ed|ing)?|in\s+parallel|scope|full-stack|full\s+verification|(?:in\s+)?this\s+(?:PR|run|skill|wave|review|pass))\b/i;
-// A markdown heading or a table row states a catalog fact when it names the catalog: "## The
-// OrchestKit catalog: 12 agents", "| Plugin total | 12 agents |". A heading or row about one
-// skill's run ("### Phase 4 (5 Agents)", "| Tier 2 | 4 agents |") stays neutral.
-const CATALOG_LINE = /^\s*(?:#{1,6}\s|\|)/;
-const CATALOG_NAMED = /\b(?:orchestkit|ork|catalog|plugin|in\s+total|in\s+all)\b/i;
+// A heading or table row labelled by one step of a skill's run ("### Phase 4 (5 Agents)",
+// "| Tier 2 | 4 agents |") counts what that step uses. Only in a skill's own docs (RUN_DOCS):
+// elsewhere the same row is a claim.
+// The same holds for a row of a skill's effort table ("| **high** | ... | 6 agents |") and of
+// the setup skill's preset table ("| **lite** | 8 | 0 | all |"): each row is one way to run.
+const RUN_ROW = /^\s*(?:#{1,6}\s+|\|\s*)(?:\*\*)?(?:(?:tier|phase|wave|step|stage|round|level|pass)\s+\d|(?:low|medium|high|xhigh|max|complete|standard|lite|hooks-only|monorepo)\b)/i;
+const RUN_DOCS = /^(?:src\/skills\/|docs\/site\/content\/docs\/reference\/skills\/|docs\/site\/content\/docs\/skills\/spotlights\/)/;
 
 /**
- * 'usage', 'catalog' or 'neutral' for the claim at [start, end) of a scrubbed line.
- * "all N" goes by its line; otherwise usage wins over catalog, so "has up to 14 agents per run"
- * stays usage.
+ * 'usage' or 'claim' for the count at [start, end) of a scrubbed line; `rel` is the file's
+ * repo-relative path (RUN_ROW applies only in a skill's own docs). "all N" goes by its line;
+ * otherwise usage wins, so "has up to 14 agents per run" stays usage. There is no third answer.
  */
-export function claimKind(line, start, end, raw = line) {
+export function claimKind(line, start, end, raw = line, rel = '') {
   const before = line.slice(0, start);
   const after = line.slice(end);
-  // "all N" is judged by its line first: "all 36 agents loaded" claims the whole catalog loads.
-  if (ALL_BEFORE.test(before)) return RUN_SCOPE.test(line) ? 'usage' : 'catalog';
+  if (ALL_BEFORE.test(before)) return RUN_SCOPE.test(line) ? 'usage' : 'claim';
   if (USAGE_BEFORE.test(before) || USAGE_AFTER.test(after)) return 'usage';
-  if (CATALOG_BEFORE.test(before) || CATALOG_AFTER.test(after) || (CATALOG_LINE.test(raw) && CATALOG_NAMED.test(line))) return 'catalog';
-  return 'neutral';
+  if (RUN_DOCS.test(rel) && RUN_ROW.test(raw)) return 'usage';
+  return 'claim';
 }
 
 const MODEL_WORDS = ['opus', 'sonnet', 'haiku', 'inherit'];
@@ -317,7 +326,8 @@ export function qualifiersFor(flat) {
   const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   for (const key of Object.keys(flat)) {
     let m;
-    if (key === 'skills.invocable') out.push({ key, families: ['skill', 'command'], re: /\b(?:user-)?invocable\b|\bslash commands?\b/i });
+    if (key === 'references') out.push({ key, families: ['skill'], re: /\breference\b/i });
+    else if (key === 'skills.invocable') out.push({ key, families: ['skill', 'command'], re: /\b(?:user-)?invocable\b|\bslash commands?\b/i });
     else if ((m = key.match(/^agents\.byModel\.(\w+)$/))) out.push({ key, families: ['agent'], re: new RegExp(`\\b${esc(m[1])}\\b`, 'i') });
     else if ((m = key.match(/^mcpGrant\.(.+)$/))) out.push({ key, families: ['agent'], re: new RegExp(`(?<![\\w-])${esc(m[1])}(?![\\w-])`, 'i') });
     else if ((m = key.match(/^mcpOnly\.(.+)$/))) out.push({ key, families: ['agent'], re: new RegExp(`\\bonly\\b.{0,40}(?<![\\w-])${esc(m[1])}(?![\\w-])|(?<![\\w-])${esc(m[1])}(?![\\w-]).{0,40}\\bonly\\b`, 'i') });
@@ -347,6 +357,10 @@ export const EXCLUDED = [
   ['CHANGELOG.md', 'release history: each line was true at its release', 'CHANGELOG.md'],
   ['release-notes/', 'per-release reviewed notes quote the catalog size of their release', 'release-notes/v1.0.0.md'],
   ['docs/site/lib/generated/changelog-data.ts', 'generated from CHANGELOG.md', 'docs/site/lib/generated/changelog-data.ts'],
+  // Flattened copies: each joins its source's lines into one JSON string, so a line-scoped usage
+  // rule (an effort-table row, a Phase heading) cannot see its line. The sources are scanned.
+  ['docs/site/lib/generated/skill-content-data.ts', 'generated from src/skills by scripts/generate-docs-data.js; the source files are scanned line by line', 'docs/site/lib/generated/skill-content-data.ts'],
+  ['docs/site/lib/generated/search-suggest-index.ts', 'page headings generated from docs/site/content by gen-search-suggest-index.mjs; the source pages are scanned', 'docs/site/lib/generated/search-suggest-index.ts'],
   [/^docs\/[a-z0-9]+--[^/]+\//, 'docs/<type>--<branch>/ is a per-PR playground, frozen at its PR', 'docs/fix--thing/index.html'],
   ['docs/audits/', 'dated audit reports, each frozen at its audit', 'docs/audits/some-audit.md'],
   ['docs/adr/', 'architecture decision records, frozen when decided', 'docs/adr/0001-decision.md'],
@@ -363,6 +377,7 @@ export const EXCLUDED = [
   ['shared/cc-support.json', 'dated owner-decision narrative in the reason field; the floor itself is read by the facts module', 'shared/cc-support.json'],
   ['orchestkit-demos/', 'Remotion demo compositions, each frozen at the release it was filmed for', 'orchestkit-demos/src/Demo.tsx'],
   ['docs/site/lib/generated/pipeline-gallery-data.ts', 'demo prompt gallery, frozen with the demos it describes (no live generator)', 'docs/site/lib/generated/pipeline-gallery-data.ts'],
+  ['design/ascii-design-system.md', 'implementation plan pinned to main @ 38e276510 (v7.83.2), frozen at that plan', 'design/ascii-design-system.md'],
   ['docs/ARCHITECTURE.md', 'snapshot pinned to a sha ("Read at <sha>", every tag is at that sha)', 'docs/ARCHITECTURE.md'],
   ['docs/architecture/', 'rendered page of docs/ARCHITECTURE.md, pinned to the same sha (read_at in page.json)', 'docs/architecture/page.json'],
   ['docs/catalog-currency-audit/', 'audit report and gap list, frozen at the audit', 'docs/catalog-currency-audit/GAPS.md'],
@@ -387,9 +402,31 @@ export const EXCLUDED = [
 /** Above this a text file is not read; it is reported so a person excludes or splits it. */
 export const MAX_BYTES = 2_000_000;
 
-const NOUN_RE = new RegExp(String.raw`(?<![\w.#$/@:,-])(\d{1,4})\+?[ ](?:(${INNER_QUALIFIER})[ ])?(skills?|agents?|hooks?|commands?|wrappers?)\b(?![.\/-]\w)(?!\s+(?:events?|ids?|process(?:es)?|outputs?|hooks?)\b)`, 'gi');
-// "46 agent runs", "481 Agent calls": a singular noun before runs or calls counts runs, not members.
-const RUNS_OR_CALLS = /^\s+(?:runs?|calls?)\b/i;
+// One word may stand between the number and the noun ("ships 14 core skills", "22 of 36 ork
+// agents"); a function word or a unit there means the number is not the noun's count
+// ("a 404 so agents", "the 5 s hook timeout"). A hyphen joins the number to the noun only
+// ("a 14-skill plugin"; "a 3-phase skill" is not a count).
+const MIDDLE_STOP = ['of', 'or', 'and', 'to', 'in', 'on', 'at', 'for', 'from', 'the', 'a', 'an', 'by', 'per', 'so', 'as', 'every', 'each', 'is', 'are', 'was', 'were', 'than', 'with', ...UNITS];
+// "5 parallel agents", "3 background agents": the word says the count runs at once (usage).
+const RUN_MIDDLE = /^(?:parallel|concurrent|simultaneous|background)$/i;
+// "14 useState hooks": React hooks, not plugin hooks.
+const REACT_HOOK = /^use[A-Z]/;
+const CATALOG_NOUN = /^(?:skills?|agents?|hooks?|commands?|wrappers?)$/i;
+const NOUN_RE = new RegExp(String.raw`(?<![\w.#$/@:,-])(\d{1,4})\+?(?:-|[ ](?:(${INNER_QUALIFIER})[ ]|(?!(?:${MIDDLE_STOP.join('|')})[ ])([A-Za-z][\w-]*)[ ])?)(skills?|agents?|hooks?|commands?|wrappers?)\b(?![.\/-]\w)(?!\s+(?:events?|ids?|process(?:es)?|outputs?|hooks?)\b)`, 'gi');
+// "46 agent runs", "481 Agent calls", "15 skill pages", "3 agent spawns", "13 command prefixes": a singular noun
+// before one of these counts that thing, not catalog members.
+const RUNS_OR_CALLS = /^\s+(?:runs?|calls?|pages?|entry|entries|prefix(?:es)?|batch(?:es)?|indexes|indices|invocations?|spawns?|sessions?|rows?)\b/i;
+
+// A changelog section of a live file ("## Registry changelog") is history, like CHANGELOG.md:
+// each entry was true at its date. It runs from its heading to the next heading of the same or
+// a higher level.
+const CHANGELOG_HEADING = /^(#{1,6})\s.*\bchangelog\b/i;
+
+// Regions a generator writes from the tree and a test pins, so the scan does not read them:
+// [start, end, reason].
+export const GENERATED_REGIONS = [
+  [/compat-table:start/, /compat-table:end/, 'host compatibility table, built from the pack manifests by scripts/stamp-compat-table.js and pinned by tests/unit/test-compat-table.mjs'],
+];
 const STARTER_PATTERNS = [
   /\bstarter\s+(\d{1,3})\b(?!\.\d)/gi,
   /\b(\d{1,3})[ -]skill starter\b/gi,
@@ -451,34 +488,105 @@ function judge(expect, family, value, inner, context) {
   return named.length ? { want: expect.flat[named[0].key], subset: named[0].key, total: expect.totals[family] } : { want: expect.totals[family] };
 }
 
+/** The trimmed cells of a markdown table row, or null when the line is not one. */
+function tableCells(line) {
+  if (!/^\s*\|/.test(line)) return null;
+  return line.trim().replace(/^\|/, '').replace(/\|$/, '').split('|').map((c) => c.trim());
+}
+// A cell that is only a count: "14", "14+".
+const BARE_NUMBER = /^(\d{1,4})\+?$/;
+const CELL_NOUN = new RegExp(String.raw`^(?:[^\w\s]+\s*)?(?:(${INNER_QUALIFIER})\s+)?(skills?|agents?|hooks?|commands?|wrappers?)$`, 'i');
+/** { family, inner } when a cell names a catalog noun and nothing else ("Skills", "Sonnet agents"). */
+function cellNoun(cell) {
+  const m = cell.match(CELL_NOUN);
+  if (!m) return null;
+  const noun = m[2].toLowerCase().replace(/s$/, '');
+  return { family: noun === 'wrapper' ? 'command' : noun, inner: m[1] };
+}
+
 /**
- * Stale claims and malformed ignore markers in one text.
+ * Stale claims and malformed ignore markers in one text. `rel` is the file's repo-relative path
+ * (RUN_ROW usage applies only in a skill's own docs).
  * Returns [{ line, col, snippet, kind, value, want, subset? }]; kind 'marker' is a marker
  * without a substantive reason.
  */
-export function staleClaimsInText(text, expect) {
+export function staleClaimsInText(text, expect, rel = '') {
   const out = [];
+  let header = null; // the cells of the current table's header row, once its separator is seen
+  let prevRow = null;
+  let region = null; // the end pattern of the generated region the line is in
+  let history = 0; // the heading level of the changelog section the line is in, 0 outside
   text.split('\n').forEach((raw, i) => {
+    if (history) {
+      const h = raw.match(/^(#{1,6})\s/);
+      if (!h || h[1].length > history) return;
+      history = 0;
+    }
+    const log = raw.match(CHANGELOG_HEADING);
+    if (log) {
+      history = log[1].length;
+      return;
+    }
+    if (region) {
+      if (region.test(raw)) region = null;
+      return;
+    }
+    const opens = GENERATED_REGIONS.find(([start]) => start.test(raw));
+    if (opens) {
+      region = opens[1];
+      return;
+    }
     const reason = ignoreReason(raw);
-    if (reason !== null) {
-      if (hasIgnoreReason(raw)) return;
+    const exempt = reason !== null && hasIgnoreReason(raw);
+    if (reason !== null && !exempt) {
       out.push({ line: i + 1, col: raw.indexOf(IGNORE_MARKER) + 1, snippet: raw.slice(raw.indexOf(IGNORE_MARKER)).slice(0, 60).trim(), kind: 'marker', value: null, want: null });
     }
     const line = scrubClaims(plainText(raw));
+    // Table state: the header row is the row right above a |---| separator.
+    const cells = tableCells(line);
+    if (!cells) {
+      header = null;
+      prevRow = null;
+    } else if (cells.every((c) => /^:?-{2,}:?$/.test(c) || c === '')) {
+      header = prevRow;
+      prevRow = null;
+      return;
+    } else {
+      prevRow = cells;
+    }
+    if (exempt) return;
+    const claim = (col, snippet, value, family, inner, context) => {
+      const verdict = judge(expect, family, value, inner, context);
+      if (verdict) out.push({ line: i + 1, col, snippet, kind: family, value, ...verdict });
+    };
     for (const m of line.matchAll(NOUN_RE)) {
       const value = Number(m[1]);
-      const noun = m[3].toLowerCase().replace(/s$/, '');
+      const middle = m[3];
+      const noun = m[4].toLowerCase().replace(/s$/, '');
       const family = noun === 'wrapper' ? 'command' : noun;
-      if (VERSIONED.test(line.slice(0, m.index))) continue;
-      // Claim or usage from context first; size only decides a neutral mention.
-      const kind = claimKind(line, m.index, m.index + m[0].length, raw);
-      if (kind === 'usage') continue;
-      // A named subset ("4 opus agents") is precise at any size.
-      if (kind === 'neutral' && value < (m[2] ? 1 : MIN_BY_FAMILY[family])) continue;
-      if (!/s$/i.test(m[3]) && RUNS_OR_CALLS.test(line.slice(m.index + m[0].length))) continue;
+      const before = line.slice(0, m.index);
+      if (VERSIONED.test(before) || STEP_LABEL.test(before)) continue;
+      if (STARTER_BEFORE.test(before) || STARTER_AFTER.test(line.slice(m.index + m[0].length))) continue;
+      // Every count is a claim unless the usage list says otherwise; size decides nothing.
+      if (claimKind(line, m.index, m.index + m[0].length, raw, rel) === 'usage') continue;
+      if (middle && (RUN_MIDDLE.test(middle) || REACT_HOOK.test(middle) || /^starter$/i.test(middle))) continue;
+      if (!/s$/i.test(m[4]) && RUNS_OR_CALLS.test(line.slice(m.index + m[0].length))) continue;
       const context = line.slice(Math.max(0, m.index - QUALIFIER_REACH), m.index + m[0].length + QUALIFIER_REACH);
-      const verdict = judge(expect, family, value, m[2], context);
-      if (verdict) out.push({ line: i + 1, col: m.index + 1, snippet: m[0], kind: family, value, ...verdict });
+      // "14 agent hooks", "3 command skills": a catalog noun in the middle names a kind of the
+      // last noun, judged like a qualifier (a subset only when it names a fact).
+      claim(m.index + 1, m[0], value, family, m[2] ?? (middle && CATALOG_NOUN.test(middle) ? middle : undefined), context);
+    }
+    // A table states a count with the noun in another cell: "| Skills | 14 |" (row label) or a
+    // bare number under a "Skills" column header.
+    if (cells && !(RUN_DOCS.test(rel) && RUN_ROW.test(raw))) {
+      const label = cellNoun(cells[0]);
+      cells.forEach((c, j) => {
+        const n = c.match(BARE_NUMBER);
+        if (!n || j === 0) return;
+        const by = label ?? (header && header !== cells ? cellNoun(header[j] ?? '') : null);
+        if (!by) return;
+        claim(line.indexOf(c) + 1, `${label ? cells[0] : header[j]} | ${c}`, Number(n[1]), by.family, by.inner, line);
+      });
     }
     if (expect.starter != null) {
       const seen = new Set();

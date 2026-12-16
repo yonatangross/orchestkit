@@ -20,6 +20,9 @@
  * Review round 3 (Codex HOLD on 6025d467): each numbered finding has cases tagged [F1]..[F6].
  * Review round 4 (HOLD on 897305f0): claim or usage is read from context before size, so a small
  * or zero catalog total ("ships 14 skills") fails; cases tagged [R4].
+ * Design pass after the r2, r3 and r4 HOLDs: the default is inverted. Every count of a catalog
+ * noun is a claim at any size; only the tested usage list or a reasoned marker exempts it; there
+ * is no size cutoff and no neutral bucket. Cases tagged [R5]; every usage phrase has one.
  */
 import { execFileSync, spawnSync } from 'node:child_process';
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -43,7 +46,7 @@ const bad = (label, detail = '') => { failed++; console.error(`FAIL: ${label}${d
 // one: 35 skills (28 invocable), 30 agents (18 sonnet, 25 grant context7, 19 only context7),
 // 9 hooks (8 global, 2 on PostToolUse), 28 commands.
 const FLAT = {
-  skills: 35, 'skills.total': 35, 'skills.invocable': 28,
+  skills: 35, 'skills.total': 35, 'skills.invocable': 28, references: 7,
   agents: 30, 'agents.total': 30, 'agents.byModel.sonnet': 18, 'agents.byModel.opus': 4,
   'mcpGrant.context7': 25, 'mcpOnly.context7': 19,
   hooks: 9, 'hooks.total': 9, 'hooks.global': 8, 'hooks.byEvent.PostToolUse': 2, 'hooks.events': 7,
@@ -92,9 +95,9 @@ const CASES = [
   ['[R4] small total in OrchestKit', 'There are 12 agents in OrchestKit.', 1],
   ['[R4] small total after has, comes with, all', 'It has 3 skills, comes with 4 agents and runs all 5 commands', 3],
   ['[R4] small total in a heading that names the catalog', '## The OrchestKit catalog: 12 agents', 1],
-  ['[R4] control: a heading about one run stays neutral', '### Phase 4: Parallel Implementation (5 Agents)', 0],
+  ['[R5] a heading about one run is a claim outside a skill\'s docs', '### Phase 4: Parallel Implementation (5 Agents)', 1],
   ['[R4] small total in a table row that names the plugin', '| Plugin total | 12 agents |', 1],
-  ['[R4] control: a table row about one tier stays neutral', '| Tier 2 | 4 agents |', 0],
+  ['[R5] a tier row is a claim outside a skill\'s docs', '| Tier 2 | 4 agents |', 1],
   ['[R4] possessive catalog', "OrchestKit's 14 skills", 1],
   ['[R4] control: up to 14 agents per run passes', 'up to 14 agents per run', 0],
   ['[R4] all N is a catalog claim', 'Browse all 14 skills.', 1],
@@ -105,7 +108,7 @@ const CASES = [
   ['[R4] control: the agents it uses', 'the 4 agents it uses are listed below', 0],
   ['[R4] control: a usage table cell stays usage', '| fan-out | up to 6 agents per wave |', 0],
   ['[R4] control: catalog phrasing with the true total passes', 'OrchestKit ships 35 skills, 30 agents, 28 commands and 9 hooks.', 0],
-  ['zero hooks is not a catalog claim', 'it printed 0 skills, 0 hooks', 0],
+  ['[R5] unknown means claim: printed zero counts are claims', 'it printed 0 skills, 0 hooks', 2],
   ['a version before hooks is not a count', 'Zustand slices or React 19 hooks', 0],
   ['hook events are not hooks', 'the 19 hook events have payload classes', 0],
   ['hooks.json entries are not hooks', '(2 hooks.json entries collapsed into 1)', 0],
@@ -137,11 +140,67 @@ const CASES = [
   ['[F5] inline html', '<code>999</code> agents and <strong>999</strong> hooks', 2],
   ['[F5] formatted but true passes', '`30` agents and **9** hooks', 0],
   ['snake_case identifiers keep their underscores', 'agent_999 agents_dir', 0],
+  // [R5] the reviewer's probes after r4: each one fails the gate.
+  ['[R5] probe: two wrong counts after one right one, both reported', 'OrchestKit ships 35 skills, 14 agents and 14 commands.', 2],
+  ['[R5] probe: name, colon, count', 'OrchestKit: 14 skills', 1],
+  ['[R5] probe: hyphen form', 'OrchestKit is a 14-skill plugin.', 1],
+  ['[R5] probe: frontmatter description', '---\ntitle: Catalog\ndescription: 14 skills\n---\n', 1],
+  ['[R5] probe: table row under a catalog heading', '## OrchestKit catalog\n\n| What | Count |\n|---|---|\n| Skills | 14 |', 1],
+  ['[R5] probe control: up to 14 agents per run passes', 'up to 14 agents per run', 0],
+  // [R5] no size cutoff, no neutral bucket: a bare small count is a claim.
+  ['[R5] a bare small count is a claim', 'There are 12 skills here.', 1],
+  ['[R5] a count with no context is a claim', '3 agents', 1],
+  ['[R5] hyphen forms of every noun', 'a 14-agent, 3-hook, 9-command build', 3],
+  ['[R5] hyphen form with the true total passes', 'a 35-skill, 30-agent plugin', 0],
+  ['[R5] a hyphen joins the number to the noun only', 'a 3-phase skill and a 10-Minute Hook', 0],
+  ['[R5] one word between number and noun is still a count', 'OrchestKit ships 14 core skills and 22 of 36 ork agents', 2],
+  ['[R5] a function word or unit in between is not', 'an HTML 404 so agents get JSON; the 5 s hook timeout; a 90 character command', 0],
+  ['[R5] a table with the noun as a column header', '| Plugin | Skills | Agents |\n|---|---|---|\n| OrchestKit | 14 | 30 |', 1],
+  ['[R5] a table row label with a qualifier', '| Sonnet agents | 18 |\n| Opus agents | 5 |', 1],
+  ['[R5] a true table row passes', '| Skills | 35 |\n| Agents | 30 |\n| Hooks | 9 |', 0],
+  ['[R5] reference skills are a named subset', '7 Reference Skills and 8 reference skills', 1],
+  // [R5] the usage list, one case per phrase.
+  ['[R5] usage: at least', 'recommended for at least 3 agents', 0],
+  ['[R5] usage: comparison operators', 'Star: < 3 agents; Mesh: >= 3 agents', 0],
+  ['[R5] usage: more than', 'if analysis suggests more than 5 agents, merge roles', 0],
+  ['[R5] usage: top N', 'Quick Start: Top 5 Agents, top 5 skills', 0],
+  ['[R5] usage: using, remaining', 'continues using the remaining 6 agents', 0],
+  ['[R5] usage: across N phases', 'from 17 agents across 4 phases to 14 agents across 3 phases', 0],
+  ['[R5] usage: run verbs after the noun', '3 agents implementing modules; 3 agents investigating; 6 agents evaluate; 6 agents validate; 3 agents collaborated', 0],
+  ['[R5] usage: the run itself', 'a 7-agent read-only fan-out, a 3-agent brainstorm, the 5-agent parallel fan-out, a 12-agent ceiling', 0],
+  ['[R5] usage: parallel in the middle', 'Cost for 3 parallel agents; 5 background agents', 0],
+  ['[R5] a step label is not a count', 'launch it with the Phase 2 agents; Tier 2 skill indexes; (Phase 0 agents)', 0],
+  ['[R5] a singular noun counting another thing', '15 skill pages, 3 agent spawns, 13 command prefixes, 0 skill entries, 10+ agent batches', 0],
+  ['[R5] React hooks are not plugin hooks', '14 useState hooks and 2 useEffect hooks', 0],
+  ['[R5] a catalog noun in the middle names a kind', 'All 14 agent hooks; 4 command hooks', 0],
+  ['[R5] the starter word hands the count to the starter rule', 'the starter 8 skills; an 8-skill starter', 0],
+  ['[R5] the starter rule still fails a wrong starter', 'an 12-skill starter', 1],
+  ['[R5] a changelog section is history', '## Registry changelog\n\n36 agents then.\n\n### 2026-07-01\n\n107 skills then.', 0],
+  ['[R5] a changelog section ends at the next heading of its level', '## Registry changelog\n\n36 agents then.\n\n## Today\n\n36 agents now.', 1],
+  ['[R5] a generated compat-table region is not read', '<!-- compat-table:start -->\n| Codex | 9 |\n<!-- compat-table:end -->\n9 skills', 1],
+];
+// [R5] Run rows count what one step, effort level or preset uses, but only in a skill's own docs.
+const RUN_DOC_CASES = [
+  ['a Phase heading in a skill', '### Phase 4: Parallel Implementation (5 Agents)', 'src/skills/implement/SKILL.md', 0],
+  ['a Tier row in a skill', '| Tier 2 | 4 agents |', 'src/skills/implement/SKILL.md', 0],
+  ['an effort row in a skill', '| **high** (default) | Full RCA | 5 agents |', 'src/skills/fix-issue/SKILL.md', 0],
+  ['a preset row in a skill', '| Preset | Skills | Agents |\n|---|---|---|\n| **lite** | 8 | 0 |', 'src/skills/setup/SKILL.md', 0],
+  ['a Phase heading in a skill spotlight', '### Phase 6: Integration and Validation (4 Agents)', 'docs/site/content/docs/skills/spotlights/implement.mdx', 0],
+  ['a Phase heading in the generated skill reference', '### Phase 6 (4 Agents)', 'docs/site/content/docs/reference/skills/implement/index.mdx', 0],
+  ['control: an effort row outside a skill', '| **high** | 5 agents |', 'docs/site/content/docs/guide.mdx', 1],
+  ['control: a preset row outside a skill', '| Preset | Skills |\n|---|---|\n| **lite** | 8 |', 'README.md', 1],
+  ['control: a catalog claim inside a skill', 'OrchestKit ships 14 skills.', 'src/skills/setup/SKILL.md', 1],
+  ['control: a catalog table inside a skill', '| Skills | 14 |', 'src/skills/setup/SKILL.md', 1],
 ];
 for (const [label, text, want] of CASES) {
   const got = staleClaimsInText(text, EXPECT).length;
   if (got === want) ok(`${label} (${got})`);
   else bad(`${label}: want ${want}, got ${got}`, JSON.stringify(staleClaimsInText(text, EXPECT)));
+}
+for (const [label, text, rel, want] of RUN_DOC_CASES) {
+  const got = staleClaimsInText(text, EXPECT, rel).length;
+  if (got === want) ok(`[R5] ${label} (${got})`);
+  else bad(`[R5] ${label}: want ${want}, got ${got}`, JSON.stringify(staleClaimsInText(text, EXPECT, rel)));
 }
 // With no starter size known (a tree without host-installs.ts) the starter rule stays quiet.
 if (staleClaimsInText('Starter 12', expectedFrom(FLAT, null)).length === 0) ok('no starter size known: the starter rule is skipped');
@@ -224,6 +283,27 @@ try {
   fresh();
   plant('docs/site/lib/usage.md', 'The skill runs up to 14 agents per run.\n');
   expectGate('[R4] control: "up to 14 agents per run" passes end to end', 0);
+
+  // [R5] the reviewer's probes after r4, end to end on the real catalog: each fails, with its line.
+  const PROBES = [
+    ['docs/site/lib/probe-list.md', 'OrchestKit ships 35 skills, 14 agents and 14 commands.\n', ['probe-list.md:1:', 'states "14 agents"', 'states "14 commands"']],
+    ['docs/site/lib/probe-colon.md', 'OrchestKit: 14 skills\n', ['probe-colon.md:1:']],
+    ['docs/site/lib/probe-hyphen.md', 'OrchestKit is a 14-skill plugin.\n', ['probe-hyphen.md:1:']],
+    ['docs/site/content/docs/guides/probe-frontmatter.mdx', '---\ntitle: Probe\ndescription: 14 skills\n---\n\nBody.\n', ['probe-frontmatter.mdx:3:', 'states "14 skills"']],
+    ['docs/site/lib/probe-table.md', '## OrchestKit catalog\n\n| What | Count |\n|---|---|\n| Skills | 14 |\n', ['probe-table.md:5:']],
+  ];
+  for (const [rel, text, says] of PROBES) {
+    fresh();
+    plant(rel, text);
+    const r = gate();
+    const out = `${r.stdout}${r.stderr}`;
+    const missing = says.filter((w) => !out.includes(w));
+    if (r.status === 1 && missing.length === 0) ok(`[R5] probe in ${rel} fails end to end (rc 1)`);
+    else bad(`[R5] probe in ${rel}: rc ${r.status}, missing ${JSON.stringify(missing)}`, out.slice(0, 3000));
+  }
+  fresh();
+  plant('docs/site/lib/probe-usage.md', 'Each review runs up to 14 agents per run.\n');
+  expectGate('[R5] probe control: "up to 14 agents per run" passes end to end', 0);
 
   // [F2] a binary file (NUL in the head) is skipped by content, whatever its name.
   fresh();

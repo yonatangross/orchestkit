@@ -459,7 +459,7 @@ SendMessage(to="debug-investigator", message="Root cause: race condition in cach
 
 ### Context Passing
 
-All 5 RCA agents receive: issue description, ranked hypotheses, reproduction steps, and affected file paths — not just "investigate issue #N".
+Every RCA agent receives: issue description, ranked hypotheses, reproduction steps, and affected file paths — not just "investigate issue #N".
 
 ### Skill Chain
 

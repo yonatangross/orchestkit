@@ -55,7 +55,7 @@ list_skills() {
 }
 list_agents() {
   # A component agent is a top-level *.md carrying YAML frontmatter. This drops
-  # src/agents/README.md and any stray docs (37 real agents, per CLAUDE.md).
+  # src/agents/README.md and any stray docs (every real agent, per CLAUDE.md).
   for f in "$AGENTS_DIR"/*.md; do
     [ -f "$f" ] || continue
     [ "$(head -1 "$f")" = "---" ] && basename "$f" .md

@@ -10,7 +10,7 @@ Use `isolation: "worktree"` when spawning agents that write files in parallel. E
 |----------|--------------|-----|
 | 3 agents implementing different modules | YES | Each edits different files, may overlap |
 | 3 agents investigating a bug (read-only) | NO | Only reading, no conflicts possible |
-| 2 agents: one backend, one frontend | YES | Both may edit `package.json`, config files |
+| A backend agent and a frontend agent | YES | Both may edit `package.json`, config files |
 | 1 agent running tests | NO | Single agent, no conflict risk |
 | Agent doing code review | NO | Read-only analysis |
 

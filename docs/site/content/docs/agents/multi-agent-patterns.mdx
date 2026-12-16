@@ -331,7 +331,7 @@ To create a custom multi-agent pattern:
 Example: A custom "security hardening" workflow:
 
 ```python
-# Phase 1: Parallel audits (2 agents)
+# Phase 1: two parallel audits
 Task(subagent_type="security-auditor", prompt="OWASP scan...", run_in_background=True)
 Task(subagent_type="code-quality-reviewer", prompt="Code security review...", run_in_background=True)
 

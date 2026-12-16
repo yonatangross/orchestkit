@@ -229,7 +229,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "brainstorm",
     "description": "Design ideation with parallel agents: 10+ ideas, feasibility filter, devil's-advocate scoring, trade-offs. Use when brainstorming or comparing alternatives. Not for building or fixing code (use implement or fix-issue) or scoring a design (use assess).",
     "version": "4.10.0",
-    "sha256": "1b638eb6addac1a511ae39a1bf75117981442419d83bbe2768fcd105351aed7b",
+    "sha256": "b4f344c3685b106bda5b1c2a389c13742479c8858af97979d230f82a727fcbba",
     "author": "OrchestKit",
     "tags": [
       "planning",
@@ -379,7 +379,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "chain-patterns",
     "description": "Multi-phase pipeline patterns: MCP detection, handoff files, checkpoint-resume, worktree agents, cron monitoring. Use when building or debugging a pipeline skill.",
     "version": "1.0.0",
-    "sha256": "b08bfa917e5a5f2686149a41c0375dec78d9c7f3000a9da2c7931e5068be2df7",
+    "sha256": "20a9aa7f251ee1d4d9cb53c43b1ddfc19381237f3ae13c3fa62700d19a7461ec",
     "author": "OrchestKit",
     "tags": [
       "pipeline",
@@ -659,7 +659,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "create-pr",
     "description": "Opens a PR after pre-flight checks (tests, lint, types, security) with a conventional title and body. Use only when asked for this skill; an everyday gh pr create stays plain tooling.",
     "version": "2.7.0",
-    "sha256": "e29d8be8150d42dcc91ed3cf149f91802678527104805a433fb6a796ab49294a",
+    "sha256": "2c0a58d32abf3efe7c66b7ef5f2b1c740c5e096f8c1859adc4ebb344b6d4e486",
     "author": "OrchestKit",
     "tags": [
       "git",
@@ -1077,7 +1077,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "fix-issue",
     "description": "Triages and fixes a GitHub issue given its number or URL: root cause and culprit (stack trace, blame), a fix with tests, a linked PR, prevention notes. Use for issue #N or a URL; it stops without one.",
     "version": "2.6.0",
-    "sha256": "b3bc52ae7634bb5708bf24813cbd3435d4b63a34796a42ee1271b25692b5d233",
+    "sha256": "c5f0f644b66dd8774903e7642693fdd1023313406709fef89ec551d8bd173b16",
     "author": "OrchestKit",
     "tags": [
       "issue",

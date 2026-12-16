@@ -185,7 +185,7 @@ Comprehensive checklist for planning, implementing, and maintaining E2E tests wi
 ### Analysis Flow Tests
 - [ ] Test URL submission with validation
 - [ ] Test analysis progress SSE stream
-- [ ] Verify agent status updates (8 agents)
+- [ ] Verify agent status updates for every agent of the app under test
 - [ ] Test progress bar updates (0% to 100%)
 - [ ] Test analysis completion detection
 - [ ] Test artifact generation

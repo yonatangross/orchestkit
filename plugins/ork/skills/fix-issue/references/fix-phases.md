@@ -158,7 +158,7 @@ Agent(
 
 Each agent outputs structured findings and a SUMMARY line.
 
-The test-generator writes a file while 4 other agents run, so it works in its
+The test-generator writes a file while the other agents run, so it works in its
 own worktree (`isolation="worktree"`, #4557). When it returns, check its
 worktree is clean (`git -C <worktree> status --porcelain` prints nothing; if
 not, commit what is there) and keep its branch name as `REGRESSION_TEST_BRANCH`

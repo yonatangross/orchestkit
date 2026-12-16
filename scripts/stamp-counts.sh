@@ -268,7 +268,7 @@ apply_docs_mdx_patterns() {
   # skills-agents-hooks.mdx:94 keep a stale total through a re-stamp (#3354).
   "${sed_in[@]}" "s/\\*\\*[0-9]+ hooks\\*\\* across [0-9]+ categories/**${HOOKS} hooks** across 12 categories/g" "$file"
   # Hyphenated attributive form, the same class of miss the drift gate's own
-  # comment records for "37-agent registry". "OrchestKit's N hooks" below cannot
+  # comment records for "37-agent registry" (docs-facts-ignore: quoted historical phrase). "OrchestKit's N hooks" below cannot
   # reach "OrchestKit's N-hook system".
   "${sed_in[@]}" "s/OrchestKit's [0-9]+-hook system/OrchestKit's ${HOOKS}-hook system/g" "$file"
   "${sed_in[@]}" "s/[0-9]+ hooks active/${HOOKS} hooks active/g" "$file"

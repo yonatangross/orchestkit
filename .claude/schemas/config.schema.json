@@ -76,12 +76,12 @@
         "product": {
           "type": "boolean",
           "default": true,
-          "description": "Product agents (6 agents)"
+          "description": "Product agents"
         },
         "technical": {
           "type": "boolean",
           "default": true,
-          "description": "Technical agents (14 agents)"
+          "description": "Technical agents"
         },
         "disabled": {
           "type": "array",
