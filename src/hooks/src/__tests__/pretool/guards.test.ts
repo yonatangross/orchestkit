@@ -121,6 +121,59 @@ describe('secret guard', () => {
   });
 });
 
+// #5688: the secret guard read only the top level and a heredoc fed to a shell. It now also walks the shell tree.
+describe('secret guard: text a shell runs (#5688)', () => {
+  it.each([
+    "bash -eo pipefail -c 'echo $GITHUB_TOKEN'",
+    "bash -c 'echo $GITHUB_TOKEN'",
+    "sh -c 'printenv GITHUB_TOKEN'",
+    "eval 'echo $GITHUB_TOKEN'",
+    "bash -c 'echo $GITHUB_TOKEN | cat'",
+    "bash -c 'echo $GITHUB_TOKEN 1>&2'",
+    "bash -c \"bash -c 'echo \\$GITHUB_TOKEN'\"",
+    "echo 'echo $GITHUB_TOKEN' | bash",
+    "(bash) <<< 'echo $GITHUB_TOKEN'",
+    "(cat) <<'EOF' | bash\necho $GITHUB_TOKEN\nEOF",
+    "su -c 'echo $GITHUB_TOKEN'",
+    "find . -maxdepth 0 -exec printenv GITHUB_TOKEN \\;",
+    `bash -c 'echo ${KEY} > out.txt'`,
+  ])('denies %j', (command) => {
+    expect(bash(command)).toBe('deny');
+  });
+
+  it.each([
+    "bash -c 'echo $GITHUB_TOKEN' | sha256sum",
+    "bash -c 'echo $GITHUB_TOKEN > out.txt'",
+    "bash -c 'echo $GITHUB_TOKEN' > out.txt",
+    "bash -c 'test -n \"$GITHUB_TOKEN\"'",
+    "bash -c 'echo \"$GITHUB_TOKEN\" | docker login --password-stdin ghcr.io'",
+    'x=$(echo $GITHUB_TOKEN)',
+    "x=$(bash -c 'echo $GITHUB_TOKEN')",
+    "bash -c 'echo ${GITHUB_TOKEN:+set}'",
+    "bash -n -c 'echo $GITHUB_TOKEN'",
+    "{ bash -c 'echo $GITHUB_TOKEN'; } > out.txt",
+  ])('allows %j', (command) => {
+    expect(bash(command)).toBe('allow');
+  });
+
+  // The shell tree refuses `[[ $x == *.ts ]]` (README Known limits), so the script is read as text.
+  it('asks when a nested script it cannot read prints a secret variable, and not otherwise', () => {
+    expect(bash("bash -c '[[ $x == *.ts ]] && echo $GITHUB_TOKEN'")).toBe('ask');
+    expect(bash("bash -c '[[ $x == *.ts ]] && echo ok'")).toBe('allow');
+    expect(bash('[[ $x == *.ts ]] && echo $GITHUB_TOKEN | sha256sum')).toBe('allow');
+  });
+
+  it('denies a script the outer shell expands the variable into', () => {
+    expect(bash('bash -c "echo $GITHUB_TOKEN"')).toBe('deny');
+  });
+
+  // The outer shell puts the value into the script, and the script quotes it: the walk reads the quotes of
+  // the script, not where the text came from. Listed in the hooks README under Known limits.
+  it('known gap, still unheld: a value the outer shell expands inside quotes of the script', () => {
+    expect(bash(`bash -c "echo '$GITHUB_TOKEN'"`)).toBe('allow');
+  });
+});
+
 describe('shell shapes the guard reads past (wrappers, eval, heredoc, subshell)', () => {
   it.each([
     'sudo -u root rm -rf ~',

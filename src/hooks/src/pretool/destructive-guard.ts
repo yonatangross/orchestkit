@@ -122,7 +122,7 @@ const RULES = new Map<string, Rule>([
 ]);
 
 /** What one command does by itself. */
-function judgeRun({ program, args, writes }: Run, scope: Scope): Verdict {
+function judgeRun({ program, args, writes }: Pick<Run, 'program' | 'args' | 'writes'>, scope: Scope): Verdict {
   const operands = args.filter((a) => !a.startsWith('-'));
   if (program === 'cd') {
     scope.cwd = operands.length === 1 ? resolveTarget(operands[0], scope.cwd) : null;

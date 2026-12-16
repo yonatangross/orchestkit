@@ -8,8 +8,11 @@
  *  - the body of `$(...)` and of backticks;
  *  - the script of `bash -c` (and sh, zsh, dash, ksh, ash), the arguments of `eval`, and the
  *    command `xargs` runs;
- *  - a heredoc or here-string, when the command also runs a shell (it may be the shell's input).
- * A lookup (`command -v docker`) is not a run and gives no candidate.
+ *  - a heredoc or here-string, when the command also runs a shell (it may be the shell's input);
+ *  - every command the shell tree walk shows (lib/shell-runs.ts), which also follows text that a group,
+ *    a subshell or `exec` hands to a shell: `(cat) <<EOF | bash`, `(bash) <<EOF`, `{ bash; } <<< '..'`.
+ * A lookup (`command -v docker`) is not a run and gives no candidate. A shell with -n only reads its
+ * script and runs none of it, so it gives none either.
  *
  * Where the child cannot be read (`eval "$(ssh-agent -s)"`, `bash -c "$CMD"`, `xargs $CMD`) the
  * scan reports it as opaque, and the caller holds the command: fail closed, because the text that
@@ -17,6 +20,7 @@
  */
 
 import { LITERAL_DOLLAR, programOf, readCommand, readsScriptFromStdin, shellProgram, type Segment } from '../lib/shell-words.js';
+import { syntaxOnly, walkRuns } from '../lib/shell-runs.js';
 
 export interface Candidate {
   /** What a pattern is matched against. */
@@ -40,6 +44,14 @@ const MAX_DEPTH = 5;
 const BARE_EXPANSION = /^(?:\$\{[^}]*\}|\$[A-Za-z_][A-Za-z0-9_]*|\$\([\s\S]*\))$/;
 
 const plain = (text: string): string => text.replaceAll(LITERAL_DOLLAR, '$');
+
+/** The options of a shell given these arguments: the words before its first operand. */
+function shellOptions(args: string[]): string[] {
+  const { operand } = shellProgram(args);
+  return args.slice(0, operand < 0 ? undefined : operand);
+}
+/** A shell that runs a script it reads from stdin. With -n it reads the script and runs none of it. */
+const runsStdinScript = (args: string[]): boolean => readsScriptFromStdin(args) && !syntaxOnly(shellOptions(args));
 
 /** An assignment `NAME=value` at the start of a word. The value may be quoted, escaped or a substitution. */
 const ASSIGNMENT = /(^|[\s;&|(])([A-Za-z_][A-Za-z0-9_]*)=(?:'[^']*'|"(?:[^"\\]|\\[\s\S])*"|\$\((?:[^()]|\([^()]*\))*\)|\\[\s\S]|[^\s;&|()'"\\])*/g;
@@ -138,7 +150,7 @@ function laterStdinShell(segments: Segment[], at: number): number {
   return segments.findIndex((s, k) => {
     if (k <= at) return false;
     const { program, args } = programOf(s.words);
-    return SHELLS.has(program) && readsScriptFromStdin(args) && s.heredocBodies.length === 0 && s.hereStrings.length === 0;
+    return SHELLS.has(program) && runsStdinScript(args) && s.heredocBodies.length === 0 && s.hereStrings.length === 0;
   });
 }
 
@@ -154,7 +166,7 @@ function pipelineToShell(segments: Segment[], at: number): { shell: boolean; rew
   let rewritten = !PASSTHROUGH.has(programOf(segments[at].words).program);
   for (let k = at + 1; k < segments.length && segments[k - 1].piped; k++) {
     const { program, args } = programOf(segments[k].words);
-    if (SHELLS.has(program) && readsScriptFromStdin(args)) return { shell: true, rewritten };
+    if (SHELLS.has(program) && runsStdinScript(args)) return { shell: true, rewritten };
     if (!PASSTHROUGH.has(program)) rewritten = true;
   }
   return { shell: false, rewritten };
@@ -194,7 +206,7 @@ function scan(command: string, depth: number, nested: boolean, out: Candidates):
     // segment's program, or any program later in the same pipeline. A program on the way that is not cat
     // or tee may rewrite the text, so the command is held (fail closed).
     const own = programOf(segment.words);
-    const piped = SHELLS.has(own.program) && readsScriptFromStdin(own.args) ? { shell: true, rewritten: false } : pipelineToShell(segments, at);
+    const piped = SHELLS.has(own.program) && runsStdinScript(own.args) ? { shell: true, rewritten: false } : pipelineToShell(segments, at);
     const shellAt = !piped.shell && (segment.hereStrings.length > 0 || segment.heredocBodies.length > 0) ? laterStdinShell(segments, at) : -1;
     // A group hides the pipe, so every segment from this one up to the shell may have rewritten the text.
     const route =
@@ -224,7 +236,7 @@ function scan(command: string, depth: number, nested: boolean, out: Candidates):
 
     if (SHELLS.has(program)) {
       const script = shellProgram(args).command;
-      if (script !== null) scan(plain(script), depth + 1, true, out);
+      if (script !== null && !syntaxOnly(shellOptions(args))) scan(plain(script), depth + 1, true, out);
     } else if (program === 'eval' && args.length > 0) {
       scan(plain(args.join(' ')), depth + 1, true, out);
     } else if (program === 'xargs') {
@@ -233,8 +245,30 @@ function scan(command: string, depth: number, nested: boolean, out: Candidates):
   }
 }
 
+/**
+ * Adds every command the shell tree walk shows. It only adds: the scan above keeps every candidate and every
+ * hold it finds. A walk that stopped at its limits holds the command, since what it did not reach may run.
+ * Text the tree cannot read adds nothing here; the scan above still splits it on separators.
+ */
+function walk(command: string, out: Candidates): void {
+  walkRuns(command, {
+    run({ program, args, lookup }) {
+      if (!program || lookup) return;
+      const text = plain([program, ...args].join(' '));
+      out.found.push({ text, source: redact(text) });
+    },
+    unreadable: () => {},
+    limit: () => {
+      out.opaque ??= redact(command.trim());
+    },
+    enter: () => {},
+    leave: () => {},
+  });
+}
+
 export function commandCandidates(command: string): Candidates {
   const out: Candidates = { found: [], opaque: null };
   scan(command, 0, false, out);
+  walk(command, out);
   return out;
 }

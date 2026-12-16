@@ -351,3 +351,51 @@ describe('every command Bash runs is reported', () => {
     expect(unreadable).toEqual([]);
   }, 60_000);
 });
+
+/** Where each run's stdout goes: `program -> into | files | captured`, one line per run. */
+function outputs(command: string): string[] {
+  const out: string[] = [];
+  walkRuns(command, {
+    run: ({ program, output, lookup }) =>
+      out.push(`${lookup ? '?' : ''}${program} -> ${[...output.into()].join(',')} | ${output.files.join(',')}${output.captured ? ' | captured' : ''}`),
+    unreadable: () => out.push('unreadable'),
+    limit: () => out.push('limit'),
+    enter: () => {},
+    leave: () => {},
+  });
+  return out;
+}
+
+describe('walkRuns says where the output of a run goes (#5688)', () => {
+  it.each<[string, string[]]>([
+    ['a | b | c', ['a -> b,c | ', 'b -> c | ', 'c ->  | ']],
+    ["bash -c 'a | b' | c", ['bash -> c | ', 'a -> b,c | ', 'b -> c | ', 'c ->  | ']],
+    // The group's own redirect is reported as a run with no program; its file is in `writes`, not here.
+    ['{ a; } > out', ['a ->  | out', ' ->  | ']],
+    ["bash -c 'a > in' > out", ['bash ->  | out', 'a ->  | in,out']],
+    ['x=$(a | b)', ['a -> b |  | captured', 'b ->  |  | captured', ' ->  | ']],
+    ['c <(a) "`b`"', ['a ->  |  | captured', 'b ->  |  | captured', 'c ->  | ']],
+    ['a > >(b)', ['b ->  | ', 'a ->  | >(b)']],
+    ['(a) | { b; } | c', ['a -> {,c | ', 'b -> c | ', 'c ->  | ']],
+    ['command -v a; command a', ['?a ->  | ', 'a ->  | ']],
+  ])('%j', (command, expected) => {
+    expect(outputs(command)).toEqual(expected);
+  });
+
+  it('charges each name a guard reads, so a long pipeline read to its end stops at the limit', () => {
+    const limits = { ...LIMITS, work: 50_000 };
+    let read = 0;
+    let stopped = false;
+    walkRuns(`a | ${Array(20_000).fill('b').join(' | ')}`, {
+      run: ({ output }) => {
+        for (const _ of output.into()) read++;
+      },
+      unreadable: () => {},
+      limit: () => (stopped = true),
+      enter: () => {},
+      leave: () => {},
+    }, limits);
+    expect(stopped).toBe(true);
+    expect(read).toBeLessThan(50_000);
+  });
+});
