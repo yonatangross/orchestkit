@@ -269,12 +269,12 @@ If the operation is legitimate:
 # start Claude Code with all plugins and hooks off for one run:
 claude --safe-mode
 
-# Verify the bundles exist (pretool.mjs and posttool.mjs)
+# Verify the bundles exist (pretool.mjs, posttool.mjs and skill.mjs)
 ls src/hooks/dist/
 ```
 
 Performance tips:
-- OrchestKit builds two hook bundles, one for PreToolUse and one for PostToolUse
+- OrchestKit builds three hook bundles: pretool (the guards), posttool (output redaction) and skill (the review-pr skill's gate)
 - If a specific hook is slow, confirm with `--safe-mode` that hooks are the cause, then report the issue with the hook name
 - Context window usage above 85% triggers automatic result condensing in memory searches
 

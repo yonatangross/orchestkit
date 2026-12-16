@@ -135,7 +135,7 @@ export const hooks: Record<string, HookFn> = {
 **Cause:** The bundle for the event is missing, usually because the build failed.
 
 ```bash
-# Two bundles are built: pretool.mjs and posttool.mjs
+# Three bundles are built: pretool.mjs, posttool.mjs and skill.mjs
 ls src/hooks/dist/*.mjs
 ```
 
@@ -160,7 +160,7 @@ When developing OrchestKit itself, remove the hook entry from `src/hooks/hooks.j
 | Check | Command | Expected |
 |-------|---------|----------|
 | hooks.json exists | `ls src/hooks/hooks.json` | File present |
-| Bundles compiled | `ls src/hooks/dist/` | `pretool.mjs` and `posttool.mjs` |
+| Bundles compiled | `ls src/hooks/dist/` | `pretool.mjs`, `posttool.mjs` and `skill.mjs` |
 | Hook entry for event | `grep "EventName" src/hooks/hooks.json` | Entry found |
 | Hook registered | Check `hooks.json` entry | Entry present under the event |
 | Bundle file exists | `ls <path from hooks.json>` | File present |
