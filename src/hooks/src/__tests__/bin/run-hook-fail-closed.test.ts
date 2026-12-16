@@ -147,3 +147,81 @@ describe('a hook that is not a security hook', () => {
     expect(run('posttool/secret-handler').code).toBe(0);
   });
 });
+
+// The review gate loads from skill.mjs when it is present, else from pretool.mjs (a dist built
+// before the split). bin/bundle-map.mjs holds the order; these probes pin what the runner does.
+describe('skill/review-post-gate bundle choice', () => {
+  const hook = 'skill/review-post-gate';
+  const deny = (reason: string) =>
+    `({ continue: true, hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'deny', permissionDecisionReason: ${asCode(reason)} } })`;
+  const gate = (reason: string, idLine = '') => `${idLine}export const hooks = { ${asCode(hook)}: () => ${deny(reason)} };\n`;
+  const id = (hex: string) => `// ork-build-id: ${hex.repeat(16)}\n`;
+  const reasonOf = (r: { stdout: string }) =>
+    (JSON.parse(r.stdout) as { hookSpecificOutput: { permissionDecisionReason: string } }).hookSpecificOutput.permissionDecisionReason;
+
+  it('I. loads skill.mjs before pretool.mjs', () => {
+    writeFileSync(join(dir, 'pretool.mjs'), gate('from-pretool'));
+    writeFileSync(join(dir, 'skill.mjs'), gate('from-skill'));
+    const r = run(hook);
+    expect(r.code).toBe(0);
+    expect(reasonOf(r)).toBe('from-skill');
+  });
+
+  it('I. falls back to pretool.mjs when there is no skill.mjs (old dist)', () => {
+    writeFileSync(join(dir, 'pretool.mjs'), gate('from-pretool'));
+    const r = run(hook);
+    expect(r.code).toBe(0);
+    expect(reasonOf(r)).toBe('from-pretool');
+  });
+
+  it('J. a broken skill.mjs blocks even next to an old pretool.mjs that has the gate', () => {
+    writeFileSync(join(dir, 'pretool.mjs'), gate('from-pretool'));
+    writeFileSync(join(dir, 'skill.mjs'), 'throw new Error("boom");\n');
+    const r = run(hook);
+    expect(r.code).toBe(2);
+    expect(r.stdout).toBe('');
+  });
+
+  it('J. a skill.mjs with no gate handler blocks even next to an old pretool.mjs that has it', () => {
+    writeFileSync(join(dir, 'pretool.mjs'), gate('from-pretool'));
+    writeFileSync(join(dir, 'skill.mjs'), 'export const hooks = {};\n');
+    const r = run(hook);
+    expect(r.code).toBe(2);
+    expect(r.stderr).toContain('no handler');
+  });
+
+  it('K. blocks when skill.mjs and pretool.mjs carry different build ids', () => {
+    writeFileSync(join(dir, 'pretool.mjs'), gate('from-pretool', id('a')));
+    writeFileSync(join(dir, 'skill.mjs'), gate('from-skill', id('b')));
+    const r = run(hook);
+    expect(r.code).toBe(2);
+    expect(r.stdout).toBe('');
+    expect(r.stderr).toContain('different builds');
+    expect(r.stderr).toContain('skill.mjs bbbbbbbbbbbbbbbb');
+    expect(r.stderr).toContain('pretool.mjs aaaaaaaaaaaaaaaa');
+  });
+
+  it('K. blocks when only one of the two carries a build id', () => {
+    writeFileSync(join(dir, 'pretool.mjs'), gate('from-pretool', id('a')));
+    writeFileSync(join(dir, 'skill.mjs'), gate('from-skill'));
+    const r = run(hook);
+    expect(r.code).toBe(2);
+    expect(r.stderr).toContain('skill.mjs (no build id)');
+  });
+
+  it('K. runs skill.mjs when both carry the same build id', () => {
+    writeFileSync(join(dir, 'pretool.mjs'), gate('from-pretool', id('a')));
+    writeFileSync(join(dir, 'skill.mjs'), gate('from-skill', id('a')));
+    const r = run(hook);
+    expect(r.code).toBe(0);
+    expect(reasonOf(r)).toBe('from-skill');
+  });
+
+  it('K. a pretool hook ignores a stale skill.mjs (one candidate, no comparison)', () => {
+    writeFileSync(join(dir, 'pretool.mjs'), `${id('a')}export const hooks = { "pretool/guards": () => ${deny('guards')} };\n`);
+    writeFileSync(join(dir, 'skill.mjs'), gate('from-skill', id('b')));
+    const r = run('pretool/guards');
+    expect(r.code).toBe(0);
+    expect(reasonOf(r)).toBe('guards');
+  });
+});

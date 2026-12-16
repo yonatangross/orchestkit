@@ -40,12 +40,14 @@ code{font-size:.92em}
 </tbody>
 </table>
 <p>A dist with a new <code>pretool.mjs</code> and no <code>skill.mjs</code> has no gate handler, so the runner blocks the call (fails closed).</p>
+<h2>Build id</h2>
+<p>Every build stamps one id into all bundles as line 2 (<code>// ork-build-id: &lt;16 hex&gt;</code>, 34 bytes each). When <code>skill.mjs</code> and <code>pretool.mjs</code> are both present and their ids differ, the runner blocks the review gate (exit 2), so a leftover <code>skill.mjs</code> cannot shadow a newer <code>pretool.mjs</code>. A dist with no id on any bundle loads as before.</p>
 <button type="button" id="copy">Copy as prompt</button>
 <script>
 const LIMIT = 262144;
 const DATA = {
   before: { 'pretool.mjs': 257510, 'posttool.mjs': 28400 },
-  after: { 'pretool.mjs': 171419, 'posttool.mjs': 28400, 'skill.mjs': 99322 },
+  after: { 'pretool.mjs': 171453, 'posttool.mjs': 28434, 'skill.mjs': 99356 },
 };
 let pick = 'after';
 function render() {
@@ -68,7 +70,7 @@ function render() {
 for (const b of document.querySelectorAll('[data-k]')) b.addEventListener('click', () => { pick = b.dataset.k; render(); });
 document.getElementById('copy').addEventListener('click', () => {
   const sizes = Object.entries(DATA[pick]).map(([n, s]) => `${n}=${s}`).join(', ');
-  navigator.clipboard.writeText(`Check the OrchestKit hook bundles (${pick}): ${sizes}. Each must stay under ${LIMIT} bytes, unminified. skill/review-post-gate loads from skill.mjs, then pretool.mjs.`);
+  navigator.clipboard.writeText(`Check the OrchestKit hook bundles (${pick}): ${sizes}. Each must stay under ${LIMIT} bytes, unminified. skill/review-post-gate loads from skill.mjs, then pretool.mjs; both must carry the same ork-build-id line.`);
 });
 render();
 </script>

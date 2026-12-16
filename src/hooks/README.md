@@ -62,7 +62,8 @@ On a Node below the floor the runner prints one message and a security hook bloc
 ```
 hooks.json          registry (the shipped copy is this file, unchanged)
 bin/run-hook.mjs    runner: loads one split bundle, reads stdin, runs one hook
-src/entries/        one map per bundle: pretool, posttool
+src/entries/        one map per bundle (bundles.json): pretool, posttool, skill
+bin/bundle-map.mjs  which bundle holds a hook, and the build id reader
 src/pretool, posttool   handlers
 src/lib             shared code, plus a few data modules repo scripts read
 ```
@@ -83,7 +84,7 @@ The committed bundles (`dist/`, `plugins/ork/hooks/dist/`) must carry every hand
 
 ## Registry changelog (archived from hooks.json description, 2026-07-18)
 
-(count unchanged, 2026-12-16, bundle headroom): `skill/review-post-gate` moves from `pretool.mjs` to its own bundle, `dist/skill.mjs` (`src/entries/skill.ts`, listed in `bundles.json`). It runs only while the review-pr skill is active, and it was about 30 percent of `pretool.mjs`, which sat about 4.6 KB under the 256 KiB per-file line. `bin/run-hook.mjs` loads the first present of `skill.mjs`, then `pretool.mjs`, so a dist built before the split still finds the gate; a dist with `skill.mjs` missing and a newer `pretool.mjs` fails closed (no handler). `scripts/check-committed-bundles.mjs` follows the same order. No guard decision changes.
+(count unchanged, 2026-12-16, bundle headroom): `skill/review-post-gate` moves from `pretool.mjs` to its own bundle, `dist/skill.mjs` (`src/entries/skill.ts`, listed in `bundles.json`). It runs only while the review-pr skill is active, and it was about 30 percent of `pretool.mjs`, which sat about 4.6 KB under the 256 KiB per-file line. `bin/run-hook.mjs` loads the first present of `skill.mjs`, then `pretool.mjs`, so a dist built before the split still finds the gate; a dist with `skill.mjs` missing and a newer `pretool.mjs` fails closed (no handler). `scripts/check-committed-bundles.mjs` follows the same order. No guard decision changes. Follow-up the same day: the prefix map moved to `bin/bundle-map.mjs`, which the runner and the check both import. Every build stamps one build id into all bundles (banner line 2); when two bundles that may hold a hook are present and their ids differ, the runner blocks it (exit 2) and the check fails, so a leftover `skill.mjs` cannot shadow a newer `pretool.mjs`. A dist with no id on any bundle behaves as before. `scripts/build-plugins.sh` without `node_modules` now runs `scripts/ci/check-hooks-dist.sh` before it packages an existing dist.
 
 (count unchanged, 2026-12-15, #5688): `destructive-guard` also judges each command in the shell tree (`lib/shell-tree.ts`, walked by `lib/shell-runs.ts`): commands in groups, branches and substitutions, `find -exec`, `xargs` and `su -c` children, and a script that the command holds and gives to a shell through `-c`, a heredoc, a here-string, `echo`, `printf` or `cat`. The segment reading stays, and either one can stop a call. A script nested more than five levels deep asks, and so does text the tree cannot read that names a judged program with its destructive option. A Bash call without a command string is denied, and a security hook prints its verdict in the shape of the event it is registered on, whatever event name the payload carries.
 

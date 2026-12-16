@@ -17,6 +17,7 @@ import { createHash } from 'node:crypto';
 import { sanitizeOutput } from './output-guard.mjs';
 import { rotateAnalyticsIfNeeded } from './analytics-rotate.mjs';
 import { projectDirFromCwd } from './project-dir.mjs';
+import { pickBundle } from './bundle-map.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -74,29 +75,9 @@ function getProjectHash(projectDir) {
   return cachedPid;
 }
 
-/**
- * Map hook name prefix to the bundles that may hold it, in order. The review gate has its
- * own bundle (skill.mjs), so pretool.mjs keeps room under the 256 KiB per-file line. A dist
- * built before that split carries the gate inside pretool.mjs, so pretool is the fallback.
- * A pretool.mjs built after the split has no gate handler, so a dist without skill.mjs
- * still fails closed below (security hook with no handler).
- */
-function bundleCandidates(hookName) {
-  const prefix = hookName.split('/')[0];
-  const bundleMap = {
-    pretool: ['pretool'],
-    posttool: ['posttool'],
-    skill: ['skill', 'pretool'],
-    // The elicitation guard ships inside the pretool bundle.
-    elicitation: ['pretool'],
-  };
-  return bundleMap[prefix] || [];
-}
-
-/** The first candidate bundle present in dir, else the first candidate (or null). */
+/** The first candidate bundle present in dir, else the first candidate (or null). bin/bundle-map.mjs. */
 function getBundleName(hookName, dir = effectiveDistDir) {
-  const names = bundleCandidates(hookName);
-  return names.find((name) => existsSync(join(dir, `${name}.mjs`))) ?? names[0] ?? null;
+  return pickBundle(hookName, dir).name;
 }
 
 /**
@@ -550,8 +531,13 @@ const effectiveDistDir = resolvedDist || distDir;
  * reported silent success for it.
  */
 async function loadBundleFallback(hookName) {
-  const bundleName = getBundleName(hookName);
+  const { name: bundleName, conflict } = pickBundle(hookName, effectiveDistDir);
   if (!bundleName) return null;
+  // Two bundles that may hold this hook come from different builds: a leftover skill.mjs
+  // would shadow a newer pretool.mjs. Neither can be trusted to be the current handler.
+  if (conflict) {
+    failClosed(`hook "${hookName}" has bundles from different builds in ${effectiveDistDir} (${conflict}). Rebuild (cd src/hooks && npm run build) or reinstall the plugin.`);
+  }
 
   const bundlePath = join(effectiveDistDir, `${bundleName}.mjs`);
   if (!existsSync(bundlePath)) return null;
