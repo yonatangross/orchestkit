@@ -36,6 +36,10 @@ async function blockingViolations(page: Page, path: string, colorScheme: "light"
 	const response = await page.goto(path, { waitUntil: "load", timeout: 90_000 });
 	expect(response?.status(), path).toBe(200);
 	await expect(page.locator("h1").first()).toBeVisible();
+	// The root class is the theme. The layout ships "dark" and next-themes
+	// swaps it to the system value before paint, so a dark scan that never
+	// saw the class would be measuring whatever the page started as.
+	if (colorScheme === "dark") await expect(page.locator("html")).toHaveClass(/(?:^|\s)dark(?:\s|$)/);
 	// The home library sets ARIA states only once its client layer has mounted.
 	if (path === "/") await expect(page.locator("#library.lib-js")).toHaveCount(1);
 
@@ -101,7 +105,11 @@ test.describe("a11y axe", () => {
 		const close = banner.getByRole("button", { name: "Close Banner" });
 		await expect(close).toBeVisible();
 		// A click before hydration does nothing, so retry until the banner is gone.
+		// A click can land and the banner leave while the assertion below still
+		// waits, so a retry that finds it already gone is a success, not another
+		// click on a button that no longer exists.
 		await expect(async () => {
+			if ((await banner.count()) === 0) return;
 			await close.click({ timeout: 1_000 });
 			await expect(banner).toHaveCount(0, { timeout: 1_000 });
 		}).toPass();

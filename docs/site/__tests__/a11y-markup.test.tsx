@@ -103,31 +103,29 @@ describe("TrackedCodeBlock", () => {
 		return [...container.querySelectorAll("[role=region]")].map((r) => r.getAttribute("aria-label"));
 	}
 
-	it("makes the scroll viewport a named region that carries the language", () => {
+	// The unique names are computed on the server (lib/code-region-name.tsx,
+	// covered by __tests__/code-region-names.test.tsx); this component only
+	// renders the name it is given.
+	it("makes the scroll viewport a region named by its regionName prop", () => {
 		const out = names(
 			<>
-				<TrackedCodeBlock>
+				<TrackedCodeBlock regionName="Code (bash): npm install">
 					<code className="language-bash">{"npm install\nnpm test"}</code>
 				</TrackedCodeBlock>
-				<TrackedCodeBlock>
-					<code className="language-plaintext">{"/ork:doctor"}</code>
+				<TrackedCodeBlock regionName="Code (bash): npm install (2)">
+					<code className="language-bash">{"npm install\nnpm test"}</code>
 				</TrackedCodeBlock>
 			</>,
 		);
-		expect(out).toEqual(["Code (bash): npm install", "Code: /ork:doctor"]);
+		expect(out).toEqual(["Code (bash): npm install", "Code (bash): npm install (2)"]);
 	});
 
-	it("keeps two identical blocks distinct", () => {
+	it("falls back to the generic name when no regionName is passed", () => {
 		const out = names(
-			<>
-				<TrackedCodeBlock>
-					<code className="language-bash">ls</code>
-				</TrackedCodeBlock>
-				<TrackedCodeBlock>
-					<code className="language-bash">ls</code>
-				</TrackedCodeBlock>
-			</>,
+			<TrackedCodeBlock>
+				<code>ls</code>
+			</TrackedCodeBlock>,
 		);
-		expect(out).toEqual(["Code (bash): ls", "Code (bash): ls (2)"]);
+		expect(out).toEqual(["Code"]);
 	});
 });
