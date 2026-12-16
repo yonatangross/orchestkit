@@ -1,0 +1,8 @@
+{
+  "slug": "deps-hygiene-5804",
+  "source": "docs/fix--deps-hygiene-5830-5804/index.html",
+  "title": "Does the docs-site lock still match its manifest?",
+  "description": "Toggle what a Renovate pull request changed in docs/site and see whether the install test passes.",
+  "tags": ["dependencies", "ci", "bun"],
+  "date": "2026-12-16"
+}

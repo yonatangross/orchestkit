@@ -16,6 +16,11 @@
 #   7. vercel-install.sh runs the host Bun when it is the pin, never `bun x`, and
 #      every Linux failure prints its reason (stub bun and npm on PATH; the
 #      v12.0.0 release build died with a bare "exit 1" through `bun x`)
+#   8. docs/site/package.json and docs/site/bun.lock agree on every declared
+#      range and override. Renovate cannot write that lock (its artifact step
+#      gets a 401 from the private registry, #5804), and the CI installer falls
+#      back to a non-frozen stub install on that same 401, so nothing else
+#      stops a manifest-only bump from landing with a stale lock
 #
 # The second half breaks one rule at a time in a copy and requires a rejection.
 # REPO_ROOT_UNDER_TEST points the whole test at another checkout.
@@ -113,6 +118,25 @@ if not any(r.get("groupName") and sorted(r.get("matchUpdateTypes", [])) == ["min
            and {"!vitest", "!@vitest/**"} <= set(r.get("matchPackageNames", [])) for r in rules):
     bad.append("renovate.json lost the docs/site minor and patch group")
 
+# 8. The manifest and the lock agree. Bun records each workspace's declared ranges and the
+# overrides in bun.lock, so a stale lock shows as a difference here without a registry call.
+def lock_json(text):
+    return json.loads(re.sub(r",(\s*[}\]])", r"\1", text))
+if os.path.exists(os.path.join(root, "docs/site/package.json")) and os.path.exists(os.path.join(root, "docs/site/bun.lock")):
+    pkg = json.loads(read("docs/site/package.json"))
+    lock = lock_json(read("docs/site/bun.lock"))
+    ws = lock.get("workspaces", {}).get("", {})
+    for section in ("dependencies", "devDependencies", "optionalDependencies", "peerDependencies"):
+        want, have = pkg.get(section, {}), ws.get(section, {})
+        for name in sorted(set(want) | set(have)):
+            if want.get(name) != have.get(name):
+                bad.append(f"docs/site/bun.lock is out of step with package.json: {section} {name} is {want.get(name)!r} in package.json and {have.get(name)!r} in the lock (run bun install in docs/site with the registry token and commit the lock)")
+    flat = {k: (v.get(".") if isinstance(v, dict) else v) for k, v in lock.get("overrides", {}).items()}
+    want_o = pkg.get("overrides", {})
+    for name in sorted(set(want_o) | set(flat)):
+        if want_o.get(name) != flat.get(name):
+            bad.append(f"docs/site/bun.lock is out of step with package.json: override {name} is {want_o.get(name)!r} in package.json and {flat.get(name)!r} in the lock")
+
 for b in bad:
     print("  -", b)
 sys.exit(1 if bad else 0)
@@ -136,7 +160,7 @@ copy() {
     cp "$REPO_ROOT/.github/dependabot.yml" "$REPO_ROOT/renovate.json" "$d/"
     mv "$d/dependabot.yml" "$d/.github/"
     cp "$REPO_ROOT/docs/site/scripts/install-deps.sh" "$REPO_ROOT/docs/site/scripts/vercel-install.sh" "$d/docs/site/scripts/"
-    [[ -f "$REPO_ROOT/docs/site/bun.lock" ]] && cp "$REPO_ROOT/docs/site/bun.lock" "$d/docs/site/"
+    [[ -f "$REPO_ROOT/docs/site/bun.lock" ]] && cp "$REPO_ROOT/docs/site/bun.lock" "$REPO_ROOT/docs/site/package.json" "$d/docs/site/"
     echo "$d"
 }
 
@@ -166,6 +190,12 @@ PY
 
     d="$(copy bunx)"; sed -i.bak 's/^  export ORK_BUN=bun$/  export ORK_BUN="bun x bun@1.4.5"/' "$d/docs/site/scripts/vercel-install.sh"
     check "a Vercel install back on bun x is rejected" fail "$d"
+
+    d="$(copy stalerange)"; sed -i.bak 's/"lucide-react": "^[0-9.]*"/"lucide-react": "^0.1.0"/' "$d/docs/site/package.json"
+    check "a package.json range the lock does not carry is rejected" fail "$d"
+
+    d="$(copy staleoverride)"; sed -i.bak 's/"terser": "^[0-9.]*"/"terser": "^9.9.9"/' "$d/docs/site/package.json"
+    check "a package.json override the lock does not carry is rejected" fail "$d"
 
     d="$(copy renovate)"; python3 - "$d/renovate.json" <<'PY'
 import json, sys

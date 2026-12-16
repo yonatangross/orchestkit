@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Docs-site lock check</title>
+<meta name="description" content="Toggle what a Renovate pull request changes in docs/site and see whether the install test passes.">
+<style>
+body{margin:8vh auto;padding:0 5%;max-width:700px;background:#faf9f5;color:#182d32;font:17px/1.5 system-ui}
+h1{font:normal clamp(32px,6vw,52px)/1.1 Georgia;margin:.4em 0}
+a{color:#00655e}fieldset{border:0;padding:0;margin:2em 0 1em}
+label{display:inline-block;padding:.5em 1em;border:1px solid #748883;cursor:pointer;margin:0 .5em .5em 0}
+label:has(:checked){background:#163f43;color:white}input{accent-color:#008477}
+output{display:block;padding:1em;border:1px solid #c7ceca;font-weight:600}
+output.ok{color:#01614d}output.bad{color:#a23513}
+pre{padding:1em;background:#eef0ec;overflow:auto;white-space:pre-wrap}
+</style>
+<main>
+<a href="https://github.com/yonatangross/orchestkit/issues/5804">Issue 5804 ↗</a>
+<h1>Does the docs-site lock still match its manifest?</h1>
+<p>Renovate cannot write <code>docs/site/bun.lock</code>: its artifact step gets a 401 from the private registry. Pick what a pull request changed and see what the install test says.</p>
+<fieldset><legend>The pull request changed</legend>
+<label><input type="checkbox" id="manifest"> a range or override in package.json</label>
+<label><input type="checkbox" id="lock"> bun.lock, regenerated with the registry token</label></fieldset>
+<output role="status"></output>
+<h2>Prompt for the person merging</h2>
+<pre id="prompt"></pre>
+<button id="copy" type="button">Copy as prompt</button>
+</main>
+<script>
+const manifest = document.getElementById('manifest')
+const lock = document.getElementById('lock')
+const status = document.querySelector('output')
+const prompt = document.getElementById('prompt')
+function render(){
+  const stale = manifest.checked && !lock.checked
+  status.className = stale ? 'bad' : 'ok'
+  status.textContent = stale
+    ? 'FAIL: bun.lock is out of step with package.json. The CI installer swaps in a stub on the 401 and would pass without this test.'
+    : 'PASS: package.json and bun.lock agree.'
+  prompt.textContent = stale
+    ? 'On this branch run: cd docs/site && bun install (with the registry token), commit docs/site/bun.lock, push. Then re-run tests/ci/test-docs-site-bun-install.sh.'
+    : 'Nothing to do: the lock matches the manifest.'
+}
+document.querySelector('fieldset').addEventListener('change',render)
+document.getElementById('copy').addEventListener('click',()=>navigator.clipboard.writeText(prompt.textContent))
+render()
+</script>
+</html>
