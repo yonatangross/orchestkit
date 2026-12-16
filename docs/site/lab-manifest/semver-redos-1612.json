@@ -1,0 +1,8 @@
+{
+  "slug": "semver-redos-1612",
+  "source": "docs/fix--semver-redos-1612/index.html",
+  "title": "Which semver copies needed a patch?",
+  "description": "Trace the docs and demos dependencies before and after the range parser fix. See why Babel stays on 6.x while Remotion and the docs use 7.x.",
+  "tags": ["dependencies", "security", "bun"],
+  "date": "2026-12-16"
+}
