@@ -49,8 +49,8 @@ EXPECTED_REJECT='"PreToolUse" is not an event'
 # `event:"tool.call"` is the control: when it is absent too, the lookup found a
 # shim or the wrong file, which is CANNOT OBSERVE and never a pass. On 2.1.330
 # the site marker has two hits (the count is not asserted, only presence).
-SITE_MARKER='event:"classic.PreToolUse"'
-CONTROL_MARKER='event:"tool.call"'
+SITE_MARKER=classic.PreToolUse
+CONTROL_MARKER=tool.call
 
 if ! command -v claude >/dev/null 2>&1; then
   echo "SKIP: claude CLI not on PATH"
@@ -160,22 +160,42 @@ find_cc_binary() {
   return 1
 }
 
-# grep exit codes are captured, never piped: 0 match, 1 no match, 2 unreadable.
+# CC 2.1.348 (Linux x64 and Darwin arm64) stores the events in a table.
+# Each entry has a byte length and a zero-based index. Bare names also occur
+# in examples and diagnostics, so require both entries in the same table.
+check_membership() {
+  node - "$1" "$CONTROL_MARKER" "$SITE_MARKER" <<'NODE'
+const [, , file, control, site] = process.argv;
+const bytes = require('node:fs').readFileSync(file);
+if (bytes.includes(`event:"${control}"`)) {
+  process.exit(bytes.includes(`event:"${site}"`) ? 0 : 3);
+}
+
+const first = Buffer.from([control.length, 0, ...Buffer.from(control)]);
+const start = bytes.indexOf(first);
+if (start < 0) process.exit(2);
+let pos = start + first.length;
+for (let index = 1; bytes[pos] && bytes[pos + 1] === index; index++) {
+  const end = pos + 2 + bytes[pos];
+  if (end > bytes.length) break;
+  if (bytes.toString('latin1', pos + 2, end) === site) process.exit(0);
+  pos = end;
+}
+process.exit(3);
+NODE
+}
+
 MEMBERSHIP=""
 if CC_BIN="$(find_cc_binary)"; then
-  set +e
-  LC_ALL=C grep -a -q -F "$CONTROL_MARKER" "$CC_BIN"
-  CONTROL_RC=$?
-  LC_ALL=C grep -a -q -F "$SITE_MARKER" "$CC_BIN"
-  SITE_RC=$?
-  set -e
-  if [ "$CONTROL_RC" -ne 0 ]; then
-    echo "FAIL: CANNOT OBSERVE membership: control marker $CONTROL_MARKER not readable in $CC_BIN (grep rc=$CONTROL_RC)."
-    echo "      The lookup found a shim, the wrong file, or an unreadable path. Nothing was verified."
-    FAILED=1
-  elif [ "$SITE_RC" -ne 0 ]; then
+  RC=0
+  check_membership "$CC_BIN" || RC=$?
+  if [ "$RC" -eq 3 ]; then
     echo "FAIL: membership moved: $CC_BIN no longer carries the dispatch site $SITE_MARKER."
     echo "      classic.PreToolUse still validates (shape only), but the runtime no longer defines it."
+    FAILED=1
+  elif [ "$RC" -ne 0 ]; then
+    echo "FAIL: CANNOT OBSERVE membership: control marker $CONTROL_MARKER not readable in $CC_BIN (rc=$RC)."
+    echo "      The binary may be unreadable or use an unknown layout. Nothing was verified."
     FAILED=1
   else
     MEMBERSHIP="$SITE_MARKER present in $CC_BIN"
