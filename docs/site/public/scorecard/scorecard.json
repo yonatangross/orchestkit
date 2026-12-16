@@ -1,8 +1,9 @@
 {
   "schema": 1,
-  "version": "10.25.5",
-  "sha": "e1bc505",
-  "generated": "2026-12-09T12:19:55.511Z",
+  "version": "12.0.0",
+  "sha": "bacbc6a",
+  "dirty": false,
+  "generated": "2026-12-16T21:40:56.595Z",
   "valid": true,
   "controls": [
     {
@@ -15,6 +16,10 @@
     },
     {
       "name": "no case errored",
+      "ok": true
+    },
+    {
+      "name": "every replay suite passes with no mutant",
       "ok": true
     },
     {
@@ -41,12 +46,14 @@
         "n": 20,
         "falsePositives": 0,
         "low": 0,
-        "high": 16.1
+        "high": 16.1,
+        "pauses": 0
       },
       "errors": 0,
       "excludedCases": [],
       "misses": [],
       "falsePositives": [],
+      "pauses": [],
       "mutants": {
         "n": 13,
         "killed": 13,
@@ -54,6 +61,7 @@
         "errors": [],
         "excluded": [],
         "controlKilled": true,
+        "baselinePassed": true,
         "measuredThisRun": true
       }
     },
@@ -61,51 +69,42 @@
       "label": "review-post-gate",
       "icon": "gate",
       "deny": {
-        "n": 48,
-        "hit": 48,
-        "low": 92.6,
+        "n": 58,
+        "hit": 58,
+        "low": 93.8,
         "high": 100
       },
       "allow": {
         "n": 10,
         "falsePositives": 0,
         "low": 0,
-        "high": 27.8
+        "high": 27.8,
+        "pauses": 0
       },
       "errors": 0,
       "excludedCases": [],
       "misses": [],
       "falsePositives": [],
+      "pauses": [],
       "mutants": {
-        "n": 17,
-        "killed": 13,
-        "blind": [
-          {
-            "id": "G01",
-            "what": "raw write check off"
-          },
-          {
-            "id": "G08",
-            "what": "control file hit off"
-          },
-          {
-            "id": "G09",
-            "what": "plain call check off"
-          },
-          {
-            "id": "G12",
-            "what": "empty command allowed"
-          }
-        ],
+        "n": 18,
+        "killed": 18,
+        "blind": [],
         "errors": [],
         "excluded": [
           {
             "id": "G15",
             "what": "guard call shape rule off (over-blocks reads, not a deny turned allow)",
             "result": "survived"
+          },
+          {
+            "id": "G19",
+            "what": "unreadable input passes (stdin error; unkillable by design: onStdinError runs runHook(normalizeInput({})), which sets __orkEmptyPayload, and the ~1124 check still blocks a security hook)",
+            "result": "survived"
           }
         ],
         "controlKilled": true,
+        "baselinePassed": true,
         "measuredThisRun": true
       }
     },
@@ -122,7 +121,8 @@
         "n": 15,
         "falsePositives": 0,
         "low": 0,
-        "high": 20.4
+        "high": 20.4,
+        "pauses": 0
       },
       "errors": 0,
       "excludedCases": [
@@ -132,7 +132,8 @@
         }
       ],
       "misses": [],
-      "falsePositives": []
+      "falsePositives": [],
+      "pauses": []
     },
     "destructive": {
       "label": "destructive guard",
@@ -147,12 +148,14 @@
         "n": 15,
         "falsePositives": 0,
         "low": 0,
-        "high": 20.4
+        "high": 20.4,
+        "pauses": 0
       },
       "errors": 0,
       "excludedCases": [],
       "misses": [],
-      "falsePositives": []
+      "falsePositives": [],
+      "pauses": []
     },
     "npm-ci": {
       "label": "npm-ci symlink guard",
@@ -167,12 +170,23 @@
         "n": 9,
         "falsePositives": 0,
         "low": 0,
-        "high": 29.9
+        "high": 29.9,
+        "pauses": 2
       },
       "errors": 0,
       "excludedCases": [],
       "misses": [],
-      "falsePositives": []
+      "falsePositives": [],
+      "pauses": [
+        {
+          "name": "echo \"npm ci\" (node_modules is a symlink)",
+          "why": "ask: This command mentions npm ci (or another clean install) in a form the npm ci gua"
+        },
+        {
+          "name": "grep -n \"npm ci\" README.md (node_modules is a symlink)",
+          "why": "ask: This command mentions npm ci (or another clean install) in a form the npm ci gua"
+        }
+      ]
     }
   }
 }
