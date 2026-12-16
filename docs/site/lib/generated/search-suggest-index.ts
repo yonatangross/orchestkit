@@ -22,7 +22,9 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
   {
     "url": "/docs/agents",
     "title": "Agents",
-    "headings": []
+    "headings": [
+      "In this section"
+    ]
   },
   {
     "url": "/docs/agents/memory-scopes",
@@ -315,16 +317,13 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
     "headings": [
       "Scenario",
       "What You'll Use",
-      "The 3 Memory Tiers",
+      "Where the Files Live",
       "Step-by-Step",
       "Step 1: Store Your First Decision",
       "Step 2: Store Patterns with Outcome Tracking",
-      "Step 3: Search Across All Tiers",
-      "Step 4: Verify Memory System Health",
-      "Step 5: Visualize Your Knowledge Graph",
-      "Behind the Scenes",
-      "The Write Path",
-      "Entity and Relation Extraction",
+      "Step 3: Search the Memory Files",
+      "Step 4: Check Memory Health",
+      "Step 5: Prune the Index",
       "Tips",
       "Next Steps"
     ]
@@ -379,7 +378,9 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
   {
     "url": "/docs/foundations",
     "title": "Foundations",
-    "headings": []
+    "headings": [
+      "In this section"
+    ]
   },
   {
     "url": "/docs/foundations/mcp-servers",
@@ -398,7 +399,7 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "context7 Only ( agents)",
       "No MCP Access",
       "Setup Instructions",
-      "memory and sequential-thinking (no key, no account)",
+      "sequential-thinking (no key, no account)",
       "context7 (library docs)",
       "Free vs Pro",
       "A connected context7 proves nothing about your key",
@@ -548,7 +549,7 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "Web Research (Optional)",
       "Library Docs (Optional, Pro tier only)",
       "Setting Variables",
-      "Memory Tiers",
+      "Memory",
       "MCP Servers",
       "Hook Behavior",
       "Keybindings",
@@ -599,7 +600,9 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
   {
     "url": "/docs/getting-started",
     "title": "Getting Started",
-    "headings": []
+    "headings": [
+      "In this section"
+    ]
   },
   {
     "url": "/docs/getting-started/installation",
@@ -703,7 +706,9 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
   {
     "url": "/docs/guides",
     "title": "Guides",
-    "headings": []
+    "headings": [
+      "In this section"
+    ]
   },
   {
     "url": "/docs/guides/orchestkit-on-pi-codex-cursor",
@@ -781,7 +786,9 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
   {
     "url": "/docs/hooks",
     "title": "Hooks",
-    "headings": []
+    "headings": [
+      "In this section"
+    ]
   },
   {
     "url": "/docs/hooks/lifecycle-hooks",
@@ -871,33 +878,21 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
   },
   {
     "url": "/docs/memory/graph-memory",
-    "title": "Graph Memory (Primary)",
+    "title": "Graph memory (retired)",
     "headings": [
-      "How It Works",
-      "MCP Commands",
-      "Creating Entities",
-      "Creating Relations",
-      "Searching the Graph",
-      "Opening Entity Details",
-      "Adding Observations",
-      "Entity Types",
-      "Relation Types",
-      "Hooks That Read the Graph",
-      "Hooks That Write to the Graph",
-      "Agent Domain Mapping",
-      "User-Facing Commands",
-      "Storing Knowledge",
-      "Searching Knowledge",
-      "Visualizing the Graph",
-      "MCP Server Configuration",
-      "Graph Size and Performance",
+      "What was retired and why",
+      "What replaced it",
+      "What happens to existing graph data",
+      "Keeping typed relations",
       "Next Steps"
     ]
   },
   {
     "url": "/docs/memory",
     "title": "Memory",
-    "headings": []
+    "headings": [
+      "In this section"
+    ]
   },
   {
     "url": "/docs/memory/local-memory",
@@ -913,7 +908,7 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "tool-preferences.json: Learned Preferences",
       "Optional Local Artifacts",
       "Health Monitoring",
-      "Synchronization Between Local and Graph",
+      "Relationship to Native Memory Files",
       "File Size Management",
       "Next Steps"
     ]
@@ -928,7 +923,7 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "File Location",
       "Manual Editing",
       "The Survivability Guarantee",
-      "Relationship to Other Tiers",
+      "Relationship to Local JSONL Artifacts",
       "Troubleshooting",
       "Decisions Not Appearing in MEMORY.md",
       "MEMORY.md Growing Too Large",
@@ -938,20 +933,20 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
   },
   {
     "url": "/docs/memory/overview",
-    "title": "3-Tier Memory Architecture",
+    "title": "Memory Architecture",
     "headings": [
       "Architecture at a Glance",
-      "How Decisions Flow Across Tiers",
+      "How Decisions Flow",
       "No Automatic Scoring",
       "The Read Path",
       "On Request",
       "On Agent Spawn",
       "The Write Path",
       "Explicit Storage",
-      "Entity and Relation Extraction",
-      "Memory Fabric: Unified Search",
+      "Linking Related Memories",
+      "Search Across Memory Files",
       "Memory Health",
-      "Sharing Scopes",
+      "Scope",
       "Graceful Degradation",
       "Next Steps"
     ]
@@ -1124,7 +1119,6 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "Skills Used",
       "Directive",
       "Grounding Protocol (ground before you diagnose a root cause)",
-      "MCP Tools (Optional: skip if not configured)",
       "Concrete Objectives",
       "Output Format",
       "Task Boundaries",
@@ -2190,7 +2184,6 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "Cross-model refuter (optional, provenance-labeled, cost-gated)",
       "Phases 3-7: Analysis, Comparison & Report",
       "Phase 7b: Emit Dashboard Spec (json-render)",
-      "Phase 7c: Memory Writeback (signal-fired, optional)",
       "Phase 7d: Emit Chain Verdict (stop-gating)",
       "Self-Reported Uncertainty (xhigh effort)",
       "💡 Grade Interpretation",
@@ -3770,18 +3763,13 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
     "title": "Doctor: Memory Health",
     "headings": [
       "Overview",
-      "Automated Health Check",
-      "Status Meanings",
-      "Graph Memory",
-      "Validation Commands",
-      "Health Indicators",
-      "Degraded Conditions",
+      "Native Memory Status",
       "Auto-Memory Index Budget",
       "Health Indicators",
       "Troubleshooting",
-      "Graph memory missing",
-      "Corrupt JSONL lines",
-      "High queue depth"
+      "No memory directory",
+      "Index and files disagree",
+      "A legacy .claude/memory/ graph store"
     ]
   },
   {
@@ -3963,7 +3951,7 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
     "title": "Expect",
     "headings": [
       "Argument Resolution",
-      "STEP 0: MCP Probe + Prerequisite Check",
+      "STEP 0: Prerequisite Check",
       "Task Management",
       "Pipeline Overview",
       "Phase 1: Fingerprint Check",
@@ -4117,7 +4105,6 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "Quick Start",
       "Argument Resolution",
       "STEP -1: MCP Probe + Resume Check",
-      "Phase 0b: Prior-fix lookup (signal-fired, optional)",
       "Task Management",
       "STEP 0: Effort-Aware Fix Scaling (CC 2.1.76)",
       "STEP 0a: Verify User Intent",
@@ -4226,7 +4213,7 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "Prevention Priority Matrix",
       "Similar Issue Search",
       "GitHub Issue Search Patterns",
-      "Memory/Knowledge Graph Queries",
+      "Memory File Queries",
       "Stack Trace Similarity Matching",
       "Similarity Assessment Criteria",
       "When to Reuse vs Investigate Fresh",
@@ -4677,8 +4664,6 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "Usage",
       "When No Subcommand Is Given",
       "Subcommands",
-      "Scheduled Sweeps (cron)",
-      "Nightly KG staleness report",
       "Text to paste or send",
       "Workflow",
       "1. Parse Subcommand",
@@ -4691,66 +4676,24 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "Usage",
       "Workflow",
       "File-Based Memory Updates by hand",
-      "Graph (optional, legacy)",
+      "The retired graph",
       "References",
       "Error Handling",
-      "Rules (5)",
+      "Rules (1)",
       "Deduplication Strategy: MEDIUM",
       "Rules",
       "Why Edit Over Write",
       "Hook Exception",
-      "Search graph for existing entities before creating new ones to prevent duplicates: HIGH",
-      "Problem",
-      "Rule",
-      "Detection Criteria",
-      "Incorrect: creating without search:",
-      "Correct: search first, merge if found:",
-      "Edge Cases",
-      "Key Rules",
-      "Entity Extraction Patterns: MEDIUM",
-      "Entity Types",
-      "Relation Types",
-      "Validate entity types and relation types against the schema before writing to the graph: HIGH",
-      "Problem",
-      "Valid Schema",
-      "Rule",
-      "Incorrect: inventing entity types:",
-      "Correct: mapping to valid types:",
-      "Incorrect: inventing relation types:",
-      "Correct: using valid relation types:",
-      "Type Mapping Guide",
-      "Key Rules",
-      "Observations must be specific and actionable with measurable details not vague labels: MEDIUM",
-      "Problem",
-      "Rule",
-      "Quality Criteria",
-      "Incorrect: vague observations:",
-      "Correct: specific and actionable observations:",
-      "Incorrect: tautological observation on anti-pattern:",
-      "Correct: specific failure context:",
-      "Rewriting Guide",
-      "Key Rules",
-      "References (13)",
+      "References (10)",
       "Category Detection",
       "Detection Rules (Priority Order)",
       "Case Insensitive Matching",
       "Multiple Matches",
       "Confirmation Templates",
-      "Entity Extraction Workflow",
-      "Step 4: Extract Entities from Text",
-      "Step 5: Create Graph Entities (PRIMARY)",
-      "Step 6: Create Graph Relations",
-      "Step 7: Confirm Storage",
       "Examples",
       "Project decision",
       "Anti-Pattern",
       "Agent-Scoped Memory",
-      "Graph Operations",
-      "Entity Type Assignment",
-      "Create Graph Entities",
-      "Relationship Detection Patterns",
-      "Create Graph Relations",
-      "Duplicate Detection",
       "Housekeeping",
       "STEP 7: Plugin Housekeeping (CC 2.1.121+, #1544)",
       "STEP 8: Stale Project State Hint (CC 2.1.126+, #1582, fixed in #1587)",
@@ -4763,20 +4706,7 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "search - Search Memory Files",
       "load - Load Session Context",
       "history - Memory Timeline",
-      "viz - Knowledge Graph Visualization",
       "status - Memory Health Check",
-      "Mermaid Patterns",
-      "Color Scheme - 8 Entity Types",
-      "Class Definitions (copy-paste ready)",
-      "Edge Styles - 8 Relation Types",
-      "Edge Categorization",
-      "Node ID Prefixes",
-      "Node ID Sanitization",
-      "Small Graph Example (&lt; 10 entities)",
-      "Medium Graph Example (10-30 entities)",
-      "Large Graph Example (30+ entities)",
-      "Complete Template",
-      "Rendering Notes",
       "Safe Deletes",
       "1. Delete to a trash directory, never rm",
       "2. Rotate MEMORY.md before overwriting it",
@@ -4958,7 +4888,6 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "STEP 0: Verify User Intent with AskUserQuestion",
       "\"Ultra\" mode runs outside this skill",
       "STEP 0b: Orchestration",
-      "MCP Probe",
       "CRITICAL: Task Management is MANDATORY",
       "Phase 1: Gather PR Information",
       "Capture Scope for Agents",
@@ -4976,9 +4905,8 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "Cross-model refuter (optional, provenance-labeled, cost-gated)",
       "Phase 4.6: Rule-check Mode (opt-in, --rules)",
       "Phase 5: Synthesize Review",
-      "Memory Persistence",
+      "Memory",
       "Phase 6: Submit Review (only with --post)",
-      "Phase 8c: Verdict KG writeback (signal-fired, optional)",
       "Session Integration",
       "Session Resume with PR Context",
       "Task Metrics",
@@ -4996,7 +4924,7 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
     "url": "/docs/reference/skills/review-pr/references",
     "title": "Review Pr: References",
     "headings": [
-      "References (11)",
+      "References (10)",
       "Adversarial Refutation",
       "Bindings",
       "Scope filter (which findings get a refuter)",
@@ -5032,9 +4960,6 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "4. Fail closed",
       "5. git-lfs",
       "Known limits",
-      "Memory Persistence",
-      "Pattern",
-      "When to use this vs Phase 8c",
       "Review Report Template",
       "Review Template",
       "Review Output Format",
@@ -5376,6 +5301,7 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "Presets",
       "Preset Matrix",
       "Lite Preset Skills",
+      "Saved Shape",
       "Applying a Preset",
       "Readiness Scoring",
       "Dimensions",
@@ -5965,7 +5891,9 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
   {
     "url": "/docs/showcase",
     "title": "Showcase",
-    "headings": []
+    "headings": [
+      "In this section"
+    ]
   },
   {
     "url": "/docs/showcase/lab/adoption-waves",
@@ -6078,7 +6006,9 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
   {
     "url": "/docs/skills",
     "title": "Skills",
-    "headings": []
+    "headings": [
+      "In this section"
+    ]
   },
   {
     "url": "/docs/skills/overview",
@@ -6228,10 +6158,10 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "Subcommands",
       "search: Find Past Decisions",
       "load: Restore Session Context",
-      "sync: Sync Memory",
       "history: Decision Timeline",
-      "viz: Knowledge Graph Visualization",
       "status: Health Check",
+      "remember: Store a Decision",
+      "dream: Consolidate",
       "The Memory Architecture",
       "Common Patterns",
       "Pattern 1: Start-of-Session Context Loading",
@@ -6343,7 +6273,7 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "How many hooks are there?",
       "Can I disable a specific hook?",
       "Memory",
-      "Which memory tiers need setup?",
+      "Does memory need setup?",
       "What gets stored automatically?",
       "Can I delete memories?",
       "Does memory work across different projects?",

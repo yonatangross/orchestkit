@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Skill cut follow-ups explorer</title>
+<style>
+body{margin:8vh auto;padding:0 5%;max-width:760px;background:#faf9f5;color:#182d32;font:17px/1.5 system-ui}
+h1{font:normal clamp(30px,6vw,48px)/1.1 Georgia;margin:.4em 0}
+fieldset{border:0;padding:0;margin:2em 0 1em}label{display:inline-block;padding:.5em 1em;border:1px solid #748883;cursor:pointer;margin:0 .3em .4em 0}
+label:has(:checked){background:#163f43;color:white}input{accent-color:#008477}
+table{border-collapse:collapse;width:100%;text-align:left}td,th{padding:.7em .25em;border-bottom:1px solid #c7ceca}
+td.warn{color:#a23513}td.ok{color:#01614d}code{font-family:monospace}
+</style>
+<main>
+<h1>What changed for each follow-up?</h1>
+<p>Pick a follow-up to see the state before and after this change.</p>
+<fieldset><legend>Item</legend>
+<label><input type="radio" name="item" value="0" checked> Triggers</label>
+<label><input type="radio" name="item" value="1"> Migrate phrases</label>
+<label><input type="radio" name="item" value="2"> Install count</label>
+<label><input type="radio" name="item" value="3"> Agent skill names</label>
+<label><input type="radio" name="item" value="4"> Presets</label></fieldset>
+<table><thead><tr><th>Aspect</th><th>Before</th><th>After</th></tr></thead><tbody></tbody></table>
+<p role="status"></p>
+</main>
+<script>
+const items = [
+  [['design-to-code keywords','missing typography, screen recording, motion spec, analyze this video','all four present'],
+   ['extract design','keyword and anti-trigger at once','keyword only (extract mode is real)']],
+  [['migrate route phrases','swarm, fan out, cross-repo, codemod, bump everywhere, cascade not routed','listed in routing-rules.md and the auto table']],
+  [['test-installation.sh skills check','passes with 31 or more skills','must equal the count in manifests/ork.json'],
+   ['A build missing four skills','passes','fails']],
+  [['Dead names in agent Skill references','19 agents named removed skills','0, and the test now checks these lines'],
+   ['Skills checked by the test','frontmatter lists only','frontmatter lists and Skill references lines']],
+  [['Presets references','2 files that disagree (35 and 112 lines)','1 file, read by setup and configure'],
+   ['Counts','91 skills, 31 agents, 96 hooks; lite 8 or 28','all / all / all; lite 8']]
+]
+function render(){
+  const rows = items[+document.querySelector('input:checked').value]
+  document.querySelector('tbody').innerHTML = rows.map(([a,b,c])=>'<tr><td>'+a+'</td><td class="warn">'+b+'</td><td class="ok">'+c+'</td></tr>').join('')
+  document.querySelector('[role=status]').textContent = rows.length+' aspect(s) for this follow-up.'
+}
+document.querySelector('fieldset').addEventListener('change',render)
+render()
+</script>
+</html>

@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="Runtime accessibility audit of the built docs site: what axe-core found per item, what was fixed, and what stays upstream.">
+<title>Docs site accessibility audit, issue 404 runtime items | OrchestKit</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--bg:#0f0b1a;--surface:#1a1428;--border:#3d2e5c;--text:#e8e0f0;--muted:#b3a8cc;--accent:#c4a0f5;--green:#4ade80;--amber:#fbbf24;--mono:'SF Mono',Consolas,monospace}
+body{font-family:system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--text);padding:24px;max-width:960px;margin:0 auto;line-height:1.5}
+header{margin-bottom:24px;padding-bottom:14px;border-bottom:1px solid var(--border)}
+h1{color:var(--accent);font-size:22px;margin-bottom:6px}
+h2{font-size:15px;margin-bottom:10px}
+.meta{color:var(--muted);font-size:13px}
+section{margin-bottom:20px;background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:16px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{text-align:left;padding:8px;border-bottom:1px solid var(--border);vertical-align:top}
+th{color:var(--muted);font-weight:600}
+code{font-family:var(--mono);background:rgba(255,255,255,0.06);padding:1px 5px;border-radius:4px;font-size:12px}
+.pass{color:var(--green)}.fixed{color:var(--amber)}
+label{font-size:13px;margin-right:12px}
+</style>
+</head>
+<body>
+<header>
+  <h1>Docs site accessibility audit</h1>
+  <p class="meta">Built site served locally, axe-core 4.x with the WCAG A, AA and best-practice tags, light and dark theme. Filter the rows below.</p>
+</header>
+
+<section>
+  <h2>Result per item</h2>
+  <p>
+    <label><input type="radio" name="f" value="all" checked> all</label>
+    <label><input type="radio" name="f" value="pass"> pass</label>
+    <label><input type="radio" name="f" value="fixed"> fixed</label>
+  </p>
+  <table id="t">
+    <thead><tr><th scope="col">Item</th><th scope="col">Verdict</th><th scope="col">Evidence</th></tr></thead>
+    <tbody>
+      <tr data-v="pass"><th scope="row">Muted foreground contrast, light</th><td class="pass">pass</td><td>Token <code>rgb(88,81,74)</code> is 6.73 to 7.79 : 1 on background, card, muted, secondary and popover. Lowest measured element on a docs page: 4.67 : 1. axe color-contrast: 0 findings.</td></tr>
+      <tr data-v="pass"><th scope="row">Muted foreground contrast, dark</th><td class="pass">pass</td><td>Token <code>rgb(173,150,170)</code> is 5.65 to 6.43 : 1 on the same five surfaces. Lowest measured element: 4.9 : 1. axe color-contrast: 0 findings.</td></tr>
+      <tr data-v="fixed"><th scope="row">Heading hierarchy</th><td class="fixed">fixed</td><td>Eight section index pages went from h1 straight to the Fumadocs Card h3. Each now has an h2 "In this section" before its cards. Scan of all 307 MDX pages: 0 level skips.</td></tr>
+      <tr data-v="fixed"><th scope="row">Code block names and languages</th><td class="fixed">fixed</td><td>Fumadocs 16 no longer renders the viewport as a region, so the naming effect never matched and 7 of 7 blocks on one page had no name. The viewport is now a named region: <code>Code (bash): first line</code>, unique per page.</td></tr>
+      <tr data-v="fixed"><th scope="row">Table header scope</th><td class="fixed">fixed</td><td>Header cells carried no <code>scope</code>. MDX tables use a <code>ColumnHeader</code> that sets <code>scope="col"</code>; the five hand written tables got it directly. 0 of 3 unscoped after.</td></tr>
+      <tr data-v="fixed"><th scope="row">Hook reference list</th><td class="fixed">fixed</td><td>Not on the issue list. axe found 2 critical findings on the hooks reference (listitem inside a link, link inside a list). Now 0.</td></tr>
+      <tr data-v="pass"><th scope="row">Banner dismiss</th><td class="pass">pass</td><td>Region "Release announcement", one button named "Close Banner", 30 by 30 px. Click removes it and stores the state; it stays gone after reload.</td></tr>
+      <tr data-v="pass"><th scope="row">Card accessible names</th><td class="pass">pass</td><td>Every Card link has text content (title and description). 0 empty links.</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<script>
+document.querySelectorAll('input[name=f]').forEach(function (r) {
+  r.addEventListener('change', function () {
+    document.querySelectorAll('#t tbody tr').forEach(function (tr) {
+      tr.hidden = r.value !== 'all' && tr.dataset.v !== r.value;
+    });
+  });
+});
+</script>
+</body>
+</html>

@@ -30,11 +30,11 @@ Use AskUserQuestion:
 |--------|--------|--------|-------|-------------|
 | **Complete** | all | all | all | Everything |
 | **Standard** | all | 0 | all | Skills, no agents |
-| **Lite** | 28 | 0 | all | Essential only (testing, security, planning) |
+| **Lite** | 8 | 0 | all | Essential only (commit, implement, verify, fix-issue, create-pr, review-pr, memory, help) |
 | **Hooks-only** | 0 | 0 | all | Safety, productivity and team coordination hooks |
 | **Monorepo** | all | all | all | Complete + monorepo detection |
 
-Run `claude plugin details ork` for the installed skill and agent counts.
+Run `claude plugin details ork` for the installed skill and agent counts. Full preset definitions: `Read("${CLAUDE_SKILL_DIR}/references/presets.md")`.
 
 ## Step 2: Customize Skill Categories
 
@@ -174,7 +174,6 @@ VSCode users can run `/remote-control` to bridge their terminal session to `clau
 Load on demand with `Read("${CLAUDE_SKILL_DIR}/references/configure/references/<file>")`:
 | File | Content |
 |------|---------|
-| `references/presets.md` | Preset definitions |
 | `references/mcp-config.md` | MCP configuration |
 | `references/http-hooks.md` | Removed webhook telemetry: leftover entries to clean up, and the CC `url` constraint |
 | `references/operator-scope-settings.md` | Staged `sandbox` + `permissions.deny` JSON for `~/.claude/settings.json` (#3424) |

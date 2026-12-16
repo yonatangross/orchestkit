@@ -68,9 +68,9 @@ export default function ComparePage() {
 			<table>
 				<thead>
 					<tr>
-						<th>Capability</th>
-						<th>Bare Claude Code (DIY)</th>
-						<th>{SITE.name}</th>
+						<th scope="col">Capability</th>
+						<th scope="col">Bare Claude Code (DIY)</th>
+						<th scope="col">{SITE.name}</th>
 					</tr>
 				</thead>
 				<tbody>
@@ -152,9 +152,9 @@ export default function ComparePage() {
 			<table>
 				<thead>
 					<tr>
-						<th>Capability</th>
-						<th>{SITE.name}</th>
-						<th>GitHub Copilot</th>
+						<th scope="col">Capability</th>
+						<th scope="col">{SITE.name}</th>
+						<th scope="col">GitHub Copilot</th>
 					</tr>
 				</thead>
 				<tbody>

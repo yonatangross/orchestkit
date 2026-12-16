@@ -328,7 +328,7 @@ The debug-investigator agent complements `/debug` by:
 ## Integration
 - **Triggered by:** User bug report, CI failure, error monitoring
 - **Hands off to:** backend-system-architect or frontend-ui-developer (for fix implementation)
-- **Skill references:** monitoring-observability, browser-tools
+- **Skill references:** browser-tools
 
 
 ## Status Protocol

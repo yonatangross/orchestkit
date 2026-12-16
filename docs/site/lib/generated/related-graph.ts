@@ -302,8 +302,8 @@ export const RELATED_GRAPH: RelatedGraphData = {
       "inbound": 0
     },
     "/docs/memory/graph-memory": {
-      "title": "Graph Memory (Primary)",
-      "inbound": 4
+      "title": "Graph memory (retired)",
+      "inbound": 6
     },
     "/docs/memory/local-memory": {
       "title": "Local Session Persistence",
@@ -311,10 +311,10 @@ export const RELATED_GRAPH: RelatedGraphData = {
     },
     "/docs/memory/native-cc-memory": {
       "title": "CC Native MEMORY.md",
-      "inbound": 2
+      "inbound": 3
     },
     "/docs/memory/overview": {
-      "title": "3-Tier Memory Architecture",
+      "title": "Memory Architecture",
       "inbound": 7
     },
     "/docs/reference": {
@@ -727,7 +727,7 @@ export const RELATED_GRAPH: RelatedGraphData = {
     },
     "/docs/reference/skills/memory": {
       "title": "Memory",
-      "inbound": 4
+      "inbound": 5
     },
     "/docs/reference/skills/page-serve": {
       "title": "Page Serve",
@@ -1003,6 +1003,7 @@ export const RELATED_GRAPH: RelatedGraphData = {
     "/docs/cookbook/setup-memory": [
       "/docs/cookbook/security-audit",
       "/docs/getting-started/configuration",
+      "/docs/memory/graph-memory",
       "/docs/memory/overview"
     ],
     "/docs/cookbook/task-management": [
@@ -1026,7 +1027,8 @@ export const RELATED_GRAPH: RelatedGraphData = {
       "/docs/foundations/skills-agents-hooks",
       "/docs/getting-started/configuration",
       "/docs/getting-started/hosts",
-      "/docs/getting-started/installation"
+      "/docs/getting-started/installation",
+      "/docs/memory/graph-memory"
     ],
     "/docs/foundations/overview": [
       "/docs/foundations/skills-agents-hooks",
@@ -1208,23 +1210,22 @@ export const RELATED_GRAPH: RelatedGraphData = {
     ],
     "/docs/hooks/writing-hooks": [],
     "/docs/memory": [
-      "/docs/memory/graph-memory",
       "/docs/memory/local-memory",
       "/docs/memory/native-cc-memory",
       "/docs/memory/overview"
     ],
     "/docs/memory/graph-memory": [
       "/docs/cookbook/setup-memory",
-      "/docs/memory/local-memory",
       "/docs/memory/overview"
     ],
     "/docs/memory/local-memory": [
-      "/docs/memory/graph-memory",
+      "/docs/memory/native-cc-memory",
       "/docs/memory/overview"
     ],
     "/docs/memory/native-cc-memory": [
       "/docs/cookbook/setup-memory",
       "/docs/memory/graph-memory",
+      "/docs/memory/local-memory",
       "/docs/memory/overview"
     ],
     "/docs/memory/overview": [
@@ -1935,7 +1936,9 @@ export const RELATED_GRAPH: RelatedGraphData = {
       "/docs/skills/spotlights/verify"
     ],
     "/docs/skills/spotlights/memory": [
+      "/docs/memory/graph-memory",
       "/docs/memory/overview",
+      "/docs/reference/skills/memory",
       "/docs/skills/command-skills",
       "/docs/skills/spotlights/commit",
       "/docs/skills/spotlights/implement",
@@ -1967,6 +1970,7 @@ export const RELATED_GRAPH: RelatedGraphData = {
       "/docs/getting-started/sandbox",
       "/docs/hooks/overview",
       "/docs/hooks/safety-hooks",
+      "/docs/memory/graph-memory",
       "/docs/skills/writing-skills"
     ],
     "/docs/troubleshooting/hook-debugging": [],

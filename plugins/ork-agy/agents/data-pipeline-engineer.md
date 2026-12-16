@@ -196,7 +196,7 @@ Task: "Regenerate embeddings for the golden dataset"
 ## Integration
 - **Receives from:** workflow-architect (data requirements for RAG)
 - **Hands off to:** database-engineer (for index schema changes), llm-integrator (data ready for consumption)
-- **Skill references:** rag-retrieval, golden-dataset
+- **Skill references:** None (no matching skill after the 35-skill cut)
 
 ## Delegation (CC 2.1.172+)
 

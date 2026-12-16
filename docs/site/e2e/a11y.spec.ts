@@ -18,15 +18,28 @@ const ROUTES = [
 	"/terms",
 	"/accessibility",
 	"/docs/foundations/overview",
+	// Different templates: a Cards index (heading order), a page of code
+	// blocks and a table, and the hook reference list.
+	"/docs/agents",
+	"/docs/getting-started/first-10-minutes",
+	"/docs/reference/hooks",
 ];
 
-async function blockingViolations(page: Page, path: string) {
+// The dark theme shares no color values with the light one.
+const DARK_ROUTES = ["/", "/docs/foundations/overview", "/docs/agents", "/docs/reference/hooks"];
+
+async function blockingViolations(page: Page, path: string, colorScheme: "light" | "dark" = "light") {
 	// Entrance animations hold text at partial opacity; reduced motion shows
-	// the final colors, so contrast is measured on what stays.
-	await page.emulateMedia({ reducedMotion: "reduce" });
+	// the final colors, so contrast is measured on what stays. The theme
+	// follows the system setting, so the color scheme picks light or dark.
+	await page.emulateMedia({ reducedMotion: "reduce", colorScheme });
 	const response = await page.goto(path, { waitUntil: "load", timeout: 90_000 });
 	expect(response?.status(), path).toBe(200);
 	await expect(page.locator("h1").first()).toBeVisible();
+	// The root class is the theme. The layout ships "dark" and next-themes
+	// swaps it to the system value before paint, so a dark scan that never
+	// saw the class would be measuring whatever the page started as.
+	if (colorScheme === "dark") await expect(page.locator("html")).toHaveClass(/(?:^|\s)dark(?:\s|$)/);
 	// The home library sets ARIA states only once its client layer has mounted.
 	if (path === "/") await expect(page.locator("#library.lib-js")).toHaveCount(1);
 
@@ -68,6 +81,42 @@ test.describe("a11y axe", () => {
 			expect(await blockingViolations(page, path)).toEqual([]);
 		});
 	}
+
+	for (const path of DARK_ROUTES) {
+		test(`a11y: no serious or critical axe violation on ${path} in the dark theme`, async ({ page }) => {
+			expect(await blockingViolations(page, path, "dark")).toEqual([]);
+		});
+	}
+
+	test("a11y: headings never skip a level on a Cards index page", async ({ page }) => {
+		await page.goto("/docs/agents", { waitUntil: "load", timeout: 90_000 });
+		await expect(page.locator("h1").first()).toBeVisible();
+		const levels = await page
+			.locator("h1, h2, h3, h4, h5, h6")
+			.evaluateAll((hs) => hs.filter((h) => h.getClientRects().length > 0).map((h) => Number(h.tagName[1])));
+		expect(levels.length).toBeGreaterThan(1);
+		const skips = levels.filter((l, i) => i > 0 && l > levels[i - 1] + 1);
+		expect(skips).toEqual([]);
+	});
+
+	test("a11y: the announcement banner closes by its named button and stays closed", async ({ page }) => {
+		await page.goto("/docs/foundations/overview", { waitUntil: "load", timeout: 90_000 });
+		const banner = page.getByRole("region", { name: "Release announcement" });
+		const close = banner.getByRole("button", { name: "Close Banner" });
+		await expect(close).toBeVisible();
+		// A click before hydration does nothing, so retry until the banner is gone.
+		// A click can land and the banner leave while the assertion below still
+		// waits, so a retry that finds it already gone is a success, not another
+		// click on a button that no longer exists.
+		await expect(async () => {
+			if ((await banner.count()) === 0) return;
+			await close.click({ timeout: 1_000 });
+			await expect(banner).toHaveCount(0, { timeout: 1_000 });
+		}).toPass();
+		await page.reload({ waitUntil: "load" });
+		await expect(page.locator("h1").first()).toBeVisible();
+		await expect(banner).toHaveCount(0);
+	});
 
 	test("a11y: no serious or critical axe violation on a docs page at 390 wide", async ({ page }) => {
 		// The table of contents toggle only renders below xl.
