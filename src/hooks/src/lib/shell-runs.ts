@@ -58,8 +58,11 @@ export interface Output {
 export interface Sink {
   /** `charge` counts work the guard does to judge the run, against the same limits. */
   run(run: Run, charge: (cost: number) => void): void;
-  /** Text that runs, but is not valid for the reader. One linear scan of it is paid for. */
-  unreadable(text: string): void;
+  /**
+   * Text that runs, but is not valid for the reader. One linear scan of it is paid for. `output` says where
+   * what it prints goes, as for a run.
+   */
+  unreadable(text: string, output: Output): void;
   /** The walk stopped before the end: nested too deep, too much work, too many runs or too slow. */
   limit(): void;
   /** Around a subshell, so a guard can scope `cd`. */
@@ -165,7 +168,8 @@ export function walkRuns(command: string, sink: Sink, limits: Limits = LIMITS): 
     if (tree.kind === 'ok') return list(tree.list, at);
     // The sink scans the text once more.
     charge(text.length);
-    sink.unreadable(text);
+    const { pipe, files, captured } = at.output;
+    sink.unreadable(text, { into: () => later(pipe), files, captured });
     return [];
   }
   const nested = (texts: Feed, at: At): Feed => join(texts.map((text) => script(text, { ...at, depth: at.depth + 1 })));

@@ -8,9 +8,10 @@
  *
  * A command is judged twice and either reading can stop it: segment by segment
  * (readCommand), then command by command through the shell tree (walkRuns), which
- * follows `-c` scripts, `eval`, substitutions and text fed to a shell. A nested
- * script the tree cannot read asks when it prints a secret variable. guards.ts
- * denies a line that readCommand cannot read.
+ * follows `-c` scripts, `eval`, substitutions and text fed to a shell. Text the
+ * tree cannot read is judged by the segment reading, and so are the scripts its
+ * segments run; a secret variable printed there asks. A walk that stops at its
+ * limits asks. guards.ts denies a line that readCommand cannot read.
  */
 
 import { extname } from 'node:path';
@@ -18,8 +19,8 @@ import type { HookContext, HookInput, HookResult } from '../types.js';
 import { outputAsk, outputDeny, outputSilentSuccess } from '../lib/common.js';
 import { NOOP_CTX } from '../lib/context.js';
 import { SECRET_PATTERNS } from '../lib/secret-patterns.js';
-import { LITERAL_DOLLAR, programOf, readCommand, readsScriptFromStdin } from '../lib/shell-words.js';
-import { walkRuns, type Run } from '../lib/shell-runs.js';
+import { LITERAL_DOLLAR, programOf, readCommand, readsScriptFromStdin, shellProgram, type Segment } from '../lib/shell-words.js';
+import { LIMITS, SHELLS, syntaxOnly, walkRuns, type Limits, type Output, type Run } from '../lib/shell-runs.js';
 import { WRITE_SECRET_PATTERNS } from '../lib/write-secret-patterns.js';
 
 const ASSIGNMENT = /(?:api_key|secret_key|api_secret|access_token|auth_token|private_key)\s*[=:]\s*["'][A-Za-z0-9_\-/.+]{16,}["']/i;
@@ -36,7 +37,6 @@ const knownKey = (text: string): string | null =>
   null;
 
 const PRINTERS = new Set(['cat', 'tee', 'base64', 'xxd', 'od', 'hexdump', 'rev', 'tac']);
-const SHELLS = new Set(['bash', 'sh', 'zsh', 'dash', 'ksh', 'ash']);
 /** A `$` that was single quoted stands in as a NUL; a shell that reads the text expands it. */
 const plain = (text: string): string => text.replaceAll(LITERAL_DOLLAR, '$');
 const SCREEN = new Set(['/dev/stderr', '/dev/stdout', '/dev/tty', '/dev/fd/1', '/dev/fd/2']);
@@ -44,8 +44,17 @@ const SCREEN = new Set(['/dev/stderr', '/dev/stdout', '/dev/tty', '/dev/fd/1', '
 const SCREEN_FDS = new Set(['1', '2']);
 /** True when some stdout redirect leaves the terminal (a real file). */
 const hidden = (writes: string[]): boolean => writes.some((w) => !SCREEN.has(w));
+const printsSecret = (name: string): string => `This prints the secret variable ${name} into the conversation`;
 const variablesIn = (word: string): string[] =>
   [...word.matchAll(/\$(?:([A-Za-z_]\w*)|\{([A-Za-z_]\w*)\})/g)].map((m) => m[1] ?? m[2]);
+
+/** Segment `at` prints to the terminal: not redirected to a file, and not piped into anything but one printer. */
+function segmentOnScreen(segments: Segment[], at: number): boolean {
+  const seg = segments[at];
+  const next = segments[at + 1];
+  const intoPrinter = seg.piped && next !== undefined && PRINTERS.has(programOf(next.words).program) && !next.piped && !hidden(next.writes);
+  return !((seg.piped && !intoPrinter) || hidden(seg.writes));
+}
 
 function judgeCommand(command: string, depth = 0): string | null {
   const segments = readCommand(command);
@@ -60,9 +69,7 @@ function judgeCommand(command: string, depth = 0): string | null {
     // Printed to the terminal: not piped into a program that hides it, not redirected to a file.
     // A pipe into cat, tee, base64 and the like still prints it, and stdout sent to
     // /dev/stderr or the tty is still on screen. Only stdout counts: 2>/dev/null hides nothing.
-    const next = segments[at + 1];
-    const intoPrinter = seg.piped && next !== undefined && PRINTERS.has(programOf(next.words).program) && !next.piped && !hidden(next.writes);
-    if ((seg.piped && !intoPrinter) || hidden(seg.writes)) continue;
+    if (!segmentOnScreen(segments, at)) continue;
     // A shell fed text on stdin runs it (`sh <<EOF ... EOF`, `sh <<< "..."`), and what it prints is on
     // screen. The body is the one the reader parsed, so a near-miss terminator keeps its rest here.
     if (depth < 2 && SHELLS.has(program) && readsScriptFromStdin(args)) {
@@ -83,9 +90,25 @@ function judgeCommand(command: string, depth = 0): string | null {
         ? args
         : [...herePrinted, ...hereExpanded].flatMap(variablesIn);
     const name = printed.find((v) => SECRET_VAR.test(v));
-    if (name) return `This prints the secret variable ${name} into the conversation`;
+    if (name) return printsSecret(name);
   }
   return null;
+}
+
+type Verdict = { decision: 'deny' | 'ask'; reason: string } | null;
+
+const UNREAD = 'This command could not be read in full';
+/** Nested text this deep is not read: the guard asks. */
+const MAX_NEST = 4;
+/** The same limits, with the time left before `end`: one deadline for a walk and every walk nested in it. */
+const until = (limits: Limits, end: number): Limits => ({ ...limits, deadline: end - limits.now() });
+
+/** True when what a run or a text prints reaches the terminal: not captured, not in a file, and only printers after it. */
+function onScreen(writes: string[], output: Output): boolean {
+  const files = [...writes, ...output.files].filter((file) => !SCREEN_FDS.has(file));
+  if (output.captured || hidden(files)) return false;
+  for (const next of output.into()) if (!PRINTERS.has(next)) return false;
+  return true;
 }
 
 /** The secret variable a run prints to the terminal, judged with the same rules as a segment. */
@@ -96,55 +119,84 @@ function judgeRun({ program, args, writes, output }: Run): string | null {
     if (key) return `A literal ${key} is being echoed`;
   }
   // On screen: not text in the command, not written to a file here or around it, and every program it
-  // goes through on the way (cat, tee, base64 and the like) prints it again.
-  const files = [...writes, ...output.files].filter((file) => !SCREEN_FDS.has(file));
-  if (output.captured || hidden(files)) return null;
+  // goes through on the way (cat, tee, base64 and the like) prints it again. The pipeline is read last:
+  // it costs work, and only a run that prints a secret pays it.
   const printed = prints ? args.flatMap(variablesIn) : program === 'printenv' ? args : [];
   const name = printed.find((v) => SECRET_VAR.test(v));
-  if (!name) return null;
-  for (const next of output.into()) if (!PRINTERS.has(next)) return null;
-  return `This prints the secret variable ${name} into the conversation`;
+  return name && onScreen(writes, output) ? printsSecret(name) : null;
 }
 
-/** A command in text the tree cannot read that prints a secret variable, judged line by line and part by part. */
-function printsInUnreadable(text: string): string | null {
-  for (const part of text.split(/[\n;&|]/)) {
-    const words = part.trim().split(/\s+/);
-    const at = words.findIndex((word) => /^(?:echo|printf|printenv)$/.test(word.replace(/^.*\//, '')));
-    if (at < 0) continue;
-    const rest = words.slice(at + 1);
-    const names = words[at].endsWith('printenv') ? rest.map((word) => word.replace(/['"]/g, '')) : rest.flatMap(variablesIn);
-    const name = names.find((v) => SECRET_VAR.test(v));
-    if (name) return name;
+/**
+ * The scripts a command runs as text, read from its words: a shell's `-c`, `eval`, `su -c`, and a shell or
+ * eval that find -exec or xargs starts. Used where the tree refused the command, so only the segment reader
+ * has its words.
+ */
+function scriptsIn(words: string[]): string[] {
+  const { program, args } = programOf(words);
+  if (SHELLS.has(program)) {
+    const { command, operand } = shellProgram(args);
+    return command !== null && !syntaxOnly(args.slice(0, operand)) ? [command] : [];
+  }
+  if (program === 'eval') return [args.join(' ')];
+  const at = args.findIndex((word) =>
+    program === 'su' || program === 'runuser' ? /^(?:-\w*c|--(?:session-)?command)$/.test(word) : word === 'eval' || SHELLS.has(word.replace(/^.*\//, '')),
+  );
+  if (at < 0) return [];
+  if (program === 'su' || program === 'runuser') return [args[at + 1] ?? ''];
+  return program === 'find' || program === 'xargs' ? scriptsIn(args.slice(at)) : [];
+}
+
+/**
+ * Text the shell tree refused as a whole. Its segments were judged by the segment reading; the scripts nested
+ * in them were not. Each segment whose output reaches the terminal is walked on its own, and a segment the
+ * tree refuses too gives up the scripts its words carry. Returns the reason to ask, if any: the tree did not
+ * read the text, so even a print found in one of its parts asks rather than denies.
+ */
+function judgeRefused(text: string, limits: Limits, depth: number): string | null {
+  const segments = depth < MAX_NEST ? readCommand(text) : null;
+  // Nested too deep, or neither reader can read it: an unterminated quote or `$(`, which a shell refuses too.
+  // guards.ts denies such a line at the top; nested, it asks.
+  if (!segments) return UNREAD;
+  const end = limits.now() + limits.deadline;
+  for (const [at, seg] of segments.entries()) {
+    if (!segmentOnScreen(segments, at)) continue;
+    const source = text.slice(seg.start, seg.end);
+    const part = segments.length > 1 && source.trim() !== text.trim();
+    for (const script of part ? [source] : scriptsIn(seg.words).map(plain)) {
+      const found = judgeRuns(script, until(limits, end), depth + 1, part);
+      if (found) return found.reason;
+    }
   }
   return null;
 }
 
-type Verdict = { decision: 'deny' | 'ask'; reason: string } | null;
-
-/** Every command the shell tree shows, in the order it runs: the first deny wins, else the first ask. */
-function judgeRuns(command: string): Verdict {
-  let denied: Verdict = null;
-  let asked: Verdict = null;
-  walkRuns(command, {
-    run(run) {
-      if (denied) return;
-      const found = judgeRun(run);
-      if (found) denied = { decision: 'deny', reason: found };
+/**
+ * Every command the shell tree shows, in the order it runs: the first deny wins, else the first ask.
+ * `judgedTop` says the segment reading already judged the top level of `command`.
+ */
+export function judgeRuns(command: string, limits: Limits = LIMITS, depth = 0, judgedTop = true): Verdict {
+  const found: { denied?: string | null; asked?: string | null } = {};
+  const end = limits.now() + limits.deadline;
+  walkRuns(
+    command,
+    {
+      run(run) {
+        found.denied ??= judgeRun(run);
+      },
+      unreadable(text, output) {
+        if (found.denied || !onScreen([], output)) return;
+        // Top-level text the segment reading has not judged is judged by it here, then the scripts nested in it.
+        found.asked ??= (judgedTop && text === command ? null : judgeCommand(text)) ?? judgeRefused(text, until(limits, end), depth);
+      },
+      limit: () => (found.asked ??= UNREAD),
+      enter() {},
+      leave() {},
     },
-    unreadable(text) {
-      // The whole line was judged segment by segment already. Nested text (a -c or eval script) was not.
-      if (text === command) return;
-      const name = printsInUnreadable(text);
-      if (name) asked ??= { decision: 'ask', reason: `This command could not be read in full and it prints the secret variable ${name}` };
-    },
-    // Not judged here: destructiveGuard's own walk of the same command asks when it stops at these limits
-    // (its `limit` sink), and guards.ts runs that guard on every Bash call.
-    limit: () => {},
-    enter: () => {},
-    leave: () => {},
-  });
-  return denied ?? asked;
+    limits,
+  );
+  const { denied, asked } = found;
+  if (denied) return { decision: 'deny', reason: denied };
+  return asked ? { decision: 'ask', reason: asked.startsWith(UNREAD) ? asked : `${UNREAD}: ${asked}` } : null;
 }
 
 export function secretGuard(input: HookInput, ctx: HookContext = NOOP_CTX): HookResult {

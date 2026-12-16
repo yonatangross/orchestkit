@@ -6,7 +6,7 @@ import { afterAll, beforeAll, describe, expect, it, onTestFinished, vi } from 'v
 import { LIMITS } from '../../lib/shell-runs.js';
 import { destructiveGuard } from '../../pretool/destructive-guard.js';
 import { guards } from '../../pretool/guards.js';
-import { secretGuard } from '../../pretool/secret-guard.js';
+import { judgeRuns, secretGuard } from '../../pretool/secret-guard.js';
 import type { HookInput } from '../../types.js';
 
 // A worktree outside every temp directory, so "outside the worktree" is real.
@@ -171,6 +171,70 @@ describe('secret guard: text a shell runs (#5688)', () => {
   // the script, not where the text came from. Listed in the hooks README under Known limits.
   it('known gap, still unheld: a value the outer shell expands inside quotes of the script', () => {
     expect(bash(`bash -c "echo '$GITHUB_TOKEN'"`)).toBe('allow');
+  });
+
+  // Known limits in the hooks README: neither form is read as a print, so each runs unheld.
+  it('known gap, still unheld: a here-string cat prints in a -c script, and a pipe into grep', () => {
+    expect(bash("bash -c 'cat <<<$GITHUB_TOKEN'")).toBe('allow');
+    expect(bash("bash -c 'echo $GITHUB_TOKEN' | grep -v nothing")).toBe('allow');
+  });
+
+  // One form the tree refuses (README Known limits) used to switch off reading -c and eval for the whole line.
+  it.each([
+    "[[ $f == *.ts ]]; bash -c 'echo $GITHUB_TOKEN'",
+    "echo $'\\e[1m'; bash -c 'echo $GITHUB_TOKEN'",
+    "declare -A m=([a]=1); bash -c 'echo $GITHUB_TOKEN'",
+    `X=\${Y:-"a b"}; bash -c 'echo $GITHUB_TOKEN'`,
+    "[[ $x =~ ^[0-9]+$ ]] || sh -c 'printenv GITHUB_TOKEN'",
+    `X=\${Y:-"a b"} bash -c 'echo $GITHUB_TOKEN'`,
+    "[[ $f == *.ts ]] && eval 'echo $GITHUB_TOKEN'",
+    "[[ $f == *.ts ]] && su -c 'echo $GITHUB_TOKEN'",
+    "[[ $f == *.ts ]] && find . -maxdepth 0 -exec bash -c 'echo $GITHUB_TOKEN' \\;",
+  ])('asks when a line the tree refuses runs a script that prints a secret: %j', (command) => {
+    expect(bash(command)).toBe('ask');
+  });
+
+  it.each([
+    "[[ $f == *.ts ]]; bash -c 'echo ok'",
+    "echo $'\\e[1m'; bash -c 'echo $HOME'",
+    "[[ $f == *.ts ]]; bash -c 'echo $GITHUB_TOKEN' | sha256sum",
+    "[[ $f == *.ts ]]; bash -c 'echo $GITHUB_TOKEN' > out.txt",
+    `X=\${Y:-"a b"}; bash -c 'test -n "$GITHUB_TOKEN"'`,
+    // review of #5688: the output of the unread script goes to a file.
+    'bash -c "[[ $f == *.ts ]] && echo $GITHUB_TOKEN" > out',
+    "bash -c '[[ $f == *.ts ]] && echo $GITHUB_TOKEN' | wc -c",
+    "x=$(bash -c '[[ $f == *.ts ]] && echo $GITHUB_TOKEN')",
+    // review of #5688: quoted search text in an unread script is an argument, not a command.
+    `bash -c "[[ $f == *.md ]] && grep -rn 'x; echo \\$GITHUB_TOKEN' docs"`,
+    `bash -c '[[ $f == *.md ]] && grep -rn "a; printenv GITHUB_TOKEN" docs'`,
+    `bash -c '[[ $f == *.md ]] && rg "echo \\$API_KEY|printf %s \\$SECRET" docs'`,
+  ])('allows %j', (command) => {
+    expect(bash(command)).toBe('allow');
+  });
+
+  it('asks, never allows, when the walk stops at its limits', () => {
+    expect(judgeRuns("bash -c 'echo ok'", { ...LIMITS, work: 8 })).toEqual({ decision: 'ask', reason: expect.stringMatching(/could not be read in full/) });
+    expect(judgeRuns("bash -c 'echo ok'", { ...LIMITS, runs: 0 })?.decision).toBe('ask');
+    let t = 0;
+    expect(judgeRuns("bash -c 'echo ok'", { ...LIMITS, deadline: 1, now: () => (t += 5) })?.decision).toBe('ask');
+    // Control: the same command inside the limits passes.
+    expect(judgeRuns("bash -c 'echo ok'")).toBeNull();
+  });
+
+  // review of #5688: a quadratic walk ran out of budget, and the limit allowed the secret print after it.
+  it('holds a secret print that follows a walk too costly to finish', () => {
+    const inner = `{ ${'echo $GITHUB_TOKEN; '.repeat(600)}} ${'| cat '.repeat(1000)}| wc -c`;
+    const verdict = bash(`bash -c "${inner}"; bash -c 'echo $GITHUB_TOKEN'`);
+    expect(verdict).not.toBe('allow');
+  });
+
+  it('asks when nested text is too deep to read, and asks on refused text that neither reader can read', () => {
+    let nested = "[[ $f == *.ts ]] && echo $GITHUB_TOKEN";
+    for (let i = 0; i < 8; i++) nested = `bash -c ${JSON.stringify(nested)}`.replaceAll('$', '\\$');
+    expect(judgeRuns(nested)?.decision).toBe('ask');
+    // A nested script with an unterminated quote: neither reader can read it, and a shell refuses it too.
+    expect(judgeRuns(`bash -c "[[ \\$f == *.ts ]] && echo 'x \\$GITHUB_TOKEN"`)?.decision).toBe('ask');
+    expect(judgeRuns(`bash -c "[[ \\$f == *.ts ]] && echo ok"`)).toBeNull();
   });
 });
 

@@ -33,6 +33,8 @@ const shapes = [
   ['a -c script prints a secret', "bash -eo pipefail -c 'echo $GITHUB_TOKEN'", 'secret', 'allow', 'deny', 'The secret guard now walks the shell tree, so it reads the script that bash -c runs.'],
   ['eval prints a secret', "eval 'echo $GITHUB_TOKEN'", 'secret', 'allow', 'deny', 'eval text is read the same way as a -c script.'],
   ['a -c script hashes a secret', "bash -c 'echo $GITHUB_TOKEN' | sha256sum", 'secret', 'allow', 'allow', 'The output goes into sha256sum, not the screen. The walk says where each output goes.'],
+  ['a line the tree refuses, then a -c script', "[[ $f == *.ts ]]; bash -c 'echo $GITHUB_TOKEN'", 'secret', 'allow', 'ask', 'The shell tree refuses the [[ ]] glob. Each part of the line is now walked on its own, and a secret printed in text the tree could not read asks.'],
+  ['an unread script written to a file', 'bash -c "[[ $f == *.ts ]] && echo $GITHUB_TOKEN" > out', 'secret', 'allow', 'allow', 'The script cannot be read, but its output goes to a file, not the screen, so there is nothing to ask about.'],
   ['a heredoc on a subshell piped to bash', "(cat) <<'EOF' | bash\nterraform apply\nEOF", 'deferral', 'allow', 'defer', 'The subshell hands its heredoc to cat, and cat feeds bash. Headless deferral now follows it.'],
   ['a heredoc on a subshell that runs bash', "(bash) <<EOF\nterraform apply\nEOF", 'deferral', 'allow', 'defer', 'The heredoc belongs to the subshell, and bash inside reads it.'],
   ['a here-string on a brace group', "{ bash; } <<< 'terraform apply'", 'deferral', 'allow', 'defer', 'Same rule for a brace group and a here-string.'],
