@@ -297,6 +297,12 @@ const RUN_SCOPE = /\b(?:launch(?:es|ed|ing)?|spawn(?:s|ed|ing)?|in\s+parallel|sc
 // The same holds for a row of a skill's effort table ("| **high** | ... | 6 agents |") and of
 // the setup skill's preset table ("| **lite** | 8 | 0 | all |"): each row is one way to run.
 const RUN_ROW = /^\s*(?:#{1,6}\s+|\|\s*)(?:\*\*)?(?:(?:tier|phase|wave|step|stage|round|level|pass)\s+\d|(?:low|medium|high|xhigh|max|complete|standard|lite|hooks-only|monorepo)\b)/i;
+// Catalog phrasing right next to one count: the product or a ship verb before it ("OrchestKit
+// ships 14 agents", "ships up to 14 skills"), or a ship phrase right after its noun ("14 skills
+// ship with OrchestKit", "14 agents in OrchestKit"). It governs that count only, and it beats
+// the usage list and run rows: a bound or a Phase heading does not make a catalog total usage.
+const CATALOG_BEFORE = /(?:\borchestkit(?:['\u2019]s)?|\bship(?:s|ped|ping)?|\bbundl(?:es|ed))\s+(?:(?:with|the|its|a|all|only|just|up\s+to|at\s+(?:most|least)|over|about|around)\s+)*$/i;
+const CATALOG_AFTER = /^\s*(?:(?:are\s+|is\s+)?(?:ship(?:s|ped)?|bundled|included)\b|(?:in|with|from)\s+(?:orchestkit|the\s+(?:ork\s+)?(?:plugin|catalog))\b)/i;
 const RUN_DOCS = /^(?:src\/skills\/|docs\/site\/content\/docs\/reference\/skills\/|docs\/site\/content\/docs\/skills\/spotlights\/)/;
 
 /**
@@ -307,10 +313,22 @@ const RUN_DOCS = /^(?:src\/skills\/|docs\/site\/content\/docs\/reference\/skills
 export function claimKind(line, start, end, raw = line, rel = '') {
   const before = line.slice(0, start);
   const after = line.slice(end);
-  if (ALL_BEFORE.test(before)) return RUN_SCOPE.test(line) ? 'usage' : 'claim';
+  // Catalog phrasing that governs THIS count makes it a claim, whatever else the line says:
+  // "Up to 14 skills ship with OrchestKit", "## Phase 2: OrchestKit ships 14 agents".
+  if (CATALOG_BEFORE.test(before) || CATALOG_AFTER.test(after)) return 'claim';
+  if (ALL_BEFORE.test(before)) return RUN_SCOPE.test(clauseAround(line, start, end)) ? 'usage' : 'claim';
   if (USAGE_BEFORE.test(before) || USAGE_AFTER.test(after)) return 'usage';
   if (RUN_DOCS.test(rel) && RUN_ROW.test(raw)) return 'usage';
   return 'claim';
+}
+
+/** The clause holding [start, end): a table row whole, prose from the previous . ; ! ? to the next. */
+function clauseAround(line, start, end) {
+  if (/^\s*\|/.test(line)) return line;
+  const head = line.slice(0, start);
+  const from = Math.max(head.lastIndexOf('. '), head.lastIndexOf('; '), head.lastIndexOf('! '), head.lastIndexOf('? '));
+  const tail = line.slice(end).search(/[.;!?](?:\s|$)/);
+  return line.slice(Math.max(from, 0), tail < 0 ? line.length : end + tail);
 }
 
 const MODEL_WORDS = ['opus', 'sonnet', 'haiku', 'inherit'];
@@ -412,26 +430,34 @@ const RUN_MIDDLE = /^(?:parallel|concurrent|simultaneous|background)$/i;
 // "14 useState hooks": React hooks, not plugin hooks.
 const REACT_HOOK = /^use[A-Z]/;
 const CATALOG_NOUN = /^(?:skills?|agents?|hooks?|commands?|wrappers?)$/i;
-const NOUN_RE = new RegExp(String.raw`(?<![\w.#$/@:,-])(\d{1,4})\+?(?:-|[ ](?:(${INNER_QUALIFIER})[ ]|(?!(?:${MIDDLE_STOP.join('|')})[ ])([A-Za-z][\w-]*)[ ])?)(skills?|agents?|hooks?|commands?|wrappers?)\b(?![.\/-]\w)(?!\s+(?:events?|ids?|process(?:es)?|outputs?|hooks?)\b)`, 'gi');
+const NOUN_RE = new RegExp(String.raw`(?<![\w.#$/@:,-])(\d{1,3}(?:,\d{3})+|\d+)\+?(?:-|[ ](?:(${INNER_QUALIFIER})[ ]|(?!(?:${MIDDLE_STOP.join('|')})[ ])([A-Za-z][\w-]*)[ ])?)(skills?|agents?|hooks?|commands?|wrappers?)\b(?![.\/-]\w)(?!\s+(?:events?|ids?|process(?:es)?|outputs?|hooks?)\b)`, 'gi');
 // "46 agent runs", "481 Agent calls", "15 skill pages", "3 agent spawns", "13 command prefixes": a singular noun
 // before one of these counts that thing, not catalog members.
 const RUNS_OR_CALLS = /^\s+(?:runs?|calls?|pages?|entry|entries|prefix(?:es)?|batch(?:es)?|indexes|indices|invocations?|spawns?|sessions?|rows?)\b/i;
 
-// A changelog section of a live file ("## Registry changelog") is history, like CHANGELOG.md:
-// each entry was true at its date. It runs from its heading to the next heading of the same or
-// a higher level.
-const CHANGELOG_HEADING = /^(#{1,6})\s.*\bchangelog\b/i;
+// A history section of a live markdown file is history, like CHANGELOG.md: each entry was true
+// at its date. It runs from its heading to the next heading of the same or a higher level.
+// The heading must BE the section's name ("## Registry changelog (archived ...)", "## What's
+// New", "## OrchestKit Version History", "## Release notes"), not merely contain the word:
+// "## How to read the changelog" is not history, and a shell comment
+// "# Generate changelog timeline data" is not a heading at all (only markdown has headings).
+const CHANGELOG_HEADING = /^(#{1,6})\s+(?:[\w-]+\s+)?(?:changelog|release\s+(?:notes|history)|version\s+history|what['\u2019]?s\s+new)\s*(?:\([^)]*\)\s*)?:?\s*$/i;
+// '' is a bare text with no file (the detector's table tests), read as markdown.
+const MARKDOWN = /(?:^|\.(?:md|mdx|markdown))$/i;
 
 // Regions a generator writes from the tree and a test pins, so the scan does not read them:
-// [start, end, reason].
+// [start, end, reason, files]. A region counts only in the files its pinning test reads; the
+// same markers anywhere else are read like any other line.
 export const GENERATED_REGIONS = [
-  [/compat-table:start/, /compat-table:end/, 'host compatibility table, built from the pack manifests by scripts/stamp-compat-table.js and pinned by tests/unit/test-compat-table.mjs'],
+  [/compat-table:start/, /compat-table:end/, 'host compatibility table, built from the pack manifests by scripts/stamp-compat-table.js and pinned by tests/unit/test-compat-table.mjs', ['README.md', 'docs/site/content/docs/guides/orchestkit-on-pi-codex-cursor.mdx']],
 ];
 const STARTER_PATTERNS = [
   /\bstarter\s+(\d{1,3})\b(?!\.\d)/gi,
-  /\b(\d{1,3})[ -]skill starter\b/gi,
+  // With the noun after the number, any width ("an 10000-skill starter"); without it, a
+  // four-digit number next to "starter" is a year ("a starter 2026 note").
+  /\b(\d+)[ -]skill starter\b/gi,
   /\b(\d{1,3})\s+starter\b/gi,
-  /\bstarter\b[^\n.]{0,24}?\b(\d{1,3})\s+skills\b/gi,
+  /\bstarter\b[^\n.]{0,24}?\b(\d+)\s+skills\b/gi,
 ];
 
 const TOTALS = { skill: 'skills', agent: 'agents', hook: 'hooks', command: 'commands' };
@@ -494,7 +520,7 @@ function tableCells(line) {
   return line.trim().replace(/^\|/, '').replace(/\|$/, '').split('|').map((c) => c.trim());
 }
 // A cell that is only a count: "14", "14+".
-const BARE_NUMBER = /^(\d{1,4})\+?$/;
+const BARE_NUMBER = /^(\d{1,3}(?:,\d{3})+|\d+)\+?$/;
 const CELL_NOUN = new RegExp(String.raw`^(?:[^\w\s]+\s*)?(?:(${INNER_QUALIFIER})\s+)?(skills?|agents?|hooks?|commands?|wrappers?)$`, 'i');
 /** { family, inner } when a cell names a catalog noun and nothing else ("Skills", "Sonnet agents"). */
 function cellNoun(cell) {
@@ -512,17 +538,21 @@ function cellNoun(cell) {
  */
 export function staleClaimsInText(text, expect, rel = '') {
   const out = [];
-  let header = null; // the cells of the current table's header row, once its separator is seen
-  let prevRow = null;
+  const markdown = MARKDOWN.test(rel);
+  const raws = text.split('\n');
+  // Pass 1: which lines are read, each one's plain text, and markers. A line in a history
+  // section (markdown only) or in a generated region (only in the files its test pins) is null.
+  const rows = new Array(raws.length).fill(null);
   let region = null; // the end pattern of the generated region the line is in
-  let history = 0; // the heading level of the changelog section the line is in, 0 outside
-  text.split('\n').forEach((raw, i) => {
+  let history = 0; // the heading level of the history section the line is in, 0 outside
+  let fence = null;
+  raws.forEach((raw, i) => {
     if (history) {
       const h = raw.match(/^(#{1,6})\s/);
       if (!h || h[1].length > history) return;
       history = 0;
     }
-    const log = raw.match(CHANGELOG_HEADING);
+    const log = markdown && !fence ? raw.match(CHANGELOG_HEADING) : null;
     if (log) {
       history = log[1].length;
       return;
@@ -531,17 +561,41 @@ export function staleClaimsInText(text, expect, rel = '') {
       if (region.test(raw)) region = null;
       return;
     }
-    const opens = GENERATED_REGIONS.find(([start]) => start.test(raw));
+    const opens = GENERATED_REGIONS.find(([start, , , files]) => files.includes(rel) && start.test(raw));
     if (opens) {
       region = opens[1];
       return;
+    }
+    const f = markdown ? raw.match(/^\s*(```+|~~~+)/) : null;
+    if (f) {
+      if (!fence) fence = f[1][0];
+      else if (f[1][0] === fence) fence = null;
     }
     const reason = ignoreReason(raw);
     const exempt = reason !== null && hasIgnoreReason(raw);
     if (reason !== null && !exempt) {
       out.push({ line: i + 1, col: raw.indexOf(IGNORE_MARKER) + 1, snippet: raw.slice(raw.indexOf(IGNORE_MARKER)).slice(0, 60).trim(), kind: 'marker', value: null, want: null });
     }
-    const line = scrubClaims(plainText(raw));
+    rows[i] = { raw, line: scrubClaims(plainText(raw)), exempt, prose: Boolean(markdown && !fence && !f && raw.trim()) };
+  });
+  // Lines a and a+1 are one paragraph (markdown prose, a+1 starts no new block): a count wrapped
+  // across the break ("ships 14" / "core skills.") is read as one line.
+  const joined = (a) => {
+    const x = rows[a];
+    const y = rows[a + 1];
+    return Boolean(x && y && x.prose && y.prose && !/^\s*(?:\||#)/.test(x.raw) && !BLOCK_START.test(y.raw));
+  };
+
+  // Pass 2: claims.
+  let header = null; // the cells of the current table's header row, once its separator is seen
+  let prevRow = null;
+  rows.forEach((row, i) => {
+    if (!row) {
+      header = null;
+      prevRow = null;
+      return;
+    }
+    const { raw, line, exempt } = row;
     // Table state: the header row is the row right above a |---| separator.
     const cells = tableCells(line);
     if (!cells) {
@@ -559,33 +613,40 @@ export function staleClaimsInText(text, expect, rel = '') {
       const verdict = judge(expect, family, value, inner, context);
       if (verdict) out.push({ line: i + 1, col, snippet, kind: family, value, ...verdict });
     };
-    for (const m of line.matchAll(NOUN_RE)) {
-      const value = Number(m[1]);
+    // The paragraph around this line; a count is this line's when its number starts here.
+    const prefix = joined(i - 1) ? `${rows[i - 1].line} ` : '';
+    const text = `${prefix}${line}${joined(i) ? ` ${rows[i + 1].line}` : ''}`;
+    const from = prefix.length;
+    const to = from + line.length;
+    for (const m of text.matchAll(NOUN_RE)) {
+      if (m.index < from || m.index >= to) continue;
+      const value = Number(m[1].replace(/,/g, ''));
       const middle = m[3];
       const noun = m[4].toLowerCase().replace(/s$/, '');
       const family = noun === 'wrapper' ? 'command' : noun;
-      const before = line.slice(0, m.index);
+      const end = m.index + m[0].length;
+      const before = text.slice(0, m.index);
       if (VERSIONED.test(before) || STEP_LABEL.test(before)) continue;
-      if (STARTER_BEFORE.test(before) || STARTER_AFTER.test(line.slice(m.index + m[0].length))) continue;
+      if (STARTER_BEFORE.test(before) || STARTER_AFTER.test(text.slice(end))) continue;
       // Every count is a claim unless the usage list says otherwise; size decides nothing.
-      if (claimKind(line, m.index, m.index + m[0].length, raw, rel) === 'usage') continue;
+      if (claimKind(text, m.index, end, raw, rel) === 'usage') continue;
       if (middle && (RUN_MIDDLE.test(middle) || REACT_HOOK.test(middle) || /^starter$/i.test(middle))) continue;
-      if (!/s$/i.test(m[4]) && RUNS_OR_CALLS.test(line.slice(m.index + m[0].length))) continue;
-      const context = line.slice(Math.max(0, m.index - QUALIFIER_REACH), m.index + m[0].length + QUALIFIER_REACH);
+      if (!/s$/i.test(m[4]) && RUNS_OR_CALLS.test(text.slice(end))) continue;
+      const context = text.slice(Math.max(0, m.index - QUALIFIER_REACH), end + QUALIFIER_REACH);
       // "14 agent hooks", "3 command skills": a catalog noun in the middle names a kind of the
       // last noun, judged like a qualifier (a subset only when it names a fact).
-      claim(m.index + 1, m[0], value, family, m[2] ?? (middle && CATALOG_NOUN.test(middle) ? middle : undefined), context);
+      claim(m.index - from + 1, m[0], value, family, m[2] ?? (middle && CATALOG_NOUN.test(middle) ? middle : undefined), context);
     }
     // A table states a count with the noun in another cell: "| Skills | 14 |" (row label) or a
-    // bare number under a "Skills" column header.
+    // bare number under a "Skills" column header, in any column, the first one included.
     if (cells && !(RUN_DOCS.test(rel) && RUN_ROW.test(raw))) {
       const label = cellNoun(cells[0]);
       cells.forEach((c, j) => {
         const n = c.match(BARE_NUMBER);
-        if (!n || j === 0) return;
-        const by = label ?? (header && header !== cells ? cellNoun(header[j] ?? '') : null);
+        if (!n) return;
+        const by = (j > 0 ? label : null) ?? (header && header !== cells ? cellNoun(header[j] ?? '') : null);
         if (!by) return;
-        claim(line.indexOf(c) + 1, `${label ? cells[0] : header[j]} | ${c}`, Number(n[1]), by.family, by.inner, line);
+        claim(line.indexOf(c) + 1, `${j > 0 && label ? cells[0] : header[j]} | ${c}`, Number(n[1].replace(/,/g, '')), by.family, by.inner, line);
       });
     }
     if (expect.starter != null) {
@@ -601,8 +662,9 @@ export function staleClaimsInText(text, expect, rel = '') {
       }
     }
   });
-  return out;
+  return out.sort((a, b) => a.line - b.line || a.col - b.col);
 }
+
 
 /** The EXCLUDED entry that covers a relative path, or undefined. */
 export function exclusionFor(rel) {

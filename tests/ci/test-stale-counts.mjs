@@ -23,6 +23,11 @@
  * Design pass after the r2, r3 and r4 HOLDs: the default is inverted. Every count of a catalog
  * noun is a claim at any size; only the tested usage list or a reasoned marker exempts it; there
  * is no size cutoff and no neutral bucket. Cases tagged [R5]; every usage phrase has one.
+ * Round 4 findings at c390bd22, cases tagged [R6], each failing before its fix: F1 a usage phrase
+ * or run row governs only its own count, and catalog phrasing next to a count wins; F2 column
+ * zero is read against its header; F3 history means an identified section in a markdown file,
+ * and compat-table markers count only in the two files the compat test pins; F4 any digit width,
+ * and a claim wrapped across a line break inside one paragraph.
  */
 import { execFileSync, spawnSync } from 'node:child_process';
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -115,7 +120,8 @@ const CASES = [
   ['hook processes are not hooks', 'now starts 2 hook processes instead of 3', 0],
   ['eval runs are not catalog agents', 'the suite is 23 cases, 46 agent runs per pass', 0],
   ['tool calls are not catalog agents', 'out of 481 Agent calls', 0],
-  ['thousands separator', 'at most 1,024 hooks and 4,096 skills', 0],
+  ['thousands separator: each bound governs its own count', 'at most 1,024 hooks and at most 4,096 skills', 0],
+  ['[R6] a bound governs its own count only, not the next one', 'at most 1,024 hooks and 4,096 skills', 1],
   ['version is not a count', 'Claude Code 2.1.200 skills', 0],
   ['url is not a count', 'see https://example.com/36-agents and [guide](/docs/36agents)', 0],
   ['date is not a count', 'On 2026-12-04 the agents were recounted.', 0],
@@ -177,7 +183,46 @@ const CASES = [
   ['[R5] the starter rule still fails a wrong starter', 'an 12-skill starter', 1],
   ['[R5] a changelog section is history', '## Registry changelog\n\n36 agents then.\n\n### 2026-07-01\n\n107 skills then.', 0],
   ['[R5] a changelog section ends at the next heading of its level', '## Registry changelog\n\n36 agents then.\n\n## Today\n\n36 agents now.', 1],
-  ['[R5] a generated compat-table region is not read', '<!-- compat-table:start -->\n| Codex | 9 |\n<!-- compat-table:end -->\n9 skills', 1],
+  // [R6] round 4 findings at c390bd22, each failing before this change.
+  // F1: a usage phrase governs the count it describes; catalog phrasing next to a count wins.
+  ['[R6] F1 probe: a bound before a catalog claim', 'Up to 14 skills ship with OrchestKit', 1],
+  ['[R6] F1: a bound after the ship verb', 'OrchestKit ships up to 14 agents.', 1],
+  ['[R6] F1: N agents in OrchestKit, with a usage phrase earlier on the line', 'It spawns 5 agents per run; there are 14 agents in OrchestKit.', 1],
+  ['[R6] F1: all N scoped to a run only within its own clause', 'Launch the review. OrchestKit has all 14 skills.', 1],
+  ['[R6] F1 control: up to 14 agents per run passes', 'up to 14 agents per run', 0],
+  ['[R6] F1 control: all N in the clause that launches them', 'Launch ALL 5 agents in ONE message', 0],
+  // F2: column zero is read against its header like any other column.
+  ['[R6] F2 probe: a count in column zero under a catalog header', '| Skills | Platform |\n|---|---|\n| 14 | OrchestKit |', 1],
+  ['[R6] F2 control: a true count in column zero passes', '| Skills | Platform |\n|---|---|\n| 35 | OrchestKit |', 0],
+  // F3: history is an identified section, not any heading that says "changelog".
+  ['[R6] F3 probe: a heading that mentions the changelog is not history', '## How to read the changelog\n\nOrchestKit ships 14 skills.', 1],
+  ['[R6] F3: a What\'s New section is history', '## What\'s New\n\n36 agents then.\n\n## Install\n\n36 agents now.', 1],
+  ['[R6] F3: a version history section is history', '## OrchestKit Version History\n\n36 agents then.', 0],
+  ['[R6] F3: a registry changelog heading with a dated note is history', '## Registry changelog (archived, 2026-07-18)\n\n36 agents then.', 0],
+  // F4: any digit width, and a claim wrapped across a line break inside one paragraph.
+  ['[R6] F4: a wide starter with its noun', 'the starter (10000 skills); a 10000-skill starter', 2],
+  ['[R6] F4 control: a year next to the starter word', 'A starter 2026 note.', 0],
+  ['[R6] F4 probe: five digits','OrchestKit ships 10000 skills.', 1],
+  ['[R6] F4: a thousands separator', 'OrchestKit ships 10,000 skills.', 1],
+  ['[R6] F4 probe: a claim wrapped across a line break', 'OrchestKit ships 14\ncore skills.', 1],
+  ['[R6] F4: wrapped with the bare noun', 'The catalog holds 14\nagents today.', 1],
+  ['[R6] F4: a usage bound on the line before still governs', 'Each review runs up to\n14 agents per run.', 0],
+  ['[R6] F4: a true wrapped claim passes', 'OrchestKit ships 35\nskills.', 0],
+  ['[R6] F4 control: a blank line ends the paragraph', 'OrchestKit ships 14\n\nskills are listed below.', 0],
+  ['[R6] F4 control: a list item starts a new block', 'Totals: 14\n- skills are listed below', 0],
+];
+// [R6] Path-scoped rules: history sections only in markdown, generated regions only in the files
+// tests/unit/test-compat-table.mjs pins.
+const COMPAT = '<!-- compat-table:start (generated) -->\n| Host | Skills |\n|---|---|\n| Codex | 9 |\n<!-- compat-table:end -->\n';
+const FILE_CASES = [
+  ['F3 probe: a shell comment naming the changelog is not a history heading', '# Generate changelog timeline data\necho "OrchestKit ships 14 skills."', 'scripts/build-plugins.sh', 1],
+  ['F3: a changelog-like heading in a .ts file is not markdown', '## Registry changelog\n// 36 agents', 'docs/site/lib/x.ts', 1],
+  ['F3 control: a registry changelog section in a markdown file is history', '## Registry changelog\n\n36 agents then.', 'src/hooks/README.md', 0],
+  ['F3 compat region in README.md is not read', `${COMPAT}35 skills`, 'README.md', 0],
+  ['F3 compat region in the pinned guide is not read', `${COMPAT}35 skills`, 'docs/site/content/docs/guides/orchestkit-on-pi-codex-cursor.mdx', 0],
+  ['F3 probe: compat markers anywhere else are read', `${COMPAT}35 skills`, 'docs/site/content/docs/guides/other.mdx', 1],
+  ['F3: compat markers in a bare text are read', `${COMPAT}35 skills`, '', 1],
+  ['F4: a wrapped claim is not joined across a code fence', '```\nOrchestKit ships 14\n```\nskills', 'docs/x.md', 0],
 ];
 // [R5] Run rows count what one step, effort level or preset uses, but only in a skill's own docs.
 const RUN_DOC_CASES = [
@@ -191,6 +236,10 @@ const RUN_DOC_CASES = [
   ['control: a preset row outside a skill', '| Preset | Skills |\n|---|---|\n| **lite** | 8 |', 'README.md', 1],
   ['control: a catalog claim inside a skill', 'OrchestKit ships 14 skills.', 'src/skills/setup/SKILL.md', 1],
   ['control: a catalog table inside a skill', '| Skills | 14 |', 'src/skills/setup/SKILL.md', 1],
+  // [R6] F1: a run row is usage per count; catalog phrasing in the same row is still a claim.
+  ['[R6] F1 probe: a Phase heading that states the catalog, in the setup skill', '## Phase 2: OrchestKit ships 14 agents', 'src/skills/setup/SKILL.md', 1],
+  ['[R6] F1: the same heading in the generated skill reference', '## Phase 2: OrchestKit ships 14 agents', 'docs/site/content/docs/reference/skills/setup/index.mdx', 1],
+  ['[R6] F1 control: a Phase heading counting its own run', '## Phase 2: Spawn (5 agents)', 'src/skills/setup/SKILL.md', 0],
 ];
 for (const [label, text, want] of CASES) {
   const got = staleClaimsInText(text, EXPECT).length;
@@ -201,6 +250,11 @@ for (const [label, text, rel, want] of RUN_DOC_CASES) {
   const got = staleClaimsInText(text, EXPECT, rel).length;
   if (got === want) ok(`[R5] ${label} (${got})`);
   else bad(`[R5] ${label}: want ${want}, got ${got}`, JSON.stringify(staleClaimsInText(text, EXPECT, rel)));
+}
+for (const [label, text, rel, want] of FILE_CASES) {
+  const got = staleClaimsInText(text, EXPECT, rel).length;
+  if (got === want) ok(`[R6] ${label} (${got})`);
+  else bad(`[R6] ${label}: want ${want}, got ${got}`, JSON.stringify(staleClaimsInText(text, EXPECT, rel)));
 }
 // With no starter size known (a tree without host-installs.ts) the starter rule stays quiet.
 if (staleClaimsInText('Starter 12', expectedFrom(FLAT, null)).length === 0) ok('no starter size known: the starter rule is skipped');
@@ -304,6 +358,23 @@ try {
   fresh();
   plant('docs/site/lib/probe-usage.md', 'Each review runs up to 14 agents per run.\n');
   expectGate('[R5] probe control: "up to 14 agents per run" passes end to end', 0);
+
+  // [R6] the four round-4 findings, end to end on the real catalog.
+  const R6_PROBES = [
+    ['docs/site/lib/r6-bound.md', 'Up to 14 skills ship with OrchestKit.\n', 'r6-bound.md:1:'],
+    ['src/skills/setup/references/r6-phase.md', '## Phase 2: OrchestKit ships 14 agents\n', 'r6-phase.md:1:'],
+    ['docs/site/lib/r6-col0.md', '| Skills | Platform |\n|---|---|\n| 14 | OrchestKit |\n', 'r6-col0.md:3:'],
+    ['scripts/r6-build.sh', '# Generate changelog timeline data\necho "OrchestKit ships 14 skills."\n', 'r6-build.sh:2:'],
+    ['docs/site/lib/r6-read.md', '## How to read the changelog\n\nOrchestKit ships 14 skills.\n', 'r6-read.md:3:'],
+    ['docs/site/lib/r6-compat.md', '<!-- compat-table:start -->\n| Codex | 9 |\n<!-- compat-table:end -->\nOrchestKit ships 14 skills.\n', 'r6-compat.md:4:'],
+    ['docs/site/lib/r6-wide.md', 'OrchestKit ships 10000 skills.\n', 'r6-wide.md:1:'],
+    ['docs/site/lib/r6-wrap.md', 'OrchestKit ships 14\ncore skills.\n', 'r6-wrap.md:1:'],
+  ];
+  for (const [rel, text, says] of R6_PROBES) {
+    fresh();
+    plant(rel, text);
+    expectGate(`[R6] probe in ${rel} fails end to end`, 1, says);
+  }
 
   // [F2] a binary file (NUL in the head) is skipped by content, whatever its name.
   fresh();
