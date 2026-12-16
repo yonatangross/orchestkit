@@ -126,22 +126,31 @@ test_empty_repo_hooks_run() {
 test_empty_repo_skills_discoverable() {
     test_start "skills discoverable from plugin root"
 
+    # The approved count lives in manifests/ork.json ("N skills, ..."), stamped
+    # by scripts/stamp-counts.sh. Require that exact number, so a build that
+    # drops skills fails instead of passing a loose floor.
+    local expected
+    expected=$(sed -n 's/.*"description": *"\([0-9][0-9]*\) skills.*/\1/p' "$PLUGIN_ROOT/manifests/ork.json" | head -1)
+    if [[ -z "$expected" ]]; then
+        test_fail "Could not read the skill count from manifests/ork.json"
+        return
+    fi
+
     # Check skills exist in plugin (check multiple locations: src/, plugins/ork/, or flat)
     local skill_count=0
     for path in "$PLUGIN_ROOT/src/skills" "$PLUGIN_ROOT/plugins/ork/skills" "$PLUGIN_ROOT/skills"; do
         if [[ -d "$path" ]]; then
             skill_count=$(find "$path" -name "SKILL.md" 2>/dev/null | wc -l | tr -d ' ')
-            if [[ "$skill_count" -gt 30 ]]; then
+            if [[ "$skill_count" -eq "$expected" ]]; then
                 break
             fi
         fi
     done
 
-    # 35 skills since the 2026-12-11 skill cut (was a 51+ floor).
-    if [[ "$skill_count" -gt 30 ]]; then
+    if [[ "$skill_count" -eq "$expected" ]]; then
         test_pass
     else
-        test_fail "Expected 31+ skills, found $skill_count"
+        test_fail "Expected exactly $expected skills (manifests/ork.json), found $skill_count"
     fi
 }
 

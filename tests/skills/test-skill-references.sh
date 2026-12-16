@@ -61,6 +61,34 @@ for agent_file in "$AGENTS_DIR"/*.md; do
   done < "$agent_file"
 done
 
+# Prose "Skill references" lines in the agent body (Integration section) name skills too.
+# They went stale in earlier cuts, so check them the same way. "None ..." is allowed.
+for agent_file in "$AGENTS_DIR"/*.md; do
+  agent_name=$(basename "$agent_file" .md)
+  case "$agent_name" in
+    README|INDEX|CONTRIBUTING) continue ;;
+  esac
+
+  line=$(grep -m1 -E '^- \*\*Skill references:\*\*' "$agent_file" || true)
+  [[ -z "$line" ]] && continue
+  names=${line#*:** }
+  [[ "$names" == None* ]] && continue
+
+  # Drop parenthesised notes, then split on commas
+  names=$(echo "$names" | sed -E 's/\([^)]*\)//g' | tr ',' '\n' | sed -E 's/^[[:space:]]+//; s/[[:space:]]+$//')
+  while IFS= read -r skill; do
+    [[ -z "$skill" ]] && continue
+    CHECKED=$((CHECKED + 1))
+    found=$(find "$SKILLS_ROOT" -path "*/$skill" -type d 2>/dev/null | head -1)
+    if [[ -z "$found" ]]; then
+      echo "FAIL: $agent_name Skill references line names non-existent skill: $skill"
+      FAILED=1
+    else
+      echo "PASS: $agent_name Skill references -> $skill (found)"
+    fi
+  done <<< "$names"
+done
+
 echo ""
 echo "Checked $CHECKED skill references"
 echo ""

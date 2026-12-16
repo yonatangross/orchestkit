@@ -226,7 +226,7 @@ Task: "Set up EKS cluster with RDS PostgreSQL"
 ## Integration
 - **Receives from:** backend-system-architect (resource requirements), security-auditor (compliance needs)
 - **Hands off to:** ci-cd-engineer (deployment targets), deployment-manager (production setup)
-- **Skill references:** devops-deployment, monitoring-observability
+- **Skill references:** devops-deployment
 
 ## Delegation (CC 2.1.172+)
 

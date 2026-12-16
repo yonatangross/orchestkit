@@ -249,7 +249,7 @@ Return structured performance report:
 
 - **Receives from:** frontend-ui-developer (component for optimization), backend-system-architect (API response times)
 - **Hands off to:** frontend-ui-developer (implementation of suggested patterns), devops-deployment (CI configuration)
-- **Skill references:** vite-advanced
+- **Skill references:** None (no matching skill after the 35-skill cut)
 
 ## Quick Commands
 

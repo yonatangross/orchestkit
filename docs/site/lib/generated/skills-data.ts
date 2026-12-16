@@ -192,7 +192,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "auto",
     "description": "Default front door for goal-shaped requests: classifies a plain-English goal and routes it to the right skill. Use for do this, figure out, I want, help me, fix, build, improve. Not for browsing skills (use help).",
     "version": "1.0.0",
-    "sha256": "8349a6cd3b4b4a357b220adbef81187466d76bd98eac2b15380c6e41cd7fcbd6",
+    "sha256": "1793762ecbb7c5e967d3efe7582e9064364d8a7eaa2ea2f4703431c3a1f8234b",
     "author": "OrchestKit",
     "tags": [
       "router",
@@ -717,7 +717,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "design-to-code",
     "description": "Turns a Claude Design export (zip or standalone HTML), a mockup or a screenshot into React components that reuse existing ones; ship mode adds tests and a PR. Use when a design should become code, or for Storybook MCP tools.",
     "version": "2.0.0",
-    "sha256": "dc0c0f2b2074c2c5fbf7ce5c8e812778dafc81c1e71094afca31ef8cedd96135",
+    "sha256": "7a2989de87f86f27e63b9d69b7522df63f3814397a203020dee39980c4ae6c96",
     "author": "OrchestKit",
     "tags": [
       "design-to-code",
@@ -1634,7 +1634,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "setup",
     "description": "Onboarding wizard: scans the codebase and stack, recommends skills and MCP servers, scores readiness. Use when setting up OrchestKit in a project or rescanning after big changes.",
     "version": "2.1.0",
-    "sha256": "17d5e2dfd09b6f1fe4a72168133238008fbd71264473295e99830dc755ddbf58",
+    "sha256": "a375370d116d3c9b003eeb6d6640c2cc10cca5b252c63a0a6353d3e446a1505e",
     "author": "OrchestKit",
     "tags": [
       "onboarding",

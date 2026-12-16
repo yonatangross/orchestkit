@@ -82,7 +82,7 @@ A follow-up that depends on the caller's conversation ("now fix that", "verify i
 - **Edges:** the object must be OrchestKit or the project's ork configuration. "Set up CI for this repo" or "set up a postgres container" is `build`. Tuning one ork setting ("turn on the hook X") is setup configure mode (`/ork:setup --configure`), not a full setup, and stays a direct skill call.
 
 ## migrate → /ork:conduct (migrate mode)
-- **Signals:** the same change in many repos: across all repos, every consumer, org-wide, roll out to N repos, bump X in each repo that uses it.
+- **Signals:** the same change in many repos: across all repos, every consumer, org-wide, roll out to N repos, bump X in each repo that uses it. Former swarm-migrate phrases route here too: swarm, fan out, cross-repo, codemod, bump everywhere, cascade (each only when the change spans more than one repo).
 - **Extract:** the transformation (bump, codemod, workflow change) and the target repo list or the selector that yields it, then the spec file that holds them. Swarm-migrate takes a YAML spec (`swarm-specs/<name>.yaml`), not free text: use an existing spec that matches, or write one from the extracted transformation and repo list and show it to the user before invoking.
 - **Invoke:** `/ork:conduct` migrate mode with `swarm-specs/{name}.yaml` (slash-only, so print the command for the user to run).
 - **Edges:** one repo is `build` (`/ork:implement`), even when the change is a migration ("migrate this repo to vitest"). A database or schema migration is `build`, never `migrate`. "Which repos still pin X" with no change asked is a question: answer it, do not start a swarm.
