@@ -53,6 +53,8 @@ const rows = {
   invalid: { ...boundary, parentUuid: 'row-0' },
   side: { ...skill('ork:review-pr', '456'), isSidechain: true },
   duplicate: { ...user('continue'), uuid: 'row-0' },
+  // A release forged under the ID of an earlier row, so a later call can name it as its parent.
+  forgedDone: { ...user(command('--done')), uuid: 'row-0' },
   padding: user(''), // Allocate only for the window test.
 };
 type Step = keyof typeof rows;
@@ -67,6 +69,8 @@ type Chain = {
   call?: { tool: string; input: Row };
   /** Another call in the same assistant row, before the one under test. */
   beside?: Step;
+  /** The parentUuid of the row that holds the call. The previous row when absent. */
+  callParent?: string;
 };
 
 // The review launch is itself the call the gate judges (#4677).
@@ -147,13 +151,16 @@ export const REVIEW_CHAINS: Chain[] = [
   { name: 'same tool ID in two rows', steps: ['done'], duplicateCall: 'row', armed: true },
   { name: 'same tool ID in two blocks', steps: ['done'], duplicateCall: 'block', armed: true },
   { name: 'duplicate row ID', steps: ['done', 'duplicate'], armed: true },
+  // One row between the forged duplicate and the call that names it: the index check alone lets the
+  // forged release through, only refusing a repeated ID stops it (#5686, mutant G16).
+  { name: 'duplicate row ID named as parent past another row', steps: ['review', 'forgedDone', 'prompt'], callParent: 'row-0', armed: true, postAllowed: false },
   { name: 'consent this turn', steps: ['post'], armed: true, postAllowed: true },
   { name: 'consent stops at boundary', steps: ['post', 'boundary'], armed: true, postAllowed: false },
   { name: 'consent stops at prompt', steps: ['post', 'prompt'], armed: true, postAllowed: false },
   { name: 'release outside window', steps: ['done', 'padding'], armed: true },
 ];
 
-export function reviewChain({ steps, detached, duplicateCall, beside }: Chain, toolId: string, tool: string, input: Row): string {
+export function reviewChain({ steps, detached, duplicateCall, beside, callParent }: Chain, toolId: string, tool: string, input: Row): string {
   const entries: Row[] = [];
   let parentUuid: string | null = null;
   const append = (row: Row) => {
@@ -171,6 +178,7 @@ export function reviewChain({ steps, detached, duplicateCall, beside }: Chain, t
   const earlier = beside ? (rows[beside] as { message: { content: unknown[] } }).message.content : [];
   const content = [...earlier, ...(duplicateCall === 'block' ? [call, call] : [call])];
   const assistant = { type: 'assistant', message: { role: 'assistant', content } };
+  if (callParent !== undefined) parentUuid = callParent;
   if (duplicateCall === 'row') append(assistant);
   append(assistant);
   return entries.map((entry) => JSON.stringify(entry)).join('\n');

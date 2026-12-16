@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Which guard stops it?</title>
+<style>
+body{margin:0;background:#101820;color:#f3f5ed;font:17px/1.55 system-ui}
+main{max-width:42rem;margin:auto;padding:10vh 6vw}
+small{color:#93ddca;letter-spacing:.12em}h1{font-size:clamp(1.8rem,5vw,2.6rem);line-height:1.15}
+select,pre{box-sizing:border-box;width:100%;padding:1rem;border-radius:.45rem}
+select{background:#203242;color:inherit;font:inherit;border:1px solid #7094a8}
+pre{background:#081119;color:#a8ebce;font:1.05rem/1.7 monospace;overflow:auto;white-space:pre-wrap}
+.row{display:grid;grid-template-columns:7rem 1fr;gap:.4rem 1rem;margin:1rem 0}
+.k{color:#93ddca}.stop{color:#ffb4a8}.pass{color:#a8ebce}
+</style>
+<!-- ork-lab-head:start --><meta property="og:type" content="website"><meta property="og:site_name" content="OrchestKit"><meta property="og:title" content="Which guard stops it?"><meta property="og:description" content="Pick a shell shape from #5688 and see the secret guard and headless deferral verdicts, measured before and after the shell tree walk."><meta property="og:url" content="https://orchestkit.dev/lab/guard-shared-parser.html"><meta property="og:image" content="https://orchestkit.dev/opengraph-image"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Which guard stops it?"><meta name="twitter:description" content="Pick a shell shape from #5688 and see the secret guard and headless deferral verdicts, measured before and after the shell tree walk."><meta name="twitter:image" content="https://orchestkit.dev/opengraph-image"><!-- ork-lab-head:end --></head>
+<body>
+<main>
+<small>ORCHESTKIT / SHELL GUARDS / #5688</small>
+<h1>Which guard stops it?</h1>
+<p>Pick a shell shape. The verdicts were measured through the real hook runner, headless, before and after this change. Nothing here runs a command.</p>
+<label for="shape">Shape</label>
+<select id="shape"></select>
+<section aria-live="polite">
+<pre id="command"></pre>
+<div class="row"><span class="k">guard</span><span id="guard"></span><span class="k">before</span><span id="before"></span><span class="k">after</span><span id="after"></span></div>
+<p id="note"></p>
+</section>
+</main>
+<script>
+const shapes = [
+  ['a -c script prints a secret', "bash -eo pipefail -c 'echo $GITHUB_TOKEN'", 'secret', 'allow', 'deny', 'The secret guard now walks the shell tree, so it reads the script that bash -c runs.'],
+  ['eval prints a secret', "eval 'echo $GITHUB_TOKEN'", 'secret', 'allow', 'deny', 'eval text is read the same way as a -c script.'],
+  ['a -c script hashes a secret', "bash -c 'echo $GITHUB_TOKEN' | sha256sum", 'secret', 'allow', 'allow', 'The output goes into sha256sum, not the screen. The walk says where each output goes.'],
+  ['a line the tree refuses, then a -c script', "[[ $f == *.ts ]]; bash -c 'echo $GITHUB_TOKEN'", 'secret', 'allow', 'ask', 'The shell tree refuses the [[ ]] glob. Each part of the line is now walked on its own, and a secret printed in text the tree could not read asks.'],
+  ['an unread script written to a file', 'bash -c "[[ $f == *.ts ]] && echo $GITHUB_TOKEN" > out', 'secret', 'allow', 'allow', 'The script cannot be read, but its output goes to a file, not the screen, so there is nothing to ask about.'],
+  ['a heredoc on a subshell piped to bash', "(cat) <<'EOF' | bash\nterraform apply\nEOF", 'deferral', 'allow', 'defer', 'The subshell hands its heredoc to cat, and cat feeds bash. Headless deferral now follows it.'],
+  ['a heredoc on a subshell that runs bash', "(bash) <<EOF\nterraform apply\nEOF", 'deferral', 'allow', 'defer', 'The heredoc belongs to the subshell, and bash inside reads it.'],
+  ['a here-string on a brace group', "{ bash; } <<< 'terraform apply'", 'deferral', 'allow', 'defer', 'Same rule for a brace group and a here-string.'],
+  ['a pipeline into bash -n', "cat <<'EOF' | bash -n\nterraform apply\nEOF", 'deferral', 'defer', 'allow', 'bash -n reads the script and runs none of it, so nothing is held.'],
+  ['bash -n -i', "cat <<'EOF' | bash -n -i\nterraform apply\nEOF", 'deferral', 'defer', 'defer', 'An interactive shell ignores -n, so this one is still held.'],
+  ['a commit message naming a command', "git commit -m 'run `terraform apply` later'", 'deferral', 'defer', 'defer', 'Still held although safe: backticks inside single quotes are over-read. Listed under Known limits.']
+];
+const select = document.getElementById('shape');
+for (const [name] of shapes) select.add(new Option(name));
+const verdict = (id, value) => {
+  const el = document.getElementById(id);
+  el.textContent = value;
+  el.className = value === 'allow' ? 'pass' : 'stop';
+};
+function show() {
+  const [, command, guard, before, after, note] = shapes[select.selectedIndex];
+  document.getElementById('command').textContent = command;
+  document.getElementById('guard').textContent = guard;
+  verdict('before', before);
+  verdict('after', after);
+  document.getElementById('note').textContent = note;
+}
+select.addEventListener('change', show);
+show();
+</script>
+<!-- ork-lab-chrome:start --><footer id="ork-lab-chrome" style="position:relative;z-index:2147483000;clear:both;box-sizing:border-box;width:100%;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 24px;margin:48px 0 0;padding:16px 24px;border:0;border-top:1px solid rgba(148,163,184,.25);background:#0d1017;color:#cbd5e1;font:14px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;text-align:left"><a href="/" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0;color:#f8fafc;font-weight:700">OrchestKit</a><nav aria-label="OrchestKit site" style="display:flex;flex-wrap:wrap;gap:8px 20px;margin:0;padding:0"><a href="/docs" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">Read the docs</a><a href="/docs/getting-started/installation" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">Install</a><a href="/docs/showcase/lab" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">More playgrounds</a><a href="https://github.com/yonatangross/orchestkit" rel="noopener" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">GitHub</a></nav></footer><script>(function(){var f=document.getElementById("ork-lab-chrome"),framed;try{framed=window.self!==window.top}catch(e){framed=true}if(framed){if(f)f.remove();return}var h=location.hostname;if(h==="localhost"||h==="127.0.0.1")return;function dc(s){return s.replace(/(?:%[0-9A-Fa-f]{2})+/g,function(r){try{return decodeURIComponent(r)}catch(e){return r.replace(/%([0-7][0-9A-Fa-f])/g,function(m,h){return String.fromCharCode(parseInt(h,16))})}})}function bad(s){var i,r,j;for(i=s.indexOf("%");i>=0;i=s.indexOf("%",i+1)){if(!/^%[0-9A-Fa-f]{2}$/.test(s.slice(i,i+3)))return true}r=s.match(/(?:%[0-9A-Fa-f]{2})+/g)||[];for(j=0;j<r.length;j++){try{decodeURIComponent(r[j])}catch(e){return true}}return false}function cs(s){if(!/[@%\uFF20\uFE6B]/.test(s))return[s,0];if(s.indexOf("%")>=0&&bad(s))return[":bad",1];var d=s,i,n;for(i=0;i<5;i++){n=dc(d);if(n===d)break;d=n}if(dc(d)!==d)return[":bad",1];d=d.replace(/[\uFF20\uFE6B]/g,"@");var m=d.search(/[?#]/),h=m>=0?d.slice(0,m):d,a=h.lastIndexOf("@");if(a<=0&&m<0)return[s,0];return[(a>0?h.slice(a+1):h).replace(/\//g,"%2F"),m>=0?1:0]}function ap(p){if(!/[@%\uFF20\uFE6B]/.test(p))return p;var a=p.split("/"),o=[],i,r;for(i=0;i<a.length;i++){r=cs(a[i]);o.push(r[0]);if(r[1])break}return o.join("/")}function ar(r){try{var u=new URL(r);if(u.origin!=="null")return u.origin+ap(u.pathname)}catch(e){}return ap(r.split(/[?#]/)[0])}try{var b=JSON.stringify({project_id:"orchestkit",events:[{name:"page_view",path:ap(location.pathname),referrer:ar(document.referrer||""),timestamp:new Date().toISOString()}]});fetch("/api/analytics",{method:"POST",headers:{"Content-Type":"application/json"},body:b,keepalive:true,referrerPolicy:"no-referrer",credentials:"omit"}).catch(function(){return null});}catch(e){return null}})();</script><!-- ork-lab-chrome:end --></body>
+</html>

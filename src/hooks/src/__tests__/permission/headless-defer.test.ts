@@ -658,6 +658,41 @@ describe('headless-defer', () => {
       expect(mockOutputDefer).not.toHaveBeenCalled();
     });
 
+    // #5688: a heredoc or here-string on a subshell or group that holds the shell, or that feeds a group piped
+    // to a shell, reached the shell with no hold. The shell tree walk follows it.
+    it.each([
+      ['a heredoc on a subshell piped to bash', "(cat) <<'EOF' | bash\nterraform apply\nEOF"],
+      ['a heredoc on a subshell that runs bash', "(bash) <<EOF\nterraform apply\nEOF"],
+      ['a here-string on a brace group that runs bash', "{ bash; } <<< 'terraform apply'"],
+      ['a heredoc on a brace group that runs sh', "{ sh; } <<'EOF'\ngit push --force origin main\nEOF"],
+      ['exec giving a heredoc to a later bare bash', "exec <<'EOF'\nterraform apply\nEOF\nbash"],
+      ['find -exec', 'find . -maxdepth 0 -exec terraform apply \\;'],
+      ['a deferred command in a process substitution', 'bash <(echo terraform apply)'],
+    ])('holds %s (#5688)', (_name, command) => {
+      headlessDefer(makeInput('Bash', command), testCtx);
+      expect(mockOutputDefer).toHaveBeenCalledTimes(1);
+      expect(mockOutputDefer).toHaveBeenCalledWith(expect.stringMatching(/terraform apply|git push --force/));
+    });
+
+    // #5688: a shell with -n reads its script and runs none of it, so nothing it is given is a run.
+    it.each([
+      ['a heredoc piped to bash -n', "cat <<'EOF' | bash -n\nterraform apply\nEOF"],
+      ['a heredoc to bash -n', "bash -n <<'EOF'\nterraform apply\nEOF"],
+      ['bash -n -c', "bash -n -c 'terraform apply'"],
+      ['grouped -en with a here-string', "sh -en <<< 'git push --force origin main'"],
+    ])('does not hold %s (#5688)', (_name, command) => {
+      headlessDefer(makeInput('Bash', command), testCtx);
+      expect(mockOutputDefer).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ['-n with -i, which ignores -n', "cat <<'EOF' | bash -n -i\nterraform apply\nEOF"],
+      ['-n after the script operand belongs to the script', "bash /dev/stdin -n <<'EOF'\nterraform apply\nEOF"],
+    ])('still holds %s (#5688)', (_name, command) => {
+      headlessDefer(makeInput('Bash', command), testCtx);
+      expect(mockOutputDefer).toHaveBeenCalledTimes(1);
+    });
+
     it('does not hold a harmless heredoc that goes through cat to bash', () => {
       headlessDefer(makeInput('Bash', "cat <<'EOF' | bash\necho hi\nEOF"), testCtx);
       expect(mockOutputDefer).not.toHaveBeenCalled();

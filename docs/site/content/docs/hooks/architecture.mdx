@@ -3,6 +3,6 @@ title: "Hook Architecture"
 description: "How an OrchestKit hook call reaches its handler."
 ---
 
-`hooks.json` lists each hook once. `bin/run-hook.mjs` loads the one bundle that holds it, reads the call from stdin and prints the verdict. There are two bundles: pretool (the guards) and posttool (redaction).
+`hooks.json` lists each hook once. `bin/run-hook.mjs` loads the one bundle that holds it, reads the call from stdin and prints the verdict. There are three bundles: pretool (the guards), posttool (redaction) and skill (the review-pr skill's gate, which runs only while that skill is active).
 
-A bundle that cannot load never blocks: the call goes through and the error is printed.
+A security hook (the guards, the elicitation guard and the review gate) blocks the call (exit 2) when its bundle is missing, fails to load or has no handler for it, and when two bundles that may hold it come from different builds. Any other hook whose bundle cannot load does not block: the call goes through and the error is printed.

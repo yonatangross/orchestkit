@@ -17,6 +17,7 @@ import { createHash } from 'node:crypto';
 import { sanitizeOutput } from './output-guard.mjs';
 import { rotateAnalyticsIfNeeded } from './analytics-rotate.mjs';
 import { projectDirFromCwd } from './project-dir.mjs';
+import { pickBundle } from './bundle-map.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -74,19 +75,9 @@ function getProjectHash(projectDir) {
   return cachedPid;
 }
 
-/**
- * Map hook name prefix to bundle name
- */
-function getBundleName(hookName) {
-  const prefix = hookName.split('/')[0];
-  const bundleMap = {
-    pretool: 'pretool',
-    posttool: 'posttool',
-    // The review gate and the elicitation guard ship inside the pretool bundle.
-    skill: 'pretool',
-    elicitation: 'pretool',
-  };
-  return bundleMap[prefix] || null;
+/** The first candidate bundle present in dir, else the first candidate (or null). bin/bundle-map.mjs. */
+function getBundleName(hookName, dir = effectiveDistDir) {
+  return pickBundle(hookName, dir).name;
 }
 
 /**
@@ -540,8 +531,13 @@ const effectiveDistDir = resolvedDist || distDir;
  * reported silent success for it.
  */
 async function loadBundleFallback(hookName) {
-  const bundleName = getBundleName(hookName);
+  const { name: bundleName, conflict } = pickBundle(hookName, effectiveDistDir);
   if (!bundleName) return null;
+  // Two bundles that may hold this hook come from different builds: a leftover skill.mjs
+  // would shadow a newer pretool.mjs. Neither can be trusted to be the current handler.
+  if (conflict) {
+    failClosed(`hook "${hookName}" has bundles from different builds in ${effectiveDistDir} (${conflict}). Rebuild (cd src/hooks && npm run build) or reinstall the plugin.`);
+  }
 
   const bundlePath = join(effectiveDistDir, `${bundleName}.mjs`);
   if (!existsSync(bundlePath)) return null;

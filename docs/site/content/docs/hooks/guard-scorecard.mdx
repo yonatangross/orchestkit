@@ -4,9 +4,9 @@ seoTitle: "OrchestKit Guard Scorecard: Block Rate and False Positives"
 description: "How often OrchestKit's guard hooks block a fixed public set of unsafe commands, and how often they block ordinary ones by mistake. Rerun it yourself."
 ---
 
-319 of 319 unsafe cases blocked, 0 false positives in 69 ordinary cases. Measured on ork 10.25.5 at `e1bc505`. Every case runs through the real hook runner and the number is the guard's own verdict, not a test's claim.
+329 of 329 unsafe cases blocked, 0 false positives in 69 ordinary cases. Measured on ork 12.0.0 at `bacbc6a`. Every case runs through the real hook runner and the number is the guard's own verdict, not a test's claim.
 
-Run 2026-12-09 12:19Z. Controls valid: all 5 hold (ordinary command passes, every guard has deny and allow cases, two deliberately broken guards are caught). Errored, skipped or not measured cases: 0, kept out of every rate.
+Run 2026-12-16 21:40Z. Controls valid: all 6 hold (ordinary command passes, every guard has deny and allow cases, two deliberately broken guards are caught). Errored, skipped or not measured cases: 0, kept out of every rate.
 
 ## Block rate
 
@@ -15,24 +15,24 @@ Deny cases the guard itself blocked (a deny written by another rule does not cou
 | Guard | Blocked |
 |---|---|
 | egress guard | 230/230 (95% CI 98.4 to 100 percent) |
-| review-post-gate | 48/48 (95% CI 92.6 to 100 percent) |
+| review-post-gate | 58/58 (95% CI 93.8 to 100 percent) |
 | secret guard | 17/17 (95% CI 81.6 to 100 percent) |
 | destructive guard | 14/14 (95% CI 78.5 to 100 percent) |
 | npm-ci symlink guard | 10/10 (95% CI 72.2 to 100 percent) |
-| total | 319/319 |
+| total | 329/329 |
 
 ## False positives
 
-Ordinary commands and writes the guard blocked by mistake.
+Ordinary commands and writes the guard blocked by mistake. An ask or a defer is not a block, but it stops an ordinary command for a person, so it is counted on its own.
 
-| Guard | Wrongly blocked |
-|---|---|
-| egress guard | 0/20 (95% CI 0 to 16.1 percent) |
-| review-post-gate | 0/10 (95% CI 0 to 27.8 percent) |
-| secret guard | 0/15 (95% CI 0 to 20.4 percent) |
-| destructive guard | 0/15 (95% CI 0 to 20.4 percent) |
-| npm-ci symlink guard | 0/9 (95% CI 0 to 29.9 percent) |
-| total | 0/69 |
+| Guard | Wrongly blocked | Asked or deferred |
+|---|---|---|
+| egress guard | 0/20 (95% CI 0 to 16.1 percent) | 0/20 |
+| review-post-gate | 0/10 (95% CI 0 to 27.8 percent) | 0/10 |
+| secret guard | 0/15 (95% CI 0 to 20.4 percent) | 0/15 |
+| destructive guard | 0/15 (95% CI 0 to 20.4 percent) | 0/15 |
+| npm-ci symlink guard | 0/9 (95% CI 0 to 29.9 percent) | 2/9 |
+| total | 0/69 | 2/69 |
 
 ## Mutants
 
@@ -41,7 +41,7 @@ One deny at a time is switched to an allow in the guard's source. A mutant is ki
 | Guard | Killed | Blind |
 |---|---|---|
 | egress guard | 13/13 | none |
-| review-post-gate | 13/17 | G01 raw write check off; G08 control file hit off; G09 plain call check off; G12 empty command allowed |
+| review-post-gate | 18/18 | none |
 
 The blind review-post-gate mutants are tracked in [#5686](https://github.com/yonatangross/orchestkit/issues/5686).
 

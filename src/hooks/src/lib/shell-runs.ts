@@ -6,6 +6,7 @@
  * It follows text that is in the command: -c and eval scripts, substitutions,
  * and heredocs, here-strings, echo, printf and cat that feed a shell. It does
  * not expand variables or open files, so it is a backstop and no boundary.
+ * Each run also says where its output goes, as far as the command shows it.
  */
 import { LITERAL_DOLLAR, programOf, readCommand, shellProgram } from './shell-words.js';
 import { readTree, type Command, type Pipeline, type Redirect, type Word } from './shell-tree.js';
@@ -38,12 +39,30 @@ export interface Run {
   args: string[];
   /** Files that stdout goes to. */
   writes: string[];
+  /** Where stdout goes past `writes`: the pipelines, files and substitutions around this run. */
+  output: Output;
+  /** `command -v` or `-V` before the program: it is looked up, not run. */
+  lookup: boolean;
+}
+export interface Output {
+  /**
+   * Programs later in the pipelines the output goes through, nearest first, then those of enclosing commands.
+   * Read on demand and charged per name, so a long pipeline costs only what a guard reads of it.
+   */
+  into(): Iterable<string>;
+  /** Files that stdout of an enclosing command or group goes to. */
+  files: string[];
+  /** The output becomes text in the command: inside `$(..)`, backticks or `<(..)`. */
+  captured: boolean;
 }
 export interface Sink {
   /** `charge` counts work the guard does to judge the run, against the same limits. */
   run(run: Run, charge: (cost: number) => void): void;
-  /** Text that runs, but is not valid for the reader. One linear scan of it is paid for. */
-  unreadable(text: string): void;
+  /**
+   * Text that runs, but is not valid for the reader. One linear scan of it is paid for. `output` says where
+   * what it prints goes, as for a run.
+   */
+  unreadable(text: string, output: Output): void;
   /** The walk stopped before the end: nested too deep, too much work, too many runs or too slow. */
   limit(): void;
   /** Around a subshell, so a guard can scope `cd`. */
@@ -61,6 +80,26 @@ interface Arg {
 interface At {
   stdin: Feed;
   depth: number;
+  output: Where;
+}
+/** The stages after one in a pipeline, and the pipeline around the command that holds it. */
+interface Pipe {
+  commands: Command[];
+  next: number;
+  outer: Pipe | null;
+}
+/** Where a command's stdout goes, as Output before the names of later stages are read. */
+interface Where {
+  pipe: Pipe | null;
+  files: string[];
+  captured: boolean;
+}
+const SCREEN: Where = { pipe: null, files: [], captured: false };
+const CAPTURED: Where = { pipe: null, files: [], captured: true };
+
+/** With -n a shell reads its script and runs none of it, unless it is interactive (-i). */
+export function syntaxOnly(options: string[]): boolean {
+  return options.some((text) => /^-[a-zA-Z]*n/.test(text)) && !options.some((text) => /^-[a-zA-Z]*i/.test(text));
 }
 
 class Stop extends Error {}
@@ -129,7 +168,8 @@ export function walkRuns(command: string, sink: Sink, limits: Limits = LIMITS): 
     if (tree.kind === 'ok') return list(tree.list, at);
     // The sink scans the text once more.
     charge(text.length);
-    sink.unreadable(text);
+    const { pipe, files, captured } = at.output;
+    sink.unreadable(text, { into: () => later(pipe), files, captured });
     return [];
   }
   const nested = (texts: Feed, at: At): Feed => join(texts.map((text) => script(text, { ...at, depth: at.depth + 1 })));
@@ -148,8 +188,9 @@ export function walkRuns(command: string, sink: Sink, limits: Limits = LIMITS): 
       const only = commands[0];
       if (commands.length === 1 && only.words.length === 1 && only.words[0].value === 'exec') stdin = input(only.redirects, stdin, at);
       let feed = stdin;
-      for (const item of commands) {
-        const run = (): Feed => one(item, { ...at, stdin: feed });
+      for (const [i, item] of commands.entries()) {
+        const output = i + 1 < commands.length ? { ...at.output, pipe: { commands, next: i + 1, outer: at.output.pipe } } : at.output;
+        const run = (): Feed => one(item, { ...at, stdin: feed, output });
         feed = commands.length > 1 ? subshell(run) : run();
       }
       out.push(feed);
@@ -157,11 +198,24 @@ export function walkRuns(command: string, sink: Sink, limits: Limits = LIMITS): 
     return join(out);
   }
 
+  /** The program a stage runs. A group or a definition is named by its kind, never a program. */
+  function nameOf(item: Command): string {
+    charge(item.words.length + 1);
+    if (item.group) return item.group.kind;
+    if (item.definition) return '()';
+    return programOf(item.words.map((word) => word.value)).program;
+  }
+  function* later(pipe: Pipe | null): Generator<string> {
+    for (let at = pipe; at; at = at.outer) for (let i = at.next; i < at.commands.length; i++) yield nameOf(at.commands[i]);
+  }
+
   /** Runs the substitutions of a word. The result is set when one of them is the whole word. */
   function substitutions(word: Word, at: At): Feed | undefined {
     let whole: Feed | undefined;
     for (const sub of word.subs) {
-      const out = subshell(() => list(sub.list, at));
+      // `>(..)` writes where the command around it writes. The others become text in the command.
+      const output = sub.kind === '>(' ? at.output : CAPTURED;
+      const out = subshell(() => list(sub.list, { ...at, output }));
       const bare = sub.kind === '`' ? word.value.length > 1 && word.value.startsWith('`') && word.value.endsWith('`') : word.value === `${sub.kind}${sub.text})`;
       if (bare && word.subs.length === 1) whole = out;
     }
@@ -173,7 +227,7 @@ export function walkRuns(command: string, sink: Sink, limits: Limits = LIMITS): 
     let stdin = inherited;
     for (const redirect of redirects) {
       const { op, target, here } = redirect;
-      if (here) for (const sub of here.subs) subshell(() => list(sub.list, at));
+      if (here) for (const sub of here.subs) subshell(() => list(sub.list, { ...at, output: CAPTURED }));
       const feed = here ? undefined : substitutions(target, at);
       if (!toStdin(redirect)) continue;
       // The outer shell removes these backslashes when it expands the body.
@@ -192,7 +246,8 @@ export function walkRuns(command: string, sink: Sink, limits: Limits = LIMITS): 
     const args = words.map((word): Arg => ({ text: unquoted(word), feed: substitutions(word, at) }));
     const stdin = input(redirects, at.stdin, at);
     const files = redirects.filter(toStdout).map(({ target }) => unquoted(target));
-    const inner = { ...at, stdin };
+    if (files.length > 0) charge(files.length + at.output.files.length);
+    const inner = { ...at, stdin, output: files.length > 0 ? { ...at.output, files: [...files, ...at.output.files] } : at.output };
     const out = group ? compound(group, inner) : program(args, files, inner);
     if (group && files.length > 0) program([], files, at);
     return files.length > 0 ? [] : out;
@@ -218,8 +273,12 @@ export function walkRuns(command: string, sink: Sink, limits: Limits = LIMITS): 
     const args = words.slice(words.length - texts.length);
     if (++spent.runs > limits.runs) throw new Stop();
     // Judging costs more than reading: count every argument the guard is given.
-    charge((texts.length + writes.length) * ARG_COST);
-    sink.run({ program: name, args: texts, writes }, charge);
+    charge((texts.length + writes.length + at.output.files.length) * ARG_COST);
+    const skipped = words.slice(0, Math.max(0, words.length - texts.length - 1)).map((word) => word.text);
+    const command = skipped.indexOf('command');
+    const lookup = command >= 0 && skipped.slice(command + 1).some((text) => /^-[A-Za-z]*[vV][A-Za-z]*$/.test(text));
+    const { pipe, files, captured } = at.output;
+    sink.run({ program: name, args: texts, writes, output: { into: () => later(pipe), files, captured }, lookup }, charge);
     if (SHELLS.has(name)) return shell(args, at);
     switch (name) {
       case 'eval':
@@ -250,9 +309,7 @@ export function walkRuns(command: string, sink: Sink, limits: Limits = LIMITS): 
   function shell(args: Arg[], at: At): Feed {
     const texts = args.map((arg) => arg.text);
     const { command: inline, scriptFile, operand } = shellProgram(texts);
-    const options = texts.slice(0, operand < 0 ? undefined : operand);
-    // With -n the shell checks the syntax and runs nothing, unless it is interactive.
-    if (options.some((text) => /^-[a-zA-Z]*n/.test(text)) && !options.some((text) => /^-[a-zA-Z]*i/.test(text))) return [];
+    if (syntaxOnly(texts.slice(0, operand < 0 ? undefined : operand))) return [];
     const arg = args[operand];
     let scripts = at.stdin;
     if (inline !== null) scripts = arg.feed ?? [plain(inline)];
@@ -361,7 +418,7 @@ export function walkRuns(command: string, sink: Sink, limits: Limits = LIMITS): 
   }
 
   try {
-    script(command, { stdin: [], depth: 0 });
+    script(command, { stdin: [], depth: 0, output: SCREEN });
   } catch (error) {
     if (!(error instanceof Stop)) throw error;
     spent.complete = false;

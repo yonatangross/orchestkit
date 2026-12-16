@@ -1,0 +1,8 @@
+{
+  "slug": "guard-shared-parser",
+  "source": "docs/fix--guard-shared-parser-5688/index.html",
+  "title": "Which guard stops it?",
+  "description": "Pick a shell shape from #5688 and see the secret guard and headless deferral verdicts, measured before and after the shell tree walk.",
+  "tags": ["hooks", "bash", "parser"],
+  "date": "2026-12-16"
+}

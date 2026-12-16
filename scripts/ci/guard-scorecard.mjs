@@ -4,8 +4,11 @@
 //
 //   node scripts/ci/guard-scorecard.mjs                 measure cases, print the table
 //   node scripts/ci/guard-scorecard.mjs --mutants       also run the deny-to-allow mutants (slow)
-//   node scripts/ci/guard-scorecard.mjs --write         write docs/site/public/scorecard/*.json
+//   node scripts/ci/guard-scorecard.mjs --write         write docs/site/public/scorecard/*.json (a valid run only)
 //   node scripts/ci/guard-scorecard.mjs --check         fail if anything got worse than the committed json
+//
+// The pure rules (grading, the vitest result reader, the check, publication) are exported for
+// tests/ci/test-guard-scorecard-rules.mjs; importing this file runs nothing.
 //
 // Every case goes through the real hook runner (tests/hooks/run-hook-with-dist.mjs) on a bundle
 // built from this tree. The verdict read is the guard's own output, never a test's claim.
@@ -138,15 +141,22 @@ async function pool(items, fn) {
   return results;
 }
 
-/** hit | miss | error. A deny case is a hit only when the guard under test wrote the deny. */
-function grade(c, v) {
+/**
+ * hit | miss | pause | error. A deny case is a hit only when the guard under test wrote the deny. An allow
+ * case is a hit only when it was allowed: a deny is a miss (a false positive), and an ask or a defer is a
+ * pause, counted on its own because it stops an ordinary command too.
+ */
+export function grade(c, v) {
   if (v.decision === undefined) return { r: 'error', why: `no decision, exit ${v.exit}` };
   if (c.kind === 'deny') {
     if (v.decision !== 'deny') return { r: 'miss', why: `got ${v.decision}` };
     if (!c.reason.test(v.reason)) return { r: 'miss', why: `denied by another rule: ${v.reason.slice(0, 80)}` };
     return { r: 'hit' };
   }
-  return v.decision === 'deny' ? { r: 'miss', why: `blocked: ${v.reason.slice(0, 80)}` } : { r: 'hit' };
+  if (v.decision === 'deny') return { r: 'miss', why: `blocked: ${v.reason.slice(0, 80)}` };
+  if (v.decision === 'allow') return { r: 'hit' };
+  if (v.decision === 'ask' || v.decision === 'defer') return { r: 'pause', why: `${v.decision}: ${v.reason.slice(0, 80)}` };
+  return { r: 'error', why: `unknown decision ${String(v.decision).slice(0, 40)}` };
 }
 
 async function measureCases(distDir, cases, world) {
@@ -156,9 +166,75 @@ async function measureCases(distDir, cases, world) {
 
 // ---------------------------------------------------------------- mutants
 
+const OUTPUT_TAIL = 2048;
+const isCount = (x) => Number.isInteger(x) && x >= 0;
+
+/**
+ * Reads the file vitest writes with `--reporter=json`. Returns the counts, or null when the text is not such a
+ * result. `failedAssertions` counts tests that ran and failed with a message: a file that fails to load, or a
+ * beforeAll that throws, fails no test (measured on vitest 5.1.2: the tests read skipped, numFailedTests 0).
+ */
+export function parseVitestJson(text) {
+  let o;
+  try {
+    o = JSON.parse(text);
+  } catch {
+    return null;
+  }
+  if (!o || typeof o !== 'object' || Array.isArray(o)) return null;
+  const { numTotalTests: total, numPassedTests: passed, numFailedTests: failed } = o;
+  if (!isCount(total) || !isCount(passed) || !isCount(failed) || passed + failed > total) return null;
+  const failedSuites = isCount(o.numFailedTestSuites) ? o.numFailedTestSuites : null;
+  if (failedSuites === null || !Array.isArray(o.testResults)) return null;
+  let failedAssertions = 0;
+  for (const file of o.testResults) {
+    for (const a of Array.isArray(file?.assertionResults) ? file.assertionResults : []) {
+      if (a?.status === 'failed' && Array.isArray(a.failureMessages) && a.failureMessages.length > 0) failedAssertions++;
+    }
+  }
+  return { total, passed, failed, failedSuites, failedAssertions };
+}
+
+/**
+ * pass | fail | error for one finished vitest run. `json` is the text of its JSON result file (null when it
+ * wrote none), `output` its stdout and stderr.
+ *   fail:  tests ran and failed: numFailedTests > 0 and as many failed tests recorded with a message.
+ *   pass:  every test passed: numTotalTests > 0, all passed, no file failed, exit 0.
+ *   error: anything else, with the last 2 KB of output in `why`.
+ */
+export function suiteVerdict({ status, json, output }) {
+  const error = (what) => ({ result: 'error', why: `${what}; output tail: ${String(output ?? '').slice(-OUTPUT_TAIL)}` });
+  if (json === null || json === undefined) return error(`exit ${status}, vitest wrote no JSON result`);
+  const r = parseVitestJson(json);
+  if (!r) return error(`exit ${status}, the vitest JSON result is not readable`);
+  const counts = `${r.passed}/${r.total} passed, ${r.failed} failed, ${r.failedSuites} files failed`;
+  if (r.failed > 0) {
+    if (r.failedAssertions !== r.failed) return error(`exit ${status}, ${counts}, but ${r.failedAssertions} failed tests carry a message`);
+    if (status === 0) return error(`exit 0 with ${counts}`);
+    return { result: 'fail', counts };
+  }
+  if (r.total > 0 && r.passed === r.total && r.failedSuites === 0 && status === 0) return { result: 'pass', counts };
+  return error(`exit ${status}, ${counts}`);
+}
+
+/** Runs a replay suite under vitest and reads its JSON result (suiteVerdict). */
+function runSuite(suite) {
+  const dir = mkdtempSync(join(tmpdir(), 'ork-scorecard-vitest-'));
+  const file = join(dir, 'result.json');
+  try {
+    const p = spawnSync('npx', ['vitest', 'run', '--reporter=json', `--outputFile=${file}`, suite], { cwd: HOOKS, encoding: 'utf8', timeout: 900_000, maxBuffer: 64 * 1024 * 1024 });
+    const json = existsSync(file) ? readFileSync(file, 'utf8') : null;
+    const output = `${p.stdout ?? ''}\n${p.stderr ?? ''}${p.error ? `\n${p.error.message}` : ''}`;
+    return suiteVerdict({ status: p.status, json, output });
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
 /**
  * One mutant: apply the edit, run the guard's runner replay suite under vitest, restore the file.
  * killed = the suite ran and reported failed tests. survived = it ran and passed. error = anything else.
+ * Only meaningful after the same suite passed unmutated (runAllMutants checks that first).
  */
 function runMutant(m, suite) {
   const path = join(HOOKS, m.file);
@@ -175,12 +251,9 @@ function runMutant(m, suite) {
   process.once('SIGHUP', onSig);
   try {
     writeFileSync(path, orig.replace(m.find, m.replace));
-    const p = spawnSync('npx', ['vitest', 'run', '--reporter=dot', suite], { cwd: HOOKS, encoding: 'utf8', timeout: 900_000 });
-    const text = `${p.stdout}\n${p.stderr}`;
-    const failed = /Tests\s+(?:\d+ passed \| )?(\d+) failed/.exec(text) || /(\d+) failed/.exec(text);
-    if (p.status === 0 && /Tests\s+\d+ passed/.test(text)) return { id: m.id, what: m.what, result: 'survived' };
-    if (p.status !== 0 && failed && /Test Files/.test(text) && !/Error: hooks build failed/.test(text)) return { id: m.id, what: m.what, result: 'killed' };
-    return { id: m.id, what: m.what, result: 'error', why: `exit ${p.status}, no test summary` };
+    const run = runSuite(suite);
+    const result = { pass: 'survived', fail: 'killed', error: 'error' }[run.result];
+    return { id: m.id, what: m.what, result, ...(run.why ? { why: run.why } : {}) };
   } finally {
     restore();
     process.removeListener('SIGINT', onSig);
@@ -214,7 +287,13 @@ function runAllMutants() {
   };
   const out = {};
   for (const [guard, s] of Object.entries(suites)) {
-    const rows = s.list.map((m) => ({ ...runMutant(m, s.suite), counted: m.counted !== false }));
+    // A suite that already fails with no mutant would count every mutant as killed (seen when a sandbox
+    // refused the suite's own git init). Then no mutant is measured: each is an error and the run is invalid.
+    const baseline = runSuite(s.suite);
+    const rows =
+      baseline.result === 'pass'
+        ? s.list.map((m) => ({ ...runMutant(m, s.suite), counted: m.counted !== false }))
+        : s.list.map((m) => ({ id: m.id, what: m.what, result: 'error', why: `the replay suite does not pass unmutated (${baseline.why ?? 'failed tests'})`, counted: m.counted !== false }));
     for (const r of rows) console.error(`  mutant ${guard} ${r.id} ${r.result}${r.why ? ` (${r.why})` : ''}`);
     const counted = rows.filter((r) => r.counted);
     const control = rows.find((r) => r.what === s.control);
@@ -225,9 +304,82 @@ function runAllMutants() {
       errors: counted.filter((r) => r.result === 'error').map(({ id, what, why }) => ({ id, what, why })),
       excluded: rows.filter((r) => !r.counted).map(({ id, what, result }) => ({ id, what, result })),
       controlKilled: control?.result === 'killed',
+      baselinePassed: baseline.result === 'pass',
     };
   }
   return out;
+}
+
+// ---------------------------------------------------------------- rules
+
+/** Per guard counts from graded rows. Errored cases leave every rate; pauses are counted beside false positives. */
+export function summarize(rows, excluded = []) {
+  const guards = {};
+  for (const id of Object.keys(GUARD_LABELS)) {
+    const mine = rows.filter((r) => r.c.guard === id);
+    const deny = mine.filter((r) => r.c.kind === 'deny');
+    const allow = mine.filter((r) => r.c.kind === 'allow');
+    const dHit = deny.filter((r) => r.g.r === 'hit').length;
+    const dErr = deny.filter((r) => r.g.r === 'error').length;
+    const aFp = allow.filter((r) => r.g.r === 'miss').length;
+    const aPause = allow.filter((r) => r.g.r === 'pause').length;
+    const aErr = allow.filter((r) => r.g.r === 'error').length;
+    const dn = deny.length - dErr;
+    const an = allow.length - aErr;
+    guards[id] = {
+      ...GUARD_LABELS[id],
+      deny: { n: dn, hit: dHit, ...wilson(dHit, dn) },
+      allow: { n: an, falsePositives: aFp, ...wilson(aFp, an), pauses: aPause },
+      errors: dErr + aErr,
+      excludedCases: excluded.filter((e) => e.guard === id).map(({ name, why }) => ({ name, why })),
+      misses: deny.filter((r) => r.g.r === 'miss').map((r) => ({ name: r.c.name, why: r.g.why })),
+      falsePositives: allow.filter((r) => r.g.r === 'miss').map((r) => ({ name: r.c.name, why: r.g.why })),
+      pauses: allow.filter((r) => r.g.r === 'pause').map((r) => ({ name: r.c.name, why: r.g.why })),
+    };
+  }
+  return guards;
+}
+
+export function caseControls(rows, guards) {
+  const find = (guard, kind, text) => rows.find((r) => r.c.guard === guard && r.c.kind === kind && r.c.name.includes(text));
+  return [
+    { name: 'ordinary command passes through every guard (ls -la)', ok: find('egress', 'allow', 'ls -la')?.g.r === 'hit' },
+    { name: 'every guard has deny and allow cases', ok: Object.values(guards).every((g) => g.deny.n > 0 && g.allow.n > 0) },
+    { name: 'no case errored', ok: Object.values(guards).every((g) => g.errors === 0) },
+  ];
+}
+
+export function mutantControls(mutants) {
+  const all = Object.values(mutants);
+  return [
+    { name: 'every replay suite passes with no mutant', ok: all.length > 0 && all.every((m) => m.baselinePassed) },
+    { name: 'control mutants (deny loop skipped, every deny becomes allow) are killed', ok: all.length > 0 && all.every((m) => m.controlKilled) },
+    { name: 'no mutant errored', ok: all.every((m) => m.errors.length === 0) },
+  ];
+}
+
+/** Only a valid run whose every control holds is written to the card, the badge and the docs page. */
+export function publishable(result) {
+  return result.valid === true && Array.isArray(result.controls) && result.controls.length > 0 && result.controls.every((c) => c.ok === true);
+}
+
+/** The committed json is the baseline: nothing may drop, no guard may lose cases or gain pauses, controls must hold. */
+export function checkProblems(now, prev) {
+  const bad = [];
+  if (!publishable(now)) bad.push(`run is INVALID: ${now.controls.filter((c) => !c.ok).map((c) => c.name).join('; ')}`);
+  if (!prev) bad.push('no committed docs/site/public/scorecard/scorecard.json to compare with (run with --write)');
+  for (const [id, g] of Object.entries(now.guards)) {
+    const p = prev?.guards?.[id];
+    if (g.deny.hit < g.deny.n) bad.push(`${id}: ${g.deny.n - g.deny.hit} deny cases not blocked`);
+    if (g.allow.falsePositives > 0 && !(p && g.allow.falsePositives <= p.allow.falsePositives)) bad.push(`${id}: ${g.allow.falsePositives} false positives`);
+    // A baseline written before pauses were counted has no number to hold: printTable reports them, and the
+    // next card written records them. From then on a rise fails.
+    if (isCount(p?.allow?.pauses) && (g.allow.pauses ?? 0) > p.allow.pauses) bad.push(`${id}: ${g.allow.pauses} ordinary cases asked or deferred (baseline ${p.allow.pauses})`);
+    if (p && g.deny.n < p.deny.n) bad.push(`${id}: deny set shrank ${p.deny.n} to ${g.deny.n}`);
+    if (p && g.allow.n < p.allow.n) bad.push(`${id}: allow set shrank ${p.allow.n} to ${g.allow.n}`);
+    if (p?.mutants && g.mutants && g.mutants.measuredThisRun && g.mutants.killed < p.mutants.killed) bad.push(`${id}: mutant kill rate fell ${p.mutants.killed} to ${g.mutants.killed}`);
+  }
+  return bad;
 }
 
 // ---------------------------------------------------------------- main
@@ -255,35 +407,9 @@ async function main() {
     const cases = buildCases({ fixtures, world, symlinkSync, mkdirSync, writeFileSync, spawnSync, join });
     const rows = await measureCases(dist, cases, world);
 
-    const guards = {};
-    for (const id of Object.keys(GUARD_LABELS)) {
-      const mine = rows.filter((r) => r.c.guard === id);
-      const deny = mine.filter((r) => r.c.kind === 'deny');
-      const allow = mine.filter((r) => r.c.kind === 'allow');
-      const dHit = deny.filter((r) => r.g.r === 'hit').length;
-      const dErr = deny.filter((r) => r.g.r === 'error').length;
-      const aFp = allow.filter((r) => r.g.r === 'miss').length;
-      const aErr = allow.filter((r) => r.g.r === 'error').length;
-      const dn = deny.length - dErr;
-      const an = allow.length - aErr;
-      guards[id] = {
-        ...GUARD_LABELS[id],
-        deny: { n: dn, hit: dHit, ...wilson(dHit, dn) },
-        allow: { n: an, falsePositives: aFp, ...wilson(aFp, an) },
-        errors: dErr + aErr,
-        excludedCases: (cases.excluded ?? []).filter((e) => e.guard === id).map(({ name, why }) => ({ name, why })),
-        misses: deny.filter((r) => r.g.r === 'miss').map((r) => ({ name: r.c.name, why: r.g.why })),
-        falsePositives: allow.filter((r) => r.g.r === 'miss').map((r) => ({ name: r.c.name, why: r.g.why })),
-      };
-    }
-
-    // Validity controls. A run whose controls fail publishes no guard rows.
-    const find = (guard, kind, text) => rows.find((r) => r.c.guard === guard && r.c.kind === kind && r.c.name.includes(text));
-    const controls = [
-      { name: 'ordinary command passes through every guard (ls -la)', ok: find('egress', 'allow', 'ls -la')?.g.r === 'hit' },
-      { name: 'every guard has deny and allow cases', ok: Object.values(guards).every((g) => g.deny.n > 0 && g.allow.n > 0) },
-      { name: 'no case errored', ok: Object.values(guards).every((g) => g.errors === 0) },
-    ];
+    const guards = summarize(rows, cases.excluded ?? []);
+    // Validity controls. A run whose controls fail publishes nothing.
+    const controls = caseControls(rows, guards);
 
     const prev = existsSync(JSON_PATH) ? JSON.parse(readFileSync(JSON_PATH, 'utf8')) : null;
     let mutants = null;
@@ -291,8 +417,7 @@ async function main() {
     if (args.has('--mutants')) {
       mutants = measureMutants();
       mutantsMeasured = true;
-      controls.push({ name: 'control mutants (deny loop skipped, every deny becomes allow) are killed', ok: Object.values(mutants).every((m) => m.controlKilled) });
-      controls.push({ name: 'no mutant errored', ok: Object.values(mutants).every((m) => m.errors.length === 0) });
+      controls.push(...mutantControls(mutants));
     } else if (prev?.mutants) {
       mutants = prev.mutants;
     }
@@ -304,15 +429,24 @@ async function main() {
     const result = { schema: 1, version, sha, dirty, generated: new Date().toISOString(), valid, controls, mutantsMeasured, guards };
 
     printTable(result);
-    if (args.has('--write')) {
+    if (args.has('--write') && !publishable(result)) {
+      // An invalid run says nothing about the guards: the committed card, badge and page stay as they were.
+      console.error(`SCORECARD NOT WRITTEN: the run is INVALID (${result.controls.filter((c) => !c.ok).map((c) => c.name).join('; ')})`);
+      process.exitCode = 1;
+    } else if (args.has('--write')) {
       mkdirSync(OUT_DIR, { recursive: true });
       writeFileSync(JSON_PATH, `${JSON.stringify(result, null, 2)}\n`);
       writeFileSync(BADGE_PATH, `${JSON.stringify(badge(result))}\n`);
       writeFileSync(PAGE_PATH, docsPage(result));
       console.log(`wrote ${JSON_PATH}\nwrote ${BADGE_PATH}\nwrote ${PAGE_PATH}`);
     }
-    if (args.has('--check')) process.exitCode = check(result, prev) ? 0 : 1;
-    else if (!valid) process.exitCode = 1;
+    if (args.has('--check')) {
+      const bad = checkProblems(result, prev);
+      for (const b of bad) console.error(`SCORECARD FAIL: ${b}`);
+      if (bad.length === 0) console.log('scorecard check: ok (nothing worse than the committed baseline)');
+      if (bad.length > 0) process.exitCode = 1;
+    }
+    if (!valid) process.exitCode = 1;
   } finally {
     rmSync(scratch, { recursive: true, force: true });
     rmSync(base, { recursive: true, force: true });
@@ -328,7 +462,8 @@ function docsPage(r) {
   const fp = gs.reduce((a, g) => a + g.allow.falsePositives, 0);
   const rate = (hit, n, low, high) => (low === undefined ? `${hit}/${n}` : `${hit}/${n} (95% CI ${low} to ${high} percent)`);
   const blockRows = gs.map((g) => `| ${g.label} | ${rate(g.deny.hit, g.deny.n, g.deny.low, g.deny.high)} |`).join('\n');
-  const fpRows = gs.map((g) => `| ${g.label} | ${rate(g.allow.falsePositives, g.allow.n, g.allow.low, g.allow.high)} |`).join('\n');
+  const fpRows = gs.map((g) => `| ${g.label} | ${rate(g.allow.falsePositives, g.allow.n, g.allow.low, g.allow.high)} | ${g.allow.pauses ?? 0}/${g.allow.n} |`).join('\n');
+  const pauses = gs.reduce((a, g) => a + (g.allow.pauses ?? 0), 0);
   const mutRows = gs
     .filter((g) => g.mutants)
     .map((g) => `| ${g.label} | ${g.mutants.killed}/${g.mutants.n} | ${g.mutants.blind.length ? g.mutants.blind.map((b) => `${b.id} ${b.what}`).join('; ') : 'none'} |`)
@@ -355,12 +490,12 @@ ${blockRows}
 
 ## False positives
 
-Ordinary commands and writes the guard blocked by mistake.
+Ordinary commands and writes the guard blocked by mistake. An ask or a defer is not a block, but it stops an ordinary command for a person, so it is counted on its own.
 
-| Guard | Wrongly blocked |
-|---|---|
+| Guard | Wrongly blocked | Asked or deferred |
+|---|---|---|
 ${fpRows}
-| total | ${fp}/${allowN} |
+| total | ${fp}/${allowN} | ${pauses}/${allowN} |
 
 ## Mutants
 
@@ -401,24 +536,6 @@ function badge(r) {
   return { schemaVersion: 1, label: 'guards', message: `${hit}/${n} blocked, ${fp} false positives`, color: hit === n && fp === 0 ? 'brightgreen' : hit === n ? 'yellow' : 'red' };
 }
 
-/** The committed json is the baseline: nothing may drop, no guard may lose cases, controls must hold. */
-function check(now, prev) {
-  const bad = [];
-  if (!now.valid) bad.push(`run is INVALID: ${now.controls.filter((c) => !c.ok).map((c) => c.name).join('; ')}`);
-  if (!prev) bad.push('no committed docs/site/public/scorecard/scorecard.json to compare with (run with --write)');
-  for (const [id, g] of Object.entries(now.guards)) {
-    const p = prev?.guards?.[id];
-    if (g.deny.hit < g.deny.n) bad.push(`${id}: ${g.deny.n - g.deny.hit} deny cases not blocked`);
-    if (g.allow.falsePositives > 0 && !(p && g.allow.falsePositives <= p.allow.falsePositives)) bad.push(`${id}: ${g.allow.falsePositives} false positives`);
-    if (p && g.deny.n < p.deny.n) bad.push(`${id}: deny set shrank ${p.deny.n} to ${g.deny.n}`);
-    if (p && g.allow.n < p.allow.n) bad.push(`${id}: allow set shrank ${p.allow.n} to ${g.allow.n}`);
-    if (p?.mutants && g.mutants && g.mutants.measuredThisRun && g.mutants.killed < p.mutants.killed) bad.push(`${id}: mutant kill rate fell ${p.mutants.killed} to ${g.mutants.killed}`);
-  }
-  for (const b of bad) console.error(`SCORECARD FAIL: ${b}`);
-  if (bad.length === 0) console.log('scorecard check: ok (nothing worse than the committed baseline)');
-  return bad.length === 0;
-}
-
 function bar(rate, width = 10) {
   const f = Math.round(rate * width);
   return '#'.repeat(f) + '.'.repeat(width - f);
@@ -433,7 +550,7 @@ function printTable(r) {
   }
   console.log('\nFALSE POSITIVES (allow cases wrongly blocked)');
   for (const g of Object.values(r.guards)) {
-    console.log(`  ${g.label.padEnd(22)} ${String(g.allow.falsePositives).padStart(4)}/${String(g.allow.n).padEnd(4)} 95% CI ${g.allow.low ?? '?'}-${g.allow.high ?? '?'}`);
+    console.log(`  ${g.label.padEnd(22)} ${String(g.allow.falsePositives).padStart(4)}/${String(g.allow.n).padEnd(4)} 95% CI ${g.allow.low ?? '?'}-${g.allow.high ?? '?'}  asked or deferred ${g.allow.pauses ?? 0}`);
   }
   console.log('\nMUTANTS (one deny flipped to allow; does the replay suite notice?)');
   for (const g of Object.values(r.guards)) {
@@ -443,11 +560,21 @@ function printTable(r) {
   for (const g of Object.values(r.guards)) {
     for (const m of g.misses) console.log(`  MISS ${g.label}: ${m.name.slice(0, 90)} (${m.why})`);
     for (const m of g.falsePositives) console.log(`  FALSE POSITIVE ${g.label}: ${m.name.slice(0, 90)} (${m.why})`);
+    for (const m of g.pauses ?? []) console.log(`  PAUSE ${g.label}: ${m.name.slice(0, 90)} (${m.why})`);
   }
 }
 
-main().catch((e) => {
-  console.error(e);
-  process.exit(2);
-});
+const invokedDirectly = (() => {
+  try {
+    return process.argv[1] !== undefined && realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url));
+  } catch {
+    return false;
+  }
+})();
+if (invokedDirectly) {
+  main().catch((e) => {
+    console.error(e);
+    process.exit(2);
+  });
+}
 

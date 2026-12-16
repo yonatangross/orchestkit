@@ -23,12 +23,15 @@
 import { existsSync, readdirSync, readFileSync, realpathSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { pickBundle } from '../bin/bundle-map.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const repoRoot = resolve(here, '..', '..', '..');
 
-// The bundle a hook name loads from: the runner's prefix map (bin/run-hook.mjs getBundleName).
-const BUNDLE_OF = { pretool: 'pretool', posttool: 'posttool', skill: 'pretool', elicitation: 'pretool' };
+// The bundles a hook name may load from, in order, and which one loads: bin/bundle-map.mjs, the
+// module the runner imports too (by construction, one map). The runner loads the first one
+// present, so this check does too: a dist built before the review gate got its own skill.mjs
+// still carries it in pretool.mjs.
 
 /** Handler ids a hooks.json dispatches: the last arg after run-hook.mjs. */
 export function handlerIds(manifest) {
@@ -67,9 +70,13 @@ async function check(hooksDir) {
   if (fromManifest.length === 0) problems.push(`${manifestPath}: no handlers found (the check would pass on nothing)`);
   const loaded = new Map();
   for (const id of ids) {
-    const bundle = BUNDLE_OF[id.split('/')[0]];
+    const { name: bundle, conflict } = pickBundle(id, distDir);
     if (!bundle) {
       problems.push(`${manifestPath}: ${id} has no bundle mapping`);
+      continue;
+    }
+    if (conflict) {
+      problems.push(`${distDir}: bundles for ${id} come from different builds (${conflict}); the runner blocks it`);
       continue;
     }
     const file = join(distDir, `${bundle}.mjs`);

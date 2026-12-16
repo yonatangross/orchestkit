@@ -1,4 +1,5 @@
 {
   "pretool": "./src/entries/pretool.ts",
-  "posttool": "./src/entries/posttool.ts"
+  "posttool": "./src/entries/posttool.ts",
+  "skill": "./src/entries/skill.ts"
 }

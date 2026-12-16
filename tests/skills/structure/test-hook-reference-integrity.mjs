@@ -13,7 +13,8 @@
 //   That string is resolved at runtime in three steps by run-hook.mjs:
 //
 //     1. prefix  = name.split('/')[0]          e.g. "skill"
-//     2. bundle  = bundleMap[prefix]           unknown prefix -> SILENT EXIT
+//     2. bundle  = BUNDLES_OF[prefix]          unknown prefix -> SILENT EXIT
+//                  (bin/bundle-map.mjs)
 //     3. handler = hooks[<full name>]          missing key    -> SILENT EXIT
 //
 //   Both misses are silent. The hook simply never runs, and nothing reports it.
@@ -46,8 +47,8 @@
 //   names, it FAILS rather than reporting success.
 //
 // SOURCES OF TRUTH, NOT COPIES
-//   The prefix list is parsed out of run-hook.mjs and the hook names out of
-//   entries/*.ts. Hardcoding either here would create a fourth thing to drift.
+//   The prefix list is read from bin/bundle-map.mjs (the module run-hook.mjs
+//   imports) and the hook names are parsed out of entries/*.ts. Hardcoding either here would create a fourth thing to drift.
 //
 // USAGE
 //   node tests/skills/structure/test-hook-reference-integrity.mjs
@@ -56,10 +57,11 @@
 
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { join, dirname } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const REPO = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
 const RUN_HOOK = join(REPO, 'src', 'hooks', 'bin', 'run-hook.mjs');
+const BUNDLE_MAP = join(REPO, 'src', 'hooks', 'bin', 'bundle-map.mjs');
 const ENTRIES = join(REPO, 'src', 'hooks', 'src', 'entries');
 const SKILLS = join(REPO, 'src', 'skills');
 const AGENTS = join(REPO, 'src', 'agents');
@@ -76,12 +78,14 @@ function frontmatter(text) {
   return parts.length >= 3 ? parts[1] : '';
 }
 
-/** Prefixes run-hook.mjs can actually route, read from its own bundleMap. */
-function loadPrefixes() {
-  const src = readFileSync(RUN_HOOK, 'utf8');
-  const block = src.match(/const bundleMap = \{([\s\S]*?)\};/);
-  if (!block) fail('could not locate bundleMap in run-hook.mjs; the resolver changed shape');
-  return new Set([...block[1].matchAll(/^\s*'?([a-z-]+)'?\s*:/gm)].map((m) => m[1]));
+/** Prefixes run-hook.mjs can actually route: BUNDLES_OF in bin/bundle-map.mjs, which it imports. */
+async function loadPrefixes() {
+  if (!readFileSync(RUN_HOOK, 'utf8').includes("from './bundle-map.mjs'")) {
+    fail('run-hook.mjs no longer imports bin/bundle-map.mjs; the resolver changed shape');
+  }
+  const { BUNDLES_OF } = await import(pathToFileURL(BUNDLE_MAP).href);
+  if (!BUNDLES_OF || typeof BUNDLES_OF !== 'object') fail('bin/bundle-map.mjs exports no BUNDLES_OF; the resolver changed shape');
+  return new Set(Object.keys(BUNDLES_OF));
 }
 
 /** Every hook name registered across the entry bundles, with a per-file check. */
@@ -125,7 +129,7 @@ function loadReferences() {
   return refs;
 }
 
-const prefixes = loadPrefixes();
+const prefixes = await loadPrefixes();
 const { names: registered, perFile } = loadRegistered();
 const refs = loadReferences();
 const mentions = [...refs.values()].reduce((a, v) => a + v.length, 0);

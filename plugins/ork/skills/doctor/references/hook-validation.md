@@ -2,7 +2,7 @@
 
 ## What runs
 
-`src/hooks/hooks.json` is the registry. `<install>/hooks/bin/run-hook.mjs` loads one of two bundles (`dist/pretool.mjs`, `dist/posttool.mjs`) by hook id. `hooks/bin/handoff.mjs` runs on its own for the session handoff.
+`src/hooks/hooks.json` is the registry. `<install>/hooks/bin/run-hook.mjs` loads one of three bundles (`dist/pretool.mjs`, `dist/posttool.mjs`, and `dist/skill.mjs` for the review-pr skill's gate) by hook id. A dist built before `skill.mjs` existed carries the gate in `pretool.mjs`, and the runner falls back to it. `hooks/bin/handoff.mjs` runs on its own for the session handoff.
 
 | Event | Hook | What it does |
 |-------|------|--------------|

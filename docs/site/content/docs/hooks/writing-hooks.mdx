@@ -411,12 +411,13 @@ The hooks project uses esbuild to compile TypeScript into ESM bundles. The confi
 npm run build
 ```
 
-Produces 2 bundles, one per live event type:
+Produces 3 bundles, listed in `bundles.json`:
 
 ```
 dist/
   pretool.mjs       (the guards)
   posttool.mjs      (output redaction)
+  skill.mjs         (the review-pr skill's gate)
   bundle-stats.json (build metrics)
 ```
 
