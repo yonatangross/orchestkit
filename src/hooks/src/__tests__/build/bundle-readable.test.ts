@@ -27,7 +27,7 @@ describe('shipped hook bundles are readable and under 256 KiB', () => {
       });
       expect(r.status, r.stderr).toBe(0);
       const bundles = readdirSync(out).filter((f) => f.endsWith('.mjs'));
-      expect(bundles.sort()).toEqual(['posttool.mjs', 'pretool.mjs']);
+      expect(bundles.sort()).toEqual(['posttool.mjs', 'pretool.mjs', 'skill.mjs']);
       for (const b of bundles) {
         const file = join(out, b);
         const size = statSync(file).size;

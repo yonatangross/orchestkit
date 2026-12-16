@@ -3,6 +3,12 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { hooks as posttool } from '../entries/posttool.js';
 import { hooks as pretool } from '../entries/pretool.js';
+import { hooks as skillHooks } from '../entries/skill.js';
+import { BUNDLES_OF, bundleCandidates } from '../../bin/bundle-map.mjs';
+
+// Entry map per bundle name (bundles.json). The runner loads a hook from the first candidate
+// bundle bin/bundle-map.mjs names, so a handler must live in that bundle's map.
+const ENTRY_MAPS: Record<string, Record<string, unknown>> = { pretool, posttool, skill: skillHooks };
 
 // The whole registry. Adding a hook means editing this list, so it cannot happen by accident.
 const REGISTERED = [
@@ -39,9 +45,25 @@ describe('hooks.json registry', () => {
     // The review gate is registered by the review-pr skill's own frontmatter, not hooks.json.
     const skill = readFileSync(join(__dirname, '../../../skills/review-pr/SKILL.md'), 'utf8');
     expect(skill).toContain('run-hook.mjs skill/review-post-gate');
-    const mapped = Object.keys({ ...pretool, ...posttool }).sort();
+    const mapped = Object.keys({ ...pretool, ...posttool, ...skillHooks }).sort();
     const bundled = rows.filter((r) => !handoffRows.includes(r));
     expect(handoffRows).toHaveLength(4);
     expect(mapped).toEqual([...bundled.map((r) => r.split(' ')[2]), 'skill/review-post-gate'].sort());
+  });
+
+  it('every handler id is in the entry map of its first candidate bundle', () => {
+    for (const [name, map] of Object.entries(ENTRY_MAPS)) {
+      for (const id of Object.keys(map)) {
+        expect(bundleCandidates(id)[0], `${id} is in ${name}`).toBe(name);
+      }
+    }
+  });
+
+  it('the bundle map names only bundles the build produces, and every built bundle has an entry map', () => {
+    const built = Object.keys(JSON.parse(readFileSync(join(__dirname, '../../bundles.json'), 'utf8')) as Record<string, string>).sort();
+    expect(Object.keys(ENTRY_MAPS).sort()).toEqual(built);
+    for (const names of Object.values(BUNDLES_OF)) {
+      for (const name of names) expect(built).toContain(name);
+    }
   });
 });

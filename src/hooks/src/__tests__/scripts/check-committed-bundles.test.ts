@@ -94,4 +94,45 @@ describe('check-committed-bundles', () => {
     expect(r.stderr.trim().split('\n')).toHaveLength(1);
     expect(r.stderr).toMatch(/^FAIL check-committed-bundles: .*hooks\.json/);
   });
+
+  describe('skill.mjs next to pretool.mjs', () => {
+    const GATE = 'skill/review-post-gate';
+    const guards = '"pretool/guards": () => ({}), "elicitation/elicitation-guard": () => ({})';
+    beforeEach(() => {
+      mkdirSync(join(base, 'skills', 'x'), { recursive: true });
+      writeFileSync(
+        join(base, 'skills', 'x', 'SKILL.md'),
+        `---\nname: x\nhooks:\n  PreToolUse:\n    - hooks:\n        - type: command\n          command: "\${CLAUDE_PLUGIN_ROOT}/hooks/bin/run-hook.mjs ${GATE}"\n---\nbody\n`,
+      );
+    });
+    const id = (hex: string) => `// ork-build-id: ${hex.repeat(16)}\n`;
+
+    it('I. reads the gate from skill.mjs when present, not from pretool.mjs', () => {
+      writeFileSync(join(dir, 'dist', 'pretool.mjs'), `export const hooks = { ${guards}, "${GATE}": () => ({}) };\n`);
+      writeFileSync(join(dir, 'dist', 'skill.mjs'), 'export const hooks = {};\n');
+      const r = run();
+      expect(r.status).toBe(1);
+      expect(r.stderr).toContain(`skill.mjs: no handler for ${GATE}`);
+      writeFileSync(join(dir, 'dist', 'skill.mjs'), `export const hooks = { "${GATE}": () => ({}) };\n`);
+      expect(run().status).toBe(0);
+    });
+
+    it('J. fails on a broken skill.mjs next to an old pretool.mjs that has the gate', () => {
+      writeFileSync(join(dir, 'dist', 'pretool.mjs'), `export const hooks = { ${guards}, "${GATE}": () => ({}) };\n`);
+      writeFileSync(join(dir, 'dist', 'skill.mjs'), 'throw new Error("boom");\n');
+      const r = run();
+      expect(r.status).toBe(1);
+      expect(r.stderr).toContain('boom');
+    });
+
+    it('K. fails when skill.mjs and pretool.mjs carry different build ids, passes on one id', () => {
+      writeFileSync(join(dir, 'dist', 'pretool.mjs'), `${id('a')}export const hooks = { ${guards} };\n`);
+      writeFileSync(join(dir, 'dist', 'skill.mjs'), `${id('b')}export const hooks = { "${GATE}": () => ({}) };\n`);
+      const r = run();
+      expect(r.status).toBe(1);
+      expect(r.stderr).toContain(`bundles for ${GATE} come from different builds`);
+      writeFileSync(join(dir, 'dist', 'skill.mjs'), `${id('a')}export const hooks = { "${GATE}": () => ({}) };\n`);
+      expect(run().status).toBe(0);
+    });
+  });
 });

@@ -22,7 +22,9 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
   {
     "url": "/docs/agents",
     "title": "Agents",
-    "headings": []
+    "headings": [
+      "In this section"
+    ]
   },
   {
     "url": "/docs/agents/memory-scopes",
@@ -379,7 +381,9 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
   {
     "url": "/docs/foundations",
     "title": "Foundations",
-    "headings": []
+    "headings": [
+      "In this section"
+    ]
   },
   {
     "url": "/docs/foundations/mcp-servers",
@@ -599,7 +603,9 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
   {
     "url": "/docs/getting-started",
     "title": "Getting Started",
-    "headings": []
+    "headings": [
+      "In this section"
+    ]
   },
   {
     "url": "/docs/getting-started/installation",
@@ -703,7 +709,9 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
   {
     "url": "/docs/guides",
     "title": "Guides",
-    "headings": []
+    "headings": [
+      "In this section"
+    ]
   },
   {
     "url": "/docs/guides/orchestkit-on-pi-codex-cursor",
@@ -781,7 +789,9 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
   {
     "url": "/docs/hooks",
     "title": "Hooks",
-    "headings": []
+    "headings": [
+      "In this section"
+    ]
   },
   {
     "url": "/docs/hooks/lifecycle-hooks",
@@ -897,7 +907,9 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
   {
     "url": "/docs/memory",
     "title": "Memory",
-    "headings": []
+    "headings": [
+      "In this section"
+    ]
   },
   {
     "url": "/docs/memory/local-memory",
@@ -5376,6 +5388,7 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
       "Presets",
       "Preset Matrix",
       "Lite Preset Skills",
+      "Saved Shape",
       "Applying a Preset",
       "Readiness Scoring",
       "Dimensions",
@@ -5965,7 +5978,9 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
   {
     "url": "/docs/showcase",
     "title": "Showcase",
-    "headings": []
+    "headings": [
+      "In this section"
+    ]
   },
   {
     "url": "/docs/showcase/lab/adoption-waves",
@@ -6078,7 +6093,9 @@ export const SEARCH_SUGGEST_INDEX: SearchSuggestEntry[] = [
   {
     "url": "/docs/skills",
     "title": "Skills",
-    "headings": []
+    "headings": [
+      "In this section"
+    ]
   },
   {
     "url": "/docs/skills/overview",

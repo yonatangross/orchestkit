@@ -1,0 +1,12 @@
+{
+  "slug": "perf--pretool-bundle-headroom",
+  "source": "docs/perf--pretool-bundle-headroom/index.html",
+  "title": "pretool.mjs headroom: the review gate gets its own bundle",
+  "description": "Hook bundle sizes before and after the review-pr gate moved out of pretool.mjs, against the 256 KiB per-file line, and which bundle the runner loads for each hook.",
+  "tags": [
+    "hooks",
+    "bundles",
+    "performance"
+  ],
+  "date": "2026-12-16"
+}

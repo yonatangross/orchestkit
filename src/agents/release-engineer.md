@@ -229,7 +229,7 @@ CC 2.1.128+ accepts `.zip` plugin archives via `--plugin-dir path/to/ork.zip`, i
 ## Integration
 - **Receives from:** code-quality-reviewer (approved PRs), ci-cd-engineer (passing builds)
 - **Hands off to:** deployment-manager (for deployment)
-- **Skill references:** release-management, commit
+- **Skill references:** commit
 
 
 ## Status Protocol

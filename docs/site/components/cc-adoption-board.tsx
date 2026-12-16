@@ -89,10 +89,10 @@ export function CcAdoptionBoard() {
               <table className="w-full text-sm">
                 <thead>
                   <tr className="text-left text-xs uppercase tracking-wide" style={{ color: "var(--color-fd-muted-foreground)" }}>
-                    <th className="p-3 font-medium">Feature</th>
-                    <th className="p-3 font-medium">Category</th>
-                    <th className="p-3 font-medium">Gap score</th>
-                    <th className="p-3 font-medium">Affected skills</th>
+                    <th scope="col" className="p-3 font-medium">Feature</th>
+                    <th scope="col" className="p-3 font-medium">Category</th>
+                    <th scope="col" className="p-3 font-medium">Gap score</th>
+                    <th scope="col" className="p-3 font-medium">Affected skills</th>
                   </tr>
                 </thead>
                 <tbody>

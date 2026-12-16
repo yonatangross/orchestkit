@@ -9,6 +9,7 @@
 import { build, context, transform } from 'esbuild';
 import { writeFileSync, mkdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { createHash } from 'node:crypto';
 
 const isWatch = process.argv.includes('--watch');
 
@@ -53,7 +54,8 @@ const commonBuildOptions = {
   // Readable bundles (directory readiness): the plugin directory holds minified code for a
   // human reviewer ("Commit readable source instead of compiled, packed, or minified code",
   // pre-submission checklist). Unminified and indented with tabs (indentWithTabs),
-  // pretool.mjs is about 251 KiB, under the checklist's 256 KiB per-file line;
+  // the largest bundle, pretool.mjs, is about 167 KiB (the review gate has its own skill.mjs
+  // since 2026-12-16), under the checklist's 256 KiB per-file line;
   // src/__tests__/build/bundle-readable.test.ts fails if a bundle is minified or
   // crosses that line. Measured 2026-12-13: no p50 latency change.
   minify: false,
@@ -87,6 +89,38 @@ async function indentWithTabs(file) {
   return Buffer.byteLength(tabs);
 }
 
+/** Banner line 2 of every bundle until stampBuildId fills it in. Same length as an id. */
+const BUILD_ID_PLACEHOLDER = '0'.repeat(16);
+
+/**
+ * Stamp one build id into every bundle: banner line 2, `// ork-build-id: <16 hex>`. The id is a
+ * sha256 over every bundle's name and content while that line still holds the placeholder, so
+ * identical source still gives byte-identical output (#2360) and a change to any bundle changes
+ * the id in all of them. The id replaces a placeholder of the same length, so source map lines
+ * and columns do not move. bin/run-hook.mjs blocks a hook when two bundles that may hold it
+ * carry different ids (a skill.mjs left over from an older build would otherwise shadow a newer
+ * pretool.mjs); bin/bundle-map.mjs reads the line (BUILD_ID_RE). Enforced by
+ * src/__tests__/build/bundle-build-id.test.ts and src/__tests__/bin/run-hook-fail-closed.test.ts.
+ */
+function stampBuildId(names) {
+  const hash = createHash('sha256');
+  const codes = new Map();
+  for (const name of [...names].sort()) {
+    const code = readFileSync(join(OUT_DIR, `${name}.mjs`), 'utf8');
+    codes.set(name, code);
+    hash.update(`${name}\0`).update(code).update('\0');
+  }
+  const id = hash.digest('hex').slice(0, BUILD_ID_PLACEHOLDER.length);
+  const line = `\n// ork-build-id: ${BUILD_ID_PLACEHOLDER}\n`;
+  for (const [name, code] of codes) {
+    const at = code.indexOf(line);
+    if (at < 0 || at > 200) throw new Error(`${name}.mjs has no build id line in its banner`);
+    writeFileSync(join(OUT_DIR, `${name}.mjs`), code.slice(0, at) + `\n// ork-build-id: ${id}\n` + code.slice(at + line.length));
+  }
+  console.log(`  build id: ${id}`);
+  return id;
+}
+
 /**
  * Build split bundles (one per event type) + unified bundle for CLI tools
  */
@@ -116,6 +150,7 @@ async function buildSplitBundles() {
       // actually changes and the plugins/ drift gate can catch stale bundles.
       banner: {
         js: `// OrchestKit Hooks - ${name} bundle
+// ork-build-id: ${BUILD_ID_PLACEHOLDER}
 `,
       },
     });
@@ -136,6 +171,8 @@ async function buildSplitBundles() {
 
     console.log(`  ${name}.mjs: ${stats.bundles[name].sizeKB} KB (${outputFile.exports.length} exports)`);
   }
+
+  stampBuildId(Object.keys(entryPoints));
 
   // The unified dist/hooks.mjs bundle was removed with src/index.ts (dead-hook
   // triage 2026-07-15): the runtime loads only the split bundles via

@@ -1,5 +1,6 @@
 /**
- * pretool hooks entry point
+ * pretool hooks entry point. The review-pr skill's gate (skill/review-post-gate) has its
+ * own bundle, src/entries/skill.ts, so this one stays under the 256 KiB per-file line.
  */
 
 import { guards } from '../pretool/guards.js';
@@ -7,7 +8,6 @@ import { elicitationGuard } from '../elicitation/elicitation-guard.js';
 import { outputElicitationBlock } from '../lib/common.js';
 import { NOOP_CTX } from '../lib/context.js';
 import type { HookContext, HookInput, HookResult } from '../types.js';
-import { reviewPostGate } from '../skill/review-post-gate.js';
 import type { HookFn } from '../types.js';
 
 /** An elicitation guard that throws declines the form: it could not decide. */
@@ -22,7 +22,6 @@ function elicitationGuardFailClosed(input: HookInput, ctx: HookContext = NOOP_CT
 export const hooks: Record<string, HookFn> = {
   'pretool/guards': guards,
   'elicitation/elicitation-guard': elicitationGuardFailClosed,
-  'skill/review-post-gate': reviewPostGate,
 };
 
 export function getHook(name: string): HookFn | undefined {

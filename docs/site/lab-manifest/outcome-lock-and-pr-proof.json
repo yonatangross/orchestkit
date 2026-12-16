@@ -1,0 +1,8 @@
+{
+  "slug": "outcome-lock-and-pr-proof",
+  "source": "docs/fix--masking-recorder-r3/outcome-lock-and-pr-proof.html",
+  "title": "Outcome recorder: a lock owned by a process, and a PR ref outside remotes",
+  "description": "Replay two outcomes lock races before and after the lock judged only by its owner process, and see which create-pr evidence lets a grade pass now that the PR ref must come from refs/pull through a glob refspec.",
+  "tags": ["fix", "analytics"],
+  "date": "2026-12-16"
+}
