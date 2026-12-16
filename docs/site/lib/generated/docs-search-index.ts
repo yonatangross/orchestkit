@@ -388,7 +388,7 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
   {
     "url": "/docs/memory/overview",
     "title": "Memory Architecture",
-    "description": "OrchestKit stores your decisions once as native Claude Code memory files and brings them back in later sessions. See the two layers, the read and write paths and the health check."
+    "description": "OrchestKit keeps your decisions in native Claude Code memory files and recalls them later. See the two layers, the read and write paths and the health check."
   },
   {
     "url": "/docs/reference/agents/backend-system-architect",
