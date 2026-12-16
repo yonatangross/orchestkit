@@ -1,0 +1,8 @@
+{
+  "slug": "labs-pins-1215",
+  "source": "docs/chore--labs-pins-1215/labs-pins-1215.html",
+  "title": "Agent Browser pin update",
+  "description": "Compare the previous and new Agent Browser pins for browser-tools and expect, and check which release was last exercised.",
+  "tags": ["agent-browser", "skills", "dependencies"],
+  "date": "2026-12-15"
+}
