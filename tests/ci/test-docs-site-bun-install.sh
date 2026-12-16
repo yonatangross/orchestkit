@@ -121,7 +121,26 @@ if not any(r.get("groupName") and sorted(r.get("matchUpdateTypes", [])) == ["min
 # 8. The manifest and the lock agree. Bun records each workspace's declared ranges and the
 # overrides in bun.lock, so a stale lock shows as a difference here without a registry call.
 def lock_json(text):
-    return json.loads(re.sub(r",(\s*[}\]])", r"\1", text))
+    # Keep quoted strings intact. Let json.loads validate the remaining tokens.
+    token = re.compile(r'"(?:[^"\\]|\\.)*"|//[^\r\n]*|/\*[\s\S]*?\*/|[ \t\r\n]+|[\w.+-]+|.')
+    tokens = []
+    for match in token.finditer(text):
+        value = match.group()
+        if value.startswith(("//", "/*")) or value[0] in " \t\r\n":
+            continue
+        if value in ("}", "]") and len(tokens) >= 2 and tokens[-1] == ",":
+            if tokens[-2] not in ("{", "[", ":", ","):
+                tokens.pop()
+        tokens.append(value)
+    return json.loads(" ".join(tokens))
+
+def normalize_override(value):
+    if isinstance(value, dict):
+        if value.keys() == {"."}:
+            return normalize_override(value["."])
+        return {key: normalize_override(child) for key, child in value.items()}
+    return value
+
 if os.path.exists(os.path.join(root, "docs/site/package.json")) and os.path.exists(os.path.join(root, "docs/site/bun.lock")):
     pkg = json.loads(read("docs/site/package.json"))
     lock = lock_json(read("docs/site/bun.lock"))
@@ -131,11 +150,10 @@ if os.path.exists(os.path.join(root, "docs/site/package.json")) and os.path.exis
         for name in sorted(set(want) | set(have)):
             if want.get(name) != have.get(name):
                 bad.append(f"docs/site/bun.lock is out of step with package.json: {section} {name} is {want.get(name)!r} in package.json and {have.get(name)!r} in the lock (run bun install in docs/site with the registry token and commit the lock)")
-    flat = {k: (v.get(".") if isinstance(v, dict) else v) for k, v in lock.get("overrides", {}).items()}
-    want_o = pkg.get("overrides", {})
-    for name in sorted(set(want_o) | set(flat)):
-        if want_o.get(name) != flat.get(name):
-            bad.append(f"docs/site/bun.lock is out of step with package.json: override {name} is {want_o.get(name)!r} in package.json and {flat.get(name)!r} in the lock")
+    want_o, have_o = pkg.get("overrides", {}), lock.get("overrides", {})
+    for name in sorted(set(want_o) | set(have_o)):
+        if name not in want_o or name not in have_o or normalize_override(want_o[name]) != normalize_override(have_o[name]):
+            bad.append(f"docs/site/bun.lock is out of step with package.json: override {name} is {want_o.get(name)!r} in package.json and {have_o.get(name)!r} in the lock")
 
 for b in bad:
     print("  -", b)
@@ -143,9 +161,15 @@ sys.exit(1 if bad else 0)
 PY
 
 FAILED=0
-check() {  # <label> <want: pass|fail> <root>
+check() {  # <label> <want: pass|fail> <root> [expected diagnostic]
     if python3 "$TMP/check.py" "$3" > "$TMP/out" 2>&1; then got=pass; else got=fail; fi
-    if [[ "$got" == "$2" ]]; then echo "  PASS: $1"; else echo "  FAIL: $1 (wanted $2, got $got)"; cat "$TMP/out"; FAILED=1; fi
+    if [[ "$got" == "$2" ]] && { [[ -z "${4:-}" ]] || grep -Fq -- "$4" "$TMP/out"; }; then
+        echo "  PASS: $1"
+    else
+        echo "  FAIL: $1 (wanted $2 ${4:-}, got $got)"
+        cat "$TMP/out"
+        FAILED=1
+    fi
 }
 
 echo "=== docs/site installs with Bun ==="
@@ -191,11 +215,48 @@ PY
     d="$(copy bunx)"; sed -i.bak 's/^  export ORK_BUN=bun$/  export ORK_BUN="bun x bun@1.4.5"/' "$d/docs/site/scripts/vercel-install.sh"
     check "a Vercel install back on bun x is rejected" fail "$d"
 
-    d="$(copy stalerange)"; sed -i.bak 's/"lucide-react": "^[0-9.]*"/"lucide-react": "^0.1.0"/' "$d/docs/site/package.json"
-    check "a package.json range the lock does not carry is rejected" fail "$d"
+    d="$(copy jsonc)"
+    cat > "$d/docs/site/package.json" <<'JSON'
+{"overrides":{"fixture":{"." : ",]///*", "child":"1"}, "wrapped":{".":"2"}}}
+JSON
+    cat > "$d/docs/site/bun.lock" <<'JSONC'
+{
+  // Comment delimiters and trailing comma patterns can occur inside strings.
+  "overrides": {
+    "fixture": {".": ",]///*", "child": "1", /* trailing comma */ },
+    "wrapped": "2",
+  },
+}
+JSONC
+    check "JSONC preserves quoted values and matching nested overrides" pass "$d"
 
-    d="$(copy staleoverride)"; sed -i.bak 's/"terser": "^[0-9.]*"/"terser": "^9.9.9"/' "$d/docs/site/package.json"
-    check "a package.json override the lock does not carry is rejected" fail "$d"
+    d="$(copy childselector)"
+    printf '%s\n' '{"overrides":{"fixture":"1"}}' > "$d/docs/site/package.json"
+    printf '%s\n' '{"overrides":{"fixture":{".":"1","child":"2"}}}' > "$d/docs/site/bun.lock"
+    check "a child selector only in the lock is rejected" fail "$d" \
+        "out of step with package.json: override fixture is"
+
+    mutate_manifest() {
+        python3 - "$1/docs/site/package.json" "$2" "$3" <<'PY'
+import json, sys
+from pathlib import Path
+path = Path(sys.argv[1])
+section, name = sys.argv[2:]
+manifest = json.loads(path.read_text())
+old = manifest[section][name]
+manifest[section][name] = "0.0.1" if old == "0.0.0" else "0.0.0"
+path.write_text(json.dumps(manifest))
+PY
+    }
+    d="$(copy stalerange)"
+    mutate_manifest "$d" dependencies lucide-react
+    check "a package.json range the lock does not carry is rejected" fail "$d" \
+        "out of step with package.json: dependencies lucide-react is"
+
+    d="$(copy staleoverride)"
+    mutate_manifest "$d" overrides terser
+    check "a package.json override the lock does not carry is rejected" fail "$d" \
+        "out of step with package.json: override terser is"
 
     d="$(copy renovate)"; python3 - "$d/renovate.json" <<'PY'
 import json, sys
