@@ -123,34 +123,94 @@ test_empty_repo_hooks_run() {
     fi
 }
 
+# Count direct <dir>/<skill>/SKILL.md files only. Nested reference files that
+# happen to be named SKILL.md do not count as skills.
+count_skill_files() {
+    local dir="$1"
+    find "$dir" -mindepth 2 -maxdepth 2 -type f -name SKILL.md 2>/dev/null | wc -l | tr -d ' '
+}
+
+# Read the approved skill count from <root>/manifests/ork.json. The manifest
+# description starts with "N skills, ..." (stamped by scripts/stamp-counts.sh).
+# Prints the number, or nothing when it cannot be read.
+expected_skill_count() {
+    local root="$1"
+    jq -r '(.description // "") | capture("^(?<n>[0-9]+) skills") | .n' \
+        "$root/manifests/ork.json" 2>/dev/null
+}
+
+# Require the exact approved count in BOTH src/skills and plugins/ork/skills.
+# Returns 0 on success; on failure prints the reason and returns 1.
+check_skill_counts() {
+    local root="$1"
+    local expected
+    expected=$(expected_skill_count "$root")
+    if [[ -z "$expected" ]]; then
+        echo "Could not read the skill count from manifests/ork.json"
+        return 1
+    fi
+
+    local dir found rc=0
+    for dir in "$root/src/skills" "$root/plugins/ork/skills"; do
+        if [[ ! -d "$dir" ]]; then
+            echo "Missing skills directory: ${dir#"$root"/}"
+            rc=1
+            continue
+        fi
+        found=$(count_skill_files "$dir")
+        if [[ "$found" -ne "$expected" ]]; then
+            echo "Expected exactly $expected skills in ${dir#"$root"/} (manifests/ork.json), found $found"
+            rc=1
+        fi
+    done
+    return $rc
+}
+
 test_empty_repo_skills_discoverable() {
     test_start "skills discoverable from plugin root"
 
-    # The approved count lives in manifests/ork.json ("N skills, ..."), stamped
-    # by scripts/stamp-counts.sh. Require that exact number, so a build that
-    # drops skills fails instead of passing a loose floor.
-    local expected
-    expected=$(sed -n 's/.*"description": *"\([0-9][0-9]*\) skills.*/\1/p' "$PLUGIN_ROOT/manifests/ork.json" | head -1)
-    if [[ -z "$expected" ]]; then
-        test_fail "Could not read the skill count from manifests/ork.json"
+    local reason
+    if reason=$(check_skill_counts "$PLUGIN_ROOT"); then
+        test_pass
+    else
+        test_fail "$reason"
+    fi
+}
+
+# Regression: a skill missing from the package must fail the count check even
+# when src/skills still matches. Builds a temp copy, drops one packaged skill.
+test_skill_count_catches_missing_packaged_skill() {
+    test_start "skill count fails when a packaged skill is missing"
+
+    local root="$TEST_TEMP_DIR/skill-count-fixture"
+    mkdir -p "$root/manifests" "$root/src/skills" "$root/plugins/ork/skills"
+    cp "$PLUGIN_ROOT/manifests/ork.json" "$root/manifests/ork.json"
+
+    local skill name
+    for skill in "$PLUGIN_ROOT"/src/skills/*/SKILL.md; do
+        name=$(basename "$(dirname "$skill")")
+        mkdir -p "$root/src/skills/$name" "$root/plugins/ork/skills/$name"
+        cp "$skill" "$root/src/skills/$name/SKILL.md"
+        cp "$skill" "$root/plugins/ork/skills/$name/SKILL.md"
+    done
+
+    # Sanity: the untouched copy passes, so the failure below is the removal.
+    if ! check_skill_counts "$root" >/dev/null; then
+        test_fail "Fixture copy should pass before a skill is removed"
         return
     fi
 
-    # Check skills exist in plugin (check multiple locations: src/, plugins/ork/, or flat)
-    local skill_count=0
-    for path in "$PLUGIN_ROOT/src/skills" "$PLUGIN_ROOT/plugins/ork/skills" "$PLUGIN_ROOT/skills"; do
-        if [[ -d "$path" ]]; then
-            skill_count=$(find "$path" -name "SKILL.md" 2>/dev/null | wc -l | tr -d ' ')
-            if [[ "$skill_count" -eq "$expected" ]]; then
-                break
-            fi
-        fi
-    done
+    local victim
+    victim=$(basename "$(dirname "$(ls "$root"/plugins/ork/skills/*/SKILL.md | head -1)")")
+    rm -f "$root/plugins/ork/skills/$victim/SKILL.md"
 
-    if [[ "$skill_count" -eq "$expected" ]]; then
+    local reason
+    if reason=$(check_skill_counts "$root"); then
+        test_fail "Removing packaged skill '$victim' should fail the count check"
+    elif [[ "$reason" == *"plugins/ork/skills"* ]]; then
         test_pass
     else
-        test_fail "Expected exactly $expected skills (manifests/ork.json), found $skill_count"
+        test_fail "Failed for the wrong reason: $reason"
     fi
 }
 
@@ -265,7 +325,7 @@ test_python_repo_hooks() {
     repo_dir=$(create_test_repo "fastapi-repo")
 
     # Create Python structure
-    mkdir -p "$repo_dir/backend/app/api"
+    mkdir -p "$repo_dir/backend/app/api" "$repo_dir/backend/tests"
     echo 'from fastapi import FastAPI' > "$repo_dir/backend/app/main.py"
     echo 'def test_example(): pass' > "$repo_dir/backend/tests/test_main.py"
     echo '[project]
@@ -480,6 +540,7 @@ echo "▶ Empty Repo Installation"
 echo "────────────────────────────────────────"
 test_empty_repo_hooks_run
 test_empty_repo_skills_discoverable
+test_skill_count_catches_missing_packaged_skill
 test_empty_repo_agents_available
 test_empty_repo_permission_hooks
 
