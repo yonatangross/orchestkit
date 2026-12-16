@@ -23,8 +23,8 @@
 //   - The agent's own account of the run is never an input.
 import { execFileSync } from "node:child_process";
 import { createHash, randomUUID } from "node:crypto";
-import { appendFileSync, chmodSync, closeSync, constants, existsSync, fstatSync, linkSync, mkdirSync, openSync, readFileSync, readSync, realpathSync, renameSync, statSync, unlinkSync, writeFileSync, writeSync } from "node:fs";
-import { homedir } from "node:os";
+import { appendFileSync, chmodSync, closeSync, constants, existsSync, fstatSync, linkSync, mkdirSync, openSync, readdirSync, readFileSync, readlinkSync, readSync, realpathSync, renameSync, statSync, unlinkSync, writeFileSync, writeSync } from "node:fs";
+import { homedir, hostname } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -310,8 +310,11 @@ function gradeReview(verdictPath, diffPath, started) {
 // github.com repository (https or ssh form) and a remote-tracking ref of that remote pointing at the head. A
 // checkout with no such remote, or a head that was never pushed, cannot show that a PR exists.
 // The PR itself must be evidenced too (#5699): GitHub serves `refs/pull/<number>/head` only for a PR that exists, so
-// the caller fetches that fully qualified ref into a namespace of its own, outside refs/remotes:
-//   git fetch <remote> +refs/pull/<number>/head:refs/ork-pr/<remote>/<number>/head
+// the caller fetches that ref into a namespace of its own, outside refs/remotes, with a GLOB refspec:
+//   git fetch <remote> '+refs/pull/<number>/head*:refs/ork-pr/<remote>/<number>/head*'
+// A source without a glob is expanded like a short name: when refs/pull/<number>/head is absent git falls back to
+// refs/tags/refs/pull/<number>/head and refs/heads/refs/pull/<number>/head, so a tag or branch with that name would
+// land here. A glob source matches the literal ref only; with no PR it fetches nothing.
 // and the recorder requires refs/ork-pr/<remote>/<number>/head, for a remote of the PR's repository, at the head.
 // A plain fetch never writes there: a default refspec maps branches into refs/remotes, so a branch that happens to
 // be named `pull/<number>/head` lands in refs/remotes and is not evidence. Without the ref the grade stays unknown.
@@ -548,14 +551,19 @@ function usage(message) {
 // and append after another process withdrew and deleted the rows. Node has no flock, so the lock is a file whose
 // liveness is its owner PROCESS, never its age (#5699):
 //
-// - Taking it: the record (`<pid>:<random token>:<start nonce>`) is written to a private temp file first, and the
-//   temp file is hard-linked to outcomes.lock. link() fails if the path exists, so the lock path never exists
-//   without its owner's full record: there is no empty or half-written lock for anyone to judge.
-// - Judging it: a lock is stale only when its owner is provably gone: `process.kill(pid, 0)` finds no such process,
-//   or (Linux) the pid now belongs to another process, seen by the boot id and the process start time recorded with
-//   it. Elsewhere a reused pid keeps a dead owner's lock held: it fails closed, it never steals. A lock with no
-//   readable owner (no pid, empty, a directory, the bare pid of an older release whose process is alive) is never
-//   broken; the command fails after the wait and nothing is changed.
+// - Taking it: the record (`<pid>:<random token>:<start nonce>:<host>:<pid namespace>`) is written to a private temp
+//   file first, and the temp file is hard-linked to outcomes.lock. link() fails if the path exists, so the lock path
+//   never exists without its owner's full record. On a filesystem without hard links (EPERM, ENOTSUP, EOPNOTSUPP,
+//   EXDEV, ENOSYS, EMLINK) the lock is created with O_EXCL and the record written into it; a reader can then see it
+//   empty or half written, and such a lock is never judged dead (below), so the fallback cannot be robbed.
+// - Judging it: a lock is stale only when its owner is provably gone: the record is complete, it was written on this
+//   host and in this pid namespace, and `process.kill(pid, 0)` finds no such process, or (Linux) the pid now belongs
+//   to another process, seen by the boot id and the process start time recorded with it. Elsewhere a reused pid keeps
+//   a dead owner's lock held: it fails closed, it never steals. A pid from another host (a shared or network home) or
+//   another pid namespace (a container) says nothing about a process here, so that lock is held. A lock with no
+//   complete owner record (no pid, empty, half written, a directory, the bare pid of an older release whose process
+//   is alive) is never broken; the command fails after the wait and nothing is changed. The two formats older
+//   releases wrote (`<pid>\n`, `<pid>:<token>\n`) are judged by their pid alone, and only when the newline is there.
 // - Breaking it: only the holder of a breaker named after the stale record's own bytes may remove that lock, and
 //   only after the path still holds the same file (device and inode) with the same record. Records carry a random
 //   token, so a breaker can never match a later lock, and while it is held nobody else may remove the stale lock;
@@ -590,17 +598,34 @@ function startNonce(pid) {
     return null;
   }
 }
-const ownRecord = () => `${process.pid}:${randomUUID()}:${startNonce(process.pid) ?? "-"}\n`;
+// The host, as a hash so the record holds no name and no `:`; and on Linux the pid namespace inode, so a pid seen
+// from inside a container is never judged against the host's process table (or the other way round).
+const hostTag = () => createHash("sha256").update(hostname()).digest("hex").slice(0, 16);
+function pidNamespace() {
+  if (process.platform !== "linux") return "-";
+  try {
+    const found = /^pid:\[(\d+)\]$/.exec(readlinkSync("/proc/self/ns/pid"));
+    return found ? found[1] : "-";
+  } catch {
+    return "-";
+  }
+}
+const ownRecord = () => `${process.pid}:${randomUUID()}:${startNonce(process.pid) ?? "-"}:${hostTag()}:${pidNamespace()}\n`;
+const UUID_SRC = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
+const FULL_RECORD = new RegExp(`^([1-9]\\d*):${UUID_SRC}:(-|[0-9a-f-]{36}\\.\\d+):([0-9a-f]{16}):(-|\\d+)\\n$`);
+const LEGACY_RECORD = new RegExp(`^([1-9]\\d*)(?::${UUID_SRC})?\\n$`);
 // "dead" only when the owner is provably gone; anything else is "held".
 function ownerState(content) {
-  const [pidText, , nonce] = content.replace(/\n$/, "").split(":");
-  if (!/^[1-9]\d*$/.test(pidText ?? "")) return "held";
-  const pid = Number(pidText);
+  const full = FULL_RECORD.exec(content);
+  const legacy = full ? null : LEGACY_RECORD.exec(content);
+  if (!full && !legacy) return "held";
+  const pid = Number((full ?? legacy)[1]);
   if (!Number.isSafeInteger(pid)) return "held";
+  if (full && (full[3] !== hostTag() || full[4] !== pidNamespace())) return "held";
   if (!pidAlive(pid)) return "dead";
-  if (nonce && nonce !== "-") {
+  if (full && full[2] !== "-") {
     const now = startNonce(pid);
-    if (now !== null && now !== nonce) return "dead";
+    if (now !== null && now !== full[2]) return "dead";
   }
   return "held";
 }
@@ -657,14 +682,44 @@ function drop(temp) {
     // already gone
   }
 }
-// link() never replaces an existing path: true when `staged` is now at `path`, false when someone else is there.
+// Filesystems that cannot hard-link (some network, FUSE and FAT-style mounts) answer with one of these.
+const NO_HARD_LINKS = new Set(["EPERM", "ENOTSUP", "EOPNOTSUPP", "EXDEV", "ENOSYS", "EMLINK"]);
+const cannotLock = () => new Error("outcomes.lock could not be created in the analytics directory; nothing was changed");
+// Neither form ever replaces an existing path. Returns the identity of the file now at `path` (this process's own),
+// or null when someone else is there.
 function linkInto(staged, path) {
   try {
     linkSync(staged.temp, path);
-    return true;
+    return staged.held;
   } catch (error) {
-    if (error.code === "EEXIST") return false;
-    throw error;
+    if (error.code === "EEXIST") return null;
+    if (!NO_HARD_LINKS.has(error.code)) throw cannotLock();
+  }
+  // No hard links here: create the path exclusively and write the record into it. Until the write lands a reader
+  // sees an empty or partial record, which is never judged dead.
+  let fd;
+  try {
+    fd = openSync(path, constants.O_WRONLY | constants.O_CREAT | constants.O_EXCL | (constants.O_NOFOLLOW ?? 0), 0o600);
+  } catch (error) {
+    if (error.code === "EEXIST") return null;
+    throw cannotLock();
+  }
+  try {
+    writeSync(fd, staged.held.content);
+    const stat = fstatSync(fd, { bigint: true });
+    return { content: staged.held.content, dev: stat.dev, ino: stat.ino };
+  } catch {
+    // Leave nothing half written behind under our name: remove the file we created, then fail.
+    closeSync(fd);
+    fd = -1;
+    try {
+      unlinkSync(path);
+    } catch {
+      // gone already
+    }
+    throw cannotLock();
+  } finally {
+    if (fd >= 0) closeSync(fd);
   }
 }
 const breakerOf = (path, content) => `${path}.break-${createHash("sha256").update(content).digest("hex").slice(0, 32)}`;
@@ -674,7 +729,8 @@ function breakStale(path, held, probe, depth = 0) {
   const breaker = breakerOf(path, held.content);
   const staged = stage(breaker, ownRecord());
   try {
-    if (!linkInto(staged, breaker)) {
+    const mine = linkInto(staged, breaker);
+    if (!mine) {
       const other = readHeld(breaker);
       if (depth < 4 && other !== null && other.content !== null && ownerState(other.content) === "dead") breakStale(breaker, other, undefined, depth + 1);
       return;
@@ -683,10 +739,25 @@ function breakStale(path, held, probe, depth = 0) {
       if (depth === 0) probe?.beforeBreak?.();
       removeIfSame(path, held);
     } finally {
-      removeIfSame(breaker, staged.held);
+      removeIfSame(breaker, mine);
     }
   } finally {
     drop(staged.temp);
+  }
+}
+// Breakers left by a crashed waiter (`outcomes.lock.break-*`, the breakers of breakers included) are removed once
+// the lock is held, each only when its owner is provably dead, and through the same serialized break.
+function sweepBreakers(dir) {
+  let names = [];
+  try {
+    names = readdirSync(dir).filter((name) => /^outcomes\.lock(\.break-[0-9a-f]{32})+$/.test(name));
+  } catch {
+    return;
+  }
+  for (const name of names) {
+    const path = join(dir, name);
+    const held = readHeld(path);
+    if (held !== null && held.content !== null && ownerState(held.content) === "dead") breakStale(path, held, undefined, 1);
   }
 }
 const pause = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
@@ -696,9 +767,10 @@ export function withLock(dir, fn, probe) {
   const deadline = performance.now() + waitMs;
   const busy = () => new Error(`another outcomes command holds outcomes.lock; nothing was changed (if no outcomes command is running, remove ${lock})`);
   const staged = stage(lock, ownRecord());
+  let mine = null;
   try {
     probe?.beforeLink?.();
-    while (!linkInto(staged, lock)) {
+    while (!(mine = linkInto(staged, lock))) {
       const held = readHeld(lock);
       if (held === null && performance.now() <= deadline) continue; // released between the link and the read: try again
       if (held === null) throw busy();
@@ -715,9 +787,10 @@ export function withLock(dir, fn, probe) {
     drop(staged.temp);
   }
   try {
+    sweepBreakers(dir);
     return fn();
   } finally {
-    removeIfSame(lock, staged.held);
+    removeIfSame(lock, mine);
   }
 }
 

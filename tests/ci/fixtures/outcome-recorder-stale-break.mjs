@@ -13,7 +13,8 @@
 // outcomes.lock* file left behind. Not part of the shipped plugin.
 import { spawn, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { appendFileSync, existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, readdirSync, readFileSync, readlinkSync, writeFileSync } from "node:fs";
+import { hostname } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -39,11 +40,22 @@ if (mode === "waiter") {
 }
 
 const deadPid = () => spawnSync(process.execPath, ["-e", "process.stdout.write(String(process.pid))"], { encoding: "utf8" }).stdout.trim();
+// A complete owner record as this release writes it (pid, token, start nonce, host tag, pid namespace): only a
+// complete record written on this host and in this pid namespace may be judged dead.
+const hostTag = createHash("sha256").update(hostname()).digest("hex").slice(0, 16);
+const pidNs = (() => {
+  try {
+    return process.platform === "linux" ? /^pid:\[(\d+)\]$/.exec(readlinkSync("/proc/self/ns/pid"))?.[1] ?? "-" : "-";
+  } catch {
+    return "-";
+  }
+})();
+const record = (pid, token) => `${pid}:${token}:-:${hostTag}:${pidNs}\n`;
 const breakerOf = (path, content) => `${path}.break-${createHash("sha256").update(content).digest("hex").slice(0, 32)}`;
 
 if (mode === "drive") {
   const lock = join(dir, "outcomes.lock");
-  const stale = () => writeFileSync(lock, `${deadPid()}:00000000-0000-4000-8000-000000000000:-\n`);
+  const stale = () => writeFileSync(lock, record(deadPid(), "00000000-0000-4000-8000-000000000000"));
   const waiters = [];
   switch (arg) {
     case "judge-pause":
@@ -59,7 +71,7 @@ if (mode === "drive") {
       break;
     case "dead-breaker": {
       stale();
-      writeFileSync(breakerOf(lock, readFileSync(lock, "utf8")), `${deadPid()}:00000000-0000-4000-8000-000000000001:-\n`);
+      writeFileSync(breakerOf(lock, readFileSync(lock, "utf8")), record(deadPid(), "00000000-0000-4000-8000-000000000001"));
       waiters.push(["only", { hold: 100 }, 0]);
       break;
     }
