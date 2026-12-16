@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Which guard stops it?</title>
+<style>
+body{margin:0;background:#101820;color:#f3f5ed;font:17px/1.55 system-ui}
+main{max-width:42rem;margin:auto;padding:10vh 6vw}
+small{color:#93ddca;letter-spacing:.12em}h1{font-size:clamp(1.8rem,5vw,2.6rem);line-height:1.15}
+select,pre{box-sizing:border-box;width:100%;padding:1rem;border-radius:.45rem}
+select{background:#203242;color:inherit;font:inherit;border:1px solid #7094a8}
+pre{background:#081119;color:#a8ebce;font:1.05rem/1.7 monospace;overflow:auto;white-space:pre-wrap}
+.row{display:grid;grid-template-columns:7rem 1fr;gap:.4rem 1rem;margin:1rem 0}
+.k{color:#93ddca}.stop{color:#ffb4a8}.pass{color:#a8ebce}
+</style>
+</head>
+<body>
+<main>
+<small>ORCHESTKIT / SHELL GUARDS / #5688</small>
+<h1>Which guard stops it?</h1>
+<p>Pick a shell shape. The verdicts were measured through the real hook runner, headless, before and after this change. Nothing here runs a command.</p>
+<label for="shape">Shape</label>
+<select id="shape"></select>
+<section aria-live="polite">
+<pre id="command"></pre>
+<div class="row"><span class="k">guard</span><span id="guard"></span><span class="k">before</span><span id="before"></span><span class="k">after</span><span id="after"></span></div>
+<p id="note"></p>
+</section>
+</main>
+<script>
+const shapes = [
+  ['a -c script prints a secret', "bash -eo pipefail -c 'echo $GITHUB_TOKEN'", 'secret', 'allow', 'deny', 'The secret guard now walks the shell tree, so it reads the script that bash -c runs.'],
+  ['eval prints a secret', "eval 'echo $GITHUB_TOKEN'", 'secret', 'allow', 'deny', 'eval text is read the same way as a -c script.'],
+  ['a -c script hashes a secret', "bash -c 'echo $GITHUB_TOKEN' | sha256sum", 'secret', 'allow', 'allow', 'The output goes into sha256sum, not the screen. The walk says where each output goes.'],
+  ['a line the tree refuses, then a -c script', "[[ $f == *.ts ]]; bash -c 'echo $GITHUB_TOKEN'", 'secret', 'allow', 'ask', 'The shell tree refuses the [[ ]] glob. Each part of the line is now walked on its own, and a secret printed in text the tree could not read asks.'],
+  ['an unread script written to a file', 'bash -c "[[ $f == *.ts ]] && echo $GITHUB_TOKEN" > out', 'secret', 'allow', 'allow', 'The script cannot be read, but its output goes to a file, not the screen, so there is nothing to ask about.'],
+  ['a heredoc on a subshell piped to bash', "(cat) <<'EOF' | bash\nterraform apply\nEOF", 'deferral', 'allow', 'defer', 'The subshell hands its heredoc to cat, and cat feeds bash. Headless deferral now follows it.'],
+  ['a heredoc on a subshell that runs bash', "(bash) <<EOF\nterraform apply\nEOF", 'deferral', 'allow', 'defer', 'The heredoc belongs to the subshell, and bash inside reads it.'],
+  ['a here-string on a brace group', "{ bash; } <<< 'terraform apply'", 'deferral', 'allow', 'defer', 'Same rule for a brace group and a here-string.'],
+  ['a pipeline into bash -n', "cat <<'EOF' | bash -n\nterraform apply\nEOF", 'deferral', 'defer', 'allow', 'bash -n reads the script and runs none of it, so nothing is held.'],
+  ['bash -n -i', "cat <<'EOF' | bash -n -i\nterraform apply\nEOF", 'deferral', 'defer', 'defer', 'An interactive shell ignores -n, so this one is still held.'],
+  ['a commit message naming a command', "git commit -m 'run `terraform apply` later'", 'deferral', 'defer', 'defer', 'Still held although safe: backticks inside single quotes are over-read. Listed under Known limits.']
+];
+const select = document.getElementById('shape');
+for (const [name] of shapes) select.add(new Option(name));
+const verdict = (id, value) => {
+  const el = document.getElementById(id);
+  el.textContent = value;
+  el.className = value === 'allow' ? 'pass' : 'stop';
+};
+function show() {
+  const [, command, guard, before, after, note] = shapes[select.selectedIndex];
+  document.getElementById('command').textContent = command;
+  document.getElementById('guard').textContent = guard;
+  verdict('before', before);
+  verdict('after', after);
+  document.getElementById('note').textContent = note;
+}
+select.addEventListener('change', show);
+show();
+</script>
+</body>
+</html>

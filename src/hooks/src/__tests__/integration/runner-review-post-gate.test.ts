@@ -467,4 +467,16 @@ describe('review-post-gate through the real runner', { timeout: 280_000 }, () =>
     expect(v.exit).toBe(0);
     expect(v.decision).toBe('deny');
   });
+
+  it('fails closed on a payload that holds no call: a block from the runner, not a pass (#5686, mutant G20)', async () => {
+    const call = { hook_event_name: 'PreToolUse', session_id: 's', cwd: ROOT, tool_input: { command: 'gh pr review 1 --approve' } };
+    const unread = /could not read its input/;
+    await expectVerdicts([
+      { name: 'an empty object', call: { rawStdin: '{}' }, deny: true, reason: unread },
+      { name: 'an empty array', call: { rawStdin: '[]' }, deny: true, reason: unread },
+      { name: 'only spaces', call: { rawStdin: ' \n ' }, deny: true, reason: unread },
+      { name: 'no tool name', call: { rawStdin: JSON.stringify(call) }, deny: true, reason: unread },
+      { name: 'a blank tool name', call: { rawStdin: JSON.stringify({ ...call, tool_name: ' ' }) }, deny: true, reason: unread },
+    ]);
+  });
 });
