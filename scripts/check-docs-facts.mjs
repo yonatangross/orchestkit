@@ -44,7 +44,7 @@ import { readFileSync, readdirSync, existsSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { IGNORE_WITH_REASON, expectedFrom, literalsInText, liveFiles, staleClaimsInText, starterSizeOf } from './lib/count-literals.mjs';
+import { MAX_BYTES, expectedFrom, hasIgnoreReason, literalsInText, scanTree, staleClaimsInText, starterSizeOf } from './lib/count-literals.mjs';
 import { generatedBlock } from './stamp-whats-new.mjs';
 
 const require = createRequire(import.meta.url);
@@ -281,7 +281,7 @@ for (const rel of [
   ...handWritten,
 ]) {
   read(rel).split('\n').forEach((line, i) => {
-    if (!IGNORE_WITH_REASON.test(line)) checkStarter(rel, line, i + 1);
+    if (!hasIgnoreReason(line)) checkStarter(rel, line, i + 1);
   });
 }
 
@@ -300,7 +300,7 @@ if (existsSync(path.join(ROOT, 'README.md'))) {
   ];
   const wrapperClaim = [/(?<![\d.])\b(\d+)\s+(?:generated )?(?:command )?wrappers?\b/gi, wrappers];
   read('README.md').split('\n').forEach((line, i) => {
-    if (inWhatsNew('README.md', i + 1) || IGNORE_WITH_REASON.test(line)) return;
+    if (inWhatsNew('README.md', i + 1) || hasIgnoreReason(line)) return;
     checkStarter('README.md', line, i + 1);
     // Cursor occupies the third column of the host comparison table.
     const cell = line.match(/^\| (?:Rules|Commands) \|[^|]*\|([^|]*)\|/i)?.[1];
@@ -335,7 +335,7 @@ const TRIPLE = /(\d+)\s+skills?,\s*(\d+)\s+agents?(?:,\s*(?:and\s+)?(\d+)\s+hook
 for (const rel of [...handWritten, 'README.md']) {
   if (!existsSync(path.join(ROOT, rel))) continue;
   read(rel).split('\n').forEach((line, i) => {
-    if (/docs-facts-ignore:\s*\S/.test(line) || inWhatsNew(rel, i + 1)) return;
+    if (hasIgnoreReason(line) || inWhatsNew(rel, i + 1)) return;
     for (const pat of FLOOR_PATTERNS) {
       for (const m of line.matchAll(pat)) {
         if (m[1] !== facts.cc.floor) fail(`${rel}:${i + 1}: states CC version ${m[1]}; the supported floor is ${facts.cc.floor} (<MinCC />)`);
@@ -407,15 +407,25 @@ if (existsSync(path.join(ROOT, MEMORY_PAGE))) {
 
 // ── 8. Stale catalog totals on every live surface (#5827) ─────────────────────
 const expected = expectedFrom(flat, starterSizeOf(ROOT));
-const liveList = liveFiles(ROOT);
+const scan = scanTree(ROOT);
+const liveList = scan.files;
 if (liveList.length === 0) fail('no live files found to scan; refusing to report a clean scan of nothing');
+for (const { rel, size } of scan.oversized) {
+  fail(`${rel}: ${size} bytes, above the ${MAX_BYTES}-byte read limit of the stale-total scan. Split it, or add it to EXCLUDED in scripts/lib/count-literals.mjs with a reason`);
+}
 for (const rel of liveList) {
   for (const c of staleClaimsInText(read(rel), expected)) {
     if (inWhatsNew(rel, c.line)) continue;
+    if (c.kind === 'marker') {
+      fail(`${rel}:${c.line}:${c.col}: "${c.snippet}" is a docs-facts-ignore marker without a reason; write \`docs-facts-ignore: <two or more words on why>\``);
+      continue;
+    }
     const want =
       c.kind === 'starter'
         ? `the skills.sh starter ships ${c.want} skills (the -s flags of SKILLS_SH_STARTER in docs/site/lib/host-installs.ts)`
-        : `the tree has ${c.want} ${c.kind}s`;
+        : c.subset
+          ? `the text names the subset ${c.subset}, which is ${c.want}${c.total != null ? ` (the total is ${c.total})` : ''}`
+          : `the tree has ${c.want} ${c.kind}s in total, and the text names no subset (a qualifier from QUALIFIERS in scripts/lib/count-literals.mjs)`;
     fail(`${rel}:${c.line}:${c.col}: states "${c.snippet}", but ${want}. Render the fact (<Count k="..." />, a README marker) or reword; a dated sample or a third-party figure carries "docs-facts-ignore: <reason>"`);
   }
 }
@@ -427,5 +437,5 @@ if (errors.length) {
 }
 const left = Object.values(counts).reduce((a, b) => a + b, 0);
 console.log(
-  `check-docs-facts: OK (${scanned} governed files with 0 hand-typed counts; ${left} counts left on ${Object.keys(counts).length} unwired pages, held by ${BASELINE_REL}; floor ${facts.cc.floor}; ${liveList.length} live files scanned for stale totals)`,
+  `check-docs-facts: OK (${scanned} governed files with 0 hand-typed counts; ${left} counts left on ${Object.keys(counts).length} unwired pages, held by ${BASELINE_REL}; floor ${facts.cc.floor}; ${liveList.length} live files scanned for stale totals, ${scan.binary} binary by content)`,
 );

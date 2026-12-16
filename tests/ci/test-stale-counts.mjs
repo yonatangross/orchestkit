@@ -1,24 +1,33 @@
 #!/usr/bin/env node
 /**
- * The stale-count scan (#5827): check-docs-facts reads EVERY live surface, not an inclusion list.
+ * The stale-count scan (#5827): check-docs-facts reads EVERY tracked file, not an inclusion list.
  *
  * Before: only 14 GOVERNED pages and the docs content were read, so "36 agents" in a component,
  * a lib comment, a skill reference or a script outlived the 33-agent tree. This file pins:
- *   A. the detector, table-driven (stale totals, true subsets, qualified subsets, look-alikes);
- *   B. the gate end to end on a scratch copy: the clean copy passes, a stale count planted in
- *      files the old inclusion list never covered fails (and names the file), the same count
- *      inside an excluded path or under an ignore marker passes, a stale starter size fails;
+ *   A. the detector, table-driven: an unqualified claim is compared with the TOTAL; a subtotal
+ *      passes only when the text names the subset; hooks have no lower bound; inline formatting
+ *      does not hide a claim; an ignore marker needs a reason of two or more words;
+ *   B. the gate end to end on a scratch git copy of the tree: the clean copy passes; a stale count
+ *      planted in files the old inclusion list never covered fails (and names the file), in any
+ *      docs/<dir>/ that is not a known frozen path, in a file of any extension; a binary file is
+ *      skipped by content; an oversized text file is reported; a malformed marker is reported;
  *   C. the real tree passes (the clean-tree control CI relies on);
- *   D. the EXCLUDED list cannot rot: every entry carries a reason and still matches something.
+ *   D. the EXCLUDED list cannot rot: every entry has a reason and an example path that it, and
+ *      only it, excludes in a fixture; every plain path entry names a TRACKED path, so a clean
+ *      checkout agrees with a dev tree (a generated, uncommitted file is not "still there");
+ *   E. docs.yml runs the gate on every PR, outside the docs path filter, and the required build
+ *      check fails when it did not succeed.
+ * Review round 3 (Codex HOLD on 6025d467): each numbered finding has cases tagged [F1]..[F6].
  */
-import { spawnSync } from 'node:child_process';
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { execFileSync, spawnSync } from 'node:child_process';
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { EXCLUDED, expectedFrom, liveFiles, staleClaimsInText, starterSizeOf } from '../../scripts/lib/count-literals.mjs';
+import * as lib from '../../scripts/lib/count-literals.mjs';
 
+const { EXCLUDED, expectedFrom, liveFiles, staleClaimsInText, starterSizeOf } = lib;
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const require = createRequire(import.meta.url);
 const { computeFacts, flatFacts } = require(join(ROOT, 'scripts/lib/site-facts.js'));
@@ -28,10 +37,18 @@ const ok = (label) => { passed++; console.log(`PASS: ${label}`); };
 const bad = (label, detail = '') => { failed++; console.error(`FAIL: ${label}${detail ? `\n${detail}` : ''}`); };
 
 // ── A. Detector ──────────────────────────────────────────────────────────────
-// A fixed fake tree so the table does not move when the real catalog does.
-const FLAT = { skills: 67, 'skills.total': 67, 'skills.invocable': 37, agents: 33, 'agents.total': 33, 'mcpGrant.context7': 28, hooks: 129, 'hooks.total': 129, 'hooks.global': 119, commands: 37 };
+// A fixed fake tree so the table does not move when the real catalog does. Shaped like the real
+// one: 35 skills (28 invocable), 30 agents (18 sonnet, 25 grant context7, 19 only context7),
+// 9 hooks (8 global, 2 on PostToolUse), 28 commands.
+const FLAT = {
+  skills: 35, 'skills.total': 35, 'skills.invocable': 28,
+  agents: 30, 'agents.total': 30, 'agents.byModel.sonnet': 18, 'agents.byModel.opus': 4,
+  'mcpGrant.context7': 25, 'mcpOnly.context7': 19,
+  hooks: 9, 'hooks.total': 9, 'hooks.global': 8, 'hooks.byEvent.PostToolUse': 2, 'hooks.events': 7,
+  commands: 28,
+};
 const EXPECT = expectedFrom(FLAT, 8);
-// [label, text, want number of stale claims]
+// [label, text, want number of findings]
 const CASES = [
   ['stale agents total', 'OrchestKit ships 36 agents.', 1],
   ['stale hooks total', 'All 163 hooks are async.', 1],
@@ -44,24 +61,58 @@ const CASES = [
   ['stale starter before the word', 'the 12 starter skills', 1],
   ['stale starter with a skill count', 'The skills.sh starter (12 skills) installs into agents', 1],
   ['two stale claims on one line', '107 skills, 36 agents and 163 hooks', 3],
-  ['current skills total passes', 'OrchestKit ships 67 skills.', 0],
-  ['current agents total passes', '33 agents grant tools.', 0],
-  ['current hooks total passes', '129 hooks in all.', 0],
-  ['current wrapper total passes', '37 wrappers', 0],
+  ['current skills total passes', 'OrchestKit ships 35 skills.', 0],
+  ['current agents total passes', '30 agents grant tools.', 0],
+  ['current hooks total passes', '9 hooks in all.', 0],
+  ['current wrapper total passes', '28 wrappers', 0],
   ['current starter passes', 'Starter 8 from measured installs', 0],
-  ['a true subset passes while it is true', '28 agents grant context7', 0],
-  ['the same subset fails the day it moves', '29 agents grant context7', 1],
-  ['qualified subset is not a total', '23 sonnet agents and 119 global hooks', 0],
-  ['small numbers are subsets', 'Spawn 5 agents in parallel with 12 skills loaded', 0],
+  // [F1] totals, not any member of the family.
+  ['[F1] review repro: an unqualified subtotal and a small hook count both fail', 'OrchestKit ships 10 hooks and 25 agents', 2],
+  ['[F1] a hook count below 20 is a total claim', 'The plugin registers 12 hooks.', 1],
+  ['[F1] an unqualified number equal to a subtotal fails', 'OrchestKit ships 28 skills.', 1],
+  ['[F1] the global subtotal fails without its qualifier', 'All 8 hooks run on every session.', 1],
+  ['[F1] a named subset passes while it is true', '25 agents grant context7', 0],
+  ['[F1] the same subset fails the day it moves', '29 agents grant context7', 1],
+  ['[F1] a named subset with the wrong number fails', '25 agents run on sonnet', 1],
+  ['[F1] qualifier between number and noun: true', '18 sonnet agents and 8 global hooks', 0],
+  ['[F1] qualifier between number and noun: stale', '19 sonnet agents and 7 global hooks', 2],
+  ['[F1] user-invocable subset', '28 user-invocable skills', 0],
+  ['[F1] only-context7 subset', '19 agents use only context7', 0],
+  ['[F1] per-event subset', '2 hooks fire on PostToolUse', 0],
+  ['[F1] a qualifier that names no fact of the noun stays a total claim', '29 agents ship in the box', 1],
+  ['small skill and agent counts are usage', 'Spawn 5 agents in parallel with 12 skills loaded', 0],
+  ['zero hooks is not a catalog claim', 'it printed 0 skills, 0 hooks', 0],
+  ['a version before hooks is not a count', 'Zustand slices or React 19 hooks', 0],
+  ['hook events are not hooks', 'the 19 hook events have payload classes', 0],
+  ['hooks.json entries are not hooks', '(2 hooks.json entries collapsed into 1)', 0],
+  ['hook processes are not hooks', 'now starts 2 hook processes instead of 3', 0],
   ['eval runs are not catalog agents', 'the suite is 23 cases, 46 agent runs per pass', 0],
   ['tool calls are not catalog agents', 'out of 481 Agent calls', 0],
   ['thousands separator', 'at most 1,024 hooks and 4,096 skills', 0],
   ['version is not a count', 'Claude Code 2.1.200 skills', 0],
-  ['url is not a count', 'see https://example.com/36-agents and [guide](/docs/36 agents)', 0],
+  ['url is not a count', 'see https://example.com/36-agents and [guide](/docs/36agents)', 0],
   ['date is not a count', 'On 2026-12-04 the agents were recounted.', 0],
-  ['ignore marker with a reason', 'Devin lists 76 skills <!-- docs-facts-ignore: dated Devin measurement -->', 0],
-  ['bare ignore marker does not exempt', 'The old roster had 36 agents docs-facts-ignore', 1],
   ['stamped marker is not a count', '<!--ork:agents-->36<!--/ork--> agents', 0],
+  // [F4] the marker needs a substantive reason, and a malformed one is itself a finding.
+  ['ignore marker with a reason', 'Devin lists 76 skills <!-- docs-facts-ignore: dated Devin measurement -->', 0],
+  ['ignore marker with a reason in a line comment', '// 76 skills on Devin. docs-facts-ignore: third-party marketplace figure', 0],
+  ['bare ignore marker: claim and marker both reported', 'The old roster had 36 agents docs-facts-ignore', 2],
+  ['[F4] empty quoted reason: claim and marker both reported', '36 agents // docs-facts-ignore: ""', 2],
+  ["[F4] empty single-quoted reason", "36 agents // docs-facts-ignore: ''", 2],
+  ['[F4] placeholder reason', '36 agents <!-- docs-facts-ignore: <reason> -->', 2],
+  ['[F4] punctuation reason', '36 agents {/* docs-facts-ignore: ... */}', 2],
+  ['[F4] one-word reason', '36 agents <!-- docs-facts-ignore: dated -->', 2],
+  ['[F4] a malformed marker on a line with no claim is still reported', 'nothing here // docs-facts-ignore: ""', 1],
+  // [F5] inline formatting does not hide a claim.
+  ['[F5] backticks around the number', '`999` agents', 1],
+  ['[F5] backticks around the claim', 'the plugin has `999 agents`', 1],
+  ['[F5] bold number', '**999** agents', 1],
+  ['[F5] emphasis number', '_999_ agents and *999* skills', 2],
+  ['[F5] link text', 'read about [999 agents](https://example.com/x)', 1],
+  ['[F5] link around the number', '[999](https://example.com/x) agents', 1],
+  ['[F5] inline html', '<code>999</code> agents and <strong>999</strong> hooks', 2],
+  ['[F5] formatted but true passes', '`30` agents and **9** hooks', 0],
+  ['snake_case identifiers keep their underscores', 'agent_999 agents_dir', 0],
 ];
 for (const [label, text, want] of CASES) {
   const got = staleClaimsInText(text, EXPECT).length;
@@ -72,7 +123,7 @@ for (const [label, text, want] of CASES) {
 if (staleClaimsInText('Starter 12', expectedFrom(FLAT, null)).length === 0) ok('no starter size known: the starter rule is skipped');
 else bad('starter rule fired without a known starter size');
 
-// ── B. The gate on a scratch copy of the tree ────────────────────────────────
+// ── B. The gate on a scratch git copy of the tree ────────────────────────────
 const SCRATCH = mkdtempSync(join(process.env.TMPDIR || tmpdir(), 'ork-stale-counts-'));
 const GATE = join(ROOT, 'scripts/check-docs-facts.mjs');
 const COPY = [
@@ -83,9 +134,12 @@ const COPY = [
   'README.md', 'CHANGELOG.md', 'configs/docs-facts-baseline.json', '.claude-plugin/marketplace.json',
 ];
 const at = (rel) => join(SCRATCH, rel);
-function plant(rel, text) {
+const git = (...args) => execFileSync('git', ['-C', SCRATCH, ...args], { stdio: ['ignore', 'pipe', 'pipe'] });
+// The scan reads what git tracks, so a planted file is added to the index (no commit needed).
+function plant(rel, data) {
   mkdirSync(dirname(at(rel)), { recursive: true });
-  writeFileSync(at(rel), text);
+  writeFileSync(at(rel), data);
+  git('add', '-f', '--', rel);
 }
 const gate = () => spawnSync('node', [GATE, '--root', SCRATCH], { encoding: 'utf8' });
 function fresh() {
@@ -94,12 +148,14 @@ function fresh() {
     mkdirSync(dirname(at(rel)), { recursive: true });
     cpSync(join(ROOT, rel), at(rel), { recursive: true });
   }
+  git('init', '-q');
+  git('add', '-A');
 }
 function expectGate(label, wantRc, mustSay) {
   const r = gate();
   const out = `${r.stdout}${r.stderr}`;
   if (r.status === wantRc && (!mustSay || out.includes(mustSay))) ok(`${label} (rc ${r.status})`);
-  else bad(`${label}: rc ${r.status}, want ${wantRc}${mustSay ? ` and output naming "${mustSay}"` : ''}`, out);
+  else bad(`${label}: rc ${r.status}, want ${wantRc}${mustSay ? ` and output naming "${mustSay}"` : ''}`, out.slice(0, 3000));
 }
 
 try {
@@ -114,19 +170,49 @@ try {
     ['scripts/some-tool.mjs', "console.log('all 36 agents loaded');\n"],
     ['.claude/context/note.json', '{ "plugin": "41 commands" }\n'],
     ['docs/guide.md', 'A catalog of 115 skills.\n'],
+    // [F2] docs/<dir>/ is scanned unless the dir is a known frozen path.
+    ['docs/stubs/analytics-stub/README.md', 'The stub ships 999 agents.\n'],
+    ['docs/templates/README.md', 'Templates for all 999 skills.\n'],
+    // [F2] any extension, decided by content: an SVG title, a file with no extension, a .rb file.
+    ['docs/site/public/badge.svg', '<svg xmlns="http://www.w3.org/2000/svg"><title>999 agents</title></svg>\n'],
+    ['bin/some-tool', '#!/bin/sh\necho "999 hooks"\n'],
+    ['packages/x/lib/thing.rb', '# 999 skills\n'],
+    // [F5] formatting in a real file.
+    ['docs/site/lib/formatted.md', 'OrchestKit ships `999` agents.\n'],
   ];
   for (const [rel, text] of PLANTED) {
     fresh();
     plant(rel, text);
-    expectGate(`a stale count in ${rel}, outside the old inclusion list, fails`, 1, `${rel}:`);
+    expectGate(`a stale count in ${rel} fails`, 1, `${rel}:`);
   }
+
+  // [F1] the review repro, end to end.
+  fresh();
+  plant('docs/site/lib/ships.ts', '// OrchestKit ships 10 hooks and 25 agents\n');
+  expectGate('[F1] "ships 10 hooks and 25 agents" fails end to end', 1, 'docs/site/lib/ships.ts:1');
+
+  // [F2] a binary file (NUL in the head) is skipped by content, whatever its name.
+  fresh();
+  plant('docs/site/public/data.md', Buffer.concat([Buffer.from('999 agents\n'), Buffer.from([0, 1, 2, 3])]));
+  expectGate('[F2] a binary file is skipped by content, even named .md', 0, 'binary by content');
+
+  // [F2] an oversized text file is reported, never skipped in silence.
+  fresh();
+  plant('docs/site/lib/huge.ts', `${'// filler line with no counts\n'.repeat(Math.ceil((lib.MAX_BYTES + 10) / 30))}`);
+  expectGate('[F2] an oversized text file is reported', 1, 'docs/site/lib/huge.ts: ');
+
+  // An untracked file is not part of the repo: it is not read.
+  fresh();
+  mkdirSync(at('docs/site/lib'), { recursive: true });
+  writeFileSync(at('docs/site/lib/untracked.ts'), '// 999 agents\n');
+  expectGate('an untracked file is not read', 0);
 
   // The skills.sh starter size is compared with the -s flags in host-installs.ts.
   fresh();
   plant('docs/site/components/starter-note.tsx', 'to the starter 12.\n');
   expectGate('a stale starter size fails and names the real one', 1, 'the skills.sh starter ships');
 
-  // Explicit exclusions stay quiet: history, dated plans, frozen fixtures, copies.
+  // Explicit exclusions stay quiet.
   for (const rel of ['CHANGELOG.md', 'docs/audits/some-audit.md', 'docs/fix--thing/index.html', 'tests/fixtures/old.sh', 'plugins/ork/skills/old.md', 'src/skills/doctor/references/version-compatibility.md']) {
     fresh();
     // CHANGELOG.md feeds the README What's New block, so a stale line is appended, not swapped in.
@@ -135,15 +221,54 @@ try {
     expectGate(`${rel} is excluded: a stale count there passes`, 0);
   }
 
-  // An ignore marker with a reason passes anywhere; the reason is mandatory.
+  // An ignore marker with a reason passes anywhere; the reason is mandatory and substantive.
   fresh();
   plant('docs/site/lib/dated.ts', '// 76 skills listed on Devin <!-- docs-facts-ignore: dated measurement on Devin CLI -->\n');
   expectGate('an ignore marker with a reason exempts the line', 0);
   fresh();
   plant('docs/site/lib/undated.ts', '// 76 skills listed on Devin docs-facts-ignore\n');
   expectGate('a bare ignore marker does not exempt the line', 1, 'docs/site/lib/undated.ts:');
+  fresh();
+  plant('docs/site/lib/empty-reason.ts', '// 76 skills listed on Devin // docs-facts-ignore: ""\n');
+  expectGate('[F4] an empty quoted reason does not exempt the line and is reported', 1, 'without a reason');
+  fresh();
+  plant('docs/site/lib/marker-only.ts', 'export const X = 1; // docs-facts-ignore: ""\n');
+  expectGate('[F4] a malformed marker with no claim on its line fails', 1, 'docs/site/lib/marker-only.ts:1');
+
+  // ── D. Exclusions against a fixture [F6] ──────────────────────────────────
+  // Each entry's example is planted in the scratch tree with a stale count: the scan must not read
+  // it, and must read the same text one directory away (so the entry is not matching everything).
+  fresh();
+  for (const [match, reason, example] of EXCLUDED) {
+    const name = match instanceof RegExp ? match.source : match;
+    if (typeof reason !== 'string' || reason.split(' ').length < 3) bad(`[F6] exclusion ${name} has no reason`);
+    if (typeof example !== 'string') { bad(`[F6] exclusion ${name} has no example path`); continue; }
+    if (lib.exclusionFor?.(example)?.[0] !== match) bad(`[F6] exclusion ${name}: its example ${example} is not matched by it`);
+    plant(example, '999 agents\n');
+  }
+  plant('docs/site/lib/control.ts', '999 agents\n');
+  const scanned = new Set(liveFiles(SCRATCH));
+  for (const [match, , example] of EXCLUDED) {
+    const name = match instanceof RegExp ? match.source : match;
+    if (typeof example === 'string' && !scanned.has(example)) ok(`[F6] exclusion ${name} keeps ${example} out of the scan`);
+    else bad(`[F6] exclusion ${name} does not keep its example out of the scan`);
+  }
+  if (scanned.has('docs/site/lib/control.ts')) ok('[F6] fixture control: a non-excluded sibling is scanned');
+  else bad('[F6] fixture control: docs/site/lib/control.ts was not scanned');
 } finally {
   rmSync(SCRATCH, { recursive: true, force: true });
+}
+
+// [F6] A plain path entry names something git tracks, so a clean checkout and a dev tree with
+// generated files agree. A generated, uncommitted file (docs/site/lib/generated/lab-data.ts) fails.
+{
+  const tracked = execFileSync('git', ['-C', ROOT, 'ls-files', '-z'], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }).split('\0').filter(Boolean);
+  for (const [match] of EXCLUDED) {
+    if (match instanceof RegExp) continue;
+    const hit = match.endsWith('/') ? tracked.some((f) => f.startsWith(match)) : tracked.includes(match);
+    if (hit) ok(`[F6] exclusion ${match} names a tracked path`);
+    else bad(`[F6] exclusion ${match} names no tracked path (remove it): a clean checkout does not have it`);
+  }
 }
 
 // ── C. The real tree ─────────────────────────────────────────────────────────
@@ -159,24 +284,44 @@ try {
   else bad(`the scan read only ${files.length} files`);
   if (starter === 8 && Number.isInteger(flat.skills)) ok(`the starter size comes from SKILLS_SH_STARTER (${starter})`);
   else bad(`starter size ${starter} is not the 8 -s flags of host-installs.ts`);
-  // Surfaces the old inclusion list never reached are in the scan.
-  for (const rel of ['docs/site/lib/host-installs.ts', 'docs/site/components/setup-wizard.tsx', 'scripts/stamp-counts.sh', 'src/skills/setup/SKILL.md', 'README.md']) {
+  // Surfaces the old inclusion list never reached are in the scan, and so are the [F2] ones.
+  for (const rel of ['docs/site/lib/host-installs.ts', 'docs/site/components/setup-wizard.tsx', 'scripts/stamp-counts.sh', 'src/skills/setup/SKILL.md', 'README.md', 'docs/templates/README.md']) {
     if (files.includes(rel)) ok(`${rel} is scanned`);
     else bad(`${rel} is not scanned`);
   }
+  const stubs = files.filter((f) => f.startsWith('docs/stubs/'));
+  if (stubs.length > 0) ok(`[F2] docs/stubs/ is scanned (${stubs.length} files)`);
+  else bad('[F2] docs/stubs/ is not scanned');
+  const svgs = files.filter((f) => f.endsWith('.svg'));
+  if (svgs.length > 0) ok(`[F2] SVG files are scanned (${svgs.length})`);
+  else bad('[F2] no SVG file is scanned');
 }
 
-// ── D. The exclusion list cannot rot ─────────────────────────────────────────
-const live = new Set(liveFiles(ROOT));
-for (const [match, reason] of EXCLUDED) {
-  const name = match instanceof RegExp ? match.source : match;
-  if (typeof reason !== 'string' || reason.length < 10) { bad(`exclusion ${name} has no reason`); continue; }
-  if (match instanceof RegExp) { ok(`exclusion ${name} has a reason`); continue; }
-  // A string entry must still name a path that exists somewhere in the tree.
-  const probes = [match, ...(match.endsWith('/') ? [] : [])];
-  const exists = probes.some((p) => existsSync(join(ROOT, p))) || (match.endsWith('/') && ['', 'docs/site/', 'src/hooks/', 'docs/site/src/'].some((base) => existsSync(join(ROOT, base, match))));
-  if (exists && !live.has(match)) ok(`exclusion ${name} has a reason and still exists`);
-  else bad(`exclusion ${name} names nothing in the tree (remove it) or is still scanned`);
+// ── E. docs.yml runs the gate on every PR [F3] ───────────────────────────────
+{
+  const wf = readFileSync(join(ROOT, '.github/workflows/docs.yml'), 'utf8');
+  // Job blocks: two-space-indented keys under `jobs:`.
+  const jobs = {};
+  const body = wf.slice(wf.indexOf('\njobs:\n'));
+  for (const m of body.matchAll(/\n {2}([\w-]+):\n([\s\S]*?)(?=\n {2}[\w-]+:\n|$)/g)) jobs[m[1]] = m[2];
+  const runsGate = Object.entries(jobs).filter(([, b]) => /run:\s*node scripts\/check-docs-facts\.mjs/.test(b));
+  const unfiltered = runsGate.filter(([, b]) => !/^ {4}needs:/m.test(b) && !/^ {4}if:/m.test(b));
+  if (unfiltered.length > 0) ok(`[F3] job ${unfiltered[0][0]} runs check-docs-facts with no needs and no if (every PR)`);
+  else bad('[F3] every job that runs check-docs-facts is gated on the docs path filter', runsGate.map(([n]) => n).join(', '));
+  const pr = wf.match(/\n {2}pull_request:\n((?: {4}.*\n)*)/);
+  if (pr && !/paths/.test(pr[1])) ok('[F3] pull_request has no path filter');
+  else bad('[F3] pull_request is path-filtered');
+  const build = jobs.build ?? '';
+  const name = unfiltered[0]?.[0];
+  const needs = build.match(/^ {4}needs:\s*\[([^\]]*)\]/m)?.[1].split(',').map((s) => s.trim()) ?? [];
+  if (name && needs.includes(name)) ok(`[F3] the required build job needs ${name}`);
+  else bad(`[F3] the build job does not need the unfiltered gate job (needs: ${needs.join(', ')})`);
+  const gateStep = build.slice(build.indexOf('id: gate'));
+  const catalogCheck = name ? gateStep.indexOf(`needs.${name}.result`) : -1;
+  const earlyExit = gateStep.indexOf('DOCS_CHANGED" != true');
+  const failsFirst = catalogCheck >= 0 && earlyExit >= 0 && gateStep.indexOf('exit 1', gateStep.indexOf('_RESULT" != success')) < earlyExit;
+  if (failsFirst) ok('[F3] the build gate fails on the catalog result before the docs-unchanged early exit');
+  else bad('[F3] the build gate does not fail on the catalog result before the docs-unchanged early exit');
 }
 
 console.log(`\n${passed} passed, ${failed} failed`);
