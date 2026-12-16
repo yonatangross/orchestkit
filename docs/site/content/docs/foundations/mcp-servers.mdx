@@ -59,7 +59,7 @@ tells you whether it took.
 
 ## Available MCPs
 
-OrchestKit supports 10 MCP servers across three tiers:
+OrchestKit supports 7 MCP servers across three tiers:
 
 ### Core (no API key required)
 
@@ -69,7 +69,6 @@ results. They are not shipped by the plugin.
 | MCP | Purpose | Tools |
 |-----|---------|-------|
 | **context7** | Up-to-date library docs (React, Next.js, Tailwind, etc.) | 2 |
-| **memory** | Knowledge graph: persist decisions across sessions | 8 |
 | **sequential-thinking** | Structured reasoning for Sonnet/Haiku subagents | 1 |
 
 context7's two tools are `mcp__context7__resolve-library-id` and
@@ -101,12 +100,12 @@ Not sure which MCPs to enable? Match your project:
 
 | Project Type | Recommended MCPs | Why |
 |---|---|---|
-| **Full-stack React** | context7, memory, storybook-mcp, 21st-dev-magic, stitch | Component reuse, design extraction, latest API docs |
-| **Backend Python/Node** | context7, memory, tavily | Library docs, decision persistence, web research |
+| **Full-stack React** | context7, storybook-mcp, 21st-dev-magic, stitch | Component reuse, design extraction, latest API docs |
+| **Backend Python/Node** | context7, tavily | Library docs, web research |
 | **Design system** | stitch, storybook-mcp, 21st-dev-magic, context7 | Figma extraction, component discovery, registry search |
-| **AI/LLM project** | context7, memory, tavily, sequential-thinking | API docs, pattern memory, research, structured reasoning for subagents |
-| **Open source library** | context7, memory | Minimal footprint: docs + decision tracking |
-| **Research/analysis** | tavily, memory, notebooklm-mcp | Web search, knowledge graph, RAG synthesis |
+| **AI/LLM project** | context7, tavily, sequential-thinking | API docs, research, structured reasoning for subagents |
+| **Open source library** | context7 | Minimal footprint: library docs only |
+| **Research/analysis** | tavily, notebooklm-mcp | Web search, RAG synthesis |
 
 ## Which Agents Use Which MCPs
 
@@ -121,7 +120,6 @@ OrchestKit scopes MCP access per agent to keep context windows lean.
 | component-curator | storybook-mcp, context7 (21st-dev-magic tools also granted) | Component inventory, story coverage audit, registry search |
 | web-research-analyst | tavily, context7 | Search, extract, crawl, library docs |
 | monitoring-engineer | tavily, context7 | Service status research, tool docs |
-| debug-investigator | memory, context7 | Recall past debugging decisions, library docs |
 
 ### Single-MCP Specialists
 
@@ -134,9 +132,9 @@ OrchestKit scopes MCP access per agent to keep context windows lean.
 
 These agents grant **context7** and no other MCP server, for up-to-date library documentation:
 
-backend-system-architect, ci-cd-engineer, code-quality-reviewer, data-pipeline-engineer, database-engineer, deployment-manager, emulate-engineer, eval-runner, event-driven-architect, frontend-performance-engineer, git-operations-engineer, infrastructure-architect, llm-integrator, multimodal-specialist, python-performance-engineer, release-engineer, security-auditor, test-generator, workflow-architect
+backend-system-architect, ci-cd-engineer, code-quality-reviewer, data-pipeline-engineer, database-engineer, debug-investigator, deployment-manager, emulate-engineer, eval-runner, event-driven-architect, frontend-performance-engineer, git-operations-engineer, infrastructure-architect, llm-integrator, multimodal-specialist, python-performance-engineer, release-engineer, security-auditor, test-generator, workflow-architect
 
-Together with the six multi-MCP agents above that also grant context7 (frontend-ui-developer, design-system-architect, component-curator, web-research-analyst, monitoring-engineer, debug-investigator), that is **<Count k="mcpGrant.context7" /> of <Count k="agents" />** agents whose behaviour changes when context7 is absent.
+Together with the five multi-MCP agents above that also grant context7 (frontend-ui-developer, design-system-architect, component-curator, web-research-analyst, monitoring-engineer), that is **<Count k="mcpGrant.context7" /> of <Count k="agents" />** agents whose behaviour changes when context7 is absent.
 
 ### No MCP Access
 
@@ -146,9 +144,9 @@ expect-agent, system-design-reviewer
 
 ## Setup Instructions
 
-### memory and sequential-thinking (no key, no account)
+### sequential-thinking (no key, no account)
 
-Both are npx-launched stdio servers with nothing to configure beyond the entry itself.
+An npx-launched stdio server with nothing to configure beyond the entry itself.
 Copy `.claude/templates/mcp-enabled.json` from the OrchestKit repo for the exact shape.
 
 ### context7 (library docs)
@@ -326,7 +324,6 @@ Each MCP adds tool definitions to the context window:
 | MCP | Tools | ~Tokens |
 |-----|-------|---------|
 | context7 | 2 | ~400 |
-| memory | 8 | ~1,200 |
 | sequential-thinking | 1 | ~600 |
 | tavily | 5 | ~2,000 |
 | 21st-dev-magic | 4 | ~800 |
@@ -344,10 +341,11 @@ Every skill works without MCPs; they just lose specific capabilities:
 |---------|----------|
 | context7 | The <Count k="mcpGrant.context7" /> agents that grant it answer from training data instead of current docs. Nothing errors, so stale API advice is the only symptom. |
 | tavily | Web research uses `WebFetch` (summarized) then `agent-browser` (headless) |
-| memory | Decisions persist via local `.jsonl` files and CC Native memory |
 | storybook-mcp | Component discovery falls back to `Glob` + `Grep` + 21st.dev search |
 | stitch | Design extraction uses Claude's multimodal vision on screenshots |
 | 21st-dev-magic | Component search falls back to `WebSearch("site:21st.dev ...")` |
+
+Memory is not on this list: `/ork:memory` runs on native memory files and needs no MCP server. See [Graph memory (retired)](/docs/memory/graph-memory).
 
 ## Disabling an MCP
 

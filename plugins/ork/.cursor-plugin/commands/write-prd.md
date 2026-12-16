@@ -5,7 +5,7 @@ context: fork
 user-invocable: true
 name: write-prd
 background: false
-allowed-tools: "Read Write Edit Glob Grep Bash WebFetch WebSearch AskUserQuestion TaskCreate TaskUpdate Agent mcp__memory__search_nodes mcp__memory__create_entities mcp__memory__add_observations mcp__memory__create_relations"
+allowed-tools: "Read Write Edit Glob Grep Bash WebFetch WebSearch AskUserQuestion TaskCreate TaskUpdate Agent"
 ---
 
 # Auto-generated from skills/write-prd/SKILL.md
@@ -78,15 +78,11 @@ TaskUpdate(taskId="2", status="completed")    # When done — repeat for each su
 ## Memory Integration
 
 ```python
-# Search for prior PRDs and product decisions
-mcp__memory__search_nodes(query="{PRODUCT} PRD requirements")
+# Search memory files for prior PRDs and product decisions
+Skill(skill="ork:memory", args="search {PRODUCT} PRD requirements")
 
-# After PRD is written, store key decisions
-mcp__memory__create_entities(entities=[{
-  "name": "PRD-{product-slug}",
-  "entityType": "document",
-  "observations": ["PRD written for {PRODUCT}", "Key objectives: ..."]
-}])
+# After PRD is written, store key decisions as a memory file
+Skill(skill="ork:memory", args="remember PRD for {PRODUCT} ({product-slug}). Key objectives: ...")
 ```
 
 ## The 8-Section PRD Template

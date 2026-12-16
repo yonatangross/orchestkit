@@ -43,17 +43,13 @@ cd frontend && npm run test -- --coverage
 
 ## Phase 7: Metrics Tracking
 
-Store verification metrics in memory for trend analysis:
+Store verification metrics as a memory file for trend analysis:
 
 ```python
-mcp__memory__create_entities(entities=[{
-  "name": "verification-{date}-{feature}",
-  "entityType": "VerificationMetrics",
-  "observations": [f"composite_score: {score}", ...]
-}])
+Skill(skill="ork:memory", args=f"remember VerificationMetrics {date} {feature}: composite_score {score}, ...")
 ```
 
-Query trends: `mcp__memory__search_nodes(query="VerificationMetrics")`
+Query trends: `/ork:memory search VerificationMetrics`
 
 ## Phase 2.5: Visual Evidence Collection
 
@@ -86,6 +82,6 @@ verification-output/{timestamp}/
 
 ## Phase 8.5: Post-Verification Feedback
 
-After report compilation, store verification scores in the memory graph for KPI baseline tracking:
+After report compilation, store verification scores as a memory file for KPI baseline tracking:
 
-Query trends: `mcp__memory__search_nodes(query="VerificationScores")`
+Query trends: `/ork:memory search VerificationScores`

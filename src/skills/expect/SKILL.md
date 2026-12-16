@@ -8,7 +8,7 @@ context: fork
 # user-typed commands stay interactive; CC >= 2.1.218 backgrounds forks by default (#3093)
 background: false
 user-invocable: true
-allowed-tools: "AskUserQuestion Bash Read Write Edit Grep Glob Agent TaskCreate TaskUpdate TaskList ToolSearch WebFetch Monitor PushNotification mcp__memory__search_nodes"
+allowed-tools: "AskUserQuestion Bash Read Write Edit Grep Glob Agent TaskCreate TaskUpdate TaskList ToolSearch WebFetch Monitor PushNotification"
 skills: [chain-patterns]
 effort: high
 model: sonnet
@@ -86,12 +86,9 @@ if '-y' in raw.split():
 ```
 
 
-## STEP 0: MCP Probe + Prerequisite Check
+## STEP 0: Prerequisite Check
 
 ```python
-# memory may be absent from the user's .mcp.json; probe so the memory steps below are skipped, not failed:
-ToolSearch(query="select:mcp__memory__search_nodes")
-
 # Verify agent-browser is available (Rust-native, no Playwright)
 Bash("command -v agent-browser || npx agent-browser --version")
 # If missing: "Install agent-browser: npm i -g agent-browser"

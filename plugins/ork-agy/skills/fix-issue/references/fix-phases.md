@@ -22,7 +22,7 @@ See [Similar Issue Search](similar-issue-search.md) for patterns.
 
 ```bash
 gh issue list --search "[key error message]" --state all
-mcp__memory__search_nodes(query="issue [error type] fix")
+# past fixes: /ork:memory search "issue [error type] fix"
 ```
 
 | Similar Issue | Similarity | Status | Relevant? |
@@ -286,22 +286,14 @@ See [Prevention Patterns](prevention-patterns.md) for full template.
 - [How to prevent]
 ```
 
-Store in memory for future reference.
+Save it with `/ork:memory remember` for future reference.
 
 ---
 
 ## Phase 10: Lessons Learned
 
 ```python
-mcp__memory__create_entities(entities=[{
-  "name": "lessons-issue-$ARGUMENTS",
-  "entityType": "LessonsLearned",
-  "observations": [
-    "root_cause: [brief]",
-    "key_learning: [most important]",
-    "prevention: [recommendation]"
-  ]
-}])
+Skill(skill="ork:memory", args="remember Lessons from issue $ARGUMENTS: root cause [brief]; key learning [most important]; prevention [recommendation]")
 ```
 
 ---

@@ -864,7 +864,6 @@ Run this **once at skill start** to detect available MCP servers and resume any 
 ## Probe MCP servers
 
 ```python
-ToolSearch(query="select:mcp__memory__search_nodes")  # CC < 2.1.121 fallback (alwaysLoad in .mcp.json otherwise)
 ToolSearch(query="select:mcp__sequential-thinking__sequentialthinking")
 ```
 
@@ -874,7 +873,6 @@ Detailed detection patterns: `Read("${CLAUDE_PLUGIN_ROOT}/skills/chain-patterns/
 
 ```python
 Write(".claude/chain/capabilities.json", {
-  "memory": probe_memory.found,
   "sequential_thinking": probe_st.found,
   "skill": "brainstorm",
   "timestamp": now()
@@ -971,8 +969,8 @@ Do NOT suggest patterns above this tier's architecture ceiling.
 ## Phase 1: Memory + Codebase Context
 
 ```python
-# Check knowledge graph for past decisions
-mcp__memory__search_nodes(query="{topic}")
+# Check memory files for past decisions
+Skill(skill="ork:memory", args="search {topic}")
 
 # Quick codebase scan (PARALLEL)
 Grep(pattern="{keywords}", output_mode="files_with_matches")
@@ -1142,12 +1140,8 @@ scores from Phase 4, discards from Phase 3, per-item "done when" evidence. Later
 same file's `lpp-state` JSON as work executes; never fork a second file for the same plan.
 
 ```python
-# Store decision in memory
-mcp__memory__create_entities(entities=[{
-  "name": "{topic}-design-decision",
-  "entityType": "Decision",
-  "observations": ["Chose {approach} because {rationale}"]
-}])
+# Store decision as a memory file
+Skill(skill="ork:memory", args="remember --success Chose {approach} for {topic} because {rationale}")
 ```
 
 

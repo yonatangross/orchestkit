@@ -25,7 +25,7 @@ In `hooks.json`, register a hook that invokes an MCP tool:
     {
       "matcher": "Write",
       "type": "mcp_tool",
-      "tool": "mcp__memory__search_nodes",
+      "tool": "mcp__context7__query-docs",
       "input": {
         "query": "${input.tool_input.file_path}"
       },
@@ -50,7 +50,7 @@ No subprocess spawn, no shell parsing — same dispatch path the model uses when
     {
       "matcher": "Write|Edit",
       "type": "mcp_tool",
-      "tool": "mcp__memory__search_nodes",
+      "tool": "mcp__context7__query-docs",
       "input": { "query": "${input.tool_input.file_path}" },
       "outputMapping": "additionalContext"
     }

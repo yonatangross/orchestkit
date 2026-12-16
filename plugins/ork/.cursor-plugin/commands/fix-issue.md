@@ -6,51 +6,8 @@ context: fork
 user-invocable: true
 name: fix-issue
 background: false
-allowed-tools: "SendMessage AskUserQuestion Bash Read Write Edit Agent TaskCreate TaskUpdate TaskStop Grep Glob ToolSearch ExitWorktree CronCreate CronDelete PushNotification mcp__memory__search_nodes mcp__memory__create_entities mcp__context7__resolve-library-id mcp__context7__query-docs"
+allowed-tools: "SendMessage AskUserQuestion Bash Read Write Edit Agent TaskCreate TaskUpdate TaskStop Grep Glob ToolSearch ExitWorktree CronCreate CronDelete PushNotification mcp__context7__resolve-library-id mcp__context7__query-docs"
 ---
-
-## Before running a script from this command (Cursor)
-
-Cursor does not tell a command where this plugin is installed. Run plugin scripts only from the installed plugin directory, never by a relative `skills/...` or `hooks/...` path.
-
-Find the installed plugin directory first:
-
-```bash
-(
-  ork_ws="$(pwd -P)"
-  ork_home="$(cd "$HOME" 2>/dev/null && pwd -P)"
-  ork_base="$(cd "$HOME/.cursor/plugins" 2>/dev/null && pwd -P)"
-  ork_above=""
-  case "$ork_home/" in ("$ork_ws"/*) ork_above=1 ;; esac
-  ork_pick() {
-    ork_best=""
-    ork_best_pj=""
-    while IFS= read -r ork_pj; do
-      ork_r="$(cd "${ork_pj%/.cursor-plugin/plugin.json}" && pwd -P)" || continue
-      case "$ork_r/" in ("$ork_base"/*) ;; (*) continue ;; esac
-      if [ -z "$ork_above" ]; then
-        case "$ork_r/" in ("$ork_ws"/*) continue ;; esac
-      fi
-      case "$ork_ws/" in ("$ork_r"/*) continue ;; esac
-      grep -Eq '^  "name"[[:space:]]*:[[:space:]]*"ork"' "$ork_pj" || continue
-      [ -d "$ork_r/skills/fix-issue" ] || continue
-      if [ -z "$ork_best" ] || [ "$ork_pj" -nt "$ork_best_pj" ]; then
-        ork_best="$ork_r"
-        ork_best_pj="$ork_pj"
-      fi
-    done
-    [ -n "$ork_best" ] && printf '%s\n' "$ork_best"
-  }
-  ork_real=""
-  if [ -n "$ork_base" ]; then
-    ork_real="$(find "$ork_base" -maxdepth 6 -type f -path '*/.cursor-plugin/plugin.json' 2>/dev/null | ork_pick)"
-  fi
-  [ -n "$ork_real" ] || { echo "REFUSED: no installed OrchestKit plugin with this skill under ~/.cursor/plugins"; exit 3; }
-  echo "ORK_PLUGIN_DIR=$ork_real"
-)
-```
-
-Run a script only when this prints `ORK_PLUGIN_DIR=<dir>`, and use that `<dir>` in place of `<ORK_PLUGIN_DIR>` below. If it prints `REFUSED: ...`, stop and tell the user the reason.
 
 # Auto-generated from skills/fix-issue/SKILL.md
 # Source: https://github.com/yonatangross/orchestkit
@@ -97,13 +54,10 @@ gh issue view "$ISSUE_NUMBER" --json title,body,labels,milestone,state
 
 ```python
 # Probe MCPs (parallel — all in ONE message):
-# memory is alwaysLoad in .mcp.json (CC 2.1.121+, #1541) — probe below kept as fallback for older CC:
-ToolSearch(query="select:mcp__memory__search_nodes")
 ToolSearch(query="select:mcp__context7__resolve-library-id")
 
 # Write capability map:
 Write(".claude/chain/capabilities.json", JSON.stringify({
-  "memory": <true if found>,
   "context7": <true if found>,
   "timestamp": now()
 }))
@@ -124,26 +78,6 @@ Write(".claude/chain/state.json", JSON.stringify({
 ```
 
 > Load pattern details: `Read("../chain-patterns/references/mcp-detection.md")`
-
-## Phase 0b — Prior-fix lookup (signal-fired, optional)
-
-Before diagnosis kicks off, optionally invoke `<ORK_PLUGIN_DIR>/skills/fix-issue/scripts/prior_fix_lookup.py <session-dir>` to surface similar fixes already recorded in the memory MCP. READ-ONLY — no writeback. Self-skips on every non-happy-path so it never blocks the fix:
-
-```bash
-python3 <ORK_PLUGIN_DIR>/skills/fix-issue/scripts/prior_fix_lookup.py "$CLAUDE_JOB_DIR"
-```
-
-Auto-skip conditions (all exit 0, all WARN-logged):
-
-| Skip reason | Trigger |
-|-------------|---------|
-| `signal absent` | `error_text` missing OR signature extractor returns `None` |
-| `yg-mcp-core not importable` | `yg-mcp-core>=0.3.0` not installed (orchestkit is public; yg-mcp-core lives on private `pypi.yonyon.ai` — HQ-only) |
-| `memory MCP unreachable` | MCP server down OR `.mcp.json` doesn't define `memory` |
-
-Session dir must contain `fix-issue-input.json` (with `error_text: str`). The signature extractor (`signature_lib.extract_signature`) normalizes Python tracebacks, JS stack traces, and generic `<Type>: <msg>` errors to a `<error_type> <primary_path>:<lineno>` shape used as the `search_nodes` query. Handoff JSON at `<session-dir>/prior-fix-matches.json` records `status`, `signature`, and `matches_count`; the top-3 matches land in `<session-dir>/prior-fix-matches.md` as a Markdown table.
-
-Mirrors the memory-consumer pattern from PR #1889 but read-only. Closes orchestkit#1895.
 
 **Finish line.** Done means: the root cause is confirmed by a failing test that now passes, the full suite is green, and the PR links the issue. Follow `Read("../../shared/rules/long-run-protocol.md")`: keep going when a step needs no input from the user, stop and ask only when you can't continue without them or before anything destructive, check each subagent's evidence before accepting it, and mark anything you couldn't confirm with where you looked.
 
@@ -378,15 +312,10 @@ Every `EnterWorktree` or `isolation: "worktree"` agent must have a matching clea
 
 ### Fix Pattern Memory
 
-If memory MCP is available (from Step -1 probe), save the fix pattern:
+Save the fix pattern as a memory file so later sessions can find it:
 
 ```python
-if capabilities.memory:
-  mcp__memory__create_entities([{
-    name: "fix-pattern-{slug}",
-    entityType: "fix-pattern",
-    observations: [root_cause, fix_description, regression_test, issue_ref]
-  }])
+Skill(skill="ork:memory", args="remember --success Fix pattern {slug}: root cause {root_cause}; fix {fix_description}; regression test {regression_test}; issue {issue_ref}")
 ```
 
 > **Full phase details**: Load `Read("skills/fix-issue/references/fix-phases.md")` for bash commands, templates, and procedures for each phase.

@@ -1,11 +1,11 @@
 ---
 name: review-pr
 license: MIT
-compatibility: "Claude Code 2.1.345+. Requires Workflow and memory MCP. GitHub reads need gh and a read-only token."
+compatibility: "Claude Code 2.1.345+. Requires Workflow. GitHub reads need gh and a read-only token."
 description: "Reviews a PR, branch or diff range with parallel agents (quality, security, tests, architecture, performance) and gives an approve or request-changes verdict. Use before merging. Not for design scores (use assess)."
 argument-hint: "[pr-number-or-branch] [--post] [--post-verdict] | --done"
 user-invocable: true
-allowed-tools: "AskUserQuestion Bash Read Write Edit Grep Glob Workflow TaskCreate TaskUpdate TaskStop mcp__memory__search_nodes mcp__memory__create_entities mcp__memory__add_observations ToolSearch Monitor"
+allowed-tools: "AskUserQuestion Bash Read Write Edit Grep Glob Workflow TaskCreate TaskUpdate TaskStop ToolSearch Monitor"
 skills: [testing-unit, chain-patterns]
 hooks:
   PreToolUse:
@@ -17,7 +17,6 @@ hooks:
           timeout: 10
 metadata:
   category: workflow-automation
-  mcp-server: memory
   version: "1.9.0"
   author: "OrchestKit"
   complexity: "medium"
@@ -125,17 +124,6 @@ Phase 3 and Phase 4.5 run only through the **Workflow** tool (`ork:review-fanout
 
 ---
 
-## MCP Probe
-
-```python
-# memory may be absent from the user's .mcp.json; probe so the memory steps below are skipped, not failed:
-ToolSearch(query="select:mcp__memory__search_nodes")
-Write(".claude/chain/capabilities.json", { memory, timestamp })
-# If memory available: search for past review patterns on these files
-```
-
----
-
 **Finish line.** Done means: every agent's findings are checked against the diff, the validation checks ran, and the review is printed as conventional comments (praise, issue, suggestion, nitpick) with an approve or request-changes verdict, each blocking issue carrying file, line and why. It is posted to GitHub only when the user typed `--post` (Phase 6). Follow `Read("../../shared/rules/long-run-protocol.md")`: keep going when a step needs no input from the user, stop and ask only when you can't continue without them or before anything destructive, check each subagent's evidence before accepting it, and mark anything you couldn't confirm with where you looked.
 
 ## CRITICAL: Task Management is MANDATORY
@@ -216,7 +204,7 @@ Identify: total files changed, lines added/removed, affected domains (frontend, 
 | Write, Edit, NotebookEdit | Check the real path. Only temp files, `<cwd>/.claude/chain/` and `$CLAUDE_JOB_DIR` are eligible. Protected files remain blocked. |
 | Workflow, Skill | Only the two review workflows. No inline script or workflow resume. |
 | Agent, Task | Only local `ork:review-reader` without a name or team. Use the workflows to dispatch. No direct fallback. |
-| MCP | Only `mcp__memory__search_nodes`, `mcp__memory__create_entities` and `mcp__memory__add_observations` pass. Publish and comment tools are denied on every server, including memory. |
+| MCP | Only the memory graph search, create and observation tools pass (this skill never calls them; the gate allowance stays for a graph you run yourself). Publish and comment tools are denied on every server, including memory. |
 
 A nonempty gh token variable or an active `hosts.yml` blocks Bash, Monitor, Agent, Task, Workflow and Skill. The gate cannot see a keyring login without that file or variables added by shell startup. See `references/gh-read-wrapper.md` for the live check pending on #4677.
 
@@ -278,7 +266,7 @@ Pass it as `projectContext`: every reviewer prompt carries it, so reviewers know
 
 ### Structured Output
 
-All agents return findings as JSON (see structured output contract in agent prompt files). This enables automated deduplication, severity sorting, and memory graph persistence in Phase 5.
+All agents return findings as JSON (see structured output contract in agent prompt files). This enables automated deduplication and severity sorting.
 
 ### Anti-Sycophancy Response Protocol
 
@@ -380,9 +368,9 @@ The review gate is on until you type /ork:review-pr --done. It comes back when a
 
 Combine the workflow result (and any "Ultrareview:" findings) into a structured report. Load template: `Read("references/review-report-template.md")`. Show the producer-basis `verdict` as the headline and the `postRefutationVerdict` as a separately labelled view, each finding with its `postSeverity`, and the `reasons` behind every floor. If `reviewerDisagreement` is true and the Phase 2.5 gate never asked, the shell may offer `/ultrareview` now.
 
-### Memory Persistence
+### Memory
 
-After synthesis, persist critical/high findings to the memory graph for cross-session learning. The Phase 8c verdict writeback (below) handles this automatically when `yg-mcp-core>=0.3.0` is installed; for interactive sessions, see `references/memory-persistence.md` for the manual `mcp__memory__create_entities` + `mcp__memory__add_observations` pattern.
+The review is printed, not saved. To keep a lasting lesson, run `/ork:memory remember` after the review; this skill does not call it, because the review gate allows only the two review workflows.
 
 ## Phase 6: Submit Review (only with --post)
 
@@ -405,26 +393,6 @@ If GitHub refuses a merge with green required checks, check for a cancelled dupl
 The skill's `skill/review-post-gate` hook enforces this in code. While the gate is on, Bash is an ALLOWLIST (#4678): a call passes only as simple read-only commands (GitHub reads only as one plain `node ${CLAUDE_SKILL_DIR}/scripts/gh-read.mjs <noun> <verb> ...` (pr view, diff, checks or list, run view or list, issue view or list, repo view; raw `gh` always denies, no gh api), git reads only as one plain `node ${CLAUDE_SKILL_DIR}/scripts/git-read.mjs <verb> ...` (log, diff, show, status, rev-parse, blame, ls-files, merge-base, grep, cat-file; raw `git` always denies; no git fetch; none while the repo's own git config (local, worktree or `-c` scope, includes followed) names core.fsmonitor, diff.external, a diff driver program, a filter driver, log.showSignature=true, a signing program or a config hook, or the hooks dir holds a `post-index-change` hook; a repo with `git lfs install --local` is refused by design), jq, ls, cat, head, tail, wc, grep, rg, sed -n 'N,Mp', test, sort, uniq, cut, tr, nl, an awk field print, and the skill scripts by their pinned path), each with only the flags on its list, on paths in the repo or the temp dir. Everything else denies: project tests and builds (quote a proven command as the reviewer's claim, not as seen), cd, assignments, subshells and `sh -c`, inline interpreter programs, any expansion but a quoted `"$NAME"` after `--`, a git path outside the repo, a jq program that reads `env` or `$ENV`, a glob in a path (use `rg -g`), a flag that follows links (`rg -L`, `grep -R`), a heredoc, and a redirect but `2>/dev/null` and `2>&1` (not on a gh-read.mjs call, which is one plain command). Common reads this denies: any raw `gh` call, `grep -f <file>`, `cat src/*.ts` (use `rg -g`), `jq -n`. Write the review body with the Write tool. `post-review.mjs` passes only as the plugin's own copy by its exact `node` call, when the user's own `/ork:review-pr` line carries `--post` and the same PR token (and `--post-verdict` for an approve or a verdict line); a raw gh review or comment and API writes always deny. Write, Edit and NotebookEdit pass only in the temp dir, `.claude/chain/` and `$CLAUDE_JOB_DIR`, by real path; every other file denies, since any of them can be one a later step runs (git config, a project hook script, `~/.ssh/config`). Shell reads require a working directory inside a git repo, and the runner blocks load failures and invalid JSON. Input delivery limits are listed above. The script refuses a body file outside a temp dir, over 64 KB, or holding a secret shape. Residual: the hook reads command text, so it stops an over-eager post, not a determined one; the workflows select `ork:review-reader`, which declares Read, Grep and Glob. Do not assume that the hook runs inside the reader. Its effective tools still need a live check. It is a skill-scoped hook, so it runs only because this skill runs inline: Claude Code drops a forked skill's frontmatter hooks. If a call is denied, do not retry another way.
 
 git-read.mjs runs git with global and system git config off and every program key overridden, so git-lfs filters do not run inside the skill (an LFS file reads as its pointer): `Read("references/git-read-wrapper.md")`.
-
-## Phase 8c — Verdict KG writeback (signal-fired, optional)
-
-After the verdict is submitted, optionally invoke `scripts/verdict_writeback.py <review-dir>` to persist the verdict + findings to the memory MCP knowledge graph. Self-skips on every non-happy-path so it never breaks the review:
-
-```bash
-python3 ${CLAUDE_SKILL_DIR}/scripts/verdict_writeback.py "$CLAUDE_JOB_DIR"
-```
-
-Auto-skip conditions (all exit 0, all WARN-logged):
-
-| Skip reason | Trigger |
-|-------------|---------|
-| `signal absent` | `verdict` missing OR not in `{approve, request-changes, comment}` |
-| `yg-mcp-core not importable` | `yg-mcp-core>=0.3.0` not installed (orchestkit is public; yg-mcp-core lives on private `pypi.yonyon.ai` — HQ-only) |
-| `memory MCP unreachable` | MCP server down OR `.mcp.json` doesn't define `memory` |
-
-Review dir must contain `review-output.json` (with `verdict`, `repo`, `pr_number`, optional `findings: [{level, msg}]`, optional `changed_paths: list[str]`). Handoff JSON at `<review-dir>/verdict-writeback.json` records `status` (`fired` / `skipped`) + the constructed `entity_name` (`review::<repo>#<n>@<ts>`).
-
-Mirrors the `assess` memory_writeback pattern from PR #1889. Closes orchestkit#1894.
 
 ## Session Integration
 

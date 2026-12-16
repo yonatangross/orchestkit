@@ -8,8 +8,8 @@ nothing. Three gates:
 1. the skill still says the server is not bundled (the source of truth);
 2. no docs page pairs the memory MCP graph tier with "zero-config" or
    "always available";
-3. the setup-memory recipe names the server to install and the command that
-   confirms it.
+3. the setup-memory recipe teaches native memory files and names the status
+   check; it no longer tells the reader to install a memory server (#4537).
 """
 
 from __future__ import annotations
@@ -93,20 +93,19 @@ def test_no_page_calls_the_graph_tier_zero_config() -> None:
     )
 
 
-def test_recipe_names_the_server_and_the_check() -> None:
+def test_recipe_uses_native_memory_and_names_the_check() -> None:
+    """The graph is retired (#4537 step 2): the recipe teaches memory files, not a server install."""
     text = RECIPE.read_text(encoding="utf-8")
-    missing = [
-        s
-        for s in ("@modelcontextprotocol/server-memory", "claude mcp list", "--scope user")
-        if s not in text
-    ]
+    missing = [s for s in ("/ork:memory remember", "/ork:memory search", "/ork:memory status") if s not in text]
     assert not missing, f"setup-memory.mdx does not name: {missing}"
+    stale = [s for s in ("@modelcontextprotocol/server-memory", "claude mcp add") if s in text]
+    assert not stale, f"setup-memory.mdx still tells the reader to install a memory server: {stale}"
 
 
 TESTS = [
     test_skill_says_the_server_is_not_bundled,
     test_no_page_calls_the_graph_tier_zero_config,
-    test_recipe_names_the_server_and_the_check,
+    test_recipe_uses_native_memory_and_names_the_check,
 ]
 
 if __name__ == "__main__":

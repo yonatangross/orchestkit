@@ -18,17 +18,17 @@ gh issue list --label "bug" --state closed --limit 20
 gh issue list --search "auth login 401" --state all --json number,title,closedAt
 ```
 
-## Memory/Knowledge Graph Queries
+## Memory File Queries
 
 ```python
 # Search for past fixes
-mcp__memory__search_nodes(query="fix authentication error")
+Skill(skill="ork:memory", args="search fix authentication error")
 
 # Search by error type
-mcp__memory__search_nodes(query="TypeError resolution")
+Skill(skill="ork:memory", args="search TypeError resolution")
 
 # Search by component
-mcp__memory__search_nodes(query="UserService bug")
+Skill(skill="ork:memory", args="search UserService bug")
 ```
 
 ## Stack Trace Similarity Matching

@@ -1,5 +1,5 @@
 ---
-description: "Memory in five verbs: remember (store a decision or pattern), search (search, load, history, viz, status), dream (consolidate stale memory files), handoff (add a note to the automatic session handoff) and resume (check that handoff against live state). Use when storing, finding, cleaning up or resuming."
+description: "Memory in five verbs: remember (store a decision or pattern), search (search, load, history, status), dream (consolidate stale memory files), handoff (add a note to the automatic session handoff) and resume (check that handoff against live state). Use when storing, finding, cleaning up or resuming."
 argument-hint: "[remember|search|dream|handoff|resume] [text, query or flags]"
 disable-model-invocation: true
 model: sonnet
@@ -7,7 +7,7 @@ effort: low
 context: inherit
 user-invocable: true
 name: memory
-allowed-tools: "Read Write Edit Grep Glob Bash AskUserQuestion mcp__memory__search_nodes mcp__memory__read_graph mcp__memory__open_nodes mcp__memory__create_entities mcp__memory__create_relations mcp__memory__add_observations"
+allowed-tools: "Read Write Edit Grep Glob Bash AskUserQuestion"
 ---
 
 ## Before running a script from this command (Cursor)
@@ -64,14 +64,13 @@ Five verbs: `remember` (store, "Verb: remember" below), `search` (read, the subc
 > **Cross-session read strategy (Opus 5.5 / CC 2.1.111+):** Opus 5.5 reads filesystem memory reliably across sessions. When loading context at session start, prefer the layered read order:
 > 1. `~/.claude/projects/<slug>/memory/MEMORY.md` (durable index — load first, always)
 > 2. `.claude/chain/state.json` + most recent `NN-*.json` handoff (session continuation)
-> 3. Optional: MCP `mcp__memory__search_nodes`, only on explicit request when the tool is available (legacy typed graph, read only here)
 >
-> Layer 1 is cheap (small index file), Layer 2 is scoped (session-specific), Layer 3 is selective (only when needed). Avoid dumping the full knowledge graph into context — use the index to narrow the search first.
+> Layer 1 is cheap (small index file), Layer 2 is scoped (session-specific). Do not dump every memory file into context: use the index to narrow the search first.
 
 ## Argument Resolution
 
 ```python
-SUBCOMMAND = "$ARGUMENTS[0]"  # First token: remember, dream, handoff, resume, or search, load, history, viz, status
+SUBCOMMAND = "$ARGUMENTS[0]"  # First token: remember, dream, handoff, resume, or search, load, history, status
 QUERY = "$ARGUMENTS[1]"       # Second token onward: search query, text to remember, or flags
 # $ARGUMENTS is the full string (CC 2.1.59 indexed access)
 ```
@@ -85,10 +84,9 @@ memory remember <text> # Store a decision or pattern (flags below)
 memory dream            # Consolidate memory files (--dry-run)
 memory handoff <note>   # Add a human note to the automatic session handoff
 memory resume           # Read the handoff and re-check each claim: LIVE, STALE or GONE
-memory search <query>  # Search memory files (legacy graph on request only)
+memory search <query>  # Search memory files
 memory load             # Load the MEMORY.md index at session start
 memory history          # Memory files by date
-memory viz              # Visualize the knowledge graph (needs a memory MCP server)
 memory status           # Memory directory and index health
 ```
 
@@ -120,42 +118,10 @@ Load details: `Read("skills/memory/references/memory-commands.md")` for full usa
 
 | Subcommand | Purpose |
 |------------|---------|
-| `search` | Search memory files by keyword (name and description rank above body). Supports `--category`, `--limit`, `--agent`, `--global`. See Graph below for optional legacy results |
+| `search` | Search memory files by keyword (name and description rank above body). Supports `--category`, `--limit`, `--agent`, `--global`. |
 | `load` | Show the `MEMORY.md` index and the file count. Supports `--global` |
 | `history` | Memory files by modified date. Supports `--since 7d`, `--category`, `--limit` |
-| `viz` | Render the knowledge graph as Mermaid. Needs a memory MCP server. See also `Read("skills/memory/references/mermaid-patterns.md")` |
 | `status` | Directory, file counts by type, index size against the 200 line and 25KB limits, files missing from the index, index lines with no file |
-
-
-## Scheduled Sweeps (cron)
-
-### Nightly KG staleness report
-
-Cron job in `.github/workflows/memory-staleness.yml` runs nightly at 04:00 UTC. Calls `<ORK_PLUGIN_DIR>/skills/memory/scripts/staleness_cron.py` to scan ALL memory MCP entities, flag those whose latest observation timestamp is older than 30 days, and write a Markdown report to `docs/reports/memory-staleness-YYYY-MM-DD.md`.
-
-```bash
-python3 <ORK_PLUGIN_DIR>/skills/memory/scripts/staleness_cron.py docs/reports/ \
-    --threshold-days 30 --limit 50
-```
-
-Auto-skip conditions (exit 0 and WARN-logged on a local run; with `--require-read`, which the nightly workflow passes, exit 3 and status `unknown`). An unreadable `search_nodes` answer exits 2 in both modes:
-
-| Skip reason | Trigger |
-|-------------|---------|
-| `yg-mcp-core not importable` | `yg-mcp-core>=0.3.0` not installed (orchestkit is public; yg-mcp-core lives on private `pypi.yonyon.ai` — HQ-only) |
-| `memory MCP unreachable` | memory MCP server down OR `.mcp.json` doesn't define `memory` |
-
-**Report contents:**
-- Total / stale / fresh entity counts
-- Top N stale entries sorted by staleness (no-timestamp first, then oldest → newest)
-- Each row: name, entityType, age in days, observations count
-- Suggested actions per age bucket (>90d review, >180d archive candidate)
-
-**Treats entities with no parsable timestamp as stale** — operator intervention is the right outcome (backfill `last_read` observation OR prune).
-
-Pure helpers (`parse_iso_timestamp`, `latest_observation_timestamp`, `is_stale`, `build_report_payload`, `render_markdown`) live in sibling `staleness_lib.py` for unit-testability.
-
-Mirrors `Yonatan-HQ/hq-ext-plugin#194` (audio_podcast) and orchestkit#1886 (post-synth podcast) + #1887 (memory writeback) pattern. Unblocked by `Yonatan-HQ/core#993` (yg-mcp-core 0.3.0).
 
 
 ## Text to paste or send
@@ -168,7 +134,7 @@ Follow `Read("../../shared/rules/copy-at-the-spot.md")` for addressed chat block
 ```
 Extract first argument as subcommand
 If no subcommand -> AskUserQuestion
-Validate subcommand is one of: remember, dream, search, load, history, viz, status
+Validate subcommand is one of: remember, dream, search, load, history, status
 Parse remaining flags
 Check for --agent <agent-id> flag → agent_id: "ork:{agent-id}"
 ```
@@ -184,9 +150,7 @@ Format output appropriate to the operation.
 
 | Rule | Impact | What It Covers |
 |------|--------|----------------|
-| Legacy graph only: entity-extraction-patterns (load `skills/memory/rules/entity-extraction-patterns.md`) | HIGH | Entity types, relation types, graph query semantics |
 | deduplication-strategy (load `skills/memory/rules/deduplication-strategy.md`) | HIGH | Edit-over-Write pattern, anchor-based insertion, verification |
-| Legacy graph only (load `skills/memory/rules/duplicate-entity-detection.md`, `entity-relationship-validation.md`, `observation-quality-gate.md`) | HIGH | Search before create, allowed entity and relation types, observations need a metric or condition |
 
 
 ## Session Resume
@@ -253,9 +217,9 @@ If a settings file in the repository sets `autoMemoryDirectory` and `permissions
 
 When editing `MEMORY.md` or a memory file yourself: prefer Edit over Write to keep existing content, anchor on stable lines (`## Recent Decisions`, `## Patterns`), see `skills/memory/rules/deduplication-strategy.md`.
 
-## Graph (optional, legacy)
+## The retired graph
 
-OrchestKit does not bundle a memory MCP server. If the user requests legacy results and `mcp__memory__search_nodes` is available, append its matches under `[GRAPH]` after native results. If unavailable or unsuccessful, keep the file results and report the skipped graph search. `remember` no longer writes to it, and nothing here deletes or migrates graph data. `Read("skills/memory/references/graph-operations.md")` for the old graph steps.
+The MCP memory graph (`mcp__memory__*`) is no longer part of OrchestKit, and OrchestKit does not bundle a memory MCP server. No verb reads or writes it, and no skill or agent lists its tools. Memory files are the store. Data you already hold in a graph you configured yourself stays there; OrchestKit does not read, migrate or delete it. To keep typed relations, link memory files to each other with `[[name]]` in the body.
 
 
 ## References
@@ -267,13 +231,11 @@ Load on demand with `Read("references/<file>")`:
 | `verb-handoff.md` | Handoff and resume: what the hooks write, the LIVE/STALE/GONE re-check, what else already covers continuity |
 | `verb-dream.md`, `housekeeping.md`, `index-budget.md`, `safe-deletes.md` | Dream: the full verb, housekeeping, MEMORY.md budget, safe deletes |
 | `category-detection.md`, `confirmation-templates.md`, `examples.md` | Remember: categories, confirmation and examples |
-| `graph-operations.md`, `entity-extraction-workflow.md` | Optional legacy graph reference only |
-| `memory-commands.md`, `mermaid-patterns.md`, `session-resume-patterns.md` | Search: subcommands, Mermaid, resume |
+| `memory-commands.md`, `session-resume-patterns.md` | Search: subcommands, resume |
 
 
 ## Error Handling
 
-- If viz has no graph data, explain that native files have no typed relations.
 - If subcommand invalid: Show usage help
 - If memory files corrupt: Report and offer repair
 - If search query empty: Show recent files instead

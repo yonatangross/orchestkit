@@ -63,8 +63,8 @@ Do NOT suggest patterns above this tier's architecture ceiling.
 ## Phase 1: Memory + Codebase Context
 
 ```python
-# Check knowledge graph for past decisions
-mcp__memory__search_nodes(query="{topic}")
+# Check memory files for past decisions
+Skill(skill="ork:memory", args="search {topic}")
 
 # Quick codebase scan (PARALLEL)
 Grep(pattern="{keywords}", output_mode="files_with_matches")
@@ -234,10 +234,6 @@ scores from Phase 4, discards from Phase 3, per-item "done when" evidence. Later
 same file's `lpp-state` JSON as work executes; never fork a second file for the same plan.
 
 ```python
-# Store decision in memory
-mcp__memory__create_entities(entities=[{
-  "name": "{topic}-design-decision",
-  "entityType": "Decision",
-  "observations": ["Chose {approach} because {rationale}"]
-}])
+# Store decision as a memory file
+Skill(skill="ork:memory", args="remember --success Chose {approach} for {topic} because {rationale}")
 ```

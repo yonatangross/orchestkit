@@ -5,7 +5,7 @@ disable-model-invocation: false  # #3194: true also blocked USER-typed mid-turn 
 model: sonnet
 user-invocable: true
 name: brainstorm
-allowed-tools: "AskUserQuestion Agent Workflow Read Grep Glob Bash TaskCreate TaskUpdate TaskList TaskStop ToolSearch ExitWorktree PushNotification mcp__memory__search_nodes"
+allowed-tools: "AskUserQuestion Agent Workflow Read Grep Glob Bash TaskCreate TaskUpdate TaskList TaskStop ToolSearch ExitWorktree PushNotification"
 ---
 
 ## Before running a script from this command (Cursor)
@@ -186,7 +186,7 @@ EnterPlanMode("Brainstorm exploration: $TOPIC")
 
 # 2. Research phase — Read/Grep/Glob ONLY, no Write/Edit
 #    - Scan existing codebase for related patterns
-#    - Search for prior decisions on this topic (memory graph)
+#    - Search for prior decisions on this topic (memory files, `/ork:memory search`)
 #    - Identify constraints, dependencies, and trade-offs
 
 # 3. Produce structured exploration plan:
@@ -259,7 +259,7 @@ TaskCreate(
 
 # 2. Create subtasks for each phase
 TaskCreate(subject="Analyze topic and select agents", activeForm="Analyzing topic")          # id=2
-TaskCreate(subject="Search memory for past decisions", activeForm="Searching knowledge graph") # id=3
+TaskCreate(subject="Search memory for past decisions", activeForm="Searching memory files") # id=3
 TaskCreate(subject="Generate divergent ideas (10+)", activeForm="Generating ideas")          # id=4
 TaskCreate(subject="Feasibility fast-check", activeForm="Checking feasibility")              # id=5
 TaskCreate(subject="Evaluate with devil's advocate", activeForm="Evaluating ideas")          # id=6

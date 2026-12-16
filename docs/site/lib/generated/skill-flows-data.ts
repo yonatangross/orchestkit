@@ -1480,7 +1480,7 @@ export const SKILL_FLOWS: Record<string, SkillFlow> = {
         "nodes": [
           {
             "num": "STEP 0",
-            "label": "MCP Probe + Prerequisite Check",
+            "label": "Prerequisite Check",
             "does": "",
             "out": null,
             "tag": null
@@ -1548,13 +1548,6 @@ export const SKILL_FLOWS: Record<string, SkillFlow> = {
             "num": "STEP -1",
             "label": "MCP Probe + Resume Check",
             "does": "Run BEFORE any other step. Detect available MCP servers and check for resumable state.",
-            "out": null,
-            "tag": null
-          },
-          {
-            "num": "STEP 0b",
-            "label": "Prior-fix lookup",
-            "does": "Before diagnosis kicks off, optionally invoke scripts/prior_fix_lookup.py <session-dir> to surface similar fixes already recorded in the memory MCP. READ-ONLY, no writeback. Self-skips on every non-happy-path so it never blocks the fix:",
             "out": null,
             "tag": null
           },
@@ -1892,8 +1885,8 @@ export const SKILL_FLOWS: Record<string, SkillFlow> = {
           {
             "num": "9",
             "label": "Documentation",
-            "does": "Save decisions to memory graph",
-            "out": "",
+            "does": "Save decisions as memory files",
+            "out": "none",
             "tag": null
           },
           {
@@ -1937,13 +1930,6 @@ export const SKILL_FLOWS: Record<string, SkillFlow> = {
           },
           {
             "num": "",
-            "label": "Scheduled Sweeps (cron)",
-            "does": "",
-            "out": null,
-            "tag": null
-          },
-          {
-            "num": "",
             "label": "Text to paste or send",
             "does": "",
             "out": null,
@@ -1972,7 +1958,7 @@ export const SKILL_FLOWS: Record<string, SkillFlow> = {
           },
           {
             "num": "",
-            "label": "Graph (optional, legacy)",
+            "label": "The retired graph",
             "does": "",
             "out": null,
             "tag": null
@@ -2248,13 +2234,6 @@ export const SKILL_FLOWS: Record<string, SkillFlow> = {
             "num": "6",
             "label": "Submit Review",
             "does": "Posting requires --post in the current turn. Consent does not survive compaction. This skill never posts unless the user typed --post on /ork:review-pr (#4675). Without it, print the review and stop: the user posts it, or re-runs with --post. Never ask to post and never post because the review \"looks done\".",
-            "out": null,
-            "tag": null
-          },
-          {
-            "num": "8c",
-            "label": "Verdict KG writeback",
-            "does": "After the verdict is submitted, optionally invoke scripts/verdict_writeback.py <review-dir> to persist the verdict + findings to the memory MCP knowledge graph. Self-skips on every non-happy-path so it never breaks the review:",
             "out": null,
             "tag": null
           }

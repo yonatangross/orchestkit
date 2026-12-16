@@ -65,10 +65,10 @@ Three analysis tracks run in parallel:
 | Track | Details |
 |---|---|
 | **debug-investigator** (opus) | Skills: root-cause-analysis, pwa-patterns, auth-patterns. Reads issue body + 4 comments, traces auth flow (login → cookie → session validation → response), searches codebase for cookie/session config, checks Safari-specific edge cases. |
-| **Memory search** | Query: "Safari" + "cookie" + "authentication". Found 2 past observations: `SameSite-cookie` pattern linked to `intermittent-auth-failures`: *"Safari rejects SameSite=None without Secure flag on localhost"* |
+| **Memory search** | Query: "Safari" + "cookie" + "authentication". Found 2 past memory files: a `SameSite-cookie` pattern that links to `[[intermittent-auth-failures]]`: *"Safari rejects SameSite=None without Secure flag on localhost"* |
 | **Git blame analysis** | Files: `auth/middleware.py`, `auth/config.py`. Cookie config last changed 12 days ago in commit `a3f8c2d`: *"chore: update cookie defaults"* |
 
-The memory search is the key accelerator here. OrchestKit's knowledge graph already contains a pattern from a previous session noting that Safari has stricter cookie handling. This observation immediately narrows the investigation.
+The memory search is the key accelerator here. OrchestKit's memory files already contain a pattern from a previous session noting that Safari has stricter cookie handling, found with `/ork:memory search`. This observation immediately narrows the investigation.
 
 <Callout type="warn">
 Memory compounds across sessions. If your team has never encountered a Safari cookie issue before, the analysis phase takes longer because the `debug-investigator` must trace the full execution path from scratch. The first investigation populates memory, making every subsequent similar issue faster.
@@ -282,7 +282,7 @@ The `/ork:fix-issue` command with "Proper fix" runs through these phases:
 |---|---|---|
 | 1 | Fetch issue metadata from GitHub | - |
 | 2 | Read issue body and all comments | - |
-| 3 | Search memory for similar past issues | graph memory MCP |
+| 3 | Search memory for similar past issues | `/ork:memory search` |
 | 4 | Analyze git blame on affected files | `debug-investigator` |
 | 5 | Trace execution path to identify root cause | `debug-investigator` |
 | 6 | Post root cause summary to issue | GitHub CLI comment |
@@ -303,9 +303,9 @@ Phases 3-5 run in parallel during the analysis step. Phases 7-9 run sequentially
 
 ### Memory Made This Faster
 
-The knowledge graph already contained a `SameSite-cookie` pattern entity from a previous debugging session. Without that memory, the `debug-investigator` would have needed to research Safari cookie behavior from scratch, adding 30-60 seconds to the analysis phase. With memory, the agent corroborated the pattern against the codebase in under 10 seconds.
+A saved memory file already held the `SameSite-cookie` pattern from a previous debugging session. Without that memory, the `debug-investigator` would have needed to research Safari cookie behavior from scratch, adding 30-60 seconds to the analysis phase. With memory, the agent corroborated the pattern against the codebase in under 10 seconds.
 
-After this fix, the memory is enriched: the `SameSite-cookie` entity now has an additional observation linking it to OAuth redirects specifically, making future investigations even faster.
+After this fix, the memory is enriched: the `SameSite-cookie` memory file now has an added note on OAuth redirects specifically, making future investigations even faster.
 
 ---
 

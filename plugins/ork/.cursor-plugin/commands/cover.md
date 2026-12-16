@@ -5,7 +5,7 @@ model: sonnet
 effort: high
 user-invocable: true
 name: cover
-allowed-tools: "SendMessage AskUserQuestion Bash Read Write Edit Grep Glob Agent TaskCreate TaskUpdate TaskList TaskStop ToolSearch Workflow CronCreate CronDelete Monitor PushNotification mcp__memory__search_nodes mcp__context7__resolve-library-id mcp__context7__query-docs"
+allowed-tools: "SendMessage AskUserQuestion Bash Read Write Edit Grep Glob Agent TaskCreate TaskUpdate TaskList TaskStop ToolSearch Workflow CronCreate CronDelete Monitor PushNotification mcp__context7__resolve-library-id mcp__context7__query-docs"
 ---
 
 ## Before running a script from this command (Cursor)
@@ -118,12 +118,9 @@ verifies rather than repairing. There is no 4-iteration mode.
 
 ```python
 # Probe MCPs (parallel):
-# memory is alwaysLoad in .mcp.json (CC 2.1.121+, #1541). Probe below kept as fallback for older CC:
-ToolSearch(query="select:mcp__memory__search_nodes")
 ToolSearch(query="select:mcp__context7__resolve-library-id")
 
 Write(".claude/chain/capabilities.json", {
-  "memory": <true if found>,
   "context7": <true if found>,
   "skill": "cover",
   "timestamp": now()

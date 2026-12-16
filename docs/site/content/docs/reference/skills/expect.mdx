@@ -66,12 +66,9 @@ if '-y' in raw.split():
 ```
 
 
-## STEP 0: MCP Probe + Prerequisite Check
+## STEP 0: Prerequisite Check
 
 ```python
-# memory may be absent from the user's .mcp.json; probe so the memory steps below are skipped, not failed:
-ToolSearch(query="select:mcp__memory__search_nodes")
-
 # Verify agent-browser is available (Rust-native, no Playwright)
 Bash("command -v agent-browser || npx agent-browser --version")
 # If missing: "Install agent-browser: npm i -g agent-browser"
@@ -1545,7 +1542,7 @@ When running in CI (`CI=true` or `GITHUB_ACTIONS=true`):
 ## Post-Report Actions
 
 1. Update fingerprint if all passed (`scripts/fingerprint.sh save`)
-2. Persist critical failures to memory graph (if MCP available)
+2. Optionally save critical failures with `/ork:memory remember --failed`
 3. Suggest next steps:
    - All passed → "Safe to push."
    - Failed → "Fix \{N\} failures before pushing."
@@ -1591,7 +1588,7 @@ Architecture analysis of millionco/expect and related tools.
 | rrweb recording | DOM event replay (not in millionco/expect) |
 | Anti-rabbit-hole | Max retry limits, stall detection |
 | Agent Teams | Can use mesh orchestration for parallel analysis |
-| MCP integration | Memory graph persistence of findings |
+| MCP integration | Memory file persistence of findings |
 | fal.ai integration | Could generate test thumbnails/reports via fal MCP |
 
 ## Related Tools

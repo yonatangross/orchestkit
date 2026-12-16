@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Where past decisions come from now | OrchestKit Lab</title>
+<style>
+body{margin:0;background:#f7f5ee;color:#182f31;font:17px/1.55 system-ui}
+main{max-width:940px;margin:7vh auto;padding:0 5%}h1{font:normal clamp(2.2rem,6vw,4.2rem)/1.05 Georgia;margin:.4em 0}
+small,h2{font:bold .82rem monospace;letter-spacing:.1em;text-transform:uppercase}
+fieldset{border:0;padding:0;margin:1rem 0}label{display:inline-block;margin:0 1.2rem .6rem 0;cursor:pointer}
+input{accent-color:#126457;width:1.1em;height:1.1em}
+section{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:1rem}
+article{padding:1.5rem;background:#ede5da;border-top:4px solid #994b23}
+article+article{background:#d9eee6;border-color:#126457}code{overflow-wrap:anywhere}
+strong{display:block;margin:1em 0;font-size:1.2rem}footer{margin:2em 0;font-size:.9rem}
+</style>
+<main>
+<small>OrchestKit Lab / Memory</small>
+<h1>Where past decisions come from now</h1>
+<fieldset aria-label="Skill">
+<label><input type="radio" name="skill" value="brainstorm" checked> brainstorm</label>
+<label><input type="radio" name="skill" value="fix-issue"> fix-issue</label>
+<label><input type="radio" name="skill" value="write-prd"> write-prd</label>
+</fieldset>
+<section>
+<article aria-live="polite">
+<h2>Before / memory graph</h2>
+<strong id="before">Probe for the graph, then query it</strong>
+<code id="before-call">mcp__memory__search_nodes</code>
+<p>The tool was missing in worktree sessions, so the step was skipped and nothing was recalled.</p>
+</article>
+<article aria-live="polite">
+<h2>After / memory files</h2>
+<strong>One search over the same files in every checkout</strong>
+<code id="after-call">/ork:memory search</code>
+<p id="after-note">Reads MEMORY.md and the memory directory. No server, no probe.</p>
+</article>
+</section>
+<p>Typed relations are the one thing the graph had that files lack. Link memory files to each other with <code>[[name]]</code> in the body instead.</p>
+<footer>This simulation writes nothing. Data already stored in a graph you run yourself stays where it is: OrchestKit no longer reads, migrates or deletes it.</footer>
+</main>
+<script>
+const topics = {
+  'brainstorm': ['{topic}', 'Phase 1 searches memory for past decisions'],
+  'fix-issue': ['issue [error type] fix', 'Phase 2 looks for similar past fixes'],
+  'write-prd': ['{PRODUCT} PRD requirements', 'Searches prior PRDs and product decisions']
+}
+function render() {
+  const key = document.querySelector('input[name=skill]:checked').value
+  const [query, note] = topics[key]
+  document.querySelector('#before-call').textContent = 'mcp__memory__search_nodes(query="' + query + '")'
+  document.querySelector('#after-call').textContent = '/ork:memory search ' + query
+  document.querySelector('#after-note').textContent = note + '. Reads MEMORY.md and the memory directory. No server, no probe.'
+}
+document.querySelectorAll('input[name=skill]').forEach((el) => el.addEventListener('change', render))
+render()
+</script>
+</html>

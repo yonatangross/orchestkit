@@ -9,7 +9,7 @@
       "expectedBehavior": [
         "Claude runs scripts/native-memory.mjs search with query 'pagination'",
         "Returns matching memory files with name, type, category and description",
-        "Returns file results without calling MCP, even when the worktree has no graph tools"
+        "Returns file results without calling any MCP tool"
       ]
     },
     {
@@ -29,7 +29,7 @@
       "expectedBehavior": [
         "Claude invokes the memory skill with the remember verb",
         "Runs scripts/native-memory.mjs remember, which writes one project memory file and one MEMORY.md index line",
-        "Confirms the file path, type and index line. Does not claim a graph write or call mcp__memory__create_entities"
+        "Confirms the file path, type and index line. Does not claim a graph write"
       ]
     },
     {
@@ -41,17 +41,6 @@
         "Uses anchor-based insertion under specific section headers to avoid duplicate entries",
         "Verifies target section header exists before inserting new memory content into the file",
         "Reads the file after editing to confirm the edit applied correctly without duplication"
-      ]
-    },
-    {
-      "id": "entity-extraction-patterns",
-      "rule": "entity-extraction-patterns",
-      "query": "What entity types does the memory knowledge graph use and how should I categorize new entries?",
-      "expectedBehavior": [
-        "Categorizes entities into types including Technology, Agent, Pattern, Decision, and Project",
-        "Associates typical observations with each entity type such as version and use case for Technology",
-        "Distinguishes Pattern from AntiPattern entities based on success or failure outcomes",
-        "Includes Constraint and Preference entity types with source, severity, and scope attributes"
       ]
     },
     {

@@ -53,7 +53,6 @@ Design LangGraph 1.2 workflow graphs, implement supervisor-worker coordination w
 - Add streaming modes for user-facing workflows
 
 ## MCP Tools (Optional — skip if not configured)
-- `mcp__memory__*` - Persist workflow designs across sessions
 - `mcp__context7__*` - LangGraph documentation (langgraph, langchain)
 
 ## 128K Output Tokens

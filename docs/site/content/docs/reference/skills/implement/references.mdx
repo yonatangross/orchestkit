@@ -569,14 +569,10 @@ Skip this phase for backend-only or library implementations.
 
 ## Phase 9: Documentation
 
-Save implementation decisions to the knowledge graph for future reference:
+Save implementation decisions as a memory file for future reference:
 
 ```python
-mcp__memory__create_entities(entities=[{
-  "name": "impl-{feature}-{date}",
-  "entityType": "ImplementationDecision",
-  "observations": ["chose X over Y because...", "pattern: ..."]
-}])
+Skill(skill="ork:memory", args="remember --success Implementation {feature}: chose X over Y because ...; pattern: ...")
 ```
 
 ---

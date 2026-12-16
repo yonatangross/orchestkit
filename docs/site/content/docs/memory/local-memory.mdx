@@ -5,24 +5,24 @@ description: "How .claude/memory/ JSONL files act as optional local artifacts fo
 
 import { Callout } from 'fumadocs-ui/components/callout';
 
-Local memory is Tier 2 in the public docs model: optional JSONL (JSON Lines) files under `.claude/memory/`. The directory is created when something writes to it. It is not an automatic safety net that captures every graph decision.
+Local memory is the optional second layer: JSONL (JSON Lines) files under `.claude/memory/`. The directory is created when something writes to it. It is not an automatic safety net: the primary store is the native memory files that `/ork:memory remember` writes (see [CC Native Memory](/docs/memory/native-cc-memory)).
 
 ## The `.claude/memory/` Directory
 
 ```
 .claude/memory/
   decisions.jsonl        # Optional log if something appends it (not auto-written)
-  graph-queue.jsonl      # Leftover artifact if present (not auto-flushed to MCP)
+  graph-queue.jsonl      # Leftover artifact if present (nothing flushes it)
   open-problems.jsonl    # Tracked open problems and blockers
   completed-flows.jsonl  # Completed workflow records
   tool-preferences.json  # Learned tool usage preferences
 ```
 
-Each file serves a distinct purpose when present. Treat them as optional local artifacts for skills and compaction snapshots, not as an automatic write-ahead queue flushed into the graph by a hook.
+Each file serves a distinct purpose when present. Treat them as optional local artifacts for skills and compaction snapshots, not as a write-ahead queue.
 
 ## `decisions.jsonl`: The Decision Log
 
-This is the primary local backup when something appends to it. Skill scripts and tooling may write JSONL here for viz and status. There is no `memory-writer` hook that appends automatically.
+This is the primary local backup when something appends to it. Skill scripts and tooling may write JSONL here. There is no `memory-writer` hook that appends automatically.
 
 ### Record Structure
 
@@ -64,9 +64,9 @@ No registered OrchestKit hook auto-appends to `.claude/memory/decisions.jsonl`. 
 
 ### How It Gets Read
 
-There is no live `memory-context-loader` hook on main. Reading happens when you run `/ork:memory` (load, history, viz, status) or when an agent opens the files directly. Claude Code still injects project `MEMORY.md` at session start for the native tier.
+There is no live `memory-context-loader` hook on main. Reading happens when an agent opens the files directly. `/ork:memory` (search, load, history, status) reads the native memory files, not this directory. Claude Code injects project `MEMORY.md` at session start.
 
-Skill viz/history scripts may read the last lines of `.claude/memory/decisions.jsonl` when that file exists. Treat the sample below as the shape those tools format, not as automatic prompt injection:
+Tools that read `.claude/memory/decisions.jsonl` may format its last lines like the sample below. Treat it as a shape, not as automatic prompt injection:
 
 ```markdown
 ## Recent Project Decisions
@@ -79,7 +79,7 @@ Skill viz/history scripts may read the last lines of `.claude/memory/decisions.j
   _(because: Stateless auth for microservices)_
   `JWT`, `session-cookies`
 
-_For deeper graph traversal: use mcp__memory__search_nodes or mcp__memory__open_nodes_
+_For more past decisions: run /ork:memory search_
 ```
 
 ## `open-problems.jsonl`: Problem Tracking
@@ -96,33 +96,29 @@ Stores learned tool usage preferences (e.g., preferred editor, testing framework
 
 ## Optional Local Artifacts
 
-Local JSONL under `.claude/memory/` is optional. Skills and scripts may create the directory and append records. Nothing on main auto-flushes `graph-queue.jsonl` into MCP memory.
+Local JSONL under `.claude/memory/` is optional. Skills and scripts may create the directory and append records. Nothing on main flushes `graph-queue.jsonl` anywhere.
 
 If a writer uses atomic line appends, a crashed process can leave at most one partial line. Consumers that parse JSONL should skip malformed lines. That is application discipline, not a live context-loader hook.
 
 ## Health Monitoring
 
-`lib/memory-health.ts` exposes `analyzeJsonlFile()` for per-file metrics (exists, line count, corrupt lines, size, mtime). The `checkMemoryHealth()` report used by status tooling currently probes only whether `.claude/memory/` exists and maps that to the graph-tier status. It does not probe MCP reachability, MEMORY.md, or queue depth.
+Run `/ork:memory status` for the health view. It reports the native memory directory, the file counts by type and the `MEMORY.md` index size against its 200 line and 25KB limits. It does not inspect these JSONL files.
 
-Run `/ork:memory status` for the skill-side health view.
+## Relationship to Native Memory Files
 
-## Synchronization Between Local and Graph
-
-There is no `memory-writer.ts` and no live `graph-queue-sync` stop hook. The primary write path is `/ork:memory remember` calling `mcp__memory__*` directly. Local JSONL under `.claude/memory/` is an optional artifact surface, not an automatic write-ahead queue flushed by OrchestKit hooks.
+The write path is `/ork:memory remember`, which writes native memory files: one markdown file plus one line in the project's `MEMORY.md` index. Local JSONL under `.claude/memory/` is an optional artifact surface that nothing in OrchestKit replays or flushes.
 
 | Stage | Target | Timing |
 |---|---|---|
-| **`/ork:memory remember` (skill)** | Knowledge graph via MCP | On explicit invoke |
+| **`/ork:memory remember` (skill)** | Native memory file plus `MEMORY.md` index line | On explicit invoke |
 | **Agent Edit/Write** | `MEMORY.md` or local memory files when chosen | On explicit edit |
-
-If local `decisions.jsonl` exists, skill scripts can still use it for viz and status. Replaying it into the graph is a manual or skill-driven operation, not an automatic hook flush.
 
 ## File Size Management
 
 - `decisions.jsonl` can grow unbounded; readers that only need recent entries should read from the tail
-- `graph-queue.jsonl`, if present, is a leftover artifact. No live hook on main clears or flushes it
+- `graph-queue.jsonl`, if present, is a leftover artifact from the retired graph. Nothing flushes it
 
 ## Next Steps
 
-- [Graph Memory](/docs/memory/graph-memory): the primary tier for typed entities and relations
-- [Architecture Overview](/docs/memory/overview): the full 3-tier system
+- [CC Native Memory](/docs/memory/native-cc-memory): the primary layer
+- [Architecture Overview](/docs/memory/overview): the full memory system
