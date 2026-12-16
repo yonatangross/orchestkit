@@ -52,8 +52,10 @@ export default function AccessibilityPage() {
 					An automated check (axe-core, WCAG 2.0, 2.1 and 2.2 level A and AA rules)
 					runs when the site changes and fails on serious or critical findings.
 					It covers the home page, changelog, community, about, privacy, terms,
-					this page and one documentation page, in a desktop browser with the
-					light theme, and that documentation page at phone width.
+					this page and four documentation pages, in a desktop browser with the
+					light theme. The home page and three of the documentation pages are
+					also checked in the dark theme, and one documentation page at phone
+					width.
 				</li>
 			</ul>
 
@@ -66,7 +68,7 @@ export default function AccessibilityPage() {
 				</li>
 				<li>
 					Most documentation, reference and lab pages are outside the automated
-					check, and so are the dark theme and most pages on phone sized
+					check, and so are most pages in the dark theme and on phone sized
 					screens.
 				</li>
 				<li>

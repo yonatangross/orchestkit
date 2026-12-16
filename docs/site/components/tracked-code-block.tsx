@@ -6,14 +6,24 @@ import { cn } from "@/lib/cn";
 import { uniqueRegionName } from "@/lib/region-name";
 import { track } from "@/lib/search-beacon";
 
-/** "Code: <title>" or "Code: <first line>", so each code region has its own name. */
+const LANGUAGE_RE = /(?:^|\s)language-([\w#+.-]+)/;
+/** Fence languages that say nothing a reader needs to hear. */
+const PLAIN_LANGUAGES = new Set(["plaintext", "text", "txt"]);
+
+/**
+ * "Code (bash): <title>" or "Code (bash): <first line>", so each code region
+ * has its own name and says what language it holds. Plain text blocks drop
+ * the parenthesis: "Code: <first line>".
+ */
 function describeCode(el: Element): string {
-	const title = el.closest("figure")?.querySelector("figcaption")?.textContent?.trim();
+	const figure = el.closest("figure");
+	const title = figure?.querySelector("figcaption")?.textContent?.trim();
 	const first = (el.textContent ?? "").split("\n").find((l) => l.trim())?.trim();
-	return `Code: ${title || first || "block"}`;
+	const lang = figure?.querySelector("pre code")?.className.match(LANGUAGE_RE)?.[1];
+	const label = lang && !PLAIN_LANGUAGES.has(lang.toLowerCase()) ? `Code (${lang})` : "Code";
+	return `${label}: ${title || first || "block"}`;
 }
 
-const LANGUAGE_RE = /(?:^|\s)language-([\w#+.-]+)/;
 const MAX_TOKEN = 64;
 
 export type CodeCopyProps = {
@@ -48,8 +58,11 @@ export function TrackedCodeBlock({
 	children,
 	...props
 }: ComponentProps<"pre"> & { children?: ReactNode }) {
-	// fumadocs renders the scrolling viewport as an unnamed role=region; name
-	// it after mount so a page of code blocks is not a row of identical
+	// fumadocs 16 renders the scrolling viewport as a bare focusable div, so
+	// the viewportProps below make it a named region (a tab stop with no role
+	// or name is announced as nothing). The name starts generic for the server
+	// render and becomes "Code (<language>): <first line>" after mount, unique
+	// on the page, so a page of code blocks is not a row of identical
 	// landmarks (axe landmark-unique).
 	const figure = useRef<HTMLElement>(null);
 	useEffect(() => {
@@ -70,6 +83,7 @@ export function TrackedCodeBlock({
 		<CodeBlock
 			{...(props as ComponentProps<typeof CodeBlock>)}
 			ref={figure}
+			viewportProps={{ role: "region", "aria-label": "Code" }}
 			Actions={({ className, children: actions }) => (
 				<div
 					className={cn("empty:hidden", className)}

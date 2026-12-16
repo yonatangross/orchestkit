@@ -10,6 +10,7 @@ import {
 } from "fumadocs-ui/page";
 import { notFound } from "next/navigation";
 import defaultMdxComponents from "fumadocs-ui/mdx";
+import { ColumnHeader } from "@/components/column-header";
 import { ContentH1 } from "@/components/content-h1";
 import { SITE } from "@/lib/constants";
 import { docsHtmlCanonical } from "@/lib/docs-canonical";
@@ -180,6 +181,7 @@ export default async function Page(props: {
             h1: ContentH1,
             pre: TrackedCodeBlock,
             table: DocsTable,
+            th: ColumnHeader,
             HookEventTable,
             ContextualSkillSidebar: LazyContextualSkillSidebar,
             SkillDependencyGraph: LazySkillDependencyGraph,

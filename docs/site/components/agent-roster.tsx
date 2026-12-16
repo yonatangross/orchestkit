@@ -35,9 +35,9 @@ export function AgentRoster() {
 						<table>
 							<thead>
 								<tr>
-									<th>Agent</th>
-									<th>Model</th>
-									<th>Purpose</th>
+									<th scope="col">Agent</th>
+									<th scope="col">Model</th>
+									<th scope="col">Purpose</th>
 								</tr>
 							</thead>
 							<tbody>

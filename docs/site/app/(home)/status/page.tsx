@@ -23,9 +23,9 @@ export default function StatusPage() {
 			<table>
 				<thead>
 					<tr>
-						<th>Component</th>
-						<th>Status</th>
-						<th>Check</th>
+						<th scope="col">Component</th>
+						<th scope="col">Status</th>
+						<th scope="col">Check</th>
 					</tr>
 				</thead>
 				<tbody>
