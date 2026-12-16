@@ -11,7 +11,7 @@
 # its own script counts like one that uses run-hook.mjs.
 #
 # Output format (eval-friendly):
-#   GLOBAL=93 AGENT=22 SKILL=6 TOTAL=121
+#   GLOBAL=<n> AGENT=<n> SKILL=<n> TOTAL=<n>
 #
 # Usage:
 #   eval "$(./bin/count-hooks.sh)"

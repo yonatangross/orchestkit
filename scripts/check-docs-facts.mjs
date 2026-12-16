@@ -31,6 +31,12 @@
  *
  *  7. The agent memory matrix page (agents/memory-scopes.mdx, #3132) row by row against each
  *     agent's `memory:` value, and its tally line against the real split.
+ *  8. EVERY live surface (#5827): the default is scan, not skip. All text files under the root
+ *     are read for catalog-total phrasing ("N agents", "N hooks", "N wrappers", "starter N")
+ *     and each number is compared with the tree. The only way out is the explicit
+ *     EXCLUDED list in scripts/lib/count-literals.mjs (history, frozen fixtures, copies) or a
+ *     line marked `docs-facts-ignore: <reason>`. Generated pages are not excluded: they are
+ *     rebuilt from the tree, so a stale count there means the build was not run.
  *
  * Usage: node scripts/check-docs-facts.mjs [--root <dir>] [--update-baseline]
  */
@@ -38,7 +44,7 @@ import { readFileSync, readdirSync, existsSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { IGNORE_WITH_REASON, literalsInText } from './lib/count-literals.mjs';
+import { IGNORE_WITH_REASON, expectedFrom, literalsInText, liveFiles, staleClaimsInText, starterSizeOf } from './lib/count-literals.mjs';
 import { generatedBlock } from './stamp-whats-new.mjs';
 
 const require = createRequire(import.meta.url);
@@ -183,7 +189,7 @@ const nonTotals = {
   'foundations/overview': ['3 agents'],
   'getting-started/devin': ['Skills | 76', 'Skills | 76 of 107'],
   'getting-started/first-10-minutes': ['3: See Agents', '4: Try Multi-Agent', '3 command skills'],
-  'guides/orchestkit-on-pi-codex-cursor': ['agent, September 2026', '139 skills'],
+  'guides/orchestkit-on-pi-codex-cursor': ['agent, September 2026'],
   'skills/skill-composition': ['2: Command + Parallel Agents', '4: Agent', '1-3 skills', '3 skills',
     'skills) | 500', 'skills) | 500-1,500', 'skill + references | 2,000', 'skill + references | 2,000-4,000',
     'agents | 10,000', 'agents | 10,000-30,000'],
@@ -399,6 +405,21 @@ if (existsSync(path.join(ROOT, MEMORY_PAGE))) {
   if (!text.includes(tally)) fail(`${MEMORY_PAGE} does not state the real scope split "${tally}"`);
 }
 
+// ── 8. Stale catalog totals on every live surface (#5827) ─────────────────────
+const expected = expectedFrom(flat, starterSizeOf(ROOT));
+const liveList = liveFiles(ROOT);
+if (liveList.length === 0) fail('no live files found to scan; refusing to report a clean scan of nothing');
+for (const rel of liveList) {
+  for (const c of staleClaimsInText(read(rel), expected)) {
+    if (inWhatsNew(rel, c.line)) continue;
+    const want =
+      c.kind === 'starter'
+        ? `the skills.sh starter ships ${c.want} skills (the -s flags of SKILLS_SH_STARTER in docs/site/lib/host-installs.ts)`
+        : `the tree has ${c.want} ${c.kind}s`;
+    fail(`${rel}:${c.line}:${c.col}: states "${c.snippet}", but ${want}. Render the fact (<Count k="..." />, a README marker) or reword; a dated sample or a third-party figure carries "docs-facts-ignore: <reason>"`);
+  }
+}
+
 if (errors.length) {
   for (const e of errors) console.error(e);
   console.error(`check-docs-facts: ${errors.length} problem(s).`);
@@ -406,5 +427,5 @@ if (errors.length) {
 }
 const left = Object.values(counts).reduce((a, b) => a + b, 0);
 console.log(
-  `check-docs-facts: OK (${scanned} governed files with 0 hand-typed counts; ${left} counts left on ${Object.keys(counts).length} unwired pages, held by ${BASELINE_REL}; floor ${facts.cc.floor})`,
+  `check-docs-facts: OK (${scanned} governed files with 0 hand-typed counts; ${left} counts left on ${Object.keys(counts).length} unwired pages, held by ${BASELINE_REL}; floor ${facts.cc.floor}; ${liveList.length} live files scanned for stale totals)`,
 );

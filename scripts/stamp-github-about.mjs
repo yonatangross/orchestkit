@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Stamp the GitHub repo "About" description from the canonical component counts.
 //
-// The About blurb ("… 113 skills, 37 agents, 212 hooks …") is a GitHub repo
+// The About blurb ("… N skills, N agents, N hooks …") is a GitHub repo
 // SETTING, not a tracked file — so `scripts/stamp-counts.sh` (which keeps every
 // in-repo count surface in sync) can't touch it, and it drifts silently on the
 // next skill/agent/hook change. This closes that gap by deriving the blurb from

@@ -1,0 +1,12 @@
+{
+  "slug": "docs-facts-scan-all-5827-r2",
+  "source": "docs/feat--docs-facts-scan-all-5827-r2/index.html",
+  "title": "The docs facts gate now reads every file",
+  "description": "Before: counts were checked on 14 listed pages, so a stale total anywhere else survived. After: every text file is read and each catalog total and the skills.sh starter size is compared with the tree. Try the rule on your own text.",
+  "tags": [
+    "docs-drift",
+    "living-docs",
+    "gates"
+  ],
+  "date": "2026-12-16"
+}

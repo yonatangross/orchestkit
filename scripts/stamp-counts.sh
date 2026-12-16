@@ -37,7 +37,7 @@ HOOKS_SKILL=$SKILL
 INVOCABLE=$(grep -rl '^user-invocable: true' "$PROJECT_ROOT/src/skills/" --include='SKILL.md' 2>/dev/null | wc -l | tr -d ' ')
 
 # Distinct lifecycle events registered in hooks.json. README prose claimed
-# "218 hooks across 29 lifecycle events" while the truth was 217 across 30 —
+# "218 hooks across 29 lifecycle events" (docs-facts-ignore: quotes the old wrong claim) while the truth was 217 across 30 —
 # both numbers wrong, in opposite directions, because neither was wrapped in a
 # marker and the README path stamps markers only. Gate the number rather than
 # correct the digit, or it drifts again on the next event added.

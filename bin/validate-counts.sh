@@ -7,9 +7,9 @@
 # Actual counts come from counting actual files
 #
 # Note: Commands were migrated to skills in v4.7.0, so command validation
-# is skipped. The "17 user-invocable skills" have `user-invocable: true` in frontmatter
-# (commit, review-pr, verify, etc.) which are part of the 116 skills count.
-# The remaining 99 skills have `user-invocable: false` (internal knowledge modules).
+# is skipped. The user-invocable skills have `user-invocable: true` in frontmatter
+# (commit, review-pr, verify, etc.) which are part of the skills count.
+# The remaining skills have `user-invocable: false` (internal knowledge modules).
 #
 # Exit codes:
 #   0 - All counts match
@@ -43,7 +43,7 @@ if [[ ! -f "$PLUGIN_JSON" ]]; then
 fi
 
 # Extract description and parse counts from it
-# Format: "... with 90 skills (78 knowledge + 12 commands), 20 agents, 96 hooks..."
+# Format: "... with N skills (K knowledge + M commands), N agents, N hooks..."
 DESCRIPTION=$(jq -r '.description' "$PLUGIN_JSON")
 
 # Parse counts from description using regex

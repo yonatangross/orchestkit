@@ -148,7 +148,7 @@ for (const t of all) {
     //                       consumer deliver it as a literal.
     //
     // History: this rule once recommended ${CLAUDE_SKILL_DIR} for same-skill
-    // paths while CC did not expand it (#3083, 442 references across 68 skills,
+    // paths while CC did not expand it (#3083, 442 references,
     // grown partly BECAUSE this lint recommended it), then flipped to demanding
     // ${CLAUDE_PLUGIN_ROOT}/skills/<name>/ for everything. That form is CC-only
     // too. Keep the recommendation, the placeholder gate

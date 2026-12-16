@@ -21,7 +21,7 @@ allowed-tools: "Read Glob Grep WebFetch WebSearch"
 
 OrchestKit security wrapper for `agent-browser`. **For command reference and usage patterns, use the upstream `agent-browser` skill directly.** This skill adds safety guardrails only.
 
-> **Command docs**: Refer to the upstream `agent-browser` skill for the full command reference (50+ commands: interaction, wait, capture, extraction, storage, semantic locators, tabs, debug, mobile, network, cookies, state, vault).
+> **Command docs**: Refer to the upstream `agent-browser` skill for the full command reference (interaction, wait, capture, extraction, storage, semantic locators, tabs, debug, mobile, network, cookies, state, vault).
 
 > **Load agent-browser's own guide before the first command, never drive it from memory.** Run `agent-browser skills get core` (add `--full` for the whole command reference), plus `agent-browser skills get dogfood` for a QA sweep. The binary ships the guide for its own version, so it is the one that matches what is installed.
 >

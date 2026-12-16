@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The docs facts gate now reads every file</title>
+<style>
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:#fff;color:#111;line-height:1.55}
+main{max-width:860px;margin:0 auto;padding:28px 20px}
+h1{font-size:26px;margin:0 0 6px}
+h2{font-size:18px;margin:26px 0 6px}
+.verdict{border:2px solid #111;border-radius:10px;padding:12px 16px;background:#f3f6ff;margin:14px 0}
+table{border-collapse:collapse;width:100%;margin:10px 0;font-size:15px}
+th,td{border:1px solid #bbb;padding:6px 8px;text-align:left;vertical-align:top}
+th{background:#f4f4f4}
+.ok{color:#05631f;font-weight:700}
+.stale{color:#b00020;font-weight:700}
+.card{border:2px solid #111;border-radius:10px;padding:12px 14px;margin:14px 0}
+textarea{width:100%;min-height:110px;font-family:ui-monospace,Menlo,monospace;font-size:13px;box-sizing:border-box}
+button{background:#111;color:#fff;border:0;border-radius:8px;padding:9px 16px;font-size:15px;cursor:pointer;margin-right:8px}
+.small{font-size:14px;color:#333}
+code{background:#f4f4f4;padding:1px 4px;border-radius:4px}
+#out{margin-top:10px;font-size:15px}
+</style>
+</head>
+<body>
+<main>
+<h1>The docs facts gate now reads every file</h1>
+<p class="small">Branch: feat/docs-facts-scan-all-5827-r2. Issue #5827.</p>
+<div class="verdict"><b>Before:</b> the gate banned counts on 14 listed pages and ratcheted the docs content. A stale count anywhere else (a component, a lib comment, a skill reference, a script) was never read, so "36 agents" outlived the 30-agent tree. <b>After:</b> every text file under the repo is read, and each "N skills / agents / hooks / commands / wrappers" and "starter N" is compared with the tree. Skipping a file takes an entry in a short list that says why.</div>
+
+<h2>What was found and fixed</h2>
+<table>
+<tr><th>Claim</th><th>Said</th><th>Tree</th><th>Where it hid</th></tr>
+<tr><td>skills in config and identity</td><td class="stale">89, 26</td><td class="ok">35</td><td>.claude/context/identity.json, .claude/schemas/config.schema.json (per-category counts dropped)</td></tr>
+<tr><td>agents in configs</td><td class="stale">36, 31</td><td class="ok">30</td><td>configs/standards.json, identity.json, the decision-router exemplar</td></tr>
+<tr><td>catalog totals in script comments</td><td class="stale">116 skills, 96 hooks, 218 hooks</td><td class="ok">35, 9</td><td>bin/validate-counts.sh, bin/count-hooks.sh, scripts/stamp-github-about.mjs, scripts/stamp-counts.sh</td></tr>
+<tr><td>sample numbers in reference pages</td><td class="stale">79, 89, 94, 50+ commands</td><td class="ok">35, 28</td><td>verify and glyph skill references, browser-tools skill, hooks README entries (marked as history)</td></tr>
+</table>
+
+<h2>Try the rule</h2>
+<div class="card">
+<p class="small">Counts at the time of this branch: 35 skills, 30 agents, 9 hooks, 28 commands, starter 8. Numbers under 20 are never read as totals.</p>
+<textarea id="in">OrchestKit ships 36 agents and 163 hooks.
+Starter 12 from measured installs.
+30 agents grant tools. 5 agents run in parallel.
+76 skills listed on Devin (docs-facts-ignore: dated measurement)</textarea>
+<p><button id="scan">Scan</button><button id="copy">Copy as prompt</button></p>
+<div id="out"></div>
+</div>
+
+<script>
+const REAL={skill:[35,28],agent:[30],hook:[9,8],command:[28]};
+const TOTAL={skill:35,agent:30,hook:9,command:28};
+function scan(text){
+  const hits=[];
+  text.split('\n').forEach((line,i)=>{
+    if(/docs-facts-ignore:\s*[^\s*\/>-]/.test(line))return;
+    for(const m of line.matchAll(/(?<![\w.#$\/@:,-])(\d{1,4})\+?[ ](skills?|agents?|hooks?|commands?|wrappers?)\b(?!\s+(?:runs?|calls?)\b)/gi)){
+      const n=+m[1];if(n<20)continue;
+      let k=m[2].toLowerCase().replace(/s$/,'');if(k==='wrapper')k='command';
+      if(!REAL[k].includes(n))hits.push(`line ${i+1}: "${m[0]}" but the tree has ${TOTAL[k]} ${k}s`);
+    }
+    for(const m of line.matchAll(/\bstarter\s+(\d{1,3})\b/gi)){if(+m[1]!==8)hits.push(`line ${i+1}: "${m[0]}" but the starter ships 8 skills`);}
+  });
+  return hits;
+}
+const out=document.getElementById('out'),inp=document.getElementById('in');
+document.getElementById('scan').onclick=()=>{
+  const h=scan(inp.value);
+  out.innerHTML=h.length?'<span class="stale">'+h.length+' stale</span><ul>'+h.map(x=>'<li>'+x.replace(/</g,'&lt;')+'</li>').join('')+'</ul>':'<span class="ok">clean</span>';
+};
+document.getElementById('copy').onclick=()=>{
+  const h=scan(inp.value);
+  navigator.clipboard.writeText('Fix these stale catalog counts, rendering the fact instead of typing it:\n'+(h.join('\n')||'none'));
+};
+document.getElementById('scan').click();
+</script>
+</main>
+</body>
+</html>
