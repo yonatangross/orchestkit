@@ -34,10 +34,10 @@ export default function PricingPage() {
 			<table>
 				<thead>
 					<tr>
-						<th>Plan</th>
-						<th>Price</th>
-						<th>Includes</th>
-						<th>Limits</th>
+						<th scope="col">Plan</th>
+						<th scope="col">Price</th>
+						<th scope="col">Includes</th>
+						<th scope="col">Limits</th>
 					</tr>
 				</thead>
 				<tbody>
