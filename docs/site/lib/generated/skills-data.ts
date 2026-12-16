@@ -118,7 +118,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "assess",
     "description": "Rates code, designs or approaches 0-10 across quality dimensions with pros, cons and fixes. Use when evaluating or comparing options. Not for fixing or building (use implement or fix-issue), PR review (use review-pr) or running tests (use verify).",
     "version": "1.10.0",
-    "sha256": "a1ecc5bfcafddad4c8ff8aa4c4fb4207b0f2e9047cf744588d85274481fd5f0b",
+    "sha256": "0b5fe0670dae6b59aad16e657ad805dd2f70b43b3d78af1119c180264825c13b",
     "author": "OrchestKit",
     "tags": [
       "assessment",
@@ -227,7 +227,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "brainstorm",
     "description": "Design ideation with parallel agents: 10+ ideas, feasibility filter, devil's-advocate scoring, trade-offs. Use when brainstorming or comparing alternatives. Not for building or fixing code (use implement or fix-issue) or scoring a design (use assess).",
     "version": "4.10.0",
-    "sha256": "dd52f2fcd965b9c4c5e32dccdd0cd846cecff0dc5d5c73bcbc290a2e6eea23cd",
+    "sha256": "a1b58115471c2e699610c5adcda7715ef62b4071eb0b8defe714ac4bd5e7e250",
     "author": "OrchestKit",
     "tags": [
       "planning",
@@ -927,7 +927,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "doctor",
     "description": "Diagnoses OrchestKit and project health: manifests, hooks, skills, agents, MCP servers, CC version and permissions. Use for doctor checks or pre-release health. Not CC's built-in /doctor.",
     "version": "3.3.0",
-    "sha256": "251e681dc0c0e3851cd6cfb278ea83aa45fbeec687ad509f042c3ac2331b7680",
+    "sha256": "1bb3176f776a3abaa2321142c58e1962b9d4bedc3902e4f00d5cb1b7122da27e",
     "author": "OrchestKit",
     "tags": [
       "health-check",
@@ -1071,7 +1071,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "fix-issue",
     "description": "Triages and fixes a GitHub issue given its number or URL: root cause and culprit (stack trace, blame), a fix with tests, a linked PR, prevention notes. Use for issue #N or a URL; it stops without one.",
     "version": "2.6.0",
-    "sha256": "17b67aaf8110856ce8cbf669bb7ea84db8754af5714273f35f0e38df13ece474",
+    "sha256": "28bab057bad4b23019c758a8cf7d22c3d7dae0e833e8468dba60c42ad0792b40",
     "author": "OrchestKit",
     "tags": [
       "issue",
@@ -1304,7 +1304,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "memory",
     "description": "Memory in five verbs: remember (store a decision or pattern), search (search, load, history, status), dream (consolidate stale memory files), handoff (add a note to the automatic session handoff) and resume (check that handoff against live state). Use when storing, finding, cleaning up or resuming.",
     "version": "3.0.0",
-    "sha256": "7fcd6d2befed3e9a01adc25c9568e7049b662347922ace7da64c9d7df84bc112",
+    "sha256": "b2c2a46ef6f6bdb20764396310c648a3de7c2099a590054a4415bbc4ec4c849b",
     "author": "OrchestKit",
     "tags": [
       "memory",
@@ -1465,7 +1465,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "review-pr",
     "description": "Reviews a PR, branch or diff range with parallel agents (quality, security, tests, architecture, performance) and gives an approve or request-changes verdict. Use before merging. Not for design scores (use assess).",
     "version": "1.9.0",
-    "sha256": "c8d51c0ef922f64dbbe92447f9b20aa0a6645777ca85761b8a19752f820c7503",
+    "sha256": "9771098781cd6fde2a6071c7363a8a26c7db754f4f368ddf252909faa3e901a5",
     "author": "OrchestKit",
     "tags": [
       "code-review",
@@ -1798,7 +1798,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "visualize-plan",
     "description": "Renders planned changes as before/after architecture, risk heat maps, execution order and dependency graphs in ASCII, HTML or NotebookLM. Use when reviewing a plan. Not for an inline chart (use glyph).",
     "version": "2.1.0",
-    "sha256": "e52b864d2bc26705bd883c6c270ce4083a955c8bad44caf610dacf23534a78e3",
+    "sha256": "58b57965eafc2c39adff7a0fa88d344093fb61f354ebefeeb023716d393b573f",
     "author": "OrchestKit",
     "tags": [
       "visualization",
@@ -1870,7 +1870,7 @@ export const SKILLS: Record<string, SkillMeta> = {
     "name": "write-prd",
     "description": "Writes a PRD: 8-section template, user stories, acceptance criteria. Use when asked to write a PRD or user stories. Not for a business case (use business-case).",
     "version": "2.0.1",
-    "sha256": "8140e0fdc30cd291f791c1e18f1a9ab74459358707ff4ffc3085f08221150f27",
+    "sha256": "0907fd26cfcf1553b29cf0d6972a6ec195c3009a2c82bcf2b3a6ce223d01e4e7",
     "author": "OrchestKit",
     "tags": [
       "prd",

@@ -61,7 +61,7 @@ If merge conflicts arise:
 Project configs and auto-memory are **automatically shared** across git worktrees. No manual copying needed:
 
 - `.claude/settings.json` — shared across all worktrees
-- `.claude/memory/` — auto-memory persists across worktrees
+- Auto memory (`~/.claude/projects/<project>/memory/`) is shared by every worktree of the repo
 - `CLAUDE.md` — project instructions available in every worktree
 - Plugin configs — plugins discovered from any worktree
 

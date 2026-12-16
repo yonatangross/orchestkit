@@ -45,8 +45,8 @@ Plugin:     ork <version from `claude plugins`>
 Skills:     loaded (commands + reference)
 Agents:     registered
 Hooks:      active (global / agent / skill-scoped)
-Memory:     Graph ✓  Local ✓  CC Native ✓
-MCP:        context7 ✓  memory ✓  tavily ○
+Memory:     CC Native ✓
+MCP:        context7 ✓  tavily ○
 
 Status: Healthy
 ```
@@ -57,7 +57,7 @@ Status: Healthy
 
 | Status | Meaning | Fix |
 |---|---|---|
-| `✗ Memory: Graph ✗` | MCP memory server not responding | Check Node.js >= 22.5 is installed, restart Claude Code |
+| `✗ Memory: CC Native ✗` | Native memory directory missing or not writable | Run `/ork:memory status` to see the directory it resolved, then `/ork:memory remember` once to create it |
 | `✗ Hooks: 0 active` | Hook compilation failed | Run `node --version` (must be >= 22.5). If OK, reinstall (assumes the marketplace is already added): `claude plugin uninstall ork && claude plugin install ork@orchestkit` |
 | `✗ Skills: 0 loaded` | Plugin not found by Claude Code | Check `claude plugins` shows `ork`. Try closing and reopening Claude Code |
 | `○ tavily ○` | **Not an error**. Tavily is optional | See Tavily below if you want web research |

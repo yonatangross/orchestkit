@@ -323,7 +323,11 @@ Every `EnterWorktree` or `isolation: "worktree"` agent must have a matching clea
 Save the fix pattern as a memory file so later sessions can find it:
 
 ```python
-Skill(skill="ork:memory", args="remember --success Fix pattern {slug}: root cause {root_cause}; fix {fix_description}; regression test {regression_test}; issue {issue_ref}")
+# Writes need the user's yes: ask first, write only on yes
+AskUserQuestion(questions=[{"question": "Save this fix pattern as a memory file?", "header": "Memory", "multiSelect": False,
+  "options": [{"label": "Save", "description": "Write one memory file plus its MEMORY.md line"}, {"label": "Skip", "description": "Keep nothing"}]}])
+# On Save only:
+Bash(command='node "${CLAUDE_PLUGIN_ROOT}/skills/memory/scripts/native-memory.mjs" remember --type project --success --name "fix pattern {slug}" --description "Root cause {root_cause}; fix {fix_description}; regression test {regression_test}; issue {issue_ref}"')
 ```
 
 > **Full phase details**: Load `Read("references/fix-phases.md")` for bash commands, templates, and procedures for each phase.

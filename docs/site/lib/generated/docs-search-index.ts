@@ -323,7 +323,7 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
   {
     "url": "/docs/hooks/memory-hooks",
     "title": "Memory Bridge and Context Injection",
-    "description": "OrchestKit ships no memory hooks; use the memory skill and your MCP memory server directly."
+    "description": "OrchestKit ships no memory hooks; the memory skill reads and writes Claude Code's native memory files, with no MCP server."
   },
   {
     "url": "/docs/hooks/overview",
@@ -783,7 +783,7 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
   {
     "url": "/docs/reference/skills/doctor/references/memory-health",
     "title": "Doctor: Memory Health",
-    "description": "OrchestKit uses graph memory for knowledge persistence."
+    "description": "OrchestKit memory is Claude Code's native auto memory: one markdown file per memory plus one line per file in that directory's MEMORY.md index."
   },
   {
     "url": "/docs/reference/skills/doctor/references/permission-rules",

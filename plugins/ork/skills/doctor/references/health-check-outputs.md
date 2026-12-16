@@ -63,7 +63,7 @@ Hooks: <hooks>/<hooks> entries valid
 
 ```
 Memory System: healthy
-- Graph Memory: 42 decisions, 0 corrupt, queue depth 3
+- Memory files: 42 (index 9.1 KB, 42 lines), 0 unindexed, 0 missing
 ```
 
 ## Build System

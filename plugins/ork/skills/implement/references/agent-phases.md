@@ -561,7 +561,11 @@ Skip this phase for backend-only or library implementations.
 Save implementation decisions as a memory file for future reference:
 
 ```python
-Skill(skill="ork:memory", args="remember --success Implementation {feature}: chose X over Y because ...; pattern: ...")
+# Writes need the user's yes: ask first, write only on yes
+AskUserQuestion(questions=[{"question": "Save these implementation decisions as a memory file?", "header": "Memory", "multiSelect": False,
+  "options": [{"label": "Save", "description": "Write one memory file plus its MEMORY.md line"}, {"label": "Skip", "description": "Keep nothing"}]}])
+# On Save only:
+Bash(command='node "${CLAUDE_PLUGIN_ROOT}/skills/memory/scripts/native-memory.mjs" remember --type project --success --name "implementation {feature}" --description "Chose X over Y because ...; pattern: ..."')
 ```
 
 ---

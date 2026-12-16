@@ -85,10 +85,14 @@ TaskUpdate(taskId="2", status="completed")    # When done — repeat for each su
 
 ```python
 # Search memory files for prior PRDs and product decisions
-Skill(skill="ork:memory", args="search {PRODUCT} PRD requirements")
+Bash(command='node "${CLAUDE_PLUGIN_ROOT}/skills/memory/scripts/native-memory.mjs" search "{PRODUCT} PRD requirements" --limit 5')
 
-# After PRD is written, store key decisions as a memory file
-Skill(skill="ork:memory", args="remember PRD for {PRODUCT} ({product-slug}). Key objectives: ...")
+# After PRD is written, offer to store key decisions as a memory file
+# Writes need the user's yes: ask first, write only on yes
+AskUserQuestion(questions=[{"question": "Save the PRD decisions as a memory file?", "header": "Memory", "multiSelect": False,
+  "options": [{"label": "Save", "description": "Write one memory file plus its MEMORY.md line"}, {"label": "Skip", "description": "Keep nothing"}]}])
+# On Save only:
+Bash(command='node "${CLAUDE_PLUGIN_ROOT}/skills/memory/scripts/native-memory.mjs" remember --type project --name "PRD {product-slug}" --description "PRD for {PRODUCT}. Key objectives: ..."')
 ```
 
 ## The 8-Section PRD Template

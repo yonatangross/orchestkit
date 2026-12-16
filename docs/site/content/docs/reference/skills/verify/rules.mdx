@@ -51,10 +51,14 @@ cd frontend && npm run test -- --coverage
 Store verification metrics as a memory file for trend analysis:
 
 ```python
-Skill(skill="ork:memory", args=f"remember VerificationMetrics {date} {feature}: composite_score {score}, ...")
+# Writes need the user's yes: ask first, write only on yes
+AskUserQuestion(questions=[{"question": "Save the verification metrics as a memory file?", "header": "Memory", "multiSelect": False,
+  "options": [{"label": "Save", "description": "Write one memory file plus its MEMORY.md line"}, {"label": "Skip", "description": "Keep nothing"}]}])
+# On Save only:
+Bash(command='node "${CLAUDE_PLUGIN_ROOT}/skills/memory/scripts/native-memory.mjs" remember --type project --name "VerificationMetrics {date} {feature}" --description "composite_score {score}, ..."')
 ```
 
-Query trends: `/ork:memory search VerificationMetrics`
+Query trends: `node "${CLAUDE_PLUGIN_ROOT}/skills/memory/scripts/native-memory.mjs" search VerificationMetrics`
 
 ## Phase 2.5: Visual Evidence Collection
 

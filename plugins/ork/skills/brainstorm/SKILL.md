@@ -250,7 +250,7 @@ TaskUpdate(taskId="2", status="completed")    # When done — repeat for each su
 | Phase | Activities | Output |
 |-------|------------|--------|
 | **0. Topic Analysis** | Classify keywords, select 3-5 agents | Agent list |
-| **1. Memory + Context** | Search graph, check codebase, read experiment journal | Prior patterns |
+| **1. Memory + Context** | Search memory files, check codebase, read experiment journal | Prior patterns |
 | **2. Divergent Exploration** | Generate 10+ ideas WITHOUT filtering | Idea pool |
 | **3. Keep/Discard Gate** | Binary viability: keep, discard, or crash (10s per idea) | Survivors only |
 | **4. Evaluation & Rating** | Rate 0-10 (7 dimensions incl. **simplicity**), devil's advocate | Ranked ideas |
@@ -418,7 +418,7 @@ ExitWorktree(action="keep")  # Keep branch for follow-up implement
 |-----------|-------------|
 | **Dynamic agent selection** | Select agents based on topic keywords |
 | **Parallel research** | Launch 3-5 agents in ONE message |
-| **Memory-first** | Check graph for past decisions before research |
+| **Memory-first** | Search memory files for past decisions before research |
 | **Divergent-first** | Generate 10+ ideas BEFORE filtering |
 | **Task tracking** | Use TaskCreate/TaskUpdate for progress visibility |
 | **YAGNI ruthlessly** | Remove unnecessary complexity |

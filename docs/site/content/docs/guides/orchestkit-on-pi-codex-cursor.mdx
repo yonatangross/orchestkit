@@ -119,8 +119,9 @@ MCP on pi comes from `pi-mcp-adapter`, which reads `.pi/mcp.json`, then `.mcp.js
 cp .pi/mcp.json.example .pi/mcp.json
 ```
 
-It defines context7, memory, sequential-thinking and tavily, each with a read-only
-`includeTools` allowlist. That allowlist is fail-closed and applied at metadata-build time, so
+It defines context7, sequential-thinking, tavily, portless, emulate, agent-browser and vercel.
+context7 and tavily carry a read-only `includeTools` allowlist; the others set `$allowAll` with
+a `$reason` saying why there is nothing to withhold. The allowlist is fail-closed and applied at metadata-build time, so
 an excluded tool never enters the tool map and is not reachable through the mcp proxy either.
 It is a convenience filter and not a security perimeter: pi ships a `bash` tool and inherits
 the environment that started it, so a session can reach an endpoint directly. What it buys is

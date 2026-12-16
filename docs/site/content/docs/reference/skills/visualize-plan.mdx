@@ -98,7 +98,7 @@ TaskUpdate(taskId="2", status="completed")    # When done, repeat for each subta
 
 ```python
 # Search memory files for related prior visualizations
-Skill(skill="ork:memory", args="search plan visualization {PLAN_INPUT}")
+Bash(command='node "${CLAUDE_PLUGIN_ROOT}/skills/memory/scripts/native-memory.mjs" search "plan visualization {PLAN_INPUT}" --limit 5')
 # If found, offer to compare with previous plan
 ```
 
@@ -339,7 +339,11 @@ drill-deeper / issues / done.
 **Store in memory:** Save plan summary as a memory file for future comparison:
 
 ```python
-Skill(skill="ork:memory", args="remember Plan {plan_name}: branch {branch}, risk {risk_level}, confidence {confidence}, phases {phase_count}, files {file_count}. Key decisions: {decision_summary}")
+# Writes need the user's yes: ask first, write only on yes
+AskUserQuestion(questions=[{"question": "Save this plan summary as a memory file?", "header": "Memory", "multiSelect": False,
+  "options": [{"label": "Save", "description": "Write one memory file plus its MEMORY.md line"}, {"label": "Skip", "description": "Keep nothing"}]}])
+# On Save only:
+Bash(command='node "${CLAUDE_PLUGIN_ROOT}/skills/memory/scripts/native-memory.mjs" remember --type project --name "plan {plan_name}" --description "Branch {branch}, risk {risk_level}, confidence {confidence}, phases {phase_count}, files {file_count}. Key decisions: {decision_summary}"')
 ```
 
 ---

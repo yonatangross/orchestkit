@@ -1,6 +1,6 @@
 # Hooks Invoking MCP Tools — `type: "mcp_tool"`
 
-CC 2.1.118 added a new hook dispatch type that lets a registered hook invoke an MCP tool directly, without spawning a subagent. Unlocks fast access to MCP context (memory, sequential-thinking) from inside hook handlers.
+CC 2.1.118 added a new hook dispatch type that lets a registered hook invoke an MCP tool directly, without spawning a subagent. Unlocks fast access to MCP context (context7, sequential-thinking) from inside hook handlers.
 
 **Closes:** part of #1501 (M122-4). Reference for adoption.
 

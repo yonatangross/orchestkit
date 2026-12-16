@@ -929,7 +929,11 @@ OrchestKit Readiness Score: 7.2 / 10  (stable channel, v7.0.0)
 Store the score for tracking over time:
 
 ```python
-Skill(skill="ork:memory", args="remember OrchestKit setup score 7.2/10 on 2026-02-26. Stack: Python + React + Next.js. Gap: memory depth (8/20 files), custom skills (0/3)")
+# Writes need the user's yes: ask first, write only on yes
+AskUserQuestion(questions=[{"question": "Save the readiness score as a memory file?", "header": "Memory", "multiSelect": False,
+  "options": [{"label": "Save", "description": "Write one memory file plus its MEMORY.md line"}, {"label": "Skip", "description": "Keep nothing"}]}])
+# On Save only:
+Bash(command='node "${CLAUDE_PLUGIN_ROOT}/skills/memory/scripts/native-memory.mjs" remember --type project --name "setup score 2026-02-26" --description "OrchestKit setup score 7.2/10 on 2026-02-26. Stack: Python + React + Next.js. Gap: memory depth (8/20 files), custom skills (0/3)"')
 ```
 
 ## Improvement Plan Template

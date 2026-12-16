@@ -94,7 +94,7 @@ See the full **[MCP Servers guide](/docs/foundations/mcp-servers)** for:
 - Complete agent-to-MCP mapping (all <Count k="agents" /> agents)
 - Setup instructions, token overhead, and graceful degradation
 
-**Quick start**: memory and sequential-thinking each need one MCP server entry (OrchestKit does not bundle them). context7 needs
+**Quick start**: sequential-thinking needs one MCP server entry (OrchestKit does not bundle it). Memory needs no MCP server: `/ork:memory` uses Claude Code's native memory files. context7 needs
 one `.mcp.json` entry, and is the one server not to skip; the free tier (1,000 requests,
 public repos) needs no API key, and a Context7 Pro key raises that to 5,000 per seat with
 private repo parsing. Tavily needs a free API key from [app.tavily.com](https://app.tavily.com).

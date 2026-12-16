@@ -122,4 +122,4 @@ else:
 .claude/experiments/
 ```
 
-Journals are local working memory, not source code. They survive across sessions via the filesystem but don't pollute git history. If a journal contains important decisions, persist them to the memory graph instead.
+Journals are local working memory, not source code. They survive across sessions via the filesystem but don't pollute git history. If a journal contains important decisions, save them as memory files instead (`/ork:memory remember`).

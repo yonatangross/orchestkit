@@ -22,13 +22,13 @@ gh issue list --search "auth login 401" --state all --json number,title,closedAt
 
 ```python
 # Search for past fixes
-Skill(skill="ork:memory", args="search fix authentication error")
+Bash(command='node "${CLAUDE_PLUGIN_ROOT}/skills/memory/scripts/native-memory.mjs" search "fix authentication error" --limit 5')
 
 # Search by error type
-Skill(skill="ork:memory", args="search TypeError resolution")
+Bash(command='node "${CLAUDE_PLUGIN_ROOT}/skills/memory/scripts/native-memory.mjs" search "TypeError resolution" --limit 5')
 
 # Search by component
-Skill(skill="ork:memory", args="search UserService bug")
+Bash(command='node "${CLAUDE_PLUGIN_ROOT}/skills/memory/scripts/native-memory.mjs" search "UserService bug" --limit 5')
 ```
 
 ## Stack Trace Similarity Matching

@@ -390,7 +390,7 @@ export const SKILL_FLOWS: Record<string, SkillFlow> = {
           {
             "num": "1",
             "label": "Memory + Context",
-            "does": "Search graph, check codebase, read experiment journal",
+            "does": "Search memory files, check codebase, read experiment journal",
             "out": "Prior patterns",
             "tag": null
           },

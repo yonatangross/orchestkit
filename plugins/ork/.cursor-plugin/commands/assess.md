@@ -244,7 +244,7 @@ resolved, which is not necessarily what the user typed.
 # PARALLEL - Gather context
 Read(file_path=TARGET)                                   # only when TARGET is a path
 Grep(pattern=TARGET, output_mode="files_with_matches")   # topic or symbol
-Skill(skill="ork:memory", args="search TARGET")        # past decisions, from memory files
+Bash(command='node "<ORK_PLUGIN_DIR>/skills/memory/scripts/native-memory.mjs" search "TARGET" --limit 5')  # past decisions, native memory files
 ```
 
 `Read` failing is NOT a reason to stop. A target resolved from the conversation is usually a

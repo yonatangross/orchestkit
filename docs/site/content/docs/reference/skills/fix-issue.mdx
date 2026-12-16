@@ -316,7 +316,11 @@ Every `EnterWorktree` or `isolation: "worktree"` agent must have a matching clea
 Save the fix pattern as a memory file so later sessions can find it:
 
 ```python
-Skill(skill="ork:memory", args="remember --success Fix pattern {slug}: root cause {root_cause}; fix {fix_description}; regression test {regression_test}; issue {issue_ref}")
+# Writes need the user's yes: ask first, write only on yes
+AskUserQuestion(questions=[{"question": "Save this fix pattern as a memory file?", "header": "Memory", "multiSelect": False,
+  "options": [{"label": "Save", "description": "Write one memory file plus its MEMORY.md line"}, {"label": "Skip", "description": "Keep nothing"}]}])
+# On Save only:
+Bash(command='node "${CLAUDE_PLUGIN_ROOT}/skills/memory/scripts/native-memory.mjs" remember --type project --success --name "fix pattern {slug}" --description "Root cause {root_cause}; fix {fix_description}; regression test {regression_test}; issue {issue_ref}"')
 ```
 
 > **Full phase details**: Load `Read("references/fix-phases.md")` for bash commands, templates, and procedures for each phase.
@@ -1490,7 +1494,11 @@ Save it with `/ork:memory remember` for future reference.
 ## Phase 10: Lessons Learned
 
 ```python
-Skill(skill="ork:memory", args="remember Lessons from issue $ARGUMENTS: root cause [brief]; key learning [most important]; prevention [recommendation]")
+# Writes need the user's yes: ask first, write only on yes
+AskUserQuestion(questions=[{"question": "Save these lessons as a memory file?", "header": "Memory", "multiSelect": False,
+  "options": [{"label": "Save", "description": "Write one memory file plus its MEMORY.md line"}, {"label": "Skip", "description": "Keep nothing"}]}])
+# On Save only:
+Bash(command='node "${CLAUDE_PLUGIN_ROOT}/skills/memory/scripts/native-memory.mjs" remember --type project --name "lessons issue $ARGUMENTS" --description "Root cause [brief]; key learning [most important]; prevention [recommendation]"')
 ```
 
 ---
@@ -1704,13 +1712,13 @@ gh issue list --search "auth login 401" --state all --json number,title,closedAt
 
 ```python
 # Search for past fixes
-Skill(skill="ork:memory", args="search fix authentication error")
+Bash(command='node "${CLAUDE_PLUGIN_ROOT}/skills/memory/scripts/native-memory.mjs" search "fix authentication error" --limit 5')
 
 # Search by error type
-Skill(skill="ork:memory", args="search TypeError resolution")
+Bash(command='node "${CLAUDE_PLUGIN_ROOT}/skills/memory/scripts/native-memory.mjs" search "TypeError resolution" --limit 5')
 
 # Search by component
-Skill(skill="ork:memory", args="search UserService bug")
+Bash(command='node "${CLAUDE_PLUGIN_ROOT}/skills/memory/scripts/native-memory.mjs" search "UserService bug" --limit 5')
 ```
 
 ## Stack Trace Similarity Matching

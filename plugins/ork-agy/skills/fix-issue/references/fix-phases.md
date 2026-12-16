@@ -293,7 +293,11 @@ Save it with `/ork:memory remember` for future reference.
 ## Phase 10: Lessons Learned
 
 ```python
-Skill(skill="ork:memory", args="remember Lessons from issue $ARGUMENTS: root cause [brief]; key learning [most important]; prevention [recommendation]")
+# Writes need the user's yes: ask first, write only on yes
+AskUserQuestion(questions=[{"question": "Save these lessons as a memory file?", "header": "Memory", "multiSelect": False,
+  "options": [{"label": "Save", "description": "Write one memory file plus its MEMORY.md line"}, {"label": "Skip", "description": "Keep nothing"}]}])
+# On Save only:
+Bash(command='node "${CLAUDE_PLUGIN_ROOT}/skills/memory/scripts/native-memory.mjs" remember --type project --name "lessons issue $ARGUMENTS" --description "Root cause [brief]; key learning [most important]; prevention [recommendation]"')
 ```
 
 ---

@@ -76,7 +76,7 @@ The `doctor` command performs comprehensive health checks on your OrchestKit ins
 6. **Schema Compliance** - Validates JSON files against schemas
 7. **Coordination System** - Checks lock health and registry integrity
 8. **Context Budget** - Monitors token usage against budget
-9. **Memory System** - Graph memory health
+9. **Memory System** - Native memory files: index budget, index and files drift
 10. **Claude Code Version** - Validates CC >= the `supported_floor` in `shared/cc-support.json` (read it; it is the single source). Everything the old "recommends 2.1.154+" note gated (`xhigh` effort, `/ultrareview`, stream-json `plugin_errors`) is floor-guaranteed now, so there is nothing left to recommend
 11. **External Dependencies** - Checks optional tool availability (agent-browser), plus one line per peer skill installed from another marketplace: `typesafe@typesafe-ai` installed version against the marketplace's, via `scripts/check-peer-skill.py` (missing marketplace and missing plugin are separate verdicts, the vendor's update commands are the fix text; #4233)
 12. **MCP Status** - Active vs disabled vs misconfigured, API key presence for paid MCPs. CC 2.1.110: detects duplicate definitions across config scopes. Sub-check warns when HIGH-tier servers resolve to `@latest` in `.mcp.json` (closes #1462)
@@ -132,7 +132,7 @@ doctor --json    # Machine-readable for CI
 
 | Category | What It Checks | Reference |
 |----------|---------------|-----------|
-| **4. Memory** | .claude/memory/ graph integrity + queue depth; auto-memory MEMORY.md index budget; per-agent `.claude/agent-memory/NAME/MEMORY.md` (orphans, staleness, 150-line warn, secret/PII) | load `references/memory-health.md` and `references/agent-memory-dir.md` |
+| **4. Memory** | native memory status (index and files drift); auto-memory MEMORY.md index budget; per-agent `.claude/agent-memory/NAME/MEMORY.md` (orphans, staleness, 150-line warn, secret/PII) | load `references/memory-health.md` and `references/agent-memory-dir.md` |
 | **5. Build** | plugins/ sync with src/, manifest counts, orphans | load `rules/diagnostic-checks.md` |
 
 > **Analytics writer liveness (System Health):** the local analytics pipeline has several independent JSONL writers under `~/.claude/analytics/` (skill-usage, agent-usage, hook-timing). A writer can die silently while its siblings stay hot, observed once for four months (skill-usage.jsonl, 2026-03 to 2026-07). The check is a peer comparison: flag any watched file whose last write is ≥48h old while a sibling wrote within 24h (`stat -f '%m %N' ~/.claude/analytics/*.jsonl`). Nothing runs it for you: the SessionStart hook that did was removed because its warning went to async stderr, which no one sees.
@@ -288,7 +288,7 @@ This reference is split across 23 pages so each stays under the 25K-token page b
 - [References: Hook Validation](/docs/reference/skills/doctor/references/hook-validation): src/hooks/hooks.json is the registry.
 - [References: MCP Pinning Check (Category 12 sub-check)](/docs/reference/skills/doctor/references/mcp-pinning-check): Warns when .mcp.json resolves HIGH-tier MCP servers to @latest.
 - [References: MCP Version Matrix](/docs/reference/skills/doctor/references/mcp-version-matrix): Tracks OrchestKit's integrated MCP servers against upstream latest.
-- [References: Memory Health](/docs/reference/skills/doctor/references/memory-health): OrchestKit uses graph memory for knowledge persistence.
+- [References: Memory Health](/docs/reference/skills/doctor/references/memory-health): OrchestKit memory is Claude Code's native auto memory: one markdown file per memory plus one line per file in that directory's MEMORY.md index.
 - [References: Permission Rules Analysis](/docs/reference/skills/doctor/references/permission-rules): CC 2.1.3 added detection for unreachable permission rules.
 - [References: Remediation Guide](/docs/reference/skills/doctor/references/remediation-guide): Quick remediation steps for common /ork:doctor findings.
 - [References: Doctor Report Format](/docs/reference/skills/doctor/references/report-format): Doctor Report Format for the Doctor skill.
