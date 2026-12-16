@@ -22,12 +22,12 @@ button{background:#111;color:#fff;border:0;border-radius:8px;padding:9px 16px;fo
 code{background:#f4f4f4;padding:1px 4px;border-radius:4px}
 #out{margin-top:10px;font-size:15px}
 </style>
-<!-- ork-lab-head:start --><meta property="og:type" content="website"><meta property="og:site_name" content="OrchestKit"><meta property="og:title" content="The docs facts gate reads every tracked file and compares totals"><meta property="og:description" content="Before: 14 listed pages were checked and any subtotal passed as a total. After: every tracked file is read, a bare count must equal the catalog total, and a subtotal passes only when the text names the subset. Try the rule on your own text."><meta property="og:url" content="https://orchestkit.dev/lab/docs-facts-scan-all-5827-r3.html"><meta property="og:image" content="https://orchestkit.dev/opengraph-image"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="The docs facts gate reads every tracked file and compares totals"><meta name="twitter:description" content="Before: 14 listed pages were checked and any subtotal passed as a total. After: every tracked file is read, a bare count must equal the catalog total, and a subtotal passes only when the text names the subset. Try the rule on your own text."><meta name="twitter:image" content="https://orchestkit.dev/opengraph-image"><!-- ork-lab-head:end --></head>
+</head>
 <body>
 <main>
 <h1>The docs facts gate reads every tracked file and compares totals</h1>
-<p class="small">Branch: feat/docs-facts-scan-all-5827-r3. Issue #5827.</p>
-<div class="verdict"><b>Before:</b> the gate banned counts on 14 listed pages and ratcheted the docs content. A stale count anywhere else (a component, a lib comment, a skill reference, a script) was never read, so "36 agents" outlived the 30-agent tree. <b>After:</b> every file git tracks is read (binary is decided by content, an oversized file is reported), and each "N skills / agents / hooks / commands / wrappers" and "starter N" is compared with the tree. A bare count must equal the catalog <b>total</b>; a subtotal passes only when the text names the subset ("25 agents grant context7", "18 sonnet agents", "8 global hooks"). Backticks, bold and links do not hide a number. An ignore marker needs a reason of two or more words. Skipping a path takes an entry in a short list that says why; the gate runs on every PR.</div>
+<p class="small">Branch: feat/docs-facts-scan-all-5827-r4. Issue #5827.</p>
+<div class="verdict"><b>Before:</b> the gate banned counts on 14 listed pages and ratcheted the docs content. A stale count anywhere else (a component, a lib comment, a skill reference, a script) was never read, so "36 agents" outlived the 30-agent tree. <b>After:</b> every file git tracks is read (binary is decided by content, an oversized file is reported), and each "N skills / agents / hooks / commands / wrappers" and "starter N" is compared with the tree. A bare count must equal the catalog <b>total</b>; a subtotal passes only when the text names the subset ("25 agents grant context7", "18 sonnet agents", "8 global hooks"). Claim or usage is decided from the surrounding words before size, so "ships 14 skills" fails while "up to 14 agents per run" passes. Backticks, bold and links do not hide a number. An ignore marker needs a reason of two or more words. Skipping a path takes an entry in a short list that says why; the gate runs on every PR.</div>
 
 <h2>What was found and fixed</h2>
 <table>
@@ -41,8 +41,10 @@ code{background:#f4f4f4;padding:1px 4px;border-radius:4px}
 
 <h2>Try the rule</h2>
 <div class="card">
-<p class="small">Counts at the time of this branch: 35 skills (28 user-invocable), 30 agents (18 sonnet, 25 grant context7), 9 hooks (8 global), 28 commands, starter 8. Skill, agent and command counts under 20 are usage ("5 agents in parallel"); hooks have no such floor.</p>
-<textarea id="in">OrchestKit ships 10 hooks and 25 agents.
+<p class="small">Counts at the time of this branch: 35 skills (28 user-invocable), 30 agents (18 sonnet, 25 grant context7), 9 hooks (8 global), 28 commands, starter 8. Claim or usage is read from the words first: catalog phrasing ("ships 14 skills", "has N", "all N", "N agents in OrchestKit") is compared with the total at any size, zero included; usage ("up to 14 agents per run", "5 agents in parallel", "the 4 agents it uses") is never a claim. Only a neutral mention falls back to size: skill, agent and command counts under 20 are not read; hooks have no such floor.</p>
+<textarea id="in">OrchestKit ships 14 skills.
+The skill runs up to 14 agents per run.
+OrchestKit ships 10 hooks and 25 agents.
 25 agents grant context7. 18 sonnet agents. 5 agents run in parallel.
 The plugin has `999` skills.
 Starter 12 from measured installs.
@@ -63,6 +65,15 @@ const SUBSETS=[
   {fam:'hook',re:/\bglobal\b/i,n:8,name:'global hooks'},
 ];
 const MIN={skill:20,agent:20,command:20,hook:1};
+const USAGE_B=/\b(?:up\s+to|at\s+most|max(?:imum)?(?:\s+of)?|no\s+more\s+than|fewer\s+than|less\s+than|spawn(?:s|ed|ing)?|launch(?:es|ed|ing)?|dispatch(?:es|ed|ing)?|runs?|running|pick(?:s|ed)?|select(?:s|ed)?|load(?:s|ed)?)\s+(?:(?:the|its|their|a|another|only|just|all)\s+)*$/i;
+const USAGE_A=/^\s*(?:in\s+parallel|at\s+once|concurrently|per\s+(?:run|pass|wave|task|turn|session|request|call|step|phase|batch)\b|(?:it|they)\s+(?:uses?|spawns?|loads?|runs?)\b)/i;
+const CAT_B=/(?:\b(?:ships?|shipping|includes?|including|contains?|bundles?|comes?\s+with|has|have|offers?|provides?|registers?)|\b(?:orchestkit|ork)['’]s)\s+(?:(?:the|its|all|over|exactly|now)\s+)*$/i;
+const CAT_A=/^\s*(?:(?:in|across)\s+(?:orchestkit|ork|the\s+plugin)\b|(?:ship|ships|in\s+total)\b)/i;
+const SCOPE=/\b(?:launch|spawn|in\s+parallel|scope|full-stack|this\s+(?:PR|run|skill))\b/i;
+function kind(line,s,e){const b=line.slice(0,s),a=line.slice(e);
+  if(/\ball\s+$/i.test(b))return SCOPE.test(line)?'usage':'catalog';
+  if(USAGE_B.test(b)||USAGE_A.test(a))return 'usage';
+  return CAT_B.test(b)||CAT_A.test(a)?'catalog':'neutral';}
 function reasonOk(line){
   const at=line.indexOf('docs-facts-ignore');if(at<0)return null;
   const rest=line.slice(at+17);if(rest[0]!==':')return false;
@@ -79,7 +90,9 @@ function scan(text){
     const line=plain(raw);
     for(const m of line.matchAll(/(?<![\w.#$\/@:,-])(\d{1,4})\+?[ ](?:(sonnet|global|user-invocable)[ ])?(skills?|agents?|hooks?|commands?|wrappers?)\b/gi)){
       const n=+m[1];let k=m[3].toLowerCase().replace(/s$/,'');if(k==='wrapper')k='command';
-      if(n<(m[2]?1:MIN[k]))continue;
+      const kd=kind(line,m.index,m.index+m[0].length);
+      if(kd==='usage')continue;
+      if(kd==='neutral'&&n<(m[2]?1:MIN[k]))continue;
       const ctx=m[2]||line.slice(Math.max(0,m.index-48),m.index+m[0].length+48);
       const named=SUBSETS.filter(s=>s.fam===k&&s.re.test(ctx));
       if(m[2]){if(named.length&&!named.some(s=>s.n===n))hits.push(`line ${i+1}: "${m[0]}" but there are ${named[0].n} ${named[0].name}`);continue;}
@@ -102,5 +115,5 @@ document.getElementById('copy').onclick=()=>{
 document.getElementById('scan').click();
 </script>
 </main>
-<!-- ork-lab-chrome:start --><footer id="ork-lab-chrome" style="position:relative;z-index:2147483000;clear:both;box-sizing:border-box;width:100%;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 24px;margin:48px 0 0;padding:16px 24px;border:0;border-top:1px solid rgba(148,163,184,.25);background:#0d1017;color:#cbd5e1;font:14px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;text-align:left"><a href="/" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0;color:#f8fafc;font-weight:700">OrchestKit</a><nav aria-label="OrchestKit site" style="display:flex;flex-wrap:wrap;gap:8px 20px;margin:0;padding:0"><a href="/docs" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">Read the docs</a><a href="/docs/getting-started/installation" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">Install</a><a href="/docs/showcase/lab" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">More playgrounds</a><a href="https://github.com/yonatangross/orchestkit" rel="noopener" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">GitHub</a></nav></footer><script>(function(){var f=document.getElementById("ork-lab-chrome"),framed;try{framed=window.self!==window.top}catch(e){framed=true}if(framed){if(f)f.remove();return}var h=location.hostname;if(h==="localhost"||h==="127.0.0.1")return;function dc(s){return s.replace(/(?:%[0-9A-Fa-f]{2})+/g,function(r){try{return decodeURIComponent(r)}catch(e){return r.replace(/%([0-7][0-9A-Fa-f])/g,function(m,h){return String.fromCharCode(parseInt(h,16))})}})}function bad(s){var i,r,j;for(i=s.indexOf("%");i>=0;i=s.indexOf("%",i+1)){if(!/^%[0-9A-Fa-f]{2}$/.test(s.slice(i,i+3)))return true}r=s.match(/(?:%[0-9A-Fa-f]{2})+/g)||[];for(j=0;j<r.length;j++){try{decodeURIComponent(r[j])}catch(e){return true}}return false}function cs(s){if(!/[@%\uFF20\uFE6B]/.test(s))return[s,0];if(s.indexOf("%")>=0&&bad(s))return[":bad",1];var d=s,i,n;for(i=0;i<5;i++){n=dc(d);if(n===d)break;d=n}if(dc(d)!==d)return[":bad",1];d=d.replace(/[\uFF20\uFE6B]/g,"@");var m=d.search(/[?#]/),h=m>=0?d.slice(0,m):d,a=h.lastIndexOf("@");if(a<=0&&m<0)return[s,0];return[(a>0?h.slice(a+1):h).replace(/\//g,"%2F"),m>=0?1:0]}function ap(p){if(!/[@%\uFF20\uFE6B]/.test(p))return p;var a=p.split("/"),o=[],i,r;for(i=0;i<a.length;i++){r=cs(a[i]);o.push(r[0]);if(r[1])break}return o.join("/")}function ar(r){try{var u=new URL(r);if(u.origin!=="null")return u.origin+ap(u.pathname)}catch(e){}return ap(r.split(/[?#]/)[0])}try{var b=JSON.stringify({project_id:"orchestkit",events:[{name:"page_view",path:ap(location.pathname),referrer:ar(document.referrer||""),timestamp:new Date().toISOString()}]});fetch("/api/analytics",{method:"POST",headers:{"Content-Type":"application/json"},body:b,keepalive:true,referrerPolicy:"no-referrer",credentials:"omit"}).catch(function(){return null});}catch(e){return null}})();</script><!-- ork-lab-chrome:end --></body>
+</body>
 </html>

@@ -1,0 +1,12 @@
+{
+  "slug": "docs-facts-scan-all-5827-r4",
+  "source": "docs/feat--docs-facts-scan-all-5827-r4/index.html",
+  "title": "The docs facts gate reads every tracked file and compares totals",
+  "description": "Before: 14 listed pages were checked and any subtotal passed as a total. After: every tracked file is read, catalog phrasing (\"ships 14 skills\") must equal the total at any size, usage (\"up to 14 agents per run\") is not a claim, and a subtotal passes only when the text names the subset. Try the rule on your own text.",
+  "tags": [
+    "docs-drift",
+    "living-docs",
+    "gates"
+  ],
+  "date": "2026-12-16"
+}

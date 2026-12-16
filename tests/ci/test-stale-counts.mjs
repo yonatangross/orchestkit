@@ -18,6 +18,8 @@
  *   E. docs.yml runs the gate on every PR, outside the docs path filter, and the required build
  *      check fails when it did not succeed.
  * Review round 3 (Codex HOLD on 6025d467): each numbered finding has cases tagged [F1]..[F6].
+ * Review round 4 (HOLD on 897305f0): claim or usage is read from context before size, so a small
+ * or zero catalog total ("ships 14 skills") fails; cases tagged [R4].
  */
 import { execFileSync, spawnSync } from 'node:child_process';
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -81,6 +83,28 @@ const CASES = [
   ['[F1] per-event subset', '2 hooks fire on PostToolUse', 0],
   ['[F1] a qualifier that names no fact of the noun stays a total claim', '29 agents ship in the box', 1],
   ['small skill and agent counts are usage', 'Spawn 5 agents in parallel with 12 skills loaded', 0],
+  // [R4] claim or usage is decided from context first; a catalog claim is compared at any size.
+  ['[R4] review repro: ships 14 skills', 'OrchestKit ships 14 skills.', 1],
+  ['[R4] review repro: ships 14 agents', 'OrchestKit ships 14 agents.', 1],
+  ['[R4] review repro: ships 14 commands', 'OrchestKit ships 14 commands.', 1],
+  ['[R4] zero is a catalog claim too', 'OrchestKit ships 0 hooks.', 1],
+  ['[R4] zero skills after includes', 'The plugin includes 0 skills.', 1],
+  ['[R4] small total in OrchestKit', 'There are 12 agents in OrchestKit.', 1],
+  ['[R4] small total after has, comes with, all', 'It has 3 skills, comes with 4 agents and runs all 5 commands', 3],
+  ['[R4] small total in a heading that names the catalog', '## The OrchestKit catalog: 12 agents', 1],
+  ['[R4] control: a heading about one run stays neutral', '### Phase 4: Parallel Implementation (5 Agents)', 0],
+  ['[R4] small total in a table row that names the plugin', '| Plugin total | 12 agents |', 1],
+  ['[R4] control: a table row about one tier stays neutral', '| Tier 2 | 4 agents |', 0],
+  ['[R4] possessive catalog', "OrchestKit's 14 skills", 1],
+  ['[R4] control: up to 14 agents per run passes', 'up to 14 agents per run', 0],
+  ['[R4] all N is a catalog claim', 'Browse all 14 skills.', 1],
+  ['[R4] control: all N scoped to a run is usage', 'Launch ALL 5 agents in ONE message', 0],
+  ['[R4] control: all N in a scope row is usage', '| Full-stack | All 6 agents |', 0],
+  ['[R4] control: agent hooks are hooks of a kind, not agents', 'All 14 agent hooks were blockers', 0],
+  ['[R4] control: a large usage count is usage', 'it spawns 25 agents in parallel', 0],
+  ['[R4] control: the agents it uses', 'the 4 agents it uses are listed below', 0],
+  ['[R4] control: a usage table cell stays usage', '| fan-out | up to 6 agents per wave |', 0],
+  ['[R4] control: catalog phrasing with the true total passes', 'OrchestKit ships 35 skills, 30 agents, 28 commands and 9 hooks.', 0],
   ['zero hooks is not a catalog claim', 'it printed 0 skills, 0 hooks', 0],
   ['a version before hooks is not a count', 'Zustand slices or React 19 hooks', 0],
   ['hook events are not hooks', 'the 19 hook events have payload classes', 0],
@@ -190,6 +214,16 @@ try {
   fresh();
   plant('docs/site/lib/ships.ts', '// OrchestKit ships 10 hooks and 25 agents\n');
   expectGate('[F1] "ships 10 hooks and 25 agents" fails end to end', 1, 'docs/site/lib/ships.ts:1');
+
+  // [R4] the review repro, end to end on the real catalog: small catalog totals fail, usage passes.
+  for (const [n, text] of [['skills', 'OrchestKit ships 14 skills.'], ['agents', 'OrchestKit ships 14 agents.'], ['commands', 'OrchestKit ships 14 commands.'], ['hooks', 'OrchestKit ships 0 hooks.']]) {
+    fresh();
+    plant(`docs/site/lib/small-${n}.md`, `${text}\n`);
+    expectGate(`[R4] "${text}" fails end to end`, 1, `docs/site/lib/small-${n}.md:1`);
+  }
+  fresh();
+  plant('docs/site/lib/usage.md', 'The skill runs up to 14 agents per run.\n');
+  expectGate('[R4] control: "up to 14 agents per run" passes end to end', 0);
 
   // [F2] a binary file (NUL in the head) is skipped by content, whatever its name.
   fresh();

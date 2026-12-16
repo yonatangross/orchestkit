@@ -248,22 +248,61 @@ export function literalsInText(text) {
 // the text names the subset with a qualifier from QUALIFIERS, near the claim, and then the
 // number must equal that subset. "25 agents grant context7" passes while it is true; "25
 // agents" alone does not, even though 25 is some subtotal.
-// Small numbers of skills, agents and commands ("spawn 5 agents in parallel", "up to 14 agents
-// per run") are usage, not catalog claims: below MIN_CLAIM they are not read. Hooks have no
-// lower bound beyond zero: the whole hook catalog is a handful, so "10 hooks" is a total claim.
+// Claim or usage is decided from the surrounding words FIRST, before size:
+//   - usage ("up to 14 agents per run", "5 agents in parallel", "spawns 3 agents", "the 4 agents
+//     it uses") is never read as a catalog total, at any size;
+//   - catalog phrasing ("ships 14 skills", "includes N", "has N", "comes with N", "all N",
+//     "N agents in OrchestKit", a heading, a table cell) is compared with the total at ANY size,
+//     zero included: "OrchestKit ships 14 skills" and "ships 0 hooks" fail on a 35-skill,
+//     9-hook tree;
+//   - only a neutral mention falls back to size: skills, agents and commands below MIN_CLAIM
+//     are not read ("12 skills loaded"); hooks have no lower bound beyond zero, the whole hook
+//     catalog is a handful, so "10 hooks" is a total claim.
 // Look-alikes that never count catalog members: a number after a product name is its version
-// ("React 19 hooks"), and "hook events", "hook ids", "hook processes", "hooks.json" are not hooks.
+// ("React 19 hooks"), and "hook events", "hook ids", "hook processes", "hooks.json" are not hooks;
+// "14 agent hooks" counts hooks of a kind, not agents.
 //
 // Exempt: a line carrying `docs-facts-ignore: <reason>` (a reason of two or more words; a
 // malformed marker is itself reported); a number inside a URL, a link target, a date or an
 // issue ref.
 // ════════════════════════════════════════════════════════════════════════════
 
-/** Below this, a count of skills, agents or commands is usage ("5 agents in parallel"). */
+/** Below this, a NEUTRAL count of skills, agents or commands is not read (no catalog or usage words). */
 export const MIN_CLAIM = 20;
 const MIN_BY_FAMILY = { skill: MIN_CLAIM, agent: MIN_CLAIM, command: MIN_CLAIM, hook: 1 };
 // A number right after one of these is a version: "React 19 hooks", "Node 24 skills".
 const VERSIONED = /\b(?:react|node|python|vue|angular|ios|android|java|es|claude|opus|sonnet|haiku|next\.?js)\s*$/i;
+
+// Usage: the words say how many run or are picked, not how many exist.
+const USAGE_BEFORE = /\b(?:up\s+to|at\s+most|max(?:imum)?(?:\s+of)?|no\s+more\s+than|fewer\s+than|less\s+than|spawn(?:s|ed|ing)?|launch(?:es|ed|ing)?|dispatch(?:es|ed|ing)?|fan(?:s|ned)?\s+out(?:\s+to)?|runs?|running|pick(?:s|ed)?|select(?:s|ed)?|load(?:s|ed)?)\s+(?:(?:the|its|their|a|another|only|just|all)\s+)*$/i;
+const USAGE_AFTER = /^\s*(?:in\s+parallel|at\s+once|concurrently|in\s+flight|per\s+(?:run|pass|wave|task|turn|session|request|call|step|phase|batch|review|prompt|issue|pr)\b|(?:it|they|that\s+it|which\s+it|this\s+skill|the\s+skill)\s+(?:uses?|spawns?|loads?|runs?|picks?|calls?|dispatches)\b|(?:are\s+)?(?:loaded|selected|spawned|dispatched|launched|running)\b)/i;
+// Catalog: the words say how many the product ships.
+const CATALOG_BEFORE = /(?:\b(?:ships?|shipping|shipped(?:\s+with)?|includes?|including|contains?|bundles?|comes?\s+with|has|have|offers?|provides?|registers?|catalog\s+of|total\s+of)|\b(?:orchestkit|ork|the\s+plugin)['’]s)\s+(?:(?:the|its|all|over|exactly|now|currently|today)\s+)*$/i;
+const CATALOG_AFTER = /^\s*(?:(?:in|across|from)\s+(?:orchestkit|ork|the\s+(?:plugin|catalog|tree|repo|box))\b|(?:ship|ships|are\s+shipped|in\s+total|in\s+all)\b)/i;
+// "all N" is a catalog claim ("all 14 skills") unless the line scopes it to one run, mode or PR:
+// "Launch ALL 5 agents", "| Full-stack | All 6 agents |", "all 6 skills in this PR".
+const ALL_BEFORE = /\ball\s+$/i;
+const RUN_SCOPE = /\b(?:launch(?:es|ed|ing)?|spawn(?:s|ed|ing)?|in\s+parallel|scope|full-stack|full\s+verification|(?:in\s+)?this\s+(?:PR|run|skill|wave|review|pass))\b/i;
+// A markdown heading or a table row states a catalog fact when it names the catalog: "## The
+// OrchestKit catalog: 12 agents", "| Plugin total | 12 agents |". A heading or row about one
+// skill's run ("### Phase 4 (5 Agents)", "| Tier 2 | 4 agents |") stays neutral.
+const CATALOG_LINE = /^\s*(?:#{1,6}\s|\|)/;
+const CATALOG_NAMED = /\b(?:orchestkit|ork|catalog|plugin|in\s+total|in\s+all)\b/i;
+
+/**
+ * 'usage', 'catalog' or 'neutral' for the claim at [start, end) of a scrubbed line.
+ * "all N" goes by its line; otherwise usage wins over catalog, so "has up to 14 agents per run"
+ * stays usage.
+ */
+export function claimKind(line, start, end, raw = line) {
+  const before = line.slice(0, start);
+  const after = line.slice(end);
+  // "all N" is judged by its line first: "all 36 agents loaded" claims the whole catalog loads.
+  if (ALL_BEFORE.test(before)) return RUN_SCOPE.test(line) ? 'usage' : 'catalog';
+  if (USAGE_BEFORE.test(before) || USAGE_AFTER.test(after)) return 'usage';
+  if (CATALOG_BEFORE.test(before) || CATALOG_AFTER.test(after) || (CATALOG_LINE.test(raw) && CATALOG_NAMED.test(line))) return 'catalog';
+  return 'neutral';
+}
 
 const MODEL_WORDS = ['opus', 'sonnet', 'haiku', 'inherit'];
 const HOOK_EVENT = /^hooks\.byEvent\.(.+)$/;
@@ -348,7 +387,7 @@ export const EXCLUDED = [
 /** Above this a text file is not read; it is reported so a person excludes or splits it. */
 export const MAX_BYTES = 2_000_000;
 
-const NOUN_RE = new RegExp(String.raw`(?<![\w.#$/@:,-])(\d{1,4})\+?[ ](?:(${INNER_QUALIFIER})[ ])?(skills?|agents?|hooks?|commands?|wrappers?)\b(?![.\/-]\w)(?!\s+(?:events?|ids?|process(?:es)?|outputs?)\b)`, 'gi');
+const NOUN_RE = new RegExp(String.raw`(?<![\w.#$/@:,-])(\d{1,4})\+?[ ](?:(${INNER_QUALIFIER})[ ])?(skills?|agents?|hooks?|commands?|wrappers?)\b(?![.\/-]\w)(?!\s+(?:events?|ids?|process(?:es)?|outputs?|hooks?)\b)`, 'gi');
 // "46 agent runs", "481 Agent calls": a singular noun before runs or calls counts runs, not members.
 const RUNS_OR_CALLS = /^\s+(?:runs?|calls?)\b/i;
 const STARTER_PATTERNS = [
@@ -430,9 +469,12 @@ export function staleClaimsInText(text, expect) {
       const value = Number(m[1]);
       const noun = m[3].toLowerCase().replace(/s$/, '');
       const family = noun === 'wrapper' ? 'command' : noun;
-      // A named subset ("4 opus agents") is precise at any size; only usage-sized totals are skipped.
-      if (value < (m[2] ? 1 : MIN_BY_FAMILY[family])) continue;
       if (VERSIONED.test(line.slice(0, m.index))) continue;
+      // Claim or usage from context first; size only decides a neutral mention.
+      const kind = claimKind(line, m.index, m.index + m[0].length, raw);
+      if (kind === 'usage') continue;
+      // A named subset ("4 opus agents") is precise at any size.
+      if (kind === 'neutral' && value < (m[2] ? 1 : MIN_BY_FAMILY[family])) continue;
       if (!/s$/i.test(m[3]) && RUNS_OR_CALLS.test(line.slice(m.index + m[0].length))) continue;
       const context = line.slice(Math.max(0, m.index - QUALIFIER_REACH), m.index + m[0].length + QUALIFIER_REACH);
       const verdict = judge(expect, family, value, m[2], context);
