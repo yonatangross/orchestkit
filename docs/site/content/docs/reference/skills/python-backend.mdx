@@ -467,6 +467,9 @@ app = FastAPI(lifespan=lifespan)
 ## Health Check Endpoint
 
 ```python
+logger = structlog.get_logger()
+
+
 @health_router.get("/health")
 async def health_check(request: Request):
     checks = {}
@@ -474,14 +477,17 @@ async def health_check(request: Request):
         async with request.app.state.db_engine.connect() as conn:
             await conn.execute(text("SELECT 1"))
         checks["database"] = "healthy"
-    except Exception as e:
-        checks["database"] = f"unhealthy: {e}"
+    except Exception:
+        # Log the cause server-side; never put exception text in the response.
+        logger.exception("health_check_failed", dependency="database")
+        checks["database"] = "unhealthy"
 
     try:
         await request.app.state.redis.ping()
         checks["redis"] = "healthy"
-    except Exception as e:
-        checks["redis"] = f"unhealthy: {e}"
+    except Exception:
+        logger.exception("health_check_failed", dependency="redis")
+        checks["redis"] = "unhealthy"
 
     status = "healthy" if all(v == "healthy" for v in checks.values()) else "unhealthy"
     return {"status": status, "checks": checks}

@@ -241,15 +241,17 @@ async def health_check(request: Request):
         async with request.app.state.db_engine.connect() as conn:
             await conn.execute(text("SELECT 1"))
         checks["database"] = "healthy"
-    except Exception as e:
-        checks["database"] = f"unhealthy: {e}"' || echo '    checks["database"] = "not configured"'`
+    except Exception:
+        logger.exception("health_check_failed", dependency="database")
+        checks["database"] = "unhealthy"' || echo '    checks["database"] = "not configured"'`
 
     # Redis
 !`grep -q "redis" pyproject.toml requirements.txt 2>/dev/null && echo '    try:
         await request.app.state.redis.ping()
         checks["redis"] = "healthy"
-    except Exception as e:
-        checks["redis"] = f"unhealthy: {e}"' || echo '    checks["redis"] = "not configured"'`
+    except Exception:
+        logger.exception("health_check_failed", dependency="redis")
+        checks["redis"] = "unhealthy"' || echo '    checks["redis"] = "not configured"'`
 
     all_healthy = all(v == "healthy" for v in checks.values())
     status_code = 200 if all_healthy else 503

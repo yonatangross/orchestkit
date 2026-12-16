@@ -300,15 +300,18 @@ async def health_check(request: Request):
         async with request.app.state.db_engine.connect() as conn:
             await conn.execute(text("SELECT 1"))
         checks["database"] = "healthy"
-    except Exception as e:
-        checks["database"] = f"unhealthy: {e}"
+    except Exception:
+        # Log the cause server-side; never put exception text in the response.
+        logger.exception("health_check_failed", dependency="database")
+        checks["database"] = "unhealthy"
 
     # Redis
     try:
         await request.app.state.redis.ping()
         checks["redis"] = "healthy"
-    except Exception as e:
-        checks["redis"] = f"unhealthy: {e}"
+    except Exception:
+        logger.exception("health_check_failed", dependency="redis")
+        checks["redis"] = "unhealthy"
 
     all_healthy = all(v == "healthy" for v in checks.values())
     status_code = 200 if all_healthy else 503
