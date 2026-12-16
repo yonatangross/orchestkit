@@ -42,7 +42,7 @@ const entryFiles = readdirSync(ENTRIES_DIR).filter((f) => f.endsWith('.ts'));
 
 describe('ESM hook bundles carry no dynamic-require shim (#3892)', () => {
   it('discovers the entry points', () => {
-    expect(entryFiles.sort()).toEqual(['posttool.ts', 'pretool.ts']);
+    expect(entryFiles.sort()).toEqual(['posttool.ts', 'pretool.ts', 'skill.ts']);
   });
 
   it.each(entryFiles)('%s builds without a bare require()', async (entry) => {

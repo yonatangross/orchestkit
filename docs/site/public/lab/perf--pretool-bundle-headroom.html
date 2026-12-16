@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>pretool.mjs headroom: the review gate gets its own bundle</title>
+<meta name="description" content="Hook bundle sizes before and after the review-pr gate moved out of pretool.mjs, against the 256 KiB per-file line, and which bundle the runner loads for each hook.">
+<style>
+:root{color-scheme:light dark;--line:#8884;--accent:#0e7c86;--warn:#b54708}
+body{font:16px/1.5 system-ui,sans-serif;max-width:46rem;margin:0 auto;padding:1.5rem 1rem}
+h1{font-size:1.4rem}
+button{font:inherit;padding:.45rem .8rem;margin:0 .4rem .4rem 0;border:1px solid var(--line);border-radius:.4rem;background:transparent;color:inherit;cursor:pointer}
+button[aria-pressed="true"]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.row{display:grid;grid-template-columns:7rem 1fr 6.5rem;gap:.6rem;align-items:center;margin:.35rem 0}
+.track{position:relative;height:1.1rem;border:1px solid var(--line);border-radius:.25rem}
+.bar{height:100%;background:var(--accent);border-radius:.2rem 0 0 .2rem}
+.limit{position:absolute;top:-.3rem;bottom:-.3rem;border-left:2px dashed var(--warn)}
+table{border-collapse:collapse;width:100%}
+td,th{border-bottom:1px solid var(--line);padding:.35rem;text-align:left}
+code{font-size:.92em}
+</style>
+<!-- ork-lab-head:start --><meta property="og:type" content="website"><meta property="og:site_name" content="OrchestKit"><meta property="og:title" content="pretool.mjs headroom: the review gate gets its own bundle"><meta property="og:description" content="Hook bundle sizes before and after the review-pr gate moved out of pretool.mjs, against the 256 KiB per-file line, and which bundle the runner loads for each hook."><meta property="og:url" content="https://orchestkit.dev/lab/perf--pretool-bundle-headroom.html"><meta property="og:image" content="https://orchestkit.dev/opengraph-image"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="pretool.mjs headroom: the review gate gets its own bundle"><meta name="twitter:description" content="Hook bundle sizes before and after the review-pr gate moved out of pretool.mjs, against the 256 KiB per-file line, and which bundle the runner loads for each hook."><meta name="twitter:image" content="https://orchestkit.dev/opengraph-image"><!-- ork-lab-head:end --></head>
+<body>
+<h1>pretool.mjs headroom: the review gate gets its own bundle</h1>
+<p>Bundles ship unminified and each must stay under 256 KiB (262,144 bytes). <code>pretool.mjs</code> was 4.6 KB under that line. The review-pr skill's gate runs only while that skill is active, so it moved to <code>skill.mjs</code>.</p>
+<div role="group" aria-label="Build">
+<button type="button" data-k="before" aria-pressed="false">Before</button>
+<button type="button" data-k="after" aria-pressed="true">After</button>
+</div>
+<div id="bars" aria-live="polite"></div>
+<p id="note"></p>
+<h2>Which bundle the runner loads</h2>
+<table>
+<thead><tr><th>Hook</th><th>Bundle (first present wins)</th></tr></thead>
+<tbody>
+<tr><td><code>pretool/guards</code></td><td><code>pretool.mjs</code></td></tr>
+<tr><td><code>elicitation/elicitation-guard</code></td><td><code>pretool.mjs</code></td></tr>
+<tr><td><code>skill/review-post-gate</code></td><td><code>skill.mjs</code>, then <code>pretool.mjs</code> (a dist built before the split)</td></tr>
+<tr><td><code>posttool/*</code></td><td><code>posttool.mjs</code></td></tr>
+</tbody>
+</table>
+<p>A dist with a new <code>pretool.mjs</code> and no <code>skill.mjs</code> has no gate handler, so the runner blocks the call (fails closed).</p>
+<button type="button" id="copy">Copy as prompt</button>
+<script>
+const LIMIT = 262144;
+const DATA = {
+  before: { 'pretool.mjs': 257510, 'posttool.mjs': 28400 },
+  after: { 'pretool.mjs': 171419, 'posttool.mjs': 28400, 'skill.mjs': 99322 },
+};
+let pick = 'after';
+function render() {
+  const bars = document.getElementById('bars');
+  bars.textContent = '';
+  for (const [name, size] of Object.entries(DATA[pick])) {
+    const row = document.createElement('div'); row.className = 'row';
+    const label = document.createElement('code'); label.textContent = name;
+    const track = document.createElement('div'); track.className = 'track';
+    const bar = document.createElement('div'); bar.className = 'bar'; bar.style.width = (size / LIMIT * 100).toFixed(1) + '%';
+    const limit = document.createElement('div'); limit.className = 'limit'; limit.style.left = '100%';
+    track.append(bar, limit);
+    const val = document.createElement('span'); val.textContent = size.toLocaleString('en-US') + ' B';
+    row.append(label, track, val); bars.append(row);
+  }
+  const p = DATA[pick]['pretool.mjs'];
+  document.getElementById('note').textContent = `pretool.mjs headroom: ${(LIMIT - p).toLocaleString('en-US')} bytes under the line.`;
+  for (const b of document.querySelectorAll('[data-k]')) b.setAttribute('aria-pressed', String(b.dataset.k === pick));
+}
+for (const b of document.querySelectorAll('[data-k]')) b.addEventListener('click', () => { pick = b.dataset.k; render(); });
+document.getElementById('copy').addEventListener('click', () => {
+  const sizes = Object.entries(DATA[pick]).map(([n, s]) => `${n}=${s}`).join(', ');
+  navigator.clipboard.writeText(`Check the OrchestKit hook bundles (${pick}): ${sizes}. Each must stay under ${LIMIT} bytes, unminified. skill/review-post-gate loads from skill.mjs, then pretool.mjs.`);
+});
+render();
+</script>
+<!-- ork-lab-chrome:start --><footer id="ork-lab-chrome" style="position:relative;z-index:2147483000;clear:both;box-sizing:border-box;width:100%;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 24px;margin:48px 0 0;padding:16px 24px;border:0;border-top:1px solid rgba(148,163,184,.25);background:#0d1017;color:#cbd5e1;font:14px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;text-align:left"><a href="/" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0;color:#f8fafc;font-weight:700">OrchestKit</a><nav aria-label="OrchestKit site" style="display:flex;flex-wrap:wrap;gap:8px 20px;margin:0;padding:0"><a href="/docs" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">Read the docs</a><a href="/docs/getting-started/installation" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">Install</a><a href="/docs/showcase/lab" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">More playgrounds</a><a href="https://github.com/yonatangross/orchestkit" rel="noopener" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">GitHub</a></nav></footer><script>(function(){var f=document.getElementById("ork-lab-chrome"),framed;try{framed=window.self!==window.top}catch(e){framed=true}if(framed){if(f)f.remove();return}var h=location.hostname;if(h==="localhost"||h==="127.0.0.1")return;function dc(s){return s.replace(/(?:%[0-9A-Fa-f]{2})+/g,function(r){try{return decodeURIComponent(r)}catch(e){return r.replace(/%([0-7][0-9A-Fa-f])/g,function(m,h){return String.fromCharCode(parseInt(h,16))})}})}function bad(s){var i,r,j;for(i=s.indexOf("%");i>=0;i=s.indexOf("%",i+1)){if(!/^%[0-9A-Fa-f]{2}$/.test(s.slice(i,i+3)))return true}r=s.match(/(?:%[0-9A-Fa-f]{2})+/g)||[];for(j=0;j<r.length;j++){try{decodeURIComponent(r[j])}catch(e){return true}}return false}function cs(s){if(!/[@%\uFF20\uFE6B]/.test(s))return[s,0];if(s.indexOf("%")>=0&&bad(s))return[":bad",1];var d=s,i,n;for(i=0;i<5;i++){n=dc(d);if(n===d)break;d=n}if(dc(d)!==d)return[":bad",1];d=d.replace(/[\uFF20\uFE6B]/g,"@");var m=d.search(/[?#]/),h=m>=0?d.slice(0,m):d,a=h.lastIndexOf("@");if(a<=0&&m<0)return[s,0];return[(a>0?h.slice(a+1):h).replace(/\//g,"%2F"),m>=0?1:0]}function ap(p){if(!/[@%\uFF20\uFE6B]/.test(p))return p;var a=p.split("/"),o=[],i,r;for(i=0;i<a.length;i++){r=cs(a[i]);o.push(r[0]);if(r[1])break}return o.join("/")}function ar(r){try{var u=new URL(r);if(u.origin!=="null")return u.origin+ap(u.pathname)}catch(e){}return ap(r.split(/[?#]/)[0])}try{var b=JSON.stringify({project_id:"orchestkit",events:[{name:"page_view",path:ap(location.pathname),referrer:ar(document.referrer||""),timestamp:new Date().toISOString()}]});fetch("/api/analytics",{method:"POST",headers:{"Content-Type":"application/json"},body:b,keepalive:true,referrerPolicy:"no-referrer",credentials:"omit"}).catch(function(){return null});}catch(e){return null}})();</script><!-- ork-lab-chrome:end --></body>
+</html>

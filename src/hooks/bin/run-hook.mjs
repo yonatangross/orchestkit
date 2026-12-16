@@ -75,18 +75,28 @@ function getProjectHash(projectDir) {
 }
 
 /**
- * Map hook name prefix to bundle name
+ * Map hook name prefix to the bundles that may hold it, in order. The review gate has its
+ * own bundle (skill.mjs), so pretool.mjs keeps room under the 256 KiB per-file line. A dist
+ * built before that split carries the gate inside pretool.mjs, so pretool is the fallback.
+ * A pretool.mjs built after the split has no gate handler, so a dist without skill.mjs
+ * still fails closed below (security hook with no handler).
  */
-function getBundleName(hookName) {
+function bundleCandidates(hookName) {
   const prefix = hookName.split('/')[0];
   const bundleMap = {
-    pretool: 'pretool',
-    posttool: 'posttool',
-    // The review gate and the elicitation guard ship inside the pretool bundle.
-    skill: 'pretool',
-    elicitation: 'pretool',
+    pretool: ['pretool'],
+    posttool: ['posttool'],
+    skill: ['skill', 'pretool'],
+    // The elicitation guard ships inside the pretool bundle.
+    elicitation: ['pretool'],
   };
-  return bundleMap[prefix] || null;
+  return bundleMap[prefix] || [];
+}
+
+/** The first candidate bundle present in dir, else the first candidate (or null). */
+function getBundleName(hookName, dir = effectiveDistDir) {
+  const names = bundleCandidates(hookName);
+  return names.find((name) => existsSync(join(dir, `${name}.mjs`))) ?? names[0] ?? null;
 }
 
 /**

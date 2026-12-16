@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { hooks as posttool } from '../entries/posttool.js';
 import { hooks as pretool } from '../entries/pretool.js';
+import { hooks as skillHooks } from '../entries/skill.js';
 
 // The whole registry. Adding a hook means editing this list, so it cannot happen by accident.
 const REGISTERED = [
@@ -39,7 +40,7 @@ describe('hooks.json registry', () => {
     // The review gate is registered by the review-pr skill's own frontmatter, not hooks.json.
     const skill = readFileSync(join(__dirname, '../../../skills/review-pr/SKILL.md'), 'utf8');
     expect(skill).toContain('run-hook.mjs skill/review-post-gate');
-    const mapped = Object.keys({ ...pretool, ...posttool }).sort();
+    const mapped = Object.keys({ ...pretool, ...posttool, ...skillHooks }).sort();
     const bundled = rows.filter((r) => !handoffRows.includes(r));
     expect(handoffRows).toHaveLength(4);
     expect(mapped).toEqual([...bundled.map((r) => r.split(' ')[2]), 'skill/review-post-gate'].sort());

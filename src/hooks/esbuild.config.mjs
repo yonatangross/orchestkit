@@ -53,7 +53,8 @@ const commonBuildOptions = {
   // Readable bundles (directory readiness): the plugin directory holds minified code for a
   // human reviewer ("Commit readable source instead of compiled, packed, or minified code",
   // pre-submission checklist). Unminified and indented with tabs (indentWithTabs),
-  // pretool.mjs is about 251 KiB, under the checklist's 256 KiB per-file line;
+  // the largest bundle, pretool.mjs, is about 167 KiB (the review gate has its own skill.mjs
+  // since 2026-12-16), under the checklist's 256 KiB per-file line;
   // src/__tests__/build/bundle-readable.test.ts fails if a bundle is minified or
   // crosses that line. Measured 2026-12-13: no p50 latency change.
   minify: false,

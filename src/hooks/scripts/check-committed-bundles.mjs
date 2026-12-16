@@ -27,8 +27,10 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 const here = dirname(fileURLToPath(import.meta.url));
 const repoRoot = resolve(here, '..', '..', '..');
 
-// The bundle a hook name loads from: the runner's prefix map (bin/run-hook.mjs getBundleName).
-const BUNDLE_OF = { pretool: 'pretool', posttool: 'posttool', skill: 'pretool', elicitation: 'pretool' };
+// The bundles a hook name may load from, in order: the runner's prefix map (bin/run-hook.mjs
+// bundleCandidates). The runner loads the first one present, so this check does too: a dist
+// built before the review gate got its own skill.mjs still carries it in pretool.mjs.
+const BUNDLES_OF = { pretool: ['pretool'], posttool: ['posttool'], skill: ['skill', 'pretool'], elicitation: ['pretool'] };
 
 /** Handler ids a hooks.json dispatches: the last arg after run-hook.mjs. */
 export function handlerIds(manifest) {
@@ -67,11 +69,12 @@ async function check(hooksDir) {
   if (fromManifest.length === 0) problems.push(`${manifestPath}: no handlers found (the check would pass on nothing)`);
   const loaded = new Map();
   for (const id of ids) {
-    const bundle = BUNDLE_OF[id.split('/')[0]];
-    if (!bundle) {
+    const bundles = BUNDLES_OF[id.split('/')[0]];
+    if (!bundles) {
       problems.push(`${manifestPath}: ${id} has no bundle mapping`);
       continue;
     }
+    const bundle = bundles.find((b) => existsSync(join(distDir, `${b}.mjs`))) ?? bundles[0];
     const file = join(distDir, `${bundle}.mjs`);
     if (!existsSync(file)) {
       problems.push(`${file}: bundle missing, needed by ${id}`);
