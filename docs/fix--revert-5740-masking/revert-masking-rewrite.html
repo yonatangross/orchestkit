@@ -19,7 +19,7 @@ li{margin:.6rem 0}
 <ul id="after">
 <li>A truncated MCP result that carries a credential keeps its full text in an owner-only file under the session temp folder. The plugin does not delete it.</li>
 <li>The MCP redactor replaces emails and phone numbers and truncates large results. It no longer has the wider credential rule set.</li>
-<li><code>ORK_MCP_REDACT_EXEMPT_TOOLS</code> exempts a tool again.</li>
+<li>A tool named in <code>ORK_MCP_REDACT_EXEMPT_TOOLS</code> skips email and phone redaction again; truncation still applies to it.</li>
 <li>There is no age-based cleanup of stash files.</li>
 </ul>
 <ul id="before" hidden>
