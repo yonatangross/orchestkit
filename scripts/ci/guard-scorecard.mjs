@@ -157,8 +157,22 @@ async function measureCases(distDir, cases, world) {
 // ---------------------------------------------------------------- mutants
 
 /**
+ * Runs a replay suite under vitest. pass = it ran and every test passed. fail = it ran and reported failed
+ * tests. error = anything else (a build crash, a timeout, no summary).
+ */
+function runSuite(suite) {
+  const p = spawnSync('npx', ['vitest', 'run', '--reporter=dot', suite], { cwd: HOOKS, encoding: 'utf8', timeout: 900_000 });
+  const text = `${p.stdout}\n${p.stderr}`;
+  const failed = /Tests\s+(?:\d+ passed \| )?(\d+) failed/.exec(text) || /(\d+) failed/.exec(text);
+  if (p.status === 0 && /Tests\s+\d+ passed/.test(text)) return { result: 'pass' };
+  if (p.status !== 0 && failed && /Test Files/.test(text) && !/Error: hooks build failed/.test(text)) return { result: 'fail' };
+  return { result: 'error', why: `exit ${p.status}, no test summary` };
+}
+
+/**
  * One mutant: apply the edit, run the guard's runner replay suite under vitest, restore the file.
  * killed = the suite ran and reported failed tests. survived = it ran and passed. error = anything else.
+ * Only meaningful after the same suite passed unmutated (runAllMutants checks that first).
  */
 function runMutant(m, suite) {
   const path = join(HOOKS, m.file);
@@ -175,12 +189,9 @@ function runMutant(m, suite) {
   process.once('SIGHUP', onSig);
   try {
     writeFileSync(path, orig.replace(m.find, m.replace));
-    const p = spawnSync('npx', ['vitest', 'run', '--reporter=dot', suite], { cwd: HOOKS, encoding: 'utf8', timeout: 900_000 });
-    const text = `${p.stdout}\n${p.stderr}`;
-    const failed = /Tests\s+(?:\d+ passed \| )?(\d+) failed/.exec(text) || /(\d+) failed/.exec(text);
-    if (p.status === 0 && /Tests\s+\d+ passed/.test(text)) return { id: m.id, what: m.what, result: 'survived' };
-    if (p.status !== 0 && failed && /Test Files/.test(text) && !/Error: hooks build failed/.test(text)) return { id: m.id, what: m.what, result: 'killed' };
-    return { id: m.id, what: m.what, result: 'error', why: `exit ${p.status}, no test summary` };
+    const run = runSuite(suite);
+    const result = { pass: 'survived', fail: 'killed', error: 'error' }[run.result];
+    return { id: m.id, what: m.what, result, ...(run.why ? { why: run.why } : {}) };
   } finally {
     restore();
     process.removeListener('SIGINT', onSig);
@@ -214,7 +225,13 @@ function runAllMutants() {
   };
   const out = {};
   for (const [guard, s] of Object.entries(suites)) {
-    const rows = s.list.map((m) => ({ ...runMutant(m, s.suite), counted: m.counted !== false }));
+    // A suite that already fails with no mutant would count every mutant as killed (seen when a sandbox
+    // refused the suite's own git init). Then no mutant is measured: each is an error and the run is invalid.
+    const baseline = runSuite(s.suite);
+    const rows =
+      baseline.result === 'pass'
+        ? s.list.map((m) => ({ ...runMutant(m, s.suite), counted: m.counted !== false }))
+        : s.list.map((m) => ({ id: m.id, what: m.what, result: 'error', why: `the replay suite does not pass unmutated (${baseline.why ?? 'failed tests'})`, counted: m.counted !== false }));
     for (const r of rows) console.error(`  mutant ${guard} ${r.id} ${r.result}${r.why ? ` (${r.why})` : ''}`);
     const counted = rows.filter((r) => r.counted);
     const control = rows.find((r) => r.what === s.control);
@@ -225,6 +242,7 @@ function runAllMutants() {
       errors: counted.filter((r) => r.result === 'error').map(({ id, what, why }) => ({ id, what, why })),
       excluded: rows.filter((r) => !r.counted).map(({ id, what, result }) => ({ id, what, result })),
       controlKilled: control?.result === 'killed',
+      baselinePassed: baseline.result === 'pass',
     };
   }
   return out;
@@ -291,6 +309,7 @@ async function main() {
     if (args.has('--mutants')) {
       mutants = measureMutants();
       mutantsMeasured = true;
+      controls.push({ name: 'every replay suite passes with no mutant', ok: Object.values(mutants).every((m) => m.baselinePassed) });
       controls.push({ name: 'control mutants (deny loop skipped, every deny becomes allow) are killed', ok: Object.values(mutants).every((m) => m.controlKilled) });
       controls.push({ name: 'no mutant errored', ok: Object.values(mutants).every((m) => m.errors.length === 0) });
     } else if (prev?.mutants) {
