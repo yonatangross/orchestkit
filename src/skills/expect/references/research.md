@@ -35,7 +35,7 @@ Architecture analysis of millionco/expect and related tools.
 | rrweb recording | DOM event replay (not in millionco/expect) |
 | Anti-rabbit-hole | Max retry limits, stall detection |
 | Agent Teams | Can use mesh orchestration for parallel analysis |
-| MCP integration | Memory graph persistence of findings |
+| MCP integration | Memory file persistence of findings |
 | fal.ai integration | Could generate test thumbnails/reports via fal MCP |
 
 ## Related Tools

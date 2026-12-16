@@ -317,7 +317,6 @@ Names only. Values never appear here. Secrets live in GitHub Actions secrets and
 | ANTHROPIC_API_KEY | GitHub Actions secret, local env | ultrareview workflow, `publish-skills.mjs` | VERIFIED `.github/workflows/ultrareview.yml:74`, `scripts/publish-skills.mjs:233` |
 | ORK_EVALS_API_KEY | GitHub Actions secret | plugin eval score | VERIFIED `.github/workflows/plugin-eval-score.yml:46` |
 | NPM_TOKEN | GitHub Actions secret | docs workflow | VERIFIED `.github/workflows/docs.yml:232` |
-| YG_PYPI_INDEX_URL | GitHub Actions secret | memory staleness job (private package index) | VERIFIED `.github/workflows/memory-staleness.yml:61` |
 | TYPESAFE_API_KEY | Vercel env | docs site Jev rerank | VERIFIED `docs/site/lib/jev-rerank.ts:67` |
 | OPENAI_API_KEY | Vercel env | docs site autocomplete | VERIFIED `docs/site/lib/search-autocomplete.ts:239` |
 | ORK_TYPESAFE_API_KEY | user env | opt-in Jev in hooks | VERIFIED `src/hooks/src/lib/jev-key.ts:2` |

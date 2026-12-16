@@ -22,7 +22,7 @@ See [Similar Issue Search](similar-issue-search.md) for patterns.
 
 ```bash
 gh issue list --search "[key error message]" --state all
-mcp__memory__search_nodes(query="issue [error type] fix")
+# past fixes: /ork:memory search "issue [error type] fix"
 ```
 
 | Similar Issue | Similarity | Status | Relevant? |
@@ -286,22 +286,18 @@ See [Prevention Patterns](prevention-patterns.md) for full template.
 - [How to prevent]
 ```
 
-Store in memory for future reference.
+Save it with `/ork:memory remember` for future reference.
 
 ---
 
 ## Phase 10: Lessons Learned
 
 ```python
-mcp__memory__create_entities(entities=[{
-  "name": "lessons-issue-$ARGUMENTS",
-  "entityType": "LessonsLearned",
-  "observations": [
-    "root_cause: [brief]",
-    "key_learning: [most important]",
-    "prevention: [recommendation]"
-  ]
-}])
+# Writes need the user's yes: ask first, write only on yes
+AskUserQuestion(questions=[{"question": "Save these lessons as a memory file?", "header": "Memory", "multiSelect": False,
+  "options": [{"label": "Save", "description": "Write one memory file plus its MEMORY.md line"}, {"label": "Skip", "description": "Keep nothing"}]}])
+# On Save only:
+Bash(command='node "${CLAUDE_PLUGIN_ROOT}/skills/memory/scripts/native-memory.mjs" remember --type project --name "lessons issue $ARGUMENTS" --description "Root cause [brief]; key learning [most important]; prevention [recommendation]"')
 ```
 
 ---

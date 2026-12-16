@@ -1,79 +1,38 @@
 ---
 title: "Doctor: Memory Health"
-description: "OrchestKit uses graph memory for knowledge persistence."
+description: "OrchestKit memory is Claude Code's native auto memory: one markdown file per memory plus one line per file in that directory's MEMORY.md index."
 ---
 
 > Part of the [Doctor](/docs/reference/skills/doctor) skill reference. The main page carries the skill itself; this page holds material that used to sit at the bottom of it.
 
 ## Overview
 
-OrchestKit uses graph memory for knowledge persistence. Doctor validates it with automated checks.
+OrchestKit memory is Claude Code's native auto memory: one markdown file per memory plus one
+line per file in that directory's `MEMORY.md` index. No MCP server is involved. Doctor checks
+the directory, the index budget, and that the index and the files agree.
 
-## Automated Health Check
+## Native Memory Status
 
-The `memory-health.ts` library provides `checkMemoryHealth()` which returns a `MemoryHealthReport`:
-
-```typescript
-interface MemoryHealthReport {
-  overall: 'healthy' | 'degraded' | 'unavailable';
-  timestamp: string;
-  graph: {
-    status: TierStatus;
-    memoryDir: boolean;        // .claude/memory/ exists
-    decisions: FileHealth;     // decisions.jsonl analysis
-    graphQueue: FileHealth;    // graph-queue.jsonl depth
-  };
-}
-```
-
-Each `FileHealth` includes: `exists`, `lineCount`, `corruptLines`, `sizeBytes`, `lastModified`.
-
-## Status Meanings
-
-| Status | Meaning |
-|--------|---------|
-| `healthy` | Graph memory operational, no issues |
-| `degraded` | Working but with issues (corrupt data, high queue depth) |
-| `unavailable` | Not configured or missing critical components |
-
-## Graph Memory
-
-Local knowledge graph stored in `.claude/memory/`.
-
-### Validation Commands
+The memory skill's script reports the directory it resolved, the file count by type, the
+index size, and any drift between the index and the files:
 
 ```bash
-# Check directory exists
-ls -la .claude/memory/
-
-# Count decisions
-wc -l .claude/memory/decisions.jsonl
-
-# Check graph queue depth
-wc -l .claude/memory/graph-queue.jsonl 2>/dev/null
-
-# Validate JSONL integrity (each line must be valid JSON)
-while IFS= read -r line; do
-  echo "$line" | python3 -m json.tool > /dev/null 2>&1 || echo "CORRUPT: $line"
-done < .claude/memory/decisions.jsonl
+node "${CLAUDE_PLUGIN_ROOT}/skills/memory/scripts/native-memory.mjs" status
 ```
 
-### Health Indicators
+| Field | Healthy | Problem |
+|-------|---------|---------|
+| `exists` | `true` | `false`: no memory written yet (not an error) |
+| `overBudget` | `false` | `true`: index past the load budget, see below |
+| `filesNotIndexed` | `[]` | a file CC never sees, because only the index is loaded |
+| `indexedButMissing` | `[]` | an index line that points at a deleted file |
 
-- Directory exists: `.claude/memory/`
-- `decisions.jsonl`: Valid JSONL, no corrupt lines
-- `graph-queue.jsonl`: Queue depth &lt; 50 (high depth = sync backlog)
-- No corruption: every line parses as valid JSON
-
-### Degraded Conditions
-
-- **Corrupt lines**: One or more JSONL lines fail to parse
-- **High queue depth**: >50 pending graph operations (sync backlog)
-- **Missing directory**: Graph memory never initialized
+Report `healthy` when every row is in its healthy column, `degraded` otherwise, and
+`unavailable` only when the script itself fails to run.
 
 ## Auto-Memory Index Budget
 
-Separate from the graph store above: the harness injects a per-project
+The harness injects a per-project
 **auto-memory index** (`MEMORY.md`) into context every session. CC loads only
 the **first 200 lines OR first 25 KB, whichever comes first**, anything past
 either limit is silently dropped (per code.claude.com/docs/memory). CC gives no
@@ -120,28 +79,18 @@ fi
 
 ## Troubleshooting
 
-### Graph memory missing
+### No memory directory
 
-```bash
-# Initialize graph
-mkdir -p .claude/memory
-```
+Nothing to fix. The first `/ork:memory remember` creates the directory, the file and its
+index line.
 
-The first `/ork:memory remember` call will create `decisions.jsonl`.
+### Index and files disagree
 
-### Corrupt JSONL lines
+Run `/ork:memory dream`: it rebuilds the index from the files, adds lines for unindexed files
+and drops lines whose file is gone.
 
-```bash
-# Find corrupt lines
-python3 -c "
-import json, sys
-with open('.claude/memory/decisions.jsonl') as f:
-    for i, line in enumerate(f, 1):
-        try: json.loads(line)
-        except: print(f'Line {i}: {line.strip()[:80]}')
-"
-```
+### A legacy `.claude/memory/` graph store
 
-### High queue depth
-
-No OrchestKit hook processes the memory queue. Queued items stay until you sync or delete them with the memory skill.
+Older OrchestKit releases kept a JSONL graph store in `.claude/memory/` (`decisions.jsonl`,
+`graph-queue.jsonl`). Nothing reads it any more. Copy any decision worth keeping into a
+memory file with `/ork:memory remember`, then delete the old files by exact path.

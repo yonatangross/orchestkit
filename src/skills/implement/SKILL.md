@@ -1,7 +1,7 @@
 ---
 name: implement
 license: MIT
-compatibility: "Claude Code 2.1.345+. Requires memory MCP server, context7 MCP server, network access."
+compatibility: "Claude Code 2.1.345+. Requires context7 MCP server, network access."
 description: "Builds a new feature with parallel backend, frontend, test and security agents in worktrees, then verifies. Use when asked to build, add or scaffold a feature, endpoint or component. Not for fixing, reviewing or testing existing code."
 argument-hint: "[feature-description]"
 context: fork
@@ -9,12 +9,12 @@ context: fork
 background: false
 disable-model-invocation: false  # #3194: true also blocked USER-typed mid-turn invocations
 user-invocable: true
-allowed-tools: "SendMessage AskUserQuestion Bash Read Write Edit Grep Glob Agent TaskCreate TaskUpdate TaskStop ToolSearch WebFetch EnterWorktree ExitWorktree CronCreate CronDelete Monitor PushNotification mcp__context7__resolve-library-id mcp__context7__query-docs mcp__memory__search_nodes"
+allowed-tools: "SendMessage AskUserQuestion Bash Read Write Edit Grep Glob Agent TaskCreate TaskUpdate TaskStop ToolSearch WebFetch EnterWorktree ExitWorktree CronCreate CronDelete Monitor PushNotification mcp__context7__resolve-library-id mcp__context7__query-docs"
 skills: [testing-unit, verify, chain-patterns]
 model: sonnet
 metadata:
   category: workflow-automation
-  mcp-server: memory, context7
+  mcp-server: context7
   version: "2.8.0"
   author: "OrchestKit"
   complexity: "medium"
@@ -75,12 +75,9 @@ Pass `MODEL_OVERRIDE` to all Agent() calls via `model=MODEL_OVERRIDE` when set. 
 
 ```python
 # Probe MCPs (parallel — all in ONE message):
-# memory is alwaysLoad in .mcp.json (CC 2.1.121+, #1541) — probe below kept as fallback for older CC:
-ToolSearch(query="select:mcp__memory__search_nodes")
 ToolSearch(query="select:mcp__context7__resolve-library-id")
 
 Write(".claude/chain/capabilities.json", JSON.stringify({
-  "memory": <true if found>,
   "context7": <true if found>,
   "timestamp": now()
 }))
@@ -272,7 +269,7 @@ TaskUpdate(taskId="2", status="completed")    # When done — repeat for each su
 | **6. Integration Verification** | Code review + real-service integration tests | backend, frontend, code-quality-reviewer, security-auditor |
 | **7. Scope Creep** | Compare planned vs actual (load `references/scope-creep-detection.md`) | workflow-architect |
 | **8. E2E Verification** | Browser + API E2E testing (load `references/e2e-verification.md`) | — |
-| **9. Documentation** | Save decisions to memory graph | — |
+| **9. Documentation** | Save decisions as memory files | none |
 | **10. Reflection** | Lessons learned, estimation accuracy | workflow-architect |
 
 Load agent prompts: `Read("references/agent-phases.md")`
@@ -395,7 +392,7 @@ Load test matrix, real-service detection, and phase 9 gate: `Read("references/te
 - **Micro-plan before implementing** — scope boundaries, file list, acceptance criteria
 - **Detect scope creep** (phase 7) — score 0-10, split PR if significant
 - **Real services when available** — if docker-compose/testcontainers exist, use them in Phase 6
-- **Reflect and capture lessons** (phase 10) — persist to memory graph
+- **Reflect and capture lessons** (phase 10): save to memory files with `/ork:memory remember`
 - **Clean up agents**: teammates wind down at turn end; press `Ctrl+F` twice to stop lingering background agents
 - **Exit worktrees** — call `ExitWorktree(action: "keep")` in Phase 10 if worktree was entered in Step 0; never leave orphaned worktrees
 

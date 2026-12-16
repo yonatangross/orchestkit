@@ -66,7 +66,7 @@ Yes. Create a directory in `src/skills/your-skill/` with a `SKILL.md` file conta
 
 - `context: fork`: The skill runs in an isolated context. This is the default for most skills and prevents one skill's state from leaking into another.
 - `context: inherit`: The skill shares the parent context. Used by `/ork:commit` because it needs access to the current git state.
-- `context: none`: The skill does not need conversation context. Used by `/ork:memory remember` which only writes to the knowledge graph.
+- `context: none`: The skill does not need conversation context. Meant for skills that only write files or print output.
 
 ---
 
@@ -119,17 +119,17 @@ Not one at a time. OrchestKit has no per-hook off switch: `hooks.json` has no `e
 
 ## Memory
 
-### Which memory tiers need setup?
+### Does memory need setup?
 
-Tiers 2 and 3 work out of the box. Tier 1 (the knowledge graph) needs a memory MCP server, which OrchestKit does not bundle. Decisions go to the MCP knowledge graph (Tier 1), optional `.claude/memory/*.jsonl` files can hold a record (Tier 2), and CC Native MEMORY.md (Tier 3) holds what Claude or you write there.
+No. `/ork:memory remember` writes native Claude Code memory files: one markdown file per memory plus one line in the project's `MEMORY.md` index. Optional `.claude/memory/*.jsonl` files can hold a local record. The old MCP memory graph is retired: see [Graph memory (retired)](/docs/memory/graph-memory).
 
 ### What gets stored automatically?
 
-Nothing in the graph is written behind your back: you control what gets stored with `/ork:memory remember`. Nothing is stored without your action.
+Nothing is written behind your back: you control what gets stored with `/ork:memory remember`. Nothing is stored without your action.
 
 ### Can I delete memories?
 
-Yes. Memories in the knowledge graph can be managed via the MCP memory tools. Local memory files (`.claude/memory/*.jsonl`) can be edited or deleted directly. CC Native MEMORY.md can be edited manually.
+Yes. Memory files and the `MEMORY.md` index can be edited or deleted directly, and `/ork:memory dream` consolidates stale ones. Local memory files (`.claude/memory/*.jsonl`) can be edited or deleted directly too.
 
 ### Does memory work across different projects?
 

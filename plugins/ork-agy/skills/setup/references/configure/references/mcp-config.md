@@ -9,7 +9,6 @@ Commands work without them - MCPs just add extra capabilities.
 |-----|---------|---------|----------|
 | **context7** | Up-to-date library docs. **Prerequisite**: most agents grant its tools | Cloud (hosted HTTP, Upstash) | /ork:implement, /ork:verify, /ork:review-pr |
 | **sequential-thinking** | Structured reasoning | None | Sonnet/Haiku subagents needing multi-step reasoning |
-| **memory** | Knowledge graph | Local file | Decisions, patterns, entities |
 | **tavily** | Web search, extract, crawl | Cloud (Tavily) | /ork:implement, web-research agents |
 | **stitch** | Official Google Stitch MCP — AI design → HTML/screenshots | Cloud (Google) | /ork:design-to-code (all modes, including extract) |
 | **21st-dev-magic** | React component registry (1.4M devs) | Cloud (21st.dev) | /ork:component-search, frontend-ui-developer |
@@ -25,13 +24,13 @@ Not sure which MCPs to enable? Match your project type:
 
 | Project Type | Recommended MCPs | Why |
 |---|---|---|
-| **Full-stack React** | context7, memory, storybook-mcp, 21st-dev-magic, stitch | Component reuse, design extraction, latest API docs |
-| **Backend Python/Node** | context7, memory, tavily | Library docs, decision persistence, web research |
+| **Full-stack React** | context7, storybook-mcp, 21st-dev-magic, stitch | Component reuse, design extraction, latest API docs |
+| **Backend Python/Node** | context7, tavily | Library docs, decision persistence, web research |
 | **Design system** | stitch, storybook-mcp, 21st-dev-magic, context7 | Figma extraction, component discovery, registry search |
-| **AI/LLM project** | context7, memory, tavily, fal, sequential-thinking | API docs, pattern memory, research, image/video/TTS inference, structured reasoning |
-| **Generative media** | fal, memory, stitch, 21st-dev-magic | Image/video/audio generation, design extraction, component registry |
-| **Open source library** | context7, memory | Minimal footprint — docs + decision tracking |
-| **Research/analysis** | tavily, memory, notebooklm-mcp | Web search, knowledge graph, RAG synthesis |
+| **AI/LLM project** | context7, tavily, fal, sequential-thinking | API docs, pattern memory, research, image/video/TTS inference, structured reasoning |
+| **Generative media** | fal, stitch, 21st-dev-magic | Image/video/audio generation, design extraction, component registry |
+| **Open source library** | context7 | Minimal footprint, library docs |
+| **Research/analysis** | tavily, notebooklm-mcp | Web search, RAG synthesis |
 
 All MCPs are optional — OrchestKit works without any. Enable what fits your workflow. See setup instructions for each MCP in the Dependencies section below.
 
@@ -91,7 +90,7 @@ OrchestKit agents do not carry an `mcpServers:` field. Claude Code ignores it fo
 
 **MCP tools are NOT available in background subagents.** This is a hard CC platform limitation.
 
-Agents spawned with `run_in_background: true` or `background: true` cannot call any MCP tools (tavily, context7, memory, sequential-thinking). Design background agents to use only built-in CC tools (Read, Grep, Glob, Bash, etc.).
+Agents spawned with `run_in_background: true` or `background: true` cannot call any MCP tools (tavily, context7, sequential-thinking). Design background agents to use only built-in CC tools (Read, Grep, Glob, Bash, etc.).
 
 If a background agent needs MCP tools, run it in the foreground instead.
 
@@ -102,10 +101,9 @@ Each connected MCP adds tool definitions to the context window:
 | MCP | Tools | ~Tokens |
 |-----|-------|---------|
 | context7 | 2 | ~400 |
-| memory | 8 | ~1200 |
 | sequential-thinking | 1 | ~600 |
 | tavily | 5 | ~2000 |
-| **Total** | **16** | **~4200** |
+| **Total** | **8** | **~3000** |
 
 **MCPSearch (default since CC 2.1.7):** When MCP tool schemas exceed 10% of the context window, CC automatically defers schema loading and uses an `MCPSearch` tool to discover tools on demand — reducing overhead by ~85%.
 
@@ -131,11 +129,6 @@ Edit `.mcp.json` and set `"disabled": true` or `false` for each MCP:
     "sequential-thinking": {
       "command": "npx",
       "args": ["-y", "@modelcontextprotocol/server-sequential-thinking"],
-      "disabled": false
-    },
-    "memory": {
-      "command": "sh",
-      "args": ["-c", "DIR=\"$CLAUDE_PROJECT_DIR\"; [ -n \"$DIR\" ] || DIR=\"$PWD\"; export MEMORY_FILE_PATH=\"$DIR/.claude/memory/memory.json\"; mkdir -p \"$DIR/.claude/memory\"; exec npx -y @modelcontextprotocol/server-memory"],
       "disabled": false
     },
     "tavily": {
@@ -300,7 +293,6 @@ Agents fall back to WebFetch (Haiku-summarized) → agent-browser (full headless
 |-----|-------------|
 | context7 | None |
 | sequential-thinking | None |
-| memory | None (creates `.claude/memory/` automatically) |
 | tavily | 1Password: `op read 'op://<vault>/<item>/<field>'` (free: https://app.tavily.com) |
 | notebooklm-mcp | `uv tool install notebooklm-mcp-cli` + `nlm login` + `nlm setup add claude-code` |
 | stitch | API key from [stitch.withgoogle.com/settings](https://stitch.withgoogle.com/settings). Add via: `claude mcp add stitch --transport http https://stitch.googleapis.com/mcp --header "X-Goog-Api-Key: YOUR-KEY" -s user` |
@@ -315,7 +307,6 @@ OrchestKit agents and skills integrate with these MCPs:
 |-----------|----------|---------|
 | /ork:implement, /ork:verify, /ork:review-pr | context7 | Fetch current library docs |
 | web-research-analyst, market-intelligence | tavily | Web search and content extraction |
-| /ork:memory remember, /ork:memory | memory | Persist decisions across sessions |
 | /ork:visualize-plan | notebooklm-mcp | External RAG, research, studio content |
 | Sonnet/Haiku subagents | sequential-thinking | Structured reasoning for non-Opus models |
 | /ork:design-to-code (all modes, including extract) | stitch | AI design → HTML, screenshot extraction, design context |
@@ -327,7 +318,7 @@ OrchestKit agents and skills integrate with these MCPs:
 Commands still work - MCPs just enhance them:
 - `/ork:implement` works, but without latest library docs (context7)
 - Web research works via WebFetch/WebSearch, but without raw markdown extraction (tavily)
-- Session continuity works via local files and knowledge graph
+- Session continuity works via local files and memory files
 
 ## Browser Automation
 

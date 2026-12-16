@@ -4,7 +4,7 @@ Complete usage, flags, and output format details for each `/ork:memory` subcomma
 
 ## `search` - Search Memory Files
 
-Search the memory files by keyword. Native memory files are the store; the graph is an optional extra.
+Search the memory files by keyword. Native memory files are the store.
 
 **Usage:**
 ```bash
@@ -15,7 +15,7 @@ Search the memory files by keyword. Native memory files are the store; the graph
 /ork:memory search --global <query>           # Search ~/.claude/memory instead
 ```
 
-**How it runs:** `node ${CLAUDE_SKILL_DIR}/scripts/native-memory.mjs search <query> [--category c] [--agent a] [--limit n] [--global] [--dir <path>]`. Each query word scores 2 when it is in the file's name or description and 1 when it is only in the body; results sort by score, then newest first. An empty query lists the newest files. For literal matches such as short identifiers, use Grep on Markdown files in the returned `dir`, including `MEMORY.md`. Respect the same filters and limit. For an explicit legacy graph request, follow the optional Graph section in SKILL.md after returning file matches.
+**How it runs:** `node ${CLAUDE_SKILL_DIR}/scripts/native-memory.mjs search <query> [--category c] [--agent a] [--limit n] [--global] [--dir <path>]`. Each query word scores 2 when it is in the file's name or description and 1 when it is only in the body; results sort by score, then newest first. An empty query lists the newest files. For literal matches such as short identifiers, use Grep on Markdown files in the returned `dir`, including `MEMORY.md`. Respect the same filters and limit.
 
 **Context-Aware Result Limits:**
 
@@ -71,26 +71,6 @@ Memory files by modified date, newest first.
 ```
 
 Runs `native-memory.mjs history [--since 7d] [--category c] [--limit n]`. Output is a table: date, type, name, description.
-
----
-
-## `viz` - Knowledge Graph Visualization
-
-Render the local knowledge graph as a Mermaid diagram. See [mermaid-patterns.md](mermaid-patterns.md) for complete rendering reference.
-
-**Usage:**
-```bash
-/ork:memory viz                  # Full graph
-/ork:memory viz --entity <name>  # Focus on specific entity
-/ork:memory viz --depth 2        # Limit relationship depth
-/ork:memory viz --type <type>    # Filter by entity type
-```
-
-**Entity types:**
-- Technology, Agent, Pattern, Decision, Project, AntiPattern, Constraint, Preference
-
-**Relation types:**
-- USES, RECOMMENDS, REQUIRES, ENABLES, PREFERS, CHOSE_OVER, USED_FOR, CONFLICTS_WITH
 
 ---
 

@@ -12,8 +12,8 @@
 | Skills           | 67/67 valid                                    |
 | Agents           | 37/37 valid                                    |
 | Hooks            | 87/87 entries (10 bundles)                     |
-| Memory           | Graph memory healthy                           |
-| MCP              | context7 ✓  memory ✓  tavily ○                |
+| Memory           | Memory files indexed, index within budget      |
+| MCP              | context7 ✓  tavily ○                           |
 | Permissions      | 12/12 reachable                                |
 | Schemas          | 15/15 compliant                                |
 | Context          | 1850/2200 tokens (84%)                         |

@@ -1,6 +1,6 @@
 ---
 title: "Memory"
-description: "Memory in five verbs: remember (store a decision or pattern), search (search, load, history, viz, status), dream (consolidate stale memory files), handoff (add a note to the automatic session handoff) and resume (check that handoff against live state). Use when storing, finding, cleaning up or resuming."
+description: "Memory in five verbs: remember (store a decision or pattern), search (search, load, history, status), dream (consolidate stale memory files), handoff (add a note to the automatic session handoff) and resume (check that handoff against live state). Use when storing, finding, cleaning up or resuming."
 ---
 
 <span className="badge badge-blue">Command</span> <span className="badge badge-yellow">medium</span>
@@ -11,7 +11,7 @@ description: "Memory in five verbs: remember (store a decision or pattern), sear
 
 <ContextualSkillSidebar slug="memory" />
 
-> **Memory** Memory in five verbs: remember (store a decision or pattern), search (search, load, history, viz, status), dream (consolidate stale memory files), handoff (add a note to the automatic session handoff) and resume (check that handoff against live state). Use when storing, finding, cleaning up or resuming.
+> **Memory** Memory in five verbs: remember (store a decision or pattern), search (search, load, history, status), dream (consolidate stale memory files), handoff (add a note to the automatic session handoff) and resume (check that handoff against live state). Use when storing, finding, cleaning up or resuming.
 
 
 # Memory - Remember, Search, Dream, Handoff, Resume
@@ -21,14 +21,13 @@ Five verbs: `remember` (store, "Verb: remember" below), `search` (read, the subc
 > **Cross-session read strategy (Opus 5.5 / CC 2.1.111+):** Opus 5.5 reads filesystem memory reliably across sessions. When loading context at session start, prefer the layered read order:
 > 1. `~/.claude/projects/<slug>/memory/MEMORY.md` (durable index, load first, always)
 > 2. `.claude/chain/state.json` + most recent `NN-*.json` handoff (session continuation)
-> 3. Optional: MCP `mcp__memory__search_nodes`, only on explicit request when the tool is available (legacy typed graph, read only here)
 >
-> Layer 1 is cheap (small index file), Layer 2 is scoped (session-specific), Layer 3 is selective (only when needed). Avoid dumping the full knowledge graph into context, use the index to narrow the search first.
+> Layer 1 is cheap (small index file), Layer 2 is scoped (session-specific). Do not dump every memory file into context: use the index to narrow the search first.
 
 ## Argument Resolution
 
 ```python
-SUBCOMMAND = "$ARGUMENTS[0]"  # First token: remember, dream, handoff, resume, or search, load, history, viz, status
+SUBCOMMAND = "$ARGUMENTS[0]"  # First token: remember, dream, handoff, resume, or search, load, history, status
 QUERY = "$ARGUMENTS[1]"       # Second token onward: search query, text to remember, or flags
 # $ARGUMENTS is the full string (CC 2.1.59 indexed access)
 ```
@@ -42,10 +41,9 @@ memory remember <text> # Store a decision or pattern (flags below)
 memory dream            # Consolidate memory files (--dry-run)
 memory handoff <note>   # Add a human note to the automatic session handoff
 memory resume           # Read the handoff and re-check each claim: LIVE, STALE or GONE
-memory search <query>  # Search memory files (legacy graph on request only)
+memory search <query>  # Search memory files
 memory load             # Load the MEMORY.md index at session start
 memory history          # Memory files by date
-memory viz              # Visualize the knowledge graph (needs a memory MCP server)
 memory status           # Memory directory and index health
 ```
 
@@ -79,43 +77,10 @@ Load details: `Read("references/memory-commands.md")` for full usage, flags, out
 
 | Subcommand | Purpose |
 |------------|---------|
-| `search` | Search memory files by keyword (name and description rank above body). Supports `--category`, `--limit`, `--agent`, `--global`. See Graph below for optional legacy results |
+| `search` | Search memory files by keyword (name and description rank above body). Supports `--category`, `--limit`, `--agent`, `--global`. |
 | `load` | Show the `MEMORY.md` index and the file count. Supports `--global` |
 | `history` | Memory files by modified date. Supports `--since 7d`, `--category`, `--limit` |
-| `viz` | Render the knowledge graph as Mermaid. Needs a memory MCP server. See also `Read("references/mermaid-patterns.md")` |
 | `status` | Directory, file counts by type, index size against the 200 line and 25KB limits, files missing from the index, index lines with no file |
-
----
-
-## Scheduled Sweeps (cron)
-
-### Nightly KG staleness report
-
-Cron job in `.github/workflows/memory-staleness.yml` runs nightly at 04:00 UTC. Calls `scripts/staleness_cron.py` to scan ALL memory MCP entities, flag those whose latest observation timestamp is older than 30 days, and write a Markdown report to `docs/reports/memory-staleness-YYYY-MM-DD.md`.
-
-```bash
-python3 ${CLAUDE_SKILL_DIR}/scripts/staleness_cron.py docs/reports/ \
-    --threshold-days 30 --limit 50
-```
-
-Auto-skip conditions (exit 0 and WARN-logged on a local run; with `--require-read`, which the nightly workflow passes, exit 3 and status `unknown`). An unreadable `search_nodes` answer exits 2 in both modes:
-
-| Skip reason | Trigger |
-|-------------|---------|
-| `yg-mcp-core not importable` | `yg-mcp-core>=0.3.0` not installed (orchestkit is public; yg-mcp-core lives on private `pypi.yonyon.ai`, HQ-only) |
-| `memory MCP unreachable` | memory MCP server down OR `.mcp.json` doesn't define `memory` |
-
-**Report contents:**
-- Total / stale / fresh entity counts
-- Top N stale entries sorted by staleness (no-timestamp first, then oldest → newest)
-- Each row: name, entityType, age in days, observations count
-- Suggested actions per age bucket (>90d review, >180d archive candidate)
-
-**Treats entities with no parsable timestamp as stale**: operator intervention is the right outcome (backfill `last_read` observation OR prune).
-
-Pure helpers (`parse_iso_timestamp`, `latest_observation_timestamp`, `is_stale`, `build_report_payload`, `render_markdown`) live in sibling `staleness_lib.py` for unit-testability.
-
-Mirrors `Yonatan-HQ/hq-ext-plugin#194` (audio_podcast) and orchestkit#1886 (post-synth podcast) + #1887 (memory writeback) pattern. Unblocked by `Yonatan-HQ/core#993` (yg-mcp-core 0.3.0).
 
 ---
 
@@ -129,7 +94,7 @@ Follow `Read("../../shared/rules/copy-at-the-spot.md")` for addressed chat block
 ```
 Extract first argument as subcommand
 If no subcommand -> AskUserQuestion
-Validate subcommand is one of: remember, dream, search, load, history, viz, status
+Validate subcommand is one of: remember, dream, handoff, resume, search, load, history, status
 Parse remaining flags
 Check for --agent <agent-id> flag → agent_id: "ork:{agent-id}"
 ```
@@ -146,9 +111,7 @@ Format output appropriate to the operation.
 
 | Rule | Impact | What It Covers |
 |------|--------|----------------|
-| Legacy graph only: entity-extraction-patterns (load `rules/entity-extraction-patterns.md`) | HIGH | Entity types, relation types, graph query semantics |
 | deduplication-strategy (load `rules/deduplication-strategy.md`) | HIGH | Edit-over-Write pattern, anchor-based insertion, verification |
-| Legacy graph only (load `rules/duplicate-entity-detection.md`, `entity-relationship-validation.md`, `observation-quality-gate.md`) | HIGH | Search before create, allowed entity and relation types, observations need a metric or condition |
 
 ---
 
@@ -217,9 +180,9 @@ If a settings file in the repository sets `autoMemoryDirectory` and `permissions
 
 When editing `MEMORY.md` or a memory file yourself: prefer Edit over Write to keep existing content, anchor on stable lines (`## Recent Decisions`, `## Patterns`), see `rules/deduplication-strategy.md`.
 
-## Graph (optional, legacy)
+## The retired graph
 
-OrchestKit does not bundle a memory MCP server. If the user requests legacy results and `mcp__memory__search_nodes` is available, append its matches under `[GRAPH]` after native results. If unavailable or unsuccessful, keep the file results and report the skipped graph search. `remember` no longer writes to it, and nothing here deletes or migrates graph data. `Read("references/graph-operations.md")` for the old graph steps.
+The MCP memory graph (`mcp__memory__*`) is no longer part of OrchestKit, and OrchestKit does not bundle a memory MCP server. No verb reads or writes it, and no skill or agent lists its tools. Memory files are the store. Data you already hold in a graph you configured yourself stays there; OrchestKit does not read, migrate or delete it. To keep typed relations, link memory files to each other with `[[name]]` in the body.
 
 ---
 
@@ -232,14 +195,12 @@ Load on demand with `Read("references/<file>")`:
 | `verb-handoff.md` | Handoff and resume: what the hooks write, the LIVE/STALE/GONE re-check, what else already covers continuity |
 | `verb-dream.md`, `housekeeping.md`, `index-budget.md`, `safe-deletes.md` | Dream: the full verb, housekeeping, MEMORY.md budget, safe deletes |
 | `category-detection.md`, `confirmation-templates.md`, `examples.md` | Remember: categories, confirmation and examples |
-| `graph-operations.md`, `entity-extraction-workflow.md` | Optional legacy graph reference only |
-| `memory-commands.md`, `mermaid-patterns.md`, `session-resume-patterns.md` | Search: subcommands, Mermaid, resume |
+| `memory-commands.md`, `session-resume-patterns.md` | Search: subcommands, resume |
 
 ---
 
 ## Error Handling
 
-- If viz has no graph data, explain that native files have no typed relations.
 - If subcommand invalid: Show usage help
 - If memory files corrupt: Report and offer repair
 - If search query empty: Show recent files instead
@@ -252,7 +213,7 @@ Load on demand with `Read("references/<file>")`:
 
 ---
 
-## Rules (5)
+## Rules (1)
 
 ### Deduplication Strategy: MEDIUM
 
@@ -301,330 +262,10 @@ Edit(file_path=".claude/memory/MEMORY.md",
 Hooks that need full file control use Node.js `writeFileSync` directly, this is correct for hooks context. The Edit pattern above is for agent-side SKILL.md operations.
 
 
-### Search graph for existing entities before creating new ones to prevent duplicates: HIGH
-
-
-## Problem
-
-Creating entities without checking for existing ones leads to duplicate nodes in the knowledge graph. For example, "PostgreSQL", "postgres", and "Postgres" all become separate entities with separate relationships, splitting knowledge across fragments that are never linked.
-
-## Rule
-
-Before calling `mcp__memory__create_entities`, always call `mcp__memory__search_nodes` with the entity name. If a match shares 80%+ name similarity AND the same entity type, merge by adding observations to the existing entity instead of creating a new one.
-
-### Detection Criteria
-
-```
-1. Normalize: lowercase, strip hyphens/underscores
-2. Compare: Levenshtein distance or substring match
-3. Match threshold: >= 80% similarity AND same entityType
-4. Action: merge via add_observations if match found
-```
-
-### Incorrect: creating without search:
-
-```json
-// User says: "/ork:memory remember PostgreSQL handles our vector search"
-// Agent immediately creates without checking:
-mcp__memory__create_entities({
-  "entities": [{
-    "name": "PostgreSQL",
-    "entityType": "Technology",
-    "observations": ["Handles vector search"]
-  }]
-})
-// Graph already had "postgres" (Technology) with 5 observations
-// Now there are TWO entities for the same technology
-```
-
-### Correct: search first, merge if found:
-
-```json
-// Step 1: Search for existing entity
-mcp__memory__search_nodes({ "query": "PostgreSQL" })
-// Returns: { "name": "postgres", "entityType": "Technology", "observations": [...] }
-
-// Step 2: 80%+ match found ("postgresql" vs "postgres") — merge
-mcp__memory__add_observations({
-  "observations": [{
-    "entityName": "postgres",
-    "contents": ["Handles vector search"]
-  }]
-})
-// Single entity with all observations consolidated
-```
-
-### Edge Cases
-
-- **Different entity types**: "react" (Technology) vs "react" (Pattern) are distinct, do not merge
-- **Abbreviations**: "DB" vs "Database", treat as match only when context confirms same entity
-- **Versioned names**: "React 18" vs "React", merge into parent entity, add version as observation
-
-### Key Rules
-
-- Always search before create, no exceptions
-- Normalize names (lowercase, strip punctuation) before comparison
-- Same name + same type at 80%+ similarity = merge via `add_observations`
-- Different entity types with same name are distinct entities
-- Inform user when merging: "Updated existing entity (added observation)"
-
-
-### Entity Extraction Patterns: MEDIUM
-
-
-# Entity Extraction Patterns
-
-When searching or visualizing the knowledge graph, recognize these entity types and their typical observations.
-
-## Entity Types
-
-| Type | Examples | Typical Observations |
-|------|----------|---------------------|
-| `Technology` | pgvector, PostgreSQL, React | Version, use case, project association |
-| `Agent` | database-engineer, backend-system-architect | Capabilities, scope, assigned tasks |
-| `Pattern` | cursor-pagination, connection-pooling | When to use, trade-offs, implementation notes |
-| `Decision` | "Use PostgreSQL for DB" | Rationale, alternatives considered, date |
-| `Project` | Project-specific context | Stack, status, team, constraints |
-| `AntiPattern` | Failed or abandoned patterns | Why it failed, what replaced it |
-| `Constraint` | Budget, timeline, compliance | Source, severity, workarounds |
-| `Preference` | "Prefer TypeScript strict" | Strength, scope, exceptions |
-
-**Incorrect:**
-```python
-# Vague entity type, no useful observations
-create_entities([{"name": "thing", "entityType": "misc", "observations": ["used it"]}])
-```
-
-**Correct:**
-```python
-# Specific type with actionable observations
-create_entities([{"name": "pgvector", "entityType": "Technology",
-    "observations": ["v0.7.0", "Used for RAG embeddings in acme-app", "Requires PostgreSQL 15+"]}])
-```
-
-## Relation Types
-
-| Relation | Semantic | Arrow Style |
-|----------|----------|-------------|
-| USES | Active dependency | Solid |
-| RECOMMENDS | Suggested approach | Solid |
-| REQUIRES | Hard dependency | Solid |
-| ENABLES | Unlocks capability | Solid |
-| PREFERS | Stated preference | Solid |
-| CHOSE_OVER | Rejected alternative | Dashed |
-| USED_FOR | Purpose link | Solid |
-| CONFLICTS_WITH | Incompatibility | Dashed |
-
-
-### Validate entity types and relation types against the schema before writing to the graph: HIGH
-
-
-## Problem
-
-The remember skill defines specific entity types (Technology, Agent, Pattern, Project, AntiPattern) and relation types (USES, RECOMMENDS, REQUIRES, ENABLES, PREFERS, CHOSE_OVER, USED_FOR). Writing entities with ad-hoc types like "Tool", "Library", or "Framework" creates nodes that don't group with anything and break downstream queries.
-
-## Valid Schema
-
-```
-Entity Types:   Technology | Agent | Pattern | Project | AntiPattern | Decision | Preference
-Relation Types: USES | RECOMMENDS | REQUIRES | ENABLES | PREFERS | CHOSE_OVER | USED_FOR
-```
-
-## Rule
-
-Before calling `mcp__memory__create_entities` or `mcp__memory__create_relations`, validate every `entityType` and `relationType` against the schema above. Map unrecognized types to the closest valid type.
-
-### Incorrect: inventing entity types:
-
-```json
-mcp__memory__create_entities({
-  "entities": [
-    {
-      "name": "Express",
-      "entityType": "Framework",
-      "observations": ["Used for API server"]
-    },
-    {
-      "name": "Redis",
-      "entityType": "Cache",
-      "observations": ["Session storage"]
-    }
-  ]
-})
-// "Framework" and "Cache" are not valid entity types
-// These nodes won't appear in type-based queries
-```
-
-### Correct: mapping to valid types:
-
-```json
-mcp__memory__create_entities({
-  "entities": [
-    {
-      "name": "Express",
-      "entityType": "Technology",
-      "observations": ["Used for API server (framework)"]
-    },
-    {
-      "name": "Redis",
-      "entityType": "Technology",
-      "observations": ["Session storage (cache layer)"]
-    }
-  ]
-})
-// Both map to "Technology" — specifics go in observations
-```
-
-### Incorrect: inventing relation types:
-
-```json
-mcp__memory__create_relations({
-  "relations": [{
-    "from": "backend-api",
-    "to": "Redis",
-    "relationType": "CACHES_WITH"
-  }]
-})
-// "CACHES_WITH" is not a valid relation type
-```
-
-### Correct: using valid relation types:
-
-```json
-mcp__memory__create_relations({
-  "relations": [{
-    "from": "backend-api",
-    "to": "Redis",
-    "relationType": "USES"
-  }]
-})
-// "USES" is the closest valid relation type
-```
-
-### Type Mapping Guide
-
-| Incoming Type | Valid Mapping | Where Detail Goes |
-|---------------|---------------|-------------------|
-| Framework     | Technology    | Observation: "(framework)" |
-| Library       | Technology    | Observation: "(library)" |
-| Tool          | Technology    | Observation: "(CLI tool)" |
-| Convention    | Pattern       | Observation: "(convention)" |
-| BestPractice  | Pattern       | Observation: "(best practice)" |
-| Guideline     | Preference    | Observation: "(team guideline)" |
-
-### Key Rules
-
-- Every `entityType` must be one of: Technology, Agent, Pattern, Project, AntiPattern, Decision, Preference
-- Every `relationType` must be one of: USES, RECOMMENDS, REQUIRES, ENABLES, PREFERS, CHOSE_OVER, USED_FOR
-- Put specifics that don't fit the type system into observations, not into the type field
-- If `--failed` flag is set, entityType must be AntiPattern
-
-
-### Observations must be specific and actionable with measurable details not vague labels: MEDIUM
-
-
-## Problem
-
-When storing observations on entities, agents often write vague summaries like "good pattern", "works well", or "useful tool". These provide no actionable information when recalled in future sessions. The entire value of the knowledge graph depends on observations being specific enough to act on without additional context.
-
-## Rule
-
-Every observation must pass the **Recall Value Test**: "If I read only this observation 6 months from now, can I act on it without asking follow-up questions?"
-
-### Quality Criteria
-
-```
-PASS: Contains at least ONE of:
-  - A concrete metric (p99, latency, throughput, error rate)
-  - A specific configuration value (min=5, max=20, timeout=30s)
-  - A named alternative that was rejected and why
-  - A reproduction step or trigger condition
-
-FAIL: Contains ONLY:
-  - Adjectives without context ("good", "fast", "better", "useful")
-  - Tautologies ("PostgreSQL is a database")
-  - Vague recommendations ("consider using X")
-```
-
-### Incorrect: vague observations:
-
-```json
-mcp__memory__create_entities({
-  "entities": [{
-    "name": "cursor-pagination",
-    "entityType": "Pattern",
-    "observations": [
-      "Good pattern for large datasets",
-      "Works better than offset",
-      "Recommended approach"
-    ]
-  }]
-})
-// None of these help a future session make a decision
-```
-
-### Correct: specific and actionable observations:
-
-```json
-mcp__memory__create_entities({
-  "entities": [{
-    "name": "cursor-pagination",
-    "entityType": "Pattern",
-    "observations": [
-      "Reduced p99 from 2s to 140ms on users table with 1.2M rows",
-      "Offset pagination caused linear scan past row 100k; cursor uses indexed seek",
-      "Implementation: ORDER BY id > :last_seen_id LIMIT :page_size"
-    ]
-  }]
-})
-// Each observation is independently actionable
-```
-
-### Incorrect: tautological observation on anti-pattern:
-
-```json
-mcp__memory__add_observations({
-  "observations": [{
-    "entityName": "offset-pagination",
-    "contents": ["Bad for performance"]
-  }]
-})
-```
-
-### Correct: specific failure context:
-
-```json
-mcp__memory__add_observations({
-  "observations": [{
-    "entityName": "offset-pagination",
-    "contents": [
-      "Caused 504 timeouts on /api/users?page=500 with 1M+ rows (OFFSET 500000 triggers sequential scan)"
-    ]
-  }]
-})
-```
-
-### Rewriting Guide
-
-| Vague Input | Rewritten Observation |
-|-------------|----------------------|
-| "good caching strategy" | "Redis cache with 5min TTL reduced DB queries by 80% on /api/products" |
-| "works well" | "Handles 10k concurrent connections with &lt;50ms p95 latency" |
-| "better than alternative" | "Chose Postgres over MongoDB: need JOIN-heavy queries across 6 tables" |
-| "useful for auth" | "JWT with RS256 + 15min expiry; refresh tokens stored in httpOnly cookies" |
-
-### Key Rules
-
-- Apply the Recall Value Test to every observation before writing
-- Rewrite vague user input into specific observations, ask clarifying questions if needed
-- Include numbers, config values, or named comparisons whenever available
-- Prefix with source context when from a specific agent: "From remember: '\{original text\}'"
-
-
 
 ---
 
-## References (13)
+## References (10)
 
 ### Category Detection
 
@@ -701,110 +342,6 @@ On refusal, show the reason and the suggested next step. For session scope,
 say that nothing was written. See [examples](#examples).
 
 
-### Entity Extraction Workflow
-
-# Entity Extraction Workflow
-
-## Step 4: Extract Entities from Text
-
-**Step A: Detect entities:**
-
-```
-1. Find capitalized terms (PostgreSQL, React, FastAPI)
-2. Find agent names (database-engineer, backend-system-architect)
-3. Find pattern names (cursor-pagination, connection-pooling)
-4. Find technology keywords (pgvector, HNSW, RAG)
-```
-
-**Step B: Detect relationship patterns:**
-
-| Pattern | Relation Type |
-|---------|--------------|
-| "X uses Y" | USES |
-| "X recommends Y" | RECOMMENDS |
-| "X requires Y" | REQUIRES |
-| "X enables Y" | ENABLES |
-| "X prefers Y" | PREFERS |
-| "chose X over Y" | CHOSE_OVER |
-| "X for Y" | USED_FOR |
-
-## Step 5: Create Graph Entities (PRIMARY)
-
-Use `mcp__memory__create_entities`:
-
-```json
-{
-  "entities": [
-    {
-      "name": "pgvector",
-      "entityType": "Technology",
-      "observations": ["Used for vector search", "From remember: '{original text}'"]
-    },
-    {
-      "name": "database-engineer",
-      "entityType": "Agent",
-      "observations": ["Recommends pgvector for RAG"]
-    }
-  ]
-}
-```
-
-**Entity Type Assignment:**
-- Capitalized single words ending in common suffixes: Technology (PostgreSQL, FastAPI)
-- Words with hyphens matching agent pattern: Agent (database-engineer)
-- Words with hyphens matching pattern names: Pattern (cursor-pagination)
-- Project context: Project (current project name)
-- Failed patterns: AntiPattern
-
-## Step 6: Create Graph Relations
-
-Use `mcp__memory__create_relations`:
-
-```json
-{
-  "relations": [
-    {
-      "from": "database-engineer",
-      "to": "pgvector",
-      "relationType": "RECOMMENDS"
-    },
-    {
-      "from": "pgvector",
-      "to": "RAG",
-      "relationType": "USED_FOR"
-    }
-  ]
-}
-```
-
-## Step 7: Confirm Storage
-
-**For success:**
-```
-Remembered SUCCESS (category): "summary of text"
-   -> Stored in knowledge graph
-   -> Created entity: {entity_name} ({entity_type})
-   -> Created relation: {from} -> {relation_type} -> {to}
-   Graph: {N} entities, {M} relations
-```
-
-**For failed:**
-```
-Remembered ANTI-PATTERN (category): "summary of text"
-   -> Stored in knowledge graph
-   -> Created entity: {anti-pattern-name} (AntiPattern)
-   Lesson: {lesson if extracted}
-```
-
-**For neutral:**
-```
-Remembered (category): "summary of text"
-   -> Stored in knowledge graph
-   -> Created entity: {entity_name} ({entity_type})
-   Graph: {N} entities, {M} relations
-```
-
-
 ### Examples
 
 # Native memory examples
@@ -847,89 +384,6 @@ MEMORY.md
 - [Connection pooling](project_connection-pooling.md) · Keep 5 to 20 connections in the pool
 Agent: backend-system-architect
 ```
-
-
-### Graph Operations
-
-> **Legacy, optional.** `/ork:memory remember` writes native memory files (see SKILL.md). These graph steps apply only when you run a memory MCP server yourself; nothing in the skill writes to it, deletes from it or migrates it.
-
-# Graph Operations Reference
-
-Entity and relation creation patterns for the knowledge graph.
-
-## Entity Type Assignment
-
-| Pattern | Entity Type |
-|---------|------------|
-| Capitalized single words ending in common suffixes | Technology (PostgreSQL, FastAPI) |
-| Words with hyphens matching agent pattern | Agent (database-engineer) |
-| Words with hyphens matching pattern names | Pattern (cursor-pagination) |
-| Project context | Project (current project name) |
-| Failed patterns | AntiPattern |
-
-## Create Graph Entities
-
-Use `mcp__memory__create_entities`:
-
-```json
-{
-  "entities": [
-    {
-      "name": "pgvector",
-      "entityType": "Technology",
-      "observations": ["Used for vector search", "From remember: '{original text}'"]
-    },
-    {
-      "name": "database-engineer",
-      "entityType": "Agent",
-      "observations": ["Recommends pgvector for RAG"]
-    }
-  ]
-}
-```
-
-## Relationship Detection Patterns
-
-| Pattern | Relation Type |
-|---------|--------------|
-| "X uses Y" | USES |
-| "X recommends Y" | RECOMMENDS |
-| "X requires Y" | REQUIRES |
-| "X enables Y" | ENABLES |
-| "X prefers Y" | PREFERS |
-| "chose X over Y" | CHOSE_OVER |
-| "X for Y" | USED_FOR |
-
-## Create Graph Relations
-
-Use `mcp__memory__create_relations`:
-
-```json
-{
-  "relations": [
-    {
-      "from": "database-engineer",
-      "to": "pgvector",
-      "relationType": "RECOMMENDS"
-    },
-    {
-      "from": "pgvector",
-      "to": "RAG",
-      "relationType": "USED_FOR"
-    }
-  ]
-}
-```
-
-## Duplicate Detection
-
-Before storing, search for similar patterns in graph:
-1. Query graph with `mcp__memory__search_nodes` for entity names
-2. If exact entity exists:
-   - Add observation to existing entity via `mcp__memory__add_observations`
-   - Inform user: "Updated existing entity (added observation)"
-3. If similar pattern found with opposite outcome:
-   - Warn: "This conflicts with an existing pattern. Store anyway?"
 
 
 ### Housekeeping
@@ -1040,7 +494,7 @@ Complete usage, flags, and output format details for each `/ork:memory` subcomma
 
 ## `search` - Search Memory Files
 
-Search the memory files by keyword. Native memory files are the store; the graph is an optional extra.
+Search the memory files by keyword. Native memory files are the store.
 
 **Usage:**
 ```bash
@@ -1051,7 +505,7 @@ Search the memory files by keyword. Native memory files are the store; the graph
 /ork:memory search --global <query>           # Search ~/.claude/memory instead
 ```
 
-**How it runs:** `node ${CLAUDE_SKILL_DIR}/scripts/native-memory.mjs search <query> [--category c] [--agent a] [--limit n] [--global] [--dir <path>]`. Each query word scores 2 when it is in the file's name or description and 1 when it is only in the body; results sort by score, then newest first. An empty query lists the newest files. For literal matches such as short identifiers, use Grep on Markdown files in the returned `dir`, including `MEMORY.md`. Respect the same filters and limit. For an explicit legacy graph request, follow the optional Graph section in SKILL.md after returning file matches.
+**How it runs:** `node ${CLAUDE_SKILL_DIR}/scripts/native-memory.mjs search <query> [--category c] [--agent a] [--limit n] [--global] [--dir <path>]`. Each query word scores 2 when it is in the file's name or description and 1 when it is only in the body; results sort by score, then newest first. An empty query lists the newest files. For literal matches such as short identifiers, use Grep on Markdown files in the returned `dir`, including `MEMORY.md`. Respect the same filters and limit.
 
 **Context-Aware Result Limits:**
 
@@ -1110,26 +564,6 @@ Runs `native-memory.mjs history [--since 7d] [--category c] [--limit n]`. Output
 
 ---
 
-## `viz` - Knowledge Graph Visualization
-
-Render the local knowledge graph as a Mermaid diagram. See [mermaid-patterns.md](#mermaid-patterns) for complete rendering reference.
-
-**Usage:**
-```bash
-/ork:memory viz                  # Full graph
-/ork:memory viz --entity <name>  # Focus on specific entity
-/ork:memory viz --depth 2        # Limit relationship depth
-/ork:memory viz --type <type>    # Filter by entity type
-```
-
-**Entity types:**
-- Technology, Agent, Pattern, Decision, Project, AntiPattern, Constraint, Preference
-
-**Relation types:**
-- USES, RECOMMENDS, REQUIRES, ENABLES, PREFERS, CHOSE_OVER, USED_FOR, CONFLICTS_WITH
-
----
-
 ## `status` - Memory Health Check
 
 ```bash
@@ -1149,302 +583,6 @@ Memory Status:
 ```
 
 `overBudget: true` means the tail of the index is dropped on load; run `/ork:memory dream`.
-
-
-### Mermaid Patterns
-
-# Mermaid Diagram Patterns for Graph Visualization
-
-Complete reference for the OrchestKit visualization system (GH #246).
-
-## Color Scheme - 8 Entity Types
-
-| Entity Type | Fill | Stroke | Hex Fill | Hex Stroke |
-|------------|------|--------|----------|------------|
-| Decision | Blue | Dark Blue | `#3B82F6` | `#1E40AF` |
-| Preference | Green | Dark Green | `#10B981` | `#047857` |
-| Problem | Red | Dark Red | `#EF4444` | `#B91C1C` |
-| Solution | Bright Green | Forest Green | `#22C55E` | `#15803D` |
-| Technology | Orange | Dark Orange | `#F59E0B` | `#B45309` |
-| Pattern | Purple | Dark Purple | `#8B5CF6` | `#5B21B6` |
-| Tool | Cyan | Dark Cyan | `#06B6D4` | `#0E7490` |
-| Workflow | Pink | Dark Pink | `#EC4899` | `#BE185D` |
-
-## Class Definitions (copy-paste ready)
-
-```mermaid
-classDef decision fill:#3B82F6,stroke:#1E40AF,color:#fff
-classDef preference fill:#10B981,stroke:#047857,color:#fff
-classDef problem fill:#EF4444,stroke:#B91C1C,color:#fff
-classDef solution fill:#22C55E,stroke:#15803D,color:#fff
-classDef tech fill:#F59E0B,stroke:#B45309,color:#fff
-classDef pattern fill:#8B5CF6,stroke:#5B21B6,color:#fff
-classDef tool fill:#06B6D4,stroke:#0E7490,color:#fff
-classDef workflow fill:#EC4899,stroke:#BE185D,color:#fff
-```
-
-## Edge Styles - 8 Relation Types
-
-| Relation | Mermaid Syntax | Color Intent | Semantic |
-|----------|---------------|--------------|----------|
-| CHOSE | `A -->│CHOSE│ B` | Solid (strong positive) | Selected this option |
-| CHOSE_OVER | `A -..->│CHOSE_OVER│ B` | Dashed (rejected) | Rejected alternative |
-| MENTIONS | `A -.->│MENTIONS│ B` | Dotted (weak) | Passive reference |
-| CONSTRAINT | `A -->│CONSTRAINT│ B` | Solid (limiting) | Limits or restricts |
-| TRADEOFF | `A -..->│TRADEOFF│ B` | Dashed (cost) | Acknowledged cost |
-| RELATES_TO | `A -.->│RELATES_TO│ B` | Dotted (general) | General association |
-| SOLVED_BY | `A -->│SOLVED_BY│ B` | Solid (resolution) | Problem resolved |
-| PREFERS | `A -->│PREFERS│ B` | Solid (preference) | Stated preference |
-
-### Edge Categorization
-
-**Strong edges** (solid arrows `-->`):
-- CHOSE, SOLVED_BY, PREFERS, CONSTRAINT
-
-**Rejected/cost edges** (long dashes `-..->`):
-- CHOSE_OVER, TRADEOFF
-
-**Weak edges** (dotted `-.->`)
-- MENTIONS, RELATES_TO
-
-## Node ID Prefixes
-
-| Type | Prefix | Example ID | Label |
-|------|--------|-----------|-------|
-| Decision | `d_` | `d_use_postgresql` | `"Use PostgreSQL"` |
-| Preference | `pref_` | `pref_func_components` | `"Functional components"` |
-| Problem | `prob_` | `prob_n1_query` | `"N+1 query problem"` |
-| Solution | `sol_` | `sol_dataloader` | `"DataLoader batching"` |
-| Technology | `t_` | `t_postgresql` | `"PostgreSQL"` |
-| Pattern | `p_` | `p_cqrs` | `"CQRS"` |
-| Tool | `tool_` | `tool_eslint` | `"ESLint"` |
-| Workflow | `w_` | `w_deploy_pipeline` | `"Deploy pipeline"` |
-
-## Node ID Sanitization
-
-Convert entity names to valid Mermaid IDs:
-
-```
-"PostgreSQL"           -> t_postgresql
-"cursor-pagination"    -> p_cursor_pagination
-"Use PostgreSQL"       -> d_use_postgresql
-"FastAPI v2.0"         -> t_fastapi_v2_0
-"N+1 query problem"   -> prob_n1_query_problem
-"DataLoader batching"  -> sol_dataloader_batching
-"Deploy pipeline v3"   -> w_deploy_pipeline_v3
-```
-
-Rules:
-- Lowercase the name
-- Replace spaces, hyphens, dots with underscores
-- Remove special characters except `[a-z0-9_]`
-- Prefix with type abbreviation
-- Use quoted labels: `id["Human Readable Label"]`
-- Keep labels under 40 characters for readability
-
-## Small Graph Example (&lt; 10 entities)
-
-```mermaid
-graph TD
-    classDef decision fill:#3B82F6,stroke:#1E40AF,color:#fff
-    classDef tech fill:#F59E0B,stroke:#B45309,color:#fff
-    classDef pattern fill:#10B981,stroke:#047857,color:#fff
-
-    d1["Use PostgreSQL"]:::decision
-    t1["PostgreSQL"]:::tech
-    t2["MongoDB"]:::tech
-    p1["cursor-pagination"]:::pattern
-
-    d1 -->|CHOSE| t1
-    d1 -..->|CHOSE_OVER| t2
-    t1 -.->|RELATES_TO| p1
-```
-
-## Medium Graph Example (10-30 entities)
-
-Use subgraphs for organization:
-
-```mermaid
-graph TD
-    classDef decision fill:#3B82F6,stroke:#1E40AF,color:#fff
-    classDef preference fill:#10B981,stroke:#047857,color:#fff
-    classDef problem fill:#EF4444,stroke:#B91C1C,color:#fff
-    classDef solution fill:#22C55E,stroke:#15803D,color:#fff
-    classDef tech fill:#F59E0B,stroke:#B45309,color:#fff
-    classDef pattern fill:#8B5CF6,stroke:#5B21B6,color:#fff
-    classDef tool fill:#06B6D4,stroke:#0E7490,color:#fff
-
-    subgraph Decisions
-        d1["Use PostgreSQL for DB"]:::decision
-        d2["Implement CQRS pattern"]:::decision
-        d3["Choose FastAPI framework"]:::decision
-    end
-
-    subgraph Preferences
-        pref1["Prefer TypeScript strict"]:::preference
-    end
-
-    subgraph Problems
-        prob1["N+1 query in user list"]:::problem
-    end
-
-    subgraph Solutions
-        sol1["DataLoader batching"]:::solution
-    end
-
-    subgraph Technologies
-        t1["PostgreSQL"]:::tech
-        t2["FastAPI"]:::tech
-        t3["Redis"]:::tech
-        t4["MongoDB"]:::tech
-    end
-
-    subgraph Patterns
-        p1["CQRS"]:::pattern
-        p2["Event Sourcing"]:::pattern
-        p3["cursor-pagination"]:::pattern
-    end
-
-    subgraph Tools
-        tool1["ESLint"]:::tool
-        tool2["Docker"]:::tool
-    end
-
-    d1 -->|CHOSE| t1
-    d1 -..->|CHOSE_OVER| t4
-    d2 -->|CHOSE| p1
-    d3 -->|CHOSE| t2
-    pref1 -->|PREFERS| tool1
-    prob1 -->|SOLVED_BY| sol1
-    prob1 -->|CONSTRAINT| t1
-    p1 -.->|RELATES_TO| p2
-    t1 -.->|RELATES_TO| p3
-    t2 -.->|RELATES_TO| t3
-    sol1 -.->|MENTIONS| t3
-    d2 -..->|TRADEOFF| p2
-```
-
-## Large Graph Example (30+ entities)
-
-For large graphs, truncate to most-connected entities:
-
-1. Count connections per entity (in-degree + out-degree)
-2. Keep top N entities by connection count (default: 50)
-3. Switch to `graph LR` for wide graphs
-4. Add note: *"Showing 50 of 120 entities (most connected)"*
-
-```mermaid
-graph LR
-    classDef decision fill:#3B82F6,stroke:#1E40AF,color:#fff
-    classDef tech fill:#F59E0B,stroke:#B45309,color:#fff
-    classDef pattern fill:#8B5CF6,stroke:#5B21B6,color:#fff
-
-    note["Showing 15 of 85 entities (most connected)"]
-
-    subgraph Core Decisions
-        d1["Use PostgreSQL"]:::decision
-        d2["Adopt CQRS"]:::decision
-        d3["Choose FastAPI"]:::decision
-    end
-
-    subgraph Key Technologies
-        t1["PostgreSQL"]:::tech
-        t2["FastAPI"]:::tech
-        t3["Redis"]:::tech
-        t4["Kafka"]:::tech
-    end
-
-    subgraph Key Patterns
-        p1["CQRS"]:::pattern
-        p2["Event Sourcing"]:::pattern
-    end
-
-    d1 -->|CHOSE| t1
-    d2 -->|CHOSE| p1
-    d3 -->|CHOSE| t2
-    p1 -.->|RELATES_TO| p2
-    t2 -.->|RELATES_TO| t3
-    t3 -.->|RELATES_TO| t4
-```
-
-For very large graphs (100+ relations), collapse weak relations:
-```
-Hiding 45 weak relations (MENTIONS, RELATES_TO). Use --relation all to show all edges.
-```
-
-## Complete Template
-
-Full copy-paste template for generating a graph visualization:
-
-```mermaid
-graph TD
-    %% === Entity Type Styles (8 types) ===
-    classDef decision fill:#3B82F6,stroke:#1E40AF,color:#fff
-    classDef preference fill:#10B981,stroke:#047857,color:#fff
-    classDef problem fill:#EF4444,stroke:#B91C1C,color:#fff
-    classDef solution fill:#22C55E,stroke:#15803D,color:#fff
-    classDef tech fill:#F59E0B,stroke:#B45309,color:#fff
-    classDef pattern fill:#8B5CF6,stroke:#5B21B6,color:#fff
-    classDef tool fill:#06B6D4,stroke:#0E7490,color:#fff
-    classDef workflow fill:#EC4899,stroke:#BE185D,color:#fff
-
-    %% === Subgraphs by Entity Type ===
-    subgraph Decisions
-        %% d_<id>["Label"]:::decision
-    end
-
-    subgraph Preferences
-        %% pref_<id>["Label"]:::preference
-    end
-
-    subgraph Problems
-        %% prob_<id>["Label"]:::problem
-    end
-
-    subgraph Solutions
-        %% sol_<id>["Label"]:::solution
-    end
-
-    subgraph Technologies
-        %% t_<id>["Label"]:::tech
-    end
-
-    subgraph Patterns
-        %% p_<id>["Label"]:::pattern
-    end
-
-    subgraph Tools
-        %% tool_<id>["Label"]:::tool
-    end
-
-    subgraph Workflows
-        %% w_<id>["Label"]:::workflow
-    end
-
-    %% === Relations (8 types) ===
-    %% Strong: CHOSE, SOLVED_BY, PREFERS, CONSTRAINT
-    %% src -->|CHOSE| dst
-    %% src -->|SOLVED_BY| dst
-    %% src -->|PREFERS| dst
-    %% src -->|CONSTRAINT| dst
-
-    %% Rejected/Cost: CHOSE_OVER, TRADEOFF
-    %% src -..->|CHOSE_OVER| dst
-    %% src -..->|TRADEOFF| dst
-
-    %% Weak: MENTIONS, RELATES_TO
-    %% src -.->|MENTIONS| dst
-    %% src -.->|RELATES_TO| dst
-```
-
-## Rendering Notes
-
-- Mermaid diagrams render in GitHub, VS Code, and most Markdown viewers
-- Keep node labels under 40 characters for readability
-- Use `graph TD` (top-bottom) for hierarchical graphs
-- Use `graph LR` (left-right) for sequential/timeline or very wide graphs
-- Empty subgraphs should be omitted from output
-- Self-referential edges (entity -> itself) should be excluded
 
 
 ### Safe Deletes

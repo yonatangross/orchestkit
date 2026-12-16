@@ -138,7 +138,7 @@ Present skill categories using `AskUserQuestion` with 4 focus options (Full-stac
 
 Check installed vs recommended MCPs by reading `.mcp.json` and `~/.claude/settings.json`. Load `Read("references/stack-skill-mapping.md")` for the MCP recommendation matrix. Present as toggles with install commands.
 
-**CC 2.1.121+ tip (#1541):** for the universally-needed T2 trio (memory, context7, sequential-thinking), recommend setting `"alwaysLoad": true` in their `.mcp.json` entries. This skips per-skill `ToolSearch` probes and shaves ~150ms off cold starts. The key is silently ignored on older CC, so it's safe to add eagerly.
+**CC 2.1.121+ tip (#1541):** for the universally-needed T2 pair (context7, sequential-thinking), recommend setting `"alwaysLoad": true` in their `.mcp.json` entries. This skips per-skill `ToolSearch` probes and shaves ~150ms off cold starts. The key is silently ignored on older CC, so it's safe to add eagerly.
 
 **Plugin lifecycle cleanup (CC 2.1.121+, #1544):** mention `claude plugin uninstall <name> --prune` in the cleanup section, it cascades and removes auto-installed deps that became orphaned. Standalone `claude plugin prune` runs the same cleanup without uninstalling anything; `dream` runs it weekly.
 
@@ -933,7 +933,7 @@ Computes a composite readiness score (0-10) from 6 dimensions.
 | **Stack Coverage** | 25% | matched_skills / relevant_skills_for_detected_stack |
 | **Hook Protection** | 20% | hooks_active / total_hooks (from /ork:doctor logic) |
 | **MCP Enhancement** | 15% | installed_mcps / recommended_mcps |
-| **Memory Depth** | 15% | entity_count from `mcp__memory__search_nodes` (target: 50+) |
+| **Memory Depth** | 15% | memory file count from `/ork:memory status` (target: 20+) |
 | **Custom Skills** | 15% | custom_skills_created / suggested_customs |
 | **Agent Utilization** | 10% | 1.0 if agents accessible, 0.5 if no MCPs limit capability |
 
@@ -945,7 +945,7 @@ OrchestKit Readiness Score: 7.2 / 10  (stable channel, v7.0.0)
   Stack Coverage  ████████░░  9/10  Python + React fully covered
   Hook Protection ████████░░  8/10  9 hooks active
   MCP Enhancement ██████░░░░  6/10  2/3 recommended MCPs active
-  Memory Depth    ████░░░░░░  4/10  12 entities (target: 50+)
+  Memory Depth    ████░░░░░░  4/10  8 files (target: 20+)
   Custom Skills   ██░░░░░░░░  2/10  0/3 suggested skills created
   Agent Utilization ████████░░  8/10  30 agents available
 
@@ -957,26 +957,22 @@ OrchestKit Readiness Score: 7.2 / 10  (stable channel, v7.0.0)
 Store the score for tracking over time:
 
 ```python
-mcp__memory__create_entities(entities=[{
-  "name": "OrchestKit Setup Score",
-  "entityType": "metric",
-  "observations": [
-    "Score: 7.2/10 on 2026-02-26",
-    "Stack: Python + React + Next.js",
-    "Gap: Memory depth (12/50 entities), Custom skills (0/3)"
-  ]
-}])
+# Writes need the user's yes: ask first, write only on yes
+AskUserQuestion(questions=[{"question": "Save the readiness score as a memory file?", "header": "Memory", "multiSelect": False,
+  "options": [{"label": "Save", "description": "Write one memory file plus its MEMORY.md line"}, {"label": "Skip", "description": "Keep nothing"}]}])
+# On Save only:
+Bash(command='node "${CLAUDE_PLUGIN_ROOT}/skills/memory/scripts/native-memory.mjs" remember --type project --name "setup score 2026-02-26" --description "OrchestKit setup score 7.2/10 on 2026-02-26. Stack: Python + React + Next.js. Gap: memory depth (8/20 files), custom skills (0/3)"')
 ```
 
 ## Improvement Plan Template
 
 Generate prioritized, **runnable** recommendations in 3 tiers:
 
-- **P0 (do now)**: Seed knowledge graph with `/ork:memory remember` patterns
+- **P0 (do now)**: Seed memory files with `/ork:memory remember` patterns
 - **P1 (this week)**: Configure recommended MCPs, create custom skills for repeated patterns
 - **P2 (ongoing)**: Rescan with `/ork:setup --rescan` in 2 weeks
 
-Save plan to memory as entity type "plan".
+Save the plan with `/ork:memory remember`.
 
 
 ### Safety Check
@@ -1092,7 +1088,6 @@ Maps detected technologies to recommended OrchestKit skills.
 | MCP | When to Recommend | Install Effort |
 |-----|-------------------|---------------|
 | **Context7** | Always. It is a prerequisite, not a nice-to-have: most agents grant `mcp__context7__*` and silently fall back to training data without it | Zero on the free tier (hosted HTTP, no key). A `ctx7sk-` key is needed only for Pro |
-| **Memory** | Always, knowledge graph persistence | Low (local npx) |
 | **Sequential Thinking** | If using Sonnet/Haiku subagents | Low (local npx) |
 | **Tavily** | If web research is relevant | Medium (needs API key, free tier) |
 | **NotebookLM** | If many docs/READMEs for team RAG | Medium (Google auth) |

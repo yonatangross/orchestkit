@@ -7,7 +7,7 @@ context: fork
 user-invocable: true
 name: implement
 background: false
-allowed-tools: "SendMessage AskUserQuestion Bash Read Write Edit Grep Glob Agent TaskCreate TaskUpdate TaskStop ToolSearch WebFetch EnterWorktree ExitWorktree CronCreate CronDelete Monitor PushNotification mcp__context7__resolve-library-id mcp__context7__query-docs mcp__memory__search_nodes"
+allowed-tools: "SendMessage AskUserQuestion Bash Read Write Edit Grep Glob Agent TaskCreate TaskUpdate TaskStop ToolSearch WebFetch EnterWorktree ExitWorktree CronCreate CronDelete Monitor PushNotification mcp__context7__resolve-library-id mcp__context7__query-docs"
 ---
 
 # Auto-generated from skills/implement/SKILL.md
@@ -54,12 +54,9 @@ Pass `MODEL_OVERRIDE` to all Agent() calls via `model=MODEL_OVERRIDE` when set. 
 
 ```python
 # Probe MCPs (parallel — all in ONE message):
-# memory is alwaysLoad in .mcp.json (CC 2.1.121+, #1541) — probe below kept as fallback for older CC:
-ToolSearch(query="select:mcp__memory__search_nodes")
 ToolSearch(query="select:mcp__context7__resolve-library-id")
 
 Write(".claude/chain/capabilities.json", JSON.stringify({
-  "memory": <true if found>,
   "context7": <true if found>,
   "timestamp": now()
 }))
@@ -246,7 +243,7 @@ TaskUpdate(taskId="2", status="completed")    # When done — repeat for each su
 | **6. Integration Verification** | Code review + real-service integration tests | backend, frontend, code-quality-reviewer, security-auditor |
 | **7. Scope Creep** | Compare planned vs actual (load `skills/implement/references/scope-creep-detection.md`) | workflow-architect |
 | **8. E2E Verification** | Browser + API E2E testing (load `skills/implement/references/e2e-verification.md`) | — |
-| **9. Documentation** | Save decisions to memory graph | — |
+| **9. Documentation** | Save decisions as memory files | none |
 | **10. Reflection** | Lessons learned, estimation accuracy | workflow-architect |
 
 Load agent prompts: `Read("skills/implement/references/agent-phases.md")`
@@ -367,7 +364,7 @@ Load test matrix, real-service detection, and phase 9 gate: `Read("skills/implem
 - **Micro-plan before implementing** — scope boundaries, file list, acceptance criteria
 - **Detect scope creep** (phase 7) — score 0-10, split PR if significant
 - **Real services when available** — if docker-compose/testcontainers exist, use them in Phase 6
-- **Reflect and capture lessons** (phase 10) — persist to memory graph
+- **Reflect and capture lessons** (phase 10): save to memory files with `/ork:memory remember`
 - **Clean up agents**: teammates wind down at turn end; press `Ctrl+F` twice to stop lingering background agents
 - **Exit worktrees** — call `ExitWorktree(action: "keep")` in Phase 10 if worktree was entered in Step 0; never leave orphaned worktrees
 

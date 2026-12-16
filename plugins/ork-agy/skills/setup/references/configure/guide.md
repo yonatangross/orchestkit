@@ -7,14 +7,14 @@ Interactive setup for customizing your OrchestKit installation.
 
 ```bash
 configure
-configure mcp memory
+configure mcp tavily
 ```
 
 ## Argument Resolution
 
 ```python
 PRESET = "$ARGUMENTS[0]"   # Optional preset name or subcommand, e.g., "mcp"
-TARGET = "$ARGUMENTS[1]"   # Optional target, e.g., "memory"
+TARGET = "$ARGUMENTS[1]"   # Optional target, e.g., "tavily"
 # If no arguments, run interactive wizard.
 # $ARGUMENTS is the full string (CC 2.1.59 indexed access)
 ```
@@ -75,12 +75,11 @@ Use `claude agents` to check the installed roster. For example, choose `backend-
 
 ## Step 5: Configure MCPs (Optional)
 
-All 4 MCPs ship **enabled by default**. Tavily requires an API key.
+All 3 MCPs ship **enabled by default**. Tavily requires an API key.
 
 | MCP | Purpose | Default | Requires |
 |-----|---------|---------|----------|
 | context7 | Library documentation | enabled | Nothing |
-| memory | Cross-session persistence | enabled | Nothing |
 | sequential-thinking | Structured reasoning for subagents | enabled | Nothing |
 | tavily | Web search + extraction | enabled | API key (free tier: app.tavily.com) |
 
@@ -88,7 +87,7 @@ All 4 MCPs ship **enabled by default**. Tavily requires an API key.
 
 > **Background agents:** MCP tools are NOT available in background subagents (hard CC platform limitation). Agents that need MCP tools must run in the foreground.
 
-**Already have these MCPs installed globally?** If Tavily or memory are already in your user-scope config (`~/.claude.json`, see `claude mcp list`), skip enabling them here to avoid duplicate entries. OrchestKit agents will use whichever instance Claude Code resolves first.
+**Already have these MCPs installed globally?** If Tavily is already in your user-scope config (`~/.claude.json`, see `claude mcp list`), skip enabling them here to avoid duplicate entries. OrchestKit agents will use whichever instance Claude Code resolves first.
 
 **Opt out of claude.ai MCP servers (CC 2.1.63+):** Claude Code may load MCP servers from claude.ai by default. To disable this and only use locally-configured MCPs:
 

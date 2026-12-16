@@ -1,6 +1,6 @@
 ---
 title: "Memory Bridge and Context Injection"
-description: "OrchestKit ships no memory hooks; use the memory skill and your MCP memory server directly."
+description: "OrchestKit ships no memory hooks; the memory skill reads and writes Claude Code's native memory files, with no MCP server."
 ---
 
-OrchestKit ships no memory hooks. Use the memory skill and your MCP memory server directly.
+OrchestKit ships no memory hooks and needs no memory MCP server. Use `/ork:memory`: it reads and writes Claude Code's native memory files (one markdown file per memory plus the `MEMORY.md` index), which Claude Code loads at session start on its own.

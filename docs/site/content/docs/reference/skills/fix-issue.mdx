@@ -55,13 +55,10 @@ gh issue view "$ISSUE_NUMBER" --json title,body,labels,milestone,state
 
 ```python
 # Probe MCPs (parallel — all in ONE message):
-# memory is alwaysLoad in .mcp.json (CC 2.1.121+, #1541) — probe below kept as fallback for older CC:
-ToolSearch(query="select:mcp__memory__search_nodes")
 ToolSearch(query="select:mcp__context7__resolve-library-id")
 
 # Write capability map:
 Write(".claude/chain/capabilities.json", JSON.stringify({
-  "memory": <true if found>,
   "context7": <true if found>,
   "timestamp": now()
 }))
@@ -82,26 +79,6 @@ Write(".claude/chain/state.json", JSON.stringify({
 ```
 
 > Load pattern details: `Read("../chain-patterns/references/mcp-detection.md")`
-
-## Phase 0b: Prior-fix lookup (signal-fired, optional)
-
-Before diagnosis kicks off, optionally invoke `scripts/prior_fix_lookup.py <session-dir>` to surface similar fixes already recorded in the memory MCP. READ-ONLY, no writeback. Self-skips on every non-happy-path so it never blocks the fix:
-
-```bash
-python3 ${CLAUDE_SKILL_DIR}/scripts/prior_fix_lookup.py "$CLAUDE_JOB_DIR"
-```
-
-Auto-skip conditions (all exit 0, all WARN-logged):
-
-| Skip reason | Trigger |
-|-------------|---------|
-| `signal absent` | `error_text` missing OR signature extractor returns `None` |
-| `yg-mcp-core not importable` | `yg-mcp-core>=0.3.0` not installed (orchestkit is public; yg-mcp-core lives on private `pypi.yonyon.ai`, HQ-only) |
-| `memory MCP unreachable` | MCP server down OR `.mcp.json` doesn't define `memory` |
-
-Session dir must contain `fix-issue-input.json` (with `error_text: str`). The signature extractor (`signature_lib.extract_signature`) normalizes Python tracebacks, JS stack traces, and generic `<Type>: <msg>` errors to a `<error_type> <primary_path>:<lineno>` shape used as the `search_nodes` query. Handoff JSON at `<session-dir>/prior-fix-matches.json` records `status`, `signature`, and `matches_count`; the top-3 matches land in `<session-dir>/prior-fix-matches.md` as a Markdown table.
-
-Mirrors the memory-consumer pattern from PR #1889 but read-only. Closes orchestkit#1895.
 
 **Finish line.** Done means: the root cause is confirmed by a failing test that now passes, the full suite is green, and the PR links the issue. Follow `Read("../../shared/rules/long-run-protocol.md")`: keep going when a step needs no input from the user, stop and ask only when you can't continue without them or before anything destructive, check each subagent's evidence before accepting it, and mark anything you couldn't confirm with where you looked.
 
@@ -336,15 +313,14 @@ Every `EnterWorktree` or `isolation: "worktree"` agent must have a matching clea
 
 ### Fix Pattern Memory
 
-If memory MCP is available (from Step -1 probe), save the fix pattern:
+Save the fix pattern as a memory file so later sessions can find it:
 
 ```python
-if capabilities.memory:
-  mcp__memory__create_entities([{
-    name: "fix-pattern-{slug}",
-    entityType: "fix-pattern",
-    observations: [root_cause, fix_description, regression_test, issue_ref]
-  }])
+# Writes need the user's yes: ask first, write only on yes
+AskUserQuestion(questions=[{"question": "Save this fix pattern as a memory file?", "header": "Memory", "multiSelect": False,
+  "options": [{"label": "Save", "description": "Write one memory file plus its MEMORY.md line"}, {"label": "Skip", "description": "Keep nothing"}]}])
+# On Save only:
+Bash(command='node "${CLAUDE_PLUGIN_ROOT}/skills/memory/scripts/native-memory.mjs" remember --type project --success --name "fix pattern {slug}" --description "Root cause {root_cause}; fix {fix_description}; regression test {regression_test}; issue {issue_ref}"')
 ```
 
 > **Full phase details**: Load `Read("references/fix-phases.md")` for bash commands, templates, and procedures for each phase.
@@ -1247,7 +1223,7 @@ See [Similar Issue Search](#similar-issue-search) for patterns.
 
 ```bash
 gh issue list --search "[key error message]" --state all
-mcp__memory__search_nodes(query="issue [error type] fix")
+# past fixes: /ork:memory search "issue [error type] fix"
 ```
 
 | Similar Issue | Similarity | Status | Relevant? |
@@ -1511,22 +1487,18 @@ See [Prevention Patterns](#prevention-patterns) for full template.
 - [How to prevent]
 ```
 
-Store in memory for future reference.
+Save it with `/ork:memory remember` for future reference.
 
 ---
 
 ## Phase 10: Lessons Learned
 
 ```python
-mcp__memory__create_entities(entities=[{
-  "name": "lessons-issue-$ARGUMENTS",
-  "entityType": "LessonsLearned",
-  "observations": [
-    "root_cause: [brief]",
-    "key_learning: [most important]",
-    "prevention: [recommendation]"
-  ]
-}])
+# Writes need the user's yes: ask first, write only on yes
+AskUserQuestion(questions=[{"question": "Save these lessons as a memory file?", "header": "Memory", "multiSelect": False,
+  "options": [{"label": "Save", "description": "Write one memory file plus its MEMORY.md line"}, {"label": "Skip", "description": "Keep nothing"}]}])
+# On Save only:
+Bash(command='node "${CLAUDE_PLUGIN_ROOT}/skills/memory/scripts/native-memory.mjs" remember --type project --name "lessons issue $ARGUMENTS" --description "Root cause [brief]; key learning [most important]; prevention [recommendation]"')
 ```
 
 ---
@@ -1736,17 +1708,17 @@ gh issue list --label "bug" --state closed --limit 20
 gh issue list --search "auth login 401" --state all --json number,title,closedAt
 ```
 
-## Memory/Knowledge Graph Queries
+## Memory File Queries
 
 ```python
 # Search for past fixes
-mcp__memory__search_nodes(query="fix authentication error")
+Bash(command='node "${CLAUDE_PLUGIN_ROOT}/skills/memory/scripts/native-memory.mjs" search "fix authentication error" --limit 5')
 
 # Search by error type
-mcp__memory__search_nodes(query="TypeError resolution")
+Bash(command='node "${CLAUDE_PLUGIN_ROOT}/skills/memory/scripts/native-memory.mjs" search "TypeError resolution" --limit 5')
 
 # Search by component
-mcp__memory__search_nodes(query="UserService bug")
+Bash(command='node "${CLAUDE_PLUGIN_ROOT}/skills/memory/scripts/native-memory.mjs" search "UserService bug" --limit 5')
 ```
 
 ## Stack Trace Similarity Matching

@@ -31,7 +31,7 @@ Each agent produces a 0-10 score with decimals for nuance. The composite score i
 | Scoring scale | 0-10 with decimals | Nuanced, not binary |
 | Improvement priority | Impact / Effort ratio | Do high-value first |
 | Alternative comparison | Optional phase | Only when multiple valid approaches |
-| Metrics persistence | Memory MCP | Track trends over time |
+| Metrics persistence | Memory files | Track trends over time |
 
 **Incorrect:**
 ```

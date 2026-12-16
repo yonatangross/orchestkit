@@ -18,13 +18,12 @@ export const SITE_FACTS = {
   "mcpGrant": {
     "21st-dev-magic": 2,
     "context7": 25,
-    "memory": 1,
     "stitch": 1,
     "storybook-mcp": 3,
     "tavily": 4
   },
   "mcpOnly": {
-    "context7": 19,
+    "context7": 20,
     "tavily": 2
   },
   "hooks": {
@@ -83,11 +82,10 @@ export const FACT_VALUES = {
   "hooks.total": 9,
   "mcpGrant.21st-dev-magic": 2,
   "mcpGrant.context7": 25,
-  "mcpGrant.memory": 1,
   "mcpGrant.stitch": 1,
   "mcpGrant.storybook-mcp": 3,
   "mcpGrant.tavily": 4,
-  "mcpOnly.context7": 19,
+  "mcpOnly.context7": 20,
   "mcpOnly.tavily": 2,
   "ork": 35,
   "references": 7,

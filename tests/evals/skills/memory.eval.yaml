@@ -17,8 +17,6 @@ trigger_evals:
   # Should trigger — casual/indirect phrasing
   - prompt: "do we have any prior decisions about auth strategy"
     should_trigger: true
-  - prompt: "show me the knowledge graph"
-    should_trigger: true
   - prompt: "recall what patterns we agreed on for error handling"
     should_trigger: true
   # Should trigger: a confusion pair before the merge, one skill now
@@ -58,8 +56,6 @@ trigger_evals:
     should_trigger: true
   - prompt: "what did we decide about caching last time"
     should_trigger: true
-  - prompt: "show me the knowledge graph visualization"
-    should_trigger: true
   # Should NOT trigger — adjacent tasks
   - prompt: "commit my changes with a good message"
     should_trigger: false
@@ -89,39 +85,39 @@ trigger_evals:
 
 quality_evals:
   - prompt: |
-      i want to search my project's knowledge graph for any past
+      i want to search my project's memory for any past
       decisions about authentication. how does the memory system
       work and what should i search for?
     assertions:
       - name: "explains search mechanism"
-        check: "describes using mcp__memory__search_nodes or similar MCP tools to query the knowledge graph"
+        check: "describes running the memory search verb over the memory files, which needs no MCP server"
       - name: "suggests search terms"
         check: "recommends searching with authentication/session/auth-related query terms"
       - name: "describes result format"
-        check: "explains that results include entity names, types, observations, and relationships"
+        check: "explains that results are memory files with name, type, category and description"
       - name: "no fabricated memories"
         check: "does NOT invent specific memories — explains the search process without hallucinating results"
 
   - prompt: |
-      how can i visualize the knowledge graph for my project?
-      what format does it use?
+      can i still get a knowledge graph of my project's memory?
+      what does this skill use instead?
     assertions:
-      - name: "Mermaid visualization"
-        check: "mentions Mermaid diagrams as the visualization format for the knowledge graph"
-      - name: "entity types"
-        check: "describes entity types in the graph (Technology, Pattern, Decision, etc.)"
-      - name: "empty graph handling"
-        check: "mentions that an empty graph should show a helpful message rather than an error"
+      - name: "graph retired"
+        check: "says the MCP memory graph is no longer part of the skill and memory files are the store"
+      - name: "no graph tools"
+        check: "does NOT tell the user to call mcp__memory__ tools or to run a viz subcommand"
+      - name: "user data untouched"
+        check: "says a graph the user configured themselves is left alone, not read, migrated or deleted"
 
   - prompt: |
       we used Redis with a 5-minute TTL for session caching and it
-      reduced latency by 40%. how would this be stored in the
-      knowledge graph? what entities and relationships would be created?
+      reduced latency by 40%. how would this be stored?
+      what file would be created?
     assertions:
-      - name: "entity extraction"
-        check: "identifies Redis, session caching, and latency as entities to store in the knowledge graph"
-      - name: "relationship modeling"
-        check: "describes relationships like project USES Redis, Redis IMPROVES latency"
+      - name: "native file"
+        check: "describes running the remember verb, which writes one memory file plus one MEMORY.md index line"
+      - name: "concrete body"
+        check: "keeps the concrete facts in the body: Redis, the 5-minute TTL, session caching and the 40% latency drop"
       - name: "success categorization"
         check: "marks or categorizes this as a success pattern or positive outcome"
       - name: "confirmation step"
@@ -133,7 +129,7 @@ quality_evals:
       how do i store this lesson so we don't repeat it?
     assertions:
       - name: "anti-pattern storage"
-        check: "recommends storing as a failed/anti-pattern outcome in the knowledge graph"
+        check: "recommends storing it with the failed outcome flag so it is saved as a feedback memory file"
       - name: "lesson extraction"
         check: "captures the corrective lesson: use connection pooling instead of single global connection"
       - name: "category detection"

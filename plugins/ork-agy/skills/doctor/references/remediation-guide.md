@@ -10,7 +10,7 @@ Quick remediation steps for common `/ork:doctor` findings.
 | Skills warning | Invalid frontmatter | Run `npm run test:skills` |
 | Agents warning | Invalid frontmatter | Run `npm run test:agents` |
 | Hook error | Missing/broken hook | Check hooks.json and bundles |
-| Memory warning | Graph unavailable | Check .claude/memory/ directory |
+| Memory warning | Index and files drift, or index over budget | Run `/ork:memory dream` |
 | Build warning | Out of sync | Run `npm run build` |
 | Permission warning | Unreachable rules | Review `.claude/settings.json` |
 | Plugin validate error | CC frontmatter/hooks.json invalid | Run `claude plugin validate` and fix reported errors |
@@ -35,8 +35,8 @@ npm run build
 ### "Memory unavailable"
 
 ```bash
-# Check graph memory
-ls -la .claude/memory/
+# Native memory status: directory, index budget, drift
+node "${CLAUDE_PLUGIN_ROOT}/skills/memory/scripts/native-memory.mjs" status
 ```
 
 ### "Plugin validate failed"

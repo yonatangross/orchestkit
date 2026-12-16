@@ -1,7 +1,7 @@
 ---
 name: create-pr
 license: MIT
-compatibility: "Claude Code 2.1.345+. Requires memory MCP server, gh CLI."
+compatibility: "Claude Code 2.1.345+. Requires gh CLI."
 description: "Opens a PR after pre-flight checks (tests, lint, types, security) with a conventional title and body. Use only when asked for this skill; an everyday gh pr create stays plain tooling."
 argument-hint: "[title]"
 context: fork
@@ -9,11 +9,10 @@ context: fork
 background: false
 user-invocable: true
 disable-model-invocation: false
-allowed-tools: "AskUserQuestion Bash Read Write Agent TaskCreate TaskUpdate Skill mcp__memory__search_nodes CronCreate CronDelete"
+allowed-tools: "AskUserQuestion Bash Read Write Agent TaskCreate TaskUpdate Skill CronCreate CronDelete"
 skills: [review-pr, chain-patterns]
 metadata:
   category: workflow-automation
-  mcp-server: memory
   version: "2.7.0"
   author: "OrchestKit"
   complexity: "medium"

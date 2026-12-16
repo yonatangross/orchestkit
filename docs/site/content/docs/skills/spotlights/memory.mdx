@@ -1,36 +1,36 @@
 ---
 title: "/ork:memory"
-description: Search, load, sync, and visualize your knowledge graph across sessions.
+description: Remember, search, load, and consolidate native memory files across sessions.
 ---
 
 import { Callout } from 'fumadocs-ui/components/callout';
 
-The `/ork:memory` command is the read side of OrchestKit's knowledge system. It searches past decisions, loads context at session start, syncs to cloud storage, visualizes the knowledge graph, and reports system health. Paired with `/ork:memory remember` (the write side), it forms a persistent memory layer that compounds across sessions: every decision you store makes future sessions smarter. This page covers each subcommand, the memory architecture, and patterns for getting the most value from persistent knowledge.
+The `/ork:memory` command is OrchestKit's memory system, built on Claude Code native memory files. `remember` stores a decision as a markdown file plus one line in the `MEMORY.md` index. `search`, `load` and `history` find it again, `status` reports health, and `dream` consolidates stale files. Every decision you store makes future sessions smarter. This page covers each subcommand, the memory architecture, and patterns for getting the most value from persistent knowledge.
 
 ## Why This Skill
 
-AI assistants forget everything between sessions. You explain the same architectural decisions, technology choices, and project constraints every time you start a new conversation. The `/ork:memory` skill solves this by maintaining a knowledge graph that persists across sessions. When you start a new session, `/ork:memory load` restores the context that matters.
+AI assistants forget everything between sessions. You explain the same architectural decisions, technology choices, and project constraints every time you start a new conversation. The `/ork:memory` skill solves this by keeping memory files that persist across sessions. When you start a new session, `/ork:memory load` restores the context that matters.
 
-This is not just convenience. Memory compounds: a pattern you stored from debugging a Safari cookie issue six months ago surfaces automatically when a teammate encounters a similar problem. Failed approaches are marked so you do not waste time re-exploring dead ends. Over time, the knowledge graph becomes a living record of your project's architectural decisions.
+This is not just convenience. Memory compounds: a pattern you stored from debugging a Safari cookie issue six months ago comes up in a search when a similar problem appears. Failed approaches are marked so you do not waste time re-exploring dead ends. Over time, the memory directory becomes a living record of your project's architectural decisions.
 
 ## Quick Start
 
 ```bash
+/ork:memory remember "We chose cursor pagination"
 /ork:memory search "pagination strategy"
 /ork:memory load
-/ork:memory sync
 /ork:memory history
-/ork:memory viz
 /ork:memory status
+/ork:memory dream
 ```
 
-If you invoke `/ork:memory` without a subcommand, OrchestKit asks which operation you need.
+If you invoke `/ork:memory` without a subcommand, OrchestKit asks which operation you need. `handoff` and `resume` cover the session handoff and are described in the [skill reference](/docs/reference/skills/memory).
 
 ## Subcommands
 
 ### search: Find Past Decisions
 
-Search the knowledge graph for entities, decisions, and patterns:
+Search the memory files for decisions and patterns:
 
 ```bash
 /ork:memory search "cursor pagination"
@@ -40,15 +40,16 @@ Search the knowledge graph for entities, decisions, and patterns:
 
 The `--global` flag searches patterns that apply across all your projects.
 
-**Entity types you might find:**
+**Memory types you might find:**
 
 | Type | Examples |
 |------|---------|
-| `Technology` | pgvector, PostgreSQL, React 19 |
-| `Pattern` | cursor-pagination, connection-pooling |
-| `Decision` | "Chose Redis over Memcached for caching" |
-| `AntiPattern` | "Offset pagination breaks at 100K rows" |
-| `Agent` | database-engineer, backend-system-architect |
+| `project` | "Chose Redis over Memcached for caching" |
+| `feedback` | "Offset pagination breaks at 100K rows" (from `--failed`) |
+| `user` | Your preferences |
+| `reference` | Where to find things |
+
+A word in a file's name or description ranks above a word found only in the body.
 
 Search results automatically adjust based on context window usage: full results when you have room, condensed results when context is tight.
 
@@ -62,17 +63,7 @@ Load relevant memories at the start of a session:
 /ork:memory load --global      # Include global best practices
 ```
 
-This pulls in recent decisions, active project context, agent-specific memories, and optionally global patterns. It is most valuable at session start, giving Claude immediate context about your project without you having to re-explain anything.
-
-### sync: Sync Memory
-
-Sync local decisions to the knowledge graph:
-
-```bash
-/ork:memory sync               # Sync pending changes
-/ork:memory sync --force       # Force full sync
-/ork:memory sync --dry-run     # Preview what would sync
-```
+This shows the `MEMORY.md` index and the file count, and optionally the global index. Claude Code already loads the index at session start, so `load` is most useful mid-session or after a `/clear`.
 
 ### history: Decision Timeline
 
@@ -82,21 +73,9 @@ View architecture decisions over time:
 /ork:memory history                     # Recent decisions
 /ork:memory history --category database # Filter by category
 /ork:memory history --since 7d          # Last 7 days
-/ork:memory history --mermaid           # Output as Mermaid diagram
 ```
 
-The Mermaid output is useful for architecture documentation: paste it into your docs and you have a visual timeline of how your architecture evolved.
-
-### viz: Knowledge Graph Visualization
-
-Render the knowledge graph as a Mermaid diagram:
-
-```bash
-/ork:memory viz                          # Full graph
-/ork:memory viz --entity "PostgreSQL"    # Focus on one entity
-/ork:memory viz --depth 2                # Limit relationship depth
-/ork:memory viz --type Technology        # Filter by entity type
-```
+Output is a table of date, type, name and description, newest first.
 
 ### status: Health Check
 
@@ -107,23 +86,36 @@ Check memory system health:
 ```
 
 ```
-Memory System Status:
-  Graph Memory:  healthy (42 decisions, 0 corrupt)
-  Queue Depth:   3 pending
-  CC Native:     active (MEMORY.md present)
+Memory Status:
+  Directory:      ~/.claude/projects/<project>/memory
+  Files:          42 (project 30, feedback 8, user 3, reference 1)
+  Index:          61 lines, 7.2 KB (limit 200 lines or 25 KB)
 ```
+
+### remember: Store a Decision
+
+```bash
+/ork:memory remember "We use JWT, not session cookies"
+/ork:memory remember --failed "Offset pagination timed out at 1M rows"
+/ork:memory remember --global "Validate input at API boundaries"
+```
+
+Each call writes one memory file and one `MEMORY.md` index line. A near duplicate updates the existing file.
+
+### dream: Consolidate
+
+```bash
+/ork:memory dream --dry-run   # preview
+/ork:memory dream             # merge stale files, demote old index entries
+```
+
+Run it when `status` reports the index past 200 lines or 25KB.
 
 ## The Memory Architecture
 
-OrchestKit uses a 3-tier memory architecture:
+Memory files are the store. Each memory is a markdown file in the Claude Code auto memory directory (`~/.claude/projects/<project>/memory/`), indexed by one line in `MEMORY.md`. `--global` memories live in `~/.claude/memory/`. Optional local JSONL artifacts under `.claude/memory/` are a secondary surface.
 
-| Tier | Storage | Always Available | Use Case |
-|------|---------|-----------------|----------|
-| 1. Graph | MCP `mcp__memory__*` | Only with a memory MCP server (not bundled) | Primary storage once configured |
-| 2. Local | `.claude/memory/*.jsonl` | Yes | Backup, session persistence |
-| 3. CC Native | `~/.claude/projects/*/memory/MEMORY.md` | Yes | Auto-injected into system prompt |
-
-Decisions written to CC Native memory (Tier 3) persist even without OrchestKit installed. Nothing writes them there automatically.
+Memory files persist even without OrchestKit installed. There is no graph and no MCP server: see [Graph memory (retired)](/docs/memory/graph-memory).
 
 ## Common Patterns
 
@@ -163,18 +155,18 @@ The next session can restore this context instantly with `/ork:memory load`.
 
 ### Pattern 4: Architecture Audit
 
-Visualize how your decisions connect:
+Review how your decisions evolved:
 
 ```bash
-/ork:memory viz --type Decision
+/ork:memory history --category architecture --since 30d
 ```
 
-This produces a Mermaid graph showing all architectural decisions and their relationships, useful for onboarding new team members or reviewing your technical direction.
+This lists recent architecture memories newest first, useful for onboarding new team members or reviewing your technical direction. Link related memories with `[[name]]` in the body to keep the connections.
 
 ## Tips and Tricks
 
 <Callout type="info">
-**Memory compounds across sessions.** The more you use `/ork:memory remember` and `/ork:memory`, the more valuable the knowledge graph becomes. A graph with 5 decisions is mildly useful. A graph with 50 decisions covering technology choices, failed approaches, and team preferences is a powerful accelerator.
+**Memory compounds across sessions.** The more you use `/ork:memory remember` and `/ork:memory`, the more valuable the memory directory becomes. 5 memories are mildly useful. 50 memories covering technology choices, failed approaches, and team preferences is a powerful accelerator.
 </Callout>
 
 <Callout type="info">
@@ -187,8 +179,8 @@ This produces a Mermaid graph showing all architectural decisions and their rela
 
 ## Related Skills
 
-- [/ork:commit](/docs/skills/spotlights/commit): Commit changes (memory is often referenced during commit)
-- [/ork:implement](/docs/skills/spotlights/implement): Implementation draws on past decisions
-- [/ork:verify](/docs/skills/spotlights/verify): Verification stores scores in memory
-- [Memory Architecture](/docs/memory/overview): Deep dive into the 3-tier memory system
+- [/ork:commit](/docs/skills/spotlights/commit): Commit changes
+- [/ork:implement](/docs/skills/spotlights/implement): Search memory for past decisions before building
+- [/ork:verify](/docs/skills/spotlights/verify): Grade work before merge
+- [Memory Architecture](/docs/memory/overview): Deep dive into the memory system
 - [Command Skills Reference](/docs/skills/command-skills): Every command skill, grouped by task

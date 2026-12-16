@@ -1,54 +1,48 @@
 ---
-title: "3-Tier Memory Architecture"
-seoTitle: "Claude Code Memory Across Sessions: OrchestKit's 3 Tiers"
-description: "OrchestKit stores your decisions once and brings them back in later Claude Code sessions. See the three memory tiers, the confidence rule and the hooks."
+title: "Memory Architecture"
+seoTitle: "Claude Code Memory Across Sessions: OrchestKit's Memory Files"
+description: "OrchestKit keeps your decisions in native Claude Code memory files and recalls them later. See the two layers, the read and write paths and the health check."
 ---
 
 import { Callout } from 'fumadocs-ui/components/callout';
 
-OrchestKit maintains a **3-tier memory architecture** that stores decisions once and surfaces them automatically in every future session. Each tier serves a distinct purpose, and the system degrades gracefully: if a tier is unavailable, the tiers above it continue operating without interruption.
+OrchestKit keeps memory in **native Claude Code memory files**: one markdown file per decision, plus one line in the project's `MEMORY.md` index. Decisions are stored once and found again in later sessions. Optional local JSONL artifacts sit beside them. The old MCP memory graph is retired: see [Graph memory (retired)](/docs/memory/graph-memory).
 
 ## Architecture at a Glance
 
-| Tier | Name | Storage | Config Required | Purpose |
+| Layer | Name | Storage | Config Required | Purpose |
 |------|------|---------|-----------------|---------|
-| **1** | [Graph Memory](/docs/memory/graph-memory) | MCP `mcp__memory__*` | Needs a memory MCP server (not bundled) | Primary once configured. Entities with typed relations. |
-| **2** | [Local Persistence](/docs/memory/local-memory) | `.claude/memory/*.jsonl` | None | Session backup, offline queues, durability. |
-| **3** | [CC Native](/docs/memory/native-cc-memory) | `~/.claude/projects/*/memory/MEMORY.md` | None | Injected into Claude's system prompt. Survives plugin removal. |
+| **1** | [CC Native memory files](/docs/memory/native-cc-memory) | `~/.claude/projects/<project>/memory/` (files plus a `MEMORY.md` index) | None | Primary. `MEMORY.md` is loaded by Claude Code at session start. Survives plugin removal. |
+| **2** | [Local Persistence](/docs/memory/local-memory) | `.claude/memory/*.jsonl` | None | Optional artifacts for skills, status and compaction snapshots. |
 
 <Callout type="info">
-Tiers 2 and 3 need no setup. Tier 1 needs a memory MCP server, which OrchestKit does not bundle: see [Set up memory](/docs/cookbook/setup-memory). Tier 2 creates its directory automatically.
+Neither layer needs setup or an MCP server. See [Set up memory](/docs/cookbook/setup-memory) for the commands.
 </Callout>
 
-## How Decisions Flow Across Tiers
+## How Decisions Flow
 
-When you store a decision with `/ork:memory remember`, Claude writes it through the graph MCP. Local files and MEMORY.md are written by skills or by Claude when the session calls for it, not by a background writer.
+When you store a decision with `/ork:memory remember`, the skill writes one memory file and one index line through `scripts/native-memory.mjs`. Local JSONL files are written only by skills or scripts that choose to, not by a background writer.
 
-| Tier | Backend | What Gets Stored |
+| Layer | Backend | What Gets Stored |
 |---|---|---|
-| **1. Graph Memory** | `mcp__memory__create_entities` + `create_relations` | Entities: `cursor-pagination` (Pattern), `list-endpoints` (Component). Relation: `project -> CHOSE -> cursor-pagination` |
+| **1. CC Native** | `~/.claude/projects/<project>/memory/<name>.md` plus a line in `MEMORY.md` | One memory file with a name, a one-line description and a body. Claude Code loads the index into every future session. |
 | **2. Local Persistence** | `.claude/memory/decisions.jsonl` | Optional decision record, when a skill or script writes one |
-| **3. CC Native** | `~/.claude/projects/<project>/memory/MEMORY.md` | Claude auto-injects this into every future system prompt |
 
 ### No Automatic Scoring
 
-Nothing in OrchestKit scores decisions or promotes them between tiers. A decision reaches a tier when Claude or a skill writes it there.
+Nothing in OrchestKit scores decisions or promotes them between layers. A decision reaches a layer when Claude or a skill writes it there.
 
 ## The Read Path
 
-When Claude processes your prompt, multiple hooks activate to surface relevant memory.
-
 ### On Request
 
-No hook injects memory on each prompt or at session start. Reads happen when Claude calls the graph MCP, for example through `/ork:memory search`. CC Native memory is the exception: Claude Code injects MEMORY.md itself.
+No hook injects memory on each prompt. Claude Code itself loads `MEMORY.md` (the first 200 lines or 25KB) at session start and reads topic files on demand. Everything else is read when you or a skill run `/ork:memory search`, `/ork:memory load` or `/ork:memory history`.
 
 ### On Agent Spawn
 
-When a subagent is created, it inherits memory context from the parent session. The agent's domain keywords (e.g., PostgreSQL, schema, migration for `database-engineer`) are used by Claude to search the knowledge graph via `mcp__memory__search_nodes` for relevant entities.
+A subagent works from the same project memory directory as its parent. Skills that need past decisions run `/ork:memory search` over the memory files with the task's keywords.
 
 ## The Write Path
-
-Decisions enter the system through multiple channels.
 
 ### Explicit Storage
 
@@ -66,82 +60,62 @@ Decisions enter the system through multiple channels.
 /ork:memory remember --global "Always validate input at API boundaries"
 ```
 
-### Entity and Relation Extraction
+Each call writes a markdown file with a type (`user`, `feedback`, `project` or `reference`) and an optional category tag, then adds its index line. A near duplicate is detected and updated instead of copied, unless you pass `--force`.
 
-`/ork:memory remember` extracts structured data from natural language:
+### Linking Related Memories
 
-| Input Pattern | Extracted Entity Type |
-|---|---|
-| Capitalized terms (PostgreSQL, React) | Technology |
-| Agent names (database-engineer) | Agent |
-| Pattern names (cursor-pagination) | Pattern |
-| "decided to...", "chose..." | Decision |
-| Failed patterns (`--failed` flag) | AntiPattern |
+Memory files have no typed relations. To connect two of them, write `[[name]]` in the body of one file, naming the other.
 
-| Input Pattern | Extracted Relation |
-|---|---|
-| "X uses Y" | `USES` |
-| "chose X over Y" | `CHOSE_OVER` |
-| "X requires Y" | `REQUIRES` |
-| "X enables Y" | `ENABLES` |
-| "X prefers Y" | `PREFERS` |
+## Search Across Memory Files
 
-## Memory Fabric: Unified Search
+When you run `/ork:memory search "pagination"`, the skill runs `scripts/native-memory.mjs search`:
 
-The **Memory Fabric** layer sits above individual tiers and provides unified search with cross-referencing. When you run `/ork:memory search "pagination"`, the fabric:
+1. **Splits** the query into words
+2. **Scores** each memory file: a word found in the name or description counts 2, a word found only in the body counts 1
+3. **Sorts** by score, then newest first
+4. **Limits** the number of results, fewer when the context window is nearly full
 
-1. **Parses** the query into search terms and entity hints
-2. **Dispatches** queries to the knowledge graph
-3. **Normalizes** results to a common format with source, relevance score, and entities
-4. **Deduplicates** results with greater than 85% text similarity, keeping the higher-relevance copy
-5. **Ranks** by: `recency (0.3) x relevance (0.5) x source_authority (0.2)`
+For a literal match such as a short identifier, use Grep on the memory directory.
 
 ## Memory Health
 
-Check the health of all tiers at any time:
+Check the health of the memory directory at any time:
 
 ```bash
 /ork:memory status
 ```
 
-The health check validates:
+The health check reports:
 
-- **Graph tier**: `.claude/memory/` exists, `decisions.jsonl` is parseable, queue depth is below threshold
-- **Local tier**: JSONL files are parseable, queue depths are below threshold
-- **CC Native tier**: MEMORY.md exists and is readable
+- **Directory**: where the memory files live
+- **Files**: how many, by type
+- **Index**: line count and size against the 200 line and 25KB limits
+- **Problems**: files missing from the index, and index lines with no file
 
-Possible statuses: `healthy`, `degraded` (corrupt lines or high queue depth), `unavailable` (missing directory or API key).
+When the index is over budget, the tail is dropped on load: run `/ork:memory dream` to merge or demote stale entries.
 
-## Sharing Scopes
+## Scope
 
-Decisions are scoped to control where they are visible:
-
-| Scope | User ID Format | Visibility |
+| Scope | Where it is stored | Visibility |
 |---|---|---|
-| `local` | Current session only | Not persisted beyond session |
-| `user` | User-scoped ID | Personal across sessions |
-| `team` | `{project}-decisions` | Shared within project |
-| `global` | `orchestkit-global-best-practices` | Cross-project, anonymized |
-
-Decisions with confidence >= 0.8, a rationale, and a well-known technology or pattern keyword are automatically marked as generalizable and eligible for global sharing.
+| project (default) | `~/.claude/projects/<project>/memory/` | Every session in that repository, including its worktrees |
+| `--global` | `~/.claude/memory/` | Every project on your machine |
 
 ## Graceful Degradation
 
-The system is designed to function at every level of configuration:
-
-| Configuration | Available Tiers | Behavior |
+| Configuration | Available Layers | Behavior |
 |---|---|---|
-| OrchestKit installed (default) | 1, 2, 3 | Full local memory, graph storage, CC Native MEMORY.md |
-| OrchestKit removed | 3 only | CC Native MEMORY.md still injected by Claude. Decisions kept there survive. |
+| OrchestKit installed (default) | 1, 2 | Native memory files, plus optional local JSONL artifacts |
+| OrchestKit removed | 1 only | `MEMORY.md` is still loaded by Claude Code. Decisions kept there survive. |
 | Fresh machine, no plugins | None | Start fresh. Install OrchestKit to begin building memory. |
 
 <Callout type="info">
-The most important design decision in the memory architecture: CC Native MEMORY.md (Tier 3) is a plain Markdown file managed by Claude Code itself. This means the decisions you keep there persist even if you uninstall OrchestKit, switch machines, or change plugin versions.
+The most important design decision in the memory architecture: the memory files are plain Markdown managed by Claude Code itself. The decisions you keep there persist even if you uninstall OrchestKit, switch machines, or change plugin versions.
 </Callout>
 
 ## Next Steps
 
-- [Graph Memory](/docs/memory/graph-memory): how the primary knowledge graph works
-- [Local Persistence](/docs/memory/local-memory): JSONL queues and session backup
-- [CC Native Memory](/docs/memory/native-cc-memory): how MEMORY.md works beside OrchestKit
+- [CC Native Memory](/docs/memory/native-cc-memory): how memory files and MEMORY.md work beside OrchestKit
+- [Local Persistence](/docs/memory/local-memory): optional JSONL artifacts
+- [Graph memory (retired)](/docs/memory/graph-memory): what replaced the graph
 - [Set Up Cross-Session Memory](/docs/cookbook/setup-memory): hands-on cookbook

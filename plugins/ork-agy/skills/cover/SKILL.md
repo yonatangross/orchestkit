@@ -5,13 +5,13 @@ compatibility: "Claude Code 2.1.345+. Requires network access."
 description: "Writes tests that do not exist yet across unit, integration and end-to-end tiers, healing failures up to 3 times. Use when code lacks tests. Not for grading existing tests (use verify) or running a suite."
 argument-hint: "[scope-or-feature]"
 user-invocable: true
-allowed-tools: "SendMessage AskUserQuestion Bash Read Write Edit Grep Glob Agent TaskCreate TaskUpdate TaskList TaskStop ToolSearch Workflow CronCreate CronDelete Monitor PushNotification mcp__memory__search_nodes mcp__context7__resolve-library-id mcp__context7__query-docs"
+allowed-tools: "SendMessage AskUserQuestion Bash Read Write Edit Grep Glob Agent TaskCreate TaskUpdate TaskList TaskStop ToolSearch Workflow CronCreate CronDelete Monitor PushNotification mcp__context7__resolve-library-id mcp__context7__query-docs"
 skills: [testing-unit, chain-patterns]
 effort: high
 model: sonnet
 metadata:
   category: workflow-automation
-  mcp-server: memory, context7
+  mcp-server: context7
   version: "1.3.0"
   author: "OrchestKit"
   complexity: "high"
@@ -85,12 +85,9 @@ verifies rather than repairing. There is no 4-iteration mode.
 
 ```python
 # Probe MCPs (parallel):
-# memory is alwaysLoad in .mcp.json (CC 2.1.121+, #1541). Probe below kept as fallback for older CC:
-ToolSearch(query="select:mcp__memory__search_nodes")
 ToolSearch(query="select:mcp__context7__resolve-library-id")
 
 Write(".claude/chain/capabilities.json", {
-  "memory": <true if found>,
   "context7": <true if found>,
   "skill": "cover",
   "timestamp": now()

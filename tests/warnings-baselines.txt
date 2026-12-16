@@ -43,7 +43,8 @@ Feedback System=0
 # 2026-12-10 rolling fold: eight skills deleted (0ea0674be9), LOWERED E2E 57 -> 50 (measured 50).
 E2E=35
 # 2026-12-14 review-pr dropped the Agent Teams rule with a missing example pair.
-Skills=151
+# 2026-12-16 memory graph retirement (#4537 step 2): LOWERED Skills 151 -> 148 (full run measured 148).
+Skills=148
 Agents=0
 Subagents=0
 Manifests=0

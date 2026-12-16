@@ -5,7 +5,6 @@ Run this **once at skill start** to detect available MCP servers and resume any 
 ## Probe MCP servers
 
 ```python
-ToolSearch(query="select:mcp__memory__search_nodes")  # CC < 2.1.121 fallback (alwaysLoad in .mcp.json otherwise)
 ToolSearch(query="select:mcp__sequential-thinking__sequentialthinking")
 ```
 
@@ -15,7 +14,6 @@ Detailed detection patterns: `Read("${CLAUDE_PLUGIN_ROOT}/skills/chain-patterns/
 
 ```python
 Write(".claude/chain/capabilities.json", {
-  "memory": probe_memory.found,
   "sequential_thinking": probe_st.found,
   "skill": "brainstorm",
   "timestamp": now()

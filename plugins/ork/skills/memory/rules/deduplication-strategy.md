@@ -2,7 +2,7 @@
 title: "Deduplication Strategy"
 impact: MEDIUM
 impactDescription: "Duplicate memory entries waste context tokens and cause contradictory information in prompts"
-tags: memory, deduplication, context-budget, knowledge-graph
+tags: memory, deduplication, context-budget
 ---
 
 # Deduplication Strategy

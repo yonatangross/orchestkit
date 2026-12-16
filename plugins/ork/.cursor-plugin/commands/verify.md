@@ -5,7 +5,7 @@ model: sonnet
 effort: high
 user-invocable: true
 name: verify
-allowed-tools: "SendMessage AskUserQuestion Bash Read Write Edit Grep Glob Agent Workflow TaskCreate TaskUpdate TaskList TaskStop mcp__memory__search_nodes ToolSearch CronCreate CronDelete Monitor PushNotification"
+allowed-tools: "SendMessage AskUserQuestion Bash Read Write Edit Grep Glob Agent Workflow TaskCreate TaskUpdate TaskList TaskStop ToolSearch CronCreate CronDelete Monitor PushNotification"
 ---
 
 ## Before running a script from this command (Cursor)
@@ -158,9 +158,7 @@ Default: **Workflow** (star, `skills/verify/workflows/verify-dispatch.js` runs P
 ### MCP Probe + Resume
 
 ```python
-# memory may be absent from the user's .mcp.json; probe so the memory steps below are skipped, not failed:
-ToolSearch(query="select:mcp__memory__search_nodes")
-Write(".claude/chain/capabilities.json", { memory, timestamp })
+Write(".claude/chain/capabilities.json", { timestamp })
 
 Read(".claude/chain/state.json")  # resume if exists
 ```

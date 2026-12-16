@@ -27,7 +27,7 @@
     {
       "id": "probe-before-use",
       "rule": "probe-before-use",
-      "query": "My chain skill crashes when the memory MCP server is not installed. How do I make it resilient?",
+      "query": "My chain skill crashes when the context7 MCP server is not installed. How do I make it resilient?",
       "expectedBehavior": [
         "Runs ToolSearch probe before calling any MCP tool to verify availability",
         "Falls back to Grep or other tools when the MCP server is not found or configured",

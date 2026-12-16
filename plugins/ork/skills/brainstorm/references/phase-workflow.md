@@ -63,8 +63,8 @@ Do NOT suggest patterns above this tier's architecture ceiling.
 ## Phase 1: Memory + Codebase Context
 
 ```python
-# Check knowledge graph for past decisions
-mcp__memory__search_nodes(query="{topic}")
+# Check memory files for past decisions
+Bash(command='node "${CLAUDE_PLUGIN_ROOT}/skills/memory/scripts/native-memory.mjs" search "{topic}" --limit 5')
 
 # Quick codebase scan (PARALLEL)
 Grep(pattern="{keywords}", output_mode="files_with_matches")
@@ -234,10 +234,9 @@ scores from Phase 4, discards from Phase 3, per-item "done when" evidence. Later
 same file's `lpp-state` JSON as work executes; never fork a second file for the same plan.
 
 ```python
-# Store decision in memory
-mcp__memory__create_entities(entities=[{
-  "name": "{topic}-design-decision",
-  "entityType": "Decision",
-  "observations": ["Chose {approach} because {rationale}"]
-}])
+# Writes need the user's yes: ask first, write only on yes
+AskUserQuestion(questions=[{"question": "Save this decision as a memory file?", "header": "Memory", "multiSelect": False,
+  "options": [{"label": "Save", "description": "Write one memory file plus its MEMORY.md line"}, {"label": "Skip", "description": "Keep nothing"}]}])
+# On Save only:
+Bash(command='node "${CLAUDE_PLUGIN_ROOT}/skills/memory/scripts/native-memory.mjs" remember --type project --success --name "decision {topic}" --description "Chose {approach} for {topic} because {rationale}"')
 ```
