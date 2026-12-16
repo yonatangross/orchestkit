@@ -66,6 +66,12 @@ CANNOT OBSERVE, never a pass. Measured on 2026-09-14: one hit on each of 2.1.268
 again on 2.1.330 (2026-11-22): two hits for the site marker, one for the control;
 the check is presence-only, so the extra dispatch site is corroboration, not drift.
 
+On 2.1.348 the Linux x64 and Darwin arm64 binaries carry these names in a
+table instead of JavaScript event literals. The canary reads the length and
+index of each entry starting at `tool.call` and looks for `classic.PreToolUse`
+in that same table. Examples and diagnostics also mention both names, so a
+plain string match would give false positives.
+
 ## Two limits, both measured
 
 `claude plugin validate` checks **shape, not membership**: `banana.PreToolUse` and
