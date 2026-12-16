@@ -1,0 +1,8 @@
+{
+  "slug": "docs-a11y-runtime-audit",
+  "source": "docs/test--docs-a11y-404/docs-a11y-runtime-audit.html",
+  "title": "Docs site accessibility audit",
+  "description": "Per item result of the runtime accessibility audit: contrast, headings, code block names, table scope, banner and cards.",
+  "tags": ["accessibility", "docs-site"],
+  "date": "2026-12-16"
+}

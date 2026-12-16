@@ -242,11 +242,11 @@ Apply a preset to quickly configure OrchestKit without the full wizard:
 
 | Preset | Skills | Agents | Hooks | Best For |
 |--------|--------|--------|-------|----------|
-| **complete** | 91 | 31 | 96 | Full power — everything enabled |
-| **standard** | 91 | 0 | 96 | Skills + hooks, no agents |
-| **lite** | 8 | 0 | 96 | Essential workflow skills only |
-| **hooks-only** | 0 | 0 | 96 | Just safety hooks |
-| **monorepo** | 91 | 31 | 96 | Complete + monorepo workspace detection |
+| **complete** | all | all | all | Full power, everything enabled |
+| **standard** | all | 0 | all | Skills + hooks, no agents |
+| **lite** | 8 | 0 | all | Essential workflow skills only |
+| **hooks-only** | 0 | 0 | all | Just safety hooks |
+| **monorepo** | all | all | all | Complete + monorepo workspace detection |
 
 Load preset details: `Read("references/presets.md")`
 
@@ -267,7 +267,7 @@ Load on demand with `Read("references/<file>")`:
 | `configure-wizard.md` | Phase 3.5: log-level setting and env var reference |
 | `claude-md-health.md` | Phase 7b: CLAUDE.md modular structure analysis |
 | `integrations.md` | Phase 10: CC version settings |
-| `presets.md` | Preset definitions and skill/agent matrices |
+| `presets.md` | The one presets reference: matrix, lite skill list, saved config shape (also read by configure mode) |
 
 ## CC `--channels` + console auth (2.1.128+)
 

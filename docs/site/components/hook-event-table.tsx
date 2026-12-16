@@ -7,6 +7,7 @@ import {
 } from "react";
 import Link from "next/link";
 import { LibraryMark } from "@/components/category-mark";
+import { ColumnHeader } from "@/components/column-header";
 import { ScrollTable } from "@/components/scroll-table";
 import {
 	Item,
@@ -96,7 +97,8 @@ function collectRows(node: ReactNode): ReactElement[] {
 function cellNodes(row: ReactElement): ReactElement[] {
 	return Children.toArray((row.props as { children?: ReactNode }).children).filter(
 		(child): child is ReactElement =>
-			isValidElement(child) && (child.type === "td" || child.type === "th"),
+			isValidElement(child) &&
+			(child.type === "td" || child.type === "th" || child.type === ColumnHeader),
 	);
 }
 
@@ -189,29 +191,30 @@ export function HookIndexList({ rows }: { rows: HookIndexRow[] }) {
 	return (
 		<ItemGroup className="gap-2">
 			{rows.map((row) => (
-				<Link
-					key={row.href}
-					href={row.href}
-					className="not-prose text-inherit no-underline"
-				>
-					<Item variant="outline" size="sm" className="items-center">
-						<ItemMedia
-							variant="icon"
-							className="border-fd-primary/25 bg-[var(--color-fd-primary-10)] text-fd-primary"
-						>
-							<LibraryMark kind="hooks" />
-						</ItemMedia>
-						<ItemContent>
-							<ItemHeader>
-								<ItemTitle>{row.category}</ItemTitle>
-								<span className="shrink-0 font-mono text-[11px] tabular-nums text-fd-muted-foreground">
-									{row.count}
-								</span>
-							</ItemHeader>
-							<ItemDescription>{row.description}</ItemDescription>
-						</ItemContent>
-					</Item>
-				</Link>
+				// The list item is the wrapper, not the card: a role=list may only
+				// hold listitems (axe aria-required-children), and a listitem inside
+				// a link has no list parent (aria-required-parent).
+				<div key={row.href} role="listitem">
+					<Link href={row.href} className="not-prose block text-inherit no-underline">
+						<Item variant="outline" size="sm" className="items-center" role="presentation">
+							<ItemMedia
+								variant="icon"
+								className="border-fd-primary/25 bg-[var(--color-fd-primary-10)] text-fd-primary"
+							>
+								<LibraryMark kind="hooks" />
+							</ItemMedia>
+							<ItemContent>
+								<ItemHeader>
+									<ItemTitle>{row.category}</ItemTitle>
+									<span className="shrink-0 font-mono text-[11px] tabular-nums text-fd-muted-foreground">
+										{row.count}
+									</span>
+								</ItemHeader>
+								<ItemDescription>{row.description}</ItemDescription>
+							</ItemContent>
+						</Item>
+					</Link>
+				</div>
 			))}
 		</ItemGroup>
 	);

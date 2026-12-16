@@ -228,7 +228,7 @@ Task: "Should we build a self-serve reporting dashboard?"
 ## Integration
 - **Receives from:** the caller, or `market-intelligence` (market report, competitive context)
 - **Hands off to:** the caller for the human decision; an approved opportunity goes to `write-prd`
-- **Skill references:** brainstorm (for exploring alternatives), business-case, prioritization
+- **Skill references:** brainstorm (for exploring alternatives), business-case
 
 ## Delegation (CC 2.1.172+)
 

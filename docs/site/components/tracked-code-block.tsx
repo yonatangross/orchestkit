@@ -1,19 +1,12 @@
 "use client";
 
-import { type ComponentProps, type MouseEvent, type ReactNode, useEffect, useRef } from "react";
+import { type ComponentProps, type MouseEvent, type ReactNode } from "react";
 import { CodeBlock, Pre } from "fumadocs-ui/components/codeblock";
 import { cn } from "@/lib/cn";
-import { uniqueRegionName } from "@/lib/region-name";
 import { track } from "@/lib/search-beacon";
 
-/** "Code: <title>" or "Code: <first line>", so each code region has its own name. */
-function describeCode(el: Element): string {
-	const title = el.closest("figure")?.querySelector("figcaption")?.textContent?.trim();
-	const first = (el.textContent ?? "").split("\n").find((l) => l.trim())?.trim();
-	return `Code: ${title || first || "block"}`;
-}
-
 const LANGUAGE_RE = /(?:^|\s)language-([\w#+.-]+)/;
+
 const MAX_TOKEN = 64;
 
 export type CodeCopyProps = {
@@ -46,16 +39,15 @@ export function codeCopyProps(figure: Element | null, path: string): CodeCopyPro
  */
 export function TrackedCodeBlock({
 	children,
+	regionName = "Code",
 	...props
-}: ComponentProps<"pre"> & { children?: ReactNode }) {
-	// fumadocs renders the scrolling viewport as an unnamed role=region; name
-	// it after mount so a page of code blocks is not a row of identical
-	// landmarks (axe landmark-unique).
-	const figure = useRef<HTMLElement>(null);
-	useEffect(() => {
-		const viewport = figure.current?.querySelector("[role=region]");
-		if (viewport) viewport.setAttribute("aria-label", uniqueRegionName(viewport, describeCode(viewport).slice(0, 80)));
-	}, []);
+}: ComponentProps<"pre"> & { children?: ReactNode; regionName?: string }) {
+	// fumadocs 16 renders the scrolling viewport as a bare focusable div, so
+	// the viewportProps below make it a named region (a tab stop with no role
+	// or name is announced as nothing). `regionName` is computed on the server
+	// (lib/code-region-name.tsx), unique on the page, so the name is in the
+	// first HTML and a page of code blocks is not a row of identical landmarks
+	// (axe landmark-unique). A caller that passes none gets the generic name.
 	const onActionsClick = (e: MouseEvent<HTMLDivElement>) => {
 		if (!(e.target as Element | null)?.closest?.("button")) return;
 		try {
@@ -69,7 +61,7 @@ export function TrackedCodeBlock({
 	return (
 		<CodeBlock
 			{...(props as ComponentProps<typeof CodeBlock>)}
-			ref={figure}
+			viewportProps={{ role: "region", "aria-label": regionName }}
 			Actions={({ className, children: actions }) => (
 				<div
 					className={cn("empty:hidden", className)}

@@ -31,13 +31,13 @@ metadata:
   complexity: "complex"
   tags: "design-to-code, claude-design, design-export, stitch, 21st-dev, storybook, mcp, ui-generation, mockup, component, react, frontend"
 triggers:
-  keywords: ["design to code", "mockup to code", "screenshot to component", "convert design", "implement ui from", "build from mockup", "import claude design", "design export", "standalone html", "design handoff", "design ship", "design to pr", "ship claude design", "handoff to pr", "storybook mcp", "extract design", "design tokens", "color palette", "design dna", "visual identity", "design system from"]
+  keywords: ["design to code", "mockup to code", "screenshot to component", "convert design", "implement ui from", "build from mockup", "import claude design", "design export", "standalone html", "design handoff", "design ship", "design to pr", "ship claude design", "handoff to pr", "storybook mcp", "extract design", "design tokens", "color palette", "design dna", "visual identity", "design system from", "typography", "screen recording", "motion spec", "analyze this video"]
   examples:
     - "convert this screenshot into a React component"
     - "import this Claude Design export: ~/Downloads/pricing.zip"
     - "ship this design export as a PR"
     - "which Storybook MCP tool lists our components?"
-  anti-triggers: [explore, assess, review, brainstorm, extract design]
+  anti-triggers: [explore, assess, review, brainstorm]
 paths:
   - "src/components/**/*.{tsx,css}"
   - "src/**/*.stories.{ts,tsx}"

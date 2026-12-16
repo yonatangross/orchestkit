@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The docs facts gate reads every tracked file and compares totals</title>
+<style>
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:#fff;color:#111;line-height:1.55}
+main{max-width:860px;margin:0 auto;padding:28px 20px}
+h1{font-size:26px;margin:0 0 6px}
+h2{font-size:18px;margin:26px 0 6px}
+.verdict{border:2px solid #111;border-radius:10px;padding:12px 16px;background:#f3f6ff;margin:14px 0}
+table{border-collapse:collapse;width:100%;margin:10px 0;font-size:15px}
+th,td{border:1px solid #bbb;padding:6px 8px;text-align:left;vertical-align:top}
+th{background:#f4f4f4}
+.ok{color:#05631f;font-weight:700}
+.stale{color:#b00020;font-weight:700}
+.card{border:2px solid #111;border-radius:10px;padding:12px 14px;margin:14px 0}
+textarea{width:100%;min-height:110px;font-family:ui-monospace,Menlo,monospace;font-size:13px;box-sizing:border-box}
+button{background:#111;color:#fff;border:0;border-radius:8px;padding:9px 16px;font-size:15px;cursor:pointer;margin-right:8px}
+.small{font-size:14px;color:#333}
+code{background:#f4f4f4;padding:1px 4px;border-radius:4px}
+#out{margin-top:10px;font-size:15px}
+</style>
+<!-- ork-lab-head:start --><meta property="og:type" content="website"><meta property="og:site_name" content="OrchestKit"><meta property="og:title" content="The docs facts gate reads every tracked file and compares totals"><meta property="og:description" content="Before: 14 listed pages were checked and any subtotal passed as a total. After: every tracked file is read, catalog phrasing (&quot;ships 14 skills&quot;) must equal the total at any size, usage (&quot;up to 14 agents per run&quot;) is not a claim, and a subtotal passes only when the text names the subset. Try the rule on your own text."><meta property="og:url" content="https://orchestkit.dev/lab/docs-facts-scan-all-5827-r4.html"><meta property="og:image" content="https://orchestkit.dev/opengraph-image"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="The docs facts gate reads every tracked file and compares totals"><meta name="twitter:description" content="Before: 14 listed pages were checked and any subtotal passed as a total. After: every tracked file is read, catalog phrasing (&quot;ships 14 skills&quot;) must equal the total at any size, usage (&quot;up to 14 agents per run&quot;) is not a claim, and a subtotal passes only when the text names the subset. Try the rule on your own text."><meta name="twitter:image" content="https://orchestkit.dev/opengraph-image"><!-- ork-lab-head:end --></head>
+<body>
+<main>
+<h1>The docs facts gate reads every tracked file and compares totals</h1>
+<p class="small">Branch: feat/docs-facts-scan-all-5827-r4. Issue #5827.</p>
+<div class="verdict"><b>Before:</b> the gate banned counts on 14 listed pages and ratcheted the docs content. A stale count anywhere else (a component, a lib comment, a skill reference, a script) was never read, so "36 agents" outlived the 30-agent tree. <b>After:</b> every file git tracks is read (binary is decided by content, an oversized file is reported), and each "N skills / agents / hooks / commands / wrappers" and "starter N" is compared with the tree. A bare count must equal the catalog <b>total</b>; a subtotal passes only when the text names the subset ("25 agents grant context7", "18 sonnet agents", "8 global hooks"). Claim or usage is decided from the surrounding words before size, so "ships 14 skills" fails while "up to 14 agents per run" passes. Backticks, bold and links do not hide a number. An ignore marker needs a reason of two or more words. Skipping a path takes an entry in a short list that says why; the gate runs on every PR.</div>
+
+<h2>What was found and fixed</h2>
+<table>
+<tr><th>Claim</th><th>Said</th><th>Tree</th><th>Where it hid</th></tr>
+<tr><td>skills in config and identity</td><td class="stale">89, 26</td><td class="ok">35</td><td>.claude/context/identity.json, .claude/schemas/config.schema.json (per-category counts dropped)</td></tr>
+<tr><td>agents in configs</td><td class="stale">36, 31</td><td class="ok">30</td><td>configs/standards.json, identity.json, the decision-router exemplar</td></tr>
+<tr><td>catalog totals in script comments</td><td class="stale">116 skills, 96 hooks, 218 hooks</td><td class="ok">35, 9</td><td>bin/validate-counts.sh, bin/count-hooks.sh, scripts/stamp-github-about.mjs, scripts/stamp-counts.sh</td></tr>
+<tr><td>inherit agents in the /ork:auto skill</td><td class="stale">4</td><td class="ok">5</td><td>src/skills/auto/SKILL.md (found by the subset compare; the number is dropped)</td></tr>
+<tr><td>sample numbers in reference pages</td><td class="stale">79, 89, 94, 50+ commands</td><td class="ok">35, 28</td><td>verify and glyph skill references, browser-tools skill, hooks README entries (marked as history)</td></tr>
+</table>
+
+<h2>Try the rule</h2>
+<div class="card">
+<p class="small">Counts at the time of this branch: 35 skills (28 user-invocable), 30 agents (18 sonnet, 25 grant context7), 9 hooks (8 global), 28 commands, starter 8. Claim or usage is read from the words first: catalog phrasing ("ships 14 skills", "has N", "all N", "N agents in OrchestKit") is compared with the total at any size, zero included; usage ("up to 14 agents per run", "5 agents in parallel", "the 4 agents it uses") is never a claim. Only a neutral mention falls back to size: skill, agent and command counts under 20 are not read; hooks have no such floor.</p>
+<textarea id="in">OrchestKit ships 14 skills.
+The skill runs up to 14 agents per run.
+OrchestKit ships 10 hooks and 25 agents.
+25 agents grant context7. 18 sonnet agents. 5 agents run in parallel.
+The plugin has `999` skills.
+Starter 12 from measured installs.
+76 skills listed on Devin (docs-facts-ignore: "")
+76 skills listed on Devin (docs-facts-ignore: dated Devin measurement)</textarea>
+<p><button id="scan">Scan</button><button id="copy">Copy as prompt</button></p>
+<div id="out"></div>
+</div>
+
+<script>
+// A copy of the rule in scripts/lib/count-literals.mjs for this page only; the gate is the source.
+const TOTAL={skill:35,agent:30,hook:9,command:28};
+const SUBSETS=[
+  {fam:'skill',re:/\b(?:user-)?invocable\b/i,n:28,name:'user-invocable skills'},
+  {fam:'command',re:/\b(?:user-)?invocable\b/i,n:28,name:'user-invocable skills'},
+  {fam:'agent',re:/\bsonnet\b/i,n:18,name:'sonnet agents'},
+  {fam:'agent',re:/\bcontext7\b/i,n:25,name:'agents granting context7'},
+  {fam:'hook',re:/\bglobal\b/i,n:8,name:'global hooks'},
+];
+const MIN={skill:20,agent:20,command:20,hook:1};
+const USAGE_B=/\b(?:up\s+to|at\s+most|max(?:imum)?(?:\s+of)?|no\s+more\s+than|fewer\s+than|less\s+than|spawn(?:s|ed|ing)?|launch(?:es|ed|ing)?|dispatch(?:es|ed|ing)?|runs?|running|pick(?:s|ed)?|select(?:s|ed)?|load(?:s|ed)?)\s+(?:(?:the|its|their|a|another|only|just|all)\s+)*$/i;
+const USAGE_A=/^\s*(?:in\s+parallel|at\s+once|concurrently|per\s+(?:run|pass|wave|task|turn|session|request|call|step|phase|batch)\b|(?:it|they)\s+(?:uses?|spawns?|loads?|runs?)\b)/i;
+const CAT_B=/(?:\b(?:ships?|shipping|includes?|including|contains?|bundles?|comes?\s+with|has|have|offers?|provides?|registers?)|\b(?:orchestkit|ork)['’]s)\s+(?:(?:the|its|all|over|exactly|now)\s+)*$/i;
+const CAT_A=/^\s*(?:(?:in|across)\s+(?:orchestkit|ork|the\s+plugin)\b|(?:ship|ships|in\s+total)\b)/i;
+const SCOPE=/\b(?:launch|spawn|in\s+parallel|scope|full-stack|this\s+(?:PR|run|skill))\b/i;
+function kind(line,s,e){const b=line.slice(0,s),a=line.slice(e);
+  if(/\ball\s+$/i.test(b))return SCOPE.test(line)?'usage':'catalog';
+  if(USAGE_B.test(b)||USAGE_A.test(a))return 'usage';
+  return CAT_B.test(b)||CAT_A.test(a)?'catalog':'neutral';}
+function reasonOk(line){
+  const at=line.indexOf('docs-facts-ignore');if(at<0)return null;
+  const rest=line.slice(at+17);if(rest[0]!==':')return false;
+  const words=rest.slice(1).split(/-->|\*\/|\}|\)/)[0].replace(/[^A-Za-z0-9\s-]/g,' ').split(/\s+/).filter(w=>/[A-Za-z]{2,}/.test(w)&&!/^(reason|why|todo|tbd)$/i.test(w));
+  return words.length>=2;
+}
+function plain(line){return line.replace(/\[([^\]]*)\]\([^)]*\)/g,'$1').replace(/<\/?(?:code|strong|em|b|i)\b[^>]*>/gi,'').replace(/`+/g,'').replace(/\*+/g,'');}
+function scan(text){
+  const hits=[];
+  text.split('\n').forEach((raw,i)=>{
+    const r=reasonOk(raw);
+    if(r===true)return;
+    if(r===false)hits.push(`line ${i+1}: an ignore marker without a reason of two or more words`);
+    const line=plain(raw);
+    for(const m of line.matchAll(/(?<![\w.#$\/@:,-])(\d{1,4})\+?[ ](?:(sonnet|global|user-invocable)[ ])?(skills?|agents?|hooks?|commands?|wrappers?)\b/gi)){
+      const n=+m[1];let k=m[3].toLowerCase().replace(/s$/,'');if(k==='wrapper')k='command';
+      const kd=kind(line,m.index,m.index+m[0].length);
+      if(kd==='usage')continue;
+      if(kd==='neutral'&&n<(m[2]?1:MIN[k]))continue;
+      const ctx=m[2]||line.slice(Math.max(0,m.index-48),m.index+m[0].length+48);
+      const named=SUBSETS.filter(s=>s.fam===k&&s.re.test(ctx));
+      if(m[2]){if(named.length&&!named.some(s=>s.n===n))hits.push(`line ${i+1}: "${m[0]}" but there are ${named[0].n} ${named[0].name}`);continue;}
+      if(n===TOTAL[k]||named.some(s=>s.n===n))continue;
+      hits.push(named.length?`line ${i+1}: "${m[0]}" but there are ${named[0].n} ${named[0].name}`:`line ${i+1}: "${m[0]}" but the tree has ${TOTAL[k]} ${k}s in total and the text names no subset`);
+    }
+    for(const m of line.matchAll(/\bstarter\s+(\d{1,3})\b/gi)){if(+m[1]!==8)hits.push(`line ${i+1}: "${m[0]}" but the starter ships 8 skills`);}
+  });
+  return hits;
+}
+const out=document.getElementById('out'),inp=document.getElementById('in');
+document.getElementById('scan').onclick=()=>{
+  const h=scan(inp.value);
+  out.innerHTML=h.length?'<span class="stale">'+h.length+' finding(s)</span><ul>'+h.map(x=>'<li>'+x.replace(/</g,'&lt;')+'</li>').join('')+'</ul>':'<span class="ok">clean</span>';
+};
+document.getElementById('copy').onclick=()=>{
+  const h=scan(inp.value);
+  navigator.clipboard.writeText('Fix these stale catalog counts, rendering the fact instead of typing it:\n'+(h.join('\n')||'none'));
+};
+document.getElementById('scan').click();
+</script>
+</main>
+<!-- ork-lab-chrome:start --><footer id="ork-lab-chrome" style="position:relative;z-index:2147483000;clear:both;box-sizing:border-box;width:100%;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 24px;margin:48px 0 0;padding:16px 24px;border:0;border-top:1px solid rgba(148,163,184,.25);background:#0d1017;color:#cbd5e1;font:14px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;text-align:left"><a href="/" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0;color:#f8fafc;font-weight:700">OrchestKit</a><nav aria-label="OrchestKit site" style="display:flex;flex-wrap:wrap;gap:8px 20px;margin:0;padding:0"><a href="/docs" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">Read the docs</a><a href="/docs/getting-started/installation" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">Install</a><a href="/docs/showcase/lab" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">More playgrounds</a><a href="https://github.com/yonatangross/orchestkit" rel="noopener" style="color:#a5b4fc;text-decoration:none;font:inherit;background:none;border:0;padding:0;margin:0">GitHub</a></nav></footer><script>(function(){var f=document.getElementById("ork-lab-chrome"),framed;try{framed=window.self!==window.top}catch(e){framed=true}if(framed){if(f)f.remove();return}var h=location.hostname;if(h==="localhost"||h==="127.0.0.1")return;function dc(s){return s.replace(/(?:%[0-9A-Fa-f]{2})+/g,function(r){try{return decodeURIComponent(r)}catch(e){return r.replace(/%([0-7][0-9A-Fa-f])/g,function(m,h){return String.fromCharCode(parseInt(h,16))})}})}function bad(s){var i,r,j;for(i=s.indexOf("%");i>=0;i=s.indexOf("%",i+1)){if(!/^%[0-9A-Fa-f]{2}$/.test(s.slice(i,i+3)))return true}r=s.match(/(?:%[0-9A-Fa-f]{2})+/g)||[];for(j=0;j<r.length;j++){try{decodeURIComponent(r[j])}catch(e){return true}}return false}function cs(s){if(!/[@%\uFF20\uFE6B]/.test(s))return[s,0];if(s.indexOf("%")>=0&&bad(s))return[":bad",1];var d=s,i,n;for(i=0;i<5;i++){n=dc(d);if(n===d)break;d=n}if(dc(d)!==d)return[":bad",1];d=d.replace(/[\uFF20\uFE6B]/g,"@");var m=d.search(/[?#]/),h=m>=0?d.slice(0,m):d,a=h.lastIndexOf("@");if(a<=0&&m<0)return[s,0];return[(a>0?h.slice(a+1):h).replace(/\//g,"%2F"),m>=0?1:0]}function ap(p){if(!/[@%\uFF20\uFE6B]/.test(p))return p;var a=p.split("/"),o=[],i,r;for(i=0;i<a.length;i++){r=cs(a[i]);o.push(r[0]);if(r[1])break}return o.join("/")}function ar(r){try{var u=new URL(r);if(u.origin!=="null")return u.origin+ap(u.pathname)}catch(e){}return ap(r.split(/[?#]/)[0])}try{var b=JSON.stringify({project_id:"orchestkit",events:[{name:"page_view",path:ap(location.pathname),referrer:ar(document.referrer||""),timestamp:new Date().toISOString()}]});fetch("/api/analytics",{method:"POST",headers:{"Content-Type":"application/json"},body:b,keepalive:true,referrerPolicy:"no-referrer",credentials:"omit"}).catch(function(){return null});}catch(e){return null}})();</script><!-- ork-lab-chrome:end --></body>
+</html>

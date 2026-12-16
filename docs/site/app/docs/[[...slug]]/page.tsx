@@ -10,6 +10,7 @@ import {
 } from "fumadocs-ui/page";
 import { notFound } from "next/navigation";
 import defaultMdxComponents from "fumadocs-ui/mdx";
+import { ColumnHeader } from "@/components/column-header";
 import { ContentH1 } from "@/components/content-h1";
 import { SITE } from "@/lib/constants";
 import { docsHtmlCanonical } from "@/lib/docs-canonical";
@@ -30,7 +31,7 @@ import { SkillDossier } from "@/components/world/skill-dossier";
 import { SkillFlow } from "@/components/world/skill-flow";
 import { getSectionGlyph } from "@/components/world/station-glyphs";
 import { DocsTable, HookEventTable } from "@/components/hook-event-table";
-import { TrackedCodeBlock } from "@/components/tracked-code-block";
+import { createTrackedPre } from "@/lib/code-region-name";
 import { RelatedPages } from "@/components/related-pages";
 import { getRelatedPages } from "@/lib/related-pages";
 import { slugLabel } from "@/lib/slug-label";
@@ -178,8 +179,10 @@ export default async function Page(props: {
             ...defaultMdxComponents,
             // DocsTitle above is the page's one H1; a body "# " renders as H2.
             h1: ContentH1,
-            pre: TrackedCodeBlock,
+            // A fresh factory per page render: it numbers repeated code blocks.
+            pre: createTrackedPre(),
             table: DocsTable,
+            th: ColumnHeader,
             HookEventTable,
             ContextualSkillSidebar: LazyContextualSkillSidebar,
             SkillDependencyGraph: LazySkillDependencyGraph,
