@@ -1,8 +1,8 @@
 {
   "slug": "outcome-lock-and-pr-proof",
-  "source": "docs/fix--masking-recorder-5747-5699/outcome-lock-and-pr-proof.html",
-  "title": "Outcome recorder: one lock breaker, and a PR that must exist",
-  "description": "Replay two waiters meeting one stale outcomes lock before and after the breaker file, and see which create-pr evidence lets a grade pass now that a PR number alone is not enough.",
+  "source": "docs/fix--masking-recorder-r2/outcome-lock-and-pr-proof.html",
+  "title": "Outcome recorder: a lock owned by a process, and a PR ref outside remotes",
+  "description": "Replay two outcomes lock races before and after the lock judged only by its owner process, and see which create-pr evidence lets a grade pass now that the PR ref must come from refs/pull.",
   "tags": ["fix", "analytics"],
   "date": "2026-12-16"
 }

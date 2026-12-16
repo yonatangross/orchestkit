@@ -9,6 +9,7 @@
 import assert from "node:assert/strict";
 import { withLock } from "../../src/skills/analytics/scripts/outcomes.mjs";
 import { spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
@@ -134,10 +135,10 @@ function prCall(overrides = {}, { repo = repoWithCommit("feat: one"), raw, remot
   // ref at the head. A fixture with neither is a local-only checkout and must not pass.
   if (remote && !spawnSync("git", ["remote"], { cwd: repo, encoding: "utf8" }).stdout.includes("origin")) git(repo, "remote", "add", "origin", remote);
   if (pushed && remote) git(repo, "update-ref", "refs/remotes/origin/feat-x", head);
-  // Evidence that the PR exists (#5699): the ref `git fetch origin pull/<n>/head:refs/remotes/origin/pull/<n>/head`
-  // leaves. GitHub serves it only for a real PR.
+  // Evidence that the PR exists (#5699): the ref `git fetch origin +refs/pull/<n>/head:refs/ork-pr/origin/<n>/head`
+  // leaves. GitHub serves refs/pull/<n>/head only for a real PR.
   const number = Number.isInteger(overrides.number) ? overrides.number : 1;
-  if (pullRef && remote) git(repo, "update-ref", `refs/remotes/origin/pull/${number}/head`, head);
+  if (pullRef && remote) git(repo, "update-ref", `refs/ork-pr/origin/${number}/head`, head);
   const body = raw ?? JSON.stringify({
     title: "feat: x", state: "OPEN", number: 1, url: "https://github.com/o/r/pull/1", headRefOid: head, createdAt: new Date().toISOString(), ...overrides,
   });
@@ -929,7 +930,7 @@ check("a withdrawal waits for the lock and then completes: setting off, rows gon
   assert.equal(result.rowsAfter, 0);
 });
 
-check("a lock that stays held makes the command fail without storing anything; an old EMPTY lock is broken", () => {
+check("a lock that stays held makes the command fail without storing anything; an old EMPTY lock is never broken either", () => {
   const analytics = scratch("analytics");
   const repo = repoWithCommit("feat: one");
   grant(analytics);
@@ -943,12 +944,20 @@ check("a lock that stays held makes the command fail without storing anything; a
   utimesSync(lock, old, old);
   assert.notEqual(run(commitArgs(repo), { analytics, env: { ORK_OUTCOMES_LOCK_WAIT_MS: "300" } }).status, 0, "a lock with content but no readable owner was broken by age");
   assert.equal(readFileSync(lock, "utf8"), "held\n");
-  // A lock file with no content was never claimed by an owner (a crash between create and write): age may break it.
+  // An empty lock has no owner to judge (#5699 finding 2: an age rule let a waiter remove a lock whose creator was
+  // paused before writing its record, and both entered). It fails closed, however old, and names the file.
   writeFileSync(lock, "");
   utimesSync(lock, old, old);
+  const empty = run(commitArgs(repo), { analytics, env: { ORK_OUTCOMES_LOCK_WAIT_MS: "300" } });
+  assert.notEqual(empty.status, 0, "an old empty lock was broken by age");
+  assert.match(empty.stderr, /remove .*outcomes\.lock/);
+  assert.equal(readFileSync(lock, "utf8"), "");
+  assert.equal(rowsIn(analytics).length, 0);
+  // Control: removed by hand, the same command stores its row and leaves no lock or temp file behind.
+  rmSync(lock);
   assert.equal(run(commitArgs(repo), { analytics }).status, 0);
-  assert.equal(rowsIn(analytics).length, 1, "an old empty lock must be broken");
-  assert.equal(existsSync(lock), false);
+  assert.equal(rowsIn(analytics).length, 1);
+  assert.deepEqual(readdirSync(analytics).filter((name) => name.startsWith("outcomes.lock")), []);
 });
 
 // M4: no pass without evidence from the run.
@@ -1466,7 +1475,7 @@ check("create-pr: a PR number with no fetched pull ref is unknown, never a pass 
   const repo = repoWithCommit("feat: one");
   const outcome = (overrides, options) => run(prCall(overrides, { repo, ...options })).record.outcome;
   assert.equal(outcome({ number: 41, url: "https://github.com/o/r/pull/41" }, { pullRef: false }), "unknown", "a nonexistent PR number graded on a branch ref alone");
-  git(repo, "update-ref", "refs/remotes/origin/pull/40/head", git(repo, "rev-parse", "HEAD"));
+  git(repo, "update-ref", "refs/ork-pr/origin/40/head", git(repo, "rev-parse", "HEAD"));
   assert.equal(outcome({ number: 42, url: "https://github.com/o/r/pull/42" }, { pullRef: false }), "unknown", "the pull ref for another PR number counts");
   assert.equal(outcome({ title: "Update stuff", number: 43, url: "https://github.com/o/r/pull/43" }, { pullRef: false }), "unknown", "a bad title on an unproven PR is not a fail either");
   assert.equal(outcome({ number: 41, url: "https://github.com/o/r/pull/41" }), "pass", "control: the fetched pull ref at the head passes");
@@ -1476,44 +1485,131 @@ check("create-pr: a pull ref at another commit, or under another repository's re
   const repo = repoWithCommit("feat: one");
   git(repo, "remote", "add", "origin", "https://github.com/o/r.git");
   git(repo, "remote", "add", "fork", "https://github.com/someone/else.git");
-  git(repo, "update-ref", "refs/remotes/origin/pull/7/head", sinceOf(repo));
-  git(repo, "update-ref", "refs/remotes/fork/pull/7/head", git(repo, "rev-parse", "HEAD"));
+  git(repo, "update-ref", "refs/ork-pr/origin/7/head", sinceOf(repo));
+  git(repo, "update-ref", "refs/ork-pr/fork/7/head", git(repo, "rev-parse", "HEAD"));
   const args = prCall({ number: 7, url: "https://github.com/o/r/pull/7" }, { repo, pullRef: false });
   assert.equal(run(args).record.outcome, "unknown");
 });
 
-// #5699 item 2: two waiters meet one stale lock; the slow one pauses between its stale verdict and its unlink.
-check("stale lock: two waiters breaking the same dead owner's lock never run inside it at once (#5699)", () => {
+// #5699 (review round 2): every lock race is reproduced with a seam that pauses one waiter at the unsafe point.
+// The fixture counts how many waiters were inside the lock at once from the order of the enter and exit lines.
+function lockRace(scenario) {
   const dir = scratch("analytics");
-  const result = spawnSync(process.execPath, [join(here, "fixtures/outcome-recorder-stale-break.mjs"), "drive", dir], {
+  const result = spawnSync(process.execPath, [join(here, "fixtures/outcome-recorder-stale-break.mjs"), "drive", dir, scenario], {
     encoding: "utf8", env: { ...process.env, OUTCOMES_SCRIPT: SCRIPT },
   });
-  const report = JSON.parse(result.stdout.trim().split("\n").pop());
-  assert.deepEqual(report.codes, [0, 0], result.stderr);
-  assert.equal(report.sections, 2, "both waiters must get the lock in turn");
-  assert.equal(report.overlap, false, "the slow waiter removed the lock the fast one held");
-  assert.equal(existsSync(join(dir, "outcomes.lock")), false);
-  assert.equal(existsSync(join(dir, "outcomes.lock.break")), false, "the breaker was left behind");
-});
+  assert.equal(result.status, 0, result.stderr);
+  return JSON.parse(result.stdout.trim().split("\n").pop());
+}
+for (const [scenario, waiters, what] of [
+  ["judge-pause", 2, "a waiter paused after judging a lock stale removed the lock its successor took"],
+  ["break-pause", 2, "a waiter broke a stale lock while another held the breaker for it"],
+  ["link-pause", 2, "a waiter paused before its record reached the lock path entered beside the holder"],
+  ["dead-breaker", 1, "a breaker left by a dead breaker blocked the stale lock for good"],
+  ["swarm", 4, "four waiters with random pauses in every seam overlapped"],
+]) {
+  check(`lock race ${scenario}: 0 overlaps, every waiter runs once, nothing left behind (#5699)`, () => {
+    const report = lockRace(scenario);
+    assert.deepEqual(report.codes, Array(waiters).fill(0), JSON.stringify(report));
+    assert.equal(report.most, 1, `${what}: ${JSON.stringify(report.order)}`);
+    assert.equal(report.sections, waiters, JSON.stringify(report.order));
+    assert.deepEqual(report.left, [], "a lock, breaker or temp file was left behind");
+  });
+}
 
-check("stale lock: a breaker left by a crash is cleared once it is old, and a fresh one is respected", () => {
+check("lock: a breaker whose owner is alive is respected however old it is; a dead owner's breaker is broken at once", () => {
   const dead = spawnSync(process.execPath, ["-e", "process.stdout.write(String(process.pid))"], { encoding: "utf8" }).stdout.trim();
-  const fresh = scratch("analytics");
-  writeFileSync(join(fresh, "outcomes.lock"), `${dead}:gone\n`);
-  writeFileSync(join(fresh, "outcomes.lock.break"), "");
+  const dir = scratch("analytics");
+  const lock = join(dir, "outcomes.lock");
+  const stale = `${dead}:00000000-0000-4000-8000-000000000000:-\n`;
+  writeFileSync(lock, stale);
+  const breaker = `${lock}.break-${createHash("sha256").update(stale).digest("hex").slice(0, 32)}`;
+  writeFileSync(breaker, `${process.pid}:00000000-0000-4000-8000-000000000001:-\n`);
+  const old = new Date(Date.now() - 3600000);
+  utimesSync(breaker, old, old);
   const saved = process.env.ORK_OUTCOMES_LOCK_WAIT_MS;
   process.env.ORK_OUTCOMES_LOCK_WAIT_MS = "300";
   try {
-    assert.throws(() => withLock(fresh, () => "ran"), /lock/, "a fresh breaker was ignored");
-    assert.equal(readFileSync(join(fresh, "outcomes.lock"), "utf8"), `${dead}:gone\n`);
-    const old = new Date(Date.now() - 3600000);
-    utimesSync(join(fresh, "outcomes.lock.break"), old, old);
-    assert.equal(withLock(fresh, () => "ran"), "ran", "an old breaker blocked the break for good");
-    assert.equal(existsSync(join(fresh, "outcomes.lock.break")), false);
+    assert.throws(() => withLock(dir, () => "ran"), /lock/, "a live owner's breaker was ignored because it was old");
+    assert.equal(readFileSync(lock, "utf8"), stale);
+    writeFileSync(breaker, `${dead}:00000000-0000-4000-8000-000000000001:-\n`);
+    assert.equal(withLock(dir, () => "ran"), "ran", "a dead owner's breaker blocked the break");
+    assert.deepEqual(readdirSync(dir).filter((name) => name.startsWith("outcomes.lock")), []);
   } finally {
     if (saved === undefined) delete process.env.ORK_OUTCOMES_LOCK_WAIT_MS;
     else process.env.ORK_OUTCOMES_LOCK_WAIT_MS = saved;
   }
+});
+
+check("lock: the wait deadline is monotonic, a wall clock jump neither ends nor extends it", () => {
+  const dir = scratch("analytics");
+  writeFileSync(join(dir, "outcomes.lock"), `${process.pid}:00000000-0000-4000-8000-000000000000:-\n`);
+  const saved = { wait: process.env.ORK_OUTCOMES_LOCK_WAIT_MS, now: Date.now };
+  process.env.ORK_OUTCOMES_LOCK_WAIT_MS = "400";
+  let jump = 0;
+  Date.now = () => saved.now() + (jump += 3600000);
+  const began = performance.now();
+  try {
+    assert.throws(() => withLock(dir, () => "ran"), /lock/);
+  } finally {
+    Date.now = saved.now;
+    if (saved.wait === undefined) delete process.env.ORK_OUTCOMES_LOCK_WAIT_MS;
+    else process.env.ORK_OUTCOMES_LOCK_WAIT_MS = saved.wait;
+  }
+  assert.ok(performance.now() - began >= 380, "the wait ended early when the wall clock jumped forward");
+});
+
+// On Linux a pid is tied to its process by the boot id and the start time recorded with it, so a pid reused by
+// another process does not keep a dead owner's lock. Elsewhere there is no such nonce and the lock fails closed.
+check("lock: a live pid with another process's start nonce is stale on Linux, held elsewhere; the right nonce is held", () => {
+  const dir = scratch("analytics");
+  const lock = join(dir, "outcomes.lock");
+  const saved = process.env.ORK_OUTCOMES_LOCK_WAIT_MS;
+  process.env.ORK_OUTCOMES_LOCK_WAIT_MS = "300";
+  try {
+    writeFileSync(lock, `${process.pid}:00000000-0000-4000-8000-000000000000:00000000-0000-0000-0000-000000000000.1\n`);
+    if (process.platform === "linux") {
+      assert.equal(withLock(dir, () => "ran"), "ran", "a reused pid kept a dead owner's lock");
+      const stat = readFileSync("/proc/self/stat", "utf8");
+      const nonce = `${readFileSync("/proc/sys/kernel/random/boot_id", "utf8").trim()}.${stat.slice(stat.lastIndexOf(")") + 2).split(" ")[19]}`;
+      const live = `${process.pid}:00000000-0000-4000-8000-000000000000:${nonce}\n`;
+      writeFileSync(lock, live);
+      assert.throws(() => withLock(dir, () => "ran"), /lock/, "the live owner's lock was broken");
+      assert.equal(readFileSync(lock, "utf8"), live);
+    } else {
+      assert.throws(() => withLock(dir, () => "ran"), /lock/, "without a nonce a live pid must fail closed");
+    }
+  } finally {
+    if (saved === undefined) delete process.env.ORK_OUTCOMES_LOCK_WAIT_MS;
+    else process.env.ORK_OUTCOMES_LOCK_WAIT_MS = saved;
+  }
+});
+
+// #5699 (review round 2, finding 3): the reviewer's fixture. A plain `git fetch` of branches named `topic` and
+// `pull/999999/head` puts refs/remotes/origin/pull/999999/head at the head; that is a branch, not a PR, and the
+// grade must stay unknown. Control: the fully qualified refs/pull/<n>/head fetched into refs/ork-pr passes.
+check("create-pr: a branch named pull/<n>/head from a plain fetch is not a PR ref; refs/ork-pr from refs/pull is (#5699)", () => {
+  const repo = repoWithCommit("feat: one");
+  const head = git(repo, "rev-parse", "HEAD");
+  const bare = scratch("remote");
+  git(bare, "init", "-q", "--bare");
+  git(repo, "push", "-q", bare, "HEAD:refs/heads/topic", "HEAD:refs/heads/pull/999999/head");
+  git(repo, "remote", "add", "origin", "https://github.com/o/r.git");
+  const viaBare = ["-c", `url.${bare}.insteadOf=https://github.com/o/r.git`];
+  git(repo, ...viaBare, "fetch", "-q", "origin");
+  assert.equal(git(repo, "rev-parse", "refs/remotes/origin/pull/999999/head"), head, "control: the plain fetch left the branch ref the old rule accepted");
+  const pr = { number: 999999, url: "https://github.com/o/r/pull/999999" };
+  assert.equal(run(prCall(pr, { repo, pushed: false, pullRef: false })).record.outcome, "unknown", "a branch named pull/999999/head graded as a PR");
+  git(bare, "update-ref", "refs/pull/999999/head", head);
+  git(repo, ...viaBare, "fetch", "-q", "origin", "+refs/pull/999999/head:refs/ork-pr/origin/999999/head");
+  assert.equal(run(prCall(pr, { repo, pushed: false, pullRef: false })).record.outcome, "pass", "control: the fetched PR ref passes");
+});
+
+check("outcomes.md keeps the exact limit sentence and the fully qualified fetch command", () => {
+  const doc = readFileSync(join(ROOT_DIR, "src/skills/analytics/references/outcomes.md"), "utf8");
+  assert.ok(doc.includes("A pass does not prove the PR exists."));
+  assert.ok(doc.includes("git fetch origin +refs/pull/<number>/head:refs/ork-pr/origin/<number>/head"));
+  assert.doesNotMatch(doc, /refs\/remotes\/<remote>\/pull\//);
 });
 
 console.log(`\n${failed === 0 ? "all" : "not all"} outcome-recorder checks passed (${failed} failed)`);

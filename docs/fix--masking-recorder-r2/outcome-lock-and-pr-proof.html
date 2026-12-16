@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Outcome recorder: a lock owned by a process, and a PR ref outside remotes</title>
+<style>
+body{font:16px/1.5 system-ui,sans-serif;max-width:820px;margin:2rem auto;padding:0 1rem;background:#fff;color:#1a1a1a}
+@media (prefers-color-scheme:dark){body{background:#111;color:#eee}}
+button{font:inherit;padding:.4rem .9rem;margin:0 .5rem .5rem 0;border:1px solid #888;border-radius:6px;background:transparent;color:inherit;cursor:pointer}
+button[aria-pressed="true"]{background:#2563eb;border-color:#2563eb;color:#fff}
+ol li,ul li{margin:.4rem 0}
+.verdict{font-weight:700}
+</style>
+</head>
+<body>
+<h1>Outcome recorder: a lock owned by a process, and a PR ref outside remotes</h1>
+
+<h2>1. Replay a lock race</h2>
+<p>Each race pauses one waiter at the point a review found unsafe. Pick a race, then the code.</p>
+<p><button data-race="breaker" aria-pressed="true">Paused inside the breaker</button><button data-race="empty" aria-pressed="false">Paused before writing its record</button></p>
+<p><button data-code="old" aria-pressed="true">Before (age rules)</button><button data-code="new" aria-pressed="false">After (owner process only)</button></p>
+<ol id="steps"></ol>
+<p class="verdict" id="verdict"></p>
+
+<h2>2. Which create-pr records can pass</h2>
+<p>Tick the evidence a run left in the local checkout.</p>
+<p><label><input type="checkbox" id="e-branch" checked> a remote-tracking branch ref at the PR head</label><br>
+<label><input type="checkbox" id="e-plain"> a branch named <code>pull/&lt;number&gt;/head</code> from a plain <code>git fetch</code> (lands in <code>refs/remotes/origin/pull/&lt;number&gt;/head</code>)</label><br>
+<label><input type="checkbox" id="e-pull"> <code>refs/ork-pr/origin/&lt;number&gt;/head</code> at the PR head (from <code>git fetch origin +refs/pull/&lt;number&gt;/head:refs/ork-pr/origin/&lt;number&gt;/head</code>)</label></p>
+<p class="verdict" id="grade"></p>
+<p>GitHub serves <code>refs/pull/&lt;number&gt;/head</code> only for a PR that exists, and a default fetch never writes under <code>refs/ork-pr/</code>. The recorder makes no network call, so offline it cannot tell which source ref a hand-written refspec, or a <code>git update-ref</code>, put there. A pass does not prove the PR exists.</p>
+
+<script>
+const runs = {
+  breaker: {
+    old: [
+      "The lock's owner is gone. A takes outcomes.lock.break and pauses before its unlink.",
+      "The breaker is older than 30 seconds by now, so B clears it, takes its own, removes the stale lock and takes the lock.",
+      "A wakes and unlinks the lock path: that is B's lock now.",
+      "A takes the lock and runs while B is still inside.",
+    ],
+    new: [
+      "The lock's owner is gone. A links a breaker named after the stale record's own bytes and pauses before its unlink.",
+      "B finds that breaker. Its owner (A) is alive, so B waits, however long A sleeps.",
+      "A checks the path still holds the same inode and record, removes it, and links its own lock.",
+      "B finds a live owner and waits; it runs after A. No age is read anywhere.",
+    ],
+  },
+  empty: {
+    old: [
+      "A creates outcomes.lock empty and pauses before writing its record.",
+      "The empty file is older than 30 seconds, so B removes it and takes the lock.",
+      "A writes its record into the unlinked file and runs.",
+      "A and B are inside at once.",
+    ],
+    new: [
+      "A writes its full record to a private temp file and pauses before linking it into place.",
+      "B links its own record to outcomes.lock and runs.",
+      "A wakes; link() refuses an existing path, so A waits for B.",
+      "The lock path never exists without its owner's record. An empty file left by an older release is never broken.",
+    ],
+  },
+};
+let race = "breaker";
+let code = "old";
+function show() {
+  document.getElementById("steps").innerHTML = runs[race][code].map((s) => `<li>${s}</li>`).join("");
+  document.getElementById("verdict").textContent = code === "old"
+    ? "Two waiters inside the lock at once (fixture run on the old code with its 30 second ages cut to 500 ms)."
+    : "0 overlaps in five fixture races, including four waiters pausing at random in every seam.";
+  for (const b of document.querySelectorAll("[data-race]")) b.setAttribute("aria-pressed", String(b.dataset.race === race));
+  for (const b of document.querySelectorAll("[data-code]")) b.setAttribute("aria-pressed", String(b.dataset.code === code));
+}
+for (const b of document.querySelectorAll("[data-race]")) b.addEventListener("click", () => { race = b.dataset.race; show(); });
+for (const b of document.querySelectorAll("[data-code]")) b.addEventListener("click", () => { code = b.dataset.code; show(); });
+show();
+function grade() {
+  const branch = document.getElementById("e-branch").checked;
+  const pull = document.getElementById("e-pull").checked;
+  document.getElementById("grade").textContent = branch && pull
+    ? "Grade: the title decides (pass or fail)."
+    : "Grade: unknown. A branch, even one named pull/<number>/head, is not evidence that the PR exists.";
+}
+for (const id of ["e-branch", "e-plain", "e-pull"]) document.getElementById(id).addEventListener("change", grade);
+grade();
+</script>
+</body>
+</html>

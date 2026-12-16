@@ -1,49 +1,91 @@
-// Two waiters meet the same stale outcomes.lock (its owner process is gone). The slow one pauses between its stale
-// verdict and its unlink; the fast one breaks the lock, takes it and holds it. Before #5699 the slow waiter then
-// removed the lock the fast one held, and both ran inside the lock at once.
-//   node outcome-recorder-stale-break.mjs drive <analytics dir>
-// Prints one JSON line: whether the two critical sections overlapped, and each waiter's exit code.
-// Not part of the shipped plugin.
+// Races on outcomes.lock, reproduced with the withLock test seams (#5699). Each waiter is its own process; a seam
+// pauses it at the exact point a review found unsafe, while another waiter runs through.
+//   node outcome-recorder-stale-break.mjs drive <analytics dir> <scenario>
+// Scenarios:
+//   judge-pause   a dead owner's lock; the slow waiter pauses after judging it stale, the fast one breaks it, takes
+//                 the lock and holds it. Before the fix the slow one then removed the fast one's lock.
+//   break-pause   the slow waiter pauses while it holds the breaker, just before the unlink; the fast one must wait.
+//   link-pause    no lock yet; the slow waiter pauses with its record written but not linked into place (the old
+//                 empty-lock window), the fast one takes the lock. The slow one must not enter beside it.
+//   dead-breaker  a dead owner's lock and a breaker for it left by a breaker that died too; one waiter must get in.
+//   swarm         four waiters meet one dead owner's lock, each pausing at random in every seam.
+// Prints one JSON line: the most waiters inside the lock at once, how many sections ran, the exit codes, and any
+// outcomes.lock* file left behind. Not part of the shipped plugin.
 import { spawn, spawnSync } from "node:child_process";
-import { appendFileSync, readFileSync, writeFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { appendFileSync, existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const [mode, dir, role] = process.argv.slice(2);
+const [mode, dir, arg] = process.argv.slice(2);
 const self = fileURLToPath(import.meta.url);
 const sleep = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
 
 if (mode === "waiter") {
   const { withLock } = await import(process.env.OUTCOMES_SCRIPT);
+  const plan = JSON.parse(process.env.WAITER_PLAN);
   const log = join(dir, "sections.log");
-  const pause = role === "slow" ? 800 : 0;
-  const hold = role === "slow" ? 100 : 1500;
+  const wait = (ms) => (Array.isArray(ms) ? sleep(ms[0] + Math.floor(Math.random() * (ms[1] - ms[0]))) : sleep(ms ?? 0));
   withLock(dir, () => {
-    appendFileSync(log, `enter ${role} ${Date.now()}\n`);
-    sleep(hold);
-    appendFileSync(log, `exit ${role} ${Date.now()}\n`);
-  }, { beforeBreak: () => sleep(pause) });
+    appendFileSync(log, `enter ${arg}\n`);
+    sleep(plan.hold ?? 100);
+    appendFileSync(log, `exit ${arg}\n`);
+  }, {
+    afterJudge: () => wait(plan.afterJudge),
+    beforeBreak: () => wait(plan.beforeBreak),
+    beforeLink: () => wait(plan.beforeLink),
+  });
   process.exit(0);
 }
 
+const deadPid = () => spawnSync(process.execPath, ["-e", "process.stdout.write(String(process.pid))"], { encoding: "utf8" }).stdout.trim();
+const breakerOf = (path, content) => `${path}.break-${createHash("sha256").update(content).digest("hex").slice(0, 32)}`;
+
 if (mode === "drive") {
-  const dead = spawnSync(process.execPath, ["-e", "process.stdout.write(String(process.pid))"], { encoding: "utf8" }).stdout.trim();
-  writeFileSync(join(dir, "outcomes.lock"), `${dead}:gone\n`);
-  const env = { ...process.env, ORK_OUTCOMES_LOCK_WAIT_MS: "8000" };
-  const start = (name) => {
-    const child = spawn(process.execPath, [self, "waiter", dir, name], { env, stdio: "inherit" });
-    return new Promise((resolve) => child.on("exit", resolve));
-  };
-  const slow = start("slow");
-  await new Promise((resolve) => setTimeout(resolve, 250));
-  const fast = start("fast");
-  const codes = await Promise.all([slow, fast]);
-  const spans = {};
-  for (const line of readFileSync(join(dir, "sections.log"), "utf8").split("\n").filter(Boolean)) {
-    const [edge, name, at] = line.split(" ");
-    spans[name] = { ...spans[name], [edge]: Number(at) };
+  const lock = join(dir, "outcomes.lock");
+  const stale = () => writeFileSync(lock, `${deadPid()}:00000000-0000-4000-8000-000000000000:-\n`);
+  const waiters = [];
+  switch (arg) {
+    case "judge-pause":
+      stale();
+      waiters.push(["slow", { afterJudge: 1500, hold: 100 }, 0], ["fast", { hold: 800 }, 250]);
+      break;
+    case "break-pause":
+      stale();
+      waiters.push(["slow", { beforeBreak: 800, hold: 100 }, 0], ["fast", { hold: 1500 }, 250]);
+      break;
+    case "link-pause":
+      waiters.push(["slow", { beforeLink: 1000, hold: 100 }, 0], ["fast", { hold: 1500 }, 250]);
+      break;
+    case "dead-breaker": {
+      stale();
+      writeFileSync(breakerOf(lock, readFileSync(lock, "utf8")), `${deadPid()}:00000000-0000-4000-8000-000000000001:-\n`);
+      waiters.push(["only", { hold: 100 }, 0]);
+      break;
+    }
+    case "swarm":
+      stale();
+      for (const name of ["a", "b", "c", "d"]) waiters.push([name, { afterJudge: [0, 300], beforeBreak: [0, 300], beforeLink: [0, 150], hold: 150 }, 0]);
+      break;
+    default:
+      throw new Error(`unknown scenario ${arg}`);
   }
-  const { slow: a, fast: b } = spans;
-  const overlap = Boolean(a && b && a.enter < b.exit && b.enter < a.exit);
-  console.log(JSON.stringify({ overlap, codes, sections: Object.keys(spans).length }));
+  const env = { ...process.env, ORK_OUTCOMES_LOCK_WAIT_MS: "10000" };
+  const runs = waiters.map(([name, plan, delay]) => new Promise((resolve) => {
+    setTimeout(() => {
+      const child = spawn(process.execPath, [self, "waiter", dir, name], { env: { ...env, WAITER_PLAN: JSON.stringify(plan) }, stdio: "inherit" });
+      child.on("exit", resolve);
+    }, delay);
+  }));
+  const codes = await Promise.all(runs);
+  const log = join(dir, "sections.log");
+  const lines = existsSync(log) ? readFileSync(log, "utf8").split("\n").filter(Boolean) : [];
+  let inside = 0;
+  let most = 0;
+  for (const line of lines) {
+    inside += line.startsWith("enter ") ? 1 : -1;
+    most = Math.max(most, inside);
+  }
+  const left = readdirSync(dir).filter((name) => name.startsWith("outcomes.lock"));
+  console.log(JSON.stringify({ most, sections: lines.filter((line) => line.startsWith("enter ")).length, codes, left, order: lines }));
 }

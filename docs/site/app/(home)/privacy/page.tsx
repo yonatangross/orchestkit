@@ -192,8 +192,12 @@ export default function PrivacyPage() {
 				hook input, and the limit applies to the whole encoded hook input, not
 				to the tool result alone: JSON escaping and the other fields of the
 				call add to it, so a result smaller than 512 KiB can still exceed it.
-				When the input is over the limit, the MCP hook does not see the
-				result and it passes to Claude Code unredacted.
+				When the input crosses the limit, the runner stops reading, keeps the
+				whole chunk that crossed it and tries to parse what it read. If that
+				is the complete call, the MCP hook still sees the result; if it is
+				cut short, the hook runs with empty input and the result passes to
+				Claude Code unredacted. So a result over the limit may pass
+				unredacted.
 			</p>
 			<ul>
 				{PLUGIN_LOCAL_FILES.files.map((f) => (

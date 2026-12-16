@@ -42,5 +42,10 @@ describe("/privacy lists the plugin's local files", () => {
 		expect(t).toContain(`reads at most ${cap?.[1]} KiB of hook input`);
 		expect(t).toContain("applies to the whole encoded hook input, not to the tool result alone");
 		expect(t).toContain("passes to Claude Code unredacted");
+		// The runner keeps the crossing chunk and tries to parse it (refuseOversized), so a complete call over the
+		// cap is still redacted: the page must not claim every oversized result is missed.
+		expect(runner).toMatch(/input \+= chunk;[\s\S]*?if \(inputBytes > MAX_STDIN_BYTES\)/);
+		expect(t).toContain("may pass unredacted");
+		expect(t).not.toMatch(/over the limit, the MCP hook does not see the result/);
 	});
 });

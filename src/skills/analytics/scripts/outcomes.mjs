@@ -23,7 +23,7 @@
 //   - The agent's own account of the run is never an input.
 import { execFileSync } from "node:child_process";
 import { createHash, randomUUID } from "node:crypto";
-import { appendFileSync, chmodSync, closeSync, constants, existsSync, fstatSync, mkdirSync, openSync, readFileSync, readSync, realpathSync, renameSync, statSync, unlinkSync, writeFileSync, writeSync } from "node:fs";
+import { appendFileSync, chmodSync, closeSync, constants, existsSync, fstatSync, linkSync, mkdirSync, openSync, readFileSync, readSync, realpathSync, renameSync, statSync, unlinkSync, writeFileSync, writeSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -309,11 +309,14 @@ function gradeReview(verdictPath, diffPath, started) {
 // Local evidence that the PR's head reached the PR's repository: a configured remote whose url names that
 // github.com repository (https or ssh form) and a remote-tracking ref of that remote pointing at the head. A
 // checkout with no such remote, or a head that was never pushed, cannot show that a PR exists.
-// The PR itself must be evidenced too (#5699): GitHub serves `pull/<number>/head` only for a PR that exists, so the
-// caller fetches it (`git fetch <remote> pull/<number>/head:refs/remotes/<remote>/pull/<number>/head`) and the
-// recorder requires that ref, under a remote for the PR's repository, at the head. A branch ref alone could carry
-// any PR number, a nonexistent one included, so without the pull ref the grade stays unknown. The recorder still
-// makes no network call: it reads the ref the caller's fetch left.
+// The PR itself must be evidenced too (#5699): GitHub serves `refs/pull/<number>/head` only for a PR that exists, so
+// the caller fetches that fully qualified ref into a namespace of its own, outside refs/remotes:
+//   git fetch <remote> +refs/pull/<number>/head:refs/ork-pr/<remote>/<number>/head
+// and the recorder requires refs/ork-pr/<remote>/<number>/head, for a remote of the PR's repository, at the head.
+// A plain fetch never writes there: a default refspec maps branches into refs/remotes, so a branch that happens to
+// be named `pull/<number>/head` lands in refs/remotes and is not evidence. Without the ref the grade stays unknown.
+// The recorder makes no network call: it reads the ref the caller's fetch left, and offline it cannot tell which
+// source ref a fetch (or a hand-made `git update-ref`) put there.
 function pushedToPrRepo(repo, prUrl, head) {
   const target = /^https:\/\/github\.com\/([\w.-]+)\/([\w.-]+)\/pull\/(\d+)$/.exec(prUrl);
   if (!target) return false;
@@ -328,9 +331,9 @@ function pushedToPrRepo(repo, prUrl, head) {
       if (named && named[1].toLowerCase() === want) names.add(found[1]);
     }
     if (names.size === 0) return false;
-    const refs = git(repo, ["for-each-ref", "--points-at", head, "--format=%(refname)", "refs/remotes/"]).split("\n").filter(Boolean);
-    const pullRefs = [...names].map((name) => `refs/remotes/${name}/pull/${target[3]}/head`);
-    const pushed = refs.some((ref) => [...names].some((name) => ref.startsWith(`refs/remotes/${name}/`) && !ref.startsWith(`refs/remotes/${name}/pull/`)));
+    const refs = git(repo, ["for-each-ref", "--points-at", head, "--format=%(refname)", "refs/remotes/", "refs/ork-pr/"]).split("\n").filter(Boolean);
+    const pullRefs = [...names].map((name) => `refs/ork-pr/${name}/${target[3]}/head`);
+    const pushed = refs.some((ref) => [...names].some((name) => ref.startsWith(`refs/remotes/${name}/`)));
     return pushed && refs.some((ref) => pullRefs.includes(ref));
   } catch {
     return false;
@@ -542,19 +545,29 @@ function usage(message) {
 }
 
 // One lock around "is consent active, then append" and around withdrawal, so a record cannot read `seats`, pause,
-// and append after another process withdrew and deleted the rows. The lock file holds its owner's pid and a
-// random token (the previous release wrote the bare pid; both forms name an owner). It is broken only when that
-// owner process is gone; a LIVE owner is never robbed, however old the lock is. Age is used for one case only: an
-// EMPTY lock file, which no owner ever claimed. A lock with content but no readable owner is never broken, the
-// command fails after the wait and nothing is changed. A reused pid keeps a dead owner's lock held (it fails
-// closed, it never steals). On release only a lock that still carries this process's own token is removed.
-// Waiting longer than ORK_OUTCOMES_LOCK_WAIT_MS (default 5000) fails the command.
+// and append after another process withdrew and deleted the rows. Node has no flock, so the lock is a file whose
+// liveness is its owner PROCESS, never its age (#5699):
 //
-// Breaking a stale lock is serialized by a second file, outcomes.lock.break (#5699). Without it, two waiters that met
-// the same dead owner could both pass the content check, and the second unlink could remove the lock the first had
-// just taken. A waiter takes the breaker (exclusive create), re-reads the lock and removes it only if it still holds
-// the stale content it judged. The breaker is held for a few file calls; one left by a crash inside that window is
-// cleared once it is older than 30 seconds. `probe` is a test seam: probe.beforeBreak() runs just before the unlink.
+// - Taking it: the record (`<pid>:<random token>:<start nonce>`) is written to a private temp file first, and the
+//   temp file is hard-linked to outcomes.lock. link() fails if the path exists, so the lock path never exists
+//   without its owner's full record: there is no empty or half-written lock for anyone to judge.
+// - Judging it: a lock is stale only when its owner is provably gone: `process.kill(pid, 0)` finds no such process,
+//   or (Linux) the pid now belongs to another process, seen by the boot id and the process start time recorded with
+//   it. Elsewhere a reused pid keeps a dead owner's lock held: it fails closed, it never steals. A lock with no
+//   readable owner (no pid, empty, a directory, the bare pid of an older release whose process is alive) is never
+//   broken; the command fails after the wait and nothing is changed.
+// - Breaking it: only the holder of a breaker named after the stale record's own bytes may remove that lock, and
+//   only after the path still holds the same file (device and inode) with the same record. Records carry a random
+//   token, so a breaker can never match a later lock, and while it is held nobody else may remove the stale lock;
+//   the check and the unlink cannot be split by another waiter. A breaker left by a crash is itself broken the same
+//   way, by its owner pid, never by age.
+// - Releasing it: only a lock that is still this process's own file (same inode, same record) is removed.
+// - Waiting: the deadline is monotonic (performance.now), so a wall clock jump neither ends a wait nor extends it.
+//   Waiting longer than ORK_OUTCOMES_LOCK_WAIT_MS (default 5000) fails the command.
+//
+// `probe` is a test seam: probe.afterJudge() runs after a waiter judged a lock stale and before it takes the breaker,
+// probe.beforeBreak() while it holds the breaker just before the unlink, probe.beforeLink() after the record is
+// written and before it is linked into place.
 function pidAlive(pid) {
   try {
     process.kill(pid, 0);
@@ -563,101 +576,148 @@ function pidAlive(pid) {
     return error.code === "EPERM";
   }
 }
-function readLock(lock) {
+// Linux: the boot id and the process start time in clock ticks since boot. Neither moves with the wall clock, and
+// together they name one process for good. Elsewhere null: no reliable per-process nonce without spawning a program.
+function startNonce(pid) {
+  if (process.platform !== "linux") return null;
   try {
-    return readFileSync(lock, "utf8");
+    const stat = readFileSync(`/proc/${pid}/stat`, "utf8");
+    // Field 22 (starttime); the fields after "comm)" start at field 3.
+    const start = stat.slice(stat.lastIndexOf(")") + 2).split(" ")[19];
+    const boot = readFileSync("/proc/sys/kernel/random/boot_id", "utf8").trim();
+    return /^\d+$/.test(start ?? "") && /^[0-9a-f-]{36}$/.test(boot) ? `${boot}.${start}` : null;
   } catch {
     return null;
   }
 }
-const BREAKER_STALE_MS = 30000;
-function takeBreaker(breaker) {
+const ownRecord = () => `${process.pid}:${randomUUID()}:${startNonce(process.pid) ?? "-"}\n`;
+// "dead" only when the owner is provably gone; anything else is "held".
+function ownerState(content) {
+  const [pidText, , nonce] = content.replace(/\n$/, "").split(":");
+  if (!/^[1-9]\d*$/.test(pidText ?? "")) return "held";
+  const pid = Number(pidText);
+  if (!Number.isSafeInteger(pid)) return "held";
+  if (!pidAlive(pid)) return "dead";
+  if (nonce && nonce !== "-") {
+    const now = startNonce(pid);
+    if (now !== null && now !== nonce) return "dead";
+  }
+  return "held";
+}
+// The file at `path` and what it says, read through one descriptor: null when there is no file, `content: null` when
+// there is something that cannot be read as a regular file (it is never judged).
+function readHeld(path) {
+  let fd = -1;
   try {
-    closeSync(openSync(breaker, "wx", 0o600));
-    return true;
+    fd = openSync(path, constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0));
+    const stat = fstatSync(fd, { bigint: true });
+    if (!stat.isFile()) return { content: null };
+    return { content: readFileSync(fd, "utf8"), dev: stat.dev, ino: stat.ino };
   } catch (error) {
-    if (error.code !== "EEXIST") return false;
-    try {
-      // A breaker held this long belongs to a process that crashed inside the break: clear it for the next try.
-      if (Date.now() - statSync(breaker).mtimeMs > BREAKER_STALE_MS) unlinkSync(breaker);
-    } catch {
-      // gone already, or unreadable: the caller waits and tries again
+    return error.code === "ENOENT" ? null : { content: null };
+  } finally {
+    if (fd >= 0) {
+      try {
+        closeSync(fd);
+      } catch {
+        // already closed
+      }
     }
+  }
+}
+// Removes `path` only if it is still the very file `held` describes (same device, inode and record). The caller
+// must be the only process entitled to remove that file (its owner, or the holder of its breaker), so nothing can
+// replace it between this check and the unlink.
+function removeIfSame(path, held) {
+  const now = readHeld(path);
+  if (now === null || now.content === null || now.content !== held.content || now.dev !== held.dev || now.ino !== held.ino) return false;
+  try {
+    unlinkSync(path);
+    return true;
+  } catch {
     return false;
   }
 }
-function breakStaleLock(lock, seen, probe) {
-  const breaker = `${lock}.break`;
-  if (!takeBreaker(breaker)) return;
+// A private temp file holding `record`, ready to be linked into place. Returns its path and identity.
+function stage(path, record) {
+  const temp = `${path}.${process.pid}.${randomUUID()}.tmp`;
+  const fd = openSync(temp, "wx", 0o600);
   try {
-    // Re-read under the breaker: only a breaker holder removes a lock that is not its own, so the content seen
-    // here cannot be replaced before the unlink below.
-    if (readLock(lock) !== seen) return;
-    probe?.beforeBreak?.();
-    unlinkSync(lock);
-  } catch {
-    // someone else removed it first
-  } finally {
-    try {
-      unlinkSync(breaker);
-    } catch {
-      // already gone
-    }
-  }
-}
-export function withLock(dir, fn, probe) {
-  const lock = join(dir, "outcomes.lock");
-  const token = `${process.pid}:${randomUUID()}\n`;
-  const waitMs = Number(process.env.ORK_OUTCOMES_LOCK_WAIT_MS) || 5000;
-  const startedAt = Date.now();
-  let fd = -1;
-  for (;;) {
-    try {
-      fd = openSync(lock, "wx", 0o600);
-      break;
-    } catch (error) {
-      if (error.code !== "EEXIST") throw error;
-      const seen = readLock(lock);
-      if (seen === null) {
-        // The file vanished between the create attempt and the read (try again), or it cannot be read at all, for
-        // example a directory where the lock file goes. The second case must end, not spin.
-        if (Date.now() - startedAt > waitMs) throw new Error("another outcomes command holds outcomes.lock; nothing was changed");
-        Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 20);
-        continue;
-      }
-      // The owner is a pid, alone (the previous release) or followed by `:token`.
-      const owner = Number(/^(\d+)(?::|\n|$)/.exec(seen)?.[1]);
-      let stale = false;
-      if (Number.isSafeInteger(owner) && owner > 0) {
-        stale = !pidAlive(owner);
-      } else if (seen === "") {
-        // A lock file with no content was never claimed by an owner (a crash between create and write).
-        try {
-          stale = Date.now() - statSync(lock).mtimeMs > 30000;
-        } catch {
-          continue;
-        }
-      }
-      if (stale) {
-        breakStaleLock(lock, seen, probe);
-        if (readLock(lock) !== seen) continue;
-      }
-      if (Date.now() - startedAt > waitMs) throw new Error("another outcomes command holds outcomes.lock; nothing was changed");
-      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 20);
-    }
-  }
-  try {
-    writeSync(fd, token);
-    return fn();
+    writeSync(fd, record);
+    const stat = fstatSync(fd, { bigint: true });
+    return { temp, held: { content: record, dev: stat.dev, ino: stat.ino } };
   } finally {
     closeSync(fd);
-    if (readLock(lock) === token) {
-      try {
-        unlinkSync(lock);
-      } catch {
-        // already gone
-      }
+  }
+}
+function drop(temp) {
+  try {
+    unlinkSync(temp);
+  } catch {
+    // already gone
+  }
+}
+// link() never replaces an existing path: true when `staged` is now at `path`, false when someone else is there.
+function linkInto(staged, path) {
+  try {
+    linkSync(staged.temp, path);
+    return true;
+  } catch (error) {
+    if (error.code === "EEXIST") return false;
+    throw error;
+  }
+}
+const breakerOf = (path, content) => `${path}.break-${createHash("sha256").update(content).digest("hex").slice(0, 32)}`;
+// Removes the stale file `held` at `path`, serialized by a breaker named after its record. When that breaker is held
+// by a process that is gone, the breaker is broken first, by the same rule. Depth is bounded; past it the caller waits.
+function breakStale(path, held, probe, depth = 0) {
+  const breaker = breakerOf(path, held.content);
+  const staged = stage(breaker, ownRecord());
+  try {
+    if (!linkInto(staged, breaker)) {
+      const other = readHeld(breaker);
+      if (depth < 4 && other !== null && other.content !== null && ownerState(other.content) === "dead") breakStale(breaker, other, undefined, depth + 1);
+      return;
     }
+    try {
+      if (depth === 0) probe?.beforeBreak?.();
+      removeIfSame(path, held);
+    } finally {
+      removeIfSame(breaker, staged.held);
+    }
+  } finally {
+    drop(staged.temp);
+  }
+}
+const pause = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+export function withLock(dir, fn, probe) {
+  const lock = join(dir, "outcomes.lock");
+  const waitMs = Number(process.env.ORK_OUTCOMES_LOCK_WAIT_MS) || 5000;
+  const deadline = performance.now() + waitMs;
+  const busy = () => new Error(`another outcomes command holds outcomes.lock; nothing was changed (if no outcomes command is running, remove ${lock})`);
+  const staged = stage(lock, ownRecord());
+  try {
+    probe?.beforeLink?.();
+    while (!linkInto(staged, lock)) {
+      const held = readHeld(lock);
+      if (held === null && performance.now() <= deadline) continue; // released between the link and the read: try again
+      if (held === null) throw busy();
+      if (held.content !== null && ownerState(held.content) === "dead") {
+        probe?.afterJudge?.();
+        breakStale(lock, held, probe);
+        const after = readHeld(lock);
+        if (after === null || after.content !== held.content || after.ino !== held.ino) continue;
+      }
+      if (performance.now() > deadline) throw busy();
+      pause(20);
+    }
+  } finally {
+    drop(staged.temp);
+  }
+  try {
+    return fn();
+  } finally {
+    removeIfSame(lock, staged.held);
   }
 }
 
