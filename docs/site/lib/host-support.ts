@@ -10,7 +10,7 @@
 
 import type { HostId } from "@/components/host-marks";
 import { COUNTS } from "@/lib/constants";
-import { HOST_INSTALLS } from "@/lib/host-installs";
+import { HOST_INSTALLS, SKILLS_SH_STARTER } from "@/lib/host-installs";
 
 export type HostSupport = {
 	id: HostId;
@@ -23,6 +23,10 @@ export type HostSupport = {
 	install: string;
 };
 
+const starterSize = new Set(
+	Array.from(SKILLS_SH_STARTER.matchAll(/\s-s\s+([\w-]+)/g), (match) => match[1]),
+).size;
+
 const GETS: Record<HostId, { gets: string; hooks: boolean }> = {
 	claude: {
 		gets: `the full ork plugin: ${COUNTS.skills} skills, ${COUNTS.agents} agents and ${COUNTS.hooks} hooks`,
@@ -31,7 +35,7 @@ const GETS: Record<HostId, { gets: string; hooks: boolean }> = {
 	cursor: { gets: "the same ork plugin, without the Claude hook scripts", hooks: false },
 	codex: { gets: "the portable ork-codex pack: workflows such as $ork-implement, plus Codex roles", hooks: false },
 	devin: { gets: "the ork plugin from git; skills load, hooks do not", hooks: false },
-	opencode: { gets: "Agent Skills through skills.sh (a starter set of 12)", hooks: false },
+	opencode: { gets: `Agent Skills through skills.sh (a starter set of ${starterSize})`, hooks: false },
 	muse: { gets: "skills through .agents/skills", hooks: false },
 	pi: { gets: "skills through the shipped pi manifest", hooks: false },
 	agy: {

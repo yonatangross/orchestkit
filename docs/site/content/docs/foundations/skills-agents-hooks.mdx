@@ -66,12 +66,10 @@ Agents activate from **keywords in your prompt**. You don't need to name them:
 ```yaml
 ---
 name: backend-system-architect
-model: opus                    # Uses the most capable model
-tools: [Read, Write, Bash, Grep, Glob]
-skills:                        # 31 skills auto-injected
-  - api-design
-  - database-patterns
-  # ...
+model: inherit
+tools: [Read, Edit, Write, Bash, Grep, Glob]  # excerpt
+skills:
+  - security-patterns
 ---
 ```
 

@@ -44,9 +44,9 @@ How each host wires the rest:
 
 | Surface | Claude Code | Cursor | Codex | pi |
 |---|---|---|---|---|
-| Slash commands | `/ork:<skill>` | 36 generated command wrappers | `$ork-<skill>` | `/skill:<name>` |
+| Slash commands | `/ork:<skill>` | <Count k="commands" /> generated command wrappers | `$ork-<skill>` | `/skill:<name>` |
 | Hooks | <Count k="hooks" /> | none (Cursor has its own `hooks.json`) | none (Codex has its own hooks) | none (pi has extensions) |
-| Rules | repo convention, not a plugin key | 14, `.cursor-plugin/rules/` | `AGENTS.md` | none |
+| Rules | repo convention, not a plugin key | `.cursor-plugin/rules/` | `AGENTS.md` | none |
 | MCP config | `.mcp.json` | `.cursor/mcp.json` | plugin `mcp.json` (context7 shipped) | `.pi/mcp.json` and `.mcp.json` |
 | Install status | shipped | shipped (#3748) | shipped (#3265), mech profile (#4002) | shipped (#4001) |
 
@@ -65,10 +65,9 @@ skill bodies now use portable `../skill/` and `../../shared/` paths; YAML hook `
 lines stay Claude-only. Cursor export still strips leftover plugin-root forms at generation
 time (#3941).
 
-**Hidden on pi by design**: 29 of the 107 skills carry `disable-model-invocation: true`.
+**Hidden on pi by design**: Some skills carry `disable-model-invocation: true`.
 pi honours that flag, so those skills never appear in the model's auto-list and are reachable
-only as `/skill:<name>`. The remaining 78 cost about 11k tokens of catalog before any body is
-read.
+only as `/skill:<name>`.
 
 ## pi
 
@@ -98,7 +97,7 @@ zero resources and raised no error:
 }
 ```
 
-The second entry is a force-exclude. Without it pi registers 108 resources for 107 skills:
+The second entry is a force-exclude. Without it pi registers an extra resource:
 `collectSkillEntries` takes every markdown child of the entry directory, and the extra file
 parses to nothing, so it would sit in `pi list` as a resource that is not a skill.
 
@@ -219,33 +218,17 @@ scripts.
 3. Open a new chat.
 
 What loads: <Count k="skills" /> skills, <Count k="agents" /> agents, <Count k="commands" /> command wrappers
-generated from the user-invocable skills into `.cursor-plugin/commands/`, and 14 rules under
+generated from the user-invocable skills into `.cursor-plugin/commands/`, and rules under
 `.cursor-plugin/rules/`. Cursor also reads `.cursor/skills`, `.cursor/rules`, `.cursorrules`
 and `AGENTS.md` from the project, so a repo can add its own on top.
 
 ### Rules
-Re-deriving Cursor's discovery over the built plugin, using the loader rules read out of the
-shipped `cursor-agent` bundle (manifest keys, the `[".md", ".mdc", ".markdown"]` extension list,
-the frontmatter router):
 
-```
-manifest keys: agents, author, commands, description, homepage,
-               keywords, license, name, repository, rules, skills, version
-skills   107
-agents    36
-commands  36
-rules     14   routing: {'agentFetched': 14}
-```
-
-That is a re-derivation, not a live install. Every route to a live install writes state outside
-the repo (`cursor-agent plugin marketplace add` writes to your Cursor account, `--plugin-dir`
-needs an authenticated model turn), so it is named here rather than claimed. The cheapest live
-check is one command:
+Inspect the manifest and generated files to check the export locally. Running `cursor-agent plugin marketplace add` writes to your Cursor account. The live discovery check below uses `--plugin-dir` and requires an authenticated model turn.
 
 ```bash
 cursor-agent --plugin-dir plugins/ork --mode ask -p 'list the plugin rules and commands you can see'
 ```
-
 
 `rules` is a first-class key in Cursor's plugin manifest, alongside `skills`, `agents`,
 `commands` and `hooks`. Claude Code has no equivalent (its rules are a repo convention, not a
@@ -260,7 +243,7 @@ The build generates one `.mdc` per rule from `src/rules/` (host-neutral engineer
 anti-sycophancy, adversarial refutation, evidence replay, the chart and playground standards).
 Each carries `name`, `description` and `alwaysApply: false`, which is Cursor's **agent-fetched**
 class: the rule is pulled in when its description matches the task and costs nothing until then.
-Pinning 14 rules globally would be a context tax nobody asked for.
+Pinning every rule globally would consume context even on unrelated tasks.
 
 `.claude/rules/` is deliberately not exported. Those rules are scoped by `paths:` to this
 repository's own tree (`src/hooks/**`, `tests/**`, the manifests) and tell an agent how to build

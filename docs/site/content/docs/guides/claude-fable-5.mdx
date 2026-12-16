@@ -3,6 +3,8 @@ title: "Claude Fable 5 with OrchestKit"
 description: "How OrchestKit supports Claude Fable 5: correct pricing, a spend-consent gate for agent pins, advisor warnings, and the deliberate opt-in path (ORK_FABLE_OK)."
 ---
 
+import { MinCC } from "@/components/count";
+
 # Claude Fable 5 with OrchestKit
 
 Claude Fable 5 (`claude-fable-5`, released 2026-06-09) is Anthropic's Mythos-class frontier model: state-of-the-art on coding, vision, and knowledge work, with week-long autonomous-run capability and a 1M-context variant (`claude-fable-5[1m]`). It bills at **$10 input / $50 output per MTok** (2x Opus 4.8 output pricing), and in under 5% of sessions a safety classifier transparently falls back to Opus 5 (cyber/bio topics; you are informed when it happens).
@@ -43,5 +45,5 @@ Fable 5's safety classifiers fall back to Opus 5 in a small fraction of sessions
 
 ## Requirements
 
-- Claude Code **2.1.220+** (OrchestKit's support floor); Fable 5 access shipped in CC 2.1.170.
+- Claude Code <MinCC /> or later. Fable 5 access shipped in CC 2.1.170.
 - No OrchestKit configuration is needed for any of the above; it ships in the `ork` plugin.

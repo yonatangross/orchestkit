@@ -14,7 +14,7 @@ There is no `ork-agy` pack in this repository. agy discovers [Agent Skills](http
 
 ## Install skills
 
-Starter 12 (not the whole catalog). Click the chip to copy.
+Starter set (not the whole catalog). Click the chip to copy.
 
 <HostInstall host="agy" />
 
@@ -50,7 +50,7 @@ After installing, run `agy -p "/skills" --add-dir "$PWD"` from the repo root. Ex
 
 ## The fuller install
 
-`agy plugin validate plugins/ork` on a local checkout reports `skills: 108 processed`, `agents: 36 processed` (hooks and MCP report skipped: ork's plugin layout keeps them where agy does not look). `agy plugin install <checkout>/plugins/ork` copies them into `~/.gemini/config/plugins/ork/` and namespaces every skill `ork:<name>`, which matches the `/ork:<skill>` spelling. It needs a local clone, so it is a power path, not the one-liner.
+On a local checkout, `agy plugin validate plugins/ork` reports how many skills and agents it processed. It skips hooks and MCP because ork stores them outside the paths agy checks. Run `agy plugin install <checkout>/plugins/ork` to copy the skills and agents into `~/.gemini/config/plugins/ork/`. The installer namespaces each skill as `ork:<name>`, so you can invoke it with `/ork:<skill>`.
 
 <HostHeading host="agy" id="agy">Antigravity</HostHeading>
 

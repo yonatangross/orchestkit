@@ -34,55 +34,15 @@ Use AskUserQuestion:
 | **Hooks-only** | 0 | 0 | all | Safety, productivity and team coordination hooks |
 | **Monorepo** | all | all | all | Complete + monorepo detection |
 
-Live counts: run `claude plugin details ork` (107 skills, 36 agents on 2026-09-25).
+Run `claude plugin details ork` for the installed skill and agent counts.
 
 ## Step 2: Customize Skill Categories
 
-Categories available:
-- AI/ML (28 skills)
-- Backend (16 skills)
-- Frontend (9 skills)
-- Testing (14 skills)
-- Security (7 skills)
-- DevOps (5 skills)
-- Planning (7 skills)
-- Workflow (5 skills)
+Choose categories that match the project. For example, select backend for API design or testing for unit tests. Check the installed skill list before enabling a preset.
 
 ## Step 3: Customize Agents
 
-**Product Agents (2):**
-- market-intelligence
-- product-strategist
-
-**Technical Agents (17):**
-- backend-system-architect
-- frontend-ui-developer
-- database-engineer
-- llm-integrator
-- workflow-architect
-- data-pipeline-engineer
-- test-generator
-- code-quality-reviewer
-- security-auditor
-- debug-investigator
-- system-design-reviewer
-- python-performance-engineer
-- frontend-performance-engineer
-- monitoring-engineer
-- event-driven-architect
-- infrastructure-architect
-
-**Operations Agents (6):**
-- ci-cd-engineer
-- deployment-manager
-- git-operations-engineer
-- release-engineer
-- multimodal-specialist
-
-**Research Agents (3):**
-- web-research-analyst
-- market-intelligence
-- design-system-architect
+Use `claude agents` to check the installed roster. For example, choose `backend-system-architect` for an API change, `test-generator` for coverage, or `ci-cd-engineer` for a pipeline change.
 
 ## Step 4: Configure Hooks
 

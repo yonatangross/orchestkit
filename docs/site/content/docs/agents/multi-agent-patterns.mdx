@@ -108,7 +108,7 @@ Each phase completes before the next begins. Within each phase, all agents run s
 
 ## Pattern 2: /ork:review-pr, Pull Request Review
 
-The `/ork:review-pr` skill dispatches 6 specialized reviewers against a pull request simultaneously.
+The `/ork:review-pr` workflow selects review roles based on focus and changed files.
 
 ### Phase 1: Gather Context (Parallel Reads)
 
@@ -120,11 +120,11 @@ gh pr diff $PR                                                 # Changed code
 gh pr checks $PR                                               # CI status
 ```
 
-### Phase 3: Parallel Review (6 Agents)
+### Phase 3: Parallel Review
 
-All six agents launch in one message:
+For a full review touching frontend and backend, the workflow runs `ork:review-reader` with these role prompts:
 
-| Agent | Focus Area | Output |
+| Role | Focus Area | Output |
 |-------|-----------|--------|
 | `code-quality-reviewer` (1) | Readability, complexity, DRY, SOLID | PASS / WARN / FAIL |
 | `code-quality-reviewer` (2) | Type safety, Zod, Pydantic, exhaustive types | PASS / WARN / FAIL |
@@ -133,13 +133,13 @@ All six agents launch in one message:
 | `backend-system-architect` | API design, async patterns, query efficiency | PASS / WARN / FAIL |
 | `frontend-ui-developer` | React 19 patterns, hooks, accessibility | PASS / WARN / FAIL |
 
-Note that the same agent type can be spawned multiple times with different prompts. The two `code-quality-reviewer` instances focus on different aspects of the review.
+The two quality prompts cover different aspects of the review.
 
-### Optional 7th Agent
+### Optional AI Review
 
-If the PR includes AI/ML code, a 7th agent is added:
+If the PR includes AI/ML code, the workflow adds another role:
 
-| Agent | Focus |
+| Role | Focus |
 |-------|-------|
 | `llm-integrator` | Prompt injection prevention, token limits, caching, error handling |
 

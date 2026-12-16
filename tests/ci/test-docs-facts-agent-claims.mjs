@@ -93,6 +93,8 @@ const GATE = join(ROOT, 'scripts/check-docs-facts.mjs');
 const COPY = [
   'bin/count-hooks.sh', 'src/agents', 'src/skills', 'src/hooks/hooks.json', 'manifests/ork.json',
   'shared/cc-support.json', 'package.json', 'plugins/ork/hooks/hooks.json',
+  'plugins/ork/.cursor-plugin', 'docs/site/lib/host-installs.ts',
+  'docs/site/components/setup-wizard.tsx', 'docs/site/lib/host-support.ts',
   'docs/site/content/docs', 'docs/site/lib/generated/site-facts.ts', 'README.md',
   'configs/docs-facts-baseline.json', '.claude-plugin/marketplace.json', 'CHANGELOG.md',
 ];
@@ -120,6 +122,95 @@ const MATRIX = 'src/skills/doctor/references/mcp-version-matrix.md';
 try {
   fresh();
   expectGate('positive control: the unmodified copy passes', 0, 'check-docs-facts: OK');
+
+  const readme = readFileSync(at('README.md'), 'utf8');
+  const rules = readme.match(/(\d+), plugin `rules` key/)[1];
+  const starter = readme.match(/\| OpenCode \| (\d+) \|/)[1];
+  for (const [label, value, claim] of [
+    ['rules', rules, 'Cursor exports N rules under the plugin key'],
+    ['OrchestKit rules', rules, 'OrchestKit ships N rules for Cursor.'],
+    ['rules table', rules, '| Rules | repo convention | N, plugin `rules` key |'],
+    ['wrappers', flatNow.commands, 'Cursor exports N wrappers'],
+    ['wrappers table', flatNow.commands, '| Commands | Claude Code | N wrappers |'],
+    ['starter heading', starter, 'Starter N from measured installs'],
+    ['starter before parentheses', starter, 'A starter set of N (skills.sh).'],
+    ['starter inside parentheses', starter, 'OpenCode (a starter set of N).'],
+    ['starter prose', starter, 'For skills.sh, start with the N below'],
+    ['OpenCode', starter, '| OpenCode | N | none | none | skills.sh |'],
+  ]) {
+    const writeClaim = (n) => writeFileSync(at('README.md'), readme + '\n' + claim.replace('N', String(n)) + '\n');
+    writeClaim(value);
+    expectGate(`README ${label} matches`, 0);
+    writeClaim(Number(value) + 1);
+    expectGate(`README ${label} drift`, 1, 'README.md:');
+  }
+  writeFileSync(at('README.md'), readme.replace(/ -s [\w-]+/, ''));
+  expectGate('starter command loses a flag', 1, 'starter');
+  writeFileSync(at('README.md'), readme);
+
+  for (const line of [
+    'CC 2.1.78 rules changed the matcher.',
+    'Cursor 2.1.78 rules changed the matcher.',
+    'OWASP covers 10 rules of thumb.',
+    'Cursor docs: 5 rules of thumb for prompts.',
+    'Devin loaded 14 rules on 2026-11-22. <!-- docs-facts-ignore: dated measurement -->',
+    'Cursor loaded 99 wrappers. <!-- docs-facts-ignore: dated measurement -->',
+    'Start with the 3 commands below.',
+    'A starter 2026 note.',
+  ]) {
+    writeFileSync(at('README.md'), readme + '\n' + line + '\n');
+    expectGate(`unrelated or historical prose: ${line}`, 0);
+  }
+  writeFileSync(at('README.md'), readme + '\nCursor had 99 wrappers. <!-- docs-facts-ignore -->\n');
+  expectGate('bare Cursor exemption fails', 1, 'needs a reason');
+  writeFileSync(at('README.md'), readme);
+
+  const support = 'docs/site/lib/host-support.ts';
+  const originalSupport = readFileSync(at(support), 'utf8');
+  for (const n of [starter, '99']) {
+    writeFileSync(at(support), `const gets = "Agent Skills through skills.sh (a starter set of ${n})";\n`);
+    expectGate(`host support starter size ${n}`, n === starter ? 0 : 1, n === starter ? null : support);
+  }
+  writeFileSync(at(support), originalSupport);
+
+  for (const rel of [
+    'docs/site/content/docs/getting-started/hosts.mdx',
+    'docs/site/content/docs/getting-started/codex.mdx',
+    'docs/site/lib/host-installs.ts',
+    'docs/site/components/setup-wizard.tsx',
+  ]) {
+    const original = readFileSync(at(rel), 'utf8');
+    for (const match of original.matchAll(/(?:starter |start with )\d+/gi)) {
+      const replace = (n) => writeFileSync(at(rel), original.slice(0, match.index)
+        + match[0].replace(/\d+/, String(n)) + original.slice(match.index + match[0].length));
+      replace(starter);
+      expectGate(`${rel} starter at ${match.index} matches`, 0);
+      replace(Number(starter) + 1);
+      expectGate(`${rel} starter at ${match.index} drift`, 1, rel);
+    }
+    writeFileSync(at(rel), original);
+  }
+  writeFileSync(at('plugins/ork/.cursor-plugin/commands/extra-fixture.md'), 'fixture');
+  expectGate('extra Cursor wrapper disagrees with commands', 1, 'Cursor exports');
+  rmSync(at('plugins/ork/.cursor-plugin/commands/extra-fixture.md'));
+
+  const picks = 'docs/site/content/docs/agents/choosing-an-agent.mdx';
+  const pinned = readFileSync(at(picks), 'utf8');
+  edit(picks, (t) => t.replace('5 Agents', `${flatNow.agents} Agents`));
+  expectGate('a pin must match even when its replacement is a valid total', 1, 'unused pin');
+  writeFileSync(at(picks), pinned);
+  expectGate('the original scoped pin is accepted', 0);
+
+  const page = 'docs/site/content/docs/catalog-test.mdx';
+  edit('configs/docs-facts-baseline.json', (t) => JSON.stringify({ ...JSON.parse(t), [page]: 1 }));
+  for (const noun of ['skills', 'agents', 'hooks']) {
+    const total = flatNow[noun];
+    writeFileSync(at(page), `We ship ${total} ${noun}.\n`);
+    expectGate(`ratchet accepts current ${noun}`, 0);
+    writeFileSync(at(page), `We ship ${total + 1} ${noun}.\n`);
+    expectGate(`unchanged ratchet size catches stale ${noun}`, 1, page);
+  }
+  fresh();
 
   // Revert test: put one hand-typed (and wrong) number back on a wired page.
   edit(OVERVIEW, (t) => t.replace('<Count k="agents.byModel.sonnet" />', '10'));
@@ -209,6 +300,9 @@ try {
   fresh();
   release(BULLET);
   expectGate('whats-new: the same count stamped from CHANGELOG passes', 0, 'check-docs-facts: OK');
+  fresh();
+  release('Cursor exported 99 wrappers and 99 rules. Starter 99 from measured installs.');
+  expectGate('whats-new: stamped export and starter counts are history', 0);
   fresh();
   edit('README.md', (t) => `${t}\n${FLOOR}\n`);
   expectGate('whats-new: a stale CC floor outside the block fails', 1, 'supported floor');

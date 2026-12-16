@@ -73,7 +73,7 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
   {
     "url": "/docs/cookbook/review-pr",
     "title": "Review a Pull Request",
-    "description": "AI-powered code review with 6 parallel specialized agents that catch security, performance, and quality issues."
+    "description": "AI-powered code review with parallel reviewers that catch security, performance, and quality issues."
   },
   {
     "url": "/docs/cookbook/roles/ai-engineer",
@@ -218,7 +218,7 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
   {
     "url": "/docs/getting-started/hosts",
     "title": "Hosts",
-    "description": "Pick a runtime. Claude Code and Cursor install the full ork plugin. Codex uses ork-codex. Pi uses pi install. Muse Code loads skills from .agents/skills. OpenCode and other skills.sh clients use the starter 12. Devin installs the plugin from git. Antigravity reads workspace .agents/skills."
+    "description": "Pick a runtime. Claude Code and Cursor install the full ork plugin. Codex uses ork-codex. Pi uses pi install. Muse Code loads skills from .agents/skills. OpenCode and other skills.sh clients use the starter 8. Devin installs the plugin from git. Antigravity reads workspace .agents/skills."
   },
   {
     "url": "/docs/getting-started",
@@ -1098,7 +1098,7 @@ export const DOCS_SEARCH_INDEX: DocSearchEntry[] = [
   {
     "url": "/docs/skills/spotlights/review-pr",
     "title": "/ork:review-pr",
-    "description": "Deep code review with 6 parallel specialized agents covering security, quality, tests, and architecture."
+    "description": "Deep code review with parallel reviewers covering security, quality, tests, and architecture."
   },
   {
     "url": "/docs/skills/spotlights/verify",

@@ -17,7 +17,7 @@
  *     `docs-facts-ignore: <reason>`. A bare marker with no reason fails.
  *  3. Every other hand-written docs page: a ratchet. configs/docs-facts-baseline.json holds the
  *     literal count per page still to wire; a page may not go above it, and must lower it when
- *     it goes below (run with --update-baseline). A governed page may not appear in it.
+ *     it goes below (run with --update-baseline). Check values even at constant size.
  *  4. README.md stamped markers hold the fact value.
  *  5. Two prose patterns survive, on every hand-written page, because no lexical ban can
  *     cover them: the Claude Code floor (a version appears legitimately in history, so only
@@ -38,11 +38,12 @@ import { readFileSync, readdirSync, existsSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { literalsInText } from './lib/count-literals.mjs';
+import { IGNORE_WITH_REASON, literalsInText } from './lib/count-literals.mjs';
 import { generatedBlock } from './stamp-whats-new.mjs';
 
 const require = createRequire(import.meta.url);
 const { computeFacts, flatFacts } = require('./lib/site-facts.js');
+const { starterSkills } = require('./lib/library-hosts.js');
 const { render, OUT_REL } = require('./generate-site-facts.js');
 
 const argv = process.argv.slice(2);
@@ -158,11 +159,70 @@ function* walk(dir) {
 const handWritten = [...walk(path.join(ROOT, DOCS_REL))].sort();
 if (handWritten.length === 0) fail(`${DOCS_REL}: no hand-written pages found; refusing to report a clean scan of nothing`);
 const counts = {};
+const starter = new Set(starterSkills(ROOT));
+if (!starter.size) fail('Cannot read SKILLS_SH_STARTER in docs/site/lib/host-installs.ts');
+
+// The lexical detector also finds workflow sizes, curated selections, dates,
+// step numbers and token ranges. Pin those specific snippets, once per use.
+// Updating the baseline never approves a changed value or a new exemption.
+const nonTotals = {
+  'agents/choosing-an-agent': ['5 Agents', '14 agents'],
+  'agents/multi-agent-patterns': ['14 agents', 'agents across 3', '14 agents', 'agents | All 10',
+    '5 Parallel Agents', '5 Parallel Agents', '4 Parallel Agents', '19 patterns, hooks',
+    '3: Agent', 'agents, up to 5', 'skill, Pattern 9'],
+  'cookbook/review-pr': ['Agent | N+1', 'agents complete (typically 30'],
+  'cookbook/roles/ai-engineer': ['7 skills', '4 agents'],
+  'cookbook/roles/backend-developer': ['7 skills', '3 agents'],
+  'cookbook/roles/devops-engineer': ['7 skills', '4 agents'],
+  'cookbook/roles/frontend-developer': ['7 skills', '3 agents'],
+  'cookbook/roles/security-engineer': ['6 skills', '3 agents'],
+  'cookbook/roles/tech-lead': ['6 skills', '3 agents'],
+  'cookbook/security-audit': ['2: Three Parallel Agents', 'agents complete (typically 2'],
+  'foundations/agent-attribution': ['1. "Agents', '2. Per-Agent', '4 agents'],
+  'foundations/choosing-a-plugin': ['0, every skill'],
+  'foundations/overview': ['3 agents'],
+  'getting-started/devin': ['Skills | 76', 'Skills | 76 of 107'],
+  'getting-started/first-10-minutes': ['3: See Agents', '4: Try Multi-Agent', '3 command skills'],
+  'guides/orchestkit-on-pi-codex-cursor': ['agent, September 2026', '139 skills'],
+  'skills/skill-composition': ['2: Command + Parallel Agents', '4: Agent', '1-3 skills', '3 skills',
+    'skills) | 500', 'skills) | 500-1,500', 'skill + references | 2,000', 'skill + references | 2,000-4,000',
+    'agents | 10,000', 'agents | 10,000-30,000'],
+  'skills/spotlights/commit': ['72 characters.** The skill'],
+  'skills/spotlights/implement': ['14 parallel agents', 'agents across 10', '5 Parallel Agents', '5 Parallel Agents', '4 Agents'],
+  'skills/spotlights/review-pr': ['2: Skill', '19, hooks'],
+  'skills/spotlights/verify': ['5 parallel agents', 'agents, nuanced 0', 'agents, nuanced 0-10', '5 agents', '2: Parallel Agent', '5 Agents'],
+  'troubleshooting/hook-debugging': ['1: Verify Hooks', '3: Run the Hook'],
+  'troubleshooting/index': ['2. Hooks', '3. Skills', '5. Agent', '7. Pre-Push Hook', 'Skills: declared 113'],
+  'whats-new-v10': ['54). Install the skills', 'skills (beta.31', '171). The agents'],
+};
 for (const rel of handWritten) {
   if (GOVERNED.includes(rel)) continue;
-  const n = literalsInText(read(rel)).length;
+  const page = rel.slice(DOCS_REL.length + 1, -4);
+  const remaining = [...(nonTotals[page] ?? [])];
+  delete nonTotals[page];
+  const literals = literalsInText(read(rel));
+  for (const l of literals) {
+    if (l.kind === 'bare-marker') fail(`${rel}:${l.line}: docs-facts-ignore needs a reason`);
+    if (!/^(skill|agent|hook)s?$/.test(l.noun)) continue;
+    const index = remaining.indexOf(l.snippet);
+    if (index >= 0) {
+      remaining.splice(index, 1);
+      continue;
+    }
+    const key = l.noun.replace(/s?$/, 's');
+    let expected = flat[key];
+    if (key === 'skills') {
+      if (page === 'skills/command-skills') expected = /Reference Skills/.test(l.snippet) ? flat.references : flat.commands;
+      if (page === 'skills/reference-skills') expected = flat.references;
+      if (page === 'getting-started/skills-sh' || page === 'getting-started/superpowers') expected = starter.size;
+    }
+    if (l.value !== expected) fail(`${rel}:${l.line}: "${l.snippet}" disagrees with the tree (expected ${expected})`);
+  }
+  for (const snippet of remaining) fail(`${rel}: unused pin "${snippet}" in nonTotals`);
+  const n = literals.length;
   if (n) counts[rel] = n;
 }
+for (const page of Object.keys(nonTotals)) fail(`${page}: unused pins for missing or governed page`);
 if (UPDATE) {
   writeFileSync(path.join(ROOT, BASELINE_REL), `${JSON.stringify(counts, null, 2)}\n`);
   console.log(`check-docs-facts: wrote ${BASELINE_REL} (${Object.keys(counts).length} pages, ${Object.values(counts).reduce((a, b) => a + b, 0)} literals)`);
@@ -195,11 +255,63 @@ for (const rel of handWritten) {
   });
 }
 
+// The install command is the source of truth for the starter size.
+function checkStarter(rel, line, number) {
+  const patterns = [
+    /\bstarter(?: set of)? (\d+)\b(?=\s+(?:from|plus|skills?|as)\b|\s*[()]|[.,\]]|$)/gi,
+    /^\| OpenCode \| (\d+) \|/gi,
+  ];
+  if (/skills\.sh/i.test(line)) patterns.push(/\bstart with (?:the )?(\d+)\b(?= below|,| skills?\b)/gi);
+  for (const pattern of patterns) {
+    for (const m of line.matchAll(pattern)) {
+      if (Number(m[1]) !== starter.size) fail(`${rel}:${number}: "${m[0]}" should use starter size ${starter.size}`);
+    }
+  }
+}
+for (const rel of [
+  'docs/site/lib/host-installs.ts',
+  'docs/site/lib/host-support.ts',
+  'docs/site/components/setup-wizard.tsx',
+  ...handWritten,
+]) {
+  read(rel).split('\n').forEach((line, i) => {
+    if (!IGNORE_WITH_REASON.test(line)) checkStarter(rel, line, i + 1);
+  });
+}
+
 // ── 4. README stamped markers ─────────────────────────────────────────────────
 // Short marker names used before the facts module existed.
 const LEGACY = { 'hooks-global': 'hooks.global', 'hooks-agent': 'hooks.agent', 'hooks-skill': 'hooks.skill', invocable: 'skills.invocable', events: 'hooks.events' };
 if (existsSync(path.join(ROOT, 'README.md'))) {
+  const cursorCount = (dir, ext) => readdirSync(path.join(ROOT, 'plugins/ork/.cursor-plugin', dir))
+    .filter((name) => name.endsWith(ext)).length;
+  const rules = cursorCount('rules', '.mdc');
+  const wrappers = cursorCount('commands', '.md');
+  if (wrappers !== flat.commands) fail(`Cursor exports ${wrappers} wrappers for ${flat.commands} commands`);
+  const ruleClaims = [
+    [/(?<![\d.])\b(\d+)\s+rules?\b/gi, rules],
+    [/(?<![\d.])\b(\d+),\s*plugin `rules` key/gi, rules],
+  ];
+  const wrapperClaim = [/(?<![\d.])\b(\d+)\s+(?:generated )?(?:command )?wrappers?\b/gi, wrappers];
   read('README.md').split('\n').forEach((line, i) => {
+    if (inWhatsNew('README.md', i + 1) || IGNORE_WITH_REASON.test(line)) return;
+    checkStarter('README.md', line, i + 1);
+    // Cursor occupies the third column of the host comparison table.
+    const cell = line.match(/^\| (?:Rules|Commands) \|[^|]*\|([^|]*)\|/i)?.[1];
+    const cursor = cell ?? (/\bCursor\b|plugin's `rules` key/i.test(line) ? line : '');
+    const exported = cell !== undefined || /\b(?:orchestkit|ork|exports?|ships?)\b|\.mdc\b|plugin's `rules` key/i.test(cursor);
+    const claims = exported ? [...ruleClaims, wrapperClaim] : [wrapperClaim];
+    for (const [pattern, expected] of claims) {
+      for (const m of cursor.matchAll(pattern)) {
+        if (Number(m[1]) !== expected) fail(`README.md:${i + 1}: "${m[0]}" should use ${expected}`);
+      }
+    }
+    if (/^npx skills add yonatangross\/orchestkit\b/.test(line)) {
+      const names = [...line.matchAll(/\s-s\s+([\w-]+)/g)].map((m) => m[1]);
+      if (names.length !== starter.size || new Set(names).size !== starter.size || names.some((name) => !starter.has(name))) {
+        fail(`README.md:${i + 1}: starter command must match the ${starter.size} skills in SKILLS_SH_STARTER`);
+      }
+    }
     for (const m of line.matchAll(/<!--ork:([\w.-]+)-->(\d+)<!--\/ork-->/g)) {
       const key = LEGACY[m[1]] ?? m[1];
       if (!(key in flat)) fail(`README.md:${i + 1}: marker "${m[1]}" names no fact`);

@@ -106,15 +106,15 @@ Show the status of hook execution across global, agent-scoped, and skill-scoped 
     },
     "global-hooks": {
       "type": "Card",
-      "props": { "title": "Global Hooks (37)" },
+      "props": { "title": "Global Hooks (<global>)" },
       "children": ["global-stats", "global-table"]
     },
     "global-stats": {
       "type": "StatGrid",
       "props": {
         "items": [
-          { "label": "Active", "value": "35", "color": "green" },
-          { "label": "Disabled", "value": "2", "color": "yellow" }
+          { "label": "Active", "value": "<active>", "color": "green" },
+          { "label": "Disabled", "value": "<disabled>", "color": "yellow" }
         ]
       }
     },
@@ -128,28 +128,28 @@ Show the status of hook execution across global, agent-scoped, and skill-scoped 
           { "key": "lastRun", "label": "Last Run" }
         ],
         "rows": [
-          { "hook": "pre-commit-quality", "event": "PreToolUse", "status": "active", "lastRun": "2m ago" },
+          { "hook": "pretool", "event": "PreToolUse", "status": "active", "lastRun": "2m ago" },
           { "hook": "posttool/secret-handler", "event": "PostToolUse", "status": "active", "lastRun": "5m ago" }
         ]
       }
     },
     "agent-hooks": {
       "type": "Card",
-      "props": { "title": "Agent-Scoped Hooks (47)" },
+      "props": { "title": "Agent-Scoped Hooks (<agent>)" },
       "children": ["agent-badge"]
     },
     "agent-badge": {
       "type": "StatusBadge",
-      "props": { "label": "All agent hooks healthy", "status": "success" }
+      "props": { "label": "<agent-status>", "status": "success" }
     },
     "skill-hooks": {
       "type": "Card",
-      "props": { "title": "Skill-Scoped Hooks (22)" },
+      "props": { "title": "Skill-Scoped Hooks (<skill>)" },
       "children": ["skill-badge"]
     },
     "skill-badge": {
       "type": "StatusBadge",
-      "props": { "label": "All skill hooks healthy", "status": "success" }
+      "props": { "label": "<skill-status>", "status": "success" }
     }
   }
 }

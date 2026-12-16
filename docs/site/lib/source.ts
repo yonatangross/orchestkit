@@ -8,7 +8,7 @@ export const source = loader({
   plugins: [lucideIconsPlugin()],
 });
 
-// Sidebar decluttering note: the 114 skill / 37 agent / hook leaf pages are
+// Sidebar decluttering note: the skill, agent and hook leaf pages are
 // kept OUT of the sidebar by trimming `pages` in each catalog's meta.json
 // (see content/docs/reference/*/meta.json, emitted by
 // scripts/_build-docs-generate.py). Their routes still build from the .mdx

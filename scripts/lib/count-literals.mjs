@@ -27,7 +27,7 @@
  */
 
 export const IGNORE_MARKER = 'docs-facts-ignore';
-const IGNORE_WITH_REASON = /docs-facts-ignore:\s*[^\s*/>-][^*/>]*/;
+export const IGNORE_WITH_REASON = /docs-facts-ignore:\s*[^\s*/>-][^*/>]*/;
 
 const COUNT_NOUNS = new Set(['skill', 'skills', 'agent', 'agents', 'hook', 'hooks', 'event', 'events', 'entry', 'entries']);
 const MODEL_TIERS = new Set(['opus', 'sonnet', 'haiku', 'inherit']);

@@ -56,7 +56,7 @@ claude plugin install ork --marketplace yonatangross/orchestkit
 
 ## Quick Start
 
-Pick the host you actually use. Claude Code is the full plugin (skills + agents + hooks). Cursor gets the same `ork` plugin minus Claude hook scripts. skills.sh is skills only — start with the 12 below, not the whole catalog.
+Pick the host you actually use. Claude Code is the full plugin (skills + agents + hooks). Cursor gets the same `ork` plugin minus Claude hook scripts. For skills.sh, start with the selection below.
 
 #### Host support matrix
 
@@ -83,8 +83,8 @@ How each host wires the rest (measured, see the dates above):
 
 | Surface | Claude Code | Cursor | Codex | pi | Devin | Antigravity |
 |---|---|---|---|---|---|---|
-| Rules | repo convention | 14, plugin `rules` key | `AGENTS.md` | none | `AGENTS.md`, always on | `AGENTS.md`, per-directory |
-| Commands | `/ork:<skill>` | 36 wrappers | `$ork-<skill>` | `/skill:<name>` | `/ork:<skill>` | `/<skill-name>`; `ork:<skill>` via plugin install <!-- docs-facts-ignore: Cursor wrapper count from the Cursor export, no tree fact covers it --> |
+| Rules | repo convention | 19, plugin `rules` key | `AGENTS.md` | none | `AGENTS.md`, always on | `AGENTS.md`, per-directory |
+| Commands | `/ork:<skill>` | <!--ork:commands-->28<!--/ork--> wrappers | `$ork-<skill>` | `/skill:<name>` | `/ork:<skill>` | `/<skill-name>`; `ork:<skill>` via plugin install |
 | MCP config | `.mcp.json` | `.cursor/mcp.json` | plugin `mcp.json` | `.pi/mcp.json` | `mcp.json` / `.mcp.json` | `~/.gemini/config/mcp_config.json` or plugin `mcp_config.json`; repo `.mcp.json` not read |
 | Status | shipped | shipped | shipped | shipped | skills only, GH-4146 | skills only, measured agy 1.2.6 |
 
@@ -106,7 +106,7 @@ Settings → Plugins / marketplaces → add `yonatangross/orchestkit` → enable
 
 ### skills.sh (Cursor, Codex, OpenCode, …)
 
-Starter 12 from measured installs plus the ork skills we retain (full why table under [Install](#install)):
+Starter set from measured installs and the skills we keep using (see [Install](#install) for details):
 
 ```bash
 npx skills add yonatangross/orchestkit -s devops-deployment -s verify -s brainstorm -s expect -s auto -s review-pr -s fix-issue -s commit
@@ -288,7 +288,7 @@ Add the GitHub repo as a Cursor marketplace (Settings → `yonatangross/orchestk
 enable **`ork`**, then **open a new chat**. That is the same plugin Claude Code
 installs, not a five-skill fork.
 
-It also ships 14 rules under the plugin's `rules` key, generated from
+It also ships rules under the plugin's `rules` key, generated from
 `src/rules/` and `src/shared/rules/`. They are agent-fetched, so a rule costs
 context only when its description matches the task.
 

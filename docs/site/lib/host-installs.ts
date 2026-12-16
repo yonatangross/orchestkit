@@ -2,7 +2,7 @@ import type { HostId } from "@/components/host-marks";
 import { SITE } from "@/lib/constants";
 import type { LibraryTab } from "@/lib/library-tab";
 
-/** Starter 12. Never the bare `npx skills add yonatangross/orchestkit` firehose.
+/** Starter 8. Never the bare `npx skills add yonatangross/orchestkit` firehose.
  *  Mix: top measured skills.sh installs + ork skills we retain (see README Install). */
 export const SKILLS_SH_STARTER =
 	"npx skills add yonatangross/orchestkit -s devops-deployment -s verify -s brainstorm -s expect -s auto -s review-pr -s fix-issue -s commit";
@@ -238,7 +238,7 @@ export function stackHintCopy(host: HostId, stack: StackHint | null): string | n
 	if (host === "devin") {
 		return "Same git install for every stack. Devin takes no -s flags.";
 	}
-	return `Starter 12 plus ${hint.extras.map((s) => `-s ${s}`).join(" ")}. Still skills.sh. No native pack.`;
+	return `Starter 8 plus ${hint.extras.map((s) => `-s ${s}`).join(" ")}. Still skills.sh. No native pack.`;
 }
 
 /**

@@ -8,7 +8,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import { render } from "@testing-library/react";
-import { HOST_INSTALLS } from "@/lib/host-installs";
+import { HOST_INSTALLS, SKILLS_SH_STARTER } from "@/lib/host-installs";
 
 vi.mock("@/lib/docs-content", () => ({ SECTION_ORDER: [], orderedPages: () => [] }));
 
@@ -36,6 +36,10 @@ describe("host support table", () => {
 });
 
 describe("llms.txt says what works where", () => {
+	it("reports the OpenCode starter size from the install command", async () => {
+		const size = count(SKILLS_SH_STARTER, " -s ");
+		expect(await llms()).toContain(`OpenCode: Agent Skills through skills.sh (a starter set of ${size})`);
+	});
 	it("drops the Claude-Code-only claims", async () => {
 		const t = await llms();
 		expect(t).not.toContain("Not a standalone CLI or editor");

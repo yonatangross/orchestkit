@@ -23,34 +23,22 @@ Here is what happens when you type `/ork:implement payment processing`:
 Step 1: You invoke /ork:implement
         -> Command skill "implement" loads
 
-Step 2: implement's frontmatter pulls in reference skills:
-        -> api-design-framework
-        -> type-safety-validation
-        -> unit-testing
-        -> integration-testing
-        -> explore
-        -> verify
-        -> memory
-        -> worktree-coordination
+Step 2: implement loads testing-unit, verify and chain-patterns
 
 Step 3: implement asks you for scope (full-stack, backend, etc.)
 
-Step 4: implement spawns parallel agents:
-        -> backend-system-architect (gets its own skills:
-           fastapi-advanced, sqlalchemy-2-async, etc.)
-        -> frontend-ui-developer (gets its own skills:
-           shadcn-patterns, zustand-patterns, etc.)
-        -> test-generator (gets its own skills:
-           pytest-advanced, integration-testing, etc.)
+Step 4: Depending on scope, implement can delegate to specialists.
+        backend-system-architect loads security-patterns.
+        frontend-ui-developer loads testing-unit and component-search.
+        test-generator loads testing-unit.
 
-Step 5: Each agent works with full knowledge from
-        both the command's skills AND its own skills
+Step 5: Each specialist applies its own skills to the assigned work.
 
 Step 6: implement's verify step runs /ork:verify,
         which spawns its own parallel test agents
 ```
 
-The total knowledge context for this interaction might include 15-20 skills, all loaded transparently without you specifying any of them.
+The command and its agents load their declared skills without separate requests from you.
 
 ---
 
@@ -76,7 +64,7 @@ The most powerful pattern. A command skill spawns multiple agents that work in p
 /ork:implement search feature
 ```
 
-The `implement` skill forks context, loads 9 reference skills, asks for scope, then spawns 2-4 agents depending on your answer. Each agent receives its own reference skills from its frontmatter.
+The `implement` skill forks context, loads its declared skills and asks for scope. The scope determines which specialists run. Each agent loads the skills listed in its own frontmatter.
 
 **When to use:** For multi-step feature development, complex investigations, or comprehensive reviews.
 
@@ -100,7 +88,7 @@ An agent spawned by one command invokes behavior that triggers additional skill 
 /ork:fix-issue 456
 ```
 
-The `fix-issue` command spawns a `debug-investigator` agent. That agent has `root-cause-analysis` in its skills. During investigation, it might spawn a sub-agent `test-generator` that brings `pytest-advanced` and `integration-testing`. The skill set grows organically as agents delegate work.
+The `debug-investigator` agent loads `fix-issue`. If the workflow also delegates regression coverage to `test-generator`, that agent loads `testing-unit`.
 
 **When to use:** For complex debugging or investigation where the needed skills are not known upfront.
 
@@ -113,8 +101,8 @@ A common question: when should you use `/ork:implement` versus just describing w
 | Factor | `/ork:implement` | Manual prompt |
 |--------|-------------------|---------------|
 | **Structure** | Multi-phase workflow with scope clarification, parallel agents, and verification | Single-shot response |
-| **Skills loaded** | 9+ reference skills plus agent-specific skills | 0-3 skills via hook auto-suggest |
-| **Agent count** | 2-4 parallel agents | 0 (main conversation only) |
+| **Skills loaded** | Command dependencies and agent-specific skills | Skills selected for the prompt |
+| **Agents** | Specialists selected by scope | Main conversation unless you delegate |
 | **Verification** | Built-in `/ork:verify` step | Manual, if you remember |
 | **Token cost** | Higher (parallel agents, more context) | Lower |
 | **Best for** | Features requiring multiple files, tests, and coordination | Small changes, single-file edits, questions |

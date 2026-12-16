@@ -1,4 +1,4 @@
-// Server component: builds the full 114-skill atlas from generated data at
+// This server component builds the skill atlas from generated data at
 // render time. The grid + filter bar live in ./skill-atlas-grid.tsx (client),
 // which is SSR-rendered — the complete list is in the HTML without JS, and
 // the facet chips are plain useState progressive enhancement on top.
