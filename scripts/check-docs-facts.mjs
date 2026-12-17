@@ -407,7 +407,7 @@ for (const { rel, size } of scan.oversized) {
   fail(`${rel}: ${size} bytes, above the ${MAX_BYTES}-byte read limit of the stale-total scan. Split it, or add it to EXCLUDED in scripts/lib/count-literals.mjs with a reason`);
 }
 for (const rel of liveList) {
-  for (const c of staleClaimsInText(read(rel), expected, rel)) {
+  for (const c of staleClaimsInText(scan.texts.get(rel), expected, rel)) {
     if (inWhatsNew(rel, c.line)) continue;
     if (c.kind === 'marker') {
       fail(`${rel}:${c.line}:${c.col}: "${c.snippet}" is a docs-facts-ignore marker without a reason; write \`docs-facts-ignore: <two or more words on why>\``);

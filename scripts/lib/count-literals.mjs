@@ -575,6 +575,27 @@ function cellNoun(cell) {
   return { family: noun === 'wrapper' ? 'command' : noun, inner: m[1] };
 }
 
+// Cheap tests that decide whether the patterns below can match at all. Every pattern needs a digit,
+// and plainText and scrubClaims only remove or blank characters, so a raw line without a digit
+// holds no count. Most lines stop here, which keeps the every-file scan fast.
+const HAS_DIGIT = /\d/;
+const HAS_NOUN = /skill|agent|hook|command|wrapper/i;
+const HAS_STARTER = /starter/i;
+
+/** One line that is read. Its plain text is worked out on first use: most lines never need it. */
+class Row {
+  #line = null;
+  constructor(raw, exempt, prose) {
+    this.raw = raw;
+    this.exempt = exempt;
+    this.prose = prose;
+  }
+  get line() {
+    this.#line ??= scrubClaims(plainText(this.raw));
+    return this.#line;
+  }
+}
+
 /**
  * Stale claims and malformed ignore markers in one text. `rel` is the file's repo-relative path
  * (RUN_ROW usage applies only in a skill's own docs).
@@ -621,7 +642,7 @@ export function staleClaimsInText(text, expect, rel = '') {
     if (reason !== null && !exempt) {
       out.push({ line: i + 1, col: raw.indexOf(IGNORE_MARKER) + 1, snippet: raw.slice(raw.indexOf(IGNORE_MARKER)).slice(0, 60).trim(), kind: 'marker', value: null, want: null });
     }
-    rows[i] = { raw, line: scrubClaims(plainText(raw)), exempt, prose: Boolean(markdown && !fence && !f && raw.trim()) };
+    rows[i] = new Row(raw, exempt, Boolean(markdown && !fence && !f && raw.trim()));
   });
   // Lines a and a+1 are one paragraph (markdown prose, a+1 starts no new block): a count wrapped
   // across the break ("ships 14" / "core skills.") is read as one line.
@@ -640,9 +661,9 @@ export function staleClaimsInText(text, expect, rel = '') {
       prevRow = null;
       return;
     }
-    const { raw, line, exempt } = row;
+    const { raw, exempt } = row;
     // Table state: the header row is the row right above a |---| separator.
-    const cells = tableCells(line);
+    const cells = raw.includes('|') ? tableCells(row.line) : null;
     if (!cells) {
       header = null;
       prevRow = null;
@@ -653,7 +674,8 @@ export function staleClaimsInText(text, expect, rel = '') {
     } else {
       prevRow = cells;
     }
-    if (exempt) return;
+    if (exempt || !HAS_DIGIT.test(raw)) return;
+    const { line } = row;
     const claim = (col, snippet, value, family, inner, context) => {
       const verdict = judge(expect, family, value, inner, context);
       if (verdict) out.push({ line: i + 1, col, snippet, kind: family, value, ...verdict });
@@ -663,7 +685,7 @@ export function staleClaimsInText(text, expect, rel = '') {
     const text = `${prefix}${line}${joined(i) ? ` ${rows[i + 1].line}` : ''}`;
     const from = prefix.length;
     const to = from + line.length;
-    for (const m of text.matchAll(NOUN_RE)) {
+    for (const m of HAS_NOUN.test(text) ? text.matchAll(NOUN_RE) : []) {
       if (m.index < from || m.index >= to) continue;
       const value = Number(m[1].replace(/,/g, ''));
       const middle = m[3];
@@ -694,7 +716,7 @@ export function staleClaimsInText(text, expect, rel = '') {
         claim(line.indexOf(c) + 1, `${j > 0 && label ? cells[0] : header[j]} | ${c}`, Number(n[1].replace(/,/g, '')), by.family, by.inner, line);
       });
     }
-    if (expect.starter != null) {
+    if (expect.starter != null && HAS_STARTER.test(line)) {
       const seen = new Set();
       for (const pat of STARTER_PATTERNS) {
         for (const m of line.matchAll(pat)) {
@@ -744,12 +766,13 @@ function candidates(root) {
   return out;
 }
 
+const HEAD_BYTES = 8000;
 /** The first 8000 bytes of a file. */
 function headOf(abs) {
   const fd = openSync(abs, 'r');
   try {
-    const buf = Buffer.alloc(8000);
-    return buf.subarray(0, readSync(fd, buf, 0, 8000, 0));
+    const buf = Buffer.alloc(HEAD_BYTES);
+    return buf.subarray(0, readSync(fd, buf, 0, HEAD_BYTES, 0));
   } finally {
     closeSync(fd);
   }
@@ -761,11 +784,13 @@ function isBinary(head) {
 }
 
 /**
- * The scan set: { files, oversized, binary }. files are the text files to read; oversized are
- * text files above MAX_BYTES (reported, not read); binary is how many were binary by content.
+ * The scan set: { files, texts, oversized, binary }. files are the text files to read and texts
+ * their content by path (each file is opened once); oversized are text files above MAX_BYTES
+ * (reported, not read); binary is how many were binary by content.
  */
 export function scanTree(root) {
   const files = [];
+  const texts = new Map();
   const oversized = [];
   let binary = 0;
   for (const rel of candidates(root)) {
@@ -778,7 +803,8 @@ export function scanTree(root) {
       continue; // tracked but deleted in the working tree
     }
     if (!st.isFile()) continue;
-    if (isBinary(headOf(abs))) {
+    const bytes = st.size > MAX_BYTES ? headOf(abs) : readFileSync(abs);
+    if (isBinary(bytes.subarray(0, HEAD_BYTES))) {
       binary++;
       continue;
     }
@@ -787,8 +813,9 @@ export function scanTree(root) {
       continue;
     }
     files.push(rel);
+    texts.set(rel, bytes.toString('utf8'));
   }
-  return { files: files.sort(), oversized, binary };
+  return { files: files.sort(), texts, oversized, binary };
 }
 
 /** The text files the scan reads: [relative path]. */
