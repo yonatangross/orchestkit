@@ -1,0 +1,8 @@
+{
+  "slug": "5862-runner-load-failures",
+  "source": "docs/fix--runner-load-failures-5862/index.html",
+  "title": "Hook runner: when one of its own files is damaged",
+  "description": "Pick a hook, a runner file and a kind of damage, and see the exit code of the hook runner before and after the fix.",
+  "tags": ["hooks", "runner", "fail-closed"],
+  "date": "2026-12-17"
+}

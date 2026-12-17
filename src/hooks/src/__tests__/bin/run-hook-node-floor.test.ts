@@ -202,3 +202,12 @@ describe('the environment cannot fake the version', CASE_TIMEOUT, () => {
     expect(r.exit).not.toBe(2);
   });
 });
+
+describe('the runner file itself', () => {
+  // The version check blocks on an old Node only if that Node can parse this file. Logical assignment
+  // needs Node 15: on Node 14 a file with it ends in exit 1 before the check, and exit 1 does not block.
+  it('uses no logical assignment operator', () => {
+    const code = readFileSync(RUN_HOOK, 'utf8').split('\n').filter((line) => !/^\s*(?:\/\/|\*|\/\*)/.test(line));
+    expect(code.filter((line) => /(?:\?\?|\|\||&&)=/.test(line))).toEqual([]);
+  });
+});
